@@ -7,8 +7,6 @@ import (
 
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	usercontract "go_wp/internal/module/user/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
@@ -18,6 +16,7 @@ import (
 	"go_wp/pkg/sitetz"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const customerDayLayout = "2006-01-02"
@@ -32,7 +31,7 @@ func NewCustomerHandle(svc usercontract.CustomerAdminPort) *CustomerHandle {
 	return &CustomerHandle{svc: svc}
 }
 
-func (h *CustomerHandle) ListCustomers(c *gin.Context) {
+func (h *CustomerHandle) ListCustomers(c *web.Ctx) {
 	query, err := binding.ParseQuery[userdto.CustomerListQuery](c)
 	if err != nil {
 		pageview.FailParam(c, userCustomerErrScene)
@@ -57,7 +56,7 @@ func (h *CustomerHandle) ListCustomers(c *gin.Context) {
 	}
 	req.RegisteredFrom, req.RegisteredTo = utils.NewJSONTimePtr(from), utils.NewJSONTimePtr(to)
 
-	res, err := h.svc.ListCustomers(c.Request.Context(), req)
+	res, err := h.svc.ListCustomers(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "user", err)
 		return
@@ -65,7 +64,7 @@ func (h *CustomerHandle) ListCustomers(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *CustomerHandle) GetCustomer(c *gin.Context) {
+func (h *CustomerHandle) GetCustomer(c *web.Ctx) {
 	query, qerr := binding.ParseQuery[userdto.CustomerIDQuery](c)
 	if qerr != nil {
 		pageview.FailParam(c, userCustomerErrScene)
@@ -76,7 +75,7 @@ func (h *CustomerHandle) GetCustomer(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, facing.New(userenums.ErrInvalidParam))
 		return
 	}
-	res, err := h.svc.GetCustomer(c.Request.Context(), id)
+	res, err := h.svc.GetCustomer(c.Request().Context(), id)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "user", err)
 		return
@@ -85,8 +84,8 @@ func (h *CustomerHandle) GetCustomer(c *gin.Context) {
 }
 
 // SetCustomerStatus 接收标准表单：客户与目标状态都来自页面控件，结果由 Jet 返回。
-func (h *CustomerHandle) SetCustomerStatus(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *CustomerHandle) SetCustomerStatus(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[userdto.CustomerStatusForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, userenums.Err(userenums.ErrInvalidParam))
@@ -97,7 +96,7 @@ func (h *CustomerHandle) SetCustomerStatus(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, err)
 		return
 	}
-	res, err := h.svc.SetCustomerStatus(c.Request.Context(), &userdto.CustomerStatusReq{CustomerID: id, Status: status})
+	res, err := h.svc.SetCustomerStatus(c.Request().Context(), &userdto.CustomerStatusReq{CustomerID: id, Status: status})
 	if err != nil {
 		pageview.FailScene(c, userCustomerErrScene, err)
 		return
@@ -105,8 +104,8 @@ func (h *CustomerHandle) SetCustomerStatus(c *gin.Context) {
 	customerWriteResult(c, res.MsgKey)
 }
 
-func (h *CustomerHandle) UnlockCustomer(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *CustomerHandle) UnlockCustomer(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[userdto.CustomerUnlockForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, userenums.Err(userenums.ErrInvalidParam))
@@ -117,7 +116,7 @@ func (h *CustomerHandle) UnlockCustomer(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, err)
 		return
 	}
-	res, err := h.svc.UnlockCustomer(c.Request.Context(), &userdto.CustomerUnlockReq{CustomerID: id})
+	res, err := h.svc.UnlockCustomer(c.Request().Context(), &userdto.CustomerUnlockReq{CustomerID: id})
 	if err != nil {
 		pageview.FailScene(c, userCustomerErrScene, err)
 		return

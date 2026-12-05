@@ -63,4 +63,3 @@ func TestI18nDataMovedToLangPackages(t *testing.T) {
 		t.Fatalf("sys_i18n 不应再有数据分片：%v", shards)
 	}
 }
-

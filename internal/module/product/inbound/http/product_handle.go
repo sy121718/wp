@@ -4,8 +4,6 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -20,6 +18,7 @@ import (
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -91,36 +90,36 @@ func NewProductPageHandle(products productcontract.ProductService,
 }
 
 // Create 绑定新建表单，交 Service 创建并由 Jet 提供真实编辑链接。
-func (h *ProductHandle) Create(c *gin.Context) {
+func (h *ProductHandle) Create(c *web.Ctx) {
 	productWrite.RunForm[productdto.CreateReq, *productdto.ProductResp](c,
 		func(ctx context.Context, req *productdto.CreateReq) (*productdto.ProductResp, error) {
 			req.OperatorID = builtin.OperatorName(c)
 			return h.svc.Create(ctx, req)
 		},
-		func(c *gin.Context, res *productdto.ProductResp) {
+		func(c *web.Ctx, res *productdto.ProductResp) {
 			pageview.RenderFragment(c, productCreatedTemplate, res)
 		})
 }
 
 // Update 接收编辑器的结构化对象，结果交 Jet，失败不替换已编辑内容。
 // 编辑器提交的是 JSON 对象，失败落 HTML 错误区而不是 JSON 参数出口。
-func (h *ProductHandle) Update(c *gin.Context) {
+func (h *ProductHandle) Update(c *web.Ctx) {
 	productWrite.RunJSON[productdto.UpdateReq, *productdto.ProductResp](c,
 		func(ctx context.Context, req *productdto.UpdateReq) (*productdto.ProductResp, error) {
 			req.OperatorID = builtin.OperatorName(c)
 			return h.svc.Update(ctx, req)
 		},
-		func(c *gin.Context, _ *productdto.ProductResp) { pageview.Success(c) })
+		func(c *web.Ctx, _ *productdto.ProductResp) { pageview.Success(c) })
 }
 
 // Get 读取单个商品事实。
-func (h *ProductHandle) Get(c *gin.Context) {
+func (h *ProductHandle) Get(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.GetReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	res, err := h.svc.Get(c.Request.Context(), req)
+	res, err := h.svc.Get(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -129,13 +128,13 @@ func (h *ProductHandle) Get(c *gin.Context) {
 }
 
 // List 读取商品列表事实。
-func (h *ProductHandle) List(c *gin.Context) {
+func (h *ProductHandle) List(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.ListReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	list, err := h.svc.QueryProducts(c.Request.Context(), req)
+	list, err := h.svc.QueryProducts(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -144,7 +143,7 @@ func (h *ProductHandle) List(c *gin.Context) {
 }
 
 // Delete 只绑定写入 body，操作人始终取自当前登录态。
-func (h *ProductHandle) Delete(c *gin.Context) {
+func (h *ProductHandle) Delete(c *web.Ctx) {
 	productWrite.RunFormErr[productdto.DeleteReq](c,
 		func(ctx context.Context, req *productdto.DeleteReq) error {
 			req.OperatorID = builtin.OperatorName(c)
@@ -153,7 +152,7 @@ func (h *ProductHandle) Delete(c *gin.Context) {
 }
 
 // BulkDelete 保留 Service 的整批原子语义，失败事实交共享 Jet 出口。
-func (h *ProductHandle) BulkDelete(c *gin.Context) {
+func (h *ProductHandle) BulkDelete(c *web.Ctx) {
 	productWrite.RunFormErr[productdto.BulkDeleteReq](c,
 		func(ctx context.Context, req *productdto.BulkDeleteReq) error {
 			_, err := h.svc.BulkDeleteProducts(ctx, req)
@@ -162,7 +161,7 @@ func (h *ProductHandle) BulkDelete(c *gin.Context) {
 }
 
 // CreateVariant 绑定变体创建表单并注入可信操作人。
-func (h *ProductHandle) CreateVariant(c *gin.Context) {
+func (h *ProductHandle) CreateVariant(c *web.Ctx) {
 	productWrite.RunFormErr[productdto.CreateVariantReq](c,
 		func(ctx context.Context, req *productdto.CreateVariantReq) error {
 			req.OperatorID = builtin.OperatorName(c)
@@ -172,19 +171,19 @@ func (h *ProductHandle) CreateVariant(c *gin.Context) {
 }
 
 // UpdateVariant 接收变体结构化对象并交 JSON 结果。
-func (h *ProductHandle) UpdateVariant(c *gin.Context) {
+func (h *ProductHandle) UpdateVariant(c *web.Ctx) {
 	productWrite.RunJSON[productdto.UpdateVariantReq, *productdto.VariantResp](c,
 		func(ctx context.Context, req *productdto.UpdateVariantReq) (*productdto.VariantResp, error) {
 			req.OperatorID = builtin.OperatorName(c)
 			return h.svc.UpdateVariant(ctx, req)
 		},
-		func(c *gin.Context, res *productdto.VariantResp) {
+		func(c *web.Ctx, res *productdto.VariantResp) {
 			response.SuccessWithMessage(c, productenums.MsgUpdateSuccess, res)
 		})
 }
 
 // DeleteVariant 删除变体并交统一成功出口。
-func (h *ProductHandle) DeleteVariant(c *gin.Context) {
+func (h *ProductHandle) DeleteVariant(c *web.Ctx) {
 	productWrite.RunFormErr[productdto.DeleteVariantReq](c,
 		func(ctx context.Context, req *productdto.DeleteVariantReq) error {
 			req.OperatorID = builtin.OperatorName(c)
@@ -193,69 +192,69 @@ func (h *ProductHandle) DeleteVariant(c *gin.Context) {
 }
 
 // GenerateVariants 按属性组合生成变体并交 JSON 结果。
-func (h *ProductHandle) GenerateVariants(c *gin.Context) {
+func (h *ProductHandle) GenerateVariants(c *web.Ctx) {
 	productWrite.RunJSON[productdto.GenerateVariantsReq, *productdto.GenerateVariantsResp](c,
 		func(ctx context.Context, req *productdto.GenerateVariantsReq) (*productdto.GenerateVariantsResp, error) {
 			req.OperatorID = builtin.OperatorName(c)
 			return h.svc.GenerateVariants(ctx, req)
 		},
-		func(c *gin.Context, res *productdto.GenerateVariantsResp) {
+		func(c *web.Ctx, res *productdto.GenerateVariantsResp) {
 			response.SuccessWithMessage(c, productenums.MsgVariantGenerateSuccess, res)
 		})
 }
 
 // SaveVariantList 保存编辑器提交的变体列表。
-func (h *ProductHandle) SaveVariantList(c *gin.Context) {
+func (h *ProductHandle) SaveVariantList(c *web.Ctx) {
 	productWrite.RunJSON[productdto.SaveVariantListReq, *productdto.SaveVariantListResp](c,
 		func(ctx context.Context, req *productdto.SaveVariantListReq) (*productdto.SaveVariantListResp, error) {
 			req.OperatorID = builtin.OperatorName(c)
 			return h.svc.SaveVariantList(ctx, req)
 		},
-		func(c *gin.Context, res *productdto.SaveVariantListResp) {
+		func(c *web.Ctx, res *productdto.SaveVariantListResp) {
 			response.SuccessMsg(c, productActionDoneMsg, res)
 		})
 }
 
 // AddRating 接收标准表单并返回完整评分区域，不替换商品编辑器。
-func (h *ProductHandle) AddRating(c *gin.Context) {
+func (h *ProductHandle) AddRating(c *web.Ctx) {
 	productWrite.RunForm[productdto.AddRatingReq, *productdto.RatingResp](c,
 		func(ctx context.Context, req *productdto.AddRatingReq) (*productdto.RatingResp, error) {
 			req.OperatorID = builtin.OperatorName(c)
 			return h.svc.AddRating(ctx, req)
 		},
-		func(c *gin.Context, res *productdto.RatingResp) {
+		func(c *web.Ctx, res *productdto.RatingResp) {
 			pageview.RenderFragment(c, productRatingPanelTemplate, pageview.Objects(pageview.Object("Rating", res)))
 		})
 }
 
 // DeleteRating 将删除后的评分事实交同一 Jet 区域，失败保留当前输入。
-func (h *ProductHandle) DeleteRating(c *gin.Context) {
+func (h *ProductHandle) DeleteRating(c *web.Ctx) {
 	productWrite.RunForm[productdto.DeleteRatingReq, *productdto.RatingResp](c,
 		func(ctx context.Context, req *productdto.DeleteRatingReq) (*productdto.RatingResp, error) {
 			return h.svc.DeleteRating(ctx, req)
 		},
-		func(c *gin.Context, res *productdto.RatingResp) {
+		func(c *web.Ctx, res *productdto.RatingResp) {
 			pageview.RenderFragment(c, productRatingPanelTemplate, pageview.Objects(pageview.Object("Rating", res)))
 		})
 }
 
 // ProductsPage 渲染商品列表页。
-func (h *ProductPageHandle) ProductsPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductsPage(c *web.Ctx) {
 	h.productsPage(c, false)
 }
 
 // MyProductsPage 渲染分配给我的商品。
-func (h *ProductPageHandle) MyProductsPage(c *gin.Context) {
+func (h *ProductPageHandle) MyProductsPage(c *web.Ctx) {
 	h.productsPage(c, true)
 }
 
-func (h *ProductPageHandle) productsPage(c *gin.Context, mineOnly bool) {
+func (h *ProductPageHandle) productsPage(c *web.Ctx, mineOnly bool) {
 	req, err := binding.ParseQuery[productdto.ProductListPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -269,27 +268,27 @@ func (h *ProductPageHandle) productsPage(c *gin.Context, mineOnly bool) {
 			return
 		}
 	}
-	result, err := h.products.QueryProducts(c.Request.Context(), &productdto.ListReq{ProjectID: scope.ProjectID, Keyword: req.Keyword, Status: req.Status, Page: req.Page, Size: 20, IDs: ids})
+	result, err := h.products.QueryProducts(c.Request().Context(), &productdto.ListReq{ProjectID: scope.ProjectID, Keyword: req.Keyword, Status: req.Status, Page: req.Page, Size: 20, IDs: ids})
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	categories, err := h.products.CategoryNodes(c.Request.Context(), scope.ProjectID)
+	categories, err := h.products.CategoryNodes(c.Request().Context(), scope.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	brands, err := h.products.CatalogBrands(c.Request.Context(), scope.ProjectID)
+	brands, err := h.products.CatalogBrands(c.Request().Context(), scope.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	tags, err := h.products.CatalogTags(c.Request.Context(), scope.ProjectID)
+	tags, err := h.products.CatalogTags(c.Request().Context(), scope.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	warehouses, err := h.products.CatalogWarehouses(c.Request.Context(), scope.ProjectID)
+	warehouses, err := h.products.CatalogWarehouses(c.Request().Context(), scope.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -297,39 +296,39 @@ func (h *ProductPageHandle) productsPage(c *gin.Context, mineOnly bool) {
 	pageview.RenderPage(c, ProductListPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req),
 		pageview.Object("Result", result), pageview.Object("Categories", categories), pageview.Object("Brands", brands),
 		pageview.Object("Tags", tags), pageview.Object("WarehouseOptions", warehouses),
-		pageview.Object("Rules", h.products.ListPricingRuleTypes(c.Request.Context())),
-		pageview.Object("Roundings", h.products.ListPricingRoundingOptions(c.Request.Context())),
+		pageview.Object("Rules", h.products.ListPricingRuleTypes(c.Request().Context())),
+		pageview.Object("Roundings", h.products.ListPricingRoundingOptions(c.Request().Context())),
 		pageview.Object("MineOnly", mineOnly), pageview.Object("BasePath", productBasePath(mineOnly))))
 }
 
 // ProductNewPage 渲染新建商品页。
-func (h *ProductPageHandle) ProductNewPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductNewPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.ProductNewPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	warehouses, err := h.products.CatalogWarehouses(c.Request.Context(), scope.ProjectID)
+	warehouses, err := h.products.CatalogWarehouses(c.Request().Context(), scope.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	attributes, err := h.products.CatalogAttributes(c.Request.Context(), scope.ProjectID)
+	attributes, err := h.products.CatalogAttributes(c.Request().Context(), scope.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	skus, err := h.products.CatalogWarehouseSKUs(c.Request.Context(), scope.ProjectID, warehouses)
+	skus, err := h.products.CatalogWarehouseSKUs(c.Request().Context(), scope.ProjectID, warehouses)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	templates, err := h.products.CatalogEntityTemplates(c.Request.Context(), scope.ProjectID)
+	templates, err := h.products.CatalogEntityTemplates(c.Request().Context(), scope.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -339,23 +338,23 @@ func (h *ProductPageHandle) ProductNewPage(c *gin.Context) {
 }
 
 // ProductEditPage 渲染商品编辑页。
-func (h *ProductPageHandle) ProductEditPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductEditPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.ProductEditPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	facts, err := h.products.ProductEditPageResp(c.Request.Context(), scope.ProjectID, req.ProductID)
+	facts, err := h.products.ProductEditPageResp(c.Request().Context(), scope.ProjectID, req.ProductID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	editFacts := h.editFactsOf(c.Request.Context(), scope.ProjectID, req.ProductID, req.Lang)
+	editFacts := h.editFactsOf(c.Request().Context(), scope.ProjectID, req.ProductID, req.Lang)
 	pageview.RenderPage(c, ProductEditPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Product", facts.Product), pageview.Object("L10n", editFacts), pageview.Object("Categories", facts.Categories),
 		pageview.Object("Brands", facts.Brands), pageview.Object("Tags", facts.Tags), pageview.Object("Attributes", facts.Attributes),
 		pageview.Object("WarehouseOptions", facts.WarehouseOptions), pageview.Object("WarehouseSKUOptions", facts.WarehouseSKUOptions), pageview.Object("TplPanel", facts.TplPanel),
@@ -376,39 +375,39 @@ func (h *ProductPageHandle) editFactsOf(ctx context.Context, projectID, productI
 }
 
 // ProductDetailPage 渲染商品详情页。
-func (h *ProductPageHandle) ProductDetailPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductDetailPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.ProductDetailPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	product, err := h.products.Get(c.Request.Context(), &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
+	product, err := h.products.Get(c.Request().Context(), &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	panel, err := h.products.QueryDetailTemplatePanel(c.Request.Context(), scope.ProjectID, product.ID)
+	panel, err := h.products.QueryDetailTemplatePanel(c.Request().Context(), scope.ProjectID, product.ID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	// 详情页展示模板名而不是内部 ID：候选清单同时供「当前模板 / 类型默认」两处解析。
-	candidates, err := h.reader.QueryDetailTemplates(c.Request.Context(), scope.ProjectID)
+	candidates, err := h.reader.QueryDetailTemplates(c.Request().Context(), scope.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	defaultTemplateID, err := h.reader.QueryDefaultDetailTemplate(c.Request.Context(), scope.ProjectID)
+	defaultTemplateID, err := h.reader.QueryDefaultDetailTemplate(c.Request().Context(), scope.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	detailPath := h.reader.ProductDetailPath(c.Request.Context(), scope.ProjectID, product)
+	detailPath := h.reader.ProductDetailPath(c.Request().Context(), scope.ProjectID, product)
 	pageview.RenderPage(c, ProductDetailPageTemplate, pageview.Objects(
 		pageview.Object("Scope", scope), pageview.Object("Product", product), pageview.Object("TplPanel", panel),
 		pageview.Object("Templates", candidates), pageview.Object("DefaultTemplateID", defaultTemplateID),
@@ -416,18 +415,18 @@ func (h *ProductPageHandle) ProductDetailPage(c *gin.Context) {
 }
 
 // ProductSEOPage 渲染商品的独立 SEO 检查页（编辑页只保留单实体主表单）。
-func (h *ProductPageHandle) ProductSEOPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductSEOPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.ProductDetailPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	product, err := h.products.Get(c.Request.Context(), &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
+	product, err := h.products.Get(c.Request().Context(), &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -436,18 +435,18 @@ func (h *ProductPageHandle) ProductSEOPage(c *gin.Context) {
 }
 
 // ProductRatingPage 渲染商品的独立评分维护页。
-func (h *ProductPageHandle) ProductRatingPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductRatingPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.ProductDetailPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	product, err := h.products.Get(c.Request.Context(), &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
+	product, err := h.products.Get(c.Request().Context(), &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -457,13 +456,13 @@ func (h *ProductPageHandle) ProductRatingPage(c *gin.Context) {
 
 // PreviewVariant 预览变体组合。变体预览由 product_variant_write.js 以 FormData 提交；
 // 显式表单入口保留 DTO 的 BindForm 钩子（attr:<id> 重复键 → Selections）。
-func (h *ProductPageHandle) PreviewVariant(c *gin.Context) {
+func (h *ProductPageHandle) PreviewVariant(c *web.Ctx) {
 	form, err := binding.ParseForm[productdto.VariantPreviewFormReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	res, err := h.products.PreviewVariantCombinations(c.Request.Context(), form.ServiceReq())
+	res, err := h.products.PreviewVariantCombinations(c.Request().Context(), form.ServiceReq())
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -472,30 +471,30 @@ func (h *ProductPageHandle) PreviewVariant(c *gin.Context) {
 }
 
 // ProductPreviewFrame 渲染已保存商品的预览帧。
-func (h *ProductPageHandle) ProductPreviewFrame(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *ProductPageHandle) ProductPreviewFrame(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseQuery[productdto.ProductPreviewFrameReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	res, err := productservice.PreviewSavedProduct(c.Request.Context(), h.products, h.reader, h.instances, req.ProjectID, req.ProductID)
+	res, err := productservice.PreviewSavedProduct(c.Request().Context(), h.products, h.reader, h.instances, req.ProjectID, req.ProductID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(res.HTML))
+	c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(res.HTML))
 }
 
 // SynthesizeVariants 从 SKU 目录多选合成变量（每 SKU 一条变量）。
-func (h *ProductPageHandle) SynthesizeVariants(c *gin.Context) {
+func (h *ProductPageHandle) SynthesizeVariants(c *web.Ctx) {
 	form, err := binding.ParseForm[productdto.SynthesizeVariantsFormReq](c)
 	if err != nil {
 		pageview.FailParam(c, productErrScene)
 		return
 	}
 	req := form.ToReq()
-	if _, serr := h.products.SynthesizeVariantsFromSKUs(c.Request.Context(), req); serr != nil {
+	if _, serr := h.products.SynthesizeVariantsFromSKUs(c.Request().Context(), req); serr != nil {
 		pageview.FailScene(c, productErrScene, serr)
 		return
 	}
@@ -503,13 +502,13 @@ func (h *ProductPageHandle) SynthesizeVariants(c *gin.Context) {
 }
 
 // SaveBundle 保存套装明细（文本行 productId|min|default|max）。
-func (h *ProductPageHandle) SaveBundle(c *gin.Context) {
+func (h *ProductPageHandle) SaveBundle(c *web.Ctx) {
 	form, err := binding.ParseForm[productdto.SaveBundleFormReq](c)
 	if err != nil {
 		pageview.FailParam(c, productErrScene)
 		return
 	}
-	if serr := h.products.SaveBundleItems(c.Request.Context(), form.ToReq()); serr != nil {
+	if serr := h.products.SaveBundleItems(c.Request().Context(), form.ToReq()); serr != nil {
 		pageview.FailScene(c, productErrScene, serr)
 		return
 	}
@@ -517,14 +516,14 @@ func (h *ProductPageHandle) SaveBundle(c *gin.Context) {
 }
 
 // SaveBundleConfig 保存套装整体配置（定价方式/折扣、整套上下限、展示样式）。
-func (h *ProductPageHandle) SaveBundleConfig(c *gin.Context) {
+func (h *ProductPageHandle) SaveBundleConfig(c *web.Ctx) {
 	form, err := binding.ParseForm[productdto.BundleConfigFormReq](c)
 	if err != nil {
 		pageview.FailParam(c, productErrScene)
 		return
 	}
 	cfg := form.ToJSON()
-	if _, serr := h.products.Update(c.Request.Context(), &productdto.UpdateReq{
+	if _, serr := h.products.Update(c.Request().Context(), &productdto.UpdateReq{
 		ID: form.ProductID, ProjectID: form.ProjectID, BundleConfig: cfg,
 	}); serr != nil {
 		pageview.FailScene(c, productErrScene, serr)
@@ -534,13 +533,13 @@ func (h *ProductPageHandle) SaveBundleConfig(c *gin.Context) {
 }
 
 // BulkVariantPrice 变量区批量设价。
-func (h *ProductPageHandle) BulkVariantPrice(c *gin.Context) {
+func (h *ProductPageHandle) BulkVariantPrice(c *web.Ctx) {
 	form, err := binding.ParseForm[productdto.BulkVariantPriceFormReq](c)
 	if err != nil {
 		pageview.FailParam(c, productErrScene)
 		return
 	}
-	if serr := h.products.BulkUpdateVariantPrices(c.Request.Context(), form.ToReq()); serr != nil {
+	if serr := h.products.BulkUpdateVariantPrices(c.Request().Context(), form.ToReq()); serr != nil {
 		pageview.FailScene(c, productErrScene, serr)
 		return
 	}

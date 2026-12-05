@@ -2,6 +2,7 @@ package feature
 
 import (
 	"errors"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -9,12 +10,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
 	"go_wp/internal/templates"
 	bulkids "go_wp/pkg/bulkids"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 func sourceBulkOverLimitForm() url.Values {
@@ -26,17 +27,16 @@ func sourceBulkOverLimitForm() url.Values {
 }
 
 func TestInventorySourcesBulkDeleteOverLimitUsesControlledText(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(templateRoot(), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := purchasehttp.NewSourcePageHandle(nil, nil)
 	engine.POST("/admin/inventory/sources/bulk-delete", pageview.HTMLFragment, handle.SourcesBulkDelete)
 
-	probe, _ := gin.CreateTestContext(httptest.NewRecorder())
-	probe.Request = httptest.NewRequest(http.MethodPost, "/admin/inventory/sources/bulk-delete",
+	probe := webtest.Context(nil, httptest.NewRecorder())
+	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/inventory/sources/bulk-delete",)
 		strings.NewReader(sourceBulkOverLimitForm().Encode()))
 	probe.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	_, rawErr := bulkids.Normalize(probe.PostFormArray("ids"))

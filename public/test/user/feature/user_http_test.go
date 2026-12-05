@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
@@ -24,7 +24,7 @@ import (
 )
 
 type userHTTPEnv struct {
-	router *gin.Engine
+	router *web.Router
 	db     *gorm.DB
 	mail   *fakeMail
 }
@@ -37,13 +37,12 @@ func newUserHTTPEnv(t *testing.T) *userHTTPEnv {
 	}
 	db := support.NewMigratedPGTestDB(t)
 
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := web.New(nil)
 	// 真实路由标记先于访客守卫生效，两种协议均按生产模板出口响应。
-	router.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), false)
-	router.Use(view.FailureMiddleware(view.RenderFailure), templates.FailedRenderMiddleware(func(c *gin.Context, err error) {
+	router.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), false))
+	router.Use(view.FailureMiddleware(view.RenderFailure), templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
 		view.FailScene(c, "template", err)
-	}), func(c *gin.Context) { view.AttachScope(c); c.Next() })
+	}), func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 
 	mail := &fakeMail{}
 	// 访客会话存储、登录探针与访客面路由都从 user 模块入口装配。

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	json "go_wp/pkg/jsonx"
@@ -264,12 +264,11 @@ func TestAdminBulkDeleteAllOrNothingAcrossEntities(t *testing.T) {
 // 不返回逐条明细 —— 「哪几条不合法」属于 data 层的细节，不进 message，
 // 也不该让一次失败变成 N 条回执。
 func TestAdminBulkDeleteIllegalIDsRejectedWholeBatch(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	db := support.NewMigratedPGTestDB(t)
 	svc := adminservice.NewService(db)
 	h := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil)
 
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)
 
 	form := url.Values{}

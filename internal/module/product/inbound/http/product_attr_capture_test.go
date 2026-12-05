@@ -1,13 +1,14 @@
 package producthttp
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	ginrender "github.com/gin-gonic/gin/render"
+	"go_wp/pkg/web"
 )
 
 type captureRender struct {
@@ -28,28 +29,27 @@ func (discardRender) WriteContentType(w http.ResponseWriter) {
 
 func (discardRender) Render(w http.ResponseWriter) error { return nil }
 
-func capturedData(t *testing.T, cap *captureRender) gin.H {
+func capturedData(t *testing.T, cap *captureRender) map[string]any {
 	t.Helper()
-	data, ok := cap.data.(gin.H)
+	data, ok := cap.data.(map[string]any)
 	if !ok {
-		t.Fatalf("片段 data 类型 = %T，want gin.H", cap.data)
+		t.Fatalf("片段 data 类型 = %T，want map[string]any", cap.data)
 	}
 	return data
 }
 
-func newAttrCaptureContext(t *testing.T, hxHeader, body string) (*gin.Context, *httptest.ResponseRecorder, *captureRender) {
+func newAttrCaptureContext(t *testing.T, hxHeader, body string) (*web.Ctx, *httptest.ResponseRecorder, *captureRender) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	rec := httptest.NewRecorder()
-	c, engine := gin.CreateTestContext(rec)
+	c := webtest.Context(nil, rec)
 	cap := &captureRender{}
-	engine.HTMLRender = cap
-	c.Request = httptest.NewRequest(http.MethodPost, "/admin/product-attributes/create", strings.NewReader(body))
+	engine.SetRenderer(cap)
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/product-attributes/create", strings.NewReader(body)))
 	if hxHeader != "" {
-		c.Request.Header.Set("HX-Request", hxHeader)
+		c.Request().Header.Set("HX-Request", hxHeader)
 	}
 	if body != "" {
-		c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
 	return c, rec, cap
 }

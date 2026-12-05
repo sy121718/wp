@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
@@ -20,6 +18,7 @@ import (
 	"go_wp/pkg/reqparams"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // membershipPageHandle 是会员后台页面控制器：等级页与归属页共享服务、工程契约与查询解析。
@@ -115,14 +114,14 @@ const (
 )
 
 // MembershipPage 渲染会员等级与权益页。
-func (h *membershipPageHandle) MembershipPage(c *gin.Context) {
+func (h *membershipPageHandle) MembershipPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[membershipdto.TiersPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
 		return
 	}
 
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 
 	loadErrText := ""
 
@@ -173,13 +172,13 @@ const MembershipTierEditPageTemplate = "admin/membership/membership_tier_edit.ht
 const MembershipTierFormPageTemplate = "admin/membership/membership_tier_form.html"
 
 // MembershipTierNewPage 渲染会员等级新建页：工程上下文来自列表筛选。
-func (h *membershipPageHandle) MembershipTierNewPage(c *gin.Context) {
+func (h *membershipPageHandle) MembershipTierNewPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[membershipdto.TiersPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
 		return
 	}
-	projects, err := h.listProjects(c.Request.Context())
+	projects, err := h.listProjects(c.Request().Context())
 	if err != nil {
 		pageview.FailScene(c, membershipErrScene, err)
 		return
@@ -199,8 +198,8 @@ func (h *membershipPageHandle) MembershipTierNewPage(c *gin.Context) {
 }
 
 // MembershipTierCreatePage 是会员等级新建页的写入口。
-func (h *membershipPageHandle) MembershipTierCreatePage(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *membershipPageHandle) MembershipTierCreatePage(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[membershipdto.TierFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, membershipErrScene, membershipenums.Err(membershipenums.ErrInvalidParam))
@@ -211,7 +210,7 @@ func (h *membershipPageHandle) MembershipTierCreatePage(c *gin.Context) {
 		membershipFail(c, err)
 		return
 	}
-	if _, err := h.svc.CreateTier(c.Request.Context(), req); err != nil {
+	if _, err := h.svc.CreateTier(c.Request().Context(), req); err != nil {
 		membershipFail(c, err)
 		return
 	}
@@ -219,13 +218,13 @@ func (h *membershipPageHandle) MembershipTierCreatePage(c *gin.Context) {
 }
 
 // MembershipTierEditPage 渲染单个等级的编辑页。
-func (h *membershipPageHandle) MembershipTierEditPage(c *gin.Context) {
+func (h *membershipPageHandle) MembershipTierEditPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[membershipdto.TiersPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
 		return
 	}
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	projects, loadErr := h.listProjects(ctx)
 	if loadErr != nil {
 		pageview.FailScene(c, membershipErrScene, loadErr)
@@ -259,14 +258,14 @@ func (h *membershipPageHandle) MembershipTierEditPage(c *gin.Context) {
 }
 
 // MembershipAssignmentsPage 渲染会员归属页。
-func (h *membershipPageHandle) MembershipAssignmentsPage(c *gin.Context) {
+func (h *membershipPageHandle) MembershipAssignmentsPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[membershipdto.AssignmentsPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
 		return
 	}
 
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 
 	loadErrText := ""
 
@@ -512,7 +511,7 @@ var membershipMessageFallback = map[string]string{
 }
 
 // membershipWriteOK 是写操作的统一成功提示：走共享提示组件，按词条取词。
-func membershipWriteOK(c *gin.Context, key string) {
+func membershipWriteOK(c *web.Ctx, key string) {
 	pageview.SuccessMessage(c, key, membershipMessageFallback[key])
 }
 
@@ -540,7 +539,7 @@ func membershipErrStatus(fact facing.Fact) int {
 	return http.StatusBadRequest
 }
 
-func membershipFail(c *gin.Context, err error) {
+func membershipFail(c *web.Ctx, err error) {
 	fact, business := facing.FactOf(err)
 	if !business {
 		pageview.FailStatus(c, http.StatusInternalServerError, membershipErrScene, err)
@@ -549,7 +548,7 @@ func membershipFail(c *gin.Context, err error) {
 	pageview.FailStatus(c, membershipErrStatus(fact), membershipErrScene, err)
 }
 
-func membershipText(c *gin.Context, err error) string {
+func membershipText(c *web.Ctx, err error) string {
 	fact, business := facing.FactOf(err)
 	if !business {
 		return response.MessageOf(c, membershipErrScene, err)
@@ -577,13 +576,13 @@ func NewHandle(svc membershipcontract.MembershipService) *Handle {
 	return &Handle{svc: svc}
 }
 
-func (h *Handle) ListTiers(c *gin.Context) {
+func (h *Handle) ListTiers(c *web.Ctx) {
 	req, err := binding.ParseQuery[membershipdto.ListTiersReq](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
 		return
 	}
-	list, err := h.svc.ListTiers(c.Request.Context(), req)
+	list, err := h.svc.ListTiers(c.Request().Context(), req)
 	if err != nil {
 		membershipFail(c, err)
 		return
@@ -591,13 +590,13 @@ func (h *Handle) ListTiers(c *gin.Context) {
 	response.Success(c, list)
 }
 
-func (h *Handle) GetTier(c *gin.Context) {
+func (h *Handle) GetTier(c *web.Ctx) {
 	req, err := binding.ParseQuery[membershipdto.GetTierReq](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
 		return
 	}
-	res, err := h.svc.GetTier(c.Request.Context(), req)
+	res, err := h.svc.GetTier(c.Request().Context(), req)
 	if err != nil {
 		membershipFail(c, err)
 		return
@@ -605,96 +604,96 @@ func (h *Handle) GetTier(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) CreateTier(c *gin.Context) {
+func (h *Handle) CreateTier(c *web.Ctx) {
 	membershipWrite.ConvertAndRunForm[membershipdto.TierFormReq, *membershipdto.CreateTierReq, *membershipdto.TierResp](c,
 		(*membershipdto.TierFormReq).CreateReq,
 		func(ctx context.Context, req *membershipdto.CreateTierReq) (*membershipdto.TierResp, error) {
 			res, err := h.svc.CreateTier(ctx, req)
 			return res, membershipStatusErr(err)
 		},
-		func(c *gin.Context, _ *membershipdto.TierResp) { membershipWriteOK(c, membershipenums.MsgTierCreated) })
+		func(c *web.Ctx, _ *membershipdto.TierResp) { membershipWriteOK(c, membershipenums.MsgTierCreated) })
 }
 
-func (h *Handle) UpdateTier(c *gin.Context) {
+func (h *Handle) UpdateTier(c *web.Ctx) {
 	membershipWrite.ConvertAndRunForm[membershipdto.TierFormReq, *membershipdto.UpdateTierReq, *membershipdto.TierResp](c,
 		(*membershipdto.TierFormReq).UpdateReq,
 		func(ctx context.Context, req *membershipdto.UpdateTierReq) (*membershipdto.TierResp, error) {
 			res, err := h.svc.UpdateTier(ctx, req)
 			return res, membershipStatusErr(err)
 		},
-		func(c *gin.Context, _ *membershipdto.TierResp) { membershipWriteOK(c, membershipenums.MsgTierUpdated) })
+		func(c *web.Ctx, _ *membershipdto.TierResp) { membershipWriteOK(c, membershipenums.MsgTierUpdated) })
 }
 
-func (h *Handle) DeleteTier(c *gin.Context) {
+func (h *Handle) DeleteTier(c *web.Ctx) {
 	membershipWrite.ConvertAndRunFormErr[membershipdto.DeleteTierFormReq, *membershipdto.DeleteTierReq](c,
 		(*membershipdto.DeleteTierFormReq).DeleteReq,
 		func(ctx context.Context, req *membershipdto.DeleteTierReq) error {
 			return membershipStatusErr(h.svc.DeleteTier(ctx, req))
 		},
-		func(c *gin.Context) { membershipWriteOK(c, membershipenums.MsgTierDeleted) })
+		func(c *web.Ctx) { membershipWriteOK(c, membershipenums.MsgTierDeleted) })
 }
 
-func (h *Handle) SaveEntitlements(c *gin.Context) {
+func (h *Handle) SaveEntitlements(c *web.Ctx) {
 	membershipWrite.ConvertAndRunForm[membershipdto.EntitlementFormReq, *membershipdto.SaveEntitlementsReq, *membershipdto.SaveEntitlementsResp](c,
 		(*membershipdto.EntitlementFormReq).SaveReq,
 		func(ctx context.Context, req *membershipdto.SaveEntitlementsReq) (*membershipdto.SaveEntitlementsResp, error) {
 			res, err := h.svc.SaveEntitlements(ctx, req)
 			return res, membershipStatusErr(err)
 		},
-		func(c *gin.Context, _ *membershipdto.SaveEntitlementsResp) {
+		func(c *web.Ctx, _ *membershipdto.SaveEntitlementsResp) {
 			membershipWriteOK(c, membershipenums.MsgEntitlementSaved)
 		})
 }
 
-func (h *Handle) ListAssignments(c *gin.Context) {
+func (h *Handle) ListAssignments(c *web.Ctx) {
 	req, err := binding.ParseQuery[membershipdto.ListAssignmentsReq](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
 		return
 	}
-	list, err := h.svc.ListAssignments(c.Request.Context(), req)
+	list, err := h.svc.ListAssignments(c.Request().Context(), req)
 	if err != nil {
 		membershipFail(c, err)
 		return
 	}
-	total, cerr := h.svc.CountAssignments(c.Request.Context(), &membershipdto.CountAssignmentsReq{
+	total, cerr := h.svc.CountAssignments(c.Request().Context(), &membershipdto.CountAssignmentsReq{
 		ProjectID: req.ProjectID, TierID: req.TierID, Source: req.Source, UserID: req.UserID,
 	})
 	if cerr != nil {
 		membershipFail(c, cerr)
 		return
 	}
-	response.Success(c, gin.H{"list": list, "total": total})
+	response.Success(c, map[string]any{"list": list, "total": total})
 }
 
-func (h *Handle) AssignSet(c *gin.Context) {
+func (h *Handle) AssignSet(c *web.Ctx) {
 	membershipWrite.ConvertAndRunForm[membershipdto.AssignFormReq, *membershipdto.AssignManualReq, *membershipdto.AssignmentResp](c,
 		(*membershipdto.AssignFormReq).AssignReq,
 		func(ctx context.Context, req *membershipdto.AssignManualReq) (*membershipdto.AssignmentResp, error) {
 			res, err := h.svc.AssignManual(ctx, req)
 			return res, membershipStatusErr(err)
 		},
-		func(c *gin.Context, _ *membershipdto.AssignmentResp) {
+		func(c *web.Ctx, _ *membershipdto.AssignmentResp) {
 			membershipWriteOK(c, membershipenums.MsgAssignSet)
 		})
 }
 
-func (h *Handle) AssignUnlock(c *gin.Context) {
+func (h *Handle) AssignUnlock(c *web.Ctx) {
 	membershipWrite.ConvertAndRunFormErr[membershipdto.UnlockFormReq, *membershipdto.UnlockManualReq](c,
 		(*membershipdto.UnlockFormReq).UnlockReq,
 		func(ctx context.Context, req *membershipdto.UnlockManualReq) error {
 			return membershipStatusErr(h.svc.UnlockManual(ctx, req))
 		},
-		func(c *gin.Context) { membershipWriteOK(c, membershipenums.MsgAssignUnlocked) })
+		func(c *web.Ctx) { membershipWriteOK(c, membershipenums.MsgAssignUnlocked) })
 }
 
-func (h *Handle) Resolve(c *gin.Context) {
+func (h *Handle) Resolve(c *web.Ctx) {
 	req, err := binding.ParseQuery[membershipdto.ResolveReq](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
 		return
 	}
-	res, err := h.svc.Resolve(c.Request.Context(), req.ProjectID, req.UserID)
+	res, err := h.svc.Resolve(c.Request().Context(), req.ProjectID, req.UserID)
 	if err != nil {
 		membershipFail(c, err)
 		return
@@ -702,13 +701,13 @@ func (h *Handle) Resolve(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) Recalc(c *gin.Context) {
+func (h *Handle) Recalc(c *web.Ctx) {
 	membershipWrite.RunForm[membershipdto.RecalcProjectReq, *membershipdto.RecalcResult](c,
 		func(ctx context.Context, req *membershipdto.RecalcProjectReq) (*membershipdto.RecalcResult, error) {
 			res, err := h.svc.RecalcProject(ctx, req)
 			return res, membershipStatusErr(err)
 		},
-		func(c *gin.Context, res *membershipdto.RecalcResult) {
+		func(c *web.Ctx, res *membershipdto.RecalcResult) {
 			pageview.RenderFragment(c, MembershipRecalcResultTemplate, pageview.Objects(
 				pageview.Object("Scanned", res.Scanned),
 				pageview.Object("Changed", res.Changed),

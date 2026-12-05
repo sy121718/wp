@@ -2,23 +2,23 @@ package aihttp
 
 import (
 	"context"
+	"go_wp/pkg/web/webtest"
 	"strings"
 	"testing"
-
-	"github.com/gin-gonic/gin"
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 )
 
 // fabForm 按生产绑定路径把表单解析成 DTO：字段名与前端提交保持一致。
 func fabForm(t *testing.T, fields map[string]string) *aidto.FabAskFormReq {
 	t.Helper()
-	c, _ := gin.CreateTestContext(nil)
-	c.Request = httptestNewForm(fields)
+	c := webtest.Context(nil, nil)
+	c.SetRequest(httptestNewForm(fields))
 	form, err := binding.ParseForm[aidto.FabAskFormReq](c)
 	if err != nil {
 		t.Fatalf("解析表单失败：%v", err)
@@ -27,9 +27,9 @@ func fabForm(t *testing.T, fields map[string]string) *aidto.FabAskFormReq {
 }
 
 // mustCtx 是只需要请求上下文（不需要表单字段）的用例用的空上下文。
-func mustCtx() *gin.Context {
-	c, _ := gin.CreateTestContext(nil)
-	c.Request = httptestNewForm(nil)
+func mustCtx() *web.Ctx {
+	c := webtest.Context(nil, nil)
+	c.SetRequest(httptestNewForm(nil))
 	return c
 }
 

@@ -2,6 +2,7 @@ package feature
 
 import (
 	"errors"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -9,13 +10,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	"go_wp/internal/templates"
 	bulkids "go_wp/pkg/bulkids"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 func mailBulkOverLimitForm() url.Values {
@@ -27,20 +28,19 @@ func mailBulkOverLimitForm() url.Values {
 }
 
 func TestMailAccountsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	i18n.InjectForTest(map[string]map[string]string{
 		bulkids.MsgTooMany: {"zh-CN": bulkids.TooManyTemplate, "en-US": "LIMIT %s / GOT %s"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := mailhttp.NewMailPageHandle(nil)
 	engine.POST("/admin/mail/accounts/bulk-delete", pageview.HTMLFragment, handle.MailAccountsBulkDelete)
 
-	probe, _ := gin.CreateTestContext(httptest.NewRecorder())
-	probe.Request = httptest.NewRequest(http.MethodPost, "/admin/mail/accounts/bulk-delete",
+	probe := webtest.Context(nil, httptest.NewRecorder())
+	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/mail/accounts/bulk-delete",)
 		strings.NewReader(mailBulkOverLimitForm().Encode()))
 	probe.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	_, rawErr := bulkids.Normalize(probe.PostFormArray("ids"))

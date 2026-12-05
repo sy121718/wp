@@ -7,14 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // jsonProviderStub 记录 JSON 对象是否真的按字段到达 service。
@@ -52,13 +51,12 @@ func (s *jsonProviderStub) BulkApplyPricing(_ context.Context, r *productdto.Bul
 	return &productdto.BulkPricingResultResp{}, nil
 }
 
-func jsonProviderEngine(svc productcontract.ProductService) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	e := gin.New()
-	e.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+func jsonProviderEngine(svc productcontract.ProductService) *web.Router {
+	e := web.New(nil)
+	e.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	e.Use(func(c *gin.Context) { text.AttachScope(c); c.Set("user_id", int64(9)); c.Next() })
+	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(9)); c.Next() })
 	h := NewProductHandle(svc, productservice.DetailTemplateDeps{}, nil)
 	e.POST("/api/product/tag/create", pageview.HTMLFragment, h.CreateTag)
 	e.POST("/api/product/category/create", pageview.HTMLFragment, h.CreateCategory)
@@ -68,7 +66,7 @@ func jsonProviderEngine(svc productcontract.ProductService) *gin.Engine {
 	return e
 }
 
-func postJSON(e *gin.Engine, path, body string) *httptest.ResponseRecorder {
+func postJSON(e *web.Router, path, body string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()

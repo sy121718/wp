@@ -5,14 +5,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // OrderAssignFormTemplate 是通用分配抽屉的公共模板。
@@ -21,7 +20,7 @@ const OrderAssignFormTemplate = "admin/order/drawers/order_assign_form.html"
 const orderAssignModule = "order"
 
 // OrderAssignForm 渲染订单分配抽屉：当前分配 + 管理员/角色候选。
-func (h *orderPageHandle) OrderAssignForm(c *gin.Context) {
+func (h *orderPageHandle) OrderAssignForm(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.OrderAssignQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -33,7 +32,7 @@ func (h *orderPageHandle) OrderAssignForm(c *gin.Context) {
 		pageview.FailParam(c, orderErrScene)
 		return
 	}
-	det, gerr := h.orders.GetOrder(c.Request.Context(), &orderdto.GetOrderReq{
+	det, gerr := h.orders.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
 		ProjectID: projectID, OrderID: orderID,
 	})
 	if gerr != nil {
@@ -52,7 +51,7 @@ func (h *orderPageHandle) OrderAssignForm(c *gin.Context) {
 		ProjectID: projectID,
 		RecordID:  strconv.FormatUint(orderID, 10),
 	}
-	subjects, serr := h.assignments.Subjects(c.Request.Context(), orderAssignModule, view.RecordID)
+	subjects, serr := h.assignments.Subjects(c.Request().Context(), orderAssignModule, view.RecordID)
 	if serr != nil {
 		view.LoadErr = orderFacingError(c, serr)
 	}
@@ -60,7 +59,7 @@ func (h *orderPageHandle) OrderAssignForm(c *gin.Context) {
 	for _, sub := range subjects {
 		checked[sub.Type+"\x00"+sub.Key] = true
 	}
-	catalog, cerr := h.assignables.AssignableSubjects(c.Request.Context())
+	catalog, cerr := h.assignables.AssignableSubjects(c.Request().Context())
 	if cerr != nil {
 		view.LoadErr = firstNonEmpty(view.LoadErr, orderFacingError(c, cerr))
 	}
@@ -78,7 +77,7 @@ func (h *orderPageHandle) OrderAssignForm(c *gin.Context) {
 }
 
 // OrderAssignSave 整体替换一条订单的分配；空集合等于取消全部分配。
-func (h *orderPageHandle) OrderAssignSave(c *gin.Context) {
+func (h *orderPageHandle) OrderAssignSave(c *web.Ctx) {
 	form, err := binding.ParseForm[orderdto.OrderAssignFormReq](c)
 	if err != nil {
 		orderWriteBadInput(c, orderenums.ErrInvalidParam)
@@ -91,7 +90,7 @@ func (h *orderPageHandle) OrderAssignSave(c *gin.Context) {
 		orderWriteBadInput(c, orderenums.ErrInvalidParam)
 		return
 	}
-	det, gerr := h.orders.GetOrder(c.Request.Context(), &orderdto.GetOrderReq{
+	det, gerr := h.orders.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
 		ProjectID: projectID, OrderID: orderID,
 	})
 	if gerr != nil {
@@ -102,7 +101,7 @@ func (h *orderPageHandle) OrderAssignSave(c *gin.Context) {
 		orderWriteFail(c, orderenums.Err(orderenums.ErrOrderNotFound))
 		return
 	}
-	if err := h.assignments.Replace(c.Request.Context(), orderAssignModule,
+	if err := h.assignments.Replace(c.Request().Context(), orderAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes), builtin.CurrentUserID(c)); err != nil {
 		orderWriteFail(c, err)
 		return

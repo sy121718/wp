@@ -8,13 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
+	"go_wp/pkg/web"
 )
 
 // 本文件锁的是 ai 域四条「事实必须一致」的链路，全部走真实 PG（support.NewMigratedPGTestDB）：
@@ -367,11 +366,10 @@ func TestAISessionEventMetaStripsReplyErrorTail(t *testing.T) {
 
 // serveSessionEvents 把 SessionHandle.Events 挂到与生产同形状的路由上。
 // 单独一个入口，是因为本用例要读的是 JSON 出口，不是页面。
-func serveSessionEvents(t *testing.T, ph *aihttp.SessionHandle) *gin.Engine {
+func serveSessionEvents(t *testing.T, ph *aihttp.SessionHandle) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.Use(func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.Use(func(c *web.Ctx) {
 		c.Set("user_id", sessionSendUserID)
 		c.Next()
 	})

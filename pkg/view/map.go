@@ -8,7 +8,7 @@ const paginationKey = PaginationKey
 
 // MapOf 把视图结构投影成模板可用的 map。
 //
-// 纯结构映射：只处理结构体、结构体指针、map[string]any 与 gin.H 形态，
+// 纯结构映射：只处理结构体、结构体指针、map[string]any 与 map[string]any 形态，
 // 不做权限/菜单查询，不解释业务语义。标签 key 为 `view`。
 func MapOf(v any) map[string]any {
 	switch value := v.(type) {

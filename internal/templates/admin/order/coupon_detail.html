@@ -12,7 +12,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{t("cpnUseHeading", "核销记录")}}{{if .Coupon}} <code>{{.Coupon.Code}}</code>{{end}}</h1>
-                {{if .Coupon}}{{yield badgeOpen(tone=.Coupon.StateTone)}}{{if .Coupon.State}}{{f := .StateLabels[.Coupon.State]}}{{t(f.Key, f.Fallback)}}{{else}}—{{end}}{{yield badgeClose()}}{{end}}
+                {{if .Coupon}}{{if .Coupon.State}}{{f := .StateLabels[.Coupon.State]}}{{enumBadge("couponState", .Coupon.State, t(f.Key, f.Fallback))}}{{else}}{{badge("mute", "—")}}{{end}}{{end}}
             </div>
         </div>
         <div class="page-actions">

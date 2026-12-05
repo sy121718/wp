@@ -1,11 +1,18 @@
-/* core.timeline 多形态叙事时间线（树状交替 / 环状闭环 / 横向轨道 / 左轴右画）。 */
+/* core.timeline 多形态叙事时间线（树状交替 / 环状罗盘 / 横向轨道 / 左轴右画 / 3D 光环隧道）。 */
 & {
   position: relative;
   width: 100%;
   max-width: 100%;
   min-width: 0;
+  overflow-x: clip;
+}
+
+@if notTunnel
+/* 隧道模式依赖内部 position: sticky；container-type 会形成容器限制使 sticky 失效，故只加给非隧道模式。 */
+& {
   container-type: inline-size;
 }
+@endif
 
 & .sky-tl-list {
   list-style: none;
@@ -19,7 +26,7 @@
   margin-bottom: 8px;
   border-radius: var(--sky-radius-pill, 999px);
   background: var(--sky-c-primary-weak, rgba(37,99,235,0.08));
-  color: {{accent_color}};
+  color: var(--sky-tl-item-color, {{accent_color}});
   font-size: var(--sky-fs-sm, 12px);
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -29,15 +36,47 @@
   margin: 0 0 6px;
   font-size: var(--sky-fs-lg, 16px);
   font-weight: 600;
-  color: var(--sky-c-text, #111827);
+  color: {{card_fg}};
   line-height: 1.35;
 }
 
 & .sky-tl-desc {
   margin: 0;
   font-size: var(--sky-fs-md, 14px);
-  color: var(--sky-c-text-muted, #6b7280);
+  color: {{card_muted}};
   line-height: 1.6;
+}
+
+& .sky-tl-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+& .sky-tl-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--sky-radius-pill, 999px);
+  border: var(--sky-border-width, 1px) solid var(--sky-tl-item-color, {{line_color}});
+  color: var(--sky-tl-item-color, {{accent_color}});
+  font-size: var(--sky-fs-xs, 11px);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+& .sky-tl-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: var(--sky-fs-base, 13px);
+  font-weight: 600;
+  color: var(--sky-tl-item-color, {{accent_color}});
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 1px;
 }
 
 & .sky-tl-media {
@@ -71,8 +110,8 @@
   height: 34px;
   border-radius: var(--sky-radius-pill, 999px);
   background: {{card_bg}};
-  border: 2px solid {{accent_color}};
-  color: {{accent_color}};
+  border: 2px solid var(--sky-tl-item-color, {{accent_color}});
+  color: var(--sky-tl-item-color, {{accent_color}});
   font-size: var(--sky-fs-sm, 12px);
   font-weight: 700;
   flex-shrink: 0;
@@ -152,7 +191,7 @@
 
 @hover & .sky-tl-item:hover .sky-tl-card {
   transform: translateY(-3px);
-  border-color: {{accent_color}};
+  border-color: var(--sky-tl-item-color, {{accent_color}});
   box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12));
 }
 
@@ -180,30 +219,52 @@
 @endif
 
 @if modeRing
-/* 形态 2：环状闭环（旋转圆环 + 中央焦点舞台）。 */
+/* 形态 2：环状罗盘（外圈胶囊公转/聚焦 + 中心氛围变色舞台）。 */
 & .sky-tl-ring-wrap {
-  --sky-tl-radius: 210px;
+  --sky-tl-radius: min(230px, 37cqi);
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 500px;
-  padding: 24px 0;
+  min-height: 560px;
+  padding: 56px 0;
+}
+
+& .sky-tl-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(54%, 300px);
+  height: min(54%, 300px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--sky-radius-pill, 999px);
+  background-color: var(--sky-tl-active-color, {{accent_color}});
+  filter: blur(56px);
+  opacity: .28;
+  transition: background-color .55s ease;
+  pointer-events: none;
+  z-index: 1;
 }
 
 & .sky-tl-orbit {
   position: relative;
-  width: calc(var(--sky-tl-radius) * 2);
-  height: calc(var(--sky-tl-radius) * 2);
-  max-width: 100%;
+  width: min(100%, 560px);
+  aspect-ratio: 1 / 1;
   transform: rotate(calc(-1 * var(--sky-tl-active, 0) * (360deg / var(--sky-tl-count, 4))));
   transition: transform .65s cubic-bezier(.22, 1, .36, 1);
+  z-index: 2;
+}
+
+&[data-tl-spin="1"] .sky-tl-orbit {
+  transform: rotate(var(--sky-tl-spin, 0deg));
+  transition: none;
 }
 
 & .sky-tl-orbit-ring {
   position: absolute;
-  inset: 0;
+  inset: 6%;
   border-radius: var(--sky-radius-pill, 999px);
   border: 1.5px dashed {{line_color}};
+  pointer-events: none;
 }
 
 & .sky-tl-node {
@@ -213,61 +274,71 @@
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  gap: 5px;
+  padding: 8px 14px;
+  border-radius: var(--sky-radius-pill, 999px);
+  border: var(--sky-border-width, 1px) solid {{line_color}};
+  background: {{card_bg}};
+  box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
   cursor: pointer;
   transform: translate(-50%, -50%) rotate(var(--sky-tl-angle, 0deg)) translateY(calc(-1 * var(--sky-tl-radius))) rotate(calc(-1 * var(--sky-tl-angle, 0deg) + var(--sky-tl-active, 0) * (360deg / var(--sky-tl-count, 4))));
-  transition: transform .65s cubic-bezier(.22, 1, .36, 1);
+  transition: transform .65s cubic-bezier(.22, 1, .36, 1), border-color .25s ease, box-shadow .28s ease;
+}
+
+&[data-tl-spin="1"] .sky-tl-node {
+  transform: translate(-50%, -50%) rotate(var(--sky-tl-angle, 0deg)) translateY(calc(-1 * var(--sky-tl-radius))) rotate(calc(-1 * var(--sky-tl-angle, 0deg) - var(--sky-tl-spin, 0deg)));
+  transition: border-color .25s ease, box-shadow .28s ease;
 }
 
 & .sky-tl-dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  height: 44px;
-  padding: 0 10px;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 8px;
   border-radius: var(--sky-radius-pill, 999px);
-  background: {{card_bg}};
-  border: 2px solid {{line_color}};
-  color: var(--sky-c-text, #111827);
-  font-size: var(--sky-fs-sm, 12px);
+  border: 1px solid var(--sky-tl-item-color, {{line_color}});
+  color: var(--sky-tl-item-color, {{accent_color}});
+  font-size: var(--sky-fs-xs, 11px);
   font-weight: 700;
-  box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
-  transition: border-color .25s ease, background-color .25s ease, color .25s ease, transform .25s ease;
+  letter-spacing: .04em;
+  transition: background-color .25s ease, border-color .25s ease, color .25s ease;
 }
 
 & .sky-tl-dot svg {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
 }
 
 & .sky-tl-node-label {
-  max-width: 110px;
-  font-size: var(--sky-fs-xs, 11px);
+  max-width: 112px;
+  font-size: var(--sky-fs-sm, 12px);
   font-weight: 600;
-  color: var(--sky-c-text-muted, #6b7280);
+  color: {{card_fg}};
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+& .sky-tl-node.is-active {
+  border-color: var(--sky-tl-item-color, {{accent_color}});
+  box-shadow: 0 0 28px -6px var(--sky-tl-item-color, {{accent_color}});
+}
+
 & .sky-tl-node.is-active .sky-tl-dot {
-  background: {{accent_color}};
-  border-color: {{accent_color}};
+  background: var(--sky-tl-item-color, {{accent_color}});
+  border-color: var(--sky-tl-item-color, {{accent_color}});
   color: var(--sky-c-on-primary, #fff);
-  transform: scale(1.12);
 }
 
 & .sky-tl-node.is-active .sky-tl-node-label {
-  color: {{accent_color}};
+  color: var(--sky-tl-item-color, {{accent_color}});
 }
 
-@hover & .sky-tl-node:hover .sky-tl-dot {
-  border-color: {{accent_color}};
-  transform: scale(1.08);
+@hover & .sky-tl-node:hover {
+  border-color: var(--sky-tl-item-color, {{accent_color}});
+  box-shadow: 0 0 26px -8px var(--sky-tl-item-color, {{accent_color}});
 }
 
 @active & .sky-tl-node:active .sky-tl-dot {
@@ -276,7 +347,7 @@
 
 & .sky-tl-stage {
   position: absolute;
-  width: min(72%, 280px);
+  width: min(56%, 290px);
   padding: 20px;
   border-radius: var(--sky-radius-xl, 12px);
   background: {{card_bg}};
@@ -284,6 +355,10 @@
   box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12));
   text-align: center;
   z-index: 3;
+}
+
+& .sky-tl-stage .sky-tl-badges {
+  justify-content: center;
 }
 
 & .sky-tl-stage-card {
@@ -307,29 +382,35 @@
   border-radius: var(--sky-radius-pill, 999px);
   border: var(--sky-border-width, 1px) solid {{line_color}};
   background: {{card_bg}};
-  color: var(--sky-c-text, #111827);
+  color: {{card_fg}};
   cursor: pointer;
   transition: border-color .2s ease, transform .2s ease;
 }
 
 @hover & .sky-tl-btn:hover {
-  border-color: {{accent_color}};
-  color: {{accent_color}};
+  border-color: var(--sky-tl-active-color, {{accent_color}});
+  color: var(--sky-tl-active-color, {{accent_color}});
 }
 
 @active & .sky-tl-btn:active {
   transform: scale(.94);
 }
 
-@container (width < 560px) & .sky-tl-ring-wrap {
+@container (width < 600px) & .sky-tl-ring-wrap {
   --sky-tl-radius: 0px;
   min-height: 0;
+  padding: 16px 0;
   gap: 16px;
 }
 
-@container (width < 560px) & .sky-tl-orbit {
+@container (width < 600px) & .sky-tl-halo {
+  width: 90%;
+  height: 220px;
+}
+
+@container (width < 600px) & .sky-tl-orbit {
   width: 100%;
-  height: auto;
+  aspect-ratio: auto;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -337,18 +418,284 @@
   transform: none;
 }
 
-@container (width < 560px) & .sky-tl-orbit-ring {
+@container (width < 600px) & .sky-tl-orbit-ring {
   display: none;
 }
 
-@container (width < 560px) & .sky-tl-node {
+@container (width < 600px) & .sky-tl-node {
   position: static;
   transform: none;
 }
 
-@container (width < 560px) & .sky-tl-stage {
+@container (width < 600px) & .sky-tl-stage {
   position: static;
   width: 100%;
+}
+@endif
+
+@if modeTunnel
+/* 形态 5：3D 光环隧道滚动叙事（长轨道 + 吸顶 3D 舞台 + 同心光环扑面穿越）。 */
+& .sky-tl-tunnel-track {
+  position: relative;
+  height: {{tunnel_height}};
+}
+
+& .sky-tl-tunnel-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  min-height: 520px;
+  max-height: 920px;
+  overflow: hidden;
+  background: var(--sky-c-media-bg, #0a0b12);
+  color: var(--sky-c-on-media, #f8fafc);
+  border-radius: var(--sky-radius-xl, 12px);
+}
+
+& .sky-tl-tunnel-bg {
+  position: absolute;
+  left: 0;
+  top: -10%;
+  width: 100%;
+  height: 120%;
+  object-fit: cover;
+  opacity: .28;
+  pointer-events: none;
+}
+
+& .sky-tl-tunnel-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 52%, transparent 22%, rgba(6,7,14,.78) 88%);
+  pointer-events: none;
+}
+
+& .sky-tl-tunnel-hud {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  right: 24px;
+  z-index: 6;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+& .sky-tl-hud-counter {
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--sky-tl-active-color, {{accent_color}});
+  transition: color .3s ease;
+}
+
+& .sky-tl-hud-step {
+  font-size: var(--sky-fs-sm, 12px);
+  font-weight: 600;
+  letter-spacing: .12em;
+  color: rgba(248,250,252,.65);
+}
+
+& .sky-tl-tunnel-world {
+  position: absolute;
+  inset: 0;
+  perspective: 1000px;
+  perspective-origin: 50% 52%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+& .sky-tl-ring-layer {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%) translateZ(var(--sky-tl-z, 0px));
+  pointer-events: none;
+}
+
+& .sky-tl-ring-layer.is-active {
+  pointer-events: auto;
+  z-index: 4;
+}
+
+& .sky-tl-ring-circle {
+  width: min(56vmin, 460px);
+  height: min(56vmin, 460px);
+  border-radius: var(--sky-radius-pill, 999px);
+  border: 2.5px solid var(--sky-tl-item-color, {{accent_color}});
+  box-shadow: 0 0 80px -16px var(--sky-tl-item-color, {{accent_color}}), inset 0 0 70px -28px var(--sky-tl-item-color, {{accent_color}});
+  opacity: .62;
+  pointer-events: none;
+}
+
+& .sky-tl-ring-copy {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(76vw, 440px);
+  padding: 18px 20px;
+  text-align: center;
+  transition: opacity .3s ease;
+}
+
+& .sky-tl-ring-tag {
+  display: inline-block;
+  padding: 3px 11px;
+  margin-bottom: 10px;
+  border-radius: var(--sky-radius-pill, 999px);
+  border: var(--sky-border-width, 1px) solid var(--sky-tl-item-color, {{accent_color}});
+  color: var(--sky-tl-item-color, {{accent_color}});
+  font-size: var(--sky-fs-xs, 11px);
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
+& .sky-tl-ring-title {
+  margin: 0 0 10px;
+  font-size: clamp(24px, 3.6vw, 42px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--sky-c-on-media, #ffffff);
+}
+
+& .sky-tl-ring-desc {
+  margin: 0 auto;
+  max-width: 36ch;
+  font-size: var(--sky-fs-md, 14px);
+  line-height: 1.65;
+  color: rgba(248,250,252,.78);
+}
+
+& .sky-tl-badges--ring {
+  justify-content: center;
+  margin-top: 12px;
+}
+
+& .sky-tl-link--ring {
+  margin-top: 14px;
+}
+
+& .sky-tl-tunnel-bar {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 20px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+& .sky-tl-tunnel-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--sky-radius-pill, 999px);
+  border: var(--sky-border-width, 1px) solid rgba(248,250,252,.22);
+  background: rgba(15,17,26,.72);
+  color: rgba(248,250,252,.9);
+  font-size: var(--sky-fs-xs, 11px);
+  font-weight: 600;
+  letter-spacing: .05em;
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+
+@hover & .sky-tl-tunnel-skip:hover {
+  border-color: var(--sky-tl-active-color, {{accent_color}});
+  background: rgba(15,17,26,.92);
+}
+
+@active & .sky-tl-tunnel-skip:active {
+  transform: scale(.96);
+}
+
+& .sky-tl-tunnel-cue {
+  font-size: var(--sky-fs-xs, 11px);
+  letter-spacing: .1em;
+  color: rgba(248,250,252,.55);
+  pointer-events: none;
+}
+
+& .sky-tl-tunnel-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+& .sky-tl-tunnel-dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: rgba(248,250,252,.28);
+  cursor: pointer;
+  transition: background-color .25s ease, transform .25s ease;
+}
+
+& .sky-tl-tunnel-dot.is-active {
+  background: var(--sky-tl-active-color, {{accent_color}});
+  transform: scale(1.35);
+}
+
+&[data-tl-reduced="1"] .sky-tl-tunnel-track {
+  height: auto;
+}
+
+&[data-tl-reduced="1"] .sky-tl-tunnel-stage {
+  position: static;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  perspective: none;
+  padding: 36px 20px;
+}
+
+&[data-tl-reduced="1"] .sky-tl-tunnel-world {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 24px 0;
+}
+
+&[data-tl-reduced="1"] .sky-tl-ring-layer {
+  position: static;
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+&[data-tl-reduced="1"] .sky-tl-ring-circle {
+  display: none;
+}
+
+&[data-tl-reduced="1"] .sky-tl-ring-copy {
+  position: static;
+  transform: none;
+  width: 100%;
+  opacity: 1;
+  border: 1px solid rgba(248,250,252,.14);
+  border-radius: var(--sky-radius-xl, 12px);
+}
+
+&[data-tl-reduced="1"] .sky-tl-tunnel-cue {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  & .sky-tl-ring-circle {
+    width: min(74vw, 320px);
+    height: min(74vw, 320px);
+  }
+  & .sky-tl-tunnel-cue {
+    display: none;
+  }
 }
 @endif
 
@@ -386,13 +733,13 @@
 }
 
 & .sky-tl-item.is-active .sky-tl-marker {
-  background: {{accent_color}};
+  background: var(--sky-tl-item-color, {{accent_color}});
   color: var(--sky-c-on-primary, #fff);
   transform: scale(1.08);
 }
 
 & .sky-tl-item.is-active .sky-tl-card {
-  border-color: {{accent_color}};
+  border-color: var(--sky-tl-item-color, {{accent_color}});
   box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12));
 }
 @endif
@@ -434,18 +781,18 @@
   padding: 12px 16px;
 }
 
-& .sky-tl-item .sky-tl-desc, & .sky-tl-item .sky-tl-media {
+& .sky-tl-item .sky-tl-desc, & .sky-tl-item .sky-tl-media, & .sky-tl-item .sky-tl-badges, & .sky-tl-item .sky-tl-link {
   display: none;
 }
 
 & .sky-tl-item.is-active .sky-tl-marker {
-  background: {{accent_color}};
+  background: var(--sky-tl-item-color, {{accent_color}});
   color: var(--sky-c-on-primary, #fff);
   transform: scale(1.08);
 }
 
 & .sky-tl-item.is-active .sky-tl-card {
-  border-color: {{accent_color}};
+  border-color: var(--sky-tl-item-color, {{accent_color}});
   box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12));
 }
 

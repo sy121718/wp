@@ -23,10 +23,9 @@ import (
 	"go_wp/pkg/logger"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-contrib/sessions"
-	"github.com/gin-contrib/sessions/cookie"
-	"github.com/gin-gonic/gin"
+	"github.com/gorilla/sessions"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -138,13 +137,12 @@ func (s *inventoryPageRenderCatalog) ListAllVariantOptions(context.Context, stri
 }
 
 func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventoryService,
-	projects projectcontract.ProjectLister, catalog ...productcontract.VariantOptionsReader) *gin.Engine {
+	projects projectcontract.ProjectLister, catalog ...productcontract.VariantOptionsReader) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	logDir := t.TempDir()
 	inventoryPageTestLogDirs.Store(t.Name(), logDir)
@@ -156,10 +154,18 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 	if err := auth.Init(nil); err != nil {
 		t.Fatal(err)
 	}
-	store := cookie.NewStore([]byte("inventory-page-render-test-secret-32b"))
-	router.Use(sessions.Sessions("inv-test", store))
-	router.Use(func(c *gin.Context) {
-		s := sessions.Default(c)
+	store := gsessions.NewCookieStore([]byte("inventory-page-render-test-secret-32b"))
+	router.Use(func(c *web.Ctx) {
+		sess, err := store.Get(c.Request(), "inv-test")
+		if err != nil {
+			c.Next()
+			return
+		}
+		c.Set("session", sess)
+		c.Next()
+	})
+	router.Use(func(c *web.Ctx) {
+		s := c.MustGet("session").(*sessions.Session)
 		s.Set("csrf_token", "test-csrf-token")
 		if err := s.Save(); err != nil {
 			t.Fatal(err)

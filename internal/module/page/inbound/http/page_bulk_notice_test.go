@@ -3,21 +3,21 @@ package pagehttp
 import (
 	"errors"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web/webtest"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	pageenums "go_wp/internal/module/page/enums"
 	bulkids "go_wp/pkg/bulkids"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/web"
 )
 
-func noticeCtx(rawQuery string) *gin.Context {
-	gin.SetMode(gin.TestMode)
+func noticeCtx(rawQuery string) *web.Ctx {
 	rec := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(rec)
-	c.Request = httptest.NewRequest("GET", "/admin/pages?"+rawQuery, nil)
+	c := webtest.Context(nil, rec)
+	c.SetRequest(httptest.NewRequest("GET", "/admin/pages?"+rawQuery, nil))
 	return c
 }
 

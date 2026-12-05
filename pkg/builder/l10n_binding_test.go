@@ -7,8 +7,8 @@ import (
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/l10n"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
 )
 

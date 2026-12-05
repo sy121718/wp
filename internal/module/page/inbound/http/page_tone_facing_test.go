@@ -1,20 +1,19 @@
 package pagehttp
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	pagedto "go_wp/internal/module/page/dto"
+	"go_wp/pkg/web"
 )
 
 func TestRedirectPageDataCarriesCountsNotTones(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodGet, "/api/page/redirect", nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/api/page/redirect", nil))
 
 	data := redirectPageData(c, nil, "")
 

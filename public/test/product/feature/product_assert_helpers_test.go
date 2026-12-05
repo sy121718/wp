@@ -7,11 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web"
 )
 
 func oneLine(s string) string {
@@ -65,7 +64,7 @@ func asList(t *testing.T, value any, what string) []any {
 // 复合 FS 同时含 pkg 公共控件资产与应用专用脚本：只挂磁盘 internal/templates/static
 // 会丢掉 pkg 层（write-base、ui/index 等），真实浏览器里就会出现 WBUI 未定义。
 // 每个测试引擎只调用一次；package 内共享同一路由夹具时不要重复挂载。
-func mountStaticAssets(router *gin.Engine) {
+func mountStaticAssets(router *web.Router) {
 	staticFS, err := templates.EmbeddedStaticFS()
 	if err != nil {
 		panic("静态资源装配失败: " + err.Error())

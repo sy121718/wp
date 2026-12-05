@@ -19,7 +19,7 @@ import (
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // productHTMLWriteStub 只核对传输与出口，事务和归属由真实 PG feature 验证。
@@ -52,14 +52,13 @@ func (s *productHTMLWriteStub) BulkDeleteProducts(_ context.Context, req *produc
 	return &productdto.BulkResultResp{}, s.err
 }
 
-func productHTMLWriteEngine(svc *productHTMLWriteStub, middleware ...gin.HandlerFunc) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+func productHTMLWriteEngine(svc *productHTMLWriteStub, middleware ...web.Middleware) *web.Router {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { view.FailScene(c, "template", err) }))
-	engine.Use(func(c *gin.Context) {
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
+	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Set("username", "trusted-operator")
 		c.Next()
@@ -69,7 +68,7 @@ func productHTMLWriteEngine(svc *productHTMLWriteStub, middleware ...gin.Handler
 	return engine
 }
 
-func productHTMLForm(engine *gin.Engine, path string, values url.Values) *httptest.ResponseRecorder {
+func productHTMLForm(engine *web.Router, path string, values url.Values) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(values.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	// 客户端头不能改变路由声明的输出协议。

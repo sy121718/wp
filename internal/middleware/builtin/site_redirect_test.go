@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func setupRedirectFixture(t *testing.T) {
@@ -44,12 +44,11 @@ func setupRedirectFixture(t *testing.T) {
 	}
 }
 
-func redirectTestRouter() *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
+func redirectTestRouter() *web.Router {
+	r := web.New(nil)
 
 	g := r.Group("/site", SiteRedirectMiddleware("/site"))
-	g.GET("/*rest", func(c *gin.Context) { c.String(http.StatusOK, "static-face") })
+	g.GET("/*rest", func(c *web.Ctx) { c.String(http.StatusOK, "static-face") })
 	return r
 }
 

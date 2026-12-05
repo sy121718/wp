@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	"go_wp/internal/templates"
+	"go_wp/pkg/web"
 )
 
 const mailSplitInternText = "操作失败，请稍后重试"
@@ -24,25 +24,24 @@ var (
 	mailSplitThRe         = regexp.MustCompile(`<th[\s>]`)
 )
 
-func mailSplitEngine(t *testing.T) *gin.Engine {
+func mailSplitEngine(t *testing.T) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.Use(func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.Use(func(c *web.Ctx) {
 		c.Next()
 
-		for _, item := range c.Errors {
+		for _, item := range c.Errors() {
 			t.Logf("gin 渲染错误: %v", item.Err)
 		}
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配里请求级取词作用域由 routers 装一次；最小引擎同样要装，
 	// 否则模板里的全局 t/tf 不可用（这正是本轮把取词收回共享接线的目标）。
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	return engine
 }
 
-func mailSplitGET(t *testing.T, engine *gin.Engine, path string) *httptest.ResponseRecorder {
+func mailSplitGET(t *testing.T, engine *web.Router, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, path, nil)
@@ -104,23 +103,23 @@ func TestMailSplitSixPagesRenderWithMatchingColumns(t *testing.T) {
 	}
 	handle := mailhttp.NewMailPageHandle(fixture.svc)
 
-	mount := map[string]func(*gin.Engine, string){
-		"MailPage": func(e *gin.Engine, p string) {
+	mount := map[string]func(*web.Router, string){
+		"MailPage": func(e *web.Router, p string) {
 			e.GET(p, pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), handle.MailPage)
 		},
-		"MailTemplatesPage": func(e *gin.Engine, p string) {
+		"MailTemplatesPage": func(e *web.Router, p string) {
 			e.GET(p, pageview.Slot(mailhttp.TemplatesPageTemplate, pageview.RenderPage), handle.MailTemplatesPage)
 		},
-		"MailContactsPage": func(e *gin.Engine, p string) {
+		"MailContactsPage": func(e *web.Router, p string) {
 			e.GET(p, pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), handle.MailContactsPage)
 		},
-		"MailCampaignsPage": func(e *gin.Engine, p string) {
+		"MailCampaignsPage": func(e *web.Router, p string) {
 			e.GET(p, pageview.Slot(mailhttp.CampaignsPageTemplate, pageview.RenderPage), handle.MailCampaignsPage)
 		},
-		"MailAutomationPage": func(e *gin.Engine, p string) {
+		"MailAutomationPage": func(e *web.Router, p string) {
 			e.GET(p, pageview.Slot(mailhttp.AutomationPageTemplate, pageview.RenderPage), handle.MailAutomationPage)
 		},
-		"MailAutomationRunsPage": func(e *gin.Engine, p string) {
+		"MailAutomationRunsPage": func(e *web.Router, p string) {
 			e.GET(p, pageview.Slot(mailhttp.AutomationRunsPageTemplate, pageview.RenderPage), handle.MailAutomationRunsPage)
 		},
 	}
@@ -191,23 +190,23 @@ func TestMailSplitFailureBranchKeepsFullShellAndHidesInternalError(t *testing.T)
 			}
 			handle := mailhttp.NewMailPageHandle(fixture.svc)
 
-			mount := map[string]func(*gin.Engine, string){
-				"MailPage": func(e *gin.Engine, p string) {
+			mount := map[string]func(*web.Router, string){
+				"MailPage": func(e *web.Router, p string) {
 					e.GET(p, pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), handle.MailPage)
 				},
-				"MailTemplatesPage": func(e *gin.Engine, p string) {
+				"MailTemplatesPage": func(e *web.Router, p string) {
 					e.GET(p, pageview.Slot(mailhttp.TemplatesPageTemplate, pageview.RenderPage), handle.MailTemplatesPage)
 				},
-				"MailContactsPage": func(e *gin.Engine, p string) {
+				"MailContactsPage": func(e *web.Router, p string) {
 					e.GET(p, pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), handle.MailContactsPage)
 				},
-				"MailCampaignsPage": func(e *gin.Engine, p string) {
+				"MailCampaignsPage": func(e *web.Router, p string) {
 					e.GET(p, pageview.Slot(mailhttp.CampaignsPageTemplate, pageview.RenderPage), handle.MailCampaignsPage)
 				},
-				"MailAutomationPage": func(e *gin.Engine, p string) {
+				"MailAutomationPage": func(e *web.Router, p string) {
 					e.GET(p, pageview.Slot(mailhttp.AutomationPageTemplate, pageview.RenderPage), handle.MailAutomationPage)
 				},
-				"MailAutomationRunsPage": func(e *gin.Engine, p string) {
+				"MailAutomationRunsPage": func(e *web.Router, p string) {
 					e.GET(p, pageview.Slot(mailhttp.AutomationRunsPageTemplate, pageview.RenderPage), handle.MailAutomationRunsPage)
 				},
 			}

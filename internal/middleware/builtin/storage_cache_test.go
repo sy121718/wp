@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -15,13 +15,12 @@ const (
 	okRevalidate = "public, max-age=0, must-revalidate"
 )
 
-func newCacheProbeRouter(t *testing.T, root string) *gin.Engine {
+func newCacheProbeRouter(t *testing.T, root string) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := web.New(nil)
 	g := router.Group("/storage",
-		func(c *gin.Context) {
-			c.Header("X-Content-Type-Options", "nosniff")
+		func(c *web.Ctx) {
+			c.SetHeader("X-Content-Type-Options", "nosniff")
 			c.Next()
 		},
 		StorageCacheMiddleware(),

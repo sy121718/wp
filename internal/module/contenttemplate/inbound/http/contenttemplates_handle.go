@@ -8,8 +8,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -25,6 +23,7 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const contentTemplatesListPath = "/admin/content-templates"
@@ -58,7 +57,7 @@ func contentTemplateInternalMsg() contentTemplateMsg {
 
 // sampleErrMsg 把样例实体选取失败折成错误事实：
 // 有原因事实就用它；否则用错误事实（内部错误已归口，不透出原文）。
-func sampleErrMsg(_ *gin.Context, hint facing.Msg, err error) contentTemplateMsg {
+func sampleErrMsg(_ *web.Ctx, hint facing.Msg, err error) contentTemplateMsg {
 	if !hint.Empty() {
 		return hint
 	}
@@ -103,7 +102,7 @@ var contentTemplateImpactUnparsableMsg = facing.Msg{
 	Fallback: "有 %s 份文档无法解析，影响面可能不完整（这些文档仍可能引用本模板）。",
 }
 
-func contentTemplateJump(c *gin.Context, ok bool, msg contentTemplateMsg) {
+func contentTemplateJump(c *web.Ctx, ok bool, msg contentTemplateMsg) {
 	// 回跳由发起页面声明；这里只交结果事实。
 	if ok {
 		pageview.SuccessWith(c, pageview.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
@@ -138,17 +137,17 @@ func NewContentTemplatePageHandle(templates contenttemplatecontract.ContentTempl
 	return newContentTemplatePageHandle(templates, projects, products, contents)
 }
 
-func (h *contentTemplatePageHandle) ContentTemplatesPage(c *gin.Context) {
+func (h *contentTemplatePageHandle) ContentTemplatesPage(c *web.Ctx) {
 	h.contentTemplatesPage(c, false)
 }
 
 // MyContentTemplatesPage 渲染分配给我的内容模板。
-func (h *contentTemplatePageHandle) MyContentTemplatesPage(c *gin.Context) {
+func (h *contentTemplatePageHandle) MyContentTemplatesPage(c *web.Ctx) {
 	h.contentTemplatesPage(c, true)
 }
 
 // ContentTemplateNewPage 渲染新建文章详情模板的独立页。
-func (h *contentTemplatePageHandle) ContentTemplateNewPage(c *gin.Context) {
+func (h *contentTemplatePageHandle) ContentTemplateNewPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[contenttemplatedto.ContentTemplatesPageQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, contentTemplateErrScene)
@@ -165,8 +164,8 @@ func (h *contentTemplatePageHandle) ContentTemplateNewPage(c *gin.Context) {
 	})
 }
 
-func (h *contentTemplatePageHandle) contentTemplatesPage(c *gin.Context, mineOnly bool) {
-	ctx := c.Request.Context()
+func (h *contentTemplatePageHandle) contentTemplatesPage(c *web.Ctx, mineOnly bool) {
+	ctx := c.Request().Context()
 	req, err := binding.ParseQuery[contenttemplatedto.ContentTemplatesPageQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "contenttemplate")
@@ -231,7 +230,7 @@ func newContentTemplatesView(req *contenttemplatedto.ContentTemplatesPageQueryRe
 
 // templateRows 把模板实体与引用面折成列表行：逐行映射归控制器，
 // 但取词只交事实（LabelPair / Msg），成品句由模板按请求语言生成。
-func (h *contentTemplatePageHandle) templateRows(c *gin.Context,
+func (h *contentTemplatePageHandle) templateRows(c *web.Ctx,
 	list []*contenttemplatedto.TemplateResp,
 	refsByTemplate map[string]*contenttemplatedto.ContentTemplateImpactRow, projectID string) []contenttemplatedto.TemplateListRowResp {
 	rows := make([]contenttemplatedto.TemplateListRowResp, 0, len(list))
@@ -243,7 +242,7 @@ func (h *contentTemplatePageHandle) templateRows(c *gin.Context,
 		if isEntityless {
 			editURL = workbenchTemplateURL(t.ID, t.EntityType, "", projectID)
 		} else {
-			sampleID, sampleHint, sampleErr := h.sampleEntityID(c.Request.Context(), projectID, t.EntityType)
+			sampleID, sampleHint, sampleErr := h.sampleEntityID(c.Request().Context(), projectID, t.EntityType)
 			if sampleErr == nil && strings.TrimSpace(sampleHint.Key) == "" && sampleID != "" {
 				editURL = workbenchTemplateURL(t.ID, t.EntityType, sampleID, projectID)
 			}
@@ -283,7 +282,7 @@ func (h *contentTemplatePageHandle) templateRows(c *gin.Context,
 	return rows
 }
 
-func (h *contentTemplatePageHandle) ContentTemplateEditPage(c *gin.Context) {
+func (h *contentTemplatePageHandle) ContentTemplateEditPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[contenttemplatedto.ContentTemplateEditPageQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "contenttemplate")
@@ -301,7 +300,7 @@ func (h *contentTemplatePageHandle) ContentTemplateEditPage(c *gin.Context) {
 		projectID = strings.TrimSpace(req.Project)
 	}
 	if h.templates != nil {
-		tpl, err := h.templates.Get(c.Request.Context(), &contenttemplatedto.GetReq{ID: templateID})
+		tpl, err := h.templates.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: templateID})
 		if err != nil {
 			contentTemplateJump(c, false, contentTemplateNotFoundMsg)
 			return
@@ -314,7 +313,7 @@ func (h *contentTemplatePageHandle) ContentTemplateEditPage(c *gin.Context) {
 			entityType = tpl.EntityType
 		}
 		if entityID == "" {
-			sampleID, hint, serr := h.sampleEntityID(c.Request.Context(), projectID, entityType)
+			sampleID, hint, serr := h.sampleEntityID(c.Request().Context(), projectID, entityType)
 			if serr != nil || strings.TrimSpace(hint.Key) != "" {
 				contentTemplateJump(c, false, sampleErrMsg(c, hint, serr))
 				return

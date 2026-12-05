@@ -1,6 +1,7 @@
 package feature
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -8,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	aidto "go_wp/internal/module/ai/dto"
@@ -119,12 +120,11 @@ func assertAIFail(t *testing.T, rec *httptest.ResponseRecorder, status int, want
 
 func serveAIPage(t *testing.T, h *aihttp.Handle, method, target, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	// 与 ai_router.go 注册的路径逐字一致：页面侧不再有 /admin 转发路由。
 	engine.POST("/api/ai/provider/save", pageview.HTMLFragment, h.SaveProvider)
 	engine.POST("/api/ai/provider/delete", pageview.HTMLFragment, h.DeleteProvider)
@@ -140,21 +140,21 @@ func serveAIPage(t *testing.T, h *aihttp.Handle, method, target, body string) *h
 	return rec
 }
 
-func renderAITemplate(t *testing.T, name string, data gin.H) string {
+func renderAITemplate(t *testing.T, name string, data map[string]any) string {
 	t.Helper()
 	// 直接渲染也要按生产装配挂取词作用域：模板的 t 来自执行期 VarMap（ScopeWriter）。
 	rec := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(rec)
-	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	c := webtest.Context(nil, rec)
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/", nil))
 	text.AttachScope(c)
-	if err := templates.NewJetHTMLRender("../../../../internal/templates", true).Instance(name, data).Render(c.Writer); err != nil {
+	if err := templates.NewJetHTMLRender("../../../../internal/templates", true).Instance(name, data).Render(c.Writer()); err != nil {
 		t.Fatalf("模板 %s 渲染失败：%v", name, err)
 	}
 	return rec.Body.String()
 }
 
-func pageBaseData(title string) gin.H {
-	return gin.H{
+func pageBaseData(title string) map[string]any {
+	return map[string]any{
 		"title":      title,
 		"csrf_token": "test-token",
 		"t":          func(key, fallback string) string { return fallback },
@@ -177,9 +177,9 @@ func pageBaseData(title string) gin.H {
 	}
 }
 
-func sessionPageData() gin.H {
+func sessionPageData() map[string]any {
 	data := pageBaseData("AI 会话")
-	data["Rows"] = []gin.H{}
+	data["Rows"] = []map[string]any{}
 	data["Total"] = 0
 	data["Page"] = 1
 	data["PageSize"] = 20
@@ -199,7 +199,7 @@ func sessionPageData() gin.H {
 	data["CanViewModels"] = true
 	data["CanViewSessions"] = true
 	data["FilterOptions"] = aidto.SessionFilterOptions{Providers: []string{}, Models: []string{}, Creators: []int64{}}
-	data["ProviderCards"] = []gin.H{}
+	data["ProviderCards"] = []map[string]any{}
 	data["Providers"] = []aidto.Provider{}
 	data["Presets"] = aiservice.BuiltinPresets()
 	data["BuiltinKeys"] = aiservice.BuiltinProviderKeys()
@@ -209,7 +209,7 @@ func sessionPageData() gin.H {
 
 func TestAISessionsPageRendersUsageHovercard(t *testing.T) {
 	data := sessionPageData()
-	data["Rows"] = []gin.H{{
+	data["Rows"] = []map[string]any{{
 		"Session": aidto.Session{
 			ID: 3, SessionKey: "k-3", Title: "会话三", Status: 1,
 			EventCount: 4, ContextTokens: 15,

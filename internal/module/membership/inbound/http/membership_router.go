@@ -1,8 +1,6 @@
 package membershiphttp
 
 import (
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	membershipcontract "go_wp/internal/module/membership/contract"
@@ -14,12 +12,13 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // membershipConfig 之外的装配都走 Setup；路由函数只建 Handle 并挂端点。
 //
 // 消费额来源（订单模块）是构造型依赖、日结循环由启动层统一登记、MCP 工具由启动层注册。
-func setupMembershipRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
+func setupMembershipRoutes(api *mw.RouteGroup, adminPages *web.Router,
 	member membershipcontract.MembershipService, projects projectcontract.ProjectLister) {
 	if api == nil {
 		return
@@ -47,7 +46,7 @@ func setupMembershipRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
 }
 
 // setupMembershipPages 挂载会员后台页面；它只由 setupMembershipRoutes 调用。
-func setupMembershipPages(pages *gin.RouterGroup, svc membershipcontract.MembershipService,
+func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipService,
 	projects projectcontract.ProjectLister) {
 	if pages == nil {
 		return

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 
 	"go_wp/pkg/logger"
 )
@@ -46,10 +46,9 @@ func readSceneLogs(t *testing.T, dir, scene string) string {
 	return b.String()
 }
 
-func newProbeCtx(t *testing.T, handler gin.HandlerFunc) *httptest.ResponseRecorder {
+func newProbeCtx(t *testing.T, handler web.Middleware) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
+	r := web.New(nil)
 	r.GET("/probe", handler)
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/probe", nil))
@@ -64,7 +63,7 @@ func TestErrorInternalLogsStackWithoutLeakingIt(t *testing.T) {
 	dir := initLoggerTo(t)
 	internalErr := errors.New(`pq: relation "products" does not exist`)
 
-	rec := newProbeCtx(t, func(c *gin.Context) {
+	rec := newProbeCtx(t, func(c *web.Ctx) {
 		ErrorInternal(c, "product", internalErr)
 	})
 
@@ -94,7 +93,7 @@ func TestErrorInternalLogsStackWithoutLeakingIt(t *testing.T) {
 
 func TestErrorAutoLogsStackForInternalError(t *testing.T) {
 	dir := initLoggerTo(t)
-	rec := newProbeCtx(t, func(c *gin.Context) {
+	rec := newProbeCtx(t, func(c *web.Ctx) {
 		ErrorAuto(c, http.StatusBadRequest, "inventory", errors.New("connection refused"))
 	})
 
@@ -109,7 +108,7 @@ func TestErrorAutoLogsStackForInternalError(t *testing.T) {
 
 func TestBusinessErrorDoesNotLogStack(t *testing.T) {
 	dir := initLoggerTo(t)
-	rec := newProbeCtx(t, func(c *gin.Context) {
+	rec := newProbeCtx(t, func(c *web.Ctx) {
 		ErrorAuto(c, http.StatusBadRequest, "inventory", sampleBusinessError())
 	})
 	if rec.Code != http.StatusBadRequest {

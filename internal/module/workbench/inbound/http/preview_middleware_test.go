@@ -1,8 +1,8 @@
 package workbenchhttp
 
 import (
-	"github.com/gin-gonic/gin"
 	"go_wp/pkg/builder/source"
+	"go_wp/pkg/web"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -15,10 +15,9 @@ func TestPreviewStateBindingIsTemporaryAndClosed(t *testing.T) {
 		status int
 	}{{"", source.PreviewDefault, 200}, {"?previewState=success", source.PreviewSuccess, 200}, {"?previewState=forbidden", source.PreviewForbidden, 200}, {"?previewState=variant-required", source.PreviewVariantRequired, 200}, {"?previewState=freeform-json", "", 400}} {
 		t.Run(tc.query, func(t *testing.T) {
-			gin.SetMode(gin.TestMode)
-			router := gin.New()
+			router := web.New(nil)
 			var got source.PreviewState
-			router.GET("/preview", PreviewContext, func(c *gin.Context) { got = source.PreviewStateFrom(c.Request.Context()); c.Status(http.StatusOK) })
+			router.GET("/preview", PreviewContext, func(c *web.Ctx) { got = source.PreviewStateFrom(c.Request().Context()); c.WriteHeader(http.StatusOK) })
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/preview"+tc.query, nil))
 			if rec.Code != tc.status || got != tc.want {

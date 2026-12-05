@@ -9,22 +9,21 @@ import (
 
 	"go_wp/internal/templates"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 const outlineDocument = `{"settings":{},"root":[{"id":"sec1","type":"core.container","props":{},"children":[{"id":"h1","type":"core.heading","props":{},"name":"主标题"},{"id":"t1","type":"core.text","props":{}}]}]}`
 
-func newOutlineRouter(t *testing.T) *gin.Engine {
+func newOutlineRouter(t *testing.T) *web.Router {
 	t.Helper()
 	handle := &Handle{}
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.POST("/workbench/outline", handle.OutlineTree)
 	return router
 }
 
-func fetchOutline(t *testing.T, router *gin.Engine, selectedID, filter string) string {
+func fetchOutline(t *testing.T, router *web.Router, selectedID, filter string) string {
 	t.Helper()
 	form := url.Values{"document": {outlineDocument}, "selectedId": {selectedID}, "filter": {filter}}
 	recorder := httptest.NewRecorder()

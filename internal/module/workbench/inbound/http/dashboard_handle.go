@@ -10,8 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	orderdto "go_wp/internal/module/order/dto"
 	pageenums "go_wp/internal/module/page/enums"
@@ -25,6 +23,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // DashboardPageTemplate 是后台概览页模板。
@@ -62,7 +61,7 @@ type OverviewCurrencyPort interface {
 	ListDictOptions(ctx context.Context, dictType string) ([]sysconfigdto.DictOption, error)
 }
 
-func (h *Handle) Dashboard(c *gin.Context) {
+func (h *Handle) Dashboard(c *web.Ctx) {
 
 	if h.projects == nil || h.pages == nil {
 		pageview.RenderPage(c, DashboardPageTemplate, &workbenchdto.DashboardPageResp{
@@ -71,7 +70,7 @@ func (h *Handle) Dashboard(c *gin.Context) {
 		return
 	}
 
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 
@@ -599,7 +598,7 @@ func defaultGranularity(days int) string {
 	}
 }
 
-func parseOverviewRange(c *gin.Context, today time.Time) workbenchdto.OverviewRange {
+func parseOverviewRange(c *web.Ctx, today time.Time) workbenchdto.OverviewRange {
 	req, err := binding.ParseQuery[workbenchdto.DashboardQueryReq](c)
 	if err != nil {
 		req = &workbenchdto.DashboardQueryReq{}
@@ -719,7 +718,7 @@ func newRange(key, from, to string, clamped bool) workbenchdto.OverviewRange {
 	}
 }
 
-func granularityPresetURL(c *gin.Context, g string, active workbenchdto.OverviewRange) string {
+func granularityPresetURL(c *web.Ctx, g string, active workbenchdto.OverviewRange) string {
 	q := url.Values{}
 	if p := strings.TrimSpace(dashboardProject(c)); p != "" {
 		q.Set("project", p)
@@ -733,7 +732,7 @@ func granularityPresetURL(c *gin.Context, g string, active workbenchdto.Overview
 	return dashboardPath + "?" + q.Encode()
 }
 
-func granularityPresets(c *gin.Context, active workbenchdto.OverviewRange) []workbenchdto.GranularityPreset {
+func granularityPresets(c *web.Ctx, active workbenchdto.OverviewRange) []workbenchdto.GranularityPreset {
 	out := make([]workbenchdto.GranularityPreset, 0, len(trendGranularityKeys))
 	for _, g := range trendGranularityKeys {
 		out = append(out, workbenchdto.GranularityPreset{
@@ -762,7 +761,7 @@ func granularityLabel(g string) string {
 	}
 }
 
-func rangePresetURL(c *gin.Context, key, from, to string) string {
+func rangePresetURL(c *web.Ctx, key, from, to string) string {
 	q := url.Values{}
 	if p := strings.TrimSpace(dashboardProject(c)); p != "" {
 		q.Set("project", p)
@@ -798,7 +797,7 @@ func rangeLabelKey(key string) string {
 	}
 }
 
-func rangePresets(c *gin.Context, active workbenchdto.OverviewRange) []workbenchdto.RangePreset {
+func rangePresets(c *web.Ctx, active workbenchdto.OverviewRange) []workbenchdto.RangePreset {
 	keys := []string{rangeToday, rangeYesterday, rangeWeek, rangeMonth, rangeYear, rangeCustom}
 	out := make([]workbenchdto.RangePreset, 0, len(keys))
 	for _, k := range keys {
@@ -833,7 +832,7 @@ func rangePresetLabel(key string) string {
 }
 
 // dashboardProject 读概览页的项目筛选；绑定失败按无筛选处理（与旧的空值语义一致）。
-func dashboardProject(c *gin.Context) string {
+func dashboardProject(c *web.Ctx) string {
 	req, err := binding.ParseQuery[workbenchdto.DashboardQueryReq](c)
 	if err != nil {
 		return ""
@@ -841,7 +840,7 @@ func dashboardProject(c *gin.Context) string {
 	return req.Project
 }
 
-func withPresets(c *gin.Context, snap workbenchdto.OverviewSnapshot) workbenchdto.OverviewSnapshot {
+func withPresets(c *web.Ctx, snap workbenchdto.OverviewSnapshot) workbenchdto.OverviewSnapshot {
 	snap.Presets = rangePresets(c, snap.Range)
 	snap.GranularityPresets = granularityPresets(c, snap.Range)
 	return snap

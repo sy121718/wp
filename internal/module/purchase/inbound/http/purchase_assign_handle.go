@@ -5,8 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
@@ -14,6 +12,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/casbin"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -30,7 +29,7 @@ func purchaseListPath(mineOnly bool) string {
 }
 
 // myPurchaseIDs 返回分配给我或我的角色的采购单 id。
-func (h *purchasePageHandle) myPurchaseIDs(c *gin.Context) ([]string, error) {
+func (h *purchasePageHandle) myPurchaseIDs(c *web.Ctx) ([]string, error) {
 	if h.assignments == nil {
 		return []string{}, nil
 	}
@@ -42,11 +41,11 @@ func (h *purchasePageHandle) myPurchaseIDs(c *gin.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.assignments.VisibleRecordIDs(c.Request.Context(), purchaseAssignModule, uid, roles)
+	return h.assignments.VisibleRecordIDs(c.Request().Context(), purchaseAssignModule, uid, roles)
 }
 
 // PurchaseAssignForm 渲染采购单分配抽屉。
-func (h *purchasePageHandle) PurchaseAssignForm(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseAssignForm(c *web.Ctx) {
 	query, err := binding.ParseQuery[purchasedto.PurchaseAssignQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
@@ -58,7 +57,7 @@ func (h *purchasePageHandle) PurchaseAssignForm(c *gin.Context) {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	if _, gerr := h.purchase.GetPurchaseOrder(c.Request.Context(), &purchasedto.GetPurchaseOrderReq{
+	if _, gerr := h.purchase.GetPurchaseOrder(c.Request().Context(), &purchasedto.GetPurchaseOrderReq{
 		ID: recordID, ProjectID: projectID,
 	}); gerr != nil {
 		pageview.FailScene(c, "purchase", gerr)
@@ -70,7 +69,7 @@ func (h *purchasePageHandle) PurchaseAssignForm(c *gin.Context) {
 		ProjectID: projectID,
 		RecordID:  recordID,
 	}
-	subjects, serr := h.assignments.Subjects(c.Request.Context(), purchaseAssignModule, recordID)
+	subjects, serr := h.assignments.Subjects(c.Request().Context(), purchaseAssignModule, recordID)
 	if serr != nil {
 		pageview.FailScene(c, "purchase", serr)
 		return
@@ -79,7 +78,7 @@ func (h *purchasePageHandle) PurchaseAssignForm(c *gin.Context) {
 	for _, sub := range subjects {
 		checked[sub.Type+"\x00"+sub.Key] = true
 	}
-	catalog, cerr := h.assignables.AssignableSubjects(c.Request.Context())
+	catalog, cerr := h.assignables.AssignableSubjects(c.Request().Context())
 	if cerr != nil {
 		pageview.FailScene(c, "purchase", cerr)
 		return
@@ -98,7 +97,7 @@ func (h *purchasePageHandle) PurchaseAssignForm(c *gin.Context) {
 }
 
 // PurchaseAssignSave 整体替换采购单的分配。
-func (h *purchasePageHandle) PurchaseAssignSave(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseAssignSave(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PurchaseAssignFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "purchase",
@@ -112,13 +111,13 @@ func (h *purchasePageHandle) PurchaseAssignSave(c *gin.Context) {
 			purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	if _, gerr := h.purchase.GetPurchaseOrder(c.Request.Context(), &purchasedto.GetPurchaseOrderReq{
+	if _, gerr := h.purchase.GetPurchaseOrder(c.Request().Context(), &purchasedto.GetPurchaseOrderReq{
 		ID: recordID, ProjectID: projectID,
 	}); gerr != nil {
 		pageview.FailScene(c, "purchase", gerr)
 		return
 	}
-	if err := h.assignments.Replace(c.Request.Context(), purchaseAssignModule,
+	if err := h.assignments.Replace(c.Request().Context(), purchaseAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
 		builtin.CurrentUserID(c)); err != nil {
 		pageview.FailScene(c, "purchase", err)

@@ -9,7 +9,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type parentSearchStub struct {
@@ -24,8 +24,7 @@ func (s *parentSearchStub) SearchCategoryParents(_ context.Context, q *productdt
 func TestProductCategoryParentsReturnsFacts(t *testing.T) {
 	stub := &parentSearchStub{}
 	h := NewProductHandle(stub, productservice.DetailTemplateDeps{}, nil)
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.GET("/pick", h.ProductCategoryParents)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/pick?project=p1&keyword=衣&page=2", nil))

@@ -14,11 +14,11 @@ import (
 	"go_wp/pkg/utils"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 )
 
-func blocksLayoutData(base gin.H) gin.H {
+func blocksLayoutData(base map[string]any) map[string]any {
 	lang := "zh-CN"
 	base["csrf_token"] = "test-token"
 	base["lang"] = lang
@@ -29,25 +29,24 @@ func blocksLayoutData(base gin.H) gin.H {
 	return base
 }
 
-func blocksRow(id, name, kind, reuseMode string) gin.H {
-	return gin.H{
+func blocksRow(id, name, kind, reuseMode string) map[string]any {
+	return map[string]any{
 		"ID": id, "Name": name, "Kind": kind, "ReuseMode": reuseMode,
 		"UpdatedAt": utils.NewJSONTime(time.Date(2026, 1, 2, 15, 4, 0, 0, time.Local)), "RefCount": int64(2),
 	}
 }
 
-func renderBlocksPage(t *testing.T, data gin.H) string {
+func renderBlocksPage(t *testing.T, data map[string]any) string {
 	t.Helper()
 	v := viper.New()
 	v.Set("log.base_dir", t.TempDir())
 	if err := logger.Init(v); err != nil {
 		t.Fatalf("logger init: %v", err)
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.GET("/page", func(c *gin.Context) { c.HTML(http.StatusOK, "admin/block/blocks.html", blocksLayoutData(data)) })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.GET("/page", func(c *web.Ctx) { c.HTML(http.StatusOK, "admin/block/blocks.html", blocksLayoutData(data)) })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/page", nil))
 	if rec.Code != http.StatusOK {
@@ -61,16 +60,16 @@ func renderBlocksPage(t *testing.T, data gin.H) string {
 	return body
 }
 
-func blocksBaseData(rows bool) gin.H {
-	data := gin.H{
+func blocksBaseData(rows bool) map[string]any {
+	data := map[string]any{
 		"title": "区块管理", "menu": "blocks",
-		"Projects": []gin.H{{"ID": "prj", "Name": "站点"}}, "SelectedProject": "prj",
-		"Headers": []gin.H{}, "Footers": []gin.H{}, "Blocks": []gin.H{},
+		"Projects": []map[string]any{{"ID": "prj", "Name": "站点"}}, "SelectedProject": "prj",
+		"Headers": []map[string]any{}, "Footers": []map[string]any{}, "Blocks": []map[string]any{},
 	}
 	if rows {
-		data["Headers"] = []gin.H{blocksRow("b1", "站点页眉", "header", "global")}
-		data["Footers"] = []gin.H{blocksRow("b2", "站点页脚", "footer", "global")}
-		data["Blocks"] = []gin.H{
+		data["Headers"] = []map[string]any{blocksRow("b1", "站点页眉", "header", "global")}
+		data["Footers"] = []map[string]any{blocksRow("b2", "站点页脚", "footer", "global")}
+		data["Blocks"] = []map[string]any{
 			blocksRow("b3", "信任徽章", "trust", "global"),
 			blocksRow("b4", "商品卡", "block", "template"),
 		}
@@ -149,9 +148,9 @@ func TestBlocksListKeepsSelectionAndDeleteWiring(t *testing.T) {
 
 func TestBlocksStaleImpactTierStalePage(t *testing.T) {
 	data := blocksBaseData(true)
-	data["StaleImpact"] = gin.H{
+	data["StaleImpact"] = map[string]any{
 		"Available": true,
-		"Pages":     []gin.H{{"ID": "pg1", "Path": "/blog/hello-world", "ProjectName": "站点"}},
+		"Pages":     []map[string]any{{"ID": "pg1", "Path": "/blog/hello-world", "ProjectName": "站点"}},
 		"Total":     1, "Truncated": false, "Limit": 8, "Hint": "",
 	}
 	body := renderBlocksPage(t, data)
@@ -179,8 +178,8 @@ func TestBlocksStaleImpactTierStalePage(t *testing.T) {
 
 func TestBlocksStaleImpactTierNone(t *testing.T) {
 	data := blocksBaseData(true)
-	data["StaleImpact"] = gin.H{
-		"Available": true, "Pages": []gin.H{}, "Total": 0, "Truncated": false, "Limit": 30, "Hint": "",
+	data["StaleImpact"] = map[string]any{
+		"Available": true, "Pages": []map[string]any{}, "Total": 0, "Truncated": false, "Limit": 30, "Hint": "",
 	}
 	body := renderBlocksPage(t, data)
 
@@ -198,8 +197,8 @@ func TestBlocksStaleImpactTierNone(t *testing.T) {
 func TestBlocksStaleImpactTierUnavailableKeepsHint(t *testing.T) {
 	const hint = "读取站点工程失败，本次无法统计待重建影响面。"
 	data := blocksBaseData(true)
-	data["StaleImpact"] = gin.H{
-		"Available": false, "Pages": []gin.H{}, "Total": 0, "Truncated": false,
+	data["StaleImpact"] = map[string]any{
+		"Available": false, "Pages": []map[string]any{}, "Total": 0, "Truncated": false,
 		"Limit": 8, "Hint": hint,
 	}
 	body := renderBlocksPage(t, data)

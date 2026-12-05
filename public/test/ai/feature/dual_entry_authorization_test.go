@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	aidto "go_wp/internal/module/ai/dto"
@@ -56,7 +56,7 @@ func dualEntryRunner(bindings *mw.PermIndex) *mcp.Runner {
 }
 
 // newDualEntryMCPEngine 复制 ai_router.go 的 MCP 端点接线。
-func newDualEntryMCPEngine(t *testing.T, db *gorm.DB, bindings *mw.PermIndex) (*gin.Engine, string) {
+func newDualEntryMCPEngine(t *testing.T, db *gorm.DB, bindings *mw.PermIndex) (*web.Router, string) {
 	t.Helper()
 	applyProductionSchema(t, db)
 
@@ -75,8 +75,7 @@ func newDualEntryMCPEngine(t *testing.T, db *gorm.DB, bindings *mw.PermIndex) (*
 	endpoint := aihttp.NewMcpEndpoint(tokens, registry, aiservice.NewToolCallLogRecorder(db),
 		aihttp.RouteAuthorizer(bindings), stubMCPConfig{enabled: true})
 
-	gin.SetMode(gin.TestMode)
-	e := gin.New()
+	e := web.New(nil)
 	e.POST("/mcp", endpoint.Handle)
 	return e, created.Token
 }

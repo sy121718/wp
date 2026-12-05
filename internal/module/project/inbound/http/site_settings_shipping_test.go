@@ -16,7 +16,7 @@ import (
 	projectenums "go_wp/internal/module/project/enums"
 	pageview "go_wp/pkg/view"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type fakeShippingProjects struct {
@@ -38,7 +38,6 @@ func (f *fakeShippingProjects) Update(_ context.Context, req *projectcontract.Up
 
 func postSiteSettingsSave(t *testing.T, projects projectcontract.ProjectService, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	router := newProjectUITestEngine(t)
 	h := NewSiteSettingsAdminHandle(projects, nil, nil)
 	router.POST("/admin/settings/save", pageview.HTMLFragment, h.SaveSiteSettings)

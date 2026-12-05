@@ -9,7 +9,6 @@ import (
 
 	"go_wp/pkg/logger"
 
-	ginrender "github.com/gin-gonic/gin/render"
 	jet "go_wp/pkg/view/engine"
 )
 
@@ -32,7 +31,7 @@ type RequestContextCarrier interface {
 //
 // 装配方显式给出的 loader（ReleaseLoader）优先：开发期的复合 FS 与生产的 embed
 // 都走它，逻辑键一致。没有 loader 时才回退磁盘目录。
-func NewJetHTMLRenderWithSource(src Source, isDev bool) ginrender.HTMLRender {
+func NewJetHTMLRenderWithSource(src Source, isDev bool) *HTMLRender {
 	// 任何实例化都意味着「这个进程用 Jet 渲染页面」：顺手登记渲染作用域，
 	// 让 pkg/view 根包的出口接上真实引擎（重复调用幂等）。
 	InstallRenderScope()
@@ -56,7 +55,7 @@ func NewJetHTMLRenderWithSource(src Source, isDev bool) ginrender.HTMLRender {
 	// t 不能装在这里 —— Jet 的 Set 在进程内被所有请求共用，
 	// 挂上去的取词函数会绑死一种语言，跨请求必然串。
 	injectGlobals(set)
-	return &jetHTMLRender{set: set}
+	return &HTMLRender{set: set}
 }
 
 // NewJetSetFromLoader 用调用方提供的 loader 构造 Set（含纯显示全局函数）。
@@ -70,16 +69,19 @@ func NewJetSetFromLoader(loader Loader, isDev bool, exts []string) *jet.Set {
 	return set
 }
 
-type jetHTMLRender struct {
+type HTMLRender struct {
 	set *jet.Set
 }
 
-func (r *jetHTMLRender) Instance(name string, data any) ginrender.Render {
-	return &jetInstance{
-		set:  r.set,
-		name: name,
-		data: data,
+// View 是底座渲染端口：按模板名渲染整页或片段。
+//
+// 与 gin 的 Instance 相比只差「谁定义模板选择」——这里由调用方直接给名字，
+// 不再经过 render.HTMLRender 的延迟实例化。
+func (r *HTMLRender) View(w http.ResponseWriter, req *http.Request, status int, template string, data any) error {
+	if status > 0 {
+		w.WriteHeader(status)
 	}
+	return (&jetInstance{set: r.set, name: template, data: data}).Render(w)
 }
 
 type jetInstance struct {
@@ -147,7 +149,7 @@ func releaseRenderBuffer(buf *bytes.Buffer) {
 // 这里只记录模板名与原 err 并返回可辨识的错误类型；
 // 共享失败出口按路由协议渲染错误 HTML 或数据 JSON，不输出模板路径与内部原文。
 //
-// 不在这里 http.Error 的理由还有一条：gin 在 Render 返回 err 后会 c.Error(err) + c.Abort()，
+// 不在这里 http.Error 的理由还有一条：gin 在 Render 返回 err 后会 c.AddError(err) + c.Abort()，
 // 若此时已经写过状态行与 text/plain 正文，出口侧就再也改不回来了。
 func (i *jetInstance) renderError(err error) error {
 	logger.Scene("template").With("template", i.name).Error(err, "页面模板渲染失败")
@@ -163,9 +165,9 @@ func (i *jetInstance) WriteContentType(w http.ResponseWriter) {
 // 存在的理由是测试：坏模板要在 Execute 期失败，而磁盘 loader 在没有文件时
 // 早在 GetTemplate 就报错，那是另一条分支。测试用内存 loader 造出真正的执行期失败。
 // 生产装配仍走 NewJetHTMLRender。
-func NewJetHTMLRenderWithSet(set *jet.Set) ginrender.HTMLRender {
+func NewJetHTMLRenderWithSet(set *jet.Set) *HTMLRender {
 	InstallRenderScope()
-	return &jetHTMLRender{set: set}
+	return &HTMLRender{set: set}
 }
 
 // InjectGlobalsForTest 给测试用的 Set 补上与生产一致的全局显示函数

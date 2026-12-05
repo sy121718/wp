@@ -22,7 +22,7 @@ import (
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 )
 
@@ -340,18 +340,17 @@ func TestAIServiceRejectsMissingCipherSecret(t *testing.T) {
 	}
 }
 
-func newAIProviderEngine(t *testing.T) (*gin.Engine, *aiservice.Service) {
+func newAIProviderEngine(t *testing.T) (*web.Router, *aiservice.Service) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	applyProductionSchema(t, db)
 	svc := aiservice.NewService(db, testCipherSecret, nil)
 
-	gin.SetMode(gin.TestMode)
-	e := gin.New()
-	e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	e := web.New(nil)
+	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := aihttp.NewHandle(svc)
 	e.GET("/api/ai/provider/list", h.ListProviders)
 	e.GET("/api/ai/provider/get", h.GetProvider)
@@ -366,7 +365,7 @@ func newAIProviderEngine(t *testing.T) (*gin.Engine, *aiservice.Service) {
 }
 
 // postAIForm 按浏览器真实形态提交普通表单（标准表单编码）。
-func postAIForm(t *testing.T, e *gin.Engine, path, body string) *httptest.ResponseRecorder {
+func postAIForm(t *testing.T, e *web.Router, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

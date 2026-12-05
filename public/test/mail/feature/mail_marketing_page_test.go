@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 var marketingPagePerms = map[string]bool{
@@ -26,20 +26,19 @@ var marketingPagePerms = map[string]bool{
 	"mail:automation_delete": true,
 }
 
-func newMarketingPageRouter(t *testing.T) (*gin.Engine, *mailFixture) {
+func newMarketingPageRouter(t *testing.T) (*web.Router, *mailFixture) {
 	t.Helper()
 	f := newMailFeatureFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.Use(func(c *gin.Context) {
+	router := web.New(nil)
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, marketingPagePerms)
 		c.Set(adminctx.ButtonsKey, buttonsOf(marketingPagePerms))
 	})
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	handle := mailhttp.NewMailPageHandle(f.svc)
 	router.GET("/admin/mail/contacts",
 		pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), handle.MailContactsPage)
@@ -167,9 +166,8 @@ func TestMailContactsPageRendersEmpty(t *testing.T) {
 }
 
 func TestMailMarketingLegacyPathRedirects(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/mail/marketing", mailhttp.NewMailPageHandle(nil).MailMarketingRedirect)
 
 	for _, tc := range []struct {

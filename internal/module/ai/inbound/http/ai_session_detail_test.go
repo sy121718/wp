@@ -3,13 +3,13 @@ package aihttp
 import (
 	"context"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web/webtest"
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	aidto "go_wp/internal/module/ai/dto"
 	"go_wp/pkg/uispec"
+	"go_wp/pkg/web"
 )
 
 func TestRenderViewsOfRejectsGarbage(t *testing.T) {
@@ -77,9 +77,8 @@ func TestSessionEventRowsCarriesToolAndPhase(t *testing.T) {
 }
 
 func TestAttachSessionDetailSkipsWithoutID(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(nil)
-	c.Request = httptest.NewRequest("GET", "/admin/ai/sessions", nil)
+	c := webtest.Context(nil, nil)
+	c.SetRequest(httptest.NewRequest("GET", "/admin/ai/sessions", nil))
 
 	view := &aidto.SessionListPageResp{}
 

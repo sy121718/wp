@@ -20,7 +20,7 @@ import (
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -31,17 +31,17 @@ const (
 	NavigationTranslationsTemplate = "admin/navigation/navigation_translations.html"
 )
 
-func (h *navigationPageHandle) navEditFailure(c *gin.Context, err error, echo navigationdto.NavigationEditEcho) {
+func (h *navigationPageHandle) navEditFailure(c *web.Ctx, err error, echo navigationdto.NavigationEditEcho) {
 	// 失败只交结果事实：页面不再静默跳转，也不携带后端导航头。
 	navNotify(c, false, navigationErrMsg(c, err))
 }
 
-func (h *navigationPageHandle) navEditOwnedRow(c *gin.Context, echo navigationdto.NavigationEditEcho) bool {
+func (h *navigationPageHandle) navEditOwnedRow(c *web.Ctx, echo navigationdto.NavigationEditEcho) bool {
 	if echo.ID == "" || echo.ProjectID == "" || echo.Kind != normalizeNavKind(echo.Kind) {
 		c.String(http.StatusBadRequest, "%s", response.MsgText(c, navInvalidParamMsg))
 		return false
 	}
-	item, err := h.navigations.Get(c.Request.Context(), &navigationdto.GetReq{ID: echo.ID})
+	item, err := h.navigations.Get(c.Request().Context(), &navigationdto.GetReq{ID: echo.ID})
 	if err != nil && err.Error() != navigationenums.ErrNotFound {
 		logger.Scene("page").With("id", echo.ID).Error(err, "核对导航编辑归属失败")
 		c.String(http.StatusInternalServerError, "%s", response.InternalText(c))
@@ -80,7 +80,7 @@ func NewNavigationPageHandle(navigations navigationcontract.NavigationService,
 	return &navigationPageHandle{navigations: navigations, projects: projects, blocks: blocks}
 }
 
-func (h *navigationPageHandle) NavigationsPage(c *gin.Context) {
+func (h *navigationPageHandle) NavigationsPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[navigationdto.NavigationsPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "navigation")
@@ -89,7 +89,7 @@ func (h *navigationPageHandle) NavigationsPage(c *gin.Context) {
 	data, err := h.buildNavigationsData(c, query)
 	if err != nil {
 
-		logger.Scene("page").With("path", c.Request.URL.Path).Error(err, "加载导航菜单页失败")
+		logger.Scene("page").With("path", c.Request().URL.Path).Error(err, "加载导航菜单页失败")
 
 		pageview.Fail(c, err)
 		return
@@ -98,7 +98,7 @@ func (h *navigationPageHandle) NavigationsPage(c *gin.Context) {
 }
 
 // NavigationNewPage 渲染新建菜单项整页：单一表单，失败留在本页错误区。
-func (h *navigationPageHandle) NavigationNewPage(c *gin.Context) {
+func (h *navigationPageHandle) NavigationNewPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[navigationdto.NavigationsPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "navigation")
@@ -106,7 +106,7 @@ func (h *navigationPageHandle) NavigationNewPage(c *gin.Context) {
 	}
 	data, berr := h.buildNavigationsData(c, query)
 	if berr != nil {
-		logger.Scene("page").With("path", c.Request.URL.Path).Error(berr, "加载新建菜单项页失败")
+		logger.Scene("page").With("path", c.Request().URL.Path).Error(berr, "加载新建菜单项页失败")
 		pageview.Fail(c, berr)
 		return
 	}
@@ -117,7 +117,7 @@ func (h *navigationPageHandle) NavigationNewPage(c *gin.Context) {
 }
 
 // NavigationEditPage 渲染编辑菜单项整页：主字段与悬浮面板同页，但仍是两个独立表单。
-func (h *navigationPageHandle) NavigationEditPage(c *gin.Context) {
+func (h *navigationPageHandle) NavigationEditPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[navigationdto.NavigationEditQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "navigation")
@@ -130,7 +130,7 @@ func (h *navigationPageHandle) NavigationEditPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
 		return
 	}
-	item, gerr := h.navigations.Get(c.Request.Context(), &navigationdto.GetReq{ID: id})
+	item, gerr := h.navigations.Get(c.Request().Context(), &navigationdto.GetReq{ID: id})
 	if gerr != nil {
 		if gerr.Error() == navigationenums.ErrNotFound {
 			pageview.FailStatus(c, http.StatusNotFound, navigationErrScene, navigationenums.Err(navigationenums.ErrNotFound))
@@ -151,7 +151,7 @@ func (h *navigationPageHandle) NavigationEditPage(c *gin.Context) {
 	blocks := make([]navigationdto.NavigationPanelBlockOption, 0)
 	panelAvail := h.blocks != nil
 	if panelAvail {
-		list, lerr := h.blocks.List(c.Request.Context(), &blockcontract.ListReq{ProjectID: projectID})
+		list, lerr := h.blocks.List(c.Request().Context(), &blockcontract.ListReq{ProjectID: projectID})
 		if lerr != nil {
 			logger.Scene("page").With("project", projectID).Error(lerr, "加载导航面板块候选失败")
 			panelAvail = false
@@ -161,7 +161,7 @@ func (h *navigationPageHandle) NavigationEditPage(c *gin.Context) {
 			}
 		}
 	}
-	projects, _ := h.projects.List(c.Request.Context())
+	projects, _ := h.projects.List(c.Request().Context())
 	pageview.RenderPage(c, NavigationEditPageTemplate, &navigationdto.NavigationEditPageResp{
 		Title: navigationsPageTitle, Projects: projects,
 		Echo: navigationdto.NavigationEditEcho{
@@ -171,12 +171,12 @@ func (h *navigationPageHandle) NavigationEditPage(c *gin.Context) {
 		},
 		PanelAvail: panelAvail, PanelBlocks: blocks,
 
-		L10n: h.editFactsOf(c.Request.Context(), projectID, id, query.Lang),
+		L10n: h.editFactsOf(c.Request().Context(), projectID, id, query.Lang),
 	})
 }
 
-func (h *navigationPageHandle) buildNavigationsData(c *gin.Context, query *navigationdto.NavigationsPageQuery) (*navigationdto.NavigationsPageResp, error) {
-	ctx := c.Request.Context()
+func (h *navigationPageHandle) buildNavigationsData(c *web.Ctx, query *navigationdto.NavigationsPageQuery) (*navigationdto.NavigationsPageResp, error) {
+	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -282,7 +282,7 @@ func navEditEchoOf(form *navigationdto.PanelForm) navigationdto.NavigationEditEc
 //
 // 绑定走 binding.ParseForm（只读 body），不是同义绑定包装；
 // 「缺少 id / 版本戳」的既有回显与提示仍由调用方决定。
-func (h *navigationPageHandle) bindNavEditForm(c *gin.Context) (*navigationdto.PanelForm, bool) {
+func (h *navigationPageHandle) bindNavEditForm(c *web.Ctx) (*navigationdto.PanelForm, bool) {
 	form, err := binding.ParseForm[navigationdto.PanelForm](c)
 	if err != nil {
 		c.String(http.StatusBadRequest, "%s", response.MsgText(c, navInvalidParamMsg))
@@ -292,16 +292,16 @@ func (h *navigationPageHandle) bindNavEditForm(c *gin.Context) (*navigationdto.P
 }
 
 // navEditMissingID 处理「表单没有 id」：动作页统一给失败结论。
-func (h *navigationPageHandle) navEditMissingID(c *gin.Context, _ navigationdto.NavigationEditEcho) {
+func (h *navigationPageHandle) navEditMissingID(c *web.Ctx, _ navigationdto.NavigationEditEcho) {
 	navNotify(c, false, navInvalidParamMsg)
 }
 
 // navEditStaleVersion 处理「表单没带版本戳」：按既有出口写 400。
-func navEditStaleVersion(c *gin.Context) {
+func navEditStaleVersion(c *web.Ctx) {
 	c.String(http.StatusBadRequest, "%s", response.MsgText(c, navInvalidParamMsg))
 }
 
-func (h *navigationPageHandle) NavigationUpdate(c *gin.Context) {
+func (h *navigationPageHandle) NavigationUpdate(c *web.Ctx) {
 	form, ok := h.bindNavEditForm(c)
 	if !ok {
 		return
@@ -332,7 +332,7 @@ func (h *navigationPageHandle) NavigationUpdate(c *gin.Context) {
 	if v := strings.TrimSpace(form.ExpectedUpdatedAt); v != "" {
 		req.ExpectedUpdatedAt = &v
 	}
-	if _, err := h.navigations.Update(c.Request.Context(), req); err != nil {
+	if _, err := h.navigations.Update(c.Request().Context(), req); err != nil {
 
 		logger.Scene("page").With("id", id).Error(err, "更新导航项失败")
 		h.navEditFailure(c, err, echo)
@@ -348,7 +348,7 @@ type BlockPanelPort interface {
 	Create(ctx context.Context, req *blockcontract.CreateReq) (*blockcontract.BlockResp, error)
 }
 
-func (h *navigationPageHandle) PanelSet(c *gin.Context) {
+func (h *navigationPageHandle) PanelSet(c *web.Ctx) {
 	form, ok := h.bindNavEditForm(c)
 	if !ok {
 		return
@@ -375,7 +375,7 @@ func (h *navigationPageHandle) PanelSet(c *gin.Context) {
 	if v := strings.TrimSpace(form.ExpectedUpdatedAt); v != "" {
 		req.ExpectedUpdatedAt = &v
 	}
-	if _, err := h.navigations.Update(c.Request.Context(), req); err != nil {
+	if _, err := h.navigations.Update(c.Request().Context(), req); err != nil {
 		logger.Scene("page").With("id", id).Error(err, "设置菜单悬浮面板失败")
 		h.navEditFailure(c, err, echo)
 		return
@@ -383,8 +383,8 @@ func (h *navigationPageHandle) PanelSet(c *gin.Context) {
 	navNotify(c, true, navDoneNotice)
 }
 
-func (h *navigationPageHandle) PanelCreate(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *navigationPageHandle) PanelCreate(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[navigationdto.PanelForm](c)
 	if err != nil {
 		c.String(http.StatusBadRequest, "%s", response.MsgText(c, navInvalidParamMsg))
@@ -404,7 +404,7 @@ func (h *navigationPageHandle) PanelCreate(c *gin.Context) {
 		return
 	}
 	name := panelBlockName(navTr(c), kind, title)
-	created, err := h.blocks.Create(c.Request.Context(), &blockcontract.CreateReq{
+	created, err := h.blocks.Create(c.Request().Context(), &blockcontract.CreateReq{
 		ProjectID: projectID, Name: name, Kind: "block",
 	})
 	if err != nil {
@@ -458,19 +458,19 @@ func (h *navigationPageHandle) editFactsOf(ctx context.Context, projectID, id, l
 	return facts
 }
 
-func navListBack(c *gin.Context) string {
-	return backpath.FromRequest(c.Request.URL.Query(), navigationListPath, "/admin", "navigation", "project", "kind")
+func navListBack(c *web.Ctx) string {
+	return backpath.FromRequest(c.Request().URL.Query(), navigationListPath, "/admin", "navigation", "project", "kind")
 }
 
-func navListBackMenu(c *gin.Context) string {
-	return backpath.FromRequest(c.Request.URL.Query(), navigationListPath, "/admin", "navigation", "project", "kind", "menu")
+func navListBackMenu(c *web.Ctx) string {
+	return backpath.FromRequest(c.Request().URL.Query(), navigationListPath, "/admin", "navigation", "project", "kind", "menu")
 }
 
 var navDoneNotice = navText{Key: navigationenums.ActionDone, Fallback: "操作已完成"}
 
 // navNotify 只交成功/失败事实：成功走共享提示，失败走共享失败出口。
 // 页面跳转由发起模板声明，后端不再携带回跳地址或标题。
-func navNotify(c *gin.Context, ok bool, msg navText) {
+func navNotify(c *web.Ctx, ok bool, msg navText) {
 	if ok {
 		pageview.SuccessWith(c, pageview.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
 		return

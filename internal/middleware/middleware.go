@@ -8,10 +8,10 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/view"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func Setup(engine *gin.Engine) {
+func Setup(engine *web.Router) {
 	if engine == nil {
 		return
 	}
@@ -37,7 +37,7 @@ func Setup(engine *gin.Engine) {
 	engine.Use(builtin.RequestLogCaptureMiddleware(isLogCaptureEnabled(snap)))
 }
 
-func buildBodyLimit(snap *config.Config) gin.HandlerFunc {
+func buildBodyLimit(snap *config.Config) web.Middleware {
 	requestLimit := int64(2 * 1024 * 1024)
 	uploadLimit := int64(32 * 1024 * 1024)
 

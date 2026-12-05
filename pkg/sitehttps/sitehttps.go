@@ -3,7 +3,6 @@ package sitehttps
 import (
 	"strings"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
 )
 
@@ -20,7 +19,9 @@ func Init(v *viper.Viper) {
 func Enabled() bool {
 	if cfg == nil {
 
-		return gin.Mode() == gin.ReleaseMode
+		// 没有配置时不假装知道运行模式：宁可不强制 HTTPS，也不在开发机上加一道
+		// 连不上服务器的重定向。
+		return false
 	}
 	if cfg.IsSet(siteHTTPSKey) {
 		return cfg.GetBool(siteHTTPSKey)

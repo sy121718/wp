@@ -9,21 +9,20 @@ import (
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func newDiagnosticsRouter(t *testing.T) *gin.Engine {
+func newDiagnosticsRouter(t *testing.T) *web.Router {
 	t.Helper()
 	handle := &Handle{}
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.POST("/workbench/diagnostics", handle.Diagnostics)
 	return router
 }
 
-func postDiagnostics(t *testing.T, router *gin.Engine, body string) *httptest.ResponseRecorder {
+func postDiagnostics(t *testing.T, router *web.Router, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/workbench/diagnostics", strings.NewReader(body))
@@ -98,12 +97,11 @@ func TestDiagnosticsRejectsInvalidInput(t *testing.T) {
 
 // 工作台外壳提供检查入口与检查面板：入口是既有面板切换，面板表单走写基座。
 func TestWorkbenchLayoutHasDiagnosticsPanel(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.GET("/workbench", func(c *gin.Context) {
-		c.HTML(http.StatusOK, "workbench/layout", gin.H{
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.GET("/workbench", func(c *web.Ctx) {
+		c.HTML(http.StatusOK, "workbench/layout", map[string]any{
 			"title": "测试页", "pageId": "p-1", "isBlock": false, "draftPath": "/about",
 			"version": int64(3), "document": `{"settings":{},"root":[]}`, "meta": `{}`,
 			"schemas": `{}`, "previewURL": "/workbench/preview?id=p-1&editor=1", "jsVer": "test-1",

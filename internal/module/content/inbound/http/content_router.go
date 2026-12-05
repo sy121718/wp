@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	commentcontract "go_wp/internal/module/comment/contract"
@@ -21,6 +19,7 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const contentSearchRateLimit = 90
@@ -153,7 +152,7 @@ func registerContentAPI(api *mw.RouteGroup, svc contentcontract.ContentService,
 }
 
 // registerContentPages 挂后台页面组；跨模块端口与本地化读口都是入参，只由 Setup 调用。
-func registerContentPages(pages *gin.RouterGroup, contents contentcontract.ContentService,
+func registerContentPages(pages *web.Router, contents contentcontract.ContentService,
 	projects ArticleProjectPort, templates contenttemplatecontract.ContentTemplateService,
 	pageSvc ArticlePagePort, instances presentationcontract.PresentationService,
 	l10nEditor l10ncontract.EditReader) {
@@ -220,7 +219,7 @@ func registerContentPages(pages *gin.RouterGroup, contents contentcontract.Conte
 }
 
 // setupContentPublicRoutes 挂访客检索入口；只由 Setup 调用。
-func setupContentPublicRoutes(engine *gin.Engine, reader contentcontract.PublicSearchReader) {
+func setupContentPublicRoutes(engine *web.Router, reader contentcontract.PublicSearchReader) {
 	if engine == nil || reader == nil {
 		return
 	}

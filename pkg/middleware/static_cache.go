@@ -1,10 +1,10 @@
 package middleware
 
-import "github.com/gin-gonic/gin"
+import "go_wp/pkg/web"
 
-func StaticCacheMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		c.Header("Cache-Control", "no-cache, must-revalidate")
+func StaticCacheMiddleware() web.Middleware {
+	return func(c *web.Ctx) {
+		c.SetHeader("Cache-Control", "no-cache, must-revalidate")
 		c.Next()
 	}
 }

@@ -17,7 +17,7 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type ctDeleteStub struct {
@@ -33,12 +33,11 @@ func (s *ctDeleteStub) BulkDelete(_ context.Context, req *contenttemplatedto.Bul
 
 func callContentTemplateDelete(t *testing.T, s *ctDeleteStub, form url.Values) (int, string) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	r.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	r := web.New(nil)
+	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	r.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	r.POST("/api/contenttemplate/delete", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), NewHandle(s).Delete)
 	req := httptest.NewRequest(http.MethodPost, "/api/contenttemplate/delete", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

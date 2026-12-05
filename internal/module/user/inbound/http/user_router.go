@@ -5,8 +5,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	membershipcontract "go_wp/internal/module/membership/contract"
@@ -22,13 +20,14 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // setupUserRoutes 挂访客面与后台客户 API；它只由 Setup 调用。
 //
 // 会话 CookieStore 与访问守卫登录探针是**启动期的包级状态**，已改成启动层显式调用
 // （SetupVisitorSessionStore / SetVisitorLoginProbe），不在这里顺手装。
-func setupUserRoutes(engine *gin.Engine, api *mw.RouteGroup, svc *userservice.Service) {
+func setupUserRoutes(engine *web.Router, api *mw.RouteGroup, svc *userservice.Service) {
 	if svc == nil {
 		return
 	}
@@ -60,7 +59,7 @@ const (
 	userSensitiveRateWindow = time.Minute
 )
 
-func setupSiteUserRoutes(engine *gin.Engine, h *Handle) {
+func setupSiteUserRoutes(engine *web.Router, h *Handle) {
 	if engine == nil || h == nil {
 		return
 	}
@@ -73,7 +72,7 @@ func setupSiteUserRoutes(engine *gin.Engine, h *Handle) {
 	own.GET("/sessions", h.SiteDevices)
 
 	// 两种出口共用同一条业务处理链；只有界面组声明局部 HTML。
-	post := func(data *mw.RouteGroup, fragment *mw.RouteGroup, path string, handlers ...gin.HandlerFunc) {
+	post := func(data *mw.RouteGroup, fragment *mw.RouteGroup, path string, handlers ...any) {
 		data.POST(path, handlers...)
 		fragment.POST(path, handlers...)
 	}
@@ -91,8 +90,8 @@ func setupSiteUserRoutes(engine *gin.Engine, h *Handle) {
 	post(own, ownUI, "/sessions/revoke-others", h.SiteRevokeOtherDevices)
 }
 
-func requireSiteUser() gin.HandlerFunc {
-	return func(c *gin.Context) {
+func requireSiteUser() web.Middleware {
+	return func(c *web.Ctx) {
 		if siteUserID(c) == 0 {
 			pageview.FailScene(c, "user", userenums.Err(userenums.ErrNotLoggedIn))
 			c.Abort()
@@ -102,30 +101,30 @@ func requireSiteUser() gin.HandlerFunc {
 	}
 }
 
-func siteUserID(c *gin.Context) uint64 {
+func siteUserID(c *web.Ctx) uint64 {
 	if session := currentSession(c); session != nil {
 		return session.UserID
 	}
 	return 0
 }
 
-func (h *Handle) saveSiteLogin(c *gin.Context, token string, remember bool) error {
+func (h *Handle) saveSiteLogin(c *web.Ctx, token string, remember bool) error {
 	if err := writeUserToken(c, token, remember); err != nil {
-		_ = h.svc.Logout(c.Request.Context(), token)
+		_ = h.svc.Logout(c.Request().Context(), token)
 		return err
 	}
 	csrf, err := builtin.RotateCSRFTokenWith(c, userCSRFStore{})
 	if err != nil {
-		_ = h.svc.Logout(c.Request.Context(), token)
+		_ = h.svc.Logout(c.Request().Context(), token)
 		_ = clearUserSession(c)
 		return err
 	}
-	c.Header("X-CSRF-Token", csrf)
+	c.SetHeader("X-CSRF-Token", csrf)
 	return nil
 }
 
-func (h *Handle) changeSitePasswordSession(c *gin.Context, req *userdto.ChangePasswordReq) error {
-	if err := h.svc.ChangePassword(c.Request.Context(), req); err != nil {
+func (h *Handle) changeSitePasswordSession(c *web.Ctx, req *userdto.ChangePasswordReq) error {
+	if err := h.svc.ChangePassword(c.Request().Context(), req); err != nil {
 		return err
 	}
 	return clearUserSession(c)
@@ -143,7 +142,7 @@ func SetVisitorLoginProbe(svc usercontract.UserService) {
 	builtin.SetAccessGuardLoginProbe(visitorLoginProbe(svc))
 }
 
-func visitorLoginProbe(svc usercontract.UserService) func(*gin.Context) bool {
+func visitorLoginProbe(svc usercontract.UserService) func(*web.Ctx) bool {
 	if svc == nil {
 		return nil
 	}
@@ -151,11 +150,11 @@ func visitorLoginProbe(svc usercontract.UserService) func(*gin.Context) bool {
 	if err != nil {
 		return nil
 	}
-	return func(c *gin.Context) bool {
-		if c == nil || c.Request == nil {
+	return func(c *web.Ctx) bool {
+		if c == nil || c.Request() == nil {
 			return false
 		}
-		sess, serr := store.Get(c.Request, userSessionCookieName)
+		sess, serr := store.Get(c.Request(), userSessionCookieName)
 		if serr != nil {
 			return false
 		}
@@ -167,7 +166,7 @@ func visitorLoginProbe(svc usercontract.UserService) func(*gin.Context) bool {
 		if token == "" {
 			return false
 		}
-		id, ok := svc.ResolveVisitorID(c.Request.Context(), token)
+		id, ok := svc.ResolveVisitorID(c.Request().Context(), token)
 		return ok && id != 0
 	}
 }
@@ -253,7 +252,7 @@ func (m *UserModule) Setup() error {
 }
 
 // setupCustomerPages 挂客户后台页面；它只由 Setup 调用。
-func setupCustomerPages(pages *gin.RouterGroup,
+func setupCustomerPages(pages *web.Router,
 	users usercontract.CustomerAdminPort,
 	orders ordercontract.CustomerOrderSummaryReader,
 	projects projectcontract.ProjectLister,
@@ -305,10 +304,10 @@ func (m *UserModule) RegisterTools(reg *mcp.Registry) error {
 }
 
 // VisitorCSRFMiddleware 签发或校验访客令牌；会话与个人响应（含失败）均不可缓存。
-func VisitorCSRFMiddleware() gin.HandlerFunc {
+func VisitorCSRFMiddleware() web.Middleware {
 	check := builtin.CSRFMiddlewareWith(userCSRFStore{})
-	return func(c *gin.Context) {
-		c.Header("Cache-Control", "no-store")
+	return func(c *web.Ctx) {
+		c.SetHeader("Cache-Control", "no-store")
 		token, err := builtin.EnsureCSRFTokenWith(c, userCSRFStore{})
 		if err != nil {
 			pageview.FailStatus(c, http.StatusInternalServerError, "user", facing.New(userenums.ErrInternal))
@@ -316,7 +315,7 @@ func VisitorCSRFMiddleware() gin.HandlerFunc {
 			return
 		}
 		c.Set(usercontract.VisitorCSRFContextKey, token)
-		c.Header("X-CSRF-Token", token)
+		c.SetHeader("X-CSRF-Token", token)
 		check(c)
 	}
 }

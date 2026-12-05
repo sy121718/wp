@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -10,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	projectservice "go_wp/internal/module/project/service"
@@ -36,7 +37,7 @@ func assertCustomerLeakFree(t *testing.T, where, text string) {
 	}
 }
 
-func newCustomerLeakEnv(t *testing.T) (*gin.Engine, *userservice.Service, *gorm.DB) {
+func newCustomerLeakEnv(t *testing.T) (*web.Router, *userservice.Service, *gorm.DB) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	if db == nil {
@@ -45,12 +46,11 @@ func newCustomerLeakEnv(t *testing.T) (*gin.Engine, *userservice.Service, *gorm.
 	projects := projectservice.NewService(db)
 	users := userservice.NewService(db, nil, "测试站")
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成 JSON。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	page := userhttp.NewCustomerPageHandle(users, nil, projects, userhttp.CustomerPagePorts{})
 	engine.GET("/admin/customers", pageview.Slot(userhttp.CustomersListPageTemplate, pageview.RenderPage), page.CustomersPage)
@@ -75,9 +75,9 @@ func TestCustomerBulkOversizedSelectionUsesControlledText(t *testing.T) {
 	}
 	over := strconv.Itoa(n)
 
-	probe, _ := gin.CreateTestContext(httptest.NewRecorder())
+	probe := webtest.Context(nil, httptest.NewRecorder())
 	body := url.Values{"ids": ids, "toStatus": {"1"}}
-	probe.Request = httptest.NewRequest(http.MethodPost, "/x", strings.NewReader(body.Encode()))
+	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/x", strings.NewReader(body.Encode())))
 	probe.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	_, rawErr := bulkids.Normalize(probe.PostFormArray("ids"))
 	if rawErr == nil || !strings.Contains(rawErr.Error(), over) {

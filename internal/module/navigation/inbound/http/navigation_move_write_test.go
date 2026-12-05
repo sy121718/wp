@@ -21,8 +21,8 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 )
 
 type moveWriteNavigationStub struct {
@@ -58,18 +58,17 @@ func initMoveWriteLogger(t *testing.T) {
 	}
 }
 
-func newMoveWriteRouter(svc navigationcontract.NavigationService) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+func newMoveWriteRouter(svc navigationcontract.NavigationService) *web.Router {
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.POST("/api/navigation/move", pageview.HTMLFragment, NewHandle(svc).Move)
 	return router
 }
 
-func postMoveWrite(t *testing.T, engine *gin.Engine, lang, body string) *httptest.ResponseRecorder {
+func postMoveWrite(t *testing.T, engine *web.Router, lang, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/api/navigation/move", strings.NewReader(moveFormOf(body)))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

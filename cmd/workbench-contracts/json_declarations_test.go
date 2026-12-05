@@ -1,17 +1,17 @@
 package main
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/web"
 )
 
 type targetWithCustomJSON struct {
@@ -110,8 +110,8 @@ func TestHTTPDeclarationsUseGinEncoding(t *testing.T) {
 		t.Fatalf("HTTP 声明与编码规则不符：\n%s", out)
 	}
 	rec := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(rec)
-	ctx.Request = httptest.NewRequest("GET", "/", nil)
+	ctx := webtest.Context(nil, rec)
+	ctx.SetRequest(httptest.NewRequest("GET", "/", nil))
 	response.Success(ctx, record{ID: 9007199254740993, Limit: new(0), MaybeTime: new(utils.JSONTime), EventTime: utils.NewJSONTime(time.UnixMilli(123))})
 	var envelope struct {
 		Data json.RawMessage `json:"data"`

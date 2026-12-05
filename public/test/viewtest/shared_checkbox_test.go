@@ -1,13 +1,14 @@
 package viewtest
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
@@ -22,14 +23,14 @@ import (
 func TestSharedCheckboxHosts(t *testing.T) {
 	t.Run("库存新建页", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		c, engine := gin.CreateTestContext(rec)
-		engine.HTMLRender = templates.NewJetHTMLRender("", false)
-		c.Request = httptest.NewRequest(http.MethodGet, "/admin/inventory/skus", nil)
+		c := webtest.Context(nil, rec)
+		engine.SetRenderer(templates.NewJetHTMLRender("", false))
+		c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/inventory/skus", nil))
 		c.Set(view.ButtonsKey, map[string]bool{"inventory.stock_create": true})
 		view.AttachScope(c)
 		view.RenderFragment(c, inventoryhttp.InventoryStockSKUNewPageTemplate, &inventorydto.StockSKUFormPageResp{})
-		if rec.Code != http.StatusOK || len(c.Errors) != 0 {
-			t.Fatalf("库存页面渲染失败：%d %v", rec.Code, c.Errors)
+		if rec.Code != http.StatusOK || len(c.Errors()) != 0 {
+			t.Fatalf("库存页面渲染失败：%d %v", rec.Code, c.Errors())
 		}
 		assertCheckboxDOM(t, rec.Body.String(), "trackQuantity", "按数量跟踪（不勾 = 无限库存）", "/admin/inventory/stock/create", true)
 	})

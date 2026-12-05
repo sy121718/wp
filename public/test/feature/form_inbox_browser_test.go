@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 
 	admindto "go_wp/internal/module/admin/dto"
@@ -44,7 +44,7 @@ func TestPublishedFormInboxBrowser(t *testing.T) {
 	t.Setenv("GOWP_AUTH_SESSION_SECRET", rand.Text()+rand.Text())
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	t.Chdir(t.TempDir())
-	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, GinMode: gin.ReleaseMode, RouteRegistrar: func(e *gin.Engine) {
+	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, GinMode: gin.ReleaseMode, RouteRegistrar: func(e *web.Router) {
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 		routers.StartAssembly(ctx, e, nil).Stop()

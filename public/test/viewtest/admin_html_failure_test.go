@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	jet "go_wp/pkg/view/engine"
+	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
 	"go_wp/internal/templates"
@@ -25,19 +25,18 @@ import (
 	"go_wp/pkg/view"
 )
 
-func failureEngine() *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../internal/templates", true)
+func failureEngine() *web.Router {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { view.FailScene(c, "template", err) }))
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
 	return engine
 }
 
 func TestHTMLFailureBeforeSecurityMiddleware(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
-		middleware gin.HandlerFunc
+		middleware web.Middleware
 		status     int
 	}{
 		{"auth", builtin.SessionAuthMiddleware(), http.StatusUnauthorized},
@@ -48,7 +47,7 @@ func TestHTMLFailureBeforeSecurityMiddleware(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			engine := failureEngine()
 			pages := engine.Group("/ui", view.HTMLPage, tc.middleware)
-			pages.POST("/:id", view.HTMLFragment, func(c *gin.Context) {
+			pages.POST("/:id", view.HTMLFragment, func(c *web.Ctx) {
 				if tc.name == "panic" {
 					panic("SQLSTATE secret")
 				}
@@ -83,13 +82,13 @@ func TestUnknownLengthBodyLimitFailureProtocol(t *testing.T) {
 					engine := failureEngine()
 					engine.Use(builtin.RequestBodyLimitMiddleware(512, 512))
 					reached := false
-					handlers := []gin.HandlerFunc{}
+					handlers := []web.Middleware{}
 					if protocol == "fragment" {
 						handlers = append(handlers, view.HTMLFragment)
 					} else if protocol == "page" {
 						handlers = append(handlers, view.HTMLPage)
 					}
-					handlers = append(handlers, func(c *gin.Context) {
+					handlers = append(handlers, func(c *web.Ctx) {
 						var input struct {
 							Title string `form:"title" json:"title"`
 						}
@@ -109,7 +108,7 @@ func TestUnknownLengthBodyLimitFailureProtocol(t *testing.T) {
 							return
 						}
 						reached = true
-						c.Status(http.StatusNoContent)
+						c.WriteHeader(http.StatusNoContent)
 					})
 					engine.POST("/write", handlers...)
 					title := "ok"
@@ -173,7 +172,7 @@ func TestUnknownLengthBodyLimitFailureProtocol(t *testing.T) {
 func TestHTMLFailureRateLimitAndPageProtocol(t *testing.T) {
 	engine := failureEngine()
 	engine.Use(builtin.RequestRateLimitMiddleware(1, time.Hour))
-	engine.GET("/page", view.HTMLPage, func(c *gin.Context) { c.String(http.StatusOK, "ok") })
+	engine.GET("/page", view.HTMLPage, func(c *web.Ctx) { c.String(http.StatusOK, "ok") })
 	engine.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/page", nil))
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/page", nil))
@@ -192,10 +191,10 @@ func TestHTMLFailureLanguageAndEscaping(t *testing.T) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	engine := failureEngine()
-	engine.GET("/failure", view.HTMLFragment, func(c *gin.Context) {
+	engine.GET("/failure", view.HTMLFragment, func(c *web.Ctx) {
 		view.FailScene(c, "product", facing.WithStatus(facing.New("product.err.conflict|<script>alert(1)</script>"), http.StatusConflict))
 	})
-	engine.GET("/encoded", view.HTMLFragment, func(c *gin.Context) {
+	engine.GET("/encoded", view.HTMLFragment, func(c *web.Ctx) {
 		err := fmt.Errorf("%w: %s", facing.New("product.err.encoded"), i18n.ErrorDetail("product.err.detail", "code", `<script>alert(1)</script>`))
 		view.FailScene(c, "product", facing.WithStatus(err, http.StatusConflict))
 	})
@@ -239,9 +238,9 @@ func TestHTMLTemplateFailureDoesNotLeakPartialOrRecurse(t *testing.T) {
 		if brokenErrorTemplate {
 			loader := jet.NewInMemLoader()
 			loader.Set("bad.html", `partial-secret{{.Missing}}`)
-			engine.HTMLRender = templates.NewJetHTMLRenderWithSet(jet.NewSet(loader))
+			engine.SetRenderer(templates.NewJetHTMLRenderWithSet(jet.NewSet(loader)))
 		}
-		engine.GET("/broken", view.HTMLFragment, func(c *gin.Context) {
+		engine.GET("/broken", view.HTMLFragment, func(c *web.Ctx) {
 			if brokenErrorTemplate {
 				c.HTML(http.StatusOK, "bad.html", struct{}{})
 				return
@@ -297,7 +296,7 @@ func TestHTMLFailureStatusAndPositionArgs(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			engine := failureEngine()
-			engine.GET("/failure", view.HTMLFragment, func(c *gin.Context) { view.FailStatus(c, tc.status, "failure", tc.err) })
+			engine.GET("/failure", view.HTMLFragment, func(c *web.Ctx) { view.FailStatus(c, tc.status, "failure", tc.err) })
 			req := httptest.NewRequest(http.MethodGet, "/failure", nil)
 			req.Header.Set("Accept-Language", "en-US")
 			rec := httptest.NewRecorder()
@@ -317,7 +316,7 @@ func TestHTMLFailureStatusAndPositionArgs(t *testing.T) {
 
 func TestHTMLFailureDoesNotRewriteStartedStream(t *testing.T) {
 	engine := failureEngine()
-	engine.GET("/stream", view.HTMLFragment, func(c *gin.Context) {
+	engine.GET("/stream", view.HTMLFragment, func(c *web.Ctx) {
 		c.String(http.StatusOK, "stream")
 		view.FailScene(c, "stream", errors.New("late failure"))
 	})

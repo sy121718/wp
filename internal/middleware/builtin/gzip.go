@@ -7,18 +7,17 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/gin-gonic/gin"
-
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/web"
 )
 
 var acceptsGzip = mw.AcceptsGzip
 
 var addVaryAcceptEncoding = mw.AddVaryAcceptEncoding
 
-func PrecompressedAssetMiddleware(prefix string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		if c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead {
+func PrecompressedAssetMiddleware(prefix string) web.Middleware {
+	return func(c *web.Ctx) {
+		if c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead {
 			return
 		}
 
@@ -28,16 +27,16 @@ func PrecompressedAssetMiddleware(prefix string) gin.HandlerFunc {
 	}
 }
 
-func servePrecompressed(c *gin.Context, prefix string) bool {
+func servePrecompressed(c *web.Ctx, prefix string) bool {
 
-	if !acceptsGzip(c.Request.Header.Get("Accept-Encoding")) {
+	if !acceptsGzip(c.Request().Header.Get("Accept-Encoding")) {
 		return false
 	}
 
-	if c.Request.Header.Get("Range") != "" {
+	if c.Request().Header.Get("Range") != "" {
 		return false
 	}
-	file, ok := siteAssetFile(prefix, c.Request.URL.Path)
+	file, ok := siteAssetFile(prefix, c.Request().URL.Path)
 	if !ok {
 		return false
 	}
@@ -51,7 +50,7 @@ func servePrecompressed(c *gin.Context, prefix string) bool {
 		return false
 	}
 
-	h := c.Writer.Header()
+	h := c.Writer().Header()
 	h.Set("Content-Encoding", "gzip")
 
 	h.Set("Content-Type", publish.AssetContentType(file))
@@ -60,7 +59,7 @@ func servePrecompressed(c *gin.Context, prefix string) bool {
 
 	h.Set("Content-Length", strconv.FormatInt(st.Size(), 10))
 
-	http.ServeContent(newSendfileWriter(c.Writer), c.Request, filepath.Base(file), st.ModTime(), f)
+	http.ServeContent(newSendfileWriter(c.Writer()), c.Request(), filepath.Base(file), st.ModTime(), f)
 	c.Abort()
 	return true
 }

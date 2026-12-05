@@ -14,22 +14,21 @@ import (
 	pageview "go_wp/pkg/view"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func newAdminPageWriteEngine(t *testing.T, svcErr error) *gin.Engine {
+func newAdminPageWriteEngine(t *testing.T, svcErr error) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil, nil)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.POST("/admin/roles/create", pageview.HTMLFragment, handle.RolesCreate)
 	engine.POST("/admin/roles/delete", pageview.HTMLFragment, handle.RolesDelete)
 	return engine
 }
 
-func postAdminPageWrite(t *testing.T, engine *gin.Engine, path string, form url.Values) (string, int) {
+func postAdminPageWrite(t *testing.T, engine *web.Router, path string, form url.Values) (string, int) {
 	t.Helper()
 	recorder, err := support.SendRequest(engine, support.RequestOptions{
 		Method:  http.MethodPost,

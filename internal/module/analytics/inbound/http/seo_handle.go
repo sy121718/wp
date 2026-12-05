@@ -1,13 +1,12 @@
 package analyticshttp
 
 import (
-	"github.com/gin-gonic/gin"
-
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // SEOPageTemplate 是 SEO 控制台的模板。
@@ -26,14 +25,14 @@ func NewSEOPageHandle(analytics analyticscontract.AnalyticsService,
 
 // SEOPage 渲染 SEO 控制台。取数失败同样走 JSON 早退：站点列表读不出来时页面
 // 说什么都不对（既不是「还没有站点」，也不是「热门路径为空」），直接给真实状态。
-func (h *seoPageHandle) SEOPage(c *gin.Context) {
+func (h *seoPageHandle) SEOPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[analyticsdto.SEOPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "analytics")
 		return
 	}
 
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		pageview.FailScene(c, analyticsErrScene, err)

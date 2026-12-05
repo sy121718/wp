@@ -2,7 +2,6 @@ package userhttp
 
 import (
 	"context"
-	"github.com/gin-gonic/gin"
 	membershipdto "go_wp/internal/module/membership/dto"
 	orderdto "go_wp/internal/module/order/dto"
 	userdto "go_wp/internal/module/user/dto"
@@ -11,6 +10,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 	"net/http"
 	"strconv"
 	"time"
@@ -212,8 +212,8 @@ func customerRfmPageSegment(v string) string {
 	return ""
 }
 
-func (h *customerPageHandle) CustomerRfmPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *customerPageHandle) CustomerRfmPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[userdto.CustomerRfmPageQuery](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)

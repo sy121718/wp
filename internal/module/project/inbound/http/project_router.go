@@ -1,8 +1,6 @@
 package projecthttp
 
 import (
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
@@ -13,6 +11,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // setupProjectAPI 挂工程与主题端点；它只由 Setup 调用。
@@ -106,7 +105,7 @@ func (m *ProjectModule) Setup() {
 }
 
 // setupProjectPages 挂工程相关后台页与工作台面板；它只由 Setup 调用。
-func setupProjectPages(adminPages, workbenchPages *gin.RouterGroup,
+func setupProjectPages(adminPages, workbenchPages *web.Router,
 	svc projectcontract.ProjectService, pages ProjectPagePort, blocks blockcontract.BlockService,
 	dict sysconfigcontract.DictReader) {
 	if adminPages != nil {

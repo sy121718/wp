@@ -7,8 +7,8 @@ import (
 
 	"go_wp/pkg/auth"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 )
 
 func TestCSRFMiddlewareRejectsMissingAndMismatchedToken(t *testing.T) {
@@ -19,13 +19,13 @@ func TestCSRFMiddlewareRejectsMissingAndMismatchedToken(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = auth.Close() })
 
-	engine := gin.New()
-	engine.POST("/write", CSRFMiddleware(), func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.POST("/write", CSRFMiddleware(), func(c *web.Ctx) {
 		c.String(http.StatusOK, "ok")
 	})
 
-	tokenEngine := gin.New()
-	tokenEngine.GET("/token", func(c *gin.Context) {
+	tokenEngine := web.New(nil)
+	tokenEngine.GET("/token", func(c *web.Ctx) {
 		token, err := EnsureCSRFToken(c)
 		if err != nil {
 			c.String(http.StatusInternalServerError, err.Error())

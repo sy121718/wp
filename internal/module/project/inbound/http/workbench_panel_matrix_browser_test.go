@@ -11,12 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // 工作台面板的输入矩阵：三视口（1440/768/375）× 四种输入（鼠标/滚轮/触摸/键盘）。
@@ -35,17 +34,16 @@ func TestWorkbenchPanelInputMatrixInRealBrowser(t *testing.T) {
 	i18n.InjectForTest(nil, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	// 生产在基础层挂请求取词作用域：布局的 t 来自执行期 VarMap（T7 后统一为 t）。
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	engine.GET("/static/*filepath", func(c *gin.Context) {
+	engine.GET("/static/*filepath", func(c *web.Ctx) {
 		name := strings.TrimPrefix(c.Param("filepath"), "/")
 		body, err := templates.AssetFile(name)
 		if err != nil {
-			c.Status(http.StatusNotFound)
+			c.WriteHeader(http.StatusNotFound)
 			return
 		}
 		contentType := "application/octet-stream"
@@ -55,7 +53,7 @@ func TestWorkbenchPanelInputMatrixInRealBrowser(t *testing.T) {
 		case ".css":
 			contentType = "text/css; charset=utf-8"
 		}
-		c.Data(http.StatusOK, contentType, body)
+		c.Bytes(http.StatusOK, contentType, body)
 	})
 
 	engine.POST("/workbench/settings",
@@ -64,15 +62,15 @@ func TestWorkbenchPanelInputMatrixInRealBrowser(t *testing.T) {
 		pageview.HTMLFragment, WorkbenchSeoScorePanel)
 	engine.POST("/workbench/global",
 		pageview.HTMLFragment, WorkbenchGlobalPanel)
-	engine.POST("/admin/themes/settings/save", pageview.HTMLFragment, func(c *gin.Context) {
-		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(`<p role="status">主题已保存</p>`))
+	engine.POST("/admin/themes/settings/save", pageview.HTMLFragment, func(c *web.Ctx) {
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<p role="status">主题已保存</p>`))
 	})
-	engine.GET("/", func(c *gin.Context) {
-		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(panelFlowShell))
+	engine.GET("/", func(c *web.Ctx) {
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(panelFlowShell))
 	})
 	// 生产布局、CSS 与完整应用入口都不替换；业务持久化另由 PG feature 验证。
-	engine.GET("/production", func(c *gin.Context) {
-		data := gin.H{
+	engine.GET("/production", func(c *web.Ctx) {
+		data := map[string]any{
 			"title": "主题面板输入矩阵", "csrf_token": "flow-token", "jsVer": "test", "lang": "zh-CN",
 			"pageId": "p1", "isBlock": false, "isTemplate": false,
 			"previewURL": "/workbench/preview?id=p1&editor=1",
@@ -80,19 +78,19 @@ func TestWorkbenchPanelInputMatrixInRealBrowser(t *testing.T) {
 			"meta":       `{"pageId":"p1","themeId":"theme-flow-1","themeSettings":{"colors":{"primary":"#111111","text":"#333333"}},"version":1}`,
 			"schemas":    `{}`, "t": func(_ string, fallback string) string { return fallback },
 		}
-		// 直接渲染也要走当前请求的 writer：取词作用域挂在 c.Writer 上（ScopeWriter），
+		// 直接渲染也要走当前请求的 writer：取词作用域挂在 c.Writer() 上（ScopeWriter），
 		// 渲染到裸 recorder 会丢掉执行期 t。
-		if err := engine.HTMLRender.Instance("workbench/layout.html", data).Render(c.Writer); err != nil {
+		if err := engine.HTMLRender.Instance("workbench/layout.html", data).Render(c.Writer()); err != nil {
 			t.Errorf("生产布局渲染失败：%v", err)
-			c.Status(http.StatusInternalServerError)
+			c.WriteHeader(http.StatusInternalServerError)
 		}
 	})
 	// 画布预览不是本矩阵的验收对象；空文档预览不引入假业务字段。
-	engine.POST("/workbench/preview", func(c *gin.Context) {
-		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(`<!doctype html><html><body></body></html>`))
+	engine.POST("/workbench/preview", func(c *web.Ctx) {
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<!doctype html><html><body></body></html>`))
 	})
-	engine.POST("/workbench/outline", func(c *gin.Context) {
-		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(`<ul></ul>`))
+	engine.POST("/workbench/outline", func(c *web.Ctx) {
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<ul></ul>`))
 	})
 
 	server := httptest.NewServer(engine)

@@ -4,13 +4,12 @@ import (
 	"context"
 	aicontract "go_wp/internal/module/ai/contract"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/gin-gonic/gin"
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
@@ -20,31 +19,32 @@ import (
 	"go_wp/pkg/mcp"
 	"go_wp/pkg/utils"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 func trStub(_, fallback string) string { return fallback }
 
-func renderPage(t *testing.T, instance string, data gin.H) string {
+func renderPage(t *testing.T, instance string, data map[string]any) string {
 	t.Helper()
 	data["t"] = trStub
 	data["csrf_token"] = "test-csrf"
 	// 直接渲染也要按生产装配挂取词作用域：模板的 t 来自执行期 VarMap（ScopeWriter），
 	// 不是根数据 map 的键。
 	rec := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(rec)
-	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	c := webtest.Context(nil, rec)
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/", nil))
 	text.AttachScope(c)
 	if err := templates.NewJetHTMLRender("../../../../templates", true).
-		Instance(instance, data).Render(c.Writer); err != nil {
+		Instance(instance, data).Render(c.Writer()); err != nil {
 		t.Fatalf("渲染 %s 失败: %v", instance, err)
 	}
 	return rec.Body.String()
 }
 
-func pageDataFor(tokens []aidto.TokenRow, tools []aidto.ToolRow) gin.H {
+func pageDataFor(tokens []aidto.TokenRow, tools []aidto.ToolRow) map[string]any {
 	// 页面数据与生产的 McpPageResp 同形：没有 title/Title —— 标题是界面文案，
 	// 由 mcp.html 的 tr("admin.ai.mcp.title", …) 取词，不由 controller 塞成品句。
-	return gin.H{
+	return map[string]any{
 		"Endpoint":     "http://example.test/mcp",
 		"Tokens":       tokens,
 		"Tools":        tools,
@@ -156,7 +156,6 @@ func TestTokenRowsFormatsEmptyTimes(t *testing.T) {
 }
 
 func TestMcpEndpointURLUsesForwardedProto(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	cases := []struct {
 		name, proto, host, want string
 	}{
@@ -165,10 +164,10 @@ func TestMcpEndpointURLUsesForwardedProto(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			c, _ := gin.CreateTestContext(httptest.NewRecorder())
-			c.Request = httptest.NewRequest("GET", "http://"+tc.host+"/admin/ai/mcp", nil)
+			c := webtest.Context(nil, httptest.NewRecorder())
+			c.SetRequest(httptest.NewRequest("GET", "http://"+tc.host+"/admin/ai/mcp", nil))
 			if tc.proto != "" {
-				c.Request.Header.Set("X-Forwarded-Proto", tc.proto)
+				c.Request().Header.Set("X-Forwarded-Proto", tc.proto)
 			}
 			if got := mcpEndpointURL(c); got != tc.want {
 				t.Errorf("地址不对: got %q want %q", got, tc.want)

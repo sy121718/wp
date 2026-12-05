@@ -204,10 +204,10 @@ test('标签分页展示区间按实际行数，非零总数的空页也是0-0',
 });
 
 test('分类和品牌编辑表单的默认提交仍是保存，SEO为显式次要操作',()=>{
-    for (const [name, marker] of [['product_category_form','<form data-write'],['product_brand_edit','<form data-write']]) {
+    for (const [name,actions] of [['components/product_category_form','../../partials/form_actions.html'],['product_brand_edit','../partials/form_actions.html']]) {
         const raw=fs.readFileSync(__dirname+'/../../../admin/product/'+name+'.html','utf8');
-        const start=raw.indexOf(marker), form=raw.slice(start,raw.indexOf('</form>',start));
-        assert.match(form,/include "\.\.\/partials\/form_actions\.html"/,name);
+        const start=raw.indexOf('<form data-write'), form=raw.slice(start,raw.indexOf('</form>',start));
+        assert.ok(form.includes(`include "${actions}"`),name);
         assert.doesNotMatch(form,/data-write-handler|seo-score|hx-post="[^"]*seo-score"/);
         assert.doesNotMatch(raw,/data-write-handler="product\.seo"/);
     }

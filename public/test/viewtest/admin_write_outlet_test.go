@@ -6,29 +6,27 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/templates"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // outletEngine 复刻生产接线：失败出口、成功出口、模板失败接线与请求取词。
-func outletEngine(t *testing.T) *gin.Engine {
+func outletEngine(t *testing.T) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { view.FailScene(c, "template", err) }))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	return engine
 }
 
 func TestWriteSuccessUsesSharedFeedback(t *testing.T) {
 	engine := outletEngine(t)
-	engine.POST("/ok", view.HTMLPage, func(c *gin.Context) {
+	engine.POST("/ok", view.HTMLPage, func(c *web.Ctx) {
 		view.SuccessMessage(c, "", "已删除 2 张优惠码")
 	})
 	rec := httptest.NewRecorder()
@@ -54,7 +52,7 @@ func TestWriteSuccessUsesSharedFeedback(t *testing.T) {
 
 func TestWriteSuccessDefaultsToOperationSuccess(t *testing.T) {
 	engine := outletEngine(t)
-	engine.POST("/ok", view.HTMLPage, func(c *gin.Context) { view.Success(c) })
+	engine.POST("/ok", view.HTMLPage, func(c *web.Ctx) { view.Success(c) })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/ok", nil))
 	if !strings.Contains(rec.Body.String(), "操作成功") {
@@ -64,7 +62,7 @@ func TestWriteSuccessDefaultsToOperationSuccess(t *testing.T) {
 
 func TestWriteFailureUsesSharedFailureOutlet(t *testing.T) {
 	engine := outletEngine(t)
-	engine.POST("/bad", view.HTMLPage, func(c *gin.Context) {
+	engine.POST("/bad", view.HTMLPage, func(c *web.Ctx) {
 		view.FailMessage(c, "page", "", "删除失败：存在关联数据")
 	})
 	rec := httptest.NewRecorder()
@@ -84,7 +82,7 @@ func TestWriteFailureUsesSharedFailureOutlet(t *testing.T) {
 
 func TestWriteFailureWithoutMessageIsInternal(t *testing.T) {
 	engine := outletEngine(t)
-	engine.POST("/bad", view.HTMLPage, func(c *gin.Context) { view.FailMessage(c, "page", "", "") })
+	engine.POST("/bad", view.HTMLPage, func(c *web.Ctx) { view.FailMessage(c, "page", "", "") })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/bad", nil))
 	if rec.Code < 400 {

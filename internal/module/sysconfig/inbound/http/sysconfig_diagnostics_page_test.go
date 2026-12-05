@@ -7,14 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -26,12 +25,11 @@ func (f fakeDiagnostics) Snapshot(context.Context) *sysconfigdto.DiagnosticsPage
 
 func serveDiagnostics(t *testing.T, handle *sysconfighttp.AdminHandle) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/system/diagnostics", handle.DiagnosticsPage)
 
 	rec := httptest.NewRecorder()

@@ -14,11 +14,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type precompressedFixture struct {
-	router *gin.Engine
+	router *web.Router
 	plain  []byte
 
 	gzPath string
@@ -72,9 +72,8 @@ func setupPrecompressedFixture(t *testing.T, docURL string) *precompressedFixtur
 	}
 }
 
-func precompressedAssetRouter() *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
+func precompressedAssetRouter() *web.Router {
+	r := web.New(nil)
 	g := r.Group("/site",
 		SiteCacheMiddleware(),
 		PrecompressedAssetMiddleware("/site"),
@@ -84,7 +83,7 @@ func precompressedAssetRouter() *gin.Engine {
 	return r
 }
 
-func getWithHeaders(t *testing.T, r *gin.Engine, path string, headers map[string]string) (*http.Response, []byte) {
+func getWithHeaders(t *testing.T, r *web.Router, path string, headers map[string]string) (*http.Response, []byte) {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	for k, v := range headers {
@@ -291,8 +290,7 @@ func TestPrecompressedAssetDoesNotMaterializeFile(t *testing.T) {
 func TestPrecompressedAssetNotOnStaticFace(t *testing.T) {
 	setupPrecompressedFixture(t, "/about")
 
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
+	r := web.New(nil)
 
 	r.Group("/static", StaticGzipMiddleware()).StaticFS("/", gin.Dir(t.TempDir(), false))
 

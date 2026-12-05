@@ -5,10 +5,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/web"
 )
 
 // SuccessFact 是写操作成功的唯一事实：一条可取自 i18n 的消息。
@@ -22,7 +21,7 @@ type SuccessFact struct {
 }
 
 // SuccessWriter 把成功事实交给已装配的统一成功出口（共享 Jet 提示组件）。
-type SuccessWriter func(c *gin.Context, fact SuccessFact)
+type SuccessWriter func(c *web.Ctx, fact SuccessFact)
 
 const (
 	ctxSuccessWriter  = "view.success.writer"
@@ -30,8 +29,8 @@ const (
 )
 
 // UseSuccess 在路由装配处注册唯一的成功出口。
-func UseSuccess(write SuccessWriter) gin.HandlerFunc {
-	return func(c *gin.Context) {
+func UseSuccess(write SuccessWriter) web.Middleware {
+	return func(c *web.Ctx) {
 		if write != nil {
 			c.Set(ctxSuccessWriter, write)
 		}
@@ -40,28 +39,28 @@ func UseSuccess(write SuccessWriter) gin.HandlerFunc {
 }
 
 // Success 输出默认“操作成功”提示。
-func Success(c *gin.Context) {
+func Success(c *web.Ctx) {
 	SuccessWith(c, SuccessFact{})
 }
 
 // SuccessMessage 输出一条明确的业务消息；非空 Key 由统一提示组件取词。
-func SuccessMessage(c *gin.Context, key, fallback string, args ...string) {
+func SuccessMessage(c *web.Ctx, key, fallback string, args ...string) {
 	SuccessWith(c, SuccessFact{Key: key, Fallback: fallback, Args: args})
 }
 
 // SuccessWith 把成功事实交给统一出口；未装配时按失败处理，不静默成功。
-func SuccessWith(c *gin.Context, fact SuccessFact) {
+func SuccessWith(c *web.Ctx, fact SuccessFact) {
 	if c == nil {
 		return
 	}
-	if c.Writer.Written() || c.GetBool(ctxSuccessWritten) {
+	if c.Written() || c.GetBool(ctxSuccessWritten) {
 		return
 	}
 	raw, ok := c.Get(ctxSuccessWriter)
 	if ok {
 		if write, ok := raw.(SuccessWriter); ok && write != nil {
 			c.Set(ctxSuccessWritten, true)
-			c.Header("Cache-Control", "no-store")
+			c.SetHeader("Cache-Control", "no-store")
 			write(c, fact)
 			return
 		}
@@ -72,7 +71,7 @@ func SuccessWith(c *gin.Context, fact SuccessFact) {
 // FailParam 输出参数错误（400），沿用共享的参数错误 key。
 //
 // 对应旧的 response.ParamError 无参形态：key 与状态码只在共享出口声明一次。
-func FailParam(c *gin.Context, scene string) {
+func FailParam(c *web.Ctx, scene string) {
 	FailStatus(c, http.StatusBadRequest, scene, facing.New(enums.ErrInvalidParams))
 }
 
@@ -80,7 +79,7 @@ func FailParam(c *gin.Context, scene string) {
 //
 // 它对应 SuccessMessage 的失败侧：调用方只交消息事实，
 // 不直接操作状态码与模板；scene 只进日志与失败事件的归类。
-func FailMessage(c *gin.Context, scene, key, fallback string, args ...string) {
+func FailMessage(c *web.Ctx, scene, key, fallback string, args ...string) {
 	key = strings.TrimSpace(key)
 	fallback = strings.TrimSpace(fallback)
 	// 没有登记 key 时用兜底文案本身作 key：它仍是明确的业务消息，

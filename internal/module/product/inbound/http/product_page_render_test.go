@@ -3,7 +3,6 @@ package producthttp
 import (
 	"context"
 	"errors"
-	"github.com/gin-gonic/gin"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
@@ -15,6 +14,7 @@ import (
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -22,7 +22,7 @@ import (
 	"testing"
 )
 
-func productPageLayoutData(base gin.H) gin.H {
+func productPageLayoutData(base map[string]any) map[string]any {
 	lang := "zh-CN"
 	base["csrf_token"] = "test-token"
 	if _, ok := base["PermSet"]; !ok {
@@ -37,15 +37,14 @@ func productPageLayoutData(base gin.H) gin.H {
 
 func renderAdminTemplate(t *testing.T, name string, data any) string {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) {
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
 		t.Errorf("%s 模板执行失败：%v", name, err)
 	}))
-	engine.GET("/page", func(c *gin.Context) { c.HTML(http.StatusOK, name, data) })
+	engine.GET("/page", func(c *web.Ctx) { c.HTML(http.StatusOK, name, data) })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/page", nil))
 	if rec.Code != http.StatusOK {
@@ -217,17 +216,16 @@ func (s *productPageReaderStub) QueryTags(_ context.Context, q *productdto.Catal
 
 func productPageRequest(t *testing.T, h *ProductPageHandle, target string) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Set("button_set", map[string]bool{
 			"product.create": true, "product.update": true, "product.delete": true,
 			"product.bulk_delete": true, "product.seo_score": true,
 		})
 		c.Next()
-		for _, entry := range c.Errors {
+		for _, entry := range c.Errors() {
 			if _, ok := templates.AsTemplateRenderError(entry.Err); ok {
 				t.Errorf("商品页面模板执行失败：%v", entry.Err)
 			}
@@ -241,11 +239,10 @@ func productPageRequest(t *testing.T, h *ProductPageHandle, target string) *http
 	return rec
 }
 
-func productPageRequestWith(t *testing.T, h *ProductPageHandle, target string, mw ...gin.HandlerFunc) *httptest.ResponseRecorder {
+func productPageRequestWith(t *testing.T, h *ProductPageHandle, target string, mw ...web.Middleware) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	for _, m := range mw {
 		engine.Use(m)
 	}
@@ -257,10 +254,9 @@ func productPageRequestWith(t *testing.T, h *ProductPageHandle, target string, m
 
 func productPageRequestFor(t *testing.T, h *ProductPageHandle, route, target string) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	switch route {
 	case "/admin/product-attributes":

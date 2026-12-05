@@ -7,12 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/adminctx"
 	admindto "go_wp/internal/module/admin/dto"
 	"go_wp/internal/templates"
 	view "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 func prepareRenderNavTree() []admindto.MenuTreeNode {
@@ -26,20 +25,19 @@ func prepareRenderNavTree() []admindto.MenuTreeNode {
 }
 
 func TestPrepareInjectsShellFactsWithRealPipeline(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
 	loader := jet.NewInMemLoader()
 	loader.Set("probe.html", `{{ .["NavItems"] }}|{{if isset(.NavItems) && len(.NavItems) > 0}}true{{else}}false{{end}}|{{ .["SidebarPinned"] }}|{{ .["csrf_token"] }}`)
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
-	engine.HTMLRender = templates.NewJetHTMLRenderWithSet(set)
-	engine.GET("/admin/products", func(c *gin.Context) {
+	engine.SetRenderer(templates.NewJetHTMLRenderWithSet(set))
+	engine.GET("/admin/products", func(c *web.Ctx) {
 
 		c.Set(adminctx.PermSetKey, map[string]bool{"product.list": true})
 		c.Set(adminctx.ButtonsKey, map[string]bool{"product.create": true})
 		c.Set(view.NavTreeKey, navNodes(prepareRenderNavTree()))
-		c.Header("Cache-Control", "no-store")
-		c.HTML(http.StatusOK, "probe.html", view.PreparePage(c, gin.H{"Title": "商品"}))
+		c.SetHeader("Cache-Control", "no-store")
+		c.HTML(http.StatusOK, "probe.html", view.PreparePage(c, map[string]any{"Title": "商品"}))
 	})
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/products", nil)

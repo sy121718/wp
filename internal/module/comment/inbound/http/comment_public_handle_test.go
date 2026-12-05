@@ -8,11 +8,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
 	usercontract "go_wp/internal/module/user/contract"
+	"go_wp/pkg/web"
 )
 
 type stubCommentService struct {
@@ -53,15 +52,14 @@ func (s *stubCommentService) EntityTypeLabels(func(string, string) string) []com
 func (s *stubCommentService) IsRegisteredEntityType(string) bool { return true }
 
 func TestPublicListAndSubmit(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	svc := &stubCommentService{
 		listResp: &commentdto.ListResp{Total: 1, Items: []commentdto.Item{{ID: 1, Body: "写得很清晰"}}},
 	}
 	h := NewHandle(svc)
 
-	r := gin.New()
+	r := web.New(nil)
 	r.GET("/api/site/comments", h.PublicList)
-	r.POST("/api/site/comments", func(c *gin.Context) {
+	r.POST("/api/site/comments", func(c *web.Ctx) {
 		if c.GetHeader("X-Test-Visitor") == "1" {
 			c.Set(usercontract.VisitorContextKey, uint64(42))
 		}

@@ -3,7 +3,7 @@ package mediahttp
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/internal/appcore"
@@ -80,7 +80,7 @@ func setupMediaRoutes(g *mw.RouteGroup, svc *mediaservice.Service) {
 }
 
 // setupMediaPages 把媒体页挂到后台页面组上；它只由 Setup 调用。
-func setupMediaPages(adminPages *gin.RouterGroup, svc mediacontract.MediaService) {
+func setupMediaPages(adminPages *web.Router, svc mediacontract.MediaService) {
 	if adminPages == nil {
 		return
 	}

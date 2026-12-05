@@ -59,9 +59,18 @@ type Ctx struct {
 	pattern string
 
 	// aborted 由中间件置位：后续中间件与最终渲染都不再执行。
-	aborted          bool
-	abortStatus      int
-	abortedStatusSet bool
+	aborted bool
+
+	// handlers / index / result 是链式执行的驱动状态（顺序模型，见 Middleware 注释）。
+	handlers []Handler
+	index    int
+	result   Result
+
+	// errs 是被记录但不改变响应的错误（AddError），供访问日志与诊断使用。
+	errs []error
+
+	// sameSite 是后续 SetCookie 的默认 SameSite 策略。
+	sameSite http.SameSite
 }
 
 // NewContext 构造一个独立上下文，供测试与后台任务驱动处理器使用。

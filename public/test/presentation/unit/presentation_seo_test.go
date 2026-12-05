@@ -18,8 +18,8 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
 
-	"go_wp/pkg/builder/core"
 	l10nservice "go_wp/internal/module/l10n/service"
+	"go_wp/pkg/builder/core"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -40,7 +40,7 @@ func seoDoc(seoFields string) string {
 func createSEOArticle(t *testing.T, f *presFixture, slug string, data map[string]any) string {
 	t.Helper()
 	e, err := f.content.Create(context.Background(), &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: slug, Data: data,
+		ProjectID: f.projectID, EntityType: "article", Slug: slug, Data: data,
 	})
 	if err != nil {
 		t.Fatalf("创建文章实体失败: %v", err)

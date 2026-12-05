@@ -24,7 +24,7 @@ import (
 
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 )
 
@@ -49,7 +49,6 @@ func makeJsonbPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, *pr
 }
 
 func TestActivateThemeReskinsWholeSite(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	db, svc, projects, projectID := makeJsonbPageService(t)
 	ctx := context.Background()
 
@@ -111,7 +110,6 @@ func TestActivateThemeReskinsWholeSite(t *testing.T) {
 }
 
 func TestActivateThemeThenSaveKeepsNewTheme(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	db, svc, projects, projectID := makeJsonbPageService(t)
 	ctx := context.Background()
 
@@ -150,11 +148,11 @@ func activateThemeHTTP(t *testing.T, svc pagecontract.PageService, projects *pro
 	t.Helper()
 
 	themes := projecthttp.NewThemeAdminHandle(projects, svc, nil)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配里成功/失败出口各装一次；最小引擎必须同样装配，否则成功路径落 500。
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.POST("/admin/themes/activate", themes.ActivateTheme)
 

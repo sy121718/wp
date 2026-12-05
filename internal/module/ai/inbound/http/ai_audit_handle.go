@@ -3,8 +3,6 @@ package aihttp
 import (
 	"strconv"
 
-	"github.com/gin-gonic/gin"
-
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
@@ -12,6 +10,7 @@ import (
 	"go_wp/pkg/pagination"
 	r "go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // AuditPageTemplate 是工具调用审计页的整页模板。
@@ -26,12 +25,12 @@ func NewAuditPageHandle(svc *aiservice.SessionService) *AuditPageHandle {
 }
 
 // Page 渲染全站工具调用审计页。
-func (h *AuditPageHandle) Page(c *gin.Context) {
+func (h *AuditPageHandle) Page(c *web.Ctx) {
 	h.render(c, 0, "/admin/ai/audit", false)
 }
 
 // MyPage 渲染当前登录人的工具调用流水。
-func (h *AuditPageHandle) MyPage(c *gin.Context) {
+func (h *AuditPageHandle) MyPage(c *web.Ctx) {
 	uid := userID(c)
 	if uid <= 0 {
 		auditPageFail(c, aienums.Err(aienums.ErrUserRequired))
@@ -40,7 +39,7 @@ func (h *AuditPageHandle) MyPage(c *gin.Context) {
 	h.render(c, uid, "/admin/my/ai-audit", true)
 }
 
-func (h *AuditPageHandle) render(c *gin.Context, ownerID int64, basePath string, mineOnly bool) {
+func (h *AuditPageHandle) render(c *web.Ctx, ownerID int64, basePath string, mineOnly bool) {
 	req, err := binding.ParseQuery[aidto.ToolCallListReq](c)
 	if err != nil {
 		auditPageFail(c, aienums.Err(aienums.ErrInvalidParam))
@@ -55,11 +54,11 @@ func (h *AuditPageHandle) render(c *gin.Context, ownerID int64, basePath string,
 }
 
 // auditViewOf 把一次查询装配成模板契约：业务行 + 分页事实 + 请求事实。
-func (h *AuditPageHandle) auditViewOf(c *gin.Context, req *aidto.ToolCallListReq,
+func (h *AuditPageHandle) auditViewOf(c *web.Ctx, req *aidto.ToolCallListReq,
 	ownerID int64, basePath string, mineOnly bool) (*aidto.ToolCallAuditView, error) {
 	// 页面与 JSON 出口共用同一份筛选转换。
 	filter := toolCallQueryOf(req)
-	rows, total, page, size, err := h.svc.ToolCallsOf(c.Request.Context(), ownerID, filter, req.Page, req.Size)
+	rows, total, page, size, err := h.svc.ToolCallsOf(c.Request().Context(), ownerID, filter, req.Page, req.Size)
 	if err != nil {
 		return nil, err
 	}
@@ -101,7 +100,7 @@ func toolCallSessionText(id int64) string {
 }
 
 // auditPageFail 是审计页唯一的失败出口：错误事实走 pkg/view 的 HTML 写出器。
-func auditPageFail(c *gin.Context, err error) {
+func auditPageFail(c *web.Ctx, err error) {
 	fact := aiErrFact(err)
 	pageview.FailStatus(c, r.ErrorStatus(fact), aiErrScene, fact)
 }

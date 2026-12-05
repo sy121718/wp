@@ -11,10 +11,9 @@ import (
 	"strings"
 	"sync"
 
-	"go_wp/internal/templates"
 	"go_wp/pkg/logger"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 var (
@@ -90,57 +89,52 @@ func writePreviewArtifact(root string, request generateRequest) error {
 }
 
 func main() {
-	gin.SetMode(gin.DebugMode)
-	router := gin.New()
-	router.Use(gin.Logger(), gin.Recovery())
-
-	router.HTMLRender = templates.NewJetHTMLRender("internal/templates", true)
-
+	router := web.New(nil)
 	router.Static("/static", "internal/templates/static")
 	if err := os.MkdirAll(previewArtifactRoot, 0o755); err != nil {
 		logger.Scene("build").Error(err, "创建测试产物目录失败")
 		log.Fatal("创建测试产物目录失败")
 	}
-	router.StaticFS("/builder-preview", http.Dir(previewArtifactRoot))
+	router.Static("/builder-preview", previewArtifactRoot)
 
-	router.POST("/builder/generate", func(c *gin.Context) {
-		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxGenerateBodySize)
-		var request generateRequest
-		if err := c.ShouldBindJSON(&request); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"code": 400, "message": "生成请求格式无效"})
+	router.POST("/builder/generate", func(c *web.Ctx) {
+		c.Request().Body = http.MaxBytesReader(c.Writer(), c.Request().Body, maxGenerateBodySize)
+		request, bindErr := c.BindJSON[generateRequest]()
+		if bindErr != nil {
+			c.JSON(http.StatusBadRequest, map[string]any{"code": 400, "message": "生成请求格式无效"})
 			return
 		}
-		if err := writePreviewArtifact(previewArtifactRoot, request); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"code": 400, "message": err.Error()})
+		if err := writePreviewArtifact(previewArtifactRoot, *request); err != nil {
+			c.JSON(http.StatusBadRequest, map[string]any{"code": 400, "message": err.Error()})
 			return
 		}
 		url := "/builder-preview/" + request.PageID + "/"
-		c.JSON(http.StatusOK, gin.H{"code": 0, "message": "测试 HTML 已生成", "data": gin.H{"url": url}})
+		c.JSON(http.StatusOK, map[string]any{"code": 0, "message": "测试 HTML 已生成", "data": map[string]any{"url": url}})
 	})
 
-	router.GET("/builder/document", func(c *gin.Context) {
-		pageID := c.Query("id")
+	router.GET("/builder/document", func(c *web.Ctx) {
+		pageID := c.QueryValue("id")
 		if !pageIDPattern.MatchString(pageID) {
-			c.JSON(http.StatusBadRequest, gin.H{"code": 400, "message": "页面 ID 格式无效"})
+			c.JSON(http.StatusBadRequest, map[string]any{"code": 400, "message": "页面 ID 格式无效"})
 			return
 		}
 		path := filepath.Join(previewArtifactRoot, pageID, "document.json")
 		if _, err := os.Stat(path); err != nil {
 			if os.IsNotExist(err) {
-				c.JSON(http.StatusNotFound, gin.H{"code": 404, "message": "Page Document 不存在"})
+				c.JSON(http.StatusNotFound, map[string]any{"code": 404, "message": "Page Document 不存在"})
 				return
 			}
-			c.JSON(http.StatusInternalServerError, gin.H{"code": 500, "message": err.Error()})
+			c.JSON(http.StatusInternalServerError, map[string]any{"code": 500, "message": err.Error()})
 			return
 		}
 		c.File(path)
 	})
 
-	router.GET("/builder", func(c *gin.Context) {
-		c.HTML(http.StatusOK, "builder/builder", gin.H{})
+	router.GET("/builder", func(c *web.Ctx) {
+		c.HTML(http.StatusOK, "builder/builder", map[string]any{})
 	})
 
-	router.GET("/", func(c *gin.Context) {
+	router.GET("/", func(c *web.Ctx) {
 		c.Redirect(http.StatusFound, "/builder")
 	})
 

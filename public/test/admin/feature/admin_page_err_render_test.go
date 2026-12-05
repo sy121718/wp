@@ -14,29 +14,28 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func newAdminRolesPageEngine(t *testing.T) *gin.Engine {
+func newAdminRolesPageEngine(t *testing.T) *web.Router {
 	t.Helper()
 	return newAdminRolesPageEngineWith(t, &fakeRoleService{})
 }
 
-func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *gin.Engine {
+func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *web.Router {
 	t.Helper()
 	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil)
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
-		GinMode:        gin.TestMode,
 		InitComponents: true,
-		RouteRegistrar: func(e *gin.Engine) {
-			e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+		RouteRegistrar: func(e *web.Router) {
+			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			// 模板标题归模板本地取词（{{block pageTitle()}}），取词函数由请求级
 			// 作用域注入 —— 与生产 assembly 的接线一致。缺这一步模板会在执行期
 			// 拿不到 t，页面直接失败成空 body。
-			e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			// 表单入口按按钮权限渲染：给足新建权限，静态路径断言才有落点。
-			e.Use(func(c *gin.Context) {
+			e.Use(func(c *web.Ctx) {
 				c.Set("button_set", map[string]bool{"role.create": true, "role.update": true})
 				c.Next()
 			})
@@ -50,7 +49,7 @@ func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *gin.Engine
 	return engine
 }
 
-func fetchRolesPageErr(t *testing.T, engine *gin.Engine, raw string) string {
+func fetchRolesPageErr(t *testing.T, engine *web.Router, raw string) string {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, "/admin/roles?err="+url.QueryEscape(raw), nil)
 	recorder := httptest.NewRecorder()

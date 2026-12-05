@@ -5,8 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
@@ -14,6 +12,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/casbin"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -30,7 +29,7 @@ func mailCampaignListPath(mineOnly bool) string {
 }
 
 // myMailCampaignIDs 返回分配给我或我的角色的邮件活动 id。
-func (h *mailPageHandle) myMailCampaignIDs(c *gin.Context) ([]uint64, error) {
+func (h *mailPageHandle) myMailCampaignIDs(c *web.Ctx) ([]uint64, error) {
 	if h.assignments == nil {
 		return []uint64{}, nil
 	}
@@ -42,7 +41,7 @@ func (h *mailPageHandle) myMailCampaignIDs(c *gin.Context) ([]uint64, error) {
 	if err != nil {
 		return nil, err
 	}
-	keys, err := h.assignments.VisibleRecordIDs(c.Request.Context(), mailCampaignAssignModule, uid, roles)
+	keys, err := h.assignments.VisibleRecordIDs(c.Request().Context(), mailCampaignAssignModule, uid, roles)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +55,7 @@ func (h *mailPageHandle) myMailCampaignIDs(c *gin.Context) ([]uint64, error) {
 }
 
 // MailCampaignAssignForm 渲染邮件活动分配抽屉。
-func (h *mailPageHandle) MailCampaignAssignForm(c *gin.Context) {
+func (h *mailPageHandle) MailCampaignAssignForm(c *web.Ctx) {
 	query, err := binding.ParseQuery[maildto.MailCampaignAssignQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "mail")
@@ -68,7 +67,7 @@ func (h *mailPageHandle) MailCampaignAssignForm(c *gin.Context) {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	if _, gerr := h.mail.GetCampaign(c.Request.Context(), campaignID); gerr != nil {
+	if _, gerr := h.mail.GetCampaign(c.Request().Context(), campaignID); gerr != nil {
 		pageview.FailScene(c, "mail", gerr)
 		return
 	}
@@ -77,7 +76,7 @@ func (h *mailPageHandle) MailCampaignAssignForm(c *gin.Context) {
 		CSRF:     pageview.CSRF(c),
 		RecordID: recordID,
 	}
-	subjects, serr := h.assignments.Subjects(c.Request.Context(), mailCampaignAssignModule, recordID)
+	subjects, serr := h.assignments.Subjects(c.Request().Context(), mailCampaignAssignModule, recordID)
 	if serr != nil {
 		pageview.FailScene(c, "mail", serr)
 		return
@@ -86,7 +85,7 @@ func (h *mailPageHandle) MailCampaignAssignForm(c *gin.Context) {
 	for _, sub := range subjects {
 		checked[sub.Type+"\x00"+sub.Key] = true
 	}
-	catalog, cerr := h.assignables.AssignableSubjects(c.Request.Context())
+	catalog, cerr := h.assignables.AssignableSubjects(c.Request().Context())
 	if cerr != nil {
 		pageview.FailScene(c, "mail", cerr)
 		return
@@ -105,7 +104,7 @@ func (h *mailPageHandle) MailCampaignAssignForm(c *gin.Context) {
 }
 
 // MailCampaignAssignSave 整体替换邮件活动的分配。
-func (h *mailPageHandle) MailCampaignAssignSave(c *gin.Context) {
+func (h *mailPageHandle) MailCampaignAssignSave(c *web.Ctx) {
 	form, err := binding.ParseForm[maildto.MailCampaignAssignFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "mail", mailenums.Err(mailenums.ErrInvalidParam))
@@ -117,11 +116,11 @@ func (h *mailPageHandle) MailCampaignAssignSave(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, "mail", mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if _, gerr := h.mail.GetCampaign(c.Request.Context(), campaignID); gerr != nil {
+	if _, gerr := h.mail.GetCampaign(c.Request().Context(), campaignID); gerr != nil {
 		pageview.FailScene(c, "mail", gerr)
 		return
 	}
-	if err := h.assignments.Replace(c.Request.Context(), mailCampaignAssignModule,
+	if err := h.assignments.Replace(c.Request().Context(), mailCampaignAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
 		builtin.CurrentUserID(c)); err != nil {
 		pageview.FailScene(c, "mail", err)

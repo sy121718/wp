@@ -11,21 +11,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func newAdminShellEngine(t *testing.T) *gin.Engine {
+func newAdminShellEngine(t *testing.T) *web.Router {
 	t.Helper()
 
 	home := &workbenchhttp.Handle{}
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
-		GinMode:        gin.TestMode,
 		InitComponents: true,
-		RouteRegistrar: func(e *gin.Engine) {
+		RouteRegistrar: func(e *web.Router) {
 
-			e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-			e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			e.GET("/admin", pageview.Slot(workbenchhttp.DashboardPageTemplate, pageview.RenderPage), home.Dashboard)
 		},
 	})
@@ -36,7 +35,7 @@ func newAdminShellEngine(t *testing.T) *gin.Engine {
 	return engine
 }
 
-func fetchAdmin(t *testing.T, engine *gin.Engine, lang string) string {
+func fetchAdmin(t *testing.T, engine *web.Router, lang string) string {
 	t.Helper()
 
 	req := httptest.NewRequest(http.MethodGet, "/admin", nil)

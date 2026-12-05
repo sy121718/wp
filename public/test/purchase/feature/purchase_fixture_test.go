@@ -10,8 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/pkg/i18n"
@@ -132,13 +131,13 @@ func templateRoot() string {
 	return "../../../../internal/templates"
 }
 
-func httptestGet(engine *gin.Engine, path string) *httptest.ResponseRecorder {
+func httptestGet(engine *web.Router, path string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	return rec
 }
 
-func postForm(engine *gin.Engine, path string, form url.Values) *httptest.ResponseRecorder {
+func postForm(engine *web.Router, path string, form url.Values) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()

@@ -18,16 +18,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func renderNavigationsPage(t *testing.T, page gin.HandlerFunc, projectID string, perms map[string]bool) string {
+func renderNavigationsPage(t *testing.T, page web.Middleware, projectID string, perms map[string]bool) string {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.GET("/admin/navigations", pageview.Slot(navigationhttp.NavigationsPageTemplate, pageview.RenderPage), func(c *gin.Context) {
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.GET("/admin/navigations", pageview.Slot(navigationhttp.NavigationsPageTemplate, pageview.RenderPage), func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, perms)
 		c.Set(adminctx.ButtonsKey, buttonsOf(perms))
 		page(c)
@@ -42,13 +41,12 @@ func renderNavigationsPage(t *testing.T, page gin.HandlerFunc, projectID string,
 	return recorder.Body.String()
 }
 
-func renderNavigationNewPage(t *testing.T, page gin.HandlerFunc, projectID string, perms map[string]bool) string {
+func renderNavigationNewPage(t *testing.T, page web.Middleware, projectID string, perms map[string]bool) string {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.GET("/admin/navigations/new", pageview.Slot(navigationhttp.NavigationsNewPageTemplate, pageview.RenderPage), func(c *gin.Context) {
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.GET("/admin/navigations/new", pageview.Slot(navigationhttp.NavigationsNewPageTemplate, pageview.RenderPage), func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, perms)
 		c.Set(adminctx.ButtonsKey, buttonsOf(perms))
 		page(c)

@@ -9,11 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // TestWorkbenchAftersaleBrowser 验证实库订单可以在抽屉里搜索、选中并发起售后。
@@ -52,8 +51,8 @@ func TestWorkbenchAftersaleBrowser(t *testing.T) {
 
 type workbenchBrowserCSRF struct{}
 
-func (workbenchBrowserCSRF) Get(*gin.Context) string         { return "workbench-browser-csrf" }
-func (workbenchBrowserCSRF) Save(*gin.Context, string) error { return nil }
+func (workbenchBrowserCSRF) Get(*web.Ctx) string         { return "workbench-browser-csrf" }
+func (workbenchBrowserCSRF) Save(*web.Ctx, string) error { return nil }
 
 const workbenchAftersaleBrowserFlow = `
 import sys

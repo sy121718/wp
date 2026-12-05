@@ -7,13 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type filterProjectList struct {
@@ -78,10 +77,9 @@ func twoProjects() []projectcontract.ProjectResp {
 
 func renderPagesList(t *testing.T, h *pagesAdminHandle, query string) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = newPageErrTestRender(t)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(newPageErrTestRender(t))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/pages", h.PagesList)
 
 	target := "/admin/pages"

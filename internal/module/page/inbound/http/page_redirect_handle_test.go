@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type redirectCreateStub struct {
@@ -39,7 +39,6 @@ func (s *redirectCreateStub) ListRedirects(_ context.Context, req *pagedto.Redir
 }
 
 func TestRedirectCreatePageSuccessRendersSharedSuccess(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	stub := &redirectCreateStub{}
 	router := newPageErrEngine(t)
 	router.POST("/admin/page-redirects/create", pageview.HTMLFragment, NewHandle(stub).RedirectCreatePage)
@@ -61,7 +60,6 @@ func TestRedirectCreatePageSuccessRendersSharedSuccess(t *testing.T) {
 }
 
 func TestRedirectCreatePageFailureRendersError(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	stub := &redirectCreateStub{createErr: pageservice.ErrRedirectOccupied}
 	router := newPageErrEngine(t)
 	router.POST("/admin/page-redirects/create", pageview.HTMLFragment, NewHandle(stub).RedirectCreatePage)

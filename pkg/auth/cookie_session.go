@@ -13,11 +13,9 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/sitehttps"
 
-	"github.com/gin-contrib/sessions"
-	"github.com/gin-contrib/sessions/cookie"
-	"github.com/gin-gonic/gin"
 	gsessions "github.com/gorilla/sessions"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -33,7 +31,7 @@ const (
 
 var (
 	sessionMu    sync.RWMutex
-	cookieStore  sessions.Store
+	cookieStore  gsessions.Store
 	sessionReady bool
 
 	sessionSecret string
@@ -60,7 +58,7 @@ func maxSessionCookieAge() int {
 	return defaultSessionMaxAge
 }
 
-func applyCodecMaxAge(store sessions.Store) {
+func applyCodecMaxAge(store gsessions.Store) {
 	if gs, ok := store.(interface{ MaxAge(int) }); ok {
 		gs.MaxAge(maxSessionCookieAge())
 	}
@@ -113,14 +111,14 @@ func Init(v *viper.Viper) error {
 	}
 
 	secure := sitehttps.Enabled()
-	store := cookie.NewStore([]byte(secret))
-	store.Options(sessions.Options{
+	store := gsessions.NewCookieStore([]byte(secret))
+	store.Options = &gsessions.Options{
 		Path:     "/",
 		MaxAge:   defaultSessionMaxAge,
 		HttpOnly: true,
 		Secure:   secure,
 		SameSite: http.SameSiteLaxMode,
-	})
+	}
 	applyCodecMaxAge(store)
 
 	cookieStore = store
@@ -137,7 +135,7 @@ func SessionSecret() string {
 	return sessionSecret
 }
 
-func NamedCookieStore(name string) (sessions.Store, error) {
+func NamedCookieStore(name string) (gsessions.Store, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return nil, errors.New("cookie 名不能为空")
@@ -158,14 +156,14 @@ func NamedCookieStore(name string) (sessions.Store, error) {
 		return existing, nil
 	}
 
-	store := cookie.NewStore([]byte(secret))
-	store.Options(sessions.Options{
+	store := gsessions.NewCookieStore([]byte(secret))
+	store.Options = &gsessions.Options{
 		Path:     "/",
 		MaxAge:   defaultSessionMaxAge,
 		HttpOnly: true,
 		Secure:   secure,
 		SameSite: http.SameSiteLaxMode,
-	})
+	}
 	applyCodecMaxAge(store)
 	return store, nil
 }
@@ -197,7 +195,7 @@ func NewSessionID() (string, error) {
 	return hex.EncodeToString(value), nil
 }
 
-func sessionStart(c *gin.Context) (*gsessions.Session, error) {
+func sessionStart(c *web.Ctx) (*gsessions.Session, error) {
 	sessionMu.RLock()
 	store := cookieStore
 	sessionMu.RUnlock()
@@ -205,10 +203,10 @@ func sessionStart(c *gin.Context) (*gsessions.Session, error) {
 	if store == nil {
 		return nil, errors.New("会话存储未初始化")
 	}
-	return store.Get(c.Request, sessionName)
+	return store.Get(c.Request(), sessionName)
 }
 
-func SaveCookieSession(c *gin.Context, cs *CookieSession, rememberMe bool) error {
+func SaveCookieSession(c *web.Ctx, cs *CookieSession, rememberMe bool) error {
 	if cs == nil {
 		return errors.New("会话信息不能为空")
 	}
@@ -228,10 +226,10 @@ func SaveCookieSession(c *gin.Context, cs *CookieSession, rememberMe bool) error
 	} else {
 		session.Options.MaxAge = defaultSessionMaxAge
 	}
-	return session.Save(c.Request, c.Writer)
+	return session.Save(c.Request(), c.Writer())
 }
 
-func GetCookieSession(c *gin.Context) (*CookieSession, error) {
+func GetCookieSession(c *web.Ctx) (*CookieSession, error) {
 	session, err := sessionStart(c)
 	if err != nil {
 
@@ -250,7 +248,7 @@ func GetCookieSession(c *gin.Context) (*CookieSession, error) {
 	return &cs, nil
 }
 
-func ClearSession(c *gin.Context) error {
+func ClearSession(c *web.Ctx) error {
 	session, err := sessionStart(c)
 	if err != nil {
 
@@ -259,10 +257,10 @@ func ClearSession(c *gin.Context) error {
 	session.Values = make(map[interface{}]interface{})
 	session.Options.MaxAge = -1
 	session.Options.Path = "/"
-	return session.Save(c.Request, c.Writer)
+	return session.Save(c.Request(), c.Writer())
 }
 
-func GetSessionValue(c *gin.Context, key string) (interface{}, bool) {
+func GetSessionValue(c *web.Ctx, key string) (interface{}, bool) {
 	session, err := sessionStart(c)
 	if err != nil {
 		return nil, false
@@ -274,11 +272,11 @@ func GetSessionValue(c *gin.Context, key string) (interface{}, bool) {
 	return v, true
 }
 
-func SetSessionValue(c *gin.Context, key string, value interface{}) error {
+func SetSessionValue(c *web.Ctx, key string, value interface{}) error {
 	session, err := sessionStart(c)
 	if err != nil {
 		return err
 	}
 	session.Values[key] = value
-	return session.Save(c.Request, c.Writer)
+	return session.Save(c.Request(), c.Writer())
 }

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	analyticscontract "go_wp/internal/module/analytics/contract"
@@ -110,19 +110,18 @@ func newAnalyticsAuthzEnv(t *testing.T) *gorm.DB {
 	return db
 }
 
-func newAnalyticsAuthzEngine(t *testing.T) *gin.Engine {
+func newAnalyticsAuthzEngine(t *testing.T) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.Use(func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) {
 		c.Next()
-		for _, err := range c.Errors {
+		for _, err := range c.Errors() {
 			t.Errorf("页面渲染错误: %v", err.Err)
 		}
 	})
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Set("user_id", analyticsAuthzTestUserID)
 		c.Next()
 	})
@@ -189,10 +188,9 @@ func TestSEOPageRendersAfterPolicyGranted(t *testing.T) {
 func TestSEOPageWithoutIdentityReturnsJSON401(t *testing.T) {
 	newAnalyticsAuthzEnv(t)
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
 		pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage),
@@ -216,8 +214,7 @@ func TestAnalyticsSummaryKeepsDeclaredStatusAndTail(t *testing.T) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.GET("/api/analytics/summary", analyticshttp.NewHandle(authzFailingSummary{
 		err: analyticsenums.ErrDetail(analyticsenums.ErrInvalidRange, "from 晚于 to"),
 	}).Summary)
@@ -262,8 +259,7 @@ func TestAnalyticsSummaryPassesThroughDeclaredStatus(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			gin.SetMode(gin.TestMode)
-			engine := gin.New()
+			engine := web.New(nil)
 
 			declared := facing.WithStatus(
 				analyticsenums.Err(analyticsenums.ErrInvalidParam), tc.status)

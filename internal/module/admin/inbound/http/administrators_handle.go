@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
@@ -17,6 +15,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -27,14 +26,14 @@ const (
 	AdministratorMenusDrawerTemplate = "admin/system/drawers/administrator_menus_drawer.html"
 )
 
-func (h *Handle) AdminList(c *gin.Context) {
+func (h *Handle) AdminList(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.AdminListReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
 
-	res, err := h.admin.AdminList(c.Request.Context(), req)
+	res, err := h.admin.AdminList(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -43,14 +42,14 @@ func (h *Handle) AdminList(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) AdminDetail(c *gin.Context) {
+func (h *Handle) AdminDetail(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.AdminDetailReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
 
-	res, err := h.admin.AdminDetail(c.Request.Context(), req)
+	res, err := h.admin.AdminDetail(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -59,13 +58,13 @@ func (h *Handle) AdminDetail(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) AdminCreate(c *gin.Context) {
+func (h *Handle) AdminCreate(c *web.Ctx) {
 	req, err := binding.ParseJSON[admindto.AdminCreateReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	res, err := h.admin.AdminCreate(c.Request.Context(), req)
+	res, err := h.admin.AdminCreate(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -73,13 +72,13 @@ func (h *Handle) AdminCreate(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) AdminEdit(c *gin.Context) {
+func (h *Handle) AdminEdit(c *web.Ctx) {
 	req, err := binding.ParseJSON[admindto.AdminEditReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	res, err := h.admin.AdminEdit(c.Request.Context(), req)
+	res, err := h.admin.AdminEdit(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -87,7 +86,7 @@ func (h *Handle) AdminEdit(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) AdminDelete(c *gin.Context) {
+func (h *Handle) AdminDelete(c *web.Ctx) {
 	req, err := binding.ParseJSON[admindto.AdminDeleteReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
@@ -101,7 +100,7 @@ func (h *Handle) AdminDelete(c *gin.Context) {
 	}
 	req.OperatorID = uid
 
-	res, err := h.admin.AdminDelete(c.Request.Context(), req)
+	res, err := h.admin.AdminDelete(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -110,13 +109,13 @@ func (h *Handle) AdminDelete(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) AdminRoleList(c *gin.Context) {
+func (h *Handle) AdminRoleList(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.AdminRoleListReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	res, err := h.admin.AdminRoleList(c.Request.Context(), req)
+	res, err := h.admin.AdminRoleList(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -125,8 +124,8 @@ func (h *Handle) AdminRoleList(c *gin.Context) {
 }
 
 // AdminRoleSave 保存管理员角色，返回 Jet 成功或错误片段。
-func (h *Handle) AdminRoleSave(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) AdminRoleSave(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[admindto.AdminRoleSaveReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, adminErrScene, err)
@@ -137,20 +136,20 @@ func (h *Handle) AdminRoleSave(c *gin.Context) {
 		view.FailStatus(c, http.StatusUnauthorized, adminErrScene, adminenums.Err(adminenums.MsgUnauthorized))
 		return
 	}
-	if _, err := h.admin.AdminRoleSave(c.Request.Context(), req); err != nil {
+	if _, err := h.admin.AdminRoleSave(c.Request().Context(), req); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
 	view.Success(c)
 }
 
-func (h *Handle) AdminMenuList(c *gin.Context) {
+func (h *Handle) AdminMenuList(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.AdminMenuListReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	res, err := h.admin.AdminMenuList(c.Request.Context(), req)
+	res, err := h.admin.AdminMenuList(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -159,8 +158,8 @@ func (h *Handle) AdminMenuList(c *gin.Context) {
 }
 
 // AdminMenuSave 保存管理员直接菜单授权，返回 Jet 片段。
-func (h *Handle) AdminMenuSave(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) AdminMenuSave(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[admindto.AdminMenuSaveReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, adminErrScene, err)
@@ -171,7 +170,7 @@ func (h *Handle) AdminMenuSave(c *gin.Context) {
 		view.FailStatus(c, http.StatusUnauthorized, adminErrScene, adminenums.Err(adminenums.MsgUnauthorized))
 		return
 	}
-	if _, err := h.admin.AdminMenuSave(c.Request.Context(), req); err != nil {
+	if _, err := h.admin.AdminMenuSave(c.Request().Context(), req); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
@@ -179,13 +178,13 @@ func (h *Handle) AdminMenuSave(c *gin.Context) {
 }
 
 // AdministratorsPage 渲染管理员列表页；查询串由 DTO 绑定。
-func (h *Handle) AdministratorsPage(c *gin.Context) {
+func (h *Handle) AdministratorsPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.AdminListReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	res, err := h.admin.AdminList(c.Request.Context(), req)
+	res, err := h.admin.AdminList(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -209,20 +208,20 @@ func (h *Handle) AdministratorsPage(c *gin.Context) {
 }
 
 // AdministratorsNewPage 渲染管理员新建页：单实体表单，不读列表。
-func (h *Handle) AdministratorsNewPage(c *gin.Context) {
+func (h *Handle) AdministratorsNewPage(c *web.Ctx) {
 	view.RenderPage(c, AdministratorNewPageTemplate, &admindto.AdministratorFormPageResp{
 		CancelHref: "/admin/administrators",
 	})
 }
 
 // AdministratorsEditPage 渲染管理员编辑页：账号事实由 service 读取。
-func (h *Handle) AdministratorsEditPage(c *gin.Context) {
+func (h *Handle) AdministratorsEditPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.AdminDetailReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	account, err := h.admin.AdminDetail(c.Request.Context(), req)
+	account, err := h.admin.AdminDetail(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, "admin", err)
 		return
@@ -233,31 +232,31 @@ func (h *Handle) AdministratorsEditPage(c *gin.Context) {
 	})
 }
 
-func (h *Handle) AdministratorsCreate(c *gin.Context) {
+func (h *Handle) AdministratorsCreate(c *web.Ctx) {
 	req, ok := adminWrite.BindForm[admindto.AdminCreateReq](c)
 	if !ok {
 		return
 	}
-	if _, err := h.admin.AdminCreate(c.Request.Context(), req); err != nil {
+	if _, err := h.admin.AdminCreate(c.Request().Context(), req); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
 	view.Success(c)
 }
 
-func (h *Handle) AdministratorsUpdate(c *gin.Context) {
+func (h *Handle) AdministratorsUpdate(c *web.Ctx) {
 	req, ok := adminWrite.BindForm[admindto.AdminEditReq](c)
 	if !ok {
 		return
 	}
-	if _, err := h.admin.AdminEdit(c.Request.Context(), req); err != nil {
+	if _, err := h.admin.AdminEdit(c.Request().Context(), req); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
 	view.Success(c)
 }
 
-func (h *Handle) AdministratorsDelete(c *gin.Context) {
+func (h *Handle) AdministratorsDelete(c *web.Ctx) {
 	req, ok := adminWrite.BindForm[admindto.AdminDeleteReq](c)
 	if !ok {
 		return
@@ -266,14 +265,14 @@ func (h *Handle) AdministratorsDelete(c *gin.Context) {
 		return
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
-	if _, err := h.admin.AdminDelete(c.Request.Context(), req); err != nil {
+	if _, err := h.admin.AdminDelete(c.Request().Context(), req); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
 }
 
-func (h *Handle) AdministratorsBulkDelete(c *gin.Context) {
+func (h *Handle) AdministratorsBulkDelete(c *web.Ctx) {
 	req, ok := adminWrite.BindForm[admindto.AdminDeleteReq](c)
 	if !ok {
 		return
@@ -282,7 +281,7 @@ func (h *Handle) AdministratorsBulkDelete(c *gin.Context) {
 		return
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
-	res, err := h.admin.AdminDelete(c.Request.Context(), req)
+	res, err := h.admin.AdminDelete(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -291,8 +290,8 @@ func (h *Handle) AdministratorsBulkDelete(c *gin.Context) {
 }
 
 // AdministratorRolesDrawer 返回管理员角色分配的 Jet 表单。
-func (h *Handle) AdministratorRolesDrawer(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) AdministratorRolesDrawer(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseQuery[admindto.AdminRoleListReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, adminErrScene, err)
@@ -306,8 +305,8 @@ func (h *Handle) AdministratorRolesDrawer(c *gin.Context) {
 	view.RenderFragment(c, AdministratorRolesDrawerTemplate, data)
 }
 
-func (h *Handle) administratorRolesDrawerData(c *gin.Context, userID uint64, checkedOverride []string) (*admindto.AdministratorRolesDrawerView, error) {
-	ctx := c.Request.Context()
+func (h *Handle) administratorRolesDrawerData(c *web.Ctx, userID uint64, checkedOverride []string) (*admindto.AdministratorRolesDrawerView, error) {
+	ctx := c.Request().Context()
 	account, err := h.admin.AdminDetail(ctx, &admindto.AdminDetailReq{Id: userID})
 	if err != nil {
 		return nil, err
@@ -359,8 +358,8 @@ func (h *Handle) administratorRolesDrawerData(c *gin.Context, userID uint64, che
 }
 
 // AdministratorMenusDrawer 返回管理员直接授权与角色继承事实的 Jet 表单。
-func (h *Handle) AdministratorMenusDrawer(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) AdministratorMenusDrawer(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseQuery[admindto.AdminMenuListReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, adminErrScene, err)
@@ -374,8 +373,8 @@ func (h *Handle) AdministratorMenusDrawer(c *gin.Context) {
 	view.RenderFragment(c, AdministratorMenusDrawerTemplate, data)
 }
 
-func (h *Handle) administratorMenusDrawerData(c *gin.Context, userID uint64, directOverride []uint64) (*admindto.AdministratorMenusDrawerView, error) {
-	ctx := c.Request.Context()
+func (h *Handle) administratorMenusDrawerData(c *web.Ctx, userID uint64, directOverride []uint64) (*admindto.AdministratorMenusDrawerView, error) {
+	ctx := c.Request().Context()
 	account, err := h.admin.AdminDetail(ctx, &admindto.AdminDetailReq{Id: userID})
 	if err != nil {
 		return nil, err

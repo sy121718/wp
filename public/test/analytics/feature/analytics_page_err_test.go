@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsenums "go_wp/internal/module/analytics/enums"
@@ -18,6 +17,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 const analyticsProjectListErrText = `pq: relation "projects" does not exist (SQLSTATE 42P01)`
@@ -30,13 +30,12 @@ func (analyticsFailingProjects) List(context.Context) ([]projectcontract.Project
 	return nil, errors.New(analyticsProjectListErrText)
 }
 
-func serveAnalyticsPageOnce(t *testing.T, handler gin.HandlerFunc, path string) *httptest.ResponseRecorder {
+func serveAnalyticsPageOnce(t *testing.T, handler web.Middleware, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	newAnalyticsAuthzEnv(t)
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/seo", pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage), handler)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))

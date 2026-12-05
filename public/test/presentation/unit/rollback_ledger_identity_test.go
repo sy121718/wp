@@ -56,7 +56,7 @@ func prepareRollbackFixture(t *testing.T, slug, urlPath string) (*presFixture, s
 	ctx := context.Background()
 	f.createTemplate(t)
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: slug, Data: map[string]any{"title": "回滚身份"},
+		ProjectID: f.projectID, EntityType: "article", Slug: slug, Data: map[string]any{"title": "回滚身份"},
 	})
 	if err != nil {
 		t.Fatalf("创建实体失败: %v", err)

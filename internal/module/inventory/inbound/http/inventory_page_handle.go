@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
@@ -22,6 +20,7 @@ import (
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // InventoryListPageTemplate 是库存管理首页模板。
@@ -60,7 +59,7 @@ func NewInventoryPageHandle(inventory inventorycontract.InventoryService,
 }
 
 // InventoryPage 渲染库存概览：仓库列表带库存汇总，点击进入该仓的 SKU 列表。
-func (h *inventoryPageHandle) InventoryPage(c *gin.Context) {
+func (h *inventoryPageHandle) InventoryPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
@@ -74,9 +73,9 @@ func (h *inventoryPageHandle) InventoryPage(c *gin.Context) {
 	pageview.RenderPage(c, InventoryListPageTemplate, pageData)
 }
 
-func (h *inventoryPageHandle) inventoryOverviewData(c *gin.Context,
+func (h *inventoryPageHandle) inventoryOverviewData(c *web.Ctx,
 	projectQuery string) (*inventorydto.InventoryOverviewPageResp, error) {
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -127,13 +126,13 @@ func (h *inventoryPageHandle) inventoryOverviewData(c *gin.Context,
 }
 
 // InventoryStockDetailPage 渲染某 SKU 的各仓库存页：外部编码与跟踪开关按仓维护。
-func (h *inventoryPageHandle) InventoryStockDetailPage(c *gin.Context) {
+func (h *inventoryPageHandle) InventoryStockDetailPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[inventorydto.StockPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
 		return
 	}
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		inventoryFail(c, err)
@@ -199,13 +198,13 @@ func (h *inventoryPageHandle) InventoryStockDetailPage(c *gin.Context) {
 }
 
 // InventoryAdjustPage 渲染库存调整（盘点 / 报损 / 入库）抽屉片段。
-func (h *inventoryPageHandle) InventoryAdjustPage(c *gin.Context) {
+func (h *inventoryPageHandle) InventoryAdjustPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[inventorydto.StockPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
 		return
 	}
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		inventoryFail(c, err)
@@ -260,9 +259,9 @@ func (h *inventoryPageHandle) InventoryAdjustPage(c *gin.Context) {
 	})
 }
 
-func (h *inventoryPageHandle) listMovements(c *gin.Context, projectID, sku, warehouseID,
+func (h *inventoryPageHandle) listMovements(c *web.Ctx, projectID, sku, warehouseID,
 	direction, reasonCode, timeFrom, timeTo string, page, limit int) (out []inventorydto.MovementRowResp, total int64, curPage int, err error) {
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	out = []inventorydto.MovementRowResp{}
 	if projectID == "" {
 		return out, 0, 1, nil
@@ -298,17 +297,17 @@ func inventoryPageWindow(page, limit int) (int, int) {
 	return page, limit
 }
 
-func isHXRequest(c *gin.Context) bool {
+func isHXRequest(c *web.Ctx) bool {
 	return reqparams.IsHXRequest(c)
 }
 
 const inventoryErrScene = "inventory"
 
-func inventoryErrMsg(c *gin.Context, err error) facing.Msg {
+func inventoryErrMsg(c *web.Ctx, err error) facing.Msg {
 	return inventoryErrMsgOf(c, text.FactOf(c, inventoryErrScene, err))
 }
 
-func inventoryErrMsgOf(c *gin.Context, f facing.Fact) facing.Msg {
+func inventoryErrMsgOf(c *web.Ctx, f facing.Fact) facing.Msg {
 	if f.Key == "" {
 		return facing.Msg{}
 	}
@@ -324,11 +323,11 @@ func inventoryErrMsgOf(c *gin.Context, f facing.Fact) facing.Msg {
 	return facing.Msg{Key: f.Key, Fallback: inventoryErrFallback(f.Key)}
 }
 
-func inventoryErrText(c *gin.Context, err error) string {
+func inventoryErrText(c *web.Ctx, err error) string {
 	return inventoryMsgText(c, inventoryErrMsg(c, err))
 }
 
-func inventoryErrDetailText(c *gin.Context, tail string) string {
+func inventoryErrDetailText(c *web.Ctx, tail string) string {
 	parts, ok := i18n.ParseErrorDetails(tail)
 	if !ok {
 		return tail
@@ -359,19 +358,19 @@ var (
 	inventoryBulkReasonNoneSelected = facing.Msg{Key: inventoryenums.InventoryBulkReasonNoneSelected, Fallback: "请选择要操作的原因"}
 )
 
-func inventoryBulkIDsMsg(c *gin.Context, err error) facing.Msg {
+func inventoryBulkIDsMsg(c *web.Ctx, err error) facing.Msg {
 	var tooMany *bulkids.IDsError
 	if !errors.As(err, &tooMany) {
 
 		if err != nil {
 			logger.Scene(inventoryErrScene).
-				With("path", c.Request.URL.Path).
+				With("path", c.Request().URL.Path).
 				Error(err, "批量 id 读取失败：未命中受控错误，只对外给归口文案")
 		}
 		return response.InternalMsg()
 	}
 	logger.Scene(inventoryErrScene).
-		With("path", c.Request.URL.Path).
+		With("path", c.Request().URL.Path).
 		With("count", tooMany.Count).
 		With("max", tooMany.Max).
 		Warn("批量操作被拒：提交的 id 数量超过上限")
@@ -404,12 +403,12 @@ var (
 	}
 )
 
-type inventoryLoadFailedView gin.H
+type inventoryLoadFailedView map[string]any
 
 func (inventoryLoadFailedView) PageStatus() int   { return http.StatusInternalServerError }
 func (inventoryLoadFailedView) PageNoStore() bool { return true }
 
-func inventoryPageErrorData(c *gin.Context, meta inventoryPageMeta, err error) inventoryLoadFailedView {
+func inventoryPageErrorData(c *web.Ctx, meta inventoryPageMeta, err error) inventoryLoadFailedView {
 	return inventoryLoadFailedView{
 		"title": response.MsgText(c, facing.Msg{Key: meta.titleKey, Fallback: meta.titleFallback}),
 
@@ -419,8 +418,8 @@ func inventoryPageErrorData(c *gin.Context, meta inventoryPageMeta, err error) i
 		"SelectedVariant":  "",
 		"SelectedSKU":      "",
 		"Warehouses":       []inventorydto.WarehouseRowResp{},
-		"WarehouseTypes":   []gin.H{},
-		"VariantOptions":   []gin.H{},
+		"WarehouseTypes":   []map[string]any{},
+		"VariantOptions":   []map[string]any{},
 		"StockRows":        []inventorydto.StockByWarehouseRowResp{},
 		"Reasons":          []inventorydto.ReasonRowResp{},
 		"AdjustReasons":    []inventorydto.ReasonRowResp{},

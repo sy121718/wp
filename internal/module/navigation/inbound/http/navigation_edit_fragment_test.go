@@ -21,9 +21,8 @@ import (
 
 	"github.com/spf13/viper"
 
-	"github.com/gin-contrib/sessions"
-	"github.com/gin-contrib/sessions/cookie"
-	"github.com/gin-gonic/gin"
+	"github.com/gorilla/sessions"
+	"go_wp/pkg/web"
 )
 
 type editNavigationStub struct {
@@ -62,14 +61,13 @@ func (s *editBlocksStub) Create(_ context.Context, _ *blockcontract.CreateReq) (
 	return s.created, nil
 }
 
-func editRouter(t *testing.T, h *navigationPageHandle) *gin.Engine {
+func editRouter(t *testing.T, h *navigationPageHandle) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	r.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	r := web.New(nil)
+	r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	r.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	conf := viper.New()
 	conf.Set("log.base_dir", "/tmp/navigation-edit-page-test-logs")
 	if err := logger.Init(conf); err != nil {
@@ -78,10 +76,18 @@ func editRouter(t *testing.T, h *navigationPageHandle) *gin.Engine {
 	if err := auth.Init(nil); err != nil {
 		t.Fatal(err)
 	}
-	store := cookie.NewStore([]byte("navigation-edit-page-test-secret-32-bytes"))
-	r.Use(sessions.Sessions("nav-test", store))
-	r.Use(func(c *gin.Context) {
-		s := sessions.Default(c)
+	store := gsessions.NewCookieStore([]byte("navigation-edit-page-test-secret-32-bytes"))
+	r.Use(func(c *web.Ctx) {
+		sess, err := store.Get(c.Request(), "nav-test")
+		if err != nil {
+			c.Next()
+			return
+		}
+		c.Set("session", sess)
+		c.Next()
+	})
+	r.Use(func(c *web.Ctx) {
+		s := c.MustGet("session").(*sessions.Session)
 		s.Set("csrf_token", "test-csrf-token")
 		if err := s.Save(); err != nil {
 			t.Fatal(err)

@@ -20,7 +20,7 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // 来源加入是「整批一次调用」：控制器只解析形状并调用 service.AddSources，
@@ -42,19 +42,18 @@ func (s *navigationAddSourceStub) AddSources(_ context.Context, req *navigationd
 	return s.addDone, nil
 }
 
-func newNavigationAddSourceRouter(t *testing.T, svc navigationcontract.NavigationService) *gin.Engine {
+func newNavigationAddSourceRouter(t *testing.T, svc navigationcontract.NavigationService) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.POST("/api/navigation/sources", pageview.HTMLFragment, NewHandle(svc).CreateFromSource)
 	return engine
 }
 
-func postNavigationAddSource(t *testing.T, engine *gin.Engine, form url.Values) *httptest.ResponseRecorder {
+func postNavigationAddSource(t *testing.T, engine *web.Router, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/api/navigation/sources", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

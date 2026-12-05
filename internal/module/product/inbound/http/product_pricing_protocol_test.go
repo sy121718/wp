@@ -19,7 +19,7 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type pricingProtocolStub struct {
@@ -42,13 +42,12 @@ func (s *pricingProtocolStub) ApplyPricing(_ context.Context, req *productdto.Pr
 }
 
 func TestPricingPreviewAndApplyShareFormDataContract(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	service := &pricingProtocolStub{}
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Set("user_id", int64(9)); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(9)); c.Next() })
 	handle := NewProductHandle(service, productservice.DetailTemplateDeps{}, nil)
 	engine.POST("/api/product/pricing/preview", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.PreviewPricing)
 	engine.POST("/api/product/pricing/apply", pageview.HTMLFragment, handle.ApplyPricing)
@@ -90,11 +89,11 @@ func TestPricingPreviewAndApplyShareFormDataContract(t *testing.T) {
 
 func TestPricingFormParamsAndFailure(t *testing.T) {
 	service := &pricingProtocolStub{}
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := NewProductHandle(service, productservice.DetailTemplateDeps{}, nil)
 	engine.POST("/preview", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.PreviewPricing)
 	for _, fail := range []bool{false, true} {

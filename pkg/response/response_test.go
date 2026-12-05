@@ -2,6 +2,7 @@ package response
 
 import (
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web/webtest"
 	"net/http/httptest"
 	"strings"
 	"sync"
@@ -9,13 +10,13 @@ import (
 
 	"go_wp/pkg/i18n"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 var translateSeeds = map[string]map[string]string{
 	"ErrAdminMissing": {"zh-CN": "管理员不存在", "en-US": "Admin not found"},
-	"ErrAccountLock": {"zh-CN": "账号已被锁定，请 %s 后重试", "en-US": "Account locked, retry in %s"},
-	"sysErrBadParam":   {"zh-CN": "请求参数错误", "en-US": "Invalid parameters"},
+	"ErrAccountLock":  {"zh-CN": "账号已被锁定，请 %s 后重试", "en-US": "Account locked, retry in %s"},
+	"sysErrBadParam":  {"zh-CN": "请求参数错误", "en-US": "Invalid parameters"},
 
 	"ErrTestIntPlaceholder": {"zh-CN": "已失败 %d 次，请稍后再试", "en-US": "Failed %d times, retry later"},
 
@@ -23,8 +24,8 @@ var translateSeeds = map[string]map[string]string{
 }
 
 var translateHttpCodes = map[string]int{
-	"ErrAdminMissing":      404,
-	"ErrAccountLock":      423,
+	"ErrAdminMissing":       404,
+	"ErrAccountLock":        423,
 	"sysErrBadParam":        400,
 	"ErrTestIntPlaceholder": 429,
 	"uiOpSuccess":           200,
@@ -54,25 +55,23 @@ func initTranslateFixture(t *testing.T) error {
 	return nil
 }
 
-func newTestCtx(acceptLang string) *gin.Context {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(nil)
+func newTestCtx(acceptLang string) *web.Ctx {
+	c := webtest.Context(nil, nil)
 	if acceptLang != "" {
-		c.Request = newRequestWithHeader("Accept-Language", acceptLang)
+		c.SetRequest(newRequestWithHeader("Accept-Language", acceptLang))
 	}
 	return c
 }
 
 func TestRequestLanguage(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 
-	c, _ := gin.CreateTestContext(nil)
-	c.Request = newRequestWithHeader("Accept-Language", "en-US")
+	c := webtest.Context(nil, nil)
+	c.SetRequest(newRequestWithHeader("Accept-Language", "en-US"))
 	if got := requestLanguage(c); got != "en-US" {
 		t.Fatalf("query 为空时应取 Accept-Language，got %q", got)
 	}
 
-	c.Request = newRequestWithHeader("Accept-Language", "zh-CN;q=0.8, en-US;q=0.5")
+	c.SetRequest(newRequestWithHeader("Accept-Language", "zh-CN;q=0.8, en-US;q=0.5"))
 	if got := requestLanguage(c); got != "zh-CN" {
 		t.Fatalf("应取首段语言，got %q", got)
 	}
@@ -120,7 +119,6 @@ func TestTranslateForms(t *testing.T) {
 }
 
 func TestRequestLanguageNormalize(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 
 	cases := []struct {
 		name  string
@@ -142,9 +140,9 @@ func TestRequestLanguageNormalize(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			c := newTestCtx(tc.lang)
 			if tc.query != "" {
-				q := c.Request.URL.Query()
+				q := c.Request().URL.Query()
 				q.Set("lang", tc.query)
-				c.Request.URL.RawQuery = q.Encode()
+				c.Request().URL.RawQuery = q.Encode()
 			}
 			if got := requestLanguage(c); got != tc.want {
 				t.Fatalf("requestLanguage = %q, want %q", got, tc.want)
@@ -156,8 +154,8 @@ func TestRequestLanguageNormalize(t *testing.T) {
 func TestSuccessMessageKeyed(t *testing.T) {
 	ensureTranslateFixture(t)
 
-	engine := gin.New()
-	engine.GET("/test", func(c *gin.Context) { Success(c, nil) })
+	engine := web.New(nil)
+	engine.GET("/test", func(c *web.Ctx) { Success(c, nil) })
 
 	fetch := func(acceptLang string) string {
 		req := httptest.NewRequest("GET", "/test", nil)

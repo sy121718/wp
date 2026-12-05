@@ -19,7 +19,7 @@ func TestPresentationDependencyIncludesOtherPublishedLocale(t *testing.T) {
 	if err := f.db.Exec(`INSERT INTO project_locales(project_id,lang,sort_order,is_default,enabled,create_time,update_time) VALUES (?,'zh-CN',0,true,true,now(),now()),(?,'en-US',1,false,true,now(),now())`, f.projectID, f.projectID).Error; err != nil {
 		t.Fatal(err)
 	}
-	e, err := f.content.Create(ctx, &contentdto.CreateReq{ProjectID: f.projectID,EntityType: "article", Slug: "locale-dep", Data: map[string]any{"title": "语言依赖"}})
+	e, err := f.content.Create(ctx, &contentdto.CreateReq{ProjectID: f.projectID, EntityType: "article", Slug: "locale-dep", Data: map[string]any{"title": "语言依赖"}})
 	if err != nil {
 		t.Fatal(err)
 	}

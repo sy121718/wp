@@ -10,19 +10,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	"go_wp/internal/templates"
+	"go_wp/pkg/web"
 )
 
-func newShipPagesEngine(t *testing.T, f *orderFixture) *gin.Engine {
+func newShipPagesEngine(t *testing.T, f *orderFixture) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	handle := orderhttp.NewOrderShipmentPageHandle(f.orders, f.projects)
 	engine.GET("/admin/orders/ship-form",
 		pageview.Slot(orderhttp.ShipFormPageTemplate, pageview.RenderBare), handle.ShipFormFragment)

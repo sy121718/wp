@@ -8,32 +8,31 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // 退货写是标准表单：单条用 returnId，批量用重复的 ids。两种形状走同一端点，
 // 这里锁住形状校验、整批语义、以及 autoReceive 这种 checkbox 的语义。
 
-func returnFormEngine(h *orderhttp.Handle) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+func returnFormEngine(h *orderhttp.Handle) *web.Router {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败出口、共享成功出口与请求取词；缺了它们片段渲染为空或成功路径 500。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.POST("/api/order/return/approve", pageview.HTMLFragment, h.ApproveReturn)
 	engine.POST("/api/order/return/reject", pageview.HTMLFragment, h.RejectReturn)
 	engine.POST("/api/order/return/receive", pageview.HTMLFragment, h.ReceiveReturn)
 	return engine
 }
 
-func returnFormPost(engine *gin.Engine, path string, form url.Values) *httptest.ResponseRecorder {
+func returnFormPost(engine *web.Router, path string, form url.Values) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()

@@ -28,7 +28,7 @@ func TestContentChangeInvalidatesDependencySources(t *testing.T) {
 	ctx := core.WithBuildProjectID(context.Background(), testProjectID)
 
 	created, err := svc.Create(ctx, &contentdto.CreateReq{
-		ProjectID: testProjectID,EntityType: "article", Slug: "fanout-story",
+		ProjectID: testProjectID, EntityType: "article", Slug: "fanout-story",
 		Data: map[string]any{"title": "扇出故事"},
 	})
 	if err != nil {
@@ -50,14 +50,14 @@ func TestContentChangeInvalidatesDependencySources(t *testing.T) {
 
 	rec.keys = nil
 	if _, err = svc.Update(ctx, &contentdto.UpdateReq{
-		ProjectID: testProjectID,ID: created.ID, Data: map[string]any{"title": "扇出故事 v2"},
+		ProjectID: testProjectID, ID: created.ID, Data: map[string]any{"title": "扇出故事 v2"},
 	}); err != nil {
 		t.Fatalf("更新失败: %v", err)
 	}
 	wantKeys("更新")
 
 	rec.keys = nil
-	if err = svc.Delete(ctx, &contentdto.DeleteReq{ProjectID: testProjectID,ID: created.ID}); err != nil {
+	if err = svc.Delete(ctx, &contentdto.DeleteReq{ProjectID: testProjectID, ID: created.ID}); err != nil {
 		t.Fatalf("删除失败: %v", err)
 	}
 	wantKeys("删除")
@@ -70,7 +70,7 @@ func TestContentWithoutInvalidatorIsNoop(t *testing.T) {
 	}
 	ctx := core.WithBuildProjectID(context.Background(), testProjectID)
 	if _, err := svc.Create(ctx, &contentdto.CreateReq{
-		ProjectID: testProjectID,EntityType: "article", Slug: "no-invalidator",
+		ProjectID: testProjectID, EntityType: "article", Slug: "no-invalidator",
 		Data: map[string]any{"title": "无扇出"},
 	}); err != nil {
 		t.Fatalf("未注入 invalidator 时创建不应失败: %v", err)

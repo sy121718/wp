@@ -12,8 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	blockservice "go_wp/internal/module/block/service"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
@@ -25,6 +23,7 @@ import (
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -33,7 +32,7 @@ const workbenchStructureDoc = `{"settings":{"layout":{"mode":"full"}},"root":[{"
 const workbenchStructureDraftDoc = `{"settings":{"layout":{"mode":"full"}},"root":[{"type":"core.text","id":"no-entity-mark","props":{"text":"STRUCTURE-DRAFT-MARK"}}]}`
 
 type workbenchTemplateEnv struct {
-	engine    *gin.Engine
+	engine    *web.Router
 	projectID string
 	templates *contenttemplateservice.Service
 
@@ -79,10 +78,9 @@ func newWorkbenchTemplateEnv(t *testing.T) *workbenchTemplateEnv {
 	previewPort := &workbenchRecorderPreviewPort{}
 	h := workbenchhttp.New(workbenchservice.New(pages, projects, blocks, templatesSvc, nil), pages, projects, nil, previewPort, nil)
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/workbench", pageview.Slot(workbenchhttp.CanvasLayoutTemplate, pageview.RenderPage), h.Workbench)
 	engine.GET("/workbench/template/preview", h.TemplatePreview)
 	engine.POST("/workbench/template/preview", h.TemplatePreviewDraft)

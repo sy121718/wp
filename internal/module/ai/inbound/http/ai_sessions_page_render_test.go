@@ -15,10 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-contrib/sessions"
-	"github.com/gin-contrib/sessions/cookie"
-	"github.com/gin-gonic/gin"
+	"github.com/gorilla/sessions"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
 	aidto "go_wp/internal/module/ai/dto"
@@ -129,12 +128,12 @@ func (s aiSessionsRenderProvidersWithCard) ListProviders(context.Context) ([]aid
 	return []aidto.Provider{s.p}, nil
 }
 
-func newAISessionsPageTestRouter(t *testing.T, svc sessionServicePort) *gin.Engine {
+func newAISessionsPageTestRouter(t *testing.T, svc sessionServicePort) *web.Router {
 	t.Helper()
 	return newAISessionsPageTestRouterWithProviders(t, svc, aiSessionsRenderProviders{})
 }
 
-func newAISessionsPageTestRouterWithProviders(t *testing.T, svc sessionServicePort, providers providerLister) *gin.Engine {
+func newAISessionsPageTestRouterWithProviders(t *testing.T, svc sessionServicePort, providers providerLister) *web.Router {
 	t.Helper()
 	router, _ := newAISessionsPageTestRouterWithButtons(t, svc, providers, aiSessionsRenderDefaultButtons)
 	return router
@@ -147,9 +146,8 @@ var aiSessionsRenderDefaultButtons = map[string]bool{
 
 // newAISessionsPageTestRouterWithButtons 允许用例自己给按钮集 ——
 // 「Buttons 透传」这条判据得能双向证伪：给了权限要出现，没给要消失。
-func newAISessionsPageTestRouterWithButtons(t *testing.T, svc sessionServicePort, providers providerLister, buttons map[string]bool) (*gin.Engine, *httptest.ResponseRecorder) {
+func newAISessionsPageTestRouterWithButtons(t *testing.T, svc sessionServicePort, providers providerLister, buttons map[string]bool) (*web.Router, *httptest.ResponseRecorder) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 
 	logDir := filepath.Join(t.TempDir(), "logs")
 	aiSessionsPageTestLogDirs.Store(t.Name(), logDir)
@@ -165,7 +163,7 @@ func newAISessionsPageTestRouterWithButtons(t *testing.T, svc sessionServicePort
 	}
 
 	// 页面渲染的请求事实由应用装配注入：测试按 routers 的同一方式接 CSRF 端口。
-	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(c *gin.Context) string {
+	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(c *web.Ctx) string {
 		tok, err := builtin.EnsureCSRFToken(c)
 		if err != nil {
 			return ""
@@ -173,16 +171,16 @@ func newAISessionsPageTestRouterWithButtons(t *testing.T, svc sessionServicePort
 		return tok
 	}})
 
-	router := gin.New()
-	router.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { t.Errorf("模板失败：%v", err) }))
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	router := web.New(nil)
+	router.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { t.Errorf("模板失败：%v", err) }))
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	// 生产在基础层挂请求取词作用域：模板的 t 来自执行期 VarMap（T7 后统一为 t）。
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	store := cookie.NewStore([]byte("ai-sessions-page-render-test-secret-32b"))
+	store := gsessions.NewCookieStore([]byte("ai-sessions-page-render-test-secret-32b"))
 	router.Use(sessions.Sessions(aiSessionsRenderSessionName, store))
-	router.Use(func(c *gin.Context) {
-		if s := sessions.Default(c); s != nil {
+	router.Use(func(c *web.Ctx) {
+		if s := c.MustGet("session").(*sessions.Session); s != nil {
 			s.Set("csrf_token", aiSessionsRenderCSRF)
 			if err := s.Save(); err != nil {
 				t.Fatal(err)

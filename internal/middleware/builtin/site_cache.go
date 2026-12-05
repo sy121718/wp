@@ -3,9 +3,8 @@ package builtin
 import (
 	"path/filepath"
 
-	"github.com/gin-gonic/gin"
-
 	publish "go_wp/pkg/publish"
+	"go_wp/pkg/web"
 )
 
 // 站点页面的缓存策略。
@@ -28,18 +27,18 @@ const (
 //
 // ETag 直接由产物目录名（内容哈希）派生：同一份产物永远得到同一个 ETag，
 // 无需再读一次文件；访问面与发布面因此天然一致。
-func SiteCacheMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		if c.Request.Method != "GET" && c.Request.Method != "HEAD" {
+func SiteCacheMiddleware() web.Middleware {
+	return func(c *web.Ctx) {
+		if c.Request().Method != "GET" && c.Request().Method != "HEAD" {
 			c.Next()
 			return
 		}
-		if c.Writer.Header().Get("Cache-Control") != "" {
+		if c.Writer().Header().Get("Cache-Control") != "" {
 			c.Next()
 			return
 		}
 
-		rel, inFace := SiteFaceRel("", c.Request.URL.Path)
+		rel, inFace := SiteFaceRel("", c.Request().URL.Path)
 		if !inFace {
 			c.Next()
 			return
@@ -51,9 +50,9 @@ func SiteCacheMiddleware() gin.HandlerFunc {
 		}
 
 		if etag := siteETagOf(clean); etag != "" {
-			c.Header("ETag", etag)
+			c.SetHeader("ETag", etag)
 		}
-		c.Header("Cache-Control", siteCacheControl)
+		c.SetHeader("Cache-Control", siteCacheControl)
 		c.Next()
 	}
 }

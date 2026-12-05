@@ -10,15 +10,14 @@ import (
 
 	"go_wp/internal/templates"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestHistoryPanelEmptyState(t *testing.T) {
 	handle := NewPagesAdminHandle(nil, nil, nil, nil)
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.POST("/workbench/history", handle.HistoryPanel)
 
 	form := url.Values{"pageId": {"page-1"}}

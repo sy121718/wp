@@ -6,7 +6,7 @@ import (
 	"path"
 	"regexp"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -16,23 +16,23 @@ const (
 
 var storageImmutableVariant = regexp.MustCompile(`_(?:thumb|small|medium|full)-\d+-[0-9a-f]{8}\.jpg$`)
 
-func StorageCacheMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
+func StorageCacheMiddleware() web.Middleware {
+	return func(c *web.Ctx) {
 
-		if storageImmutableVariant.MatchString(path.Base(c.Request.URL.Path)) {
+		if storageImmutableVariant.MatchString(path.Base(c.Request().URL.Path)) {
 
-			c.Header("Cache-Control", storageCacheRevalidate)
-			c.Writer = &storageCacheWriter{ResponseWriter: c.Writer}
+			c.SetHeader("Cache-Control", storageCacheRevalidate)
+			c.SetWriter(&storageCacheWriter{ResponseWriter: c.Writer()})
 		} else {
 
-			c.Header("Cache-Control", storageCacheRevalidate)
+			c.SetHeader("Cache-Control", storageCacheRevalidate)
 		}
 		c.Next()
 	}
 }
 
 type storageCacheWriter struct {
-	gin.ResponseWriter
+	http.ResponseWriter
 }
 
 func (w *storageCacheWriter) WriteHeader(code int) {
@@ -43,10 +43,18 @@ func (w *storageCacheWriter) WriteHeader(code int) {
 }
 
 func (w *storageCacheWriter) Write(b []byte) (int, error) {
-	if isCacheableOK(w.ResponseWriter.Status()) {
+	if isCacheableOK(statusOf(w.ResponseWriter)) {
 		w.ResponseWriter.Header().Set("Cache-Control", storageCacheImmutable)
 	}
 	return w.ResponseWriter.Write(b)
+}
+
+// statusOf 读底层写出器已记录的状态码；拿不到时按 200 处理（尚未写出）。
+func statusOf(w http.ResponseWriter) int {
+	if sc, ok := w.(interface{ Status() int }); ok {
+		return sc.Status()
+	}
+	return http.StatusOK
 }
 
 func isCacheableOK(code int) bool {
@@ -56,7 +64,7 @@ func isCacheableOK(code int) bool {
 func (w *storageCacheWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 func (w *storageCacheWriter) ReadFrom(r io.Reader) (int64, error) {
-	if isCacheableOK(w.ResponseWriter.Status()) {
+	if isCacheableOK(statusOf(w.ResponseWriter)) {
 		w.ResponseWriter.Header().Set("Cache-Control", storageCacheImmutable)
 	}
 	sfCommitHeader(w.ResponseWriter)

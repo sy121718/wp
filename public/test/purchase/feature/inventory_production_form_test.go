@@ -7,9 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	purchaseenums "go_wp/internal/module/purchase/enums"
+	"go_wp/pkg/web"
 )
 
 const productionFormAction = "/admin/inventory/purchases/production"
@@ -111,7 +110,7 @@ func tagAttr(tag, attr string) string {
 	return rest[:j]
 }
 
-func renderProductionForm(t *testing.T, engine *gin.Engine, projectID string) (url.Values, string) {
+func renderProductionForm(t *testing.T, engine *web.Router, projectID string) (url.Values, string) {
 	t.Helper()
 	rec := httptestGet(engine, "/admin/inventory/purchases/production?project="+projectID)
 	if rec.Code != http.StatusOK {

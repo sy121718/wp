@@ -150,7 +150,7 @@ func TestCostSnapshotMigrationAppliesIdempotently(t *testing.T) {
 	// 阶段 E：order_items 不再存成本（成本经仓库出库单单位成本快照承载），
 	// 这里改为断言该列已下线、且出库单明细保留冻结单位成本快照列。
 	var orderCostColumns int
-	if err := f.db.Raw("SELECT COUNT(*) FROM information_schema.columns "+
+	if err := f.db.Raw("SELECT COUNT(*) FROM information_schema.columns " +
 		"WHERE table_schema = current_schema() AND table_name = 'order_items' AND column_name = 'cost_price'").
 		Scan(&orderCostColumns).Error; err != nil {
 		t.Fatalf("读 order_items 结构失败: %v", err)
@@ -159,8 +159,8 @@ func TestCostSnapshotMigrationAppliesIdempotently(t *testing.T) {
 		t.Fatalf("order_items.cost_price 应已下线（订单域经出库单快照承载成本）")
 	}
 	var snapColumns int
-	if err := f.db.Raw("SELECT COUNT(*) FROM information_schema.columns "+
-		"WHERE table_schema = current_schema() AND table_name = 'inventory_outbound_order_items' "+
+	if err := f.db.Raw("SELECT COUNT(*) FROM information_schema.columns " +
+		"WHERE table_schema = current_schema() AND table_name = 'inventory_outbound_order_items' " +
 		"AND column_name = 'unit_cost_snapshot'").
 		Scan(&snapColumns).Error; err != nil {
 		t.Fatalf("读 inventory_outbound_order_items 结构失败: %v", err)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -19,7 +20,7 @@ import (
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 )
 
@@ -38,12 +39,11 @@ func newSystemPageEnv(t *testing.T) (*sysconfighttp.AdminHandle, *sysconfigservi
 
 func serve(t *testing.T, handle *sysconfighttp.AdminHandle, method, target, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/system", handle.SystemPage)
 	engine.POST("/api/sysconfig/system/save", pageview.HTMLFragment, handle.APISystemSave)
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
@@ -72,7 +72,7 @@ func TestSystemSettingsPageRenders(t *testing.T) {
 	if lerr != nil || cerr != nil || coerr != nil {
 		t.Fatalf("读字典失败: %v / %v / %v", lerr, cerr, coerr)
 	}
-	data := gin.H{
+	data := map[string]any{
 		"title": "系统设置", "csrf_token": "test-token",
 		"t":               func(key, fallback string) string { return fallback },
 		"I18N":            i18nGroup,
@@ -86,11 +86,11 @@ func TestSystemSettingsPageRenders(t *testing.T) {
 	}
 	// 直接渲染也要按生产装配挂取词作用域：模板的 t 来自执行期 VarMap（ScopeWriter）。
 	rec := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(rec)
-	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	c := webtest.Context(nil, rec)
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/", nil))
 	text.AttachScope(c)
 	if err := templates.NewJetHTMLRender("../../../../templates", true).
-		Instance("admin/system/settings", data).Render(c.Writer); err != nil {
+		Instance("admin/system/settings", data).Render(c.Writer()); err != nil {
 		t.Fatalf("系统设置页渲染失败: %v", err)
 	}
 	body := rec.Body.String()

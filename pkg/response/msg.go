@@ -4,10 +4,9 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -15,7 +14,7 @@ const (
 	InternalFallback = "系统内部错误，请稍后重试"
 )
 
-func MsgText(c *gin.Context, m facing.Msg) string {
+func MsgText(c *web.Ctx, m facing.Msg) string {
 	if len(m.Named) > 0 {
 		return FillText(c, m.Key, m.Fallback, m.Named)
 	}
@@ -33,7 +32,7 @@ func MsgText(c *gin.Context, m facing.Msg) string {
 // 少参吐 %!s(MISSING)、多参吐 %!(EXTRA ...)、非 %s 动词吐 %!d(...)，
 // 三条都会原样上屏。这里只做判定不做补救，也不额外记日志 ——
 // 缺词日志只属于「词条不存在」这一件事，参数不齐是调用方传参问题，不该混进去。
-func ArgsText(c *gin.Context, key, fallback string, args []string) string {
+func ArgsText(c *web.Ctx, key, fallback string, args []string) string {
 	text, ok := lookupTextOrEmpty(c, key, fallback)
 	if !ok {
 		logMissingMessage(c, "argsText", key)
@@ -56,7 +55,7 @@ func ArgsText(c *gin.Context, key, fallback string, args []string) string {
 	return fmt.Sprintf(text, values...)
 }
 
-func FillText(c *gin.Context, key, fallback string, params map[string]string) string {
+func FillText(c *web.Ctx, key, fallback string, params map[string]string) string {
 	if fallback == "" || fallback == key {
 		// 空兜底与「兜底就是 key」都等于没有兜底：拼出来的是内部 key。
 		// 这类 key 只认词库，缺词或参数没填全是归口文案，
@@ -77,7 +76,7 @@ func FillText(c *gin.Context, key, fallback string, params map[string]string) st
 	return i18n.FillTranslate(func(k, f string) string { return lookupText(c, k, f) }, key, fallback, params)
 }
 
-func InternalText(c *gin.Context) string {
+func InternalText(c *web.Ctx) string {
 	return lookupText(c, InternalKey, InternalFallback)
 }
 
@@ -85,18 +84,18 @@ func InternalMsg() facing.Msg {
 	return facing.Msg{Key: InternalKey, Fallback: InternalFallback}
 }
 
-func SuccessMsg(c *gin.Context, m facing.Msg, data ...interface{}) {
+func SuccessMsg(c *web.Ctx, m facing.Msg, data ...interface{}) {
 	SuccessWithMessage(c, MsgText(c, m), data...)
 }
 
-func ErrorMsg(c *gin.Context, code int, m facing.Msg) {
+func ErrorMsg(c *web.Ctx, code int, m facing.Msg) {
 	ErrorWithMessage(c, code, MsgText(c, m))
 }
 
 // lookupText 是「取词，缺了就退 fallback」的宽松版本：调用方已经知道缺词可以接受
 // （比如归口文案自己、以及 FillTranslate 的逐键回调）。要用它给前端产出 message 的地方
 // 必须用 lookupTextOrEmpty 判 ok，否则缺词时吐出的就是 key 字面量。
-func lookupText(c *gin.Context, key, fallback string) string {
+func lookupText(c *web.Ctx, key, fallback string) string {
 	if out, ok := lookupTextOrEmpty(c, key, fallback); ok {
 		return out
 	}
@@ -105,7 +104,7 @@ func lookupText(c *gin.Context, key, fallback string) string {
 
 // lookupTextOrEmpty 只在真的取到「不是 key 本身」的一句话时返回 ok。
 // fallback 为空或等于 key 都不算兜底：那等于把内部 key 当文案交出去。
-func lookupTextOrEmpty(c *gin.Context, key, fallback string) (string, bool) {
+func lookupTextOrEmpty(c *web.Ctx, key, fallback string) (string, bool) {
 	if out := translate(c, key); out != key && out != "" {
 		return out, true
 	}
@@ -116,7 +115,7 @@ func lookupTextOrEmpty(c *gin.Context, key, fallback string) (string, bool) {
 }
 
 // BadRequestForPage 是页面参数错误出口：日志带场景与内部错误，对外只给归口文案。
-func BadRequestForPage(c *gin.Context, scene string, err error) {
+func BadRequestForPage(c *web.Ctx, scene string, err error) {
 	if err != nil {
 		LogInternalErrorf(c, scene, "后台页面参数校验失败", err)
 	}
@@ -124,7 +123,7 @@ func BadRequestForPage(c *gin.Context, scene string, err error) {
 }
 
 // InternalErrorForPage 是页面处理错误出口：日志带场景与内部错误，对外只给归口文案。
-func InternalErrorForPage(c *gin.Context, scene string, err error) {
+func InternalErrorForPage(c *web.Ctx, scene string, err error) {
 	if err != nil {
 		LogInternalErrorf(c, scene, "后台页面处理失败", err)
 	}

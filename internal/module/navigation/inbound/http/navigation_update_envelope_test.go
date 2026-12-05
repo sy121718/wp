@@ -15,7 +15,7 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // 导航写端点按动作拆开：一个端点一种确定协议。
@@ -38,21 +38,20 @@ func (s *envelopeNavigationStub) SwapMove(_ context.Context, req *navigationdto.
 	return &navigationdto.SwapMoveResp{Moved: true}, nil
 }
 
-func newEnvelopeRouter(t *testing.T, svc navigationcontract.NavigationService) *gin.Engine {
+func newEnvelopeRouter(t *testing.T, svc navigationcontract.NavigationService) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := NewHandle(svc)
 	router.POST("/api/navigation/update", pageview.HTMLFragment, h.Update)
 	router.POST("/api/navigation/move", pageview.HTMLFragment, h.Move)
 	return router
 }
 
-func envelopeForm(t *testing.T, router *gin.Engine, values url.Values) *httptest.ResponseRecorder {
+func envelopeForm(t *testing.T, router *web.Router, values url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/api/navigation/update", strings.NewReader(values.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -61,7 +60,7 @@ func envelopeForm(t *testing.T, router *gin.Engine, values url.Values) *httptest
 	return rec
 }
 
-func postMoveForm(t *testing.T, router *gin.Engine, values url.Values) *httptest.ResponseRecorder {
+func postMoveForm(t *testing.T, router *web.Router, values url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/api/navigation/move", strings.NewReader(values.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

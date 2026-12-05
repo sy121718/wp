@@ -2,23 +2,22 @@ package response_test
 
 import (
 	"errors"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
-func newPageExitContext(path string) (*gin.Context, *httptest.ResponseRecorder) {
-	gin.SetMode(gin.TestMode)
+func newPageExitContext(path string) (*web.Ctx, *httptest.ResponseRecorder) {
 	recorder := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(recorder)
-	c.Request = httptest.NewRequest(http.MethodPost, path, nil)
+	c := webtest.Context(nil, recorder)
+	c.SetRequest(httptest.NewRequest(http.MethodPost, path, nil))
 	return c, recorder
 }
 

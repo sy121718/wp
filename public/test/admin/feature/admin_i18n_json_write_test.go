@@ -25,12 +25,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 )
 
 type i18nWriteFixture struct {
-	engine *gin.Engine
+	engine *web.Router
 	db     *gorm.DB
 	sess   *support.AdminSession
 	userID string
@@ -44,10 +44,10 @@ func newI18nWriteFixture(t *testing.T) *i18nWriteFixture {
 
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath: support.NewComponentTestConfig(t), GinMode: gin.TestMode, InitComponents: true,
-		RouteRegistrar: func(e *gin.Engine) {
-			e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-			e.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { view.FailScene(c, "template", err) }))
-			e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+		RouteRegistrar: func(e *web.Router) {
+			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+			e.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
+			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			// 生产装配在 routers 层注册统一成功出口；测试补同一条接线，验证纯成功 HTML 片段。
 			e.Use(view.UseSuccess(view.NewSuccessWriter()))
 			db, err := database.GetDB()
@@ -429,10 +429,9 @@ func TestAdminI18nBulkDeleteMissingKeepsItemsOnJSONExit(t *testing.T) {
 	}
 	absent := key + "|ja-JP"
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	// 不声明 view.HTMLFragment、也不装 FailureMiddleware：失败走共享 JSON 出口。
 	engine.POST("/json/i18n/save", i18nhttp.NewHandle().I18nEntryWrite)
 

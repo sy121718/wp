@@ -39,9 +39,9 @@
                计数为 0 的徽章照样可点（点进去看到空态是合理预期），不禁用。 *}
             <div class="filter-row">
                 {{range _, tab := statusTabs}}
-                {{sv := tab.Value}}
+                {{sv := tab}}
                 {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
-                <a class="badge badge-{{tab.Kind}}{{if sv == .FilterStatus}} is-active{{end}}" href="/admin/returns?{{listQuery}}&status={{sv}}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else}}{{label := returnLabels[sv]}}{{t(label.Key, label.Fallback)}}{{end}} {{if sv == "requested" || sv == "received"}}<strong>{{cnt}}</strong>{{else}}{{cnt}}{{end}}</a>
+                <a class="badge badge-{{enumTone("returnStatus", sv)}}{{if sv == .FilterStatus}} is-active{{end}}" href="/admin/returns?{{listQuery}}&status={{sv}}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else}}{{label := returnLabels[sv]}}{{t(label.Key, label.Fallback)}}{{end}} {{if sv == "requested" || sv == "received"}}<strong>{{cnt}}</strong>{{else}}{{cnt}}{{end}}</a>
                 {{end}}
                             </div>
             <form method="get" action="/admin/returns" class="filter-fields">
@@ -154,7 +154,7 @@
                 <td data-label="{{t("retColCustomer", "客户")}}">{{rt.CustomerName}} <span class="hint">{{rt.CustomerEmail}}</span></td>
                 {* 仓库视角（B6-b）：货原本从哪个仓出去，就该收回哪个仓。没有这个事实时显示「—」。 *}
                 <td data-label="{{t("retColWarehouse", "原发货仓")}}">{{if rt.OriginalWarehouseName != ""}}{{rt.OriginalWarehouseName}}{{else}}—{{end}}</td>
-                <td data-label="{{t("retColStatus", "状态")}}">{{label := returnLabels[rt.Status]}}{{badge(rt.StatusTone, t(label.Key, label.Fallback))}}</td>
+                <td data-label="{{t("retColStatus", "状态")}}">{{label := returnLabels[rt.Status]}}{{enumBadge("returnStatus", rt.Status, t(label.Key, label.Fallback))}}</td>
                 <td data-label="{{t("retColPendLines", "待入库行数")}}">{{if rt.PendingInboundLines > 0}}<strong>{{rt.PendingInboundLines}}</strong>{{else}}0{{end}}</td>
                 <td data-label="{{t("retColRfdAmount", "退款金额")}}"><strong>{{rt.RefundLabel}}</strong></td>
                 <td data-label="{{t("retColCreatedAt", "申请时间")}}">{{dateTime(rt.CreateTime)}}</td>

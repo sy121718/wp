@@ -49,8 +49,8 @@ type Manifest struct {
 	References *ReferenceSnapshot      `json:"references,omitempty"`
 	Forms      map[string]FormContract `json:"forms,omitempty"`
 
-	Dependencies      []Dependency               `json:"dependencies"`
-	Files             map[string]string          `json:"files"`
+	Dependencies []Dependency      `json:"dependencies"`
+	Files        map[string]string `json:"files"`
 
 	Diagnostics []Diagnostic `json:"diagnostics,omitempty"`
 

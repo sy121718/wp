@@ -11,21 +11,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	maildto "go_wp/internal/module/mail/dto"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/web"
 )
 
-func newWebhookRouter(t *testing.T) (*gin.Engine, *fixture, string, string) {
+func newWebhookRouter(t *testing.T) (*web.Router, *fixture, string, string) {
 	t.Helper()
 	f := newAccountFixture(t)
 	if f == nil {
 		return nil, nil, "", ""
 	}
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := web.New(nil)
 	h := mailhttp.NewWebhookHandle(f.svc)
 	router.POST("/webhooks/mail/:accountToken", h.Receive)
 
@@ -56,7 +54,7 @@ func signWebhook(secret string, body []byte) string {
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-func postWebhook(router *gin.Engine, token, secret string, body []byte) *httptest.ResponseRecorder {
+func postWebhook(router *web.Router, token, secret string, body []byte) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, "/webhooks/mail/"+token, strings.NewReader(string(body)))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Wp-Mail-Signature", signWebhook(secret, body))

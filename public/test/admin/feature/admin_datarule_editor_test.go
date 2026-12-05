@@ -17,7 +17,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
@@ -46,15 +46,15 @@ func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
 	}
 	svc := adminservice.NewService(db)
 	h := adminhttp.NewHandleWithDeps(svc, svc, svc, svc, svc)
-	engine := gin.New()
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.Use(func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) {
 		c.Next()
-		if len(c.Errors) > 0 {
-			t.Errorf("页面渲染错误: %v", c.Errors)
+		if len(c.Errors()) > 0 {
+			t.Errorf("页面渲染错误: %v", c.Errors())
 		}
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.GET("/admin/datarules/edit", pageview.Slot(adminhttp.DataruleFormPageTemplate, pageview.RenderPage), h.DatarulesEditPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/datarules/edit?id="+strconv.FormatUint(rule.ID, 10), nil))

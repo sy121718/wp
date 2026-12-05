@@ -6,13 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	jet "go_wp/pkg/view/engine"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // 本文件的断言口径：
@@ -32,34 +32,33 @@ var badRenderCases = []struct {
 }
 
 // newBadEngine 复刻生产接线：渲染器 + 失败出口 + 取词上下文，一笔不少。
-func newBadEngine(t *testing.T, source string, viaAdminUI bool) *gin.Engine {
+func newBadEngine(t *testing.T, source string, viaAdminUI bool) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 
 	loader := jet.NewInMemLoader()
 	loader.Set("bad.html", source)
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
 	templates.InjectGlobalsForTest(set)
 
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRenderWithSet(set)
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRenderWithSet(set))
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
 		response.ErrorStatusAuto(c, "template", err)
 	}))
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
 	})
 
 	if viaAdminUI {
 		// adminui 路径：真实 PageSlot → view.Slot → RenderPage → c.Render → jetInstance.Render。
-		engine.GET("/admin/page", view.Slot("bad.html", view.RenderPage), func(c *gin.Context) {
-			view.Render(c, gin.H{"Title": "页面"})
+		engine.GET("/admin/page", view.Slot("bad.html", view.RenderPage), func(c *web.Ctx) {
+			view.Render(c, map[string]any{"Title": "页面"})
 		})
 		return engine
 	}
 	// 直接 c.HTML 路径。
-	engine.GET("/page", func(c *gin.Context) {
+	engine.GET("/page", func(c *web.Ctx) {
 		c.HTML(http.StatusOK, "bad.html", map[string]any{"Title": "页面"})
 	})
 	return engine
@@ -149,15 +148,14 @@ func TestRenderFailureMessageFollowsWordLibrary(t *testing.T) {
 // 已写过响应时不接管：这里用的是**真实的** *TemplateRenderError，
 // 而不是别的错误类型 —— 否则测不到「类型对、但已写」这条边界。
 func TestWrittenResponseWithTemplateErrorIsNotRewritten(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 
-	engine := gin.New()
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) {
+	engine := web.New(nil)
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
 		t.Fatal("已写过响应时不得再写")
 	}))
-	engine.GET("/y", func(c *gin.Context) {
-		_, _ = c.Writer.WriteString("already-written")
-		_ = c.Error(&templates.TemplateRenderError{Template: "x.html", Err: errBoom{}})
+	engine.GET("/y", func(c *web.Ctx) {
+		_, _ = c.Writer().WriteString("already-written")
+		_ = c.AddError(&templates.TemplateRenderError{Template: "x.html", Err: errBoom{}})
 	})
 
 	rec := httptest.NewRecorder()
@@ -173,28 +171,27 @@ func TestWrittenResponseWithTemplateErrorIsNotRewritten(t *testing.T) {
 
 // 模板错误之后又 push 了普通 err：仍必须接管。
 //
-// 只看 c.Errors.Last() 的实现会在这里漏掉 —— 那是一个 500 的空白响应。
+// 只看 c.Errors().Last() 的实现会在这里漏掉 —— 那是一个 500 的空白响应。
 func TestTemplateErrorFollowedByPlainErrorStillClaimed(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 
 	loader := jet.NewInMemLoader()
 	loader.Set("bad.html", `{{if}}`)
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
 	templates.InjectGlobalsForTest(set)
 
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRenderWithSet(set)
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRenderWithSet(set))
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
 		response.ErrorStatusAuto(c, "template", err)
 	}))
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
 	})
-	engine.GET("/page", func(c *gin.Context) {
+	engine.GET("/page", func(c *web.Ctx) {
 		c.HTML(http.StatusOK, "bad.html", map[string]any{})
 		// 渲染失败之后，链上又追加了一条普通错误（真实代码里常见：清理/回滚失败）。
-		_ = c.Error(errBoom{})
+		_ = c.AddError(errBoom{})
 	})
 
 	rec := getWithLang(engine, "/page", "zh-CN")
@@ -203,15 +200,14 @@ func TestTemplateErrorFollowedByPlainErrorStillClaimed(t *testing.T) {
 
 // 非模板错误不被接管：出口由下游自己写，状态与正文都不得被改。
 func TestPlainErrorIsNotClaimed(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 
-	engine := gin.New()
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) {
+	engine := web.New(nil)
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
 		t.Fatal("非模板错误不该被接管")
 	}))
-	engine.GET("/x", func(c *gin.Context) {
-		_ = c.Error(errBoom{})
-		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"code": 400, "message": "参数错误"})
+	engine.GET("/x", func(c *web.Ctx) {
+		_ = c.AddError(errBoom{})
+		c.AbortWithStatusJSON(http.StatusBadRequest, map[string]any{"code": 400, "message": "参数错误"})
 	})
 
 	rec := httptest.NewRecorder()

@@ -23,6 +23,7 @@ func main() {
 	write := flag.Bool("write", false, "实际写回文件（默认只报告）")
 	report := flag.String("report", "", "把结构化报告写入该路径")
 	skipFrom := flag.String("skip-from", "", "跳过的文件清单（每行一个相对路径），用于避开有未提交改动的文件")
+	all := flag.Bool("all", false, "扫描所有引用 gin 或 pkg/web 的文件（规则新增后可复跑已迁移文件）")
 	root := flag.String("root", ".", "仓库根目录")
 	flag.Parse()
 
@@ -40,7 +41,15 @@ func main() {
 		}
 	}
 
-	files, err := ginFiles(*root)
+	var (
+		files []string
+		err   error
+	)
+	if *all {
+		files, err = webOrGinFiles(*root)
+	} else {
+		files, err = ginFiles(*root)
+	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "扫描失败: %v\n", err)
 		os.Exit(1)
@@ -128,9 +137,18 @@ func main() {
 	}
 }
 
+// webOrGinFiles 返回引用 pkg/web 或 gin 的 Go 文件：规则演进后要能复跑到已迁移文件。
+func webOrGinFiles(root string) ([]string, error) {
+	return scanFiles(root, `github\.com/gin-gonic/gin|go_wp/pkg/web`)
+}
+
 // ginFiles 返回引用 gin 的 Go 文件（相对 root、已排序）。
 func ginFiles(root string) ([]string, error) {
-	cmd := exec.Command("rg", "-l", `github\.com/gin-gonic/gin`, "cmd", "internal", "pkg", "public", "--glob", "*.go")
+	return scanFiles(root, `github\.com/gin-gonic/gin`)
+}
+
+func scanFiles(root, pattern string) ([]string, error) {
+	cmd := exec.Command("rg", "-l", pattern, "cmd", "internal", "pkg", "public", "--glob", "*.go")
 	cmd.Dir = root
 	out, err := cmd.Output()
 	if err != nil {

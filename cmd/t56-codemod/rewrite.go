@@ -53,7 +53,7 @@ var autoRewrites = []AutoRewrite{
 		To:   `web.Handler`,
 	},
 	{
-		Name: "gin.H{ → map[string]any{",
+		Name: "map[string]any{ → map[string]any{",
 		From: regexp.MustCompile(`\bgin\.H\s*\{`),
 		To:   `map[string]any{`,
 	},
@@ -81,6 +81,61 @@ var autoRewrites = []AutoRewrite{
 		Name: "c.Status(code) 写出 → c.WriteHeader(code)（web 的 Status() 是读已写状态码）",
 		From: regexp.MustCompile(`\bc\.Status\(`),
 		To:   `c.WriteHeader(`,
+	},
+	{
+		Name: "c.Request.X 字段访问 → c.Request().X（web 的 Request 是方法）",
+		From: regexp.MustCompile(`\bc\.Request\.`),
+		To:   `c.Request().`,
+	},
+	{
+		Name: "c.Writer.X 字段访问 → c.Writer().X（web 的 Writer 是方法）",
+		From: regexp.MustCompile(`\bc\.Writer\.`),
+		To:   `c.Writer().`,
+	},
+	{
+		Name: "c.Query 读查询 → c.QueryValue（只读 URL query，不合并表单）",
+		From: regexp.MustCompile(`\bc\.Query\(`),
+		To:   `c.QueryValue(`,
+	},
+	{
+		Name: "c.DefaultQuery → c.QueryDefault",
+		From: regexp.MustCompile(`\bc\.DefaultQuery\(`),
+		To:   `c.QueryDefault(`,
+	},
+	{
+		Name: "c.PostForm → c.PostFormValue（只读 body）",
+		From: regexp.MustCompile(`\bc\.PostForm\(`),
+		To:   `c.PostFormValue(`,
+	},
+	{
+		Name: "c.SetHeader(k, v) 写响应头 → c.SetHeader(k, v)（web 的 Header() 是读头集合）",
+		From: regexp.MustCompile(`\bc\.Header\(\s*"`),
+		To:   `c.SetHeader("`,
+	},
+	{
+		Name: "c1, _ := gin.CreateTestContext(w) → c1 := webtest.Context(nil, w)",
+		From: regexp.MustCompile(`(\w+), _ := gin\.CreateTestContext\(([^)\n]+)\)`),
+		To:   `$1 := webtest.Context(nil, $2)`,
+	},
+	{
+		Name: "gin.CreateTestContext(w) → webtest.Context(nil, w)",
+		From: regexp.MustCompile(`gin\.CreateTestContext\(([^)\n]+)\)`),
+		To:   `webtest.Context(nil, $1)`,
+	},
+	{
+		Name: "gin.SetMode(...) 整行删除（底座不读运行模式）",
+		From: regexp.MustCompile(`(?m)^[ \t]*gin\.SetMode\([^\n]*\)[ \t]*\n`),
+		To:   ``,
+	},
+	{
+		Name: "c.Request 取值 → c.Request()（web 的 Request 是方法）",
+		From: regexp.MustCompile(`\bc\.Request([\s,;)\]]|$)`),
+		To:   `c.Request()$1`,
+	},
+	{
+		Name: "c.Writer 取值 → c.Writer()（web 的 Writer 是方法）",
+		From: regexp.MustCompile(`\bc\.Writer([\s,;)\]]|$)`),
+		To:   `c.Writer()$1`,
 	},
 }
 
@@ -122,7 +177,7 @@ var manualItems = []ManualItem{
 		Why:     "绑定只走 pkg/binding / OnScene 三入口；直调 ShouldBind 在架构上已被禁止",
 	},
 	{
-		Name:    "gin.ResponseWriter",
+		Name:    "http.ResponseWriter",
 		Pattern: regexp.MustCompile(`\bgin\.ResponseWriter\b`),
 		Why:     "换成 http.ResponseWriter（需要读状态码时用 web.Ctx 的 Status()）",
 	},

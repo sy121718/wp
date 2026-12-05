@@ -16,9 +16,9 @@ func cfCreate(f *attrFixture, form url.Values) (*productdto.ProductResp, error) 
 
 func cfCreateWith(svc *productservice.Service, form url.Values) (*productdto.ProductResp, error) {
 	req := &productdto.CreateReq{
-		ProjectID:     form.Get("projectId"),
-		Name:          form.Get("name"),
-		Slug:          form.Get("slug"),
+		ProjectID:    form.Get("projectId"),
+		Name:         form.Get("name"),
+		Slug:         form.Get("slug"),
 		SKUCode:      form.Get("sku"),
 		ProductType:  form.Get("productType"),
 		AttributeIDs: form["attributeIds"],

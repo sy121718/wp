@@ -15,14 +15,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 var pageInternalCopyForms = map[string]bool{"系统内部错误，请稍后重试": true}
 
 var pageRequiredCopyForms = map[string]bool{
 	"MsgFieldNeed": true,
-	"必填字段不能为空":         true,
+	"必填字段不能为空":     true,
 }
 
 var pageI18nEmptyCopyForms = map[string]map[string]bool{
@@ -114,18 +114,17 @@ func TestAdminPageHandlersDoNotInlineErrorText(t *testing.T) {
 	}
 }
 
-func newAdminI18nWriteEngine() *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+func newAdminI18nWriteEngine() *web.Router {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { view.FailScene(c, "template", err) }))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.POST("/api/i18n/save", view.HTMLFragment, i18nhttp.NewHandle().I18nEntryWrite)
 	return engine
 }
 
-func postAdminI18nWrite(t *testing.T, engine *gin.Engine, body string) (int, string) {
+func postAdminI18nWrite(t *testing.T, engine *web.Router, body string) (int, string) {
 	t.Helper()
 	recorder, err := support.SendRequest(engine, support.RequestOptions{
 		Method:  http.MethodPost,

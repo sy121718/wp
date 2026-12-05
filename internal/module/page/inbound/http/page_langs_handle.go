@@ -4,26 +4,25 @@ import (
 	"context"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 	"net/http"
 )
 
-func (h *pagesAdminHandle) PageLangExclude(c *gin.Context) {
+func (h *pagesAdminHandle) PageLangExclude(c *web.Ctx) {
 	h.applyPageLangChange(c, false)
 }
 
-func (h *pagesAdminHandle) PageLangRestore(c *gin.Context) {
+func (h *pagesAdminHandle) PageLangRestore(c *web.Ctx) {
 	h.applyPageLangChange(c, true)
 }
 
-func (h *pagesAdminHandle) PageLangRepublish(c *gin.Context) {
+func (h *pagesAdminHandle) PageLangRepublish(c *web.Ctx) {
 	req, err := binding.ParseForm[pagedto.PageLangFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
@@ -34,7 +33,7 @@ func (h *pagesAdminHandle) PageLangRepublish(c *gin.Context) {
 	var errMsg, doneMsg pageMsg
 	if lang == "" {
 		errMsg = pageErrMsg(c, pageservice.ErrInvalidParam)
-	} else if rerr := h.republishLang(c.Request.Context(), pageID, lang); rerr != nil {
+	} else if rerr := h.republishLang(c.Request().Context(), pageID, lang); rerr != nil {
 		errMsg = pageErrMsg(c, rerr)
 	} else {
 		doneMsg = pageMsg{Key: pageenums.LangRepublished,
@@ -55,7 +54,7 @@ func (h *pagesAdminHandle) republishLang(ctx context.Context, pageID, lang strin
 	return err
 }
 
-func (h *pagesAdminHandle) applyPageLangChange(c *gin.Context, restore bool) {
+func (h *pagesAdminHandle) applyPageLangChange(c *web.Ctx, restore bool) {
 	req, err := binding.ParseForm[pagedto.PageLangFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
@@ -64,9 +63,9 @@ func (h *pagesAdminHandle) applyPageLangChange(c *gin.Context, restore bool) {
 	pageID := strings.TrimSpace(req.PageID)
 	lang := strings.TrimSpace(req.Lang)
 	if restore {
-		err = h.pages.RestorePageLang(c.Request.Context(), pageID, lang)
+		err = h.pages.RestorePageLang(c.Request().Context(), pageID, lang)
 	} else {
-		_, err = h.pages.ExcludePageLang(c.Request.Context(), pageID, lang)
+		_, err = h.pages.ExcludePageLang(c.Request().Context(), pageID, lang)
 	}
 	var errMsg, doneMsg pageMsg
 	if err != nil {
@@ -112,8 +111,8 @@ func (h *pagesAdminHandle) pageLangStatesOf(ctx context.Context, pageID string) 
 }
 
 // translationCenterFor 指向统一翻译中心里该页面该语种的编辑入口；工程从页面归属读，不走查询串。
-func (h *pagesAdminHandle) translationCenterFor(c *gin.Context, pageID, lang string) string {
-	projectID, err := h.pages.ProjectOfPage(c.Request.Context(), pageID)
+func (h *pagesAdminHandle) translationCenterFor(c *web.Ctx, pageID, lang string) string {
+	projectID, err := h.pages.ProjectOfPage(c.Request().Context(), pageID)
 	if err != nil {
 		projectID = ""
 	}

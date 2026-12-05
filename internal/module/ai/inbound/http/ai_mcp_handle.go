@@ -6,8 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aiservice "go_wp/internal/module/ai/service"
@@ -15,6 +13,7 @@ import (
 	"go_wp/pkg/mcp"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // McpPageTemplate 是 MCP 接入页的整页模板。
@@ -35,16 +34,16 @@ func NewMcpPageHandle(tokens *aiservice.AccessTokenService, registry *mcp.Regist
 }
 
 // Page 装配整页数据并渲染真实模板；列表读不出来就整页失败。
-func (h *McpPageHandle) Page(c *gin.Context) {
+func (h *McpPageHandle) Page(c *web.Ctx) {
 	h.render(c, false)
 }
 
 // MyPage 渲染当前登录人的访问令牌：不暴露全站接入开关与工具清单。
-func (h *McpPageHandle) MyPage(c *gin.Context) {
+func (h *McpPageHandle) MyPage(c *web.Ctx) {
 	h.render(c, true)
 }
 
-func (h *McpPageHandle) render(c *gin.Context, mineOnly bool) {
+func (h *McpPageHandle) render(c *web.Ctx, mineOnly bool) {
 	data := h.pageData(c, mineOnly)
 	if data == nil {
 		return
@@ -53,8 +52,8 @@ func (h *McpPageHandle) render(c *gin.Context, mineOnly bool) {
 }
 
 // pageData 只服务整页渲染。令牌的生成与撤销回 JSON 事实，不借这块数据拼一次性明文。
-func (h *McpPageHandle) pageData(c *gin.Context, mineOnly bool) *aidto.McpPageResp {
-	ctx := c.Request.Context()
+func (h *McpPageHandle) pageData(c *web.Ctx, mineOnly bool) *aidto.McpPageResp {
+	ctx := c.Request().Context()
 
 	tokens, err := h.tokens.List(ctx, &aidto.TokenListReq{All: !mineOnly, UserID: userID(c)})
 	if err != nil {
@@ -141,13 +140,13 @@ func (h *McpPageHandle) mcpEnabled(ctx context.Context) bool {
 }
 
 // mcpEndpointURL 按当前请求推出对外 MCP 端点地址。
-func mcpEndpointURL(c *gin.Context) string {
+func mcpEndpointURL(c *web.Ctx) string {
 	scheme := "http"
-	if c.Request.TLS != nil {
+	if c.Request().TLS != nil {
 		scheme = "https"
 	}
 	if proto := strings.TrimSpace(c.GetHeader("X-Forwarded-Proto")); proto != "" {
 		scheme = proto
 	}
-	return scheme + "://" + c.Request.Host + "/mcp"
+	return scheme + "://" + c.Request().Host + "/mcp"
 }

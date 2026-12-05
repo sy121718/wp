@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/net/html"
 
 	productcontract "go_wp/internal/module/product/contract"
@@ -145,8 +145,7 @@ func (s *tagHitsStub) ListTagProducts(context.Context, *productdto.ListTagProduc
 }
 func TestTagProductsAPIKeepsPaginationFacts(t *testing.T) {
 	want := &productdto.TagProductsListResp{TagID: "t1", TagName: "标签", Total: 45, Page: 2, PageSize: 20, Items: []*productdto.TagProductResp{{ID: "p1", Name: "商品"}}}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.GET("/api/product/tag/products", NewProductHandle(&tagHitsStub{resp: want}, productservice.DetailTemplateDeps{}, nil).ListTagProducts)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/product/tag/products?projectId=p1&id=t1&page=2&size=20", nil))
@@ -161,8 +160,7 @@ func TestTagProductsAPIKeepsPaginationFacts(t *testing.T) {
 	}
 }
 func TestTagProductsAPIFailureIsJSON(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.GET("/api/product/tag/products", NewProductHandle(&tagHitsStub{err: errors.New("SQLSTATE secret_table")}, productservice.DetailTemplateDeps{}, nil).ListTagProducts)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/product/tag/products?id=t1&projectId=p1", nil))

@@ -1,15 +1,15 @@
 package producthttp
 
 import (
-	"github.com/gin-gonic/gin"
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/web"
 	"strings"
 	"testing"
 )
 
 func TestCategoryDrawerRetainsMissingParent(t *testing.T) {
 	for _, parent := range []string{"p-missing", "c-parent", ""} {
-		body := renderAdminTemplate(t, "admin/product/components/product_category_form.html", gin.H{"Entity": &productdto.CategoryResp{ID: "c-child", Name: "衬衫", ParentID: parent}, "Project": "p1", "Categories": []*productdto.CategoryResp{{ID: "c-parent", Name: "服装", ProjectID: "p1"}}, "t": testTranslateFunc()})
+		body := renderAdminTemplate(t, "admin/product/components/product_category_form.html", map[string]any{"Entity": &productdto.CategoryResp{ID: "c-child", Name: "衬衫", ParentID: parent}, "Project": "p1", "Categories": []*productdto.CategoryResp{{ID: "c-parent", Name: "服装", ProjectID: "p1"}}, "t": testTranslateFunc()})
 		if !strings.Contains(body, `value="`+parent+`" selected`) {
 			t.Fatalf("当前父级丢失: %s", body)
 		}

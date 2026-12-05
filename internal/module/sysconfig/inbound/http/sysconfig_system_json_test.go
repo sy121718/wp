@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	sysconfigenums "go_wp/internal/module/sysconfig/enums"
@@ -17,6 +16,7 @@ import (
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type systemJSONStub struct {
@@ -44,7 +44,6 @@ func (s *systemJSONStub) SetGroups(ctx context.Context, req *sysconfigdto.SetGro
 	return []sysconfigdto.Group{{Key: "i18n", Version: 8}, {Key: "trade", Version: 10}}, s.saveErr
 }
 func TestSystemJSONAggregate(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	cases := []struct {
 		name, body       string
 		saveErr, dictErr error
@@ -62,11 +61,11 @@ func TestSystemJSONAggregate(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			stub := &systemJSONStub{saveErr: tc.saveErr, dictErr: tc.dictErr}
 			h := sysconfighttp.NewAdminHandle(stub)
-			engine := gin.New()
-			engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+			engine := web.New(nil)
+			engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 			engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 			engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-			engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Set("user_id", uint64(42)); c.Next() })
+			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", uint64(42)); c.Next() })
 			engine.POST("/api/sysconfig/system/save", pageview.HTMLFragment, h.APISystemSave)
 			req := httptest.NewRequest(http.MethodPost, "/api/sysconfig/system/save", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

@@ -3,11 +3,10 @@ package view
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
+	"go_wp/pkg/web"
 )
 
 // 后台页面渲染的公共事实在这里装配一次；应用只在装配期把请求事实的来源注入。
@@ -57,9 +56,9 @@ type AdminNavNode struct {
 // （权限按钮不可见、菜单为空），不会编造或回落到放行。
 type AdminPort struct {
 	// CSRFToken 返回本请求可用的 CSRF token；失败返回空串。
-	CSRFToken func(c *gin.Context) string
+	CSRFToken func(c *web.Ctx) string
 	// NavTree 返回本次请求已授权的菜单原始树。
-	NavTree func(c *gin.Context) []AdminNavNode
+	NavTree func(c *web.Ctx) []AdminNavNode
 }
 
 var adminPort AdminPort
@@ -68,7 +67,7 @@ var adminPort AdminPort
 func SetAdminPort(p AdminPort) { adminPort = p }
 
 // CSRF 返回本请求的 CSRF token；未装配端口时返回空串（模板输出空值，不报错）。
-func CSRF(c *gin.Context) string {
+func CSRF(c *web.Ctx) string {
 	if adminPort.CSRFToken == nil {
 		return ""
 	}
@@ -86,7 +85,7 @@ type Facts struct {
 }
 
 // PageFacts 返回本次请求的取词函数、CSRF 与权限集合。
-func PageFacts(c *gin.Context) Facts {
+func PageFacts(c *web.Ctx) Facts {
 	f := Facts{
 		T:            ScopeTranslate(c),
 		CSRFToken:    CSRF(c),
@@ -109,9 +108,9 @@ func PageFacts(c *gin.Context) Facts {
 }
 
 // PreparePage 把请求级公共事实注入渲染数据（整页与片段共用同一份事实）。
-func PreparePage(c *gin.Context, data gin.H) gin.H {
+func PreparePage(c *web.Ctx, data map[string]any) map[string]any {
 	if data == nil {
-		data = gin.H{}
+		data = map[string]any{}
 	}
 	data = InjectScope(c, data)
 	data["csrf_token"] = CSRF(c)
@@ -134,8 +133,8 @@ func PreparePage(c *gin.Context, data gin.H) gin.H {
 
 	// 导航事实的类型属于引擎适配层：根包只把投影结果原样交给模板。
 	data["NavItems"] = ScopeNavItems(adminNavTree(c))
-	if c.Request != nil && c.Request.URL != nil {
-		data["NavCurrentPath"] = c.Request.URL.Path
+	if c.Request() != nil && c.Request().URL != nil {
+		data["NavCurrentPath"] = c.Request().URL.Path
 	} else {
 		data["NavCurrentPath"] = ""
 	}
@@ -146,7 +145,7 @@ func PreparePage(c *gin.Context, data gin.H) gin.H {
 }
 
 // currentUser 只搬会话中间件已经写入的身份事实，不查库、不取词。
-func currentUser(c *gin.Context) CurrentUser {
+func currentUser(c *web.Ctx) CurrentUser {
 	return CurrentUser{
 		Username: contextString(c, UserNameKey),
 		Name:     contextString(c, UserDisplayNameKey),
@@ -155,7 +154,7 @@ func currentUser(c *gin.Context) CurrentUser {
 	}
 }
 
-func contextString(c *gin.Context, key string) string {
+func contextString(c *web.Ctx, key string) string {
 	v, ok := c.Get(key)
 	if !ok {
 		return ""
@@ -165,31 +164,31 @@ func contextString(c *gin.Context, key string) string {
 }
 
 // PrepareBare 只注入取词作用域（不带权限、菜单与侧栏事实），供独立片段使用。
-func PrepareBare(c *gin.Context, data gin.H) gin.H {
+func PrepareBare(c *web.Ctx, data map[string]any) map[string]any {
 	return InjectScope(c, data)
 }
 
 // ViewMap 把视图对象投影成渲染数据。
-func ViewMap(v any) gin.H {
-	return gin.H(MapOf(v))
+func ViewMap(v any) map[string]any {
+	return MapOf(v)
 }
 
 // RenderPage 是整页渲染的统一入口：视图结果的状态与 no-store 语义在这里生效。
-func RenderPage(c *gin.Context, tpl string, data any) {
+func RenderPage(c *web.Ctx, tpl string, data any) {
 	status := http.StatusOK
 	if r, ok := data.(Result); ok {
 		if s := r.PageStatus(); s > 0 {
 			status = s
 		}
 		if r.PageNoStore() {
-			c.Header("Cache-Control", "no-store")
+			c.SetHeader("Cache-Control", "no-store")
 		}
 	}
 	c.HTML(status, tpl, prepareView(c, data))
 }
 
 // RenderBare 渲染不带页面壳的独立视图。
-func RenderBare(c *gin.Context, tpl string, data any) {
+func RenderBare(c *web.Ctx, tpl string, data any) {
 	c.HTML(http.StatusOK, tpl, PrepareBare(c, ViewMap(data)))
 }
 
@@ -197,45 +196,44 @@ func RenderBare(c *gin.Context, tpl string, data any) {
 //
 // 片段与整页共用同一份请求事实：模板里的 .csrf_token / .PermSet / .Buttons
 // 在两种出口下都必须存在，否则片段会静默渲染成空。
-func RenderFragment(c *gin.Context, tpl string, data any) {
+func RenderFragment(c *web.Ctx, tpl string, data any) {
 	c.HTML(http.StatusOK, tpl, prepareView(c, data))
 }
 
 // RenderFragmentStatus 是明确失败片段的渲染入口：状态码由调用方给出（4xx），
 // 数据仍是业务事实、由模板取词。它与 RenderFragment 共用同一份请求事实注入，
 // 区别只在状态码 —— c.Status 会被随后的 c.HTML(200) 覆盖，必须在这里给。
-func RenderFragmentStatus(c *gin.Context, status int, tpl string, data any) {
+func RenderFragmentStatus(c *web.Ctx, status int, tpl string, data any) {
 	c.HTML(status, tpl, prepareView(c, data))
 }
 
 // RenderFailure 只传失败事实给 Jet；错误模板不依赖登录态、菜单或业务查询。
-func RenderFailure(c *gin.Context, status int, scene string, err error) {
-	if c.Writer.Written() {
+func RenderFailure(c *web.Ctx, status int, scene string, err error) {
+	if c.Written() {
 		return
 	}
 	AttachScope(c)
 	data := ScopeFailureData(status, ScopeFactOf(c, scene, err), err)
-	c.Header("Cache-Control", "no-store")
+	c.SetHeader("Cache-Control", "no-store")
 	tpl := "admin/errors/page.html"
 	if IsFragment(c) {
 		tpl = "admin/errors/failure.html"
 	}
 	c.HTML(status, tpl, data)
-	if !c.Writer.Written() {
+	if !c.Written() {
 		// 错误模板自身失败：不递归、不改回 JSON；浏览器基座负责空响应的通用反馈。
-		c.Header("Content-Type", "text/html; charset=utf-8")
-		c.Status(http.StatusInternalServerError)
-		c.Writer.WriteHeaderNow()
+		c.SetHeader("Content-Type", "text/html; charset=utf-8")
+		c.WriteHeader(http.StatusInternalServerError)
 	}
 }
 
-func prepareView(c *gin.Context, data any) gin.H {
+func prepareView(c *web.Ctx, data any) map[string]any {
 	out := PreparePage(c, ViewMap(data))
 	AttachPagination(out, data)
 	return out
 }
 
-func adminNavTree(c *gin.Context) []AdminNavNode {
+func adminNavTree(c *web.Ctx) []AdminNavNode {
 	if adminPort.NavTree != nil {
 		return adminPort.NavTree(c)
 	}
@@ -258,8 +256,8 @@ func AdminNavNodeFrom(id uint64, title, titleKey, path, icon string, hidden bool
 	}
 }
 
-func sidebarPinned(c *gin.Context) bool {
-	if c.Request == nil {
+func sidebarPinned(c *web.Ctx) bool {
+	if c.Request() == nil {
 		return false
 	}
 	v, _ := c.Cookie(SidebarCookiePinned)
@@ -270,12 +268,12 @@ func sidebarPinned(c *gin.Context) bool {
 type ErrFact = facing.Fact
 
 // PageErrorFact 返回本次请求的错误事实（直连请求级取词作用域）。
-func PageErrorFact(c *gin.Context, scene string, err error) ErrFact {
+func PageErrorFact(c *web.Ctx, scene string, err error) ErrFact {
 	return ScopeFactOf(c, scene, err)
 }
 
 // PageErrorFactQuiet 返回错误事实，但不按场景记日志。
-func PageErrorFactQuiet(_ *gin.Context, _ string, err error) ErrFact {
+func PageErrorFactQuiet(_ *web.Ctx, _ string, err error) ErrFact {
 	if err == nil {
 		return ErrFact{}
 	}
@@ -286,7 +284,7 @@ func PageErrorFactQuiet(_ *gin.Context, _ string, err error) ErrFact {
 }
 
 // ErrorFactText 按请求语言取词后返回错误文案。
-func ErrorFactText(c *gin.Context, fact ErrFact) string {
+func ErrorFactText(c *web.Ctx, fact ErrFact) string {
 	if fact.Key == "" {
 		return ""
 	}
@@ -309,7 +307,7 @@ func InternalMsg() facing.Msg {
 
 // AttachPaginationFacts 把计算好的分页事实放进渲染数据；
 // path 非空时按筛选条件重建基础链接。
-func AttachPaginationFacts(data gin.H, path string, filters map[string]string, p pagination.Page) gin.H {
+func AttachPaginationFacts(data map[string]any, path string, filters map[string]string, p pagination.Page) map[string]any {
 	if data == nil {
 		return data
 	}
@@ -339,13 +337,13 @@ const SuccessTemplate = "admin/partials/write_success.html"
 // 它不接模板名、业务 data、实体 ID、HTML、URL 或导航配置；
 // 成功后刷新 / 关闭 / 导航由发起页面声明、共享前端基座执行。
 func NewSuccessWriter() SuccessWriter {
-	return func(c *gin.Context, fact SuccessFact) {
+	return func(c *web.Ctx, fact SuccessFact) {
 		if c == nil {
 			return
 		}
 		AttachScope(c)
-		c.Header("Cache-Control", "no-store")
-		c.HTML(http.StatusOK, SuccessTemplate, gin.H{
+		c.SetHeader("Cache-Control", "no-store")
+		c.HTML(http.StatusOK, SuccessTemplate, map[string]any{
 			"HasSuccessMessage": fact.Key != "" || fact.Fallback != "",
 			"SuccessKey":        fact.Key,
 			"SuccessFallback":   fact.Fallback,
@@ -355,6 +353,6 @@ func NewSuccessWriter() SuccessWriter {
 }
 
 // WriteSuccess 兼容既有的直写调用点，统一走同一提示组件。
-func WriteSuccess(c *gin.Context) {
+func WriteSuccess(c *web.Ctx) {
 	SuccessWith(c, SuccessFact{})
 }

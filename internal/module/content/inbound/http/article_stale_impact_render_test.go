@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestArticlesListRenderWithStaleImpactPages(t *testing.T) {
@@ -37,11 +37,11 @@ func TestArticlesListRenderWithStaleImpactPages(t *testing.T) {
 }
 
 func TestArticleStaleDrawerRendersRows(t *testing.T) {
-	data := gin.H{
-		"Rows": []gin.H{
+	data := map[string]any{
+		"Rows": []map[string]any{
 
-			{"ID": "pg1", "Path": "/zh/stale-only-page", "ProjectName": "站点", "Published": true, "RebuildFailure": gin.H{}},
-			{"ID": "pg2", "Path": "/never-live", "ProjectName": "站点", "Published": false, "RebuildFailure": gin.H{}},
+			{"ID": "pg1", "Path": "/zh/stale-only-page", "ProjectName": "站点", "Published": true, "RebuildFailure": map[string]any{}},
+			{"ID": "pg2", "Path": "/never-live", "ProjectName": "站点", "Published": false, "RebuildFailure": map[string]any{}},
 		},
 		"Total": 2, "Truncated": false, "Limit": 8, "MultiProject": false,
 	}

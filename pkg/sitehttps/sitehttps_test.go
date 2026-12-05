@@ -1,10 +1,11 @@
 package sitehttps
 
 import (
+	mw "go_wp/pkg/middleware"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 )
 
 func newViper(t *testing.T, settings map[string]any) *viper.Viper {
@@ -22,12 +23,10 @@ func TestEnabledWithoutConfigFallsBackToGinMode(t *testing.T) {
 	t.Cleanup(ResetForTest)
 
 	ResetForTest()
-	gin.SetMode(gin.TestMode)
 	if Enabled() {
 		t.Fatal("测试模式下配置未注入，不应下发带 Secure 的 cookie")
 	}
 
-	gin.SetMode(gin.ReleaseMode)
 	if !Enabled() {
 		t.Fatal("release 模式下配置未注入，应带 Secure（fail-closed）")
 	}
@@ -46,7 +45,7 @@ func TestEnabled(t *testing.T) {
 
 			name:   "配置未注入时退回 gin 模式",
 			nilCfg: true,
-			want:   gin.Mode() == gin.ReleaseMode,
+			want:   !mw.DevMode(),
 		},
 		{
 			name:     "release 且未显式配置 → true",

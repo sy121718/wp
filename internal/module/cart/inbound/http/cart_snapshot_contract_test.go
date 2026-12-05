@@ -10,7 +10,7 @@ import (
 	cartdto "go_wp/internal/module/cart/dto"
 	json "go_wp/pkg/jsonx"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type zeroPriceCartReader struct{ cartcontract.CartService }
@@ -20,7 +20,7 @@ func (zeroPriceCartReader) View(context.Context, *cartdto.CartViewReq) (*cartdto
 }
 
 func TestCartSnapshotHTTPKeepsUnknownStockAndZeroPrice(t *testing.T) {
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.GET("/cart", NewCartPublicHandle(zeroPriceCartReader{}).View)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/cart?projectId=00000000-0000-4000-8000-000000000001", nil))

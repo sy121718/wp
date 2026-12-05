@@ -7,15 +7,14 @@ import (
 	"runtime"
 	"slices"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 )
 
 // FailureWriter 将失败交给已声明协议的出口；模板与取词由装配方负责。
-type FailureWriter func(c *gin.Context, status int, scene string, err error)
+type FailureWriter func(c *web.Ctx, status int, scene string, err error)
 
 const (
 	ctxFailureWriter  = "view.failure.writer"
@@ -24,10 +23,10 @@ const (
 )
 
 // HTMLPage 在路由注册处声明完整 HTML 页面，不根据请求头切换协议。
-func HTMLPage(c *gin.Context) { c.Next() }
+func HTMLPage(c *web.Ctx) { c.Next() }
 
 // HTMLFragment 在路由注册处声明局部 HTML，失败响应不携带整页壳。
-func HTMLFragment(c *gin.Context) { c.Next() }
+func HTMLFragment(c *web.Ctx) { c.Next() }
 
 var (
 	htmlPageHandler     = runtime.FuncForPC(reflect.ValueOf(HTMLPage).Pointer()).Name()
@@ -37,8 +36,8 @@ var (
 // FailureMiddleware 必须装在可能提前拒绝的中间件之前。
 // Gin 匹配路由后才执行中间件，HandlerNames 包含尚未执行的完整处理链，
 // 从端点向外找，最近的显式声明覆盖父组默认，不依赖路径或客户端协商。
-func FailureMiddleware(write FailureWriter) gin.HandlerFunc {
-	return func(c *gin.Context) {
+func FailureMiddleware(write FailureWriter) web.Middleware {
+	return func(c *web.Ctx) {
 		for _, name := range slices.Backward(c.HandlerNames()) {
 			if name == htmlPageHandler || name == htmlFragmentHandler {
 				c.Set(ctxFailureWriter, write)
@@ -51,11 +50,11 @@ func FailureMiddleware(write FailureWriter) gin.HandlerFunc {
 }
 
 // IsFragment 返回路由声明的局部响应类型，不读取 HX-Request 或 Accept。
-func IsFragment(c *gin.Context) bool { return c.GetBool(ctxFragment) }
+func IsFragment(c *web.Ctx) bool { return c.GetBool(ctxFragment) }
 
 // FailStatus 保留显式 HTTP 状态，按路由职责选择 HTML 或数据 JSON 失败出口。
-func FailStatus(c *gin.Context, status int, scene string, err error) {
-	if errors.Is(err, response.ErrHandled) || c.Writer.Written() || c.GetBool(ctxFailureWritten) {
+func FailStatus(c *web.Ctx, status int, scene string, err error) {
+	if errors.Is(err, response.ErrHandled) || c.Written() || c.GetBool(ctxFailureWritten) {
 		return
 	}
 	c.Set(ctxFailureWritten, true)

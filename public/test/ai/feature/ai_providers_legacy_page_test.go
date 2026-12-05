@@ -25,21 +25,20 @@ import (
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // newLegacyProvidersEngine 挂上真实的会话页 handle —— 老地址复用同一个渲染函数。
-func newLegacyProvidersEngine(t *testing.T) *gin.Engine {
+func newLegacyProvidersEngine(t *testing.T) *web.Router {
 	t.Helper()
 	svc, db := newAIProviderService(t)
 	sess := aiservice.NewSessionService(db, nil, nil, nil, nil, nil)
 	sessionPage := aihttp.NewSessionPageHandle(sess, svc)
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 页面渲染要语言与取词函数；生产上由 assembly 的 AttachScope 中间件提供。
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		// 生产链上这两样都由中间件提供：语言/取词作用域，与权限位集合。
 		text.AttachScope(c)
 		c.Set(adminctx.PermSetKey, map[string]bool{

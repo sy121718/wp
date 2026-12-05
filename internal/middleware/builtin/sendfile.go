@@ -4,7 +4,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type sfWriterOnly struct{ io.Writer }
@@ -25,29 +25,29 @@ func sfZeroCopyTarget(w http.ResponseWriter) io.ReaderFrom {
 	return nil
 }
 
-func sfForward(inner gin.ResponseWriter, r io.Reader) (int64, error) {
+func sfForward(inner http.ResponseWriter, r io.Reader) (int64, error) {
 	if rf := sfZeroCopyTarget(inner); rf != nil {
 		return rf.ReadFrom(r)
 	}
 	return io.Copy(sfWriterOnly{inner}, r)
 }
 
-func sfCommitHeader(w gin.ResponseWriter) {
-	w.Flush()
+func sfCommitHeader(w http.ResponseWriter) {
+	_ = web.Flush(w)
 }
 
 type sendfileWriter struct {
-	gin.ResponseWriter
+	http.ResponseWriter
 
 	zc io.ReaderFrom
 }
 
 var (
-	_ gin.ResponseWriter = (*sendfileWriter)(nil)
-	_ io.ReaderFrom      = (*sendfileWriter)(nil)
+	_ http.ResponseWriter = (*sendfileWriter)(nil)
+	_ io.ReaderFrom       = (*sendfileWriter)(nil)
 )
 
-func newSendfileWriter(w gin.ResponseWriter) *sendfileWriter {
+func newSendfileWriter(w http.ResponseWriter) *sendfileWriter {
 	return &sendfileWriter{ResponseWriter: w, zc: sfZeroCopyTarget(w)}
 }
 

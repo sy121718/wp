@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	"go_wp/internal/module/project/service"
@@ -19,6 +17,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/reqparams"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // panelOption 是主题字段候选表的内部条目（值 + 中文标签），只用于构造视图。
@@ -331,7 +330,7 @@ type themeSettingsJSON struct {
 	SlotTemplates    map[string]string `json:"slotTemplates,omitempty"`
 }
 
-func (h *themeAdminHandle) ThemeSettings(c *gin.Context) {
+func (h *themeAdminHandle) ThemeSettings(c *web.Ctx) {
 	query, err := binding.ParseQuery[projectdto.ThemeSettingsQuery](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
@@ -352,8 +351,8 @@ func (h *themeAdminHandle) ThemeSettings(c *gin.Context) {
 	pageview.RenderPage(c, ThemeSettingsPageTemplate, data)
 }
 
-func (h *themeAdminHandle) loadThemeSettings(c *gin.Context, themeID string) *themeSettingsData {
-	ctx := c.Request.Context()
+func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) *themeSettingsData {
+	ctx := c.Request().Context()
 	theme, err := h.projects.GetTheme(ctx, themeID)
 	if err != nil || theme == nil {
 		return nil
@@ -423,14 +422,14 @@ func (h *themeAdminHandle) loadThemeSettings(c *gin.Context, themeID string) *th
 	return data
 }
 
-func (h *themeAdminHandle) SaveThemeSettings(c *gin.Context) {
+func (h *themeAdminHandle) SaveThemeSettings(c *web.Ctx) {
 	form, err := binding.ParseForm[projectdto.ThemeSettingsFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
 		return
 	}
 	id := strings.TrimSpace(form.ID)
-	settings, err := projectservice.SaveThemeForm(c.Request.Context(), h.projects, id, form)
+	settings, err := projectservice.SaveThemeForm(c.Request().Context(), h.projects, id, form)
 	if err != nil {
 		h.renderThemeSaveFailure(c, id, settings, err)
 		return
@@ -438,7 +437,7 @@ func (h *themeAdminHandle) SaveThemeSettings(c *gin.Context) {
 	h.renderThemeSaveResult(c, h.refreshThemePages(c, id, settings))
 }
 
-func (h *themeAdminHandle) renderThemeSaveFailure(c *gin.Context, id string, settings json.RawMessage, err error) {
+func (h *themeAdminHandle) renderThemeSaveFailure(c *web.Ctx, id string, settings json.RawMessage, err error) {
 	if id == "" {
 		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"), themesBack(c), themesBackMsg)
 		return
@@ -463,7 +462,7 @@ func (h *themeAdminHandle) renderThemeSaveFailure(c *gin.Context, id string, set
 	}
 }
 
-func (h *themeAdminHandle) renderThemeSaveResult(c *gin.Context, refreshStatus int) {
+func (h *themeAdminHandle) renderThemeSaveResult(c *web.Ctx, refreshStatus int) {
 	back := themeSettingsBack(c)
 	if refreshStatus != 0 {
 		projectJump(c, false, projectMsgOf(projectenums.MsgThemeSettingsRefreshFailed,
@@ -482,7 +481,7 @@ func (h *themeAdminHandle) renderThemeSaveResult(c *gin.Context, refreshStatus i
 //
 // 以前这里无条件重渲整页且不给状态码：HTMX 拿到整页 HTML 被判非法响应，
 // 非 HTMX 拿到 200 的「失败页」，两边都不是「受控 4xx + 保留输入」。
-func themeSettingsFailPage(c *gin.Context, data *themeSettingsData, status int, msg projectMsg, fieldErr error, echoSettings json.RawMessage) {
+func themeSettingsFailPage(c *web.Ctx, data *themeSettingsData, status int, msg projectMsg, fieldErr error, echoSettings json.RawMessage) {
 	if reqparams.IsHXRequest(c) {
 		pageview.FailStatus(c, status, "project", facing.NewMessage(msg.Key, msg.Fallback))
 		return
@@ -502,9 +501,9 @@ func themeSettingsFailPage(c *gin.Context, data *themeSettingsData, status int, 
 
 // themeSettingsEchoForm 是保存失败后的就地回显：它只决定页面上显示什么，
 // 不参与落库，因此仍按原始表单区分「键缺失」与「提交了空串」（前者保留库里值）。
-func themeSettingsEchoForm(c *gin.Context, data *themeSettingsData) {
-	_ = c.Request.ParseForm()
-	values := c.Request.PostForm
+func themeSettingsEchoForm(c *web.Ctx, data *themeSettingsData) {
+	_ = c.Request().ParseForm()
+	values := c.Request().PostForm
 	data.Groups = themeSettingsEchoGroups(values, data.Groups)
 	// 回显只决定页面显示、不落库：values.Get 对缺失返回空串，与本函数只用值归并的语义一致。
 	sentinel := values.Get("structureTemplateFields")

@@ -64,14 +64,15 @@ test('令牌就绪后才能提交，重新读取不轮换正在使用的请求�
  e.window.WPSiteSession={csrfToken:'ready'};e.views.cartState(root,snapshot());assert.equal(key.value,'generated-request');assert.equal(button.disabled,false);
  key.value='already-entered';e.views.cartState(root,snapshot());assert.equal(key.value,'already-entered');
 });
-test('仅本表单的新鲜 Jet 回执可完成结算，同一工程的购物车和数量才刷新',async()=>{
+test('仅本表单的新鲜 Jet 回执可完成结算，只刷新同一工程的购物车读取方',async()=>{
  const e=env(),fields=node(),qty=node(),result={childElementCount:0,hidden:true},source=node({'data-project-id':'a'}),form=formNode({'data-cart-operation':'checkout'});
  form.closest=()=>source;form.matches=s=>s==='form[data-cart-operation]';form.querySelector=s=>({'[data-cart-result]':result,'[data-component-part="checkout"]':fields,'.sky-cart-qty-input':qty})[s];
- const readers=[['a','cart'],['a','cartCount'],['a','cartState'],['b','cart']].map(([project,view])=>node({'data-project-id':project,'data-site-view':view}));e.document.querySelectorAll=()=>readers;
+ const [cart,count,state,otherCart,otherState]=[['a','cart'],['a','cartCount'],['a','cartState'],['b','cart'],['b','cartState']].map(([project,view])=>node({'data-project-id':project,'data-site-view':view}));
+ e.document.querySelectorAll=selector=>selector==='[data-site-cart][data-site-read]'?[cart,count,state,otherCart,otherState]:[];
  const success=()=>e.events['write:success']({target:form});success();assert.equal(fields.disabled,false);
  const receipt=node({'data-cart-receipt':'quantity'});receipt.matches=()=>true;result.childElementCount=1;result.firstElementChild=receipt;success();assert.equal(e.actions.length,0);
  receipt.setAttribute('data-cart-receipt','checkout');success();success();await new Promise(setImmediate);
- assert.equal(fields.disabled,true);assert.equal(fields.hidden,true);assert.equal(result.hidden,false);assert.deepEqual(e.refreshed,readers.slice(0,2));assert.deepEqual(e.actions,[{form,key:'success'}]);
+ assert.equal(fields.disabled,true);assert.equal(fields.hidden,true);assert.equal(result.hidden,false);assert.deepEqual(e.refreshed,[cart,count,state]);assert.deepEqual(e.actions,[{form,key:'success'}]);
 });
 test('数量回执只确认发起表单提交时的值，不冲掉等待期间新编辑的数量',()=>{
  const e=env(),input=node({'data-cart-dirty':''}),receipt=node({'data-cart-receipt':'quantity'}),source=node({'data-project-id':'p'}),form=formNode({'data-cart-operation':'quantity'});

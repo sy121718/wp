@@ -9,12 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/web"
 )
 
 // TestAdminI18nRealBrowser 使用真实页面、会话、CSRF、权限、词库和 HTMX 验证词条交互。
@@ -27,7 +26,7 @@ func TestAdminI18nRealBrowser(t *testing.T) {
 	if _, err := pkgcasbin.GetEnforcer().AddPolicy(fix.userID, "/api/i18n/list", http.MethodGet, "i18n:view"); err != nil {
 		t.Fatal(err)
 	}
-	pages := fix.engine.Group("/admin", builtin.SessionAuthMiddleware(), func(c *gin.Context) {
+	pages := fix.engine.Group("/admin", builtin.SessionAuthMiddleware(), func(c *web.Ctx) {
 		c.Set("button_set", map[string]bool{"i18n.manage": true})
 		c.Next()
 	})

@@ -6,11 +6,11 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/view"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func SessionAuthMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
+func SessionAuthMiddleware() web.Middleware {
+	return func(c *web.Ctx) {
 		cs, err := auth.GetCookieSession(c)
 		if err != nil || cs == nil || cs.SessionID == "" {
 			if err != nil {
@@ -21,7 +21,7 @@ func SessionAuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		session, failKey, verr := auth.VerifyCookieSession(c.Request.Context(), cs)
+		session, failKey, verr := auth.VerifyCookieSession(c.Request().Context(), cs)
 		if verr != nil {
 			respondAuthFailure(c, enums.ErrAuthUnavailable)
 			c.Abort()
@@ -50,13 +50,13 @@ func SessionAuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		if err := auth.RefreshOnline(c.Request.Context(), session.ID, 0); err != nil {
+		if err := auth.RefreshOnline(c.Request().Context(), session.ID, 0); err != nil {
 			logger.Scene("middleware").With("err", err).Warn("刷新在线心跳失败")
 		}
 	}
 }
 
-func respondAuthFailure(c *gin.Context, key string) {
-	c.Header("Cache-Control", "no-store")
+func respondAuthFailure(c *web.Ctx, key string) {
+	c.SetHeader("Cache-Control", "no-store")
 	view.FailScene(c, "middleware", enums.AuthError(key))
 }

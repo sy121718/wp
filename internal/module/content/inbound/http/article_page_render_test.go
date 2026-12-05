@@ -11,17 +11,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/pagination"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
-func articleLayoutData(anyView any) gin.H {
+func articleLayoutData(anyView any) map[string]any {
 	lang := "zh-CN"
 	base := pageview.ViewMap(anyView)
 	base["csrf_token"] = "test-token"
@@ -34,15 +33,14 @@ func articleLayoutData(anyView any) gin.H {
 	return base
 }
 
-func renderAdminTemplate(t *testing.T, name string, data gin.H) string {
+func renderAdminTemplate(t *testing.T, name string, data map[string]any) string {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.GET("/page", func(c *gin.Context) { c.HTML(http.StatusOK, name, data) })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.GET("/page", func(c *web.Ctx) { c.HTML(http.StatusOK, name, data) })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/page", nil))
 	if rec.Code != http.StatusOK {
@@ -98,11 +96,10 @@ func (s *articleSearchContentStub) ListPage(_ context.Context, req *contentdto.L
 }
 
 func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	contents := &articleSearchContentStub{total: 2}
 	h := &articlePageHandle{contents: contents}
 	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), h.ArticlesPage)
@@ -132,10 +129,9 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 }
 
 func TestArticlesPageKeywordNoMatches(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	contents := &articleSearchContentStub{total: 0}
 	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&articlePageHandle{contents: contents}).ArticlesPage)
 
@@ -285,7 +281,7 @@ func TestArticleScoreFragmentRenders(t *testing.T) {
 	}, "/blog/x", "zh-CN")
 
 	body := renderAdminTemplate(t, "fragments/seo_score",
-		gin.H{"Score": score, "t": func(_, fallback string) string { return fallback }})
+		map[string]any{"Score": score, "t": func(_, fallback string) string { return fallback }})
 	if !strings.Contains(body, "SEO 评分（0-100）") {
 		t.Errorf("评分片段未渲染出总分块：%s", body[:min(len(body), 200)])
 	}
@@ -314,10 +310,9 @@ func firstArticleBody(data *contentdto.ArticleEditPageResp) string {
 }
 
 func TestArticleScorePanelRendersFragment(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	h := &articlePageHandle{}
 	engine.POST("/admin/articles/score", pageview.Slot(SeoScoreFragmentTemplate, pageview.RenderBare), h.ArticleScorePanel)
@@ -348,7 +343,7 @@ func TestArticleScorePanelRendersFragment(t *testing.T) {
 func TestArticleSeoDrawerFragmentRenders(t *testing.T) {
 	score := scoreView{OK: true, Total: 56, Grade: "D",
 		SerpTitle: "标题", SerpURL: "/blog/hello-world", SerpDesc: "描述"}
-	body := renderAdminTemplate(t, "admin/content/drawers/article_seo_drawer.html", gin.H{
+	body := renderAdminTemplate(t, "admin/content/drawers/article_seo_drawer.html", map[string]any{
 		"Score": score, "IsNew": false,
 		"t": func(_, fallback string) string { return fallback },
 	})

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
+	"go_wp/pkg/web"
 )
 
 type editorBindingPages struct {
@@ -42,7 +42,6 @@ func (s *editorBindingPages) PublishAllLanguages(_ context.Context, req *pagedto
 
 // TestPageEditorJSONBinding 只核原生绑定边界，不替代真实保存、构建和发布链路。
 func TestPageEditorJSONBinding(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	for _, tc := range []struct {
 		name, path, body, called string
 	}{
@@ -54,7 +53,7 @@ func TestPageEditorJSONBinding(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &editorBindingPages{}
 			h := NewHandle(svc)
-			router := gin.New()
+			router := web.New(nil)
 			router.POST("/draft", h.SaveDraft)
 			router.POST("/build", h.Build)
 			router.POST("/publish", h.Publish)
@@ -94,7 +93,7 @@ func TestPageEditorJSONBinding(t *testing.T) {
 			t.Run(path+"/"+tc.name, func(t *testing.T) {
 				svc := &editorBindingPages{}
 				h := NewHandle(svc)
-				router := gin.New()
+				router := web.New(nil)
 				router.POST("/draft", h.SaveDraft)
 				router.POST("/build", h.Build)
 				router.POST("/publish", h.Publish)

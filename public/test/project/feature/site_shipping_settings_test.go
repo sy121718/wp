@@ -17,12 +17,11 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func newSiteShippingEnv(t *testing.T) (*gin.Engine, *projectservice.Service, string) {
+func newSiteShippingEnv(t *testing.T) (*web.Router, *projectservice.Service, string) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	db := support.NewMigratedPGTestDB(t)
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "运费测试站点"})
@@ -30,20 +29,20 @@ func newSiteShippingEnv(t *testing.T) (*gin.Engine, *projectservice.Service, str
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 	handle := projecthttp.NewSiteSettingsAdminHandle(projects, nil, nil)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 与生产装配一致：请求级取词作用域与统一成功出口由应用装一次。
 	// FailureWriter 就是出口本身：这里不能再调 FailStatus（会命中重入保护直接返回）。
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/settings", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SiteSettings)
 	// 与生产注册一致：写入口声明 HTML 片段协议，失败走共享失败出口而不是 JSON。
 	router.POST("/admin/settings/save", pageview.HTMLFragment, handle.SaveSiteSettings)
 	return router, projects, project.ID
 }
 
-func submitShippingSettings(t *testing.T, router *gin.Engine, projectID string, extra map[string]string) *httptest.ResponseRecorder {
+func submitShippingSettings(t *testing.T, router *web.Router, projectID string, extra map[string]string) *httptest.ResponseRecorder {
 	t.Helper()
 	form := url.Values{"projectId": {projectID}, "name": {"运费测试站点"}}
 	for k, v := range extra {

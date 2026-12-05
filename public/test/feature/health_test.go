@@ -8,7 +8,7 @@ import (
 	"go_wp/pkg/response"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestLivezSuccess(t *testing.T) {
@@ -145,9 +145,9 @@ func TestSessionAuthMiddlewareAbortsOnMissingSession(t *testing.T) {
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		UseDefaultRoute: false,
 		InitComponents:  false,
-		RouteRegistrar: func(engine *gin.Engine) {
-			engine.GET("/protected", builtin.SessionAuthMiddleware(), func(c *gin.Context) {
-				response.Success(c, gin.H{"reached": true})
+		RouteRegistrar: func(engine *web.Router) {
+			engine.GET("/protected", builtin.SessionAuthMiddleware(), func(c *web.Ctx) {
+				response.Success(c, map[string]any{"reached": true})
 			})
 		},
 	})
@@ -190,9 +190,9 @@ func TestSessionAuthMiddlewareReturnsUnauthorizedOnInvalidSession(t *testing.T) 
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		UseDefaultRoute: false,
 		InitComponents:  false,
-		RouteRegistrar: func(engine *gin.Engine) {
-			engine.GET("/protected", builtin.SessionAuthMiddleware(), func(c *gin.Context) {
-				response.Success(c, gin.H{"reached": true})
+		RouteRegistrar: func(engine *web.Router) {
+			engine.GET("/protected", builtin.SessionAuthMiddleware(), func(c *web.Ctx) {
+				response.Success(c, map[string]any{"reached": true})
 			})
 		},
 	})
@@ -238,9 +238,9 @@ func TestCasbinMiddlewareAbortsOnMissingUserContext(t *testing.T) {
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		UseDefaultRoute: false,
 		InitComponents:  false,
-		RouteRegistrar: func(engine *gin.Engine) {
-			engine.GET("/casbin-protected", builtin.CasbinMiddleware(), func(c *gin.Context) {
-				response.Success(c, gin.H{"reached": true})
+		RouteRegistrar: func(engine *web.Router) {
+			engine.GET("/casbin-protected", builtin.CasbinMiddleware(), func(c *web.Ctx) {
+				response.Success(c, map[string]any{"reached": true})
 			})
 		},
 	})

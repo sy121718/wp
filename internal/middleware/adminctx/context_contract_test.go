@@ -6,9 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	admindto "go_wp/internal/module/admin/dto"
+	"go_wp/pkg/web"
 )
 
 type contextKeyAuthzStub struct{}
@@ -40,17 +39,16 @@ func (contextKeyAuthzStub) BuildAuthorizedTree(context.Context, []string) ([]adm
 }
 
 func TestAdminctxMiddlewareWritesTheKeysThisPackageNames(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	var captured *gin.Context
-	r := gin.New()
-	r.Use(func(c *gin.Context) {
+	var captured *web.Ctx
+	r := web.New(nil)
+	r.Use(func(c *web.Ctx) {
 		c.Set("user_id", int64(7))
 		c.Next()
 	})
 	r.Use(PermContextMiddleware(contextKeyAuthzStub{}))
-	r.GET("/admin/pages", func(c *gin.Context) {
+	r.GET("/admin/pages", func(c *web.Ctx) {
 		captured = c
-		c.Status(http.StatusNoContent)
+		c.WriteHeader(http.StatusNoContent)
 	})
 	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
 	if captured == nil {

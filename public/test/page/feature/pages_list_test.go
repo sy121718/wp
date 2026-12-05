@@ -10,16 +10,15 @@ import (
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestPagesListTemplate(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	now := time.Now()
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.GET("/admin/pages", func(c *gin.Context) {
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.GET("/admin/pages", func(c *web.Ctx) {
 		c.HTML(http.StatusOK, "admin/page/pages", map[string]any{
 
 			"title": "页面管理", "menu": "pages", "t": templates.TranslateFunc("en-US"),

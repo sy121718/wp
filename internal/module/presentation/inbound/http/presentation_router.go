@@ -1,8 +1,6 @@
 package presentationhttp
 
 import (
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
@@ -18,6 +16,7 @@ import (
 	"go_wp/pkg/publish"
 	"go_wp/pkg/readyz"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // RegisterPresentationBacklog 把实例的待收敛回执观测交给 /readyz；没有实现就留告警。
@@ -65,7 +64,7 @@ type PresentationDeps struct {
 
 	// SiteMiddleware 是站点访客面（/api/site/form）的中间件链：访客身份、CSRF。
 	// 由组合根给出（与 orders 的 PublicMiddleware 同模式）；为空不挂站点面。
-	SiteMiddleware []gin.HandlerFunc
+	SiteMiddleware []web.Middleware
 
 	// SiteFormPepper 是站点表单提交的来源 IP 哈希盐（与 analytics 口径一致）。
 	SiteFormPepper string
@@ -77,7 +76,7 @@ type PresentationModule struct {
 
 	core           *appcore.Core
 	tasks          []lifecycle.BackgroundTask
-	siteMiddleware []gin.HandlerFunc
+	siteMiddleware []web.Middleware
 	siteFormPepper string
 }
 

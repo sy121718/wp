@@ -5,8 +5,6 @@ import (
 	"encoding/hex"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
 	usercontract "go_wp/internal/module/user/contract"
@@ -14,16 +12,17 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // PublicList 返回指定实体已过审的公开评论列表（访客只读接口）。
-func (h *Handle) PublicList(c *gin.Context) {
+func (h *Handle) PublicList(c *web.Ctx) {
 	req, err := binding.ParseQuery[commentdto.ListReq](c)
 	if err != nil {
 		pageview.FailParam(c, "comment")
 		return
 	}
-	res, err := h.svc.ListApproved(c.Request.Context(), req)
+	res, err := h.svc.ListApproved(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "comment", err)
 		return
@@ -32,13 +31,13 @@ func (h *Handle) PublicList(c *gin.Context) {
 }
 
 // PublicSubmit 接收已登录访客提交的评论（需携带访客会话与 CSRF 令牌）。
-func (h *Handle) PublicSubmit(c *gin.Context) {
+func (h *Handle) PublicSubmit(c *web.Ctx) {
 	req, err := binding.ParseJSON[commentdto.PublicSubmitReq](c)
 	if err != nil {
 		pageview.FailStatus(c, 400, "comment", facing.New(commentenums.ErrInvalidParam))
 		return
 	}
-	res, err := h.svc.Submit(c.Request.Context(), buildPublicSubmitReq(c, req))
+	res, err := h.svc.Submit(c.Request().Context(), buildPublicSubmitReq(c, req))
 	if err != nil {
 		pageview.FailScene(c, "comment", err)
 		return
@@ -46,7 +45,7 @@ func (h *Handle) PublicSubmit(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func buildPublicSubmitReq(c *gin.Context, req *commentdto.PublicSubmitReq) *commentdto.SubmitReq {
+func buildPublicSubmitReq(c *web.Ctx, req *commentdto.PublicSubmitReq) *commentdto.SubmitReq {
 	var visitorID uint64
 	if raw, exists := c.Get(usercontract.VisitorContextKey); exists {
 		if id, ok := raw.(uint64); ok && id != 0 {

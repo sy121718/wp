@@ -14,10 +14,10 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/appcore"
 	paymenthttp "go_wp/internal/module/payment/inbound/http"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/web"
 	"strconv"
 	"strings"
 	"sync"
@@ -135,7 +135,7 @@ func TestPaymentExternalReportLandsOrderAndFeeOnce(t *testing.T) {
 		header.Set("Authorization", "placeholder-sensitive")
 		return &outbound.RawWebhookReq{Direction: "external_report", Body: payload, Header: header}
 	}
-	engine := gin.New()
+	engine := web.New(nil)
 	module := paymenthttp.PaymentModule{Service: s, Deps: paymenthttp.PaymentDeps{Core: &appcore.Core{Platform: &platform.Platform{Router: engine}}}}
 	module.Setup()
 	report := func(raw *outbound.RawWebhookReq) *httptest.ResponseRecorder {

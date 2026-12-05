@@ -4,8 +4,6 @@ import (
 	"context"
 	"go_wp/internal/module/product/outbound/mailcard"
 
-	"github.com/gin-gonic/gin"
-
 	carthttp "go_wp/internal/module/cart/inbound/http"
 	correctionhttp "go_wp/internal/module/correction/inbound/http"
 	fxcontract "go_wp/internal/module/fx/contract"
@@ -25,6 +23,7 @@ import (
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
 	purchasemediaatt "go_wp/internal/module/purchase/outbound/mediaatt"
 	userhttp "go_wp/internal/module/user/inbound/http"
+	"go_wp/pkg/web"
 )
 
 func (a *assembly) installCommerce(w *moduleWiring) {
@@ -88,7 +87,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 			}
 			return int(res.Alert), nil
 		},
-		PublicMiddleware: []gin.HandlerFunc{
+		PublicMiddleware: []web.Middleware{
 			userhttp.VisitorIdentityMiddleware(users),
 			userhttp.VisitorCSRFMiddleware(),
 		},
@@ -131,7 +130,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Availability:   products,
 		Membership:     members,
 		ShippingPolicy: projects,
-		PublicMiddleware: []gin.HandlerFunc{
+		PublicMiddleware: []web.Middleware{
 			userhttp.VisitorIdentityMiddleware(users),
 			userhttp.VisitorCSRFMiddleware(),
 		},

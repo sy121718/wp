@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/web"
 )
 
 type uploadBindingMedia struct {
@@ -42,7 +42,6 @@ func (s *uploadBindingMedia) Upload(_ context.Context, file *multipart.FileHeade
 
 // TestMediaUploadMultipartBinding 只核上传绑定与错误透传，不替代存储持久化验收。
 func TestMediaUploadMultipartBinding(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	for _, tc := range []struct {
 		name, category string
 		err            error
@@ -72,7 +71,7 @@ func TestMediaUploadMultipartBinding(t *testing.T) {
 				t.Fatal(err)
 			}
 			svc := &uploadBindingMedia{err: tc.err}
-			router := gin.New()
+			router := web.New(nil)
 			router.POST("/upload", NewHandle(svc).Upload)
 			req := httptest.NewRequest(http.MethodPost, "/upload?category_id=99", &body)
 			req.Header.Set("Content-Type", writer.FormDataContentType())
@@ -98,7 +97,7 @@ func TestMediaUploadMultipartBinding(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &uploadBindingMedia{}
-			router := gin.New()
+			router := web.New(nil)
 			router.POST("/upload", NewHandle(svc).Upload)
 			req := httptest.NewRequest(http.MethodPost, "/upload?file=sample&category_id=99", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", tc.contentType)

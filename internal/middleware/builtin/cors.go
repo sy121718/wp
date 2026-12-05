@@ -6,8 +6,8 @@ import (
 
 	appconfig "go_wp/config"
 	"go_wp/pkg/logger"
-
-	"github.com/gin-gonic/gin"
+	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/web"
 )
 
 const corsAllowedOriginsKey = "server.cors_allowed_origins"
@@ -33,7 +33,7 @@ func defaultCORSConfig() CORSConfig {
 	}
 }
 
-func CORS(cfg ...CORSConfig) gin.HandlerFunc {
+func CORS(cfg ...CORSConfig) web.Middleware {
 	config := defaultCORSConfig()
 	if len(cfg) > 0 {
 		if origins := cfg[0].AllowedOrigins; origins != nil {
@@ -58,7 +58,7 @@ func CORS(cfg ...CORSConfig) gin.HandlerFunc {
 	}
 
 	allowAny := len(config.AllowedOrigins) == 0
-	reflectInDev := allowAny && gin.Mode() != gin.ReleaseMode
+	reflectInDev := allowAny && mw.DevMode()
 	if allowAny {
 		if reflectInDev {
 			logger.Scene("middleware").Warn("CORS 未配置白名单（server.cors_allowed_origins 为空），debug/test 模式回退为反射任意 Origin + Allow-Credentials，生产环境必须配置白名单")
@@ -67,10 +67,10 @@ func CORS(cfg ...CORSConfig) gin.HandlerFunc {
 		}
 	}
 
-	return func(c *gin.Context) {
-		origin := c.Request.Header.Get("Origin")
+	return func(c *web.Ctx) {
+		origin := c.Request().Header.Get("Origin")
 
-		if c.Request.Method == http.MethodOptions {
+		if c.Request().Method == http.MethodOptions {
 			if origin != "" && originAllowedByPolicy(origin, config.AllowedOrigins, allowAny, reflectInDev) {
 				setCORSHeaders(c, origin, config)
 			}
@@ -98,12 +98,12 @@ func originAllowedByPolicy(origin string, allowedOrigins []string, allowAny, ref
 	return originAllowed(origin, allowedOrigins)
 }
 
-func setCORSHeaders(c *gin.Context, origin string, config CORSConfig) {
-	c.Header("Access-Control-Allow-Origin", origin)
-	c.Header("Access-Control-Allow-Methods", strings.Join(config.AllowedMethods, ", "))
-	c.Header("Access-Control-Allow-Headers", strings.Join(config.AllowedHeaders, ", "))
-	c.Header("Access-Control-Allow-Credentials", "true")
-	c.Header("Access-Control-Max-Age", "86400")
+func setCORSHeaders(c *web.Ctx, origin string, config CORSConfig) {
+	c.SetHeader("Access-Control-Allow-Origin", origin)
+	c.SetHeader("Access-Control-Allow-Methods", strings.Join(config.AllowedMethods, ", "))
+	c.SetHeader("Access-Control-Allow-Headers", strings.Join(config.AllowedHeaders, ", "))
+	c.SetHeader("Access-Control-Allow-Credentials", "true")
+	c.SetHeader("Access-Control-Max-Age", "86400")
 }
 
 func originAllowed(origin string, allowedOrigins []string) bool {

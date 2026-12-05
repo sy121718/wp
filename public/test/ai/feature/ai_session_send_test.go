@@ -12,7 +12,7 @@ import (
 
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/pkg/i18n"
@@ -84,15 +84,14 @@ const sessionSendUserID int64 = 1
 
 func serveSessionSend(t *testing.T, h *aihttp.SessionHandle, target, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Set("user_id", sessionSendUserID)
 		c.Next()
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.POST("/api/ai/session/send", h.Send)
 	req := httptest.NewRequest(http.MethodPost, target, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -196,9 +195,8 @@ func TestAISessionSendWritesCallLog(t *testing.T) {
 
 func serveSessionsPage(t *testing.T, ph *aihttp.SessionPageHandle) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.Use(func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.Use(func(c *web.Ctx) {
 		c.Set("user_id", sessionSendUserID)
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"ai:provider_list": true, "ai:session_list": true, "ai:chat": true,
@@ -209,8 +207,8 @@ func serveSessionsPage(t *testing.T, ph *aihttp.SessionPageHandle) *httptest.Res
 
 		c.Next()
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/ai/sessions", pageview.Slot(aihttp.SessionsPageTemplate, pageview.RenderPage), ph.SessionsPage)
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/ai/sessions", nil)

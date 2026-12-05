@@ -68,11 +68,9 @@ func TestRouterPathNormalizationKeepsTrailingSlash(t *testing.T) {
 func TestRouterGroupPrefixAndMiddlewareInheritance(t *testing.T) {
 	var order []string
 	mark := func(name string) Middleware {
-		return func(next Handler) Handler {
-			return func(c *Ctx) Result {
-				order = append(order, name)
-				return next(c)
-			}
+		return func(c *Ctx) {
+			order = append(order, name)
+			c.Next()
 		}
 	}
 	r := New(nil)
@@ -97,8 +95,8 @@ func TestRouterGroupPrefixAndMiddlewareInheritance(t *testing.T) {
 
 func TestRouterErrorFollowsDeclaredProtocol(t *testing.T) {
 	r := New(nil)
-	deny := func(Handler) Handler {
-		return func(*Ctx) Result { return Err(http.StatusForbidden, "没有权限") }
+	deny := func(c *Ctx) {
+		c.AbortWith(Err(http.StatusForbidden, "没有权限"))
 	}
 	r.Group("/admin", deny).GET("/page", func(c *Ctx) Result { return OK("never") })
 

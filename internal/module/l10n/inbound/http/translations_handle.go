@@ -7,8 +7,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	l10ndto "go_wp/internal/module/l10n/dto"
 	l10nservice "go_wp/internal/module/l10n/service"
@@ -17,6 +15,7 @@ import (
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -41,7 +40,7 @@ type Handle struct {
 }
 
 // TranslationsPage 渲染实体列表与完成度。
-func (h *Handle) TranslationsPage(c *gin.Context) {
+func (h *Handle) TranslationsPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[l10ndto.ListReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
@@ -56,7 +55,7 @@ func (h *Handle) TranslationsPage(c *gin.Context) {
 }
 
 // TranslationsListJSON 是列表的数据出口（MCP/外部消费者）。
-func (h *Handle) TranslationsListJSON(c *gin.Context) {
+func (h *Handle) TranslationsListJSON(c *web.Ctx) {
 	req, err := binding.ParseQuery[l10ndto.ListReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
@@ -71,7 +70,7 @@ func (h *Handle) TranslationsListJSON(c *gin.Context) {
 }
 
 // TranslationsEditorPage 渲染某实体某语种的槽位对照工作台。
-func (h *Handle) TranslationsEditorPage(c *gin.Context) {
+func (h *Handle) TranslationsEditorPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[l10ndto.ListReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
@@ -86,7 +85,7 @@ func (h *Handle) TranslationsEditorPage(c *gin.Context) {
 }
 
 // TranslationsSlotList 是工作台的局部片段出口（保存后原地刷新）。
-func (h *Handle) TranslationsSlotList(c *gin.Context) {
+func (h *Handle) TranslationsSlotList(c *web.Ctx) {
 	req, err := binding.ParseQuery[l10ndto.ListReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
@@ -102,8 +101,8 @@ func (h *Handle) TranslationsSlotList(c *gin.Context) {
 
 // TranslationsWrite 是槽位写入口：mode=draft 存草稿，mode=approve 存并审核生效，
 // action=clear 回退主语言，action=tm 套用翻译记忆。全部走同一份写入服务。
-func (h *Handle) TranslationsWrite(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) TranslationsWrite(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[l10ndto.SlotReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
@@ -113,7 +112,7 @@ func (h *Handle) TranslationsWrite(c *gin.Context) {
 }
 
 // writeSlot 落一次槽位写入并回刷整块槽位区。
-func (h *Handle) writeSlot(c *gin.Context, req l10ndto.SlotReq) {
+func (h *Handle) writeSlot(c *web.Ctx, req l10ndto.SlotReq) {
 	if err := h.applySlot(c, req); err != nil {
 		h.fail(c, err)
 		return
@@ -127,8 +126,8 @@ func (h *Handle) writeSlot(c *gin.Context, req l10ndto.SlotReq) {
 }
 
 // applySlot 按 action 选择写入语义：清空、套用记忆、保存并审核、存草稿。
-func (h *Handle) applySlot(c *gin.Context, req l10ndto.SlotReq) error {
-	ctx := c.Request.Context()
+func (h *Handle) applySlot(c *web.Ctx, req l10ndto.SlotReq) error {
+	ctx := c.Request().Context()
 	switch strings.TrimSpace(req.Action) {
 	case "clear":
 		return h.svc.RestoreDefault(ctx, req.ProjectID, req.EntityType, req.EntityID, req.SlotPath, req.Lang)
@@ -172,7 +171,7 @@ func listReqOf(req l10ndto.SlotReq) l10ndto.ListReq {
 }
 
 // TranslationsExport 以一个实体为范围导出译文：json 保留结构，csv 只给槽位与文本。
-func (h *Handle) TranslationsExport(c *gin.Context) {
+func (h *Handle) TranslationsExport(c *web.Ctx) {
 	req, err := binding.ParseQuery[l10ndto.ListReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
@@ -181,7 +180,7 @@ func (h *Handle) TranslationsExport(c *gin.Context) {
 	h.writeExport(c, *req)
 }
 
-func (h *Handle) writeExport(c *gin.Context, req l10ndto.ListReq) {
+func (h *Handle) writeExport(c *web.Ctx, req l10ndto.ListReq) {
 	data, err := h.editorData(c, req)
 	if err != nil {
 		h.fail(c, err)
@@ -211,8 +210,8 @@ func exportCSV(data l10ndto.EditorPageView) string {
 }
 
 // TranslationsImport 导入 JSON/CSV 槽位译文；每行写草稿，失败立即中止并回滚已写行。
-func (h *Handle) TranslationsImport(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) TranslationsImport(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[l10ndto.ImportReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
@@ -221,7 +220,7 @@ func (h *Handle) TranslationsImport(c *gin.Context) {
 	h.writeImport(c, *req)
 }
 
-func (h *Handle) writeImport(c *gin.Context, req l10ndto.ImportReq) {
+func (h *Handle) writeImport(c *web.Ctx, req l10ndto.ImportReq) {
 	pairs, err := parseImport(strings.TrimSpace(req.Format), req.Payload)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
@@ -236,8 +235,8 @@ func (h *Handle) writeImport(c *gin.Context, req l10ndto.ImportReq) {
 }
 
 // saveImportedSlots 逐条写草稿；任一条失败即中止，已写行由 service 事务边界决定。
-func (h *Handle) saveImportedSlots(c *gin.Context, req l10ndto.ImportReq, pairs []importPair) (int, error) {
-	ctx := c.Request.Context()
+func (h *Handle) saveImportedSlots(c *web.Ctx, req l10ndto.ImportReq, pairs []importPair) (int, error) {
+	ctx := c.Request().Context()
 	written := 0
 	for _, pair := range pairs {
 		if _, err := h.svc.SaveDraft(ctx, l10nservice.DraftInput{
@@ -252,12 +251,12 @@ func (h *Handle) saveImportedSlots(c *gin.Context, req l10ndto.ImportReq, pairs 
 	return written, nil
 }
 
-func (h *Handle) listData(c *gin.Context, req l10ndto.ListReq) (l10ndto.ListPageView, error) {
-	ctx := c.Request.Context()
+func (h *Handle) listData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.ListPageView, error) {
+	ctx := c.Request().Context()
 	out := l10ndto.ListPageView{
 		ProjectID: req.ProjectID, EntityType: req.EntityType, Lang: req.Lang,
 		Keyword: req.Keyword, Sync: req.Sync, Draft: req.Draft,
-		ReqPath: c.Request.URL.Path,
+		ReqPath: c.Request().URL.Path,
 	}
 	projects, err := h.projectOptions(ctx)
 	if err != nil {
@@ -334,8 +333,8 @@ func entityRowViews(items []l10nservice.EntityListItem) []l10ndto.EntityRowView 
 	return rows
 }
 
-func (h *Handle) editorData(c *gin.Context, req l10ndto.ListReq) (l10ndto.EditorPageView, error) {
-	ctx := c.Request.Context()
+func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorPageView, error) {
+	ctx := c.Request().Context()
 	out := l10ndto.EditorPageView{ProjectID: req.ProjectID, EntityType: req.EntityType, Lang: req.Lang}
 	langs, err := h.langOptions(ctx, req.ProjectID)
 	if err != nil {
@@ -417,7 +416,7 @@ func (h *Handle) availableTypes() []string {
 	return out
 }
 
-func (h *Handle) fail(c *gin.Context, err error) {
+func (h *Handle) fail(c *web.Ctx, err error) {
 	status := http.StatusInternalServerError
 	switch {
 	case errors.Is(err, l10n.ErrInvalidKey), errors.Is(err, l10nservice.ErrInvalidSlug),
@@ -431,18 +430,18 @@ func (h *Handle) fail(c *gin.Context, err error) {
 	view.FailStatus(c, status, translationErrScene, err)
 }
 
-func (h *Handle) failJSON(c *gin.Context, err error) {
+func (h *Handle) failJSON(c *web.Ctx, err error) {
 	h.fail(c, err)
 }
 
-func (h *Handle) attachment(c *gin.Context, prefix, ext, body string) {
-	c.Header("Content-Type", "text/csv; charset=utf-8")
-	c.Header("Content-Disposition", "attachment; filename="+prefix+"localization."+ext)
+func (h *Handle) attachment(c *web.Ctx, prefix, ext, body string) {
+	c.SetHeader("Content-Type", "text/csv; charset=utf-8")
+	c.SetHeader("Content-Disposition", "attachment; filename="+prefix+"localization."+ext)
 	c.String(http.StatusOK, body)
 }
 
-func (h *Handle) attachmentJSON(c *gin.Context, payload any) {
-	c.Header("Content-Disposition", "attachment; filename=localization.json")
+func (h *Handle) attachmentJSON(c *web.Ctx, payload any) {
+	c.SetHeader("Content-Disposition", "attachment; filename=localization.json")
 	response.Success(c, payload)
 }
 

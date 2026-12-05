@@ -115,10 +115,10 @@ func TestDividerInsetTranslationLandsInInset(t *testing.T) {
 	}
 	snap := publish.NewL10nSnapshot([]publish.L10nRow{{
 		EntityType: l10n.EntityPage, EntityID: "p1",
-		SlotPath:  l10n.JoinPath("node", "d1", "inset/text"),
-		Lang:      "en-US",
-		FieldKind: string(l10n.KindText),
-		Text:      "Or",
+		SlotPath:   l10n.JoinPath("node", "d1", "inset/text"),
+		Lang:       "en-US",
+		FieldKind:  string(l10n.KindText),
+		Text:       "Or",
 		SourceHash: hash,
 	}})
 	c, err := compile(t, page, builder.WithLanguage("en-US"),

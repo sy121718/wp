@@ -1,6 +1,7 @@
 package templates
 
 import (
+	"go_wp/pkg/web/webtest"
 	"io"
 	"maps"
 	"net/http/httptest"
@@ -8,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	jet "go_wp/pkg/view/engine"
+	"go_wp/pkg/web"
 
 	cartdto "go_wp/internal/module/cart/dto"
 	maildto "go_wp/internal/module/mail/dto"
@@ -41,8 +42,8 @@ func CheckReleaseTemplateFieldsForKnownViews(t *testing.T, releaseViews []Releas
 	}
 	checker := jettest.New(jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".html"}))
 	jetpkg.InstallRenderScope()
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest("GET", "/admin/pages", nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest("GET", "/admin/pages", nil))
 	jetpkg.AttachScope(c)
 	page := func(v any) map[string]any {
 		data := view.PreparePage(c, view.ViewMap(v))
@@ -149,8 +150,8 @@ func TestReturnWarehouseFieldRenameIsCaughtWithEmptyWarehouses(t *testing.T) {
 		t.Fatal(err)
 	}
 	checker := jettest.New(jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".html"}))
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest("GET", "/admin/returns/action", nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest("GET", "/admin/returns/action", nil))
 	jetpkg.InstallRenderScope()
 	jetpkg.AttachScope(c)
 	data := view.PreparePage(c, view.ViewMap(&orderdto.ReturnActionPageResp{}))

@@ -11,29 +11,28 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	maildto "go_wp/internal/module/mail/dto"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 	"golang.org/x/net/html"
 )
 
-func newMailPaginationRouter(t *testing.T, f *mailFixture) *gin.Engine {
+func newMailPaginationRouter(t *testing.T, f *mailFixture) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Next()
-		for _, ge := range c.Errors {
+		for _, ge := range c.Errors() {
 			t.Logf("gin 渲染错误: %v", ge.Err)
 		}
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewMailPageHandle(f.svc)
 	engine.GET("/admin/mail",
 		pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), h.MailPage)
@@ -46,7 +45,7 @@ func newMailPaginationRouter(t *testing.T, f *mailFixture) *gin.Engine {
 	return engine
 }
 
-func mailGet(t *testing.T, engine *gin.Engine, path string) string {
+func mailGet(t *testing.T, engine *web.Router, path string) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))

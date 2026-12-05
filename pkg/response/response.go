@@ -11,7 +11,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/sitehttps"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 var ErrHandled = errors.New("response already written")
@@ -22,7 +22,7 @@ type Response struct {
 	Data    interface{} `json:"data,omitempty"`
 }
 
-func Success(c *gin.Context, data ...interface{}) {
+func Success(c *web.Ctx, data ...interface{}) {
 	var responseData interface{}
 	if len(data) > 0 {
 		responseData = data[0]
@@ -35,7 +35,7 @@ func Success(c *gin.Context, data ...interface{}) {
 	})
 }
 
-func SuccessWithMessage(c *gin.Context, message string, data ...interface{}) {
+func SuccessWithMessage(c *web.Ctx, message string, data ...interface{}) {
 	var responseData interface{}
 	if len(data) > 0 {
 		responseData = data[0]
@@ -48,14 +48,14 @@ func SuccessWithMessage(c *gin.Context, message string, data ...interface{}) {
 	})
 }
 
-func ErrorWithMessage(c *gin.Context, code int, message string) {
+func ErrorWithMessage(c *web.Ctx, code int, message string) {
 	writeResponse(c, code, Response{
 		Code:    code,
 		Message: translate(c, message),
 	})
 }
 
-func ErrorWithData(c *gin.Context, code int, message string, data interface{}) {
+func ErrorWithData(c *web.Ctx, code int, message string, data interface{}) {
 	writeResponse(c, code, Response{
 		Code:    code,
 		Message: translate(c, message),
@@ -63,7 +63,7 @@ func ErrorWithData(c *gin.Context, code int, message string, data interface{}) {
 	})
 }
 
-func ErrorInternal(c *gin.Context, scene string, err error) {
+func ErrorInternal(c *web.Ctx, scene string, err error) {
 	if err != nil {
 		if scene == "" {
 			scene = "http"
@@ -77,7 +77,7 @@ func IsBusinessError(err error) bool {
 	return facing.IsBusinessError(err)
 }
 
-func ErrorAuto(c *gin.Context, code int, scene string, err error) {
+func ErrorAuto(c *web.Ctx, code int, scene string, err error) {
 	var bodyLimit *http.MaxBytesError
 	if errors.As(err, &bodyLimit) {
 		code = http.StatusRequestEntityTooLarge
@@ -89,7 +89,7 @@ func ErrorAuto(c *gin.Context, code int, scene string, err error) {
 		data, hasData := blockedDataOf(c, scene, err)
 		if details := errorDetailsOf(fact.Tail); len(details) > 0 {
 			if data == nil {
-				data = gin.H{}
+				data = map[string]any{}
 			}
 			data["details"] = details
 			hasData = true
@@ -125,29 +125,29 @@ func ErrorStatus(err error) int {
 	return http.StatusInternalServerError
 }
 
-func ErrorStatusAuto(c *gin.Context, scene string, err error) {
+func ErrorStatusAuto(c *web.Ctx, scene string, err error) {
 	ErrorAuto(c, ErrorStatus(err), scene, err)
 }
 
-func blockedDataOf(c *gin.Context, scene string, err error) (gin.H, bool) {
+func blockedDataOf(c *web.Ctx, scene string, err error) (map[string]any, bool) {
 	var blocked facing.BlockedError
 	if !errors.As(err, &blocked) {
 		return nil, false
 	}
 	items := blocked.BlockedItems()
-	rows := make([]gin.H, 0, len(items))
+	rows := make([]map[string]any, 0, len(items))
 	for _, it := range items {
-		rows = append(rows, gin.H{
+		rows = append(rows, map[string]any{
 			"id":        it.ID,
 			"name":      it.Name,
 			"reasonKey": it.ReasonKey,
 			"message":   blockItemText(c, scene, it),
 		})
 	}
-	return gin.H{"items": rows}, true
+	return map[string]any{"items": rows}, true
 }
 
-func businessText(c *gin.Context, scene string, fact facing.Fact) string {
+func businessText(c *web.Ctx, scene string, fact facing.Fact) string {
 	out := translate(c, fact.Key)
 	if out == fact.Key {
 		if fact.Fallback != "" && fact.Fallback != fact.Key {
@@ -164,11 +164,11 @@ func businessText(c *gin.Context, scene string, fact facing.Fact) string {
 }
 
 // blockItemText 复用 businessText：主错误与拒绝回执的行都只走这一条取词出口。
-func blockItemText(c *gin.Context, scene string, it facing.BlockedItem) string {
+func blockItemText(c *web.Ctx, scene string, it facing.BlockedItem) string {
 	return businessText(c, scene, facing.Fact{Key: it.ReasonKey, Fallback: it.Fallback, Business: true})
 }
 
-func MessageOf(c *gin.Context, scene string, err error) string {
+func MessageOf(c *web.Ctx, scene string, err error) string {
 	if err == nil {
 		return ""
 	}
@@ -183,7 +183,7 @@ func MessageOf(c *gin.Context, scene string, err error) string {
 	return translate(c, InternalKey)
 }
 
-func ParamError(c *gin.Context, msg ...string) {
+func ParamError(c *web.Ctx, msg ...string) {
 	message := enums.ErrInvalidParams
 	if len(msg) > 0 {
 		message = msg[0]
@@ -192,7 +192,7 @@ func ParamError(c *gin.Context, msg ...string) {
 	ErrorWithMessage(c, http.StatusBadRequest, message)
 }
 
-func NotFound(c *gin.Context, msg ...string) {
+func NotFound(c *web.Ctx, msg ...string) {
 	message := enums.ErrNotFound
 	if len(msg) > 0 {
 		message = msg[0]
@@ -201,7 +201,7 @@ func NotFound(c *gin.Context, msg ...string) {
 	ErrorWithMessage(c, http.StatusNotFound, message)
 }
 
-func TranslateMessage(c *gin.Context, message string) string {
+func TranslateMessage(c *web.Ctx, message string) string {
 	return translate(c, message)
 }
 
@@ -209,7 +209,7 @@ const LangCookieName = "lang"
 
 const langCookieMaxAge = 365 * 24 * 60 * 60
 
-func RequestLanguage(c *gin.Context) string {
+func RequestLanguage(c *web.Ctx) string {
 	return requestLanguage(c)
 }
 
@@ -221,12 +221,12 @@ func NormalizeLang(raw string) (string, bool) {
 	return fallback, false
 }
 
-func SetLangCookie(c *gin.Context, lang string) {
+func SetLangCookie(c *web.Ctx, lang string) {
 	if c == nil {
 		return
 	}
 
-	http.SetCookie(c.Writer, &http.Cookie{
+	http.SetCookie(c.Writer(), &http.Cookie{
 		Name:     LangCookieName,
 		Value:    lang,
 		Path:     "/",
@@ -237,7 +237,7 @@ func SetLangCookie(c *gin.Context, lang string) {
 	})
 }
 
-func requestLanguage(c *gin.Context) string {
+func requestLanguage(c *web.Ctx) string {
 	fallback := i18n.GetDefaultLang()
 
 	if c == nil {
@@ -250,7 +250,7 @@ func requestLanguage(c *gin.Context) string {
 		}
 	}
 
-	if lang := strings.TrimSpace(c.Query("lang")); lang != "" {
+	if lang := strings.TrimSpace(c.QueryValue("lang")); lang != "" {
 		return normalizeLang(lang, fallback)
 	}
 
@@ -285,7 +285,7 @@ func normalizeLang(raw, fallback string) string {
 	}
 }
 
-func translate(c *gin.Context, message string) string {
+func translate(c *web.Ctx, message string) string {
 	if text, ok := translateKnown(c, message); ok {
 		return text
 	}
@@ -295,7 +295,7 @@ func translate(c *gin.Context, message string) string {
 	return message
 }
 
-func translateKnown(c *gin.Context, message string) (string, bool) {
+func translateKnown(c *web.Ctx, message string) (string, bool) {
 	lang := requestLanguage(c)
 
 	if text := i18n.GetText(message, lang); text != message {

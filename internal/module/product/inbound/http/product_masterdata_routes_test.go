@@ -4,14 +4,13 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // TestProductMasterDataPageRoutesAreRegistered 固定商品主数据四类页面的新建 / 编辑路由：
 // 列表模板直接链接这些地址，漏挂会在运行期变成 404。
 func TestProductMasterDataPageRoutesAreRegistered(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
+	r := web.New(nil)
 	pages := r.Group("/admin")
 	handle := &ProductPageHandle{}
 

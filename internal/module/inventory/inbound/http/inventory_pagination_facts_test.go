@@ -2,16 +2,16 @@ package inventoryhttp
 
 import (
 	"context"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	inventorydto "go_wp/internal/module/inventory/dto"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/web"
 )
 
 func paginationNavOf(body string) string {
@@ -91,15 +91,14 @@ func TestInventoryMovementsPaginationFactsWiring(t *testing.T) {
 	}
 }
 
-func inventoryFactsMapper(t *testing.T, target string) (*gin.Context, *httptest.ResponseRecorder) {
+func inventoryFactsMapper(t *testing.T, target string) (*web.Ctx, *httptest.ResponseRecorder) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	rec := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(rec)
-	c.Request = httptest.NewRequest(http.MethodGet, target, nil)
+	c := webtest.Context(nil, rec)
+	c.SetRequest(httptest.NewRequest(http.MethodGet, target, nil))
 	return c, rec
 }
-func mustGinContext(t *testing.T, target string) *gin.Context {
+func mustGinContext(t *testing.T, target string) *web.Ctx {
 	t.Helper()
 	c, _ := inventoryFactsMapper(t, target)
 	return c

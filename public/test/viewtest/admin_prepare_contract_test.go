@@ -2,27 +2,26 @@ package viewtest
 
 import (
 	jetpkg "go_wp/pkg/view/jet"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/pkg/safepath"
 	view "go_wp/pkg/view"
+	"go_wp/pkg/web"
 
 	admindto "go_wp/internal/module/admin/dto"
 )
 
-func newPrepareContext(t *testing.T, target string, cookieName, cookieValue string) *gin.Context {
+func newPrepareContext(t *testing.T, target string, cookieName, cookieValue string) *web.Ctx {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodGet, target, nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodGet, target, nil))
 	if cookieName != "" {
-		c.Request.AddCookie(&http.Cookie{Name: cookieName, Value: cookieValue})
+		c.Request().AddCookie(&http.Cookie{Name: cookieName, Value: cookieValue})
 	}
 	return c
 }
@@ -46,7 +45,7 @@ func TestPrepareReadsAdminctxKeys(t *testing.T) {
 	c.Set(adminctx.ButtonsKey, map[string]bool{"product.create": true})
 	c.Set(view.NavTreeKey, contractNavTreeNodes())
 
-	data := view.PreparePage(c, gin.H{"title": "admin.products.title"})
+	data := view.PreparePage(c, map[string]any{"title": "admin.products.title"})
 
 	perms, ok := data["PermSet"].(map[string]bool)
 	if !ok || !perms["product.list"] {
@@ -123,7 +122,7 @@ func TestPrepareReadsSidebarPinCookieByWireName(t *testing.T) {
 
 func TestPrepareInjectsI18nShellAndLangRedirect(t *testing.T) {
 	c := newPrepareContext(t, "/admin/products?page=2&keyword=%E4%B9%A6", "", "")
-	data := view.PreparePage(c, gin.H{"title": "admin.products.title"})
+	data := view.PreparePage(c, map[string]any{"title": "admin.products.title"})
 
 	if data["lang"] == "" || data["lang"] == nil {
 		t.Fatal("lang 必须注入（模板 <html lang=…> 与语言选择器都读它）")
@@ -192,7 +191,7 @@ func TestPrepareLangRedirectFallbackChain(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			c := newPrepareContext(t, tc.uri, "", "")
 			if tc.path != "" {
-				c.Request.URL.Path = tc.path
+				c.Request().URL.Path = tc.path
 			}
 			got, ok := view.PreparePage(c, nil)["lang_redirect"].(string)
 			if !ok || got != tc.want {

@@ -5,7 +5,7 @@
 package platform
 
 import (
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/pkg/mcp"
@@ -17,15 +17,15 @@ import (
 // Platform 是一次应用启动共享的平台句柄。
 type Platform struct {
 	DB     *gorm.DB
-	Router *gin.Engine
+	Router *web.Router
 
 	// API 是已挂鉴权链的 /api 组；BaseAPI 是未挂组内鉴权的 /api 基础组。
 	API     *mw.RouteGroup
-	BaseAPI *gin.RouterGroup
+	BaseAPI *web.Router
 
 	Registry       *mw.Registry
-	AdminPages     *gin.RouterGroup
-	WorkbenchPages *gin.RouterGroup
+	AdminPages     *web.Router
+	WorkbenchPages *web.Router
 	Backlog        *readyz.Registry
 	Fanout         *publish.Fanout
 	Tools          *mcp.Registry

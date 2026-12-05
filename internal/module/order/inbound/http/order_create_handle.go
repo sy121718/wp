@@ -9,8 +9,6 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 
-	"github.com/gin-gonic/gin"
-
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -25,6 +23,7 @@ import (
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // OrderNewPageTemplate 是代客建单页模板。
@@ -62,7 +61,7 @@ func NewOrderCreatePageHandle(orders ordercontract.OrderService,
 	return h
 }
 
-func (h *orderCreatePageHandle) OrderCreatePage(c *gin.Context) {
+func (h *orderCreatePageHandle) OrderCreatePage(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.OrderCreatePageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
@@ -87,8 +86,8 @@ func orderCreatedBackURL(projectID string, res *orderdto.CreateOrderResp) string
 	return backpath.WithParams("/admin/orders", params)
 }
 
-func (h *orderCreatePageHandle) OrderCreateSubmit(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *orderCreatePageHandle) OrderCreateSubmit(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	// 代客建单是普通表单写：显式表单入口只读 body，失败交本域 HTML 出口；
 	// 扁平地址前缀与明细行的装配由 DTO 的 Normalize 显式完成。
 	form, err := binding.ParseForm[orderdto.AdminOrderCreateFormReq](c)
@@ -104,10 +103,10 @@ func (h *orderCreatePageHandle) OrderCreateSubmit(c *gin.Context) {
 	}
 
 	req.IPAddress = c.ClientIP()
-	req.UserAgent = c.Request.UserAgent()
+	req.UserAgent = c.Request().UserAgent()
 	req.CreateBy = builtin.CurrentUserID(c)
 
-	res, err := h.orders.CreateAdminOrder(c.Request.Context(), req)
+	res, err := h.orders.CreateAdminOrder(c.Request().Context(), req)
 	if err != nil {
 		orderWriteFail(c, err)
 		return
@@ -132,8 +131,8 @@ func createFormFieldError(fieldErrs map[string]string) error {
 	return &orderBulkRejectedError{items: items}
 }
 
-func (h *orderCreatePageHandle) render(c *gin.Context, form orderdto.OrderNewFormResp, fieldErrs map[string]string, pageErr string) {
-	ctx := c.Request.Context()
+func (h *orderCreatePageHandle) render(c *web.Ctx, form orderdto.OrderNewFormResp, fieldErrs map[string]string, pageErr string) {
+	ctx := c.Request().Context()
 
 	projects, loadErr := h.projects.List(ctx)
 	loadFailed := loadErr != nil
@@ -219,22 +218,22 @@ func (h *orderCreatePageHandle) render(c *gin.Context, form orderdto.OrderNewFor
 
 const countryNoneLabelKey = orderenums.OrderNewFieldCountryNone
 
-func (h *orderCreatePageHandle) countryList(c *gin.Context) []sysconfigcontract.CountryOption {
+func (h *orderCreatePageHandle) countryList(c *web.Ctx) []sysconfigcontract.CountryOption {
 	if h.dict == nil {
 		return nil
 	}
-	opts, err := h.dict.ListCountryOptions(c.Request.Context(), response.RequestLanguage(c))
+	opts, err := h.dict.ListCountryOptions(c.Request().Context(), response.RequestLanguage(c))
 	if err != nil {
 		return nil
 	}
 	return opts
 }
 
-func (h *orderCreatePageHandle) currencyList(c *gin.Context) []sysconfigcontract.DictOption {
+func (h *orderCreatePageHandle) currencyList(c *web.Ctx) []sysconfigcontract.DictOption {
 	if h.dict == nil {
 		return nil
 	}
-	opts, err := h.dict.ListDictOptions(c.Request.Context(), currencyDictType)
+	opts, err := h.dict.ListDictOptions(c.Request().Context(), currencyDictType)
 	if err != nil {
 		return nil
 	}
@@ -303,7 +302,7 @@ func countryOptionViews(tr translate, countries []sysconfigcontract.CountryOptio
 	return out
 }
 
-func (h *orderCreatePageHandle) candidateViews(c *gin.Context, projectID string,
+func (h *orderCreatePageHandle) candidateViews(c *web.Ctx, projectID string,
 	skus []*productdto.VariantOptionResp) []orderdto.SkuOptionResp {
 	tr := orderTr(c)
 	avail := map[string]int{}
@@ -316,7 +315,7 @@ func (h *orderCreatePageHandle) candidateViews(c *gin.Context, projectID string,
 		}
 		if len(ids) > 0 {
 
-			if quantities, err := h.availability.VariantAvailabilities(c.Request.Context(), projectID, ids); err == nil {
+			if quantities, err := h.availability.VariantAvailabilities(c.Request().Context(), projectID, ids); err == nil {
 				avail = quantities
 			}
 		}
@@ -350,7 +349,7 @@ func orderCreateRowCount(raw string) int {
 
 // orderCreateReqFromForm 把已绑定的表单投影成 service 请求，并收集字段级错误。
 // 字段级错误的词条按请求语言取词，所以留在控制器；service 侧的业务校验不重复。
-func orderCreateReqFromForm(c *gin.Context, form *orderdto.AdminOrderCreateFormReq) (*orderdto.CreateOrderReq, map[string]string) {
+func orderCreateReqFromForm(c *web.Ctx, form *orderdto.AdminOrderCreateFormReq) (*orderdto.CreateOrderReq, map[string]string) {
 	fieldErrs := map[string]string{}
 	tr := orderTr(c)
 

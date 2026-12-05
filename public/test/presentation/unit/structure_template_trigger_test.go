@@ -42,7 +42,7 @@ func TestStructureTemplateVersionChangeStalesInstance(t *testing.T) {
 	}
 
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "structure-header-instance",
+		ProjectID: f.projectID, EntityType: "article", Slug: "structure-header-instance",
 		Data: map[string]any{"title": "结构模板实例"},
 	})
 	if err != nil {

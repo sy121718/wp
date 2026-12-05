@@ -3,6 +3,7 @@ package commentfeature
 import (
 	"context"
 	"fmt"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -17,16 +18,16 @@ import (
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // reviewViaAPI 走真实处理器；返回值只保留调用方关心的事实，结果正文由 HTML 断言。
 func reviewViaAPI(t *testing.T, svc *commentservice.Service, id int64, status string, reviewer int64) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Set("user_id", reviewer); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", reviewer); c.Next() })
 	engine.POST("/api/comment/review", commenthttp.NewHandle(svc).Review)
 	form := url.Values{"projectId": {testProjectID}, "ids": {fmt.Sprint(id)}, "status": {status}}
 	req := httptest.NewRequest(http.MethodPost, "/api/comment/review", strings.NewReader(form.Encode()))
@@ -46,12 +47,11 @@ func TestCommentReviewAPIRecordsReviewerAndReceipt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handler := commenthttp.NewHandle(svc)
-	router.POST("/api/comment/review", func(c *gin.Context) { c.Set("user_id", int64(19)); handler.Review(c) })
+	router.POST("/api/comment/review", func(c *web.Ctx) { c.Set("user_id", int64(19)); handler.Review(c) })
 	for _, status := range []string{"approved", "rejected"} {
 		t.Run(status, func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -81,9 +81,9 @@ func TestCommentReviewAPIRejectsEmptyAndOversizedBatches(t *testing.T) {
 	}
 	for _, body := range []string{url.Values{"status": {"approved"}}.Encode(), many.Encode()} {
 		rec := httptest.NewRecorder()
-		c, _ := gin.CreateTestContext(rec)
-		c.Request = httptest.NewRequest(http.MethodPost, "/api/comment/review", strings.NewReader(body))
-		c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		c := webtest.Context(nil, rec)
+		c.SetRequest(httptest.NewRequest(http.MethodPost, "/api/comment/review", strings.NewReader(body)))
+		c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		handler.Review(c)
 		if rec.Code != 400 {
 			t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())

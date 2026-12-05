@@ -3,12 +3,11 @@ package orderhttp
 import (
 	"context"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	orderdto "go_wp/internal/module/order/dto"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // orderFulfilHandle 承载阶段 E 的履约/售后/完结/设置写操作。
@@ -25,7 +24,7 @@ type orderFulfilService interface {
 }
 
 // DispatchPackages 运营分包推单（表单：每行订单项的包裹序号与件数）。
-func (h *orderFulfilHandle) DispatchPackages(c *gin.Context) {
+func (h *orderFulfilHandle) DispatchPackages(c *web.Ctx) {
 	form, err := binding.ParseForm[orderdto.DispatchPackagesForm](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -34,7 +33,7 @@ func (h *orderFulfilHandle) DispatchPackages(c *gin.Context) {
 	req := form.ToReq()
 	req.OperatorID = builtin.CurrentUserID(c)
 	req.OperatorName = builtin.OperatorName(c)
-	if _, serr := h.svc.DispatchPackages(c.Request.Context(), req); serr != nil {
+	if _, serr := h.svc.DispatchPackages(c.Request().Context(), req); serr != nil {
 		pageview.FailScene(c, orderErrScene, serr)
 		return
 	}
@@ -42,7 +41,7 @@ func (h *orderFulfilHandle) DispatchPackages(c *gin.Context) {
 }
 
 // ReplaceOrderItem 凭证换品（表单）。
-func (h *orderFulfilHandle) ReplaceOrderItem(c *gin.Context) {
+func (h *orderFulfilHandle) ReplaceOrderItem(c *web.Ctx) {
 	form, err := binding.ParseForm[orderdto.ReplaceItemForm](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -51,7 +50,7 @@ func (h *orderFulfilHandle) ReplaceOrderItem(c *gin.Context) {
 	req := form.ToReq()
 	req.OperatorID = builtin.CurrentUserID(c)
 	req.OperatorName = builtin.OperatorName(c)
-	if serr := h.svc.ReplaceOrderItem(c.Request.Context(), req); serr != nil {
+	if serr := h.svc.ReplaceOrderItem(c.Request().Context(), req); serr != nil {
 		pageview.FailScene(c, orderErrScene, serr)
 		return
 	}
@@ -59,7 +58,7 @@ func (h *orderFulfilHandle) ReplaceOrderItem(c *gin.Context) {
 }
 
 // FinishOrder 人工完结并冻结（表单）。
-func (h *orderFulfilHandle) FinishOrder(c *gin.Context) {
+func (h *orderFulfilHandle) FinishOrder(c *web.Ctx) {
 	pageview.OnScene(orderErrScene).RunFormErr[orderdto.FinishOrderReq](c,
 		func(ctx context.Context, req *orderdto.FinishOrderReq) error {
 			req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
@@ -68,7 +67,7 @@ func (h *orderFulfilHandle) FinishOrder(c *gin.Context) {
 }
 
 // CreatePostAdjustment 完结后调整单（表单）。
-func (h *orderFulfilHandle) CreatePostAdjustment(c *gin.Context) {
+func (h *orderFulfilHandle) CreatePostAdjustment(c *web.Ctx) {
 	pageview.OnScene(orderErrScene).RunFormErr[orderdto.PostAdjustmentReq](c,
 		func(ctx context.Context, req *orderdto.PostAdjustmentReq) error {
 			req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)

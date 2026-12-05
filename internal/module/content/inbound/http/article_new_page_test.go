@@ -9,20 +9,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	contentdto "go_wp/internal/module/content/dto"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
-func articleNewPageData() gin.H {
-	return gin.H{
+func articleNewPageData() map[string]any {
+	return map[string]any{
 		"title": articleNewTitle,
 		"menu":  "articles",
-		"Form": gin.H{
+		"Form": map[string]any{
 			"ID": "", "Slug": "", "Title": "", "Body": "",
 			"Excerpt": "", "FeaturedImage": "", "FeaturedImageAlt": "",
 			"Revision": int64(0), "UpdatedAt": "",
@@ -86,13 +85,12 @@ func TestArticleEditLinksToDetailInsteadOfEmbeddingPreview(t *testing.T) {
 }
 
 func TestArticleNewPageHandler(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	h := &articlePageHandle{}
-	newEngine := func() *gin.Engine {
-		e := gin.New()
+	newEngine := func() *web.Router {
+		e := web.New(nil)
 
-		e.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-		e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+		e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+		e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 		return e
 	}
 

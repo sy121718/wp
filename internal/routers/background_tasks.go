@@ -5,10 +5,9 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/web"
 )
 
 // Assembly 是一次路由装配的对外句柄。
@@ -83,7 +82,7 @@ func (r *Assembly) Registry() *mw.Registry {
 
 // BuildAssembly 显式完成全模块路由与契约装配并返回错误，但暂不启动后台循环；
 // 主程序应在 net.Listen 成功拿到端口后再调用 StartBackground()。
-func BuildAssembly(ctx context.Context, router *gin.Engine, ready func() error) (*Assembly, error) {
+func BuildAssembly(ctx context.Context, router *web.Router, ready func() error) (*Assembly, error) {
 	if router == nil {
 		return nil, errors.New("routers: router 不能为空")
 	}
@@ -95,7 +94,7 @@ func BuildAssembly(ctx context.Context, router *gin.Engine, ready func() error) 
 }
 
 // StartAssembly 装配路由并立即启动后台循环（供测试与审计工具便捷调用）。
-func StartAssembly(ctx context.Context, router *gin.Engine, ready func() error) *Assembly {
+func StartAssembly(ctx context.Context, router *web.Router, ready func() error) *Assembly {
 	if router == nil {
 		return nil
 	}

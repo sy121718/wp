@@ -1,8 +1,6 @@
 package routers
 
 import (
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/module/admin/outbound/aipermdirectory"
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	l10ntranslator "go_wp/internal/module/ai/outbound/l10ntranslator"
@@ -14,6 +12,7 @@ import (
 	seohttp "go_wp/internal/module/seo/inbound/http"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
+	"go_wp/pkg/web"
 )
 
 func (a *assembly) installInsight(w *moduleWiring) {
@@ -27,7 +26,7 @@ func (a *assembly) installInsight(w *moduleWiring) {
 			producthttp.CommentEntityType(),
 		},
 		Policy: products,
-		PublicMiddleware: []gin.HandlerFunc{
+		PublicMiddleware: []web.Middleware{
 			userhttp.VisitorIdentityMiddleware(w.users.Service),
 			userhttp.VisitorCSRFMiddleware(),
 		},

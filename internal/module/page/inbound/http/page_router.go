@@ -3,8 +3,6 @@ package pagehttp
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	artifactcontract "go_wp/internal/module/artifact/contract"
@@ -25,11 +23,12 @@ import (
 	"go_wp/pkg/publish"
 	"go_wp/pkg/readyz"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // setupPageRoutes 是 page 模块唯一的公开路由装配入口，只由 Setup 调用：
 // 页面服务与两个后台页组都由启动层交出，模板选择与渲染交给各领域处理器。
-func setupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterGroup,
+func setupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *web.Router,
 	svc *pageservice.Service, projects projectcontract.ProjectReader, creator projectcontract.ProjectCreator,
 	blocks blockcontract.BlockService) {
 	if api == nil || svc == nil {

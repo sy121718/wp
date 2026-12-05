@@ -26,7 +26,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 )
 
@@ -44,7 +44,7 @@ func assertNoContentTemplateInternalLeak(t *testing.T, where, text string) {
 }
 
 type contentTemplateEnv struct {
-	engine    *gin.Engine
+	engine    *web.Router
 	db        *gorm.DB
 	projectID string
 	products  *productservice.Service
@@ -64,13 +64,12 @@ func newContentTemplateErrorLeakEnv(t *testing.T) *contentTemplateEnv {
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	templatesSvc := contenttemplateservice.NewService(db, projects, nil)
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 与生产装配一致：失败出口、成功出口与请求级取词都在场。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := contenttemplatehttp.NewContentTemplatePageHandle(templatesSvc, projects, products, nil)
 	engine.GET("/admin/content-templates",
 		pageview.Slot(contenttemplatehttp.ContentTemplatesPageTemplate, pageview.RenderPage),

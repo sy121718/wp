@@ -3,8 +3,6 @@ package overviewhttp
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	overviewdto "go_wp/internal/module/overview/dto"
@@ -13,6 +11,7 @@ import (
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // WarehouseOverviewPageTemplate 是仓库概览页模板。
@@ -58,19 +57,19 @@ func (m *OverviewModule) Setup() {
 		mw.PageAuthz("/api/inventory/purchase/list"), m.handle.PurchaseOverviewPage)
 }
 
-func (h *overviewHandle) WarehouseOverviewPage(c *gin.Context) {
+func (h *overviewHandle) WarehouseOverviewPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[overviewdto.OverviewQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "overview")
 		return
 	}
-	list, lerr := h.projects.List(c.Request.Context())
+	list, lerr := h.projects.List(c.Request().Context())
 	if lerr != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, "overview", lerr)
 		return
 	}
 	selected := projectcontract.PickSelected(q.Project, list)
-	stats, serr := h.stats.WarehouseOverview(c.Request.Context(), selected, q.From, q.To)
+	stats, serr := h.stats.WarehouseOverview(c.Request().Context(), selected, q.From, q.To)
 	if serr != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, "overview", serr)
 		return
@@ -84,13 +83,13 @@ func (h *overviewHandle) WarehouseOverviewPage(c *gin.Context) {
 const PurchaseOverviewPageTemplate = "admin/overview/purchase_overview.html"
 
 // PurchaseOverviewPage 渲染采购概览。
-func (h *overviewHandle) PurchaseOverviewPage(c *gin.Context) {
+func (h *overviewHandle) PurchaseOverviewPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[overviewdto.OverviewQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "overview")
 		return
 	}
-	list, lerr := h.projects.List(c.Request.Context())
+	list, lerr := h.projects.List(c.Request().Context())
 	if lerr != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, "overview", lerr)
 		return
@@ -98,7 +97,7 @@ func (h *overviewHandle) PurchaseOverviewPage(c *gin.Context) {
 	selected := projectcontract.PickSelected(q.Project, list)
 	var stats *purchasecontract.PurchaseOverviewStats
 	if h.purchase != nil {
-		stats, _ = h.purchase.PurchaseOverview(c.Request.Context(), selected, q.From, q.To)
+		stats, _ = h.purchase.PurchaseOverview(c.Request().Context(), selected, q.From, q.To)
 	}
 	pageview.RenderPage(c, PurchaseOverviewPageTemplate, &overviewdto.PurchaseOverviewPageResp{
 		Projects: list, SelectedProject: selected, Stats: stats,

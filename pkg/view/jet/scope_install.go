@@ -1,10 +1,9 @@
 package jet
 
 import (
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // InstallRenderScope 把一个具体的 Jet 实例登记成 pkg/view 根包的渲染作用域。
@@ -48,5 +47,5 @@ func NavItemsFor(nodes []pageview.AdminNavNode) []NavItem {
 	return out
 }
 
-// factOf 是 FactOf 的函数值包装：InstallRenderScope 需要 func(*gin.Context, string, error) facing.Fact。
-func factOf(c *gin.Context, scene string, err error) facing.Fact { return FactOf(c, scene, err) }
+// factOf 是 FactOf 的函数值包装：InstallRenderScope 需要 func(*web.Ctx, string, error) facing.Fact。
+func factOf(c *web.Ctx, scene string, err error) facing.Fact { return FactOf(c, scene, err) }

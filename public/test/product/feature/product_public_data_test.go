@@ -16,8 +16,8 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	json "go_wp/pkg/jsonx"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 )
 
 type publicAvailability struct {
@@ -57,8 +57,7 @@ func TestPublicVariantData(t *testing.T) {
 	id, draftVariant, missing := product.Variants[0].ID, draft.Variants[0].ID, uuid.NewString()
 	stock := &publicAvailability{}
 	f.products.Link(productservice.ProductLinkDeps{Availability: stock})
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products).Variants)
 	read := func(project, ids string, status int) []productdto.PublicVariantResp {
 		t.Helper()

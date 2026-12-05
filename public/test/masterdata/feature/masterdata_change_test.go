@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -547,9 +547,8 @@ func mentionsMasterDataError(body, errKey, zhText string) bool {
 	return strings.Contains(body, errKey) || strings.Contains(body, zhText)
 }
 
-func newMasterDataAPIEngine(f *mdFixture) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+func newMasterDataAPIEngine(f *mdFixture) *web.Router {
+	engine := web.New(nil)
 	handle := masterdatahttp.NewHandle(f.changes)
 	engine.GET("/api/masterdata/change/list", handle.ListChanges)
 	engine.GET("/api/masterdata/change/count", handle.CountChanges)
@@ -558,7 +557,7 @@ func newMasterDataAPIEngine(f *mdFixture) *gin.Engine {
 	return engine
 }
 
-func httptestGet(engine *gin.Engine, path string) *httptest.ResponseRecorder {
+func httptestGet(engine *web.Router, path string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	return rec

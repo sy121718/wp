@@ -1,12 +1,11 @@
 package seohttp
 
 import (
-	"github.com/gin-gonic/gin"
-
 	seodto "go_wp/internal/module/seo/dto"
 	seoservice "go_wp/internal/module/seo/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // ReportHandle 是流量报告目录、运行与结果片段。
@@ -20,13 +19,13 @@ func NewReportHandle(svc *seoservice.Service) *ReportHandle {
 }
 
 // Page 渲染报告目录页。
-func (h *ReportHandle) Page(c *gin.Context) {
+func (h *ReportHandle) Page(c *web.Ctx) {
 	query, err := binding.ParseQuery[seodto.ReportRunQuery](c)
 	if err != nil {
 		view.FailParam(c, "seo")
 		return
 	}
-	data, err := h.svc.ReportsPage(c.Request.Context(), query.Project)
+	data, err := h.svc.ReportsPage(c.Request().Context(), query.Project)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return
@@ -35,13 +34,13 @@ func (h *ReportHandle) Page(c *gin.Context) {
 }
 
 // Run 发起一次报告运行。
-func (h *ReportHandle) Run(c *gin.Context) {
+func (h *ReportHandle) Run(c *web.Ctx) {
 	req, err := binding.ParseForm[seodto.ReportRunReq](c)
 	if err != nil {
 		view.FailParam(c, "seo.write")
 		return
 	}
-	if _, err := h.svc.StartReport(c.Request.Context(), req); err != nil {
+	if _, err := h.svc.StartReport(c.Request().Context(), req); err != nil {
 		view.FailScene(c, "seo.write", err)
 		return
 	}
@@ -49,13 +48,13 @@ func (h *ReportHandle) Run(c *gin.Context) {
 }
 
 // Detail 渲染一次报告运行的状态与结果。
-func (h *ReportHandle) Detail(c *gin.Context) {
+func (h *ReportHandle) Detail(c *web.Ctx) {
 	query, err := binding.ParseQuery[seodto.ReportRunQuery](c)
 	if err != nil {
 		view.FailParam(c, "seo")
 		return
 	}
-	data, err := h.svc.ReportRunDetail(c.Request.Context(), query.Project, query.Run)
+	data, err := h.svc.ReportRunDetail(c.Request().Context(), query.Project, query.Run)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return
@@ -64,13 +63,13 @@ func (h *ReportHandle) Detail(c *gin.Context) {
 }
 
 // Cancel 取消排队或运行中的报告。
-func (h *ReportHandle) Cancel(c *gin.Context) {
+func (h *ReportHandle) Cancel(c *web.Ctx) {
 	req, err := binding.ParseForm[seodto.ReportCancelReq](c)
 	if err != nil {
 		view.FailParam(c, "seo.write")
 		return
 	}
-	if err := h.svc.CancelReport(c.Request.Context(), req.Project, req.RunID); err != nil {
+	if err := h.svc.CancelReport(c.Request().Context(), req.Project, req.RunID); err != nil {
 		view.FailScene(c, "seo.write", err)
 		return
 	}

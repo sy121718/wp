@@ -95,7 +95,7 @@ func TestRequestAccessors(t *testing.T) {
 			"bool":  c.QueryBool("on"),
 			"multi": c.QueryValues("m"),
 			"hdr":   c.GetHeader("X-Test"),
-			"ck":    c.Cookie("sid"),
+			"ck":    c.CookieValue("sid"),
 			"path":  c.FullPath(),
 			"ip":    c.RemoteIP(),
 		}

@@ -8,12 +8,11 @@ import (
 	pageview "go_wp/pkg/view"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	inventorydto "go_wp/internal/module/inventory/dto"
+	"go_wp/pkg/web"
 )
 
-func (h *inventoryPageHandle) InventoryStockChange(c *gin.Context) {
+func (h *inventoryPageHandle) InventoryStockChange(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.StockChangeFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
@@ -24,26 +23,26 @@ func (h *inventoryPageHandle) InventoryStockChange(c *gin.Context) {
 		if err := form.Validate(); err != nil {
 			return err
 		}
-		_, err := h.inventory.ChangeStock(c.Request.Context(), form.ChangeReq(builtin.GetUsername(c)))
+		_, err := h.inventory.ChangeStock(c.Request().Context(), form.ChangeReq(builtin.GetUsername(c)))
 		return err
 	})
 }
 
-func (h *inventoryPageHandle) InventoryExternalSKUUpdate(c *gin.Context) {
+func (h *inventoryPageHandle) InventoryExternalSKUUpdate(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.ExternalSKUFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
 		return
 	}
 
-	if _, err := h.inventory.BindExternalSKU(c.Request.Context(), form.BindReq()); err != nil {
+	if _, err := h.inventory.BindExternalSKU(c.Request().Context(), form.BindReq()); err != nil {
 		inventoryFail(c, err)
 		return
 	}
 	inventoryWriteOK(c)
 }
 
-func (h *inventoryPageHandle) InventoryStockTrackingUpdate(c *gin.Context) {
+func (h *inventoryPageHandle) InventoryStockTrackingUpdate(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.StockTrackingFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
@@ -54,7 +53,7 @@ func (h *inventoryPageHandle) InventoryStockTrackingUpdate(c *gin.Context) {
 		if err := form.Validate(); err != nil {
 			return err
 		}
-		_, err := h.inventory.UpdateStockTracking(c.Request.Context(), form.TrackingReq())
+		_, err := h.inventory.UpdateStockTracking(c.Request().Context(), form.TrackingReq())
 		return err
 	})
 }
@@ -87,7 +86,7 @@ func skuOfVariant(options []inventorydto.VariantOptionResp, variantID string) st
 }
 
 // stockRespond 是库存写端点的公共出口：失败交共享失败出口，成功给统一提示。
-func stockRespond(c *gin.Context, run func() error) {
+func stockRespond(c *web.Ctx, run func() error) {
 	if err := run(); err != nil {
 		inventoryFail(c, err)
 		return
@@ -95,13 +94,13 @@ func stockRespond(c *gin.Context, run func() error) {
 	inventoryWriteOK(c)
 }
 
-func (h *Handle) StockAlert(c *gin.Context) {
+func (h *Handle) StockAlert(c *web.Ctx) {
 	query, err := binding.ParseQuery[inventorydto.StockAlertQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "inventory")
 		return
 	}
-	res, err := h.svc.StockAlert(c.Request.Context(), query.ProjectID)
+	res, err := h.svc.StockAlert(c.Request().Context(), query.ProjectID)
 	if err != nil {
 		pageview.FailStatus(c, 400, "inventory", err)
 		return

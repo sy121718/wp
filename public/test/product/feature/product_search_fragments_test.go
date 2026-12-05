@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 
 	contentcontract "go_wp/internal/module/content/contract"
 	contenthttp "go_wp/internal/module/content/inbound/http"
@@ -43,8 +43,7 @@ func searchJSON(t *testing.T, f *detailFixture, q string) contentcontract.Public
 	t.Helper()
 	contents := contentservice.NewService(f.db, nil, nil)
 	reader := contentservice.NewPublicSearchService(contents, productpublicsearch.New(f.products), f.pres)
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.GET("/api/site/search", contenthttp.NewContentPublicHandle(reader).Search)
 	rec := httptest.NewRecorder()
 	params := url.Values{"projectId": {f.projectID}, "q": {q}}

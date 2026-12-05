@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	admindto "go_wp/internal/module/admin/dto"
@@ -26,13 +26,13 @@ const (
 	DataruleFormPageTemplate = "admin/system/datarule_form.html"
 )
 
-func (h *Handle) RuleList(c *gin.Context) {
+func (h *Handle) RuleList(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.RuleListReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	res, err := h.rule.RuleList(c.Request.Context(), req)
+	res, err := h.rule.RuleList(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -40,13 +40,13 @@ func (h *Handle) RuleList(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) RuleDetail(c *gin.Context) {
+func (h *Handle) RuleDetail(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.RuleDetailReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	res, err := h.rule.RuleDetail(c.Request.Context(), req)
+	res, err := h.rule.RuleDetail(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -54,47 +54,47 @@ func (h *Handle) RuleDetail(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) RuleCreate(c *gin.Context) {
+func (h *Handle) RuleCreate(c *web.Ctx) {
 	req, err := binding.ParseJSON[admindto.RuleCreateReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	if err := h.rule.RuleCreate(c.Request.Context(), req); err != nil {
+	if err := h.rule.RuleCreate(c.Request().Context(), req); err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
 }
 
-func (h *Handle) RuleUpdate(c *gin.Context) {
+func (h *Handle) RuleUpdate(c *web.Ctx) {
 	req, err := binding.ParseJSON[admindto.RuleUpdateReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	if err := h.rule.RuleUpdate(c.Request.Context(), req); err != nil {
+	if err := h.rule.RuleUpdate(c.Request().Context(), req); err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
 }
 
-func (h *Handle) RuleDelete(c *gin.Context) {
+func (h *Handle) RuleDelete(c *web.Ctx) {
 	req, err := binding.ParseJSON[admindto.RuleDeleteReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	if err := h.rule.RuleDelete(c.Request.Context(), req); err != nil {
+	if err := h.rule.RuleDelete(c.Request().Context(), req); err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
 }
 
-func (h *Handle) RuleSchemaList(c *gin.Context) {
-	res, err := h.rule.RuleSchemaList(c.Request.Context())
+func (h *Handle) RuleSchemaList(c *web.Ctx) {
+	res, err := h.rule.RuleSchemaList(c.Request().Context())
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -102,13 +102,13 @@ func (h *Handle) RuleSchemaList(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) RuleSchemaDetail(c *gin.Context) {
+func (h *Handle) RuleSchemaDetail(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.RuleSchemaDetailReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	res, err := h.rule.RuleSchemaDetail(c.Request.Context(), req)
+	res, err := h.rule.RuleSchemaDetail(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -120,13 +120,13 @@ func (h *Handle) RuleSchemaDetail(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) RuleAssignmentList(c *gin.Context) {
+func (h *Handle) RuleAssignmentList(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.RuleAssignmentListReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	res, err := h.rule.RuleAssignmentList(c.Request.Context(), req)
+	res, err := h.rule.RuleAssignmentList(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -134,31 +134,31 @@ func (h *Handle) RuleAssignmentList(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) RuleAssignmentSave(c *gin.Context) {
+func (h *Handle) RuleAssignmentSave(c *web.Ctx) {
 	req, err := binding.ParseJSON[admindto.RuleAssignmentSaveReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	if err := h.rule.RuleAssignmentSave(c.Request.Context(), req); err != nil {
+	if err := h.rule.RuleAssignmentSave(c.Request().Context(), req); err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
 }
 
-func (h *Handle) DatarulesPage(c *gin.Context) {
+func (h *Handle) DatarulesPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.RuleListReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	res, err := h.rule.RuleList(c.Request.Context(), req)
+	res, err := h.rule.RuleList(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
 	}
-	domains, err := h.rule.RuleSchemaList(c.Request.Context())
+	domains, err := h.rule.RuleSchemaList(c.Request().Context())
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -183,8 +183,8 @@ func (h *Handle) DatarulesPage(c *gin.Context) {
 }
 
 // DatarulesNewPage 渲染数据规则新建页：只交基础字段与数据域候选。
-func (h *Handle) DatarulesNewPage(c *gin.Context) {
-	domains, err := h.rule.RuleSchemaList(c.Request.Context())
+func (h *Handle) DatarulesNewPage(c *web.Ctx) {
+	domains, err := h.rule.RuleSchemaList(c.Request().Context())
 	if err != nil {
 		view.FailScene(c, "admin.datarule", err)
 		return
@@ -199,13 +199,13 @@ func (h *Handle) DatarulesNewPage(c *gin.Context) {
 	})
 }
 
-func (h *Handle) DatarulesCreate(c *gin.Context) {
+func (h *Handle) DatarulesCreate(c *web.Ctx) {
 	req, ok := adminWrite.BindForm[admindto.RuleFormReq](c)
 	if !ok {
 		return
 	}
 	// 新建表单不带数据域配置：配置从空结构开始，由编辑页补齐。
-	if err := h.rule.RuleCreate(c.Request.Context(), &admindto.RuleCreateReq{
+	if err := h.rule.RuleCreate(c.Request().Context(), &admindto.RuleCreateReq{
 		RuleName: req.RuleName, Domain: req.Domain, Config: admindto.RuleConfigDTO{},
 		Status: req.Status, Remark: req.Remark,
 	}); err != nil {
@@ -215,7 +215,7 @@ func (h *Handle) DatarulesCreate(c *gin.Context) {
 	view.Success(c)
 }
 
-func (h *Handle) DatarulesEditPage(c *gin.Context) {
+func (h *Handle) DatarulesEditPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.RuleDetailReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
@@ -223,7 +223,7 @@ func (h *Handle) DatarulesEditPage(c *gin.Context) {
 	}
 	// err 与「查无此行」是两件事：err 非 nil 可能是数据库/连接故障，
 	// 把它统一压成 ErrRuleNotFound 会让用户以为规则被删了，真正的原因却没有出口。
-	detail, err := h.rule.RuleDetail(c.Request.Context(), req)
+	detail, err := h.rule.RuleDetail(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, "admin.datarule", err)
 		return
@@ -235,7 +235,7 @@ func (h *Handle) DatarulesEditPage(c *gin.Context) {
 
 	// 域选项读失败同样不能假成功：页面会渲染成「没有可选数据域」的空下拉，
 	// 用户改了提交上去才发现域不存在。失败就按原 err 走统一出口。
-	domains, err := h.rule.RuleSchemaList(c.Request.Context())
+	domains, err := h.rule.RuleSchemaList(c.Request().Context())
 	if err != nil {
 		view.FailScene(c, "admin.datarule", err)
 		return
@@ -244,7 +244,7 @@ func (h *Handle) DatarulesEditPage(c *gin.Context) {
 		domains = []admindto.RuleDomainItem{}
 	}
 
-	schema, err := h.rule.RuleSchemaDetail(c.Request.Context(), &admindto.RuleSchemaDetailReq{Domain: detail.Domain})
+	schema, err := h.rule.RuleSchemaDetail(c.Request().Context(), &admindto.RuleSchemaDetailReq{Domain: detail.Domain})
 	if err != nil {
 		view.FailScene(c, "admin.datarule", err)
 		return
@@ -257,7 +257,7 @@ func (h *Handle) DatarulesEditPage(c *gin.Context) {
 	})
 }
 
-func (h *Handle) DatarulesUpdate(c *gin.Context) {
+func (h *Handle) DatarulesUpdate(c *web.Ctx) {
 	form, ok := adminWrite.BindForm[admindto.RuleFormReq](c)
 	if !ok {
 		return
@@ -279,7 +279,7 @@ func (h *Handle) DatarulesUpdate(c *gin.Context) {
 		return
 	}
 	req.Config = config
-	if err := h.rule.RuleUpdate(c.Request.Context(), req); err != nil {
+	if err := h.rule.RuleUpdate(c.Request().Context(), req); err != nil {
 		view.FailScene(c, "admin.datarule", err)
 		return
 	}
@@ -288,7 +288,7 @@ func (h *Handle) DatarulesUpdate(c *gin.Context) {
 
 // dataruleConfigFor 决定本次提交用哪份配置：
 // 编辑器在场就解析整份表单提交，否则沿用库里已有配置（清空整个配置是另一件事）。
-func (h *Handle) dataruleConfigFor(c *gin.Context, req *admindto.RuleUpdateReq) (admindto.RuleConfigDTO, error) {
+func (h *Handle) dataruleConfigFor(c *web.Ctx, req *admindto.RuleUpdateReq) (admindto.RuleConfigDTO, error) {
 	if strings.TrimSpace(req.ConfigEditor) != "" {
 		cfg, err := dataruleConfigFromFields(req)
 		if err != nil {
@@ -296,7 +296,7 @@ func (h *Handle) dataruleConfigFor(c *gin.Context, req *admindto.RuleUpdateReq) 
 		}
 		return dataruleDropEmptyGroups(cfg), nil
 	}
-	detail, err := h.rule.RuleDetail(c.Request.Context(), &admindto.RuleDetailReq{ID: req.ID})
+	detail, err := h.rule.RuleDetail(c.Request().Context(), &admindto.RuleDetailReq{ID: req.ID})
 	if err != nil {
 		return admindto.RuleConfigDTO{}, err
 	}
@@ -306,7 +306,7 @@ func (h *Handle) dataruleConfigFor(c *gin.Context, req *admindto.RuleUpdateReq) 
 	return detail.Config, nil
 }
 
-func (h *Handle) DatarulesDelete(c *gin.Context) {
+func (h *Handle) DatarulesDelete(c *web.Ctx) {
 	req, ok := adminWrite.BindForm[admindto.RuleDeleteReq](c)
 	if !ok {
 		return
@@ -314,14 +314,14 @@ func (h *Handle) DatarulesDelete(c *gin.Context) {
 	if rejectBulkDeleteOverLimit(c, req.IDList()) {
 		return
 	}
-	if err := h.rule.RuleDelete(c.Request.Context(), req); err != nil {
+	if err := h.rule.RuleDelete(c.Request().Context(), req); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
 }
 
-func (h *Handle) DatarulesBulkDelete(c *gin.Context) {
+func (h *Handle) DatarulesBulkDelete(c *web.Ctx) {
 	req, ok := adminWrite.BindForm[admindto.RuleDeleteReq](c)
 	if !ok {
 		return
@@ -329,7 +329,7 @@ func (h *Handle) DatarulesBulkDelete(c *gin.Context) {
 	if rejectBulkDeleteOverLimit(c, req.IDList()) {
 		return
 	}
-	if err := h.rule.RuleDelete(c.Request.Context(), req); err != nil {
+	if err := h.rule.RuleDelete(c.Request().Context(), req); err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
 	}

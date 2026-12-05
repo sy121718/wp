@@ -15,19 +15,18 @@ import (
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func newMasterDataPageEngine(t *testing.T) (*gin.Engine, *mdFixture) {
+func newMasterDataPageEngine(t *testing.T) (*web.Router, *mdFixture) {
 	t.Helper()
 	f := newMDFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(templateRoot(), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := masterdatahttp.NewMasterDataChangePageHandle(f.changes, f.projects)
 	engine.GET("/admin/masterdata/changes",
 		pageview.Slot(masterdatahttp.MasterDataChangesTemplate, pageview.RenderPage),

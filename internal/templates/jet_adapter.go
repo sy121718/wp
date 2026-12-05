@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 
 	jetengine "go_wp/pkg/view/engine"
-	ginrender "github.com/gin-gonic/gin/render"
 
 	"go_wp/pkg/view/jet"
 )
@@ -25,7 +24,7 @@ type TemplateRenderError = jet.TemplateRenderError
 // NewJetHTMLRender 用应用装配的模板源构造渲染器。
 //
 // 开发模式走磁盘目录；release 使用生产 embed loader（缺依赖时明确报错，不静默空渲染）。
-func NewJetHTMLRender(viewDir string, isDev bool) ginrender.HTMLRender {
+func NewJetHTMLRender(viewDir string, isDev bool) *jet.HTMLRender {
 	var loader *jet.FSLoader
 	var err error
 	if isDev {

@@ -12,11 +12,11 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/view"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func Recovery() gin.HandlerFunc {
-	return func(c *gin.Context) {
+func Recovery() web.Middleware {
+	return func(c *web.Ctx) {
 		defer func() {
 			rec := recover()
 			if rec == nil {
@@ -40,7 +40,7 @@ func Recovery() gin.HandlerFunc {
 				err = fmt.Errorf("%v", rec)
 			}
 
-			logger.SceneCtx("middleware", c.Request.Context()).
+			logger.SceneCtx("middleware", c.Request().Context()).
 				With("stack", string(debug.Stack())).
 				Error(err, "panic 恢复")
 			view.FailStatus(c, http.StatusInternalServerError, "recovery", err)

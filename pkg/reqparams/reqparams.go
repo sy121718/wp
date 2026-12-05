@@ -5,18 +5,18 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func IsHXRequest(c *gin.Context) bool {
+func IsHXRequest(c *web.Ctx) bool {
 	if c == nil {
 		return false
 	}
 	return strings.EqualFold(strings.TrimSpace(c.GetHeader("HX-Request")), "true")
 }
 
-func FieldValue(c *gin.Context, key string) string {
-	return strings.TrimSpace(c.PostForm(key))
+func FieldValue(c *web.Ctx, key string) string {
+	return strings.TrimSpace(c.PostFormValue(key))
 }
 
 func ParseUint(s string) uint64 {
@@ -51,9 +51,9 @@ func FilterBaseURL(path string, filters map[string]string) string {
 	return path + "?" + q.Encode()
 }
 
-func PageParams(c *gin.Context) (page, limit int) {
-	page, _ = strconv.Atoi(c.Query("page"))
-	limit, _ = strconv.Atoi(c.Query("limit"))
+func PageParams(c *web.Ctx) (page, limit int) {
+	page, _ = strconv.Atoi(c.QueryValue("page"))
+	limit, _ = strconv.Atoi(c.QueryValue("limit"))
 	if page < 1 {
 		page = 1
 	}

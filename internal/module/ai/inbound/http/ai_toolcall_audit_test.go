@@ -10,10 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-contrib/sessions"
-	"github.com/gin-contrib/sessions/cookie"
-	"github.com/gin-gonic/gin"
+	"github.com/gorilla/sessions"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 
 	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
@@ -56,9 +55,8 @@ func (s *aiToolCallAuditStub) ListPage(_ context.Context, f aimodel.ToolCallLogF
 }
 
 // newAIToolCallAuditRouter 按 routers 的同一方式接线：协议标记 + 失败写出器 + 真模板。
-func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID int64) *gin.Engine {
+func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID int64) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 
 	logConf := viper.New()
 	logConf.Set("log.base_dir", filepath.Join(t.TempDir(), "logs"))
@@ -72,22 +70,22 @@ func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID in
 	i18n.InjectForTest(nil, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(*gin.Context) string { return aiToolCallAuditCSRF }})
+	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(*web.Ctx) string { return aiToolCallAuditCSRF }})
 
 	svc := aiservice.NewSessionService(nil, nil, nil, nil, nil, stub)
 
-	router := gin.New()
+	router := web.New(nil)
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	router.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) {
+	router.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
 		t.Errorf("模板失败：%v", err)
 	}))
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	// 生产在基础层挂请求取词作用域：模板的 t 来自执行期 VarMap（T7 后统一为 t）。
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	store := cookie.NewStore([]byte("ai-toolcall-audit-test-secret-32bytes"))
+	store := gsessions.NewCookieStore([]byte("ai-toolcall-audit-test-secret-32bytes"))
 	router.Use(sessions.Sessions(aiToolCallAuditSessionName, store))
-	router.Use(func(c *gin.Context) {
+	router.Use(func(c *web.Ctx) {
 		c.Set(aiSessionsRenderPermKey, map[string]bool{"ai:toolcall_list": true})
 		c.Set(aiSessionsRenderButtonKey, map[string]bool{})
 		if userID > 0 {

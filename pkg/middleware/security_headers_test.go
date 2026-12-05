@@ -6,16 +6,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestSecurityHeadersMiddleware(t *testing.T) {
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.Use(SecurityHeadersMiddleware())
-	engine.GET("/ok", func(c *gin.Context) {
+	engine.GET("/ok", func(c *web.Ctx) {
 
-		c.Header("X-Powered-By", "go_wp/test")
-		c.Status(http.StatusOK)
+		c.SetHeader("X-Powered-By", "go_wp/test")
+		c.WriteHeader(http.StatusOK)
 	})
 
 	recorder := httptest.NewRecorder()

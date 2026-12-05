@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 
 	"go_wp/internal/appcore"
 
@@ -60,9 +60,9 @@ func TestPublishedCartBrowser(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newCartFixtureWithGateway(t, tc.pay)
 			current, other := cartBrowserProducts(t, f)
-			engine := gin.New()
-			engine.HTMLRender = templates.NewJetHTMLRender("", false)
-			engine.Use(view.FailureMiddleware(view.RenderFailure), templates.FailedRenderMiddleware(func(c *gin.Context, err error) { view.FailScene(c, "template", err) }), func(c *gin.Context) { view.AttachScope(c); c.Next() })
+			engine := web.New(nil)
+			engine.SetRenderer(templates.NewJetHTMLRender("", false))
+			engine.Use(view.FailureMiddleware(view.RenderFailure), templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }), func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 			app := &platform.Platform{Router: engine}
 			core := &appcore.Core{Platform: app}
 			// 访客先由生产会话路由签发 cookie 与令牌，后续读写沿用同一个用户服务。
@@ -74,14 +74,14 @@ func TestPublishedCartBrowser(t *testing.T) {
 				Service: f.cart,
 				Deps: carthttp.CartDeps{
 					Core: core,
-					PublicMiddleware: []gin.HandlerFunc{
+					PublicMiddleware: []web.Middleware{
 						userhttp.VisitorIdentityMiddleware(users.Service),
 						userhttp.VisitorCSRFMiddleware(),
 					},
 				},
 			}
 			mod.Setup()
-			engine.GET("/api/site/checkout/payment-methods", func(c *gin.Context) {
+			engine.GET("/api/site/checkout/payment-methods", func(c *web.Ctx) {
 				response.Success(c, []paymentcontract.AvailableChannel{{Code: "bacs", Title: "银行转账"}})
 			})
 			engine.GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products).Variants)
@@ -168,7 +168,7 @@ func cartBrowserProducts(t *testing.T, f *cartFixture) (browserProduct, browserP
 	return makeProduct("浏览器购物车商品"), makeProduct("对照商品")
 }
 
-func publishCartBrowserPage(t *testing.T, f *cartFixture, product, other string, engine *gin.Engine) {
+func publishCartBrowserPage(t *testing.T, f *cartFixture, product, other string, engine *web.Router) {
 	t.Helper()
 	const path = "/shop"
 	doc := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[
@@ -224,15 +224,15 @@ func publishCartBrowserPage(t *testing.T, f *cartFixture, product, other string,
 	if err != nil || artifact == nil || artifact.Hash != live {
 		t.Fatalf("无法读回激活产物：%v", err)
 	}
-	engine.GET(path, func(c *gin.Context) { c.File(filepath.Join(active.ActiveRoot, "shop", "index.html")) })
+	engine.GET(path, func(c *web.Ctx) { c.File(filepath.Join(active.ActiveRoot, "shop", "index.html")) })
 	preview, err := compile(t.Context(), doc, builder.CompileModePreview)
 	if err != nil {
 		t.Fatal(err)
 	}
-	engine.GET("/preview", func(c *gin.Context) { c.Data(http.StatusOK, "text/html; charset=utf-8", preview) })
+	engine.GET("/preview", func(c *web.Ctx) { c.Bytes(http.StatusOK, "text/html; charset=utf-8", preview) })
 	out, err := compile(source.WithPreviewState(t.Context(), source.PreviewOutOfStock), doc, builder.CompileModePreview)
 	if err != nil {
 		t.Fatal(err)
 	}
-	engine.GET("/preview-empty-stock", func(c *gin.Context) { c.Data(http.StatusOK, "text/html; charset=utf-8", out) })
+	engine.GET("/preview-empty-stock", func(c *web.Ctx) { c.Bytes(http.StatusOK, "text/html; charset=utf-8", out) })
 }

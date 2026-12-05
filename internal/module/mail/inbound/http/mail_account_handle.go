@@ -3,8 +3,6 @@ package mailhttp
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
@@ -12,6 +10,7 @@ import (
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // AccountsPageTemplate 是发信账号页模板。
@@ -21,8 +20,8 @@ const AccountsPageTemplate = "admin/mail/mail.html"
 const MailAccountFormPageTemplate = "admin/mail/mail_account_form.html"
 
 // MailPage 渲染发信账号页。
-func (h *mailPageHandle) MailPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *mailPageHandle) MailPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 
 	aq, err := binding.ParseQuery[maildto.MailAccountQuery](c)
 	if err != nil {
@@ -43,7 +42,7 @@ func (h *mailPageHandle) MailPage(c *gin.Context) {
 	pageview.RenderPage(c, AccountsPageTemplate, view)
 }
 
-func mailPageErrData(c *gin.Context, err error) *maildto.AccountsPageResp {
+func mailPageErrData(c *web.Ctx, err error) *maildto.AccountsPageResp {
 	return &maildto.AccountsPageResp{
 		Err:      mailErrMsg(c, err),
 		Accounts: []any{},
@@ -51,20 +50,20 @@ func mailPageErrData(c *gin.Context, err error) *maildto.AccountsPageResp {
 }
 
 // MailAccountNewPage 渲染发信账号新建页。
-func (h *mailPageHandle) MailAccountNewPage(c *gin.Context) {
+func (h *mailPageHandle) MailAccountNewPage(c *web.Ctx) {
 	h.renderMailAccountForm(c, false)
 }
 
 // MailAccountEditPage 渲染发信账号编辑页。
-func (h *mailPageHandle) MailAccountEditPage(c *gin.Context) {
+func (h *mailPageHandle) MailAccountEditPage(c *web.Ctx) {
 	h.renderMailAccountForm(c, true)
 }
 
 // renderMailAccountForm 交付新建 / 编辑页的账号事实。
-func (h *mailPageHandle) renderMailAccountForm(c *gin.Context, edit bool) {
+func (h *mailPageHandle) renderMailAccountForm(c *web.Ctx, edit bool) {
 	data := &maildto.MailAccountFormPageResp{CancelHref: "/admin/mail"}
 	if edit {
-		c.Header("Cache-Control", "no-store")
+		c.SetHeader("Cache-Control", "no-store")
 		query, err := binding.ParseQuery[maildto.MailIDForm](c)
 		if err != nil {
 			pageview.FailParam(c, "mail")
@@ -75,7 +74,7 @@ func (h *mailPageHandle) renderMailAccountForm(c *gin.Context, edit bool) {
 			pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 			return
 		}
-		list, lerr := h.mail.ListAccounts(c.Request.Context(), "")
+		list, lerr := h.mail.ListAccounts(c.Request().Context(), "")
 		if lerr != nil {
 			pageview.FailScene(c, mailErrScene, lerr)
 			return
@@ -95,8 +94,8 @@ func (h *mailPageHandle) renderMailAccountForm(c *gin.Context, edit bool) {
 }
 
 // MailAccountSave 保存发信账号（HTML 片段出口）。
-func (h *mailPageHandle) MailAccountSave(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailAccountSave(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailAccountSaveForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
@@ -126,9 +125,9 @@ func (h *mailPageHandle) MailAccountSave(c *gin.Context) {
 		WebhookKey:     form.WebhookKey,
 	}
 	if req.ID > 0 {
-		_, err = h.mail.UpdateAccount(c.Request.Context(), req)
+		_, err = h.mail.UpdateAccount(c.Request().Context(), req)
 	} else {
-		_, err = h.mail.CreateAccount(c.Request.Context(), req)
+		_, err = h.mail.CreateAccount(c.Request().Context(), req)
 	}
 	if err != nil {
 		pageview.FailScene(c, mailErrScene, err)
@@ -138,14 +137,14 @@ func (h *mailPageHandle) MailAccountSave(c *gin.Context) {
 }
 
 // MailAccountDelete 删除发信账号（HTML 片段出口）。
-func (h *mailPageHandle) MailAccountDelete(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailAccountDelete(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if err := h.mail.DeleteAccount(c.Request.Context(), mailIDOfText(form.ID)); err != nil {
+	if err := h.mail.DeleteAccount(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -153,14 +152,14 @@ func (h *mailPageHandle) MailAccountDelete(c *gin.Context) {
 }
 
 // MailAccountDefault 设为默认发信账号（HTML 片段出口）。
-func (h *mailPageHandle) MailAccountDefault(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailAccountDefault(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if err := h.mail.SetDefaultAccount(c.Request.Context(), mailIDOfText(form.ID)); err != nil {
+	if err := h.mail.SetDefaultAccount(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -168,14 +167,14 @@ func (h *mailPageHandle) MailAccountDefault(c *gin.Context) {
 }
 
 // MailAccountTest 发送测试邮件（HTML 片段出口）。
-func (h *mailPageHandle) MailAccountTest(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailAccountTest(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailAccountTestForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	res, err := h.mail.TestSend(c.Request.Context(), &maildto.TestSendReq{
+	res, err := h.mail.TestSend(c.Request().Context(), &maildto.TestSendReq{
 		AccountID: mailIDOfText(form.ID),
 		ToEmail:   form.ToEmail,
 		Lang:      response.RequestLanguage(c),
@@ -197,8 +196,8 @@ func (h *mailPageHandle) MailAccountTest(c *gin.Context) {
 }
 
 // MailAccountsBulkDelete 批量删除发信账号（HTML 片段出口）。
-func (h *mailPageHandle) MailAccountsBulkDelete(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailAccountsBulkDelete(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDsForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
@@ -208,7 +207,7 @@ func (h *mailPageHandle) MailAccountsBulkDelete(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if _, err := h.mail.DeleteAccounts(c.Request.Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
+	if _, err := h.mail.DeleteAccounts(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -216,14 +215,14 @@ func (h *mailPageHandle) MailAccountsBulkDelete(c *gin.Context) {
 }
 
 // MailAccountResume 人工恢复被风控暂停的账号（HTML 片段出口）。
-func (h *mailPageHandle) MailAccountResume(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailAccountResume(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if rerr := h.mail.ResumeAccount(c.Request.Context(), mailIDOfText(form.ID)); rerr != nil {
+	if rerr := h.mail.ResumeAccount(c.Request().Context(), mailIDOfText(form.ID)); rerr != nil {
 		pageview.FailScene(c, mailErrScene, rerr)
 		return
 	}

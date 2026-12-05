@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	jet "go_wp/pkg/view/engine"
+	"go_wp/pkg/web"
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/response"
@@ -20,15 +20,14 @@ import (
 //	  返回 TemplateRenderError 与 body 为空，不是状态码。
 //	· 真实路由挂上生产装配里的中间件后，才是「模板失败 → JSON 500」这条链路。
 func TestJetRenderFailureDoesNotCommitPartialSuccess(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	loader := jet.NewInMemLoader()
 	loader.Set("broken.html", "<html>partial-secret{{ missing() }}</html>")
-	r := gin.New()
-	r.HTMLRender = templates.NewJetHTMLRenderWithSet(jet.NewSet(loader))
-	r.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) {
+	r := web.New(nil)
+	r.SetRenderer(templates.NewJetHTMLRenderWithSet(jet.NewSet(loader)))
+	r.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
 		response.ErrorStatusAuto(c, "template", err)
 	}))
-	r.GET("/", func(c *gin.Context) { c.HTML(http.StatusOK, "broken.html", nil) })
+	r.GET("/", func(c *web.Ctx) { c.HTML(http.StatusOK, "broken.html", nil) })
 	res := httptest.NewRecorder()
 	r.ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/", nil))
 	if res.Code != http.StatusInternalServerError {

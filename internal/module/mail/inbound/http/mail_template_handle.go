@@ -8,14 +8,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -26,8 +25,8 @@ const (
 )
 
 // MailTemplatesPage 渲染邮件模板列表页。
-func (h *mailPageHandle) MailTemplatesPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *mailPageHandle) MailTemplatesPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	tq, err := binding.ParseQuery[maildto.MailTemplateQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "mail")
@@ -47,7 +46,7 @@ func (h *mailPageHandle) MailTemplatesPage(c *gin.Context) {
 	pageview.RenderPage(c, TemplatesPageTemplate, view)
 }
 
-func mailTemplatesErrData(c *gin.Context, err error) *maildto.TemplatesPageResp {
+func mailTemplatesErrData(c *web.Ctx, err error) *maildto.TemplatesPageResp {
 	return &maildto.TemplatesPageResp{
 		Err:       mailErrMsg(c, err),
 		Templates: []any{},
@@ -55,8 +54,8 @@ func mailTemplatesErrData(c *gin.Context, err error) *maildto.TemplatesPageResp 
 }
 
 // MailTemplateSave 保存邮件模板（HTML 片段出口）。
-func (h *mailPageHandle) MailTemplateSave(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailTemplateSave(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailTemplateSaveForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
@@ -72,7 +71,7 @@ func (h *mailPageHandle) MailTemplateSave(c *gin.Context) {
 		BodyText:    form.BodyText,
 		BaseVersion: int64(int(mailIDOfText(form.BaseVersion))),
 	}
-	if _, err := h.mail.UpsertTemplate(c.Request.Context(), req); err != nil {
+	if _, err := h.mail.UpsertTemplate(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -80,14 +79,14 @@ func (h *mailPageHandle) MailTemplateSave(c *gin.Context) {
 }
 
 // MailTemplateDelete 删除邮件模板（HTML 片段出口）。
-func (h *mailPageHandle) MailTemplateDelete(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailTemplateDelete(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailTemplateDeleteForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if err := h.mail.DeleteTemplate(c.Request.Context(), form.TemplateKey, form.Locale); err != nil {
+	if err := h.mail.DeleteTemplate(c.Request().Context(), form.TemplateKey, form.Locale); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -95,8 +94,8 @@ func (h *mailPageHandle) MailTemplateDelete(c *gin.Context) {
 }
 
 // MailTemplatesBulkDelete 批量删除邮件模板（HTML 片段出口）。
-func (h *mailPageHandle) MailTemplatesBulkDelete(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailTemplatesBulkDelete(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDsForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
@@ -106,7 +105,7 @@ func (h *mailPageHandle) MailTemplatesBulkDelete(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if _, err := h.mail.DeleteTemplates(c.Request.Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
+	if _, err := h.mail.DeleteTemplates(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -114,13 +113,13 @@ func (h *mailPageHandle) MailTemplatesBulkDelete(c *gin.Context) {
 }
 
 // MailTemplateEditor 渲染模板编辑器。
-func (h *mailPageHandle) MailTemplateEditor(c *gin.Context) {
+func (h *mailPageHandle) MailTemplateEditor(c *web.Ctx) {
 	tq, err := binding.ParseQuery[maildto.MailTemplateQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	item := h.templateForEditor(c.Request.Context(),
+	item := h.templateForEditor(c.Request().Context(),
 		strings.TrimSpace(tq.TemplateKey), strings.TrimSpace(tq.Locale))
 	metaJSON, _ := json.Marshal(maildto.TemplateEditorMeta{
 		Tree: templateTreeOf(item), CompiledHTML: item.BodyCompiledHTML, CompiledText: item.BodyCompiledText,

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func newCORSRequest(method, path, origin string) *http.Request {
@@ -17,13 +17,13 @@ func newCORSRequest(method, path, origin string) *http.Request {
 	return req
 }
 
-func serveCORS(middleware gin.HandlerFunc, req *http.Request) *httptest.ResponseRecorder {
-	engine := gin.New()
+func serveCORS(middleware web.Middleware, req *http.Request) *httptest.ResponseRecorder {
+	engine := web.New(nil)
 	engine.Use(middleware)
-	engine.GET("/data", func(c *gin.Context) {
+	engine.GET("/data", func(c *web.Ctx) {
 		c.String(http.StatusOK, "ok")
 	})
-	engine.POST("/data", func(c *gin.Context) {
+	engine.POST("/data", func(c *web.Ctx) {
 		c.String(http.StatusOK, "ok")
 	})
 	recorder := httptest.NewRecorder()
@@ -32,7 +32,6 @@ func serveCORS(middleware gin.HandlerFunc, req *http.Request) *httptest.Response
 }
 
 func TestCORSAllowlistMatchesOrigin(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	middleware := CORS(CORSConfig{AllowedOrigins: []string{"https://admin.example.com"}})
 
 	recorder := serveCORS(middleware, newCORSRequest(http.MethodGet, "/data", "https://admin.example.com"))
@@ -45,7 +44,6 @@ func TestCORSAllowlistMatchesOrigin(t *testing.T) {
 }
 
 func TestCORSAllowlistRejectsOtherOrigin(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	middleware := CORS(CORSConfig{AllowedOrigins: []string{"https://admin.example.com"}})
 
 	recorder := serveCORS(middleware, newCORSRequest(http.MethodGet, "/data", "https://evil.example.com"))
@@ -61,7 +59,6 @@ func TestCORSAllowlistRejectsOtherOrigin(t *testing.T) {
 }
 
 func TestCORSPreflightWithAllowlist(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	middleware := CORS(CORSConfig{AllowedOrigins: []string{"https://admin.example.com"}})
 
 	recorder := serveCORS(middleware, newCORSRequest(http.MethodOptions, "/data", "https://admin.example.com"))
@@ -82,7 +79,6 @@ func TestCORSPreflightWithAllowlist(t *testing.T) {
 }
 
 func TestCORSReleaseRefusesWithoutAllowlist(t *testing.T) {
-	gin.SetMode(gin.ReleaseMode)
 	defer gin.SetMode(gin.TestMode)
 
 	middleware := CORS()
@@ -100,7 +96,6 @@ func TestCORSReleaseRefusesWithoutAllowlist(t *testing.T) {
 }
 
 func TestCORDebugReflectsWithoutAllowlist(t *testing.T) {
-	gin.SetMode(gin.DebugMode)
 	defer gin.SetMode(gin.TestMode)
 
 	middleware := CORS()
@@ -115,7 +110,6 @@ func TestCORDebugReflectsWithoutAllowlist(t *testing.T) {
 }
 
 func TestCORSNoOriginPassesThrough(t *testing.T) {
-	gin.SetMode(gin.ReleaseMode)
 	defer gin.SetMode(gin.TestMode)
 
 	middleware := CORS()

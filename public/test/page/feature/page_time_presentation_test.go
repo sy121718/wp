@@ -8,8 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	pagedto "go_wp/internal/module/page/dto"
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	pagemodel "go_wp/internal/module/page/model"
@@ -18,6 +16,7 @@ import (
 	"go_wp/pkg/sitetz"
 	"go_wp/pkg/utils"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -43,11 +42,10 @@ func pageTimePresUseSeparatedTimezones(t *testing.T) {
 
 func pageTimePresRender(t *testing.T, name string, data map[string]any) (int, string) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.GET("/t", func(c *gin.Context) { c.HTML(http.StatusOK, name, data) })
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.GET("/t", func(c *web.Ctx) { c.HTML(http.StatusOK, name, data) })
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/t", nil))
 	return rec.Code, rec.Body.String()
@@ -84,9 +82,9 @@ func TestPagesUpdatedAtFromDB(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	projects := projectservice.NewService(db)
 	handle := pagehttp.NewPagesAdminHandle(svc, projects, nil, nil)
 	router.GET("/admin/pages", pageview.Slot(pagehttp.PagesListPageTemplate, pageview.RenderPage), handle.PagesList)

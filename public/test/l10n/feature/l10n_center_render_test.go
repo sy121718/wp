@@ -6,23 +6,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/module/l10n/dto"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // 翻译中心列表页：完成度徽标与「去翻译」直达链接必须真实渲染。
 func TestTranslationsListRendersCompletion(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/translations",
 		pageview.Slot("admin/l10n/translations", pageview.RenderPage),
-		func(c *gin.Context) {
+		func(c *web.Ctx) {
 			pageview.Render(c, l10ndto.ListPageView{
 				ProjectID: "p1", EntityType: "page", Lang: "en-US",
 				Projects:   []l10ndto.ProjectOption{{ID: "p1", Name: "siteA"}},
@@ -50,13 +48,12 @@ func TestTranslationsListRendersCompletion(t *testing.T) {
 
 // 槽位片段：左原文右译文，不同 FieldKind 走不同控件，保存动作齐全。
 func TestTranslationSlotsRenderByFieldKind(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/translations/slots",
 		pageview.Slot("admin/l10n/components/slot_list", pageview.RenderFragment),
-		func(c *gin.Context) {
+		func(c *web.Ctx) {
 			pageview.Render(c, l10ndto.EditorPageView{
 				ProjectID: "p1", EntityType: "page", EntityID: "pg1", Lang: "en-US",
 				Rows: []l10ndto.EditorRow{

@@ -11,8 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -20,22 +18,22 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/internal/templates"
 	pkgcasbin "go_wp/pkg/casbin"
+	"go_wp/pkg/web"
 )
 
-func newExternalSKUEditEngine(t *testing.T) (*gin.Engine, *invFixture) {
+func newExternalSKUEditEngine(t *testing.T) (*web.Router, *invFixture) {
 	t.Helper()
 	f := newInvFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(templateRoot(), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"inventory:stock_change": true})
 		c.Set(adminctx.ButtonsKey, map[string]bool{"inventory.stock_change": true})
 	})
@@ -60,7 +58,7 @@ func seedExternalSKUEditRow(t *testing.T, f *invFixture) (*inventorydto.Warehous
 	return wh, p, v
 }
 
-func postExternalSKU(engine *gin.Engine, projectID, warehouseID, variantID, skuCode, externalSKU string) *httptest.ResponseRecorder {
+func postExternalSKU(engine *web.Router, projectID, warehouseID, variantID, skuCode, externalSKU string) *httptest.ResponseRecorder {
 	form := url.Values{}
 	form.Set("csrf_token", "test-csrf")
 	form.Set("projectId", projectID)
@@ -72,7 +70,7 @@ func postExternalSKU(engine *gin.Engine, projectID, warehouseID, variantID, skuC
 	return postForm(engine, path, form)
 }
 
-func externalSKUPageBody(t *testing.T, engine *gin.Engine, projectID, sku, extraQuery string) string {
+func externalSKUPageBody(t *testing.T, engine *web.Router, projectID, sku, extraQuery string) string {
 	t.Helper()
 	path := "/admin/inventory/stock?project=" + url.QueryEscape(projectID) + "&sku=" + url.QueryEscape(sku)
 	if extraQuery != "" {
@@ -268,18 +266,17 @@ func TestExternalSKUEditUnauthorizedBlocked(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = pkgcasbin.Close() })
 
-	gin.SetMode(gin.TestMode)
 	handle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
-	newEngine := func(userID any) *gin.Engine {
-		e := gin.New()
-		e.HTMLRender = templates.NewJetHTMLRender(templateRoot(), true)
+	newEngine := func(userID any) *web.Router {
+		e := web.New(nil)
+		e.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 		// 生产装配在基础层挂成功/失败出口与请求取词；缺了它们写片段渲染为空。
 		e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 		e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-		e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+		e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 		if userID != nil {
 			uid := userID
-			e.Use(func(c *gin.Context) { c.Set("user_id", uid) })
+			e.Use(func(c *web.Ctx) { c.Set("user_id", uid) })
 		}
 		e.POST("/admin/inventory/external-sku", pageview.HTMLFragment,
 			builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), handle.InventoryExternalSKUUpdate)

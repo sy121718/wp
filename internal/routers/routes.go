@@ -8,8 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/config"
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
@@ -18,9 +16,10 @@ import (
 	mw "go_wp/pkg/middleware"
 	publish "go_wp/pkg/publish"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
-func SetupRoutes(router *gin.Engine, ready func() error) {
+func SetupRoutes(router *web.Router, ready func() error) {
 	SetupRoutesWithContext(context.Background(), router, ready)
 }
 
@@ -29,7 +28,7 @@ func SetupRoutes(router *gin.Engine, ready func() error) {
 // 进程收尾时调用方先 cancel 再 Shutdown：循环在取消后立刻停止领取新任务，
 // 不会出现「库已经关了，worker 还在领任务」。
 // 不传 ctx 的 SetupRoutes 保留给测试与历史调用点，它等价于一个永不过期的 ctx。
-func SetupRoutesWithContext(ctx context.Context, router *gin.Engine, ready func() error) {
+func SetupRoutesWithContext(ctx context.Context, router *web.Router, ready func() error) {
 	SetupRoutesWithRegistry(ctx, router, ready)
 }
 
@@ -37,7 +36,7 @@ func SetupRoutesWithContext(ctx context.Context, router *gin.Engine, ready func(
 //
 // 审计/契约工具要读「这一实例真正登记的绑定」，不能读包级默认实例：
 // 默认实例只服务于没有装配索引的模块单测。
-func SetupRoutesWithRegistry(ctx context.Context, router *gin.Engine, ready func() error) *mw.Registry {
+func SetupRoutesWithRegistry(ctx context.Context, router *web.Router, ready func() error) *mw.Registry {
 	a := newAssembly(ctx, router)
 	if err := runAssembly(a, ready, true); err != nil && err != ErrPlatformNotReady {
 		panic(err)
@@ -80,7 +79,7 @@ func (a *assembly) installModules() error {
 	return nil
 }
 
-func setupStaticFace(router *gin.Engine) {
+func setupStaticFace(router *web.Router) {
 	root := publish.ActiveRoot()
 
 	router.POST(accessUnlockPath, builtin.RequestRateLimitMiddleware(10, time.Minute),
@@ -88,14 +87,14 @@ func setupStaticFace(router *gin.Engine) {
 
 	router.Group(siteFacePath, siteFaceChain(siteFacePath)...).StaticFS("/", builtin.NoDirListFS(root))
 
-	chain := append(siteFaceChain(siteFaceRootPath), siteFileServeMiddleware(root), notFoundHandler())
-	router.NoRoute(chain...)
+	chain := append(siteFaceChain(siteFaceRootPath), siteFileServeMiddleware(root))
+	router.NoRoute(web.Chain(chain, notFoundHandler())...)
 }
 
 const accessUnlockPath = builtin.AccessUnlockPath
 
-func siteFaceChain(prefix string) []gin.HandlerFunc {
-	return []gin.HandlerFunc{
+func siteFaceChain(prefix string) []web.Middleware {
+	return []web.Middleware{
 		allowVisitorPaymentSDK,
 		builtin.SiteRedirectMiddleware(prefix),
 		builtin.AccessGuardMiddleware(prefix),
@@ -107,10 +106,10 @@ func siteFaceChain(prefix string) []gin.HandlerFunc {
 }
 
 // allowVisitorPaymentSDK 把托管支付组件的来源限制在发布访问面。
-func allowVisitorPaymentSDK(c *gin.Context) {
+func allowVisitorPaymentSDK(c *web.Ctx) {
 	const widget = " https://widget.cartadicreditopay.com https://stg-gateway.wintopay.com"
 	const shield = " https://js.cartadicreditopay.com"
-	headers := c.Writer.Header()
+	headers := c.Writer().Header()
 	if policy := headers.Get("Content-Security-Policy"); policy != "" {
 		policy = strings.Replace(policy, "https://cdn.jsdelivr.net;", "https://cdn.jsdelivr.net"+widget+shield+";", 1)
 		headers.Set("Content-Security-Policy", policy+"; frame-src 'self'"+widget+"; connect-src 'self'"+widget+shield+" https://api.cartadicreditopay.com")
@@ -127,13 +126,13 @@ func activeEntryFile(root, rel string) (string, bool) {
 	return file, true
 }
 
-func siteFileServeMiddleware(root string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		if c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead {
+func siteFileServeMiddleware(root string) web.Middleware {
+	return func(c *web.Ctx) {
+		if c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead {
 			c.Next()
 			return
 		}
-		rel, ok := cleanSiteRel(c.Request.URL.Path)
+		rel, ok := cleanSiteRel(c.Request().URL.Path)
 		if !ok {
 			c.Next()
 			return
@@ -157,7 +156,7 @@ func cleanSiteRel(reqPath string) (string, bool) {
 	return publish.CleanSiteRel(reqPath)
 }
 
-func serveArtifactFile(c *gin.Context, path string) {
+func serveArtifactFile(c *web.Ctx, path string) {
 	f, err := os.Open(path)
 	if err != nil {
 		c.Next()
@@ -170,18 +169,18 @@ func serveArtifactFile(c *gin.Context, path string) {
 		return
 	}
 
-	c.Header("Content-Type", publish.AssetContentType(path))
-	http.ServeContent(c.Writer, c.Request, filepath.Base(path), st.ModTime(), f)
+	c.SetHeader("Content-Type", publish.AssetContentType(path))
+	http.ServeContent(c.Writer(), c.Request(), filepath.Base(path), st.ModTime(), f)
 	c.Abort()
 }
 
-func siteDirIndexServeMiddleware(prefix string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		if c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead {
+func siteDirIndexServeMiddleware(prefix string) web.Middleware {
+	return func(c *web.Ctx) {
+		if c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead {
 			c.Next()
 			return
 		}
-		reqPath := c.Request.URL.Path
+		reqPath := c.Request().URL.Path
 		if !strings.HasSuffix(reqPath, "/") {
 			c.Next()
 			return
@@ -211,7 +210,7 @@ func siteDirIndexServeMiddleware(prefix string) gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		c.Data(http.StatusOK, "text/html; charset=utf-8", body)
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", body)
 		c.Abort()
 	}
 }
@@ -220,10 +219,10 @@ const siteFacePath = "/site"
 
 const siteFaceRootPath = ""
 
-func notFoundHandler() gin.HandlerFunc {
-	return func(c *gin.Context) {
+func notFoundHandler() web.Middleware {
+	return func(c *web.Ctx) {
 
-		if isControlPlanePath(c.Request.URL.Path) {
+		if isControlPlanePath(c.Request().URL.Path) {
 			view.FailStatus(c, 404, "router", facing.New(enums.ErrNotFound))
 			return
 		}
@@ -249,14 +248,14 @@ func isControlPlanePath(p string) bool {
 	return false
 }
 
-func serveSiteNotFoundPage(c *gin.Context, prefix string) bool {
-	if _, inFace := builtin.SiteFaceRel(prefix, c.Request.URL.Path); !inFace {
+func serveSiteNotFoundPage(c *web.Ctx, prefix string) bool {
+	if _, inFace := builtin.SiteFaceRel(prefix, c.Request().URL.Path); !inFace {
 		return false
 	}
 	body, ok := publish.ReadNotFoundPage(publish.ActiveRoot())
 	if !ok {
 		return false
 	}
-	c.Data(http.StatusNotFound, "text/html; charset=utf-8", body)
+	c.Bytes(http.StatusNotFound, "text/html; charset=utf-8", body)
 	return true
 }

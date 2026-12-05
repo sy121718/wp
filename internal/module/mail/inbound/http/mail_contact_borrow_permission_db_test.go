@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	builtin "go_wp/internal/middleware/builtin"
@@ -128,20 +128,19 @@ func TestMailPageDeclaredBorrowPolicyAuthorizesPagePost(t *testing.T) {
 		roleCode = "mail_contact_borrow_probe"
 	)
 
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
+	r := web.New(nil)
 	r.Use(gin.Recovery())
 
 	hits := map[string]int{}
-	group := r.Group("/admin", func(c *gin.Context) {
+	group := r.Group("/admin", func(c *web.Ctx) {
 		c.Set("user_id", userID)
 		c.Next()
 	})
 	for i, b := range borrows {
 		obj, act := b.Obj, b.Act
-		group.POST("/probe"+strconv.Itoa(i), builtin.CasbinMiddlewareForPathAs(obj, act), func(c *gin.Context) {
+		group.POST("/probe"+strconv.Itoa(i), builtin.CasbinMiddlewareForPathAs(obj, act), func(c *web.Ctx) {
 			hits[obj]++
-			c.Status(http.StatusNoContent)
+			c.WriteHeader(http.StatusNoContent)
 		})
 	}
 

@@ -15,7 +15,7 @@ func seedPartialPublish(t *testing.T, f *presFixture, _ *routeFaultInjector, slu
 	t.Helper()
 	ctx := context.Background()
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: slug,
+		ProjectID: f.projectID, EntityType: "article", Slug: slug,
 		Data: map[string]any{"title": "收敛用例 " + slug, "excerpt": "摘要"},
 	})
 	if err != nil {
@@ -168,7 +168,7 @@ func TestPresentationConvergeFastPathWithoutTicker(t *testing.T) {
 		"收敛调度没有在预期时间内完成启动首跑")
 
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "converge-wake-shirt",
+		ProjectID: f.projectID, EntityType: "article", Slug: "converge-wake-shirt",
 		Data: map[string]any{"title": "快通道衬衫", "excerpt": "摘要"},
 	})
 	if err != nil {

@@ -10,15 +10,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	pagedto "go_wp/internal/module/page/dto"
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 func TestRedirectAdminPageRenders(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	_, svc, projectID := newPageService(t)
 	ctx := context.Background()
 
@@ -41,10 +40,10 @@ func TestRedirectAdminPageRenders(t *testing.T) {
 		t.Fatalf("新增重定向失败: %v", err)
 	}
 
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/api/page/redirect", pageview.Slot(pagehttp.RedirectPageTemplate, pageview.RenderPage), pagehttp.NewHandle(svc).RedirectPage)
 
 	rec := httptest.NewRecorder()

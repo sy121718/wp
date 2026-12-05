@@ -24,9 +24,9 @@ import (
 	"go_wp/pkg/auth"
 	json "go_wp/pkg/jsonx"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 )
 
 func TestCartPublicDataProtocol(t *testing.T) {
@@ -34,14 +34,13 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	if f == nil {
 		return
 	}
-	gin.SetMode(gin.TestMode)
 	cfg := viper.New()
 	cfg.Set("auth.session_secret", "cart-public-data-test-cookie-secret")
 	if err := auth.Init(cfg); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })
-	router := gin.New()
+	router := web.New(nil)
 	users := userservice.NewService(f.db, f.mail, "go_wp")
 	p := &platform.Platform{DB: f.db, Router: router, API: mw.NewRouteGroup(router.Group("/api")), Registry: mw.NewRegistry()}
 	userMod := userhttp.NewUserModule(userhttp.UserDeps{

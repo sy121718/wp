@@ -12,16 +12,16 @@ import (
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func (h *Handle) BlockPreviewDraft(c *gin.Context) {
+func (h *Handle) BlockPreviewDraft(c *web.Ctx) {
 	req, err := binding.ParseForm[workbenchdto.BlockPreviewDraftReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrDraftDecodeFailed))
 		return
 	}
-	block, err := h.svc.BlockDraftForPreview(c.Request.Context(), req)
+	block, err := h.svc.BlockDraftForPreview(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, response.ErrorStatus(err), "workbench", err)
 		return

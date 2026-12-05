@@ -18,18 +18,17 @@ import (
 	"go_wp/pkg/captcha"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
-func newLoginEngine(t *testing.T, db *gorm.DB) (*gin.Engine, *adminmodel.AdminModel) {
+func newLoginEngine(t *testing.T, db *gorm.DB) (*web.Router, *adminmodel.AdminModel) {
 	t.Helper()
 
-	gin.SetMode(gin.TestMode)
 	handle := adminhttp.NewHandle(adminservice.NewService(db))
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.POST("/api/admin/login", handle.AdminLogin)
 	return engine, adminmodel.NewAdminModel(db)
 }
@@ -52,7 +51,7 @@ func seedAdmin(t *testing.T, m *adminmodel.AdminModel, username, password string
 	return entity
 }
 
-func postLogin(engine *gin.Engine, username, password, captchaID, code string) (*support.StandardResponse, error) {
+func postLogin(engine *web.Router, username, password, captchaID, code string) (*support.StandardResponse, error) {
 	raw := fmt.Sprintf(`{"username":%q,"password":%q,"captcha_id":%q,"captcha":%q}`,
 		username, password, captchaID, code)
 	recorder, err := support.SendRequest(engine, support.RequestOptions{
@@ -170,9 +169,8 @@ func TestAdminLoginSuccessReturnsCSRFToken(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = cache.Close() })
 
-	gin.SetMode(gin.TestMode)
 	handle := adminhttp.NewHandle(adminservice.NewService(db))
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.POST("/api/admin/login", handle.AdminLogin)
 
 	engine.POST("/api/admin/logout",

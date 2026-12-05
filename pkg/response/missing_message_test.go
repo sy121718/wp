@@ -5,18 +5,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/jsonx"
+	"go_wp/pkg/web"
 )
 
 // TestMissingMessageLogsKeyLangScenePath 守住「词库缺词可定位」：
 // 业务错误声明了 key、词库没有词条时，前端只拿到归口提示，日志里必须留 key / 语言 / 调用处 / 路径。
 func TestMissingMessageLogsKeyLangScenePath(t *testing.T) {
 	dir := initLoggerTo(t)
-	rec := newProbeCtx(t, func(c *gin.Context) {
+	rec := newProbeCtx(t, func(c *web.Ctx) {
 		ErrorStatusAuto(c, "product", facing.New("product.err.notSeeded"))
 	})
 	if rec.Code != http.StatusBadRequest {
@@ -75,8 +74,8 @@ func TestMissingMessageCarriesNoTailOrSecrets(t *testing.T) {
 	const secret = "user-secret-token-123"
 	const tailDetail = "detail-should-not-be-logged"
 
-	newProbeCtx(t, func(c *gin.Context) {
-		c.Request.URL.RawQuery = "token=" + secret
+	newProbeCtx(t, func(c *web.Ctx) {
+		c.Request().URL.RawQuery = "token=" + secret
 		// 生产里带 Tail 的业务错误走 facing.FactOf(err) → businessText，这里直接喂同一形状的事实。
 		businessText(c, "product", facing.Fact{Key: "product.err.notSeeded", Tail: tailDetail, Business: true})
 	})
@@ -102,7 +101,7 @@ func TestBusinessTextDoesNotLogWhenTranslationIsGenericHint(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(translateSeeds, translateHttpCodes) })
 
 	var out string
-	newProbeCtx(t, func(c *gin.Context) {
+	newProbeCtx(t, func(c *web.Ctx) {
 		out = businessText(c, "product", facing.Fact{Key: "product.err.sameAsInternal", Business: true})
 	})
 	if out != InternalFallback {
@@ -122,8 +121,8 @@ func TestErrorDetailsOfDoesNotLogWhenPlaceholderArgsMissing(t *testing.T) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(translateSeeds, translateHttpCodes) })
 
-	var details []gin.H
-	newProbeCtx(t, func(c *gin.Context) {
+	var details []map[string]any
+	newProbeCtx(t, func(c *web.Ctx) {
 		details = errorDetailsOf(i18n.ErrorDetail("product.err.detailNamed", "name", "x"))
 	})
 	if len(details) != 1 {

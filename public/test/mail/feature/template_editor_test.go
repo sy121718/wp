@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestTemplateEditorRendersFourPanes(t *testing.T) {
@@ -160,18 +160,17 @@ func TestTemplatesListLinksToVisualEditor(t *testing.T) {
 	}
 }
 
-func newTemplateEditorRouter(t *testing.T, f *mailFixture) *gin.Engine {
+func newTemplateEditorRouter(t *testing.T, f *mailFixture) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.Use(func(c *gin.Context) {
+	router := web.New(nil)
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) {
 		c.Next()
-		for _, e := range c.Errors {
+		for _, e := range c.Errors() {
 			t.Logf("gin 渲染错误: %v", e.Err)
 		}
 	})
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	page := mailhttp.NewMailPageHandle(f.svc)
 	api := mailhttp.NewHandle(f.svc)
 	router.GET("/admin/mail/templates/editor",

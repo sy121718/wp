@@ -12,8 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/builder/extensions/presets"
 	blockdto "go_wp/internal/module/block/dto"
 	blockservice "go_wp/internal/module/block/service"
@@ -31,6 +29,7 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/upload"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -44,7 +43,7 @@ func (s stubPresentationInstances) Get(_ context.Context, _ *presentationdto.Get
 }
 
 type layoutRenderEnv struct {
-	engine                                     *gin.Engine
+	engine                                     *web.Router
 	projectID                                  string
 	pageID                                     string
 	blockID                                    string
@@ -113,10 +112,9 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 		RenderMode: presentationdto.RenderModeDocument, Document: json.RawMessage(layoutPageDoc),
 	}})
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/workbench", pageview.Slot(workbenchhttp.CanvasLayoutTemplate, pageview.RenderPage), h.Workbench)
 	return &layoutRenderEnv{
 		engine: engine, projectID: project.ID, pageID: page.ID,

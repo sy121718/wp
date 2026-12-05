@@ -2,8 +2,11 @@ package web
 
 import (
 	"net/http"
+	"reflect"
+	"runtime"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // 这里只补「读请求事实」的最小访问器。
@@ -54,6 +57,26 @@ func (c *Ctx) QueryBool(name string) bool {
 	return false
 }
 
+// PostFormValue 读一个已提交的表单字段（只读 body，不合并查询串）。
+//
+// 与 PostForm 同义，命名带 Value 是为了和「绑定整张表单」的 Form[Req]() 区分。
+func (c *Ctx) PostFormValue(name string) string {
+	if c.req == nil {
+		return ""
+	}
+	return c.req.PostFormValue(name)
+}
+
+// SetRequest 替换当前请求对象（中间件注入请求级上下文时用）。
+//
+// gin 时代这一步是直接给 c.Request 赋值；这里保留同样的能力，但不鼓励就地改
+// 上下文 —— 需要一个新 ctx 时先 WithContext 构造新 *http.Request 再换进来。
+func (c *Ctx) SetRequest(req *http.Request) {
+	if req != nil {
+		c.req = req
+	}
+}
+
 // GetHeader 读请求头。
 func (c *Ctx) GetHeader(name string) string {
 	if c.req == nil {
@@ -67,27 +90,137 @@ func (c *Ctx) SetHeader(name, value string) {
 	c.Header().Set(name, value)
 }
 
-// Cookie 读请求里的一个 cookie，缺失返回空串。
-func (c *Ctx) Cookie(name string) string {
+// Cookie 读请求里的一个 cookie（与 http.Request.Cookie 同形，缺失返回错误）。
+func (c *Ctx) Cookie(name string) (string, error) {
 	if c.req == nil {
-		return ""
+		return "", http.ErrNoCookie
 	}
-	if ck, err := c.req.Cookie(name); err == nil {
-		return ck.Value
+	ck, err := c.req.Cookie(name)
+	if err != nil {
+		return "", err
 	}
-	return ""
+	return ck.Value, nil
 }
 
-// SetCookie 写一个响应 cookie（初值由调用方给出，安全属性归中间件声明的策略）。
-func (c *Ctx) SetCookie(ck *http.Cookie) {
+// SetCookie 写一个响应 cookie。
+//
+// 参数顺序沿用 HTTP 语义顺序：名字、值、有效期、路径、域、Secure、HttpOnly。
+// SameSite 由 SetSameSite 单独给 —— 它是独立策略，不该挤进位置参数。
+func (c *Ctx) SetCookie(name, value string, maxAge int, path, domain string, secure, httpOnly bool) {
+	http.SetCookie(c.Writer(), &http.Cookie{
+		Name:     name,
+		Value:    value,
+		MaxAge:   maxAge,
+		Path:     path,
+		Domain:   domain,
+		Secure:   secure,
+		HttpOnly: httpOnly,
+		SameSite: c.sameSite,
+	})
+}
+
+// SetSameSite 设置后续 SetCookie 的 SameSite 策略。
+func (c *Ctx) SetSameSite(s http.SameSite) { c.sameSite = s }
+
+// WriteCookie 写一个完整的 *http.Cookie（需要 SameSite/Expires 等细节时用它）。
+func (c *Ctx) WriteCookie(ck *http.Cookie) {
 	if ck == nil {
 		return
 	}
 	http.SetCookie(c.Writer(), ck)
 }
 
-// CookieValue 是 Cookie 的兼容别名，便于从 gin 迁移时少改一处阅读节奏。
-func (c *Ctx) CookieValue(name string) string { return c.Cookie(name) }
+// CookieValue 读 cookie 值，缺失时返回空串（不关心错误时用它）。
+func (c *Ctx) CookieValue(name string) string {
+	v, err := c.Cookie(name)
+	if err != nil {
+		return ""
+	}
+	return v
+}
+
+// HandlerNames 返回本次请求处理链上所有处理器的函数全名（含尚未执行的）。
+//
+// 中间件用它识别「这条路由声明了什么协议」——比如失败出口要按 HTML 页面/片段
+// 分别给模板。名字来自 runtime，比较的是函数身份而不是字符串约定。
+func (c *Ctx) HandlerNames() []string {
+	out := make([]string, 0, len(c.handlers))
+	for _, h := range c.handlers {
+		out = append(out, handlerName(h))
+	}
+	return out
+}
+
+func handlerName(h Handler) string {
+	if h == nil {
+		return ""
+	}
+	v := reflect.ValueOf(h)
+	if v.Kind() != reflect.Func || v.IsNil() {
+		return ""
+	}
+	fn := runtime.FuncForPC(v.Pointer())
+	if fn == nil {
+		return ""
+	}
+	return fn.Name()
+}
+
+// GetInt64 读取 int64 值，缺失或类型不符时返回 0。
+func (c *Ctx) GetInt64(key string) int64 {
+	switch v := c.values[key].(type) {
+	case int64:
+		return v
+	case int:
+		return int64(v)
+	}
+	return 0
+}
+
+// GetBool 读取布尔值，缺失或类型不符时返回 false。
+func (c *Ctx) GetBool(key string) bool {
+	if v, ok := c.values[key]; ok {
+		if b, ok := v.(bool); ok {
+			return b
+		}
+	}
+	return false
+}
+
+// Deadline / Done / Err / Value 让 *Ctx 直接满足 context.Context。
+//
+// 请求上下文本身就是这一层最自然的 ctx：handler 里 c 既能取参数也能往下传，
+// 不必在每个调用点写 c.Context()。值仍归 http.Request 的 context。
+func (c *Ctx) Deadline() (time.Time, bool) {
+	if c.req == nil {
+		return time.Time{}, false
+	}
+	return c.req.Context().Deadline()
+}
+
+// Done 转发请求上下文的取消信号。
+func (c *Ctx) Done() <-chan struct{} {
+	if c.req == nil {
+		return nil
+	}
+	return c.req.Context().Done()
+}
+
+// Err 转发请求上下文的取消原因。
+func (c *Ctx) Err() error {
+	if c.req == nil {
+		return nil
+	}
+	return c.req.Context().Err()
+}
+
+// Value 转发请求上下文里的值。
+func (c *Ctx) Value(key any) any {
+	if c.req == nil {
+		return nil
+	}
+	return c.req.Context().Value(key)
+}
 
 // FullPath 返回命中的路由模式（`/admin/products/{id}`），供日志与审计使用。
 func (c *Ctx) FullPath() string { return c.pattern }

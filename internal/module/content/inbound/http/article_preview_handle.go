@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	pagecontract "go_wp/internal/module/page/contract"
@@ -24,6 +22,7 @@ import (
 	"go_wp/pkg/seo/scoreview"
 	"go_wp/pkg/seo/scoring"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -39,7 +38,7 @@ const (
 
 type scoreView = scoreview.View
 
-func (h *articlePageHandle) ArticleScorePanel(c *gin.Context) {
+func (h *articlePageHandle) ArticleScorePanel(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
@@ -51,8 +50,8 @@ func (h *articlePageHandle) ArticleScorePanel(c *gin.Context) {
 	})
 }
 
-func (h *articlePageHandle) ArticleSeoDrawer(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *articlePageHandle) ArticleSeoDrawer(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	q, err := binding.ParseQuery[contentdto.ArticleIDQuery](c)
 	if err != nil {
 		q = &contentdto.ArticleIDQuery{}
@@ -60,18 +59,18 @@ func (h *articlePageHandle) ArticleSeoDrawer(c *gin.Context) {
 	q.Normalize()
 	id := q.ID
 	if id == "" || h == nil || h.contents == nil {
-		c.Status(http.StatusNotFound)
+		c.WriteHeader(http.StatusNotFound)
 		return
 	}
-	got, err := h.contents.Get(c.Request.Context(), &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
+	got, err := h.contents.Get(c.Request().Context(), &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
 	if err != nil {
 		logger.Scene("content").With("article_id", id).Error(err, "读取文章失败（SEO 评测抽屉片段）")
-		c.Status(http.StatusNotFound)
+		c.WriteHeader(http.StatusNotFound)
 		return
 	}
 	item := got
 	if item == nil || item.ID != id {
-		c.Status(http.StatusNotFound)
+		c.WriteHeader(http.StatusNotFound)
 		return
 	}
 	data := item.Data
@@ -81,8 +80,8 @@ func (h *articlePageHandle) ArticleSeoDrawer(c *gin.Context) {
 	})
 }
 
-func (h *articlePageHandle) ArticlePreviewFrame(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *articlePageHandle) ArticlePreviewFrame(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 
 	q, err := binding.ParseQuery[contentdto.ArticleIDQuery](c)
 	if err != nil {
@@ -98,7 +97,7 @@ func (h *articlePageHandle) ArticlePreviewFrame(c *gin.Context) {
 		pageview.RenderBare(c, ContentPreviewNoticeTemplate, previewPlaceholderResp(c, contentenums.PreviewUnavailable, "预览不可用：发布能力未装配。"))
 		return
 	}
-	res, err := h.instances.PreviewInstance(c.Request.Context(), &presentationdto.PreviewInstanceReq{
+	res, err := h.instances.PreviewInstance(c.Request().Context(), &presentationdto.PreviewInstanceReq{
 		EntityType: articleEntityType, EntityID: id, ProjectID: q.ProjectID,
 	})
 	if err != nil {
@@ -111,11 +110,11 @@ func (h *articlePageHandle) ArticlePreviewFrame(c *gin.Context) {
 		return
 	}
 
-	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(res.HTML))
+	c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(res.HTML))
 }
 
 // previewPlaceholderResp 只交词条事实；模板按请求语言取词（见 admin/preview_notice.html）。
-func previewPlaceholderResp(c *gin.Context, key, fallback string) contentdto.PreviewNoticeResp {
+func previewPlaceholderResp(c *web.Ctx, key, fallback string) contentdto.PreviewNoticeResp {
 	return contentdto.PreviewNoticeResp{Key: key, Fallback: fallback, Lang: response.RequestLanguage(c)}
 }
 
@@ -158,7 +157,7 @@ var articleImportActionLabels = map[richdoc.WarningAction]articleImportText{
 	richdoc.ActionPlaceholder: {contentenums.ImportActionPlaceholder, "占位（不可还原）"},
 }
 
-func (h *articlePageHandle) ArticleImportPreview(c *gin.Context) {
+func (h *articlePageHandle) ArticleImportPreview(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleImportReq](c)
 	if err != nil {
 		pageview.RenderBare(c, ArticleImportFragmentTemplate, &contentdto.ArticleImportFragmentView{
@@ -186,7 +185,7 @@ func (h *articlePageHandle) ArticleImportPreview(c *gin.Context) {
 	})
 }
 
-func (h *articlePageHandle) ArticleImportCreate(c *gin.Context) {
+func (h *articlePageHandle) ArticleImportCreate(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleImportReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
@@ -206,7 +205,7 @@ func (h *articlePageHandle) ArticleImportCreate(c *gin.Context) {
 		articleEditJump(c, false, id, msg)
 		return
 	}
-	item, err := h.contents.Get(c.Request.Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
+	item, err := h.contents.Get(c.Request().Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
 	if err != nil {
 		articleEditJump(c, false, id, articleImportErrMsg(c, err))
 		return
@@ -225,7 +224,7 @@ func (h *articlePageHandle) ArticleImportCreate(c *gin.Context) {
 		articleEditJump(c, false, id, articleImportErrMsg(c, err))
 		return
 	}
-	page, err := h.pages.Create(c.Request.Context(), &pagecontract.CreateReq{
+	page, err := h.pages.Create(c.Request().Context(), &pagecontract.CreateReq{
 		ProjectID:         projectID,
 		Kind:              articleImportKind,
 		ContentTargetType: articleImportTargetType,
@@ -241,7 +240,7 @@ func (h *articlePageHandle) ArticleImportCreate(c *gin.Context) {
 
 	// 成功给业务结论片段：目标链接由实体事实生成，导航由发起表单声明的选择器执行；
 	// 后端不发 302（界面导航只由发起模板的 data-write-nav 决定）。
-	c.Header("Cache-Control", "no-store")
+	c.SetHeader("Cache-Control", "no-store")
 	pageview.RenderFragment(c, ArticleImportedTemplate, contentdto.ArticleImportedView{PageID: page.ID})
 }
 
@@ -257,11 +256,11 @@ func articleImportMissingFieldMsg(projectID, draftPath string) (articleMsg, bool
 	return articleMsg{}, false
 }
 
-func (h *articlePageHandle) articleByID(c *gin.Context, id, projectID string) (*contentdto.ContentResp, error) {
+func (h *articlePageHandle) articleByID(c *web.Ctx, id, projectID string) (*contentdto.ContentResp, error) {
 	if id == "" {
 		return nil, errArticleIDMissing
 	}
-	return h.contents.Get(c.Request.Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
+	return h.contents.Get(c.Request().Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
 }
 
 var errArticleIDMissing = &articleImportError{text: articleMissingIDText}
@@ -317,7 +316,7 @@ func articleImportDocument(data map[string]any, nodes []*core.Node) (json.RawMes
 	return json.Marshal(doc)
 }
 
-func articleImportPreviewViewOf(c *gin.Context, res *richdoc.Result) contentdto.ArticleImportPreviewView {
+func articleImportPreviewViewOf(c *web.Ctx, res *richdoc.Result) contentdto.ArticleImportPreviewView {
 	if res == nil {
 		return contentdto.ArticleImportPreviewView{}
 	}
@@ -365,7 +364,7 @@ func articleImportPreviewViewOf(c *gin.Context, res *richdoc.Result) contentdto.
 	return view
 }
 
-func articleImportErrMsg(c *gin.Context, err error) articleMsg {
+func articleImportErrMsg(c *web.Ctx, err error) articleMsg {
 	return articleErrMsgOf(c, articleImportFallbacks, err)
 }
 

@@ -17,7 +17,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func newVersionBlock(t *testing.T, env *refEnv, name string) *blockdto.BlockResp {
@@ -245,8 +245,7 @@ func TestSaveContentVersionConflictReturns409(t *testing.T) {
 		t.Fatalf("第一次保存应成功: %v", err)
 	}
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
 	engine.POST("/admin/blocks/save-content",
 		blockhttp.NewBlockPageHandle(env.blocks, nil).SaveBlockContent)

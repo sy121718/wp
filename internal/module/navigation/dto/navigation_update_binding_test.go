@@ -10,10 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	navigationdto "go_wp/internal/module/navigation/dto"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/web"
 )
 
 type bound struct {
@@ -26,18 +25,17 @@ type bound struct {
 // 绑定入口就是 binding.ParseJSON（表单写入走另一条路由的 UpdateReq）。
 func bindThrough(t *testing.T, req *http.Request) bound {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := web.New(nil)
 	var got bound
-	router.POST("/api/navigation/translations", func(c *gin.Context) {
+	router.POST("/api/navigation/translations", func(c *web.Ctx) {
 		env, err := binding.ParseJSON[navigationdto.UpdateEnvelope](c)
 		if err != nil {
-			c.Status(http.StatusBadRequest)
+			c.WriteHeader(http.StatusBadRequest)
 			return
 		}
 
 		if err := env.Validate(); err != nil {
-			c.Status(http.StatusBadRequest)
+			c.WriteHeader(http.StatusBadRequest)
 			return
 		}
 		got.env = env

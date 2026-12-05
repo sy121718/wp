@@ -3,13 +3,12 @@ package producthttp
 import (
 	"context"
 
-	"github.com/gin-gonic/gin"
-
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -25,24 +24,24 @@ const (
 )
 
 // ProductCategoriesPage 渲染商品分类页。
-func (h *ProductPageHandle) ProductCategoriesPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductCategoriesPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	req.ProjectID = scope.ProjectID
-	result, err := h.products.QueryCategories(c.Request.Context(), req)
+	result, err := h.products.QueryCategories(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	categories, err := h.products.CategoryNodes(c.Request.Context(), scope.ProjectID)
+	categories, err := h.products.CategoryNodes(c.Request().Context(), scope.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -51,18 +50,18 @@ func (h *ProductPageHandle) ProductCategoriesPage(c *gin.Context) {
 }
 
 // ProductCategoryNewPage 渲染独立的分类新建页。
-func (h *ProductPageHandle) ProductCategoryNewPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductCategoryNewPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	categories, err := h.products.CategoryNodes(c.Request.Context(), scope.ProjectID)
+	categories, err := h.products.CategoryNodes(c.Request().Context(), scope.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -75,23 +74,23 @@ func (h *ProductPageHandle) ProductCategoryNewPage(c *gin.Context) {
 }
 
 // ProductCategoryEditPage 渲染独立的分类编辑页：分类事实与父级候选都由 service 读取。
-func (h *ProductPageHandle) ProductCategoryEditPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductCategoryEditPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	category, err := h.products.GetCategory(c.Request.Context(), &productdto.GetCategoryReq{ID: req.ID, ProjectID: scope.ProjectID})
+	category, err := h.products.GetCategory(c.Request().Context(), &productdto.GetCategoryReq{ID: req.ID, ProjectID: scope.ProjectID})
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	categories, err := h.products.CategoryNodes(c.Request.Context(), scope.ProjectID)
+	categories, err := h.products.CategoryNodes(c.Request().Context(), scope.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -104,13 +103,13 @@ func (h *ProductPageHandle) ProductCategoryEditPage(c *gin.Context) {
 	))
 }
 
-func (h *ProductHandle) ProductCategoryParents(c *gin.Context) {
+func (h *ProductHandle) ProductCategoryParents(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	result, err := h.svc.SearchCategoryParents(c.Request.Context(), req)
+	result, err := h.svc.SearchCategoryParents(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "product", err)
 		return
@@ -119,19 +118,19 @@ func (h *ProductHandle) ProductCategoryParents(c *gin.Context) {
 }
 
 // ProductBrandsPage 渲染商品品牌页。
-func (h *ProductPageHandle) ProductBrandsPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductBrandsPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	req.ProjectID = scope.ProjectID
-	result, err := h.products.QueryBrands(c.Request.Context(), req)
+	result, err := h.products.QueryBrands(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -141,13 +140,13 @@ func (h *ProductPageHandle) ProductBrandsPage(c *gin.Context) {
 }
 
 // ProductBrandNewPage 渲染独立的品牌新建页。
-func (h *ProductPageHandle) ProductBrandNewPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductBrandNewPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -159,18 +158,18 @@ func (h *ProductPageHandle) ProductBrandNewPage(c *gin.Context) {
 }
 
 // ProductBrandEditPage 渲染独立的品牌编辑页：品牌事实由 service 读取。
-func (h *ProductPageHandle) ProductBrandEditPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductBrandEditPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	brand, err := h.products.GetBrand(c.Request.Context(), &productdto.GetBrandReq{ID: req.ID, ProjectID: scope.ProjectID})
+	brand, err := h.products.GetBrand(c.Request().Context(), &productdto.GetBrandReq{ID: req.ID, ProjectID: scope.ProjectID})
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -182,29 +181,29 @@ func (h *ProductPageHandle) ProductBrandEditPage(c *gin.Context) {
 	))
 }
 
-func (h *ProductHandle) CreateCategory(c *gin.Context) {
+func (h *ProductHandle) CreateCategory(c *web.Ctx) {
 	productWrite.RunJSON[productdto.CreateCategoryReq, *productdto.CategoryResp](c,
 		func(ctx context.Context, req *productdto.CreateCategoryReq) (*productdto.CategoryResp, error) {
 			return h.svc.CreateCategory(ctx, req)
 		},
-		func(c *gin.Context, _ *productdto.CategoryResp) { pageview.Success(c) })
+		func(c *web.Ctx, _ *productdto.CategoryResp) { pageview.Success(c) })
 }
 
-func (h *ProductHandle) UpdateCategory(c *gin.Context) {
+func (h *ProductHandle) UpdateCategory(c *web.Ctx) {
 	productWrite.RunJSON[productdto.UpdateCategoryReq, *productdto.CategoryResp](c,
 		func(ctx context.Context, req *productdto.UpdateCategoryReq) (*productdto.CategoryResp, error) {
 			return h.svc.UpdateCategory(ctx, req)
 		},
-		func(c *gin.Context, _ *productdto.CategoryResp) { pageview.Success(c) })
+		func(c *web.Ctx, _ *productdto.CategoryResp) { pageview.Success(c) })
 }
 
-func (h *ProductHandle) GetCategory(c *gin.Context) {
+func (h *ProductHandle) GetCategory(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.GetCategoryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	res, err := h.svc.GetCategory(c.Request.Context(), req)
+	res, err := h.svc.GetCategory(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "product", err)
 		return
@@ -212,13 +211,13 @@ func (h *ProductHandle) GetCategory(c *gin.Context) {
 	response.SuccessWithMessage(c, productenums.MsgDetailSuccess, res)
 }
 
-func (h *ProductHandle) ListCategories(c *gin.Context) {
+func (h *ProductHandle) ListCategories(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.ListCategoryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	list, err := h.svc.ListCategories(c.Request.Context(), req)
+	list, err := h.svc.ListCategories(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "product", err)
 		return
@@ -226,14 +225,14 @@ func (h *ProductHandle) ListCategories(c *gin.Context) {
 	response.SuccessWithMessage(c, productenums.MsgListSuccess, list)
 }
 
-func (h *ProductHandle) DeleteCategory(c *gin.Context) {
+func (h *ProductHandle) DeleteCategory(c *web.Ctx) {
 	productWrite.RunFormErr[productdto.DeleteCategoryReq](c,
 		func(ctx context.Context, req *productdto.DeleteCategoryReq) error {
 			return h.svc.DeleteCategory(ctx, req)
 		}, pageview.Success)
 }
 
-func (h *ProductHandle) BulkDeleteCategories(c *gin.Context) {
+func (h *ProductHandle) BulkDeleteCategories(c *web.Ctx) {
 	form, ok := productWrite.BindForm[productdto.BulkDeleteReq](c)
 	if !ok {
 		return
@@ -241,7 +240,7 @@ func (h *ProductHandle) BulkDeleteCategories(c *gin.Context) {
 	h.bulkDeleteResult(c, h.svc.BulkDeleteProductCategories, form)
 }
 
-func (h *ProductHandle) BulkDeleteBrands(c *gin.Context) {
+func (h *ProductHandle) BulkDeleteBrands(c *web.Ctx) {
 	form, ok := productWrite.BindForm[productdto.BulkDeleteReq](c)
 	if !ok {
 		return
@@ -250,37 +249,37 @@ func (h *ProductHandle) BulkDeleteBrands(c *gin.Context) {
 }
 
 // bulkDeleteResult 是批量删除的公共出口：调用方已经完成请求绑定。
-func (h *ProductHandle) bulkDeleteResult(c *gin.Context, del func(context.Context, *productdto.BulkDeleteReq) (*productdto.BulkResultResp, error), req *productdto.BulkDeleteReq) {
-	if _, err := del(c.Request.Context(), req); err != nil {
+func (h *ProductHandle) bulkDeleteResult(c *web.Ctx, del func(context.Context, *productdto.BulkDeleteReq) (*productdto.BulkResultResp, error), req *productdto.BulkDeleteReq) {
+	if _, err := del(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	pageview.Success(c)
 }
 
-func (h *ProductHandle) CreateBrand(c *gin.Context) {
+func (h *ProductHandle) CreateBrand(c *web.Ctx) {
 	productWrite.RunForm[productdto.CreateBrandReq, *productdto.BrandResp](c,
 		func(ctx context.Context, req *productdto.CreateBrandReq) (*productdto.BrandResp, error) {
 			return h.svc.CreateBrand(ctx, req)
 		},
-		func(c *gin.Context, _ *productdto.BrandResp) { pageview.Success(c) })
+		func(c *web.Ctx, _ *productdto.BrandResp) { pageview.Success(c) })
 }
 
-func (h *ProductHandle) UpdateBrand(c *gin.Context) {
+func (h *ProductHandle) UpdateBrand(c *web.Ctx) {
 	productWrite.RunForm[productdto.UpdateBrandReq, *productdto.BrandResp](c,
 		func(ctx context.Context, req *productdto.UpdateBrandReq) (*productdto.BrandResp, error) {
 			return h.svc.UpdateBrand(ctx, req)
 		},
-		func(c *gin.Context, _ *productdto.BrandResp) { pageview.Success(c) })
+		func(c *web.Ctx, _ *productdto.BrandResp) { pageview.Success(c) })
 }
 
-func (h *ProductHandle) GetBrand(c *gin.Context) {
+func (h *ProductHandle) GetBrand(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.GetBrandReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	res, err := h.svc.GetBrand(c.Request.Context(), req)
+	res, err := h.svc.GetBrand(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "product", err)
 		return
@@ -288,13 +287,13 @@ func (h *ProductHandle) GetBrand(c *gin.Context) {
 	response.SuccessWithMessage(c, productenums.MsgDetailSuccess, res)
 }
 
-func (h *ProductHandle) ListBrands(c *gin.Context) {
+func (h *ProductHandle) ListBrands(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.ListBrandReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	list, err := h.svc.ListBrands(c.Request.Context(), req)
+	list, err := h.svc.ListBrands(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "product", err)
 		return
@@ -302,7 +301,7 @@ func (h *ProductHandle) ListBrands(c *gin.Context) {
 	response.SuccessWithMessage(c, productenums.MsgListSuccess, list)
 }
 
-func (h *ProductHandle) DeleteBrand(c *gin.Context) {
+func (h *ProductHandle) DeleteBrand(c *web.Ctx) {
 	productWrite.RunFormErr[productdto.DeleteBrandReq](c,
 		func(ctx context.Context, req *productdto.DeleteBrandReq) error {
 			return h.svc.DeleteBrand(ctx, req)

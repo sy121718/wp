@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
 	"go_wp/internal/templates"
@@ -27,8 +27,8 @@ import (
 // 浏览器夹具使用固定测试令牌；不装配生产会话、数据库或外部服务。
 type browserCSRFStore struct{}
 
-func (browserCSRFStore) Get(*gin.Context) string         { return "browser-csrf" }
-func (browserCSRFStore) Save(*gin.Context, string) error { return nil }
+func (browserCSRFStore) Get(*web.Ctx) string         { return "browser-csrf" }
+func (browserCSRFStore) Save(*web.Ctx, string) error { return nil }
 
 type browserInput struct {
 	Title         string                `form:"title" json:"title" binding:"required"`
@@ -53,37 +53,37 @@ type browserSaved struct {
 	FileBody string
 }
 
-func htmlBrowserEngine() *gin.Engine {
+func htmlBrowserEngine() *web.Router {
 	engine := failureEngine()
-	engine.GET("/static/js/*name", func(c *gin.Context) {
+	engine.GET("/static/js/*name", func(c *web.Ctx) {
 		source, err := templates.StaticJS(c.Param("name")[1:])
 		if err != nil {
-			c.Status(http.StatusNotFound)
+			c.WriteHeader(http.StatusNotFound)
 			return
 		}
-		c.Data(http.StatusOK, "text/javascript; charset=utf-8", []byte(source))
+		c.Bytes(http.StatusOK, "text/javascript; charset=utf-8", []byte(source))
 	})
-	engine.GET("/static/css/ui.min.css", func(c *gin.Context) {
-		c.Data(http.StatusOK, "text/css; charset=utf-8", []byte(templates.UICSS()))
+	engine.GET("/static/css/ui.min.css", func(c *web.Ctx) {
+		c.Bytes(http.StatusOK, "text/css; charset=utf-8", []byte(templates.UICSS()))
 	})
-	engine.GET("/", view.HTMLPage, func(c *gin.Context) {
+	engine.GET("/", view.HTMLPage, func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.HTML(http.StatusOK, "testdata/html-ui/page.html", nil)
 	})
-	engine.GET("/fragment", view.HTMLFragment, func(c *gin.Context) {
+	engine.GET("/fragment", view.HTMLFragment, func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.HTML(http.StatusOK, "testdata/html-ui/saved.html", browserSaved{browserInput: browserInput{Title: "read"}})
 	})
-	engine.GET("/drawer", view.HTMLFragment, func(c *gin.Context) {
+	engine.GET("/drawer", view.HTMLFragment, func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.HTML(http.StatusOK, "testdata/html-ui/drawer.html", nil)
 	})
-	engine.GET("/denied", view.HTMLFragment, builtin.SessionAuthMiddleware(), func(c *gin.Context) {
-		c.Status(http.StatusNoContent)
+	engine.GET("/denied", view.HTMLFragment, builtin.SessionAuthMiddleware(), func(c *web.Ctx) {
+		c.WriteHeader(http.StatusNoContent)
 	})
 	write := engine.Group("/write", view.HTMLPage, builtin.RequestBodyLimitMiddleware(1024, 4096), builtin.CSRFMiddlewareWith(browserCSRFStore{}))
 	for _, encoding := range []string{"form", "upload", "document"} {
-		write.POST("/"+encoding, view.HTMLFragment, func(c *gin.Context) {
+		write.POST("/"+encoding, view.HTMLFragment, func(c *web.Ctx) {
 			var input browserInput
 			var binder binding.Binding = binding.FormPost
 			if encoding == "upload" {
@@ -124,10 +124,10 @@ func htmlBrowserEngine() *gin.Engine {
 			c.HTML(http.StatusOK, "testdata/html-ui/saved.html", saved)
 		})
 	}
-	write.POST("/reject", view.HTMLFragment, func(c *gin.Context) {
+	write.POST("/reject", view.HTMLFragment, func(c *web.Ctx) {
 		view.FailStatus(c, http.StatusUnprocessableEntity, "browser-reject", facing.New("fixture.err.invalid"))
 	})
-	write.POST("/broken", view.HTMLFragment, func(c *gin.Context) {
+	write.POST("/broken", view.HTMLFragment, func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.HTML(http.StatusOK, "testdata/html-ui/broken.html", struct{}{})
 	})
@@ -139,13 +139,13 @@ func TestHTMLUIRealBrowser(t *testing.T) {
 		t.Skip("设置 GOWP_HTML_UI_BROWSER=1 运行真实 Gin/Jet/Chrome 组合验收")
 	}
 	i18n.InjectForTest(map[string]map[string]string{
-		"fxTtl":                {"zh-CN": "HTML 交互验收", "en-US": "HTML interaction check"},
-		"fxSave":                 {"zh-CN": "保存", "en-US": "Save"},
-		"fxClose": {"zh-CN": "关闭", "en-US": "Close"},
-		"fxDisabled": {"zh-CN": "不可用", "en-US": "Unavailable"},
-		"fxEdit": {"zh-CN": "编辑", "en-US": "Edit"},
-		"fxOpen": {"zh-CN": "打开抽屉", "en-US": "Open drawer"},
-		"fxRead": {"zh-CN": "查询", "en-US": "Search"},
+		"fxTtl":                        {"zh-CN": "HTML 交互验收", "en-US": "HTML interaction check"},
+		"fxSave":                       {"zh-CN": "保存", "en-US": "Save"},
+		"fxClose":                      {"zh-CN": "关闭", "en-US": "Close"},
+		"fxDisabled":                   {"zh-CN": "不可用", "en-US": "Unavailable"},
+		"fxEdit":                       {"zh-CN": "编辑", "en-US": "Edit"},
+		"fxOpen":                       {"zh-CN": "打开抽屉", "en-US": "Open drawer"},
+		"fxRead":                       {"zh-CN": "查询", "en-US": "Search"},
 		"fixture.err.invalid":          {"zh-CN": "输入需要修正", "en-US": "Correct the input"},
 		enums.ErrRequestEntityTooLarge: {"zh-CN": "请求内容超过大小限制", "en-US": "Request body is too large"},
 	}, nil)

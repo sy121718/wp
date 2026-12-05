@@ -41,7 +41,7 @@
   padding: 2px 7px;
   border-radius: 999px;
   background: var(--sky-c-warning, #f59e0b);
-  color: #111827;
+  color: var(--sky-c-text, #111827);
   font-size: var(--sky-fs-xs, 11px);
   font-weight: 700;
   line-height: 1.3;
@@ -182,7 +182,7 @@
   color: {{active}};
 }
 & .sky-pt-card.is-featured .sky-pt-check {
-  color: #38bdf8;
+  color: var(--sky-c-accent, #38bdf8);
 }
 & .sky-pt-cta {
   display: inline-flex;

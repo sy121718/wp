@@ -9,13 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type membershipWriteStub struct {
@@ -54,13 +54,12 @@ func (s *membershipWriteStub) UnlockManual(_ context.Context, req *membershipdto
 }
 
 // membershipWriteEngine 复刻生产接线：失败中间件、请求取词与 HTML 渲染都必须在场。
-func membershipWriteEngine(h *Handle) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	r.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+func membershipWriteEngine(h *Handle) *web.Router {
+	r := web.New(nil)
+	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	r.Use(func(c *gin.Context) {
+	r.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
 	})

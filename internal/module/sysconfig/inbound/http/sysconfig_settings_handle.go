@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
@@ -17,6 +15,7 @@ import (
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -55,8 +54,8 @@ func NewAdminHandle(svc sysconfigcontract.Service, diag ...sysconfigcontract.Dia
 	return h
 }
 
-func (h *AdminHandle) APIList(c *gin.Context) {
-	groups, err := h.svc.ListGroups(c.Request.Context())
+func (h *AdminHandle) APIList(c *web.Ctx) {
+	groups, err := h.svc.ListGroups(c.Request().Context())
 	if err != nil {
 		status := http.StatusInternalServerError
 		if response.IsBusinessError(err) {
@@ -65,17 +64,17 @@ func (h *AdminHandle) APIList(c *gin.Context) {
 		pageview.FailStatus(c, status, "sysconfig", err)
 		return
 	}
-	response.Success(c, gin.H{"groups": groups})
+	response.Success(c, map[string]any{"groups": groups})
 }
 
-func (h *AdminHandle) APISave(c *gin.Context) {
+func (h *AdminHandle) APISave(c *web.Ctx) {
 	req, err := binding.ParseJSON[sysconfigdto.SetGroupReq](c)
 	if err != nil {
 		pageview.FailParam(c, "sysconfig")
 		return
 	}
 	req.UpdateBy = int64(builtin.CurrentUserID(c))
-	res, err := h.svc.SetGroup(c.Request.Context(), req)
+	res, err := h.svc.SetGroup(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusConflict, "sysconfig", err)
 		return
@@ -83,8 +82,8 @@ func (h *AdminHandle) APISave(c *gin.Context) {
 	response.SuccessWithMessage(c, sysconfigenums.MsgGroupSaved, res)
 }
 
-func (h *AdminHandle) SystemPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *AdminHandle) SystemPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	i18nGroup, errText := h.loadGroup(c, groupI18N)
 	tradeGroup, terr := h.loadGroup(c, groupTrade)
 	if errText == "" && terr != "" {
@@ -115,14 +114,14 @@ func (h *AdminHandle) SystemPage(c *gin.Context) {
 }
 
 // APISystemSave 接收标准表单，成功后由 Jet 返回统一成功片段。
-func (h *AdminHandle) APISystemSave(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *AdminHandle) APISystemSave(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[sysconfigdto.SystemSaveReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "sysconfig", err)
 		return
 	}
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	lang, mode := strings.TrimSpace(req.DefaultLang), strings.TrimSpace(req.SiteLangURLMode)
 	country, currency := strings.TrimSpace(req.DefaultCountry), strings.TrimSpace(req.DefaultCurrency)
 	if status, verr := h.validateOptions(c, lang, mode, country, currency); verr != nil {
@@ -161,7 +160,7 @@ type saveGroupInput struct {
 
 // mergeSaveGroups 读出各分组当前数据，再把本次可编辑字段合并进去。
 // 顺序固定（i18n → trade），保证同一请求的写入顺序与登记顺序一致。
-func (h *AdminHandle) mergeSaveGroups(c *gin.Context, inputs map[string]saveGroupInput) ([]sysconfigdto.SetGroupReq, error) {
+func (h *AdminHandle) mergeSaveGroups(c *web.Ctx, inputs map[string]saveGroupInput) ([]sysconfigdto.SetGroupReq, error) {
 	order := []struct {
 		key      string
 		editable []string
@@ -188,7 +187,7 @@ func (h *AdminHandle) mergeSaveGroups(c *gin.Context, inputs map[string]saveGrou
 }
 
 // loadGroup 是读取链路：页面数据里的 LoadErr 需要成品文案（JSON 出口取词）。
-func (h *AdminHandle) loadGroup(c *gin.Context, key string) (sysconfigdto.GroupViewResp, string) {
+func (h *AdminHandle) loadGroup(c *web.Ctx, key string) (sysconfigdto.GroupViewResp, string) {
 	view, err := h.loadGroupErr(c, key)
 	if err == nil {
 		return view, ""
@@ -205,8 +204,8 @@ func facingKeyOf(err error) string {
 }
 
 // loadGroupErr 在保存链路里返回错误事实；调用方交共享失败出口取词。
-func (h *AdminHandle) loadGroupErr(c *gin.Context, key string) (sysconfigdto.GroupViewResp, error) {
-	ctx := c.Request.Context()
+func (h *AdminHandle) loadGroupErr(c *web.Ctx, key string) (sysconfigdto.GroupViewResp, error) {
+	ctx := c.Request().Context()
 	g, err := h.svc.GetGroup(ctx, key)
 	if err != nil {
 		if errors.Is(err, sysconfigcontract.ErrGroupNotFound) {
@@ -233,8 +232,8 @@ func mergeGroup(current map[string]any, editable []string, values map[string]str
 
 // validateOptions 只用业务错误事实回答：状态码与词条 key 都在事实里，
 // 成品文案由共享失败出口按请求语言取。
-func (h *AdminHandle) validateOptions(c *gin.Context, lang, mode, country, currency string) (int, error) {
-	ctx := c.Request.Context()
+func (h *AdminHandle) validateOptions(c *web.Ctx, lang, mode, country, currency string) (int, error) {
+	ctx := c.Request().Context()
 	if lang == "" || country == "" || currency == "" || !contains(siteLangURLModeValues, mode) {
 		return http.StatusBadRequest, facing.WithStatus(facing.New(sysconfigenums.ErrInvalidParam), http.StatusBadRequest)
 	}

@@ -168,6 +168,11 @@ func (r sseResult) Render(c *Ctx) error {
 	return r.fn(SSEWriter{w: c.Writer()})
 }
 
+// Flush 立刻把已写出的内容发给客户端（SSE 与流式下载用）。
+//
+// 优先走 http.ResponseController：它会沿 Unwrap 链找到真正支持 Flush 的那一层。
+func Flush(w http.ResponseWriter) error { return flushWriter(w) }
+
 // flushWriter 优先走 ResponseController（穿透包装写出器），退化时用 Flusher。
 func flushWriter(w http.ResponseWriter) error {
 	if err := http.NewResponseController(w).Flush(); err == nil {

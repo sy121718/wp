@@ -5,13 +5,12 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/safepath"
+	"go_wp/pkg/web"
 )
 
 // 本文件是「请求语言 → 模板取词」的接线层：原 internal/text 已并入 jet。
@@ -30,18 +29,18 @@ const (
 
 var (
 	userIDMu sync.RWMutex
-	userIDOf func(*gin.Context) int64
+	userIDOf func(*web.Ctx) int64
 )
 
 // SetRequestUserID 由应用装配提供当前请求的主体 ID；
 // 框架的错误日志只问这个回调，不反向依赖具体的会话中间件。
-func SetRequestUserID(fn func(*gin.Context) int64) {
+func SetRequestUserID(fn func(*web.Ctx) int64) {
 	userIDMu.Lock()
 	defer userIDMu.Unlock()
 	userIDOf = fn
 }
 
-func requestUserID(c *gin.Context) int64 {
+func requestUserID(c *web.Ctx) int64 {
 	userIDMu.RLock()
 	fn := userIDOf
 	userIDMu.RUnlock()
@@ -52,22 +51,22 @@ func requestUserID(c *gin.Context) int64 {
 }
 
 // Lang 返回本次请求的语言（cookie > query > Accept-Language）。
-func Lang(c *gin.Context) string {
+func Lang(c *web.Ctx) string {
 	return response.RequestLanguage(c)
 }
 
 // RequestTranslateFunc 返回绑定本次请求语言的 (key, fallback) 取词函数。
 //
 // 与 TranslateFunc(lang) 的区别：这个读请求语言，那个由调用方给定语言。
-func RequestTranslateFunc(c *gin.Context) func(key, fallback string) string {
+func RequestTranslateFunc(c *web.Ctx) func(key, fallback string) string {
 	return TranslateFunc(Lang(c))
 }
 
 // Scope 按请求组装一次模板取词上下文。
 //
-// 每次调用都返回新闭包，闭包里捕获的是本次请求的 lang 与 gin.Context：
+// 每次调用都返回新闭包，闭包里捕获的是本次请求的 lang 与 web.Ctx：
 // 它不写进任何进程级容器，所以并发请求之间不会互相改语言。
-func Scope(c *gin.Context) RenderScope {
+func Scope(c *web.Ctx) RenderScope {
 	lang := Lang(c)
 	t := TranslateFunc(lang)
 
@@ -96,7 +95,7 @@ func Scope(c *gin.Context) RenderScope {
 //
 // 它装配在模板渲染中间件里，因此对「控制器直接 c.HTML」与
 // 「pkg/view、internal/adminui 渲染」两条合法出口一视同仁。
-func AttachScope(c *gin.Context) {
+func AttachScope(c *web.Ctx) {
 	if c == nil {
 		return
 	}
@@ -104,7 +103,7 @@ func AttachScope(c *gin.Context) {
 }
 
 // FactOf 把错误转成对外可展示的事实；非业务错误只给归口文案并把原文写日志。
-func FactOf(c *gin.Context, scene string, err error) facing.Fact {
+func FactOf(c *web.Ctx, scene string, err error) facing.Fact {
 	if err == nil {
 		return facing.Fact{}
 	}
@@ -119,11 +118,11 @@ func FactOf(c *gin.Context, scene string, err error) facing.Fact {
 }
 
 // RequestURI 返回当前请求的 URI；缺请求时回落到应用首页。
-func RequestURI(c *gin.Context) string {
-	if c == nil || c.Request == nil || c.Request.URL == nil {
+func RequestURI(c *web.Ctx) string {
+	if c == nil || c.Request() == nil || c.Request().URL == nil {
 		return AdminHomePath
 	}
-	uri := c.Request.URL.RequestURI()
+	uri := c.Request().URL.RequestURI()
 	if uri == "" {
 		return AdminHomePath
 	}
@@ -131,7 +130,7 @@ func RequestURI(c *gin.Context) string {
 }
 
 // LangRedirect 返回语言切换后可安全回跳的路径。
-func LangRedirect(c *gin.Context) string {
+func LangRedirect(c *web.Ctx) string {
 	if c == nil {
 		return AdminHomePath
 	}
@@ -141,9 +140,9 @@ func LangRedirect(c *gin.Context) string {
 	return requestPathOrAdminHome(c)
 }
 
-func requestPathOrAdminHome(c *gin.Context) string {
-	if c != nil && c.Request != nil && c.Request.URL != nil {
-		if p := c.Request.URL.Path; safepath.IsSameOriginPath(p) && len(p) <= safepath.MaxReturnPathBytes {
+func requestPathOrAdminHome(c *web.Ctx) string {
+	if c != nil && c.Request() != nil && c.Request().URL != nil {
+		if p := c.Request().URL.Path; safepath.IsSameOriginPath(p) && len(p) <= safepath.MaxReturnPathBytes {
 			return p
 		}
 	}
@@ -154,7 +153,7 @@ func requestPathOrAdminHome(c *gin.Context) string {
 //
 // 取词函数只有一份组装点（见 Scope）：页面数据 map 与渲染器 VarMap 取同一份，
 // 两条出口才有可能给出同一句译文。已有键不覆盖。
-func Inject(c *gin.Context, data map[string]any) map[string]any {
+func Inject(c *web.Ctx, data map[string]any) map[string]any {
 	if data == nil {
 		data = map[string]any{}
 	}

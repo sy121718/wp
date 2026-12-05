@@ -4,8 +4,6 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	blockcontract "go_wp/internal/module/block/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
@@ -16,6 +14,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // ThemeManagePageTemplate 是主题管理页的模板。
@@ -41,7 +40,7 @@ type themeAdminHandle struct {
 	blocks   blockcontract.BlockService
 }
 
-func (h *themeAdminHandle) renderThemeManage(c *gin.Context, data *projectdto.ThemeManagePageResp) {
+func (h *themeAdminHandle) renderThemeManage(c *web.Ctx, data *projectdto.ThemeManagePageResp) {
 	data.NoProjectEmpty = len(data.Projects) == 0 && data.Err.Empty()
 	pageview.RenderPage(c, ThemeManagePageTemplate, data)
 }
@@ -51,11 +50,11 @@ func NewThemeAdminHandle(projects projectcontract.ProjectService, pages PageThem
 	return &themeAdminHandle{projects: projects, pages: pages, blocks: blocks}
 }
 
-func (h *themeAdminHandle) ThemeManage(c *gin.Context) {
+func (h *themeAdminHandle) ThemeManage(c *web.Ctx) {
 	data := &projectdto.ThemeManagePageResp{
 		Title: themePageMsgTitle,
 	}
-	projects, err := h.projects.List(c.Request.Context())
+	projects, err := h.projects.List(c.Request().Context())
 	if err != nil {
 
 		data.Err = projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err)
@@ -71,7 +70,7 @@ func (h *themeAdminHandle) ThemeManage(c *gin.Context) {
 	data.Projects = projects
 	data.SelectedProjectID = projectcontract.PickSelected(query.Project, projects)
 	if data.SelectedProjectID != "" {
-		themes, terr := h.projects.ListThemes(c.Request.Context(), data.SelectedProjectID)
+		themes, terr := h.projects.ListThemes(c.Request().Context(), data.SelectedProjectID)
 		if terr != nil {
 
 			data.Err = projectErrMsg(c, "theme", projectenums.ErrThemeInternal, terr)
@@ -90,7 +89,7 @@ func (h *themeAdminHandle) ThemeManage(c *gin.Context) {
 	h.renderThemeManage(c, data)
 }
 
-func (h *themeAdminHandle) CreateTheme(c *gin.Context) {
+func (h *themeAdminHandle) CreateTheme(c *web.Ctx) {
 	form, err := binding.ParseForm[projectdto.ThemeCreateReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
@@ -109,7 +108,7 @@ func (h *themeAdminHandle) CreateTheme(c *gin.Context) {
 			back, themesBackMsg)
 		return
 	}
-	theme, err := h.projects.CreateTheme(c.Request.Context(), &projectcontract.ThemeCreateReq{
+	theme, err := h.projects.CreateTheme(c.Request().Context(), &projectcontract.ThemeCreateReq{
 		ProjectID: projectID, Name: name,
 	})
 	if err != nil {
@@ -118,13 +117,13 @@ func (h *themeAdminHandle) CreateTheme(c *gin.Context) {
 		return
 	}
 
-	if err := h.pages.AttachThemeToUnassigned(c.Request.Context(), projectID, theme.ID); err != nil {
+	if err := h.pages.AttachThemeToUnassigned(c.Request().Context(), projectID, theme.ID); err != nil {
 		logger.Scene("page").With("project", projectID).With("theme", theme.ID).Warn("回填未挂主题页面失败")
 	}
 	projectJump(c, true, themeCreatedMsg, back, themesBackMsg)
 }
 
-func (h *themeAdminHandle) ActivateTheme(c *gin.Context) {
+func (h *themeAdminHandle) ActivateTheme(c *web.Ctx) {
 	form, err := binding.ParseForm[projectdto.ThemeActivateReq](c)
 	if err != nil {
 		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"),
@@ -138,13 +137,13 @@ func (h *themeAdminHandle) ActivateTheme(c *gin.Context) {
 	}
 	id := form.ID
 	back := themesBack(c)
-	if err := h.projects.ActivateTheme(c.Request.Context(), &projectcontract.ThemeActivateReq{ID: id}); err != nil {
+	if err := h.projects.ActivateTheme(c.Request().Context(), &projectcontract.ThemeActivateReq{ID: id}); err != nil {
 		projectJump(c, false, projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err),
 			back, themesBackMsg)
 		return
 	}
 
-	theme, err := h.projects.GetTheme(c.Request.Context(), id)
+	theme, err := h.projects.GetTheme(c.Request().Context(), id)
 	if err != nil || theme == nil {
 		logger.Scene("theme").With("theme_id", id).Error(err, "激活后取主题失败，整站换皮未执行")
 		projectJump(c, false, projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err),
@@ -158,7 +157,7 @@ func (h *themeAdminHandle) ActivateTheme(c *gin.Context) {
 			back, themesBackMsg)
 		return
 	}
-	if err := h.pages.ReskinProjectForTheme(c.Request.Context(), theme.ProjectID, theme.ID, themeJSON, structureJSON); err != nil {
+	if err := h.pages.ReskinProjectForTheme(c.Request().Context(), theme.ProjectID, theme.ID, themeJSON, structureJSON); err != nil {
 		projectJump(c, false, projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err),
 			back, themesBackMsg)
 		return
@@ -166,8 +165,8 @@ func (h *themeAdminHandle) ActivateTheme(c *gin.Context) {
 	projectJump(c, true, themeActivatedMsg, back, themesBackMsg)
 }
 
-func (h *themeAdminHandle) refreshThemePages(c *gin.Context, themeID string, settingsJSON json.RawMessage) int {
-	ctx := c.Request.Context()
+func (h *themeAdminHandle) refreshThemePages(c *web.Ctx, themeID string, settingsJSON json.RawMessage) int {
+	ctx := c.Request().Context()
 	themeJSON, structureJSON, err := themeSnapshots(settingsJSON)
 	if err != nil {
 		logger.Scene("theme").With("theme_id", themeID).Error(err, "序列化主题快照失败")
@@ -232,7 +231,7 @@ func themeSnapshots(settings json.RawMessage) (themeJSON, structureJSON json.Raw
 	return themeJSON, structureJSON, nil
 }
 
-func (h *themeAdminHandle) DeleteTheme(c *gin.Context) {
+func (h *themeAdminHandle) DeleteTheme(c *web.Ctx) {
 	form, err := binding.ParseForm[projectdto.ThemeActivateReq](c)
 	if err != nil {
 		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"),
@@ -247,17 +246,17 @@ func (h *themeAdminHandle) DeleteTheme(c *gin.Context) {
 	id := form.ID
 	back := themesBack(c)
 	projectID := ""
-	if theme, err := h.projects.GetTheme(c.Request.Context(), id); err == nil && theme != nil {
+	if theme, err := h.projects.GetTheme(c.Request().Context(), id); err == nil && theme != nil {
 		projectID = theme.ProjectID
 	}
-	if err := h.projects.DeleteTheme(c.Request.Context(), id); err != nil {
+	if err := h.projects.DeleteTheme(c.Request().Context(), id); err != nil {
 		projectJump(c, false, projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err),
 			back, themesBackMsg)
 		return
 	}
 	if projectID != "" {
-		if active, err := h.projects.GetActiveTheme(c.Request.Context(), projectID); err == nil && active != nil {
-			if err := h.pages.AttachThemeToUnassigned(c.Request.Context(), projectID, active.ID); err != nil {
+		if active, err := h.projects.GetActiveTheme(c.Request().Context(), projectID); err == nil && active != nil {
+			if err := h.pages.AttachThemeToUnassigned(c.Request().Context(), projectID, active.ID); err != nil {
 				logger.Scene("page").With("project", projectID).With("theme", active.ID).Warn("删除主题后转挂页面失败")
 			}
 		}
@@ -265,16 +264,16 @@ func (h *themeAdminHandle) DeleteTheme(c *gin.Context) {
 	projectJump(c, true, themeDeletedMsg, back, themesBackMsg)
 }
 
-func (h *themeAdminHandle) ThemeRedirect(c *gin.Context) {
+func (h *themeAdminHandle) ThemeRedirect(c *web.Ctx) {
 	c.Redirect(http.StatusMovedPermanently, "/admin/themes")
 }
 
-func themesBack(c *gin.Context) string {
-	return backpath.FromRequest(c.Request.URL.Query(), "/admin/themes", "/admin", "project", themesBackKeys...)
+func themesBack(c *web.Ctx) string {
+	return backpath.FromRequest(c.Request().URL.Query(), "/admin/themes", "/admin", "project", themesBackKeys...)
 }
 
-func themeSettingsBack(c *gin.Context) string {
-	return backpath.FromRequest(c.Request.URL.Query(), "/admin/themes/settings", "/admin", "project", themeSettingsBackKeys...)
+func themeSettingsBack(c *web.Ctx) string {
+	return backpath.FromRequest(c.Request().URL.Query(), "/admin/themes/settings", "/admin", "project", themeSettingsBackKeys...)
 }
 
 var (

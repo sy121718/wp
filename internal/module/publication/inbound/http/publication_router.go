@@ -33,6 +33,6 @@ func (m *PublicationModule) Setup() {
 	group.GET("/receipts/pending", PublicationPendingReceipts(m.Service))
 
 	// 真实入口是 POST /api/publication/seo-audit，鉴权按复用的 /api/seo/audit 策略对象校验。
-	group.RouterGroup.POST("/seo-audit", builtin.CasbinMiddlewareForPath("/api/seo/audit"),
+	group.POST("/seo-audit", builtin.CasbinMiddlewareForPath("/api/seo/audit"),
 		pageview.HTMLFragment, NewSeoAuditHandle(m.Service.RunSEOAudit).SeoAudit)
 }

@@ -6,12 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestCartPublicAddRejectsNonFormBodyAsParamError(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.POST("/api/site/cart/add", NewCartPublicHandle(nil).Add)
 
 	req := httptest.NewRequest(http.MethodPost, "/api/site/cart/add", strings.NewReader(`{"projectId":"p1"}`))

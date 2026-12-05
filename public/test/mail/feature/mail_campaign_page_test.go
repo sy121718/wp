@@ -14,7 +14,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestMailCampaignPageRenders(t *testing.T) {
@@ -31,10 +31,9 @@ func TestMailCampaignPageRenders(t *testing.T) {
 		t.Fatalf("活动未建成功: %v", err)
 	}
 
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router := web.New(nil)
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 
 	router.GET("/admin/mail/campaign",
 		pageview.Slot(mailhttp.CampaignPageTemplate, pageview.RenderPage),

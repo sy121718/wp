@@ -16,21 +16,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func newAutomationRouter(t *testing.T, f *mailFixture) *gin.Engine {
+func newAutomationRouter(t *testing.T, f *mailFixture) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.Use(func(c *gin.Context) {
+	router := web.New(nil)
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) {
 		c.Next()
-		for _, e := range c.Errors {
+		for _, e := range c.Errors() {
 			t.Logf("gin 渲染错误: %v", e.Err)
 		}
 	})
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	h := mailhttp.NewMailPageHandle(f.svc)
 	api := mailhttp.NewHandle(f.svc)
 
@@ -155,16 +154,15 @@ func TestMailAutomationCanvasPageRenders(t *testing.T) {
 	}
 	id := item.ID
 
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.Use(func(c *gin.Context) {
+	router := web.New(nil)
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) {
 		c.Next()
-		for _, e := range c.Errors {
+		for _, e := range c.Errors() {
 			t.Logf("gin 渲染错误: %v", e.Err)
 		}
 	})
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	h := mailhttp.NewMailPageHandle(f.svc)
 	router.GET("/admin/mail/automation/canvas",
 		pageview.Slot(mailhttp.AutomationCanvasTemplate, pageview.RenderPage), h.MailAutomationCanvas)

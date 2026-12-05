@@ -3,7 +3,6 @@ package workbenchhttp
 import (
 	"bytes"
 	"context"
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/templates"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
@@ -11,6 +10,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 	"io"
 	"net/http/httptest"
 	"os"
@@ -31,18 +31,20 @@ func TestEditorGeometryBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	router := newInspectorRouter(t)
-	router.Use(func(c *gin.Context) { view.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	assets, err := templates.EmbeddedStaticFS()
 	if err != nil {
 		t.Fatal(err)
 	}
 	router.StaticFS("/static", assets)
-	router.GET("/media.svg", func(c *gin.Context) {
-		c.Data(200, "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="teal"/></svg>`))
+	router.GET("/media.svg", func(c *web.Ctx) {
+		c.Bytes(200, "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="teal"/></svg>`))
 	})
-	router.GET("/media.mp4", func(c *gin.Context) { c.Status(204) })
-	router.GET("/favicon.ico", func(c *gin.Context) { c.Status(204) })
-	router.GET("/api/media/list", func(c *gin.Context) { c.JSON(200, gin.H{"code": 200, "data": gin.H{"list": []any{}, "total": 0}}) })
+	router.GET("/media.mp4", func(c *web.Ctx) { c.WriteHeader(204) })
+	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
+	router.GET("/api/media/list", func(c *web.Ctx) {
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
+	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	schemas, err := builder.ComponentSchemas()
 	if err != nil {
@@ -68,8 +70,8 @@ func TestEditorGeometryBrowser(t *testing.T) {
 		}
 		return builder.RenderDocument(cp)
 	}
-	router.GET("/geometry", func(c *gin.Context) {
-		if kind := c.Query("case"); kind != "" {
+	router.GET("/geometry", func(c *web.Ctx) {
+		if kind := c.QueryValue("case"); kind != "" {
 			advanced := map[string]any{"width": map[string]string{"desktop": "500px"}, "height": map[string]string{"desktop": "300px"}, "margin": map[string]any{"desktop": map[string]string{"top": "60px", "left": "30px"}}}
 			child := map[string]any{"id": "a", "type": "core.heading", "props": map[string]any{"text": "边界标题", "advanced": map[string]any{"width": map[string]string{"desktop": "180px"}, "height": map[string]string{"desktop": "80px"}}}}
 			cp := child["props"].(map[string]any)
@@ -131,19 +133,19 @@ func TestEditorGeometryBrowser(t *testing.T) {
 				ca["offsetY"] = map[string]string{"desktop": "120px"}
 			case "media":
 				child["type"] = "core.image"
-				cp["src"] = "http://" + c.Request.Host + "/media.svg"
+				cp["src"] = "http://" + c.Request().Host + "/media.svg"
 			}
 			children := []any{child}
 			if kind == "batch" {
-				children = append(children, map[string]any{"id": "carousel", "type": "core.imagecarousel", "props": map[string]any{"items": []any{map[string]string{"url": "http://" + c.Request.Host + "/media.svg"}, map[string]string{"url": "http://" + c.Request.Host + "/media.svg"}, map[string]string{"url": "http://" + c.Request.Host + "/media.svg"}}, "effect": "fade", "showArrows": true, "showDots": true, "advanced": map[string]any{"width": map[string]string{"desktop": "200px"}, "height": map[string]string{"desktop": "120px"}}}})
+				children = append(children, map[string]any{"id": "carousel", "type": "core.imagecarousel", "props": map[string]any{"items": []any{map[string]string{"url": "http://" + c.Request().Host + "/media.svg"}, map[string]string{"url": "http://" + c.Request().Host + "/media.svg"}, map[string]string{"url": "http://" + c.Request().Host + "/media.svg"}}, "effect": "fade", "showArrows": true, "showDots": true, "advanced": map[string]any{"width": map[string]string{"desktop": "200px"}, "height": map[string]string{"desktop": "120px"}}}})
 			}
 			if kind == "media" {
-				children = append(children, map[string]any{"id": "caption", "type": "core.image", "props": map[string]any{"src": map[string]string{"desktop": "http://" + c.Request.Host + "/media.svg", "mobile": "http://" + c.Request.Host + "/media.svg"}, "caption": "图注参与整体几何", "clickAction": "link", "link": "https://example.test/", "advanced": map[string]any{"width": map[string]string{"desktop": "200px"}, "height": map[string]string{"desktop": "120px"}}}}, map[string]any{"id": "video", "type": "core.video", "props": map[string]any{"url": "http://" + c.Request.Host + "/media.mp4", "preload": "none", "advanced": map[string]any{"width": map[string]string{"desktop": "240px"}, "height": map[string]string{"desktop": "130px"}}}})
+				children = append(children, map[string]any{"id": "caption", "type": "core.image", "props": map[string]any{"src": map[string]string{"desktop": "http://" + c.Request().Host + "/media.svg", "mobile": "http://" + c.Request().Host + "/media.svg"}, "caption": "图注参与整体几何", "clickAction": "link", "link": "https://example.test/", "advanced": map[string]any{"width": map[string]string{"desktop": "200px"}, "height": map[string]string{"desktop": "120px"}}}}, map[string]any{"id": "video", "type": "core.video", "props": map[string]any{"url": "http://" + c.Request().Host + "/media.mp4", "preload": "none", "advanced": map[string]any{"width": map[string]string{"desktop": "240px"}, "height": map[string]string{"desktop": "130px"}}}})
 				advanced["height"] = map[string]string{"desktop": "500px"}
 			}
 			roots := []any{map[string]any{"id": "p", "type": "core.container", "props": map[string]any{"tag": "div", "advanced": advanced}, "children": children}, map[string]any{"id": "q", "type": "core.container", "props": map[string]any{"tag": "div", "advanced": map[string]any{"height": map[string]string{"desktop": "80px"}, "padding": map[string]any{"desktop": map[string]string{"top": "0", "right": "0", "bottom": "0", "left": "0"}}}}}}
 			if kind == "fit" || kind == "fit-half" || kind == "fit-double" {
-				roots[0].(map[string]any)["props"].(map[string]any)["visual"] = map[string]any{"bgType": map[string]string{"desktop": "image"}, "bgImage": map[string]string{"desktop": "http://" + c.Request.Host + "/media.svg"}}
+				roots[0].(map[string]any)["props"].(map[string]any)["visual"] = map[string]any{"bgType": map[string]string{"desktop": "image"}, "bgImage": map[string]string{"desktop": "http://" + c.Request().Host + "/media.svg"}}
 			}
 			if kind == "root" {
 				roots[0] = child
@@ -183,7 +185,7 @@ func TestEditorGeometryBrowser(t *testing.T) {
 				roots = []any{map[string]any{"id": "p", "type": "core.container", "props": map[string]any{"tag": "div", "advanced": geometry("95%", "950px", "", "")}, "children": []any{child, structure, map[string]any{"id": "out", "type": "core.container", "props": map[string]any{"tag": "div", "advanced": geometry("600px", "300px", "30px", "480px")}, "children": []any{}}}}}
 			}
 			if strings.HasPrefix(kind, "gaps-") {
-				roots = geometryGapRoots(kind, "http://"+c.Request.Host)
+				roots = geometryGapRoots(kind, "http://"+c.Request().Host)
 			}
 			raw, _ := json.Marshal(map[string]any{"settings": map[string]any{"layout": map[string]string{"mode": "full"}}, "root": roots})
 			mu.Lock()
@@ -195,8 +197,8 @@ func TestEditorGeometryBrowser(t *testing.T) {
 		mu.Unlock()
 		c.HTML(200, "workbench/layout.html", map[string]any{"title": "几何测试", "pageId": "geometry", "csrf_token": "test", "lang": "zh-CN", "jsVer": "test", "previewURL": "/workbench/preview?editor=1", "document": raw, "meta": `{"pageId":"geometry","projectId":"proj","version":1,"target":{"type":"page","save":{"path":"/api/page/draft/save"},"saveBody":{"versionKey":"expectedVersion"}}}`, "schemas": string(schemaJSON), "isBlock": false, "isTemplate": false, "t": func(_, f string) string { return f }})
 	})
-	preview := func(c *gin.Context) {
-		raw := []byte(c.PostForm("draftDocument"))
+	preview := func(c *web.Ctx) {
+		raw := []byte(c.PostFormValue("draftDocument"))
 		if len(raw) == 0 {
 			mu.Lock()
 			raw = append([]byte(nil), saved...)
@@ -209,17 +211,17 @@ func TestEditorGeometryBrowser(t *testing.T) {
 		}
 		marker, _ := json.Marshal(string(raw))
 		html = strings.Replace(html, "</body>", "<script>window.__geometryDocument="+string(marker)+"</script></body>", 1)
-		c.Data(200, "text/html; charset=utf-8", []byte(injectEditorBridge(html, func(_, f string) string { return f })))
+		c.Bytes(200, "text/html; charset=utf-8", []byte(injectEditorBridge(html, func(_, f string) string { return f })))
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
-	router.POST("/api/page/draft/save", func(c *gin.Context) {
+	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		type request struct {
 			DraftDocument json.RawMessage `json:"draftDocument"`
 		}
 		req, e := binding.ParseJSON[request](c)
 		if e != nil {
-			c.Status(400)
+			c.WriteHeader(400)
 			return
 		}
 		p, e := builder.ParsePage(req.DraftDocument)
@@ -232,18 +234,18 @@ func TestEditorGeometryBrowser(t *testing.T) {
 		}
 		raw, e := json.Marshal(p)
 		if e != nil {
-			c.Status(500)
+			c.WriteHeader(500)
 			return
 		}
 		mu.Lock()
 		saved = raw
 		mu.Unlock()
-		c.JSON(200, gin.H{"code": 200, "data": gin.H{"draftVersion": 2}})
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": 2}})
 	})
 	dir := t.TempDir()
 	store := &publish.LocalStore{Root: dir}
 	active := &publish.LocalPublicationStore{ActiveRoot: filepath.Join(dir, "public", "active")}
-	router.GET("/published", func(c *gin.Context) {
+	router.GET("/published", func(c *web.Ctx) {
 		mu.Lock()
 		raw := append([]byte(nil), saved...)
 		mu.Unlock()
@@ -270,7 +272,7 @@ func TestEditorGeometryBrowser(t *testing.T) {
 			c.String(500, "%s", e)
 			return
 		}
-		c.Data(200, "text/html; charset=utf-8", resolved.Entries["index.html"])
+		c.Bytes(200, "text/html; charset=utf-8", resolved.Entries["index.html"])
 	})
 	server := httptest.NewServer(router)
 	mediaBase = server.URL

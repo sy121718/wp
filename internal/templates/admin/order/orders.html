@@ -41,11 +41,11 @@
             <div class="filter-row">
                 <span class="text-mute text-sm">{{t("ordColStatus", "状态")}}</span>
                 {{range _, tab := .StatusTabs}}
-                {{sv := tab.Value}}
+                {{sv := tab}}
                 {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
                 {* 点了状态徽章要保留同一条正交轴上的履约筛选：两条轴各自独立，
                    互相覆盖的话运营点两下就回到「只剩一条筛选」的错觉。 *}
-                <a class="badge badge-{{tab.Kind}}{{if sv == .FilterStatus && !.FilterSales}} is-active{{end}}" href="{{base}}?{{listQuery}}&status={{sv}}&fulfillment={{.FilterFulfillment}}" {{if sv == .FilterStatus && !.FilterSales}}aria-current="page"{{end}}>{{if sv == .FilterStatus && !.FilterSales}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else}}{{statusLabel(sv)}}{{end}} {{cnt}}</a>
+                <a class="badge badge-{{enumTone("orderStatus", sv)}}{{if sv == .FilterStatus && !.FilterSales}} is-active{{end}}" href="{{base}}?{{listQuery}}&status={{sv}}&fulfillment={{.FilterFulfillment}}" {{if sv == .FilterStatus && !.FilterSales}}aria-current="page"{{end}}>{{if sv == .FilterStatus && !.FilterSales}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else}}{{statusLabel(sv)}}{{end}} {{cnt}}</a>
                 {{if sv == ""}}
                 {* 已成交口径：与销售概览同一组状态（已付款 / 已发货 / 已完成）。
                    点它进入概览默认口径；点任一具体状态则清掉这层口径。 *}
@@ -55,17 +55,17 @@
             </div>
             {* 履约状态行（B7）：与上面「钱」的状态行并列的第二条事实轴。
                计数只受工程约束（与服务端 CountByFulfillment 同口径），不受状态筛选影响。
-               分档（Kind）与文案（FulfillmentLabels）都由服务端给，模板不拿字典反查颜色。 *}
+               文案由服务端的 FulfillmentLabels 给，分档由模板按 enumTone 现算。 *}
             <div class="filter-row">
                 <span class="text-mute text-sm">{{t("ordColFul", "履约")}}</span>
                 {{fcAll := 0}}{{range _, v := .FulfillmentCounts}}{{fcAll = fcAll + v}}{{end}}
                 {* 「全部」= 清掉履约筛选（与状态行的「全部」同一形态），计数是各履约状态之和。 *}
                 <a class="badge badge-mute{{if .FilterFulfillment == ""}} is-active{{end}}" href="{{base}}?{{listQuery}}&status={{.FilterStatus}}{{if .FilterSales}}&sales=1{{end}}" {{if .FilterFulfillment == ""}}aria-current="page"{{end}}>{{if .FilterFulfillment == ""}}✓ {{end}}{{t("ordtaball", "全部")}} {{fcAll}}</a>
                 {{range _, tab := .FulfillmentTabs}}
-                {{fv := tab.Value}}
+                {{fv := tab}}
                 {{fcnt := .FulfillmentCounts[fv]}}
                 {{fact := .FulfillmentLabels[fv]}}
-                <a class="badge badge-{{tab.Kind}}{{if fv == .FilterFulfillment}} is-active{{end}}" href="{{base}}?{{listQuery}}&status={{.FilterStatus}}&fulfillment={{fv}}{{if .FilterSales}}&sales=1{{end}}" {{if fv == .FilterFulfillment}}aria-current="page"{{end}}>{{if fv == .FilterFulfillment}}✓ {{end}}{{t(fact.Key, fact.Fallback)}} {{fcnt}}</a>
+                <a class="badge badge-{{enumTone("fulfillment", fv)}}{{if fv == .FilterFulfillment}} is-active{{end}}" href="{{base}}?{{listQuery}}&status={{.FilterStatus}}&fulfillment={{fv}}{{if .FilterSales}}&sales=1{{end}}" {{if fv == .FilterFulfillment}}aria-current="page"{{end}}>{{if fv == .FilterFulfillment}}✓ {{end}}{{t(fact.Key, fact.Fallback)}} {{fcnt}}</a>
                 {{end}}
             </div>
             <form method="get" action="{{base}}" class="filter-fields">
@@ -215,9 +215,9 @@
             <tr>
                 <td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{o.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
                 <td data-label="{{t("ordColOrderNo", "订单号")}}"><a class="row-title-link" href="/admin/orders/detail?{{listQuery}}&orderId={{o.ID}}"><code>{{o.OrderNo}}</code></a></td>
-                <td data-label="{{t("ordColStatus", "状态")}}">{{badge(o.StatusTone, statusLabel(o.Status))}}</td>
+                <td data-label="{{t("ordColStatus", "状态")}}">{{enumBadge("orderStatus", o.Status, statusLabel(o.Status))}}</td>
                 {* 履约列（B7）：与状态列并列的两条事实轴。分档 FulfillmentTone 由服务端给。 *}
-                <td data-label="{{t("ordColFul", "履约")}}">{{ffact := .FulfillmentLabels[o.FulfillmentStatus]}}{{badge(o.FulfillmentTone, t(ffact.Key, ffact.Fallback))}}</td>
+                <td data-label="{{t("ordColFul", "履约")}}">{{ffact := .FulfillmentLabels[o.FulfillmentStatus]}}{{enumBadge("fulfillment", o.FulfillmentStatus, t(ffact.Key, ffact.Fallback))}}</td>
                 <td data-label="{{t("ordCreatedVia", "来源")}}">{{cvfact := .CreatedViaLabels[o.CreatedVia]}}{{if cvfact.Key}}{{t(cvfact.Key, cvfact.Fallback)}}{{else if o.CreatedVia}}{{o.CreatedVia}}{{else}}—{{end}}</td>
                 <td data-label="{{t("ordColCustomer", "客户")}}">{{o.CustomerName}} <span class="hint">{{o.CustomerEmail}}</span></td>
                 <td data-label="{{t("ordColAmount", "金额")}}"><strong>{{money(o.Total, currencyPrefix(o.Currency))}}</strong></td>

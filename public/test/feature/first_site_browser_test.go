@@ -12,13 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	pagemodel "go_wp/internal/module/page/model"
 	projectmodel "go_wp/internal/module/project/model"
 	"go_wp/internal/routers"
 	"go_wp/pkg/database"
 	"go_wp/pkg/jsonx"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -45,7 +44,7 @@ func TestFirstSiteBrowser(t *testing.T) {
 			t.Setenv("GOWP_AUTH_SESSION_SECRET", rand.Text()+rand.Text())
 			t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 			t.Chdir(t.TempDir())
-			r, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, GinMode: gin.ReleaseMode, InitComponents: true, RouteRegistrar: func(e *gin.Engine) {
+			r, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, GinMode: gin.ReleaseMode, InitComponents: true, RouteRegistrar: func(e *web.Router) {
 				// 验收真实路由和守卫，不启动投递等后台循环。
 				ctx, cancel := context.WithCancel(t.Context())
 				cancel()

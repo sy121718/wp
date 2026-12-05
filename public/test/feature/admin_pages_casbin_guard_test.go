@@ -21,7 +21,7 @@ import (
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -37,7 +37,7 @@ const (
 )
 
 type adminPagesTestEnv struct {
-	Engine       *gin.Engine
+	Engine       *web.Router
 	DB           *gorm.DB
 	SuperAdmin   *support.AdminSession
 	PlainAdmin   *support.AdminSession
@@ -121,16 +121,15 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 	}
 
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
-		GinMode:         gin.TestMode,
 		UseDefaultRoute: false,
 
 		InitComponents: false,
-		RouteRegistrar: func(engine *gin.Engine) {
+		RouteRegistrar: func(engine *web.Router) {
 
-			engine.HTMLRender = templates.NewJetHTMLRender("../../../internal/templates", true)
+			engine.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
 			// 生产在平台基础层挂请求取词作用域（internal/routers/platform.go）：
 			// 管理页的 t 来自执行期 VarMap，缺了它整页模板只会渲染出空响应。
-			engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			if err := pkgvalidate.RegisterCustomRules(); err != nil {
 				t.Fatalf("注册自定义校验规则失败: %v", err)
 			}
@@ -175,7 +174,7 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 	}
 }
 
-func adminPagesRequireLogin(t *testing.T, engine *gin.Engine, username, label string) *support.AdminSession {
+func adminPagesRequireLogin(t *testing.T, engine *web.Router, username, label string) *support.AdminSession {
 	t.Helper()
 
 	sess, err := support.LoginAdminSession(t, engine, username, support.TestAdminPassword)

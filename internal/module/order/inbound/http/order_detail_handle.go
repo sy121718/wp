@@ -6,21 +6,20 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // OrderDetailPageTemplate 是订单详情页模板：只读事实与状态，写动作走抽屉。
 const OrderDetailPageTemplate = "admin/order/order_detail.html"
 
 // OrderDetailPage 渲染订单详情页。
-func (h *orderPageHandle) OrderDetailPage(c *gin.Context) {
+func (h *orderPageHandle) OrderDetailPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.OrderDetailPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -34,7 +33,7 @@ func (h *orderPageHandle) OrderDetailPage(c *gin.Context) {
 	pageview.RenderPage(c, OrderDetailPageTemplate, data)
 }
 
-func (h *orderPageHandle) orderDetailData(c *gin.Context, query *orderdto.OrderDetailPageQuery) (*orderdto.OrderDetailPageResp, error) {
+func (h *orderPageHandle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuery) (*orderdto.OrderDetailPageResp, error) {
 	projectID := strings.TrimSpace(query.Project)
 	orderID := orderQueryID(query.OrderID)
 	if projectID == "" || orderID == 0 {
@@ -44,7 +43,7 @@ func (h *orderPageHandle) orderDetailData(c *gin.Context, query *orderdto.OrderD
 	filter := orderDetailFilterOf(query)
 	view := h.newDetailPageResp(c, projectID, filter)
 
-	det, loadErr := h.orders.GetOrder(c.Request.Context(), &orderdto.GetOrderReq{
+	det, loadErr := h.orders.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
 		ProjectID: projectID,
 		OrderID:   orderID,
 	})
@@ -63,7 +62,7 @@ func (h *orderPageHandle) orderDetailData(c *gin.Context, query *orderdto.OrderD
 	if !profitAllowed {
 		clearDetailFinance(det)
 	}
-	view.Blocks, loadErr = h.orders.OrderDetailBlocks(c.Request.Context(), projectID, orderID, profitAllowed)
+	view.Blocks, loadErr = h.orders.OrderDetailBlocks(c.Request().Context(), projectID, orderID, profitAllowed)
 	if loadErr != nil {
 		return nil, loadErr
 	}
@@ -119,7 +118,7 @@ func orderDetailFilterOf(q *orderdto.OrderDetailPageQuery) orderdto.OrderPageFil
 }
 
 // newDetailPageResp 装配详情页的固定事实（取词函数 / 返回列表链接）。
-func (h *orderPageHandle) newDetailPageResp(c *gin.Context, projectID string,
+func (h *orderPageHandle) newDetailPageResp(c *web.Ctx, projectID string,
 	filter orderdto.OrderPageFilter) *orderdto.OrderDetailPageResp {
 	listQuery := orderFilterQuery(projectID, filter)
 	return &orderdto.OrderDetailPageResp{
@@ -132,7 +131,7 @@ func (h *orderPageHandle) newDetailPageResp(c *gin.Context, projectID string,
 	}
 }
 
-func orderDetailAllowed(c *gin.Context, head *orderdto.OrderResp) bool {
+func orderDetailAllowed(c *web.Ctx, head *orderdto.OrderResp) bool {
 	if routeAllowed(c, "/admin/orders", http.MethodGet) {
 		return true
 	}
@@ -155,7 +154,7 @@ func clearDetailFinance(data *orderdto.OrderDetailResp) {
 	}
 }
 
-func allowOrderDetailPage(c *gin.Context) {
+func allowOrderDetailPage(c *web.Ctx) {
 	if routeAllowed(c, "/admin/orders", http.MethodGet) || routeAllowed(c, "/admin/orders/pending", http.MethodGet) || routeAllowed(c, "/admin/orders/completed", http.MethodGet) {
 		c.Next()
 		return
@@ -164,7 +163,7 @@ func allowOrderDetailPage(c *gin.Context) {
 }
 
 // OrderProfitFragment 返回受独立路径权限保护的订单利润片段。
-func (h *orderPageHandle) OrderProfitFragment(c *gin.Context) {
+func (h *orderPageHandle) OrderProfitFragment(c *web.Ctx) {
 	q, err := binding.ParseQuery[orderdto.OrderDetailPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)

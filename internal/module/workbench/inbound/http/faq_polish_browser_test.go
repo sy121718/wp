@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/binding"
@@ -19,6 +18,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // TestEditorFAQPolishBrowser 使用真实工作台与编译器，草稿和发布产物仅存在于本次测试进程。
@@ -62,20 +62,20 @@ func TestEditorFAQPolishBrowser(t *testing.T) {
 		return builder.RenderDocument(cp)
 	}
 	router := newInspectorRouter(t)
-	router.Use(func(c *gin.Context) { view.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	router.StaticFS("/static", assets)
-	router.GET("/favicon.ico", func(c *gin.Context) { c.Status(204) })
-	router.GET("/api/media/list", func(c *gin.Context) {
-		c.JSON(200, gin.H{"code": 200, "data": gin.H{"list": []any{}, "total": 0}})
+	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
+	router.GET("/api/media/list", func(c *web.Ctx) {
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
 	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	router.POST("/workbench/settings", view.HTMLFragment, projecthttp.WorkbenchSettingsPanel)
 	router.POST("/workbench/seo-score-panel", view.HTMLFragment, projecthttp.WorkbenchSeoScorePanel)
-	router.GET("/fixture/layout", func(c *gin.Context) {
+	router.GET("/fixture/layout", func(c *web.Ctx) {
 		mu.Lock()
 		raw := append([]byte(nil), saved...)
 		mu.Unlock()
-		if variant := c.Query("variant"); variant != "" {
+		if variant := c.QueryValue("variant"); variant != "" {
 			raw = faqPolishDocument(variant)
 		}
 		markup, e := compile(raw, builder.CompileModePublish)
@@ -83,19 +83,19 @@ func TestEditorFAQPolishBrowser(t *testing.T) {
 			c.String(422, "%s", e)
 			return
 		}
-		c.Data(200, "text/html; charset=utf-8", []byte(markup))
+		c.Bytes(200, "text/html; charset=utf-8", []byte(markup))
 	})
-	router.GET("/editor", func(c *gin.Context) {
+	router.GET("/editor", func(c *web.Ctx) {
 		mu.Lock()
 		raw := append([]byte(nil), saved...)
 		v := version
 		mu.Unlock()
 		raw = []byte(strings.ReplaceAll(string(raw), "BASE", base))
-		meta, _ := json.Marshal(gin.H{"pageId": "faq-polish", "projectId": "proj", "version": v, "draftPath": "/published", "target": gin.H{"type": "page", "save": gin.H{"path": "/api/page/draft/save"}, "saveBody": gin.H{"versionKey": "expectedVersion"}}})
+		meta, _ := json.Marshal(map[string]any{"pageId": "faq-polish", "projectId": "proj", "version": v, "draftPath": "/published", "target": map[string]any{"type": "page", "save": map[string]any{"path": "/api/page/draft/save"}, "saveBody": map[string]any{"versionKey": "expectedVersion"}}})
 		c.HTML(200, "workbench/layout.html", map[string]any{"title": "常见问题验收", "pageId": "faq-polish", "csrf_token": "test", "lang": "zh-CN", "jsVer": "test", "previewURL": "/workbench/preview?editor=1", "document": string(raw), "meta": string(meta), "schemas": string(schemaJSON), "isBlock": false, "isTemplate": false, "t": func(_, f string) string { return f }})
 	})
-	preview := func(c *gin.Context) {
-		raw := []byte(c.PostForm("draftDocument"))
+	preview := func(c *web.Ctx) {
+		raw := []byte(c.PostFormValue("draftDocument"))
 		if len(raw) == 0 {
 			mu.Lock()
 			raw = append([]byte(nil), saved...)
@@ -107,18 +107,18 @@ func TestEditorFAQPolishBrowser(t *testing.T) {
 			c.String(422, "%s", e)
 			return
 		}
-		c.Data(200, "text/html; charset=utf-8", []byte(injectEditorBridge(markup, func(_, f string) string { return f })))
+		c.Bytes(200, "text/html; charset=utf-8", []byte(injectEditorBridge(markup, func(_, f string) string { return f })))
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
-	router.POST("/api/page/draft/save", func(c *gin.Context) {
+	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		type input struct {
 			DraftDocument   json.RawMessage `json:"draftDocument"`
 			ExpectedVersion int             `json:"expectedVersion"`
 		}
 		req, e := binding.ParseJSON[input](c)
 		if e != nil {
-			c.Status(400)
+			c.WriteHeader(400)
 			return
 		}
 		p, e := builder.ParsePage(req.DraftDocument)
@@ -132,17 +132,17 @@ func TestEditorFAQPolishBrowser(t *testing.T) {
 		mu.Lock()
 		defer mu.Unlock()
 		if req.ExpectedVersion != version {
-			c.Status(409)
+			c.WriteHeader(409)
 			return
 		}
 		saved = append([]byte(nil), req.DraftDocument...)
 		version++
-		c.JSON(200, gin.H{"code": 200, "data": gin.H{"draftVersion": version}})
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": version}})
 	})
 	dir := t.TempDir()
 	store := &publish.LocalStore{Root: dir}
 	active := &publish.LocalPublicationStore{ActiveRoot: filepath.Join(dir, "public", "active")}
-	router.POST("/fixture/publish", func(c *gin.Context) {
+	router.POST("/fixture/publish", func(c *web.Ctx) {
 		mu.Lock()
 		raw := append([]byte(nil), saved...)
 		mu.Unlock()
@@ -171,18 +171,18 @@ func TestEditorFAQPolishBrowser(t *testing.T) {
 			return
 		}
 		if len(resolved.Entries["index.html"]) == 0 {
-			c.Status(500)
+			c.WriteHeader(500)
 			return
 		}
-		c.Status(204)
+		c.WriteHeader(204)
 	})
-	router.GET("/published", func(c *gin.Context) {
+	router.GET("/published", func(c *web.Ctx) {
 		resolved, _, e := active.ActiveArtifact(store, "/published")
 		if e != nil {
 			c.String(404, "%s", e)
 			return
 		}
-		c.Data(200, "text/html; charset=utf-8", resolved.Entries["index.html"])
+		c.Bytes(200, "text/html; charset=utf-8", resolved.Entries["index.html"])
 	})
 	server := httptest.NewServer(router)
 	defer server.Close()

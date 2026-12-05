@@ -3,8 +3,6 @@ package aihttp
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	aicontract "go_wp/internal/module/ai/contract"
@@ -15,6 +13,7 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // AIDeps 是 ai 模块构造与挂载所需的依赖。
@@ -141,7 +140,7 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 }
 
 // setupAIPages 挂载 AI 的后台页面与页面级字节流端点。
-func setupAIPages(adminPages *gin.RouterGroup, svc aicontract.AIService,
+func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	sessionSvc *aiservice.SessionService, tokenSvc *aiservice.AccessTokenService,
 	toolRegistry *mcp.Registry, aiConfig sysconfigcontract.Service, dir aicontract.PermDirectory) {
 	if adminPages == nil {

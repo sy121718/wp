@@ -9,8 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	blockenums "go_wp/internal/module/block/enums"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
@@ -33,6 +31,7 @@ import (
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -163,7 +162,7 @@ func NewArticlePageHandle(contents contentcontract.ContentService, projects Arti
 	return h
 }
 
-func (h *articlePageHandle) ArticlesPage(c *gin.Context) {
+func (h *articlePageHandle) ArticlesPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[contentdto.ArticleListQuery](c)
 	if err != nil {
 		q = &contentdto.ArticleListQuery{}
@@ -173,8 +172,8 @@ func (h *articlePageHandle) ArticlesPage(c *gin.Context) {
 
 // articleListPage 组装文章列表页的全部业务事实：工程作用域、筛选、分页与失效提示。
 // 控制器只保留「绑定 → 调业务 → 选模板」三步。
-func (h *articlePageHandle) articleListPage(c *gin.Context, q *contentdto.ArticleListQuery) *contentdto.ArticleListPageResp {
-	ctx := c.Request.Context()
+func (h *articlePageHandle) articleListPage(c *web.Ctx, q *contentdto.ArticleListQuery) *contentdto.ArticleListPageResp {
+	ctx := c.Request().Context()
 	pageErr := articleMsg{}
 	q.Normalize()
 	page, limit := q.Page, q.Limit
@@ -224,8 +223,8 @@ func (h *articlePageHandle) articleListPage(c *gin.Context, q *contentdto.Articl
 	return data
 }
 
-func (h *articlePageHandle) ArticleEditPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *articlePageHandle) ArticleEditPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	q, err := binding.ParseQuery[contentdto.ArticleIDQuery](c)
 	if err != nil {
 		q = &contentdto.ArticleIDQuery{}
@@ -248,8 +247,8 @@ func (h *articlePageHandle) ArticleEditPage(c *gin.Context) {
 }
 
 // ArticleDetailPage 渲染文章只读详情：发布 / 改 URL / 详情预览 / 复制为独立页面都在这里。
-func (h *articlePageHandle) ArticleDetailPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *articlePageHandle) ArticleDetailPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	q, err := binding.ParseQuery[contentdto.ArticleIDQuery](c)
 	if err != nil {
 		q = &contentdto.ArticleIDQuery{}
@@ -272,8 +271,8 @@ func (h *articlePageHandle) ArticleDetailPage(c *gin.Context) {
 	pageview.RenderPage(c, ArticleDetailPageTemplate, articleDetailPageData(ctx, h, item, id, pageErr, q.ProjectID))
 }
 
-func (h *articlePageHandle) ArticleCreate(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *articlePageHandle) ArticleCreate(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[contentdto.ArticleFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
@@ -288,7 +287,7 @@ func (h *articlePageHandle) ArticleCreate(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(articleMissingSlugText))
 		return
 	}
-	res, err := h.contents.Create(c.Request.Context(), &contentdto.CreateReq{
+	res, err := h.contents.Create(c.Request().Context(), &contentdto.CreateReq{
 		ProjectID: form.ProjectID, EntityType: articleEntityType, Slug: form.Slug, Data: form.Data(),
 	})
 	if err != nil {
@@ -300,8 +299,8 @@ func (h *articlePageHandle) ArticleCreate(c *gin.Context) {
 	pageview.RenderFragment(c, ArticleCreatedTemplate, contentdto.ArticleCreatedView{ID: res.ID})
 }
 
-func (h *articlePageHandle) ArticleUpdate(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *articlePageHandle) ArticleUpdate(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[contentdto.ArticleFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
@@ -316,7 +315,7 @@ func (h *articlePageHandle) ArticleUpdate(c *gin.Context) {
 		pageview.FailMessage(c, articleErrScene, articleMissingTitleMsg.Key, articleMissingTitleMsg.Fallback)
 		return
 	}
-	if _, err := h.contents.Update(c.Request.Context(), &contentdto.UpdateReq{
+	if _, err := h.contents.Update(c.Request().Context(), &contentdto.UpdateReq{
 		ProjectID: form.ProjectID, ID: form.ID, Data: form.Data(),
 	}); err != nil {
 		pageview.FailScene(c, articleErrScene, err)
@@ -327,7 +326,7 @@ func (h *articlePageHandle) ArticleUpdate(c *gin.Context) {
 	pageview.SuccessMessage(c, articleSavedMsg.Key, articleSavedMsg.Fallback, articleSavedMsg.Args...)
 }
 
-func (h *articlePageHandle) ArticleDelete(c *gin.Context) {
+func (h *articlePageHandle) ArticleDelete(c *web.Ctx) {
 	req, err := binding.ParseForm[contentdto.ArticleDeleteReq](c)
 	if err != nil {
 		articleListJump(c, false, articleMissingIDMsg)
@@ -337,21 +336,21 @@ func (h *articlePageHandle) ArticleDelete(c *gin.Context) {
 		articleListJump(c, false, articleMissingIDMsg)
 		return
 	}
-	if err := h.contents.Delete(c.Request.Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID}); err != nil {
+	if err := h.contents.Delete(c.Request().Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID}); err != nil {
 		articleListJump(c, false, articleFacingErrMsg(c, err))
 		return
 	}
 	articleListJump(c, true, articleDeletedMsg)
 }
 
-func (h *articlePageHandle) ArticlesBulkDelete(c *gin.Context) {
+func (h *articlePageHandle) ArticlesBulkDelete(c *web.Ctx) {
 	req, err := binding.ParseForm[contentdto.ArticleBulkDeleteReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
 	// 原始 ids 原样交给 service：去重、上限与整批拒绝都归它。
-	if err := h.contents.BulkDeleteArticles(c.Request.Context(), req.ProjectID, req.IDs); err != nil {
+	if err := h.contents.BulkDeleteArticles(c.Request().Context(), req.ProjectID, req.IDs); err != nil {
 		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
@@ -378,7 +377,7 @@ func articleBulkDeleteResult(deleted, skipped int) articleMsg {
 	}
 }
 
-func (h *articlePageHandle) ArticleNewPage(c *gin.Context) {
+func (h *articlePageHandle) ArticleNewPage(c *web.Ctx) {
 	pageview.RenderPage(c, ArticleNewPageTemplate, &contentdto.ArticleNewPageResp{
 		Title: articleNewTitle,
 
@@ -452,7 +451,7 @@ func articleStateLabel(published bool) (key, fallback string) {
 
 func articleEditPageData(ctx context.Context, h *articlePageHandle, item *contentdto.ContentResp,
 	id string, pageErr articleMsg, lang, projectID string, l10nFacts l10ncontract.EditFacts) *contentdto.ArticleEditPageResp {
-	data := gin.H{}
+	data := map[string]any{}
 	if item != nil {
 		data = item.Data
 	}
@@ -490,7 +489,7 @@ func articleEditPageData(ctx context.Context, h *articlePageHandle, item *conten
 // articleDetailPageData 组装文章详情页：只读事实、发布状态与预览。
 func articleDetailPageData(ctx context.Context, h *articlePageHandle, item *contentdto.ContentResp,
 	id string, pageErr articleMsg, projectID string) *contentdto.ArticleDetailPageResp {
-	data := gin.H{}
+	data := map[string]any{}
 	if item != nil {
 		data = item.Data
 	}
@@ -610,24 +609,24 @@ func articleStaleImpact(ctx context.Context, h *articlePageHandle) *contentdto.S
 	return staleImpactView(true, pages, res.Total, res.Truncated, articleMsg{})
 }
 
-func (h *articlePageHandle) ArticleStaleDrawer(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *articlePageHandle) ArticleStaleDrawer(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	if h == nil || h.pages == nil {
-		c.Status(http.StatusNotFound)
+		c.WriteHeader(http.StatusNotFound)
 		return
 	}
-	res, err := h.pages.ListStalePages(c.Request.Context(), &pagecontract.StalePageListReq{
+	res, err := h.pages.ListStalePages(c.Request().Context(), &pagecontract.StalePageListReq{
 		Limit:      staleImpactPageLimit,
 		Descending: true,
 	})
 	if err != nil {
 		logger.Scene("content").Error(err, "读取全站待重建清单失败（抽屉片段）")
-		c.Status(http.StatusNotFound)
+		c.WriteHeader(http.StatusNotFound)
 		return
 	}
 	if res == nil {
 		logger.Scene("content").Warn("全站待重建清单返回空结果（契约实现异常，抽屉片段）")
-		c.Status(http.StatusNotFound)
+		c.WriteHeader(http.StatusNotFound)
 		return
 	}
 	rows := make([]contentdto.StalePageRowResp, 0, len(res.Pages))
@@ -759,26 +758,26 @@ func articlesPublished(ctx context.Context, h *articlePageHandle, list []*conten
 	return out
 }
 
-func requestScoreLang(c *gin.Context) string {
+func requestScoreLang(c *web.Ctx) string {
 	return response.RequestLanguage(c)
 }
 
-func articleErrMsg(c *gin.Context, err error) articleMsg {
+func articleErrMsg(c *web.Ctx, err error) articleMsg {
 	return articleErrMsgOf(c, articleFallbacks, err)
 }
 
-func articleErrMsgQuiet(c *gin.Context, err error) articleMsg {
+func articleErrMsgQuiet(c *web.Ctx, err error) articleMsg {
 	return articleErrMsgOfFact(articleFallbacks, pageview.PageErrorFactQuiet(c, articleErrScene, err))
 }
 
-func articleFacingErrMsg(c *gin.Context, err error) articleMsg {
+func articleFacingErrMsg(c *web.Ctx, err error) articleMsg {
 	if msg, ok := articleBulkIDsMsg(err); ok {
 		return msg
 	}
 	return articleErrMsg(c, err)
 }
 
-func articleErrMsgOf(c *gin.Context, scoped map[string]string, err error) articleMsg {
+func articleErrMsgOf(c *web.Ctx, scoped map[string]string, err error) articleMsg {
 	return articleErrMsgOfFact(scoped, pageview.PageErrorFact(c, articleErrScene, err))
 }
 
@@ -808,11 +807,11 @@ func articleBulkIDsMsg(err error) (articleMsg, bool) {
 		WithArgs(strconv.Itoa(tooMany.Max), strconv.Itoa(tooMany.Count)), true
 }
 
-func articleJumpListBack(c *gin.Context) string {
-	return backpath.FromRequest(c.Request.URL.Query(), articleListPath, "/admin", "content", "keyword", "limit")
+func articleJumpListBack(c *web.Ctx) string {
+	return backpath.FromRequest(c.Request().URL.Query(), articleListPath, "/admin", "content", "keyword", "limit")
 }
 
-func articleJumpEditBack(c *gin.Context, id string) string {
+func articleJumpEditBack(c *web.Ctx, id string) string {
 	return backpath.WithParams(articleEditPagePath, map[string]string{"id": strings.TrimSpace(id)})
 }
 
@@ -821,7 +820,7 @@ var (
 	articleJumpEditMsg = articleMsg{Key: articleEditTitle, Fallback: "编辑文章"}
 )
 
-func articlePageJump(c *gin.Context, ok bool, msg articleMsg, _ string, _ articleMsg) {
+func articlePageJump(c *web.Ctx, ok bool, msg articleMsg, _ string, _ articleMsg) {
 	if ok {
 		pageview.SuccessWith(c, pageview.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
 		return
@@ -829,10 +828,10 @@ func articlePageJump(c *gin.Context, ok bool, msg articleMsg, _ string, _ articl
 	pageview.FailMessage(c, articleErrScene, msg.Key, msg.Fallback, msg.Args...)
 }
 
-func articleListJump(c *gin.Context, ok bool, msg articleMsg) {
+func articleListJump(c *web.Ctx, ok bool, msg articleMsg) {
 	articlePageJump(c, ok, msg, articleJumpListBack(c), articleJumpListMsg)
 }
 
-func articleEditJump(c *gin.Context, ok bool, id string, msg articleMsg) {
+func articleEditJump(c *web.Ctx, ok bool, id string, msg articleMsg) {
 	articlePageJump(c, ok, msg, articleJumpEditBack(c, id), articleJumpEditMsg)
 }

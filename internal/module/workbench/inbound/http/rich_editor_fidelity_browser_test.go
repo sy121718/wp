@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/templates"
 	jet "go_wp/pkg/view/engine"
 	"go_wp/pkg/view/engine/loaders/multi"
 	viewjet "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // TestRichEditorFidelityBrowser 使用正式富文本片段和资源验证普通表单的装载与提交。
@@ -42,21 +42,21 @@ func TestRichEditorFidelityBrowser(t *testing.T) {
 	if err := tpl.Execute(&rendered, nil, map[string]any{"Value": "<p>正文</p>"}); err != nil {
 		t.Fatal(err)
 	}
-	router := gin.New()
-	router.HTMLRender = viewjet.NewJetHTMLRenderWithSet(set)
+	router := web.New(nil)
+	router.SetRenderer(viewjet.NewJetHTMLRenderWithSet(set))
 	router.StaticFS("/static", assets)
 	initial := `<p>保留段落 <a href="/target">正文链接</a><a href="ftp://example.com/file">下载</a></p><table><caption>交付清单</caption><thead><tr><th>项目</th><th>说明</th></tr></thead><tbody><tr><td><a href="/target">界面链接</a></td><td>完整说明</td></tr></tbody><tfoot><tr><td>合计</td><td>一项</td></tr></tfoot></table><p><img src="/wide.svg" alt="测试图片" width="50%" height="20px"></p><pre language="javascript">保留代码</pre>`
 	saved := initial
-	router.POST("/reset", func(c *gin.Context) { saved = initial; c.Status(204) })
-	router.GET("/form", func(c *gin.Context) { c.HTML(200, "fidelity.html", gin.H{"Value": saved}) })
-	router.GET("/late", func(c *gin.Context) { c.HTML(200, "late.html", gin.H{"Value": initial}) })
-	router.GET("/initial", func(c *gin.Context) { c.String(200, "%s", initial) })
-	router.POST("/save", func(c *gin.Context) { saved = c.PostForm("content"); c.String(200, "%s", saved) })
-	router.GET("/wide.svg", func(c *gin.Context) {
-		c.Data(200, "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1000"><rect width="2000" height="1000" fill="#eee"/></svg>`))
+	router.POST("/reset", func(c *web.Ctx) { saved = initial; c.WriteHeader(204) })
+	router.GET("/form", func(c *web.Ctx) { c.HTML(200, "fidelity.html", map[string]any{"Value": saved}) })
+	router.GET("/late", func(c *web.Ctx) { c.HTML(200, "late.html", map[string]any{"Value": initial}) })
+	router.GET("/initial", func(c *web.Ctx) { c.String(200, "%s", initial) })
+	router.POST("/save", func(c *web.Ctx) { saved = c.PostFormValue("content"); c.String(200, "%s", saved) })
+	router.GET("/wide.svg", func(c *web.Ctx) {
+		c.Bytes(200, "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1000"><rect width="2000" height="1000" fill="#eee"/></svg>`))
 	})
-	router.GET("/target", func(c *gin.Context) { c.String(200, "链接目标") })
-	router.GET("/favicon.ico", func(c *gin.Context) { c.Status(204) })
+	router.GET("/target", func(c *web.Ctx) { c.String(200, "链接目标") })
+	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
 	server := httptest.NewServer(router)
 	defer server.Close()
 	ctx, cancel := context.WithTimeout(t.Context(), 180*time.Second)

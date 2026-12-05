@@ -9,10 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/web"
 )
 
 type failCapture struct {
@@ -22,22 +21,21 @@ type failCapture struct {
 	hits   int
 }
 
-func actionEngine(t *testing.T, action func(*gin.Context)) (*gin.Engine, *failCapture) {
+func actionEngine(t *testing.T, action func(*web.Ctx)) (*web.Router, *failCapture) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	cap := &failCapture{}
-	engine := gin.New()
-	engine.Use(FailureMiddleware(func(c *gin.Context, status int, scene string, err error) {
+	engine := web.New(nil)
+	engine.Use(FailureMiddleware(func(c *web.Ctx, status int, scene string, err error) {
 		cap.status, cap.scene, cap.err = status, scene, err
 		cap.hits++
-		c.Status(status)
-		c.Writer.WriteHeaderNow()
+		c.WriteHeader(status)
+		c.Writer().WriteHeaderNow()
 	}))
 	engine.POST("/write", HTMLFragment, action)
 	return engine, cap
 }
 
-func doForm(t *testing.T, engine *gin.Engine, form url.Values) *httptest.ResponseRecorder {
+func doForm(t *testing.T, engine *web.Router, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/write", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -46,7 +44,7 @@ func doForm(t *testing.T, engine *gin.Engine, form url.Values) *httptest.Respons
 	return rec
 }
 
-func doJSON(t *testing.T, engine *gin.Engine, body string) *httptest.ResponseRecorder {
+func doJSON(t *testing.T, engine *web.Router, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/write", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
@@ -81,13 +79,13 @@ func (r *presenceReq) Validate() error {
 
 func TestBindFormRunsPresenceAndValidateWithNoStore(t *testing.T) {
 	var got *presenceReq
-	engine, cap := actionEngine(t, func(c *gin.Context) {
+	engine, cap := actionEngine(t, func(c *web.Ctx) {
 		req, ok := OnScene("product").BindForm[presenceReq](c)
 		if !ok {
 			return
 		}
 		got = req
-		c.Status(http.StatusOK)
+		c.WriteHeader(http.StatusOK)
 	})
 
 	rec := doForm(t, engine, url.Values{"score": {""}})
@@ -115,10 +113,10 @@ func TestBindFormRunsPresenceAndValidateWithNoStore(t *testing.T) {
 }
 
 func TestBindFormRejectsNonFormContentType(t *testing.T) {
-	engine, cap := actionEngine(t, func(c *gin.Context) {
+	engine, cap := actionEngine(t, func(c *web.Ctx) {
 		// 用没有 presence/validate 钩子的 DTO，确保落到原始绑定错误。
 		OnScene("product").BindForm[runReq](c)
-		c.Status(http.StatusOK)
+		c.WriteHeader(http.StatusOK)
 	})
 	rec := doJSON(t, engine, `{"score":3}`)
 	if rec.Code != http.StatusBadRequest || cap.hits != 1 {
@@ -146,15 +144,15 @@ type runResp struct{ Echo string }
 func TestRunFormCallsServiceAndTypedSuccess(t *testing.T) {
 	var called bool
 	var gotResp *runResp
-	engine, cap := actionEngine(t, func(c *gin.Context) {
+	engine, cap := actionEngine(t, func(c *web.Ctx) {
 		OnScene("product").RunForm[runReq, *runResp](c,
 			func(_ context.Context, req *runReq) (*runResp, error) {
 				called = true
 				return &runResp{Echo: req.Name}, nil
 			},
-			func(c *gin.Context, res *runResp) {
+			func(c *web.Ctx, res *runResp) {
 				gotResp = res
-				c.Status(http.StatusOK)
+				c.WriteHeader(http.StatusOK)
 			})
 	})
 	rec := doForm(t, engine, url.Values{"name": {"hello"}})
@@ -169,10 +167,10 @@ func TestRunFormCallsServiceAndTypedSuccess(t *testing.T) {
 func TestRunFormServiceFailureUsesSceneExit(t *testing.T) {
 	boom := facing.WithStatus(facing.New("test.conflict"), http.StatusConflict)
 	success := false
-	engine, cap := actionEngine(t, func(c *gin.Context) {
+	engine, cap := actionEngine(t, func(c *web.Ctx) {
 		OnScene("order").RunFormErr[runReq](c,
 			func(context.Context, *runReq) error { return boom },
-			func(*gin.Context) { success = true })
+			func(*web.Ctx) { success = true })
 	})
 	rec := doForm(t, engine, url.Values{"name": {"x"}})
 	if rec.Code != http.StatusConflict || cap.scene != "order" || !errors.Is(cap.err, boom) {
@@ -189,17 +187,17 @@ type jsonReq struct {
 type jsonResp struct{ Name string }
 
 func TestRunJSONSeparatedFromFormProtocol(t *testing.T) {
-	engine, cap := actionEngine(t, func(c *gin.Context) {
+	engine, cap := actionEngine(t, func(c *web.Ctx) {
 		OnScene("product").RunJSON[jsonReq, *jsonResp](c,
 			func(_ context.Context, req *jsonReq) (*jsonResp, error) {
 				return &jsonResp{Name: req.Name}, nil
 			},
-			func(c *gin.Context, res *jsonResp) {
+			func(c *web.Ctx, res *jsonResp) {
 				if res.Name == "" {
-					c.Status(http.StatusTeapot)
+					c.WriteHeader(http.StatusTeapot)
 					return
 				}
-				c.Status(http.StatusOK)
+				c.WriteHeader(http.StatusOK)
 			})
 	})
 
@@ -224,7 +222,7 @@ type serviceReq struct {
 type serviceResp struct{ Count int64 }
 
 func TestConvertAndRunFormRoutesBuildErrorToBadRequest(t *testing.T) {
-	engine, cap := actionEngine(t, func(c *gin.Context) {
+	engine, cap := actionEngine(t, func(c *web.Ctx) {
 		OnScene("membership").ConvertAndRunForm[productForm, *serviceReq, *serviceResp](c,
 			func(f *productForm) (*serviceReq, error) {
 				if f.Count == "bad" {
@@ -235,7 +233,7 @@ func TestConvertAndRunFormRoutesBuildErrorToBadRequest(t *testing.T) {
 			func(context.Context, *serviceReq) (*serviceResp, error) {
 				return &serviceResp{Count: 2}, nil
 			},
-			func(c *gin.Context, _ *serviceResp) { c.Status(http.StatusOK) })
+			func(c *web.Ctx, _ *serviceResp) { c.WriteHeader(http.StatusOK) })
 	})
 
 	rec := doForm(t, engine, url.Values{"count": {"bad"}})
@@ -251,11 +249,11 @@ func TestConvertAndRunFormRoutesBuildErrorToBadRequest(t *testing.T) {
 }
 
 func TestConvertAndRunFormErrSuccess(t *testing.T) {
-	engine, cap := actionEngine(t, func(c *gin.Context) {
+	engine, cap := actionEngine(t, func(c *web.Ctx) {
 		OnScene("membership").ConvertAndRunFormErr[productForm, *serviceReq](c,
 			func(*productForm) (*serviceReq, error) { return &serviceReq{}, nil },
 			func(context.Context, *serviceReq) error { return nil },
-			func(c *gin.Context) { c.Status(http.StatusNoContent) })
+			func(c *web.Ctx) { c.WriteHeader(http.StatusNoContent) })
 	})
 	rec := doForm(t, engine, url.Values{"count": {"1"}})
 	if rec.Code != http.StatusNoContent || cap.hits != 0 {
@@ -265,9 +263,9 @@ func TestConvertAndRunFormErrSuccess(t *testing.T) {
 
 // TestWithBindErrorKeepsDeclaredBusinessFacts 绑定兜底事实只覆盖非业务的原始错误。
 func TestWithBindErrorKeepsDeclaredBusinessFacts(t *testing.T) {
-	engine, cap := actionEngine(t, func(c *gin.Context) {
+	engine, cap := actionEngine(t, func(c *web.Ctx) {
 		OnScene("membership").WithBindError(facing.New("test.param")).BindForm[validatingReq](c)
-		c.Status(http.StatusOK)
+		c.WriteHeader(http.StatusOK)
 	})
 	rec := doForm(t, engine, url.Values{"name": {"x"}})
 	if rec.Code != http.StatusBadRequest || cap.err == nil || cap.err.Error() != "test.own.rule" {
@@ -275,9 +273,9 @@ func TestWithBindErrorKeepsDeclaredBusinessFacts(t *testing.T) {
 	}
 
 	cap.hits = 0
-	engine, cap = actionEngine(t, func(c *gin.Context) {
+	engine, cap = actionEngine(t, func(c *web.Ctx) {
 		OnScene("membership").WithBindError(facing.New("test.param")).BindForm[runReq](c)
-		c.Status(http.StatusOK)
+		c.WriteHeader(http.StatusOK)
 	})
 	rec = doJSON(t, engine, `{"name":"json"}`)
 	if rec.Code != http.StatusBadRequest || cap.err == nil || cap.err.Error() != "test.param" {

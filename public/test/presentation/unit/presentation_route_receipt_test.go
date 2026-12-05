@@ -81,7 +81,7 @@ func TestPresentationRouteRegisterFailureIsRecoverable(t *testing.T) {
 	f.createTemplate(t)
 
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "route-fault-shirt",
+		ProjectID: f.projectID, EntityType: "article", Slug: "route-fault-shirt",
 		Data: map[string]any{"title": "路由故障衬衫", "excerpt": "摘要"},
 	})
 	if err != nil {

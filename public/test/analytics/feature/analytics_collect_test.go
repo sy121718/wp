@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	analyticscontract "go_wp/internal/module/analytics/contract"
@@ -35,7 +35,7 @@ const (
 )
 
 type analyticsFixture struct {
-	engine    *gin.Engine
+	engine    *web.Router
 	svc       analyticscontract.AnalyticsService
 	db        *gorm.DB
 	projectID string
@@ -43,7 +43,6 @@ type analyticsFixture struct {
 
 func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	db := support.NewMigratedPGTestDB(t)
 	if err := schema.Apply(db); err != nil {
 		t.Fatalf("执行生产数据种子失败: %v", err)
@@ -57,7 +56,7 @@ func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	engine := gin.New()
+	engine := web.New(nil)
 
 	// 打点盐由会话密钥派生：装配期只取会话密钥这一事实，盐的解析在模块内。
 	cfg := viper.New()

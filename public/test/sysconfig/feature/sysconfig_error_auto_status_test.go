@@ -8,13 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	sysconfigenums "go_wp/internal/module/sysconfig/enums"
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/web"
 )
 
 type errAutoFakeSvc struct {
@@ -35,7 +34,6 @@ func (f errAutoFakeSvc) ListCountryOptions(context.Context, string) ([]sysconfig
 }
 
 func TestSysConfigErrorAutoStatusCode(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 
 	// JSON 出口只认词库：不灌词条时业务错误会退成归口文案，两档判据就分不开了。
 	// 业务词条内容与 757 的 seed 一致；基础设施错误不注入词条，走共享归口兜底。
@@ -72,7 +70,7 @@ func TestSysConfigErrorAutoStatusCode(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			router := gin.New()
+			router := web.New(nil)
 			handle := sysconfighttp.NewAdminHandle(errAutoFakeSvc{err: tc.err})
 			router.GET("/api/sysconfig/get", handle.APIList)
 			recorder := httptest.NewRecorder()

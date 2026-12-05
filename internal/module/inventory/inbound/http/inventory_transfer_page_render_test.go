@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/web"
 )
 
 type transferPageRenderStub struct {
@@ -53,7 +53,7 @@ func (s *transferPageRenderStub) GetTransfer(context.Context, *inventorydto.GetT
 	}}, nil
 }
 
-func warehouseRowLister(_ *gin.Context, projectID string) ([]inventorydto.WarehouseRowResp, error) {
+func warehouseRowLister(_ *web.Ctx, projectID string) ([]inventorydto.WarehouseRowResp, error) {
 	if projectID == "" {
 		return []inventorydto.WarehouseRowResp{}, nil
 	}
@@ -63,7 +63,7 @@ func warehouseRowLister(_ *gin.Context, projectID string) ([]inventorydto.Wareho
 	}, nil
 }
 
-func newTransferPageRenderRouter(t *testing.T, stub *transferPageRenderStub) *gin.Engine {
+func newTransferPageRenderRouter(t *testing.T, stub *transferPageRenderStub) *web.Router {
 	t.Helper()
 	router := newInventoryPageTestRouter(t, stub, &inventoryPageRenderProjects{})
 	handle := NewInventoryTransferPageHandle(stub, &inventoryPageRenderProjects{}, warehouseRowLister)

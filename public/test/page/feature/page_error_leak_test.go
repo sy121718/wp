@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	pagecontract "go_wp/internal/module/page/contract"
@@ -52,7 +52,7 @@ func pageWriteBody(t *testing.T, wantOK bool, rec *httptest.ResponseRecorder) st
 	return body
 }
 
-func postPageForm(engine *gin.Engine, path string, form url.Values) *httptest.ResponseRecorder {
+func postPageForm(engine *web.Router, path string, form url.Values) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -60,19 +60,18 @@ func postPageForm(engine *gin.Engine, path string, form url.Values) *httptest.Re
 	return rec
 }
 
-func newPageErrorLeakEnv(t *testing.T) (engine *gin.Engine, db *gorm.DB, svc pagecontract.PageService, projectID string) {
+func newPageErrorLeakEnv(t *testing.T) (engine *web.Router, db *gorm.DB, svc pagecontract.PageService, projectID string) {
 	t.Helper()
 	db, svc, projectID = newPageService(t)
 	if db == nil {
 		return nil, nil, nil, ""
 	}
-	gin.SetMode(gin.TestMode)
-	engine = gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine = web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 与生产装配一致：失败出口、成功出口与请求级取词都在场。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := pagehttp.NewPagesAdminHandle(svc, nil, nil, nil)
 	// 生产路由把写端点声明为 HTML 片段；夹具必须同协议，否则失败会落到 JSON 出口。
 	engine.POST("/admin/pages/delete", pageview.HTMLFragment, handle.DeletePage)

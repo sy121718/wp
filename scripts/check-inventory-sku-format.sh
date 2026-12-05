@@ -140,8 +140,6 @@ SELECT 'inventory_purchase_order_lines' AS table_name,
        END                   AS matched_warehouse_codes,
        l.sku_code            AS original_sku,
        l.quantity            AS quantity,
-       l.variant_id,
-       l.product_id,
        l.create_time
   FROM inventory_purchase_order_lines l
   JOIN inventory_purchase_orders o ON o.id = l.order_id

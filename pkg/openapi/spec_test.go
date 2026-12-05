@@ -1,16 +1,16 @@
 package openapi
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 )
 
 type orderItem struct {
@@ -67,10 +67,9 @@ func dig(t *testing.T, root any, path ...string) any {
 
 // TestEnvelopeMatchesRealResponse 生成的信封与真实 response.Success 输出的键 100% 一致。
 func TestEnvelopeMatchesRealResponse(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	recorder := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(recorder)
-	ctx.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	ctx := webtest.Context(nil, recorder)
+	ctx.SetRequest(httptest.NewRequest(http.MethodGet, "/", nil))
 	sample := orderResp{ID: "o-1", Status: "paid", Total: 12.5, CreatedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
 	response.Success(ctx, sample)
 

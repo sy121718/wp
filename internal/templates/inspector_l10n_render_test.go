@@ -6,22 +6,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	jetpkg "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // 非主语言时检查器只渲染可本地化槽位，且复用翻译中心的槽位卡片片段。
 func TestInspectorPanelRendersL10nSlots(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender(".", true)
-	router.Use(func(c *gin.Context) { jetpkg.AttachScope(c); c.Next() })
-	router.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { t.Logf("RENDER ERR: %v", err) }))
-	router.POST("/inspector", pageview.HTMLFragment, func(c *gin.Context) {
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender(".", true))
+	router.Use(func(c *web.Ctx) { jetpkg.AttachScope(c); c.Next() })
+	router.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { t.Logf("RENDER ERR: %v", err) }))
+	router.POST("/inspector", pageview.HTMLFragment, func(c *web.Ctx) {
 		pageview.RenderBare(c, "fragments/inspector_panel", &workbenchdto.InspectorPanelResp{
 			NodeID: "hd1", NodeType: "core.heading",
 			L10nEnabled: true,

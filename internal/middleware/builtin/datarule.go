@@ -9,11 +9,11 @@ import (
 	"go_wp/pkg/datarule"
 	"go_wp/pkg/logger"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func DataRuleContextMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
+func DataRuleContextMiddleware() web.Middleware {
+	return func(c *web.Ctx) {
 		userIDVal, exists := c.Get("user_id")
 		if !exists {
 			c.Next()
@@ -25,7 +25,7 @@ func DataRuleContextMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		session, err := auth.GetUserSession(c.Request.Context(), userID)
+		session, err := auth.GetUserSession(c.Request().Context(), userID)
 		if err != nil || session == nil {
 			logger.Scene("middleware").With("user_id", userID).With("err", err).Warn("会话读取失败，数据规则降级")
 			c.Next()
@@ -43,8 +43,8 @@ func DataRuleContextMiddleware() gin.HandlerFunc {
 			Roles:   roleCodes,
 		}
 
-		ctx := context.WithValue(c.Request.Context(), datarule.UserContextKey{}, uc)
-		c.Request = c.Request.WithContext(ctx)
+		ctx := context.WithValue(c.Request().Context(), datarule.UserContextKey{}, uc)
+		c.SetRequest(c.Request().WithContext(ctx))
 
 		c.Next()
 	}

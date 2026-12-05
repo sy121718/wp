@@ -13,7 +13,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{t("retDtlHeading", "退货单详情")}}{{if .Detail}} <code>{{.Detail.Return.ReturnNo}}</code>{{end}}</h1>
-                {{if .Detail}}{{label := returnLabels[.Detail.Return.Status]}}{{badge(.Detail.Return.StatusTone, t(label.Key, label.Fallback))}}{{end}}
+                {{if .Detail}}{{label := returnLabels[.Detail.Return.Status]}}{{enumBadge("returnStatus", .Detail.Return.Status, t(label.Key, label.Fallback))}}{{end}}
             </div>
         </div>
         <div class="page-actions">
@@ -101,7 +101,7 @@
         <h2>{{t("retOrdHeading", "订单摘要")}}</h2>
         {{if o}}
         <dl class="kv">
-            <div class="kv-item"><dt>{{t("retDtlOrder", "订单")}}</dt><dd><strong>{{o.OrderNo}}</strong> {{label := orderLabels[o.Status]}}{{badge(o.StatusTone, t(label.Key, label.Fallback))}}</dd></div>
+            <div class="kv-item"><dt>{{t("retDtlOrder", "订单")}}</dt><dd><strong>{{o.OrderNo}}</strong> {{label := orderLabels[o.Status]}}{{enumBadge("orderStatus", o.Status, t(label.Key, label.Fallback))}}</dd></div>
             <div class="kv-item"><dt>{{t("retOrdTotal", "订单总额")}}</dt><dd>{{money(o.Total, currencyPrefix(o.Currency))}}</dd></div>
             <div class="kv-item"><dt>{{t("retOrdCreatedAt", "下单时间")}}</dt><dd>{{dateTime(o.CreateTime)}}</dd></div>
             <div class="kv-item"><dt>{{t("retOrdCustomer", "客户")}}</dt><dd>{{o.CustomerName}} · {{o.CustomerEmail}}</dd></div>

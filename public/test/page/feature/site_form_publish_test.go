@@ -8,8 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	pagedto "go_wp/internal/module/page/dto"
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -25,6 +23,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 func TestPageFormFollowsActiveArtifactNotDraftOrStaging(t *testing.T) {
@@ -227,10 +226,10 @@ func TestPageFormHTTPUsesPublishedGuardAndReloadMessage(t *testing.T) {
 	}
 	i18n.InjectForTest(translations, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", false)
-	router.Use(view.FailureMiddleware(view.RenderFailure), func(c *gin.Context) { view.AttachScope(c); c.Next() })
-	router.Use(templates.FailedRenderMiddleware(func(_ *gin.Context, err error) { t.Errorf("真实模板渲染失败: %v", err) }))
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", false))
+	router.Use(view.FailureMiddleware(view.RenderFailure), func(c *web.Ctx) { view.AttachScope(c); c.Next() })
+	router.Use(templates.FailedRenderMiddleware(func(_ *web.Ctx, err error) { t.Errorf("真实模板渲染失败: %v", err) }))
 	forms := presentationservice.NewService(db, nil, nil, nil, nil, nil)
 	router.POST("/api/site/form/submit", view.HTMLFragment, presentationhttp.NewSiteFormHandle(forms, "test-pepper").Submit)
 	request := func(k, lang string) (int, string) {
@@ -257,7 +256,7 @@ func TestPageFormHTTPUsesPublishedGuardAndReloadMessage(t *testing.T) {
 	if status, _ := request(key, "en-US"); status != 403 {
 		t.Fatalf("会员页不能匿名收件: %d", status)
 	}
-	builtin.SetAccessGuardLoginProbe(func(*gin.Context) bool { return true })
+	builtin.SetAccessGuardLoginProbe(func(*web.Ctx) bool { return true })
 	for lang, want := range map[string]string{
 		"zh-CN": "已收到你的提交，我们会尽快处理。",
 		"en-US": "We have received your submission and will process it as soon as possible.",

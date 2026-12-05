@@ -1,7 +1,7 @@
 // Package webtest 提供测试侧的请求与上下文构造器。
 //
 // 它的存在理由是 T56 迁移里最高频的一类改写：`gin.CreateTestContext` 与
-// `gin.New()` + `SetMode(gin.TestMode)`。web 的 Ctx 由 Router 产生，测试里要么
+// `web.New(nil)` + `SetMode(gin.TestMode)`。web 的 Ctx 由 Router 产生，测试里要么
 // 走 Router（真实链路），要么显式造一个（单测处理器）。这两条路各给一个入口，
 // 测试代码不需要知道 Ctx 的内部字段。
 package webtest

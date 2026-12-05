@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // PrecompressedStaticMiddleware 优先返回构建期生成的 .gz 版本，未命中则放行给后续运行时 gzip。
@@ -17,22 +17,22 @@ import (
 // cmd/assetbuild 在构建期为可压缩资产生成确定性 .gz，这里只做「找得到就发、找不到就放行」，
 // 不改变任何字节语义：未命中（客户端不接受 gzip、有 Range、没有 .gz）时链继续，
 // 运行时 gzip 仍按原逻辑兜底。
-func PrecompressedStaticMiddleware(assets fs.FS) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		if assets == nil || (c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead) {
+func PrecompressedStaticMiddleware(assets fs.FS) web.Middleware {
+	return func(c *web.Ctx) {
+		if assets == nil || (c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead) {
 			c.Next()
 			return
 		}
-		if !acceptsGzip(c.Request.Header.Get("Accept-Encoding")) {
+		if !acceptsGzip(c.Request().Header.Get("Accept-Encoding")) {
 			c.Next()
 			return
 		}
 		// Range 请求要求字节级定位，预压缩文件无法直接服务。
-		if c.Request.Header.Get("Range") != "" {
+		if c.Request().Header.Get("Range") != "" {
 			c.Next()
 			return
 		}
-		rel, ok := staticRelOf(c.Request.URL.Path)
+		rel, ok := staticRelOf(c.Request().URL.Path)
 		if !ok {
 			c.Next()
 			return
@@ -42,18 +42,18 @@ func PrecompressedStaticMiddleware(assets fs.FS) gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		h := c.Writer.Header()
+		h := c.Writer().Header()
 		h.Set("Content-Encoding", "gzip")
 		h.Set("Content-Type", contentTypeOf(rel))
 		h.Set("Content-Length", strconv.Itoa(len(gz)))
 		addVaryAcceptEncoding(h)
-		if c.Request.Method == http.MethodHead {
-			c.Status(http.StatusOK)
+		if c.Request().Method == http.MethodHead {
+			c.WriteHeader(http.StatusOK)
 			c.Abort()
 			return
 		}
-		c.Status(http.StatusOK)
-		_, _ = c.Writer.Write(gz)
+		c.WriteHeader(http.StatusOK)
+		_, _ = c.Writer().Write(gz)
 		c.Abort()
 	}
 }

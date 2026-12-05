@@ -14,7 +14,7 @@ import (
 	"go_wp/pkg/casbin"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type editPermissionNavigation struct {
@@ -42,8 +42,8 @@ func TestNavigationEditUsesPostUpdatePermission(t *testing.T) {
 	t.Cleanup(func() { _ = casbin.Close() })
 
 	svc := &editPermissionNavigation{}
-	r := gin.New()
-	pages := r.Group("/admin", func(c *gin.Context) { c.Set("user_id", int64(987654321)) })
+	r := web.New(nil)
+	pages := r.Group("/admin", func(c *web.Ctx) { c.Set("user_id", int64(987654321)) })
 	handle := navigationhttp.NewNavigationPageHandle(svc, projectcontract.ProjectService(nil), nil)
 	pages.GET("/navigations/edit",
 		builtin.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),

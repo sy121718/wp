@@ -6,14 +6,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	fxcontract "go_wp/internal/module/fx/contract"
 	fxdto "go_wp/internal/module/fx/dto"
 	fxenums "go_wp/internal/module/fx/enums"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // FxSettingsPageTemplate 是「币种与汇率」设置页模板。
@@ -38,13 +37,13 @@ func NewFxSettingsHandle(svc PageService) *fxSettingsHandle {
 }
 
 // FxSettingsPage 渲染「币种与汇率」设置页。
-func (h *fxSettingsHandle) FxSettingsPage(c *gin.Context) {
+func (h *fxSettingsHandle) FxSettingsPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[fxdto.SettingsQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "fx")
 		return
 	}
-	data, serr := h.svc.SettingsPageData(c.Request.Context(), q)
+	data, serr := h.svc.SettingsPageData(c.Request().Context(), q)
 	if serr != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, "fx", serr)
 		return
@@ -53,13 +52,13 @@ func (h *fxSettingsHandle) FxSettingsPage(c *gin.Context) {
 }
 
 // FxRateForm 渲染手工新增汇率抽屉。
-func (h *fxSettingsHandle) FxRateForm(c *gin.Context) {
+func (h *fxSettingsHandle) FxRateForm(c *web.Ctx) {
 	q, err := binding.ParseQuery[fxdto.SettingsQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "fx")
 		return
 	}
-	data, serr := h.svc.RateFormData(c.Request.Context(), q.Project, q.Quote)
+	data, serr := h.svc.RateFormData(c.Request().Context(), q.Project, q.Quote)
 	if serr != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, "fx", serr)
 		return
@@ -68,13 +67,13 @@ func (h *fxSettingsHandle) FxRateForm(c *gin.Context) {
 }
 
 // SaveSettings 保存卡片 1（同步参数）。
-func (h *fxSettingsHandle) SaveSettings(c *gin.Context) {
+func (h *fxSettingsHandle) SaveSettings(c *web.Ctx) {
 	form, err := binding.ParseForm[fxdto.SaveSettingsForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "fx", fxenums.Err(fxenums.ErrCodeInvalid))
 		return
 	}
-	_, serr := h.svc.SaveSettings(c.Request.Context(), saveSettingsReq(c, form))
+	_, serr := h.svc.SaveSettings(c.Request().Context(), saveSettingsReq(c, form))
 	if serr != nil {
 		pageview.FailScene(c, "fx", serr)
 		return
@@ -83,13 +82,13 @@ func (h *fxSettingsHandle) SaveSettings(c *gin.Context) {
 }
 
 // AddRate 手工追加一条汇率（卡片 2 抽屉）。
-func (h *fxSettingsHandle) AddRate(c *gin.Context) {
+func (h *fxSettingsHandle) AddRate(c *web.Ctx) {
 	form, err := binding.ParseForm[fxdto.AddRateForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "fx", fxenums.Err(fxenums.ErrCodeInvalid))
 		return
 	}
-	_, serr := h.svc.AddManualRate(c.Request.Context(), &fxcontract.AddManualRateReq{
+	_, serr := h.svc.AddManualRate(c.Request().Context(), &fxcontract.AddManualRateReq{
 		ProjectID: strings.TrimSpace(form.ProjectID), Base: form.BaseCode, Quote: form.QuoteCode,
 		Rate: strings.TrimSpace(form.Rate), EffectiveAt: strings.TrimSpace(form.EffectiveAt),
 		OperatorID: operatorIDOf(c), OperatorName: builtin.OperatorName(c),
@@ -102,13 +101,13 @@ func (h *fxSettingsHandle) AddRate(c *gin.Context) {
 }
 
 // ResolvePending 确认 / 忽略一条待确认汇率（卡片 3）。
-func (h *fxSettingsHandle) ResolvePending(c *gin.Context) {
+func (h *fxSettingsHandle) ResolvePending(c *web.Ctx) {
 	form, err := binding.ParseForm[fxdto.ResolvePendingForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "fx", fxenums.Err(fxenums.ErrCodeInvalid))
 		return
 	}
-	serr := h.svc.ResolvePending(c.Request.Context(), &fxcontract.ResolvePendingReq{
+	serr := h.svc.ResolvePending(c.Request().Context(), &fxcontract.ResolvePendingReq{
 		ProjectID: strings.TrimSpace(form.ProjectID), LogID: strings.TrimSpace(form.LogID),
 		Approve: form.Approve == "1", OperatorID: operatorIDOf(c), OperatorName: builtin.OperatorName(c),
 	})
@@ -119,7 +118,7 @@ func (h *fxSettingsHandle) ResolvePending(c *gin.Context) {
 	pageview.Success(c)
 }
 
-func saveSettingsReq(c *gin.Context, form *fxdto.SaveSettingsForm) *fxcontract.SaveSettingsReq {
+func saveSettingsReq(c *web.Ctx, form *fxdto.SaveSettingsForm) *fxcontract.SaveSettingsReq {
 	return &fxcontract.SaveSettingsReq{
 		ProjectID:             strings.TrimSpace(form.ProjectID),
 		AutoSyncEnabled:       form.AutoSyncEnabled == "1",
@@ -131,7 +130,7 @@ func saveSettingsReq(c *gin.Context, form *fxdto.SaveSettingsForm) *fxcontract.S
 	}
 }
 
-func operatorIDOf(c *gin.Context) string {
+func operatorIDOf(c *web.Ctx) string {
 	return strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
 }
 

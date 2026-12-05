@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"fmt"
-	"github.com/gin-gonic/gin"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/binding"
@@ -21,6 +20,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // TestEditorArticleListPolishBrowser 使用真实工作台与编译器，草稿和媒体仅存在于本次测试进程。
@@ -64,35 +64,35 @@ func TestEditorArticleListPolishBrowser(t *testing.T) {
 		return builder.RenderDocument(cp)
 	}
 	router := newInspectorRouter(t)
-	router.Use(func(c *gin.Context) { view.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	router.StaticFS("/static", assets)
-	router.GET("/favicon.ico", func(c *gin.Context) { c.Status(204) })
-	router.GET("/media/:name", func(c *gin.Context) {
-		c.Data(200, "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320"><rect width="480" height="320" fill="#2d6a74"/><circle cx="240" cy="160" r="80" fill="#e6b566"/></svg>`))
+	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
+	router.GET("/media/:name", func(c *web.Ctx) {
+		c.Bytes(200, "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320"><rect width="480" height="320" fill="#2d6a74"/><circle cx="240" cy="160" r="80" fill="#e6b566"/></svg>`))
 	})
-	router.GET("/api/media/category/tree", func(c *gin.Context) { c.JSON(200, gin.H{"code": 200, "data": []any{}}) })
-	router.GET("/api/media/list", func(c *gin.Context) {
+	router.GET("/api/media/category/tree", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "data": []any{}}) })
+	router.GET("/api/media/list", func(c *web.Ctx) {
 		items := []any{}
 		for i, name := range []string{"one.svg", "two.svg", "three.svg"} {
-			items = append(items, gin.H{"id": i + 1, "url": base + "/media/" + name, "file_name": name, "mime_type": "image/svg+xml", "file_type": "image"})
+			items = append(items, map[string]any{"id": i + 1, "url": base + "/media/" + name, "file_name": name, "mime_type": "image/svg+xml", "file_type": "image"})
 		}
-		c.JSON(200, gin.H{"code": 200, "data": gin.H{"list": items, "total": len(items)}})
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": items, "total": len(items)}})
 	})
-	router.POST("/workbench/article-search", func(c *gin.Context) { c.JSON(200, gin.H{"code": 200, "data": []any{}}) })
+	router.POST("/workbench/article-search", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "data": []any{}}) })
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	router.POST("/workbench/settings", view.HTMLFragment, projecthttp.WorkbenchSettingsPanel)
 	router.POST("/workbench/seo-score-panel", view.HTMLFragment, projecthttp.WorkbenchSeoScorePanel)
-	router.GET("/editor", func(c *gin.Context) {
+	router.GET("/editor", func(c *web.Ctx) {
 		mu.Lock()
 		raw := append([]byte(nil), saved...)
 		v := version
 		mu.Unlock()
 		raw = []byte(strings.ReplaceAll(string(raw), "BASE", base))
-		meta, _ := json.Marshal(gin.H{"pageId": "articlelist-polish", "projectId": "proj", "version": v, "draftPath": "/published", "target": gin.H{"type": "page", "save": gin.H{"path": "/api/page/draft/save"}, "saveBody": gin.H{"versionKey": "expectedVersion"}}})
+		meta, _ := json.Marshal(map[string]any{"pageId": "articlelist-polish", "projectId": "proj", "version": v, "draftPath": "/published", "target": map[string]any{"type": "page", "save": map[string]any{"path": "/api/page/draft/save"}, "saveBody": map[string]any{"versionKey": "expectedVersion"}}})
 		c.HTML(200, "workbench/layout.html", map[string]any{"title": "文章列表验收", "pageId": "articlelist-polish", "csrf_token": "test", "lang": "zh-CN", "jsVer": "test", "previewURL": "/workbench/preview?editor=1", "document": string(raw), "meta": string(meta), "schemas": string(schemaJSON), "isBlock": false, "isTemplate": false, "t": func(_, f string) string { return f }})
 	})
-	preview := func(c *gin.Context) {
-		raw := []byte(c.PostForm("draftDocument"))
+	preview := func(c *web.Ctx) {
+		raw := []byte(c.PostFormValue("draftDocument"))
 		if len(raw) == 0 {
 			mu.Lock()
 			raw = append([]byte(nil), saved...)
@@ -104,18 +104,18 @@ func TestEditorArticleListPolishBrowser(t *testing.T) {
 			c.String(422, "%s", e)
 			return
 		}
-		c.Data(200, "text/html; charset=utf-8", []byte(injectEditorBridge(markup, func(_, f string) string { return f })))
+		c.Bytes(200, "text/html; charset=utf-8", []byte(injectEditorBridge(markup, func(_, f string) string { return f })))
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
-	router.POST("/api/page/draft/save", func(c *gin.Context) {
+	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		type input struct {
 			DraftDocument   json.RawMessage `json:"draftDocument"`
 			ExpectedVersion int             `json:"expectedVersion"`
 		}
 		req, e := binding.ParseJSON[input](c)
 		if e != nil {
-			c.Status(400)
+			c.WriteHeader(400)
 			return
 		}
 		p, e := builder.ParsePage(req.DraftDocument)
@@ -129,17 +129,17 @@ func TestEditorArticleListPolishBrowser(t *testing.T) {
 		mu.Lock()
 		defer mu.Unlock()
 		if req.ExpectedVersion != version {
-			c.Status(409)
+			c.WriteHeader(409)
 			return
 		}
 		saved = append([]byte(nil), req.DraftDocument...)
 		version++
-		c.JSON(200, gin.H{"code": 200, "data": gin.H{"draftVersion": version}})
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": version}})
 	})
 	dir := t.TempDir()
 	store := &publish.LocalStore{Root: dir}
 	active := &publish.LocalPublicationStore{ActiveRoot: filepath.Join(dir, "public", "active")}
-	router.POST("/publish", func(c *gin.Context) {
+	router.POST("/publish", func(c *web.Ctx) {
 		mu.Lock()
 		raw := append([]byte(nil), saved...)
 		mu.Unlock()
@@ -162,15 +162,15 @@ func TestEditorArticleListPolishBrowser(t *testing.T) {
 			c.String(500, "%s", e)
 			return
 		}
-		c.Status(204)
+		c.WriteHeader(204)
 	})
-	router.GET("/published", func(c *gin.Context) {
+	router.GET("/published", func(c *web.Ctx) {
 		resolved, _, e := active.ActiveArtifact(store, "/published")
 		if e != nil {
 			c.String(500, "%s", e)
 			return
 		}
-		c.Data(200, "text/html; charset=utf-8", resolved.Entries["index.html"])
+		c.Bytes(200, "text/html; charset=utf-8", resolved.Entries["index.html"])
 	})
 	server := httptest.NewServer(router)
 	defer server.Close()

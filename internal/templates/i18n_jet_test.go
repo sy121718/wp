@@ -73,7 +73,7 @@ func render(t *testing.T, set *jet.Set, name string, data any, scopes ...RenderS
 	return buf.String(), err
 }
 
-// dataField 从页面 data map 里取一个键；data 可能是 map[string]any 或 gin.H。
+// dataField 从页面 data map 里取一个键；data 可能是 map[string]any 或 map[string]any。
 func dataField(data any, key string) any {
 	rv := reflect.ValueOf(data)
 	if rv.Kind() != reflect.Map || rv.Type().Key().Kind() != reflect.String {

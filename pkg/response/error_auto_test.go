@@ -6,6 +6,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -13,11 +14,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/web"
 )
 
 func TestIsBusinessErrorRecognizesEnumKeys(t *testing.T) {
@@ -65,7 +65,6 @@ func TestIsBusinessErrorRecognizesLegacyEnumConstants(t *testing.T) {
 // TestErrorAutoCoversExplicitModuleEnumFacts 验证显式错误事实经过真实 JSON 出口，不能用 key 的外形推断错误来源。
 func TestErrorAutoCoversExplicitModuleEnumFacts(t *testing.T) {
 	defer i18n.InjectForTest(translateSeeds, translateHttpCodes)
-	gin.SetMode(gin.TestMode)
 	patterns := []string{
 		"../../internal/module/*/enums/*.go",
 		"../../internal/module/*/*/enums/*.go",
@@ -189,10 +188,9 @@ func decodeMessage(t *testing.T, body string) string {
 }
 
 func TestErrorAutoShowsBusinessMessage(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodPost, "/api/x", nil)
+	c := webtest.Context(nil, w)
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/api/x", nil))
 
 	defer i18n.InjectForTest(translateSeeds, translateHttpCodes)
 	i18n.InjectForTest(map[string]map[string]string{
@@ -210,13 +208,12 @@ func TestErrorAutoShowsBusinessMessage(t *testing.T) {
 }
 
 func TestErrorAutoFallsBackWhenWordMissing(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	defer i18n.InjectForTest(translateSeeds, translateHttpCodes)
 	i18n.InjectForTest(nil, nil)
 
 	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodPost, "/api/x", nil)
+	c := webtest.Context(nil, w)
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/api/x", nil))
 
 	ErrorAuto(c, http.StatusConflict, "product", errors.New("product.err.keyWithoutSeed"))
 
@@ -233,11 +230,10 @@ func TestErrorAutoFallsBackWhenWordMissing(t *testing.T) {
 }
 
 func TestErrorAutoHidesInternalError(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	leak := `ERROR: duplicate key value violates unique constraint "page_routes_path_key" (SQLSTATE 23505)`
 	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodPost, "/api/x", nil)
+	c := webtest.Context(nil, w)
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/api/x", nil))
 
 	ErrorAuto(c, http.StatusBadRequest, "page", errors.New(leak))
 
@@ -273,10 +269,9 @@ func TestErrorAutoMapsWrappedBodyLimitTo413(t *testing.T) {
 }
 
 func TestErrorAutoNilErrorStillSafe(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodGet, "/api/x", nil)
+	c := webtest.Context(nil, w)
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/api/x", nil))
 
 	ErrorAuto(c, http.StatusBadRequest, "x", nil)
 
@@ -301,7 +296,6 @@ var legacyEnumKeyCases = []struct {
 }
 
 func TestErrorAutoShowsWordForEveryKeyShape(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	defer i18n.InjectForTest(translateSeeds, translateHttpCodes)
 
 	// 每个 key 都给一条可辨识的词，用来证明「有词就取词」对所有形态成立。
@@ -323,8 +317,8 @@ func TestErrorAutoShowsWordForEveryKeyShape(t *testing.T) {
 	for _, tc := range legacyEnumKeyCases {
 		t.Run(tc.name, func(t *testing.T) {
 			w := httptest.NewRecorder()
-			c, _ := gin.CreateTestContext(w)
-			c.Request = httptest.NewRequest(http.MethodGet, "/api/x", nil)
+			c := webtest.Context(nil, w)
+			c.SetRequest(httptest.NewRequest(http.MethodGet, "/api/x", nil))
 
 			ErrorAuto(c, http.StatusBadRequest, tc.scene, errors.New(tc.key))
 
@@ -341,15 +335,14 @@ func TestErrorAutoShowsWordForEveryKeyShape(t *testing.T) {
 // 缺词：业务 key 也退归口文案 —— 前提是「不把裸 key 交给前端」，
 // 而不是「业务错误永远给业务词」。这条把两件事分开钉住。
 func TestErrorAutoMissingWordFallsBackForEveryKeyShape(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	defer i18n.InjectForTest(translateSeeds, translateHttpCodes)
 	i18n.InjectForTest(map[string]map[string]string{}, nil)
 
 	for _, tc := range legacyEnumKeyCases {
 		t.Run(tc.name, func(t *testing.T) {
 			w := httptest.NewRecorder()
-			c, _ := gin.CreateTestContext(w)
-			c.Request = httptest.NewRequest(http.MethodGet, "/api/x", nil)
+			c := webtest.Context(nil, w)
+			c.SetRequest(httptest.NewRequest(http.MethodGet, "/api/x", nil))
 
 			ErrorAuto(c, http.StatusBadRequest, tc.scene, errors.New(tc.key))
 
@@ -378,14 +371,13 @@ func TestErrorAutoMissingWordFallsBackForEveryKeyShape(t *testing.T) {
 
 // internalProbeCtx 返回上下文与它的 recorder：断言直接读 recorder，不做类型断言。
 // lang 非空时带上 Accept-Language，用来验证出口真的按请求语言取词。
-func internalProbeCtx(t *testing.T, lang ...string) (*gin.Context, *httptest.ResponseRecorder) {
+func internalProbeCtx(t *testing.T, lang ...string) (*web.Ctx, *httptest.ResponseRecorder) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodGet, "/api/x", nil)
+	c := webtest.Context(nil, w)
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/api/x", nil))
 	if len(lang) > 0 && lang[0] != "" {
-		c.Request.Header.Set("Accept-Language", lang[0])
+		c.Request().Header.Set("Accept-Language", lang[0])
 	}
 	return c, w
 }

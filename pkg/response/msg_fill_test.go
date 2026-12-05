@@ -1,13 +1,13 @@
 package response
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/facing"
+	"go_wp/pkg/web"
 )
 
 func TestMsgTextFillsArgsForKeylessMsg(t *testing.T) {
@@ -107,10 +107,9 @@ func TestMsgTextNamedArgWithWrongParamName(t *testing.T) {
 	}
 }
 
-func errFactCtx(t *testing.T) *gin.Context {
+func errFactCtx(t *testing.T) *web.Ctx {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest("POST", "/admin/pages/create", nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest("POST", "/admin/pages/create", nil))
 	return c
 }

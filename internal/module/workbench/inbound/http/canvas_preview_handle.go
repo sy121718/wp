@@ -1,10 +1,9 @@
 package workbenchhttp
 
 import (
+	mw "go_wp/pkg/middleware"
 	"net/http"
 	"strings"
-
-	"github.com/gin-gonic/gin"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
@@ -20,14 +19,15 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
-func (h *Handle) previewTemplateTarget(c *gin.Context, templateID, projectID string) (tpl *contenttemplatedto.TemplateResp, ok bool) {
+func (h *Handle) previewTemplateTarget(c *web.Ctx, templateID, projectID string) (tpl *contenttemplatedto.TemplateResp, ok bool) {
 	if !h.svc.ContentTemplatesReady() {
 		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrContentTemplateEditNotAssembled))
 		return nil, false
 	}
-	tpl, err := h.svc.TemplateByID(c.Request.Context(), templateID, projectID)
+	tpl, err := h.svc.TemplateByID(c.Request().Context(), templateID, projectID)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrTemplateNotFound))
 		return nil, false
@@ -36,7 +36,7 @@ func (h *Handle) previewTemplateTarget(c *gin.Context, templateID, projectID str
 }
 
 // TemplatePreview 按查询串预览模板或呈现实例。
-func (h *Handle) TemplatePreview(c *gin.Context) {
+func (h *Handle) TemplatePreview(c *web.Ctx) {
 	req, err := binding.ParseQuery[workbenchdto.TemplatePreviewQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "workbench")
@@ -76,7 +76,7 @@ func (h *Handle) TemplatePreview(c *gin.Context) {
 }
 
 // TemplatePreviewDraft 用表单提交的草稿预览模板或实例。
-func (h *Handle) TemplatePreviewDraft(c *gin.Context) {
+func (h *Handle) TemplatePreviewDraft(c *web.Ctx) {
 	req, err := binding.ParseForm[workbenchdto.TemplatePreviewDraftReq](c)
 	if err != nil {
 		pageview.FailParam(c, "workbench")
@@ -114,7 +114,7 @@ func (h *Handle) TemplatePreviewDraft(c *gin.Context) {
 	h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, document, true)
 }
 
-func (h *Handle) renderStructureTemplatePreview(c *gin.Context, document json.RawMessage,
+func (h *Handle) renderStructureTemplatePreview(c *web.Ctx, document json.RawMessage,
 	projectID string, withEditorBridge bool) {
 	if h.pages == nil {
 		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled))
@@ -127,7 +127,7 @@ func (h *Handle) renderStructureTemplatePreview(c *gin.Context, document json.Ra
 	h.renderPreview(c, document, projectID, "", withEditorBridge, previewQueryLang(c), workbenchservice.PreviewDocStructureTemplate)
 }
 
-func (h *Handle) renderTemplatePreview(c *gin.Context, templateID, entityType, entityID, projectID string,
+func (h *Handle) renderTemplatePreview(c *web.Ctx, templateID, entityType, entityID, projectID string,
 	draftDocument json.RawMessage, withEditorBridge bool) {
 	h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
 		EntityType: entityType, EntityID: entityID, TemplateID: templateID,
@@ -135,19 +135,19 @@ func (h *Handle) renderTemplatePreview(c *gin.Context, templateID, entityType, e
 	}, withEditorBridge)
 }
 
-func (h *Handle) renderInstancePreview(c *gin.Context, instanceID, projectID string, document json.RawMessage, withEditorBridge bool) {
+func (h *Handle) renderInstancePreview(c *web.Ctx, instanceID, projectID string, document json.RawMessage, withEditorBridge bool) {
 	h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{InstanceID: instanceID, ProjectID: projectID, DraftDocument: document}, withEditorBridge)
 }
 
-func (h *Handle) renderEntityPreview(c *gin.Context, req *presentationdto.PreviewInstanceReq, withEditorBridge bool) {
+func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationdto.PreviewInstanceReq, withEditorBridge bool) {
 	if h.templatePreview == nil {
 		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrContentTemplatePreviewNotAssembled))
 		return
 	}
-	res, err := h.templatePreview.PreviewInstance(c.Request.Context(), req)
+	res, err := h.templatePreview.PreviewInstance(c.Request().Context(), req)
 	if err != nil {
 
-		logger.Scene("content_template").With("path", c.Request.URL.Path).Error(err, "模板编译失败")
+		logger.Scene("content_template").With("path", c.Request().URL.Path).Error(err, "模板编译失败")
 
 		message := workbenchCompileFallbackText(c)
 		if key, ok := workbenchservice.TemplatePreviewFacingKey(err.Error()); ok {
@@ -166,7 +166,7 @@ func (h *Handle) renderEntityPreview(c *gin.Context, req *presentationdto.Previe
 			return
 		}
 	}
-	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(html))
+	c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(html))
 }
 
 // SetInstanceOverrideDeps 注入呈现实例服务；由模块构造期接齐。
@@ -174,17 +174,17 @@ func (h *Handle) SetInstanceOverrideDeps(instances presentationcontract.Presenta
 	h.instances = instances
 }
 
-func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string) {
+func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {
 	if h.instances == nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).
+		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).
 			Warn("实例编辑能力未装配")
 		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrInstanceEditNotAssembled))
 		return
 	}
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	inst, err := h.instances.Get(ctx, &presentationdto.GetReq{ID: instanceID, ProjectID: projectID})
 	if err != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).
+		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("instanceId", instanceID).
 			Error(err, "呈现实例读取失败")
 		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrInstanceNotFound))
 		return
@@ -199,7 +199,7 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 	documentJSON, derr := canvasDocument(document)
 	if derr != nil {
 
-		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).
+		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("instanceId", instanceID).
 			Error(derr, "实例文档序列化失败")
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrDraftEncodeFailed))
 		return
@@ -223,21 +223,21 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 	meta.RenderMode = renderMode
 	metaJSON, merr := json.Marshal(meta)
 	if merr != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).
+		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("instanceId", instanceID).
 			Error(merr, "工作台编辑器元数据序列化失败")
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))
 		return
 	}
 	schemas, serr := componentsForCanvas()
 	if serr != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).
+		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("instanceId", instanceID).
 			Error(serr, "组件 schema 生成失败")
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))
 		return
 	}
 	schemasJSON, serr2 := json.Marshal(schemas)
 	if serr2 != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).
+		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("instanceId", instanceID).
 			Error(serr2, "组件 schema 序列化失败")
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))
 		return
@@ -255,7 +255,7 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 		PreviewQS: "instance=" + inst.ID + "&entityType=" + inst.EntityType +
 			"&entityId=" + inst.EntityID + "&editor=1&projectId=" + inst.ProjectID,
 		JSVer:       workbenchservice.StaticJSVersion(),
-		EditorEntry: workbenchservice.EditorEntryURL(gin.Mode() == gin.ReleaseMode),
+		EditorEntry: workbenchservice.EditorEntryURL(!mw.DevMode()),
 		PreviewURL: "/workbench/template/preview?" + "instance=" + inst.ID + "&entityType=" + inst.EntityType +
 			"&entityId=" + inst.EntityID + "&editor=1&projectId=" + inst.ProjectID,
 
@@ -266,7 +266,7 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 }
 
 // InstanceSave 保存实例的独立文档。
-func (h *Handle) InstanceSave(c *gin.Context) {
+func (h *Handle) InstanceSave(c *web.Ctx) {
 	if h.instances == nil {
 
 		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(response.InternalKey))
@@ -278,7 +278,7 @@ func (h *Handle) InstanceSave(c *gin.Context) {
 		return
 	}
 	req := body.Override()
-	res, err := h.instances.SaveOverrideDocument(c.Request.Context(), req)
+	res, err := h.instances.SaveOverrideDocument(c.Request().Context(), req)
 	if err != nil {
 
 		if strings.TrimSpace(err.Error()) == presentationenums.ErrDetachConfirmRequired {
@@ -286,7 +286,7 @@ func (h *Handle) InstanceSave(c *gin.Context) {
 			return
 		}
 
-		logger.Scene("workbench").With("path", c.Request.URL.Path).Error(err, "实例文档保存失败")
+		logger.Scene("workbench").With("path", c.Request().URL.Path).Error(err, "实例文档保存失败")
 		message := workbenchCompileFallbackText(c)
 		if key, ok := workbenchservice.InstanceSaveFacingKey(err.Error()); ok {
 			if text := workbenchFacingText(c, key); text != "" {
@@ -301,5 +301,5 @@ func (h *Handle) InstanceSave(c *gin.Context) {
 		mode = res.RenderMode
 	}
 
-	response.SuccessWithMessage(c, "", gin.H{"renderMode": mode})
+	response.SuccessWithMessage(c, "", map[string]any{"renderMode": mode})
 }

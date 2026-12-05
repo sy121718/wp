@@ -22,7 +22,7 @@ import (
 
 	productservice "go_wp/internal/module/product/service"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // 商品、库存与审计走真实迁移库；只在夹具中授予权限，不装配生产登录。
@@ -35,7 +35,7 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = auth.Close() })
 	// 该夹具不走 routers 装配，需接入同一页面事实端口，令牌仍由真实会话签发。
-	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(c *gin.Context) string {
+	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(c *web.Ctx) string {
 		token, err := builtin.EnsureCSRFToken(c)
 		if err != nil {
 			t.Errorf("签发浏览器 CSRF 令牌失败：%v", err)
@@ -43,8 +43,8 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 		return token
 	}})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	engine, f := newCreateFlowEngine(t, builtin.CSRFMiddleware(), func(c *gin.Context) {
-		if c.Request.Method == "POST" && c.GetHeader("X-Product-Test-Delay") == "1" {
+	engine, f := newCreateFlowEngine(t, builtin.CSRFMiddleware(), func(c *web.Ctx) {
+		if c.Request().Method == "POST" && c.GetHeader("X-Product-Test-Delay") == "1" {
 			time.Sleep(350 * time.Millisecond)
 		}
 		c.Next()

@@ -2,6 +2,7 @@ package jet
 
 import (
 	"context"
+	"go_wp/pkg/web/webtest"
 	"net/http/httptest"
 	"reflect"
 	"strings"
@@ -10,7 +11,7 @@ import (
 	"go_wp/pkg/i18n"
 	engine "go_wp/pkg/view/engine"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // 请求 context 必须真正进入引擎：模板函数经 Runtime.RequestContext() 能取到
@@ -35,7 +36,7 @@ func TestJetInstanceRenderPassesRequestContext(t *testing.T) {
 	inst := &jetInstance{set: set, name: "ctx.jet"}
 	ctx := i18n.WithTranslator(context.Background(), i18n.TranslatorFor("en-US"))
 	rec := httptest.NewRecorder()
-	gc, _ := gin.CreateTestContext(rec)
+	gc := webtest.Context(nil, rec)
 	writer := &ScopeWriter{ResponseWriter: gc.Writer, reqCtx: ctx}
 
 	if err := inst.Render(writer); err != nil {
@@ -60,7 +61,7 @@ func TestJetInstanceRenderWithoutRequestContext(t *testing.T) {
 
 	inst := &jetInstance{set: set, name: "noctx.jet"}
 	rec := httptest.NewRecorder()
-	gc, _ := gin.CreateTestContext(rec)
+	gc := webtest.Context(nil, rec)
 	if err := inst.Render(&ScopeWriter{ResponseWriter: gc.Writer}); err != nil {
 		t.Fatalf("渲染失败: %v", err)
 	}

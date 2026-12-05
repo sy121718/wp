@@ -1,20 +1,20 @@
 package workbenchhttp
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	workbenchdto "go_wp/internal/module/workbench/dto"
+	"go_wp/pkg/web"
 )
 
-func rangeCtx(target string) *gin.Context {
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodGet, target, nil)
+func rangeCtx(target string) *web.Ctx {
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.Request() = httptest.NewRequest(http.MethodGet, target, nil)
 	return c
 }
 

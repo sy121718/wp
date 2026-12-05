@@ -20,14 +20,13 @@ import (
 	"go_wp/pkg/publish"
 	"go_wp/pkg/seo/compliance"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // localizedRouteEnv 在标准页面服务上装配本地化 slug 链路：
 // 页面装配 l10n 读口，l10n 装配页面 Provider 与站点语言 slug 策略。
 func localizedRouteEnv(t *testing.T) (db *gorm.DB, svc *pageservice.Service, l10nSvc *l10nservice.Service, projectID string) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	db, pageSvc, projectID := newPageService(t)
 	registry := l10n.NewRegistry()
 	if err := registry.RegisterProvider(pageservice.NewL10nProvider(pagemodel.NewPageModel(db))); err != nil {
@@ -213,6 +212,7 @@ func TestLocalizedSlugPublishActivatesNewPathAndBlocksConflict(t *testing.T) {
 		}
 	}
 }
+
 // seedLocalizedLocales 写入 zh-CN(默认) + en-US 双语清单。
 func seedLocalizedLocales(t *testing.T, db *gorm.DB, projectID string) {
 	t.Helper()
@@ -356,6 +356,7 @@ func TestLocalizedSlugPublishFailureKeepsRoutes(t *testing.T) {
 		t.Fatalf("恢复后新路径应激活、旧路径转 redirect：%+v", kind)
 	}
 }
+
 // switcherSeoDoc 带 SEO 标题与语言切换器，供合规检查使用。
 const switcherSeoDoc = `{"settings":{"layout":{"mode":"full"},"seo":{"title":"关于我们","description":"关于页面"}},"root":[{"id":"lang1","type":"core.languages","props":{"gap":"16px"}}]}`
 

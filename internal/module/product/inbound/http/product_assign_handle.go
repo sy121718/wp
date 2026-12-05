@@ -5,8 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
@@ -14,6 +12,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/casbin"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -30,7 +29,7 @@ func productBasePath(mineOnly bool) string {
 }
 
 // myProductIDs 返回分配给我或我的角色的商品 id。
-func (h *ProductPageHandle) myProductIDs(c *gin.Context) ([]string, error) {
+func (h *ProductPageHandle) myProductIDs(c *web.Ctx) ([]string, error) {
 	if h.assignments == nil {
 		return []string{}, nil
 	}
@@ -42,11 +41,11 @@ func (h *ProductPageHandle) myProductIDs(c *gin.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.assignments.VisibleRecordIDs(c.Request.Context(), productAssignModule, uid, roles)
+	return h.assignments.VisibleRecordIDs(c.Request().Context(), productAssignModule, uid, roles)
 }
 
 // ProductAssignForm 渲染商品分配抽屉。
-func (h *ProductPageHandle) ProductAssignForm(c *gin.Context) {
+func (h *ProductPageHandle) ProductAssignForm(c *web.Ctx) {
 	query, err := binding.ParseQuery[productdto.ProductAssignQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, productErrScene)
@@ -58,7 +57,7 @@ func (h *ProductPageHandle) ProductAssignForm(c *gin.Context) {
 		pageview.FailParam(c, productErrScene)
 		return
 	}
-	product, gerr := h.products.Get(c.Request.Context(), &productdto.GetReq{ProjectID: projectID, ID: recordID})
+	product, gerr := h.products.Get(c.Request().Context(), &productdto.GetReq{ProjectID: projectID, ID: recordID})
 	if gerr != nil {
 		pageview.FailScene(c, productErrScene, gerr)
 		return
@@ -74,7 +73,7 @@ func (h *ProductPageHandle) ProductAssignForm(c *gin.Context) {
 		ProjectID: projectID,
 		RecordID:  recordID,
 	}
-	subjects, serr := h.assignments.Subjects(c.Request.Context(), productAssignModule, recordID)
+	subjects, serr := h.assignments.Subjects(c.Request().Context(), productAssignModule, recordID)
 	if serr != nil {
 		pageview.FailScene(c, productErrScene, serr)
 		return
@@ -83,7 +82,7 @@ func (h *ProductPageHandle) ProductAssignForm(c *gin.Context) {
 	for _, sub := range subjects {
 		checked[sub.Type+"\x00"+sub.Key] = true
 	}
-	catalog, cerr := h.assignables.AssignableSubjects(c.Request.Context())
+	catalog, cerr := h.assignables.AssignableSubjects(c.Request().Context())
 	if cerr != nil {
 		pageview.FailScene(c, productErrScene, cerr)
 		return
@@ -102,7 +101,7 @@ func (h *ProductPageHandle) ProductAssignForm(c *gin.Context) {
 }
 
 // ProductAssignSave 整体替换商品的分配。
-func (h *ProductPageHandle) ProductAssignSave(c *gin.Context) {
+func (h *ProductPageHandle) ProductAssignSave(c *web.Ctx) {
 	form, err := binding.ParseForm[productdto.ProductAssignFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, productErrScene,
@@ -116,11 +115,11 @@ func (h *ProductPageHandle) ProductAssignSave(c *gin.Context) {
 			productenums.Err(productenums.ErrInvalidParam))
 		return
 	}
-	if _, gerr := h.products.Get(c.Request.Context(), &productdto.GetReq{ProjectID: projectID, ID: recordID}); gerr != nil {
+	if _, gerr := h.products.Get(c.Request().Context(), &productdto.GetReq{ProjectID: projectID, ID: recordID}); gerr != nil {
 		pageview.FailScene(c, productErrScene, gerr)
 		return
 	}
-	if err := h.assignments.Replace(c.Request.Context(), productAssignModule,
+	if err := h.assignments.Replace(c.Request().Context(), productAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes), builtin.CurrentUserID(c)); err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return

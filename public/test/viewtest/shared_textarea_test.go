@@ -1,6 +1,7 @@
 package viewtest
 
 import (
+	"go_wp/pkg/web/webtest"
 	"io/fs"
 	"maps"
 	"net/http"
@@ -8,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	jet "go_wp/pkg/view/engine"
 	"go_wp/pkg/view/engine/loaders/multi"
+	"go_wp/pkg/web"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
@@ -86,13 +87,13 @@ func TestFormAndSiteSettingsRenderSharedTextarea(t *testing.T) {
 	})
 	t.Run("settings", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		c, engine := gin.CreateTestContext(rec)
-		engine.HTMLRender = viewjet.NewJetHTMLRenderWithSet(set)
-		c.Request = httptest.NewRequest(http.MethodGet, "/admin/settings", nil)
+		c := webtest.Context(nil, rec)
+		engine.SetRenderer(viewjet.NewJetHTMLRenderWithSet(set))
+		c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/settings", nil))
 		viewjet.AttachScope(c)
 		view.RenderPage(c, projecthttp.SiteSettingsPageTemplate, &projectdto.SiteSettingsPageResp{Selected: "p1", Projects: []projectdto.ProjectResp{{ID: "p1"}}, SiteDesc: value})
-		if len(c.Errors) != 0 || rec.Code != http.StatusOK {
-			t.Fatalf("站点设置页渲染失败：%d %v", rec.Code, c.Errors)
+		if len(c.Errors()) != 0 || rec.Code != http.StatusOK {
+			t.Fatalf("站点设置页渲染失败：%d %v", rec.Code, c.Errors())
 		}
 		check(t, rec.Body.String(), map[string]string{"id": "set-site-desc", "name": "siteDesc", "placeholder": "一句话描述站点", "class": "form-textarea", "rows": "2"})
 	})

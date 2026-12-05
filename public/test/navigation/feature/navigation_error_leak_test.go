@@ -3,16 +3,16 @@ package feature
 import (
 	"bytes"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/web"
 )
 
 const navInternalKey = "ErrNavInternal"
@@ -39,15 +39,14 @@ func assertNoInternalLeak(t *testing.T, body string) {
 	}
 }
 
-func newNavErrContext(method, target string, body []byte) (*gin.Context, *httptest.ResponseRecorder) {
-	gin.SetMode(gin.TestMode)
+func newNavErrContext(method, target string, body []byte) (*web.Ctx, *httptest.ResponseRecorder) {
 	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
+	c := webtest.Context(nil, w)
 	req := httptest.NewRequest(method, target, bytes.NewReader(body))
 	if len(body) > 0 {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	c.Request = req
+	c.SetRequest(req)
 	return c, w
 }
 

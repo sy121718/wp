@@ -24,7 +24,7 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -32,7 +32,7 @@ const (
 	customerTestDetailTitle = "客户详情"
 )
 
-func customerTestLayoutData(anyView any) gin.H {
+func customerTestLayoutData(anyView any) map[string]any {
 	lang := "zh-CN"
 	base := pageview.ViewMap(anyView)
 	base["csrf_token"] = "test-token"
@@ -43,14 +43,13 @@ func customerTestLayoutData(anyView any) gin.H {
 	return base
 }
 
-func renderCustomerAdminTemplate(t *testing.T, name string, data gin.H) string {
+func renderCustomerAdminTemplate(t *testing.T, name string, data map[string]any) string {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.GET("/page", func(c *gin.Context) { c.HTML(http.StatusOK, name, data) })
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.GET("/page", func(c *web.Ctx) { c.HTML(http.StatusOK, name, data) })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/page", nil))
 	if rec.Code != http.StatusOK {
@@ -188,13 +187,12 @@ func customerListSample() *userdto.CustomerListResp {
 	}
 }
 
-func newCustomerTestEngine(h *customerPageHandle) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+func newCustomerTestEngine(h *customerPageHandle) *web.Router {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/customers", pageview.HTMLPage, h.CustomersPage)
 	engine.GET("/admin/customers/overview", pageview.HTMLPage, h.CustomerOverviewPage)
 	engine.GET("/admin/customers/detail", pageview.HTMLPage, h.CustomerDetailPage)

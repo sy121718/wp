@@ -11,7 +11,7 @@ import (
 	mediamodel "go_wp/internal/module/media/model"
 	json "go_wp/pkg/jsonx"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 )
 
@@ -23,12 +23,11 @@ import (
 // response.ErrorStatusAuto，状态取自 mediaenums.StatusOf，所以下面是**对外契约**的断言：
 // 改动任何一个声明都会让这里红，这是有意的。
 
-func newMediaStatusRouter(t *testing.T) (*gin.Engine, *gorm.DB) {
+func newMediaStatusRouter(t *testing.T) (*web.Router, *gorm.DB) {
 	t.Helper()
 	db, svc := newMediaService(t)
 	handle := mediahttp.NewHandle(svc)
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := web.New(nil)
 	g := router.Group("/api/media")
 	{
 		// 逐条对齐 media_router.go 的 SetupMediaRoutes：这里去掉权限中间件（测试的

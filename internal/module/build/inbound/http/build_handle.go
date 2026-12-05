@@ -4,14 +4,13 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	buildcontract "go_wp/internal/module/build/contract"
 	builddto "go_wp/internal/module/build/dto"
 	buildenums "go_wp/internal/module/build/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 type Handle struct {
@@ -20,13 +19,13 @@ type Handle struct {
 
 func NewHandle(svc buildcontract.BuildService) *Handle { return &Handle{svc: svc} }
 
-func (h *Handle) Queue(c *gin.Context) {
+func (h *Handle) Queue(c *web.Ctx) {
 	req, err := binding.ParseQuery[builddto.StatsReq](c)
 	if err != nil {
 		pageview.FailParam(c, "build")
 		return
 	}
-	res, err := h.svc.Stats(c.Request.Context(), strings.TrimSpace(req.ProjectID))
+	res, err := h.svc.Stats(c.Request().Context(), strings.TrimSpace(req.ProjectID))
 	if err != nil {
 		pageview.FailStatus(c, 500, "build", err)
 		return
@@ -34,13 +33,13 @@ func (h *Handle) Queue(c *gin.Context) {
 	response.SuccessWithMessage(c, buildenums.MsgQueueFound, res)
 }
 
-func (h *Handle) List(c *gin.Context) {
+func (h *Handle) List(c *web.Ctx) {
 	req, err := binding.ParseQuery[builddto.ListReq](c)
 	if err != nil {
 		pageview.FailParam(c, "build")
 		return
 	}
-	list, err := h.svc.List(c.Request.Context(), req)
+	list, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, 500, "build", err)
 		return
@@ -48,7 +47,7 @@ func (h *Handle) List(c *gin.Context) {
 	response.Success(c, list)
 }
 
-func (h *Handle) Retry(c *gin.Context) {
+func (h *Handle) Retry(c *web.Ctx) {
 	req, err := binding.ParseJSON[builddto.RetryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "build")
@@ -59,7 +58,7 @@ func (h *Handle) Retry(c *gin.Context) {
 		return
 	}
 
-	if err := h.svc.Retry(c.Request.Context(), strings.TrimSpace(req.ProjectID), req.ID); err != nil {
+	if err := h.svc.Retry(c.Request().Context(), strings.TrimSpace(req.ProjectID), req.ID); err != nil {
 		if err.Error() == buildenums.ErrJobNotFound || err.Error() == buildenums.ErrInvalidParam {
 			pageview.FailStatus(c, http.StatusBadRequest, "build", err)
 			return

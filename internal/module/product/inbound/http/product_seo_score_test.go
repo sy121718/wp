@@ -6,10 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/web"
 )
 
 // TestProductSEOIndependentPermissions 验证评分权限独立于编辑权限：
@@ -39,7 +38,7 @@ func TestProductSEOIndependentPermissions(t *testing.T) {
 						buttons[strings.Replace(code, ":", ".", 1)] = true
 					}
 				}
-				data := productPageLayoutData(gin.H{
+				data := productPageLayoutData(map[string]any{
 					"title": "SEO 权限", "menu": "products", "Err": "",
 					"Scope":   &productcontract.CatalogScope{ProjectID: "proj-1"},
 					"Buttons": buttons,
@@ -97,15 +96,15 @@ func productRowForRender() *productdto.ProductResp {
 
 func TestProductEditRendersMediaGallery(t *testing.T) {
 	product := productRowForRender()
-	out := renderAdminTemplate(t, "admin/product/product_edit.html", productPageLayoutData(gin.H{
+	out := renderAdminTemplate(t, "admin/product/product_edit.html", productPageLayoutData(map[string]any{
 		"title": "编辑商品", "menu": "products",
 		"Scope": &productcontract.CatalogScope{ProjectID: "proj-1"}, "Attributes": []*productdto.AttributeResp{}, "Categories": []*productdto.CategoryResp{}, "Brands": []*productdto.BrandResp{}, "Tags": []*productdto.TagResp{},
-		"WarehouseOptions": []gin.H{}, "Err": "",
+		"WarehouseOptions": []map[string]any{}, "Err": "",
 		"HasProduct": true, "ProductID": "p1", "BackURL": "/admin/products",
 		"SKUCatalog": []*productdto.SKUCatalogEntryResp{}, "BundleItems": []*productdto.BundleItemResp{}, "BundleCandidates": []*productdto.BundleCandidateResp{}, "BundleRows": []*productdto.BundleRowResp{},
 		"Product":         product,
-		"Statuses":        []gin.H{{"Value": "draft", "LabelKey": "admin.products.status.draft", "LabelFallback": "草稿", "Selected": true}},
-		"AttributeChecks": []gin.H{},
+		"Statuses":        []map[string]any{{"Value": "draft", "LabelKey": "admin.products.status.draft", "LabelFallback": "草稿", "Selected": true}},
+		"AttributeChecks": []map[string]any{},
 		"ImagesInput":     "http://127.0.0.1:8080/storage/372.webp",
 		"ImageAltsInput":  "示例 alt",
 		"WeightInput":     "", "DefaultPriceInput": "",

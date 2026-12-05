@@ -13,14 +13,15 @@ import (
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 )
 
 type navigationErrStub struct {
@@ -58,20 +59,19 @@ var navigationErrRoutes = []struct {
 	{"delete", http.MethodPost, "/delete", `{"id":"row-1"}`},
 }
 
-func newNavigationErrRouter(t *testing.T, svc navigationcontract.NavigationService) *gin.Engine {
+func newNavigationErrRouter(t *testing.T, svc navigationcontract.NavigationService) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	conf := viper.New()
 	conf.Set("log.base_dir", "/tmp/navigation-facing-text-test-logs")
 	if err := logger.Init(conf); err != nil {
 		t.Fatal(err)
 	}
 	h := NewHandle(svc)
-	r := gin.New()
-	r.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	r := web.New(nil)
+	r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	r.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	r.POST("/create", h.Create)
 	r.POST("/update", pageview.HTMLFragment, h.Update)
 	r.GET("/get", h.Get)
@@ -80,7 +80,7 @@ func newNavigationErrRouter(t *testing.T, svc navigationcontract.NavigationServi
 	return r
 }
 
-func callNavigationJSON(t *testing.T, engine *gin.Engine, route struct{ name, method, path, body string }, acceptLang string) (int, response.Response) {
+func callNavigationJSON(t *testing.T, engine *web.Router, route struct{ name, method, path, body string }, acceptLang string) (int, response.Response) {
 	t.Helper()
 	req := httptest.NewRequest(route.method, route.path, strings.NewReader(route.body))
 	req.Header.Set("Accept-Language", acceptLang)
@@ -98,7 +98,7 @@ func callNavigationJSON(t *testing.T, engine *gin.Engine, route struct{ name, me
 }
 
 // callNavigationHTML 发一次普通表单写请求（update/delete 的界面协议），返回状态码与片段。
-func callNavigationHTML(t *testing.T, engine *gin.Engine, route struct{ name, method, path, body string }, acceptLang string) (int, string) {
+func callNavigationHTML(t *testing.T, engine *web.Router, route struct{ name, method, path, body string }, acceptLang string) (int, string) {
 	t.Helper()
 	form := url.Values{}
 	switch route.name {
@@ -118,11 +118,10 @@ func callNavigationHTML(t *testing.T, engine *gin.Engine, route struct{ name, me
 	return rec.Code, rec.Body.String()
 }
 
-func navigationLangCtx(acceptLang string) *gin.Context {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/navigations", nil)
-	c.Request.Header.Set("Accept-Language", acceptLang)
+func navigationLangCtx(acceptLang string) *web.Ctx {
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/navigations", nil))
+	c.Request().Header.Set("Accept-Language", acceptLang)
 	return c
 }
 

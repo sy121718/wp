@@ -5,13 +5,12 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/gin-gonic/gin"
-
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const maxCollectBody = 64 << 10
@@ -29,19 +28,19 @@ func NewHandle(svc analyticscontract.AnalyticsService) *Handle {
 }
 
 // Collect 接收访客打点；无论成败都只回 204。
-func (h *Handle) Collect(c *gin.Context) {
-	raw, err := io.ReadAll(io.LimitReader(c.Request.Body, maxCollectBody))
+func (h *Handle) Collect(c *web.Ctx) {
+	raw, err := io.ReadAll(io.LimitReader(c.Request().Body, maxCollectBody))
 	if err != nil {
-		c.Status(http.StatusNoContent)
+		c.WriteHeader(http.StatusNoContent)
 		return
 	}
 	values, perr := url.ParseQuery(string(raw))
 	if perr != nil {
-		c.Status(http.StatusNoContent)
+		c.WriteHeader(http.StatusNoContent)
 		return
 	}
 
-	_ = h.svc.Collect(c.Request.Context(), &analyticsdto.CollectReq{
+	_ = h.svc.Collect(c.Request().Context(), &analyticsdto.CollectReq{
 		ProjectID: values.Get("projectId"),
 		Path:      values.Get("path"),
 		Lang:      values.Get("lang"),
@@ -49,20 +48,20 @@ func (h *Handle) Collect(c *gin.Context) {
 		Session:   values.Get("session"),
 		Visitor:   values.Get("visitor"),
 		IP:        c.ClientIP(),
-		UserAgent: c.Request.UserAgent(),
+		UserAgent: c.Request().UserAgent(),
 	})
-	c.Header("Cache-Control", "no-store")
-	c.Status(http.StatusNoContent)
+	c.SetHeader("Cache-Control", "no-store")
+	c.WriteHeader(http.StatusNoContent)
 }
 
 // Summary 输出访问汇总。
-func (h *Handle) Summary(c *gin.Context) {
+func (h *Handle) Summary(c *web.Ctx) {
 	req, err := binding.ParseQuery[analyticsdto.SummaryReq](c)
 	if err != nil {
 		pageview.FailParam(c, analyticsErrScene)
 		return
 	}
-	res, err := h.svc.Summary(c.Request.Context(), req)
+	res, err := h.svc.Summary(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, analyticsErrScene, err)
 		return

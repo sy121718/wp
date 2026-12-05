@@ -149,7 +149,7 @@ func TestCreateInstanceEndToEnd(t *testing.T) {
 	f.createTemplate(t)
 
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "summer-shirt",
+		ProjectID: f.projectID, EntityType: "article", Slug: "summer-shirt",
 		Data: map[string]any{"title": "夏季衬衫", "excerpt": "夏季摘要"},
 	})
 	if err != nil {
@@ -195,7 +195,7 @@ func TestCreateInstanceIdempotent(t *testing.T) {
 		t.Fatalf("创建模板失败: %v", err)
 	}
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "summer",
+		ProjectID: f.projectID, EntityType: "article", Slug: "summer",
 		Data: map[string]any{"title": "夏季"},
 	})
 	if err != nil {
@@ -231,7 +231,7 @@ func TestPresentationPreviewAndPublishedAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "interactive-assets", Data: map[string]any{"title": "交互资源"},
+		ProjectID: f.projectID, EntityType: "article", Slug: "interactive-assets", Data: map[string]any{"title": "交互资源"},
 	})
 	if err != nil {
 		t.Fatal(err)

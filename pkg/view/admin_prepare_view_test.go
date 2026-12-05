@@ -2,11 +2,12 @@ package view
 
 import (
 	"go_wp/pkg/facing"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type viewFixture struct {
@@ -64,9 +65,9 @@ func TestViewMapNilAndMapPassthrough(t *testing.T) {
 	if got := ViewMap(p); len(got) != 0 {
 		t.Fatalf("nil 指针视图应为空 map，实际 %#v", got)
 	}
-	raw := gin.H{"Projects": []string{"p1"}}
+	raw := map[string]any{"Projects": []string{"p1"}}
 	if got := ViewMap(raw); got["Projects"] == nil {
-		t.Fatalf("gin.H 应原样透传，实际 %#v", got)
+		t.Fatalf("map[string]any 应原样透传，实际 %#v", got)
 	}
 	if got := ViewMap(map[string]any{"X": 1}); got["X"] != 1 {
 		t.Fatalf("map[string]any 应原样透传，实际 %#v", got)
@@ -83,10 +84,9 @@ func TestViewMapPanicsOnNonStruct(t *testing.T) {
 }
 
 func TestPrepareViewInjectsI18nAndFlattens(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	rec := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(rec)
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/products/new", nil)
+	c := webtest.Context(nil, rec)
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/products/new", nil))
 
 	data := prepareView(c, &viewFixture{Title: "新建商品", Projects: []string{"p1"}})
 	if data["Projects"] == nil {

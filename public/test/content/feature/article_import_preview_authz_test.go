@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 
 	"go_wp/internal/appcore"
 	contenthttp "go_wp/internal/module/content/inbound/http"
@@ -52,13 +52,12 @@ func TestArticleImportPreviewRouteUsesGETListPolicy(t *testing.T) {
 		t.Fatalf("准备文章失败：%v", err)
 	}
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	const subject = "987654323"
-	adminPages := engine.Group("/admin", func(c *gin.Context) {
+	adminPages := engine.Group("/admin", func(c *web.Ctx) {
 		id, _ := strconv.ParseInt(c.GetHeader("X-Test-User"), 10, 64)
 		c.Set("user_id", id)
 		c.Next()

@@ -6,14 +6,13 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/publish"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // SiteFormSubmittedTemplate 站点表单提交成功的结论片段：替换表单区域。
@@ -30,14 +29,14 @@ func NewSiteFormHandle(svc presentationcontract.PresentationService, pepper stri
 }
 
 // Submit 绑定协议头和正文，字段声明由当前发布产物给出。
-func (h *SiteFormHandle) Submit(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *SiteFormHandle) Submit(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := h.parseSubmit(c)
 	if err != nil {
 		pageview.FailParam(c, "presentation")
 		return
 	}
-	if err := h.svc.SubmitSiteForm(c.Request.Context(), req, func(guard *publish.GuardMeta, entry string) bool {
+	if err := h.svc.SubmitSiteForm(c.Request().Context(), req, func(guard *publish.GuardMeta, entry string) bool {
 		return builtin.GuardAllows(c, guard, entry)
 	}); err != nil {
 		pageview.FailScene(c, "presentation", err)
@@ -53,14 +52,14 @@ type siteFormInboxPageResp struct {
 }
 
 // FormInbox 按后台独立读权限展示指定发布表单的收件，不缓存联系人资料。
-func (h *Handle) FormInbox(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) FormInbox(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseQuery[presentationdto.SiteFormInboxQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "presentation")
 		return
 	}
-	inbox, err := h.svc.FormInbox(c.Request.Context(), req)
+	inbox, err := h.svc.FormInbox(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "presentation", err)
 		return
@@ -69,14 +68,14 @@ func (h *Handle) FormInbox(c *gin.Context) {
 }
 
 // parseSubmit 保留表单编码的动态正文，只剥离协议键，不混入查询串。
-func (h *SiteFormHandle) parseSubmit(c *gin.Context) (*presentationdto.SiteFormSubmitReq, error) {
+func (h *SiteFormHandle) parseSubmit(c *web.Ctx) (*presentationdto.SiteFormSubmitReq, error) {
 	head, err := binding.ParseForm[presentationdto.SiteFormSubmitForm](c)
 	if err != nil {
 		return nil, err
 	}
-	values := c.Request.PostForm
-	if c.Request.MultipartForm != nil {
-		values = c.Request.MultipartForm.Value
+	values := c.Request().PostForm
+	if c.Request().MultipartForm != nil {
+		values = c.Request().MultipartForm.Value
 	}
 	fields := make(map[string]string)
 	for name, v := range values {

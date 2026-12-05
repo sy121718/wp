@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 
 	productdto "go_wp/internal/module/product/dto"
 )
 
-func postProductHTMLForm(engine *gin.Engine, path string, values url.Values) *httptest.ResponseRecorder {
+func postProductHTMLForm(engine *web.Router, path string, values url.Values) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(values.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

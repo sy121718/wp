@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
@@ -16,6 +14,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // OutlineTreeTemplate 是结构树片段模板。
@@ -25,7 +24,7 @@ const OutlineTreeTemplate = "fragments/outline_tree"
 const InspectorPanelTemplate = "fragments/inspector_panel"
 
 // InspectorPanel 渲染选中节点的检查器面板片段。
-func (h *Handle) InspectorPanel(c *gin.Context) {
+func (h *Handle) InspectorPanel(c *web.Ctx) {
 	req, err := binding.ParseForm[workbenchdto.InspectorPanelReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrPreviewParamsIncomplete))
@@ -39,7 +38,7 @@ func (h *Handle) InspectorPanel(c *gin.Context) {
 		return
 	}
 
-	sections, err := h.svc.InspectorSections(c.Request.Context(), node, strings.TrimSpace(req.Tab), strings.TrimSpace(req.ProjectID), workbenchTrFunc(c), req.Device)
+	sections, err := h.svc.InspectorSections(c.Request().Context(), node, strings.TrimSpace(req.Tab), strings.TrimSpace(req.ProjectID), workbenchTrFunc(c), req.Device)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(response.InternalKey))
 		return
@@ -51,12 +50,12 @@ func (h *Handle) InspectorPanel(c *gin.Context) {
 	}
 	// 非主语言时检查器只解锁可本地化槽位：事实由 l10n 读口给（含归属与白名单校验），
 	// 模板按 FieldKind 渲染控件与保存/清空动作，不再输出整份组件字段。
-	h.fillL10nSlots(c.Request.Context(), resp, strings.TrimSpace(req.ProjectID), *req)
+	h.fillL10nSlots(c.Request().Context(), resp, strings.TrimSpace(req.ProjectID), *req)
 	pageview.RenderBare(c, InspectorPanelTemplate, resp)
 }
 
 // OutlineTree 渲染草稿文档的结构树片段。
-func (h *Handle) OutlineTree(c *gin.Context) {
+func (h *Handle) OutlineTree(c *web.Ctx) {
 	var page struct {
 		Root []workbenchservice.OutlineNode `json:"root"`
 	}

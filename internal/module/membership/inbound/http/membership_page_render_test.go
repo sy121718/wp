@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
@@ -21,10 +19,11 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
-func membershipRenderData(lang string) gin.H {
-	return gin.H{
+func membershipRenderData(lang string) map[string]any {
+	return map[string]any{
 		"lang": lang, "t": templates.TranslateFunc(lang),
 		"langs": templates.LanguageOptions(lang), "lang_redirect": "/admin/membership",
 		"csrf_token": "test-token",
@@ -39,17 +38,16 @@ func membershipRenderData(lang string) gin.H {
 
 func renderMembershipPage(t *testing.T, tpl string, over map[string]any) string {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	data := membershipRenderData("zh-CN")
 	for k, v := range over {
 		data[k] = v
 	}
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产在基础层挂请求取词作用域：模板的 t 来自执行期 VarMap（T7 后统一为 t）。
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/membership", func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.GET("/admin/membership", func(c *web.Ctx) {
 		c.HTML(http.StatusOK, tpl, data)
 	})
 	rec := httptest.NewRecorder()
@@ -190,11 +188,11 @@ func assignmentsPageFixture(over map[string]any) map[string]any {
 		"title": "mbrAsnTitle", "menu": "membership-assignments",
 		"Projects":        []projectcontract.ProjectResp{{ID: "p-1", Name: "演示站"}},
 		"SelectedProject": "p-1",
-		"TierOptions": []gin.H{
+		"TierOptions": []map[string]any{
 			{"Value": int64(1), "Label": "普通会员", "Selected": false},
 			{"Value": int64(2), "Label": "白银会员", "Selected": true},
 		},
-		"SourceOptions": []gin.H{
+		"SourceOptions": []map[string]any{
 			{"Value": "", "Selected": true},
 			{"Value": membershipmodel.SourceAuto, "Selected": false},
 			{"Value": membershipmodel.SourceManual, "Selected": false},
@@ -332,10 +330,9 @@ type stubMembershipService struct {
 }
 
 func TestMembershipPageIgnoresForgedErrQuery(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/membership", NewMembershipPageHandle(&stubMembershipService{}, nil).MembershipPage)
 
 	rec := httptest.NewRecorder()

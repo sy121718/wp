@@ -1,12 +1,11 @@
 package seohttp
 
 import (
-	"github.com/gin-gonic/gin"
-
 	seodto "go_wp/internal/module/seo/dto"
 	seoservice "go_wp/internal/module/seo/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // ResearchHandle 是关键词研究页与直接拉取接口。
@@ -20,13 +19,13 @@ func NewResearchHandle(svc *seoservice.Service) *ResearchHandle {
 }
 
 // Page 渲染关键词与机会页。
-func (h *ResearchHandle) Page(c *gin.Context) {
+func (h *ResearchHandle) Page(c *web.Ctx) {
 	query, err := binding.ParseQuery[seodto.ResearchPageQuery](c)
 	if err != nil {
 		view.FailParam(c, "seo")
 		return
 	}
-	data, err := h.svc.KeywordsPage(c.Request.Context(), query.Project)
+	data, err := h.svc.KeywordsPage(c.Request().Context(), query.Project)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return
@@ -35,13 +34,13 @@ func (h *ResearchHandle) Page(c *gin.Context) {
 }
 
 // Run 直接拉取一次 DataForSEO 结果。
-func (h *ResearchHandle) Run(c *gin.Context) {
+func (h *ResearchHandle) Run(c *web.Ctx) {
 	req, err := binding.ParseForm[seodto.ResearchRunReq](c)
 	if err != nil {
 		view.FailParam(c, "seo.write")
 		return
 	}
-	data, err := h.svc.RunResearch(c.Request.Context(), req)
+	data, err := h.svc.RunResearch(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, "seo.write", err)
 		return

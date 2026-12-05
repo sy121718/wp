@@ -4,14 +4,13 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	"go_wp/pkg/binding"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // CreateFromSource 是「从页面/内容等来源批量加入菜单」的独立端点：
@@ -24,8 +23,8 @@ import (
 // bindAddSourceForm 应用请求体上限并绑定表单；失败已由这里写出 400。
 //
 // 批量 ids 可能很长，超限整批拒绝而不是部分执行。
-func bindAddSourceForm(c *gin.Context) (*navigationdto.AddSourceForm, bool) {
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, navigationWriteMaxBodyBytes)
+func bindAddSourceForm(c *web.Ctx) (*navigationdto.AddSourceForm, bool) {
+	c.Request().Body = http.MaxBytesReader(c.Writer(), c.Request().Body, navigationWriteMaxBodyBytes)
 	form, err := binding.ParseForm[navigationdto.AddSourceForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
@@ -34,13 +33,13 @@ func bindAddSourceForm(c *gin.Context) (*navigationdto.AddSourceForm, bool) {
 	return form, true
 }
 
-func (h *Handle) CreateFromSource(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) CreateFromSource(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, ok := bindAddSourceForm(c)
 	if !ok {
 		return
 	}
-	if _, err := h.svc.AddSources(c.Request.Context(), form.Req()); err != nil {
+	if _, err := h.svc.AddSources(c.Request().Context(), form.Req()); err != nil {
 		pageview.FailScene(c, navigationErrScene, err)
 		return
 	}
@@ -51,11 +50,11 @@ const (
 	navigationWriteMaxBodyBytes = 1 << 20
 )
 
-func navigationWriteBody(c *gin.Context) ([]byte, map[string]json.RawMessage, bool) {
-	if c == nil || c.Request == nil || c.Request.Body == nil {
+func navigationWriteBody(c *web.Ctx) ([]byte, map[string]json.RawMessage, bool) {
+	if c == nil || c.Request() == nil || c.Request().Body == nil {
 		return nil, nil, false
 	}
-	body, err := io.ReadAll(io.LimitReader(c.Request.Body, navigationWriteMaxBodyBytes+1))
+	body, err := io.ReadAll(io.LimitReader(c.Request().Body, navigationWriteMaxBodyBytes+1))
 	if err != nil {
 		logger.Scene("navigation").Error(err, "读取导航写请求体失败")
 		pageview.FailParam(c, "navigation")

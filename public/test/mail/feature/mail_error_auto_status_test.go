@@ -8,14 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 )
 
 type errAutoFakeSvc struct {
@@ -28,7 +27,6 @@ func (f errAutoFakeSvc) ListAutomations(context.Context, *maildto.AutomationList
 }
 
 func TestMailErrorAutoStatusCode(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 
 	// 归口文案只有一处定义：pkg/response 的 InternalFallback。
 	const internalText = response.InternalFallback
@@ -64,7 +62,7 @@ func TestMailErrorAutoStatusCode(t *testing.T) {
 				}, nil)
 				t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 			}
-			router := gin.New()
+			router := web.New(nil)
 			router.GET("/api/mail/automation/list", mailhttp.NewHandle(errAutoFakeSvc{err: tc.err}).AutomationList)
 			recorder := httptest.NewRecorder()
 			router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/mail/automation/list", nil))

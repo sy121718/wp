@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
@@ -15,6 +13,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 type Handle struct {
@@ -26,15 +25,15 @@ func NewHandle(svc navigationcontract.NavigationService) *Handle {
 	return &Handle{svc: svc}
 }
 
-func (h *Handle) Create(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) Create(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	// 普通界面提交是标准表单；「从来源批量加入」是另一个端点（CreateFromSource）。
 	req, err := binding.ParseForm[navigationdto.CreateReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
 		return
 	}
-	if _, err := h.svc.Create(c.Request.Context(), req); err != nil {
+	if _, err := h.svc.Create(c.Request().Context(), req); err != nil {
 		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 		return
 	}
@@ -43,14 +42,14 @@ func (h *Handle) Create(c *gin.Context) {
 
 // Update 是导航项基本字段的编辑：标准表单，一份确定的输入协议。
 // 换位走 /api/navigation/move，译文批量写走 /api/navigation/translations。
-func (h *Handle) Update(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) Update(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[navigationdto.UpdateReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
 		return
 	}
-	if _, err := h.svc.Update(c.Request.Context(), req); err != nil {
+	if _, err := h.svc.Update(c.Request().Context(), req); err != nil {
 		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 		return
 	}
@@ -58,14 +57,14 @@ func (h *Handle) Update(c *gin.Context) {
 }
 
 // Move 是上移 / 下移：标准表单（id / dir / projectId）。
-func (h *Handle) Move(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) Move(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[navigationdto.SwapMoveReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
 		return
 	}
-	if _, err := h.svc.SwapMove(c.Request.Context(), req); err != nil {
+	if _, err := h.svc.SwapMove(c.Request().Context(), req); err != nil {
 		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 		return
 	}
@@ -74,13 +73,13 @@ func (h *Handle) Move(c *gin.Context) {
 	pageview.Success(c)
 }
 
-func (h *Handle) Get(c *gin.Context) {
+func (h *Handle) Get(c *web.Ctx) {
 	req, err := binding.ParseQuery[navigationdto.GetReq](c)
 	if err != nil {
 		pageview.FailParam(c, navigationErrScene)
 		return
 	}
-	res, err := h.svc.Get(c.Request.Context(), req)
+	res, err := h.svc.Get(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 		return
@@ -88,13 +87,13 @@ func (h *Handle) Get(c *gin.Context) {
 	response.SuccessWithMessage(c, navigationenums.MsgDetailSuccess, res)
 }
 
-func (h *Handle) List(c *gin.Context) {
+func (h *Handle) List(c *web.Ctx) {
 	req, err := binding.ParseQuery[navigationdto.ListReq](c)
 	if err != nil {
 		pageview.FailParam(c, navigationErrScene)
 		return
 	}
-	list, err := h.svc.List(c.Request.Context(), req)
+	list, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 		return
@@ -102,8 +101,8 @@ func (h *Handle) List(c *gin.Context) {
 	response.SuccessWithMessage(c, navigationenums.MsgListSuccess, list)
 }
 
-func (h *Handle) Delete(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) Delete(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	// 一个端点一种形状：单条用 id，批量是独立端点 DeleteBulk。
 	// 单条分支用显式表单入口：字段与 DeleteReq 的 form tag 一一对应，形状由 binding 判。
 	formReq, err := binding.ParseForm[navigationdto.DeleteReq](c)
@@ -111,7 +110,7 @@ func (h *Handle) Delete(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, navigationErrScene, navigationenums.Err(navigationenums.ErrInvalidParam))
 		return
 	}
-	if err := h.svc.Delete(c.Request.Context(), formReq); err != nil {
+	if err := h.svc.Delete(c.Request().Context(), formReq); err != nil {
 		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 		return
 	}
@@ -139,7 +138,7 @@ const navigationInternalKey = navigationenums.InternalKey
 
 const navigationInternalFallback = "操作失败，请稍后重试（细节只进日志）"
 
-func navigationDetailSep(c *gin.Context) string {
+func navigationDetailSep(c *web.Ctx) string {
 	if strings.HasPrefix(response.RequestLanguage(c), "zh") {
 		return "："
 	}
@@ -162,7 +161,7 @@ func navigationFact(err error) (facing.Fact, bool) {
 }
 
 // navigationFailure 保留错误事实：有明细时交受控整句，其余交原始事实。
-func navigationFailure(c *gin.Context, err error) error {
+func navigationFailure(c *web.Ctx, err error) error {
 	fact, business := navigationFact(err)
 	if !business {
 		logger.Scene(navigationErrScene).
@@ -181,14 +180,14 @@ func navigationFailure(c *gin.Context, err error) error {
 }
 
 // navigationBaseText 取词条整句：带位置参数的 key 与普通 key 各走既有通道。
-func navigationBaseText(c *gin.Context, fact facing.Fact) string {
+func navigationBaseText(c *web.Ctx, fact facing.Fact) string {
 	if key, param, hasParam := strings.Cut(fact.Key, "|"); hasParam {
 		return response.MsgText(c, facing.Msg{Key: key, Fallback: fact.Fallback}.WithArgs(param))
 	}
 	return response.ArgsText(c, fact.Key, fact.Fallback, nil)
 }
 
-func navigationErrMsg(c *gin.Context, err error) facing.Msg {
+func navigationErrMsg(c *web.Ctx, err error) facing.Msg {
 	fact, business := navigationFact(err)
 	if !business {
 		return facing.Msg{Key: navigationInternalKey, Fallback: navigationInternalFallback}
@@ -196,7 +195,7 @@ func navigationErrMsg(c *gin.Context, err error) facing.Msg {
 	return navigationFactMsg(c, fact)
 }
 
-func navigationFactMsg(c *gin.Context, fact facing.Fact) facing.Msg {
+func navigationFactMsg(c *web.Ctx, fact facing.Fact) facing.Msg {
 	if key, param, hasParam := strings.Cut(fact.Key, "|"); hasParam {
 		return facing.Msg{Key: key, Fallback: fact.Fallback}.WithArgs(param)
 	}
@@ -217,7 +216,7 @@ func navigationReasonFallback(key string) string {
 	return navigationReasonFallbacks[key]
 }
 
-func navTr(c *gin.Context) func(key, fallback string) string {
+func navTr(c *web.Ctx) func(key, fallback string) string {
 	return func(key, fallback string) string { return response.ArgsText(c, key, fallback, nil) }
 }
 

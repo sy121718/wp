@@ -16,13 +16,13 @@ import (
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 )
 
 const plainAdminUsername = "feature_plain_admin"
 
-func newAuthFeatureEngine(t *testing.T) (*gin.Engine, *support.AdminSession) {
+func newAuthFeatureEngine(t *testing.T) (*web.Router, *support.AdminSession) {
 	t.Helper()
 
 	env, err := support.AcquireTestEnv(t)
@@ -39,7 +39,7 @@ func newAuthFeatureEngine(t *testing.T) (*gin.Engine, *support.AdminSession) {
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		UseDefaultRoute: false,
 		InitComponents:  false,
-		RouteRegistrar: func(engine *gin.Engine) {
+		RouteRegistrar: func(engine *web.Router) {
 
 			if err := schema.Apply(db); err != nil {
 				t.Fatalf("载入 schema 失败: %v", err)
@@ -94,16 +94,16 @@ func newAuthFeatureEngine(t *testing.T) (*gin.Engine, *support.AdminSession) {
 				Registry: mw.NewRegistry(), AdminPages: adminPages}
 			adminhttp.SetupRoutes(p, adminservice.NewService(db), false)
 
-			authorizedGroup.GET("/project/list", func(c *gin.Context) {
-				response.Success(c, gin.H{"list": []string{}})
+			authorizedGroup.GET("/project/list", func(c *web.Ctx) {
+				response.Success(c, map[string]any{"list": []string{}})
 			})
 
-			authorizedGroup.GET("/ping", func(c *gin.Context) {
-				response.Success(c, gin.H{"pong": true})
+			authorizedGroup.GET("/ping", func(c *web.Ctx) {
+				response.Success(c, map[string]any{"pong": true})
 			})
 
-			authorizedGroup.POST("/ping", func(c *gin.Context) {
-				response.Success(c, gin.H{"pong": true})
+			authorizedGroup.POST("/ping", func(c *web.Ctx) {
+				response.Success(c, map[string]any{"pong": true})
 			})
 		},
 	})
@@ -254,7 +254,7 @@ func TestApiBusinessRoutesRejectPostWithoutCSRF(t *testing.T) {
 		Headers: map[string]string{
 			"Cookie": sess.Cookie,
 		},
-		Body: gin.H{},
+		Body: map[string]any{},
 	})
 	if err != nil {
 		t.Fatalf("发送请求失败: %v", err)
@@ -283,7 +283,7 @@ func TestApiBusinessRoutesAllowPostWithCSRF(t *testing.T) {
 			"Cookie":       sess.Cookie,
 			"X-CSRF-Token": sess.CSRFToken,
 		},
-		Body: gin.H{},
+		Body: map[string]any{},
 	})
 	if err != nil {
 		t.Fatalf("发送请求失败: %v", err)

@@ -9,9 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web"
 
 	inventoryenums "go_wp/internal/module/inventory/enums"
 
@@ -188,7 +187,7 @@ func variantByOption(t *testing.T, f *variantListFixture, productID string, raw 
 	return nil
 }
 
-func postJSON(t *testing.T, engine *gin.Engine, path string, body any) *httptest.ResponseRecorder {
+func postJSON(t *testing.T, engine *web.Router, path string, body any) *httptest.ResponseRecorder {
 	t.Helper()
 	raw, err := json.Marshal(body)
 	if err != nil {

@@ -112,7 +112,6 @@ type CompileUsage struct {
 	siteLangs []string
 
 	plan *PublicationPlan
-
 }
 
 // UseI18nKey 登记一次系统词条取词（pkg/builder/core 的 I18nKeyUsageRecorder）。

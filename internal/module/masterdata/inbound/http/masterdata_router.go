@@ -1,14 +1,13 @@
 package masterdatahttp
 
 import (
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/modulekit"
+	"go_wp/pkg/web"
 )
 
 // MasterDataDeps 是 masterdata 模块构造与挂载所需的依赖。
@@ -43,7 +42,7 @@ func (m *MasterDataModule) Setup() {
 }
 
 // setupMasterDataRoutes 只建 Handle 并注册路由：服务由模块入口构造后传入。
-func setupMasterDataRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
+func setupMasterDataRoutes(api *mw.RouteGroup, adminPages *web.Router,
 	svc masterdatacontract.MasterDataService, project projectcontract.ProjectLister) {
 	if api == nil {
 		return
@@ -61,7 +60,7 @@ func setupMasterDataRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
 }
 
 // setupMasterDataPages 挂载主数据后台页面；它只由 setupMasterDataRoutes 调用。
-func setupMasterDataPages(pages *gin.RouterGroup, svc masterdatacontract.MasterDataService,
+func setupMasterDataPages(pages *web.Router, svc masterdatacontract.MasterDataService,
 	project projectcontract.ProjectLister) {
 	if pages == nil {
 		return

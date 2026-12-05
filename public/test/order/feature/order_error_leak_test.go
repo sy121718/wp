@@ -19,7 +19,7 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 var orderLeakTokens = []string{"SQLSTATE", "uq_", "pg_", `relation "`, "constraint"}
@@ -55,7 +55,7 @@ func orderOverLimitIDs() []string {
 }
 
 // orderPOSTForm 按标准表单编码提交：ids 重复提交，其余是普通字段。
-func orderPOSTForm(engine *gin.Engine, path string, form url.Values) *httptest.ResponseRecorder {
+func orderPOSTForm(engine *web.Router, path string, form url.Values) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -83,15 +83,14 @@ func TestOrderBulkPagesRejectOversizedSelectionWithControlledText(t *testing.T) 
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	gin.SetMode(gin.TestMode)
 	orderHandle := orderhttp.NewHandle(nil)
 
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配：失败出口与请求取词都必须在场，否则失败片段落成空响应。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	engine.POST("/api/order/status", pageview.HTMLFragment, orderHandle.ChangeStatus)
 	engine.POST("/api/order/cancel", pageview.HTMLFragment, orderHandle.CancelOrder)
@@ -170,10 +169,9 @@ func TestOrderPageHidesInternalError(t *testing.T) {
 		return
 	}
 	projects := projectservice.NewService(f.db)
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), orderhttp.NewOrderPageHandle(f.orders, projects, nil).OrdersPage)
 
 	if err := f.db.Exec("DROP TABLE IF EXISTS orders CASCADE").Error; err != nil {

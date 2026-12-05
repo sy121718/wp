@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 
 	artifacthttp "go_wp/internal/module/artifact/inbound/http"
 	artifactservice "go_wp/internal/module/artifact/service"
@@ -45,8 +45,7 @@ func TestArtifactDetailEndpointShapes(t *testing.T) {
 
 	call := func(query string) *httptest.ResponseRecorder {
 		t.Helper()
-		gin.SetMode(gin.TestMode)
-		engine := gin.New()
+		engine := web.New(nil)
 		engine.GET("/api/artifact/detail", h)
 		rec := httptest.NewRecorder()
 		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/artifact/detail"+query, nil))

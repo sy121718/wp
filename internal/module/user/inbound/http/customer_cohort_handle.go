@@ -1,7 +1,6 @@
 package userhttp
 
 import (
-	"github.com/gin-gonic/gin"
 	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	userdto "go_wp/internal/module/user/dto"
@@ -9,6 +8,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 	"net/http"
 	"strconv"
 	"time"
@@ -23,8 +23,8 @@ var customerCohortUnavailableLabel = userLabel{
 	"群组留存暂时不可用（数据没接上）。",
 }
 
-func (h *customerPageHandle) CustomerCohortPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *customerPageHandle) CustomerCohortPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[userdto.CustomerRangePageQuery](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
@@ -215,8 +215,8 @@ func customerOverviewPageData(title string, rng userdto.CustomerOverviewRangeRes
 	return view
 }
 
-func (h *customerPageHandle) CustomerOverviewPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *customerPageHandle) CustomerOverviewPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[userdto.CustomerRangePageQuery](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)

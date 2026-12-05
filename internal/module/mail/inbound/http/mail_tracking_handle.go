@@ -6,13 +6,12 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -39,17 +38,17 @@ var transparentGIF = []byte{
 
 // Open 记录打开事件并返回透明占位图。
 // 只接受 purpose=open 的 token：点击/退订/确认 token 拿来当像素打点一律不记事件。
-func (h *trackingHandle) Open(c *gin.Context) {
+func (h *trackingHandle) Open(c *web.Ctx) {
 	token := strings.TrimSuffix(c.Param("token"), ".gif")
 	if p, err := h.svc.ParseTrackToken(token); err == nil && p.Purpose == maildto.TrackPurposeOpen {
-		h.svc.RecordTrackEvent(c.Request.Context(), p, mailmodel.EventTypeOpen, c.ClientIP(), c.Request.UserAgent())
+		h.svc.RecordTrackEvent(c.Request().Context(), p, mailmodel.EventTypeOpen, c.ClientIP(), c.Request().UserAgent())
 	}
-	c.Header("Cache-Control", "no-store, no-cache, must-revalidate, private")
-	c.Data(http.StatusOK, "image/gif", transparentGIF)
+	c.SetHeader("Cache-Control", "no-store, no-cache, must-revalidate, private")
+	c.Bytes(http.StatusOK, "image/gif", transparentGIF)
 }
 
 // Click 记录点击事件并跳回原链接。只允许 http/https，防止被签发的 token 携带危险协议。
-func (h *trackingHandle) Click(c *gin.Context) {
+func (h *trackingHandle) Click(c *web.Ctx) {
 	p, err := h.svc.ParseTrackToken(c.Param("token"))
 	if err != nil || p.Purpose != maildto.TrackPurposeClick || !isRedirectableURL(p.URL) {
 		mailVisitorLog(c, err, "邮件点击链路处理失败")
@@ -57,7 +56,7 @@ func (h *trackingHandle) Click(c *gin.Context) {
 			mailVisitorText(c, mailenums.ErrTrackLinkInvalid, mailTrackLinkInvalidText))
 		return
 	}
-	h.svc.RecordTrackEvent(c.Request.Context(), p, mailmodel.EventTypeClick, c.ClientIP(), c.Request.UserAgent())
+	h.svc.RecordTrackEvent(c.Request().Context(), p, mailmodel.EventTypeClick, c.ClientIP(), c.Request().UserAgent())
 	c.Redirect(http.StatusFound, p.URL)
 }
 
@@ -78,8 +77,8 @@ func isRedirectableURL(raw string) bool {
 }
 
 // Unsubscribe 按令牌退订收件人。
-func (h *trackingHandle) Unsubscribe(c *gin.Context) {
-	email, err := h.svc.UnsubscribeByToken(c.Request.Context(), c.Param("token"), c.ClientIP(), c.Request.UserAgent())
+func (h *trackingHandle) Unsubscribe(c *web.Ctx) {
+	email, err := h.svc.UnsubscribeByToken(c.Request().Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
 	if err != nil {
 		mailVisitorLogError(c, err, "邮件退订链路处理失败")
 		// 验签/查不到联系人都是「链接无效」这一受控业务事实。
@@ -95,13 +94,13 @@ func (h *trackingHandle) Unsubscribe(c *gin.Context) {
 
 // UnsubscribeOneClick 处理 RFC 8058 One-Click 退订：只接受带 List-Unsubscribe=One-Click 的 POST。
 // 无二次确认页，直接退订并以 200 结束；缺少参数或令牌无效返回 4xx 且不泄漏内部信息。
-func (h *trackingHandle) UnsubscribeOneClick(c *gin.Context) {
-	if !hasOneClickBody(c.Request) {
+func (h *trackingHandle) UnsubscribeOneClick(c *web.Ctx) {
+	if !hasOneClickBody(c.Request()) {
 		c.String(http.StatusBadRequest,
 			mailVisitorText(c, mailenums.ErrUnsubscribeOneClickMissing, mailUnsubscribeOneClickMissingText))
 		return
 	}
-	email, err := h.svc.UnsubscribeByToken(c.Request.Context(), c.Param("token"), c.ClientIP(), c.Request.UserAgent())
+	email, err := h.svc.UnsubscribeByToken(c.Request().Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
 	if err != nil {
 		mailVisitorLogError(c, err, "邮件 One-Click 退订链路处理失败")
 		c.String(http.StatusBadRequest,

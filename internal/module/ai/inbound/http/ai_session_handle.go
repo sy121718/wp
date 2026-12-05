@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/adminctx"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
@@ -21,6 +19,7 @@ import (
 	"go_wp/pkg/uispec"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // SessionsPageTemplate 是 AI 会话页的整页模板。
@@ -91,7 +90,7 @@ func NewSessionPageHandle(svc sessionServicePort, providers providerLister) *Ses
 }
 
 // SessionsPage 渲染会话列表页。
-func (h *SessionPageHandle) SessionsPage(c *gin.Context) {
+func (h *SessionPageHandle) SessionsPage(c *web.Ctx) {
 	// 旧链接 ?tab=models 引导到独立的模型配置页。
 	legacy, err := binding.ParseQuery[aidto.SessionPageQueryReq](c)
 	if err != nil {
@@ -106,7 +105,7 @@ func (h *SessionPageHandle) SessionsPage(c *gin.Context) {
 }
 
 // OverviewPage 渲染 AI 用量概览：只取统计与趋势，列表在会话页。
-func (h *SessionPageHandle) OverviewPage(c *gin.Context) {
+func (h *SessionPageHandle) OverviewPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[aidto.SessionListReq](c)
 	if err != nil {
 		aiPageFail(c, aienums.Err(aienums.ErrInvalidParam))
@@ -116,7 +115,7 @@ func (h *SessionPageHandle) OverviewPage(c *gin.Context) {
 	view := &aidto.SessionListPageResp{Filter: filter, Keyword: filter.Keyword, Status: filter.Status}
 	facts := pageview.PageFacts(c)
 	view.CSRFToken, view.PermSet, view.Buttons = facts.CSRFToken, facts.PermSet, facts.Buttons
-	if err := h.attachSessionUsage(c, c.Request.Context(), view, filter); err != nil {
+	if err := h.attachSessionUsage(c, c.Request().Context(), view, filter); err != nil {
 		aiPageFail(c, err)
 		return
 	}
@@ -124,8 +123,8 @@ func (h *SessionPageHandle) OverviewPage(c *gin.Context) {
 }
 
 // ProvidersPage 渲染 AI 模型配置页：供应商与模型目录。
-func (h *SessionPageHandle) ProvidersPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *SessionPageHandle) ProvidersPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	view := &aidto.SessionListPageResp{}
 	facts := pageview.PageFacts(c)
 	view.CSRFToken, view.PermSet, view.Buttons = facts.CSRFToken, facts.PermSet, facts.Buttons
@@ -139,22 +138,22 @@ func (h *SessionPageHandle) ProvidersPage(c *gin.Context) {
 }
 
 // MySessionsPage 渲染当前登录人的会话：服务端强制 CreateBy，查询串里的 user 无效。
-func (h *SessionPageHandle) MySessionsPage(c *gin.Context) {
+func (h *SessionPageHandle) MySessionsPage(c *web.Ctx) {
 	h.renderSessionsPage(c, "", userID(c), "/admin/my/ai-sessions", true)
 }
 
 // SessionDetailPage 渲染全站会话详情。
-func (h *SessionPageHandle) SessionDetailPage(c *gin.Context) {
+func (h *SessionPageHandle) SessionDetailPage(c *web.Ctx) {
 	h.renderSessionDetailPage(c, 0, false)
 }
 
 // MySessionDetailPage 渲染当前登录人的会话详情：服务端强制 CreateBy。
-func (h *SessionPageHandle) MySessionDetailPage(c *gin.Context) {
+func (h *SessionPageHandle) MySessionDetailPage(c *web.Ctx) {
 	h.renderSessionDetailPage(c, userID(c), true)
 }
 
 // renderSessionDetailPage 装配独立详情页：只读事实 + 事件时间线 + 返回列表的筛选上下文。
-func (h *SessionPageHandle) renderSessionDetailPage(c *gin.Context, ownerID int64, mineOnly bool) {
+func (h *SessionPageHandle) renderSessionDetailPage(c *web.Ctx, ownerID int64, mineOnly bool) {
 	req, err := binding.ParseQuery[aidto.SessionListReq](c)
 	if err != nil {
 		aiPageFail(c, aienums.Err(aienums.ErrInvalidParam))
@@ -165,7 +164,7 @@ func (h *SessionPageHandle) renderSessionDetailPage(c *gin.Context, ownerID int6
 		aiPageFail(c, aienums.Err(aienums.ErrInvalidParam))
 		return
 	}
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	_, filter := sessionPageQueryOf(req)
 	if mineOnly {
 		filter.CreateBy = ownerID
@@ -184,14 +183,14 @@ func (h *SessionPageHandle) renderSessionDetailPage(c *gin.Context, ownerID int6
 }
 
 // renderSessionsPage 是整页装配入口：绑定查询 → 取业务事实 → 渲染真实模板。
-func (h *SessionPageHandle) renderSessionsPage(c *gin.Context, forcedTab string,
+func (h *SessionPageHandle) renderSessionsPage(c *web.Ctx, forcedTab string,
 	ownerID int64, basePath string, mineOnly bool) {
 	req, err := binding.ParseQuery[aidto.SessionListReq](c)
 	if err != nil {
 		aiPageFail(c, aienums.Err(aienums.ErrInvalidParam))
 		return
 	}
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	page, filter := sessionPageQueryOf(req)
 	if mineOnly {
 		filter.CreateBy = ownerID
@@ -209,10 +208,10 @@ func (h *SessionPageHandle) renderSessionsPage(c *gin.Context, forcedTab string,
 }
 
 // sessionsPageView 把一页业务事实装配成模板契约；失败时已写出口并返回 nil。
-func (h *SessionPageHandle) sessionsPageView(c *gin.Context, req *aidto.SessionListReq,
+func (h *SessionPageHandle) sessionsPageView(c *web.Ctx, req *aidto.SessionListReq,
 	forcedTab string, page int, filter aidto.SessionQuery, rows []aidto.Session, total int64,
 	ownerID int64, basePath string, mineOnly bool) *aidto.SessionListPageResp {
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	canModels := sessionCan(c, permProviderList)
 	canSessions := sessionCan(c, permSessionList)
 	if mineOnly {
@@ -303,7 +302,7 @@ func sessionTabOf(raw string) string {
 	return sessionTabModels
 }
 
-func sessionCan(c *gin.Context, code string) bool {
+func sessionCan(c *web.Ctx, code string) bool {
 	v, ok := c.Get(adminctx.PermSetKey)
 	if !ok {
 		return false
@@ -316,7 +315,7 @@ func sessionCan(c *gin.Context, code string) bool {
 }
 
 // attachSessionsBlocks 逐块补齐列表页事实；任一步失败都交回调用方统一出口。
-func (h *SessionPageHandle) attachSessionsBlocks(c *gin.Context, ctx context.Context,
+func (h *SessionPageHandle) attachSessionsBlocks(c *web.Ctx, ctx context.Context,
 	v *aidto.SessionListPageResp, rows []aidto.Session, total int64, page int,
 	filter aidto.SessionQuery) error {
 	v.Rows = h.sessionRows(ctx, rows)
@@ -375,7 +374,7 @@ func (h *SessionPageHandle) sessionRows(ctx context.Context, rows []aidto.Sessio
 	return out
 }
 
-func (h *SessionPageHandle) attachSessionUsage(c *gin.Context, ctx context.Context, v *aidto.SessionListPageResp, filter aidto.SessionQuery) error {
+func (h *SessionPageHandle) attachSessionUsage(c *web.Ctx, ctx context.Context, v *aidto.SessionListPageResp, filter aidto.SessionQuery) error {
 	usage, err := h.svc.SessionUsageOf(ctx, filter)
 	if err != nil {
 		return err
@@ -396,7 +395,7 @@ func (h *SessionPageHandle) attachSessionUsage(c *gin.Context, ctx context.Conte
 	return nil
 }
 
-func (h *SessionPageHandle) attachProviderCards(c *gin.Context, ctx context.Context, v *aidto.SessionListPageResp) error {
+func (h *SessionPageHandle) attachProviderCards(c *web.Ctx, ctx context.Context, v *aidto.SessionListPageResp) error {
 	v.Presets = toPresetOptions(aiservice.BuiltinPresets())
 	v.BuiltinKeys = aiservice.BuiltinProviderKeys()
 	v.ProtocolOptions = aienums.ProtocolOptions
@@ -404,7 +403,7 @@ func (h *SessionPageHandle) attachProviderCards(c *gin.Context, ctx context.Cont
 	return h.attachProviders(c, ctx, v, true)
 }
 
-func (h *SessionPageHandle) attachProviders(c *gin.Context, ctx context.Context, v *aidto.SessionListPageResp, withCards bool) error {
+func (h *SessionPageHandle) attachProviders(c *web.Ctx, ctx context.Context, v *aidto.SessionListPageResp, withCards bool) error {
 	v.Providers = []aidto.Provider{}
 	if h.providers == nil {
 		return nil
@@ -429,7 +428,7 @@ func (h *SessionPageHandle) attachProviders(c *gin.Context, ctx context.Context,
 }
 
 // attachSessionDetail 按查询串里的 id 装配会话详情区块；没有 id 就跳过。
-func (h *SessionPageHandle) attachSessionDetail(c *gin.Context, ctx context.Context,
+func (h *SessionPageHandle) attachSessionDetail(c *web.Ctx, ctx context.Context,
 	v *aidto.SessionListPageResp, detailID *int64, ownerID int64) error {
 	if detailID == nil {
 		return nil
@@ -505,20 +504,20 @@ type SessionHandle struct{ svc *aiservice.SessionService }
 func NewSessionHandle(svc *aiservice.SessionService) *SessionHandle { return &SessionHandle{svc: svc} }
 
 // List 返回会话列表。
-func (h *SessionHandle) List(c *gin.Context) {
+func (h *SessionHandle) List(c *web.Ctx) {
 	req, err := binding.ParseQuery[aidto.SessionListReq](c)
 	if err != nil {
 		aiErrExit(c, aienums.Err(aienums.ErrInvalidParam))
 		return
 	}
 	page, size := sessionListPaging(req.Page, req.Size)
-	rows, total, err := h.svc.ListSessions(c.Request.Context(), req.Keyword,
+	rows, total, err := h.svc.ListSessions(c.Request().Context(), req.Keyword,
 		sessionStatusOf(req.Status), page, size)
 	if err != nil {
 		aiErrExit(c, err)
 		return
 	}
-	response.Success(c, gin.H{"items": rows, "total": total, "page": page, "size": size})
+	response.Success(c, map[string]any{"items": rows, "total": total, "page": page, "size": size})
 }
 
 // sessionListPaging 给列表接口补上缺省分页：未提交时按第 1 页、20 条回显。
@@ -533,13 +532,13 @@ func sessionListPaging(page, size int) (int, int) {
 }
 
 // Get 按 id 返回会话详情。
-func (h *SessionHandle) Get(c *gin.Context) {
+func (h *SessionHandle) Get(c *web.Ctx) {
 	id, err := bindID(c)
 	if err != nil {
 		aiErrExit(c, err)
 		return
 	}
-	detail, err := h.svc.GetSession(c.Request.Context(), id, 0)
+	detail, err := h.svc.GetSession(c.Request().Context(), id, 0)
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -548,29 +547,29 @@ func (h *SessionHandle) Get(c *gin.Context) {
 }
 
 // Events 返回会话事件的一页。
-func (h *SessionHandle) Events(c *gin.Context) {
+func (h *SessionHandle) Events(c *web.Ctx) {
 	req, err := binding.ParseQuery[aidto.SessionEventsReq](c)
 	if err != nil {
 		aiErrExit(c, aienums.Err(aienums.ErrInvalidParam))
 		return
 	}
-	rows, total, err := h.svc.ListEvents(c.Request.Context(), req.ID, req.Page, req.Size, 0)
+	rows, total, err := h.svc.ListEvents(c.Request().Context(), req.ID, req.Page, req.Size, 0)
 	if err != nil {
 		aiErrExit(c, err)
 		return
 	}
-	response.Success(c, gin.H{"items": rows, "total": total})
+	response.Success(c, map[string]any{"items": rows, "total": total})
 }
 
 // Append 往会话追加一条事件。
-func (h *SessionHandle) Append(c *gin.Context) {
+func (h *SessionHandle) Append(c *web.Ctx) {
 	body, err := binding.ParseJSON[aidto.AppendEventReq](c)
 	if err != nil {
 		pageview.FailParam(c, "ai")
 		return
 	}
 	body.UserID = userID(c)
-	res, err := h.svc.AppendEvent(c.Request.Context(), *body)
+	res, err := h.svc.AppendEvent(c.Request().Context(), *body)
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -579,14 +578,14 @@ func (h *SessionHandle) Append(c *gin.Context) {
 }
 
 // Send 往已有会话续写一条消息并等模型回复。
-func (h *SessionHandle) Send(c *gin.Context) {
+func (h *SessionHandle) Send(c *web.Ctx) {
 	req, err := binding.ParseForm[aidto.SendMessageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "ai")
 		return
 	}
 	req.UserID = userID(c)
-	result, err := h.svc.SendMessage(c.Request.Context(), *req)
+	result, err := h.svc.SendMessage(c.Request().Context(), *req)
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -595,14 +594,14 @@ func (h *SessionHandle) Send(c *gin.Context) {
 }
 
 // Rename 修改会话标题、来源模型或状态。
-func (h *SessionHandle) Rename(c *gin.Context) {
+func (h *SessionHandle) Rename(c *web.Ctx) {
 	body, err := binding.ParseJSON[aidto.RenameSessionReq](c)
 	if err != nil {
 		pageview.FailParam(c, "ai")
 		return
 	}
 	body.UserID = userID(c)
-	res, err := h.svc.RenameSession(c.Request.Context(), *body, 0)
+	res, err := h.svc.RenameSession(c.Request().Context(), *body, 0)
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -611,7 +610,7 @@ func (h *SessionHandle) Rename(c *gin.Context) {
 }
 
 // Archive 归档会话。
-func (h *SessionHandle) Archive(c *gin.Context) {
+func (h *SessionHandle) Archive(c *web.Ctx) {
 	body, err := binding.ParseJSON[aidto.RenameSessionReq](c)
 	if err != nil {
 		pageview.FailParam(c, "ai")
@@ -620,7 +619,7 @@ func (h *SessionHandle) Archive(c *gin.Context) {
 	archived := int16(aienums.SessionArchived)
 	body.Status = &archived
 	body.UserID = userID(c)
-	res, err := h.svc.RenameSession(c.Request.Context(), *body, 0)
+	res, err := h.svc.RenameSession(c.Request().Context(), *body, 0)
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -629,13 +628,13 @@ func (h *SessionHandle) Archive(c *gin.Context) {
 }
 
 // FoldPlan 计算折叠方案。
-func (h *SessionHandle) FoldPlan(c *gin.Context) {
+func (h *SessionHandle) FoldPlan(c *web.Ctx) {
 	body, err := binding.ParseJSON[aidto.FoldPlanReq](c)
 	if err != nil {
 		pageview.FailParam(c, "ai")
 		return
 	}
-	plan, err := h.svc.FoldPlan(c.Request.Context(), *body, 0)
+	plan, err := h.svc.FoldPlan(c.Request().Context(), *body, 0)
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -644,14 +643,14 @@ func (h *SessionHandle) FoldPlan(c *gin.Context) {
 }
 
 // Fold 执行折叠。
-func (h *SessionHandle) Fold(c *gin.Context) {
+func (h *SessionHandle) Fold(c *web.Ctx) {
 	body, err := binding.ParseJSON[aidto.FoldReq](c)
 	if err != nil {
 		pageview.FailParam(c, "ai")
 		return
 	}
 	body.UserID = userID(c)
-	res, err := h.svc.Fold(c.Request.Context(), *body, 0)
+	res, err := h.svc.Fold(c.Request().Context(), *body, 0)
 	if err != nil {
 		aiErrExit(c, err)
 		return

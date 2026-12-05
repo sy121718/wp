@@ -11,13 +11,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/adminctx"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/internal/templates"
+	"go_wp/pkg/web"
 )
 
 func stockTrack(t *testing.T, f *invFixture, variantID, warehouseID string) bool {
@@ -349,21 +349,20 @@ func TestWarehouseStocksByProductsAcrossWarehouses(t *testing.T) {
 	}
 }
 
-func newTrackQuantityPageEngine(t *testing.T) (*gin.Engine, *invFixture) {
+func newTrackQuantityPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	t.Helper()
 	f := newInvFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(templateRoot(), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) {
 
 		c.Set(adminctx.PermSetKey, map[string]bool{"inventory:stock_change": true})
 		c.Set(adminctx.ButtonsKey, map[string]bool{"inventory.stock_change": true})
@@ -443,7 +442,7 @@ func TestInventoryPageRendersThreeQuantityStates(t *testing.T) {
 	}
 }
 
-func postTracking(engine *gin.Engine, projectID, warehouseID, variantID, skuCode string,
+func postTracking(engine *web.Router, projectID, warehouseID, variantID, skuCode string,
 	track bool, quantity string) *httptest.ResponseRecorder {
 	form := url.Values{}
 	form.Set("csrf_token", "test-csrf")

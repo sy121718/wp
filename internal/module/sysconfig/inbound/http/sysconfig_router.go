@@ -1,8 +1,6 @@
 package sysconfighttp
 
 import (
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigi18nvalues "go_wp/internal/module/sysconfig/outbound/i18nvalues"
@@ -64,7 +62,7 @@ func (m *SysConfigModule) Setup() {
 		p.AdminPages.GET("/system", mw.PageAuthz("/api/sysconfig/get"), h.SystemPage)
 		p.AdminPages.GET("/system/diagnostics", mw.PageAuthz("/admin/system/diagnostics"), h.DiagnosticsPage)
 		// 组件陈列页是开发工具：release 模式不注册，生产环境不存在该入口。
-		if gin.Mode() != gin.ReleaseMode {
+		if mw.DevMode() {
 			p.AdminPages.GET("/dev/ui-kit", mw.PageAuthz("/admin/dev/ui-kit"), h.UIKitPage)
 			p.AdminPages.GET("/dev/ui-kit/stream", mw.PageAuthz("/admin/dev/ui-kit/stream"), h.UIKitStream)
 		}

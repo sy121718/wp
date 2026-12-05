@@ -4,18 +4,17 @@ import (
 	"context"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	contentdto "go_wp/internal/module/content/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	seoscore "go_wp/pkg/seo/scoring"
+	"go_wp/pkg/web"
 )
 
 const articleLinkIndexSize = 100
 
-func (h *articlePageHandle) ArticleLinkSuggestions(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *articlePageHandle) ArticleLinkSuggestions(c *web.Ctx) {
+	ctx := c.Request().Context()
 	form, ok := bindArticleLinkRequest(c)
 	if !ok {
 		response.Success(c, []seoscore.LinkSuggestion{})
@@ -81,7 +80,7 @@ func articleLinkSuggestions(ctx context.Context, h *articlePageHandle, projectID
 }
 
 // bindArticleLinkRequest 绑定内链建议表单；失败按「没有建议」的既有口径兜底。
-func bindArticleLinkRequest(c *gin.Context) (*contentdto.ArticleLinkReq, bool) {
+func bindArticleLinkRequest(c *web.Ctx) (*contentdto.ArticleLinkReq, bool) {
 	form, err := binding.ParseForm[contentdto.ArticleLinkReq](c)
 	if err != nil {
 		return nil, false

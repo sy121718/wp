@@ -9,15 +9,14 @@ import (
 
 	"go_wp/internal/templates"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func newInspectorRouter(t *testing.T) *gin.Engine {
+func newInspectorRouter(t *testing.T) *web.Router {
 	t.Helper()
 	handle := &Handle{}
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.POST("/workbench/inspector", handle.InspectorPanel)
 	return router
 }
@@ -129,7 +128,7 @@ func TestInspectorPanelEmptyState(t *testing.T) {
 	}
 }
 
-func fetchInspectorPanel(t *testing.T, router *gin.Engine, tab string) string {
+func fetchInspectorPanel(t *testing.T, router *web.Router, tab string) string {
 	t.Helper()
 	doc := `{"settings":{},"root":[{"id":"h1","type":"core.heading","props":{"text":"你好","tag":"h2","color":"#ff0000","advanced":{"opacity":80}}}]}`
 	form := url.Values{"nodeId": {"h1"}, "document": {doc}, "tab": {tab}}

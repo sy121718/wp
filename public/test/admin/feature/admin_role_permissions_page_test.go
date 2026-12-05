@@ -16,7 +16,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 var (
@@ -24,27 +24,26 @@ var (
 	errFakeRoleSave     = errors.New("role menu save: duplicate key value violates unique constraint")
 )
 
-func newAdminRolePermissionsEngine(t *testing.T, svc *fakeRoleService) *gin.Engine {
+func newAdminRolePermissionsEngine(t *testing.T, svc *fakeRoleService) *web.Router {
 	t.Helper()
 	return newAdminRolePermissionsEngineWithUser(t, svc, 123)
 }
 
-func newAdminRolePermissionsEngineWithUser(t *testing.T, svc *fakeRoleService, userID uint64) *gin.Engine {
+func newAdminRolePermissionsEngineWithUser(t *testing.T, svc *fakeRoleService, userID uint64) *web.Router {
 	t.Helper()
 	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil)
 	api := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil)
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
-		GinMode:        gin.TestMode,
 		InitComponents: true,
-		RouteRegistrar: func(e *gin.Engine) {
-			e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+		RouteRegistrar: func(e *web.Router) {
+			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			e.Use(view.FailureMiddleware(view.RenderFailure))
 			e.Use(view.UseSuccess(view.NewSuccessWriter()))
-			e.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { view.FailScene(c, "template", err) }))
-			e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+			e.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
+			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			e.GET("/admin/roles/permissions/drawer", view.HTMLFragment, handle.RolePermissionsDrawer)
-			e.POST("/api/role/menu/save", view.HTMLFragment, func(c *gin.Context) {
+			e.POST("/api/role/menu/save", view.HTMLFragment, func(c *web.Ctx) {
 				c.Set("user_id", int64(userID))
 			}, api.RoleMenuSave)
 		},
@@ -78,7 +77,7 @@ func permTreeFixture() *admindto.RolePermissionTreeResp {
 	}
 }
 
-func fetchRolePermissionsDrawer(t *testing.T, engine *gin.Engine, path string) (int, string) {
+func fetchRolePermissionsDrawer(t *testing.T, engine *web.Router, path string) (int, string) {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	recorder := httptest.NewRecorder()
@@ -86,7 +85,7 @@ func fetchRolePermissionsDrawer(t *testing.T, engine *gin.Engine, path string) (
 	return recorder.Code, recorder.Body.String()
 }
 
-func postRolePermissions(t *testing.T, engine *gin.Engine, form url.Values, hx bool) *httptest.ResponseRecorder {
+func postRolePermissions(t *testing.T, engine *web.Router, form url.Values, hx bool) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/api/role/menu/save", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

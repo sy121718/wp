@@ -18,11 +18,10 @@ import (
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestSEOAuditRequiresBothExistingPermissions(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	db := support.NewMigratedPGTestDB(t)
 	if err := support.SeedTestAdmin(t, db, support.TestAdminUsername, support.TestAdminPassword); err != nil {
 		t.Fatal(err)
@@ -61,8 +60,8 @@ func TestSEOAuditRequiresBothExistingPermissions(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = auth.DeleteUserSession(context.Background(), 987654321) })
-	cookieEngine := gin.New()
-	cookieEngine.GET("/session", func(c *gin.Context) {
+	cookieEngine := web.New(nil)
+	cookieEngine.GET("/session", func(c *web.Ctx) {
 		if err := auth.SaveCookieSession(c, &auth.CookieSession{SessionID: sessionID}, false); err != nil {
 			t.Error(err)
 		}
@@ -73,8 +72,8 @@ func TestSEOAuditRequiresBothExistingPermissions(t *testing.T) {
 	if len(cookie) == 0 {
 		t.Fatal("测试会话 Cookie 创建失败")
 	}
-	r := gin.New()
-	api := mw.NewRouteGroup(r.Group("/api", func(c *gin.Context) {
+	r := web.New(nil)
+	api := mw.NewRouteGroup(r.Group("/api", func(c *web.Ctx) {
 		c.Set("user_id", int64(987654321))
 	}, builtin.CasbinMiddleware()))
 	pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Core: &appcore.Core{Platform: &platform.Platform{DB: db, API: api}}}).Setup()

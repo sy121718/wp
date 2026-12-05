@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -11,7 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
@@ -20,6 +20,7 @@ import (
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type articleBulkDeleteStub struct {
@@ -51,18 +52,17 @@ func (s *articleBulkDeleteStub) BulkDeleteArticles(_ context.Context, _ string, 
 	return nil
 }
 
-func articleBulkTestEngine(s *articleBulkDeleteStub) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	e := gin.New()
-	e.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+func articleBulkTestEngine(s *articleBulkDeleteStub) *web.Router {
+	e := web.New(nil)
+	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	e.POST("/admin/articles/bulk-delete", pageview.HTMLFragment, (&articlePageHandle{contents: s}).ArticlesBulkDelete)
 	return e
 }
 
-func articleBulkPost(e *gin.Engine, form url.Values) *httptest.ResponseRecorder {
+func articleBulkPost(e *web.Router, form url.Values) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, "/admin/articles/bulk-delete", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -143,9 +143,8 @@ func TestArticlesBulkDeleteLimitRendersControlledText(t *testing.T) {
 }
 
 func TestArticlesPageIgnoresForgedResultQuery(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	e := gin.New()
-	e.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	e := web.New(nil)
+	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	e.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&articlePageHandle{contents: &articleSearchContentStub{total: 0}}).ArticlesPage)
 
 	rec := httptest.NewRecorder()
@@ -165,12 +164,11 @@ func TestArticlesPageIgnoresForgedResultQuery(t *testing.T) {
 }
 
 func TestArticleDeleteRendersJumpPageWithBusinessText(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	e := gin.New()
-	e.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	e := web.New(nil)
+	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	e.POST("/admin/articles/delete", pageview.HTMLFragment, (&articlePageHandle{contents: &articleBulkDeleteStub{failIDs: map[string]bool{"bad": true}}}).ArticleDelete)
 
 	form := url.Values{"id": {"bad"}}
@@ -206,10 +204,9 @@ func TestArticleBulkResultTemplatesAreDistinct(t *testing.T) {
 	}
 }
 
-func articleBulkCtx(t *testing.T) *gin.Context {
+func articleBulkCtx(t *testing.T) *web.Ctx {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/articles", nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/articles", nil))
 	return c
 }

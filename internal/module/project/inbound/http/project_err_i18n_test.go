@@ -1,12 +1,12 @@
 package projecthttp
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
+	"go_wp/pkg/web"
 	"go_wp/public/lang"
 )
 
@@ -24,11 +24,10 @@ func TestProjectWriteTextKeysAreRegisteredInLang(t *testing.T) {
 }
 
 func TestProjectJumpBackPathsKeepFilterContext(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	cases := []struct {
 		name string
 		url  string
-		got  func(*gin.Context) string
+		got  func(*web.Ctx) string
 		want string
 	}{
 		{"主题列表保留工程筛选", "/admin/themes/delete?project=p1&id=t1", themesBack, "/admin/themes?project=p1"},
@@ -39,8 +38,8 @@ func TestProjectJumpBackPathsKeepFilterContext(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			c, _ := gin.CreateTestContext(httptest.NewRecorder())
-			c.Request = httptest.NewRequest(http.MethodPost, tc.url, nil)
+			c := webtest.Context(nil, httptest.NewRecorder())
+			c.Request() = httptest.NewRequest(http.MethodPost, tc.url, nil)
 			if got := tc.got(c); got != tc.want {
 				t.Fatalf("回跳地址 = %q，期望 %q", got, tc.want)
 			}

@@ -1,17 +1,17 @@
 package view
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/web"
 )
 
-func newTestCtx() *gin.Context {
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest("GET", "/admin/x", nil)
+func newTestCtx() *web.Ctx {
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest("GET", "/admin/x", nil))
 	return c
 }
 
@@ -58,7 +58,7 @@ func TestPrepareViewNoPaginationWithoutContract(t *testing.T) {
 func TestPrepareViewKeepsExplicitPagination(t *testing.T) {
 	c := newTestCtx()
 	explicit := pagination.Page{Total: 7, Page: 1, Limit: 5, Base: "/hand-written"}
-	data := prepareView(c, gin.H{
+	data := prepareView(c, map[string]any{
 		PaginationKey: explicit,
 		"Rows":        0,
 	})

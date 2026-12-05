@@ -1,6 +1,7 @@
 package pagehttp
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -8,7 +9,7 @@ import (
 	pageenums "go_wp/internal/module/page/enums"
 	"go_wp/pkg/i18n"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 var pageBulkInjectedEntries = map[string]map[string]string{
@@ -23,13 +24,12 @@ var pageBulkInjectedEntries = map[string]map[string]string{
 	pageenums.BulkRedirectPartial:      {"zh-CN": "已删除 %s 条，%s 条未能删除（可能已不存在或访问面不可用）。", "en-US": "EN-R-PART %s %s"},
 }
 
-func pageBulkLangCtx(t *testing.T, lang string) *gin.Context {
+func pageBulkLangCtx(t *testing.T, lang string) *web.Ctx {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/pages", nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
 	if lang != "" {
-		c.Request.Header.Set("Accept-Language", lang)
+		c.Request().Header.Set("Accept-Language", lang)
 	}
 	return c
 }

@@ -9,12 +9,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/adminctx"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 func publishRecordBodyWithButtons(t *testing.T, buttons map[string]bool) string {
@@ -29,11 +29,10 @@ func publishRecordBodyWithButtons(t *testing.T, buttons map[string]bool) string 
 	reader := &publicationReaderStub{publishView: view}
 	handle := &ProductPageHandle{reader: reader, products: reader}
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/products/publish-records", func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.GET("/admin/products/publish-records", func(c *web.Ctx) {
 		c.Set(adminctx.ButtonsKey, buttons)
 		pageview.UseRenderer(pageview.RenderPage)(c)
 		handle.ProductPublishRecordPage(c)

@@ -8,14 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	pagecontract "go_wp/internal/module/page/contract"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/web"
 	"go_wp/public/lang"
 )
 
@@ -234,7 +233,6 @@ func TestWorkbenchFacingFallbacksCoverExpectedKeys(t *testing.T) {
 }
 
 func TestWritePreviewCompileRejectedFacingText(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 
 	// 级别②的子例断的是「seed 里的那句原文」。取词收口后 enums 只声明 key，
 	// workbenchFacingText 走 response.MsgText，缺词就退归口文案 —— 不注入词库
@@ -303,7 +301,7 @@ func TestWritePreviewCompileRejectedFacingText(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			const path = "/workbench/template/preview"
-			router := newWorkbenchDocumentRouter(t, path, func(c *gin.Context) {
+			router := newWorkbenchDocumentRouter(t, path, func(c *web.Ctx) {
 				writePreviewCompileRejected(c, []byte(tc.doc), tc.kind, tc.err)
 			})
 			rec := httptest.NewRecorder()

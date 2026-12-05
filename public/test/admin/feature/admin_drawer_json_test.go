@@ -19,15 +19,14 @@ import (
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/net/html"
 	"gorm.io/gorm"
 )
 
 // newDrawerEngine 装配真实 Service、Jet 与请求级失败出口，覆盖授权抽屉的读取和保存。
-func newDrawerEngine(t *testing.T, db *gorm.DB) *gin.Engine {
+func newDrawerEngine(t *testing.T, db *gorm.DB) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	initAdminPolicyTest(t, db)
 	var words []struct{ ItemKey, Lang, ItemValue string }
 	if err := db.Table("sys_i18n").Where("status = ?", 1).Find(&words).Error; err != nil {
@@ -44,23 +43,23 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *gin.Engine {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	svc := adminservice.NewService(db)
 	h := adminhttp.NewHandleWithDeps(svc, svc, svc, svc, nil)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { view.FailScene(c, "template", err) }))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/administrators/roles/drawer", view.HTMLFragment, h.AdministratorRolesDrawer)
 	engine.GET("/admin/administrators/menus/drawer", view.HTMLFragment, h.AdministratorMenusDrawer)
 	engine.GET("/admin/roles/permissions/drawer", view.HTMLFragment, h.RolePermissionsDrawer)
 	api := adminhttp.NewHandle(svc)
-	engine.POST("/api/role/menu/save", view.HTMLFragment, func(c *gin.Context) { c.Set("user_id", int64(123)); api.RoleMenuSave(c) })
-	engine.POST("/api/admin/role/save", view.HTMLFragment, func(c *gin.Context) { c.Set("user_id", int64(123)); api.AdminRoleSave(c) })
-	engine.POST("/api/admin/menu/save", view.HTMLFragment, func(c *gin.Context) { c.Set("user_id", int64(123)); api.AdminMenuSave(c) })
+	engine.POST("/api/role/menu/save", view.HTMLFragment, func(c *web.Ctx) { c.Set("user_id", int64(123)); api.RoleMenuSave(c) })
+	engine.POST("/api/admin/role/save", view.HTMLFragment, func(c *web.Ctx) { c.Set("user_id", int64(123)); api.AdminRoleSave(c) })
+	engine.POST("/api/admin/menu/save", view.HTMLFragment, func(c *web.Ctx) { c.Set("user_id", int64(123)); api.AdminMenuSave(c) })
 	return engine
 }
 
-func fetchDrawer(t *testing.T, engine *gin.Engine, path string, lang string) (int, []byte) {
+func fetchDrawer(t *testing.T, engine *web.Router, path string, lang string) (int, []byte) {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, path, nil)

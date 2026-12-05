@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 const gzipMinSize = 1024
@@ -20,24 +20,24 @@ var gzipPool = sync.Pool{
 	},
 }
 
-func StaticGzipMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		if c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead {
+func StaticGzipMiddleware() web.Middleware {
+	return func(c *web.Ctx) {
+		if c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead {
 			c.Next()
 			return
 		}
 		w := &gzipResponseWriter{
-			ResponseWriter: c.Writer,
-			accepts:        c.Request.Method == http.MethodGet && acceptsGzip(c.Request.Header.Get("Accept-Encoding")),
+			ResponseWriter: c.Writer(),
+			accepts:        c.Request().Method == http.MethodGet && acceptsGzip(c.Request().Header.Get("Accept-Encoding")),
 		}
-		c.Writer = w
+		c.SetWriter(w)
 		defer w.close()
 		c.Next()
 	}
 }
 
 type gzipResponseWriter struct {
-	gin.ResponseWriter
+	http.ResponseWriter
 	zw         *gzip.Writer
 	status     int
 	started    bool
@@ -89,7 +89,7 @@ func (w *gzipResponseWriter) WriteString(s string) (int, error) {
 	if w.compressed {
 		return w.zw.Write([]byte(s))
 	}
-	return w.ResponseWriter.WriteString(s)
+	return io.WriteString(w.ResponseWriter, s)
 }
 
 func (w *gzipResponseWriter) WriteHeaderNow() {
@@ -101,7 +101,7 @@ func (w *gzipResponseWriter) Flush() {
 	if w.compressed {
 		_ = w.zw.Flush()
 	}
-	w.ResponseWriter.Flush()
+	_ = web.Flush(w.ResponseWriter)
 }
 
 func (w *gzipResponseWriter) close() {
@@ -123,7 +123,7 @@ func (w *gzipResponseWriter) ReadFrom(r io.Reader) (int64, error) {
 	}
 	// 与 gin 的 sendfile 判据一致：先 Flush 提交头，再让内层处理 ReaderFrom；
 	// 内层没有 ReaderFrom 时用隐藏式 writer 包装，走普通 Copy。
-	w.ResponseWriter.Flush()
+	_ = web.Flush(w.ResponseWriter)
 	if rf := zeroCopyTarget(w.ResponseWriter); rf != nil {
 		return rf.ReadFrom(r)
 	}

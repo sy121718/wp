@@ -14,17 +14,16 @@ import (
 	json "go_wp/pkg/jsonx"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 const settingsDocument = `{"settings":{"layout":{"mode":"boxed"},"seo":{"title":"标题A","description":"描述B","focusKeyword":"kw","schemaType":"article","secondaryKeywords":["a","b"],"intent":"commercial"}},"root":[]}`
 
-func newSettingsRouter(t *testing.T) *gin.Engine {
+func newSettingsRouter(t *testing.T) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	router.POST("/workbench/settings", pageview.HTMLFragment, WorkbenchSettingsPanel)
 	router.POST("/workbench/seo-score-panel", pageview.HTMLFragment, WorkbenchSeoScorePanel)
@@ -32,7 +31,7 @@ func newSettingsRouter(t *testing.T) *gin.Engine {
 }
 
 // panelJSON 构造面板的明确 JSON 输入：面板是复杂编辑器输入，协议固定为 JSON。
-func panelJSON(t *testing.T, router *gin.Engine, path, body string) (int, string) {
+func panelJSON(t *testing.T, router *web.Router, path, body string) (int, string) {
 	t.Helper()
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
@@ -41,7 +40,7 @@ func panelJSON(t *testing.T, router *gin.Engine, path, body string) (int, string
 	return recorder.Code, recorder.Body.String()
 }
 
-func fetchSettings(t *testing.T, router *gin.Engine, path string) string {
+func fetchSettings(t *testing.T, router *web.Router, path string) string {
 	t.Helper()
 	code, body := panelJSON(t, router, path, `{"document":`+settingsDocument+`,"url":"/about"}`)
 	if code != http.StatusOK {
@@ -90,18 +89,17 @@ func TestSeoScorePanelRendersScore(t *testing.T) {
 // TestWorkbenchPanelGuardComesFromProductionRouter 直接调用 setupProjectPages 证明。
 // 请求带头上的 test_user，走到策略判定而不是「未登录」分支。
 func TestWorkbenchPanelsRejectWhenAuthorizerUnavailable(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := web.New(nil)
 	// 身份必须在**注册路由之前**装上：Gin 的路由在注册时快照中间件链，
 	// 之后再 Use 不会补到已有路由上（那样拒绝就退回到「未登录」，测不到策略层）。
-	router.Use(func(c *gin.Context) { c.Set("user_id", int64(810)); c.Next() })
+	router.Use(func(c *web.Ctx) { c.Set("user_id", int64(810)); c.Next() })
 	pages := router.Group("")
 
 	// 与生产注册同形：每条都是「鉴权守卫 + 渲染接线 + handler」。
 	panels := []struct {
 		path    string
 		tpl     string
-		handler gin.HandlerFunc
+		handler web.Middleware
 	}{
 		{"/workbench/settings", SettingsPanelFragmentTemplate, WorkbenchSettingsPanel},
 		{"/workbench/seo-score-panel", SeoScoreFragmentTemplate, WorkbenchSeoScorePanel},
@@ -132,19 +130,18 @@ func TestWorkbenchPanelsRejectFormEncodedInput(t *testing.T) {
 	for _, tc := range []struct {
 		path string
 		tpl  string
-		h    gin.HandlerFunc
+		h    web.Middleware
 	}{
 		{"/workbench/settings", SettingsPanelFragmentTemplate, WorkbenchSettingsPanel},
 		{"/workbench/seo-score-panel", SeoScoreFragmentTemplate, WorkbenchSeoScorePanel},
 		{"/workbench/global", GlobalPanelFragmentTemplate, WorkbenchGlobalPanel},
 	} {
-		gin.SetMode(gin.TestMode)
-		router := gin.New()
-		router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+		router := web.New(nil)
+		router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 		// 这里只验「绑定失败 → 400」，不验错误页模板；用最小出口把状态码原样写出，
 		// 避免把模板取词失败误当成入口行为。
-		router.Use(pageview.FailureMiddleware(func(c *gin.Context, status int, _ string, _ error) {
-			c.Status(status)
+		router.Use(pageview.FailureMiddleware(func(c *web.Ctx, status int, _ string, _ error) {
+			c.WriteHeader(status)
 		}))
 		router.POST(tc.path, pageview.HTMLFragment, tc.h)
 

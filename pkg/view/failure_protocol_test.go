@@ -7,38 +7,36 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/facing"
+	"go_wp/pkg/web"
 )
 
 // TestFailureProtocolAvailableBeforeRouteMiddleware 验证提前拒绝也能识别注册时声明的协议。
 func TestFailureProtocolAvailableBeforeRouteMiddleware(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	for _, tc := range []struct {
 		name     string
-		parent   gin.HandlerFunc
-		marker   gin.HandlerFunc
+		parent   web.Middleware
+		marker   web.Middleware
 		fragment bool
 	}{
 		{"page", HTMLFragment, HTMLPage, false},
 		{"fragment", HTMLPage, HTMLFragment, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			engine := gin.New()
+			engine := web.New(nil)
 			calls := 0
-			engine.Use(FailureMiddleware(func(c *gin.Context, status int, scene string, err error) {
+			engine.Use(FailureMiddleware(func(c *web.Ctx, status int, scene string, err error) {
 				calls++
 				if status != http.StatusForbidden || scene != "early" || IsFragment(c) != tc.fragment {
 					t.Fatalf("失败出口上下文错误：status=%d scene=%q fragment=%v", status, scene, IsFragment(c))
 				}
-				c.Data(status, "text/html; charset=utf-8", []byte("failure"))
+				c.Bytes(status, "text/html; charset=utf-8", []byte("failure"))
 			}))
-			engine.Use(func(c *gin.Context) {
+			engine.Use(func(c *web.Ctx) {
 				FailStatus(c, http.StatusForbidden, "early", facing.New("sysErrNoPerm"))
 				c.Abort()
 			})
-			engine.Group("/arbitrary", tc.parent).POST("/:id", tc.marker, func(c *gin.Context) { t.Fatal("拒绝后不得执行处理器") })
+			engine.Group("/arbitrary", tc.parent).POST("/:id", tc.marker, func(c *web.Ctx) { t.Fatal("拒绝后不得执行处理器") })
 			for _, accept := range []string{"application/json", "text/html"} {
 				req := httptest.NewRequest(http.MethodPost, "/arbitrary/123", nil)
 				req.Header.Set("Accept", accept)
@@ -57,12 +55,11 @@ func TestFailureProtocolAvailableBeforeRouteMiddleware(t *testing.T) {
 }
 
 func TestDataRouteCannotBecomeHTMLByRequestHeaders(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.Use(FailureMiddleware(func(c *gin.Context, status int, scene string, err error) {
+	engine := web.New(nil)
+	engine.Use(FailureMiddleware(func(c *web.Ctx, status int, scene string, err error) {
 		t.Fatal("未声明 HTML 的数据端点不能进入 HTML 出口")
 	}))
-	engine.GET("/data", func(c *gin.Context) { FailScene(c, "data", errors.New("SQLSTATE private detail")) })
+	engine.GET("/data", func(c *web.Ctx) { FailScene(c, "data", errors.New("SQLSTATE private detail")) })
 	req := httptest.NewRequest(http.MethodGet, "/data", nil)
 	req.Header.Set("Accept", "text/html")
 	req.Header.Set("HX-Request", "true")
@@ -74,13 +71,12 @@ func TestDataRouteCannotBecomeHTMLByRequestHeaders(t *testing.T) {
 }
 
 func TestFailureWriterIsRequestLocalAndWritesOnce(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	makeEngine := func(body string) *gin.Engine {
-		engine := gin.New()
-		engine.Use(FailureMiddleware(func(c *gin.Context, status int, scene string, err error) {
+	makeEngine := func(body string) *web.Router {
+		engine := web.New(nil)
+		engine.Use(FailureMiddleware(func(c *web.Ctx, status int, scene string, err error) {
 			c.String(status, "%s", body)
 		}))
-		engine.GET("/", HTMLFragment, func(c *gin.Context) {
+		engine.GET("/", HTMLFragment, func(c *web.Ctx) {
 			FailScene(c, "test", facing.New("sysErrBadParam"))
 			FailScene(c, "test", errors.New("second"))
 		})
@@ -89,7 +85,7 @@ func TestFailureWriterIsRequestLocalAndWritesOnce(t *testing.T) {
 	first, second := makeEngine("first"), makeEngine("second")
 	for i := 0; i < 4; i++ {
 		for _, tc := range []struct {
-			engine *gin.Engine
+			engine *web.Router
 			body   string
 		}{{first, "first"}, {second, "second"}} {
 			rec := httptest.NewRecorder()
@@ -102,9 +98,8 @@ func TestFailureWriterIsRequestLocalAndWritesOnce(t *testing.T) {
 }
 
 func TestFailStatusKeepsPreRenderedTextFact(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.GET("/data", func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.GET("/data", func(c *web.Ctx) {
 		FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.NewText("预览编译失败：节点 acc1 缺少内容"))
 	})
 	rec := httptest.NewRecorder()
@@ -118,9 +113,8 @@ func TestFailStatusKeepsPreRenderedTextFact(t *testing.T) {
 }
 
 func TestFailParamUsesSharedParamKey(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.GET("/data", func(c *gin.Context) { FailParam(c, "test") })
+	engine := web.New(nil)
+	engine.GET("/data", func(c *web.Ctx) { FailParam(c, "test") })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/data", nil))
 	if rec.Code != http.StatusBadRequest {

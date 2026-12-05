@@ -4,15 +4,15 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 const HeaderMessage = "X-Message"
 
-func writeResponse(c *gin.Context, status int, body Response) {
+func writeResponse(c *web.Ctx, status int, body Response) {
 
 	if body.Message != "" {
-		c.Header(HeaderMessage, encodeHeaderValue(body.Message))
+		c.SetHeader(HeaderMessage, encodeHeaderValue(body.Message))
 	}
 	c.JSON(status, body)
 }

@@ -2,24 +2,24 @@ package blockhttp
 
 import (
 	"errors"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	blockcontract "go_wp/internal/module/block/contract"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	view "go_wp/pkg/view"
+	"go_wp/pkg/web"
 
 	"gorm.io/gorm"
 )
 
-func blockErrTestContext() *gin.Context {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/blocks", nil)
+func blockErrTestContext() *web.Ctx {
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/blocks", nil))
 	return c
 }
 

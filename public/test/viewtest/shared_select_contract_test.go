@@ -1,6 +1,7 @@
 package viewtest
 
 import (
+	"go_wp/pkg/web/webtest"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -8,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	ginrender "github.com/gin-gonic/gin/render"
 	jet "go_wp/pkg/view/engine"
 	"go_wp/pkg/view/engine/loaders/httpfs"
 	"go_wp/pkg/view/engine/loaders/multi"
+	"go_wp/pkg/web"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
@@ -35,7 +36,6 @@ const selectOrigin = "data-select-source-probe"
 
 func TestNavigationAndCoreFormUseSharedSelect(t *testing.T) {
 	const projectID = "68aa3641-64aa-4000-a000-000000000001"
-	gin.SetMode(gin.TestMode)
 	nav := form.FormField{Name: "target", Label: "Open link in", Value: "blank", Options: []form.FormOption{
 		{Value: "self", Label: "This tab"}, {Value: "blank", Label: "A new tab"},
 	}}
@@ -58,10 +58,10 @@ func TestNavigationAndCoreFormUseSharedSelect(t *testing.T) {
 	check := func(t *testing.T, admin ginrender.HTMLRender, components *jet.Set, marked bool) {
 		t.Run("navigation", func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			c, engine := gin.CreateTestContext(rec)
-			engine.HTMLRender = admin
-			c.Request = httptest.NewRequest(http.MethodGet, "/admin/navigations/edit", nil)
-			c.Request.Header.Set("Accept-Language", "en-US")
+			c := webtest.Context(nil, rec)
+			engine.SetRenderer(admin)
+			c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/navigations/edit", nil))
+			c.Request().Header.Set("Accept-Language", "en-US")
 			viewjet.AttachScope(c)
 			view.RenderPage(c, navhttp.NavigationEditPageTemplate, &navdto.NavigationEditPageResp{
 				Title: "导航菜单",
@@ -69,8 +69,8 @@ func TestNavigationAndCoreFormUseSharedSelect(t *testing.T) {
 					ID: "68aa3641-64aa-4000-a000-000000000002", ProjectID: projectID, Kind: "header", Title: "Guide", Path: "/guide", Target: nav.Value, UpdatedAt: "2026-11-19T12:00:00Z",
 				},
 			})
-			if len(c.Errors) != 0 || rec.Code != http.StatusOK {
-				t.Fatalf("导航编辑片段未渲染：%d %v", rec.Code, c.Errors)
+			if len(c.Errors()) != 0 || rec.Code != http.StatusOK {
+				t.Fatalf("导航编辑片段未渲染：%d %v", rec.Code, c.Errors())
 			}
 			assertSelectDOM(t, rec.Body.String(), nav, true, marked)
 		})

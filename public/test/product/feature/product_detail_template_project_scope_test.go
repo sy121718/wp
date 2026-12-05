@@ -18,7 +18,7 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -36,7 +36,7 @@ type projectScopeFixture struct {
 	instA, instB                string
 }
 
-func newProjectScopeEngine(t *testing.T) (*gin.Engine, *projectScopeFixture) {
+func newProjectScopeEngine(t *testing.T) (*web.Router, *projectScopeFixture) {
 	t.Helper()
 	base := newDetailFixture(t)
 	if base == nil {
@@ -50,13 +50,12 @@ func newProjectScopeEngine(t *testing.T) (*gin.Engine, *projectScopeFixture) {
 		t.Fatalf("第二个工程 id 与第一个相同：%s", other.ID)
 	}
 	scope := &projectScopeFixture{detailFixture: base, projectB: other.ID}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	api := producthttp.NewProductHandle(base.products, productservice.DetailTemplateDeps{
 		Templates: base.templates, Instances: base.pres, Products: base.products, Projects: base.projects,

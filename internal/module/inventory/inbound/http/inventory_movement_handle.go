@@ -3,8 +3,6 @@ package inventoryhttp
 import (
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
@@ -12,6 +10,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const inventoryMovementsPath = "/admin/inventory/movements"
@@ -20,7 +19,7 @@ const inventoryMovementsPath = "/admin/inventory/movements"
 const InventoryMovementsPageTemplate = "admin/inventory/inventory_movements.html"
 
 // InventoryMovementsPage 渲染库存流水页。
-func (h *inventoryPageHandle) InventoryMovementsPage(c *gin.Context) {
+func (h *inventoryPageHandle) InventoryMovementsPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[inventorydto.MovementPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "inventory")
@@ -34,8 +33,8 @@ func (h *inventoryPageHandle) InventoryMovementsPage(c *gin.Context) {
 	pageview.RenderPage(c, InventoryMovementsPageTemplate, data)
 }
 
-func (h *inventoryPageHandle) movementsData(c *gin.Context, query *inventorydto.MovementPageReq) (*inventorydto.InventoryPageResp, error) {
-	ctx := c.Request.Context()
+func (h *inventoryPageHandle) movementsData(c *web.Ctx, query *inventorydto.MovementPageReq) (*inventorydto.InventoryPageResp, error) {
+	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err

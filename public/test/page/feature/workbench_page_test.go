@@ -9,16 +9,15 @@ import (
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestWorkbenchPageShell(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.GET("/workbench", func(c *gin.Context) {
-		c.HTML(http.StatusOK, "workbench/layout", gin.H{
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.GET("/workbench", func(c *web.Ctx) {
+		c.HTML(http.StatusOK, "workbench/layout", map[string]any{
 			"title":      "测试页",
 			"pageId":     "p-1",
 			"isBlock":    false,

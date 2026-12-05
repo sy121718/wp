@@ -7,8 +7,6 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
@@ -18,6 +16,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // PageTranslationMissesTemplate 是内容缺译报告整页模板。
@@ -30,11 +29,11 @@ const PageTranslationMissesTemplate = "admin/page/page_translation_misses.html"
 const translationCenterPath = "/admin/translations/edit"
 
 // pageOf 读页面明细（含所属工程）。
-func (h *pagesAdminHandle) pageOf(c *gin.Context, pageID string) (*pagecontract.PageResp, error) {
+func (h *pagesAdminHandle) pageOf(c *web.Ctx, pageID string) (*pagecontract.PageResp, error) {
 	if h.pages == nil {
 		return nil, errPagesServiceMissing
 	}
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	projectID, err := h.pages.ProjectOfPage(ctx, pageID)
 	if err != nil {
 		return nil, err
@@ -66,7 +65,7 @@ func pageTranslationsBack(projectID, pageID, lang string) string {
 
 var translationBackMsg = translationMissBackMsg
 
-func (h *pagesAdminHandle) TranslationMissesPage(c *gin.Context) {
+func (h *pagesAdminHandle) TranslationMissesPage(c *web.Ctx) {
 	filter, err := binding.ParseQuery[pagedto.TranslationMissQueryReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
@@ -77,10 +76,10 @@ func (h *pagesAdminHandle) TranslationMissesPage(c *gin.Context) {
 }
 
 // translationMissFacts 解析工程并取出缺译行；工程缺失时给界面事实，不报错。
-func (h *pagesAdminHandle) translationMissFacts(c *gin.Context, projectFilter string) (string, []pagedto.TranslationMissResp, pageMsg) {
+func (h *pagesAdminHandle) translationMissFacts(c *web.Ctx, projectFilter string) (string, []pagedto.TranslationMissResp, pageMsg) {
 	projectID := strings.TrimSpace(projectFilter)
 	if projectID == "" && h.projects != nil {
-		if list, lerr := h.projects.List(c.Request.Context()); lerr == nil && len(list) == 1 {
+		if list, lerr := h.projects.List(c.Request().Context()); lerr == nil && len(list) == 1 {
 			projectID = list[0].ID
 		}
 	}
@@ -88,14 +87,14 @@ func (h *pagesAdminHandle) translationMissFacts(c *gin.Context, projectFilter st
 		return "", nil, pageMsg{Key: pageenums.MsgTrProjNeeded,
 			Fallback: "请先选择站点工程：缺译报告按工程统计"}
 	}
-	list, err := h.pages.UntranslatedPageLangs(c.Request.Context(), projectID)
+	list, err := h.pages.UntranslatedPageLangs(c.Request().Context(), projectID)
 	if err != nil {
 		return projectID, nil, pageErrMsg(c, err)
 	}
 	return projectID, list, pageMsg{}
 }
 
-func (h *pagesAdminHandle) TranslationMissCancel(c *gin.Context) {
+func (h *pagesAdminHandle) TranslationMissCancel(c *web.Ctx) {
 	req, err := binding.ParseForm[pagedto.PageLangFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
@@ -103,7 +102,7 @@ func (h *pagesAdminHandle) TranslationMissCancel(c *gin.Context) {
 	}
 	pageID := strings.TrimSpace(req.PageID)
 	lang := strings.TrimSpace(req.Lang)
-	if _, err := h.pages.ExcludePageLang(c.Request.Context(), pageID, lang); err != nil {
+	if _, err := h.pages.ExcludePageLang(c.Request().Context(), pageID, lang); err != nil {
 		translationMissJump(c, false, pageErrMsg(c, err))
 		return
 	}
@@ -111,7 +110,7 @@ func (h *pagesAdminHandle) TranslationMissCancel(c *gin.Context) {
 		Fallback: "已取消该语言：产物已下线，它也不再出现在切换器 / hreflang / sitemap 里"})
 }
 
-func (h *pagesAdminHandle) translationMissPageData(c *gin.Context, projectID string, rows []pagedto.TranslationMissResp, errFact pageMsg) *pagedto.TranslationMissPageResp {
+func (h *pagesAdminHandle) translationMissPageData(c *web.Ctx, projectID string, rows []pagedto.TranslationMissResp, errFact pageMsg) *pagedto.TranslationMissPageResp {
 	token, terr := builtin.GetCSRFToken(c)
 	if terr != nil {
 		token = ""
@@ -119,7 +118,7 @@ func (h *pagesAdminHandle) translationMissPageData(c *gin.Context, projectID str
 
 	projects := []projectdto.ProjectResp{}
 	if h.projects != nil {
-		if list, lerr := h.projects.List(c.Request.Context()); lerr == nil {
+		if list, lerr := h.projects.List(c.Request().Context()); lerr == nil {
 			projects = list
 		}
 	}
@@ -136,12 +135,12 @@ var translationMissBackKeys = []string{"project"}
 
 const pageTranslationMissPath = "/admin/page-translation-misses"
 
-func translationMissBack(c *gin.Context) string {
-	return backpath.FromRequest(c.Request.URL.Query(), pageTranslationMissPath, "/admin", "page", translationMissBackKeys...)
+func translationMissBack(c *web.Ctx) string {
+	return backpath.FromRequest(c.Request().URL.Query(), pageTranslationMissPath, "/admin", "page", translationMissBackKeys...)
 }
 
 var translationMissBackMsg = pageMsg{Key: pageenums.TranslationMissTitle, Fallback: "内容缺译报告"}
 
-func translationMissJump(c *gin.Context, ok bool, msg pageMsg) {
+func translationMissJump(c *web.Ctx, ok bool, msg pageMsg) {
 	pageJump(c, ok, msg, translationMissBack(c), translationMissBackMsg)
 }

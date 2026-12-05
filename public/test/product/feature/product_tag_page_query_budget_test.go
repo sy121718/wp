@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
 
@@ -69,7 +69,7 @@ func (l *tagQueryCounter) dump() string {
 }
 
 type tagPageFixture struct {
-	engine   *gin.Engine
+	engine   *web.Router
 	db       *gorm.DB
 	projects *projectservice.Service
 	counter  *tagQueryCounter
@@ -86,10 +86,9 @@ func newTagQueryFixture(t *testing.T) *tagPageFixture {
 	projects := projectservice.NewService(counted)
 	svc := productservice.NewService(counted, projects, masterdataservice.NewService(counted, projects), nil)
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"product:tag_create": true, "product:tag_update": true, "product:tag_delete": true,
 		})
@@ -98,8 +97,8 @@ func newTagQueryFixture(t *testing.T) *tagPageFixture {
 		})
 
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := producthttp.NewProductPageHandle(svc, svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/product-tags", pageview.UseRenderer(pageview.RenderPage), h.ProductTagsPage)
 	engine.GET("/api/product/tag/products", producthttp.NewProductHandle(svc, productservice.DetailTemplateDeps{}, nil).ListTagProducts)

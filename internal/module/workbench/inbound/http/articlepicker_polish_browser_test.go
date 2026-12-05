@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	_ "go_wp/internal/builder/extensions/articlelist"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/internal/templates"
@@ -21,6 +20,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const articlePickerInitial = "11111111-1111-4111-8111-111111111111"
@@ -84,22 +84,24 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 	requests := []*request{}
 	autoDefault := false
 	router := newInspectorRouter(t)
-	router.Use(func(c *gin.Context) { view.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	router.StaticFS("/static", assets)
-	router.GET("/favicon.ico", func(c *gin.Context) { c.Status(204) })
-	router.GET("/api/media/category/tree", func(c *gin.Context) { c.JSON(200, gin.H{"code": 200, "data": []any{}}) })
-	router.GET("/api/media/list", func(c *gin.Context) { c.JSON(200, gin.H{"code": 200, "data": gin.H{"list": []any{}, "total": 0}}) })
+	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
+	router.GET("/api/media/category/tree", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "data": []any{}}) })
+	router.GET("/api/media/list", func(c *web.Ctx) {
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
+	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	router.POST("/workbench/settings", view.HTMLFragment, projecthttp.WorkbenchSettingsPanel)
 	router.POST("/workbench/seo-score-panel", view.HTMLFragment, projecthttp.WorkbenchSeoScorePanel)
-	router.POST("/workbench/article-search", func(c *gin.Context) {
+	router.POST("/workbench/article-search", func(c *web.Ctx) {
 		type query struct {
 			Q   string   `json:"q"`
 			IDs []string `json:"ids"`
 		}
 		q, e := binding.ParseJSON[query](c)
 		if e != nil {
-			c.Status(400)
+			c.WriteHeader(400)
 			return
 		}
 		mu.Lock()
@@ -111,45 +113,45 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 		mu.Unlock()
 		select {
 		case <-r.release:
-		case <-c.Request.Context().Done():
+		case <-c.Request().Context().Done():
 			return
 		}
 		if q.Q == "error" {
-			c.JSON(503, gin.H{"code": 503, "message": "搜索暂时失败"})
+			c.JSON(503, map[string]any{"code": 503, "message": "搜索暂时失败"})
 			mu.Lock()
 			r.Done = true
 			mu.Unlock()
 			return
 		}
-		rows := []gin.H{}
+		rows := []map[string]any{}
 		if len(q.IDs) > 0 {
 			for _, id := range q.IDs {
 				title, slug := "已选旧文章标题", "original"
 				if id == articlePickerLatest {
 					title, slug = "最新搜索文章标题", "latest"
 				}
-				rows = append(rows, gin.H{"id": id, "title": title, "slug": slug})
+				rows = append(rows, map[string]any{"id": id, "title": title, "slug": slug})
 			}
 		} else if q.Q == "long" {
-			rows = append(rows, gin.H{"id": "44444444-4444-4444-8444-444444444444", "title": strings.Repeat("长标题边界", 30), "slug": "long-title"})
+			rows = append(rows, map[string]any{"id": "44444444-4444-4444-8444-444444444444", "title": strings.Repeat("长标题边界", 30), "slug": "long-title"})
 		} else if q.Q == "latest" {
-			rows = append(rows, gin.H{"id": articlePickerLatest, "title": "最新搜索文章标题", "slug": "latest"})
+			rows = append(rows, map[string]any{"id": articlePickerLatest, "title": "最新搜索文章标题", "slug": "latest"})
 		} else if q.Q != "empty" {
-			rows = append(rows, gin.H{"id": "33333333-3333-4333-8333-333333333333", "title": "默认候选文章", "slug": "default"})
+			rows = append(rows, map[string]any{"id": "33333333-3333-4333-8333-333333333333", "title": "默认候选文章", "slug": "default"})
 		}
-		c.JSON(200, gin.H{"code": 200, "data": rows})
+		c.JSON(200, map[string]any{"code": 200, "data": rows})
 		mu.Lock()
 		r.Done = true
 		mu.Unlock()
 	})
-	router.POST("/fixture/auto", func(c *gin.Context) { mu.Lock(); autoDefault = true; mu.Unlock(); c.Status(204) })
-	router.GET("/fixture/requests", func(c *gin.Context) { mu.Lock(); defer mu.Unlock(); c.JSON(200, requests) })
-	router.POST("/fixture/release/:id", func(c *gin.Context) {
+	router.POST("/fixture/auto", func(c *web.Ctx) { mu.Lock(); autoDefault = true; mu.Unlock(); c.WriteHeader(204) })
+	router.GET("/fixture/requests", func(c *web.Ctx) { mu.Lock(); defer mu.Unlock(); c.JSON(200, requests) })
+	router.POST("/fixture/release/:id", func(c *web.Ctx) {
 		id, _ := strconv.Atoi(c.Param("id"))
 		mu.Lock()
 		defer mu.Unlock()
 		if id < 1 || id > len(requests) {
-			c.Status(404)
+			c.WriteHeader(404)
 			return
 		}
 		select {
@@ -157,18 +159,18 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 		default:
 			close(requests[id-1].release)
 		}
-		c.Status(204)
+		c.WriteHeader(204)
 	})
-	router.GET("/editor", func(c *gin.Context) {
+	router.GET("/editor", func(c *web.Ctx) {
 		mu.Lock()
 		raw := append([]byte(nil), saved...)
 		v := version
 		mu.Unlock()
-		meta, _ := json.Marshal(gin.H{"pageId": "articlepicker-polish", "projectId": "proj", "version": v, "draftPath": "/published", "target": gin.H{"type": "page", "save": gin.H{"path": "/api/page/draft/save"}, "saveBody": gin.H{"versionKey": "expectedVersion"}}})
+		meta, _ := json.Marshal(map[string]any{"pageId": "articlepicker-polish", "projectId": "proj", "version": v, "draftPath": "/published", "target": map[string]any{"type": "page", "save": map[string]any{"path": "/api/page/draft/save"}, "saveBody": map[string]any{"versionKey": "expectedVersion"}}})
 		c.HTML(200, "workbench/layout.html", map[string]any{"title": "文章选择器验收", "pageId": "articlepicker-polish", "csrf_token": "test", "lang": "zh-CN", "jsVer": "test", "previewURL": "/workbench/preview?editor=1", "document": string(raw), "meta": string(meta), "schemas": string(schemaJSON), "isBlock": false, "isTemplate": false, "t": func(_, f string) string { return f }})
 	})
-	preview := func(c *gin.Context) {
-		raw := []byte(c.PostForm("draftDocument"))
+	preview := func(c *web.Ctx) {
+		raw := []byte(c.PostFormValue("draftDocument"))
 		if len(raw) == 0 {
 			mu.Lock()
 			raw = append([]byte(nil), saved...)
@@ -179,18 +181,18 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 			c.String(422, "%s", e)
 			return
 		}
-		c.Data(200, "text/html; charset=utf-8", []byte(injectEditorBridge(markup, func(_, f string) string { return f })))
+		c.Bytes(200, "text/html; charset=utf-8", []byte(injectEditorBridge(markup, func(_, f string) string { return f })))
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
-	router.POST("/api/page/draft/save", func(c *gin.Context) {
+	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		type input struct {
 			DraftDocument   json.RawMessage `json:"draftDocument"`
 			ExpectedVersion int             `json:"expectedVersion"`
 		}
 		req, e := binding.ParseJSON[input](c)
 		if e != nil {
-			c.Status(400)
+			c.WriteHeader(400)
 			return
 		}
 		p, e := builder.ParsePage(req.DraftDocument)
@@ -204,17 +206,17 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 		mu.Lock()
 		defer mu.Unlock()
 		if req.ExpectedVersion != version {
-			c.Status(409)
+			c.WriteHeader(409)
 			return
 		}
 		saved = append([]byte(nil), req.DraftDocument...)
 		version++
-		c.JSON(200, gin.H{"code": 200, "data": gin.H{"draftVersion": version}})
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": version}})
 	})
 	dir := t.TempDir()
 	store := &publish.LocalStore{Root: dir}
 	active := &publish.LocalPublicationStore{ActiveRoot: filepath.Join(dir, "public", "active")}
-	router.POST("/fixture/publish", func(c *gin.Context) {
+	router.POST("/fixture/publish", func(c *web.Ctx) {
 		mu.Lock()
 		raw := append([]byte(nil), saved...)
 		mu.Unlock()
@@ -236,15 +238,15 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 			c.String(500, "%s", e)
 			return
 		}
-		c.Status(204)
+		c.WriteHeader(204)
 	})
-	router.GET("/published", func(c *gin.Context) {
+	router.GET("/published", func(c *web.Ctx) {
 		artifact, _, e := active.ActiveArtifact(store, "/published")
 		if e != nil {
 			c.String(404, "%s", e)
 			return
 		}
-		c.Data(200, "text/html; charset=utf-8", artifact.Entries["index.html"])
+		c.Bytes(200, "text/html; charset=utf-8", artifact.Entries["index.html"])
 	})
 	server := httptest.NewServer(router)
 	defer server.Close()

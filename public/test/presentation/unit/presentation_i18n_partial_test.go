@@ -106,7 +106,7 @@ func TestPresentationMultiLangPartialFailureNeverClaimsUnpublished(t *testing.T)
 	f.createTemplate(t)
 
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "i18n-partial-shirt",
+		ProjectID: f.projectID, EntityType: "article", Slug: "i18n-partial-shirt",
 		Data: map[string]any{"title": "多语言批次衬衫", "excerpt": "摘要"},
 	})
 	if err != nil {
@@ -263,7 +263,7 @@ func TestPresentationMultiLangRebuildIdempotent(t *testing.T) {
 	f.createTemplate(t)
 
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "i18n-idempotent-shirt",
+		ProjectID: f.projectID, EntityType: "article", Slug: "i18n-idempotent-shirt",
 		Data: map[string]any{"title": "幂等衬衫", "excerpt": "摘要"},
 	})
 	if err != nil {

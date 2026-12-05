@@ -10,14 +10,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type articleUpdateContentStub struct {
@@ -39,18 +38,17 @@ func (s *articleUpdateContentStub) Update(_ context.Context, req *contentdto.Upd
 	return s.item, s.updateErr
 }
 
-func articleUpdateTestEngine(s *articleUpdateContentStub) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	e := gin.New()
-	e.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+func articleUpdateTestEngine(s *articleUpdateContentStub) *web.Router {
+	e := web.New(nil)
+	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	e.POST("/admin/articles/update", pageview.HTMLFragment, (&articlePageHandle{contents: s}).ArticleUpdate)
 	return e
 }
 
-func articleUpdatePost(e *gin.Engine, form url.Values) *httptest.ResponseRecorder {
+func articleUpdatePost(e *web.Router, form url.Values) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, "/admin/articles/update", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()

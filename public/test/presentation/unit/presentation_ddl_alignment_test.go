@@ -46,7 +46,7 @@ func TestCreateInstancePersistsRealColumns(t *testing.T) {
 	ctx := context.Background()
 	f.createTemplate(t)
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "ddl-shirt", Data: map[string]any{"title": "DDL 衬衫"},
+		ProjectID: f.projectID, EntityType: "article", Slug: "ddl-shirt", Data: map[string]any{"title": "DDL 衬衫"},
 	})
 	if err != nil {
 		t.Fatalf("创建内容实体失败: %v", err)
@@ -145,13 +145,13 @@ func TestContentChangeAutoRebuildAndPublish(t *testing.T) {
 
 	f.createTemplate(t)
 	entityA, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "auto-a", Data: map[string]any{"title": "自动发布 A"},
+		ProjectID: f.projectID, EntityType: "article", Slug: "auto-a", Data: map[string]any{"title": "自动发布 A"},
 	})
 	if err != nil {
 		t.Fatalf("创建实体 A 失败: %v", err)
 	}
 	entityB, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "auto-b", Data: map[string]any{"title": "自动发布 B"},
+		ProjectID: f.projectID, EntityType: "article", Slug: "auto-b", Data: map[string]any{"title": "自动发布 B"},
 	})
 	if err != nil {
 		t.Fatalf("创建实体 B 失败: %v", err)
@@ -191,7 +191,7 @@ func TestContentChangeAutoRebuildAndPublish(t *testing.T) {
 	time.Sleep(5 * time.Millisecond)
 
 	if _, err = f.content.Update(ctx, &contentdto.UpdateReq{
-		ProjectID: f.projectID,ID: entityA.ID, Data: map[string]any{"title": "自动发布 A v2"},
+		ProjectID: f.projectID, ID: entityA.ID, Data: map[string]any{"title": "自动发布 A v2"},
 	}); err != nil {
 		t.Fatalf("更新实体 A 失败: %v", err)
 	}
@@ -234,7 +234,7 @@ func TestDeleteInstanceCascadesOnRealDDL(t *testing.T) {
 	ctx := context.Background()
 	f.createTemplate(t)
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "del-shirt", Data: map[string]any{"title": "删除衬衫"},
+		ProjectID: f.projectID, EntityType: "article", Slug: "del-shirt", Data: map[string]any{"title": "删除衬衫"},
 	})
 	if err != nil {
 		t.Fatalf("创建内容实体失败: %v", err)

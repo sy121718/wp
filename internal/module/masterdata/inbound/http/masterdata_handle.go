@@ -5,8 +5,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdatadto "go_wp/internal/module/masterdata/dto"
@@ -19,6 +17,7 @@ import (
 	"go_wp/pkg/reqparams"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -43,13 +42,13 @@ type Handle struct {
 // NewHandle 构造主数据数据接口控制器。
 func NewHandle(svc masterdatacontract.MasterDataService) *Handle { return &Handle{svc: svc} }
 
-func (h *Handle) ListChanges(c *gin.Context) {
+func (h *Handle) ListChanges(c *web.Ctx) {
 	req, err := binding.ParseQuery[masterdatadto.ListChangeReq](c)
 	if err != nil {
 		pageview.FailParam(c, "masterdata")
 		return
 	}
-	list, err := h.svc.ListChanges(c.Request.Context(), req)
+	list, err := h.svc.ListChanges(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "masterdata", err)
 		return
@@ -57,27 +56,27 @@ func (h *Handle) ListChanges(c *gin.Context) {
 	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, list)
 }
 
-func (h *Handle) CountChanges(c *gin.Context) {
+func (h *Handle) CountChanges(c *web.Ctx) {
 	req, err := binding.ParseQuery[masterdatadto.ListChangeReq](c)
 	if err != nil {
 		pageview.FailParam(c, "masterdata")
 		return
 	}
-	total, err := h.svc.CountChanges(c.Request.Context(), req)
+	total, err := h.svc.CountChanges(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "masterdata", err)
 		return
 	}
-	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, gin.H{"total": total})
+	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, map[string]any{"total": total})
 }
 
-func (h *Handle) ListEntities(c *gin.Context) {
+func (h *Handle) ListEntities(c *web.Ctx) {
 	req, err := binding.ParseQuery[masterdatadto.ListEntityReq](c)
 	if err != nil {
 		pageview.FailParam(c, "masterdata")
 		return
 	}
-	list, err := h.svc.ListEntities(c.Request.Context(), req)
+	list, err := h.svc.ListEntities(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "masterdata", err)
 		return
@@ -85,13 +84,13 @@ func (h *Handle) ListEntities(c *gin.Context) {
 	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, list)
 }
 
-func (h *Handle) EntityTimeline(c *gin.Context) {
+func (h *Handle) EntityTimeline(c *web.Ctx) {
 	req, err := binding.ParseQuery[masterdatadto.EntityTimelineReq](c)
 	if err != nil {
 		pageview.FailParam(c, "masterdata")
 		return
 	}
-	res, err := h.svc.EntityTimeline(c.Request.Context(), req)
+	res, err := h.svc.EntityTimeline(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "masterdata", err)
 		return
@@ -146,14 +145,14 @@ func masterDataEntityValues(f masterdatadto.ChangesFilter, projectID, entityType
 }
 
 // MasterDataChangesPage 渲染变更记录页。
-func (h *masterDataChangePageHandle) MasterDataChangesPage(c *gin.Context) {
+func (h *masterDataChangePageHandle) MasterDataChangesPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[masterdatadto.ChangesPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "masterdata")
 		return
 	}
 
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 
 	loadFailed := err != nil
@@ -287,7 +286,7 @@ var masterDataFacingTexts = map[string]string{
 	masterdataenums.ErrTimeRangeInvalid:  "时间范围不合法：起始时间不能晚于结束时间。",
 }
 
-func masterDataErrText(c *gin.Context, err error) string {
+func masterDataErrText(c *web.Ctx, err error) string {
 	if err == nil {
 		return ""
 	}

@@ -4,8 +4,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	correctioncontract "go_wp/internal/module/correction/contract"
@@ -13,6 +11,7 @@ import (
 	correctionservice "go_wp/internal/module/correction/service"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // CorrectionDeps 是 correction 模块的装配依赖。
@@ -51,7 +50,7 @@ type correctionHandle struct{ svc correctioncontract.Service }
 
 // Apply 执行一次更正：平行数组 fieldKey / fieldValue 由 DTO 收成 changes，
 // 白名单由 service 按 DocSpec 校验；控制器只绑定 → 调 service → 出口。
-func (h *correctionHandle) Apply(c *gin.Context) {
+func (h *correctionHandle) Apply(c *web.Ctx) {
 	form, err := binding.ParseForm[correctiondto.CorrectForm](c)
 	if err != nil {
 		pageview.FailParam(c, "correction")
@@ -63,13 +62,13 @@ func (h *correctionHandle) Apply(c *gin.Context) {
 		Changes: form.Changes(), AttachmentIDs: form.AttachmentIDs,
 		OperatorID: operatorIDOf(c), OperatorName: builtin.OperatorName(c),
 	}
-	if _, cerr := h.svc.Correct(c.Request.Context(), req); cerr != nil {
+	if _, cerr := h.svc.Correct(c.Request().Context(), req); cerr != nil {
 		pageview.FailScene(c, "correction", cerr)
 		return
 	}
 	pageview.Success(c)
 }
 
-func operatorIDOf(c *gin.Context) string {
+func operatorIDOf(c *web.Ctx) string {
 	return strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
 }

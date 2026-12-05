@@ -7,10 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/routers"
 	"go_wp/pkg/database"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -21,7 +20,7 @@ func TestAssembledRouteProtocols(t *testing.T) {
 	t.Chdir(t.TempDir())
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath: cfg, GinMode: gin.ReleaseMode, InitComponents: true,
-		RouteRegistrar: func(e *gin.Engine) {
+		RouteRegistrar: func(e *web.Router) {
 			ctx, cancel := context.WithCancel(t.Context())
 			cancel()
 			routers.StartAssembly(ctx, e, nil).Stop()

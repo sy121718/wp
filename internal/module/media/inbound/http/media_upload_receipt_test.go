@@ -9,13 +9,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
 	mediaenums "go_wp/internal/module/media/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/jsonx"
+	"go_wp/pkg/web"
 )
 
 // uploadReceiptMedia 是最小上传桩：成功给出带 id 的附件，失败原样透出错误。
@@ -53,7 +52,7 @@ func postUploadReceipt(t *testing.T, svc mediacontract.MediaService, withFile bo
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}
-	router := gin.New()
+	router := web.New(nil)
 	router.POST("/api/media/upload", NewHandle(svc).Upload)
 	req := httptest.NewRequest(http.MethodPost, "/api/media/upload", &body)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
@@ -69,7 +68,6 @@ func postUploadReceipt(t *testing.T, svc mediacontract.MediaService, withFile bo
 // TestMediaUploadSuccessReceipt 钉住前端 media-admin.js 的成功契约：
 // HTTP 200 + JSON code=200 + data.id 非空，三者缺一都不算上传成功。
 func TestMediaUploadSuccessReceipt(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	svc := &uploadReceiptMedia{resp: &mediadto.AttachmentResp{ID: 731, FileName: "receipt.png", URL: "/media/receipt.png"}}
 	rec, receipt := postUploadReceipt(t, svc, true)
 	if rec.Code != http.StatusOK {
@@ -89,7 +87,6 @@ func TestMediaUploadSuccessReceipt(t *testing.T) {
 // TestMediaUploadFailureReceipt 钉住失败路径：既不回 HTTP 200，也不回成功 code，
 // 更不得携带 data.id —— 前端据此显示「上传失败」而不是「上传完成」。
 func TestMediaUploadFailureReceipt(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	for _, tc := range []struct {
 		name     string
 		svc      mediacontract.MediaService

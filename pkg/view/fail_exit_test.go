@@ -7,17 +7,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 )
 
 // 页面失败只有一条出口：统一 JSON 失败，且状态码取自错误声明。
 // 这条围栏盯的是「FailScene 别退回 ErrorAuto + 手算状态」——
 // 两条路一旦分叉，页面失败的 400/404 与接口失败就会不一致。
 func TestFailSceneGoesThroughSingleJSONExit(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 
 	cases := []struct {
 		name string
@@ -31,10 +29,10 @@ func TestFailSceneGoesThroughSingleJSONExit(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			engine := gin.New()
-			engine.GET("/", UseRenderer(func(c *gin.Context, tpl string, data any) {
+			engine := web.New(nil)
+			engine.GET("/", UseRenderer(func(c *web.Ctx, tpl string, data any) {
 				t.Fatal("失败路径不得进入模板渲染器（没有失败页）")
-			}), func(c *gin.Context) { FailScene(c, "product", tc.err) })
+			}), func(c *web.Ctx) { FailScene(c, "product", tc.err) })
 
 			rec := httptest.NewRecorder()
 			engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
@@ -55,9 +53,8 @@ func TestFailSceneGoesThroughSingleJSONExit(t *testing.T) {
 
 // 字节流已写 body 后返回 ErrHandled：出口不得再写一次 JSON 覆盖它。
 func TestFailSceneIgnoresErrHandled(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.GET("/", func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.GET("/", func(c *web.Ctx) {
 		c.String(http.StatusOK, "字节流正文")
 		FailScene(c, "presentation", response.ErrHandled)
 	})

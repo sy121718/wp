@@ -12,8 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -29,6 +27,7 @@ import (
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	"go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type workbenchPageStub struct {
@@ -53,12 +52,11 @@ func (s *workbenchPageStub) Detail(_ context.Context, _ *pagedto.DetailReq) (*pa
 	return s.page, nil
 }
 
-func newWorkbenchDocumentRouter(t *testing.T, path string, handler gin.HandlerFunc) *gin.Engine {
+func newWorkbenchDocumentRouter(t *testing.T, path string, handler web.Middleware) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := web.New(nil)
 	jet.InstallRenderScope()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(view.FailureMiddleware(view.RenderFailure))
 	router.GET(path, view.HTMLPage, handler)
 	return router
@@ -460,11 +458,10 @@ func TestComponentSchemasReturnsIndependentCopy(t *testing.T) {
 	}
 }
 
-func newWorkbenchErrorProbeRouter(t *testing.T, handler gin.HandlerFunc) *gin.Engine {
+func newWorkbenchErrorProbeRouter(t *testing.T, handler web.Middleware) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.GET("/probe", handler)
 	return router
 }
@@ -496,7 +493,7 @@ func TestWorkbenchErrorKeysRenderJSONWithoutLeak(t *testing.T) {
 
 	for _, key := range keys {
 		t.Run(key, func(t *testing.T) {
-			router := newWorkbenchErrorProbeRouter(t, func(c *gin.Context) {
+			router := newWorkbenchErrorProbeRouter(t, func(c *web.Ctx) {
 				response.ErrorWithMessage(c, http.StatusInternalServerError, key)
 			})
 			rec := httptest.NewRecorder()
@@ -522,7 +519,7 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 		want []string
 	}{
 		{
-			"func (h *Handle) workbenchBlock(c *gin.Context, blockID, returnURL string) {",
+			"func (h *Handle) workbenchBlock(c *web.Ctx, blockID, returnURL string) {",
 			[]string{
 				"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrBlockNotFound))",
 				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrBlockEncodeFailed))",
@@ -531,7 +528,7 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 			},
 		},
 		{
-			"func (h *Handle) workbenchTemplate(c *gin.Context, templateID, rawEntityType, rawEntityID, rawProjectID string) {",
+			"func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEntityID, rawProjectID string) {",
 			[]string{
 				"pageview.FailStatus(c, http.StatusServiceUnavailable, \"workbench\", facing.New(workbenchenums.ErrContentTemplateEditNotAssembled))",
 				"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrTemplateNotFound))",
@@ -542,7 +539,7 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 			},
 		},
 		{
-			"func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string) {",
+			"func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {",
 			[]string{
 				"pageview.FailStatus(c, http.StatusServiceUnavailable, \"workbench\", facing.New(workbenchenums.ErrInstanceEditNotAssembled))",
 				"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrInstanceNotFound))",
@@ -568,7 +565,7 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 	}
 
 	for _, sig := range []string{
-		"func (h *Handle) previewTemplateTarget(c *gin.Context, templateID, projectID string) (tpl *contenttemplatedto.TemplateResp, ok bool) {",
+		"func (h *Handle) previewTemplateTarget(c *web.Ctx, templateID, projectID string) (tpl *contenttemplatedto.TemplateResp, ok bool) {",
 	} {
 		body := goFuncBodyForShape(t, code, sig)
 		for _, banned := range []string{"c.String(", "c.HTML("} {

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 )
 
 type redirectListFailStub struct {
@@ -24,11 +24,10 @@ func (s *redirectListFailStub) ListRedirects(_ context.Context, _ *pagedto.Redir
 }
 
 func TestRedirectPageLoadFailureReturnsJSON(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	rawErr := errors.New(`pq: relation "page_redirect" does not exist`)
 
-	router := gin.New()
-	router.HTMLRender = newPageErrTestRender(t)
+	router := web.New(nil)
+	router.SetRenderer(newPageErrTestRender(t))
 	router.GET("/api/page/redirect", NewHandle(&redirectListFailStub{err: rawErr}).RedirectPage)
 
 	rec := httptest.NewRecorder()

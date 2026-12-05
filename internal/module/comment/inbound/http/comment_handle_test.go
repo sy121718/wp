@@ -10,6 +10,7 @@ import (
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -17,7 +18,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type reviewHTTPStub struct {
@@ -48,10 +49,9 @@ func TestCommentReviewHTMLReceipt(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			stub := &reviewHTTPStub{result: &commentdto.ReviewResp{Affected: tc.affected, Status: tc.status}}
-			gin.SetMode(gin.TestMode)
-			r := gin.New()
-			r.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-			r.Use(func(c *gin.Context) { text.AttachScope(c); c.Set("user_id", int64(17)); c.Next() })
+			r := web.New(nil)
+			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(17)); c.Next() })
 			r.POST("/api/comment/review", NewHandle(stub).Review)
 			form := url.Values{"projectId": {"p-1"}, "ids": {"12", "13"}, "status": {tc.status}}
 			req := httptest.NewRequest(http.MethodPost, "/api/comment/review", strings.NewReader(form.Encode()))
@@ -87,9 +87,9 @@ func TestCommentReviewRejectsInvalidForm(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			c, _ := gin.CreateTestContext(rec)
-			c.Request = httptest.NewRequest("POST", "/api/comment/review", strings.NewReader(tc.form.Encode()))
-			c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			c := webtest.Context(nil, rec)
+			c.SetRequest(httptest.NewRequest("POST", "/api/comment/review", strings.NewReader(tc.form.Encode())))
+			c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			NewHandle(svc).Review(c)
 			if rec.Code != 400 {
 				t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
@@ -99,12 +99,11 @@ func TestCommentReviewRejectsInvalidForm(t *testing.T) {
 }
 
 func TestCommentReviewHidesInternalError(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	r.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	r := web.New(nil)
+	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	r.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	r.POST("/api/comment/review", pageview.HTMLFragment, NewHandle(&reviewHTTPStub{failure: errors.New("pq: secret_relation SQLSTATE")}).Review)
 	form := url.Values{"ids": {"1"}, "status": {"approved"}}
 	req := httptest.NewRequest("POST", "/api/comment/review", strings.NewReader(form.Encode()))

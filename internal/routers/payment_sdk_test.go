@@ -6,15 +6,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/middleware"
+	"go_wp/pkg/web"
 )
 
 func TestPaymentSDKPolicyOnlyAppliesToVisitorResponse(t *testing.T) {
-	router := gin.New()
+	router := web.New(nil)
 	router.Use(middleware.SecurityHeadersMiddleware())
-	handler := func(c *gin.Context) { c.Status(http.StatusOK) }
+	handler := func(c *web.Ctx) { c.WriteHeader(http.StatusOK) }
 	router.GET("/", allowVisitorPaymentSDK, handler)
 	router.GET("/admin", handler)
 

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	contentcontract "go_wp/internal/module/content/contract"
@@ -23,7 +23,7 @@ import (
 
 // newArticlePagingEnv 建库 + 一个工程：contents 是工程隔离表，
 // 列表与写入口都必须带 projectId，测试不做「不限工程」的假设。
-func newArticlePagingEnv(t *testing.T) (*gin.Engine, *gorm.DB, contentcontract.ContentService, string) {
+func newArticlePagingEnv(t *testing.T) (*web.Router, *gorm.DB, contentcontract.ContentService, string) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	if db == nil {
@@ -32,11 +32,10 @@ func newArticlePagingEnv(t *testing.T) (*gin.Engine, *gorm.DB, contentcontract.C
 	projectID := uuid.NewString()
 	support.SeedProjectRow(t, db, projectID, "文章列表站点")
 	svc := contentservice.NewService(db, nil, nil)
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	page := contenthttp.NewArticlePageHandle(svc, nil, nil, nil, nil)
 	engine.GET("/admin/articles", pageview.Slot(contenthttp.ArticlesPageTemplate, pageview.RenderPage), page.ArticlesPage)
 	return engine, db, svc, projectID
@@ -63,7 +62,7 @@ func seedArticles(t *testing.T, db *gorm.DB, projectID string, n int) {
 	}
 }
 
-func articlePageBody(t *testing.T, engine *gin.Engine, projectID, query string) string {
+func articlePageBody(t *testing.T, engine *web.Router, projectID, query string) string {
 	t.Helper()
 	target := "/admin/articles?projectId=" + projectID
 	if query != "" {

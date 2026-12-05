@@ -10,13 +10,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -53,13 +52,12 @@ func TestSaveSiteSettingsMarksStaleOnlyWhenChanged(t *testing.T) {
 			"name":        {project.Name},
 			"headScripts": {headScripts},
 		}
-		gin.SetMode(gin.TestMode)
-		engine := gin.New()
+		engine := web.New(nil)
 
-		engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+		engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 		// 与生产装配一致：请求级取词作用域与统一成功出口由应用装一次。
 		engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-		engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+		engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 		engine.POST("/admin/settings/save", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), h.SaveSiteSettings)
 		req := httptest.NewRequest(http.MethodPost, "/admin/settings/save", strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

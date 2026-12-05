@@ -3,6 +3,7 @@ package workbenchhttp
 import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web/webtest"
 	"go_wp/public/lang"
 	"net/http"
 	"net/http/httptest"
@@ -10,9 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	workbenchenums "go_wp/internal/module/workbench/enums"
+	"go_wp/pkg/web"
 )
 
 func internalErrorZhText(t *testing.T) string {
@@ -29,11 +29,10 @@ func internalErrorZhText(t *testing.T) string {
 	return entry.Value
 }
 
-func internalErrorContext() (*gin.Context, *httptest.ResponseRecorder) {
-	gin.SetMode(gin.TestMode)
+func internalErrorContext() (*web.Ctx, *httptest.ResponseRecorder) {
 	rec := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(rec)
-	c.Request = httptest.NewRequest(http.MethodPost, "/workbench/inspector?lang=zh-CN", nil)
+	c := webtest.Context(nil, rec)
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/workbench/inspector?lang=zh-CN", nil))
 	return c, rec
 }
 
@@ -88,9 +87,8 @@ func TestInspectorHandleInternalErrorExitsAreControlled(t *testing.T) {
 }
 
 func TestInstanceSaveNotAssembledReturnsJSON(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	handle := &Handle{}
-	router := gin.New()
+	router := web.New(nil)
 	router.POST("/workbench/instance/save", handle.InstanceSave)
 
 	recorder := httptest.NewRecorder()

@@ -3,10 +3,9 @@ package inventoryhttp
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
+	"go_wp/pkg/web"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorymcp "go_wp/internal/module/inventory/inbound/mcp"
@@ -157,7 +156,7 @@ func (m *InventoryModule) Setup() {
 }
 
 // setupInventoryPages 挂库存后台页面；它只由 Setup 调用。
-func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.InventoryService,
+func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryService,
 	project projectcontract.ProjectLister, products productcontract.VariantOptionsReader) {
 	if pages == nil {
 		return
@@ -219,7 +218,7 @@ func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.Inventory
 
 // setupInventoryTransferPages 挂调拨与批量导入页面。
 // 拆出来只为让两个装配函数都留在控制器方法长度上限内；装配语义与主函数一致。
-func setupInventoryTransferPages(pages *gin.RouterGroup, svc inventorycontract.InventoryService,
+func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.InventoryService,
 	project projectcontract.ProjectLister, inventoryPages *inventoryPageHandle) {
 	transferPages := NewInventoryTransferPageHandle(svc, project, inventoryPages.listWarehouses)
 	skuPages := &skuCatalogHandle{svc: svc, projects: project}

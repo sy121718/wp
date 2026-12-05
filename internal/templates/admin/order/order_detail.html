@@ -12,7 +12,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{t("ordDtlHeading", "订单详情")}}{{if .Order}} <code>{{.Order.Head.OrderNo}}</code>{{end}}</h1>
-                {{if .Order}}{{badge(.Order.Head.StatusTone, statusLabel(.Order.Head.Status))}}{{end}}
+                {{if .Order}}{{enumBadge("orderStatus", .Order.Head.Status, statusLabel(.Order.Head.Status))}}{{end}}
             </div>
         </div>
         <div class="page-actions">

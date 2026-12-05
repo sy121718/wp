@@ -4,14 +4,14 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func ListQuery(c *gin.Context, keys ...string) string {
-	if c == nil || c.Request == nil || c.Request.URL == nil {
+func ListQuery(c *web.Ctx, keys ...string) string {
+	if c == nil || c.Request() == nil || c.Request().URL == nil {
 		return ""
 	}
-	in := c.Request.URL.Query()
+	in := c.Request().URL.Query()
 	out := url.Values{}
 	for _, k := range keys {
 		if v := strings.TrimSpace(in.Get(k)); v != "" {

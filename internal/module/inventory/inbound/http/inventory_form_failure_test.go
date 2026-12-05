@@ -9,22 +9,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // inventoryFormEngine 复刻生产接线：失败中间件、请求取词与 HTML 渲染都必须在场。
-func inventoryFormEngine(handler gin.HandlerFunc) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	r.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+func inventoryFormEngine(handler web.Middleware) *web.Router {
+	r := web.New(nil)
+	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	r.Use(func(c *gin.Context) {
+	r.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
 	})
@@ -36,7 +35,7 @@ func inventoryFormEngine(handler gin.HandlerFunc) *gin.Engine {
 func TestInventoryDrawerFailureReturnsHTMLFragment(t *testing.T) {
 	tests := []struct {
 		name   string
-		fail   func(c *gin.Context, err error)
+		fail   func(c *web.Ctx, err error)
 		err    error
 		status int
 	}{
@@ -56,7 +55,7 @@ func TestInventoryDrawerFailureReturnsHTMLFragment(t *testing.T) {
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPost, "/admin/inventory/form", strings.NewReader(url.Values{"projectId": {"p1"}}.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			engine := inventoryFormEngine(func(c *gin.Context) { tt.fail(c, tt.err) })
+			engine := inventoryFormEngine(func(c *web.Ctx) { tt.fail(c, tt.err) })
 			engine.ServeHTTP(rec, req)
 
 			if rec.Code != tt.status {

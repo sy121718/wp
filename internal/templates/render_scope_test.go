@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	jet "go_wp/pkg/view/engine"
+	"go_wp/pkg/web"
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
@@ -36,9 +36,8 @@ func injectProbeWords(t *testing.T) {
 }
 
 // newScopeEngine 按生产接线搭引擎：mid 里同时挂取词上下文与失败出口。
-func newScopeEngine(t *testing.T, files map[string]string, register func(engine *gin.Engine)) *gin.Engine {
+func newScopeEngine(t *testing.T, files map[string]string, register func(engine *web.Router)) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 
 	loader := jet.NewInMemLoader()
 	for name, src := range files {
@@ -47,12 +46,12 @@ func newScopeEngine(t *testing.T, files map[string]string, register func(engine 
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
 	templates.InjectGlobalsForTest(set)
 
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRenderWithSet(set)
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRenderWithSet(set))
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
 		response.ErrorStatusAuto(c, "template", err)
 	}))
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
 	})
@@ -61,7 +60,7 @@ func newScopeEngine(t *testing.T, files map[string]string, register func(engine 
 	return engine
 }
 
-func getWithLang(engine *gin.Engine, path, lang string) *httptest.ResponseRecorder {
+func getWithLang(engine *web.Router, path, lang string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	req.Header.Set("Accept-Language", lang)
 	rec := httptest.NewRecorder()
@@ -80,8 +79,8 @@ func TestLanguageIsolatedPerRequestThroughRealWiring(t *testing.T) {
 	engine := newScopeEngine(t, map[string]string{
 		// include 传 struct：同时验证「struct 也能取词」这条在本批成立。
 		"page.html": `[{{t("probe.title", "兜底")}}|{{t("probe.count", "共 %s 条", .Args)}}]`,
-	}, func(engine *gin.Engine) {
-		engine.GET("/page", func(c *gin.Context) {
+	}, func(engine *web.Router) {
+		engine.GET("/page", func(c *web.Ctx) {
 			type payload struct{ Args []string }
 			c.HTML(http.StatusOK, "page.html", payload{Args: []string{"3"}})
 		})
@@ -131,8 +130,8 @@ func TestLanguageSwitchesAcrossRequestsOnSameSet(t *testing.T) {
 
 	engine := newScopeEngine(t, map[string]string{
 		"page.html": `{{t("probe.title", "兜底")}}`,
-	}, func(engine *gin.Engine) {
-		engine.GET("/page", func(c *gin.Context) {
+	}, func(engine *web.Router) {
+		engine.GET("/page", func(c *web.Ctx) {
 			c.HTML(http.StatusOK, "page.html", map[string]any{})
 		})
 	})
@@ -154,8 +153,8 @@ func TestLanguageComesFromCookieNotOnlyHeader(t *testing.T) {
 
 	engine := newScopeEngine(t, map[string]string{
 		"page.html": `{{t("probe.title", "兜底")}}`,
-	}, func(engine *gin.Engine) {
-		engine.GET("/page", func(c *gin.Context) {
+	}, func(engine *web.Router) {
+		engine.GET("/page", func(c *web.Ctx) {
 			c.HTML(http.StatusOK, "page.html", map[string]any{})
 		})
 	})
@@ -180,12 +179,12 @@ func TestIncludeStructGetsTranslateFuncsThroughRealWiring(t *testing.T) {
 		"row.html":   `[{{t("probe.title", "兜底")}}|{{t("probe.count", "共 %s 条", .Args)}}]`,
 		"deep1.html": `{{include "deep2" .}}`,
 		"deep2.html": `{{include "row" .}}`,
-	}, func(engine *gin.Engine) {
+	}, func(engine *web.Router) {
 		type row struct{ Args []string }
-		engine.GET("/struct", func(c *gin.Context) {
+		engine.GET("/struct", func(c *web.Ctx) {
 			c.HTML(http.StatusOK, "page.html", map[string]any{"Row": row{Args: []string{"7"}}})
 		})
-		engine.GET("/deep", func(c *gin.Context) {
+		engine.GET("/deep", func(c *web.Ctx) {
 			c.HTML(http.StatusOK, "deep1.html", row{Args: []string{"7"}})
 		})
 	})
@@ -202,15 +201,14 @@ func TestIncludeStructGetsTranslateFuncsThroughRealWiring(t *testing.T) {
 // 证明上面几条通过的原因确实是这条接线，而不是别处兜了底。
 func TestWithoutAttachScopeTranslateFallsBack(t *testing.T) {
 	injectProbeWords(t)
-	gin.SetMode(gin.TestMode)
 
 	loader := jet.NewInMemLoader()
 	loader.Set("page.html", `[{{t("probe.title", "兜底")}}]`)
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
 
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRenderWithSet(set)
-	engine.GET("/page", func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRenderWithSet(set))
+	engine.GET("/page", func(c *web.Ctx) {
 		c.HTML(http.StatusOK, "page.html", map[string]any{})
 	})
 

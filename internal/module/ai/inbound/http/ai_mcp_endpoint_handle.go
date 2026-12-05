@@ -8,8 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
@@ -21,6 +19,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/mcp"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -91,9 +90,9 @@ func (e *McpEndpoint) enabled(ctx context.Context) bool {
 }
 
 // Handle 接收 JSON-RPC 报文并在鉴权通过后分发到登记的工具。
-func (e *McpEndpoint) Handle(c *gin.Context) {
-	if !e.enabled(c.Request.Context()) {
-		c.Status(http.StatusNotFound)
+func (e *McpEndpoint) Handle(c *web.Ctx) {
+	if !e.enabled(c.Request().Context()) {
+		c.WriteHeader(http.StatusNotFound)
 		return
 	}
 	identity, ok := e.accept(c)
@@ -104,23 +103,23 @@ func (e *McpEndpoint) Handle(c *gin.Context) {
 }
 
 // accept 完成访问令牌鉴权与工具注册表检查；失败时已写出对应出口。
-func (e *McpEndpoint) accept(c *gin.Context) (*aiservice.TokenIdentity, bool) {
+func (e *McpEndpoint) accept(c *web.Ctx) (*aiservice.TokenIdentity, bool) {
 	identity, err := e.authenticate(c)
 	if err != nil {
-		c.Header("WWW-Authenticate", "Bearer")
-		c.JSON(http.StatusUnauthorized, gin.H{"error": response.MsgText(c, facing.Msg{Key: aienums.MsgMcpTokenInvalid, Fallback: "访问令牌无效"})})
+		c.SetHeader("WWW-Authenticate", "Bearer")
+		c.JSON(http.StatusUnauthorized, map[string]any{"error": response.MsgText(c, facing.Msg{Key: aienums.MsgMcpTokenInvalid, Fallback: "访问令牌无效"})})
 		return nil, false
 	}
 	if e.registry == nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": response.MsgText(c, facing.Msg{Key: aienums.MsgMcpToolRunFailed, Fallback: "工具执行失败"})})
+		c.JSON(http.StatusServiceUnavailable, map[string]any{"error": response.MsgText(c, facing.Msg{Key: aienums.MsgMcpToolRunFailed, Fallback: "工具执行失败"})})
 		return identity, false
 	}
 	return identity, true
 }
 
 // serveRPC 读取受大小限制的 JSON-RPC 报文并分发到对应方法。
-func (e *McpEndpoint) serveRPC(c *gin.Context, identity *aiservice.TokenIdentity) {
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, mcpMaxBodyBytes)
+func (e *McpEndpoint) serveRPC(c *web.Ctx, identity *aiservice.TokenIdentity) {
+	c.Request().Body = http.MaxBytesReader(c.Writer(), c.Request().Body, mcpMaxBodyBytes)
 	req, err := binding.ParseJSON[aidto.RPCRequest](c)
 	if err != nil {
 		writeRPCError(c, nil, rpcParseError, "请求不是合法的 JSON-RPC 报文")
@@ -135,29 +134,29 @@ func (e *McpEndpoint) serveRPC(c *gin.Context, identity *aiservice.TokenIdentity
 
 	switch req.Method {
 	case "initialize":
-		writeRPCResult(c, req.ID, gin.H{
+		writeRPCResult(c, req.ID, map[string]any{
 			"protocolVersion": mcpProtocolVersion,
-			"capabilities":    gin.H{"tools": gin.H{"listChanged": false}},
-			"serverInfo":      gin.H{"name": mcpServerName, "version": mcpServerVersion},
+			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
+			"serverInfo":      map[string]any{"name": mcpServerName, "version": mcpServerVersion},
 		})
 	case "notifications/initialized", "notifications/cancelled":
-		c.Status(http.StatusAccepted)
+		c.WriteHeader(http.StatusAccepted)
 	case "ping":
-		writeRPCResult(c, req.ID, gin.H{})
+		writeRPCResult(c, req.ID, map[string]any{})
 	case "tools/list":
-		writeRPCResult(c, req.ID, gin.H{"tools": e.toolsFor(c.Request.Context(), identity)})
+		writeRPCResult(c, req.ID, map[string]any{"tools": e.toolsFor(c.Request().Context(), identity)})
 	case "tools/call":
 		e.callTool(c, *req, identity)
 	default:
 		if notification {
-			c.Status(http.StatusAccepted)
+			c.WriteHeader(http.StatusAccepted)
 			return
 		}
 		writeRPCError(c, req.ID, rpcMethodNotFound, "不支持的方法："+req.Method)
 	}
 }
 
-func (e *McpEndpoint) authenticate(c *gin.Context) (*aiservice.TokenIdentity, error) {
+func (e *McpEndpoint) authenticate(c *web.Ctx) (*aiservice.TokenIdentity, error) {
 	if e.tokens == nil {
 		return nil, aienums.Err(aienums.ErrTokenInvalid)
 	}
@@ -167,11 +166,11 @@ func (e *McpEndpoint) authenticate(c *gin.Context) (*aiservice.TokenIdentity, er
 	if len(raw) < len(scheme) || !strings.EqualFold(raw[:len(scheme)], scheme) {
 		return nil, aienums.Err(aienums.ErrTokenInvalid)
 	}
-	return e.tokens.Verify(c.Request.Context(), strings.TrimSpace(raw[len(scheme):]))
+	return e.tokens.Verify(c.Request().Context(), strings.TrimSpace(raw[len(scheme):]))
 }
 
-func (e *McpEndpoint) toolsFor(ctx context.Context, id *aiservice.TokenIdentity) []gin.H {
-	out := make([]gin.H, 0, 8)
+func (e *McpEndpoint) toolsFor(ctx context.Context, id *aiservice.TokenIdentity) []map[string]any {
+	out := make([]map[string]any, 0, 8)
 	for _, t := range e.registry.List() {
 		if !e.allowed(ctx, id, t.Permission()) {
 			continue
@@ -181,7 +180,7 @@ func (e *McpEndpoint) toolsFor(ctx context.Context, id *aiservice.TokenIdentity)
 			logger.Scene("ai").With("tool", t.Name()).Error(err, "工具 schema 序列化失败，已跳过")
 			continue
 		}
-		out = append(out, gin.H{
+		out = append(out, map[string]any{
 			"name":        t.Name(),
 			"description": t.Description(),
 			"inputSchema": json.RawMessage(schema),
@@ -208,21 +207,21 @@ func (e *McpEndpoint) allowed(ctx context.Context, id *aiservice.TokenIdentity, 
 	return ok
 }
 
-func (e *McpEndpoint) callTool(c *gin.Context, req aidto.RPCRequest, id *aiservice.TokenIdentity) {
+func (e *McpEndpoint) callTool(c *web.Ctx, req aidto.RPCRequest, id *aiservice.TokenIdentity) {
 	var params aidto.ToolCallParamsReq
 	if err := json.Unmarshal(req.Params, &params); err != nil {
 		writeRPCError(c, req.ID, rpcInvalidParams, "params 不是合法对象")
 		return
 	}
 	tool, ok := e.registry.Lookup(strings.TrimSpace(params.Name))
-	if !ok || !e.allowed(c.Request.Context(), id, tool.Permission()) {
+	if !ok || !e.allowed(c.Request().Context(), id, tool.Permission()) {
 		writeRPCError(c, req.ID, rpcInvalidParams, "工具不存在或当前凭证无权调用")
 		return
 	}
 
 	start := time.Now()
-	res, err := e.registry.Invoke(c.Request.Context(), tool.Name(), params.Arguments)
-	e.record(c.Request.Context(), id, tool, params.Arguments, res.Text, err, time.Since(start))
+	res, err := e.registry.Invoke(c.Request().Context(), tool.Name(), params.Arguments)
+	e.record(c.Request().Context(), id, tool, params.Arguments, res.Text, err, time.Since(start))
 
 	if err != nil {
 		var argsErr *mcp.ArgsError
@@ -230,14 +229,14 @@ func (e *McpEndpoint) callTool(c *gin.Context, req aidto.RPCRequest, id *aiservi
 		if errors.As(err, &argsErr) {
 			text = argsErr.Msg
 		}
-		writeRPCResult(c, req.ID, gin.H{
-			"content": []gin.H{{"type": "text", "text": text}},
+		writeRPCResult(c, req.ID, map[string]any{
+			"content": []map[string]any{{"type": "text", "text": text}},
 			"isError": true,
 		})
 		return
 	}
-	writeRPCResult(c, req.ID, gin.H{
-		"content": []gin.H{{"type": "text", "text": res.Text}},
+	writeRPCResult(c, req.ID, map[string]any{
+		"content": []map[string]any{{"type": "text", "text": res.Text}},
 		"isError": false,
 	})
 }
@@ -270,12 +269,12 @@ func (e *McpEndpoint) record(ctx context.Context, id *aiservice.TokenIdentity, t
 	})
 }
 
-func writeRPCResult(c *gin.Context, id json.RawMessage, result any) {
-	c.JSON(http.StatusOK, gin.H{"jsonrpc": "2.0", "id": rawID(id), "result": result})
+func writeRPCResult(c *web.Ctx, id json.RawMessage, result any) {
+	c.JSON(http.StatusOK, map[string]any{"jsonrpc": "2.0", "id": rawID(id), "result": result})
 }
 
-func writeRPCError(c *gin.Context, id json.RawMessage, code int, message string) {
-	c.JSON(http.StatusOK, gin.H{"jsonrpc": "2.0", "id": rawID(id), "error": aidto.RPCError{Code: code, Message: message}})
+func writeRPCError(c *web.Ctx, id json.RawMessage, code int, message string) {
+	c.JSON(http.StatusOK, map[string]any{"jsonrpc": "2.0", "id": rawID(id), "error": aidto.RPCError{Code: code, Message: message}})
 }
 
 func rawID(id json.RawMessage) any {

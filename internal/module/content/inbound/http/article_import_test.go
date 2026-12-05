@@ -5,6 +5,7 @@ import (
 	"errors"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,9 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/web"
 
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
@@ -125,11 +125,11 @@ func TestArticleImportDocumentFallsBackToArticleFields(t *testing.T) {
 }
 
 // importPreviewCtx 给视图构造器一个最小请求上下文：CountText 的取词走 response 出口。
-func importPreviewCtx(t *testing.T) *gin.Context {
+func importPreviewCtx(t *testing.T) *web.Ctx {
 	t.Helper()
 	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/articles/import-preview", nil)
+	c := webtest.Context(nil, w)
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/articles/import-preview", nil))
 	i18n.InjectForTest(nil, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	return c
@@ -194,10 +194,9 @@ func TestArticleImportBlockViewStates(t *testing.T) {
 }
 
 func TestArticleImportPreviewFragmentRenders(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	h := &articlePageHandle{contents: failingContentService{}}
 	engine.POST("/admin/articles/import-preview", pageview.Slot(ArticleImportFragmentTemplate, pageview.RenderBare), h.ArticleImportPreview)
@@ -242,12 +241,11 @@ func (s importCreateContentService) Get(context.Context, *contentdto.GetReq) (*c
 // 导入创建成功必须返回带导航链接的 HTML 结论片段，不再由后端发 302：
 // 界面导航只由发起模板的 data-write-nav 声明。
 func TestArticleImportCreateRendersResultFragmentInsteadOfRedirect(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	pages := &importCreatePageService{}
 	h := &articlePageHandle{

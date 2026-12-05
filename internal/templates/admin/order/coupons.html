@@ -175,7 +175,7 @@
                 <td data-label="{{t("cpnColWindow", "时间窗")}}">{{if cp.StartsAt || cp.EndsAt}}{{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}{{unlimited}}{{end}} ~ {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{unlimited}}{{end}}{{else}}{{unlimited}}{{end}}</td>
                 {* 徽章颜色按**口径值**判（不是展示文案）：文案会随词条与语言变，拿它当键等于
                    「后台改一句词条 → 徽章静默变灰」。 *}
-                <td data-label="{{t("cpnColStatus", "状态")}}">{{yield badgeOpen(tone=cp.StateTone)}}{{if cp.State}}{{f := .StateLabels[cp.State]}}{{t(f.Key, f.Fallback)}}{{else}}—{{end}}{{yield badgeClose()}}</td>
+                <td data-label="{{t("cpnColStatus", "状态")}}">{{if cp.State}}{{f := .StateLabels[cp.State]}}{{enumBadge("couponState", cp.State, t(f.Key, f.Fallback))}}{{else}}{{badge("mute", "—")}}{{end}}</td>
                 <td data-label="{{t("cpnColRemark", "备注")}}">{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</td>
                 <td class="col-actions" data-label="{{t("cpnColActions", "操作")}}">
                     {{if canUpdate}}

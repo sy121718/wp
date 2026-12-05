@@ -1,7 +1,7 @@
 package middleware
 
 import (
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // Registry 是装配索引的占位类型。
@@ -21,39 +21,42 @@ var defaultRegistry = &Registry{}
 // 整组在创建时已经挂好中间件（CSRF、Casbin 等），组内注册路由不再携带权限码：
 // 请求进来后由 CasbinMiddleware 用真实 URL 和 Method 查策略，放行或拒绝。
 type RouteGroup struct {
-	*gin.RouterGroup
+	*web.Router
 	reg *Registry
 }
 
-func NewRouteGroup(rg *gin.RouterGroup) *RouteGroup {
+func NewRouteGroup(rg *web.Router) *RouteGroup {
 	return NewRouteGroupIn(defaultRegistry, rg)
 }
 
-func NewRouteGroupIn(reg *Registry, rg *gin.RouterGroup) *RouteGroup {
+func NewRouteGroupIn(reg *Registry, rg *web.Router) *RouteGroup {
 	if rg == nil {
 		panic("mw.NewRouteGroupIn 收到 nil 路由组（装配缺陷）")
 	}
 	if reg == nil {
 		reg = defaultRegistry
 	}
-	return &RouteGroup{RouterGroup: rg, reg: reg}
+	return &RouteGroup{Router: rg, reg: reg}
 }
 
 func (g *RouteGroup) Registry() *Registry { return g.reg }
 
-func (g *RouteGroup) Group(relativePath string, handlers ...gin.HandlerFunc) *RouteGroup {
-	return &RouteGroup{RouterGroup: g.RouterGroup.Group(relativePath, handlers...), reg: g.reg}
+func (g *RouteGroup) Group(relativePath string, middleware ...web.Middleware) *RouteGroup {
+	return &RouteGroup{Router: g.Router.Group(relativePath, middleware...), reg: g.reg}
 }
 
-func (g *RouteGroup) Use(middleware ...gin.HandlerFunc) *RouteGroup {
-	g.RouterGroup.Use(middleware...)
+func (g *RouteGroup) Use(middleware ...web.Middleware) *RouteGroup {
+	g.Router.Use(middleware...)
 	return g
 }
 
-func (g *RouteGroup) GET(relativePath string, handlers ...gin.HandlerFunc) gin.IRoutes {
-	return g.RouterGroup.GET(relativePath, handlers...)
+// GET / POST 转发到底座，参数形状与 web.Router 一致（中间件在前、处理器在最后）。
+func (g *RouteGroup) GET(relativePath string, args ...any) *web.Router {
+	g.Router.GET(relativePath, args...)
+	return g.Router
 }
 
-func (g *RouteGroup) POST(relativePath string, handlers ...gin.HandlerFunc) gin.IRoutes {
-	return g.RouterGroup.POST(relativePath, handlers...)
+func (g *RouteGroup) POST(relativePath string, args ...any) *web.Router {
+	g.Router.POST(relativePath, args...)
+	return g.Router
 }

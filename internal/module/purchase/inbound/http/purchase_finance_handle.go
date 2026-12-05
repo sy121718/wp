@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
@@ -15,6 +13,7 @@ import (
 	purchaseservice "go_wp/internal/module/purchase/service"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // 采购财务页模板。
@@ -37,9 +36,9 @@ type purchaseFinanceService interface {
 	RecordPayment(ctx context.Context, req *purchaseservice.PaymentReq) (string, error)
 }
 
-func (h *purchaseFinanceHandle) projectsOf(c *gin.Context, projectID string) (
+func (h *purchaseFinanceHandle) projectsOf(c *web.Ctx, projectID string) (
 	[]projectcontract.ProjectResp, string, error) {
-	list, err := h.projects.List(c.Request.Context())
+	list, err := h.projects.List(c.Request().Context())
 	if err != nil {
 		return nil, "", err
 	}
@@ -53,7 +52,7 @@ const (
 )
 
 // PurchaseBillForm 渲染记账单抽屉。
-func (h *purchaseFinanceHandle) PurchaseBillForm(c *gin.Context) {
+func (h *purchaseFinanceHandle) PurchaseBillForm(c *web.Ctx) {
 	q, err := binding.ParseQuery[purchasedto.FinanceDrawerQuery](c)
 	if err != nil {
 		pageview.FailParam(c, purchaseErrScene)
@@ -65,7 +64,7 @@ func (h *purchaseFinanceHandle) PurchaseBillForm(c *gin.Context) {
 }
 
 // PurchasePaymentForm 渲染登记付款抽屉。
-func (h *purchaseFinanceHandle) PurchasePaymentForm(c *gin.Context) {
+func (h *purchaseFinanceHandle) PurchasePaymentForm(c *web.Ctx) {
 	q, err := binding.ParseQuery[purchasedto.FinanceDrawerQuery](c)
 	if err != nil {
 		pageview.FailParam(c, purchaseErrScene)
@@ -77,7 +76,7 @@ func (h *purchaseFinanceHandle) PurchasePaymentForm(c *gin.Context) {
 }
 
 // PurchaseSettingsPage 渲染采购设置页。
-func (h *purchaseFinanceHandle) PurchaseSettingsPage(c *gin.Context) {
+func (h *purchaseFinanceHandle) PurchaseSettingsPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[purchasedto.PurchaseListQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, purchaseErrScene)
@@ -88,7 +87,7 @@ func (h *purchaseFinanceHandle) PurchaseSettingsPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, perr)
 		return
 	}
-	settings, serr := h.svc.GetPurchaseSettings(c.Request.Context(), selected)
+	settings, serr := h.svc.GetPurchaseSettings(c.Request().Context(), selected)
 	if serr != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, serr)
 		return
@@ -99,7 +98,7 @@ func (h *purchaseFinanceHandle) PurchaseSettingsPage(c *gin.Context) {
 }
 
 // PurchaseSettingsSave 保存采购设置。
-func (h *purchaseFinanceHandle) PurchaseSettingsSave(c *gin.Context) {
+func (h *purchaseFinanceHandle) PurchaseSettingsSave(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PurchaseSettingsForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
@@ -113,7 +112,7 @@ func (h *purchaseFinanceHandle) PurchaseSettingsSave(c *gin.Context) {
 		CodePrefix:            strings.TrimSpace(form.CodePrefix),
 		RequireReceiptVoucher: form.RequireReceiptVoucher == "1",
 	}
-	if serr := h.svc.SavePurchaseSettings(c.Request.Context(), strings.TrimSpace(form.ProjectID), in,
+	if serr := h.svc.SavePurchaseSettings(c.Request().Context(), strings.TrimSpace(form.ProjectID), in,
 		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); serr != nil {
 		pageview.FailScene(c, purchaseErrScene, serr)
 		return
@@ -122,7 +121,7 @@ func (h *purchaseFinanceHandle) PurchaseSettingsSave(c *gin.Context) {
 }
 
 // PayablesAgingPage 渲染应付账龄页。
-func (h *purchaseFinanceHandle) PayablesAgingPage(c *gin.Context) {
+func (h *purchaseFinanceHandle) PayablesAgingPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[purchasedto.PurchaseListQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, purchaseErrScene)
@@ -133,7 +132,7 @@ func (h *purchaseFinanceHandle) PayablesAgingPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, perr)
 		return
 	}
-	aging, aerr := h.svc.PayableAging(c.Request.Context(), selected)
+	aging, aerr := h.svc.PayableAging(c.Request().Context(), selected)
 	if aerr != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, aerr)
 		return
@@ -144,7 +143,7 @@ func (h *purchaseFinanceHandle) PayablesAgingPage(c *gin.Context) {
 }
 
 // RecordBill 记采购账单。
-func (h *purchaseFinanceHandle) RecordBill(c *gin.Context) {
+func (h *purchaseFinanceHandle) RecordBill(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.BillForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
@@ -154,7 +153,7 @@ func (h *purchaseFinanceHandle) RecordBill(c *gin.Context) {
 	if oid := strings.TrimSpace(form.OrderID); oid != "" {
 		orderIDs = append(orderIDs, oid)
 	}
-	if _, serr := h.svc.RecordBill(c.Request.Context(), &purchaseservice.BillReq{
+	if _, serr := h.svc.RecordBill(c.Request().Context(), &purchaseservice.BillReq{
 		ProjectID: form.ProjectID, BillNo: form.BillNo, SourceID: form.SourceID,
 		Currency: form.Currency, Amount: form.Amount, OrderIDs: orderIDs,
 		AttachmentIDs: form.AttachmentIDs, Remark: form.Remark,
@@ -167,7 +166,7 @@ func (h *purchaseFinanceHandle) RecordBill(c *gin.Context) {
 }
 
 // RecordPayment 登记采购付款。
-func (h *purchaseFinanceHandle) RecordPayment(c *gin.Context) {
+func (h *purchaseFinanceHandle) RecordPayment(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PaymentForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
@@ -177,7 +176,7 @@ func (h *purchaseFinanceHandle) RecordPayment(c *gin.Context) {
 	if oid := strings.TrimSpace(form.OrderID); oid != "" {
 		orderIDs = append(orderIDs, oid)
 	}
-	if _, serr := h.svc.RecordPayment(c.Request.Context(), &purchaseservice.PaymentReq{
+	if _, serr := h.svc.RecordPayment(c.Request().Context(), &purchaseservice.PaymentReq{
 		ProjectID: form.ProjectID, PaymentNo: form.PaymentNo, SourceID: form.SourceID,
 		BillID: form.BillID, OrderIDs: orderIDs, Currency: form.Currency, Amount: form.Amount,
 		Method: form.Method, AttachmentIDs: form.AttachmentIDs, Remark: form.Remark,

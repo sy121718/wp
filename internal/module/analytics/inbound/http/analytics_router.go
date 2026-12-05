@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	analyticscontract "go_wp/internal/module/analytics/contract"
@@ -16,6 +14,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -63,7 +62,7 @@ func (m *AnalyticsModule) Setup() {
 
 // setupAnalyticsRoutes 只建 Handle 并注册路由：服务由模块入口构造后传入。
 // 打点盐、后台循环、MCP 工具都由启动层负责，这里不读配置。
-func setupAnalyticsRoutes(engine *gin.Engine, api *mw.RouteGroup, adminPages *gin.RouterGroup,
+func setupAnalyticsRoutes(engine *web.Router, api *mw.RouteGroup, adminPages *web.Router,
 	svc analyticscontract.AnalyticsService, projects projectcontract.ProjectLister) {
 	handle := NewHandle(svc)
 
@@ -82,7 +81,7 @@ func setupAnalyticsRoutes(engine *gin.Engine, api *mw.RouteGroup, adminPages *gi
 }
 
 // setupAnalyticsPages 挂载 SEO 控制台页面；访问统计已并入 /admin/traffic。
-func setupAnalyticsPages(pages *gin.RouterGroup, analytics analyticscontract.AnalyticsService,
+func setupAnalyticsPages(pages *web.Router, analytics analyticscontract.AnalyticsService,
 	projects projectcontract.ProjectLister) {
 	if pages == nil {
 		return

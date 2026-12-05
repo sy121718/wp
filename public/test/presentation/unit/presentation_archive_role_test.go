@@ -13,7 +13,7 @@ func TestInstanceRolesCoexistForSameEntity(t *testing.T) {
 	ctx := context.Background()
 	f.createTemplate(t)
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "role-coexist",
+		ProjectID: f.projectID, EntityType: "article", Slug: "role-coexist",
 		Data: map[string]any{"title": "角色共存", "excerpt": "摘要"},
 	})
 	if err != nil {

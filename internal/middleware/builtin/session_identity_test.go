@@ -1,11 +1,12 @@
 package builtin
 
 import (
+	"go_wp/pkg/web/webtest"
 	"math"
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestCurrentUserIdentity(t *testing.T) {
@@ -32,7 +33,7 @@ func TestCurrentUserIdentity(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			c := webtest.Context(nil, httptest.NewRecorder())
 			if tt.set {
 				c.Set("user_id", tt.value)
 			}
@@ -53,11 +54,11 @@ func TestCurrentUserIdentityNilContext(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
 		name string
-		read func(*gin.Context)
+		read func(*web.Ctx)
 	}{
-		{name: "GetUserID", read: func(c *gin.Context) { GetUserID(c) }},
-		{name: "CurrentUserID", read: func(c *gin.Context) { CurrentUserID(c) }},
-		{name: "CurrentUserIDText", read: func(c *gin.Context) { CurrentUserIDText(c) }},
+		{name: "GetUserID", read: func(c *web.Ctx) { GetUserID(c) }},
+		{name: "CurrentUserID", read: func(c *web.Ctx) { CurrentUserID(c) }},
+		{name: "CurrentUserIDText", read: func(c *web.Ctx) { CurrentUserIDText(c) }},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()

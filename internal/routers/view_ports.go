@@ -1,13 +1,12 @@
 package routers
 
 import (
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
 	admincontract "go_wp/internal/module/admin/contract"
 	pageview "go_wp/pkg/view"
 	jetpkg "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // wireViewPorts 把渲染与后台页面需要的应用侧事实交给共享视图出口。
@@ -17,14 +16,14 @@ import (
 func wireViewPorts() {
 	jetpkg.InstallRenderScope()
 	pageview.SetAdminPort(pageview.AdminPort{
-		CSRFToken: func(c *gin.Context) string {
+		CSRFToken: func(c *web.Ctx) string {
 			tok, err := builtin.EnsureCSRFToken(c)
 			if err != nil {
 				return ""
 			}
 			return tok
 		},
-		NavTree: func(c *gin.Context) []pageview.AdminNavNode {
+		NavTree: func(c *web.Ctx) []pageview.AdminNavNode {
 			v, ok := c.Get(adminctx.NavTreeKey)
 			if !ok {
 				return nil

@@ -2,11 +2,11 @@ package producthttp
 
 import (
 	"errors"
-	"github.com/gin-gonic/gin"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
@@ -15,11 +15,10 @@ import (
 
 func editorRequest(t *testing.T, h *ProductPageHandle, target string) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { t.Errorf("编辑模板执行失败：%v", err) }))
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { t.Errorf("编辑模板执行失败：%v", err) }))
 	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), h.ProductEditPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest("GET", target, nil))

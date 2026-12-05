@@ -1,17 +1,17 @@
 package contenthttp
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	contentenums "go_wp/internal/module/content/enums"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 )
 
 var articleBulkInjectedEntries = map[string]map[string]string{
@@ -21,13 +21,12 @@ var articleBulkInjectedEntries = map[string]map[string]string{
 	contentenums.BulkArticlePartial:      {"zh-CN": "已删除 %s 篇，%s 篇未能删除（可能已被删除）。", "en-US": "EN-PART %s %s"},
 }
 
-func articleBulkLangCtx(t *testing.T, lang string) *gin.Context {
+func articleBulkLangCtx(t *testing.T, lang string) *web.Ctx {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/articles", nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/articles", nil))
 	if lang != "" {
-		c.Request.Header.Set("Accept-Language", lang)
+		c.Request().Header.Set("Accept-Language", lang)
 	}
 	return c
 }

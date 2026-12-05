@@ -8,12 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsenums "go_wp/internal/module/analytics/enums"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/web"
 )
 
 var analyticsFacingInjectedEntries = map[string]map[string]string{
@@ -35,8 +34,7 @@ func (s analyticsSummaryStub) Summary(context.Context, *analyticsdto.SummaryReq)
 
 func serveAnalyticsSummary(t *testing.T, err error, lang string) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.GET("/api/analytics/summary", analyticshttp.NewHandle(analyticsSummaryStub{err: err}).Summary)
 
 	rec := httptest.NewRecorder()

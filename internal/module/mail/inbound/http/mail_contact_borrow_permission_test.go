@@ -5,9 +5,8 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	mailcontract "go_wp/internal/module/mail/contract"
+	"go_wp/pkg/web"
 )
 
 var (
@@ -38,8 +37,7 @@ func TestMailPagePostBorrowObjectsAreDeclared(t *testing.T) {
 }
 
 func TestMailPagePostRoutesAreRegistered(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
+	r := web.New(nil)
 	pages := r.Group("/admin")
 	setupMailPages(pages, &mailPageRegisterStub{})
 

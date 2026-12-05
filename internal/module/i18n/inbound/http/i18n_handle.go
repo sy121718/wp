@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
@@ -48,11 +48,11 @@ func NewHandleWithDeps(pages i18nPageMarker, dict sysconfigcontract.DictReader) 
 }
 
 // markI18nStale 只失效真正引用过这些 key 的页面；空 key 集合不动任何页面。
-func (h *Handle) markI18nStale(c *gin.Context, keys ...string) {
+func (h *Handle) markI18nStale(c *web.Ctx, keys ...string) {
 	if h == nil || h.pages == nil || len(keys) == 0 {
 		return
 	}
-	if err := h.pages.MarkStaleForI18nKeys(c.Request.Context(), keys); err != nil {
+	if err := h.pages.MarkStaleForI18nKeys(c.Request().Context(), keys); err != nil {
 		logger.Scene(i18nErrScene).
 			With("user_id", builtin.CurrentUserID(c)).
 			Error(err, "词条变更后标记站点待重建失败")
@@ -60,15 +60,15 @@ func (h *Handle) markI18nStale(c *gin.Context, keys ...string) {
 }
 
 // I18nEntriesPage 渲染按 key 聚合的多语言对照视图。
-func (h *Handle) I18nEntriesPage(c *gin.Context) {
+func (h *Handle) I18nEntriesPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[i18ndto.I18nListReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, i18nErrScene, err)
 		return
 	}
-	langs := h.langCodes(c.Request.Context())
+	langs := h.langCodes(c.Request().Context())
 	// 聚合结果与两个筛选维度同源：维度读失败按整页失败处理，不渲染成「词库空了」。
-	facts, err := i18n.ListKeyPageFacts(c.Request.Context(), req.KeyFilter(i18nEntryPageSize), langs)
+	facts, err := i18n.ListKeyPageFacts(c.Request().Context(), req.KeyFilter(i18nEntryPageSize), langs)
 	if err != nil {
 		view.FailStatus(c, http.StatusInternalServerError, i18nErrScene, err)
 		return
@@ -109,7 +109,7 @@ func (h *Handle) langOptions(ctx context.Context) []sysconfigcontract.DictOption
 }
 
 // I18nEntryNewPage 渲染词条新建页：单条 key+lang 的表单，不放列表。
-func (h *Handle) I18nEntryNewPage(c *gin.Context) {
+func (h *Handle) I18nEntryNewPage(c *web.Ctx) {
 	view.RenderPage(c, I18nFormPageTemplate, &i18ndto.I18nFormPageView{
 		LangOptions: h.langOptions(c),
 		CancelHref:  "/admin/i18n",
@@ -117,8 +117,8 @@ func (h *Handle) I18nEntryNewPage(c *gin.Context) {
 }
 
 // I18nEntryEditPage 渲染词条编辑页：key 与语言只读，内容可改。
-func (h *Handle) I18nEntryEditPage(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) I18nEntryEditPage(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseQuery[i18ndto.I18nEditReq](c)
 	if err != nil {
 		view.FailParam(c, i18nErrScene)
@@ -128,7 +128,7 @@ func (h *Handle) I18nEntryEditPage(c *gin.Context) {
 		view.FailStatus(c, http.StatusBadRequest, i18nErrScene, i18nenums.BadRequest())
 		return
 	}
-	entry, err := i18n.GetEntry(c.Request.Context(), req.Key, req.Lang)
+	entry, err := i18n.GetEntry(c.Request().Context(), req.Key, req.Lang)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			view.FailStatus(c, http.StatusNotFound, i18nErrScene, i18nenums.BadRequest())
@@ -148,7 +148,7 @@ func (h *Handle) I18nEntryEditPage(c *gin.Context) {
 //
 // 放在包级而不是 handler 里的 switch：控制器只做「绑定 → 分发 → 出口」，
 // 新增一个 action 只改这张表（判据见 AGENTS.md 分层表）。
-var i18nWriteActions = map[string]func(*Handle, *gin.Context, i18ndto.I18nWriteReq){
+var i18nWriteActions = map[string]func(*Handle, *web.Ctx, i18ndto.I18nWriteReq){
 	"create":         (*Handle).i18nWriteUpsert,
 	"update":         (*Handle).i18nWriteUpsert,
 	"delete":         (*Handle).i18nWriteDelete,
@@ -157,8 +157,8 @@ var i18nWriteActions = map[string]func(*Handle, *gin.Context, i18ndto.I18nWriteR
 }
 
 // I18nEntryWrite 绑定页面表单，调用词库端口并交 Jet 输出操作结果。
-func (h *Handle) I18nEntryWrite(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) I18nEntryWrite(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[i18ndto.I18nWriteReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, i18nErrScene, err)
@@ -173,16 +173,16 @@ func (h *Handle) I18nEntryWrite(c *gin.Context) {
 	}
 }
 
-func (h *Handle) i18nWriteUpsert(c *gin.Context, req i18ndto.I18nWriteReq) {
+func (h *Handle) i18nWriteUpsert(c *web.Ctx, req i18ndto.I18nWriteReq) {
 	entry := i18n.Entry{
 		Key: req.Key, Lang: req.Lang, Value: req.Value,
 		Category: req.Category, Remark: req.Remark, Status: 1,
 	}
 	var err error
 	if req.Action == "update" {
-		err = i18n.UpdateEntry(c.Request.Context(), entry)
+		err = i18n.UpdateEntry(c.Request().Context(), entry)
 	} else {
-		err = i18n.SaveEntry(c.Request.Context(), entry)
+		err = i18n.SaveEntry(c.Request().Context(), entry)
 	}
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -197,8 +197,8 @@ func (h *Handle) i18nWriteUpsert(c *gin.Context, req i18ndto.I18nWriteReq) {
 }
 
 // i18nWriteRestoreDefault 把运营改过的译文恢复成内嵌种子出厂值。
-func (h *Handle) i18nWriteRestoreDefault(c *gin.Context, req i18ndto.I18nWriteReq) {
-	if _, err := i18n.RestoreDefault(c.Request.Context(), req.Key, req.Lang); err != nil {
+func (h *Handle) i18nWriteRestoreDefault(c *web.Ctx, req i18ndto.I18nWriteReq) {
+	if _, err := i18n.RestoreDefault(c.Request().Context(), req.Key, req.Lang); err != nil {
 		switch {
 		case errors.Is(err, i18n.ErrI18nDefaultMissing):
 			view.FailStatus(c, http.StatusBadRequest, i18nErrScene, i18nenums.BadRequest())
@@ -213,8 +213,8 @@ func (h *Handle) i18nWriteRestoreDefault(c *gin.Context, req i18ndto.I18nWriteRe
 	view.Success(c)
 }
 
-func (h *Handle) i18nWriteDelete(c *gin.Context, req i18ndto.I18nWriteReq) {
-	if err := i18n.DeleteEntry(c.Request.Context(), req.Key, req.Lang); err != nil {
+func (h *Handle) i18nWriteDelete(c *web.Ctx, req i18ndto.I18nWriteReq) {
+	if err := i18n.DeleteEntry(c.Request().Context(), req.Key, req.Lang); err != nil {
 		view.FailScene(c, i18nErrScene, err)
 		return
 	}
@@ -224,7 +224,7 @@ func (h *Handle) i18nWriteDelete(c *gin.Context, req i18ndto.I18nWriteReq) {
 
 // i18nWriteBulkDelete 把原始提交交给词库端口做形状/上限校验，再原子批量删除。
 // 归一与形状判断都在词库层，控制器只负责把端口错误映射成页面出口。
-func (h *Handle) i18nWriteBulkDelete(c *gin.Context, req i18ndto.I18nWriteReq) {
+func (h *Handle) i18nWriteBulkDelete(c *web.Ctx, req i18ndto.I18nWriteReq) {
 	refs, err := i18n.ParseEntryRefs(req.IDs)
 	if err != nil {
 		switch {
@@ -238,7 +238,7 @@ func (h *Handle) i18nWriteBulkDelete(c *gin.Context, req i18ndto.I18nWriteReq) {
 		}
 		return
 	}
-	if _, err := i18n.DeleteEntries(c.Request.Context(), refs); err != nil {
+	if _, err := i18n.DeleteEntries(c.Request().Context(), refs); err != nil {
 		view.FailScene(c, i18nErrScene, i18nBulkDeleteError(err))
 		return
 	}

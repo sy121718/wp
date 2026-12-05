@@ -5,11 +5,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -22,27 +21,27 @@ const (
 // CSRFTokenStore 抽象 token 的会话存储。
 // 框架只提供原语，具体会话实现由应用注入。
 type CSRFTokenStore interface {
-	Get(c *gin.Context) string
-	Save(c *gin.Context, token string) error
+	Get(c *web.Ctx) string
+	Save(c *web.Ctx, token string) error
 }
 
 // CSRFMiddleware 用调用方提供的 store 做双提交校验。
 //
 // 未携带 X-CSRF-Token 请求头时，仅当 Content-Type 明确是表单编码才回退读取表单字段，
 // 避免无 token 的非法大请求提前触发 ParseMultipartForm 解析请求体。
-func CSRFMiddleware(store CSRFTokenStore) gin.HandlerFunc {
+func CSRFMiddleware(store CSRFTokenStore) web.Middleware {
 	if store == nil {
 		panic("middleware: CSRFMiddleware 需要非空 store")
 	}
-	return func(c *gin.Context) {
-		if !isUnsafeMethod(c.Request.Method) {
+	return func(c *web.Ctx) {
+		if !isUnsafeMethod(c.Request().Method) {
 			c.Next()
 			return
 		}
 
 		token := c.GetHeader(CSRFHeaderName)
 		if token == "" && isFormMediaType(c.GetHeader("Content-Type")) {
-			token = c.PostForm(CSRFContextKey)
+			token = c.PostFormValue(CSRFContextKey)
 		}
 
 		expected := store.Get(c)
@@ -69,7 +68,7 @@ func isFormMediaType(raw string) bool {
 }
 
 // EnsureCSRFToken 读取或签发 token。
-func EnsureCSRFToken(c *gin.Context, store CSRFTokenStore) (string, error) {
+func EnsureCSRFToken(c *web.Ctx, store CSRFTokenStore) (string, error) {
 	if store == nil {
 		panic("middleware: EnsureCSRFToken 需要非空 store")
 	}
@@ -87,7 +86,7 @@ func EnsureCSRFToken(c *gin.Context, store CSRFTokenStore) (string, error) {
 }
 
 // RotateCSRFToken 丢弃旧 token 并签发新值。
-func RotateCSRFToken(c *gin.Context, store CSRFTokenStore) (string, error) {
+func RotateCSRFToken(c *web.Ctx, store CSRFTokenStore) (string, error) {
 	if store == nil {
 		panic("middleware: RotateCSRFToken 需要非空 store")
 	}

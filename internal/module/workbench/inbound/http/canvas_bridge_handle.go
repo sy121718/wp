@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
@@ -19,22 +17,23 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // PreviewContext 把查询串里的预览状态注入请求上下文；非法取值在绑定期直接拒绝。
-func PreviewContext(c *gin.Context) {
+func PreviewContext(c *web.Ctx) {
 	req, err := binding.ParseQuery[workbenchdto.PreviewStateReq](c)
 	if err != nil {
 		pageview.FailParam(c, "workbench")
 		c.Abort()
 		return
 	}
-	c.Request = c.Request.WithContext(source.WithPreviewState(c.Request.Context(), req.PreviewState))
+	c.SetRequest(c.Request().WithContext(source.WithPreviewState(c.Request().Context(), req.PreviewState)))
 	c.Next()
 }
 
 // Preview 预览页面草稿。
-func (h *Handle) Preview(c *gin.Context) {
+func (h *Handle) Preview(c *web.Ctx) {
 	req, err := binding.ParseQuery[workbenchdto.PreviewQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "workbench")
@@ -45,7 +44,7 @@ func (h *Handle) Preview(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrMissingPageID))
 		return
 	}
-	page, err := h.svc.PageByID(c.Request.Context(), pageID)
+	page, err := h.svc.PageByID(c.Request().Context(), pageID)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrPageNotFound))
 		return
@@ -54,7 +53,7 @@ func (h *Handle) Preview(c *gin.Context) {
 }
 
 // BlockPreview 预览全局块。
-func (h *Handle) BlockPreview(c *gin.Context) {
+func (h *Handle) BlockPreview(c *web.Ctx) {
 	req, err := binding.ParseQuery[workbenchdto.PreviewQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "workbench")
@@ -65,7 +64,7 @@ func (h *Handle) BlockPreview(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrMissingBlockID))
 		return
 	}
-	block, err := h.svc.BlockByID(c.Request.Context(), blockID)
+	block, err := h.svc.BlockByID(c.Request().Context(), blockID)
 	if err != nil || block == nil {
 		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrBlockNotFound))
 		return
@@ -74,7 +73,7 @@ func (h *Handle) BlockPreview(c *gin.Context) {
 }
 
 // PreviewDraft 用表单提交的草稿预览页面。
-func (h *Handle) PreviewDraft(c *gin.Context) {
+func (h *Handle) PreviewDraft(c *web.Ctx) {
 	req, bindErr := binding.ParseForm[workbenchdto.PreviewDraftReq](c)
 	if bindErr != nil {
 		pageview.FailParam(c, "workbench")
@@ -87,7 +86,7 @@ func (h *Handle) PreviewDraft(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrDraftDecodeFailed))
 		return
 	}
-	page, err := h.svc.PageByID(c.Request.Context(), pageID)
+	page, err := h.svc.PageByID(c.Request().Context(), pageID)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrPageNotFound))
 		return
@@ -100,7 +99,7 @@ func (h *Handle) PreviewDraft(c *gin.Context) {
 }
 
 // previewLang 取本次预览的语种：表单字段优先（草稿预览），其次查询串（GET 预览）。
-func previewLang(c *gin.Context, formLang string) string {
+func previewLang(c *web.Ctx, formLang string) string {
 	if v := strings.TrimSpace(formLang); v != "" {
 		return v
 	}
@@ -108,7 +107,7 @@ func previewLang(c *gin.Context, formLang string) string {
 }
 
 // previewQueryLang 读预览写端点的查询串语言：语言不是表单字段，仍走统一查询绑定。
-func previewQueryLang(c *gin.Context) string {
+func previewQueryLang(c *web.Ctx) string {
 	req, err := binding.ParseQuery[workbenchdto.PreviewQueryReq](c)
 	if err != nil {
 		return ""
@@ -116,10 +115,10 @@ func previewQueryLang(c *gin.Context) string {
 	return req.Lang
 }
 
-func (h *Handle) renderPreview(c *gin.Context, document json.RawMessage, projectID, currentPath string,
+func (h *Handle) renderPreview(c *web.Ctx, document json.RawMessage, projectID, currentPath string,
 	withEditorBridge bool, lang string, kind workbenchservice.PreviewDocKind) {
 
-	html, outcome, err := h.svc.RenderPreview(c.Request.Context(), document, projectID, currentPath,
+	html, outcome, err := h.svc.RenderPreview(c.Request().Context(), document, projectID, currentPath,
 		lang, withEditorBridge)
 	switch outcome {
 	case workbenchservice.PreviewOK:
@@ -131,7 +130,7 @@ func (h *Handle) renderPreview(c *gin.Context, document json.RawMessage, project
 			}
 			html = []byte(markup)
 		}
-		c.Data(http.StatusOK, "text/html; charset=utf-8", html)
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", html)
 	case workbenchservice.PreviewInvalidDocument:
 		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrDraftDecodeFailed))
 	case workbenchservice.PreviewCompileRejected:
@@ -146,7 +145,7 @@ func (h *Handle) renderPreview(c *gin.Context, document json.RawMessage, project
 //
 // 桥脚本把菜单项文案嵌进 HTML 字符串（物理上不经过 Jet 模板），这是已登记的例外；
 // 但取词本身仍走 pkg/response 的正式口，不直连 i18n。
-func canvasBridgeTr(c *gin.Context) func(key, fallback string) string {
+func canvasBridgeTr(c *web.Ctx) func(key, fallback string) string {
 	return func(key, fallback string) string {
 		return response.MsgText(c, facing.Msg{Key: key, Fallback: fallback})
 	}
@@ -202,7 +201,7 @@ func renderEditorBridge(html string, tr func(key, fallback string) string) (stri
 // workbenchCompileFallback 是预览编译失败的中文兜底句。
 const workbenchCompileFallback = "预览编译失败"
 
-func workbenchFacingText(c *gin.Context, key string) string {
+func workbenchFacingText(c *web.Ctx, key string) string {
 	// 走统一消息出口：词库命中就用译文；缺词时 response 会记一条可定位的
 	// logMissingMessage（key / lang / 调用处 / 路径）并交回归口文案。
 	// 这里不能自己调 TranslateFunc 把兜底传空串 —— 那会把「缺词」变成页面上
@@ -210,14 +209,14 @@ func workbenchFacingText(c *gin.Context, key string) string {
 	return response.MsgText(c, facing.Msg{Key: key})
 }
 
-func workbenchCompileFallbackText(c *gin.Context) string {
+func workbenchCompileFallbackText(c *web.Ctx) string {
 	return response.MsgText(c, facing.Msg{Key: workbenchenums.MsgCompileFailed, Fallback: workbenchCompileFallback})
 }
 
-func writePreviewCompileRejected(c *gin.Context, document json.RawMessage, kind workbenchservice.PreviewDocKind, err error) {
+func writePreviewCompileRejected(c *web.Ctx, document json.RawMessage, kind workbenchservice.PreviewDocKind, err error) {
 
 	logger.Scene(workbenchErrScene).
-		With("path", c.Request.URL.Path).
+		With("path", c.Request().URL.Path).
 		With("doc_kind", workbenchservice.PreviewDocKindName(kind)).
 		Error(err, "预览编译失败")
 

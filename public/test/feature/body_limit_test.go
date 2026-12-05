@@ -12,16 +12,16 @@ import (
 	"go_wp/pkg/response"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestRequestBodyLimitRejectsLargeJSONBody(t *testing.T) {
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		UseDefaultRoute: false,
 		InitComponents:  false,
-		RouteRegistrar: func(engine *gin.Engine) {
-			engine.POST("/limited", builtin.RequestBodyLimitMiddleware(10, 100), func(c *gin.Context) {
-				response.Success(c, gin.H{"reached": true})
+		RouteRegistrar: func(engine *web.Router) {
+			engine.POST("/limited", builtin.RequestBodyLimitMiddleware(10, 100), func(c *web.Ctx) {
+				response.Success(c, map[string]any{"reached": true})
 			})
 		},
 	})
@@ -59,9 +59,9 @@ func TestRequestBodyLimitUsesUploadLimitForUploadRoute(t *testing.T) {
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		UseDefaultRoute: false,
 		InitComponents:  false,
-		RouteRegistrar: func(engine *gin.Engine) {
-			engine.POST("/upload/file", builtin.RequestBodyLimitMiddleware(10, 100), func(c *gin.Context) {
-				response.Success(c, gin.H{"reached": true})
+		RouteRegistrar: func(engine *web.Router) {
+			engine.POST("/upload/file", builtin.RequestBodyLimitMiddleware(10, 100), func(c *web.Ctx) {
+				response.Success(c, map[string]any{"reached": true})
 			})
 		},
 	})
@@ -89,9 +89,9 @@ func TestRequestBodyLimitUsesUploadLimitForUploadRoute(t *testing.T) {
 }
 
 func TestRequestRateLimitBlocksRepeatedRequests(t *testing.T) {
-	engine := gin.New()
-	engine.GET("/limited-rate", builtin.RequestRateLimitMiddleware(2, time.Minute), func(c *gin.Context) {
-		response.Success(c, gin.H{"reached": true})
+	engine := web.New(nil)
+	engine.GET("/limited-rate", builtin.RequestRateLimitMiddleware(2, time.Minute), func(c *web.Ctx) {
+		response.Success(c, map[string]any{"reached": true})
 	})
 
 	for i := 0; i < 2; i++ {
@@ -127,14 +127,14 @@ func TestRequestRateLimitBlocksRepeatedRequests(t *testing.T) {
 }
 
 func TestRequestBodyLimitRejectsChunkedBodyOverLimit(t *testing.T) {
-	engine := gin.New()
-	engine.POST("/limited", builtin.RequestBodyLimitMiddleware(10, 100), func(c *gin.Context) {
-		_, err := io.ReadAll(c.Request.Body)
+	engine := web.New(nil)
+	engine.POST("/limited", builtin.RequestBodyLimitMiddleware(10, 100), func(c *web.Ctx) {
+		_, err := io.ReadAll(c.Request().Body)
 		if err != nil {
 			c.String(http.StatusRequestEntityTooLarge, "body too large")
 			return
 		}
-		response.Success(c, gin.H{"reached": true})
+		response.Success(c, map[string]any{"reached": true})
 	})
 
 	req := httptest.NewRequest(http.MethodPost, "/limited", strings.NewReader(strings.Repeat("a", 11)))
@@ -149,14 +149,14 @@ func TestRequestBodyLimitRejectsChunkedBodyOverLimit(t *testing.T) {
 }
 
 func TestRequestBodyLimitAcceptsChunkedBodyWithinLimit(t *testing.T) {
-	engine := gin.New()
-	engine.POST("/limited", builtin.RequestBodyLimitMiddleware(10, 100), func(c *gin.Context) {
-		body, err := io.ReadAll(c.Request.Body)
+	engine := web.New(nil)
+	engine.POST("/limited", builtin.RequestBodyLimitMiddleware(10, 100), func(c *web.Ctx) {
+		body, err := io.ReadAll(c.Request().Body)
 		if err != nil {
 			c.String(http.StatusBadRequest, err.Error())
 			return
 		}
-		response.Success(c, gin.H{"len": len(body)})
+		response.Success(c, map[string]any{"len": len(body)})
 	})
 
 	req := httptest.NewRequest(http.MethodPost, "/limited", strings.NewReader(strings.Repeat("a", 5)))

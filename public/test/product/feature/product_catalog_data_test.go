@@ -15,7 +15,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	json "go_wp/pkg/jsonx"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestPublicCatalogFactsAndPaging(t *testing.T) {
@@ -52,8 +52,7 @@ func TestPublicCatalogFactsAndPaging(t *testing.T) {
 	if _, err = f.products.Update(ctx, &productdto.UpdateReq{ID: a, CategoryIDs: []string{category.ID}, BrandID: &brand.ID, TagIDs: []string{tag.ID}}); err != nil {
 		t.Fatal(err)
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.GET("/api/site/product/catalog", producthttp.NewProductCatalogHandle(f.products).List)
 	read := func(q url.Values, status int) productdto.PublicCatalogResp {
 		t.Helper()

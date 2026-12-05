@@ -21,10 +21,9 @@ import (
 	"go_wp/pkg/response"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-contrib/sessions"
-	"github.com/gin-contrib/sessions/cookie"
-	"github.com/gin-gonic/gin"
+	"github.com/gorilla/sessions"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 )
 
 type pagePresentationNavigationStub struct {
@@ -111,12 +110,11 @@ func TestNavigationsPageRowPresentationComesFromTemplate(t *testing.T) {
 }
 
 func newNavigationsPageTestRouter(t *testing.T,
-	nav navigationcontract.NavigationService, projects projectcontract.ProjectService) *gin.Engine {
+	nav navigationcontract.NavigationService, projects projectcontract.ProjectService) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	conf := viper.New()
 	conf.Set("log.base_dir", "/tmp/navigation-page-presentation-test-logs")
 	if err := logger.Init(conf); err != nil {
@@ -125,10 +123,18 @@ func newNavigationsPageTestRouter(t *testing.T,
 	if err := auth.Init(nil); err != nil {
 		t.Fatal(err)
 	}
-	store := cookie.NewStore([]byte("navigation-page-presentation-test-secret-32b"))
-	router.Use(sessions.Sessions("nav-test", store))
-	router.Use(func(c *gin.Context) {
-		s := sessions.Default(c)
+	store := gsessions.NewCookieStore([]byte("navigation-page-presentation-test-secret-32b"))
+	router.Use(func(c *web.Ctx) {
+		sess, err := store.Get(c.Request(), "nav-test")
+		if err != nil {
+			c.Next()
+			return
+		}
+		c.Set("session", sess)
+		c.Next()
+	})
+	router.Use(func(c *web.Ctx) {
+		s := c.MustGet("session").(*sessions.Session)
 		s.Set("csrf_token", "test-csrf-token")
 		if err := s.Save(); err != nil {
 			t.Fatal(err)

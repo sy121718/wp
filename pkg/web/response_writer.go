@@ -26,6 +26,17 @@ func newStatusWriter(w http.ResponseWriter) *statusWriter {
 	return &statusWriter{ResponseWriter: w}
 }
 
+// replace 换掉底层写出器，保留已记录的状态与字节数。
+//
+// 压缩、计数这类包装中间件要在链中替换写出器：替换的是「往里写的那一层」，
+// 状态记录必须留在最外层，否则已写出的判断会在包装后失效。
+func (w *statusWriter) replace(next http.ResponseWriter) {
+	if next == nil {
+		return
+	}
+	w.ResponseWriter = next
+}
+
 // WriteHeader 只记第一次：重复调用是协议错误，这里静默忽略而不 panic。
 func (w *statusWriter) WriteHeader(status int) {
 	if w.committed {

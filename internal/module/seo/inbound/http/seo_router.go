@@ -1,8 +1,6 @@
 package seohttp
 
 import (
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	analyticscontract "go_wp/internal/module/analytics/contract"
@@ -11,6 +9,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // SeoDeps 是 seo 模块构造与挂载所需的依赖。
@@ -51,7 +50,7 @@ func (m *SeoModule) Tasks() []lifecycle.BackgroundTask {
 }
 
 // setupSeoRoutes 只由 Setup 调用；页面鉴权复用系统配置的读/写策略对象。
-func setupSeoRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
+func setupSeoRoutes(pages *web.Router, svc *seoservice.Service) {
 	if pages == nil {
 		return
 	}
@@ -109,7 +108,7 @@ func setupSeoRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 }
 
 // setupTrafficIndexRoutes 挂载索引收录、Sitemap 与抓取证据的读写入口。
-func setupTrafficIndexRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
+func setupTrafficIndexRoutes(pages *web.Router, svc *seoservice.Service) {
 	indexing := NewIndexingHandle(svc)
 	readAuth := builtin.CasbinMiddlewareForPath("/api/analytics/summary")
 	pages.GET("/traffic/indexing", mw.PageAuthz("/api/analytics/summary"), indexing.Page)
@@ -130,7 +129,7 @@ func setupTrafficIndexRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 }
 
 // setupTrafficReportRoutes 挂载报告目录、运行与结果入口。
-func setupTrafficReportRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
+func setupTrafficReportRoutes(pages *web.Router, svc *seoservice.Service) {
 	reports := NewReportHandle(svc)
 	readAuth := builtin.CasbinMiddlewareForPath("/api/analytics/summary")
 	pages.GET("/traffic/reports", mw.PageAuthz("/api/analytics/summary"), reports.Page)
@@ -142,7 +141,7 @@ func setupTrafficReportRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 }
 
 // setupReportTaskRoutes 挂载报告任务与审批入口。
-func setupReportTaskRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
+func setupReportTaskRoutes(pages *web.Router, svc *seoservice.Service) {
 	tasks := NewTaskHandle(svc)
 	pages.GET("/ai/tasks", mw.PageAuthz("/admin/ai/tasks"), tasks.Page)
 	pages.GET("/ai/tasks/detail", mw.PageAuthz("/admin/ai/tasks"), tasks.JobDetail)
@@ -164,7 +163,7 @@ func setupReportTaskRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 }
 
 // setupTrafficResearchRoutes 挂载关键词研究的只读拉取入口。
-func setupTrafficResearchRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
+func setupTrafficResearchRoutes(pages *web.Router, svc *seoservice.Service) {
 	research := NewResearchHandle(svc)
 	pages.GET("/traffic/keywords", mw.PageAuthz("/admin/traffic/keywords"), research.Page)
 	pages.POST("/traffic/keywords/run", view.HTMLFragment,

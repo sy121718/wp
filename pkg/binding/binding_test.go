@@ -1,16 +1,15 @@
 package binding
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
-
-func init() { gin.SetMode(gin.TestMode) }
 
 type sampleReq struct {
 	Name  string `form:"name"`
@@ -42,7 +41,7 @@ func TestParseJSONRejectsBadBody(t *testing.T) {
 // 显式 JSON 入口不接受表单体：协议由端点声明，不按 Content-Type 猜。
 func TestParseJSONRejectsFormBody(t *testing.T) {
 	c, _ := newContext(http.MethodPost, "/x", "name=abc&page=3")
-	c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	if _, err := ParseJSON[sampleReq](c); err == nil {
 		t.Fatal("ParseJSON 不该接受表单体")
 	}
@@ -63,7 +62,7 @@ func TestParseQueryReadsOnlyQueryString(t *testing.T) {
 	}
 
 	c, _ = newContext(http.MethodPost, "/x?name=q", "name=body&page=9")
-	c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req, err = ParseQuery[listReq](c)
 	if err != nil {
 		t.Fatalf("查询串绑定应成功: %v", err)
@@ -76,7 +75,7 @@ func TestParseQueryReadsOnlyQueryString(t *testing.T) {
 // 表单入口只读 body，不合并查询串；BindForm 在反射绑定之后拿到全部值。
 func TestParseFormRunsBindFormAfterReflection(t *testing.T) {
 	c, _ := newContext(http.MethodPost, "/x?name=from-query", "page=2&extra=a&extra=b")
-	c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req, err := ParseForm[sampleReq](c)
 	if err != nil {
 		t.Fatalf("合法表单应绑定成功: %v", err)
@@ -94,7 +93,7 @@ func TestParseFormReadsMultiValueBody(t *testing.T) {
 		TagIDs []string `form:"tagIds"`
 	}
 	c, _ := newContext(http.MethodPost, "/x", "tagIds=t1&tagIds=t2&tagIds=t3")
-	c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req, err := ParseForm[multiReq](c)
 	if err != nil {
 		t.Fatalf("多值表单应能绑定: %v", err)
@@ -106,7 +105,7 @@ func TestParseFormReadsMultiValueBody(t *testing.T) {
 
 func TestParseFormKeepsPartialValuesOnError(t *testing.T) {
 	c, rec := newContext(http.MethodPost, "/x", "name=abc")
-	c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	req, err := ParseForm[requiredNameReq](c)
 	if err == nil {
@@ -125,10 +124,10 @@ type requiredNameReq struct {
 	Title string `form:"title" binding:"required"`
 }
 
-func newContext(method, target, body string) (*gin.Context, *httptest.ResponseRecorder) {
+func newContext(method, target, body string) (*web.Ctx, *httptest.ResponseRecorder) {
 	rec := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(rec)
+	c := webtest.Context(nil, rec)
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
-	c.Request = req
+	c.SetRequest(req)
 	return c, rec
 }

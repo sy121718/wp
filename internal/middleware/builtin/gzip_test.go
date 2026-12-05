@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func newGzipRequest(acceptEncoding string) *http.Request {
@@ -21,37 +21,37 @@ func newGzipRequest(acceptEncoding string) *http.Request {
 	return req
 }
 
-func gzipEngine() *gin.Engine {
-	engine := gin.New()
+func gzipEngine() *web.Router {
+	engine := web.New(nil)
 	engine.Use(StaticGzipMiddleware())
-	engine.GET("/asset.js", func(c *gin.Context) {
-		c.Data(http.StatusOK, "application/javascript; charset=utf-8",
+	engine.GET("/asset.js", func(c *web.Ctx) {
+		c.Bytes(http.StatusOK, "application/javascript; charset=utf-8",
 			bytes.Repeat([]byte("var workbench=1;/* padding for size threshold */"), 40))
 	})
-	engine.GET("/asset.png", func(c *gin.Context) {
-		c.Data(http.StatusOK, "image/png", bytes.Repeat([]byte{0x89, 0x50}, 4096))
+	engine.GET("/asset.png", func(c *web.Ctx) {
+		c.Bytes(http.StatusOK, "image/png", bytes.Repeat([]byte{0x89, 0x50}, 4096))
 	})
-	engine.GET("/tiny.js", func(c *gin.Context) {
+	engine.GET("/tiny.js", func(c *web.Ctx) {
 
 		body := []byte("var a=1;")
-		c.Header("Content-Length", strconv.Itoa(len(body)))
-		c.Data(http.StatusOK, "application/javascript; charset=utf-8", body)
+		c.SetHeader("Content-Length", strconv.Itoa(len(body)))
+		c.Bytes(http.StatusOK, "application/javascript; charset=utf-8", body)
 	})
-	engine.GET("/pre-encoded.js", func(c *gin.Context) {
-		c.Header("Content-Encoding", "br")
-		c.Data(http.StatusOK, "application/javascript; charset=utf-8", []byte("already-brotli"))
+	engine.GET("/pre-encoded.js", func(c *web.Ctx) {
+		c.SetHeader("Content-Encoding", "br")
+		c.Bytes(http.StatusOK, "application/javascript; charset=utf-8", []byte("already-brotli"))
 	})
 
-	engine.GET("/range.js", func(c *gin.Context) {
-		c.Header("Content-Range", "bytes 0-1023/5120")
-		c.Data(http.StatusPartialContent, "application/javascript; charset=utf-8",
+	engine.GET("/range.js", func(c *web.Ctx) {
+		c.SetHeader("Content-Range", "bytes 0-1023/5120")
+		c.Bytes(http.StatusPartialContent, "application/javascript; charset=utf-8",
 			bytes.Repeat([]byte("x"), 1024))
 	})
 
-	engine.GET("/not-modified.js", func(c *gin.Context) {
-		c.Header("Content-Type", "application/javascript; charset=utf-8")
-		c.Status(http.StatusNotModified)
-		c.Writer.WriteHeaderNow()
+	engine.GET("/not-modified.js", func(c *web.Ctx) {
+		c.SetHeader("Content-Type", "application/javascript; charset=utf-8")
+		c.WriteHeader(http.StatusNotModified)
+		c.Writer().WriteHeaderNow()
 	})
 	return engine
 }
@@ -65,7 +65,6 @@ func serveGzip(path string, acceptEncoding string) *httptest.ResponseRecorder {
 }
 
 func TestStaticGzipCompressesTextAsset(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	recorder := serveGzip("/asset.js", "gzip, deflate")
 
 	if got := recorder.Header().Get("Content-Encoding"); got != "gzip" {
@@ -97,7 +96,6 @@ func TestStaticGzipCompressesTextAsset(t *testing.T) {
 }
 
 func TestStaticGzipSkipsWithoutAcceptEncoding(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	recorder := serveGzip("/asset.js", "")
 
 	if got := recorder.Header().Get("Content-Encoding"); got != "" {
@@ -109,7 +107,6 @@ func TestStaticGzipSkipsWithoutAcceptEncoding(t *testing.T) {
 }
 
 func TestStaticGzipSkipsBinary(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	recorder := serveGzip("/asset.png", "gzip")
 
 	if got := recorder.Header().Get("Content-Encoding"); got != "" {
@@ -118,7 +115,6 @@ func TestStaticGzipSkipsBinary(t *testing.T) {
 }
 
 func TestStaticGzipSkipsTinyText(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	recorder := serveGzip("/tiny.js", "gzip")
 
 	if got := recorder.Header().Get("Content-Encoding"); got != "" {
@@ -130,7 +126,6 @@ func TestStaticGzipSkipsTinyText(t *testing.T) {
 }
 
 func TestStaticGzipSkipsAlreadyEncoded(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	recorder := serveGzip("/pre-encoded.js", "gzip")
 
 	if got := recorder.Header().Get("Content-Encoding"); got != "br" {
@@ -139,7 +134,6 @@ func TestStaticGzipSkipsAlreadyEncoded(t *testing.T) {
 }
 
 func TestStaticGzipSkipsPartialContent(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	recorder := serveGzip("/range.js", "gzip")
 
 	if recorder.Code != http.StatusPartialContent {
@@ -154,7 +148,6 @@ func TestStaticGzipSkipsPartialContent(t *testing.T) {
 }
 
 func TestStaticGzipSkipsNotModified(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	recorder := serveGzip("/not-modified.js", "gzip")
 
 	if recorder.Code != http.StatusNotModified {

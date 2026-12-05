@@ -9,20 +9,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/adminctx"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
-func taxonomyJSONWriteRequest(t *testing.T, h *ProductPageHandle, route, target string, mw gin.HandlerFunc) *httptest.ResponseRecorder {
+func taxonomyJSONWriteRequest(t *testing.T, h *ProductPageHandle, route, target string, mw web.Middleware) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	if mw != nil {
 		engine.Use(mw)
 	}
@@ -39,8 +38,8 @@ func taxonomyJSONWriteRequest(t *testing.T, h *ProductPageHandle, route, target 
 	return rec
 }
 
-func taxonomyAllButtons() gin.HandlerFunc {
-	return func(c *gin.Context) {
+func taxonomyAllButtons() web.Middleware {
+	return func(c *web.Ctx) {
 		c.Set(adminctx.ButtonsKey, map[string]bool{
 			"product.category_create": true, "product.category_update": true, "product.category_delete": true,
 			"product.brand_create": true, "product.brand_update": true, "product.brand_delete": true,

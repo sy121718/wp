@@ -18,8 +18,8 @@ import (
 
 	adminmodel "go_wp/internal/module/admin/model"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -192,7 +192,7 @@ func SeedTestAdmin(t *testing.T, db *gorm.DB, username, password string) error {
 	return nil
 }
 
-func LoginAdmin(t *testing.T, engine *gin.Engine, username, password string) (string, error) {
+func LoginAdmin(t *testing.T, engine *web.Router, username, password string) (string, error) {
 	t.Helper()
 	sess, err := LoginAdminSession(t, engine, username, password)
 	if err != nil {
@@ -206,7 +206,7 @@ type AdminSession struct {
 	CSRFToken string
 }
 
-func LoginAdminSession(t *testing.T, engine *gin.Engine, username, password string) (*AdminSession, error) {
+func LoginAdminSession(t *testing.T, engine *web.Router, username, password string) (*AdminSession, error) {
 	t.Helper()
 
 	if engine == nil {

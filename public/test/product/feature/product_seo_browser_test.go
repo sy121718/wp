@@ -16,7 +16,7 @@ import (
 	"go_wp/pkg/auth"
 	pageview "go_wp/pkg/view"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // TestProductSEORealBrowser 验证真实 PostgreSQL、Gin、Jet 与 Chrome 上的只读评分交互。
@@ -30,7 +30,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 	t.Cleanup(func() { _ = auth.Close() })
 	// 与商品浏览器夹具同源：不走 routers 装配时，页面事实端口要接同一个会话令牌签发，
 	// 否则抽屉表单里的 csrf_token 为空，评分 POST 一律 403。
-	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(c *gin.Context) string {
+	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(c *web.Ctx) string {
 		token, err := builtin.EnsureCSRFToken(c)
 		if err != nil {
 			t.Errorf("签发浏览器 CSRF 令牌失败：%v", err)
@@ -38,8 +38,8 @@ func TestProductSEORealBrowser(t *testing.T) {
 		return token
 	}})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	engine, f := newCreateFlowEngine(t, builtin.CSRFMiddleware(), func(c *gin.Context) {
-		if c.Request.Method == "POST" {
+	engine, f := newCreateFlowEngine(t, builtin.CSRFMiddleware(), func(c *web.Ctx) {
+		if c.Request().Method == "POST" {
 			time.Sleep(250 * time.Millisecond)
 		}
 		c.Next()
@@ -76,7 +76,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 		beforeWrites[table] = countRows(t, f.db, table, "")
 	}
 	// 仅夹具授予明确权限，不替代生产登录与 Casbin 验收。
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"product:update": true, "product:seo_score": true, "product:category_seo_score": true, "product:brand_seo_score": true})
 		// SEO 抽屉入口的显隐读按钮集（.Buttons["product.seo_score"] 等）。
 		// readonly=1 模拟「仅评分权限」：编辑入口不渲染、评分入口保留。
@@ -84,7 +84,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 			"product.update":    true,
 			"product.seo_score": true, "product.category_seo_score": true, "product.brand_seo_score": true,
 		}
-		if c.Query("readonly") != "1" {
+		if c.QueryValue("readonly") != "1" {
 			buttons["product.category_update"], buttons["product.brand_update"] = true, true
 		}
 		c.Set(adminctx.ButtonsKey, buttons)

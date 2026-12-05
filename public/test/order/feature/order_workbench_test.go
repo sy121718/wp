@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 
 	"go_wp/internal/appcore"
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -27,21 +27,21 @@ import (
 	"go_wp/public/test/support"
 )
 
-func workbenchEngine(t *testing.T, f *orderFixture, user *int64, middleware ...gin.HandlerFunc) *gin.Engine {
+func workbenchEngine(t *testing.T, f *orderFixture, user *int64, middleware ...web.Middleware) *web.Router {
 	t.Helper()
 	if err := casbin.InitCasbin(f.db); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = casbin.Close() })
-	e := gin.New()
-	e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	e := web.New(nil)
+	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure), pageview.UseSuccess(pageview.NewSuccessWriter()))
-	e.Use(func(c *gin.Context) {
+	e.Use(func(c *web.Ctx) {
 		c.Set("user_id", *user)
 		viewjet.AttachScope(c)
 		c.Next()
-		if len(c.Errors) > 0 {
-			t.Error(c.Errors.String())
+		if len(c.Errors()) > 0 {
+			t.Error(c.Errors().String())
 		}
 	})
 	e.Use(middleware...)
@@ -51,7 +51,7 @@ func workbenchEngine(t *testing.T, f *orderFixture, user *int64, middleware ...g
 	return e
 }
 
-func workbenchGet(t *testing.T, e *gin.Engine, path string, status int) string {
+func workbenchGet(t *testing.T, e *web.Router, path string, status int) string {
 	t.Helper()
 	w := httptest.NewRecorder()
 	e.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
@@ -61,7 +61,7 @@ func workbenchGet(t *testing.T, e *gin.Engine, path string, status int) string {
 	return w.Body.String()
 }
 
-func workbenchPost(t *testing.T, e *gin.Engine, path string, form url.Values) string {
+func workbenchPost(t *testing.T, e *web.Router, path string, form url.Values) string {
 	t.Helper()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))

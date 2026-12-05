@@ -7,25 +7,23 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	seodto "go_wp/internal/module/seo/dto"
 	seoenums "go_wp/internal/module/seo/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 func renderTrafficTemplate(t *testing.T, path, tpl string, isPage bool, data any) string {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
-		for _, err := range c.Errors {
+		for _, err := range c.Errors() {
 			t.Fatalf("渲染产生错误: %v", err.Err)
 		}
 	})
@@ -34,11 +32,11 @@ func renderTrafficTemplate(t *testing.T, path, tpl string, isPage bool, data any
 		routePath = routePath[:idx]
 	}
 	if isPage {
-		engine.GET(routePath, view.HTMLPage, func(c *gin.Context) {
+		engine.GET(routePath, view.HTMLPage, func(c *web.Ctx) {
 			view.RenderPage(c, tpl, data)
 		})
 	} else {
-		engine.GET(routePath, view.HTMLFragment, func(c *gin.Context) {
+		engine.GET(routePath, view.HTMLFragment, func(c *web.Ctx) {
 			view.RenderFragment(c, tpl, data)
 		})
 	}

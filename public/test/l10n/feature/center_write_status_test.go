@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 
 	l10nhttp "go_wp/internal/module/l10n/inbound/http"
 	l10nservice "go_wp/internal/module/l10n/service"
@@ -27,11 +27,10 @@ func TestTranslationsWriteRejectsUnknownEntityType(t *testing.T) {
 	}
 	svc := l10nservice.New(l10nservice.Deps{DB: db, Registry: l10n.NewRegistry()})
 
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := l10nhttp.NewHandle(svc, nil, nil)
 	router.POST("/api/translations/save", pageview.HTMLFragment, h.TranslationsWrite)
 

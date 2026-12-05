@@ -84,7 +84,6 @@ var txBoundaryAllow = map[string]string{
 	"internal/module/presentation/service/presentation_instance.go#EnsureArchiveInstance": "可接受：**幂等可重跑** —— CreateInstance 对「同实体同角色」自身幂等（presentation_instance.go:51 已有实例即返回），第二处 UpdateURL 只在 slug 变化时把归档页迁到新路径；失败后重跑会走幂等分支再修正。且 CreateInstance 内部含编译 + 发布 + 文件系统激活（跨系统），包进一个 DB 事务不现实",
 
 	"internal/module/knowledge/service/knowledge_service.go#BuildSpace": "可接受：分批调用外部 embedding 接口（每批一次 HTTP 往返），状态与向量按批逐步落库；整段包进事务会让行锁横跨全部上游调用。MarkSpaceStatus 是进度/终态标记，ReplaceEmbeddings 先删后插且按整空间覆盖，失败时空间落到 inactive 并留 last_error，重跑即可收敛（幂等可重跑）",
-
 }
 
 func TestServiceWritePathsHaveTransactionBoundary(t *testing.T) {

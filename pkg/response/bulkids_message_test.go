@@ -3,28 +3,27 @@ package response
 import (
 	"errors"
 	"fmt"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	bulkids "go_wp/pkg/bulkids"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/web"
 )
 
-func facingCtx(t *testing.T, lang string) *gin.Context {
+func facingCtx(t *testing.T, lang string) *web.Ctx {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	target := "/admin/bulk"
 	if lang != "" {
 		target += "?lang=" + lang
 	}
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodPost, target, nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodPost, target, nil))
 	return c
 }
 

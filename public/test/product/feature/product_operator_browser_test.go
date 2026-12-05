@@ -11,14 +11,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	productmodel "go_wp/internal/module/product/model"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/routers"
 	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -42,7 +41,7 @@ func TestProductOperatorCreatesAndReopensDrafts(t *testing.T) {
 	t.Setenv("GOWP_SERVER_MODE", gin.TestMode)
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	t.Chdir(t.TempDir())
-	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, GinMode: gin.ReleaseMode, InitComponents: true, RouteRegistrar: func(e *gin.Engine) {
+	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, GinMode: gin.ReleaseMode, InitComponents: true, RouteRegistrar: func(e *web.Router) {
 		// 实际路由、服务、策略和嵌入资产；不运行投递等无关后台任务。
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()

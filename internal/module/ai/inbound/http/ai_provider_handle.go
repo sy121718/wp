@@ -1,8 +1,6 @@
 package aihttp
 
 import (
-	"github.com/gin-gonic/gin"
-
 	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
@@ -10,6 +8,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -25,23 +24,23 @@ type Handle struct{ svc aicontract.AIService }
 func NewHandle(svc aicontract.AIService) *Handle { return &Handle{svc: svc} }
 
 // ListProviders 返回供应商列表。
-func (h *Handle) ListProviders(c *gin.Context) {
-	rows, err := h.svc.ListProviders(c.Request.Context())
+func (h *Handle) ListProviders(c *web.Ctx) {
+	rows, err := h.svc.ListProviders(c.Request().Context())
 	if err != nil {
 		aiErrExit(c, err)
 		return
 	}
-	response.Success(c, gin.H{"list": rows})
+	response.Success(c, map[string]any{"list": rows})
 }
 
 // GetProvider 按 id 返回单个供应商。
-func (h *Handle) GetProvider(c *gin.Context) {
+func (h *Handle) GetProvider(c *web.Ctx) {
 	query, err := binding.ParseQuery[aidto.IDQuery](c)
 	if err != nil {
 		aiErrExit(c, aienums.Err(aienums.ErrInvalidParam))
 		return
 	}
-	provider, err := h.svc.GetProvider(c.Request.Context(), query.ID)
+	provider, err := h.svc.GetProvider(c.Request().Context(), query.ID)
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -50,15 +49,15 @@ func (h *Handle) GetProvider(c *gin.Context) {
 }
 
 // SaveProvider 保存供应商；已有卡片回卡片片段，新建回统一成功提示。
-func (h *Handle) SaveProvider(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) SaveProvider(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[aidto.SaveProviderReq](c)
 	if err != nil {
 		aiWriteBadInput(c)
 		return
 	}
 	req.UpdateBy = userID(c)
-	provider, err := h.svc.SaveProvider(c.Request.Context(), req)
+	provider, err := h.svc.SaveProvider(c.Request().Context(), req)
 	if err != nil {
 		aiWriteFail(c, err)
 		return
@@ -71,14 +70,14 @@ func (h *Handle) SaveProvider(c *gin.Context) {
 }
 
 // DeleteProvider 删除供应商并回操作结论片段。
-func (h *Handle) DeleteProvider(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) DeleteProvider(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[aidto.ProviderDeleteReq](c)
 	if err != nil {
 		aiWriteBadInput(c)
 		return
 	}
-	if err := h.svc.DeleteProvider(c.Request.Context(), req.ID); err != nil {
+	if err := h.svc.DeleteProvider(c.Request().Context(), req.ID); err != nil {
 		aiWriteFail(c, err)
 		return
 	}
@@ -86,15 +85,15 @@ func (h *Handle) DeleteProvider(c *gin.Context) {
 }
 
 // SetProviderStatus 启停供应商并回更新后的卡片片段。
-func (h *Handle) SetProviderStatus(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) SetProviderStatus(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[aidto.SetStatusReq](c)
 	if err != nil {
 		aiWriteBadInput(c)
 		return
 	}
 	req.UpdateBy = userID(c)
-	provider, err := h.svc.SetProviderStatus(c.Request.Context(), req)
+	provider, err := h.svc.SetProviderStatus(c.Request().Context(), req)
 	if err != nil {
 		aiWriteFail(c, err)
 		return
@@ -103,30 +102,30 @@ func (h *Handle) SetProviderStatus(c *gin.Context) {
 }
 
 // ListModels 返回供应商已登记的模型目录。
-func (h *Handle) ListModels(c *gin.Context) {
+func (h *Handle) ListModels(c *web.Ctx) {
 	id, err := bindID(c)
 	if err != nil {
 		aiErrExit(c, aienums.Err(aienums.ErrInvalidParam))
 		return
 	}
-	provider, err := h.svc.GetProvider(c.Request.Context(), id)
+	provider, err := h.svc.GetProvider(c.Request().Context(), id)
 	if err != nil {
 		aiErrExit(c, err)
 		return
 	}
-	response.Success(c, gin.H{"providerId": provider.ID, "list": provider.Models})
+	response.Success(c, map[string]any{"providerId": provider.ID, "list": provider.Models})
 }
 
 // SaveModels 用 JSON 输入整体替换模型目录并回卡片片段。
-func (h *Handle) SaveModels(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) SaveModels(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseJSON[aidto.SaveModelsReq](c)
 	if err != nil {
 		aiWriteBadInput(c)
 		return
 	}
 	req.UpdateBy = userID(c)
-	provider, err := h.svc.SaveModels(c.Request.Context(), req)
+	provider, err := h.svc.SaveModels(c.Request().Context(), req)
 	if err != nil {
 		aiWriteFail(c, err)
 		return
@@ -135,15 +134,15 @@ func (h *Handle) SaveModels(c *gin.Context) {
 }
 
 // RestoreDefaultModels 恢复内置模型清单并回卡片片段。
-func (h *Handle) RestoreDefaultModels(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) RestoreDefaultModels(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[aidto.ProviderActionReq](c)
 	if err != nil {
 		aiWriteBadInput(c)
 		return
 	}
 	req.UpdateBy = userID(c)
-	provider, err := h.svc.RestoreDefaultModels(c.Request.Context(), req)
+	provider, err := h.svc.RestoreDefaultModels(c.Request().Context(), req)
 	if err != nil {
 		aiWriteFail(c, err)
 		return
@@ -152,14 +151,14 @@ func (h *Handle) RestoreDefaultModels(c *gin.Context) {
 }
 
 // FetchAvailableModels 探远端可用模型并落库，结果按 JSON 返回。
-func (h *Handle) FetchAvailableModels(c *gin.Context) {
+func (h *Handle) FetchAvailableModels(c *web.Ctx) {
 	req, err := binding.ParseForm[aidto.ProviderActionReq](c)
 	if err != nil {
 		pageview.FailParam(c, "ai")
 		return
 	}
 	req.UpdateBy = userID(c)
-	result, err := h.svc.FetchAvailableModels(c.Request.Context(), req)
+	result, err := h.svc.FetchAvailableModels(c.Request().Context(), req)
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -168,15 +167,15 @@ func (h *Handle) FetchAvailableModels(c *gin.Context) {
 }
 
 // ModelCandidates 只探一次远端并回候选清单，不落库。
-func (h *Handle) ModelCandidates(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) ModelCandidates(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[aidto.ProviderActionReq](c)
 	if err != nil {
 		aiWriteBadInput(c)
 		return
 	}
 	req.UpdateBy = userID(c)
-	result, err := h.svc.FetchModelCandidates(c.Request.Context(), req)
+	result, err := h.svc.FetchModelCandidates(c.Request().Context(), req)
 	if err != nil {
 		aiWriteFail(c, err)
 		return
@@ -189,15 +188,15 @@ func (h *Handle) ModelCandidates(c *gin.Context) {
 }
 
 // AppendModels 把勾选的模型追加进目录，成功后回整张模型目录片段。
-func (h *Handle) AppendModels(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) AppendModels(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[aidto.AppendModelsReq](c)
 	if err != nil {
 		aiWriteBadInput(c)
 		return
 	}
 	provider, _, err := h.svc.AppendModels(
-		c.Request.Context(), req.ProviderID, req.Version, userID(c), req.ModelIDs)
+		c.Request().Context(), req.ProviderID, req.Version, userID(c), req.ModelIDs)
 	if err != nil {
 		aiWriteFail(c, err)
 		return
@@ -208,7 +207,7 @@ func (h *Handle) AppendModels(c *gin.Context) {
 }
 
 // bindID 绑定只读查询串里的 id，非正数按参数错处理。
-func bindID(c *gin.Context) (int64, error) {
+func bindID(c *web.Ctx) (int64, error) {
 	q, err := binding.ParseQuery[aidto.IDQuery](c)
 	if err != nil || q.ID <= 0 {
 		return 0, aienums.Err(aienums.ErrInvalidParam)
@@ -263,7 +262,7 @@ func cardData(base aidto.ProviderCardBase, provider aidto.Provider, defaultBaseU
 }
 
 // aiProviderCardData 用服务端的供应商事实组装一张卡片。
-func aiProviderCardData(c *gin.Context, p aidto.Provider) map[string]any {
+func aiProviderCardData(c *web.Ctx, p aidto.Provider) map[string]any {
 	facts := pageview.PageFacts(c)
 	return pageview.ViewMap(cardData(aidto.ProviderCardBase{
 		CSRFToken: facts.CSRFToken, PermSet: facts.PermSet, Buttons: facts.Buttons,
@@ -271,7 +270,7 @@ func aiProviderCardData(c *gin.Context, p aidto.Provider) map[string]any {
 }
 
 // providerCardModels 组装模型目录区需要的字段（与 provider_card.html include 时同形）。
-func providerCardModels(c *gin.Context, p aidto.Provider) map[string]any {
+func providerCardModels(c *web.Ctx, p aidto.Provider) map[string]any {
 	card := aiProviderCardData(c, p)
 	return map[string]any{
 		"Provider":        card["Provider"],

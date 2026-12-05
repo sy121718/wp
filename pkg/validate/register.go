@@ -1,12 +1,10 @@
 package validate
 
 import (
-	"fmt"
 	"sync"
 
 	validateprovider "go_wp/pkg/validate/provider"
 
-	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
 )
 
@@ -21,13 +19,9 @@ var customRuleRegistrars = []func(v *validator.Validate) error{
 
 func RegisterCustomRules() error {
 	registerOnce.Do(func() {
-		engine := binding.Validator.Engine()
-		v, ok := engine.(*validator.Validate)
-		if !ok || v == nil {
-			registerErr = fmt.Errorf("获取 Gin 默认校验器失败")
-			return
-		}
-
+		// 底座自带一个校验器实例：校验不再借道框架的全局单例，
+		// 注册的自定义规则只影响本包的实例，进程内也没有隐式的第二份配置。
+		v := validator.New()
 		for _, registerFn := range customRuleRegistrars {
 			if err := registerFn(v); err != nil {
 				registerErr = err

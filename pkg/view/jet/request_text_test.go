@@ -1,18 +1,17 @@
 package jet_test
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 func TestInjectProvidesNamedPlaceholderTranslate(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest("GET", "/admin/products", nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest("GET", "/admin/products", nil))
 
 	data := jet.Inject(c, nil)
 	tr, ok := data["t"].(func(string, string, ...any) string)
@@ -25,16 +24,15 @@ func TestInjectProvidesNamedPlaceholderTranslate(t *testing.T) {
 }
 
 func TestInjectSeedsNestedIncludeData(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest("GET", "/admin/product-tags?project=p1", nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest("GET", "/admin/product-tags?project=p1", nil))
 
 	inner := map[string]any{"ID": "t1"}
 	type row struct {
 		Name     string
 		EditForm map[string]any
 	}
-	typed := gin.H{"Name": "行内片段"}
+	typed := map[string]any{"Name": "行内片段"}
 	keep := map[string]any{"t": "自定义取词函数"}
 	data := map[string]any{
 		"Rows":    []map[string]any{{"EditForm": inner, "Items": []any{typed}}},
@@ -48,7 +46,7 @@ func TestInjectSeedsNestedIncludeData(t *testing.T) {
 		t.Fatal("嵌套 map 没拿到 t：include 里的取词会全是空串且页面 200")
 	}
 	if _, ok := typed["t"]; !ok {
-		t.Fatal("gin.H 形态的嵌套片段没拿到 t")
+		t.Fatal("map[string]any 形态的嵌套片段没拿到 t")
 	}
 	if gt := keep["t"]; gt != "自定义取词函数" {
 		t.Fatalf("已有键被覆盖了：%v", gt)

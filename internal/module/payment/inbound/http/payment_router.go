@@ -3,8 +3,6 @@ package paymenthttp
 import (
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	ordercontract "go_wp/internal/module/order/contract"
@@ -12,6 +10,7 @@ import (
 	"go_wp/internal/module/payment/service"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // PaymentDeps 定义支付模块的装配依赖。
@@ -47,7 +46,7 @@ func (m *PaymentModule) Setup() {
 	}
 }
 
-func setupAdmin(group *gin.RouterGroup, h *paymentHandle) {
+func setupAdmin(group *web.Router, h *paymentHandle) {
 	group.GET("/payments/settings", mw.PageAuthz("/admin/payments/settings"), h.page("settings"))
 	group.GET("/payments/settings/form", mw.PageAuthz("/admin/payments/settings"), view.HTMLFragment, h.page("form"))
 	group.GET("/payments/transactions", mw.PageAuthz("/admin/payments/transactions"), h.page("transactions"))

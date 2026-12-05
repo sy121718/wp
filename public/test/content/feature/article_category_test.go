@@ -8,15 +8,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	contentdto "go_wp/internal/module/content/dto"
-	"go_wp/pkg/builder/core"
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder/core"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -32,7 +31,7 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	create := func(slug, title, category string) *contentdto.ContentResp {
 		t.Helper()
 		res, err := svc.Create(ctx, &contentdto.CreateReq{
-			ProjectID: projectID,EntityType: "article", Slug: slug,
+			ProjectID: projectID, EntityType: "article", Slug: slug,
 			Data: map[string]any{"title": title, "category": category, "body": "<p>正文</p>"},
 		})
 		if err != nil {
@@ -51,12 +50,11 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 		t.Fatalf("按分类过滤应只命中评测文章: %+v", items)
 	}
 
-	gin.SetMode(gin.TestMode)
-	e := gin.New()
-	e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	e := web.New(nil)
+	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := contenthttp.NewArticlePageHandle(svc, nil, nil, nil, nil)
 	e.POST("/admin/articles/update", pageview.HTMLFragment, h.ArticleUpdate)
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
@@ -82,7 +80,7 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("保存失败: %d %s", rec.Code, rec.Body.String())
 	}
-	saved, err := svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID,ID: review.ID})
+	saved, err := svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: review.ID})
 	if err != nil || saved.Data["category"] != "教程" {
 		t.Fatalf("分类应随表单保存: item=%+v err=%v", saved, err)
 	}

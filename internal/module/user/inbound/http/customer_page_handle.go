@@ -2,7 +2,6 @@ package userhttp
 
 import (
 	"context"
-	"github.com/gin-gonic/gin"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
@@ -19,6 +18,7 @@ import (
 	"go_wp/pkg/sitetz"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -36,7 +36,7 @@ const (
 
 type customerMsg = facing.Msg
 
-func customerErrMsg(c *gin.Context, err error) customerMsg {
+func customerErrMsg(c *web.Ctx, err error) customerMsg {
 	return customerErrFactOf(pageview.PageErrorFact(c, userErrScene, err))
 }
 
@@ -47,7 +47,7 @@ func customerErrFactOf(f pageview.ErrFact) customerMsg {
 	return customerMsg{Key: f.Key, Fallback: f.Fallback}
 }
 
-func customerErrText(c *gin.Context, err error) string {
+func customerErrText(c *web.Ctx, err error) string {
 	return response.MsgText(c, customerErrMsg(c, err))
 }
 
@@ -57,7 +57,7 @@ func (l userLabel) msg() customerMsg {
 	return customerMsg{Key: l.key, Fallback: l.fallback}
 }
 
-func customerLabelText(c *gin.Context, l userLabel) string {
+func customerLabelText(c *web.Ctx, l userLabel) string {
 	return response.MsgText(c, l.msg())
 }
 
@@ -273,8 +273,8 @@ func customerSegmentWindow(f userdto.CustomerFilter, now time.Time) (from, to st
 	return from, to
 }
 
-func (h *customerPageHandle) CustomersPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *customerPageHandle) CustomersPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[userdto.CustomersPageQuery](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
@@ -350,8 +350,8 @@ func (h *customerPageHandle) CustomersPage(c *gin.Context) {
 	pageview.RenderPage(c, CustomersListPageTemplate, view)
 }
 
-func (h *customerPageHandle) CustomerDetailPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *customerPageHandle) CustomerDetailPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[userdto.CustomerDetailPageQuery](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
@@ -438,16 +438,16 @@ var customerNoticeFallback = map[string]string{
 	userenums.MsgCustomerNotLocked:       "该账号没有处于锁定状态，无需解除",
 }
 
-func customerNotice(c *gin.Context, key string) string {
+func customerNotice(c *web.Ctx, key string) string {
 	return response.MsgText(c, customerMsg{Key: key, Fallback: customerNoticeFallback[key]})
 }
 
-func customerListBack(c *gin.Context) (back string, backText customerMsg) {
-	return backpath.FromRequest(c.Request.URL.Query(), customerListPath, "/admin", "user", customerListBackKeys...),
+func customerListBack(c *web.Ctx) (back string, backText customerMsg) {
+	return backpath.FromRequest(c.Request().URL.Query(), customerListPath, "/admin", "user", customerListBackKeys...),
 		customerPageTitleLabel.msg()
 }
 
-func customerJump(c *gin.Context, ok bool, msg customerMsg, _ string, _ customerMsg) {
+func customerJump(c *web.Ctx, ok bool, msg customerMsg, _ string, _ customerMsg) {
 	if ok {
 		pageview.SuccessWith(c, pageview.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
 		return
@@ -455,7 +455,7 @@ func customerJump(c *gin.Context, ok bool, msg customerMsg, _ string, _ customer
 	pageview.FailMessage(c, userCustomerErrScene, msg.Key, msg.Fallback, msg.Args...)
 }
 
-func customerListJumpFail(c *gin.Context, msg customerMsg) {
+func customerListJumpFail(c *web.Ctx, msg customerMsg) {
 	back, backText := customerListBack(c)
 	customerJump(c, false, msg, back, backText)
 }
@@ -779,7 +779,7 @@ func customerTextOrEmpty(value string) string {
 	return value
 }
 
-func (h *customerPageHandle) membershipView(ctx context.Context, c *gin.Context, projectID string, userID uint64) userdto.CustomerMembershipViewResp {
+func (h *customerPageHandle) membershipView(ctx context.Context, c *web.Ctx, projectID string, userID uint64) userdto.CustomerMembershipViewResp {
 	if h.membership == nil {
 
 		return userdto.CustomerMembershipViewResp{Notice: customerMembershipUnavailableLabel.msg()}
@@ -801,7 +801,7 @@ func (h *customerPageHandle) membershipView(ctx context.Context, c *gin.Context,
 	}
 }
 
-func (h *customerPageHandle) membershipFacingMsg(c *gin.Context, err error) customerMsg {
+func (h *customerPageHandle) membershipFacingMsg(c *web.Ctx, err error) customerMsg {
 	if err == nil {
 		return customerMembershipFailedLabel.msg()
 	}
@@ -915,12 +915,12 @@ func customerPageDayEnd(raw string) *time.Time {
 }
 
 // customerWriteResult 是单条客户动作的成功提示：走统一提示组件，按词条取词。
-func customerWriteResult(c *gin.Context, key string) {
+func customerWriteResult(c *web.Ctx, key string) {
 	pageview.SuccessMessage(c, key, customerNoticeFallback[key])
 }
 
-func (h *CustomerHandle) BulkCustomerStatus(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *CustomerHandle) BulkCustomerStatus(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[userdto.CustomerBulkForm](c)
 	if err != nil {
 		customerBulkFail(c, userenums.Err(userenums.ErrInvalidParam))
@@ -936,7 +936,7 @@ func (h *CustomerHandle) BulkCustomerStatus(c *gin.Context) {
 		customerBulkFail(c, err)
 		return
 	}
-	if err := h.svc.BulkSetCustomerStatus(c.Request.Context(), &userdto.CustomerBulkStatusReq{
+	if err := h.svc.BulkSetCustomerStatus(c.Request().Context(), &userdto.CustomerBulkStatusReq{
 		IDs: ids, Status: &status,
 	}); err != nil {
 		pageview.FailScene(c, userCustomerErrScene, err)
@@ -945,8 +945,8 @@ func (h *CustomerHandle) BulkCustomerStatus(c *gin.Context) {
 	pageview.Success(c)
 }
 
-func (h *CustomerHandle) BulkCustomerUnlock(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *CustomerHandle) BulkCustomerUnlock(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[userdto.CustomerBulkForm](c)
 	if err != nil {
 		customerBulkFail(c, userenums.Err(userenums.ErrInvalidParam))
@@ -957,7 +957,7 @@ func (h *CustomerHandle) BulkCustomerUnlock(c *gin.Context) {
 		customerBulkFail(c, err)
 		return
 	}
-	if err := h.svc.BulkUnlockCustomers(c.Request.Context(), &userdto.CustomerBulkUnlockReq{IDs: ids}); err != nil {
+	if err := h.svc.BulkUnlockCustomers(c.Request().Context(), &userdto.CustomerBulkUnlockReq{IDs: ids}); err != nil {
 		pageview.FailScene(c, userCustomerErrScene, err)
 		return
 	}
@@ -965,6 +965,6 @@ func (h *CustomerHandle) BulkCustomerUnlock(c *gin.Context) {
 }
 
 // customerBulkFail 把批量请求的失败事实交给共享 HTML 出口。
-func customerBulkFail(c *gin.Context, err error) {
+func customerBulkFail(c *web.Ctx, err error) {
 	pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, err)
 }

@@ -5,7 +5,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // inflightTracker 记录「已经进入处理器、尚未返回」的请求数。
@@ -25,8 +25,8 @@ func newInflightTracker() *inflightTracker {
 }
 
 // Middleware 是最外层中间件：进入时 +1，返回（含 panic 展开）时 -1。
-func (t *inflightTracker) Middleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
+func (t *inflightTracker) Middleware() web.Middleware {
+	return func(c *web.Ctx) {
 		t.begin()
 		defer t.end()
 		c.Next()

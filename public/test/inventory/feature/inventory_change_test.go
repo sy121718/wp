@@ -13,12 +13,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/web"
 )
 
 var slugSeq atomic.Int64
@@ -659,8 +658,7 @@ func TestInventoryChangeHTTPAndAdminPage(t *testing.T) {
 		t.Fatalf("停用未生效，实际 %q", reasonStatus)
 	}
 
-	gin.SetMode(gin.TestMode)
-	api := gin.New()
+	api := web.New(nil)
 	handle := inventoryhttp.NewHandle(f.inventory)
 	api.POST("/api/inventory/stock/change", handle.ChangeStock)
 	api.GET("/api/inventory/movement/list", handle.ListMovements)

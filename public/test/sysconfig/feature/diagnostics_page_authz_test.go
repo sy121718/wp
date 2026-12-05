@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
@@ -55,14 +55,13 @@ func TestDiagnosticsPageAuthz(t *testing.T) {
 	seedDiagPlainAdmin(t, db)
 
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
-		GinMode:         gin.TestMode,
 		UseDefaultRoute: false,
 		InitComponents:  false,
-		RouteRegistrar: func(engine *gin.Engine) {
-			engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+		RouteRegistrar: func(engine *web.Router) {
+			engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 			engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-			engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 			api := engine.Group("/api")
 			mw.NewRouteGroupIn(mw.NewRegistry(), api).GET("/captcha", captcha.HTTPServe)
@@ -161,7 +160,7 @@ func seedDiagPlainAdmin(t *testing.T, db *gorm.DB) {
 	}
 }
 
-func loginDiagSession(t *testing.T, engine *gin.Engine, username string) *support.AdminSession {
+func loginDiagSession(t *testing.T, engine *web.Router, username string) *support.AdminSession {
 	t.Helper()
 	sess, err := support.LoginAdminSession(t, engine, username, support.TestAdminPassword)
 	if err != nil {

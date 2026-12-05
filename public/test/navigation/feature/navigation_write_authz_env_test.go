@@ -26,7 +26,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -38,7 +38,7 @@ const navTranslationWriteAPIPath = "/api/navigation/translations"
 const navTranslationWritePermission = "navigation:translate"
 
 type navTranslationAuthzEnv struct {
-	Engine    *gin.Engine
+	Engine    *web.Router
 	DB        *gorm.DB
 	Super     *support.AdminSession
 	Plain     *support.AdminSession
@@ -90,17 +90,16 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 	var ports navWritePortFixture
 	var navHandle *navigationhttp.Handle
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
-		GinMode:         gin.TestMode,
 		UseDefaultRoute: false,
 
 		InitComponents: false,
-		RouteRegistrar: func(engine *gin.Engine) {
+		RouteRegistrar: func(engine *web.Router) {
 
-			engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+			engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			// 生产装配在基础层挂请求取词与成功出口；缺了它们成功/失败片段都会渲染失败。
 			engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 			engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-			engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 			api := engine.Group("/api")
 			mw.NewRouteGroupIn(mw.NewRegistry(), api).GET("/captcha", captcha.HTTPServe)
@@ -134,7 +133,6 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 				pageview.HTMLFragment, navPage.PanelCreate)
 			adminPages.POST("/navigations/update", builtin.CasbinMiddlewareForPath("/api/navigation/update"),
 				pageview.HTMLFragment, navPage.NavigationUpdate)
-
 
 			ng := authorizedAPI.Group("/navigation")
 			ng.POST("/create", pageview.HTMLFragment, navHandle.Create)
@@ -209,7 +207,7 @@ func navTranslationAuthzSeedPlainAdmin(t *testing.T, db *gorm.DB) int64 {
 	return row.ID
 }
 
-func navTranslationAuthzLogin(t *testing.T, engine *gin.Engine, username, label string) *support.AdminSession {
+func navTranslationAuthzLogin(t *testing.T, engine *web.Router, username, label string) *support.AdminSession {
 	t.Helper()
 	sess, err := support.LoginAdminSession(t, engine, username, support.TestAdminPassword)
 	if err != nil {
@@ -243,7 +241,6 @@ func navTranslationAuthzPost(t *testing.T, env *navTranslationAuthzEnv, sess *su
 	}
 	return recorder
 }
-
 
 // injectNavigationFeatureWords 把生产种子写进库的词条刷新进 i18n 进程缓存。
 func injectNavigationFeatureWords(t *testing.T, db *gorm.DB) {

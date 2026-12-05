@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/internal/appcore"
@@ -170,7 +170,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 }
 
 // setupAdminPages 挂载后台页面与页面写端点；它只由 SetupRoutes 调用。
-func setupAdminPages(adminPages *gin.RouterGroup, h *Handle) {
+func setupAdminPages(adminPages *web.Router, h *Handle) {
 	if adminPages == nil || h == nil {
 		return
 	}
@@ -355,7 +355,7 @@ var adminWrite = view.OnScene(adminErrScene).WithBindError(adminenums.BadRequest
 //
 // 上限是**请求形状**而不是业务规则：超限整批拒绝、只回一句受控提示，
 // 不返回逐条明细。service 侧的 checkBulkDeleteLimit 是同一判据的第二道。
-func rejectBulkDeleteOverLimit(c *gin.Context, ids []uint64) bool {
+func rejectBulkDeleteOverLimit(c *web.Ctx, ids []uint64) bool {
 	raw := make([]string, 0, len(ids))
 	for _, id := range ids {
 		raw = append(raw, strconv.FormatUint(id, 10))

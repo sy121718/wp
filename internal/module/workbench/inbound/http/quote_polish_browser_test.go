@@ -13,7 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/binding"
@@ -21,6 +20,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // TestEditorQuotePolishBrowser 使用正式工作台和编译器，草稿及产物仅保留在隔离夹具内。
@@ -84,24 +84,26 @@ func TestEditorQuotePolishBrowser(t *testing.T) {
 		return active.Activate(target, locator)
 	}
 	router := newInspectorRouter(t)
-	router.Use(func(c *gin.Context) { view.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	router.StaticFS("/static", assets)
-	router.GET("/favicon.ico", func(c *gin.Context) { c.Status(204) })
-	router.GET("/target", func(c *gin.Context) { c.String(200, "引用出处到达") })
-	router.GET("/api/media/list", func(c *gin.Context) { c.JSON(200, gin.H{"code": 200, "data": gin.H{"list": []any{}, "total": 0}}) })
+	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
+	router.GET("/target", func(c *web.Ctx) { c.String(200, "引用出处到达") })
+	router.GET("/api/media/list", func(c *web.Ctx) {
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
+	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	router.POST("/workbench/settings", view.HTMLFragment, projecthttp.WorkbenchSettingsPanel)
 	router.POST("/workbench/seo-score-panel", view.HTMLFragment, projecthttp.WorkbenchSeoScorePanel)
-	router.GET("/editor", func(c *gin.Context) {
+	router.GET("/editor", func(c *web.Ctx) {
 		mu.Lock()
 		raw := append([]byte(nil), saved...)
 		v := version
 		mu.Unlock()
-		meta, _ := json.Marshal(gin.H{"pageId": "quote-polish", "projectId": "proj", "version": v, "draftPath": "/published", "target": gin.H{"type": "page", "save": gin.H{"path": "/api/page/draft/save"}, "saveBody": gin.H{"versionKey": "expectedVersion"}}})
+		meta, _ := json.Marshal(map[string]any{"pageId": "quote-polish", "projectId": "proj", "version": v, "draftPath": "/published", "target": map[string]any{"type": "page", "save": map[string]any{"path": "/api/page/draft/save"}, "saveBody": map[string]any{"versionKey": "expectedVersion"}}})
 		c.HTML(200, "workbench/layout.html", map[string]any{"title": "引用验收", "pageId": "quote-polish", "csrf_token": "test", "lang": "zh-CN", "jsVer": "test", "previewURL": "/workbench/preview?editor=1", "document": string(raw), "meta": string(meta), "schemas": string(schemaJSON), "isBlock": false, "isTemplate": false, "t": func(_, f string) string { return f }})
 	})
-	preview := func(c *gin.Context) {
-		raw := []byte(c.PostForm("draftDocument"))
+	preview := func(c *web.Ctx) {
+		raw := []byte(c.PostFormValue("draftDocument"))
 		if len(raw) == 0 {
 			mu.Lock()
 			raw = append([]byte(nil), saved...)
@@ -112,18 +114,18 @@ func TestEditorQuotePolishBrowser(t *testing.T) {
 			c.String(422, "%s", e)
 			return
 		}
-		c.Data(200, "text/html; charset=utf-8", []byte(injectEditorBridge(markup, func(_, f string) string { return f })))
+		c.Bytes(200, "text/html; charset=utf-8", []byte(injectEditorBridge(markup, func(_, f string) string { return f })))
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
-	router.POST("/api/page/draft/save", func(c *gin.Context) {
+	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		type input struct {
 			DraftDocument   json.RawMessage `json:"draftDocument"`
 			ExpectedVersion int             `json:"expectedVersion"`
 		}
 		req, e := binding.ParseJSON[input](c)
 		if e != nil {
-			c.Status(400)
+			c.WriteHeader(400)
 			return
 		}
 		p, e := builder.ParsePage(req.DraftDocument)
@@ -137,21 +139,21 @@ func TestEditorQuotePolishBrowser(t *testing.T) {
 		mu.Lock()
 		defer mu.Unlock()
 		if req.ExpectedVersion != version {
-			c.Status(409)
+			c.WriteHeader(409)
 			return
 		}
 		saved = append([]byte(nil), req.DraftDocument...)
 		version++
-		c.JSON(200, gin.H{"code": 200, "data": gin.H{"draftVersion": version}})
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": version}})
 	})
-	router.POST("/fixture/reset", func(c *gin.Context) {
+	router.POST("/fixture/reset", func(c *web.Ctx) {
 		mu.Lock()
 		defer mu.Unlock()
 		saved = append([]byte(nil), initial...)
 		version++
-		c.Status(204)
+		c.WriteHeader(204)
 	})
-	router.POST("/fixture/publish", func(c *gin.Context) {
+	router.POST("/fixture/publish", func(c *web.Ctx) {
 		mu.Lock()
 		raw := append([]byte(nil), saved...)
 		mu.Unlock()
@@ -159,20 +161,20 @@ func TestEditorQuotePolishBrowser(t *testing.T) {
 			c.String(500, "%s", e)
 			return
 		}
-		c.Status(204)
+		c.WriteHeader(204)
 	})
-	readArtifact := func(c *gin.Context, target string) {
+	readArtifact := func(c *web.Ctx, target string) {
 		before := compileCount.Load()
 		resolved, _, e := active.ActiveArtifact(store, target)
 		if e != nil {
 			c.String(404, "%s", e)
 			return
 		}
-		c.Header("X-Compile-Delta", fmt.Sprint(compileCount.Load()-before))
-		c.Data(200, "text/html; charset=utf-8", resolved.Entries["index.html"])
+		c.SetHeader("X-Compile-Delta", fmt.Sprint(compileCount.Load()-before))
+		c.Bytes(200, "text/html; charset=utf-8", resolved.Entries["index.html"])
 	}
-	router.GET("/published", func(c *gin.Context) { readArtifact(c, "/published") })
-	router.GET("/fixture/layout", func(c *gin.Context) { readArtifact(c, "/layout/"+c.Query("mode")+"/"+c.Query("case")) })
+	router.GET("/published", func(c *web.Ctx) { readArtifact(c, "/published") })
+	router.GET("/fixture/layout", func(c *web.Ctx) { readArtifact(c, "/layout/"+c.QueryValue("mode")+"/"+c.QueryValue("case")) })
 	cases := map[string]map[string]any{
 		"normal":    {"text": "<p>普通引用，保留清晰的正文与作者。</p>", "author": "原文作者", "source": "/target?from=quote#source"},
 		"maxsource": {"text": "合法出处上限。", "author": "出处作者", "source": "/target?from=" + strings.Repeat("s", 500-len("/target?from=#source")) + "#source"},

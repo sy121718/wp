@@ -17,11 +17,10 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/auth"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/web"
 )
 
 const AccessUnlockPath = "/access/unlock"
@@ -42,16 +41,16 @@ const (
 
 var (
 	accessProbeMu    sync.RWMutex
-	accessLoginProbe func(*gin.Context) bool
+	accessLoginProbe func(*web.Ctx) bool
 )
 
-func SetAccessGuardLoginProbe(fn func(*gin.Context) bool) {
+func SetAccessGuardLoginProbe(fn func(*web.Ctx) bool) {
 	accessProbeMu.Lock()
 	accessLoginProbe = fn
 	accessProbeMu.Unlock()
 }
 
-func accessVisitorLoggedIn(c *gin.Context) (loggedIn bool) {
+func accessVisitorLoggedIn(c *web.Ctx) (loggedIn bool) {
 	accessProbeMu.RLock()
 	fn := accessLoginProbe
 	accessProbeMu.RUnlock()
@@ -105,13 +104,13 @@ func isInternalArtifactRequest(clean string) bool {
 	return base == publish.GuardMetaFileName || base == publish.GuardPageFileName
 }
 
-func AccessGuardMiddleware(prefix string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		if c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead {
+func AccessGuardMiddleware(prefix string) web.Middleware {
+	return func(c *web.Ctx) {
+		if c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead {
 			c.Next()
 			return
 		}
-		raw, inFace := SiteFaceRel(prefix, c.Request.URL.Path)
+		raw, inFace := SiteFaceRel(prefix, c.Request().URL.Path)
 		if !inFace {
 			c.Next()
 			return
@@ -136,7 +135,7 @@ func AccessGuardMiddleware(prefix string) gin.HandlerFunc {
 
 			if isInternalArtifactRequest(clean) {
 
-				c.Header("Cache-Control", "private, no-store")
+				c.SetHeader("Cache-Control", "private, no-store")
 				c.AbortWithStatus(accessWrongPasswordStatus)
 				return
 			}
@@ -169,7 +168,7 @@ func AccessGuardMiddleware(prefix string) gin.HandlerFunc {
 }
 
 // GuardAllows 按激活入口核对本次访客的会员或密码凭据，不写会话、不查控制面。
-func GuardAllows(c *gin.Context, guard *publish.GuardMeta, entry string) bool {
+func GuardAllows(c *web.Ctx, guard *publish.GuardMeta, entry string) bool {
 	switch guard.Type {
 	case builder.AccessMembers:
 		return accessVisitorLoggedIn(c)
@@ -181,21 +180,21 @@ func GuardAllows(c *gin.Context, guard *publish.GuardMeta, entry string) bool {
 	}
 }
 
-func serveGuardDenied(c *gin.Context, guard *publish.GuardMeta, dir, sitePath string, status int) {
+func serveGuardDenied(c *web.Ctx, guard *publish.GuardMeta, dir, sitePath string, status int) {
 	meta := publish.GuardMeta{Type: builder.AccessPassword}
 	if guard != nil {
 		meta = *guard
 	}
-	c.Header("Cache-Control", "private, no-store")
+	c.SetHeader("Cache-Control", "private, no-store")
 	if dir != "" {
 		if body, ok := publish.GuardPageBody(dir); ok {
 
-			c.Data(status, "text/html; charset=utf-8", publish.GuardPageWithPath(body, sitePath))
+			c.Bytes(status, "text/html; charset=utf-8", publish.GuardPageWithPath(body, sitePath))
 			c.Abort()
 			return
 		}
 	}
-	c.Data(status, "text/html; charset=utf-8", publish.RenderGuardPage(meta, sitePath, false))
+	c.Bytes(status, "text/html; charset=utf-8", publish.RenderGuardPage(meta, sitePath, false))
 	c.Abort()
 }
 
@@ -286,7 +285,7 @@ func (p accessPayload) withEntry(entry string) accessPayload {
 	return p
 }
 
-func decodeAccessCookie(c *gin.Context, fingerprint string) (accessPayload, bool) {
+func decodeAccessCookie(c *web.Ctx, fingerprint string) (accessPayload, bool) {
 	codec, ok := accessCookieCodec()
 	if !ok {
 		return accessPayload{}, false
@@ -305,7 +304,7 @@ func decodeAccessCookie(c *gin.Context, fingerprint string) (accessPayload, bool
 	return p, true
 }
 
-func writeAccessCookie(c *gin.Context, p accessPayload) error {
+func writeAccessCookie(c *web.Ctx, p accessPayload) error {
 	codec, ok := accessCookieCodec()
 	if !ok {
 		return errors.New("会话签名密钥未就绪")
@@ -314,7 +313,7 @@ func writeAccessCookie(c *gin.Context, p accessPayload) error {
 	if err != nil {
 		return err
 	}
-	secure := c.Request != nil && c.Request.TLS != nil
+	secure := c.Request() != nil && c.Request().TLS != nil
 	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(accessCookieName, value, accessCookieMaxAgeSeconds, "/", "", secure, true)
 	return nil
@@ -329,13 +328,13 @@ type accessUnlockForm struct {
 	Password string `form:"password"`
 }
 
-func AccessUnlockHandler() gin.HandlerFunc {
+func AccessUnlockHandler() web.Middleware {
 	return accessUnlockHandler
 }
 
 // accessUnlockHandler 是具名函数而不是闭包：写端点契约生成器按函数身份扫描，
 // 闭包体拿不到 DTO 字段表。
-func accessUnlockHandler(c *gin.Context) {
+func accessUnlockHandler(c *web.Ctx) {
 	// 解锁页是标准表单；绑定失败与「路径不合法」走同一条受控失败渲染，
 	// 不改成 JSON 400。
 	form, err := binding.ParseForm[accessUnlockForm](c)
@@ -396,13 +395,13 @@ func accessUnlockHandler(c *gin.Context) {
 	c.Redirect(http.StatusFound, back)
 }
 
-func serveUnlockFailure(c *gin.Context, guard *publish.GuardMeta, back string, showError bool) {
+func serveUnlockFailure(c *web.Ctx, guard *publish.GuardMeta, back string, showError bool) {
 	meta := publish.GuardMeta{Type: builder.AccessPassword}
 	if guard != nil {
 		meta = *guard
 	}
-	c.Header("Cache-Control", "private, no-store")
-	c.Data(accessWrongPasswordStatus, "text/html; charset=utf-8",
+	c.SetHeader("Cache-Control", "private, no-store")
+	c.Bytes(accessWrongPasswordStatus, "text/html; charset=utf-8",
 		publish.RenderGuardPage(meta, back, showError))
 	c.Abort()
 }

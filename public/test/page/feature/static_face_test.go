@@ -12,7 +12,7 @@ import (
 
 	pagedto "go_wp/internal/module/page/dto"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func artifactRootOf(t *testing.T) string {
@@ -24,7 +24,6 @@ func artifactRootOf(t *testing.T) string {
 	return root
 }
 func TestStaticFaceServesActiveArtifact(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
 
@@ -53,7 +52,7 @@ func TestStaticFaceServesActiveArtifact(t *testing.T) {
 		t.Fatalf("直出内容错误:\n%s", data)
 	}
 
-	router := gin.New()
+	router := web.New(nil)
 	router.StaticFS("/site", http.Dir(activeDir))
 
 	recorder := httptest.NewRecorder()

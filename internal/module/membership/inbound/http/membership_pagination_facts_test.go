@@ -13,14 +13,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/pagination"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type mbPagSvc struct {
@@ -57,16 +56,15 @@ func (s mbPagProjects) List(context.Context) ([]projectcontract.ProjectResp, err
 
 func mbPagRender(t *testing.T, svc *mbPagSvc, query string) string {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	handle := NewMembershipPageHandle(svc, mbPagProjects{items: []projectcontract.ProjectResp{
 		{ID: "p-1", Name: "演示站"},
 	}})
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/membership/assignments", func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.GET("/admin/membership/assignments", func(c *web.Ctx) {
 
 		handle.MembershipAssignmentsPage(c)
 	})
@@ -170,12 +168,11 @@ func TestMembershipAssignmentsSinglePageRendersNoPagination(t *testing.T) {
 
 func TestMembershipAssignmentsLoadFailureInjectsNoPagination(t *testing.T) {
 	svc := &mbPagSvc{total: 45}
-	gin.SetMode(gin.TestMode)
 	handle := NewMembershipPageHandle(svc, mbPagProjects{})
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产在基础层挂请求取词作用域：模板的 t 来自执行期 VarMap（T7 后统一为 t）。
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/membership/assignments", handle.MembershipAssignmentsPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/membership/assignments", nil))

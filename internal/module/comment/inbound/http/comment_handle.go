@@ -5,11 +5,10 @@ import (
 
 	"go_wp/pkg/binding"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
@@ -23,13 +22,13 @@ type Handle struct {
 
 func NewHandle(svc commentcontract.CommentService) *Handle { return &Handle{svc: svc} }
 
-func (h *Handle) AdminList(c *gin.Context) {
+func (h *Handle) AdminList(c *web.Ctx) {
 	req, err := binding.ParseQuery[commentdto.AdminListReq](c)
 	if err != nil {
 		pageview.FailParam(c, "comment")
 		return
 	}
-	res, err := h.svc.AdminList(c.Request.Context(), req)
+	res, err := h.svc.AdminList(c.Request().Context(), req)
 	if err != nil {
 		commentFail(c, err)
 		return
@@ -41,15 +40,15 @@ func (h *Handle) AdminList(c *gin.Context) {
 //
 // 绑定走 binding.ParseForm（只读 body）；失败进入本端点声明的 HTML 失败片段，
 // 不写 JSON —— 路由声明的是 HTMLFragment。
-func (h *Handle) Review(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) Review(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[commentdto.ReviewReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "comment", facing.New(commentenums.ErrInvalidParam))
 		return
 	}
 	req.ReviewerID = builtin.CurrentUserID(c)
-	res, err := h.svc.Review(c.Request.Context(), req)
+	res, err := h.svc.Review(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "comment", err)
 		return
@@ -68,7 +67,7 @@ func reviewStatus(res *commentdto.ReviewResp) string {
 	return res.Status
 }
 
-func commentFail(c *gin.Context, err error) {
+func commentFail(c *web.Ctx, err error) {
 	status := http.StatusInternalServerError
 	fact, business := facing.FactOf(err)
 	switch {

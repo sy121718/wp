@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -784,20 +784,19 @@ func TestPricingPermissionsAndMenusSeeded(t *testing.T) {
 	}
 }
 
-func newPricingPageEngine(t *testing.T) (*gin.Engine, *pricingFixture) {
+func newPricingPageEngine(t *testing.T) (*web.Router, *pricingFixture) {
 	t.Helper()
 	f := newPricingFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	// 应用调价成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { pageview.FailScene(c, "template", err) }))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
 	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/product-pricing", pageview.UseRenderer(pageview.RenderPage), handle.ProductPricingPage)
 	engine.GET("/admin/product-pricing/history", pageview.UseRenderer(pageview.RenderPage), handle.ProductPricingHistoryPage)

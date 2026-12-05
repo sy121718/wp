@@ -3,18 +3,18 @@ package orderhttp
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	"github.com/gin-gonic/gin"
 
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 )
 
 type couponExitProjectsStub struct {
@@ -25,11 +25,10 @@ func (couponExitProjectsStub) Exists(context.Context, string) (bool, error) {
 	return false, errors.New(`pq: relation "sys_projects" does not exist (42P01)`)
 }
 
-func couponExitContext(path string) (*gin.Context, *httptest.ResponseRecorder) {
-	gin.SetMode(gin.TestMode)
+func couponExitContext(path string) (*web.Ctx, *httptest.ResponseRecorder) {
 	recorder := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(recorder)
-	c.Request = httptest.NewRequest(http.MethodGet, path, nil)
+	c := webtest.Context(nil, recorder)
+	c.SetRequest(httptest.NewRequest(http.MethodGet, path, nil))
 	return c, recorder
 }
 
@@ -58,7 +57,7 @@ func TestCouponEditPageFailureIsInternalJSON(t *testing.T) {
 
 // TestCouponEditPageBadParamsStaySeparate 钉参数非法档的出口形状。
 //
-// 这一档原来是裸 c.Status(400) 空 body，页面 GET 失败时前端拿不到 message；
+// 这一档原来是裸 c.WriteHeader(400) 空 body，页面 GET 失败时前端拿不到 message；
 // 现在统一交 JSON 体（P1-a），所以断言从「不写响应体」改成「code 与 message
 // 都对得上词库译文」。
 func TestCouponEditPageBadParamsStaySeparate(t *testing.T) {

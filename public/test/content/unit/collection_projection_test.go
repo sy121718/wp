@@ -49,7 +49,7 @@ func TestResolveCollectionOmitsBody(t *testing.T) {
 	}
 	ctx := core.WithBuildProjectID(context.Background(), testProjectID)
 	created, err := svc.Create(ctx, &contentdto.CreateReq{
-		ProjectID: testProjectID,EntityType: "article", Slug: "collection-projection",
+		ProjectID: testProjectID, EntityType: "article", Slug: "collection-projection",
 		Data: map[string]any{
 			"title":         "投影测试",
 			"excerpt":       "摘要",
@@ -97,7 +97,7 @@ func TestResolveCollectionFilterPushdownMatchesMemorySemantics(t *testing.T) {
 	seed := func(slug, title, excerpt string) {
 		t.Helper()
 		if _, err := svc.Create(ctx, &contentdto.CreateReq{
-			ProjectID: testProjectID,EntityType: "article", Slug: slug,
+			ProjectID: testProjectID, EntityType: "article", Slug: slug,
 			Data: map[string]any{"title": title, "excerpt": excerpt, "body": "正文"},
 		}); err != nil {
 			t.Fatalf("创建内容失败: %v", err)

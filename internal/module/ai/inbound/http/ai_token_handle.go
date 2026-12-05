@@ -3,9 +3,8 @@ package aihttp
 import (
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
+	"go_wp/pkg/web"
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
@@ -35,7 +34,7 @@ func NewTokenHandle(svc *aiservice.AccessTokenService, cfg sysconfigcontract.Ser
 }
 
 // List 返回当前登录人可读的令牌列表。
-func (h *TokenHandle) List(c *gin.Context) {
+func (h *TokenHandle) List(c *web.Ctx) {
 	if h.svc == nil {
 		aiErrExit(c, aienums.Err(aienums.ErrInternal))
 		return
@@ -46,21 +45,21 @@ func (h *TokenHandle) List(c *gin.Context) {
 		return
 	}
 	req.UserID = userID(c)
-	rows, err := h.svc.List(c.Request.Context(), req)
+	rows, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
 		aiErrExit(c, err)
 		return
 	}
-	response.Success(c, gin.H{"list": rows})
+	response.Success(c, map[string]any{"list": rows})
 }
 
 // Create 签发一把令牌，并把一次性明文连同最新令牌列表回成片段。
-func (h *TokenHandle) Create(c *gin.Context) {
+func (h *TokenHandle) Create(c *web.Ctx) {
 	if h.svc == nil {
 		aiErrExit(c, aienums.Err(aienums.ErrInternal))
 		return
 	}
-	c.Header("Cache-Control", "no-store")
+	c.SetHeader("Cache-Control", "no-store")
 	body, err := binding.ParseForm[aidto.TokenCreateReq](c)
 	if err != nil {
 		aiWriteBadInput(c)
@@ -79,12 +78,12 @@ func (h *TokenHandle) Create(c *gin.Context) {
 }
 
 // createWithRows 签发令牌后立刻回读列表，让片段里的一次性明文与行事实同源。
-func (h *TokenHandle) createWithRows(c *gin.Context, body *aidto.TokenCreateReq) (*aidto.TokenCreateResp, []aidto.TokenItem, error) {
-	res, err := h.svc.Create(c.Request.Context(), body)
+func (h *TokenHandle) createWithRows(c *web.Ctx, body *aidto.TokenCreateReq) (*aidto.TokenCreateResp, []aidto.TokenItem, error) {
+	res, err := h.svc.Create(c.Request().Context(), body)
 	if err != nil {
 		return nil, nil, err
 	}
-	rows, err := h.svc.List(c.Request.Context(), &aidto.TokenListReq{All: true, UserID: userID(c)})
+	rows, err := h.svc.List(c.Request().Context(), &aidto.TokenListReq{All: true, UserID: userID(c)})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -95,26 +94,26 @@ func (h *TokenHandle) createWithRows(c *gin.Context, body *aidto.TokenCreateReq)
 //
 // 普通管理员只能撤销自己的令牌；超管可撤销任意令牌。共享页能看到全站令牌，
 // 但撤销权仍按「本人 / 超管」收口，避免把查看页变成越权入口。
-func (h *TokenHandle) Revoke(c *gin.Context) {
+func (h *TokenHandle) Revoke(c *web.Ctx) {
 	ownerID := int64(userID(c))
-	if session, err := auth.GetUserSession(c.Request.Context(), builtin.CurrentUserID(c)); err == nil && session != nil && session.IsAdmin == 1 {
+	if session, err := auth.GetUserSession(c.Request().Context(), builtin.CurrentUserID(c)); err == nil && session != nil && session.IsAdmin == 1 {
 		ownerID = 0
 	}
 	h.revokeWithOwner(c, ownerID)
 }
 
-func (h *TokenHandle) revokeWithOwner(c *gin.Context, ownerID int64) {
+func (h *TokenHandle) revokeWithOwner(c *web.Ctx, ownerID int64) {
 	if h.svc == nil {
 		aiErrExit(c, aienums.Err(aienums.ErrInternal))
 		return
 	}
-	c.Header("Cache-Control", "no-store")
+	c.SetHeader("Cache-Control", "no-store")
 	body, err := binding.ParseForm[aidto.TokenRevokeReq](c)
 	if err != nil {
 		aiWriteBadInput(c)
 		return
 	}
-	item, err := h.svc.RevokeWithFact(c.Request.Context(), body.ID, ownerID)
+	item, err := h.svc.RevokeWithFact(c.Request().Context(), body.ID, ownerID)
 	if err != nil {
 		aiWriteFail(c, err)
 		return
@@ -125,19 +124,19 @@ func (h *TokenHandle) revokeWithOwner(c *gin.Context, ownerID int64) {
 }
 
 // SetMcpEnabled 开关对外接入点，并把开关后的状态回成片段。
-func (h *TokenHandle) SetMcpEnabled(c *gin.Context) {
+func (h *TokenHandle) SetMcpEnabled(c *web.Ctx) {
 	if h.svc == nil || h.config == nil {
 		aiErrExit(c, aienums.Err(aienums.ErrInternal))
 		return
 	}
-	c.Header("Cache-Control", "no-store")
+	c.SetHeader("Cache-Control", "no-store")
 	body, err := binding.ParseForm[aidto.McpToggleReq](c)
 	if err != nil {
 		aiWriteBadInput(c)
 		return
 	}
 	enabled := strings.TrimSpace(body.Enabled) == "1"
-	if err := h.svc.SetMcpEnabled(c.Request.Context(), h.config, enabled, userID(c)); err != nil {
+	if err := h.svc.SetMcpEnabled(c.Request().Context(), h.config, enabled, userID(c)); err != nil {
 		aiErrExit(c, err)
 		return
 	}

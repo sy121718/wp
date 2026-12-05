@@ -3,13 +3,12 @@ package producthttp
 import (
 	"context"
 
-	"github.com/gin-gonic/gin"
-
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -21,19 +20,19 @@ const (
 )
 
 // ProductAttributesPage 渲染商品属性页。
-func (h *ProductPageHandle) ProductAttributesPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductAttributesPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	req.ProjectID = scope.ProjectID
-	result, err := h.products.QueryAttributes(c.Request.Context(), req)
+	result, err := h.products.QueryAttributes(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -43,13 +42,13 @@ func (h *ProductPageHandle) ProductAttributesPage(c *gin.Context) {
 }
 
 // ProductAttributeNewPage 渲染独立的属性组新建页。
-func (h *ProductPageHandle) ProductAttributeNewPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductAttributeNewPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -61,18 +60,18 @@ func (h *ProductPageHandle) ProductAttributeNewPage(c *gin.Context) {
 }
 
 // ProductAttributeEditPage 渲染独立的属性组编辑页：属性组事实由 service 读取。
-func (h *ProductPageHandle) ProductAttributeEditPage(c *gin.Context) {
+func (h *ProductPageHandle) ProductAttributeEditPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	scope, err := h.products.ResolveCatalogScope(c.Request().Context(), req.ProjectID)
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	attr, err := h.products.GetAttribute(c.Request.Context(), &productdto.GetAttributeReq{ID: req.ID, ProjectID: scope.ProjectID})
+	attr, err := h.products.GetAttribute(c.Request().Context(), &productdto.GetAttributeReq{ID: req.ID, ProjectID: scope.ProjectID})
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -84,37 +83,37 @@ func (h *ProductPageHandle) ProductAttributeEditPage(c *gin.Context) {
 	))
 }
 
-func (h *ProductHandle) CreateAttribute(c *gin.Context) {
+func (h *ProductHandle) CreateAttribute(c *web.Ctx) {
 	productWrite.RunJSON[productdto.CreateAttributeReq, *productdto.AttributeResp](c,
 		func(ctx context.Context, req *productdto.CreateAttributeReq) (*productdto.AttributeResp, error) {
 			return h.svc.CreateAttribute(ctx, req)
 		},
-		func(c *gin.Context, _ *productdto.AttributeResp) { pageview.Success(c) })
+		func(c *web.Ctx, _ *productdto.AttributeResp) { pageview.Success(c) })
 }
 
-func (h *ProductHandle) UpdateAttribute(c *gin.Context) {
+func (h *ProductHandle) UpdateAttribute(c *web.Ctx) {
 	productWrite.RunJSON[productdto.UpdateAttributeReq, *productdto.AttributeResp](c,
 		func(ctx context.Context, req *productdto.UpdateAttributeReq) (*productdto.AttributeResp, error) {
 			return h.svc.UpdateAttribute(ctx, req)
 		},
-		func(c *gin.Context, _ *productdto.AttributeResp) { pageview.Success(c) })
+		func(c *web.Ctx, _ *productdto.AttributeResp) { pageview.Success(c) })
 }
 
-func (h *ProductHandle) SetAttributeValues(c *gin.Context) {
+func (h *ProductHandle) SetAttributeValues(c *web.Ctx) {
 	productWrite.RunJSON[productdto.SetAttributeValuesReq, *productdto.AttributeResp](c,
 		func(ctx context.Context, req *productdto.SetAttributeValuesReq) (*productdto.AttributeResp, error) {
 			return h.svc.SetAttributeValues(ctx, req)
 		},
-		func(c *gin.Context, _ *productdto.AttributeResp) { pageview.Success(c) })
+		func(c *web.Ctx, _ *productdto.AttributeResp) { pageview.Success(c) })
 }
 
-func (h *ProductHandle) GetAttribute(c *gin.Context) {
+func (h *ProductHandle) GetAttribute(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.GetAttributeReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	res, err := h.svc.GetAttribute(c.Request.Context(), req)
+	res, err := h.svc.GetAttribute(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "product", err)
 		return
@@ -122,13 +121,13 @@ func (h *ProductHandle) GetAttribute(c *gin.Context) {
 	response.SuccessWithMessage(c, productenums.MsgDetailSuccess, res)
 }
 
-func (h *ProductHandle) ListAttributes(c *gin.Context) {
+func (h *ProductHandle) ListAttributes(c *web.Ctx) {
 	req, err := binding.ParseQuery[productdto.ListAttributeReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
 		return
 	}
-	list, err := h.svc.ListAttributes(c.Request.Context(), req)
+	list, err := h.svc.ListAttributes(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "product", err)
 		return
@@ -136,14 +135,14 @@ func (h *ProductHandle) ListAttributes(c *gin.Context) {
 	response.SuccessWithMessage(c, productenums.MsgListSuccess, list)
 }
 
-func (h *ProductHandle) DeleteAttribute(c *gin.Context) {
+func (h *ProductHandle) DeleteAttribute(c *web.Ctx) {
 	productWrite.RunFormErr[productdto.DeleteAttributeReq](c,
 		func(ctx context.Context, req *productdto.DeleteAttributeReq) error {
 			return h.svc.DeleteAttribute(ctx, req)
 		}, pageview.Success)
 }
 
-func (h *ProductHandle) BulkDeleteAttributes(c *gin.Context) {
+func (h *ProductHandle) BulkDeleteAttributes(c *web.Ctx) {
 	form, ok := productWrite.BindForm[productdto.BulkDeleteReq](c)
 	if !ok {
 		return

@@ -13,15 +13,14 @@ import (
 	"go_wp/pkg/safepath"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func newWorkbenchBlockReturnURLRouter(t *testing.T) *gin.Engine {
+func newWorkbenchBlockReturnURLRouter(t *testing.T) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	deps := workbenchModeDeps{blocks: &workbenchBlockStub{block: &blockdto.BlockResp{
 		ID: "block-1", ProjectID: "project-1", Name: "页眉", Kind: "header", Version: 7,
 		Document: json.RawMessage(`{"type":"root"}`),
@@ -49,7 +48,7 @@ func workbenchMetaSlot(t *testing.T, body string) map[string]any {
 	return meta
 }
 
-func fetchWorkbenchBlock(t *testing.T, router *gin.Engine, returnURL *string) *httptest.ResponseRecorder {
+func fetchWorkbenchBlock(t *testing.T, router *web.Router, returnURL *string) *httptest.ResponseRecorder {
 	t.Helper()
 	target := "/workbench?block=block-1&lang=zh-CN"
 	if returnURL != nil {

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type sfProbeConn struct {
@@ -201,7 +201,6 @@ func TestNoDirListFSPreservesOSFile(t *testing.T) {
 }
 
 func TestNoDirListFSMatchesGinDirOnDirectories(t *testing.T) {
-	gin.SetMode(gin.ReleaseMode)
 
 	dir := sfProbeRoot(t)
 	if err := os.MkdirAll(filepath.Join(dir, "page"), 0o755); err != nil {
@@ -229,7 +228,7 @@ func TestNoDirListFSMatchesGinDirOnDirectories(t *testing.T) {
 	} {
 		var codes []int
 		for _, p := range paths {
-			engine := gin.New()
+			engine := web.New(nil)
 			engine.Group("/s", StaticGzipMiddleware()).StaticFS("/", impl.fs)
 			codes = append(codes, sfProbeStatus(t, engine, p))
 		}
@@ -250,10 +249,9 @@ func TestNoDirListFSMatchesGinDirOnDirectories(t *testing.T) {
 }
 
 func TestSiteFaceZeroCopy(t *testing.T) {
-	gin.SetMode(gin.ReleaseMode)
 
 	dir := sfProbeRoot(t)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.Group("/site", StaticGzipMiddleware()).StaticFS("/", NoDirListFS(dir))
 
 	calls, innerTypes := sfProbeServe(t, engine, "/site/big.jpg")
@@ -270,10 +268,9 @@ func TestSiteFaceZeroCopy(t *testing.T) {
 }
 
 func TestStaticFaceZeroCopy(t *testing.T) {
-	gin.SetMode(gin.ReleaseMode)
 
 	dir := sfProbeRoot(t)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.Group("/static", StaticGzipMiddleware(), StaticCacheMiddleware()).
 		StaticFS("/", NoDirListFS(dir))
 
@@ -291,10 +288,9 @@ func TestStaticFaceZeroCopy(t *testing.T) {
 }
 
 func TestStorageFaceZeroCopyThroughCacheLayer(t *testing.T) {
-	gin.SetMode(gin.ReleaseMode)
 
 	dir := sfProbeRoot(t)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.Group("/storage", StorageCacheMiddleware()).StaticFS("/", NoDirListFS(dir))
 
 	calls, innerTypes := sfProbeServe(t, engine, "/storage/123_thumb-1-abcdef12.jpg")
@@ -311,10 +307,9 @@ func TestStorageFaceZeroCopyThroughCacheLayer(t *testing.T) {
 }
 
 func TestSmallFileStillUsesZeroCopy(t *testing.T) {
-	gin.SetMode(gin.ReleaseMode)
 
 	dir := sfProbeRoot(t)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.Group("/site", StaticGzipMiddleware()).StaticFS("/", NoDirListFS(dir))
 
 	calls, innerTypes := sfProbeServe(t, engine, "/site/small.jpg")

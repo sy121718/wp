@@ -16,8 +16,8 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 )
 
 var internalCopyForms = map[string]bool{"系统内部错误，请稍后重试": true}
@@ -111,17 +111,16 @@ func (f *fakeRoleService) RoleUserSave(context.Context, *admindto.RoleUserSaveRe
 	return nil, f.err
 }
 
-func newRoleErrEngine(t *testing.T, svcErr error) *gin.Engine {
+func newRoleErrEngine(t *testing.T, svcErr error) *web.Router {
 	injectAdminErrorLexicon(t)
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil, nil)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.POST("/api/admin/role/create", handle.RoleCreate)
 	return engine
 }
 
-func postRoleCreate(t *testing.T, engine *gin.Engine, rawBody string) (*support.StandardResponse, string, int) {
+func postRoleCreate(t *testing.T, engine *web.Router, rawBody string) (*support.StandardResponse, string, int) {
 	t.Helper()
 	recorder, err := support.SendRequest(engine, support.RequestOptions{
 		Method:  http.MethodPost,

@@ -4,8 +4,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
@@ -16,6 +14,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 type Handle struct {
@@ -26,13 +25,13 @@ func NewHandle(svc projectcontract.ProjectService) *Handle {
 	return &Handle{svc: svc}
 }
 
-func (h *Handle) Create(c *gin.Context) {
+func (h *Handle) Create(c *web.Ctx) {
 	req, err := binding.ParseJSON[projectdto.CreateReq](c)
 	if err != nil {
 		view.FailParam(c, projectErrScene)
 		return
 	}
-	res, err := h.svc.Create(c.Request.Context(), req)
+	res, err := h.svc.Create(c.Request().Context(), req)
 	if err != nil {
 		projectError(c, err)
 		return
@@ -40,8 +39,8 @@ func (h *Handle) Create(c *gin.Context) {
 	response.SuccessWithMessage(c, projectenums.MsgProjectCreated, res)
 }
 
-func (h *Handle) List(c *gin.Context) {
-	res, err := h.svc.List(c.Request.Context())
+func (h *Handle) List(c *web.Ctx) {
+	res, err := h.svc.List(c.Request().Context())
 	if err != nil {
 		projectError(c, err)
 		return
@@ -49,13 +48,13 @@ func (h *Handle) List(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) Detail(c *gin.Context) {
+func (h *Handle) Detail(c *web.Ctx) {
 	req, err := binding.ParseQuery[projectdto.DetailReq](c)
 	if err != nil {
 		view.FailParam(c, projectErrScene)
 		return
 	}
-	res, err := h.svc.Detail(c.Request.Context(), req)
+	res, err := h.svc.Detail(c.Request().Context(), req)
 	if err != nil {
 		projectError(c, err)
 		return
@@ -63,13 +62,13 @@ func (h *Handle) Detail(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) Update(c *gin.Context) {
+func (h *Handle) Update(c *web.Ctx) {
 	req, err := binding.ParseJSON[projectdto.UpdateReq](c)
 	if err != nil {
 		view.FailParam(c, projectErrScene)
 		return
 	}
-	res, err := h.svc.Update(c.Request.Context(), req)
+	res, err := h.svc.Update(c.Request().Context(), req)
 	if err != nil {
 		projectError(c, err)
 		return
@@ -77,7 +76,7 @@ func (h *Handle) Update(c *gin.Context) {
 	response.SuccessWithMessage(c, projectenums.MsgProjectUpdated, res)
 }
 
-func projectError(c *gin.Context, err error) {
+func projectError(c *web.Ctx, err error) {
 	status := http.StatusInternalServerError
 	switch {
 	case errors.Is(err, projectservice.ErrProjectNotFound):
@@ -97,7 +96,7 @@ type ThemeHandle struct {
 	svc *projectservice.Service
 }
 
-func themeError(c *gin.Context, err error) {
+func themeError(c *web.Ctx, err error) {
 	status, key := projectErrStatusText(err, projectenums.ErrThemeInternal)
 	if status == http.StatusInternalServerError {
 		logger.Scene("theme").Error(err, "主题操作失败")
@@ -105,13 +104,13 @@ func themeError(c *gin.Context, err error) {
 	view.FailStatus(c, status, projectErrScene, facing.New(key))
 }
 
-func (h *ThemeHandle) List(c *gin.Context) {
+func (h *ThemeHandle) List(c *web.Ctx) {
 	query, err := binding.ParseQuery[projectdto.ThemeProjectQuery](c)
 	if err != nil {
 		view.FailMessage(c, projectErrScene, projectenums.ErrThemeProjectIDEmpty, "")
 		return
 	}
-	res, err := h.svc.ListThemes(c.Request.Context(), query.ProjectID)
+	res, err := h.svc.ListThemes(c.Request().Context(), query.ProjectID)
 	if err != nil {
 		themeError(c, err)
 		return
@@ -119,13 +118,13 @@ func (h *ThemeHandle) List(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *ThemeHandle) Create(c *gin.Context) {
+func (h *ThemeHandle) Create(c *web.Ctx) {
 	req, err := binding.ParseJSON[projectdto.ThemeCreateReq](c)
 	if err != nil {
 		view.FailParam(c, projectErrScene)
 		return
 	}
-	res, err := h.svc.CreateTheme(c.Request.Context(), req)
+	res, err := h.svc.CreateTheme(c.Request().Context(), req)
 	if err != nil {
 		themeError(c, err)
 		return
@@ -133,13 +132,13 @@ func (h *ThemeHandle) Create(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *ThemeHandle) Update(c *gin.Context) {
+func (h *ThemeHandle) Update(c *web.Ctx) {
 	req, err := binding.ParseJSON[projectdto.ThemeUpdateReq](c)
 	if err != nil {
 		view.FailParam(c, projectErrScene)
 		return
 	}
-	res, err := h.svc.UpdateTheme(c.Request.Context(), req)
+	res, err := h.svc.UpdateTheme(c.Request().Context(), req)
 	if err != nil {
 		themeError(c, err)
 		return
@@ -147,39 +146,39 @@ func (h *ThemeHandle) Update(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *ThemeHandle) Activate(c *gin.Context) {
+func (h *ThemeHandle) Activate(c *web.Ctx) {
 	req, err := binding.ParseJSON[projectdto.ThemeActivateReq](c)
 	if err != nil {
 		view.FailParam(c, projectErrScene)
 		return
 	}
-	if err := h.svc.ActivateTheme(c.Request.Context(), req); err != nil {
+	if err := h.svc.ActivateTheme(c.Request().Context(), req); err != nil {
 		themeError(c, err)
 		return
 	}
 	response.Success(c, nil)
 }
 
-func (h *ThemeHandle) Delete(c *gin.Context) {
+func (h *ThemeHandle) Delete(c *web.Ctx) {
 	req, err := binding.ParseJSON[projectdto.ThemeActivateReq](c)
 	if err != nil {
 		view.FailParam(c, projectErrScene)
 		return
 	}
-	if err := h.svc.DeleteTheme(c.Request.Context(), req.ID); err != nil {
+	if err := h.svc.DeleteTheme(c.Request().Context(), req.ID); err != nil {
 		themeError(c, err)
 		return
 	}
 	response.Success(c, nil)
 }
 
-func (h *ThemeHandle) Active(c *gin.Context) {
+func (h *ThemeHandle) Active(c *web.Ctx) {
 	query, err := binding.ParseQuery[projectdto.ThemeProjectQuery](c)
 	if err != nil {
 		view.FailMessage(c, projectErrScene, projectenums.ErrThemeProjectIDEmpty, "")
 		return
 	}
-	res, err := h.svc.GetActiveTheme(c.Request.Context(), query.ProjectID)
+	res, err := h.svc.GetActiveTheme(c.Request().Context(), query.ProjectID)
 	if err != nil {
 		themeError(c, err)
 		return
@@ -187,10 +186,10 @@ func (h *ThemeHandle) Active(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func paramBindFail(c *gin.Context, err error) {
+func paramBindFail(c *web.Ctx, err error) {
 	if err != nil {
 
-		logger.Scene("project").With("path", c.Request.URL.Path).
+		logger.Scene("project").With("path", c.Request().URL.Path).
 			With("detail", err.Error()).Warn("theme 接口请求绑定失败")
 	}
 	view.FailParam(c, projectErrScene)
@@ -234,11 +233,11 @@ func projectErrStatusText(err error, fallbackKey string) (status int, key string
 	}
 }
 
-func projectErrMsg(c *gin.Context, scene, fallbackKey string, err error) projectMsg {
+func projectErrMsg(c *web.Ctx, scene, fallbackKey string, err error) projectMsg {
 	status, key := projectErrStatusText(err, fallbackKey)
 	if err != nil && status == http.StatusInternalServerError {
 		logger.Scene(scene).With("user_id", builtin.CurrentUserID(c)).
-			With("path", c.Request.URL.Path).Error(err, "项目域页面操作失败")
+			With("path", c.Request().URL.Path).Error(err, "项目域页面操作失败")
 	}
 	return projectMsg{Key: key, Fallback: key}
 }
@@ -290,11 +289,11 @@ func projectMsgOf(key, fallback string) projectMsg {
 	return projectMsg{Key: key, Fallback: fallback}
 }
 
-func projectTr(c *gin.Context) func(key, fallback string) string {
+func projectTr(c *web.Ctx) func(key, fallback string) string {
 	return func(key, fallback string) string { return response.ArgsText(c, key, fallback, nil) }
 }
 
-func projectJump(c *gin.Context, ok bool, msg projectMsg, _ string, _ projectMsg) {
+func projectJump(c *web.Ctx, ok bool, msg projectMsg, _ string, _ projectMsg) {
 	if ok {
 		view.SuccessWith(c, view.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
 		return

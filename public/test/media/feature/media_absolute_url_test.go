@@ -12,13 +12,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
 	mediadto "go_wp/internal/module/media/dto"
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	mediamodel "go_wp/internal/module/media/model"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/upload"
+	"go_wp/pkg/web"
 )
 
 func TestMediaAbsoluteURLLifecycle(t *testing.T) {
@@ -34,7 +34,7 @@ func TestMediaAbsoluteURLLifecycle(t *testing.T) {
 	t.Cleanup(func() { _ = upload.Close() })
 	imageBytes := makeStoragePNG(t, dir, "fixture.png", 1600, 900)
 	handle := mediahttp.NewHandle(svc)
-	router := gin.New()
+	router := web.New(nil)
 	router.POST("/api/media/upload", handle.Upload)
 	router.GET("/api/media/list", handle.List)
 	router.GET("/api/media/detail", handle.Detail)

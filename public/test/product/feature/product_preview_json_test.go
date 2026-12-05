@@ -12,8 +12,8 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	producthttp "go_wp/internal/module/product/inbound/http"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 )
 
 type failedProductPreview struct {
@@ -47,7 +47,7 @@ func TestProductPreviewFailureIsJSONWithoutNavigation(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h := producthttp.NewProductPageHandle(f.products, f.products, f.templates, tc.port, nil, nil, nil)
-			engine := gin.New()
+			engine := web.New(nil)
 			engine.GET("/admin/products/preview-frame", h.ProductPreviewFrame)
 			engine.POST("/admin/products/template/preview", h.ProductDetailTemplatePreview)
 			for _, method := range []string{http.MethodGet, http.MethodPost} {

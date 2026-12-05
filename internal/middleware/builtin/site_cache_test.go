@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // prepareActiveEntry 在临时产物根下建一条 active 软链，模拟一次真实发布。
@@ -38,12 +38,11 @@ func prepareActiveEntry(t *testing.T, entry, hash string) {
 
 func runSiteCache(t *testing.T, target string, headers map[string]string) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := web.New(nil)
 	router.Use(SiteCacheMiddleware())
-	router.GET("/*path", func(c *gin.Context) {
-		if etag := c.GetHeader("If-None-Match"); etag != "" && etag == c.Writer.Header().Get("ETag") {
-			c.Status(http.StatusNotModified)
+	router.GET("/*path", func(c *web.Ctx) {
+		if etag := c.GetHeader("If-None-Match"); etag != "" && etag == c.Writer().Header().Get("ETag") {
+			c.WriteHeader(http.StatusNotModified)
 			return
 		}
 		c.String(http.StatusOK, "<html>page</html>")
@@ -84,13 +83,12 @@ func TestSiteCacheAllows304(t *testing.T) {
 // AccessGuard 已经写过 no-store，本中间件必须让开。
 func TestSiteCacheKeepsGuardNoStore(t *testing.T) {
 	prepareActiveEntry(t, "members", "def456")
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.Use(func(c *gin.Context) {
-		c.Header("Cache-Control", "private, no-store")
+	router := web.New(nil)
+	router.Use(func(c *web.Ctx) {
+		c.SetHeader("Cache-Control", "private, no-store")
 		c.Next()
 	}, SiteCacheMiddleware())
-	router.GET("/*path", func(c *gin.Context) { c.String(http.StatusOK, "guarded") })
+	router.GET("/*path", func(c *web.Ctx) { c.String(http.StatusOK, "guarded") })
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/members", nil))

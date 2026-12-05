@@ -17,7 +17,7 @@
                     {{else}}{{t("retActRetryRfd", "补退款")}}{{end}}
                     {{if .Detail}} <code>{{.Detail.Return.ReturnNo}}</code>{{end}}
                 </h1>
-                {{if .Detail}}{{label := statusLabels[.Detail.Return.Status]}}{{badge(.Detail.Return.StatusTone, t(label.Key, label.Fallback))}}{{end}}
+                {{if .Detail}}{{label := statusLabels[.Detail.Return.Status]}}{{enumBadge("returnStatus", .Detail.Return.Status, t(label.Key, label.Fallback))}}{{end}}
             </div>
         </div>
         <div class="page-actions">

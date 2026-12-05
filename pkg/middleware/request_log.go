@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 var sensitiveQueryKeys = map[string]struct{}{
@@ -32,23 +32,23 @@ func redactRawQuery(rawQuery string) string {
 	return vals.Encode()
 }
 
-func RequestLogCaptureMiddleware(enabled bool) gin.HandlerFunc {
+func RequestLogCaptureMiddleware(enabled bool) web.Middleware {
 	if !enabled {
-		return func(c *gin.Context) {
+		return func(c *web.Ctx) {
 			c.Next()
 		}
 	}
 
 	const scene = "http"
-	return func(c *gin.Context) {
+	return func(c *web.Ctx) {
 		start := time.Now()
-		path := c.Request.URL.Path
-		method := c.Request.Method
-		rawQuery := c.Request.URL.RawQuery
+		path := c.Request().URL.Path
+		method := c.Request().Method
+		rawQuery := c.Request().URL.RawQuery
 
 		c.Next()
 
-		status := c.Writer.Status()
+		status := c.Status()
 		latency := time.Since(start)
 
 		fields := map[string]any{
@@ -62,10 +62,10 @@ func RequestLogCaptureMiddleware(enabled bool) gin.HandlerFunc {
 			fields["query"] = redactRawQuery(rawQuery)
 		}
 
-		entry := logger.SceneCtx(scene, c.Request.Context()).WithFields(fields)
-		if len(c.Errors) > 0 {
-			errParts := make([]string, 0, len(c.Errors))
-			for _, item := range c.Errors {
+		entry := logger.SceneCtx(scene, c.Request().Context()).WithFields(fields)
+		if len(c.Errors()) > 0 {
+			errParts := make([]string, 0, len(c.Errors()))
+			for _, item := range c.Errors() {
 				errParts = append(errParts, item.Error())
 			}
 			joined := strings.Join(errParts, "; ")

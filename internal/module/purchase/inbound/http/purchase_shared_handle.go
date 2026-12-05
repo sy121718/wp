@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
@@ -21,15 +19,16 @@ import (
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 const purchaseErrScene = "purchase"
 
-func purchaseErrMsg(c *gin.Context, err error) facing.Msg {
+func purchaseErrMsg(c *web.Ctx, err error) facing.Msg {
 	return purchaseErrMsgOf(c, text.FactOf(c, purchaseErrScene, err))
 }
 
-func purchaseErrMsgOf(c *gin.Context, f facing.Fact) facing.Msg {
+func purchaseErrMsgOf(c *web.Ctx, f facing.Fact) facing.Msg {
 	if f.Key == "" {
 		return facing.Msg{}
 	}
@@ -46,11 +45,11 @@ func purchaseErrMsgOf(c *gin.Context, f facing.Fact) facing.Msg {
 	return facing.Msg{Key: f.Key, Fallback: purchaseErrFallback(f.Key)}
 }
 
-func purchaseErrText(c *gin.Context, err error) string {
+func purchaseErrText(c *web.Ctx, err error) string {
 	return purchaseMsgText(c, purchaseErrMsg(c, err))
 }
 
-func purchaseErrDetailText(c *gin.Context, tail string) string {
+func purchaseErrDetailText(c *web.Ctx, tail string) string {
 	parts, ok := i18n.ParseErrorDetails(tail)
 	if !ok {
 		return tail
@@ -70,14 +69,14 @@ func purchaseErrDetailText(c *gin.Context, tail string) string {
 
 func purchaseErrFallback(key string) string { return key }
 
-func purchaseMsgText(c *gin.Context, m facing.Msg) string { return response.MsgText(c, m) }
+func purchaseMsgText(c *web.Ctx, m facing.Msg) string { return response.MsgText(c, m) }
 
 var (
 	purchaseSourceBackKeys = []string{"project", "type", "relatedParty", "status", "keyword", "page", "limit"}
 	purchaseOrderBackKeys  = []string{"project", "status", "sourceId", "keyword", "page", "limit"}
 )
 
-func purchaseFail(c *gin.Context, err error) {
+func purchaseFail(c *web.Ctx, err error) {
 	// HTML 界面：把已映射的业务事实（key + 兜底）交给 Jet 取词。
 	msg := purchaseErrMsg(c, err)
 
@@ -93,7 +92,7 @@ func purchaseFail(c *gin.Context, err error) {
 }
 
 // purchaseFailMsg 把已声明的消息事实交给失败出口：HTML 由 Jet 取词，数据接口仍走 JSON。
-func purchaseFailMsg(c *gin.Context, msg facing.Msg) {
+func purchaseFailMsg(c *web.Ctx, msg facing.Msg) {
 	key := msg.Key
 	if len(msg.Args) > 0 {
 		key += "|" + strings.Join(msg.Args, "|")
@@ -118,18 +117,18 @@ func purchaseBulkIDsTooMany(raw []string) *bulkids.IDsError {
 	return nil
 }
 
-func purchaseBulkIDsMsg(c *gin.Context, err error) facing.Msg {
+func purchaseBulkIDsMsg(c *web.Ctx, err error) facing.Msg {
 	var tooMany *bulkids.IDsError
 	if !errors.As(err, &tooMany) {
 		if err != nil {
 			logger.Scene(purchaseErrScene).
-				With("path", c.Request.URL.Path).
+				With("path", c.Request().URL.Path).
 				Error(err, "批量 id 读取失败：未命中受控错误，只对外给归口文案")
 		}
 		return response.InternalMsg()
 	}
 	logger.Scene(purchaseErrScene).
-		With("path", c.Request.URL.Path).
+		With("path", c.Request().URL.Path).
 		With("count", tooMany.Count).
 		With("max", tooMany.Max).
 		Warn("批量操作被拒：提交的 id 数量超过上限")
@@ -169,11 +168,11 @@ func statusLabel(tr func(key, fallback string) string, status string) string {
 	return tr(purchaseenums.KeyStatusActive, "启用中")
 }
 
-func isHXRequest(c *gin.Context) bool {
+func isHXRequest(c *web.Ctx) bool {
 	return reqparams.IsHXRequest(c)
 }
 
-func operatorFromContext(c *gin.Context) (id string) {
+func operatorFromContext(c *web.Ctx) (id string) {
 	if name := strings.TrimSpace(builtin.GetUsername(c)); name != "" {
 		return name
 	}

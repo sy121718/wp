@@ -9,8 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -23,6 +21,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // CouponListPageTemplate 是优惠码列表页模板。
@@ -78,17 +77,17 @@ var couponStateLabelValues = []string{
 }
 
 // CouponsPage 渲染优惠码列表页。
-func (h *couponPageHandle) CouponsPage(c *gin.Context) {
+func (h *couponPageHandle) CouponsPage(c *web.Ctx) {
 	h.couponsPage(c, false)
 }
 
 // MyCouponsPage 渲染分配给我的优惠码。
-func (h *couponPageHandle) MyCouponsPage(c *gin.Context) {
+func (h *couponPageHandle) MyCouponsPage(c *web.Ctx) {
 	h.couponsPage(c, true)
 }
 
-func (h *couponPageHandle) couponsPage(c *gin.Context, mineOnly bool) {
-	ctx := c.Request.Context()
+func (h *couponPageHandle) couponsPage(c *web.Ctx, mineOnly bool) {
+	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[orderdto.CouponPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
@@ -195,8 +194,8 @@ func (h *couponPageHandle) couponsPage(c *gin.Context, mineOnly bool) {
 
 // CouponEditForm 渲染优惠码编辑表单片段。
 // CouponNewPage 渲染优惠码新建页。
-func (h *couponPageHandle) CouponNewPage(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *couponPageHandle) CouponNewPage(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 
 	query, err := binding.ParseQuery[orderdto.CouponFormPageQuery](c)
 	if err != nil {
@@ -218,8 +217,8 @@ func (h *couponPageHandle) CouponNewPage(c *gin.Context) {
 }
 
 // CouponEditPage 渲染优惠码编辑页。
-func (h *couponPageHandle) CouponEditPage(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *couponPageHandle) CouponEditPage(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 
 	query, err := binding.ParseQuery[orderdto.CouponEditFormQuery](c)
 	if err != nil {
@@ -237,7 +236,7 @@ func (h *couponPageHandle) CouponEditPage(c *gin.Context) {
 	if !h.couponFormProjectOK(c, projectID) {
 		return
 	}
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	cp, err := h.orders.GetCoupon(ctx, id)
 	if err != nil {
 		// service 交的是 facing 错误（Error() 返回裸 key），匹配走 errors.Is；
@@ -262,8 +261,8 @@ func (h *couponPageHandle) CouponEditPage(c *gin.Context) {
 	})
 }
 
-func (h *couponPageHandle) couponFormProjectOK(c *gin.Context, projectID string) bool {
-	exists, err := h.projects.Exists(c.Request.Context(), projectID)
+func (h *couponPageHandle) couponFormProjectOK(c *web.Ctx, projectID string) bool {
+	exists, err := h.projects.Exists(c.Request().Context(), projectID)
 	if err != nil {
 		response.InternalErrorForPage(c, "coupon-form", err)
 		return false
@@ -302,7 +301,7 @@ func couponListQuery(projectID string, filter orderdto.CouponPageFilter, page, l
 const CouponDetailPageTemplate = "admin/order/coupon_detail.html"
 
 // CouponDetailPage 渲染优惠码详情：券面事实 + 最近核销记录。
-func (h *couponPageHandle) CouponDetailPage(c *gin.Context) {
+func (h *couponPageHandle) CouponDetailPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.CouponDetailPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
@@ -314,7 +313,7 @@ func (h *couponPageHandle) CouponDetailPage(c *gin.Context) {
 		c.Redirect(http.StatusFound, "/admin/coupons")
 		return
 	}
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	filter := orderdto.CouponPageFilter{
 		Status:  strings.TrimSpace(query.Status),
 		Keyword: strings.TrimSpace(query.Keyword),
@@ -408,26 +407,26 @@ func couponFacingText(raw string) string {
 	return ""
 }
 
-func couponFacingError(c *gin.Context, err error) string {
+func couponFacingError(c *web.Ctx, err error) string {
 	if err == nil {
 		return ""
 	}
 	if key := couponFacingText(err.Error()); key != "" {
 		return response.MsgText(c, facing.Msg{Key: key, Fallback: key})
 	}
-	logger.Scene("order-coupon").With("path", c.Request.URL.Path).Error(err, "优惠码写操作失败")
+	logger.Scene("order-coupon").With("path", c.Request().URL.Path).Error(err, "优惠码写操作失败")
 	return response.InternalText(c)
 }
 
-func couponEcho(c *gin.Context) url.Values {
-	if c == nil || c.Request == nil {
+func couponEcho(c *web.Ctx) url.Values {
+	if c == nil || c.Request() == nil {
 		return url.Values{}
 	}
-	_ = c.Request.ParseMultipartForm(couponEchoMemory)
-	if c.Request.PostForm == nil {
+	_ = c.Request().ParseMultipartForm(couponEchoMemory)
+	if c.Request().PostForm == nil {
 		return url.Values{}
 	}
-	return c.Request.PostForm
+	return c.Request().PostForm
 }
 
 const couponEchoMemory = 32 << 20
@@ -435,13 +434,13 @@ const couponEchoMemory = 32 << 20
 // ------------------------------------------------------------ 优惠码数据接口
 
 // ListCoupons 列出优惠码（JSON 数据出口）。
-func (h *Handle) ListCoupons(c *gin.Context) {
+func (h *Handle) ListCoupons(c *web.Ctx) {
 	req, err := binding.ParseQuery[orderdto.CouponListReq](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
 		return
 	}
-	res, err := h.svc.ListCoupons(c.Request.Context(), req)
+	res, err := h.svc.ListCoupons(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
@@ -450,7 +449,7 @@ func (h *Handle) ListCoupons(c *gin.Context) {
 }
 
 // GetCoupon 取一条优惠码（JSON 数据出口）。
-func (h *Handle) GetCoupon(c *gin.Context) {
+func (h *Handle) GetCoupon(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.CouponGetQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
@@ -461,7 +460,7 @@ func (h *Handle) GetCoupon(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, "order", facing.New(orderenums.ErrInvalidParam))
 		return
 	}
-	res, err := h.svc.GetCoupon(c.Request.Context(), id)
+	res, err := h.svc.GetCoupon(c.Request().Context(), id)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
@@ -470,8 +469,8 @@ func (h *Handle) GetCoupon(c *gin.Context) {
 }
 
 // CreateCoupon 新建优惠码（HTML 片段出口）。
-func (h *Handle) CreateCoupon(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) CreateCoupon(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[orderdto.CouponSaveReq](c)
 	if err != nil {
 		orderWriteBadInput(c, orderenums.ErrInvalidParam)
@@ -480,7 +479,7 @@ func (h *Handle) CreateCoupon(c *gin.Context) {
 	req.StartsAt = couponTimeInputValue(req.StartsAt)
 	req.EndsAt = couponTimeInputValue(req.EndsAt)
 	applyCouponOperator(c, req)
-	if _, err := h.svc.CreateCoupon(c.Request.Context(), req); err != nil {
+	if _, err := h.svc.CreateCoupon(c.Request().Context(), req); err != nil {
 		orderWriteFail(c, err)
 		return
 	}
@@ -488,8 +487,8 @@ func (h *Handle) CreateCoupon(c *gin.Context) {
 }
 
 // UpdateCoupon 更新优惠码或批量启停（HTML 片段出口）。
-func (h *Handle) UpdateCoupon(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) UpdateCoupon(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	if orderBulkFormIDs(c) != nil {
 		h.couponToggleBulk(c)
 		return
@@ -506,7 +505,7 @@ func (h *Handle) UpdateCoupon(c *gin.Context) {
 	req.StartsAt = couponTimeInputValue(req.StartsAt)
 	req.EndsAt = couponTimeInputValue(req.EndsAt)
 	applyCouponOperator(c, req)
-	if _, err := h.svc.UpdateCoupon(c.Request.Context(), req); err != nil {
+	if _, err := h.svc.UpdateCoupon(c.Request().Context(), req); err != nil {
 		orderWriteFail(c, err)
 		return
 	}
@@ -514,8 +513,8 @@ func (h *Handle) UpdateCoupon(c *gin.Context) {
 }
 
 // DeleteCoupon 删除优惠码或批量删除（HTML 片段出口）。
-func (h *Handle) DeleteCoupon(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) DeleteCoupon(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	if orderBulkFormIDs(c) != nil {
 		h.couponDeleteBulk(c)
 		return
@@ -529,7 +528,7 @@ func (h *Handle) DeleteCoupon(c *gin.Context) {
 		orderWriteBadInput(c, orderenums.ErrInvalidParam)
 		return
 	}
-	if err := h.svc.DeleteCoupon(c.Request.Context(), form.ID); err != nil {
+	if err := h.svc.DeleteCoupon(c.Request().Context(), form.ID); err != nil {
 		orderWriteFail(c, err)
 		return
 	}
@@ -537,13 +536,13 @@ func (h *Handle) DeleteCoupon(c *gin.Context) {
 }
 
 // ValidateCoupon 校验优惠码（JSON 数据出口）。
-func (h *Handle) ValidateCoupon(c *gin.Context) {
+func (h *Handle) ValidateCoupon(c *web.Ctx) {
 	req, err := binding.ParseQuery[orderdto.CouponValidateReq](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
 		return
 	}
-	res, err := h.svc.ValidateCoupon(c.Request.Context(), req)
+	res, err := h.svc.ValidateCoupon(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
@@ -552,13 +551,13 @@ func (h *Handle) ValidateCoupon(c *gin.Context) {
 }
 
 // ListCouponRedemptions 列出优惠码使用记录（JSON 数据出口）。
-func (h *Handle) ListCouponRedemptions(c *gin.Context) {
+func (h *Handle) ListCouponRedemptions(c *web.Ctx) {
 	req, err := binding.ParseQuery[orderdto.CouponRedemptionListReq](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
 		return
 	}
-	res, err := h.svc.ListCouponRedemptions(c.Request.Context(), req)
+	res, err := h.svc.ListCouponRedemptions(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
@@ -567,13 +566,13 @@ func (h *Handle) ListCouponRedemptions(c *gin.Context) {
 }
 
 // AuditCouponCounts 审计优惠码计数（JSON 数据出口）。
-func (h *Handle) AuditCouponCounts(c *gin.Context) {
+func (h *Handle) AuditCouponCounts(c *web.Ctx) {
 	req, err := binding.ParseQuery[orderdto.CouponCountAuditReq](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
 		return
 	}
-	res, err := h.svc.AuditCouponCounts(c.Request.Context(), req)
+	res, err := h.svc.AuditCouponCounts(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
@@ -581,7 +580,7 @@ func (h *Handle) AuditCouponCounts(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func applyCouponOperator(c *gin.Context, req *orderdto.CouponSaveReq) {
+func applyCouponOperator(c *web.Ctx, req *orderdto.CouponSaveReq) {
 	id, name := operatorFromContext(c)
 	req.OperatorID = id
 	req.OperatorName = name
@@ -603,14 +602,14 @@ func couponTimeInputValue(raw string) string {
 
 // couponDeleteBulk 是勾选多张优惠码的批量删除：表单原样交给 service 一次调用，
 // 整批同一事务；失败只回一句公共文案，逐条原因走 BlockedItems 的数据出口。
-func (h *Handle) couponDeleteBulk(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) couponDeleteBulk(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[orderdto.CouponBulkDeleteReq](c)
 	if err != nil {
 		orderWriteBadInput(c, orderenums.ErrInvalidParam)
 		return
 	}
-	if _, err := h.svc.DeleteCoupons(c.Request.Context(), form); err != nil {
+	if _, err := h.svc.DeleteCoupons(c.Request().Context(), form); err != nil {
 		orderWriteFailure(c, err, "批量删除优惠码失败")
 		return
 	}
@@ -620,8 +619,8 @@ func (h *Handle) couponDeleteBulk(c *gin.Context) {
 
 // couponToggleBulk 是勾选多张优惠码的批量启停：一次调用只改 status，
 // 不整行覆盖名称、门槛、时间窗等其它字段。
-func (h *Handle) couponToggleBulk(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) couponToggleBulk(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[orderdto.CouponBulkStatusForm](c)
 	if err != nil {
 		orderWriteBadInput(c, orderenums.ErrInvalidParam)
@@ -632,7 +631,7 @@ func (h *Handle) couponToggleBulk(c *gin.Context) {
 		orderWriteBadInput(c, orderenums.ErrInvalidParam)
 		return
 	}
-	if _, err := h.svc.SetCouponsStatus(c.Request.Context(), req); err != nil {
+	if _, err := h.svc.SetCouponsStatus(c.Request().Context(), req); err != nil {
 		orderWriteFailure(c, err, "批量启停优惠码失败")
 		return
 	}
@@ -641,7 +640,7 @@ func (h *Handle) couponToggleBulk(c *gin.Context) {
 
 // couponToggleReq 把表单投影成 service 入参：目标状态只接受 "0"/"1"，
 // 操作人只从会话取。
-func couponToggleReq(c *gin.Context, form *orderdto.CouponBulkStatusForm) (*orderdto.CouponBulkStatusReq, bool) {
+func couponToggleReq(c *web.Ctx, form *orderdto.CouponBulkStatusForm) (*orderdto.CouponBulkStatusReq, bool) {
 	target, ok := couponToggleTarget(form.Status)
 	if !ok {
 		return nil, false

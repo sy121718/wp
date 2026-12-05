@@ -3,6 +3,7 @@ package binding
 import (
 	"bytes"
 	"errors"
+	"go_wp/pkg/web/webtest"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -10,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type parseFormReq struct {
@@ -19,10 +20,9 @@ type parseFormReq struct {
 
 // 写端点只读 body：查询串里的 id 不能被当成表单字段。
 func TestParseFormDoesNotMergeQueryString(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodPost, "/save?id=from-query", bytes.NewBufferString(""))
-	c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/save?id=from-query", bytes.NewBufferString("")))
+	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	req, err := ParseForm[parseFormReq](c)
 	if err != nil {
@@ -40,7 +40,6 @@ func TestParseFormDoesNotMergeQueryString(t *testing.T) {
 // application/json 不会改任何字段，却把默认值完整写进偏好表 —— 用户看到的
 // 是 200，数据库里是「被重置」。
 func TestParseFormRejectsNonFormEncodings(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	for _, tc := range []struct{ name, contentType, body string }{
 		{"JSON", "application/json", `{"id":"from-json"}`},
 		{"JSON 带 charset", "application/json; charset=utf-8", `{"id":"from-json"}`},
@@ -55,10 +54,10 @@ func TestParseFormRejectsNonFormEncodings(t *testing.T) {
 		{"大小写变体的 JSON", "Application/JSON", `{"id":"from-json"}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			c, _ := gin.CreateTestContext(httptest.NewRecorder())
-			c.Request = httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString(tc.body))
+			c := webtest.Context(nil, httptest.NewRecorder())
+			c.SetRequest(httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString(tc.body)))
 			if tc.contentType != "" {
-				c.Request.Header.Set("Content-Type", tc.contentType)
+				c.Request().Header.Set("Content-Type", tc.contentType)
 			}
 			req, err := ParseForm[parseFormReq](c)
 			if !errors.Is(err, ErrFormContentType) {
@@ -70,14 +69,13 @@ func TestParseFormRejectsNonFormEncodings(t *testing.T) {
 
 // multipart 与 urlencoded 都仍是合法表单：拒绝面只针对「声明的不是表单」。
 func TestParseFormAcceptsBothFormEncodings(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	for _, contentType := range []string{
 		"application/x-www-form-urlencoded",
 		"application/x-www-form-urlencoded; charset=utf-8",
 	} {
-		c, _ := gin.CreateTestContext(httptest.NewRecorder())
-		c.Request = httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("id=from-body"))
-		c.Request.Header.Set("Content-Type", contentType)
+		c := webtest.Context(nil, httptest.NewRecorder())
+		c.SetRequest(httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("id=from-body")))
+		c.Request().Header.Set("Content-Type", contentType)
 		req, err := ParseForm[parseFormReq](c)
 		if err != nil || req.ID != "from-body" {
 			t.Fatalf("%s 应正常绑定：%+v err=%v", contentType, req, err)
@@ -86,12 +84,11 @@ func TestParseFormAcceptsBothFormEncodings(t *testing.T) {
 }
 
 func TestParseFormReadsURLEncodedBody(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c := webtest.Context(nil, httptest.NewRecorder())
 	body := url.Values{"id": {"from-body"}}.Encode()
 	req0 := httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString(body))
 	req0.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	c.Request = req0
+	c.SetRequest(req0)
 
 	req, err := ParseForm[parseFormReq](c)
 	if err != nil || req.ID != "from-body" {
@@ -100,7 +97,6 @@ func TestParseFormReadsURLEncodedBody(t *testing.T) {
 }
 
 func TestParseFormReadsMultipartBody(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
 	if err := writer.WriteField("id", "from-multipart"); err != nil {
@@ -109,10 +105,10 @@ func TestParseFormReadsMultipartBody(t *testing.T) {
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c := webtest.Context(nil, httptest.NewRecorder())
 	req0 := httptest.NewRequest(http.MethodPost, "/save", &buf)
 	req0.Header.Set("Content-Type", writer.FormDataContentType())
-	c.Request = req0
+	c.SetRequest(req0)
 
 	req, err := ParseForm[parseFormReq](c)
 	if err != nil || req.ID != "from-multipart" {
@@ -133,7 +129,6 @@ var _ FormBinder = (*formHookReq)(nil)
 
 // BindForm 钩子在 multipart 请求里也要拿到 body 值（值在 MultipartForm.Value）。
 func TestParseFormHookSeesMultipartValues(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
 	if err := writer.WriteField("note", "hello"); err != nil {
@@ -142,10 +137,10 @@ func TestParseFormHookSeesMultipartValues(t *testing.T) {
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c := webtest.Context(nil, httptest.NewRecorder())
 	req0 := httptest.NewRequest(http.MethodPost, "/save", &buf)
 	req0.Header.Set("Content-Type", writer.FormDataContentType())
-	c.Request = req0
+	c.SetRequest(req0)
 
 	req, err := ParseForm[formHookReq](c)
 	if err != nil || req.Note != "hello" {
@@ -156,11 +151,10 @@ func TestParseFormHookSeesMultipartValues(t *testing.T) {
 // 上下文或请求缺失时没有可解析的声明编码：「无法证明是表单」就要报错，
 // 既不能 panic，也不能当成空表单放行。
 func TestParseFormNilContextAndRequest(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	if req, err := ParseForm[parseFormReq](nil); !errors.Is(err, ErrFormContentType) {
 		t.Fatalf("nil 上下文应返回 ErrFormContentType，实际 req=%+v err=%v", req, err)
 	}
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c := webtest.Context(nil, httptest.NewRecorder())
 	if req, err := ParseForm[parseFormReq](c); !errors.Is(err, ErrFormContentType) {
 		t.Fatalf("请求缺失应返回 ErrFormContentType，实际 req=%+v err=%v", req, err)
 	}
@@ -168,10 +162,9 @@ func TestParseFormNilContextAndRequest(t *testing.T) {
 
 // 只有空白的 Content-Type 与缺失等价：去掉空白后没有可解析的媒体类型。
 func TestParseFormWhitespaceOnlyContentType(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("id=from-body"))
-	c.Request.Header.Set("Content-Type", "   ")
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("id=from-body")))
+	c.Request().Header.Set("Content-Type", "   ")
 
 	req, err := ParseForm[parseFormReq](c)
 	if !errors.Is(err, ErrFormContentType) {
@@ -181,16 +174,15 @@ func TestParseFormWhitespaceOnlyContentType(t *testing.T) {
 
 // 媒体类型按 RFC 大小写不敏感、声明两侧允许空白：解析器归一后再精确比较仍然成立。
 func TestParseFormAcceptsMediaTypeCaseAndWhitespace(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	for _, tc := range []struct{ name, contentType string }{
 		{"urlencoded 大小写变体", "Application/X-WWW-Form-UrlEncoded"},
 		{"urlencoded 前导空白", "  application/x-www-form-urlencoded"},
 		{"urlencoded 参数前空白", "Application/X-WWW-Form-UrlEncoded ;charset=UTF-8"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			c, _ := gin.CreateTestContext(httptest.NewRecorder())
-			c.Request = httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("id=from-body"))
-			c.Request.Header.Set("Content-Type", tc.contentType)
+			c := webtest.Context(nil, httptest.NewRecorder())
+			c.SetRequest(httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("id=from-body")))
+			c.Request().Header.Set("Content-Type", tc.contentType)
 			req, err := ParseForm[parseFormReq](c)
 			if err != nil || req.ID != "from-body" {
 				t.Fatalf("%q 应正常绑定：%+v err=%v", tc.contentType, req, err)
@@ -201,7 +193,6 @@ func TestParseFormAcceptsMediaTypeCaseAndWhitespace(t *testing.T) {
 
 // multipart 的大小写变体也要走 FormMultipart：分派按解析后的媒体类型，不按原始串。
 func TestParseFormAcceptsMultipartMediaTypeCase(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
 	if err := writer.WriteField("id", "from-multipart"); err != nil {
@@ -210,9 +201,9 @@ func TestParseFormAcceptsMultipartMediaTypeCase(t *testing.T) {
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodPost, "/save", &buf)
-	c.Request.Header.Set("Content-Type", strings.Replace(writer.FormDataContentType(), "multipart/form-data", "Multipart/Form-Data", 1))
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/save", &buf))
+	c.Request().Header.Set("Content-Type", strings.Replace(writer.FormDataContentType(), "multipart/form-data", "Multipart/Form-Data", 1))
 
 	req, err := ParseForm[parseFormReq](c)
 	if err != nil || req.ID != "from-multipart" {
@@ -223,10 +214,9 @@ func TestParseFormAcceptsMultipartMediaTypeCase(t *testing.T) {
 // 声明了 multipart 但缺 boundary 属于解析失败：分派已经放行，错误必须来自解析器本身，
 // 不能被报成「编码不是表单」——调用方看到的失败原因要指向真实问题。
 func TestParseFormMultipartWithoutBoundaryFails(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("--x--"))
-	c.Request.Header.Set("Content-Type", "multipart/form-data")
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("--x--")))
+	c.Request().Header.Set("Content-Type", "multipart/form-data")
 
 	req, err := ParseForm[parseFormReq](c)
 	if err == nil {
@@ -254,10 +244,9 @@ var _ FormBinder = (*formHookErrReq)(nil)
 // 钩子失败要把原错误原样交给调用方，并保留已绑定字段：
 // 回显用户输入不该再解析一遍请求体，错误也要能被 errors.Is 判定。
 func TestParseFormHookErrorKeepsBoundValues(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("id=bound-before-hook&note=from-hook"))
-	c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("id=bound-before-hook&note=from-hook")))
+	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	req, err := ParseForm[formHookErrReq](c)
 	if !errors.Is(err, errFormHookBoom) {

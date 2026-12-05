@@ -5,11 +5,10 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/web"
 )
 
 // SceneAction 是绑定错误场景的写动作入口。
@@ -46,8 +45,8 @@ type formValidator interface {
 
 // BindForm 显式表单绑定（只接受 urlencoded / multipart，与 binding.ParseForm 同一协议）：
 // no-store → 出现/清空预检 → ParseForm → Validate。失败已写出 400 并返回 nil。
-func (a SceneAction) BindForm[Req any](c *gin.Context) (*Req, bool) {
-	c.Header("Cache-Control", "no-store")
+func (a SceneAction) BindForm[Req any](c *web.Ctx) (*Req, bool) {
+	c.SetHeader("Cache-Control", "no-store")
 	var probe Req
 	if validator, ok := any(&probe).(formPresenceValidator); ok {
 		if err := validator.ValidatePresence(formBodyValues(c)); err != nil {
@@ -68,8 +67,8 @@ func (a SceneAction) BindForm[Req any](c *gin.Context) (*Req, bool) {
 }
 
 // BindJSON 显式 JSON 绑定：no-store → ParseJSON → Validate。失败已写出 400 并返回 nil。
-func (a SceneAction) BindJSON[Req any](c *gin.Context) (*Req, bool) {
-	c.Header("Cache-Control", "no-store")
+func (a SceneAction) BindJSON[Req any](c *web.Ctx) (*Req, bool) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseJSON[Req](c)
 	if err != nil {
 		a.failBinding(c, err)
@@ -84,14 +83,14 @@ func (a SceneAction) BindJSON[Req any](c *gin.Context) (*Req, bool) {
 
 // RunForm 表单写动作：绑定 → 调用 service → 强类型成功回调（Resp，不再经 any）。
 // service 失败统一交 FailScene。
-func (a SceneAction) RunForm[Req, Resp any](c *gin.Context,
+func (a SceneAction) RunForm[Req, Resp any](c *web.Ctx,
 	call func(context.Context, *Req) (Resp, error),
-	success func(*gin.Context, Resp)) {
+	success func(*web.Ctx, Resp)) {
 	req, ok := a.BindForm[Req](c)
 	if !ok {
 		return
 	}
-	res, err := call(c.Request.Context(), req)
+	res, err := call(c.Request().Context(), req)
 	if err != nil {
 		a.failService(c, err)
 		return
@@ -100,14 +99,14 @@ func (a SceneAction) RunForm[Req, Resp any](c *gin.Context,
 }
 
 // RunFormErr 用于只返回 error 的表单 service 方法。
-func (a SceneAction) RunFormErr[Req any](c *gin.Context,
+func (a SceneAction) RunFormErr[Req any](c *web.Ctx,
 	call func(context.Context, *Req) error,
-	success func(*gin.Context)) {
+	success func(*web.Ctx)) {
 	req, ok := a.BindForm[Req](c)
 	if !ok {
 		return
 	}
-	if err := call(c.Request.Context(), req); err != nil {
+	if err := call(c.Request().Context(), req); err != nil {
 		a.failService(c, err)
 		return
 	}
@@ -115,14 +114,14 @@ func (a SceneAction) RunFormErr[Req any](c *gin.Context,
 }
 
 // RunJSON 显式 JSON 写动作：绑定 → 调用 service → 强类型成功回调。
-func (a SceneAction) RunJSON[Req, Resp any](c *gin.Context,
+func (a SceneAction) RunJSON[Req, Resp any](c *web.Ctx,
 	call func(context.Context, *Req) (Resp, error),
-	success func(*gin.Context, Resp)) {
+	success func(*web.Ctx, Resp)) {
 	req, ok := a.BindJSON[Req](c)
 	if !ok {
 		return
 	}
-	res, err := call(c.Request.Context(), req)
+	res, err := call(c.Request().Context(), req)
 	if err != nil {
 		a.failService(c, err)
 		return
@@ -131,14 +130,14 @@ func (a SceneAction) RunJSON[Req, Resp any](c *gin.Context,
 }
 
 // RunJSONErr 用于只返回 error 的 JSON service 方法。
-func (a SceneAction) RunJSONErr[Req any](c *gin.Context,
+func (a SceneAction) RunJSONErr[Req any](c *web.Ctx,
 	call func(context.Context, *Req) error,
-	success func(*gin.Context)) {
+	success func(*web.Ctx)) {
 	req, ok := a.BindJSON[Req](c)
 	if !ok {
 		return
 	}
-	if err := call(c.Request.Context(), req); err != nil {
+	if err := call(c.Request().Context(), req); err != nil {
 		a.failService(c, err)
 		return
 	}
@@ -148,10 +147,10 @@ func (a SceneAction) RunJSONErr[Req any](c *gin.Context,
 // ConvertAndRunForm 用于「表单 → service 请求」的写动作：
 // 绑定表单 Form（线上字段属主）→ build 投影成 service 入参 Req → 调用 → 成功回调。
 // build 失败按参数错误交 400 出口。
-func (a SceneAction) ConvertAndRunForm[Form, Req, Resp any](c *gin.Context,
+func (a SceneAction) ConvertAndRunForm[Form, Req, Resp any](c *web.Ctx,
 	build func(*Form) (Req, error),
 	call func(context.Context, Req) (Resp, error),
-	success func(*gin.Context, Resp)) {
+	success func(*web.Ctx, Resp)) {
 	form, ok := a.BindForm[Form](c)
 	if !ok {
 		return
@@ -161,7 +160,7 @@ func (a SceneAction) ConvertAndRunForm[Form, Req, Resp any](c *gin.Context,
 		a.failBinding(c, err)
 		return
 	}
-	res, err := call(c.Request.Context(), req)
+	res, err := call(c.Request().Context(), req)
 	if err != nil {
 		a.failService(c, err)
 		return
@@ -170,10 +169,10 @@ func (a SceneAction) ConvertAndRunForm[Form, Req, Resp any](c *gin.Context,
 }
 
 // ConvertAndRunFormErr 是 ConvertAndRunForm 的只回 error 版本。
-func (a SceneAction) ConvertAndRunFormErr[Form, Req any](c *gin.Context,
+func (a SceneAction) ConvertAndRunFormErr[Form, Req any](c *web.Ctx,
 	build func(*Form) (Req, error),
 	call func(context.Context, Req) error,
-	success func(*gin.Context)) {
+	success func(*web.Ctx)) {
 	form, ok := a.BindForm[Form](c)
 	if !ok {
 		return
@@ -183,7 +182,7 @@ func (a SceneAction) ConvertAndRunFormErr[Form, Req any](c *gin.Context,
 		a.failBinding(c, err)
 		return
 	}
-	if err := call(c.Request.Context(), req); err != nil {
+	if err := call(c.Request().Context(), req); err != nil {
 		a.failService(c, err)
 		return
 	}
@@ -195,7 +194,7 @@ func (a SceneAction) ConvertAndRunFormErr[Form, Req any](c *gin.Context,
 // 已声明的业务校验事实（DTO 的 Validate、投影 build 的业务错误）原样保留；
 // 只有非业务的原始绑定错误才用场景声明的 bindError 兜底，缺省换共享参数错误事实
 // （数据 JSON 出口对非业务错误会强制 500，不能直接透出）。
-func (a SceneAction) failBinding(c *gin.Context, err error) {
+func (a SceneAction) failBinding(c *web.Ctx, err error) {
 	if _, business := facing.FactOf(err); !business {
 		if a.bindError != nil {
 			err = a.bindError
@@ -207,7 +206,7 @@ func (a SceneAction) failBinding(c *gin.Context, err error) {
 }
 
 // failService 是 service 失败的统一出口；状态码由错误事实决定。
-func (a SceneAction) failService(c *gin.Context, err error) {
+func (a SceneAction) failService(c *web.Ctx, err error) {
 	FailScene(c, a.scene, err)
 }
 
@@ -215,14 +214,14 @@ func (a SceneAction) failService(c *gin.Context, err error) {
 //
 // 与商品旧骨架一致：先确保 PostForm 已解析（urlencoded 与 multipart 都由
 // ParseMultipartForm 的 ParseForm 阶段填充），再做出现/清空校验。
-func formBodyValues(c *gin.Context) url.Values {
-	if c == nil || c.Request == nil {
+func formBodyValues(c *web.Ctx) url.Values {
+	if c == nil || c.Request() == nil {
 		return url.Values{}
 	}
-	if c.Request.PostForm == nil {
-		_ = c.Request.ParseMultipartForm(32 << 20)
+	if c.Request().PostForm == nil {
+		_ = c.Request().ParseMultipartForm(32 << 20)
 	}
-	return c.Request.PostForm
+	return c.Request().PostForm
 }
 
 // validateBound 跑请求类型的业务校验（未实现 Validate 的 DTO 直接通过）。

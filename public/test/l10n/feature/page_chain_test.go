@@ -8,9 +8,9 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	l10nservice "go_wp/internal/module/l10n/service"
 	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
-	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/l10n"
 	"go_wp/public/test/support"
 )

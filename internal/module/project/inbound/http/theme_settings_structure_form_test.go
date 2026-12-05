@@ -1,21 +1,21 @@
 package projecthttp
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	ginbinding "github.com/gin-gonic/gin/binding"
+	"go_wp/pkg/web"
 
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/module/project/service"
 )
 
 func TestStructureTemplateFormValue(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	cases := []struct {
 		name    string
 		form    url.Values
@@ -62,7 +62,6 @@ func TestStructureTemplateFormValue(t *testing.T) {
 // gin 的 FormPost binder 按 tag 字面查表，不把 colors.primary 折成嵌套路径；
 // 换 binder 或改 DTO 时这里会先失败。
 func TestThemeSettingsFormReqBindsDotKeys(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	values := url.Values{
 		"id":                      {"theme-1"},
 		"structureTemplateFields": {"1"},
@@ -79,10 +78,10 @@ func TestThemeSettingsFormReqBindsDotKeys(t *testing.T) {
 		"motion.duration":         {"300ms"},
 	}
 	rec := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(rec)
+	c := webtest.Context(nil, rec)
 	req := httptest.NewRequest(http.MethodPost, "/admin/themes/settings/save", strings.NewReader(values.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	c.Request = req
+	c.Request() = req
 	var form projectdto.ThemeSettingsFormReq
 	if err := c.ShouldBindWith(&form, ginbinding.FormPost); err != nil {
 		t.Fatalf("点号 form tag 绑定失败: %v", err)

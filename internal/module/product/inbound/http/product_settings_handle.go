@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
@@ -17,6 +15,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // ProductSettingsPageTemplate 是商品设置页。
@@ -32,13 +31,13 @@ type productSettingsHandle struct {
 }
 
 // ProductSettingsPage 渲染商品设置页。
-func (h *productSettingsHandle) ProductSettingsPage(c *gin.Context) {
+func (h *productSettingsHandle) ProductSettingsPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[productdto.ProductSettingsQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, productErrSceneSettings)
 		return
 	}
-	data, derr := h.pageData(c.Request.Context(), q.Project)
+	data, derr := h.pageData(c.Request().Context(), q.Project)
 	if derr != nil {
 		pageview.FailScene(c, productErrSceneSettings, derr)
 		return
@@ -47,7 +46,7 @@ func (h *productSettingsHandle) ProductSettingsPage(c *gin.Context) {
 }
 
 // ProductSettingsSave 保存商品设置。
-func (h *productSettingsHandle) ProductSettingsSave(c *gin.Context) {
+func (h *productSettingsHandle) ProductSettingsSave(c *web.Ctx) {
 	form, err := binding.ParseForm[productdto.ProductSettingsFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, productErrSceneSettings, productenums.Err(productenums.ErrInvalidParam))
@@ -57,7 +56,7 @@ func (h *productSettingsHandle) ProductSettingsSave(c *gin.Context) {
 		WarnBelowCost:       form.WarnBelowCost == "1",
 		DefaultBundleLayout: strings.TrimSpace(form.DefaultBundleLayout),
 	}
-	if serr := h.products.SaveProductSettings(c.Request.Context(), strings.TrimSpace(form.ProjectID), in,
+	if serr := h.products.SaveProductSettings(c.Request().Context(), strings.TrimSpace(form.ProjectID), in,
 		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); serr != nil {
 		pageview.FailScene(c, productErrSceneSettings, serr)
 		return
@@ -89,14 +88,14 @@ func buildFrontTemplateBindingResp(list []*contenttemplatedto.TemplateResp) *pro
 }
 
 // ProductSettingsTemplateBind 设默认商品详情/列表模板并写设置审计。
-func (h *productSettingsHandle) ProductSettingsTemplateBind(c *gin.Context) {
+func (h *productSettingsHandle) ProductSettingsTemplateBind(c *web.Ctx) {
 	form, err := binding.ParseForm[productdto.ProductTemplateBindFormReq](c)
 	if err != nil || (form.Role != contenttemplatecontract.TemplateRoleDetail &&
 		form.Role != contenttemplatecontract.TemplateRoleArchive) {
 		pageview.FailStatus(c, http.StatusBadRequest, productErrSceneSettings, productenums.Err(productenums.ErrInvalidParam))
 		return
 	}
-	if berr := h.bindTemplate(c.Request.Context(), form, builtin.CurrentUserID(c), builtin.OperatorName(c)); berr != nil {
+	if berr := h.bindTemplate(c.Request().Context(), form, builtin.CurrentUserID(c), builtin.OperatorName(c)); berr != nil {
 		pageview.FailScene(c, productErrSceneSettings, berr)
 		return
 	}

@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
@@ -20,6 +19,7 @@ import (
 	bulkids "go_wp/pkg/bulkids"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 var (
@@ -28,17 +28,16 @@ var (
 )
 
 // couponWriteEngine 复刻生产接线：失败出口、请求取词与 HTML 渲染都必须在场。
-func couponWriteEngine(t *testing.T, f *orderFixture) *gin.Engine {
+func couponWriteEngine(t *testing.T, f *orderFixture) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	h := orderhttp.NewHandle(f.orders)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	// 纯成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) {
 		c.Set("user_id", uint64(1))
 		c.Set("username", "qa.coupon")
 		c.Next()
@@ -50,7 +49,7 @@ func couponWriteEngine(t *testing.T, f *orderFixture) *gin.Engine {
 }
 
 // couponFormPost 按标准表单编码提交（普通界面唯一的输入协议）。
-func couponFormPost(engine *gin.Engine, path string, form url.Values) *httptest.ResponseRecorder {
+func couponFormPost(engine *web.Router, path string, form url.Values) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()

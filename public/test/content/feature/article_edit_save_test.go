@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 
 	contentdto "go_wp/internal/module/content/dto"
 	contenthttp "go_wp/internal/module/content/inbound/http"
@@ -30,9 +30,8 @@ func TestArticleEditSaveFailureKeepsPostValues(t *testing.T) {
 	if err := db.Exec(`INSERT INTO contents (id, project_id, entity_type, slug, revision, data, create_time, update_time) VALUES (?, ?, 'article', 'old-slug', 1, ?::jsonb, now(), now())`, id, projectID, `{"title":"旧标题","body":"<p>旧正文</p>","seoTitle":"旧 SEO"}`).Error; err != nil {
 		t.Fatalf("插入旧文章失败: %v", err)
 	}
-	gin.SetMode(gin.TestMode)
-	e := gin.New()
-	e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	e := web.New(nil)
+	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	h := contenthttp.NewArticlePageHandle(svc, nil, nil, nil, nil)
 	e.POST("/admin/articles/update", h.ArticleUpdate)
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
@@ -73,7 +72,7 @@ func TestArticleEditSaveFailureKeepsPostValues(t *testing.T) {
 	if strings.Contains(body, "article_save_failure_test") || strings.Contains(body, "SQLSTATE") {
 		t.Error("数据库内部错误泄漏")
 	}
-	old, err := svc.Get(req.Context(), &contentdto.GetReq{ProjectID: projectID,ID: id})
+	old, err := svc.Get(req.Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
 	if err != nil || old.Data["title"] != "旧标题" {
 		t.Fatalf("失败后旧文章应保持不变: item=%+v err=%v", old, err)
 	}
@@ -90,13 +89,12 @@ func TestArticleFeaturedImageAltSurvivesSaveAndReopen(t *testing.T) {
 	if err := db.Exec(`INSERT INTO contents (id, project_id, entity_type, slug, revision, data, create_time, update_time) VALUES (?, ?, 'article', 'alt-post', 1, ?::jsonb, now(), now())`, id, projectID, `{"title":"原标题"}`).Error; err != nil {
 		t.Fatalf("插入文章失败: %v", err)
 	}
-	gin.SetMode(gin.TestMode)
-	e := gin.New()
-	e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	e := web.New(nil)
+	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 与生产路由一致：统一失败/成功出口由装配方注册，路由声明 HTMLFragment。
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := contenthttp.NewArticlePageHandle(svc, nil, nil, nil, nil)
 	e.POST("/admin/articles/update", pageview.HTMLFragment, h.ArticleUpdate)
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
@@ -113,7 +111,7 @@ func TestArticleFeaturedImageAltSurvivesSaveAndReopen(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("保存失败: %d %s", rec.Code, rec.Body.String())
 	}
-	saved, err := svc.Get(req.Context(), &contentdto.GetReq{ProjectID: projectID,ID: id})
+	saved, err := svc.Get(req.Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
 	if err != nil || saved.Data["featuredImageAlt"] != "访客看到的图注" {
 		t.Fatalf("封面替代文字应随文章保存: item=%+v err=%v", saved, err)
 	}

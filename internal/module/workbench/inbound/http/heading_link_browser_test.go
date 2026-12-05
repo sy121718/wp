@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/binding"
@@ -20,6 +19,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 type headingLinkContent struct{}
@@ -54,7 +54,7 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 			store := &publish.LocalStore{Root: dir}
 			active := &publish.LocalPublicationStore{ActiveRoot: filepath.Join(dir, "public", "active")}
 			router := newInspectorRouter(t)
-			router.Use(func(c *gin.Context) { view.AttachScope(c); c.Next() })
+			router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 			router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 			router.POST("/workbench/settings", view.HTMLFragment, projecthttp.WorkbenchSettingsPanel)
 			router.POST("/workbench/seo-score-panel", view.HTMLFragment, projecthttp.WorkbenchSeoScorePanel)
@@ -63,7 +63,7 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 				t.Fatal(err)
 			}
 			router.StaticFS("/static", assets)
-			ok := func(c *gin.Context, data any) { c.JSON(http.StatusOK, gin.H{"code": 200, "data": data}) }
+			ok := func(c *web.Ctx, data any) { c.JSON(http.StatusOK, map[string]any{"code": 200, "data": data}) }
 			compile := func(raw []byte, mode builder.CompileMode) (string, error) {
 				p, err := builder.ParsePage(raw)
 				if err != nil {
@@ -75,22 +75,22 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 				}
 				return builder.RenderDocument(cp)
 			}
-			router.GET("/editor", func(c *gin.Context) {
+			router.GET("/editor", func(c *web.Ctx) {
 				mu.Lock()
 				defer mu.Unlock()
 				raw, err := os.ReadFile(draft)
 				if err != nil {
-					c.Status(500)
+					c.WriteHeader(500)
 					return
 				}
-				meta, _ := json.Marshal(gin.H{"pageId": "demopage", "version": version, "draftPath": "/course", "target": gin.H{"type": "page", "save": gin.H{"path": "/api/page/draft/save"}, "saveBody": gin.H{"versionKey": "expectedVersion"}}})
+				meta, _ := json.Marshal(map[string]any{"pageId": "demopage", "version": version, "draftPath": "/course", "target": map[string]any{"type": "page", "save": map[string]any{"path": "/api/page/draft/save"}, "saveBody": map[string]any{"versionKey": "expectedVersion"}}})
 				data := map[string]any{"title": "手作课", "pageId": "demopage", "csrf_token": "test", "lang": "zh-CN", "jsVer": "test", "previewURL": "/workbench/preview?editor=1", "document": string(raw), "meta": string(meta), "schemas": "{}", "isBlock": false, "isTemplate": false, "t": func(_, f string) string { return f }}
 				c.HTML(200, "workbench/layout.html", data)
 			})
-			preview := func(c *gin.Context) {
+			preview := func(c *web.Ctx) {
 				var raw []byte
 				var err error
-				if d := c.PostForm("draftDocument"); d != "" {
+				if d := c.PostFormValue("draftDocument"); d != "" {
 					raw = []byte(d)
 				} else {
 					mu.Lock()
@@ -102,14 +102,14 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 					c.String(422, "%s", err)
 					return
 				}
-				if c.Request.Method == http.MethodPost || c.Query("editor") == "1" {
+				if c.Request().Method == http.MethodPost || c.QueryValue("editor") == "1" {
 					markup = injectEditorBridge(markup, func(_, f string) string { return f })
 				}
-				c.Data(200, "text/html; charset=utf-8", []byte(markup))
+				c.Bytes(200, "text/html; charset=utf-8", []byte(markup))
 			}
 			router.GET("/workbench/preview", preview)
 			router.POST("/workbench/preview", preview)
-			router.POST("/api/page/draft/save", func(c *gin.Context) {
+			router.POST("/api/page/draft/save", func(c *web.Ctx) {
 				type saveInput struct {
 					DraftDocument   json.RawMessage `json:"draftDocument"`
 					ExpectedVersion int             `json:"expectedVersion"`
@@ -118,21 +118,21 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 				defer mu.Unlock()
 				req, e := binding.ParseJSON[saveInput](c)
 				if e != nil {
-					c.Status(400)
+					c.WriteHeader(400)
 					return
 				}
 				if req.ExpectedVersion != version {
-					c.Status(409)
+					c.WriteHeader(409)
 					return
 				}
 				if e := os.WriteFile(draft, req.DraftDocument, 0600); e != nil {
-					c.Status(500)
+					c.WriteHeader(500)
 					return
 				}
 				version++
-				ok(c, gin.H{"draftVersion": version})
+				ok(c, map[string]any{"draftVersion": version})
 			})
-			router.POST("/api/page/build", func(c *gin.Context) {
+			router.POST("/api/page/build", func(c *web.Ctx) {
 				mu.Lock()
 				defer mu.Unlock()
 				raw, e := os.ReadFile(draft)
@@ -153,7 +153,7 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 				}
 				ok(c, nil)
 			})
-			router.POST("/api/page/publish", func(c *gin.Context) {
+			router.POST("/api/page/publish", func(c *web.Ctx) {
 				mu.Lock()
 				defer mu.Unlock()
 				if e := active.Activate("/course", built); e != nil {
@@ -162,13 +162,13 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 				}
 				ok(c, nil)
 			})
-			router.GET("/course", func(c *gin.Context) {
+			router.GET("/course", func(c *web.Ctx) {
 				a, _, e := active.ActiveArtifact(store, "/course")
 				if e != nil || a == nil {
-					c.Status(404)
+					c.WriteHeader(404)
 					return
 				}
-				c.Data(200, "text/html; charset=utf-8", a.Entries["index.html"])
+				c.Bytes(200, "text/html; charset=utf-8", a.Entries["index.html"])
 			})
 			server := httptest.NewServer(router)
 			defer server.Close()

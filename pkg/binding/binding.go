@@ -7,8 +7,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-	ginbinding "github.com/gin-gonic/gin/binding"
+	"go_wp/pkg/web"
 )
 
 type FormBinder interface {
@@ -21,8 +20,8 @@ type FormBinder interface {
 // `application/x-www-form-urlencodedgarbage` 都以表单前缀开头，前缀匹配会把它们
 // 当成表单，于是非表单请求体退回零值表单并静默成功 —— 带默认值的 DTO（偏好页大小、
 // 通知开关）会把「用户没提交」写成「用户要求默认值」。
-func formMediaType(c *gin.Context) (string, bool) {
-	if c == nil || c.Request == nil {
+func formMediaType(c *web.Ctx) (string, bool) {
+	if c == nil || c.Request() == nil {
 		return "", false
 	}
 	raw := strings.TrimSpace(c.GetHeader("Content-Type"))
@@ -46,23 +45,30 @@ type QueryBinder interface {
 	BindQuery(url.Values) error
 }
 
-func ParseJSON[T any](c *gin.Context) (*T, error) {
-	var req T
-	return &req, c.ShouldBindJSON(&req)
+func ParseJSON[T any](c *web.Ctx) (*T, error) {
+	if c == nil {
+		var req T
+		return &req, web.ErrEmptyJSONBody
+	}
+	return c.BindJSON[T]()
 }
 
-func ParseQuery[T any](c *gin.Context) (*T, error) {
-	var req T
-	if err := c.ShouldBindQuery(&req); err != nil {
-		return &req, err
+func ParseQuery[T any](c *web.Ctx) (*T, error) {
+	if c == nil {
+		var req T
+		return &req, errors.New("binding: 缺少请求")
 	}
-	if b, ok := any(&req).(QueryBinder); ok {
-		if err := b.BindQuery(c.Request.URL.Query()); err != nil {
-			return &req, err
+	req, err := c.BindQuery[T]()
+	if err != nil {
+		return req, err
+	}
+	if b, ok := any(req).(QueryBinder); ok {
+		if err := b.BindQuery(c.Request().URL.Query()); err != nil {
+			return req, err
 		}
 	}
-	applyListQuery(c, &req)
-	return &req, nil
+	applyListQuery(c, req)
+	return req, nil
 }
 
 // ErrFormContentType 表示请求声明的编码不是表单。
@@ -81,39 +87,36 @@ var ErrFormContentType = errors.New("binding: 表单端点只接受 application/
 // 只会得到空值，若当成绑定成功，带默认值的 DTO（偏好页大小、通知开关）
 // 会把「用户没提交」写成「用户要求默认值」，等于用错误编码覆盖真实设置。
 // 没有 Content-Type 的请求同样拒绝 —— 无法证明它是表单，就不按表单处理。
-func ParseForm[T any](c *gin.Context) (*T, error) {
-	var req T
-	// 只解析一次 Content-Type：formMediaType 只放行两种表单编码，ok 为真后非 multipart 即 urlencoded。
-	mt, ok := formMediaType(c)
-	if !ok {
+func ParseForm[T any](c *web.Ctx) (*T, error) {
+	if c == nil {
+		var req T
 		return &req, ErrFormContentType
 	}
-	var binder ginbinding.Binding = ginbinding.FormPost
-	if mt == "multipart/form-data" {
-		binder = ginbinding.FormMultipart
+	// 表单绑定由底座实现：只读 body、按声明编码选 urlencoded 或 multipart。
+	req, err := c.Form[T]()
+	if err != nil {
+		// 编码不符统一换成可判定的 ErrFormContentType，调用方只需回 400。
+		return req, ErrFormContentType
 	}
-	if err := c.ShouldBindWith(&req, binder); err != nil {
-		return &req, err
-	}
-	if b, ok := any(&req).(FormBinder); ok {
+	if b, ok := any(req).(FormBinder); ok {
 		if err := b.BindForm(bodyValues(c)); err != nil {
-			return &req, err
+			return req, err
 		}
 	}
-	return &req, nil
+	return req, nil
 }
 
 // bodyValues 返回请求体里的表单值：urlencoded 用 PostForm，
 // multipart 解析后值在 MultipartForm.Value，PostForm 不会自动合并。
 // 两者都只来自 body，不混入查询串。
-func bodyValues(c *gin.Context) url.Values {
-	if c == nil || c.Request == nil {
+func bodyValues(c *web.Ctx) url.Values {
+	if c == nil || c.Request() == nil {
 		return url.Values{}
 	}
-	if c.Request.MultipartForm != nil {
-		return url.Values(c.Request.MultipartForm.Value)
+	if c.Request().MultipartForm != nil {
+		return url.Values(c.Request().MultipartForm.Value)
 	}
-	return c.Request.PostForm
+	return c.Request().PostForm
 }
 
 func listQueryTag(req any) []string {
@@ -134,7 +137,7 @@ func listQueryTag(req any) []string {
 	return splitKeys(f.Tag.Get("listquery"))
 }
 
-func applyListQuery(c *gin.Context, req any) {
+func applyListQuery(c *web.Ctx, req any) {
 	keys := listQueryTag(req)
 	if len(keys) == 0 {
 		return

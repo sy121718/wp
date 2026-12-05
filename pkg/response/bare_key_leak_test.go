@@ -1,24 +1,23 @@
 package response
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/web"
 )
 
 // 裸 key 泄漏围栏：JSON 出口的 message 必须是「一句话」，
 // 不许因为词库缺词就把内部 key（或带 key 的兜底）交给前端。
 // 判据是语义而非字面量：key 出现在 message 里即失败。
 
-func missingKeyCtx(t *testing.T) *gin.Context {
+func missingKeyCtx(t *testing.T) *web.Ctx {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest("POST", "/api/probe", nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest("POST", "/api/probe", nil))
 	return c
 }
 

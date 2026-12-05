@@ -2,16 +2,16 @@ package response
 
 import (
 	"fmt"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -21,23 +21,21 @@ const (
 	testDetailEN = "Variant {sku} quantity {n} exceeds the limit {max}"
 )
 
-func newLangContext(t *testing.T, lang string) *gin.Context {
+func newLangContext(t *testing.T, lang string) *web.Ctx {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodPost, "/api/x?lang="+lang, nil)
+	c := webtest.Context(nil, w)
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/api/x?lang="+lang, nil))
 	return c
 }
 
-func newLangRecorder(t *testing.T, lang string) (*gin.Context, *httptest.ResponseRecorder) {
+func newLangRecorder(t *testing.T, lang string) (*web.Ctx, *httptest.ResponseRecorder) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodPost, "/api/x", nil)
+	c := webtest.Context(nil, w)
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/api/x", nil))
 	if lang != "" {
-		c.Request.Header.Set("Accept-Language", lang)
+		c.Request().Header.Set("Accept-Language", lang)
 	}
 	return c, w
 }
@@ -172,7 +170,7 @@ func TestBlockedItemsReuseBusinessText(t *testing.T) {
 	if !ok {
 		t.Fatal("拒绝回执应产出 items")
 	}
-	rows, _ := data["items"].([]gin.H)
+	rows, _ := data["items"].([]map[string]any)
 	if len(rows) != 2 {
 		t.Fatalf("items 行数 = %d，want 2", len(rows))
 	}

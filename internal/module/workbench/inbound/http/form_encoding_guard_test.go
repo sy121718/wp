@@ -6,14 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // 非表单编码的写请求必须在绑定阶段被拒，不能落到「空表单 + 默认值」路径。
 func TestWorkbenchFormEndpointsRejectJSONBody(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	handle := &Handle{}
-	router := gin.New()
+	router := web.New(nil)
 	router.POST("/workbench/outline", handle.OutlineTree)
 	router.POST("/workbench/preview", handle.PreviewDraft)
 	router.POST("/workbench/template/preview", handle.TemplatePreviewDraft)

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/adminctx"
@@ -30,7 +30,7 @@ import (
 )
 
 type tradePageEnv struct {
-	engine  *gin.Engine
+	engine  *web.Router
 	db      *gorm.DB
 	project string
 }
@@ -54,18 +54,17 @@ func newTradePageEnv(t *testing.T) *tradePageEnv {
 
 	orders := orderservice.NewService(orderservice.ServiceDeps{DB: db, Projects: projects})
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"order:create": true})
 		c.Set(adminctx.ButtonsKey, map[string]bool{"order.create": true})
 		c.Next()
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成空响应。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pages := orderhttp.NewOrderPageHandle(orders, projects, nil)
 	returns := orderhttp.NewReturnPageHandle(orders, projects, nil, nil)
 	engine.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), pages.OrdersPage)
@@ -363,7 +362,7 @@ func TestOrdersMissingDetailSaysNotFound(t *testing.T) {
 }
 
 type orderCreatePageEnv struct {
-	engine  *gin.Engine
+	engine  *web.Router
 	fixture *orderFixture
 	project string
 }
@@ -375,17 +374,16 @@ func newOrderCreatePageEnv(t *testing.T) *orderCreatePageEnv {
 		return nil
 	}
 	projects := projectservice.NewService(f.db)
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.Use(func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"order:create": true})
 		c.Set(adminctx.ButtonsKey, map[string]bool{"order.create": true})
 		c.Next()
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成空响应。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	// 生产装配的 order service 带币种字典；页面提交的币种白名单校验依赖它。
 	f.withCurrencyDict()

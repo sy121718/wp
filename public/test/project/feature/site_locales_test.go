@@ -15,13 +15,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 )
 
-func newSiteLocalesEnv(t *testing.T) (*gin.Engine, *projectservice.Service, string, *gorm.DB) {
+func newSiteLocalesEnv(t *testing.T) (*web.Router, *projectservice.Service, string, *gorm.DB) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	db := support.NewMigratedPGTestDB(t)
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "语言测试站点"})
@@ -29,18 +28,18 @@ func newSiteLocalesEnv(t *testing.T) (*gin.Engine, *projectservice.Service, stri
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 	handle := projecthttp.NewSiteSettingsAdminHandle(projects, nil, nil)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 与生产装配一致：请求级取词作用域与统一成功出口由应用装一次。
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/settings", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SiteSettings)
 	router.POST("/admin/settings/locales/rows", pageview.Slot(projecthttp.LocaleRowsFragmentTemplate, pageview.RenderBare), handle.LocaleRowsFragment)
 	router.POST("/admin/settings/locales/save", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SaveSiteLocales)
 	return router, projects, project.ID, db
 }
 
-func postForm(t *testing.T, router *gin.Engine, path string, form url.Values) *httptest.ResponseRecorder {
+func postForm(t *testing.T, router *web.Router, path string, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))

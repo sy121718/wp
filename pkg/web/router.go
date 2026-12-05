@@ -26,7 +26,7 @@ import (
 type Handler func(c *Ctx) Result
 
 // Middleware 包装 Handler：中间件自身也可以直接返回 Result（如鉴权失败）。
-type Middleware func(Handler) Handler
+type Middleware func(c *Ctx)
 
 // RouteInfo 是路由元信息：权限审计与诊断页读它，不参与鉴权判定。
 type RouteInfo struct {
@@ -61,11 +61,12 @@ type fallbacks struct {
 }
 
 type Router struct {
-	routes     *[]*route
-	middleware []Middleware
-	prefix     string
-	renderer   Renderer
-	fallback   *fallbacks
+	routes       *[]*route
+	middleware   []Middleware
+	prefix       string
+	renderer     Renderer
+	trustProxies bool
+	fallback     *fallbacks
 }
 
 // New 创建路由器；renderer 可为 nil（此时 HTML 协议的错误输出退化为最小片段）。
@@ -107,23 +108,98 @@ func normalizePrefix(prefix string) string {
 }
 
 // GET / POST / PUT / PATCH / DELETE / HEAD 是一组常用注册快捷方法。
-func (r *Router) GET(path string, h Handler)    { r.Handle(http.MethodGet, path, h) }
-func (r *Router) POST(path string, h Handler)   { r.Handle(http.MethodPost, path, h) }
-func (r *Router) PUT(path string, h Handler)    { r.Handle(http.MethodPut, path, h) }
-func (r *Router) PATCH(path string, h Handler)  { r.Handle(http.MethodPatch, path, h) }
-func (r *Router) DELETE(path string, h Handler) { r.Handle(http.MethodDelete, path, h) }
-func (r *Router) HEAD(path string, h Handler)   { r.Handle(http.MethodHead, path, h) }
+//
+// 参数接受「若干中间件 + 最后一个处理器」的顺序，与存量注册点一致：
+// 中间件在前、处理器在最后，处理器可以是 web.Handler 也可以是 func(*web.Ctx)。
+// 形参用 any 是为了让迁移期的调用点不必逐条改写；解析在注册期完成，
+// 顺序或类型不对会立刻 panic（装配缺陷当场暴露，不留到运行期）。
+func (r *Router) GET(path string, args ...any) {
+	r.handleMixed(http.MethodGet, path, ProtocolHTMLPage, args...)
+}
+func (r *Router) POST(path string, args ...any) {
+	r.handleMixed(http.MethodPost, path, ProtocolHTMLPage, args...)
+}
+func (r *Router) PUT(path string, args ...any) {
+	r.handleMixed(http.MethodPut, path, ProtocolHTMLPage, args...)
+}
+func (r *Router) PATCH(path string, args ...any) {
+	r.handleMixed(http.MethodPatch, path, ProtocolHTMLPage, args...)
+}
+func (r *Router) DELETE(path string, args ...any) {
+	r.handleMixed(http.MethodDelete, path, ProtocolHTMLPage, args...)
+}
+func (r *Router) HEAD(path string, args ...any) {
+	r.handleMixed(http.MethodHead, path, ProtocolHTMLPage, args...)
+}
 
 // Handle 注册一条路由；协议缺省为 ProtocolHTMLPage。
-func (r *Router) Handle(method, path string, h Handler) {
-	r.HandleWithProtocol(method, path, ProtocolHTMLPage, h)
+func (r *Router) Handle(method, path string, args ...any) {
+	r.handleMixed(method, path, ProtocolHTMLPage, args...)
 }
 
 // HandleWithProtocol 显式声明响应协议。
-func (r *Router) HandleWithProtocol(method, path string, p Protocol, h Handler) {
+func (r *Router) HandleWithProtocol(method, path string, p Protocol, args ...any) {
+	r.handleMixed(method, path, p, args...)
+}
+
+// handleMixed 解析「中间件… + 处理器」并注册。
+func (r *Router) handleMixed(method, path string, p Protocol, args ...any) {
+	mws, h := splitHandlers(path, args)
+	r.register(method, path, p, mws, h)
+}
+
+// Chain 把「中间件切片 + 处理器」拼成注册参数，供调用点展开成变参。
+//
+// 存在的意义只有一个：注册方法是 (path, ...any)，而调用点手里是已经拼好的
+// []Middleware；没有它就得到处写循环或临时切片。
+func Chain(mws []Middleware, h any) []any {
+	out := make([]any, 0, len(mws)+1)
+	for _, mw := range mws {
+		out = append(out, mw)
+	}
+	return append(out, h)
+}
+
+// splitHandlers 把变参拆成中间件与处理器；任何不认识的形状立刻 panic。
+func splitHandlers(path string, args []any) ([]Middleware, Handler) {
+	if len(args) == 0 {
+		panic("web: 路由 " + path + " 没有处理器")
+	}
+	last := args[len(args)-1]
+	var (
+		handler Handler
+		mws     []Middleware
+	)
+	switch v := last.(type) {
+	case Handler:
+		handler = v
+	case func(*Ctx):
+		handler = H(v)
+	case func(*Ctx) Result:
+		handler = Handler(v)
+	default:
+		panic("web: 路由 " + path + " 的最后一个参数不是处理器")
+	}
+	for _, arg := range args[:len(args)-1] {
+		switch v := arg.(type) {
+		case Middleware:
+			mws = append(mws, v)
+		case func(*Ctx):
+			fn := v
+			mws = append(mws, func(c *Ctx) { fn(c) })
+		default:
+			panic("web: 路由 " + path + " 的中间件参数类型不支持")
+		}
+	}
+	return mws, handler
+}
+
+// register 是唯一的注册出口。
+func (r *Router) register(method, path string, p Protocol, mws []Middleware, h Handler) {
 	full := r.prefix + ensureLeadingSlash(path)
-	chain := make([]Middleware, len(r.middleware))
-	copy(chain, r.middleware)
+	chain := make([]Middleware, 0, len(r.middleware)+len(mws))
+	chain = append(chain, r.middleware...)
+	chain = append(chain, mws...)
 	*r.routes = append(*r.routes, &route{
 		method:     method,
 		pattern:    full,
@@ -260,17 +336,33 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 }
 
 // NoRoute 声明未命中路径的处理函数（分组内声明即全表生效）。
-func (r *Router) NoRoute(h Handler) { r.fallback.noRoute = h }
+// 参数形状与路由注册一致：中间件在前、处理器在最后。
+func (r *Router) NoRoute(args ...any) {
+	mws, h := splitHandlers("(no route)", args)
+	r.fallback.noRoute = chainHandler(mws, h)
+}
 
 // NoMethod 声明路径存在但方法不匹配的处理函数。
-func (r *Router) NoMethod(h Handler) { r.fallback.noMethod = h }
+func (r *Router) NoMethod(args ...any) {
+	mws, h := splitHandlers("(no method)", args)
+	r.fallback.noMethod = chainHandler(mws, h)
+}
 
 // Any 为同一路径注册全部常用方法。
-func (r *Router) Any(path string, h Handler) {
+func (r *Router) Any(path string, args ...any) {
 	for _, m := range []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodHead} {
-		r.Handle(m, path, h)
+		r.Handle(m, path, args...)
 	}
 }
+
+// SetTrustedProxies 声明是否信任反向代理头（X-Forwarded-For）来推导客户端 IP。
+//
+// 缺省不信任：伪造请求头就能改 ClientIP 会导致限流与审计被绕过，
+// 因此只有部署方明确知道自己在代理后面时才打开。
+func (r *Router) SetTrustedProxies(trust bool) { r.trustProxies = trust }
+
+// SetRenderer 设置 HTML 渲染器（装配期调用一次；中途替换不影响已注册路由）。
+func (r *Router) SetRenderer(renderer Renderer) { r.renderer = renderer }
 
 // Static 把静态目录挂到前缀下（`Router.Static("/static", "public/static")`）。
 //
@@ -284,6 +376,43 @@ func (r *Router) Static(prefix, root string) *Router {
 		return nil
 	})
 	return r
+}
+
+// StaticFS 把 http.FileSystem 挂到前缀下（目录浏览由 FileSystem 自己决定）。
+func (r *Router) StaticFS(prefix string, fs http.FileSystem) *Router {
+	if fs == nil {
+		return r
+	}
+	mount := normalizePrefix(prefix) + "/"
+	handler := http.StripPrefix(strings.TrimSuffix(mount, "/"), http.FileServer(fs))
+	r.HandleWithProtocol(http.MethodGet, mount+"{path...}", ProtocolStream, func(c *Ctx) Result {
+		handler.ServeHTTP(c.Writer(), c.Request())
+		return nil
+	})
+	return r
+}
+
+// chainHandler 把中间件与处理器合成一个 Handler（兜底处理没有路由级链）。
+func chainHandler(mws []Middleware, h Handler) Handler {
+	if len(mws) == 0 {
+		return h
+	}
+	inner := h
+	return func(c *Ctx) Result {
+		chain := make([]Handler, 0, len(mws)+1)
+		for _, mw := range mws {
+			m := mw
+			chain = append(chain, func(nested *Ctx) Result {
+				m(nested)
+				return nil
+			})
+		}
+		chain = append(chain, inner)
+		c.handlers = chain
+		c.index = -1
+		c.Next()
+		return nil
+	}
 }
 
 // dispatchFallback 用协议缺省值执行兜底处理函数（未注册路径没有协议声明）。
@@ -300,12 +429,22 @@ func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, p
 	c.Params = params
 	c.pattern = rt.pattern
 
-	handler := rt.handler
-	for i := len(rt.middleware) - 1; i >= 0; i-- {
-		handler = rt.middleware[i](handler)
+	// 中间件与最终处理器拼成一条顺序链：c.Next() 从当前下标往后推进，
+	// 中间件调用 c.Abort() 后链不再前进（与 gin 的中止语义一致）。
+	chain := make([]Handler, 0, len(rt.middleware)+1)
+	for _, mw := range rt.middleware {
+		m := mw
+		chain = append(chain, func(inner *Ctx) Result {
+			m(inner)
+			return nil
+		})
 	}
+	chain = append(chain, rt.handler)
+	c.handlers = chain
+	c.index = -1
+	c.Next()
 
-	result := handler(c)
+	result := c.result
 	if c.Written() {
 		// 处理函数自己写了响应（流式下载、SSE、提前写出）：正文已发给客户端，
 		// 此时再渲染 Result 只会把错误片段追加到合法正文后面。

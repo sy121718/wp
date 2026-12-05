@@ -4,8 +4,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
@@ -14,13 +12,14 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // BlockCreatedTemplate 是新建块成功后的结论片段模板。
 const BlockCreatedTemplate = "admin/block/components/block_created.html"
 
 // blockWriteOK 是写操作的统一成功片段。
-func blockWriteOK(c *gin.Context) {
+func blockWriteOK(c *web.Ctx) {
 	pageview.Success(c)
 }
 
@@ -28,13 +27,13 @@ type Handle struct {
 	svc blockcontract.BlockService
 }
 
-func (h *Handle) List(c *gin.Context) {
+func (h *Handle) List(c *web.Ctx) {
 	req, err := binding.ParseQuery[blockdto.ListReq](c)
 	if err != nil {
 		pageview.FailParam(c, "block")
 		return
 	}
-	res, err := h.svc.List(c.Request.Context(), req)
+	res, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, blockErrorStatus(err), "block", facing.New(blockErrorMessage(err)))
 		return
@@ -42,13 +41,13 @@ func (h *Handle) List(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) Detail(c *gin.Context) {
+func (h *Handle) Detail(c *web.Ctx) {
 	req, err := binding.ParseQuery[blockdto.DetailReq](c)
 	if err != nil {
 		pageview.FailParam(c, "block")
 		return
 	}
-	res, err := h.svc.Detail(c.Request.Context(), req)
+	res, err := h.svc.Detail(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, blockErrorStatus(err), "block", facing.New(blockErrorMessage(err)))
 		return
@@ -57,8 +56,8 @@ func (h *Handle) Detail(c *gin.Context) {
 }
 
 // Create 接收标准表单：普通字段由页面控件提交，成功后由 Jet 返回包含下一步链接的片段。
-func (h *Handle) Create(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) Create(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[blockdto.CreateForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
@@ -69,7 +68,7 @@ func (h *Handle) Create(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, err)
 		return
 	}
-	res, err := h.svc.Create(c.Request.Context(), req)
+	res, err := h.svc.Create(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, blockErrScene, err)
 		return
@@ -81,36 +80,36 @@ func (h *Handle) Create(c *gin.Context) {
 }
 
 // Update 保留复杂编辑器的明确 JSON 输入，输出仍是 Jet 片段。
-func (h *Handle) Update(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) Update(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseJSON[blockdto.UpdateReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
 		return
 	}
-	if _, err := h.svc.Update(c.Request.Context(), req); err != nil {
+	if _, err := h.svc.Update(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, blockErrScene, err)
 		return
 	}
 	blockWriteOK(c)
 }
 
-func (h *Handle) Delete(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) Delete(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[blockdto.DeleteForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
 		return
 	}
-	if err := h.svc.Delete(c.Request.Context(), &blockdto.DeleteReq{ID: form.ID}); err != nil {
+	if err := h.svc.Delete(c.Request().Context(), &blockdto.DeleteReq{ID: form.ID}); err != nil {
 		pageview.FailScene(c, blockErrScene, err)
 		return
 	}
 	blockWriteOK(c)
 }
 
-func (h *Handle) BulkDelete(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) BulkDelete(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[blockdto.BulkDeleteForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
@@ -121,20 +120,20 @@ func (h *Handle) BulkDelete(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, err)
 		return
 	}
-	if err := h.svc.BulkDelete(c.Request.Context(), req); err != nil {
+	if err := h.svc.BulkDelete(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, blockErrScene, err)
 		return
 	}
 	pageview.Success(c)
 }
 
-func (h *Handle) CloneAST(c *gin.Context) {
+func (h *Handle) CloneAST(c *web.Ctx) {
 	req, err := binding.ParseJSON[blockdto.CloneReq](c)
 	if err != nil {
 		pageview.FailParam(c, "block")
 		return
 	}
-	res, err := h.svc.CloneAST(c.Request.Context(), req)
+	res, err := h.svc.CloneAST(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, blockErrorStatus(err), "block", facing.New(blockErrorMessage(err)))
 		return
@@ -175,10 +174,10 @@ func blockErrorMessage(err error) string {
 	return err.Error()
 }
 
-func paramBindFail(c *gin.Context, err error) {
+func paramBindFail(c *web.Ctx, err error) {
 	if err != nil {
 
-		logger.Scene("block").With("path", c.Request.URL.Path).
+		logger.Scene("block").With("path", c.Request().URL.Path).
 			With("detail", err.Error()).Warn("block 接口请求绑定失败")
 	}
 	pageview.FailParam(c, "block")

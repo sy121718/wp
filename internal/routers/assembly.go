@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/pkg/lifecycle"
@@ -16,12 +16,12 @@ import (
 
 // assembly 只持有平台实例与本次启动的生命周期，不承载服务查找。
 type assembly struct {
-	router         *gin.Engine
+	router         *web.Router
 	registry       *mw.Registry
 	toolReg        *mcp.Registry
 	db             *gorm.DB
 	dbReady        bool
-	api            *gin.RouterGroup
+	api            *web.Router
 	authorizedAPI  *mw.RouteGroup
 	bgCtx          context.Context
 	bgCancel       context.CancelFunc
@@ -56,7 +56,7 @@ func runAssembly(a *assembly, ready func() error, startTasks bool) error {
 var ErrPlatformNotReady = errors.New("数据库或平台底座未就绪，业务模块未装配")
 
 // newAssembly 建立一次装配实例：登记索引、工具注册表与后台停止表都归它持有。
-func newAssembly(ctx context.Context, router *gin.Engine) *assembly {
+func newAssembly(ctx context.Context, router *web.Router) *assembly {
 	if router == nil {
 		return nil
 	}

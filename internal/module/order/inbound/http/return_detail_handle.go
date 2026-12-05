@@ -6,12 +6,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // ReturnDetailPageTemplate 是退货详情页模板：只读事实与状态，动作走独立动作页。
@@ -28,7 +27,7 @@ var returnActionTitles = map[string]string{
 }
 
 // ReturnDetailPage 渲染退货详情页。
-func (h *returnPageHandle) ReturnDetailPage(c *gin.Context) {
+func (h *returnPageHandle) ReturnDetailPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.ReturnDetailPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -39,7 +38,7 @@ func (h *returnPageHandle) ReturnDetailPage(c *gin.Context) {
 	}
 }
 
-func (h *returnPageHandle) returnDetailData(c *gin.Context, query *orderdto.ReturnDetailPageQuery) *orderdto.ReturnDetailPageResp {
+func (h *returnPageHandle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQuery) *orderdto.ReturnDetailPageResp {
 	projectID := strings.TrimSpace(query.Project)
 	returnID := orderQueryID(query.ReturnID)
 	if projectID == "" || returnID == 0 {
@@ -54,7 +53,7 @@ func (h *returnPageHandle) returnDetailData(c *gin.Context, query *orderdto.Retu
 	}
 	listQuery := returnFilterQuery(projectID, filter)
 
-	det, loadErr := h.orders.GetReturn(c.Request.Context(), returnID)
+	det, loadErr := h.orders.GetReturn(c.Request().Context(), returnID)
 
 	view := &orderdto.ReturnDetailPageResp{
 		Title:              orderenums.ReturnsHeading,
@@ -91,7 +90,7 @@ func (h *returnPageHandle) returnDetailData(c *gin.Context, query *orderdto.Retu
 }
 
 // ReturnActionPage 渲染退货动作表单页：一个页面只承载一个处置动作。
-func (h *returnPageHandle) ReturnActionPage(c *gin.Context) {
+func (h *returnPageHandle) ReturnActionPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.ReturnActionPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -102,7 +101,7 @@ func (h *returnPageHandle) ReturnActionPage(c *gin.Context) {
 	}
 }
 
-func (h *returnPageHandle) returnActionData(c *gin.Context, query *orderdto.ReturnActionPageQuery) *orderdto.ReturnActionPageResp {
+func (h *returnPageHandle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQuery) *orderdto.ReturnActionPageResp {
 	action := strings.TrimSpace(query.Action)
 	titleKey, ok := returnActionTitles[action]
 	if !ok {
@@ -122,7 +121,7 @@ func (h *returnPageHandle) returnActionData(c *gin.Context, query *orderdto.Retu
 		OrderID: orderQueryID(query.OrderID),
 	}
 
-	det, loadErr := h.orders.GetReturn(c.Request.Context(), returnID)
+	det, loadErr := h.orders.GetReturn(c.Request().Context(), returnID)
 
 	if det != nil && det.Return != nil && det.Return.Unified {
 		c.Redirect(http.StatusFound, returnDetailHref(projectID, filter, returnID))
@@ -135,7 +134,7 @@ func (h *returnPageHandle) returnActionData(c *gin.Context, query *orderdto.Retu
 		SelectedProject:    projectID,
 		Detail:             det,
 		ReturnStatusLabels: returnStatusPageFacts(returnStatusValues, filter.Status, nil, det),
-		Warehouses:         toReturnWarehouses(h.enabledWarehouses(c.Request.Context(), projectID)),
+		Warehouses:         toReturnWarehouses(h.enabledWarehouses(c.Request().Context(), projectID)),
 		ListHref:           returnDetailHref(projectID, filter, returnID),
 	}
 	if loadErr != nil {

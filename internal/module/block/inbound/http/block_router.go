@@ -4,8 +4,6 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/builder/extensions/presets"
 	"go_wp/internal/middleware/builtin"
@@ -16,6 +14,7 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // setupBlockRoutes 挂区块端点：服务由应用启动层构造（库表、工程与受控预设都在
@@ -38,7 +37,7 @@ func setupBlockRoutes(api *mw.RouteGroup, svc blockcontract.BlockService) {
 }
 
 // setupBlockPages 挂区块后台页面；它只由 BlockModule.Setup 调用。
-func setupBlockPages(adminPages *gin.RouterGroup, blocks blockcontract.BlockService,
+func setupBlockPages(adminPages *web.Router, blocks blockcontract.BlockService,
 	projects projectcontract.ProjectReader, pages ...BlockPagePort) {
 	if adminPages == nil {
 		return

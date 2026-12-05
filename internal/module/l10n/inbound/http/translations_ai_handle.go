@@ -4,12 +4,11 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	l10ndto "go_wp/internal/module/l10n/dto"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // TranslationsAITemplate 是 AI 动作结果的统一片段。
@@ -19,8 +18,8 @@ const TranslationsAITemplate = "admin/l10n/components/op_result.html"
 const TranslationsSettingsTemplate = "admin/l10n/components/ai_settings.html"
 
 // TranslationsAI 是 AI 预译动作入口：enqueue（单条/批量）、approve、cancel。
-func (h *Handle) TranslationsAI(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) TranslationsAI(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[l10ndto.AIReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
@@ -35,8 +34,8 @@ func (h *Handle) TranslationsAI(c *gin.Context) {
 }
 
 // runAI 把动作分派到同一份 l10n 服务，控制器只做协议适配。
-func (h *Handle) runAI(c *gin.Context, req l10ndto.AIReq) (l10ndto.OpResult, error) {
-	ctx := c.Request.Context()
+func (h *Handle) runAI(c *web.Ctx, req l10ndto.AIReq) (l10ndto.OpResult, error) {
+	ctx := c.Request().Context()
 	switch strings.TrimSpace(req.Action) {
 	case "approve":
 		n, err := h.svc.ApproveBatch(ctx, req.ProjectID, req.EntityType, req.Lang, req.Sync, req.Draft, 0)
@@ -50,8 +49,8 @@ func (h *Handle) runAI(c *gin.Context, req l10ndto.AIReq) (l10ndto.OpResult, err
 }
 
 // enqueueAI 单条或按筛选批量派发。
-func (h *Handle) enqueueAI(c *gin.Context, req l10ndto.AIReq) (l10ndto.OpResult, error) {
-	ctx := c.Request.Context()
+func (h *Handle) enqueueAI(c *web.Ctx, req l10ndto.AIReq) (l10ndto.OpResult, error) {
+	ctx := c.Request().Context()
 	if strings.TrimSpace(req.EntityID) == "" {
 		n, err := h.svc.EnqueueBatch(ctx, req.ProjectID, req.EntityType, req.Lang, req.Sync, req.Draft, 0)
 		return l10ndto.OpResult{Count: n, Message: "l10nOpQueued"}, err
@@ -68,14 +67,14 @@ func (h *Handle) enqueueAI(c *gin.Context, req l10ndto.AIReq) (l10ndto.OpResult,
 }
 
 // TranslationsSettings 保存工程级 AI 预译开关与限额，回刷设置片段。
-func (h *Handle) TranslationsSettings(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) TranslationsSettings(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[l10ndto.SettingsReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
 		return
 	}
-	setting, err := h.svc.SaveSettings(c.Request.Context(), l10nservice.SettingsInput{
+	setting, err := h.svc.SaveSettings(c.Request().Context(), l10nservice.SettingsInput{
 		ProjectID: req.ProjectID, AutoTranslate: req.AutoTranslate == 1,
 		ProviderKey: req.ProviderKey, Model: req.Model,
 		MaxConcurrency: req.MaxConcurrency, BatchLimit: req.BatchLimit,

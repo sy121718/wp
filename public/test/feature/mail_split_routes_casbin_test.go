@@ -33,7 +33,7 @@ import (
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/net/html"
 	"gorm.io/gorm"
@@ -50,7 +50,7 @@ const (
 )
 
 type mailSplitRoutesEnv struct {
-	Engine     *gin.Engine
+	Engine     *web.Router
 	DB         *gorm.DB
 	SuperAdmin *support.AdminSession
 	PlainAdmin *support.AdminSession
@@ -118,14 +118,13 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 	}
 
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
-		GinMode:         gin.TestMode,
 		UseDefaultRoute: false,
 
 		InitComponents: false,
-		RouteRegistrar: func(engine *gin.Engine) {
-			engine.HTMLRender = templates.NewJetHTMLRender("../../../internal/templates", true)
+		RouteRegistrar: func(engine *web.Router) {
+			engine.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
 			// 生产装配在基础层挂请求取词作用域；缺了它 c.HTML 的片段会在 t 处渲染失败。
-			engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			// 成功/失败出口也是生产基础层的一部分：缺了它们写端点一律 500。
 			engine.Use(view.UseSuccess(view.NewSuccessWriter()))
 			engine.Use(view.FailureMiddleware(view.RenderFailure))
@@ -176,7 +175,7 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 	}
 }
 
-func mailSplitRoutesLogin(t *testing.T, engine *gin.Engine, username, label string) *support.AdminSession {
+func mailSplitRoutesLogin(t *testing.T, engine *web.Router, username, label string) *support.AdminSession {
 	t.Helper()
 	sess, err := support.LoginAdminSession(t, engine, username, support.TestAdminPassword)
 	if err != nil {

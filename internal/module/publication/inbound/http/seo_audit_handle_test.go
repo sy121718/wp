@@ -16,18 +16,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 const rawLeak = `<img src=x onerror=alert(1)> & "quote" 'tick' ` + "`backtick`" + ` private-path:/srv/artifacts/secret`
 
-func seoAuditEngine(run func(context.Context, string) (pubservice.AuditResult, error)) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	r.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+func seoAuditEngine(run func(context.Context, string) (pubservice.AuditResult, error)) *web.Router {
+	r := web.New(nil)
+	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	r.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	r.POST("/api/publication/seo-audit", pageview.HTMLFragment, NewSeoAuditHandle(run).SeoAudit)
 	return r
 }

@@ -6,9 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gin-contrib/sessions"
-	"github.com/gin-gonic/gin"
 	gsessions "github.com/gorilla/sessions"
+	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
 	usercontract "go_wp/internal/module/user/contract"
@@ -27,11 +26,11 @@ type Handle struct {
 
 func NewHandle(svc *userservice.Service) *Handle { return &Handle{svc: svc} }
 
-func clientIP(c *gin.Context) string {
+func clientIP(c *web.Ctx) string {
 	return strings.TrimSpace(c.ClientIP())
 }
 
-func locale(c *gin.Context) string {
+func locale(c *web.Ctx) string {
 	query, err := binding.ParseQuery[userdto.SiteLocaleQuery](c)
 	if err == nil {
 		if v := strings.TrimSpace(query.Lang); v != "" {
@@ -75,27 +74,27 @@ func shouldTouch(sessionHash string) bool {
 	return true
 }
 
-func attachUserSession(svc *userservice.Service) gin.HandlerFunc {
-	return func(c *gin.Context) {
+func attachUserSession(svc *userservice.Service) web.Middleware {
+	return func(c *web.Ctx) {
 		token := readUserToken(c)
 		if token == "" {
 			c.Next()
 			return
 		}
-		sess, _ := svc.ResolveSession(c.Request.Context(), token)
+		sess, _ := svc.ResolveSession(c.Request().Context(), token)
 		if sess != nil {
 			c.Set(ctxUserSession, sess)
 
 			c.Set(userSessionTokenKey, token)
 			if shouldTouch(crypto.Sha256(token)) {
-				svc.TouchSession(c.Request.Context(), sess)
+				svc.TouchSession(c.Request().Context(), sess)
 			}
 		}
 		c.Next()
 	}
 }
 
-func currentSession(c *gin.Context) *userservice.UserAuthSession {
+func currentSession(c *web.Ctx) *userservice.UserAuthSession {
 	v, ok := c.Get(ctxUserSession)
 	if !ok {
 		return nil
@@ -107,7 +106,7 @@ func currentSession(c *gin.Context) *userservice.UserAuthSession {
 	return s
 }
 
-func currentToken(c *gin.Context) string {
+func currentToken(c *web.Ctx) string {
 	if v, ok := c.Get(userSessionTokenKey); ok {
 		if s, ok := v.(string); ok {
 			return s
@@ -129,7 +128,7 @@ const (
 
 var (
 	userStoreMu     sync.RWMutex
-	userCookieStore sessions.Store
+	userCookieStore gsessions.Store
 )
 
 func setupUserCookieStore() error {
@@ -143,17 +142,17 @@ func setupUserCookieStore() error {
 	return nil
 }
 
-func userSession(c *gin.Context) (*gsessions.Session, error) {
+func userSession(c *web.Ctx) (*gsessions.Session, error) {
 	userStoreMu.RLock()
 	store := userCookieStore
 	userStoreMu.RUnlock()
 	if store == nil {
 		return nil, errors.New("访客会话存储未初始化")
 	}
-	return store.Get(c.Request, userSessionCookieName)
+	return store.Get(c.Request(), userSessionCookieName)
 }
 
-func readUserToken(c *gin.Context) string {
+func readUserToken(c *web.Ctx) string {
 	sess, err := userSession(c)
 	if err != nil {
 		return ""
@@ -165,7 +164,7 @@ func readUserToken(c *gin.Context) string {
 	return strings.TrimSpace(raw)
 }
 
-func writeUserToken(c *gin.Context, token string, rememberMe bool) error {
+func writeUserToken(c *web.Ctx, token string, rememberMe bool) error {
 	sess, err := userSession(c)
 	if err != nil {
 		return err
@@ -176,11 +175,11 @@ func writeUserToken(c *gin.Context, token string, rememberMe bool) error {
 	} else {
 		sess.Options.MaxAge = userSessionMaxAge
 	}
-	return sess.Save(c.Request, c.Writer)
+	return sess.Save(c.Request(), c.Writer())
 }
 
-func VisitorIdentityMiddleware(svc usercontract.UserService) gin.HandlerFunc {
-	return func(c *gin.Context) {
+func VisitorIdentityMiddleware(svc usercontract.UserService) web.Middleware {
+	return func(c *web.Ctx) {
 
 		if csrf, err := builtin.EnsureCSRFTokenWith(c, userCSRFStore{}); err == nil && csrf != "" {
 			c.Set(usercontract.VisitorCSRFContextKey, csrf)
@@ -194,7 +193,7 @@ func VisitorIdentityMiddleware(svc usercontract.UserService) gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		if id, ok := svc.ResolveVisitorID(c.Request.Context(), token); ok && id != 0 {
+		if id, ok := svc.ResolveVisitorID(c.Request().Context(), token); ok && id != 0 {
 			c.Set(usercontract.VisitorContextKey, id)
 		}
 
@@ -203,7 +202,7 @@ func VisitorIdentityMiddleware(svc usercontract.UserService) gin.HandlerFunc {
 	}
 }
 
-func clearUserSession(c *gin.Context) error {
+func clearUserSession(c *web.Ctx) error {
 	sess, err := userSession(c)
 	if err != nil {
 
@@ -212,17 +211,17 @@ func clearUserSession(c *gin.Context) error {
 	sess.Values = make(map[interface{}]interface{})
 	sess.Options.MaxAge = -1
 	sess.Options.Path = "/"
-	if err := sess.Save(c.Request, c.Writer); err != nil {
+	if err := sess.Save(c.Request(), c.Writer()); err != nil {
 		return err
 	}
 	// 随会话销毁的令牌不能再交给页面，下次读取 /session 会签发访客新令牌。
-	c.Header("X-CSRF-Token", "")
+	c.SetHeader("X-CSRF-Token", "")
 	return nil
 }
 
 type userCSRFStore struct{}
 
-func (userCSRFStore) Get(c *gin.Context) string {
+func (userCSRFStore) Get(c *web.Ctx) string {
 	sess, err := userSession(c)
 	if err != nil {
 		return ""
@@ -234,21 +233,21 @@ func (userCSRFStore) Get(c *gin.Context) string {
 	return raw
 }
 
-func (userCSRFStore) Save(c *gin.Context, token string) error {
+func (userCSRFStore) Save(c *web.Ctx, token string) error {
 	sess, err := userSession(c)
 	if err != nil {
 		return err
 	}
 	sess.Values[userCSRFKey] = token
-	return sess.Save(c.Request, c.Writer)
+	return sess.Save(c.Request(), c.Writer())
 }
 
-func (h *Handle) SiteSession(c *gin.Context) {
+func (h *Handle) SiteSession(c *web.Ctx) {
 	response.Success(c, h.svc.SiteSession(siteUserID(c)))
 }
 
-func (h *Handle) SiteAccount(c *gin.Context) {
-	data, err := h.svc.GetAccount(c.Request.Context(), siteUserID(c))
+func (h *Handle) SiteAccount(c *web.Ctx) {
+	data, err := h.svc.GetAccount(c.Request().Context(), siteUserID(c))
 	if err != nil {
 		pageview.FailScene(c, "user", err)
 		return
@@ -256,8 +255,8 @@ func (h *Handle) SiteAccount(c *gin.Context) {
 	response.Success(c, data)
 }
 
-func (h *Handle) SiteDevices(c *gin.Context) {
-	data, err := h.svc.SiteDevices(c.Request.Context(), siteUserID(c), currentToken(c))
+func (h *Handle) SiteDevices(c *web.Ctx) {
+	data, err := h.svc.SiteDevices(c.Request().Context(), siteUserID(c), currentToken(c))
 	if err != nil {
 		pageview.FailScene(c, "user", err)
 		return
@@ -266,19 +265,19 @@ func (h *Handle) SiteDevices(c *gin.Context) {
 }
 
 // siteWriteSuccess 只把注册邮件的入队事实交给片段；身份、账号和设备数据留在数据协议。
-func siteWriteSuccess(c *gin.Context, data any) {
+func siteWriteSuccess(c *web.Ctx, data any) {
 	if !pageview.IsFragment(c) {
 		response.Success(c, data)
 		return
 	}
-	var facts gin.H
+	var facts map[string]any
 	if registered, ok := data.(*userdto.RegisterResp); ok {
-		facts = gin.H{"MailQueued": registered.MailQueued}
+		facts = map[string]any{"MailQueued": registered.MailQueued}
 	}
 	pageview.RenderBare(c, "fragments/site_user_receipt.html", facts)
 }
 
-func (h *Handle) SiteRegister(c *gin.Context) {
+func (h *Handle) SiteRegister(c *web.Ctx) {
 	// 两种响应都接受标准表单，只从 body 绑定。
 	req, err := binding.ParseForm[userdto.RegisterReq](c)
 	if err != nil {
@@ -286,7 +285,7 @@ func (h *Handle) SiteRegister(c *gin.Context) {
 		return
 	}
 	req.RegisterIP, req.Locale = clientIP(c), locale(c)
-	data, err := h.svc.Register(c.Request.Context(), req)
+	data, err := h.svc.Register(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "user", err)
 		return
@@ -294,13 +293,13 @@ func (h *Handle) SiteRegister(c *gin.Context) {
 	siteWriteSuccess(c, data)
 }
 
-func (h *Handle) SiteLogin(c *gin.Context) {
+func (h *Handle) SiteLogin(c *web.Ctx) {
 	req, err := binding.ParseForm[userdto.LoginReq](c)
 	if err != nil {
 		pageview.FailParam(c, "user")
 		return
 	}
-	data, err := h.svc.Login(c.Request.Context(), req, userservice.SessionMeta{IP: clientIP(c), UserAgent: c.Request.UserAgent()})
+	data, err := h.svc.Login(c.Request().Context(), req, userservice.SessionMeta{IP: clientIP(c), UserAgent: c.Request().UserAgent()})
 	if err != nil {
 		pageview.FailScene(c, "user", err)
 		return
@@ -312,8 +311,8 @@ func (h *Handle) SiteLogin(c *gin.Context) {
 	siteWriteSuccess(c, h.svc.SiteSession(data.UserID))
 }
 
-func (h *Handle) SiteLogout(c *gin.Context) {
-	if err := h.svc.Logout(c.Request.Context(), currentToken(c)); err != nil {
+func (h *Handle) SiteLogout(c *web.Ctx) {
+	if err := h.svc.Logout(c.Request().Context(), currentToken(c)); err != nil {
 		pageview.FailScene(c, "user", err)
 		return
 	}
@@ -324,14 +323,14 @@ func (h *Handle) SiteLogout(c *gin.Context) {
 	siteWriteSuccess(c, h.svc.SiteSession(0))
 }
 
-func (h *Handle) SiteActivate(c *gin.Context) {
+func (h *Handle) SiteActivate(c *web.Ctx) {
 	req, err := binding.ParseForm[userdto.ActivateEmailReq](c)
 	if err != nil {
 		pageview.FailParam(c, "user")
 		return
 	}
 	req.Locale = locale(c)
-	data, err := h.svc.ActivateEmail(c.Request.Context(), req)
+	data, err := h.svc.ActivateEmail(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "user", err)
 		return
@@ -339,76 +338,76 @@ func (h *Handle) SiteActivate(c *gin.Context) {
 	siteWriteSuccess(c, data)
 }
 
-func (h *Handle) SiteResendActivation(c *gin.Context) {
+func (h *Handle) SiteResendActivation(c *web.Ctx) {
 	req, err := binding.ParseForm[userdto.ResendActivationReq](c)
 	if err != nil {
 		pageview.FailParam(c, "user")
 		return
 	}
 	req.Locale = locale(c)
-	if err := h.svc.ResendActivation(c.Request.Context(), req); err != nil {
+	if err := h.svc.ResendActivation(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, "user", err)
 		return
 	}
 	siteWriteSuccess(c, nil)
 }
 
-func (h *Handle) SiteForgot(c *gin.Context) {
+func (h *Handle) SiteForgot(c *web.Ctx) {
 	req, err := binding.ParseForm[userdto.PasswordResetReqRequest](c)
 	if err != nil {
 		pageview.FailParam(c, "user")
 		return
 	}
 	req.Locale = locale(c)
-	if err := h.svc.RequestPasswordReset(c.Request.Context(), req); err != nil {
+	if err := h.svc.RequestPasswordReset(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, "user", err)
 		return
 	}
 	siteWriteSuccess(c, nil)
 }
 
-func (h *Handle) SiteReset(c *gin.Context) {
+func (h *Handle) SiteReset(c *web.Ctx) {
 	req, err := binding.ParseForm[userdto.ResetPasswordReq](c)
 	if err != nil {
 		pageview.FailParam(c, "user")
 		return
 	}
-	if err := h.svc.ResetPassword(c.Request.Context(), req); err != nil {
+	if err := h.svc.ResetPassword(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, "user", err)
 		return
 	}
 	siteWriteSuccess(c, nil)
 }
 
-func (h *Handle) SiteUpdateProfile(c *gin.Context) {
+func (h *Handle) SiteUpdateProfile(c *web.Ctx) {
 	req, err := binding.ParseForm[userdto.UpdateProfileReq](c)
 	if err != nil {
 		pageview.FailParam(c, "user")
 		return
 	}
 	req.UserID = siteUserID(c)
-	if err := h.svc.UpdateProfile(c.Request.Context(), req); err != nil {
+	if err := h.svc.UpdateProfile(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, "user", err)
 		return
 	}
 	siteWriteSuccess(c, nil)
 }
 
-func (h *Handle) SiteUpdatePreference(c *gin.Context) {
+func (h *Handle) SiteUpdatePreference(c *web.Ctx) {
 	req, err := binding.ParseForm[userdto.UpdatePreferenceReq](c)
 	if err != nil {
 		pageview.FailParam(c, "user")
 		return
 	}
 	req.UserID = siteUserID(c)
-	if err := h.svc.UpdatePreference(c.Request.Context(), req); err != nil {
+	if err := h.svc.UpdatePreference(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, "user", err)
 		return
 	}
 	siteWriteSuccess(c, nil)
 }
 
-func (h *Handle) SiteChangePassword(c *gin.Context) {
+func (h *Handle) SiteChangePassword(c *web.Ctx) {
 	req, err := binding.ParseForm[userdto.ChangePasswordReq](c)
 	if err != nil {
 		pageview.FailParam(c, "user")
@@ -422,21 +421,21 @@ func (h *Handle) SiteChangePassword(c *gin.Context) {
 	siteWriteSuccess(c, h.svc.SiteSession(0))
 }
 
-func (h *Handle) SiteRevokeDevice(c *gin.Context) {
+func (h *Handle) SiteRevokeDevice(c *web.Ctx) {
 	req, err := binding.ParseForm[userdto.SiteRevokeReq](c)
 	if err != nil {
 		pageview.FailParam(c, "user")
 		return
 	}
-	if err := h.svc.RevokeSiteDevice(c.Request.Context(), siteUserID(c), currentToken(c), req.ID); err != nil {
+	if err := h.svc.RevokeSiteDevice(c.Request().Context(), siteUserID(c), currentToken(c), req.ID); err != nil {
 		pageview.FailScene(c, "user", err)
 		return
 	}
 	siteWriteSuccess(c, nil)
 }
 
-func (h *Handle) SiteRevokeOtherDevices(c *gin.Context) {
-	if _, err := h.svc.RevokeOtherSessions(c.Request.Context(), siteUserID(c), currentToken(c)); err != nil {
+func (h *Handle) SiteRevokeOtherDevices(c *web.Ctx) {
+	if _, err := h.svc.RevokeOtherSessions(c.Request().Context(), siteUserID(c), currentToken(c)); err != nil {
 		pageview.FailScene(c, "user", err)
 		return
 	}

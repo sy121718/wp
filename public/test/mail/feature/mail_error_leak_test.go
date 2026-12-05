@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
@@ -16,6 +15,7 @@ import (
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 func mailHead(s string) string {
@@ -40,20 +40,19 @@ func assertMailLeakFree(t *testing.T, where, text string) {
 	}
 }
 
-func newMailLeakRouter(t *testing.T, f *mailFixture) *gin.Engine {
+func newMailLeakRouter(t *testing.T, f *mailFixture) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Next()
-		for _, ge := range c.Errors {
+		for _, ge := range c.Errors() {
 			t.Logf("gin 渲染错误: %v", ge.Err)
 		}
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewMailPageHandle(f.svc)
 	engine.GET("/admin/mail",
 		pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), h.MailPage)
@@ -66,7 +65,7 @@ func newMailLeakRouter(t *testing.T, f *mailFixture) *gin.Engine {
 	return engine
 }
 
-func mailPOST(engine *gin.Engine, path string, form url.Values) *httptest.ResponseRecorder {
+func mailPOST(engine *web.Router, path string, form url.Values) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()

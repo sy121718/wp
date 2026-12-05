@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestGzipNegotiationQuality(t *testing.T) {
@@ -27,18 +27,17 @@ func TestGzipNegotiationQuality(t *testing.T) {
 }
 
 func TestGzipVaryIncludesIdentityAndConditionalResponses(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
+	r := web.New(nil)
 	r.Use(StaticGzipMiddleware())
-	r.GET("/asset", func(c *gin.Context) {
-		c.Header("Vary", "Origin")
+	r.GET("/asset", func(c *web.Ctx) {
+		c.SetHeader("Vary", "Origin")
 		if c.GetHeader("If-None-Match") != "" {
-			c.Status(http.StatusNotModified)
+			c.WriteHeader(http.StatusNotModified)
 			return
 		}
-		c.Data(http.StatusOK, "text/javascript", []byte(strings.Repeat("x", 2048)))
+		c.Bytes(http.StatusOK, "text/javascript", []byte(strings.Repeat("x", 2048)))
 	})
-	r.HEAD("/asset", func(c *gin.Context) { c.Header("Vary", "Origin"); c.Status(http.StatusOK) })
+	r.HEAD("/asset", func(c *web.Ctx) { c.SetHeader("Vary", "Origin"); c.WriteHeader(http.StatusOK) })
 	for _, conditional := range []bool{false, true} {
 		req := httptest.NewRequest(http.MethodGet, "/asset", nil)
 		if conditional {

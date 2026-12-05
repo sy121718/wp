@@ -10,14 +10,13 @@ import (
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	"go_wp/pkg/response"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestPageHTTPCreateAndSaveDraft(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	_, svc, projectID := newPageService(t)
 	handle := pagehttp.NewHandle(svc)
-	router := gin.New()
+	router := web.New(nil)
 	router.POST("/page/create", handle.Create)
 	router.POST("/page/draft/save", handle.SaveDraft)
 

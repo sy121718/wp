@@ -10,18 +10,18 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/view"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func CasbinMiddleware() gin.HandlerFunc {
+func CasbinMiddleware() web.Middleware {
 	return casbinMiddleware("", "")
 }
 
-func CasbinMiddlewareForPath(obj string) gin.HandlerFunc {
+func CasbinMiddlewareForPath(obj string) web.Middleware {
 	return casbinMiddleware(obj, "")
 }
 
-func CasbinMiddlewareForPathAs(obj, act string) gin.HandlerFunc {
+func CasbinMiddlewareForPathAs(obj, act string) web.Middleware {
 	if act != "" && !validHTTPMethod(act) {
 		panic("CasbinMiddlewareForPathAs 收到非法 HTTP 方法：" + act + "（期望 GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS）")
 	}
@@ -37,8 +37,8 @@ func validHTTPMethod(m string) bool {
 	return false
 }
 
-func casbinMiddleware(forcedObj, forcedAct string) gin.HandlerFunc {
-	return func(c *gin.Context) {
+func casbinMiddleware(forcedObj, forcedAct string) web.Middleware {
+	return func(c *web.Ctx) {
 		status, key := CasbinDecide(c, forcedObj, forcedAct)
 		if status != 0 {
 			view.FailStatus(c, status, "middleware", facing.New(key))
@@ -49,16 +49,16 @@ func casbinMiddleware(forcedObj, forcedAct string) gin.HandlerFunc {
 	}
 }
 
-func CasbinDecide(c *gin.Context, obj, act string) (status int, key string) {
+func CasbinDecide(c *web.Ctx, obj, act string) (status int, key string) {
 	userID := GetUserID(c)
 	if userID <= 0 {
 		return http.StatusUnauthorized, enums.ErrUserInfoMissing
 	}
 	if obj == "" {
-		obj = c.Request.URL.Path
+		obj = c.Request().URL.Path
 	}
 	if act == "" {
-		act = c.Request.Method
+		act = c.Request().Method
 	}
 	sub := strconv.FormatInt(userID, 10)
 
@@ -79,7 +79,7 @@ func CasbinDecide(c *gin.Context, obj, act string) (status int, key string) {
 	return 0, ""
 }
 
-func GetUserID(c *gin.Context) int64 {
+func GetUserID(c *web.Ctx) int64 {
 	v, exists := c.Get("user_id")
 	if !exists {
 		return 0
@@ -91,7 +91,7 @@ func GetUserID(c *gin.Context) int64 {
 	return id
 }
 
-func GetUsername(c *gin.Context) string {
+func GetUsername(c *web.Ctx) string {
 	v, exists := c.Get("username")
 	if !exists {
 		return ""

@@ -3,6 +3,7 @@ package orderhttp
 import (
 	"errors"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web/webtest"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -10,7 +11,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/i18n"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestOrderFacingErrorsUseRequestLanguage(t *testing.T) {
@@ -22,7 +23,7 @@ func TestOrderFacingErrorsUseRequestLanguage(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	for _, tc := range []struct {
 		name, key, english, chinese string
-		facing                      func(*gin.Context, error) string
+		facing                      func(*web.Ctx, error) string
 	}{
 		{"order", orderenums.ErrCouponNotFound, "Coupon missing", "优惠码不存在", orderFacingError},
 		{"coupon", orderenums.ErrCouponNotFound, "Coupon missing", "优惠码不存在", couponFacingError},
@@ -30,8 +31,8 @@ func TestOrderFacingErrorsUseRequestLanguage(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for _, lang := range []string{"en-US", "zh-CN"} {
-				c, _ := gin.CreateTestContext(httptest.NewRecorder())
-				c.Request = httptest.NewRequest("GET", "/probe?lang="+lang, nil)
+				c := webtest.Context(nil, httptest.NewRecorder())
+				c.SetRequest(httptest.NewRequest("GET", "/probe?lang="+lang, nil))
 				want, internal := tc.english, "Internal failure"
 				if lang == "zh-CN" {
 					want, internal = tc.chinese, "内部错误"

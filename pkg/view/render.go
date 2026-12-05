@@ -4,39 +4,38 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 )
 
-type Renderer func(c *gin.Context, tpl string, data any)
+type Renderer func(c *web.Ctx, tpl string, data any)
 
 const (
 	ctxTplKey      = "view.template"
 	ctxRendererKey = "view.renderer"
 )
 
-func Slot(tpl string, render Renderer) gin.HandlerFunc {
-	return func(c *gin.Context) {
+func Slot(tpl string, render Renderer) web.Middleware {
+	return func(c *web.Ctx) {
 		c.Set(ctxTplKey, tpl)
 		c.Set(ctxRendererKey, render)
 		c.Next()
 	}
 }
 
-func UseRenderer(render Renderer) gin.HandlerFunc {
-	return func(c *gin.Context) {
+func UseRenderer(render Renderer) web.Middleware {
+	return func(c *web.Ctx) {
 		c.Set(ctxRendererKey, render)
 		c.Next()
 	}
 }
 
-func RenderTemplate(c *gin.Context, tpl string, data any) {
+func RenderTemplate(c *web.Ctx, tpl string, data any) {
 	c.Set(ctxTplKey, tpl)
 	Render(c, data)
 }
 
-func Render(c *gin.Context, data any) {
+func Render(c *web.Ctx, data any) {
 	render, tpl, ok := slotOf(c)
 	if !ok {
 		FailScene(c, "view", errors.New("视图出口未装配：路由缺渲染器"))
@@ -49,12 +48,12 @@ func Render(c *gin.Context, data any) {
 	render(c, tpl, data)
 }
 
-func Fail(c *gin.Context, err error) {
+func Fail(c *web.Ctx, err error) {
 	_, tpl, _ := slotOf(c)
 	FailScene(c, sceneOf(tpl), err)
 }
 
-func FailScene(c *gin.Context, scene string, err error) {
+func FailScene(c *web.Ctx, scene string, err error) {
 	FailStatus(c, response.ErrorStatus(err), scene, err)
 }
 
@@ -69,7 +68,7 @@ func sceneOf(tpl string) string {
 	return "view"
 }
 
-func slotOf(c *gin.Context) (Renderer, string, bool) {
+func slotOf(c *web.Ctx) (Renderer, string, bool) {
 	raw, ok := c.Get(ctxRendererKey)
 	if !ok {
 		return nil, "", false

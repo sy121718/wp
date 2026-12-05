@@ -15,8 +15,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
@@ -55,7 +55,7 @@ const (
 )
 
 type seoAuditChain struct {
-	Engine *gin.Engine
+	Engine *web.Router
 	DB     *gorm.DB
 	Super  *support.AdminSession
 	Plain  *support.AdminSession
@@ -96,16 +96,15 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 	t.Setenv("GO_WP_ARTIFACT_ROOT", artifactRoot)
 
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
-		GinMode:         gin.TestMode,
 		UseDefaultRoute: false,
 
 		InitComponents: false,
-		RouteRegistrar: func(engine *gin.Engine) {
+		RouteRegistrar: func(engine *web.Router) {
 
-			engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+			engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			// 生产装配在模板中间件里挂请求级取词作用域；片段里的 t()/tn() 依赖它，
 			// 缺了就会在 Execute 期失败并落成空响应。
-			engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 			api := engine.Group("/api")
 			mw.NewRouteGroupIn(mw.NewRegistry(), api).GET("/captcha", captcha.HTTPServe)
@@ -270,7 +269,7 @@ func htmlEscape(s string) string {
 	return r.Replace(s)
 }
 
-func seoAuditLogin(t *testing.T, engine *gin.Engine, username, label string) *support.AdminSession {
+func seoAuditLogin(t *testing.T, engine *web.Router, username, label string) *support.AdminSession {
 	t.Helper()
 
 	sess, err := support.LoginAdminSession(t, engine, username, support.TestAdminPassword)
@@ -303,7 +302,7 @@ type seoAuditRawResponse struct {
 	CacheControl string
 }
 
-func doSeoAudit(t *testing.T, engine *gin.Engine, req seoAuditRequest) seoAuditRawResponse {
+func doSeoAudit(t *testing.T, engine *web.Router, req seoAuditRequest) seoAuditRawResponse {
 	t.Helper()
 
 	method := req.Method

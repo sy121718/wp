@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
@@ -61,19 +61,18 @@ func TestWorkbenchThemeSavePersistsInRealBrowser(t *testing.T) {
 	pages := &themeRefreshRecorder{}
 	h := NewThemeAdminHandle(svc, pages, emptyBlockLister{})
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	engine.GET("/favicon.ico", func(c *gin.Context) { c.Status(http.StatusNoContent) })
-	engine.GET("/static/*filepath", func(c *gin.Context) {
+	engine.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(http.StatusNoContent) })
+	engine.GET("/static/*filepath", func(c *web.Ctx) {
 		name := strings.TrimPrefix(c.Param("filepath"), "/")
 		body, err := templates.AssetFile(name)
 		if err != nil {
-			c.Status(http.StatusNotFound)
+			c.WriteHeader(http.StatusNotFound)
 			return
 		}
 		contentType := "application/octet-stream"
@@ -83,14 +82,14 @@ func TestWorkbenchThemeSavePersistsInRealBrowser(t *testing.T) {
 		case ".css":
 			contentType = "text/css; charset=utf-8"
 		}
-		c.Data(http.StatusOK, contentType, body)
+		c.Bytes(http.StatusOK, contentType, body)
 	})
 	// 生产保存端点：真实处理器，失败与成功都走共享出口。
 	engine.POST("/admin/themes/settings/save", pageview.HTMLFragment,
 		pageview.HTMLPage, h.SaveThemeSettings)
 	engine.POST("/workbench/global", pageview.HTMLFragment, WorkbenchGlobalPanel)
-	engine.GET("/", func(c *gin.Context) {
-		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(persistenceShell(theme.ID)))
+	engine.GET("/", func(c *web.Ctx) {
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(persistenceShell(theme.ID)))
 	})
 
 	server := httptest.NewServer(engine)

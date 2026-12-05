@@ -19,7 +19,7 @@ func TestResolveCollectionCategoryFilterSupportsArrayValues(t *testing.T) {
 	create := func(slug string, data map[string]any) {
 		t.Helper()
 		if _, err := svc.Create(ctx, &contentdto.CreateReq{
-			ProjectID: testProjectID,EntityType: "article", Slug: slug, Data: data,
+			ProjectID: testProjectID, EntityType: "article", Slug: slug, Data: data,
 		}); err != nil {
 			t.Fatalf("创建内容失败: %v", err)
 		}

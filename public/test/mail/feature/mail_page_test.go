@@ -20,7 +20,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type mailFixture struct {
@@ -110,24 +110,23 @@ func (f *mailFixture) seedCampaign(ctx context.Context, name string) error {
 	return err
 }
 
-func newMailPageFixture(t *testing.T) (*gin.Engine, *mailservice.Service) {
+func newMailPageFixture(t *testing.T) (*web.Router, *mailservice.Service) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	if db == nil {
 		return nil, nil
 	}
 	svc := mailservice.NewService(db, "page-test-secret")
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	router.Use(func(c *gin.Context) {
+	router.Use(func(c *web.Ctx) {
 		c.Next()
-		for _, e := range c.Errors {
+		for _, e := range c.Errors() {
 			t.Logf("gin 渲染错误: %v", e.Err)
 		}
 	})
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.GET("/admin/mail",
 		pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), mailhttp.NewMailPageHandle(svc).MailPage)
 	return router, svc

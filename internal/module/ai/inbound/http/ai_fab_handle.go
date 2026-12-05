@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
@@ -16,6 +14,7 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 )
 
 const fabSessionKey = "admin-fab"
@@ -84,8 +83,8 @@ func composeFabInput(form *aidto.FabAskFormReq, input string) string {
 }
 
 // FabAskStream 是悬浮提问的 SSE 出口：逐轮推送文本，结束时给回答与提示。
-func (h *SessionPageHandle) FabAskStream(c *gin.Context) {
-	providerKey, model, ok := h.defaultModel(c.Request.Context())
+func (h *SessionPageHandle) FabAskStream(c *web.Ctx) {
+	providerKey, model, ok := h.defaultModel(c.Request().Context())
 	if !ok {
 		writeFabStreamError(c, fabMsgText(c, aienums.MsgFabNoModel))
 		return
@@ -100,7 +99,7 @@ func (h *SessionPageHandle) FabAskStream(c *gin.Context) {
 }
 
 // fabAskOf 绑定并归一悬浮提问表单：失败时回错误词条 key，由调用方按 SSE 出口写回。
-func fabAskOf(c *gin.Context) (*fabAsk, string) {
+func fabAskOf(c *web.Ctx) (*fabAsk, string) {
 	form, err := binding.ParseForm[aidto.FabAskFormReq](c)
 	if err != nil {
 		return nil, aienums.MsgFabEmptyInput
@@ -131,8 +130,8 @@ type fabAsk struct {
 }
 
 // streamFabAnswer 建立 SSE 响应并转发流式事件，最后补一条 done 提示。
-func (h *SessionPageHandle) streamFabAnswer(c *gin.Context, ask *fabAsk, providerKey, model string, flush func(aidto.FabStreamChunk)) {
-	res, err := h.svc.SendMessageStream(c.Request.Context(), aidto.SendMessageReq{
+func (h *SessionPageHandle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey, model string, flush func(aidto.FabStreamChunk)) {
+	res, err := h.svc.SendMessageStream(c.Request().Context(), aidto.SendMessageReq{
 		SessionKey:  fabSessionKeyOf(int64(builtin.CurrentUserID(c))),
 		ProviderKey: providerKey,
 		Model:       model,
@@ -156,32 +155,32 @@ func (h *SessionPageHandle) streamFabAnswer(c *gin.Context, ask *fabAsk, provide
 }
 
 // fabStreamFlusher 先写出 SSE 响应头，再返回逐条推送的函数。
-func fabStreamFlusher(c *gin.Context) func(aidto.FabStreamChunk) {
-	c.Writer.Header().Set("Content-Type", "text/event-stream")
-	c.Writer.Header().Set("Cache-Control", "no-cache")
-	c.Writer.Header().Set("Connection", "keep-alive")
-	c.Writer.Header().Set("X-Accel-Buffering", "no")
-	c.Writer.WriteHeader(http.StatusOK)
-	c.Writer.Flush()
+func fabStreamFlusher(c *web.Ctx) func(aidto.FabStreamChunk) {
+	c.Writer().Header().Set("Content-Type", "text/event-stream")
+	c.Writer().Header().Set("Cache-Control", "no-cache")
+	c.Writer().Header().Set("Connection", "keep-alive")
+	c.Writer().Header().Set("X-Accel-Buffering", "no")
+	c.Writer().WriteHeader(http.StatusOK)
+	_ = web.Flush(c.Writer())
 
 	return func(chunk aidto.FabStreamChunk) {
 		payload, err := json.Marshal(chunk)
 		if err != nil {
 			return
 		}
-		if _, werr := c.Writer.Write([]byte("data: " + string(payload) + "\n\n")); werr != nil {
+		if _, werr := c.Writer().Write([]byte("data: " + string(payload) + "\n\n")); werr != nil {
 			return
 		}
-		c.Writer.Flush()
+		_ = web.Flush(c.Writer())
 	}
 }
 
 // fabMsgText 按请求语言取一条事实文案。
-func fabMsgText(c *gin.Context, key string) string {
+func fabMsgText(c *web.Ctx, key string) string {
 	return response.MsgText(c, facing.Msg{Key: key})
 }
 
-func fabDoneNote(c *gin.Context, res *aidto.SendMessageResult, truncated bool) string {
+func fabDoneNote(c *web.Ctx, res *aidto.SendMessageResult, truncated bool) string {
 	parts := make([]string, 0, 2)
 	if truncated {
 		parts = append(parts, response.MsgText(c, facing.Msg{Key: aienums.MsgFabTruncated}))
@@ -194,9 +193,9 @@ func fabDoneNote(c *gin.Context, res *aidto.SendMessageResult, truncated bool) s
 }
 
 // FabHistory 返回当前登录人的最近对话。
-func (h *SessionPageHandle) FabHistory(c *gin.Context) {
+func (h *SessionPageHandle) FabHistory(c *web.Ctx) {
 	uid := int64(builtin.CurrentUserID(c))
-	turns, err := h.svc.RecentDialogue(c.Request.Context(), fabSessionKeyOf(uid), 0, uid)
+	turns, err := h.svc.RecentDialogue(c.Request().Context(), fabSessionKeyOf(uid), 0, uid)
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -207,13 +206,13 @@ func (h *SessionPageHandle) FabHistory(c *gin.Context) {
 	response.Success(c, aidto.FabHistoryResp{Items: turns})
 }
 
-func writeFabStreamError(c *gin.Context, text string) {
-	c.Writer.Header().Set("Content-Type", "text/event-stream")
-	c.Writer.Header().Set("Cache-Control", "no-cache")
-	c.Writer.WriteHeader(http.StatusOK)
+func writeFabStreamError(c *web.Ctx, text string) {
+	c.Writer().Header().Set("Content-Type", "text/event-stream")
+	c.Writer().Header().Set("Cache-Control", "no-cache")
+	c.Writer().WriteHeader(http.StatusOK)
 	payload, _ := json.Marshal(aidto.FabStreamChunk{Kind: "error", Text: text})
-	_, _ = c.Writer.Write([]byte("data: " + string(payload) + "\n\n"))
-	c.Writer.Flush()
+	_, _ = c.Writer().Write([]byte("data: " + string(payload) + "\n\n"))
+	_ = web.Flush(c.Writer())
 }
 
 const (

@@ -1,13 +1,14 @@
 package producthttp
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	ginrender "github.com/gin-gonic/gin/render"
+	"go_wp/pkg/web"
 )
 
 type hxStubRender struct{}
@@ -29,18 +30,17 @@ func (i *hxStubInstance) Render(w http.ResponseWriter) error {
 	return err
 }
 
-func newHXContext(t *testing.T, hxHeader, body string) (*gin.Context, *httptest.ResponseRecorder) {
+func newHXContext(t *testing.T, hxHeader, body string) (*web.Ctx, *httptest.ResponseRecorder) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	rec := httptest.NewRecorder()
-	c, engine := gin.CreateTestContext(rec)
-	engine.HTMLRender = &hxStubRender{}
-	c.Request = httptest.NewRequest(http.MethodPost, "/admin/products/create", strings.NewReader(body))
+	c := webtest.Context(nil, rec)
+	engine.SetRenderer(&hxStubRender{})
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/products/create", strings.NewReader(body)))
 	if hxHeader != "" {
-		c.Request.Header.Set("HX-Request", hxHeader)
+		c.Request().Header.Set("HX-Request", hxHeader)
 	}
 	if body != "" {
-		c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
 	return c, rec
 }

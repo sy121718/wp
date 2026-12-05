@@ -8,10 +8,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/adminctx"
 	admindto "go_wp/internal/module/admin/dto"
 	view "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 type sidebarStub struct {
@@ -76,28 +76,27 @@ func navNodesForTest(nodes []admindto.MenuTreeNode) []view.AdminNavNode {
 }
 
 func TestMiddlewareErrorReachesPrepareAsEmptyPermissions(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	st := &sidebarStub{
 		permissionErr: errors.New("permission query failed"),
 		tree:          []admindto.MenuTreeNode{{ID: 1, Type: 2, Title: "Pages", Path: "/admin/pages"}},
 	}
-	var data gin.H
-	r := gin.New()
-	r.Use(func(c *gin.Context) {
+	var data map[string]any
+	r := web.New(nil)
+	r.Use(func(c *web.Ctx) {
 		c.Set("user_id", int64(7))
 		c.Next()
 	})
 	r.Use(adminctx.PermContextMiddleware(st))
-	r.GET("/admin/pages", func(c *gin.Context) {
+	r.GET("/admin/pages", func(c *web.Ctx) {
 		facts := view.PageFacts(c)
 		var tree []admindto.MenuTreeNode
 		if v, ok := c.Get(adminctx.NavTreeKey); ok {
 			tree, _ = v.([]admindto.MenuTreeNode)
 		}
 		items := navItemsForTest(navNodesForTest(tree))
-		data = gin.H{"PermSet": facts.PermSet, "Buttons": facts.Buttons,
+		data = map[string]any{"PermSet": facts.PermSet, "Buttons": facts.Buttons,
 			"NavItems": items, "HasSubnav": len(items) > 0}
-		c.Status(http.StatusNoContent)
+		c.WriteHeader(http.StatusNoContent)
 	})
 	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
 	if data == nil {
@@ -116,28 +115,27 @@ func TestMiddlewareErrorReachesPrepareAsEmptyPermissions(t *testing.T) {
 }
 
 func TestMiddlewareTreeReachesAdminuiSidebar(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	st := &sidebarStub{tree: []admindto.MenuTreeNode{{
 		ID: 1, Type: 1, Title: "内容",
 		Children: []admindto.MenuTreeNode{{ID: 2, Type: 2, Title: "文章", Path: "/admin/pages"}},
 	}}}
 
-	var data gin.H
-	r := gin.New()
-	r.Use(func(c *gin.Context) {
+	var data map[string]any
+	r := web.New(nil)
+	r.Use(func(c *web.Ctx) {
 		c.Set("user_id", int64(7))
 		c.Next()
 	})
 	r.Use(adminctx.PermContextMiddleware(st))
-	r.GET("/admin/pages", func(c *gin.Context) {
+	r.GET("/admin/pages", func(c *web.Ctx) {
 		facts := view.PageFacts(c)
 		var tree []admindto.MenuTreeNode
 		if v, ok := c.Get(adminctx.NavTreeKey); ok {
 			tree, _ = v.([]admindto.MenuTreeNode)
 		}
 		items := navItemsForTest(navNodesForTest(tree))
-		data = gin.H{"PermSet": facts.PermSet, "Buttons": facts.Buttons, "NavItems": items}
-		c.Status(http.StatusNoContent)
+		data = map[string]any{"PermSet": facts.PermSet, "Buttons": facts.Buttons, "NavItems": items}
+		c.WriteHeader(http.StatusNoContent)
 	})
 	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
 

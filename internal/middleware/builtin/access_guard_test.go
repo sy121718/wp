@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 
 	"go_wp/internal/pipeline"
@@ -77,16 +77,15 @@ func passwordGuard(t *testing.T, password string) *builder.AccessGuardSettings {
 	return &builder.AccessGuardSettings{Type: builder.AccessPassword, PasswordHash: string(hash)}
 }
 
-func newGuardTestRouter() *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
+func newGuardTestRouter() *web.Router {
+	r := web.New(nil)
 	r.Use(AccessGuardMiddleware(""))
 	r.POST(AccessUnlockPath, AccessUnlockHandler())
-	r.NoRoute(func(c *gin.Context) { c.String(http.StatusOK, "CONTENT") })
+	r.NoRoute(func(c *web.Ctx) { c.String(http.StatusOK, "CONTENT") })
 	return r
 }
 
-func guardGet(r *gin.Engine, path string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
+func guardGet(r *web.Router, path string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	for _, ck := range cookies {
 		req.AddCookie(ck)
@@ -96,7 +95,7 @@ func guardGet(r *gin.Engine, path string, cookies ...*http.Cookie) *httptest.Res
 	return rec
 }
 
-func guardUnlock(r *gin.Engine, path, password string) (*httptest.ResponseRecorder, []*http.Cookie) {
+func guardUnlock(r *web.Router, path, password string) (*httptest.ResponseRecorder, []*http.Cookie) {
 	form := url.Values{"path": {path}, "password": {password}}
 	req := httptest.NewRequest(http.MethodPost, AccessUnlockPath, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -266,17 +265,17 @@ func TestAccessGuardMembers(t *testing.T) {
 		t.Fatalf("探针未注入时期望 403，实际 %d", rec.Code)
 	}
 
-	SetAccessGuardLoginProbe(func(*gin.Context) bool { return false })
+	SetAccessGuardLoginProbe(func(*web.Ctx) bool { return false })
 	if rec := guardGet(r, "/member"); rec.Code != http.StatusForbidden {
 		t.Fatalf("未登录期望 403，实际 %d", rec.Code)
 	}
 
-	SetAccessGuardLoginProbe(func(*gin.Context) bool { return true })
+	SetAccessGuardLoginProbe(func(*web.Ctx) bool { return true })
 	if rec := guardGet(r, "/member"); rec.Code != http.StatusOK {
 		t.Fatalf("已登录期望 200，实际 %d", rec.Code)
 	}
 
-	SetAccessGuardLoginProbe(func(*gin.Context) bool { panic("probe boom") })
+	SetAccessGuardLoginProbe(func(*web.Ctx) bool { panic("probe boom") })
 	if rec := guardGet(r, "/member"); rec.Code != http.StatusForbidden {
 		t.Fatalf("探针 panic 时期望 403，实际 %d", rec.Code)
 	}

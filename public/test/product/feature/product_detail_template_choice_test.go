@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/adminctx"
@@ -421,21 +421,20 @@ func TestProductPublishFallsBackToTypeDefault(t *testing.T) {
 	}
 }
 
-func newDetailTemplatePageEngine(t *testing.T) (*gin.Engine, *detailFixture) {
+func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	t.Helper()
 	f := newDetailFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"contenttemplate:create": true})
 		c.Set(adminctx.ButtonsKey, map[string]bool{
 			"contenttemplate.create":             true,

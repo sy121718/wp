@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -17,7 +18,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func adminBulkOverLimitForm() url.Values {
@@ -30,8 +31,8 @@ func adminBulkOverLimitForm() url.Values {
 
 func adminBulkProbeRawError(t *testing.T) error {
 	t.Helper()
-	probe, _ := gin.CreateTestContext(httptest.NewRecorder())
-	probe.Request = httptest.NewRequest(http.MethodPost, "/admin/x/bulk-delete",
+	probe := webtest.Context(nil, httptest.NewRecorder())
+	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/x/bulk-delete",)
 		strings.NewReader(adminBulkOverLimitForm().Encode()))
 	probe.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	_, rawErr := bulkids.Normalize(probe.PostFormArray("ids"))
@@ -44,10 +45,9 @@ func adminBulkProbeRawError(t *testing.T) error {
 func TestAdminBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	i18n.InjectForTest(map[string]map[string]string{bulkids.MsgTooMany: {"zh-CN": bulkids.TooManyTemplate}}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	h := adminhttp.NewHandleWithDeps(nil, nil, nil, nil, nil)
 	engine.POST("/admin/administrators/bulk-delete", h.AdministratorsBulkDelete)
 	engine.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)
@@ -129,10 +129,10 @@ func TestAdminBulkLimitTextDoesNotDeriveFromErrorText(t *testing.T) {
 	}
 }
 
-func bulkProbeContext(t *testing.T) *gin.Context {
+func bulkProbeContext(t *testing.T) *web.Ctx {
 	t.Helper()
 	recorder := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(recorder)
-	c.Request = httptest.NewRequest(http.MethodPost, "/admin/x", nil)
+	c := webtest.Context(nil, recorder)
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/x", nil))
 	return c
 }

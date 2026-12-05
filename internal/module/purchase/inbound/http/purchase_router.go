@@ -3,7 +3,7 @@ package purchasehttp
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/internal/appcore"
@@ -27,7 +27,7 @@ type Handle struct {
 
 func NewHandle(svc purchasecontract.PurchaseService) *Handle { return &Handle{svc: svc} }
 
-func (h *Handle) CreateSource(c *gin.Context) {
+func (h *Handle) CreateSource(c *web.Ctx) {
 	req, err := binding.ParseJSON[purchasedto.CreateSourceReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
@@ -35,7 +35,7 @@ func (h *Handle) CreateSource(c *gin.Context) {
 	}
 
 	req.OperatorID = operatorFromContext(c)
-	res, err := h.svc.CreateSource(c.Request.Context(), req)
+	res, err := h.svc.CreateSource(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
 		return
@@ -43,14 +43,14 @@ func (h *Handle) CreateSource(c *gin.Context) {
 	response.SuccessWithMessage(c, purchaseenums.MsgCreateSuccess, res)
 }
 
-func (h *Handle) UpdateSource(c *gin.Context) {
+func (h *Handle) UpdateSource(c *web.Ctx) {
 	req, err := binding.ParseJSON[purchasedto.UpdateSourceReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
 	req.OperatorID = operatorFromContext(c)
-	res, err := h.svc.UpdateSource(c.Request.Context(), req)
+	res, err := h.svc.UpdateSource(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
 		return
@@ -58,13 +58,13 @@ func (h *Handle) UpdateSource(c *gin.Context) {
 	response.SuccessWithMessage(c, purchaseenums.MsgUpdateSuccess, res)
 }
 
-func (h *Handle) GetSource(c *gin.Context) {
+func (h *Handle) GetSource(c *web.Ctx) {
 	req, err := binding.ParseQuery[purchasedto.GetSourceReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	res, err := h.svc.GetSource(c.Request.Context(), req)
+	res, err := h.svc.GetSource(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusNotFound, purchaseErrScene, err)
 		return
@@ -72,13 +72,13 @@ func (h *Handle) GetSource(c *gin.Context) {
 	response.SuccessWithMessage(c, purchaseenums.MsgDetailSuccess, res)
 }
 
-func (h *Handle) ListSources(c *gin.Context) {
+func (h *Handle) ListSources(c *web.Ctx) {
 	req, err := binding.ParseQuery[purchasedto.ListSourceReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	list, err := h.svc.ListSources(c.Request.Context(), req)
+	list, err := h.svc.ListSources(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
 		return
@@ -86,27 +86,27 @@ func (h *Handle) ListSources(c *gin.Context) {
 	response.SuccessWithMessage(c, purchaseenums.MsgListSuccess, list)
 }
 
-func (h *Handle) DeleteSource(c *gin.Context) {
+func (h *Handle) DeleteSource(c *web.Ctx) {
 	req, err := binding.ParseJSON[purchasedto.DeleteSourceReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
 	req.OperatorID = operatorFromContext(c)
-	if err := h.svc.DeleteSource(c.Request.Context(), req); err != nil {
+	if err := h.svc.DeleteSource(c.Request().Context(), req); err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgDeleteSuccess, nil)
 }
 
-func (h *Handle) SourceSummary(c *gin.Context) {
+func (h *Handle) SourceSummary(c *web.Ctx) {
 	req, err := binding.ParseQuery[purchasedto.SourceSummaryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	res, err := h.svc.SourceSummary(c.Request.Context(), req)
+	res, err := h.svc.SourceSummary(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
 		return
@@ -114,13 +114,13 @@ func (h *Handle) SourceSummary(c *gin.Context) {
 	response.SuccessWithMessage(c, purchaseenums.MsgListSuccess, res)
 }
 
-func (h *Handle) CreatePurchaseOrder(c *gin.Context) {
+func (h *Handle) CreatePurchaseOrder(c *web.Ctx) {
 	req, err := binding.ParseJSON[purchasedto.CreatePurchaseOrderReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	res, err := h.svc.CreatePurchaseOrder(c.Request.Context(), req)
+	res, err := h.svc.CreatePurchaseOrder(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
 		return
@@ -128,13 +128,13 @@ func (h *Handle) CreatePurchaseOrder(c *gin.Context) {
 	response.SuccessWithMessage(c, purchaseenums.MsgCreateSuccess, res)
 }
 
-func (h *Handle) UpdatePurchaseOrder(c *gin.Context) {
+func (h *Handle) UpdatePurchaseOrder(c *web.Ctx) {
 	req, err := binding.ParseJSON[purchasedto.UpdatePurchaseOrderReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	res, err := h.svc.UpdatePurchaseOrder(c.Request.Context(), req)
+	res, err := h.svc.UpdatePurchaseOrder(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
 		return
@@ -142,13 +142,13 @@ func (h *Handle) UpdatePurchaseOrder(c *gin.Context) {
 	response.SuccessWithMessage(c, purchaseenums.MsgUpdateSuccess, res)
 }
 
-func (h *Handle) GetPurchaseOrder(c *gin.Context) {
+func (h *Handle) GetPurchaseOrder(c *web.Ctx) {
 	req, err := binding.ParseQuery[purchasedto.GetPurchaseOrderReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	res, err := h.svc.GetPurchaseOrder(c.Request.Context(), req)
+	res, err := h.svc.GetPurchaseOrder(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusNotFound, purchaseErrScene, err)
 		return
@@ -156,13 +156,13 @@ func (h *Handle) GetPurchaseOrder(c *gin.Context) {
 	response.SuccessWithMessage(c, purchaseenums.MsgDetailSuccess, res)
 }
 
-func (h *Handle) ListPurchaseOrders(c *gin.Context) {
+func (h *Handle) ListPurchaseOrders(c *web.Ctx) {
 	req, err := binding.ParseQuery[purchasedto.ListPurchaseOrderReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	list, err := h.svc.ListPurchaseOrders(c.Request.Context(), req)
+	list, err := h.svc.ListPurchaseOrders(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
 		return
@@ -170,13 +170,13 @@ func (h *Handle) ListPurchaseOrders(c *gin.Context) {
 	response.SuccessWithMessage(c, purchaseenums.MsgListSuccess, list)
 }
 
-func (h *Handle) RegisterReceipt(c *gin.Context) {
+func (h *Handle) RegisterReceipt(c *web.Ctx) {
 	req, err := binding.ParseJSON[purchasedto.RegisterReceiptReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	res, err := h.svc.RegisterReceipt(c.Request.Context(), req)
+	res, err := h.svc.RegisterReceipt(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
 		return
@@ -184,13 +184,13 @@ func (h *Handle) RegisterReceipt(c *gin.Context) {
 	response.SuccessWithMessage(c, purchaseenums.MsgReceiptSuccess, res)
 }
 
-func (h *Handle) RegisterProductionInbound(c *gin.Context) {
+func (h *Handle) RegisterProductionInbound(c *web.Ctx) {
 	req, err := binding.ParseJSON[purchasedto.ProductionInboundReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	res, err := h.svc.RegisterProductionInbound(c.Request.Context(), req)
+	res, err := h.svc.RegisterProductionInbound(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
 		return
@@ -225,13 +225,13 @@ func setupPurchaseRoutes(api *mw.RouteGroup, svc purchasecontract.PurchaseServic
 	g.POST("/purchase/production", handle.RegisterProductionInbound)
 }
 
-func (h *Handle) ListPurchaseHistory(c *gin.Context) {
+func (h *Handle) ListPurchaseHistory(c *web.Ctx) {
 	req, err := binding.ParseQuery[purchasedto.ListPurchaseHistoryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	list, err := h.svc.ListPurchaseHistory(c.Request.Context(), req)
+	list, err := h.svc.ListPurchaseHistory(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
 		return
@@ -271,7 +271,7 @@ func NewPurchaseModule(d PurchaseDeps) *PurchaseModule {
 // setupPurchasePages 挂采购后台页面组：变体下拉目录由应用启动层构造后传入
 // （product 的变体选项 + 库存裸 SKU 组合），模块内不再有包级消费者注册表。
 // 它只由 PurchaseModule.Setup 调用。
-func setupPurchasePages(pages *gin.RouterGroup, svc purchasecontract.PurchaseService,
+func setupPurchasePages(pages *web.Router, svc purchasecontract.PurchaseService,
 	stock purchasecontract.StockPort, project projectcontract.ProjectLister,
 	catalog purchasecontract.VariantCatalog, assignables assignment.Directory, db *gorm.DB) {
 	if pages == nil || svc == nil {
@@ -292,7 +292,7 @@ func setupPurchasePages(pages *gin.RouterGroup, svc purchasecontract.PurchaseSer
 }
 
 // setupSourceRoutes 挂采购来源的页面与写入口。
-func setupSourceRoutes(pages *gin.RouterGroup, h *sourcePageHandle) {
+func setupSourceRoutes(pages *web.Router, h *sourcePageHandle) {
 	pages.GET("/inventory/sources", mw.PageAuthz("/api/inventory/source/list"), h.SourcesPage)
 	pages.GET("/inventory/sources/new", mw.PageAuthzAs("/api/inventory/source/create", "POST"), h.SourceNewPage)
 	pages.GET("/inventory/sources/edit", mw.PageAuthzAs("/api/inventory/source/update", "POST"), h.SourceEditPage)
@@ -303,7 +303,7 @@ func setupSourceRoutes(pages *gin.RouterGroup, h *sourcePageHandle) {
 }
 
 // setupPurchasePageRoutes 挂采购单列表 / 详情 / 新建 / 收货 / 生产入库页面。
-func setupPurchasePageRoutes(pages *gin.RouterGroup, h *purchasePageHandle) {
+func setupPurchasePageRoutes(pages *web.Router, h *purchasePageHandle) {
 	pages.GET("/my/purchases", mw.PageAuthz("/admin/my/purchases"), h.MyPurchasesPage)
 	pages.GET("/inventory/purchases", mw.PageAuthz("/api/inventory/purchase/list"), h.PurchasesPage)
 	pages.GET("/inventory/purchases/assign-form",
@@ -319,7 +319,7 @@ func setupPurchasePageRoutes(pages *gin.RouterGroup, h *purchasePageHandle) {
 }
 
 // setupPurchaseFinanceRoutes 挂采购设置 / 应付账龄 / 账单与付款记账。
-func setupPurchaseFinanceRoutes(pages *gin.RouterGroup, h *purchaseFinanceHandle) {
+func setupPurchaseFinanceRoutes(pages *web.Router, h *purchaseFinanceHandle) {
 	pages.GET("/inventory/purchases/settings", mw.PageAuthz("/api/inventory/purchase/list"), h.PurchaseSettingsPage)
 	pages.POST("/inventory/purchases/settings/save", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.PurchaseSettingsSave)
 	pages.GET("/inventory/payables", mw.PageAuthz("/api/inventory/purchase/list"), h.PayablesAgingPage)
@@ -330,7 +330,7 @@ func setupPurchaseFinanceRoutes(pages *gin.RouterGroup, h *purchaseFinanceHandle
 }
 
 // setupPurchaseActionRoutes 挂采购单写操作入口。
-func setupPurchaseActionRoutes(pages *gin.RouterGroup, h *purchasePageHandle) {
+func setupPurchaseActionRoutes(pages *web.Router, h *purchasePageHandle) {
 	pages.POST("/inventory/purchases/create", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/create"), pageview.HTMLFragment, h.PurchaseCreate)
 	pages.POST("/inventory/purchases/update", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, h.PurchaseUpdate)
 	pages.POST("/inventory/purchases/receipt", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/receipt"), pageview.HTMLFragment, h.PurchaseReceipt)

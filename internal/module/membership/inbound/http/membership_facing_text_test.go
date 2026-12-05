@@ -2,6 +2,7 @@ package membershiphttp
 
 import (
 	"context"
+	"go_wp/pkg/web/webtest"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -9,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipenums "go_wp/internal/module/membership/enums"
 	"go_wp/internal/templates"
@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type resolveMembershipStub struct{ stubMembershipService }
@@ -32,8 +33,7 @@ func (resolveMembershipStub) Resolve(_ context.Context, projectID string, userID
 }
 
 func TestMembershipResolveReturnsScopedIdentityJSON(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
+	r := web.New(nil)
 	setupMembershipRoutes(mw.NewRouteGroup(r.Group("/api")), nil, resolveMembershipStub{}, nil)
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/membership/resolve?projectId=p-1&userId=42", nil))
@@ -60,23 +60,21 @@ var membershipFacingInjectedEntries = map[string]map[string]string{
 	"ErrMbrInternal":                      {"zh-CN": "服务内部错误", "en-US": "EN-INTERNAL"},
 }
 
-func membershipFacingCtx(t *testing.T, lang string) *gin.Context {
+func membershipFacingCtx(t *testing.T, lang string) *web.Ctx {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/api/membership/tiers?lang="+lang, nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/api/membership/tiers?lang="+lang, nil))
 	return c
 }
 
 func membershipJSONRecorder(t *testing.T, lang string, err error) (int, string) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.POST("/admin/api/membership/tier/create", pageview.HTMLFragment, func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.POST("/admin/api/membership/tier/create", pageview.HTMLFragment, func(c *web.Ctx) {
 		membershipFail(c, err)
 	})
 	rec := httptest.NewRecorder()

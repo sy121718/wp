@@ -7,12 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 func staleOverviewHandle(t *testing.T, projects []projectcontract.ProjectResp,
@@ -26,10 +25,9 @@ func staleOverviewHandle(t *testing.T, projects []projectcontract.ProjectResp,
 
 func renderStalePage(t *testing.T, h *pagesAdminHandle) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = newPageErrTestRender(t)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(newPageErrTestRender(t))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/pages/stale", h.PagesStalePage)
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/pages/stale", nil))

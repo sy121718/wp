@@ -8,12 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // 优惠码端点按「有没有 ids 字段」在入口分叉成两种输入形状。
@@ -63,22 +62,21 @@ func (s *couponSpy) DeleteCoupons(_ context.Context, req *orderdto.CouponBulkDel
 //
 // 成功与失败都必须接上：只接失败出口时，成功分支会因为「成功出口未装配」
 // 退化成 500，测试会把接线缺失误报成业务失败。
-func couponWriteEngine(spy *couponSpy) *gin.Engine {
-	gin.SetMode(gin.TestMode)
+func couponWriteEngine(spy *couponSpy) *web.Router {
 	h := NewHandle(spy)
-	r := gin.New()
-	r.Use(pageview.FailureMiddleware(func(c *gin.Context, status int, _ string, _ error) {
-		c.Status(status)
+	r := web.New(nil)
+	r.Use(pageview.FailureMiddleware(func(c *web.Ctx, status int, _ string, _ error) {
+		c.WriteHeader(status)
 	}))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	// 整行保存成功会渲染带导航链接的片段，需要 HTML 渲染器。
-	r.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	r.POST("/api/order/coupon/update", pageview.HTMLFragment, h.UpdateCoupon)
 	r.POST("/api/order/coupon/delete", pageview.HTMLFragment, h.DeleteCoupon)
 	return r
 }
 
-func postCouponForm(r *gin.Engine, path string, form url.Values) *httptest.ResponseRecorder {
+func postCouponForm(r *web.Router, path string, form url.Values) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

@@ -6,10 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	productenums "go_wp/internal/module/product/enums"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 )
 
 // 两个主错误 key 的短语固定在本用例，同时校验迁移 seed 与之一致：
@@ -56,11 +55,10 @@ func TestProductBlockedErrorsRenderBothLanguages(t *testing.T) {
 	}
 	loadFeatureWords(t, f.db)
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	for key := range productBlockedErrorWording {
 		k := key
-		engine.GET("/blocked/"+k, func(c *gin.Context) {
+		engine.GET("/blocked/"+k, func(c *web.Ctx) {
 			response.ErrorStatusAuto(c, "product-blocked-words", productenums.Err(k))
 		})
 	}

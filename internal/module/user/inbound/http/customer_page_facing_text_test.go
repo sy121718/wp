@@ -2,6 +2,7 @@ package userhttp
 
 import (
 	"errors"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,8 +11,8 @@ import (
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/i18n"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 )
 
 var customerFacingInjectedEntries = map[string]map[string]string{
@@ -20,13 +21,12 @@ var customerFacingInjectedEntries = map[string]map[string]string{
 	response.InternalKey:               {"zh-CN": "系统内部错误，请稍后重试", "en-US": "EN-INTERNAL"},
 }
 
-func customerFacingLangCtx(t *testing.T, lang string) *gin.Context {
+func customerFacingLangCtx(t *testing.T, lang string) *web.Ctx {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/customers", nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/customers", nil))
 	if lang != "" {
-		c.Request.Header.Set("Accept-Language", lang)
+		c.Request().Header.Set("Accept-Language", lang)
 	}
 	return c
 }

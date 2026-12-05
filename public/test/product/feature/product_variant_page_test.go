@@ -8,18 +8,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/adminctx"
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
-func grantProductPerms(engine *gin.Engine) {
-	engine.Use(func(c *gin.Context) {
+func grantProductPerms(engine *web.Router) {
+	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"product:create": true, "product:update": true,
 			"product:variant_create": true, "product:variant_generate": true,
@@ -38,17 +37,16 @@ func grantProductPerms(engine *gin.Engine) {
 	})
 }
 
-func newVariantPageEngine(t *testing.T) (*gin.Engine, *attrFixture) {
+func newVariantPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	t.Helper()
 	f := newAttrFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	grantProductPerms(engine)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), handle.ProductsPage)
 
@@ -58,7 +56,7 @@ func newVariantPageEngine(t *testing.T) (*gin.Engine, *attrFixture) {
 	return engine, f
 }
 
-func getProductsPage(engine *gin.Engine, projectID string) string {
+func getProductsPage(engine *web.Router, projectID string) string {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/products?project="+projectID, nil)
 	engine.ServeHTTP(rec, req)
@@ -69,7 +67,7 @@ func editLocation(projectID, productID string) string {
 	return "/admin/products/edit?project=" + projectID + "&amp;product=" + productID
 }
 
-func getProductEditPage(engine *gin.Engine, projectID, productID string) string {
+func getProductEditPage(engine *web.Router, projectID, productID string) string {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/products/edit?project="+projectID+"&product="+productID, nil)
 	engine.ServeHTTP(rec, req)
@@ -90,7 +88,7 @@ func assertEditRedirect(t *testing.T, loc, projectID, productID string) {
 	}
 }
 
-func getProductDetailPage(engine *gin.Engine, projectID, productID string) string {
+func getProductDetailPage(engine *web.Router, projectID, productID string) string {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/products/detail?project="+projectID+"&product="+productID, nil)
 	engine.ServeHTTP(rec, req)

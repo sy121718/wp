@@ -6,8 +6,6 @@ package routers
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
@@ -18,6 +16,7 @@ import (
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // buildPlatform 装配与业务无关的平台面：/static、/storage、站点静态面、
@@ -28,19 +27,19 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 	router := a.router
 
 	// 请求事实由应用装配提供：框架的错误日志只问「这次请求的主体是谁」。
-	text.SetRequestUserID(func(c *gin.Context) int64 {
+	text.SetRequestUserID(func(c *web.Ctx) int64 {
 		return int64(builtin.CurrentUserID(c))
 	})
 
-	router.HTMLRender = templates.NewJetHTMLRender("internal/templates", gin.Mode() != gin.ReleaseMode)
+	router.SetRenderer(templates.NewJetHTMLRender("internal/templates", mw.DevMode()))
 
 	// 每个请求注入独立的记忆化工作单元，供 reqscope.Once / OnceFor 消除同请求重复查库。
 	router.Use(reqscope.Middleware())
 	// 直接 c.HTML 与共享视图出口使用同一套请求取词与缓冲失败接线。
-	router.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) {
+	router.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
 		view.FailScene(c, "template", err)
 	}))
-	router.Use(func(c *gin.Context) {
+	router.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
 	})
@@ -64,8 +63,8 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 	).StaticFS("/", staticFS)
 
 	storage := router.Group("/storage",
-		func(c *gin.Context) {
-			c.Header("X-Content-Type-Options", "nosniff")
+		func(c *web.Ctx) {
+			c.SetHeader("X-Content-Type-Options", "nosniff")
 			c.Next()
 		},
 		builtin.StorageCacheMiddleware(),
@@ -74,18 +73,18 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 
 	setupStaticFace(router)
 
-	router.GET("/livez", func(c *gin.Context) {
+	router.GET("/livez", func(c *web.Ctx) {
 		c.JSON(http.StatusOK, response.Response{
 			Code:    http.StatusOK,
 			Message: "ok",
-			Data:    gin.H{"status": "alive"},
+			Data:    map[string]any{"status": "alive"},
 		})
 	})
 
-	router.GET("/readyz", func(c *gin.Context) {
-		data := gin.H{
+	router.GET("/readyz", func(c *web.Ctx) {
+		data := map[string]any{
 			"status":          "ready",
-			"pendingReceipts": a.backlog.Snapshot(c.Request.Context()),
+			"pendingReceipts": a.backlog.Snapshot(c.Request().Context()),
 		}
 		if !a.dbReady {
 			data["status"] = "not_ready"

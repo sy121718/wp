@@ -1,16 +1,16 @@
 package response
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func newLangCtx(cookie, query, acceptLang string) *gin.Context {
-	gin.SetMode(gin.TestMode)
+func newLangCtx(cookie, query, acceptLang string) *web.Ctx {
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	if acceptLang != "" {
@@ -25,8 +25,8 @@ func newLangCtx(cookie, query, acceptLang string) *gin.Context {
 		req.URL.RawQuery = q.Encode()
 	}
 
-	c, _ := gin.CreateTestContext(nil)
-	c.Request = req
+	c := webtest.Context(nil, nil)
+	c.SetRequest(req)
 	return c
 }
 
@@ -66,8 +66,8 @@ func TestRequestLanguageEmptyCookieFallsThrough(t *testing.T) {
 	req.Header.Set("Accept-Language", "zh-CN")
 	req.AddCookie(&http.Cookie{Name: LangCookieName, Value: ""})
 
-	c, _ := gin.CreateTestContext(nil)
-	c.Request = req
+	c := webtest.Context(nil, nil)
+	c.SetRequest(req)
 
 	if got := requestLanguage(c); got != "en-US" {
 		t.Fatalf("空 Cookie 应降级到 query，got %q", got)
@@ -123,10 +123,9 @@ func TestTranslateUnknownKeyFallback(t *testing.T) {
 }
 
 func TestSetLangCookieAttributes(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 
 	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
+	c := webtest.Context(nil, w)
 	SetLangCookie(c, "en-US")
 
 	raw := w.Header().Get("Set-Cookie")

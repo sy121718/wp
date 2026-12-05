@@ -12,7 +12,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type (
@@ -56,10 +56,10 @@ func With(ctx context.Context) context.Context {
 	return context.WithValue(ctx, unitKey{}, &unit{})
 }
 
-// Middleware 为每个 Gin HTTP 请求注入独立的记忆化工作单元。
-func Middleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		c.Request = c.Request.WithContext(With(c.Request.Context()))
+// Middleware 为每个 HTTP 请求注入独立的记忆化工作单元。
+func Middleware() web.Middleware {
+	return func(c *web.Ctx) {
+		c.SetRequest(c.Request().WithContext(With(c.Request().Context())))
 		c.Next()
 	}
 }

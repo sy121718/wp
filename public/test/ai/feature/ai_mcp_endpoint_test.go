@@ -9,14 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	aidto "go_wp/internal/module/ai/dto"
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	aiservice "go_wp/internal/module/ai/service"
 	orderenums "go_wp/internal/module/order/enums"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/mcp"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -34,12 +33,12 @@ func echoTool() mcp.Tool {
 		})
 }
 
-func newMCPEngine(t *testing.T, scopes []string, accountAllowed func(string) bool) (*gin.Engine, string) {
+func newMCPEngine(t *testing.T, scopes []string, accountAllowed func(string) bool) (*web.Router, string) {
 	t.Helper()
 	return newMCPEngineCfg(t, scopes, accountAllowed, stubMCPConfig{enabled: true})
 }
 
-func newMCPEngineCfg(t *testing.T, scopes []string, accountAllowed func(string) bool, cfg sysconfigcontract.ConfigReader) (*gin.Engine, string) {
+func newMCPEngineCfg(t *testing.T, scopes []string, accountAllowed func(string) bool, cfg sysconfigcontract.ConfigReader) (*web.Router, string) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 
@@ -63,13 +62,12 @@ func newMCPEngineCfg(t *testing.T, scopes []string, accountAllowed func(string) 
 			return accountAllowed(perm), nil
 		}, cfg)
 
-	gin.SetMode(gin.TestMode)
-	e := gin.New()
+	e := web.New(nil)
 	e.POST("/mcp", endpoint.Handle)
 	return e, created.Token
 }
 
-func rpcCall(t *testing.T, e *gin.Engine, token, body string) (int, map[string]any) {
+func rpcCall(t *testing.T, e *web.Router, token, body string) (int, map[string]any) {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
@@ -293,7 +291,7 @@ func (s stubMCPConfig) GetGroup(_ context.Context, key string) (*sysconfigcontra
 	}, nil
 }
 
-func newMCPEngineNoConfig(t *testing.T, scopes []string, accountAllowed func(string) bool) (*gin.Engine, string) {
+func newMCPEngineNoConfig(t *testing.T, scopes []string, accountAllowed func(string) bool) (*web.Router, string) {
 	t.Helper()
 	return newMCPEngineCfg(t, scopes, accountAllowed, nil)
 }
@@ -317,7 +315,7 @@ func TestMCPEndpointClosedWhenConfigFails(t *testing.T) {
 	}
 }
 
-func closedByDefault(t *testing.T, e *gin.Engine, token string) bool {
+func closedByDefault(t *testing.T, e *web.Router, token string) bool {
 	t.Helper()
 	code, _ := rpcCall(t, e, token, `{"jsonrpc":"2.0","id":1,"method":"initialize"}`)
 	if code != http.StatusNotFound {

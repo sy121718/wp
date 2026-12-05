@@ -24,7 +24,7 @@ func TestRetireInstanceKeepsHistoryAndReplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entity, err := f.content.Create(ctx, &contentdto.CreateReq{ProjectID: f.projectID,EntityType: "article", Slug: "retire-history", Data: map[string]any{"title": "保留历史"}})
+	entity, err := f.content.Create(ctx, &contentdto.CreateReq{ProjectID: f.projectID, EntityType: "article", Slug: "retire-history", Data: map[string]any{"title": "保留历史"}})
 	if err != nil {
 		t.Fatal(err)
 	}

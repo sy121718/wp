@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -21,6 +19,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // ReturnListPageTemplate 是退货列表页模板。
@@ -53,8 +52,8 @@ func statusLabelFacts(values []string, resolve func(string) (string, string)) ma
 }
 
 // ReturnsPage 渲染退货列表页。
-func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *returnPageHandle) ReturnsPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[orderdto.ReturnPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
@@ -129,7 +128,7 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 	pageview.RenderPage(c, ReturnListPageTemplate, view)
 }
 
-func (h *returnPageHandle) loadReturnsPageData(ctx context.Context, c *gin.Context, selected string,
+func (h *returnPageHandle) loadReturnsPageData(ctx context.Context, c *web.Ctx, selected string,
 	filter orderdto.ReturnPageFilter, page, limit int, loadErrText string) (
 	returns []*orderdto.ReturnResp, counts map[string]int64, total int64, curPage, curLimit int, errText string) {
 	counts = countsFilled(nil, returnStatusValues)
@@ -224,7 +223,7 @@ func countsAll(counts map[string]int64) int64 {
 	return all
 }
 
-func orderStatusLabelFunc(c *gin.Context) func(string) string {
+func orderStatusLabelFunc(c *web.Ctx) func(string) string {
 	tr := orderTr(c)
 	return func(status string) string {
 		key, fallback := orderenums.OrderStatusLabel(status)
@@ -259,14 +258,14 @@ var returnFacingExtras = []string{
 	orderenums.ErrReturnNotFound,
 }
 
-func returnFacingError(c *gin.Context, err error) string {
+func returnFacingError(c *web.Ctx, err error) string {
 	if err == nil {
 		return ""
 	}
 	if key := returnFacingText(err.Error()); key != "" {
 		return response.MsgText(c, facing.Msg{Key: key, Fallback: key})
 	}
-	logger.Scene("order-return").With("path", c.Request.URL.Path).Error(err, "退货页读取失败")
+	logger.Scene("order-return").With("path", c.Request().URL.Path).Error(err, "退货页读取失败")
 	return response.InternalText(c)
 }
 
@@ -297,8 +296,8 @@ func toReturnWarehouses(in []ordercontract.ReturnWarehouse) []orderdto.ReturnWar
 // ------------------------------------------------------------ 退货审核写端点
 
 // ApproveReturn 通过退货申请（HTML 片段出口）。
-func (h *Handle) ApproveReturn(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) ApproveReturn(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	if orderBulkFormIDs(c) != nil {
 		h.returnBulkApprove(c)
 		return
@@ -320,7 +319,7 @@ func (h *Handle) ApproveReturn(c *gin.Context) {
 		TransactionID: form.TransactionID,
 	}
 	applyReturnOperator(c, req)
-	if _, err := h.svc.ApproveReturn(c.Request.Context(), req); err != nil {
+	if _, err := h.svc.ApproveReturn(c.Request().Context(), req); err != nil {
 		orderWriteFail(c, err)
 		return
 	}
@@ -328,8 +327,8 @@ func (h *Handle) ApproveReturn(c *gin.Context) {
 }
 
 // RejectReturn 驳回退货申请（HTML 片段出口）。
-func (h *Handle) RejectReturn(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) RejectReturn(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	if orderBulkFormIDs(c) != nil {
 		h.returnBulkReject(c)
 		return
@@ -345,7 +344,7 @@ func (h *Handle) RejectReturn(c *gin.Context) {
 	}
 	req := &orderdto.ReturnReviewReq{ReturnID: form.ReturnID, Remark: form.Remark}
 	applyReturnOperator(c, req)
-	if _, err := h.svc.RejectReturn(c.Request.Context(), req); err != nil {
+	if _, err := h.svc.RejectReturn(c.Request().Context(), req); err != nil {
 		orderWriteFail(c, err)
 		return
 	}
@@ -353,15 +352,15 @@ func (h *Handle) RejectReturn(c *gin.Context) {
 }
 
 // ReceiveReturn 退货收货（HTML 片段出口）。
-func (h *Handle) ReceiveReturn(c *gin.Context) {
+func (h *Handle) ReceiveReturn(c *web.Ctx) {
 	orderBulkWrite.RunForm[orderdto.ReturnReceiveForm, *orderdto.ReturnResp](c,
 		func(ctx context.Context, form *orderdto.ReturnReceiveForm) (*orderdto.ReturnResp, error) {
 			id, name := operatorFromContext(c)
 			return h.svc.ReceiveReturn(ctx, &orderdto.ReturnReceiveReq{ReturnID: form.ReturnID, WarehouseID: form.WarehouseID, Remark: form.Remark, TransactionID: form.TransactionID, Original: form.Original, OperatorID: id, OperatorName: name, OperatorType: "admin"})
-		}, func(c *gin.Context, _ *orderdto.ReturnResp) { orderWriteOK(c, "ordRetReceived") })
+		}, func(c *web.Ctx, _ *orderdto.ReturnResp) { orderWriteOK(c, "ordRetReceived") })
 }
 
-func applyReturnOperator(c *gin.Context, req *orderdto.ReturnReviewReq) {
+func applyReturnOperator(c *web.Ctx, req *orderdto.ReturnReviewReq) {
 	id, name := operatorFromContext(c)
 	req.OperatorType = "admin"
 	req.OperatorID = id
@@ -369,13 +368,13 @@ func applyReturnOperator(c *gin.Context, req *orderdto.ReturnReviewReq) {
 }
 
 // ListReturns 列出退货单（JSON 数据出口）。
-func (h *Handle) ListReturns(c *gin.Context) {
+func (h *Handle) ListReturns(c *web.Ctx) {
 	req, err := binding.ParseQuery[orderdto.ReturnListReq](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
 		return
 	}
-	res, err := h.svc.ListReturns(c.Request.Context(), req)
+	res, err := h.svc.ListReturns(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
@@ -384,7 +383,7 @@ func (h *Handle) ListReturns(c *gin.Context) {
 }
 
 // GetReturn 取一条退货单（JSON 数据出口）。
-func (h *Handle) GetReturn(c *gin.Context) {
+func (h *Handle) GetReturn(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.ReturnGetQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
@@ -395,7 +394,7 @@ func (h *Handle) GetReturn(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, "order", facing.New(orderenums.ErrInvalidParam))
 		return
 	}
-	res, gerr := h.svc.GetReturn(c.Request.Context(), id)
+	res, gerr := h.svc.GetReturn(c.Request().Context(), id)
 	if gerr != nil {
 		if msg := orderFacingText(gerr.Error()); msg != "" {
 			pageview.FailStatus(c, http.StatusBadRequest, "order", facing.New(msg))
@@ -408,15 +407,15 @@ func (h *Handle) GetReturn(c *gin.Context) {
 }
 
 // returnBulkApprove 是勾选多条退货的批量通过。
-func (h *Handle) returnBulkApprove(c *gin.Context) {
+func (h *Handle) returnBulkApprove(c *web.Ctx) {
 	orderBulkWrite.RunFormErr[orderdto.ReturnReviewForm](c,
 		func(ctx context.Context, form *orderdto.ReturnReviewForm) error {
 			return h.approveReturnBatch(c, ctx, form)
 		},
-		func(c *gin.Context) { pageview.Success(c) })
+		func(c *web.Ctx) { pageview.Success(c) })
 }
 
-func (h *Handle) approveReturnBatch(c *gin.Context, ctx context.Context, form *orderdto.ReturnReviewForm) error {
+func (h *Handle) approveReturnBatch(c *web.Ctx, ctx context.Context, form *orderdto.ReturnReviewForm) error {
 	ids, ok := orderNormalizeBulkIDs(c, form.ReturnIDs)
 	if !ok {
 		return response.ErrHandled
@@ -431,22 +430,22 @@ func (h *Handle) approveReturnBatch(c *gin.Context, ctx context.Context, form *o
 	return nil
 }
 
-func returnApproveReqs(c *gin.Context, form *orderdto.ReturnReviewForm,
+func returnApproveReqs(c *web.Ctx, form *orderdto.ReturnReviewForm,
 	ids []string) ([]*orderdto.ReturnReviewReq, bool) {
 	operatorID, operatorName := operatorFromContext(c)
 	return returnReviewReqs(ids, form.Remark, operatorID, operatorName), true
 }
 
 // returnBulkReject 是勾选多条退货的批量驳回：备注即驳回原因，必填。
-func (h *Handle) returnBulkReject(c *gin.Context) {
+func (h *Handle) returnBulkReject(c *web.Ctx) {
 	orderBulkWrite.RunFormErr[orderdto.ReturnReviewForm](c,
 		func(ctx context.Context, form *orderdto.ReturnReviewForm) error {
 			return h.rejectReturnBatch(c, ctx, form)
 		},
-		func(c *gin.Context) { pageview.Success(c) })
+		func(c *web.Ctx) { pageview.Success(c) })
 }
 
-func (h *Handle) rejectReturnBatch(c *gin.Context, ctx context.Context, form *orderdto.ReturnReviewForm) error {
+func (h *Handle) rejectReturnBatch(c *web.Ctx, ctx context.Context, form *orderdto.ReturnReviewForm) error {
 	ids, ok := orderNormalizeBulkIDs(c, form.ReturnIDs)
 	if !ok {
 		return response.ErrHandled
@@ -461,7 +460,7 @@ func (h *Handle) rejectReturnBatch(c *gin.Context, ctx context.Context, form *or
 	return nil
 }
 
-func returnRejectReqs(c *gin.Context, form *orderdto.ReturnReviewForm,
+func returnRejectReqs(c *web.Ctx, form *orderdto.ReturnReviewForm,
 	ids []string) ([]*orderdto.ReturnReviewReq, bool) {
 	remark := strings.TrimSpace(form.Remark)
 	if remark == "" {

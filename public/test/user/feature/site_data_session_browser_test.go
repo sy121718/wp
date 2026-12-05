@@ -9,10 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/view/ui"
+	"go_wp/pkg/web"
 )
 
 // TestSiteDataInitialSessionBrowser 在全新浏览器中用真实访客守卫和 HTMX 提交，只控制测试读取的完成顺序。
@@ -22,8 +21,8 @@ func TestSiteDataInitialSessionBrowser(t *testing.T) {
 	}
 	engine := newUserHTTPEnv(t).router
 	engine.StaticFS("/assets", http.FS(ui.AssetsFS()))
-	engine.GET("/", func(c *gin.Context) {
-		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(`<!doctype html><meta charset="utf-8">
+	engine.GET("/", func(c *web.Ctx) {
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<!doctype html><meta charset="utf-8">
 <script defer src="/assets/js/ui/htmx.min.js"></script><script defer src="/assets/js/ui/wp-htmx.js"></script><script defer src="/assets/js/ui/site-data.js"></script>
 <div data-site-view="visitorSession" data-site-read="/api/site/cart"></div><div data-site-view="visitorSession" data-site-read="/api/site/orders"></div>
 <div data-site-view="visitorSession" data-site-read="/api/site/user/session"></div>
@@ -32,7 +31,7 @@ func TestSiteDataInitialSessionBrowser(t *testing.T) {
 	})
 	// 两个测试读端点均使用生产访客 CSRF；不需要购物车、订单数据或已有账号。
 	for _, path := range []string{"/api/site/cart", "/api/site/orders"} {
-		engine.GET(path, userhttp.VisitorCSRFMiddleware(), func(c *gin.Context) { c.JSON(200, gin.H{"code": 200, "data": gin.H{}}) })
+		engine.GET(path, userhttp.VisitorCSRFMiddleware(), func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "data": map[string]any{}}) })
 	}
 	session, reads := make(chan struct{}), make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

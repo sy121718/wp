@@ -8,8 +8,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
@@ -23,6 +21,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pathkit"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -69,7 +68,7 @@ func NewSiteSettingsAdminHandle(projects projectcontract.ProjectService, pages P
 	return &siteSettingsAdminHandle{projects: projects, pages: pages, dict: dict}
 }
 
-func (h *siteSettingsAdminHandle) SiteSettings(c *gin.Context) {
+func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) {
 	query, err := binding.ParseQuery[projectdto.SiteSettingsQuery](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
@@ -79,9 +78,9 @@ func (h *siteSettingsAdminHandle) SiteSettings(c *gin.Context) {
 	pageview.RenderPage(c, SiteSettingsPageTemplate, data)
 }
 
-func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *gin.Context, selected string) *projectdto.SiteSettingsPageResp {
+func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *web.Ctx, selected string) *projectdto.SiteSettingsPageResp {
 	data := &projectdto.SiteSettingsPageResp{Title: siteSettingsMsgTitle}
-	projects, err := h.projects.List(c.Request.Context())
+	projects, err := h.projects.List(c.Request().Context())
 	if err != nil {
 
 		data.Err = projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err)
@@ -91,7 +90,7 @@ func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *gin.Context, selected
 	data.Selected = projectcontract.PickSelected(selected, projects)
 
 	if h.dict != nil {
-		if opts, derr := h.dict.ListDictOptions(c.Request.Context(), "language"); derr == nil {
+		if opts, derr := h.dict.ListDictOptions(c.Request().Context(), "language"); derr == nil {
 			data.LangOptions = opts
 		}
 	}
@@ -101,8 +100,8 @@ func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *gin.Context, selected
 	return data
 }
 
-func (h *siteSettingsAdminHandle) fillProjectSettings(c *gin.Context, data *projectdto.SiteSettingsPageResp) {
-	project, err := h.projects.Detail(c.Request.Context(), &projectcontract.DetailReq{ID: data.Selected})
+func (h *siteSettingsAdminHandle) fillProjectSettings(c *web.Ctx, data *projectdto.SiteSettingsPageResp) {
+	project, err := h.projects.Detail(c.Request().Context(), &projectcontract.DetailReq{ID: data.Selected})
 	if err != nil || project == nil {
 		logger.Scene("settings").With("project", data.Selected).Error(err, "读取站点工程失败")
 		return
@@ -173,7 +172,7 @@ func siteURLPatterns(values map[string]string) (map[string]string, error) {
 	return out, nil
 }
 
-func (h *siteSettingsAdminHandle) SaveSiteSettings(c *gin.Context) {
+func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 	form, err := binding.ParseForm[projectdto.SiteSettingsForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
@@ -184,7 +183,7 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *gin.Context) {
 
 	if projectID == "" {
 		projectJump(c, false, projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"),
-			backpath.FromRequest(c.Request.URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
+			backpath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
 		return
 	}
 	back := siteSettingsBack(c)
@@ -194,7 +193,7 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *gin.Context) {
 		return
 	}
 
-	project, err := h.projects.Detail(c.Request.Context(), &projectcontract.DetailReq{ID: projectID})
+	project, err := h.projects.Detail(c.Request().Context(), &projectcontract.DetailReq{ID: projectID})
 	if err != nil || project == nil {
 
 		if err != nil {
@@ -202,7 +201,7 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *gin.Context) {
 		}
 
 		projectJump(c, false, projectMsgOf(projectenums.ErrProjectNotFound, "站点工程不存在"),
-			backpath.FromRequest(c.Request.URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
+			backpath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
 		return
 	}
 
@@ -302,7 +301,7 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *gin.Context) {
 	}
 
 	settingsChanged := siteSettingsDiffer(project.Settings, settingsJSON)
-	if _, err := h.projects.Update(c.Request.Context(), &projectcontract.UpdateReq{
+	if _, err := h.projects.Update(c.Request().Context(), &projectcontract.UpdateReq{
 		ID: projectID, Name: name, Settings: settingsJSON,
 	}); err != nil {
 		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err),
@@ -310,7 +309,7 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *gin.Context) {
 		return
 	}
 
-	h.markPagesStaleForSiteSettingsChange(c.Request.Context(), projectID, settingsChanged)
+	h.markPagesStaleForSiteSettingsChange(c.Request().Context(), projectID, settingsChanged)
 	projectJump(c, true, siteSettingsSavedMsg, back, siteSettingsBackMsg)
 }
 
@@ -427,11 +426,11 @@ func mergeSiteSettings(raw json.RawMessage, fields projectcontract.SiteSettings)
 	return json.Marshal(obj)
 }
 
-func (h *siteSettingsAdminHandle) localeRowsOf(c *gin.Context, projectID string) []projectdto.LocaleRowResp {
+func (h *siteSettingsAdminHandle) localeRowsOf(c *web.Ctx, projectID string) []projectdto.LocaleRowResp {
 	if h.projects == nil || strings.TrimSpace(projectID) == "" {
 		return nil
 	}
-	rows, err := h.projects.ListLocales(c.Request.Context(), projectID)
+	rows, err := h.projects.ListLocales(c.Request().Context(), projectID)
 	if err != nil {
 		logger.Scene("settings").With("project", projectID).Error(err, "读取语言清单失败")
 		return nil
@@ -470,7 +469,7 @@ func parseLocaleRows(form *projectdto.LocalesForm) []projectdto.LocaleRowResp {
 	return rows
 }
 
-func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *gin.Context) {
+func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *web.Ctx) {
 	form, err := binding.ParseForm[projectdto.LocalesForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
@@ -501,7 +500,7 @@ func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *gin.Context) {
 	pageview.RenderBare(c, LocaleRowsFragmentTemplate, &projectdto.LocaleRowsView{Locales: rows})
 }
 
-func (h *siteSettingsAdminHandle) SaveSiteLocales(c *gin.Context) {
+func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) {
 	form, err := binding.ParseForm[projectdto.LocalesForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
@@ -510,12 +509,12 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *gin.Context) {
 	projectID := strings.TrimSpace(form.ProjectID)
 	if projectID == "" {
 		projectJump(c, false, projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"),
-			backpath.FromRequest(c.Request.URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
+			backpath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
 		return
 	}
 	back := siteSettingsBack(c)
 
-	before, err := h.projects.ListLocales(c.Request.Context(), projectID)
+	before, err := h.projects.ListLocales(c.Request().Context(), projectID)
 	if err != nil {
 		logger.Scene("settings").With("project", projectID).Error(err, "读取语言清单失败，按已变更处理")
 	}
@@ -539,7 +538,7 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *gin.Context) {
 			return
 		}
 
-		current, cerr := h.projects.SiteLangURLMode(c.Request.Context(), projectID)
+		current, cerr := h.projects.SiteLangURLMode(c.Request().Context(), projectID)
 		if cerr != nil {
 
 			logger.Scene("settings").With("project", projectID).
@@ -552,13 +551,13 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *gin.Context) {
 		if mode != i18n.SiteLangURLMode(strings.TrimSpace(current)) {
 			modeChanged = true
 		}
-		if err := h.saveLangURLMode(c.Request.Context(), projectID, mode); err != nil {
+		if err := h.saveLangURLMode(c.Request().Context(), projectID, mode); err != nil {
 			projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err),
 				back, siteSettingsBackMsg)
 			return
 		}
 	}
-	after, err := h.projects.SaveLocales(c.Request.Context(), req)
+	after, err := h.projects.SaveLocales(c.Request().Context(), req)
 	if err != nil {
 
 		logger.Scene("settings").With("project", projectID).Error(err, "保存语言清单失败")
@@ -568,11 +567,11 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *gin.Context) {
 		pageview.RenderPage(c, SiteSettingsPageTemplate, data)
 		return
 	}
-	h.markPagesStaleForLocaleChange(c.Request.Context(), projectID, before, after)
+	h.markPagesStaleForLocaleChange(c.Request().Context(), projectID, before, after)
 	if modeChanged {
 
 		if h.pages != nil {
-			if serr := h.pages.MarkStaleForI18n(c.Request.Context()); serr != nil {
+			if serr := h.pages.MarkStaleForI18n(c.Request().Context()); serr != nil {
 				logger.Scene("settings").With("project", projectID).Error(serr, "语言 URL 方案变更后标记全站待重建失败")
 			}
 		}
@@ -634,8 +633,8 @@ func localesEqual(a, b []projectdto.LocaleResp) bool {
 	return true
 }
 
-func siteSettingsBack(c *gin.Context) string {
-	return backpath.FromRequest(c.Request.URL.Query(), "/admin/settings", "/admin", "project", siteSettingsBackKeys...)
+func siteSettingsBack(c *web.Ctx) string {
+	return backpath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project", siteSettingsBackKeys...)
 }
 
 var siteSettingsBackKeys = []string{"project"}

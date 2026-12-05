@@ -13,7 +13,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	"go_wp/pkg/i18n"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func withDefaultPlainFeature(t *testing.T) {
@@ -39,7 +39,6 @@ func stubGlobalSiteLangURLMode(t *testing.T, mode i18n.SiteLangURLMode) {
 }
 
 func TestPageBilingualSiteOnline(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
 	withDefaultPlainFeature(t)
@@ -162,7 +161,7 @@ func TestPageBilingualSiteOnline(t *testing.T) {
 		t.Logf("激活链接: %s -> %s", link, target)
 	}
 
-	router := gin.New()
+	router := web.New(nil)
 	router.StaticFS("/site", http.Dir(filepath.Join(root, "public", "active")))
 	for _, rel := range []string{"about", "en/about"} {
 		rec := httptest.NewRecorder()

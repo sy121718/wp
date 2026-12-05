@@ -16,25 +16,25 @@
     <section class="grid-cards">
         <div class="card card-body">
             <p class="page-sub">{{ t("poOvSpend", "本期采购额（主币种）") }}</p>
-            <p class="stat-value">{{ money(st.PeriodPurchaseBase) }}</p>
+            <p class="stat-value">{{ fixed(st.PeriodPurchaseBase, 2) }}</p>
         </div>
         <div class="card card-body">
             <p class="page-sub">{{ t("payableTotal", "应付余额") }}</p>
-            <p class="stat-value">{{ money(st.PayableTotal) }}</p>
+            <p class="stat-value">{{ fixed(st.PayableTotal, 2) }}</p>
         </div>
         <div class="card card-body">
             <p class="page-sub">{{ t("payableDueSoon", "即将到期") }}</p>
-            <p class="stat-value">{{ money(st.DueSoon) }}</p>
+            <p class="stat-value">{{ fixed(st.DueSoon, 2) }}</p>
         </div>
         <div class="card card-body">
             <p class="page-sub">{{ t("payableOverdue", "已逾期") }}</p>
-            <p class="stat-value">{{ money(st.Overdue) }}</p>
+            <p class="stat-value">{{ fixed(st.Overdue, 2) }}</p>
         </div>
     </section>
     <section class="card card-body">
         <h2 class="card-title">{{ t("payableBuckets", "逾期分档") }}</h2>
-        <p>{{ t("payableB30", "逾期 1–30 天") }}：{{ money(st.PayableOver30) }} · {{ t("payableB60", "逾期 31–60 天") }}：{{ money(st.PayableOver60) }} · {{ t("payableB90", "逾期 60 天以上") }}：{{ money(st.PayableOver90) }}</p>
-        <p class="page-sub">{{ t("poOvFx", "汇兑差异合计") }}：{{ money(st.FXDiffTotal) }}</p>
+        <p>{{ t("payableB30", "逾期 1–30 天") }}：{{ fixed(st.PayableOver30, 2) }} · {{ t("payableB60", "逾期 31–60 天") }}：{{ fixed(st.PayableOver60, 2) }} · {{ t("payableB90", "逾期 60 天以上") }}：{{ fixed(st.PayableOver90, 2) }}</p>
+        <p class="page-sub">{{ t("poOvFx", "汇兑差异合计") }}：{{ fixed(st.FXDiffTotal, 2) }}</p>
     </section>
     <section class="card card-body">
         <h2 class="card-title">{{ t("poOvSuppliers", "供应商采购占比") }}</h2>
@@ -48,7 +48,7 @@
                 {{range _, s := st.SupplierShares}}
                 <tr>
                     <td data-label="{{ t("supplier", "供应商") }}">{{ s.SupplierName }}</td>
-                    <td data-label="{{ t("billAmount", "金额") }}">{{ money(s.Amount) }}</td>
+                    <td data-label="{{ t("billAmount", "金额") }}">{{ fixed(s.Amount, 2) }}</td>
                     <td data-label="{{ t("ovColShare", "占比") }}">{{ fixed(s.SharePct, 1) }}%</td>
                 </tr>
                 {{end}}
@@ -69,9 +69,9 @@
                 {{range _, r := st.SKUPriceSpread}}
                 <tr>
                     <td data-label="{{ t("skuColCode", "SKU 编码") }}"><code>{{ r.SKUCode }}</code></td>
-                    <td data-label="{{ t("poOvMin", "最低价") }}">{{ money(r.MinPrice) }}</td>
-                    <td data-label="{{ t("poOvMax", "最高价") }}">{{ money(r.MaxPrice) }}</td>
-                    <td data-label="{{ t("poOvLast", "最近价") }}">{{ money(r.LastPrice) }}</td>
+                    <td data-label="{{ t("poOvMin", "最低价") }}">{{ fixed(r.MinPrice, 2) }}</td>
+                    <td data-label="{{ t("poOvMax", "最高价") }}">{{ fixed(r.MaxPrice, 2) }}</td>
+                    <td data-label="{{ t("poOvLast", "最近价") }}">{{ fixed(r.LastPrice, 2) }}</td>
                 </tr>
                 {{end}}
                 {{end}}

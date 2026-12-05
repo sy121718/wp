@@ -26,7 +26,7 @@ func TestPresentationActionDependencyImpactAndDeleteProtection(t *testing.T) {
 	}
 	create := func(slug, templateID string) string {
 		t.Helper()
-		entity, err := f.content.Create(ctx, &contentdto.CreateReq{ProjectID: f.projectID,EntityType: "article", Slug: slug, Data: map[string]any{"title": slug}})
+		entity, err := f.content.Create(ctx, &contentdto.CreateReq{ProjectID: f.projectID, EntityType: "article", Slug: slug, Data: map[string]any{"title": slug}})
 		if err != nil {
 			t.Fatal(err)
 		}

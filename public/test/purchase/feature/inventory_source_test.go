@@ -11,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/adminctx"
 	projectdto "go_wp/internal/module/project/dto"
 	purchasedto "go_wp/internal/module/purchase/dto"
@@ -21,6 +20,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 	"go_wp/public/schema"
 )
 
@@ -726,20 +726,19 @@ func TestSourcePermissionsAndMenuSeeded(t *testing.T) {
 	}
 }
 
-func newSourcePageEngine(t *testing.T) (*gin.Engine, *purchaseFixture) {
+func newSourcePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	t.Helper()
 	f := newPurchaseFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(templateRoot(), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"inventory:source_create": true, "inventory:source_update": true, "inventory:source_delete": true,
 		})
@@ -758,14 +757,13 @@ func newSourcePageEngine(t *testing.T) (*gin.Engine, *purchaseFixture) {
 	return engine, f
 }
 
-func newSourceAPIEngine(t *testing.T) (*gin.Engine, *purchaseFixture) {
+func newSourceAPIEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	t.Helper()
 	f := newPurchaseFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	handle := purchasehttp.NewHandle(f.purchase)
 	engine.GET("/api/inventory/source/list", handle.ListSources)
 	engine.GET("/api/inventory/source/get", handle.GetSource)
@@ -776,7 +774,7 @@ func newSourceAPIEngine(t *testing.T) (*gin.Engine, *purchaseFixture) {
 	return engine, f
 }
 
-func postSourceJSON(engine *gin.Engine, path string, body interface{}) *httptest.ResponseRecorder {
+func postSourceJSON(engine *web.Router, path string, body interface{}) *httptest.ResponseRecorder {
 	raw, err := json.Marshal(body)
 	if err != nil {
 		panic(err)

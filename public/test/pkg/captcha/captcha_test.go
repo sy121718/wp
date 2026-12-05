@@ -10,7 +10,7 @@ import (
 	"go_wp/pkg/captcha"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 const pngDataURLPrefix = "data:image/png;base64,"
@@ -50,8 +50,7 @@ func TestCaptchaVerifyWithInProcessGenerate(t *testing.T) {
 }
 
 func TestCaptchaHandleResponseNoPlaintextCode(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.GET("/api/captcha", captcha.HTTPServe)
 
 	recorder, err := support.SendRequest(engine, support.RequestOptions{

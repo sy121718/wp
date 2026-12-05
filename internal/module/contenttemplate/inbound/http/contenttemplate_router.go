@@ -3,7 +3,7 @@ package contenttemplatehttp
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/internal/appcore"
@@ -39,7 +39,7 @@ func setupContentTemplateRoutes(api *mw.RouteGroup, svc contenttemplatecontract.
 }
 
 // setupContentTemplatePages 挂内容模板后台页面；它只由 ContentTemplateModule.Setup 调用。
-func setupContentTemplatePages(adminPages *gin.RouterGroup,
+func setupContentTemplatePages(adminPages *web.Router,
 	templates contenttemplatecontract.ContentTemplateService,
 	projects projectcontract.ProjectLister, products productcontract.ProductService,
 	contents contentcontract.ContentService, assignables assignment.Directory, db *gorm.DB) {

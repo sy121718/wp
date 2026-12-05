@@ -102,7 +102,7 @@ func TestPresentationPublishCompileRunsOutsideInstanceLock(t *testing.T) {
 	f.createTemplate(t)
 
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
-		ProjectID: f.projectID,EntityType: "article", Slug: "perf01-lock-scope",
+		ProjectID: f.projectID, EntityType: "article", Slug: "perf01-lock-scope",
 		Data: map[string]any{"title": "锁覆盖范围", "excerpt": "摘要"},
 	})
 	if err != nil {

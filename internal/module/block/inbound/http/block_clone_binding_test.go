@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
+	"go_wp/pkg/web"
 )
 
 type cloneBindingBlocks struct {
@@ -24,7 +24,6 @@ func (s *cloneBindingBlocks) CloneAST(_ context.Context, req *blockdto.CloneReq)
 
 // TestBlockCloneJSONBinding 克隆是编辑器数据消费者，只绑定 JSON body。
 func TestBlockCloneJSONBinding(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	for _, tc := range []struct {
 		name, contentType, body string
 		status                  int
@@ -37,7 +36,7 @@ func TestBlockCloneJSONBinding(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &cloneBindingBlocks{}
 			h := &Handle{svc: svc}
-			router := gin.New()
+			router := web.New(nil)
 			router.POST("/clone", h.CloneAST)
 			req := httptest.NewRequest(http.MethodPost, "/clone?id=query", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", tc.contentType)

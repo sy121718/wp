@@ -9,8 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
@@ -18,6 +16,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type ctArticleCreateStub struct {
@@ -36,12 +35,11 @@ func (s *ctArticleCreateStub) Create(_ context.Context, req *contenttemplatedto.
 
 func postArticleTemplateCreate(t *testing.T, svc contenttemplatecontract.ContentTemplateService, form url.Values) (*httptest.ResponseRecorder, string) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	r.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	r := web.New(nil)
+	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	r.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	r.POST("/admin/content-templates/create-article", pageview.HTMLFragment, NewHandle(svc).CreateArticleTemplate)
 	req := httptest.NewRequest(http.MethodPost, "/admin/content-templates/create-article", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -129,12 +127,11 @@ func TestCreateTemplateSupportsAllCategories(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.entityType+"/"+tc.role, func(t *testing.T) {
 			stub := &ctArticleCreateStub{}
-			gin.SetMode(gin.TestMode)
-			r := gin.New()
-			r.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+			r := web.New(nil)
+			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 			r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 			r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-			r.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			r.POST("/admin/content-templates/create", pageview.HTMLFragment, NewHandle(stub).CreateTemplate)
 
 			form := url.Values{

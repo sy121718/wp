@@ -7,9 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/seo"
+	"go_wp/pkg/web"
 )
 
 func SiteFaceRel(prefix, fullPath string) (rel string, ok bool) {
@@ -25,14 +24,14 @@ func SiteFaceRel(prefix, fullPath string) (rel string, ok bool) {
 	return strings.TrimPrefix(fullPath, prefix), true
 }
 
-func SiteRedirectMiddleware(prefix string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		if target, ok := indexAliasRedirectOf(prefix, c.Request.URL.Path); ok {
+func SiteRedirectMiddleware(prefix string) web.Middleware {
+	return func(c *web.Ctx) {
+		if target, ok := indexAliasRedirectOf(prefix, c.Request().URL.Path); ok {
 			c.Redirect(http.StatusMovedPermanently, target)
 			c.Abort()
 			return
 		}
-		target, code, ok := redirectTargetOf(prefix, c.Request.URL.Path)
+		target, code, ok := redirectTargetOf(prefix, c.Request().URL.Path)
 		if !ok {
 			c.Next()
 			return

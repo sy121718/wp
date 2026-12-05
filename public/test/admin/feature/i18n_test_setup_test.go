@@ -3,13 +3,12 @@ package feature
 import (
 	"context"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 type i18nTestPageMarker interface {
@@ -18,7 +17,7 @@ type i18nTestPageMarker interface {
 }
 
 // setupI18nTestRoutes 只装配 i18n 模块的页面入口；页面与编辑抽屉由处理器自行渲染。
-func setupI18nTestRoutes(pages *gin.RouterGroup, dict sysconfigcontract.DictReader, marker i18nTestPageMarker) {
+func setupI18nTestRoutes(pages *web.Router, dict sysconfigcontract.DictReader, marker i18nTestPageMarker) {
 	if pages == nil {
 		return
 	}

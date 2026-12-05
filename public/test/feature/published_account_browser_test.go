@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 
 	mailmodel "go_wp/internal/module/mail/model"
@@ -49,7 +49,7 @@ func TestPublishedAccountBrowser(t *testing.T) {
 	t.Chdir(t.TempDir())
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath: cfg, GinMode: gin.ReleaseMode, InitComponents: true,
-		RouteRegistrar: func(e *gin.Engine) {
+		RouteRegistrar: func(e *web.Router) {
 			// 保留真实装配的路由、守卫、服务与模板，不启动投递和巡检等后台循环。
 			ctx, cancel := context.WithCancel(t.Context())
 			cancel()
@@ -138,7 +138,7 @@ func startAccountTestRedis(t *testing.T) {
 	t.Fatal("私有 Redis 未监听测试套接字；不回退到共享服务")
 }
 
-func publishAccountTestPage(t *testing.T, engine *gin.Engine, admin *support.AdminSession, projectID, path, kind, nodes string) (string, string) {
+func publishAccountTestPage(t *testing.T, engine *web.Router, admin *support.AdminSession, projectID, path, kind, nodes string) (string, string) {
 	t.Helper()
 	post := func(operation string, body any) *httptest.ResponseRecorder {
 		t.Helper()

@@ -20,7 +20,7 @@ import (
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // 这组用例守的是「渲染出来的表单 → 真实端点 → 业务落定」这条链：
@@ -123,18 +123,17 @@ func orderMustReadBody(t *testing.T, res *http.Response) string {
 }
 
 // orderChainEngine 装配真实页面与写端点：页面走生产渲染器，写端点声明 HTML 片段。
-func orderChainEngine(t *testing.T, listPage, detailPage gin.HandlerFunc, routes func(e *gin.Engine, h *orderhttp.Handle), h *orderhttp.Handle) (*httptest.Server, func()) {
+func orderChainEngine(t *testing.T, listPage, detailPage web.Middleware, routes func(e *web.Router, h *orderhttp.Handle), h *orderhttp.Handle) (*httptest.Server, func()) {
 	t.Helper()
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
-		GinMode:        gin.TestMode,
 		InitComponents: true,
-		RouteRegistrar: func(e *gin.Engine) {
-			e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+		RouteRegistrar: func(e *web.Router) {
+			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 			e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-			e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-			e.Use(func(c *gin.Context) {
+			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+			e.Use(func(c *web.Ctx) {
 				c.Set(adminctx.ButtonsKey, map[string]bool{"order.status": true, "order.cancel": true, "order.refund": true, "order.note": true})
 				c.Next()
 			})
@@ -174,7 +173,7 @@ func TestOrderWriteChainFromRenderedPage(t *testing.T) {
 
 	h := orderhttp.NewHandle(f.orders)
 	listPage := orderhttp.NewOrderPageHandle(f.orders, projects, nil)
-	server, stop := orderChainEngine(t, listPage.OrdersPage, listPage.OrderDetailPage, func(e *gin.Engine, h *orderhttp.Handle) {
+	server, stop := orderChainEngine(t, listPage.OrdersPage, listPage.OrderDetailPage, func(e *web.Router, h *orderhttp.Handle) {
 		e.POST("/api/order/status", pageview.HTMLFragment, h.ChangeStatus)
 		e.POST("/api/order/cancel", pageview.HTMLFragment, h.CancelOrder)
 	}, h)

@@ -13,11 +13,10 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestWorkbenchPreviewDraft(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	_, svc, projectID := newPageService(t)
 	ctx := context.Background()
 	initialDocument := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"heading-initial","type":"core.heading","props":{"text":"初始标题"}}]}`
@@ -37,7 +36,7 @@ func TestWorkbenchPreviewDraft(t *testing.T) {
 	}
 
 	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil), svc, nil, nil, nil, nil)
-	router := gin.New()
+	router := web.New(nil)
 	router.GET("/workbench/preview", handle.Preview)
 	router.POST("/workbench/preview", handle.PreviewDraft)
 
@@ -75,7 +74,6 @@ func TestWorkbenchPreviewDraft(t *testing.T) {
 }
 
 func TestWorkbenchPreviewDraftRejectsStaleVersion(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	_, svc, projectID := newPageService(t)
 	ctx := context.Background()
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
@@ -90,7 +88,7 @@ func TestWorkbenchPreviewDraftRejectsStaleVersion(t *testing.T) {
 	}
 
 	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil), svc, nil, nil, nil, nil)
-	router := gin.New()
+	router := web.New(nil)
 	router.POST("/workbench/preview", handle.PreviewDraft)
 	body := url.Values{
 		"id":              {created.ID},

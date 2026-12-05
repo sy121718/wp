@@ -9,14 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type scopeTransmitFixture struct {
@@ -24,7 +23,7 @@ type scopeTransmitFixture struct {
 	otherProject string
 }
 
-func newScopeTransmitEngine(t *testing.T) (*gin.Engine, *scopeTransmitFixture) {
+func newScopeTransmitEngine(t *testing.T) (*web.Router, *scopeTransmitFixture) {
 	t.Helper()
 	base := newVariantListFixture(t)
 	if base == nil {
@@ -47,10 +46,9 @@ func newScopeTransmitEngine(t *testing.T) (*gin.Engine, *scopeTransmitFixture) {
 		t.Fatalf("本文件的判据要求多工程夹具，实际 %d 个工程", len(projects))
 	}
 	f := &scopeTransmitFixture{variantListFixture: base, otherProject: other.ID}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
 	handle := producthttp.NewProductPageHandle(base.products, base.products, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products/detail", pageview.UseRenderer(pageview.RenderPage), handle.ProductDetailPage)

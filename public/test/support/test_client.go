@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type RequestOptions struct {
@@ -27,7 +27,7 @@ type StandardResponse struct {
 	Data    json.RawMessage `json:"data,omitempty"`
 }
 
-func SendRequest(engine *gin.Engine, options RequestOptions) (*httptest.ResponseRecorder, error) {
+func SendRequest(engine *web.Router, options RequestOptions) (*httptest.ResponseRecorder, error) {
 	if engine == nil {
 		return nil, fmt.Errorf("engine 不能为空")
 	}

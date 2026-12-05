@@ -1,13 +1,14 @@
 package orderdto
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	ginbinding "github.com/gin-gonic/gin/binding"
+	"go_wp/pkg/web"
 )
 
 // 本文件锁 AdminOrderCreateFormReq 的真实线上形状与装配语义：
@@ -17,12 +18,11 @@ import (
 // 不经过 pkg/binding 的兼容钩子。
 func bindAdminCreate(t *testing.T, vals url.Values) (*AdminOrderCreateFormReq, error) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	rec := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(rec)
-	c.Request = httptest.NewRequest(http.MethodPost, "/admin/orders/create", nil)
-	c.Request.PostForm = vals
-	c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	c := webtest.Context(nil, rec)
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/orders/create", nil))
+	c.Request().PostForm = vals
+	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	var form AdminOrderCreateFormReq
 	if err := c.ShouldBindWith(&form, ginbinding.FormPost); err != nil {
 		return &form, err

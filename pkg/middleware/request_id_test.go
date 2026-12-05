@@ -8,16 +8,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 
 	"go_wp/pkg/logger"
 )
 
-func newRequestIDRouter(t *testing.T) *gin.Engine {
+func newRequestIDRouter(t *testing.T) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
+	r := web.New(nil)
 	r.Use(RequestIDMiddleware())
 	return r
 }
@@ -30,11 +29,11 @@ func TestRequestIDIsConsistentWithinOneRequest(t *testing.T) {
 		respID    string
 		reqHeader string
 	)
-	r.GET("/probe", func(c *gin.Context) {
+	r.GET("/probe", func(c *web.Ctx) {
 		fromGin = RequestID(c)
-		fromCtx = RequestIDFromContext(c.Request.Context())
-		reqHeader = c.Request.Header.Get(HeaderRequestID)
-		c.Status(http.StatusNoContent)
+		fromCtx = RequestIDFromContext(c.Request().Context())
+		reqHeader = c.Request().Header.Get(HeaderRequestID)
+		c.WriteHeader(http.StatusNoContent)
 	})
 
 	rec := httptest.NewRecorder()
@@ -46,7 +45,7 @@ func TestRequestIDIsConsistentWithinOneRequest(t *testing.T) {
 	}
 
 	if fromGin != respID {
-		t.Errorf("gin.Context 里的 id 与响应头不一致：%q vs %q", fromGin, respID)
+		t.Errorf("web.Ctx 里的 id 与响应头不一致：%q vs %q", fromGin, respID)
 	}
 	if fromCtx != respID {
 		t.Errorf("request context 里的 id 与响应头不一致：%q vs %q —— 业务层日志会关联不上", fromCtx, respID)
@@ -61,7 +60,7 @@ func TestRequestIDIsConsistentWithinOneRequest(t *testing.T) {
 
 func TestRequestIDReusesUpstreamValue(t *testing.T) {
 	r := newRequestIDRouter(t)
-	r.GET("/probe", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	r.GET("/probe", func(c *web.Ctx) { c.WriteHeader(http.StatusNoContent) })
 
 	req := httptest.NewRequest(http.MethodGet, "/probe", nil)
 	req.Header.Set(HeaderRequestID, "gateway-abc.123:xyz")
@@ -75,7 +74,7 @@ func TestRequestIDReusesUpstreamValue(t *testing.T) {
 
 func TestRequestIDRejectsMaliciousUpstreamValue(t *testing.T) {
 	r := newRequestIDRouter(t)
-	r.GET("/probe", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	r.GET("/probe", func(c *web.Ctx) { c.WriteHeader(http.StatusNoContent) })
 
 	for _, bad := range []string{
 		"has space",
@@ -113,14 +112,13 @@ func TestRequestIDReachesLogLine(t *testing.T) {
 		_ = logger.Init(restore)
 	})
 
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
+	r := web.New(nil)
 	r.Use(RequestIDMiddleware())
 	r.Use(RequestLogCaptureMiddleware(true))
-	r.GET("/probe", func(c *gin.Context) {
+	r.GET("/probe", func(c *web.Ctx) {
 
-		logger.SceneCtx("probe", c.Request.Context()).Info("业务日志")
-		c.Status(http.StatusOK)
+		logger.SceneCtx("probe", c.Request().Context()).Info("业务日志")
+		c.WriteHeader(http.StatusOK)
 	})
 
 	req := httptest.NewRequest(http.MethodGet, "/probe", nil)

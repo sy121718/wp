@@ -5,10 +5,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	pubhttp "go_wp/internal/module/publication/inbound/http"
 	pubservice "go_wp/internal/module/publication/service"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -20,8 +19,7 @@ func TestPendingReceiptsEndpointReturnsRealData(t *testing.T) {
 	svc := pubservice.NewService(db)
 	h := pubhttp.PublicationPendingReceipts(svc)
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.GET("/api/publication/receipts/pending", h)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/publication/receipts/pending", nil))

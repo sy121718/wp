@@ -13,8 +13,8 @@ import (
 	producthttp "go_wp/internal/module/product/inbound/http"
 	json "go_wp/pkg/jsonx"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 )
 
 func TestPublicProductOptionsOnlyExposesEnabledFacts(t *testing.T) {
@@ -37,8 +37,7 @@ func TestPublicProductOptionsOnlyExposesEnabledFacts(t *testing.T) {
 	if _, err = f.products.UpdateVariant(ctx, &productdto.UpdateVariantReq{ID: product.Variants[1].ID, Enabled: &disabled}); err != nil {
 		t.Fatal(err)
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.GET("/api/site/product/options", producthttp.NewProductOptionsHandle(f.products).Get)
 	read := func(project, productID string, status int) *productdto.PublicProductOptionsResp {
 		t.Helper()

@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
@@ -16,6 +14,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // CommentsPageTemplate 是评论管理整页模板。
@@ -60,13 +59,13 @@ type commentsPageData struct {
 	Pagination pagination.Page
 }
 
-func (h *commentPageHandle) render(c *gin.Context, d *commentsPageData) {
+func (h *commentPageHandle) render(c *web.Ctx, d *commentsPageData) {
 	d.Pagination = paginationFacts(d.Total, d.Page, d.FilterValues)
 	pageview.RenderPage(c, CommentsPageTemplate, d)
 }
 
-func (h *commentPageHandle) CommentsPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *commentPageHandle) CommentsPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	req, err := binding.ParseQuery[commentdto.CommentsPageQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "comment")
@@ -116,8 +115,8 @@ func (h *commentPageHandle) fillCommentPageOptions(d *commentsPageData) {
 }
 
 // fillCommentPageRows 取本页评论行；失败只记 LoadErr 与空行，由页面降级渲染。
-func (h *commentPageHandle) fillCommentPageRows(c *gin.Context, d *commentsPageData) {
-	res, listErr := h.svc.AdminList(c.Request.Context(), &commentdto.AdminListReq{
+func (h *commentPageHandle) fillCommentPageRows(c *web.Ctx, d *commentsPageData) {
+	res, listErr := h.svc.AdminList(c.Request().Context(), &commentdto.AdminListReq{
 		ProjectID:  d.SelectedProject,
 		Status:     d.FilterStatus,
 		EntityType: d.FilterEntity,

@@ -7,13 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // themeSettingsFailPage 是保存失败的唯一出口，两个发起方各有一条受控响应。
@@ -26,16 +25,15 @@ import (
 //
 // 这条用例同时钉住三件事：视图键名、状态码、两条出口的形态。
 func TestThemeSettingsFailPageIsControlled4xx(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	// 生产在基础层挂请求取词作用域：失败页也要按请求语言取词。
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	// 与生产注册同形：路由声明片段出口，普通表单分支由 handler 自己重渲整页。
 	engine.POST("/admin/themes/settings/save",
 		pageview.HTMLFragment,
-		func(c *gin.Context) {
+		func(c *web.Ctx) {
 			// 与 SaveThemeSettings 的失败分支同形：用表单回显数据构造视图。
 			data := &themeSettingsData{ThemeSettingsPageResp: &projectdto.ThemeSettingsPageResp{
 				Title: "MsgThemeCfg", ThemeID: "t-1", ThemeName: "默认主题",

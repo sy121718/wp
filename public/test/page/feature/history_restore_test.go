@@ -14,7 +14,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pagehttp "go_wp/internal/module/page/inbound/http"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestHistoryRestoreOverwritesDraft(t *testing.T) {
@@ -43,9 +43,8 @@ func TestHistoryRestoreOverwritesDraft(t *testing.T) {
 	}
 	firstVersion := revs[len(revs)-1].Version
 
-	gin.SetMode(gin.TestMode)
 	handle := pagehttp.NewPagesAdminHandle(svc, nil, nil, nil)
-	router := gin.New()
+	router := web.New(nil)
 	router.POST("/workbench/history/restore", handle.HistoryRestore)
 	form := url.Values{"pageId": {created.ID}, "version": {fmt.Sprint(firstVersion)}}
 	recorder := httptest.NewRecorder()

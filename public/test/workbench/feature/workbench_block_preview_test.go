@@ -26,9 +26,8 @@ import (
 	"go_wp/pkg/casbin"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
+	"go_wp/pkg/web"
 
 	"go_wp/public/test/support"
 
@@ -85,12 +84,11 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 	if _, err := casbin.GetEnforcer().AddPolicy("810", "/api/block/update", "POST", "block:update"); err != nil {
 		t.Fatal(err)
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	group := engine.Group("")
-	group.Use(func(c *gin.Context) {
+	group.Use(func(c *web.Ctx) {
 		id, _ := strconv.ParseInt(c.GetHeader("X-Test-User"), 10, 64)
 		c.Set("user_id", id)
 		c.Next()

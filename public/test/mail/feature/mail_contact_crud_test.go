@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/adminctx"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailmodel "go_wp/internal/module/mail/model"
@@ -17,6 +16,7 @@ import (
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 var mailCrudLeakTokens = []string{
@@ -25,28 +25,27 @@ var mailCrudLeakTokens = []string{
 
 const mailCrudUserID = int64(987654311)
 
-func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[string]bool) *gin.Engine {
+func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[string]bool) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.Use(func(c *gin.Context) {
+	router := web.New(nil)
+	router.Use(func(c *web.Ctx) {
 		c.Set("user_id", mailCrudUserID)
 		c.Next()
-		for _, e := range c.Errors {
+		for _, e := range c.Errors() {
 			t.Logf("gin 渲染错误: %v", e.Err)
 		}
 	})
 	if perms != nil {
-		router.Use(func(c *gin.Context) {
+		router.Use(func(c *web.Ctx) {
 			c.Set(adminctx.PermSetKey, perms)
 			c.Set(adminctx.ButtonsKey, buttonsOf(perms))
 			c.Next()
 		})
 	}
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	page := mailhttp.NewMailPageHandle(svc)
 	router.GET("/admin/mail/contacts",
 		pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), page.MailContactsPage)
@@ -64,7 +63,7 @@ func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[
 	return router
 }
 
-func mailCrudPagePost(t *testing.T, router *gin.Engine, path string, form url.Values) *httptest.ResponseRecorder {
+func mailCrudPagePost(t *testing.T, router *web.Router, path string, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -75,7 +74,7 @@ func mailCrudPagePost(t *testing.T, router *gin.Engine, path string, form url.Va
 
 // mailCrudWrite 提交标准表单并返回状态码与 HTML 正文；
 // 写端点已改为 Jet 片段出口，JSON 断言的旧通道不再存在。
-func mailCrudWrite(t *testing.T, router *gin.Engine, path string, form url.Values) (int, string) {
+func mailCrudWrite(t *testing.T, router *web.Router, path string, form url.Values) (int, string) {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -112,7 +111,7 @@ func mailCrudContains(t *testing.T, body, label string, want ...string) {
 	t.Fatalf("%s：正文不含任何预期线索 %v：%s", label, want, firstN(body, 400))
 }
 
-func mailCrudGet(t *testing.T, router *gin.Engine, path string) *httptest.ResponseRecorder {
+func mailCrudGet(t *testing.T, router *web.Router, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml")

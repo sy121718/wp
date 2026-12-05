@@ -22,8 +22,8 @@ import (
 	userhttp "go_wp/internal/module/user/inbound/http"
 	json "go_wp/pkg/jsonx"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 
 	"go_wp/public/test/support"
 )
@@ -33,11 +33,10 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	if f == nil {
 		return
 	}
-	gin.SetMode(gin.TestMode)
 	if err := support.SetupRedisForTest(t); err != nil {
 		t.Skipf("Redis 不可用，跳过真实访客会话: %v", err)
 	}
-	router := gin.New()
+	router := web.New(nil)
 	users := userservice.NewService(f.db, f.mail, "go_wp")
 	p := &platform.Platform{DB: f.db, Router: router, API: mw.NewRouteGroup(router.Group("/api")), Registry: mw.NewRegistry()}
 	userMod := userhttp.NewUserModule(userhttp.UserDeps{

@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -15,6 +13,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // InventorySKUCatalogPageTemplate 是 SKU 目录页。
@@ -31,9 +30,9 @@ type skuCatalogHandle struct {
 }
 
 // skuCatalogProjects 取工程上下文。
-func (h *skuCatalogHandle) skuCatalogProjects(c *gin.Context, projectID string) (
+func (h *skuCatalogHandle) skuCatalogProjects(c *web.Ctx, projectID string) (
 	[]projectcontract.ProjectResp, string, error) {
-	list, err := h.projects.List(c.Request.Context())
+	list, err := h.projects.List(c.Request().Context())
 	if err != nil {
 		return nil, "", err
 	}
@@ -41,7 +40,7 @@ func (h *skuCatalogHandle) skuCatalogProjects(c *gin.Context, projectID string) 
 }
 
 // InventorySKUCatalogPage 渲染 SKU 目录页。
-func (h *skuCatalogHandle) InventorySKUCatalogPage(c *gin.Context) {
+func (h *skuCatalogHandle) InventorySKUCatalogPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[inventorydto.ListSKUReq](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
@@ -53,7 +52,7 @@ func (h *skuCatalogHandle) InventorySKUCatalogPage(c *gin.Context) {
 		return
 	}
 	q.ProjectID = selected
-	res, serr := h.svc.ListSKUs(c.Request.Context(), q)
+	res, serr := h.svc.ListSKUs(c.Request().Context(), q)
 	if serr != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, serr)
 		return
@@ -67,7 +66,7 @@ func (h *skuCatalogHandle) InventorySKUCatalogPage(c *gin.Context) {
 const InventoryCostRevalFormTemplate = "admin/inventory/drawers/inventory_cost_reval_form.html"
 
 // CostRevalForm 渲染成本重估抽屉。
-func (h *skuCatalogHandle) CostRevalForm(c *gin.Context) {
+func (h *skuCatalogHandle) CostRevalForm(c *web.Ctx) {
 	q, err := binding.ParseQuery[inventorydto.CostRevalQuery](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
@@ -79,13 +78,13 @@ func (h *skuCatalogHandle) CostRevalForm(c *gin.Context) {
 }
 
 // CostRevalSubmit 提交成本重估单。
-func (h *skuCatalogHandle) CostRevalSubmit(c *gin.Context) {
+func (h *skuCatalogHandle) CostRevalSubmit(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.CostRevalForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
 		return
 	}
-	if _, serr := h.svc.RevalueCost(c.Request.Context(), &inventorycontract.CostRevaluationReq{
+	if _, serr := h.svc.RevalueCost(c.Request().Context(), &inventorycontract.CostRevaluationReq{
 		ProjectID: form.ProjectID, WarehouseID: form.WarehouseID, SKUCode: form.SKUCode,
 		AfterCost: form.AfterCost, Reason: form.Reason, AttachmentIDs: form.AttachmentIDs,
 		OperatorID: operatorIDStr(c), OperatorName: builtin.OperatorName(c),
@@ -103,7 +102,7 @@ const InventorySKUCatalogNewTemplate = "admin/inventory/drawers/inventory_sku_ca
 const InventorySKUCatalogEditTemplate = "admin/inventory/drawers/inventory_sku_catalog_edit.html"
 
 // SKUCatalogNew 渲染新建 SKU 抽屉。
-func (h *skuCatalogHandle) SKUCatalogNew(c *gin.Context) {
+func (h *skuCatalogHandle) SKUCatalogNew(c *web.Ctx) {
 	q, err := binding.ParseQuery[inventorydto.ListSKUReq](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
@@ -120,13 +119,13 @@ func (h *skuCatalogHandle) SKUCatalogNew(c *gin.Context) {
 }
 
 // SKUCatalogCreate 建 SKU 主档（抽屉）。
-func (h *skuCatalogHandle) SKUCatalogCreate(c *gin.Context) {
+func (h *skuCatalogHandle) SKUCatalogCreate(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.CreateSKUReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
 		return
 	}
-	if _, serr := h.svc.CreateSKU(c.Request.Context(), form); serr != nil {
+	if _, serr := h.svc.CreateSKU(c.Request().Context(), form); serr != nil {
 		pageview.FailScene(c, inventoryErrScene, serr)
 		return
 	}
@@ -134,7 +133,7 @@ func (h *skuCatalogHandle) SKUCatalogCreate(c *gin.Context) {
 }
 
 // SKUCatalogEdit 渲染 SKU 编辑抽屉（含预警覆盖字段）。
-func (h *skuCatalogHandle) SKUCatalogEdit(c *gin.Context) {
+func (h *skuCatalogHandle) SKUCatalogEdit(c *web.Ctx) {
 	q, err := binding.ParseQuery[inventorydto.GetSKUQuery](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
@@ -145,7 +144,7 @@ func (h *skuCatalogHandle) SKUCatalogEdit(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, perr)
 		return
 	}
-	row, serr := h.svc.GetSKU(c.Request.Context(), selected, q.SKUCode)
+	row, serr := h.svc.GetSKU(c.Request().Context(), selected, q.SKUCode)
 	if serr != nil {
 		pageview.FailScene(c, inventoryErrScene, serr)
 		return
@@ -156,13 +155,13 @@ func (h *skuCatalogHandle) SKUCatalogEdit(c *gin.Context) {
 }
 
 // SKUCatalogUpdate 改 SKU 主档（含预警覆盖）。
-func (h *skuCatalogHandle) SKUCatalogUpdate(c *gin.Context) {
+func (h *skuCatalogHandle) SKUCatalogUpdate(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.UpdateSKUReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
 		return
 	}
-	if _, serr := h.svc.UpdateSKU(c.Request.Context(), form); serr != nil {
+	if _, serr := h.svc.UpdateSKU(c.Request().Context(), form); serr != nil {
 		pageview.FailScene(c, inventoryErrScene, serr)
 		return
 	}
@@ -170,7 +169,7 @@ func (h *skuCatalogHandle) SKUCatalogUpdate(c *gin.Context) {
 }
 
 // InventoryAlertsPage 渲染库存预警三 Tab 清单页。
-func (h *skuCatalogHandle) InventoryAlertsPage(c *gin.Context) {
+func (h *skuCatalogHandle) InventoryAlertsPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[inventorydto.ListSKUReq](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
@@ -185,8 +184,8 @@ func (h *skuCatalogHandle) InventoryAlertsPage(c *gin.Context) {
 }
 
 // alertsData 取三类预警分组（数据聚合在 service，控制器只组装视图事实）。
-func (h *skuCatalogHandle) alertsData(c *gin.Context, list []projectcontract.ProjectResp, selected string) *inventorydto.InventoryAlertsPageResp {
-	out, low, over, err := h.svc.AlertsByLevel(c.Request.Context(), selected)
+func (h *skuCatalogHandle) alertsData(c *web.Ctx, list []projectcontract.ProjectResp, selected string) *inventorydto.InventoryAlertsPageResp {
+	out, low, over, err := h.svc.AlertsByLevel(c.Request().Context(), selected)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, err)
 	}
@@ -196,7 +195,7 @@ func (h *skuCatalogHandle) alertsData(c *gin.Context, list []projectcontract.Pro
 }
 
 // InventorySettingsPage 渲染仓库设置页。
-func (h *skuCatalogHandle) InventorySettingsPage(c *gin.Context) {
+func (h *skuCatalogHandle) InventorySettingsPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[inventorydto.ListSKUReq](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
@@ -207,7 +206,7 @@ func (h *skuCatalogHandle) InventorySettingsPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, perr)
 		return
 	}
-	settings, serr := h.svc.GetInventorySettings(c.Request.Context(), selected)
+	settings, serr := h.svc.GetInventorySettings(c.Request().Context(), selected)
 	if serr != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, serr)
 		return
@@ -219,14 +218,14 @@ func (h *skuCatalogHandle) InventorySettingsPage(c *gin.Context) {
 }
 
 // InventorySettingsSave 保存仓库设置。
-func (h *skuCatalogHandle) InventorySettingsSave(c *gin.Context) {
+func (h *skuCatalogHandle) InventorySettingsSave(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.InventorySettingsForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
 		return
 	}
 	req := form.ToReq()
-	if serr := h.svc.SaveInventorySettings(c.Request.Context(), strings.TrimSpace(form.ProjectID),
+	if serr := h.svc.SaveInventorySettings(c.Request().Context(), strings.TrimSpace(form.ProjectID),
 		toServiceSettings(req), operatorIDStr(c), builtin.OperatorName(c)); serr != nil {
 		pageview.FailScene(c, inventoryErrScene, serr)
 		return
@@ -234,7 +233,7 @@ func (h *skuCatalogHandle) InventorySettingsSave(c *gin.Context) {
 	pageview.Success(c)
 }
 
-func operatorIDStr(c *gin.Context) string {
+func operatorIDStr(c *web.Ctx) string {
 	return strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
 }
 

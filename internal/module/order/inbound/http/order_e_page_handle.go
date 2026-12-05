@@ -3,13 +3,12 @@ package orderhttp
 import (
 	"context"
 
-	"github.com/gin-gonic/gin"
-
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // 阶段 E：订单设置页、订单概览页、商品概览页（只读报表 + 设置表单）。
@@ -35,13 +34,13 @@ type orderEPageService interface {
 }
 
 // OrderSettingsPage 渲染订单设置页。
-func (h *orderEPageHandle) OrderSettingsPage(c *gin.Context) {
+func (h *orderEPageHandle) OrderSettingsPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
 		return
 	}
-	view, verr := h.settingsData(c.Request.Context(), q.Project)
+	view, verr := h.settingsData(c.Request().Context(), q.Project)
 	if verr != nil {
 		pageview.FailScene(c, orderErrScene, verr)
 		return
@@ -50,13 +49,13 @@ func (h *orderEPageHandle) OrderSettingsPage(c *gin.Context) {
 }
 
 // OrderOverviewPage 渲染订单概览页。
-func (h *orderEPageHandle) OrderOverviewPage(c *gin.Context) {
+func (h *orderEPageHandle) OrderOverviewPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
 		return
 	}
-	view, verr := h.overviewData(c.Request.Context(), q)
+	view, verr := h.overviewData(c.Request().Context(), q)
 	if verr != nil {
 		pageview.FailScene(c, orderErrScene, verr)
 		return
@@ -65,13 +64,13 @@ func (h *orderEPageHandle) OrderOverviewPage(c *gin.Context) {
 }
 
 // ProductOverviewPage 渲染商品概览页。
-func (h *orderEPageHandle) ProductOverviewPage(c *gin.Context) {
+func (h *orderEPageHandle) ProductOverviewPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
 		return
 	}
-	view, verr := h.productOverviewData(c.Request.Context(), q)
+	view, verr := h.productOverviewData(c.Request().Context(), q)
 	if verr != nil {
 		pageview.FailScene(c, orderErrScene, verr)
 		return

@@ -11,11 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // TestEditorHostBrowserFixture 启动一个仅由 embed 资产与宿主桩组成的编辑器页面，
@@ -28,10 +27,9 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 	if os.Getenv("GOWP_EDITOR_BROWSER") != "1" {
 		t.Skip("浏览器夹具按需启用：GOWP_EDITOR_BROWSER=1 go test ./internal/module/workbench/inbound/http -run TestEditorHostBrowserFixture")
 	}
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := web.New(nil)
 	renderer := templates.NewJetHTMLRender("../../../../templates", true)
-	router.HTMLRender = renderer
+	router.SetRenderer(renderer)
 	staticFS, err := templates.EmbeddedStaticFS()
 	if err != nil {
 		t.Fatal(err)
@@ -41,32 +39,32 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 	// 宿主桩：保存第一次冲突、第二次成功；构建失败；发布成功。
 	// 每个视口先调 /qa/reset 开始新一代；每代第一次保存返回 409，重试成功。
 	generation := 0
-	router.POST("/qa/reset", func(c *gin.Context) {
+	router.POST("/qa/reset", func(c *web.Ctx) {
 		generation++
-		c.Status(http.StatusNoContent)
+		c.WriteHeader(http.StatusNoContent)
 	})
 	conflicted := map[string]bool{}
-	save := func(c *gin.Context) {
+	save := func(c *web.Ctx) {
 		raw, _ := c.GetRawData()
 		var body map[string]any
 		_ = json.Unmarshal(raw, &body)
 		version, _ := body["expectedVersion"].(float64)
 		key := fmt.Sprintf("%d|%v|%v", generation, version, body["draftDocument"])
-		block := c.Request.URL.Path == "/admin/blocks/save-content"
+		block := c.Request().URL.Path == "/admin/blocks/save-content"
 		if version < 2 && !conflicted[key] {
 			conflicted[key] = true
 			if block {
-				c.Data(http.StatusConflict, "text/html; charset=utf-8", []byte(`<p data-ui-error>版本冲突：请先核对修订历史</p>`))
+				c.Bytes(http.StatusConflict, "text/html; charset=utf-8", []byte(`<p data-ui-error>版本冲突：请先核对修订历史</p>`))
 				return
 			}
-			c.JSON(http.StatusConflict, gin.H{"code": 409, "message": "版本冲突：请先核对修订历史"})
+			c.JSON(http.StatusConflict, map[string]any{"code": 409, "message": "版本冲突：请先核对修订历史"})
 			return
 		}
 		if block {
-			c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(`<p role="status">已保存</p>`))
+			c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<p role="status">已保存</p>`))
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"code": 200, "data": gin.H{"draftVersion": 2}})
+		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"draftVersion": 2}})
 	}
 	for _, path := range []string{
 		"/api/page/draft/save", "/admin/blocks/save-content",
@@ -74,24 +72,24 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 	} {
 		router.POST(path, save)
 	}
-	router.POST("/api/page/build", func(c *gin.Context) {
-		c.JSON(http.StatusInternalServerError, gin.H{"code": 500, "message": "构建失败：请重试"})
+	router.POST("/api/page/build", func(c *web.Ctx) {
+		c.JSON(http.StatusInternalServerError, map[string]any{"code": 500, "message": "构建失败：请重试"})
 	})
-	router.POST("/api/page/publish", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"code": 200, "data": gin.H{}})
+	router.POST("/api/page/publish", func(c *web.Ctx) {
+		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{}})
 	})
-	router.POST("/workbench/inspector", func(c *gin.Context) {
-		c.Header("Content-Type", "text/html; charset=utf-8")
+	router.POST("/workbench/inspector", func(c *web.Ctx) {
+		c.SetHeader("Content-Type", "text/html; charset=utf-8")
 		c.String(http.StatusOK, `<details class="wb-inspector-group" data-wb-section="content" open><summary class="wb-inspector-section">内容</summary><div class="wb-field"><label>文本</label><input type="text" data-wb-path="text" data-wb-kind="text" value="你好"></div></details>`)
 	})
-	router.POST("/workbench/outline", func(c *gin.Context) {
-		c.Header("Content-Type", "text/html; charset=utf-8")
+	router.POST("/workbench/outline", func(c *web.Ctx) {
+		c.SetHeader("Content-Type", "text/html; charset=utf-8")
 		c.String(http.StatusOK, `<ul><li><div class="wb-node is-selected" role="treeitem" tabindex="0" data-id="n1" data-type="core.text" draggable="true"><button class="wb-caret"></button><span class="wb-node-name" data-named="1">标题文本</span><span class="wb-node-actions"><button type="button" class="wb-node-action" data-wb-op="del">✕</button></span></div></li></ul>`)
 	})
-	preview := func(c *gin.Context) {
+	preview := func(c *web.Ctx) {
 		// 回显本次提交的文档，夹具据此区分「初始加载」与「刷新后重新渲染」。
-		submitted := c.PostForm("draftDocument")
-		c.Header("Content-Type", "text/html; charset=utf-8")
+		submitted := c.PostFormValue("draftDocument")
+		c.SetHeader("Content-Type", "text/html; charset=utf-8")
 		c.String(http.StatusOK, `<!doctype html><html lang="zh-CN"><body><div data-sky-id="n1" class="sky-c-n1" style="height:1600px">预览正文</div><pre id="preview-doc">%s</pre></body></html>`, submitted)
 	}
 	for _, path := range []string{"/workbench/preview", "/workbench/block/preview", "/workbench/template/preview"} {
@@ -99,7 +97,7 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 		router.POST(path, preview)
 	}
 	// 块保存成功后的安全回跳目标。
-	router.GET("/admin/blocks", func(c *gin.Context) {
+	router.GET("/admin/blocks", func(c *web.Ctx) {
 		c.String(http.StatusOK, "<!doctype html><title>块列表</title>")
 	})
 
@@ -131,8 +129,8 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 		},
 	}
 
-	renderPage := func(m mode) gin.HandlerFunc {
-		return func(c *gin.Context) {
+	renderPage := func(m mode) web.Middleware {
+		return func(c *web.Ctx) {
 			data := map[string]any{
 				"title": "浏览器夹具", "csrf_token": "csrf-test", "jsVer": "test", "lang": "zh-CN",
 				"pageId": "p1", "previewURL": m.preview,

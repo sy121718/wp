@@ -207,11 +207,11 @@
 
 & .sky-table-mark.is-check {
   background: rgba(22, 163, 74, 0.12);
-  color: #16a34a;
+  color: var(--sky-c-success, #16a34a);
 }
 
 & .sky-table-mark.is-cross {
   background: rgba(107, 114, 128, 0.1);
-  color: #9ca3af;
+  color: var(--sky-c-text-muted, #9ca3af);
 }
 @endif

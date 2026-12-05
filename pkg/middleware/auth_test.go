@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,8 +16,8 @@ import (
 	"go_wp/pkg/response"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 )
 
 func TestSessionBecomesInvalidAfterLogout(t *testing.T) {
@@ -47,12 +48,12 @@ func TestSessionBecomesInvalidAfterLogout(t *testing.T) {
 		t.Fatalf("保存测试会话失败：%v", err)
 	}
 
-	engine := gin.New()
-	engine.GET("/login", func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.GET("/login", func(c *web.Ctx) {
 		_ = auth.SaveCookieSession(c, &auth.CookieSession{
 			SessionID: sessionID,
 		}, false)
-		c.Status(http.StatusOK)
+		c.WriteHeader(http.StatusOK)
 	})
 	loginRec := httptest.NewRecorder()
 	loginReq, _ := http.NewRequest(http.MethodGet, "/login", nil)
@@ -68,8 +69,8 @@ func TestSessionBecomesInvalidAfterLogout(t *testing.T) {
 		t.Fatalf("登录应写入 gowp_session cookie，但 Set-Cookie 缺失")
 	}
 
-	protected := gin.New()
-	protected.GET("/protected", SessionAuthMiddleware(), func(c *gin.Context) {
+	protected := web.New(nil)
+	protected.GET("/protected", SessionAuthMiddleware(), func(c *web.Ctx) {
 		response.Success(c, nil)
 	})
 
@@ -102,9 +103,9 @@ func TestSessionAuthDataProtocolIgnoresRequestHeaders(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	for _, method := range []string{http.MethodGet, http.MethodPost} {
 		for _, hx := range []string{"", "true", "TRUE", " true ", "false"} {
-			engine := gin.New()
+			engine := web.New(nil)
 			reached := false
-			engine.Any("/protected", SessionAuthMiddleware(), func(c *gin.Context) { reached = true; c.Status(http.StatusNoContent) })
+			engine.Any("/protected", SessionAuthMiddleware(), func(c *web.Ctx) { reached = true; c.WriteHeader(http.StatusNoContent) })
 			req := httptest.NewRequest(method, "/protected", nil)
 			req.Header.Set("Accept", "text/html")
 			req.Header.Set("HX-Request", hx)
@@ -131,8 +132,8 @@ func TestAuthenticationStoreUnavailableKeeps503JSON(t *testing.T) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	rec := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(rec)
-	c.Request = httptest.NewRequest(http.MethodGet, "/protected", nil)
+	c := webtest.Context(nil, rec)
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/protected", nil))
 	respondAuthFailure(c, enums.ErrAuthUnavailable)
 	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "认证状态暂时不可用") || rec.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("认证依赖故障应为503 JSON：%d %s", rec.Code, rec.Body.String())

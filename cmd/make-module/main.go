@@ -511,8 +511,7 @@ func rowOf(row *__NAME__model.Item) *__NAME__dto.RowResp {
 const routerTpl = `package __NAME__http
 
 import (
-	"github.com/gin-gonic/gin"
-
+	"go_wp/pkg/web"
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	__NAME__service "go_wp/internal/module/__NAME__/service"
@@ -553,7 +552,7 @@ func (m *__Name__Module) Setup() {
 // Tasks 返回后台循环；本骨架没有周期任务。
 func (m *__Name__Module) Tasks() []lifecycle.BackgroundTask { return nil }
 
-func setup__Name__Pages(pages *gin.RouterGroup, h *Handle) {
+func setup__Name__Pages(pages *web.Router, h *Handle) {
 	if pages == nil {
 		return
 	}
@@ -582,8 +581,7 @@ const handleTpl = `package __NAME__http
 import (
 	"context"
 
-	"github.com/gin-gonic/gin"
-
+	"go_wp/pkg/web"
 	__NAME__contract "go_wp/internal/module/__NAME__/contract"
 	__NAME__dto "go_wp/internal/module/__NAME__/dto"
 	__NAME__enums "go_wp/internal/module/__NAME__/enums"
@@ -617,13 +615,13 @@ func NewHandle(svc __NAME__contract.Service, projects projectcontract.ProjectLis
 }
 
 // ListPage 渲染列表页。
-func (h *Handle) ListPage(c *gin.Context) {
+func (h *Handle) ListPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[__NAME__dto.ListReq](c)
 	if err != nil {
 		pageview.FailParam(c, __NAME__ErrScene)
 		return
 	}
-	view, err := h.listView(c.Request.Context(), req)
+	view, err := h.listView(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, __NAME__ErrScene, err)
 		return
@@ -632,13 +630,13 @@ func (h *Handle) ListPage(c *gin.Context) {
 }
 
 // FormFragment 渲染新建 / 编辑抽屉片段。
-func (h *Handle) FormFragment(c *gin.Context) {
+func (h *Handle) FormFragment(c *web.Ctx) {
 	req, err := binding.ParseQuery[__NAME__dto.FormQuery](c)
 	if err != nil {
 		pageview.FailParam(c, __NAME__ErrScene)
 		return
 	}
-	view, err := h.formView(c.Request.Context(), req)
+	view, err := h.formView(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, __NAME__ErrScene, err)
 		return
@@ -647,21 +645,21 @@ func (h *Handle) FormFragment(c *gin.Context) {
 }
 
 // Create 处理新建写请求（HTML 片段）。
-func (h *Handle) Create(c *gin.Context) {
+func (h *Handle) Create(c *web.Ctx) {
 	__NAME__Write.RunForm[__NAME__dto.CreateReq, *__NAME__dto.RowResp](c, h.svc.Create,
-		func(c *gin.Context, _ *__NAME__dto.RowResp) { pageview.Success(c) })
+		func(c *web.Ctx, _ *__NAME__dto.RowResp) { pageview.Success(c) })
 }
 
 // Update 处理编辑写请求（HTML 片段）。
-func (h *Handle) Update(c *gin.Context) {
+func (h *Handle) Update(c *web.Ctx) {
 	__NAME__Write.RunForm[__NAME__dto.UpdateReq, *__NAME__dto.RowResp](c, h.svc.Update,
-		func(c *gin.Context, _ *__NAME__dto.RowResp) { pageview.Success(c) })
+		func(c *web.Ctx, _ *__NAME__dto.RowResp) { pageview.Success(c) })
 }
 
 // Delete 处理删除写请求（HTML 片段）。
-func (h *Handle) Delete(c *gin.Context) {
+func (h *Handle) Delete(c *web.Ctx) {
 	__NAME__Write.RunFormErr[__NAME__dto.DeleteReq](c, h.svc.Delete,
-		func(c *gin.Context) { pageview.Success(c) })
+		func(c *web.Ctx) { pageview.Success(c) })
 }
 
 func (h *Handle) listView(ctx context.Context, req *__NAME__dto.ListReq) (*__NAME__dto.PageResp, error) {

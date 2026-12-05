@@ -7,10 +7,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	admincontract "go_wp/internal/module/admin/contract"
 	admindto "go_wp/internal/module/admin/dto"
+	"go_wp/pkg/web"
 )
 
 type authzStub struct {
@@ -61,18 +60,17 @@ func (s *authzStub) BuildAuthorizedTree(_ context.Context, codes []string) ([]ad
 	return s.tree, s.terr
 }
 
-func servePermContext(t *testing.T, authz admincontract.AuthzContextService, before gin.HandlerFunc) *gin.Context {
+func servePermContext(t *testing.T, authz admincontract.AuthzContextService, before web.Middleware) *web.Ctx {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	var captured *gin.Context
-	r := gin.New()
+	var captured *web.Ctx
+	r := web.New(nil)
 	if before != nil {
 		r.Use(before)
 	}
 	r.Use(PermContextMiddleware(authz))
-	r.GET("/admin/pages", func(c *gin.Context) {
+	r.GET("/admin/pages", func(c *web.Ctx) {
 		captured = c
-		c.Status(http.StatusNoContent)
+		c.WriteHeader(http.StatusNoContent)
 	})
 	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
 	if captured == nil {
@@ -81,14 +79,14 @@ func servePermContext(t *testing.T, authz admincontract.AuthzContextService, bef
 	return captured
 }
 
-func withUser(uid any) gin.HandlerFunc {
-	return func(c *gin.Context) {
+func withUser(uid any) web.Middleware {
+	return func(c *web.Ctx) {
 		c.Set("user_id", uid)
 		c.Next()
 	}
 }
 
-func permSetOf(t *testing.T, c *gin.Context) map[string]bool {
+func permSetOf(t *testing.T, c *web.Ctx) map[string]bool {
 	t.Helper()
 	v, ok := c.Get(PermSetKey)
 	if !ok {
@@ -101,7 +99,7 @@ func permSetOf(t *testing.T, c *gin.Context) map[string]bool {
 	return m
 }
 
-func buttonsOf(t *testing.T, c *gin.Context) map[string]bool {
+func buttonsOf(t *testing.T, c *web.Ctx) map[string]bool {
 	t.Helper()
 	v, ok := c.Get(ButtonsKey)
 	if !ok {
@@ -177,9 +175,9 @@ func TestMiddlewareFailClosedOnPermissionQueryError(t *testing.T) {
 func TestMiddlewareWithoutUserLeavesSetsEmpty(t *testing.T) {
 	cases := []struct {
 		name   string
-		before gin.HandlerFunc
+		before web.Middleware
 	}{
-		{"无 user_id", func(c *gin.Context) { c.Next() }},
+		{"无 user_id", func(c *web.Ctx) { c.Next() }},
 		{"user_id 类型不符", withUser("7")},
 		{"user_id 为 0", withUser(int64(0))},
 		{"user_id 为负数", withUser(int64(-1))},

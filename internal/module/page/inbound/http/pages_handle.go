@@ -9,8 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	blueprintdto "go_wp/internal/module/blueprint/dto"
@@ -29,6 +27,7 @@ import (
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -55,8 +54,8 @@ var pageListBackKeys = []string{"project"}
 
 const pageListPath = "/admin/pages"
 
-func pageListBack(c *gin.Context) string {
-	return backpath.FromRequest(c.Request.URL.Query(), pageListPath, "/admin", "page", pageListBackKeys...)
+func pageListBack(c *web.Ctx) string {
+	return backpath.FromRequest(c.Request().URL.Query(), pageListPath, "/admin", "page", pageListBackKeys...)
 }
 
 var pageListBackMsg = pageMsg{Key: pageenums.MsgPagesTitle, Fallback: "页面管理"}
@@ -64,7 +63,7 @@ var pageListBackMsg = pageMsg{Key: pageenums.MsgPagesTitle, Fallback: "页面管
 // pageMsg 是页面侧的归口消息事实：key + 兜底文案，由模板或共享出口取词。
 type pageMsg = facing.Msg
 
-func pageMsgText(c *gin.Context, m pageMsg) string {
+func pageMsgText(c *web.Ctx, m pageMsg) string {
 	return response.MsgText(c, m)
 }
 
@@ -92,15 +91,15 @@ func pageMsgErr(m pageMsg) error {
 
 const pageErrScene = "page"
 
-func pageErrMsg(c *gin.Context, err error) pageMsg {
+func pageErrMsg(c *web.Ctx, err error) pageMsg {
 	return pageErrMsgOf(c, pageview.PageErrorFact(c, pageErrScene, err))
 }
 
-func pageErrMsgQuiet(c *gin.Context, err error) pageMsg {
+func pageErrMsgQuiet(c *web.Ctx, err error) pageMsg {
 	return pageErrMsgOf(c, pageview.PageErrorFactQuiet(c, pageErrScene, err))
 }
 
-func pageErrMsgOf(c *gin.Context, f pageview.ErrFact) pageMsg {
+func pageErrMsgOf(c *web.Ctx, f pageview.ErrFact) pageMsg {
 	if f.Key == "" {
 		return pageMsg{}
 	}
@@ -113,7 +112,7 @@ func pageErrMsgOf(c *gin.Context, f pageview.ErrFact) pageMsg {
 	return pageMsg{Key: f.Key, Fallback: f.Fallback}
 }
 
-func pageDetailText(c *gin.Context, tail string) string {
+func pageDetailText(c *web.Ctx, tail string) string {
 	parts, ok := i18n.ParseErrorDetails(tail)
 	if !ok {
 		logger.Scene(pageErrScene).With("tail", i18n.DetailTailForLog(tail)).
@@ -135,7 +134,7 @@ func pageDetailText(c *gin.Context, tail string) string {
 
 // pageJump 只交结果事实：成功走统一提示组件，失败走共享失败出口。
 // 回跳由发起页面声明，本层不再构造整页跳转提示。
-func pageJump(c *gin.Context, ok bool, msg pageMsg, _ string, _ pageMsg) {
+func pageJump(c *web.Ctx, ok bool, msg pageMsg, _ string, _ pageMsg) {
 	if ok {
 		pageview.SuccessWith(c, pageview.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
 		return
@@ -143,7 +142,7 @@ func pageJump(c *gin.Context, ok bool, msg pageMsg, _ string, _ pageMsg) {
 	pageview.FailMessage(c, pageErrScene, msg.Key, msg.Fallback, msg.Args...)
 }
 
-func pageListJump(c *gin.Context, ok bool, msg pageMsg) {
+func pageListJump(c *web.Ctx, ok bool, msg pageMsg) {
 	pageJump(c, ok, msg, pageListBack(c), pageListBackMsg)
 }
 
@@ -201,7 +200,7 @@ func (h *pagesAdminHandle) blueprintOptions(ctx context.Context) []pagedto.Bluep
 	return out
 }
 
-func (h *pagesAdminHandle) PagesList(c *gin.Context) {
+func (h *pagesAdminHandle) PagesList(c *web.Ctx) {
 	data, err := h.buildPagesData(c)
 	if err != nil {
 		data = &pagedto.PagesPageResp{
@@ -212,8 +211,8 @@ func (h *pagesAdminHandle) PagesList(c *gin.Context) {
 }
 
 // PageNewPage 渲染新建页面整页：一个表单，不放列表与说明长文。
-func (h *pagesAdminHandle) PageNewPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *pagesAdminHandle) PageNewPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		pageview.FailScene(c, "project", err)
@@ -232,19 +231,19 @@ func (h *pagesAdminHandle) PageNewPage(c *gin.Context) {
 }
 
 // ProjectNewPage 渲染新建站点工程整页。
-func (h *pagesAdminHandle) ProjectNewPage(c *gin.Context) {
+func (h *pagesAdminHandle) ProjectNewPage(c *web.Ctx) {
 	pageview.RenderPage(c, ProjectsNewPageTemplate, &pagedto.ProjectNewPageResp{
 		Title: pageenums.MsgPagesTitle})
 }
 
 // PageDetailPage 渲染页面只读详情：事实与关联只读列表，编辑走独立入口。
-func (h *pagesAdminHandle) PageDetailPage(c *gin.Context) {
+func (h *pagesAdminHandle) PageDetailPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[pagedto.DetailReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
 		return
 	}
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	page, err := h.pages.Detail(ctx, &pagedto.DetailReq{ProjectID: req.ProjectID, ID: req.ID})
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
@@ -288,8 +287,8 @@ func (h *pagesAdminHandle) PageDetailPage(c *gin.Context) {
 }
 
 // PagesStalePage 渲染全站待重建清单整页：列表页只保留入口，清单本身在这里。
-func (h *pagesAdminHandle) PagesStalePage(c *gin.Context) {
-	overview := h.staleOverview(c.Request.Context())
+func (h *pagesAdminHandle) PagesStalePage(c *web.Ctx) {
+	overview := h.staleOverview(c.Request().Context())
 	view := &pagedto.PagesStalePageResp{
 		Title: pageenums.MsgPagesTitle, Available: overview.Available, Total: overview.Total,
 		Limit: overview.Limit, Truncated: overview.Truncated,
@@ -301,8 +300,8 @@ func (h *pagesAdminHandle) PagesStalePage(c *gin.Context) {
 	pageview.RenderPage(c, PagesStalePageTemplate, view)
 }
 
-func (h *pagesAdminHandle) buildPagesData(c *gin.Context) (*pagedto.PagesPageResp, error) {
-	ctx := c.Request.Context()
+func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, error) {
+	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -363,7 +362,7 @@ func emptyPagesData(projects []projectcontract.ProjectResp) *pagedto.PagesPageRe
 }
 
 // pageListScope 解析筛选、选定工程并取该工程当前主题；筛选参数非法时按无筛选渲染。
-func (h *pagesAdminHandle) pageListScope(c *gin.Context, projects []projectcontract.ProjectResp) (*pagedto.PageListQueryReq, string, bool, string) {
+func (h *pagesAdminHandle) pageListScope(c *web.Ctx, projects []projectcontract.ProjectResp) (*pagedto.PageListQueryReq, string, bool, string) {
 	filter, err := binding.ParseQuery[pagedto.PageListQueryReq](c)
 	if err != nil {
 		logger.Scene("page").With("err", err).Warn("页面列表筛选参数解析失败，按无筛选渲染")
@@ -372,7 +371,7 @@ func (h *pagesAdminHandle) pageListScope(c *gin.Context, projects []projectcontr
 	projectID, filteredProject := focusProjectID(projects, filter.Project)
 	themeID := ""
 	if projectID != "" {
-		if theme, err := h.projects.GetActiveTheme(c.Request.Context(), projectID); err == nil && theme != nil {
+		if theme, err := h.projects.GetActiveTheme(c.Request().Context(), projectID); err == nil && theme != nil {
 			themeID = theme.ID
 		}
 	}
@@ -468,7 +467,7 @@ func focusProjectID(projects []projectcontract.ProjectResp, want string) (id str
 	return projects[0].ID, false
 }
 
-func (h *pagesAdminHandle) CreateProject(c *gin.Context) {
+func (h *pagesAdminHandle) CreateProject(c *web.Ctx) {
 	req, err := binding.ParseForm[pagedto.ProjectCreateFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
@@ -479,7 +478,7 @@ func (h *pagesAdminHandle) CreateProject(c *gin.Context) {
 		pageview.FailMessage(c, pageErrScene, pagesLocalNoticeProjectNameRequired.Key, pagesLocalNoticeProjectNameRequired.Fallback)
 		return
 	}
-	project, err := h.projectCreatePort().Create(c.Request.Context(), &projectcontract.CreateReq{
+	project, err := h.projectCreatePort().Create(c.Request().Context(), &projectcontract.CreateReq{
 		Name: name, Settings: json.RawMessage("{}"),
 	})
 	if err != nil {
@@ -489,7 +488,7 @@ func (h *pagesAdminHandle) CreateProject(c *gin.Context) {
 	pageview.RenderFragment(c, "admin/page/components/project_created.html", &pagedto.ProjectCreatedResp{Project: *project})
 }
 
-func (h *pagesAdminHandle) CreatePage(c *gin.Context) {
+func (h *pagesAdminHandle) CreatePage(c *web.Ctx) {
 	req, err := binding.ParseForm[pagedto.PageCreateFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
@@ -510,7 +509,7 @@ func (h *pagesAdminHandle) CreatePage(c *gin.Context) {
 		path = "/" + path
 	}
 
-	page, err := h.pages.Create(c.Request.Context(), &pagecontract.CreateReq{
+	page, err := h.pages.Create(c.Request().Context(), &pagecontract.CreateReq{
 		ProjectID:         projectID,
 		Kind:              "home",
 		ContentTargetType: "none",
@@ -525,7 +524,7 @@ func (h *pagesAdminHandle) CreatePage(c *gin.Context) {
 	pageview.RenderFragment(c, "admin/page/components/page_created.html", &pagedto.PageCreatedResp{Page: page})
 }
 
-func (h *pagesAdminHandle) DeletePage(c *gin.Context) {
+func (h *pagesAdminHandle) DeletePage(c *web.Ctx) {
 	req, err := binding.ParseForm[pagedto.PageDeleteFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
@@ -536,7 +535,7 @@ func (h *pagesAdminHandle) DeletePage(c *gin.Context) {
 		pageListJump(c, false, pagesLocalNoticeMissingID)
 		return
 	}
-	if err := h.pages.Delete(c.Request.Context(), &pagecontract.DeleteReq{ID: id}); err != nil {
+	if err := h.pages.Delete(c.Request().Context(), &pagecontract.DeleteReq{ID: id}); err != nil {
 		logger.Scene("page").With("pageId", id).Error(err, "删除页面失败")
 
 		pageListJump(c, false, pageErrMsgQuiet(c, err))
@@ -548,13 +547,13 @@ func (h *pagesAdminHandle) DeletePage(c *gin.Context) {
 // PagesBulkDelete 是勾选多页的批量删除：一次 Service 调用、同一事务整批删除。
 // 原始 ids 原样交给 service（去重、上限、形状与引用复核都归 service），
 // 控制器不预过滤也不统计跳过数 —— 要么全成，要么整批拒绝。
-func (h *pagesAdminHandle) PagesBulkDelete(c *gin.Context) {
+func (h *pagesAdminHandle) PagesBulkDelete(c *web.Ctx) {
 	form, err := binding.ParseForm[pagedto.PageBulkDeleteFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
 		return
 	}
-	if err := h.pages.BulkDelete(c.Request.Context(), &pagedto.BulkDeleteReq{IDs: form.IDs}); err != nil {
+	if err := h.pages.BulkDelete(c.Request().Context(), &pagedto.BulkDeleteReq{IDs: form.IDs}); err != nil {
 		// 交原始错误事实：拒绝状态码（404 / 409）与逐条明细都在它上面，
 		// 先转成消息再走出口会把状态码压成 400。
 		pageview.FailScene(c, pageErrScene, err)
@@ -575,15 +574,15 @@ var (
 	pagesLocalNoticePathRequired = pageMsg{Key: pageenums.PageFormPathRequired, Fallback: "页面路径不能为空，未创建。"}
 )
 
-func pageBulkIDsMsg(c *gin.Context, err error) pageMsg {
+func pageBulkIDsMsg(c *web.Ctx, err error) pageMsg {
 	var tooMany *bulkids.IDsError
 	if !errors.As(err, &tooMany) {
 
-		logger.Scene(pageErrScene).With("path", c.Request.URL.Path).
+		logger.Scene(pageErrScene).With("path", c.Request().URL.Path).
 			Error(err, "批量 id 读取失败：未命中受控错误，只对外给归口文案")
 		return pageInternalMsg()
 	}
-	logger.Scene(pageErrScene).With("path", c.Request.URL.Path).
+	logger.Scene(pageErrScene).With("path", c.Request().URL.Path).
 		With("count", tooMany.Count).With("max", tooMany.Max).
 		Warn("批量操作被拒：提交的 id 数量超过上限")
 	return pageMsg{Key: bulkids.MsgTooMany, Fallback: bulkids.TooManyTemplate}.
@@ -598,13 +597,13 @@ func NewHandle(svc pagecontract.PageService) *Handle {
 	return &Handle{svc: svc}
 }
 
-func (h *Handle) Create(c *gin.Context) {
+func (h *Handle) Create(c *web.Ctx) {
 	req, err := binding.ParseJSON[pagedto.CreateReq](c)
 	if err != nil {
 		pageview.FailParam(c, pageErrScene)
 		return
 	}
-	res, err := h.svc.Create(c.Request.Context(), req)
+	res, err := h.svc.Create(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
@@ -612,13 +611,13 @@ func (h *Handle) Create(c *gin.Context) {
 	response.SuccessWithMessage(c, pageenums.MsgPageCreated, res)
 }
 
-func (h *Handle) Detail(c *gin.Context) {
+func (h *Handle) Detail(c *web.Ctx) {
 	req, err := binding.ParseQuery[pagedto.DetailReq](c)
 	if err != nil {
 		pageview.FailParam(c, pageErrScene)
 		return
 	}
-	res, err := h.svc.Detail(c.Request.Context(), req)
+	res, err := h.svc.Detail(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
@@ -626,13 +625,13 @@ func (h *Handle) Detail(c *gin.Context) {
 	response.SuccessWithMessage(c, pageenums.MsgPageDetail, res)
 }
 
-func (h *Handle) List(c *gin.Context) {
+func (h *Handle) List(c *web.Ctx) {
 	req, err := binding.ParseQuery[pagedto.ListReq](c)
 	if err != nil {
 		pageview.FailParam(c, pageErrScene)
 		return
 	}
-	res, err := h.svc.List(c.Request.Context(), req)
+	res, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
@@ -640,13 +639,13 @@ func (h *Handle) List(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) SaveDraft(c *gin.Context) {
+func (h *Handle) SaveDraft(c *web.Ctx) {
 	req, err := binding.ParseJSON[pagedto.SaveDraftReq](c)
 	if err != nil {
 		pageview.FailParam(c, pageErrScene)
 		return
 	}
-	res, err := h.svc.SaveDraft(c.Request.Context(), req)
+	res, err := h.svc.SaveDraft(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
@@ -654,13 +653,13 @@ func (h *Handle) SaveDraft(c *gin.Context) {
 	response.SuccessWithMessage(c, pageenums.MsgDraftSaved, res)
 }
 
-func (h *Handle) Build(c *gin.Context) {
+func (h *Handle) Build(c *web.Ctx) {
 	req, err := binding.ParseJSON[pagedto.BuildReq](c)
 	if err != nil {
 		pageview.FailParam(c, pageErrScene)
 		return
 	}
-	res, err := h.svc.Build(c.Request.Context(), req)
+	res, err := h.svc.Build(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
@@ -668,7 +667,7 @@ func (h *Handle) Build(c *gin.Context) {
 	response.SuccessWithMessage(c, pageenums.MsgBuildReady, res)
 }
 
-func (h *Handle) Publish(c *gin.Context) {
+func (h *Handle) Publish(c *web.Ctx) {
 	req, err := binding.ParseJSON[pagedto.PublishReq](c)
 	if err != nil {
 		pageview.FailParam(c, pageErrScene)
@@ -676,7 +675,7 @@ func (h *Handle) Publish(c *gin.Context) {
 	}
 	if req.AllLangs {
 
-		res, err := h.svc.PublishAllLanguages(c.Request.Context(), req)
+		res, err := h.svc.PublishAllLanguages(c.Request().Context(), req)
 		if err != nil {
 			pageview.FailScene(c, pageErrScene, err)
 			return
@@ -684,7 +683,7 @@ func (h *Handle) Publish(c *gin.Context) {
 		response.SuccessWithMessage(c, pageenums.MsgPublished, res)
 		return
 	}
-	res, err := h.svc.Publish(c.Request.Context(), req)
+	res, err := h.svc.Publish(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
@@ -692,13 +691,13 @@ func (h *Handle) Publish(c *gin.Context) {
 	response.SuccessWithMessage(c, pageenums.MsgPublished, res)
 }
 
-func (h *Handle) RebuildArtifact(c *gin.Context) {
+func (h *Handle) RebuildArtifact(c *web.Ctx) {
 	req, err := binding.ParseJSON[pagedto.RebuildArtifactReq](c)
 	if err != nil {
 		pageview.FailParam(c, pageErrScene)
 		return
 	}
-	res, err := h.svc.RebuildArtifact(c.Request.Context(), req)
+	res, err := h.svc.RebuildArtifact(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
@@ -706,13 +705,13 @@ func (h *Handle) RebuildArtifact(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) GarbageCollectArtifacts(c *gin.Context) {
+func (h *Handle) GarbageCollectArtifacts(c *web.Ctx) {
 	req, err := binding.ParseJSON[pagedto.GCArtifactsReq](c)
 	if err != nil {
 		pageview.FailParam(c, pageErrScene)
 		return
 	}
-	res, err := h.svc.GarbageCollectArtifacts(c.Request.Context(), req)
+	res, err := h.svc.GarbageCollectArtifacts(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
@@ -720,13 +719,13 @@ func (h *Handle) GarbageCollectArtifacts(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) SEOPatrol(c *gin.Context) {
+func (h *Handle) SEOPatrol(c *web.Ctx) {
 	req, err := binding.ParseQuery[pagedto.SEOPatrolReq](c)
 	if err != nil {
 		pageview.FailParam(c, pageErrScene)
 		return
 	}
-	res, err := h.svc.SEOPatrol(c.Request.Context(), req)
+	res, err := h.svc.SEOPatrol(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
@@ -734,8 +733,8 @@ func (h *Handle) SEOPatrol(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) AuditPublication(c *gin.Context) {
-	res, err := h.svc.AuditPublication(c.Request.Context())
+func (h *Handle) AuditPublication(c *web.Ctx) {
+	res, err := h.svc.AuditPublication(c.Request().Context())
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
@@ -743,13 +742,13 @@ func (h *Handle) AuditPublication(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) Rollback(c *gin.Context) {
+func (h *Handle) Rollback(c *web.Ctx) {
 	req, err := binding.ParseJSON[pagedto.RollbackReq](c)
 	if err != nil {
 		pageview.FailParam(c, pageErrScene)
 		return
 	}
-	res, err := h.svc.Rollback(c.Request.Context(), req)
+	res, err := h.svc.Rollback(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
@@ -757,13 +756,13 @@ func (h *Handle) Rollback(c *gin.Context) {
 	response.SuccessWithMessage(c, pageenums.MsgRollbackDone, res)
 }
 
-func (h *Handle) UpdateURL(c *gin.Context) {
+func (h *Handle) UpdateURL(c *web.Ctx) {
 	req, err := binding.ParseJSON[pagedto.UpdateURLReq](c)
 	if err != nil {
 		pageview.FailParam(c, pageErrScene)
 		return
 	}
-	res, err := h.svc.UpdateURL(c.Request.Context(), req)
+	res, err := h.svc.UpdateURL(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
@@ -771,26 +770,26 @@ func (h *Handle) UpdateURL(c *gin.Context) {
 	response.SuccessWithMessage(c, pageenums.MsgURLUpdated, res)
 }
 
-func (h *Handle) Delete(c *gin.Context) {
+func (h *Handle) Delete(c *web.Ctx) {
 	req, err := binding.ParseJSON[pagedto.DeleteReq](c)
 	if err != nil {
 		pageview.FailParam(c, pageErrScene)
 		return
 	}
-	if err := h.svc.Delete(c.Request.Context(), req); err != nil {
+	if err := h.svc.Delete(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, pageenums.MsgPageDeleted, nil)
 }
 
-func (h *Handle) ListRevisions(c *gin.Context) {
+func (h *Handle) ListRevisions(c *web.Ctx) {
 	req, err := binding.ParseQuery[pagedto.RevisionReq](c)
 	if err != nil {
 		pageview.FailParam(c, pageErrScene)
 		return
 	}
-	res, err := h.svc.ListRevisions(c.Request.Context(), req)
+	res, err := h.svc.ListRevisions(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
@@ -798,7 +797,7 @@ func (h *Handle) ListRevisions(c *gin.Context) {
 	response.SuccessWithMessage(c, pageenums.MsgRevisionsListed, res)
 }
 
-func (h *pagesAdminHandle) HistoryPanel(c *gin.Context) {
+func (h *pagesAdminHandle) HistoryPanel(c *web.Ctx) {
 	// 工作台面板发的是 urlencoded 表单（app-panels/history.js），只读 body、不合并 query。
 	req, err := binding.ParseForm[pagedto.PageHistoryRestoreFormReq](c)
 	if err != nil {
@@ -809,7 +808,7 @@ func (h *pagesAdminHandle) HistoryPanel(c *gin.Context) {
 
 	view := &pagedto.PageHistoryListResp{Revisions: []pagedto.HistoryRowResp{}, Error: pageMsg{}}
 	if pageID != "" && h.pages != nil {
-		revs, err := h.pages.ListRevisions(c.Request.Context(), &pagecontract.RevisionReq{PageID: pageID})
+		revs, err := h.pages.ListRevisions(c.Request().Context(), &pagecontract.RevisionReq{PageID: pageID})
 		if err != nil {
 			view.Error = pageMsg{Key: pageenums.HistoryLoadFailed, Fallback: "加载失败"}
 		} else {
@@ -826,8 +825,8 @@ func (h *pagesAdminHandle) HistoryPanel(c *gin.Context) {
 	pageview.RenderBare(c, PageHistoryListTemplate, view)
 }
 
-func (h *pagesAdminHandle) HistoryRestore(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *pagesAdminHandle) HistoryRestore(c *web.Ctx) {
+	ctx := c.Request().Context()
 	req, err := binding.ParseForm[pagedto.PageHistoryRestoreFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, err)
@@ -872,7 +871,7 @@ func (h *pagesAdminHandle) HistoryRestore(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusConflict, pageErrScene, facing.New(pageenums.ErrDraftVersionConflict))
 		return
 	}
-	response.Success(c, gin.H{"draftVersion": res.DraftVersion})
+	response.Success(c, map[string]any{"draftVersion": res.DraftVersion})
 }
 
 type receiptBacklogObserver interface {

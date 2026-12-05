@@ -8,12 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
+	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/adminctx"
 	producthttp "go_wp/internal/module/product/inbound/http"
@@ -416,16 +415,15 @@ func TestTaxonomyPermissionsAndMenusSeeded(t *testing.T) {
 	}
 }
 
-func newTaxonomyPageEngine(t *testing.T) (*gin.Engine, *attrFixture) {
+func newTaxonomyPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	t.Helper()
 	f := newAttrFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"product:brand_create": true, "product:brand_update": true, "product:brand_delete": true,
 			"product:category_create": true, "product:category_update": true, "product:category_delete": true,
@@ -436,12 +434,12 @@ func newTaxonomyPageEngine(t *testing.T) (*gin.Engine, *attrFixture) {
 		})
 
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { pageview.FailScene(c, "template", err) }))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
 	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
 
 	engine.GET("/admin/product-categories", pageview.UseRenderer(pageview.RenderPage), handle.ProductCategoriesPage)
@@ -554,7 +552,7 @@ func TestTaxonomyAdminPages(t *testing.T) {
 	}
 }
 
-func httptestGet(engine *gin.Engine, path string) *httptest.ResponseRecorder {
+func httptestGet(engine *web.Router, path string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	return rec

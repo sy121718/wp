@@ -8,26 +8,25 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/adminctx"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
-func newStockSKUsPageEngine(t *testing.T) (*gin.Engine, *invFixture) {
+func newStockSKUsPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	t.Helper()
 	f := newInvFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"inventory:stock_ensure": true, "inventory:stock_change": true,
 		})
@@ -35,8 +34,8 @@ func newStockSKUsPageEngine(t *testing.T) (*gin.Engine, *invFixture) {
 			"inventory.stock_create": true, "inventory.stock_update": true,
 		})
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender(templateRoot(), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
 	engine.GET("/admin/inventory/skus", pageview.Slot(inventoryhttp.InventoryStockSKUsPageTemplate, pageview.RenderPage), handle.InventoryStockSKUsPage)
 	engine.POST("/admin/inventory/stock/create", handle.InventoryStockCreate)

@@ -1,8 +1,6 @@
 package commenthttp
 
 import (
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentmcp "go_wp/internal/module/comment/inbound/mcp"
@@ -10,13 +8,14 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // setupCommentRoutes 建 Handle 并注册路由：服务由启动层构造后传入。
 //
 // 实体类型表、商品侧差异化规则、MCP 工具都由启动层显式交给 service / 工具注册处。
 // 它只由 CommentModule.Setup 调用。
-func setupCommentRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
+func setupCommentRoutes(api *mw.RouteGroup, adminPages *web.Router,
 	svc commentcontract.CommentService, projects commentProjectLister) {
 	if api == nil {
 		return
@@ -43,7 +42,7 @@ type CommentDeps struct {
 
 	EntityTypes      []commentcontract.EntityType
 	Policy           commentcontract.EntityPolicy
-	PublicMiddleware []gin.HandlerFunc
+	PublicMiddleware []web.Middleware
 }
 
 // CommentModule 是 comment 模块的装配结果。
@@ -51,7 +50,7 @@ type CommentModule struct {
 	Service *commentservice.Service
 
 	core             *appcore.Core
-	publicMiddleware []gin.HandlerFunc
+	publicMiddleware []web.Middleware
 }
 
 // NewCommentModule 构造 comment 服务。

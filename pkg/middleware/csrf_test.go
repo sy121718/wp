@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type fixedCSRFStore struct{ token string }
 
-func (s *fixedCSRFStore) Get(*gin.Context) string             { return s.token }
-func (s *fixedCSRFStore) Save(_ *gin.Context, t string) error { s.token = t; return nil }
+func (s *fixedCSRFStore) Get(*web.Ctx) string             { return s.token }
+func (s *fixedCSRFStore) Save(_ *web.Ctx, t string) error { s.token = t; return nil }
 
 type failOnReadBody struct{ read bool }
 
@@ -24,14 +24,13 @@ func (b *failOnReadBody) Read([]byte) (int, error) {
 func (b *failOnReadBody) Close() error { return nil }
 
 func TestCSRFSkipsBodyParseForNonFormRequestsWithoutHeader(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	store := &fixedCSRFStore{token: "tok-123"}
-	engine := gin.New()
-	engine.POST("/json", CSRFMiddleware(store), func(c *gin.Context) {
-		c.Status(http.StatusOK)
+	engine := web.New(nil)
+	engine.POST("/json", CSRFMiddleware(store), func(c *web.Ctx) {
+		c.WriteHeader(http.StatusOK)
 	})
-	engine.POST("/form", CSRFMiddleware(store), func(c *gin.Context) {
-		c.Status(http.StatusOK)
+	engine.POST("/form", CSRFMiddleware(store), func(c *web.Ctx) {
+		c.WriteHeader(http.StatusOK)
 	})
 
 	probe := &failOnReadBody{}

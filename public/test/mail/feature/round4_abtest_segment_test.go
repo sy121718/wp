@@ -180,7 +180,7 @@ func TestSegmentJoinScanFiresAutomation(t *testing.T) {
 	}
 	ctx := context.Background()
 	seg, err := f.svc.SaveSegment(ctx, &maildto.SaveSegmentReq{
-		Name: "活跃订阅者",
+		Name:          "活跃订阅者",
 		ConditionJSON: []byte(`{"field":"status","cmp":"eq","value":"subscribed"}`),
 	})
 	if err != nil {

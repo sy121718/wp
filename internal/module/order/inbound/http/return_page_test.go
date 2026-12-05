@@ -2,6 +2,7 @@ package orderhttp
 
 import (
 	"context"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,7 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	ginrender "github.com/gin-gonic/gin/render"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
@@ -20,6 +20,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type returnLabelsService struct {
@@ -38,10 +39,10 @@ func (w returnWarehouseFixture) ListReturnWarehouses(context.Context, string) ([
 
 func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
 	rec := httptest.NewRecorder()
-	c, engine := gin.CreateTestContext(rec)
+	c := webtest.Context(nil, rec)
 	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
-	engine.HTMLRender = cap
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&returnId=1&project=p1", nil)
+	engine.SetRenderer(cap)
+	c.Request() = httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&returnId=1&project=p1", nil)
 	c.Set(view.ButtonsKey, map[string]bool{"order.return_approve": true})
 	text.AttachScope(c)
 	svc := &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")}
@@ -67,12 +68,12 @@ func (s *returnLabelsService) GetReturn(_ context.Context, _ uint64) (*orderdto.
 type returnPageCapture struct {
 	delegate ginrender.HTMLRender
 	name     string
-	data     gin.H
+	data     map[string]any
 	err      error
 }
 
 func (r *returnPageCapture) Instance(name string, data any) ginrender.Render {
-	r.name, r.data = name, data.(gin.H)
+	r.name, r.data = name, data.(map[string]any)
 	return r
 }
 
@@ -101,10 +102,10 @@ func adminTemplatesDir(t *testing.T) string {
 func renderReturnsPage(t *testing.T, query string, svc *returnLabelsService) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	c, engine := gin.CreateTestContext(rec)
+	c := webtest.Context(nil, rec)
 	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
-	engine.HTMLRender = cap
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/returns"+query, nil)
+	engine.SetRenderer(cap)
+	c.Request() = httptest.NewRequest(http.MethodGet, "/admin/returns"+query, nil)
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	text.AttachScope(c)
 	NewReturnPageHandle(svc, orderPaginationProjects{}, nil, nil).ReturnsPage(c)
@@ -132,10 +133,10 @@ func renderReturnsPage(t *testing.T, query string, svc *returnLabelsService) str
 func renderReturnDetailPage(t *testing.T, query string, svc *returnLabelsService) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	c, engine := gin.CreateTestContext(rec)
+	c := webtest.Context(nil, rec)
 	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
-	engine.HTMLRender = cap
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/returns/detail"+query, nil)
+	engine.SetRenderer(cap)
+	c.Request() = httptest.NewRequest(http.MethodGet, "/admin/returns/detail"+query, nil)
 	text.AttachScope(c)
 	NewReturnPageHandle(svc, orderPaginationProjects{}, nil, nil).ReturnDetailPage(c)
 	c.Writer().WriteHeaderNow()

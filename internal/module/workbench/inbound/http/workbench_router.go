@@ -4,8 +4,6 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
@@ -19,6 +17,7 @@ import (
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // Handle 持有工作台各业务域的依赖：页面、项目、预览与呈现实例端口共同服务编辑器页面。
@@ -57,7 +56,7 @@ func New(svc *workbenchservice.Service, pages workbenchservice.PagePreviewPort,
 }
 
 // setupWorkbenchRoutes 只挂端点：工作台页组与成品句柄都由启动层交出。
-func setupWorkbenchRoutes(g *gin.RouterGroup, h *Handle) {
+func setupWorkbenchRoutes(g *web.Router, h *Handle) {
 	if g == nil || h == nil {
 		return
 	}
@@ -102,13 +101,13 @@ func setupWorkbenchRoutes(g *gin.RouterGroup, h *Handle) {
 
 // registerWorkbenchShellPages 注册首页与工作台两个后台页面 GET。
 // 鉴权对象取页面列表：这是后台入口的最小读取权限，不读业务数据。
-func registerWorkbenchShellPages(g *gin.RouterGroup, h *Handle) {
+func registerWorkbenchShellPages(g *web.Router, h *Handle) {
 	shell := []struct {
 		path    string
-		handler gin.HandlerFunc
+		handler web.Handler
 	}{
-		{"/admin", h.Dashboard},
-		{"/workbench", h.Workbench},
+		{"/admin", web.H(h.Dashboard)},
+		{"/workbench", web.H(h.Workbench)},
 	}
 	for _, page := range shell {
 		g.GET(page.path, view.HTMLPage, builtin.CasbinMiddlewareForPath("/api/page/list"), page.handler)

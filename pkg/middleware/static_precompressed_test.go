@@ -8,17 +8,16 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // runStaticPrecompressed 跑一次 /static 请求，并报告预压缩未命中时是否落到原文件出口。
 func runStaticPrecompressed(t *testing.T, assets fstest.MapFS, target, method string, headers map[string]string) (*httptest.ResponseRecorder, bool) {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := web.New(nil)
 	router.Use(PrecompressedStaticMiddleware(assets))
 	fellThrough := false
-	router.GET("/static/*filepath", func(c *gin.Context) {
+	router.GET("/static/*filepath", func(c *web.Ctx) {
 		fellThrough = true
 		c.String(http.StatusOK, "plain")
 	})

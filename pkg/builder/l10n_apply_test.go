@@ -132,4 +132,3 @@ func TestL10nOverlayKeepsApprovedWhenSourceChanged(t *testing.T) {
 		t.Fatalf("有已审值时不应回退主语言；HTML=%s", html)
 	}
 }
-

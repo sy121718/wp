@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type BootstrapOptions struct {
@@ -19,10 +19,10 @@ type BootstrapOptions struct {
 	GinMode         string
 	InitComponents  bool
 	UseDefaultRoute bool
-	RouteRegistrar  func(engine *gin.Engine)
+	RouteRegistrar  func(engine *web.Router)
 }
 
-func SetupTestBootstrap(options BootstrapOptions) (*gin.Engine, func() error, error) {
+func SetupTestBootstrap(options BootstrapOptions) (*web.Router, func() error, error) {
 	config.ResetForTest()
 
 	configPath := strings.TrimSpace(options.ConfigPath)
@@ -56,12 +56,6 @@ func SetupTestBootstrap(options BootstrapOptions) (*gin.Engine, func() error, er
 		return nil, nil, fmt.Errorf("初始化配置失败: %w", err)
 	}
 
-	ginMode := strings.TrimSpace(options.GinMode)
-	if ginMode == "" {
-		ginMode = gin.TestMode
-	}
-	gin.SetMode(ginMode)
-
 	componentsInited := false
 	if options.InitComponents {
 		if err := config.InitComponents(); err != nil {
@@ -70,7 +64,7 @@ func SetupTestBootstrap(options BootstrapOptions) (*gin.Engine, func() error, er
 		componentsInited = true
 	}
 
-	engine := gin.New()
+	engine := web.New(nil)
 	middleware.Setup(engine)
 
 	useDefaultRoute := options.UseDefaultRoute

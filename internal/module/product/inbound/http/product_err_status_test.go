@@ -19,7 +19,7 @@ import (
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type errStatusSvc struct {
@@ -45,12 +45,11 @@ func (s errStatusSvc) SaveVariantList(context.Context, *productdto.SaveVariantLi
 
 func productErrStatusRequest(t *testing.T, err error, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := NewProductHandle(errStatusSvc{err: err}, productservice.DetailTemplateDeps{}, nil)
 	engine.GET("/product/get", h.Get)
 	engine.POST("/product/update", view.HTMLFragment, h.Update)

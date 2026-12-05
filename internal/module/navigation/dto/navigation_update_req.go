@@ -6,8 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	ginbinding "github.com/gin-gonic/gin/binding"
-
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 )
@@ -212,7 +210,7 @@ func (e *UpdateEnvelope) DecodeLegacy() (*UpdateReq, error) {
 		return nil, ErrUpdateEnvelopeShape
 	}
 	req := &UpdateReq{}
-	if err := ginbinding.JSON.BindBody(e.LegacyBody, req); err != nil {
+	if err := json.Unmarshal(e.LegacyBody, req); err != nil {
 		return nil, ErrUpdateEnvelopeShape
 	}
 	return req, nil

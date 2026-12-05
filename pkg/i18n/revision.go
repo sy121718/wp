@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"time"
 
-
 	"go_wp/pkg/database"
 )
 
@@ -27,4 +26,3 @@ func Revision() string {
 	}
 	return "i18n-max-" + latest.Time.UTC().Format(time.RFC3339Nano)
 }
-

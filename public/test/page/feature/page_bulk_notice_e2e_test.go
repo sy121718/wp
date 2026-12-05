@@ -15,8 +15,8 @@ import (
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 )
 
 // TestBulkDeleteIsAllOrNothing 锁住批量删除的整批语义：
@@ -48,12 +48,11 @@ func TestBulkDeleteIsAllOrNothing(t *testing.T) {
 	svc := pageservice.NewService(db, nil, nil, proj, nil, nil, nil, nil)
 	h := pagehttp.NewPagesAdminHandle(svc, proj, nil, nil)
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.POST("/admin/pages/bulk-delete", pageview.HTMLFragment, h.PagesBulkDelete)
 
 	rec := postPageForm(engine, "/admin/pages/bulk-delete", url.Values{"ids": ids})

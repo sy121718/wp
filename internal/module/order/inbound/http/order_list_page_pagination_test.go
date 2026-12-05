@@ -3,6 +3,7 @@ package orderhttp
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/web/webtest"
 	"html"
 	"net/http"
 	"net/http/httptest"
@@ -11,7 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	ginrender "github.com/gin-gonic/gin/render"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
@@ -20,6 +20,7 @@ import (
 	"go_wp/pkg/pagination"
 	text "go_wp/pkg/view/jet"
 	pageviewui "go_wp/pkg/view/ui"
+	"go_wp/pkg/web"
 )
 
 type orderPaginationService struct {
@@ -77,7 +78,7 @@ func (r *orderPaginationRender) Instance(name string, data any) ginrender.Render
 	// 分页片段的入参是 pkg/view/ui.PaginationProps（T9 契约）：把捕获到的页面事实
 	// 经构造器转成片段入参，再渲染真实片段。断言仍落在片段产出的链接字节上。
 	reqPath := ""
-	if m, ok := data.(gin.H); ok {
+	if m, ok := data.(map[string]any); ok {
 		reqPath, _ = m["req_path"].(string)
 		data = pageviewui.NewPagination(m["Pagination"], reqPath)
 	}
@@ -87,10 +88,10 @@ func (r *orderPaginationRender) Instance(name string, data any) ginrender.Render
 func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationService, projects orderPaginationProjects) (*orderPaginationRender, string) {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	c, engine := gin.CreateTestContext(rec)
+	c := webtest.Context(nil, rec)
 	renderer := &orderPaginationRender{delegate: templates.NewJetHTMLRender("", false)}
-	engine.HTMLRender = renderer
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/"+kind+query, nil)
+	engine.SetRenderer(renderer)
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/"+kind+query, nil))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	text.AttachScope(c)
 	switch kind {
@@ -104,7 +105,7 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 	default:
 		t.Fatalf("unknown page %q", kind)
 	}
-	c.Writer.WriteHeaderNow()
+	c.Writer().WriteHeaderNow()
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
@@ -124,7 +125,7 @@ func TestOrderListPagesPaginationBaseline(t *testing.T) {
 			}
 			renderer, body := orderPaginationPage(t, kind, query, svc, orderPaginationProjects{})
 
-			fields, _ := renderer.data.(gin.H)
+			fields, _ := renderer.data.(map[string]any)
 			if fields == nil {
 				t.Fatalf("渲染数据不是 map：%T", renderer.data)
 			}
@@ -178,12 +179,12 @@ func TestOrderListPagesPaginationBaseline(t *testing.T) {
 func orderListPageRaw(t *testing.T, query string, svc *orderPaginationService, projects orderPaginationProjects) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	c, engine := gin.CreateTestContext(rec)
-	engine.HTMLRender = templates.NewJetHTMLRender("", false)
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/orders"+query, nil)
+	c := webtest.Context(nil, rec)
+	engine.SetRenderer(templates.NewJetHTMLRender("", false))
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/orders"+query, nil))
 	text.AttachScope(c)
 	NewOrderPageHandle(svc, projects, nil).OrdersPage(c)
-	c.Writer.WriteHeaderNow()
+	c.Writer().WriteHeaderNow()
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
@@ -244,7 +245,7 @@ func TestOrderListPagesPaginationWindowAndEmpty(t *testing.T) {
 					t.Fatalf("unexpected pagination: %s", body)
 				}
 
-				fields, _ := renderer.data.(gin.H)
+				fields, _ := renderer.data.(map[string]any)
 				if fields == nil {
 					t.Fatalf("渲染数据不是 map：%T", renderer.data)
 				}

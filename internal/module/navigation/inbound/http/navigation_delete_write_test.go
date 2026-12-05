@@ -20,9 +20,8 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
-
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 )
 
 // 导航删除是标准表单：单条用 id，批量用重复的 ids。
@@ -54,21 +53,20 @@ func (s *navigationDeleteStub) BulkDelete(_ context.Context, req *navigationdto.
 	return nil
 }
 
-func newNavigationDeleteRouter(t *testing.T, svc navigationcontract.NavigationService) *gin.Engine {
+func newNavigationDeleteRouter(t *testing.T, svc navigationcontract.NavigationService) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := NewHandle(svc)
 	engine.POST("/api/navigation/delete", pageview.HTMLFragment, h.Delete)
 	engine.POST("/api/navigation/delete-bulk", pageview.HTMLFragment, h.DeleteBulk)
 	return engine
 }
 
-func postNavigationDelete(t *testing.T, engine *gin.Engine, form url.Values) *httptest.ResponseRecorder {
+func postNavigationDelete(t *testing.T, engine *web.Router, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/api/navigation/delete", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -77,7 +75,7 @@ func postNavigationDelete(t *testing.T, engine *gin.Engine, form url.Values) *ht
 	return rec
 }
 
-func postNavigationDeleteAt(t *testing.T, engine *gin.Engine, path string, form url.Values) *httptest.ResponseRecorder {
+func postNavigationDeleteAt(t *testing.T, engine *web.Router, path string, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -86,7 +84,7 @@ func postNavigationDeleteAt(t *testing.T, engine *gin.Engine, path string, form 
 	return rec
 }
 
-func postNavigationDeleteLangAt(t *testing.T, engine *gin.Engine, path, lang string, form url.Values) *httptest.ResponseRecorder {
+func postNavigationDeleteLangAt(t *testing.T, engine *web.Router, path, lang string, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -98,7 +96,7 @@ func postNavigationDeleteLangAt(t *testing.T, engine *gin.Engine, path, lang str
 	return rec
 }
 
-func postNavigationDeleteLang(t *testing.T, engine *gin.Engine, lang string, form url.Values) *httptest.ResponseRecorder {
+func postNavigationDeleteLang(t *testing.T, engine *web.Router, lang string, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/api/navigation/delete", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

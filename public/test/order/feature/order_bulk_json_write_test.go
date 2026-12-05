@@ -9,31 +9,30 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 // 订单批量写是标准表单：ids 重复提交，其余是普通具名字段。
 // 这里锁住三件事：形状不合法时不进 service、整批被拒时回 409 + 逐条原因、成功后回成功片段。
 
-func orderBulkFormEngine(h *orderhttp.Handle) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+func orderBulkFormEngine(h *orderhttp.Handle) *web.Router {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败 / 成功出口与请求取词；缺了它们片段渲染为空。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.POST("/api/order/status", pageview.HTMLFragment, h.ChangeStatus)
 	engine.POST("/api/order/cancel", pageview.HTMLFragment, h.CancelOrder)
 	return engine
 }
 
-func orderBulkPost(engine *gin.Engine, path string, form url.Values) *httptest.ResponseRecorder {
+func orderBulkPost(engine *web.Router, path string, form url.Values) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()

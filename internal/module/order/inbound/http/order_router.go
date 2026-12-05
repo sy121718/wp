@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/internal/appcore"
@@ -138,7 +138,7 @@ func RegisterOrderTools(tools *mcp.Registry, idem mcp.IdempotencyStore, svc orde
 }
 
 // setupOrderPublicRoutes 挂订单访客面入口，只由 Setup 调用。
-func setupOrderPublicRoutes(reg *mw.Registry, router *gin.Engine, svc ordercontract.VisitorOrderPort, middleware ...gin.HandlerFunc) {
+func setupOrderPublicRoutes(reg *mw.Registry, router *web.Router, svc ordercontract.VisitorOrderPort, middleware ...web.Middleware) {
 	if router == nil || svc == nil {
 		return
 	}
@@ -155,9 +155,9 @@ func setupOrderPublicRoutes(reg *mw.Registry, router *gin.Engine, svc ordercontr
 	returns.POST("/ui/returns", pageview.HTMLFragment, h.VisitorRequestReturn)
 }
 
-func RequireVisitorOrderUser() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		c.Header("Cache-Control", "no-store")
+func RequireVisitorOrderUser() web.Middleware {
+	return func(c *web.Ctx) {
+		c.SetHeader("Cache-Control", "no-store")
 		if visitorOrderUserID(c) == 0 {
 			pageview.FailScene(c, "user", userenums.Err(userenums.ErrNotLoggedIn))
 			c.Abort()
@@ -199,7 +199,7 @@ type OrderDeps struct {
 	Dict             sysconfigcontract.DictReader
 	Assignables      assignment.Directory
 	StockAlerts      func(ctx context.Context, projectID string) (int, error)
-	PublicMiddleware []gin.HandlerFunc
+	PublicMiddleware []web.Middleware
 	// FX 是汇率只读契约（基础层）；order 不再自持汇率表。
 	FX fxcontract.Service
 
@@ -261,7 +261,7 @@ func (m *OrderModule) Setup() {
 }
 
 // setupOrderPages 挂订单后台页面组；它只由 Setup 调用。
-func setupOrderPages(pages *gin.RouterGroup, svc *orderservice.Service,
+func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	projects OrderProjectPort, product productcontract.ProductService,
 	warehouses ordercontract.ReturnWarehouseSource, dict sysconfigcontract.DictReader,
 	assignables assignment.Directory, db *gorm.DB,
@@ -384,7 +384,7 @@ func (m *OrderModule) Tasks() []lifecycle.BackgroundTask {
 	return m.tasks
 }
 
-func setupOrderWorkbenchPages(pages *gin.RouterGroup, h *orderWorkbenchHandle) {
+func setupOrderWorkbenchPages(pages *web.Router, h *orderWorkbenchHandle) {
 	pages.GET("/orders/pending", mw.PageAuthz("/admin/orders/pending"), h.PendingWorkbench)
 	pages.GET("/orders/completed", mw.PageAuthz("/admin/orders/completed"), h.CompletedWorkbench)
 	pages.POST("/orders/shipping-address", builtin.CasbinMiddlewareForPath("/admin/orders/shipping-address"), pageview.HTMLFragment, h.SaveShippingAddress)

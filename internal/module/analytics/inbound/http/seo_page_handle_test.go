@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type fakeSEOAnalytics struct {
@@ -26,9 +26,8 @@ func (f fakeSEOAnalytics) Summary(_ context.Context, _ *analyticscontract.Summar
 }
 
 func TestSEOPageTemplateRendersAvailableAndMissingData(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	lang := "zh-CN"
-	data := gin.H{
+	data := map[string]any{
 		"menu":          "seo",
 		"csrf_token":    "test-token",
 		"lang":          lang,
@@ -46,10 +45,10 @@ func TestSEOPageTemplateRendersAvailableAndMissingData(t *testing.T) {
 		"HasPaths": true,
 		"Buttons":  map[string]bool{"seo.audit": true},
 	}
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/seo", func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.GET("/admin/seo", func(c *web.Ctx) {
 		c.HTML(http.StatusOK, "admin/analytics/seo.html", data)
 	})
 
@@ -79,7 +78,7 @@ func TestSEOPageTemplateRendersAvailableAndMissingData(t *testing.T) {
 
 func TestSEOPageTemplateRequiresAuditPermissionForAction(t *testing.T) {
 	lang := "zh-CN"
-	base := gin.H{
+	base := map[string]any{
 		"menu": "seo", "csrf_token": "test-token",
 		"lang": lang, "t": templates.TranslateFunc(lang),
 		"langs": templates.LanguageOptions(lang), "lang_redirect": "/admin/seo",
@@ -128,9 +127,9 @@ func TestSEOPageHandlerUsesAnalyticsContract(t *testing.T) {
 		}},
 		fakeProjects{items: []projectcontract.ProjectResp{{ID: "p-1", Name: "演示站"}}},
 	)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/seo", h.SEOPage)
 
 	rec := httptest.NewRecorder()

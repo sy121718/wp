@@ -12,7 +12,7 @@ import (
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 const i18nDrawerUser = int64(99123)
@@ -20,11 +20,11 @@ const i18nDrawerUser = int64(99123)
 func TestAdminI18nEditDrawerExactPairAndFragment(t *testing.T) {
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath: support.NewComponentTestConfig(t), GinMode: gin.TestMode, InitComponents: true,
-		RouteRegistrar: func(e *gin.Engine) {
-			e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-			e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+		RouteRegistrar: func(e *web.Router) {
+			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			pages := e.Group("/admin")
-			pages.Use(func(c *gin.Context) {
+			pages.Use(func(c *web.Ctx) {
 				c.Set("user_id", i18nDrawerUser)
 				c.Set("perm_set", map[string]bool{"i18n:manage": true})
 

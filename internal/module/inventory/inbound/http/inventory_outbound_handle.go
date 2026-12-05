@@ -4,14 +4,13 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // 阶段 E：仓库「待出库」「退货入库」页面与宽抽屉。
@@ -30,23 +29,23 @@ type inventoryOutboundHandle struct {
 }
 
 // PendingOutboundPage 渲染仓库待出库页。
-func (h *inventoryOutboundHandle) PendingOutboundPage(c *gin.Context) {
+func (h *inventoryOutboundHandle) PendingOutboundPage(c *web.Ctx) {
 	h.renderList(c, outboundPageTemplate, true)
 }
 
 // ReturnInboundPage 渲染退货入库页。
-func (h *inventoryOutboundHandle) ReturnInboundPage(c *gin.Context) {
+func (h *inventoryOutboundHandle) ReturnInboundPage(c *web.Ctx) {
 	h.renderList(c, returnInboundPageTemplate, false)
 }
 
 // renderList 列表页统一装配。
-func (h *inventoryOutboundHandle) renderList(c *gin.Context, tpl string, outbound bool) {
+func (h *inventoryOutboundHandle) renderList(c *web.Ctx, tpl string, outbound bool) {
 	q, err := binding.ParseQuery[inventorydto.OutboundOrderQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "inventory")
 		return
 	}
-	list, serr := h.projects.List(c.Request.Context())
+	list, serr := h.projects.List(c.Request().Context())
 	if serr != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, "inventory", serr)
 		return
@@ -61,9 +60,9 @@ func (h *inventoryOutboundHandle) renderList(c *gin.Context, tpl string, outboun
 	}
 	res, lerr := (func() (*inventorydto.OutboundOrderPageResp, error) {
 		if outbound {
-			return h.svc.ListOutboundOrders(c.Request.Context(), q)
+			return h.svc.ListOutboundOrders(c.Request().Context(), q)
 		}
-		return h.svc.ListReturnInboundOrders(c.Request.Context(), q)
+		return h.svc.ListReturnInboundOrders(c.Request().Context(), q)
 	})()
 	if lerr != nil {
 		pageview.FailScene(c, "inventory", lerr)
@@ -74,13 +73,13 @@ func (h *inventoryOutboundHandle) renderList(c *gin.Context, tpl string, outboun
 }
 
 // OutboundShipForm 渲染发包宽抽屉。
-func (h *inventoryOutboundHandle) OutboundShipForm(c *gin.Context) {
+func (h *inventoryOutboundHandle) OutboundShipForm(c *web.Ctx) {
 	q, err := binding.ParseQuery[inventorydto.OutboundOrderIDReq](c)
 	if err != nil {
 		pageview.FailParam(c, "inventory")
 		return
 	}
-	detail, derr := h.svc.GetOutboundOrder(c.Request.Context(), q)
+	detail, derr := h.svc.GetOutboundOrder(c.Request().Context(), q)
 	if derr != nil {
 		pageview.FailScene(c, "inventory", derr)
 		return
@@ -91,14 +90,14 @@ func (h *inventoryOutboundHandle) OutboundShipForm(c *gin.Context) {
 }
 
 // ShipOutbound 提交发包（必带凭证）。
-func (h *inventoryOutboundHandle) ShipOutbound(c *gin.Context) {
+func (h *inventoryOutboundHandle) ShipOutbound(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.ShipOutboundReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "inventory", inventoryenums.Err(inventoryenums.ErrInvalidParam))
 		return
 	}
 	form.AttachmentIDs = append(form.AttachmentIDs, parseIDList(form.VouchersText)...)
-	if _, serr := h.svc.ShipOutbound(c.Request.Context(), form); serr != nil {
+	if _, serr := h.svc.ShipOutbound(c.Request().Context(), form); serr != nil {
 		pageview.FailScene(c, "inventory", serr)
 		return
 	}
@@ -106,13 +105,13 @@ func (h *inventoryOutboundHandle) ShipOutbound(c *gin.Context) {
 }
 
 // ReturnInboundReceiveForm 渲染退货验货宽抽屉。
-func (h *inventoryOutboundHandle) ReturnInboundReceiveForm(c *gin.Context) {
+func (h *inventoryOutboundHandle) ReturnInboundReceiveForm(c *web.Ctx) {
 	q, err := binding.ParseQuery[inventorydto.OutboundOrderIDReq](c)
 	if err != nil {
 		pageview.FailParam(c, "inventory")
 		return
 	}
-	detail, derr := h.svc.GetReturnInboundOrder(c.Request.Context(), q)
+	detail, derr := h.svc.GetReturnInboundOrder(c.Request().Context(), q)
 	if derr != nil {
 		pageview.FailScene(c, "inventory", derr)
 		return
@@ -123,14 +122,14 @@ func (h *inventoryOutboundHandle) ReturnInboundReceiveForm(c *gin.Context) {
 }
 
 // ReceiveReturnInbound 提交退货验货。
-func (h *inventoryOutboundHandle) ReceiveReturnInbound(c *gin.Context) {
+func (h *inventoryOutboundHandle) ReceiveReturnInbound(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.ReceiveReturnInboundReq](c)
 	if err != nil || len(form.LineItemID) == 0 {
 		pageview.FailStatus(c, http.StatusBadRequest, "inventory", inventoryenums.Err(inventoryenums.ErrInvalidParam))
 		return
 	}
 	form.AttachmentIDs = append(form.AttachmentIDs, parseIDList(form.VouchersText)...)
-	if _, serr := h.svc.ReceiveReturnInbound(c.Request.Context(), form); serr != nil {
+	if _, serr := h.svc.ReceiveReturnInbound(c.Request().Context(), form); serr != nil {
 		pageview.FailScene(c, "inventory", serr)
 		return
 	}
@@ -162,8 +161,8 @@ func parseIDList(raw string) []int64 {
 }
 
 // warehouses 读可落仓列表（发包选实发仓、退货选落仓），供抽屉渲染下拉。
-func (h *inventoryOutboundHandle) warehouses(c *gin.Context, projectID string) []*inventorydto.WarehouseResp {
-	list, err := h.svc.ListWarehouses(c.Request.Context(), &inventorydto.ListWarehouseReq{ProjectID: projectID})
+func (h *inventoryOutboundHandle) warehouses(c *web.Ctx, projectID string) []*inventorydto.WarehouseResp {
+	list, err := h.svc.ListWarehouses(c.Request().Context(), &inventorydto.ListWarehouseReq{ProjectID: projectID})
 	if err != nil {
 		return nil
 	}

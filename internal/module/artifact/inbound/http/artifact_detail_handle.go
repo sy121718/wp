@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	artifactcontract "go_wp/internal/module/artifact/contract"
@@ -19,14 +19,14 @@ import (
 )
 
 // ArtifactDetail 返回产物详情处理器；控制器只做请求绑定，不读原始查询串。
-func ArtifactDetail(svc artifactcontract.ArtifactService) gin.HandlerFunc {
-	return func(c *gin.Context) {
+func ArtifactDetail(svc artifactcontract.ArtifactService) web.Middleware {
+	return func(c *web.Ctx) {
 		req, err := binding.ParseQuery[artifactdto.DetailQueryReq](c)
 		if err != nil {
 			pageview.FailParam(c, "artifact")
 			return
 		}
-		ctx := c.Request.Context()
+		ctx := c.Request().Context()
 		if id := strings.TrimSpace(req.ID); id != "" {
 			res, err := svc.DetailByID(ctx, &artifactdto.DetailByIDReq{ID: id})
 			artifactDetailResponse(c, res, err)
@@ -40,7 +40,7 @@ func ArtifactDetail(svc artifactcontract.ArtifactService) gin.HandlerFunc {
 	}
 }
 
-func artifactDetailResponse(c *gin.Context, res *artifactdto.ArtifactResp, err error) {
+func artifactDetailResponse(c *web.Ctx, res *artifactdto.ArtifactResp, err error) {
 	switch {
 	case err == nil && res != nil:
 		response.SuccessWithMessage(c, artifactenums.MsgArtifactFound, res)
@@ -50,7 +50,7 @@ func artifactDetailResponse(c *gin.Context, res *artifactdto.ArtifactResp, err e
 	case err != nil && err.Error() == artifactenums.ErrInvalidParam:
 		pageview.FailStatus(c, http.StatusBadRequest, "artifact", facing.New(artifactenums.ErrInvalidParam))
 	default:
-		logger.Scene("artifact").With("path", c.Request.URL.Path).Error(err, "产物详情查询失败")
+		logger.Scene("artifact").With("path", c.Request().URL.Path).Error(err, "产物详情查询失败")
 		pageview.FailStatus(c, http.StatusInternalServerError, "artifact", facing.New(artifactenums.ErrArtifactNotFound))
 	}
 }

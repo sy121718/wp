@@ -3,17 +3,16 @@ package orderhttp
 import (
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	orderdto "go_wp/internal/module/order/dto"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // 阶段 E：履约/售后/完结三个宽抽屉片段。
 
 // OrderDispatchForm 分包推单抽屉：列出订单行与已分包裹。
-func (h *orderPageHandle) OrderDispatchForm(c *gin.Context) {
+func (h *orderPageHandle) OrderDispatchForm(c *web.Ctx) {
 	q, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
 	if err != nil || strings.TrimSpace(q.OrderID) == "" {
 		pageview.FailParam(c, orderErrScene)
@@ -23,7 +22,7 @@ func (h *orderPageHandle) OrderDispatchForm(c *gin.Context) {
 }
 
 // OrderFinishForm 人工完结抽屉（展示利润预估、前置校验）。
-func (h *orderPageHandle) OrderFinishForm(c *gin.Context) {
+func (h *orderPageHandle) OrderFinishForm(c *web.Ctx) {
 	q, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
 	if err != nil || strings.TrimSpace(q.OrderID) == "" {
 		pageview.FailParam(c, orderErrScene)
@@ -33,7 +32,7 @@ func (h *orderPageHandle) OrderFinishForm(c *gin.Context) {
 }
 
 // OrderPostAdjustmentForm 完结后调整单抽屉（晚到退款 / 费用）。
-func (h *orderPageHandle) OrderPostAdjustmentForm(c *gin.Context) {
+func (h *orderPageHandle) OrderPostAdjustmentForm(c *web.Ctx) {
 	q, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
 	if err != nil || strings.TrimSpace(q.OrderID) == "" {
 		pageview.FailParam(c, orderErrScene)
@@ -43,7 +42,7 @@ func (h *orderPageHandle) OrderPostAdjustmentForm(c *gin.Context) {
 }
 
 // OrderReplaceItemForm 凭证换品抽屉：列出订单行供选择、填写新 SKU / 数量 / 凭证。
-func (h *orderPageHandle) OrderReplaceItemForm(c *gin.Context) {
+func (h *orderPageHandle) OrderReplaceItemForm(c *web.Ctx) {
 	q, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
 	if err != nil || strings.TrimSpace(q.OrderID) == "" {
 		pageview.FailParam(c, orderErrScene)
@@ -61,21 +60,21 @@ const (
 )
 
 // fulfilDrawerData 取订单详情作为抽屉数据（含预估利润）。
-func (h *orderPageHandle) fulfilDrawerData(c *gin.Context, q *orderdto.OrderActionPageQuery) *orderdto.OrderFulfilDrawerResp {
+func (h *orderPageHandle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) *orderdto.OrderFulfilDrawerResp {
 	projectID := strings.TrimSpace(q.Project)
 	if projectID == "" {
 		pageview.FailParam(c, orderErrScene)
 		return nil
 	}
 	orderID := orderQueryID(q.OrderID)
-	detail, derr := h.orders.GetOrder(c.Request.Context(), &orderdto.GetOrderReq{ProjectID: projectID, OrderID: orderID})
+	detail, derr := h.orders.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{ProjectID: projectID, OrderID: orderID})
 	if derr != nil {
 		pageview.FailScene(c, orderErrScene, derr)
 		return nil
 	}
 	estimateText := ""
 	if routeAllowed(c, "/admin/orders/profit", "GET") {
-		estimate, _ := h.orders.EstimateProfit(c.Request.Context(), projectID, orderID)
+		estimate, _ := h.orders.EstimateProfit(c.Request().Context(), projectID, orderID)
 		estimateText = formatCents(estimate)
 	} else {
 		clearDetailFinance(detail)
@@ -115,12 +114,12 @@ func twoDigits(v int64) string {
 	return itoa(v)
 }
 
-func (h *orderPageHandle) renderDispatchDrawer(c *gin.Context, q *orderdto.OrderActionPageQuery) {
+func (h *orderPageHandle) renderDispatchDrawer(c *web.Ctx, q *orderdto.OrderActionPageQuery) {
 	data := h.fulfilDrawerData(c, q)
 	if data == nil {
 		return
 	}
-	items, err := h.orders.DispatchItems(c.Request.Context(), data.SelectedProject, data.Order.Head.ID)
+	items, err := h.orders.DispatchItems(c.Request().Context(), data.SelectedProject, data.Order.Head.ID)
 	if err != nil {
 		pageview.FailScene(c, orderErrScene, err)
 		return

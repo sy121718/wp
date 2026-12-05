@@ -13,7 +13,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	"go_wp/pkg/i18n"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func switcherFragment(html string) string {
@@ -31,7 +31,6 @@ func switcherFragment(html string) string {
 const switcherDoc = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"lang1","type":"core.languages","props":{"gap":"16px"}}]}`
 
 func TestPageArtifactLanguageSwitcher(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
 	withDefaultPlainFeature(t)
@@ -125,7 +124,7 @@ func TestPageArtifactLanguageSwitcher(t *testing.T) {
 	if _, err = svc.Publish(ctx, &pagedto.PublishReq{ID: page.ID, Lang: "en-US"}); err != nil {
 		t.Fatalf("en 发布失败: %v", err)
 	}
-	router := gin.New()
+	router := web.New(nil)
 	router.StaticFS("/site", http.Dir(filepath.Join(root, "public", "active")))
 	for _, c := range []struct{ rel, wantLink string }{
 		{"about", `href="/en/about"`},
@@ -144,7 +143,6 @@ func TestPageArtifactLanguageSwitcher(t *testing.T) {
 }
 
 func TestPagePreviewLocaleLinksDefaultPlain(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
 	withDefaultPlainFeature(t)

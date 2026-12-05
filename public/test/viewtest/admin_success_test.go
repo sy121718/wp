@@ -6,20 +6,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/templates"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
-func newSuccessEngine(t *testing.T) *gin.Engine {
+func newSuccessEngine(t *testing.T) *web.Router {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
-	engine.POST("/ok", func(c *gin.Context) { view.Success(c) })
-	engine.POST("/msg", func(c *gin.Context) {
+	engine.POST("/ok", func(c *web.Ctx) { view.Success(c) })
+	engine.POST("/msg", func(c *web.Ctx) {
 		view.SuccessMessage(c, "", "已保存")
 	})
 	return engine
@@ -67,9 +65,8 @@ func TestSuccessWriterUsesExplicitMessage(t *testing.T) {
 }
 
 func TestSuccessWithoutWriterFailsSafe(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.POST("/ok", func(c *gin.Context) { view.Success(c) })
+	engine := web.New(nil)
+	engine.POST("/ok", func(c *web.Ctx) { view.Success(c) })
 
 	rec := httptest.NewRecorder()
 	req, _ := http.NewRequest(http.MethodPost, "/ok", nil)

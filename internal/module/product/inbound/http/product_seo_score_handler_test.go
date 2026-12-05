@@ -16,7 +16,7 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type fakeProductService struct {
@@ -69,13 +69,12 @@ func (f *fakeProductService) GetBrand(_ context.Context, req *productdto.GetBran
 	return nil, productenums.Err(productenums.ErrBrandNotFound)
 }
 
-func postScoreHTML(t *testing.T, handler gin.HandlerFunc, form url.Values) *httptest.ResponseRecorder {
+func postScoreHTML(t *testing.T, handler web.Middleware, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure), pageview.UseSuccess(pageview.NewSuccessWriter()), templates.FailedRenderMiddleware(pageview.Fail))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.POST("/score", pageview.HTMLFragment, handler)
 	req := httptest.NewRequest(http.MethodPost, "/score", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -102,7 +101,7 @@ func TestScorePanelsReturnEntityFacts(t *testing.T) {
 	h := NewProductPageHandle(fake, nil, nil, nil, nil, nil, nil)
 	cases := []struct {
 		id, kind, profile, title, path string
-		handler                        gin.HandlerFunc
+		handler                        web.Middleware
 	}{
 		{"p1", "product", "product", "纯棉T恤", "/tee", h.SeoScore},
 		{"c1", "category", "landing", "男装", "/men", h.CategorySeoScore},

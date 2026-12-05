@@ -11,13 +11,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/web"
 )
 
 func TestTrackTokenSignAndVerify(t *testing.T) {
@@ -87,19 +86,18 @@ func TestInjectTrackingRewritesLinksAndAddsPixel(t *testing.T) {
 	}
 }
 
-func newTrackingRouter(t *testing.T) (*gin.Engine, *fixture) {
+func newTrackingRouter(t *testing.T) (*web.Router, *fixture) {
 	t.Helper()
 	f := newAccountFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := web.New(nil)
 	// 退订成功页由 Jet 渲染：与生产一样装配模板引擎与请求级取词作用域。
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 退订成功是提示类响应：与生产一样装共享成功出口与请求级取词作用域。
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	// 生产装配会从库里加载词库；测试夹具走内存注入，否则取词只落兜底、语言切换无从验证。
 	i18n.InjectForTest(map[string]map[string]string{
 		"mailUnsubDone": {

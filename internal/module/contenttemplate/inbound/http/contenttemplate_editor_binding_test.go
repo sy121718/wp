@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	"go_wp/pkg/web"
 )
 
 type editorBindingTemplates struct {
@@ -30,7 +30,6 @@ func (s *editorBindingTemplates) Update(_ context.Context, req *contenttemplated
 
 // TestContentTemplateEditorJSONBinding 保留复杂文档原文，并拒绝旧表单和 query 补参。
 func TestContentTemplateEditorJSONBinding(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	for _, path := range []string{"/create", "/update"} {
 		for _, tc := range []struct {
 			name, contentType, body string
@@ -45,7 +44,7 @@ func TestContentTemplateEditorJSONBinding(t *testing.T) {
 			t.Run(path+"/"+tc.name, func(t *testing.T) {
 				svc := &editorBindingTemplates{}
 				h := NewHandle(svc)
-				router := gin.New()
+				router := web.New(nil)
 				router.POST("/create", h.Create)
 				router.POST("/update", h.Update)
 				req := httptest.NewRequest(http.MethodPost, path+"?id=query&entityType=query&name=query&draftDocument=%7B%7D", strings.NewReader(tc.body))

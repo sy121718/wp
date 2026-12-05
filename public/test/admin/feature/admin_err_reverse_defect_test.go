@@ -15,7 +15,7 @@ import (
 	pkgvalidate "go_wp/pkg/validate"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 var adminBusinessCopyForms = map[string]bool{
@@ -79,23 +79,22 @@ func (f *fakeAdminService) AdminMenuSave(context.Context, *admindto.AdminMenuSav
 	return nil, f.err
 }
 
-func withStubSession() gin.HandlerFunc {
-	return func(c *gin.Context) {
+func withStubSession() web.Middleware {
+	return func(c *web.Ctx) {
 		c.Set("user_id", int64(1))
 		c.Next()
 	}
 }
 
-func newAdminErrEngine(t *testing.T, svcErr error) *gin.Engine {
+func newAdminErrEngine(t *testing.T, svcErr error) *web.Router {
 	injectAdminErrorLexicon(t)
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 
 	if err := pkgvalidate.RegisterCustomRules(); err != nil {
 		t.Fatalf("注册自定义校验规则失败: %v", err)
 	}
 	handle := adminhttp.NewHandleWithDeps(&fakeAdminService{err: svcErr}, nil, nil, nil, nil)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.POST("/api/admin/create", handle.AdminCreate)
 	engine.GET("/api/admin/list", handle.AdminList)
 	engine.GET("/api/admin/detail", handle.AdminDetail)
@@ -103,7 +102,7 @@ func newAdminErrEngine(t *testing.T, svcErr error) *gin.Engine {
 	return engine
 }
 
-func adminSend(t *testing.T, engine *gin.Engine, method, path, rawBody string) (*support.StandardResponse, string, int) {
+func adminSend(t *testing.T, engine *web.Router, method, path, rawBody string) (*support.StandardResponse, string, int) {
 	t.Helper()
 	recorder, err := support.SendRequest(engine, support.RequestOptions{
 		Method:  method,

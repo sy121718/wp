@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func getProductsNewPage(engine *gin.Engine, projectID string) string {
+func getProductsNewPage(engine *web.Router, projectID string) string {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/products/new?project="+projectID, nil)
 	engine.ServeHTTP(rec, req)

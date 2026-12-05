@@ -15,7 +15,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func mustStaticFS(t *testing.T) http.FileSystem {
@@ -34,7 +34,7 @@ func TestRepeaterBrowserFixture(t *testing.T) {
 	router := newInspectorRouter(t)
 	router.Use(builtin.StaticCacheMiddleware())
 	router.Static("/static", "../../../../templates/static")
-	router.GET("/favicon.ico", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(http.StatusNoContent) })
 
 	router.StaticFS("/qa-static", mustStaticFS(t))
 	fixture, err := os.ReadFile("../fixtures/repeater_browser.html")
@@ -45,17 +45,17 @@ func TestRepeaterBrowserFixture(t *testing.T) {
 	if err := router.HTMLRender.Instance("partials/ui_scripts.html", nil).Render(assets); err != nil {
 		t.Fatal(err)
 	}
-	router.GET("/", func(c *gin.Context) {
+	router.GET("/", func(c *web.Ctx) {
 
 		uiScripts := strings.ReplaceAll(assets.Body.String(), `/static/`, `/qa-static/`)
-		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(strings.ReplaceAll(string(fixture), "<!-- UI_SCRIPTS -->", uiScripts)))
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(strings.ReplaceAll(string(fixture), "<!-- UI_SCRIPTS -->", uiScripts)))
 	})
 	router.StaticFile("/fixture.mjs", "../fixtures/repeater_browser.mjs")
 	set, err := templates.NewComponentSet("../../../../templates/components")
 	if err != nil {
 		t.Fatal(err)
 	}
-	router.POST("/qa/compile", func(c *gin.Context) {
+	router.POST("/qa/compile", func(c *web.Ctx) {
 		data, err := c.GetRawData()
 		if err != nil {
 			c.String(http.StatusBadRequest, "%v", err)
@@ -71,7 +71,7 @@ func TestRepeaterBrowserFixture(t *testing.T) {
 			c.String(http.StatusBadRequest, "%v", err)
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"html": "<!doctype html><html><head><style>body{margin:0}" + compiled.CSS + "</style></head><body>" + compiled.HTML + "</body></html>"})
+		c.JSON(http.StatusOK, map[string]any{"html": "<!doctype html><html><head><style>body{margin:0}" + compiled.CSS + "</style></head><body>" + compiled.HTML + "</body></html>"})
 	})
 	// 浏览器驱动完成交互断言后退出；duration 只限制验收总时长。
 	duration := 2 * time.Minute

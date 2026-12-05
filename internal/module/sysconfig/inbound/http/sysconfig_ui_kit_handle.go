@@ -5,10 +5,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // UIKitPageTemplate 是开发用组件陈列页模板（T54-B）。
@@ -27,7 +26,7 @@ const (
 // UIKitPage 渲染组件陈列页：部件骨架、声明式微控件与 SSE 实时区各一组。
 //
 // 页面本身不做任何写操作，只演示模板契约与前端行为，因此不需要 service。
-func (h *AdminHandle) UIKitPage(c *gin.Context) {
+func (h *AdminHandle) UIKitPage(c *web.Ctx) {
 	pageview.RenderPage(c, UIKitPageTemplate, &sysconfigdto.UIKitPageResp{StreamURL: UIKitStreamPath})
 }
 
@@ -35,22 +34,22 @@ func (h *AdminHandle) UIKitPage(c *gin.Context) {
 //
 // 用固定帧序而不是真实任务，是因为陈列页要验证的是「帧格式 + 前端写入策略」，
 // 接真实队列会让页面在空队列时无帧可看。
-func (h *AdminHandle) UIKitStream(c *gin.Context) {
-	streamDemoSSE(c.Writer, c.Request)
+func (h *AdminHandle) UIKitStream(c *web.Ctx) {
+	streamDemoSSE(c.Writer(), c.Request())
 }
 
 // streamDemoSSE 按 SSE 协议推送演示帧。
 //
-// 入参用 gin.ResponseWriter + *http.Request 而不是 *gin.Context：这条流只写响应、
+// 入参用 http.ResponseWriter + *http.Request 而不是 *web.Ctx：这条流只写响应、
 // 不解析请求，把上下文收窄到真正用到的两个事实。
-func streamDemoSSE(w gin.ResponseWriter, r *http.Request) {
+func streamDemoSSE(w http.ResponseWriter, r *http.Request) {
 	header := w.Header()
 	header.Set("Content-Type", "text/event-stream; charset=utf-8")
 	header.Set("Cache-Control", "no-cache")
 	header.Set("Connection", "keep-alive")
 	header.Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
-	w.Flush()
+	_ = web.Flush(w)
 
 	for frame := 1; frame <= demoFrameCount; frame++ {
 		select {
@@ -63,6 +62,6 @@ func streamDemoSSE(w gin.ResponseWriter, r *http.Request) {
 		if _, err := w.Write([]byte("event: progress\ndata: " + payload + "\n\n")); err != nil {
 			return
 		}
-		w.Flush()
+		_ = web.Flush(w)
 	}
 }

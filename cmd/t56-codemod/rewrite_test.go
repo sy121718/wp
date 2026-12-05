@@ -1,6 +1,7 @@
 package main
 
 import (
+	"go_wp/pkg/web/webtest"
 	"strings"
 	"testing"
 )
@@ -18,7 +19,7 @@ import (
 func handle(c *gin.Context) {
 	c.Status(204)
 	c.Data(200, "application/json", []byte("{}"))
-	c.JSON(200, gin.H{"ok": true})
+	c.JSON(200, map[string]any{"ok": true})
 }
 
 var mw gin.HandlerFunc
@@ -36,7 +37,7 @@ var _ = context.Background()
 		`c.WriteHeader(204)`,
 		`c.Bytes(200, "application/json"`,
 		`c.JSON(200, map[string]any{"ok": true})`,
-		`var mw web.Handler`,
+		`var mw web.Middleware`,
 		`var engine *web.Router`,
 		`var group *web.Router`,
 	} {
@@ -56,20 +57,25 @@ func TestRewriteSourceKeepsManualCases(t *testing.T) {
 import "github.com/gin-gonic/gin"
 
 func boot() {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
+	r := web.New(nil)
 	_ = r
 }
 
 func setup(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	c, _ := gin.CreateTestContext(nil)
 	c.SetCookie("sid", "v", 3600, "/", "example.com", false, true)
 	_ = c
 }
 `
 	res := RewriteSource(src)
-	for _, mustKeep := range []string{"gin.SetMode(gin.TestMode)", "gin.New()", "gin.CreateTestContext(nil)"} {
+	// SetMode 与 CreateTestContext 现在有确定改写：模式行删除、测试上下文换成 webtest。
+	if strings.Contains(res.Output, "gin.SetMode") {
+		t.Fatalf("SetMode 行应被删除:\n%s", res.Output)
+	}
+	if !strings.Contains(res.Output, "webtest.Context(nil, nil)") {
+		t.Fatalf("测试上下文应改写成 webtest.Context:\n%s", res.Output)
+	}
+	for _, mustKeep := range []string{"web.New(nil)"} {
 		if !strings.Contains(res.Output, mustKeep) {
 			t.Fatalf("人工项被误改：%q 不应消失:\n%s", mustKeep, res.Output)
 		}
@@ -79,9 +85,8 @@ func setup(t *testing.T) {
 		names[m.Name] = true
 	}
 	for _, want := range []string{
-		"gin.SetMode / gin.Mode / TestMode / ReleaseMode / DebugMode",
 		"gin.New / gin.Default",
-		"gin.CreateTestContext",
+		"c.SetCookie 七参数写法",
 	} {
 		if !names[want] {
 			t.Fatalf("人工清单缺少 %q: %+v", want, res.Manual)

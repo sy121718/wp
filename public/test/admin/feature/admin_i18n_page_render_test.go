@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/pkg/casbin"
@@ -33,17 +33,17 @@ const i18nPageRenderSeedKey = "page.render.sentinel"
 
 var i18nPageRenderForbiddenRaw = []string{"sys_i18n", "42P01", "pq:", "SQLSTATE", "词条存储不可用"}
 
-func i18nPageRenderEnv(t *testing.T) (*gin.Engine, *gorm.DB, string) {
+func i18nPageRenderEnv(t *testing.T) (*web.Router, *gorm.DB, string) {
 	t.Helper()
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath: support.NewComponentTestConfig(t), GinMode: gin.TestMode, InitComponents: true,
-		RouteRegistrar: func(e *gin.Engine) {
-			e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+		RouteRegistrar: func(e *web.Router) {
+			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			// 页面标题在模板里本地取词，取词函数由请求级作用域注入 —— 与生产
 			// assembly 的接线一致；缺这一步模板执行期拿不到 t，页面空 body。
-			e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			pages := e.Group("/admin")
-			pages.Use(func(c *gin.Context) {
+			pages.Use(func(c *web.Ctx) {
 				c.Set("user_id", i18nPageRenderUser)
 
 				c.Set("perm_set", map[string]bool{"i18n:view": true, "i18n:manage": true})
@@ -107,7 +107,7 @@ func i18nPageRenderBreakStore(t *testing.T, db *gorm.DB) {
 	})
 }
 
-func i18nPageRenderGET(t *testing.T, engine *gin.Engine, path string) *httptest.ResponseRecorder {
+func i18nPageRenderGET(t *testing.T, engine *web.Router, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	recorder, err := support.SendRequest(engine, support.RequestOptions{Method: http.MethodGet, Path: path})
 	if err != nil {

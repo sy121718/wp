@@ -19,8 +19,8 @@ import (
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/upload"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 )
 
@@ -38,13 +38,12 @@ func initDownloadEnv(t *testing.T) string {
 	return tmp
 }
 
-func newDownloadRouter(t *testing.T) (*gin.Engine, *gorm.DB) {
+func newDownloadRouter(t *testing.T) (*web.Router, *gorm.DB) {
 	t.Helper()
 	db, _ := newMediaService(t)
 	svc := mediaservice.NewService(db)
 	handle := mediahttp.NewHandle(svc)
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
+	router := web.New(nil)
 	g := router.Group("/api/media")
 	{
 		g.GET("/download", handle.Download)

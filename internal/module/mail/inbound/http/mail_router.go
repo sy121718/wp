@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/internal/appcore"
@@ -182,7 +182,7 @@ func (m *MailModule) Setup() {
 }
 
 // setupMailTrackingRoutes 挂邮件追踪路由；它只由 Setup 调用。
-func setupMailTrackingRoutes(router *gin.Engine, svc mailcontract.TrackingService) {
+func setupMailTrackingRoutes(router *web.Router, svc mailcontract.TrackingService) {
 	if router == nil || svc == nil {
 		return
 	}
@@ -196,7 +196,7 @@ func setupMailTrackingRoutes(router *gin.Engine, svc mailcontract.TrackingServic
 
 // setupMailWebhookRoutes 挂投递商入站回调：访客业务端点，验签 + 请求体上限，
 // 不走登录/CSRF/Casbin，也不写权限表。
-func setupMailWebhookRoutes(router *gin.Engine, svc mailcontract.ProviderEventService) {
+func setupMailWebhookRoutes(router *web.Router, svc mailcontract.ProviderEventService) {
 	if router == nil || svc == nil {
 		return
 	}
@@ -205,30 +205,30 @@ func setupMailWebhookRoutes(router *gin.Engine, svc mailcontract.ProviderEventSe
 }
 
 // setupMailPreferenceRoutes 挂访客偏好中心与 double opt-in 确认：token 验签即鉴权。
-func setupMailPreferenceRoutes(router *gin.Engine, svc mailcontract.PreferenceService) {
+func setupMailPreferenceRoutes(router *web.Router, svc mailcontract.PreferenceService) {
 	if router == nil || svc == nil {
 		return
 	}
 	h := NewPreferenceHandle(svc)
 	// 访客端点统一挂限流与请求体上限（无需登录；token 验签即鉴权）。
-	guard := []gin.HandlerFunc{
+	guard := []web.Middleware{
 		builtin.RequestRateLimitMiddleware(60, time.Minute),
 		builtin.RequestBodyLimitMiddleware(64<<10, 64<<10),
 	}
-	router.GET("/_t/p/:token", append(guard, h.Page)...)
-	router.POST("/_t/p/:token", append(guard, h.Save)...)
-	router.POST("/_t/p", append(guard, h.Save)...)
-	router.GET("/_t/v/:token", append(guard, h.Confirm)...)
+	router.GET("/_t/p/:token", web.Chain(guard, h.Page)...)
+	router.POST("/_t/p/:token", web.Chain(guard, h.Save)...)
+	router.POST("/_t/p", web.Chain(guard, h.Save)...)
+	router.GET("/_t/v/:token", web.Chain(guard, h.Confirm)...)
 	// 公共订阅表单：访客面，限流 + 请求体上限；验证码由部署层站点中间件在接到本路由前统一校验。
-	router.POST("/api/site/mail/subscribe", append(guard, h.Subscribe)...)
+	router.POST("/api/site/mail/subscribe", web.Chain(guard, h.Subscribe)...)
 }
 
 // setupMailPages 装配邮件后台页面与 HTML 写入口；它只由 Setup 调用。
-func setupMailPages(pages *gin.RouterGroup, svc mailcontract.MailService) {
+func setupMailPages(pages *web.Router, svc mailcontract.MailService) {
 	setupMailPagesWithDeps(pages, svc, nil, nil)
 }
 
-func setupMailPagesWithDeps(pages *gin.RouterGroup, svc mailcontract.MailService,
+func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	assignables assignment.Directory, db *gorm.DB) {
 	if pages == nil || svc == nil {
 		return

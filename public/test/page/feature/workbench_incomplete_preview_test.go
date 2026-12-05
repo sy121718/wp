@@ -9,15 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	pagedto "go_wp/internal/module/page/dto"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web"
 )
 
 func TestWorkbenchIncompleteDraftPreview(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	_, svc, projectID := newPageService(t)
 	ctx := context.Background()
 	document := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"body","type":"core.container","props":{"tag":"section","layout":{"engine":"flex","flex":{"direction":"column"}}},"children":[{"id":"rich","type":"core.text","props":{"mode":"richtext","text":""}},{"id":"sibling","type":"core.heading","props":{"text":"兄弟标题正常预览"}}]}]}`
@@ -33,7 +31,7 @@ func TestWorkbenchIncompleteDraftPreview(t *testing.T) {
 		t.Fatal(err)
 	}
 	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil), svc, nil, nil, nil, nil)
-	router := gin.New()
+	router := web.New(nil)
 	router.POST("/workbench/preview", handle.PreviewDraft)
 	body := url.Values{"id": {created.ID}, "expectedVersion": {"1"}, "draftDocument": {document}, "editor": {"1"}}.Encode()
 	request := httptest.NewRequest(http.MethodPost, "/workbench/preview?editor=1", strings.NewReader(body))

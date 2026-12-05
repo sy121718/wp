@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type variantProtocolService struct{ productcontract.ProductService }
@@ -22,7 +22,7 @@ func (*variantProtocolService) SaveVariantList(context.Context, *productdto.Save
 	return nil, &productdto.BulkRejectedError{Err: productenums.Err(productenums.ErrBulkRejected), Items: []facing.BlockedItem{{ID: "v1", Name: "SKU1", ReasonKey: productenums.ErrVariantListDuplicated, Fallback: productenums.VariantSkipFallback(productenums.ErrVariantListDuplicated)}}}
 }
 func TestVariantSaveRejectsWholeListWithJSONItems(t *testing.T) {
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.POST("/api/product/variant/save", NewProductHandle(&variantProtocolService{}, productservice.DetailTemplateDeps{}, nil).SaveVariantList)
 	req := httptest.NewRequest(http.MethodPost, "/api/product/variant/save", strings.NewReader("{\"productId\":\"p1\",\"rows\":[]}"))
 	req.Header.Set("Content-Type", "application/json")

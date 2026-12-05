@@ -12,8 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/builder/extensions/presets"
 	artifactservice "go_wp/internal/module/artifact/service"
@@ -33,6 +31,7 @@ import (
 	"go_wp/pkg/publish"
 	"go_wp/pkg/view"
 	"go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -77,17 +76,17 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 		}
 	}
 
-	r := gin.New()
+	r := web.New(nil)
 	jet.InstallRenderScope()
-	r.HTMLRender = templates.NewJetHTMLRender("", false)
-	r.Use(view.FailureMiddleware(view.RenderFailure), func(c *gin.Context) { jet.AttachScope(c); c.Next() })
+	r.SetRenderer(templates.NewJetHTMLRender("", false))
+	r.Use(view.FailureMiddleware(view.RenderFailure), func(c *web.Ctx) { jet.AttachScope(c); c.Next() })
 	reg := mw.NewRegistry()
 	p := &platform.Platform{Router: r, API: mw.NewRouteGroupIn(reg, r.Group("/api")), Registry: reg}
 	users := &userhttp.UserModule{Service: f.users, Deps: userhttp.UserDeps{Core: &appcore.Core{Platform: p}}}
 	if err := users.Setup(); err != nil {
 		t.Fatal(err)
 	}
-	(&orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Core: &appcore.Core{Platform: p}, PublicMiddleware: []gin.HandlerFunc{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}}}).Setup()
+	(&orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Core: &appcore.Core{Platform: p}, PublicMiddleware: []web.Middleware{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}}}).Setup()
 
 	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), pubservice.NewService(f.db), f.projects, blockservice.NewService(f.db, f.projects, nil), nil, nil, nil)
 	pages.SetTemplateExistencePort(contenttemplateservice.NewService(f.db, f.projects, core.NewEntitySourceRegistry()))
@@ -129,7 +128,7 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r.GET("/preview", func(c *gin.Context) { c.Data(http.StatusOK, "text/html; charset=utf-8", preview) })
+	r.GET("/preview", func(c *web.Ctx) { c.Bytes(http.StatusOK, "text/html; charset=utf-8", preview) })
 	server := httptest.NewServer(r)
 	defer server.Close()
 	in["origin"] = server.URL

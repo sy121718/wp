@@ -9,25 +9,25 @@ import (
 
 	"go_wp/pkg/response"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestSetupAttachesRecoverySecurityAndRateLimit(t *testing.T) {
-	engine := gin.New()
+	engine := web.New(nil)
 
 	engine.Use(Recovery())
 	engine.Use(SecurityHeadersMiddleware())
 	engine.Use(RequestBodyLimitMiddleware(10, 100))
 	engine.Use(RequestRateLimitMiddleware(2, time.Minute))
 
-	engine.GET("/ok", func(c *gin.Context) {
-		response.Success(c, gin.H{"ok": true})
+	engine.GET("/ok", func(c *web.Ctx) {
+		response.Success(c, map[string]any{"ok": true})
 	})
-	engine.GET("/panic", func(c *gin.Context) {
+	engine.GET("/panic", func(c *web.Ctx) {
 		panic("boom")
 	})
-	engine.POST("/limited", func(c *gin.Context) {
-		response.Success(c, gin.H{"ok": true})
+	engine.POST("/limited", func(c *web.Ctx) {
+		response.Success(c, map[string]any{"ok": true})
 	})
 
 	okRecorder := httptest.NewRecorder()
@@ -81,13 +81,13 @@ func TestSetupAttachesRecoverySecurityAndRateLimit(t *testing.T) {
 }
 
 func TestRequestRateLimitSkipsStaticAssets(t *testing.T) {
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.Use(RequestRateLimitMiddleware(1, time.Minute))
-	engine.GET("/static/*path", func(c *gin.Context) {
-		c.Status(http.StatusOK)
+	engine.GET("/static/*path", func(c *web.Ctx) {
+		c.WriteHeader(http.StatusOK)
 	})
-	engine.GET("/storage/*path", func(c *gin.Context) {
-		c.Status(http.StatusOK)
+	engine.GET("/storage/*path", func(c *web.Ctx) {
+		c.WriteHeader(http.StatusOK)
 	})
 
 	for _, path := range []string{

@@ -15,7 +15,7 @@ import (
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 )
 
@@ -33,7 +33,7 @@ func newTokenPanelEnv(t *testing.T) (*aihttp.TokenHandle, *aiservice.AccessToken
 	applyProductionSchema(t, db)
 
 	tokens := aiservice.NewAccessTokenService(db, func(_ context.Context, p string) bool { return p != "" })
-	// handler 从 gin.Context 上取当前用户；测试直接把它固定成同一个账号。
+	// handler 从 web.Ctx 上取当前用户；测试直接把它固定成同一个账号。
 	// 配置端口只服务 /token/toggle（对外接入点开关），这条路径用不到，留 nil。
 	th := aihttp.NewTokenHandle(tokens, nil)
 	return th, tokens, db
@@ -41,13 +41,12 @@ func newTokenPanelEnv(t *testing.T) (*aihttp.TokenHandle, *aiservice.AccessToken
 
 func serveTokenPanel(t *testing.T, th *aihttp.TokenHandle, target, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) {
 		c.Set("user_id", tokenPanelTestUserID)
 		c.Next()
 	})

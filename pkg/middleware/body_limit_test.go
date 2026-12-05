@@ -7,29 +7,28 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestBodyLimitRejectsSpoofedMultipartOnNormalRoute(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.Use(RequestBodyLimitMiddleware(64, 4096))
-	engine.POST("/api/login", func(c *gin.Context) {
-		_, err := io.ReadAll(c.Request.Body)
+	engine.POST("/api/login", func(c *web.Ctx) {
+		_, err := io.ReadAll(c.Request().Body)
 		if err != nil {
 			var maxErr *http.MaxBytesError
-			c.Status(http.StatusRequestEntityTooLarge)
+			c.WriteHeader(http.StatusRequestEntityTooLarge)
 			_ = maxErr
 			return
 		}
-		c.Status(http.StatusOK)
+		c.WriteHeader(http.StatusOK)
 	})
-	engine.POST("/api/media/replace", AllowUploadBody, func(c *gin.Context) {
-		if _, err := io.ReadAll(c.Request.Body); err != nil {
-			c.Status(http.StatusRequestEntityTooLarge)
+	engine.POST("/api/media/replace", AllowUploadBody, func(c *web.Ctx) {
+		if _, err := io.ReadAll(c.Request().Body); err != nil {
+			c.WriteHeader(http.StatusRequestEntityTooLarge)
 			return
 		}
-		c.Status(http.StatusOK)
+		c.WriteHeader(http.StatusOK)
 	})
 
 	bigBody := bytes.Repeat([]byte("a"), 256)

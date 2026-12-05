@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
@@ -18,6 +17,7 @@ import (
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type presetCreateStub struct {
@@ -32,13 +32,12 @@ func (s *presetCreateStub) Create(_ context.Context, req *blockdto.CreateReq) (*
 }
 
 // createEngine 复刻生产接线：失败中间件、请求取词与 HTML 渲染都必须在场。
-func createEngine(svc blockcontract.BlockService) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	r.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+func createEngine(svc blockcontract.BlockService) *web.Router {
+	r := web.New(nil)
+	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	r.Use(func(c *gin.Context) {
+	r.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
 	})

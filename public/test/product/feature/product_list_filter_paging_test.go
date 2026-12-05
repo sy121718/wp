@@ -8,12 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/web"
 )
 
-func getWholePage(t *testing.T, engine *gin.Engine, target string) string {
+func getWholePage(t *testing.T, engine *web.Router, target string) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
@@ -59,7 +58,7 @@ func TestProductListFilterBarKeywordEcho(t *testing.T) {
 
 	pages := []struct {
 		name        string
-		engine      *gin.Engine
+		engine      *web.Router
 		path        string
 		id          string
 		placeholder string

@@ -29,9 +29,9 @@ func TestDeleteAuditUsesLockedSnapshot(t *testing.T) {
 	f.rewireProductChanges(t, changes)
 
 	const (
-		bName  = "锁后名字"
-		bSub   = "锁后副标题"
-		bPrice = 321.0
+		bName    = "锁后名字"
+		bSub     = "锁后副标题"
+		bPrice   = 321.0
 		bBarcode = "B-SNAP"
 	)
 	fired := afterProductSnapshot(t, f.db, "products", func() error {

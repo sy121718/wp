@@ -12,7 +12,7 @@ import (
 
 	"go_wp/pkg/task"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // 收尾顺序：先 cancel，再等在途任务退出，最后关 HTTP。
@@ -167,12 +167,12 @@ func TestShutdownRealHTTPTimeoutThenDrain(t *testing.T) {
 	release := make(chan struct{})
 
 	inflight := newInflightTracker()
-	router := gin.New()
+	router := web.New(nil)
 	router.Use(inflight.Middleware())
-	router.POST("/block", func(c *gin.Context) {
+	router.POST("/block", func(c *web.Ctx) {
 		close(entered)
 		<-release
-		c.Status(http.StatusOK)
+		c.WriteHeader(http.StatusOK)
 	})
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -256,12 +256,12 @@ func TestShutdownRealBlockedRequestKeepsDependenciesOpen(t *testing.T) {
 	release := make(chan struct{})
 
 	inflight := newInflightTracker()
-	router := gin.New()
+	router := web.New(nil)
 	router.Use(inflight.Middleware())
-	router.POST("/block", func(c *gin.Context) {
+	router.POST("/block", func(c *web.Ctx) {
 		close(entered)
 		<-release
-		c.Status(http.StatusOK)
+		c.WriteHeader(http.StatusOK)
 	})
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -341,12 +341,12 @@ func TestShutdownCancelsBaseContextToDrainBlockedRequest(t *testing.T) {
 	reqCtx, cancelRequests := context.WithCancelCause(context.Background())
 	defer cancelRequests(nil)
 
-	router := gin.New()
+	router := web.New(nil)
 	router.Use(inflight.Middleware())
-	router.GET("/slow", func(c *gin.Context) {
+	router.GET("/slow", func(c *web.Ctx) {
 		close(entered)
-		<-c.Request.Context().Done()
-		c.Status(http.StatusServiceUnavailable)
+		<-c.Request().Context().Done()
+		c.WriteHeader(http.StatusServiceUnavailable)
 	})
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")

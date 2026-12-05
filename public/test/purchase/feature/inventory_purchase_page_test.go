@@ -21,23 +21,22 @@ import (
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func newPurchasePageEngine(t *testing.T) (*gin.Engine, *purchaseFixture) {
+func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	t.Helper()
 	f := newPurchaseFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(templateRoot(), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"inventory:purchase_create":     true,
 			"inventory:purchase_production": true,

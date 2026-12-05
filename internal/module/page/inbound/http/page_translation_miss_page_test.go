@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	artifactcontract "go_wp/internal/module/artifact/contract"
@@ -107,10 +107,9 @@ func insertMissArtifact(t *testing.T, db *gorm.DB, pageID, lang string, version 
 
 func renderMissPage(t *testing.T, svc *pageservice.Service, query string) *httptest.ResponseRecorder {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := pagehttp.NewPagesAdminHandle(svc, nil, nil, nil)
 	router.GET("/admin/page-translation-misses", h.TranslationMissesPage)
 	rec := httptest.NewRecorder()

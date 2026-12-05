@@ -8,8 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	pagecontract "go_wp/internal/module/page/contract"
@@ -19,6 +17,7 @@ import (
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -73,9 +72,8 @@ func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
 	pages := &themePagesStub{}
 	h := projecthttp.NewThemeAdminHandle(svc, pages, themeBlocksStub{})
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.POST("/admin/themes/settings/save", pageview.HTMLFragment, h.SaveThemeSettings)

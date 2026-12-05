@@ -9,13 +9,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	"go_wp/internal/templates"
+	"go_wp/pkg/web"
 )
 
 func TestProductEditPageRoundTrip(t *testing.T) {
@@ -251,9 +250,8 @@ func TestProductEditPageAttributeListFailure(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建商品失败: %v", err)
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	grantProductPerms(engine)
 	failing := &failedAttributeListService{ProductService: f.svc}
 	handle := producthttp.NewProductPageHandle(failing, f.svc, nil, nil, nil, nil, nil)

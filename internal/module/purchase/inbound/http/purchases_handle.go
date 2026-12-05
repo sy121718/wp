@@ -7,8 +7,8 @@ import (
 
 	"net/http"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -60,8 +60,8 @@ func NewPurchasePageHandle(purchase purchasecontract.PurchaseService, stock purc
 }
 
 // selectProject 解析工程列表与当前工程：查询参数为空时取第一个工程。
-func (h *purchasePageHandle) selectProject(c *gin.Context, projectID string) (projects []projectcontract.ProjectResp, selected string, err error) {
-	projects, err = h.projects.List(c.Request.Context())
+func (h *purchasePageHandle) selectProject(c *web.Ctx, projectID string) (projects []projectcontract.ProjectResp, selected string, err error) {
+	projects, err = h.projects.List(c.Request().Context())
 	if err != nil {
 		return nil, "", err
 	}
@@ -69,16 +69,16 @@ func (h *purchasePageHandle) selectProject(c *gin.Context, projectID string) (pr
 	return projects, selected, nil
 }
 
-func (h *purchasePageHandle) PurchasesPage(c *gin.Context) {
+func (h *purchasePageHandle) PurchasesPage(c *web.Ctx) {
 	h.purchasesPage(c, false)
 }
 
 // MyPurchasesPage 渲染分配给我的采购单。
-func (h *purchasePageHandle) MyPurchasesPage(c *gin.Context) {
+func (h *purchasePageHandle) MyPurchasesPage(c *web.Ctx) {
 	h.purchasesPage(c, true)
 }
 
-func (h *purchasePageHandle) purchasesPage(c *gin.Context, mineOnly bool) {
+func (h *purchasePageHandle) purchasesPage(c *web.Ctx, mineOnly bool) {
 	q, err := binding.ParseQuery[purchasedto.PurchaseListQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
@@ -104,7 +104,7 @@ func (h *purchasePageHandle) purchasesPage(c *gin.Context, mineOnly bool) {
 		pageview.RenderPage(c, PurchasesPageTemplate, d)
 		return
 	}
-	d.Sources = h.sourceOptions(c.Request.Context(), selected, "")
+	d.Sources = h.sourceOptions(c.Request().Context(), selected, "")
 	if selected == "" {
 		pageview.RenderPage(c, PurchasesPageTemplate, d)
 		return
@@ -136,7 +136,7 @@ func (h *purchasePageHandle) purchasesPage(c *gin.Context, mineOnly bool) {
 	pageview.RenderPage(c, PurchasesPageTemplate, d)
 }
 
-func (h *purchasePageHandle) PurchaseNewPage(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseNewPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[purchasedto.PurchaseNewQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
@@ -150,9 +150,9 @@ func (h *purchasePageHandle) PurchaseNewPage(c *gin.Context) {
 	d := &purchasedto.PurchaseCreatePageResp{
 		Projects:        projects,
 		SelectedProject: selected,
-		Sources:         h.sourceOptions(c.Request.Context(), selected, ""),
-		Warehouses:      h.warehouseOptions(c.Request.Context(), selected),
-		VariantOptions:  h.variantOptions(c.Request.Context(), selected),
+		Sources:         h.sourceOptions(c.Request().Context(), selected, ""),
+		Warehouses:      h.warehouseOptions(c.Request().Context(), selected),
+		VariantOptions:  h.variantOptions(c.Request().Context(), selected),
 		DraftLines:      purchasedto.PrefillDraftLines(strings.TrimSpace(q.SKUCode), strings.TrimSpace(q.Qty)),
 		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
 		CancelHref:      purchasesPath + "?project=" + selected,
@@ -160,7 +160,7 @@ func (h *purchasePageHandle) PurchaseNewPage(c *gin.Context) {
 	pageview.RenderPage(c, PurchaseNewPageTemplate, d)
 }
 
-func (h *purchasePageHandle) PurchaseDetailPage(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseDetailPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[purchasedto.GetPurchaseOrderReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
@@ -171,7 +171,7 @@ func (h *purchasePageHandle) PurchaseDetailPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, err)
 		return
 	}
-	d, err := h.purchase.PurchaseDetailPage(c.Request.Context(), q, selected, projects,
+	d, err := h.purchase.PurchaseDetailPage(c.Request().Context(), q, selected, projects,
 		binding.ListQuery(c, purchaseOrderBackKeys...))
 	if err != nil {
 		purchaseFail(c, err)
@@ -180,7 +180,7 @@ func (h *purchasePageHandle) PurchaseDetailPage(c *gin.Context) {
 	pageview.RenderPage(c, PurchaseDetailPageTemplate, d)
 }
 
-func (h *purchasePageHandle) PurchaseReceiptPage(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseReceiptPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[purchasedto.GetPurchaseOrderReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
@@ -191,7 +191,7 @@ func (h *purchasePageHandle) PurchaseReceiptPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, err)
 		return
 	}
-	d, err := h.purchase.PurchaseReceiptPage(c.Request.Context(), q, selected, projects,
+	d, err := h.purchase.PurchaseReceiptPage(c.Request().Context(), q, selected, projects,
 		binding.ListQuery(c, purchaseOrderBackKeys...))
 	if err != nil {
 		purchaseFail(c, err)
@@ -201,7 +201,7 @@ func (h *purchasePageHandle) PurchaseReceiptPage(c *gin.Context) {
 	pageview.RenderFragment(c, PurchaseReceiptPageTemplate, d)
 }
 
-func (h *purchasePageHandle) PurchaseProductionPage(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseProductionPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[purchasedto.PurchaseListQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
@@ -215,30 +215,30 @@ func (h *purchasePageHandle) PurchaseProductionPage(c *gin.Context) {
 	pageview.RenderPage(c, PurchaseProductionPageTemplate, &purchasedto.PurchaseProductionPageResp{
 		Projects:        projects,
 		SelectedProject: selected,
-		InternalSources: h.sourceOptions(c.Request.Context(), selected, purchaseenums.SourceTypeInternal),
-		Warehouses:      h.warehouseOptions(c.Request.Context(), selected),
-		VariantOptions:  h.variantOptions(c.Request.Context(), selected),
+		InternalSources: h.sourceOptions(c.Request().Context(), selected, purchaseenums.SourceTypeInternal),
+		Warehouses:      h.warehouseOptions(c.Request().Context(), selected),
+		VariantOptions:  h.variantOptions(c.Request().Context(), selected),
 		RequestID:       uuid.NewString(),
 		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
 		CancelHref:      purchasesPath + "?project=" + selected,
 	})
 }
 
-func (h *purchasePageHandle) PurchaseCreate(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseCreate(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PurchaseCreateFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
 	req := form.CreateReq(builtin.GetUsername(c))
-	if _, err := h.purchase.CreatePurchaseOrder(c.Request.Context(), req); err != nil {
+	if _, err := h.purchase.CreatePurchaseOrder(c.Request().Context(), req); err != nil {
 		purchaseFail(c, err)
 		return
 	}
 	pageview.Success(c)
 }
 
-func (h *purchasePageHandle) PurchaseUpdate(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseUpdate(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PurchaseCreateFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
@@ -246,7 +246,7 @@ func (h *purchasePageHandle) PurchaseUpdate(c *gin.Context) {
 	}
 
 	req := form.CreateReq(builtin.GetUsername(c))
-	if _, err := h.purchase.UpdatePurchaseOrder(c.Request.Context(), &purchasedto.UpdatePurchaseOrderReq{
+	if _, err := h.purchase.UpdatePurchaseOrder(c.Request().Context(), &purchasedto.UpdatePurchaseOrderReq{
 		ID:           strings.TrimSpace(form.ID),
 		ProjectID:    req.ProjectID,
 		SourceID:     &req.SourceID,
@@ -262,100 +262,100 @@ func (h *purchasePageHandle) PurchaseUpdate(c *gin.Context) {
 	pageview.Success(c)
 }
 
-func (h *purchasePageHandle) PurchaseReceipt(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseReceipt(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PurchaseReceiptFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	if _, err := h.purchase.RegisterReceipt(c.Request.Context(), form.RegisterReq(builtin.GetUsername(c))); err != nil {
+	if _, err := h.purchase.RegisterReceipt(c.Request().Context(), form.RegisterReq(builtin.GetUsername(c))); err != nil {
 		purchaseFail(c, err)
 		return
 	}
 	pageview.Success(c)
 }
 
-func (h *purchasePageHandle) PurchaseProduction(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseProduction(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.ProductionFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	if _, err := h.purchase.RegisterProductionInbound(c.Request.Context(), form.ProductionReq(builtin.GetUsername(c))); err != nil {
+	if _, err := h.purchase.RegisterProductionInbound(c.Request().Context(), form.ProductionReq(builtin.GetUsername(c))); err != nil {
 		purchaseFail(c, err)
 		return
 	}
 	pageview.Success(c)
 }
 
-func (h *purchasePageHandle) PurchaseFinish(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseFinish(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	if _, err := h.purchase.FinishPurchaseOrder(c.Request.Context(), form.StatusReq()); err != nil {
+	if _, err := h.purchase.FinishPurchaseOrder(c.Request().Context(), form.StatusReq()); err != nil {
 		purchaseFail(c, err)
 		return
 	}
 	pageview.Success(c)
 }
 
-func (h *purchasePageHandle) PurchaseCancel(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseCancel(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	if _, err := h.purchase.CancelPurchaseOrder(c.Request.Context(), form.StatusReq()); err != nil {
+	if _, err := h.purchase.CancelPurchaseOrder(c.Request().Context(), form.StatusReq()); err != nil {
 		purchaseFail(c, err)
 		return
 	}
 	pageview.Success(c)
 }
 
-func (h *purchasePageHandle) PurchasePlace(c *gin.Context) {
+func (h *purchasePageHandle) PurchasePlace(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	if _, err := h.purchase.PlacePurchaseOrder(c.Request.Context(), form.StatusReq()); err != nil {
+	if _, err := h.purchase.PlacePurchaseOrder(c.Request().Context(), form.StatusReq()); err != nil {
 		purchaseFail(c, err)
 		return
 	}
 	pageview.Success(c)
 }
 
-func (h *purchasePageHandle) PurchaseException(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseException(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	if _, err := h.purchase.MarkPurchaseOrderException(c.Request.Context(), form.StatusReq()); err != nil {
+	if _, err := h.purchase.MarkPurchaseOrderException(c.Request().Context(), form.StatusReq()); err != nil {
 		purchaseFail(c, err)
 		return
 	}
 	pageview.Success(c)
 }
 
-func (h *purchasePageHandle) PurchaseResume(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseResume(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	if _, err := h.purchase.ResumePurchaseOrder(c.Request.Context(), form.StatusReq()); err != nil {
+	if _, err := h.purchase.ResumePurchaseOrder(c.Request().Context(), form.StatusReq()); err != nil {
 		purchaseFail(c, err)
 		return
 	}
 	pageview.Success(c)
 }
 
-func (h *purchasePageHandle) purchaseOrderRows(c *gin.Context, projectID, status, sourceID, keyword string,
+func (h *purchasePageHandle) purchaseOrderRows(c *web.Ctx, projectID, status, sourceID, keyword string,
 	page, limit int, ids []string, pageErr *string) (out []purchasedto.PurchaseOrderViewResp, total int64, curPage int) {
-	ctx := c.Request.Context()
+	ctx := c.Request().Context()
 	out = []purchasedto.PurchaseOrderViewResp{}
 	if projectID == "" {
 		return out, 0, 1
@@ -462,13 +462,13 @@ func purchaseStatusOptions() []purchasedto.OptionResp {
 const PurchaseReturnFormTemplate = "admin/purchase/drawers/purchase_return_form.html"
 
 // PurchaseReturnForm 渲染采购退货抽屉（按已收 SKU 与原成本给可退行）。
-func (h *purchasePageHandle) PurchaseReturnForm(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseReturnForm(c *web.Ctx) {
 	q, err := binding.ParseQuery[purchasedto.PurchaseReturnQuery](c)
 	if err != nil || strings.TrimSpace(q.OrderID) == "" {
 		pageview.FailParam(c, purchaseErrScene)
 		return
 	}
-	d, derr := h.purchase.PurchaseReturnPage(c.Request.Context(), q, q.ProjectID)
+	d, derr := h.purchase.PurchaseReturnPage(c.Request().Context(), q, q.ProjectID)
 	if derr != nil {
 		purchaseFail(c, derr)
 		return
@@ -477,13 +477,13 @@ func (h *purchasePageHandle) PurchaseReturnForm(c *gin.Context) {
 }
 
 // PurchaseReturn 提交采购退货（质量退回走这里，录错走更正）。
-func (h *purchasePageHandle) PurchaseReturn(c *gin.Context) {
+func (h *purchasePageHandle) PurchaseReturn(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PurchaseReturnForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	if _, serr := h.purchase.SubmitPurchaseReturn(c.Request.Context(), form,
+	if _, serr := h.purchase.SubmitPurchaseReturn(c.Request().Context(), form,
 		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); serr != nil {
 		purchaseFail(c, serr)
 		return

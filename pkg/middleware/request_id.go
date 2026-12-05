@@ -6,9 +6,8 @@ import (
 	"encoding/hex"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/logger"
+	"go_wp/pkg/web"
 )
 
 const ContextKeyRequestID = "request_id"
@@ -43,7 +42,7 @@ func sanitizeRequestID(raw string) (string, bool) {
 	return s, true
 }
 
-func RequestID(c *gin.Context) string {
+func RequestID(c *web.Ctx) string {
 	if c == nil {
 		return ""
 	}
@@ -55,19 +54,19 @@ func RequestID(c *gin.Context) string {
 	return ""
 }
 
-func RequestIDMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
+func RequestIDMiddleware() web.Middleware {
+	return func(c *web.Ctx) {
 		id, ok := sanitizeRequestID(c.GetHeader(HeaderRequestID))
 		if !ok {
 			id = NewRequestID()
 		}
 
-		c.Request.Header.Set(HeaderRequestID, id)
+		c.Request().Header.Set(HeaderRequestID, id)
 
-		c.Header(HeaderRequestID, id)
+		c.SetHeader(HeaderRequestID, id)
 		c.Set(ContextKeyRequestID, id)
 
-		c.Request = c.Request.WithContext(logger.WithRequestID(c.Request.Context(), id))
+		c.SetRequest(c.Request().WithContext(logger.WithRequestID(c.Request().Context(), id)))
 		c.Next()
 	}
 }

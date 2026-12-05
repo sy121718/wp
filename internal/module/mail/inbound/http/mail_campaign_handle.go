@@ -2,7 +2,7 @@ package mailhttp
 
 import (
 	"fmt"
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"net/http"
 
 	maildto "go_wp/internal/module/mail/dto"
@@ -27,12 +27,12 @@ const (
 )
 
 // MailCampaignsPage 渲染群发活动列表页。
-func (h *mailPageHandle) MailCampaignsPage(c *gin.Context) {
+func (h *mailPageHandle) MailCampaignsPage(c *web.Ctx) {
 	h.mailCampaignsPage(c, false)
 }
 
 // MailCampaignNewPage 渲染邮件活动新建页：账号与模板候选随页交付。
-func (h *mailPageHandle) MailCampaignNewPage(c *gin.Context) {
+func (h *mailPageHandle) MailCampaignNewPage(c *web.Ctx) {
 	view, err := h.campaignFormView(c)
 	if err != nil {
 		pageview.FailScene(c, mailErrScene, err)
@@ -42,8 +42,8 @@ func (h *mailPageHandle) MailCampaignNewPage(c *gin.Context) {
 }
 
 // campaignFormView 装配活动新建页的候选数据（账号 / 模板 / 分群）。
-func (h *mailPageHandle) campaignFormView(c *gin.Context) (*maildto.MailCampaignFormPageResp, error) {
-	ctx := c.Request.Context()
+func (h *mailPageHandle) campaignFormView(c *web.Ctx) (*maildto.MailCampaignFormPageResp, error) {
+	ctx := c.Request().Context()
 	accounts, err := h.mail.ListAccounts(ctx, "")
 	if err != nil {
 		return nil, err
@@ -59,12 +59,12 @@ func (h *mailPageHandle) campaignFormView(c *gin.Context) (*maildto.MailCampaign
 }
 
 // MyMailCampaignsPage 渲染分配给我的邮件活动。
-func (h *mailPageHandle) MyMailCampaignsPage(c *gin.Context) {
+func (h *mailPageHandle) MyMailCampaignsPage(c *web.Ctx) {
 	h.mailCampaignsPage(c, true)
 }
 
-func (h *mailPageHandle) mailCampaignsPage(c *gin.Context, mineOnly bool) {
-	ctx := c.Request.Context()
+func (h *mailPageHandle) mailCampaignsPage(c *web.Ctx, mineOnly bool) {
+	ctx := c.Request().Context()
 	cq, err := binding.ParseQuery[maildto.PageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "mail")
@@ -108,7 +108,7 @@ func (h *mailPageHandle) mailCampaignsPage(c *gin.Context, mineOnly bool) {
 	pageview.RenderPage(c, CampaignsPageTemplate, view)
 }
 
-func mailCampaignsErrData(c *gin.Context, err error) *maildto.CampaignsPageResp {
+func mailCampaignsErrData(c *web.Ctx, err error) *maildto.CampaignsPageResp {
 	return &maildto.CampaignsPageResp{
 		Err:       mailErrMsg(c, err),
 		Campaigns: []any{},
@@ -119,7 +119,7 @@ func mailCampaignsErrData(c *gin.Context, err error) *maildto.CampaignsPageResp 
 }
 
 // MailCampaignPage 渲染活动报表页。
-func (h *mailPageHandle) MailCampaignPage(c *gin.Context) {
+func (h *mailPageHandle) MailCampaignPage(c *web.Ctx) {
 	id, hasID := mailQueryID(c)
 	if !hasID {
 		mailJump(c, false, mailCampaignIDRequiredMsg)
@@ -130,7 +130,7 @@ func (h *mailPageHandle) MailCampaignPage(c *gin.Context) {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	report, rerr := h.mail.CampaignReport(c.Request.Context(), id, mailPageNumber(crq.Page), mailCampaignsPageSize)
+	report, rerr := h.mail.CampaignReport(c.Request().Context(), id, mailPageNumber(crq.Page), mailCampaignsPageSize)
 	if rerr != nil {
 		mailJump(c, false, mailErrMsg(c, rerr))
 		return
@@ -149,8 +149,8 @@ func campaignReportView(report *maildto.CampaignReport, id uint64) *maildto.Camp
 }
 
 // MailCampaignSave 保存群发活动（HTML 片段出口）。
-func (h *mailPageHandle) MailCampaignSave(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailCampaignSave(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailCampaignSaveForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
@@ -164,7 +164,7 @@ func (h *mailPageHandle) MailCampaignSave(c *gin.Context) {
 		Subject:    form.Subject,
 		SegmentID:  mailIDOfText(form.SegmentID),
 	}
-	if _, err := h.mail.SaveCampaign(c.Request.Context(), req); err != nil {
+	if _, err := h.mail.SaveCampaign(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -172,14 +172,14 @@ func (h *mailPageHandle) MailCampaignSave(c *gin.Context) {
 }
 
 // MailCampaignStart 启动群发活动（HTML 片段出口）。
-func (h *mailPageHandle) MailCampaignStart(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailCampaignStart(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailCampaignStartForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if serr := h.mail.StartOrScheduleCampaign(c.Request.Context(), mailIDOfText(form.ID), form.ScheduleAt); serr != nil {
+	if serr := h.mail.StartOrScheduleCampaign(c.Request().Context(), mailIDOfText(form.ID), form.ScheduleAt); serr != nil {
 		pageview.FailScene(c, mailErrScene, serr)
 		return
 	}
@@ -187,14 +187,14 @@ func (h *mailPageHandle) MailCampaignStart(c *gin.Context) {
 }
 
 // MailCampaignCancelSchedule 把定时活动退回草稿（HTML 片段出口）。
-func (h *mailPageHandle) MailCampaignCancelSchedule(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailCampaignCancelSchedule(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if err := h.mail.CancelSchedule(c.Request.Context(), mailIDOfText(form.ID)); err != nil {
+	if err := h.mail.CancelSchedule(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -202,14 +202,14 @@ func (h *mailPageHandle) MailCampaignCancelSchedule(c *gin.Context) {
 }
 
 // MailCampaignDelete 删除群发活动（HTML 片段出口）。
-func (h *mailPageHandle) MailCampaignDelete(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailCampaignDelete(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if err := h.mail.DeleteCampaign(c.Request.Context(), mailIDOfText(form.ID)); err != nil {
+	if err := h.mail.DeleteCampaign(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -217,8 +217,8 @@ func (h *mailPageHandle) MailCampaignDelete(c *gin.Context) {
 }
 
 // MailCampaignsBulkDelete 批量删除群发活动（HTML 片段出口）。
-func (h *mailPageHandle) MailCampaignsBulkDelete(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *mailPageHandle) MailCampaignsBulkDelete(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDsForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
@@ -228,7 +228,7 @@ func (h *mailPageHandle) MailCampaignsBulkDelete(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if _, err := h.mail.DeleteCampaigns(c.Request.Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
+	if _, err := h.mail.DeleteCampaigns(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}

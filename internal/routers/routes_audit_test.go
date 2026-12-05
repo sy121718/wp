@@ -7,9 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/config"
+	"go_wp/pkg/web"
 )
 
 // TestDumpRoutesForAudit 是写端点契约工具的路由导出入口。
@@ -44,9 +43,6 @@ func assembleRouteDump() ([]string, []string, error) {
 		return nil, nil, fmt.Errorf("server 配置解析失败: %w", err)
 	}
 	// 路由审计使用真实发布模板；go test 的包工作目录不是开发模板根。
-	previousMode := gin.Mode()
-	gin.SetMode(gin.ReleaseMode)
-	defer gin.SetMode(previousMode)
 	// 审计装配跳过 seed：seed 会把被删掉的权限码补回来，
 	// 「目录里根本没有这条权限点」就会被自动修复掩盖，漂移永远看不见。
 	if strings.EqualFold(strings.TrimSpace(os.Getenv("WP_AUDIT_NO_SEED")), "1") {
@@ -59,7 +55,7 @@ func assembleRouteDump() ([]string, []string, error) {
 	if err := config.InitComponents(); err != nil {
 		return nil, nil, fmt.Errorf("组件初始化失败: %w", err)
 	}
-	router := gin.New()
+	router := web.New(nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	asm := newAssembly(ctx, router)

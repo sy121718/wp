@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/render"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
@@ -19,22 +19,22 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
-func pageErrCtx(t *testing.T, rawErr string) *gin.Context {
+func pageErrCtx(t *testing.T, rawErr string) *web.Ctx {
 	t.Helper()
 	return pageQueryCtx(t, "err", rawErr)
 }
 
-func pageQueryCtx(t *testing.T, key, raw string) *gin.Context {
+func pageQueryCtx(t *testing.T, key, raw string) *web.Ctx {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 	q := url.Values{}
 	if raw != "" {
 		q.Set(key, raw)
 	}
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodGet, "/admin/pages?"+q.Encode(), nil)
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/pages?"+q.Encode(), nil))
 	return c
 }
 
@@ -96,7 +96,6 @@ func TestBulkDeleteResultSentences(t *testing.T) {
 }
 
 func TestCreateFormFailuresJumpWithNotice(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	engine := newPageErrEngine(t)
 
 	h := &pagesAdminHandle{}
@@ -168,10 +167,9 @@ func TestCreateFormFailuresJumpWithNotice(t *testing.T) {
 }
 
 func TestPagesListIgnoresForgedNoticeQuery(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = newPageErrTestRender(t)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(newPageErrTestRender(t))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := &pagesAdminHandle{projects: filterProjectList{list: twoProjects()}, pages: &filterPageList{}}
 	router.GET("/admin/pages", h.PagesList)
 
@@ -193,13 +191,12 @@ func TestPagesListIgnoresForgedNoticeQuery(t *testing.T) {
 }
 
 func TestPagesListReceiptNoticeHidesWhenObservabilityUnknown(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = newPageErrTestRender(t)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(newPageErrTestRender(t))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	var current *pagedto.PagesPageResp
-	router.GET("/admin/pages", func(c *gin.Context) {
+	router.GET("/admin/pages", func(c *web.Ctx) {
 		view.RenderPage(c, "admin/page/pages", current)
 	})
 	render := func(known, alert bool) string {
@@ -233,10 +230,9 @@ func TestPagesListReceiptNoticeHidesWhenObservabilityUnknown(t *testing.T) {
 }
 
 func TestPagesListDegradesOnProjectLoadFailure(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.HTMLRender = newPageErrTestRender(t)
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router := web.New(nil)
+	router.SetRenderer(newPageErrTestRender(t))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := &pagesAdminHandle{projects: failingProjectList{err: errors.New(`pq: relation "projects" does not exist (SQLSTATE 42P01)`)}}
 	router.GET("/admin/pages", h.PagesList)
 

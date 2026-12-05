@@ -9,18 +9,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 const seedProductDetailTemplateName = "商品详情页"
 
-func newNewPageTemplateEngine(t *testing.T) (*gin.Engine, *detailFixture, string) {
+func newNewPageTemplateEngine(t *testing.T) (*web.Router, *detailFixture, string) {
 	t.Helper()
 	base := newDetailFixture(t)
 	if base == nil {
@@ -36,10 +35,9 @@ func newNewPageTemplateEngine(t *testing.T) (*gin.Engine, *detailFixture, string
 	if list, lerr := base.projects.List(context.Background()); lerr != nil || len(list) != 2 {
 		t.Fatalf("本文件的判据要求多工程夹具，实际 err=%v 工程数=%d", lerr, len(list))
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
 	handle := producthttp.NewProductPageHandle(base.products, base.products, base.templates, base.pres, nil, nil, nil)
 	engine.GET("/admin/products/new", pageview.UseRenderer(pageview.RenderPage), handle.ProductNewPage)
@@ -58,7 +56,7 @@ func (f *detailFixture) newPageTemplate(t *testing.T, projectID, name string) st
 	return res.ID
 }
 
-func getNewPage(t *testing.T, engine *gin.Engine, projectID string) string {
+func getNewPage(t *testing.T, engine *web.Router, projectID string) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/products/new?project="+projectID, nil))

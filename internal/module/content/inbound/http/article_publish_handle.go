@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -17,6 +15,7 @@ import (
 	"go_wp/internal/siteurl"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -72,7 +71,7 @@ var articlePublishFallbacks = map[string]string{
 	articleSaveFirstHint:                      "先保存这篇文章，再回来看发布状态。",
 }
 
-func (h *articlePageHandle) ArticlePublish(c *gin.Context) {
+func (h *articlePageHandle) ArticlePublish(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticlePublishReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
@@ -88,7 +87,7 @@ func (h *articlePageHandle) ArticlePublish(c *gin.Context) {
 		articleEditJump(c, false, id, articlePublishTextMsg(text))
 		return
 	}
-	inst, err := h.instances.CreateInstance(c.Request.Context(), &presentationdto.CreateInstanceReq{
+	inst, err := h.instances.CreateInstance(c.Request().Context(), &presentationdto.CreateInstanceReq{
 		EntityType: articleEntityType, EntityID: id,
 		URLPath: urlPath, ProjectID: projectID, TemplateID: templateID,
 	})
@@ -96,7 +95,7 @@ func (h *articlePageHandle) ArticlePublish(c *gin.Context) {
 		articleEditJump(c, false, id, articlePublishErrMsg(c, err))
 		return
 	}
-	if len(articleActivePaths(c.Request.Context(), h.instances, inst)) == 0 {
+	if len(articleActivePaths(c.Request().Context(), h.instances, inst)) == 0 {
 		pageview.FailScene(c, articleErrScene, presentationenums.Err(presentationenums.ErrBuildFailed))
 		return
 	}
@@ -122,7 +121,7 @@ func articlePublishMissing(projectID, urlPath string) (text string, missing bool
 	return "", false
 }
 
-func (h *articlePageHandle) ArticleRebuild(c *gin.Context) {
+func (h *articlePageHandle) ArticleRebuild(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleRebuildReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
@@ -133,14 +132,14 @@ func (h *articlePageHandle) ArticleRebuild(c *gin.Context) {
 		articleEditJump(c, false, id, articlePublishTextMsg(articlePublishUnavailableText))
 		return
 	}
-	if _, err := h.instances.Rebuild(c.Request.Context(), &presentationdto.RebuildReq{EntityID: id, ProjectID: form.ProjectID}); err != nil {
+	if _, err := h.instances.Rebuild(c.Request().Context(), &presentationdto.RebuildReq{EntityID: id, ProjectID: form.ProjectID}); err != nil {
 		articleEditJump(c, false, id, articlePublishErrMsg(c, err))
 		return
 	}
 	articleEditJump(c, true, id, articlePublishTextMsg(articleRebuiltText))
 }
 
-func (h *articlePageHandle) ArticleUpdateURL(c *gin.Context) {
+func (h *articlePageHandle) ArticleUpdateURL(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleURLReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
@@ -155,7 +154,7 @@ func (h *articlePageHandle) ArticleUpdateURL(c *gin.Context) {
 		articleEditJump(c, false, id, articlePublishTextMsg(articleNewPathRequiredText))
 		return
 	}
-	if _, err := h.instances.UpdateURL(c.Request.Context(), &presentationdto.UpdateURLReq{
+	if _, err := h.instances.UpdateURL(c.Request().Context(), &presentationdto.UpdateURLReq{
 		EntityType:   articleEntityType,
 		EntityID:     id,
 		ProjectID:    form.ProjectID,
@@ -259,7 +258,7 @@ func articleTemplateOptions(ctx context.Context, h *articlePageHandle, projectID
 	return out
 }
 
-func articlePublishErrMsg(c *gin.Context, err error) articleMsg {
+func articlePublishErrMsg(c *web.Ctx, err error) articleMsg {
 	return articleErrMsgOf(c, articlePublishFallbacks, err)
 }
 

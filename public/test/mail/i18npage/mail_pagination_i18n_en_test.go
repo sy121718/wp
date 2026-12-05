@@ -20,13 +20,13 @@ import (
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
-	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go_wp/pkg/web"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
-func newMailI18nEnv(t *testing.T) (*gin.Engine, *mailservice.Service, *gorm.DB) {
+func newMailI18nEnv(t *testing.T) (*web.Router, *mailservice.Service, *gorm.DB) {
 	t.Helper()
 
 	ep, _, err := support.AcquirePG(t)
@@ -86,23 +86,22 @@ func newMailI18nEnv(t *testing.T) (*gin.Engine, *mailservice.Service, *gorm.DB) 
 
 	svc := mailservice.NewService(db, "mail-i18n-page-test")
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.Use(func(c *gin.Context) {
+	engine := web.New(nil)
+	engine.Use(func(c *web.Ctx) {
 		c.Next()
-		for _, ge := range c.Errors {
+		for _, ge := range c.Errors() {
 			t.Logf("gin 渲染错误: %v", ge.Err)
 		}
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewMailPageHandle(svc)
 	engine.GET("/admin/mail/templates", pageview.Slot(mailhttp.TemplatesPageTemplate, pageview.RenderPage), h.MailTemplatesPage)
 	return engine, svc, db
 }
 
-func getPage(t *testing.T, engine *gin.Engine, path, lang string) string {
+func getPage(t *testing.T, engine *web.Router, path, lang string) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path+"&lang="+lang, nil))

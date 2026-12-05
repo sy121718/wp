@@ -8,22 +8,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	webhookenums "go_wp/internal/module/webhook/enums"
 	webhookhttp "go_wp/internal/module/webhook/inbound/http"
 	webhookservice "go_wp/internal/module/webhook/service"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
-func newWebhookEngine(t *testing.T) *gin.Engine {
+func newWebhookEngine(t *testing.T) *web.Router {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	svc := webhookservice.NewService(db, "test-webhook-secret")
 
-	gin.SetMode(gin.TestMode)
-	e := gin.New()
+	e := web.New(nil)
 	h := webhookhttp.NewHandle(svc)
 	e.POST("/api/webhook/endpoint/save", h.EndpointSave)
 	e.POST("/api/webhook/endpoint/status", h.EndpointStatus)
@@ -32,7 +30,7 @@ func newWebhookEngine(t *testing.T) *gin.Engine {
 	return e
 }
 
-func postJSON(t *testing.T, e *gin.Engine, path, body string) *httptest.ResponseRecorder {
+func postJSON(t *testing.T, e *web.Router, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")

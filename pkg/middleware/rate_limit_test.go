@@ -11,7 +11,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestRequestRateLimitBlocksOverLimit(t *testing.T) {
@@ -19,9 +19,9 @@ func TestRequestRateLimitBlocksOverLimit(t *testing.T) {
 		enums.ErrRateLimited: {"zh-CN": "请求过于频繁"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-	engine := gin.New()
-	engine.GET("/api/demo", RequestRateLimitMiddleware(2, time.Minute), func(c *gin.Context) {
-		c.Status(http.StatusOK)
+	engine := web.New(nil)
+	engine.GET("/api/demo", RequestRateLimitMiddleware(2, time.Minute), func(c *web.Ctx) {
+		c.WriteHeader(http.StatusOK)
 	})
 
 	for i := 1; i <= 2; i++ {
@@ -49,9 +49,9 @@ func TestRequestRateLimitBlocksOverLimit(t *testing.T) {
 }
 
 func TestRequestRateLimitIgnoresForwardedFor(t *testing.T) {
-	engine := gin.New()
-	engine.GET("/api/demo", RequestRateLimitMiddleware(1, time.Minute), func(c *gin.Context) {
-		c.Status(http.StatusOK)
+	engine := web.New(nil)
+	engine.GET("/api/demo", RequestRateLimitMiddleware(1, time.Minute), func(c *web.Ctx) {
+		c.WriteHeader(http.StatusOK)
 	})
 
 	first := httptest.NewRecorder()
@@ -70,10 +70,10 @@ func TestRequestRateLimitIgnoresForwardedFor(t *testing.T) {
 }
 
 func TestRequestRateLimitInstancesAreIndependent(t *testing.T) {
-	first := gin.New()
-	first.GET("/a", RequestRateLimitMiddleware(1, time.Minute), func(c *gin.Context) { c.Status(http.StatusOK) })
-	second := gin.New()
-	second.GET("/b", RequestRateLimitMiddleware(1, time.Minute), func(c *gin.Context) { c.Status(http.StatusOK) })
+	first := web.New(nil)
+	first.GET("/a", RequestRateLimitMiddleware(1, time.Minute), func(c *web.Ctx) { c.WriteHeader(http.StatusOK) })
+	second := web.New(nil)
+	second.GET("/b", RequestRateLimitMiddleware(1, time.Minute), func(c *web.Ctx) { c.WriteHeader(http.StatusOK) })
 
 	recorder := httptest.NewRecorder()
 	first.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/a", nil))
@@ -94,12 +94,12 @@ func TestRequestRateLimitInstancesAreIndependent(t *testing.T) {
 }
 
 func TestOperationRateLimitSharesOnlySameClientMethodAndInstance(t *testing.T) {
-	engine := gin.New()
-	ok := func(c *gin.Context) {
-		if c.Request.URL.Path != c.FullPath() {
-			t.Fatalf("限流不得改变业务处理器获取的路径：%s", c.Request.URL.Path)
+	engine := web.New(nil)
+	ok := func(c *web.Ctx) {
+		if c.Request().URL.Path != c.FullPath() {
+			t.Fatalf("限流不得改变业务处理器获取的路径：%s", c.Request().URL.Path)
 		}
-		c.Status(http.StatusNoContent)
+		c.WriteHeader(http.StatusNoContent)
 	}
 	operation := OperationRateLimitMiddleware(2, time.Hour)
 	engine.POST("/save", operation, ok)
@@ -131,9 +131,9 @@ func TestOperationRateLimitSharesOnlySameClientMethodAndInstance(t *testing.T) {
 }
 
 func TestRequestRateLimitSkipsInvalidParams(t *testing.T) {
-	engine := gin.New()
-	engine.GET("/api/demo", RequestRateLimitMiddleware(0, time.Minute), func(c *gin.Context) {
-		c.Status(http.StatusOK)
+	engine := web.New(nil)
+	engine.GET("/api/demo", RequestRateLimitMiddleware(0, time.Minute), func(c *web.Ctx) {
+		c.WriteHeader(http.StatusOK)
 	})
 
 	for i := 1; i <= 3; i++ {

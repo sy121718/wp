@@ -6,11 +6,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/web"
 )
 
 // InventoryReasonsPageTemplate 是变动原因字典列表页模板。
@@ -23,8 +22,8 @@ const InventoryReasonNewPageTemplate = "admin/inventory/inventory_reason_new.htm
 const InventoryReasonEditPageTemplate = "admin/inventory/inventory_reason_edit.html"
 
 // InventoryReasonsPage 渲染变动原因字典页。
-func (h *inventoryPageHandle) InventoryReasonsPage(c *gin.Context) {
-	ctx := c.Request.Context()
+func (h *inventoryPageHandle) InventoryReasonsPage(c *web.Ctx) {
+	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		inventoryFail(c, err)
@@ -52,8 +51,8 @@ func (h *inventoryPageHandle) InventoryReasonsPage(c *gin.Context) {
 }
 
 // reasonFormPage 取工程上下文，供原因新建 / 编辑页共用。
-func (h *inventoryPageHandle) reasonFormPage(c *gin.Context) (*inventorydto.ReasonFormPageResp, string, string) {
-	projects, err := h.projects.List(c.Request.Context())
+func (h *inventoryPageHandle) reasonFormPage(c *web.Ctx) (*inventorydto.ReasonFormPageResp, string, string) {
+	projects, err := h.projects.List(c.Request().Context())
 	if err != nil {
 		inventoryFail(c, err)
 		return nil, "", ""
@@ -73,7 +72,7 @@ func (h *inventoryPageHandle) reasonFormPage(c *gin.Context) (*inventorydto.Reas
 }
 
 // InventoryReasonNewPage 渲染变动原因新建页。
-func (h *inventoryPageHandle) InventoryReasonNewPage(c *gin.Context) {
+func (h *inventoryPageHandle) InventoryReasonNewPage(c *web.Ctx) {
 	d, _, _ := h.reasonFormPage(c)
 	if d == nil {
 		return
@@ -82,7 +81,7 @@ func (h *inventoryPageHandle) InventoryReasonNewPage(c *gin.Context) {
 }
 
 // InventoryReasonEditPage 渲染变动原因编辑页：原因行由列表事实里挑出。
-func (h *inventoryPageHandle) InventoryReasonEditPage(c *gin.Context) {
+func (h *inventoryPageHandle) InventoryReasonEditPage(c *web.Ctx) {
 	d, selected, id := h.reasonFormPage(c)
 	if d == nil {
 		return
@@ -108,35 +107,35 @@ func (h *inventoryPageHandle) InventoryReasonEditPage(c *gin.Context) {
 	inventoryFail(c, inventoryenums.Err(inventoryenums.ErrReasonNotFound))
 }
 
-func (h *inventoryPageHandle) InventoryReasonCreate(c *gin.Context) {
+func (h *inventoryPageHandle) InventoryReasonCreate(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.ReasonFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
 		return
 	}
 
-	if _, err := h.inventory.CreateReason(c.Request.Context(), form.CreateReq()); err != nil {
+	if _, err := h.inventory.CreateReason(c.Request().Context(), form.CreateReq()); err != nil {
 		h.reasonFormFail(c, err)
 		return
 	}
 	inventoryWriteOK(c)
 }
 
-func (h *inventoryPageHandle) InventoryReasonUpdate(c *gin.Context) {
+func (h *inventoryPageHandle) InventoryReasonUpdate(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.ReasonFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
 		return
 	}
 
-	if _, err := h.inventory.UpdateReason(c.Request.Context(), form.UpdateReq()); err != nil {
+	if _, err := h.inventory.UpdateReason(c.Request().Context(), form.UpdateReq()); err != nil {
 		h.reasonEditFormFail(c, err)
 		return
 	}
 	inventoryWriteOK(c)
 }
 
-func (h *inventoryPageHandle) InventoryReasonsBulkStatus(c *gin.Context) {
+func (h *inventoryPageHandle) InventoryReasonsBulkStatus(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.ReasonBulkFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
@@ -156,15 +155,15 @@ func (h *inventoryPageHandle) InventoryReasonsBulkStatus(c *gin.Context) {
 		inventoryFailMsg(c, inventoryBulkReasonNoneSelected)
 		return
 	}
-	if err := h.inventory.BulkUpdateReasonStatus(c.Request.Context(), req); err != nil {
+	if err := h.inventory.BulkUpdateReasonStatus(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, inventoryErrScene, err)
 		return
 	}
 	inventoryWriteOK(c)
 }
 
-func (h *inventoryPageHandle) listReasons(c *gin.Context, projectID string) (out []inventorydto.ReasonRowResp, err error) {
-	ctx := c.Request.Context()
+func (h *inventoryPageHandle) listReasons(c *web.Ctx, projectID string) (out []inventorydto.ReasonRowResp, err error) {
+	ctx := c.Request().Context()
 	out = []inventorydto.ReasonRowResp{}
 	if projectID == "" {
 		return out, nil
@@ -223,7 +222,7 @@ func adjustDirectionOptions() []inventorydto.OptionResp {
 	}
 }
 
-func (h *inventoryPageHandle) reasonFormFail(c *gin.Context, err error) {
+func (h *inventoryPageHandle) reasonFormFail(c *web.Ctx, err error) {
 
 	if !isHXRequest(c) {
 		inventoryFail(c, err)
@@ -233,7 +232,7 @@ func (h *inventoryPageHandle) reasonFormFail(c *gin.Context, err error) {
 	inventoryFail(c, err)
 }
 
-func (h *inventoryPageHandle) reasonEditFormFail(c *gin.Context, err error) {
+func (h *inventoryPageHandle) reasonEditFormFail(c *web.Ctx, err error) {
 
 	if !isHXRequest(c) {
 		inventoryFail(c, err)

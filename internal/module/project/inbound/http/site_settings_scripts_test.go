@@ -12,7 +12,7 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 const siteSettingsScriptsTemplateDir = "../../../../templates"
@@ -23,13 +23,12 @@ const siteSettingsScriptsSample = "<script async src=\"https://cdn.example.com/t
 // 裸 OSFileSystemLoader 只挂应用目录，会漏掉它们 —— 测出来的失败与页面本身无关。
 func renderSiteSettings(t *testing.T, data map[string]any) string {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender(siteSettingsScriptsTemplateDir, true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(siteSettingsScriptsTemplateDir, true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/settings", pageview.HTMLPage, func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.GET("/admin/settings", pageview.HTMLPage, func(c *web.Ctx) {
 		pageview.RenderPage(c, SiteSettingsPageTemplate, data)
 	})
 

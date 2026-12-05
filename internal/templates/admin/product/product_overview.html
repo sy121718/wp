@@ -4,8 +4,8 @@
    （销量 / 净销售额 / 毛利）与退货率、当前可售、滞销 / 未配置体检都只在 service 算，
    模板只读结果。整页只读：筛选是普通 GET 表单。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ t("poOvTitle", "商品概览") }}{{end}}
-{{block topbarTitle()}}{{ t("poOvTitle", "商品概览") }}{{end}}
+{{block pageTitle()}}{{ t("prdOvTitle", "商品概览") }}{{end}}
+{{block topbarTitle()}}{{ t("prdOvTitle", "商品概览") }}{{end}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
@@ -15,12 +15,12 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1 class="page-title">{{ t("poOvTitle", "商品概览") }}</h1>
+                <h1 class="page-title">{{ t("prdOvTitle", "商品概览") }}</h1>
             </div>
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="/admin/orders/overview?project={{selectedProject}}">{{ t("oeOvTitle", "订单概览") }}</a>
-            <a class="btn btn-ghost" href="{{queryURL("/admin/products", "project", selectedProject)}}">{{ t("admin.products.heading", "商品管理") }}</a>
+            <a class="btn btn-ghost" href="{{queryURL("/admin/products", "project", selectedProject)}}">{{ t("pListTitle", "商品列表") }}</a>
         </div>
     </header>
 

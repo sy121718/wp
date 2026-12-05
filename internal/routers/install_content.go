@@ -3,8 +3,6 @@ package routers
 import (
 	"context"
 
-	"github.com/gin-gonic/gin"
-
 	blockhttp "go_wp/internal/module/block/inbound/http"
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
@@ -24,6 +22,7 @@ import (
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
+	"go_wp/pkg/web"
 )
 
 func (a *assembly) installContentCore(w *moduleWiring) {
@@ -187,7 +186,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 			L10n:              w.l10n,
 			L10nRoutes:        w.l10n,
 		},
-		SiteMiddleware: []gin.HandlerFunc{
+		SiteMiddleware: []web.Middleware{
 			userhttp.VisitorIdentityMiddleware(w.users.Service),
 			userhttp.VisitorCSRFMiddleware(),
 		},

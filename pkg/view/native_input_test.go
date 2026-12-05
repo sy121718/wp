@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	"go_wp/pkg/web"
 )
 
 // 原生绑定契约不做字段整形；浏览器是否提交 disabled、具名按钮等由真实浏览器用例验证。
@@ -37,15 +37,15 @@ func TestNativeFormPostInputSemantics(t *testing.T) {
 		{"标量重复取首值", url.Values{"enabled": {"false", "true"}, "title": {"first", "second"}}, input{Title: "first"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			router := gin.New()
+			router := web.New(nil)
 			var got input
-			router.POST("/write", func(c *gin.Context) {
+			router.POST("/write", func(c *web.Ctx) {
 				if err := c.ShouldBindWith(&got, binding.FormPost); err != nil {
 					t.Errorf("原生绑定失败：%v", err)
-					c.Status(http.StatusBadRequest)
+					c.WriteHeader(http.StatusBadRequest)
 					return
 				}
-				c.Status(http.StatusNoContent)
+				c.WriteHeader(http.StatusNoContent)
 			})
 			req := httptest.NewRequest(http.MethodPost, "/write?title=query&enabled=true&tags=query&quantity=42", strings.NewReader(tc.body.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -59,9 +59,9 @@ func TestNativeFormPostInputSemantics(t *testing.T) {
 }
 
 func TestNativeBindingDoesNotInventNestedRowsOrCallValidate(t *testing.T) {
-	router := gin.New()
+	router := web.New(nil)
 	var got nativeInputValidationProbe
-	router.POST("/write", func(c *gin.Context) {
+	router.POST("/write", func(c *web.Ctx) {
 		if err := c.ShouldBindWith(&got, binding.FormPost); err != nil {
 			t.Errorf("绑定失败：%v", err)
 		}
@@ -87,11 +87,11 @@ func (p *nativeInputValidationProbe) Validate() error {
 }
 
 func TestNativeQueryBindingIgnoresWriteBody(t *testing.T) {
-	router := gin.New()
+	router := web.New(nil)
 	var got struct {
 		Page int `form:"page"`
 	}
-	router.POST("/query", func(c *gin.Context) {
+	router.POST("/query", func(c *web.Ctx) {
 		if err := c.ShouldBindQuery(&got); err != nil {
 			t.Errorf("查询绑定失败：%v", err)
 		}
@@ -126,14 +126,14 @@ func TestNativeMultipartPreservesFileAndRepeatedFields(t *testing.T) {
 		Tags []string              `form:"tags"`
 		File *multipart.FileHeader `form:"file"`
 	}
-	router := gin.New()
-	router.POST("/upload", func(c *gin.Context) {
-		if err := c.ShouldBindWith(&got, binding.FormMultipart); err != nil {
+	router := web.New(nil)
+	router.POST("/upload", func(c *web.Ctx) {
+		if err := c.FormMultipart(&got); err != nil {
 			t.Errorf("multipart 绑定失败：%v", err)
 			return
 		}
-		if c.Request.MultipartForm != nil {
-			defer c.Request.MultipartForm.RemoveAll()
+		if c.Request().MultipartForm != nil {
+			defer c.Request().MultipartForm.RemoveAll()
 		}
 		upload, err := got.File.Open()
 		if err != nil {

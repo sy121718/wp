@@ -1,12 +1,13 @@
 package reqparams
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 func TestIsHXRequestHeaderMatrix(t *testing.T) {
@@ -22,7 +23,7 @@ func TestIsHXRequestHeaderMatrix(t *testing.T) {
 	} {
 		t.Run(tc.header, func(t *testing.T) {
 			c := reqCtx(t, http.MethodGet, "/probe", "")
-			c.Request.Header.Set("HX-Request", tc.header)
+			c.Request().Header.Set("HX-Request", tc.header)
 			if got := IsHXRequest(c); got != tc.want {
 				t.Fatalf("got %v, want %v", got, tc.want)
 			}
@@ -30,16 +31,15 @@ func TestIsHXRequestHeaderMatrix(t *testing.T) {
 	}
 }
 
-func reqCtx(t *testing.T, method, target, body string) *gin.Context {
+func reqCtx(t *testing.T, method, target, body string) *web.Ctx {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c := webtest.Context(nil, httptest.NewRecorder())
 	if body == "" {
-		c.Request = httptest.NewRequest(method, target, nil)
+		c.SetRequest(httptest.NewRequest(method, target, nil))
 		return c
 	}
-	c.Request = httptest.NewRequest(method, target, strings.NewReader(body))
-	c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	c.SetRequest(httptest.NewRequest(method, target, strings.NewReader(body)))
+	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	return c
 }
 

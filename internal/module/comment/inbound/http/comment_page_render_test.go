@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/adminctx"
 	commentdto "go_wp/internal/module/comment/dto"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/web"
 )
 
 type stubCommentSvc struct {
@@ -65,14 +65,13 @@ func (s stubProjects) List(context.Context) ([]projectdto.ProjectResp, error) {
 
 func renderCommentsPage(t *testing.T, svc *stubCommentSvc, projects stubProjects, query string, withReviewPerm bool) string {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t / tf 依赖它。
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := NewCommentPageHandle(svc, projects)
-	engine.GET("/admin/comments", pageview.Slot(CommentsPageTemplate, pageview.RenderPage), func(c *gin.Context) {
+	engine.GET("/admin/comments", pageview.Slot(CommentsPageTemplate, pageview.RenderPage), func(c *web.Ctx) {
 		perm := map[string]bool{"comment:list": true}
 		if withReviewPerm {
 			perm["comment:review"] = true

@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	workbenchdto "go_wp/internal/module/workbench/dto"
@@ -19,9 +17,10 @@ import (
 	"go_wp/pkg/response"
 	seoscore "go_wp/pkg/seo"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
-func (h *Handle) InspectorNavigationCreate(c *gin.Context) {
+func (h *Handle) InspectorNavigationCreate(c *web.Ctx) {
 	if h == nil || h.svc == nil || h.svc.NavigationPicker() == nil {
 
 		pageview.FailStatus(c, http.StatusServiceUnavailable, workbenchErrScene, facing.New(response.InternalKey))
@@ -39,7 +38,7 @@ func (h *Handle) InspectorNavigationCreate(c *gin.Context) {
 		pageview.FailParam(c, workbenchErrScene)
 		return
 	}
-	created, err := h.svc.NavigationPicker().Create(c.Request.Context(), &navigationdto.CreateReq{
+	created, err := h.svc.NavigationPicker().Create(c.Request().Context(), &navigationdto.CreateReq{
 		ProjectID: projectID, Title: title, Path: path, Kind: kind,
 	})
 	if err != nil || created == nil {
@@ -54,7 +53,7 @@ func (h *Handle) InspectorNavigationCreate(c *gin.Context) {
 	})
 }
 
-func (h *Handle) SEOScore(c *gin.Context) {
+func (h *Handle) SEOScore(c *web.Ctx) {
 	req, err := binding.ParseForm[workbenchdto.SEOScoreReq](c)
 	if err != nil {
 		pageview.FailParam(c, workbenchErrScene)
@@ -73,7 +72,7 @@ func (h *Handle) SEOScore(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func requestScoreLang(c *gin.Context) string {
+func requestScoreLang(c *web.Ctx) string {
 	return response.RequestLanguage(c)
 }
 
@@ -171,11 +170,11 @@ var workbenchShortFallbacks = map[string]string{
 	workbenchenums.InspectorRepeaterMismatch: "数量不一致（{noun} {rows} 个 / 面板 {panels} 个），保存会被校验拦下：点「+ 添加」补齐，或删除多余标签。",
 }
 
-func workbenchShortText(c *gin.Context, key string) string {
+func workbenchShortText(c *web.Ctx, key string) string {
 	fallback, ok := workbenchShortFallbacks[key]
 	if !ok {
 		logger.Scene(workbenchErrScene).
-			With("path", c.Request.URL.Path).
+			With("path", c.Request().URL.Path).
 			Error(errors.New("workbench 短句未登记中文兜底"), "受控短句表缺条目")
 		return response.InternalText(c)
 	}
@@ -190,6 +189,6 @@ func workbenchShortError(key string) error {
 	return facing.New(response.InternalKey)
 }
 
-func workbenchTrFunc(c *gin.Context) func(key string) string {
+func workbenchTrFunc(c *web.Ctx) func(key string) string {
 	return func(key string) string { return workbenchShortText(c, key) }
 }

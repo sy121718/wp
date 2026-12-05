@@ -16,7 +16,7 @@ import (
 	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 )
 
@@ -37,7 +37,7 @@ func TestPricingUnpriceableVariantRejectsEveryWrite(t *testing.T) {
 			rejected := pfAddVariant(t, f, p.ID, "blocked-sku", 120, tc.cost)
 			before := pfGetProduct(t, f, p.ID)
 			batches := pfCountAdjustments(t, f)
-			engine := gin.New()
+			engine := web.New(nil)
 			engine.POST("/apply", producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).ApplyPricing)
 			form := url.Values{"projectId": {f.projectID}, "ruleType": {productenums.PricingRuleCostMultiple}, "multiplier": {"2"}, "scope": {productenums.PricingScopeProduct}, "targetId": {p.ID}}
 			rec := postForm(engine, "/apply", form)

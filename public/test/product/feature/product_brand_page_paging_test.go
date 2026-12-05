@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/adminctx"
@@ -25,7 +25,7 @@ import (
 	"go_wp/public/test/support"
 )
 
-func newBrandPagingEnv(t *testing.T) (*gin.Engine, *gorm.DB, *projectservice.Service) {
+func newBrandPagingEnv(t *testing.T) (*web.Router, *gorm.DB, *projectservice.Service) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	if db == nil {
@@ -34,10 +34,9 @@ func newBrandPagingEnv(t *testing.T) (*gin.Engine, *gorm.DB, *projectservice.Ser
 	projects := projectservice.NewService(db)
 	svc := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"product:brand_create": true, "product:brand_update": true, "product:brand_delete": true,
 		})
@@ -46,8 +45,8 @@ func newBrandPagingEnv(t *testing.T) (*gin.Engine, *gorm.DB, *projectservice.Ser
 		})
 
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := producthttp.NewProductPageHandle(svc, svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/product-brands", pageview.UseRenderer(pageview.RenderPage), h.ProductBrandsPage)
 	return engine, db, projects
@@ -77,7 +76,7 @@ func seedBrands(t *testing.T, db *gorm.DB, projectID string, n int) []string {
 	return ids
 }
 
-func brandPageBody(t *testing.T, engine *gin.Engine, query string) string {
+func brandPageBody(t *testing.T, engine *web.Router, query string) string {
 	t.Helper()
 	rec := httptestGet(engine, "/admin/product-brands?"+query)
 	if rec.Code != http.StatusOK {

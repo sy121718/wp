@@ -11,12 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -40,7 +39,7 @@ func (f *fakeOrderProjectService) List(context.Context) ([]projectdto.ProjectRes
 	return nil, nil
 }
 
-func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *gin.Engine {
+func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *web.Router {
 	t.Helper()
 	orders := orderhttp.NewOrderPageHandle(nil, projects, nil)
 	coupons := orderhttp.NewCouponPageHandle(nil, projects)
@@ -48,11 +47,10 @@ func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *
 
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
-		GinMode:        gin.TestMode,
 		InitComponents: true,
-		RouteRegistrar: func(e *gin.Engine) {
-			e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-			e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+		RouteRegistrar: func(e *web.Router) {
+			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 
 			e.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), orders.OrdersPage)
 			e.GET("/admin/coupons", pageview.Slot(orderhttp.CouponListPageTemplate, pageview.RenderPage), coupons.CouponsPage)
@@ -66,7 +64,7 @@ func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *
 	return engine
 }
 
-func fetchOrderPage(t *testing.T, engine *gin.Engine, path, rawQuery string) string {
+func fetchOrderPage(t *testing.T, engine *web.Router, path, rawQuery string) string {
 	t.Helper()
 	target := path
 	if rawQuery != "" {

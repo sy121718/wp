@@ -1,20 +1,20 @@
 package response
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func newCtx() (*gin.Context, *httptest.ResponseRecorder) {
-	gin.SetMode(gin.TestMode)
+func newCtx() (*web.Ctx, *httptest.ResponseRecorder) {
 	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodPost, "/api/x", nil)
+	c := webtest.Context(nil, w)
+	c.SetRequest(httptest.NewRequest(http.MethodPost, "/api/x", nil))
 	return c, w
 }
 
@@ -61,12 +61,12 @@ func TestWriteResponseEmptyMessageNoHeader(t *testing.T) {
 func TestExitsAllGoThroughWriteResponse(t *testing.T) {
 	cases := []struct {
 		name string
-		call func(c *gin.Context)
+		call func(c *web.Ctx)
 	}{
-		{"Success", func(c *gin.Context) { Success(c) }},
-		{"SuccessWithMessage", func(c *gin.Context) { SuccessWithMessage(c, "ok") }},
-		{"ErrorWithMessage", func(c *gin.Context) { ErrorWithMessage(c, http.StatusBadRequest, "bad") }},
-		{"ErrorWithData", func(c *gin.Context) { ErrorWithData(c, http.StatusBadRequest, "bad", nil) }},
+		{"Success", func(c *web.Ctx) { Success(c) }},
+		{"SuccessWithMessage", func(c *web.Ctx) { SuccessWithMessage(c, "ok") }},
+		{"ErrorWithMessage", func(c *web.Ctx) { ErrorWithMessage(c, http.StatusBadRequest, "bad") }},
+		{"ErrorWithData", func(c *web.Ctx) { ErrorWithData(c, http.StatusBadRequest, "bad", nil) }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -4,8 +4,6 @@ import (
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
@@ -22,6 +20,7 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/publish"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // RegisterNavigationTools 注册导航工具（读 + 写）。
@@ -123,7 +122,7 @@ func setupNavigationAPI(api *mw.RouteGroup, svc navigationcontract.NavigationSer
 }
 
 // setupNavigationPages 挂导航后台页面组；它只由 Setup 调用。
-func setupNavigationPages(adminPages *gin.RouterGroup, navigations navigationcontract.NavigationService,
+func setupNavigationPages(adminPages *web.Router, navigations navigationcontract.NavigationService,
 	projects projectcontract.ProjectLister, blocks blockcontract.BlockService,
 	l10nEditor l10ncontract.EditReader) {
 	if adminPages == nil {

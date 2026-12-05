@@ -17,7 +17,7 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 // ResolveCookieSecret 解析购物车 Cookie 专用密钥。
@@ -43,7 +43,7 @@ type CartDeps struct {
 	Availability     productcontract.VariantAvailabilityLookupPort
 	Membership       membershipcontract.Reader
 	ShippingPolicy   projectcontract.ShippingPolicyReader
-	PublicMiddleware []gin.HandlerFunc
+	PublicMiddleware []web.Middleware
 }
 
 // CartModule 是 cart 模块的装配结果。
@@ -77,7 +77,7 @@ func (m *CartModule) Setup() {
 	g.GET("", mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)
 	ui := g.Group("/ui", view.HTMLFragment)
 	// 同一操作的两种响应共用原有每 IP 限额，不因增加界面路径而另开桶。
-	post := func(path string, handler gin.HandlerFunc) {
+	post := func(path string, handler any) {
 		limit := mw.OperationRateLimitMiddleware(requestsPerMinute, time.Minute)
 		g.POST(path, limit, handler)
 		ui.POST(path, limit, handler)

@@ -5,8 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/middleware/builtin"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -15,6 +13,7 @@ import (
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -31,7 +30,7 @@ func couponBasePath(mineOnly bool) string {
 }
 
 // myCouponIDs 返回分配给我或我的角色的优惠码 id。
-func (h *couponPageHandle) myCouponIDs(c *gin.Context) ([]uint64, error) {
+func (h *couponPageHandle) myCouponIDs(c *web.Ctx) ([]uint64, error) {
 	if h.assignments == nil {
 		return []uint64{}, nil
 	}
@@ -43,7 +42,7 @@ func (h *couponPageHandle) myCouponIDs(c *gin.Context) ([]uint64, error) {
 	if err != nil {
 		return nil, err
 	}
-	keys, err := h.assignments.VisibleRecordIDs(c.Request.Context(), couponAssignModule, uid, roles)
+	keys, err := h.assignments.VisibleRecordIDs(c.Request().Context(), couponAssignModule, uid, roles)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +56,7 @@ func (h *couponPageHandle) myCouponIDs(c *gin.Context) ([]uint64, error) {
 }
 
 // CouponAssignForm 渲染优惠码分配抽屉。
-func (h *couponPageHandle) CouponAssignForm(c *gin.Context) {
+func (h *couponPageHandle) CouponAssignForm(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.CouponAssignQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -69,7 +68,7 @@ func (h *couponPageHandle) CouponAssignForm(c *gin.Context) {
 		pageview.FailParam(c, orderErrScene)
 		return
 	}
-	cp, gerr := h.orders.GetCoupon(c.Request.Context(), couponID)
+	cp, gerr := h.orders.GetCoupon(c.Request().Context(), couponID)
 	if gerr != nil {
 		pageview.FailScene(c, orderErrScene, gerr)
 		return
@@ -86,7 +85,7 @@ func (h *couponPageHandle) CouponAssignForm(c *gin.Context) {
 		ProjectID: projectID,
 		RecordID:  recordID,
 	}
-	subjects, serr := h.assignments.Subjects(c.Request.Context(), couponAssignModule, recordID)
+	subjects, serr := h.assignments.Subjects(c.Request().Context(), couponAssignModule, recordID)
 	if serr != nil {
 		pageview.FailScene(c, orderErrScene, serr)
 		return
@@ -95,7 +94,7 @@ func (h *couponPageHandle) CouponAssignForm(c *gin.Context) {
 	for _, sub := range subjects {
 		checked[sub.Type+"\x00"+sub.Key] = true
 	}
-	catalog, cerr := h.assignables.AssignableSubjects(c.Request.Context())
+	catalog, cerr := h.assignables.AssignableSubjects(c.Request().Context())
 	if cerr != nil {
 		pageview.FailScene(c, orderErrScene, cerr)
 		return
@@ -114,7 +113,7 @@ func (h *couponPageHandle) CouponAssignForm(c *gin.Context) {
 }
 
 // CouponAssignSave 整体替换优惠码的分配。
-func (h *couponPageHandle) CouponAssignSave(c *gin.Context) {
+func (h *couponPageHandle) CouponAssignSave(c *web.Ctx) {
 	form, err := binding.ParseForm[orderdto.CouponAssignFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene,
@@ -128,7 +127,7 @@ func (h *couponPageHandle) CouponAssignSave(c *gin.Context) {
 			facing.New(orderenums.ErrInvalidParam))
 		return
 	}
-	cp, gerr := h.orders.GetCoupon(c.Request.Context(), couponID)
+	cp, gerr := h.orders.GetCoupon(c.Request().Context(), couponID)
 	if gerr != nil {
 		pageview.FailScene(c, orderErrScene, gerr)
 		return
@@ -138,7 +137,7 @@ func (h *couponPageHandle) CouponAssignSave(c *gin.Context) {
 			facing.New(orderenums.ErrCouponNotFound))
 		return
 	}
-	if err := h.assignments.Replace(c.Request.Context(), couponAssignModule,
+	if err := h.assignments.Replace(c.Request().Context(), couponAssignModule,
 		strconv.FormatUint(couponID, 10), assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
 		builtin.CurrentUserID(c)); err != nil {
 		pageview.FailScene(c, orderErrScene, err)

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
 type deadlineRecorder struct {
@@ -25,11 +25,10 @@ func (d *deadlineRecorder) SetWriteDeadline(t time.Time) error {
 }
 
 func TestRouteWriteDeadlineRespectsNoWriteTimeout(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 	engine.Use(RouteWriteDeadlineMiddleware(15 * time.Second))
-	engine.GET("/normal", func(c *gin.Context) { c.Status(http.StatusOK) })
-	engine.GET("/stream", NoWriteTimeout, func(c *gin.Context) { c.Status(http.StatusOK) })
+	engine.GET("/normal", func(c *web.Ctx) { c.WriteHeader(http.StatusOK) })
+	engine.GET("/stream", NoWriteTimeout, func(c *web.Ctx) { c.WriteHeader(http.StatusOK) })
 
 	recNormal := &deadlineRecorder{ResponseWriter: httptest.NewRecorder()}
 	engine.ServeHTTP(recNormal, httptest.NewRequest(http.MethodGet, "/normal", nil))

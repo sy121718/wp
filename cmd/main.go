@@ -11,6 +11,7 @@ import (
 	"go_wp/pkg/database"
 	pkgpartition "go_wp/pkg/database/partition"
 	"go_wp/pkg/logger"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/task"
 	"go_wp/pkg/utils"
 	"go_wp/public/schema"
@@ -23,7 +24,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/net/netutil"
 )
 
@@ -269,8 +270,6 @@ func loadAndPrepareRuntime(configPath string) (config.ServerConfig, error) {
 		return config.ServerConfig{}, err
 	}
 
-	gin.SetMode(snap.Server.Mode)
-
 	if err := config.InitComponents(); err != nil {
 		return config.ServerConfig{}, fmt.Errorf("组件初始化失败: %w", err)
 	}
@@ -283,22 +282,16 @@ func buildHTTPRouter(
 	bgCtx context.Context,
 	inflight *inflightTracker,
 	ready func() error,
-) (*gin.Engine, *routers.Assembly, error) {
-	router := gin.New()
+) (*web.Router, *routers.Assembly, error) {
+	router := web.New(nil)
 	// 在途追踪必须是**最外层**中间件，且要在任何路由注册之前挂：
-	// Gin 在注册时固定处理器链，注册后再 Use 不会进入已有链路。
+	// 路由注册时固定处理器链，注册后再 Use 不会进入已有链路。
 	if inflight != nil {
 		router.Use(inflight.Middleware())
 	}
-	if gin.Mode() == gin.ReleaseMode {
-		if err := router.SetTrustedProxies(nil); err != nil {
-			logger.Scene("init").Error(err, "设置 TrustedProxies 失败")
-		} else {
-			logger.Scene("init").Info("release 模式：不信任任何代理，ClientIP 取直连 RemoteAddr")
-		}
-	} else {
-		logger.Scene("init").Info("debug/test 模式：保持 Gin 默认信任所有代理，X-Forwarded-For 可伪造 ClientIP，仅供本地调试")
-	}
+	// 代理信任是显式配置：非开发模式只取直连 RemoteAddr，
+	// 开发模式才允许用 X-Forwarded-For（该头可伪造，仅本地调试）。
+	router.SetTrustedProxies(!mw.DevMode())
 
 	middleware.Setup(router)
 
@@ -310,7 +303,7 @@ func buildHTTPRouter(
 }
 
 func listenAddr(cfg config.ServerConfig) string {
-	if gin.Mode() == gin.ReleaseMode {
+	if !mw.DevMode() {
 		return fmt.Sprintf(":%d", cfg.Port)
 	}
 	if cfg.DebugAllowPublic {

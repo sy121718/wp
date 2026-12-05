@@ -4,8 +4,6 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
@@ -13,6 +11,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -20,14 +19,14 @@ const (
 	PermissionFormPageTemplate = "admin/system/permission_form.html"
 )
 
-func (h *Handle) PermList(c *gin.Context) {
+func (h *Handle) PermList(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.PermListReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
 
-	res, err := h.perm.PermList(c.Request.Context(), req)
+	res, err := h.perm.PermList(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -35,14 +34,14 @@ func (h *Handle) PermList(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) PermDetail(c *gin.Context) {
+func (h *Handle) PermDetail(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.PermDetailReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
 
-	res, err := h.perm.PermDetail(c.Request.Context(), req)
+	res, err := h.perm.PermDetail(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -50,14 +49,14 @@ func (h *Handle) PermDetail(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) PermOptions(c *gin.Context) {
+func (h *Handle) PermOptions(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.PermOptionsReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
 
-	res, err := h.perm.PermOptions(c.Request.Context(), req)
+	res, err := h.perm.PermOptions(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -65,14 +64,14 @@ func (h *Handle) PermOptions(c *gin.Context) {
 	response.Success(c, res)
 }
 
-func (h *Handle) PermCreate(c *gin.Context) {
+func (h *Handle) PermCreate(c *web.Ctx) {
 	req, err := binding.ParseJSON[admindto.PermCreateReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
 
-	res, err := h.perm.PermCreate(c.Request.Context(), req)
+	res, err := h.perm.PermCreate(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -80,14 +79,14 @@ func (h *Handle) PermCreate(c *gin.Context) {
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, res)
 }
 
-func (h *Handle) PermUpdate(c *gin.Context) {
+func (h *Handle) PermUpdate(c *web.Ctx) {
 	req, err := binding.ParseJSON[admindto.PermUpdateReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
 
-	res, err := h.perm.PermUpdate(c.Request.Context(), req)
+	res, err := h.perm.PermUpdate(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -95,14 +94,14 @@ func (h *Handle) PermUpdate(c *gin.Context) {
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, res)
 }
 
-func (h *Handle) PermDelete(c *gin.Context) {
+func (h *Handle) PermDelete(c *web.Ctx) {
 	req, err := binding.ParseJSON[admindto.PermDeleteReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
 
-	res, err := h.perm.PermDelete(c.Request.Context(), req)
+	res, err := h.perm.PermDelete(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -110,13 +109,13 @@ func (h *Handle) PermDelete(c *gin.Context) {
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, res)
 }
 
-func (h *Handle) PermissionsPage(c *gin.Context) {
+func (h *Handle) PermissionsPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.PermListReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	res, err := h.perm.PermList(c.Request.Context(), req)
+	res, err := h.perm.PermList(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -139,18 +138,18 @@ func (h *Handle) PermissionsPage(c *gin.Context) {
 }
 
 // PermissionsNewPage 渲染权限点新建页：单实体表单，不读列表。
-func (h *Handle) PermissionsNewPage(c *gin.Context) {
+func (h *Handle) PermissionsNewPage(c *web.Ctx) {
 	view.RenderPage(c, PermissionFormPageTemplate, &admindto.PermFormPageResp{CancelHref: "/admin/permissions"})
 }
 
 // PermissionsEditPage 渲染权限点编辑页：权限事实由 service 读取。
-func (h *Handle) PermissionsEditPage(c *gin.Context) {
+func (h *Handle) PermissionsEditPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.PermDetailReq](c)
 	if err != nil {
 		view.FailParam(c, adminErrScene)
 		return
 	}
-	row, err := h.perm.PermDetail(c.Request.Context(), req)
+	row, err := h.perm.PermDetail(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, "admin.permEdit", err)
 		return
@@ -190,12 +189,12 @@ func permUpdateReqOf(req *admindto.PermFormReq) *admindto.PermUpdateReq {
 	}
 }
 
-func (h *Handle) PermissionsCreate(c *gin.Context) {
+func (h *Handle) PermissionsCreate(c *web.Ctx) {
 	req, ok := adminWrite.BindForm[admindto.PermFormReq](c)
 	if !ok {
 		return
 	}
-	if _, err := h.perm.PermCreate(c.Request.Context(), permCreateReqOf(req)); err != nil {
+	if _, err := h.perm.PermCreate(c.Request().Context(), permCreateReqOf(req)); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
@@ -203,8 +202,8 @@ func (h *Handle) PermissionsCreate(c *gin.Context) {
 }
 
 // PermissionsUpdate 原生绑定完整编辑表单，结果由 Jet 输出。
-func (h *Handle) PermissionsUpdate(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+func (h *Handle) PermissionsUpdate(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
 	req, ok := adminWrite.BindForm[admindto.PermFormReq](c)
 	if !ok {
 		return
@@ -213,14 +212,14 @@ func (h *Handle) PermissionsUpdate(c *gin.Context) {
 		view.FailScene(c, "admin.write", adminenums.BadRequest())
 		return
 	}
-	if _, err := h.perm.PermUpdate(c.Request.Context(), permUpdateReqOf(req)); err != nil {
+	if _, err := h.perm.PermUpdate(c.Request().Context(), permUpdateReqOf(req)); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
 	view.Success(c)
 }
 
-func (h *Handle) PermissionsDelete(c *gin.Context) {
+func (h *Handle) PermissionsDelete(c *web.Ctx) {
 	req, ok := adminWrite.BindForm[admindto.PermDeleteReq](c)
 	if !ok {
 		return
@@ -228,14 +227,14 @@ func (h *Handle) PermissionsDelete(c *gin.Context) {
 	if rejectBulkDeleteOverLimit(c, req.IDList()) {
 		return
 	}
-	if _, err := h.perm.PermDelete(c.Request.Context(), req); err != nil {
+	if _, err := h.perm.PermDelete(c.Request().Context(), req); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
 }
 
-func (h *Handle) PermissionsBulkDelete(c *gin.Context) {
+func (h *Handle) PermissionsBulkDelete(c *web.Ctx) {
 	req, ok := adminWrite.BindForm[admindto.PermDeleteReq](c)
 	if !ok {
 		return
@@ -243,7 +242,7 @@ func (h *Handle) PermissionsBulkDelete(c *gin.Context) {
 	if rejectBulkDeleteOverLimit(c, req.IDList()) {
 		return
 	}
-	res, err := h.perm.PermDelete(c.Request.Context(), req)
+	res, err := h.perm.PermDelete(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
 		return
@@ -255,8 +254,8 @@ func (h *Handle) PermissionsBulkDelete(c *gin.Context) {
 //
 // 读失败必须上抛：返回 nil 会被模板当成「没有可绑定的权限点」，用户看不到任何
 // 勾选清单，保存时就把原有权限悄悄清掉了。
-func (h *Handle) buildPermChoices(c *gin.Context, selected []string) ([]admindto.PermChoiceGroup, error) {
-	res, err := h.perm.PermOptions(c.Request.Context(), &admindto.PermOptionsReq{})
+func (h *Handle) buildPermChoices(c *web.Ctx, selected []string) ([]admindto.PermChoiceGroup, error) {
+	res, err := h.perm.PermOptions(c.Request().Context(), &admindto.PermOptionsReq{})
 	if err != nil {
 		return nil, err
 	}

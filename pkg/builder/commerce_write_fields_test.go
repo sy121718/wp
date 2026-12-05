@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"go_wp/pkg/web/webtest"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -17,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/net/html"
 
 	"go_wp/internal/builder/extensions/checkoutform"
@@ -82,9 +83,9 @@ func TestPublishedCommerceWriteFields(t *testing.T) {
 					fields[name] = true
 				}
 				slices.Sort(names)
-				c, _ := gin.CreateTestContext(httptest.NewRecorder())
-				c.Request = httptest.NewRequest("POST", "/", strings.NewReader(sample.Body))
-				c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				c := webtest.Context(nil, httptest.NewRecorder())
+				c.SetRequest(httptest.NewRequest("POST", "/", strings.NewReader(sample.Body)))
+				c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 				if kind == "checkout" {
 					if !slices.Equal(names, wantCheckout[id]) {
 						t.Fatalf("结算实例 %s：实际 %v，作者字段目录 %v", id, names, wantCheckout[id])

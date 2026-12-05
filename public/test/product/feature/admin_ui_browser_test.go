@@ -19,10 +19,10 @@ import (
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func newTaxonomyUIFixture(t *testing.T) *gin.Engine {
+func newTaxonomyUIFixture(t *testing.T) *web.Router {
 	t.Helper()
 	f := newAttrFixture(t)
 	if f == nil {
@@ -47,22 +47,22 @@ func newTaxonomyUIFixture(t *testing.T) *gin.Engine {
 		t.Fatal(err)
 	}
 	seedTagProducts(t, f.db, f.projectID, tag.ID, "浏览器验收商品", 23)
-	router := gin.New()
-	router.Use(gin.Recovery(), func(c *gin.Context) {
-		c.Header("Cache-Control", "no-store")
-		if c.Request.URL.Path == "/admin/product-brands" || c.Request.URL.Path == "/admin/product-categories" || c.Request.URL.Path == "/admin/product-tags" {
-			if c.Query("project") == "" {
-				q := c.Request.URL.Query()
+	router := web.New(nil)
+	router.Use(gin.Recovery(), func(c *web.Ctx) {
+		c.SetHeader("Cache-Control", "no-store")
+		if c.Request().URL.Path == "/admin/product-brands" || c.Request().URL.Path == "/admin/product-categories" || c.Request().URL.Path == "/admin/product-tags" {
+			if c.QueryValue("project") == "" {
+				q := c.Request().URL.Query()
 				q.Set("project", f.projectID)
-				c.Request.URL.RawQuery = q.Encode()
+				c.Request().URL.RawQuery = q.Encode()
 			}
 		}
 		c.Next()
 	})
 
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure), templates.FailedRenderMiddleware(pageview.Fail))
-	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.Use(func(c *gin.Context) {
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"product:brand_create": true, "product:brand_update": true, "product:brand_delete": true,
 			"product:category_create": true, "product:category_update": true, "product:category_delete": true,
@@ -76,7 +76,7 @@ func newTaxonomyUIFixture(t *testing.T) *gin.Engine {
 		})
 
 	})
-	router.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
+	router.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	h := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
 	router.GET("/admin/product-brands", pageview.UseRenderer(pageview.RenderPage), h.ProductBrandsPage)
 	router.GET("/admin/product-categories", pageview.UseRenderer(pageview.RenderPage), h.ProductCategoriesPage)

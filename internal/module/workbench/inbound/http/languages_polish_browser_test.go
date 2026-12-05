@@ -13,7 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	projectcontract "go_wp/internal/module/project/contract"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/internal/pipeline"
@@ -25,6 +24,7 @@ import (
 	"go_wp/pkg/publish"
 	"go_wp/pkg/seo"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 type languagesPolishProject struct{ projectcontract.ProjectService }
@@ -141,22 +141,24 @@ func TestEditorLanguagesPolishBrowser(t *testing.T) {
 		return nil
 	}
 	router := newInspectorRouter(t)
-	router.Use(func(c *gin.Context) { view.AttachScope(c); c.Next() })
+	router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	router.StaticFS("/static", assets)
-	router.GET("/favicon.ico", func(c *gin.Context) { c.Status(204) })
-	router.GET("/api/media/list", func(c *gin.Context) { c.JSON(200, gin.H{"code": 200, "data": gin.H{"list": []any{}, "total": 0}}) })
+	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
+	router.GET("/api/media/list", func(c *web.Ctx) {
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
+	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	router.POST("/workbench/settings", view.HTMLFragment, projecthttp.WorkbenchSettingsPanel)
 	router.POST("/workbench/seo-score-panel", view.HTMLFragment, projecthttp.WorkbenchSeoScorePanel)
-	langOf := func(c *gin.Context) string {
-		lang := c.DefaultQuery("lang", "zh-CN")
+	langOf := func(c *web.Ctx) string {
+		lang := c.QueryDefault("lang", "zh-CN")
 		if _, ok := paths[lang]; !ok {
 			c.AbortWithStatus(400)
 			return ""
 		}
 		return lang
 	}
-	router.GET("/editor", func(c *gin.Context) {
+	router.GET("/editor", func(c *web.Ctx) {
 		lang := langOf(c)
 		if lang == "" {
 			return
@@ -165,15 +167,15 @@ func TestEditorLanguagesPolishBrowser(t *testing.T) {
 		raw := append([]byte(nil), saved[lang]...)
 		version := versions[lang]
 		mu.Unlock()
-		meta, _ := json.Marshal(gin.H{"pageId": "languages-polish", "projectId": "languages-polish", "version": version, "draftPath": paths[lang], "target": gin.H{"type": "page", "save": gin.H{"path": "/api/page/draft/save?lang=" + lang}, "saveBody": gin.H{"versionKey": "expectedVersion"}}})
+		meta, _ := json.Marshal(map[string]any{"pageId": "languages-polish", "projectId": "languages-polish", "version": version, "draftPath": paths[lang], "target": map[string]any{"type": "page", "save": map[string]any{"path": "/api/page/draft/save?lang=" + lang}, "saveBody": map[string]any{"versionKey": "expectedVersion"}}})
 		c.HTML(200, "workbench/layout.html", map[string]any{"title": "语言切换验收", "pageId": "languages-polish", "csrf_token": "test", "lang": lang, "jsVer": "test", "previewURL": "/workbench/preview?lang=" + lang, "document": string(raw), "meta": string(meta), "schemas": string(schemaJSON), "isBlock": false, "isTemplate": false, "t": func(_, fallback string) string { return fallback }})
 	})
-	preview := func(c *gin.Context) {
+	preview := func(c *web.Ctx) {
 		lang := langOf(c)
 		if lang == "" {
 			return
 		}
-		raw := []byte(c.PostForm("draftDocument"))
+		raw := []byte(c.PostFormValue("draftDocument"))
 		if len(raw) == 0 {
 			mu.Lock()
 			raw = append([]byte(nil), saved[lang]...)
@@ -184,11 +186,11 @@ func TestEditorLanguagesPolishBrowser(t *testing.T) {
 			c.String(422, "%s", e)
 			return
 		}
-		c.Data(200, "text/html; charset=utf-8", []byte(injectEditorBridge(markup, func(_, fallback string) string { return fallback })))
+		c.Bytes(200, "text/html; charset=utf-8", []byte(injectEditorBridge(markup, func(_, fallback string) string { return fallback })))
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
-	router.POST("/api/page/draft/save", func(c *gin.Context) {
+	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		lang := langOf(c)
 		if lang == "" {
 			return
@@ -199,7 +201,7 @@ func TestEditorLanguagesPolishBrowser(t *testing.T) {
 		}
 		req, e := binding.ParseJSON[input](c)
 		if e != nil {
-			c.Status(400)
+			c.WriteHeader(400)
 			return
 		}
 		page, e := builder.ParsePage(req.DraftDocument)
@@ -213,34 +215,34 @@ func TestEditorLanguagesPolishBrowser(t *testing.T) {
 		mu.Lock()
 		defer mu.Unlock()
 		if req.ExpectedVersion != versions[lang] {
-			c.Status(409)
+			c.WriteHeader(409)
 			return
 		}
 		saved[lang] = append([]byte(nil), req.DraftDocument...)
 		versions[lang]++
-		c.JSON(200, gin.H{"code": 200, "data": gin.H{"draftVersion": versions[lang]}})
+		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"draftVersion": versions[lang]}})
 	})
-	router.POST("/fixture/publish", func(c *gin.Context) {
+	router.POST("/fixture/publish", func(c *web.Ctx) {
 		if e := publishSaved(); e != nil {
 			c.String(500, "%s", e)
 			return
 		}
-		c.Status(204)
+		c.WriteHeader(204)
 	})
-	router.GET("/fixture/state", func(c *gin.Context) {
+	router.GET("/fixture/state", func(c *web.Ctx) {
 		mu.Lock()
 		defer mu.Unlock()
-		c.JSON(200, gin.H{"compilations": compilations.Load(), "paths": paths, "versions": versions})
+		c.JSON(200, map[string]any{"compilations": compilations.Load(), "paths": paths, "versions": versions})
 	})
 	for _, lang := range inputs.SiteLangs {
 		route := paths[lang]
-		router.GET(route, func(c *gin.Context) {
+		router.GET(route, func(c *web.Ctx) {
 			resolved, _, e := active.ActiveArtifact(store, route)
 			if e != nil {
 				c.String(404, "%s", e)
 				return
 			}
-			c.Data(200, "text/html; charset=utf-8", resolved.Entries["index.html"])
+			c.Bytes(200, "text/html; charset=utf-8", resolved.Entries["index.html"])
 		})
 	}
 	if err = publishSaved(); err != nil {

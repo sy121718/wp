@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 	"golang.org/x/net/html"
 	"gorm.io/gorm"
 
@@ -494,16 +494,15 @@ func TestInventoryPermissionsAndMenusSeeded(t *testing.T) {
 	}
 }
 
-func newInventoryPageEngine(t *testing.T) (*gin.Engine, *invFixture) {
+func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	t.Helper()
 	f := newInvFixture(t)
 	if f == nil {
 		return nil, nil
 	}
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
+	engine := web.New(nil)
 
-	engine.Use(func(c *gin.Context) {
+	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"inventory:warehouse_create": true, "inventory:warehouse_update": true,
 			"inventory:warehouse_delete": true, "inventory:reason_create": true,
@@ -518,11 +517,11 @@ func newInventoryPageEngine(t *testing.T) (*gin.Engine, *invFixture) {
 			"inventory.stock_create": true, "inventory.transfer_create": true,
 		})
 	})
-	engine.HTMLRender = templates.NewJetHTMLRender(templateRoot(), true)
+	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	// 生产装配在基础层挂成功/失败出口与请求取词；缺了它们写响应会落成 JSON 或空响应。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
 	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), handle.InventoryPage)
 	engine.GET("/admin/inventory/movements", pageview.Slot(inventoryhttp.InventoryMovementsPageTemplate, pageview.RenderPage), handle.InventoryMovementsPage)
@@ -550,13 +549,13 @@ func templateRoot() string {
 	return "../../../../internal/templates"
 }
 
-func httptestGet(engine *gin.Engine, path string) *httptest.ResponseRecorder {
+func httptestGet(engine *web.Router, path string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	return rec
 }
 
-func postForm(engine *gin.Engine, path string, form url.Values) *httptest.ResponseRecorder {
+func postForm(engine *web.Router, path string, form url.Values) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -564,7 +563,7 @@ func postForm(engine *gin.Engine, path string, form url.Values) *httptest.Respon
 	return rec
 }
 
-func postJSON(t *testing.T, engine *gin.Engine, path string, body any) *httptest.ResponseRecorder {
+func postJSON(t *testing.T, engine *web.Router, path string, body any) *httptest.ResponseRecorder {
 	t.Helper()
 	raw, err := json.Marshal(body)
 	if err != nil {

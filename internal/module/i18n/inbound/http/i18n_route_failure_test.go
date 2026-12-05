@@ -6,16 +6,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 func TestI18nEntryWriteRejectsMissingActionAsHTMLFailure(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	engine := gin.New()
-	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.POST("/i18n/save", pageview.HTMLFragment, NewHandle().I18nEntryWrite)
 

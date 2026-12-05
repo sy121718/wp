@@ -5,13 +5,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-
 	"go_wp/pkg/actor"
+	"go_wp/pkg/web"
 )
 
 func TestActorContextMiddleware(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	cases := []struct {
 		name     string
 		setID    bool
@@ -25,17 +23,17 @@ func TestActorContextMiddleware(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var got actor.Actor
-			r := gin.New()
-			r.Use(func(c *gin.Context) {
+			r := web.New(nil)
+			r.Use(func(c *web.Ctx) {
 				if tc.setID {
 					c.Set("user_id", int64(42))
 					c.Set("username", tc.username)
 				}
 				c.Next()
 			}, ActorContextMiddleware())
-			r.GET("/x", func(c *gin.Context) {
-				got = actor.From(c.Request.Context())
-				c.Status(http.StatusNoContent)
+			r.GET("/x", func(c *web.Ctx) {
+				got = actor.From(c.Request().Context())
+				c.WriteHeader(http.StatusNoContent)
 			})
 			w := httptest.NewRecorder()
 			r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/x", nil))

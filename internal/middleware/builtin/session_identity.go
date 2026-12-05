@@ -4,17 +4,17 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"go_wp/pkg/web"
 )
 
-func CurrentUserID(c *gin.Context) uint64 {
+func CurrentUserID(c *web.Ctx) uint64 {
 	if id := GetUserID(c); id > 0 {
 		return uint64(id)
 	}
 	return 0
 }
 
-func CurrentUserIDText(c *gin.Context) string {
+func CurrentUserIDText(c *web.Ctx) string {
 	id := CurrentUserID(c)
 	if id == 0 {
 		return ""
@@ -22,7 +22,7 @@ func CurrentUserIDText(c *gin.Context) string {
 	return strconv.FormatUint(id, 10)
 }
 
-func OperatorName(c *gin.Context) string {
+func OperatorName(c *web.Ctx) string {
 	if name := strings.TrimSpace(GetUsername(c)); name != "" {
 		return name
 	}
