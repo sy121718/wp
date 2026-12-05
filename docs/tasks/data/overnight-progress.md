@@ -63,8 +63,8 @@
 |---|---|---|---|
 | T58-A | DONE | `2818d1098` | `?.` 覆盖其后下标：`ChainNode.SafeRoot` + `IndexExprNode.Safe`，`isSafeChainRoot` 把安全语义粘到后续下标与普通字段跳（覆盖 ChainNode / IndexExprNode / 括号 PipeNode）；`{{ .Order?.Items[0].Title }}` 在 nil 切片/空切片/Order 为 nil 时短路成空，普通下标（无 `?`）仍报错有断言兜住；`resolveIndex` 通用行为未改 |
 | T58-C | DONE | `02f90375c` | `safeURL` 白名单：放行 http/https/mailto/tel + `/ ./ ../ + # + ?`，其余 scheme 降级 `#`；判断前剥离控制字符（防 `\tjavascript:`），`//evil.com` 按外站拦截；接入 queryURL / pageBase / createdLink / pagerBar / emptyState 五处 |
-| T58-B | NOT_STARTED | — | jetcheck 页面 DTO 对齐（8233 处 `.Field` 目前零校验）：A1 模板头注释 `{* @data orderdto.XxxResp *}` 零新依赖 vs A2 AST 反推需加 `golang.org/x/tools`（go.mod 现无此依赖），待决策 |
-| T58-D | NOT_STARTED | — | 基于新能力的可重构存量复盘（用户 m00347 明确要求，T58 收尾阶段）：产出条目带文件:行与收益，前 3 条开成 T59 |
+| T58-B | DONE | `944a0a792` | 走 A2（用户拍板）：go/types 从 5 类渲染调用点反推「模板 → DTO 类型」，实测 322 调用点 / 217 模板 / 1631 处顶层字段 / 46 未校验 / 告警 0。判据按 `view` tag 覆盖后的真实键名（不是字段名）；抓到并修掉真缺陷 `mail/preference_center.html:3` 写 `.Lang`（DTO 无此字段，注入键是小写 `lang`）导致访客偏好中心 `<html lang>` 永久 zh-CN。新增 `golang.org/x/tools v0.51.0`（不用 v0.53 是为避免 4 个依赖漂移） |
+| T58-D | DONE | 见文档 | `docs/tasks/T58-D-可重构存量清单.md`：6 条带证据的条目。**P0 一条**：`pkg/notify/channel.go:116` webhook 出站裸 `&http.Client{}`，`rg "ssrf\.|httpclient\." pkg/notify pkg/mailer pkg/upload` 零命中 → 内网/云元数据可达；P2 三条（mailer/qiniu 出站未统一、jetcheck range 字段 46 处未校验、casbin 裸 `Begin()`）；P3 两条（i18n 手写 ticker、testkit 零推广 vs 139 处存量夹具） |
 
 
 本轮验收：`go test -race ./pkg/web/`（11）、`go test ./pkg/testkit/`、`go test ./internal/templates/`、`node --test`（14 新用例）、`check-assets-fresh`（295 资产一致）、`check-htmx-api`（485 模板 / 96 JS）、`check-js-controls`（49 文件 / 285 用例）、`check-write-attributes`（485 模板）、`check-empty-state-table-head`（296 模板）、`go build ./...`、`go vet ./...`、`architecture`（61.3s）全绿。
