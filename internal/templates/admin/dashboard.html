@@ -185,7 +185,7 @@
                    区间按钮则相反 —— 它不保留粒度，见 rangePresetURL 的注释。 *}
                 <div class="gran-bar" role="group" aria-label="{{ t("dashTrendGran", "聚合粒度") }}">
                     {{range _, g := .Overview.GranularityPresets}}
-                    <a class="gran-btn{{if g.Active}} is-active{{end}}" href="{{ safeURL((g.URL)) }}"
+                    <a class="{{ classList("gran-btn", "is-active", g.Active) }}" href="{{ safeURL((g.URL)) }}"
                        {{if g.Active}}aria-current="true"{{end}}>{{ t(g.LabelKey, g.Label) }}</a>
                     {{end}}
                 </div>
@@ -216,7 +216,7 @@
                         <svg class="trend-chart" viewBox="0 0 900 180" preserveAspectRatio="none" role="img"
                              aria-label="{{ t("dashTrendAria", "销售趋势柱状图") }}">
                             {{range _, p := .Overview.Trend}}
-                            <rect class="trend-bar{{if p.SalesHeightPct == 0}} is-zero{{end}}"
+                            <rect class="{{ classList("trend-bar", "is-zero", p.SalesHeightPct == 0) }}"
                                   x="{{p.X}}" y="{{p.SalesBar.Y}}"
                                   width="{{p.BarWidth}}" height="{{p.SalesBar.Height}}" rx="4">
                                 <title>{{p.Day}} · {{p.Orders}} {{ t("dashOrdersUnit", "单") }} · {{p.SalesLabel}}</title>
@@ -233,7 +233,7 @@
                         <svg class="trend-chart" viewBox="0 0 900 180" preserveAspectRatio="none" role="img"
                              aria-label="{{ t("dashViewsAria", "页面浏览柱状图") }}">
                             {{range _, p := .Overview.Trend}}
-                            <rect class="trend-bar{{if p.ViewsHeightPct == 0}} is-zero{{end}}"
+                            <rect class="{{ classList("trend-bar", "is-zero", p.ViewsHeightPct == 0) }}"
                                   x="{{p.X}}" y="{{p.ViewsBar.Y}}"
                                   width="{{p.BarWidth}}" height="{{p.ViewsBar.Height}}" rx="4">
                                 <title>{{p.Day}} · {{p.Views}} {{ t("dashViewsUnit", "浏览") }}</title>

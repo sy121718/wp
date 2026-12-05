@@ -49,7 +49,7 @@
                 {{if sv == ""}}
                 {* 已成交口径：与销售概览同一组状态（已付款 / 已发货 / 已完成）。
                    点它进入概览默认口径；点任一具体状态则清掉这层口径。 *}
-                <a class="badge badge-success{{if .FilterSales}} is-active{{end}}" href="{{ safeURL(sprintf("%s?%s&status=&fulfillment=%s&sales=1", (base), (listQuery), (.FilterFulfillment))) }}" {{if .FilterSales}}aria-current="page"{{end}}>{{if .FilterSales}}✓ {{end}}{{t("ordFilterSales", "已成交")}} {{.SalesCount}}</a>
+                <a class="{{ classList("badge badge-success", "is-active", .FilterSales) }}" href="{{ safeURL(sprintf("%s?%s&status=&fulfillment=%s&sales=1", (base), (listQuery), (.FilterFulfillment))) }}" {{if .FilterSales}}aria-current="page"{{end}}>{{if .FilterSales}}✓ {{end}}{{t("ordFilterSales", "已成交")}} {{.SalesCount}}</a>
                 {{end}}
                 {{end}}
             </div>
@@ -60,7 +60,7 @@
                 <span class="text-mute text-sm">{{t("ordColFul", "履约")}}</span>
                 {{fcAll := 0}}{{range _, v := .FulfillmentCounts}}{{fcAll = fcAll + v}}{{end}}
                 {* 「全部」= 清掉履约筛选（与状态行的「全部」同一形态），计数是各履约状态之和。 *}
-                <a class="badge badge-mute{{if .FilterFulfillment == ""}} is-active{{end}}" href="{{ safeURL(sprintf("%s?%s&status=%s%s", (base), (listQuery), (.FilterStatus), (.FilterSales ? "&sales=1" : ""))) }}" {{if .FilterFulfillment == ""}}aria-current="page"{{end}}>{{if .FilterFulfillment == ""}}✓ {{end}}{{t("ordtaball", "全部")}} {{fcAll}}</a>
+                <a class="{{ classList("badge badge-mute", "is-active", .FilterFulfillment == "") }}" href="{{ safeURL(sprintf("%s?%s&status=%s%s", (base), (listQuery), (.FilterStatus), (.FilterSales ? "&sales=1" : ""))) }}" {{if .FilterFulfillment == ""}}aria-current="page"{{end}}>{{if .FilterFulfillment == ""}}✓ {{end}}{{t("ordtaball", "全部")}} {{fcAll}}</a>
                 {{range _, tab := .FulfillmentTabs}}
                 {{fv := tab.Value}}
                 {{fcnt := .FulfillmentCounts[fv]}}

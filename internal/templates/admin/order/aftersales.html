@@ -25,13 +25,13 @@
         <button type="submit" name="status" value="{{q.Status}}" class="btn">{{t("owFilter", "筛选")}}</button>
     </form>
     <div class="filter-row" role="group" aria-label="{{t("owStatus", "状态")}}">
-        <button form="as-filters" type="submit" name="status" value="" class="btn btn-sm{{if q.Status == ""}} btn-primary{{end}}" aria-pressed="{{q.Status == ""}}">{{t("owAll", "全部")}}</button>
-        <button form="as-filters" type="submit" name="status" value="approved" class="btn btn-sm{{if q.Status == "approved"}} btn-primary{{end}}" aria-pressed="{{q.Status == "approved"}}">{{t("owAwaitStock", "待仓库处理")}} ({{.Counts["approved"]}})</button>
-        <button form="as-filters" type="submit" name="status" value="received" class="btn btn-sm{{if q.Status == "received"}} btn-primary{{end}}" aria-pressed="{{q.Status == "received"}}">{{t("owAwaitRefund", "待退款")}} ({{.Counts["received"]}})</button>
-        <button form="as-filters" type="submit" name="status" value="completed" class="btn btn-sm{{if q.Status == "completed"}} btn-primary{{end}}" aria-pressed="{{q.Status == "completed"}}">{{t("owDone", "已完成")}}</button>
-        <button form="as-filters" type="submit" name="status" value="cancelled" class="btn btn-sm{{if q.Status == "cancelled"}} btn-primary{{end}}" aria-pressed="{{q.Status == "cancelled"}}">{{t("owVoided", "已作废")}}</button>
+        <button form="as-filters" type="submit" name="status" value="" class="{{ classList("btn btn-sm", "btn-primary", q.Status == "") }}" aria-pressed="{{q.Status == ""}}">{{t("owAll", "全部")}}</button>
+        <button form="as-filters" type="submit" name="status" value="approved" class="{{ classList("btn btn-sm", "btn-primary", q.Status == "approved") }}" aria-pressed="{{q.Status == "approved"}}">{{t("owAwaitStock", "待仓库处理")}} ({{.Counts["approved"]}})</button>
+        <button form="as-filters" type="submit" name="status" value="received" class="{{ classList("btn btn-sm", "btn-primary", q.Status == "received") }}" aria-pressed="{{q.Status == "received"}}">{{t("owAwaitRefund", "待退款")}} ({{.Counts["received"]}})</button>
+        <button form="as-filters" type="submit" name="status" value="completed" class="{{ classList("btn btn-sm", "btn-primary", q.Status == "completed") }}" aria-pressed="{{q.Status == "completed"}}">{{t("owDone", "已完成")}}</button>
+        <button form="as-filters" type="submit" name="status" value="cancelled" class="{{ classList("btn btn-sm", "btn-primary", q.Status == "cancelled") }}" aria-pressed="{{q.Status == "cancelled"}}">{{t("owVoided", "已作废")}}</button>
         {{if .Counts["requested"] > 0}}
-        <button form="as-filters" type="submit" name="status" value="requested" class="btn btn-sm{{if q.Status == "requested"}} btn-primary{{end}}" aria-pressed="{{q.Status == "requested"}}">{{t("owAwaitReview", "待确认")}}</button>
+        <button form="as-filters" type="submit" name="status" value="requested" class="{{ classList("btn btn-sm", "btn-primary", q.Status == "requested") }}" aria-pressed="{{q.Status == "requested"}}">{{t("owAwaitReview", "待确认")}}</button>
         {{end}}
     </div>
     {{yield listFilterClose()}}

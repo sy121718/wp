@@ -268,7 +268,81 @@ pageview.FailScene(c, "inventory", err)
 
 ---
 
-## 七、判据速查
+## 七、模板引擎能力速查（T61）
+
+`pkg/view/engine` 的四组纯展示能力已是全局模板函数（`cmd/jetcheck` 已登记 7 个，静态扫描不再报未注册）。下面是可复制的最小用法与**实测边界**。
+
+### 7.1 多具名插槽 `slot` / `slotRaw` / `yieldSlot` / `hasSlot`
+
+```html
+{{* 部件侧（消费口）：pkg/view/ui/templates/admin/partials/card_shell.html *}}
+{{block cardOpen(title="", hint="")}}<section class="card">{{if title != "" || hasSlot("header")}}
+        <div class="action-row">{{if hasSlot("header")}}{{yieldSlot("header")}}{{end}}</div>{{end}}
+```
+
+```html
+{{* 调用侧（生产口）：插槽紧贴 yield 之前 *}}
+{{slot("header", t("uiKitHint", "开发环境专用示例"))}}
+{{yield cardOpen(title="部件演示")}}
+```
+
+- `slot(name, text)` 按字符串写入并做 HTML 转义；**只有受信任的本站 HTML 才用 `slotRaw(name, html)`**。`yieldSlot(name, fallback?)` 的第二个参数是缺失时的兜底文本（同样转义）。`hasSlot(name)` 决定整块区块是否输出。
+- **硬边界：插槽必须写在消费它的 `yield` 紧邻之前。** 引擎在「进入 block」这一帧原子地把待认领表认领为当前帧并清空（`pkg/view/engine/eval.go:456-465`），中间夹任何别的 block（哪怕只是个空壳）都会把插槽认领走，消费方拿到空串。嵌套与递归（如 `nav-nodes`）靠退出 block 时恢复父级快照隔离，不会串槽。
+
+### 7.2 `classList`：条件 class 拼接
+
+```html
+<a class="{{ classList("badge badge-mute", "is-active", .FilterFulfillment == "") }}" href="…">
+```
+
+- 三种参数形态可混用：无条件类名 `classList("btn btn-sm")`、条件对 `classList("btn btn-sm", "btn-primary", q.Status == "active")`、映射 `classList(map("is-active", .Active, "is-zero", false))`（`map` 形态的键顺序不保证，其余保序去重）。
+- **条件对只认 bool**：`("cls", <bool>)` 的第二个参数必须是 bool——比较结果、`not X`、bool 字段都行。传字符串真值时引擎会把它当**类名**拼进输出：实测 `classList("bt-icon", "bt-icon-shift", .Props.Icon.HoverShift)`（值是 `"4px"`）渲染成 `class="bt-icon bt-icon-shift 4px"`。这类一律保留 `{{ if }}`。
+- 二选一（`{{if X}}A{{else}}B{{end}}`）不转：要写成两个互补条件对，可读性反而更差。
+- 已落地：`fragments/settings_panel.html` 的 36 处 seg-btn，`admin/order/aftersales.html`(6)、`admin/order/order_pending.html`(5)、`admin/dashboard.html`(3)、`admin/order/orders.html`(2)，以及组件侧 `timeline` / `gallery` / `stepper` / `tabs` / `treemenu` / `pricingtoggle` / `breadcrumb` / `hamburger` / `sidebarcollapse` / `infoboxcarousel` / `button`（部分）。
+- Skip 与原因：`admin/contenttemplate/content_templates.html` 5 处是 `{{if cond}}btn-primary{{else}}btn-ghost{{end}}` 二选一（且 class 尾带空格），`admin/knowledge/components/nav.html` 3 处同为二选一；`bt-icon-shift` / `has-icon` 的条件是字符串真值。判据是**改完更难读或不等价就不改**。
+
+### 7.3 `includeFirst`：候选链兜底
+
+```html
+{{includeFirst("themes/" + .Theme + "/header", "themes/default/header", "components/header")}}
+```
+
+- 候选按顺序试，**缺失静默回退**到下一个；命中的模板若有语法错**立即 panic**（语法错是真 bug，不静默跳过）。全都没命中时不输出。
+- 也接受「候选切片 + 点上下文」两参形态：`{{includeFirst(.Candidates, .Ctx)}}`。
+
+### 7.4 `isLast`：迭代尾项
+
+```html
+{{range i, it := .Items}}<a href="…">{{it.Label}}</a>{{if not isLast(i, .Items)}}<span class="sep">/</span>{{end}}{{end}}
+```
+
+- 参数是（下标, 集合），集合可为 slice / array / string。判尾项用 `isLast`，不要在模板里写 `len(x)-1`。组件侧 `stepper` 的 Go 侧 `StepView.IsLast` 纯展示派生字段已随之删除。
+
+### 7.5 渲染生命周期 `RenderHooks` + `RenderContext`
+
+```go
+set := jet.NewSet(loader, jet.WithRenderHooks(jet.RenderHooks{
+	// Resolve：加载模板前，可按请求上下文动态切模板或指定直出某个具名 block
+	Resolve: func(ctx context.Context, name string) (jet.RenderTarget, error) { return jet.RenderTarget{TemplateName: name}, nil },
+	// BeforeRender：执行前注入公共视图事实（vars 与调用方传入的 map 隔离，不污染原 map）
+	BeforeRender: func(ctx context.Context, name string, vars jet.VarMap, data any) error { return nil },
+	// AfterRender：执行结束后（无论成败）记耗时与错误
+	AfterRender: func(ctx context.Context, name string, d time.Duration, err error) {},
+}))
+err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
+```
+
+- 顺序固定：Resolve → 加载模板 → BeforeRender → 执行 → AfterRender；未注册钩子时零开销。
+- `set.ThemeFallbackResolver("themes", func(ctx) string { … })` 产出「主题覆盖优先、缺失回退默认」的 Resolve 钩子（`themes/<theme>/<name>` 命中即切）；`jet.ChainResolvers(a, b, …)` 串联多个钩子，后一个接收前一个产出的模板名。
+- **边界**：主题覆盖只在**构建期（Publish Compiler）与预览期**生效。访客完整静态页仍走已发布的静态产物，不查控制面数据库、不执行 Jet（AGENTS.md 不变量 1）。
+
+### 7.6 一句话现状
+
+后台模板与 D 阶段组件已用 `classList`（上面清单），四个公共壳（`card_shell` / `modal_shell` / `drawer_shell` / `list_shell`）已用多具名插槽；二选一、字符串真值条件与「改了更难读」的 19 个单处文件一律 Skip，`isLast` 目前只用在该用它的尾项判断处。
+
+---
+
+## 八、判据速查
 
 | 判据 | 位置 |
 |---|---|

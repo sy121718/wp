@@ -15,11 +15,11 @@
         <button class="btn" type="submit" name="status" value="{{.Status}}">{{t("owFilter", "筛选")}}</button>
     </form>
     <div class="filter-row" role="group" aria-label="{{t("owStatus", "状态")}}">
-        <button form="pending-filters" type="submit" name="status" value="" class="btn btn-sm{{if .Status == ""}} btn-primary{{end}}" aria-pressed="{{.Status == ""}}">{{t("owPendingAll", "全部待处理")}}</button>
-        <button form="pending-filters" type="submit" name="status" value="pending" class="btn btn-sm{{if .Status == "pending"}} btn-primary{{end}}" aria-pressed="{{.Status == "pending"}}">{{t("owUnpaid", "待付款")}}</button>
-        <button form="pending-filters" type="submit" name="status" value="paid" class="btn btn-sm{{if .Status == "paid"}} btn-primary{{end}}" aria-pressed="{{.Status == "paid"}}">{{t("owUnshipped", "未发货 / 待分包")}}</button>
-        <button form="pending-filters" type="submit" name="status" value="shipping" class="btn btn-sm{{if .Status == "shipping"}} btn-primary{{end}}" aria-pressed="{{.Status == "shipping"}}">{{t("owShipping", "发货中")}}</button>
-        <button form="pending-filters" type="submit" name="status" value="shipped" class="btn btn-sm{{if .Status == "shipped"}} btn-primary{{end}}" aria-pressed="{{.Status == "shipped"}}">{{t("owAwaitFinish", "已发待完结")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="" class="{{ classList("btn btn-sm", "btn-primary", .Status == "") }}" aria-pressed="{{.Status == ""}}">{{t("owPendingAll", "全部待处理")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="pending" class="{{ classList("btn btn-sm", "btn-primary", .Status == "pending") }}" aria-pressed="{{.Status == "pending"}}">{{t("owUnpaid", "待付款")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="paid" class="{{ classList("btn btn-sm", "btn-primary", .Status == "paid") }}" aria-pressed="{{.Status == "paid"}}">{{t("owUnshipped", "未发货 / 待分包")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="shipping" class="{{ classList("btn btn-sm", "btn-primary", .Status == "shipping") }}" aria-pressed="{{.Status == "shipping"}}">{{t("owShipping", "发货中")}}</button>
+        <button form="pending-filters" type="submit" name="status" value="shipped" class="{{ classList("btn btn-sm", "btn-primary", .Status == "shipped") }}" aria-pressed="{{.Status == "shipped"}}">{{t("owAwaitFinish", "已发待完结")}}</button>
     </div>
     {{yield listFilterClose()}}
     {{yield listCardOpen(title=t("owPending", "待处理订单"))}}

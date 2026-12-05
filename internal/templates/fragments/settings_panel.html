@@ -8,15 +8,15 @@
 <div class="wb-field wb-field-seg">
     <label>{{t("wbCfgLayoutMode", "版心模式")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.LayoutMode == "full"}} is-active{{end}}" data-wb-setting="settings.layout.mode" data-wb-value="full">{{t("wbCfgLayoutFull", "全宽")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.LayoutMode == "boxed"}} is-active{{end}}" data-wb-setting="settings.layout.mode" data-wb-value="boxed">{{t("wbCfgLayBoxed", "定宽")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.LayoutMode == "full") }}" data-wb-setting="settings.layout.mode" data-wb-value="full">{{t("wbCfgLayoutFull", "全宽")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.LayoutMode == "boxed") }}" data-wb-setting="settings.layout.mode" data-wb-value="boxed">{{t("wbCfgLayBoxed", "定宽")}}</button>
     </div>
 </div>
 <div class="wb-field wb-field-seg">
     <label>{{t("wbMainLandmark", "页面地标")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if not .Settings.MainLandmark}} is-active{{end}}" data-wb-setting="settings.layout.mainLandmark" data-wb-value="false">{{t("wbLandmarkNone", "不用")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.MainLandmark}} is-active{{end}}" data-wb-setting="settings.layout.mainLandmark" data-wb-value="true">main</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", not .Settings.MainLandmark) }}" data-wb-setting="settings.layout.mainLandmark" data-wb-value="false">{{t("wbLandmarkNone", "不用")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.MainLandmark) }}" data-wb-setting="settings.layout.mainLandmark" data-wb-value="true">main</button>
     </div>
 </div>
 <div class="wb-field"><label>{{t("wbCfgSeoTitle", "SEO 标题")}}</label><input type="text" data-wb-setting="settings.seo.title" value="{{.Settings.SEOTitle}}" placeholder="{{t("wbCfgSeoTitlePh", "浏览器标签页与搜索结果标题")}}"></div>
@@ -27,35 +27,35 @@
 <div class="wb-field wb-field-seg">
     <label>{{t("wbCfgSchemaType", "结构化数据")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == ""}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="">{{t("wbCfgSchemaAuto", "自动")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == "website"}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="website">{{t("wbCfgSchemaSite", "网站")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == "article"}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="article">{{t("wbSchemaArticle", "文章")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == "product"}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="product">{{t("wbCfgSchemaProd", "商品")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.SchemaType == "faq"}} is-active{{end}}" data-wb-setting="settings.seo.schemaType" data-wb-value="faq">FAQ</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.SchemaType == "") }}" data-wb-setting="settings.seo.schemaType" data-wb-value="">{{t("wbCfgSchemaAuto", "自动")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.SchemaType == "website") }}" data-wb-setting="settings.seo.schemaType" data-wb-value="website">{{t("wbCfgSchemaSite", "网站")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.SchemaType == "article") }}" data-wb-setting="settings.seo.schemaType" data-wb-value="article">{{t("wbSchemaArticle", "文章")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.SchemaType == "product") }}" data-wb-setting="settings.seo.schemaType" data-wb-value="product">{{t("wbCfgSchemaProd", "商品")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.SchemaType == "faq") }}" data-wb-setting="settings.seo.schemaType" data-wb-value="faq">FAQ</button>
     </div>
 </div>
 <div class="wb-field wb-field-seg">
     <label>{{t("wbRobotsIndex", "搜索引擎收录")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.RobotsIndex == ""}} is-active{{end}}" data-wb-setting="settings.seo.robotsIndex" data-wb-value="">{{t("wbCfgIndexOn", "索引")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.RobotsIndex == "noindex"}} is-active{{end}}" data-wb-setting="settings.seo.robotsIndex" data-wb-value="noindex">{{t("wbCfgIndexOff", "不索引")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.RobotsIndex == "") }}" data-wb-setting="settings.seo.robotsIndex" data-wb-value="">{{t("wbCfgIndexOn", "索引")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.RobotsIndex == "noindex") }}" data-wb-setting="settings.seo.robotsIndex" data-wb-value="noindex">{{t("wbCfgIndexOff", "不索引")}}</button>
     </div>
 </div>
 <div class="wb-field wb-field-seg">
     <label>{{t("wbRobotsFollow", "链接跟踪")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.RobotsFollow == ""}} is-active{{end}}" data-wb-setting="settings.seo.robotsFollow" data-wb-value="">{{t("wbCfgFollowOn", "跟随")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.RobotsFollow == "nofollow"}} is-active{{end}}" data-wb-setting="settings.seo.robotsFollow" data-wb-value="nofollow">{{t("wbCfgFollowOff", "不跟随")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.RobotsFollow == "") }}" data-wb-setting="settings.seo.robotsFollow" data-wb-value="">{{t("wbCfgFollowOn", "跟随")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.RobotsFollow == "nofollow") }}" data-wb-setting="settings.seo.robotsFollow" data-wb-value="nofollow">{{t("wbCfgFollowOff", "不跟随")}}</button>
     </div>
 </div>
 <div class="wb-field"><label>{{t("wbSecondaryKws", "次级关键词")}}</label><input type="text" data-wb-setting="settings.seo.secondaryKeywords" data-wb-kind="list" value="{{.Settings.SecondaryKeywords}}" placeholder="{{t("wbCfgSecKwsHint", "空格分隔，如 puff count battery")}}"></div>
 <div class="wb-field wb-field-seg">
     <label>{{t("wbCfgIntent", "查询意图")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.Intent == "informational"}} is-active{{end}}" data-wb-setting="settings.seo.intent" data-wb-value="informational">{{t("wbCfgIntentInfo", "信息型")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.Intent == "commercial"}} is-active{{end}}" data-wb-setting="settings.seo.intent" data-wb-value="commercial">{{t("wbIntentCommerc", "商业型")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.Intent == "transactional"}} is-active{{end}}" data-wb-setting="settings.seo.intent" data-wb-value="transactional">{{t("wbCfgIntentTxn", "交易型")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.Intent == "local"}} is-active{{end}}" data-wb-setting="settings.seo.intent" data-wb-value="local">{{t("wbIntentLocal", "本地型")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.Intent == "informational") }}" data-wb-setting="settings.seo.intent" data-wb-value="informational">{{t("wbCfgIntentInfo", "信息型")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.Intent == "commercial") }}" data-wb-setting="settings.seo.intent" data-wb-value="commercial">{{t("wbIntentCommerc", "商业型")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.Intent == "transactional") }}" data-wb-setting="settings.seo.intent" data-wb-value="transactional">{{t("wbCfgIntentTxn", "交易型")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.Intent == "local") }}" data-wb-setting="settings.seo.intent" data-wb-value="local">{{t("wbIntentLocal", "本地型")}}</button>
     </div>
 </div>
 {* 访问权限（PIPE-6 AccessGuard）：公开 / 密码 / 登录（仅已登录访客可见）。
@@ -67,9 +67,9 @@
 <div class="wb-field wb-field-seg">
     <label>{{t("wbSettingsAcc", "访问权限")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.AccessType == "public"}} is-active{{end}}" data-wb-setting="settings.access.type" data-wb-value="">{{t("wbAccessPublic", "公开")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.AccessType == "password"}} is-active{{end}}" data-wb-setting="settings.access.type" data-wb-value="password">{{t("wbCfgAccessPass", "密码")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.AccessType == "members"}} is-active{{end}}" data-wb-setting="settings.access.type" data-wb-value="members">{{t("wbAccessMembers", "登录可见")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.AccessType == "public") }}" data-wb-setting="settings.access.type" data-wb-value="">{{t("wbAccessPublic", "公开")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.AccessType == "password") }}" data-wb-setting="settings.access.type" data-wb-value="password">{{t("wbCfgAccessPass", "密码")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.AccessType == "members") }}" data-wb-setting="settings.access.type" data-wb-value="members">{{t("wbAccessMembers", "登录可见")}}</button>
     </div>
 </div>
 {{if .Settings.AccessType == "password"}}
@@ -120,18 +120,18 @@
 <div class="wb-field wb-field-seg">
     <label>{{t("wbOvOverlap", "本页页眉透明叠压")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.HeaderOverlapOverride == ""}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerOverlap" data-wb-value="">{{t("wbOvInherit", "跟随页眉")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.HeaderOverlapOverride == "on"}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerOverlap" data-wb-value="on">{{t("wbOvOverlapOn", "透明叠压")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.HeaderOverlapOverride == "off"}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerOverlap" data-wb-value="off">{{t("wbOvOverlapOff", "实底")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderOverlapOverride == "") }}" data-wb-setting="settings.structureOverride.headerOverlap" data-wb-value="">{{t("wbOvInherit", "跟随页眉")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderOverlapOverride == "on") }}" data-wb-setting="settings.structureOverride.headerOverlap" data-wb-value="on">{{t("wbOvOverlapOn", "透明叠压")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderOverlapOverride == "off") }}" data-wb-setting="settings.structureOverride.headerOverlap" data-wb-value="off">{{t("wbOvOverlapOff", "实底")}}</button>
     </div>
 </div>
 <div class="wb-field wb-field-seg">
     <label>{{t("wbOvSticky", "本页页眉吸顶")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyOverride == ""}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerSticky" data-wb-value="">{{t("wbOvInherit", "跟随页眉")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyOverride == "off"}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerSticky" data-wb-value="off">{{t("wbHdrStkOff", "关闭")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyOverride == "stick"}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerSticky" data-wb-value="stick">{{t("wbHdrStkStick", "固定吸顶")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyOverride == "smart"}} is-active{{end}}" data-wb-setting="settings.structureOverride.headerSticky" data-wb-value="smart">{{t("wbHdrStkSmart", "上滑显示")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderStickyOverride == "") }}" data-wb-setting="settings.structureOverride.headerSticky" data-wb-value="">{{t("wbOvInherit", "跟随页眉")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderStickyOverride == "off") }}" data-wb-setting="settings.structureOverride.headerSticky" data-wb-value="off">{{t("wbHdrStkOff", "关闭")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderStickyOverride == "stick") }}" data-wb-setting="settings.structureOverride.headerSticky" data-wb-value="stick">{{t("wbHdrStkStick", "固定吸顶")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderStickyOverride == "smart") }}" data-wb-setting="settings.structureOverride.headerSticky" data-wb-value="smart">{{t("wbHdrStkSmart", "上滑显示")}}</button>
     </div>
 </div>
 {{end}}
@@ -140,16 +140,16 @@
 <div class="wb-field wb-field-seg">
     <label>{{t("wbHdrOverlap", "透明叠压首屏")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if not .Settings.HeaderOverlap}} is-active{{end}}" data-wb-setting="settings.headerBehavior.overlap" data-wb-kind="bool" data-wb-value="false">{{t("wbHdrStkOff", "关闭")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.HeaderOverlap}} is-active{{end}}" data-wb-setting="settings.headerBehavior.overlap" data-wb-kind="bool" data-wb-value="true">{{t("wbHdrOn", "开启")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", not .Settings.HeaderOverlap) }}" data-wb-setting="settings.headerBehavior.overlap" data-wb-kind="bool" data-wb-value="false">{{t("wbHdrStkOff", "关闭")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderOverlap) }}" data-wb-setting="settings.headerBehavior.overlap" data-wb-kind="bool" data-wb-value="true">{{t("wbHdrOn", "开启")}}</button>
     </div>
 </div>
 <div class="wb-field wb-field-seg">
     <label>{{t("wbHdrSticky", "滚动吸顶模式")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyMode == "off" || .Settings.HeaderStickyMode == ""}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyMode" data-wb-value="off">{{t("wbHdrStkOff", "关闭")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyMode == "stick"}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyMode" data-wb-value="stick">{{t("wbHdrStkStick", "固定吸顶")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyMode == "smart"}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyMode" data-wb-value="smart">{{t("wbHdrStkSmart", "上滑显示")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderStickyMode == "off" || .Settings.HeaderStickyMode == "") }}" data-wb-setting="settings.headerBehavior.stickyMode" data-wb-value="off">{{t("wbHdrStkOff", "关闭")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderStickyMode == "stick") }}" data-wb-setting="settings.headerBehavior.stickyMode" data-wb-value="stick">{{t("wbHdrStkStick", "固定吸顶")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderStickyMode == "smart") }}" data-wb-setting="settings.headerBehavior.stickyMode" data-wb-value="smart">{{t("wbHdrStkSmart", "上滑显示")}}</button>
     </div>
 </div>
 <div class="wb-field"><label>{{t("wbHdrStkBg", "吸顶背景色")}}</label><input type="text" data-wb-setting="settings.headerBehavior.stickyBg" value="{{.Settings.HeaderStickyBg}}" placeholder="#ffffff 或 rgba(6,5,12,0.92)" spellcheck="false"></div>
@@ -157,15 +157,15 @@
 <div class="wb-field wb-field-seg">
     <label>{{t("wbHdrStkBlur", "吸顶毛玻璃")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if not .Settings.HeaderStickyBlur}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyBlur" data-wb-kind="bool" data-wb-value="false">{{t("wbHdrStkOff", "关闭")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyBlur}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyBlur" data-wb-kind="bool" data-wb-value="true">{{t("wbHdrOn", "开启")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", not .Settings.HeaderStickyBlur) }}" data-wb-setting="settings.headerBehavior.stickyBlur" data-wb-kind="bool" data-wb-value="false">{{t("wbHdrStkOff", "关闭")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderStickyBlur) }}" data-wb-setting="settings.headerBehavior.stickyBlur" data-wb-kind="bool" data-wb-value="true">{{t("wbHdrOn", "开启")}}</button>
     </div>
 </div>
 <div class="wb-field wb-field-seg">
     <label>{{t("wbHdrStkShd", "吸顶底边阴影")}}</label>
     <div class="wb-seg">
-        <button type="button" class="wb-seg-btn{{if not .Settings.HeaderStickyShadow}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyShadow" data-wb-kind="bool" data-wb-value="false">{{t("wbHdrStkOff", "关闭")}}</button>
-        <button type="button" class="wb-seg-btn{{if .Settings.HeaderStickyShadow}} is-active{{end}}" data-wb-setting="settings.headerBehavior.stickyShadow" data-wb-kind="bool" data-wb-value="true">{{t("wbHdrOn", "开启")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", not .Settings.HeaderStickyShadow) }}" data-wb-setting="settings.headerBehavior.stickyShadow" data-wb-kind="bool" data-wb-value="false">{{t("wbHdrStkOff", "关闭")}}</button>
+        <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderStickyShadow) }}" data-wb-setting="settings.headerBehavior.stickyShadow" data-wb-kind="bool" data-wb-value="true">{{t("wbHdrOn", "开启")}}</button>
     </div>
 </div>
 <div class="wb-field"><label>{{t("wbHdrThresh", "滚动变色阈值(px)")}}</label><input type="number" min="0" max="600" step="10" data-wb-setting="settings.headerBehavior.scrollThresholdPx" data-wb-kind="int" value="{{.Settings.HeaderScrollThreshold}}"></div>
