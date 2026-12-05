@@ -39,6 +39,7 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("sprintf", sprintf)
 	set.AddGlobal("queryURL", queryURL)
 	set.AddGlobal("pageBase", pageBase)
+	set.AddGlobal("safeURL", safeURL)
 	set.AddGlobal("formatTime", formatTime)
 	set.AddGlobal("truncateWidth", truncateWidth)
 	set.AddGlobal("icon", iconGlobal())
@@ -531,11 +532,11 @@ func sprintf(pattern string, args ...any) string {
 }
 
 func queryURL(base string, kv ...any) string {
-	return pagination.QueryURL(base, kv...)
+	return safeURL(pagination.QueryURL(base, kv...))
 }
 
 func pageBase(raw string, drop ...string) string {
-	return pagination.PageBase(raw, drop...)
+	return safeURL(pagination.PageBase(raw, drop...))
 }
 
 func truncateWidth(raw any, width int) string {

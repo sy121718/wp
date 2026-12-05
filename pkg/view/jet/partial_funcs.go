@@ -67,7 +67,8 @@ func emptyStateGlobal(set *jet.Set) jet.Func {
 			data["title"] = a.Get(0).Interface()
 		}
 		if a.IsSet(1) {
-			data["actionHref"] = stringify(a.Get(1).Interface())
+			// 与 createdLink 同一注入面：这个串会进 <a href>，同样过白名单。
+			data["actionHref"] = safeURL(a.Get(1).Interface())
 		}
 		if a.IsSet(2) {
 			data["actionLabel"] = a.Get(2).Interface()
@@ -89,7 +90,9 @@ func pagerBarGlobal(set *jet.Set) jet.Func {
 		}
 		var reqPath string
 		if a.IsSet(1) {
-			reqPath = stringify(a.Get(1).Interface())
+			// reqPath 会被拼进分页链接的 href，页面数据可能来自不可信来源，
+			// 统一过 safeURL 白名单后再交 NewPagination。
+			reqPath = safeURL(a.Get(1).Interface())
 		}
 		return reflect.ValueOf(renderPartial(set, paginationPartialPath, ui.NewPagination(page, reqPath)))
 	}
@@ -107,7 +110,8 @@ func createdLinkGlobal(set *jet.Set) jet.Func {
 			data["message"] = a.Get(0).Interface()
 		}
 		if a.IsSet(1) {
-			data["href"] = stringify(a.Get(1).Interface())
+			// href 直接落进 a 标签，走与 queryURL / pageBase 同一套白名单。
+			data["href"] = safeURL(a.Get(1).Interface())
 		}
 		if a.IsSet(2) {
 			data["label"] = a.Get(2).Interface()
