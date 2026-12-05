@@ -170,3 +170,15 @@ T55-B 验收：`go build ./...`、`architecture` 64.4s、`check-jetcheck`/`check
 | T59-2 | DONE | `288702bbd` | SES / SNS 两处 / 七牛默认客户端接 `NewSafeTransport`；casbin `SavePolicy` 改 `database.WithTx`。SES 与七牛 endpoint 运营可配，内网端点场景登记为 58D 条目 7。 |
 | T59-3 | DONE | `ca18c6497` | jetcheck 覆盖 range 块内部：字段校验 1631→2847，未校验 46→5（剩 5 处是 `admin/ai/mcp.html` 的 `Tools []any` / `ScopeOptions []any`，动态数据正确降级）。 |
 | T55-A/B | NOT_STARTED | — | 组件瘦身与构建器并行缓存仍未开始（T55-C 画布热更新已完成）。 |
+
+## 第六轮（T55 复核，2026-12-05）
+
+用户指示继续做 T55-A/B。实测三个阶段都已落地，进度表里的 NOT_STARTED 再次过期（复核依据全部是代码实物）：
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| T55-A 构建器缓存与并行 | DONE | `pkg/builder/nodecache.go`：`CompiledNodeArtifact` 把 HTML / CSS / Features / Usage 四类副作用一并封存，`NodeUsageFact` 区分 menu / navigation / block / i18n / l10n / action；`nodecache_equivalence_test.go:62 TestNodeCacheFiveStateEquivalence` 覆盖五态逐字节等价；`nodecache_key_test.go` 5 条防串（nodeID / projectID / lang / theme / 未声明 Cacheable）；`batch.go:55` 用 `task.Map` 并行，`batch_test.go:10 TestCompileBatchMatchesSerial` 证明并行与串行等价、`:64` 覆盖页面失败上报。接入点在 `builder.go:646`，只在 `CompileModePublish` 下启用。 |
+| T55-B 组件现代瘦身 | DONE | `accordion.jet` 已用原生 `<details name="sky-acc-{NodeID}">` + `<summary>`；`dialog/dialog.jet` + `enhance.ts` 用原生 `<dialog>`（配 `dialog_browser_test.cjs`）；`@container` 落在 `card.css` / `timeline.css` / `gallery.css`（各有 `*_css_test.go`）；scroll-driven 落在 `counter.css` / `timeline.css`；`cmd/jetcheck/main.go:135` 已对 `/builder/components` 特判，组件模板进门禁。 |
+| T55-C 画布节点级热更新 | DONE | 见上文 `e467372e8` `1fd565d62`（NodeStyles 按根节点切分、客户端 revision 单调丢弃迟到响应、生命周期 dispose/ready）。 |
+
+复核实跑的验收：`go test ./pkg/builder/ -run 'TestNodeCache|TestCompileBatch'` 绿；`check-component-colors.sh` 通过（83 个 CSS 文件 / 584 处令牌兜底）；`check-multidevice-css.sh` 在 warn 模式下仅 1 条 `video` 提示（有按压反馈等价形态，不计违规）。
