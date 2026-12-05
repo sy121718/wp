@@ -28,9 +28,10 @@
 | T54-A3 | PARTIAL | `6b4f0d9b8` | 块直出 ExecuteBlockContext/ExecuteBlocksContext、once/push/stack/attrs、cmd/jetcheck（语法+引用+短标签）；未实施 `??`/`?.` 与 DTO 字段对齐；jetcheck 报出 7 处既有 statusLabel 未注册缺陷 |
 | T57-A | DONE | `4ccfa95f2` | 倒排无锁快照 + Translator 值对象（8.8 ns/op, 0 alloc）+ 确定性回退链 + 单趟占位符（防二次替换）+ Plural |
 | T57-B | PARTIAL | `1fc9c4347` | ctx 直通（WithTranslator + Render 走 ExecuteContext）+ jetcheck 词条缺词/占位符对账；内容译文缓存与批量翻译工作台按前置未落地跳过 |
-| T54-B | NOT_STARTED | — | 前端 wp-htmx 协议层收口、微控件、插槽部件与 dev ui-kit 未实施（需 TS/CSS/组件契约 + assetbuild，超出本夜预算） |
+| T54-B | PARTIAL | `bf973305d` `de6cf6a41` `43c4db716` `e7917366c` | 已落地：声明式微控件 4 个（toggle-target / check-count / copy / dirty-guard）、插槽部件 3 个（cardShell / tabsShell / modalShell，均 import+yield 成对块）、SSE 实时区控件 sse-zone（文本/HTML 写入、进度帧、可见性生命周期）、9 组 JS 行为用例（check-js-controls 49 文件 / 285 用例全绿）。未落地：wp-htmx 协议层收口（write-base 与 htmx-bridge 合并、导航边界统一）与 /admin/dev/ui-kit 陈列页——两者分别需要重写 1000+ 行基座与新增受权路由，风险与预算不适合无人值守时做 |
 | T55-A/B/C | NOT_STARTED | — | 组件瘦身、构建器并行缓存与画布热更新未实施 |
-| T56-S0..S5 | NOT_STARTED | — | 去 Gin 切回 net/http 未实施 |
+| T56-S0 | DONE | `a99732503` | `pkg/web` 标准库底座：段级路由（`{name}` 捕获）+ Group 前缀与中间件继承 + 404/405（含 Allow 头）+ path.Clean 保留尾斜杠；Protocol 四档（注册处声明）；Result/View/Block/OK/Created/NoContent/WriteStream/Err；Err 按协议分流且 HTML 协议只给 `data-error` 局部片段；statusWriter 的 Unwrap 让 ResponseController 的 Flush 穿透；binding 三入口（Form 拒非表单编码、JSON 拒空体、Query 只读查询串）。11 用例 -race 全绿；新增门禁 pkg/web 禁 gin 与禁 internal。 |
+| T56-S1..S3 | NOT_STARTED | — | 原子切换全仓路由（pkg/binding、pkg/view、middleware、routers、cmd、public/test 共数百文件）与移除 Gin 依赖未实施：这是单个提交内无法分段验证的原子改造，无人值守夜间不宜启动 |
 
 ## 晨间收尾（用户拍板项处理）
 
@@ -43,3 +44,15 @@
 | T54-B / T55 / T56 | 按用户指示排期放最后 | 未执行 |
 
 终态：`bash scripts/check-all.sh` 41/41 全绿；`go build ./...`、`go test ./public/test/architecture/...` 绿。
+
+## 第二轮补充（用户 m02208 要求继续推进）
+
+| 阶段 | 状态 | Commit | 说明 |
+|---|---|---|---|
+| T54-B 第 1 步 | DONE | `bf973305d` | 四个声明式微控件 + globals.d.ts 类型面 + ui_scripts 登记 + TestUIMicroControlsLoaded |
+| T54-B 第 2 步 | DONE | `de6cf6a41` | cardShell / tabsShell / modalShell 一体化插槽部件 + shell_parts_test.go |
+| T54-B 补强 | DONE | `43c4db716` | 微控件行为测试 8 用例（vm 沙箱跑真实产物） |
+| T54-B 第 3 步 | DONE | `e7917366c` | sse-zone 实时区控件 + 6 用例；与 pkg/realtime 的 SSE 帧契约对齐 |
+| T56-S0 | DONE | `a99732503` | pkg/web 底座 + 11 用例 + 禁 gin 架构门禁 |
+
+本轮验收：`go test -race ./pkg/web/`（11）、`go test ./pkg/testkit/`、`go test ./internal/templates/`、`node --test`（14 新用例）、`check-assets-fresh`（295 资产一致）、`check-htmx-api`（485 模板 / 96 JS）、`check-js-controls`（49 文件 / 285 用例）、`check-write-attributes`（485 模板）、`check-empty-state-table-head`（296 模板）、`go build ./...`、`go vet ./...`、`architecture`（61.3s）全绿。
