@@ -186,6 +186,9 @@ func splitHandlers(path string, args []any) ([]Middleware, Handler) {
 	switch v := last.(type) {
 	case Handler:
 		handler = v
+	case Middleware:
+		// gin 的 HandlerFunc 既是中间件也是处理器：注册末尾的中间件形状按处理器执行。
+		handler = H(func(c *Ctx) { v(c) })
 	case func(*Ctx):
 		handler = H(v)
 	case func(*Ctx) Result:

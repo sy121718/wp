@@ -67,6 +67,7 @@ WHITELIST = [
     (r'^scripts/wp-import/', 'WordPress 迁移 CLI：运维工具，直接灌媒体库'),
     (r'^scripts/tests/', '门禁脚本自己的测试夹具'),
     (r'^internal/templates/static/js/ui/write-contracts\.json$', '路由契约生成物：由 Go 路由反射生成，非实现'),
+    (r'^pkg/web/binding\.go$', '请求绑定底座：只把 multipart 文件头回填进 DTO 字段，不落库、不写存储；文件的入库/校验/去重仍只在 media 模块唯一端点'),
 ]
 WHITELIST_RE = [(re.compile(p), why) for p, why in WHITELIST]
 

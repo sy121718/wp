@@ -229,7 +229,7 @@ export interface SaveVariantListReq {
     productId: string;
     projectId: string;
     warehouseId: string;
-    rows: Array<VariantWriteRowReq> | null;
+    rows: Array<VariantListResp> | null;
 }
 
 export interface SetAttributeValuesReq {
@@ -297,10 +297,14 @@ export interface ModelEntry {
     inputTypes: Array<string> | null;
 }
 
-export interface VariantWriteRowReq {
+export interface VariantListResp {
     variantId: string;
     skuCode: string;
     optionValues: unknown;
+    price: number;
+    comparePrice: number | null;
+    skuLines: Array<VariantSKULineResp> | null;
+    enabled: boolean;
 }
 
 export interface AttributeValueReq {
@@ -309,4 +313,9 @@ export interface AttributeValueReq {
     label: string;
     sort: number;
     enabled: boolean | null;
+}
+
+export interface VariantSKULineResp {
+    skuCode: string;
+    qty: number;
 }
