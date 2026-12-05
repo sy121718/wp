@@ -10,7 +10,7 @@
 - 装配：`platform`（应用启动期平台句柄）——只装基础设施对象：`DB`、`Router`、`API`/`BaseAPI`、`Registry`、`AdminPages`/`WorkbenchPages`、`Backlog`、`Fanout`、`Tools`。业务服务不进这里；模块入口通过 `platform.Platform` 取平台句柄，由各自 `New<Mod>Module` 构造 Service，`Link(Deps)` 接晚接端口，组合根负责顺序与共享实例。
 - 框架能力：`builder`（编译、组件、样式、富文本、可视化工具资产；业务扩展留 `internal/builder/extensions`）、`publish`（Store/PublicationStore/Manifest/Artifact/Publisher/路径锁）、`middleware`（通用请求与安全执行、路由组 `RouteGroup`（只做分组注册，不带权限声明）、`PermIndex`（按数据库策略构造的权限码→鉴权对象查询，供 AI/MCP 入口））、`mcp`（工具运行机制）、`lifecycle`（初始化/就绪/逆序关闭、`PeriodicTask` 周期任务与 `BackgroundTask` 统一启停）、`seo`、`uispec`、`scaffold`、`database/retention`、`database/partition`。
 - 基础设施：`i18n` `logger` `database` `cache` `rls` `jsonx` `utils` `money` `pagination` `pathkit` `safepath`。
-- 能力包（provider 型，实现放 `<pkg>/provider/`）：`auth` `casbin` `crypto` `captcha` `mailer` `queue` `upload` `validate` `sitehttps` `sitetz`。
+- 能力包（provider 型，实现放 `<pkg>/provider/`）：`auth` `casbin` `crypto` `captcha` `mailer` `queue` `upload` `validate` `sitehttps` `sitetz`。`queue` 是**平台级**队列：`sys_jobs` 无工程作用域（无 `project_id`、无 RLS）、载荷是 `jsonb`。需要工程作用域、强类型列与内容级幂等的**领域作业**留在模块自己的表里（如 l10n 的 `sys_l10n_job`：`project_id` + RLS + `slot_path`/`source_hash` 可查可约束），不要塞进 `sys_jobs` 的 jsonb —— 那不是重复建设，是两层不同职责。
 - 小工具：`datarule` `reqparams` `backpath` `bulkids` `enums` `actor`（把操作人经 ctx 传到 service，供发布会话 / 发布历史留痕，见 internal/middleware/builtin/actor_context.go）`ssrf`（出站目标的 SSRF 判定，webhook 与 mail 回调节点共用）。
 
 ## 硬约束
