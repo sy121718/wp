@@ -17,6 +17,7 @@ import (
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	knowledgehttp "go_wp/internal/module/knowledge/inbound/http"
+	l10nhttp "go_wp/internal/module/l10n/inbound/http"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	mediahttp "go_wp/internal/module/media/inbound/http"
@@ -62,6 +63,7 @@ func ModuleManifests() []modulekit.Manifest {
 		i18nhttp.Manifest(),
 		inventoryhttp.Manifest(),
 		knowledgehttp.Manifest(),
+		l10nhttp.Manifest(),
 		mailhttp.Manifest(),
 		masterdatahttp.Manifest(),
 		mediahttp.Manifest(),
