@@ -57,7 +57,7 @@ func TestNavigationAndCoreFormUseSharedSelect(t *testing.T) {
 		t.Run("navigation", func(t *testing.T) {
 			rec := httptest.NewRecorder()
 			c := webtest.Context(nil, rec)
-			c.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
+			c.SetRenderer(admin)
 			c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/navigations/edit", nil))
 			c.Request().Header.Set("Accept-Language", "en-US")
 			viewjet.AttachScope(c)
