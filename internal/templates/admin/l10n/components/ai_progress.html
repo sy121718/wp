@@ -1,0 +1,24 @@
+{* admin/l10n/components/ai_progress.html — AI 预译进度事实片段。 *}
+{* 计数口径由 service 算好（AIProgress）：这里只做显示分支与取词，不做聚合与排序。 *}
+{{if .Total == 0}}
+{{emptyState(t("l10nAiIdle", "当前没有 AI 预译作业"))}}
+{{else}}
+<div class="l10n-progress-facts">
+    <div class="form-hint">{{ t("l10nAiSum", "已完成 / 总数") }}：<strong>{{.Finished}}</strong> / {{.Total}}</div>
+    <ul class="l10n-progress-status">
+        {{range _, row := .Rows}}
+        <li>
+            {{if row.Status == "pending"}}{{ t("aiJobReady", "待开始") }}{{else if row.Status == "running"}}{{ t("aiJobRunning", "运行中") }}{{else if row.Status == "done"}}{{ t("aiJobSucceeded", "已完成") }}{{else if row.Status == "failed"}}{{ t("aiJobFailed", "失败") }}{{else if row.Status == "skipped"}}{{ t("l10nAiSkipped", "已跳过") }}{{else}}{{ t("aiJobCancelled", "已取消") }}{{end}}
+            <strong>{{row.Count}}</strong>
+        </li>
+        {{end}}
+    </ul>
+    {{if .HasOldest}}<div class="form-hint">{{ t("l10nAiOldest", "最早开始") }}：{{ dateTime(.Oldest) }}</div>{{end}}
+    {{if len(.Failed) > 0}}
+    <div class="form-hint">{{ t("l10nAiFailures", "失败原因") }}</div>
+    <ul class="l10n-progress-status">
+        {{range _, f := .Failed}}<li><code>{{f.ErrorKey}}</code> <strong>{{f.Count}}</strong></li>{{end}}
+    </ul>
+    {{end}}
+</div>
+{{end}}

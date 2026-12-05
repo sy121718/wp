@@ -22,6 +22,7 @@ import (
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
+	"go_wp/pkg/realtime"
 	"go_wp/pkg/web"
 )
 
@@ -42,6 +43,9 @@ func (a *assembly) installContentCore(w *moduleWiring) {
 }
 
 func (a *assembly) installPublishing(w *moduleWiring) {
+	// 实时广播中心：AI 预译进度的 worker 写点推送与后台进度条共用同一个 Hub。
+	// 工程命名空间由 realtime.Scope.ProjectID 承担，不按模块各建一个 Hub。
+	hub := realtime.New(realtime.Config{})
 	settings := w.sysconfig.Service
 	countries := checkoutcountries.New(settings)
 	registry := l10n.NewRegistry()
@@ -49,7 +53,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	// 由组合根注入读口，l10n 服务不反向依赖 project 模块（不变量 9）。
 	directory := l10nservice.NewDirectory()
 	w.l10n = l10nservice.New(l10nservice.Deps{
-		DB: w.core.DB, Registry: registry, Invalidator: a.fanout, Directory: directory,
+		DB: w.core.DB, Registry: registry, Invalidator: a.fanout, Directory: directory, Progress: hub,
 		SlugPolicy: func(ctx context.Context, projectID string) (publish.SlugPolicy, error) {
 			langs, err := w.projects.Service.EnabledLangs(ctx, projectID)
 			if err != nil {
@@ -165,6 +169,12 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 		},
 		EnabledLangs: func(ctx context.Context, projectID string) ([]string, error) {
 			return w.projects.Service.EnabledLangs(ctx, projectID)
+		},
+		Hub: hub,
+		// 进度与实时通道的工程身份只走服务端读口：会话里没有工程绑定，
+		// 未显式指定时由工程读口判定（单工程自动选中，多工程要求显式绑定）。
+		ResolveProject: func(ctx context.Context, explicit string) (string, error) {
+			return w.projects.Service.ResolveProjectID(ctx, explicit)
 		},
 	})
 

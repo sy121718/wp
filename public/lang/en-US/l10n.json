@@ -73,6 +73,42 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nAiFailures",
+      "value": "Failure reasons",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAiIdle",
+      "value": "No AI pre-translation jobs",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAiOldest",
+      "value": "Oldest start",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAiProgress",
+      "value": "AI pre-translation progress",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAiSkipped",
+      "value": "Skipped",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAiSum",
+      "value": "Done / total",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "l10nAutoAI",
       "value": "Pre-translate missing or stale slots on save/publish",
       "scope": "admin_ui",

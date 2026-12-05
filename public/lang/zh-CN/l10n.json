@@ -73,6 +73,42 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nAiFailures",
+      "value": "失败原因",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAiIdle",
+      "value": "当前没有 AI 预译作业",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAiOldest",
+      "value": "最早开始",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAiProgress",
+      "value": "AI 预译进度",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAiSkipped",
+      "value": "已跳过",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nAiSum",
+      "value": "已完成 / 总数",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "l10nAutoAI",
       "value": "保存或发布时自动预译缺译/过期槽位",
       "scope": "admin_ui",

@@ -163,6 +163,31 @@ func (m *JobModel) ActiveJobsTx(ctx context.Context, tx *gorm.DB, projectID, ent
 }
 
 // ProjectJobs 在工程作用域内读活动作业（供控制器聚合待译数）。
+// JobProgressBucket 是 GROUP BY status, error_key 的一行进度事实。
+type JobProgressBucket struct {
+	Status   string
+	ErrorKey string
+	Count    int
+	Oldest   *time.Time
+}
+
+// ProgressBucketsTx 用一条语句取工程内的进度分组计数。
+//
+// 一条 SQL 就够：GROUP BY status, error_key 是「按 status 分组」的细分，
+// 按 status 求和即还原按状态计数，同时顺带给出失败原因分布与最早开始时刻。
+// 工程隔离由 RLS 会话变量承担（调用方已在 InProjectScopeTx 内），不拼 project_id 谓词。
+func (m *JobModel) ProgressBucketsTx(ctx context.Context, tx *gorm.DB) ([]JobProgressBucket, error) {
+	var rows []JobProgressBucket
+	err := tx.WithContext(ctx).Model(&Job{}).
+		Select("status, COALESCE(error_key, '') AS error_key, count(*) AS count, min(started_at) AS oldest").
+		Group("status, error_key").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	return rows, nil
+}
+
 func (m *JobModel) ProjectJobs(ctx context.Context, projectID, entityType, entityID string) ([]Job, error) {
 	return rls.InProjectScopeTx(ctx, m.db, projectID, func(tx *gorm.DB) ([]Job, error) {
 		return m.ActiveJobsTx(ctx, tx, projectID, entityType, entityID)

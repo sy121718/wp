@@ -118,6 +118,8 @@ func (s *Service) RunOnce(ctx context.Context) (RunStats, error) {
 		if err != nil || len(jobs) == 0 {
 			continue
 		}
+		// 领取即把 status 从 pending 改成 running，领取事务已提交，这里直接广播进度。
+		s.publishProgress(ctx, projectID)
 		mu.Lock()
 		stats.Claimed += len(jobs)
 		mu.Unlock()
@@ -358,6 +360,13 @@ func (s *Service) finishTx(ctx context.Context, tx *gorm.DB, job l10nmodel.Job, 
 	}
 	if _, err := s.jobs.FinishJobTx(ctx, tx, job.ID, token, status, errorKey); err != nil {
 		return status, err
+	}
+	// 作业状态已变：快照在同一事务内取（看得见本次写入的效果），
+	// 推送登记在提交之后 —— 回滚掉的中间态不会被播给客户端。
+	if s.progress != nil {
+		if snapshot, serr := s.progressTx(ctx, tx); serr == nil {
+			PublishProgressAfterCommit(ctx, tx, s.progress, job.ProjectID, snapshot)
+		}
 	}
 	return status, nil
 }

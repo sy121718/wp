@@ -2,13 +2,16 @@ package l10nhttp
 
 import (
 	"context"
+	"net/http"
 
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	l10nservice "go_wp/internal/module/l10n/service"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/realtime"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // Deps 是翻译中心的装配依赖：服务 + 工程/语言只读端口。
@@ -21,6 +24,14 @@ type Deps struct {
 
 	// EnabledLangs 读工程启用语种，决定对照语言列与可写语言。
 	EnabledLangs func(ctx context.Context, projectID string) ([]string, error)
+
+	// ResolveProject 解析工程身份：显式工程号交服务端校验存在性，空值时只在
+	// 系统恰好一个工程时自动选中。隔离由下游 RLS 作用域承担，不在这里拼谓词。
+	// 供 AI 预译进度与实时通道确定工程命名空间；nil 时进度出口按未配置处理。
+	ResolveProject func(ctx context.Context, explicit string) (string, error)
+
+	// Hub 是实时广播中心（组合根装配），nil 时进度只读可用、SSE 端点返回未配置。
+	Hub *realtime.Hub
 }
 
 // Module 是统一翻译中心的模块入口。
@@ -54,6 +65,18 @@ func (m *Module) Setup() {
 	api.POST("/import", view.HTMLFragment, h.TranslationsImport)
 	api.POST("/ai", view.HTMLFragment, h.TranslationsAI)
 	api.POST("/settings", view.HTMLFragment, h.TranslationsSettings)
+
+	// AI 预译进度：读口径与 translations/list 一致（l10n:view），复用既有鉴权对象，
+	// 不新增权限码；SSE 是长连接，显式免除路由写超时。
+	progress := p.NewRouteGroup().Group("/translations").Use(
+		builtin.SessionAuthMiddleware(),
+		builtin.CSRFMiddleware(),
+		builtin.CasbinMiddlewareForPath("/api/translations/list"),
+	)
+	ph := newProgressHandle(m.deps.Service, m.deps.ResolveProject, m.deps.Hub)
+	progress.GET("/ai/progress", view.HTMLFragment, ph.AIProgressPanel)
+	progress.HandleWithProtocol(http.MethodGet, "/ai/progress/stream", web.ProtocolStream,
+		mw.NoWriteTimeout, ph.AIProgressStream)
 
 	if p.AdminPages == nil {
 		return

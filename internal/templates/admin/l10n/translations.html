@@ -47,6 +47,20 @@
     {{yield listFilterClose()}}
 
     {{if .AIAvailable}}
+    {* 实时进度：SSE 只更新进度条（帧体 percent），计数事实由 2 秒轮询补；
+       断线时基座 sse_zone 自动退避重连，轮询通道始终可用。 *}
+    <section class="card" data-sse-zone="/api/translations/ai/progress/stream?projectId={{pid}}" data-sse-event="progress">
+        <header class="card-header"><h2 class="card-title">{{ t("l10nAiProgress", "AI 预译进度") }}</h2></header>
+        <div class="card-body">
+            <div class="l10n-progress-track" data-sse-progress role="progressbar"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+                 style="height:8px;border-radius:4px;overflow:hidden;background:var(--sky-c-border,#e5e7eb)">
+                <span data-sse-progress-fill style="display:block;height:100%;width:0;background:var(--sky-c-primary,#3d444f)"></span>
+            </div>
+            <div class="l10n-progress-facts" id="l10n-ai-progress"
+                 hx-get="/api/translations/ai/progress?projectId={{pid}}" hx-trigger="load, every 2s" hx-swap="innerHTML"></div>
+        </div>
+    </section>
     <section class="card">
         <header class="card-header"><h2 class="card-title">{{ t("l10nAISettings", "AI 预译") }}</h2></header>
         <div class="card-body">
@@ -98,7 +112,7 @@
                             {{if r.DraftStale > 0}}{{badge("warning", t("l10nOptDraftSt", "草稿过期"))}} {{r.DraftStale}}{{end}}
                         </td>
                         <td class="cell-actions">
-                            <a class="btn btn-sm" href="/admin/translations/edit?projectId={{pid}}&type={{etype}}&entityId={{r.ID}}&lang={{lang}}">{{ t("l10nActionEdit", "去翻译") }}</a>
+                            <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/translations/edit?projectId=%s&type=%s&entityId=%s&lang=%s", (pid), (etype), (r.ID), (lang))) }}">{{ t("l10nActionEdit", "去翻译") }}</a>
                         </td>
                     </tr>
                     {{end}}

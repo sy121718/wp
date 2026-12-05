@@ -49,6 +49,10 @@ type Deps struct {
 
 	// MaxConcurrency 是进程级 AI 作业并发上限（单工程上限由工程设置收紧）。
 	MaxConcurrency int
+
+	// Progress 是 AI 预译进度广播端口（组合根注入 *realtime.Hub）。
+	// 为 nil 时只读进度查询照常工作，状态变更不推送。
+	Progress ProgressBroadcaster
 }
 
 // Service 提供本地化快照、写入与实体 Provider 注册。
@@ -66,6 +70,8 @@ type Service struct {
 	settings       *l10nmodel.SettingModel
 	projectIDs     func(ctx context.Context) ([]string, error)
 	maxConcurrency int
+	// progress 是 AI 预译进度广播端口，装配期一次写入。
+	progress ProgressBroadcaster
 
 	// sourceCache 是内容译文读路径（TranslateSources）的进程内热缓存，
 	// 键为 l10n:{projectID}:{lang}:{field}:{hash}；写入路径提交后精确失效。
@@ -96,9 +102,9 @@ func New(d Deps) *Service {
 		directory: directory, locales: d.Locales,
 		translator: d.Translator, jobs: l10nmodel.NewJobModel(d.DB),
 		settings: l10nmodel.NewSettingModel(d.DB), projectIDs: d.ProjectIDs,
-		maxConcurrency: maxConcurrency,
-		sourceCache:    newSourceCache(),
-		projects:       make(map[string]struct{}), wake: make(chan struct{}, 1),
+		maxConcurrency: maxConcurrency, progress: d.Progress,
+		sourceCache: newSourceCache(),
+		projects:    make(map[string]struct{}), wake: make(chan struct{}, 1),
 	}
 }
 
