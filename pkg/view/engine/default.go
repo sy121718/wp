@@ -53,6 +53,13 @@ func init() {
 		"push":      reflect.ValueOf(newPushFunc()),
 		"stack":     reflect.ValueOf(newStackFunc()),
 		"attrs":     reflect.ValueOf(newAttrsFunc()),
+		"slot":         reflect.ValueOf(newSlotFunc(false)),
+		"slotRaw":      reflect.ValueOf(newSlotFunc(true)),
+		"yieldSlot":    reflect.ValueOf(newYieldSlotFunc()),
+		"hasSlot":      reflect.ValueOf(newHasSlotFunc()),
+		"includeFirst": reflect.ValueOf(newIncludeFirstFunc()),
+		"classList":    reflect.ValueOf(newClassListFunc()),
+		"isLast":       reflect.ValueOf(newIsLastFunc()),
 		"isset": reflect.ValueOf(Func(func(a Arguments) reflect.Value {
 			a.RequireNumOfArguments("isset", 1, -1)
 			for i := 0; i < a.NumOfArguments(); i++ {

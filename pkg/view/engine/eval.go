@@ -89,11 +89,13 @@ func (w *escapeeWriter) WriteString(s string) error {
 	return nil
 }
 
-// runtimeExtra 聚合极少使用的冷字段（once/push/stack），按需分配；
-// 让 Runtime 主体保持紧凑，95% 不含 once/push 的模板渲染路径零开销。
+// runtimeExtra 聚合极少使用的冷字段（once/push/stack/具名插槽），按需分配；
+// 让 Runtime 主体保持紧凑，95% 不含这些特性的模板渲染路径零开销。
 type runtimeExtra struct {
-	onceSeen map[string]struct{}
-	stacks   map[string][]string
+	onceSeen     map[string]struct{}
+	stacks       map[string][]string
+	pendingSlots map[string]string
+	activeSlots  map[string]string
 }
 
 // Runtime this type holds the state of the execution of an template
@@ -451,12 +453,28 @@ func (st *Runtime) executeYieldBlock(block *BlockNode, blockParam, yieldParam *B
 		}
 	}
 
+	// 具名插槽帧切换：仅当本轮渲染实际用过插槽时生效（未用时 st.extra == nil，零开销）。
+	// 调用方在 yield 之前用 slot()/slotRaw() 写入 pendingSlots，进入 block 时原子认领为
+	// activeSlots；退出 block 时自动恢复父级 prevSlots，保证嵌套与递归组件绝不串槽。
+	var prevSlots map[string]string
+	hasSlotFrame := st.extra != nil && (st.extra.pendingSlots != nil || st.extra.activeSlots != nil)
+	if hasSlotFrame {
+		prevSlots = st.extra.activeSlots
+		st.extra.activeSlots = st.extra.pendingSlots
+		st.extra.pendingSlots = nil
+	}
+
 	mycontent := st.content
 	if content != nil {
 		myscope := st.scope
 		st.content = func(st *Runtime, expression Expression) {
 			outscope := st.scope
 			outcontent := st.content
+			var outSlots map[string]string
+			if st.extra != nil {
+				outSlots = st.extra.activeSlots
+				st.extra.activeSlots = prevSlots
+			}
 
 			st.scope = myscope
 			st.content = mycontent
@@ -470,6 +488,9 @@ func (st *Runtime) executeYieldBlock(block *BlockNode, blockParam, yieldParam *B
 				st.executeList(content)
 			}
 
+			if st.extra != nil {
+				st.extra.activeSlots = outSlots
+			}
 			st.scope = outscope
 			st.content = outcontent
 		}
@@ -484,6 +505,9 @@ func (st *Runtime) executeYieldBlock(block *BlockNode, blockParam, yieldParam *B
 		st.executeList(block.List)
 	}
 
+	if hasSlotFrame && st.extra != nil {
+		st.extra.activeSlots = prevSlots
+	}
 	st.content = mycontent
 	if needNewScope {
 		st.releaseScope()

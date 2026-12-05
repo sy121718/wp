@@ -29,6 +29,9 @@ type Set struct {
 	rightDelim   string
 	leftComment  string
 	rightComment string
+	// hooks 是可选的渲染生命周期钩子（Resolve / BeforeRender / AfterRender），
+	// 未注册时为 nil，对 Execute/ExecuteContext 零开销。
+	hooks *RenderHooks
 }
 
 // Option is the type of option functions that can be used in NewSet().
