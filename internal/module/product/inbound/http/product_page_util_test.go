@@ -2,7 +2,6 @@ package producthttp
 
 import (
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,19 +10,14 @@ import (
 
 type hxStubRender struct{}
 
-func (s *hxStubRender) Instance(name string, _ any) web.Renderer {
-	return &hxStubInstance{name: name}
+func (s *hxStubRender) View(w http.ResponseWriter, _ *http.Request, _ int, name string, _ any) error {
+	return (&hxStubInstance{name: name}).View(w, nil, 0, name, nil)
 }
 
 type hxStubInstance struct{ name string }
 
-func (i *hxStubInstance) WriteContentType(w http.ResponseWriter) {
+func (i *hxStubInstance) View(w http.ResponseWriter, _ *http.Request, _ int, _ string, _ any) error {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-}
-
-func (i *hxStubInstance) Render(w http.ResponseWriter) error {
-
-	i.WriteContentType(w)
 	_, err := w.Write([]byte("FRAG:" + i.name))
 	return err
 }
@@ -31,9 +25,7 @@ func (i *hxStubInstance) Render(w http.ResponseWriter) error {
 func newHXContext(t *testing.T, hxHeader, body string) (*web.Ctx, *httptest.ResponseRecorder) {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	c := webtest.Context(nil, rec)
-	engine.SetRenderer(&hxStubRender{})
-	c.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/products/create", strings.NewReader(body)))
+	c := web.NewContextWith(rec, httptest.NewRequest(http.MethodPost, "/admin/products/create", strings.NewReader(body)), web.ProtocolHTMLFragment, &hxStubRender{})
 	if hxHeader != "" {
 		c.Request().Header.Set("HX-Request", hxHeader)
 	}

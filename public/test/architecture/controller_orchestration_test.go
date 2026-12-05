@@ -142,7 +142,14 @@ func isGinContext(e ast.Expr) bool {
 		return false
 	}
 	id, ok := sel.X.(*ast.Ident)
-	return ok && id.Name == "gin" && sel.Sel.Name == "Context"
+	if !ok {
+		return false
+	}
+	// T56 之后控制器形参是 *web.Ctx；gin 时代写作 *gin.Context。
+	if id.Name == "web" && sel.Sel.Name == "Ctx" {
+		return true
+	}
+	return id.Name == "gin" && sel.Sel.Name == "Context"
 }
 
 func workStatements(n ast.Node) int {

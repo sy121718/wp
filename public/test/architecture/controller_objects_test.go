@@ -110,6 +110,8 @@ func isObjectQueryPipeline(body *ast.BlockStmt) bool {
 						valid = false
 					}
 				case "pageview.Render", "pageview.Fail", "response.ParamError":
+				case "c.Request", "c.Writer":
+					// T56 之后底座把请求与响应暴露为方法：c.Request()/c.Writer()。
 				default:
 					valid = false
 				}

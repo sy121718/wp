@@ -226,8 +226,8 @@ func productPageRequest(t *testing.T, h *ProductPageHandle, target string) *http
 		})
 		c.Next()
 		for _, entry := range c.Errors() {
-			if _, ok := templates.AsTemplateRenderError(entry.Err); ok {
-				t.Errorf("商品页面模板执行失败：%v", entry.Err)
+			if _, ok := templates.AsTemplateRenderError(entry); ok {
+				t.Errorf("商品页面模板执行失败：%v", entry)
 			}
 		}
 	})

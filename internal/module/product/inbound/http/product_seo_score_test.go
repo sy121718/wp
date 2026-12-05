@@ -8,7 +8,6 @@ import (
 
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
-	"go_wp/pkg/web"
 )
 
 // TestProductSEOIndependentPermissions 验证评分权限独立于编辑权限：

@@ -4,7 +4,6 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
-	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"

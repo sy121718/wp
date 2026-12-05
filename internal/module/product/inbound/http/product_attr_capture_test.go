@@ -1,12 +1,11 @@
 package producthttp
 
 import (
-	"go_wp/pkg/web/webtest"
+	"go_wp/pkg/web"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"go_wp/pkg/web"
 )
 
 type captureRender struct {
@@ -14,15 +13,16 @@ type captureRender struct {
 	data any
 }
 
-func (r *captureRender) Instance(name string, data any) web.Renderer {
+func (r *captureRender) View(w http.ResponseWriter, _ *http.Request, _ int, name string, data any) error {
 	r.name, r.data = name, data
-	return discardRender{}
+	return discardRender{}.View(w, nil, 0, name, data)
 }
 
 type discardRender struct{}
 
-func (discardRender) WriteContentType(w http.ResponseWriter) {
+func (discardRender) View(w http.ResponseWriter, _ *http.Request, _ int, _ string, _ any) error {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	return nil
 }
 
 func (discardRender) Render(w http.ResponseWriter) error { return nil }
@@ -39,11 +39,8 @@ func capturedData(t *testing.T, cap *captureRender) map[string]any {
 func newAttrCaptureContext(t *testing.T, hxHeader, body string) (*web.Ctx, *httptest.ResponseRecorder, *captureRender) {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	c := webtest.Context(nil, rec)
 	cap := &captureRender{}
-	rec := httptest.NewRecorder()
-	_ = reccap)
-	c.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/product-attributes/create", strings.NewReader(body)))
+	c := web.NewContextWith(rec, httptest.NewRequest(http.MethodPost, "/admin/product-attributes/create", strings.NewReader(body)), web.ProtocolHTMLFragment, cap)
 	if hxHeader != "" {
 		c.Request().Header.Set("HX-Request", hxHeader)
 	}

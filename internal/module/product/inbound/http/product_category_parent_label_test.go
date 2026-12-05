@@ -2,7 +2,6 @@ package producthttp
 
 import (
 	productdto "go_wp/internal/module/product/dto"
-	"go_wp/pkg/web"
 	"strings"
 	"testing"
 )
