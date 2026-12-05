@@ -221,3 +221,14 @@ worktree 硬验证：从 `30624aeae` 新建 worktree，不复制任何未跟踪�
 提交：`0527bae65`（产品修复）、`b16c075b9`（测试修正）。
 
 终态验收（全部原文 `ok`）：`internal/` 18 包（middleware/builtin、block/page/product/contenttemplate/content/order/user/workbench 八个 inbound/http、navigation/dto、order+user enums、routers、pkg/builder、builder/components/timeline、pkg/web、pkg/binding、cmd/jetcheck）、`public/` 10 包（admin/unit 39s、builder/unit、contenttemplate/feature+unit、media/feature、page/unit 49s、pipeline/unit、partition/unit、rls 79s、rls/nonsuperuser），另加受影响 feature 包 contenttemplate/navigation/order/inventory 四包全绿。
+
+
+## T58 Jet 主线收口（2026-12-05）
+
+本批完成安全链下标语义、页面字段阻断、动态 URL 全值规则与五根存量接入；不据此合并判定 T46–T58 全部业务联动完成。实现、层归属、自审修复、覆盖边界与命令证据见 [T58-Jet收口验收记录](../T58-Jet收口验收记录.md)。
+
+- 安全链仅 nil 短路，非 nil 空切片、越界与下标类型错误仍报错；字段问题与类型加载失败进入硬门禁。
+- 220 个模板文件、585 个 URL 值完成迁移；URL 与字段独立阻断，既有 16 条词条漂移台账保持不变。
+- 当前工作树构建通过，相关 101 个包回归通过；页面渲染、分层定向用例、Jet、写属性及 HTMX 门禁通过，图谱已同步。
+- 字段静态覆盖为 323 调用点、218 映射模板、4133 处字段、5 处 any 未校验、0 告警；60 个调用点未归属及冲突/map 出口仍显式保留。
+- 独立 review 工具报 `Error: subagents.list is not a function`，未形成独立评审结论；未跑全仓测试与全量 PG。并发 l10n 工作原样保留，本批未暂存、未提交。
