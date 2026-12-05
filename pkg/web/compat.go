@@ -26,7 +26,18 @@ func (c *Ctx) Errors() []error { return c.errs }
 // 状态记录留在底座这一层：包装后的写出器仍然经过这里计数，
 // 「已写出后不再重写」的判断不会因为多包一层而失效。
 func (c *Ctx) SetWriter(w http.ResponseWriter) {
-	c.w.replace(w)
+	if w == nil || w == http.ResponseWriter(c.w) {
+		return
+	}
+	// AGENTS.md 不变量：SetWriter(wrap(Writers())) 不得成环。
+	//
+	// 包装者按惯例写 `inner := c.Writer(); c.SetWriter(&Wrap{ResponseWriter: inner})`。
+	// 若把 w 直接塞进当前 statusWriter 的写入目标，链就变成
+	//   statusWriter → Wrap → statusWriter（Wrap 的 inner 正是它）
+	// 之后任何写操作都在两层之间递归直到栈溢出/CPU 打满。
+	// 这里换成一个继承状态的新 statusWriter：旧实例留在 Wrap 内部作为内层，
+	// 它写的是自己构造时固定的底层，不再回头取 c.w，链因此有界。
+	c.w = c.w.replace(w)
 }
 
 // H 把「无返回值、自己写响应」的处理函数包成 Handler。

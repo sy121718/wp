@@ -30,11 +30,16 @@ func newStatusWriter(w http.ResponseWriter) *statusWriter {
 //
 // 压缩、计数这类包装中间件要在链中替换写出器：替换的是「往里写的那一层」，
 // 状态记录必须留在最外层，否则已写出的判断会在包装后失效。
-func (w *statusWriter) replace(next http.ResponseWriter) {
+func (w *statusWriter) replace(next http.ResponseWriter) *statusWriter {
 	if next == nil {
-		return
+		return w
 	}
-	w.ResponseWriter = next
+	return &statusWriter{
+		ResponseWriter: next,
+		status:         w.status,
+		written:        w.written,
+		committed:      w.committed,
+	}
 }
 
 // WriteHeader 只记第一次：重复调用是协议错误，这里静默忽略而不 panic。
