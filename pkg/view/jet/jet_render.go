@@ -49,13 +49,17 @@ func NewJetHTMLRenderWithSource(src Source, isDev bool) *HTMLRender {
 		loader,
 		jet.DevelopmentMode(isDev),
 		jet.WithTemplateNameExtensions([]string{"", ".html"}),
+		// 页面渲染器的只读统计：AfterRender 钩子记录次数、慢渲染与最近错误，
+		// 诊断页经 PageRenderStats 读取。只有这里接钩子，其他 Set 不接，
+		// 它们的渲染路径零额外开销。
+		jet.WithRenderHooks(pageRenderStats.Hooks()),
 	)
 
 	// 这里只装「与请求无关」的函数：金额、时间、分页窗口等纯显示格式。
 	// t 不能装在这里 —— Jet 的 Set 在进程内被所有请求共用，
 	// 挂上去的取词函数会绑死一种语言，跨请求必然串。
 	injectGlobals(set)
-	return &HTMLRender{set: set}
+	return &HTMLRender{set: set, stats: pageRenderStats}
 }
 
 // NewJetSetFromLoader 用调用方提供的 loader 构造 Set（含纯显示全局函数）。
@@ -71,6 +75,9 @@ func NewJetSetFromLoader(loader Loader, isDev bool, exts []string) *jet.Set {
 
 type HTMLRender struct {
 	set *jet.Set
+	// stats 与 Set 上注册的 AfterRender 钩子是同一份统计数据；
+	// 仅用于补记入口自己 recover 到的异常。用现成 Set 构造的渲染器为 nil。
+	stats *RenderStats
 }
 
 // View 是底座渲染端口：按模板名渲染整页或片段。
@@ -80,11 +87,12 @@ type HTMLRender struct {
 func (r *HTMLRender) View(w http.ResponseWriter, req *http.Request, status int, template string, data any) error {
 	// 状态码交给 jetInstance 在模板成功执行后才写出：模板失败时必须保持
 	// 「未写出」状态，才能让失败出口按 500 兜底；先写 header 会让 200 落地。
-	return (&jetInstance{set: r.set, name: template, data: data, status: status}).Render(w)
+	return (&jetInstance{set: r.set, stats: r.stats, name: template, data: data, status: status}).Render(w)
 }
 
 type jetInstance struct {
 	set    *jet.Set
+	stats  *RenderStats
 	name   string
 	data   any
 	status int
@@ -97,11 +105,6 @@ func (i *jetInstance) Render(w http.ResponseWriter) (err error) {
 			err = i.renderError(fmt.Errorf("Jet 执行异常：%v", recovered))
 		}
 	}()
-	t, err := i.set.GetTemplate(i.name)
-	if err != nil {
-		return i.renderError(err)
-	}
-
 	// 取词函数只从当前请求携带的渲染上下文来，不从 Set 的全局来。
 	// 载体是 ResponseWriter 的包装（见 adminui.HTMLRender / view 的接线），
 	// 因为 render.Render 接口只拿得到 http.ResponseWriter。
@@ -122,7 +125,10 @@ func (i *jetInstance) Render(w http.ResponseWriter) (err error) {
 	if carrier, ok := carrierOf[RequestContextCarrier](w); ok {
 		reqCtx = carrier.RequestContext()
 	}
-	if err = t.ExecuteContext(reqCtx, buf, vars, i.data); err != nil {
+	// 走 Set 的生命周期入口（Resolve → 加载 → BeforeRender → 执行 → AfterRender）：
+	// 执行与失败路径与直接 ExecuteContext 完全一致，多出来的是 Set 上注册的
+	// 渲染统计钩子；未注册钩子的 Set 在引擎里不进任何钩子分支。
+	if err = i.set.RenderContext(reqCtx, buf, i.name, vars, i.data); err != nil {
 		return i.renderError(err)
 	}
 	i.WriteContentType(w)
@@ -156,6 +162,9 @@ func releaseRenderBuffer(buf *bytes.Buffer) {
 // 若此时已经写过状态行与 text/plain 正文，出口侧就再也改不回来了。
 func (i *jetInstance) renderError(err error) error {
 	logger.Scene("template").With("template", i.name).Error(err, "页面模板渲染失败")
+	// 钩子已经记过加载期/执行期失败；这里再补一次是给入口自己 recover 到的
+	// 执行期异常留痕（钩子拿不到它），只写错误摘要、不重复计数。
+	i.stats.noteError(i.name, err)
 	return &TemplateRenderError{Template: i.name, Err: err}
 }
 
@@ -168,6 +177,8 @@ func (i *jetInstance) WriteContentType(w http.ResponseWriter) {
 // 存在的理由是测试：坏模板要在 Execute 期失败，而磁盘 loader 在没有文件时
 // 早在 GetTemplate 就报错，那是另一条分支。测试用内存 loader 造出真正的执行期失败。
 // 生产装配仍走 NewJetHTMLRender。
+//
+// 现成 Set 上没接渲染统计钩子，所以这里不挂 stats：统计只反映页面渲染器。
 func NewJetHTMLRenderWithSet(set *jet.Set) *HTMLRender {
 	InstallRenderScope()
 	return &HTMLRender{set: set}

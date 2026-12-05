@@ -277,6 +277,10 @@ var builtinFuncs = map[string]struct{}{
 	"raw": {}, "unsafe": {}, "writeJson": {}, "json": {}, "map": {}, "slice": {}, "array": {},
 	"once": {}, "push": {}, "stack": {}, "attrs": {}, "isset": {}, "len": {}, "ints": {},
 	"dump": {}, "exec": {},
+	// 引擎内置：这 7 个来自 pkg/view/engine/default.go 的 defaultVariables 注册
+	// （多具名插槽、条件 class、尾项判断），不是 pkg/view/jet 里 AddGlobal 挂的。
+	"slot": {}, "slotRaw": {}, "yieldSlot": {}, "hasSlot": {}, "includeFirst": {},
+	"classList": {}, "isLast": {},
 	// 请求级注入：取词函数不来自 AddGlobal，而是渲染作用域注入。
 	"t": {}, "tf": {}, "tn": {},
 	// 模板关键字：{{ if (...) }} / {{ range (...) }} 这类写法不是函数调用。

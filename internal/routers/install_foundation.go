@@ -22,6 +22,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/queue"
+	text "go_wp/pkg/view/jet"
 )
 
 func (a *assembly) installFoundation(w *moduleWiring) {
@@ -52,6 +53,9 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 		Diagnostics: runstat.New(runstat.Deps{
 			DB:         database.GetDB,
 			QueueStats: queue.Stats,
+			// 模板渲染统计来自平台装配的页面渲染器（buildPlatform 里那个 Set 上
+			// 注册的 AfterRender 钩子），这里只做只读搬运。
+			TemplateStats: templateRenderStats,
 		}),
 		OnChanged: func() {
 			i18n.Invalidate()
@@ -63,4 +67,19 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 			}
 		},
 	})
+}
+
+// templateRenderStats 把页面渲染器的只读渲染统计交给诊断页。
+//
+// 渲染统计的写入点只有平台装配的那一个 Set（AfterRender 钩子）；
+// 这里不采集、不派生，只做类型搬运。
+func templateRenderStats() runstat.TemplateRenderStats {
+	s := text.PageRenderStats()
+	return runstat.TemplateRenderStats{
+		Total:             s.Total,
+		Slow:              s.Slow,
+		SlowThreshold:     s.SlowThreshold,
+		LastErrorTemplate: s.LastErrorTemplate,
+		LastErrorText:     s.LastErrorText,
+	}
 }

@@ -24,6 +24,23 @@ type Deps struct {
 	CacheStats     func() (cache.LocalStats, bool)
 	QueueStats     func(ctx context.Context) (queue.JobStats, error)
 	RunnerInFlight func() int64
+	// TemplateStats 读出页面渲染器的只读统计（由组合根从 pkg/view/jet 的
+	// PageRenderStats 适配而来）；nil 表示渲染层未接线。
+	TemplateStats func() TemplateRenderStats
+}
+
+// TemplateRenderStats 是一次模板渲染统计的只读快照。
+//
+// SlowThreshold 跟着渲染层的判定线走（模板侧常量为 50ms），
+// 页面标签由它生成，避免两处各写一个阈值。
+type TemplateRenderStats struct {
+	Total         int64
+	Slow          int64
+	SlowThreshold time.Duration
+	// LastErrorTemplate / LastErrorText 是最新一次失败摘要：模板名 + 已截断的一行错误，
+	// 不含堆栈与引擎内部原文。
+	LastErrorTemplate string
+	LastErrorText     string
 }
 
 // Reader 实现 sysconfig 的诊断读口。
@@ -42,6 +59,7 @@ func (r *Reader) Snapshot(ctx context.Context) *sysconfigdto.DiagnosticsPageResp
 	resp.Sections = append(resp.Sections, r.cacheSection())
 	resp.Sections = append(resp.Sections, r.queueSection(ctx))
 	resp.Sections = append(resp.Sections, r.taskSection())
+	resp.Sections = append(resp.Sections, r.templateSection())
 	return resp
 }
 
@@ -149,4 +167,44 @@ func (r *Reader) taskSection() sysconfigdto.DiagnosticsSection {
 
 func disabled(title string) sysconfigdto.DiagnosticsSection {
 	return sysconfigdto.DiagnosticsSection{Title: title, Status: "not_enabled"}
+}
+
+// templateSection 是模板渲染指标：渲染层未接线时降级为 not_enabled。
+func (r *Reader) templateSection() sysconfigdto.DiagnosticsSection {
+	const title = "模板渲染"
+	if r.deps.TemplateStats == nil {
+		return disabled(title)
+	}
+	stats := r.deps.TemplateStats()
+	return sysconfigdto.DiagnosticsSection{
+		Title:  title,
+		Status: "ok",
+		Metrics: []sysconfigdto.DiagnosticsMetric{
+			{Label: "渲染总次数", Value: strconv.FormatInt(stats.Total, 10)},
+			{Label: slowRenderLabel(stats.SlowThreshold), Value: strconv.FormatInt(stats.Slow, 10)},
+			{Label: "最近错误", Value: lastRenderErrorValue(stats)},
+		},
+	}
+}
+
+// slowRenderLabel 用渲染层给的判定线生成标签，阈值变了标签自己跟着变。
+func slowRenderLabel(threshold time.Duration) string {
+	if threshold <= 0 {
+		return "慢渲染"
+	}
+	return fmt.Sprintf("慢渲染(>%s)", threshold.Round(time.Millisecond))
+}
+
+// lastRenderErrorValue 无错误时给 "-"，有错误时给「模板名：截断摘要」。
+func lastRenderErrorValue(stats TemplateRenderStats) string {
+	switch {
+	case stats.LastErrorTemplate == "" && stats.LastErrorText == "":
+		return "-"
+	case stats.LastErrorTemplate == "":
+		return stats.LastErrorText
+	case stats.LastErrorText == "":
+		return stats.LastErrorTemplate
+	default:
+		return stats.LastErrorTemplate + "：" + stats.LastErrorText
+	}
 }
