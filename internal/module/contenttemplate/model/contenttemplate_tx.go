@@ -22,6 +22,7 @@ func (m *Model) LockDraftTx(ctx context.Context, tx *gorm.DB, projectID, id stri
 
 // CreateWithVersionTx 在调用方事务内创建模板与首个版本。
 func (m *Model) CreateWithVersionTx(ctx context.Context, tx *gorm.DB, e *TemplateEntity, v *VersionEntity) error {
+	ensureTemplateDefaults(e)
 	if err := rls.ScopeTx(tx, e.ProjectID); err != nil {
 		return err
 	}

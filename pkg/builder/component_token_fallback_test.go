@@ -29,6 +29,15 @@ var componentTokenFallbacks = map[string][]string{
 	// 反白文字：叠在深色/图片背景上的文本色，与 --sky-c-surface 互为一对。
 	"--sky-c-on-primary": {"#fff"},
 
+	// 媒体/遮罩组：叠层遮罩、媒体底、媒体上的文字、强调色与成功色。
+	"--sky-c-overlay-strong":    {"rgba(17, 24, 39, .78)"},
+	"--sky-c-overlay-strongest": {"rgba(17, 24, 39, .82)"},
+	"--sky-c-border-subtle":     {"rgba(0, 0, 0, .14)"},
+	"--sky-c-media-bg":          {"#0a0b12"},
+	"--sky-c-on-media":          {"#fff"},
+	"--sky-c-accent":            {"#38bdf8"},
+	"--sky-c-success":           {"#16a34a"},
+
 	"--sky-space-1": {"2px"}, "--sky-space-2": {"4px"}, "--sky-space-3": {"6px"},
 	"--sky-space-4": {"8px"}, "--sky-space-5": {"10px"}, "--sky-space-6": {"12px"},
 	"--sky-space-7": {"16px"}, "--sky-space-8": {"24px"},

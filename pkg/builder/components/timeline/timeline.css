@@ -448,7 +448,7 @@
   max-height: 920px;
   overflow: hidden;
   background: var(--sky-c-media-bg, #0a0b12);
-  color: var(--sky-c-on-media, #f8fafc);
+  color: var(--sky-c-on-media, #fff);
   border-radius: var(--sky-radius-xl, 12px);
 }
 
@@ -557,7 +557,7 @@
   font-size: clamp(24px, 3.6vw, 42px);
   font-weight: 700;
   line-height: 1.15;
-  color: var(--sky-c-on-media, #ffffff);
+  color: var(--sky-c-on-media, #fff);
 }
 
 & .sky-tl-ring-desc {

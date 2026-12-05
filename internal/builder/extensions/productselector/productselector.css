@@ -129,7 +129,7 @@
   width: 24px;
   height: 24px;
   border-radius: inherit;
-  border: 1px solid rgba(0, 0, 0, .14);
+  border: 1px solid var(--sky-c-border-subtle, rgba(0, 0, 0, .14));
   flex: 0 0 auto;
 }
 

@@ -198,6 +198,13 @@ func (m *Model) CreateMovementsTx(ctx context.Context, tx *gorm.DB, rows []*Move
 	if serr := rls.ScopeTx(tx, rows[0].ProjectID); serr != nil {
 		return serr
 	}
+	// attachment_ids 是 jsonb not null default '[]'：Go 零值是 nil，GORM 会写成 NULL
+	// 覆盖掉 DEFAULT（23502）。批量插入前统一补成空数组。
+	for _, row := range rows {
+		if row != nil && len(row.AttachmentIDs) == 0 {
+			row.AttachmentIDs = json.RawMessage("[]")
+		}
+	}
 	return tx.WithContext(ctx).CreateInBatches(&rows, 100).Error
 }
 

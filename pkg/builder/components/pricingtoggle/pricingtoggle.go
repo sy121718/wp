@@ -265,8 +265,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"card_bg":       orDefault(p.CardBg, "var(--sky-c-surface, #ffffff)"),
 		"card_border":   orDefault(p.CardBorderColor, "var(--sky-c-border, #e5e7eb)"),
 		"card_radius":   orDefault(p.CardRadius, "var(--sky-radius-xl, 16px)"),
-		"featured_bg":   orDefault(p.FeaturedBg, "#0f172a"),
-		"featured_text": orDefault(p.FeaturedText, "#f8fafc"),
+		"featured_bg":   orDefault(p.FeaturedBg, "var(--sky-c-inverse-surface, #0f172a)"),
+		"featured_text": orDefault(p.FeaturedText, "var(--sky-c-surface, #f8fafc)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, pricingtoggleCSS, vars); err != nil {
 		panic(fmt.Sprintf("pricingtoggle 组件样式解析失败: %v", err))

@@ -212,6 +212,6 @@
 
 & .sky-table-mark.is-cross {
   background: rgba(107, 114, 128, 0.1);
-  color: var(--sky-c-text-muted, #9ca3af);
+  color: var(--sky-c-text-muted, #6b7280);
 }
 @endif

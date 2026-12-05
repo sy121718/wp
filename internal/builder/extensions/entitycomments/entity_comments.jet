@@ -11,7 +11,7 @@
 {{ end }}
 {{ if .V.Static }}
 <form class="sky-ec-form is-preview" onsubmit="return false">
-<textarea class="sky-ec-input" rows="3" placeholder="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("ecplaceholder", "写下你的想法...") }}{{ end }}" disabled></textarea>
+<textarea class="sky-ec-input" rows="3" aria-label="{{ t("eccomment", "评论内容") }}" placeholder="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("ecplaceholder", "写下你的想法...") }}{{ end }}" disabled></textarea>
 <div class="sky-ec-actions"><button type="button" class="sky-ec-submit" disabled>{{ t("ecsubmit", "发表评论") }}</button></div>
 </form>
 <div class="sky-ec-list">
@@ -26,7 +26,7 @@
 {{ else }}
 <form class="sky-ec-form" data-ec-form>
 <div class="sky-ec-replying" data-ec-replying hidden><span data-ec-reply-label></span><button type="button" class="sky-ec-cancel" data-ec-cancel>{{ t("eccancel", "取消回复") }}</button></div>
-<textarea class="sky-ec-input" name="body" rows="3" maxlength="1000" required placeholder="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("ecplaceholder", "写下你的想法...") }}{{ end }}"></textarea>
+<textarea class="sky-ec-input" name="body" rows="3" maxlength="1000" required aria-label="{{ t("eccomment", "评论内容") }}" placeholder="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("ecplaceholder", "写下你的想法...") }}{{ end }}"></textarea>
 <div class="sky-ec-actions">
 <span class="sky-ec-status" data-ec-status role="status" aria-live="polite"></span>
 <button type="submit" class="sky-ec-submit" data-ec-submit>{{ t("ecsubmit", "发表评论") }}</button>

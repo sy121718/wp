@@ -515,6 +515,15 @@
       "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
     },
     {
+      "key": "eccomment",
+      "value": "评论内容",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+
+    {
       "key": "ecempty",
       "value": "暂无评论，欢迎发表第一条观点。",
       "scope": "site_ui",

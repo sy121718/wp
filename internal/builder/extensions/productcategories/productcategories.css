@@ -95,7 +95,7 @@
   right: 10px;
   padding: 2px 8px;
   border-radius: var(--sky-radius-pill, 999px);
-  background: rgba(17, 24, 39, .78);
+  background: var(--sky-c-overlay-strong, rgba(17, 24, 39, .78));
   color: var(--sky-c-on-primary, #fff);
   font-size: 11px;
   font-weight: 600;
@@ -122,7 +122,7 @@
   z-index: 2;
   align-content: center;
   justify-content: center;
-  background: rgba(17, 24, 39, .82);
+  background: var(--sky-c-overlay-strongest, rgba(17, 24, 39, .82));
   border-top: 0;
   opacity: 0;
   pointer-events: none;

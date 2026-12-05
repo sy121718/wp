@@ -213,6 +213,10 @@ func (e *UpdateEnvelope) DecodeLegacy() (*UpdateReq, error) {
 	if err := json.Unmarshal(e.LegacyBody, req); err != nil {
 		return nil, ErrUpdateEnvelopeShape
 	}
+	// legacy 走手工 json.Unmarshal，不经结构体 tag 校验：required 的 id 必须在这里拦。
+	if strings.TrimSpace(req.ID) == "" {
+		return nil, ErrUpdateEnvelopeShape
+	}
 	return req, nil
 }
 

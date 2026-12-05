@@ -146,10 +146,21 @@ func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) err
 }
 
 func (m *Model) Create(ctx context.Context, e *TemplateEntity) error {
-
+	ensureTemplateDefaults(e)
 	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
 		return tx.Model(&TemplateEntity{}).Create(e).Error
 	})
+}
+
+// ensureTemplateDefaults 让落库值满足列约束：conditions 是 jsonb not null default '{}'，
+// 而 Go 侧零值是 nil，GORM 会把它写成 NULL 覆盖掉 DEFAULT（23502）。
+func ensureTemplateDefaults(e *TemplateEntity) {
+	if e == nil {
+		return
+	}
+	if len(e.Conditions) == 0 {
+		e.Conditions = json.RawMessage("{}")
+	}
 }
 
 func (m *Model) Get(ctx context.Context, projectID, id string) (e *TemplateEntity, err error) {
@@ -225,6 +236,7 @@ func (m *Model) CreateVersion(ctx context.Context, v *VersionEntity) error {
 }
 
 func (m *Model) CreateWithVersion(ctx context.Context, e *TemplateEntity, v *VersionEntity) error {
+	ensureTemplateDefaults(e)
 	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
 		if err := tx.Create(e).Error; err != nil {
 			return err

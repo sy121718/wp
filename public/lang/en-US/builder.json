@@ -515,6 +515,15 @@
       "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
     },
     {
+      "key": "eccomment",
+      "value": "Comment",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+    },
+
+    {
       "key": "ecempty",
       "value": "No comments yet. Be the first to comment.",
       "scope": "site_ui",

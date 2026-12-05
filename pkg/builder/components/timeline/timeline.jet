@@ -1,5 +1,5 @@
 {* 多形态叙事时间线（树状交替 / 环状罗盘 / 横向轨道 / 左轴右画 / 3D 光环隧道） *}
-<div class="{{ .Classes }} sky-timeline sky-tl-{{ .V.Mode }}" data-timeline data-tl-mode="{{ .V.Mode }}" data-tl-count="{{ .V.Count }}" data-tl-active="{{ .V.ActiveIndex }}"{{ if .V.Autoplay }} data-tl-autoplay="{{ .V.IntervalMs }}"{{ end }}{{ if .V.OrbitSpin }} data-tl-spin="1"{{ end }}{{ if .V.AmbientHalo }} data-tl-halo="1"{{ end }} style="--sky-tl-active: {{ .V.ActiveIndex }}; --sky-tl-count: {{ .V.Count }}; --sky-tl-active-color: {{ .V.ActiveColor }};">
+<div class="{{ .Classes }} sky-timeline sky-tl-{{ .V.Mode }}" data-timeline data-tl-mode="{{ .V.Mode }}" data-tl-count="{{ .V.Count }}" data-tl-active="{{ .V.ActiveIndex }}"{{ if .V.Autoplay }} data-tl-autoplay="{{ .V.IntervalMs }}"{{ end }}{{ if .V.OrbitSpin }} data-tl-spin="1"{{ end }}{{ if .V.AmbientHalo }} data-tl-halo="1"{{ end }} style="--sky-tl-active: {{ .V.ActiveIndex }}; --sky-tl-count: {{ .V.Count }}; --sky-tl-active-color: {{ .V.AccentColor }};">
 {{ if .V.IsRing }}
 <div class="sky-tl-ring-wrap">
 {{ if .V.AmbientHalo }}<div class="sky-tl-halo" aria-hidden="true"></div>{{ end }}
