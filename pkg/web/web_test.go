@@ -222,7 +222,7 @@ func TestJSONBindingRejectsEmptyBody(t *testing.T) {
 	}
 	r := New(nil)
 	r.HandleWithProtocol(http.MethodPost, "/items", ProtocolJSON, func(c *Ctx) Result {
-		if _, err := c.JSON[payload](); err != nil {
+		if _, err := c.BindJSON[payload](); err != nil {
 			if errors.Is(err, ErrEmptyJSONBody) {
 				return Err(http.StatusBadRequest, "请求体为空")
 			}
@@ -243,7 +243,7 @@ func TestQueryBindingReadsOnlyURLValues(t *testing.T) {
 	}
 	r := New(nil)
 	r.HandleWithProtocol(http.MethodGet, "/items", ProtocolJSON, func(c *Ctx) Result {
-		req, err := c.Query[listReq]()
+		req, err := c.BindQuery[listReq]()
 		if err != nil {
 			return Err(http.StatusBadRequest, err.Error())
 		}

@@ -168,3 +168,50 @@ func TestSSEWritesFramesAndFlushes(t *testing.T) {
 		t.Fatalf("事件帧格式不符: %q", body)
 	}
 }
+
+// H 适配存量处理器：它自己写响应，dispatch 不再补渲染，也不改写成 204。
+func TestHAdapterKeepsHandlerOwnWrites(t *testing.T) {
+	r := New(nil)
+	r.GET("/legacy", H(func(c *Ctx) {
+		c.JSON(http.StatusCreated, map[string]string{"id": "p1"})
+	}))
+
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/legacy", nil))
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("状态码应沿用处理器写出的值: %d", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), `"id":"p1"`) {
+		t.Fatalf("正文不符: %s", rec.Body.String())
+	}
+}
+
+// gin 风格的写出方法：String/Bytes/WriteHeader 各写各的，重复写出被忽略。
+func TestCtxWriterCompat(t *testing.T) {
+	r := New(nil)
+	r.GET("/text", H(func(c *Ctx) { c.String(http.StatusOK, "纯文本") }))
+	r.GET("/bytes", H(func(c *Ctx) { c.Bytes(http.StatusOK, "application/pdf", []byte("%PDF")) }))
+	r.GET("/twice", H(func(c *Ctx) {
+		c.WriteHeader(http.StatusAccepted)
+		c.WriteHeader(http.StatusTeapot) // 重复写出必须忽略
+		c.String(http.StatusInternalServerError, "不该出现")
+	}))
+
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/text", nil))
+	if rec.Body.String() != "纯文本" || !strings.Contains(rec.Header().Get("Content-Type"), "text/plain") {
+		t.Fatalf("文本出口不符: %q %q", rec.Body.String(), rec.Header().Get("Content-Type"))
+	}
+
+	rec = httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/bytes", nil))
+	if rec.Body.String() != "%PDF" || rec.Header().Get("Content-Type") != "application/pdf" {
+		t.Fatalf("字节出口不符: %q %q", rec.Body.String(), rec.Header().Get("Content-Type"))
+	}
+
+	rec = httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/twice", nil))
+	if rec.Code != http.StatusAccepted || rec.Body.String() != "" {
+		t.Fatalf("重复写出应被忽略: code=%d body=%q", rec.Code, rec.Body.String())
+	}
+}

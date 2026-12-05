@@ -57,6 +57,11 @@ type Ctx struct {
 
 	// pattern 是命中的路由模式，供日志与权限审计回填（不含真实路径参数）。
 	pattern string
+
+	// aborted 由中间件置位：后续中间件与最终渲染都不再执行。
+	aborted          bool
+	abortStatus      int
+	abortedStatusSet bool
 }
 
 func newCtx(w http.ResponseWriter, req *http.Request, p Protocol, renderer Renderer) *Ctx {
@@ -143,8 +148,11 @@ func (c *Ctx) Form[Req any]() (*Req, error) {
 	return &req, nil
 }
 
-// JSON 绑定 JSON 请求体（空体报错，不静默得零值）。
-func (c *Ctx) JSON[Req any]() (*Req, error) {
+// BindJSON 绑定 JSON 请求体（空体报错，不静默得零值）。
+//
+// 名字带 Bind 前缀是为了和「写出 JSON」的 Ctx.JSON(status, data) 分开：
+// 同名方法既读写又写出，读代码时无法一眼判断这次调用有没有碰响应。
+func (c *Ctx) BindJSON[Req any]() (*Req, error) {
 	var req Req
 	if err := bindJSON(c.req, &req); err != nil {
 		return &req, err
@@ -152,8 +160,8 @@ func (c *Ctx) JSON[Req any]() (*Req, error) {
 	return &req, nil
 }
 
-// Query 绑定查询串（只读 URL query）。
-func (c *Ctx) Query[Req any]() (*Req, error) {
+// BindQuery 绑定查询串（只读 URL query）。
+func (c *Ctx) BindQuery[Req any]() (*Req, error) {
 	var req Req
 	if err := bindQuery(c.req, &req); err != nil {
 		return &req, err
