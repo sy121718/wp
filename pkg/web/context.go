@@ -31,6 +31,12 @@ const (
 // GET 的默认协议是 HTML 页面，但那只是缺省值；数据端点没有声明，失败必须走 JSON。
 func (c *Ctx) ProtocolDeclared() bool { return c.protocolDeclared }
 
+// SetRenderer 替换本次请求的渲染器。
+//
+// Router 装配期用 SetRenderer 给整棵树设渲染器；但测试里直接调用
+// view.RenderFragment 这类绕过 Router 的渲染入口时，渲染器只能挂在上下文上。
+func (c *Ctx) SetRenderer(r Renderer) { c.renderer = r }
+
 // String 便于日志与诊断页显示。
 func (p Protocol) String() string {
 	switch p {
