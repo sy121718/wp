@@ -10,22 +10,12 @@ import (
 	"go_wp/internal/module/payment/service"
 	"go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
 )
 
 type paymentHandle struct {
 	service  *paymentservice.Service
 	projects projectcontract.ProjectLister
-}
-
-func setupAdmin(group *gin.RouterGroup, h *paymentHandle) {
-	group.GET("/payments/settings", mw.PageAuthz("/admin/payments/settings"), h.page("settings"))
-	group.GET("/payments/settings/form", mw.PageAuthz("/admin/payments/settings"), view.HTMLFragment, h.page("form"))
-	group.GET("/payments/transactions", mw.PageAuthz("/admin/payments/transactions"), h.page("transactions"))
-	group.GET("/payments/webhooks", mw.PageAuthz("/admin/payments/webhooks"), h.page("webhooks"))
-	group.POST("/payments/settings/save", builtin.CasbinMiddlewareForPath("/admin/payments/settings/save"), view.HTMLFragment, h.Save)
-	group.POST("/payments/settings/test", builtin.CasbinMiddlewareForPath("/admin/payments/settings/test"), view.HTMLFragment, h.Test)
 }
 
 func (h *paymentHandle) page(kind string) gin.HandlerFunc {

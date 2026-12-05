@@ -9,9 +9,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
+	"go_wp/internal/module/project/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
@@ -424,156 +424,54 @@ func (h *themeAdminHandle) loadThemeSettings(c *gin.Context, themeID string) *th
 }
 
 func (h *themeAdminHandle) SaveThemeSettings(c *gin.Context) {
-	// 主表单绑定成显式 DTO：点号键逐字映射（gin 的 form tag 按字面匹配，不折嵌套路径）。
-	// 普通 urlencoded 表单走 binding.ParseForm（只读 body），失败不写响应，仍由本域页面出口给 400。
 	form, err := binding.ParseForm[projectdto.ThemeSettingsFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
 		return
 	}
-	themeID := strings.TrimSpace(form.ID)
-
-	if themeID == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"),
-			themesBack(c), themesBackMsg)
-		return
-	}
-	data := h.loadThemeSettings(c, themeID)
-	if data == nil {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeNotFound, "主题不存在"),
-			themesBack(c), themesBackMsg)
-		return
-	}
-
-	back := themeSettingsBack(c)
-
-	slotTemplates, slotErr := themeSlotTemplateFormValues(form, data.SlotTemplates)
-	if slotErr != nil {
-		themeSettingsFailPage(c, data, http.StatusBadRequest,
-			projectErrMsg(c, "theme", projectenums.MsgThemeSettingsInvalid, slotErr), nil, nil)
-		return
-	}
-	slotTemplates = applyThemeStructureSlots(slotTemplates, form, data)
-
-	settingsJSON, err := json.Marshal(themeSettingsJSON{
-		ThemeSettings: themeSettingsFromForm(form),
-
-		// 结构模板键的「哨兵 + 空串 = 主动解绑」语义保留在原归并函数里，只把读取值换成 DTO 字段。
-		HeaderTemplateID: structureTemplateFormValue(form.StructureTemplateFields, form.HeaderTemplateID, data.HeaderTemplateID),
-		FooterTemplateID: structureTemplateFormValue(form.StructureTemplateFields, form.FooterTemplateID, data.FooterTemplateID),
-		SlotTemplates:    slotTemplates,
-	})
+	id := strings.TrimSpace(form.ID)
+	settings, err := projectservice.SaveThemeForm(c.Request.Context(), h.projects, id, form)
 	if err != nil {
-
-		themeSettingsFailPage(c, data, http.StatusInternalServerError,
-			projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err), nil, nil)
+		h.renderThemeSaveFailure(c, id, settings, err)
 		return
 	}
+	h.renderThemeSaveResult(c, h.refreshThemePages(c, id, settings))
+}
 
-	if _, verr := builder.ParseThemeSettings(settingsJSON); verr != nil {
-
-		logger.Scene("theme").With("theme_id", themeID).Error(verr, "主题设置校验失败")
+func (h *themeAdminHandle) renderThemeSaveFailure(c *gin.Context, id string, settings json.RawMessage, err error) {
+	if id == "" {
+		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"), themesBack(c), themesBackMsg)
+		return
+	}
+	data := h.loadThemeSettings(c, id)
+	if data == nil {
+		projectJump(c, false, projectMsgOf(projectenums.ErrThemeNotFound, "主题不存在"), themesBack(c), themesBackMsg)
+		return
+	}
+	var invalid *projectservice.InvalidThemeForm
+	switch {
+	case errors.Is(err, projectservice.ErrThemeSlotMismatch):
 		themeSettingsFailPage(c, data, http.StatusBadRequest,
-			projectMsgOf(projectenums.MsgThemeSettingsInvalid, "主题设置不合法"), verr, settingsJSON)
-		return
-	}
-	if _, err := h.projects.UpdateTheme(c.Request.Context(), &projectcontract.ThemeUpdateReq{
-		ID: themeID, Name: data.ThemeName, Settings: settingsJSON,
-	}); err != nil {
+			projectErrMsg(c, "theme", projectenums.MsgThemeSettingsInvalid, err), nil, nil)
+	case errors.As(err, &invalid):
+		logger.Scene("theme").With("theme_id", id).Error(err, "主题设置校验失败")
+		themeSettingsFailPage(c, data, http.StatusBadRequest,
+			projectMsgOf(projectenums.MsgThemeSettingsInvalid, "主题设置不合法"), invalid.Err, settings)
+	default:
 		themeSettingsFailPage(c, data, http.StatusInternalServerError,
-			projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err), nil, settingsJSON)
-		return
+			projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err), nil, settings)
 	}
+}
 
-	if code := h.refreshThemePages(c, themeID, settingsJSON); code != 0 {
-
+func (h *themeAdminHandle) renderThemeSaveResult(c *gin.Context, refreshStatus int) {
+	back := themeSettingsBack(c)
+	if refreshStatus != 0 {
 		projectJump(c, false, projectMsgOf(projectenums.MsgThemeSettingsRefreshFailed,
 			"主题设置已保存，但整站页面刷新失败 —— 稍后在页面列表里重建即可，不必重填。"),
 			back, themeSettingsBackMsg)
 		return
 	}
-
 	projectJump(c, true, themeSettingsSavedMsg, back, themeSettingsBackMsg)
-}
-
-// themeSettingsFromForm 保留主题设置表单的字段归一规则。
-func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq) builder.ThemeSettings {
-	return builder.ThemeSettings{
-
-		Images: builder.ThemeImages{
-			LazyLoad: strings.TrimSpace(form.ImagesLazyLoad),
-			Skeleton: strings.TrimSpace(form.ImagesSkeleton) == "true",
-		},
-		Colors: builder.ThemeColors{
-			Primary:    strings.TrimSpace(form.ColorPrimary),
-			Secondary:  strings.TrimSpace(form.ColorSecondary),
-			Accent:     strings.TrimSpace(form.ColorAccent),
-			Success:    strings.TrimSpace(form.ColorSuccess),
-			Warning:    strings.TrimSpace(form.ColorWarning),
-			Danger:     strings.TrimSpace(form.ColorDanger),
-			Text:       strings.TrimSpace(form.ColorText),
-			Heading:    strings.TrimSpace(form.ColorHeading),
-			Background: strings.TrimSpace(form.ColorBackground),
-			Surface:    strings.TrimSpace(form.ColorSurface),
-			Border:     strings.TrimSpace(form.ColorBorder),
-		},
-		Typography: builder.ThemeTypography{
-			Heading: builder.ThemeHeadingStyle{
-				Color:      strings.TrimSpace(form.HeadingColor),
-				FontWeight: strings.TrimSpace(form.HeadingFontWeight),
-				FontSize:   strings.TrimSpace(form.HeadingFontSize),
-				Spacing:    strings.TrimSpace(form.HeadingSpacing),
-				FontFamily: strings.TrimSpace(form.HeadingFontFamily),
-			},
-			Body: builder.ThemeBodyStyle{
-				Color:      strings.TrimSpace(form.BodyColor),
-				FontSize:   strings.TrimSpace(form.BodyFontSize),
-				LineHeight: strings.TrimSpace(form.BodyLineHeight),
-				FontFamily: strings.TrimSpace(form.BodyFontFamily),
-			},
-			Link: builder.ThemeLinkStyle{
-				Color:      strings.TrimSpace(form.LinkColor),
-				HoverColor: strings.TrimSpace(form.LinkHoverColor),
-				Underline:  strings.TrimSpace(form.LinkUnderline),
-			},
-		},
-		Button: themeButtonFromForm(form),
-		Surface: builder.ThemeSurface{
-			Radius:      strings.TrimSpace(form.SurfaceRadius),
-			BorderWidth: strings.TrimSpace(form.SurfaceBorderWidth),
-			BorderColor: strings.TrimSpace(form.SurfaceBorderColor),
-			Shadow:      strings.TrimSpace(form.SurfaceShadow),
-		},
-		Motion: builder.ThemeMotion{
-			TransitionDuration:  strings.TrimSpace(form.MotionTransitionDuration),
-			Easing:              strings.TrimSpace(form.MotionEasing),
-			DefaultEntrance:     strings.TrimSpace(form.MotionDefaultEntrance),
-			ViewTransitionStyle: strings.TrimSpace(form.MotionViewTransitionStyle),
-			ViewTransitions:     strings.TrimSpace(form.MotionViewTransitionStyle) != "" && strings.TrimSpace(form.MotionViewTransitionStyle) != "off",
-		},
-	}
-}
-
-func themeButtonFromForm(form *projectdto.ThemeSettingsFormReq) builder.ThemeButton {
-	return builder.ThemeButton{
-		Background:      strings.TrimSpace(form.ButtonBackground),
-		Color:           strings.TrimSpace(form.ButtonColor),
-		Radius:          strings.TrimSpace(form.ButtonRadius),
-		FontWeight:      strings.TrimSpace(form.ButtonFontWeight),
-		PaddingY:        strings.TrimSpace(form.ButtonPaddingY),
-		PaddingX:        strings.TrimSpace(form.ButtonPaddingX),
-		HoverBackground: strings.TrimSpace(form.ButtonHoverBackground),
-		HoverColor:      strings.TrimSpace(form.ButtonHoverColor),
-		BorderWidth:     strings.TrimSpace(form.ButtonBorderWidth),
-		BorderStyle:     strings.TrimSpace(form.ButtonBorderStyle),
-		BorderColor:     strings.TrimSpace(form.ButtonBorderColor),
-		Shadow:          strings.TrimSpace(form.ButtonShadow),
-	}
-}
-
-func applyThemeStructureSlots(slots map[string]string, form *projectdto.ThemeSettingsFormReq, data *themeSettingsData) map[string]string {
-	slots = applyNamedSlotTemplate(slots, "announcement", form.StructureTemplateFields, form.AnnouncementTemplateID, data.AnnouncementTemplateID)
-	return applyNamedSlotTemplate(slots, "popup", form.StructureTemplateFields, form.PopupTemplateID, data.PopupTemplateID)
 }
 
 // themeSettingsFailPage 是保存失败的唯一出口，按**发起方**给两种受控响应：
@@ -610,10 +508,10 @@ func themeSettingsEchoForm(c *gin.Context, data *themeSettingsData) {
 	data.Groups = themeSettingsEchoGroups(values, data.Groups)
 	// 回显只决定页面显示、不落库：values.Get 对缺失返回空串，与本函数只用值归并的语义一致。
 	sentinel := values.Get("structureTemplateFields")
-	data.HeaderTemplateID = structureTemplateFormValue(sentinel, values.Get("headerTemplateId"), data.HeaderTemplateID)
-	data.FooterTemplateID = structureTemplateFormValue(sentinel, values.Get("footerTemplateId"), data.FooterTemplateID)
-	data.AnnouncementTemplateID = structureTemplateFormValue(sentinel, values.Get("announcementTemplateId"), data.AnnouncementTemplateID)
-	data.PopupTemplateID = structureTemplateFormValue(sentinel, values.Get("popupTemplateId"), data.PopupTemplateID)
+	data.HeaderTemplateID = projectservice.StructureTemplateFormValue(sentinel, values.Get("headerTemplateId"), data.HeaderTemplateID)
+	data.FooterTemplateID = projectservice.StructureTemplateFormValue(sentinel, values.Get("footerTemplateId"), data.FooterTemplateID)
+	data.AnnouncementTemplateID = projectservice.StructureTemplateFormValue(sentinel, values.Get("announcementTemplateId"), data.AnnouncementTemplateID)
+	data.PopupTemplateID = projectservice.StructureTemplateFormValue(sentinel, values.Get("popupTemplateId"), data.PopupTemplateID)
 	themeSettingsMarkTemplateSelected(data.HeaderTemplateOptions, data.HeaderTemplateID)
 	themeSettingsMarkTemplateSelected(data.FooterTemplateOptions, data.FooterTemplateID)
 	themeSettingsMarkTemplateSelected(data.AnnouncementTemplateOptions, data.AnnouncementTemplateID)
@@ -707,73 +605,6 @@ func themeSettingsMarkInvalid(groups []projectdto.ThemeFieldGroupResp, name stri
 	}
 }
 
-// structureTemplateFormValue 归并结构模板的一个绑定键。
-//
-// 哨兵 structureTemplateFields=1 表示本次提交带了结构模板区块：此时空串就是主动解绑；
-// 没有哨兵时（旧表单 / 脚本只提交单键）空值视为「未改」，保留当前绑定。
-// 绑定后的 DTO 对「缺失」与「空串」都给出零值，而本函数只按值归并，
-// 因此两种来源（DTO 字段 / 回显时读原始表单）都可以直接传入。
-func structureTemplateFormValue(sentinel, value, current string) string {
-	if strings.TrimSpace(sentinel) != "1" {
-		return firstNonEmpty(strings.TrimSpace(value), current)
-	}
-	return strings.TrimSpace(value)
-}
-
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if strings.TrimSpace(v) != "" {
-			return strings.TrimSpace(v)
-		}
-	}
-	return ""
-}
-
-// themeSlotTemplateFormValues 把静态平行数组还原成「槽位名 → 模板 id」。
-//
-// 线上是 slotTemplateSlot / slotTemplateID 两个同名数组，按 DOM 顺序配对。
-// 配对失败返回错误：缺值会让槽位串位，整份设置必须拒绝；没有提交任何槽位时
-// 返回 current（保留库里已有绑定），这是「本页未编辑额外槽位」的合法语义。
-// 空 id 表示清空该槽位绑定。
-func themeSlotTemplateFormValues(form *projectdto.ThemeSettingsFormReq, current map[string]string) (map[string]string, error) {
-	if len(form.SlotTemplateSlot) == 0 && len(form.SlotTemplateID) == 0 {
-		return current, nil
-	}
-	if len(form.SlotTemplateSlot) != len(form.SlotTemplateID) {
-		return nil, errThemeSlotMismatch
-	}
-	out := make(map[string]string, len(form.SlotTemplateSlot))
-	for i, rawSlot := range form.SlotTemplateSlot {
-		slot := strings.TrimSpace(rawSlot)
-		if !validThemeSlotName(slot) {
-			return nil, errThemeSlotMismatch
-		}
-		if _, dup := out[slot]; dup {
-			return nil, errThemeSlotMismatch
-		}
-		out[slot] = strings.TrimSpace(form.SlotTemplateID[i])
-	}
-	return out, nil
-}
-
-// validThemeSlotName 只接受小写字母、数字与下划线：槽位名会作为设置对象的键，
-// 不接受斜杠、点号或空白。
-func validThemeSlotName(slot string) bool {
-	if slot == "" || len(slot) > 64 {
-		return false
-	}
-	for _, r := range slot {
-		switch {
-		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '_':
-		default:
-			return false
-		}
-	}
-	return true
-}
-
-var errThemeSlotMismatch = errors.New("theme slot template rows are not pairable")
-
 // echoThemeSlotTemplates 从原始表单读静态平行数组，供保存失败后的就地回显。
 func echoThemeSlotTemplates(values url.Values) (map[string]string, error) {
 	slots, ids := values["slotTemplateSlot"], values["slotTemplateID"]
@@ -781,34 +612,15 @@ func echoThemeSlotTemplates(values url.Values) (map[string]string, error) {
 		return nil, nil
 	}
 	if len(slots) != len(ids) {
-		return nil, errThemeSlotMismatch
+		return nil, projectservice.ErrThemeSlotMismatch
 	}
 	out := make(map[string]string, len(slots))
 	for i, raw := range slots {
 		slot := strings.TrimSpace(raw)
-		if !validThemeSlotName(slot) {
-			return nil, errThemeSlotMismatch
+		if !projectservice.ValidThemeSlotName(slot) {
+			return nil, projectservice.ErrThemeSlotMismatch
 		}
 		out[slot] = strings.TrimSpace(ids[i])
 	}
 	return out, nil
-}
-
-// applyNamedSlotTemplate 将主题设置页单独声明的槽位模板字段（如 announcementTemplateId）
-// 写入 slotTemplates；当带有哨兵且值被主动清空时，移除该槽位绑定。
-func applyNamedSlotTemplate(current map[string]string, slot, sentinel, value, fallback string) map[string]string {
-	resolved := structureTemplateFormValue(sentinel, value, fallback)
-	out := make(map[string]string, len(current)+1)
-	for k, v := range current {
-		if k != slot && strings.TrimSpace(v) != "" {
-			out[k] = v
-		}
-	}
-	if resolved != "" {
-		out[slot] = resolved
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	return out
 }

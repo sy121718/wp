@@ -134,7 +134,7 @@ func (f *variantListFixture) previewAll(t *testing.T, productID string, existing
 	return res
 }
 
-func (f *variantListFixture) save(t *testing.T, productID string, rows []productdto.VariantListResp) *productdto.SaveVariantListResp {
+func (f *variantListFixture) save(t *testing.T, productID string, rows []productdto.VariantWriteRowReq) *productdto.SaveVariantListResp {
 	t.Helper()
 	res, err := f.products.SaveVariantList(context.Background(), &productdto.SaveVariantListReq{
 		ProductID: productID, ProjectID: f.projectID, WarehouseID: f.warehouse.ID,
@@ -146,7 +146,7 @@ func (f *variantListFixture) save(t *testing.T, productID string, rows []product
 	return res
 }
 
-func (f *variantListFixture) saveErr(t *testing.T, productID string, rows []productdto.VariantListResp) string {
+func (f *variantListFixture) saveErr(t *testing.T, productID string, rows []productdto.VariantWriteRowReq) string {
 	t.Helper()
 	_, err := f.products.SaveVariantList(context.Background(), &productdto.SaveVariantListReq{
 		ProductID: productID, ProjectID: f.projectID, WarehouseID: f.warehouse.ID,
@@ -187,7 +187,6 @@ func variantByOption(t *testing.T, f *variantListFixture, productID string, raw 
 	t.Fatalf("商品 %s 里没有组合 %s 的变体", productID, want)
 	return nil
 }
-
 
 func postJSON(t *testing.T, engine *gin.Engine, path string, body any) *httptest.ResponseRecorder {
 	t.Helper()

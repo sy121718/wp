@@ -11,6 +11,7 @@ import (
 	ginbinding "github.com/gin-gonic/gin/binding"
 
 	projectdto "go_wp/internal/module/project/dto"
+	"go_wp/internal/module/project/service"
 )
 
 func TestStructureTemplateFormValue(t *testing.T) {
@@ -50,8 +51,8 @@ func TestStructureTemplateFormValue(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := structureTemplateFormValue(tc.form.Get("structureTemplateFields"), tc.form.Get(tc.key), tc.current); got != tc.want {
-				t.Fatalf("structureTemplateFormValue(%q) = %q，期望 %q", tc.key, got, tc.want)
+			if got := projectservice.StructureTemplateFormValue(tc.form.Get("structureTemplateFields"), tc.form.Get(tc.key), tc.current); got != tc.want {
+				t.Fatalf("projectservice.StructureTemplateFormValue(%q) = %q，期望 %q", tc.key, got, tc.want)
 			}
 		})
 	}
@@ -114,7 +115,7 @@ func TestThemeSlotTemplateFormValuesPairsStaticArrays(t *testing.T) {
 		SlotTemplateSlot: []string{"announcement", "footer_extra"},
 		SlotTemplateID:   []string{"tpl-a", "tpl-b"},
 	}
-	got, err := themeSlotTemplateFormValues(form, nil)
+	got, err := projectservice.ThemeSlotTemplateFormValues(form, nil)
 	if err != nil {
 		t.Fatalf("合法配对不应失败：%v", err)
 	}
@@ -134,7 +135,7 @@ func TestThemeSlotTemplateFormValuesRejectsMalformed(t *testing.T) {
 	}
 	for name, form := range cases {
 		t.Run(name, func(t *testing.T) {
-			if _, err := themeSlotTemplateFormValues(form, current); err == nil {
+			if _, err := projectservice.ThemeSlotTemplateFormValues(form, current); err == nil {
 				t.Fatal("畸形槽位输入必须拒绝")
 			}
 		})
@@ -144,10 +145,10 @@ func TestThemeSlotTemplateFormValuesRejectsMalformed(t *testing.T) {
 // 没有提交槽位时保留库里已有绑定；空 id 表示清空该槽位。
 func TestThemeSlotTemplateFormValuesKeepsOrClears(t *testing.T) {
 	current := map[string]string{"announcement": "existing"}
-	if got, err := themeSlotTemplateFormValues(&projectdto.ThemeSettingsFormReq{}, current); err != nil || got["announcement"] != "existing" {
+	if got, err := projectservice.ThemeSlotTemplateFormValues(&projectdto.ThemeSettingsFormReq{}, current); err != nil || got["announcement"] != "existing" {
 		t.Fatalf("未提交槽位应保留现有绑定：%+v err=%v", got, err)
 	}
-	got, err := themeSlotTemplateFormValues(&projectdto.ThemeSettingsFormReq{
+	got, err := projectservice.ThemeSlotTemplateFormValues(&projectdto.ThemeSettingsFormReq{
 		SlotTemplateSlot: []string{"announcement"}, SlotTemplateID: []string{""},
 	}, current)
 	if err != nil {

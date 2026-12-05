@@ -173,12 +173,12 @@ func TestRangePresetsMarksActive(t *testing.T) {
 		t.Fatalf("预设按钮应有 6 个，实得 %d", len(got))
 	}
 	wantKeys := map[string]string{
-		"today": "dashRangeToday",
+		"today":     "dashRangeToday",
 		"yesterday": "dashYesterday",
-		"week": "dashRangeWeek",
-		"month": "dashRangeMonth",
-		"year": "dashRangeYear",
-		"custom": "dashRangeCustom",
+		"week":      "dashRangeWeek",
+		"month":     "dashRangeMonth",
+		"year":      "dashRangeYear",
+		"custom":    "dashRangeCustom",
 	}
 	active := 0
 	for _, p := range got {

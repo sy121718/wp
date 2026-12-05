@@ -3,7 +3,10 @@ package paymenthttp
 import (
 	"time"
 
+	"github.com/gin-gonic/gin"
+
 	"go_wp/internal/appcore"
+	"go_wp/internal/middleware/builtin"
 	ordercontract "go_wp/internal/module/order/contract"
 	"go_wp/internal/module/payment/outbound/drivers"
 	"go_wp/internal/module/payment/service"
@@ -42,4 +45,13 @@ func (m *PaymentModule) Setup() {
 	if p.AdminPages != nil {
 		setupAdmin(p.AdminPages, h)
 	}
+}
+
+func setupAdmin(group *gin.RouterGroup, h *paymentHandle) {
+	group.GET("/payments/settings", mw.PageAuthz("/admin/payments/settings"), h.page("settings"))
+	group.GET("/payments/settings/form", mw.PageAuthz("/admin/payments/settings"), view.HTMLFragment, h.page("form"))
+	group.GET("/payments/transactions", mw.PageAuthz("/admin/payments/transactions"), h.page("transactions"))
+	group.GET("/payments/webhooks", mw.PageAuthz("/admin/payments/webhooks"), h.page("webhooks"))
+	group.POST("/payments/settings/save", builtin.CasbinMiddlewareForPath("/admin/payments/settings/save"), view.HTMLFragment, h.Save)
+	group.POST("/payments/settings/test", builtin.CasbinMiddlewareForPath("/admin/payments/settings/test"), view.HTMLFragment, h.Test)
 }

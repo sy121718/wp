@@ -108,7 +108,7 @@ func renderReturnsPage(t *testing.T, query string, svc *returnLabelsService) str
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	text.AttachScope(c)
 	NewReturnPageHandle(svc, orderPaginationProjects{}, nil, nil).ReturnsPage(c)
-	c.Writer.WriteHeaderNow()
+	c.Writer().WriteHeaderNow()
 	if cap.err != nil {
 		t.Fatalf("模板渲染失败: %v", cap.err)
 	}
@@ -138,7 +138,7 @@ func renderReturnDetailPage(t *testing.T, query string, svc *returnLabelsService
 	c.Request = httptest.NewRequest(http.MethodGet, "/admin/returns/detail"+query, nil)
 	text.AttachScope(c)
 	NewReturnPageHandle(svc, orderPaginationProjects{}, nil, nil).ReturnDetailPage(c)
-	c.Writer.WriteHeaderNow()
+	c.Writer().WriteHeaderNow()
 	if cap.err != nil {
 		t.Fatalf("模板渲染失败: %v", cap.err)
 	}
@@ -170,10 +170,10 @@ func returnStatusSampleDetail(returnStatus, orderStatus string) *orderdto.Return
 	return &orderdto.ReturnDetailResp{
 		Return: &orderdto.ReturnResp{
 			ID: 7, ReturnNo: "R-7", OrderID: 3, OrderNo: "O-3",
-			Status: returnStatus, StatusTone: "info",
+			Status: returnStatus,
 		},
 		Order: &orderdto.OrderResp{
-			ID: 3, OrderNo: "O-3", Status: orderStatus, StatusTone: "ok",
+			ID: 3, OrderNo: "O-3", Status: orderStatus,
 			Currency: "CNY", Total: 12345,
 		},
 	}
@@ -286,8 +286,8 @@ func TestStatusLabelFactHasNoFunctionField(t *testing.T) {
 
 func TestReturnsPageRendersStatusLabelsFromFacts(t *testing.T) {
 	i18n.InjectForTest(map[string]map[string]string{
-		orderenums.ReturnStatusKeyRequested:      {"en-US": "Awaiting review", "zh-CN": "待审核"},
-		"ordPaid": {"en-US": "Paid", "zh-CN": "已付款"},
+		orderenums.ReturnStatusKeyRequested: {"en-US": "Awaiting review", "zh-CN": "待审核"},
+		"ordPaid":                           {"en-US": "Paid", "zh-CN": "已付款"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
@@ -295,7 +295,7 @@ func TestReturnsPageRendersStatusLabelsFromFacts(t *testing.T) {
 		return &returnLabelsService{
 			list: &orderdto.ReturnListResp{
 				Total: 1,
-				List:  []*orderdto.ReturnResp{{ID: 9, ReturnNo: "R-9", Status: "approved", StatusTone: "mute"}},
+				List:  []*orderdto.ReturnResp{{ID: 9, ReturnNo: "R-9", Status: "approved"}},
 			},
 			detail: returnStatusSampleDetail("requested", "paid"),
 		}
@@ -311,15 +311,15 @@ func TestReturnsPageRendersStatusLabelsFromFacts(t *testing.T) {
 	} {
 		t.Run(tc.lang, func(t *testing.T) {
 			detailBody := renderReturnDetailPage(t, "?project=p-1&returnId=7&lang="+tc.lang, svc())
-			if !strings.Contains(detailBody, `badge-info">`+tc.wantRequested+`</span>`) {
+			if !strings.Contains(detailBody, `badge-warn">`+tc.wantRequested+`</span>`) {
 				t.Fatalf("详情退货状态未按 %s 取词", tc.lang)
 			}
-			if !strings.Contains(detailBody, `badge-ok">`+tc.wantOrderPaid+`</span>`) {
+			if !strings.Contains(detailBody, `badge-info">`+tc.wantOrderPaid+`</span>`) {
 				t.Fatalf("摘要订单状态未按 %s 取词", tc.lang)
 			}
 
 			listBody := renderReturnsPage(t, "?project=p-1&lang="+tc.lang, svc())
-			if !strings.Contains(listBody, `badge-mute">待收货</span>`) {
+			if !strings.Contains(listBody, `badge-warn">待收货</span>`) {
 				t.Fatalf("列表行状态未取自退货事实表（缺词条应回落兜底文本）")
 			}
 		})
@@ -346,7 +346,7 @@ func TestReturnsPageStatusLabelsHandleUnknownAndEmpty(t *testing.T) {
 		body := renderReturnsPage(t, "?project=p-1", &returnLabelsService{
 			list: &orderdto.ReturnListResp{
 				Total: 1,
-				List:  []*orderdto.ReturnResp{{ID: 5, ReturnNo: "R-5", Status: "   ", StatusTone: "mute"}},
+				List:  []*orderdto.ReturnResp{{ID: 5, ReturnNo: "R-5", Status: "   "}},
 			},
 		})
 		if !strings.Contains(body, `badge-mute">—</span>`) {

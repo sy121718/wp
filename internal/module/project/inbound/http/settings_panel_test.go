@@ -160,7 +160,7 @@ func TestWorkbenchPanelsRejectFormEncodedInput(t *testing.T) {
 }
 
 func TestSettingsPanelStructureOverridesAndHeaderTemplate(t *testing.T) {
-	hdrView := settingsPanelViewOf(projectdto.SettingsPanelReq{
+	hdrView := (&workbenchPanelHandle{}).panelView(t.Context(), projectdto.SettingsPanelReq{
 		Document:   json.RawMessage(`{"settings":{"headerBehavior":{"overlap":true,"stickyMode":"smart","stickyBg":"#111827","stickyBlur":true,"scrollThresholdPx":100}}}`),
 		EntityType: "header",
 	})
@@ -172,7 +172,7 @@ func TestSettingsPanelStructureOverridesAndHeaderTemplate(t *testing.T) {
 		t.Fatalf("页眉行为字段回显异常: %+v", resp)
 	}
 
-	ovView := settingsPanelViewOf(projectdto.SettingsPanelReq{
+	ovView := (&workbenchPanelHandle{}).panelView(t.Context(), projectdto.SettingsPanelReq{
 		Document: json.RawMessage(`{"settings":{"structureOverride":{"headerTemplateId":"none","footerTemplateId":"tpl-f2","headerOverlap":"on","headerSticky":"stick"}}}`),
 	})
 	ovResp := ovView.Settings.(projectdto.SettingsViewResp)

@@ -16,6 +16,7 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
+	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -185,10 +186,6 @@ func (h *contentTemplatePageHandle) contentTemplatesPage(c *gin.Context, mineOnl
 		return
 	}
 
-	impact, impactErr := h.templates.Impact(ctx, &contenttemplatedto.ImpactReq{ProjectID: view.SelectedProject})
-	if impactErr != nil || impact == nil {
-		impact = &contenttemplatedto.ImpactResp{Available: false}
-	}
 	var ids []string
 	if mineOnly {
 		var idsErr error
@@ -198,20 +195,19 @@ func (h *contentTemplatePageHandle) contentTemplatesPage(c *gin.Context, mineOnl
 			ids = []string{}
 		}
 	}
-	list, err := h.templates.List(ctx, &contenttemplatedto.ListReq{EntityType: view.EntityType, ProjectID: view.SelectedProject, IDs: ids})
+	list, err := contenttemplateservice.ListWithImpact(ctx, h.templates, &contenttemplatedto.ListReq{
+		EntityType: view.EntityType, ProjectID: view.SelectedProject, IDs: ids,
+	}, view.Category)
 	if err != nil {
-
 		pageview.FailScene(c, contentTemplateErrScene, err)
 		return
 	}
-	list = filterTemplatesByCategory(list, view.Category)
-
-	view.Templates = h.templateRows(c, list, contentTemplateRefsByTemplate(c, impact), view.SelectedProject)
+	view.Templates = h.templateRows(c, list.Templates, contentTemplateRefsByTemplate(list.References), view.SelectedProject)
 	view.TemplateCount = len(view.Templates)
 	view.Ready = true
 
-	view.ImpactAvailable = impact.Available
-	view.ImpactNote = contentTemplateImpactNote(impact, impactErr)
+	view.ImpactAvailable = list.Impact.Available
+	view.ImpactNote = contentTemplateImpactNote(list.Impact, list.ImpactErr)
 
 	pageview.RenderPage(c, ContentTemplatesPageTemplate, view)
 }
@@ -381,44 +377,38 @@ func (h *contentTemplatePageHandle) sampleEntityID(ctx context.Context, projectI
 	}
 }
 
-func contentTemplateRefsByTemplate(c *gin.Context, impact *contenttemplatedto.ImpactResp) map[string]*contenttemplatedto.ContentTemplateImpactRow {
-	out := map[string]*contenttemplatedto.ContentTemplateImpactRow{}
-	if impact == nil {
-		return out
-	}
-	for _, ref := range impact.References {
-		row := out[ref.TemplateID]
-		if row == nil {
-			row = &contenttemplatedto.ContentTemplateImpactRow{Pages: []contenttemplatedto.ContentTemplatePageRef{}, Instances: []contenttemplatedto.ContentTemplateInstanceRef{}}
-			out[ref.TemplateID] = row
-		}
-		slots := contentTemplateSlotsLabel(ref.Slots)
-		switch ref.Kind {
-		case contenttemplatedto.ReferenceKindPage:
-			label := strings.TrimSpace(ref.PageTitle)
-			if label == "" {
-				label = strings.TrimSpace(ref.PagePath)
-			}
-			if label == "" {
-				label = ref.PageID
-			}
-			row.Pages = append(row.Pages, contenttemplatedto.ContentTemplatePageRef{
-				Label: label, Path: strings.TrimSpace(ref.PagePath), Slots: slots,
+func contentTemplateRefsByTemplate(grouped map[string][]contenttemplatedto.TemplateReference) map[string]*contenttemplatedto.ContentTemplateImpactRow {
+	out := make(map[string]*contenttemplatedto.ContentTemplateImpactRow, len(grouped))
+	for id, refs := range grouped {
+		row := &contenttemplatedto.ContentTemplateImpactRow{Pages: []contenttemplatedto.ContentTemplatePageRef{}, Instances: []contenttemplatedto.ContentTemplateInstanceRef{}}
+		out[id] = row
+		for _, ref := range refs {
+			slots := contentTemplateSlotsLabel(ref.Slots)
+			switch ref.Kind {
+			case contenttemplatedto.ReferenceKindPage:
+				label := strings.TrimSpace(ref.PageTitle)
+				if label == "" {
+					label = strings.TrimSpace(ref.PagePath)
+				}
+				if label == "" {
+					label = ref.PageID
+				}
+				row.Pages = append(row.Pages, contenttemplatedto.ContentTemplatePageRef{
+					Label: label, Path: strings.TrimSpace(ref.PagePath), Slots: slots,
 
-				URL: "/workbench?id=" + url.QueryEscape(ref.PageID),
-			})
-		case contenttemplatedto.ReferenceKindInstance:
-			label := strings.TrimSpace(ref.URLPath)
-			if label == "" {
-				label = strings.TrimSpace(ref.EntityType + " " + ref.EntityID)
+					URL: "/workbench?id=" + url.QueryEscape(ref.PageID),
+				})
+			case contenttemplatedto.ReferenceKindInstance:
+				label := strings.TrimSpace(ref.URLPath)
+				if label == "" {
+					label = strings.TrimSpace(ref.EntityType + " " + ref.EntityID)
+				}
+				row.Instances = append(row.Instances, contenttemplatedto.ContentTemplateInstanceRef{
+					Label: label, Entity: strings.TrimSpace(ref.EntityType + " " + ref.EntityID),
+					Path: strings.TrimSpace(ref.URLPath), Slots: slots,
+				})
 			}
-			row.Instances = append(row.Instances, contenttemplatedto.ContentTemplateInstanceRef{
-				Label: label, Entity: strings.TrimSpace(ref.EntityType + " " + ref.EntityID),
-				Path: strings.TrimSpace(ref.URLPath), Slots: slots,
-			})
 		}
-	}
-	for _, row := range out {
 		row.Count = len(row.Pages) + len(row.Instances)
 	}
 	return out
@@ -446,40 +436,6 @@ func contentTemplateSlotsLabel(slots []string) []contenttemplateenums.LabelPair 
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Fallback < out[j].Fallback })
-	return out
-}
-
-func filterTemplatesByCategory(list []*contenttemplatedto.TemplateResp, category string) []*contenttemplatedto.TemplateResp {
-	cat := strings.TrimSpace(category)
-	if cat == "" || cat == "all" {
-		return list
-	}
-	out := make([]*contenttemplatedto.TemplateResp, 0, len(list))
-	for _, item := range list {
-		if item == nil {
-			continue
-		}
-		switch cat {
-		case "structure":
-			if contenttemplatemodel.IsStructureTemplateType(item.EntityType) {
-				out = append(out, item)
-			}
-		case "product":
-			if item.EntityType == "product" || item.EntityType == "category" || item.EntityType == "brand" {
-				out = append(out, item)
-			}
-		case "article":
-			if item.EntityType == "article" || item.EntityType == "tag" {
-				out = append(out, item)
-			}
-		case "commerce":
-			if item.EntityType == contenttemplatemodel.EntityTypeCommerce || item.EntityType == contenttemplatemodel.EntityTypeSystem {
-				out = append(out, item)
-			}
-		default:
-			out = append(out, item)
-		}
-	}
 	return out
 }
 

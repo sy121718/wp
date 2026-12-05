@@ -119,7 +119,7 @@ func (h *Handle) ListOrders(c *gin.Context) {
 
 // ChangeStatus 流转订单状态（HTML 片段出口）。
 func (h *Handle) ChangeStatus(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+	c.SetHeader("Cache-Control", "no-store")
 	if orderBulkFormIDs(c) != nil {
 		h.orderStatusBulk(c)
 		return
@@ -149,7 +149,7 @@ func (h *Handle) ChangeStatus(c *gin.Context) {
 
 // CancelOrder 取消订单（HTML 片段出口）。
 func (h *Handle) CancelOrder(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+	c.SetHeader("Cache-Control", "no-store")
 	if orderBulkFormIDs(c) != nil {
 		h.orderCancelBulk(c)
 		return
@@ -222,7 +222,7 @@ func (h *Handle) ListLogs(c *gin.Context) {
 
 // UpdateOrderNote 保存后台备注（HTML 片段出口）。
 func (h *Handle) UpdateOrderNote(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[orderdto.OrderNoteForm](c)
 	if err != nil {
 		orderWriteBadInput(c, orderenums.ErrInvalidParam)
@@ -523,30 +523,19 @@ func countsFilled(counts map[string]int64, keys []string) map[string]int64 {
 	return out
 }
 
-func orderStatusTabs() []orderdto.StatusTabResp {
-	tabs := make([]orderdto.StatusTabResp, 0, len(orderStatusValues))
-	for _, v := range orderStatusValues {
-		tabs = append(tabs, orderdto.StatusTabResp{Value: v, Kind: orderenums.OrderStatusTone(v)})
-	}
-	return tabs
+// 筛选标签只交状态取值；档位由模板按 enumTone 现算，业务层不产出界面档位。
+func orderStatusTabs() []string {
+	return append([]string(nil), orderStatusValues...)
 }
 
-func returnStatusTabs() []orderdto.StatusTabResp {
-	tabs := make([]orderdto.StatusTabResp, 0, len(returnStatusValues))
-	for _, v := range returnStatusValues {
-		tabs = append(tabs, orderdto.StatusTabResp{Value: v, Kind: orderenums.ReturnStatusTone(v)})
-	}
-	return tabs
+func returnStatusTabs() []string {
+	return append([]string(nil), returnStatusValues...)
 }
 
 var createdViaValues = []string{"", "checkout", "admin", "api"}
 
-func fulfillmentTabs() []orderdto.StatusTabResp {
-	tabs := make([]orderdto.StatusTabResp, 0, len(orderenums.FulfillmentStatuses))
-	for _, v := range orderenums.FulfillmentStatuses {
-		tabs = append(tabs, orderdto.StatusTabResp{Value: v, Kind: orderenums.FulfillmentTone(v)})
-	}
-	return tabs
+func fulfillmentTabs() []string {
+	return append([]string(nil), orderenums.FulfillmentStatuses...)
 }
 
 func fulfillmentPageFacts(filterValue string, orders []*orderdto.OrderResp) map[string]orderdto.StatusLabelFact {

@@ -3,22 +3,22 @@ package projecthttp
 import (
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 
-	"go_wp/public/schema"
+	"go_wp/public/lang"
 )
 
-func TestProjectWriteTextKeysAreRegisteredInSchema(t *testing.T) {
-	all := schema.TableDataSQL("sys_i18n")
-	if len(all) == 0 {
-		t.Fatal("词条语料为空：路径写错时这条测试会变成永远通过的空检查")
+// 词条真源在 public/lang：key 没进词库时，页面上会直接显示这个裸 key。
+func TestProjectWriteTextKeysAreRegisteredInLang(t *testing.T) {
+	seed, err := lang.Load()
+	if err != nil {
+		t.Fatalf("装载词条失败: %v", err)
 	}
 	for _, key := range projectWriteTextKeys {
-		if !strings.Contains(all, "'"+key+"'") {
-			t.Errorf("文案 key %q 没有出现在 public/schema 的系统数据里 —— 页面会直接显示这个裸 key", key)
+		if _, ok := seed.Lookup(lang.LangZhCN, key); !ok {
+			t.Errorf("文案 key %q 没有出现在 public/lang/zh-CN 里 —— 页面会直接显示这个裸 key", key)
 		}
 	}
 }

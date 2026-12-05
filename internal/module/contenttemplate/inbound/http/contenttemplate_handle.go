@@ -40,7 +40,7 @@ func (h *Handle) Create(c *gin.Context) {
 
 // Activate 接收标准表单，成功后由 Jet 返回统一成功片段。
 func (h *Handle) Activate(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[contenttemplatedto.ActivateReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "contenttemplate", err)
@@ -55,7 +55,7 @@ func (h *Handle) Activate(c *gin.Context) {
 
 // UpdateConditionsForm 更新模板的条件分发规则与优先级，复用模板修改权限点。
 func (h *Handle) UpdateConditionsForm(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[contenttemplatedto.UpdateConditionsReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, contentTemplateErrScene,
@@ -83,46 +83,22 @@ func (h *Handle) Update(c *gin.Context) {
 	response.SuccessWithMessage(c, contenttemplateenums.MsgUpdateSuccess, res)
 }
 
+var contentTemplateWrite = pageview.OnScene(contentTemplateErrScene).
+	WithBindError(contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam))
+
 // Delete 接收标准表单：id 表示单条，ids 表示批量，两种形态互斥；
 // 同一次 BulkDelete 事务完成整批删除，成功走统一成功出口，失败走共享失败出口。
 func (h *Handle) Delete(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	form, err := binding.ParseForm[contenttemplatedto.DeleteForm](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, contentTemplateErrScene, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam))
-		return
-	}
-	req, err := contenttemplateservice.DeleteRequestOf(form)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, contentTemplateErrScene, err)
-		return
-	}
-	if err := h.svc.BulkDelete(c.Request.Context(), req); err != nil {
-		pageview.FailScene(c, contentTemplateErrScene, err)
-		return
-	}
-	pageview.Success(c)
+	contentTemplateWrite.ConvertAndRunFormErr[contenttemplatedto.DeleteForm, *contenttemplatedto.BulkDeleteReq](c,
+		contenttemplateservice.DeleteRequestOf, h.svc.BulkDelete, pageview.Success)
 }
 
 // CreateTemplate 是统一模板中心「新建模板」的页面写端点：
 // 根据类型与角色填充预设骨架文档并创建模板。
 func (h *Handle) CreateTemplate(c *gin.Context) {
-	req, err := binding.ParseForm[contenttemplatedto.TemplateCreateFormReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, contentTemplateErrScene,
-			contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam))
-		return
-	}
-	create, err := contenttemplateservice.PresetRequestOf(req)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, contentTemplateErrScene, err)
-		return
-	}
-	if _, err := h.svc.Create(c.Request.Context(), create); err != nil {
-		pageview.FailScene(c, contentTemplateErrScene, err)
-		return
-	}
-	pageview.Success(c)
+	contentTemplateWrite.ConvertAndRunForm[contenttemplatedto.TemplateCreateFormReq, *contenttemplatedto.CreateReq, *contenttemplatedto.TemplateResp](c,
+		contenttemplateservice.PresetRequestOf, h.svc.Create,
+		func(c *gin.Context, _ *contenttemplatedto.TemplateResp) { pageview.Success(c) })
 }
 
 // CreateArticleTemplate 是内容模板页「新建文章详情模板」的页面写端点：
