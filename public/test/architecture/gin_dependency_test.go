@@ -32,7 +32,13 @@ func ginUsers(t *testing.T) []string {
 	files := make([]string, 0, len(lines))
 	for _, line := range lines {
 		if line = strings.TrimSpace(line); line != "" {
-			files = append(files, filepath.ToSlash(line))
+			rel := filepath.ToSlash(line)
+			// 迁移工具本身必须书写 gin 的字面量（规则表与测试夹具），
+			// 它不是存量消费者，也不参与运行时。
+			if strings.HasPrefix(rel, "cmd/t56-codemod/") {
+				continue
+			}
+			files = append(files, rel)
 		}
 	}
 	sort.Strings(files)
