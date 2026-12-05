@@ -37,7 +37,7 @@ func TestJetInstanceRenderPassesRequestContext(t *testing.T) {
 	ctx := i18n.WithTranslator(context.Background(), i18n.TranslatorFor("en-US"))
 	rec := httptest.NewRecorder()
 	gc := webtest.Context(nil, rec)
-	writer := &ScopeWriter{ResponseWriter: gc.Writer, reqCtx: ctx}
+	writer := &ScopeWriter{ResponseWriter: gc.Writer(), reqCtx: ctx}
 
 	if err := inst.Render(writer); err != nil {
 		t.Fatalf("渲染失败: %v", err)
@@ -62,7 +62,7 @@ func TestJetInstanceRenderWithoutRequestContext(t *testing.T) {
 	inst := &jetInstance{set: set, name: "noctx.jet"}
 	rec := httptest.NewRecorder()
 	gc := webtest.Context(nil, rec)
-	if err := inst.Render(&ScopeWriter{ResponseWriter: gc.Writer}); err != nil {
+	if err := inst.Render(&ScopeWriter{ResponseWriter: gc.Writer()}); err != nil {
 		t.Fatalf("渲染失败: %v", err)
 	}
 	if got := strings.TrimSpace(rec.Body.String()); got != "ok" {
