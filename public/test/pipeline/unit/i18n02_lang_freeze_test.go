@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	projectcontract "go_wp/internal/module/project/contract"
+	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/i18n"
 	publish "go_wp/pkg/publish"
@@ -33,6 +34,11 @@ func (s *stubLangProject) DefaultLocale(ctx context.Context, projectID string) (
 }
 
 func (s *stubLangProject) SiteLangURLMode(context.Context, string) (string, error) { return "", nil }
+
+// Detail 只用来读站点名：本组用例关心语言表口径，工程详情按「读不到」处理。
+func (s *stubLangProject) Detail(context.Context, *projectdto.DetailReq) (*projectdto.ProjectResp, error) {
+	return nil, nil
+}
 
 func TestResolveSiteLangsVisibleFallsBack(t *testing.T) {
 	project := &stubLangProject{err: errors.New("数据库不可用")}

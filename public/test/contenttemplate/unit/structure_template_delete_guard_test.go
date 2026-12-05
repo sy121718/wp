@@ -86,7 +86,7 @@ func TestStructureTemplateDeleteGuard(t *testing.T) {
 			t.Fatalf("槽位模板绑定同样应拒绝删除: %v", err)
 		}
 		blocked, ok := err.(interface{ BlockedItems() []facing.BlockedItem })
-		if !ok || len(blocked.BlockedItems()) != 1 || !strings.Contains(blocked.BlockedItems()[0].Fallback, "announcement") {
+		if !ok || len(blocked.BlockedItems()) != 1 || !strings.Contains(blocked.BlockedItems()[0].Fallback, "公告条") {
 			t.Fatalf("明细应指出槽位: %v", err)
 		}
 	})

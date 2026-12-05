@@ -71,24 +71,28 @@ type orderPaginationRender struct {
 	name string
 }
 
-func (r *orderPaginationRender) Instance(name string, data any) web.Renderer {
-	r.name, r.data = name, data
+func (r *orderPaginationRender) View(w http.ResponseWriter, req *http.Request, status int, template string, data any) error {
+	r.name, r.data = template, data
 	// 分页片段的入参是 pkg/view/ui.PaginationProps（T9 契约）：把捕获到的页面事实
 	// 经构造器转成片段入参，再渲染真实片段。断言仍落在片段产出的链接字节上。
-	reqPath := ""
-	if m, ok := data.(map[string]any); ok {
-		reqPath, _ = m["req_path"].(string)
-		data = pageviewui.NewPagination(m["Pagination"], reqPath)
+	if strings.Contains(template, "pagination") {
+		if m, ok := data.(map[string]any); ok {
+			if raw, ok := m["Pagination"]; ok && raw != nil {
+				reqPath, _ := m["req_path"].(string)
+				data = pageviewui.NewPagination(raw, reqPath)
+			}
+		}
 	}
-	return r.delegate
+	return r.delegate.View(w, req, status, template, data)
 }
 
 func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationService, projects orderPaginationProjects) (*orderPaginationRender, string) {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	c := webtest.Context(nil, rec)
-	renderer := &orderPaginationRender{delegate: templates.NewJetHTMLRender("", false)}
+	renderer := &orderPaginationRender{delegate: templates.NewJetHTMLRender("../../../../templates", true)}
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/"+kind+query, nil))
+	c.SetRenderer(renderer)
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	text.AttachScope(c)
 	switch kind {
@@ -162,8 +166,12 @@ func TestOrderListPagesPaginationBaseline(t *testing.T) {
 					t.Errorf("missing %s in %s", want, body)
 				}
 			}
-			if strings.Contains(body, "orderId=") || strings.Contains(body, "returnId=") || strings.Contains(body, "couponId=") {
-				t.Errorf("expanded IDs leaked into pagination: %s", body)
+			pager := paginationSection(body)
+			if pager == "" {
+				t.Fatalf("分页条缺失：%s", tailOf(body, 200))
+			}
+			if strings.Contains(pager, "orderId=") || strings.Contains(pager, "returnId=") || strings.Contains(pager, "couponId=") {
+				t.Errorf("expanded IDs leaked into pagination: %s", pager)
 			}
 			if fields["LoadErr"] != "" {
 				t.Fatalf("LoadErr = %v", fields["LoadErr"])
@@ -172,12 +180,29 @@ func TestOrderListPagesPaginationBaseline(t *testing.T) {
 	}
 }
 
+// paginationSection 取出页面里的分页条本体（`<nav class="pagination">…</nav>`）。
+//
+// 断言必须落在分页条上而不是整页：整页壳自己也有 `<nav class="rail">`，表单的
+// redirect 隐藏字段与行内抽屉链接也会合法回填原始 query，扫全页会把它们当成泄漏。
+func paginationSection(body string) string {
+	const open = `<nav class="pagination"`
+	start := strings.Index(body, open)
+	if start < 0 {
+		return ""
+	}
+	if end := strings.Index(body[start:], "</nav>"); end >= 0 {
+		return body[start : start+end]
+	}
+	return body[start:]
+}
+
 // orderListPageRaw 渲染真实整页（不替换成分页片段），用于断言页面结构本身。
 func orderListPageRaw(t *testing.T, query string, svc *orderPaginationService, projects orderPaginationProjects) string {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	c := webtest.Context(nil, rec)
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/orders"+query, nil))
+	c.SetRenderer(templates.NewJetHTMLRender(adminTemplatesDir(t), true))
 	text.AttachScope(c)
 	NewOrderPageHandle(svc, projects, nil).OrdersPage(c)
 	c.WriteHeader(0)
@@ -237,8 +262,9 @@ func TestOrderListPagesPaginationWindowAndEmpty(t *testing.T) {
 			t.Run(kind+"/"+tc.name, func(t *testing.T) {
 				svc := &orderPaginationService{total: tc.total, err: tc.listErr}
 				renderer, body := orderPaginationPage(t, kind, tc.query, svc, orderPaginationProjects{err: tc.projectErr})
-				if strings.Contains(body, "<nav") {
-					t.Fatalf("unexpected pagination: %s", body)
+				// 判据落在分页条上：整页壳的 `<nav class="rail">` 不是分页。
+				if strings.Contains(body, `<nav class="pagination"`) {
+					t.Fatalf("unexpected pagination: %s", tailOf(body, 400))
 				}
 
 				fields, _ := renderer.data.(map[string]any)

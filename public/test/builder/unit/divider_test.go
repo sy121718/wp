@@ -76,7 +76,7 @@ func TestDividerValidate(t *testing.T) {
 	cases := []struct{ name, props, want string }{
 		{"文本嵌入缺文案", `{"inset":{"kind":"text"}}`, "文本嵌入必须提供文案"},
 		// 图标白名单由 ct 声明的 select 选项在控件校验阶段拦住，错误信息直接给出有效值。
-		{"非法内置图标", `{"inset":{"kind":"icon","iconName":"hacker"}}`, "不在选项内"},
+		{"非法内置图标", `{"inset":{"kind":"icon","iconName":"hacker"}}`, "图标不存在"},
 		{"非法线粗注入", `{"weight":"1px}body{x:1}"}`, "值非法"},
 		{"非法颜色注入", `{"color":"red}body{y:1}"}`, "值非法"},
 	}

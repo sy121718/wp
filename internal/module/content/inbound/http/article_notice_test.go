@@ -145,6 +145,8 @@ func TestArticlesBulkDeleteLimitRendersControlledText(t *testing.T) {
 func TestArticlesPageIgnoresForgedResultQuery(t *testing.T) {
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	// 整页模板取词依赖请求语言作用域；缺它渲染会失败，响应退成 204 空成功。
+	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	e.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&articlePageHandle{contents: &articleSearchContentStub{total: 0}}).ArticlesPage)
 
 	rec := httptest.NewRecorder()

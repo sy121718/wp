@@ -166,17 +166,17 @@ func TestLabelKeysAreDistinct(t *testing.T) {
 }
 
 func TestLabelKeysExistInSeeds(t *testing.T) {
-	seedDir := filepath.Join("..", "..", "..", "..", "public", "schema", "tables")
-	files, err := filepath.Glob(filepath.Join(seedDir, "*.sql"))
-	if err != nil || len(files) == 0 {
-		t.Fatalf("找不到 seed 目录 %s：%v", seedDir, err)
+	// 词条默认源的唯一维护源是 public/lang/{zh-CN,en-US}/<module>.json（go:embed 装载），
+	// schema 目录已不再承载 sys_i18n 数据。
+	var files []string
+	for _, lang := range []string{"zh-CN", "en-US"} {
+		dir := filepath.Join("..", "..", "..", "..", "public", "lang", lang)
+		matched, err := filepath.Glob(filepath.Join(dir, "*.json"))
+		if err != nil || len(matched) == 0 {
+			t.Fatalf("找不到词条目录 %s：%v", dir, err)
+		}
+		files = append(files, matched...)
 	}
-	// 词条已按模块拆到 tables/sys_i18n/*.sql（T28），一并纳入。
-	sub, serr := filepath.Glob(filepath.Join(seedDir, "sys_i18n", "*.sql"))
-	if serr != nil {
-		t.Fatalf("找不到 i18n 子目录：%v", serr)
-	}
-	files = append(files, sub...)
 	blob := strings.Builder{}
 	for _, f := range files {
 		b, rerr := os.ReadFile(f)

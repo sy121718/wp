@@ -92,7 +92,13 @@ func TestCheckoutFormCompilesEverySelectableFieldName(t *testing.T) {
 		t.Fatal(err)
 	}
 	props := checkoutform.Props{CollectBilling: true}
-	want := map[string]int{"projectId": 1, "locale": 1, "requestId": 1, "couponCode": 1}
+	// 模板固定渲染的系统隐藏字段（不在 checkoutFields 目录里，由结算组件自己出）：
+	// 支付方式/会话/令牌是提交流程必需，cancelUrl/returnUrl 是支付回跳地址。
+	want := map[string]int{
+		"projectId": 1, "locale": 1, "requestId": 1, "couponCode": 1,
+		"paymentMethod": 1, "paymentSession": 1, "paymentToken": 1,
+		"cancelUrl": 1, "returnUrl": 1,
+	}
 	for _, field := range ordercontract.CheckoutFormFields() {
 		props.Fields = append(props.Fields, checkoutform.Field{Key: field.Key})
 		want[field.Key] = 1

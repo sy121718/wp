@@ -10,6 +10,11 @@ import (
 	blockservice "go_wp/internal/module/block/service"
 	buildcontract "go_wp/internal/module/build/contract"
 	buildservice "go_wp/internal/module/build/service"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
+	contenttemplateports "go_wp/internal/module/contenttemplate/outbound/ports"
+	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationservice "go_wp/internal/module/navigation/service"
 	pagecontract "go_wp/internal/module/page/contract"
@@ -72,6 +77,59 @@ func newPageServiceWithRouter(t *testing.T, wrap func(pubcontract.PublicationSer
 	navSvc := navigationservice.NewService(db, projects)
 
 	return db, pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil), projects, project.ID
+}
+
+// newPageServiceWithTemplates 装配结构模板通道：页面写守卫（模板存在性复核）
+// 与构建期结构槽位解析都接在真实 contenttemplate 服务上。
+func newPageServiceWithTemplates(t *testing.T) (*gorm.DB, pagecontract.PageService, *projectservice.Service, contenttemplatecontract.ContentTemplateService, string) {
+	t.Helper()
+	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
+	db := support.NewMigratedPGTestDB(t)
+	projects := projectservice.NewService(db)
+	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "测试工程"})
+	if err != nil {
+		t.Fatalf("创建测试工程失败: %v", err)
+	}
+	if err := db.Exec(`DELETE FROM themes WHERE project_id = ?`, project.ID).Error; err != nil {
+		t.Fatalf("清理默认主题失败: %v", err)
+	}
+	templates := contenttemplateservice.NewService(db, projects, nil)
+	pages := pageservice.NewService(db,
+		artifactservice.NewService(db),
+		pubservice.NewService(db),
+		projects,
+		blockservice.NewService(db, projects, nil),
+		nil,
+		navigationservice.NewService(db, projects),
+		nil)
+	pages.SetTemplateExistencePort(templates)
+	pages.Link(pageservice.PageLinkDeps{StructureTemplate: contenttemplateports.NewStructureTemplate(templates)})
+	return db, pages, projects, templates, project.ID
+}
+
+const emptyStructureDocument = `{"settings":{"layout":{"mode":"full"}},"root":[]}`
+
+// createStructureTemplate 建一个真实结构模板：主题与页面文档引用它时，
+// 写守卫与构建期解析都按真实数据工作，而不是拿假 id 试契约。
+func createStructureTemplate(t *testing.T, svc contenttemplatecontract.ContentTemplateService, projectID, entityType, name, doc string) string {
+	t.Helper()
+	res, err := svc.Create(context.Background(), &contenttemplatedto.CreateReq{
+		EntityType: entityType, Name: name, DraftDocument: []byte(doc), ProjectID: projectID,
+	})
+	if err != nil {
+		t.Fatalf("创建结构模板(%s)失败: %v", name, err)
+	}
+	return res.ID
+}
+
+func createHeaderTemplate(t *testing.T, svc contenttemplatecontract.ContentTemplateService, projectID, name, doc string) string {
+	t.Helper()
+	return createStructureTemplate(t, svc, projectID, contenttemplatemodel.EntityTypeHeader, name, doc)
+}
+
+func createFooterTemplate(t *testing.T, svc contenttemplatecontract.ContentTemplateService, projectID, name, doc string) string {
+	t.Helper()
+	return createStructureTemplate(t, svc, projectID, contenttemplatemodel.EntityTypeFooter, name, doc)
 }
 
 func newPageServiceWithNavigationWrite(t *testing.T) (*gorm.DB, pagecontract.PageService, navigationcontract.NavigationService, *projectservice.Service, string) {

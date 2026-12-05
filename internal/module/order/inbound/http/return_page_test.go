@@ -40,6 +40,7 @@ func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
 	c := webtest.Context(nil, rec)
 	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&returnId=1&project=p1", nil))
+	c.SetRenderer(cap)
 	c.Set(view.ButtonsKey, map[string]bool{"order.return_approve": true})
 	text.AttachScope(c)
 	svc := &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")}
@@ -103,6 +104,7 @@ func renderReturnsPage(t *testing.T, query string, svc *returnLabelsService) str
 	c := webtest.Context(nil, rec)
 	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/returns"+query, nil))
+	c.SetRenderer(cap)
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	text.AttachScope(c)
 	NewReturnPageHandle(svc, orderPaginationProjects{}, nil, nil).ReturnsPage(c)
@@ -133,6 +135,7 @@ func renderReturnDetailPage(t *testing.T, query string, svc *returnLabelsService
 	c := webtest.Context(nil, rec)
 	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/returns/detail"+query, nil))
+	c.SetRenderer(cap)
 	text.AttachScope(c)
 	NewReturnPageHandle(svc, orderPaginationProjects{}, nil, nil).ReturnDetailPage(c)
 	c.WriteHeader(0)

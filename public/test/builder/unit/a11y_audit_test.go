@@ -148,12 +148,16 @@ func auditHTML(htmlText string) []string {
 				switch strings.ToLower(attr(n, "type")) {
 				case "checkbox", "radio", "hidden", "submit", "button", "file", "range", "color":
 				default:
-					if !inLabel(n) && !labeled[attr(n, "id")] {
+					// aria-label / aria-labelledby 是 HTML-AAM 认可的可访问名来源，
+					// 与 label 元素、label[for] 等价；判据只认前两者会误报已经标好的控件。
+					if !inLabel(n) && !labeled[attr(n, "id")] &&
+						!hasAttr(n, "aria-label") && !hasAttr(n, "aria-labelledby") {
 						problems = append(problems, "<input> 没有关联 label")
 					}
 				}
 			case "textarea", "select":
-				if !inLabel(n) && !labeled[attr(n, "id")] {
+				if !inLabel(n) && !labeled[attr(n, "id")] &&
+					!hasAttr(n, "aria-label") && !hasAttr(n, "aria-labelledby") {
 					problems = append(problems, "<"+n.Data+"> 没有关联 label")
 				}
 			case "ul", "ol":

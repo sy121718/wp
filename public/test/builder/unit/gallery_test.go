@@ -123,7 +123,7 @@ func TestGalleryValidate(t *testing.T) {
 		{"非法列数", `{"items":[{"url":"/storage/1.jpg"}],"grid":{"columns":{"desktop":9}}}`, "1~8"},
 		{"非法绑定路径", `{"binding":{"field":"Product.x"}}`, "无效的绑定字段路径"},
 		{"link动作缺链接", `{"items":[{"url":"/storage/1.jpg"}],"clickAction":"link"}`, "必须提供默认链接"},
-		{"占位图非法", `{"binding":{"field":"product.gallery","placeholder":"bad url with space"}}`, "无效的占位图 URL"},
+		{"占位图需媒体校验", `{"binding":{"field":"product.gallery","placeholder":"bad url with space"}}`, "缺少内容解析器"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

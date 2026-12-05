@@ -77,11 +77,13 @@ func assertStructureSnapshot(t *testing.T, doc []byte, wantHeader, wantFooter st
 }
 
 func TestPageCreateThemeMerge(t *testing.T) {
-	_, svc, projects, projectID := newPageService(t)
+	_, svc, projects, templates, projectID := newPageServiceWithTemplates(t)
 	ctx := context.Background()
+	header := createHeaderTemplate(t, templates, projectID, "站点页眉", emptyStructureDocument)
+	footer := createFooterTemplate(t, templates, projectID, "站点页脚", emptyStructureDocument)
 	theme, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projectID, Name: "亮色主题",
-		Settings: json.RawMessage(`{"colors":{"primary":"#ff0000"},"fontFamily":"Arial","headerTemplateId":"hdr","footerTemplateId":"ftr"}`),
+		Settings: json.RawMessage(`{"colors":{"primary":"#ff0000"},"fontFamily":"Arial","headerTemplateId":"` + header + `","footerTemplateId":"` + footer + `"}`),
 	})
 	if err != nil {
 		t.Fatalf("创建主题失败: %v", err)
@@ -97,15 +99,16 @@ func TestPageCreateThemeMerge(t *testing.T) {
 		t.Errorf("页面应挂接激活主题: %+v", created)
 	}
 	assertThemeSnapshot(t, created.DraftDocument, "#ff0000", "Arial")
-	assertStructureSnapshot(t, created.DraftDocument, "hdr", "ftr")
+	assertStructureSnapshot(t, created.DraftDocument, header, footer)
 }
 
 func TestPageSaveDraftThemeMerge(t *testing.T) {
-	_, svc, projects, projectID := newPageService(t)
+	_, svc, projects, templates, projectID := newPageServiceWithTemplates(t)
 	ctx := context.Background()
+	header := createHeaderTemplate(t, templates, projectID, "站点页眉", emptyStructureDocument)
 	if _, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projectID, Name: "主题",
-		Settings: json.RawMessage(`{"colors":{"primary":"#00ff00"},"headerTemplateId":"h1"}`),
+		Settings: json.RawMessage(`{"colors":{"primary":"#00ff00"},"headerTemplateId":"` + header + `"}`),
 	}); err != nil {
 		t.Fatalf("创建主题失败: %v", err)
 	}
@@ -118,7 +121,7 @@ func TestPageSaveDraftThemeMerge(t *testing.T) {
 		t.Fatalf("保存草稿失败: %v", err)
 	}
 	assertThemeSnapshot(t, saved.DraftDocument, "#00ff00", "")
-	assertStructureSnapshot(t, saved.DraftDocument, "h1", "")
+	assertStructureSnapshot(t, saved.DraftDocument, header, "")
 }
 
 func TestPageCreateNoTheme(t *testing.T) {
@@ -181,7 +184,7 @@ func TestPageRefreshThemeForTheme(t *testing.T) {
 }
 
 func TestPageRefreshStructureForTheme(t *testing.T) {
-	_, svc, projects, projectID := newPageService(t)
+	_, svc, projects, templates, projectID := newPageServiceWithTemplates(t)
 	ctx := context.Background()
 	theme, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projectID, Name: "主题",
@@ -191,17 +194,19 @@ func TestPageRefreshStructureForTheme(t *testing.T) {
 		t.Fatalf("创建主题失败: %v", err)
 	}
 	page := createPage(t, svc, projectID, "/struct", pageDocument)
+	newHeader := createHeaderTemplate(t, templates, projectID, "新页眉", emptyStructureDocument)
 
-	if err := svc.RefreshStructureForTheme(ctx, theme.ID, json.RawMessage(`{"headerTemplateId":"new-header"}`)); err != nil {
+	if err := svc.RefreshStructureForTheme(ctx, theme.ID, json.RawMessage(`{"headerTemplateId":"`+newHeader+`"}`)); err != nil {
 		t.Fatalf("刷新结构失败: %v", err)
 	}
 	detail, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: page.ID})
 	if err != nil {
 		t.Fatalf("详情失败: %v", err)
 	}
-	assertStructureSnapshot(t, detail.DraftDocument, "new-header", "")
+	assertStructureSnapshot(t, detail.DraftDocument, newHeader, "")
 
-	footerDoc := mergePageStructure(t, []byte(pageDocument), "", "keep-footer")
+	keepFooter := createFooterTemplate(t, templates, projectID, "页面自有页脚", emptyStructureDocument)
+	footerDoc := mergePageStructure(t, []byte(pageDocument), "", keepFooter)
 	_, err = svc.SaveDraft(ctx, &pagedto.SaveDraftReq{
 		ID: page.ID, ExpectedVersion: detail.DraftVersion,
 		DraftPath: "/struct", DraftDocument: footerDoc,
@@ -209,14 +214,16 @@ func TestPageRefreshStructureForTheme(t *testing.T) {
 	if err != nil {
 		t.Fatalf("保存页脚绑定失败: %v", err)
 	}
-	if err := svc.RefreshStructureForTheme(ctx, theme.ID, json.RawMessage(`{"headerTemplateId":"new-header-2","footerTemplateId":"theme-footer"}`)); err != nil {
+	newHeader2 := createHeaderTemplate(t, templates, projectID, "二次页眉", emptyStructureDocument)
+	themeFooter := createFooterTemplate(t, templates, projectID, "主题页脚", emptyStructureDocument)
+	if err := svc.RefreshStructureForTheme(ctx, theme.ID, json.RawMessage(`{"headerTemplateId":"`+newHeader2+`","footerTemplateId":"`+themeFooter+`"}`)); err != nil {
 		t.Fatalf("二次刷新结构失败: %v", err)
 	}
 	detail2, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: page.ID})
 	if err != nil {
 		t.Fatalf("详情失败: %v", err)
 	}
-	assertStructureSnapshot(t, detail2.DraftDocument, "new-header-2", "keep-footer")
+	assertStructureSnapshot(t, detail2.DraftDocument, newHeader2, keepFooter)
 }
 
 func TestPageMarkStaleForTheme(t *testing.T) {

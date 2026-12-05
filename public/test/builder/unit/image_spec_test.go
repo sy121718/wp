@@ -138,7 +138,7 @@ func TestImageValidate(t *testing.T) {
 		{"无媒体源", `{}`, "必须提供"},
 		{"自定义比例缺值", `{"src":"https://a.com/x.jpg","advanced":{"aspectRatio":{"desktop":"16 /"}}}`, "无效的宽高比"},
 		{"非法对齐", `{"src":"https://a.com/x.jpg","align":{"desktop":"middle"}}`, "无效的 desktop 端对齐"},
-		{"滤镜越界", `{"src":"https://a.com/x.jpg","filters":{"contrast":150}}`, "对比度必须在 1~100"},
+		{"滤镜越界", `{"src":"https://a.com/x.jpg","filters":{"contrast":150}}`, "超出上限 100"},
 		{"非法绑定路径", `{"binding":{"field":"Post.x"}}`, "无效的绑定字段路径"},
 	}
 	for _, tc := range cases {

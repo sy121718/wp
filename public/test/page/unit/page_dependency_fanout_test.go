@@ -83,7 +83,7 @@ func TestPageDependencyPreciseFanout(t *testing.T) {
 }
 
 func TestPageDependencyBlockAndI18nKeys(t *testing.T) {
-	db, svc, projects, projectID := newPageService(t)
+	db, svc, projects, templates, projectID := newPageServiceWithTemplates(t)
 	ctx := context.Background()
 
 	header, err := blockservice.NewService(db, projects, nil).Create(ctx, &blockdto.CreateReq{
@@ -94,7 +94,11 @@ func TestPageDependencyBlockAndI18nKeys(t *testing.T) {
 		t.Fatalf("创建页眉块失败: %v", err)
 	}
 	blockID := header.ID
-	doc := `{"settings":{"layout":{"mode":"full"},"structure":{"headerBlockId":"` + blockID + `"}},"root":[]}`
+	// 页眉绑定通道是结构模板（settings.structure.headerBlockId 已退役）：
+	// 结构模板文档用 core.globalref 引用块，页面再绑定该结构模板。
+	headerDoc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"hdr-ref","type":"core.globalref","props":{"blockId":"` + blockID + `"}}]}`
+	headerTemplate := createHeaderTemplate(t, templates, projectID, "页眉结构", headerDoc)
+	doc := `{"settings":{"layout":{"mode":"full"},"structure":{"headerTemplateId":"` + headerTemplate + `"}},"root":[]}`
 	page := createPage(t, svc, projectID, "/with-header", doc).ID
 	other := createPage(t, svc, projectID, "/plain", pageDocument).ID
 	buildAndPublish(t, svc, page)

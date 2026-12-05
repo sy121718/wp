@@ -80,8 +80,13 @@ func TestInspectorPanelRepeaterTabs(t *testing.T) {
 		}
 	}
 
-	if strings.Contains(body, "data-wb-rep-extra") {
-		t.Error("页签面板不该有额外字段控件")
+	// core.tabs 的 AlignedRepeater 显式声明了 Extra{Key:"icon"}（pkg/builder/components/tabs/tabs.go:48），
+	// 面板必须渲染该字段；反过来仍要守住「不要凭空多出别的附加字段」。
+	if !strings.Contains(body, `data-wb-rep-extra="icon"`) {
+		t.Error("页签条目声明了 icon 附加字段，面板应渲染图标控件")
+	}
+	if strings.Contains(body, `data-wb-rep-extra="link"`) || strings.Contains(body, `data-wb-rep-extra="media"`) {
+		t.Error("页签面板不该有链接或媒体附加字段控件")
 	}
 }
 

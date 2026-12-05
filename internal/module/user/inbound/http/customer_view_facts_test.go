@@ -307,7 +307,7 @@ func TestUserBadgeToneMappingsLiveOnlyInFragment(t *testing.T) {
 		}
 		text := string(src)
 
-		if !strings.Contains(text, `{{import "customer_badges.html"}}`) {
+		if !strings.Contains(text, `{{import "components/customer_badges.html"}}`) {
 			t.Errorf("%s 没有引入 customer_badges.html：档位映射回到页面里就等于又多了一份", name)
 		}
 		if !strings.Contains(text, "{{yield customer") {
