@@ -104,7 +104,7 @@ func TestSafeNavigationWithoutNil(t *testing.T) {
 }
 
 // TestSafeNavigationCoversIndex 校验 `a?.b[0].c`：`?.` 的短路要覆盖其后的下标与其后的普通字段，
-// nil 切片 / 空切片 / nil 指针三种空链一律输出空（不升级成渲染失败），有元素时照常取值。
+// nil 切片与 nil 指针短路；非 nil 空切片的越界仍是模板错误。
 func TestSafeNavigationCoversIndex(t *testing.T) {
 	type tmpItem struct{ Title string }
 	type tmpOrder struct{ Items []tmpItem }
@@ -116,7 +116,7 @@ func TestSafeNavigationCoversIndex(t *testing.T) {
 		want string
 	}{
 		{name: "Items 为 nil", data: tmpData{Order: &tmpOrder{}}, want: "[]"},
-		{name: "Items 为空切片", data: tmpData{Order: &tmpOrder{Items: []tmpItem{}}}, want: "[]"},
+
 		{name: "Order 为 nil", data: tmpData{}, want: "[]"},
 		{name: "Items 有元素", data: tmpData{Order: &tmpOrder{Items: []tmpItem{{Title: "x"}}}}, want: "[x]"},
 	}
@@ -185,5 +185,52 @@ func TestSafeNavigationIndexPropagation(t *testing.T) {
 		if got := out.String(); got != "[]" {
 			t.Fatalf("%s 输出不符：got=%q want=%q", tc.name, got, "[]")
 		}
+	}
+
+}
+
+func TestSafeNavigationRetainsIndexErrors(t *testing.T) {
+	type order struct{ Items []string }
+	for _, tc := range []struct {
+		name, source string
+		data         *order
+	}{
+		{"空切片越界", `{{ .Order?.Items[0] }}`, &order{Items: []string{}}},
+		{"正数越界", `{{ .Order?.Items[2] }}`, &order{Items: []string{"x"}}},
+		{"负数越界", `{{ .Order?.Items[-1] }}`, &order{Items: []string{"x"}}},
+		{"错误下标类型", `{{ .Order?.Items["bad"] }}`, &order{Items: []string{"x"}}},
+		{"标量下标", `{{ .Order?.Items[0][false] }}`, &order{Items: []string{"x"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			loader := NewInMemLoader()
+			loader.Set("bad", tc.source)
+			tpl, err := NewSet(loader).GetTemplate("bad")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var out strings.Builder
+			if err := tpl.Execute(&out, nil, map[string]any{"Order": tc.data}); err == nil {
+				t.Fatalf("真实下标错误被吞掉，输出 %q", out.String())
+			}
+		})
+	}
+}
+
+func TestSafeNavigationSkipsIndexEvaluationOnNil(t *testing.T) {
+	loader := NewInMemLoader()
+	loader.Set("nil", `[{{ .Order?.Items[explode()] }}]`)
+	set := NewSet(loader)
+	called := false
+	set.AddGlobal("explode", func() int { called = true; return 0 })
+	tpl, err := set.GetTemplate("nil")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := tpl.Execute(&out, nil, map[string]any{"Order": nil}); err != nil {
+		t.Fatal(err)
+	}
+	if called || out.String() != "[]" {
+		t.Fatalf("空链应跳过下标求值：called=%v out=%q", called, out.String())
 	}
 }

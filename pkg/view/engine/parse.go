@@ -892,7 +892,7 @@ RESET:
 				node = t.newSliceExpr(node.Position(), node.line(), base, index, endIndex)
 			case itemRightBrackets:
 				indexExpr := t.newIndexExpr(node.Position(), node.line(), base, index)
-				// base 链上出现过 `?.`：下标跟着短路，空链不升级成 index out of range。
+				// base 链上出现过 `?.`：nil 下标起点跟着短路，非 nil 越界仍报错。
 				indexExpr.Safe = isSafeChainRoot(base)
 				node = indexExpr
 				fallthrough

@@ -748,7 +748,7 @@ func (st *Runtime) evalPrimaryExpressionGroup(node Expression) reflect.Value {
 		node := node.(*IndexExprNode)
 		base := st.evalPrimaryExpressionGroup(node.Base)
 		// 安全下标（base 链上出现过 `?.`）：空链整体短路成空值，连索引表达式都不再求值。
-		// 静默容错只属于显式写了 `?.` 的链路，普通下标仍按原样报错。
+		// 非空容器仍保留下标越界与类型错误；安全链只承诺空值短路。
 		if node.Safe && !notNil(base) {
 			return reflect.Value{}
 		}
@@ -756,9 +756,6 @@ func (st *Runtime) evalPrimaryExpressionGroup(node Expression) reflect.Value {
 
 		resolved, err := resolveIndex(base, index, "")
 		if err != nil {
-			if node.Safe {
-				return reflect.Value{}
-			}
 			node.error(err)
 		}
 		return resolved
