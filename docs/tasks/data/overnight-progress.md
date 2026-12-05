@@ -153,3 +153,20 @@ T55-B 验收：`go build ./...`、`architecture` 64.4s、`check-jetcheck`/`check
 | T55-C | PARTIAL | `e467372e8` | 画布节点级热更新：服务端按根节点切分 NodeStyles 并输出 `data-node-style` 块，客户端 patchCanvas 加单调 revision 丢弃迟到响应、样式随节点同步/删除，桥接层补 dispose/ready 生命周期与子树重扫；canvas 容器加 container-type。行为用例 canvas_node_patch.test.cjs（真实 Chromium）。补修 `1fd565d62`：生命周期事件改冒泡（页面级监听原先收不到）+ 真实 Chromium 行为用例（选中态/滚动保留、样式同步、删除分支）。revision 由客户端按节点维护（不是服务端回传）：同一节点的请求序号单调即可判定迟到，跨标签页场景由各自画布独立维护更简单。 |
 
 | T56-S1 | PARTIAL | `31733f05a` `235633460` `f29ce891a` `dd54f92d2` | 去 Gin 底座备齐：pkg/web 补静态挂载（尾段通配 `{path...}`）、NoRoute/NoMethod/Any、请求访问器、Redirect/Data/File/Download/SSE；补 gin 风格写出方法（JSON/HTML/String/Bytes/WriteHeader）与 `H()` 适配器（存量处理器不必重写出口），绑定方法改名 BindJSON/BindQuery；新增 `pkg/web/webtest` 测试夹具与 `cmd/t56-codemod` 改写工具（644/650 文件可自动改写，人工项 1292 处按次数排序）+ 迁移映射表；台账门禁 `TestNoNewGinDependency`（基线 650 文件，双向登记）。**未完成**：S1/S2 的实际签名切换 —— pkg/view、pkg/response、pkg/reqparams、internal/middleware 被 283 个处理器共享、internal/routers 是单一 Engine，没有"按模块分批且每批编译绿"的切分点，必须原子窗口执行 |
+
+## 第五轮（T56 收官 → T59-3，2026-12-05）
+
+| 项 | 状态 | 提交 | 说明 |
+|---|---|---|---|
+| T54-B 陈列页 | DONE | 早于本轮 | `/admin/dev/ui-kit` 已落地：`sysconfig_ui_kit_handle.go` 的 `UIKitPage`（模板 `admin/system/ui_kit`）+ `UIKitStream`（5 帧 SSE 演示 sse-zone），路由在 `sysconfig_router.go:66-67` 且带 `PageAuthz`。上文的「未落地」是过期描述。 |
+| T54-B 协议层收口 | DONE | 早于本轮 | `pkg/view/ui/src/js/ui/wp-htmx.ts`（414 行）文件头已写明「T54-B 收口」：htmx-bridge 与 write-base 合并成一个文件，`WBUI.writeBase` 的 htmx 扩展名保持不变（协议标识不是文件名）。 |
+| T56-S1..S3 | DONE | `31733f05a`…`4c12703af` | 全仓原子切换完成并验收。`4c12703af` 修的是用户验收时拦下的两处真 bug：`pkg/web/router.go` 的 `register` 没继承路由组协议（后台 GET 页面未登录时吐裸 JSON 而不是 HTML 错误页）、`pkg/web/binding.go` 的 `fillStruct` 不支持内嵌结构体（mail 批量删/打标签恒 400）。Gin 全仓仅剩门禁自检 1 处。 |
+| T57-B 尾项 | DONE | `6c5502fe3` | 内容译文读缓存（正 5min / 缺失标记 60s）+ `task.AfterCommit` 精确失效。 |
+| T58-A | DONE | `2818d1098` | `?.` 覆盖其后下标访问；`ChainNode.SafeRoot` 与 `IndexExprNode.Safe` 分离，不影响 `String()` 与错误文案。 |
+| T58-B | DONE | `944a0a792` | jetcheck 页面字段 × 控制器 DTO 对账（x/tools v0.51.0；322 调用点 / 217 模板映射）。首跑抓出 `internal/templates/mail/preference_center.html:3` 的 `.Lang`（注入键是小写 `lang`）并修复。 |
+| T58-C | DONE | `02f90375c` `72ed61798` | `safeURL` 白名单 + 6 处接入（queryURL / pageBase / createdLink / pagerBar / emptyState / 全局函数）；`72ed61798` 补反斜杠归一，堵住 `/\evil.com` 这类外跳。 |
+| T58-D | DONE | `281d2b82a` | `docs/tasks/T58-D-可重构存量清单.md`：7 条带证据条目 + 明确不做清单。 |
+| T59-1 | DONE | `e671799d6` | webhook 出站接安全拨号（P0）；`ErrWebhookBlocked` 哨兵 + 三例（默认拒私网 / 公网投递 / 重定向跳内网被拒）。 |
+| T59-2 | DONE | `288702bbd` | SES / SNS 两处 / 七牛默认客户端接 `NewSafeTransport`；casbin `SavePolicy` 改 `database.WithTx`。SES 与七牛 endpoint 运营可配，内网端点场景登记为 58D 条目 7。 |
+| T59-3 | DONE | `ca18c6497` | jetcheck 覆盖 range 块内部：字段校验 1631→2847，未校验 46→5（剩 5 处是 `admin/ai/mcp.html` 的 `Tools []any` / `ScopeOptions []any`，动态数据正确降级）。 |
+| T55-A/B | NOT_STARTED | — | 组件瘦身与构建器并行缓存仍未开始（T55-C 画布热更新已完成）。 |
