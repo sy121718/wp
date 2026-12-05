@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"go_wp/pkg/httpclient"
 	json "go_wp/pkg/jsonx"
 	"io"
 	"net/http"
@@ -48,13 +49,18 @@ func NewSESSender(cfg SESConfig) (*SESSender, error) {
 		cfg.Endpoint = "https://email." + cfg.Region + ".amazonaws.com"
 	}
 	return &SESSender{
-		cfg:    cfg,
-		client: &http.Client{Timeout: cfg.Timeout},
-		now:    time.Now,
+		cfg: cfg,
+		client: &http.Client{
+			Timeout: cfg.Timeout,
+			// 默认客户端走安全拨号：先解析、只拨已校验 IP，且不继承环境变量代理。
+			Transport: httpclient.NewSafeTransport(false, cfg.Timeout),
+		},
+		now: time.Now,
 	}, nil
 }
 
-// SetHTTPClient 供测试注入（httptest 不需要客户端改造，但保留以便超时控制）。
+// SetHTTPClient 供测试注入（httptest 的 127.0.0.1 会被安全拨号拦下，测试注入 srv.Client()）。
+// 默认客户端已带安全拨号，注入会整体覆盖客户端（连同 Transport、超时与代理策略）。
 func (s *SESSender) SetHTTPClient(c *http.Client) {
 	if c != nil {
 		s.client = c

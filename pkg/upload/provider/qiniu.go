@@ -6,6 +6,7 @@ import (
 	"crypto/sha1"
 	"encoding/base64"
 	"fmt"
+	"go_wp/pkg/httpclient"
 	json "go_wp/pkg/jsonx"
 	"io"
 	"mime/multipart"
@@ -46,6 +47,8 @@ func (p *qiniuProvider) Init(_ *viper.Viper) error {
 
 	p.client = &http.Client{
 		Timeout: 60 * time.Second,
+		// 上传端点是厂商公网域名，默认走安全拨号（拒绝私网、不走环境变量代理）。
+		Transport: httpclient.NewSafeTransport(false, 60*time.Second),
 	}
 	p.inited = true
 	return nil

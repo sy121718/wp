@@ -1,11 +1,13 @@
 package casbin
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
 	"github.com/casbin/casbin/v3/model"
 	"github.com/casbin/casbin/v3/persist"
+	"go_wp/pkg/database"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -150,36 +152,33 @@ func (a *Adapter) LoadPolicy(model model.Model) error {
 }
 
 func (a *Adapter) SavePolicy(model model.Model) error {
-	tx := a.db.Begin()
-	if tx.Error != nil {
-		return tx.Error
-	}
-
-	if err := tx.Exec(fmt.Sprintf("TRUNCATE TABLE %s RESTART IDENTITY", casbinRuleTable)).Error; err != nil {
-		tx.Rollback()
-		return err
-	}
-
-	var lines []CasbinRule
-	for _, ast := range model["p"] {
-		for _, rule := range ast.Policy {
-			lines = append(lines, a.savePolicyLine(ast.Key, rule))
+	// TRUNCATE 与批量插入必须同一个事务：中途失败不能留下空策略表。
+	_, err := database.WithTx[struct{}](context.Background(), a.db, func(tx *gorm.DB) (struct{}, error) {
+		if err := tx.Exec(fmt.Sprintf("TRUNCATE TABLE %s RESTART IDENTITY", casbinRuleTable)).Error; err != nil {
+			return struct{}{}, err
 		}
-	}
-	for _, ast := range model["g"] {
-		for _, rule := range ast.Policy {
-			lines = append(lines, a.savePolicyLine(ast.Key, rule))
-		}
-	}
 
-	if len(lines) > 0 {
-		if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&lines).Error; err != nil {
-			tx.Rollback()
-			return err
+		var lines []CasbinRule
+		for _, ast := range model["p"] {
+			for _, rule := range ast.Policy {
+				lines = append(lines, a.savePolicyLine(ast.Key, rule))
+			}
 		}
-	}
+		for _, ast := range model["g"] {
+			for _, rule := range ast.Policy {
+				lines = append(lines, a.savePolicyLine(ast.Key, rule))
+			}
+		}
 
-	return tx.Commit().Error
+		if len(lines) > 0 {
+			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&lines).Error; err != nil {
+				return struct{}{}, err
+			}
+		}
+
+		return struct{}{}, nil
+	})
+	return err
 }
 
 func (a *Adapter) AddPolicy(sec string, ptype string, rule []string) error {

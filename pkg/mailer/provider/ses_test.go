@@ -46,6 +46,8 @@ func TestSESSendHTTPSuccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	sender.SetClock(func() time.Time { return time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC) })
+	// httptest 监听 127.0.0.1，默认客户端的安全拨号会拒绝私网；测试注入 srv.Client()。
+	sender.SetHTTPClient(srv.Client())
 	res, err := sender.Send(context.Background(), &Message{
 		To: []Address{{Email: "a@b.com"}}, Subject: "hi", HTML: "<p>x</p>",
 		Headers: map[string]string{"List-Unsubscribe": "<https://x/u>"},
@@ -80,6 +82,7 @@ func TestSESSendClassifiesErrors(t *testing.T) {
 			}))
 			sender, _ := NewSESSender(SESConfig{Region: "us-east-1", AccessKey: "AK", SecretKey: "SK",
 				From: Address{Email: "x@y.com"}, Endpoint: srv.URL})
+			sender.SetHTTPClient(srv.Client())
 			_, err := sender.Send(context.Background(), &Message{To: []Address{{Email: "a@b.com"}}, Subject: "s"})
 			srv.Close()
 			e := AsError("ses", err)

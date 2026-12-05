@@ -11,6 +11,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"go_wp/pkg/httpclient"
 	json "go_wp/pkg/jsonx"
 	"io"
 	"net/http"
@@ -52,6 +53,8 @@ type SNSVerifier struct {
 func NewSNSVerifier() *SNSVerifier {
 	return &SNSVerifier{client: &http.Client{
 		Timeout: 3 * time.Second,
+		// 证书只在 amazonaws.com 上，默认走安全拨号（拒绝私网、不走环境变量代理）。
+		Transport: httpclient.NewSafeTransport(false, 3*time.Second),
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -137,9 +140,14 @@ func (v *SNSVerifier) fetchCert(certURL string) ([]byte, error) {
 	}
 	client := v.client
 	if client == nil {
-		client = &http.Client{Timeout: 3 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		}}
+		client = &http.Client{
+			Timeout: 3 * time.Second,
+			// 与默认构造同一策略：安全拨号 + 不跟随重定向。
+			Transport: httpclient.NewSafeTransport(false, 3*time.Second),
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		}
 	}
 	resp, err := client.Get(certURL)
 	if err != nil {
