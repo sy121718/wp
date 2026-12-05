@@ -77,8 +77,8 @@ type View struct {
 	Skin         string
 	ShowMeta     bool
 	Cards        []CardView
-	Empty     bool
-	EmptyText string
+	Empty        bool
+	EmptyText    string
 
 	Categories    []string
 	HasCatFilter  bool

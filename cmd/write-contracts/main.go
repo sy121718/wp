@@ -116,7 +116,7 @@ type funcSource struct {
 	name string
 	body *ast.BlockStmt
 	pkg  string
-	// ctxParams 是本函数里类型为 web.Ctx 的参数名，用于识别「把请求委托给另一个处理器」。
+	// ctxParams 是本函数里类型为 gin.Context 的参数名，用于识别「把请求委托给另一个处理器」。
 	ctxParams map[string]bool
 	// selfParams 是接收者标识与其它形参名，委托调用时按位置把它们映射成被委托方的形参。
 	recvName   string
@@ -444,7 +444,7 @@ func variantBindings(identity string, mainB bodyBinding, index sourceIndex) []va
 		if !okIf {
 			return true
 		}
-		// 条件必须是 `probe(c) != nil`：左值是对 web.Ctx 形参的调用。
+		// 条件必须是 `probe(c) != nil`：左值是对 gin.Context 形参的调用。
 		binary, okBin := ifStmt.Cond.(*ast.BinaryExpr)
 		if !okBin || binary.Op != token.NEQ {
 			return true
@@ -457,7 +457,7 @@ func variantBindings(identity string, mainB bodyBinding, index sourceIndex) []va
 		if !endsWithReturn(ifStmt.Body) {
 			return true
 		}
-		// 分支体里必须有一处整包委托（把 web.Ctx 原样转交给另一个函数）。
+		// 分支体里必须有一处整包委托（把 gin.Context 原样转交给另一个函数）。
 		var branch string
 		for _, target := range delegatedTargetsOfBlock(ifStmt.Body, src, index) {
 			branch = target
@@ -483,7 +483,7 @@ func variantBindings(identity string, mainB bodyBinding, index sourceIndex) []va
 	return out
 }
 
-// takesContext 判断一次调用是否把某个 web.Ctx 形参原样传了出去。
+// takesContext 判断一次调用是否把某个 gin.Context 形参原样传了出去。
 func takesContext(call *ast.CallExpr, src *funcSource) bool {
 	for _, arg := range call.Args {
 		if ident, ok := arg.(*ast.Ident); ok && src.ctxParams[ident.Name] {
@@ -502,7 +502,7 @@ func endsWithReturn(body *ast.BlockStmt) bool {
 	return ok
 }
 
-// delegatedTargetsOfBlock 返回某个块里「把 web.Ctx 原样转交出去」的调用目标。
+// delegatedTargetsOfBlock 返回某个块里「把 gin.Context 原样转交出去」的调用目标。
 func delegatedTargetsOfBlock(body *ast.BlockStmt, src *funcSource, index sourceIndex) []string {
 	seen := map[string]bool{}
 	var out []string
@@ -635,7 +635,7 @@ func scanSources(root, prefix string) (sourceIndex, error) {
 						src.paramNames = append(src.paramNames, paramName.Name)
 						src.typeParams[paramName.Name] = field.Type
 						src.paramDecls = append(src.paramDecls, paramDecl{name: paramName.Name, typ: field.Type})
-						if typeName(field.Type, pkg, imports) == "go_wp/pkg/web.Ctx" {
+						if typeName(field.Type, pkg, imports) == "github.com/gin-gonic/gin.Context" {
 							src.ctxParams[paramName.Name] = true
 						}
 					}
@@ -756,7 +756,7 @@ func nativeBinding(body *ast.BlockStmt, pkg string, imports map[string]string,
 			}
 			// pkg/binding 的泛型入口 ParseForm[T](c) / ParseJSON[T](c) / ParseQuery[T](c)：
 			// 协议由函数名给，DTO 是类型实参。
-			// 它们不是 web.Ctx 的方法调用，必须先于下面的方法锁判定识别。
+			// 它们不是 gin.Context 的方法调用，必须先于下面的方法锁判定识别。
 			if bind, okBind := bindingGenericDTO(node, pkg, imports); okBind {
 				bindings = append(bindings, bind)
 				break
@@ -766,7 +766,7 @@ func nativeBinding(body *ast.BlockStmt, pkg string, imports map[string]string,
 				break
 			}
 			contextType := declaredType(method.X, map[*ast.Object]bool{})
-			if typeName(contextType, pkg, imports) != "go_wp/pkg/web.Ctx" {
+			if typeName(contextType, pkg, imports) != "github.com/gin-gonic/gin.Context" {
 				break
 			}
 			protocol := ""
@@ -791,7 +791,7 @@ func nativeBinding(body *ast.BlockStmt, pkg string, imports map[string]string,
 			case "ShouldBindWith":
 				if len(node.Args) == 2 {
 					if binder, ok := node.Args[1].(*ast.SelectorExpr); ok {
-						if alias, ok := binder.X.(*ast.Ident); ok && alias.Obj == nil && imports[alias.Name] == "go_wp/pkg/binding" {
+						if alias, ok := binder.X.(*ast.Ident); ok && alias.Obj == nil && imports[alias.Name] == "github.com/gin-gonic/gin/binding" {
 							switch binder.Sel.Name {
 							case "FormPost":
 								protocol = "form"
@@ -853,7 +853,7 @@ func nativeBinding(body *ast.BlockStmt, pkg string, imports map[string]string,
 // noBinderEvidence 对「没有任何 binder」的入口做正向证明。
 //
 // 只有两种可证伪的结论：
-//   - raw：处理器（含可解析的委托链）直接读原始请求体（io.ReadAll(c.Request().Body)、
+//   - raw：处理器（含可解析的委托链）直接读原始请求体（io.ReadAll(c.Request.Body)、
 //     GetRawData、FormFile、ParseMultipartForm）。这类端点的 body 形状由外部协议
 //     （支付方回调、采集 beacon）决定，不由本仓字段表声明；
 //   - nobody：整条可解析调用链完全不读 body，也不读 form/query 字段。
@@ -881,7 +881,7 @@ func noBinderEvidence(name string, index sourceIndex) bodyBinding {
 
 // bodyReadEvidence 沿委托链收集读取痕迹。
 // readsRaw 表示读了原始字节；manual 表示手工读了 form/query 字段；unresolved 表示
-// 把 web.Ctx 交给了无法解析的目标（证明不了它不读 body）。
+// 把 gin.Context 交给了无法解析的目标（证明不了它不读 body）。
 //
 // visited 防止同一条辅助链被重复遍历，也避免递归辅助函数无限下探。
 func bodyReadEvidence(name string, index sourceIndex, visited map[string]bool) (readsRaw, manual, unresolved bool) {
@@ -893,7 +893,7 @@ func bodyReadEvidence(name string, index sourceIndex, visited map[string]bool) (
 		return false, false, false
 	}
 	visited[name] = true
-	// 没有 web.Ctx 形参的函数证明不了「不读 HTTP body」：它不是请求处理器。
+	// 没有 gin.Context 形参的函数证明不了「不读 HTTP body」：它不是请求处理器。
 	if len(src.ctxParams) == 0 {
 		return false, false, true
 	}
@@ -928,7 +928,7 @@ func bodyReadEvidence(name string, index sourceIndex, visited map[string]bool) (
 			unresolved = unresolved || u
 			return true
 		case *ast.SelectorExpr:
-			// c.Request().Body / c.Request().FormFile / c.Request().ParseMultipartForm
+			// c.Request.Body / c.Request.FormFile / c.Request.ParseMultipartForm
 			if node.Sel.Name == "Body" {
 				if inner, okInner := node.X.(*ast.SelectorExpr); okInner && inner.Sel.Name == "Request" && isCtxExpr(inner.X, src) {
 					readsRaw = true
@@ -956,7 +956,7 @@ func bodyReadEvidence(name string, index sourceIndex, visited map[string]bool) (
 	return readsRaw, manual, unresolved
 }
 
-// isCtxExpr 判断表达式是否就是本函数声明的 web.Ctx 形参。
+// isCtxExpr 判断表达式是否就是本函数声明的 gin.Context 形参。
 func isCtxExpr(expr ast.Expr, src *funcSource) bool {
 	ident, ok := expr.(*ast.Ident)
 	return ok && src.ctxParams[ident.Name]
@@ -1068,8 +1068,8 @@ func marshalStable(in map[string]endpointSchema) ([]byte, error) {
 // delegateBinding 识别「处理器把请求整包转交给另一个函数」的形态。
 //
 // 这种端点的输入形状由被委托方决定；只取本函数里的 binder（通常没有）
-// 会把受检端点误报成未检查。沿调用链只跟一层：调用方把 web.Ctx 实参
-// 传给被委托方的 web.Ctx 形参，被委托方自己的 binder 才是该端点的契约。
+// 会把受检端点误报成未检查。沿调用链只跟一层：调用方把 gin.Context 实参
+// 传给被委托方的 gin.Context 形参，被委托方自己的 binder 才是该端点的契约。
 // 出现多条委托或委托目标仍无 binder 时如实返回 unknown 与原因，不猜。
 func delegateBinding(name string, index sourceIndex) bodyBinding {
 	return delegateBindingDepth(name, index, 3)
@@ -1148,7 +1148,7 @@ func delegateBindingDepth(name string, index sourceIndex, depth int) bodyBinding
 	}
 }
 
-// delegatedTargets 返回本函数里「把 web.Ctx 实参转交给另一个函数」的目标标识。
+// delegatedTargets 返回本函数里「把 gin.Context 实参转交给另一个函数」的目标标识。
 func delegatedTargets(src *funcSource, index sourceIndex) []string {
 	seen := map[string]bool{}
 	out := make([]string, 0, 1)
@@ -1162,13 +1162,13 @@ func delegatedTargets(src *funcSource, index sourceIndex) []string {
 		if target == nil {
 			return true
 		}
-		// 找一找实参里有没有本函数的 web.Ctx 形参。
+		// 找一找实参里有没有本函数的 gin.Context 形参。
 		for i, arg := range call.Args {
 			ident, ok := arg.(*ast.Ident)
 			if !ok || !src.ctxParams[ident.Name] {
 				continue
 			}
-			// 被委托方的第 i 个形参也必须是 web.Ctx，才算是整包委托。
+			// 被委托方的第 i 个形参也必须是 gin.Context，才算是整包委托。
 			if i >= len(target.paramNames) || !target.ctxParams[target.paramNames[i]] {
 				continue
 			}
@@ -1919,7 +1919,7 @@ func directGenericBinder(name string, index sourceIndex) bodyBinding {
 					continue
 				}
 				dto := typeName(star.X, src.pkg, src.imports)
-				if dto == "" || dto == "go_wp/pkg/web.Ctx" {
+				if dto == "" || dto == "github.com/gin-gonic/gin.Context" {
 					continue
 				}
 				out = bodyBinding{Protocol: protocol.Protocol, Encodings: protocol.Encodings, DTO: dto}
@@ -2095,7 +2095,7 @@ func conversionTypeDTO(call *ast.CallExpr, pkg string, imports map[string]string
 // firstCallbackPointerDTO 取回调实参里第一个指向具名类型的形参。
 //
 // 场景写入口的回调统一是 func(ctx, *Req) ...（投影回调是 func(*Form) ...）；
-// context.Context 与 *web.Ctx 不是业务请求类型，跳过。
+// context.Context 与 *gin.Context 不是业务请求类型，跳过。
 func firstCallbackPointerDTO(call *ast.CallExpr, pkg string, imports map[string]string) string {
 	for _, arg := range call.Args {
 		lit, ok := arg.(*ast.FuncLit)
@@ -2108,7 +2108,7 @@ func firstCallbackPointerDTO(call *ast.CallExpr, pkg string, imports map[string]
 				continue
 			}
 			name := typeName(star.X, pkg, imports)
-			if name == "" || name == "go_wp/pkg/web.Ctx" {
+			if name == "" || name == "github.com/gin-gonic/gin.Context" {
 				continue
 			}
 			return name

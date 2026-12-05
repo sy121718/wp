@@ -52,23 +52,23 @@ func fixtureIndex(t *testing.T) sourceIndex {
 		"http/handle.go": `package examplehttp
 import (
  request "example/internal/dto"
-
- "go_wp/pkg/web"
+ wire "github.com/gin-gonic/gin/binding"
+ "github.com/gin-gonic/gin"
 )
 type Handle struct{}
 type Other struct{}
 type Local struct { Value string }
-func (h *Handle) Save(c *web.Ctx) { var req request.Request; c.ShouldBindWith(&req, wire.FormPost) }
-func (h *Handle) JSON(c *web.Ctx) { req := &request.Request{}; c.ShouldBindJSON(req) }
-func (h *Handle) Multipart(c *web.Ctx) { req := request.Request{}; c.FormMultipart(&req) }
-func (h *Other) Save(c *web.Ctx) { var req Local; c.ShouldBindJSON(&req) }
-func (h *Handle) Auto(c *web.Ctx) { var req request.Request; c.ShouldBind(&req) }
-func (h *Handle) Query(c *web.Ctx) { var req request.Request; c.ShouldBindQuery(&req) }
-func (h *Handle) URI(c *web.Ctx) { var req request.Request; c.ShouldBindUri(&req) }
-func (h *Handle) Unknown(c *web.Ctx) { var req request.Request; c.ShouldBindWith(&req, wire.Form) }
-func (h *Handle) Mixed(c *web.Ctx) { var a request.Request; var b Local; c.ShouldBindJSON(&a); c.ShouldBindWith(&b, wire.FormPost) }
-func (h *Handle) Callback(c *web.Ctx) { consume(func() { var req request.Request; c.ShouldBindJSON(&req) }) }
-func Direct(c *web.Ctx) { var req Local; c.ShouldBindJSON(&req) }
+func (h *Handle) Save(c *gin.Context) { var req request.Request; c.ShouldBindWith(&req, wire.FormPost) }
+func (h *Handle) JSON(c *gin.Context) { req := &request.Request{}; c.ShouldBindJSON(req) }
+func (h *Handle) Multipart(c *gin.Context) { req := request.Request{}; c.ShouldBindWith(&req, wire.FormMultipart) }
+func (h *Other) Save(c *gin.Context) { var req Local; c.ShouldBindJSON(&req) }
+func (h *Handle) Auto(c *gin.Context) { var req request.Request; c.ShouldBind(&req) }
+func (h *Handle) Query(c *gin.Context) { var req request.Request; c.ShouldBindQuery(&req) }
+func (h *Handle) URI(c *gin.Context) { var req request.Request; c.ShouldBindUri(&req) }
+func (h *Handle) Unknown(c *gin.Context) { var req request.Request; c.ShouldBindWith(&req, wire.Form) }
+func (h *Handle) Mixed(c *gin.Context) { var a request.Request; var b Local; c.ShouldBindJSON(&a); c.ShouldBindWith(&b, wire.FormPost) }
+func (h *Handle) Callback(c *gin.Context) { consume(func() { var req request.Request; c.ShouldBindJSON(&req) }) }
+func Direct(c *gin.Context) { var req Local; c.ShouldBindJSON(&req) }
 `,
 	})
 	index, err := scanSources(root, "example/internal")
@@ -190,15 +190,15 @@ func TestProductionI18nContractUsesNativeFormPost(t *testing.T) {
 func TestBindingRequiresGinContextAndLexicalRequest(t *testing.T) {
 	root := writeSources(t, map[string]string{
 		"handle.go": `package handler
-
+import "github.com/gin-gonic/gin"
 type Outer struct { ID string }
 type Inner struct { Other string }
 type Fake struct{}
 func (f *Fake) ShouldBindJSON(v any) {}
-func Shadow(c *web.Ctx) { var req Outer; { var req Inner; consume(req) }; c.ShouldBindJSON(&req) }
-func Initializer(c *web.Ctx) { var req = Outer{}; c.ShouldBindJSON(&req) }
+func Shadow(c *gin.Context) { var req Outer; { var req Inner; consume(req) }; c.ShouldBindJSON(&req) }
+func Initializer(c *gin.Context) { var req = Outer{}; c.ShouldBindJSON(&req) }
 func NotGin(c *Fake) { var req Outer; c.ShouldBindJSON(&req) }
-func ContextShadow(c *web.Ctx) { { c := &Fake{}; var req Outer; c.ShouldBindJSON(&req) } }
+func ContextShadow(c *gin.Context) { { c := &Fake{}; var req Outer; c.ShouldBindJSON(&req) } }
 `,
 	})
 	index, err := scanSources(root, "example/handler")
@@ -253,20 +253,20 @@ func TestDelegatedHandlerInheritsCalleeBinder(t *testing.T) {
 		"http/handle.go": `package examplehttp
 import (
  req "example/internal/dto"
-
- "go_wp/pkg/web"
+ wire "github.com/gin-gonic/gin/binding"
+ "github.com/gin-gonic/gin"
 )
 type Handle struct{}
-func (h *Handle) Export(c *web.Ctx) { h.saveImpl(c) }
-func (h *Handle) saveImpl(c *web.Ctx) { var in req.SaveReq; c.ShouldBindWith(&in, wire.FormPost) }
-func (h *Handle) Ambiguous(c *web.Ctx) { h.saveImpl(c); h.other(c) }
-func (h *Handle) other(c *web.Ctx) { var in req.OtherReq; c.ShouldBindWith(&in, wire.FormPost) }
-func (h *Handle) Wrapped(c *web.Ctx) { h.nested(c) }
-func (h *Handle) nested(c *web.Ctx) { h.deeper(c) }
-func (h *Handle) deeper(c *web.Ctx) { var in req.OtherReq; c.ShouldBindWith(&in, wire.FormPost) }
-func (h *Handle) NoCallee(c *web.Ctx) { passed := c; _ = passed }
-func (h *Handle) WithHelpers(c *web.Ctx) { h.saveImpl(c); h.notify(c) }
-func (h *Handle) notify(c *web.Ctx) { _ = c.Request().URL.Path }
+func (h *Handle) Export(c *gin.Context) { h.saveImpl(c) }
+func (h *Handle) saveImpl(c *gin.Context) { var in req.SaveReq; c.ShouldBindWith(&in, wire.FormPost) }
+func (h *Handle) Ambiguous(c *gin.Context) { h.saveImpl(c); h.other(c) }
+func (h *Handle) other(c *gin.Context) { var in req.OtherReq; c.ShouldBindWith(&in, wire.FormPost) }
+func (h *Handle) Wrapped(c *gin.Context) { h.nested(c) }
+func (h *Handle) nested(c *gin.Context) { h.deeper(c) }
+func (h *Handle) deeper(c *gin.Context) { var in req.OtherReq; c.ShouldBindWith(&in, wire.FormPost) }
+func (h *Handle) NoCallee(c *gin.Context) { passed := c; _ = passed }
+func (h *Handle) WithHelpers(c *gin.Context) { h.saveImpl(c); h.notify(c) }
+func (h *Handle) notify(c *gin.Context) { _ = c.Request.URL.Path }
 `,
 	})
 	index, err := scanSources(root, "example/internal")
@@ -314,27 +314,27 @@ func TestGenericSkeletonResolvesCallerRequestType(t *testing.T) {
 import (
  "context"
  req "example/internal/dto"
-
- "go_wp/pkg/web"
+ wire "github.com/gin-gonic/gin/binding"
+ "github.com/gin-gonic/gin"
 )
-func runJSON[T any](c *web.Ctx, call func(context.Context, *T) (any, error)) {
+func runJSON[T any](c *gin.Context, call func(context.Context, *T) (any, error)) {
  var in T
  if err := c.ShouldBindJSON(&in); err != nil { return }
- call(c.Request().Context(), &in)
+ call(c.Request.Context(), &in)
 }
-func runForm[T any](c *web.Ctx, call func(context.Context, *T) (any, error)) {
+func runForm[T any](c *gin.Context, call func(context.Context, *T) (any, error)) {
  var in T
  if err := c.ShouldBindWith(&in, wire.FormPost); err != nil { return }
- call(c.Request().Context(), &in)
+ call(c.Request.Context(), &in)
 }
 type Handle struct{}
-func (h *Handle) Explicit(c *web.Ctx) {
+func (h *Handle) Explicit(c *gin.Context) {
  runJSON[req.SaveReq](c, func(ctx context.Context, r *req.SaveReq) (any, error) { return nil, nil })
 }
-func (h *Handle) Inferred(c *web.Ctx) {
+func (h *Handle) Inferred(c *gin.Context) {
  runJSON(c, func(ctx context.Context, r *req.SaveReq) (any, error) { return nil, nil })
 }
-func (h *Handle) Form(c *web.Ctx) {
+func (h *Handle) Form(c *gin.Context) {
  runForm(c, func(ctx context.Context, r *req.RateReq) (any, error) { return nil, nil })
 }
 `
@@ -369,25 +369,25 @@ func TestGenericSkeletonPrefersConversionFormType(t *testing.T) {
 import (
  "context"
  req "example/internal/dto"
-
- "go_wp/pkg/web"
+ wire "github.com/gin-gonic/gin/binding"
+ "github.com/gin-gonic/gin"
 )
-func runWrite[F any, R any](c *web.Ctx,
+func runWrite[F any, R any](c *gin.Context,
  build func(*F) (R, error),
  call func(context.Context, R) (any, error),
- success func(*web.Ctx)) {
+ success func(*gin.Context)) {
  var form F
  if err := c.ShouldBindWith(&form, wire.FormPost); err != nil { return }
  r, err := build(&form)
  if err != nil { return }
- if _, err := call(c.Request().Context(), r); err != nil { return }
+ if _, err := call(c.Request.Context(), r); err != nil { return }
  success(c)
 }
 type Handle struct{}
-func (h *Handle) Create(c *web.Ctx) {
+func (h *Handle) Create(c *gin.Context) {
  runWrite(c, (*req.SaveForm).CreateReq,
   func(ctx context.Context, r *req.SaveReq) (any, error) { return nil, nil },
-  func(*web.Ctx) {})
+  func(*gin.Context) {})
 }
 `
 	root := writeSources(t, map[string]string{
@@ -431,12 +431,12 @@ func TestExplicitBindersResolveProtocol(t *testing.T) {
 import (
  req "example/internal/dto"
  wire "go_wp/pkg/binding"
- "go_wp/pkg/web"
+ "github.com/gin-gonic/gin"
 )
 type Handle struct{}
-func (h *Handle) Explicit(c *web.Ctx) { wire.ParseJSON[req.SaveReq](c) }
-func (h *Handle) ExplicitForm(c *web.Ctx) { wire.ParseForm[req.SaveReq](c) }
-func (h *Handle) Direct(c *web.Ctx) {
+func (h *Handle) Explicit(c *gin.Context) { wire.ParseJSON[req.SaveReq](c) }
+func (h *Handle) ExplicitForm(c *gin.Context) { wire.ParseForm[req.SaveReq](c) }
+func (h *Handle) Direct(c *gin.Context) {
  var req req.SaveReq
  if err := c.ShouldBindJSON(&req); err != nil {
   return
@@ -476,13 +476,13 @@ func TestDelegationWithUnknownBranchIsNotReportedAsResolved(t *testing.T) {
 		"http/handle.go": `package examplehttp
 import (
  req "example/internal/dto"
-
- "go_wp/pkg/web"
+ wire "github.com/gin-gonic/gin/binding"
+ "github.com/gin-gonic/gin"
 )
 type Handle struct{}
-func (h *Handle) Export(c *web.Ctx) { h.save(c); h.loose(c) }
-func (h *Handle) save(c *web.Ctx) { var in req.SaveReq; c.ShouldBindWith(&in, wire.FormPost) }
-func (h *Handle) loose(c *web.Ctx) { var in req.SaveReq; c.ShouldBind(&in) }
+func (h *Handle) Export(c *gin.Context) { h.save(c); h.loose(c) }
+func (h *Handle) save(c *gin.Context) { var in req.SaveReq; c.ShouldBindWith(&in, wire.FormPost) }
+func (h *Handle) loose(c *gin.Context) { var in req.SaveReq; c.ShouldBind(&in) }
 `,
 	})
 	index, err := scanSources(root, "example/internal")
@@ -507,22 +507,22 @@ func TestGenericSkeletonUsesBoundTypeParamNotFirstCallbackArg(t *testing.T) {
 import (
  "context"
  req "example/internal/dto"
-
- "go_wp/pkg/web"
+ wire "github.com/gin-gonic/gin/binding"
+ "github.com/gin-gonic/gin"
 )
-func runWrite[F any, R any](c *web.Ctx,
+func runWrite[F any, R any](c *gin.Context,
  call func(context.Context, *R) (any, error),
- success func(*web.Ctx)) {
+ success func(*gin.Context)) {
  var form F
  if err := c.ShouldBindWith(&form, wire.FormPost); err != nil { return }
  _ = form
  success(c)
 }
 type Handle struct{}
-func (h *Handle) Update(c *web.Ctx) {
+func (h *Handle) Update(c *gin.Context) {
  runWrite[req.UpdateForm, req.UpdateResp](c,
   func(ctx context.Context, r *req.UpdateResp) (any, error) { return nil, nil },
-  func(*web.Ctx) {})
+  func(*gin.Context) {})
 }
 `,
 	})
@@ -554,12 +554,12 @@ func TestEntryForkProducesVariantContract(t *testing.T) {
 		"http/handle.go": `package examplehttp
 import (
  req "example/internal/dto"
-
- "go_wp/pkg/web"
+ wire "github.com/gin-gonic/gin/binding"
+ "github.com/gin-gonic/gin"
 )
-func probeIDs(c *web.Ctx) []string { return c.Request().PostForm["ids"] }
+func probeIDs(c *gin.Context) []string { return c.Request.PostForm["ids"] }
 type Handle struct{}
-func (h *Handle) Update(c *web.Ctx) {
+func (h *Handle) Update(c *gin.Context) {
 	if probeIDs(c) != nil {
 		h.bulk(c)
 		return
@@ -567,7 +567,7 @@ func (h *Handle) Update(c *web.Ctx) {
 	var in req.SingleReq
 	if err := c.ShouldBindWith(&in, wire.FormPost); err != nil { return }
 }
-func (h *Handle) bulk(c *web.Ctx) {
+func (h *Handle) bulk(c *gin.Context) {
 	var in req.BulkReq
 	if err := c.ShouldBindWith(&in, wire.FormPost); err != nil { return }
 }
@@ -616,12 +616,12 @@ func auditContract(t *testing.T, body string) endpointSchema {
 // 本地有确定的 binder，但另一条分支委托给了未知协议：整条链仍属未检查。
 func TestAuditLocalBinderMustNotHideUnknownDelegate(t *testing.T) {
 	ep := auditContract(t, `
-func (h *Handle) Save(c *web.Ctx) {
+func (h *Handle) Save(c *gin.Context) {
  if c.GetBool("legacy") { h.loose(c); return }
  var in req.Input
  _ = c.ShouldBindWith(&in, wire.FormPost)
 }
-func (h *Handle) loose(c *web.Ctx) { var in req.Input; _ = c.ShouldBind(&in) }
+func (h *Handle) loose(c *gin.Context) { var in req.Input; _ = c.ShouldBind(&in) }
 `)
 	if ep.Protocol != "unknown" || ep.Reason == "" {
 		t.Fatalf("本地明确 binder 不得掩盖未知委托分支：%+v", ep)
@@ -631,13 +631,13 @@ func (h *Handle) loose(c *web.Ctx) { var in req.Input; _ = c.ShouldBind(&in) }
 // 未知协议藏在下沉一层委托里，同样不能被上层的确定 binder 洗白。
 func TestAuditNestedUnknownDelegateMustSurvive(t *testing.T) {
 	ep := auditContract(t, `
-func (h *Handle) Save(c *web.Ctx) {
+func (h *Handle) Save(c *gin.Context) {
  if c.GetBool("legacy") { h.bridge(c); return }
  h.known(c)
 }
-func (h *Handle) bridge(c *web.Ctx) { h.loose(c) }
-func (h *Handle) loose(c *web.Ctx) { var in req.Input; _ = c.ShouldBind(&in) }
-func (h *Handle) known(c *web.Ctx) { var in req.Input; _ = c.ShouldBindWith(&in, wire.FormPost) }
+func (h *Handle) bridge(c *gin.Context) { h.loose(c) }
+func (h *Handle) loose(c *gin.Context) { var in req.Input; _ = c.ShouldBind(&in) }
+func (h *Handle) known(c *gin.Context) { var in req.Input; _ = c.ShouldBindWith(&in, wire.FormPost) }
 `)
 	if ep.Protocol != "unknown" || ep.Reason == "" {
 		t.Fatalf("多层委托不得丢弃 unknown：%+v", ep)
@@ -648,13 +648,13 @@ func (h *Handle) known(c *web.Ctx) { var in req.Input; _ = c.ShouldBindWith(&in,
 func TestAuditUnrelatedGenericCallMustNotChooseDTO(t *testing.T) {
 	ep := auditContract(t, `
 func warm[T any]() {}
-func runWrite[F any, R any](c *web.Ctx, prepare func(*R), save func(*F)) {
+func runWrite[F any, R any](c *gin.Context, prepare func(*R), save func(*F)) {
  warm[R]()
  var in F
  if err := c.ShouldBindWith(&in, wire.FormPost); err != nil { return }
  save(&in)
 }
-func (h *Handle) Save(c *web.Ctx) {
+func (h *Handle) Save(c *gin.Context) {
  runWrite[req.Input, req.Output](c, func(*req.Output){}, func(*req.Input){})
 }
 `)
@@ -666,12 +666,12 @@ func (h *Handle) Save(c *web.Ctx) {
 // 泛型骨架里两条分支各自 binder 不同协议，不能只取第一个 binder 就当已确定。
 func TestAuditGenericBranchesMustNotChooseFirstProtocol(t *testing.T) {
 	ep := auditContract(t, `
-func bindJSON[T any](c *web.Ctx) { var in T; _ = c.ShouldBindJSON(&in) }
-func bindForm[T any](c *web.Ctx) { var in T; _ = c.ShouldBindWith(&in, wire.FormPost) }
-func runWrite[T any](c *web.Ctx) {
+func bindJSON[T any](c *gin.Context) { var in T; _ = c.ShouldBindJSON(&in) }
+func bindForm[T any](c *gin.Context) { var in T; _ = c.ShouldBindWith(&in, wire.FormPost) }
+func runWrite[T any](c *gin.Context) {
  if c.GetBool("json") { bindJSON[T](c) } else { bindForm[T](c) }
 }
-func (h *Handle) Save(c *web.Ctx) { runWrite[req.Input](c) }
+func (h *Handle) Save(c *gin.Context) { runWrite[req.Input](c) }
 `)
 	if ep.Protocol != "unknown" || ep.Reason == "" {
 		t.Fatalf("泛型多协议分支不得只取第一个 binder：%+v", ep)
@@ -685,11 +685,11 @@ func TestPlainHandlerProducesNoVariant(t *testing.T) {
 		"http/handle.go": `package examplehttp
 import (
  req "example/internal/dto"
-
- "go_wp/pkg/web"
+ wire "github.com/gin-gonic/gin/binding"
+ "github.com/gin-gonic/gin"
 )
 type Handle struct{}
-func (h *Handle) Save(c *web.Ctx) {
+func (h *Handle) Save(c *gin.Context) {
 	var in req.SaveReq
 	if err := c.ShouldBindWith(&in, wire.FormPost); err != nil { return }
 }
@@ -715,10 +715,10 @@ func TestExplicitQueryBindingDeclaresQueryProtocol(t *testing.T) {
 		"http/handle.go": `package examplehttp
 import (
  req "example/internal/dto"
- "go_wp/pkg/web"
+ "github.com/gin-gonic/gin"
 )
 type Handle struct{}
-func (h *Handle) List(c *web.Ctx) {
+func (h *Handle) List(c *gin.Context) {
 	var in req.ListReq
 	if err := c.ShouldBindQuery(&in); err != nil { return }
 }
@@ -745,13 +745,13 @@ func TestNoBinderEvidenceProvesNobodyOrRaw(t *testing.T) {
 		"http/handle.go": `package examplehttp
 import (
  "io"
- "go_wp/pkg/web"
+ "github.com/gin-gonic/gin"
 )
 type Handle struct{}
-func (h *Handle) Logout(c *web.Ctx) { c.WriteHeader(200) }
-func (h *Handle) Callback(c *web.Ctx) { _, _ = io.ReadAll(io.LimitReader(c.Request().Body, 1024)) }
-func (h *Handle) Manual(c *web.Ctx) { _ = c.PostFormValue("id") }
-func (h *Handle) Delegates(c *web.Ctx) { h.Logout(c) }
+func (h *Handle) Logout(c *gin.Context) { c.Status(200) }
+func (h *Handle) Callback(c *gin.Context) { _, _ = io.ReadAll(io.LimitReader(c.Request.Body, 1024)) }
+func (h *Handle) Manual(c *gin.Context) { _ = c.PostForm("id") }
+func (h *Handle) Delegates(c *gin.Context) { h.Logout(c) }
 `,
 	})
 	index, err := scanSources(root, "example/internal")
@@ -792,12 +792,12 @@ func flagsFromForm(values url.Values) []string { return []string{values.Get("fla
 		"http/handle.go": `package handler
 import (
  req "example/internal/dto"
-
- "go_wp/pkg/web"
+ wire "github.com/gin-gonic/gin/binding"
+ "github.com/gin-gonic/gin"
 )
 type Handle struct{}
-func (h *Handle) Form(c *web.Ctx) { var form req.SaveReq; c.ShouldBindWith(&form, wire.FormPost) }
-func (h *Handle) Multipart(c *web.Ctx) { var form req.SaveReq; c.FormMultipart(&form) }
+func (h *Handle) Form(c *gin.Context) { var form req.SaveReq; c.ShouldBindWith(&form, wire.FormPost) }
+func (h *Handle) Multipart(c *gin.Context) { var form req.SaveReq; c.ShouldBindWith(&form, wire.FormMultipart) }
 `,
 	})
 	index, err := scanSources(root, "example/internal")
@@ -836,10 +836,10 @@ func (r *SaveReq) BindForm(values url.Values) error {
 		"http/handle.go": `package handler
 import (
  req "example/internal/dto"
- "go_wp/pkg/web"
+ "github.com/gin-gonic/gin"
 )
 type Handle struct{}
-func (h *Handle) Save(c *web.Ctx) { req := &req.SaveReq{}; _ = req; c.ShouldBindJSON(req) }
+func (h *Handle) Save(c *gin.Context) { req := &req.SaveReq{}; _ = req; c.ShouldBindJSON(req) }
 `,
 	})
 	index, err := scanSources(root, "example/internal")
@@ -868,32 +868,32 @@ import (
  "context"
  req "example/internal/dto"
  pageview "go_wp/pkg/view"
- "go_wp/pkg/web"
+ "github.com/gin-gonic/gin"
 )
 var productWrite = pageview.OnScene("product")
 type Handle struct{}
-func (h *Handle) Bind(c *web.Ctx) {
+func (h *Handle) Bind(c *gin.Context) {
 	productWrite.BindForm[req.SaveForm](c)
 }
-func (h *Handle) Run(c *web.Ctx) {
+func (h *Handle) Run(c *gin.Context) {
 	pageview.OnScene("product").RunForm[req.SaveForm, *req.Resp](c,
 		func(ctx context.Context, r *req.SaveForm) (*req.Resp, error) { return &req.Resp{}, nil },
-		func(c *web.Ctx, res *req.Resp) {})
+		func(c *gin.Context, res *req.Resp) {})
 }
-func (h *Handle) RunInferred(c *web.Ctx) {
+func (h *Handle) RunInferred(c *gin.Context) {
 	productWrite.RunFormErr(c,
 		func(ctx context.Context, r *req.DeleteForm) error { return nil },
-		func(c *web.Ctx) {})
+		func(c *gin.Context) {})
 }
-func (h *Handle) JSON(c *web.Ctx) {
+func (h *Handle) JSON(c *gin.Context) {
 	pageview.OnScene("product").RunJSON[req.SaveJSON, *req.Resp](c,
 		func(ctx context.Context, r *req.SaveJSON) (*req.Resp, error) { return &req.Resp{}, nil },
-		func(c *web.Ctx, res *req.Resp) {})
+		func(c *gin.Context, res *req.Resp) {})
 }
-func (h *Handle) Convert(c *web.Ctx) {
+func (h *Handle) Convert(c *gin.Context) {
 	pageview.OnScene("product").ConvertAndRunForm(c, (*req.SaveForm).ToReq,
 		func(ctx context.Context, r *req.SaveReq) error { return nil },
-		func(c *web.Ctx) {})
+		func(c *gin.Context) {})
 }
 `})
 	index, err := scanSources(root, "example/internal")

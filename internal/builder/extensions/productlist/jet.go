@@ -134,10 +134,10 @@ type View struct {
 
 	PushQuery string
 
-	HasListPageLink  bool
-	ListPageLinkHref string
-	ListPageLinkText string
-		ListPageNewTab   bool
+	HasListPageLink   bool
+	ListPageLinkHref  string
+	ListPageLinkText  string
+	ListPageNewTab    bool
 	ShowDiscountBadge bool
 }
 

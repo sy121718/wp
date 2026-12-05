@@ -29,16 +29,16 @@ type ItemView struct {
 }
 
 type View struct {
-	Mode          string
-	IsRing        bool
-	IsStory       bool
-	IsTrack       bool
-	IsTree        bool
-	Count         int
-	ActiveIndex   int
-	Autoplay      bool
-	IntervalMs    int
-	Items         []ItemView
+	Mode        string
+	IsRing      bool
+	IsStory     bool
+	IsTrack     bool
+	IsTree      bool
+	Count       int
+	ActiveIndex int
+	Autoplay    bool
+	IntervalMs  int
+	Items       []ItemView
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
