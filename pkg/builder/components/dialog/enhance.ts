@@ -10,6 +10,17 @@ function initDialogs() {
         inEditor = false;
     }
 
+    /** dialogById 先按 id 找，再按 data-modal-id 兜底（外部按钮写的是弹窗 ID，不一定等于元素 id）。 */
+    function dialogById(id: string): HTMLDialogElement | null {
+        var byId = document.getElementById(id);
+        if (byId instanceof HTMLDialogElement) return byId;
+        var all = document.querySelectorAll<HTMLDialogElement>('[data-modal-id]');
+        for (var i = 0; i < all.length; i++) {
+            if (all[i].getAttribute('data-modal-id') === id) return all[i];
+        }
+        return null;
+    }
+
     function popupCapped(key: string, freq: string, days: number): boolean {
         try {
             if (freq === 'session') return window.sessionStorage.getItem(key) === '1';
@@ -127,8 +138,8 @@ function initDialogs() {
             if (!modalOpener) return;
             var id = modalOpener.getAttribute('data-modal-open');
             if (!id) return;
-            var found = document.getElementById(id);
-            if (found instanceof HTMLDialogElement && found.hasAttribute('data-dialog')) {
+            var found = dialogById(id);
+            if (found && found.hasAttribute('data-dialog')) {
                 e.preventDefault();
                 openDialog(found);
             }

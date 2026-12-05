@@ -107,4 +107,9 @@ func TestBottomSheetUsesNativeDialog(t *testing.T) {
 	if !strings.Contains(tpl, "<dialog") || !strings.Contains(tpl, "data-sheet-open=") {
 		t.Fatal("底部抽屉模板缺少原生 <dialog> 或自带触发按钮的打开声明")
 	}
+	// 浏览器测试里内联了同一份定位声明（组件 CSS 带变量，测试拿不到编译实例），
+	// 这里守住源头：一旦改成居中或去掉贴底，浏览器侧那条断言会静默失真。
+	if !strings.Contains(bottomsheetCSS, "margin: auto auto 0") {
+		t.Fatal("底部抽屉应贴底（margin: auto auto 0），不要在 dialog 上居中")
+	}
 }

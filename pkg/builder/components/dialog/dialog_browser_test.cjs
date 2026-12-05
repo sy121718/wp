@@ -1,0 +1,84 @@
+// 对话框的真实浏览器闭环：原生 <dialog> + showModal() 的打开/关闭路径。
+//
+// 静态断言只能证明模板里有 <dialog>，证明不了「点得开、也关得上」——
+// 打开入口分散在三处（组件自带按钮、页面 [data-modal-open]、自动触发），
+// 关闭也有三处（关闭按钮、Esc、点遮罩），任何一处接错都只有真实浏览器能发现。
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+
+const asset = fs.readFileSync(path.join(__dirname, 'assets/enhance.js'), 'utf8');
+
+const HTML = `<!doctype html><meta charset="utf-8">
+<div class="sky-dlg-wrap">
+  <button type="button" class="sky-dlg-trigger" data-dialog-open="#sky-dlg-n1">打开</button>
+  <dialog class="sky-dlg" data-dialog id="sky-dlg-n1" data-modal-id="promo">
+    <div class="sky-dlg-panel" role="dialog" aria-label="提示">
+      <h3 class="sky-dlg-title">提示</h3>
+      <p class="sky-dlg-content">正文</p>
+      <button type="button" class="sky-dlg-close" data-dialog-close>关闭</button>
+    </div>
+  </dialog>
+  <dialog class="sky-dlg" data-dialog id="promo" data-modal-id="promo2"><div class="sky-dlg-panel"></div></dialog>
+  <button type="button" id="outside" data-modal-open="promo2">页面按钮</button>
+  <dialog data-dialog id="auto" data-dialog-autoshow="1"><div class="sky-dlg-panel"></div></dialog>
+</div>`;
+
+test('dialog opens and closes through every declared entry', async (t) => {
+  const browser = await puppeteer.launch({
+    executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
+    headless: true,
+    args: ['--no-sandbox', '--disable-gpu'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent(HTML + '<script>' + asset + '<\/script>');
+  await page.evaluate(() => window.initDialogs());
+
+  // 自动触发：visible=true 的弹窗必须以模态（:modal）打开，不是只设 open 属性。
+  const auto = await page.evaluate(() => {
+    const el = document.getElementById('auto');
+    return { open: el.open, modal: el.matches(':modal') };
+  });
+  assert.deepEqual(auto, { open: true, modal: true }, '自动打开应走 showModal');
+  await page.evaluate(() => document.getElementById('auto').close());
+
+  // 组件自带按钮。
+  await page.click('.sky-dlg-trigger');
+  assert.equal(await page.evaluate(() => document.getElementById('sky-dlg-n1').open), true);
+  assert.equal(await page.evaluate(() => document.getElementById('sky-dlg-n1').matches(':modal')), true);
+
+  // 关闭按钮。
+  await page.click('[data-dialog-close]');
+  assert.equal(await page.evaluate(() => document.getElementById('sky-dlg-n1').open), false);
+
+  // 页面按钮：按 data-modal-id 找到弹窗（外部按钮写的是弹窗 ID，不一定等于元素 id）。
+  await page.click('#outside');
+  assert.equal(await page.evaluate(() => document.getElementById('promo').open), true);
+
+  // Esc：原生 cancel 关闭，并把焦点交回触发按钮。
+  await page.keyboard.press('Escape');
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(await page.evaluate(() => document.getElementById('promo').open), false);
+
+  await page.click('.sky-dlg-trigger');
+  await page.keyboard.press('Escape');
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(await page.evaluate(() => document.getElementById('sky-dlg-n1').open), false);
+  assert.equal(
+    await page.evaluate(() => document.activeElement && document.activeElement.className),
+    'sky-dlg-trigger',
+    'Esc 关闭后焦点应回到触发按钮',
+  );
+
+  // 点遮罩区（dialog 自身 padding 外）关闭。
+  await page.click('.sky-dlg-trigger');
+  const corner = await page.evaluate(() => {
+    const r = document.getElementById('sky-dlg-n1').getBoundingClientRect();
+    return { x: r.x + 2, y: r.y + 2 };
+  });
+  await page.mouse.click(corner.x, corner.y);
+  assert.equal(await page.evaluate(() => document.getElementById('sky-dlg-n1').open), false);
+});

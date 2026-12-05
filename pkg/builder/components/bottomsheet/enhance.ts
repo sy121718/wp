@@ -4,6 +4,17 @@ function initBottomSheets() {
     var sheets = document.querySelectorAll<HTMLDialogElement>('[data-bottom-sheet]');
     if (!sheets.length) return;
 
+    /** sheetById 先按 id 找，再按 data-modal-id 兜底（外部按钮写的是弹窗 ID，不一定等于元素 id）。 */
+    function sheetById(id: string): HTMLDialogElement | null {
+        var byId = document.getElementById(id);
+        if (byId instanceof HTMLDialogElement) return byId;
+        var all = document.querySelectorAll<HTMLDialogElement>('[data-modal-id]');
+        for (var i = 0; i < all.length; i++) {
+            if (all[i].getAttribute('data-modal-id') === id) return all[i];
+        }
+        return null;
+    }
+
     function openSheet(el: HTMLDialogElement): void {
         if (el.open) return;
         if (typeof el.showModal === 'function') {
@@ -50,8 +61,8 @@ function initBottomSheets() {
             if (!modalOpener) return;
             var id = modalOpener.getAttribute('data-modal-open');
             if (!id) return;
-            var found = document.getElementById(id);
-            if (found instanceof HTMLDialogElement && found.hasAttribute('data-bottom-sheet')) {
+            var found = sheetById(id);
+            if (found && found.hasAttribute('data-bottom-sheet')) {
                 e.preventDefault();
                 openSheet(found);
             }
