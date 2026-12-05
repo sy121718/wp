@@ -175,3 +175,119 @@ func TestCollectRootFieldsOnParsedTemplate(t *testing.T) {
 		t.Fatalf("range 块内应计 1 处未校验，实际 %d", skipped)
 	}
 }
+
+// TestCheckPageFieldsKeepsDotOnVariableRange 锁定引擎语义：`{{range _, v := …}}`
+// 带变量时 dot 不变（pkg/view/engine/eval.go 里 `if valVarSlot < 0 { st.context = … }`），
+// 块内 `.字段` 仍按外层数据校验，元素只能通过变量访问。
+func TestCheckPageFieldsKeepsDotOnVariableRange(t *testing.T) {
+	dir, roots := writeFixtureModule(t, map[string]string{
+		"lines.html": "{{ range _, v := .Lines }}{{ .Map }}{{ v.Name }}{{ end }}",
+	})
+	addLinesFixture(t, dir)
+	report, err := checkPageFields(fixtureOptions(dir, roots))
+	if err != nil {
+		t.Fatalf("检查失败: %v", err)
+	}
+	// .Map 只在根 DTO 上（LinesData），元素 Line 上没有：dot 若被换成元素就会误报。
+	if len(report.Warnings) != 0 {
+		t.Fatalf("带变量的 range 不应改写 dot，实际告警：%v", report.Warnings)
+	}
+	if report.CheckedFields != 3 {
+		t.Fatalf("应校验 3 处（.Lines/.Map/v.Name），实际 %d", report.CheckedFields)
+	}
+}
+
+// writeExtraFile 往夹具模块里补一个源文件（用来加 range 用的 DTO 与渲染调用点）。
+func writeExtraFile(t *testing.T, dir, name, content string) {
+	t.Helper()
+	path := filepath.Join(dir, filepath.FromSlash(name))
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatalf("write %s: %v", name, err)
+	}
+}
+
+// addLinesFixture 加一组「range 元素是结构体」的 DTO 与调用点：
+// 覆盖切片元素、映射值域、嵌套 range，以及 `i, v := …` 的循环变量。
+func addLinesFixture(t *testing.T, dir string) {
+	t.Helper()
+	writeExtraFile(t, dir, "page/lines.go", "package page\n\nimport \"fixture/render\"\n\n"+
+		"type Line struct {\n\tName string\n}\n\n"+
+		"type Group struct {\n\tTitle    string\n\tChildren []Line\n}\n\n"+
+		"type LinesData struct {\n\tLines  []Line\n\tGroups []Group\n\tMap    map[string]Line\n\tItems  []any\n\tAny    any\n}\n\n"+
+		"const linesTemplate = \"lines.html\"\n\n"+
+		"func HandleLines(c any) {\n\tvar data LinesData\n\trender.RenderPage(c, linesTemplate, data)\n}\n")
+}
+
+// TestCheckPageFieldsChecksRangeElementFields 覆盖 range 元素类型推断成功方向：
+// 块内字段按元素类型校验并计入「字段校验」，嵌套 range 递归适用，
+// `i, v := …` 的 v 绑定元素类型、映射取值按 value 类型校验。
+func TestCheckPageFieldsChecksRangeElementFields(t *testing.T) {
+	dir, roots := writeFixtureModule(t, map[string]string{
+		"lines.html": "{{ range .Lines }}{{ .Name }}{{ end }}" +
+			"{{ range .Groups }}{{ .Title }}{{ range .Children }}{{ .Name }}{{ end }}{{ end }}" +
+			"{{ range i, v := .Lines }}{{ i }}{{ v.Name }}{{ end }}" +
+			"{{ range .Map }}{{ .Name }}{{ end }}",
+	})
+	addLinesFixture(t, dir)
+	report, err := checkPageFields(fixtureOptions(dir, roots))
+	if err != nil {
+		t.Fatalf("检查失败: %v", err)
+	}
+	if len(report.Warnings) != 0 {
+		t.Fatalf("元素字段都存在，不应告警：%v", report.Warnings)
+	}
+	// 4 个 range 表达式 + 块内 6 处元素字段（.Name/.Title/.Children/.Name/v.Name/.Name）。
+	if report.CheckedFields != 10 {
+		t.Fatalf("应校验 10 处，实际 %d", report.CheckedFields)
+	}
+	if report.SkippedFields != 0 {
+		t.Fatalf("元素类型可推断时不应有未校验，实际 %d", report.SkippedFields)
+	}
+}
+
+// TestCheckPageFieldsFlagsMissingElementField 证明块内字段真的在校验：
+// 元素类型上没有的字段必须报出，且告警指名元素类型（不是根 DTO）。
+func TestCheckPageFieldsFlagsMissingElementField(t *testing.T) {
+	dir, roots := writeFixtureModule(t, map[string]string{
+		"lines.html": "{{ range .Lines }}\n{{ .NoSuchField }}{{ end }}",
+	})
+	addLinesFixture(t, dir)
+	report, err := checkPageFields(fixtureOptions(dir, roots))
+	if err != nil {
+		t.Fatalf("检查失败: %v", err)
+	}
+	if len(report.Warnings) != 1 {
+		t.Fatalf("应报 1 条告警，实际 %d：%v", len(report.Warnings), report.Warnings)
+	}
+	for _, want := range []string{"lines.html:2", "NoSuchField", "page.Line", "Name"} {
+		if !strings.Contains(report.Warnings[0], want) {
+			t.Fatalf("告警缺少 %q：%s", want, report.Warnings[0])
+		}
+	}
+}
+
+// TestCheckPageFieldsDegradesUninferableRangeElement 覆盖推断失败方向：
+// 元素是 any（[]any 与 any 集合）时保持原来「整块计未校验」，既不猜也不告警。
+func TestCheckPageFieldsDegradesUninferableRangeElement(t *testing.T) {
+	dir, roots := writeFixtureModule(t, map[string]string{
+		"lines.html": "{{ range .Items }}{{ .Nope }}{{ end }}" +
+			"{{ range .Any }}{{ .Also }}{{ end }}",
+	})
+	addLinesFixture(t, dir)
+	report, err := checkPageFields(fixtureOptions(dir, roots))
+	if err != nil {
+		t.Fatalf("检查失败: %v", err)
+	}
+	if len(report.Warnings) != 0 {
+		t.Fatalf("推断不出元素类型时不应告警：%v", report.Warnings)
+	}
+	if report.SkippedFields != 2 {
+		t.Fatalf("块内 2 处引用应降级为未校验，实际 %d", report.SkippedFields)
+	}
+	if report.CheckedFields != 2 {
+		t.Fatalf("两个 range 表达式应计 2 处校验，实际 %d", report.CheckedFields)
+	}
+}

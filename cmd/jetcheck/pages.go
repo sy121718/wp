@@ -89,12 +89,15 @@ type pageFieldReport struct {
 	ParseSkipped    int // 模板解析失败，等于没校验
 	UncoveredCalls  int // 有调用点但模板名不是常量、或 data 类型不是结构体
 
-	CheckedFields int // 真正参与校验的顶层字段引用数
-	SkippedFields int // 顶层以外的引用（range 块内）与无法继续推断的链，计未校验
+	CheckedFields int // 真正参与校验的字段引用数（含 range 元素字段）
+	SkippedFields int // 无法校验的字段引用数：类型链断点，或 range 元素类型推断不出来
 
 	Warnings []string
 	// Skipped 是「建立了调用点但没参与校验」的模板与原因，供 -v 打印。
 	Skipped []string
+	// Degraded 是无法校验的字段引用明细（模板:行 .链 + 原因），-v 时打印：
+	// 「未校验」是个数字，回答「剩下的到底是什么」只能靠这份清单。
+	Degraded []string
 }
 
 // pageDataSource 是一个模板名对应的 data 静态类型。
@@ -240,21 +243,38 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 			report.ParseSkipped++
 			continue
 		}
-		refs, skipped := collectRootFields(tpl.Root)
-		report.SkippedFields += skipped
 		src := sources[path]
-		available := strings.Join(sortedKeys(viewKeySet(src.Named)), ", ")
+		refs, orphans := collectFields(tpl.Root, dotState{known: true, typ: src.Named})
+		report.SkippedFields += len(orphans)
+		for _, orphan := range orphans {
+			report.Degraded = append(report.Degraded,
+				fmt.Sprintf("%s:%d .%s（dot 不可推断）", rel, orphan.Line, strings.Join(orphan.Ident, ".")))
+		}
 		reported := map[string]struct{}{}
 		for _, ref := range refs {
+			dot := ref.Dot
+			if dot == nil {
+				// 没有根类型的入口：按渲染根 DTO 校验（历史口径）。
+				dot = src.Named
+			}
+			named, ok := asNamedStruct(dot)
+			if !ok {
+				// range 元素类型是标量/接口/映射值域：链断在这里，计未校验而不是缺陷。
+				report.SkippedFields++
+				report.Degraded = append(report.Degraded, fmt.Sprintf("%s:%d .%s（dot 类型 %s 不是结构体）",
+					rel, ref.Line, strings.Join(ref.Ident, "."), types.TypeString(dot, nil)))
+				continue
+			}
 			report.CheckedFields++
-			missing := missingFieldPath(src.Named, ref.Ident)
+			missing := missingFieldPath(named, ref.Ident)
 			if missing == "" {
 				continue
 			}
+			available := strings.Join(sortedKeys(viewKeySet(named)), ", ")
 			// 同一行的同一字段重复出现只报一次：告警是给人读的，不是引用计数。
 			line := fmt.Sprintf(
 				"%s:%d: 页面模板引用了 %s 上不存在的字段 .%s（可用字段：%s）",
-				rel, ref.Line, src.Type, missing, available,
+				rel, ref.Line, typeDisplay(named), missing, available,
 			)
 			if _, dup := reported[line]; dup {
 				continue
@@ -332,6 +352,12 @@ func dataStructType(info *types.Info, index int, call *ast.CallExpr) (*types.Nam
 // 这正是「拿不到类型就跳过、不要猜」的落点。
 func asNamedStruct(t types.Type) (*types.Named, bool) {
 	for {
+		// contract 层大量使用 `type X = dto.X` 别名：go/types 用 *types.Alias 表示，
+		// 不先展开就会把别名当成「不是结构体」，整块数据被误判为不可校验。
+		if alias, ok := t.(*types.Alias); ok {
+			t = types.Unalias(alias)
+			continue
+		}
 		ptr, ok := t.(*types.Pointer)
 		if !ok {
 			break
@@ -485,6 +511,11 @@ func missingFieldPath(root *types.Named, idents []string) string {
 		}
 		fieldType, ok := lookupViewKey(cur, name)
 		if !ok {
+			// 模板可以调用值上的方法（`row.CompletedAt.Format("2006-01-02")`）：方法名不是
+			// 字段，但完全合法。方法之后无法静态继续，整链按「已校验」处理，不猜。
+			if methodExists(cur, name) {
+				return ""
+			}
 			return strings.Join(idents[i:], ".")
 		}
 		if i == len(idents)-1 {
@@ -495,25 +526,220 @@ func missingFieldPath(root *types.Named, idents []string) string {
 	return ""
 }
 
-// fieldRef 是一条顶层字段引用；Ident 保留整条链（`.A.B` → ["A","B"]）。
+// methodExists 判断该类型上是否有同名方法（含指针方法集）。
+//
+// MapOf 展开的是渲染根，键只有字段；但字段值本身是原始值，模板在值上调用方法是合法的，
+// 因此链上任何一跳命中方法都算合法终点。
+func methodExists(t types.Type, name string) bool {
+	if t == nil || name == "" {
+		return false
+	}
+	obj, _, _ := types.LookupFieldOrMethod(t, true, nil, name)
+	_, isFunc := obj.(*types.Func)
+	return isFunc
+}
+
+// fieldRef 是一条字段引用；Ident 保留整条链（`.A.B` → ["A","B"]）。
+//
+// Dot 是该引用所处的 dot 静态类型：顶层引用是渲染根的 DTO，`{{range}}` 块体里是
+// 推断出来的元素类型。Dot 为 nil 表示走查时拿不到类型（collectRootFields 这个旧入口），
+// 校验阶段按渲染根 DTO 处理。
 type fieldRef struct {
 	Ident []string
 	Line  int
+	Dot   types.Type
+}
+
+// dotState 是走查时的作用域：当前 dot 能否校验、类型是什么、range 循环变量绑定了什么。
+//
+// known=false 表示 dot 已经离开渲染根、且元素类型推断不出来（any / 接口 / 泛型参数 /
+// 类型链断点）：块体内引用整体降级为未校验，不猜。typ 只在 known 为真时有意义：
+// 没有根类型的入口 known 为真而 typ 为 nil。
+type dotState struct {
+	known bool
+	typ   types.Type
+	vars  map[string]types.Type
+}
+
+// withoutDot 返回「dot 已不可校验、但循环变量仍然有效」的作用域。
+func (s dotState) withoutDot() dotState {
+	return dotState{vars: s.vars}
+}
+
+// chainType 从给定 dot 类型出发逐跳查字段，返回链尾类型。
+//
+// 任何一跳不是结构体、或键不存在都返回 false：这正是「拿不到类型就跳过、不要猜」。
+func chainType(dot types.Type, idents []string) (types.Type, bool) {
+	if dot == nil || len(idents) == 0 {
+		return nil, false
+	}
+	cur := dot
+	for _, name := range idents {
+		if name == "" {
+			return nil, false
+		}
+		fieldType, ok := lookupViewKey(cur, name)
+		if !ok {
+			return nil, false
+		}
+		cur = fieldType
+	}
+	return cur, true
+}
+
+// rangeElemType 由集合类型推断 range 的元素类型：切片/数组/通道取元素，映射取值。
+//
+// 接口（含 any）、泛型参数、标量与类型链断点一律返回 false，调用方保持原有降级语义。
+func rangeElemType(t types.Type) (types.Type, bool) {
+	if t == nil {
+		return nil, false
+	}
+	for {
+		ptr, ok := t.(*types.Pointer)
+		if !ok {
+			break
+		}
+		t = ptr.Elem()
+	}
+	switch u := t.Underlying().(type) {
+	case *types.Slice:
+		return u.Elem(), true
+	case *types.Array:
+		return u.Elem(), true
+	case *types.Chan:
+		return u.Elem(), true
+	case *types.Map:
+		// 映射取值：块体 dot 是 value；key 只能通过两个循环变量的第一个拿到。
+		return u.Elem(), true
+	}
+	return nil, false
+}
+
+// rangeCollection 解出 range 被遍历的值表达式：(起点 dot 类型, 字段链, 是否解出)。
+//
+// 只认两种形状：`{{range .Items}}`（链从当前 dot 起）与 `{{range v.Children}}`
+// （链从已推断出的循环变量起）。函数调用、管道、下标表达式都不猜。
+func (s dotState) rangeCollection(expr jet.Expression) (types.Type, []string, bool) {
+	switch e := expr.(type) {
+	case *jet.FieldNode:
+		if e == nil || len(e.Ident) == 0 || !s.known || s.typ == nil {
+			return nil, nil, false
+		}
+		return s.typ, e.Ident, true
+	case *jet.ChainNode:
+		if e == nil || len(e.Field) == 0 {
+			return nil, nil, false
+		}
+		id, ok := e.Node.(*jet.IdentifierNode)
+		if !ok || id == nil {
+			return nil, nil, false
+		}
+		bound, ok := s.vars[id.Ident]
+		if !ok || bound == nil {
+			return nil, nil, false
+		}
+		return bound, e.Field, true
+	}
+	return nil, nil, false
+}
+
+// rangeVars 计算 `{{range i, v := …}}` 声明的循环变量类型。
+//
+// 与引擎执行期一致：两个变量时第一个是键/索引（切片/数组/通道是 int，映射是键类型），
+// 第二个是元素；只有一个变量时它绑定元素。键不是 DTO，键链上的引用自然降级。
+func rangeVars(set *jet.SetNode, collType, elem types.Type) map[string]types.Type {
+	if set == nil || len(set.Left) == 0 || elem == nil {
+		return nil
+	}
+	out := make(map[string]types.Type, len(set.Left))
+	if len(set.Left) == 1 {
+		if name := varName(set.Left[0]); name != "" {
+			out[name] = elem
+		}
+		return out
+	}
+	if key := rangeKeyType(collType); key != nil {
+		if name := varName(set.Left[0]); name != "" {
+			out[name] = key
+		}
+	}
+	if name := varName(set.Left[1]); name != "" {
+		out[name] = elem
+	}
+	return out
+}
+
+// varName 取赋值左侧的变量名；不是普通标识符时返回空串（该槽位放弃推断）。
+func varName(e jet.Expression) string {
+	if id, ok := e.(*jet.IdentifierNode); ok && id != nil {
+		return id.Ident
+	}
+	return ""
+}
+
+// rangeKeyType 给切片/数组/通道的索引类型（int）与映射的键类型；不认识返回 nil。
+func rangeKeyType(t types.Type) types.Type {
+	for {
+		ptr, ok := t.(*types.Pointer)
+		if !ok {
+			break
+		}
+		t = ptr.Elem()
+	}
+	if t == nil {
+		return nil
+	}
+	switch u := t.Underlying().(type) {
+	case *types.Slice:
+		return types.Typ[types.Int]
+	case *types.Array:
+		return types.Typ[types.Int]
+	case *types.Chan:
+		return types.Typ[types.Int]
+	case *types.Map:
+		return u.Key()
+	}
+	return nil
+}
+
+// mergeVars 把本次 range 声明的变量叠到外层作用域上。
+//
+// 块体是新的词法层：变量只对块体有效，不向外层泄漏。
+func mergeVars(base, extra map[string]types.Type) map[string]types.Type {
+	if len(extra) == 0 {
+		return base
+	}
+	out := make(map[string]types.Type, len(base)+len(extra))
+	for name, t := range base {
+		out[name] = t
+	}
+	for name, t := range extra {
+		out[name] = t
+	}
+	return out
 }
 
 // collectRootFields 收集 dot 仍是渲染根的字段引用，返回（引用表, 未校验条数）。
 //
-// 引擎的 AST 决定了作用域规则：{{if}} 不改变 dot，{{range}} 的块体把 dot 换成
-// 元素，{{range}} 的 {{else}} 分支 dot 不变。所以只有 range 块体需要降级为
-// 「未校验」，不是简单按缩进或按关键字一刀切。
+// 这是「没有根类型」的入口：range 块体一律降级为未校验（与历史口径一致），供不关心
+// 类型的调用方使用；检查器本身走 collectFields 并带上根 DTO 类型。
 func collectRootFields(root *jet.ListNode) ([]fieldRef, int) {
-	var refs []fieldRef
-	skipped := 0
-	walkTemplateNode(root, true, &refs, &skipped)
-	return refs, skipped
+	refs, orphans := collectFields(root, dotState{known: true})
+	return refs, len(orphans)
 }
 
-func walkTemplateNode(node jet.Node, rootDot bool, refs *[]fieldRef, skipped *int) {
+// collectFields 按作用域走查模板，收集字段引用并统计无法校验的条数。
+//
+// 引擎的 AST 决定了作用域规则：{{if}} 不改变 dot，{{range}} 的块体把 dot 换成元素，
+// {{range}} 的 {{else}} 分支 dot 不变。所以 range 块体只有在元素类型推断出来时
+// 才能按元素类型校验，否则整块降级为未校验。
+func collectFields(root *jet.ListNode, scope dotState) ([]fieldRef, []fieldRef) {
+	var refs, orphans []fieldRef
+	walkTemplateNode(root, scope, &refs, &orphans)
+	return refs, orphans
+}
+
+func walkTemplateNode(node jet.Node, scope dotState, refs, orphans *[]fieldRef) {
 	switch n := node.(type) {
 	case nil:
 		return
@@ -524,17 +750,17 @@ func walkTemplateNode(node jet.Node, rootDot bool, refs *[]fieldRef, skipped *in
 			return
 		}
 		for _, child := range n.Nodes {
-			walkTemplateNode(child, rootDot, refs, skipped)
+			walkTemplateNode(child, scope, refs, orphans)
 		}
 	case *jet.ActionNode:
 		if n == nil {
 			return
 		}
-		walkTemplateNode(n.Pipe, rootDot, refs, skipped)
+		walkTemplateNode(n.Pipe, scope, refs, orphans)
 		// `{{ x := .Field }}` 的右值挂在 Set 上，不是 Pipe；漏掉它会少校验一大片。
 		if n.Set != nil {
 			for _, expr := range n.Set.Right {
-				walkTemplateNode(expr, rootDot, refs, skipped)
+				walkTemplateNode(expr, scope, refs, orphans)
 			}
 		}
 	case *jet.PipeNode:
@@ -542,53 +768,105 @@ func walkTemplateNode(node jet.Node, rootDot bool, refs *[]fieldRef, skipped *in
 			return
 		}
 		for _, cmd := range n.Cmds {
-			walkTemplateNode(cmd, rootDot, refs, skipped)
+			walkTemplateNode(cmd, scope, refs, orphans)
 		}
 	case *jet.CommandNode:
 		if n == nil {
 			return
 		}
-		walkTemplateNode(n.BaseExpr, rootDot, refs, skipped)
+		walkTemplateNode(n.BaseExpr, scope, refs, orphans)
 		for _, expr := range n.Exprs {
-			walkTemplateNode(expr, rootDot, refs, skipped)
+			walkTemplateNode(expr, scope, refs, orphans)
 		}
 	case *jet.FieldNode:
 		if n == nil || len(n.Ident) == 0 || n.Ident[0] == "" {
 			return
 		}
-		if !rootDot {
-			*skipped++
+		if !scope.known {
+			// dot 已离开渲染根且元素类型推断不出来：记为未校验，不当作缺陷。
+			*orphans = append(*orphans, fieldRef{Ident: n.Ident, Line: n.Line})
 			return
 		}
-		*refs = append(*refs, fieldRef{Ident: n.Ident, Line: n.Line})
+		*refs = append(*refs, fieldRef{Ident: n.Ident, Line: n.Line, Dot: scope.typ})
+	case *jet.ChainNode:
+		if n == nil || len(n.Field) == 0 {
+			return
+		}
+		// `v.Name`：以循环变量为起点的链，变量类型推断出来才参与校验；
+		// 其余起点（函数调用结果、下标表达式、未绑定变量）沿用旧行为不下探。
+		id, ok := n.Node.(*jet.IdentifierNode)
+		if !ok || id == nil {
+			return
+		}
+		bound, ok := scope.vars[id.Ident]
+		if !ok || bound == nil {
+			return
+		}
+		// 变量类型不是结构体（any / 标量 / 映射值域）时无可校验，沿用旧行为不计：
+		// 变量链不是「块内 dot 字段」，把它算进未校验只会虚增数字。
+		if _, ok := asNamedStruct(bound); !ok {
+			return
+		}
+		*refs = append(*refs, fieldRef{Ident: n.Field, Line: n.Line, Dot: bound})
 	case *jet.IfNode:
 		if n == nil {
 			return
 		}
 		// if 的表达式与两个分支都在原 dot 下求值。
-		walkTemplateNode(n.Expression, rootDot, refs, skipped)
+		walkTemplateNode(n.Expression, scope, refs, orphans)
 		if n.Set != nil {
 			for _, expr := range n.Set.Right {
-				walkTemplateNode(expr, rootDot, refs, skipped)
+				walkTemplateNode(expr, scope, refs, orphans)
 			}
 		}
-		walkTemplateNode(n.List, rootDot, refs, skipped)
-		walkTemplateNode(n.ElseList, rootDot, refs, skipped)
+		walkTemplateNode(n.List, scope, refs, orphans)
+		walkTemplateNode(n.ElseList, scope, refs, orphans)
 	case *jet.RangeNode:
 		if n == nil {
 			return
 		}
 		// 被遍历的表达式本身仍在当前 dot 下求值。
-		walkTemplateNode(n.Expression, rootDot, refs, skipped)
+		walkTemplateNode(n.Expression, scope, refs, orphans)
+		collection := n.Expression
 		if n.Set != nil {
 			for _, expr := range n.Set.Right {
-				walkTemplateNode(expr, rootDot, refs, skipped)
+				walkTemplateNode(expr, scope, refs, orphans)
+			}
+			// `{{range i, v := .Items}}` 的被遍历值挂在 Set.Right 上。
+			collection = nil
+			if len(n.Set.Right) == 1 {
+				collection = n.Set.Right[0]
 			}
 		}
-		// 块体里 dot 变成元素：本轮不做元素类型推断，整块降级为未校验。
-		walkTemplateNode(n.List, false, refs, skipped)
+		// 元素类型推断（成功与否决定块体能否校验）。
+		var collType, elem types.Type
+		elemOK := false
+		if base, path, ok := scope.rangeCollection(collection); ok {
+			if ct, ok := chainType(base, path); ok {
+				collType = ct
+				elem, elemOK = rangeElemType(ct)
+			}
+		}
+		// 引擎语义：只有「无变量的 range」才把 dot 换成元素；带变量时 dot 不变，
+		// 元素只能通过变量访问 —— pkg/view/engine/eval.go 的
+		// `if valVarSlot < 0 { st.context = rangeValue }`。
+		var body dotState
+		switch {
+		case n.Set != nil && len(n.Set.Left) > 0:
+			body = dotState{known: scope.known, typ: scope.typ, vars: scope.vars}
+			if elemOK {
+				body.vars = mergeVars(scope.vars, rangeVars(n.Set, collType, elem))
+			}
+		default:
+			// 无变量：元素类型推断成功则按元素类型校验，否则保持原有降级语义。
+			body = dotState{vars: scope.vars}
+			if elemOK {
+				body.known, body.typ = true, elem
+			}
+		}
+		walkTemplateNode(n.List, body, refs, orphans)
 		// {{else}} 分支的 dot 保持不变。
-		walkTemplateNode(n.ElseList, rootDot, refs, skipped)
+		walkTemplateNode(n.ElseList, scope, refs, orphans)
 	case *jet.BlockNode:
 		if n == nil {
 			return
@@ -597,11 +875,14 @@ func walkTemplateNode(node jet.Node, rootDot bool, refs *[]fieldRef, skipped *in
 		// 页面体不在 Root 上，而在 BlockNode.List 里，不下探等于整页没查。
 		// 只有「无参数、无自定义 dot 表达式」的块才沿用当前 dot；
 		// 带参数的块由 {{yield}} 传值，dot 是什么静态看不到，降级为未校验。
-		sameDot := rootDot && n.Expression == nil &&
-			(n.Parameters == nil || len(n.Parameters.List) == 0)
-		walkTemplateNode(n.List, sameDot, refs, skipped)
+		sameDot := scope
+		if !(scope.known && n.Expression == nil &&
+			(n.Parameters == nil || len(n.Parameters.List) == 0)) {
+			sameDot = scope.withoutDot()
+		}
+		walkTemplateNode(n.List, sameDot, refs, orphans)
 		// Content 是 {{yield}} 传进来的片段，用调用方（当前）的 dot 渲染。
-		walkTemplateNode(n.Content, rootDot, refs, skipped)
+		walkTemplateNode(n.Content, scope, refs, orphans)
 	default:
 		// 其余节点（try/catch、内建表达式等）本轮不下探：少报好过误报。
 	}
@@ -651,6 +932,9 @@ func reportPageFields(opt pageCheckOptions) {
 		fmt.Println(warning)
 	}
 	if opt.Verbose {
+		for _, degraded := range report.Degraded {
+			fmt.Fprintf(os.Stderr, "jetcheck: 未校验 %s\n", degraded)
+		}
 		for _, skipped := range report.Skipped {
 			fmt.Fprintf(os.Stderr, "jetcheck: 未覆盖 %s\n", skipped)
 		}
@@ -659,7 +943,8 @@ func reportPageFields(opt pageCheckOptions) {
 		"jetcheck: 页面字段：%d 个渲染调用点，%d 个模板建立映射"+
 			"（%d 个因类型冲突跳过，%d 个因另有 map 出口跳过），"+
 			"%d 个调用点未能归属（模板名非常量 / 模板文件解析不到），"+
-			"顶层字段校验 %d 处，未校验 %d 处（range 块内或类型链断点），"+
+			"字段校验 %d 处（含 range 元素字段），"+
+			"未校验 %d 处（类型链断点或无法推断的元素类型），"+
 			"%d 个模板解析失败未校验，告警 %d 条\n",
 		report.CallSites, report.MappedTemplates, report.Conflicts, report.Unreliable,
 		report.UncoveredCalls, report.CheckedFields, report.SkippedFields, report.ParseSkipped, len(report.Warnings))
