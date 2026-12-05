@@ -118,3 +118,24 @@ T54-B 至此**全部完成**（六步全 DONE）。
 两条**既有红**（非本批引入，均在开跑前保护名单内，未改动）：
 - `pkg/builder/TestComponentTokenFallbackConsistency`：`pricingtoggle.css` / `table.css` / `timeline.css` 令牌兜底不一致（前两者在保护名单），`video.css` 有未登记令牌；
 - `pkg/builder/TestCheckoutFormCompilesEverySelectableFieldName`：结算表单多出 `cancelUrl/paymentMethod/paymentSession/paymentToken` 四个字段（payment 模块在保护名单）。
+
+## 第 2 批 · T55-A（确定性缓存与并行编译）
+
+| 项目 | 状态 | Commit | 说明 |
+|---|---|---|---|
+| T55-A | DONE | `23821ec69` | `core.CSSMark`/`RulesSince`/`AddRule` 与 `FeatureSet` 顺序日志实现完整副作用封存；`CachePolicy`/`Cacheable` 显式声明（heading/text/divider/spacer/badge）；`nodecache.go` 节点级产物缓存 + 五种 usage 事实转发；`batch.go` 并行编译（`task.Map`，保序、单页失败不中断、进度可选）；五态字节级等价测试（关/冷/热/并发1/并发8）+ 键隔离 + 批量等价 |
+| T55-A 基准 | DONE | 同上 | 单页四组件 200x：`2.373ms/1.323MB/15944 allocs` → 热缓存 `2.324ms/1.316MB/15888 allocs`（-2.1%）。CPU profile 显示热点在 CSS 解析/校验链而非模板执行，收益有限，按「先正确性后速度」只记录真实基线 |
+
+## 第 2 批 · T55-B（组件原生瘦身 + jetcheck 接入）
+
+| 项目 | 状态 | Commit | 说明 |
+|---|---|---|---|
+| 弹窗改原生 dialog | DONE | `4b69a63ba` | `details/summary` + 自绘遮罩 span + 手写 Esc + z-index 79/80 → `<dialog>` + `showModal()`；触发按钮外移（关闭态 dialog display:none）；遮罩改 `::backdrop`；居中交 `margin:auto`+`inset`；关闭走 `close()`，Esc 由原生 `cancel` 接管并回焦 |
+| 底部弹出改原生 dialog | DONE | `cb0c6afb3` | 同构改造，面板 `margin: auto auto 0` 贴底，滑入动效从 sheet 移到 `dialog[open]` |
+| 弹窗浏览器闭环 | DONE | `050b74007` | dialog/bottomsheet 各一套 puppeteer 测试（缺 node/chrome/puppeteer 则 skip，`GOWP_EDITOR_BROWSER=1` 时失败）；修出一处真实缺陷：`[data-modal-open]` 原来只按 id 查找，外部按钮写的是 `data-modal-id`，两者不一定相等 → 加兜底匹配 |
+| 原生形态基线 | DONE | `07799f2e1` | 四条判据固化：accordion `<details name>` 互斥、`container-type: inline-size` + `@container`、`view()` 滚动驱动、弹窗模板无 details/手写遮罩 |
+| jetcheck 接入门禁 | DONE | 第 1 批 | `scripts/check-jetcheck.sh` 已进 `check-all.sh`；组件目录 0 问题，`internal/templates` 16 条占位符漂移走台账（只减不增） |
+
+T55-B 验收：`go build ./...`、`architecture` 64.4s、`check-jetcheck`/`check-assets-fresh`(295)/`check-htmx-api`(486)/`check-write-attributes`(486)/`check-component-colors`(83 CSS)/`check-empty-state-table-head`/`check-js-controls`(49 文件 287 用例) 全绿。
+
+两项既有红（非本批引入，均在保护名单内）：`TestComponentTokenFallbackConsistency`、`TestCheckoutFormCompilesEverySelectableFieldName`。
