@@ -125,7 +125,7 @@
                 <td data-label="{{t("invMoveColTime", "时间")}}">{{formatTime(m.CreatedAt)}}</td>
                 <td data-label="{{t("moveColItem", "货品")}}">
                     <div class="cell-stack">
-                        {{if m.StockImageURL}}<img class="cell-thumb" src="{{m.StockImageURL}}" alt="" loading="lazy">{{end}}
+                        {{if m.StockImageURL}}<img class="cell-thumb" src="{{ safeURL((m.StockImageURL)) }}" alt="" loading="lazy">{{end}}
                         <span class="cell-title">{{m.StockName}}</span>
                         <code>{{m.SKUCode}}</code>
                         {* 单价是变动时刻的成本留痕：空串 = 当时尚未核算（与 0 元严格区分）。 *}

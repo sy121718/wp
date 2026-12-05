@@ -41,7 +41,7 @@
 
     {{if selectedProject}}
     {{yield listFilterOpen()}}
-            <form method="get" action="{{base}}" class="filter-fields">
+            <form method="get" action="{{ safeURL((base)) }}" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
                     <label for="coupons-filter-status">{{t("cpnColStatus", "状态")}}</label>
@@ -65,7 +65,7 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{t("cpnFilterSubmit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("cpnFilterReset", "重置")}}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{t("cpnFilterReset", "重置")}}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
@@ -73,7 +73,7 @@
 
     {{yield listCardOpen(title=listTitle)}}
         {{if len(.Projects) > 1}}
-        <form class="page-context" method="get" action="{{base}}">
+        <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="coupons-project">{{t("uiFieldProject", "站点工程")}}</label>
             <select class="form-select" id="coupons-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
@@ -83,7 +83,7 @@
         </form>
         {{end}}
         {{if selectedProject}}{{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="/admin/coupons/new?project={{selectedProject}}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</a>
+        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/coupons/new?project=%s", (selectedProject))) }}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</a>
         {{end}}{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -149,10 +149,10 @@
                 <a class="btn btn-primary" href="/admin/pages">{{t("cpnNoProjLink", "页面管理")}}</a>
                 {{else}}
                 {{if canCreate}}
-                <a class="btn btn-primary" href="/admin/coupons/new?project={{selectedProject}}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</a>
+                <a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/coupons/new?project=%s", (selectedProject))) }}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</a>
                 {{end}}
                 {{if .FilterKeyword != "" || .FilterStatus != ""}}
-                <a class="btn btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("cpnFilterClear", "清掉筛选")}}</a>
+                <a class="btn btn-ghost" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{t("cpnFilterClear", "清掉筛选")}}</a>
                 {{end}}
                 {{end}}
             </div>
@@ -164,7 +164,7 @@
             <tr>
                 <td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
                 <td data-label="{{t("cpnColCode", "券码")}}"><code>{{cp.Code}}</code></td>
-                <td data-label="{{t("cpnColName", "名称")}}">{{if canUpdate}}<a class="row-title-link" href="/admin/coupons/edit?{{listQuery}}&id={{cp.ID}}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</a>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
+                <td data-label="{{t("cpnColName", "名称")}}">{{if canUpdate}}<a class="row-title-link" href="{{ safeURL(sprintf("/admin/coupons/edit?%s&id=%s", (listQuery), (cp.ID))) }}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</a>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
                 {* 折扣口径：按比例显示「减 20%」，固定金额显示「减 20.00 元」——
                    口径值来自 dto（percent / fixed），文案与数字都在这里拼。 *}
                 <td data-label="{{t("cpnColDiscount", "折扣")}}">{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</td>
@@ -179,9 +179,9 @@
                 <td data-label="{{t("cpnColRemark", "备注")}}">{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</td>
                 <td class="col-actions" data-label="{{t("cpnColActions", "操作")}}">
                     {{if canUpdate}}
-                    <a class="btn btn-sm" href="/admin/coupons/edit?{{listQuery}}&id={{cp.ID}}">{{t("cpnActionEdit", "修改")}}</a>
+                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/coupons/edit?%s&id=%s", (listQuery), (cp.ID))) }}">{{t("cpnActionEdit", "修改")}}</a>
                     {{end}}
-                    <a class="btn btn-sm btn-ghost" href="/admin/coupons/detail?{{listQuery}}&id={{cp.ID}}">{{t("cpnRedemptions", "核销记录")}}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/coupons/detail?%s&id=%s", (listQuery), (cp.ID))) }}">{{t("cpnRedemptions", "核销记录")}}</a>
                     {* 停用 / 启用走同一个更新接口：表单把券的全部可改字段回送一遍 ——
                        服务端是整体更新，漏送的字段会被写成零值（把门槛悄悄清零）。
                        表单在表格外用 form="<id>" 关联，避免行内嵌套 form。 *}

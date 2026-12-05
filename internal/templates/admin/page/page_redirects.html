@@ -36,7 +36,7 @@
             </select>
         </form>
         {{end}}
-        <a class="btn btn-sm btn-primary" href="/admin/page-redirects/new?project={{selectedProject}}">＋ {{t("redirCreateSend", "新增重定向")}}</a>
+        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/page-redirects/new?project=%s", (selectedProject))) }}">＋ {{t("redirCreateSend", "新增重定向")}}</a>
         <a class="btn btn-sm btn-ghost" href="/admin/pages">{{t("redirBack", "返回后台")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -55,7 +55,7 @@
         <p class="badge badge-danger">{{t("redirLoopNotice", "有重定向处在环里（互相指向），访客会撞上「重定向次数过多」：请删除或修正其中一条。")}}</p>
         {{end}}
 
-        <form method="post" action="/admin/page-redirects/bulk-delete?project={{selectedProject}}"
+        <form method="post" action="{{ safeURL(sprintf("/admin/page-redirects/bulk-delete?project=%s", (selectedProject))) }}"
               data-confirm="{{t("redirBulkDelAsk", "删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。")}}" data-confirm-danger>
             <input type="hidden" name="csrf_token" value="{{csrfToken}}">
             <input type="hidden" name="project" value="{{selectedProject}}">
@@ -83,7 +83,7 @@
                     {{yield emptyStateOpen()}}
                         <p class="empty-title">{{t("redirEmptyTitle", "还没有重定向")}}</p>
                         <div class="empty-actions">
-                            <a class="btn btn-primary" href="/admin/page-redirects/new?project={{selectedProject}}">＋ {{t("redirCreateSend", "新增重定向")}}</a>
+                            <a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/page-redirects/new?project=%s", (selectedProject))) }}">＋ {{t("redirCreateSend", "新增重定向")}}</a>
                             <a class="btn" href="/admin/pages">{{t("redirNilAction", "去页面管理改 URL")}}</a>
                         </div>
                     {{yield emptyStateClose()}}
@@ -97,7 +97,7 @@
                     <td><code>{{it.SourcePath}}</code></td>
                     <td>
                         {{if it.Effective}}
-                        <a href="/site{{it.TargetPath}}" target="_blank" rel="noopener"><code>{{it.TargetPath}}</code></a>
+                        <a href="{{ safeURL(sprintf("/site%s", (it.TargetPath))) }}" target="_blank" rel="noopener"><code>{{it.TargetPath}}</code></a>
                         {{if it.MultiHop}}
                         {{yield badgeOpen(tone="warning")}}{{t("redirMultihop", "多跳")}} → <code>{{it.FinalPath}}</code>{{yield badgeClose()}}
                         {{end}}
@@ -141,14 +141,14 @@
 
     {* 行内表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。 *}
     {{range i, it := items}}
-    <form id="redirect-del-{{i}}" class="hidden-form" method="post" action="/api/page/redirect/delete?project={{selectedProject}}"
+    <form id="redirect-del-{{i}}" class="hidden-form" method="post" action="{{ safeURL(sprintf("/api/page/redirect/delete?project=%s", (selectedProject))) }}"
           data-confirm="{{t("MsgDelConfirm", "删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。")}}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrfToken}}">
         <input type="hidden" name="project" value="{{selectedProject}}">
         <input type="hidden" name="path" value="{{it.SourcePath}}">
     </form>
     {{if it.MultiHop}}
-    <form id="redirect-merge-{{i}}" class="hidden-form" method="post" action="/api/page/redirect/merge?project={{selectedProject}}">
+    <form id="redirect-merge-{{i}}" class="hidden-form" method="post" action="{{ safeURL(sprintf("/api/page/redirect/merge?project=%s", (selectedProject))) }}">
         <input type="hidden" name="csrf_token" value="{{csrfToken}}">
         <input type="hidden" name="project" value="{{selectedProject}}">
         <input type="hidden" name="path" value="{{it.SourcePath}}">

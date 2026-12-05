@@ -51,14 +51,14 @@
             </div>
             <div class="filter-actions">
                 <button type="submit" class="btn">{{ t("uiFilterSubmit", "筛选") }}</button>
-                <a class="btn btn-ghost" href="/admin/membership/assignments?project={{selectedProject}}">{{ t("uiFilterReset", "重置") }}</a>
+                <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/membership/assignments?project=%s", (selectedProject))) }}">{{ t("uiFilterReset", "重置") }}</a>
             </div>
         </form>
     {{yield listFilterClose()}}
 
     {* ===== 列表 ===== *}
     {{yield listCardOpen(title=listTitle)}}
-        <a class="btn btn-sm btn-ghost" href="/admin/membership?project={{selectedProject}}">{{ t("mbrLinkTiers", "等级与权益") }}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/membership?project=%s", (selectedProject))) }}">{{ t("mbrLinkTiers", "等级与权益") }}</a>
         {{if isset(.Buttons["membership.assign_set"])}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-assign-set" data-drawer-title="{{ t("mbrAsnSetTitle", "手工指定等级") }}">＋ {{ t("mbrAsnSetTitle", "手工指定等级") }}</button>
         {{end}}

@@ -27,4 +27,4 @@
 
 {{block customerRfmSegmentTab(tab, tr)}}{{tone := "mute"}}{{if tab.Key == "vip"}}{{tone = "ok"}}{{else if tab.Key == "potential"}}{{tone = "info"}}{{end}}{{yield customerTabAnchor(tab=tab, tone=tone)}}{{end}}
 
-{{block customerTabAnchor(tab, tone)}}<a class="badge badge-{{tone}}" href="{{tab.URL}}"{{if tab.Active}} aria-current="true"{{end}}>{{if tab.Active}}<strong>✓ {{t(tab.LabelKey, tab.Label)}}</strong>{{else}}{{t(tab.LabelKey, tab.Label)}}{{end}} {{tab.Count}}</a>{{end}}
+{{block customerTabAnchor(tab, tone)}}<a class="badge badge-{{tone}}" href="{{ safeURL((tab.URL)) }}"{{if tab.Active}} aria-current="true"{{end}}>{{if tab.Active}}<strong>✓ {{t(tab.LabelKey, tab.Label)}}</strong>{{else}}{{t(tab.LabelKey, tab.Label)}}{{end}} {{tab.Count}}</a>{{end}}

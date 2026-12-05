@@ -14,7 +14,7 @@
             {{include "../partials/page_title.html" map("title", formTitle)}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 

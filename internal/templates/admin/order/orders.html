@@ -45,11 +45,11 @@
                 {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
                 {* 点了状态徽章要保留同一条正交轴上的履约筛选：两条轴各自独立，
                    互相覆盖的话运营点两下就回到「只剩一条筛选」的错觉。 *}
-                <a class="badge badge-{{enumTone("orderStatus", sv)}}{{if sv == .FilterStatus && !.FilterSales}} is-active{{end}}" href="{{base}}?{{listQuery}}&status={{sv}}&fulfillment={{.FilterFulfillment}}" {{if sv == .FilterStatus && !.FilterSales}}aria-current="page"{{end}}>{{if sv == .FilterStatus && !.FilterSales}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else}}{{statusLabel(sv)}}{{end}} {{cnt}}</a>
+                <a class="badge badge-{{enumTone("orderStatus", sv)}}{{if sv == .FilterStatus && !.FilterSales}} is-active{{end}}" href="{{ safeURL(sprintf("%s?%s&status=%s&fulfillment=%s", (base), (listQuery), (sv), (.FilterFulfillment))) }}" {{if sv == .FilterStatus && !.FilterSales}}aria-current="page"{{end}}>{{if sv == .FilterStatus && !.FilterSales}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else}}{{statusLabel(sv)}}{{end}} {{cnt}}</a>
                 {{if sv == ""}}
                 {* 已成交口径：与销售概览同一组状态（已付款 / 已发货 / 已完成）。
                    点它进入概览默认口径；点任一具体状态则清掉这层口径。 *}
-                <a class="badge badge-success{{if .FilterSales}} is-active{{end}}" href="{{base}}?{{listQuery}}&status=&fulfillment={{.FilterFulfillment}}&sales=1" {{if .FilterSales}}aria-current="page"{{end}}>{{if .FilterSales}}✓ {{end}}{{t("ordFilterSales", "已成交")}} {{.SalesCount}}</a>
+                <a class="badge badge-success{{if .FilterSales}} is-active{{end}}" href="{{ safeURL(sprintf("%s?%s&status=&fulfillment=%s&sales=1", (base), (listQuery), (.FilterFulfillment))) }}" {{if .FilterSales}}aria-current="page"{{end}}>{{if .FilterSales}}✓ {{end}}{{t("ordFilterSales", "已成交")}} {{.SalesCount}}</a>
                 {{end}}
                 {{end}}
             </div>
@@ -60,15 +60,15 @@
                 <span class="text-mute text-sm">{{t("ordColFul", "履约")}}</span>
                 {{fcAll := 0}}{{range _, v := .FulfillmentCounts}}{{fcAll = fcAll + v}}{{end}}
                 {* 「全部」= 清掉履约筛选（与状态行的「全部」同一形态），计数是各履约状态之和。 *}
-                <a class="badge badge-mute{{if .FilterFulfillment == ""}} is-active{{end}}" href="{{base}}?{{listQuery}}&status={{.FilterStatus}}{{if .FilterSales}}&sales=1{{end}}" {{if .FilterFulfillment == ""}}aria-current="page"{{end}}>{{if .FilterFulfillment == ""}}✓ {{end}}{{t("ordtaball", "全部")}} {{fcAll}}</a>
+                <a class="badge badge-mute{{if .FilterFulfillment == ""}} is-active{{end}}" href="{{ safeURL(sprintf("%s?%s&status=%s%s", (base), (listQuery), (.FilterStatus), (.FilterSales ? "&sales=1" : ""))) }}" {{if .FilterFulfillment == ""}}aria-current="page"{{end}}>{{if .FilterFulfillment == ""}}✓ {{end}}{{t("ordtaball", "全部")}} {{fcAll}}</a>
                 {{range _, tab := .FulfillmentTabs}}
                 {{fv := tab.Value}}
                 {{fcnt := .FulfillmentCounts[fv]}}
                 {{fact := .FulfillmentLabels[fv]}}
-                <a class="badge badge-{{enumTone("fulfillment", fv)}}{{if fv == .FilterFulfillment}} is-active{{end}}" href="{{base}}?{{listQuery}}&status={{.FilterStatus}}&fulfillment={{fv}}{{if .FilterSales}}&sales=1{{end}}" {{if fv == .FilterFulfillment}}aria-current="page"{{end}}>{{if fv == .FilterFulfillment}}✓ {{end}}{{t(fact.Key, fact.Fallback)}} {{fcnt}}</a>
+                <a class="badge badge-{{enumTone("fulfillment", fv)}}{{if fv == .FilterFulfillment}} is-active{{end}}" href="{{ safeURL(sprintf("%s?%s&status=%s&fulfillment=%s%s", (base), (listQuery), (.FilterStatus), (fv), (.FilterSales ? "&sales=1" : ""))) }}" {{if fv == .FilterFulfillment}}aria-current="page"{{end}}>{{if fv == .FilterFulfillment}}✓ {{end}}{{t(fact.Key, fact.Fallback)}} {{fcnt}}</a>
                 {{end}}
             </div>
-            <form method="get" action="{{base}}" class="filter-fields">
+            <form method="get" action="{{ safeURL((base)) }}" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {* 状态维度已由上面的徽章表达，这里只把它原样带回：条件筛选（关键词 / 支付方式）
                    提交时若丢掉 status，点了「筛选」就会被弹回全部状态。 *}
@@ -107,14 +107,14 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{t("ordFilterSubmit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("ordFilterReset", "重置")}}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{t("ordFilterReset", "重置")}}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
 
     {{yield listCardOpen(title=listTitle)}}
         {{if len(.Projects) > 1}}
-        <form class="page-context" method="get" action="{{base}}">
+        <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="orders-project">{{t("ordFieldProject", "站点工程")}}</label>
             <select class="form-select" id="orders-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
@@ -124,10 +124,10 @@
         </form>
         {{end}}
         {{if isset(.Buttons["order.create"])}}
-        <a class="btn btn-sm btn-primary" href="/admin/orders/new?project={{selectedProject}}">＋ {{t("ordActionCreate", "代客建单")}}</a>
+        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/orders/new?project=%s", (selectedProject))) }}">＋ {{t("ordActionCreate", "代客建单")}}</a>
         {{end}}
         {* 销售概览入口带着当前工程过去：否则概览页会落回第一个工程。 *}
-        <a class="btn btn-sm btn-ghost" href="/admin/orders/overview?project={{selectedProject}}">{{t("ordDtlSalesTtl", "销售概览")}}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/orders/overview?project=%s", (selectedProject))) }}">{{t("ordDtlSalesTtl", "销售概览")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 
@@ -200,10 +200,10 @@
                     {{if isset(.Buttons["order.create"]) || .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterFulfillment != "" || .FilterCreatedVia != ""}}
                     <div class="empty-actions">
                         {{if isset(.Buttons["order.create"])}}
-                        <a class="btn btn-primary" href="/admin/orders/new?project={{selectedProject}}">＋ {{t("ordActionCreate", "代客建单")}}</a>
+                        <a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/orders/new?project=%s", (selectedProject))) }}">＋ {{t("ordActionCreate", "代客建单")}}</a>
                         {{end}}
                         {{if .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterFulfillment != "" || .FilterCreatedVia != ""}}
-                        <a class="btn" href="{{base}}?project={{selectedProject}}">{{t("ordFilterReset", "重置")}}</a>
+                        <a class="btn" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{t("ordFilterReset", "重置")}}</a>
                         {{end}}
                     </div>
                     {{end}}
@@ -214,7 +214,7 @@
             {{range _, o := orders}}
             <tr>
                 <td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{o.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
-                <td data-label="{{t("ordColOrderNo", "订单号")}}"><a class="row-title-link" href="/admin/orders/detail?{{listQuery}}&orderId={{o.ID}}"><code>{{o.OrderNo}}</code></a></td>
+                <td data-label="{{t("ordColOrderNo", "订单号")}}"><a class="row-title-link" href="{{ safeURL(sprintf("/admin/orders/detail?%s&orderId=%s", (listQuery), (o.ID))) }}"><code>{{o.OrderNo}}</code></a></td>
                 <td data-label="{{t("ordColStatus", "状态")}}">{{enumBadge("orderStatus", o.Status, statusLabel(o.Status))}}</td>
                 {* 履约列（B7）：与状态列并列的两条事实轴。分档 FulfillmentTone 由服务端给。 *}
                 <td data-label="{{t("ordColFul", "履约")}}">{{ffact := .FulfillmentLabels[o.FulfillmentStatus]}}{{enumBadge("fulfillment", o.FulfillmentStatus, t(ffact.Key, ffact.Fallback))}}</td>
@@ -224,7 +224,7 @@
                 <td data-label="{{t("ordColPayment", "支付方式")}}">{{if o.PaymentMethodTitle}}{{o.PaymentMethodTitle}}{{if o.PaymentMethod}}（{{o.PaymentMethod}}）{{end}}{{else}}{{if o.PaymentMethod}}{{o.PaymentMethod}}{{else}}—{{end}}{{end}}</td>
                 <td data-label="{{t("ordColCreatedAt", "下单时间")}}">{{dateTime(o.CreateTime)}}</td>
                 <td class="col-actions" data-label="{{t("ordColActions", "操作")}}">
-                    <a class="btn btn-sm" href="/admin/orders/detail?{{listQuery}}&orderId={{o.ID}}">{{t("ordActionView", "查看详情")}}</a>
+                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/orders/detail?%s&orderId=%s", (listQuery), (o.ID))) }}">{{t("ordActionView", "查看详情")}}</a>
                 </td>
             </tr>
             {{end}}

@@ -42,7 +42,7 @@
     <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table"><thead><tr><th>{{t("owAftersale", "售后单")}}</th><th>{{t("owOrderNo", "订单号")}}</th><th>{{t("owCustomer", "客户 / 收件人")}}</th><th>{{t("owAsType", "售后类型")}}</th><th>{{t("owAsStage", "来源阶段")}}</th><th>{{t("owStatus", "状态")}}</th><th>{{t("owActions", "当前操作")}}</th></tr></thead>
         <tbody>{{range _, row := .Rows}}
-            <tr><td><a href="/admin/returns/detail?project={{p}}&amp;returnId={{row.ID}}">{{row.ReturnNo}}</a></td><td>{{row.OrderNo}}</td><td>{{row.CustomerName}}</td>
+            <tr><td><a href="{{ safeURL(sprintf("/admin/returns/detail?project=%s&returnId=%s", (p), (row.ID))) }}">{{row.ReturnNo}}</a></td><td>{{row.OrderNo}}</td><td>{{row.CustomerName}}</td>
             <td>{{include "components/aftersale_type.html" row.ServiceType}}</td>
             <td>{{if row.Stage == "post_complete"}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</td>
             <td>{{if row.Status == "approved"}}{{t("owAwaitStock", "待仓库处理")}}{{else if row.Status == "received"}}{{t("owAwaitRefund", "待退款")}}{{else if row.Status == "completed"}}{{t("owDone", "已完成")}}{{else if row.Status == "cancelled"}}{{t("owVoided", "已作废")}}{{else if row.Status == "requested"}}{{t("owAwaitReview", "待确认")}}{{else}}{{t("owRejected", "已拒绝")}}{{end}}</td>

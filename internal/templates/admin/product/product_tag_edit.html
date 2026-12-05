@@ -13,7 +13,7 @@
             {{if tag.Slug != ""}}<p class="page-sub"><code>{{tag.Slug}}</code></p>{{end}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("tplBackToList", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
 

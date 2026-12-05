@@ -11,8 +11,8 @@
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/products/detail?project={{selectedProject}}&amp;product={{.Product.ID}}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
-            <a class="btn btn-ghost" href="/admin/products/edit?project={{selectedProject}}&amp;product={{.Product.ID}}">{{ t("pRowEdit", "编辑") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/products/detail?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/products/edit?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">{{ t("pRowEdit", "编辑") }}</a>
         </div>
     </header>
 

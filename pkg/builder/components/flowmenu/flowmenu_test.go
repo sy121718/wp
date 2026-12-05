@@ -144,7 +144,7 @@ func TestRenderTemplateLinks(t *testing.T) {
 	if err != nil {
 		t.Fatalf("装配组件加载器失败: %v", err)
 	}
-	tpl, err := jet.NewSet(loader).GetTemplate("flowmenu.jet")
+	tpl, err := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"}).GetTemplate("flowmenu.jet")
 	if err != nil {
 		t.Fatalf("解析 flowmenu 模板失败: %v", err)
 	}
@@ -208,7 +208,7 @@ func TestTemplateFieldsMatchView(t *testing.T) {
 	if err != nil {
 		t.Fatalf("装配组件加载器失败: %v", err)
 	}
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".jet"}))
+	set := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"})
 	view := BuildView(parseProps(t, `{"items":[{"label":"首页","url":"/"}]}`), nil)
 	nv := &core.NodeView{Template: "flowmenu", Classes: "sky-c-fm1", V: view, Props: *parseProps(t, `{}`)}
 	checker := jettest.New(set)

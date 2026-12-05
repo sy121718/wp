@@ -41,7 +41,7 @@
 
     {{yield listCardOpen(title=t("navStructHead", "菜单结构"))}}
         {{if canUpdate}}
-        <a class="btn btn-sm btn-primary" href="/admin/navigations/new?project={{selectedProject}}&amp;kind={{kind}}">＋ {{t("navAddHeading", "添加菜单项")}}</a>
+        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/navigations/new?project=%s&kind=%s", (selectedProject), (kind))) }}">＋ {{t("navAddHeading", "添加菜单项")}}</a>
         {{end}}
         <form class="page-context" method="get" action="/admin/navigations">
             {{if len(.Projects) > 1}}
@@ -90,7 +90,7 @@
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
-                    <td><div class="tree-cell" style="--tree-depth:{{r.Depth}}">{{if canUpdate}}<a class="row-title-link" href="/admin/navigations/edit?id={{r.ID}}&amp;project={{selectedProject}}&amp;kind={{kind}}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>{{else}}{{if r.Depth > 0}}↳ {{end}}{{r.Title}}{{end}}</div></td>
+                    <td><div class="tree-cell" style="--tree-depth:{{r.Depth}}">{{if canUpdate}}<a class="row-title-link" href="{{ safeURL(sprintf("/admin/navigations/edit?id=%s&project=%s&kind=%s", (r.ID), (selectedProject), (kind))) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>{{else}}{{if r.Depth > 0}}↳ {{end}}{{r.Title}}{{end}}</div></td>
                     <td><code>{{r.Path}}</code></td>
                     <td>{{targetLabel}}</td>
                     <td>
@@ -99,7 +99,7 @@
                     </td>
                     <td class="col-actions">
                         {{if canUpdate}}
-                        <a class="btn btn-sm" href="/admin/navigations/edit?id={{r.ID}}&amp;project={{selectedProject}}&amp;kind={{kind}}">{{t("uiActionEdit", "编辑")}}</a>
+                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/navigations/edit?id=%s&project=%s&kind=%s", (r.ID), (selectedProject), (kind))) }}">{{t("uiActionEdit", "编辑")}}</a>
                         {{end}}
                         <button type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden>{{t("navActionDelete", "删除")}}</button>
                     </td>

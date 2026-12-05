@@ -37,7 +37,7 @@
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{queryURL("/admin/products", "project", selectedProject)}}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((queryURL("/admin/products", "project", selectedProject))) }}">← {{ t("pdBack", "返回列表") }}</a>
             {{if isset(.Buttons["product.assign"])}}
             <button type="button" class="btn btn-ghost" data-drawer-open
                     hx-get="/admin/products/assign-form?projectId={{selectedProject}}&amp;recordId={{p.ID}}"
@@ -45,7 +45,7 @@
                     data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
             {{end}}
             {{if canUpdate}}
-            <a class="btn btn-primary" href="/admin/products/edit?project={{selectedProject}}&amp;product={{p.ID}}">{{ t("pRowEdit", "编辑") }}</a>
+            <a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/products/edit?project=%s&product=%s", (selectedProject), (p.ID))) }}">{{ t("pRowEdit", "编辑") }}</a>
             {{end}}
         </div>
     </header>
@@ -74,7 +74,7 @@
                 {{else}}{{badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
             </dd></div>
             <div class="kv-item"><dt>{{ t("pdOnlineURL", "线上地址") }}</dt><dd>
-                {{if boundExists}}{{if boundURL}}<a href="{{boundURL}}" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>{{else}}<span class="text-mute">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}{{else}}<span class="text-mute">—</span>{{end}}
+                {{if boundExists}}{{if boundURL}}<a href="{{ safeURL((boundURL)) }}" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>{{else}}<span class="text-mute">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}{{else}}<span class="text-mute">—</span>{{end}}
             </dd></div>
             <div class="kv-item"><dt>{{ t("pdTplNow", "当前模板") }}</dt><dd>
                 {{if boundName != ""}}{{boundName}}{{else if boundExists}}<span class="text-mute">—</span>{{else if defaultName != ""}}{{t("pdCurTplDefault", "{name}（类型默认）", map("name", defaultName))}}{{else}}<span class="text-mute">—</span>{{end}}
@@ -84,9 +84,9 @@
             </dd></div>
         </dl>
         <div class="action-row">
-            <a class="btn btn-ghost" href="/admin/products/template?project={{selectedProject}}&amp;product={{p.ID}}">{{ t("pdManageTpl", "发布设置与模板") }}</a>
-            <a class="btn btn-ghost" href="/admin/content-templates?project={{selectedProject}}&amp;entityType=product">{{ t("pdManageTplList", "管理模板") }}</a>
-            <a class="btn btn-ghost" href="/admin/products/publish-records?project={{selectedProject}}&amp;keyword={{p.Slug}}">{{ t("pPubTitle", "发布记录") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/products/template?project=%s&product=%s", (selectedProject), (p.ID))) }}">{{ t("pdManageTpl", "发布设置与模板") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/content-templates?project=%s&entityType=product", (selectedProject))) }}">{{ t("pdManageTplList", "管理模板") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/products/publish-records?project=%s&keyword=%s", (selectedProject), (p.Slug))) }}">{{ t("pPubTitle", "发布记录") }}</a>
         </div>
     </section>
 
@@ -135,7 +135,7 @@
                     <td>{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
                     <td>{{v.StockTotal}}</td>
                     <td class="col-actions">
-                        <a class="btn btn-sm" href="/admin/inventory/stock?project={{selectedProject}}&amp;sku={{v.SKUCode}}">{{ t("pVarStockLink", "各仓库存") }}</a>
+                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/inventory/stock?project=%s&sku=%s", (selectedProject), (v.SKUCode))) }}">{{ t("pVarStockLink", "各仓库存") }}</a>
                     </td>
                 </tr>
                 {{end}}
@@ -149,7 +149,7 @@
             <span class="card-title">{{ t("pRating", "评分") }}</span>
             {{yield badgeOpen(tone="mute")}}{{if p.Rating.HasRating}}<span data-product-rating="{{p.Rating.Rating}}">{{amount(p.Rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}{{yield badgeClose()}}
             <span class="toolbar-spacer"></span>
-            <a class="btn btn-sm btn-ghost" href="/admin/products/rating?project={{selectedProject}}&amp;product={{p.ID}}">{{ t("pdManageRating", "维护评分") }}</a>
+            <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/products/rating?project=%s&product=%s", (selectedProject), (p.ID))) }}">{{ t("pdManageRating", "维护评分") }}</a>
         </div>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pRatingsAria", "商品评分") }}">
             <table class="data-table">
@@ -175,7 +175,7 @@
         <div class="list-toolbar">
             <span class="card-title">{{ t("pSeoTitle", "SEO 检查") }}</span>
             <span class="toolbar-spacer"></span>
-            <a class="btn btn-sm btn-ghost" href="/admin/products/seo?project={{selectedProject}}&amp;product={{p.ID}}">{{ t("pdOpenSeo", "打开 SEO 检查") }}</a>
+            <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/products/seo?project=%s&product=%s", (selectedProject), (p.ID))) }}">{{ t("pdOpenSeo", "打开 SEO 检查") }}</a>
         </div>
     </section>
     {{end}}

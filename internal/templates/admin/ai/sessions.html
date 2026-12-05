@@ -19,7 +19,7 @@
         {{if canViewSessions}}
         <div class="stack">
             {{yield listFilterOpen()}}
-            <form method="get" action="{{if isset(.SessionsAction)}}{{.SessionsAction}}{{else}}/admin/ai/sessions{{end}}" class="filter-fields">
+            <form method="get" action="{{ safeURL((isset(.SessionsAction) ? (.SessionsAction) : "/admin/ai/sessions")) }}" class="filter-fields">
                     <div class="filter-field">
                         <input class="form-input filter-search" type="search" name="keyword" value="{{f.Keyword}}" placeholder="{{t("aiSessSearchPh", "搜索标题或会话标识")}}" aria-label="{{t("aiSessSearchPh", "搜索标题或会话标识")}}">
                     </div>
@@ -78,7 +78,7 @@
             {{yield listCardOpen(title=t("aiSessListTitle", "会话列表"))}}
                 <span class="badge">{{t("aiSessListTotal", "共")}} {{.Total}}</span>
                 {{if !isset(.MineOnly) || !.MineOnly}}
-                <a class="btn btn-sm btn-ghost" href="{{queryURL("/admin/ai/overview", "from", f.From, "to", f.To)}}">{{t("aiOverviewLink", "用量概览")}}</a>
+                <a class="btn btn-sm btn-ghost" href="{{ safeURL((queryURL("/admin/ai/overview", "from", f.From, "to", f.To))) }}">{{t("aiOverviewLink", "用量概览")}}</a>
                 {{end}}
                 {{yield listCardTools()}}
             {{yield listCardHeadClose()}}
@@ -107,7 +107,7 @@
                         {{r := row.Session}}
                         {{detailHref := queryURL(detailPath, "id", r.ID, "status", f.Status, "from", f.From, "to", f.To, "keyword", f.Keyword, "provider", f.ProviderKey, "model", f.ModelID, "user", f.CreateBy)}}
                         <tr>
-                            <td class="cell-wrap"><a class="row-title-link" href="{{detailHref}}">{{r.Title}}</a><br>{{badge("mute", r.SessionKey)}}</td>
+                            <td class="cell-wrap"><a class="row-title-link" href="{{ safeURL((detailHref)) }}">{{r.Title}}</a><br>{{badge("mute", r.SessionKey)}}</td>
                             <td>{{if r.ProviderKey}}{{r.ProviderKey}}{{else}}—{{end}}</td>
                             <td>{{if r.ModelID}}{{r.ModelID}}{{else}}—{{end}}</td>
                             <td>{{if r.Status == 1}}{{badge("success", t("aiSessStActive", "进行中"))}}{{else}}{{badge("mute", t("aiSessStArch", "已归档"))}}{{end}}</td>

@@ -138,7 +138,7 @@
         <td class="text-sm">{{if c.ConsentSource == ""}}<span class="text-mute">—</span>{{else}}{{c.ConsentSource}}{{end}}</td>
         <td class="col-actions">
           {{if canSaveContact}}
-          <a class="btn btn-sm btn-ghost" href="/admin/mail/contacts/edit?id={{c.ID}}">{{t("mlCtFormEdit", "编辑")}}</a>
+          <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/mail/contacts/edit?id=%s", (c.ID))) }}">{{t("mlCtFormEdit", "编辑")}}</a>
           {{end}}
           {{if canDeleteContact}}
           <button type="submit" form="contact-del-{{c.ID}}" class="btn btn-sm btn-ghost" data-requires-js hidden>{{t("mlActionDelete", "删除")}}</button>

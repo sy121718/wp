@@ -67,13 +67,13 @@
                 <tr data-filter-text="{{p.PermissionCode}} {{p.PermissionName}} {{p.Module}} {{p.APIPath}} {{p.APIMethod}} {{if p.Remark}}{{p.Remark}}{{end}}">
                 {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
                 <td class="text-mute">{{p.PermissionCode}}</td>
-                <td>{{if isset(.Buttons["permission.update"])}}<a class="row-title-link" href="/admin/permissions/edit?id={{p.ID}}">{{p.PermissionName}}</a>{{else}}{{p.PermissionName}}{{end}}</td>
+                <td>{{if isset(.Buttons["permission.update"])}}<a class="row-title-link" href="{{ safeURL(sprintf("/admin/permissions/edit?id=%s", (p.ID))) }}">{{p.PermissionName}}</a>{{else}}{{p.PermissionName}}{{end}}</td>
                 <td>{{p.Module}}</td>
                 <td class="text-mute">{{p.APIPath}}</td>
                 <td>{{badge("mute", p.APIMethod)}}</td>
                 <td>{{if p.Status == 1}}{{badge("success", t("permStatusOn", "启用"))}}{{else}}{{badge("mute", t("permStatusOff", "禁用"))}}{{end}}</td>
                 <td class="col-actions">
-                    {{if isset(.Buttons["permission.update"])}}<a class="btn btn-sm btn-ghost" href="/admin/permissions/edit?id={{p.ID}}">{{t("permActionEdit", "编辑")}}</a>{{end}}
+                    {{if isset(.Buttons["permission.update"])}}<a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/permissions/edit?id=%s", (p.ID))) }}">{{t("permActionEdit", "编辑")}}</a>{{end}}
                     {{if isset(.Buttons["permission.delete"])}}<button type="submit" form="perm-del-{{p.ID}}" class="btn btn-sm btn-danger">{{t("permActDelete", "删除")}}</button>{{end}}
                 </td>
                 </tr>

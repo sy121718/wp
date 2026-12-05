@@ -74,7 +74,7 @@
       {{range _, a := .Accounts}}
       <tr>
         <td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
-        <td>{{if canSaveAccount}}<a class="row-title-link" href="/admin/mail/accounts/edit?id={{a.ID}}">{{a.Name}}</a>{{else}}{{a.Name}}{{end}}{{if a.IsDefault}} {{badge("mute", t("mlAccDefBadge", "默认"))}}{{end}}</td>
+        <td>{{if canSaveAccount}}<a class="row-title-link" href="{{ safeURL(sprintf("/admin/mail/accounts/edit?id=%s", (a.ID))) }}">{{a.Name}}</a>{{else}}{{a.Name}}{{end}}{{if a.IsDefault}} {{badge("mute", t("mlAccDefBadge", "默认"))}}{{end}}</td>
         <td>{{a.Purpose}}</td>
         <td>{{a.FromEmail}}</td>
         <td class="text-mute text-sm">{{a.Host}}:{{a.Port}} ({{a.Encryption}})</td>
@@ -85,7 +85,7 @@
         </td>
         <td class="col-actions">
           {{if canSaveAccount}}
-          <a class="btn btn-sm btn-ghost" href="/admin/mail/accounts/edit?id={{a.ID}}">{{t("mlAccActionEdit", "编辑")}}</a>
+          <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/mail/accounts/edit?id=%s", (a.ID))) }}">{{t("mlAccActionEdit", "编辑")}}</a>
           {{end}}
           <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-account-test-{{a.ID}}" data-drawer-title="{{t("mlAccActionTest", "测试发送")}} · {{a.Name}}">{{t("mlAccActionTest", "测试发送")}}</button>
           {{if not a.IsDefault}}

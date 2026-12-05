@@ -21,7 +21,7 @@
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{detailHref}}">{{t("retBackDetail", "返回详情")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((detailHref)) }}">{{t("retBackDetail", "返回详情")}}</a>
         </div>
     </header>
 
@@ -63,7 +63,7 @@
                         </div>
                     </div>
                     <div class="form-actions">
-                        <a class="btn btn-ghost" href="{{detailHref}}">{{t("uiActionCancel", "取消")}}</a>
+                        <a class="btn btn-ghost" href="{{ safeURL((detailHref)) }}">{{t("uiActionCancel", "取消")}}</a>
                         <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("retActApprove", "同意退货")}}</button>
                     </div>
                 </form>
@@ -88,7 +88,7 @@
                         </div>
                     </div>
                     <div class="form-actions">
-                        <a class="btn btn-ghost" href="{{detailHref}}">{{t("uiActionCancel", "取消")}}</a>
+                        <a class="btn btn-ghost" href="{{ safeURL((detailHref)) }}">{{t("uiActionCancel", "取消")}}</a>
                         <button data-requires-js hidden type="submit" class="btn btn-danger">{{t("retActionReject", "拒绝申请")}}</button>
                     </div>
                 </form>
@@ -127,7 +127,7 @@
                         </div>
                     </div>
                     <div class="form-actions">
-                        <a class="btn btn-ghost" href="{{detailHref}}">{{t("uiActionCancel", "取消")}}</a>
+                        <a class="btn btn-ghost" href="{{ safeURL((detailHref)) }}">{{t("uiActionCancel", "取消")}}</a>
                         <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("retActReceive", "确认收货并退货（先入库、后退款）")}}</button>
                     </div>
                 </form>
@@ -156,7 +156,7 @@
                         </div>
                     </div>
                     <div class="form-actions">
-                        <a class="btn btn-ghost" href="{{detailHref}}">{{t("uiActionCancel", "取消")}}</a>
+                        <a class="btn btn-ghost" href="{{ safeURL((detailHref)) }}">{{t("uiActionCancel", "取消")}}</a>
                         <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("retActRetryRfd", "补退款")}}</button>
                     </div>
                 </form>

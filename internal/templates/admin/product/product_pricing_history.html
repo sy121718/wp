@@ -12,7 +12,7 @@
 <div class="stack">
     {{yield listCardOpen(title=listTitle)}}
         {{badge("mute", t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history))))}}
-        <a class="btn btn-sm btn-ghost" href="/admin/product-pricing?project={{selectedProject}}">← {{ t("tplBackToList", "返回列表") }}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/product-pricing?project=%s", (selectedProject))) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         {{if len(.Scope.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/product-pricing/history">
             <label class="sr-only" for="history-project">{{ t("uiFieldProj", "站点工程") }}</label>

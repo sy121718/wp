@@ -88,7 +88,7 @@
                 {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{m.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
                 {* 图标由 admin.js 在图标库加载后填充 SVG（data-icon-name 为图标库键名） *}
                 <td class="col-icon"><span class="menu-icon" data-icon-name="{{if m.Icon}}{{m.Icon}}{{end}}"></span></td>
-                <td><div class="tree-cell" style="--tree-depth:{{rowDepth}}">{{if rowHasKids}}<button type="button" class="perm-toggle" data-tree-toggle aria-expanded="{{if rowExpanded}}true{{else}}false{{end}}" aria-label="{{t("rolePermToggle", "展开 / 收起子项")}}"><span class="caret" aria-hidden="true"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}{{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}{{if isset(.Buttons["menu.update"])}}<a class="row-title-link" href="/admin/menus/edit?id={{m.ID}}">{{m.Title}}</a>{{else}}{{m.Title}}{{end}}{{if isset(.SearchMode)}}{{if .SearchMode}}{{if isset(m.Matched)}}{{if m.Matched}} {{badge("info", t("menuFindMatched", "匹配"))}}{{else}} <span class="text-mute">{{t("menuFindParent", "上级路径")}}</span>{{end}}{{end}}{{end}}{{end}}</div></td>
+                <td><div class="tree-cell" style="--tree-depth:{{rowDepth}}">{{if rowHasKids}}<button type="button" class="perm-toggle" data-tree-toggle aria-expanded="{{if rowExpanded}}true{{else}}false{{end}}" aria-label="{{t("rolePermToggle", "展开 / 收起子项")}}"><span class="caret" aria-hidden="true"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}{{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}{{if isset(.Buttons["menu.update"])}}<a class="row-title-link" href="{{ safeURL(sprintf("/admin/menus/edit?id=%s", (m.ID))) }}">{{m.Title}}</a>{{else}}{{m.Title}}{{end}}{{if isset(.SearchMode)}}{{if .SearchMode}}{{if isset(m.Matched)}}{{if m.Matched}} {{badge("info", t("menuFindMatched", "匹配"))}}{{else}} <span class="text-mute">{{t("menuFindParent", "上级路径")}}</span>{{end}}{{end}}{{end}}{{end}}</div></td>
                 <td>{{if m.Type == 1}}{{badge("mute", t("menuTypeDir", "目录"))}}{{else if m.Type == 2}}<span class="badge">{{t("menuTypeMenu", "菜单")}}</span>{{else if m.Type == 3}}{{badge("mute", t("menuTypeButton", "按钮"))}}{{else if m.Type == 4}}{{badge("mute", "iframe")}}{{else if m.Type == 5}}{{badge("mute", t("menuTypeLink", "外链"))}}{{else}}{{badge("mute", t("menuTypeUnknown", "未知"))}}{{end}}</td>
                 {* 权限点：一个菜单可以挂多个码（迁移 470），逐个渲染成 code 徽标；
                    没绑的显示破折号（目录 / iframe / 外链是常态，不是缺陷）。 *}
@@ -100,7 +100,7 @@
                 <td>{{if m.Status == 1}}{{badge("success", t("menuStatusOn", "启用"))}}{{else}}{{badge("mute", t("menuStatusOff", "禁用"))}}{{end}}</td>
                 <td>{{m.SortOrder}}</td>
                 <td class="col-actions">
-                    {{if isset(.Buttons["menu.update"])}}<a class="btn btn-sm btn-ghost" href="/admin/menus/edit?id={{m.ID}}">{{t("menuActionEdit", "编辑")}}</a>{{end}}
+                    {{if isset(.Buttons["menu.update"])}}<a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/menus/edit?id=%s", (m.ID))) }}">{{t("menuActionEdit", "编辑")}}</a>{{end}}
                     {{if isset(.Buttons["menu.delete"])}}<button type="submit" form="menu-del-{{m.ID}}" class="btn btn-sm btn-danger">{{t("menuActDelete", "删除")}}</button>{{end}}
                 </td>
                 </tr>

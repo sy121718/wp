@@ -12,7 +12,7 @@
             {{include "../partials/page_title.html" map("title", t("blkCreate", "新建并编辑"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/blocks?project={{selectedProject}}">{{t("blkHeading", "全局块")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/blocks?project=%s", (selectedProject))) }}">{{t("blkHeading", "全局块")}}</a>
         </div>
     </header>
 

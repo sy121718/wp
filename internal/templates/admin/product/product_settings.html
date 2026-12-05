@@ -66,7 +66,7 @@
                     </select>
                     <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("pSetTplApply", "设为默认") }}</button>
                 </form>
-                {{if b.DetailDefault}}<p class="hint"><a href="/admin/content-templates/edit?id={{b.DetailDefault.ID}}">{{ t("pSetTplEdit", "编辑该模板") }}</a></p>{{end}}
+                {{if b.DetailDefault}}<p class="hint"><a href="{{ safeURL(sprintf("/admin/content-templates/edit?id=%s", (b.DetailDefault.ID))) }}">{{ t("pSetTplEdit", "编辑该模板") }}</a></p>{{end}}
             </div>
             <div class="form-field">
                 <label class="form-label" for="set-tpl-archive">{{ t("pSetTplArchive", "默认商品列表模板") }}</label>
@@ -86,11 +86,11 @@
                     </select>
                     <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("pSetTplApply", "设为默认") }}</button>
                 </form>
-                {{if b.ArchiveDefault}}<p class="hint"><a href="/admin/content-templates/edit?id={{b.ArchiveDefault.ID}}">{{ t("pSetTplEdit", "编辑该模板") }}</a></p>{{end}}
+                {{if b.ArchiveDefault}}<p class="hint"><a href="{{ safeURL(sprintf("/admin/content-templates/edit?id=%s", (b.ArchiveDefault.ID))) }}">{{ t("pSetTplEdit", "编辑该模板") }}</a></p>{{end}}
             </div>
         </div>
         <div class="form-actions">
-            <a class="btn btn-sm" href="/admin/content-templates?project={{selectedProject}}&amp;entityType=product">{{ t("pSetTplDispatch", "条件分发与全部模板") }}</a>
+            <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/content-templates?project=%s&entityType=product", (selectedProject))) }}">{{ t("pSetTplDispatch", "条件分发与全部模板") }}</a>
         </div>
     </section>
 

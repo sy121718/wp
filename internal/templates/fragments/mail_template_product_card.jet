@@ -1,7 +1,7 @@
 {* fragments/mail_template_product_card.jet — 邮件商品卡片块（事实来自 product contract 只读端口） *}
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:12px 0;border:1px solid #eceff3;border-radius:10px"><tr>
-{{if .ImageURL}}<td width="96" style="padding:8px"><img src="{{.ImageURL}}" alt="{{.Title}}" width="80" style="border-radius:8px;display:block"></td>{{end}}
+{{if .ImageURL}}<td width="96" style="padding:8px"><img src="{{ safeURL((.ImageURL)) }}" alt="{{.Title}}" width="80" style="border-radius:8px;display:block"></td>{{end}}
 <td style="padding:8px 12px;font-family:system-ui,-apple-system,Segoe UI,sans-serif">
-{{if .URL}}<a href="{{.URL}}" style="color:#1f2328;font-weight:600;text-decoration:none">{{.Title}}</a>{{else}}<span style="font-weight:600">{{.Title}}</span>{{end}}
+{{if .URL}}<a href="{{ safeURL((.URL)) }}" style="color:#1f2328;font-weight:600;text-decoration:none">{{.Title}}</a>{{else}}<span style="font-weight:600">{{.Title}}</span>{{end}}
 <div style="margin-top:6px;color:#c0392b;font-weight:600">{{money(.PriceCents, .Currency)}}</div>
 </td></tr></table>

@@ -48,7 +48,7 @@
         <p class="page-sub">{{badge("danger", sprintf("%s %s", t("ovAlertOut", "缺货"), fixed(st.OutAlertCount, 0)))}}
             {{badge("warning", sprintf("%s %s", t("ovAlertLow", "低库存"), fixed(st.LowAlertCount, 0)))}}
             {{badge("mute", sprintf("%s %s", t("ovAlertOver", "积压"), fixed(st.OverAlertCount, 0)))}}</p>
-        <p><a class="btn btn-sm" href="/admin/inventory/alerts?project={{selectedProject}}">{{ t("ovGoAlerts", "查看预警清单") }}</a></p>
+        <p><a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/inventory/alerts?project=%s", (selectedProject))) }}">{{ t("ovGoAlerts", "查看预警清单") }}</a></p>
     </section>
 
     <section class="card card-body">

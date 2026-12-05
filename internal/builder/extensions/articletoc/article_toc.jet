@@ -4,7 +4,7 @@
 {{ else }}
 <details class="sky-atoc-box" open>
 <summary class="sky-atoc-head">{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("atoctitle", "文章目录") }}{{ end }}</summary>
-<ol class="sky-atoc-list">{{ range _, it := .V.Items }}<li class="sky-atoc-item is-l{{ it.Level }}"><a class="sky-atoc-link" href="#{{ it.ID }}" data-toc-target="{{ it.ID }}">{{ it.Text }}</a></li>{{ end }}</ol>
+<ol class="sky-atoc-list">{{ range _, it := .V.Items }}<li class="sky-atoc-item is-l{{ it.Level }}"><a class="sky-atoc-link" href="{{ safeURL(sprintf("#%s", (it.ID))) }}" data-toc-target="{{ it.ID }}">{{ it.Text }}</a></li>{{ end }}</ol>
 </details>
 {{ end }}
 </nav>

@@ -21,7 +21,7 @@ func renderTimeline(t *testing.T, p *Props) string {
 	if err != nil {
 		t.Fatalf("加载器失败: %v", err)
 	}
-	tpl, err := jet.NewSet(loader).GetTemplate("timeline.jet")
+	tpl, err := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"}).GetTemplate("timeline.jet")
 	if err != nil {
 		t.Fatalf("模板解析失败: %v", err)
 	}

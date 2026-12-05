@@ -23,9 +23,9 @@
 
     {* ===== 列表 ===== *}
     {{yield listCardOpen(title=listTitle)}}
-        <a class="btn btn-sm btn-ghost" href="/admin/membership/assignments?project={{selectedProject}}">{{ t("mbrAssignLink", "会员归属") }}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/membership/assignments?project=%s", (selectedProject))) }}">{{ t("mbrAssignLink", "会员归属") }}</a>
         {{if isset(.Buttons["membership.tier_create"])}}
-        <a class="btn btn-sm btn-primary" href="/admin/membership/tiers/new?project={{selectedProject}}">＋ {{ t("tierCreate", "新建等级") }}</a>
+        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/membership/tiers/new?project=%s", (selectedProject))) }}">＋ {{ t("tierCreate", "新建等级") }}</a>
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/membership">
@@ -67,7 +67,7 @@
                     {{if r.HasDiscount}}{{ t("mbrEntPctOff", "折扣") }} {{percent(r.DiscountPercent, 0)}}{{end}}
                 </td>
                 <td class="col-actions">
-                    <a class="btn btn-sm" href="/admin/membership/tiers/edit?project={{selectedProject}}&edit={{r.ID}}">{{ t("uiActionEdit", "编辑") }}</a>
+                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/membership/tiers/edit?project=%s&edit=%s", (selectedProject), (r.ID))) }}">{{ t("uiActionEdit", "编辑") }}</a>
                 </td>
             </tr>
             {{end}}

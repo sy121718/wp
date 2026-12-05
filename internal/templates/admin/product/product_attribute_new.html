@@ -11,7 +11,7 @@
             {{include "../partials/page_title.html" map("title", t("attrNewSubmit", "新建属性组"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("tplBackToList", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
 

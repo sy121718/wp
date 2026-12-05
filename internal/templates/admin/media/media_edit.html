@@ -14,13 +14,13 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="/admin/media">{{t("medHeading", "媒体库")}}</a>
-            <a class="btn" href="{{.URL}}" target="_blank" rel="noopener">{{t("pgListActOpen", "打开页面")}}</a>
+            <a class="btn" href="{{ safeURL((.URL)) }}" target="_blank" rel="noopener">{{t("pgListActOpen", "打开页面")}}</a>
         </div>
     </header>
 
     {{if .URL != ""}}
     <section class="card card-body">
-        <img class="media-detail-img" src="{{.URL}}" alt="{{.Alt}}" style="max-width:min(100%,480px)">
+        <img class="media-detail-img" src="{{ safeURL((.URL)) }}" alt="{{.Alt}}" style="max-width:min(100%,480px)">
         <div class="media-detail-url">
             <input class="form-input" type="text" readonly value="{{.URL}}">
         </div>

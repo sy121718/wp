@@ -14,7 +14,7 @@
             {{include "../partials/page_title.html" map("title", t("navAddHeading", "添加菜单项"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{backURL}}">{{t("navHeading", "导航菜单")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((backURL)) }}">{{t("navHeading", "导航菜单")}}</a>
         </div>
     </header>
 

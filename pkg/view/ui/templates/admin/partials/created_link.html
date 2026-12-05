@@ -16,4 +16,4 @@
      {{createdLink(t("pCreated", "商品 {name} 已创建", map("name", .Name)),
          queryURL("/admin/products/edit", "project", .ProjectID, "product", .ID),
          t("pRowEdit", "编辑"), "data-product-created-link")}} *}
-{{link := "data-created-link"}}{{if isset(.link)}}{{if .link}}{{link = .link}}{{end}}{{end}}<p role="status">{{ .message }} <a {{ link }} href="{{ .href }}">{{ .label }}</a></p>
+{{link := "data-created-link"}}{{if isset(.link)}}{{if .link}}{{link = .link}}{{end}}{{end}}<p role="status">{{ .message }} <a {{ link }} href="{{ safeURL((.href)) }}">{{ .label }}</a></p>

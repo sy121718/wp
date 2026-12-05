@@ -26,21 +26,21 @@
     <p class="badge badge-warning" role="alert">{{if len(.ImpactNote.Args) > 0}}{{t(.ImpactNote.Key, .ImpactNote.Fallback, .ImpactNote.Args)}}{{else}}{{t(.ImpactNote.Key, .ImpactNote.Fallback)}}{{end}}</p>
     {{end}}{{end}}
     {{if selectedProject}}
-    <p class="stat-note">{{t("tplFooterLead", "商品详情模板的新建 / 发布仍在")}} <a href="/admin/products?project={{selectedProject}}">{{t("tplProductsLink", "商品列表 → 详情页模板")}}</a>{{t("tplFooterMiddle", "；文章发布在")}} <a href="/admin/articles?project={{selectedProject}}">{{t("tplArticlesLink", "文章编辑页")}}</a>{{t("tplFooterTail", "。")}}</p>
+    <p class="stat-note">{{t("tplFooterLead", "商品详情模板的新建 / 发布仍在")}} <a href="{{ safeURL(sprintf("/admin/products?project=%s", (selectedProject))) }}">{{t("tplProductsLink", "商品列表 → 详情页模板")}}</a>{{t("tplFooterMiddle", "；文章发布在")}} <a href="{{ safeURL(sprintf("/admin/articles?project=%s", (selectedProject))) }}">{{t("tplArticlesLink", "文章编辑页")}}</a>{{t("tplFooterTail", "。")}}</p>
     {{end}}
     {{cat := ""}}{{if isset(.Category)}}{{cat = .Category}}{{end}}
     <div class="tab-bar" role="navigation" aria-label="{{t("tplHeading", "内容模板")}}">
-        <a class="btn btn-sm {{if cat == "" || cat == "all"}}btn-primary{{else}}btn-ghost{{end}}" href="{{base}}?project={{selectedProject}}">{{t("tplCatAll", "全部模板")}}</a>
-        <a class="btn btn-sm {{if cat == "structure"}}btn-primary{{else}}btn-ghost{{end}}" href="{{base}}?project={{selectedProject}}&amp;category=structure">{{t("tplCatStruct", "外壳与弹窗")}}</a>
-        <a class="btn btn-sm {{if cat == "product"}}btn-primary{{else}}btn-ghost{{end}}" href="{{base}}?project={{selectedProject}}&amp;category=product">{{t("tplCatProd", "商品模板")}}</a>
-        <a class="btn btn-sm {{if cat == "article"}}btn-primary{{else}}btn-ghost{{end}}" href="{{base}}?project={{selectedProject}}&amp;category=article">{{t("tplCatArt", "文章模板")}}</a>
-        <a class="btn btn-sm {{if cat == "commerce"}}btn-primary{{else}}btn-ghost{{end}}" href="{{base}}?project={{selectedProject}}&amp;category=commerce">{{t("tplCatCom", "电商与系统页")}}</a>
+        <a class="btn btn-sm {{if cat == "" || cat == "all"}}btn-primary{{else}}btn-ghost{{end}}" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{t("tplCatAll", "全部模板")}}</a>
+        <a class="btn btn-sm {{if cat == "structure"}}btn-primary{{else}}btn-ghost{{end}}" href="{{ safeURL(sprintf("%s?project=%s&category=structure", (base), (selectedProject))) }}">{{t("tplCatStruct", "外壳与弹窗")}}</a>
+        <a class="btn btn-sm {{if cat == "product"}}btn-primary{{else}}btn-ghost{{end}}" href="{{ safeURL(sprintf("%s?project=%s&category=product", (base), (selectedProject))) }}">{{t("tplCatProd", "商品模板")}}</a>
+        <a class="btn btn-sm {{if cat == "article"}}btn-primary{{else}}btn-ghost{{end}}" href="{{ safeURL(sprintf("%s?project=%s&category=article", (base), (selectedProject))) }}">{{t("tplCatArt", "文章模板")}}</a>
+        <a class="btn btn-sm {{if cat == "commerce"}}btn-primary{{else}}btn-ghost{{end}}" href="{{ safeURL(sprintf("%s?project=%s&category=commerce", (base), (selectedProject))) }}">{{t("tplCatCom", "电商与系统页")}}</a>
         {{if !isset(.MineOnly) || !.MineOnly}}
-        <a class="btn btn-sm btn-ghost" href="/admin/mail/templates{{if selectedProject}}?project={{selectedProject}}{{end}}">{{t("tplMailTab", "邮件模板 ↗")}}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/mail/templates%s", (selectedProject ? sprintf("?project=%s", (selectedProject)) : ""))) }}">{{t("tplMailTab", "邮件模板 ↗")}}</a>
         {{end}}
     </div>
     {{yield listFilterOpen()}}
-    <form method="get" action="{{base}}" class="filter-fields">
+    <form method="get" action="{{ safeURL((base)) }}" class="filter-fields">
         <input type="hidden" name="project" value="{{selectedProject}}">
         {{if cat != ""}}<input type="hidden" name="category" value="{{cat}}">{{end}}
         {{if len(.Projects) > 1}}
@@ -79,7 +79,7 @@
 
     {{yield listCardOpen(title=listTitle)}}
         {{if .Ready}}{{if selectedProject}}{{if isset(.Buttons["contenttemplate.create"])}}
-        <a class="btn btn-sm btn-primary" href="/admin/content-templates/new?project={{selectedProject}}">＋ {{t("tplNewBtn", "新建模板")}}</a>
+        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/content-templates/new?project=%s", (selectedProject))) }}">＋ {{t("tplNewBtn", "新建模板")}}</a>
         {{end}}{{end}}{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -130,7 +130,7 @@
                         <input type="checkbox" name="ids" value="{{tpl.ID}}" form="ct-bulk-form" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
                     <td style="max-width:min(100%,280px);word-break:break-all">
-                        {{if tpl.EditURL != ""}}<a class="row-title-link" href="{{tpl.EditURL}}">{{tpl.Name}}</a>{{else}}{{tpl.Name}}{{end}}
+                        {{if tpl.EditURL != ""}}<a class="row-title-link" href="{{ safeURL((tpl.EditURL)) }}">{{tpl.Name}}</a>{{else}}{{tpl.Name}}{{end}}
                         {{if tpl.IsDefault}}{{badge("success", t("tplActiveBadge", "当前生效"))}}{{end}}
                     </td>
                     <td>
@@ -160,7 +160,7 @@
                                 <summary class="text-sm">{{t("tplRefPages", "页面")}} {{tpl.RefPageCount}} · {{t("tplRefInstances", "实例")}} {{tpl.RefInstanceCount}}</summary>
                                 <ul class="text-sm">
                                     {{range _, p := tpl.RefPages}}
-                                    <li><a href="{{p.URL}}">{{p.Label}}</a>{{if len(p.Slots) > 0}} {{yield badgeOpen(tone="mute")}}{{range i, sl := p.Slots}}{{if i > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}{{yield badgeClose()}}{{end}}{{if p.Path != ""}} <code>{{p.Path}}</code>{{end}}</li>
+                                    <li><a href="{{ safeURL((p.URL)) }}">{{p.Label}}</a>{{if len(p.Slots) > 0}} {{yield badgeOpen(tone="mute")}}{{range i, sl := p.Slots}}{{if i > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}{{yield badgeClose()}}{{end}}{{if p.Path != ""}} <code>{{p.Path}}</code>{{end}}</li>
                                     {{end}}
                                     {{range _, i := tpl.RefInstances}}
                                     <li>{{i.Entity}} <code>{{i.Path}}</code>{{if len(i.Slots) > 0}} {{yield badgeOpen(tone="mute")}}{{range k, sl := i.Slots}}{{if k > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}{{yield badgeClose()}}{{end}}</li>
@@ -177,8 +177,8 @@
                     <td class="text-mute text-sm">{{tpl.UpdatedAt}}</td>
                     <td class="col-actions">
                         {{if tpl.EditURL != ""}}
-                        <a class="btn btn-sm" href="{{tpl.EditURL}}">{{t("tplVisualOpen", "可视化编辑")}}</a>
-                        <a class="btn btn-sm btn-ghost" href="/admin/content-templates/edit?id={{tpl.ID}}&project={{selectedProject}}">{{t("tplEditEntry", "编辑入口")}}</a>
+                        <a class="btn btn-sm" href="{{ safeURL((tpl.EditURL)) }}">{{t("tplVisualOpen", "可视化编辑")}}</a>
+                        <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/content-templates/edit?id=%s&project=%s", (tpl.ID), (selectedProject))) }}">{{t("tplEditEntry", "编辑入口")}}</a>
                         {{if isset(.Buttons["contenttemplate.assign"])}}
                         <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                                 hx-get="/admin/content-templates/assign-form?projectId={{selectedProject}}&amp;recordId={{tpl.ID}}"

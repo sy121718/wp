@@ -16,7 +16,7 @@
             <p class="page-sub"><code>{{r.Code}}</code></p>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{cancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((cancelHref)) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 

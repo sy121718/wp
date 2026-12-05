@@ -94,7 +94,7 @@
             {{if l.Active}}
             <span class="lang-link is-active" aria-current="true">{{l.Label}}</span>
             {{else}}
-            <a class="lang-link" href="/admin/login?lang={{l.Code}}">{{l.Label}}</a>
+            <a class="lang-link" href="{{ safeURL(sprintf("/admin/login?lang=%s", (l.Code))) }}">{{l.Label}}</a>
             {{end}}
             {{end}}
         </div>
@@ -117,7 +117,7 @@
                     {* 服务端渲染了验证码图则直接展示；点击图片或图缺失时经 /api/captcha 刷新 *}
                     {* JS 文案经 data-msg-* 下发（属性转义安全，避免在 script 内拼接被 HTML 转义的字符串）；
                        占位符 %s 由 JS 用 replace 填充。 *}
-                    <img id="captcha-img" class="captcha-img" src="{{ .["captcha_image"] }}"
+                    <img id="captcha-img" class="captcha-img" src="{{ safeURL((.["captcha_image"])) }}"
                          alt="{{ t("loginCaptcha", "验证码") }}"
                          title="{{ t("loginCaptRetry", "点击刷新") }}"
                          data-msg-busy="{{ t("loginCaptBusy", "验证码刷新过于频繁，请稍后再试") }}"

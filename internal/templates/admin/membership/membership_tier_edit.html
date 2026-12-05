@@ -14,7 +14,7 @@
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{.ListHref}}">← {{ t("uiActionBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((.ListHref)) }}">← {{ t("uiActionBack", "返回列表") }}</a>
         </div>
     </header>
 
@@ -46,7 +46,7 @@
                 <input type="text" class="form-input" id="tier-remark" name="remark" value="{{ .Tier.Remark }}" maxlength="200">
             </div>
             <div class="action-row">
-                <a class="btn btn-ghost" href="/admin/membership?project={{selectedProject}}">{{ t("uiActionCancel", "取消") }}</a>
+                <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/membership?project=%s", (selectedProject))) }}">{{ t("uiActionCancel", "取消") }}</a>
                 <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("uiActionSave", "保存") }}</button>
             </div>
         </form>

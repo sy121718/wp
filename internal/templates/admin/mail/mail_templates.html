@@ -73,12 +73,12 @@
         <td class="col-check"><input type="checkbox" name="ids" value="{{tp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
         <td><code>{{tp.TemplateKey}}</code></td>
         <td>{{if tp.Locale == ""}}{{t("mlTplLocaleCom", "通用")}}{{else}}{{tp.Locale}}{{end}}</td>
-        <td>{{if canSaveTemplate}}<a class="row-title-link" href="/admin/mail/templates/editor?templateKey={{tp.TemplateKey}}&amp;locale={{tp.Locale}}">{{tp.Name}}</a>{{else}}{{tp.Name}}{{end}}</td>
+        <td>{{if canSaveTemplate}}<a class="row-title-link" href="{{ safeURL(sprintf("/admin/mail/templates/editor?templateKey=%s&locale=%s", (tp.TemplateKey), (tp.Locale))) }}">{{tp.Name}}</a>{{else}}{{tp.Name}}{{end}}</td>
         <td>{{tp.Subject}}</td>
         <td>{{if len(tp.Variables) == 0}}<span class="text-mute">—</span>{{else}}{{range _, v := tp.Variables}}{{badge("mute", v)}} {{end}}{{end}}</td>
         <td class="col-actions">
           {{if canSaveTemplate}}
-          <a class="btn btn-sm btn-ghost" href="/admin/mail/templates/editor?templateKey={{tp.TemplateKey}}&amp;locale={{tp.Locale}}">{{t("mlAccActionEdit", "编辑")}}</a>
+          <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/mail/templates/editor?templateKey=%s&locale=%s", (tp.TemplateKey), (tp.Locale))) }}">{{t("mlAccActionEdit", "编辑")}}</a>
           {{end}}
           <button data-requires-js hidden type="submit" form="template-del-{{tp.ID}}" class="btn btn-sm btn-danger">{{t("mlActionDelete", "删除")}}</button>
         </td>

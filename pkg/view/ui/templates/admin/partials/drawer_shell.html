@@ -27,7 +27,7 @@
 {{import "csrf_field.html"}}
 
 {* drawerOpen：抽屉片段根表单 + 独立错误回显槽。 *}
-{{block drawerOpen(id, action, next="", reload=true, close="[data-drawer]", target="find [data-write-result]", swap="innerHTML")}}<form data-drawer-fragment data-write id="{{id}}" method="post" action="{{action}}" hx-post="{{action}}" hx-target="{{target}}" hx-swap="{{swap}}" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{if close != ""}} data-write-close="{{close}}"{{end}}{{if reload}} data-write-reload {{end}}{{if next != ""}} data-write-next="{{next}}"{{end}} class="form-stack">
+{{block drawerOpen(id, action, next="", reload=true, close="[data-drawer]", target="find [data-write-result]", swap="innerHTML")}}<form data-drawer-fragment data-write id="{{id}}" method="post" action="{{ safeURL((action)) }}" hx-post="{{action}}" hx-target="{{target}}" hx-swap="{{swap}}" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{if close != ""}} data-write-close="{{close}}"{{end}}{{if reload}} data-write-reload {{end}}{{if next != ""}} data-write-next="{{next}}"{{end}} class="form-stack">
     {{yield csrfField()}}
     <div data-write-result></div>
     <p class="form-hint" data-write-status role="status" hidden></p>{{end}}

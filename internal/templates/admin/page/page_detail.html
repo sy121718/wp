@@ -11,10 +11,10 @@
             <p class="page-sub">{{t("pgListColProj", "所属工程")}}：{{.ProjectName}}</p>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/pages?project={{selectedProject}}">{{t("pgListListHead", "页面列表")}}</a>
-            <a class="btn" href="/workbench?id={{.ID}}">{{t("pgListActEdit", "编辑")}}</a>
-            <a class="btn btn-ghost" href="{{if .ActivePath != ""}}{{.ActivePath}}{{else}}/workbench/preview?id={{.ID}}{{end}}" target="_blank" rel="noopener">{{t("pgListActOpen", "打开页面")}}</a>
-            <a class="btn btn-ghost" href="/admin/pages/translations?pageId={{.ID}}">{{t("pgListActionTrs", "多语言")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/pages?project=%s", (selectedProject))) }}">{{t("pgListListHead", "页面列表")}}</a>
+            <a class="btn" href="{{ safeURL(sprintf("/workbench?id=%s", (.ID))) }}">{{t("pgListActEdit", "编辑")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((.ActivePath != "" ? (.ActivePath) : sprintf("/workbench/preview?id=%s", (.ID)))) }}" target="_blank" rel="noopener">{{t("pgListActOpen", "打开页面")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/pages/translations?pageId=%s", (.ID))) }}">{{t("pgListActionTrs", "多语言")}}</a>
         </div>
     </header>
 
@@ -53,7 +53,7 @@
             </div>
             <div class="form-field">
                 <span class="form-label">{{t("pgListActLive", "线上")}}</span>
-                <p>{{if .ActivePath != ""}}<a class="text-mono" href="{{.ActivePath}}" target="_blank" rel="noopener">{{.ActivePath}}</a>{{else}}{{t("pgImpactUnpub", "未上线")}}{{end}}</p>
+                <p>{{if .ActivePath != ""}}<a class="text-mono" href="{{ safeURL((.ActivePath)) }}" target="_blank" rel="noopener">{{.ActivePath}}</a>{{else}}{{t("pgImpactUnpub", "未上线")}}{{end}}</p>
             </div>
         </div>
     </section>
@@ -99,7 +99,7 @@
                 {{range _, pub := .Publications}}
                 <tr>
                     <td class="text-mono">{{pub.Lang}}</td>
-                    <td>{{if pub.ActivePath != ""}}<a class="text-mono" href="{{pub.ActivePath}}" target="_blank" rel="noopener">{{pub.ActivePath}}</a>{{else}}—{{end}}</td>
+                    <td>{{if pub.ActivePath != ""}}<a class="text-mono" href="{{ safeURL((pub.ActivePath)) }}" target="_blank" rel="noopener">{{pub.ActivePath}}</a>{{else}}—{{end}}</td>
                 </tr>
                 {{end}}
                 {{end}}

@@ -66,7 +66,7 @@
         </div>
         <div class="filter-actions">
             <button type="submit" class="btn btn-primary">{{t("uiFilterSubmit", "筛选")}}</button>
-            <a class="btn" href="{{clearFilterURL}}">{{t("uiActionReset", "重置")}}</a>
+            <a class="btn" href="{{ safeURL((clearFilterURL)) }}">{{t("uiActionReset", "重置")}}</a>
         </div>
     </form>
     {{yield listFilterClose()}}
@@ -90,7 +90,7 @@
            action 上带本次筛选（FilterQuery 是 Go 预编码的 query 串，不含问号）：问号留在模板里，
            路径本身是静态的（写端点与字段契约才能按 METHOD+PATH 对账）；回跳由 shell.BackPath
            从这次请求的 query 读回，翻页与筛选不会丢。 *}
-        <form method="post" action="/admin/articles/bulk-delete?{{ .["FilterQuery"] }}">
+        <form method="post" action="{{ safeURL(sprintf("/admin/articles/bulk-delete?%s", (.["FilterQuery"]))) }}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{projectID}}">
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
@@ -122,7 +122,7 @@
                     {{yield emptyStateOpen()}}
                         {{if keyword != ""}}
                         <p class="empty-title">{{ t("artsFilterEmpty", "没有匹配的文章。换一个关键词，或清空关键词看全部。") }}</p>
-                        <div class="empty-actions"><a class="btn" href="{{clearFilterURL}}">{{t("uiActionReset", "重置")}}</a></div>
+                        <div class="empty-actions"><a class="btn" href="{{ safeURL((clearFilterURL)) }}">{{t("uiActionReset", "重置")}}</a></div>
                         {{else}}
                         <p class="empty-title">{{ t("artsEmptyTitle", "还没有文章") }}</p>
                         {{if canCreate}}
@@ -139,7 +139,7 @@
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
                     </td>
-                    <td><a class="row-title-link" href="{{r.EditURL}}">{{r.Title}}</a></td>
+                    <td><a class="row-title-link" href="{{ safeURL((r.EditURL)) }}">{{r.Title}}</a></td>
                     <td class="text-mono">{{r.Slug}}</td>
                     <td>{{r.Excerpt}}</td>
                     <td>
@@ -152,10 +152,10 @@
                     <td>v{{r.Revision}}</td>
                     <td class="text-mute text-sm">{{r.UpdatedAt}}</td>
                     <td class="col-actions">
-                        <a class="btn btn-sm" href="/admin/articles/detail?id={{r.ID}}">{{ t("pRowDetail", "详情") }}</a>
-                        <a class="btn btn-sm btn-ghost" href="{{r.EditURL}}">{{ t("artsEdit", "编辑") }}</a>
+                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/articles/detail?id=%s", (r.ID))) }}">{{ t("pRowDetail", "详情") }}</a>
+                        <a class="btn btn-sm btn-ghost" href="{{ safeURL((r.EditURL)) }}">{{ t("artsEdit", "编辑") }}</a>
                         {{if r.Published}}
-                        <a class="btn btn-sm btn-ghost" href="{{r.PublicURL}}" target="_blank" rel="noopener">{{ t("artsOnline", "线上") }}</a>
+                        <a class="btn btn-sm btn-ghost" href="{{ safeURL((r.PublicURL)) }}" target="_blank" rel="noopener">{{ t("artsOnline", "线上") }}</a>
                         {{end}}
                         <button type="submit" form="article-del-{{r.ID}}" class="btn btn-sm btn-danger">{{ t("artsDelete", "删除") }}</button>
                     </td>
@@ -180,7 +180,7 @@
        action 同样带本次筛选，回跳时由 shell.BackPath 读回。 *}
     {{if !.Empty}}
     {{range _, r := rows}}
-    <form id="article-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/articles/delete?{{ .["FilterQuery"] }}"
+    <form id="article-del-{{r.ID}}" class="hidden-form" method="post" action="{{ safeURL(sprintf("/admin/articles/delete?%s", (.["FilterQuery"]))) }}"
           data-confirm="{{ t("artsDelConfirm", "删除这篇文章？引用它的页面会在下次构建时失去内容。") }}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{r.ProjectID}}">

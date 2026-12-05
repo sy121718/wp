@@ -14,13 +14,13 @@
             <p class="page-sub">{{t("artVersionPre", "版本 v")}}{{form.Revision}}{{t("artVerMiddle", "，最近更新 ")}}{{form.UpdatedAt}} · <code>{{form.Slug}}</code></p>
         </div>
         <div class="page-actions">
-            <a class="btn" href="{{listURL}}">{{t("artBackToList", "← 返回列表")}}</a>
-            <a class="btn" href="{{queryURL("/admin/articles/edit", "id", form.ID)}}">{{t("artsEdit", "编辑")}}</a>
+            <a class="btn" href="{{ safeURL((listURL)) }}">{{t("artBackToList", "← 返回列表")}}</a>
+            <a class="btn" href="{{ safeURL((queryURL("/admin/articles/edit", "id", form.ID))) }}">{{t("artsEdit", "编辑")}}</a>
             {{if .["Published"]}}
             <a class="btn" href="#article-publication">{{t("artViewOnline", "查看线上")}}</a>
             {{end}}
             {{if .TemplateEditURL != ""}}
-            <a class="btn" href="{{.TemplateEditURL}}">{{t("artEditTemplate", "编辑详情页模板")}}</a>
+            <a class="btn" href="{{ safeURL((.TemplateEditURL)) }}">{{t("artEditTemplate", "编辑详情页模板")}}</a>
             {{end}}
             {{if .InstanceExists}}
             <form method="post" action="/admin/articles/rebuild" data-write hx-post="/admin/articles/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
@@ -59,7 +59,7 @@
             </div>
         </div>
         {{if form.FeaturedImage != ""}}
-        <img src="{{form.FeaturedImage}}" alt="{{form.FeaturedImageAlt}}" style="max-width:min(100%,320px);border-radius:6px">
+        <img src="{{ safeURL((form.FeaturedImage)) }}" alt="{{form.FeaturedImageAlt}}" style="max-width:min(100%,320px);border-radius:6px">
         {{end}}
     </section>
 
@@ -67,7 +67,7 @@
         <h2>{{t("artSourceDetail", "原文章详情页")}}</h2>
         {{if len(.Projects)>1}}<form method="get" action="/admin/articles/detail"><input type="hidden" name="id" value="{{form.ID}}"><label class="form-label" for="article-scope">{{t("artProjectLabel", "站点工程")}}</label><select id="article-scope" name="projectId" class="form-select" required><option value="">—</option>{{range _, p := .Projects}}<option value="{{p.ID}}"{{if p.ID==.ProjectID}} selected{{end}}>{{p.Name}}</option>{{end}}</select><button type="submit" class="btn">{{t("artShowSite", "查看该工程的发布状态")}}</button></form>{{end}}
         {{if .Published}}
-        {{range _, pub := .Publications}}<p class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a data-article-public href="{{pub.Path}}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>{{end}}
+        {{range _, pub := .Publications}}<p class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a data-article-public href="{{ safeURL((pub.Path)) }}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>{{end}}
         {{if .["Stale"]}}
         <p class="badge badge-warning">{{t("artStale", "内容有更新，产物待重建")}}</p>
         {{else}}
@@ -122,12 +122,12 @@
         <h2 class="card-title">{{t("artPrevRealHead", "详情页预览")}}</h2>
         <div class="preview-thumb" data-preview-thumb data-preview-height="1600" data-preview-zoom="{{t("artPrevRealHead", "详情页预览")}}" role="button" tabindex="0">
             <iframe id="article-preview-frame" name="article-preview-frame" sandbox="allow-same-origin"
-                    src="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}"
+                    src="{{ safeURL(sprintf("/admin/articles/preview-frame?id=%s&projectId=%s", (form.ID), (.ProjectID))) }}"
                     title="{{t("artPrevRealHead", "详情页预览")}}"></iframe>
         </div>
         <div class="action-row">
-            <a class="btn btn-ghost" href="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}" target="article-preview-frame">{{t("artPrevRefresh", "刷新预览")}}</a>
-            <a class="btn btn-ghost" href="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}" target="_blank" rel="noopener">{{t("artPrevOpenFull", "新标签打开（1:1）")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/articles/preview-frame?id=%s&projectId=%s", (form.ID), (.ProjectID))) }}" target="article-preview-frame">{{t("artPrevRefresh", "刷新预览")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/articles/preview-frame?id=%s&projectId=%s", (form.ID), (.ProjectID))) }}" target="_blank" rel="noopener">{{t("artPrevOpenFull", "新标签打开（1:1）")}}</a>
         </div>
     </section>
 

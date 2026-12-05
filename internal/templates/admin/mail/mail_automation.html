@@ -79,7 +79,7 @@
           </td>
           <td>v{{a.Version}}</td>
           <td class="col-actions">
-            <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/canvas?id={{a.ID}}">{{t("uiActionEdit", "编辑")}}</a>
+            <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/mail/automation/canvas?id=%s", (a.ID))) }}">{{t("uiActionEdit", "编辑")}}</a>
             {{if a.Status == "active"}}
             <button data-requires-js hidden type="submit" form="automation-status-{{a.ID}}-pause" class="btn btn-sm">{{t("mlAutoPause", "暂停")}}</button>
             {{else}}

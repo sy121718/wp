@@ -54,7 +54,7 @@
         </div>
         <div class="filter-actions">
             <button type="submit" class="btn">{{ t("cmtFilterSearch", "筛选") }}</button>
-            <a class="btn btn-ghost" href="/admin/comments?project={{selectedProject}}">{{ t("cmtFilterReset", "重置") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/comments?project=%s", (selectedProject))) }}">{{ t("cmtFilterReset", "重置") }}</a>
         </div>
     </form>
     {{yield listFilterClose()}}

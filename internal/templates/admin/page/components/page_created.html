@@ -1,5 +1,5 @@
 <section class="stack">
     <p role="status">{{ t("MsgPageCreated", "页面创建成功") }}：<strong>{{ .Page.DraftPath }}</strong></p>
-    <a class="btn btn-primary" href="/workbench?id={{.Page.ID}}">{{ t("editNewPage", "编辑刚建的页面") }}</a>
-    <a class="btn btn-ghost" href="/admin/pages?project={{.Page.ProjectID}}">{{ t("pgListListHead", "页面列表") }}</a>
+    <a class="btn btn-primary" href="{{ safeURL(sprintf("/workbench?id=%s", (.Page.ID))) }}">{{ t("editNewPage", "编辑刚建的页面") }}</a>
+    <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/pages?project=%s", (.Page.ProjectID))) }}">{{ t("pgListListHead", "页面列表") }}</a>
 </section>

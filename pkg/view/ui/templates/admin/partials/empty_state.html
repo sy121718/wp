@@ -11,6 +11,6 @@
 {{yield emptyStateOpen()}}
     <p class="empty-title">{{.title}}</p>
     {{if isset(.actionHref)}}{{if .actionHref}}
-    <div class="empty-actions"><a class="btn" href="{{.actionHref}}">{{.actionLabel}}</a></div>
+    <div class="empty-actions"><a class="btn" href="{{ safeURL((.actionHref)) }}">{{.actionLabel}}</a></div>
     {{end}}{{end}}
 {{yield emptyStateClose()}}

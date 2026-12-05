@@ -16,7 +16,7 @@
 {{canUpdate := isset(.Buttons["product.update"])}}
 <div class="stack">
     {{yield listFilterOpen()}}
-    <form method="get" action="{{base}}" class="filter-fields">
+    <form method="get" action="{{ safeURL((base)) }}" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
                     <label for="products-filter-keyword">{{ t("uiFieldKw", "关键词") }}</label>
@@ -34,14 +34,14 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{ t("pFltSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{ t("pFltReset", "重置") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{ t("pFltReset", "重置") }}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
 
     {{yield listCardOpen(title=t("pListTitle", "商品列表"))}}
         {{if len(.Scope.Projects) > 1}}
-        <form class="page-context" method="get" action="{{base}}">
+        <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="products-project">{{ t("uiFieldProj", "站点工程") }}</label>
             <select class="form-select" id="products-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Scope.Projects}}
@@ -51,7 +51,7 @@
         </form>
         {{end}}
         {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="/admin/products/new?project={{selectedProject}}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
+        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/products/new?project=%s", (selectedProject))) }}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
         {{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -96,13 +96,13 @@
                         {{if fKeyword != "" || fStatus != ""}}
                         <p class="empty-title">{{ t("pNoMatchesTitle", "没有符合条件的商品") }}</p>
                         <div class="empty-actions">
-                            <a class="btn" href="{{base}}?project={{selectedProject}}">{{ t("pFltReset", "重置") }}</a>
+                            <a class="btn" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{ t("pFltReset", "重置") }}</a>
                         </div>
                         {{else}}
                         <p class="empty-title">{{ t("pListEmptyTitle", "还没有商品") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
-                            <a class="btn btn-primary" href="/admin/products/new?project={{selectedProject}}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
+                            <a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/products/new?project=%s", (selectedProject))) }}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
                         </div>
                         {{end}}
                         {{end}}
@@ -114,7 +114,7 @@
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                     </td>
-                    <td><a class="row-title-link" href="/admin/products/detail?project={{selectedProject}}&amp;product={{p.ID}}"><strong>{{p.Name}}</strong></a></td>
+                    <td><a class="row-title-link" href="{{ safeURL(sprintf("/admin/products/detail?project=%s&product=%s", (selectedProject), (p.ID))) }}"><strong>{{p.Name}}</strong></a></td>
                     <td>
                         {{statusTone := "mute"}}{{statusLabel := p.Status}}
                         {{if p.Status == "draft"}}{{statusTone = "warning"}}{{statusLabel = t("pStatusDraft", "草稿")}}
@@ -161,15 +161,15 @@
                     <td>{{p.Rating.RatingCount}}</td>
 
                     <td class="col-actions">
-                        <a class="btn btn-sm" href="/admin/products/detail?project={{selectedProject}}&amp;product={{p.ID}}">{{ t("pRowView", "查看") }}</a>
+                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/products/detail?project=%s&product=%s", (selectedProject), (p.ID))) }}">{{ t("pRowView", "查看") }}</a>
                         {{if canUpdate}}
-                        <a class="btn btn-sm" href="/admin/products/edit?project={{selectedProject}}&amp;product={{p.ID}}">{{ t("pRowEdit", "编辑") }}</a>
+                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/products/edit?project=%s&product=%s", (selectedProject), (p.ID))) }}">{{ t("pRowEdit", "编辑") }}</a>
                         {{end}}
                         <details>
                             <summary>{{ t("pRowMore", "更多") }}</summary>
                             <div class="action-row">
-                                <a class="btn btn-sm btn-ghost" href="/admin/products/template?project={{selectedProject}}&amp;product={{p.ID}}">{{ t("pRowDetailTpl", "详情页模板") }}</a>
-                                <a class="btn btn-sm btn-ghost" href="/admin/products/publish-records?project={{selectedProject}}&amp;keyword={{p.Slug}}">{{ t("pPubTitle", "发布记录") }}</a>
+                                <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/products/template?project=%s&product=%s", (selectedProject), (p.ID))) }}">{{ t("pRowDetailTpl", "详情页模板") }}</a>
+                                <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/products/publish-records?project=%s&keyword=%s", (selectedProject), (p.Slug))) }}">{{ t("pPubTitle", "发布记录") }}</a>
                                 {{if canDelete}}
                                 <button type="submit" form="product-del-{{p.ID}}" class="btn btn-sm btn-danger"
                                         hx-confirm="{{t("pRowDelConfirm", "删除该商品及其全部变体？")}}">{{ t("uiActDel", "删除") }}</button>

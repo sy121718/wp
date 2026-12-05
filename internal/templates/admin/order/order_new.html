@@ -49,7 +49,7 @@
                 </select>
             </form>
             {{end}}
-            <a class="btn btn-ghost" href="/admin/orders?project={{selectedProject}}">{{ t("ordNewActBack", "返回订单列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/orders?project=%s", (selectedProject))) }}">{{ t("ordNewActBack", "返回订单列表") }}</a>
         </div>
     </header>
 
@@ -172,7 +172,7 @@
             {{if .FieldErrors["items"]}}<p class="form-error">{{.FieldErrors["items"]}}</p>{{end}}
             <div class="action-row">
             {{if len(rows) < .MaxRows}}
-            <a class="btn btn-sm btn-ghost" href="{{.RowAddURL}}">＋ {{ t("ordLinesAddRow", "添加明细行") }}</a>
+            <a class="btn btn-sm btn-ghost" href="{{ safeURL((.RowAddURL)) }}">＋ {{ t("ordLinesAddRow", "添加明细行") }}</a>
             {{else}}
             <span class="hint">{{ t("ordLineMaxLead", "一次最多 ") }}{{.MaxRows}}{{ t("ordLineMaxTail", " 行明细，需要更多请分单建立。") }}</span>
             {{end}}
@@ -313,7 +313,7 @@
 
         <div class="action-row">
             <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("ordNewActSubmit", "创建订单") }}</button>
-            <a class="btn btn-ghost" href="/admin/orders?project={{selectedProject}}">{{ t("uiActionCancel", "取消") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/orders?project=%s", (selectedProject))) }}">{{ t("uiActionCancel", "取消") }}</a>
         </div>
     </form>
     {{end}}

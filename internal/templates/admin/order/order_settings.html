@@ -13,8 +13,8 @@
             <p class="page-sub">{{ t("oeSetSub", "支付与售后时长、订单号规则；保存即生效并写设置审计。") }}</p>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{.CarrierHref}}">{{ t("oeSetCarriers", "承运商管理") }}</a>
-            <a class="btn btn-ghost" href="{{.CouponHref}}">{{ t("oeSetCoupons", "优惠码") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((.CarrierHref)) }}">{{ t("oeSetCarriers", "承运商管理") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((.CouponHref)) }}">{{ t("oeSetCoupons", "优惠码") }}</a>
         </div>
     </header>
 

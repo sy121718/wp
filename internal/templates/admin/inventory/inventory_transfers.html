@@ -35,7 +35,7 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{t("invFilterSubmit", "查询")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/transfers?project={{selectedProject}}">{{t("uiActionReset", "重置")}}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/inventory/transfers?project=%s", (selectedProject))) }}">{{t("uiActionReset", "重置")}}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
@@ -81,7 +81,7 @@
             {{else}}
             {{range _, r := rows}}
             <tr>
-                <td data-label="{{t("invTrColNo", "单号")}}"><a href="/admin/inventory/transfers/detail?project={{selectedProject}}&amp;id={{r.ID}}"><code>{{r.TransferNo}}</code></a></td>
+                <td data-label="{{t("invTrColNo", "单号")}}"><a href="{{ safeURL(sprintf("/admin/inventory/transfers/detail?project=%s&id=%s", (selectedProject), (r.ID))) }}"><code>{{r.TransferNo}}</code></a></td>
                 <td data-label="{{t("invTrColRoute", "仓库")}}">
                     <code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code>
                 </td>
@@ -99,7 +99,7 @@
                 <td data-label="{{t("invTrCreatedAt", "创建时间")}}">{{r.CreateTime}}</td>
                 <td data-label="{{t("invTrColReject", "驳回原因")}}">{{if r.RejectedReason != ""}}{{r.RejectedReason}}{{else}}—{{end}}</td>
                 <td class="col-actions" data-label="{{t("uiColActions", "操作")}}">
-                    <a class="btn btn-sm" href="/admin/inventory/transfers/detail?project={{selectedProject}}&amp;id={{r.ID}}">{{t("ordActionView", "查看详情")}}</a>
+                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/inventory/transfers/detail?project=%s&id=%s", (selectedProject), (r.ID))) }}">{{t("ordActionView", "查看详情")}}</a>
                     {{if r.Status == "requested"}}
                     <button type="button" class="btn btn-sm btn-primary"
                             data-drawer-open data-drawer-size="wide"

@@ -43,7 +43,7 @@
                     {{label := .StatusLabels[row.Status]}}
                     <tr>
                         <td>{{if .CanBulkFinish && row.Status == "shipped" && !row.AftersaleActive}}<input type="checkbox" name="ids" value="{{row.ID}}" data-check-item aria-label="{{row.OrderNo}}">{{end}}</td>
-                        <td><a href="/admin/orders/detail?from=pending&amp;project={{project}}&amp;orderId={{row.ID}}">{{row.OrderNo}}</a></td>
+                        <td><a href="{{ safeURL(sprintf("/admin/orders/detail?from=pending&project=%s&orderId=%s", (project), (row.ID))) }}">{{row.OrderNo}}</a></td>
                         <td>{{dateTime(row.CreateTime)}}</td><td>{{joinNonEmpty(" / ", row.CustomerName, row.ReceiverName)}}</td>
                         <td>{{range _, item := row.Items}}<div>{{item.ProductName}} × {{item.Quantity}}</div>{{end}}</td>
                         <td>{{money(row.Total, currencyPrefix(row.Currency))}}</td>
@@ -61,7 +61,7 @@
                 {{if row.Status == "paid" && .CanReplace}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/replace-form", "action", "", "project", project, "id", row.ID, "label", t("owReplace", "凭证换品"))}}{{end}}
                             {{if row.Status == "shipped" && !row.AftersaleActive && .CanFinish}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/finish-form", "action", "", "project", project, "id", row.ID, "label", t("owFinish", "确认完结"))}}{{end}}
                             {{if .CanAftersale && row.Status != "pending"}}{{include "components/order_drawer_button.html" map("url", "/admin/returns/new", "action", "", "project", project, "id", row.ID, "label", t("owToAftersale", "转售后"))}}{{end}}
-                            {{if .CanAftersale && row.AftersaleActive}}<a href="/admin/returns?project={{project}}&amp;orderId={{row.ID}}">{{t("owAftersale", "售后单")}}</a>{{end}}
+                            {{if .CanAftersale && row.AftersaleActive}}<a href="{{ safeURL(sprintf("/admin/returns?project=%s&orderId=%s", (project), (row.ID))) }}">{{t("owAftersale", "售后单")}}</a>{{end}}
                         </td>
                     </tr>
                 {{else}}<tr><td colspan="8">{{emptyState(t("owNoOrders", "没有符合条件的订单"))}}</td></tr>{{end}}

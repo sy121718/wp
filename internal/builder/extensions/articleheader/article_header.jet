@@ -11,5 +11,5 @@
 {{ if .V.ShowShare }}<button type="button" class="sky-ah-share" data-ah-share data-copied="{{ t("ahcopied", "已复制链接") }}">{{ t("ahshare", "分享文章") }}</button>{{ end }}
 </div>{{ end }}
 </div>
-{{ if .V.ImageURL }}<figure class="sky-ah-media"><img src="{{ .V.ImageURL }}" alt="{{ .V.ImageAlt }}" loading="eager" fetchpriority="high" decoding="async"></figure>{{ end }}
+{{ if .V.ImageURL }}<figure class="sky-ah-media"><img src="{{ safeURL((.V.ImageURL)) }}" alt="{{ .V.ImageAlt }}" loading="eager" fetchpriority="high" decoding="async"></figure>{{ end }}
 </header>

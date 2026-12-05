@@ -9,7 +9,7 @@
     {{if len(n.Children) > 0}}
     <div class="tree-node has-children{{if navBranchActive(n, owner)}} is-open{{end}}" data-depth="{{depth}}">
         {{if n.Path != ""}}
-        <a class="tree-link{{if navIsOwner(n, owner)}} is-active{{end}}" href="{{n.Path}}" style="--tree-depth:{{depth}}"{{if navIsCurrent(n, currentPath)}} aria-current="page"{{end}}><span class="dot"></span>{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</a>
+        <a class="tree-link{{if navIsOwner(n, owner)}} is-active{{end}}" href="{{ safeURL((n.Path)) }}" style="--tree-depth:{{depth}}"{{if navIsCurrent(n, currentPath)}} aria-current="page"{{end}}><span class="dot"></span>{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</a>
         {{else}}
         <span class="tree-link is-group" style="--tree-depth:{{depth}}"><span class="dot"></span>{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</span>
         {{end}}
@@ -18,7 +18,7 @@
         <div class="tree-branch-body">{{yield navNodes(nodes=n.Children, depth=depth + 1, owner=owner, currentPath=currentPath)}}</div>
     </div>
     {{else}}
-    <a class="tree-link{{if navIsOwner(n, owner)}} is-active{{end}}" href="{{n.Path}}" style="--tree-depth:{{depth}}" data-depth="{{depth}}"{{if navIsCurrent(n, currentPath)}} aria-current="page"{{end}}><span class="dot"></span>{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</a>
+    <a class="tree-link{{if navIsOwner(n, owner)}} is-active{{end}}" href="{{ safeURL((n.Path)) }}" style="--tree-depth:{{depth}}" data-depth="{{depth}}"{{if navIsCurrent(n, currentPath)}} aria-current="page"{{end}}><span class="dot"></span>{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</a>
     {{end}}
     {{end}}
 {{end}}

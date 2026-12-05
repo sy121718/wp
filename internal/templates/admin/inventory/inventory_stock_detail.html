@@ -14,7 +14,7 @@
             <p class="page-sub">{{ t("skuTitle", "某 SKU 的各仓库存") }}</p>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{cancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((cancelHref)) }}">← {{ t("pdBack", "返回列表") }}</a>
             {{if isset(.Buttons["inventory.stock_change"])}}
             <button type="button" class="btn btn-primary"
                     data-drawer-open data-drawer-size="wide"
@@ -36,7 +36,7 @@
                 <td data-label="{{ t("skuCode", "短码") }}"><code>{{r.WarehouseCode}}</code></td>
                 <td data-label="SKU"><code>{{r.SKUCode}}</code></td>
                 <td data-label="{{ t("skuColExtSku", "外部编码") }}">
-                    <form data-write method="post" action="/admin/inventory/external-sku?{{ .ListQuery }}" class="form-inline" hx-post="/admin/inventory/external-sku?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+                    <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/external-sku?%s", (.ListQuery))) }}" class="form-inline" hx-post="/admin/inventory/external-sku?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
                         <input type="hidden" name="csrf_token" value="{{csrf}}">
                         <input type="hidden" name="projectId" value="{{selectedProject}}">
                         <input type="hidden" name="variantId" value="{{r.VariantID}}">
@@ -55,7 +55,7 @@
                 <td data-label="{{ t("skuColAvailable", "可售") }}">{{if isset(r.Present)}}{{if r.Present}}{{r.AvailableQuantity}}{{else}}—{{end}}{{else}}—{{end}}</td>
                 <td data-label="{{ t("stkColTracking", "跟踪与数量") }}">
                     {{if isset(r.Present)}}{{if r.Present}}
-                    <form data-write method="post" action="/admin/inventory/stock/tracking?{{ .ListQuery }}" class="form-inline" hx-post="/admin/inventory/stock/tracking?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+                    <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/stock/tracking?%s", (.ListQuery))) }}" class="form-inline" hx-post="/admin/inventory/stock/tracking?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
                         <input type="hidden" name="csrf_token" value="{{csrf}}">
                         <input type="hidden" name="projectId" value="{{selectedProject}}">
                         <input type="hidden" name="variantId" value="{{r.VariantID}}">

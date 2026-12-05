@@ -33,7 +33,7 @@ func renderVideoTemplateT(t *testing.T, v View, translate func(key, fallback str
 	if err != nil {
 		t.Fatalf("装配组件加载器失败: %v", err)
 	}
-	tpl, err := jet.NewSet(loader).GetTemplate("video.jet")
+	tpl, err := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"}).GetTemplate("video.jet")
 	if err != nil {
 		t.Fatalf("解析 video 模板失败: %v", err)
 	}

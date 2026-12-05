@@ -14,7 +14,7 @@
             {{include "../partials/page_title.html" map("title", t("pgCreateHeading", "新建页面"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/pages?project={{selectedProject}}">{{t("pgListListHead", "页面列表")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/pages?project=%s", (selectedProject))) }}">{{t("pgListListHead", "页面列表")}}</a>
         </div>
     </header>
 

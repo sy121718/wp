@@ -19,8 +19,8 @@
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/orders/overview?project={{selectedProject}}">{{ t("oeOvTitle", "订单概览") }}</a>
-            <a class="btn btn-ghost" href="{{queryURL("/admin/products", "project", selectedProject)}}">{{ t("pListTitle", "商品列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/orders/overview?project=%s", (selectedProject))) }}">{{ t("oeOvTitle", "订单概览") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((queryURL("/admin/products", "project", selectedProject))) }}">{{ t("pListTitle", "商品列表") }}</a>
         </div>
     </header>
 
@@ -29,7 +29,7 @@
     {{end}}
 
     <section class="card">
-        <form method="get" action="{{base}}" class="filter-fields">
+        <form method="get" action="{{ safeURL((base)) }}" class="filter-fields">
             {{if len(.Projects) > 1}}
             <div class="filter-field">
                 <label for="po-ov-project">{{ t("ordFieldProject", "站点工程") }}</label>
@@ -133,7 +133,7 @@
             {{if len(.Unconfigured) == 0}}<p class="hint">{{ t("poOvNoUnconf", "没有未配置 SKU 的商品。") }}</p>{{else}}
             <table class="data-table">
                 <thead><tr><th>{{ t("poOvProduct", "商品") }}</th><th></th></tr></thead>
-                <tbody>{{range _, r := .Unconfigured}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td class="col-actions"><a class="btn btn-sm btn-ghost" href="/admin/products/edit?project={{selectedProject}}&amp;id={{r.Sub}}">{{ t("oeOvOpen", "查看") }}</a></td></tr>{{end}}</tbody>
+                <tbody>{{range _, r := .Unconfigured}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td class="col-actions"><a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/products/edit?project=%s&id=%s", (selectedProject), (r.Sub))) }}">{{ t("oeOvOpen", "查看") }}</a></td></tr>{{end}}</tbody>
             </table>
             {{end}}
         </section>

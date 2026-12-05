@@ -74,7 +74,7 @@
       {{range _, cp := .Campaigns}}
       <tr>
         <td class="col-check"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
-        <td><a class="row-title-link" href="/admin/mail/campaign?id={{cp.ID}}">{{cp.Name}}</a></td>
+        <td><a class="row-title-link" href="{{ safeURL(sprintf("/admin/mail/campaign?id=%s", (cp.ID))) }}">{{cp.Name}}</a></td>
         <td>
           {{if cp.Status == "scheduled"}}{{badge("mute", t("mailCampSch", "已定时"))}}
           {{else if cp.Status == "sending"}}{{badge("mute", t("mlCampStSending", "发送中"))}}
@@ -86,7 +86,7 @@
         <td class="text-sm">{{t("mlMktProgSent", "成功 ")}}{{cp.SentCount}}{{t("mlMktProgFailed", " / 失败 ")}}{{cp.FailedCount}}{{t("mlMktProgTarget", " / 目标 ")}}{{cp.TotalCount}}</td>
         <td>{{if cp.Status == "scheduled"}}<span class="text-mute">—</span>{{else}}<input class="form-input" type="datetime-local" name="schedule_at" form="campaign-plan-{{cp.ID}}" aria-label="{{t("mailCampAt", "定时发送（留空立即发送）")}}">{{end}}</td>
         <td class="col-actions">
-          <a class="btn btn-sm btn-ghost" href="/admin/mail/campaign?id={{cp.ID}}">{{t("mlCampsReport", "报表")}}</a>
+          <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/mail/campaign?id=%s", (cp.ID))) }}">{{t("mlCampsReport", "报表")}}</a>
           {{if cp.Status == "scheduled"}}
           <button data-requires-js hidden type="submit" form="campaign-cancel-{{cp.ID}}" class="btn btn-sm">{{t("mailCampCancel", "取消定时")}}</button>
           {{else}}

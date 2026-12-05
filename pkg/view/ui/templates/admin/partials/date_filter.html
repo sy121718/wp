@@ -46,7 +46,7 @@
    档位名与 ui/daterange.js 的 rangeOf 一一对应，改一边必须改另一边。 *}
 {{if .["fromName"]}}
 {{if .["formAction"]}}
-<form method="get" action="{{ .["formAction"] }}">
+<form method="get" action="{{ safeURL((.["formAction"])) }}">
     {{end}}
 <div class="date-filter" data-wb-daterange
      data-wb-placeholder="{{ t("uiFilterHint", "选择日期区间") }}"
@@ -72,7 +72,7 @@
     </div>
     {{if .["showActions"] != "0"}}
     <button type="submit" class="btn btn-sm">{{ t("uiFilterSubmit", "查询") }}</button>
-    {{if .["resetHref"]}}<a class="btn btn-sm btn-ghost" href="{{ .["resetHref"] }}">{{ t("uiFilterReset", "重置") }}</a>{{end}}
+    {{if .["resetHref"]}}<a class="btn btn-sm btn-ghost" href="{{ safeURL((.["resetHref"])) }}">{{ t("uiFilterReset", "重置") }}</a>{{end}}
     {{end}}
 </div>
 {{if .["formAction"]}}

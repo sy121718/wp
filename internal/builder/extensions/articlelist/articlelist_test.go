@@ -8,7 +8,6 @@ import (
 	"testing"
 	"testing/fstest"
 
-	jet "go_wp/pkg/view/engine"
 
 	"go_wp/pkg/builder/core"
 	jetpkg "go_wp/pkg/view/jet"
@@ -552,7 +551,7 @@ func alRenderTemplate(t *testing.T, v View) string {
 	if err != nil {
 		t.Fatalf("装配组件加载器失败: %v", err)
 	}
-	tpl, err := jet.NewSet(loader).GetTemplate("article_list.jet")
+	tpl, err := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"}).GetTemplate("article_list.jet")
 	if err != nil {
 		t.Fatalf("解析模板失败: %v", err)
 	}

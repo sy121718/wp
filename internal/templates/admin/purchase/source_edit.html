@@ -13,7 +13,7 @@
             <p class="page-sub"><code>{{s.Code}}</code></p>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/inventory/sources?project={{selectedProject}}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/inventory/sources?project=%s", (selectedProject))) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 

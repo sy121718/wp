@@ -12,7 +12,7 @@
             <h1>{{t("aiOverviewTitle", "AI 用量概览")}}</h1>
         </div>
         <div class="page-actions">
-            <a class="btn btn-sm" href="{{sessionsHref}}">{{t("aiSessListTitle", "会话列表")}}</a>
+            <a class="btn btn-sm" href="{{ safeURL((sessionsHref)) }}">{{t("aiSessListTitle", "会话列表")}}</a>
         </div>
     </header>
 
@@ -32,20 +32,20 @@
     </section>
 
     <div class="stat-grid stat-grid-six">
-        <a class="card stat-card stat-card-link" href="{{sessionsHref}}">
+        <a class="card stat-card stat-card-link" href="{{ safeURL((sessionsHref)) }}">
             <div class="stat-label">{{t("aiStatSessions", "会话数")}}</div>
             <div class="stat-value">{{u.Sessions}}</div>
         </a>
-        <a class="card stat-card stat-card-link" href="{{sessionsHref}}">
+        <a class="card stat-card stat-card-link" href="{{ safeURL((sessionsHref)) }}">
             <div class="stat-label">{{t("aiStatEvents", "事件数")}}</div>
             <div class="stat-value">{{u.Events}}</div>
         </a>
-        <a class="card stat-card stat-card-link" href="{{sessionsHref}}">
+        <a class="card stat-card stat-card-link" href="{{ safeURL((sessionsHref)) }}">
             <div class="stat-label">{{t("aiStatTokens", "累计 token")}}</div>
             <div class="stat-value">{{tokens(u.Tokens)}}</div>
             <div class="stat-note">{{t("aiTokenStatNote", "按事件正文估算，非当前上下文")}}</div>
         </a>
-        <a class="card stat-card stat-card-link" href="{{sessionsHref}}">
+        <a class="card stat-card stat-card-link" href="{{ safeURL((sessionsHref)) }}">
             <div class="stat-label">{{t("aiStatHitRate", "前缀缓存命中率")}}</div>
             <div class="stat-value">{{if u.HitRateReady}}{{percent(u.HitRatePct, 1)}}{{else}}—{{end}}</div>
             <div class="stat-note">
@@ -56,12 +56,12 @@
                 {{end}}
             </div>
         </a>
-        <a class="card stat-card stat-card-link" href="{{sessionsHref}}">
+        <a class="card stat-card stat-card-link" href="{{ safeURL((sessionsHref)) }}">
             <div class="stat-label">{{t("aiStatCtxCost", "摘要占用上下文")}}</div>
             <div class="stat-value">{{if u.Tokens > 0}}{{percent(u.CompactCostPct, 1)}}{{else}}—{{end}}</div>
             <div class="stat-note">{{t("aiCtxCostNote", "折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁")}}</div>
         </a>
-        <a class="card stat-card stat-card-link" href="{{sessionsHref}}">
+        <a class="card stat-card stat-card-link" href="{{ safeURL((sessionsHref)) }}">
             <div class="stat-label">{{t("aiStatCacheHits", "上报缓存的调用")}}</div>
             <div class="stat-value">{{u.CachedCalls}}</div>
             <div class="stat-note">{{t("aiCacheHitsNote", "分母：命中率只在这些调用上成立，未上报的不计入")}}</div>
@@ -82,7 +82,7 @@
             {{range i, s := .Trend.Series}}
             <li class="chart-trend-legend-item" data-trend-series="{{i}}"
                 data-values="{{range j, v := s.Values}}{{if j}} {{end}}{{v}}{{end}}">
-                <a class="chart-trend-legend-link" href="{{if s.ProviderKey != ""}}{{queryURL(sessionsHref, "provider", s.ProviderKey, "model", s.ModelID)}}{{else}}{{sessionsHref}}{{end}}">
+                <a class="chart-trend-legend-link" href="{{ safeURL((s.ProviderKey != "" ? (queryURL(sessionsHref, "provider", s.ProviderKey, "model", s.ModelID)) : (sessionsHref))) }}">
                     <span class="chart-trend-swatch" style="background: var(--chart-c{{tone(i)}})"></span>
                     <span class="chart-trend-legend-label">
                         {{if s.OtherCount > 0}}{{t("aiTrendOther", "其他")}}（{{s.OtherCount}}）

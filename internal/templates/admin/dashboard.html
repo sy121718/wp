@@ -157,7 +157,7 @@
            两页会显示两段不同时间的新客数，而看起来都像对的。
            custom 档客户概览页不认（它会回落默认档）—— 这是刻意的：那页只有预设，
            与其在两个页面里各维护一套自定义区间收敛规则，不如让链接退化到默认。 *}
-        <a class="card stat-card stat-card-link" href="/admin/customers/overview?range={{.Overview.Range.Key}}">
+        <a class="card stat-card stat-card-link" href="{{ safeURL(sprintf("/admin/customers/overview?range=%s", (.Overview.Range.Key))) }}">
             <span class="stat-icon" aria-hidden="true">＋</span>
             <div class="stat-label">
                 {{ t("dashKpiNewCusts", "新客户") }}
@@ -185,7 +185,7 @@
                    区间按钮则相反 —— 它不保留粒度，见 rangePresetURL 的注释。 *}
                 <div class="gran-bar" role="group" aria-label="{{ t("dashTrendGran", "聚合粒度") }}">
                     {{range _, g := .Overview.GranularityPresets}}
-                    <a class="gran-btn{{if g.Active}} is-active{{end}}" href="{{g.URL}}"
+                    <a class="gran-btn{{if g.Active}} is-active{{end}}" href="{{ safeURL((g.URL)) }}"
                        {{if g.Active}}aria-current="true"{{end}}>{{ t(g.LabelKey, g.Label) }}</a>
                     {{end}}
                 </div>

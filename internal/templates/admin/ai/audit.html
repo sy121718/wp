@@ -12,7 +12,7 @@
 {{listTitle := t("auditTitle", "工具调用审计")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myAiAudit", "我的工具调用")}}{{end}}
 <div class="stack">
     {{yield listFilterOpen()}}
-            <form class="filter-fields" method="get" action="{{if isset(.BasePath)}}{{.BasePath}}{{else}}/admin/ai/audit{{end}}">
+            <form class="filter-fields" method="get" action="{{ safeURL((isset(.BasePath) ? (.BasePath) : "/admin/ai/audit")) }}">
                 <div class="filter-field">
                     <input type="text" class="form-input filter-search" name="tool" value="{{f.Tool}}"
                            maxlength="64" placeholder="{{t("auditFilterPh", "工具名")}}"

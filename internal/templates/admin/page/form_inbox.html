@@ -18,7 +18,7 @@
     {{end}}
     {{yield listCardOpen(title=sprintf("%s（%s）", t("formInbox", "表单收件"), box.Pagination.Total))}}
         <span class="text-mute text-sm">{{box.ProjectName}} · <code>{{box.Path}}</code> · {{box.Locale}}</span>
-        <a class="btn btn-sm btn-ghost" href="/admin/pages?project={{box.ProjectID}}">{{t("pgListListHead", "页面列表")}}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/pages?project=%s", (box.ProjectID))) }}">{{t("pgListListHead", "页面列表")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("formInbox", "表单收件")}}">

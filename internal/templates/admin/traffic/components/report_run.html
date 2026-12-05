@@ -21,7 +21,7 @@
             <button type="submit" class="btn">{{t("aiTaskCreate", "从结果创建任务")}}（{{.FindingCount}}）</button>
         </form>
         {{if .TaskCount}}<span class="form-hint">{{t("aiTaskCreated", "已创建任务")}} {{.TaskCount}}</span>{{end}}
-        <a class="btn btn-ghost" href="/admin/ai/tasks?project={{.ProjectID}}">{{t("aiTasksOpen", "任务中心")}}</a>
+        <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/ai/tasks?project=%s", (.ProjectID))) }}">{{t("aiTasksOpen", "任务中心")}}</a>
     </div>
     {{end}}
 

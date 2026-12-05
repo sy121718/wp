@@ -40,7 +40,7 @@
 
 {* formOpen：卡片 + 标准 HTMX 写表单头 + 顶部错误回显槽。 *}
 {{block formOpen(id, action, next="", reload=false, close="", target="find [data-write-result]", swap="innerHTML")}}<section class="card card-body">
-    <form data-write id="{{id}}" method="post" action="{{action}}" hx-post="{{action}}" hx-target="{{target}}" hx-swap="{{swap}}" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{if next != ""}} data-write-next="{{next}}"{{end}}{{if reload}} data-write-reload {{end}}{{if close != ""}} data-write-close="{{close}}"{{end}} class="form-stack">
+    <form data-write id="{{id}}" method="post" action="{{ safeURL((action)) }}" hx-post="{{action}}" hx-target="{{target}}" hx-swap="{{swap}}" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{if next != ""}} data-write-next="{{next}}"{{end}}{{if reload}} data-write-reload {{end}}{{if close != ""}} data-write-close="{{close}}"{{end}} class="form-stack">
         {{yield csrfField()}}
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>{{end}}

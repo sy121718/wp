@@ -14,12 +14,12 @@
         <header class="card-header">
             <h1 class="card-title">{{etype}} · {{eid}}</h1>
             <div class="list-card-actions">
-                <a class="btn btn-ghost btn-sm" href="/admin/translations?projectId={{pid}}&type={{etype}}&lang={{lang}}">{{ t("l10nBackList", "返回列表") }}</a>
+                <a class="btn btn-ghost btn-sm" href="{{ safeURL(sprintf("/admin/translations?projectId=%s&type=%s&lang=%s", (pid), (etype), (lang))) }}">{{ t("l10nBackList", "返回列表") }}</a>
             </div>
         </header>
         <div class="filter-bar">
             {{range _, l := langs}}
-            <a class="btn btn-sm{{if l == lang}} btn-primary{{end}}" href="/admin/translations/edit?projectId={{pid}}&type={{etype}}&entityId={{eid}}&lang={{l}}">{{l}}</a>
+            <a class="btn btn-sm{{if l == lang}} btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/translations/edit?projectId=%s&type=%s&entityId=%s&lang=%s", (pid), (etype), (eid), (l))) }}">{{l}}</a>
             {{end}}
         </div>
     </section>

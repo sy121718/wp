@@ -11,8 +11,8 @@
             {{include "../partials/page_title.html" map("title", .Name)}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{backURL}}">{{t("blkHeading", "全局块")}}</a>
-            <a class="btn" href="/workbench?block={{.ID}}">{{t("blkActionEdit", "编辑")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((backURL)) }}">{{t("blkHeading", "全局块")}}</a>
+            <a class="btn" href="{{ safeURL(sprintf("/workbench?block=%s", (.ID))) }}">{{t("blkActionEdit", "编辑")}}</a>
         </div>
     </header>
 

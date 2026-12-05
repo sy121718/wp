@@ -23,7 +23,7 @@
 
     {{yield listCardOpen(title=listTitle)}}
                 {{if isset(.Buttons["inventory.reason_create"])}}
-                <a class="btn btn-sm btn-primary" href="/admin/inventory/reasons/new?project={{selectedProject}}">＋ {{ t("invWhyCreate", "新建自定义原因") }}</a>
+                <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/inventory/reasons/new?project=%s", (selectedProject))) }}">＋ {{ t("invWhyCreate", "新建自定义原因") }}</a>
                 {{end}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/reasons">
@@ -37,7 +37,7 @@
                 {{end}}
                 {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
-        <form data-write method="post" action="/admin/inventory/reasons/bulk-status?{{ .ListQuery }}" hx-post="/admin/inventory/reasons/bulk-status?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+        <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/reasons/bulk-status?%s", (.ListQuery))) }}" hx-post="/admin/inventory/reasons/bulk-status?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}"><input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if isset(.Buttons["inventory.reason_update"])}}{{if len(.Reasons) > 0}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
@@ -65,7 +65,7 @@
                 <td>{{r.Sort}}</td>
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                     {{if isset(.Buttons["inventory.reason_update"])}}
-                    <a class="btn btn-sm" href="/admin/inventory/reasons/edit?project={{selectedProject}}&amp;id={{r.ID}}">{{ t("uiActionEdit", "编辑") }}</a>
+                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/inventory/reasons/edit?project=%s&id=%s", (selectedProject), (r.ID))) }}">{{ t("uiActionEdit", "编辑") }}</a>
                     {{if r.Status == "active"}}
                     <button data-requires-js hidden type="submit" form="reason-status-{{r.ID}}" class="btn btn-sm">{{ t("invWhyDisable", "停用") }}</button>
                     {{else}}
@@ -82,7 +82,7 @@
         </form>
         {{if isset(.Buttons["inventory.reason_update"])}}
         {{range _, r := .Reasons}}
-        <form data-write id="reason-status-{{r.ID}}" method="post" action="/admin/inventory/reason/update?{{ .ListQuery }}" hidden hx-post="/admin/inventory/reason/update?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+        <form data-write id="reason-status-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/reason/update?%s", (.ListQuery))) }}" hidden hx-post="/admin/inventory/reason/update?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}"><input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}"><input type="hidden" name="status" value="{{if r.Status == "active"}}disabled{{else}}active{{end}}">
         </form>

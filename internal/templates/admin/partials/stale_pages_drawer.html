@@ -47,7 +47,7 @@
                        文字交的是**事实**（阶段 key + 已格式化时刻），整句在这里按
                        前缀 + 阶段 + 时刻的顺序拼回 —— 与改造前逐字一致。 *}
                     {{if p.RebuildFailure.Has}}<div class="stat-note" role="status">{{t("pgImpactRegFail", "最近一次自动重建失败：")}}{{t(p.RebuildFailure.StageKey, p.RebuildFailure.StageFallback)}}{{if p.RebuildFailure.At}}（{{p.RebuildFailure.At}}）{{end}}</div>{{end}}</td>
-                <td class="col-actions"><a class="btn btn-sm" href="/workbench?id={{p.ID}}">{{t("pgListActEdit", "编辑")}}</a></td>
+                <td class="col-actions"><a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}">{{t("pgListActEdit", "编辑")}}</a></td>
             </tr>
             {{end}}
             </tbody>

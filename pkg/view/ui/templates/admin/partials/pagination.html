@@ -24,13 +24,13 @@
     <div class="pagination-info">{{sprintf(t("pagerPageInfo", "共 %s 条，第 %s-%s 条"), pg.Total, pg.Start, pg.End)}}</div>
     <div class="pagination-pages">
         {*槽*}
-        {{if pg.HasPrev()}}<a class="pagination-btn" href="{{pg.PrevURL()}}">{{t("pagerPrevPage", "上一页") }}</a>{{else}}<span class="pagination-btn is-disabled">{{t("pagerPrevPage", "上一页") }}</span>{{end}}
+        {{if pg.HasPrev()}}<a class="pagination-btn" href="{{ safeURL((pg.PrevURL())) }}">{{t("pagerPrevPage", "上一页") }}</a>{{else}}<span class="pagination-btn is-disabled">{{t("pagerPrevPage", "上一页") }}</span>{{end}}
         {{range _, it := pg.Items()}}{{if it.Gap}}
         <span class="pagination-btn is-disabled">…</span>
         {{else if it.Page == pg.Page}}<span class="pagination-btn is-active">{{it.Page}}</span>
-        {{else}}<a class="pagination-btn" href="{{it.URL}}">{{it.Page}}</a>{{end}}{{end}}
+        {{else}}<a class="pagination-btn" href="{{ safeURL((it.URL)) }}">{{it.Page}}</a>{{end}}{{end}}
         {*槽*}
-        {{if pg.HasNext()}}<a class="pagination-btn" href="{{pg.NextURL()}}">{{t("pagerNextPage", "下一页") }}</a>{{else}}<span class="pagination-btn is-disabled">{{t("pagerNextPage", "下一页") }}</span>{{end}}
+        {{if pg.HasNext()}}<a class="pagination-btn" href="{{ safeURL((pg.NextURL())) }}">{{t("pagerNextPage", "下一页") }}</a>{{else}}<span class="pagination-btn is-disabled">{{t("pagerNextPage", "下一页") }}</span>{{end}}
     </div>
 </nav>
 {{end}}

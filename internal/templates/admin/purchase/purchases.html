@@ -18,7 +18,7 @@
     {{end}}
 
     {{yield listFilterOpen()}}
-            <form method="get" action="{{base}}" class="filter-fields form-inline">
+            <form method="get" action="{{ safeURL((base)) }}" class="filter-fields form-inline">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
                     <label for="po-status">{{ t("purColStatus", "单据状态") }}</label>
@@ -44,20 +44,20 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{ t("purFilterSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{ t("purFilterReset", "重置") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{ t("purFilterReset", "重置") }}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
 
     {{yield listCardOpen(title=listTitle)}}
         {{if isset(.Buttons["inventory.purchase_create"])}}
-        <a class="btn btn-sm btn-primary" href="/admin/inventory/purchases/new?project={{selectedProject}}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
+        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/inventory/purchases/new?project=%s", (selectedProject))) }}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
         {{end}}
         {{if isset(.Buttons["inventory.purchase_production"])}}
-        <a class="btn btn-sm" href="/admin/inventory/purchases/production?project={{selectedProject}}">＋ {{ t("purProdOpen", "生产入库") }}</a>
+        <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/inventory/purchases/production?project=%s", (selectedProject))) }}">＋ {{ t("purProdOpen", "生产入库") }}</a>
         {{end}}
         {{if len(.Projects) > 1}}
-        <form class="page-context" method="get" action="{{base}}">
+        <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="po-project">{{ t("invFieldProject", "站点工程") }}</label>
             <select class="form-select" id="po-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
@@ -91,7 +91,7 @@
                     <p class="empty-title">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
                     {{else}}
                     <p class="empty-title">{{ t("purNoSrcsHead", "还没有启用中的货源") }}</p>
-                    <div class="empty-actions"><a class="btn btn-primary" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("purNoSrcsLink", "货源管理") }}</a></div>
+                    <div class="empty-actions"><a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/inventory/sources?project=%s", (selectedProject))) }}">{{ t("purNoSrcsLink", "货源管理") }}</a></div>
                     {{end}}
                 {{yield emptyStateClose()}}
             </td></tr>
@@ -101,7 +101,7 @@
                     <p class="empty-title">{{ t("purEmptyHeading", "没有符合条件的采购单") }}</p>
                     {{if isset(.Buttons["inventory.purchase_create"])}}
                     <div class="empty-actions">
-                        <a class="btn btn-primary" href="/admin/inventory/purchases/new?project={{selectedProject}}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
+                        <a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/inventory/purchases/new?project=%s", (selectedProject))) }}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
                     </div>
                     {{end}}
                 {{yield emptyStateClose()}}
@@ -127,7 +127,7 @@
                 </td>
                 <td data-label="{{ t("purColOrderedAt", "下单时间") }}">{{o.OrderedAt}}</td>
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
-                    <a class="btn btn-sm" href="/admin/inventory/purchases/detail?project={{selectedProject}}&amp;id={{o.ID}}">{{ t("ordActionView", "查看详情") }}</a>
+                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/inventory/purchases/detail?project=%s&id=%s", (selectedProject), (o.ID))) }}">{{ t("ordActionView", "查看详情") }}</a>
                     {{if o.Status == "ordered" || o.Status == "partial"}}
                     <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{ t("purReceiptOpen", "登记入库") }}">{{ t("purReceiptOpen", "登记入库") }}</button>
                     {{end}}

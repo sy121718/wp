@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
+	jetpkg "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/builder/core"
 )
@@ -25,7 +26,7 @@ func renderNavHTML(t *testing.T, v View) string {
 	}
 	loader := jet.NewInMemLoader()
 	loader.Set("nav", src)
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".jet"}))
+	set := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"})
 	tpl, err := set.GetTemplate("nav")
 	if err != nil {
 		t.Fatalf("GetTemplate: %v", err)

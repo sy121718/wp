@@ -103,7 +103,7 @@
         <td class="text-mute text-sm">{{if ri.TriggerEvent == ""}}—{{else}}{{ri.TriggerEvent}}{{end}}</td>
         <td class="text-sm">{{if ri.ErrorMessage == ""}}<span class="text-mute">—</span>{{else}}{{ri.ErrorMessage}}{{end}}</td>
         <td class="col-actions">
-          <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/run?id={{ri.ID}}">{{t("mlAutoRunLink", "排障")}}</a>
+          <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/mail/automation/run?id=%s", (ri.ID))) }}">{{t("mlAutoRunLink", "排障")}}</a>
         </td>
       </tr>
       {{end}}

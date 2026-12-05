@@ -10,7 +10,7 @@
 {{block topbarTitle()}}{{ t("mlTplEdTitle", "模板编辑器") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
-<link rel="stylesheet" href="/static/css/template_editor.css?v={{.jsVer}}">
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/template_editor.css?v=%s", (.jsVer))) }}">
 <div class="tpl-editor">
   <header class="tpl-editor-bar">
     <strong>{{ t("mlTplEdHeading", "模板编辑器") }}</strong>
@@ -78,5 +78,5 @@
 </div>
 
 <script type="application/json" id="tplEditorMeta">{{.MetaJSON | unsafe}}</script>
-<script type="module" src="/static/js/template/index.js?v={{.jsVer}}"></script>
+<script type="module" src="{{ safeURL(sprintf("/static/js/template/index.js?v=%s", (.jsVer))) }}"></script>
 {{end}}

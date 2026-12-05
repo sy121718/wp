@@ -16,7 +16,7 @@
 {{- if .V.ShowDots }}
 <div class="sky-ifc-dots">
 {{- range _, d := .V.Dots }}
-<a class="sky-ifc-dot" href="#{{ d.Anchor }}" data-goto="{{ d.Goto }}" aria-label="{{ d.Label }}"></a>
+<a class="sky-ifc-dot" href="{{ safeURL(sprintf("#%s", (d.Anchor))) }}" data-goto="{{ d.Goto }}" aria-label="{{ d.Label }}"></a>
 {{- end }}
 </div>
 {{- end }}

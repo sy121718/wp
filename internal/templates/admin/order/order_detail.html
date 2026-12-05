@@ -16,9 +16,9 @@
             </div>
         </div>
         <div class="page-actions">
-            {{if .Origin == "pending"}}<a class="btn btn-ghost" href="/admin/orders/pending?project={{.SelectedProject}}">{{t("owBack", "返回列表")}}</a>
-            {{else if .Origin == "completed"}}<a class="btn btn-ghost" href="/admin/orders/completed?project={{.SelectedProject}}">{{t("owBack", "返回列表")}}</a>
-            {{else}}<a class="btn btn-ghost" href="{{listHref}}">{{t("owBack", "返回列表")}}</a>{{end}}
+            {{if .Origin == "pending"}}<a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/orders/pending?project=%s", (.SelectedProject))) }}">{{t("owBack", "返回列表")}}</a>
+            {{else if .Origin == "completed"}}<a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/orders/completed?project=%s", (.SelectedProject))) }}">{{t("owBack", "返回列表")}}</a>
+            {{else}}<a class="btn btn-ghost" href="{{ safeURL((listHref)) }}">{{t("owBack", "返回列表")}}</a>{{end}}
             {{if .Order}}
             {{p := .SelectedProject}}{{id := .Order.Head.ID}}{{s := .Order.Head.Status}}
             {{if !.Order.Head.FrozenAt}}

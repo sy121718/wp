@@ -188,7 +188,7 @@
                             <td>{{e.LastAt}}</td>
                             <td>{{e.LastOperatorID}}</td>
                             <td class="col-actions">
-                                <a class="btn btn-sm" href="{{e.URL}}">{{t("mdActionHistory", "查看历史")}}</a>
+                                <a class="btn btn-sm" href="{{ safeURL((e.URL)) }}">{{t("mdActionHistory", "查看历史")}}</a>
                             </td>
                         </tr>
                         {{end}}

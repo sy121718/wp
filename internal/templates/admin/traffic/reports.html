@@ -102,7 +102,7 @@
                         <td>{{r.StartedAt}}</td>
                         <td>{{if r.FinishedAt}}{{r.FinishedAt}}{{else}}—{{end}}</td>
                         <td class="action-row">
-                            <a class="btn btn-ghost" href="/admin/traffic/reports?project={{sel}}"
+                            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/traffic/reports?project=%s", (sel))) }}"
                                hx-get="/admin/traffic/report-runs?project={{sel}}&run={{r.ID}}"
                                hx-target="#report-run" hx-swap="innerHTML">{{t("trfCrawlView", "查看")}}</a>
                             {{if r.Running}}

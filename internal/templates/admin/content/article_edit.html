@@ -20,9 +20,9 @@
             {{end}}
         </div>
         <div class="page-actions">
-            <a class="btn" href="{{listURL}}">{{t("artBackToList", "← 返回列表")}}</a>
+            <a class="btn" href="{{ safeURL((listURL)) }}">{{t("artBackToList", "← 返回列表")}}</a>
             {{if !.IsNew}}
-            <a class="btn" href="{{queryURL("/admin/articles/detail", "id", form.ID)}}">{{t("pRowDetail", "详情")}}</a>
+            <a class="btn" href="{{ safeURL((queryURL("/admin/articles/detail", "id", form.ID))) }}">{{t("pRowDetail", "详情")}}</a>
             {{end}}
             {{if !.IsNew}}
             <button type="button" class="btn" data-drawer-open="#tpl-article-visual" data-drawer-title="{{t("artToVisual", "转为可视化")}}">{{t("artToVisual", "转为可视化")}}</button>
@@ -48,7 +48,7 @@
 <div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
     <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
     {{range _, code := .L10n.Langs}}
-    <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="/admin/articles/edit?id={{form.ID}}&amp;projectId={{form.ProjectID}}&amp;lang={{code}}">{{code}}</a>
+    <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/articles/edit?id=%s&projectId=%s&lang=%s", (form.ID), (form.ProjectID), (code))) }}">{{code}}</a>
     {{end}}
 </div>
 {{end}}
@@ -167,12 +167,12 @@
             <li class="article-copy-row" data-article-copy="{{row.PageID}}">
                 <p>
                     {{if row.ProjectName}}<span class="text-sm text-mute">{{row.ProjectName}}</span> · {{end}}
-                    <a href="{{row.WorkbenchURL}}" data-article-copy-open>{{t("artVisualOpen", "打开可视化编辑器")}}</a>
+                    <a href="{{ safeURL((row.WorkbenchURL)) }}" data-article-copy-open>{{t("artVisualOpen", "打开可视化编辑器")}}</a>
                 </p>
                 <p class="page-sub">{{t("pgListColPath", "路径")}}：<span class="text-mono">{{row.DraftPath}}</span></p>
                 {{if row.Published}}
                 {{range _, pub := row.Publications}}
-                <p class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a href="{{pub.Path}}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>
+                <p class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a href="{{ safeURL((pub.Path)) }}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>
                 {{end}}
                 {{else}}
                 <p class="badge badge-warning">{{t("artStateUnpub", "未发布")}}</p>

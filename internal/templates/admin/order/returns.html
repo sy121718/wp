@@ -41,7 +41,7 @@
                 {{range _, tab := statusTabs}}
                 {{sv := tab.Value}}
                 {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
-                <a class="badge badge-{{enumTone("returnStatus", sv)}}{{if sv == .FilterStatus}} is-active{{end}}" href="/admin/returns?{{listQuery}}&status={{sv}}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else}}{{label := returnLabels[sv]}}{{t(label.Key, label.Fallback)}}{{end}} {{if sv == "requested" || sv == "received"}}<strong>{{cnt}}</strong>{{else}}{{cnt}}{{end}}</a>
+                <a class="badge badge-{{enumTone("returnStatus", sv)}}{{if sv == .FilterStatus}} is-active{{end}}" href="{{ safeURL(sprintf("/admin/returns?%s&status=%s", (listQuery), (sv))) }}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else}}{{label := returnLabels[sv]}}{{t(label.Key, label.Fallback)}}{{end}} {{if sv == "requested" || sv == "received"}}<strong>{{cnt}}</strong>{{else}}{{cnt}}{{end}}</a>
                 {{end}}
                             </div>
             <form method="get" action="/admin/returns" class="filter-fields">
@@ -58,7 +58,7 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{t("retFilterSubmit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/returns?project={{selectedProject}}">{{t("retFilterReset", "重置")}}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/returns?project=%s", (selectedProject))) }}">{{t("retFilterReset", "重置")}}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
@@ -80,7 +80,7 @@
         {{if .FilterOrderID > 0}}
         <p class="hint">
             {{t("retOrderFltLead", "正在筛选订单")}} <strong>{{t("retFilterIDBold", "ID ")}}{{.FilterOrderID}}</strong>{{t("retOrderFltMid", " 的退货申请 —— 列表为空通常就是这个筛选在起作用（这个订单没有退货申请，或申请不在当前状态筛选里）。")}}
-            <a href="/admin/returns?{{listQuery}}">{{t("retOrderClear", "清除该筛选")}}</a>
+            <a href="{{ safeURL(sprintf("/admin/returns?%s", (listQuery))) }}">{{t("retOrderClear", "清除该筛选")}}</a>
         </p>
         {{end}}
 
@@ -138,8 +138,8 @@
             <p class="empty-title">{{if selectedProject}}{{t("retListEmptyPrj", "这个工程还没有退货申请")}}{{else}}{{t("retListNilNoPrj", "还没有站点工程")}}{{end}}</p>
             {{if .FilterOrderID > 0 || .FilterStatus != ""}}
             <div class="empty-actions">
-                {{if .FilterOrderID > 0}}<a class="btn" href="/admin/returns?{{listQuery}}">{{t("retOrderClear", "清除该筛选")}}</a>{{end}}
-                {{if .FilterStatus != ""}}<a class="btn" href="/admin/returns?{{listQuery}}&status=">{{t("retColStatus", "状态")}} · {{t("ordtaball", "全部")}}</a>{{end}}
+                {{if .FilterOrderID > 0}}<a class="btn" href="{{ safeURL(sprintf("/admin/returns?%s", (listQuery))) }}">{{t("retOrderClear", "清除该筛选")}}</a>{{end}}
+                {{if .FilterStatus != ""}}<a class="btn" href="{{ safeURL(sprintf("/admin/returns?%s&status=", (listQuery))) }}">{{t("retColStatus", "状态")}} · {{t("ordtaball", "全部")}}</a>{{end}}
             </div>
             {{end}}
         {{yield emptyStateClose()}}
@@ -149,7 +149,7 @@
             {{range _, rt := returns}}
             <tr>
                 <td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{rt.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
-                <td data-label="{{t("retColReturnNo", "退货单号")}}"><a class="row-title-link" href="/admin/returns/detail?{{listQuery}}&returnId={{rt.ID}}"><code>{{rt.ReturnNo}}</code></a></td>
+                <td data-label="{{t("retColReturnNo", "退货单号")}}"><a class="row-title-link" href="{{ safeURL(sprintf("/admin/returns/detail?%s&returnId=%s", (listQuery), (rt.ID))) }}"><code>{{rt.ReturnNo}}</code></a></td>
                 <td data-label="{{t("retColOrderNo", "订单号")}}"><code>{{rt.OrderNo}}</code></td>
                 <td data-label="{{t("retColCustomer", "客户")}}">{{rt.CustomerName}} <span class="hint">{{rt.CustomerEmail}}</span></td>
                 {* 仓库视角（B6-b）：货原本从哪个仓出去，就该收回哪个仓。没有这个事实时显示「—」。 *}
@@ -159,7 +159,7 @@
                 <td data-label="{{t("retColRfdAmount", "退款金额")}}"><strong>{{rt.RefundLabel}}</strong></td>
                 <td data-label="{{t("retColCreatedAt", "申请时间")}}">{{dateTime(rt.CreateTime)}}</td>
                 <td data-label="{{t("retColActions", "操作")}}" class="col-actions">
-                    <a class="btn btn-sm" href="/admin/returns/detail?{{listQuery}}&returnId={{rt.ID}}">{{t("retActionView", "查看 / 审核")}}</a>
+                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/returns/detail?%s&returnId=%s", (listQuery), (rt.ID))) }}">{{t("retActionView", "查看 / 审核")}}</a>
                 </td>
             </tr>
             {{end}}

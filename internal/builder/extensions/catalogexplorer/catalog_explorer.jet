@@ -43,10 +43,10 @@
 <div class="sky-ce-grid" data-ce-grid>
 {{ range _, it := .V.Items }}
 <article class="sky-ce-card" data-ce-item data-cat="{{ it.Category }}" data-brand="{{ it.Brand }}" data-price="{{ it.PriceNum }}" data-sale="{{ if it.OnSale }}1{{ else }}0{{ end }}">
-<a class="sky-ce-media" href="{{ it.Href }}">{{ if it.ImageURL }}<img src="{{ it.ImageURL }}" alt="{{ it.Title }}" loading="lazy" decoding="async">{{ end }}</a>
+<a class="sky-ce-media" href="{{ safeURL((it.Href)) }}">{{ if it.ImageURL }}<img src="{{ safeURL((it.ImageURL)) }}" alt="{{ it.Title }}" loading="lazy" decoding="async">{{ end }}</a>
 <div class="sky-ce-info">
 {{ if it.Brand || it.Category }}<span class="sky-ce-meta">{{ if it.Brand }}{{ it.Brand }}{{ end }}{{ if it.Brand && it.Category }} · {{ end }}{{ if it.Category }}{{ it.Category }}{{ end }}</span>{{ end }}
-<h3 class="sky-ce-title"><a href="{{ it.Href }}">{{ it.Title }}</a></h3>
+<h3 class="sky-ce-title"><a href="{{ safeURL((it.Href)) }}">{{ it.Title }}</a></h3>
 <div class="sky-ce-prices"><span class="sky-ce-price">{{ it.Price }}</span>{{ if it.ComparePrice }}<span class="sky-ce-compare">{{ it.ComparePrice }}</span>{{ end }}</div>
 </div>
 </article>

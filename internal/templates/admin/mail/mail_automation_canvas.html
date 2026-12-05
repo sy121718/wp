@@ -14,7 +14,7 @@
 {{block topbarTitle()}}{{ t("mlCanvasTitle", "流程画布") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
-<link rel="stylesheet" href="/static/css/automation.css?v={{.jsVer}}">
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/automation.css?v=%s", (.jsVer))) }}">
 <div class="auto-wrap">
   <div class="auto-bar">
     {* 流程名与触发方式是画布上**唯一可编辑的两个文字字段**：保存结构时一起提交。
@@ -92,5 +92,5 @@
 
 <script type="application/json" id="autoNodes">{{.NodesJSON | unsafe}}</script>
 <script type="application/json" id="autoMeta">{{.MetaJSON | unsafe}}</script>
-<script type="module" src="/static/js/automation/index.js?v={{.jsVer}}"></script>
+<script type="module" src="{{ safeURL(sprintf("/static/js/automation/index.js?v=%s", (.jsVer))) }}"></script>
 {{end}}

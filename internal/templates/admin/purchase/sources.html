@@ -56,14 +56,14 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{ t("srcFilterSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("srcFilterReset", "重置") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/inventory/sources?project=%s", (selectedProject))) }}">{{ t("srcFilterReset", "重置") }}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
 
     {{yield listCardOpen(title=t("srcTitle", "货源管理"))}}
         {{if isset(.Buttons["inventory.source_create"])}}
-        <a class="btn btn-sm btn-primary" href="/admin/inventory/sources/new?project={{selectedProject}}">＋ {{ t("srcNewTitle", "新建货源") }}</a>
+        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/inventory/sources/new?project=%s", (selectedProject))) }}">＋ {{ t("srcNewTitle", "新建货源") }}</a>
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/inventory/sources">
@@ -112,13 +112,13 @@
                     {{else if filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != ""}}
                     <p class="empty-title">{{ t("srcEmptyHeading", "没有符合条件的货源") }}</p>
                     <div class="empty-actions">
-                        <a class="btn" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("srcFilterReset", "重置") }}</a>
+                        <a class="btn" href="{{ safeURL(sprintf("/admin/inventory/sources?project=%s", (selectedProject))) }}">{{ t("srcFilterReset", "重置") }}</a>
                     </div>
                     {{else}}
                     <p class="empty-title">{{ t("srcListEmptyTtl", "还没有货源") }}</p>
                     {{if isset(.Buttons["inventory.source_create"])}}
                     <div class="empty-actions">
-                        <a class="btn btn-primary" href="/admin/inventory/sources/new?project={{selectedProject}}">＋ {{ t("srcNewTitle", "新建货源") }}</a>
+                        <a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/inventory/sources/new?project=%s", (selectedProject))) }}">＋ {{ t("srcNewTitle", "新建货源") }}</a>
                     </div>
                     {{end}}
                     {{end}}
@@ -144,7 +144,7 @@
                 <td data-label="{{ t("srcSettlePrice", "结算价") }}">{{if s.HasSettlePrice}}{{s.SettlePrice}}{{else}}—{{end}}</td>
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                     {{if isset(.Buttons["inventory.source_update"])}}
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/sources/edit?project={{selectedProject}}&amp;id={{s.ID}}">{{ t("uiActionEdit", "编辑") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/inventory/sources/edit?project=%s&id=%s", (selectedProject), (s.ID))) }}">{{ t("uiActionEdit", "编辑") }}</a>
                     {{end}}
                     {{if isset(.Buttons["inventory.source_delete"])}}
                     <button data-requires-js hidden type="submit" form="src-del-{{s.ID}}" class="btn btn-sm btn-danger"

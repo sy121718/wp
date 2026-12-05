@@ -107,7 +107,7 @@
                     <td class="text-mute text-sm">{{theme.CreatedAt}}</td>
                     <td class="text-mute text-sm">{{theme.UpdatedAt}}</td>
                     <td class="col-actions">
-                        <a class="btn btn-sm" href="/admin/themes/settings?id={{theme.ID}}">{{t("themeActionCfg", "设置") }}</a>
+                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/themes/settings?id=%s", (theme.ID))) }}">{{t("themeActionCfg", "设置") }}</a>
                         {{if !theme.IsActive}}
                         <button type="submit" form="theme-act-{{theme.ID}}" class="btn btn-sm">{{t("themeActivate", "激活") }}</button>
                         <button type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger">{{t("themeActDelete", "删除") }}</button>
@@ -124,7 +124,7 @@
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
     {{range _, theme := .Themes}}
     {{if !theme.IsActive}}
-    <form id="theme-act-{{theme.ID}}" method="post" action="/admin/themes/activate?project={{theme.ProjectID}}" class="hidden-form">
+    <form id="theme-act-{{theme.ID}}" method="post" action="{{ safeURL(sprintf("/admin/themes/activate?project=%s", (theme.ProjectID))) }}" class="hidden-form">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{theme.ID}}">
         <input type="hidden" name="projectId" value="{{theme.ProjectID}}">
@@ -135,7 +135,7 @@
        ③ pages.theme_id 的 FK 是 ON DELETE SET NULL，handler 随后把该工程内**未挂主题**的页面
           转挂到当前激活主题（工程没有激活主题时保持未挂，由下次建主题回填）。
        这一行的按钮只在 !IsActive 时渲染，但用户会以为是「正在用的这套」在删，故把 ① 一并写明。 *}
-    <form id="theme-del-{{theme.ID}}" method="post" action="/admin/themes/delete?project={{theme.ProjectID}}" class="hidden-form"
+    <form id="theme-del-{{theme.ID}}" method="post" action="{{ safeURL(sprintf("/admin/themes/delete?project=%s", (theme.ProjectID))) }}" class="hidden-form"
           data-confirm="{{t("themeDelPrefix", "确定删除主题「")}}{{theme.Name|safeJs}}{{t("themeDelSuffix", "」？")}}{{t("thmDelNote", "该主题的颜色 / 字体 / 页眉页脚设置会一并删除；挂在这套主题下的页面会自动改挂到当前激活主题。激活中的主题不能删除，请先切换到其它主题。") }}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{theme.ID}}">
@@ -148,7 +148,7 @@
     {* 抽屉表单：字段容器用通用的 .form-row（等宽自动列数 + 窄屏堆叠），不写页面级 CSS。
         无工程时不渲染：表单的 projectId 会是空值，提交必然失败（入口条件同上）。 *}
     <template id="tpl-theme-create">
-        <form method="post" action="/admin/themes/create?project={{selectedProject}}">
+        <form method="post" action="{{ safeURL(sprintf("/admin/themes/create?project=%s", (selectedProject))) }}">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <div class="form-row">

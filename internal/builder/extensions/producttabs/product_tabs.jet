@@ -10,7 +10,7 @@
 <div class="sky-ptabs-panel{{ if idx == 0 }} is-active{{ end }}" role="tabpanel" id="ptabs-panel-{{ .NodeID }}-{{ tab.ID }}" aria-labelledby="ptabs-{{ .NodeID }}-{{ tab.ID }}" data-ptabs-panel="{{ tab.ID }}"{{ if idx != 0 }} hidden{{ end }}>
 {{ if len(tab.Items) == 0 }}<p class="sky-ptabs-empty">{{ t("ptempty", "该分组暂无商品") }}</p>
 {{ else }}<div class="sky-ptabs-grid">{{ range _, it := tab.Items }}
-<article class="sky-ptabs-card"><a class="sky-ptabs-media" href="{{ it.Href }}">{{ if it.ImageURL }}<img src="{{ it.ImageURL }}" alt="{{ it.Title }}" loading="lazy" decoding="async">{{ end }}</a><div class="sky-ptabs-body"><h3 class="sky-ptabs-title"><a href="{{ it.Href }}">{{ it.Title }}</a></h3>{{ if it.Price }}<div class="sky-ptabs-prices"><span class="sky-ptabs-price">{{ it.Price }}</span>{{ if it.ComparePrice }}<span class="sky-ptabs-compare">{{ it.ComparePrice }}</span>{{ end }}</div>{{ end }}<a class="sky-ptabs-link" href="{{ it.Href }}">{{ t("ptview", "查看详情") }}</a></div></article>
+<article class="sky-ptabs-card"><a class="sky-ptabs-media" href="{{ safeURL((it.Href)) }}">{{ if it.ImageURL }}<img src="{{ safeURL((it.ImageURL)) }}" alt="{{ it.Title }}" loading="lazy" decoding="async">{{ end }}</a><div class="sky-ptabs-body"><h3 class="sky-ptabs-title"><a href="{{ safeURL((it.Href)) }}">{{ it.Title }}</a></h3>{{ if it.Price }}<div class="sky-ptabs-prices"><span class="sky-ptabs-price">{{ it.Price }}</span>{{ if it.ComparePrice }}<span class="sky-ptabs-compare">{{ it.ComparePrice }}</span>{{ end }}</div>{{ end }}<a class="sky-ptabs-link" href="{{ safeURL((it.Href)) }}">{{ t("ptview", "查看详情") }}</a></div></article>
 {{ end }}</div>{{ end }}
 </div>
 {{ end }}

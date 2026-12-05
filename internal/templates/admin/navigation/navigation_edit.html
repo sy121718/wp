@@ -14,7 +14,7 @@
             {{include "../partials/page_title.html" map("title", f.Title)}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{backURL}}">{{t("navHeading", "导航菜单")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((backURL)) }}">{{t("navHeading", "导航菜单")}}</a>
         </div>
     </header>
 
@@ -23,7 +23,7 @@
 <div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
     <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
     {{range _, code := .L10n.Langs}}
-    <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="/admin/navigations/edit?id={{f.ID}}&amp;project={{f.ProjectID}}&amp;kind={{f.Kind}}&amp;lang={{code}}">{{code}}</a>
+    <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/navigations/edit?id=%s&project=%s&kind=%s&lang=%s", (f.ID), (f.ProjectID), (f.Kind), (code))) }}">{{code}}</a>
     {{end}}
 </div>
 {{end}}
@@ -115,7 +115,7 @@
             <button data-requires-js hidden type="submit" class="btn btn-sm">{{t("navPanelCreate", "新建面板块并编辑")}}</button>
         </form>
         {{if f.PanelBlockID != ""}}
-        <a class="btn btn-sm" href="/workbench/block/preview?id={{f.PanelBlockID}}&amp;editor=1" target="_blank" rel="noopener">{{t("navPanelPreview", "预览面板")}}</a>
+        <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench/block/preview?id=%s&editor=1", (f.PanelBlockID))) }}" target="_blank" rel="noopener">{{t("navPanelPreview", "预览面板")}}</a>
         {{end}}
     </section>
     {{end}}

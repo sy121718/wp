@@ -24,7 +24,7 @@
                     <td>{{r.PagesFetched}}</td>
                     <td>{{r.FindingsCount}}</td>
                     <td class="action-row">
-                        <a class="btn btn-ghost" href="/admin/traffic/indexing?project={{pid}}&run={{r.ID}}"
+                        <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/traffic/indexing?project=%s&run=%s", (pid), (r.ID))) }}"
                            hx-get="/admin/traffic/index/crawl?project={{pid}}&run={{r.ID}}"
                            hx-target="#crawl-panel" hx-swap="outerHTML">{{t("trfCrawlView", "查看")}}</a>
                         {{if r.Status == "queued" || r.Status == "running"}}

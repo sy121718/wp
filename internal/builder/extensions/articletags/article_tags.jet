@@ -3,7 +3,7 @@
 {{ if len(.V.Tags) > 0 }}
 <div class="sky-atags-list">
 <span class="sky-atags-label">{{ if .V.TagsLabel }}{{ .V.TagsLabel }}{{ else }}{{ t("atlabel", "标签：") }}{{ end }}</span>
-{{ range _, tg := .V.Tags }}<a class="sky-atags-pill" href="{{ tg.Href }}">#{{ tg.Name }}</a>{{ end }}
+{{ range _, tg := .V.Tags }}<a class="sky-atags-pill" href="{{ safeURL((tg.Href)) }}">#{{ tg.Name }}</a>{{ end }}
 </div>
 {{ end }}
 {{ if .V.ShowShare || .V.ShowCopyLink }}

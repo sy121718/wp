@@ -6,11 +6,11 @@
 <div class="sky-pcat-list">
 {{ range _, it := .V.Items }}
 <article class="sky-pcat-item">
-<a class="sky-pcat-main" href="{{ it.Href }}">
-{{ if it.Image && .V.Style != "pills" }}<span class="sky-pcat-media"><img src="{{ it.Image }}" alt="{{ it.Name }}" loading="lazy" decoding="async">{{ if .V.ShowCount && it.Count > 0 }}<span class="sky-pcat-count">{{ it.Count }}</span>{{ end }}</span>{{ end }}
+<a class="sky-pcat-main" href="{{ safeURL((it.Href)) }}">
+{{ if it.Image && .V.Style != "pills" }}<span class="sky-pcat-media"><img src="{{ safeURL((it.Image)) }}" alt="{{ it.Name }}" loading="lazy" decoding="async">{{ if .V.ShowCount && it.Count > 0 }}<span class="sky-pcat-count">{{ it.Count }}</span>{{ end }}</span>{{ end }}
 <span class="sky-pcat-body"><strong class="sky-pcat-name">{{ it.Name }}{{ if .V.ShowCount && .V.Style == "pills" && it.Count > 0 }} <span class="sky-pcat-count-inline">({{ it.Count }})</span>{{ end }}</strong>{{ if .V.ShowDesc && it.Description }}<span class="sky-pcat-desc">{{ it.Description }}</span>{{ end }}</span>
 </a>
-{{ if len(it.SubCategories) > 0 && .V.Style == "mask-subcat" }}<div class="sky-pcat-submask">{{ range _, sub := it.SubCategories }}<a class="sky-pcat-sublink" href="{{ sub.Href }}">{{ sub.Name }}</a>{{ end }}</div>{{ end }}
+{{ if len(it.SubCategories) > 0 && .V.Style == "mask-subcat" }}<div class="sky-pcat-submask">{{ range _, sub := it.SubCategories }}<a class="sky-pcat-sublink" href="{{ safeURL((sub.Href)) }}">{{ sub.Name }}</a>{{ end }}</div>{{ end }}
 </article>
 {{ end }}
 </div>

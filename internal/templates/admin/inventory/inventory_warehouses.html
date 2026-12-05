@@ -38,7 +38,7 @@
                 {{end}}
                 {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
-        <form data-write method="post" action="/admin/inventory/warehouses/bulk-delete?{{ .ListQuery }}" hx-post="/admin/inventory/warehouses/bulk-delete?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+        <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouses/bulk-delete?%s", (.ListQuery))) }}" hx-post="/admin/inventory/warehouses/bulk-delete?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {{if isset(.Buttons["inventory.warehouse_delete"])}}{{if len(.Warehouses) > 0}}
@@ -81,7 +81,7 @@
                 </td>
                 <td data-label="{{ t("invLabelCode", "短码") }}"><code>{{w.Code}}</code></td>
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/skus?project={{selectedProject}}&amp;warehouseId={{w.ID}}">{{ t("invEnterSkus", "进入该仓 SKU") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/inventory/skus?project=%s&warehouseId=%s", (selectedProject), (w.ID))) }}">{{ t("invEnterSkus", "进入该仓 SKU") }}</a>
                     {{if isset(.Buttons["inventory.warehouse_update"])}}
                     <button type="button" class="btn btn-sm btn-ghost"
                             data-drawer-open data-drawer-size="wide"
@@ -106,13 +106,13 @@
         </form>
         {{range _, w := .Warehouses}}
         {{if not w.IsDefault}}
-        <form data-write id="wh-default-{{w.ID}}" method="post" action="/admin/inventory/warehouse/default?{{ .ListQuery }}" class="hidden-form" hx-post="/admin/inventory/warehouse/default?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+        <form data-write id="wh-default-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/default?%s", (.ListQuery))) }}" class="hidden-form" hx-post="/admin/inventory/warehouse/default?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="id" value="{{w.ID}}">
         </form>
         {{end}}
         {{if isset(.Buttons["inventory.warehouse_delete"])}}
-        <form data-write id="wh-del-{{w.ID}}" method="post" action="/admin/inventory/warehouse/delete?{{ .ListQuery }}" class="hidden-form" hx-post="/admin/inventory/warehouse/delete?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+        <form data-write id="wh-del-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/delete?%s", (.ListQuery))) }}" class="hidden-form" hx-post="/admin/inventory/warehouse/delete?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{w.ID}}">

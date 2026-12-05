@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
+	jetpkg "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/builder/core"
 )
@@ -26,7 +27,7 @@ func renderCartIconHTML(t *testing.T, p *Props) string {
 	loader := jet.NewInMemLoader()
 	loader.Set("cart_icon", src)
 	loader.Set("site_cart", siteCartTemplate)
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".jet"}))
+	set := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"})
 	tpl, err := set.GetTemplate("cart_icon")
 	if err != nil {
 		t.Fatalf("GetTemplate: %v", err)

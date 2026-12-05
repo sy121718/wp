@@ -1,4 +1,4 @@
-<form method="get" action="{{.path}}" class="filter-fields">
+<form method="get" action="{{ safeURL((.path)) }}" class="filter-fields">
     <label for="settlement-project">{{t("owProject", "站点工程")}}</label>
     <select id="settlement-project" name="project" class="form-select">{{range _, p := .projects}}<option value="{{p.ID}}" {{if p.ID == .project}}selected{{end}}>{{p.Name}}</option>{{end}}</select>
     <label for="settlement-from">{{t("owDateFrom", "开始日期")}}</label><input class="form-input" id="settlement-from" type="date" name="from" value="{{.s.From}}">

@@ -5,8 +5,8 @@
 {{ else }}
 <div class="sky-pbrand-list">
 {{ range _, it := .V.Items }}
-<a class="sky-pbrand-item" href="{{ it.Href }}" title="{{ it.Name }}">
-{{ if it.Logo }}<img class="sky-pbrand-logo" src="{{ it.Logo }}" alt="{{ it.Name }}" loading="lazy" decoding="async">{{ else }}<span class="sky-pbrand-name">{{ it.Name }}</span>{{ end }}
+<a class="sky-pbrand-item" href="{{ safeURL((it.Href)) }}" title="{{ it.Name }}">
+{{ if it.Logo }}<img class="sky-pbrand-logo" src="{{ safeURL((it.Logo)) }}" alt="{{ it.Name }}" loading="lazy" decoding="async">{{ else }}<span class="sky-pbrand-name">{{ it.Name }}</span>{{ end }}
 </a>
 {{ end }}
 </div>

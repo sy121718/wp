@@ -26,7 +26,7 @@
     </section>
     {{else}}
     {{yield listCardOpen(title=listTitle)}}
-        <a class="btn btn-sm btn-primary" href="/admin/order-carriers/new?project={{selectedProject}}">＋ {{t("carrierCreate", "新建承运商")}}</a>
+        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/order-carriers/new?project=%s", (selectedProject))) }}">＋ {{t("carrierCreate", "新建承运商")}}</a>
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/order-carriers">
             <label class="sr-only" for="carrier-project">{{t("uiFieldProject", "站点工程")}}</label>
@@ -61,7 +61,7 @@
             {{range _, c := carriers}}
             <tr>
                 <td data-label="{{t("carrierColName", "名称")}}">
-                    <a class="row-title-link" href="/admin/order-carriers/edit?project={{selectedProject}}&amp;id={{c.ID}}">{{c.Name}}</a>
+                    <a class="row-title-link" href="{{ safeURL(sprintf("/admin/order-carriers/edit?project=%s&id=%s", (selectedProject), (c.ID))) }}">{{c.Name}}</a>
                 </td>
                 <td data-label="{{t("carrierColCode", "代码")}}"><code>{{c.Code}}</code></td>
                 <td data-label="{{t("carrierStatus", "状态")}}">
@@ -71,7 +71,7 @@
                 <td data-label="{{t("carrierTrackUrl", "跟踪页模板")}}">{{if c.TrackingURLTemplate != ""}}<code>{{c.TrackingURLTemplate}}</code>{{else}}—{{end}}</td>
                 <td data-label="{{t("carrierColSort", "排序")}}">{{c.Sort}}</td>
                 <td class="col-actions" data-label="{{t("uiColActions", "操作")}}">
-                    <a class="btn btn-sm btn-ghost" href="/admin/order-carriers/edit?project={{selectedProject}}&amp;id={{c.ID}}">{{t("uiActionEdit", "编辑")}}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/order-carriers/edit?project=%s&id=%s", (selectedProject), (c.ID))) }}">{{t("uiActionEdit", "编辑")}}</a>
                     {* 停用 / 启用：一个表单一个端点（update），按钮只切 status。 *}
                     <button type="submit" form="carrier-toggle-{{c.ID}}" class="btn btn-sm">
                         {{if c.Status == "disabled"}}{{t("carrierEnable", "启用")}}{{else}}{{t("carrierDisable", "停用")}}{{end}}

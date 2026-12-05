@@ -47,7 +47,7 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{ t("uiFilterSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/skus?project={{selectedProject}}">{{ t("uiFilterReset", "重置") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/inventory/skus?project=%s", (selectedProject))) }}">{{ t("uiFilterReset", "重置") }}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
@@ -128,7 +128,7 @@
             <tr>
                 <td data-label="{{ t("skuColItem", "货品") }}">
                     <div class="cell-stack">
-                        {{if r.ImageURL}}<img class="cell-thumb" src="{{r.ImageURL}}" alt="" loading="lazy">{{end}}
+                        {{if r.ImageURL}}<img class="cell-thumb" src="{{ safeURL((r.ImageURL)) }}" alt="" loading="lazy">{{end}}
                         {{if r.Name}}<span class="cell-title">{{r.Name}}</span>{{end}}
                         <code>{{r.SKUCode}}</code>
                         {{if r.ExternalSKU}}<span class="move-meta">{{ t("skuColExtSku", "外部编码") }} {{r.ExternalSKU}}</span>{{end}}
@@ -193,7 +193,7 @@
 
         {{if isset(.Buttons["inventory.stock_update"])}}
         {{range _, r := rows}}
-        <form data-write id="sk-toggle-{{r.ID}}" method="post" action="/admin/inventory/stock/status?{{ .ListQuery }}" class="hidden-form"
+        <form data-write id="sk-toggle-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/stock/status?%s", (.ListQuery))) }}" class="hidden-form"
               hx-post="/admin/inventory/stock/status?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
