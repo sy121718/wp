@@ -830,7 +830,7 @@ function eventElement(target: EventTarget | null): Element | null {
         syncNodeStyles(ev.data.styles, '');
         // 旧节点上的控件实例先显式销毁：增强用 data-*-bound 幂等守卫，但定时器、
         // 观察者、事件监听不跟着 DOM 一起消失，替换前必须给它们一个收尾机会。
-        el.dispatchEvent(new CustomEvent('wb:node-dispose', { bubbles: false }));
+        el.dispatchEvent(new CustomEvent('wb:node-dispose', { bubbles: true }));
         fresh.setAttribute('data-sky-id', nodeId);
         fresh.setAttribute('draggable', 'true');
         if (el.classList.contains('wb-selected')) fresh.classList.add('wb-selected');
@@ -846,7 +846,7 @@ function eventElement(target: EventTarget | null): Element | null {
         if (scan && typeof scan.scan === 'function') {
           try { scan.scan(fresh); } catch (_) { /* 画布里的控件扫描失败不影响替换结果 */ }
         }
-        fresh.dispatchEvent(new CustomEvent('wb:node-ready', { bubbles: false }));
+        fresh.dispatchEvent(new CustomEvent('wb:node-ready', { bubbles: true }));
         // 作者刚在面板里改了动效，局部刷新后当场重播一次，改完就能看到。
       }
     }
