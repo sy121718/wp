@@ -110,3 +110,23 @@ func TestSafeURLWiringEmptyState(t *testing.T) {
 		t.Fatalf("emptyState 误伤站内路径：%q", out)
 	}
 }
+
+func TestSafeURLWholeValueRendering(t *testing.T) {
+	for _, tc := range []struct {
+		name, source string
+		data         map[string]any
+		want         string
+	}{
+		{"查询串实体只转义一次", `<a href="{{ safeURL(sprintf("/x?id=%s&name=%s", .ID, .Name)) }}">x</a>`, map[string]any{"ID": "1", "Name": `a"&b`}, `<a href="/x?id=1&amp;name=a&#34;&amp;b">x</a>`},
+		{"危险协议降级", `<a href="{{ safeURL(.URL) }}">x</a>`, map[string]any{"URL": "javascript:alert(1)"}, `<a href="#">x</a>`},
+		{"条件选择完整值", `<a href="{{ safeURL(.Show ? .URL : "#") }}">x</a>`, map[string]any{"Show": false, "URL": "https://example.com"}, `<a href="#">x</a>`},
+		{"管道保持普通URL", `<img src="{{ .URL | safeURL }}">`, map[string]any{"URL": "https://example.com/image?q=1&v=2"}, `<img src="https://example.com/image?q=1&amp;v=2">`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := executeShortTag(t, shortTagSet(t, tc.source), tc.data)
+			if got != tc.want {
+				t.Fatalf("渲染字节不符：got=%q want=%q", got, tc.want)
+			}
+		})
+	}
+}

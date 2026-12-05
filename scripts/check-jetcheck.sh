@@ -19,6 +19,21 @@ cd "$ROOT" || exit 1
 BASELINE=16
 STATUS=0
 
+# URL 与页面字段是独立硬门禁，既有词条计数不得抵消这两类新缺陷。
+for dir in internal/templates pkg/view/ui/templates pkg/builder/components internal/builder pkg/builder/editor/templates; do
+  if ! go run ./cmd/jetcheck -dir "$dir" -url-only; then
+    echo "✗ $dir：动态 URL 校验失败" >&2
+    STATUS=1
+  fi
+done
+page_out=$(go run ./cmd/jetcheck -dir internal/templates -lang-dir= 2>&1)
+page_code=$?
+if [ "$page_code" -ne 0 ]; then
+  printf '%s\n' "$page_out"
+  echo "✗ 页面字段或非词条模板规则失败" >&2
+  STATUS=1
+fi
+
 run_check() {
   local dir="$1"
   local output

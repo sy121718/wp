@@ -699,9 +699,7 @@ type IndexExprNode struct {
 	Base  Expression
 	Index Expression
 	// Safe 表示 Base 链上出现过 `?.`（`a?.b[0]`），解析期由 isSafeChainRoot 置位。
-	// 为什么 Safe 要覆盖下标：`?.` 的语义是「这条链空了就整体短路成空值」，而空链最常见
-	// 的形态就是 nil 切片/空切片；只有让下标也短路，`a?.b[0]` 才和非下标的 `a?.b` 一样
-	// 把空链表达成空输出，而不是变成 index out of range 的渲染失败。
+	// 下标起点为 nil 时整链短路且不求下标；非 nil 的空切片和真实越界仍然报错。
 	Safe bool
 }
 
