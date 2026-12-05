@@ -13,12 +13,20 @@ import (
 	"strings"
 	"time"
 
+	"go_wp/pkg/httpclient"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/mailer"
+	"go_wp/pkg/ssrf"
 )
 
 // ErrChannelUnavailable 表示通道缺少投递依赖（例如邮件发送器尚未配置）。
 var ErrChannelUnavailable = errors.New("notify: 通道未就绪")
+
+// ErrWebhookBlocked 表示 webhook 目标地址被出站安全策略拒绝。
+//
+// 覆盖私网、环回、链路本地与云元数据地址，以及重定向到这些地址的跳转；
+// 判定用 errors.Is，底层原因是 ssrf.ErrForbidden。
+var ErrWebhookBlocked = errors.New("notify: webhook 目标被安全策略拒绝")
 
 // MailChannel 把通知桥接到 pkg/mailer 的 Sender。
 type MailChannel struct {
@@ -77,7 +85,7 @@ func (c *MailChannel) Send(ctx context.Context, n Notification) error {
 // WebhookChannel 把通知 POST 成 JSON，可选 HMAC 签名。
 type WebhookChannel struct {
 	url     string
-	client  *http.Client
+	client  *httpclient.Client
 	secret  string
 	headers map[string]string
 }
@@ -85,13 +93,25 @@ type WebhookChannel struct {
 // WebhookOption 配置 webhook 通道。
 type WebhookOption func(*WebhookChannel)
 
-// WithHTTPClient 注入 HTTP 客户端（超时与重试策略由调用方掌握）。
-func WithHTTPClient(client *http.Client) WebhookOption {
+// WithWebhookClient 注入出站客户端，替换默认的安全基线客户端。
+//
+// 仅供测试与明确可信的内网部署使用：注入的客户端若放开私网（AllowPrivateNet），
+// 就等于由调用方主动放弃 SSRF 防护，默认值不这么做。
+func WithWebhookClient(client *httpclient.Client) WebhookOption {
 	return func(c *WebhookChannel) {
 		if client != nil {
 			c.client = client
 		}
 	}
+}
+
+// WithWebhookAllowPrivateNet 在默认安全客户端上放开私网/环回目标。
+//
+// 仅供测试与明确可信的内网部署使用（例如 webhook 端点确实部署在内网段）。
+// 不传这个选项时，指向 127.0.0.0/8、10.0.0.0/8、169.254.169.254 的地址
+// 一律在拨号层被拒；选项按传参顺序生效，后应用的选项覆盖先应用的。
+func WithWebhookAllowPrivateNet() WebhookOption {
+	return func(c *WebhookChannel) { c.client = newWebhookClient(true) }
 }
 
 // WithWebhookSecret 用 HMAC-SHA256 对请求体签名，结果写入 X-Notification-Signature。
@@ -109,11 +129,25 @@ func WithWebhookHeader(key, value string) WebhookOption {
 	}
 }
 
-// NewWebhookChannel 构造 webhook 通道。
+// newWebhookClient 构造 webhook 出站客户端，默认不放行私网（安全默认）。
+//
+// 拦截发生在 pkg/httpclient 的拨号层：域名先解析成具体 IP、逐个经 pkg/ssrf 校验，
+// 然后只拨已校验的 IP，所以 DNS 重绑定拿不到未校验的目标；重定向每一跳都在
+// CheckRedirect 里重新校验，跳到内网同样被拒。
+func newWebhookClient(allowPrivate bool) *httpclient.Client {
+	return httpclient.New(httpclient.Config{
+		Timeout:         10 * time.Second,
+		AllowPrivateNet: allowPrivate,
+		// webhook 是非幂等 POST，重试只会重复投递，因此显式只发一次。
+		Retry: httpclient.RetryPolicy{MaxAttempts: 1},
+	})
+}
+
+// NewWebhookChannel 构造 webhook 通道，出站默认走带 SSRF 防护的客户端。
 func NewWebhookChannel(url string, opts ...WebhookOption) *WebhookChannel {
 	c := &WebhookChannel{
 		url:    strings.TrimSpace(url),
-		client: &http.Client{Timeout: 10 * time.Second},
+		client: newWebhookClient(false),
 	}
 	for _, opt := range opts {
 		opt(c)
@@ -126,7 +160,7 @@ func (c *WebhookChannel) Name() string { return ChannelWebhook }
 
 // Send 投递 JSON 载荷；非 2xx 视为失败，错误里带上裁剪后的响应片段。
 func (c *WebhookChannel) Send(ctx context.Context, n Notification) error {
-	if c == nil || c.url == "" {
+	if c == nil || c.url == "" || c.client == nil {
 		return ErrChannelUnavailable
 	}
 
@@ -153,8 +187,12 @@ func (c *WebhookChannel) Send(ctx context.Context, n Notification) error {
 		req.Header.Set("X-Notification-Signature", "sha256="+hex.EncodeToString(mac.Sum(nil)))
 	}
 
-	resp, err := c.client.Do(req)
+	resp, err := c.client.Do(ctx, req)
 	if err != nil {
+		// 安全拦截与网络故障分开归类，调用方可用 errors.Is 判定原因。
+		if errors.Is(err, ssrf.ErrForbidden) {
+			return fmt.Errorf("%w: %w", ErrWebhookBlocked, err)
+		}
 		return fmt.Errorf("notify: webhook 投递失败: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()

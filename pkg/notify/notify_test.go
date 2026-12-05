@@ -15,8 +15,10 @@ import (
 	"testing"
 	"time"
 
+	"go_wp/pkg/httpclient"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/mailer"
+	"go_wp/pkg/ssrf"
 )
 
 // TestSendAccountsPerChannel 邮件成功、webhook 失败时，结果按通道精确记账。
@@ -165,7 +167,8 @@ func TestWebhookChannelPostsSignedJSON(t *testing.T) {
 	}))
 	defer server.Close()
 
-	d := New(NewWebhookChannel(server.URL, WithWebhookSecret(secret)))
+	// 本地环回桩服务：显式放开私网，仅测试用。
+	d := New(NewWebhookChannel(server.URL, WithWebhookSecret(secret), WithWebhookAllowPrivateNet()))
 	result := d.Send(context.Background(), Message{Subject: "事件", Body: "内容", Data: map[string]any{"order": "o-1"}})
 	if !result.OK() {
 		t.Fatalf("webhook 应投递成功: %v", result.Err())
@@ -185,7 +188,8 @@ func TestWebhookChannelNon2xxFails(t *testing.T) {
 	}))
 	defer server.Close()
 
-	d := New(NewWebhookChannel(server.URL))
+	// 本地环回桩服务：显式放开私网，仅测试用。
+	d := New(NewWebhookChannel(server.URL, WithWebhookAllowPrivateNet()))
 	result := d.Send(context.Background(), Message{Subject: "s", Body: "b"})
 	err := result.ChannelResults[ChannelWebhook]
 	if err == nil {
@@ -269,6 +273,104 @@ func TestFixedClockRecordsSentAt(t *testing.T) {
 	if !result.SentAt.Equal(fixed) {
 		t.Fatalf("SentAt 应为注入时刻, got=%v", result.SentAt)
 	}
+}
+
+// TestWebhookChannelDefaultRejectsPrivateTargets 默认配置下环回、私网与云元数据地址在拨号层被拒。
+func TestWebhookChannelDefaultRejectsPrivateTargets(t *testing.T) {
+	cases := map[string]string{
+		"环回":   "http://127.0.0.1:18080/hook",
+		"私网":   "http://10.1.2.3/hook",
+		"云元数据": "http://169.254.169.254/latest/meta-data/",
+	}
+	for name, target := range cases {
+		t.Run(name, func(t *testing.T) {
+			d := New(NewWebhookChannel(target))
+			start := time.Now()
+			result := d.Send(context.Background(), Message{Subject: "s", Body: "b"})
+
+			err := result.ChannelResults[ChannelWebhook]
+			if err == nil {
+				t.Fatalf("%s 在默认配置下应被拒", target)
+			}
+			if !errors.Is(err, ErrWebhookBlocked) {
+				t.Fatalf("错误应归属安全拦截, got=%v", err)
+			}
+			if !errors.Is(err, ssrf.ErrForbidden) {
+				t.Fatalf("错误应可穿透到 ssrf.ErrForbidden, got=%v", err)
+			}
+			t.Logf("%s 被拦: %v", target, err)
+			if elapsed := time.Since(start); elapsed > 5*time.Second {
+				t.Fatalf("拦截应在拨号阶段立即发生, 实际耗时 %s", elapsed)
+			}
+		})
+	}
+}
+
+// TestWebhookChannelPublicTargetDelivers 可注入替身模拟公网端点，载荷、请求头与签名照旧投递。
+func TestWebhookChannelPublicTargetDelivers(t *testing.T) {
+	const secret = "s3cr3t"
+	mux := http.NewServeMux()
+	mux.HandleFunc("/hook", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	fake := httpclient.NewFakeClient(mux)
+	defer fake.Close()
+
+	d := New(NewWebhookChannel(fake.URL("/hook"), WithWebhookClient(fake.Client), WithWebhookSecret(secret)))
+	result := d.Send(context.Background(), Message{Subject: "事件", Body: "内容"})
+	if !result.OK() {
+		t.Fatalf("公网替身应投递成功: %v", result.Err())
+	}
+	if fake.Count() != 1 {
+		t.Fatalf("应恰好投递一次, got=%d", fake.Count())
+	}
+	got, ok := fake.LastRequest()
+	if !ok {
+		t.Fatal("替身应记录到出站请求")
+	}
+	if got.Method != http.MethodPost || got.URL != fake.URL("/hook") {
+		t.Fatalf("投递形状不符: %s %s", got.Method, got.URL)
+	}
+	if ct := got.Header.Get("Content-Type"); ct != "application/json" {
+		t.Fatalf("Content-Type 不符: %s", ct)
+	}
+	if sig := got.Header.Get("X-Notification-Signature"); !strings.HasPrefix(sig, "sha256=") {
+		t.Fatalf("缺签名头: %q", sig)
+	}
+}
+
+// TestWebhookChannelRejectsRedirectToPrivate 首跳公网、302 指向内网时，每一跳重定向都重新校验。
+func TestWebhookChannelRejectsRedirectToPrivate(t *testing.T) {
+	client := httpclient.New(httpclient.Config{
+		Timeout:   5 * time.Second,
+		Transport: redirectTransport{location: "http://127.0.0.1:18080/steal"},
+	})
+	d := New(NewWebhookChannel("http://203.0.113.10/hook", WithWebhookClient(client)))
+	result := d.Send(context.Background(), Message{Subject: "s", Body: "b"})
+
+	err := result.ChannelResults[ChannelWebhook]
+	if err == nil {
+		t.Fatal("重定向到内网应被拒")
+	}
+	if !errors.Is(err, ErrWebhookBlocked) || !errors.Is(err, ssrf.ErrForbidden) {
+		t.Fatalf("错误应穿透到 ssrf.ErrForbidden, got=%v", err)
+	}
+	t.Logf("重定向被拦: %v", err)
+}
+
+// redirectTransport 用固定 302 模拟「首跳公网」，全程不出网。
+type redirectTransport struct{ location string }
+
+func (t redirectTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.URL.Host != "203.0.113.10" {
+		return nil, errors.New("测试传输只服务首跳公网地址")
+	}
+	return &http.Response{
+		StatusCode: http.StatusFound,
+		Header:     http.Header{"Location": []string{t.location}},
+		Body:       io.NopCloser(strings.NewReader("")),
+		Request:    req,
+	}, nil
 }
 
 type panicChannel struct{}
