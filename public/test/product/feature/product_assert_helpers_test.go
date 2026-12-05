@@ -93,7 +93,7 @@ func assertStaticAssetsServed(t *testing.T, server *httptest.Server) {
 		path        string
 		contentType string
 	}{
-		{"/static/js/ui/write-base.js", "text/javascript"},
+		{"/static/js/ui/wp-htmx.js", "text/javascript"},
 		{"/static/js/ui/index.js", "text/javascript"},
 		{"/static/js/product-create-form.js", "text/javascript"},
 		{"/static/css/ui.min.css", "text/css"},

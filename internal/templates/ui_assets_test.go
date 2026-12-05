@@ -76,12 +76,12 @@ func TestUIAssetEntry(t *testing.T) {
 		t.Fatal("前置库（htmx）必须排在控件助手之前")
 	}
 
-	order := []string{"/static/js/ui/htmx.min.js", "/static/js/ui/write-base.js", "/static/js/ui/htmx-bridge.js"}
+	order := []string{"/static/js/ui/htmx.min.js", "/static/js/ui/wp-htmx.js"}
 	previous := -1
 	for _, asset := range order {
 		position := strings.Index(string(entry), asset)
 		if position <= previous || strings.Count(string(entry), asset) != 1 {
-			t.Fatalf("HTML 交互依赖必须唯一且按 HTMX、写基座、扫描桥顺序加载：%s", asset)
+			t.Fatalf("HTML 交互依赖必须唯一且按 HTMX、协议层顺序加载：%s", asset)
 		}
 		previous = position
 	}
@@ -91,11 +91,11 @@ func TestUIAssetEntry(t *testing.T) {
 		}
 	}
 
-	writeIdx := idx("ui/write-base.js")
+	writeIdx := idx("ui/wp-htmx.js")
 	for _, name := range []string{"ui/product-tag-hits.js", "ui/product-preview.js", "ui/product-category-tree.js"} {
 		position := idx(name)
 		if writeIdx < 0 || position <= writeIdx || position >= indexIdx {
-			t.Fatalf("商品控件 %s 必须在写基座与统一扫描入口之间加载", name)
+			t.Fatalf("商品控件 %s 必须在协议层与统一扫描入口之间加载", name)
 		}
 	}
 	node, nodeErr := exec.LookPath("node")

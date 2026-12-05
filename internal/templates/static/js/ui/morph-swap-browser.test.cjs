@@ -54,7 +54,7 @@ function startServer() {
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
             res.end(`<!doctype html><html lang="zh-CN"><body>${hostHTML}
 <script>${fs.readFileSync(path.join(UI_SRC, 'htmx.min.js'), 'utf8')}</script>
-<script>${fs.readFileSync(path.join(UI_SRC, 'write-base.js'), 'utf8')}</script>
+<script>${fs.readFileSync(path.join(UI_SRC, 'wp-htmx.js'), 'utf8')}</script>
 <script>htmx.process(document.body); window.__ready = true;</script>
 </body></html>`);
             return;

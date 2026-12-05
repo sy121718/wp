@@ -57,7 +57,7 @@ test('抽屉 URL 与历史：本地/远程、直达恢复、后退前进、失�
                 document.addEventListener('wbui:drawer-invalid', () => window.invalids++);
             });
             // 同一段内联脚本：htmx-bridge 必须在 htmx 初始化前关掉其自带历史拦截。
-            const bundle = ['htmx.min.js', '_util.js', 'write-base.js', 'drawer.js', 'htmx-bridge.js', 'index.js']
+            const bundle = ['htmx.min.js', '_util.js', 'wp-htmx.js', 'drawer.js', 'index.js']
                 .map(name => fs.readFileSync(path.join(UI_SRC, name), 'utf8')).join('\n');
             await p.addScriptTag({ content: bundle });
             await p.evaluate(() => htmx.process(document.body));

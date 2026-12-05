@@ -336,7 +336,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/drawer.js
 /pkg/view/ui/assets/js/ui/drawer.js.gz
 /pkg/view/ui/assets/js/ui/hovercard.js
-/pkg/view/ui/assets/js/ui/htmx-bridge.js
 /pkg/view/ui/assets/js/ui/htmx-progress.js
 /pkg/view/ui/assets/js/ui/htmx-progress.js.gz
 /pkg/view/ui/assets/js/ui/htmx.min.js.gz
@@ -385,6 +384,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/transfer_lines.js
 /pkg/view/ui/assets/js/ui/transfer_lines.js.gz
 /pkg/view/ui/assets/js/ui/tree-table.js
-/pkg/view/ui/assets/js/ui/write-base.js
-/pkg/view/ui/assets/js/ui/write-base.js.gz
+/pkg/view/ui/assets/js/ui/wp-htmx.js
+/pkg/view/ui/assets/js/ui/wp-htmx.js.gz
 # END assetbuild

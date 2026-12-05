@@ -62,8 +62,8 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 document.addEventListener('htmx:finally:request', () => window.finals++);
                 document.addEventListener('forbidden-event', () => window.forbidden++);
             });
-            await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'write-base.js'), 'utf8') });
-            await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'htmx-bridge.js'), 'utf8') });
+            await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'wp-htmx.js'), 'utf8') });
+            await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'wp-htmx.js'), 'utf8') });
             await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'htmx-progress.js'), 'utf8') });
             await p.evaluate(() => htmx.process(document.body));
             return p;

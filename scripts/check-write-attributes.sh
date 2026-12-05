@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HTML 写请求属性契约：HTMX 原生编码与交换，write-base 只做共享接线。
+# HTML 写请求属性契约：HTMX 原生编码与交换，wp-htmx 只做共享接线。
 # judge 入口与全模板扫描共用解析器；旧模块未迁导致失败时，不增加兼容白名单。
 set -uo pipefail
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[1])
 MODE = sys.argv[2] if len(sys.argv) > 2 else ''
-BASE = ROOT / 'pkg/view/ui/assets/js/ui/write-base.js'
+BASE = ROOT / 'pkg/view/ui/assets/js/ui/wp-htmx.js'
 FLAGS = {'data-write-reload', 'data-write-status', 'data-write-host'}
 # result 是 Jet 的 hx-target 钩子，不是基座执行属性。
 HOOKS = {'data-write-result'}
@@ -106,7 +106,7 @@ def judge(kind, tag):
     for method in methods:
         url = own.get(method) or ''
         # 动态模板值（Jet 表达式）在扫描期不可判协议：E3b 只裁决字面 URL；
-        # 动态值运行期由固定常量生成（form 的 SubmitPath）或经 write-base 同源检查，
+        # 动态值运行期由固定常量生成（form 的 SubmitPath）或经 wp-htmx 同源检查，
         # 静态门禁不制造不可验证的判据。
         if url.startswith('{{'):
             continue
@@ -124,7 +124,7 @@ def reverse_errors():
         for name in sorted(FLAGS | VALUES | {'data-write'}):
             literal = re.escape(name) + '|' + re.escape('[' + name + ']')
             if not re.search(r'''['"](?:''' + literal + r''')['"]''', source):
-                errors.append('登记属性在 write-base 中没有消费点: ' + name)
+                errors.append('登记属性在 wp-htmx 中没有消费点: ' + name)
     return errors
 
 

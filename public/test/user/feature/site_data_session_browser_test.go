@@ -24,7 +24,7 @@ func TestSiteDataInitialSessionBrowser(t *testing.T) {
 	engine.StaticFS("/assets", http.FS(ui.AssetsFS()))
 	engine.GET("/", func(c *gin.Context) {
 		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(`<!doctype html><meta charset="utf-8">
-<script defer src="/assets/js/ui/htmx.min.js"></script><script defer src="/assets/js/ui/write-base.js"></script><script defer src="/assets/js/ui/site-data.js"></script>
+<script defer src="/assets/js/ui/htmx.min.js"></script><script defer src="/assets/js/ui/wp-htmx.js"></script><script defer src="/assets/js/ui/site-data.js"></script>
 <div data-site-view="visitorSession" data-site-read="/api/site/cart"></div><div data-site-view="visitorSession" data-site-read="/api/site/orders"></div>
 <div data-site-view="visitorSession" data-site-read="/api/site/user/session"></div>
 <form data-write data-write-session="visitor" data-site-view="visitorSession" data-site-read="/api/site/user/session" hx-post="/api/site/user/ui/forgot" hx-target="#result" hx-swap="innerHTML">

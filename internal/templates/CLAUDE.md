@@ -33,7 +33,7 @@
 - 表格数据行的 td 数必须与表头列数一致（colspan 同）；空态表头常驻、空态整行进 tbody（`check-empty-state-table-head.sh`）。
 
 ## 写操作
-普通界面提交只有一个执行入口：**HTMX 4**；标准表单编码，响应由 Jet 生成 HTML。`static/js/ui/write-base.js` 负责 CSRF、响应校验、失败区与生命周期，不自行 fetch 普通表单，不再默认加载 form-json 或解释 JSON UI。
+普通界面提交只有一个执行入口：**HTMX 4**；标准表单编码，响应由 Jet 生成 HTML。`pkg/view/ui/src/js/ui/wp-htmx.ts`（产物 `wp-htmx.js`）负责 CSRF、响应校验、失败区与生命周期，不自行 fetch 普通表单，不再默认加载 form-json 或解释 JSON UI。
 
 - 表单直接声明本站 `hx-post` / `hx-put` / `hx-patch` / `hx-delete`、成功目标与交换方式；不强制 `/api/` 前缀、`hx-ext="form-json"` 或 `hx-swap="none"`。上传明确 `hx-encoding="multipart/form-data"`，不手动设置 boundary。
 - 确认用 `hx-confirm`；防重复用 `hx-sync="this:drop"`。独立端点按钮必须 `type="button"`，用 `hx-sync="closest form:drop"`，避免同时触发原生 submit。
@@ -51,7 +51,7 @@
 
 `scripts/check-write-attributes.sh` 扫描所有模板标签：旧属性、未知带值/裸属性、带值行为开关及写 form 缺少唯一 HTMX 写方法、非空 target/swap 声明均失败；`data-write` 仅为认领标记，不按值选择协议。反向核对基座属性的真实消费点，`data-write-result` 是 Jet 目标钩子，不冒充基座执行属性。字段门禁按真实 handler、显式 binder 与 METHOD+PATH 对账 form/multipart 的精确 name；未知协议、动态路径与 JSON 对象提供器字段明确报未检查，不保留豁免或折叠下标。未迁页面触发门禁是待实施结果，不放宽判据。
 
-- 非基座增强脚本不再自挂 `htmx:after:swap`：控件用 `WBUI.scan` + `MutationObserver`（`ui/index.js`），需要 htmx 认领新 DOM 时广播 `wb:rescan`（`ui/htmx-bridge.js` 翻译）。控件**不得**直接调 `htmx.*` —— `scripts/check-controls-no-htmx.sh` 守这条。
+- 非基座增强脚本不再自挂 `htmx:after:swap`：控件用 `WBUI.scan` + `MutationObserver`（`ui/index.js`），需要 htmx 认领新 DOM 时广播 `wb:rescan`（`ui/wp-htmx.ts` 的传输层桥翻译）。控件**不得**直接调 `htmx.*` —— `scripts/check-controls-no-htmx.sh` 守这条。
 
 ## 媒体单一入口
 

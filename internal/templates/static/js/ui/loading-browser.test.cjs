@@ -45,7 +45,7 @@ test('加载态：进度条、aria-busy 与按钮在全部出口收尾', async t
                 window.WBUI = { toast: (text, options) => window.toasts.push({ text, type: options.type }) };
                 document.addEventListener('htmx:finally:request', () => window.finals++);
             });
-            for (const file of [path.join(UI_SRC, 'write-base.js'), path.join(UI_SRC, 'htmx-bridge.js'), path.join(UI_SRC, 'htmx-progress.js')]) {
+            for (const file of [path.join(UI_SRC, 'wp-htmx.js'), path.join(UI_SRC, 'htmx-progress.js')]) {
                 await p.addScriptTag({ content: fs.readFileSync(file, 'utf8') });
             }
             await p.evaluate(() => htmx.process(document.body));

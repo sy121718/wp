@@ -77,7 +77,7 @@ function env({preview=false, state='default', base=true} = {}) {
     };
     const ctx = vm.createContext({window,document,location:window.location, htmx:{config:{},registerExtension:(_name,x)=>{hooks=x;}},CustomEvent,URL,URLSearchParams,Intl});
     vm.runInContext(source(ui,'site-data'),ctx);
-    if (base) vm.runInContext(source(ui,'write-base'),ctx);
+    if (base) vm.runInContext(source(ui,'wp-htmx'),ctx);
     const load = () => vm.runInContext(source(__dirname,'site-user'),ctx);
     load();
     function widget(id, initial='login') {

@@ -11,11 +11,11 @@
 #      换任何方案都要动它们。
 #
 # 本项目踩过的具体形态：
-#   · drawer.js 的 htmx.process —— 已改为广播 `wb:rescan`，由 ui/htmx-bridge.js 翻译
+#   · drawer.js 的 htmx.process —— 已改为广播 `wb:rescan`，由 ui/wp-htmx.js 翻译
 #   · product-category-tree.js 的 htmx.ajax —— 已改为模板声明 hx-get + hx-trigger 防抖
 #   · index.js 的 htmx:after:swap 重扫 —— 已改为 MutationObserver（htmx 事件仅作可选加速）
 #
-# 判据：ui/*.js（排除 htmx.min.js 与 htmx-bridge.js 这一个适配层）里
+# 判据：ui/*.js（排除 htmx.min.js 与 wp-htmx.js 这一个协议层）里
 #   **不得出现 htmx API 调用**（htmx.process / htmx.ajax / htmx.on / htmx.trigger /
 #   htmx.find / htmx.remove / defineExtension / registerExtension）。
 #
@@ -33,16 +33,16 @@ violations=0
 
 # 允许直接调 htmx API 的文件（**适配层**，不是控件）。加文件要写理由。
 #
-# htmx-bridge.js  控件广播 wb:rescan → htmx.process（控件与传输层的通用适配）
+# wp-htmx.js      控件广播 wb:rescan → htmx.process（控件与传输层的通用适配）
 #
-# write-base.js   写请求基座本身：它**就是**写操作与 HTMX 之间的适配层，注册
+#                 写请求基座也在这个文件里：它**就是**写操作与 HTMX 之间的适配层，注册
 #                 htmx.registerExtension('write-base') 来实现 CSRF 注入、响应校验、
 #                 失败区与写生命周期（见 internal/templates/CLAUDE.md：普通界面提交
 #                 只有一个执行入口 HTMX 4）。它不是界面控件，不提供 DOM 交互原语；
-#                 控件仍只能广播事件、经 htmx-bridge.js 翻译。
+#                 控件仍只能广播事件、经 wp-htmx.js 翻译。
 #
 # json_swap.js 已随 JSON UI 执行器退役删除；白名单不再为它保留例外。
-ALLOW="htmx-bridge.js write-base.js"
+ALLOW="wp-htmx.js"
 
 for dir in "${UI_DIRS[@]}"; do
   [[ -d "$dir" ]] || continue
@@ -91,7 +91,7 @@ done
 
 if [[ $violations -gt 0 ]]; then
   echo
-  echo "控件与传输层的边界见 internal/templates/CLAUDE.md 与 ui/htmx-bridge.js 文件头。" >&2
+  echo "控件与传输层的边界见 internal/templates/CLAUDE.md 与 ui/wp-htmx.ts 文件头。" >&2
   exit 1
 fi
 printf '✓ 控件层零 htmx 依赖（适配层 %s 除外）\n' "$ALLOW"

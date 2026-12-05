@@ -53,15 +53,15 @@ func TestWriteFormsHaveSingleSubmitProtocol(t *testing.T) {
 // 基座不得接管普通筛选 / 搜索表单，也不得自带 URL 执行器。
 func TestWriteBaseEntryGuardsOnUrl(t *testing.T) {
 	src := readFile(t, filepath.Join(repoRoot(t),
-		"pkg/view/ui/assets/js/ui/write-base.js"))
+		"pkg/view/ui/assets/js/ui/wp-htmx.js"))
 	if strings.Contains(src, "data-write-url") {
-		t.Fatal("write-base.js 仍引用已退役的 data-write-url —— 旧执行器不应复活")
+		t.Fatal("wp-htmx.js 仍引用已退役的 data-write-url —— 旧执行器不应复活")
 	}
 	if !strings.Contains(src, "data-write'") && !strings.Contains(src, "data-write\"") {
-		t.Fatal("write-base.js 不再按 data-write 认领标记判断写表单 —— 会误接管普通筛选/搜索表单")
+		t.Fatal("wp-htmx.js 不再按 data-write 认领标记判断写表单 —— 会误接管普通筛选/搜索表单")
 	}
 	if !strings.Contains(src, `document.addEventListener("submit"`) && !strings.Contains(src, "document.addEventListener('submit'") {
-		t.Fatal("write-base.js 缺少 submit 拦截入口：预览态与未认领表单将发出真实请求")
+		t.Fatal("wp-htmx.js 缺少 submit 拦截入口：预览态与未认领表单将发出真实请求")
 	}
 }
 

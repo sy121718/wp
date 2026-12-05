@@ -116,7 +116,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | 位置 | 只准 | 一律禁止 |
 |---|---|---|
 | internal/templates/** | 模板资产：结构、样式、标题/菜单、徽标分档、空态、时间/金额显示格式、分页按钮窗口、取词、表单初值；同目录的 Go 只做渲染基础设施（引擎适配、模板函数、嵌入） | 业务规则的第二份实现、金额求和与库存合计、后端口径的聚合、**业务 Go 代码** |
-| public/static/** | JS/CSS（HTMX 基座、`write-base.js`） | 业务计算 |
+| public/static/** | JS/CSS（HTMX 基座、协议层 `wp-htmx.js`） | 业务计算 |
 | cmd/** | 进程入口、装配、结构与系统数据装载命令 | 业务逻辑 |
 | public/schema | **结构唯一来源**：一表一文件（建表 / 约束 / 索引 / 外键 / 系统数据分段）+ base.sql 全局对象 + defaults.sql 启动期补齐；**不承载 `sys_i18n` 词条数据** | Go 业务逻辑、逐版本迁移链 |
 | public/lang | 系统词条默认源的**唯一维护源**：`{zh-CN,en-US}/<module>.json`，由本目录的 `go:embed` 资源包交给 `pkg/i18n` 装载；分组名与 `modulekit.Manifest.I18nShards` 对齐 | 业务逻辑、运营词条（运营改动只进 DB） |
@@ -183,7 +183,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 ## 写操作
 
-- 普通提交使用 Jet 原生 form + HTMX 4 标准表单编码与 HTML 交换；上传明确 multipart，复杂编辑器明确 JSON 输入。`write-base` 只接 CSRF、响应校验、错误区、生命周期和前端成功动作，不另写普通表单 fetch 执行器。
+- 普通提交使用 Jet 原生 form + HTMX 4 标准表单编码与 HTML 交换；上传明确 multipart，复杂编辑器明确 JSON 输入。`wp-htmx` 协议层（`pkg/view/ui/src/js/ui/wp-htmx.ts`）只接 CSRF、响应校验、错误区、生命周期和前端成功动作，不另写普通表单 fetch 执行器。
 - 查询用 `binding.ParseQuery[T]`（只读查询串）；普通写 body 用 `binding.ParseForm[T]` 或 `pkg/view.OnScene(scene)` 显式表单方法（`BindForm`/`RunForm`/`ConvertAndRunForm`，只读 body，不合并 query，非表单编码直接报错，自动执行 `ValidatePresence`/`Validate` 并受 `cmd/write-contracts` 静态对账）；复杂输入用 `binding.ParseJSON[T]` 或 `OnScene(scene).BindJSON`/`RunJSON`；文件上传用 `ginbinding.FormMultipart` 显式绑定（只接受 multipart，urlencoded 会被绑出假文件头），失败按参数错处理。不直接调 `ShouldBind`/`ShouldBindJSON`/`ShouldBindQuery`：`ShouldBind` 按 Content-Type 自适应并把 query 并进表单，`ShouldBindJSON` 对空体静默得零值、对表单体报错文案不统一；带默认值的 DTO 会把「没提交」写成「要求默认值」。Gin 不会自动调用任意 `Validate()`，经 `OnScene` 绑定自动调用，直调 `ParseForm`/`ParseJSON` 时需要显式调用；不新增按请求头猜协议的万能 binder 或模块私有同义包装，保留请求体上限。
 - DTO 不复用展示响应对象作为请求；操作人和授权范围等可信字段由服务端提供，不开放客户端绑定。归属、状态、事务与锁仍归 service。
 - 原生字段名与请求 tag 一致，ID 保持字符串；明确 checkbox、空数字、0、缺失/清空集合和完整替换/PATCH 语义。不得假设 Gin 自动理解任意嵌套表单下标，不新增通用 presence/表单 Schema。

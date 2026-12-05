@@ -98,7 +98,7 @@ ${templates}
             window.WBUI = { toast: (text, options) => window.toasts.push({ text, type: options.type }) };
         });
         // 与 drawer-url-browser.test.cjs 相同的真实 bundle；write-base 一并加载，保持真实运行环境。
-        const bundle = ['htmx.min.js', '_util.js', 'write-base.js', 'drawer.js', 'htmx-bridge.js', 'index.js']
+        const bundle = ['htmx.min.js', '_util.js', 'wp-htmx.js', 'drawer.js', 'index.js']
             .map(name => fs.readFileSync(path.join(UI_SRC, name), 'utf8')).join('\n');
         await page.addScriptTag({ content: bundle });
         await page.evaluate(() => htmx.process(document.body));

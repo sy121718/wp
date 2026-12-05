@@ -112,7 +112,7 @@ class FullScriptTest(unittest.TestCase):
             scripts.mkdir()
             shutil.copy2(GATE, scripts / GATE.name)
             # 只复制当前基座；门禁不依赖已经退役的编码器。
-            relative = 'pkg/view/ui/assets/js/ui/write-base.js'
+            relative = 'pkg/view/ui/assets/js/ui/wp-htmx.js'
             dest = root / relative
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / relative, dest)
@@ -158,7 +158,7 @@ class FullScriptTest(unittest.TestCase):
     def test_reverse_registry_failure_changes_exit_code(self):
         for attr in ('data-write-builder', 'data-write-session', 'data-write-close'):
             def remove_consumer(root):
-                path = root / 'pkg/view/ui/assets/js/ui/write-base.js'
+                path = root / 'pkg/view/ui/assets/js/ui/wp-htmx.js'
                 path.write_text(path.read_text(encoding='utf-8').replace(attr, 'removed-consumer'), encoding='utf-8')
             with self.subTest(attr=attr):
                 result = self.run_on(FORM + '>', remove_consumer)

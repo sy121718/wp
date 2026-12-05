@@ -43,7 +43,7 @@ function env(attrs = {}, options = {}) {
         htmx: { config: {}, registerExtension: (_name, value) => { hooks = value; } },
         CustomEvent: class { constructor(type, options) { this.type = type; Object.assign(this, options); } },
     });
-    const source = fs.readFileSync(path.join(UI_SRC, 'write-base.js'), 'utf8');
+    const source = fs.readFileSync(path.join(UI_SRC, 'wp-htmx.js'), 'utf8');
     vm.runInContext(source, context);
     const base = window.WBUI.writeBase;
     function configure(submitter = null, action = '/write', method = 'POST') {
