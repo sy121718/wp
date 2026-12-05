@@ -627,9 +627,9 @@ func TestCustomersLabelsGoThroughI18n(t *testing.T) {
 	// T7 后模板取词统一走执行期 t（作用域注入），不能用 data["t"] 覆盖；
 	// 按同包既有写法把词条注入词库，断言仍要求页面出现译文而不是裸 key / 兜底中文。
 	i18n.InjectForTest(map[string]map[string]string{
-		userenums.LabelKeyStatusActive:    {"zh-CN": "Active"},
-		userenums.LabelKeyVerified:        {"zh-CN": "Email verified"},
-		"ordPaid": {"zh-CN": "Paid"},
+		userenums.LabelKeyStatusActive: {"zh-CN": "Active"},
+		userenums.LabelKeyVerified:     {"zh-CN": "Email verified"},
+		"ordPaid":                      {"zh-CN": "Paid"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 

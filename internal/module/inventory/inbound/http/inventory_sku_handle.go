@@ -242,10 +242,10 @@ func toServiceSettings(r *inventorydto.InventorySettingsReq) *inventorycontract.
 	return &inventorycontract.InventorySettings{
 		AlertEnabled: r.AlertEnabled, DefaultLeadDays: r.DefaultLeadDays,
 		DefaultSafetyDays: r.DefaultSafetyDays, ReplenishCycleDays: r.ReplenishCycleDays,
-		OverstockDays: r.OverstockDays,
+		OverstockDays:  r.OverstockDays,
 		StatWindowDays: r.StatWindowDays, MinHistoryDays: r.MinHistoryDays,
 		InTransitIncluded: r.InTransitIncluded, FallbackThreshold: r.FallbackThreshold,
-		RequireShipVoucher: r.RequireShipVoucher,
+		RequireShipVoucher:     r.RequireShipVoucher,
 		RequireTransferVoucher: r.RequireTransferVoucher, RequireReturnVoucher: r.RequireReturnVoucher,
 		RequireRevalVoucher: r.RequireRevalVoucher,
 	}

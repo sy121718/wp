@@ -11,9 +11,9 @@ import (
 
 // L10nEntityRow 是翻译中心列表的一行实体事实（本模块表的只读投影）。
 type L10nEntityRow struct {
-	ID        string `gorm:"column:id"`
-	Title     string `gorm:"column:title"`
-	Path      string `gorm:"column:path"`
+	ID        string    `gorm:"column:id"`
+	Title     string    `gorm:"column:title"`
+	Path      string    `gorm:"column:path"`
 	UpdatedAt time.Time `gorm:"column:update_time"`
 }
 

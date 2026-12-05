@@ -57,7 +57,7 @@ func TestMembershipResolveReturnsScopedIdentityJSON(t *testing.T) {
 var membershipFacingInjectedEntries = map[string]map[string]string{
 	membershipenums.ErrTierNameTaken:      {"zh-CN": "等级名已被占用", "en-US": "EN-NAME-TAKEN"},
 	membershipenums.ErrDefaultTierMissing: {"zh-CN": "该工程没有默认等级", "en-US": "EN-NO-DEFAULT-TIER"},
-	"ErrMbrInternal":             {"zh-CN": "服务内部错误", "en-US": "EN-INTERNAL"},
+	"ErrMbrInternal":                      {"zh-CN": "服务内部错误", "en-US": "EN-INTERNAL"},
 }
 
 func membershipFacingCtx(t *testing.T, lang string) *gin.Context {

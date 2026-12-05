@@ -36,7 +36,7 @@ type NavigationAdapter struct {
 
 	// Translator 是菜单文案的内容译文读口（sys_localization 已审译文）；nil 表示不翻译。
 	Translator l10n.SourceTranslator
-	cache        map[string][]core.NavigationItem
+	cache      map[string][]core.NavigationItem
 }
 
 func (a *NavigationAdapter) ResolveMenu(projectID, kind string) (items []core.NavigationItem, err error) {

@@ -43,10 +43,10 @@ func NewService(db *gorm.DB, project projectcontract.ProjectResolver,
 	stock purchasecontract.StockPort,
 	changes masterdatacontract.MasterDataService) *Service {
 	return &Service{
-		m:           purchasemodel.NewModel(db),
-		project:     project,
-		stock:       stock,
-		changes:     changes,
+		m:       purchasemodel.NewModel(db),
+		project: project,
+		stock:   stock,
+		changes: changes,
 	}
 }
 

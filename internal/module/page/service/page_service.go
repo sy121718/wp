@@ -24,10 +24,10 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/internal/pipeline"
-	"go_wp/pkg/l10n"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
 	"go_wp/pkg/database/retention"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
@@ -84,7 +84,6 @@ type Service struct {
 
 	// templateCheck 是写事务内的模板存在性复核端口；文档引用结构模板时必需。
 	templateCheck contenttemplatecontract.TemplateExistenceTxReader
-
 
 	publisher *publish.Publisher
 	store     *publish.LocalStore

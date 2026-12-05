@@ -23,9 +23,9 @@ import (
 	productpublish "go_wp/internal/module/product/outbound/publishrecord"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/l10n"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
@@ -390,9 +390,9 @@ func registerTaxonomyTools(tools *mcp.Registry, svc productcontract.ProductServi
 
 // ProductDeps 是 product 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type ProductDeps struct {
-	Core         *appcore.Core
-	MasterData   masterdatacontract.MasterDataService
-	Translator   l10n.SourceTranslator
+	Core       *appcore.Core
+	MasterData masterdatacontract.MasterDataService
+	Translator l10n.SourceTranslator
 
 	Inventory             ProductInventoryLink
 	PurchaseChecker       productcontract.PurchaseChecker

@@ -59,7 +59,6 @@ func NewPurchasePageHandle(purchase purchasecontract.PurchaseService, stock purc
 	return &purchasePageHandle{purchase: purchase, stock: stock, projects: projects, catalog: catalog}
 }
 
-
 // selectProject 解析工程列表与当前工程：查询参数为空时取第一个工程。
 func (h *purchasePageHandle) selectProject(c *gin.Context, projectID string) (projects []projectcontract.ProjectResp, selected string, err error) {
 	projects, err = h.projects.List(c.Request.Context())

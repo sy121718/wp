@@ -15,7 +15,7 @@ import (
 type ArticleFormReq struct {
 	// ProjectID 决定文章归属的工程：contents 是工程隔离表，
 	// 写入口必须显式给出，不从会话或全局当前工程推断。
-	ProjectID string `form:"projectId"`
+	ProjectID        string `form:"projectId"`
 	ID               string `form:"id"`
 	Slug             string `form:"slug"`
 	Title            string `form:"title"`

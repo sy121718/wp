@@ -19,34 +19,34 @@ type OutboundOrderIDReq struct {
 
 // OutboundOrderResp 是出库单的页面视图。
 type OutboundOrderResp struct {
-	ID           string
-	Code         string
-	SourceRef    string
-	Status       string
-	ReceiverName string
-	ReceiverPhone string
-	ReceiverAddress string
-	CarrierName  string
-	TrackingNo   string
+	ID               string
+	Code             string
+	SourceRef        string
+	Status           string
+	ReceiverName     string
+	ReceiverPhone    string
+	ReceiverAddress  string
+	CarrierName      string
+	TrackingNo       string
 	ShippingCostText string
-	HasVoucher   bool
-	WeightText   string
-	Remark       string
-	FrozenAt     string
-	Items        []*OutboundItemResp
-	CreateTime   string
+	HasVoucher       bool
+	WeightText       string
+	Remark           string
+	FrozenAt         string
+	Items            []*OutboundItemResp
+	CreateTime       string
 }
 
 // OutboundItemResp 是出库单明细视图：商品型号 / 口味 与 实际出库 SKU 分列。
 type OutboundItemResp struct {
-	ID              string
-	ProductName     string
-	VariantLabel    string
-	SKUCode         string
-	Quantity        int
-	ShippedQuantity int
-	WarehouseID     string
-	WarehouseName   string
+	ID                   string
+	ProductName          string
+	VariantLabel         string
+	SKUCode              string
+	Quantity             int
+	ShippedQuantity      int
+	WarehouseID          string
+	WarehouseName        string
 	UnitCostSnapshotText string
 }
 
@@ -73,14 +73,14 @@ type OutboundOptionResp struct {
 
 // ShipOutboundReq 是仓库发包提交：按明细选实发仓与实发数量，必带凭证。
 type ShipOutboundReq struct {
-	ProjectID     string   `form:"projectId"`
-	ID            string   `form:"id" binding:"required"`
-	CarrierName   string   `form:"carrierName"`
-	TrackingNo    string   `form:"trackingNo"`
-	ShippingCost  string   `form:"shippingCost"`
-	Weight        string   `form:"weight"`
-	Remark        string   `form:"remark"`
-	AttachmentIDs []int64  `form:"attachmentIds"`
+	ProjectID     string  `form:"projectId"`
+	ID            string  `form:"id" binding:"required"`
+	CarrierName   string  `form:"carrierName"`
+	TrackingNo    string  `form:"trackingNo"`
+	ShippingCost  string  `form:"shippingCost"`
+	Weight        string  `form:"weight"`
+	Remark        string  `form:"remark"`
+	AttachmentIDs []int64 `form:"attachmentIds"`
 	// VouchersText 是抽屉里的逗号分隔凭证 ID（与 attachmentIds 平行；控制器归并）。
 	VouchersText  string   `form:"vouchers"`
 	ItemID        []string `form:"itemId"`
@@ -98,36 +98,36 @@ type ReturnInboundLineReq struct {
 
 // ReceiveReturnInboundReq 是退货入库验货提交。
 type ReceiveReturnInboundReq struct {
-	ProjectID     string                 `form:"projectId"`
-	ID            string                 `form:"id" binding:"required"`
-	Remark        string                 `form:"remark"`
-	AttachmentIDs []int64                `form:"attachmentIds"`
-	VouchersText  string                 `form:"vouchers"`
-	LineItemID    []string               `form:"lineItemId"`
-	LineQuantity  []string               `form:"lineQuantity"`
-	LineDisposition []string             `form:"lineDisposition"`
-	LineWarehouse []string               `form:"lineWarehouse"`
+	ProjectID       string   `form:"projectId"`
+	ID              string   `form:"id" binding:"required"`
+	Remark          string   `form:"remark"`
+	AttachmentIDs   []int64  `form:"attachmentIds"`
+	VouchersText    string   `form:"vouchers"`
+	LineItemID      []string `form:"lineItemId"`
+	LineQuantity    []string `form:"lineQuantity"`
+	LineDisposition []string `form:"lineDisposition"`
+	LineWarehouse   []string `form:"lineWarehouse"`
 }
 
 // CreateOutboundReq 是订单侧创建出库单的请求。
 type CreateOutboundReq struct {
-	ProjectID        string      `form:"projectId"`
-	SourceRef        string      `form:"sourceRef"`
-	ReceiverName     string      `form:"receiverName"`
-	ReceiverPhone    string      `form:"receiverPhone"`
-	ReceiverCountry  string      `form:"receiverCountry"`
-	ReceiverProvince string      `form:"receiverProvince"`
-	ReceiverCity     string      `form:"receiverCity"`
-	ReceiverDistrict string      `form:"receiverDistrict"`
-	ReceiverAddress  string      `form:"receiverAddress"`
-	ReceiverZip      string      `form:"receiverZip"`
-	CarrierName      string      `form:"carrierName"`
-	TrackingNo       string      `form:"trackingNo"`
-	Currency         string      `form:"currency"`
-	ShippingCost     *float64    `form:"shippingCost"`
-	Remark           string      `form:"remark"`
-	OperatorID       string      `form:"operatorId"`
-	OperatorName     string      `form:"operatorName"`
+	ProjectID        string            `form:"projectId"`
+	SourceRef        string            `form:"sourceRef"`
+	ReceiverName     string            `form:"receiverName"`
+	ReceiverPhone    string            `form:"receiverPhone"`
+	ReceiverCountry  string            `form:"receiverCountry"`
+	ReceiverProvince string            `form:"receiverProvince"`
+	ReceiverCity     string            `form:"receiverCity"`
+	ReceiverDistrict string            `form:"receiverDistrict"`
+	ReceiverAddress  string            `form:"receiverAddress"`
+	ReceiverZip      string            `form:"receiverZip"`
+	CarrierName      string            `form:"carrierName"`
+	TrackingNo       string            `form:"trackingNo"`
+	Currency         string            `form:"currency"`
+	ShippingCost     *float64          `form:"shippingCost"`
+	Remark           string            `form:"remark"`
+	OperatorID       string            `form:"operatorId"`
+	OperatorName     string            `form:"operatorName"`
 	Lines            []OutboundLineReq `json:"lines" form:"-"`
 }
 
@@ -141,11 +141,11 @@ type OutboundLineReq struct {
 
 // CreateReturnInboundReq 是订单侧创建退货入库单的请求。
 type CreateReturnInboundReq struct {
-	ProjectID    string   `form:"projectId"`
-	SourceRef    string   `form:"sourceRef"`
-	Remark       string   `form:"remark"`
-	OperatorID   string   `form:"operatorId"`
-	OperatorName string   `form:"operatorName"`
+	ProjectID    string                    `form:"projectId"`
+	SourceRef    string                    `form:"sourceRef"`
+	Remark       string                    `form:"remark"`
+	OperatorID   string                    `form:"operatorId"`
+	OperatorName string                    `form:"operatorName"`
 	Lines        []ReturnInboundCreateLine `json:"lines" form:"-"`
 }
 

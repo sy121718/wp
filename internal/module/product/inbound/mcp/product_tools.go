@@ -1097,12 +1097,12 @@ func variantCreate(w VariantWriter) mcp.Tool {
 		nil,
 		func(ctx context.Context, args variantCreateArgs) (mcp.Result, error) {
 			req := &productdto.CreateVariantReq{
-				ProductID:   strings.TrimSpace(args.ProductID),
-				ProjectID:   strings.TrimSpace(args.ProjectID),
-				SKUCode:     strings.TrimSpace(args.SKUCode),
-				Barcode:     strings.TrimSpace(args.Barcode),
-				Image:       strings.TrimSpace(args.Image),
-				Sort:        args.Sort,
+				ProductID: strings.TrimSpace(args.ProductID),
+				ProjectID: strings.TrimSpace(args.ProjectID),
+				SKUCode:   strings.TrimSpace(args.SKUCode),
+				Barcode:   strings.TrimSpace(args.Barcode),
+				Image:     strings.TrimSpace(args.Image),
+				Sort:      args.Sort,
 			}
 			req.Price = args.Price
 			req.ComparePrice = args.ComparePrice

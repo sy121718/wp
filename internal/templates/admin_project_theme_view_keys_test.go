@@ -228,7 +228,7 @@ func TestThemeSettingsPageRendersWithStructViewKeys(t *testing.T) {
 		FooterTemplateOptions:       []structureTemplateOptionView{{ID: "st-2", Name: "结构模板二", SuffixKey: "k2", SuffixFallback: "（当前生效）", Selected: true}},
 		AnnouncementTemplateOptions: []structureTemplateOptionView{{ID: "st-3", Name: "结构模板三", SuffixKey: "k3", SuffixFallback: "（当前生效）", Selected: true}},
 		SlotTemplates:               map[string]string{"checkout": "st-1"},
-		Err:                   facingMsgView{Key: "admin.theme_settings.err.sample", Fallback: "示例失败", Args: []string{"x"}},
+		Err:                         facingMsgView{Key: "admin.theme_settings.err.sample", Fallback: "示例失败", Args: []string{"x"}},
 	}
 	data := themeRenderData(t, view)
 

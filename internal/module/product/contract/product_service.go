@@ -102,8 +102,6 @@ type ProductService interface {
 
 	RegisterEntityTypes(reg source.EntitySourceRegistry) error
 
-
-
 	ListVariantOptions(ctx context.Context, req *productdto.ListVariantOptionReq) (list []*productdto.VariantOptionResp, err error)
 
 	// 阶段 D：套装明细与商品设置。

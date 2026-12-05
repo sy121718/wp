@@ -98,8 +98,8 @@ type ThemeSettingsFormReq struct {
 	SurfaceBorderColor string `form:"surface.borderColor"`
 	SurfaceShadow      string `form:"surface.shadow"`
 
-	MotionTransitionDuration string `form:"motion.duration"`
-	MotionEasing             string `form:"motion.easing"`
-	MotionDefaultEntrance    string `form:"motion.entrance"`
+	MotionTransitionDuration  string `form:"motion.duration"`
+	MotionEasing              string `form:"motion.easing"`
+	MotionDefaultEntrance     string `form:"motion.entrance"`
 	MotionViewTransitionStyle string `form:"motion.viewTransitionStyle"`
 }

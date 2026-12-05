@@ -7,9 +7,9 @@ import (
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	"go_wp/internal/pipeline"
-	"go_wp/pkg/rls"
 	"go_wp/pkg/builder"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/rls"
 )
 
 // SetTemplateExistencePort 注入模板存在性复核端口。

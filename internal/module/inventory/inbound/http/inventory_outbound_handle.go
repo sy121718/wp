@@ -6,10 +6,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	projectcontract "go_wp/internal/module/project/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
 )

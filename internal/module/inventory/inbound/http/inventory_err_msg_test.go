@@ -104,8 +104,8 @@ func TestInventoryErrMsgSplitsFacts(t *testing.T) {
 
 func TestInventoryBulkMsgFollowsRequestLanguage(t *testing.T) {
 	entries := map[string]map[string]string{
-		"invBulkDeleted":       {"zh-CN": "已删除 %d 个仓库", "en-US": "Deleted %d warehouses"},
-		"invBulkWhyDone":    {"zh-CN": "已更新 %s 个原因", "en-US": "Updated %s reason(s)"},
+		"invBulkDeleted": {"zh-CN": "已删除 %d 个仓库", "en-US": "Deleted %d warehouses"},
+		"invBulkWhyDone": {"zh-CN": "已更新 %s 个原因", "en-US": "Updated %s reason(s)"},
 		"invBulkWhyPart": {"zh-CN": "已更新 %s 个原因，%s 个未能更新", "en-US": "Updated %s reason(s), %s failed"},
 	}
 	i18n.InjectForTest(entries, nil)

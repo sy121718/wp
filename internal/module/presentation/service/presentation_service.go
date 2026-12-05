@@ -22,9 +22,9 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/internal/pipeline"
-	"go_wp/pkg/l10n"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
+	"go_wp/pkg/l10n"
 )
 
 const systemCreator = "00000000-0000-0000-0000-000000000000"
@@ -57,8 +57,8 @@ type Service struct {
 
 	mediaProbe func(ctx context.Context, url string) []mediacontract.VariantRef
 
-	store        *publish.LocalStore
-	publication  *publish.LocalPublicationStore
+	store       *publish.LocalStore
+	publication *publish.LocalPublicationStore
 
 	routes pubcontract.PublicationService
 

@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	l10ncontract "go_wp/internal/module/l10n/contract"
 	contentmodel "go_wp/internal/module/content/model"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	"go_wp/pkg/pagination"
 )
 

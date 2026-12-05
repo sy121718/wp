@@ -200,13 +200,13 @@ type FinanceDrawerQuery struct {
 
 // PurchaseReturnForm 是采购退货抽屉的表单（平行数组成对提交 SKU × 数量）。
 type PurchaseReturnForm struct {
-	ProjectID string   `form:"projectId"`
-	OrderID   string   `form:"orderId"`
-	WarehouseID string `form:"warehouseId"`
-	Reason    string   `form:"reason"`
-	SKUCode   []string `form:"skuCode"`
-	Quantity  []string `form:"quantity"`
-	AttachmentIDs []int64 `form:"attachmentIds"`
+	ProjectID     string   `form:"projectId"`
+	OrderID       string   `form:"orderId"`
+	WarehouseID   string   `form:"warehouseId"`
+	Reason        string   `form:"reason"`
+	SKUCode       []string `form:"skuCode"`
+	Quantity      []string `form:"quantity"`
+	AttachmentIDs []int64  `form:"attachmentIds"`
 }
 
 // PurchaseReturnQuery 是采购退货抽屉的查询参数。

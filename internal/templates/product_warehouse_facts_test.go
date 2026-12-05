@@ -9,7 +9,7 @@ import (
 func TestProductWarehouseFactsRenderWithoutDisplayFields(t *testing.T) {
 	data := productCatalogData(map[string]any{
 		"WarehouseOptions": []productdto.WarehouseOptionResp{{ID: "w1", Name: "仓<一>", Code: "SZ", IsDefault: true}},
-		"SKUCatalog": []*productdto.SKUCatalogEntryResp{{SKUCode: "SKU-1", Name: "SKU<一>", SpecValue: "规格&1", Available: 12}},
+		"SKUCatalog":       []*productdto.SKUCatalogEntryResp{{SKUCode: "SKU-1", Name: "SKU<一>", SpecValue: "规格&1", Available: 12}},
 	})
 	for _, name := range []string{"products", "products_new", "product_edit"} {
 		out, err := render(t, groupDSet(t), "admin/product/"+name, data, groupDRenderScope())

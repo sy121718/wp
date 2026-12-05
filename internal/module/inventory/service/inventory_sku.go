@@ -232,10 +232,10 @@ func (s *Service) GetInventorySettings(ctx context.Context, projectID string) (*
 	return &inventorycontract.InventorySettings{
 		AlertEnabled: row.AlertEnabled, DefaultLeadDays: row.DefaultLeadDays,
 		DefaultSafetyDays: row.DefaultSafetyDays, ReplenishCycleDays: row.ReplenishCycleDays,
-		OverstockDays: row.OverstockDays,
+		OverstockDays:  row.OverstockDays,
 		StatWindowDays: row.StatWindowDays, MinHistoryDays: row.MinHistoryDays,
 		InTransitIncluded: row.InTransitIncluded, FallbackThreshold: row.FallbackThreshold,
-		RequireShipVoucher: row.RequireShipVoucher,
+		RequireShipVoucher:     row.RequireShipVoucher,
 		RequireTransferVoucher: row.RequireTransferVoucher, RequireReturnVoucher: row.RequireReturnVoucher,
 		RequireRevalVoucher: row.RequireRevalVoucher,
 	}, nil
@@ -261,10 +261,10 @@ func (s *Service) SaveInventorySettings(ctx context.Context, projectID string, i
 		ID: uuid.NewString(), ProjectID: pid,
 		AlertEnabled: in.AlertEnabled, DefaultLeadDays: in.DefaultLeadDays,
 		DefaultSafetyDays: in.DefaultSafetyDays, ReplenishCycleDays: in.ReplenishCycleDays,
-		OverstockDays: in.OverstockDays,
+		OverstockDays:  in.OverstockDays,
 		StatWindowDays: in.StatWindowDays, MinHistoryDays: in.MinHistoryDays,
 		InTransitIncluded: in.InTransitIncluded, FallbackThreshold: in.FallbackThreshold,
-		RequireShipVoucher: in.RequireShipVoucher,
+		RequireShipVoucher:     in.RequireShipVoucher,
 		RequireTransferVoucher: in.RequireTransferVoucher, RequireReturnVoucher: in.RequireReturnVoucher,
 		RequireRevalVoucher: in.RequireRevalVoucher, CreateTime: now, UpdateTime: now,
 	}
@@ -278,7 +278,6 @@ func (s *Service) SaveInventorySettings(ctx context.Context, projectID string, i
 		}})
 	})
 }
-
 
 // upsertSKUMasterTx 在建仓 SKU 时同步 SKU 主档：不存在则建，存在则只补空字段（不覆盖已有主档值）。
 func (s *Service) upsertSKUMasterTx(ctx context.Context, tx *gorm.DB, projectID, skuCode,

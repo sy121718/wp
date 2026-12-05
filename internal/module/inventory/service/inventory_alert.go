@@ -24,15 +24,15 @@ const (
 const alertWindowDays = 30
 
 type alertSettings struct {
-	LeadDays         int
-	SafetyDays       int
-	ReplenishDays    int
-	OverstockDays    int
-	StatWindowDays   int
-	MinHistoryDays   int
+	LeadDays          int
+	SafetyDays        int
+	ReplenishDays     int
+	OverstockDays     int
+	StatWindowDays    int
+	MinHistoryDays    int
 	InTransitIncluded bool
 	FallbackThreshold int
-	Enabled          bool
+	Enabled           bool
 }
 
 func (s *Service) alertSettingsOf(ctx context.Context, projectID string) alertSettings {

@@ -1,8 +1,8 @@
 package purchasedto
 
 import (
-	purchaseenums "go_wp/internal/module/purchase/enums"
 	projectcontract "go_wp/internal/module/project/contract"
+	purchaseenums "go_wp/internal/module/purchase/enums"
 	"go_wp/pkg/pagination"
 )
 
@@ -204,8 +204,8 @@ type ThreeWayMatchView struct {
 
 // PurchaseReturnRow 是退货抽屉里可退的一行（带原收货成本与已收数量）。
 type PurchaseReturnRow struct {
-	SKUCode    string
-	ReceivedQty int
+	SKUCode      string
+	ReceivedQty  int
 	BaseUnitCost string
 }
 

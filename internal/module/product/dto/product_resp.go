@@ -35,15 +35,15 @@ type ProductResp struct {
 	RelatedIDs        []string        `json:"relatedIds"`
 	BrandID           string          `json:"brandId"`
 	ExtraBlockID      string          `json:"extraBlockId"`
-	ProductType      string          `json:"productType"`
-	SKUUnconfigured  bool            `json:"skuUnconfigured"`
-	AvailableTotal   int             `json:"availableTotal"`
-	CustomAttributes json.RawMessage `json:"customAttributes"`
-	BundleConfig     json.RawMessage `json:"bundleConfig"`
+	ProductType       string          `json:"productType"`
+	SKUUnconfigured   bool            `json:"skuUnconfigured"`
+	AvailableTotal    int             `json:"availableTotal"`
+	CustomAttributes  json.RawMessage `json:"customAttributes"`
+	BundleConfig      json.RawMessage `json:"bundleConfig"`
 
-	DefaultPrice      *float64        `json:"defaultPrice"`
-	DefaultImage      string          `json:"defaultImage"`
-	Metadata          json.RawMessage `json:"metadata"`
+	DefaultPrice *float64        `json:"defaultPrice"`
+	DefaultImage string          `json:"defaultImage"`
+	Metadata     json.RawMessage `json:"metadata"`
 
 	PriceMin float64 `json:"priceMin"`
 	PriceMax float64 `json:"priceMax"`
@@ -85,22 +85,22 @@ type ProductWarehouseStockResp struct {
 }
 
 type VariantResp struct {
-	ID           string                  `json:"id"`
-	ProductID    string                  `json:"productId"`
-	SKUCode      string                  `json:"skuCode"`
-	Barcode      string                  `json:"barcode"`
-	Price        float64                 `json:"price"`
-	ComparePrice *float64                `json:"comparePrice"`
-	CostPrice    *float64                `json:"costPrice"`
-	Image        string                  `json:"image"`
-	OptionValues json.RawMessage         `json:"optionValues"`
-	SKULines     []VariantSKULineResp    `json:"skuLines"`
-	Enabled      bool                    `json:"enabled"`
-	Sort         int                     `json:"sort"`
-	Available    int                     `json:"available"`
-	StockTotal   int                     `json:"stockTotal"`
-	CreatedAt    utils.JSONTime          `json:"createdAt"`
-	UpdatedAt    utils.JSONTime          `json:"updatedAt"`
+	ID           string               `json:"id"`
+	ProductID    string               `json:"productId"`
+	SKUCode      string               `json:"skuCode"`
+	Barcode      string               `json:"barcode"`
+	Price        float64              `json:"price"`
+	ComparePrice *float64             `json:"comparePrice"`
+	CostPrice    *float64             `json:"costPrice"`
+	Image        string               `json:"image"`
+	OptionValues json.RawMessage      `json:"optionValues"`
+	SKULines     []VariantSKULineResp `json:"skuLines"`
+	Enabled      bool                 `json:"enabled"`
+	Sort         int                  `json:"sort"`
+	Available    int                  `json:"available"`
+	StockTotal   int                  `json:"stockTotal"`
+	CreatedAt    utils.JSONTime       `json:"createdAt"`
+	UpdatedAt    utils.JSONTime       `json:"updatedAt"`
 }
 
 type GenerateVariantsResp struct {

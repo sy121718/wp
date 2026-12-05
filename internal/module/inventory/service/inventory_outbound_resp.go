@@ -58,7 +58,7 @@ func (s *Service) buildOutboundResp(ctx context.Context, projectID string,
 		ReceiverName: e.ReceiverName, ReceiverPhone: e.ReceiverPhone,
 		ReceiverAddress: receiverAddress(e), CarrierName: e.CarrierName, TrackingNo: e.TrackingNo,
 		Remark: e.Remark, HasVoucher: len(e.VoucherAttachments) > 2,
-		Items:    make([]*inventorydto.OutboundItemResp, 0, len(items)),
+		Items: make([]*inventorydto.OutboundItemResp, 0, len(items)),
 	}
 	if e.ShippingCost != nil {
 		resp.ShippingCostText = strconv.FormatFloat(*e.ShippingCost, 'f', 2, 64)

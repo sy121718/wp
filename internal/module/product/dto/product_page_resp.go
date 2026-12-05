@@ -53,13 +53,13 @@ type EditPageResp struct {
 
 // BundleRowResp 是套装编辑表的一行：候选商品 + 当前是否已选及其数量。
 type BundleRowResp struct {
-	ProductID    string
- Name         string
-	Selected     bool
-	MinQty       int
-	DefaultQty   int
-	MaxQty       int
-	HasMaxQty    bool
+	ProductID  string
+	Name       string
+	Selected   bool
+	MinQty     int
+	DefaultQty int
+	MaxQty     int
+	HasMaxQty  bool
 }
 
 // SKUCatalogEntryResp 是合成变量可选的 SKU 目录项。

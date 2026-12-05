@@ -9,10 +9,10 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
-	l10ncontract "go_wp/internal/module/l10n/contract"
 	navigationmodel "go_wp/internal/module/navigation/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/l10n"

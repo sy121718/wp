@@ -126,10 +126,10 @@ type MailLogEntity struct {
 	TemplateKey *string `gorm:"column:template_key"`
 	ToEmail     string  `gorm:"column:to_email"`
 
-	CampaignID    *uint64    `gorm:"column:campaign_id"`
-	ContactID     *uint64    `gorm:"column:contact_id"`
+	CampaignID *uint64 `gorm:"column:campaign_id"`
+	ContactID  *uint64 `gorm:"column:contact_id"`
 	// VariantID 是 A/B 变体归属：追踪事件到达时按它回填变体的 open/click 计数。
-	VariantID *uint64 `gorm:"column:variant_id"`
+	VariantID     *uint64    `gorm:"column:variant_id"`
 	Subject       *string    `gorm:"column:subject"`
 	Status        string     `gorm:"column:status"`
 	Provider      *string    `gorm:"column:provider"`

@@ -15,10 +15,10 @@ import (
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	"go_wp/internal/pipeline"
-	"go_wp/pkg/rls"
 	"go_wp/pkg/bulkids"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/rls"
 )
 
 // deleteBlockedError 是整批删除被拒绝的事实：主消息只取一句

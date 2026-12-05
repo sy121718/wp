@@ -39,9 +39,9 @@ func navFixture(lang string, targets map[string]string) (*NavigationAdapter, []c
 
 func TestTranslateLabelsReplacesMenuLabels(t *testing.T) {
 	targets := map[string]string{
-		"首页|en-US":   "Home",
-		"商品|en-US":   "Shop",
-		"新品|en-US":   "New arrivals",
+		"首页|en-US": "Home",
+		"商品|en-US": "Shop",
+		"新品|en-US": "New arrivals",
 	}
 	a, items := navFixture("en-US", targets)
 	a.translateLabels(items, "")

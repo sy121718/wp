@@ -57,10 +57,9 @@ var defaultDTOExposureAllow = map[string]string{
 	"TokenItem.TokenPrefix": "展示用前缀（令牌前 12 字符），仅用于辨认是哪一把；与落库哈希无关，不能据此反推明文",
 	"TokenCreateResp.Token": "刚生成的一次性明文令牌，只在创建应答出现一次（此后无任何读回明文的接口）；不交给创建者就无法使用",
 
-	"McpPageResp.Tokens": "令牌列表（每项只有前缀、名称、范围、时间与状态，没有任何明文或哈希）；字段名命中词根 \"token\"，值是行列表不是凭据",
+	"McpPageResp.Tokens":         "令牌列表（每项只有前缀、名称、范围、时间与状态，没有任何明文或哈希）；字段名命中词根 \"token\"，值是行列表不是凭据",
 	"PreferenceCenterView.Token": "访客偏好中心的签名 URL token：由服务端随退订链接签发，仅用于定位联系人，不是登录/API 凭据；页面随表单回传用于保存偏好",
 	"PreferenceSaveForm.Token":   "同上：偏好中心表单回传的签名 URL token，服务端验签后使用，不接受任意伪造值",
-
 
 	"ChatResult.InputTokens":  "计量字段：上游上报的输入 token 数（整型），不是凭据",
 	"ChatResult.OutputTokens": "计量字段：上游上报的输出 token 数（整型），不是凭据",

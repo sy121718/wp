@@ -134,13 +134,13 @@ type VariantOptionViewResp struct {
 }
 
 type DraftLineViewResp struct {
-	Index     int
-	SKU       string
+	Index int
+	SKU   string
 	// PrefillSKU / PrefillQty 非空时模板把首行下拉与数量预填（从预警「去采购」带入）。
 	PrefillSKU string
 	PrefillQty string
-	Quantity  string
-	UnitPrice string
+	Quantity   string
+	UnitPrice  string
 }
 
 // BuildOrderView 把订单响应映射成渲染视图（纯格式转换，不含业务规则）。

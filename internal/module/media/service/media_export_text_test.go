@@ -87,7 +87,7 @@ func TestExportTextsUseGlossaryWhenLoaded(t *testing.T) {
 	const key = "medVarPending"
 	i18n.InjectForTest(
 		map[string]map[string]string{
-			key:                          {"zh-CN": "词库待处理", "en-US": "Queued from glossary"},
+			key:            {"zh-CN": "词库待处理", "en-US": "Queued from glossary"},
 			"medZipStatus": {"zh-CN": "状态：{name}", "en-US": "Status: {name}"},
 		},
 		nil,

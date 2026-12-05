@@ -332,7 +332,7 @@ func TestInventoryPageLoadFailureFollowsRequestLanguage(t *testing.T) {
 	rawErr := errors.New(`pq: relation "inventory_warehouses" does not exist`)
 
 	entries := map[string]map[string]string{
-		internalErrorKey:                    {"zh-CN": "系统内部错误，请稍后重试", "en-US": "Something went wrong. Please try again later"},
+		internalErrorKey:  {"zh-CN": "系统内部错误，请稍后重试", "en-US": "Something went wrong. Please try again later"},
 		"uiLoadFailTitle": {"zh-CN": "这一页的数据没能读出来", "en-US": "This page could not load its data"},
 	}
 

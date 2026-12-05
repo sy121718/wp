@@ -136,4 +136,3 @@ func (s *Service) deductCandidatesOf(ctx context.Context, projectID string, vari
 	}
 	return out, nil
 }
-

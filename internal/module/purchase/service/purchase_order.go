@@ -1371,10 +1371,10 @@ func (s *Service) PurchaseReceiptPage(ctx context.Context, req *purchasedto.GetP
 	}
 	return &purchasedto.PurchaseReceiptPageResp{
 		Projects: projects, SelectedProject: projectID,
-		Order:           purchasedto.BuildOrderView(order),
-		HasOrder:        true,
-		RequestID:       purchasedto.NewRequestID(),
-		ListQuery:       listQuery,
-		Warehouses:      options,
+		Order:      purchasedto.BuildOrderView(order),
+		HasOrder:   true,
+		RequestID:  purchasedto.NewRequestID(),
+		ListQuery:  listQuery,
+		Warehouses: options,
 	}, nil
 }

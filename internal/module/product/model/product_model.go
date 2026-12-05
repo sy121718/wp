@@ -77,9 +77,9 @@ type VariantEntity struct {
 	Sort         int             `gorm:"column:sort;not null"`
 	Metadata     json.RawMessage `gorm:"column:metadata;type:jsonb;not null"`
 
-	SKULines      json.RawMessage `gorm:"column:sku_lines;type:jsonb;not null"`
-	CreatedAt     time.Time       `gorm:"column:create_time;not null"`
-	UpdatedAt     time.Time       `gorm:"column:update_time;not null"`
+	SKULines  json.RawMessage `gorm:"column:sku_lines;type:jsonb;not null"`
+	CreatedAt time.Time       `gorm:"column:create_time;not null"`
+	UpdatedAt time.Time       `gorm:"column:update_time;not null"`
 }
 
 func (e *ProductEntity) BeforeCreate(tx *gorm.DB) error {
@@ -863,13 +863,13 @@ func (m *Model) UpdateVariantPriceTx(ctx context.Context, tx *gorm.DB, variantID
 
 // ProductSnapshotFacts 是下单快照需要的商品事实（类型/主图/分类/品牌）。
 type ProductSnapshotFacts struct {
-	ID            string
-	Name          string
-	ProjectID     string
-	ProductType   string
-	DefaultImage  string
-	CategoryIDs   json.RawMessage
-	BrandID       *string
+	ID           string
+	Name         string
+	ProjectID    string
+	ProductType  string
+	DefaultImage string
+	CategoryIDs  json.RawMessage
+	BrandID      *string
 }
 
 // ListProductSnapshotFacts 取一批商品的快照事实（分类/品牌快照用）。

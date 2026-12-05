@@ -365,4 +365,3 @@ func LogicalPathOf(ctx context.Context, project projectcontract.ProjectReader, p
 	}
 	return u
 }
-

@@ -14,7 +14,9 @@ type L10nDirectory struct{ model *navigationmodel.Model }
 
 // L10nDirectory 暴露实体目录实现；Service 只做装配，不缓存状态。
 // NewL10nDirectory 构造目录实现；组合根与测试都经它，不依赖 Service 装配。
-func NewL10nDirectory(model *navigationmodel.Model) *L10nDirectory { return &L10nDirectory{model: model} }
+func NewL10nDirectory(model *navigationmodel.Model) *L10nDirectory {
+	return &L10nDirectory{model: model}
+}
 
 func (s *Service) L10nDirectory() *L10nDirectory { return NewL10nDirectory(s.m) }
 

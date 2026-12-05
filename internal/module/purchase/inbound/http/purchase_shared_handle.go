@@ -162,7 +162,6 @@ func parseIntOr(raw string, fallback int) int {
 	return got
 }
 
-
 func statusLabel(tr func(key, fallback string) string, status string) string {
 	if status == purchaseenums.StatusDisabled {
 		return tr(purchaseenums.KeyStatusDisabled, "已停用")

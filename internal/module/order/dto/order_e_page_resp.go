@@ -85,14 +85,14 @@ type OrderPostAdjustmentView struct {
 
 // OrderReturnBriefView 是订单售后（退货单）概要一行。
 type OrderReturnBriefView struct {
-	ID           uint64
-	ReturnNo     string
-	Status       string
-	StatusKey    string
+	ID             uint64
+	ReturnNo       string
+	Status         string
+	StatusKey      string
 	StatusFallback string
-	Reason       string
-	RefundAmount int64
-	CreateTime   string
+	Reason         string
+	RefundAmount   int64
+	CreateTime     string
 }
 
 // OrderCorrectionFieldView 是更正抽屉里的一个可改字段。

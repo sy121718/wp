@@ -100,10 +100,10 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 	// 粒度标题的文案归词库（578_dashboard_trend_granularity_i18n.sql 已 seed），
 	// 模板不再带中文兜底 —— 这里按生产 seed 注入，别为了迁就测试把兜底写回模板。
 	i18n.InjectForTest(map[string]map[string]string{
-		"dashTrendTtlDay":   {"zh-CN": "趋势（按天）"},
+		"dashTrendTtlDay": {"zh-CN": "趋势（按天）"},
 		"dashTrendTtlHr":  {"zh-CN": "趋势（按小时）"},
-		"dashTitleWeek":  {"zh-CN": "趋势（按周）"},
-		"dashTitleMonth": {"zh-CN": "趋势（按月）"},
+		"dashTitleWeek":   {"zh-CN": "趋势（按周）"},
+		"dashTitleMonth":  {"zh-CN": "趋势（按月）"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 

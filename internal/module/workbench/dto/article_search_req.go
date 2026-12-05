@@ -7,6 +7,6 @@ package workbenchdto
 type ArticleSearchReq struct {
 	ProjectID string   `json:"projectId"`
 	Q         string   `json:"q"`
-	Limit int      `json:"limit"`
-	IDs   []string `json:"ids"`
+	Limit     int      `json:"limit"`
+	IDs       []string `json:"ids"`
 }

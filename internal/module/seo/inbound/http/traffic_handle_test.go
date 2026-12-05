@@ -58,7 +58,7 @@ func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
 			Days:                 28,
 			GoogleBound:          false,
 			GSCBound:             false,
-			GA4Bound             : false,
+			GA4Bound:             false,
 			ViewMode:             "paths",
 			Paths:                []seodto.SitePathRow{{Path: "/products/x", Views: 88, Visitors: 41}},
 			PathTotal:            45,

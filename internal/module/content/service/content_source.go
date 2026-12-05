@@ -200,9 +200,9 @@ func (s *Service) ResolverFor(ctx context.Context, entityType, entityID string) 
 }
 
 var (
-	htmlTagStripRe    = regexp.MustCompile(`<[^>]+>`)
-	articleHeadingRe  = regexp.MustCompile(`(?is)<(h[2-4])([^>]*)>(.*?)</h[2-4]>`)
-	headingIDAttrRe   = regexp.MustCompile(`(?i)\bid\s*=\s*["']([^"']+)["']`)
+	htmlTagStripRe   = regexp.MustCompile(`<[^>]+>`)
+	articleHeadingRe = regexp.MustCompile(`(?is)<(h[2-4])([^>]*)>(.*?)</h[2-4]>`)
+	headingIDAttrRe  = regexp.MustCompile(`(?i)\bid\s*=\s*["']([^"']+)["']`)
 )
 
 type articleTocItem struct {

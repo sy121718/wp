@@ -64,11 +64,11 @@ type SKUResp struct {
 	Status              string `json:"status"`
 	Remark              string `json:"remark"`
 	// 合计库存（仅计启用且参与销售的仓）：「仓库库存」页看单仓明细，这里看该 SKU 全局合计。
-	OnHand    int `json:"onHand"`
-	Available int `json:"available"`
-	Reserved  int `json:"reserved"`
+	OnHand     int    `json:"onHand"`
+	Available  int    `json:"available"`
+	Reserved   int    `json:"reserved"`
 	CreateTime string `json:"createTime"`
-	UpdateTime          string `json:"updateTime"`
+	UpdateTime string `json:"updateTime"`
 }
 
 // SKUPageResp 是 SKU 主档列表页结果。
