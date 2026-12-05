@@ -19,7 +19,7 @@
         {{if canViewSessions}}
         <div class="stack">
             {{yield listFilterOpen()}}
-            <form method="get" action="{{ safeURL((.SessionsAction) ?? "/admin/ai/sessions") }}" class="filter-fields">
+            <form method="get" action="{{ safeURL((isset(.SessionsAction) ? (.SessionsAction) : "/admin/ai/sessions")) }}" class="filter-fields">
                     <div class="filter-field">
                         <input class="form-input filter-search" type="search" name="keyword" value="{{f.Keyword}}" placeholder="{{t("aiSessSearchPh", "搜索标题或会话标识")}}" aria-label="{{t("aiSessSearchPh", "搜索标题或会话标识")}}">
                     </div>
@@ -70,7 +70,7 @@
                         "fromName", "from", "toName", "to",
                         "from", f.From, "to", f.To,
                         "presetName", "preset",
-                        "resetHref", (.SessionsAction) ?? "/admin/ai/sessions",
+                        "resetHref", isset(.SessionsAction) ? .SessionsAction : "/admin/ai/sessions",
                         "hint", "")}}
             </form>
             {{yield listFilterClose()}}

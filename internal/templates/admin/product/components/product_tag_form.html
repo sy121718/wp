@@ -56,8 +56,8 @@
 
     {{include "../../partials/form_actions.html" map(
         "form", "tag-form",
-        "cancelHref", (.CancelHref) ?? "",
+        "cancelHref", isset(.CancelHref) ? .CancelHref : "",
         "cancelLabel", t("uiActCancel", "取消"),
         "saveLabel", tfCreate ? t("tagNewSubmit", "新建标签") : t("tagListSave", "保存标签"),
-        "allowed", (.Allowed) ?? false)}}
+        "allowed", isset(.Allowed) ? .Allowed : false)}}
 </form>

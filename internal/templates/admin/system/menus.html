@@ -34,7 +34,7 @@
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=sprintf("%s%s%s%s", t("menuHeading", "菜单管理"), t("menuCountPrefix", "（共 "), ((.Total) ?? len(.Rows)), t("menuCountSuffix", "）")))}}
+    {{yield listCardOpen(title=sprintf("%s%s%s%s", t("menuHeading", "菜单管理"), t("menuCountPrefix", "（共 "), (isset(.Total) ? .Total : len(.Rows)), t("menuCountSuffix", "）")))}}
         {{if isset(.Buttons["menu.create"])}}<a class="btn btn-sm btn-primary" href="/admin/menus/new">＋ {{t("menuCreate", "新建菜单")}}</a>{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}

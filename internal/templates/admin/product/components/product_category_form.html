@@ -58,8 +58,8 @@
 
     {{include "../../partials/form_actions.html" map(
         "form", "category-form",
-        "cancelHref", (.CancelHref) ?? "",
+        "cancelHref", isset(.CancelHref) ? .CancelHref : "",
         "cancelLabel", t("uiActCancel", "取消"),
         "saveLabel", cfCreate ? t("catNewSubmit", "新建分类") : t("catListSave", "保存分类"),
-        "allowed", (.Allowed) ?? false)}}
+        "allowed", isset(.Allowed) ? .Allowed : false)}}
 </form>
