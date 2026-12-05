@@ -139,3 +139,5 @@ T54-B 至此**全部完成**（六步全 DONE）。
 T55-B 验收：`go build ./...`、`architecture` 64.4s、`check-jetcheck`/`check-assets-fresh`(295)/`check-htmx-api`(486)/`check-write-attributes`(486)/`check-component-colors`(83 CSS)/`check-empty-state-table-head`/`check-js-controls`(49 文件 287 用例) 全绿。
 
 两项既有红（非本批引入，均在保护名单内）：`TestComponentTokenFallbackConsistency`、`TestCheckoutFormCompilesEverySelectableFieldName`。
+
+| T55-C | PARTIAL | `e467372e8` | 画布节点级热更新：服务端按根节点切分 NodeStyles 并输出 `data-node-style` 块，客户端 patchCanvas 加单调 revision 丢弃迟到响应、样式随节点同步/删除，桥接层补 dispose/ready 生命周期与子树重扫；canvas 容器加 container-type。行为用例 canvas_node_patch.test.cjs（真实 Chromium）。待办：真实画布端到端（滚动位置/选中态保留）未跑，55A/55B/55C 三份提交未进终态 check-all |
