@@ -1,0 +1,192 @@
+package web
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"mime"
+	"net/http"
+	"net/url"
+	"reflect"
+	"strconv"
+	"strings"
+
+	json "go_wp/pkg/jsonx"
+)
+
+// 本文件的绑定是 S0 的自足实现：pkg/binding 目前以 *gin.Context 为入参，
+// 切换阶段（S1）会把 pkg/binding 改到底座上、由它委托这里或反过来。
+// 在此之前，底座自己保证三条入口的语义与现有实现一致：
+//   - Form：只读 body，urlencoded 与 multipart 都接受，其余编码直接报错；
+//   - JSON：空体报错，不静默得零值；
+//   - Query：只读查询串，不把 body 混进来。
+
+// ErrFormContentType 表示请求声明的编码不是表单。
+var ErrFormContentType = errors.New("web: 表单端点只接受 application/x-www-form-urlencoded 或 multipart/form-data")
+
+// ErrEmptyJSONBody 表示 JSON 端点的请求体为空。
+var ErrEmptyJSONBody = errors.New("web: JSON 端点请求体为空")
+
+// defaultMultipartMemory 与 gin 的默认值一致（32 MiB），超出落磁盘临时文件。
+const defaultMultipartMemory = 32 << 20
+
+func bindForm(req *http.Request, dst any) error {
+	if req == nil {
+		return ErrFormContentType
+	}
+	mt, ok := formMediaType(req)
+	if !ok {
+		return ErrFormContentType
+	}
+	var values url.Values
+	if mt == "multipart/form-data" {
+		if err := req.ParseMultipartForm(defaultMultipartMemory); err != nil {
+			return err
+		}
+		if req.MultipartForm != nil {
+			values = url.Values(req.MultipartForm.Value)
+		}
+	} else {
+		if err := req.ParseForm(); err != nil {
+			return err
+		}
+		// PostForm 只含 body：ParseForm 会把 query 并进 Form，那正是要避免的。
+		values = req.PostForm
+	}
+	return fillStruct(dst, values, "form")
+}
+
+func bindQuery(req *http.Request, dst any) error {
+	if req == nil {
+		return errors.New("web: 缺少请求")
+	}
+	return fillStruct(dst, req.URL.Query(), "query")
+}
+
+func bindJSON(req *http.Request, dst any) error {
+	if req == nil || req.Body == nil {
+		return ErrEmptyJSONBody
+	}
+	payload, err := io.ReadAll(req.Body)
+	if err != nil {
+		return err
+	}
+	if len(strings.TrimSpace(string(payload))) == 0 {
+		return ErrEmptyJSONBody
+	}
+	return json.Unmarshal(payload, dst)
+}
+
+// formMediaType 解析 Content-Type 并判断是否为两种表单编码之一。
+//
+// 必须 ParseMediaType 后精确比较：前缀匹配会把
+// `application/x-www-form-urlencoded+json` 当成表单，于是非表单请求体
+// 退回零值表单并静默成功。
+func formMediaType(req *http.Request) (string, bool) {
+	raw := strings.TrimSpace(req.Header.Get("Content-Type"))
+	if raw == "" {
+		return "", false
+	}
+	mt, _, err := mime.ParseMediaType(raw)
+	if err != nil {
+		return "", false
+	}
+	switch mt {
+	case "multipart/form-data", "application/x-www-form-urlencoded":
+		return mt, true
+	default:
+		return mt, false
+	}
+}
+
+// fillStruct 把 url.Values 填进结构体：按 tag 名匹配，缺字段保持零值。
+func fillStruct(dst any, values url.Values, tagName string) error {
+	rv := reflect.ValueOf(dst)
+	if rv.Kind() != reflect.Pointer || rv.IsNil() {
+		return errors.New("web: 绑定目标必须是非空指针")
+	}
+	elem := rv.Elem()
+	if elem.Kind() != reflect.Struct {
+		return errors.New("web: 绑定目标必须指向结构体")
+	}
+	t := elem.Type()
+	for i := 0; i < t.NumField(); i++ {
+		field := t.Field(i)
+		if field.PkgPath != "" {
+			continue // 未导出字段不参与绑定
+		}
+		name := fieldTag(field, tagName)
+		if name == "-" || name == "" {
+			continue // 无显式 tag 时不猜测字段名：表单名必须与 tag 一致
+		}
+		raw, ok := values[name]
+		if !ok {
+			continue
+		}
+		if err := setField(elem.Field(i), raw); err != nil {
+			return fmt.Errorf("字段 %s: %w", field.Name, err)
+		}
+	}
+	return nil
+}
+
+func fieldTag(field reflect.StructField, tagName string) string {
+	tag := field.Tag.Get(tagName)
+	if i := strings.Index(tag, ","); i >= 0 {
+		tag = tag[:i]
+	}
+	return tag
+}
+
+// setField 按目标类型转换表单值：取第一个值，切片用全部值。
+func setField(fv reflect.Value, raw []string) error {
+	if len(raw) == 0 {
+		return nil
+	}
+	switch fv.Kind() {
+	case reflect.String:
+		fv.SetString(raw[0])
+		return nil
+	case reflect.Bool:
+		v, err := strconv.ParseBool(raw[0])
+		if err != nil {
+			return fmt.Errorf("不是合法布尔值：%q", raw[0])
+		}
+		fv.SetBool(v)
+		return nil
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		v, err := strconv.ParseInt(raw[0], 10, fv.Type().Bits())
+		if err != nil {
+			return fmt.Errorf("不是合法整数：%q", raw[0])
+		}
+		fv.SetInt(v)
+		return nil
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		v, err := strconv.ParseUint(raw[0], 10, fv.Type().Bits())
+		if err != nil {
+			return fmt.Errorf("不是合法无符号整数：%q", raw[0])
+		}
+		fv.SetUint(v)
+		return nil
+	case reflect.Float32, reflect.Float64:
+		v, err := strconv.ParseFloat(raw[0], fv.Type().Bits())
+		if err != nil {
+			return fmt.Errorf("不是合法小数：%q", raw[0])
+		}
+		fv.SetFloat(v)
+		return nil
+	case reflect.Slice:
+		elem := fv.Type().Elem()
+		out := reflect.MakeSlice(fv.Type(), len(raw), len(raw))
+		for i, item := range raw {
+			if err := setField(out.Index(i), []string{item}); err != nil {
+				return err
+			}
+			_ = elem
+		}
+		fv.Set(out)
+		return nil
+	default:
+		return fmt.Errorf("不支持的字段类型 %s", fv.Type())
+	}
+}

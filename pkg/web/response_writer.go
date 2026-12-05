@@ -1,0 +1,72 @@
+package web
+
+import (
+	"bufio"
+	"errors"
+	"net"
+	"net/http"
+)
+
+// statusWriter 记录状态码与已写字节数，并让原生能力继续穿透。
+//
+// 为什么需要它：底座要在「已写出」之后拒绝重写响应（错误不能换掉已经发给
+// 客户端的正文），而 http.ResponseWriter 本身不告诉你写没写过。
+//
+// Unwrap 让 http.ResponseController 找到底层连接：SSE 的 Flush、
+// 下载的 SetWriteDeadline、WebSocket 的 Hijack 都依赖这条链，
+// 少一层 Unwrap 就会在运行期报「不支持 Flush」。
+type statusWriter struct {
+	http.ResponseWriter
+	status    int
+	written   int64
+	committed bool
+}
+
+func newStatusWriter(w http.ResponseWriter) *statusWriter {
+	return &statusWriter{ResponseWriter: w}
+}
+
+// WriteHeader 只记第一次：重复调用是协议错误，这里静默忽略而不 panic。
+func (w *statusWriter) WriteHeader(status int) {
+	if w.committed {
+		return
+	}
+	w.status = status
+	w.committed = true
+	w.ResponseWriter.WriteHeader(status)
+}
+
+// Write 在首次写入时补 200 状态码，并累计写出的字节数。
+func (w *statusWriter) Write(p []byte) (int, error) {
+	if !w.committed {
+		w.WriteHeader(http.StatusOK)
+	}
+	n, err := w.ResponseWriter.Write(p)
+	w.written += int64(n)
+	return n, err
+}
+
+// Status 返回已写出的状态码；未写出时为 0。
+func (w *statusWriter) Status() int { return w.status }
+
+// Written 报告是否已经写出响应头或正文。
+func (w *statusWriter) Written() bool { return w.committed || w.written > 0 }
+
+// Unwrap 暴露底层 ResponseWriter，供 http.ResponseController 与 Hijack 使用。
+func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+// Flush 实现 http.Flusher：SSE 与流式下载依赖它。
+func (w *statusWriter) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+// Hijack 实现 http.Hijacker：WebSocket 升级依赖它。
+func (w *statusWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	h, ok := w.ResponseWriter.(http.Hijacker)
+	if !ok {
+		return nil, nil, errors.New("web: 底层 ResponseWriter 不支持 Hijack")
+	}
+	return h.Hijack()
+}

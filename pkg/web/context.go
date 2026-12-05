@@ -1,0 +1,177 @@
+package web
+
+import (
+	"context"
+	"net/http"
+	"net/netip"
+	"strings"
+
+	json "go_wp/pkg/jsonx"
+)
+
+// Protocol 声明一条路由的响应协议。
+//
+// 协议在**注册处**声明，不在请求里猜：同一端点要么给 HTML 要么给 JSON，
+// 由路由决定；`Accept`、`HX-Request`、`/api` 前缀都不参与判定。
+type Protocol int
+
+const (
+	// ProtocolHTMLPage 完整页面（Jet 模板 + 整页壳）。
+	ProtocolHTMLPage Protocol = iota
+	// ProtocolHTMLFragment 局部片段（HTMX 交换目标或抽屉表单），不带整页壳。
+	ProtocolHTMLFragment
+	// ProtocolJSON 数据消费者出口（{code,message,data}）。
+	ProtocolJSON
+	// ProtocolStream 字节流（SSE、下载、编译预览），写出后不再重写。
+	ProtocolStream
+)
+
+// String 便于日志与诊断页显示。
+func (p Protocol) String() string {
+	switch p {
+	case ProtocolHTMLPage:
+		return "html_page"
+	case ProtocolHTMLFragment:
+		return "html_fragment"
+	case ProtocolJSON:
+		return "json"
+	case ProtocolStream:
+		return "stream"
+	default:
+		return "unknown"
+	}
+}
+
+// Ctx 是一次请求的处理上下文。
+//
+// 它刻意不提供 gin 式的 `Bind`/`ShouldBind`：绑定只有三个明确入口
+// （Form / JSON / Query），各自只读一种来源，编码不符直接报错。
+type Ctx struct {
+	req      *http.Request
+	w        *statusWriter
+	Protocol Protocol
+	Params   map[string]string
+
+	renderer Renderer
+	values   map[string]any
+}
+
+func newCtx(w http.ResponseWriter, req *http.Request, p Protocol, renderer Renderer) *Ctx {
+	return &Ctx{req: req, w: newStatusWriter(w), Protocol: p, renderer: renderer}
+}
+
+// Request 返回原始请求。
+func (c *Ctx) Request() *http.Request { return c.req }
+
+// Context 返回请求上下文（渲染与出站调用都以它为准）。
+func (c *Ctx) Context() context.Context {
+	if c.req == nil {
+		return context.Background()
+	}
+	return c.req.Context()
+}
+
+// Writer 返回记录状态码的响应写出器（实现 Unwrap，可穿透 http.ResponseController）。
+func (c *Ctx) Writer() http.ResponseWriter { return c.w }
+
+// Written 报告响应头或正文是否已经开始写出。
+func (c *Ctx) Written() bool { return c.w.Written() }
+
+// Status 返回已写出的状态码（未写出时为 0）。
+func (c *Ctx) Status() int { return c.w.Status() }
+
+// Header 返回响应头（未写出前可改）。
+func (c *Ctx) Header() http.Header { return c.w.Header() }
+
+// Param 返回路径参数（`/admin/products/{id}` 里的 id）。
+func (c *Ctx) Param(name string) string {
+	if c.Params == nil {
+		return ""
+	}
+	return c.Params[name]
+}
+
+// Set 在请求作用域存值，供同链后续中间件与渲染读取。
+func (c *Ctx) Set(key string, value any) {
+	if c.values == nil {
+		c.values = map[string]any{}
+	}
+	c.values[key] = value
+}
+
+// Get 读取请求作用域的值。
+func (c *Ctx) Get(key string) (any, bool) {
+	v, ok := c.values[key]
+	return v, ok
+}
+
+// GetString 读取字符串值，缺失或类型不符时返回空串。
+func (c *Ctx) GetString(key string) string {
+	if v, ok := c.values[key]; ok {
+		if s, ok := v.(string); ok {
+			return s
+		}
+	}
+	return ""
+}
+
+// ClientIP 返回客户端地址（信任代理头的判定仍归中间件，这里只做解析）。
+func (c *Ctx) ClientIP() string {
+	if c.req == nil {
+		return ""
+	}
+	if addr, err := netip.ParseAddrPort(c.req.RemoteAddr); err == nil {
+		return addr.Addr().String()
+	}
+	if i := strings.LastIndex(c.req.RemoteAddr, ":"); i > 0 {
+		return strings.Trim(c.req.RemoteAddr[:i], "[]")
+	}
+	return c.req.RemoteAddr
+}
+
+// Form 绑定表单请求体（只读 body，urlencoded 与 multipart 都接受）。
+//
+// 与 pkg/binding.ParseForm 语义一致：非表单编码直接报错，不退回零值。
+func (c *Ctx) Form[Req any]() (*Req, error) {
+	var req Req
+	if err := bindForm(c.req, &req); err != nil {
+		return &req, err
+	}
+	return &req, nil
+}
+
+// JSON 绑定 JSON 请求体（空体报错，不静默得零值）。
+func (c *Ctx) JSON[Req any]() (*Req, error) {
+	var req Req
+	if err := bindJSON(c.req, &req); err != nil {
+		return &req, err
+	}
+	return &req, nil
+}
+
+// Query 绑定查询串（只读 URL query）。
+func (c *Ctx) Query[Req any]() (*Req, error) {
+	var req Req
+	if err := bindQuery(c.req, &req); err != nil {
+		return &req, err
+	}
+	return &req, nil
+}
+
+// writeFallback 写最小 JSON 响应：只用于底座自身产生的 404/405/500 兜底。
+//
+// 未注册路径没有协议声明，用同一个 JSON 形状回答浏览器与数据消费者，
+// 避免出现「未知路径返回整页壳」这种既不是页面也不是数据的第三种形态。
+func writeFallback(w http.ResponseWriter, status int, message string) {
+	body, err := json.Marshal(struct {
+		Code    int    `json:"code"`
+		Message string `json:"message"`
+	}{Code: status, Message: message})
+	if err != nil {
+		w.WriteHeader(status)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = w.Write(body)
+}
