@@ -52,6 +52,9 @@ type RenderContext struct {
 
 	siteLinkResolver func(logicalPath string) string
 
+	// componentTemplate 是构建期主题覆盖链的解析口；nil 表示直接用默认组件模板。
+	componentTemplate func(name string) string
+
 	CurrentPath string
 
 	// Forms 只在严格发布编译时接入；派生渲染上下文共享本次实例身份。
@@ -368,6 +371,23 @@ func (c *RenderContext) RenderPanel(blockID string) (string, error) {
 		return "", nil
 	}
 	return c.renderPanel(blockID)
+}
+
+// SetComponentTemplateResolver 接入构建期主题组件模板覆盖链；传 nil 表示不覆盖。
+func (c *RenderContext) SetComponentTemplateResolver(fn func(name string) string) {
+	if c == nil {
+		return
+	}
+	c.componentTemplate = fn
+}
+
+// ComponentTemplate 返回本次渲染实际使用的组件模板名：
+// 未接入覆盖链时原样返回，不产生任何模板探测。
+func (c *RenderContext) ComponentTemplate(name string) string {
+	if c == nil || c.componentTemplate == nil {
+		return name
+	}
+	return c.componentTemplate(name)
 }
 
 func (c *RenderContext) SetRefFailureHandler(fn func(RefFailure) error) {

@@ -5,13 +5,13 @@
 {{ if .V.AmbientHalo }}<div class="sky-tl-halo" aria-hidden="true"></div>{{ end }}
 <div class="sky-tl-orbit" data-tl-orbit role="tablist" aria-label="{{ t("timelinenav", "叙事节点") }}">
 <div class="sky-tl-orbit-ring" aria-hidden="true"></div>
-{{ range _, it := .V.Items }}<button type="button" class="sky-tl-node{{ if it.IsActive }} is-active{{ end }}" data-tl-idx="{{ it.Index }}"{{ if it.HasColor }} data-tl-color="{{ it.Color }}"{{ end }} style="--sky-tl-angle: {{ it.AngleDeg }};{{ if it.HasColor }} --sky-tl-item-color: {{ it.Color }};{{ end }}" aria-pressed="{{ if it.IsActive }}true{{ else }}false{{ end }}">
+{{ range _, it := .V.Items }}<button type="button" class="{{ classList("sky-tl-node", "is-active", it.IsActive) }}" data-tl-idx="{{ it.Index }}"{{ if it.HasColor }} data-tl-color="{{ it.Color }}"{{ end }} style="--sky-tl-angle: {{ it.AngleDeg }};{{ if it.HasColor }} --sky-tl-item-color: {{ it.Color }};{{ end }}" aria-pressed="{{ if it.IsActive }}true{{ else }}false{{ end }}">
 <span class="sky-tl-dot" aria-hidden="true">{{ if it.HasIcon }}{{ it.IconSVG|raw }}{{ else if it.HasTag }}{{ it.Tag }}{{ else }}{{ it.Nth }}{{ end }}</span>
 <span class="sky-tl-node-label">{{ it.Title }}</span>
 </button>{{ end }}
 </div>
 <div class="sky-tl-stage">
-{{ range _, it := .V.Items }}<article class="sky-tl-stage-card{{ if it.IsActive }} is-active{{ end }}" data-tl-panel="{{ it.Index }}"{{ if it.HasColor }} style="--sky-tl-item-color: {{ it.Color }};"{{ end }}>
+{{ range _, it := .V.Items }}<article class="{{ classList("sky-tl-stage-card", "is-active", it.IsActive) }}" data-tl-panel="{{ it.Index }}"{{ if it.HasColor }} style="--sky-tl-item-color: {{ it.Color }};"{{ end }}>
 {{ if it.HasTag }}<span class="sky-tl-tag">{{ it.Tag }}</span>{{ end }}
 {{ if it.HasImage }}<div class="sky-tl-media"><img src="{{ safeURL((it.Image)) }}" alt="{{ it.Title }}" loading="lazy" decoding="async"></div>{{ end }}
 <h3 class="sky-tl-title">{{ it.Title }}</h3>
@@ -35,7 +35,7 @@
 <div class="sky-tl-hud-step" data-tl-step>01 / {{ .V.CountFormatted }}</div>
 </div>
 <div class="sky-tl-tunnel-world" data-tl-tunnel-world>
-{{ range _, it := .V.Items }}<section class="sky-tl-ring-layer{{ if it.IsActive }} is-active{{ end }}" data-tl-layer="{{ it.Index }}" data-tl-layer-tag="{{ if it.HasTag }}{{ it.Tag }}{{ else }}{{ it.Nth }}{{ end }}" style="--sky-tl-z: {{ it.InitialZ }}px;{{ if it.HasColor }} --sky-tl-item-color: {{ it.Color }};{{ end }} opacity: {{ it.InitialOpacity }};">
+{{ range _, it := .V.Items }}<section class="{{ classList("sky-tl-ring-layer", "is-active", it.IsActive) }}" data-tl-layer="{{ it.Index }}" data-tl-layer-tag="{{ if it.HasTag }}{{ it.Tag }}{{ else }}{{ it.Nth }}{{ end }}" style="--sky-tl-z: {{ it.InitialZ }}px;{{ if it.HasColor }} --sky-tl-item-color: {{ it.Color }};{{ end }} opacity: {{ it.InitialOpacity }};">
 <div class="sky-tl-ring-circle" aria-hidden="true"></div>
 <div class="sky-tl-ring-copy"{{ if it.IsActive }} style="opacity: 1;"{{ else }} style="opacity: 0;"{{ end }}>
 {{ if it.HasTag }}<span class="sky-tl-ring-tag">{{ it.Tag }}</span>{{ end }}
@@ -49,7 +49,7 @@
 <div class="sky-tl-tunnel-bar">
 <button type="button" class="sky-tl-tunnel-skip" data-tl-skip>{{ if .V.HasSkipLabel }}{{ .V.SkipLabel }}{{ else }}{{ t("skipsession", "跳过本节") }}{{ end }} ↓</button>
 <span class="sky-tl-tunnel-cue">↓ {{ if .V.HasScrollCue }}{{ .V.ScrollCue }}{{ else }}{{ t("keepscrolling", "继续向下滚动") }}{{ end }}</span>
-<div class="sky-tl-tunnel-dots">{{ range _, it := .V.Items }}<button type="button" class="sky-tl-tunnel-dot{{ if it.IsActive }} is-active{{ end }}" data-tl-jump="{{ it.Index }}" aria-label="{{ it.Title }}"></button>{{ end }}</div>
+<div class="sky-tl-tunnel-dots">{{ range _, it := .V.Items }}<button type="button" class="{{ classList("sky-tl-tunnel-dot", "is-active", it.IsActive) }}" data-tl-jump="{{ it.Index }}" aria-label="{{ it.Title }}"></button>{{ end }}</div>
 </div>
 </div>
 </div>
@@ -57,7 +57,7 @@
 <div class="sky-tl-layout">
 <div class="sky-tl-rail" aria-hidden="true"><span class="sky-tl-rail-fill"></span></div>
 <ol class="sky-tl-list">
-{{ range _, it := .V.Items }}<li class="sky-tl-item{{ if it.IsActive }} is-active{{ end }}{{ if it.IsAlt }} is-alt{{ end }}" data-tl-idx="{{ it.Index }}"{{ if it.HasColor }} style="--sky-tl-item-color: {{ it.Color }};"{{ end }}>
+{{ range _, it := .V.Items }}<li class="{{ classList("sky-tl-item", "is-active", it.IsActive, "is-alt", it.IsAlt) }}" data-tl-idx="{{ it.Index }}"{{ if it.HasColor }} style="--sky-tl-item-color: {{ it.Color }};"{{ end }}>
 <span class="sky-tl-marker" aria-hidden="true">{{ if it.HasIcon }}{{ it.IconSVG|raw }}{{ else }}{{ it.Nth }}{{ end }}</span>
 <div class="sky-tl-card">
 {{ if it.HasTag }}<span class="sky-tl-tag">{{ it.Tag }}</span>{{ end }}
@@ -70,7 +70,7 @@
 </li>{{ end }}
 </ol>
 {{ if .V.IsStory }}<div class="sky-tl-stage">
-{{ range _, it := .V.Items }}<article class="sky-tl-stage-card{{ if it.IsActive }} is-active{{ end }}" data-tl-panel="{{ it.Index }}"{{ if it.HasColor }} style="--sky-tl-item-color: {{ it.Color }};"{{ end }}>
+{{ range _, it := .V.Items }}<article class="{{ classList("sky-tl-stage-card", "is-active", it.IsActive) }}" data-tl-panel="{{ it.Index }}"{{ if it.HasColor }} style="--sky-tl-item-color: {{ it.Color }};"{{ end }}>
 {{ if it.HasTag }}<span class="sky-tl-tag">{{ it.Tag }}</span>{{ end }}
 {{ if it.HasImage }}<div class="sky-tl-media"><img src="{{ safeURL((it.Image)) }}" alt="{{ it.Title }}" loading="lazy" decoding="async"></div>{{ end }}
 <h3 class="sky-tl-title">{{ it.Title }}</h3>

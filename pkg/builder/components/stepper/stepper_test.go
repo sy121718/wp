@@ -52,9 +52,7 @@ func TestBuildViewStates(t *testing.T) {
 				v.Steps[i].Done, v.Steps[i].Current, w.done, w.cur)
 		}
 	}
-	if v.Steps[3].IsLast != true || v.Steps[2].IsLast != false {
-		t.Error("IsLast 只在最后一步为真")
-	}
+	// 尾项判定已交模板 isLast(i, .V.Steps)，Go 侧不再派生 IsLast 字段。
 	// 进度 = (3-1)/(4-1) = 66%
 	if v.Progress != 66 {
 		t.Errorf("Progress = %d, want 66", v.Progress)

@@ -17,7 +17,6 @@ type StepView struct {
 	Number  int
 	Done    bool
 	Current bool
-	IsLast  bool
 }
 
 type View struct {
@@ -48,7 +47,6 @@ func BuildView(p *Props) View {
 			Number:  i + 1,
 			Done:    i+1 < current,
 			Current: i+1 == current,
-			IsLast:  i == len(p.Steps)-1,
 		})
 	}
 	// 连线进度：当前步之前的连接全部点亮。只有一条时给 0，避免除零。

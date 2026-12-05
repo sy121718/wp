@@ -69,6 +69,11 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 	if err == nil && view == nil {
 		return nil, fmt.Errorf("节点 %s 的组件 %q 未返回视图", node.ID, node.Type)
 	}
+	if err == nil && view != nil {
+		// 主题覆盖链在视图构建这一处收口：根节点、递归子节点、集合行与菜单面板
+		// 都经这里产出，模板名统一解析，不存在只覆盖根节点的半条链。
+		view.Template = ctx.ComponentTemplate(view.Template)
+	}
 	return view, err
 }
 

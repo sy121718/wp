@@ -595,6 +595,8 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	ctx.SetSiteLinkResolver(cfg.siteLinkResolver)
 
 	ctx.SetPanelRenderer(panelRenderer(ctx, ctx.Block, cfg.set))
+	// 主题组件模板覆盖链：只有声明了 ThemeID 才构造解析器，否则为 nil（不探测任何模板）。
+	ctx.SetComponentTemplateResolver(componentTemplateResolver(cfg.set, cfg.theme))
 
 	type rootView struct {
 		view *core.NodeView
