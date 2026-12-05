@@ -199,3 +199,25 @@ T60-1/T60-2 后的转绿实测：`block` / `page` / `product` / `contenttemplate
 worktree 硬验证：从 `30624aeae` 新建 worktree，不复制任何未跟踪代码文件，只补 assets 生成物（`assetbuild` 产物，非代码依赖），`go build ./...` 零 `undefined` 符号错误 —— HEAD 已自洽。
 
 仍红（归 T60-3）：`content` / `order` / `user` / `workbench` 四个 `inbound/http`（模板资产）、`public/test/rls` 11 例（model 把 Go nil 写成 NULL 撞 `conditions`/`attachment_ids` 的 `NOT NULL DEFAULT`）、`pkg/builder` 与 3 个组件包、`contenttemplate` 2 包、`page/unit`、`media/feature`、`pipeline/unit`。
+
+## 第八轮（T60-3 清零，2026-12-05）
+
+用户批准的第三批：零散包逐条定性清零。24 红包处理后全部转绿，另挖出 6 个此前被前两批掩盖的包。
+
+| 根因组 | 数量 | 定性 | 处置 |
+|---|---|---|---|
+| 渲染夹具缺装配 | 20 例（order/content 两包） | 测试过期（T56 去 Gin 的连带） | `c.SetRenderer(cap)` + `text.AttachScope` + `isDev=true` 真模板根；整页与片段共用一个 capture 时只对分页片段做 data 形状转换（否则 `layout.html` 报 `can't use lang as field name`） |
+| 词条扫描目录 | order/user enums 2 例 | 测试过期 | 词条默认源已迁到 `public/lang/*`，测试还在读废弃的 `schema/tables/sys_i18n` |
+| 组件文案更精确 | divider/heading/image 4 例 | 测试过期 | 实现统一成「图标不存在」「值 X 不在选项内（有效值: …）」「超出上限 N: 值」 |
+| timeline 视图契约 | 2 例（连带 `timeline` 组件包） | **产品缺陷** | View/ItemView 缺 15 个模板已在用的字段，模板把 AccentColor 误写 ActiveColor；补齐后 jetcheck 组件字段契约 0 告警 |
+| a11y 可访问名 | 3 组件 | **产品缺陷** | 评论框 textarea、画廊缩略图 tab 按钮补 aria-label（新增词条 `eccomment`）；审计判据同时接受 aria-label/aria-labelledby（HTML-AAM 认可的可访问名来源） |
+| 硬编码颜色 | 6 处 | **产品缺陷** | 改 `var(--sky-*, fallback)`；`componentTokenFallbacks` 登记 7 个通用令牌，同一令牌全仓统一兜底 |
+| 落库默认值 | contenttemplate 5 + inventory 2 例 | **产品缺陷** | schema 声明 `NOT NULL DEFAULT`，Go 零值 nil 被 GORM 写成 NULL；三个 content_templates 写入口补 `{}`、`CreateMovementsTx` 补 `[]` |
+| navigation legacy 校验 | 2 例 | **产品缺陷** | `DecodeLegacy` 手工 json.Unmarshal 不经 tag 校验，required 的 id 在解码处拦下 |
+| page/unit 主题合并 | 4 例 | 测试夹具过期 | 产品对结构模板引用 fail-closed，夹具用不存在的模板 id；改接真实 contenttemplate 服务 |
+| 结算表单目录 | 1 例 | 测试过期 | 模板固定渲染 5 个支付系统隐藏字段，目录期望补齐 |
+| contenttemplate/feature | 3 例 | 清单过期 | 当前 HEAD 定向与整包均绿，未改动 |
+
+提交：`0527bae65`（产品修复）、`b16c075b9`（测试修正）。
+
+终态验收（全部原文 `ok`）：`internal/` 18 包（middleware/builtin、block/page/product/contenttemplate/content/order/user/workbench 八个 inbound/http、navigation/dto、order+user enums、routers、pkg/builder、builder/components/timeline、pkg/web、pkg/binding、cmd/jetcheck）、`public/` 10 包（admin/unit 39s、builder/unit、contenttemplate/feature+unit、media/feature、page/unit 49s、pipeline/unit、partition/unit、rls 79s、rls/nonsuperuser），另加受影响 feature 包 contenttemplate/navigation/order/inventory 四包全绿。
