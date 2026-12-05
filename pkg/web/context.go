@@ -54,6 +54,9 @@ type Ctx struct {
 
 	renderer Renderer
 	values   map[string]any
+
+	// pattern 是命中的路由模式，供日志与权限审计回填（不含真实路径参数）。
+	pattern string
 }
 
 func newCtx(w http.ResponseWriter, req *http.Request, p Protocol, renderer Renderer) *Ctx {
