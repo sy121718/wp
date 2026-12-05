@@ -152,7 +152,11 @@ func (c *Ctx) HTML(status int, template string, data any) {
 	if c.Written() {
 		return
 	}
-	_ = View(status, template, data).Render(c)
+	// 渲染失败必须进错误链：失败中间件靠 c.Errors() 里的模板错误接管出口。
+	// 静默吞掉会让"模板不存在"变成一次空成功（状态码停在 200/204）。
+	if err := View(status, template, data).Render(c); err != nil {
+		c.AddError(err)
+	}
 }
 
 // String 写纯文本响应。
