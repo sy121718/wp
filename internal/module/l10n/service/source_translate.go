@@ -11,6 +11,10 @@ import (
 
 // TranslateSources 实现 l10n.SourceTranslator：构建期把主语言原文换成目标语种译文。
 // 只读 approved 侧（草稿永不进入构建），按字段分组查询，同一事务一次读盘。
+//
+// 进程内缓存（键 l10n:{projectID}:{lang}:{field}:{hash}）先于查库命中：
+// 命中译文直接返回，命中「已查无译文」标记直接跳过查库；未命中的项才进事务，
+// 事务提交成功后回填缓存。写路径在提交后精确失效对应键。
 func (s *Service) TranslateSources(ctx context.Context, projectID, lang string, items []l10n.SourceTranslation) (map[l10n.SourceTranslation]string, error) {
 	out := map[l10n.SourceTranslation]string{}
 	if len(items) == 0 || projectID == "" || lang == "" {
@@ -22,6 +26,7 @@ func (s *Service) TranslateSources(ctx context.Context, projectID, lang string, 
 		source map[string]string
 	}
 	batches := map[string]*fieldBatch{}
+	cached := s.sourceCache != nil
 	for _, it := range items {
 		if !l10n.ShouldTranslate(it.Source) {
 			continue
@@ -29,6 +34,15 @@ func (s *Service) TranslateSources(ctx context.Context, projectID, lang string, 
 		hash, err := l10n.SourceHash(it.Source, l10n.KindPlain)
 		if err != nil {
 			continue
+		}
+		if cached {
+			// 空串是「已查过、库里没有生效译文」的标记，命中后同样不回查库。
+			if text, ok := s.sourceCache.Get(sourceCacheKey(projectID, lang, it.Field, hash)); ok {
+				if text != "" {
+					out[it] = text
+				}
+				continue
+			}
 		}
 		b := batches[it.Field]
 		if b == nil {
@@ -41,6 +55,15 @@ func (s *Service) TranslateSources(ctx context.Context, projectID, lang string, 
 	if len(batches) == 0 {
 		return out, nil
 	}
+
+	// 事务内只收集命中结果，提交成功后再回填缓存，避免失败事务留下脏条目。
+	type filled struct {
+		field string
+		hash  string
+		text  string // 空串表示库里没有生效译文
+	}
+	var fill []filled
+
 	_, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (struct{}, error) {
 		for field, b := range batches {
 			hashes := make([]string, 0, len(b.hashes))
@@ -51,16 +74,30 @@ func (s *Service) TranslateSources(ctx context.Context, projectID, lang string, 
 			if err != nil {
 				return struct{}{}, err
 			}
-			for h, text := range hits {
-				if src, ok := b.source[h]; ok && text != "" {
+			for h, src := range b.source {
+				text := hits[h]
+				if text != "" {
 					out[l10n.SourceTranslation{Field: field, Source: src}] = text
 				}
+				fill = append(fill, filled{field: field, hash: h, text: text})
 			}
 		}
 		return struct{}{}, nil
 	})
 	if err != nil {
 		return nil, err
+	}
+
+	if cached {
+		for _, f := range fill {
+			key := sourceCacheKey(projectID, lang, f.field, f.hash)
+			if f.text == "" {
+				// 负缓存：本进程内确认「该字段该原文暂无生效译文」，存活期比正文短。
+				s.sourceCache.SetWithTTL(key, "", sourceCacheMissingTTL)
+				continue
+			}
+			s.sourceCache.Set(key, f.text)
+		}
 	}
 	return out, nil
 }

@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 
 	l10nmodel "go_wp/internal/module/l10n/model"
+	"go_wp/pkg/cache"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
 )
@@ -66,6 +67,10 @@ type Service struct {
 	projectIDs     func(ctx context.Context) ([]string, error)
 	maxConcurrency int
 
+	// sourceCache 是内容译文读路径（TranslateSources）的进程内热缓存，
+	// 键为 l10n:{projectID}:{lang}:{field}:{hash}；写入路径提交后精确失效。
+	sourceCache *cache.LocalCache[string, string]
+
 	mu       sync.Mutex
 	projects map[string]struct{}
 	wake     chan struct{}
@@ -92,6 +97,7 @@ func New(d Deps) *Service {
 		translator: d.Translator, jobs: l10nmodel.NewJobModel(d.DB),
 		settings: l10nmodel.NewSettingModel(d.DB), projectIDs: d.ProjectIDs,
 		maxConcurrency: maxConcurrency,
+		sourceCache:    newSourceCache(),
 		projects:       make(map[string]struct{}), wake: make(chan struct{}, 1),
 	}
 }

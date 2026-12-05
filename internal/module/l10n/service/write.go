@@ -58,28 +58,36 @@ func (s *Service) SaveDraft(ctx context.Context, in DraftInput) (l10n.Row, error
 		}
 		draft := l10n.Draft{Text: text, SourceText: sourceText, Engine: engine, JobID: in.JobID}
 		existing, gerr := s.model.Store().GetTx(ctx, tx, in.ProjectID, slot)
+		var row l10n.Row
 		switch {
 		case errors.Is(gerr, l10n.ErrNotFound):
 			if in.ExpectedVersion != 0 {
 				return l10n.Row{}, l10n.ErrConflict
 			}
-			return s.model.Store().InsertDraftTx(ctx, tx, in.ProjectID, slot, draft)
+			row, err = s.model.Store().InsertDraftTx(ctx, tx, in.ProjectID, slot, draft)
 		case gerr != nil:
 			return l10n.Row{}, gerr
+		default:
+			if in.ExpectedVersion == 0 || existing.Version != in.ExpectedVersion {
+				return l10n.Row{}, l10n.ErrConflict
+			}
+			if in.ExpectedSourceHash != "" && existing.DraftSourceHash != nil && *existing.DraftSourceHash != in.ExpectedSourceHash {
+				return l10n.Row{}, l10n.ErrConflict
+			}
+			// 人工草稿不被 AI 覆盖。
+			if engine == l10n.EngineAI && existing.DraftEngine != nil && *existing.DraftEngine != l10n.EngineAI {
+				return l10n.Row{}, l10n.ErrConflict
+			}
+			row, err = s.model.Store().WriteDraftTx(ctx, tx, in.ProjectID, slot, l10n.Seq{
+				RowToken: existing.RowToken, Version: existing.Version,
+			}, draft)
 		}
-		if in.ExpectedVersion == 0 || existing.Version != in.ExpectedVersion {
-			return l10n.Row{}, l10n.ErrConflict
+		if err != nil {
+			return l10n.Row{}, err
 		}
-		if in.ExpectedSourceHash != "" && existing.DraftSourceHash != nil && *existing.DraftSourceHash != in.ExpectedSourceHash {
-			return l10n.Row{}, l10n.ErrConflict
-		}
-		// 人工草稿不被 AI 覆盖。
-		if engine == l10n.EngineAI && existing.DraftEngine != nil && *existing.DraftEngine != l10n.EngineAI {
-			return l10n.Row{}, l10n.ErrConflict
-		}
-		return s.model.Store().WriteDraftTx(ctx, tx, in.ProjectID, slot, l10n.Seq{
-			RowToken: existing.RowToken, Version: existing.Version,
-		}, draft)
+		// 提交后失效该槽位的读缓存：保存后立刻读必须看到库里的最新状态。
+		s.invalidateSourceCacheAfterCommit(txCtxOf(tx, ctx), in.ProjectID, slot.Lang, in.SlotPath, sourceText)
+		return row, nil
 	})
 }
 
@@ -115,9 +123,15 @@ func (s *Service) approveDraft(ctx context.Context, in ApproveInput) (l10n.Row, 
 		if herr != nil {
 			return l10n.Row{}, herr
 		}
-		return s.model.Store().ApproveDraftTx(ctx, tx, in.ProjectID, slot, l10n.Seq{
+		row, aerr := s.model.Store().ApproveDraftTx(ctx, tx, in.ProjectID, slot, l10n.Seq{
 			RowToken: existing.RowToken, Version: existing.Version, SourceHash: sourceHash,
 		}, sourceText, l10n.EngineManual, existing.UpdateTime)
+		if aerr != nil {
+			return l10n.Row{}, aerr
+		}
+		// 生效值变了：提交后失效该槽位的读缓存（读路径只看 approved 侧）。
+		s.invalidateSourceCacheAfterCommit(txCtxOf(tx, ctx), in.ProjectID, slot.Lang, in.SlotPath, sourceText)
+		return row, nil
 	})
 }
 
@@ -161,20 +175,28 @@ func (s *Service) RestoreDefault(ctx context.Context, projectID, entityType, ent
 
 func (s *Service) restoreDefault(ctx context.Context, projectID, entityType, entityID, slotPath, lang string) error {
 	return rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
-		slot, _, err := s.resolveSlotTx(ctx, tx, projectID, entityType, entityID, slotPath, lang)
+		slot, sourceText, err := s.resolveSlotTx(ctx, tx, projectID, entityType, entityID, slotPath, lang)
 		if err != nil {
 			return err
 		}
+		txCtx := txCtxOf(tx, ctx)
 		existing, gerr := s.model.Store().GetTx(ctx, tx, projectID, slot)
 		if errors.Is(gerr, l10n.ErrNotFound) {
+			// 行已不在：顺手清掉可能残留的读缓存，代价是一次精确 Delete。
+			s.invalidateSourceCacheAfterCommit(txCtx, projectID, slot.Lang, slotPath, sourceText)
 			return nil
 		}
 		if gerr != nil {
 			return gerr
 		}
-		return s.model.Store().DeleteTx(ctx, tx, projectID, slot, l10n.Seq{
+		if derr := s.model.Store().DeleteTx(ctx, tx, projectID, slot, l10n.Seq{
 			RowToken: existing.RowToken, Version: existing.Version,
-		})
+		}); derr != nil {
+			return derr
+		}
+		// 恢复默认删掉了生效译文，构建期该回到主语言原文：提交后失效读缓存。
+		s.invalidateSourceCacheAfterCommit(txCtx, projectID, slot.Lang, slotPath, sourceText)
+		return nil
 	})
 }
 
