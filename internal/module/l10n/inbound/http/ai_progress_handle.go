@@ -84,7 +84,7 @@ func (h *progressHandle) AIProgressPanel(c *web.Ctx) {
 // 身份由 scopeOf 从可信请求上下文取；频道固定，工程命名空间由 Scope.ProjectID 补。
 func (h *progressHandle) AIProgressStream(c *web.Ctx) web.Result {
 	stream := realtime.NewSSEHandler(realtime.StreamConfig{
-		Hub:       h.hub,
+		Hub: h.hub,
 		ScopeOf: func(r *http.Request) (realtime.Scope, error) {
 			return h.scopeOf(c, r.URL.Query().Get("projectId"))
 		},
