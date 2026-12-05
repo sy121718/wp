@@ -19,13 +19,14 @@ func newOnceFunc() Func {
 	return Func(func(a Arguments) reflect.Value {
 		a.RequireNumOfArguments("once", 1, 1)
 		key := fmt.Sprint(a.Get(0).Interface())
-		if a.runtime.onceSeen == nil {
-			a.runtime.onceSeen = make(map[string]struct{}, 4)
+		ex := a.runtime.ensureExtra()
+		if ex.onceSeen == nil {
+			ex.onceSeen = make(map[string]struct{}, 4)
 		}
-		if _, seen := a.runtime.onceSeen[key]; seen {
+		if _, seen := ex.onceSeen[key]; seen {
 			return valueBoolFALSE
 		}
-		a.runtime.onceSeen[key] = struct{}{}
+		ex.onceSeen[key] = struct{}{}
 		return valueBoolTRUE
 	})
 }
@@ -39,10 +40,11 @@ func newPushFunc() Func {
 		if a.NumOfArguments() > 1 {
 			value = valueString(a.Get(1))
 		}
-		if a.runtime.stacks == nil {
-			a.runtime.stacks = make(map[string][]string, 4)
+		ex := a.runtime.ensureExtra()
+		if ex.stacks == nil {
+			ex.stacks = make(map[string][]string, 4)
 		}
-		a.runtime.stacks[name] = append(a.runtime.stacks[name], value)
+		ex.stacks[name] = append(ex.stacks[name], value)
 		return reflect.ValueOf("")
 	})
 }
@@ -53,7 +55,10 @@ func newStackFunc() Func {
 		a.RequireNumOfArguments("stack", 1, 1)
 		name := fmt.Sprint(a.Get(0).Interface())
 		return reflect.ValueOf(RendererFunc(func(r *Runtime) {
-			for _, part := range r.stacks[name] {
+			if r.extra == nil {
+				return
+			}
+			for _, part := range r.extra.stacks[name] {
 				_, _ = r.Writer.Write([]byte(part))
 			}
 		}))

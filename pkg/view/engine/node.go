@@ -129,6 +129,18 @@ type ListNode struct {
 }
 
 func (l *ListNode) append(n Node) {
+	// 解析期折叠相邻纯文本节点并跳过空文本节点，减少渲染期 Writer.Write 虚调用次数。
+	if tn, ok := n.(*TextNode); ok {
+		if len(tn.Text) == 0 {
+			return
+		}
+		if nLen := len(l.Nodes); nLen > 0 {
+			if prev, ok := l.Nodes[nLen-1].(*TextNode); ok {
+				prev.Text = append(prev.Text, tn.Text...)
+				return
+			}
+		}
+	}
 	l.Nodes = append(l.Nodes, n)
 }
 

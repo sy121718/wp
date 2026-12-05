@@ -8,18 +8,19 @@ import (
 	"path/filepath"
 	"reflect"
 	"sync"
+	"sync/atomic"
 	"text/template"
 )
 
 // Set is responsible to load, parse and cache templates.
 // Every Jet template is associated with a Set.
 type Set struct {
-	loader          Loader
-	cache           Cache
-	escapee         SafeWriter    // escapee to use at runtime
-	globals         VarMap        // global scope for this template set
-	gmx             *sync.RWMutex // global variables map mutex
-	extensions      []string
+	loader      Loader
+	cache       Cache
+	escapee     SafeWriter              // escapee to use at runtime
+	globalsSnap atomic.Pointer[VarMap]  // 不可变全局词表快照：读路径无锁
+	gmx         sync.Mutex              // 仅保护 AddGlobal 写路径的 copy-on-write
+	extensions  []string
 	developmentMode bool
 	// dumpEnabled 控制模板内 `dump` 是否可见：默认关闭（Release 语义），
 	// InDevelopmentMode 打开。见 Runtime.resolve 里的判定。
@@ -43,8 +44,6 @@ func NewSet(loader Loader, opts ...Option) *Set {
 		loader:  loader,
 		cache:   &cache{},
 		escapee: template.HTMLEscape,
-		globals: VarMap{},
-		gmx:     &sync.RWMutex{},
 		extensions: []string{
 			"", // in case the path is given with the correct extension already
 			".jet",
@@ -52,6 +51,8 @@ func NewSet(loader Loader, opts ...Option) *Set {
 			".jet.html",
 		},
 	}
+	emptyGlobals := VarMap{}
+	s.globalsSnap.Store(&emptyGlobals)
 
 	for _, opt := range opts {
 		opt(s)
@@ -219,22 +220,34 @@ func (s *Set) Parse(templatePath, contents string) (template *Template, err erro
 	return s.parse(templatePath, contents, false)
 }
 
+// globalsMap 无锁读取当前不可变全局符号表快照（供 resolve / LookupGlobal / dumpAll 使用）。
+func (s *Set) globalsMap() VarMap {
+	if snap := s.globalsSnap.Load(); snap != nil {
+		return *snap
+	}
+	return nil
+}
+
 // AddGlobal adds a global variable into the Set,
 // overriding any value previously set under the specified key.
 // It returns the Set it was called on to allow for method chaining.
 func (s *Set) AddGlobal(key string, i any) *Set {
 	s.gmx.Lock()
 	defer s.gmx.Unlock()
-	s.globals[key] = reflect.ValueOf(i)
+	cur := s.globalsMap()
+	next := make(VarMap, len(cur)+1)
+	for k, v := range cur {
+		next[k] = v
+	}
+	next[key] = reflect.ValueOf(i)
+	s.globalsSnap.Store(&next)
 	return s
 }
 
 // LookupGlobal returns the global variable previously set under the specified key.
 // It returns the nil interface and false if no variable exists under that key.
 func (s *Set) LookupGlobal(key string) (val any, found bool) {
-	s.gmx.RLock()
-	defer s.gmx.RUnlock()
-	val, found = s.globals[key]
+	val, found = s.globalsMap()[key]
 	return
 }
 

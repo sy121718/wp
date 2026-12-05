@@ -26,6 +26,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"unsafe"
 
 	"github.com/CloudyKit/fastprinter"
 )
@@ -36,9 +37,12 @@ var (
 	rangerType     = reflect.TypeOf((*Ranger)(nil)).Elem()
 	rendererType   = reflect.TypeOf((*Renderer)(nil)).Elem()
 	safeWriterType = reflect.TypeOf(SafeWriter(nil))
+	intType        = reflect.TypeOf(0)
 	pool_State     = sync.Pool{
 		New: func() any {
-			return &Runtime{scope: &scope{}, escapeeWriter: new(escapeeWriter)}
+			r := &Runtime{escapeeWriter: new(escapeeWriter)}
+			r.scope = &r.rootScope
+			return r
 		},
 	}
 )
@@ -71,10 +75,34 @@ func (w *escapeeWriter) Write(b []byte) (int, error) {
 	return 0, nil
 }
 
+// WriteString 零拷贝把 string 交给 escapee 或底层 Writer，避免 string→[]byte 堆分配。
+func (w *escapeeWriter) WriteString(s string) error {
+	if len(s) == 0 {
+		return nil
+	}
+	b := unsafe.Slice(unsafe.StringData(s), len(s))
+	if w.set.escapee == nil {
+		_, err := w.Writer.Write(b)
+		return err
+	}
+	w.set.escapee(w.Writer, b)
+	return nil
+}
+
+// runtimeExtra 聚合极少使用的冷字段（once/push/stack），按需分配；
+// 让 Runtime 主体保持紧凑，95% 不含 once/push 的模板渲染路径零开销。
+type runtimeExtra struct {
+	onceSeen map[string]struct{}
+	stacks   map[string][]string
+}
+
 // Runtime this type holds the state of the execution of an template
 type Runtime struct {
 	*escapeeWriter
 	*scope
+	// rootScope 内嵌在 Runtime 中，每次 Execute 归还池时直接清零复用，
+	// 避免每轮渲染在堆上重新分配一个 &scope{}。
+	rootScope    scope
 	content      func(*Runtime, Expression)
 	includeDepth int
 
@@ -83,10 +111,17 @@ type Runtime struct {
 	// 后者由 Context() 暴露，语义不能混用）。
 	requestCtx context.Context
 
-	// onceSeen 记录本次执行里已经被 once() 命中过的键。
-	onceSeen map[string]struct{}
-	// stacks 保存 push()/stack() 的具名片段，按插入顺序拼接。
-	stacks map[string][]string
+	// extra 仅在模板实际调用 once()/push() 时按需分配。
+	extra *runtimeExtra
+	// numBuf 复用整数格式化缓冲，避免局部数组因接口调用逃逸到堆。
+	numBuf [24]byte
+}
+
+func (r *Runtime) ensureExtra() *runtimeExtra {
+	if r.extra == nil {
+		r.extra = &runtimeExtra{}
+	}
+	return r.extra
 }
 
 // Context returns the current context value
@@ -215,16 +250,13 @@ func (state *Runtime) resolve(name string) (reflect.Value, error) {
 		sc = sc.parent
 	}
 
-	// try globals
-	state.set.gmx.RLock()
-	v, ok := state.set.globals[name]
-	state.set.gmx.RUnlock()
-	if ok {
+	// try globals（无锁读取不可变快照，消除高并发 RWMutex 竞争）
+	if v, ok := state.set.globalsMap()[name]; ok {
 		return indirectEface(v), nil
 	}
 
 	// try default variables
-	v, ok = defaultVariables[name]
+	v, ok := defaultVariables[name]
 	if ok {
 		// Release 模式不暴露 dump：它会打印整个作用域（含业务数据与内部路径），
 		// 只允许在开发模式（InDevelopmentMode）下使用。
@@ -253,17 +285,22 @@ func (state *Runtime) MustResolve(name string) reflect.Value {
 }
 
 func (st *Runtime) recover(err *error) {
-	// 保留 scope 链指针：出错时要从它收集可见变量名，重置之后链就断了。
-	// 只在错误路径遍历，正常路径不付 map+slice+sort 的代价。
-	scopeChain := st.scope
+	recovered := recover()
+	var scopeKeys []string
+	if recovered != nil {
+		// 仅在错误路径、重置 rootScope 之前收集可见变量名，正常路径零开销。
+		scopeKeys = collectScopeKeys(st.scope)
+	}
 	// reset state scope and context just to be safe (they might not be cleared properly if there was a panic while using the state)
-	st.scope = &scope{}
+	st.rootScope = scope{}
+	st.scope = &st.rootScope
 	st.context = reflect.Value{}
 	st.requestCtx = nil
-	st.onceSeen = nil
-	st.stacks = nil
+	if st.extra != nil {
+		st.extra = nil
+	}
 	pool_State.Put(st)
-	if recovered := recover(); recovered != nil {
+	if recovered != nil {
 		var ok bool
 		if _, ok = recovered.(runtime.Error); ok {
 			panic(recovered)
@@ -274,7 +311,7 @@ func (st *Runtime) recover(err *error) {
 		}
 		var te *TemplateError
 		if errors.As(*err, &te) && te.ScopeKeys == nil {
-			te.ScopeKeys = collectScopeKeys(scopeChain)
+			te.ScopeKeys = scopeKeys
 		}
 	}
 }
@@ -483,12 +520,25 @@ func (st *Runtime) executeList(list *ListNode) (returnValue reflect.Value) {
 			if node.Pipe != nil {
 				v, safeWriter := st.evalPipelineExpression(node.Pipe)
 				if !safeWriter && v.IsValid() {
-					if v.Type().Implements(rendererType) {
-						v.Interface().(Renderer).Render(st)
-					} else {
-						_, err := fastprinter.PrintValue(st.escapeeWriter, v)
-						if err != nil {
+					// 热路径快速分流：精确匹配内置 string / int（不误伤自定义类型与 Renderer），
+					// 绕开 Implements(rendererType) 与 fastprinter 通用反射开关，实现零分配输出。
+					switch v.Type() {
+					case stringType:
+						if err := st.escapeeWriter.WriteString(v.String()); err != nil {
 							node.error(err)
+						}
+					case intType:
+						if _, err := st.Writer.Write(strconv.AppendInt(st.numBuf[:0], v.Int(), 10)); err != nil {
+							node.error(err)
+						}
+					default:
+						if v.Type().Implements(rendererType) {
+							v.Interface().(Renderer).Render(st)
+						} else {
+							_, err := fastprinter.PrintValue(st.escapeeWriter, v)
+							if err != nil {
+								node.error(err)
+							}
 						}
 					}
 				}
@@ -1442,7 +1492,12 @@ func (st *Runtime) evaluateArgs(fnType reflect.Type, args CallArgs, pipedArg *re
 			term = st.evalPrimaryExpressionGroup(args.Exprs[i])
 		}
 		if !term.IsValid() {
-			return nil, fmt.Errorf("argument for position %d in %s is not a valid value", slot, fnType)
+			// 缺键/空值在插值上下文渲染为空串，作为实参时同样按 nil 传入：
+			// 形参是 interface 才能接收，其余类型仍报错（保留类型错误可见性）。
+			if in.Kind() != reflect.Interface || args.Exprs[i].Type() == NodeNil {
+				return nil, fmt.Errorf("argument for position %d in %s is not a valid value", slot, fnType)
+			}
+			term = reflect.Zero(in)
 		}
 		if !term.Type().AssignableTo(in) {
 			term = term.Convert(in)
@@ -1462,7 +1517,12 @@ func (st *Runtime) evaluateArgs(fnType reflect.Type, args CallArgs, pipedArg *re
 				term = st.evalPrimaryExpressionGroup(args.Exprs[i])
 			}
 			if !term.IsValid() {
-				return nil, fmt.Errorf("argument for position %d in %s is not a valid value", slot, fnType)
+				// 缺键/空值在插值上下文渲染为空串，作为实参时同样按 nil 传入：
+				// 形参是 interface 才能接收，其余类型仍报错（保留类型错误可见性）。
+				if in.Kind() != reflect.Interface || args.Exprs[i].Type() == NodeNil {
+					return nil, fmt.Errorf("argument for position %d in %s is not a valid value", slot, fnType)
+				}
+				term = reflect.Zero(in)
 			}
 			if !term.Type().AssignableTo(in) {
 				term = term.Convert(in)
@@ -1612,8 +1672,9 @@ func castInt64(v reflect.Value) int64 {
 	return 0
 }
 
-var cachedStructsMutex = sync.RWMutex{}
-var cachedStructsFieldIndex = map[reflect.Type]map[string][]int{}
+// cachedStructsFieldIndex 按 reflect.Type 缓存导出字段路径；
+// 用 sync.Map 让高频结构体字段访问完全无锁，避免多核 RWMutex 竞争。
+var cachedStructsFieldIndex sync.Map
 
 // from text/template's exec.go:
 //
@@ -1724,18 +1785,15 @@ func resolveIndex(v, index reflect.Value, indexAsStr string) (reflect.Value, err
 		typ := v.Type()
 		key := indexAsStr
 
-		// Fast path: use the struct cache to avoid allocations.
-		cachedStructsMutex.RLock()
-		cache, ok := cachedStructsFieldIndex[typ]
-		cachedStructsMutex.RUnlock()
-		if !ok {
-			cachedStructsMutex.Lock()
-			if cache, ok = cachedStructsFieldIndex[typ]; !ok {
-				cache = make(map[string][]int)
-				buildCache(typ, cache, nil)
-				cachedStructsFieldIndex[typ] = cache
-			}
-			cachedStructsMutex.Unlock()
+		// Fast path: use the lock-free struct field index cache.
+		var cache map[string][]int
+		if raw, ok := cachedStructsFieldIndex.Load(typ); ok {
+			cache = raw.(map[string][]int)
+		} else {
+			built := make(map[string][]int)
+			buildCache(typ, built, nil)
+			actual, _ := cachedStructsFieldIndex.LoadOrStore(typ, built)
+			cache = actual.(map[string][]int)
 		}
 
 		if id, ok := cache[key]; ok {
