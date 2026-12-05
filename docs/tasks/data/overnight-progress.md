@@ -55,4 +55,14 @@
 | T54-B 第 3 步 | DONE | `e7917366c` | sse-zone 实时区控件 + 6 用例；与 pkg/realtime 的 SSE 帧契约对齐 |
 | T56-S0 | DONE | `a99732503` | pkg/web 底座 + 11 用例 + 禁 gin 架构门禁 |
 
+| T54-B 收尾修复 | DONE | `f033910c4` | check-all 第二轮红的两项：TS 严格类型（WBUI union 收窄、init 形参 ParentNode、beforeunload 去 returnValue、WBUIGlobalHost 补 confirm 声明）与 modal_shell 词条 key 改用已 seed 的 wbActionClose |
+
 本轮验收：`go test -race ./pkg/web/`（11）、`go test ./pkg/testkit/`、`go test ./internal/templates/`、`node --test`（14 新用例）、`check-assets-fresh`（295 资产一致）、`check-htmx-api`（485 模板 / 96 JS）、`check-js-controls`（49 文件 / 285 用例）、`check-write-attributes`（485 模板）、`check-empty-state-table-head`（296 模板）、`go build ./...`、`go vet ./...`、`architecture`（61.3s）全绿。
+
+## 第三轮终态（第二轮全部提交后）
+
+`bash scripts/check-all.sh` → **✓ 全部门禁通过（plain，共 41 个脚本）**；
+`go build ./...`、`go test -count=1 ./public/test/architecture/...`（59.7s）绿；
+`git status --porcelain` 64 项 = 开跑前保护名单，无新增未提交改动。
+
+剩余未执行：T55-A/B/C（组件瘦身与画布热更新，全部未开始）、T56-S1..S3（原子切换全仓路由 + 移除 Gin，需单次提交内完成数百文件改造，不适合无人值守夜间启动）、T54-B 的 wp-htmx 协议层合并与 dev ui-kit 陈列页、T57-B 的内容译文缓存与批量翻译工作台（依赖 T54-B 协议层与 T55）。以上留给晨间决策。
