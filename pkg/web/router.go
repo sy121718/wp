@@ -45,6 +45,10 @@ type route struct {
 	segments []string
 	handler  Handler
 	protocol Protocol
+	// handlerName 是注册时刻处理器函数的 runtime 名字。
+	// handler 字段可能是包装闭包（web.H 适配器），闭包名不指向源码方法，
+	// 静态对账工具（cmd/write-contracts）要靠这个名字回映射到真实处理器。
+	handlerName string
 	// declared 表示协议来自路由级显式声明（view.HTMLPage/HTMLFragment），
 	// 而不是 GET 的缺省值。
 	declared bool
@@ -226,13 +230,14 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 	chain = append(chain, r.middleware...)
 	chain = append(chain, mws...)
 	*r.routes = append(*r.routes, &route{
-		method:     method,
-		pattern:    full,
-		segments:   splitSegments(full),
-		handler:    h,
-		protocol:   p,
-		declared:   declaredProto,
-		middleware: chain,
+		method:      method,
+		pattern:     full,
+		segments:    splitSegments(full),
+		handler:     h,
+		handlerName: handlerName(h),
+		protocol:    p,
+		declared:    declaredProto,
+		middleware:  chain,
 	})
 }
 
@@ -523,7 +528,11 @@ func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, p
 	for _, mw := range rt.middleware {
 		names = append(names, funcName(mw))
 	}
-	names = append(names, handlerName(rt.handler))
+	if rt.handlerName != "" {
+		names = append(names, rt.handlerName)
+	} else {
+		names = append(names, handlerName(rt.handler))
+	}
 	c.mwNames = names
 	c.handlers = chain
 	c.index = -1
