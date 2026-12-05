@@ -42,8 +42,8 @@
 
     {{include "../../partials/form_actions.html" map(
         "form", "attribute-group-form",
-        "cancelHref", isset(.CancelHref) ? .CancelHref : "",
+        "cancelHref", (.CancelHref) ?? "",
         "cancelLabel", t("uiActCancel", "取消"),
         "saveLabel", gfCreate ? t("attrNewSubmit", "新建属性组") : t("attrListSave", "保存属性组"),
-        "allowed", isset(.Allowed) ? .Allowed : false)}}
+        "allowed", (.Allowed) ?? false)}}
 </form>
