@@ -27,7 +27,7 @@
 | T54-A2 | DONE | `200221101` | 引擎现代演化：ExecuteContext/RequestContext、结构化 TemplateError、iter.Seq 支持、dump 仅开发模式、LocalCache 适配、Diagnose/SourceSnippet、ioutil 与 interface{} 清理；渲染缓冲池化（2929→2766 ns/op，22→19 allocs） |
 | T54-A3 | PARTIAL | `6b4f0d9b8` | 块直出 ExecuteBlockContext/ExecuteBlocksContext、once/push/stack/attrs、cmd/jetcheck（语法+引用+短标签）；未实施 `??`/`?.` 与 DTO 字段对齐；jetcheck 报出 7 处既有 statusLabel 未注册缺陷 |
 | T57-A | DONE | `4ccfa95f2` | 倒排无锁快照 + Translator 值对象（8.8 ns/op, 0 alloc）+ 确定性回退链 + 单趟占位符（防二次替换）+ Plural |
-| T57-B | PARTIAL | `1fc9c4347` | ctx 直通（WithTranslator + Render 走 ExecuteContext）+ jetcheck 词条缺词/占位符对账；内容译文缓存与批量翻译工作台按前置未落地跳过 |
+| T57-B | DONE | `1fc9c4347` `6c5502fe3` | ctx 直通（WithTranslator + Render 走 ExecuteContext）+ jetcheck 词条缺词/占位符对账 + 内容译文读缓存（正缓存 5min / 缺失标记 60s，写路径经 `task.AfterCommit` 精确失效）。**待实施**：批量翻译工作台切 `data-write-rows`（该技术在仓内不存在，属 T54-B 未落地）、AI 批量补齐走 PG 队列 + SSE（l10n 模块无队列接线，属新功能）；`PurgeEntity`/`PurgeSlotPrefix` 不做精确失效（TTL 收敛） |
 | T54-B | PARTIAL | `bf973305d` `de6cf6a41` `43c4db716` `e7917366c` | 已落地：声明式微控件 4 个（toggle-target / check-count / copy / dirty-guard）、插槽部件 3 个（cardShell / tabsShell / modalShell，均 import+yield 成对块）、SSE 实时区控件 sse-zone（文本/HTML 写入、进度帧、可见性生命周期）、9 组 JS 行为用例（check-js-controls 49 文件 / 285 用例全绿）。未落地：wp-htmx 协议层收口（write-base 与 htmx-bridge 合并、导航边界统一）与 /admin/dev/ui-kit 陈列页——两者分别需要重写 1000+ 行基座与新增受权路由，风险与预算不适合无人值守时做 |
 | T55-A/B/C | NOT_STARTED | — | 组件瘦身、构建器并行缓存与画布热更新未实施 |
 | T56-S0 | DONE | `a99732503` | `pkg/web` 标准库底座：段级路由（`{name}` 捕获）+ Group 前缀与中间件继承 + 404/405（含 Allow 头）+ path.Clean 保留尾斜杠；Protocol 四档（注册处声明）；Result/View/Block/OK/Created/NoContent/WriteStream/Err；Err 按协议分流且 HTML 协议只给 `data-error` 局部片段；statusWriter 的 Unwrap 让 ResponseController 的 Flush 穿透；binding 三入口（Form 拒非表单编码、JSON 拒空体、Query 只读查询串）。11 用例 -race 全绿；新增门禁 pkg/web 禁 gin 与禁 internal。 |
@@ -56,6 +56,16 @@
 | T56-S0 | DONE | `a99732503` | pkg/web 底座 + 11 用例 + 禁 gin 架构门禁 |
 
 | T54-B 收尾修复 | DONE | `f033910c4` | check-all 第二轮红的两项：TS 严格类型（WBUI union 收窄、init 形参 ParentNode、beforeunload 去 returnValue、WBUIGlobalHost 补 confirm 声明）与 modal_shell 词条 key 改用已 seed 的 wbActionClose |
+
+## 第三轮（T58：Jet 引擎补完与可重构存量复盘）
+
+| 阶段 | 状态 | Commit | 说明 |
+|---|---|---|---|
+| T58-A | DONE | `2818d1098` | `?.` 覆盖其后下标：`ChainNode.SafeRoot` + `IndexExprNode.Safe`，`isSafeChainRoot` 把安全语义粘到后续下标与普通字段跳（覆盖 ChainNode / IndexExprNode / 括号 PipeNode）；`{{ .Order?.Items[0].Title }}` 在 nil 切片/空切片/Order 为 nil 时短路成空，普通下标（无 `?`）仍报错有断言兜住；`resolveIndex` 通用行为未改 |
+| T58-C | DONE | `02f90375c` | `safeURL` 白名单：放行 http/https/mailto/tel + `/ ./ ../ + # + ?`，其余 scheme 降级 `#`；判断前剥离控制字符（防 `\tjavascript:`），`//evil.com` 按外站拦截；接入 queryURL / pageBase / createdLink / pagerBar / emptyState 五处 |
+| T58-B | NOT_STARTED | — | jetcheck 页面 DTO 对齐（8233 处 `.Field` 目前零校验）：A1 模板头注释 `{* @data orderdto.XxxResp *}` 零新依赖 vs A2 AST 反推需加 `golang.org/x/tools`（go.mod 现无此依赖），待决策 |
+| T58-D | NOT_STARTED | — | 基于新能力的可重构存量复盘（用户 m00347 明确要求，T58 收尾阶段）：产出条目带文件:行与收益，前 3 条开成 T59 |
+
 
 本轮验收：`go test -race ./pkg/web/`（11）、`go test ./pkg/testkit/`、`go test ./internal/templates/`、`node --test`（14 新用例）、`check-assets-fresh`（295 资产一致）、`check-htmx-api`（485 模板 / 96 JS）、`check-js-controls`（49 文件 / 285 用例）、`check-write-attributes`（485 模板）、`check-empty-state-table-head`（296 模板）、`go build ./...`、`go vet ./...`、`architecture`（61.3s）全绿。
 
