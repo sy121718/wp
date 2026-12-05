@@ -1,8 +1,8 @@
-// 对话框：details 原生开合之外补齐退出路径（点遮罩、按 Esc、点关闭按钮），
-// 响应页面任意按钮的 [data-modal-open="<modalId>"] 唤起动作，
-// 并支持全站弹窗的延迟/滚动/桌面移出自动触发与本地频控。
+// 对话框：原生 <dialog> + showModal() 已提供遮罩、Esc、焦点陷阱与 top-layer，
+// 这里只补三件事 —— 打开入口（自带按钮 / 页面按钮 / 自动触发）、关闭入口
+// （关闭按钮 / 点遮罩）与自动触发的本地频控。
 function initDialogs() {
-    var dialogs = document.querySelectorAll<HTMLElement>('[data-dialog]');
+    var dialogs = document.querySelectorAll<HTMLDialogElement>('[data-dialog]');
     var inEditor = false;
     try {
         inEditor = new URLSearchParams(window.location.search).get('editor') === '1' || !!document.querySelector('[data-sky-id]');
@@ -34,25 +34,36 @@ function initDialogs() {
         }
     }
 
+    /** openDialog 统一走 showModal：拿不到方法时退回 open 属性（老浏览器只有非模态语义）。 */
+    function openDialog(el: HTMLDialogElement): void {
+        if (el.open) return;
+        if (typeof el.showModal === 'function') {
+            el.showModal();
+            return;
+        }
+        el.setAttribute('open', '');
+    }
+
     dialogs.forEach(function (el) {
         if (el.dataset.dialogBound === '1') return;
         el.dataset.dialogBound = '1';
-        var close = function () { el.removeAttribute('open'); };
         el.addEventListener('click', function (e: MouseEvent) {
             var target = e.target;
-            if (target instanceof Element) {
-                if (target.closest('.sky-dlg-backdrop') || target.closest('[data-dialog-close]')) {
-                    close();
-                }
+            if (!(target instanceof Element)) return;
+            // 点在 dialog 自身（padding 外的遮罩区或 ::backdrop）才算点遮罩。
+            if (target === el || target.closest('[data-dialog-close]')) {
+                el.close();
             }
         });
-        el.addEventListener('keydown', function (e: KeyboardEvent) {
-            if (e.key === 'Escape' && el.hasAttribute('open')) {
-                close();
-                var trigger = el.querySelector<HTMLElement>('.sky-dlg-trigger');
+        // 原生 cancel（Esc）默认就会关闭，这里只把焦点还回触发按钮。
+        el.addEventListener('cancel', function () {
+            window.setTimeout(function () {
+                var trigger = el.parentElement && el.parentElement.querySelector<HTMLElement>('.sky-dlg-trigger');
                 if (trigger) trigger.focus();
-            }
+            }, 0);
         });
+
+        if (el.dataset.dialogAutoshow === '1') openDialog(el);
 
         var triggerMode = el.dataset.popupTrigger || '';
         if (!triggerMode || triggerMode === 'manual' || inEditor) return;
@@ -67,7 +78,7 @@ function initDialogs() {
         var openOnce = function () {
             if (triggered) return;
             triggered = true;
-            el.setAttribute('open', '');
+            openDialog(el);
             markPopupShown(storageKey, freq);
         };
 
@@ -101,14 +112,25 @@ function initDialogs() {
         document.addEventListener('click', function (e: MouseEvent) {
             var target = e.target;
             if (!(target instanceof Element)) return;
-            var opener = target.closest('[data-modal-open]');
-            if (!opener) return;
-            var id = opener.getAttribute('data-modal-open');
+            // 两种唤起写法：组件自带的 [data-dialog-open="#id"]，与页面按钮的 [data-modal-open="id"]。
+            var opener = target.closest('[data-dialog-open]');
+            if (opener) {
+                var sel = opener.getAttribute('data-dialog-open') || '';
+                var own = sel ? document.getElementById(sel.replace(/^#/, '')) : null;
+                if (own instanceof HTMLDialogElement) {
+                    e.preventDefault();
+                    openDialog(own);
+                }
+                return;
+            }
+            var modalOpener = target.closest('[data-modal-open]');
+            if (!modalOpener) return;
+            var id = modalOpener.getAttribute('data-modal-open');
             if (!id) return;
             var found = document.getElementById(id);
-            if (found && found.hasAttribute('data-dialog')) {
+            if (found instanceof HTMLDialogElement && found.hasAttribute('data-dialog')) {
                 e.preventDefault();
-                found.setAttribute('open', '');
+                openDialog(found);
             }
         });
     }

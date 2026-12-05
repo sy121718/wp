@@ -71,15 +71,15 @@ func TestCompileCSS(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("n1", parseProps(t, `{"title":"x","overlay":true,"overlayColor":"#00000080","width":"400px"}`), &b)
 	css := b.String()
-	for _, want := range []string{".sky-c-n1", ".sky-dlg-backdrop", "background: #00000080", "width: 400px", "sky-dlg-in", ".sky-dlg-body"} {
+	for _, want := range []string{".sky-c-n1", ".sky-dlg::backdrop", "background: #00000080", "width: 400px", "sky-dlg-in", ".sky-dlg-body"} {
 		if !strings.Contains(css, want) {
 			t.Errorf("CSS 缺少 %q: %s", want, css)
 		}
 	}
 	var off core.CSSBuckets
 	compileCSS("n1", parseProps(t, `{"title":"x"}`), &off)
-	if strings.Contains(off.String(), ".sky-dlg-backdrop") {
-		t.Fatal("关闭遮罩时不应输出遮罩样式")
+	if strings.Contains(off.String(), "background: rgba(0,0,0,.45)") {
+		t.Fatal("关闭遮罩时不应输出遮罩配色")
 	}
 }
 
@@ -88,8 +88,19 @@ func TestOwnedTemplateAndEnhance(t *testing.T) {
 	if !ok || !strings.Contains(tpl, `role="{{ .V.Role }}"`) || !strings.Contains(tpl, "data-dialog-close") || !strings.Contains(tpl, "_nodewrap") {
 		t.Fatal("对话框模板未注册或缺少 role / 关闭动作 / 子组件插槽")
 	}
+	// 原生 <dialog> 是瘦身判据：遮罩、Esc 与层级由浏览器提供，模板里不该再有 details/summary 与手写遮罩。
+	if strings.Contains(tpl, "<details") || strings.Contains(tpl, "<summary") || strings.Contains(tpl, "sky-dlg-backdrop") {
+		t.Fatal("对话框应使用原生 <dialog>，不再有 details/summary 与手写遮罩元素")
+	}
+	if !strings.Contains(tpl, "<dialog") || !strings.Contains(tpl, `data-dialog-open=`) {
+		t.Fatal("对话框模板缺少原生 <dialog> 或自带触发按钮的打开声明")
+	}
 	if !strings.Contains(enhanceJS, "initDialogs") {
 		t.Fatal("增强产物缺少初始化函数")
+	}
+	// 打开入口必须走 showModal：退回 open 属性只有非模态语义，遮罩与焦点陷阱都不生效。
+	if !strings.Contains(enhanceJS, "showModal") {
+		t.Fatal("增强产物应通过 showModal 打开对话框")
 	}
 	matched := false
 	for _, block := range core.OwnedEnhanceBlocks() {
