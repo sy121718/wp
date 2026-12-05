@@ -140,4 +140,4 @@ T55-B 验收：`go build ./...`、`architecture` 64.4s、`check-jetcheck`/`check
 
 两项既有红（非本批引入，均在保护名单内）：`TestComponentTokenFallbackConsistency`、`TestCheckoutFormCompilesEverySelectableFieldName`。
 
-| T55-C | PARTIAL | `e467372e8` | 画布节点级热更新：服务端按根节点切分 NodeStyles 并输出 `data-node-style` 块，客户端 patchCanvas 加单调 revision 丢弃迟到响应、样式随节点同步/删除，桥接层补 dispose/ready 生命周期与子树重扫；canvas 容器加 container-type。行为用例 canvas_node_patch.test.cjs（真实 Chromium）。待办：真实画布端到端（滚动位置/选中态保留）未跑，55A/55B/55C 三份提交未进终态 check-all |
+| T55-C | PARTIAL | `e467372e8` | 画布节点级热更新：服务端按根节点切分 NodeStyles 并输出 `data-node-style` 块，客户端 patchCanvas 加单调 revision 丢弃迟到响应、样式随节点同步/删除，桥接层补 dispose/ready 生命周期与子树重扫；canvas 容器加 container-type。行为用例 canvas_node_patch.test.cjs（真实 Chromium）。补修 `1fd565d62`：生命周期事件改冒泡（页面级监听原先收不到）+ 真实 Chromium 行为用例（选中态/滚动保留、样式同步、删除分支）。revision 由客户端按节点维护（不是服务端回传）：同一节点的请求序号单调即可判定迟到，跨标签页场景由各自画布独立维护更简单。 |
