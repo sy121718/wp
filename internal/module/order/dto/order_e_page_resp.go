@@ -135,6 +135,8 @@ type OrderFulfilDrawerResp struct {
 	SelectedProject    string
 	Order              *OrderDetailResp
 	EstimateProfitText string
+	// OrderStatusLabel 把订单状态码翻成界面文案，由模板以 let 绑定后调用。
+	OrderStatusLabel func(string) string
 }
 
 // OrderSettingsFormReq 是订单设置页的保存表单（与控件逐字一致）。

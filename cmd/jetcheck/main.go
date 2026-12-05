@@ -137,6 +137,10 @@ func collectTemplates(dir string, exts []string) ([]string, error) {
 			return err
 		}
 		if d.IsDir() {
+			// testdata 是渲染夹具，不是会进生产的页面：语法照看，词条与引用不参与对账。
+			if d.Name() == "testdata" {
+				return filepath.SkipDir
+			}
 			return nil
 		}
 		for _, ext := range exts {
@@ -231,9 +235,27 @@ var builtinFuncs = map[string]struct{}{
 	"import": {}, "extends": {}, "return": {}, "try": {}, "catch": {}, "let": {}, "with": {},
 }
 
+// letPattern 收集模板内 let 绑定的局部名（{{ x := … }} 或 {{ x, y := … }}）。
+// 模板里 {{ statusLabel(sv) }} 这类调用的是 let 绑定的函数值，不是模板函数。
+var letPattern = regexp.MustCompile(`\{\{\s*([A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*)\s*:=`)
+
+// collectLetNames 返回本模板内声明的局部名集合。
+func collectLetNames(content string) map[string]struct{} {
+	out := map[string]struct{}{}
+	for _, m := range letPattern.FindAllStringSubmatch(content, -1) {
+		for _, name := range strings.Split(m[1], ",") {
+			if name = strings.TrimSpace(name); name != "" {
+				out[name] = struct{}{}
+			}
+		}
+	}
+	return out
+}
+
 var callPattern = regexp.MustCompile(`\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(`)
 
 func checkShortTags(rel, content string, registered map[string]struct{}, allowed map[string]struct{}) []string {
+	locals := collectLetNames(content)
 	var issues []string
 	for _, m := range callPattern.FindAllStringSubmatchIndex(content, -1) {
 		name := content[m[2]:m[3]]
@@ -244,6 +266,9 @@ func checkShortTags(rel, content string, registered map[string]struct{}, allowed
 			continue
 		}
 		if _, ok := allowed[name]; ok {
+			continue
+		}
+		if _, ok := locals[name]; ok {
 			continue
 		}
 		line := 1 + strings.Count(content[:m[0]], "\n")

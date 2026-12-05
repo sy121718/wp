@@ -82,6 +82,7 @@ func (h *orderPageHandle) fulfilDrawerData(c *gin.Context, q *orderdto.OrderActi
 	}
 	return &orderdto.OrderFulfilDrawerResp{
 		SelectedProject: projectID, Order: detail, EstimateProfitText: estimateText,
+		OrderStatusLabel: orderStatusLabelFunc(c),
 	}
 }
 
