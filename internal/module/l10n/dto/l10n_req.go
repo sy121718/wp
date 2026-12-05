@@ -1,5 +1,11 @@
 package l10ndto
 
+// AIProgressReq 只承载工程号：工程隔离由 ResolveProjectID 的 Exists 校验与
+// 下游 rls.InProjectScopeTx 承担，与后台其它页面同一口径。
+type AIProgressReq struct {
+	ProjectID string `form:"projectId"`
+}
+
 // ListReq 是翻译中心列表查询（只读查询串）。
 type ListReq struct {
 	ProjectID  string `form:"projectId" validate:"required" listquery:"project_id"`

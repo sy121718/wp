@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"go_wp/internal/middleware/builtin"
+	l10ndto "go_wp/internal/module/l10n/dto"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/realtime"
@@ -36,12 +37,6 @@ func newProgressHandle(svc *l10nservice.Service, projects func(context.Context, 
 	return &progressHandle{svc: svc, projects: projects, hub: hub}
 }
 
-// aiProgressReq 只承载工程号：工程隔离由 ResolveProjectID 的 Exists 校验与
-// 下游 rls.InProjectScopeTx 承担，与后台其它页面同一口径。
-type aiProgressReq struct {
-	ProjectID string `form:"projectId"`
-}
-
 // aiProgressView 是进度片段的渲染事实（状态行顺序由 service 定，模板不排序）。
 type aiProgressView struct {
 	Total    int
@@ -57,7 +52,7 @@ type aiProgressView struct {
 // AIProgressPanel 返回进度片段；页面首屏加载与轮询降级走同一个出口。
 func (h *progressHandle) AIProgressPanel(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := binding.ParseQuery[aiProgressReq](c)
+	req, err := binding.ParseQuery[l10ndto.AIProgressReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
 		return
