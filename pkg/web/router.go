@@ -45,6 +45,9 @@ type route struct {
 	segments []string
 	handler  Handler
 	protocol Protocol
+	// declared 表示协议来自路由级显式声明（view.HTMLPage/HTMLFragment），
+	// 而不是 GET 的缺省值。
+	declared bool
 	// middleware 是注册时刻的中间件链副本：同一路由表被多个分组共享，
 	// 链必须跟着路由走，不能在 ServeHTTP 里取当前 Router 的全局链。
 	middleware []Middleware
@@ -173,6 +176,13 @@ func splitHandlers(path string, args []any) ([]Middleware, Handler) {
 		handler Handler
 		mws     []Middleware
 	)
+	// 单参数且是中间件形状时，它就是处理器（gin 的 HandlerFunc 既可作中间件也可作处理器）。
+	if len(args) == 1 {
+		if mw, ok := last.(Middleware); ok {
+			fn := mw
+			return nil, H(func(c *Ctx) { fn(c) })
+		}
+	}
 	switch v := last.(type) {
 	case Handler:
 		handler = v
@@ -188,8 +198,8 @@ func splitHandlers(path string, args []any) ([]Middleware, Handler) {
 		case Middleware:
 			mws = append(mws, v)
 		case func(*Ctx):
-			fn := v
-			mws = append(mws, func(c *Ctx) { fn(c) })
+			// 直接转成 Middleware：包装闭包会丢掉函数身份，协议声明就认不出来了。
+			mws = append(mws, Middleware(v))
 		default:
 			panic("web: 路由 " + path + " 的中间件参数类型不支持")
 		}
@@ -199,6 +209,15 @@ func splitHandlers(path string, args []any) ([]Middleware, Handler) {
 
 // register 是唯一的注册出口。
 func (r *Router) register(method, path string, p Protocol, mws []Middleware, h Handler) {
+	// 路由级中间件可以声明协议（view.HTMLPage / view.HTMLFragment）。
+	declaredProto := false
+	for _, mw := range mws {
+		if declared, ok := protocolOf(mw); ok {
+			p = declared
+			declaredProto = true
+			break
+		}
+	}
 	full := r.prefix + ensureLeadingSlash(path)
 	chain := make([]Middleware, 0, len(r.middleware)+len(mws))
 	chain = append(chain, r.middleware...)
@@ -209,6 +228,7 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 		segments:   splitSegments(full),
 		handler:    h,
 		protocol:   p,
+		declared:   declaredProto,
 		middleware: chain,
 	})
 }
@@ -232,7 +252,17 @@ func splitSegments(pattern string) []string {
 	if trimmed == "" {
 		return nil
 	}
-	return strings.Split(trimmed, "/")
+	segs := strings.Split(trimmed, "/")
+	for i, seg := range segs {
+		// gin 风格参数（:id、*path）与 Go 1.22 的 {id}/{path...} 等价。
+		switch {
+		case strings.HasPrefix(seg, ":"):
+			segs[i] = "{" + seg[1:] + "}"
+		case strings.HasPrefix(seg, "*"):
+			segs[i] = "{" + seg[1:] + "...}"
+		}
+	}
+	return segs
 }
 
 // matchSegments 段级匹配：静态段逐字比较，`{name}` 捕获单段非空值，
@@ -301,6 +331,9 @@ func (r *Router) Routes() []RouteInfo {
 func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	path := cleanPath(req.URL.Path)
 	segments := splitSegments(path)
+	// 通配路由要能看见原始的 `..` 段：规整后的路径可能已经指向别处，
+	// 越界判定由消费方（静态资产等）自己做，路由层不替它静默改写。
+	rawSegments := splitSegments(req.URL.Path)
 
 	var (
 		pathMatched bool
@@ -312,12 +345,21 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 			continue
 		}
 		pathMatched = true
-		if rt.method != req.Method {
+		// HEAD 复用 GET 处理器：这是 HTTP 语义，不是兼容开关。
+		if rt.method != req.Method && !(req.Method == http.MethodHead && rt.method == http.MethodGet) {
 			allowed = append(allowed, rt.method)
 			continue
 		}
 		r.dispatch(w, req, rt, params)
 		return
+	}
+
+	// 规整后的路径一条都没命中时，再用原始路径试一次：带 `..` 的请求只应该
+	// 交给通配段（静态资产）去判越界，不该被路由层悄悄改写成别的合法路由。
+	if !pathMatched && len(rawSegments) > 0 {
+		if r.tryRawPath(w, req, rawSegments) {
+			return
+		}
 	}
 
 	if pathMatched {
@@ -336,6 +378,22 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	writeFallback(w, http.StatusNotFound, "not found")
+}
+
+// tryRawPath 用未规整的路径段再匹配一次，命中即派发并返回 true。
+func (r *Router) tryRawPath(w http.ResponseWriter, req *http.Request, rawSegments []string) bool {
+	for _, rt := range *r.routes {
+		params := map[string]string{}
+		if !matchSegments(rt.segments, rawSegments, params) {
+			continue
+		}
+		if rt.method != req.Method && !(req.Method == http.MethodHead && rt.method == http.MethodGet) {
+			continue
+		}
+		r.dispatch(w, req, rt, params)
+		return true
+	}
+	return false
 }
 
 // NoRoute 声明未命中路径的处理函数（分组内声明即全表生效）。
@@ -441,6 +499,7 @@ func (r *Router) dispatchFallback(w http.ResponseWriter, req *http.Request, h Ha
 // dispatch 组装中间件链并写出结果。
 func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, params map[string]string) {
 	c := newCtx(w, req, rt.protocol, r.renderer)
+	c.protocolDeclared = rt.declared
 	c.Params = params
 	c.pattern = rt.pattern
 
@@ -455,6 +514,14 @@ func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, p
 		})
 	}
 	chain = append(chain, rt.handler)
+	// 记录注册时的真实中间件身份：包装闭包会丢掉 runtime 名字，
+	// 而失败出口要靠名字识别这条路由声明了哪种协议。
+	names := make([]string, 0, len(rt.middleware)+1)
+	for _, mw := range rt.middleware {
+		names = append(names, funcName(mw))
+	}
+	names = append(names, handlerName(rt.handler))
+	c.mwNames = names
 	c.handlers = chain
 	c.index = -1
 	c.Next()

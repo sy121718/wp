@@ -26,6 +26,11 @@ const (
 	ProtocolStream
 )
 
+// ProtocolDeclared 报告这条路由是否在注册处显式声明了 HTML 协议。
+//
+// GET 的默认协议是 HTML 页面，但那只是缺省值；数据端点没有声明，失败必须走 JSON。
+func (c *Ctx) ProtocolDeclared() bool { return c.protocolDeclared }
+
 // String 便于日志与诊断页显示。
 func (p Protocol) String() string {
 	switch p {
@@ -62,9 +67,11 @@ type Ctx struct {
 	aborted bool
 
 	// handlers / index / result 是链式执行的驱动状态（顺序模型，见 Middleware 注释）。
-	handlers []Handler
-	index    int
-	result   Result
+	mwNames          []string
+	protocolDeclared bool
+	handlers         []Handler
+	index            int
+	result           Result
 
 	// errs 是被记录但不改变响应的错误（AddError），供访问日志与诊断使用。
 	errs []error

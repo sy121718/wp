@@ -126,15 +126,14 @@ func (c *Ctx) AbortWith(r Result) {
 // Aborted 报告本次请求是否已被中止。
 func (c *Ctx) Aborted() bool { return c.aborted }
 
-// JSON 写一条 JSON 响应（`{code,message,data}` 信封，与其他 JSON 出口同形）。
+// JSON 原样序列化 data（与 gin 的 c.JSON 同义：调用方给的形状就是响应形状）。
 //
-// 迁移期用它替代 `c.JSON(status, map[string]any{...})`：形状由底座统一，调用方不再
-// 自己拼信封。
+// 需要统一信封的出口用 web.OK / OKMsg / Created，它们走 jsonResult。
 func (c *Ctx) JSON(status int, data any) {
 	if c.Written() {
 		return
 	}
-	_ = jsonResult{status: status, data: data}.Render(c)
+	_ = writeJSON(c, status, data)
 }
 
 // HTML 用注册的渲染器输出页面或片段（协议已在路由注册处声明）。

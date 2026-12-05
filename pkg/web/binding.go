@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -45,6 +46,9 @@ func bindForm(req *http.Request, dst any) error {
 		}
 		if req.MultipartForm != nil {
 			values = url.Values(req.MultipartForm.Value)
+			if err := bindMultipartFiles(dst, req.MultipartForm.File); err != nil {
+				return err
+			}
 		}
 	} else {
 		if err := req.ParseForm(); err != nil {
@@ -132,6 +136,10 @@ func fillStruct(dst any, values url.Values, tagName string) error {
 
 func fieldTag(field reflect.StructField, tagName string) string {
 	tag := field.Tag.Get(tagName)
+	if tag == "" && tagName != "form" {
+		// 查询串绑定与 gin 的 ShouldBindQuery 一致：优先 query tag，没有就退回 form tag。
+		tag = field.Tag.Get("form")
+	}
 	if i := strings.Index(tag, ","); i >= 0 {
 		tag = tag[:i]
 	}
@@ -144,6 +152,16 @@ func setField(fv reflect.Value, raw []string) error {
 		return nil
 	}
 	switch fv.Kind() {
+	case reflect.Pointer:
+		// 可选字段（*int / *string / *bool）按值类型逐层分配后赋值；未提交则保持 nil。
+		if fv.IsNil() {
+			fv.Set(reflect.New(fv.Type().Elem()))
+		}
+		if raw[0] == "" {
+			// 显式提交空值：字段存在但内容为空 → 零值指针，而不是 nil 也不是解析失败。
+			return nil
+		}
+		return setField(fv.Elem(), raw)
 	case reflect.String:
 		fv.SetString(raw[0])
 		return nil
@@ -189,4 +207,43 @@ func setField(fv reflect.Value, raw []string) error {
 	default:
 		return fmt.Errorf("不支持的字段类型 %s", fv.Type())
 	}
+}
+
+// bindMultipartFiles 把上传文件回填到 `*multipart.FileHeader` 与 `[]*multipart.FileHeader` 字段。
+func bindMultipartFiles(dst any, files map[string][]*multipart.FileHeader) error {
+	if len(files) == 0 {
+		return nil
+	}
+	rv := reflect.ValueOf(dst)
+	if rv.Kind() != reflect.Pointer || rv.IsNil() || rv.Elem().Kind() != reflect.Struct {
+		return errors.New("web: 绑定目标必须指向结构体")
+	}
+	elem := rv.Elem()
+	fileHeaderType := reflect.TypeOf(&multipart.FileHeader{})
+	for i := 0; i < elem.NumField(); i++ {
+		field := elem.Type().Field(i)
+		if !field.IsExported() {
+			continue
+		}
+		name := fieldTag(field, "form")
+		if name == "" {
+			continue
+		}
+		uploaded := files[name]
+		if len(uploaded) == 0 {
+			continue
+		}
+		fv := elem.Field(i)
+		switch {
+		case fv.Type() == fileHeaderType:
+			fv.Set(reflect.ValueOf(uploaded[0]))
+		case fv.Type() == reflect.SliceOf(fileHeaderType):
+			out := reflect.MakeSlice(fv.Type(), len(uploaded), len(uploaded))
+			for j, fh := range uploaded {
+				out.Index(j).Set(reflect.ValueOf(fh))
+			}
+			fv.Set(out)
+		}
+	}
+	return nil
 }

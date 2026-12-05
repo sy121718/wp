@@ -2,6 +2,7 @@ package binding
 
 import (
 	"errors"
+	"go_wp/pkg/validate"
 	"mime"
 	"net/url"
 	"reflect"
@@ -95,13 +96,25 @@ func ParseForm[T any](c *web.Ctx) (*T, error) {
 	// 表单绑定由底座实现：只读 body、按声明编码选 urlencoded 或 multipart。
 	req, err := c.Form[T]()
 	if err != nil {
-		// 编码不符统一换成可判定的 ErrFormContentType，调用方只需回 400。
-		return req, ErrFormContentType
+		// 只有「编码不符」换成可判定的 ErrFormContentType；缺 boundary 等解析失败原样透出。
+		if errors.Is(err, web.ErrFormContentType) {
+			return req, ErrFormContentType
+		}
+		return req, err
 	}
 	if b, ok := any(req).(FormBinder); ok {
 		if err := b.BindForm(bodyValues(c)); err != nil {
 			return req, err
 		}
+	}
+	// 必填与基础校验在绑定之后立刻执行；调用方负责把错误渲染成 400/422。
+	if p, ok := any(req).(PresenceValidator); ok {
+		if err := p.ValidatePresence(bodyValues(c)); err != nil {
+			return req, err
+		}
+	}
+	if err := validate.Validate(req); err != nil {
+		return req, err
 	}
 	return req, nil
 }
@@ -168,4 +181,9 @@ func splitKeys(raw string) []string {
 		}
 	}
 	return out
+}
+
+// PresenceValidator 由 DTO 实现，声明「哪些字段必须有值」。
+type PresenceValidator interface {
+	ValidatePresence(url.Values) error
 }

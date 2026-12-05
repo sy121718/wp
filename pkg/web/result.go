@@ -171,8 +171,8 @@ func writeErrorFragment(c *Ctx, status int, message string) {
 	_, _ = c.w.Write([]byte(`<div class="form-error" data-error>` + html.EscapeString(message) + `</div>`))
 }
 
-func writeJSON(c *Ctx, status int, body envelope) error {
-	payload, err := json.Marshal(body)
+func writeJSON(c *Ctx, status int, body any) error {
+	payload, err := json.MarshalCompat(body)
 	if err != nil {
 		return err
 	}

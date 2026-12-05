@@ -3,6 +3,7 @@ package jsonx
 import (
 	"bytes"
 	"encoding/json"
+	jsonv1 "encoding/json"
 	"encoding/json/jsontext"
 	jsonv2 "encoding/json/v2"
 	"io"
@@ -34,6 +35,14 @@ func withV1(opts ...jsonv2.Options) []jsonv2.Options {
 }
 
 func RejectUnknownMembers(v bool) jsonv2.Options { return jsonv2.RejectUnknownMembers(v) }
+
+// MarshalCompat 按 encoding/json v1 语义编码。
+//
+// HTTP 响应体必须与框架时代的字节一致（omitempty 与 null 的输出都按 v1），
+// 否则前端契约与既有测试会因编码器切换而漂移。
+func MarshalCompat(v any) ([]byte, error) {
+	return jsonv1.Marshal(v)
+}
 
 func Marshal(v any, opts ...jsonv2.Options) ([]byte, error) {
 	return jsonv2.Marshal(v, withV1(opts...)...)

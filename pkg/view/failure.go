@@ -3,9 +3,6 @@ package view
 import (
 	"errors"
 	"net/http"
-	"reflect"
-	"runtime"
-	"slices"
 
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
@@ -28,22 +25,23 @@ func HTMLPage(c *web.Ctx) { c.Next() }
 // HTMLFragment 在路由注册处声明局部 HTML，失败响应不携带整页壳。
 func HTMLFragment(c *web.Ctx) { c.Next() }
 
-var (
-	htmlPageHandler     = runtime.FuncForPC(reflect.ValueOf(HTMLPage).Pointer()).Name()
-	htmlFragmentHandler = runtime.FuncForPC(reflect.ValueOf(HTMLFragment).Pointer()).Name()
-)
+func init() {
+	// 协议在注册期由 web 换成常量，请求期只看 c.Protocol：
+	// 不依赖运行时函数名，也不会被中间件包装闭包改掉。
+	web.MarkProtocol(HTMLPage, web.ProtocolHTMLPage)
+	web.MarkProtocol(HTMLFragment, web.ProtocolHTMLFragment)
+}
 
 // FailureMiddleware 必须装在可能提前拒绝的中间件之前。
 // Gin 匹配路由后才执行中间件，HandlerNames 包含尚未执行的完整处理链，
 // 从端点向外找，最近的显式声明覆盖父组默认，不依赖路径或客户端协商。
 func FailureMiddleware(write FailureWriter) web.Middleware {
 	return func(c *web.Ctx) {
-		for _, name := range slices.Backward(c.HandlerNames()) {
-			if name == htmlPageHandler || name == htmlFragmentHandler {
-				c.Set(ctxFailureWriter, write)
-				c.Set(ctxFragment, name == htmlFragmentHandler)
-				break
-			}
+		// 只有显式声明 HTML 的路由才允许进入 HTML 失败出口；数据端点即使
+		// 收到 Accept: text/html 也只能走 JSON。
+		if c.ProtocolDeclared() {
+			c.Set(ctxFailureWriter, write)
+			c.Set(ctxFragment, c.Protocol == web.ProtocolHTMLFragment)
 		}
 		c.Next()
 	}

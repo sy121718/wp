@@ -144,6 +144,9 @@ func (c *Ctx) CookieValue(name string) string {
 // 中间件用它识别「这条路由声明了什么协议」——比如失败出口要按 HTML 页面/片段
 // 分别给模板。名字来自 runtime，比较的是函数身份而不是字符串约定。
 func (c *Ctx) HandlerNames() []string {
+	if len(c.mwNames) > 0 {
+		return c.mwNames
+	}
 	out := make([]string, 0, len(c.handlers))
 	for _, h := range c.handlers {
 		out = append(out, handlerName(h))
@@ -247,3 +250,18 @@ func (c *Ctx) FullPath() string { return c.pattern }
 
 // RemoteIP 返回连接对端地址（不经代理头判定）。
 func (c *Ctx) RemoteIP() string { return c.ClientIP() }
+
+// funcName 返回任意函数值的 runtime 全名。
+func funcName(fn any) string {
+	if fn == nil {
+		return ""
+	}
+	v := reflect.ValueOf(fn)
+	if v.Kind() != reflect.Func || v.IsNil() {
+		return ""
+	}
+	if f := runtime.FuncForPC(v.Pointer()); f != nil {
+		return f.Name()
+	}
+	return ""
+}
