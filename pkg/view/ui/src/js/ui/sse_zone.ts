@@ -85,7 +85,9 @@
         var fill = bar.querySelector<HTMLElement>('[data-sse-progress-fill]');
         if (fill) { fill.style.width = clamped + '%'; }
         if (label) {
-            var lbl = bar.querySelector<HTMLElement>('[data-sse-progress-label]');
+            // 标签既可写在进度条内部，也可与进度条并列放在区域内。
+            var lbl = bar.querySelector<HTMLElement>('[data-sse-progress-label]') ||
+                el.querySelector<HTMLElement>('[data-sse-progress-label]');
             if (lbl) { lbl.textContent = label; }
         }
         return true;

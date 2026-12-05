@@ -38,6 +38,8 @@ function element(attrs = {}) {
     querySelectorAll(sel) { return (this._queries && this._queries[sel]) || []; },
     querySelector(sel) { return (this._queries && this._queries[sel]) || null; },
     closest(sel) { return (this._closest && this._closest[sel]) || null; },
+    contains(el) { return (this._owns || []).indexOf(el) >= 0; },
+    focus() { this.focused = true; },
   };
   node._attrs = attrs;
   return node;
@@ -214,4 +216,57 @@ test('dirty-guard 的退出链接在脏时先确认再跳转', () => {
   s.ui.confirmed.onOk();
   assert.equal(form.hasAttribute('data-dirty'), false);
   assert.equal(assigned, '');
+});
+
+test('tabs 点击切换 aria-selected / tabindex / 面板 hidden', () => {
+  const first = element({ role: 'tab', 'aria-controls': 'p1', 'aria-selected': 'true' });
+  const second = element({ role: 'tab', 'aria-controls': 'p2', 'aria-selected': 'false' });
+  const panel1 = element({ id: 'p1' });
+  const panel2 = element({ id: 'p2' });
+  const group = element({ 'data-tabs': '' });
+  let clicked = null;
+  group.addEventListener = (type, fn) => { group['_' + type] = fn; };
+  group._owns = [first, second, panel1, panel2];
+  group._queries = {
+    '[role="tab"]': [first, second],
+    '[role="tab"][aria-selected="true"]': first,
+  };
+  const s = sandbox('tabs', { root: { querySelectorAll: () => [group] } });
+  group.ownerDocument = { getElementById: id => (id === 'p1' ? panel1 : id === 'p2' ? panel2 : null) };
+  s.run({ querySelectorAll: () => [group] });
+
+  assert.equal(panel1.hidden, false);
+  assert.equal(panel2.hidden, true);
+  assert.equal(first.getAttribute('tabindex'), '0');
+  assert.equal(second.getAttribute('tabindex'), '-1');
+
+  clicked = second;
+  group._click({ target: { closest: () => clicked }, preventDefault() {} });
+
+  assert.equal(first.getAttribute('aria-selected'), 'false');
+  assert.equal(second.getAttribute('aria-selected'), 'true');
+  assert.equal(second.getAttribute('tabindex'), '0');
+  assert.equal(panel1.hidden, true);
+  assert.equal(panel2.hidden, false);
+});
+
+test('tabs 方向键在组内循环切换并移动焦点', () => {
+  const first = element({ role: 'tab', 'aria-controls': 'p1', 'aria-selected': 'true' });
+  const second = element({ role: 'tab', 'aria-controls': 'p2', 'aria-selected': 'false' });
+  const panel1 = element({ id: 'p1' });
+  const panel2 = element({ id: 'p2' });
+  const group = element({ 'data-tabs': '' });
+  group.addEventListener = (type, fn) => { group['_' + type] = fn; };
+  group._owns = [first, second, panel1, panel2];
+  group._queries = { '[role="tab"]': [first, second], '[role="tab"][aria-selected="true"]': first };
+  const s = sandbox('tabs', { root: { querySelectorAll: () => [group] } });
+  group.ownerDocument = { getElementById: id => (id === 'p1' ? panel1 : id === 'p2' ? panel2 : null) };
+  s.run({ querySelectorAll: () => [group] });
+
+  group._keydown({ target: { closest: () => first }, key: 'ArrowRight', preventDefault() {} });
+  assert.equal(second.getAttribute('aria-selected'), 'true');
+  assert.equal(second.focused, true);
+
+  group._keydown({ target: { closest: () => second }, key: 'ArrowRight', preventDefault() {} });
+  assert.equal(first.getAttribute('aria-selected'), 'true', '方向键应循环回第一项');
 });

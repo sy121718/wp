@@ -1,6 +1,18 @@
-/* HTML 写请求接线：HTMX 负责标准表单、multipart、请求与成功交换。
- * Jet 声明成功目标与本宿主的 data-write-status 错误区；失败不替换编辑内容。
- * 复杂编辑器只注册请求对象，不注册 JSON 结果处理器。
+/* ui/wp-htmx — 控件层与 HTMX 之间唯一的协议层（T54-B 收口）。
+ *
+ * 合并前它分成两个文件：htmx-bridge（控件广播 wb:rescan → htmx.process，
+ * 以及交换后就绪通知）与 write-base（写请求基座：CSRF、响应校验、错误区、
+ * 成功动作）。分成两个的理由是「层次不同」，但两者本来就是同一件事的两端：
+ * 都在描述「请求怎么发、响应怎么判、控件怎么被认领」，而且必须同进同退
+ * （关掉 htmx 的 history、认领新 DOM、判定迟到响应）。
+ *
+ * 现在一个文件承载协议层，对外仍是两件能力：
+ *   · WBUI.writeBase —— 写请求基座（htmx 扩展名仍叫 "write-base"，它是协议标识
+ *     不是文件名；模板侧不写 hx-ext，改名没有收益，故保持）；
+ *   · 传输层桥：包一层 htmx.process / 关闭 history / 广播 wb:content-ready。
+ *
+ * 控件依旧不得直接调 htmx API（scripts/check-controls-no-htmx.sh 守这条）：
+ * 它们只广播 wb:rescan，由本文件翻译成传输层调用。
  */
 (function () {
     'use strict';
@@ -343,4 +355,60 @@
             }
         }
     }, true);
+
+    // ── 传输层桥（原 ui/htmx-bridge：控件与 htmx 之间唯一的适配点）────────────
+    //
+    // 控件不 import htmx：任何按能力裁剪脚本的访问面都可能没有 htmx，
+    // 那时控件只是「交互不生效」，不该因为 htmx is not defined 整段崩掉。
+    function bridgeTransport(): void {
+        if (!global.htmx || typeof global.htmx.process !== 'function') { return; }
+        var htmx = global.htmx;
+
+        // 页面历史归 drawer.js：本仓不使用 hx-push-url / hx-replace-url，
+        // htmx 自带的 traverse 拦截会重新请求整页并 outerSync，冲掉抽屉的落点。
+        if ('config' in htmx) { htmx.config.history = false; }
+
+        // 一次只处理一个 el；同一 tick 里的重复请求合并（抽屉 + 模态同时开）。
+        var pending: Element[] = [];
+        var scheduled = false;
+
+        function flush(): void {
+            scheduled = false;
+            var batch = pending;
+            pending = [];
+            batch.forEach(function (el) {
+                if (el && el.isConnected !== false) { htmx.process(el); }
+            });
+        }
+
+        // 传输层交换结束后广播内容就绪，控件无需订阅 HTMX 或调用其 API。
+        document.addEventListener('htmx:after:swap', function (ev) {
+            var detail = (ev as CustomEvent<HTMXAfterSwapDetail>).detail;
+            var el = detail?.ctx?.target;
+            if (el?.isConnected) { document.dispatchEvent(new CustomEvent('wb:content-ready', { detail: { el: el } })); }
+        });
+
+        document.addEventListener('wb:rescan', function (ev) {
+            var detail = (ev as CustomEvent<WBRescanDetail>).detail;
+            var el = detail && detail.el;
+            if (!el) { return; }
+            pending.push(el);
+            if (!scheduled) {
+                scheduled = true;
+                // 微任务合并：同一轮里多个控件各广播一次时 htmx 只被调一次。
+                Promise.resolve().then(flush);
+            }
+        });
+
+        // 控件要求作废在途请求（抽屉关闭或切换内容）：只在意图层广播，
+        // 由这里翻译成 htmx 在触发元素上的 htmx:abort。
+        document.addEventListener('wbui:drawer-discard', function (ev) {
+            var detail = (ev as CustomEvent<WBDrawerDiscardDetail>).detail;
+            var opener = detail && detail.opener;
+            if (!opener || !opener.isConnected) { return; }
+            opener.dispatchEvent(new CustomEvent('htmx:abort', { bubbles: false }));
+        });
+    }
+
+    bridgeTransport();
 })();
