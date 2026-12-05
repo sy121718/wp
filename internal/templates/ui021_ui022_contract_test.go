@@ -11,6 +11,7 @@ import (
 func TestUI021WorkbenchFocusModeContract(t *testing.T) {
 	loader := testTemplateLoader()
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
 	data := map[string]any{
 		"title": "页面管理", "pageId": "page-1", "isBlock": false, "isTemplate": false,
 		"document": "{}", "meta": "{}", "schemas": "{}", "jsVer": "test",

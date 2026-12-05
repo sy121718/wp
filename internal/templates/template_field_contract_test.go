@@ -176,6 +176,7 @@ func TestRecursiveSidebarFieldRenameIsCaughtEvenWithEmptyMenu(t *testing.T) {
 	loader.Set(name, bad)
 	loader.Set("admin/partials/probe.html", `{{ import "nav-nodes.html" }}{{ yield navNodes(nodes=.Roots, depth=0, owner="", currentPath="") }}`)
 	set := jet.NewSet(loader)
+	injectGlobals(set)
 	tpl, err := set.GetTemplate("admin/partials/probe.html")
 	if err != nil {
 		t.Fatal(err)

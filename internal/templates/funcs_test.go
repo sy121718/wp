@@ -154,6 +154,7 @@ func TestUnregisteredGlobalFails(t *testing.T) {
 func TestNumericLiteralIsFloat64(t *testing.T) {
 	loader := jet.NewInMemLoader()
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".jet"}))
+	injectGlobals(set)
 	set.AddGlobal("typeOf", func(v any) string { return fmt.Sprintf("%T", v) })
 	loader.Set("t.jet", `{{ typeOf(1000) }}`)
 	tpl, err := set.GetTemplate("t.jet")

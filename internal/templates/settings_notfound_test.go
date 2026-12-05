@@ -11,6 +11,7 @@ import (
 func TestAdminSettingsTemplateParses(t *testing.T) {
 	loader := testTemplateLoader()
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
 	if _, err := set.GetTemplate("admin/project/settings"); err != nil {
 		t.Fatalf("站点设置页模板解析失败: %v", err)
 	}
@@ -36,6 +37,7 @@ func TestAdminSettingsHasNotFoundHTMLEditor(t *testing.T) {
 func TestAdminSettingsRendersNotFoundHTML(t *testing.T) {
 	loader := testTemplateLoader()
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
 	const page = "<!doctype html><h1>页面不存在</h1>"
 	data := settingsRenderData([]map[string]any{{"ID": "p1", "Name": "站点"}}, "p1")
 	data["NotFoundHTML"] = page
@@ -78,6 +80,7 @@ func settingsRenderData(projects []map[string]any, selected string) map[string]a
 func TestAdminSettingsHeaderProjectActions(t *testing.T) {
 	loader := testTemplateLoader()
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
 	for _, tc := range []struct {
 		name     string
 		projects []map[string]any

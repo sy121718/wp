@@ -9,6 +9,7 @@ import (
 func TestGroupCPagesParse(t *testing.T) {
 	loader := testTemplateLoader()
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
 	files := []string{
 		"admin/order/coupons", "admin/order/returns", "admin/order/orders", "admin/user/customers",
 		"admin/user/customer_detail", "admin/mail/mail", "admin/mail/mail_templates",

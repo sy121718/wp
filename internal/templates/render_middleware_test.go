@@ -1,6 +1,7 @@
 package templates_test
 
 import (
+	jetpkg "go_wp/pkg/view/jet"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -39,6 +40,7 @@ func newBadEngine(t *testing.T, source string, viaAdminUI bool) *web.Router {
 	loader := jet.NewInMemLoader()
 	loader.Set("bad.html", source)
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	jetpkg.InjectGlobalsForTest(set)
 	templates.InjectGlobalsForTest(set)
 
 	engine := web.New(nil)
@@ -178,6 +180,7 @@ func TestTemplateErrorFollowedByPlainErrorStillClaimed(t *testing.T) {
 	loader := jet.NewInMemLoader()
 	loader.Set("bad.html", `{{if}}`)
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	jetpkg.InjectGlobalsForTest(set)
 	templates.InjectGlobalsForTest(set)
 
 	engine := web.New(nil)

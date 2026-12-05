@@ -114,6 +114,7 @@ func TestJetRenderFailureDoesNotCommitPartialSuccess(t *testing.T) {
 	loader.Set("_node_render_failure", failure)
 	loader.Set("bad", `半截输出{{ .Missing.Deep }}`)
 	set := jet.NewSet(loader)
+	injectGlobals(set)
 	tpl, err := set.GetTemplate("_nodewrap")
 	if err != nil {
 		t.Fatalf("解析包装模板: %v", err)

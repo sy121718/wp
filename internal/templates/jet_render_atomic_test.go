@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
+	jetpkg "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 
 	"go_wp/internal/templates"
@@ -62,6 +63,7 @@ func TestJetRuntimePanicDoesNotCommitPartialHTML(t *testing.T) {
 	loader := jet.NewInMemLoader()
 	loader.Set("panic.html", `partial-secret{{explode()}}`)
 	set := jet.NewSet(loader)
+	jetpkg.InjectGlobalsForTest(set)
 	set.AddGlobal("explode", func() string { panic("private-runtime-secret") })
 	recorder := httptest.NewRecorder()
 	err := templates.NewJetHTMLRenderWithSet(set).View(recorder, nil, 0, "panic.html", nil)

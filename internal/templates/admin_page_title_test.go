@@ -73,6 +73,7 @@ func newAdminTitleSet(t *testing.T) *jet.Set {
 	t.Helper()
 	loader := testTemplateLoader()
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
 	InjectGlobalsForTest(set)
 	return set
 }

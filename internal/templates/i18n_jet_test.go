@@ -20,7 +20,9 @@ func memSet(t *testing.T, files map[string]string) *jet.Set {
 	for name, src := range files {
 		l.Set(name, src)
 	}
-	return jet.NewSet(l, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(l, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
+	return set
 }
 
 func resolveAdminTemplateName(t *testing.T, name string) string {
@@ -156,6 +158,7 @@ func TestJetTranslateFuncPath(t *testing.T) {
 func TestAdminShellTemplatesRender(t *testing.T) {
 	loader := testTemplateLoader()
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
 
 	base := map[string]any{
 		"lang":          "en-US",

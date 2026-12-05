@@ -16,6 +16,7 @@ func renderShell(t *testing.T, partialPath, caller string) string {
 	loader.Set("shell.html", layeredTemplateSource(t, partialPath))
 	loader.Set("caller.html", caller)
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
 	InjectGlobalsForTest(set)
 
 	tmpl, err := set.GetTemplate("caller.html")

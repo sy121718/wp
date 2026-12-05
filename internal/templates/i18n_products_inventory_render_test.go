@@ -14,6 +14,7 @@ import (
 func groupDSet(t *testing.T) *jet.Set {
 	t.Helper()
 	set := jet.NewSet(testTemplateLoader(), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
 
 	injectGlobals(set)
 	return set

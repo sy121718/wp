@@ -1,6 +1,7 @@
 package templates_test
 
 import (
+	jetpkg "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -44,6 +45,7 @@ func newScopeEngine(t *testing.T, files map[string]string, register func(engine 
 		loader.Set(name, src)
 	}
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	jetpkg.InjectGlobalsForTest(set)
 	templates.InjectGlobalsForTest(set)
 
 	engine := web.New(nil)
@@ -205,6 +207,7 @@ func TestWithoutAttachScopeTranslateFallsBack(t *testing.T) {
 	loader := jet.NewInMemLoader()
 	loader.Set("page.html", `[{{t("probe.title", "兜底")}}]`)
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	jetpkg.InjectGlobalsForTest(set)
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRenderWithSet(set))
