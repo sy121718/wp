@@ -54,6 +54,7 @@ type layoutRenderEnv struct {
 	pageThemeID                                string
 	pageThemeSettings                          json.RawMessage
 	blockKind, blockCategory, blockReuseMode   string
+	defaultLang                                string
 }
 
 const layoutPageDoc = `{"settings":{"layout":{"mode":"full"}},"root":[{"type":"core.text","id":"t1","props":{"text":"布局回归标记"}}]}`
@@ -93,6 +94,10 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 	if err != nil {
 		t.Fatalf("创建测试块失败：%v", err)
 	}
+	defaultLang, err := projects.DefaultLocale(ctx, project.ID)
+	if err != nil {
+		t.Fatalf("读取工程默认语种失败：%v", err)
+	}
 	templatesSvc := contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry())
 	tpl, err := templatesSvc.Create(ctx, &contenttemplatedto.CreateReq{
 		EntityType: contenttemplatemodel.EntityTypeHeader, Name: "布局回归页眉",
@@ -119,6 +124,7 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 		pageVersion: page.DraftVersion, blockVersion: block.Version, templateVersion: tpl.DraftVersion,
 		pageThemeID: page.ThemeID, pageThemeSettings: themeSettings,
 		blockKind: block.Kind, blockCategory: block.Category, blockReuseMode: block.ReuseMode,
+		defaultLang: defaultLang,
 	}
 }
 
@@ -198,6 +204,8 @@ func TestWorkbenchLayoutRendersFullyInAllModes(t *testing.T) {
 		}
 		metaWant["pageId"], metaWant["projectId"] = id, env.projectID
 		metaWant["target"], metaWant["businessPresets"] = targetSpec, presets.BusinessPresets()
+		// 画布元数据带当前编辑语种：没传 lang 时回落到工程默认语种。
+		metaWant["lang"] = env.defaultLang
 		metaWant["mediaBaseUrl"], metaWant["componentActions"] = upload.BaseURL(), builder.ComponentActions()
 		encoded, err := json.Marshal(metaWant)
 		if err != nil {
