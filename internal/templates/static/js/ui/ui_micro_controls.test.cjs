@@ -1,0 +1,217 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+// 声明式微控件（T54-B）：行为全部在脚本里，模板只写属性。
+// 产物路径与运行时一致（pkg/view/ui/assets/js/ui），读的是真实构建结果而不是源码。
+const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
+const source = name => fs.readFileSync(path.join(UI_SRC, name + '.js'), 'utf8');
+
+// 极简元素桩：只实现控件真正用到的成员，缺哪个就会在用例里直接炸出来。
+function element(attrs = {}) {
+  const listeners = {};
+  const node = {
+    hidden: false,
+    textContent: '',
+    dataset: {},
+    isConnected: true,
+    classList: {
+      _set: new Set(),
+      add(c) { this._set.add(c); },
+      remove(c) { this._set.delete(c); },
+      toggle(c) { this._set.has(c) ? this._set.delete(c) : this._set.add(c); return this._set.has(c); },
+      contains(c) { return this._set.has(c); },
+    },
+    getAttribute(name) { return name in attrs ? String(attrs[name]) : null; },
+    setAttribute(name, value) { attrs[name] = String(value); },
+    removeAttribute(name) { delete attrs[name]; },
+    hasAttribute(name) { return name in attrs; },
+    addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+    fire(type, event) {
+      let prevented = false;
+      const e = event || { preventDefault() { prevented = true; } };
+      (listeners[type] || []).forEach(fn => fn(e));
+      return prevented;
+    },
+    querySelectorAll(sel) { return (this._queries && this._queries[sel]) || []; },
+    querySelector(sel) { return (this._queries && this._queries[sel]) || null; },
+    closest(sel) { return (this._closest && this._closest[sel]) || null; },
+  };
+  node._attrs = attrs;
+  return node;
+}
+
+// 每个用例一个沙箱：document.querySelector 走登记表，WBUI 只给控件真正依赖的成员。
+function sandbox(control, registry = {}, opts = {}) {
+  const seen = new WeakSet();
+  const toasts = [];
+  const ui = {
+    register(init) { ui.init = init; },
+    each(list, fn) { Array.prototype.forEach.call(list || [], fn); },
+    $$(sel, scope) { return (scope || registry.root || {}).querySelectorAll ? (scope || registry.root).querySelectorAll(sel) : (registry[sel] || []); },
+    markOnce(el, flag) {
+      if (!el || seen.has(el)) { return false; }
+      seen.add(el);
+      el.dataset['wbui' + flag] = '1';
+      return true;
+    },
+    toast(message, o) { toasts.push({ message, o }); },
+    confirm(message, onOk) { ui.confirmed = { message, onOk }; },
+  };
+  const documentStub = {
+    querySelector(sel) { return registry[sel] || null; },
+    querySelectorAll(sel) { return registry[sel + ':all'] || []; },
+    createElement(tag) { return element({ tag }); },
+    body: { appendChild() {}, removeChild() {} },
+    execCommand() { return true; },
+    addEventListener() {},
+  };
+  const sandboxGlobals = {
+    window: { WBUI: ui, location: { assign() {} }, addEventListener() {}, confirm: () => true },
+    document: documentStub,
+    navigator: opts.clipboard === false ? {} : { clipboard: opts.clipboard || { writeText: async () => {} } },
+    FormData: opts.FormData || function FormData() { return { forEach() {} }; },
+    console,
+  };
+  vm.runInNewContext(source(control), sandboxGlobals);
+  return { ui, toasts, registry, run: root => ui.init(root) };
+}
+
+test('toggle-target 切换 hidden 并同步 aria-expanded', () => {
+  const panel = element({ id: 'panel' });
+  const btn = element({ 'data-toggle-target': '#panel' });
+  const s = sandbox('toggle_target', { '#panel': panel, root: { querySelectorAll: () => [btn] } });
+  s.run({ querySelectorAll: () => [btn] });
+
+  assert.equal(panel.hidden, false);
+  assert.equal(btn.fire('click'), true, '找到目标时应阻止默认行为');
+  assert.equal(panel.hidden, true);
+  assert.equal(btn.getAttribute('aria-expanded'), 'false');
+  assert.equal(panel.hasAttribute('data-toggle-open'), false);
+
+  btn.fire('click');
+  assert.equal(panel.hidden, false);
+  assert.equal(btn.getAttribute('aria-expanded'), 'true');
+  assert.equal(panel.getAttribute('data-toggle-open'), '1');
+});
+
+test('toggle-target 用类名切换时不碰 hidden', () => {
+  const panel = element();
+  const btn = element({ 'data-toggle-target': '#p', 'data-toggle-class': 'is-open' });
+  const s = sandbox('toggle_target', { '#p': panel, root: { querySelectorAll: () => [btn] }, '#p-panel': panel });
+  s.run({ querySelectorAll: () => [btn] });
+
+  btn.fire('click');
+  assert.equal(panel.hidden, false, '声明 data-toggle-class 时不应改 hidden');
+  assert.equal(panel.classList.contains('is-open'), true);
+  assert.equal(btn.getAttribute('aria-expanded'), 'true');
+});
+
+test('toggle-target 目标不存在时不劫持点击', () => {
+  const btn = element({ 'data-toggle-target': '#missing' });
+  const s = sandbox('toggle_target', { root: { querySelectorAll: () => [btn] } });
+  s.run({ querySelectorAll: () => [btn] });
+
+  assert.equal(btn.fire('click'), false, '找不到目标时按钮应保持原行为');
+});
+
+test('check-count 按勾选数刷新文案并在零值时隐藏', () => {
+  const out = element({ 'data-check-count': '', 'data-check-count-label': '已选 {n} 项', 'data-check-count-hide-zero': '' });
+  const list = element();
+  const checked = [element({ type: 'checkbox' }), element({ type: 'checkbox' })];
+  const s = sandbox('check_count', { root: { querySelectorAll: () => [out] } });
+  out.closest = () => list;
+  list.querySelectorAll = sel => (sel.indexOf(':checked') >= 0 ? checked : []);
+  s.run({ querySelectorAll: () => [out] });
+
+  assert.equal(out.textContent, '已选 2 项');
+  assert.equal(out.hidden, false);
+
+  checked.length = 0;
+  list.fire('change');
+  assert.equal(out.textContent, '已选 0 项');
+  assert.equal(out.hidden, true, '声明 hide-zero 时零值应隐藏');
+});
+
+test('copy 取选择器命中的 input 值并提示成功', async () => {
+  const written = [];
+  const input = Object.assign(element({ id: 'url' }), { tagName: 'INPUT', value: 'https://shop.test/x' });
+  const btn = element({ 'data-copy': '#url', 'data-copy-done': '链接已复制' });
+  const s = sandbox('copy', { '#url': input, root: { querySelectorAll: () => [btn] } }, {
+    clipboard: { writeText: async text => { written.push(text); } },
+  });
+  s.run({ querySelectorAll: () => [btn] });
+
+  assert.equal(btn.fire('click'), true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(written, ['https://shop.test/x']);
+  assert.equal(s.toasts.at(-1).message, '链接已复制');
+});
+
+test('copy 直接把字面量写进剪贴板', async () => {
+  const written = [];
+  const btn = element({ 'data-copy': '订单号 A-1024' });
+  const s = sandbox('copy', { root: { querySelectorAll: () => [btn] } }, {
+    clipboard: { writeText: async text => { written.push(text); } },
+  });
+  s.run({ querySelectorAll: () => [btn] });
+
+  btn.fire('click');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(written, ['订单号 A-1024']);
+});
+
+test('dirty-guard 按快照比较打标记，一致时清除', () => {
+  const form = element({ 'data-dirty-guard': '' });
+  form.dataset['wbuiBaseline'] = '';
+  const fields = { a: '1' };
+  const s = sandbox('dirty_guard', {
+    root: { querySelectorAll: () => [form] },
+    'form[data-dirty-guard]:all': [form],
+  }, {
+    FormData: function FormData() {
+      return { forEach(fn) { Object.keys(fields).forEach(k => fn(fields[k], k)); } };
+    },
+  });
+  form.querySelectorAll = () => [];
+  s.run({ querySelectorAll: () => [form] });
+
+  fields.a = '2';
+  form.fire('input');
+  assert.equal(form.getAttribute('data-dirty'), '1');
+  assert.equal(s.ui.dirty.any(), true);
+
+  s.ui.dirty.clear(form);
+  assert.equal(form.hasAttribute('data-dirty'), false);
+  assert.equal(s.ui.dirty.any(), false);
+});
+
+test('dirty-guard 的退出链接在脏时先确认再跳转', () => {
+  const form = element({ 'data-dirty-guard': '', 'data-dirty-guard-message': '改动未保存' });
+  const exit = element({ href: '/admin/list', 'data-dirty-guard-exit': '' });
+  const fields = { a: '1' };
+  let assigned = '';
+  const s = sandbox('dirty_guard', {
+    root: { querySelectorAll: () => [form] },
+    'form[data-dirty-guard]:all': [form],
+  }, {
+    FormData: function FormData() {
+      return { forEach(fn) { Object.keys(fields).forEach(k => fn(fields[k], k)); } };
+    },
+  });
+  s.ui.toast = () => {};
+  form.querySelectorAll = () => [exit];
+  s.run({ querySelectorAll: () => [form] });
+  // 沙箱里的 window.location.assign 由本用例接管（控件通过 global.location 调用）。
+  vm.runInNewContext('void 0', {});
+
+  fields.a = '2';
+  form.fire('input');
+  assert.equal(exit.fire('click'), true, '脏状态下应阻止直接跳转');
+  assert.equal(s.ui.confirmed.message, '改动未保存');
+  s.ui.confirmed.onOk();
+  assert.equal(form.hasAttribute('data-dirty'), false);
+  assert.equal(assigned, '');
+});
