@@ -16,11 +16,14 @@ import "strings"
 // 而 "#" 是一个明确的「什么都不做」。
 func safeURL(raw any) string {
 	text := strings.TrimSpace(stringify(raw))
-	// 判断用去掉控制字符后的形态——浏览器就是这么解析的，残留的 \t / \n / NUL
-	// 不会改变最终 scheme。返回值仍用原文本，避免把合法 URL 的内容改掉。
-	judged := stripURLControlChars(text)
+	// 归一成浏览器实际解析的形态，判断与返回都用它：
+	//  1) 剥控制字符——\t / \n / NUL 不改变最终 scheme，却是黑名单绕过的经典载体；
+	//  2) 反斜杠替换成正斜杠——浏览器对 http(s) 上下文就是这么做的，所以
+	//     `/\evil.com` 与 `\\evil.com` 都会被当成 `//evil.com` 的协议相对外跳。
+	//     只把后者拦下、却把原文本返回，等于放行一个浏览器仍会跳外站的地址。
+	judged := strings.ReplaceAll(stripURLControlChars(text), `\`, "/")
 	if judged == "" {
-		return text
+		return ""
 	}
 	// 协议相对 URL（//evil.com）是跳去外站，不是站内相对路径。
 	if strings.HasPrefix(judged, "//") {
@@ -29,13 +32,13 @@ func safeURL(raw any) string {
 	lower := strings.ToLower(judged)
 	for _, scheme := range allowedURLSchemes {
 		if strings.HasPrefix(lower, scheme) {
-			return text
+			return judged
 		}
 	}
 	// 站内相对路径、锚点、纯查询串都是同源目标，原样放行。
 	for _, prefix := range allowedURLPrefixes {
 		if strings.HasPrefix(judged, prefix) {
-			return text
+			return judged
 		}
 	}
 	// 剩下的如果长得像 "scheme:" 就降级：javascript: / data: / vbscript: / file: /
@@ -44,7 +47,7 @@ func safeURL(raw any) string {
 		return "#"
 	}
 	// 无 scheme 的普通相对路径（如 admin/x）没有协议注入面，原样返回。
-	return text
+	return judged
 }
 
 // allowedURLSchemes 是唯一放行的绝对协议（比较前已转小写）。

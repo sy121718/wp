@@ -28,6 +28,13 @@ func TestSafeURLJudge(t *testing.T) {
 		{"协议相对外站", "//evil.com", "#"},
 		{"未知 scheme 降级", "ftp://x", "#"},
 		{"vbscript 协议", "vbscript:x", "#"},
+		// 浏览器在 http(s) 上下文里把反斜杠当正斜杠，所以这两种写法都是
+		// `//evil.com` 的协议相对外跳，纯文本匹配 `//` 前缀拦不住。
+		{"反斜杠伪装的协议相对外站", `/\evil.com`, "#"},
+		{"双反斜杠外站", `\\evil.com`, "#"},
+		// 站内路径里的反斜杠归一成 `/` 后放行：判断与返回必须是同一个形态，
+		// 否则浏览器仍会按归一后的地址跳转，白名单形同虚设。
+		{"站内路径反斜杠归一", `/path\to`, "/path/to"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
