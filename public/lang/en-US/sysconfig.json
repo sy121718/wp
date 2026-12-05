@@ -321,6 +321,134 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/system/diagnostics.html"
+    },
+    {
+      "key": "uiKitChecked",
+      "value": "{n} selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitControls",
+      "value": "Declarative controls",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitCopied",
+      "value": "Copied",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitCopy",
+      "value": "Copy reference",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitDirty",
+      "value": "Unsaved-change guard",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitHint",
+      "value": "Development only: live rendering of partial shells and declarative controls.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitModalOpen",
+      "value": "Open sample dialog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitParts",
+      "value": "Partial shells",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitPartsHint",
+      "value": "cardShell / tabsShell / modalShell",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitStream",
+      "value": "SSE live region",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitStreamHint",
+      "value": "Progress frames update the bar and label.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitTabA",
+      "value": "Panel A",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitTabB",
+      "value": "Panel B",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitTabBody",
+      "value": "Click a tab or use arrow keys; focus stays on the tab.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitTitle",
+      "value": "Component showcase",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitToggle",
+      "value": "Toggle details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
     }
   ]
 }

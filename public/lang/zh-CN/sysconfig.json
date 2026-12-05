@@ -321,6 +321,134 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/system/diagnostics.html：页面标题"
+    },
+    {
+      "key": "uiKitChecked",
+      "value": "已选 {n} 项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitControls",
+      "value": "声明式微控件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitCopied",
+      "value": "已复制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitCopy",
+      "value": "复制编号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitDirty",
+      "value": "未保存改动守卫",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitHint",
+      "value": "开发环境专用：部件骨架与微控件的真实渲染示例。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitModalOpen",
+      "value": "打开示例弹窗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitParts",
+      "value": "插槽部件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitPartsHint",
+      "value": "cardShell / tabsShell / modalShell",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitStream",
+      "value": "SSE 实时区",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitStreamHint",
+      "value": "收到进度帧时更新百分比与标签。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitTabA",
+      "value": "面板 A",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitTabB",
+      "value": "面板 B",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitTabBody",
+      "value": "点按钮或按左右方向键切换，焦点留在标签上。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitTitle",
+      "value": "组件陈列",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitToggle",
+      "value": "展开明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
     }
   ]
 }

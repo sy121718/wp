@@ -1,0 +1,74 @@
+{* admin/system/ui_kit.html — 开发用组件陈列页（T54-B）。
+   只演示模板契约与前端行为：插槽部件（cardShell / tabsShell / modalShell）、
+   声明式微控件（toggle-target / copy / dirty-guard / check-count）、
+   SSE 实时区（sse-zone + 同源的 /admin/dev/ui-kit/stream）。
+   本页不做任何写操作，也不读业务数据；文案按最小必要取词。 *}
+{{extends "../layout.html"}}
+{{import "../partials/card_shell.html"}}
+{{import "../partials/tabs_shell.html"}}
+{{import "../partials/modal_shell.html"}}
+{{block pageTitle()}}{{ t("uiKitTitle", "组件陈列") }}{{end}}
+{{block topbarTitle()}}{{ t("uiKitTitle", "组件陈列") }}{{end}}
+{{block body()}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row">
+                <h1>{{ t("uiKitTitle", "组件陈列") }}</h1>
+            </div>
+            <p class="muted">{{ t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。") }}</p>
+        </div>
+    </header>
+
+    {{yield cardOpen(title=t("uiKitParts", "插槽部件"), hint=t("uiKitPartsHint", "cardShell / tabsShell / modalShell"))}}
+    {{yield tabsOpen(id="uikit-tabs")}}
+    {{yield tabListOpen()}}
+    {{yield tabButton(panel="uikit-panel-a", label=t("uiKitTabA", "面板 A"), active=true)}}
+    {{yield tabButton(panel="uikit-panel-b", label=t("uiKitTabB", "面板 B"))}}
+    {{yield tabListClose()}}
+    {{yield tabPanelOpen(panel="uikit-panel-a", active=true)}}
+    <p class="muted">{{ t("uiKitTabBody", "点按钮或按左右方向键切换，焦点留在标签上。") }}</p>
+    {{yield tabPanelClose()}}
+    {{yield tabPanelOpen(panel="uikit-panel-b")}}
+    <p class="muted">{{ t("uiKitTabBody", "点按钮或按左右方向键切换，焦点留在标签上。") }}</p>
+    {{yield tabPanelClose()}}
+    {{yield tabsClose()}}
+    <div class="form-row">
+        <button type="button" class="btn" data-modal-open="uikit-modal">{{ t("uiKitModalOpen", "打开示例弹窗") }}</button>
+        <button type="button" class="btn" data-toggle-target="#uikit-detail" aria-expanded="false">{{ t("uiKitToggle", "展开明细") }}</button>
+        <button type="button" class="btn" data-copy="#uikit-copy-value" data-copy-done="{{ t("uiKitCopied", "已复制") }}">{{ t("uiKitCopy", "复制编号") }}</button>
+        <input class="form-input" id="uikit-copy-value" readonly value="UI-KIT-DEMO-0042">
+    </div>
+    <div id="uikit-detail" hidden>
+        <p class="muted">{{ t("uiKitToggle", "展开明细") }}</p>
+    </div>
+    {{yield cardClose()}}
+
+    {{yield cardOpen(title=t("uiKitControls", "声明式微控件"))}}
+    <form class="stack" data-dirty-guard>
+        <label class="form-label" for="uikit-note">{{ t("uiKitDirty", "未保存改动守卫") }}</label>
+        <input class="form-input" id="uikit-note" name="note" value="">
+        <div class="form-row">
+            <label class="form-check"><input class="form-checkbox" type="checkbox" name="demo" value="1"> A</label>
+            <label class="form-check"><input class="form-checkbox" type="checkbox" name="demo" value="2"> B</label>
+            <strong data-check-count data-check-count-label="{{ t("uiKitChecked", "已选 {n} 项") }}" data-check-count-hide-zero></strong>
+        </div>
+    </form>
+    {{yield cardClose()}}
+
+    {{yield cardOpen(title=t("uiKitStream", "SSE 实时区"))}}
+    <div class="stack" data-sse-zone="{{.StreamURL}}" data-sse-event="progress" data-sse-state="connecting">
+        <div class="progress" data-sse-progress role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-bar" data-sse-progress-fill style="width:0%"></div>
+        </div>
+        <p class="muted" data-sse-progress-label>{{ t("uiKitStreamHint", "收到进度帧时更新百分比与标签。") }}</p>
+    </div>
+    {{yield cardClose()}}
+</div>
+
+{{yield modalOpen(id="uikit-modal", title=t("uiKitParts", "插槽部件"))}}
+<p class="muted">{{ t("uiKitPartsHint", "cardShell / tabsShell / modalShell") }}</p>
+{{yield modalFoot()}}
+<button type="button" class="btn" data-modal-close>{{ t("wbActionClose", "关闭") }}</button>
+{{yield modalClose()}}
+{{end}}
