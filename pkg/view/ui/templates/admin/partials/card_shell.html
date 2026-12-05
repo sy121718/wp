@@ -1,4 +1,4 @@
-{* admin/partials/card_shell.html — 卡片壳（标题 + 说明 + 内容槽）。
+{* admin/partials/card_shell.html — 卡片壳（标题 + 说明 + 内容槽 + 三段具名插槽）。
 
    后台一屏的层次是「页面底 + 卡片面 + 描边」，卡片是最小可视单元。本片段只提供
    结构，不提供业务：标题与说明都由调用点取好词再传入。
@@ -10,14 +10,25 @@
      {{yield cardClose()}}
 
    · title 为空时不渲染 header：只读卡片（例如整块图表）不需要空标题占位。
-   · 动作按钮不放这里：要「标题右侧动作」的页面自己在 cardOpen 后紧跟一行
-     .card-header 里的按钮组，或用 list_shell 的工具栏块。 *}
-{{block cardOpen(title="", hint="")}}<section class="card">{{if title != ""}}
-    <header class="card-header">
-        <h2 class="card-title">{{title}}</h2>{{if hint != ""}}
-        <p class="form-hint">{{hint}}</p>{{end}}
+
+   三段具名插槽（可选；旧参数不变，插槽只是既有 block 的内部多一个落点）：
+     header  → 页头里标题/说明之后的附加内容（口径、徽章），不是按钮区
+     actions → 页头最右侧的动作按钮区（标题存在时由 .card-header 的 space-between 靠右）
+     footer  → 卡片底部按钮区；只在真的收到 footer 时才输出 <footer>，没传就没有空壳
+
+   写插槽的调用点要注意顺序：插槽必须在目标 yield **之前**调用。
+     · header / actions → 写在 {{yield cardOpen(...)}} 之前
+     · footer           → 写在 {{yield cardClose()}} 之前（content 区里即可）
+   插槽内容是字符串：slot() 会转义；只有受信任的本站 HTML 才用 slotRaw()。 *}
+{{block cardOpen(title="", hint="")}}<section class="card">{{if title != "" || hasSlot("header") || hasSlot("actions")}}
+    <header class="card-header">{{if title != ""}}
+        <h2 class="card-title">{{title}}</h2>{{end}}{{if hint != ""}}
+        <p class="form-hint">{{hint}}</p>{{end}}{{if hasSlot("header")}}
+        <div class="action-row">{{yieldSlot("header")}}</div>{{end}}{{if hasSlot("actions")}}
+        <div class="action-row">{{yieldSlot("actions")}}</div>{{end}}
     </header>{{end}}
     <div class="card-body">{{end}}
 
-{{block cardClose()}}</div>
+{{block cardClose()}}</div>{{if hasSlot("footer")}}
+    <footer class="action-row">{{yieldSlot("footer")}}</footer>{{end}}
 </section>{{end}}

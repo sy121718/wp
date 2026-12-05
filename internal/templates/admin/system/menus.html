@@ -34,8 +34,10 @@
     </form>
     {{yield listFilterClose()}}
 
+    {* actions 插槽：标题行右侧的「新建菜单」。静态 href 原样，站点词条包 html()（slotRaw 不转义，
+       词条值运营可改）；不拼请求/数据字段。权限判定仍在模板里做，没权限就不写入插槽。 *}
+    {{if isset(.Buttons["menu.create"])}}{{slotRaw("actions", sprintf(`<a class="btn btn-sm btn-primary" href="/admin/menus/new">＋ %s</a>`, html(t("menuCreate", "新建菜单"))))}}{{end}}
     {{yield listCardOpen(title=sprintf("%s%s%s%s", t("menuHeading", "菜单管理"), t("menuCountPrefix", "（共 "), (isset(.Total) ? .Total : len(.Rows)), t("menuCountSuffix", "）")))}}
-        {{if isset(.Buttons["menu.create"])}}<a class="btn btn-sm btn-primary" href="/admin/menus/new">＋ {{t("menuCreate", "新建菜单")}}</a>{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 

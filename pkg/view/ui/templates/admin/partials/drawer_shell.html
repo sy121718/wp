@@ -1,4 +1,4 @@
-{* admin/partials/drawer_shell.html — 后台抽屉片段的标准表单结构。
+{* admin/partials/drawer_shell.html — 后台抽屉片段的标准表单结构（含头/脚插槽）。
 
    抽屉的「壳」只存在一份：admin/layout.html 的 aside[data-drawer] 提供标题栏、
    关闭按钮与宿主级错误区；标题由发起按钮的 data-drawer-title 声明，宽度由
@@ -19,6 +19,12 @@
 
    本地 <template id="tpl-x"> 抽屉同样把这两个 yield 放进模板里即可。
 
+   两段具名插槽（可选；既有参数与 block 语义不变，标题仍归 layout）：
+     header → 表单字段之前的上下文条（对象摘要、只读地址）；写在 {{yield drawerOpen(...)}} 之前
+     footer → 底栏动作区上方的一行说明/前置控件；写在 {{yield drawerClose(...)}} 之前
+              两段都落在根表单内部，因此插槽里的字段照常随表单提交。
+   插槽内容是字符串：slot() 会转义；受信任的本站 HTML 才用 slotRaw()。
+
    标准声明与 form_shell 同源：data-write + 唯一 hx-post + hx-target/hx-swap +
    hx-sync="this:drop" + hx-disable="findAll button:not(:disabled)"；
    成功后默认关闭抽屉（data-write-close="[data-drawer]"）并整页刷新（data-write-reload），
@@ -26,14 +32,16 @@
    CSRF 隐藏域由本片段统一渲染，页面不重复写。 *}
 {{import "csrf_field.html"}}
 
-{* drawerOpen：抽屉片段根表单 + 独立错误回显槽。 *}
+{* drawerOpen：抽屉片段根表单 + 独立错误回显槽 + 可选上下文条。 *}
 {{block drawerOpen(id, action, next="", reload=true, close="[data-drawer]", target="find [data-write-result]", swap="innerHTML")}}<form data-drawer-fragment data-write id="{{id}}" method="post" action="{{ safeURL((action)) }}" hx-post="{{action}}" hx-target="{{target}}" hx-swap="{{swap}}" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{if close != ""}} data-write-close="{{close}}"{{end}}{{if reload}} data-write-reload {{end}}{{if next != ""}} data-write-next="{{next}}"{{end}} class="form-stack">
     {{yield csrfField()}}
     <div data-write-result></div>
-    <p class="form-hint" data-write-status role="status" hidden></p>{{end}}
+    <p class="form-hint" data-write-status role="status" hidden></p>{{if hasSlot("header")}}
+    <div class="action-row">{{yieldSlot("header")}}</div>{{end}}{{end}}
 
-{* drawerClose：底栏动作区（取消 = 关闭抽屉）+ 关闭片段表单。 *}
-{{block drawerClose(saveLabel="", cancelLabel="", allowed=true)}}    <div class="form-actions">
+{* drawerClose：可选底栏说明 + 底栏动作区（取消 = 关闭抽屉）+ 关闭片段表单。 *}
+{{block drawerClose(saveLabel="", cancelLabel="", allowed=true)}}{{if hasSlot("footer")}}    <div class="action-row">{{yieldSlot("footer")}}</div>{{end}}
+    <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{cancelLabel}}</button>
         {{if allowed}}{{if saveLabel != ""}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{saveLabel}}</button>{{end}}{{end}}
     </div>

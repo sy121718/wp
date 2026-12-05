@@ -1,12 +1,20 @@
-{* admin/system/ui_kit.html — 开发用组件陈列页（T54-B）。
-   只演示模板契约与前端行为：插槽部件（cardShell / tabsShell / modalShell）、
+{* admin/system/ui_kit.html — 开发用组件陈列页（T54-B / T61-C）。
+   只演示模板契约与前端行为：插槽部件（cardShell / tabsShell / modalShell / listShell）、
+   多具名插槽（header / actions / toolbar / footer）、
    声明式微控件（toggle-target / copy / dirty-guard / check-count）、
    SSE 实时区（sse-zone + 同源的 /admin/dev/ui-kit/stream）。
-   本页不做任何写操作，也不读业务数据；文案按最小必要取词。 *}
+   本页不做任何写操作，也不读业务数据；文案按最小必要取词（不新增词条）。
+
+   多具名插槽有两个顺序约束（与各壳的头注释一致）：
+     · header / actions → 必须在对应 open 的 yield 之前调用；
+     · footer           → 必须在对应 close / foot 的 yield 之前调用。
+   插槽内容是字符串：slot() 会转义（纯文本走它），slotRaw() 只给受信任的本站 HTML；
+   slotRaw 里出现的站点词条必须再包一层 html()（词条 item_value 运营可改，裸透传就是 XSS 面）。 *}
 {{extends "../layout.html"}}
 {{import "../partials/card_shell.html"}}
 {{import "../partials/tabs_shell.html"}}
 {{import "../partials/modal_shell.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("uiKitTitle", "组件陈列") }}{{end}}
 {{block topbarTitle()}}{{ t("uiKitTitle", "组件陈列") }}{{end}}
 {{block body()}}
@@ -20,6 +28,11 @@
         </div>
     </header>
 
+    {* ===== 卡片壳三段插槽：header（标题之后）+ actions（标题行最右）+ footer（卡底）=====
+       actions / footer 里是写在本文件里的本站按钮标记（不含用户输入），故走 slotRaw；
+       标题仍走既有 title 参数，旧写法（下面两张卡）一字不改照样可用。 *}
+    {{slot("header", t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。"))}}
+    {{slotRaw("actions", sprintf(`<a class="btn btn-sm btn-ghost" href="%s">%s</a>`, "/admin/dev/ui-kit", html(t("uiKitParts", "插槽部件"))))}}
     {{yield cardOpen(title=t("uiKitParts", "插槽部件"), hint=t("uiKitPartsHint", "cardShell / tabsShell / modalShell"))}}
     {{yield tabsOpen(id="uikit-tabs")}}
     {{yield tabListOpen()}}
@@ -42,8 +55,35 @@
     <div id="uikit-detail" hidden>
         <p class="muted">{{ t("uiKitToggle", "展开明细") }}</p>
     </div>
+    {{slotRaw("footer", sprintf(`<button type="button" class="btn btn-sm" data-modal-open="uikit-modal">%s</button>`, html(t("uiKitModalOpen", "打开示例弹窗"))))}}
     {{yield cardClose()}}
 
+    {* ===== 列表壳三段插槽：actions（标题行最右）+ toolbar（统一工具栏左侧）+ footer（卡底）=====
+       引擎进 block 时认领并清空待领插槽，所以 toolbar 必须写在 listCardOpen 之后、
+       listCardTools 之前；写在 open 之前会被 open 吞掉。
+       表头与单元格只用 <code> 里的插槽名（标识符，不是文案），不新增词条。 *}
+    {{slotRaw("actions", sprintf(`<a class="btn btn-sm" href="%s">%s</a>`, "/admin/dev/ui-kit", html(t("uiKitTitle", "组件陈列"))))}}
+    {{yield listCardOpen(title=t("uiKitParts", "插槽部件"))}}
+    {{slotRaw("toolbar", sprintf(`<button type="button" class="list-tool-btn" data-toggle-target="#uikit-detail" aria-expanded="false">%s</button>`, html(t("uiKitToggle", "展开明细"))))}}
+    {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
+    <div class="table-wrap" tabindex="0">
+        <table class="data-table">
+            <thead>
+            <tr><th><code>slot</code></th><th><code>port</code></th></tr>
+            </thead>
+            <tbody>
+            <tr><td><code>header</code></td><td><code>card-header</code></td></tr>
+            <tr><td><code>actions</code></td><td><code>list-card-actions</code></td></tr>
+            <tr><td><code>toolbar</code></td><td><code>list-card-tools</code></td></tr>
+            <tr><td><code>footer</code></td><td><code>card-footer</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    {{slotRaw("footer", sprintf(`<span class="text-mute text-sm">%s</span>`, html(t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。"))))}}
+    {{yield listCardClose()}}
+
+    {* 旧写法（无插槽）：title / hint 参数语义未变，header 照常只在有标题时渲染。 *}
     {{yield cardOpen(title=t("uiKitControls", "声明式微控件"))}}
     <form class="stack" data-dirty-guard>
         <label class="form-label" for="uikit-note">{{ t("uiKitDirty", "未保存改动守卫") }}</label>
@@ -66,8 +106,11 @@
     {{yield cardClose()}}
 </div>
 
+{* 弹窗壳两段插槽：header 落在标题旁，footer 落在底栏按钮之前（都在 yield 之前写入）。 *}
+{{slot("header", t("uiKitPartsHint", "cardShell / tabsShell / modalShell"))}}
 {{yield modalOpen(id="uikit-modal", title=t("uiKitParts", "插槽部件"))}}
 <p class="muted">{{ t("uiKitPartsHint", "cardShell / tabsShell / modalShell") }}</p>
+{{slot("footer", t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。"))}}
 {{yield modalFoot()}}
 <button type="button" class="btn" data-modal-close>{{ t("wbActionClose", "关闭") }}</button>
 {{yield modalClose()}}

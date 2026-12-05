@@ -26,6 +26,13 @@
          {{ include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"]) }}
      {{ yield listCardClose() }}
 
+   三段具名插槽（可选；既有 block 与参数语义不变，插槽只是同一份壳里的多一个落点）：
+     actions → 标题右侧的页面动作区（新增 / 导出…）；写在 {{yield listCardOpen(...)}} 之前
+     toolbar → 统一工具栏左侧的额外工具项；写在 {{yield listCardTools()}} 之前
+     footer  → 列表卡底部按钮区；写在 {{yield listCardClose()}} 之前
+               没传 footer 就不输出 <footer>，列表卡底部与改造前逐字节同形。
+   插槽内容是字符串：slot() 会转义；受信任的本站 HTML 才用 slotRaw()。
+
    不做的事：不生成页面标题（顶栏已经有当前页名），不在卡里再写一遍说明文案。
    工具栏按钮的行为在 static/js/admin.ts 的列表视图段：切换列表/卡片、字段显示、
    刷新；未迁移到本骨架的老页面由同一段脚本就地补齐切换按钮。 *}
@@ -38,14 +45,15 @@
 {{block listFilterClose()}}</div>
 </section>{{end}}
 
-{* listCardOpen：列表卡外壳 + 标题行左半边。 *}
+{* listCardOpen：列表卡外壳 + 标题行左半边（右侧动作区里先落 actions 插槽）。 *}
 {{block listCardOpen(title)}}<section class="card list-card">
     <header class="card-header list-card-head">
         <h1 class="card-title">{{title}}</h1>
-        <div class="list-card-actions">{{end}}
+        <div class="list-card-actions">{{if hasSlot("actions")}}{{yieldSlot("actions")}}{{end}}{{end}}
 
-{* listCardTools：统一工具栏（视图切换 / 字段显示 / 刷新）。由脚本接管行为。 *}
-{{block listCardTools()}}<div class="list-card-tools">
+{* listCardTools：额外工具项（toolbar 插槽）+ 统一工具栏（视图切换 / 字段显示 / 刷新）。由脚本接管行为。 *}
+{{block listCardTools()}}{{if hasSlot("toolbar")}}<div class="action-row">{{yieldSlot("toolbar")}}</div>{{end}}
+    <div class="list-card-tools">
         <button type="button" class="list-tool-btn" data-list-view-toggle aria-label="{{ t("uiViewToggle", "切换视图") }}" title="{{ t("uiViewToggle", "切换视图") }}">{{ icon("layout-grid") }}<span class="list-tool-label">{{ t("uiViewCards", "卡片") }}</span></button>
         <button type="button" class="list-tool-btn" data-list-columns-toggle aria-label="{{ t("uiViewColumns", "字段显示") }}" title="{{ t("uiViewColumns", "字段显示") }}">{{ icon("columns-3-cog") }}</button>
         <button type="button" class="list-tool-btn" data-list-refresh aria-label="{{ t("uiViewRefresh", "刷新") }}" title="{{ t("uiViewRefresh", "刷新") }}">{{ icon("refresh-cw") }}</button>
@@ -55,5 +63,5 @@
 {{block listCardHeadClose()}}</div>
     </header>{{end}}
 
-{* listCardClose：关闭列表卡。 *}
-{{block listCardClose()}}</section>{{end}}
+{* listCardClose：可选底部按钮区 + 关闭列表卡。 *}
+{{block listCardClose()}}{{if hasSlot("footer")}}<footer class="action-row">{{yieldSlot("footer")}}</footer>{{end}}</section>{{end}}

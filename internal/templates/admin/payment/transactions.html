@@ -12,7 +12,12 @@
 {{yield listFilterClose()}}
 {{yield listCardOpen(title=t("payTx", "支付流水"))}}
 {{yield listCardTools()}}
-{{yield listCardHeadClose()}}<div class="table-wrap"><table class="data-table"><thead><tr><th>{{t("payOrder", "订单号")}}</th><th>{{t("payChannel", "通道")}}</th><th>{{t("payStatus", "状态")}}</th><th>{{t("payAmount", "金额")}}</th></tr></thead><tbody>{{range _, row := .Transactions}}<tr><td>{{row.OrderNo}}</td><td>{{row.ChannelCode}}</td><td>{{row.Kind}} {{row.Status}}</td><td>{{row.AmountMinor}} {{row.Currency}}</td></tr>{{end}}</tbody></table></div>{{if .Previous}}<button class="btn" type="submit" form="payment-filters" name="page" value="{{.Previous}}">{{t("payPrev", "上一页")}}</button>{{end}}
-{{if .Next}}<button class="btn" type="submit" form="payment-filters" name="page" value="{{.Next}}">{{t("payNext", "下一页")}}</button>{{end}}
+{{yield listCardHeadClose()}}<div class="table-wrap"><table class="data-table"><thead><tr><th>{{t("payOrder", "订单号")}}</th><th>{{t("payChannel", "通道")}}</th><th>{{t("payStatus", "状态")}}</th><th>{{t("payAmount", "金额")}}</th></tr></thead><tbody>{{range _, row := .Transactions}}<tr><td>{{row.OrderNo}}</td><td>{{row.ChannelCode}}</td><td>{{row.Kind}} {{row.Status}}</td><td>{{row.AmountMinor}} {{row.Currency}}</td></tr>{{end}}</tbody></table></div>
+{{prevBtn := ""}}{{nextBtn := ""}}
+{{if .Previous}}{{prevBtn = sprintf(`<button class="btn" type="submit" form="payment-filters" name="page" value="%s">%s</button>`, (.Previous), html(t("payPrev", "上一页")))}}{{end}}
+{{if .Next}}{{nextBtn = sprintf(`<button class="btn" type="submit" form="payment-filters" name="page" value="%s">%s</button>`, (.Next), html(t("payNext", "下一页")))}}{{end}}
+{* footer 插槽：卡底翻页按钮区。两个按钮都由本页现算再一次性交给 slotRaw，
+   没算出按钮就不写入插槽 —— 单页结果不会多出一个空 <footer>。 *}
+{{if prevBtn != "" || nextBtn != ""}}{{slotRaw("footer", sprintf(`%s%s`, prevBtn, nextBtn))}}{{end}}
 {{yield listCardClose()}}
 {{end}}

@@ -12,8 +12,11 @@
     <p class="stat-note">{{t("pgImpactNone", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。")}}</p>
     {{end}}
 
+    {* actions 插槽：标题行右侧的「页面列表」入口。静态 href 原样，站点词条必须包 html()：
+       slotRaw 不转义，而词条 item_value 是运营可在后台改的，裸透传就是存储型 XSS 面。
+       请求/数据字段一概不进插槽。 *}
+    {{slotRaw("actions", sprintf(`<a class="btn btn-sm btn-ghost" href="/admin/pages">%s</a>`, html(t("pgListListHead", "页面列表"))))}}
     {{yield listCardOpen(title=sprintf("%s（%s）", t("pgImpactHeading", "全站待重建"), .Total))}}
-        <a class="btn btn-sm btn-ghost" href="/admin/pages">{{t("pgListListHead", "页面列表")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgImpactHeading", "全站待重建")}}">

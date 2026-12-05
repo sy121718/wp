@@ -1,4 +1,4 @@
-{* admin/partials/modal_shell.html — 对话框壳（<dialog> + 头/体/脚三段）。
+{* admin/partials/modal_shell.html — 对话框壳（<dialog> + 头/体/脚三段 + 头脚插槽）。
 
    结构与 ui/modal.js 的契约一致（class wb-modal、data-modal、data-modal-close）：
    焦点陷阱、Esc 关闭、焦点回归都由控件负责，模板只管结构与文案。
@@ -16,17 +16,25 @@
    data-modal-auto-open；本片段不写任何脚本。
 
    · static=true → data-modal-static（点遮罩不关，危险操作/必填表单用）；
-   · nokeyboard=true → data-modal-nokeyboard（Esc 不关）。 *}
+   · nokeyboard=true → data-modal-nokeyboard（Esc 不关）。
+
+   两段具名插槽（可选；既有参数与三对 block 语义不变）：
+     header → 标题旁的附加内容（当前对象、状态徽章）；写在 {{yield modalOpen(...)}} 之前
+     footer → 底栏按钮区里、调用点自己的按钮之前（放左侧说明或前置动作）；
+              写在 {{yield modalFoot()}} 之前。没传就不占位，底栏始终只有调用点的按钮。
+   插槽内容是字符串：slot() 会转义；受信任的本站 HTML 才用 slotRaw()。 *}
 {{block modalOpen(id, title="", static=false, nokeyboard=false)}}<dialog class="wb-modal" id="{{id}}" data-modal{{if static}} data-modal-static{{end}}{{if nokeyboard}} data-modal-nokeyboard{{end}}>
     <div class="wb-modal-inner">
         <header class="wb-modal-head">
-            <strong>{{title}}</strong>
+            <strong>{{title}}</strong>{{if hasSlot("header")}}
+            <div class="action-row">{{yieldSlot("header")}}</div>{{end}}
             <button type="button" class="wb-modal-x" data-modal-close aria-label="{{t("wbActionClose", "关闭")}}">×</button>
         </header>
         <div class="wb-modal-body">{{end}}
 
 {{block modalFoot()}}</div>
-        <footer class="wb-modal-foot">{{end}}
+        <footer class="wb-modal-foot">{{if hasSlot("footer")}}
+            <div class="action-row">{{yieldSlot("footer")}}</div>{{end}}{{end}}
 
 {{block modalClose()}}</footer>
     </div>

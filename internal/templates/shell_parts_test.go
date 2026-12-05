@@ -105,3 +105,397 @@ func TestModalShellMatchesControlContract(t *testing.T) {
 		t.Errorf("关闭按钮缺少 aria-label，实际：%s", html)
 	}
 }
+
+// renderShellFiles 与 renderShell 相同，但额外键入若干模板文件并显式传渲染数据。
+// 引擎在**声明处**就会执行一次带必填参数的 block（eval.go 的 NodeBlock 分支），
+// 所以「带必填参数的递归组件」必须放进被 import 的文件里，与引擎自身测试同形。
+func renderShellFiles(t *testing.T, partialPath, caller string, ctx any, extra map[string]string) string {
+	t.Helper()
+	loader := jet.NewInMemLoader()
+	loader.Set("shell.html", layeredTemplateSource(t, partialPath))
+	loader.Set("caller.html", caller)
+	for name, body := range extra {
+		loader.Set(name, body)
+	}
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
+	InjectGlobalsForTest(set)
+
+	tmpl, err := set.GetTemplate("caller.html")
+	if err != nil {
+		t.Fatalf("取模板失败：%v", err)
+	}
+	var buf bytes.Buffer
+	if err := tmpl.Execute(&buf, jet.VarMap{}, ctx); err != nil {
+		t.Fatalf("渲染失败：%v", err)
+	}
+	return buf.String()
+}
+
+// 下面一组测试守 T61-C 增补的具名插槽消费口：header / actions / toolbar / footer
+// 落在既有 block 内部，旧参数与默认内容槽语义不变。
+//
+// 引擎语义（pkg/view/engine/eval.go 的 executeYieldBlock + prevSlots）：进入某个 block 时
+// 它认领当前全部待领插槽、退出后恢复父级，未被该 block 消费的插槽随之丢弃。
+// 因此插槽必须写在**消费它的那个 yield 紧邻之前**，中间不能夹别的 block。
+
+func TestCardShellSlotsComposeHeaderActionsFooter(t *testing.T) {
+	caller := `{{import "shell.html"}}` +
+		`{{slot("header", "<b>转义检查</b>")}}` +
+		`{{slotRaw("actions", "<a class=\"btn btn-sm\" href=\"/x\">动作</a>")}}` +
+		`{{yield cardOpen(title="概览")}}<p>内容</p>` +
+		`{{slotRaw("footer", "<button type=\"button\" class=\"btn\">页脚动作</button>")}}` +
+		`{{yield cardClose()}}`
+	html := renderShell(t, "admin/partials/card_shell.html", caller)
+	assertContainsAll(t, "card_shell 插槽", html, []string{
+		`<h2 class="card-title">概览</h2>`,
+		`<div class="action-row">&lt;b&gt;转义检查&lt;/b&gt;</div>`,
+		`<a class="btn btn-sm" href="/x">动作</a>`,
+		`<p>内容</p>`,
+		`<footer class="action-row"><button type="button" class="btn">页脚动作</button></footer>`,
+		`</section>`,
+	})
+	// slot() 必须转义，slotRaw() 必须原样透传：两条路不能混。
+	if strings.Contains(html, `<b>转义检查</b>`) {
+		t.Errorf("slot() 未转义，实际：%s", html)
+	}
+	header := strings.Index(html, `转义检查`)
+	actions := strings.Index(html, `href="/x"`)
+	body := strings.Index(html, `<div class="card-body">`)
+	footer := strings.Index(html, `<footer class="action-row">`)
+	if !(header < actions && actions < body && body < footer) {
+		t.Errorf("插槽落点顺序不对（header=%d actions=%d body=%d footer=%d）：%s", header, actions, body, footer, html)
+	}
+}
+
+func TestCardShellWithoutSlotsAddsNoEmptyContainer(t *testing.T) {
+	html := renderShell(t, "admin/partials/card_shell.html", `{{import "shell.html"}}{{yield cardOpen(title="概览")}}<p>内容</p>{{yield cardClose()}}`)
+	for _, forbidden := range []string{`action-row`, `<footer`} {
+		if strings.Contains(html, forbidden) {
+			t.Errorf("未传插槽时不应输出 %s，实际：%s", forbidden, html)
+		}
+	}
+	if !strings.Contains(html, `<header class="card-header">`) {
+		t.Errorf("有标题时既有 header 不该消失，实际：%s", html)
+	}
+	t.Logf("无插槽渲染产物：%s", html)
+}
+
+func TestListShellSlotsComposeActionsToolbarFooter(t *testing.T) {
+	caller := `{{import "shell.html"}}` +
+		`{{slotRaw("actions", "<a class=\"btn btn-sm\" href=\"/new\">新建</a>")}}` +
+		`{{yield listCardOpen(title="列表")}}` +
+		`{{slotRaw("toolbar", "<button type=\"button\" class=\"list-tool-btn\">导出</button>")}}` +
+		`{{yield listCardTools()}}` +
+		`{{yield listCardHeadClose()}}` +
+		`<div class="table-wrap"></div>` +
+		`{{slotRaw("footer", "<button type=\"button\" class=\"btn\">移除选中</button>")}}` +
+		`{{yield listCardClose()}}`
+	html := renderShell(t, "admin/partials/list_shell.html", caller)
+	assertContainsAll(t, "list_shell 插槽", html, []string{
+		`<div class="list-card-actions"><a class="btn btn-sm" href="/new">新建</a>`,
+		`<div class="action-row"><button type="button" class="list-tool-btn">导出</button></div>`,
+		`<div class="list-card-tools">`,
+		`<footer class="action-row"><button type="button" class="btn">移除选中</button></footer>`,
+	})
+	head := strings.Index(html, `<header class="card-header list-card-head">`)
+	actions := strings.Index(html, `href="/new"`)
+	toolbar := strings.Index(html, `>导出<`)
+	tools := strings.Index(html, `<div class="list-card-tools">`)
+	footer := strings.Index(html, `<footer class="action-row">`)
+	if !(head < actions && actions < toolbar && toolbar < tools && tools < footer) {
+		t.Errorf("插槽落点顺序不对（head=%d actions=%d toolbar=%d tools=%d footer=%d）：%s", head, actions, toolbar, tools, footer, html)
+	}
+}
+
+func TestListShellWithoutSlotsAddsNoEmptyContainer(t *testing.T) {
+	caller := `{{import "shell.html"}}{{yield listCardOpen(title="列表")}}{{yield listCardTools()}}` +
+		`{{yield listCardHeadClose()}}<div class="table-wrap"></div>{{yield listCardClose()}}`
+	html := renderShell(t, "admin/partials/list_shell.html", caller)
+	for _, forbidden := range []string{`class="action-row"`, `<footer`} {
+		if strings.Contains(html, forbidden) {
+			t.Errorf("未传插槽时不应输出 %s，实际：%s", forbidden, html)
+		}
+	}
+	// 空的动作区容器是既有形状（脚本往这里挂按钮），不属于本次新增的空壳。
+	if !strings.Contains(html, `<div class="list-card-actions">`) {
+		t.Errorf("既有动作区容器不该消失，实际：%s", html)
+	}
+	t.Logf("无插槽渲染产物：%s", html)
+}
+
+func TestModalShellSlotsComposeHeaderFooter(t *testing.T) {
+	caller := `{{import "shell.html"}}` +
+		`{{slot("header", "分类说明")}}` +
+		`{{yield modalOpen(id="ml-cat", title="新建分类")}}<p>表单</p>` +
+		`{{slotRaw("footer", "<span class=\"form-hint\">页脚说明</span>")}}` +
+		`{{yield modalFoot()}}<button type="submit">保存</button>{{yield modalClose()}}`
+	html := renderShell(t, "admin/partials/modal_shell.html", caller)
+	assertContainsAll(t, "modal_shell 插槽", html, []string{
+		`<header class="wb-modal-head">`,
+		`<strong>新建分类</strong>`,
+		`<div class="action-row">分类说明</div>`,
+		`<footer class="wb-modal-foot">`,
+		`<span class="form-hint">页脚说明</span>`,
+		`<button type="submit">保存</button>`,
+	})
+	head := strings.Index(html, `<header class="wb-modal-head">`)
+	header := strings.Index(html, `分类说明`)
+	foot := strings.Index(html, `<footer class="wb-modal-foot">`)
+	slotFoot := strings.Index(html, `<span class="form-hint">页脚说明</span>`)
+	save := strings.Index(html, `<button type="submit">保存</button>`)
+	if !(head < header && foot < slotFoot && slotFoot < save) {
+		t.Errorf("插槽落点顺序不对（head=%d header=%d foot=%d slotFoot=%d save=%d）：%s", head, header, foot, slotFoot, save, html)
+	}
+}
+
+func TestModalShellWithoutSlotsAddsNoEmptyContainer(t *testing.T) {
+	caller := `{{import "shell.html"}}{{yield modalOpen(id="ml-cat", title="新建分类")}}<p>表单</p>` +
+		`{{yield modalFoot()}}<button type="submit">保存</button>{{yield modalClose()}}`
+	html := renderShell(t, "admin/partials/modal_shell.html", caller)
+	if strings.Contains(html, `class="action-row"`) {
+		t.Errorf("未传插槽时不应输出空插槽容器，实际：%s", html)
+	}
+}
+
+func TestDrawerShellSlotsComposeHeaderFooter(t *testing.T) {
+	page := `{{import "partials/drawer_shell.html"}}` +
+		`{{slot("header", "对象摘要")}}` +
+		`{{yield drawerOpen(id="payment-channel-form", action="/admin/payments/settings/save")}}` +
+		`<label>通道<input name="title"></label>` +
+		`{{slotRaw("footer", "<label>Webhook<input readonly value=\"/x\"></label>")}}` +
+		`{{yield drawerClose(saveLabel="保存", cancelLabel="取消")}}`
+	html := shellProbeSet(t, page).render(t, map[string]any{"csrf_token": "tok-3"})
+	assertContainsAll(t, "drawer_shell 插槽", html, []string{
+		`<div data-write-result></div>`,
+		`<div class="action-row">对象摘要</div>`,
+		`<label>Webhook<input readonly value="/x"></label>`,
+		`<div class="form-actions">`,
+		`name="csrf_token" value="tok-3"`,
+		`</form>`,
+	})
+	errSlot := strings.Index(html, `<div data-write-result></div>`)
+	header := strings.Index(html, `<div class="action-row">对象摘要</div>`)
+	field := strings.Index(html, `<label>通道<input name="title"></label>`)
+	slotFoot := strings.Index(html, `<label>Webhook<input readonly value="/x"></label>`)
+	actions := strings.Index(html, `<div class="form-actions">`)
+	closeIdx := strings.LastIndex(html, `</form>`)
+	if !(errSlot < header && header < field && field < slotFoot && slotFoot < actions && actions < closeIdx) {
+		t.Errorf("插槽落点顺序不对（err=%d header=%d field=%d slotFoot=%d actions=%d close=%d）：%s",
+			errSlot, header, field, slotFoot, actions, closeIdx, html)
+	}
+}
+
+func TestDrawerShellWithoutSlotsAddsNoEmptyContainer(t *testing.T) {
+	page := `{{import "partials/drawer_shell.html"}}` +
+		`{{yield drawerOpen(id="payment-channel-form", action="/admin/payments/settings/save")}}` +
+		`<label>通道<input name="title"></label>` +
+		`{{yield drawerClose(saveLabel="保存", cancelLabel="取消")}}`
+	html := shellProbeSet(t, page).render(t, map[string]any{"csrf_token": "tok-4"})
+	if strings.Contains(html, `class="action-row"`) {
+		t.Errorf("未传插槽时不应输出空插槽容器，实际：%s", html)
+	}
+	if !strings.HasPrefix(strings.TrimSpace(html), "<form data-drawer-fragment") {
+		t.Errorf("根表单契约丢了，实际：%s", html)
+	}
+}
+
+// 嵌套：子卡进入时认领自己的插槽，退出后恢复父级待领插槽，
+// 所以子卡拿不到父插槽，父插槽也不会被子卡截走。
+func TestShellSlotsDoNotLeakAcrossNestedBlocks(t *testing.T) {
+	caller := `{{import "shell.html"}}` +
+		`{{slot("header", "父页头")}}` +
+		`{{yield cardOpen(title="父")}}` +
+		`{{slot("header", "子页头")}}` +
+		`{{yield cardOpen(title="子")}}子内容` +
+		`{{slot("footer", "子页脚")}}` +
+		`{{yield cardClose()}}` +
+		`父内容` +
+		`{{slot("footer", "父页脚")}}` +
+		`{{yield cardClose()}}`
+	html := renderShell(t, "admin/partials/card_shell.html", caller)
+	for _, name := range []string{"父页头", "子页头", "父页脚", "子页脚"} {
+		if got := strings.Count(html, name); got != 1 {
+			t.Errorf("%s 出现 %d 次，应为 1", name, got)
+		}
+	}
+	childStart := strings.Index(html, `<h2 class="card-title">子</h2>`)
+	childEnd := strings.Index(html, `父内容`)
+	if childStart < 0 || childEnd < 0 || childEnd < childStart {
+		t.Fatalf("子卡区间缺失：%s", html)
+	}
+	if seg := html[childStart:childEnd]; strings.Contains(seg, "父页脚") || strings.Contains(seg, "父页头") {
+		t.Errorf("父插槽串进了子卡：%s", seg)
+	}
+	if strings.Index(html, "子页脚") > strings.Index(html, "父页脚") {
+		t.Errorf("子卡应整体在父卡页脚之前：%s", html)
+	}
+}
+
+type slotTreeNode struct {
+	Title    string
+	Children []slotTreeNode
+}
+
+// 真递归：每层 card 各自认领本层 header，三层互不串槽。
+func TestShellSlotsIsolateAcrossRecursiveBlocks(t *testing.T) {
+	comps := `{{import "shell.html"}}` +
+		`{{block tree(n)}}` +
+		`{{slot("header", sprintf("头-%s", n.Title))}}` +
+		`{{yield cardOpen(title=n.Title)}}` +
+		`{{range _, c := n.Children}}{{yield tree(n=c)}}{{end}}` +
+		`{{yield cardClose()}}` +
+		`{{end}}`
+	caller := `{{import "comps.html"}}{{yield tree(n=.Root)}}`
+	ctx := map[string]any{"Root": slotTreeNode{Title: "R", Children: []slotTreeNode{
+		{Title: "C1"}, {Title: "C2"},
+	}}}
+	html := renderShellFiles(t, "admin/partials/card_shell.html", caller, ctx, map[string]string{"comps.html": comps})
+	if got := strings.Count(html, "头-"); got != 3 {
+		t.Errorf("应出现 3 个层头，实际 %d：%s", got, html)
+	}
+	order := []string{
+		`<h2 class="card-title">R</h2>`, "头-R",
+		`<h2 class="card-title">C1</h2>`, "头-C1",
+		`<h2 class="card-title">C2</h2>`, "头-C2",
+	}
+	prev := -1
+	for _, token := range order {
+		idx := strings.Index(html, token)
+		if idx < 0 {
+			t.Fatalf("缺少 %s：%s", token, html)
+		}
+		if idx < prev {
+			t.Errorf("递归层顺序不对，%s 出现在前一项之前：%s", token, html)
+			break
+		}
+		prev = idx
+	}
+}
+
+// ui-kit 陈列页是四个壳的活文档，它的示范调用点必须真能渲染出插槽产物：
+// 引擎在 block 入口认领待领插槽，写错位置的插槽会被静默吞掉，只有渲染断言能发现。
+func TestUIKitPageRendersSlotDemos(t *testing.T) {
+	set := newAdminTitleSet(t)
+	data := adminTitleData(TranslateFunc("zh-CN"), "zh-CN")
+	data["StreamURL"] = "/admin/dev/ui-kit/stream"
+	out, err := render(t, set, "admin/system/ui_kit", data)
+	if err != nil {
+		t.Fatalf("ui-kit 渲染失败：%v", err)
+	}
+	assertContainsAll(t, "ui-kit 插槽示范", out, []string{
+		// cardShell：actions 落在标题行内，footer 落在卡底
+		`<div class="action-row"><a class="btn btn-sm btn-ghost" href="/admin/dev/ui-kit">`,
+		`<footer class="action-row"><button type="button" class="btn btn-sm" data-modal-open="uikit-modal">`,
+		// listShell：actions 落在动作区，toolbar 落在统一工具栏之前，footer 落在卡底
+		`<div class="list-card-actions"><a class="btn btn-sm" href="/admin/dev/ui-kit">`,
+		`<div class="action-row"><button type="button" class="list-tool-btn" data-toggle-target="#uikit-detail"`,
+		`<footer class="action-row"><span class="text-mute text-sm">开发环境专用`,
+		// modalShell：header 落在标题旁，footer 落在底栏按钮之前
+		`<strong>插槽部件</strong>`,
+		`<div class="action-row">cardShell / tabsShell / modalShell</div>`,
+		`<div class="action-row">开发环境专用`,
+	})
+	// toolbar 插槽必须真的在统一工具栏之前：写错到 listCardOpen 之前会被它吞掉。
+	toolbar := strings.Index(out, `class="list-tool-btn" data-toggle-target="#uikit-detail"`)
+	tools := strings.Index(out, `<div class="list-card-tools">`)
+	if toolbar < 0 || tools < 0 || toolbar > tools {
+		t.Errorf("listShell toolbar 插槽落点不对（toolbar=%d tools=%d）", toolbar, tools)
+	}
+	if strings.Contains(out, "{{") {
+		t.Errorf("模板残留未解析的表达式")
+	}
+}
+
+// 本次改动的页面必须真能被引擎解析：门禁脚本只看标签，不看 Jet 表达式。
+func TestSlotMigratedPagesParse(t *testing.T) {
+	set := newAdminTitleSet(t)
+	for _, name := range []string{
+		"admin/page/pages_stale",
+		"admin/system/menus",
+		"admin/payment/transactions",
+		"admin/system/ui_kit",
+	} {
+		if _, err := set.GetTemplate(name); err != nil {
+			t.Errorf("%s 解析失败：%v", name, err)
+		}
+	}
+}
+
+// 卡底翻页按钮区是「页内现算再交给插槽」的样板：数字必须按整型格式化，
+// 且没有翻页时不得多出一个空 <footer>。
+func TestTransactionsFooterSlotCarriesPagerButtons(t *testing.T) {
+	set := newAdminTitleSet(t)
+	data := adminTitleData(TranslateFunc("zh-CN"), "zh-CN")
+	data["Projects"] = []map[string]any{{"ID": "p1", "Name": "官网"}}
+	data["Transactions"] = []map[string]any{{
+		"OrderNo": "A-1", "ChannelCode": "wechat", "Kind": "payment", "Status": "paid",
+		"AmountMinor": "1999", "Currency": "CNY",
+	}}
+	data["Query"] = map[string]any{"ProjectID": "p1", "OrderNo": "", "Code": "", "Status": ""}
+	data["Previous"], data["Next"] = 2, 4
+
+	out, err := render(t, set, "admin/payment/transactions", data)
+	if err != nil {
+		t.Fatalf("支付流水页渲染失败：%v", err)
+	}
+	assertContainsAll(t, "transactions footer 插槽", out, []string{
+		`<footer class="action-row"><button class="btn" type="submit" form="payment-filters" name="page" value="2">`,
+		`name="page" value="4">`,
+		`上一页`,
+		`下一页`,
+	})
+	if strings.Contains(out, "%!") {
+		t.Errorf("页码格式化出错（出现 %%! 占位）：%s", out)
+	}
+
+	first := adminTitleData(TranslateFunc("zh-CN"), "zh-CN")
+	first["Projects"] = data["Projects"]
+	first["Transactions"] = data["Transactions"]
+	first["Query"] = data["Query"]
+	first["Previous"], first["Next"] = 0, 0
+	out, err = render(t, set, "admin/payment/transactions", first)
+	if err != nil {
+		t.Fatalf("单页结果渲染失败：%v", err)
+	}
+	if strings.Contains(out, `<footer class="action-row">`) {
+		t.Errorf("无翻页时不该输出空卡底：%s", out)
+	}
+}
+
+// slotRaw 不转义，而站点词条的 item_value 运营可在后台改：词条必须再包一层 html()。
+// 用真实页面 + 恶意词条值验一遍，避免「模板写对了、词条能逃逸」。
+func TestSlotRawDictionaryTextIsEscaped(t *testing.T) {
+	set := newAdminTitleSet(t)
+	evil := func(key, fallback string) string {
+		if key == "pgListListHead" {
+			return `</a><script>alert(1)</script>`
+		}
+		return TranslateFunc("zh-CN")(key, fallback)
+	}
+	data := adminTitleData(evil, "zh-CN")
+	data["Available"] = true
+	data["Total"] = 0
+	data["Rows"] = []map[string]any{}
+	data["Truncated"] = false
+	data["Limit"] = 0
+
+	out, err := render(t, set, "admin/page/pages_stale", data)
+	if err != nil {
+		t.Fatalf("待重建清单页渲染失败：%v", err)
+	}
+	// 静态骨架照常输出，词条被转义成文本。
+	assertContainsAll(t, "slotRaw 词条转义", out, []string{
+		`<a class="btn btn-sm btn-ghost" href="/admin/pages">`,
+		`&lt;/a&gt;&lt;script&gt;alert(1)&lt;/script&gt;`,
+	})
+	if strings.Contains(out, `<script>alert(1)`) {
+		t.Errorf("词条未包 html()：slotRaw 里出现了可执行标记：%s", out)
+	}
+	if i := strings.Index(out, `<div class="list-card-actions">`); i >= 0 {
+		seg := out[i:]
+		if j := strings.Index(seg, "</div>"); j > 0 {
+			t.Logf("动作区实际产物：%s", seg[:j+6])
+		}
+	}
+}
