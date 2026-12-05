@@ -38,6 +38,7 @@ func main() {
 	allow := flag.String("allow", "", "忽略的模板函数名（逗号分隔；用于已知待修缺陷，慎用）")
 	langDir := flag.String("lang-dir", "public/lang", "词条默认源目录（空串关闭缺词对账）")
 	verbose := flag.Bool("v", false, "打印检查通过的文件数")
+	urlOnly := flag.Bool("url-only", false, "只检查动态 URL 属性（供跨模板根的独立硬门禁使用）")
 	pageFields := flag.Bool("page-fields", true, "校验页面模板字段与控制器 DTO 的对应关系（需要 go/types，较慢）")
 	flag.Parse()
 
@@ -50,6 +51,29 @@ func main() {
 		allowed[name] = struct{}{}
 	}
 	roots := append([]string{*root}, splitExts(*shared)...)
+	if *urlOnly {
+		files, err := collectTemplates(*dir, splitExts(*exts))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "jetcheck:", err)
+			os.Exit(2)
+		}
+		count := 0
+		for _, file := range files {
+			content, err := os.ReadFile(file)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "jetcheck:", err)
+				os.Exit(2)
+			}
+			for _, issue := range checkURLAttributes(file, stripJetComments(string(content))) {
+				fmt.Println(issue)
+				count++
+			}
+		}
+		if count > 0 {
+			os.Exit(1)
+		}
+		return
+	}
 	dictionaries, err := loadDictionaries(*langDir)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "jetcheck:", err)
@@ -60,12 +84,16 @@ func main() {
 		fmt.Fprintln(os.Stderr, "jetcheck:", err)
 		os.Exit(2)
 	}
+	if *pageFields {
+		fields, fieldErr := reportPageFields(defaultPageCheckOptions(roots, *verbose))
+		if fieldErr != nil {
+			fmt.Fprintln(os.Stderr, "jetcheck: 页面字段检查失败：", fieldErr)
+			os.Exit(2)
+		}
+		issues = append(issues, fields...)
+	}
 	for _, issue := range issues {
 		fmt.Println(issue)
-	}
-	// 页面字段校验是独立检查器：结果只打印，不进入 issues，也不改变退出码语义。
-	if *pageFields {
-		reportPageFields(defaultPageCheckOptions(roots, *verbose))
 	}
 	if len(issues) > 0 {
 		fmt.Fprintf(os.Stderr, "jetcheck: %d 个问题（检查 %d 个模板）\n", len(issues), checked)
@@ -128,6 +156,7 @@ func run(dir string, roots []string, shared []string, exts []string, allowed map
 		}
 		// 注释里的用法示例不算引用与调用：剥离时保留行号。
 		code := stripJetComments(string(content))
+		issues = append(issues, checkURLAttributes(rel, code)...)
 		issues = append(issues, checkReferences(rel, code, roots)...)
 		issues = append(issues, checkShortTags(rel, code, funcs, allowed)...)
 		issues = append(issues, checkTranslations(rel, code, dicts)...)

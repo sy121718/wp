@@ -80,7 +80,7 @@ func defaultPageCheckOptions(roots []string, verbose bool) pageCheckOptions {
 	}
 }
 
-// pageFieldReport 是覆盖率统计与告警清单。告警只打印，不参与退出码。
+// pageFieldReport 是覆盖率统计与字段问题清单。已确认的字段问题参与退出码。
 type pageFieldReport struct {
 	CallSites       int // 命中的渲染调用点总数
 	MappedTemplates int // 成功建立「模板 → data 类型」映射的模板数
@@ -778,6 +778,66 @@ func walkTemplateNode(node jet.Node, scope dotState, refs, orphans *[]fieldRef) 
 		for _, expr := range n.Exprs {
 			walkTemplateNode(expr, scope, refs, orphans)
 		}
+	case *jet.CallExprNode:
+		if n == nil {
+			return
+		}
+		walkTemplateNode(n.BaseExpr, scope, refs, orphans)
+		for _, expr := range n.Exprs {
+			walkTemplateNode(expr, scope, refs, orphans)
+		}
+	case *jet.TernaryExprNode:
+		if n != nil {
+			walkTemplateNode(n.Boolean, scope, refs, orphans)
+			walkTemplateNode(n.Left, scope, refs, orphans)
+			walkTemplateNode(n.Right, scope, refs, orphans)
+		}
+	case *jet.ComparativeExprNode:
+		if n != nil {
+			walkTemplateNode(n.Left, scope, refs, orphans)
+			walkTemplateNode(n.Right, scope, refs, orphans)
+		}
+	case *jet.AdditiveExprNode:
+		if n != nil {
+			walkTemplateNode(n.Left, scope, refs, orphans)
+			walkTemplateNode(n.Right, scope, refs, orphans)
+		}
+	case *jet.MultiplicativeExprNode:
+		if n != nil {
+			walkTemplateNode(n.Left, scope, refs, orphans)
+			walkTemplateNode(n.Right, scope, refs, orphans)
+		}
+	case *jet.LogicalExprNode:
+		if n != nil {
+			walkTemplateNode(n.Left, scope, refs, orphans)
+			walkTemplateNode(n.Right, scope, refs, orphans)
+		}
+	case *jet.NumericComparativeExprNode:
+		if n != nil {
+			walkTemplateNode(n.Left, scope, refs, orphans)
+			walkTemplateNode(n.Right, scope, refs, orphans)
+		}
+	case *jet.NotExprNode:
+		if n != nil {
+			walkTemplateNode(n.Expr, scope, refs, orphans)
+		}
+	case *jet.CoalesceNode:
+		if n != nil {
+			for _, expr := range n.Operands {
+				walkTemplateNode(expr, scope, refs, orphans)
+			}
+		}
+	case *jet.IndexExprNode:
+		if n != nil {
+			walkTemplateNode(n.Base, scope, refs, orphans)
+			walkTemplateNode(n.Index, scope, refs, orphans)
+		}
+	case *jet.SliceExprNode:
+		if n != nil {
+			walkTemplateNode(n.Base, scope, refs, orphans)
+			walkTemplateNode(n.Index, scope, refs, orphans)
+			walkTemplateNode(n.EndIndex, scope, refs, orphans)
+		}
 	case *jet.FieldNode:
 		if n == nil || len(n.Ident) == 0 || n.Ident[0] == "" {
 			return
@@ -917,19 +977,11 @@ func relTemplatePath(root, path string) string {
 	return filepath.ToSlash(rel)
 }
 
-// reportPageFields 打印覆盖率统计与告警清单。
-//
-// 告警只打印、不进入退出码：本轮是新检查器，误报率尚未压到可以阻塞构建的水平，
-// 阻塞会让所有人都被迫加豁免。统计行进 stderr（与既有汇总一致），提五行进 stdout
-// 便于 grep。
-func reportPageFields(opt pageCheckOptions) {
+// reportPageFields 打印覆盖率，返回参与阻断的字段问题及检查器错误。
+func reportPageFields(opt pageCheckOptions) ([]string, error) {
 	report, err := checkPageFields(opt)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "jetcheck: 页面字段校验跳过：%v\n", err)
-		return
-	}
-	for _, warning := range report.Warnings {
-		fmt.Println(warning)
+		return nil, err
 	}
 	if opt.Verbose {
 		for _, degraded := range report.Degraded {
@@ -948,4 +1000,5 @@ func reportPageFields(opt pageCheckOptions) {
 			"%d 个模板解析失败未校验，告警 %d 条\n",
 		report.CallSites, report.MappedTemplates, report.Conflicts, report.Unreliable,
 		report.UncoveredCalls, report.CheckedFields, report.SkippedFields, report.ParseSkipped, len(report.Warnings))
+	return report.Warnings, nil
 }

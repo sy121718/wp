@@ -103,6 +103,25 @@ func TestCheckPageFieldsFlagsMissingField(t *testing.T) {
 	}
 }
 
+func TestReportPageFieldsReturnsBlockingIssues(t *testing.T) {
+	dir, roots := writeFixtureModule(t, map[string]string{
+		"orders.html": "{{ .MissingField }}",
+	})
+	issues, err := reportPageFields(fixtureOptions(dir, roots))
+	if err != nil || len(issues) != 1 || !strings.Contains(issues[0], "MissingField") {
+		t.Fatalf("字段缺失必须进入阻断清单：issues=%v err=%v", issues, err)
+	}
+}
+
+func TestReportPageFieldsReturnsLoadFailure(t *testing.T) {
+	dir, roots := writeFixtureModule(t, nil)
+	opt := fixtureOptions(dir, roots)
+	opt.Patterns = []string{"./missing"}
+	if _, err := reportPageFields(opt); err == nil {
+		t.Fatal("类型加载失败必须向上传递")
+	}
+}
+
 // TestCheckPageFieldsHonoursViewTag 覆盖 view tag 改名：模板键是 basePath，
 // 字段名是 BasePath，两者必须都能命中（MapOf 用 tag 覆盖键名）。
 func TestCheckPageFieldsHonoursViewTag(t *testing.T) {
@@ -289,5 +308,24 @@ func TestCheckPageFieldsDegradesUninferableRangeElement(t *testing.T) {
 	}
 	if report.CheckedFields != 2 {
 		t.Fatalf("两个 range 表达式应计 2 处校验，实际 %d", report.CheckedFields)
+	}
+}
+
+func TestCheckPageFieldsWalksNestedURLExpressions(t *testing.T) {
+	dir, roots := writeFixtureModule(t, map[string]string{
+		"orders.html": `{{ safeURL(sprintf("/%s", (.MissingInCall))) }}
+{{ safeURL(.BasePath == "" ? .MissingInBranch : .BasePath) }}`,
+	})
+	report, err := checkPageFields(fixtureOptions(dir, roots))
+	if err != nil {
+		t.Fatalf("检查失败: %v", err)
+	}
+	if len(report.Warnings) != 2 || report.CheckedFields != 4 {
+		t.Fatalf("嵌套调用与条件实参必须参与校验：%+v", report)
+	}
+	for _, field := range []string{"MissingInCall", "MissingInBranch"} {
+		if !strings.Contains(strings.Join(report.Warnings, "\n"), field) {
+			t.Fatalf("缺少字段告警 %s：%v", field, report.Warnings)
+		}
 	}
 }
