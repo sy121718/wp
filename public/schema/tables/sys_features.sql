@@ -16,6 +16,14 @@ CREATE TABLE public.sys_features (
     update_time timestamp with time zone DEFAULT now() NOT NULL
 );
 
+-- 工程隔离：project_id 是 varchar 哨兵列，'' 表示 global 作用域（见 pkg/feature 的 load/Records）：
+-- 全局开关对所有工程可见，project/project_user 作用域的行只在所属工程可见。
+ALTER TABLE ONLY public.sys_features FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE public.sys_features ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON public.sys_features USING (((project_id = ''::text) OR (project_id = current_setting('app.project_id'::text, true)))) WITH CHECK (((project_id = ''::text) OR (project_id = current_setting('app.project_id'::text, true))));
+
 -- @phase constr
 ALTER TABLE ONLY public.sys_features
     ADD CONSTRAINT pk_sys_features PRIMARY KEY (id);

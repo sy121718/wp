@@ -13,6 +13,13 @@ CREATE TABLE public.inventory_sku_daily_out (
     CONSTRAINT ck_inventory_sku_daily_out_qty CHECK ((out_quantity >= 0))
 );
 
+-- 工程隔离：夜间汇总任务按工程写入，project_id NOT NULL，用严格谓词。
+ALTER TABLE ONLY public.inventory_sku_daily_out FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE public.inventory_sku_daily_out ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON public.inventory_sku_daily_out USING ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)) WITH CHECK ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid));
+
 -- @phase constr
 ALTER TABLE ONLY public.inventory_sku_daily_out
     ADD CONSTRAINT inventory_sku_daily_out_pkey PRIMARY KEY (id);

@@ -34,6 +34,14 @@ ALTER SEQUENCE public.currency_rates_id_seq OWNED BY public.currency_rates.id;
 
 ALTER TABLE ONLY public.currency_rates ALTER COLUMN id SET DEFAULT nextval('public.currency_rates_id_seq'::regclass);
 
+-- 工程隔离：project_id 可空，NULL 表示全站共享汇率（见列注释）；
+-- 用「全局行逃生」谓词，只把将来按工程落地的汇率行锁进本工程（同 inventory_change_reasons.sql:36 写法）。
+ALTER TABLE ONLY public.currency_rates FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE public.currency_rates ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON public.currency_rates USING (((project_id IS NULL) OR (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid))) WITH CHECK (((project_id IS NULL) OR (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)));
+
 -- @phase constr
 ALTER TABLE ONLY public.currency_rates
     ADD CONSTRAINT currency_rates_pkey PRIMARY KEY (id);

@@ -31,6 +31,13 @@ CREATE TABLE public.inventory_purchase_payments (
 
 CREATE TRIGGER trg_purchase_payments_freeze_guard BEFORE UPDATE OR DELETE ON public.inventory_purchase_payments FOR EACH ROW EXECUTE FUNCTION public.doc_freeze_guard('purchase_payment');
 
+-- 工程隔离：project_id NOT NULL，无全局行，用严格谓词。
+ALTER TABLE ONLY public.inventory_purchase_payments FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE public.inventory_purchase_payments ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON public.inventory_purchase_payments USING ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)) WITH CHECK ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid));
+
 -- @phase constr
 ALTER TABLE ONLY public.inventory_purchase_payments
     ADD CONSTRAINT inventory_purchase_payments_pkey PRIMARY KEY (id);

@@ -14,6 +14,13 @@ CREATE TABLE public.inventory_purchase_return_items (
     CONSTRAINT ck_purchase_return_item_qty CHECK ((quantity > 0))
 );
 
+-- 工程隔离：project_id NOT NULL，随退货单一起隔离，用严格谓词。
+ALTER TABLE ONLY public.inventory_purchase_return_items FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE public.inventory_purchase_return_items ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON public.inventory_purchase_return_items USING ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)) WITH CHECK ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid));
+
 -- @phase constr
 ALTER TABLE ONLY public.inventory_purchase_return_items
     ADD CONSTRAINT inventory_purchase_return_items_pkey PRIMARY KEY (id);

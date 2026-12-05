@@ -24,6 +24,13 @@ CREATE TABLE public.inventory_cost_revaluations (
 
 CREATE TRIGGER trg_inventory_reval_guard BEFORE UPDATE OR DELETE ON public.inventory_cost_revaluations FOR EACH ROW EXECUTE FUNCTION public.doc_freeze_guard('cost_revaluation');
 
+-- 工程隔离：project_id NOT NULL，用严格谓词。
+ALTER TABLE ONLY public.inventory_cost_revaluations FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE public.inventory_cost_revaluations ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON public.inventory_cost_revaluations USING ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)) WITH CHECK ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid));
+
 -- @phase constr
 ALTER TABLE ONLY public.inventory_cost_revaluations
     ADD CONSTRAINT inventory_cost_revaluations_pkey PRIMARY KEY (id);

@@ -17,6 +17,13 @@ CREATE TABLE public.setting_audit_logs (
 
 CREATE TRIGGER trg_setting_audit_logs_append_only BEFORE DELETE OR UPDATE ON public.setting_audit_logs FOR EACH ROW EXECUTE FUNCTION public.master_data_changes_append_only();
 
+-- 工程隔离：project_id 可空（全站设置的审计行），用「全局行逃生」谓词。
+ALTER TABLE ONLY public.setting_audit_logs FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE public.setting_audit_logs ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON public.setting_audit_logs USING (((project_id IS NULL) OR (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid))) WITH CHECK (((project_id IS NULL) OR (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)));
+
 -- @phase constr
 ALTER TABLE ONLY public.setting_audit_logs
     ADD CONSTRAINT setting_audit_logs_pkey PRIMARY KEY (id);

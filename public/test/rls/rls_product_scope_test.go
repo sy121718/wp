@@ -113,7 +113,13 @@ func seedPurchaseOrder(t *testing.T, db *gorm.DB, projectID, sourceID, warehouse
 			ID: id, ProjectID: projectID, Code: code,
 			SourceID: sourceID, WarehouseID: warehouseID, Status: "ordered",
 			OrderedAt: now, Remark: "", OperatorID: "",
-			Metadata: []byte("{}"), CreatedAt: now, UpdatedAt: now,
+			// ck_purchase_alloc_method 当前只允许 'qty'（service 在设置缺失时的兜底也是 "qty"）。
+			// 这里直连 model 落库，不走 service，必须自己给快照值，否则 GORM 会显式写空串覆盖列默认值。
+			AllocMethodSnapshot: "qty",
+			// 同理：ck_purchase_payment_status 只认 unpaid/partial/paid，currency 也要给真值而不是空串。
+			PaymentStatus: "unpaid",
+			Currency:      "CNY",
+			Metadata:      []byte("{}"), CreatedAt: now, UpdatedAt: now,
 		}, nil)
 	})
 	if err != nil {

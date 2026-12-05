@@ -25,6 +25,14 @@ CREATE TABLE public.doc_corrections (
 
 CREATE TRIGGER trg_doc_corrections_append_only BEFORE DELETE OR UPDATE ON public.doc_corrections FOR EACH ROW EXECUTE FUNCTION public.doc_corrections_append_only();
 
+-- 工程隔离：project_id 可空（非工程单据的更正行），用「全局行逃生」谓词，
+-- 工程内的更正记录只对本工程可见。
+ALTER TABLE ONLY public.doc_corrections FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE public.doc_corrections ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY project_isolation ON public.doc_corrections USING (((project_id IS NULL) OR (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid))) WITH CHECK (((project_id IS NULL) OR (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)));
+
 -- @phase constr
 ALTER TABLE ONLY public.doc_corrections
     ADD CONSTRAINT doc_corrections_pkey PRIMARY KEY (id);
