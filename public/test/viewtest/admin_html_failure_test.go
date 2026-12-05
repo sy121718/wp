@@ -25,7 +25,7 @@ import (
 )
 
 func failureEngine() *web.Router {
-	engine := web.New(nil)
+	engine := web.New(templates.NewJetHTMLRender("../../../internal/templates", true))
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
 	return engine
@@ -230,6 +230,7 @@ func TestHTMLTemplateFailureDoesNotLeakPartialOrRecurse(t *testing.T) {
 		if brokenErrorTemplate {
 			loader := jet.NewInMemLoader()
 			loader.Set("bad.html", `partial-secret{{.Missing}}`)
+			engine.SetRenderer(templates.NewJetHTMLRenderWithSet(jet.NewSet(loader)))
 		}
 		engine.GET("/broken", view.HTMLFragment, func(c *web.Ctx) {
 			if brokenErrorTemplate {
