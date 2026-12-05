@@ -338,6 +338,12 @@ interface WBUIRuntime {
     confirm(message: string, onOk: (() => void) | null, opts?: WBConfirmOptions): void;
     /** 单按钮提示框。 */
     alert(message: string, opts?: WBAlertOptions): void;
+    /** 未保存改动守卫（首次加载 dirty_guard 后可用）。 */
+    dirty?: {
+        any(): boolean;
+        of(form: HTMLFormElement): boolean;
+        clear(form: HTMLFormElement | null): void;
+    };
     /** 轻提示（首次加载 toast 后可用）。 */
     toast?: WBToastApi;
     /** 模态弹窗（首次加载 modal 后可用）。 */

@@ -323,13 +323,16 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/attachment_pick.js
 /pkg/view/ui/assets/js/ui/attachment_pick.js.gz
 /pkg/view/ui/assets/js/ui/busy.js
+/pkg/view/ui/assets/js/ui/check_count.js
 /pkg/view/ui/assets/js/ui/colorfield.js
 /pkg/view/ui/assets/js/ui/confirm.js
 /pkg/view/ui/assets/js/ui/confirm.js.gz
+/pkg/view/ui/assets/js/ui/copy.js
 /pkg/view/ui/assets/js/ui/datarule-editor.js
 /pkg/view/ui/assets/js/ui/datarule-editor.js.gz
 /pkg/view/ui/assets/js/ui/daterange.js
 /pkg/view/ui/assets/js/ui/daterange.js.gz
+/pkg/view/ui/assets/js/ui/dirty_guard.js
 /pkg/view/ui/assets/js/ui/drawer.js
 /pkg/view/ui/assets/js/ui/drawer.js.gz
 /pkg/view/ui/assets/js/ui/hovercard.js
@@ -376,6 +379,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/site-product.js.gz
 /pkg/view/ui/assets/js/ui/themetoggle.js
 /pkg/view/ui/assets/js/ui/toast.js
+/pkg/view/ui/assets/js/ui/toggle_target.js
 /pkg/view/ui/assets/js/ui/transfer_lines.js
 /pkg/view/ui/assets/js/ui/transfer_lines.js.gz
 /pkg/view/ui/assets/js/ui/tree-table.js

@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -238,5 +239,31 @@ assert.deepEqual(marked[0], ['is-selected', true], '选中行没有标记');
 `
 	if out, err := exec.Command(node, "--eval", script, assets).CombinedOutput(); err != nil {
 		t.Fatalf("分类树勾选态契约失败: %v\n%s", err, out)
+	}
+}
+
+// 声明式微控件（T54-B）：四个属性各自一个脚本，必须经公共入口加载且排在扫描入口之前，
+// 产物必须真实存在 —— 只登记脚本却没构建，会在运行期静默 404，属性全部失效。
+func TestUIMicroControlsLoaded(t *testing.T) {
+	entry := string([]byte(layeredTemplateSource(t, "partials/ui_scripts.html")))
+	controls := []string{"ui/toggle_target.js", "ui/check_count.js", "ui/copy.js", "ui/dirty_guard.js"}
+	indexAt := strings.Index(entry, "/static/js/ui/index.js")
+	if indexAt < 0 {
+		t.Fatal("控件入口缺少 ui/index.js")
+	}
+	for _, name := range controls {
+		src := "/static/js/" + name
+		if strings.Count(entry, src) != 1 {
+			t.Errorf("%s 必须在控件入口出现且只出现一次", src)
+			continue
+		}
+		if at := strings.Index(entry, src); at > indexAt {
+			t.Errorf("%s 必须排在 ui/index.js 之前（否则首帧扫描认领不到）", src)
+		}
+		built := filepath.Join("..", "..", "pkg/view/ui/assets/js", filepath.FromSlash(name))
+		info, err := os.Stat(built)
+		if err != nil || info.Size() == 0 {
+			t.Errorf("%s 的构建产物缺失或为空（跑 go run ./cmd/assetbuild）", built)
+		}
 	}
 }
