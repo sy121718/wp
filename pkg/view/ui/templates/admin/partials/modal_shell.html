@@ -1,0 +1,33 @@
+{* admin/partials/modal_shell.html — 对话框壳（<dialog> + 头/体/脚三段）。
+
+   结构与 ui/modal.js 的契约一致（class wb-modal、data-modal、data-modal-close）：
+   焦点陷阱、Esc 关闭、焦点回归都由控件负责，模板只管结构与文案。
+
+   用法（import + yield 成对块）：
+     {{import "../partials/modal_shell.html"}}
+     {{yield modalOpen(id="ml-cat-modal", title=t("catNew", "新建分类"))}}
+         <label class="form-field">…</label>
+     {{yield modalFoot()}}
+         <button type="button" class="btn" data-modal-close>{{t("uiActCancel", "取消")}}</button>
+         <button type="submit" class="btn btn-primary">{{t("uiActSave", "保存")}}</button>
+     {{yield modalClose()}}
+
+   打开由触发按钮声明（data-modal-open="<id>"），或服务端渲染结果弹窗时加
+   data-modal-auto-open；本片段不写任何脚本。
+
+   · static=true → data-modal-static（点遮罩不关，危险操作/必填表单用）；
+   · nokeyboard=true → data-modal-nokeyboard（Esc 不关）。 *}
+{{block modalOpen(id, title="", static=false, nokeyboard=false)}}<dialog class="wb-modal" id="{{id}}" data-modal{{if static}} data-modal-static{{end}}{{if nokeyboard}} data-modal-nokeyboard{{end}}>
+    <div class="wb-modal-inner">
+        <header class="wb-modal-head">
+            <strong>{{title}}</strong>
+            <button type="button" class="wb-modal-x" data-modal-close aria-label="{{t("uiActClose", "关闭")}}">×</button>
+        </header>
+        <div class="wb-modal-body">{{end}}
+
+{{block modalFoot()}}</div>
+        <footer class="wb-modal-foot">{{end}}
+
+{{block modalClose()}}</footer>
+    </div>
+</dialog>{{end}}

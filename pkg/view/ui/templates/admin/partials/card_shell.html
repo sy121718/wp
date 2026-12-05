@@ -1,0 +1,23 @@
+{* admin/partials/card_shell.html — 卡片壳（标题 + 说明 + 内容槽）。
+
+   后台一屏的层次是「页面底 + 卡片面 + 描边」，卡片是最小可视单元。本片段只提供
+   结构，不提供业务：标题与说明都由调用点取好词再传入。
+
+   用法（import + yield 成对块，与 form_shell / list_shell 同一手法）：
+     {{import "../partials/card_shell.html"}}
+     {{yield cardOpen(title=t("dashOverview", "概览"), hint=t("dashHint", "近 7 天"))}}
+         …卡片内容…
+     {{yield cardClose()}}
+
+   · title 为空时不渲染 header：只读卡片（例如整块图表）不需要空标题占位。
+   · 动作按钮不放这里：要「标题右侧动作」的页面自己在 cardOpen 后紧跟一行
+     .card-header 里的按钮组，或用 list_shell 的工具栏块。 *}
+{{block cardOpen(title="", hint="")}}<section class="card">{{if title != ""}}
+    <header class="card-header">
+        <h2 class="card-title">{{title}}</h2>{{if hint != ""}}
+        <p class="form-hint">{{hint}}</p>{{end}}
+    </header>{{end}}
+    <div class="card-body">{{end}}
+
+{{block cardClose()}}</div>
+</section>{{end}}
