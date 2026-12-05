@@ -115,6 +115,7 @@ var atomWidget = core.Atom[Props]{
 			"tag":  "h2",
 		},
 		TypeName:    Type,
+		Cacheable:   true,
 		ContentKeys: []string{"text"},
 
 		ValidateExtra: validateExtra,

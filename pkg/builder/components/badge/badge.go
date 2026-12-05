@@ -56,6 +56,7 @@ var Widget = core.Atom[Props]{
 			"variant": "solid",
 		},
 		TypeName:      Type,
+		Cacheable:     true,
 		ValidateExtra: validateExtra,
 	},
 }

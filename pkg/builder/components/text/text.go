@@ -79,6 +79,7 @@ var Widget = core.Atom[Props]{
 			"text":     "在这里输入正文内容。",
 		},
 		TypeName:    Type,
+		Cacheable:   true,
 		ContentKeys: []string{"text"},
 
 		ValidateExtra: validateExtra,

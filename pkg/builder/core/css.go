@@ -407,3 +407,193 @@ func indentDecl(decls []string) string {
 	}
 	return sb.String()
 }
+
+// CSSMark 是 CSSBuckets 的插入位置（节点级副作用截取的起点）。
+type CSSMark struct {
+	desktop, tablet, mobile, hover, active int
+	contAuto, contTheme, contLocal         int
+	topLevel                               int
+	custom                                 int
+}
+
+// CSSRule 是一条可回放的样式事实。
+//
+// Kind 决定回放落到哪个桶；Rule 是已经排版好的规则文本（与最终输出一致），
+// 回放时不再重新格式化，避免「缓存命中改变了字节」。
+type CSSRule struct {
+	Kind string
+	Name string
+	Rule string
+}
+
+// CSS 规则种类（回放时按它选择目标桶）。
+const (
+	CSSKindDesktop        = "desktop"
+	CSSKindTablet         = "tablet"
+	CSSKindMobile         = "mobile"
+	CSSKindHover          = "hover"
+	CSSKindActive         = "active"
+	CSSKindContainerAuto  = "container-auto"
+	CSSKindContainerTheme = "container-theme"
+	CSSKindContainerLocal = "container-local"
+	CSSKindTopLevel       = "top-level"
+	CSSKindKeyframes      = "keyframes"
+)
+
+// Mark 返回当前插入位置。
+func (b *CSSBuckets) Mark() CSSMark {
+	if b == nil {
+		return CSSMark{}
+	}
+	return CSSMark{
+		desktop: len(b.desktop), tablet: len(b.tablet), mobile: len(b.mobile),
+		hover: len(b.hover), active: len(b.active),
+		contAuto: len(b.containersAuto), contTheme: len(b.containersTheme), contLocal: len(b.containersLocal),
+		topLevel: len(b.topLevel), custom: len(b.customOrder),
+	}
+}
+
+// RulesSince 返回 mark 之后新增的样式事实，按登记顺序（桶内顺序）。
+func (b *CSSBuckets) RulesSince(mark CSSMark) []CSSRule {
+	if b == nil {
+		return nil
+	}
+	out := make([]CSSRule, 0, 16)
+	appendRules := func(kind string, items []string, from int) {
+		if from < 0 || from >= len(items) {
+			return
+		}
+		for _, rule := range items[from:] {
+			out = append(out, CSSRule{Kind: kind, Rule: rule})
+		}
+	}
+	appendRules(CSSKindDesktop, b.desktop, mark.desktop)
+	appendRules(CSSKindTablet, b.tablet, mark.tablet)
+	appendRules(CSSKindMobile, b.mobile, mark.mobile)
+	appendRules(CSSKindHover, b.hover, mark.hover)
+	appendRules(CSSKindActive, b.active, mark.active)
+	appendRules(CSSKindContainerAuto, b.containersAuto, mark.contAuto)
+	appendRules(CSSKindContainerTheme, b.containersTheme, mark.contTheme)
+	appendRules(CSSKindContainerLocal, b.containersLocal, mark.contLocal)
+	appendRules(CSSKindTopLevel, b.topLevel, mark.topLevel)
+	if mark.custom >= 0 && mark.custom < len(b.customOrder) {
+		for _, name := range b.customOrder[mark.custom:] {
+			out = append(out, CSSRule{Kind: CSSKindKeyframes, Name: name, Rule: b.customKeyframes[name]})
+		}
+	}
+	return out
+}
+
+// AddRule 回放一条样式事实，返回是否真的写入（去重/空规则时为 false）。
+//
+// 回放走与渲染期同一条去重路径：seen 里已有的规则不会再进桶，
+// 因此命中缓存不会让同一规则出现两次。
+func (b *CSSBuckets) AddRule(rule CSSRule) bool {
+	if b.discardCSS() || rule.Rule == "" {
+		return false
+	}
+	switch rule.Kind {
+	case CSSKindTopLevel:
+		for _, r := range b.topLevel {
+			if r == rule.Rule {
+				return false
+			}
+		}
+		b.topLevel = append(b.topLevel, rule.Rule)
+		return true
+	case CSSKindKeyframes:
+		if rule.Name == "" {
+			return false
+		}
+		if _, ok := b.customKeyframes[rule.Name]; ok {
+			return false
+		}
+		if b.customKeyframes == nil {
+			b.customKeyframes = map[string]string{}
+		}
+		b.customKeyframes[rule.Name] = rule.Rule
+		b.customOrder = append(b.customOrder, rule.Name)
+		return true
+	case CSSKindHover:
+		if b.seenAny("hover\x00"+rule.Rule, "hovernone"+rule.Rule) {
+			return false
+		}
+		b.hover = append(b.hover, rule.Rule)
+		return true
+	case CSSKindActive:
+		if b.seenRule(CSSKindActive, rule.Rule) {
+			return false
+		}
+		b.active = append(b.active, rule.Rule)
+		return true
+	case CSSKindContainerAuto:
+		if b.seenAny("container\x00" + rule.Rule) {
+			return false
+		}
+		b.containersAuto = append(b.containersAuto, rule.Rule)
+		return true
+	case CSSKindContainerTheme:
+		if b.seenAny("container\x00" + rule.Rule) {
+			return false
+		}
+		b.containersTheme = append(b.containersTheme, rule.Rule)
+		return true
+	case CSSKindContainerLocal:
+		if b.seenAny("container\x00" + rule.Rule) {
+			return false
+		}
+		b.containersLocal = append(b.containersLocal, rule.Rule)
+		return true
+	case CSSKindTablet:
+		if b.seenRule(BreakpointTablet, rule.Rule) {
+			return false
+		}
+		b.tablet = append(b.tablet, rule.Rule)
+		return true
+	case CSSKindMobile:
+		if b.seenRule(BreakpointMobile, rule.Rule) {
+			return false
+		}
+		b.mobile = append(b.mobile, rule.Rule)
+		return true
+	default:
+		if b.seenRule(BreakpointDesktop, rule.Rule) {
+			return false
+		}
+		b.desktop = append(b.desktop, rule.Rule)
+		return true
+	}
+}
+
+// seenRule 与 Add/AddHover 共用同一张 seen 表，保证去重语义一致。
+func (b *CSSBuckets) seenRule(bucket, rule string) bool {
+	if b.seen == nil {
+		b.seen = map[string]bool{}
+	}
+	key := bucket + "\x00" + rule
+	if b.seen[key] {
+		return true
+	}
+	b.seen[key] = true
+	return false
+}
+
+// seenAny 按渲染期实际使用的 key 格式判重，并在未命中时登记第一个 key。
+//
+// hover 与 hovernone 写的是两种不同 key（AddHover / AddHoverNone），
+// container 的三类查询共用一个 key：回放时必须按同一套格式查，否则同一条
+// 规则会被回放两次。
+func (b *CSSBuckets) seenAny(keys ...string) bool {
+	if b.seen == nil {
+		b.seen = map[string]bool{}
+	}
+	for _, key := range keys {
+		if b.seen[key] {
+			return true
+		}
+	}
+	if len(keys) > 0 {
+		b.seen[keys[0]] = true
+	}
+	return false
+}

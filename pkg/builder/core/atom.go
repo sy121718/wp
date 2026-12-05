@@ -24,6 +24,10 @@ type AtomSpec[P any] struct {
 	ContentKeys []string
 
 	PaletteEntityContext bool
+
+	// Cacheable 声明该原子组件的编译产物可以进节点级缓存。
+	// 只有输出完全由 props + 主题 + 语言 + 工程决定的组件才允许置 true。
+	Cacheable bool
 }
 
 type Atom[P any] struct{ Spec AtomSpec[P] }
@@ -33,6 +37,9 @@ func (a Atom[P]) Type() string { return a.Spec.TypeName }
 func (a Atom[P]) PropsSpec() any { var p P; return &p }
 
 func (a Atom[P]) CollectionProp() string { return a.Spec.CollectionProp }
+
+// CachePolicy 实现 CachePolicyProvider：未置 Cacheable 的原子组件不缓存。
+func (a Atom[P]) CachePolicy() CachePolicy { return CachePolicy{Cacheable: a.Spec.Cacheable} }
 
 // Translatable 由 Props 的 l10n 标签派生，不再从 Spec 手写列表。
 func (a Atom[P]) Translatable() []string { return TranslatableOf(a.PropsSpec()) }

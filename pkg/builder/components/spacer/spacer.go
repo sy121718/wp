@@ -22,7 +22,8 @@ var Widget = core.Atom[Props]{
 				"desktop": "32px",
 			}},
 		},
-		TypeName: Type,
+		TypeName:  Type,
+		Cacheable: true,
 	},
 }
 

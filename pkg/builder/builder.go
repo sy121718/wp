@@ -152,6 +152,9 @@ type compileConfig struct {
 	mode CompileMode
 
 	degrade *DegradeCollector
+
+	// nodeCache 是节点级产物缓存（只对显式声明 Cacheable 的组件生效）。
+	nodeCache NodeArtifactCache
 }
 
 func WithCompileMode(mode CompileMode) CompileOption {
@@ -168,6 +171,14 @@ func WithCanvasSlotFrames() CompileOption {
 
 func WithDegradeCollector(collector *DegradeCollector) CompileOption {
 	return func(c *compileConfig) { c.degrade = collector }
+}
+
+// WithNodeCache 打开节点级产物缓存。
+//
+// 只有显式声明 CachePolicy().Cacheable 的组件会进缓存；缓存命中时 HTML、CSS、
+// 特征与依赖事实一并回填，产出与非缓存路径逐字节一致。
+func WithNodeCache(cache NodeArtifactCache) CompileOption {
+	return func(c *compileConfig) { c.nodeCache = cache }
 }
 
 func WithContentResolver(r core.ContentResolver) CompileOption {
@@ -603,12 +614,25 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 			mainEnd--
 		}
 	}
+	// 节点级缓存只在发布模式启用：预览模式还要往 IncompleteNodes 里累计
+	// 未完成子节点，命中缓存会丢这份事实；画布走单节点编译，不依赖整页缓存。
+	useNodeCache := cfg.nodeCache != nil && cfg.mode == CompileModePublish
+	themeDigest := ""
+	if useNodeCache {
+		themeDigest = themeDigestOf(cfg.theme)
+	}
 	for i, rv := range roots {
 		if i == mainStart {
 			htmlBuf.WriteString("<main id=\"main-content\">")
 		}
 		if i == mainEnd {
 			htmlBuf.WriteString("</main>")
+		}
+		if useNodeCache && core.CachePolicyOf(rv.view.Type).Cacheable {
+			if err := renderRootWithCache(cfg, ctx, rv.view, rootNodes[i], themeDigest, &b, features, &htmlBuf); err != nil {
+				return nil, err
+			}
+			continue
 		}
 		if verr := renderView(cfg.set, ctx, rv.view, &htmlBuf); verr != nil {
 			return nil, verr

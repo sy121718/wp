@@ -78,6 +78,7 @@ var Widget = core.Atom[Props]{
 			"weight": "1px",
 		},
 		TypeName:      Type,
+		Cacheable:     true,
 		ValidateExtra: validateExtra,
 	},
 }
