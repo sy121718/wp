@@ -22,8 +22,23 @@ import (
 func main() {
 	write := flag.Bool("write", false, "实际写回文件（默认只报告）")
 	report := flag.String("report", "", "把结构化报告写入该路径")
+	skipFrom := flag.String("skip-from", "", "跳过的文件清单（每行一个相对路径），用于避开有未提交改动的文件")
 	root := flag.String("root", ".", "仓库根目录")
 	flag.Parse()
+
+	skip := map[string]bool{}
+	if *skipFrom != "" {
+		raw, readErr := os.ReadFile(*skipFrom)
+		if readErr != nil {
+			fmt.Fprintf(os.Stderr, "读取跳过清单失败: %v\n", readErr)
+			os.Exit(1)
+		}
+		for _, line := range strings.Split(string(raw), "\n") {
+			if line = strings.TrimSpace(line); line != "" {
+				skip[filepath.ToSlash(line)] = true
+			}
+		}
+	}
 
 	files, err := ginFiles(*root)
 	if err != nil {
@@ -41,7 +56,12 @@ func main() {
 		changed  int
 		manualNo int
 	)
+	skipped := 0
 	for _, rel := range files {
+		if skip[filepath.ToSlash(rel)] {
+			skipped++
+			continue
+		}
 		abs := filepath.Join(*root, rel)
 		raw, readErr := os.ReadFile(abs)
 		if readErr != nil {
@@ -66,7 +86,8 @@ func main() {
 
 	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 
-	fmt.Printf("扫描 %d 个引用 gin 的文件；可自动改写 %d 个；含待人工项 %d 个\n", len(out), changed, manualNo)
+	fmt.Printf("扫描 %d 个引用 gin 的文件（跳过 %d 个有未提交改动的）；可自动改写 %d 个；含待人工项 %d 个\n",
+		len(files), skipped, changed, manualNo)
 	if !*write {
 		fmt.Println("（dry-run：未写回任何文件，加 -write 执行改写）")
 	}
