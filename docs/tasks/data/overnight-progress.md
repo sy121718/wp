@@ -106,3 +106,15 @@ T54-B 至此**全部完成**（六步全 DONE）。
 | jetcheck 夹具排除 | DONE | `b24a92f3a` | `-dir` 扫描跳过 `testdata/`（渲染夹具不是生产页面），噪声从 31 → 16 |
 
 剩余 16 条 jetcheck 告警全部是**模板兜底与词条占位符漂移**（seoClean / cmtDoneApprove / cmtDoneReject / prRuleUnknown / prRoundUnknown / pdCurTplDefault），集中在 `internal/templates/admin/{analytics,comment,product}` —— 这些文件在开跑前的用户未提交保护名单内，故未改动，留待晨间决策。
+
+## 第四轮收尾（协议层漏改修复 + 终态复验）
+
+| 项目 | 状态 | Commit | 说明 |
+|---|---|---|---|
+| 访客资产清单漏改 | DONE | `e3922104c` | `pkg/builder/ui_script.go` 的 `uiBlocks` 仍列 `write-base.js` / `htmx-bridge.js`，合并为一条 `wp-htmx.js`（attrs 取并集）；`ui_css_split` 说明表与 4 个 builder 测试同步。漏改会让访客页按不存在的文件名取源，`check-viewtest.sh` 报「控件资源缺失: write-base.js」 |
+
+终态复验：`bash scripts/check-all.sh` → **✓ 41/41 全绿**；`go build ./...`、`pkg/builder` 定向用例、`check-viewtest.sh`、`check-write-fields.sh`（415 提交入口 / 466 契约）均绿。
+
+两条**既有红**（非本批引入，均在开跑前保护名单内，未改动）：
+- `pkg/builder/TestComponentTokenFallbackConsistency`：`pricingtoggle.css` / `table.css` / `timeline.css` 令牌兜底不一致（前两者在保护名单），`video.css` 有未登记令牌；
+- `pkg/builder/TestCheckoutFormCompilesEverySelectableFieldName`：结算表单多出 `cancelUrl/paymentMethod/paymentSession/paymentToken` 四个字段（payment 模块在保护名单）。
