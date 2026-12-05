@@ -44,51 +44,84 @@ type ApproveInput struct {
 // 主语言原文永远取自 Provider，不采信调用方传入的源文本。
 func (s *Service) SaveDraft(ctx context.Context, in DraftInput) (l10n.Row, error) {
 	return rls.InProjectScopeTx(ctx, s.db, in.ProjectID, func(tx *gorm.DB) (l10n.Row, error) {
-		slot, sourceText, err := s.resolveSlotTx(ctx, tx, in.ProjectID, in.EntityType, in.EntityID, in.SlotPath, in.Lang)
-		if err != nil {
-			return l10n.Row{}, err
-		}
-		engine := in.Engine
-		if engine == "" {
-			engine = l10n.EngineManual
-		}
-		text, nerr := s.normalizeSlotValue(ctx, in.ProjectID, in.EntityType, in.SlotPath, in.Lang, in.Text)
-		if nerr != nil {
-			return l10n.Row{}, nerr
-		}
-		draft := l10n.Draft{Text: text, SourceText: sourceText, Engine: engine, JobID: in.JobID}
-		existing, gerr := s.model.Store().GetTx(ctx, tx, in.ProjectID, slot)
-		var row l10n.Row
-		switch {
-		case errors.Is(gerr, l10n.ErrNotFound):
-			if in.ExpectedVersion != 0 {
-				return l10n.Row{}, l10n.ErrConflict
-			}
-			row, err = s.model.Store().InsertDraftTx(ctx, tx, in.ProjectID, slot, draft)
-		case gerr != nil:
-			return l10n.Row{}, gerr
-		default:
-			if in.ExpectedVersion == 0 || existing.Version != in.ExpectedVersion {
-				return l10n.Row{}, l10n.ErrConflict
-			}
-			if in.ExpectedSourceHash != "" && existing.DraftSourceHash != nil && *existing.DraftSourceHash != in.ExpectedSourceHash {
-				return l10n.Row{}, l10n.ErrConflict
-			}
-			// 人工草稿不被 AI 覆盖。
-			if engine == l10n.EngineAI && existing.DraftEngine != nil && *existing.DraftEngine != l10n.EngineAI {
-				return l10n.Row{}, l10n.ErrConflict
-			}
-			row, err = s.model.Store().WriteDraftTx(ctx, tx, in.ProjectID, slot, l10n.Seq{
-				RowToken: existing.RowToken, Version: existing.Version,
-			}, draft)
-		}
-		if err != nil {
-			return l10n.Row{}, err
-		}
-		// 提交后失效该槽位的读缓存：保存后立刻读必须看到库里的最新状态。
-		s.invalidateSourceCacheAfterCommit(txCtxOf(tx, ctx), in.ProjectID, slot.Lang, in.SlotPath, sourceText)
-		return row, nil
+		return s.saveDraftTx(ctx, tx, in)
 	})
+}
+
+// SaveDrafts 在一个 RLS 事务内批量写草稿：全成或全败，不返回逐条回执。
+//
+// 批量要么全成要么全败：任一条失败整批回滚，written 恒为 0，错误里带可定位槽位
+// （第几条 + SlotPath + Lang），调用方重试不会撞上半批已提交的重复槽位。
+func (s *Service) SaveDrafts(ctx context.Context, ins []DraftInput) (int, error) {
+	if len(ins) == 0 {
+		return 0, nil
+	}
+	// 事务只绑一个工程作用域：跨工程批量一律打回，绝不按第一条的作用域去写别人的行。
+	projectID := ins[0].ProjectID
+	written, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (int, error) {
+		for i, in := range ins {
+			if in.ProjectID != projectID {
+				return 0, fmt.Errorf("第 %d 条（%s/%s）: 批量写入必须属于同一工程", i+1, in.SlotPath, in.Lang)
+			}
+			if _, err := s.saveDraftTx(ctx, tx, in); err != nil {
+				return 0, fmt.Errorf("第 %d 条（%s/%s）: %w", i+1, in.SlotPath, in.Lang, err)
+			}
+		}
+		return len(ins), nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return written, nil
+}
+
+// saveDraftTx 是 SaveDraft 与 SaveDrafts 共用的事务内写入体：事务由调用方开。
+// 主语言原文永远取自 Provider，不采信调用方传入的源文本。
+func (s *Service) saveDraftTx(ctx context.Context, tx *gorm.DB, in DraftInput) (l10n.Row, error) {
+	slot, sourceText, err := s.resolveSlotTx(ctx, tx, in.ProjectID, in.EntityType, in.EntityID, in.SlotPath, in.Lang)
+	if err != nil {
+		return l10n.Row{}, err
+	}
+	engine := in.Engine
+	if engine == "" {
+		engine = l10n.EngineManual
+	}
+	text, nerr := s.normalizeSlotValue(ctx, in.ProjectID, in.EntityType, in.SlotPath, in.Lang, in.Text)
+	if nerr != nil {
+		return l10n.Row{}, nerr
+	}
+	draft := l10n.Draft{Text: text, SourceText: sourceText, Engine: engine, JobID: in.JobID}
+	existing, gerr := s.model.Store().GetTx(ctx, tx, in.ProjectID, slot)
+	var row l10n.Row
+	switch {
+	case errors.Is(gerr, l10n.ErrNotFound):
+		if in.ExpectedVersion != 0 {
+			return l10n.Row{}, l10n.ErrConflict
+		}
+		row, err = s.model.Store().InsertDraftTx(ctx, tx, in.ProjectID, slot, draft)
+	case gerr != nil:
+		return l10n.Row{}, gerr
+	default:
+		if in.ExpectedVersion == 0 || existing.Version != in.ExpectedVersion {
+			return l10n.Row{}, l10n.ErrConflict
+		}
+		if in.ExpectedSourceHash != "" && existing.DraftSourceHash != nil && *existing.DraftSourceHash != in.ExpectedSourceHash {
+			return l10n.Row{}, l10n.ErrConflict
+		}
+		// 人工草稿不被 AI 覆盖。
+		if engine == l10n.EngineAI && existing.DraftEngine != nil && *existing.DraftEngine != l10n.EngineAI {
+			return l10n.Row{}, l10n.ErrConflict
+		}
+		row, err = s.model.Store().WriteDraftTx(ctx, tx, in.ProjectID, slot, l10n.Seq{
+			RowToken: existing.RowToken, Version: existing.Version,
+		}, draft)
+	}
+	if err != nil {
+		return l10n.Row{}, err
+	}
+	// 提交后失效该槽位的读缓存：保存后立刻读必须看到库里的最新状态。
+	s.invalidateSourceCacheAfterCommit(txCtxOf(tx, ctx), in.ProjectID, slot.Lang, in.SlotPath, sourceText)
+	return row, nil
 }
 
 // ApproveDraft 把草稿提升为生效值；版本或源哈希不匹配即冲突（迟到回调被丢弃）。

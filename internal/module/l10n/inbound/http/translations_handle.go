@@ -234,21 +234,20 @@ func (h *Handle) writeImport(c *web.Ctx, req l10ndto.ImportReq) {
 	view.RenderFragment(c, "admin/l10n/components/import_result.html", l10ndto.ImportResult{Count: written})
 }
 
-// saveImportedSlots 逐条写草稿；任一条失败即中止，已写行由 service 事务边界决定。
+// saveImportedSlots 单事务写全部导入槽位：全成或全败，失败时错误里带可定位槽位。
 func (h *Handle) saveImportedSlots(c *web.Ctx, req l10ndto.ImportReq, pairs []importPair) (int, error) {
-	ctx := c.Request().Context()
-	written := 0
+	if len(pairs) == 0 {
+		return 0, nil
+	}
+	ins := make([]l10nservice.DraftInput, 0, len(pairs))
 	for _, pair := range pairs {
-		if _, err := h.svc.SaveDraft(ctx, l10nservice.DraftInput{
+		ins = append(ins, l10nservice.DraftInput{
 			ProjectID: req.ProjectID, EntityType: req.EntityType,
 			EntityID: req.EntityID, SlotPath: pair.Path, Lang: req.Lang,
 			Text: pair.Text, Engine: l10n.EngineImport,
-		}); err != nil {
-			return written, err
-		}
-		written++
+		})
 	}
-	return written, nil
+	return h.svc.SaveDrafts(c.Request().Context(), ins)
 }
 
 func (h *Handle) listData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.ListPageView, error) {
