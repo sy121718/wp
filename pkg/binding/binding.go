@@ -69,6 +69,11 @@ func ParseQuery[T any](c *web.Ctx) (*T, error) {
 		}
 	}
 	applyListQuery(c, req)
+	// 查询串与表单同一套基础校验：枚举、范围这类判据在绑定期收敛，
+	// 不能把非法值放进去让 service 事后猜。
+	if err := validate.Validate(req); err != nil {
+		return req, err
+	}
 	return req, nil
 }
 
