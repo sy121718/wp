@@ -13,7 +13,9 @@
 (function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
+    // 赋值表达式的类型取左侧声明（WBUIRuntime | WBUIGlobal），外层再收窄一次：
+    // 否则在 union 上访问只在 WBUIRuntime 存在的成员（confirm / toast）会报错。
+    var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
     global.WBUI = WBUI;
 
     function scopeOf(el: HTMLElement): ParentNode {
@@ -43,7 +45,7 @@
         }
     }
 
-    function init(root: Element): void {
+    function init(root: ParentNode): void {
         WBUI.each(WBUI.$$<HTMLElement>('[data-check-count]', root), function (el) {
             if (!WBUI.markOnce(el, 'CheckCount')) { return; }
             var scope = scopeOf(el);

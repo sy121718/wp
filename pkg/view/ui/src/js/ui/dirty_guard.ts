@@ -16,7 +16,9 @@
 (function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
+    // 赋值表达式的类型取左侧声明（WBUIRuntime | WBUIGlobal），外层再收窄一次：
+    // 否则在 union 上访问只在 WBUIRuntime 存在的成员（confirm / toast）会报错。
+    var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
     global.WBUI = WBUI;
 
     function snapshot(form: HTMLFormElement): string {
@@ -49,14 +51,17 @@
     }
 
     function confirmLeave(message: string, onLeave: () => void): void {
-        if (WBUI.confirm) {
-            WBUI.confirm(message, onLeave, { danger: true });
+        // 显式标注：WBUI 在 IIFE 内是 WBUIRuntime，但 global.confirm 只有宿主持有，
+        // 两者不能混着访问。
+        var ui: WBUIRuntime = WBUI;
+        if (ui.confirm) {
+            ui.confirm(message, onLeave, { danger: true });
             return;
         }
-        if (global.confirm(message)) { onLeave(); }
+        if (global.confirm && global.confirm(message)) { onLeave(); }
     }
 
-    function init(root: Element): void {
+    function init(root: ParentNode): void {
         WBUI.each(WBUI.$$<HTMLFormElement>('form[data-dirty-guard]', root), function (form) {
             if (!WBUI.markOnce(form, 'Dirty')) { return; }
             form.dataset['wbuiBaseline'] = snapshot(form);
@@ -95,8 +100,8 @@
     if (global.addEventListener) {
         global.addEventListener('beforeunload', function (e) {
             if (!anyDirty()) { return; }
+            // 现代浏览器按规范只看 preventDefault；returnValue 已被废弃且类型为 boolean。
             e.preventDefault();
-            e.returnValue = '';
         });
     }
 

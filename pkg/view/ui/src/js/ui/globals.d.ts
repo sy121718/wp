@@ -389,6 +389,8 @@ interface WBUIRuntime {
 
 /** 控件树脚本拿到的宿主：Window 的 DOM 能力 + 本树（或别的资产）自举的全局。 */
 interface WBUIGlobalHost {
+    /** window.confirm：控件在没有基座确认框时退回浏览器的原生实现。 */
+    confirm?(message: string): boolean;
     /** 公共控件基座。另一支是编辑器宿主已声明的窄形状，读取时收窄成本树完整形状。 */
     WBUI?: WBUIRuntime | WBUIGlobal;
     /** 图标库（/static/js/icons.js 按需注册）。另一支是编辑器宿主的窄声明。 */
