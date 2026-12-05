@@ -8,13 +8,15 @@ import (
 	"time"
 
 	"go_wp/pkg/database"
+	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 )
 
+// refreshStop 是 lifecycle.PeriodicTask 返回的停止函数；
+// 周期刷新不再自建 goroutine + ticker + WaitGroup，统一走 pkg/lifecycle。
 var (
-	refreshMu     sync.Mutex
-	refreshCancel context.CancelFunc
-	refreshWG     sync.WaitGroup
+	refreshMu   sync.Mutex
+	refreshStop func()
 )
 
 func LoadCache() error {
@@ -61,6 +63,10 @@ func LoadCache() error {
 	return nil
 }
 
+// StartAutoRefresh 用 lifecycle.PeriodicTask 驱动周期刷新。
+//
+// 行为与旧手写 ticker 的差异只有两点，都是修正：首轮立即执行（启动即最新，
+// LoadCache 幂等），以及单轮 panic 被收敛成日志而不是打挂进程。
 func StartAutoRefresh(interval time.Duration) {
 	if interval <= 0 {
 		interval = 20 * time.Second
@@ -69,52 +75,41 @@ func StartAutoRefresh(interval time.Duration) {
 	refreshMu.Lock()
 	defer refreshMu.Unlock()
 
-	if refreshCancel != nil {
+	if refreshStop != nil {
 		return
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	refreshCancel = cancel
-	refreshWG.Add(1)
-
-	go func() {
-		defer refreshWG.Done()
-
-		ticker := time.NewTicker(interval)
-		defer ticker.Stop()
-
-		for {
-			select {
-			case <-ctx.Done():
-				logger.Info("i18n 自动刷新已停止")
-				return
-			case <-ticker.C:
-				if err := LoadCache(); err != nil {
-					logger.Error(err, "i18n 自动刷新失败")
-				}
-
-				if err := refreshRuntimeValues(ctx); err != nil && !errors.Is(err, errNoValueLoader) {
-					logger.Error(err, "i18n 全局默认值刷新失败")
-				}
+	refreshStop = lifecycle.PeriodicTask{
+		Interval: interval,
+		Round: func(ctx context.Context) {
+			if err := LoadCache(); err != nil {
+				logger.Error(err, "i18n 自动刷新失败")
 			}
-		}
-	}()
+			if err := refreshRuntimeValues(ctx); err != nil && !errors.Is(err, errNoValueLoader) {
+				logger.Error(err, "i18n 全局默认值刷新失败")
+			}
+		},
+		OnPanic: func(recovered any) {
+			logger.Error(fmt.Errorf("自动刷新轮次 panic: %v", recovered), "i18n 自动刷新 panic")
+		},
+	}.Start(context.Background())
 
 	logger.WithFields(map[string]any{"interval": interval.String()}).Info("i18n 自动刷新已启动")
 }
 
+// StopAutoRefresh 取消周期刷新，并等待在途一轮结束（PeriodicTask 内部保证）。
 func StopAutoRefresh() {
 	refreshMu.Lock()
-	cancel := refreshCancel
-	refreshCancel = nil
+	stop := refreshStop
+	refreshStop = nil
 	refreshMu.Unlock()
 
-	if cancel == nil {
+	if stop == nil {
 		return
 	}
 
-	cancel()
-	refreshWG.Wait()
+	stop()
+	logger.Info("i18n 自动刷新已停止")
 }
 
 func ValidateReady() error {
