@@ -11,7 +11,6 @@ import (
 	"go_wp/internal/middleware/adminctx"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
-	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -34,7 +33,6 @@ func newStockSKUsPageEngine(t *testing.T) (*web.Router, *invFixture) {
 			"inventory.stock_create": true, "inventory.stock_update": true,
 		})
 	})
-	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
 	engine.GET("/admin/inventory/skus", pageview.Slot(inventoryhttp.InventoryStockSKUsPageTemplate, pageview.RenderPage), handle.InventoryStockSKUsPage)

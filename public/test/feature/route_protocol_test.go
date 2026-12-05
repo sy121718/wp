@@ -19,7 +19,7 @@ func TestAssembledRouteProtocols(t *testing.T) {
 	cfg := support.NewComponentTestConfig(t)
 	t.Chdir(t.TempDir())
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
-		ConfigPath: cfg, GinMode: gin.ReleaseMode, InitComponents: true,
+		ConfigPath: cfg, InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
 			ctx, cancel := context.WithCancel(t.Context())
 			cancel()

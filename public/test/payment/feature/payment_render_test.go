@@ -36,7 +36,8 @@ func TestPaymentPagesRender(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
 			c := webtest.Context(nil, rec)
-			engine.SetRenderer(viewjet.NewJetHTMLRenderWithSet(set))
+			rec := httptest.NewRecorder()
+			_ = recviewjet.NewJetHTMLRenderWithSet(set))
 			c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/payments/settings", nil))
 			viewjet.AttachScope(c)
 			if tc.bare {

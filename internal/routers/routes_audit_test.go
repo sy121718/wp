@@ -67,7 +67,7 @@ func assembleRouteDump() ([]string, []string, error) {
 	handlers := make([]string, 0, 512)
 	for _, r := range router.Routes() {
 		lines = append(lines, r.Method+" "+r.Path)
-		handlers = append(handlers, "HANDLER "+r.Method+" "+r.Path+" "+r.Handler)
+		handlers = append(handlers, fmt.Sprintf("HANDLER %s %s %v", r.Method, r.Path, r.Handler))
 	}
 	return lines, handlers, nil
 }

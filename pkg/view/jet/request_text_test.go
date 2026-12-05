@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"go_wp/pkg/view/jet"
-	"go_wp/pkg/web"
 )
 
 func TestInjectProvidesNamedPlaceholderTranslate(t *testing.T) {

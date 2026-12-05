@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gorilla/sessions"
+	gsessions "github.com/gorilla/sessions"
 	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 
@@ -84,7 +84,15 @@ func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID in
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	store := gsessions.NewCookieStore([]byte("ai-toolcall-audit-test-secret-32bytes"))
-	router.Use(sessions.Sessions(aiToolCallAuditSessionName, store))
+	router.Use(func(c *web.Ctx) {
+		sess, err := store.Get(c.Request(), "ai-toolcall-audit")
+		if err != nil {
+			c.Next()
+			return
+		}
+		c.Set("session", sess)
+		c.Next()
+	})
 	router.Use(func(c *web.Ctx) {
 		c.Set(aiSessionsRenderPermKey, map[string]bool{"ai:toolcall_list": true})
 		c.Set(aiSessionsRenderButtonKey, map[string]bool{})

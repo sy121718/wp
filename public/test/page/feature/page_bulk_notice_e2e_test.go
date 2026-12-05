@@ -10,7 +10,6 @@ import (
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	pageservice "go_wp/internal/module/page/service"
 	projectservice "go_wp/internal/module/project/service"
-	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
@@ -49,7 +48,6 @@ func TestBulkDeleteIsAllOrNothing(t *testing.T) {
 	h := pagehttp.NewPagesAdminHandle(svc, proj, nil, nil)
 
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

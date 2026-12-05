@@ -522,19 +522,23 @@ func countsFilled(counts map[string]int64, keys []string) map[string]int64 {
 	return out
 }
 
-// 筛选标签只交状态取值；档位由模板按 enumTone 现算，业务层不产出界面档位。
-func orderStatusTabs() []string {
-	return append([]string(nil), orderStatusValues...)
+// 筛选标签只交状态取值与色调线索；文案由模板按 enumTone 取词，业务层不产出界面句子。
+func statusTabValues(values []string) []orderdto.StatusTabResp {
+	out := make([]orderdto.StatusTabResp, 0, len(values))
+	for _, v := range values {
+		out = append(out, orderdto.StatusTabResp{Value: v})
+	}
+	return out
 }
 
-func returnStatusTabs() []string {
-	return append([]string(nil), returnStatusValues...)
-}
+func orderStatusTabs() []orderdto.StatusTabResp { return statusTabValues(orderStatusValues) }
+
+func returnStatusTabs() []orderdto.StatusTabResp { return statusTabValues(returnStatusValues) }
 
 var createdViaValues = []string{"", "checkout", "admin", "api"}
 
-func fulfillmentTabs() []string {
-	return append([]string(nil), orderenums.FulfillmentStatuses...)
+func fulfillmentTabs() []orderdto.StatusTabResp {
+	return statusTabValues(orderenums.FulfillmentStatuses)
 }
 
 func fulfillmentPageFacts(filterValue string, orders []*orderdto.OrderResp) map[string]orderdto.StatusLabelFact {

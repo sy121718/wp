@@ -18,7 +18,6 @@ import (
 	"testing"
 	"time"
 
-	"go_wp/pkg/web"
 	"golang.org/x/net/html"
 
 	"go_wp/internal/builder/extensions/checkoutform"

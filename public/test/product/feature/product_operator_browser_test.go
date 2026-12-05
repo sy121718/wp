@@ -38,10 +38,10 @@ func TestProductOperatorCreatesAndReopensDrafts(t *testing.T) {
 	t.Setenv("DOCKER_HOST", "unix://"+filepath.Join(t.TempDir(), "disabled.sock"))
 	startProductOperatorRedis(t)
 	cfg := support.NewComponentTestConfig(t)
-	t.Setenv("GOWP_SERVER_MODE", gin.TestMode)
+	t.Setenv("GOWP_SERVER_MODE")
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	t.Chdir(t.TempDir())
-	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, GinMode: gin.ReleaseMode, InitComponents: true, RouteRegistrar: func(e *web.Router) {
+	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, RouteRegistrar: func(e *web.Router) {
 		// 实际路由、服务、策略和嵌入资产；不运行投递等无关后台任务。
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()

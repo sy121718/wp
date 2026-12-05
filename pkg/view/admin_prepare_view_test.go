@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"go_wp/pkg/web"
 )
 
 type viewFixture struct {

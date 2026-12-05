@@ -34,7 +34,6 @@ func mailSplitEngine(t *testing.T) *web.Router {
 			t.Logf("gin 渲染错误: %v", item.Err)
 		}
 	})
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配里请求级取词作用域由 routers 装一次；最小引擎同样要装，
 	// 否则模板里的全局 t/tf 不可用（这正是本轮把取词收回共享接线的目标）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

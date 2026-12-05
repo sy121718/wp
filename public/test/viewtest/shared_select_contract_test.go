@@ -1,21 +1,19 @@
 package viewtest
 
 import (
+	jet "go_wp/pkg/view/engine"
+	"go_wp/pkg/view/engine/loaders/httpfs"
+	"go_wp/pkg/view/engine/loaders/multi"
+	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
+	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
-
-	ginrender "github.com/gin-gonic/gin/render"
-	jet "go_wp/pkg/view/engine"
-	"go_wp/pkg/view/engine/loaders/httpfs"
-	"go_wp/pkg/view/engine/loaders/multi"
-	"go_wp/pkg/web"
-	"golang.org/x/net/html"
-	"golang.org/x/net/html/atom"
 
 	navdto "go_wp/internal/module/navigation/dto"
 	navhttp "go_wp/internal/module/navigation/inbound/http"
@@ -55,11 +53,10 @@ func TestNavigationAndCoreFormUseSharedSelect(t *testing.T) {
 	}
 	page := &builder.Page{Settings: builder.PageSettings{Layout: builder.PageLayout{Mode: builder.LayoutFull}}, Root: []*core.Node{{ID: "workshop", Type: form.Type, Props: props}}}
 
-	check := func(t *testing.T, admin ginrender.HTMLRender, components *jet.Set, marked bool) {
+	check := func(t *testing.T, admin web.Renderer, components *jet.Set, marked bool) {
 		t.Run("navigation", func(t *testing.T) {
 			rec := httptest.NewRecorder()
 			c := webtest.Context(nil, rec)
-			engine.SetRenderer(admin)
 			c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/navigations/edit", nil))
 			c.Request().Header.Set("Accept-Language", "en-US")
 			viewjet.AttachScope(c)

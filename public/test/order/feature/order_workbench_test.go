@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -40,8 +41,8 @@ func workbenchEngine(t *testing.T, f *orderFixture, user *int64, middleware ...w
 		c.Set("user_id", *user)
 		viewjet.AttachScope(c)
 		c.Next()
-		if len(c.Errors()) > 0 {
-			t.Error(c.Errors().String())
+		if errs := c.Errors(); len(errs) > 0 {
+			t.Error(errors.Join(errs...))
 		}
 	})
 	e.Use(middleware...)

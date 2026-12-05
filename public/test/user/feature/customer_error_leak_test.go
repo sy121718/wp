@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -18,7 +17,6 @@ import (
 	userdto "go_wp/internal/module/user/dto"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	userservice "go_wp/internal/module/user/service"
-	"go_wp/internal/templates"
 	bulkids "go_wp/pkg/bulkids"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
@@ -47,7 +45,6 @@ func newCustomerLeakEnv(t *testing.T) (*web.Router, *userservice.Service, *gorm.
 	users := userservice.NewService(db, nil, "测试站")
 
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成 JSON。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -78,7 +75,7 @@ func TestCustomerBulkOversizedSelectionUsesControlledText(t *testing.T) {
 	probe := webtest.Context(nil, httptest.NewRecorder())
 	body := url.Values{"ids": ids, "toStatus": {"1"}}
 	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/x", strings.NewReader(body.Encode())))
-	probe.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	probe.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	_, rawErr := bulkids.Normalize(probe.PostFormArray("ids"))
 	if rawErr == nil || !strings.Contains(rawErr.Error(), over) {
 		t.Fatalf("反证失败：原文应带本次条数 %s，实际 %v", over, rawErr)

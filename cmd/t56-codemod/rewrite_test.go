@@ -1,7 +1,6 @@
 package main
 
 import (
-	"go_wp/pkg/web/webtest"
 	"strings"
 	"testing"
 )

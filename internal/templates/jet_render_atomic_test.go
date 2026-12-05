@@ -43,7 +43,7 @@ func TestJetRenderFailureDoesNotCommitPartialSuccess(t *testing.T) {
 	// 裸渲染器：模板加载失败只返回可辨识错误，不自行写响应体。
 	missing := httptest.NewRecorder()
 	render := templates.NewJetHTMLRenderWithSet(jet.NewSet(loader))
-	err := render.Instance("does-not-exist.html", nil).Render(missing)
+	err := render.View(missing, httptest.NewRequest(http.MethodGet, "/", nil), 0, "does-not-exist.html", nil)
 	if err == nil {
 		t.Fatal("模板加载失败必须返回错误")
 	}
@@ -64,7 +64,7 @@ func TestJetRuntimePanicDoesNotCommitPartialHTML(t *testing.T) {
 	set := jet.NewSet(loader)
 	set.AddGlobal("explode", func() string { panic("private-runtime-secret") })
 	recorder := httptest.NewRecorder()
-	err := templates.NewJetHTMLRenderWithSet(set).Instance("panic.html", nil).Render(recorder)
+	err := templates.NewJetHTMLRenderWithSet(set).View(recorder, nil, 0, "panic.html", nil)
 	if _, ok := templates.AsTemplateRenderError(err); !ok {
 		t.Fatalf("执行期 panic 应转为 TemplateRenderError：%T %v", err, err)
 	}
@@ -78,7 +78,7 @@ func TestJetRenderSuccessSetsHTMLContentType(t *testing.T) {
 	loader.Set("ok.html", "<html>完整页面</html>")
 	render := templates.NewJetHTMLRenderWithSet(jet.NewSet(loader))
 	res := httptest.NewRecorder()
-	if err := render.Instance("ok.html", nil).Render(res); err != nil {
+	if err := render.View(res, nil, 0, "ok.html", nil); err != nil {
 		t.Fatal(err)
 	}
 	if res.Header().Get("Content-Type") != "text/html; charset=utf-8" {

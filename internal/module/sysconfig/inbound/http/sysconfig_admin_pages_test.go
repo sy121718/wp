@@ -90,7 +90,7 @@ func TestSystemSettingsPageRenders(t *testing.T) {
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/", nil))
 	text.AttachScope(c)
 	if err := templates.NewJetHTMLRender("../../../../templates", true).
-		Instance("admin/system/settings", data).Render(c.Writer()); err != nil {
+		View(c.Writer(), c.Request(), 0, "admin/system/settings", data); err != nil {
 		t.Fatalf("系统设置页渲染失败: %v", err)
 	}
 	body := rec.Body.String()

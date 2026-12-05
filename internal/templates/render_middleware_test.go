@@ -1,6 +1,7 @@
 package templates_test
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -154,7 +155,7 @@ func TestWrittenResponseWithTemplateErrorIsNotRewritten(t *testing.T) {
 		t.Fatal("已写过响应时不得再写")
 	}))
 	engine.GET("/y", func(c *web.Ctx) {
-		_, _ = c.Writer().WriteString("already-written")
+		_, _ = io.WriteString(c.Writer(), "already-written")
 		_ = c.AddError(&templates.TemplateRenderError{Template: "x.html", Err: errBoom{}})
 	})
 

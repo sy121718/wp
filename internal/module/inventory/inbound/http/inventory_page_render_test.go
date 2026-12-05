@@ -23,7 +23,7 @@ import (
 	"go_wp/pkg/logger"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gorilla/sessions"
+	gsessions "github.com/gorilla/sessions"
 	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 )
@@ -165,9 +165,9 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 		c.Next()
 	})
 	router.Use(func(c *web.Ctx) {
-		s := c.MustGet("session").(*sessions.Session)
-		s.Set("csrf_token", "test-csrf-token")
-		if err := s.Save(); err != nil {
+		s := c.MustGet("session").(*gsessions.Session)
+		s.Values["csrf_token"] = "test-csrf-token"
+		if err := s.Save(c.Request(), c.Writer()); err != nil {
 			t.Fatal(err)
 		}
 

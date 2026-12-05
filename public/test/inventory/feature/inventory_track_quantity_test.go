@@ -16,7 +16,6 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	productdto "go_wp/internal/module/product/dto"
-	"go_wp/internal/templates"
 	"go_wp/pkg/web"
 )
 
@@ -356,7 +355,6 @@ func newTrackQuantityPageEngine(t *testing.T) (*web.Router, *invFixture) {
 		return nil, nil
 	}
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))

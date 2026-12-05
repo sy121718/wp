@@ -56,6 +56,6 @@ func TestEmbeddedStaticFSRejectsDirListing(t *testing.T) {
 	}
 	defer func() { _ = dir.Close() }()
 	if _, err := dir.Readdir(0); err == nil {
-		t.Error("目录列表未被禁用：与 gin.Dir(dir, false) 的语义不一致")
+		t.Error("目录列表未被禁用：与 http.Dir(dir) 的语义不一致")
 	}
 }

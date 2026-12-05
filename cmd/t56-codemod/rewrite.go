@@ -83,7 +83,7 @@ var autoRewrites = []AutoRewrite{
 		To:   `c.WriteHeader(`,
 	},
 	{
-		Name: "c.Request.X 字段访问 → c.Request().X（web 的 Request 是方法）",
+		Name: "c.Request().X 字段访问 → c.Request().X（web 的 Request 是方法）",
 		From: regexp.MustCompile(`\bc\.Request\.`),
 		To:   `c.Request().`,
 	},

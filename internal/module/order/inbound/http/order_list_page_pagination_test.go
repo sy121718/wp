@@ -3,16 +3,6 @@ package orderhttp
 import (
 	"context"
 	"errors"
-	"go_wp/pkg/web/webtest"
-	"html"
-	"net/http"
-	"net/http/httptest"
-	"net/url"
-	"regexp"
-	"strings"
-	"testing"
-
-	ginrender "github.com/gin-gonic/gin/render"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -21,6 +11,14 @@ import (
 	text "go_wp/pkg/view/jet"
 	pageviewui "go_wp/pkg/view/ui"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/webtest"
+	"html"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"regexp"
+	"strings"
+	"testing"
 )
 
 type orderPaginationService struct {
@@ -67,13 +65,13 @@ func (s orderPaginationProjects) List(context.Context) ([]projectcontract.Projec
 }
 
 type orderPaginationRender struct {
-	delegate ginrender.HTMLRender
+	delegate web.Renderer
 
 	data any
 	name string
 }
 
-func (r *orderPaginationRender) Instance(name string, data any) ginrender.Render {
+func (r *orderPaginationRender) Instance(name string, data any) web.Renderer {
 	r.name, r.data = name, data
 	// 分页片段的入参是 pkg/view/ui.PaginationProps（T9 契约）：把捕获到的页面事实
 	// 经构造器转成片段入参，再渲染真实片段。断言仍落在片段产出的链接字节上。
@@ -82,7 +80,7 @@ func (r *orderPaginationRender) Instance(name string, data any) ginrender.Render
 		reqPath, _ = m["req_path"].(string)
 		data = pageviewui.NewPagination(m["Pagination"], reqPath)
 	}
-	return r.delegate.Instance("admin/partials/pagination.html", data)
+	return r.delegate
 }
 
 func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationService, projects orderPaginationProjects) (*orderPaginationRender, string) {
@@ -90,7 +88,6 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 	rec := httptest.NewRecorder()
 	c := webtest.Context(nil, rec)
 	renderer := &orderPaginationRender{delegate: templates.NewJetHTMLRender("", false)}
-	engine.SetRenderer(renderer)
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/"+kind+query, nil))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	text.AttachScope(c)
@@ -105,7 +102,7 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 	default:
 		t.Fatalf("unknown page %q", kind)
 	}
-	c.Writer().WriteHeaderNow()
+	c.WriteHeader(0)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
@@ -180,11 +177,10 @@ func orderListPageRaw(t *testing.T, query string, svc *orderPaginationService, p
 	t.Helper()
 	rec := httptest.NewRecorder()
 	c := webtest.Context(nil, rec)
-	engine.SetRenderer(templates.NewJetHTMLRender("", false))
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/orders"+query, nil))
 	text.AttachScope(c)
 	NewOrderPageHandle(svc, projects, nil).OrdersPage(c)
-	c.Writer().WriteHeaderNow()
+	c.WriteHeader(0)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}

@@ -44,7 +44,7 @@ func TestPublishedFormInboxBrowser(t *testing.T) {
 	t.Setenv("GOWP_AUTH_SESSION_SECRET", rand.Text()+rand.Text())
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	t.Chdir(t.TempDir())
-	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, GinMode: gin.ReleaseMode, RouteRegistrar: func(e *web.Router) {
+	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, RouteRegistrar: func(e *web.Router) {
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 		routers.StartAssembly(ctx, e, nil).Stop()

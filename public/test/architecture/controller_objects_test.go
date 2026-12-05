@@ -144,7 +144,7 @@ func isObjectQueryPipeline(body *ast.BlockStmt) bool {
 }
 
 func TestObjectQueryPipelineRejectsDerivedShapes(t *testing.T) {
-	base := `package sample; func page(c *gin.Context) { req, bindErr := binding.ParseQuery[dto.Req](c); if bindErr != nil { return }; scope, err := h.svc.ResolveScope(c.Request.Context(), req.ProjectID); if err != nil { pageview.Fail(c, err); return }; result, err := h.svc.Query(c.Request.Context(), req); if err != nil { pageview.Fail(c, err); return }; PLACEHOLDER; pageview.Render(c, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Result", result))) }`
+	base := `package sample; func page(c *gin.Context) { req, bindErr := binding.ParseQuery[dto.Req](c); if bindErr != nil { return }; scope, err := h.svc.ResolveScope(c.Request().Context(), req.ProjectID); if err != nil { pageview.Fail(c, err); return }; result, err := h.svc.Query(c.Request().Context(), req); if err != nil { pageview.Fail(c, err); return }; PLACEHOLDER; pageview.Render(c, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Result", result))) }`
 	for _, tc := range []struct {
 		code string
 		want bool
@@ -158,7 +158,7 @@ func TestObjectQueryPipelineRejectsDerivedShapes(t *testing.T) {
 		{"pageview.Object(\"Label\", \"商品\")", false},
 		{"c.Redirect(http.StatusFound, \"/admin/products\")", false},
 		{"for _, row := range result.Items { row.Label = fmt.Sprint(row.ID) }", false},
-		{"result = h.svc.Update(c.Request.Context(), req)", false},
+		{"result = h.svc.Update(c.Request().Context(), req)", false},
 		{"result = map[string]any{\"items\": result}", false},
 	} {
 		for _, render := range []string{"pageview.Render(c,", "pageview.RenderTemplate(c, ProductListPageTemplate,"} {

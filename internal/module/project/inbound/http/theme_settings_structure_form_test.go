@@ -8,9 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	ginbinding "github.com/gin-gonic/gin/binding"
-	"go_wp/pkg/web"
-
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/module/project/service"
 )
@@ -81,9 +78,9 @@ func TestThemeSettingsFormReqBindsDotKeys(t *testing.T) {
 	c := webtest.Context(nil, rec)
 	req := httptest.NewRequest(http.MethodPost, "/admin/themes/settings/save", strings.NewReader(values.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	c.Request() = req
+	c.SetRequest(req)
 	var form projectdto.ThemeSettingsFormReq
-	if err := c.ShouldBindWith(&form, ginbinding.FormPost); err != nil {
+	if err := c.BindFormInto(&form); err != nil {
 		t.Fatalf("点号 form tag 绑定失败: %v", err)
 	}
 	cases := []struct{ key, got, want string }{

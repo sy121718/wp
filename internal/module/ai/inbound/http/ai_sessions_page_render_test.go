@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gorilla/sessions"
+	gsessions "github.com/gorilla/sessions"
 	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 
@@ -178,11 +178,19 @@ func newAISessionsPageTestRouterWithButtons(t *testing.T, svc sessionServicePort
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	store := gsessions.NewCookieStore([]byte("ai-sessions-page-render-test-secret-32b"))
-	router.Use(sessions.Sessions(aiSessionsRenderSessionName, store))
 	router.Use(func(c *web.Ctx) {
-		if s := c.MustGet("session").(*sessions.Session); s != nil {
-			s.Set("csrf_token", aiSessionsRenderCSRF)
-			if err := s.Save(); err != nil {
+		sess, err := store.Get(c.Request(), aiSessionsRenderSessionName)
+		if err != nil {
+			c.Next()
+			return
+		}
+		c.Set("session", sess)
+		c.Next()
+	})
+	router.Use(func(c *web.Ctx) {
+		if s := c.MustGet("session").(*gsessions.Session); s != nil {
+			s.Values["csrf_token"] = aiSessionsRenderCSRF
+			if err := s.Save(c.Request(), c.Writer()); err != nil {
 				t.Fatal(err)
 			}
 		}

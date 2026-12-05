@@ -21,7 +21,6 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
-	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -61,7 +60,6 @@ func newTradePageEnv(t *testing.T) *tradePageEnv {
 		c.Set(adminctx.ButtonsKey, map[string]bool{"order.create": true})
 		c.Next()
 	})
-	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成空响应。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -380,7 +378,6 @@ func newOrderCreatePageEnv(t *testing.T) *orderCreatePageEnv {
 		c.Set(adminctx.ButtonsKey, map[string]bool{"order.create": true})
 		c.Next()
 	})
-	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成空响应。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

@@ -14,7 +14,7 @@ import (
 
 func rangeCtx(target string) *web.Ctx {
 	c := webtest.Context(nil, httptest.NewRecorder())
-	c.Request() = httptest.NewRequest(http.MethodGet, target, nil)
+	c.SetRequest(httptest.NewRequest(http.MethodGet, target, nil))
 	return c
 }
 

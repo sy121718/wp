@@ -1,23 +1,29 @@
 package inventoryhttp
 
 import (
+	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	ginrender "github.com/gin-gonic/gin/render"
-	"go_wp/pkg/web"
 )
 
 type hxStubRender struct{}
 
-func (s *hxStubRender) Instance(name string, _ any) ginrender.Render {
+func (s *hxStubRender) View(_ http.ResponseWriter, _ *http.Request, _ int, name string, _ any) error {
+	return nil
+}
+
+func (s *hxStubRender) Instance(name string, _ any) web.Renderer {
 	return &hxStubInstance{name: name}
 }
 
 type hxStubInstance struct{ name string }
+
+func (i *hxStubInstance) View(_ http.ResponseWriter, _ *http.Request, _ int, _ string, _ any) error {
+	return nil
+}
 
 func (i *hxStubInstance) WriteContentType(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -34,7 +40,6 @@ func newHXContext(t *testing.T, hxHeader, body string) (*web.Ctx, *httptest.Resp
 	t.Helper()
 	rec := httptest.NewRecorder()
 	c := webtest.Context(nil, rec)
-	engine.SetRenderer(&hxStubRender{})
 	c.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/inventory/warehouses/create", strings.NewReader(body)))
 	if hxHeader != "" {
 		c.Request().Header.Set("HX-Request", hxHeader)

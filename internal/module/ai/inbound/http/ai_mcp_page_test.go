@@ -19,7 +19,6 @@ import (
 	"go_wp/pkg/mcp"
 	"go_wp/pkg/utils"
 	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/web"
 )
 
 func trStub(_, fallback string) string { return fallback }
@@ -35,7 +34,7 @@ func renderPage(t *testing.T, instance string, data map[string]any) string {
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/", nil))
 	text.AttachScope(c)
 	if err := templates.NewJetHTMLRender("../../../../templates", true).
-		Instance(instance, data).Render(c.Writer()); err != nil {
+		View(c.Writer(), c.Request(), 0, instance, data); err != nil {
 		t.Fatalf("渲染 %s 失败: %v", instance, err)
 	}
 	return rec.Body.String()

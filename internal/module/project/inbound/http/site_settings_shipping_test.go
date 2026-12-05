@@ -15,8 +15,6 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	pageview "go_wp/pkg/view"
-
-	"go_wp/pkg/web"
 )
 
 type fakeShippingProjects struct {

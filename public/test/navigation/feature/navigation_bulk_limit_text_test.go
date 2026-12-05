@@ -15,7 +15,6 @@ import (
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navigationservice "go_wp/internal/module/navigation/service"
-	"go_wp/internal/templates"
 	bulkids "go_wp/pkg/bulkids"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
@@ -70,7 +69,6 @@ func (navOverLimitService) BulkDelete(ctx context.Context, req *navigationdto.Bu
 
 func TestNavigationsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.POST("/api/navigation/delete-bulk", pageview.HTMLFragment, navigationhttp.NewHandle(navOverLimitService{}).DeleteBulk)

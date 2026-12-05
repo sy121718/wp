@@ -16,7 +16,6 @@ import (
 func outletEngine(t *testing.T) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))

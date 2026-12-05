@@ -6,9 +6,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
-
-	ginbinding "github.com/gin-gonic/gin/binding"
-	"go_wp/pkg/web"
 )
 
 // 本文件锁 AdminOrderCreateFormReq 的真实线上形状与装配语义：
@@ -24,7 +21,7 @@ func bindAdminCreate(t *testing.T, vals url.Values) (*AdminOrderCreateFormReq, e
 	c.Request().PostForm = vals
 	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	var form AdminOrderCreateFormReq
-	if err := c.ShouldBindWith(&form, ginbinding.FormPost); err != nil {
+	if err := c.BindFormInto(&form); err != nil {
 		return &form, err
 	}
 	form.Normalize()

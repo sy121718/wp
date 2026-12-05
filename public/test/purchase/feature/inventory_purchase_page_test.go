@@ -31,7 +31,6 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 		return nil, nil
 	}
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/web"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
@@ -24,7 +23,6 @@ func TestSharedCheckboxHosts(t *testing.T) {
 	t.Run("库存新建页", func(t *testing.T) {
 		rec := httptest.NewRecorder()
 		c := webtest.Context(nil, rec)
-		engine.SetRenderer(templates.NewJetHTMLRender("", false))
 		c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/inventory/skus", nil))
 		c.Set(view.ButtonsKey, map[string]bool{"inventory.stock_create": true})
 		view.AttachScope(c)

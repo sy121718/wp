@@ -34,7 +34,7 @@ func adminBulkProbeRawError(t *testing.T) error {
 	probe := webtest.Context(nil, httptest.NewRecorder())
 	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/x/bulk-delete",)
 		strings.NewReader(adminBulkOverLimitForm().Encode()))
-	probe.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	probe.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	_, rawErr := bulkids.Normalize(probe.PostFormArray("ids"))
 	if rawErr == nil {
 		t.Fatalf("反证失败：ids 超过 %d 条时 shell.BulkIDs 应报错", bulkids.MaxIDs)
@@ -46,8 +46,6 @@ func TestAdminBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	i18n.InjectForTest(map[string]map[string]string{bulkids.MsgTooMany: {"zh-CN": bulkids.TooManyTemplate}}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	engine := web.New(nil)
-
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	h := adminhttp.NewHandleWithDeps(nil, nil, nil, nil, nil)
 	engine.POST("/admin/administrators/bulk-delete", h.AdministratorsBulkDelete)
 	engine.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)

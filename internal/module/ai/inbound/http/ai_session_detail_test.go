@@ -9,7 +9,6 @@ import (
 
 	aidto "go_wp/internal/module/ai/dto"
 	"go_wp/pkg/uispec"
-	"go_wp/pkg/web"
 )
 
 func TestRenderViewsOfRejectsGarbage(t *testing.T) {

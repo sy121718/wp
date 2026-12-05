@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
-	"go_wp/pkg/web"
 
 	cartdto "go_wp/internal/module/cart/dto"
 	maildto "go_wp/internal/module/mail/dto"

@@ -16,7 +16,6 @@ import (
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
 	"go_wp/internal/module/sysconfig/outbound/runstat"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
-	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
@@ -58,7 +57,6 @@ func TestDiagnosticsPageAuthz(t *testing.T) {
 		UseDefaultRoute: false,
 		InitComponents:  false,
 		RouteRegistrar: func(engine *web.Router) {
-			engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 			engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

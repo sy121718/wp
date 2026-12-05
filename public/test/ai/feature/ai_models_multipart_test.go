@@ -11,7 +11,6 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aihttp "go_wp/internal/module/ai/inbound/http"
-	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -25,7 +24,6 @@ import (
 func saveModelsJSON(t *testing.T, h *aihttp.Handle, fields map[string]string) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(pageview.UseRenderer(pageview.RenderFragment))

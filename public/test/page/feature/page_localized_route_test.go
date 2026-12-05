@@ -19,8 +19,6 @@ import (
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/seo/compliance"
-
-	"go_wp/pkg/web"
 )
 
 // localizedRouteEnv 在标准页面服务上装配本地化 slug 链路：

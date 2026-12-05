@@ -44,7 +44,6 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *web.Router {
 	svc := adminservice.NewService(db)
 	h := adminhttp.NewHandleWithDeps(svc, svc, svc, svc, nil)
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))

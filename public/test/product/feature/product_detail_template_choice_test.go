@@ -428,7 +428,6 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 		return nil, nil
 	}
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

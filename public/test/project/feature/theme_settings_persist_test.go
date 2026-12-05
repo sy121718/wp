@@ -14,7 +14,6 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	projectservice "go_wp/internal/module/project/service"
-	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -73,7 +72,6 @@ func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
 	h := projecthttp.NewThemeAdminHandle(svc, pages, themeBlocksStub{})
 
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.POST("/admin/themes/settings/save", pageview.HTMLFragment, h.SaveThemeSettings)

@@ -6,8 +6,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	ginrender "github.com/gin-gonic/gin/render"
 	"go_wp/pkg/web"
 )
 
@@ -16,7 +14,7 @@ type captureRender struct {
 	data any
 }
 
-func (r *captureRender) Instance(name string, data any) ginrender.Render {
+func (r *captureRender) Instance(name string, data any) web.Renderer {
 	r.name, r.data = name, data
 	return discardRender{}
 }
@@ -43,7 +41,8 @@ func newAttrCaptureContext(t *testing.T, hxHeader, body string) (*web.Ctx, *http
 	rec := httptest.NewRecorder()
 	c := webtest.Context(nil, rec)
 	cap := &captureRender{}
-	engine.SetRenderer(cap)
+	rec := httptest.NewRecorder()
+	_ = reccap)
 	c.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/product-attributes/create", strings.NewReader(body)))
 	if hxHeader != "" {
 		c.Request().Header.Set("HX-Request", hxHeader)

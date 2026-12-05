@@ -1,13 +1,11 @@
 package producthttp
 
 import (
+	"go_wp/pkg/web"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	ginbinding "github.com/gin-gonic/gin/binding"
-	"go_wp/pkg/web"
 
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/binding"
@@ -23,23 +21,23 @@ func TestProductWriteDTOsAcceptFormdataThroughExplicitFormEntry(t *testing.T) {
 	}{
 		{"DeleteBrandReq", "id=b1&projectId=p1", func(c *web.Ctx) bool {
 			var req productdto.DeleteBrandReq
-			return c.ShouldBindWith(&req, ginbinding.FormPost) == nil
+			return c.BindFormInto(&req) == nil
 		}},
 		{"DeleteCategoryReq", "id=c1&projectId=p1", func(c *web.Ctx) bool {
 			var req productdto.DeleteCategoryReq
-			return c.ShouldBindWith(&req, ginbinding.FormPost) == nil
+			return c.BindFormInto(&req) == nil
 		}},
 		{"DeleteTagReq", "id=t1&projectId=p1", func(c *web.Ctx) bool {
 			var req productdto.DeleteTagReq
-			return c.ShouldBindWith(&req, ginbinding.FormPost) == nil
+			return c.BindFormInto(&req) == nil
 		}},
 		{"DeleteAttributeReq", "id=a1&projectId=p1", func(c *web.Ctx) bool {
 			var req productdto.DeleteAttributeReq
-			return c.ShouldBindWith(&req, ginbinding.FormPost) == nil
+			return c.BindFormInto(&req) == nil
 		}},
 		{"BulkDeleteReq", "projectId=p1&ids=x&ids=y", func(c *web.Ctx) bool {
 			var req productdto.BulkDeleteReq
-			return c.ShouldBindWith(&req, ginbinding.FormPost) == nil
+			return c.BindFormInto(&req) == nil
 		}},
 		{"SetAttributeValuesReq", "projectId=p1&id=a1&values=" +
 			`[{"id":"v1","key":"k1","label":"甲"}]`, func(c *web.Ctx) bool {
@@ -48,7 +46,7 @@ func TestProductWriteDTOsAcceptFormdataThroughExplicitFormEntry(t *testing.T) {
 		}},
 		{"RecalcTagsReq", "projectId=p1", func(c *web.Ctx) bool {
 			var req productdto.RecalcTagsReq
-			return c.ShouldBindWith(&req, ginbinding.FormPost) == nil
+			return c.BindFormInto(&req) == nil
 		}},
 	}
 	for _, tc := range cases {
@@ -73,7 +71,7 @@ func TestProductWriteFormEndpointsRejectJSONBody(t *testing.T) {
 	var bound bool
 	r.POST("/x", func(c *web.Ctx) {
 		var req productdto.DeleteBrandReq
-		bound = c.ShouldBindWith(&req, ginbinding.FormPost) == nil
+		bound = c.BindFormInto(&req) == nil
 	})
 	rq := httptest.NewRequest(http.MethodPost, "/x",
 		strings.NewReader(`{"id":"b1","projectId":"p1"}`))

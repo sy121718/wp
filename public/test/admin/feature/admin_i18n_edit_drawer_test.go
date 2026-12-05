@@ -19,7 +19,7 @@ const i18nDrawerUser = int64(99123)
 
 func TestAdminI18nEditDrawerExactPairAndFragment(t *testing.T) {
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
-		ConfigPath: support.NewComponentTestConfig(t), GinMode: gin.TestMode, InitComponents: true,
+		ConfigPath: support.NewComponentTestConfig(t), GinMode: , InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

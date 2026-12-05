@@ -51,7 +51,7 @@ func gzipEngine() *web.Router {
 	engine.GET("/not-modified.js", func(c *web.Ctx) {
 		c.SetHeader("Content-Type", "application/javascript; charset=utf-8")
 		c.WriteHeader(http.StatusNotModified)
-		c.Writer().WriteHeaderNow()
+		c.WriteHeader(0)
 	})
 	return engine
 }

@@ -79,7 +79,6 @@ func TestCORSPreflightWithAllowlist(t *testing.T) {
 }
 
 func TestCORSReleaseRefusesWithoutAllowlist(t *testing.T) {
-	defer gin.SetMode(gin.TestMode)
 
 	middleware := CORS()
 
@@ -96,7 +95,6 @@ func TestCORSReleaseRefusesWithoutAllowlist(t *testing.T) {
 }
 
 func TestCORDebugReflectsWithoutAllowlist(t *testing.T) {
-	defer gin.SetMode(gin.TestMode)
 
 	middleware := CORS()
 
@@ -110,7 +108,6 @@ func TestCORDebugReflectsWithoutAllowlist(t *testing.T) {
 }
 
 func TestCORSNoOriginPassesThrough(t *testing.T) {
-	defer gin.SetMode(gin.TestMode)
 
 	middleware := CORS()
 

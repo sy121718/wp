@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	pagedto "go_wp/internal/module/page/dto"
-	"go_wp/pkg/web"
 )
 
 func TestRedirectPageDataCarriesCountsNotTones(t *testing.T) {

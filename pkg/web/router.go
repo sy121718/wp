@@ -33,6 +33,9 @@ type RouteInfo struct {
 	Method   string
 	Path     string
 	Protocol Protocol
+
+	// Handler 是这条路由最终执行的处理函数（审计与测试断言用）。
+	Handler Handler
 }
 
 // route 是编译后的路由条目：段级模式，`{name}` 捕获单段。
@@ -361,6 +364,9 @@ func (r *Router) Any(path string, args ...any) {
 // 因此只有部署方明确知道自己在代理后面时才打开。
 func (r *Router) SetTrustedProxies(trust bool) { r.trustProxies = trust }
 
+// Renderer 返回当前渲染器（测试里直接调 View 用）。
+func (r *Router) Renderer() Renderer { return r.renderer }
+
 // SetRenderer 设置 HTML 渲染器（装配期调用一次；中途替换不影响已注册路由）。
 func (r *Router) SetRenderer(renderer Renderer) { r.renderer = renderer }
 
@@ -373,6 +379,15 @@ func (r *Router) Static(prefix, root string) *Router {
 	fs := http.StripPrefix(strings.TrimSuffix(mount, "/"), http.FileServer(http.Dir(root)))
 	r.HandleWithProtocol(http.MethodGet, mount+"{path...}", ProtocolStream, func(c *Ctx) Result {
 		fs.ServeHTTP(c.Writer(), c.Request())
+		return nil
+	})
+	return r
+}
+
+// StaticFile 挂单个文件到路径上（favicon、robots.txt 这类）。
+func (r *Router) StaticFile(path, file string) *Router {
+	r.HandleWithProtocol(http.MethodGet, path, ProtocolStream, func(c *Ctx) Result {
+		http.ServeFile(c.Writer(), c.Request(), file)
 		return nil
 	})
 	return r

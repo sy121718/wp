@@ -36,7 +36,7 @@ var i18nPageRenderForbiddenRaw = []string{"sys_i18n", "42P01", "pq:", "SQLSTATE"
 func i18nPageRenderEnv(t *testing.T) (*web.Router, *gorm.DB, string) {
 	t.Helper()
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
-		ConfigPath: support.NewComponentTestConfig(t), GinMode: gin.TestMode, InitComponents: true,
+		ConfigPath: support.NewComponentTestConfig(t), GinMode: , InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			// 页面标题在模板里本地取词，取词函数由请求级作用域注入 —— 与生产

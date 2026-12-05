@@ -13,7 +13,6 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	projectservice "go_wp/internal/module/project/service"
-	"go_wp/internal/templates"
 	bulkids "go_wp/pkg/bulkids"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
@@ -86,8 +85,6 @@ func TestOrderBulkPagesRejectOversizedSelectionWithControlledText(t *testing.T) 
 	orderHandle := orderhttp.NewHandle(nil)
 
 	engine := web.New(nil)
-
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配：失败出口与请求取词都必须在场，否则失败片段落成空响应。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -171,7 +168,6 @@ func TestOrderPageHidesInternalError(t *testing.T) {
 	projects := projectservice.NewService(f.db)
 	engine := web.New(nil)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), orderhttp.NewOrderPageHandle(f.orders, projects, nil).OrdersPage)
 
 	if err := f.db.Exec("DROP TABLE IF EXISTS orders CASCADE").Error; err != nil {

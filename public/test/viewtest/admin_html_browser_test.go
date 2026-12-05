@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin/binding"
 	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
@@ -78,6 +77,17 @@ func htmlBrowserEngine() *web.Router {
 		text.AttachScope(c)
 		c.HTML(http.StatusOK, "testdata/html-ui/drawer.html", nil)
 	})
+	bindInput := func(c *web.Ctx, dst any, encoding string) error {
+		switch encoding {
+		case "upload":
+			return c.FormMultipart(dst)
+		case "document":
+			return c.BindJSONInto(dst)
+		default:
+			return c.BindFormInto(dst)
+		}
+	}
+
 	engine.GET("/denied", view.HTMLFragment, builtin.SessionAuthMiddleware(), func(c *web.Ctx) {
 		c.WriteHeader(http.StatusNoContent)
 	})
@@ -85,13 +95,7 @@ func htmlBrowserEngine() *web.Router {
 	for _, encoding := range []string{"form", "upload", "document"} {
 		write.POST("/"+encoding, view.HTMLFragment, func(c *web.Ctx) {
 			var input browserInput
-			var binder binding.Binding = binding.FormPost
-			if encoding == "upload" {
-				binder = binding.FormMultipart
-			} else if encoding == "document" {
-				binder = binding.JSON
-			}
-			if err := c.ShouldBindWith(&input, binder); err != nil {
+			if err := bindInput(c, &input, encoding); err != nil {
 				view.FailStatus(c, http.StatusUnprocessableEntity, "browser-bind", err)
 				return
 			}

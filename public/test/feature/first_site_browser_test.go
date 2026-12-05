@@ -40,11 +40,11 @@ func TestFirstSiteBrowser(t *testing.T) {
 			t.Setenv("DOCKER_HOST", "unix://"+filepath.Join(t.TempDir(), "disabled.sock"))
 			startAccountTestRedis(t)
 			cfg := support.NewComponentTestConfig(t)
-			t.Setenv("GOWP_SERVER_MODE", gin.TestMode)
+			t.Setenv("GOWP_SERVER_MODE", "test")
 			t.Setenv("GOWP_AUTH_SESSION_SECRET", rand.Text()+rand.Text())
 			t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 			t.Chdir(t.TempDir())
-			r, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, GinMode: gin.ReleaseMode, InitComponents: true, RouteRegistrar: func(e *web.Router) {
+			r, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, RouteRegistrar: func(e *web.Router) {
 				// 验收真实路由和守卫，不启动投递等后台循环。
 				ctx, cancel := context.WithCancel(t.Context())
 				cancel()

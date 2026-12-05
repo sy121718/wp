@@ -4,8 +4,6 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	"strings"
 	"testing"
-
-	"go_wp/pkg/web"
 )
 
 func TestArticlesListRenderWithStaleImpactPages(t *testing.T) {

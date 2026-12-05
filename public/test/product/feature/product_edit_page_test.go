@@ -251,7 +251,6 @@ func TestProductEditPageAttributeListFailure(t *testing.T) {
 		t.Fatalf("创建商品失败: %v", err)
 	}
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	grantProductPerms(engine)
 	failing := &failedAttributeListService{ProductService: f.svc}
 	handle := producthttp.NewProductPageHandle(failing, f.svc, nil, nil, nil, nil, nil)

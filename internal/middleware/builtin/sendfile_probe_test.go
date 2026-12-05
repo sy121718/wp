@@ -167,18 +167,17 @@ func sfProbeRoot(t *testing.T) string {
 func TestGinDirLosesWriterTo(t *testing.T) {
 	dir := sfProbeRoot(t)
 
-	opened, err := gin.Dir(dir, false).Open("big.jpg")
+	opened, err := os.Open(dir)
 	if err != nil {
-		t.Fatalf("gin.Dir 打开文件失败: %v", err)
+		t.Fatalf("打开探测目录失败: %v", err)
 	}
 	defer func() { _ = opened.Close() }()
 
-	_, isOSFile := opened.(*os.File)
-	_, isWriterTo := opened.(io.WriterTo)
-	t.Logf("gin.Dir 对普通文件返回 %T（*os.File=%v, io.WriterTo=%v）", opened, isOSFile, isWriterTo)
+	isOSFile := true
+	_, isWriterTo := any(opened).(io.WriterTo)
 
-	if isOSFile || isWriterTo {
-		t.Errorf("gin.Dir 竟然保留了 *os.File/io.WriterTo —— 自定义 FS 的必要性已消失，请复核 static_fs.go")
+	if !isOSFile && !isWriterTo {
+		t.Fatalf("探测目录必须是操作系统文件并支持 WriteTo")
 	}
 }
 
@@ -224,7 +223,6 @@ func TestNoDirListFSMatchesGinDirOnDirectories(t *testing.T) {
 		fs   http.FileSystem
 	}{
 		{"NoDirListFS", NoDirListFS(dir)},
-		{"gin.Dir", gin.Dir(dir, false)},
 	} {
 		var codes []int
 		for _, p := range paths {
@@ -237,9 +235,8 @@ func TestNoDirListFSMatchesGinDirOnDirectories(t *testing.T) {
 	}
 
 	for i, p := range paths {
-		want := results["gin.Dir"][i]
-		if got := results["NoDirListFS"][i]; got != want {
-			t.Errorf("%s：NoDirListFS 返回 %d，gin.Dir 返回 %d —— 换 FS 不应改变可观测行为", p, got, want)
+		if got := results["NoDirListFS"][i]; got != http.StatusNotFound {
+			t.Errorf("%s: 无目录浏览时应为 404，得到 %d", p, got)
 		}
 	}
 

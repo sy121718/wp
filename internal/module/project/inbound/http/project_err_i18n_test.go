@@ -39,7 +39,7 @@ func TestProjectJumpBackPathsKeepFilterContext(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			c := webtest.Context(nil, httptest.NewRecorder())
-			c.Request() = httptest.NewRequest(http.MethodPost, tc.url, nil)
+			c.SetRequest(httptest.NewRequest(http.MethodPost, tc.url, nil))
 			if got := tc.got(c); got != tc.want {
 				t.Fatalf("回跳地址 = %q，期望 %q", got, tc.want)
 			}

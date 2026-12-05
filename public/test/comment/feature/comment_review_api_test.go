@@ -26,7 +26,6 @@ func reviewViaAPI(t *testing.T, svc *commentservice.Service, id int64, status st
 	t.Helper()
 	rec := httptest.NewRecorder()
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", reviewer); c.Next() })
 	engine.POST("/api/comment/review", commenthttp.NewHandle(svc).Review)
 	form := url.Values{"projectId": {testProjectID}, "ids": {fmt.Sprint(id)}, "status": {status}}

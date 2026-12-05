@@ -11,7 +11,6 @@ import (
 
 	jet "go_wp/pkg/view/engine"
 	"go_wp/pkg/view/engine/loaders/multi"
-	"go_wp/pkg/web"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
@@ -88,7 +87,6 @@ func TestFormAndSiteSettingsRenderSharedTextarea(t *testing.T) {
 	t.Run("settings", func(t *testing.T) {
 		rec := httptest.NewRecorder()
 		c := webtest.Context(nil, rec)
-		engine.SetRenderer(viewjet.NewJetHTMLRenderWithSet(set))
 		c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/settings", nil))
 		viewjet.AttachScope(c)
 		view.RenderPage(c, projecthttp.SiteSettingsPageTemplate, &projectdto.SiteSettingsPageResp{Selected: "p1", Projects: []projectdto.ProjectResp{{ID: "p1"}}, SiteDesc: value})

@@ -47,7 +47,6 @@ func newScopeTransmitEngine(t *testing.T) (*web.Router, *scopeTransmitFixture) {
 	}
 	f := &scopeTransmitFixture{variantListFixture: base, otherProject: other.ID}
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
 	handle := producthttp.NewProductPageHandle(base.products, base.products, nil, nil, nil, nil, nil)

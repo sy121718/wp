@@ -3,6 +3,7 @@ package navigationhttp
 import (
 	"context"
 	"errors"
+	gsessions "github.com/gorilla/sessions"
 	blockcontract "go_wp/internal/module/block/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
@@ -21,7 +22,6 @@ import (
 
 	"github.com/spf13/viper"
 
-	"github.com/gorilla/sessions"
 	"go_wp/pkg/web"
 )
 
@@ -87,9 +87,9 @@ func editRouter(t *testing.T, h *navigationPageHandle) *web.Router {
 		c.Next()
 	})
 	r.Use(func(c *web.Ctx) {
-		s := c.MustGet("session").(*sessions.Session)
-		s.Set("csrf_token", "test-csrf-token")
-		if err := s.Save(); err != nil {
+		s := c.MustGet("session").(*gsessions.Session)
+		s.Values["csrf_token"] = "test-csrf-token"
+		if err := s.Save(c.Request(), c.Writer()); err != nil {
 			t.Fatal(err)
 		}
 		c.Next()

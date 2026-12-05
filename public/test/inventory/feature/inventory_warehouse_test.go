@@ -28,7 +28,6 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	purchaseservice "go_wp/internal/module/purchase/service"
-	"go_wp/internal/templates"
 
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	"go_wp/public/schema"
@@ -517,7 +516,6 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 			"inventory.stock_create": true, "inventory.transfer_create": true,
 		})
 	})
-	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	// 生产装配在基础层挂成功/失败出口与请求取词；缺了它们写响应会落成 JSON 或空响应。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))

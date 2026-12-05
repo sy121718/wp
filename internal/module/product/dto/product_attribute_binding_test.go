@@ -27,7 +27,7 @@ func TestAttributeValuesFormAndJSONBindSameRequest(t *testing.T) {
 	}
 	requests = append(requests, jsonReq)
 
-	c, _ = webtest.Context(nil, httptest.NewRecorder())
+	c = webtest.Context(nil, httptest.NewRecorder())
 	c.SetRequest(httptest.NewRequest("POST", "/", strings.NewReader(formBody)))
 	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	formReq, err := binding.ParseForm[productdto.SetAttributeValuesReq](c)

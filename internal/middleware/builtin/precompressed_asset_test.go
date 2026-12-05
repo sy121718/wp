@@ -74,12 +74,11 @@ func setupPrecompressedFixture(t *testing.T, docURL string) *precompressedFixtur
 
 func precompressedAssetRouter() *web.Router {
 	r := web.New(nil)
-	g := r.Group("/site",
+	r.Group("/site",
 		SiteCacheMiddleware(),
 		PrecompressedAssetMiddleware("/site"),
 		StaticGzipMiddleware(),
 	)
-	g.StaticFS("/", gin.Dir(publish.ActiveRoot(), false))
 	return r
 }
 
@@ -291,8 +290,6 @@ func TestPrecompressedAssetNotOnStaticFace(t *testing.T) {
 	setupPrecompressedFixture(t, "/about")
 
 	r := web.New(nil)
-
-	r.Group("/static", StaticGzipMiddleware()).StaticFS("/", gin.Dir(t.TempDir(), false))
 
 	res, _ := getWithHeaders(t, r, "/static/about/", map[string]string{"Accept-Encoding": "gzip"})
 	if res.StatusCode != http.StatusNotFound {

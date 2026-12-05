@@ -3,23 +3,21 @@ package pagehttp
 import (
 	"context"
 	"errors"
+	pagedto "go_wp/internal/module/page/dto"
+	pageenums "go_wp/internal/module/page/enums"
+	pageservice "go_wp/internal/module/page/service"
+	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/internal/templates"
 	"go_wp/pkg/response"
+	"go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
-
-	"github.com/gin-gonic/gin/render"
-	pagedto "go_wp/internal/module/page/dto"
-	pageenums "go_wp/internal/module/page/enums"
-	pageservice "go_wp/internal/module/page/service"
-	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/internal/templates"
-	"go_wp/pkg/view"
-	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/web"
 )
 
 func pageErrCtx(t *testing.T, rawErr string) *web.Ctx {
@@ -268,7 +266,7 @@ func (f failingProjectList) List(context.Context) ([]projectcontract.ProjectResp
 	return nil, f.err
 }
 
-func newPageErrTestRender(t *testing.T) render.HTMLRender {
+func newPageErrTestRender(t *testing.T) web.Renderer {
 	t.Helper()
 	return templates.NewJetHTMLRender("../../../../templates", true)
 }

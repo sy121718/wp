@@ -10,8 +10,6 @@ import (
 
 	"go_wp/pkg/i18n"
 	engine "go_wp/pkg/view/engine"
-
-	"go_wp/pkg/web"
 )
 
 // 请求 context 必须真正进入引擎：模板函数经 Runtime.RequestContext() 能取到

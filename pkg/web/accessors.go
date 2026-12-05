@@ -90,7 +90,7 @@ func (c *Ctx) SetHeader(name, value string) {
 	c.Header().Set(name, value)
 }
 
-// Cookie 读请求里的一个 cookie（与 http.Request.Cookie 同形，缺失返回错误）。
+// Cookie 读请求里的一个 cookie（与 http.Request().Cookie 同形，缺失返回错误）。
 func (c *Ctx) Cookie(name string) (string, error) {
 	if c.req == nil {
 		return "", http.ErrNoCookie
@@ -175,6 +175,26 @@ func (c *Ctx) GetInt64(key string) int64 {
 		return int64(v)
 	}
 	return 0
+}
+
+// MustGet 取值并在缺失时 panic（与 gin 同名语义；只用于装配期必然存在的键）。
+func (c *Ctx) MustGet(key string) any {
+	v, ok := c.values[key]
+	if !ok {
+		panic("web: 上下文中缺少键 " + key)
+	}
+	return v
+}
+
+// PostFormArray 读表单 body 里的同名多值（复选框、明细行等）。
+func (c *Ctx) PostFormArray(name string) []string {
+	if c.req == nil {
+		return nil
+	}
+	if err := c.req.ParseMultipartForm(32 << 20); err != nil {
+		_ = c.req.ParseForm()
+	}
+	return c.req.PostForm[name]
 }
 
 // GetBool 读取布尔值，缺失或类型不符时返回 false。

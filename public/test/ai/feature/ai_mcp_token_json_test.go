@@ -10,7 +10,6 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	aiservice "go_wp/internal/module/ai/service"
-	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
@@ -42,7 +41,6 @@ func newTokenPanelEnv(t *testing.T) (*aihttp.TokenHandle, *aiservice.AccessToken
 func serveTokenPanel(t *testing.T, th *aihttp.TokenHandle, target, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

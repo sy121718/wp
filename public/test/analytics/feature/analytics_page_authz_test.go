@@ -5,7 +5,6 @@ import (
 	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -18,7 +17,6 @@ import (
 	analyticsenums "go_wp/internal/module/analytics/enums"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/internal/templates"
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
@@ -113,12 +111,11 @@ func newAnalyticsAuthzEnv(t *testing.T) *gorm.DB {
 func newAnalyticsAuthzEngine(t *testing.T) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(func(c *web.Ctx) {
 		c.Next()
 		for _, err := range c.Errors() {
-			t.Errorf("页面渲染错误: %v", err.Err)
+			t.Errorf("页面渲染错误: %v", err)
 		}
 	})
 	engine.Use(func(c *web.Ctx) {
@@ -189,7 +186,6 @@ func TestSEOPageWithoutIdentityReturnsJSON401(t *testing.T) {
 	newAnalyticsAuthzEnv(t)
 
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),

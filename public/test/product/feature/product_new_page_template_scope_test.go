@@ -36,7 +36,6 @@ func newNewPageTemplateEngine(t *testing.T) (*web.Router, *detailFixture, string
 		t.Fatalf("本文件的判据要求多工程夹具，实际 err=%v 工程数=%d", lerr, len(list))
 	}
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
 	handle := producthttp.NewProductPageHandle(base.products, base.products, base.templates, base.pres, nil, nil, nil)

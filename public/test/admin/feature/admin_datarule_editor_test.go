@@ -54,7 +54,6 @@ func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
 			t.Errorf("页面渲染错误: %v", c.Errors())
 		}
 	})
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.GET("/admin/datarules/edit", pageview.Slot(adminhttp.DataruleFormPageTemplate, pageview.RenderPage), h.DatarulesEditPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/datarules/edit?id="+strconv.FormatUint(rule.ID, 10), nil))

@@ -43,12 +43,12 @@ func TestPublishedAccountBrowser(t *testing.T) {
 	t.Setenv("DOCKER_HOST", "unix://"+filepath.Join(t.TempDir(), "disabled.sock"))
 	startAccountTestRedis(t)
 	cfg := support.NewComponentTestConfig(t)
-	t.Setenv("GOWP_SERVER_MODE", gin.TestMode)
+	t.Setenv("GOWP_SERVER_MODE", "test")
 	t.Setenv("GOWP_AUTH_SESSION_SECRET", rand.Text()+rand.Text())
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	t.Chdir(t.TempDir())
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
-		ConfigPath: cfg, GinMode: gin.ReleaseMode, InitComponents: true,
+		ConfigPath: cfg, InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
 			// 保留真实装配的路由、守卫、服务与模板，不启动投递和巡检等后台循环。
 			ctx, cancel := context.WithCancel(t.Context())

@@ -28,7 +28,6 @@ func sourceBulkOverLimitForm() url.Values {
 
 func TestInventorySourcesBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -38,7 +37,7 @@ func TestInventorySourcesBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	probe := webtest.Context(nil, httptest.NewRecorder())
 	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/inventory/sources/bulk-delete",)
 		strings.NewReader(sourceBulkOverLimitForm().Encode()))
-	probe.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	probe.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	_, rawErr := bulkids.Normalize(probe.PostFormArray("ids"))
 	if rawErr == nil || !errors.Is(rawErr, bulkids.ErrTooMany) {
 		t.Fatalf("反证失败：超限应返回命中 sentinel 的错误，实际 %v", rawErr)

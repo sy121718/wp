@@ -61,7 +61,6 @@ func TestPublishedCartBrowser(t *testing.T) {
 			f := newCartFixtureWithGateway(t, tc.pay)
 			current, other := cartBrowserProducts(t, f)
 			engine := web.New(nil)
-			engine.SetRenderer(templates.NewJetHTMLRender("", false))
 			engine.Use(view.FailureMiddleware(view.RenderFailure), templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }), func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 			app := &platform.Platform{Router: engine}
 			core := &appcore.Core{Platform: app}

@@ -1,19 +1,17 @@
 package producthttp
 
 import (
+	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	ginrender "github.com/gin-gonic/gin/render"
-	"go_wp/pkg/web"
 )
 
 type hxStubRender struct{}
 
-func (s *hxStubRender) Instance(name string, _ any) ginrender.Render {
+func (s *hxStubRender) Instance(name string, _ any) web.Renderer {
 	return &hxStubInstance{name: name}
 }
 

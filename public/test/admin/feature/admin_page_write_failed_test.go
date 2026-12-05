@@ -21,7 +21,6 @@ func newAdminPageWriteEngine(t *testing.T, svcErr error) *web.Router {
 	t.Helper()
 	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil, nil)
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.POST("/admin/roles/create", pageview.HTMLFragment, handle.RolesCreate)
 	engine.POST("/admin/roles/delete", pageview.HTMLFragment, handle.RolesDelete)

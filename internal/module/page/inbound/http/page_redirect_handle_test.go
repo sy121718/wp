@@ -11,8 +11,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-
-	"go_wp/pkg/web"
 )
 
 type redirectCreateStub struct {

@@ -145,7 +145,7 @@ func TestNavigationRenderEscapesAndHierarchy(t *testing.T) {
 
 	got, err := svc.Render(ctx, projectID, "header")
 	if err != nil {
-		t.Fatalf("Render 失败: %v", err)
+		t.Fatalf("web.Renderer 失败: %v", err)
 	}
 
 	if !strings.Contains(got, html.EscapeString("<b>产品</b>")) {

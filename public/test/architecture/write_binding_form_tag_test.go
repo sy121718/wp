@@ -49,7 +49,7 @@ func TestWriteDTOsHaveFormTag(t *testing.T) {
 			ast.Inspect(f, func(n ast.Node) bool {
 				// 表单协议的唯一来源已是显式表单入口：
 				//   binding.ParseForm[T](c)      —— 泛型显式表单
-				//   c.ShouldBindWith(&req, FormPost) —— 原生表单
+				//   c.BindFormInto(&req) —— 原生表单
 				// 兼容入口 binding.Query / Form / JSON 已删除，写入口只剩 ParseForm 与原生 FormPost。
 				// 只看兼容入口会让本判据在迁移完成后空转，因此按真实表单入口收面。
 				call, okCall := n.(*ast.CallExpr)
@@ -210,7 +210,7 @@ func recvTypeName(expr ast.Expr) string {
 // formEntryTypeNamesOf 识别显式表单绑定涉及的请求类型名。
 //
 //	binding.ParseForm[T](c)                     → "T"
-//	c.ShouldBindWith(&req, ginbinding.FormPost)  → req 的声明类型名
+//	c.BindFormInto(&req)  → req 的声明类型名
 //	pkg/view 场景写入口的 BindForm/RunForm/...   → 类型实参、转换接收者与回调 *Req
 //
 // 兼容入口已删除，判据只从显式表单入口取；JSON 入口不属于本判据。

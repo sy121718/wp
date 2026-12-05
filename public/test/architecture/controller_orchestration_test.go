@@ -209,7 +209,7 @@ func isBindFailureGuard(stmt *ast.IfStmt) bool {
 		return false
 	}
 	// 两种固定前言形状：
-	//   err := c.ShouldBindWith(&req, FormPost)       —— 原生 binder 只返回 error
+	//   err := c.BindFormInto(&req)       —— 原生 binder 只返回 error
 	//   req, err := binding.ParseForm[T](c)           —— 泛型入口返回 (DTO, error)
 	// 两者都是「绑定成 DTO + 失败立即返回」，属于判据强制的声明，不占业务语句预算。
 	var errIdent *ast.Ident
@@ -256,7 +256,7 @@ func isBindFailureGuard(stmt *ast.IfStmt) bool {
 // isExplicitBindAssign 判断一条语句是否是「显式绑定」赋值：
 //
 //	req, err := binding.ParseForm[T](c)
-//	err := c.ShouldBindWith(&req, FormPost)
+//	err := c.BindFormInto(&req)
 //
 // 返回 (DTO, error) 或只返回 error 都算；自动合并的 ShouldBind / Bind 不算。
 func isExplicitBindAssign(stmt ast.Stmt) bool {

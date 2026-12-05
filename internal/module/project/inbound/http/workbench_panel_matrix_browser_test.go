@@ -80,7 +80,7 @@ func TestWorkbenchPanelInputMatrixInRealBrowser(t *testing.T) {
 		}
 		// 直接渲染也要走当前请求的 writer：取词作用域挂在 c.Writer() 上（ScopeWriter），
 		// 渲染到裸 recorder 会丢掉执行期 t。
-		if err := engine.HTMLRender.Instance("workbench/layout.html", data).Render(c.Writer()); err != nil {
+		if err := engine.Renderer().View(c.Writer(), nil, 0, "workbench/layout.html", data); err != nil {
 			t.Errorf("生产布局渲染失败：%v", err)
 			c.WriteHeader(http.StatusInternalServerError)
 		}

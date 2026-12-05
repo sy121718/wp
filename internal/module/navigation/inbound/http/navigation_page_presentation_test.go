@@ -3,6 +3,7 @@ package navigationhttp
 import (
 	"context"
 	"errors"
+	gsessions "github.com/gorilla/sessions"
 	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
@@ -21,7 +22,6 @@ import (
 	"go_wp/pkg/response"
 	text "go_wp/pkg/view/jet"
 
-	"github.com/gorilla/sessions"
 	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 )
@@ -134,9 +134,9 @@ func newNavigationsPageTestRouter(t *testing.T,
 		c.Next()
 	})
 	router.Use(func(c *web.Ctx) {
-		s := c.MustGet("session").(*sessions.Session)
-		s.Set("csrf_token", "test-csrf-token")
-		if err := s.Save(); err != nil {
+		s := c.MustGet("session").(*gsessions.Session)
+		s.Values["csrf_token"] = "test-csrf-token"
+		if err := s.Save(c.Request(), c.Writer()); err != nil {
 			t.Fatal(err)
 		}
 

@@ -50,7 +50,6 @@ func newMailLeakRouter(t *testing.T, f *mailFixture) *web.Router {
 			t.Logf("gin 渲染错误: %v", ge.Err)
 		}
 	})
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewMailPageHandle(f.svc)

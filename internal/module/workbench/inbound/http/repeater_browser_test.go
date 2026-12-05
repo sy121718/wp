@@ -42,7 +42,7 @@ func TestRepeaterBrowserFixture(t *testing.T) {
 		t.Fatal(err)
 	}
 	assets := httptest.NewRecorder()
-	if err := router.HTMLRender.Instance("partials/ui_scripts.html", nil).Render(assets); err != nil {
+	if err := router.Renderer().View(assets, nil, 0, "partials/ui_scripts.html", nil); err != nil {
 		t.Fatal(err)
 	}
 	router.GET("/", func(c *web.Ctx) {

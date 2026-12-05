@@ -26,7 +26,6 @@ import (
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	pubhttp "go_wp/internal/module/publication/inbound/http"
 	pubmodel "go_wp/internal/module/publication/model"
-	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
@@ -100,8 +99,6 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 
 		InitComponents: false,
 		RouteRegistrar: func(engine *web.Router) {
-
-			engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			// 生产装配在模板中间件里挂请求级取词作用域；片段里的 t()/tn() 依赖它，
 			// 缺了就会在 Execute 期失败并落成空响应。
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

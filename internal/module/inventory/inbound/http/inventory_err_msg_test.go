@@ -124,7 +124,7 @@ func TestInventoryBulkMsgFollowsRequestLanguage(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, _ := newHXContext(t, "", "")
-			c.Request.Header.Set("Accept-Language", tc.acceptLang)
+			c.Request().Header.Set("Accept-Language", tc.acceptLang)
 			got := response.MsgText(c, tc.msg)
 			if got != tc.want {
 				t.Errorf("文案 = %q，want %q", got, tc.want)

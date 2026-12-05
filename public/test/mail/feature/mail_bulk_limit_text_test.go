@@ -33,7 +33,6 @@ func TestMailAccountsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := mailhttp.NewMailPageHandle(nil)
@@ -42,7 +41,7 @@ func TestMailAccountsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	probe := webtest.Context(nil, httptest.NewRecorder())
 	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/mail/accounts/bulk-delete",)
 		strings.NewReader(mailBulkOverLimitForm().Encode()))
-	probe.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	probe.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	_, rawErr := bulkids.Normalize(probe.PostFormArray("ids"))
 	if rawErr == nil || !errors.Is(rawErr, bulkids.ErrTooMany) {
 		t.Fatalf("反证失败：超限应返回命中 sentinel 的错误，实际 %v", rawErr)

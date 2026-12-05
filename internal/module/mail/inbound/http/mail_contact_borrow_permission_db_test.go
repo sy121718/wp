@@ -129,7 +129,6 @@ func TestMailPageDeclaredBorrowPolicyAuthorizesPagePost(t *testing.T) {
 	)
 
 	r := web.New(nil)
-	r.Use(gin.Recovery())
 
 	hits := map[string]int{}
 	group := r.Group("/admin", func(c *web.Ctx) {

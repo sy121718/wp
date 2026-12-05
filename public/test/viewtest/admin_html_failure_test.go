@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin/binding"
 	jet "go_wp/pkg/view/engine"
 	"go_wp/pkg/web"
 
@@ -27,7 +26,6 @@ import (
 
 func failureEngine() *web.Router {
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
 	return engine
@@ -92,13 +90,7 @@ func TestUnknownLengthBodyLimitFailureProtocol(t *testing.T) {
 						var input struct {
 							Title string `form:"title" json:"title"`
 						}
-						var binder binding.Binding = binding.FormPost
-						if encoding == "json" {
-							binder = binding.JSON
-						} else if encoding == "multipart" {
-							binder = binding.FormMultipart
-						}
-						if err := c.ShouldBindWith(&input, binder); err != nil {
+						if err := bindFixtureInput(c, &input, encoding); err != nil {
 							err = fmt.Errorf("private-binding-context: %w", err)
 							if protocol == "json" {
 								response.ErrorStatusAuto(c, "body-limit", err)
@@ -110,7 +102,7 @@ func TestUnknownLengthBodyLimitFailureProtocol(t *testing.T) {
 						reached = true
 						c.WriteHeader(http.StatusNoContent)
 					})
-					engine.POST("/write", handlers...)
+					engine.POST("/write", anyChain(handlers)...)
 					title := "ok"
 					if oversized {
 						title = strings.Repeat("x", 2048)
@@ -238,7 +230,6 @@ func TestHTMLTemplateFailureDoesNotLeakPartialOrRecurse(t *testing.T) {
 		if brokenErrorTemplate {
 			loader := jet.NewInMemLoader()
 			loader.Set("bad.html", `partial-secret{{.Missing}}`)
-			engine.SetRenderer(templates.NewJetHTMLRenderWithSet(jet.NewSet(loader)))
 		}
 		engine.GET("/broken", view.HTMLFragment, func(c *web.Ctx) {
 			if brokenErrorTemplate {
@@ -325,4 +316,20 @@ func TestHTMLFailureDoesNotRewriteStartedStream(t *testing.T) {
 	if rec.Code != http.StatusOK || rec.Body.String() != "stream" {
 		t.Fatalf("已写流被覆盖：%d %s", rec.Code, rec.Body.String())
 	}
+}
+
+func bindFixtureInput(c *web.Ctx, dst any, encoding string) error {
+	switch encoding {
+	case "multipart":
+		return c.FormMultipart(dst)
+	case "json":
+		return c.BindJSONInto(dst)
+	default:
+		return c.BindFormInto(dst)
+	}
+}
+
+// anyChain 把「中间件… + 处理器」的混合切片展开成注册参数。
+func anyChain(handlers []web.Middleware) []any {
+	return web.Chain(handlers[:len(handlers)-1], handlers[len(handlers)-1])
 }

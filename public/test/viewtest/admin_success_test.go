@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/templates"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -14,7 +13,6 @@ import (
 func newSuccessEngine(t *testing.T) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
 	engine.POST("/ok", func(c *web.Ctx) { view.Success(c) })
 	engine.POST("/msg", func(c *web.Ctx) {

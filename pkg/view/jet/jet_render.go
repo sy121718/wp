@@ -76,7 +76,7 @@ type HTMLRender struct {
 // View 是底座渲染端口：按模板名渲染整页或片段。
 //
 // 与 gin 的 Instance 相比只差「谁定义模板选择」——这里由调用方直接给名字，
-// 不再经过 render.HTMLRender 的延迟实例化。
+// 不再经过 web.Renderer 的延迟实例化。
 func (r *HTMLRender) View(w http.ResponseWriter, req *http.Request, status int, template string, data any) error {
 	if status > 0 {
 		w.WriteHeader(status)

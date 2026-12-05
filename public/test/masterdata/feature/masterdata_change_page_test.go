@@ -12,7 +12,6 @@ import (
 	masterdataenums "go_wp/internal/module/masterdata/enums"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	productdto "go_wp/internal/module/product/dto"
-	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/web"
@@ -25,7 +24,6 @@ func newMasterDataPageEngine(t *testing.T) (*web.Router, *mdFixture) {
 		return nil, nil
 	}
 	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := masterdatahttp.NewMasterDataChangePageHandle(f.changes, f.projects)
 	engine.GET("/admin/masterdata/changes",

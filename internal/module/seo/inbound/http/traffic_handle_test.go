@@ -24,7 +24,7 @@ func renderTrafficTemplate(t *testing.T, path, tpl string, isPage bool, data any
 		text.AttachScope(c)
 		c.Next()
 		for _, err := range c.Errors() {
-			t.Fatalf("渲染产生错误: %v", err.Err)
+			t.Fatalf("渲染产生错误: %v", err)
 		}
 	})
 	routePath := path
