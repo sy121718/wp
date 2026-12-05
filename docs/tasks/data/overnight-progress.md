@@ -31,3 +31,15 @@
 | T54-B | NOT_STARTED | — | 前端 wp-htmx 协议层收口、微控件、插槽部件与 dev ui-kit 未实施（需 TS/CSS/组件契约 + assetbuild，超出本夜预算） |
 | T55-A/B/C | NOT_STARTED | — | 组件瘦身、构建器并行缓存与画布热更新未实施 |
 | T56-S0..S5 | NOT_STARTED | — | 去 Gin 切回 net/http 未实施 |
+
+## 晨间收尾（用户拍板项处理）
+
+| 事项 | 处理 | 结果 |
+|---|---|---|
+| 两条既有红同步 | `d7c13d44f` 词条门禁用例改走 public/lang 词库；工作台画布元数据断言补 `metaWant["lang"]=工程默认语种` | 均转绿 |
+| wp_test 混入 8 张外部表 | 决定不清理：本仓测试已全部走独立模板库（`wp_test_tpl_<schema 摘要>`），清理会破坏其它项目的表 | 记录在案 |
+| wp 开发库迁移 | 核验结论：`wp` 是旧迁移链产物且混入 `sys_translation`（数据已备份 `/tmp/wp-sys_translation-backup.sql`），`schema-adopt` 判定不可接入；改为新建 `wp_dev`（`GOWP_DATABASE_DBNAME=wp_dev go run ./cmd -migrate-only`），`check-permission-gaps.sh` 指向它后 901 路由/367 受保护/449 策略全绿 | `wp` 保留只读，本地开发用 `wp_dev` |
+| 外部 58 个文件（gofmt 遗留） | `3bedbfbcd` 提交，无行为变化 | 工作区回到保护名单状态 |
+| T54-B / T55 / T56 | 按用户指示排期放最后 | 未执行 |
+
+终态：`bash scripts/check-all.sh` 41/41 全绿；`go build ./...`、`go test ./public/test/architecture/...` 绿。
