@@ -96,3 +96,13 @@ T54-B 至此**全部完成**（六步全 DONE）。
 
 - 新建开发库 `wp_dev` 并重建一次（加权限行后 schema 摘要 `bf031bfe → 369db249`，`schema-adopt` 因缺新权限/词条拒接入，改为 DROP/CREATE + `-migrate-only` 全量重载）。
 - `wp_dev` 的 admin 密码临时改为 `Feature@123456` 以便浏览器登录；登录验证码旁路（`GOWP_DEV_SKIP_CAPTCHA`）只用于本地实测，**已用 `git checkout` 完全还原**，工作区无残留。
+
+## 第四轮补充（T54-A3 的 jetcheck 缺陷清理）
+
+| 项目 | 状态 | Commit | 说明 |
+|---|---|---|---|
+| jetcheck 误报修复 | DONE | `b24a92f3a` | 识别 `{{ x := … }}` let 绑定名，5 处 `statusLabel(sv)` 不再被当作未注册模板函数 |
+| order 完结抽屉真缺陷 | DONE | `b24a92f3a` | `OrderFulfilDrawerResp` 补 `OrderStatusLabel`，模板 `{{statusLabel := .OrderStatusLabel}}`；原先该抽屉调用了一个 data 里不存在的函数 |
+| jetcheck 夹具排除 | DONE | `b24a92f3a` | `-dir` 扫描跳过 `testdata/`（渲染夹具不是生产页面），噪声从 31 → 16 |
+
+剩余 16 条 jetcheck 告警全部是**模板兜底与词条占位符漂移**（seoClean / cmtDoneApprove / cmtDoneReject / prRuleUnknown / prRoundUnknown / pdCurTplDefault），集中在 `internal/templates/admin/{analytics,comment,product}` —— 这些文件在开跑前的用户未提交保护名单内，故未改动，留待晨间决策。
