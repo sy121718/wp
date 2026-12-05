@@ -23,6 +23,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
@@ -121,6 +122,7 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 
 		InitComponents: false,
 		RouteRegistrar: func(engine *web.Router) {
+			engine.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
 			// 生产装配在基础层挂请求取词作用域；缺了它 c.HTML 的片段会在 t 处渲染失败。
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			// 成功/失败出口也是生产基础层的一部分：缺了它们写端点一律 500。

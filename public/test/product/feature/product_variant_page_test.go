@@ -44,6 +44,7 @@ func newVariantPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 		return nil, nil
 	}
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	grantProductPerms(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)

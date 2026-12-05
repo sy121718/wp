@@ -28,6 +28,7 @@ func sourceBulkOverLimitForm() url.Values {
 
 func TestInventorySourcesBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -35,8 +36,8 @@ func TestInventorySourcesBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine.POST("/admin/inventory/sources/bulk-delete", pageview.HTMLFragment, handle.SourcesBulkDelete)
 
 	probe := webtest.Context(nil, httptest.NewRecorder())
-	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/inventory/sources/bulk-delete",)
-		strings.NewReader(sourceBulkOverLimitForm().Encode()))
+	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/inventory/sources/bulk-delete",
+		strings.NewReader(sourceBulkOverLimitForm().Encode())))
 	probe.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	_, rawErr := bulkids.Normalize(probe.PostFormArray("ids"))
 	if rawErr == nil || !errors.Is(rawErr, bulkids.ErrTooMany) {

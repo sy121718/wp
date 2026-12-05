@@ -116,6 +116,15 @@ func fillStruct(dst any, values url.Values, tagName string) error {
 	t := elem.Type()
 	for i := 0; i < t.NumField(); i++ {
 		field := t.Field(i)
+		// 内嵌结构体按字段展开绑定：gin 的绑定器同样递归匿名嵌入，
+		// 顶层只按 tag 跳过的做法会让 MailContactDeleteForm 这类
+		// 「顶层 id + 内嵌 MailContactBulkForm{IDs...}」的表单整段绑不上。
+		if field.Anonymous && field.Type.Kind() == reflect.Struct {
+			if err := fillStruct(elem.Field(i).Addr().Interface(), values, tagName); err != nil {
+				return fmt.Errorf("内嵌字段 %s: %w", field.Name, err)
+			}
+			continue
+		}
 		if field.PkgPath != "" {
 			continue // 未导出字段不参与绑定
 		}

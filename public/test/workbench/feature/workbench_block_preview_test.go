@@ -21,6 +21,7 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
+	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/casbin"
 	text "go_wp/pkg/view/jet"
@@ -84,6 +85,7 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 		t.Fatal(err)
 	}
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	group := engine.Group("")
 	group.Use(func(c *web.Ctx) {

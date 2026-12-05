@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"go_wp/internal/templates"
 	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -99,6 +100,7 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 
 		InitComponents: false,
 		RouteRegistrar: func(engine *web.Router) {
+			engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			// 生产装配在模板中间件里挂请求级取词作用域；片段里的 t()/tn() 依赖它，
 			// 缺了就会在 Execute 期失败并落成空响应。
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

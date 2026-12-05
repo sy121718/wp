@@ -1,3 +1,1 @@
-cmd/write-contracts/main.go
-cmd/write-contracts/main_test.go
 public/test/architecture/web_base_test.go

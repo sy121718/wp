@@ -22,6 +22,15 @@ type PreviewVariantReq struct {
 	ExistingOptionValues []json.RawMessage `json:"existingOptionValues" form:"existingOptionValues"`
 }
 
+// VariantWriteRowReq 是变体清单整批保存的单行请求。
+// 只带客户端可决定的字段：已有行的变体 ID、SKU 编码、规格值。
+// 价格、库存、可用性由服务端另算，不复用列表响应对象。
+type VariantWriteRowReq struct {
+	VariantID    string          `json:"variantId" form:"variantId"`
+	SKUCode      string          `json:"skuCode" form:"skuCode"`
+	OptionValues json.RawMessage `json:"optionValues" form:"-"`
+}
+
 type SaveVariantListReq struct {
 	ProductID string `json:"productId" form:"productId" binding:"required"`
 
@@ -29,7 +38,7 @@ type SaveVariantListReq struct {
 
 	WarehouseID string `json:"warehouseId" form:"warehouseId"`
 
-	Rows []VariantListResp `json:"rows" form:"-"`
+	Rows []VariantWriteRowReq `json:"rows" form:"-"`
 
 	OperatorID string `json:"-" form:"-"`
 }

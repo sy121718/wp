@@ -11,6 +11,7 @@ import (
 	"go_wp/internal/middleware/adminctx"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
+	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -22,6 +23,7 @@ func newStockSKUsPageEngine(t *testing.T) (*web.Router, *invFixture) {
 		return nil, nil
 	}
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 

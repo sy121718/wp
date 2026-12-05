@@ -10,6 +10,7 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
+	"go_wp/public/lang"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -86,6 +87,8 @@ func setupI18nUnitEnv(t *testing.T) *gorm.DB {
 	if err := schema.Apply(db); err != nil {
 		t.Fatalf("载入 schema 失败: %v", err)
 	}
+	// 测试夹具也是组合根：出厂词条在 public/lang，Init 前先注入（样板见 public/test/support/pgtest.go）。
+	i18n.SetSeed(lang.MustLoad())
 	if err := i18n.Init(cfg); err != nil {
 		t.Fatalf("初始化 i18n 缓存失败: %v", err)
 	}

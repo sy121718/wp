@@ -9,7 +9,6 @@ import (
 
 	jet "go_wp/pkg/view/engine"
 	"go_wp/pkg/view/engine/loaders/multi"
-	"go_wp/pkg/web"
 
 	"go_wp/internal/module/payment/dto"
 	"go_wp/internal/module/payment/outbound"
@@ -36,8 +35,7 @@ func TestPaymentPagesRender(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
 			c := webtest.Context(nil, rec)
-			rec := httptest.NewRecorder()
-			_ = recviewjet.NewJetHTMLRenderWithSet(set))
+			c.SetRenderer(viewjet.NewJetHTMLRenderWithSet(set))
 			c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/payments/settings", nil))
 			viewjet.AttachScope(c)
 			if tc.bare {

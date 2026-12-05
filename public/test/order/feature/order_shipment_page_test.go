@@ -13,6 +13,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	orderhttp "go_wp/internal/module/order/inbound/http"
+	"go_wp/internal/templates"
 	"go_wp/pkg/web"
 )
 
@@ -20,6 +21,7 @@ func newShipPagesEngine(t *testing.T, f *orderFixture) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	handle := orderhttp.NewOrderShipmentPageHandle(f.orders, f.projects)
 	engine.GET("/admin/orders/ship-form",
 		pageview.Slot(orderhttp.ShipFormPageTemplate, pageview.RenderBare), handle.ShipFormFragment)

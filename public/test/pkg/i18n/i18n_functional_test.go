@@ -56,6 +56,9 @@ func TestI18nInitUsesConfigAndAutoRefresh(t *testing.T) {
 	cfg.Set("database.max_open_conns", 1)
 	cfg.Set("i18n.auto_refresh", true)
 	cfg.Set("i18n.refresh_interval", "20ms")
+	// 本组用例只验证配置载入、默认语言与自动刷新；库是 AutoMigrate 出的精简 sys_i18n，
+	// 既无种子水位也无分类基线，词条种子同步归组合根（i18n.SetSeed + 完整 schema），此处关闭。
+	cfg.Set("i18n.sync_defaults", false)
 
 	if err := database.Init(cfg); err != nil {
 		t.Fatalf("初始化数据库失败: %v", err)
@@ -126,6 +129,9 @@ func TestI18nReinitAppliesLatestRuntimeConfig(t *testing.T) {
 	cfg.Set("i18n.default_lang", "zh-CN")
 	cfg.Set("i18n.auto_refresh", true)
 	cfg.Set("i18n.refresh_interval", "20ms")
+	// 本组用例只验证配置载入、默认语言与自动刷新；库是 AutoMigrate 出的精简 sys_i18n，
+	// 既无种子水位也无分类基线，词条种子同步归组合根（i18n.SetSeed + 完整 schema），此处关闭。
+	cfg.Set("i18n.sync_defaults", false)
 
 	if err := database.Init(cfg); err != nil {
 		t.Fatalf("初始化数据库失败: %v", err)

@@ -121,6 +121,7 @@ func assertAIFail(t *testing.T, rec *httptest.ResponseRecorder, status int, want
 func serveAIPage(t *testing.T, h *aihttp.Handle, method, target, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

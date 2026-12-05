@@ -12,6 +12,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	ordermodel "go_wp/internal/module/order/model"
+	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -19,6 +20,7 @@ import (
 func newWarehousePagesEngine(t *testing.T, f *orderFixture) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	returns := orderhttp.NewReturnPageHandle(f.orders, f.projects,

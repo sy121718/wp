@@ -116,7 +116,7 @@ type funcSource struct {
 	name string
 	body *ast.BlockStmt
 	pkg  string
-	// ctxParams 是本函数里类型为 gin.Context 的参数名，用于识别「把请求委托给另一个处理器」。
+	// ctxParams 是本函数里类型为 web.Ctx 的参数名，用于识别「把请求委托给另一个处理器」。
 	ctxParams map[string]bool
 	// selfParams 是接收者标识与其它形参名，委托调用时按位置把它们映射成被委托方的形参。
 	recvName   string
@@ -444,7 +444,7 @@ func variantBindings(identity string, mainB bodyBinding, index sourceIndex) []va
 		if !okIf {
 			return true
 		}
-		// 条件必须是 `probe(c) != nil`：左值是对 gin.Context 形参的调用。
+		// 条件必须是 `probe(c) != nil`：左值是对 web.Ctx 形参的调用。
 		binary, okBin := ifStmt.Cond.(*ast.BinaryExpr)
 		if !okBin || binary.Op != token.NEQ {
 			return true
@@ -457,7 +457,7 @@ func variantBindings(identity string, mainB bodyBinding, index sourceIndex) []va
 		if !endsWithReturn(ifStmt.Body) {
 			return true
 		}
-		// 分支体里必须有一处整包委托（把 gin.Context 原样转交给另一个函数）。
+		// 分支体里必须有一处整包委托（把 web.Ctx 原样转交给另一个函数）。
 		var branch string
 		for _, target := range delegatedTargetsOfBlock(ifStmt.Body, src, index) {
 			branch = target
@@ -483,7 +483,7 @@ func variantBindings(identity string, mainB bodyBinding, index sourceIndex) []va
 	return out
 }
 
-// takesContext 判断一次调用是否把某个 gin.Context 形参原样传了出去。
+// takesContext 判断一次调用是否把某个 web.Ctx 形参原样传了出去。
 func takesContext(call *ast.CallExpr, src *funcSource) bool {
 	for _, arg := range call.Args {
 		if ident, ok := arg.(*ast.Ident); ok && src.ctxParams[ident.Name] {
@@ -502,7 +502,7 @@ func endsWithReturn(body *ast.BlockStmt) bool {
 	return ok
 }
 
-// delegatedTargetsOfBlock 返回某个块里「把 gin.Context 原样转交出去」的调用目标。
+// delegatedTargetsOfBlock 返回某个块里「把 web.Ctx 原样转交出去」的调用目标。
 func delegatedTargetsOfBlock(body *ast.BlockStmt, src *funcSource, index sourceIndex) []string {
 	seen := map[string]bool{}
 	var out []string
@@ -635,7 +635,7 @@ func scanSources(root, prefix string) (sourceIndex, error) {
 						src.paramNames = append(src.paramNames, paramName.Name)
 						src.typeParams[paramName.Name] = field.Type
 						src.paramDecls = append(src.paramDecls, paramDecl{name: paramName.Name, typ: field.Type})
-						if typeName(field.Type, pkg, imports) == "github.com/gin-gonic/gin.Context" {
+						if typeName(field.Type, pkg, imports) == "go_wp/pkg/web.Ctx" {
 							src.ctxParams[paramName.Name] = true
 						}
 					}
@@ -739,7 +739,7 @@ func declaredType(expr ast.Expr, seen map[*ast.Object]bool) ast.Expr {
 	return nil
 }
 
-// nativeBinding 只识别 Gin Context 的确定 body binder；自动绑定与多种形状不猜协议。
+// nativeBinding 只识别 web.Ctx 的确定 body binder；自动绑定与多种形状不猜协议。
 func nativeBinding(body *ast.BlockStmt, pkg string, imports map[string]string,
 	generics map[string]bool, sceneVars map[string]bool) bodyBinding {
 	var bindings []bodyBinding
@@ -756,65 +756,55 @@ func nativeBinding(body *ast.BlockStmt, pkg string, imports map[string]string,
 			}
 			// pkg/binding 的泛型入口 ParseForm[T](c) / ParseJSON[T](c) / ParseQuery[T](c)：
 			// 协议由函数名给，DTO 是类型实参。
-			// 它们不是 gin.Context 的方法调用，必须先于下面的方法锁判定识别。
+			// 它们不是 web.Ctx 的方法调用，必须先于下面的方法锁判定识别。
 			if bind, okBind := bindingGenericDTO(node, pkg, imports); okBind {
 				bindings = append(bindings, bind)
 				break
 			}
-			method, ok := node.Fun.(*ast.SelectorExpr)
-			if !ok || len(node.Args) == 0 {
+			// web.Ctx 的显式绑定方法：方法名即协议。泛型方法（BindJSON[Req]/BindQuery[Req]）
+			// 的请求类型在接收者的类型实参上，非泛型的在第一个实参的类型上。
+			fun := node.Fun
+			var typeArgs []ast.Expr
+			switch node := fun.(type) {
+			case *ast.IndexExpr:
+				fun, typeArgs = node.X, []ast.Expr{node.Index}
+			case *ast.IndexListExpr:
+				fun, typeArgs = node.X, node.Indices
+			}
+			method, ok := fun.(*ast.SelectorExpr)
+			if !ok {
 				break
 			}
 			contextType := declaredType(method.X, map[*ast.Object]bool{})
-			if typeName(contextType, pkg, imports) != "github.com/gin-gonic/gin.Context" {
+			if typeName(contextType, pkg, imports) != "go_wp/pkg/web.Ctx" {
 				break
 			}
+			var encodings []string
 			protocol := ""
 			switch method.Sel.Name {
-			case "ParseJSON":
-				// pkg/binding 的显式 JSON 口：只接收 JSON，不按 Content-Type 自动选择。
-				// 它是 `binding.ParseJSON[T](c)` 的泛型调用：请求类型在接收者上，不在实参上。
-				// 这里只登记协议，DTO 留给调用方的类型实参补齐。
-				if sel, okSel := method.X.(*ast.SelectorExpr); okSel {
-					if blind, okBlind := sel.X.(*ast.Ident); okBlind && indexImport(imports, blind.Name) == "go_wp/pkg/binding" {
-						bindings = append(bindings, bodyBinding{Protocol: "json"})
-						break
-					}
-				}
-				protocol = "unknown"
-			case "ShouldBindJSON":
+			case "BindFormInto":
+				// 与 pkg/binding.ParseForm 同一协议：同一端点接受 urlencoded 与 multipart。
+				protocol, encodings = "form", []string{"urlencoded", "multipart"}
+			case "BindJSONInto", "BindJSON":
 				protocol = "json"
-			case "ShouldBindQuery":
-				// 显式查询串绑定：只读 URL query，不读 body。字段名在 DTO 的 form tag 上
-				// （Gin 的 query binder 与 form binder 共用 form tag）。
+			case "BindQuery", "BindQueryInto":
+				// 显式查询串绑定：只读 URL query，不读 body。字段名在 DTO 的 form tag 上。
 				protocol = "query"
-			case "ShouldBindWith":
-				if len(node.Args) == 2 {
-					if binder, ok := node.Args[1].(*ast.SelectorExpr); ok {
-						if alias, ok := binder.X.(*ast.Ident); ok && alias.Obj == nil && imports[alias.Name] == "github.com/gin-gonic/gin/binding" {
-							switch binder.Sel.Name {
-							case "FormPost":
-								protocol = "form"
-							case "FormMultipart":
-								protocol = "multipart"
-							case "JSON":
-								protocol = "json"
-							}
-						}
-					}
-				}
-				if protocol == "" {
-					protocol = "unknown"
-				}
-			case "ShouldBind", "Bind":
-				protocol = "unknown"
+			case "FormMultipart":
+				protocol = "multipart"
 			default:
 				break
 			}
 			if protocol == "" {
 				break
 			}
-			expr := declaredType(node.Args[0], map[*ast.Object]bool{})
+			var expr ast.Expr
+			switch {
+			case len(typeArgs) > 0:
+				expr = typeArgs[0]
+			case len(node.Args) > 0:
+				expr = declaredType(node.Args[0], map[*ast.Object]bool{})
+			}
 			dto := typeName(expr, pkg, imports)
 			// 泛型骨架里请求是 *T：协议能确定，DTO 由调用方实参补齐，不算「无法确定契约」。
 			genericReq := false
@@ -824,16 +814,14 @@ func nativeBinding(body *ast.BlockStmt, pkg string, imports map[string]string,
 					genericReq = true
 				}
 			case *ast.Ident:
-				// `var in T; c.ShouldBindJSON(&in)` 解析出来是裸类型参数 T。
+				// `var in T; c.BindJSONInto(&in)` 解析出来是裸类型参数 T。
 				if generics[node.Name] {
 					genericReq = true
 				}
 			}
-			binding := bodyBinding{DTO: dto, Protocol: protocol}
-			if protocol == "unknown" {
-				binding.Protocol, binding.Reason = "unknown", "自动、未知 binder 或非具名请求类型，无法确定输入契约"
-			} else if binding.DTO == "" && !genericReq {
-				binding.Protocol, binding.Reason = "unknown", "自动、未知 binder 或非具名请求类型，无法确定输入契约"
+			binding := bodyBinding{DTO: dto, Protocol: protocol, Encodings: encodings}
+			if binding.DTO == "" && !genericReq {
+				binding.Protocol, binding.Reason = "unknown", "非具名请求类型，无法确定输入契约"
 			}
 			bindings = append(bindings, binding)
 		}
@@ -881,7 +869,7 @@ func noBinderEvidence(name string, index sourceIndex) bodyBinding {
 
 // bodyReadEvidence 沿委托链收集读取痕迹。
 // readsRaw 表示读了原始字节；manual 表示手工读了 form/query 字段；unresolved 表示
-// 把 gin.Context 交给了无法解析的目标（证明不了它不读 body）。
+// 把 web.Ctx 交给了无法解析的目标（证明不了它不读 body）。
 //
 // visited 防止同一条辅助链被重复遍历，也避免递归辅助函数无限下探。
 func bodyReadEvidence(name string, index sourceIndex, visited map[string]bool) (readsRaw, manual, unresolved bool) {
@@ -893,7 +881,7 @@ func bodyReadEvidence(name string, index sourceIndex, visited map[string]bool) (
 		return false, false, false
 	}
 	visited[name] = true
-	// 没有 gin.Context 形参的函数证明不了「不读 HTTP body」：它不是请求处理器。
+	// 没有 web.Ctx 形参的函数证明不了「不读 HTTP body」：它不是请求处理器。
 	if len(src.ctxParams) == 0 {
 		return false, false, true
 	}
@@ -904,10 +892,11 @@ func bodyReadEvidence(name string, index sourceIndex, visited map[string]bool) (
 			unresolved = true
 			return false
 		case *ast.CallExpr:
-			// 任何 ShouldBind*/Bind* 都是绑定尝试；nativeBinding 没认出来的形状
+			// 任何 web.Ctx 绑定方法都是绑定尝试；nativeBinding 没认出来的形状
 			// 说明协议不确定，不能因为「没读到 body 字段」就判成 nobody。
-			if sel, okSel := node.Fun.(*ast.SelectorExpr); okSel {
-				if strings.HasPrefix(sel.Sel.Name, "ShouldBind") || sel.Sel.Name == "Bind" {
+			// 泛型方法（c.Form[T]()）的名字挂在 IndexExpr 里，先剥一层。
+			if sel, okSel := callSelector(node.Fun); okSel && isCtxExpr(sel.X, src) {
+				if isBindingAttempt(sel.Sel.Name) {
 					unresolved = true
 					return false
 				}
@@ -928,12 +917,10 @@ func bodyReadEvidence(name string, index sourceIndex, visited map[string]bool) (
 			unresolved = unresolved || u
 			return true
 		case *ast.SelectorExpr:
-			// c.Request.Body / c.Request.FormFile / c.Request.ParseMultipartForm
-			if node.Sel.Name == "Body" {
-				if inner, okInner := node.X.(*ast.SelectorExpr); okInner && inner.Sel.Name == "Request" && isCtxExpr(inner.X, src) {
-					readsRaw = true
-					return false
-				}
+			// c.Request().Body / c.Request().FormFile / c.Request().ParseMultipartForm
+			if node.Sel.Name == "Body" && isRequestCall(node.X, src) {
+				readsRaw = true
+				return false
 			}
 			if node.Sel.Name == "FormFile" || node.Sel.Name == "ParseMultipartForm" || node.Sel.Name == "MultipartForm" {
 				readsRaw = true
@@ -943,10 +930,10 @@ func bodyReadEvidence(name string, index sourceIndex, visited map[string]bool) (
 				readsRaw = true
 				return false
 			}
-			if (node.Sel.Name == "PostForm" || node.Sel.Name == "GetPostForm" ||
-				node.Sel.Name == "PostFormArray" || node.Sel.Name == "GetPostFormArray" ||
-				node.Sel.Name == "Query" || node.Sel.Name == "DefaultQuery" ||
-				node.Sel.Name == "FormValue") && isCtxExpr(node.X, src) {
+			if (node.Sel.Name == "PostFormValue" || node.Sel.Name == "PostFormArray" ||
+				node.Sel.Name == "QueryValue" || node.Sel.Name == "QueryValues" ||
+				node.Sel.Name == "QueryInt" || node.Sel.Name == "QueryBool" ||
+				node.Sel.Name == "QueryDefault") && isCtxExpr(node.X, src) {
 				manual = true
 				return false
 			}
@@ -956,10 +943,45 @@ func bodyReadEvidence(name string, index sourceIndex, visited map[string]bool) (
 	return readsRaw, manual, unresolved
 }
 
-// isCtxExpr 判断表达式是否就是本函数声明的 gin.Context 形参。
+// isRequestCall 判断表达式是否是 `c.Request()`：底座经方法取请求对象，
+// 请求体的读取路径也就变成 c.Request().Body。
+func isRequestCall(expr ast.Expr, src *funcSource) bool {
+	call, ok := expr.(*ast.CallExpr)
+	if !ok || len(call.Args) != 0 {
+		return false
+	}
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	return ok && sel.Sel.Name == "Request" && isCtxExpr(sel.X, src)
+}
+
+// isCtxExpr 判断表达式是否就是本函数声明的 web.Ctx 形参。
 func isCtxExpr(expr ast.Expr, src *funcSource) bool {
 	ident, ok := expr.(*ast.Ident)
 	return ok && src.ctxParams[ident.Name]
+}
+
+// callSelector 取调用的方法选择子：泛型方法的类型实参挂在 IndexExpr/IndexListExpr 上，
+// 剥掉这一层才看得见 c.XXX 的 SelectorExpr。
+func callSelector(fun ast.Expr) (*ast.SelectorExpr, bool) {
+	switch node := fun.(type) {
+	case *ast.IndexExpr:
+		fun = node.X
+	case *ast.IndexListExpr:
+		fun = node.X
+	}
+	sel, ok := fun.(*ast.SelectorExpr)
+	return sel, ok
+}
+
+// isBindingAttempt 判断是否是读请求体/查询串做绑定的底座方法：
+// 名单内的名字 nativeBinding 都该认出来；认不出来说明形状没覆盖，协议不确定。
+func isBindingAttempt(name string) bool {
+	switch name {
+	case "Form", "FormMultipart",
+		"BindFormInto", "BindJSONInto", "BindQueryInto", "BindJSON", "BindQuery":
+		return true
+	}
+	return false
 }
 
 func dtoFields(name, protocol string, types map[string]sourceStruct, visiting map[string]bool) ([]fieldSchema, error) {
@@ -971,7 +993,7 @@ func dtoFields(name, protocol string, types map[string]sourceStruct, visiting ma
 	defer delete(visiting, name)
 	tagName := "json"
 	if protocol == "form" || protocol == "multipart" || protocol == "query" {
-		// Gin 的 query binder 与 form binder 共用 form tag：显式查询串端点
+		// web.Ctx 的 query binder 与 form binder 共用 form tag：显式查询串端点
 		// 的线上键名同样由 form tag 声明。
 		tagName = "form"
 	}
@@ -1068,8 +1090,8 @@ func marshalStable(in map[string]endpointSchema) ([]byte, error) {
 // delegateBinding 识别「处理器把请求整包转交给另一个函数」的形态。
 //
 // 这种端点的输入形状由被委托方决定；只取本函数里的 binder（通常没有）
-// 会把受检端点误报成未检查。沿调用链只跟一层：调用方把 gin.Context 实参
-// 传给被委托方的 gin.Context 形参，被委托方自己的 binder 才是该端点的契约。
+// 会把受检端点误报成未检查。沿调用链只跟一层：调用方把 web.Ctx 实参
+// 传给被委托方的 web.Ctx 形参，被委托方自己的 binder 才是该端点的契约。
 // 出现多条委托或委托目标仍无 binder 时如实返回 unknown 与原因，不猜。
 func delegateBinding(name string, index sourceIndex) bodyBinding {
 	return delegateBindingDepth(name, index, 3)
@@ -1148,7 +1170,7 @@ func delegateBindingDepth(name string, index sourceIndex, depth int) bodyBinding
 	}
 }
 
-// delegatedTargets 返回本函数里「把 gin.Context 实参转交给另一个函数」的目标标识。
+// delegatedTargets 返回本函数里「把 web.Ctx 实参转交给另一个函数」的目标标识。
 func delegatedTargets(src *funcSource, index sourceIndex) []string {
 	seen := map[string]bool{}
 	out := make([]string, 0, 1)
@@ -1162,13 +1184,13 @@ func delegatedTargets(src *funcSource, index sourceIndex) []string {
 		if target == nil {
 			return true
 		}
-		// 找一找实参里有没有本函数的 gin.Context 形参。
+		// 找一找实参里有没有本函数的 web.Ctx 形参。
 		for i, arg := range call.Args {
 			ident, ok := arg.(*ast.Ident)
 			if !ok || !src.ctxParams[ident.Name] {
 				continue
 			}
-			// 被委托方的第 i 个形参也必须是 gin.Context，才算是整包委托。
+			// 被委托方的第 i 个形参也必须是 web.Ctx，才算是整包委托。
 			if i >= len(target.paramNames) || !target.ctxParams[target.paramNames[i]] {
 				continue
 			}
@@ -1444,14 +1466,12 @@ func genericBoundTypeParam(src *funcSource, index sourceIndex) string {
 				}
 			}
 		}
-		// 形式二：var req F; c.ShouldBindWith(&req, ...)
+		// 形式二：var req F; c.BindFormInto(&req)
 		method, okSel := call.Fun.(*ast.SelectorExpr)
 		if !okSel || len(call.Args) == 0 {
 			return true
 		}
-		switch method.Sel.Name {
-		case "ShouldBindWith", "ShouldBindJSON", "ShouldBind", "Bind":
-		default:
+		if !isBindingAttempt(method.Sel.Name) {
 			return true
 		}
 		if expr := declaredType(call.Args[0], map[*ast.Object]bool{}); expr != nil {
@@ -1823,9 +1843,6 @@ func skeletonJSONProtocol(src *funcSource) string {
 	return out
 }
 
-// indexImport 返回导入别名的完整路径；未导入返回空。
-func indexImport(imports map[string]string, alias string) string { return imports[alias] }
-
 // directGenericBinder 识别「处理器直接调用泛型 binder」的写法：
 //
 //	req := bindX[SomeReq](c)          —— 类型实参就是 DTO
@@ -1919,7 +1936,7 @@ func directGenericBinder(name string, index sourceIndex) bodyBinding {
 					continue
 				}
 				dto := typeName(star.X, src.pkg, src.imports)
-				if dto == "" || dto == "github.com/gin-gonic/gin.Context" {
+				if dto == "" || dto == "go_wp/pkg/web.Ctx" {
 					continue
 				}
 				out = bodyBinding{Protocol: protocol.Protocol, Encodings: protocol.Encodings, DTO: dto}
@@ -2095,7 +2112,7 @@ func conversionTypeDTO(call *ast.CallExpr, pkg string, imports map[string]string
 // firstCallbackPointerDTO 取回调实参里第一个指向具名类型的形参。
 //
 // 场景写入口的回调统一是 func(ctx, *Req) ...（投影回调是 func(*Form) ...）；
-// context.Context 与 *gin.Context 不是业务请求类型，跳过。
+// context.Context 与 *web.Ctx 不是业务请求类型，跳过。
 func firstCallbackPointerDTO(call *ast.CallExpr, pkg string, imports map[string]string) string {
 	for _, arg := range call.Args {
 		lit, ok := arg.(*ast.FuncLit)
@@ -2108,7 +2125,7 @@ func firstCallbackPointerDTO(call *ast.CallExpr, pkg string, imports map[string]
 				continue
 			}
 			name := typeName(star.X, pkg, imports)
-			if name == "" || name == "github.com/gin-gonic/gin.Context" {
+			if name == "" || name == "go_wp/pkg/web.Ctx" {
 				continue
 			}
 			return name

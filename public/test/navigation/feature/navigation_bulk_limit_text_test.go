@@ -20,6 +20,7 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
+	"go_wp/internal/templates"
 	"go_wp/pkg/web"
 )
 
@@ -69,6 +70,7 @@ func (navOverLimitService) BulkDelete(ctx context.Context, req *navigationdto.Bu
 
 func TestNavigationsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.POST("/api/navigation/delete-bulk", pageview.HTMLFragment, navigationhttp.NewHandle(navOverLimitService{}).DeleteBulk)

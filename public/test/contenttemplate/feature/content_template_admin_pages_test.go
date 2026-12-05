@@ -18,6 +18,7 @@ import (
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
+	"go_wp/internal/templates"
 	"go_wp/public/test/support"
 
 	"go_wp/pkg/web"
@@ -48,6 +49,7 @@ func newContentTemplateAdminEnv(t *testing.T) *contentTemplateAdminEnv {
 	templatesSvc := contenttemplateservice.NewService(db, projects, nil)
 
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 与生产装配一致：失败出口、成功出口与请求级取词都在场。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

@@ -1,11 +1,9 @@
 package sitehttps
 
 import (
-	mw "go_wp/pkg/middleware"
 	"testing"
 
 	"github.com/spf13/viper"
-	"go_wp/pkg/web"
 )
 
 func newViper(t *testing.T, settings map[string]any) *viper.Viper {
@@ -17,18 +15,14 @@ func newViper(t *testing.T, settings map[string]any) *viper.Viper {
 	return v
 }
 
-func TestEnabledWithoutConfigFallsBackToGinMode(t *testing.T) {
-	previous := gin.Mode()
-	t.Cleanup(func() { gin.SetMode(previous) })
+func TestEnabledWithoutConfigIsFalse(t *testing.T) {
 	t.Cleanup(ResetForTest)
 
+	// 实现约定：没有配置时不假装知道运行模式，宁可不强制 HTTPS，
+	// 也不在开发机上加一道连不上服务器的重定向。
 	ResetForTest()
 	if Enabled() {
-		t.Fatal("测试模式下配置未注入，不应下发带 Secure 的 cookie")
-	}
-
-	if !Enabled() {
-		t.Fatal("release 模式下配置未注入，应带 Secure（fail-closed）")
+		t.Fatal("配置未注入时不应强制 HTTPS")
 	}
 }
 
@@ -43,9 +37,11 @@ func TestEnabled(t *testing.T) {
 	}{
 		{
 
-			name:   "配置未注入时退回 gin 模式",
+			// 实现约定：没有配置时不假装知道运行模式，宁可不强制 HTTPS，
+			// 也不在开发机上加一道连不上服务器的重定向。
+			name:   "配置未注入 → false（不强制 HTTPS）",
 			nilCfg: true,
-			want:   !mw.DevMode(),
+			want:   false,
 		},
 		{
 			name:     "release 且未显式配置 → true",

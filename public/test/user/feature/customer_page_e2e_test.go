@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"go_wp/internal/templates"
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
@@ -58,6 +59,7 @@ func newCustomerE2EEnv(t *testing.T) *customerE2EEnv {
 	orders := orderservice.NewService(orderservice.ServiceDeps{DB: db})
 
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂成功/失败出口与请求取词；缺了它们成功会退成 500、失败会落成 JSON。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

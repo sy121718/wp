@@ -43,7 +43,7 @@ func newI18nWriteFixture(t *testing.T) *i18nWriteFixture {
 	fix := &i18nWriteFixture{}
 
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
-		ConfigPath: support.NewComponentTestConfig(t), GinMode: , InitComponents: true,
+		ConfigPath: support.NewComponentTestConfig(t), InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			e.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
@@ -58,7 +58,8 @@ func newI18nWriteFixture(t *testing.T) *i18nWriteFixture {
 			api := e.Group("/api")
 			mw.NewRouteGroupIn(mw.NewRegistry(), api).GET("/captcha", captcha.HTTPServe)
 
-			i18nAPI := api.Group("/i18n").Use(
+			i18nAPI := api.Group("/i18n")
+			i18nAPI.Use(
 				builtin.SessionAuthMiddleware(),
 				builtin.CSRFMiddleware(),
 				builtin.CasbinMiddleware(),
@@ -430,6 +431,7 @@ func TestAdminI18nBulkDeleteMissingKeepsItemsOnJSONExit(t *testing.T) {
 	absent := key + "|ja-JP"
 
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	// 不声明 view.HTMLFragment、也不装 FailureMiddleware：失败走共享 JSON 出口。
 	engine.POST("/json/i18n/save", i18nhttp.NewHandle().I18nEntryWrite)

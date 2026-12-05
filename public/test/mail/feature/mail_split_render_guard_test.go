@@ -27,11 +27,12 @@ var (
 func mailSplitEngine(t *testing.T) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) {
 		c.Next()
 
 		for _, item := range c.Errors() {
-			t.Logf("gin 渲染错误: %v", item.Err)
+			t.Logf("渲染错误: %v", item)
 		}
 	})
 	// 生产装配里请求级取词作用域由 routers 装一次；最小引擎同样要装，

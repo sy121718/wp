@@ -41,7 +41,7 @@
             <div class="filter-row">
                 <span class="text-mute text-sm">{{t("ordColStatus", "状态")}}</span>
                 {{range _, tab := .StatusTabs}}
-                {{sv := tab}}
+                {{sv := tab.Value}}
                 {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
                 {* 点了状态徽章要保留同一条正交轴上的履约筛选：两条轴各自独立，
                    互相覆盖的话运营点两下就回到「只剩一条筛选」的错觉。 *}
@@ -62,7 +62,7 @@
                 {* 「全部」= 清掉履约筛选（与状态行的「全部」同一形态），计数是各履约状态之和。 *}
                 <a class="badge badge-mute{{if .FilterFulfillment == ""}} is-active{{end}}" href="{{base}}?{{listQuery}}&status={{.FilterStatus}}{{if .FilterSales}}&sales=1{{end}}" {{if .FilterFulfillment == ""}}aria-current="page"{{end}}>{{if .FilterFulfillment == ""}}✓ {{end}}{{t("ordtaball", "全部")}} {{fcAll}}</a>
                 {{range _, tab := .FulfillmentTabs}}
-                {{fv := tab}}
+                {{fv := tab.Value}}
                 {{fcnt := .FulfillmentCounts[fv]}}
                 {{fact := .FulfillmentLabels[fv]}}
                 <a class="badge badge-{{enumTone("fulfillment", fv)}}{{if fv == .FilterFulfillment}} is-active{{end}}" href="{{base}}?{{listQuery}}&status={{.FilterStatus}}&fulfillment={{fv}}{{if .FilterSales}}&sales=1{{end}}" {{if fv == .FilterFulfillment}}aria-current="page"{{end}}>{{if fv == .FilterFulfillment}}✓ {{end}}{{t(fact.Key, fact.Fallback)}} {{fcnt}}</a>

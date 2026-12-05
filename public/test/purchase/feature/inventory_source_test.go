@@ -733,6 +733,7 @@ func newSourcePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 		return nil, nil
 	}
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -763,6 +764,7 @@ func newSourceAPIEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 		return nil, nil
 	}
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	handle := purchasehttp.NewHandle(f.purchase)
 	engine.GET("/api/inventory/source/list", handle.ListSources)
 	engine.GET("/api/inventory/source/get", handle.GetSource)

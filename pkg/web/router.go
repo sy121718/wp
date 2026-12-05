@@ -34,8 +34,10 @@ type RouteInfo struct {
 	Path     string
 	Protocol Protocol
 
-	// Handler 是这条路由最终执行的处理函数（审计与测试断言用）。
-	Handler Handler
+	// Handler 是这条路由处理器的 runtime 全名（审计与测试断言用）。
+	// 必须给名字而不是函数值：注册期处理器已被包成适配闭包，
+	// 事后取只能拿到 web.H.func1，静态对账工具就无法回映射到源码处理器。
+	Handler string
 }
 
 // route 是编译后的路由条目：段级模式，`{name}` 捕获单段。
@@ -154,8 +156,8 @@ func (r *Router) HandleWithProtocol(method, path string, p Protocol, args ...any
 
 // handleMixed 解析「中间件… + 处理器」并注册。
 func (r *Router) handleMixed(method, path string, p Protocol, args ...any) {
-	mws, h := splitHandlers(path, args)
-	r.register(method, path, p, mws, h)
+	mws, h, name := splitHandlers(path, args)
+	r.register(method, path, p, mws, h, name)
 }
 
 // Chain 把「中间件切片 + 处理器」拼成注册参数，供调用点展开成变参。
@@ -170,33 +172,37 @@ func Chain(mws []Middleware, h any) []any {
 	return append(out, h)
 }
 
-// splitHandlers 把变参拆成中间件与处理器；任何不认识的形状立刻 panic。
-func splitHandlers(path string, args []any) ([]Middleware, Handler) {
+// splitHandlers 把变参拆成中间件、处理器与处理器原始函数名；任何不认识的形状立刻 panic。
+//
+// 第三个返回值必须在包装成 H(...) 之前取：包装闭包是同一个 web.H.func1，
+// 名字里没有源码方法身份，静态对账工具就无法把路由映射回真实处理器。
+func splitHandlers(path string, args []any) ([]Middleware, Handler, string) {
 	if len(args) == 0 {
 		panic("web: 路由 " + path + " 没有处理器")
 	}
 	last := args[len(args)-1]
 	var (
 		handler Handler
+		name    string
 		mws     []Middleware
 	)
 	// 单参数且是中间件形状时，它就是处理器（gin 的 HandlerFunc 既可作中间件也可作处理器）。
 	if len(args) == 1 {
 		if mw, ok := last.(Middleware); ok {
 			fn := mw
-			return nil, H(func(c *Ctx) { fn(c) })
+			return nil, H(func(c *Ctx) { fn(c) }), funcName(fn)
 		}
 	}
 	switch v := last.(type) {
 	case Handler:
-		handler = v
+		handler, name = v, funcName(v)
 	case Middleware:
 		// gin 的 HandlerFunc 既是中间件也是处理器：注册末尾的中间件形状按处理器执行。
-		handler = H(func(c *Ctx) { v(c) })
+		handler, name = H(func(c *Ctx) { v(c) }), funcName(v)
 	case func(*Ctx):
-		handler = H(v)
+		handler, name = H(v), funcName(v)
 	case func(*Ctx) Result:
-		handler = Handler(v)
+		handler, name = Handler(v), funcName(v)
 	default:
 		panic("web: 路由 " + path + " 的最后一个参数不是处理器")
 	}
@@ -211,30 +217,41 @@ func splitHandlers(path string, args []any) ([]Middleware, Handler) {
 			panic("web: 路由 " + path + " 的中间件参数类型不支持")
 		}
 	}
-	return mws, handler
+	return mws, handler, name
 }
 
-// register 是唯一的注册出口。
-func (r *Router) register(method, path string, p Protocol, mws []Middleware, h Handler) {
-	// 路由级中间件可以声明协议（view.HTMLPage / view.HTMLFragment）。
-	declaredProto := false
-	for _, mw := range mws {
-		if declared, ok := protocolOf(mw); ok {
-			p = declared
-			declaredProto = true
-			break
-		}
+// register 是唯一的注册出口。name 是注册时刻的原始处理器函数名，为空时回退到包装闭包名。
+func (r *Router) register(method, path string, p Protocol, mws []Middleware, h Handler, name string) {
+	// 空子路径落回组自身（`group.POST("")` 注册的是组的完整路径，与 gin 一致，
+	// 不产生尾斜杠）；根上注册空路径才是 "/"。
+	full := r.prefix
+	if path != "" {
+		full += ensureLeadingSlash(path)
 	}
-	full := r.prefix + ensureLeadingSlash(path)
+	if full == "" {
+		full = "/"
+	}
 	chain := make([]Middleware, 0, len(r.middleware)+len(mws))
 	chain = append(chain, r.middleware...)
 	chain = append(chain, mws...)
+	// 协议声明可能来自组（`Group("/admin", view.HTMLPage, ...)`）或路由本身，
+	// 必须遍历整条链：先组后路由，**不 break**，让路由级声明覆盖组级默认。
+	declaredProto := false
+	for _, mw := range chain {
+		if declared, ok := protocolOf(mw); ok {
+			p = declared
+			declaredProto = true
+		}
+	}
+	if name == "" {
+		name = handlerName(h)
+	}
 	*r.routes = append(*r.routes, &route{
 		method:      method,
 		pattern:     full,
 		segments:    splitSegments(full),
 		handler:     h,
-		handlerName: handlerName(h),
+		handlerName: name,
 		protocol:    p,
 		declared:    declaredProto,
 		middleware:  chain,
@@ -330,7 +347,11 @@ func matchOneSegment(pattern, actual string, params map[string]string) bool {
 func (r *Router) Routes() []RouteInfo {
 	out := make([]RouteInfo, 0, len(*r.routes))
 	for _, rt := range *r.routes {
-		out = append(out, RouteInfo{Method: rt.method, Path: rt.pattern, Protocol: rt.protocol})
+		name := rt.handlerName
+		if name == "" {
+			name = handlerName(rt.handler)
+		}
+		out = append(out, RouteInfo{Method: rt.method, Path: rt.pattern, Protocol: rt.protocol, Handler: name})
 	}
 	return out
 }
@@ -407,13 +428,13 @@ func (r *Router) tryRawPath(w http.ResponseWriter, req *http.Request, rawSegment
 // NoRoute 声明未命中路径的处理函数（分组内声明即全表生效）。
 // 参数形状与路由注册一致：中间件在前、处理器在最后。
 func (r *Router) NoRoute(args ...any) {
-	mws, h := splitHandlers("(no route)", args)
+	mws, h, _ := splitHandlers("(no route)", args)
 	r.fallback.noRoute = chainHandler(mws, h)
 }
 
 // NoMethod 声明路径存在但方法不匹配的处理函数。
 func (r *Router) NoMethod(args ...any) {
-	mws, h := splitHandlers("(no method)", args)
+	mws, h, _ := splitHandlers("(no method)", args)
 	r.fallback.noMethod = chainHandler(mws, h)
 }
 

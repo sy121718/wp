@@ -38,7 +38,7 @@ func TestProductOperatorCreatesAndReopensDrafts(t *testing.T) {
 	t.Setenv("DOCKER_HOST", "unix://"+filepath.Join(t.TempDir(), "disabled.sock"))
 	startProductOperatorRedis(t)
 	cfg := support.NewComponentTestConfig(t)
-	t.Setenv("GOWP_SERVER_MODE")
+	t.Setenv("GOWP_SERVER_MODE", "test")
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	t.Chdir(t.TempDir())
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, RouteRegistrar: func(e *web.Router) {

@@ -35,6 +35,7 @@ func newBrandPagingEnv(t *testing.T) (*web.Router, *gorm.DB, *projectservice.Ser
 	svc := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 
 	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{

@@ -10,6 +10,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
+	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -21,6 +22,7 @@ func newMovementsPageEngine(t *testing.T) (*web.Router, *invFixture) {
 		return nil, nil
 	}
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
 	engine.GET("/admin/inventory/movements",

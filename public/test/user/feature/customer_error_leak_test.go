@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/internal/templates"
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
@@ -45,6 +46,7 @@ func newCustomerLeakEnv(t *testing.T) (*web.Router, *userservice.Service, *gorm.
 	users := userservice.NewService(db, nil, "测试站")
 
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成 JSON。
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

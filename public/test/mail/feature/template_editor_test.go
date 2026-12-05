@@ -167,7 +167,7 @@ func newTemplateEditorRouter(t *testing.T, f *mailFixture) *web.Router {
 	router.Use(func(c *web.Ctx) {
 		c.Next()
 		for _, e := range c.Errors() {
-			t.Logf("gin 渲染错误: %v", e.Err)
+			t.Logf("渲染错误: %v", e)
 		}
 	})
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))

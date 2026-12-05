@@ -21,6 +21,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
+	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
@@ -78,6 +79,7 @@ func newWorkbenchTemplateEnv(t *testing.T) *workbenchTemplateEnv {
 	h := workbenchhttp.New(workbenchservice.New(pages, projects, blocks, templatesSvc, nil), pages, projects, nil, previewPort, nil)
 
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/workbench", pageview.Slot(workbenchhttp.CanvasLayoutTemplate, pageview.RenderPage), h.Workbench)
 	engine.GET("/workbench/template/preview", h.TemplatePreview)

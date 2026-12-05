@@ -22,6 +22,7 @@ import (
 	"go_wp/internal/middleware/adminctx"
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	aiservice "go_wp/internal/module/ai/service"
+	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/web"
@@ -35,6 +36,7 @@ func newLegacyProvidersEngine(t *testing.T) *web.Router {
 	sessionPage := aihttp.NewSessionPageHandle(sess, svc)
 
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 页面渲染要语言与取词函数；生产上由 assembly 的 AttachScope 中间件提供。
 	engine.Use(func(c *web.Ctx) {
 		// 生产链上这两样都由中间件提供：语言/取词作用域，与权限位集合。

@@ -791,6 +791,7 @@ func newPricingPageEngine(t *testing.T) (*web.Router, *pricingFixture) {
 		return nil, nil
 	}
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	// 应用调价成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

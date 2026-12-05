@@ -10,6 +10,7 @@ import (
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
+	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
@@ -124,6 +125,8 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 
 		InitComponents: false,
 		RouteRegistrar: func(engine *web.Router) {
+
+			engine.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
 			// 生产在平台基础层挂请求取词作用域（internal/routers/platform.go）：
 			// 管理页的 t 来自执行期 VarMap，缺了它整页模板只会渲染出空响应。
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

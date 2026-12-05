@@ -6,6 +6,7 @@ import (
 	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 	analyticsenums "go_wp/internal/module/analytics/enums"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -32,6 +34,7 @@ func serveAnalyticsPageOnce(t *testing.T, handler web.Middleware, path string) *
 	t.Helper()
 	newAnalyticsAuthzEnv(t)
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/seo", pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage), handler)
 	rec := httptest.NewRecorder()

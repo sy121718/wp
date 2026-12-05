@@ -32,7 +32,7 @@ func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[
 		c.Set("user_id", mailCrudUserID)
 		c.Next()
 		for _, e := range c.Errors() {
-			t.Logf("gin 渲染错误: %v", e.Err)
+			t.Logf("渲染错误: %v", e)
 		}
 	})
 	if perms != nil {

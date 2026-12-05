@@ -39,7 +39,7 @@
                计数为 0 的徽章照样可点（点进去看到空态是合理预期），不禁用。 *}
             <div class="filter-row">
                 {{range _, tab := statusTabs}}
-                {{sv := tab}}
+                {{sv := tab.Value}}
                 {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
                 <a class="badge badge-{{enumTone("returnStatus", sv)}}{{if sv == .FilterStatus}} is-active{{end}}" href="/admin/returns?{{listQuery}}&status={{sv}}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else}}{{label := returnLabels[sv]}}{{t(label.Key, label.Fallback)}}{{end}} {{if sv == "requested" || sv == "received"}}<strong>{{cnt}}</strong>{{else}}{{cnt}}{{end}}</a>
                 {{end}}

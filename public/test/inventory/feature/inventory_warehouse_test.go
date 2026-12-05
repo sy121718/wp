@@ -30,6 +30,7 @@ import (
 	purchaseservice "go_wp/internal/module/purchase/service"
 
 	masterdataservice "go_wp/internal/module/masterdata/service"
+	"go_wp/internal/templates"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
@@ -500,6 +501,7 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 		return nil, nil
 	}
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 
 	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{

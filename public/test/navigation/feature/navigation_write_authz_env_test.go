@@ -25,6 +25,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"go_wp/internal/templates"
 	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -93,6 +94,7 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 
 		InitComponents: false,
 		RouteRegistrar: func(engine *web.Router) {
+			engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			// 生产装配在基础层挂请求取词与成功出口；缺了它们成功/失败片段都会渲染失败。
 			engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 			engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

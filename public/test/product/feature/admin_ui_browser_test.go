@@ -48,7 +48,7 @@ func newTaxonomyUIFixture(t *testing.T) *web.Router {
 	}
 	seedTagProducts(t, f.db, f.projectID, tag.ID, "浏览器验收商品", 23)
 	router := web.New(nil)
-	router.Use(gin.Recovery(), func(c *web.Ctx) {
+	router.Use(func(c *web.Ctx) {
 		c.SetHeader("Cache-Control", "no-store")
 		if c.Request().URL.Path == "/admin/product-brands" || c.Request().URL.Path == "/admin/product-categories" || c.Request().URL.Path == "/admin/product-tags" {
 			if c.QueryValue("project") == "" {

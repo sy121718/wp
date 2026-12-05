@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
+	"go_wp/internal/templates"
 	bulkids "go_wp/pkg/bulkids"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -31,6 +32,7 @@ func couponWriteEngine(t *testing.T, f *orderFixture) *web.Router {
 	t.Helper()
 	h := orderhttp.NewHandle(f.orders)
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	// 纯成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

@@ -123,7 +123,7 @@ func newMailPageFixture(t *testing.T) (*web.Router, *mailservice.Service) {
 	router.Use(func(c *web.Ctx) {
 		c.Next()
 		for _, e := range c.Errors() {
-			t.Logf("gin 渲染错误: %v", e.Err)
+			t.Logf("渲染错误: %v", e)
 		}
 	})
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))

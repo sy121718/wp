@@ -87,6 +87,7 @@ func newTagQueryFixture(t *testing.T) *tagPageFixture {
 	svc := productservice.NewService(counted, projects, masterdataservice.NewService(counted, projects), nil)
 
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 
 	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{

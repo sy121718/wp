@@ -14,6 +14,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	projectservice "go_wp/internal/module/project/service"
+	"go_wp/internal/templates"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
@@ -52,6 +53,7 @@ func TestSaveSiteSettingsMarksStaleOnlyWhenChanged(t *testing.T) {
 			"headScripts": {headScripts},
 		}
 		engine := web.New(nil)
+		engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 		// 与生产装配一致：请求级取词作用域与统一成功出口由应用装一次。
 		engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 		engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

@@ -13,6 +13,7 @@ import (
 
 	"go_wp/internal/appcore"
 	contenthttp "go_wp/internal/module/content/inbound/http"
+	"go_wp/internal/templates"
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/platform"
 	text "go_wp/pkg/view/jet"
@@ -52,6 +53,7 @@ func TestArticleImportPreviewRouteUsesGETListPolicy(t *testing.T) {
 	}
 
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	const subject = "987654323"

@@ -15,11 +15,13 @@ import (
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
+	"go_wp/public/lang"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
 	"github.com/spf13/viper"
+	"go_wp/internal/templates"
 	"go_wp/pkg/web"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -79,6 +81,8 @@ func newMailI18nEnv(t *testing.T) (*web.Router, *mailservice.Service, *gorm.DB) 
 		t.Fatalf("载入 schema 失败：%v", err)
 	}
 
+	// 测试夹具也是组合根：出厂词条在 public/lang，Init 前先注入（样板见 public/test/support/pgtest.go）。
+	i18n.SetSeed(lang.MustLoad())
 	if err := i18n.Init(cfg); err != nil {
 		t.Fatalf("初始化 i18n 缓存失败：%v", err)
 	}
@@ -86,6 +90,7 @@ func newMailI18nEnv(t *testing.T) (*web.Router, *mailservice.Service, *gorm.DB) 
 	svc := mailservice.NewService(db, "mail-i18n-page-test")
 
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) {
 		c.Next()
 		for _, ge := range c.Errors() {

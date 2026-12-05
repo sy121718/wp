@@ -43,11 +43,12 @@ func assertMailLeakFree(t *testing.T, where, text string) {
 func newMailLeakRouter(t *testing.T, f *mailFixture) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 
 	engine.Use(func(c *web.Ctx) {
 		c.Next()
 		for _, ge := range c.Errors() {
-			t.Logf("gin 渲染错误: %v", ge.Err)
+			t.Logf("渲染错误: %v", ge)
 		}
 	})
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))

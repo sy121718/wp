@@ -33,14 +33,15 @@ func TestMailAccountsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := mailhttp.NewMailPageHandle(nil)
 	engine.POST("/admin/mail/accounts/bulk-delete", pageview.HTMLFragment, handle.MailAccountsBulkDelete)
 
 	probe := webtest.Context(nil, httptest.NewRecorder())
-	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/mail/accounts/bulk-delete",)
-		strings.NewReader(mailBulkOverLimitForm().Encode()))
+	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/mail/accounts/bulk-delete",
+		strings.NewReader(mailBulkOverLimitForm().Encode())))
 	probe.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	_, rawErr := bulkids.Normalize(probe.PostFormArray("ids"))
 	if rawErr == nil || !errors.Is(rawErr, bulkids.ErrTooMany) {
