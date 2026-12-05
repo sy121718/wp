@@ -15,7 +15,7 @@ import (
 // outletEngine 复刻生产接线：失败出口、成功出口、模板失败接线与请求取词。
 func outletEngine(t *testing.T) *web.Router {
 	t.Helper()
-	engine := web.New(nil)
+	engine := web.New(templates.NewJetHTMLRender("../../../internal/templates", true))
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))

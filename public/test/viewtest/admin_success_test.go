@@ -8,11 +8,13 @@ import (
 
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
+
+	"go_wp/internal/templates"
 )
 
 func newSuccessEngine(t *testing.T) *web.Router {
 	t.Helper()
-	engine := web.New(nil)
+	engine := web.New(templates.NewJetHTMLRender("../../../internal/templates", true))
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
 	engine.POST("/ok", func(c *web.Ctx) { view.Success(c) })
 	engine.POST("/msg", func(c *web.Ctx) {
@@ -63,7 +65,7 @@ func TestSuccessWriterUsesExplicitMessage(t *testing.T) {
 }
 
 func TestSuccessWithoutWriterFailsSafe(t *testing.T) {
-	engine := web.New(nil)
+	engine := web.New(templates.NewJetHTMLRender("../../../internal/templates", true))
 	engine.POST("/ok", func(c *web.Ctx) { view.Success(c) })
 
 	rec := httptest.NewRecorder()

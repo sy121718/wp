@@ -105,11 +105,11 @@ func (i *jetInstance) Render(w http.ResponseWriter) (err error) {
 	// 取词函数只从当前请求携带的渲染上下文来，不从 Set 的全局来。
 	// 载体是 ResponseWriter 的包装（见 adminui.HTMLRender / view 的接线），
 	// 因为 render.Render 接口只拿得到 http.ResponseWriter。
+	// 渲染作用域挂在包装器上，而入口收到的是最外层的状态记录写出器：
+	// 沿 Unwrap 链查找，不要求包装顺序固定。
 	var vars jet.VarMap
-	if carrier, ok := w.(ScopeCarrier); ok {
-		if scope, ok := carrier.RenderScope(); ok {
-			vars = scope.VarMap()
-		}
+	if scope, ok := renderScopeOf(w); ok {
+		vars = scope.VarMap()
 	}
 
 	buf := renderBufferPool.Get().(*bytes.Buffer)
@@ -119,7 +119,7 @@ func (i *jetInstance) Render(w http.ResponseWriter) (err error) {
 	// 请求 context 经 ScopeCarrier 的扩展接口取；模板函数用它读取请求事实
 	// （语言、请求 ID、取消信号），点上下文仍是 i.data。
 	var reqCtx context.Context
-	if carrier, ok := w.(RequestContextCarrier); ok {
+	if carrier, ok := carrierOf[RequestContextCarrier](w); ok {
 		reqCtx = carrier.RequestContext()
 	}
 	if err = t.ExecuteContext(reqCtx, buf, vars, i.data); err != nil {
@@ -177,4 +177,29 @@ func InjectGlobalsForTest(set *jet.Set) {
 		return
 	}
 	injectGlobals(set)
+}
+
+// unwrapCarrier 沿 ResponseWriter 包装链查找实现了 T 的那一层。
+func carrierOf[T any](w http.ResponseWriter) (T, bool) {
+	var zero T
+	for i := 0; i < 16 && w != nil; i++ {
+		if typed, ok := w.(T); ok {
+			return typed, true
+		}
+		u, ok := w.(interface{ Unwrap() http.ResponseWriter })
+		if !ok {
+			break
+		}
+		w = u.Unwrap()
+	}
+	return zero, false
+}
+
+// renderScopeOf 取当前请求的模板取词作用域。
+func renderScopeOf(w http.ResponseWriter) (RenderScope, bool) {
+	carrier, ok := carrierOf[ScopeCarrier](w)
+	if !ok {
+		return RenderScope{}, false
+	}
+	return carrier.RenderScope()
 }
