@@ -64,6 +64,19 @@ type Ctx struct {
 	abortedStatusSet bool
 }
 
+// NewContext 构造一个独立上下文，供测试与后台任务驱动处理器使用。
+//
+// 正常请求走 Router：协议由路由注册处声明。这里给的缺省协议是 HTMLPage、
+// 渲染器为 nil —— 需要渲染的调用方请用 NewContextWith 显式传入。
+func NewContext(w http.ResponseWriter, req *http.Request) *Ctx {
+	return newCtx(w, req, ProtocolHTMLPage, nil)
+}
+
+// NewContextWith 构造带协议与渲染器的上下文。
+func NewContextWith(w http.ResponseWriter, req *http.Request, p Protocol, renderer Renderer) *Ctx {
+	return newCtx(w, req, p, renderer)
+}
+
 func newCtx(w http.ResponseWriter, req *http.Request, p Protocol, renderer Renderer) *Ctx {
 	return &Ctx{req: req, w: newStatusWriter(w), Protocol: p, renderer: renderer}
 }
