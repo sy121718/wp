@@ -141,3 +141,5 @@ T55-B 验收：`go build ./...`、`architecture` 64.4s、`check-jetcheck`/`check
 两项既有红（非本批引入，均在保护名单内）：`TestComponentTokenFallbackConsistency`、`TestCheckoutFormCompilesEverySelectableFieldName`。
 
 | T55-C | PARTIAL | `e467372e8` | 画布节点级热更新：服务端按根节点切分 NodeStyles 并输出 `data-node-style` 块，客户端 patchCanvas 加单调 revision 丢弃迟到响应、样式随节点同步/删除，桥接层补 dispose/ready 生命周期与子树重扫；canvas 容器加 container-type。行为用例 canvas_node_patch.test.cjs（真实 Chromium）。补修 `1fd565d62`：生命周期事件改冒泡（页面级监听原先收不到）+ 真实 Chromium 行为用例（选中态/滚动保留、样式同步、删除分支）。revision 由客户端按节点维护（不是服务端回传）：同一节点的请求序号单调即可判定迟到，跨标签页场景由各自画布独立维护更简单。 |
+
+| T56-S1 | PARTIAL | `31733f05a` `235633460` `f29ce891a` `dd54f92d2` | 去 Gin 底座备齐：pkg/web 补静态挂载（尾段通配 `{path...}`）、NoRoute/NoMethod/Any、请求访问器、Redirect/Data/File/Download/SSE；补 gin 风格写出方法（JSON/HTML/String/Bytes/WriteHeader）与 `H()` 适配器（存量处理器不必重写出口），绑定方法改名 BindJSON/BindQuery；新增 `pkg/web/webtest` 测试夹具与 `cmd/t56-codemod` 改写工具（644/650 文件可自动改写，人工项 1292 处按次数排序）+ 迁移映射表；台账门禁 `TestNoNewGinDependency`（基线 650 文件，双向登记）。**未完成**：S1/S2 的实际签名切换 —— pkg/view、pkg/response、pkg/reqparams、internal/middleware 被 283 个处理器共享、internal/routers 是单一 Engine，没有"按模块分批且每批编译绿"的切分点，必须原子窗口执行 |
