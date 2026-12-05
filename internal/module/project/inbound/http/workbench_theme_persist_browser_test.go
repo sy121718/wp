@@ -138,7 +138,7 @@ func persistenceShell(themeID string) string {
 <script type="application/json" id="wb-bootstrap">{"settings":{},"root":[]}</script>
 <script type="application/json" id="wb-schemas">{}</script>
 <script src="/static/js/ui/htmx.min.js"></script>
-<script src="/static/js/ui/write-base.js"></script>
+<script src="/static/js/ui/wp-htmx.js"></script>
 <script src="/static/js/editor-app/panel-requests.js"></script>
 <script type="module">
 import { workbench } from '/static/js/editor/index.js';

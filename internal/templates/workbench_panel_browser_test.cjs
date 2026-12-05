@@ -117,7 +117,7 @@ async function setup(browser, origin, opts = {}) {
         window.__wb = { doc: { settings: { seo: { title: 'T' } }, root: [] } };
     });
     await page.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'htmx.min.js'), 'utf8') });
-    await page.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'write-base.js'), 'utf8') });
+    await page.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'wp-htmx.js'), 'utf8') });
     await page.addScriptTag({ content: fs.readFileSync(path.join(APP_SRC, 'panel-requests.js'), 'utf8') });
     await page.evaluate(() => htmx.process(document.body));
     return page;

@@ -38,7 +38,7 @@ async function sourceAudit(dir, root) {
         await p.setContent('<meta name="csrf-token" content="test">' + markup);
         await p.evaluate(options => { window.finals = 0; window.finished = []; window.successes = []; window.contexts = []; window.WBUI = { toast() {} }; window.WPSiteSession = { csrfToken: 'visitor-token' }; window.WPSitePreview = { active: !!options.preview }; document.addEventListener('htmx:before:request', e => window.contexts.push(e.detail.ctx)); document.addEventListener('htmx:finally:request', e => { window.finished.push(e.detail.ctx); window.finals++; }); document.addEventListener('write:success', e => window.successes.push(e.detail)); }, options);
         await p.addScriptTag({ path: path.join(root, 'pkg/view/ui/assets/js/ui/htmx.min.js') });
-        await p.addScriptTag({ path: path.join(dir, 'write-base.js') });
+        await p.addScriptTag({ path: path.join(dir, 'wp-htmx.js') });
         await p.addScriptTag({ path: path.join(dir, 'workflow.js') });
         await p.evaluate(() => { initWorkflows(); htmx.process(document.body); });
         return p;

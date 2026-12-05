@@ -85,8 +85,8 @@ func TestWorkflowHTMXBrowser(t *testing.T) {
 	root := filepath.Clean(filepath.Join(filepath.Dir(file), "../../.."))
 	dir := t.TempDir()
 	for name, source := range map[string]string{
-		"workflow.js":   "pkg/builder/workflow/enhance.ts",
-		"write-base.js": "pkg/view/ui/src/js/ui/write-base.ts",
+		"workflow.js": "pkg/builder/workflow/enhance.ts",
+		"wp-htmx.js":  "pkg/view/ui/src/js/ui/wp-htmx.ts",
 	} {
 		raw, err := os.ReadFile(filepath.Join(root, source))
 		if os.Getenv("GOWP_WORKFLOW_HEAD_BASELINE") == "1" {
