@@ -17,7 +17,7 @@ func TestSimulatedVisitorAssetsOnlyInReadOnlyPreview(t *testing.T) {
 		page := crosscheckCompile(t, set, []*core.Node{account}, WithCompileMode(CompileModePreview), WithUISources(sources))
 		doc := renderOrFatal(t, page)
 		previous := -1
-		for _, file := range []string{"htmx.min.js", "site-preview.js", "site-data.js", "write-base.js", "site-user.js"} {
+		for _, file := range []string{"htmx.min.js", "site-preview.js", "site-data.js", "wp-htmx.js", "site-user.js"} {
 			src := sources[file]
 			position := strings.Index(doc, src)
 			if src == "" || position <= previous || strings.Count(doc, src) != 1 {

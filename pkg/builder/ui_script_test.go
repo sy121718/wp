@@ -23,8 +23,7 @@ func uiSrcForTest() map[string]string {
 		"site-product.js": "/* site-product */",
 		"site-user.js":    "/* site-user */",
 		"requires_js.js":  "/* requires_js */",
-		"write-base.js":   "/* write-base */",
-		"htmx-bridge.js":  "/* htmx-bridge */",
+		"wp-htmx.js":      "/* wp-htmx */",
 		"htmx.min.js":     "/* htmx */ var htmx=function(){};",
 		"select.js":       "/* select */ WBUI.register(function(){});",
 		"modal.js":        "/* modal */ WBUI.register(function(){});",
@@ -120,7 +119,7 @@ func uiScriptForTest(t *testing.T, content string, sources map[string]string) st
 }
 
 func TestUIAssetRegistryAndSelection(t *testing.T) {
-	want := []string{"_util.js", "htmx.min.js", "site-preview.js", "site-actions.js", "site-data.js", "site-catalog.js", "site-product.js", "write-base.js", "site-user.js", "site-commerce.js", "site-orders.js", "htmx-bridge.js", "requires_js.js", "select.js", "showif.js", "modal.js", "drawer.js", "confirm.js", "colorfield.js", "iconfield.js", "themetoggle.js", "index.js"}
+	want := []string{"_util.js", "htmx.min.js", "site-preview.js", "site-actions.js", "site-data.js", "site-catalog.js", "site-product.js", "wp-htmx.js", "site-user.js", "site-commerce.js", "site-orders.js", "requires_js.js", "select.js", "showif.js", "modal.js", "drawer.js", "confirm.js", "colorfield.js", "iconfield.js", "themetoggle.js", "index.js"}
 	got := UIAssetFiles()
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("资源清单 = %v", got)
@@ -263,14 +262,14 @@ func TestWriteAssetsRequireHTMLBaseAndHtmxInOrder(t *testing.T) {
 	content := `<form data-write hx-post="/products/create" hx-target="#result" hx-swap="innerHTML"></form>`
 	script := uiScriptForTest(t, content, uiSrcForTest())
 	previous := -1
-	for _, marker := range []string{"/* htmx */", "/* write-base */", "/* htmx-bridge */"} {
+	for _, marker := range []string{"/* htmx */", "/* wp-htmx */"} {
 		position := strings.Index(script, marker)
 		if position <= previous || strings.Count(script, marker) != 1 {
 			t.Fatalf("写依赖必须唯一且顺序正确：%s", marker)
 		}
 		previous = position
 	}
-	for _, missing := range []string{"htmx.min.js", "write-base.js", "htmx-bridge.js"} {
+	for _, missing := range []string{"htmx.min.js", "wp-htmx.js"} {
 		sources := uiSrcForTest()
 		delete(sources, missing)
 		_, _, err := uiAssetsFor(collectHTMLFeatures(content), "", sources)
@@ -306,7 +305,7 @@ func TestSiteUserScriptOnlyInAccountArtifact(t *testing.T) {
 				return
 			}
 			previous := -1
-			for _, file := range []string{"htmx.min.js", "site-data.js", "write-base.js", "site-user.js"} {
+			for _, file := range []string{"htmx.min.js", "site-data.js", "wp-htmx.js", "site-user.js"} {
 				position := strings.Index(out, sources[file])
 				if position <= previous || strings.Count(out, sources[file]) != 1 {
 					t.Fatalf("账号产物依赖缺失、重复或顺序错误：%s", file)
@@ -356,12 +355,12 @@ func TestActionAndPreviewDependencyOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, marker := range []string{"/* site-preview */", "/* site-actions */", "/* site-data */", "/* write-base */"} {
+	for _, marker := range []string{"/* site-preview */", "/* site-actions */", "/* site-data */", "/* wp-htmx */"} {
 		if !strings.Contains(script, marker) {
 			t.Fatalf("缺少唯一依赖%s", marker)
 		}
 	}
-	if strings.Index(script, "/* site-preview */") > strings.Index(script, "/* site-data */") || strings.Index(script, "/* site-preview */") > strings.Index(script, "/* write-base */") {
+	if strings.Index(script, "/* site-preview */") > strings.Index(script, "/* site-data */") || strings.Index(script, "/* site-preview */") > strings.Index(script, "/* wp-htmx */") {
 		t.Fatal("预览事实必须先于真实读写基座")
 	}
 }

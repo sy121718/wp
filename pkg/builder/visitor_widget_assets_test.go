@@ -51,7 +51,7 @@ func TestPublishedVisitorWidgetAssets(t *testing.T) {
 
 			var want []string
 			if len(tc.widgets) != 0 {
-				want = slices.Concat([]string{"htmx.min.js", "site-data.js", "write-base.js"}, tc.widgets, []string{"htmx-bridge.js"})
+				want = slices.Concat([]string{"htmx.min.js", "site-data.js", "wp-htmx.js"}, tc.widgets)
 				if _, ok := attrs["data-requires-js"]; ok {
 					want = append(want, "requires_js.js")
 				}

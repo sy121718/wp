@@ -70,7 +70,7 @@ func TestCartWidgetsSelectTheirOwnCompiledAssets(t *testing.T) {
 			if tc.kind == "core.cartIcon" && (!strings.Contains(cp.HTML, `data-cart-row`) || !strings.Contains(doc, "function initCartIconPanels()")) {
 				t.Fatal("角标必须同时携带真实购物车面板模板和开合增强")
 			}
-			for _, file := range []string{"htmx.min.js", "site-data.js", "write-base.js", "site-commerce.js"} {
+			for _, file := range []string{"htmx.min.js", "site-data.js", "wp-htmx.js", "site-commerce.js"} {
 				if strings.Count(doc, strings.TrimSpace(sources[file])) != 1 {
 					t.Errorf("独立产物未恰好包含一份 %s", file)
 				}
