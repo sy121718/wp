@@ -787,6 +787,24 @@ func (t *Template) operand(context string) Expression {
 		t.unexpected(t.next(), context, "term")
 	}
 RESET:
+	// 安全导航必须紧贴左侧值（`a?.b`），所以按不跳空格的方式看下一个 item：
+	// 用 peekNonSpace 会先把空白吃掉，导致后面的普通字段访问被误判成紧跟 term。
+	if t.peek().typ == itemSafeDot {
+		chain := t.newChain(t.peek().pos, t.lex.lineNumber(), node)
+		for t.peek().typ == itemSafeDot {
+			t.next()
+			fieldToken := t.next()
+			if fieldToken.typ != itemIdentifier {
+				t.unexpected(fieldToken, "safe navigation", "field name")
+			}
+			chain.AddSafe("." + fieldToken.val)
+			// 后续普通字段继续挂在同一链上。
+			for t.peek().typ == itemField {
+				chain.Add(t.next().val)
+			}
+		}
+		node = chain
+	}
 	if t.peek().typ == itemField {
 		chain := t.newChain(t.peek().pos, t.lex.lineNumber(), node)
 		for t.peekNonSpace().typ == itemField {
@@ -850,6 +868,21 @@ RESET:
 		default:
 			t.backup()
 		}
+	}
+
+	// `a ?? b ?? c`：空值合并，比管道与函数调用都紧，作用在单个 operand 上。
+	if t.peekNonSpace().typ == itemCoalesce {
+		operands := []Expression{node}
+		pos := t.peekNonSpace().pos
+		for t.peekNonSpace().typ == itemCoalesce {
+			t.nextNonSpace()
+			right := t.operand(context)
+			if right == nil {
+				t.unexpected(t.peekNonSpace(), context, "expression after ??")
+			}
+			operands = append(operands, right)
+		}
+		node = t.newCoalesceExpr(pos, t.lex.lineNumber(), operands)
 	}
 	return node
 }

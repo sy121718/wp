@@ -80,6 +80,8 @@ const (
 	itemMod
 	itemColon
 	itemTernary
+	itemCoalesce // '??' 空值合并
+	itemSafeDot  // '?.' 安全导航
 	itemLeftBrackets
 	itemRightBrackets
 	itemUnderscore
@@ -451,7 +453,17 @@ func lexInsideAction(l *lexer) stateFn {
 		}
 		l.emit(itemAdd)
 	case r == '?':
-		l.emit(itemTernary)
+		// 三个问号族标记共享首字符：?? 空值合并、?. 安全导航、? 三元。
+		switch l.peek() {
+		case '?':
+			l.next()
+			l.emit(itemCoalesce)
+		case '.':
+			l.next()
+			l.emit(itemSafeDot)
+		default:
+			l.emit(itemTernary)
+		}
 	case r == '&':
 		if l.next() == '&' {
 			l.emit(itemAnd)

@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 var textFormat = "%s" //Changed to "%q" in tests for better error messages.
@@ -115,6 +116,7 @@ const (
 	NodeTernaryExpr
 	NodeIndexExpr
 	NodeSliceExpr
+	NodeCoalesceExpr
 	endExpressions
 )
 
@@ -262,6 +264,9 @@ type ChainNode struct {
 	NodeBase
 	Node  Node
 	Field []string //The identifiers in lexical order.
+	// Safe 与 Field 对齐：该跳为 true 时，若左侧求值为 nil 就整链返回 nil 而不是报错
+	// （模板里的 `a?.b`，对应 JS 可选链语义）。
+	Safe []bool
 }
 
 // Add adds the named field (which should start with a period) to the end of the chain.
@@ -276,15 +281,46 @@ func (c *ChainNode) Add(field string) {
 	c.Field = append(c.Field, field)
 }
 
+// AddSafe 追加一个安全跳（`?.name`）。名字同样带前导点。
+func (c *ChainNode) AddSafe(field string) {
+	c.Add(field)
+	for len(c.Safe) < len(c.Field)-1 {
+		c.Safe = append(c.Safe, false)
+	}
+	c.Safe = append(c.Safe, true)
+}
+
 func (c *ChainNode) String() string {
 	s := c.Node.String()
 	if _, ok := c.Node.(*PipeNode); ok {
 		s = "(" + s + ")"
 	}
-	for _, field := range c.Field {
+	for i, field := range c.Field {
+		if i < len(c.Safe) && c.Safe[i] {
+			s += "?." + field
+			continue
+		}
 		s += "." + field
 	}
 	return s
+}
+
+// CoalesceNode 是 `a ?? b ?? c`：从左到右取第一个非 nil 值。
+//
+// 只把「无效值 / nil 指针 / nil interface / nil map / nil slice / nil func / nil chan」
+// 当作空；空字符串、0、false 都是真实值（与 `??` 的字面语义一致，避免模板里
+// 把合法的 0 当缺省值吃掉）。
+type CoalesceNode struct {
+	NodeBase
+	Operands []Expression
+}
+
+func (c *CoalesceNode) String() string {
+	parts := make([]string, 0, len(c.Operands))
+	for _, operand := range c.Operands {
+		parts = append(parts, operand.String())
+	}
+	return strings.Join(parts, " ?? ")
 }
 
 // BoolNode holds a boolean constant.

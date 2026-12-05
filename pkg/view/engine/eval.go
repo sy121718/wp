@@ -718,6 +718,15 @@ func (st *Runtime) evalPrimaryExpressionGroup(node Expression) reflect.Value {
 		return st.evalLogicalExpression(node.(*LogicalExprNode))
 	case NodeNotExpr:
 		return reflect.ValueOf(!isTrue(st.evalPrimaryExpressionGroup(node.(*NotExprNode).Expr)))
+	case NodeCoalesceExpr:
+		node := node.(*CoalesceNode)
+		for _, operand := range node.Operands {
+			value := st.evalPrimaryExpressionGroup(operand)
+			if notNil(value) {
+				return value
+			}
+		}
+		return reflect.Value{}
 	case NodeTernaryExpr:
 		node := node.(*TernaryExprNode)
 		if isTrue(st.evalPrimaryExpressionGroup(node.Boolean)) {
@@ -1304,6 +1313,10 @@ func (st *Runtime) evalChainNodeExpression(node *ChainNode) (reflect.Value, erro
 	resolved := st.evalPrimaryExpressionGroup(node.Node)
 
 	for i := 0; i < len(node.Field); i++ {
+		// 安全跳（`a?.b`）：左侧为空时整链短路成 nil，不把「缺字段」升级成渲染失败。
+		if i < len(node.Safe) && node.Safe[i] && !notNil(resolved) {
+			return reflect.Value{}, nil
+		}
 		field, err := resolveIndex(resolved, reflect.Value{}, node.Field[i])
 		if err != nil {
 			return reflect.Value{}, err

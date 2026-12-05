@@ -94,6 +94,10 @@ func (t *Template) newChain(pos Pos, line int, node Node) *ChainNode {
 	return &ChainNode{NodeBase: NodeBase{TemplatePath: t.Name, NodeType: NodeChain, Pos: pos, Line: line}, Node: node}
 }
 
+func (t *Template) newCoalesceExpr(pos Pos, line int, operands []Expression) *CoalesceNode {
+	return &CoalesceNode{NodeBase: NodeBase{TemplatePath: t.Name, NodeType: NodeCoalesceExpr, Pos: pos, Line: line}, Operands: operands}
+}
+
 func (t *Template) newBool(pos Pos, true bool) *BoolNode {
 	return &BoolNode{NodeBase: NodeBase{TemplatePath: t.Name, NodeType: NodeBool, Pos: pos}, True: true}
 }
