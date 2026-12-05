@@ -126,6 +126,10 @@ func run(dir string, roots []string, shared []string, exts []string, allowed map
 		issues = append(issues, checkReferences(rel, code, roots)...)
 		issues = append(issues, checkShortTags(rel, code, funcs, allowed)...)
 		issues = append(issues, checkTranslations(rel, code, dicts)...)
+		// 组件模板的 props 是强类型（core.Atom[Props]），字段名可静态核对。
+		if strings.HasSuffix(filepath.ToSlash(dir), "/builder/components") {
+			issues = append(issues, checkComponentDTO(rel, code, filepath.Dir(file))...)
+		}
 	}
 	return issues, checked, nil
 }
@@ -177,12 +181,23 @@ func stripJetComments(src string) string {
 
 var refPattern = regexp.MustCompile(`\{\{\s*(extends|import|include)\s+"([^"]+)"`)
 
+// builtinTemplates 是渲染期由 Go 注入、磁盘上没有文件的模板名。
+//
+// `_nodewrap` 由构建器在内存里注册（组件模板都经它包装渲染），
+// 所以按磁盘存在性检查会把每个用它 include 的组件都误报。
+var builtinTemplates = map[string]struct{}{
+	"_nodewrap": {},
+}
+
 func checkReferences(rel, content string, roots []string) []string {
 	var issues []string
 	for _, m := range refPattern.FindAllStringSubmatchIndex(content, -1) {
 		kind := content[m[2]:m[3]]
 		name := content[m[4]:m[5]]
 		line := 1 + strings.Count(content[:m[0]], "\n")
+		if _, ok := builtinTemplates[strings.TrimPrefix(name, "/")]; ok {
+			continue
+		}
 
 		target := name
 		if !strings.HasPrefix(target, "/") {
