@@ -1,13 +1,12 @@
 package unit
 
 import (
+	"go_wp/pkg/web/webtest"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	admindto "go_wp/internal/module/admin/dto"
-
-	"github.com/gin-gonic/gin/binding"
 )
 
 func TestRuleConfigBinding(t *testing.T) {
@@ -45,5 +44,6 @@ func bindRuleCreate(body string) error {
 	req.Header.Set("Content-Type", "application/json")
 
 	var target admindto.RuleCreateReq
-	return binding.JSON.Bind(req, &target)
+	c := webtest.Context(req, httptest.NewRecorder())
+	return c.BindJSONInto(&target)
 }

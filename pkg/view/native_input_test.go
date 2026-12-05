@@ -11,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin/binding"
 	"go_wp/pkg/web"
 )
 
@@ -40,7 +39,7 @@ func TestNativeFormPostInputSemantics(t *testing.T) {
 			router := web.New(nil)
 			var got input
 			router.POST("/write", func(c *web.Ctx) {
-				if err := c.ShouldBindWith(&got, binding.FormPost); err != nil {
+				if err := c.BindFormInto(&got); err != nil {
 					t.Errorf("原生绑定失败：%v", err)
 					c.WriteHeader(http.StatusBadRequest)
 					return
@@ -62,7 +61,7 @@ func TestNativeBindingDoesNotInventNestedRowsOrCallValidate(t *testing.T) {
 	router := web.New(nil)
 	var got nativeInputValidationProbe
 	router.POST("/write", func(c *web.Ctx) {
-		if err := c.ShouldBindWith(&got, binding.FormPost); err != nil {
+		if err := c.BindFormInto(&got); err != nil {
 			t.Errorf("绑定失败：%v", err)
 		}
 	})
@@ -92,7 +91,7 @@ func TestNativeQueryBindingIgnoresWriteBody(t *testing.T) {
 		Page int `form:"page"`
 	}
 	router.POST("/query", func(c *web.Ctx) {
-		if err := c.ShouldBindQuery(&got); err != nil {
+		if err := c.BindQueryInto(&got); err != nil {
 			t.Errorf("查询绑定失败：%v", err)
 		}
 	})

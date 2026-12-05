@@ -29,7 +29,7 @@ func actionEngine(t *testing.T, action func(*web.Ctx)) (*web.Router, *failCaptur
 		cap.status, cap.scene, cap.err = status, scene, err
 		cap.hits++
 		c.WriteHeader(status)
-		c.Writer().WriteHeaderNow()
+		c.WriteHeader(0)
 	}))
 	engine.POST("/write", HTMLFragment, action)
 	return engine, cap
