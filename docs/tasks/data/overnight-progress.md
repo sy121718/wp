@@ -66,3 +66,33 @@
 `git status --porcelain` 64 项 = 开跑前保护名单，无新增未提交改动。
 
 剩余未执行：T55-A/B/C（组件瘦身与画布热更新，全部未开始）、T56-S1..S3（原子切换全仓路由 + 移除 Gin，需单次提交内完成数百文件改造，不适合无人值守夜间启动）、T54-B 的 wp-htmx 协议层合并与 dev ui-kit 陈列页、T57-B 的内容译文缓存与批量翻译工作台（依赖 T54-B 协议层与 T55）。以上留给晨间决策。
+
+## 第四轮（用户第 1 批指令：收口 T54-B 剩余两块）
+
+| 阶段 | 状态 | Commit | 说明 |
+|---|---|---|---|
+| T54-B 第 1 步（微控件） | DONE | `bf973305d` | toggle-target / check-count / copy / dirty-guard 四个声明式控件 + 登记 + `TestUIMicroControlsLoaded` |
+| T54-B 第 2 步（插槽部件） | DONE | `de6cf6a41` | card_shell / tabs_shell / modal_shell 三套 yield 成对块（结构 + 文案由模板持有，Go 只委托） |
+| T54-B 补强（行为测试） | DONE | `43c4db716` | `ui_micro_controls.test.cjs` 8 个用例；`check-js-controls` 279 用例 |
+| T54-B 第 4 步（协议层合并） | DONE | `98e1ced50` | write-base + htmx-bridge 合并为 `ui/wp-htmx`；7 个守卫同步改名 |
+| T54-B 第 5 步（tabs 控件） | DONE | `a90c3173c` | `ui/tabs.ts`（键盘/roving tabindex）、sse_zone 标签回退、wp-htmx 传输层桥补齐 |
+| T54-B 第 6 步（组件陈列页） | DONE | `aa72ca0f9` | `/admin/dev/ui-kit` + SSE 演示端点（非 Release 挂载，权限码 `dev:uikit`） |
+
+T54-B 至此**全部完成**（六步全 DONE）。
+
+### 真实浏览器验收（ego，wp_dev 库）
+
+- 页面结构：3 张 `card`、2 组 `role=tab` + 2 个 `tabpanel`、1 个 `dialog[data-modal]`、1 个 `data-sse-zone`，侧边栏/顶栏/主题/语言切换齐全。
+- 交互：tabs 点击后 `aria-selected` 与面板 `hidden` 正确互换；modal 打开/关闭（`open=true` → `false`）；toggle-target `hidden true→false` 且 `aria-expanded=true`；check-count `已选 0 项 → 1 项 → 2 项` 且 `hide-zero` 正确显隐；dirty-guard 记 `data-dirty="1"`；`WBUI.dirty.any` 可用。
+- SSE：`data-sse-state=live`，进度 `aria-valuenow` 与 `width` 到 `100%`，标签 `frame 5/5`；流结束后按设计进入 `retry`（EventSource 语义）。
+- copy：脚本无手势点击时按设计降级为「复制失败，请手动选择文本复制」提示；`data-copy-done` 文案就位。
+- 环境限制：`Page.captureScreenshot` 在本机 ego 会话持续超时（无头不出帧），故本轮视觉验收以 DOM 事实为准，未取截图。
+
+### 本轮门禁
+
+`assetbuild -check`（295 资产一致）、`check-htmx-api`（486 模板 / 96 JS）、`check-controls-no-htmx`、`check-write-attributes`（486 模板）、`check-js-controls`（49 文件 / 287 用例）、`check-i18n-keys-seeded`（0 缺词）、`internal/templates`、`public/schema`、`architecture`（63.0s）、`go build ./...`、`go vet` 全绿。
+
+### 环境改动（记入晨报）
+
+- 新建开发库 `wp_dev` 并重建一次（加权限行后 schema 摘要 `bf031bfe → 369db249`，`schema-adopt` 因缺新权限/词条拒接入，改为 DROP/CREATE + `-migrate-only` 全量重载）。
+- `wp_dev` 的 admin 密码临时改为 `Feature@123456` 以便浏览器登录；登录验证码旁路（`GOWP_DEV_SKIP_CAPTCHA`）只用于本地实测，**已用 `git checkout` 完全还原**，工作区无残留。
