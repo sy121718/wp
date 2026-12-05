@@ -39,6 +39,15 @@ func TestEditorRecoveryNode(t *testing.T) {
 	runEditorRecoveryNode(t, time.Minute, "geometry-journal.test.cjs", "geometry-inspector.test.cjs")
 }
 
+// 画布节点级热更新（revision 防乱序 + 节点样式生命周期）需要真实 Chromium：
+// DOMParser 与 postMessage 的 targetOrigin 都是浏览器行为，桩不出来。
+func TestCanvasNodePatchRealBrowser(t *testing.T) {
+	if os.Getenv("GOWP_CANVAS_PATCH_BROWSER") != "1" {
+		t.Skip("设置 GOWP_CANVAS_PATCH_BROWSER=1 运行画布节点热更新回归")
+	}
+	runEditorRecoveryNode(t, 2*time.Minute, "canvas_node_patch.test.cjs")
+}
+
 // 浏览器依赖由独立 CI 步骤安装，本地按需显式开启。
 func TestFormOptionsRealBrowser(t *testing.T) {
 	if os.Getenv("GOWP_FORM_OPTIONS_BROWSER") != "1" {

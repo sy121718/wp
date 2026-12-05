@@ -784,30 +784,69 @@ function eventElement(target: EventTarget | null): Element | null {
   ].join('');
   document.head.appendChild(directStyle);
 
-  // 局部刷新（父窗口 wb-patch）：只替换目标节点的 DOM 与整页样式，不重载 iframe。
+  // 节点样式的生命周期：每个节点一个 <style data-node-style="<id>">。
+  // 节点删除时把它一起删掉，否则残留规则会继续命中后来新建的同名节点。
+  function syncNodeStyles(styles: unknown, removedId: string): void {
+    if (Array.isArray(styles)) {
+      styles.forEach(function (entry) {
+        if (!entry || typeof entry.id !== 'string' || typeof entry.css !== 'string') return;
+        var sel = 'style[data-node-style="' + entry.id + '"]';
+        var st = document.querySelector(sel) as HTMLStyleElement | null;
+        if (!st) {
+          st = document.createElement('style');
+          st.setAttribute('data-node-style', entry.id);
+          document.head.appendChild(st);
+        }
+        if (st.textContent !== entry.css) st.textContent = entry.css;
+      });
+    }
+    if (removedId) {
+      var gone = document.querySelector('style[data-node-style="' + removedId + '"]');
+      if (gone) gone.remove();
+    }
+  }
+
+  // 局部刷新（父窗口 wb-patch）：只替换目标节点的 DOM 与它的节点样式，不重载 iframe。
   window.addEventListener('message', function (ev: MessageEvent) {
     if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'wb-patch') return;
-    // CSS 先落盘：紧接着的局部替换要按新动画定义重播，顺序反了会读到旧关键帧。
+    // 整页样式先落盘：紧接着的局部替换要按新动画定义重播，顺序反了会读到旧关键帧。
     if (typeof ev.data.css === 'string') {
       var st = document.getElementById('wb-live-css');
       if (!st) { st = document.createElement('style'); st.id = 'wb-live-css'; document.head.appendChild(st); }
       st.textContent = ev.data.css;
     }
-    var el = document.querySelector('[data-sky-id="' + ev.data.id + '"]');
-    if (el && ev.data.html) {
+    var nodeId = typeof ev.data.id === 'string' ? ev.data.id : '';
+    var el = nodeId ? document.querySelector('[data-sky-id="' + nodeId + '"]') : null;
+    // 节点已被删除：只清样式，不动 DOM（DOM 由随后的整页刷新收敛）。
+    if (ev.data.removed || !el) {
+      syncNodeStyles(ev.data.styles, nodeId);
+      return;
+    }
+    if (ev.data.html) {
       var tmp = document.createElement('div');
       tmp.innerHTML = ev.data.html;
       var fresh = tmp.firstElementChild;
       if (fresh) {
-        fresh.setAttribute('data-sky-id', ev.data.id);
+        syncNodeStyles(ev.data.styles, '');
+        // 旧节点上的控件实例先显式销毁：增强用 data-*-bound 幂等守卫，但定时器、
+        // 观察者、事件监听不跟着 DOM 一起消失，替换前必须给它们一个收尾机会。
+        el.dispatchEvent(new CustomEvent('wb:node-dispose', { bubbles: false }));
+        fresh.setAttribute('data-sky-id', nodeId);
         fresh.setAttribute('draggable', 'true');
         if (el.classList.contains('wb-selected')) fresh.classList.add('wb-selected');
+        // 画布滚动位置与选中态挂在 iframe 的 document 上，替换单个节点不会动它们。
         el.replaceWith(fresh);
         applyEditorState();
         // 局部替换的元素没有执行过期脚本：把整页增强初始化重跑一遍，
         // 新元素上的开关 / 分段 / 滑块才有绑定。增强函数自带幂等守卫。
         var reinit = (window as unknown as { __WB_REINIT_ENHANCE__?: () => void }).__WB_REINIT_ENHANCE__;
         if (typeof reinit === 'function') reinit();
+        // 新节点子树重扫一遍（画布内的控件走同一套 scan 约定），并广播就绪事件。
+        var scan = (window as unknown as { WBUI?: { scan?: (root: Element) => void } }).WBUI;
+        if (scan && typeof scan.scan === 'function') {
+          try { scan.scan(fresh); } catch (_) { /* 画布里的控件扫描失败不影响替换结果 */ }
+        }
+        fresh.dispatchEvent(new CustomEvent('wb:node-ready', { bubbles: false }));
         // 作者刚在面板里改了动效，局部刷新后当场重播一次，改完就能看到。
       }
     }

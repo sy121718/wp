@@ -16,7 +16,8 @@
 {{ end }}{{ .CSS | unsafe }}
 {{ if .PreviewReadOnly }}.sky-preview-notice{position:fixed;inset:auto 16px 16px;z-index:2147483647;width:fit-content;max-width:calc(100% - 32px);margin:auto;padding:10px 16px;border:1px solid #d4d4d4;border-radius:10px;background:#fff;color:#171717;font:12px/1.5 system-ui,sans-serif;box-shadow:0 4px 20px #0001;pointer-events:none}
 {{ end }}</style>
-</head>
+{{ if .NodeStyles }}{{ range _, ns := .NodeStyles }}<style data-node-style="{{ ns.ID | unsafe }}">{{ ns.CSS | unsafe }}</style>
+{{ end }}{{ end }}</head>
 <body{{ if .BodyClass }} class="{{ .BodyClass | unsafe }}"{{ end }}>
 {{ .HTML | unsafe }}
 {{ if .PreviewReadOnly }}<aside class="sky-preview-notice" role="status">{{ .PreviewNotice }}</aside>

@@ -70,6 +70,8 @@ interface CanvasHost {
  */
 interface CanvasOverrides {
     textFieldOf(type: string): string | null;
+    bumpCanvasRevision(nodeId: string): number;
+    latestCanvasRevision(nodeId: string): number;
     applyCanvasField(id: string, field: string, value: string): boolean;
     handleCanvasCtx(id: string, op: string, value: string): void;
     presetList(): EditorPreset[];
@@ -126,7 +128,13 @@ type CanvasThis = Omit<EditorInstance, keyof CanvasOverrides | keyof CanvasNodeH
     getInsertPlacement(): 'root' | 'inside' | 'before' | 'after';
 };
 
-/** 宿主端的松散字段按本模块端口收窄（运行期即同一对象）。 */
+// nodeStyleCSS 取该节点自己的样式块（预览产物里的 <style data-node-style="<id>">）。
+// 找不到时回退 null：桥接会保留现有样式，而不是把节点样式清空。
+function nodeStyleCSS(doc: Document, nodeId: string): string | null {
+    var el = doc.querySelector('style[data-node-style="' + nodeId + '"]');
+    return el ? el.textContent : null;
+}
+
 function canvasHost(): CanvasHost {
     return getHost() as unknown as CanvasHost;
 }
@@ -813,8 +821,22 @@ export const canvasMethods = {
             fetchCanvasHTML(): Promise<string> {
                 return canvasHost().fetchPreview(this as unknown as EditorInstance);
             },
-            // patchCanvas 局部刷新：把目标节点的新 DOM 与整页 CSS 送进 iframe 替换，
+            // canvasRevision 取该节点的下一个单调序号：迟到的旧响应拿不到相等值就被丢弃。
+            bumpCanvasRevision(nodeId: string): number {
+                var store = (this as unknown as { _nodeRevisions?: Record<string, number> })._nodeRevisions;
+                if (!store) { store = {}; (this as unknown as { _nodeRevisions?: Record<string, number> })._nodeRevisions = store; }
+                store[nodeId] = (store[nodeId] || 0) + 1;
+                return store[nodeId];
+            },
+            latestCanvasRevision(nodeId: string): number {
+                var store = (this as unknown as { _nodeRevisions?: Record<string, number> })._nodeRevisions;
+                return store && store[nodeId] ? store[nodeId] : 0;
+            },
+            // patchCanvas 局部刷新：把目标节点的新 DOM 与它的节点样式送进 iframe 替换，
             // 不重载 iframe（滚动位置/输入焦点保持）；失败或无节点上下文回退整页刷新。
+            //
+            // 三层保护：revision 丢掉乱序迟到的响应；节点已不存在时顺手清掉它的样式块；
+            // 样式按 data-node-style 逐节点同步，节点删除后不会留下继续命中的残留规则。
             patchCanvas(nodeId: string): void {
                 var self = this;
                 var frameEl = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
@@ -822,29 +844,39 @@ export const canvasMethods = {
                 // 捕获进局部常量：回调里 TS 不保留外层判空，取值路径不变。
                 var frame = frameEl!;
                 var frameWindow = frame.contentWindow!;
-                // 连续改动会产生并发请求：只接受最后一次的响应，避免旧 HTML 覆盖新状态。
-                var seq = (this._patchSeq = (this._patchSeq || 0) + 1);
-                self._geometryPendingPatch = seq;
+                var revision = this.bumpCanvasRevision(nodeId);
+                self._geometryPendingPatch = revision;
                 this.fetchCanvasHTML().then(function (html) {
-                    if (self._geometryPendingPatch === seq) self._geometryPendingPatch = undefined;
-                    if (self._patchSeq !== seq) return;
+                    // 迟到响应：期间又发了新请求（或节点已被删），这一份直接丢弃。
+                    if (self.latestCanvasRevision(nodeId) !== revision) return;
+                    if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
                     var doc = new DOMParser().parseFromString(html, 'text/html');
+                    var styles: { id: string; css: string }[] = [];
+                    doc.querySelectorAll('style[data-node-style]').forEach(function (el) {
+                        var styleId = el.getAttribute('data-node-style') || '';
+                        if (styleId) styles.push({ id: styleId, css: el.textContent || '' });
+                    });
                     var fresh = doc.querySelector('.sky-c-' + nodeId);
-                    if (!fresh) { self.refreshCanvas(); return; }
+                    if (!fresh) {
+                        // 节点在服务端已经不存在：让 iframe 同步移除它的样式块。
+                        frameWindow.postMessage({ type: 'wb-patch', id: nodeId, removed: true, styles: styles, revision: revision }, location.origin);
+                        return;
+                    }
                     // 失败页和初始空画布没有局部目标或桥接，postMessage无法恢复它。
                     // 只在本次作者修改触发时回退完整预览；失败响应不会自行再刷新。
                     var currentDoc = frame.contentDocument;
                     if (!currentDoc || !currentDoc.querySelector('.sky-c-' + nodeId)) { self.refreshCanvas(); return; }
-                    var styleEl = doc.querySelector('style');
                     frameWindow.postMessage({
                         type: 'wb-patch',
                         id: nodeId,
                         html: fresh.outerHTML,
-                        css: styleEl ? styleEl.textContent : null,
+                        css: nodeStyleCSS(doc, nodeId),
+                        styles: styles,
+                        revision: revision,
                     }, location.origin);
                 }).catch(function () {
-                    if (self._geometryPendingPatch === seq) self._geometryPendingPatch = undefined;
-                    if (self._patchSeq === seq) self.refreshCanvas();
+                    if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
+                    if (self.latestCanvasRevision(nodeId) === revision) self.refreshCanvas();
                 });
             },
             bindCanvasDrop(): void {

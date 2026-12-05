@@ -8,6 +8,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"maps"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 
@@ -87,6 +88,10 @@ type CompiledPage struct {
 	BodyScripts string
 
 	Features *core.FeatureSet
+
+	// NodeStyles 按根节点 ID 收该节点贡献的 CSS（仅 WithNodeStyles 时填充）。
+	// 画布局部刷新用它给每个节点单独维护 <style data-node-style>。
+	NodeStyles map[string]string
 }
 
 type CompileOption func(*compileConfig)
@@ -155,6 +160,9 @@ type compileConfig struct {
 
 	// nodeCache 是节点级产物缓存（只对显式声明 Cacheable 的组件生效）。
 	nodeCache NodeArtifactCache
+
+	// nodeStyles 让编译额外记录每个根节点贡献的 CSS（画布节点级样式生命周期用）。
+	nodeStyles bool
 }
 
 func WithCompileMode(mode CompileMode) CompileOption {
@@ -179,6 +187,14 @@ func WithDegradeCollector(collector *DegradeCollector) CompileOption {
 // 特征与依赖事实一并回填，产出与非缓存路径逐字节一致。
 func WithNodeCache(cache NodeArtifactCache) CompileOption {
 	return func(c *compileConfig) { c.nodeCache = cache }
+}
+
+// WithNodeStyles 让编译额外输出每个根节点贡献的 CSS（CompiledPage.NodeStyles）。
+//
+// 只给画布用：局部刷新要按节点维护自己的 <style data-node-style>，节点删掉时
+// 对应样式跟着删，避免残留规则继续命中同类选择器。
+func WithNodeStyles() CompileOption {
+	return func(c *compileConfig) { c.nodeStyles = true }
 }
 
 func WithContentResolver(r core.ContentResolver) CompileOption {
@@ -592,8 +608,14 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		return nil, err
 	}
 	roots := make([]rootView, 0, len(rootNodes))
+	var nodeStyles map[string]string
+	if cfg.nodeStyles {
+		nodeStyles = map[string]string{}
+	}
 	for _, n := range rootNodes {
-
+		// 组件 CSS 在构建视图时就写进 b（CompileCSS），所以节点样式必须在这里
+		// 一对一截取：等到渲染循环再取，b 已经混进了后面所有节点的规则。
+		styleMark := b.Mark()
 		v, verr := NodeViewOf(n, true, ctx)
 		if verr != nil {
 			return nil, verr
@@ -602,6 +624,11 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 			view: v, tag: strings.ToLower(strings.TrimSpace(v.Tag)),
 			isSlot: isLayoutSlotNode(n),
 		})
+		if nodeStyles != nil {
+			if css := core.RenderRules(b.RulesSince(styleMark)); css != "" {
+				nodeStyles[v.NodeID] = css
+			}
+		}
 	}
 
 	mainStart, mainEnd := -1, -1
@@ -637,6 +664,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		if verr := renderView(cfg.set, ctx, rv.view, &htmlBuf); verr != nil {
 			return nil, verr
 		}
+
 	}
 	if mainStart >= 0 && mainStart < mainEnd && mainEnd == len(roots) {
 		htmlBuf.WriteString("</main>")
@@ -738,7 +766,25 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		UISources:         cfg.uiSources,
 		UIStyle:           cfg.uiStyle,
 		Features:          features,
+		NodeStyles:        nodeStyles,
 	}, nil
+}
+
+// nodeStyleViews 把节点样式表转成保序切片（按节点 ID 排序，同输入同输出）。
+func nodeStyleViews(styles map[string]string) []nodeStyleView {
+	if len(styles) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(styles))
+	for id := range styles {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	out := make([]nodeStyleView, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, nodeStyleView{ID: id, CSS: styles[id]})
+	}
+	return out
 }
 
 func RenderDocument(c *CompiledPage) (string, error) {
@@ -778,6 +824,7 @@ func RenderDocument(c *CompiledPage) (string, error) {
 		ThemeVarsCSS: c.ThemeVarsCSS,
 
 		EnhanceScript: tracking + enhanceScriptFor(scan.attrs, c.EnhanceSource) + uiScript,
+		NodeStyles:    nodeStyleViews(c.NodeStyles),
 	}
 	var sb strings.Builder
 	if err := documentTemplate().Execute(&sb, nil, v); err != nil {
@@ -792,6 +839,12 @@ func DirAttr(lang string) string {
 		return "rtl"
 	}
 	return ""
+}
+
+// nodeStyleView 是画布用的单节点样式块（顺序由节点 ID 决定，构建确定性要求）。
+type nodeStyleView struct {
+	ID  string
+	CSS string
 }
 
 type documentView struct {
@@ -812,6 +865,7 @@ type documentView struct {
 	CSS               string
 	ThemeVarsCSS      string
 	EnhanceScript     string
+	NodeStyles        []nodeStyleView
 }
 
 var (

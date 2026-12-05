@@ -152,6 +152,8 @@ export interface EditorInstance {
     flushCanvas(): void;
     submitCanvas(): void;
     fetchCanvasHTML(): Promise<string>;
+    bumpCanvasRevision(nodeId: string): number;
+    latestCanvasRevision(nodeId: string): number;
     patchCanvas(nodeId: string): void;
     bindCanvasDrop(): void;
     highlightInCanvas(id: string): void;

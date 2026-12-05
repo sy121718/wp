@@ -597,3 +597,82 @@ func (b *CSSBuckets) seenAny(keys ...string) bool {
 	}
 	return false
 }
+
+// RenderRules 把一组 CSSRule 还原成 CSS 文本（画布节点级样式用）。
+//
+// 与 CSSBuckets.String/ContainerQueryCSS/TopLevelCSS 的分组口径保持一致：
+// 断点规则各自包一层媒体查询、hover/active 平铺、容器规则回到 @layer、
+// 关键帧按 Name 查目录（Rule 已是完整 @keyframes 文本）。
+func RenderRules(rules []CSSRule) string {
+	if len(rules) == 0 {
+		return ""
+	}
+	var desktop, tablet, mobile, hover, active []string
+	var keyframes []string
+	containers := map[string][]string{}
+	var topLevel []string
+	for _, rule := range rules {
+		switch rule.Kind {
+		case CSSKindDesktop:
+			desktop = append(desktop, rule.Rule)
+		case CSSKindTablet:
+			tablet = append(tablet, rule.Rule)
+		case CSSKindMobile:
+			mobile = append(mobile, rule.Rule)
+		case CSSKindHover:
+			hover = append(hover, rule.Rule)
+		case CSSKindActive:
+			active = append(active, rule.Rule)
+		case CSSKindContainerAuto, CSSKindContainerTheme, CSSKindContainerLocal:
+			containers[rule.Kind] = append(containers[rule.Kind], rule.Rule)
+		case CSSKindTopLevel:
+			topLevel = append(topLevel, rule.Rule)
+		case CSSKindKeyframes:
+			keyframes = append(keyframes, rule.Rule)
+		default:
+			desktop = append(desktop, rule.Rule)
+		}
+	}
+
+	parts := make([]string, 0, len(desktop)+len(tablet)+len(mobile)+4)
+	parts = append(parts, keyframes...)
+	parts = append(parts, mergeScopeSiblings(desktop)...)
+	if len(tablet) > 0 {
+		parts = append(parts, fmt.Sprintf("%s {\n%s\n}", breakpointMedia[BreakpointTablet], strings.Join(mergeScopeSiblings(tablet), "\n")))
+	}
+	if len(mobile) > 0 {
+		parts = append(parts, fmt.Sprintf("%s {\n%s\n}", breakpointMedia[BreakpointMobile], strings.Join(mergeScopeSiblings(mobile), "\n")))
+	}
+	parts = append(parts, mergeScopeSiblings(hover)...)
+	parts = append(parts, mergeScopeSiblings(active)...)
+	parts = append(parts, topLevel...)
+	if layerCSS := renderContainerLayers(containers); layerCSS != "" {
+		parts = append(parts, layerCSS)
+	}
+	return strings.Join(parts, "\n\n")
+}
+
+// renderContainerLayers 按 sky-auto / sky-theme / sky-local 三层包回容器查询。
+func renderContainerLayers(containers map[string][]string) string {
+	if len(containers) == 0 {
+		return ""
+	}
+	var parts []string
+	for _, g := range []struct {
+		kind  string
+		layer string
+	}{
+		{CSSKindContainerAuto, "sky-auto"},
+		{CSSKindContainerTheme, "sky-theme"},
+		{CSSKindContainerLocal, "sky-local"},
+	} {
+		rules := containers[g.kind]
+		if len(rules) > 0 {
+			parts = append(parts, "@layer "+g.layer+" {\n"+strings.Join(mergeScopeSiblings(rules), "\n")+"\n}")
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "@supports (container-type: inline-size) {\n" + strings.Join(parts, "\n\n") + "\n}"
+}

@@ -1044,6 +1044,9 @@ func (s *Service) CompilePreview(ctx context.Context, docJSON []byte, projectID,
 	if canvasFrames {
 		extra = append(extra, builder.WithCanvasSlotFrames())
 	}
+	// 画布要按节点维护 <style data-node-style>：预览产物多带一份节点级样式，
+	// 局部替换与节点删除时才能只动属于自己的那一段。
+	extra = append(extra, builder.WithNodeStyles())
 	extra = append(extra, s.previewLocaleOptions(ctx, projectID, currentPath, lang)...)
 	html, err = s.compileDocument(ctx, page, projectID, currentPath, "", buildLang(lang), nil, false,
 		builder.CompileModePreview, nil, nil, extra...)
