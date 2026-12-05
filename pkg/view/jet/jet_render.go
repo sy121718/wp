@@ -78,16 +78,16 @@ type HTMLRender struct {
 // 与 gin 的 Instance 相比只差「谁定义模板选择」——这里由调用方直接给名字，
 // 不再经过 web.Renderer 的延迟实例化。
 func (r *HTMLRender) View(w http.ResponseWriter, req *http.Request, status int, template string, data any) error {
-	if status > 0 {
-		w.WriteHeader(status)
-	}
-	return (&jetInstance{set: r.set, name: template, data: data}).Render(w)
+	// 状态码交给 jetInstance 在模板成功执行后才写出：模板失败时必须保持
+	// 「未写出」状态，才能让失败出口按 500 兜底；先写 header 会让 200 落地。
+	return (&jetInstance{set: r.set, name: template, data: data, status: status}).Render(w)
 }
 
 type jetInstance struct {
-	set  *jet.Set
-	name string
-	data any
+	set    *jet.Set
+	name   string
+	data   any
+	status int
 }
 
 func (i *jetInstance) Render(w http.ResponseWriter) (err error) {
@@ -126,6 +126,9 @@ func (i *jetInstance) Render(w http.ResponseWriter) (err error) {
 		return i.renderError(err)
 	}
 	i.WriteContentType(w)
+	if i.status > 0 {
+		w.WriteHeader(i.status)
+	}
 	_, err = buf.WriteTo(w)
 	return err
 }
