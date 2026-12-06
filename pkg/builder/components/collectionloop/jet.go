@@ -1,0 +1,297 @@
+package collectionloop
+
+import (
+	"fmt"
+	"sort"
+	"strconv"
+	"strings"
+
+	json "go_wp/pkg/jsonx"
+
+	"go_wp/pkg/builder/core"
+)
+
+// View 是模板消费的视图事实：空态判定、分页切分与逐项的子节点视图组。
+//
+// 子节点已在复制上下文里渲染完，父节点不再带 Children，
+// 否则模板会把第一项的绑定数据当成全局数据再渲染一遍。
+type View struct {
+	Empty bool
+
+	HideEmpty bool
+
+	// EmptyNodes 是 EmptyMode=node 时的空态子节点视图（取第二个子节点）。
+	EmptyNodes []*core.NodeView
+
+	EmptyText string
+
+	// Sample 表示当前项是画布样本：没有真实数据集时给作者看的占位结构。
+	Sample bool
+
+	// Pages 非空表示按 PageSize 切成多页，页码用 #锚点 切换，无需脚本。
+	Pages []LoopPage
+
+	// ItemNodes 是单页模式的循环项；分页模式为 nil。
+	ItemNodes [][]*core.NodeView
+}
+
+// LoopPage 是一页的锚点、页码文案与已渲染的项。
+type LoopPage struct {
+	Anchor string
+
+	Label string
+
+	Nodes [][]*core.NodeView
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return nil, err
+	}
+
+	// 约定：第一个子节点是循环体，第二个（可选）是空态模板。
+	body := node.Children
+	var emptyTemplate []*core.Node
+	if len(body) > 1 {
+		body, emptyTemplate = body[:1], body[1:]
+	}
+
+	items, err := resolveItems(&p, ctx)
+	if err != nil {
+		return nil, err
+	}
+	// 画布与预览在数据集为空时给样本项：否则循环体在编辑器里直接是空态，
+	// 作者点不到子节点、也看不到重复后的结构。发布模式仍按真实数据（可能为空态）。
+	sample := len(items) == 0 && len(body) > 0 && ctx.CanvasSlotFrames
+	if sample {
+		items = sampleLoopItems()
+	}
+
+	itemNodes := make([][]*core.NodeView, 0, len(items))
+	if len(body) > 0 {
+		prefix := itemPrefixOf(&p)
+		for index, item := range items {
+			itemCtx := ctx.RepeatedCopy(node, index)
+			itemCtx.Content = core.ItemScope{Inner: ctx.Content, Item: item, Prefix: prefix}
+			group, berr := itemCtx.BuildChildren(body)
+			if berr != nil {
+				return nil, berr
+			}
+			itemNodes = append(itemNodes, group)
+		}
+	}
+
+	empty := len(itemNodes) == 0
+	view := View{
+		Empty:     empty,
+		HideEmpty: empty && strings.TrimSpace(p.EmptyMode) == EmptyModeHide,
+		EmptyText: emptyTextOf(&p),
+		Sample:    sample,
+	}
+	if empty && strings.TrimSpace(p.EmptyMode) == EmptyModeNode && len(emptyTemplate) > 0 {
+		nodes, berr := ctx.BuildChildren(emptyTemplate)
+		if berr != nil {
+			return nil, berr
+		}
+		view.EmptyNodes = nodes
+	}
+
+	// 样本项不分页：画布上要看全「重复结构」，页码条留给真实数据。
+	if pageSize := effectivePageSize(p.PageSize); !empty && !sample && pageSize > 0 && len(itemNodes) > pageSize {
+		view.Pages = splitPages(node.ID, itemNodes, pageSize)
+	} else if !empty {
+		view.ItemNodes = itemNodes
+	}
+
+	classes := core.AdvancedClasses(node, &p, ctx, func(_ string, props *Props, b *core.CSSBuckets) {
+		compileCSS(node.ID, props, b)
+	})
+
+	core.ApplyI18n(&view, ctx)
+	core.DeclareViewFeatures(&view, ctx)
+
+	return &core.NodeView{
+		Type:     Type,
+		Template: templateName,
+		NodeID:   node.ID,
+		Classes:  strings.Join(classes, " "),
+		TopLevel: topLevel,
+		Props:    p,
+		V:        view,
+	}, nil
+}
+
+// splitPages 按每页条数切块，锚点用节点 id 保证同页多个循环互不串页。
+func splitPages(nodeID string, itemNodes [][]*core.NodeView, pageSize int) []LoopPage {
+	pages := make([]LoopPage, 0, (len(itemNodes)+pageSize-1)/pageSize)
+	for start := 0; start < len(itemNodes); start += pageSize {
+		end := start + pageSize
+		if end > len(itemNodes) {
+			end = len(itemNodes)
+		}
+		index := len(pages) + 1
+		pages = append(pages, LoopPage{
+			Anchor: "sky-loop-" + nodeID + "-p" + strconv.Itoa(index),
+			Label:  strconv.Itoa(index),
+			Nodes:  itemNodes[start:end],
+		})
+	}
+	return pages
+}
+
+// resolveItems 先看数组字段，再看集合源：两者都空表示还没配置，渲染空态。
+func resolveItems(p *Props, ctx *core.RenderContext) ([]map[string]any, error) {
+	if field := strings.TrimSpace(p.Field); field != "" {
+		if ctx.Content == nil {
+			return nil, nil
+		}
+		raw, err := ctx.Content.ResolveString(field)
+		if err != nil {
+			return nil, err
+		}
+		return sortItems(arrayItems(raw), p), nil
+	}
+
+	sourceID := strings.TrimSpace(p.Source)
+	if sourceID == "" || ctx.Collection == nil {
+		return nil, nil
+	}
+	items, err := ctx.Collection.ResolveCollection(ctx.Context, sourceID, filterOf(p))
+	if err != nil {
+		return nil, err
+	}
+	if limit := effectiveLimit(p.Limit); len(items) > limit {
+		items = items[:limit]
+	}
+	return sortItems(items, p), nil
+}
+
+func filterOf(p *Props) map[string]string {
+	key := strings.TrimSpace(p.FilterKey)
+	value := strings.TrimSpace(p.FilterValue)
+	if key == "" || value == "" {
+		return nil
+	}
+	return map[string]string{key: value}
+}
+
+// sortItems 在构建期排序：countable 字段按数值比较，其余按文本比较，稳定排序保留原序。
+func sortItems(items []map[string]any, p *Props) []map[string]any {
+	field := strings.TrimSpace(p.SortBy)
+	dir := strings.TrimSpace(p.SortDir)
+	if field == "" || dir == "" || len(items) < 2 {
+		return items
+	}
+	less := func(a, b map[string]any) bool {
+		av, aok := numberValue(a[field])
+		bv, bok := numberValue(b[field])
+		if aok && bok {
+			return av < bv
+		}
+		return core.ItemFieldText(a, field) < core.ItemFieldText(b, field)
+	}
+	out := make([]map[string]any, len(items))
+	copy(out, items)
+	sort.SliceStable(out, func(i, j int) bool {
+		if dir == "desc" {
+			return less(out[j], out[i])
+		}
+		return less(out[i], out[j])
+	})
+	return out
+}
+
+func numberValue(v any) (float64, bool) {
+	switch n := v.(type) {
+	case float64:
+		return n, true
+	case int:
+		return float64(n), true
+	case int64:
+		return float64(n), true
+	case string:
+		f, err := strconv.ParseFloat(strings.TrimSpace(n), 64)
+		if err != nil {
+			return 0, false
+		}
+		return f, true
+	default:
+		return 0, false
+	}
+}
+
+// arrayItems 把数组字段解析成逐项数据。
+//
+// 字段可能是 JSON 数组（product.images 是对象数组），也可能是逗号分隔的简单串
+// （老数据里的 article.tags）；字符串数组按 {"value": "..."} 包装，
+// 模板写 item.value 就能取到标量本身。
+func arrayItems(raw string) []map[string]any {
+	text := strings.TrimSpace(raw)
+	if text == "" {
+		return nil
+	}
+
+	var list []any
+	if err := json.Unmarshal([]byte(text), &list); err == nil {
+		out := make([]map[string]any, 0, len(list))
+		for _, one := range list {
+			out = append(out, itemOf(one))
+		}
+		return out
+	}
+
+	parts := strings.Split(text, ",")
+	out := make([]map[string]any, 0, len(parts))
+	for _, part := range parts {
+		if v := strings.TrimSpace(part); v != "" {
+			out = append(out, map[string]any{"value": v, "text": v})
+		}
+	}
+	return out
+}
+
+func itemOf(v any) map[string]any {
+	switch val := v.(type) {
+	case map[string]any:
+		return val
+	case string:
+		return map[string]any{"value": val, "text": val}
+	case nil:
+		return map[string]any{"value": ""}
+	default:
+		return map[string]any{"value": val, "text": fmt.Sprint(val)}
+	}
+}
+
+func effectivePageSize(v int) int {
+	if v <= 0 || v > maxPageSize {
+		return 0
+	}
+	return v
+}
+
+// sampleLoopItems 是画布占位项：字段名覆盖商品与文章两套常用绑定，
+// 让作者在编辑器里就能看到「这份卡片重复三次」的真实结构。
+func sampleLoopItems() []map[string]any {
+	out := make([]map[string]any, 0, 3)
+	for i := 1; i <= 3; i++ {
+		n := strconv.Itoa(i)
+		out = append(out, map[string]any{
+			"id":           "sample-" + n,
+			"slug":         "sample-" + n,
+			"name":         "样本商品 " + n,
+			"title":        "样本标题 " + n,
+			"price":        "¥199",
+			"priceRange":   "¥199",
+			"comparePrice": "¥299",
+			"sku":          "SKU-00" + n,
+			"excerpt":      "样本摘要",
+			"defaultImage": "",
+			"image":        "",
+			"url":          "#",
+			"value":        "样本值 " + n,
+		})
+	}
+	return out
+}

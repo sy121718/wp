@@ -1064,6 +1064,18 @@ export const paletteSpec = {
                 "submitLabel": "提交订单"
             }
         },
+        "core.collectionLoop": {
+            "type": "core.collectionLoop",
+            "displayName": "集合循环",
+            "hint": "按数据集合逐项复刻子节点（商品列表 / 文章列表 / 图片墙）",
+            "category": "basic",
+            "defaultProps": {
+                "columns": 3,
+                "emptyMode": "text",
+                "emptyText": "暂无内容",
+                "limit": 6
+            }
+        },
         "core.compareimage": {
             "type": "core.compareimage",
             "displayName": "前后对比",

@@ -676,6 +676,14 @@
       "remark": "pkg/builder/components/loader/loader.jet"
     },
     {
+      "key": "loopPager",
+      "value": "Collection pages",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/collectionloop/collectionloop.jet"
+    },
+    {
       "key": "lqslidervalue",
       "value": "Value",
       "scope": "site_ui",

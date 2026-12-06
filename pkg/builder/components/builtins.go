@@ -15,6 +15,7 @@ import (
 	_ "go_wp/pkg/builder/components/breadcrumb"
 	_ "go_wp/pkg/builder/components/button"
 	_ "go_wp/pkg/builder/components/card"
+	_ "go_wp/pkg/builder/components/collectionloop"
 	_ "go_wp/pkg/builder/components/compareimage"
 	_ "go_wp/pkg/builder/components/container"
 	_ "go_wp/pkg/builder/components/cookiebanner"

@@ -1,0 +1,99 @@
+/* 集合循环样式，语法见 pkg/builder/core/component_css.go。
+ *
+ * 根元素是 grid 容器，每行条数由 Go 侧按三端算好后写进 CSS；
+ * 视觉层不带任何装饰，卡片外观由作者塞进来的子节点自己决定。
+ *
+ * 分页模式（pageSize > 0）零脚本：页码链接指向页锚点，
+ * 默认显示第一页，命中 :target 后显示目标页并隐藏第一页。 */
+& {
+  display: grid;
+  grid-template-columns: repeat({{cols}}, minmax(0, 1fr));
+  gap: var(--sky-loop-gap, 16px);
+  align-items: start;
+}
+
+/* 单项容器：纵向堆叠，宽度不足时子节点自行换行而不是溢出格子。 */
+& > .sky-loop-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 空态：虚线卡片提示，作者改文案不改结构。 */
+&.sky-loop-empty {
+  display: block;
+  padding: var(--sky-loop-empty-pad, 24px);
+  border: 1px dashed var(--sky-loop-empty-border, #d7dbe3);
+  border-radius: var(--sky-loop-empty-radius, 10px);
+  color: var(--sky-loop-empty-color, #6b7280);
+  font-size: var(--sky-loop-empty-fs, 14px);
+  text-align: center;
+}
+
+/* 分页外壳：根不再自己排网格，交给页容器。 */
+&.sky-loop-paged {
+  display: block;
+  grid-template-columns: none;
+}
+
+&.sky-loop-paged > .sky-loop-page {
+  display: none;
+  grid-template-columns: repeat({{cols}}, minmax(0, 1fr));
+  gap: var(--sky-loop-gap, 16px);
+  align-items: start;
+}
+
+&.sky-loop-paged > .sky-loop-page:first-of-type {
+  display: grid;
+}
+
+&.sky-loop-paged:has(> .sky-loop-page:target) > .sky-loop-page:first-of-type {
+  display: none;
+}
+
+&.sky-loop-paged > .sky-loop-page:target {
+  display: grid;
+}
+
+/* 页码条：与分页页容器同宽，中间对齐。 */
+& .sky-loop-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sky-loop-pager-gap, 8px);
+  margin-top: var(--sky-loop-pager-margin, 16px);
+}
+
+& .sky-loop-pager-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--sky-loop-pager-border, #d7dbe3);
+  border-radius: var(--sky-loop-pager-radius, 8px);
+  color: inherit;
+  text-decoration: none;
+  font-size: var(--sky-loop-pager-fs, 14px);
+}
+
+@media (max-width: 1024px) {
+  & {
+    grid-template-columns: repeat({{cols_tablet}}, minmax(0, 1fr));
+  }
+
+  &.sky-loop-paged > .sky-loop-page {
+    grid-template-columns: repeat({{cols_tablet}}, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  & {
+    grid-template-columns: repeat({{cols_mobile}}, minmax(0, 1fr));
+  }
+
+  &.sky-loop-paged > .sky-loop-page {
+    grid-template-columns: repeat({{cols_mobile}}, minmax(0, 1fr));
+  }
+}

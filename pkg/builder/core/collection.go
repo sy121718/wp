@@ -19,14 +19,25 @@ type CollectionPager = source.CollectionPager
 
 const ItemFieldPrefix = "item."
 
+// ItemScope 是循环项的局部作用域：item.xxx 与 <Prefix>.xxx 都取当前项，
+// 其余字段仍回落到外层 Content（页面级实体上下文）。
+//
+// Prefix 让作者在循环里沿用实体前缀写法（如 product.name / article.title）：
+// 云端模板的卡片既能放进集合循环，也能放在商品详情页当静态绑定用，绑定字段不用改。
 type ItemScope struct {
-	Inner ContentResolver
-	Item  map[string]any
+	Inner  ContentResolver
+	Item   map[string]any
+	Prefix string
 }
 
 func (s ItemScope) ResolveString(field string) (string, error) {
 	if name, ok := strings.CutPrefix(field, ItemFieldPrefix); ok {
 		return ItemFieldText(s.Item, name), nil
+	}
+	if prefix := strings.TrimSpace(s.Prefix); prefix != "" {
+		if name, ok := strings.CutPrefix(field, prefix+"."); ok {
+			return ItemFieldText(s.Item, name), nil
+		}
 	}
 	if s.Inner == nil {
 		return "", nil

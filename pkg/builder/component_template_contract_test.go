@@ -353,6 +353,8 @@ var templateFieldFixtures = []templateFieldFixture{
 		ctx.Content = contractProductExtraBlockContent{}
 		ctx.Block = contractErrorBlocks{}
 	}, want: []string{"sky-entity-extra-slot-placeholder", `data-sky-degrade="ref_unavailable"`}},
+	{name: "collectionloop", typ: "core.collectionLoop", props: `{"source":"content:product","columns":2}`, children: []string{`{"id":"c1","type":"core.text","props":{"text":"占位"},"bindings":{"text":{"field":"item.name"}}}`}, want: []string{"sky-loop", "示例商品"}},
+	{name: "collectionloop-empty", typ: "core.collectionLoop", props: `{"source":"content:product","emptyMode":"text","emptyText":"暂无商品"}`, mutate: func(ctx *core.RenderContext) { ctx.Collection = contractEmptyCollections{} }, children: []string{contractTextChild}, want: []string{"sky-loop-empty", "暂无商品"}},
 	{name: "cardstack", typ: "core.cardstack", props: `{"trigger":"hover"}`, children: []string{contractTextChild}},
 	{name: "cardstack-deck", typ: "core.cardstack", props: `{"trigger":"deck","deckArrows":true,"deckClick":"next","deckLoop":true}`, children: []string{contractTextChild}, want: []string{`data-cardstack-deck="0"`, `data-deck-click="next"`, `data-cardstack-loop="1"`, "sky-cardstack-arrow"}},
 	{name: "cardstack-slide", typ: "core.cardstack", props: `{"trigger":"slide"}`, children: []string{contractTextChild}, want: []string{"data-cardstack-slide", "sky-cardstack-page"}},

@@ -362,7 +362,12 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
-	nv, err := core.AtomViewOf(node, topLevel, ctx, Type, "imagecarousel", CompileCSS,
+	// 图集字段优先：填了 itemsField 就按当前实体的图集渲染，手填 items 只作编辑器占位。
+	patched, err := withItemsField(node, ctx)
+	if err != nil {
+		return nil, err
+	}
+	nv, err := core.AtomViewOf(patched, topLevel, ctx, Type, "imagecarousel", CompileCSS,
 		func(p *Props) View { return BuildView(ctx.DOMID(node.ID), p) })
 	if err != nil {
 		return nil, err
@@ -372,4 +377,35 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		nv.Classes = strings.TrimSpace(nv.Classes + " " + core.SectionClass)
 	}
 	return nv, nil
+}
+
+// withItemsField 在渲染前把「当前实体数组字段」解析成轮播项。
+//
+// 只在构建期改克隆节点：原文档保持作者手填的 items，
+// 编辑器画布与发布产物因此共用同一份 Props 结构。
+func withItemsField(node *core.Node, ctx *core.RenderContext) (*core.Node, error) {
+	if node == nil || ctx == nil || ctx.Content == nil || len(node.Props) == 0 {
+		return node, nil
+	}
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return nil, err
+	}
+	field := strings.TrimSpace(p.ItemsField)
+	if field == "" {
+		return node, nil
+	}
+	raw, err := ctx.Content.ResolveString(field)
+	if err != nil {
+		return nil, err
+	}
+	media := core.ParseMediaURLs(raw)
+	if len(media) == 0 {
+		return node, nil
+	}
+	items := make([]Item, 0, len(media))
+	for _, m := range media {
+		items = append(items, Item{URL: m.URL, Alt: m.Alt, Title: m.Caption})
+	}
+	return core.WithMediaItems(node, items)
 }

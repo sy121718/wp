@@ -47,6 +47,33 @@ const CHOICES_BY_KIND: Record<string, DynFieldChoice[]> = {
     ],
 };
 
+// loopContextOf 返回最近祖先集合循环的上下文实体前缀（product / article）。
+// 循环体内的 item.* 与实体前缀都指向"当前项"，绑定面板据此把它们排到最前并标注，
+// 作者就不会误以为 product.name 取的是页面级商品。
+function loopContextOf(ctx: ControlContext): string {
+    var findParent = ctx.self && typeof ctx.self.findParent === 'function'
+        ? function (id: string) { return ctx.self.findParent(id); }
+        : null;
+    if (!findParent) return '';
+    var node = findParent(ctx.node.id);
+    var depth = 0;
+    while (node && depth < 64) {
+        if (node.type === 'core.collectionLoop') {
+            var props: any = node.props || {};
+            var source = String(props.source || '').trim();
+            var colon = source.indexOf(':');
+            if (colon > 0) return source.slice(colon + 1).trim();
+            var field = String(props.field || '').trim();
+            var dot = field.indexOf('.');
+            if (dot > 0) return field.slice(0, dot).trim();
+            return '';
+        }
+        node = findParent(node.id);
+        depth++;
+    }
+    return '';
+}
+
 function findFieldWrap(panel: Element, key: string): HTMLElement | null {
     var slot = panel.querySelector<HTMLElement>('[data-wb-slot="' + key + '"]');
     if (slot) {
@@ -214,6 +241,19 @@ function buildPopover(
     fieldSelect.className = 'wb-dyn-select';
     var dynKind = ctl.dynamicKind || 'text';
     var fieldChoices = CHOICES_BY_KIND[dynKind] || CHOICES_BY_KIND.text;
+    var loopPrefix = loopContextOf(ctx);
+    if (loopPrefix) {
+        // 循环体：当前项可用的字段置顶，其余（页面级实体）继续可选但不抢先。
+        var rank = function (value: string): number {
+            return value.indexOf('item.') === 0 || value.indexOf(loopPrefix + '.') === 0 ? 0 : 1;
+        };
+        fieldChoices = fieldChoices.slice().sort(function (a, b) { return rank(a.value) - rank(b.value); })
+            .map(function (c) {
+                if (c.value.indexOf('item.') === 0) return { value: c.value, label: c.label + '（集合项）' };
+                if (c.value.indexOf(loopPrefix + '.') === 0) return { value: c.value, label: c.label + '（当前项）' };
+                return c;
+            });
+    }
     var blank = document.createElement('option');
     blank.value = '';
     blank.textContent = '请选择字段…';

@@ -113,7 +113,12 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
-	p, err := core.DecodeNodeProps[Props](node)
+	// 图集字段优先：填了 itemsField 就按当前实体的图集渲染，手填 items 只作编辑器占位。
+	patched, perr := withItemsField(node, ctx)
+	if perr != nil {
+		return nil, perr
+	}
+	p, err := core.DecodeNodeProps[Props](patched)
 	if err != nil {
 		return nil, err
 	}
@@ -144,4 +149,34 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		Props:    p,
 		V:        view,
 	}, nil
+}
+
+// withItemsField 在渲染前把「当前实体数组字段」解析成弧面图集项。
+//
+// 只在构建期改克隆节点：原文档保持作者手填的 items。
+func withItemsField(node *core.Node, ctx *core.RenderContext) (*core.Node, error) {
+	if node == nil || ctx == nil || ctx.Content == nil || len(node.Props) == 0 {
+		return node, nil
+	}
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return nil, err
+	}
+	field := strings.TrimSpace(p.ItemsField)
+	if field == "" {
+		return node, nil
+	}
+	raw, err := ctx.Content.ResolveString(field)
+	if err != nil {
+		return nil, err
+	}
+	media := core.ParseMediaURLs(raw)
+	if len(media) == 0 {
+		return node, nil
+	}
+	items := make([]Item, 0, len(media))
+	for _, m := range media {
+		items = append(items, Item{URL: m.URL, Alt: m.Alt, Caption: m.Caption})
+	}
+	return core.WithMediaItems(node, items)
 }

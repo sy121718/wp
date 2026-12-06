@@ -676,6 +676,14 @@
       "remark": "pkg/builder/components/loader/loader.jet"
     },
     {
+      "key": "loopPager",
+      "value": "集合分页",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/collectionloop/collectionloop.jet"
+    },
+    {
       "key": "lqslidervalue",
       "value": "数值",
       "scope": "site_ui",

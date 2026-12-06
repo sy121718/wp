@@ -84,6 +84,10 @@ type Item struct {
 }
 
 type Props struct {
+	// ItemsField 指向当前实体的图集字段（如 product.images）：填了就按字段渲染，
+	// 手填 Items 只作编辑器里的占位预览。
+	ItemsField string `json:"itemsField,omitempty" ct:"text,maxlen=64,sec=content,label=图集字段,help=填 product.images 这类字段路径时按当前实体图集渲染；留空用手填图片。" l10n:"-"`
+
 	// Items 是用户内容，切片结构体不在 parseControls 的展开范围里，控件由编辑器
 	// 的图集面板渲染（与 core.gallery / core.imagecarousel 同一处境）。
 	Items []Item `json:"items,omitempty"`
