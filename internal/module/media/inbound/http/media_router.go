@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"go_wp/pkg/web"
-	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
 	mediacontract "go_wp/internal/module/media/contract"
@@ -103,8 +102,8 @@ func setupMediaPages(adminPages *web.Router, svc mediacontract.MediaService) {
 }
 
 // RegisterTaskHandlers 登记媒体变体队列处理器。
-func (m *MediaModule) RegisterTaskHandlers(db *gorm.DB) {
-	mediaservice.RegisterVariantTaskHandler(db)
+func (m *MediaModule) RegisterTaskHandlers() {
+	m.Service.RegisterTaskHandler()
 }
 
 // Tasks 交出 media 的后台循环。

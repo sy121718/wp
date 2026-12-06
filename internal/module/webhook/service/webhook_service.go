@@ -170,20 +170,18 @@ func enqueueWebhookDeliver(p WebhookDeliverPayload) error {
 	return webhookDeliverTask.Enqueue(p)
 }
 
-func RegisterWebhookTaskHandler(db *gorm.DB, cipherSecret string) {
-	queue.Register(TaskWebhookDeliver, handleWebhookDeliver(db, cipherSecret))
+// RegisterTaskHandler 登记投递队列处理器，复用本服务实例。
+func (s *Service) RegisterTaskHandler() {
+	queue.Register(TaskWebhookDeliver, s.handleDeliver)
 }
 
-func handleWebhookDeliver(db *gorm.DB, cipherSecret string) queue.Handler {
-	return func(ctx context.Context, raw []byte) error {
-		var p WebhookDeliverPayload
-		if err := json.Unmarshal(raw, &p); err != nil {
-			return err
-		}
-		if p.DeliveryID == 0 {
-			return errors.New("投递任务载荷缺少 delivery_id")
-		}
-		svc := NewService(db, cipherSecret)
-		return svc.DeliverDelivery(ctx, p.DeliveryID)
+func (s *Service) handleDeliver(ctx context.Context, raw []byte) error {
+	var p WebhookDeliverPayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return err
 	}
+	if p.DeliveryID == 0 {
+		return errors.New("投递任务载荷缺少 delivery_id")
+	}
+	return s.DeliverDelivery(ctx, p.DeliveryID)
 }

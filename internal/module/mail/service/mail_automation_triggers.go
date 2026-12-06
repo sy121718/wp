@@ -11,7 +11,6 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/queue"
 	"go_wp/pkg/utils"
-	"gorm.io/gorm"
 	"strings"
 	"sync"
 	"time"
@@ -399,20 +398,18 @@ func enqueueAutomationRun(runID uint64, at time.Time) {
 	_ = automationRunTask.EnqueueAt(at, p)
 }
 
-func RegisterMailAutomationTaskHandler(db *gorm.DB, cipherSecret string) {
-	queue.Register(TaskMailAutomationRun, handleAutomationRun(db, cipherSecret))
+// RegisterAutomationTaskHandler 登记自动化推进处理器，复用本服务实例。
+func (s *Service) RegisterAutomationTaskHandler() {
+	queue.Register(TaskMailAutomationRun, s.handleAutomationRun)
 }
 
-func handleAutomationRun(db *gorm.DB, cipherSecret string) queue.Handler {
-	return func(ctx context.Context, raw []byte) error {
-		var p AutomationRunPayload
-		if err := json.Unmarshal(raw, &p); err != nil {
-			return err
-		}
-		if p.RunID == 0 {
-			return errors.New("推进任务载荷缺少 run_id")
-		}
-		svc := NewService(db, cipherSecret)
-		return svc.RunAutomation(ctx, p.RunID)
+func (s *Service) handleAutomationRun(ctx context.Context, raw []byte) error {
+	var p AutomationRunPayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return err
 	}
+	if p.RunID == 0 {
+		return errors.New("推进任务载荷缺少 run_id")
+	}
+	return s.RunAutomation(ctx, p.RunID)
 }

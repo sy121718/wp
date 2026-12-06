@@ -277,10 +277,10 @@ func (a *assembly) setupModules(w *moduleWiring) error {
 }
 
 func (a *assembly) registerTasks(w *moduleWiring) {
-	db := a.db
-	w.media.RegisterTaskHandlers(db)
-	w.webhooks.RegisterTaskHandlers(db)
-	w.mail.RegisterTaskHandlers(db)
+
+	w.media.RegisterTaskHandlers()
+	w.webhooks.RegisterTaskHandlers()
+	w.mail.RegisterTaskHandlers()
 	a.tasks = append(a.tasks, w.projects.Tasks()...)
 	a.tasks = append(a.tasks, w.analytics.Tasks()...)
 	a.tasks = append(a.tasks, w.seo.Tasks()...)

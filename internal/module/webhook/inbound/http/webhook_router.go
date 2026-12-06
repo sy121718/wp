@@ -1,8 +1,6 @@
 package webhookhttp
 
 import (
-	"gorm.io/gorm"
-
 	webhooktasks "go_wp/internal/module/webhook/inbound/tasks"
 	webhookservice "go_wp/internal/module/webhook/service"
 	"go_wp/pkg/lifecycle"
@@ -53,8 +51,8 @@ func (m *WebhookModule) Setup() {
 }
 
 // RegisterTaskHandlers 登记 webhook 队列处理器。
-func (m *WebhookModule) RegisterTaskHandlers(db *gorm.DB) {
-	webhookservice.RegisterWebhookTaskHandler(db, m.secret)
+func (m *WebhookModule) RegisterTaskHandlers() {
+	m.Service.RegisterTaskHandler()
 }
 
 // Tasks 交出 webhook 的后台循环。

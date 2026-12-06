@@ -450,8 +450,8 @@ func (s *Service) scheduleVariants(ctx context.Context, attachmentID uint64) {
 	}
 }
 
-func handleVariantTask(db *gorm.DB) func(ctx context.Context, payload []byte) error {
-	return func(ctx context.Context, payload []byte) error {
+func (s *Service) handleVariantTask(ctx context.Context, payload []byte) error {
+	{
 		var p VariantTaskPayload
 		if err := json.Unmarshal(payload, &p); err != nil {
 			return err
@@ -459,8 +459,7 @@ func handleVariantTask(db *gorm.DB) func(ctx context.Context, payload []byte) er
 		if p.AttachmentID == 0 {
 			return errors.New("变体任务载荷缺少 attachment_id")
 		}
-		svc := NewService(db)
-		_, err := svc.GenerateVariants(ctx, p.AttachmentID)
+		_, err := s.GenerateVariants(ctx, p.AttachmentID)
 		if err != nil {
 			switch err.Error() {
 			case mediaenums.ErrAttachmentNotFound, mediaenums.ErrAttachmentNotImage, mediaenums.ErrVariantStorageNotLocal:
@@ -474,8 +473,9 @@ func handleVariantTask(db *gorm.DB) func(ctx context.Context, payload []byte) er
 	}
 }
 
-func RegisterVariantTaskHandler(db *gorm.DB) {
-	queue.Register(TaskMediaGenerateVariants, handleVariantTask(db))
+// RegisterTaskHandler 登记变体生成队列处理器，复用本服务实例。
+func (s *Service) RegisterTaskHandler() {
+	queue.Register(TaskMediaGenerateVariants, s.handleVariantTask)
 }
 
 var (

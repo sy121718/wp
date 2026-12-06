@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"go_wp/pkg/web"
-	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
 	mailcontract "go_wp/internal/module/mail/contract"
@@ -173,7 +172,7 @@ func (m *MailModule) Setup() {
 	setupMailTrackingRoutes(p.Router, m.Service)
 	setupMailWebhookRoutes(p.Router, m.Service)
 	setupMailPreferenceRoutes(p.Router, m.Service)
-	setupMailPagesWithDeps(p.AdminPages, m.Service, m.assignables, p.DB)
+	setupMailPagesWithDeps(p.AdminPages, m.Service, m.assignables, assignment.NewStore(p.DB))
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
 			panic("mail 工具注册失败: " + err.Error())
@@ -229,13 +228,13 @@ func setupMailPages(pages *web.Router, svc mailcontract.MailService) {
 }
 
 func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
-	assignables assignment.Directory, db *gorm.DB) {
+	assignables assignment.Directory, store *assignment.Store) {
 	if pages == nil || svc == nil {
 		return
 	}
 	mailPage := NewMailPageHandle(svc)
-	if db != nil {
-		mailPage.assignments = assignment.NewStore(db)
+	if store != nil {
+		mailPage.assignments = store
 	}
 	mailPage.assignables = assignables
 
@@ -347,11 +346,11 @@ func (m *MailModule) RegisterTools(reg *mcp.Registry) error {
 }
 
 // RegisterTaskHandlers 登记邮件相关队列处理器。
-func (m *MailModule) RegisterTaskHandlers(db *gorm.DB) {
-	mailservice.RegisterMailTaskHandler(db, m.secret)
-	mailservice.RegisterMailTrackTaskHandler(db, m.secret)
-	mailservice.RegisterMailAutomationTaskHandler(db, m.secret)
-	mailservice.RegisterMailProviderEventHandler(db)
+func (m *MailModule) RegisterTaskHandlers() {
+	m.Service.RegisterSendTaskHandlers()
+	m.Service.RegisterTrackTaskHandler()
+	m.Service.RegisterAutomationTaskHandler()
+	m.Service.RegisterProviderEventHandler()
 }
 
 // Tasks 交出 mail 的后台循环。

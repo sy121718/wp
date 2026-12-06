@@ -304,13 +304,13 @@ type TrackEventPayload struct {
 
 var trackTask = queue.NewTask(TaskMailTrackEvent, queue.WithQueue("default"), queue.WithMaxRetry(2))
 
-// RegisterMailTrackTaskHandler 登记追踪事件处理器；cipherSecret 用于构造完整 Service（不再传空密钥）。
-func RegisterMailTrackTaskHandler(db *gorm.DB, cipherSecret string) {
-	queue.Register(TaskMailTrackEvent, handleTrackEvent(db, cipherSecret))
+// RegisterTrackTaskHandler 登记追踪事件处理器，复用本服务实例。
+func (s *Service) RegisterTrackTaskHandler() {
+	queue.Register(TaskMailTrackEvent, s.handleTrackEvent)
 }
 
-func handleTrackEvent(db *gorm.DB, cipherSecret string) queue.Handler {
-	return func(ctx context.Context, raw []byte) error {
+func (s *Service) handleTrackEvent(ctx context.Context, raw []byte) error {
+	{
 		var p TrackEventPayload
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return err
@@ -318,7 +318,7 @@ func handleTrackEvent(db *gorm.DB, cipherSecret string) queue.Handler {
 		if p.ContactID == 0 || strings.TrimSpace(p.EventType) == "" {
 			return nil
 		}
-		m := mailmodel.NewMailModel(db)
+		m := s.m
 		e := &mailmodel.MailCampaignEventEntity{
 			CampaignID: p.CampaignID,
 			ContactID:  p.ContactID,
@@ -369,7 +369,7 @@ func handleTrackEvent(db *gorm.DB, cipherSecret string) queue.Handler {
 			}
 		}
 
-		svc := NewService(db, cipherSecret)
+		svc := s
 		switch p.EventType {
 		case mailmodel.EventTypeOpen:
 			svc.OnEmailOpened(ctx, p.ContactID)

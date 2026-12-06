@@ -100,15 +100,14 @@ func (s *Service) IngestProviderEvent(ctx context.Context, account *maildto.Mail
 	return nil
 }
 
-// RegisterMailProviderEventHandler 登记入站事件队列处理器。
-func RegisterMailProviderEventHandler(db *gorm.DB) {
+// RegisterProviderEventHandler 登记入站事件队列处理器，复用本服务实例。
+func (s *Service) RegisterProviderEventHandler() {
 	queue.Register(TaskMailProviderEvent, func(ctx context.Context, raw []byte) error {
 		var p ProviderEventPayload
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return err
 		}
-		svc := NewService(db, "")
-		return svc.handleProviderEvent(ctx, p)
+		return s.handleProviderEvent(ctx, p)
 	})
 }
 

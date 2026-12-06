@@ -593,28 +593,26 @@ func enqueueCampaignDispatch(p CampaignDispatchPayload) error {
 	return campaignDispatchTask.Enqueue(p)
 }
 
-func RegisterMailTaskHandler(db *gorm.DB, cipherSecret string) {
-	queue.Register(TaskMailSend, handleMailSend(db, cipherSecret))
-	queue.Register(TaskMailCampaignDispatch, handleCampaignDispatch(db, cipherSecret))
+// RegisterSendTaskHandlers 登记发信与活动展开处理器，复用本服务实例。
+func (s *Service) RegisterSendTaskHandlers() {
+	queue.Register(TaskMailSend, s.handleMailSend)
+	queue.Register(TaskMailCampaignDispatch, s.handleCampaignDispatch)
 }
 
-func handleCampaignDispatch(db *gorm.DB, cipherSecret string) queue.Handler {
-	return func(ctx context.Context, raw []byte) error {
-		var p CampaignDispatchPayload
-		if err := json.Unmarshal(raw, &p); err != nil {
-			return err
-		}
-		if p.CampaignID == 0 {
-			return errors.New("展开任务载荷缺少 campaign_id")
-		}
-		svc := NewService(db, cipherSecret)
-		return svc.DispatchCampaign(ctx, p)
+func (s *Service) handleCampaignDispatch(ctx context.Context, raw []byte) error {
+	var p CampaignDispatchPayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return err
 	}
+	if p.CampaignID == 0 {
+		return errors.New("展开任务载荷缺少 campaign_id")
+	}
+	return s.DispatchCampaign(ctx, p)
 }
 
 // handleMailSend 是队列侧的投递处理器，与同步路径共用同一份结果处理。
-func handleMailSend(db *gorm.DB, cipherSecret string) queue.Handler {
-	return func(ctx context.Context, raw []byte) error {
+func (s *Service) handleMailSend(ctx context.Context, raw []byte) error {
+	{
 		var p MailSendPayload
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return err
@@ -623,7 +621,7 @@ func handleMailSend(db *gorm.DB, cipherSecret string) queue.Handler {
 			return errors.New("投递任务载荷缺少 log_id 或收件人")
 		}
 
-		svc := NewService(db, cipherSecret)
+		svc := s
 
 		logRow, err := svc.m.GetLog(ctx, p.LogID)
 		if err != nil {
