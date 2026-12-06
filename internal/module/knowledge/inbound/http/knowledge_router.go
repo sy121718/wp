@@ -30,10 +30,10 @@ func NewKnowledgeModule(d KnowledgeDeps) *KnowledgeModule {
 	}
 }
 
-// SetAI 注入 embedding 端口。
+// SetAI 注入 embedding 端口（开发阶段不保留 setter：直接走 Service.Link）。
 func (m *KnowledgeModule) SetAI(ai knowledgeservice.EmbeddingAI) {
 	if m != nil && m.Service != nil {
-		m.Service.SetAI(ai)
+		m.Service.Link(knowledgeservice.KnowledgeLinkDeps{AI: ai})
 	}
 }
 

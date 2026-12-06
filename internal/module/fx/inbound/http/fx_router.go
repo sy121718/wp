@@ -52,7 +52,7 @@ func (m *FxModule) Setup() {
 		return
 	}
 	// 设置页需要工程列表：由组合根持有的 Projects（同时满足 Resolver 与 Lister）注入。
-	m.Service.SetPageProjects(m.projects)
+	m.Service.Link(fxservice.FxLinkDeps{PageProjects: m.projects})
 	h := NewFxSettingsHandle(m.Service)
 	p.AdminPages.GET("/system/fx", mw.PageAuthz("/api/fx/settings/get"), h.FxSettingsPage)
 	p.AdminPages.GET("/system/fx/rate-form",

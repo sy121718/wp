@@ -78,7 +78,7 @@ func TestRefreshSiteFilesWritesGroupedSitemap(t *testing.T) {
 
 	dir := t.TempDir()
 	svc := pubservice.NewService(db)
-	svc.SetPagePathKinds(pageKindsStub{"/": "home", "/blog/a": "article"})
+	svc.Link(pubservice.PublicationLinkDeps{PagePathKinds: pageKindsStub{"/": "home", "/blog/a": "article"}})
 	if err := svc.RefreshSiteFiles(ctx, projectID, "https://e.com", dir, nil, "", "off", "split", ""); err != nil {
 		t.Fatalf("RefreshSiteFiles: %v", err)
 	}

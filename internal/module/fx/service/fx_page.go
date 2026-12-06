@@ -14,8 +14,19 @@ type PageProjectLister interface {
 	List(ctx context.Context) ([]projectcontract.ProjectResp, error)
 }
 
-// SetPageProjects 注入设置页的工程列表读口（基础层 service 不直接持有列表口）。
-func (s *Service) SetPageProjects(l PageProjectLister) { s.pageProjects = l }
+// FxLinkDeps 是 fx 的晚接依赖。
+type FxLinkDeps struct {
+	// PageProjects 是设置页的工程列表读口（基础层 service 不直接持有列表口）。
+	PageProjects PageProjectLister
+}
+
+// Link 接齐 fx 的晚接端口。
+func (s *Service) Link(d FxLinkDeps) {
+	if s == nil || d.PageProjects == nil {
+		return
+	}
+	s.pageProjects = d.PageProjects
+}
 
 // SettingsPageData 聚合一页渲染所需的全部事实：控制器只渲染，不串调多个 service。
 func (s *Service) SettingsPageData(ctx context.Context, q *fxdto.SettingsQuery) (*fxdto.SettingsPageResp, error) {

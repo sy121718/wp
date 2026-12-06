@@ -48,7 +48,7 @@ func TestVectorSpaceHNSWSearch(t *testing.T) {
 	projectID := "12121212-1111-1111-1111-111111111111"
 	seedProject(t, db, projectID, "向量测试站")
 	svc := knowledgeservice.New(db, nil)
-	svc.SetAI(fakeEmbeddingAI{})
+	svc.Link(knowledgeservice.KnowledgeLinkDeps{AI: fakeEmbeddingAI{}})
 	ctx := context.Background()
 	if err := svc.Import(ctx, &knowledgedto.KnowledgeImportReq{
 		Project: projectID, DocKey: "refund", Title: "退款政策",

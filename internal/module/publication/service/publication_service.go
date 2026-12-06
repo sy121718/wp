@@ -35,11 +35,18 @@ func (s *Service) Model() *pubmodel.Model {
 	return s.model
 }
 
-// SetPagePathKinds 注入页面类型查询，供分组 sitemap 区分文章与普通页面。
-func (s *Service) SetPagePathKinds(lookup PathKindLookup) {
-	if s != nil {
-		s.pageKinds = lookup
+// PublicationLinkDeps 是发布服务的晚接依赖。
+type PublicationLinkDeps struct {
+	// PagePathKinds 供分组 sitemap 区分文章与普通页面。
+	PagePathKinds PathKindLookup
+}
+
+// Link 接齐发布服务的晚接端口。
+func (s *Service) Link(d PublicationLinkDeps) {
+	if s == nil || d.PagePathKinds == nil {
+		return
 	}
+	s.pageKinds = d.PagePathKinds
 }
 
 func normalizePath(raw string) (string, error) {

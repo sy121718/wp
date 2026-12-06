@@ -58,11 +58,17 @@ func New(db *gorm.DB, projects projectcontract.ProjectLister) *Service {
 	return &Service{m: knowledgemodel.New(db), projects: projects}
 }
 
-// SetAI 注入 embedding 端口；缺失时知识库仍走 keyword/trgm。
-func (s *Service) SetAI(ai EmbeddingAI) {
-	if s != nil {
-		s.ai = ai
+// KnowledgeLinkDeps 是知识库的晚接依赖：embedding 端口缺失时走 keyword/trgm。
+type KnowledgeLinkDeps struct {
+	AI EmbeddingAI
+}
+
+// Link 接齐知识库的晚接端口。
+func (s *Service) Link(d KnowledgeLinkDeps) {
+	if s == nil || d.AI == nil {
+		return
 	}
+	s.ai = d.AI
 }
 
 // Page 返回知识文档库页的工程选择与文档列表。

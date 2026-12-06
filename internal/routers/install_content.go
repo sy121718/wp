@@ -21,6 +21,7 @@ import (
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
 	presentationservice "go_wp/internal/module/presentation/service"
 	producthttp "go_wp/internal/module/product/inbound/http"
+	publicationservice "go_wp/internal/module/publication/service"
 	"go_wp/internal/module/sysconfig/outbound/checkoutcountries"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/l10n"
@@ -103,7 +104,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 		Projects: w.projects.Service,
 	})
 	w.pageSvc = w.page.Service
-	w.publications.Service.SetPagePathKinds(w.pageSvc)
+	w.publications.Service.Link(publicationservice.PublicationLinkDeps{PagePathKinds: w.pageSvc})
 
 	// 实体槽位 Provider：由组合根显式注册，引擎与 pkg 不认识业务模块（不变量 9）。
 	if err := registry.RegisterProvider(w.pageSvc.L10nProvider()); err != nil {
