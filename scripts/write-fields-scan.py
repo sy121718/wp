@@ -72,7 +72,105 @@ SITE_FORM_TEMPLATE = 'pkg/builder/components/form/form.jet'
 GENERIC_FORM_SHELL_TEMPLATES = {
     'pkg/view/ui/templates/admin/partials/drawer_shell.html',
     'pkg/view/ui/templates/admin/partials/form_shell.html',
+    'pkg/view/ui/templates/admin/partials/template_binding.html',
 }
+
+# 静态路由名映射与确定性路径还原（只还原零歧义、无路径参数的静态地址）。
+ROUTE_CALL = re.compile(r'^\s*(?:safeURL\(\s*)?route\(\s*"([^"]+)"')
+SPRINTF_PATH = re.compile(r'^\s*(?:safeURL\(\s*)?sprintf\(\s*"(/[^"?%]*)(?:\?[^"]*)?"\s*,')
+
+
+def _join_route_path(prefix_path, sub):
+    base = (prefix_path or '').rstrip('/')
+    tail = (sub or '').strip()
+    if not tail:
+        return base or '/'
+    if not tail.startswith('/'):
+        tail = '/' + tail
+    return (base + tail) if base else tail
+
+
+def _skip_parens(src, open_idx):
+    """从 '(' 起做括号配对（跳过字符串字面量），返回匹配 ')' 之后的索引。"""
+    depth, i, n = 0, open_idx, len(src)
+    while i < n:
+        ch = src[i]
+        if ch in ('"', '`'):
+            quote = ch
+            i += 1
+            while i < n:
+                if src[i] == '\\' and quote == '"':
+                    i += 2
+                    continue
+                if src[i] == quote:
+                    i += 1
+                    break
+                i += 1
+            continue
+        if ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return -1
+
+
+@lru_cache(maxsize=1)
+def static_named_routes():
+    """从 Go 路由声明静态提取「路由名 -> 完整路径」（仅收录无 {param} 路径参数的写路由）。"""
+    routes = {}
+    group_decl = re.compile(r'\b([A-Za-z_]\w*)\s*:=\s*([A-Za-z_]\w*)\.Group\(\s*"([^"]*)"')
+    call_head = re.compile(r'\b([A-Za-z_]\w*)(?:\.[A-Za-z_]\w*\([^)]*\))*\.(POST|PUT|PATCH|DELETE)\(')
+    name_tail = re.compile(r'^\s*\.Name\(\s*"([^"]+)"\s*\)')
+    path_arg = re.compile(r'^\s*"([^"]*)"')
+    for router_file in sorted(Path('.').glob('internal/module/*/inbound/http/*_router.go')):
+        try:
+            src = router_file.read_text(encoding='utf-8')
+        except OSError:
+            continue
+        prefixes = {'adminPages': '/admin', 'pages': '/admin', 'api': '/api', 'router': ''}
+        for var_name, parent_name, sub in group_decl.findall(src):
+            if parent_name in prefixes:
+                prefixes[var_name] = _join_route_path(prefixes[parent_name], sub)
+        for m in call_head.finditer(src):
+            var_name = m.group(1)
+            if var_name not in prefixes:
+                continue
+            pm = path_arg.match(src[m.end():])
+            if not pm:
+                continue
+            end_idx = _skip_parens(src, m.end() - 1)
+            if end_idx < 0:
+                continue
+            nm = name_tail.match(src[end_idx:])
+            if not nm:
+                continue
+            full_path = _join_route_path(prefixes[var_name], pm.group(1))
+            if '{' in full_path or '}' in full_path:
+                continue
+            routes[nm.group(1)] = full_path
+    return routes
+
+
+def resolve_static_endpoint_tags(src):
+    """在不放宽未知动态端点的前提下，还原确定性 route("name",...) 与路径无占位符的 sprintf("/path?...",...)。"""
+    named = static_named_routes()
+
+    def replace_tag(match):
+        token = match.group(1)
+        rc = ROUTE_CALL.match(token)
+        if rc:
+            path = named.get(rc.group(1))
+            if path:
+                return path
+        sp = SPRINTF_PATH.match(token)
+        if sp:
+            return sp.group(1)
+        return match.group(0)
+
+    return JET_TAG.sub(replace_tag, src)
 SITE_FORM_TEST = 'TestPublishedFormFieldNames'
 USER_FORMS_TEMPLATE = 'internal/builder/extensions/userforms/user_forms_widget.jet'
 USER_UI_PREFIX = 'POST /api/site/user/ui/'
@@ -354,21 +452,38 @@ def expand_template(path, source=None, blocks=None, active=(), content=''):
     return ''.join(out) + source[pos:]
 
 
-SIMPLE_ARG = re.compile(r'\s*([A-Za-z_]\w*)\s*=\s*("[^"]*"|\'[^\']*\'|[A-Za-z_]\w*(?:\.\w+)*)\s*([,)])')
+SIMPLE_ARG = re.compile(
+    r'\s*([A-Za-z_]\w*)\s*=\s*("[^"]*"|\'[^\']*\'|route\("[^"]*"[^)]*\)|[A-Za-z_]\w*(?:\.\w+)*)\s*([,)])',
+    re.S,
+)
 
 
 def substitute_block_args(body, params, token):
-    """只传递完整的字面量与变量路径；碰到复杂表达式即停止，不把它猜成已核对的名字。"""
+    """只传递完整的字面量、确定性 route() 与变量路径；碰到复杂表达式即停止，不把它猜成已核对的名字。"""
     declared = {p.split('=')[0].strip() for p in params.split(',')}
     values, pos = {}, token.index('(') + 1
     while arg := SIMPLE_ARG.match(token, pos):
         name, value, delimiter = arg.groups()
         if name in declared:
-            values[name] = escape(value[1:-1]) if value[0] in ('"', "'") else '{{ ' + value + ' }}'
+            if value[0] in ('"', "'"):
+                values[name] = escape(value[1:-1])
+            else:
+                values[name] = '{{ ' + value + ' }}'
         if delimiter == ')':
             break
         pos = arg.end()
-    return JET_TAG.sub(lambda tag: values.get(tag.group(1).strip(), tag.group(0)), body)
+
+    def replace_tag(tag):
+        raw = tag.group(1).strip()
+        if raw in values:
+            return values[raw]
+        # 兼容 {{ safeURL(bindURL) }} 这类单变量包裹传递。
+        wrapped = re.fullmatch(r'safeURL\(\s*([A-Za-z_]\w*)\s*\)', raw)
+        if wrapped and wrapped.group(1) in values:
+            return values[wrapped.group(1)]
+        return tag.group(0)
+
+    return JET_TAG.sub(replace_tag, body)
 
 
 WRITE_METHODS = ('post', 'put', 'patch', 'delete')
@@ -712,8 +827,14 @@ def commerce_fields(rel, endpoint, spec, parser, form, source):
 
 
 def is_generic_form_shell(rel, url):
-    """通用表单壳里由块参数占位的 action：调用点已展开真实地址并接受字段对账。"""
-    return rel in GENERIC_FORM_SHELL_TEMPLATES and url == JET_TAG.sub(mask_jet, '{{action}}')
+    """通用表单壳里由块参数占位的 action / bindURL：调用点已展开真实地址并接受字段对账。"""
+    if rel not in GENERIC_FORM_SHELL_TEMPLATES:
+        return False
+    return url in (
+        JET_TAG.sub(mask_jet, '{{action}}'),
+        JET_TAG.sub(mask_jet, '{{bindURL}}'),
+        JET_TAG.sub(mask_jet, '{{ safeURL(bindURL) }}'),
+    )
 
 
 def check_endpoint(rel, method, urls, attrs, submitted, published_names):
@@ -953,7 +1074,7 @@ for scan_root in roots:
             if rel.startswith('internal/templates/testdata/'):
                 continue
             checked_templates += 1
-            text = expand_binary_endpoints(expand_template(Path(path).resolve()))
+            text = resolve_static_endpoint_tags(expand_binary_endpoints(expand_template(Path(path).resolve())))
             parser = FormParser()
             published_names = published_field_names(text) if rel == SITE_FORM_TEMPLATE else set()
             parser.feed(JET_TAG.sub(mask_jet, text))

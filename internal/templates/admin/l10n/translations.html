@@ -53,9 +53,8 @@
         <header class="card-header"><h2 class="card-title">{{ t("l10nAiProgress", "AI 预译进度") }}</h2></header>
         <div class="card-body">
             <div class="l10n-progress-track" data-sse-progress role="progressbar"
-                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
-                 style="height:8px;border-radius:4px;overflow:hidden;background:var(--sky-c-border,#e5e7eb)">
-                <span data-sse-progress-fill style="display:block;height:100%;width:0;background:var(--sky-c-primary,#3d444f)"></span>
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span data-sse-progress-fill></span>
             </div>
             <div class="l10n-progress-facts" id="l10n-ai-progress"
                  hx-get="/api/translations/ai/progress?projectId={{pid}}" hx-trigger="load, every 2s" hx-swap="innerHTML"></div>

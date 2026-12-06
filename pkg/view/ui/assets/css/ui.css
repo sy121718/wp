@@ -1465,3 +1465,7 @@ details[open] > summary::after { transform: rotate(0deg); }
 }
 .gap-sm { gap: var(--ui-sp-sm); }
 .mt-lg { margin-top: var(--ui-sp-lg); }
+
+/* ===== l10n 预译进度条 ===== */
+.l10n-progress-track { height: 8px; border-radius: 4px; overflow: hidden; background: var(--sky-c-border, #e5e7eb); }
+.l10n-progress-track > [data-sse-progress-fill] { display: block; height: 100%; width: 0; background: var(--sky-c-primary, #3d444f); }

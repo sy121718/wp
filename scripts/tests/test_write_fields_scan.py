@@ -671,5 +671,42 @@ class StaticSourceAndVariantTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn('motion.eeasing', result.stdout + result.stderr)
 
+    def test_route_and_static_sprintf_endpoints_are_field_checked(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            tpl_root = root / 'templates'
+            tpl_root.mkdir(parents=True)
+            contracts = {'POST /admin/demo/save': contract('id', protocol='form')}
+            (root / 'contracts.json').write_text(json.dumps(contracts), encoding='utf-8')
+            router_dir = root / 'internal/module/demo/inbound/http'
+            router_dir.mkdir(parents=True)
+            (router_dir / 'demo_router.go').write_text(
+                'package demohttp\nfunc setup(pages *web.Router) {\n'
+                '\tpages.Fragment().POST("/demo/save", h.Save).Name("admin.demo.save")\n'
+                '}\n',
+                encoding='utf-8',
+            )
+            (tpl_root / 'ok_route.html').write_text(
+                '<form method="post" action="{{ route("admin.demo.save", "project", pid) }}"><input name="id"></form>',
+                encoding='utf-8',
+            )
+            (tpl_root / 'ok_sprintf.html').write_text(
+                '<form method="post" action="{{ safeURL(sprintf("/admin/demo/save?project=%s", (pid))) }}"><input name="id"></form>',
+                encoding='utf-8',
+            )
+            res = subprocess.run([sys.executable, str(self.SCANNER), str(root / 'contracts.json'), str(tpl_root)],
+                                 cwd=root, text=True, capture_output=True)
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+            # 路径段本身含占位符仍必须报未检查，不得放水。
+            (tpl_root / 'bad_sprintf.html').write_text(
+                '<form method="post" action="{{ safeURL(sprintf("/admin/demo/%s", (id))) }}"><input name="id"></form>',
+                encoding='utf-8',
+            )
+            bad = subprocess.run([sys.executable, str(self.SCANNER), str(root / 'contracts.json'), str(tpl_root)],
+                                 cwd=root, text=True, capture_output=True)
+            self.assertNotEqual(bad.returncode, 0, bad.stdout + bad.stderr)
+            self.assertIn('未检查动态或非本站端点', bad.stdout + bad.stderr)
+
 if __name__ == '__main__':
     unittest.main()

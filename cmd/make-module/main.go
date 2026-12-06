@@ -558,11 +558,12 @@ func setup__Name__Pages(pages *web.Router, h *Handle) {
 	if pages == nil {
 		return
 	}
-	pages.Page().GET("/__NAME__", mw.PageAuthz("/admin/__NAME__"), h.ListPage).Name("admin.__NAME__.index")
-	pages.Fragment().GET("/__NAME__/form", mw.PageAuthz("/admin/__NAME__"), h.FormFragment).Name("admin.__NAME__.form")
-	pages.Fragment().POST("/__NAME__/create", builtin.CasbinMiddlewareForPath("/admin/__NAME__/create"), h.Create).Name("admin.__NAME__.create")
-	pages.Fragment().POST("/__NAME__/update", builtin.CasbinMiddlewareForPath("/admin/__NAME__/update"), h.Update).Name("admin.__NAME__.update")
-	pages.Fragment().POST("/__NAME__/delete", builtin.CasbinMiddlewareForPath("/admin/__NAME__/delete"), h.Delete).Name("admin.__NAME__.delete")
+	g := pages.Group("/__NAME__").Scene("__NAME__")
+	g.Page().GET("", mw.PageAuthz("/admin/__NAME__"), h.ListPage).Name("admin.__NAME__.index")
+	g.Fragment().GET("/form", mw.PageAuthz("/admin/__NAME__"), h.FormFragment).Name("admin.__NAME__.form")
+	g.Fragment().POST("/create", builtin.CasbinMiddlewareForPath("/admin/__NAME__/create"), h.Create).Name("admin.__NAME__.create")
+	g.Fragment().POST("/update", builtin.CasbinMiddlewareForPath("/admin/__NAME__/update"), h.Update).Name("admin.__NAME__.update")
+	g.Fragment().POST("/delete", builtin.CasbinMiddlewareForPath("/admin/__NAME__/delete"), h.Delete).Name("admin.__NAME__.delete")
 }
 
 // Manifest 是模块的自包含声明（T38）：拥有的表与词条分片文件名。
