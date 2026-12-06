@@ -54,6 +54,10 @@ type VariantOption struct {
 
 	ComparePrice string
 
+	// RawPrice / RawComparePrice 是数据库原始数值（无币种前缀），供访客端按绑定面板的装饰重建显示串。
+	RawPrice        string
+	RawComparePrice string
+
 	Labels string
 
 	PriceCents int64
@@ -165,7 +169,7 @@ func ParseVariantOptions(raw string, groups []OptionGroup, currency, projectID, 
 			ID:      r.ID,
 			Choices: choices,
 			SKUCode: r.SKU, Image: strings.TrimSpace(r.Image), Labels: strings.Join(parts, " · "),
-			Price: currency + r.Price,
+			Price: currency + r.Price, RawPrice: strings.TrimSpace(r.Price),
 		}
 
 		row.StockFactsURL = variantFactsURL(r.ID, projectID, lang)
@@ -176,6 +180,7 @@ func ParseVariantOptions(raw string, groups []OptionGroup, currency, projectID, 
 		}
 		if strings.TrimSpace(r.ComparePrice) != "" {
 			row.ComparePrice = currency + r.ComparePrice
+			row.RawComparePrice = strings.TrimSpace(r.ComparePrice)
 		}
 		out = append(out, row)
 	}

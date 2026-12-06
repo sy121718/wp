@@ -8,7 +8,9 @@
         image?: string;
         sku?: string;
         price?: string;
+        priceRaw?: string;
         comparePrice?: string;
+        comparePriceRaw?: string;
     }
 
     var selector = '[data-sky-variant-field]';
@@ -20,11 +22,18 @@
         return (el.getAttribute('data-sky-variant-before') || '') + value + (el.getAttribute('data-sky-variant-after') || '');
     }
 
+    /** 绑定为空时服务端会加 sky-hidden-empty（display:none !important）；有值时撤掉它。 */
     function toggle(el: HTMLElement, on: boolean) {
+        el.classList.toggle('sky-hidden-empty', !on);
         if (on) { el.style.removeProperty('display'); } else { el.style.display = 'none'; }
     }
 
     /** 主图替换：清掉 srcset/sizes，否则浏览器仍会按旧候选集挑图。 */
+    /** 文本宿主：组件把 data-sky-variant-* 放在外层壳上时，真正的文本节点在壳内。 */
+    function textHost(el: Element): Element {
+        return el.querySelector('[data-sky-variant-text]') || el;
+    }
+
     function setImage(el: Element, src: string) {
         var img = el instanceof HTMLImageElement ? el : el.querySelector<HTMLImageElement>('img');
         if (!img) { return; }
@@ -40,17 +49,20 @@
         img.src = src;
     }
 
+    /** 优先用数据库原始数值配绑定面板的前后缀：规格行的显示串已带币种，再装饰会重复。 */
     function apply(el: Element, detail: VariantDetail) {
-        var key = name(el), value = '';
+        var key = name(el), value = '', raw = '';
         if (key === 'image') { value = detail.image || ''; }
-        else if (key === 'price') { value = detail.price || ''; }
-        else if (key === 'comparePrice') { value = detail.comparePrice || ''; }
+        else if (key === 'price') { value = detail.price || ''; raw = detail.priceRaw || ''; }
+        else if (key === 'comparePrice') { value = detail.comparePrice || ''; raw = detail.comparePriceRaw || ''; }
         else if (key === 'sku') { value = detail.sku || ''; }
         else { return; }
         if (key === 'image') {
             if (value) { setImage(el, value); }
+        } else if (raw) {
+            textHost(el).textContent = decorate(el, raw);
         } else {
-            el.textContent = value ? decorate(el, value) : '';
+            textHost(el).textContent = value;
         }
         if (el instanceof HTMLElement) { toggle(el, !!value); }
     }

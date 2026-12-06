@@ -746,6 +746,12 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		return nil, err
 	}
 
+	// 规格联动标记是绑定解析后才写到元素上的，编译期特征表看不到；
+	// 这里按最终 HTML 补一条特征，site-variant.js 才会随产物注入。
+	if strings.Contains(pageHTML, "data-sky-variant-field") {
+		features.UseAttr("data-sky-variant-field")
+	}
+
 	return &CompiledPage{
 		PreviewNotice:     ctx.Text("wbPrevReadonly", "模拟预览：不会提交真实数据，请在发布页面中操作。"),
 		PreviewReadOnly:   cfg.mode != CompileModePublish,

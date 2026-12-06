@@ -71,13 +71,20 @@ func applyNodeBindingsWithFrozen(node *core.Node, ctx *core.RenderContext) (*cor
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("节点 %s 解析字段 %q 失败: %w", node.ID, field, err)
 		}
-		if entityID != "" {
-			// 绑定字段可写成 "priceRange" 或 "product.priceRange"，映射只看末段。
+		// 商品详情页绑定的是当前实体（没有 entityID），字段前缀就是实体类型；
+		// 集合项内的绑定不参与页面级联动，否则详情页的相关商品卡片会跟着当前规格一起换价。
+		if !inItemScope(ctx) {
 			label := field
 			if idx := strings.LastIndexByte(field, '.'); idx >= 0 {
 				label = field[idx+1:]
 			}
-			if vf := core.VariantFieldOf(b.EntityType, label); vf != "" {
+			entityType := strings.TrimSpace(b.EntityType)
+			if entityType == "" {
+				if idx := strings.IndexByte(field, '.'); idx > 0 {
+					entityType = field[:idx]
+				}
+			}
+			if vf := core.VariantFieldOf(entityType, label); vf != "" {
 				variants = append(variants, core.VariantBinding{Field: vf, Before: b.Before, After: b.After})
 			}
 		}
@@ -143,4 +150,16 @@ func setBoundPropValue(props map[string]any, nodeType, path, value string) {
 		return
 	}
 	cur[leaf] = value
+}
+
+// inItemScope 判断当前渲染上下文是否处在集合项内（ItemScope 由集合循环注入）。
+func inItemScope(ctx *core.RenderContext) bool {
+	if ctx == nil || ctx.Content == nil {
+		return false
+	}
+	if _, ok := ctx.Content.(core.ItemScope); ok {
+		return true
+	}
+	_, ok := ctx.Content.(*core.ItemScope)
+	return ok
 }

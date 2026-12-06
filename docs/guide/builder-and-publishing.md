@@ -76,6 +76,30 @@ type PropBinding struct {
 - 绑定在构建期按 ContentTemplate 参与解析；蓝图用完即弃（不变量 3）。
 - 缺数据时按 `Fallback`/`HideWhenEmpty` 的显式语义处理，不在模板里猜。
 
+## 商品规格联动
+
+绑定商品价格/划线价/SKU/主图的通用组件（标题、文本、徽章、图片…）在买家切换 `core.productSelector` 规格时原地更新，
+不必为「价格随规格变」单独造组件：
+
+| 绑定字段 | 联动字段 | 元素属性 |
+|---|---|---|
+| `product.priceRange` | 价格 | `data-sky-variant-field="price"` |
+| `product.comparePrice` | 划线价 | `data-sky-variant-field="comparePrice"` |
+| `product.sku` | SKU | `data-sky-variant-field="sku"` |
+| `product.defaultImage` | 主图 | `data-sky-variant-field="image"` |
+
+- 字段映射由 `internal/builder/extensions/productselector` 的 `init()` 用 `core.RegisterVariantFields` 登记，
+  引擎只认联动字段名，不认识具体业务实体。
+- 详情页绑定当前实体时可以只写 `field`（不带 `entityType`/`entityId`）：字段前缀就是实体类型。
+- **集合项内（`core.ItemScope`）的绑定不打标记**：详情页同屏的相关商品卡片不能跟着当前规格一起换价。
+- 标记由渲染期写进元素，编译端按最终 HTML 补 `data-sky-variant-field` 特征，`site-variant.js` 才会随产物注入。
+- 换值时优先用原始数值（`data-variant-price-raw` / `data-variant-compare-raw`）配绑定面板的 `before`/`after`，
+  规格行的显示串已带币种，直接装饰会重复。
+- 值为空且 `hideWhenEmpty` 的节点带 `sky-hidden-empty` 类（`display:none !important`），
+  选中有值的规格后由前端撤销该类。
+- 真实验收：`GOWP_PRODUCT_BROWSER=1 go test ./public/test/product/feature/ -run TestProductVariantBrowserSyncsGenericComponents`
+  （静态产物 + 本机 Chromium，验证价格、划线价、SKU、主图同步与复原）。
+
 ## 集合循环 `core.collectionLoop`
 
 商品/文章列表、关联推荐、图册都用它：一个组件把「取哪个集合」与「每项长什么样」分开，
@@ -109,6 +133,10 @@ type PropBinding struct {
 - 任意画布（自由页或某个实体的独立文档）可以「另存为云模板」：工作台顶栏按钮提交画布文档本体到
   `POST /api/contenttemplate/create`（`entityType` + `templateRole` + `name` + `projectId` + `draftDocument`），
   节点绑定与集合循环原样保留，之后全站都能勾选这套模板。
+- 内置内容模板预设（`internal/builder/extensions/presets/*.v1.json`，元数据带 `kind=template` 与
+  `entityType`/`templateRole`）：商品详情 `commerce-product-detail-classic|magazine|industrial`、
+  文章详情 `content-article-detail-journal|docs`、列表卡片 `commerce-goods-card` / `content-post-card`。
+  编辑器业务面板只插入 `kind=block` 的预设；template 类在设置页勾选后生效（面板遇到会提示去设置页）。
 
 ## 静态发布管线
 

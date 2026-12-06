@@ -31,6 +31,8 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 	if node == nil {
 		return nil, errors.New("节点为空")
 	}
+	// variantLinked 标记本节点是否绑定商品规格字段：这类节点因空值隐藏后要能被访客撤销。
+	var variantLinked bool
 	// 引用展开和直接调用同样补齐默认值，但不写回原始文档。
 	if node, err = core.NodeWithDefaults(node); err != nil {
 		return nil, err
@@ -44,8 +46,16 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 			bindNodeRenderFailure(node, view, ctx)
 			// 隐藏节点的 HTML 仍要输出：编辑器靠 data-sky-id 与节点类定位它，
 			// 全局隐藏高于组件各断点的显示规则，避免后输出的满宽样式使节点复活。
-			if node.Hidden && ctx.CSS != nil {
-				ctx.CSS.Add(core.BreakpointDesktop, "."+core.NodeClass(node.ID), []string{"display: none !important"})
+			// 绑定为空而隐藏的节点用可撤销的类：访客选了带该字段的规格后要能重新显示。
+			if node.Hidden {
+				if variantLinked {
+					view.Classes = strings.TrimSpace(view.Classes + " sky-hidden-empty")
+					if ctx.CSS != nil {
+						ctx.CSS.Add(core.BreakpointDesktop, ".sky-hidden-empty", []string{"display: none !important"})
+					}
+				} else if ctx.CSS != nil {
+					ctx.CSS.Add(core.BreakpointDesktop, "."+core.NodeClass(node.ID), []string{"display: none !important"})
+				}
 			}
 		}
 	}()
@@ -61,10 +71,12 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 	if err != nil {
 		return nil, err
 	}
-	node, variants, err := applyNodeBindings(node, ctx)
+	var variants []core.VariantBinding
+	node, variants, err = applyNodeBindings(node, ctx)
 	if err != nil {
 		return nil, err
 	}
+	variantLinked = len(variants) > 0
 	view, err = buildView(node, topLevel, ctx)
 	if err == nil && view == nil {
 		return nil, fmt.Errorf("节点 %s 的组件 %q 未返回视图", node.ID, node.Type)

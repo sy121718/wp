@@ -45,6 +45,9 @@ function createdBlockID(fragment: Element | null): string {
 // 命名仅在第一次创建时需要；同预设已有实例由用户明确选择，不自动取第一个。
 export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset, meta: EditorMeta): void {
     if (!preset || !preset.presetKey || !Number.isInteger(preset.presetVersion) || (preset.presetVersion ?? 0) < 1) return;
+    // 内容模板类预设是整页文档（entityType + templateRole），插入到画布里没有意义；
+    // 它的使用入口是设置页的「前端模板绑定」。
+    if (preset.kind === 'template') { self.setNotice('该预设是内容模板，请在商品或文章设置页勾选。'); return; }
     if (!meta.projectId) { self.setNotice('请先选择站点工程，再创建业务区块。'); return; }
     if (!window.htmx || !window.WBUI || !window.WBUI.writeBase) { self.setNotice('写入基座未就绪，请刷新编辑器后重试。'); return; }
     const previous = document.getElementById('wb-business-preset-dialog');

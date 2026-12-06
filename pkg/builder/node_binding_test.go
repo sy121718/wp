@@ -234,3 +234,67 @@ func TestNodeBindingsImageResponsiveAndRejectsUnlistedField(t *testing.T) {
 		t.Fatal("白名单外字段应拒绝")
 	}
 }
+type variantCurrentResolver struct{}
+
+func (variantCurrentResolver) ResolveString(field string) (string, error) {
+	switch field {
+	case "product.priceRange":
+		return "99.00", nil
+	case "product.sku":
+		return "SKU-1", nil
+	}
+	return "", nil
+}
+
+// 详情页绑定的是当前实体（没有 entityType/entityId）：字段前缀就是实体类型，
+// 通用组件照样要带联动标记，否则买家切换规格时价格不会动。
+func TestNodeBindingsVariantMarksCurrentEntity(t *testing.T) {
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := &Page{
+		Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}},
+		Root: []*core.Node{{
+			ID: "price", Type: "core.heading",
+			Props:    json.RawMessage(`{"text":"价格","tag":"h3"}`),
+			Bindings: map[string]core.PropBinding{"text": {Field: "product.priceRange", Before: "¥"}},
+		}},
+	}
+	cp, err := Compile(page, WithComponentSet(set), WithContentResolver(variantCurrentResolver{}))
+	if err != nil {
+		t.Fatalf("Compile 失败: %v", err)
+	}
+	for _, want := range []string{`data-sky-variant-field="price"`, `data-sky-variant-before="¥"`} {
+		if !strings.Contains(cp.HTML, want) {
+			t.Fatalf("详情页当前实体绑定缺少联动标记 %q:\n%s", want, cp.HTML)
+		}
+	}
+}
+
+// 集合项内绑定的是各自不同的实体：详情页同屏有相关商品卡片时不能跟着当前规格一起换价。
+func TestNodeBindingsVariantSkipsCollectionItems(t *testing.T) {
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := &Page{
+		Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}},
+		Root: []*core.Node{{
+			ID: "card-price", Type: "core.heading",
+			Props:    json.RawMessage(`{"text":"价格","tag":"h3"}`),
+			Bindings: map[string]core.PropBinding{"text": {Field: "product.priceRange"}},
+		}},
+	}
+	item := core.ItemScope{Inner: variantCurrentResolver{}, Item: map[string]any{"priceRange": "99.00"}, Prefix: "product"}
+	cp, err := Compile(page, WithComponentSet(set), WithContentResolver(item))
+	if err != nil {
+		t.Fatalf("Compile 失败: %v", err)
+	}
+	if strings.Contains(cp.HTML, "data-sky-variant-field") {
+		t.Fatalf("集合项内的绑定不该带页面级联动标记:\n%s", cp.HTML)
+	}
+	if !strings.Contains(cp.HTML, "99.00") {
+		t.Fatalf("集合项绑定仍应解析出自身实体的值:\n%s", cp.HTML)
+	}
+}
