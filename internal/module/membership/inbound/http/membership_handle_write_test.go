@@ -57,18 +57,18 @@ func (s *membershipWriteStub) UnlockManual(_ context.Context, req *membershipdto
 func membershipWriteEngine(h *Handle) *web.Router {
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.POST("/write", pageview.HTMLFragment, h.CreateTier)
-	r.POST("/update", pageview.HTMLFragment, h.UpdateTier)
-	r.POST("/delete", pageview.HTMLFragment, h.DeleteTier)
-	r.POST("/entitlement", pageview.HTMLFragment, h.SaveEntitlements)
-	r.POST("/assign", pageview.HTMLFragment, h.AssignSet)
-	r.POST("/unlock", pageview.HTMLFragment, h.AssignUnlock)
+	pageview.InstallOnRouter(r)
+	proto := r.Group("").Fragment()
+	proto.POST("/write", h.CreateTier)
+	proto.POST("/update", h.UpdateTier)
+	proto.POST("/delete", h.DeleteTier)
+	proto.POST("/entitlement", h.SaveEntitlements)
+	proto.POST("/assign", h.AssignSet)
+	proto.POST("/unlock", h.AssignUnlock)
 	return r
 }
 

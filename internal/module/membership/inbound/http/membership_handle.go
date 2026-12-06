@@ -445,11 +445,6 @@ func membershipTierEditOf(list []*membershipdto.TierResp, tierID int64) *members
 	return nil
 }
 
-// membershipWrite 是会员写端点的标准入口（绑定/校验/失败出口由 pkg/view 收敛）。
-// 绑定失败沿用会员参数错误事实；service 失败先补真实状态码再交统一出口。
-var membershipWrite = pageview.OnScene(membershipErrScene).
-	WithBindError(membershipenums.Err(membershipenums.ErrInvalidParam))
-
 // membershipStatusErr 给业务错误补上真实状态码（404/409/503），
 // 让统一失败出口按声明语义而不是一律 400 渲染。
 func membershipStatusErr(err error) error {
@@ -603,45 +598,64 @@ func (h *Handle) GetTier(c *web.Ctx) {
 	response.Success(c, res)
 }
 
-func (h *Handle) CreateTier(c *web.Ctx) {
-	membershipWrite.ConvertAndRunForm[membershipdto.TierFormReq, *membershipdto.CreateTierReq, *membershipdto.TierResp](c,
-		(*membershipdto.TierFormReq).CreateReq,
-		func(ctx context.Context, req *membershipdto.CreateTierReq) (*membershipdto.TierResp, error) {
-			res, err := h.svc.CreateTier(ctx, req)
-			return res, membershipStatusErr(err)
-		},
-		func(c *web.Ctx, _ *membershipdto.TierResp) { membershipWriteOK(c, membershipenums.MsgTierCreated) })
+func (h *Handle) CreateTier(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[membershipdto.TierFormReq](c)
+	if err != nil {
+		return nil, err
+	}
+	req, err := form.CreateReq()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := h.svc.CreateTier(c.Request().Context(), req); err != nil {
+		return nil, membershipStatusErr(err)
+	}
+	return web.SuccessMessage(membershipenums.MsgTierCreated, membershipMessageFallback[membershipenums.MsgTierCreated]), nil
 }
 
-func (h *Handle) UpdateTier(c *web.Ctx) {
-	membershipWrite.ConvertAndRunForm[membershipdto.TierFormReq, *membershipdto.UpdateTierReq, *membershipdto.TierResp](c,
-		(*membershipdto.TierFormReq).UpdateReq,
-		func(ctx context.Context, req *membershipdto.UpdateTierReq) (*membershipdto.TierResp, error) {
-			res, err := h.svc.UpdateTier(ctx, req)
-			return res, membershipStatusErr(err)
-		},
-		func(c *web.Ctx, _ *membershipdto.TierResp) { membershipWriteOK(c, membershipenums.MsgTierUpdated) })
+func (h *Handle) UpdateTier(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[membershipdto.TierFormReq](c)
+	if err != nil {
+		return nil, err
+	}
+	req, err := form.UpdateReq()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := h.svc.UpdateTier(c.Request().Context(), req); err != nil {
+		return nil, membershipStatusErr(err)
+	}
+	return web.SuccessMessage(membershipenums.MsgTierUpdated, membershipMessageFallback[membershipenums.MsgTierUpdated]), nil
 }
 
-func (h *Handle) DeleteTier(c *web.Ctx) {
-	membershipWrite.ConvertAndRunFormErr[membershipdto.DeleteTierFormReq, *membershipdto.DeleteTierReq](c,
-		(*membershipdto.DeleteTierFormReq).DeleteReq,
-		func(ctx context.Context, req *membershipdto.DeleteTierReq) error {
-			return membershipStatusErr(h.svc.DeleteTier(ctx, req))
-		},
-		func(c *web.Ctx) { membershipWriteOK(c, membershipenums.MsgTierDeleted) })
+func (h *Handle) DeleteTier(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[membershipdto.DeleteTierFormReq](c)
+	if err != nil {
+		return nil, err
+	}
+	req, err := form.DeleteReq()
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.DeleteTier(c.Request().Context(), req); err != nil {
+		return nil, membershipStatusErr(err)
+	}
+	return web.SuccessMessage(membershipenums.MsgTierDeleted, membershipMessageFallback[membershipenums.MsgTierDeleted]), nil
 }
 
-func (h *Handle) SaveEntitlements(c *web.Ctx) {
-	membershipWrite.ConvertAndRunForm[membershipdto.EntitlementFormReq, *membershipdto.SaveEntitlementsReq, *membershipdto.SaveEntitlementsResp](c,
-		(*membershipdto.EntitlementFormReq).SaveReq,
-		func(ctx context.Context, req *membershipdto.SaveEntitlementsReq) (*membershipdto.SaveEntitlementsResp, error) {
-			res, err := h.svc.SaveEntitlements(ctx, req)
-			return res, membershipStatusErr(err)
-		},
-		func(c *web.Ctx, _ *membershipdto.SaveEntitlementsResp) {
-			membershipWriteOK(c, membershipenums.MsgEntitlementSaved)
-		})
+func (h *Handle) SaveEntitlements(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[membershipdto.EntitlementFormReq](c)
+	if err != nil {
+		return nil, err
+	}
+	req, err := form.SaveReq()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := h.svc.SaveEntitlements(c.Request().Context(), req); err != nil {
+		return nil, membershipStatusErr(err)
+	}
+	return web.SuccessMessage(membershipenums.MsgEntitlementSaved, membershipMessageFallback[membershipenums.MsgEntitlementSaved]), nil
 }
 
 func (h *Handle) ListAssignments(c *web.Ctx) {
@@ -665,25 +679,34 @@ func (h *Handle) ListAssignments(c *web.Ctx) {
 	response.Success(c, map[string]any{"list": list, "total": total})
 }
 
-func (h *Handle) AssignSet(c *web.Ctx) {
-	membershipWrite.ConvertAndRunForm[membershipdto.AssignFormReq, *membershipdto.AssignManualReq, *membershipdto.AssignmentResp](c,
-		(*membershipdto.AssignFormReq).AssignReq,
-		func(ctx context.Context, req *membershipdto.AssignManualReq) (*membershipdto.AssignmentResp, error) {
-			res, err := h.svc.AssignManual(ctx, req)
-			return res, membershipStatusErr(err)
-		},
-		func(c *web.Ctx, _ *membershipdto.AssignmentResp) {
-			membershipWriteOK(c, membershipenums.MsgAssignSet)
-		})
+func (h *Handle) AssignSet(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[membershipdto.AssignFormReq](c)
+	if err != nil {
+		return nil, err
+	}
+	req, err := form.AssignReq()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := h.svc.AssignManual(c.Request().Context(), req); err != nil {
+		return nil, membershipStatusErr(err)
+	}
+	return web.SuccessMessage(membershipenums.MsgAssignSet, membershipMessageFallback[membershipenums.MsgAssignSet]), nil
 }
 
-func (h *Handle) AssignUnlock(c *web.Ctx) {
-	membershipWrite.ConvertAndRunFormErr[membershipdto.UnlockFormReq, *membershipdto.UnlockManualReq](c,
-		(*membershipdto.UnlockFormReq).UnlockReq,
-		func(ctx context.Context, req *membershipdto.UnlockManualReq) error {
-			return membershipStatusErr(h.svc.UnlockManual(ctx, req))
-		},
-		func(c *web.Ctx) { membershipWriteOK(c, membershipenums.MsgAssignUnlocked) })
+func (h *Handle) AssignUnlock(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[membershipdto.UnlockFormReq](c)
+	if err != nil {
+		return nil, err
+	}
+	req, err := form.UnlockReq()
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.UnlockManual(c.Request().Context(), req); err != nil {
+		return nil, membershipStatusErr(err)
+	}
+	return web.SuccessMessage(membershipenums.MsgAssignUnlocked, membershipMessageFallback[membershipenums.MsgAssignUnlocked]), nil
 }
 
 func (h *Handle) Resolve(c *web.Ctx) {
@@ -700,17 +723,18 @@ func (h *Handle) Resolve(c *web.Ctx) {
 	response.Success(c, res)
 }
 
-func (h *Handle) Recalc(c *web.Ctx) {
-	membershipWrite.RunForm[membershipdto.RecalcProjectReq, *membershipdto.RecalcResult](c,
-		func(ctx context.Context, req *membershipdto.RecalcProjectReq) (*membershipdto.RecalcResult, error) {
-			res, err := h.svc.RecalcProject(ctx, req)
-			return res, membershipStatusErr(err)
-		},
-		func(c *web.Ctx, res *membershipdto.RecalcResult) {
-			pageview.RenderFragment(c, MembershipRecalcResultTemplate, web.Data{
-				"Scanned": res.Scanned,
-				"Changed": res.Changed,
-				"Skipped": res.Skipped,
-			})
-		})
+func (h *Handle) Recalc(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[membershipdto.RecalcProjectReq](c)
+	if err != nil {
+		return nil, err
+	}
+	res, err := h.svc.RecalcProject(c.Request().Context(), req)
+	if err != nil {
+		return nil, membershipStatusErr(err)
+	}
+	return c.Fragment(MembershipRecalcResultTemplate, web.Data{
+		"Scanned": res.Scanned,
+		"Changed": res.Changed,
+		"Skipped": res.Skipped,
+	}), nil
 }
