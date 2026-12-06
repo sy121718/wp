@@ -31,14 +31,6 @@ type Service struct {
 	enqueuer l10ncontract.PreTranslateEnqueuer
 }
 
-// SetL10nEnqueuer 接主语言内容变更的异步预译端口。
-func (s *Service) SetL10nEnqueuer(e l10ncontract.PreTranslateEnqueuer) {
-	if s == nil {
-		return
-	}
-	s.enqueuer = e
-}
-
 // enqueueAutoL10n 交异步预译派发，工程开关与限额在 l10n 服务内判定。
 func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, entityID string) {
 	if s == nil || s.enqueuer == nil || projectID == "" || entityID == "" {
@@ -115,6 +107,7 @@ type BlockLinkDeps struct {
 	ReferenceSources      *BlockReferenceSources
 	ReferenceChecker      func(ctx context.Context, blockID string) (bool, error)
 	ReferenceUsageChecker func(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)
+	L10nEnqueuer          l10ncontract.PreTranslateEnqueuer
 }
 
 // Link 接齐块模块的晚接端口；生产入口随后调用 RequireWiring 做启动自检。
@@ -124,6 +117,9 @@ func (s *Service) Link(d BlockLinkDeps) {
 	s.usages = d.ReferenceUsageChecker
 	if s.usages == nil && d.ReferenceSources != nil {
 		s.setReferenceSources(*d.ReferenceSources)
+	}
+	if d.L10nEnqueuer != nil {
+		s.enqueuer = d.L10nEnqueuer
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 
 	"go_wp/internal/builder/publish"
 	blockhttp "go_wp/internal/module/block/inbound/http"
+	blockservice "go_wp/internal/module/block/service"
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
@@ -14,6 +15,7 @@ import (
 	l10nservice "go_wp/internal/module/l10n/service"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
+	navigationservice "go_wp/internal/module/navigation/service"
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	pageservice "go_wp/internal/module/page/service"
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
@@ -150,8 +152,8 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	w.pageSvc.SetSourceTranslator(w.l10n)
 	w.pageSvc.SetL10nEnqueuer(w.l10n)
 	w.content.Service.SetL10nEnqueuer(w.l10n)
-	w.navigation.Service.SetL10nEnqueuer(w.l10n)
-	w.blocks.Service.SetL10nEnqueuer(w.l10n)
+	w.navigation.Service.Link(navigationservice.NavigationLinkDeps{L10nEnqueuer: w.l10n})
+	w.blocks.Service.Link(blockservice.BlockLinkDeps{L10nEnqueuer: w.l10n})
 	if w.presentations != nil && w.presentations.Service != nil {
 		w.presentations.Service.SetSourceTranslator(w.l10n)
 	}

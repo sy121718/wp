@@ -131,7 +131,7 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 	})
 	orders.SetOutbound(orderstock.New(inv))
 	// 仓库发包回执：库存通知订单推进履约（组合根同一接线）。
-	inv.SetShippedListener(orders)
+	inv.Link(inventoryservice.InventoryLinkDeps{ShippedListener: orders})
 
 	return &orderFixture{
 		orders: orders, products: products, inventory: inv, users: users, mail: mail,
@@ -156,7 +156,7 @@ func (f *orderFixture) serviceWithStock(stock ordercontract.StockOperator) *orde
 		FX:              fxservice.NewService(fxservice.Deps{DB: f.db, Projects: f.projects}),
 	})
 	svc.SetOutbound(orderstock.New(f.inventory))
-	f.inventory.SetShippedListener(svc)
+	f.inventory.Link(inventoryservice.InventoryLinkDeps{ShippedListener: svc})
 
 	return svc
 }

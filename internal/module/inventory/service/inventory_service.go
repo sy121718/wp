@@ -54,25 +54,15 @@ func NewService(db *gorm.DB, project projectcontract.ProjectResolver, cipherSecr
 }
 
 // InventoryLinkDeps 是库存模块的晚接依赖。
-// SetInTransitReader 登记采购在途只读端口（阶段 C 由组合根注入）。
-func (s *Service) SetInTransitReader(r inventorycontract.InTransitReader) {
-	if r != nil {
-		s.inTransit = r
-	}
-}
-
-// SetShippedListener 注入订单域的发包回执端口（阶段 E 由组合根接线）。
-func (s *Service) SetShippedListener(l inventorycontract.OutboundShippedListener) {
-	if l != nil {
-		s.shippedListener = l
-	}
-}
-
 type InventoryLinkDeps struct {
 	VariantWarehouseStocks productcontract.VariantWarehouseStockPort
 
 	// SheetReader 读媒体库表格附件；缺省时 Excel 导入按「文件不可读」处理。
 	SheetReader inventorycontract.SheetReader
+
+	// InTransit 采购在途只读端口；ShippedListener 订单域发包回执端口。
+	InTransit       inventorycontract.InTransitReader
+	ShippedListener inventorycontract.OutboundShippedListener
 }
 
 // Link 接齐库存的晚接端口；由 inventory 模块入口在商品模块就位后调用。
@@ -80,6 +70,12 @@ func (s *Service) Link(d InventoryLinkDeps) {
 	s.refs = d.VariantWarehouseStocks
 	if d.SheetReader != nil {
 		s.sheetReader = d.SheetReader
+	}
+	if d.InTransit != nil {
+		s.inTransit = d.InTransit
+	}
+	if d.ShippedListener != nil {
+		s.shippedListener = d.ShippedListener
 	}
 }
 

@@ -44,6 +44,6 @@ func (s *stubTemplateRefs) ListTemplateReferencesTx(_ context.Context, tx *gorm.
 
 // withRefStub 给测试服务装上引用端口，返回 stub 供断言。
 func withRefStub(svc *contenttemplateservice.Service, stub *stubTemplateRefs) *stubTemplateRefs {
-	svc.SetReferencePort(stub)
+	svc.Link(contenttemplateservice.ContentTemplateLinkDeps{ReferencePort: stub})
 	return stub
 }

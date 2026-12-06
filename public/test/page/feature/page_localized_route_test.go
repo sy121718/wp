@@ -12,7 +12,6 @@ import (
 
 	l10nservice "go_wp/internal/module/l10n/service"
 	pagedto "go_wp/internal/module/page/dto"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	"go_wp/pkg/builder"
 	json "go_wp/pkg/jsonx"
@@ -27,7 +26,7 @@ func localizedRouteEnv(t *testing.T) (db *gorm.DB, svc *pageservice.Service, l10
 	t.Helper()
 	db, pageSvc, projectID := newPageService(t)
 	registry := l10n.NewRegistry()
-	if err := registry.RegisterProvider(pageservice.NewL10nProvider(pagemodel.NewPageModel(db))); err != nil {
+	if err := registry.RegisterProvider(pageservice.NewService(db, nil, nil, nil, nil, nil, nil, nil).L10nProvider()); err != nil {
 		t.Fatalf("注册页面 Provider 失败：%v", err)
 	}
 	rule := publish.NewLangURLRule(true, false, "zh-CN", map[string]string{"zh-CN": "zh", "en-US": "en"})

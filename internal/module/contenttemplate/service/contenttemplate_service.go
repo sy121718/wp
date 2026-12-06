@@ -50,6 +50,7 @@ type DependencyInvalidator interface {
 type ContentTemplateLinkDeps struct {
 	Invalidator     DependencyInvalidator
 	ImpactProviders []contenttemplatecontract.ImpactProvider
+	ReferencePort   contenttemplatecontract.TemplateReferenceTxReader
 }
 
 // Link 接齐内容模板的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -59,6 +60,9 @@ func (s *Service) Link(d ContentTemplateLinkDeps) {
 	}
 	if d.Invalidator != nil {
 		s.invalidator = d.Invalidator
+	}
+	if d.ReferencePort != nil {
+		s.refs = d.ReferencePort
 	}
 	if d.ImpactProviders != nil {
 		providers := make([]contenttemplatecontract.ImpactProvider, 0, len(d.ImpactProviders))

@@ -13,6 +13,7 @@ import (
 	"go_wp/internal/module/inventory/outbound/mediaatt"
 	"go_wp/internal/module/inventory/outbound/orderstock"
 	"go_wp/internal/module/inventory/outbound/purchasestock"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	membershiphttp "go_wp/internal/module/membership/inbound/http"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	"go_wp/internal/module/order/outbound/currencydict"
@@ -109,9 +110,11 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	})
 	// 采购在途流入库存预警：采购实现 inventory 的只读端口，禁止反向 import。
 	w.purchases.Service.SetFX(w.fx.Service)
-	inventories.SetInTransitReader(w.purchases.Service)
-	// 仓库发包回执：库存实现订单域 OutboundShippedListener（反向端口），发包即通知订单推进履约。
-	inventories.SetShippedListener(w.orders.Service)
+	inventories.Link(inventoryservice.InventoryLinkDeps{
+		InTransit: w.purchases.Service,
+		// 仓库发包回执：库存实现订单域 OutboundShippedListener（反向端口），发包即通知订单推进履约。
+		ShippedListener: w.orders.Service,
+	})
 	// 采购可冻结单据（采购单/收货单/账单/付款）注册进更正框架：录错只走白名单更正。
 	purchasehttp.RegisterPurchaseCorrections(w.corrections.Service)
 	w.purchases.Service.SetCorrections(w.corrections.Service)

@@ -15,10 +15,10 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
-	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/web/bulkids"
 )
 
 // deleteBlockedError 是整批删除被拒绝的事实：主消息只取一句
@@ -62,11 +62,6 @@ func deleteReject(requested int, items []facing.BlockedItem) error {
 		key = items[0].ReasonKey
 	}
 	return &deleteBlockedError{key: key, items: items}
-}
-
-// SetReferencePort 注入跨模块引用反查端口；未注入时删除 fail-closed。
-func (s *Service) SetReferencePort(p contenttemplatecontract.TemplateReferenceTxReader) {
-	s.refs = p
 }
 
 var _ contenttemplatecontract.TemplateExistenceTxReader = (*Service)(nil)

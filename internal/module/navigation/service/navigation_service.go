@@ -90,6 +90,8 @@ type NavigationLinkDeps struct {
 	WritePorts NavigationWriteDeps
 	Source     navigationcontract.SourceResolver
 	StaleMenu  navigationcontract.MenuStaleDispatcher
+	// L10nEnqueuer 接主语言内容变更的异步预译端口。
+	L10nEnqueuer l10ncontract.PreTranslateEnqueuer
 }
 
 // Link 接齐导航的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -105,6 +107,9 @@ func (s *Service) Link(d NavigationLinkDeps) {
 		s.menuPages, s.menuInstances = w.Pages, w.Instances
 		s.menuItems, s.menuItemInstances = w.Items, w.ItemInstances
 		s.menuQueue = w.Queue
+	}
+	if d.L10nEnqueuer != nil {
+		s.enqueuer = d.L10nEnqueuer
 	}
 	if d.Source != nil {
 		s.sources = d.Source
@@ -339,13 +344,6 @@ func (s *Service) markMenuStaleInTx(ctx context.Context, tx *gorm.DB, projectID,
 }
 
 // SetL10nEnqueuer 接主语言内容变更的异步预译端口。
-func (s *Service) SetL10nEnqueuer(e l10ncontract.PreTranslateEnqueuer) {
-	if s == nil {
-		return
-	}
-	s.enqueuer = e
-}
-
 // enqueueAutoL10n 交异步预译派发，工程开关与限额在 l10n 服务内判定。
 func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, entityID string) {
 	if s == nil || s.enqueuer == nil || projectID == "" || entityID == "" {
