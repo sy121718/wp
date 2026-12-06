@@ -199,41 +199,37 @@ func menuFormData(c *web.Ctx, h *Handle, row *admindto.MenuDetailResp) (*admindt
 	}, nil
 }
 
-func (h *Handle) MenusCreate(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.MenuFormReq](c)
-	if !ok {
-		return
+func (h *Handle) MenusCreate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.MenuFormReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if err := h.menu.MenuCreate(c.Request().Context(), &admindto.MenuCreateReq{
 		PermissionCodes: req.PermissionCodes, Title: req.Title,
 		ParentID: req.ParentID, Type: req.Type, Path: req.Path,
 		Icon: req.Icon, Status: req.Status, SortOrder: req.SortOrder, Remark: req.Remark,
 	}); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
 // MenusUpdate 只绑定页面可编辑字段，未编辑字段保持原值。
-func (h *Handle) MenusUpdate(c *web.Ctx) {
+func (h *Handle) MenusUpdate(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, ok := adminWrite.BindForm[admindto.MenuFormReq](c)
-	if !ok {
-		return
+	req, err := binding.Form[admindto.MenuFormReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if req.ID == 0 {
-		view.FailScene(c, "admin.write", adminenums.BadRequest())
-		return
+		return nil, adminenums.BadRequest()
 	}
 	row, err := h.menu.MenuDetail(c.Request().Context(), &admindto.MenuDetailReq{ID: req.ID})
 	if err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
 	if row == nil || row.ID != req.ID {
-		view.FailScene(c, "admin.write", adminenums.Err(adminenums.ErrMenuNotFound))
-		return
+		return nil, adminenums.Err(adminenums.ErrMenuNotFound)
 	}
 	if err := h.menu.MenuUpdate(c.Request().Context(), &admindto.MenuUpdateReq{
 		ID: req.ID, Title: req.Title, ParentID: req.ParentID,
@@ -243,53 +239,47 @@ func (h *Handle) MenusUpdate(c *web.Ctx) {
 		TitleKey: row.TitleKey, ExternalURL: row.ExternalURL,
 		IsHidden: row.IsHidden, IsPublic: row.IsPublic,
 	}); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) MenusDelete(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.MenuDeleteReq](c)
-	if !ok {
-		return
+func (h *Handle) MenusDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.MenuDeleteReq](c)
+	if err != nil {
+		return nil, err
 	}
 	ids := req.IDList()
 	if rejectBulkDeleteOverLimit(c, ids) {
-		return
+		return nil, nil
 	}
 	if len(ids) == 0 {
-		view.FailScene(c, "admin.write", adminenums.BadRequest())
-		return
+		return nil, adminenums.BadRequest()
 	}
 	id := ids[0]
 	nodes, err := h.menu.MenuTree(c.Request().Context(), &admindto.MenuTreeReq{})
 	if err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
 	if !adminMenuTreeHas(nodes, id) {
-		view.FailScene(c, "admin.write", adminenums.Err(adminenums.ErrMenuNotFound))
-		return
+		return nil, adminenums.Err(adminenums.ErrMenuNotFound)
 	}
 	if err := h.menu.MenuDelete(c.Request().Context(), req); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	response.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) MenusBulkDelete(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.MenuDeleteReq](c)
-	if !ok {
-		return
+func (h *Handle) MenusBulkDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.MenuDeleteReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if rejectBulkDeleteOverLimit(c, req.IDList()) {
-		return
+		return nil, nil
 	}
 	if err := h.menu.MenuDelete(c.Request().Context(), req); err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c)
+	return web.Success(), nil
 }

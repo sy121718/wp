@@ -212,73 +212,67 @@ func (h *Handle) RolesEditPage(c *web.Ctx) {
 	})
 }
 
-func (h *Handle) RolesCreate(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.RoleFormReq](c)
-	if !ok {
-		return
+func (h *Handle) RolesCreate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.RoleFormReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if strings.TrimSpace(req.RoleCode) == "" {
-		view.FailScene(c, "admin.write", adminenums.BadRequest())
-		return
+		return nil, adminenums.BadRequest()
 	}
 	status := req.Status
 	if err := h.role.RoleCreate(c.Request().Context(), &admindto.RoleCreateReq{
 		RoleCode: req.RoleCode, RoleName: req.RoleName, Status: &status,
 		SortOrder: req.SortOrder, Remark: req.Remark,
 	}); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) RolesUpdate(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.RoleFormReq](c)
-	if !ok {
-		return
+func (h *Handle) RolesUpdate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.RoleFormReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if req.ID == 0 {
-		view.FailScene(c, "admin.write", adminenums.BadRequest())
-		return
+		return nil, adminenums.BadRequest()
 	}
 	if err := h.role.RoleUpdate(c.Request().Context(), &admindto.RoleUpdateReq{
 		ID: req.ID, RoleName: req.RoleName, Status: req.Status,
 		SortOrder: req.SortOrder, Remark: req.Remark,
 	}); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) RolesDelete(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.RoleDeleteReq](c)
-	if !ok {
-		return
+func (h *Handle) RolesDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.RoleDeleteReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if rejectBulkDeleteOverLimit(c, req.IDList()) {
-		return
+		return nil, nil
 	}
 	if err := h.role.RoleDelete(c.Request().Context(), req); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	response.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) RolesBulkDelete(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.RoleDeleteReq](c)
-	if !ok {
-		return
+func (h *Handle) RolesBulkDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.RoleDeleteReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if rejectBulkDeleteOverLimit(c, req.IDList()) {
-		return
+		return nil, nil
 	}
 	if err := h.role.RoleDelete(c.Request().Context(), req); err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c)
+	return web.Success(), nil
 }
 
 func flattenPermissionTree(nodes []admindto.MenuTreeNode, depth int, checked map[uint64]struct{}, out *[]admindto.PermTreeRow) {

@@ -40,21 +40,6 @@ func (c *Ctx) SetWriter(w http.ResponseWriter) {
 	c.w = c.w.replace(w)
 }
 
-// H 把「无返回值、自己写响应」的处理函数包成 Handler。
-//
-// 这是迁移期（T56）唯一需要的适配：存量处理器都是 `func(c *gin.Context)`，
-// 逐个改写成返回 Result 的形态属于另一件事（重写业务出口），不该和「换底座」
-// 混在一起做。H 只负责把这样的函数接进链里，不改变它的写出行为。
-//
-// 写完之后返回 nil 表示「没有额外结果」——dispatch 会因为 c.Written() 为真而
-// 不再渲染，也不会把空响应补成 204。
-func H(fn func(*Ctx)) Handler {
-	return func(c *Ctx) Result {
-		fn(c)
-		return nil
-	}
-}
-
 // WriteHeader 写出状态码（尚未写出时生效，重复调用被忽略）。
 //
 // 注意与 Status() 区分：Status() 是读已写出的状态码，WriteHeader 才是写。

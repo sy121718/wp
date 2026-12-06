@@ -9,7 +9,6 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"net/http"
 )
@@ -168,14 +167,14 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	adminPages.GET("/my/ai-sessions/detail", mw.PageAuthz("/admin/my/ai-sessions"), sessionPage.MySessionDetailPage).Name("admin.ai.myAiSessionsDetail")
 
 	// 我的工具调用：服务端固定当前登录人，不提供全站口径。
-	adminPages.GET("/my/ai-audit", view.HTMLPage, mw.PageAuthz("/admin/my/ai-audit"), auditPage.MyPage).Name("admin.ai.myAiAudit")
+	adminPages.Group("").Page().GET("/my/ai-audit", mw.PageAuthz("/admin/my/ai-audit"), auditPage.MyPage).Name("admin.ai.myAiAudit")
 
 	// 我的访问令牌：只列自己的令牌；撤销登记走 /api/ai/token/revoke，按本人/超管收口。
 	adminPages.GET("/my/ai-tokens", mw.PageAuthz("/admin/my/ai-tokens"), mcpPage.MyPage).Name("admin.ai.myAiTokens")
 
 	// 工具调用审计是独立页：它读的是当前登录人的流水，与会话列表的聚合口径不同。
-	// HTMLPage 是协议声明：这条路由回整页 HTML，失败也必须是 HTML 错误页。
-	adminPages.GET("/ai/audit", view.HTMLPage, mw.PageAuthz("/api/ai/toolcall/list"), auditPage.Page).Name("admin.ai.aiAudit")
+	// `.Page()` 是协议声明：这条路由回整页 HTML，失败也必须是 HTML 错误页。
+	adminPages.Group("").Page().GET("/ai/audit", mw.PageAuthz("/api/ai/toolcall/list"), auditPage.Page).Name("admin.ai.aiAudit")
 
 	// 例外：SSE 是字节流，不是 {code,message,data} 的 JSON 出口，所以留在页面组上；
 	// 它读的仍是 /api/ai/chat 的权限点，并放行默认路由写超时避免长流中断。

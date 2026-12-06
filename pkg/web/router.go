@@ -286,7 +286,7 @@ func Chain(mws []Middleware, h any) []any {
 
 // splitHandlers 把变参拆成中间件、处理器与处理器原始函数名；任何不认识的形状立刻 panic。
 //
-// 第三个返回值必须在包装成 H(...) / wrapResult(...) 之前取：包装闭包是同一个函数，
+// 第三个返回值必须在包装成 handlerFunc(...) / wrapResult(...) 之前取：包装闭包是同一个函数，
 // 名字里没有源码方法身份，静态对账工具就无法把路由映射回真实处理器。
 func (r *Router) splitHandlers(path string, args []any) ([]Middleware, Handler, string) {
 	if len(args) == 0 {
@@ -321,7 +321,7 @@ func (r *Router) splitHandlers(path string, args []any) ([]Middleware, Handler, 
 	if len(args) == 1 {
 		if mw, ok := last.(Middleware); ok {
 			fn := mw
-			return nil, H(func(c *Ctx) { fn(c) }), funcName(fn)
+			return nil, handlerFunc(fn), funcName(fn)
 		}
 	}
 	switch v := last.(type) {
@@ -333,9 +333,9 @@ func (r *Router) splitHandlers(path string, args []any) ([]Middleware, Handler, 
 		handler, name = v, funcName(v)
 	case Middleware:
 		// gin 的 HandlerFunc 既是中间件也是处理器：注册末尾的中间件形状按处理器执行。
-		handler, name = H(func(c *Ctx) { v(c) }), funcName(v)
+		handler, name = handlerFunc(v), funcName(v)
 	case func(*Ctx):
-		handler, name = H(v), funcName(v)
+		handler, name = handlerFunc(v), funcName(v)
 	case func(*Ctx) Result:
 		handler, name = Handler(v), funcName(v)
 	default:

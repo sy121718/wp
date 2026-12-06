@@ -48,17 +48,25 @@ func (h *paymentHandle) pageData(ctx context.Context, q *paymentdto.AdminQuery, 
 	return h.service.Admin(ctx, q, projects, kind)
 }
 
-var paymentWrite = view.OnScene("payment")
-
-func (h *paymentHandle) Save(c *web.Ctx) {
-	paymentWrite.RunFormErr[paymentdto.ChannelWriteReq](c, func(ctx context.Context, in *paymentdto.ChannelWriteReq) error {
-		in.OperatorID, in.OperatorName = strconv.FormatUint(builtin.CurrentUserID(c), 10), builtin.OperatorName(c)
-		return h.service.SaveChannel(ctx, in)
-	}, view.Success)
+func (h *paymentHandle) Save(c *web.Ctx) (web.Result, error) {
+	in, err := binding.Form[paymentdto.ChannelWriteReq](c)
+	if err != nil {
+		return nil, err
+	}
+	in.OperatorID, in.OperatorName = strconv.FormatUint(builtin.CurrentUserID(c), 10), builtin.OperatorName(c)
+	if err := h.service.SaveChannel(c.Request().Context(), in); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
-func (h *paymentHandle) Test(c *web.Ctx) {
-	paymentWrite.RunFormErr[paymentdto.ChannelTestReq](c, func(ctx context.Context, r *paymentdto.ChannelTestReq) error {
-		return h.service.TestConnection(ctx, r.ProjectID, r.Code)
-	}, view.Success)
+func (h *paymentHandle) Test(c *web.Ctx) (web.Result, error) {
+	r, err := binding.Form[paymentdto.ChannelTestReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.service.TestConnection(c.Request().Context(), r.ProjectID, r.Code); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }

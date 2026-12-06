@@ -39,7 +39,7 @@ func (h *Handle) AdminList(c *web.Ctx) {
 // Review 接收标准表单，成功后由 Jet 返回完整结果句。
 //
 // 绑定走 binding.ParseForm（只读 body）；失败进入本端点声明的 HTML 失败片段，
-// 不写 JSON —— 路由声明的是 HTMLFragment。
+// 不写 JSON —— 路由声明的是 `.Fragment()`。
 func (h *Handle) Review(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[commentdto.ReviewReq](c)

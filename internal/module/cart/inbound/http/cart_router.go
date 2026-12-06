@@ -15,7 +15,6 @@ import (
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	"go_wp/pkg/view"
 
 	"go_wp/pkg/web"
 )
@@ -74,8 +73,8 @@ func (m *CartModule) Setup() {
 	g := p.Router.Group("/api/site/cart", m.Deps.PublicMiddleware...)
 	h := NewCartPublicHandle(m.Service)
 	const requestsPerMinute = 90
-	g.GET("", mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)
-	ui := g.Group("/ui", view.HTMLFragment)
+	g.Group("").Fragment().GET("", mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)
+	ui := g.Group("/ui")
 	// 同一操作的两种响应共用原有每 IP 限额，不因增加界面路径而另开桶。
 	post := func(path string, handler any) {
 		limit := mw.OperationRateLimitMiddleware(requestsPerMinute, time.Minute)

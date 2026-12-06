@@ -189,65 +189,59 @@ func permUpdateReqOf(req *admindto.PermFormReq) *admindto.PermUpdateReq {
 	}
 }
 
-func (h *Handle) PermissionsCreate(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.PermFormReq](c)
-	if !ok {
-		return
+func (h *Handle) PermissionsCreate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.PermFormReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := h.perm.PermCreate(c.Request().Context(), permCreateReqOf(req)); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
 // PermissionsUpdate 原生绑定完整编辑表单，结果由 Jet 输出。
-func (h *Handle) PermissionsUpdate(c *web.Ctx) {
+func (h *Handle) PermissionsUpdate(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, ok := adminWrite.BindForm[admindto.PermFormReq](c)
-	if !ok {
-		return
+	req, err := binding.Form[admindto.PermFormReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if req.ID == 0 {
-		view.FailScene(c, "admin.write", adminenums.BadRequest())
-		return
+		return nil, adminenums.BadRequest()
 	}
 	if _, err := h.perm.PermUpdate(c.Request().Context(), permUpdateReqOf(req)); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) PermissionsDelete(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.PermDeleteReq](c)
-	if !ok {
-		return
+func (h *Handle) PermissionsDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.PermDeleteReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if rejectBulkDeleteOverLimit(c, req.IDList()) {
-		return
+		return nil, nil
 	}
 	if _, err := h.perm.PermDelete(c.Request().Context(), req); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	response.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) PermissionsBulkDelete(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.PermDeleteReq](c)
-	if !ok {
-		return
+func (h *Handle) PermissionsBulkDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.PermDeleteReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if rejectBulkDeleteOverLimit(c, req.IDList()) {
-		return
+		return nil, nil
 	}
-	res, err := h.perm.PermDelete(c.Request().Context(), req)
-	if err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+	if _, err := h.perm.PermDelete(c.Request().Context(), req); err != nil {
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.Success(), nil
 }
 
 // buildPermChoices 把权限点按模块分组，并标出这一行已勾选的那些。

@@ -10,7 +10,6 @@ import (
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	"go_wp/pkg/view"
 )
 
 // SkillDeps 是技能模块依赖。
@@ -46,8 +45,6 @@ func (m *SkillModule) Setup() {
 	}
 	h := NewSkillHandle(m.Service)
 	p.AdminPages.GET("/ai/skills", mw.PageAuthz("/admin/ai/skills"), h.Page)
-	p.AdminPages.POST("/ai/skills/toggle", view.HTMLFragment,
-		builtin.CasbinMiddlewareForPath("/admin/ai/skills/toggle"), h.Toggle)
-	p.AdminPages.POST("/ai/skills/run", view.HTMLFragment,
-		builtin.CasbinMiddlewareForPath("/admin/ai/skills/run"), h.Run)
+	p.AdminPages.Group("").Fragment().POST("/ai/skills/toggle", builtin.CasbinMiddlewareForPath("/admin/ai/skills/toggle"), h.Toggle)
+	p.AdminPages.Group("").Fragment().POST("/ai/skills/run", builtin.CasbinMiddlewareForPath("/admin/ai/skills/run"), h.Run)
 }

@@ -195,20 +195,19 @@ func (h *Handle) DatarulesNewPage(c *web.Ctx) {
 	})
 }
 
-func (h *Handle) DatarulesCreate(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.RuleFormReq](c)
-	if !ok {
-		return
+func (h *Handle) DatarulesCreate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.RuleFormReq](c)
+	if err != nil {
+		return nil, err
 	}
 	// 新建表单不带数据域配置：配置从空结构开始，由编辑页补齐。
 	if err := h.rule.RuleCreate(c.Request().Context(), &admindto.RuleCreateReq{
 		RuleName: req.RuleName, Domain: req.Domain, Config: admindto.RuleConfigDTO{},
 		Status: req.Status, Remark: req.Remark,
 	}); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
 func (h *Handle) DatarulesEditPage(c *web.Ctx) {
@@ -253,14 +252,13 @@ func (h *Handle) DatarulesEditPage(c *web.Ctx) {
 	})
 }
 
-func (h *Handle) DatarulesUpdate(c *web.Ctx) {
-	form, ok := adminWrite.BindForm[admindto.RuleFormReq](c)
-	if !ok {
-		return
+func (h *Handle) DatarulesUpdate(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[admindto.RuleFormReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if form.ID == 0 {
-		view.FailScene(c, "admin.datarule", adminenums.BadRequest())
-		return
+		return nil, adminenums.BadRequest()
 	}
 	req := &admindto.RuleUpdateReq{
 		ID: form.ID, RuleName: form.RuleName, Domain: form.Domain,
@@ -271,15 +269,13 @@ func (h *Handle) DatarulesUpdate(c *web.Ctx) {
 	}
 	config, cerr := h.dataruleConfigFor(c, req)
 	if cerr != nil {
-		view.FailScene(c, "admin.datarule", cerr)
-		return
+		return nil, cerr
 	}
 	req.Config = config
 	if err := h.rule.RuleUpdate(c.Request().Context(), req); err != nil {
-		view.FailScene(c, "admin.datarule", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
 // dataruleConfigFor 决定本次提交用哪份配置：
@@ -302,34 +298,32 @@ func (h *Handle) dataruleConfigFor(c *web.Ctx, req *admindto.RuleUpdateReq) (adm
 	return detail.Config, nil
 }
 
-func (h *Handle) DatarulesDelete(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.RuleDeleteReq](c)
-	if !ok {
-		return
+func (h *Handle) DatarulesDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.RuleDeleteReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if rejectBulkDeleteOverLimit(c, req.IDList()) {
-		return
+		return nil, nil
 	}
 	if err := h.rule.RuleDelete(c.Request().Context(), req); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	response.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) DatarulesBulkDelete(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.RuleDeleteReq](c)
-	if !ok {
-		return
+func (h *Handle) DatarulesBulkDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.RuleDeleteReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if rejectBulkDeleteOverLimit(c, req.IDList()) {
-		return
+		return nil, nil
 	}
 	if err := h.rule.RuleDelete(c.Request().Context(), req); err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c)
+	return web.Success(), nil
 }
 
 // dataruleConfigFromFields 把条件编辑器的**静态平行数组**还原成条件组。

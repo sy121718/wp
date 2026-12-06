@@ -19,19 +19,6 @@ const (
 	ctxFailureWritten = "view.failure.written"
 )
 
-// HTMLPage 在路由注册处声明完整 HTML 页面，不根据请求头切换协议。
-func HTMLPage(c *web.Ctx) { c.Next() }
-
-// HTMLFragment 在路由注册处声明局部 HTML，失败响应不携带整页壳。
-func HTMLFragment(c *web.Ctx) { c.Next() }
-
-func init() {
-	// 协议在注册期由 web 换成常量，请求期只看 c.Protocol：
-	// 不依赖运行时函数名，也不会被中间件包装闭包改掉。
-	web.MarkProtocol(HTMLPage, web.ProtocolHTMLPage)
-	web.MarkProtocol(HTMLFragment, web.ProtocolHTMLFragment)
-}
-
 // FailureMiddleware 必须装在可能提前拒绝的中间件之前。
 // Gin 匹配路由后才执行中间件，HandlerNames 包含尚未执行的完整处理链，
 // 从端点向外找，最近的显式声明覆盖父组默认，不依赖路径或客户端协商。

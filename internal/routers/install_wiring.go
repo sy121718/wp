@@ -58,7 +58,6 @@ import (
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/captcha"
 	"go_wp/pkg/platform"
-	"go_wp/pkg/view"
 )
 
 // moduleWiring 仅在 installModules 期间临时持有各模块句柄与共享适配器，装配完成后即丢弃。
@@ -126,9 +125,8 @@ func (a *assembly) attachAdminGroups(w *moduleWiring) {
 	admins := w.admin.Service
 	p := w.platform
 	p.AdminPages = a.router.Group("/admin",
-		view.HTMLPage,
 		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
-		adminctx.PermContextMiddleware(admins))
+		adminctx.PermContextMiddleware(admins)).Page()
 	p.WorkbenchPages = a.router.Group("",
 		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 		adminctx.PermContextMiddleware(admins))

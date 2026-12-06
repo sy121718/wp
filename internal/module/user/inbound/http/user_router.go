@@ -65,7 +65,7 @@ func setupSiteUserRoutes(engine *web.Router, h *Handle) {
 	}
 	api := engine.Group("/api/site/user", attachUserSession(h.svc), VisitorCSRFMiddleware())
 	api.Fragment().GET("/session", h.SiteSession)
-	ui := api.Group("/ui")
+	ui := api.Group("/ui").Fragment()
 	own := api.Group("", requireSiteUser())
 	ownUI := ui.Group("", requireSiteUser())
 	own.GET("/account", h.SiteAccount)

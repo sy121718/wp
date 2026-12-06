@@ -232,61 +232,56 @@ func (h *Handle) AdministratorsEditPage(c *web.Ctx) {
 	})
 }
 
-func (h *Handle) AdministratorsCreate(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.AdminCreateReq](c)
-	if !ok {
-		return
+func (h *Handle) AdministratorsCreate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.AdminCreateReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := h.admin.AdminCreate(c.Request().Context(), req); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) AdministratorsUpdate(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.AdminEditReq](c)
-	if !ok {
-		return
+func (h *Handle) AdministratorsUpdate(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.AdminEditReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := h.admin.AdminEdit(c.Request().Context(), req); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	view.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) AdministratorsDelete(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.AdminDeleteReq](c)
-	if !ok {
-		return
+func (h *Handle) AdministratorsDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.AdminDeleteReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if rejectBulkDeleteOverLimit(c, req.IDList()) {
-		return
+		return nil, nil
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	if _, err := h.admin.AdminDelete(c.Request().Context(), req); err != nil {
-		view.FailScene(c, "admin.write", err)
-		return
+		return nil, err
 	}
-	response.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) AdministratorsBulkDelete(c *web.Ctx) {
-	req, ok := adminWrite.BindForm[admindto.AdminDeleteReq](c)
-	if !ok {
-		return
+func (h *Handle) AdministratorsBulkDelete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[admindto.AdminDeleteReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if rejectBulkDeleteOverLimit(c, req.IDList()) {
-		return
+		return nil, nil
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
-	res, err := h.admin.AdminDelete(c.Request().Context(), req)
-	if err != nil {
-		view.FailScene(c, adminErrScene, err)
-		return
+	if _, err := h.admin.AdminDelete(c.Request().Context(), req); err != nil {
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.Success(), nil
 }
 
 // AdministratorRolesDrawer 返回管理员角色分配的 Jet 表单。

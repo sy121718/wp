@@ -67,7 +67,10 @@ type InventoryLinkDeps struct {
 
 // Link 接齐库存的晚接端口；由 inventory 模块入口在商品模块就位后调用。
 func (s *Service) Link(d InventoryLinkDeps) {
-	s.refs = d.VariantWarehouseStocks
+	// nil 不覆盖：晚接是逐端口补齐，漏传某个端口不能把已接好的依赖清空。
+	if d.VariantWarehouseStocks != nil {
+		s.refs = d.VariantWarehouseStocks
+	}
 	if d.SheetReader != nil {
 		s.sheetReader = d.SheetReader
 	}

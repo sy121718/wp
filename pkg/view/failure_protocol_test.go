@@ -15,12 +15,10 @@ import (
 func TestFailureProtocolAvailableBeforeRouteMiddleware(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
-		parent   web.Middleware
-		marker   web.Middleware
 		fragment bool
 	}{
-		{"page", HTMLFragment, HTMLPage, false},
-		{"fragment", HTMLPage, HTMLFragment, true},
+		{"page", false},
+		{"fragment", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			engine := web.New(nil)
@@ -36,7 +34,13 @@ func TestFailureProtocolAvailableBeforeRouteMiddleware(t *testing.T) {
 				FailStatus(c, http.StatusForbidden, "early", facing.New("sysErrNoPerm"))
 				c.Abort()
 			})
-			engine.Group("/arbitrary", tc.parent).POST("/:id", tc.marker, func(c *web.Ctx) { t.Fatal("拒绝后不得执行处理器") })
+			group := engine.Group("/arbitrary")
+			if tc.fragment {
+				group = group.Fragment()
+			} else {
+				group = group.Page()
+			}
+			group.POST("/:id", func(c *web.Ctx) { t.Fatal("拒绝后不得执行处理器") })
 			for _, accept := range []string{"application/json", "text/html"} {
 				req := httptest.NewRequest(http.MethodPost, "/arbitrary/123", nil)
 				req.Header.Set("Accept", accept)
@@ -76,7 +80,7 @@ func TestFailureWriterIsRequestLocalAndWritesOnce(t *testing.T) {
 		engine.Use(FailureMiddleware(func(c *web.Ctx, status int, scene string, err error) {
 			c.String(status, "%s", body)
 		}))
-		engine.GET("/", HTMLFragment, func(c *web.Ctx) {
+		engine.Group("").Fragment().GET("/", func(c *web.Ctx) {
 			FailScene(c, "test", facing.New("sysErrBadParam"))
 			FailScene(c, "test", errors.New("second"))
 		})

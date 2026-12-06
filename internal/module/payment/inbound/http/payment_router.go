@@ -10,7 +10,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -41,7 +40,7 @@ func (m *PaymentModule) Setup() {
 	g := p.Router.Group("/api/site")
 	g.GET("/checkout/payment-methods", limit, h.Methods)
 	g.POST("/payments/webhook/:projectId/:channelCode", limit, h.Webhook)
-	g.GET("/payments/return/:projectId/:channelCode", limit, view.HTMLPage, h.Return)
+	g.Group("").Page().GET("/payments/return/:projectId/:channelCode", limit, h.Return)
 	g.POST("/payments/external/report", limit, h.Report)
 	if p.AdminPages != nil {
 		setupAdmin(p.AdminPages, h)
@@ -50,9 +49,9 @@ func (m *PaymentModule) Setup() {
 
 func setupAdmin(group *web.Router, h *paymentHandle) {
 	group.GET("/payments/settings", mw.PageAuthz("/admin/payments/settings"), h.page("settings"))
-	group.GET("/payments/settings/form", mw.PageAuthz("/admin/payments/settings"), view.HTMLFragment, h.page("form"))
+	group.Group("").Fragment().GET("/payments/settings/form", mw.PageAuthz("/admin/payments/settings"), h.page("form"))
 	group.GET("/payments/transactions", mw.PageAuthz("/admin/payments/transactions"), h.page("transactions"))
 	group.GET("/payments/webhooks", mw.PageAuthz("/admin/payments/webhooks"), h.page("webhooks"))
-	group.POST("/payments/settings/save", builtin.CasbinMiddlewareForPath("/admin/payments/settings/save"), view.HTMLFragment, h.Save)
-	group.POST("/payments/settings/test", builtin.CasbinMiddlewareForPath("/admin/payments/settings/test"), view.HTMLFragment, h.Test)
+	group.Group("").Fragment().POST("/payments/settings/save", builtin.CasbinMiddlewareForPath("/admin/payments/settings/save"), h.Save)
+	group.Group("").Fragment().POST("/payments/settings/test", builtin.CasbinMiddlewareForPath("/admin/payments/settings/test"), h.Test)
 }

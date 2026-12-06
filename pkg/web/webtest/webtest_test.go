@@ -50,13 +50,14 @@ func TestStandaloneContext(t *testing.T) {
 // POST 便捷入口会带上 Content-Type，便于测表单与 JSON 两类绑定。
 func TestPostSetsContentType(t *testing.T) {
 	r, _ := NewRouter()
-	r.POST("/f", web.H(func(c *web.Ctx) {
+	r.POST("/f", func(c *web.Ctx) web.Result {
 		if c.GetHeader("Content-Type") != "application/x-www-form-urlencoded" {
 			c.String(http.StatusBadRequest, "缺 Content-Type")
-			return
+			return nil
 		}
 		c.String(http.StatusOK, "ok")
-	}))
+		return nil
+	})
 
 	rec := POST(r, "/f", "application/x-www-form-urlencoded", "a=1")
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "ok") {

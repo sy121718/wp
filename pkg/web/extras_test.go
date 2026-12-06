@@ -172,7 +172,7 @@ func TestSSEWritesFramesAndFlushes(t *testing.T) {
 // H 适配存量处理器：它自己写响应，dispatch 不再补渲染，也不改写成 204。
 func TestHAdapterKeepsHandlerOwnWrites(t *testing.T) {
 	r := New(nil)
-	r.GET("/legacy", H(func(c *Ctx) {
+	r.GET("/legacy", handlerFunc(func(c *Ctx) {
 		c.JSON(http.StatusCreated, map[string]string{"id": "p1"})
 	}))
 
@@ -189,9 +189,9 @@ func TestHAdapterKeepsHandlerOwnWrites(t *testing.T) {
 // gin 风格的写出方法：String/Bytes/WriteHeader 各写各的，重复写出被忽略。
 func TestCtxWriterCompat(t *testing.T) {
 	r := New(nil)
-	r.GET("/text", H(func(c *Ctx) { c.String(http.StatusOK, "纯文本") }))
-	r.GET("/bytes", H(func(c *Ctx) { c.Bytes(http.StatusOK, "application/pdf", []byte("%PDF")) }))
-	r.GET("/twice", H(func(c *Ctx) {
+	r.GET("/text", handlerFunc(func(c *Ctx) { c.String(http.StatusOK, "纯文本") }))
+	r.GET("/bytes", handlerFunc(func(c *Ctx) { c.Bytes(http.StatusOK, "application/pdf", []byte("%PDF")) }))
+	r.GET("/twice", handlerFunc(func(c *Ctx) {
 		c.WriteHeader(http.StatusAccepted)
 		c.WriteHeader(http.StatusTeapot) // 重复写出必须忽略
 		c.String(http.StatusInternalServerError, "不该出现")

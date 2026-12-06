@@ -10,7 +10,6 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/realtime"
-	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -62,10 +61,10 @@ func (m *Module) Setup() {
 	)
 	api.GET("/list", h.TranslationsListJSON)
 	api.GET("/export", h.TranslationsExport)
-	api.POST("/save", view.HTMLFragment, h.TranslationsWrite)
-	api.POST("/import", view.HTMLFragment, h.TranslationsImport)
-	api.POST("/ai", view.HTMLFragment, h.TranslationsAI)
-	api.POST("/settings", view.HTMLFragment, h.TranslationsSettings)
+	api.Group("").Fragment().POST("/save", h.TranslationsWrite)
+	api.Group("").Fragment().POST("/import", h.TranslationsImport)
+	api.Group("").Fragment().POST("/ai", h.TranslationsAI)
+	api.Group("").Fragment().POST("/settings", h.TranslationsSettings)
 
 	// AI 预译进度：读口径与 translations/list 一致（l10n:view），复用既有鉴权对象，
 	// 不新增权限码；SSE 是长连接，显式免除路由写超时。
@@ -76,7 +75,7 @@ func (m *Module) Setup() {
 		builtin.CasbinMiddlewareForPath("/api/translations/list"),
 	)
 	ph := newProgressHandle(m.deps.Service, m.deps.ResolveProject, m.deps.Hub)
-	progress.GET("/ai/progress", view.HTMLFragment, ph.AIProgressPanel)
+	progress.Group("").Fragment().GET("/ai/progress", ph.AIProgressPanel)
 	progress.HandleWithProtocol(http.MethodGet, "/ai/progress/stream", web.ProtocolStream,
 		mw.NoWriteTimeout, ph.AIProgressStream)
 
