@@ -11,7 +11,6 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -27,20 +26,20 @@ func setupMembershipRoutes(api *web.Router, adminPages *web.Router,
 
 	g := api.Group("/membership")
 
-	g.GET("/tier/list", handle.ListTiers)
-	g.GET("/tier/get", handle.GetTier)
-	g.POST("/tier/create", pageview.HTMLFragment, handle.CreateTier)
-	g.POST("/tier/update", pageview.HTMLFragment, handle.UpdateTier)
-	g.POST("/tier/delete", pageview.HTMLFragment, handle.DeleteTier)
-	g.POST("/entitlement/save", pageview.HTMLFragment, handle.SaveEntitlements)
+	g.JSON().GET("/tier/list", handle.ListTiers)
+	g.JSON().GET("/tier/get", handle.GetTier)
+	g.Fragment().POST("/tier/create", handle.CreateTier)
+	g.Fragment().POST("/tier/update", handle.UpdateTier)
+	g.Fragment().POST("/tier/delete", handle.DeleteTier)
+	g.Fragment().POST("/entitlement/save", handle.SaveEntitlements)
 
-	g.GET("/assign/list", handle.ListAssignments)
-	g.POST("/assign/set", pageview.HTMLFragment, handle.AssignSet)
-	g.POST("/assign/unlock", pageview.HTMLFragment, handle.AssignUnlock)
+	g.JSON().GET("/assign/list", handle.ListAssignments)
+	g.Fragment().POST("/assign/set", handle.AssignSet)
+	g.Fragment().POST("/assign/unlock", handle.AssignUnlock)
 
-	g.GET("/resolve", handle.Resolve)
+	g.JSON().GET("/resolve", handle.Resolve)
 
-	g.POST("/recalc", pageview.HTMLFragment, handle.Recalc)
+	g.Fragment().POST("/recalc", handle.Recalc)
 
 	setupMembershipPages(adminPages, member, projects)
 }
@@ -52,23 +51,23 @@ func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipSe
 		return
 	}
 	pageHandle := NewMembershipPageHandle(svc, projects)
-	pages.GET("/membership",
+	pages.Page().GET("/membership",
 		mw.PageAuthz("/api/membership/tier/list"),
 		pageHandle.MembershipPage).Name("admin.membership.index")
 
-	pages.GET("/membership/tiers/new",
+	pages.Page().GET("/membership/tiers/new",
 		mw.PageAuthzAs("/api/membership/tier/create", "POST"),
 		pageHandle.MembershipTierNewPage).Name("admin.membership.tiersNew")
 
-	pages.POST("/membership/tiers/create",
+	pages.Fragment().POST("/membership/tiers/create",
 		builtin.CasbinMiddlewareForPath("/api/membership/tier/create"),
-		pageview.HTMLFragment, pageHandle.MembershipTierCreatePage).Name("admin.membership.tiersCreate")
+		pageHandle.MembershipTierCreatePage).Name("admin.membership.tiersCreate")
 
-	pages.GET("/membership/tiers/edit",
+	pages.Page().GET("/membership/tiers/edit",
 		mw.PageAuthzAs("/api/membership/tier/update", "POST"),
 		pageHandle.MembershipTierEditPage).Name("admin.membership.tiersEdit")
 
-	pages.GET("/membership/assignments",
+	pages.Page().GET("/membership/assignments",
 		mw.PageAuthz("/api/membership/assign/list"),
 		pageHandle.MembershipAssignmentsPage).Name("admin.membership.assignments")
 

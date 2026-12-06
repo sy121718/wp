@@ -13,7 +13,6 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/modulekit"
 	"go_wp/pkg/platform"
-	pageview "go_wp/pkg/view"
 )
 
 // FxDeps 是 fx 模块装配依赖。
@@ -55,12 +54,12 @@ func (m *FxModule) Setup() {
 	m.Service.Link(fxservice.FxLinkDeps{PageProjects: m.projects})
 	h := NewFxSettingsHandle(m.Service)
 	p.AdminPages.GET("/system/fx", mw.PageAuthz("/api/fx/settings/get"), h.FxSettingsPage)
-	p.AdminPages.GET("/system/fx/rate-form",
+	p.AdminPages.Fragment().GET("/system/fx/rate-form",
 		builtin.CasbinMiddlewareForPathAs("/api/fx/rate/add", http.MethodPost),
-		pageview.HTMLFragment, h.FxRateForm)
-	p.AdminPages.POST("/system/fx/settings", builtin.CasbinMiddlewareForPath("/api/fx/settings/save"), pageview.HTMLFragment, h.SaveSettings)
-	p.AdminPages.POST("/system/fx/rate", builtin.CasbinMiddlewareForPath("/api/fx/rate/add"), pageview.HTMLFragment, h.AddRate)
-	p.AdminPages.POST("/system/fx/pending", builtin.CasbinMiddlewareForPath("/api/fx/pending/resolve"), pageview.HTMLFragment, h.ResolvePending)
+		h.FxRateForm)
+	p.AdminPages.Fragment().POST("/system/fx/settings", builtin.CasbinMiddlewareForPath("/api/fx/settings/save"), h.SaveSettings)
+	p.AdminPages.Fragment().POST("/system/fx/rate", builtin.CasbinMiddlewareForPath("/api/fx/rate/add"), h.AddRate)
+	p.AdminPages.Fragment().POST("/system/fx/pending", builtin.CasbinMiddlewareForPath("/api/fx/pending/resolve"), h.ResolvePending)
 }
 
 // Tasks 交出汇率同步后台循环。

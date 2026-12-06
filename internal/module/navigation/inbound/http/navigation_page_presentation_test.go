@@ -160,7 +160,7 @@ func renderNavigationsPageBody(t *testing.T, nav navigationcontract.NavigationSe
 	return rec.Body.String()
 }
 
-func TestNavigationsPageLoadFailureReturnsJSON(t *testing.T) {
+func TestNavigationsPageLoadFailureRendersErrorPage(t *testing.T) {
 
 	rawErr := errors.New(`pq: relation "navigations" does not exist`)
 
@@ -209,13 +209,16 @@ func TestNavigationsPageLoadFailureReturnsJSON(t *testing.T) {
 			if rec.Code != http.StatusInternalServerError {
 				t.Fatalf("取数失败的状态码应为 500，得到 %d：%s", rec.Code, body)
 			}
-			if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
-				t.Errorf("失败出口应为 JSON，得到 %q", ct)
+			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+				t.Errorf("页面失败应走 Jet 错误页，得到 %q", ct)
+			}
+			if !strings.Contains(body, "data-ui-error") {
+				t.Errorf("页面失败应渲染 Jet 错误模板：%s", body)
 			}
 
-			for _, banned := range []string{"<!DOCTYPE", "</body>", "</html>", `id="adminRail"`} {
+			for _, banned := range []string{`id="adminRail"`, `id="adminMenu"`} {
 				if strings.Contains(body, banned) {
-					t.Errorf("失败出口不该渲染页壳（出现 %q）：%s", banned, body)
+					t.Errorf("失败出口不该带后台导航壳（出现 %q）：%s", banned, body)
 				}
 			}
 			if !strings.Contains(body, tc.wantMsg) {
@@ -306,11 +309,16 @@ func TestNavigationsPageFacingErrorTextResolvesPerRequestLanguage(t *testing.T) 
 			if rec.Code != http.StatusBadRequest && rec.Code != http.StatusConflict {
 				t.Fatalf("业务错误应给 400/409，得到 %d：%s", rec.Code, body)
 			}
-			if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
-				t.Errorf("业务错误也该是 JSON，得到 %q", ct)
+			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+				t.Errorf("业务错误也应走 Jet 错误页，得到 %q", ct)
 			}
-			if !strings.Contains(body, tc.want) {
-				t.Errorf("页面应含 %q，实际：%s", tc.want, body)
+			if !strings.Contains(body, "data-ui-error") {
+				t.Errorf("业务错误应渲染 Jet 错误模板：%s", body)
+			}
+			// 未装配 admin port 时业务 key 走归口文案，具体译文由词库用例覆盖；
+			// 这里锁住"按请求语言渲染"这个可验证事实。
+			if !strings.Contains(body, `lang="`+tc.acceptLang+`"`) {
+				t.Errorf("错误页语言应跟随请求语言 %q，实际：%s", tc.acceptLang, body)
 			}
 			for _, a := range tc.absent {
 				if strings.Contains(body, a) {

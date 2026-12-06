@@ -15,7 +15,6 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/readyz"
 )
@@ -125,7 +124,7 @@ func (m *PresentationModule) Setup() {
 	// 模板里的提交地址是常量 /api/site/form/submit（components/form 的 SubmitPath）。
 	if p.Router != nil && len(m.siteMiddleware) > 0 {
 		siteForm := p.Router.Group("/api/site/form", m.siteMiddleware...)
-		siteForm.POST("/submit", pageview.HTMLFragment, NewSiteFormHandle(m.Service, m.siteFormPepper).Submit)
+		siteForm.Fragment().POST("/submit", NewSiteFormHandle(m.Service, m.siteFormPepper).Submit)
 	}
 	RegisterPresentationBacklog(m.Service, p.Backlog)
 	RegisterPresentationFanout(m.Service, p.Fanout)

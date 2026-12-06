@@ -41,9 +41,9 @@ func (m *CorrectionModule) Setup() {
 		return
 	}
 	h := &correctionHandle{svc: m.Service}
-	p.AdminPages.POST("/corrections/apply",
+	p.AdminPages.Fragment().POST("/corrections/apply",
 		builtin.CasbinMiddlewareForPath("/admin/corrections/apply"),
-		pageview.HTMLFragment, h.Apply)
+		h.Apply)
 }
 
 type correctionHandle struct{ svc correctioncontract.Service }

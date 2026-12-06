@@ -19,7 +19,6 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -113,14 +112,14 @@ func setupNavigationAPI(api *web.Router, svc navigationcontract.NavigationServic
 	}
 	g := api.Group("/navigation")
 	handle := NewHandle(svc)
-	g.POST("/create", pageview.HTMLFragment, handle.Create)
-	g.POST("/update", pageview.HTMLFragment, handle.Update)
-	g.POST("/move", pageview.HTMLFragment, handle.Move)
-	g.POST("/sources", pageview.HTMLFragment, handle.CreateFromSource)
-	g.GET("/get", handle.Get)
-	g.GET("/list", handle.List)
-	g.POST("/delete", pageview.HTMLFragment, handle.Delete)
-	g.POST("/delete-bulk", pageview.HTMLFragment, handle.DeleteBulk)
+	g.Fragment().POST("/create", handle.Create)
+	g.Fragment().POST("/update", handle.Update)
+	g.Fragment().POST("/move", handle.Move)
+	g.Fragment().POST("/sources", handle.CreateFromSource)
+	g.JSON().GET("/get", handle.Get)
+	g.JSON().GET("/list", handle.List)
+	g.Fragment().POST("/delete", handle.Delete)
+	g.Fragment().POST("/delete-bulk", handle.DeleteBulk)
 }
 
 // setupNavigationPages 挂导航后台页面组；它只由 Setup 调用。
@@ -132,28 +131,28 @@ func setupNavigationPages(adminPages *web.Router, navigations navigationcontract
 	}
 	pageHandle := NewNavigationPageHandle(navigations, projects, blocks)
 	pageHandle.l10n = l10nEditor
-	adminPages.GET("/navigations",
+	adminPages.Page().GET("/navigations",
 		mw.PageAuthz("/api/navigation/list"),
 		pageHandle.NavigationsPage).Name("admin.navigation.navigations")
 
-	adminPages.GET("/navigations/new",
+	adminPages.Page().GET("/navigations/new",
 		builtin.CasbinMiddlewareForPathAs("/api/navigation/create", http.MethodPost),
 		pageHandle.NavigationNewPage).Name("admin.navigation.navigationsNew")
 
-	adminPages.GET("/navigations/edit",
+	adminPages.Page().GET("/navigations/edit",
 		builtin.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
 		pageHandle.NavigationEditPage).Name("admin.navigation.navigationsEdit")
 
 	// 这三个是抽屉内的局部写：失败只进宿主声明的错误区（HTML 片段），
 	// 不整页跳转、不返回 JSON，状态码保留真实语义。
-	adminPages.POST("/navigations/panel",
-		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageview.HTMLFragment, pageHandle.PanelSet).Name("admin.navigation.navigationsPanel")
+	adminPages.Fragment().POST("/navigations/panel",
+		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageHandle.PanelSet).Name("admin.navigation.navigationsPanel")
 
-	adminPages.POST("/navigations/panel/create",
-		builtin.CasbinMiddlewareForPath("/api/block/create"), pageview.HTMLFragment, pageHandle.PanelCreate).Name("admin.navigation.navigationsPanelCreate")
+	adminPages.Fragment().POST("/navigations/panel/create",
+		builtin.CasbinMiddlewareForPath("/api/block/create"), pageHandle.PanelCreate).Name("admin.navigation.navigationsPanelCreate")
 
-	adminPages.POST("/navigations/update",
-		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageview.HTMLFragment, pageHandle.NavigationUpdate).Name("admin.navigation.navigationsUpdate")
+	adminPages.Fragment().POST("/navigations/update",
+		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageHandle.NavigationUpdate).Name("admin.navigation.navigationsUpdate")
 
 }
 

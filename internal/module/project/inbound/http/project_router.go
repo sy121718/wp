@@ -10,7 +10,6 @@ import (
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -23,18 +22,18 @@ func setupProjectAPI(g *web.Router, svc *projectservice.Service) {
 
 	theme := &ThemeHandle{svc: svc}
 	themeGroup := g.Group("/theme", builtin.SessionAuthMiddleware())
-	themeGroup.GET("/list", theme.List)
-	themeGroup.POST("/create", theme.Create)
-	themeGroup.POST("/update", theme.Update)
-	themeGroup.POST("/activate", theme.Activate)
-	themeGroup.POST("/delete", theme.Delete)
-	themeGroup.GET("/active", theme.Active)
+	themeGroup.JSON().GET("/list", theme.List)
+	themeGroup.JSON().POST("/create", theme.Create)
+	themeGroup.JSON().POST("/update", theme.Update)
+	themeGroup.JSON().POST("/activate", theme.Activate)
+	themeGroup.JSON().POST("/delete", theme.Delete)
+	themeGroup.JSON().GET("/active", theme.Active)
 
 	group := g.Group("/project", builtin.SessionAuthMiddleware())
-	group.POST("/create", handle.Create)
-	group.GET("/list", handle.List)
-	group.GET("/detail", handle.Detail)
-	group.POST("/update", handle.Update)
+	group.JSON().POST("/create", handle.Create)
+	group.JSON().GET("/list", handle.List)
+	group.JSON().GET("/detail", handle.Detail)
+	group.JSON().POST("/update", handle.Update)
 }
 
 // ProjectDeps 是 project 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
@@ -110,36 +109,36 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 	dict sysconfigcontract.DictReader) {
 	if adminPages != nil {
 		themes := &themeAdminHandle{projects: svc, pages: pages, blocks: blocks}
-		adminPages.GET("/themes",
+		adminPages.Page().GET("/themes",
 			mw.PageAuthz("/api/theme/list"),
 			themes.ThemeManage).Name("admin.project.themes")
 
-		adminPages.POST("/themes/create", builtin.CasbinMiddlewareForPath("/api/theme/create"), pageview.HTMLFragment, themes.CreateTheme).Name("admin.project.themesCreate")
+		adminPages.Fragment().POST("/themes/create", builtin.CasbinMiddlewareForPath("/api/theme/create"), themes.CreateTheme).Name("admin.project.themesCreate")
 
-		adminPages.POST("/themes/activate", builtin.CasbinMiddlewareForPath("/api/theme/activate"), pageview.HTMLFragment, themes.ActivateTheme).Name("admin.project.themesActivate")
+		adminPages.Fragment().POST("/themes/activate", builtin.CasbinMiddlewareForPath("/api/theme/activate"), themes.ActivateTheme).Name("admin.project.themesActivate")
 
-		adminPages.POST("/themes/delete", builtin.CasbinMiddlewareForPath("/api/theme/delete"), pageview.HTMLFragment, themes.DeleteTheme).Name("admin.project.themesDelete")
+		adminPages.Fragment().POST("/themes/delete", builtin.CasbinMiddlewareForPath("/api/theme/delete"), themes.DeleteTheme).Name("admin.project.themesDelete")
 
-		adminPages.GET("/themes/settings",
+		adminPages.Page().GET("/themes/settings",
 			mw.PageAuthz("/api/theme/list"),
 			themes.ThemeSettings).Name("admin.project.themesSettings")
 
-		adminPages.POST("/themes/settings/save", builtin.CasbinMiddlewareForPath("/api/theme/update"),
-			pageview.HTMLFragment, themes.SaveThemeSettings).Name("admin.project.themesSettingsSave")
+		adminPages.Fragment().POST("/themes/settings/save", builtin.CasbinMiddlewareForPath("/api/theme/update"),
+			themes.SaveThemeSettings).Name("admin.project.themesSettingsSave")
 
-		adminPages.GET("/theme", themes.ThemeRedirect).Name("admin.project.theme")
+		adminPages.Page().GET("/theme", themes.ThemeRedirect).Name("admin.project.theme")
 
 		settings := &siteSettingsAdminHandle{projects: svc, pages: pages, dict: dict}
-		adminPages.GET("/settings",
+		adminPages.Page().GET("/settings",
 			mw.PageAuthz("/api/project/detail"),
 			settings.SiteSettings).Name("admin.project.settings")
 
-		adminPages.POST("/settings/save", builtin.CasbinMiddlewareForPath("/api/project/update"), pageview.HTMLFragment, settings.SaveSiteSettings).Name("admin.project.settingsSave")
+		adminPages.Fragment().POST("/settings/save", builtin.CasbinMiddlewareForPath("/api/project/update"), settings.SaveSiteSettings).Name("admin.project.settingsSave")
 
-		adminPages.POST("/settings/locales/rows", builtin.CasbinMiddlewareForPath("/api/project/update"),
-			pageview.HTMLFragment, settings.LocaleRowsFragment).Name("admin.project.settingsLocalesRows")
+		adminPages.Fragment().POST("/settings/locales/rows", builtin.CasbinMiddlewareForPath("/api/project/update"),
+			settings.LocaleRowsFragment).Name("admin.project.settingsLocalesRows")
 
-		adminPages.POST("/settings/locales/save", builtin.CasbinMiddlewareForPath("/api/project/update"), pageview.HTMLFragment, settings.SaveSiteLocales).Name("admin.project.settingsLocalesSave")
+		adminPages.Fragment().POST("/settings/locales/save", builtin.CasbinMiddlewareForPath("/api/project/update"), settings.SaveSiteLocales).Name("admin.project.settingsLocalesSave")
 
 	}
 	if workbenchPages != nil {
@@ -147,14 +146,14 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		// 不代替逐操作鉴权。三块面板读的是站点设置文档，守卫用项目更新对象。
 		// 失败按已声明的 HTML 片段协议输出。
 		wbPanels := &workbenchPanelHandle{projects: svc}
-		workbenchPages.POST("/workbench/settings", builtin.CasbinMiddlewareForPath("/api/project/update"),
-			pageview.HTMLFragment, wbPanels.SettingsPanel)
+		workbenchPages.Fragment().POST("/workbench/settings", builtin.CasbinMiddlewareForPath("/api/project/update"),
+			wbPanels.SettingsPanel)
 
-		workbenchPages.POST("/workbench/seo-score-panel", builtin.CasbinMiddlewareForPath("/api/project/update"),
-			pageview.HTMLFragment, WorkbenchSeoScorePanel)
+		workbenchPages.Fragment().POST("/workbench/seo-score-panel", builtin.CasbinMiddlewareForPath("/api/project/update"),
+			WorkbenchSeoScorePanel)
 
-		workbenchPages.POST("/workbench/global", builtin.CasbinMiddlewareForPath("/api/project/update"),
-			pageview.HTMLFragment, WorkbenchGlobalPanel)
+		workbenchPages.Fragment().POST("/workbench/global", builtin.CasbinMiddlewareForPath("/api/project/update"),
+			WorkbenchGlobalPanel)
 
 	}
 }

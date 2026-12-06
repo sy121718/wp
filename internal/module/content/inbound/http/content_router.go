@@ -19,7 +19,6 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -184,9 +183,9 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		mw.PageAuthz("/api/content/list"),
 		articlePages.ArticleDetailPage).Name("admin.content.detail")
 
-	pages.POST("/articles/create", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCreate).Name("admin.content.create")
+	pages.Fragment().POST("/articles/create", builtin.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCreate).Name("admin.content.create")
 
-	pages.POST("/articles/update", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleUpdate).Name("admin.content.update")
+	pages.Fragment().POST("/articles/update", builtin.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleUpdate).Name("admin.content.update")
 
 	pages.POST("/articles/delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleDelete).Name("admin.content.delete")
 
@@ -197,7 +196,7 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		mw.PageAuthz("/api/content/list"),
 		articlePages.ArticleSettingsPage).Name("admin.content.settings")
 
-	pages.POST("/articles/settings/bind", pageview.HTMLFragment,
+	pages.Fragment().POST("/articles/settings/bind",
 		builtin.CasbinMiddlewareForPath("/api/content/update"),
 		articlePages.ArticleSettingsTemplateBind).Name("admin.content.settingsSave")
 
@@ -216,20 +215,20 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		articlePages.ArticleLinkSuggestions).Name("admin.content.linkSuggestions")
 
 	// 转换预览只读取保存的文章；使用已登记的 GET 读策略，创建页面仍单独检查写权限。
-	pages.POST("/articles/import-preview", pageview.HTMLFragment,
+	pages.Fragment().POST("/articles/import-preview",
 		builtin.CasbinMiddlewareForPathAs("/api/content/list", http.MethodGet),
 		articlePages.ArticleImportPreview).Name("admin.content.importPreview")
 
-	pages.POST("/articles/import-page", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/page/create"), articlePages.ArticleImportCreate).Name("admin.content.importPage")
+	pages.Fragment().POST("/articles/import-page", builtin.CasbinMiddlewareForPath("/api/page/create"), articlePages.ArticleImportCreate).Name("admin.content.importPage")
 
-	pages.POST("/articles/publish", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlePublish).Name("admin.content.publish")
+	pages.Fragment().POST("/articles/publish", builtin.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlePublish).Name("admin.content.publish")
 
-	pages.POST("/articles/rebuild", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleRebuild).Name("admin.content.rebuild")
+	pages.Fragment().POST("/articles/rebuild", builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleRebuild).Name("admin.content.rebuild")
 
-	pages.POST("/articles/url", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/update-url"), articlePages.ArticleUpdateURL).Name("admin.content.url")
+	pages.Fragment().POST("/articles/url", builtin.CasbinMiddlewareForPath("/api/presentation/update-url"), articlePages.ArticleUpdateURL).Name("admin.content.url")
 
 	// 切换详情模板与切回跟随默认模板共用：templateId 空 = 跟随绑定默认。
-	pages.POST("/articles/switch-template", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleSwitchTemplate).Name("admin.content.switchTemplate")
+	pages.Fragment().POST("/articles/switch-template", builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleSwitchTemplate).Name("admin.content.switchTemplate")
 }
 
 // setupContentPublicRoutes 挂访客检索入口；只由 Setup 调用。
@@ -237,7 +236,7 @@ func setupContentPublicRoutes(engine *web.Router, reader contentcontract.PublicS
 	if engine == nil || reader == nil {
 		return
 	}
-	engine.GET("/api/site/search",
+	engine.Page().GET("/api/site/search",
 		builtin.RequestRateLimitMiddleware(contentSearchRateLimit, time.Minute),
 		NewContentPublicHandle(reader).Search)
 }

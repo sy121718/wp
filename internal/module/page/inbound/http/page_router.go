@@ -21,7 +21,6 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/readyz"
 )
@@ -43,81 +42,81 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 
 	g := api.Group("/page", builtin.SessionAuthMiddleware())
 
-	g.POST("/create", handle.Create)
-	g.GET("/list", handle.List)
-	g.GET("/detail", handle.Detail)
-	g.POST("/draft/save", handle.SaveDraft)
+	g.JSON().POST("/create", handle.Create)
+	g.JSON().GET("/list", handle.List)
+	g.JSON().GET("/detail", handle.Detail)
+	g.JSON().POST("/draft/save", handle.SaveDraft)
 	// 译文保存是 JSON 写出口：写基座只对接 /api/ 端点（data-write-url 的契约）。
-	g.GET("/revision/list", handle.ListRevisions)
-	g.POST("/build", handle.Build)
-	g.POST("/publish", handle.Publish)
-	g.POST("/rollback", handle.Rollback)
-	g.POST("/url/update", handle.UpdateURL)
-	g.POST("/delete", handle.Delete)
+	g.JSON().GET("/revision/list", handle.ListRevisions)
+	g.JSON().POST("/build", handle.Build)
+	g.JSON().POST("/publish", handle.Publish)
+	g.JSON().POST("/rollback", handle.Rollback)
+	g.JSON().POST("/url/update", handle.UpdateURL)
+	g.JSON().POST("/delete", handle.Delete)
 
-	g.POST("/artifact/rebuild", handle.RebuildArtifact)
-	g.GET("/publication/audit", handle.AuditPublication)
+	g.JSON().POST("/artifact/rebuild", handle.RebuildArtifact)
+	g.JSON().GET("/publication/audit", handle.AuditPublication)
 
-	g.GET("/seo/patrol", handle.SEOPatrol)
+	g.JSON().GET("/seo/patrol", handle.SEOPatrol)
 
-	g.POST("/artifact/gc", handle.GarbageCollectArtifacts)
+	g.JSON().POST("/artifact/gc", handle.GarbageCollectArtifacts)
 
 	if adminPages != nil {
-		adminPages.GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Name("admin.page.index")
+		adminPages.JSON().GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Name("admin.page.index")
 
-		adminPages.GET("/pages/new",
+		adminPages.JSON().GET("/pages/new",
 			builtin.CasbinMiddlewareForPathAs("/api/page/create", http.MethodPost),
 			adminHandle.PageNewPage).Name("admin.page.new")
 
-		adminPages.GET("/pages/detail", mw.PageAuthz("/api/page/detail"), adminHandle.PageDetailPage).Name("admin.page.detail")
+		adminPages.JSON().GET("/pages/detail", mw.PageAuthz("/api/page/detail"), adminHandle.PageDetailPage).Name("admin.page.detail")
 
-		adminPages.GET("/pages/stale", mw.PageAuthz("/api/page/list"), adminHandle.PagesStalePage).Name("admin.page.stale")
+		adminPages.JSON().GET("/pages/stale", mw.PageAuthz("/api/page/list"), adminHandle.PagesStalePage).Name("admin.page.stale")
 
-		adminPages.GET("/projects/new",
+		adminPages.JSON().GET("/projects/new",
 			builtin.CasbinMiddlewareForPathAs("/api/project/create", http.MethodPost),
 			adminHandle.ProjectNewPage).Name("admin.page.projectNew")
 
-		adminPages.POST("/pages/create", builtin.CasbinMiddlewareForPath("/api/page/create"), pageview.HTMLFragment, adminHandle.CreatePage).Name("admin.page.create")
+		adminPages.Fragment().POST("/pages/create", builtin.CasbinMiddlewareForPath("/api/page/create"), adminHandle.CreatePage).Name("admin.page.create")
 
-		adminPages.POST("/pages/delete", builtin.CasbinMiddlewareForPath("/api/page/delete"), pageview.HTMLFragment, adminHandle.DeletePage).Name("admin.page.delete")
+		adminPages.Fragment().POST("/pages/delete", builtin.CasbinMiddlewareForPath("/api/page/delete"), adminHandle.DeletePage).Name("admin.page.delete")
 
-		adminPages.POST("/pages/bulk-delete", builtin.CasbinMiddlewareForPath("/api/page/delete"), pageview.HTMLFragment, adminHandle.PagesBulkDelete).Name("admin.page.bulkDelete")
+		adminPages.Fragment().POST("/pages/bulk-delete", builtin.CasbinMiddlewareForPath("/api/page/delete"), adminHandle.PagesBulkDelete).Name("admin.page.bulkDelete")
 
-		adminPages.POST("/projects/create", builtin.CasbinMiddlewareForPath("/api/project/create"), pageview.HTMLFragment, adminHandle.CreateProject).Name("admin.page.projectCreate")
+		adminPages.Fragment().POST("/projects/create", builtin.CasbinMiddlewareForPath("/api/project/create"), adminHandle.CreateProject).Name("admin.page.projectCreate")
 
 		if workbenchPages != nil {
-			workbenchPages.POST("/workbench/history", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
+			workbenchPages.Fragment().POST("/workbench/history", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
 				adminHandle.HistoryPanel)
 
-			workbenchPages.POST("/workbench/history/restore", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), adminHandle.HistoryRestore)
+			workbenchPages.JSON().POST("/workbench/history/restore", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), adminHandle.HistoryRestore)
 		}
 
-		adminPages.POST("/page-langs/exclude", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.PageLangExclude).Name("admin.page.langExclude")
+		adminPages.Fragment().POST("/page-langs/exclude", builtin.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangExclude).Name("admin.page.langExclude")
 
-		adminPages.POST("/page-langs/restore", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.PageLangRestore).Name("admin.page.langRestore")
+		adminPages.Fragment().POST("/page-langs/restore", builtin.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangRestore).Name("admin.page.langRestore")
 
-		adminPages.POST("/page-langs/republish", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.PageLangRepublish).Name("admin.page.langRepublish")
+		adminPages.Fragment().POST("/page-langs/republish", builtin.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangRepublish).Name("admin.page.langRepublish")
 
-		adminPages.GET("/page-translation-misses", builtin.CasbinMiddlewareForPath("/api/page/list"),
+		adminPages.JSON().GET("/page-translation-misses", builtin.CasbinMiddlewareForPath("/api/page/list"),
 			adminHandle.TranslationMissesPage).Name("admin.page.translationMisses")
 
-		adminPages.POST("/page-translation-misses/cancel", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.TranslationMissCancel).Name("admin.page.translationMissCancel")
+		adminPages.Fragment().POST("/page-translation-misses/cancel", builtin.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.TranslationMissCancel).Name("admin.page.translationMissCancel")
 
-		adminPages.GET("/page-redirects", mw.PageAuthz("/api/page/redirect"), handle.RedirectPage).Name("admin.page.redirects")
+		adminPages.JSON().GET("/page-redirects", mw.PageAuthz("/api/page/redirect"), handle.RedirectPage).Name("admin.page.redirects")
 
-		adminPages.GET("/page-redirects/new",
+		adminPages.JSON().GET("/page-redirects/new",
 			mw.PageAuthzAs("/api/page/redirect/create", "POST"),
 			handle.RedirectNewPage).Name("admin.page.redirectsNew")
 
-		adminPages.POST("/page-redirects/create",
+		adminPages.Fragment().POST("/page-redirects/create",
 			builtin.CasbinMiddlewareForPath("/api/page/redirect/create"),
-			pageview.HTMLFragment, handle.RedirectCreatePage).Name("admin.page.redirectsCreate")
+			handle.RedirectCreatePage).Name("admin.page.redirectsCreate")
 
-		g.POST("/redirect/create", pageview.HTMLFragment, handle.RedirectCreate)
-		g.POST("/redirect/delete", pageview.HTMLFragment, handle.RedirectDelete)
-		g.POST("/redirect/merge", pageview.HTMLFragment, handle.RedirectMerge)
+		g.Fragment().POST("/redirect/create", handle.RedirectCreate)
+		g.Fragment().POST("/redirect/delete", handle.RedirectDelete)
+		g.Fragment().POST("/redirect/merge", handle.RedirectMerge)
 
-		adminPages.POST("/page-redirects/bulk-delete", builtin.CasbinMiddlewareForPath("/api/page/redirect/delete"), pageview.HTMLFragment, handle.RedirectBulkDelete).Name("admin.page.redirectsBulkDelete")
+		adminPages.Fragment().POST("/page-redirects/bulk-delete", builtin.CasbinMiddlewareForPath("/api/page/redirect/delete"), handle.RedirectBulkDelete).Name("admin.page.redirectsBulkDelete")
 	}
 }
 

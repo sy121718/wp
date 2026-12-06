@@ -161,9 +161,9 @@ func TestNavigationUpdateRouterRegistersSplitEndpoints(t *testing.T) {
 	}
 	src := string(raw)
 	for _, want := range []string{
-		`g.POST("/update", pageview.HTMLFragment, handle.Update)`,
-		`g.POST("/move", pageview.HTMLFragment, handle.Move)`,
-		`g.POST("/sources", pageview.HTMLFragment, handle.CreateFromSource)`,
+		`g.Fragment().POST("/update", handle.Update)`,
+		`g.Fragment().POST("/move", handle.Move)`,
+		`g.Fragment().POST("/sources", handle.CreateFromSource)`,
 	} {
 		if !strings.Contains(src, want) {
 			t.Fatalf("路由必须独立注册：缺少 %s", want)

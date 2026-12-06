@@ -48,10 +48,10 @@ func setupCustomerAdminRoutes(rg *web.Router, svc usercontract.CustomerAdminPort
 	g := rg.Group("/customer")
 	g.GET("/list", h.ListCustomers)
 	g.GET("/get", h.GetCustomer)
-	g.POST("/status", pageview.HTMLFragment, h.SetCustomerStatus)
-	g.POST("/unlock", pageview.HTMLFragment, h.UnlockCustomer)
-	g.POST("/bulk-status", pageview.HTMLFragment, h.BulkCustomerStatus)
-	g.POST("/bulk-unlock", pageview.HTMLFragment, h.BulkCustomerUnlock)
+	g.Fragment().POST("/status", h.SetCustomerStatus)
+	g.Fragment().POST("/unlock", h.UnlockCustomer)
+	g.Fragment().POST("/bulk-status", h.BulkCustomerStatus)
+	g.Fragment().POST("/bulk-unlock", h.BulkCustomerUnlock)
 }
 
 const (
@@ -64,8 +64,8 @@ func setupSiteUserRoutes(engine *web.Router, h *Handle) {
 		return
 	}
 	api := engine.Group("/api/site/user", attachUserSession(h.svc), VisitorCSRFMiddleware())
-	api.GET("/session", h.SiteSession)
-	ui := api.Group("/ui", pageview.HTMLFragment)
+	api.Fragment().GET("/session", h.SiteSession)
+	ui := api.Group("/ui")
 	own := api.Group("", requireSiteUser())
 	ownUI := ui.Group("", requireSiteUser())
 	own.GET("/account", h.SiteAccount)

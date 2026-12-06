@@ -12,7 +12,6 @@ import (
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	pageview "go_wp/pkg/view"
 )
 
 // MediaDeps 是 media 模块构造自身所需的依赖。
@@ -96,9 +95,9 @@ func setupMediaPages(adminPages *web.Router, svc mediacontract.MediaService) {
 		mw.PageAuthz("/api/media/list"),
 		handle.MediaEditPage).Name("admin.media.mediaEdit")
 
-	adminPages.POST("/media/edit",
+	adminPages.Fragment().POST("/media/edit",
 		builtin.CasbinMiddlewareForPath("/api/media/update"),
-		pageview.HTMLFragment, handle.MediaEditSave).Name("admin.media.mediaEditSave")
+		handle.MediaEditSave).Name("admin.media.mediaEditSave")
 }
 
 // RegisterTaskHandlers 登记媒体变体队列处理器。

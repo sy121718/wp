@@ -7,7 +7,6 @@ import (
 	"go_wp/pkg/i18n"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	pageview "go_wp/pkg/view"
 )
 
 // RegisterI18nValueLoader 把系统配置接成 i18n 的运行期读数来源；服务构造后由启动层调用一次。
@@ -56,7 +55,7 @@ func (m *SysConfigModule) Setup() {
 		group := p.API.Group("/sysconfig")
 		group.GET("/get", h.APIList)
 		group.POST("/save", h.APISave)
-		group.POST("/system/save", pageview.HTMLFragment, h.APISystemSave)
+		group.Fragment().POST("/system/save", h.APISystemSave)
 	}
 	if p.AdminPages != nil {
 		p.AdminPages.GET("/system", mw.PageAuthz("/api/sysconfig/get"), h.SystemPage).Name("admin.sysconfig.system")

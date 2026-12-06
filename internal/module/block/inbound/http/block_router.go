@@ -13,7 +13,6 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -54,8 +53,8 @@ func setupBlockPages(adminPages *web.Router, blocks blockcontract.BlockService,
 
 	adminPages.GET("/blocks/edit", mw.PageAuthz("/api/block/list"), h.BlocksEditPage).Name("admin.block.blocksEdit")
 
-	adminPages.POST("/blocks/edit", builtin.CasbinMiddlewareForPath("/api/block/update"),
-		pageview.HTMLFragment, h.BlockEditSave).Name("admin.block.blocksEditSave")
+	adminPages.Fragment().POST("/blocks/edit", builtin.CasbinMiddlewareForPath("/api/block/update"),
+		h.BlockEditSave).Name("admin.block.blocksEditSave")
 
 	adminPages.GET("/blocks/stale/drawer",
 		builtin.CasbinMiddlewareForPath("/api/block/list"),

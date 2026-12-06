@@ -8,7 +8,6 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -27,7 +26,7 @@ func setupCommentRoutes(api *web.Router, adminPages *web.Router,
 
 	g.GET("/list", handle.AdminList)
 
-	g.POST("/review", pageview.HTMLFragment, handle.Review)
+	g.Fragment().POST("/review", handle.Review)
 
 	if adminPages != nil {
 		pageHandle := NewCommentPageHandle(svc, projects)

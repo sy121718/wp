@@ -15,7 +15,6 @@ import (
 	"go_wp/pkg/builder/core"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	pageview "go_wp/pkg/view"
 )
 
 // setupContentTemplateRoutes 挂内容模板 API：服务由应用启动层构造后传入。
@@ -31,8 +30,8 @@ func setupContentTemplateRoutes(api *web.Router, svc contenttemplatecontract.Con
 	g.POST("/create", handle.Create)
 	g.POST("/update", handle.Update)
 
-	g.POST("/activate", pageview.HTMLFragment, handle.Activate)
-	g.POST("/delete", pageview.HTMLFragment, handle.Delete)
+	g.Fragment().POST("/activate", handle.Activate)
+	g.Fragment().POST("/delete", handle.Delete)
 	g.GET("/get", handle.Get)
 	g.GET("/list", handle.List)
 }
@@ -66,13 +65,13 @@ func setupContentTemplatePages(adminPages *web.Router,
 		builtin.CasbinMiddlewareForPathAs("/admin/content-templates/assign", http.MethodPost),
 		pageHandle.ContentTemplateAssignForm).Name("admin.contenttemplate.contentTemplatesAssignForm")
 
-	adminPages.POST("/content-templates/assign",
+	adminPages.Fragment().POST("/content-templates/assign",
 		builtin.CasbinMiddlewareForPath("/admin/content-templates/assign"),
-		pageview.HTMLFragment, pageHandle.ContentTemplateAssignSave).Name("admin.contenttemplate.contentTemplatesAssign")
+		pageHandle.ContentTemplateAssignSave).Name("admin.contenttemplate.contentTemplatesAssign")
 
-	adminPages.POST("/content-templates/conditions",
+	adminPages.Fragment().POST("/content-templates/conditions",
 		builtin.CasbinMiddlewareForPath("/api/contenttemplate/update"),
-		pageview.HTMLFragment, writeHandle.UpdateConditionsForm).Name("admin.contenttemplate.contentTemplatesConditions")
+		writeHandle.UpdateConditionsForm).Name("admin.contenttemplate.contentTemplatesConditions")
 
 	adminPages.GET("/content-templates/edit", mw.PageAuthz("/api/contenttemplate/list"), pageHandle.ContentTemplateEditPage).Name("admin.contenttemplate.contentTemplatesEdit")
 
