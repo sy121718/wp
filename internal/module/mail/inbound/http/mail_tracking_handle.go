@@ -9,7 +9,6 @@ import (
 	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
-	mailmodel "go_wp/internal/module/mail/model"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -41,7 +40,7 @@ var transparentGIF = []byte{
 func (h *trackingHandle) Open(c *web.Ctx) {
 	token := strings.TrimSuffix(c.Param("token"), ".gif")
 	if p, err := h.svc.ParseTrackToken(token); err == nil && p.Purpose == maildto.TrackPurposeOpen {
-		h.svc.RecordTrackEvent(c.Request().Context(), p, mailmodel.EventTypeOpen, c.ClientIP(), c.Request().UserAgent())
+		h.svc.RecordOpenEvent(c.Request().Context(), p, c.ClientIP(), c.Request().UserAgent())
 	}
 	c.SetHeader("Cache-Control", "no-store, no-cache, must-revalidate, private")
 	c.Bytes(http.StatusOK, "image/gif", transparentGIF)
@@ -56,7 +55,7 @@ func (h *trackingHandle) Click(c *web.Ctx) {
 			mailVisitorText(c, mailenums.ErrTrackLinkInvalid, mailTrackLinkInvalidText))
 		return
 	}
-	h.svc.RecordTrackEvent(c.Request().Context(), p, mailmodel.EventTypeClick, c.ClientIP(), c.Request().UserAgent())
+	h.svc.RecordClickEvent(c.Request().Context(), p, c.ClientIP(), c.Request().UserAgent())
 	c.Redirect(http.StatusFound, p.URL)
 }
 

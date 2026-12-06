@@ -241,6 +241,16 @@ func isTrackingPath(p string) bool {
 		strings.HasPrefix(p, TrackUnsubscribePath)
 }
 
+// RecordOpenEvent 记一次打开事件（像素打点）；事件类型归服务，控制器只说语义。
+func (s *Service) RecordOpenEvent(ctx context.Context, p maildto.TrackPayload, ip, ua string) {
+	s.RecordTrackEvent(ctx, p, mailmodel.EventTypeOpen, ip, ua)
+}
+
+// RecordClickEvent 记一次点击事件。
+func (s *Service) RecordClickEvent(ctx context.Context, p maildto.TrackPayload, ip, ua string) {
+	s.RecordTrackEvent(ctx, p, mailmodel.EventTypeClick, ip, ua)
+}
+
 func (s *Service) RecordTrackEvent(_ context.Context, p maildto.TrackPayload, eventType, ip, ua string) {
 	if !queue.IsInited() {
 		return

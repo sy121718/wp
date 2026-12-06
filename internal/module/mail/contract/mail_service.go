@@ -109,6 +109,11 @@ type MailService interface {
 	SignTrackToken(p maildto.TrackPayload) (string, error)
 	ParseTrackToken(token string) (maildto.TrackPayload, error)
 	InjectTracking(html string, p maildto.TrackPayload) (string, error)
+	NewAutomationDraft() *maildto.AutomationItem
+	AutomationFrequencyFacts(freq string) (everyTime, once bool)
+	AutomationStructureEditable(status string) bool
+	RecordOpenEvent(ctx context.Context, p maildto.TrackPayload, ip, ua string)
+	RecordClickEvent(ctx context.Context, p maildto.TrackPayload, ip, ua string)
 	RecordTrackEvent(ctx context.Context, p maildto.TrackPayload, eventType, ip, ua string)
 	UnsubscribeByToken(ctx context.Context, token, ip, ua string) (string, error)
 }
@@ -182,6 +187,11 @@ type SendOutcome struct {
 type TrackingService interface {
 	ParseTrackToken(token string) (maildto.TrackPayload, error)
 	InjectTracking(html string, p maildto.TrackPayload) (string, error)
+	NewAutomationDraft() *maildto.AutomationItem
+	AutomationFrequencyFacts(freq string) (everyTime, once bool)
+	AutomationStructureEditable(status string) bool
+	RecordOpenEvent(ctx context.Context, p maildto.TrackPayload, ip, ua string)
+	RecordClickEvent(ctx context.Context, p maildto.TrackPayload, ip, ua string)
 	RecordTrackEvent(ctx context.Context, p maildto.TrackPayload, eventType, ip, ua string)
 	UnsubscribeByToken(ctx context.Context, token, ip, ua string) (string, error)
 }

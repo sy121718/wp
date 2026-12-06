@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	json "go_wp/pkg/jsonx"
@@ -17,6 +18,8 @@ import (
 )
 
 const (
+	// AutomationDraftEntryKey 是新建自动化唯一的入口节点 key。
+	AutomationDraftEntryKey    = "n1"
 	mailAutomationTickInterval = time.Minute
 
 	mailAutomationTickLimit = 500
@@ -412,4 +415,26 @@ func (s *Service) handleAutomationRun(ctx context.Context, raw []byte) error {
 		return errors.New("推进任务载荷缺少 run_id")
 	}
 	return s.RunAutomation(ctx, p.RunID)
+}
+
+// NewAutomationDraft 交出新建自动化的初始事实（草稿、手工触发、单入口节点）。
+func (s *Service) NewAutomationDraft() *maildto.AutomationItem {
+	return &maildto.AutomationItem{
+		TriggerType: mailmodel.TriggerManual,
+		Status:      mailmodel.AutomationStatusDraft,
+		Nodes: []maildto.AutomationNodeItem{
+			{Key: AutomationDraftEntryKey, Type: "trigger"},
+		},
+	}
+}
+
+// AutomationStructureEditable 判断该状态的自动化还能否改结构（运行中不可改）。
+func (s *Service) AutomationStructureEditable(status string) bool {
+	return status != mailmodel.AutomationStatusActive
+}
+
+// AutomationFrequencyFacts 判定触发频率落在「每次」还是「仅一次」。
+func (s *Service) AutomationFrequencyFacts(freq string) (everyTime, once bool) {
+	once = freq == mailmodel.TriggerFrequencyOnce
+	return !once, once
 }

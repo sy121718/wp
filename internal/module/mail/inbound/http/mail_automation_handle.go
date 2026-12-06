@@ -8,15 +8,14 @@ import (
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
-	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/web/reqparams"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/reqparams"
 )
 
 const (
@@ -263,6 +262,7 @@ func (h *mailPageHandle) automationCanvasView(c *web.Ctx, item *maildto.Automati
 	}
 	meta := h.automationCanvasMeta(c, item)
 	metaJSON, _ := json.Marshal(meta)
+	everyTime, once := h.mail.AutomationFrequencyFacts(item.TriggerFrequency)
 	return &maildto.AutomationCanvasPageResp{
 		A:            item,
 		NodesJSON:    utils.JsonSafe(string(nodesJSON)),
@@ -273,15 +273,15 @@ func (h *mailPageHandle) automationCanvasView(c *web.Ctx, item *maildto.Automati
 		NodeTypes:    paletteFromMeta(meta.NodeTypes),
 		IsNew:        item.ID == 0,
 
-		FrequencyEveryTime: item.TriggerFrequency != mailmodel.TriggerFrequencyOnce,
-		FrequencyOnce:      item.TriggerFrequency == mailmodel.TriggerFrequencyOnce,
+		FrequencyEveryTime: everyTime,
+		FrequencyOnce:      once,
 	}
 }
 
 func (h *mailPageHandle) automationForCanvas(c *web.Ctx) (*maildto.AutomationItem, bool) {
 	id, hasID := mailQueryID(c)
 	if !hasID {
-		return newAutomationDraft(), true
+		return h.mail.NewAutomationDraft(), true
 	}
 	item, err := h.mail.GetAutomation(c.Request().Context(), id)
 	if err != nil {
@@ -291,19 +291,6 @@ func (h *mailPageHandle) automationForCanvas(c *web.Ctx) (*maildto.AutomationIte
 		return nil, false
 	}
 	return item, true
-}
-
-func newAutomationDraft() *maildto.AutomationItem {
-	return &maildto.AutomationItem{
-		Name:        "",
-		TriggerType: mailmodel.TriggerManual,
-		Status:      mailmodel.AutomationStatusDraft,
-		Version:     0,
-		Entry:       automationEntryKeyDefault,
-		Nodes: []maildto.AutomationNodeItem{
-			{Key: automationEntryKeyDefault, Type: "trigger"},
-		},
-	}
 }
 
 func (h *mailPageHandle) automationCanvasMeta(c *web.Ctx, item *maildto.AutomationItem) maildto.AutomationCanvasMeta {
@@ -324,7 +311,7 @@ func (h *mailPageHandle) automationCanvasMeta(c *web.Ctx, item *maildto.Automati
 		AutomationID: item.ID, Name: item.Name, Description: item.Description,
 		TriggerType: item.TriggerType, TriggerParams: item.TriggerParams, TriggerFrequency: item.TriggerFrequency,
 		Entry: item.Entry, Status: item.Status, Version: item.Version, IsNew: item.ID == 0,
-		StructureEditable: item.Status != mailmodel.AutomationStatusActive, NodeTypes: nodeTypes,
+		StructureEditable: h.mail.AutomationStructureEditable(item.Status), NodeTypes: nodeTypes,
 	}
 }
 
