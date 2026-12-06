@@ -243,34 +243,18 @@ func variantListRejected(id, sku, reason string) error {
 }
 
 func (s *Service) variantDeletionFactsTx(ctx context.Context, tx *gorm.DB, projectID string, variants, stocks []string) (*inventorycontract.VariantDeletionFacts, error) {
-	if len(variants) == 0 {
+	if len(variants) == 0 || s.invSvc == nil {
 		return &inventorycontract.VariantDeletionFacts{}, nil
 	}
-	if s.inv != nil {
-		return s.inv.VariantDeletionFactsTx(ctx, tx, projectID, variants, stocks)
-	}
-	if s.invSvc != nil {
-		return s.invSvc.VariantDeletionFactsTx(ctx, tx, projectID, variants, stocks)
-	}
-	return &inventorycontract.VariantDeletionFacts{}, nil
+	return s.invSvc.VariantDeletionFactsTx(ctx, tx, projectID, variants, stocks)
 }
 
 func (s *Service) variantDeleteBlockReason(ctx context.Context, projectID string, v *productmodel.VariantEntity) (reason, detail string, err error) {
 	if v == nil {
 		return "", "", nil
 	}
-	if s.inv != nil {
-		// 阶段 D：变体不再直连库存行（只存 SKU 构成）；只有该变体名下的库存流水才阻止删除。
-		hasMove, cerr := s.inv.VariantHasStockMovement(ctx, projectID, v.ID)
-		if cerr != nil {
-			return "", "", cerr
-		}
-		if hasMove {
-			return productenums.VariantSkipHasMovement, "", nil
-		}
-	}
-
 	if s.invSvc != nil {
+		// 阶段 D：变体不再直连库存行（只存 SKU 构成）；只有该变体名下的库存流水才阻止删除。
 		moved, merr := s.invSvc.VariantHasStockMovement(ctx, projectID, v.ID)
 		if merr != nil {
 			return "", "", merr

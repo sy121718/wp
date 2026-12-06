@@ -127,8 +127,7 @@ type WorkbenchDeps struct {
 	Instances   presentationcontract.PresentationService
 	Blueprints  blueprintcontract.BlueprintService
 	// Articles 是文章选择器的读口（content 模块交出的能力）。
-	Articles      contentcontract.ArticleOptionPort
-	ProductSearch productcontract.SearchPort
+	Articles contentcontract.ArticleOptionPort
 
 	Orders     OverviewOrderPort
 	Analytics  OverviewAnalyticsPort
@@ -148,7 +147,7 @@ type WorkbenchModule struct {
 func NewWorkbenchModule(d WorkbenchDeps) *WorkbenchModule {
 	projects := d.Projects
 	svc := workbenchservice.New(d.Pages, projects, d.Blocks, d.Templates, d.Products)
-	svc.Link(workbenchservice.WorkbenchLinkDeps{Articles: d.Articles, ProductSearch: d.ProductSearch})
+	svc.Link(workbenchservice.WorkbenchLinkDeps{Articles: d.Articles})
 	h := New(svc, d.Pages, projects, d.Collections, d.Instances, d.Blueprints)
 	h.SetInstanceOverrideDeps(d.Instances)
 	h.SetOverviewPorts(d.Orders, d.Analytics, d.PageKinds, d.Currencies)

@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"go_wp/internal/builder/publish"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
@@ -188,8 +189,8 @@ func (s *Service) freezePublish(ctx context.Context, inst *presentationmodel.Ins
 		logicalPath = s.instanceLogicalPath(ctx, inst)
 	}
 	var routes *publish.RouteMapSnapshot
-	if s.l10nRoutes != nil {
-		if own, rerr := s.l10nRoutes.RoutesFor(ctx, inst.ProjectID,
+	if routesReader, ok := s.l10n.(l10ncontract.RouteReader); ok && routesReader != nil {
+		if own, rerr := routesReader.RoutesFor(ctx, inst.ProjectID,
 			l10n.EntityRef{Type: l10n.EntityPresentation, ID: inst.ID}, logicalPath, langs); rerr == nil {
 			if merged := publish.MergeRouteEntries(s.activeRouteEntries(ctx, inst.ProjectID, langs), own); len(merged) > 0 {
 				routes = publish.NewRouteMapSnapshot(merged)

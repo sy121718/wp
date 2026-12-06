@@ -82,10 +82,10 @@ func (s *Service) CreateCategory(ctx context.Context, req *productdto.CreateCate
 }
 
 func (s *Service) syncCategoryArchive(ctx context.Context, projectID, categoryID, slug string) {
-	if s.archiveEnsurer == nil {
+	if s.presentations == nil {
 		return
 	}
-	resp, err := s.archiveEnsurer.EnsureArchiveInstance(ctx, &presentationcontract.EnsureArchiveReq{
+	resp, err := s.presentations.EnsureArchiveInstance(ctx, &presentationcontract.EnsureArchiveReq{
 		ProjectID: projectID, EntityType: productcontract.EntityTypeCategory, EntityID: categoryID, Slug: slug,
 	})
 	if err != nil {

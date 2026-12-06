@@ -81,7 +81,6 @@ func newNavWriteFixture(t *testing.T) *navWriteFixture {
 	}
 	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages: fixture.pageSvc, Instances: fixture.presSvc,
-		Items: fixture.pageSvc, ItemInstances: fixture.presSvc,
 		Queue: fixture.buildSvcTx(),
 	}})
 
@@ -164,11 +163,9 @@ func TestNavigationWritePortsAreAllReal(t *testing.T) {
 	f.instByPos, f.instByItem = byPos.ID, byItem.ID
 
 	f.navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
-		Pages:         f.pageSvc,
-		Instances:     f.presSvc,
-		Items:         f.pageSvc,
-		ItemInstances: f.presSvc,
-		Queue:         f.buildSvcTx(),
+		Pages:     f.pageSvc,
+		Instances: f.presSvc,
+		Queue:     f.buildSvcTx(),
 	}})
 
 	newPath := "/wp-menu-renamed"
@@ -212,15 +209,13 @@ func TestNavigationWritePortsFailClosed(t *testing.T) {
 
 	queuedBefore := f.menuStaleCount(t, "header")
 	f.navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
-		Pages:         f.pageSvc,
-		Instances:     f.presSvc,
-		Items:         f.pageSvc,
-		ItemInstances: nil,
-		Queue:         f.buildSvcTx(),
+		Pages:     f.pageSvc,
+		Instances: nil,
+		Queue:     f.buildSvcTx(),
 	}})
 	newPath := "/wp-menu-blocked"
 	if _, err := f.navSvc.Update(ctx, &navigationdto.UpdateReq{ID: f.menuItemID, Path: &newPath}); err == nil {
-		t.Fatalf("缺 ItemInstances 端口时必须整笔拒绝（fail closed）")
+		t.Fatalf("缺 Instances 端口时必须整笔拒绝（fail closed）")
 	}
 	var path string
 	if err := f.db.Raw(`SELECT path FROM navigations WHERE id = ?`, f.menuItemID).Scan(&path).Error; err != nil {

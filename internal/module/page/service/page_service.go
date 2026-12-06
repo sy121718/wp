@@ -42,12 +42,9 @@ type Service struct {
 	project                 projectcontract.ProjectReader
 	artifacts               artifactcontract.ArtifactService
 
-	pageArtifacts artifactcontract.PageArtifactReader
-
 	buildQueue pagecontract.BuildQueueEnqueuer
 	routes     pubcontract.PublicationService
 	blocks     blockcontract.BlockService
-	enqueuer   l10ncontract.PreTranslateEnqueuer
 
 	blueprints blueprintcontract.BlueprintService
 	content    core.CollectionResolver
@@ -64,7 +61,6 @@ type Service struct {
 	translator l10n.SourceTranslator
 
 	structureTemplates pipeline.StructureTemplatePort
-	actionInstances    presentationcontract.PublishedInstanceLocator
 
 	// templateCheck 是写事务内的模板存在性复核端口；文档引用结构模板时必需。
 	templateCheck contenttemplatecontract.TemplateExistenceTxReader
@@ -123,10 +119,6 @@ func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
 		convergeWake: make(chan struct{}, 1),
 	}
 
-	if r, ok := artifacts.(artifactcontract.PageArtifactReader); ok {
-		s.pageArtifacts = r
-	}
-
 	s.publisher = pipeline.NewPublisher(store, publication, publish.WithDependencies(s.buildDependencies))
 	s.publisher.SetCompile(s.assembleCompile)
 	return s
@@ -146,14 +138,12 @@ type PageLinkDeps struct {
 	ArtifactOwners func(ctx context.Context) ([]string, error)
 	I18nPeer       I18nStalePeer
 
-	// L10n 是构建期译文快照读口。
+	// L10n 是构建期译文快照与预译读口。
 	L10n l10ncontract.SnapshotReader
 
 	// 以下端口由组合根在依赖就位后经同一个 Link 接入。
-	L10nEnqueuer     l10ncontract.PreTranslateEnqueuer
-	SourceTranslator l10n.SourceTranslator
-	PageArtifacts    artifactcontract.PageArtifactReader
-	PathLocker       publish.PublicationPathLocker
+	SourceTranslator  l10n.SourceTranslator
+	PathLocker        publish.PublicationPathLocker
 	// ClearPathLocker 显式清空路径锁（只给 fail-closed 用例）；nil 字段仍不覆盖已接端口。
 	ClearPathLocker   bool
 	ActionReferences  source.ActionTargetReferenceReader
@@ -190,14 +180,8 @@ func (s *Service) Link(d PageLinkDeps) {
 	if d.L10n != nil {
 		s.l10n = d.L10n
 	}
-	if d.L10nEnqueuer != nil {
-		s.enqueuer = d.L10nEnqueuer
-	}
 	if d.SourceTranslator != nil {
 		s.translator = d.SourceTranslator
-	}
-	if d.PageArtifacts != nil {
-		s.pageArtifacts = d.PageArtifacts
 	}
 	if d.ClearPathLocker {
 		s.pathLock = nil
@@ -215,7 +199,6 @@ func (s *Service) Link(d PageLinkDeps) {
 	}
 	if d.Presentation != nil {
 		s.externalArtifactOwners = d.Presentation.ListArtifactHashes
-		s.actionInstances = d.Presentation
 		s.blockStaleInstances = d.Presentation
 		s.i18nPeer = d.Presentation
 	}

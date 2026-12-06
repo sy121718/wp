@@ -454,20 +454,16 @@ func (m *ProductModule) Link(d ProductDeps) {
 		m.assignables = d.Assignables
 	}
 	m.Service.Link(productservice.ProductLinkDeps{
-		Inventory:              d.Inventory,
-		InventoryService:       d.Inventory,
-		Inventories:            d.Inventory,
-		Availability:           d.Inventory,
-		PurchaseChecker:        d.PurchaseChecker,
-		DependencyInvalidator:  d.DependencyInvalidator,
-		I18nStaleMarker:        d.Pages,
-		Presentations:          d.Presentations,
-		ArchiveInstanceEnsurer: d.Presentations,
-		PublishedEntityLocator: d.Presentations,
-		Templates:              d.Templates,
-		FX:                     d.FX,
-		Translator:             d.Translator,
-		Enqueuer:               d.L10nEnqueuer,
+		Inventory:             d.Inventory,
+		Availability:          d.Inventory,
+		PurchaseChecker:       d.PurchaseChecker,
+		DependencyInvalidator: d.DependencyInvalidator,
+		I18nStaleMarker:       d.Pages,
+		Presentations:         d.Presentations,
+		Templates:             d.Templates,
+		FX:                    d.FX,
+		Translator:            d.Translator,
+		Enqueuer:              d.L10nEnqueuer,
 	})
 }
 

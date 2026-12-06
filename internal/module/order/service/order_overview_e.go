@@ -8,6 +8,7 @@ import (
 
 	orderdto "go_wp/internal/module/order/dto"
 	ordermodel "go_wp/internal/module/order/model"
+	productcontract "go_wp/internal/module/product/contract"
 	"go_wp/pkg/utils"
 )
 
@@ -130,14 +131,15 @@ func (s *Service) ProductOverview(ctx context.Context, projectID, fromRaw, toRaw
 
 // fillProductOverviewFacts 用商品契约回读当前可售并标出未配置 SKU 的商品。
 func (s *Service) fillProductOverviewFacts(ctx context.Context, projectID string, stats []*orderdto.OverviewProductStats) {
-	if s.productFacts == nil || len(stats) == 0 {
+	productFacts, ok := s.product.(productcontract.ProductOverviewFactsPort)
+	if !ok || productFacts == nil || len(stats) == 0 {
 		return
 	}
 	ids := make([]string, 0, len(stats))
 	for _, st := range stats {
 		ids = append(ids, st.ProductID)
 	}
-	facts, err := s.productFacts.ProductOverviewFacts(ctx, projectID, ids)
+	facts, err := productFacts.ProductOverviewFacts(ctx, projectID, ids)
 	if err != nil {
 		return
 	}
@@ -150,10 +152,11 @@ func (s *Service) fillProductOverviewFacts(ctx context.Context, projectID string
 
 // unconfiguredProducts 未配置 SKU 体检：有启用变体但 SKU 构成缺失的商品。
 func (s *Service) unconfiguredProducts(ctx context.Context, projectID string) []*orderdto.OverviewRankRow {
-	if s.productFacts == nil {
+	productFacts, ok := s.product.(productcontract.ProductOverviewFactsPort)
+	if !ok || productFacts == nil {
 		return nil
 	}
-	list, err := s.productFacts.ListAllBasic(ctx, projectID)
+	list, err := productFacts.ListAllBasic(ctx, projectID)
 	if err != nil {
 		return nil
 	}
@@ -163,7 +166,7 @@ func (s *Service) unconfiguredProducts(ctx context.Context, projectID string) []
 			ids = append(ids, p.ID)
 		}
 	}
-	facts, ferr := s.productFacts.ProductOverviewFacts(ctx, projectID, ids)
+	facts, ferr := productFacts.ProductOverviewFacts(ctx, projectID, ids)
 	if ferr != nil {
 		return nil
 	}

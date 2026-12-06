@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
@@ -109,8 +110,8 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 	}
 	s.translateFieldsBatch(ctx, lang, productcontract.EntityTypeProduct, valueBatches)
 	var publishedPaths map[string]string
-	if s.publishedLocator != nil && f.ProjectID != "" && len(ids) > 0 {
-		publishedPaths, err = s.publishedLocator.PublishedEntityPaths(ctx, f.ProjectID, productcontract.EntityTypeProduct, lang, ids)
+	if locator, ok := s.presentations.(presentationcontract.PublishedEntityLocator); ok && locator != nil && f.ProjectID != "" && len(ids) > 0 {
+		publishedPaths, err = locator.PublishedEntityPaths(ctx, f.ProjectID, productcontract.EntityTypeProduct, lang, ids)
 		if err != nil {
 			return nil, 0, err
 		}

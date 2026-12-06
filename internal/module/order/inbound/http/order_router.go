@@ -178,9 +178,7 @@ type OrderDeps struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
 
-	Product productcontract.VariantSnapshotPort
-	// ProductFacts 是商品概览的可售聚合与未配置体检（同一 products 服务实现）。
-	ProductFacts productcontract.ProductOverviewFactsPort
+	Product      productcontract.VariantSnapshotPort
 	Inventory    inventorycontract.InventoryService
 	Guest        usercontract.GuestAccountProvisioner
 	Webhooks     webhookcontract.Dispatcher
@@ -216,10 +214,9 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 		panic("order.NewOrderModule 缺少 LinkMembership：membership ↔ order 是构造环，必须显式回接")
 	}
 	svc := orderservice.NewService(orderservice.ServiceDeps{
-		DB:           d.Platform.DB,
-		Product:      d.Product,
-		ProductFacts: d.ProductFacts,
-		Inventory:    d.Inventory,
+		DB:         d.Platform.DB,
+		Product:    d.Product,
+		Inventory:  d.Inventory,
 		Guest:        d.Guest,
 		Webhooks:     d.Webhooks,
 		Projects:     d.Projects,

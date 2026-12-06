@@ -76,11 +76,8 @@ type Service struct {
 
 	pathLock publish.PublicationPathLocker
 
-	// l10n 是构建期译文快照读口；装配期注入，只读 approved 值。
+	// l10n 是构建期译文快照与冻结路由读口；装配期注入，只读 approved 值。
 	l10n l10ncontract.SnapshotReader
-
-	// l10nRoutes 读本批冻结的本地化路径；装配期注入，编译期只读。
-	l10nRoutes l10ncontract.RouteReader
 }
 
 func (s *Service) withPaths(paths []string, fn func() error) error {
@@ -137,7 +134,6 @@ type PresentationLinkDeps struct {
 	Products          core.ProductDataSource
 	Navigation        pipeline.NavigationTreeReader
 	L10n              l10ncontract.SnapshotReader
-	L10nRoutes        l10ncontract.RouteReader
 
 	// 以下端口由组合根在依赖就位后经同一个 Link 接入。
 	SourceTranslator l10n.SourceTranslator
@@ -190,7 +186,6 @@ func (s *Service) Link(d PresentationLinkDeps) {
 	}
 	if d.L10n != nil {
 		s.l10n = d.L10n
-		s.l10nRoutes = d.L10nRoutes
 	}
 }
 

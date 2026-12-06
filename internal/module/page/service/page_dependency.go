@@ -15,6 +15,7 @@ import (
 	"gorm.io/gorm"
 
 	"go_wp/internal/builder/publish"
+	artifactcontract "go_wp/internal/module/artifact/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
@@ -198,11 +199,20 @@ func (s *Service) persistDependenciesTx(ctx context.Context, tx *gorm.DB, projec
 	return s.model.ReplaceDependenciesTx(ctx, tx, projectID, pageID, artifactID, rows)
 }
 
+func (s *Service) pageArtifactReader() artifactcontract.PageArtifactReader {
+	if s == nil {
+		return nil
+	}
+	r, _ := s.artifacts.(artifactcontract.PageArtifactReader)
+	return r
+}
+
 func (s *Service) requireArtifactPage(ctx context.Context, pageID, artifactID string) error {
-	if s.pageArtifacts == nil {
+	r := s.pageArtifactReader()
+	if r == nil {
 		return errors.New("page: artifact 契约未注入，无法校验产物归属")
 	}
-	got, err := s.pageArtifacts.PageArtifactPageID(ctx, artifactID)
+	got, err := r.PageArtifactPageID(ctx, artifactID)
 	if err != nil {
 		return err
 	}
@@ -213,17 +223,19 @@ func (s *Service) requireArtifactPage(ctx context.Context, pageID, artifactID st
 }
 
 func (s *Service) pageArtifactHashes(ctx context.Context) ([]string, error) {
-	if s.pageArtifacts == nil {
+	r := s.pageArtifactReader()
+	if r == nil {
 		return nil, errors.New("page: artifact 契约未注入，孤儿对账退化为只按本模块清单判定")
 	}
-	return s.pageArtifacts.ListPageArtifactHashes(ctx)
+	return r.ListPageArtifactHashes(ctx)
 }
 
 func (s *Service) pageArtifactHashByID(ctx context.Context, id string) (string, error) {
-	if s.pageArtifacts == nil {
+	r := s.pageArtifactReader()
+	if r == nil {
 		return "", errors.New("page: artifact 契约未注入")
 	}
-	return s.pageArtifacts.PageArtifactHashByID(ctx, id)
+	return r.PageArtifactHashByID(ctx, id)
 }
 
 func dependencyRows(pageID, artifactID string, deps []publish.Dependency) ([]pagemodel.DependencyEntity, error) {

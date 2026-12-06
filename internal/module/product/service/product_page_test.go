@@ -21,7 +21,7 @@ func (s productPageProjectStub) List(context.Context) ([]projectdto.ProjectResp,
 }
 
 type productPageWarehousePortStub struct {
-	inventorycontract.InventoryService
+	inventorycontract.ProductStockPort
 	calls int
 	err   error
 }
@@ -58,6 +58,6 @@ func newProductPageReadModel(projects productPageProjectStub) (*Service, *produc
 	wh := &productPageWarehousePortStub{}
 	tpl := &productPageTemplatePortStub{}
 	s := NewService(nil, projects, stubMasterDataChanges{}, nil)
-	s.Link(ProductLinkDeps{Inventories: wh, Templates: tpl})
+	s.Link(ProductLinkDeps{Inventory: wh, Templates: tpl})
 	return s, wh, tpl
 }

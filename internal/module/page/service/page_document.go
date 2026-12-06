@@ -18,6 +18,7 @@ import (
 
 	"go_wp/internal/builder/publish"
 	blockcontract "go_wp/internal/module/block/contract"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
@@ -265,10 +266,14 @@ func (s *Service) SaveDraft(ctx context.Context, req *pagedto.SaveDraftReq) (res
 
 // enqueueAutoL10n 把主语言内容变更告知本地化预译（异步、受工程开关约束）。
 func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, pageID string) {
-	if s == nil || s.enqueuer == nil {
+	if s == nil {
 		return
 	}
-	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityPage, pageID)
+	enq, ok := s.l10n.(l10ncontract.PreTranslateEnqueuer)
+	if !ok || enq == nil {
+		return
+	}
+	enq.EnqueueAuto(ctx, projectID, l10n.EntityPage, pageID)
 }
 
 func (s *Service) ListRevisions(ctx context.Context, req *pagedto.RevisionReq) (res []pagedto.RevisionResp, err error) {

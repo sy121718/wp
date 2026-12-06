@@ -64,11 +64,9 @@ func (s writePortsStub) EnqueueMenuStaleTx(_ context.Context, tx *gorm.DB, _, ki
 }
 
 var (
-	_ navigationcontract.PageStalePort                 = writePortsStub{}
-	_ navigationcontract.PresentationStalePort         = writePortsStub{}
-	_ navigationcontract.MenuItemStalePort             = writePortsStub{}
-	_ navigationcontract.MenuItemPresentationStalePort = writePortsStub{}
-	_ navigationcontract.MenuStaleEnqueuePort          = writePortsStub{}
+	_ navigationcontract.PageStalePort         = writePortsStub{}
+	_ navigationcontract.PresentationStalePort = writePortsStub{}
+	_ navigationcontract.MenuStaleEnqueuePort  = writePortsStub{}
 )
 
 func newMenuWriteService(t *testing.T) (*Service, *menuWriteRecorder, *txRunnerStub) {
@@ -85,7 +83,7 @@ func newMenuWriteService(t *testing.T) (*Service, *menuWriteRecorder, *txRunnerS
 
 func setAllPorts(svc *Service, rec *menuWriteRecorder, hits int64) {
 	p := writePortsStub{rec: rec, hits: hits}
-	svc.Link(NavigationLinkDeps{WritePorts: NavigationWriteDeps{Pages: p, Instances: p, Items: p, ItemInstances: p, Queue: p}})
+	svc.Link(NavigationLinkDeps{WritePorts: NavigationWriteDeps{Pages: p, Instances: p, Queue: p}})
 }
 
 func TestMenuWriteFailsClosedWithoutPorts(t *testing.T) {
@@ -104,16 +102,16 @@ func TestMenuWriteFailsClosedWithoutPorts(t *testing.T) {
 			rec := &menuWriteRecorder{}
 			s := &Service{m: navigationmodel.NewModel(nil)}
 			p := writePortsStub{rec: rec}
-			s.Link(NavigationLinkDeps{WritePorts: NavigationWriteDeps{Pages: p, Items: p, Queue: p}})
+			s.Link(NavigationLinkDeps{WritePorts: NavigationWriteDeps{Pages: p, Queue: p}})
 			s.writeTx = &txRunnerStub{tx: newScopeOnlyTx(t)}
 			return s
 		}},
-		{"缺按项实例端口", func() *Service {
+		{"缺队列端口", func() *Service {
 
 			rec := &menuWriteRecorder{}
 			s := &Service{m: navigationmodel.NewModel(nil)}
 			p := writePortsStub{rec: rec}
-			s.Link(NavigationLinkDeps{WritePorts: NavigationWriteDeps{Pages: p, Instances: p, Items: p, Queue: p}})
+			s.Link(NavigationLinkDeps{WritePorts: NavigationWriteDeps{Pages: p, Instances: p}})
 			s.writeTx = &txRunnerStub{tx: newScopeOnlyTx(t)}
 			return s
 		}},

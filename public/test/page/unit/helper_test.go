@@ -153,11 +153,9 @@ func newPageServiceWithNavigationWrite(t *testing.T) (*gorm.DB, pagecontract.Pag
 	instances := presentationservice.NewService(db, nil, nil, projects, blocks, routes)
 	queue := buildservice.NewService(db)
 	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
-		Pages:         pageMenuStaleAdapter{svc: pages},
-		Instances:     presentationMenuStaleAdapter{svc: instances},
-		Items:         pageNavigationStaleAdapter{svc: pages},
-		ItemInstances: presentationNavigationStaleAdapter{svc: instances},
-		Queue:         buildQueueAdapter{svc: queue},
+		Pages:     pageMenuStaleAdapter{svc: pages},
+		Instances: presentationMenuStaleAdapter{svc: instances},
+		Queue:     buildQueueAdapter{svc: queue},
 	}})
 	return db, pages, navSvc, projects, project.ID
 }
@@ -172,14 +170,12 @@ func (a pageMenuStaleAdapter) MarkMenuStaleTx(ctx context.Context, tx *gorm.DB, 
 	return port.MarkMenuStaleTx(ctx, tx, projectID, kind, at)
 }
 
-type pageNavigationStaleAdapter struct{ svc pagecontract.PageService }
-
-func (a pageNavigationStaleAdapter) MarkNavigationStaleTx(ctx context.Context, tx *gorm.DB, projectID, navigationID string) (int64, error) {
+func (a pageMenuStaleAdapter) MarkNavigationStaleTx(ctx context.Context, tx *gorm.DB, projectID, navigationID string) (int64, error) {
 	marker, ok := a.svc.(interface {
 		MarkNavigationStaleTx(context.Context, *gorm.DB, string, string) (int64, error)
 	})
 	if !ok {
-		return 0, errors.New("页面模块未实现同事务按项菜单标记（navigation 契约 MenuItemStalePort）")
+		return 0, errors.New("页面模块未实现同事务按项菜单标记（navigation 契约 PageStalePort）")
 	}
 	return marker.MarkNavigationStaleTx(ctx, tx, projectID, navigationID)
 }
@@ -196,11 +192,7 @@ func (a presentationMenuStaleAdapter) MarkInstanceMenuStaleTx(ctx context.Contex
 	return port.MarkInstanceMenuStaleTx(ctx, tx, projectID, kind, at)
 }
 
-type presentationNavigationStaleAdapter struct {
-	svc presentationcontract.PresentationService
-}
-
-func (a presentationNavigationStaleAdapter) MarkInstanceNavigationStaleTx(ctx context.Context, tx *gorm.DB, projectID, navigationID string, at time.Time) (int64, error) {
+func (a presentationMenuStaleAdapter) MarkInstanceNavigationStaleTx(ctx context.Context, tx *gorm.DB, projectID, navigationID string, at time.Time) (int64, error) {
 	marker, ok := a.svc.(interface {
 		MarkInstanceNavigationStaleTx(context.Context, *gorm.DB, string, string, time.Time) (int64, error)
 	})

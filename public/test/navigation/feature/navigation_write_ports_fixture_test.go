@@ -22,11 +22,7 @@ import (
 type navWritePortFixture struct {
 	Pages navigationcontract.PageStalePort
 
-	Items navigationcontract.MenuItemStalePort
-
 	Instances navigationcontract.PresentationStalePort
-
-	ItemInstances navigationcontract.MenuItemPresentationStalePort
 
 	Queue navigationcontract.MenuStaleEnqueuePort
 
@@ -45,14 +41,12 @@ func navWritePortsFor(db *gorm.DB, projects projectcontract.ProjectService) navW
 		nil, nil, projects, blocks, routes)
 	queue := buildservice.NewService(db)
 	return navWritePortFixture{
-		Pages:         pages,
-		Items:         pages,
-		Instances:     instances,
-		ItemInstances: instances,
-		Queue:         queue,
-		PageSvc:       pages,
-		BuildSvc:      queue,
-		InstancesSvc:  instances,
+		Pages:        pages,
+		Instances:    instances,
+		Queue:        queue,
+		PageSvc:      pages,
+		BuildSvc:     queue,
+		InstancesSvc: instances,
 	}
 }
 
@@ -67,11 +61,9 @@ func attachNavWritePorts(t *testing.T, svc *navigationservice.Service,
 	}
 	fx := navWritePortsFor(db, projects)
 	svc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
-		Pages:         fx.Pages,
-		Instances:     fx.Instances,
-		Items:         fx.Items,
-		ItemInstances: fx.ItemInstances,
-		Queue:         fx.Queue,
+		Pages:     fx.Pages,
+		Instances: fx.Instances,
+		Queue:     fx.Queue,
 	}})
 	return fx
 }
@@ -100,17 +92,13 @@ func (navWritePortsBypass) EnqueueMenuStaleTx(context.Context, *gorm.DB, string,
 }
 
 var (
-	_ navigationcontract.PageStalePort                 = (*pageservice.Service)(nil)
-	_ navigationcontract.MenuItemStalePort             = (*pageservice.Service)(nil)
-	_ navigationcontract.PresentationStalePort         = (*presentationservice.Service)(nil)
-	_ navigationcontract.MenuItemPresentationStalePort = (*presentationservice.Service)(nil)
-	_ navigationcontract.MenuStaleEnqueuePort          = (*buildservice.Service)(nil)
+	_ navigationcontract.PageStalePort         = (*pageservice.Service)(nil)
+	_ navigationcontract.PresentationStalePort = (*presentationservice.Service)(nil)
+	_ navigationcontract.MenuStaleEnqueuePort  = (*buildservice.Service)(nil)
 
-	_ navigationcontract.PageStalePort                 = navWritePortsBypass{}
-	_ navigationcontract.MenuItemStalePort             = navWritePortsBypass{}
-	_ navigationcontract.PresentationStalePort         = navWritePortsBypass{}
-	_ navigationcontract.MenuItemPresentationStalePort = navWritePortsBypass{}
-	_ navigationcontract.MenuStaleEnqueuePort          = navWritePortsBypass{}
+	_ navigationcontract.PageStalePort         = navWritePortsBypass{}
+	_ navigationcontract.PresentationStalePort = navWritePortsBypass{}
+	_ navigationcontract.MenuStaleEnqueuePort  = navWritePortsBypass{}
 )
 
 type navStaleCounter struct {
@@ -156,12 +144,7 @@ func (w navStaleCountPages) MarkMenuStaleTx(ctx context.Context, tx *gorm.DB, pr
 	return n, err
 }
 
-type navStaleCountItems struct {
-	c   *navStaleCounter
-	nav navigationcontract.MenuItemStalePort
-}
-
-func (w navStaleCountItems) MarkNavigationStaleTx(ctx context.Context, tx *gorm.DB, projectID, navigationID string) (int64, error) {
+func (w navStaleCountPages) MarkNavigationStaleTx(ctx context.Context, tx *gorm.DB, projectID, navigationID string) (int64, error) {
 	n, err := w.nav.MarkNavigationStaleTx(ctx, tx, projectID, navigationID)
 	if err == nil {
 		w.c.recordNav(projectID + "|" + navigationID)
@@ -171,10 +154,8 @@ func (w navStaleCountItems) MarkNavigationStaleTx(ctx context.Context, tx *gorm.
 
 func navStaleCountDeps(fx navWritePortFixture, c *navStaleCounter) navigationservice.NavigationWriteDeps {
 	return navigationservice.NavigationWriteDeps{
-		Pages:         navStaleCountPages{c: c, nav: fx.Pages},
-		Instances:     fx.Instances,
-		Items:         navStaleCountItems{c: c, nav: fx.Items},
-		ItemInstances: fx.ItemInstances,
-		Queue:         fx.Queue,
+		Pages:     navStaleCountPages{c: c, nav: fx.Pages},
+		Instances: fx.Instances,
+		Queue:     fx.Queue,
 	}
 }

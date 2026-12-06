@@ -43,12 +43,14 @@ func seedMissFixture(t *testing.T) (svc *pageservice.Service, projectID, project
 
 	insertMissArtifact(t, db, pageID, "ja", 1, `{"misses": 0, "candidates": 12, "policy": "fallback"}`)
 
-	svc = pageservice.NewService(db, nil, nil, nil, nil, nil, nil, nil)
-	svc.Link(pageservice.PageLinkDeps{PageArtifacts: stubPageArtifacts{db: db}})
+	svc = pageservice.NewService(db, stubPageArtifacts{db: db}, nil, nil, nil, nil, nil, nil)
 	return svc, projectID, projectEmpty
 }
 
-type stubPageArtifacts struct{ db *gorm.DB }
+type stubPageArtifacts struct {
+	artifactcontract.ArtifactService
+	db *gorm.DB
+}
 
 func (stubPageArtifacts) ListPageArtifactHashes(context.Context) ([]string, error) { return nil, nil }
 func (stubPageArtifacts) PageArtifactHashByID(context.Context, string) (string, error) {

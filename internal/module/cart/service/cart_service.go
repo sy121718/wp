@@ -13,8 +13,6 @@ type Service struct {
 	orders  ordercontract.OrderService
 	product productcontract.VariantSnapshotPort
 
-	availability productcontract.VariantAvailabilityLookupPort
-
 	pay paymentcontract.CheckoutPort
 
 	membership membershipcontract.Reader
@@ -27,7 +25,6 @@ type Service struct {
 func NewService(
 	orders ordercontract.OrderService,
 	product productcontract.VariantSnapshotPort,
-	availability productcontract.VariantAvailabilityLookupPort,
 	pay paymentcontract.CheckoutPort,
 	secret string,
 	membership membershipcontract.Reader,
@@ -36,7 +33,6 @@ func NewService(
 	return &Service{
 		orders:         orders,
 		product:        product,
-		availability:   availability,
 		pay:            pay,
 		membership:     membership,
 		shippingPolicy: shippingPolicy,

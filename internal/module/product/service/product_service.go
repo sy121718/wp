@@ -25,8 +25,6 @@ type Service struct {
 	m       *productmodel.Model
 	project projectcontract.ProjectReader
 
-	inv inventorycontract.ProductStockReader
-
 	i18nStaleMarker I18nStaleMarker
 
 	translator l10n.SourceTranslator
@@ -39,15 +37,10 @@ type Service struct {
 
 	changes masterdatacontract.MasterDataService
 
-	publishedLocator presentationcontract.PublishedEntityLocator
-
-	archiveEnsurer presentationcontract.ArchiveInstanceEnsurer
-
 	invalidator productcontract.DependencyInvalidator
 
 	purchases productcontract.PurchaseChecker
 
-	inventories   inventorycontract.InventoryService
 	presentations presentationcontract.PresentationService
 	fx            fxcontract.Service
 
@@ -57,20 +50,16 @@ type Service struct {
 
 // ProductLinkDeps 是商品模块的晚接依赖：库存、订单、模板、实例与翻译端口。
 type ProductLinkDeps struct {
-	Inventory              inventorycontract.ProductStockReader
-	InventoryService       inventorycontract.ProductStockPort
-	Inventories            inventorycontract.InventoryService
-	Availability           productcontract.VariantAvailabilityPort
-	PurchaseChecker        productcontract.PurchaseChecker
-	DependencyInvalidator  productcontract.DependencyInvalidator
-	I18nStaleMarker        I18nStaleMarker
-	Presentations          presentationcontract.PresentationService
-	ArchiveInstanceEnsurer presentationcontract.ArchiveInstanceEnsurer
-	PublishedEntityLocator presentationcontract.PublishedEntityLocator
-	Templates              contenttemplatecontract.ContentTemplateService
-	FX                     fxcontract.Service
-	Translator             l10n.SourceTranslator
-	Enqueuer               l10ncontract.PreTranslateEnqueuer
+	Inventory             inventorycontract.ProductStockPort
+	Availability          productcontract.VariantAvailabilityPort
+	PurchaseChecker       productcontract.PurchaseChecker
+	DependencyInvalidator productcontract.DependencyInvalidator
+	I18nStaleMarker       I18nStaleMarker
+	Presentations         presentationcontract.PresentationService
+	Templates             contenttemplatecontract.ContentTemplateService
+	FX                    fxcontract.Service
+	Translator            l10n.SourceTranslator
+	Enqueuer              l10ncontract.PreTranslateEnqueuer
 }
 
 // Link 接齐商品的晚接端口；组合根可以分批调用，nil 字段不会覆盖已接好的端口。
@@ -79,13 +68,7 @@ func (s *Service) Link(d ProductLinkDeps) {
 		return
 	}
 	if d.Inventory != nil {
-		s.inv = d.Inventory
-	}
-	if d.InventoryService != nil {
-		s.invSvc = d.InventoryService
-	}
-	if d.Inventories != nil {
-		s.inventories = d.Inventories
+		s.invSvc = d.Inventory
 	}
 	if d.Availability != nil {
 		s.availability = d.Availability
@@ -101,13 +84,6 @@ func (s *Service) Link(d ProductLinkDeps) {
 	}
 	if d.Presentations != nil {
 		s.presentations = d.Presentations
-		s.archiveEnsurer = d.Presentations
-	}
-	if d.ArchiveInstanceEnsurer != nil {
-		s.archiveEnsurer = d.ArchiveInstanceEnsurer
-	}
-	if d.PublishedEntityLocator != nil {
-		s.publishedLocator = d.PublishedEntityLocator
 	}
 	if d.FX != nil {
 		s.fx = d.FX

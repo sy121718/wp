@@ -872,10 +872,11 @@ func (s *Service) UntranslatedPageLangs(ctx context.Context, projectID string) (
 		ids = append(ids, titles[i].ID)
 		pathOf[titles[i].ID] = titles[i].DraftPath
 	}
-	if s.pageArtifacts == nil {
+	r := s.pageArtifactReader()
+	if r == nil {
 		return nil, errors.New("page: artifact 契约未注入，无法读取产物缺译计数")
 	}
-	raw, err := s.pageArtifacts.TranslationMisses(ctx, ids)
+	raw, err := r.TranslationMisses(ctx, ids)
 	if err != nil {
 		return nil, err
 	}

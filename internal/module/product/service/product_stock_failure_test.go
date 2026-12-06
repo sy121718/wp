@@ -39,11 +39,8 @@ func TestStockFactsDistinguishFailureFromEmpty(t *testing.T) {
 		s := productservice.NewService(db, listPageProjectStub{
 			rows: []projectdto.ProjectResp{{ID: projectID, Name: "库存事实"}},
 		}, stubMasterDataChanges{}, nil)
-		s.Link(productservice.ProductLinkDeps{Inventories: parityWarehousePortStub{
-			options: []*inventorydto.WarehouseResp{{ID: parityWarehouseID, Name: "主仓"}},
-		}})
 		if port != nil {
-			s.SetInventoryService(port)
+			s.Link(productservice.ProductLinkDeps{Inventory: port})
 		}
 		return s
 	}

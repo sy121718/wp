@@ -9,6 +9,7 @@ import (
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
+	inventorydto "go_wp/internal/module/inventory/dto"
 	mailcontract "go_wp/internal/module/mail/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
@@ -26,12 +27,18 @@ const warehouseSKUOptionSize = 100
 
 var _ mailcontract.ProductCardPort = (*Service)(nil)
 
+type warehouseCatalogPort interface {
+	ListWarehouses(ctx context.Context, req *inventorycontract.ListWarehouseReq) ([]*inventorydto.WarehouseResp, error)
+	ListWarehouseSKUsByProject(ctx context.Context, projectID string, limitPerWarehouse int) (map[string][]*inventorydto.WarehouseSKUResp, error)
+}
+
 func (s *Service) CatalogWarehouses(ctx context.Context, projectID string) ([]productdto.WarehouseOptionResp, error) {
 	out := []productdto.WarehouseOptionResp{}
-	if s.inventories == nil || strings.TrimSpace(projectID) == "" {
+	wh, ok := s.invSvc.(warehouseCatalogPort)
+	if !ok || wh == nil || strings.TrimSpace(projectID) == "" {
 		return out, nil
 	}
-	rows, err := s.inventories.ListWarehouses(ctx, &inventorycontract.ListWarehouseReq{ProjectID: projectID})
+	rows, err := wh.ListWarehouses(ctx, &inventorycontract.ListWarehouseReq{ProjectID: projectID})
 	if err != nil {
 		return nil, err
 	}
@@ -48,10 +55,11 @@ func (s *Service) CatalogWarehouses(ctx context.Context, projectID string) ([]pr
 
 func (s *Service) CatalogWarehouseSKUs(ctx context.Context, projectID string, warehouses []productdto.WarehouseOptionResp) ([]productdto.WarehouseSKUGroupResp, error) {
 	out := []productdto.WarehouseSKUGroupResp{}
-	if s.inventories == nil || strings.TrimSpace(projectID) == "" || len(warehouses) == 0 {
+	wh, ok := s.invSvc.(warehouseCatalogPort)
+	if !ok || wh == nil || strings.TrimSpace(projectID) == "" || len(warehouses) == 0 {
 		return out, nil
 	}
-	byWarehouse, err := s.inventories.ListWarehouseSKUsByProject(ctx, projectID, warehouseSKUOptionSize)
+	byWarehouse, err := wh.ListWarehouseSKUsByProject(ctx, projectID, warehouseSKUOptionSize)
 	if err != nil {
 		return nil, err
 	}

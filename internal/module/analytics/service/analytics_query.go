@@ -360,10 +360,14 @@ func (s *Service) PurgeExpiredViews(ctx context.Context) error {
 }
 
 func (s *Service) retentionPolicies(ctx context.Context) ([]projectcontract.RetentionPolicyResp, error) {
-	if s == nil || s.retention == nil {
+	if s == nil || s.projects == nil {
 		return nil, analyticsenums.Err(analyticsenums.ErrInvalidParam)
 	}
-	return s.retention.ListRetentionPolicies(ctx)
+	retention, ok := s.projects.(projectcontract.RetentionPolicyReader)
+	if !ok || retention == nil {
+		return nil, analyticsenums.Err(analyticsenums.ErrInvalidParam)
+	}
+	return retention.ListRetentionPolicies(ctx)
 }
 
 const analyticsRetentionInterval = 24 * time.Hour

@@ -73,11 +73,9 @@ func attachFailQueue(t *testing.T, svc navigationcontract.NavigationService, fx 
 		t.Fatal("NavSvc 未暴露 Link")
 	}
 	setter.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
-		Pages:         fx.Pages,
-		Instances:     fx.Instances,
-		Items:         fx.Items,
-		ItemInstances: fx.ItemInstances,
-		Queue:         failMenuQueue{nav: fx.Queue, kind: kind},
+		Pages:     fx.Pages,
+		Instances: fx.Instances,
+		Queue:     failMenuQueue{nav: fx.Queue, kind: kind},
 	}})
 }
 

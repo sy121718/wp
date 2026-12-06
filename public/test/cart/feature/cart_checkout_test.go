@@ -345,7 +345,7 @@ func TestCartSetQuantityZeroRemovesLine(t *testing.T) {
 func TestOfflinePaymentChannelsKeepCheckoutPending(t *testing.T) {
 	f := newCartFixture(t)
 	gateway := paymentservice.NewService(f.db, f.orders, drivers.All(), cartTestSecret)
-	f.cart = cartservice.NewService(f.orders, f.products, f.products, gateway, cartTestSecret, nil, f.projects)
+	f.cart = cartservice.NewService(f.orders, f.products, gateway, cartTestSecret, nil, f.projects)
 	_, variant := f.addProduct(t, "线下付款商品", 20, 10)
 	for _, code := range []string{"bacs", "cod"} {
 		ch := &paymentdto.ChannelWriteReq{ProjectID: f.projectID, Code: code, Driver: code, Title: code, Enabled: true, Values: map[string]string{"bank_name": "测试银行", "account_name": "测试账户", "account_number": "1000", "instructions": "付款说明"}}

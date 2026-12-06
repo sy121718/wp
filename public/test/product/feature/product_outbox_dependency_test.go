@@ -485,7 +485,7 @@ func TestCategoryArchivePageListsCategoryProducts(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	f.products.Link(productservice.ProductLinkDeps{ArchiveInstanceEnsurer: f.pres})
+	f.products.Link(productservice.ProductLinkDeps{Presentations: f.pres})
 
 	if _, err := f.templates.Create(ctx, &contenttemplatedto.CreateReq{
 		ProjectID: f.projectID, EntityType: productcontract.EntityTypeCategory,

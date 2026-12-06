@@ -118,7 +118,7 @@ func newCartFixtureWithGateway(t *testing.T, gateway paymentcontract.CheckoutPor
 		Guest:     users,
 		Projects:  projects,
 	})
-	cart := cartservice.NewService(orders, products, products, gateway, cartTestSecret, nil, projects)
+	cart := cartservice.NewService(orders, products, gateway, cartTestSecret, nil, projects)
 
 	return &cartFixture{
 		cart: cart, orders: orders, products: products, inventory: inv, users: users,

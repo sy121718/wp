@@ -39,7 +39,6 @@ type CartDeps struct {
 	Orders           ordercontract.OrderService
 	Payments         paymentcontract.CheckoutPort
 	Product          productcontract.VariantSnapshotPort
-	Availability     productcontract.VariantAvailabilityLookupPort
 	Membership       membershipcontract.Reader
 	ShippingPolicy   projectcontract.ShippingPolicyReader
 	PublicMiddleware []web.Middleware
@@ -56,7 +55,7 @@ func NewCartModule(d CartDeps) *CartModule {
 	cookieSecret := ResolveCookieSecret()
 	return &CartModule{
 		Service: cartservice.NewService(
-			d.Orders, d.Product, d.Availability,
+			d.Orders, d.Product,
 			d.Payments, cookieSecret,
 			d.Membership, d.ShippingPolicy,
 		),

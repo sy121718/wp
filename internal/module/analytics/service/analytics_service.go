@@ -31,8 +31,6 @@ type Service struct {
 	now func() time.Time
 
 	projects projectcontract.ProjectLister
-
-	retention projectcontract.RetentionPolicyReader
 }
 
 func (s *Service) setProjects(projects projectcontract.ProjectLister) {
@@ -40,7 +38,6 @@ func (s *Service) setProjects(projects projectcontract.ProjectLister) {
 		return
 	}
 	s.projects = projects
-	s.retention, _ = projects.(projectcontract.RetentionPolicyReader)
 }
 
 func (s *Service) projectIDs(ctx context.Context) ([]string, error) {

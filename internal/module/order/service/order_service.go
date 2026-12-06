@@ -31,7 +31,6 @@ type Service struct {
 	coupons      *ordermodel.CouponModel
 	returns      *ordermodel.ReturnModel
 	product      productcontract.VariantSnapshotPort
-	productFacts productcontract.ProductOverviewFactsPort
 	inventory    inventorycontract.InventoryService
 
 	guest usercontract.GuestAccountProvisioner
@@ -80,11 +79,9 @@ func (s *Service) Link(d OrderLinkDeps) {
 
 // ServiceDeps 是构造订单服务所需的全部依赖。
 type ServiceDeps struct {
-	DB      *gorm.DB
-	Product productcontract.VariantSnapshotPort
-	// ProductFacts 是商品概览所需的可售聚合与未配置体检（可空：为空时商品概览只少可售列）。
-	ProductFacts productcontract.ProductOverviewFactsPort
-	Inventory    inventorycontract.InventoryService
+	DB        *gorm.DB
+	Product   productcontract.VariantSnapshotPort
+	Inventory inventorycontract.InventoryService
 	Guest        usercontract.GuestAccountProvisioner
 	Webhooks     webhookcontract.Dispatcher
 	Projects  projectcontract.ProjectIDs
@@ -107,7 +104,7 @@ func NewService(d ServiceDeps) *Service {
 		shipments: ordermodel.NewOrderShipmentModel(d.DB),
 		carriers:  ordermodel.NewOrderCarrierModel(d.DB),
 
-		product: d.Product, productFacts: d.ProductFacts, inventory: d.Inventory, guest: d.Guest,
+		product: d.Product, inventory: d.Inventory, guest: d.Guest,
 		webhooks: d.Webhooks, projects: d.Projects,
 		dict: d.Dict, membership: d.Membership, fx: d.FX,
 	}

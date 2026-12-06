@@ -157,10 +157,11 @@ func (s *Service) fetchVariant(ctx context.Context, projectID, variantID string)
 }
 
 func (s *Service) checkAvailability(ctx context.Context, projectID, variantID string, quantity int) error {
-	if s.availability == nil {
+	availPort, ok := s.product.(productcontract.VariantAvailabilityLookupPort)
+	if !ok || availPort == nil {
 		return nil
 	}
-	avail, err := s.availability.VariantAvailabilities(ctx, projectID, []string{variantID})
+	avail, err := availPort.VariantAvailabilities(ctx, projectID, []string{variantID})
 	if err != nil {
 
 		return nil
@@ -203,8 +204,8 @@ func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayloa
 	}
 
 	avail := map[string]int{}
-	if s.availability != nil {
-		if m, aerr := s.availability.VariantAvailabilities(ctx, projectID, ids); aerr == nil && m != nil {
+	if availPort, ok := s.product.(productcontract.VariantAvailabilityLookupPort); ok && availPort != nil {
+		if m, aerr := availPort.VariantAvailabilities(ctx, projectID, ids); aerr == nil && m != nil {
 			avail = m
 		}
 	}

@@ -53,11 +53,9 @@ func attachNavigationWritePorts(t *testing.T, svc *navigationservice.Service,
 		nil, nil, projects, blocks, routes)
 	queue := buildservice.NewService(db)
 	svc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
-		Pages:         pages,
-		Instances:     instances,
-		Items:         pages,
-		ItemInstances: instances,
-		Queue:         queue,
+		Pages:     pages,
+		Instances: instances,
+		Queue:     queue,
 	}})
 }
 

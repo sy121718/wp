@@ -54,10 +54,7 @@ type Service struct {
 	menuPages navigationcontract.PageStalePort
 
 	menuInstances navigationcontract.PresentationStalePort
-	menuItems     navigationcontract.MenuItemStalePort
-
-	menuItemInstances navigationcontract.MenuItemPresentationStalePort
-	menuQueue         navigationcontract.MenuStaleEnqueuePort
+	menuQueue     navigationcontract.MenuStaleEnqueuePort
 
 	enqueuer l10ncontract.PreTranslateEnqueuer
 
@@ -77,10 +74,6 @@ type NavigationWriteDeps struct {
 	Pages navigationcontract.PageStalePort
 
 	Instances navigationcontract.PresentationStalePort
-
-	Items navigationcontract.MenuItemStalePort
-
-	ItemInstances navigationcontract.MenuItemPresentationStalePort
 
 	Queue navigationcontract.MenuStaleEnqueuePort
 }
@@ -102,10 +95,8 @@ func (s *Service) Link(d NavigationLinkDeps) {
 	// 写端口是一组完整能力：只要给了任意一个，就按整组替换，
 	// 让缺项（含显式 nil）保留 fail-closed 判定；整组为空则不动已有端口。
 	w := d.WritePorts
-	if w.Pages != nil || w.Instances != nil || w.Items != nil ||
-		w.ItemInstances != nil || w.Queue != nil {
+	if w.Pages != nil || w.Instances != nil || w.Queue != nil {
 		s.menuPages, s.menuInstances = w.Pages, w.Instances
-		s.menuItems, s.menuItemInstances = w.Items, w.ItemInstances
 		s.menuQueue = w.Queue
 	}
 	if d.L10nEnqueuer != nil {
@@ -123,8 +114,7 @@ func (s *Service) writePortsReady() error {
 	if s == nil || s.m == nil || s.writeTx == nil {
 		return navigationenums.ErrTranslationWriteUnavailableError()
 	}
-	if s.menuPages == nil || s.menuInstances == nil ||
-		s.menuItems == nil || s.menuItemInstances == nil || s.menuQueue == nil {
+	if s.menuPages == nil || s.menuInstances == nil || s.menuQueue == nil {
 		return navigationenums.ErrTranslationWriteUnavailableError()
 	}
 	return nil
@@ -392,11 +382,11 @@ func (s *Service) markNavigationStaleInTx(ctx context.Context, tx *gorm.DB, proj
 		return nil
 	}
 
-	if _, err := s.menuItems.MarkNavigationStaleTx(ctx, tx, projectID, navigationID); err != nil {
+	if _, err := s.menuPages.MarkNavigationStaleTx(ctx, tx, projectID, navigationID); err != nil {
 		return err
 	}
 
-	if _, err := s.menuItemInstances.MarkInstanceNavigationStaleTx(ctx, tx, projectID, navigationID, time.Now().UTC()); err != nil {
+	if _, err := s.menuInstances.MarkInstanceNavigationStaleTx(ctx, tx, projectID, navigationID, time.Now().UTC()); err != nil {
 		return err
 	}
 	return nil

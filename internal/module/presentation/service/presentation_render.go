@@ -19,6 +19,7 @@ import (
 
 	"go_wp/internal/builder/publish"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
 	"go_wp/pkg/builder"
@@ -241,9 +242,9 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 	if routeRef.Empty() {
 		routeRef = entityRef
 	}
-	if s.l10nRoutes != nil && strings.TrimSpace(logicalPath) != "" {
+	if routesReader, ok := s.l10n.(l10ncontract.RouteReader); ok && routesReader != nil && strings.TrimSpace(logicalPath) != "" {
 		if langs := pipeline.EnabledLangs(ctx, s.project, projectID); len(langs) > 0 {
-			own, rerr := s.l10nRoutes.RoutesFor(ctx, projectID, routeRef, logicalPath, langs)
+			own, rerr := routesReader.RoutesFor(ctx, projectID, routeRef, logicalPath, langs)
 			if rerr == nil {
 				// 与本页路径一起冻结全站激活路由：菜单与语言切换器要反查被引用的其他实体。
 				site := s.activeRouteEntries(ctx, projectID, langs)

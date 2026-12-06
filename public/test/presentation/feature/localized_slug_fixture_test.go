@@ -84,7 +84,6 @@ func newLocalizedSlugFixture(t *testing.T) *localizedSlugFixture {
 	presSvc.Link(presentationservice.PresentationLinkDeps{
 		Navigation: navSvc,
 		L10n:       l10nSvc,
-		L10nRoutes: l10nSvc,
 	})
 	if err := l10nRegistry.RegisterProvider(presSvc.L10nProvider()); err != nil {
 		t.Fatalf("注册展示实例 Provider 失败: %v", err)

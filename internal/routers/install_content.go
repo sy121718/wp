@@ -148,7 +148,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	// 不再有 sys_translation 的旁路。晚接是因为这些模块先于本地化服务构造。
 	w.content.Service.Link(contentservice.ContentLinkDeps{SourceTranslator: w.l10n})
 	w.products.Link(producthttp.ProductDeps{Translator: w.l10n, L10nEnqueuer: w.l10n})
-	w.pageSvc.Link(pageservice.PageLinkDeps{SourceTranslator: w.l10n, L10nEnqueuer: w.l10n})
+	w.pageSvc.Link(pageservice.PageLinkDeps{SourceTranslator: w.l10n})
 	w.content.Service.Link(contentservice.ContentLinkDeps{L10nEnqueuer: w.l10n})
 	w.navigation.Service.Link(navigationservice.NavigationLinkDeps{L10nEnqueuer: w.l10n})
 	w.blocks.Service.Link(blockservice.BlockLinkDeps{L10nEnqueuer: w.l10n})
@@ -197,7 +197,6 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 			Products:          w.products.Service,
 			Navigation:        w.navigation.Service,
 			L10n:              w.l10n,
-			L10nRoutes:        w.l10n,
 		},
 		SiteMiddleware: []web.Middleware{
 			userhttp.VisitorIdentityMiddleware(w.users.Service),

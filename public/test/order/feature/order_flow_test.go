@@ -116,13 +116,12 @@ func newOrderFixtureWithStock(t *testing.T, stock inventorycontract.InventorySer
 	returnModel := ordermodel.NewReturnModel(db)
 	fxSvc := fxservice.NewService(fxservice.Deps{DB: db, Projects: projects})
 	orders := orderservice.NewService(orderservice.ServiceDeps{
-		DB:           db,
-		Product:      products,
-		ProductFacts: products,
-		Inventory:    stock,
-		Guest:        users,
-		Projects:     projects,
-		FX:           fxSvc,
+		DB:        db,
+		Product:   products,
+		Inventory: stock,
+		Guest:     users,
+		Projects:  projects,
+		FX:        fxSvc,
 	})
 	// 仓库发包回执：库存通知订单推进履约（组合根同一接线）。
 	inv.Link(inventoryservice.InventoryLinkDeps{ShippedListener: orders})
@@ -137,13 +136,12 @@ func newOrderFixtureWithStock(t *testing.T, stock inventorycontract.InventorySer
 
 func (f *orderFixture) serviceWithStock(stock inventorycontract.InventoryService) *orderservice.Service {
 	svc := orderservice.NewService(orderservice.ServiceDeps{
-		DB:           f.db,
-		Product:      f.products,
-		ProductFacts: f.products,
-		Inventory:    stock,
-		Guest:        f.users,
-		Projects:     f.projects,
-		FX:           fxservice.NewService(fxservice.Deps{DB: f.db, Projects: f.projects}),
+		DB:        f.db,
+		Product:   f.products,
+		Inventory: stock,
+		Guest:     f.users,
+		Projects:  f.projects,
+		FX:        fxservice.NewService(fxservice.Deps{DB: f.db, Projects: f.projects}),
 	})
 	f.inventory.Link(inventoryservice.InventoryLinkDeps{ShippedListener: svc})
 

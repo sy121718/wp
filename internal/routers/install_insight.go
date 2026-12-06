@@ -51,7 +51,7 @@ func (a *assembly) installInsight(w *moduleWiring) {
 	w.workbench = workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchDeps{
 		Platform: w.platform,
 		Pages:    w.pageSvc, Blocks: w.blocks.Service, Templates: w.templates.Service,
-		Products: products, ProductSearch: products, Collections: w.content.Collections, Instances: w.presentations.Service,
+		Products: products, Collections: w.content.Collections, Instances: w.presentations.Service,
 		Blueprints: w.blueprints.Service, Articles: w.content.Service,
 		Orders: w.orders.Service, Analytics: analyticsMod.Service,
 		PageKinds: w.pageSvc, Currencies: settings,

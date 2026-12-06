@@ -60,7 +60,6 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	w.orders = orderhttp.NewOrderModule(orderhttp.OrderDeps{
 		Platform:       w.platform,
 		Product:        products,
-		ProductFacts:   products,
 		Inventory:      inventories,
 		Guest:          users,
 		Webhooks:       w.webhooks.Service,
@@ -123,7 +122,6 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Orders:         w.orders.Service,
 		Payments:       w.payments.Service,
 		Product:        products,
-		Availability:   products,
 		Membership:     members,
 		ShippingPolicy: projects,
 		PublicMiddleware: []web.Middleware{

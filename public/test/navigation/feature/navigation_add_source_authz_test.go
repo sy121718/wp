@@ -301,7 +301,7 @@ func (s *navStaleSpy) counts() (int, int, []string, []string) {
 
 func navStaleSpyAttach(t *testing.T, env *navTranslationAuthzEnv, spy *navStaleSpy) {
 	t.Helper()
-	if env.Ports.Pages == nil || env.Ports.Items == nil {
+	if env.Ports.Pages == nil {
 		t.Fatalf("env.Ports 未装配：计数装饰器需要真实端口做委派")
 	}
 

@@ -38,19 +38,17 @@ type Service struct {
 	blocks           blockcontract.BlockService
 	contentTemplates contenttemplatecontract.ContentTemplateService
 	products         productcontract.ProductDataSource
-	searchProducts   productcontract.SearchPort
 	navigations      NavigationPickerPort
 	articles         contentcontract.ArticleOptionPort
 }
 
-// WorkbenchLinkDeps 是工作台的晚接依赖：导航选择器、文章选项与商品搜索读口。
+// WorkbenchLinkDeps 是工作台的晚接依赖：导航选择器与文章选项读口。
 type WorkbenchLinkDeps struct {
 	Navigation NavigationPickerPort
 	// L10n 是翻译槽位读口：切到非主语言时检查器与编辑页只解锁可本地化字段。
 	L10n l10ncontract.SlotReader
 	// Articles 是检查器文章选择器的读口（content 模块交出的能力）。
-	Articles      contentcontract.ArticleOptionPort
-	ProductSearch productcontract.SearchPort
+	Articles contentcontract.ArticleOptionPort
 }
 
 // Link 接齐工作台的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -66,9 +64,6 @@ func (s *Service) Link(d WorkbenchLinkDeps) {
 	}
 	if d.Articles != nil {
 		s.articles = d.Articles
-	}
-	if d.ProductSearch != nil {
-		s.searchProducts = d.ProductSearch
 	}
 }
 
@@ -129,9 +124,9 @@ func (s *Service) ArticleSearchItems(ctx context.Context, projectID, keyword str
 	return items, nil
 }
 
-// ProductsReady 表示商品搜索读口或集合数据源已接好。
+// ProductsReady 表示商品集合数据源或搜索读口已接好。
 func (s *Service) ProductsReady() bool {
-	return s != nil && (s.searchProducts != nil || s.products != nil)
+	return s != nil && s.products != nil
 }
 
 // ProductSearchItems 按关键词或显式 IDs 返回商品搜索条目，供检查器动态绑定与预览切换器使用。
@@ -165,8 +160,8 @@ func (s *Service) ProductSearchItems(ctx context.Context, projectID, keyword str
 		}
 		return items, nil
 	}
-	if s.searchProducts != nil && pid != "" {
-		hits, err := s.searchProducts.SearchPublishedProducts(ctx, pid, strings.TrimSpace(keyword), limit)
+	if searchPort, ok := s.products.(productcontract.SearchPort); ok && searchPort != nil && pid != "" {
+		hits, err := searchPort.SearchPublishedProducts(ctx, pid, strings.TrimSpace(keyword), limit)
 		if err != nil {
 			return nil, err
 		}

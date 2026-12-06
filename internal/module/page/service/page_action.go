@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/builder"
 )
 
@@ -47,9 +48,10 @@ func (s *Service) buildActionOptions(ctx context.Context, projectID, lang, pageI
 		}
 		return s.PublishedPagePath(ctx, projectID, id, lang)
 	}, func(id string) (string, error) {
-		if s.actionInstances == nil {
+		locator, ok := s.blockStaleInstances.(presentationcontract.PublishedInstanceLocator)
+		if !ok || locator == nil {
 			return "", fmt.Errorf("已发布实例目标解析未装配")
 		}
-		return s.actionInstances.PublishedInstancePath(ctx, projectID, id, lang)
+		return locator.PublishedInstancePath(ctx, projectID, id, lang)
 	})
 }
