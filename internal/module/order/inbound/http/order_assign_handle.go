@@ -46,7 +46,6 @@ func (h *orderPageHandle) OrderAssignForm(c *web.Ctx) {
 	}
 
 	view := &assignment.FormView{
-		Action:    "/admin/orders/assign",
 		CSRF:      pageview.CSRF(c),
 		ProjectID: projectID,
 		RecordID:  strconv.FormatUint(orderID, 10),
@@ -55,24 +54,12 @@ func (h *orderPageHandle) OrderAssignForm(c *web.Ctx) {
 	if serr != nil {
 		view.LoadErr = orderFacingError(c, serr)
 	}
-	checked := make(map[string]bool, len(subjects))
-	for _, sub := range subjects {
-		checked[sub.Type+"\x00"+sub.Key] = true
-	}
+	checked := assignment.Checked(subjects)
 	catalog, cerr := h.assignables.AssignableSubjects(c.Request().Context())
 	if cerr != nil {
 		view.LoadErr = firstNonEmpty(view.LoadErr, orderFacingError(c, cerr))
 	}
-	for _, item := range catalog {
-		opt := assignment.Option{Type: item.Type, Key: item.Key, Label: item.Label}
-		opt.Checked = checked[item.Type+"\x00"+item.Key]
-		switch item.Type {
-		case assignment.SubjectAdmin:
-			view.Admins = append(view.Admins, opt)
-		case assignment.SubjectRole:
-			view.Roles = append(view.Roles, opt)
-		}
-	}
+	view.Admins, view.Roles = assignment.FillOptions(catalog, checked)
 	pageview.RenderFragment(c, OrderAssignFormTemplate, view)
 }
 

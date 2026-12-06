@@ -72,24 +72,12 @@ func (h *ProductHandle) ProductAssignForm(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	checked := make(map[string]bool, len(subjects))
-	for _, sub := range subjects {
-		checked[sub.Type+"\x00"+sub.Key] = true
-	}
+	checked := assignment.Checked(subjects)
 	catalog, err := h.assignables.AssignableSubjects(ctx)
 	if err != nil {
 		return nil, err
 	}
-	for _, item := range catalog {
-		opt := assignment.Option{Type: item.Type, Key: item.Key, Label: item.Label}
-		opt.Checked = checked[item.Type+"\x00"+item.Key]
-		switch item.Type {
-		case assignment.SubjectAdmin:
-			form.Admins = append(form.Admins, opt)
-		case assignment.SubjectRole:
-			form.Roles = append(form.Roles, opt)
-		}
-	}
+	form.Admins, form.Roles = assignment.FillOptions(catalog, checked)
 	return c.Fragment(ProductAssignFormTemplate, form), nil
 }
 
