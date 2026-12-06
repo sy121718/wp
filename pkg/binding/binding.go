@@ -2,17 +2,62 @@ package binding
 
 import (
 	"errors"
-	"go_wp/pkg/validate"
 	"mime"
+	"net/http"
 	"net/url"
 	"reflect"
 	"strings"
 
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/validate"
 	"go_wp/pkg/web"
 )
 
 type FormBinder interface {
 	BindForm(url.Values) error
+}
+
+// Validator 由 DTO 实现，在字段绑定与 tag 校验之后执行跨字段基础校验。
+type Validator interface {
+	Validate() error
+}
+
+type bindError struct {
+	cause  error
+	fact   *facing.Error
+	status int
+}
+
+func (e *bindError) Error() string   { return e.cause.Error() }
+func (e *bindError) Unwrap() error   { return e.cause }
+func (e *bindError) HTTPStatus() int { return e.status }
+func (e *bindError) Facing() (string, string) {
+	if e.fact == nil {
+		return enums.ErrInvalidParams, ""
+	}
+	return e.fact.Facing()
+}
+
+func wrapBindErr(err error) error {
+	if err == nil {
+		return nil
+	}
+	var bodyLimit *http.MaxBytesError
+	if errors.As(err, &bodyLimit) {
+		return err
+	}
+	if fact, ok := facing.FactOf(err); ok && fact.Business {
+		if _, hasStatus := facing.StatusOf(err); hasStatus {
+			return err
+		}
+		return facing.WithStatus(err, http.StatusBadRequest)
+	}
+	return &bindError{
+		cause:  err,
+		fact:   facing.New(enums.ErrInvalidParams),
+		status: http.StatusBadRequest,
+	}
 }
 
 // formMediaType 解析请求声明的媒体类型，并回答它是否就是两种表单编码之一。
@@ -46,11 +91,26 @@ type QueryBinder interface {
 	BindQuery(url.Values) error
 }
 
-// ParseJSON 绑定 JSON 请求体。
-//
-// 与 ParseQuery/ParseForm 保持同一套基础校验：binding tag 的校验由底座
-// Ctx.BindJSON 在反序列化成功后执行（web.bindJSON），本包不再重复调
-// validate.Validate —— 三条入口的校验时机一致，JSON 入口也不会漏判。
+// JSON 绑定并校验 JSON 请求体（自动设 Cache-Control: no-store 与执行 Validate，并将绑定错包装为 400 参数事实）。
+func JSON[T any](c *web.Ctx) (*T, error) {
+	if c == nil {
+		var req T
+		return &req, wrapBindErr(web.ErrEmptyJSONBody)
+	}
+	c.SetHeader("Cache-Control", "no-store")
+	req, err := c.BindJSON[T]()
+	if err != nil {
+		return req, wrapBindErr(err)
+	}
+	if v, ok := any(req).(Validator); ok {
+		if err := v.Validate(); err != nil {
+			return req, wrapBindErr(err)
+		}
+	}
+	return req, nil
+}
+
+// ParseJSON 是旧的显式 JSON 绑定入口（供未迁移调用点与 OnScene 过渡使用，T65-E 移除）。
 func ParseJSON[T any](c *web.Ctx) (*T, error) {
 	if c == nil {
 		var req T
@@ -59,7 +119,26 @@ func ParseJSON[T any](c *web.Ctx) (*T, error) {
 	return c.BindJSON[T]()
 }
 
+// Query 绑定并校验查询串（只读 URL query，自动执行 Validate，并将绑定错包装为 400 参数事实）。
+func Query[T any](c *web.Ctx) (*T, error) {
+	req, err := parseQueryRaw[T](c)
+	if err != nil {
+		return req, wrapBindErr(err)
+	}
+	if v, ok := any(req).(Validator); ok {
+		if err := v.Validate(); err != nil {
+			return req, wrapBindErr(err)
+		}
+	}
+	return req, nil
+}
+
+// ParseQuery 是旧的查询串绑定入口（供未迁移调用点过渡使用，T65-E 移除）。
 func ParseQuery[T any](c *web.Ctx) (*T, error) {
+	return parseQueryRaw[T](c)
+}
+
+func parseQueryRaw[T any](c *web.Ctx) (*T, error) {
 	if c == nil {
 		var req T
 		return &req, errors.New("binding: 缺少请求")
@@ -87,18 +166,54 @@ func ParseQuery[T any](c *web.Ctx) (*T, error) {
 // 单独给一个可判定的错误：调用方统一回 400 即可，不需要解析错误文案。
 var ErrFormContentType = errors.New("binding: 表单端点只接受 application/x-www-form-urlencoded 或 multipart/form-data")
 
-// ParseForm 是显式表单绑定：只读请求体，不合并查询串。
-//
-// ShouldBind 会按 Content-Type 自动选择 binder 并把 query 并进表单，
-// 于是 `POST /save?id=x` 在 body 为空时也能绑出 id —— 写端点与查询串的边界就没了。
-// 这里按声明的编码选 FormPost 或 FormMultipart，两者都只读 body：
-// 字段只可能来自请求体，取不到就是零值，交给调用方显式校验。
-//
-// 非表单编码**直接报错**，不能退回零值表单：Gin 的表单 binder 对 JSON 体
-// 只会得到空值，若当成绑定成功，带默认值的 DTO（偏好页大小、通知开关）
-// 会把「用户没提交」写成「用户要求默认值」，等于用错误编码覆盖真实设置。
-// 没有 Content-Type 的请求同样拒绝 —— 无法证明它是表单，就不按表单处理。
+// Form 是显式表单绑定与校验统一入口：只读 body、自动设 Cache-Control: no-store、
+// 自动执行 ValidatePresence / FormBinder / binding tag 校验 / DTO Validate()，并将原始绑定错包装为 400 参数事实。
+func Form[T any](c *web.Ctx) (*T, error) {
+	if c == nil {
+		var req T
+		return &req, wrapBindErr(ErrFormContentType)
+	}
+	c.SetHeader("Cache-Control", "no-store")
+	mt, ok := formMediaType(c)
+	if !ok {
+		var req T
+		return &req, wrapBindErr(ErrFormContentType)
+	}
+	if mt == "multipart/form-data" {
+		if err := c.Request().ParseMultipartForm(32 << 20); err != nil {
+			var req T
+			return &req, wrapBindErr(err)
+		}
+	} else {
+		if err := c.Request().ParseForm(); err != nil {
+			var req T
+			return &req, wrapBindErr(err)
+		}
+	}
+	var probe T
+	if p, ok := any(&probe).(PresenceValidator); ok {
+		if err := p.ValidatePresence(bodyValues(c)); err != nil {
+			return &probe, wrapBindErr(err)
+		}
+	}
+	req, err := parseFormRaw[T](c)
+	if err != nil {
+		return req, wrapBindErr(err)
+	}
+	if v, ok := any(req).(Validator); ok {
+		if err := v.Validate(); err != nil {
+			return req, wrapBindErr(err)
+		}
+	}
+	return req, nil
+}
+
+// ParseForm 是旧的表单绑定入口（供未迁移调用点与 OnScene 过渡使用，T65-E 移除）。
 func ParseForm[T any](c *web.Ctx) (*T, error) {
+	return parseFormRaw[T](c)
+}
+
+func parseFormRaw[T any](c *web.Ctx) (*T, error) {
 	if c == nil {
 		var req T
 		return &req, ErrFormContentType
@@ -117,7 +232,7 @@ func ParseForm[T any](c *web.Ctx) (*T, error) {
 			return req, err
 		}
 	}
-	// 必填与基础校验在绑定之后立刻执行；调用方负责把错误渲染成 400/422。
+	// 必填与基础校验在绑定之后立刻执行。
 	if p, ok := any(req).(PresenceValidator); ok {
 		if err := p.ValidatePresence(bodyValues(c)); err != nil {
 			return req, err

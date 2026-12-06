@@ -9,6 +9,24 @@ import (
 	json "go_wp/pkg/jsonx"
 )
 
+// Data 是控制器向视图赋值的键值容器，严格绑定单次请求上下文。
+type Data map[string]any
+
+// ResultHandler 是推荐的控制器处理器签名：返回 Result 与 error，由底座统一处理协议出口与失败出口。
+type ResultHandler func(c *Ctx) (Result, error)
+
+// ErrorHandler 在控制器返回非 nil error 时由底座调用（按路由声明的协议与 Scene 输出）。
+type ErrorHandler func(c *Ctx, scene string, err error)
+
+// SuccessHandler 在控制器返回 web.Success() / web.SuccessMessage() 时由底座调用。
+type SuccessHandler func(c *Ctx, key, fallback string, args ...string)
+
+// ViewPreparer 在视图渲染前合并请求期 Assign 数据、视图结构体与共享页面上下文。
+type ViewPreparer func(c *Ctx, bare bool, assigned Data, data any) (status int, prepared any)
+
+// JSONResponder 在启用统一响应信封时接管 OK / OKMsg / Created 的取词与写出。
+type JSONResponder func(c *Ctx, status int, message string, data any) error
+
 // Result 声明「这次请求要写出什么」。写出由 Router 统一执行，
 // 这样状态码、协议与「已写出不重写」的规则只有一处实现。
 type Result interface {
@@ -45,37 +63,93 @@ type envelope struct {
 }
 
 type viewResult struct {
-	status   int
-	template string
-	blocks   []string
-	data     any
+	status         int
+	explicitStatus bool
+	template       string
+	blocks         []string
+	bare           bool
+	assigned       Data
+	data           any
 }
 
 // View 渲染整页模板（Jet 由注入的 Renderer 执行）。
 func View(status int, template string, data any) Result {
-	return viewResult{status: status, template: template, data: data}
+	return viewResult{status: status, explicitStatus: status > 0, template: template, data: data}
 }
 
 // Block 渲染单个命名块：局部交换只更新一个区域，不返回整页。
 func Block(status int, template string, block string, data any) Result {
-	return viewResult{status: status, template: template, blocks: []string{block}, data: data}
+	return viewResult{status: status, explicitStatus: status > 0, template: template, blocks: []string{block}, data: data}
 }
 
 // Blocks 按顺序渲染多个命名块。
 func Blocks(status int, template string, blocks []string, data any) Result {
-	return viewResult{status: status, template: template, blocks: blocks, data: data}
+	return viewResult{status: status, explicitStatus: status > 0, template: template, blocks: blocks, data: data}
 }
 
 func (r viewResult) Render(c *Ctx) error {
 	if c.renderer == nil {
 		return errors.New("web: 渲染端口未注入")
 	}
-	if len(r.blocks) > 0 {
-		if br, ok := c.renderer.(BlockRenderer); ok {
-			return br.Blocks(c.w, c.req, r.status, r.template, r.blocks, r.data)
+	status := r.status
+	data := r.data
+	if c.hooks != nil && c.hooks.viewPreparer != nil {
+		prepStatus, prepData := c.hooks.viewPreparer(c, r.bare, r.assigned, r.data)
+		data = prepData
+		if !r.explicitStatus {
+			if prepStatus > 0 {
+				status = prepStatus
+			} else {
+				status = http.StatusOK
+			}
+		}
+	} else {
+		data = mergeViewData(r.assigned, r.data)
+		if !r.explicitStatus && status <= 0 {
+			status = http.StatusOK
 		}
 	}
-	return c.renderer.View(c.w, c.req, r.status, r.template, r.data)
+	if len(r.blocks) > 0 {
+		if br, ok := c.renderer.(BlockRenderer); ok {
+			return br.Blocks(c.w, c.req, status, r.template, r.blocks, data)
+		}
+	}
+	return c.renderer.View(c.w, c.req, status, r.template, data)
+}
+
+func mergeViewData(assigned Data, data any) any {
+	if len(assigned) == 0 {
+		return data
+	}
+	if data == nil {
+		out := make(map[string]any, len(assigned))
+		for k, v := range assigned {
+			out[k] = v
+		}
+		return out
+	}
+	switch m := data.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(assigned)+len(m))
+		for k, v := range assigned {
+			out[k] = v
+		}
+		for k, v := range m {
+			out[k] = v
+		}
+		return out
+	case Data:
+		out := make(map[string]any, len(assigned)+len(m))
+		for k, v := range assigned {
+			out[k] = v
+		}
+		for k, v := range m {
+			out[k] = v
+		}
+		return out
+	default:
+		return data
+	}
 }
 
 // BlockRenderer 可选：按块渲染（支持多块按序输出）。
@@ -106,11 +180,36 @@ func (r jsonResult) Render(c *Ctx) error {
 		c.w.WriteHeader(r.status)
 		return nil
 	}
+	if c.hooks != nil && c.hooks.jsonResponder != nil {
+		return c.hooks.jsonResponder(c, r.status, r.message, r.data)
+	}
 	return writeJSON(c, r.status, envelope{Code: r.status, Message: r.message, Data: r.data})
 }
 
 // NoContent 返回 204，无响应体（采集端点等）。
 func NoContent() Result { return jsonResult{status: http.StatusNoContent, empty: true} }
+
+type successResult struct {
+	key      string
+	fallback string
+	args     []string
+}
+
+// Success 输出写操作默认“操作成功”提示组件。
+func Success() Result { return successResult{} }
+
+// SuccessMessage 输出带明确消息键与兜底文案的写操作成功提示组件。
+func SuccessMessage(key, fallback string, args ...string) Result {
+	return successResult{key: key, fallback: fallback, args: args}
+}
+
+func (r successResult) Render(c *Ctx) error {
+	if c.hooks != nil && c.hooks.successHandler != nil {
+		c.hooks.successHandler(c, r.key, r.fallback, r.args...)
+		return nil
+	}
+	return errors.New("web: 成功出口未装配")
+}
 
 type streamResult struct {
 	fn func(w io.Writer) error

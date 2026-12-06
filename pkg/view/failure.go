@@ -48,7 +48,12 @@ func FailureMiddleware(write FailureWriter) web.Middleware {
 }
 
 // IsFragment 返回路由声明的局部响应类型，不读取 HX-Request 或 Accept。
-func IsFragment(c *web.Ctx) bool { return c.GetBool(ctxFragment) }
+func IsFragment(c *web.Ctx) bool {
+	if c == nil {
+		return false
+	}
+	return c.GetBool(ctxFragment) || (c.ProtocolDeclared() && c.Protocol == web.ProtocolHTMLFragment)
+}
 
 // FailStatus 保留显式 HTTP 状态，按路由职责选择 HTML 或数据 JSON 失败出口。
 func FailStatus(c *web.Ctx, status int, scene string, err error) {
@@ -67,6 +72,10 @@ func FailStatus(c *web.Ctx, status int, scene string, err error) {
 			write(c, status, scene, err)
 			return
 		}
+	}
+	if c.ProtocolDeclared() && (c.Protocol == web.ProtocolHTMLPage || c.Protocol == web.ProtocolHTMLFragment) {
+		RenderFailure(c, status, scene, err)
+		return
 	}
 	// 已成句的受控消息不再二次取词：保留调用方按请求语言完成的全句与参数替换。
 	if text, ok := facing.MessageTextOf(err); ok {

@@ -74,7 +74,7 @@ func TestControllerBusinessStructsLiveInDTO(t *testing.T) {
 						if sel, ok := idx.X.(*ast.SelectorExpr); ok {
 							if pkgIdent, ok := sel.X.(*ast.Ident); ok && pkgIdent.Name == "binding" {
 								switch sel.Sel.Name {
-								case "ParseJSON", "ParseForm", "ParseQuery":
+								case "JSON", "Form", "Query", "ParseJSON", "ParseForm", "ParseQuery":
 									if id, ok := idx.Index.(*ast.Ident); ok {
 										bound[id.Name] = rel
 									}

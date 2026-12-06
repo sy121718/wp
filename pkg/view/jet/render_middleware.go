@@ -52,6 +52,18 @@ func WithRenderScope(c *web.Ctx, scope RenderScope) {
 	if c.Request() != nil {
 		reqCtx = c.Request().Context()
 	}
+	for w := c.Writer(); w != nil; {
+		if sw, ok := w.(*ScopeWriter); ok {
+			sw.scope = scope
+			sw.reqCtx = reqCtx
+			return
+		}
+		u, ok := w.(interface{ Unwrap() http.ResponseWriter })
+		if !ok {
+			break
+		}
+		w = u.Unwrap()
+	}
 	c.SetWriter(&ScopeWriter{ResponseWriter: c.Writer(), scope: scope, reqCtx: reqCtx})
 }
 

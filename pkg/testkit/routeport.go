@@ -12,9 +12,9 @@ import (
 )
 
 var (
-	// 只认后台页面组：pages / adminPages。workbenchPages 与其它组不参与（前缀不同、也不带 .Name）。
-	routeDeclPattern = regexp.MustCompile(`\b(?:pages|adminPages|AdminPages)\.(?:GET|POST)\(\s*"([^"]+)"`)
-	routeNamePattern = regexp.MustCompile(`^\.Name\("([^"]+)"\)`)
+	// 只认后台页面组：pages / adminPages / g。workbenchPages 与其它组不参与。
+	routeDeclPattern = regexp.MustCompile(`\b(?:pages|adminPages|AdminPages|g)\.(?:GET|POST)\(\s*"([^"]+)"`)
+	routeNamePattern = regexp.MustCompile(`^(?:\s*\.(?:Page|Fragment|JSON|Stream)\(\s*\)|\s*\.Scene\(\s*"[^"]*"\s*\))*\s*\.Name\(\s*"([^"]+)"\s*\)`)
 )
 
 // InstallNamedRoutePort 从模块路由源码解析 `pages.GET("/path", ...).Name("名")` 声明，
@@ -81,7 +81,7 @@ func registerNamedRoutesFromFile(router *web.Router, prefix, file string) error 
 		if !ok {
 			continue
 		}
-		tailEnd := closeIdx + 60
+		tailEnd := closeIdx + 120
 		if tailEnd > len(text) {
 			tailEnd = len(text)
 		}

@@ -924,3 +924,60 @@ func (h *Handle) Convert(c *web.Ctx) {
 		t.Fatalf("RunJSON 应识别为 JSON 协议：%+v", ep)
 	}
 }
+
+func TestUnifiedBindingAndResultHandlerContracts(t *testing.T) {
+	root := writeSources(t, map[string]string{
+		"dto/request.go": "package dto\n" +
+			"type CreateForm struct { Title string `form:\"title\" binding:\"required\"` }\n" +
+			"type ApplyJSON struct { Code string `json:\"code\" binding:\"required\"` }\n" +
+			"type QueryOnly struct { Mode string `form:\"mode\"` }\n",
+		"http/handle.go": `package examplehttp
+import (
+ req "example/internal/dto"
+ "go_wp/pkg/binding"
+ "go_wp/pkg/web"
+)
+type Handle struct{}
+func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
+ form, err := binding.Form[req.CreateForm](c)
+ if err != nil {
+  return nil, err
+ }
+ return web.OK(form), nil
+}
+func (h *Handle) Apply(c *web.Ctx) (web.Result, error) {
+ body, err := binding.JSON[req.ApplyJSON](c)
+ if err != nil {
+  return nil, err
+ }
+ return web.OK(body), nil
+}
+func (h *Handle) SwitchMode(c *web.Ctx) (web.Result, error) {
+ q, err := binding.Query[req.QueryOnly](c)
+ if err != nil {
+  return nil, err
+ }
+ return web.OK(q), nil
+}
+`,
+	})
+	index, err := scanSources(root, "example/internal")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := buildContracts([]route{
+		{Method: "POST", Path: "/create", Handler: "example/internal/http.(*Handle).Create-fm"},
+		{Method: "POST", Path: "/apply", Handler: "example/internal/http.(*Handle).Apply-fm"},
+		{Method: "POST", Path: "/mode", Handler: "example/internal/http.(*Handle).SwitchMode-fm"},
+	}, index)
+
+	if ep := got["POST /create"]; ep.Protocol != "form" || ep.DTO != "example/internal/dto.CreateForm" || len(ep.Encodings) != 2 {
+		t.Fatalf("binding.Form 应解析为 form 协议并含两种表单编码：%+v", ep)
+	}
+	if ep := got["POST /apply"]; ep.Protocol != "json" || ep.DTO != "example/internal/dto.ApplyJSON" {
+		t.Fatalf("binding.JSON 应解析为 json 协议：%+v", ep)
+	}
+	if ep := got["POST /mode"]; ep.Protocol != "query" || ep.DTO != "example/internal/dto.QueryOnly" {
+		t.Fatalf("binding.Query 应解析为 query 协议：%+v", ep)
+	}
+}

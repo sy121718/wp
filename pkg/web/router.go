@@ -56,9 +56,11 @@ type route struct {
 	handlerName string
 	// name 是链式 .Name(...) 声明的全局唯一路由名，供 URL 反查。
 	name string
-	// declared 表示协议来自路由级显式声明（view.HTMLPage/HTMLFragment），
+	// declared 表示协议来自路由级显式声明（view.HTMLPage/HTMLFragment 或 .Page/.Fragment/.JSON/.Stream），
 	// 而不是 GET 的缺省值。
 	declared bool
+	// scene 是路由组或路由声明的场景名，供底座 ErrorHandler 归类日志与失败出口。
+	scene string
 	// middleware 是注册时刻的中间件链副本：同一路由表被多个分组共享，
 	// 链必须跟着路由走，不能在 ServeHTTP 里取当前 Router 的全局链。
 	middleware []Middleware
@@ -77,13 +79,26 @@ type fallbacks struct {
 	noMethod Handler
 }
 
+// routerHooks 持有一次应用启动装配的共享底座钩子，与 routes/names 同源共享。
+type routerHooks struct {
+	renderer       Renderer
+	errorHandler   ErrorHandler
+	successHandler SuccessHandler
+	viewPreparer   ViewPreparer
+	jsonResponder  JSONResponder
+}
+
 type Router struct {
-	routes       *[]*route
-	middleware   []Middleware
-	prefix       string
-	renderer     Renderer
-	trustProxies bool
-	fallback     *fallbacks
+	routes          *[]*route
+	middleware      []Middleware
+	prefix          string
+	renderer        Renderer
+	scene           string
+	defaultProto    Protocol
+	hasDefaultProto bool
+	trustProxies    bool
+	fallback        *fallbacks
+	hooks           *routerHooks
 	// names 是命名路由索引，与 routes 一样共享：子组命名的路由父组同样能反查。
 	names *routeNames
 }
@@ -95,6 +110,7 @@ func New(renderer Renderer) *Router {
 		routes:   &table,
 		renderer: renderer,
 		fallback: &fallbacks{},
+		hooks:    &routerHooks{renderer: renderer},
 		names:    &routeNames{index: make(map[string]*route, 32)},
 	}
 }
@@ -106,20 +122,100 @@ func (r *Router) Use(mw ...Middleware) {
 
 // Group 返回带公共前缀与中间件的子路由。
 //
-// 子组继承父组中间件：`/admin` 上的鉴权对 `/admin/system/*` 自动生效，
+// 子组继承父组中间件、Scene 与默认协议：`/admin` 上的鉴权对 `/admin/system/*` 自动生效，
 // 不需要在每处重复声明。
 func (r *Router) Group(prefix string, mw ...Middleware) *Router {
 	chain := make([]Middleware, 0, len(r.middleware)+len(mw))
 	chain = append(chain, r.middleware...)
 	chain = append(chain, mw...)
 	return &Router{
-		routes:     r.routes, // 共享同一份路由表：子组注册的路由父组同样可见
-		middleware: chain,
-		prefix:     r.prefix + normalizePrefix(prefix),
-		renderer:   r.renderer,
-		fallback:   r.fallback, // 兜底与路由表同源：子组声明即全表生效
-		names:      r.names,    // 命名索引同源：子组命名的路由父组也能反查
+		routes:          r.routes, // 共享同一份路由表：子组注册的路由父组同样可见
+		middleware:      chain,
+		prefix:          r.prefix + normalizePrefix(prefix),
+		renderer:        r.currentRenderer(),
+		scene:           r.scene,
+		defaultProto:    r.defaultProto,
+		hasDefaultProto: r.hasDefaultProto,
+		trustProxies:    r.trustProxies,
+		fallback:        r.fallback, // 兜底与路由表同源：子组声明即全表生效
+		hooks:           r.hooks,
+		names:           r.names, // 命名索引同源：子组命名的路由父组也能反查
 	}
+}
+
+func (r *Router) clone() *Router {
+	if r == nil {
+		return nil
+	}
+	cp := *r
+	if len(r.middleware) > 0 {
+		cp.middleware = append([]Middleware(nil), r.middleware...)
+	}
+	return &cp
+}
+
+// Scene 返回绑定了默认场景名的新路由组视图，不修改原 Router 实例。
+func (r *Router) Scene(name string) *Router {
+	cp := r.clone()
+	cp.scene = strings.TrimSpace(name)
+	return cp
+}
+
+func (r *Router) withProtocol(p Protocol) *Router {
+	cp := r.clone()
+	cp.defaultProto = p
+	cp.hasDefaultProto = true
+	return cp
+}
+
+// Page 返回默认协议为整页 HTML 的路由组视图，不修改原 Router 实例。
+func (r *Router) Page() *Router { return r.withProtocol(ProtocolHTMLPage) }
+
+// Fragment 返回默认协议为局部 HTML 片段的路由组视图，不修改原 Router 实例。
+func (r *Router) Fragment() *Router { return r.withProtocol(ProtocolHTMLFragment) }
+
+// JSON 返回默认协议为 JSON 信封的路由组视图，不修改原 Router 实例。
+func (r *Router) JSON() *Router { return r.withProtocol(ProtocolJSON) }
+
+// Stream 返回默认协议为字节流的路由组视图，不修改原 Router 实例。
+func (r *Router) Stream() *Router { return r.withProtocol(ProtocolStream) }
+
+// SetErrorHandler 注册统一的 ResultHandler 错误出口（装配期调用一次）。
+func (r *Router) SetErrorHandler(fn ErrorHandler) {
+	if r != nil && r.hooks != nil {
+		r.hooks.errorHandler = fn
+	}
+}
+
+// SetSuccessHandler 注册统一的 web.Success()/SuccessMessage() 出口（装配期调用一次）。
+func (r *Router) SetSuccessHandler(fn SuccessHandler) {
+	if r != nil && r.hooks != nil {
+		r.hooks.successHandler = fn
+	}
+}
+
+// SetViewPreparer 注册视图数据合并与公共上下文注入器（装配期调用一次）。
+func (r *Router) SetViewPreparer(fn ViewPreparer) {
+	if r != nil && r.hooks != nil {
+		r.hooks.viewPreparer = fn
+	}
+}
+
+// SetJSONResponder 注册统一 JSON 信封取词与写出器（装配期调用一次）。
+func (r *Router) SetJSONResponder(fn JSONResponder) {
+	if r != nil && r.hooks != nil {
+		r.hooks.jsonResponder = fn
+	}
+}
+
+func (r *Router) currentRenderer() Renderer {
+	if r == nil {
+		return nil
+	}
+	if r.hooks != nil && r.hooks.renderer != nil {
+		return r.hooks.renderer
+	}
+	return r.renderer
 }
 
 func normalizePrefix(prefix string) string {
@@ -172,7 +268,7 @@ func (r *Router) HandleWithProtocol(method, path string, p Protocol, args ...any
 
 // handleMixed 解析「中间件… + 处理器」并注册。
 func (r *Router) handleMixed(method, path string, p Protocol, args ...any) *RouteHandle {
-	mws, h, name := splitHandlers(path, args)
+	mws, h, name := r.splitHandlers(path, args)
 	return &RouteHandle{router: r, route: r.register(method, path, p, mws, h, name)}
 }
 
@@ -190,9 +286,9 @@ func Chain(mws []Middleware, h any) []any {
 
 // splitHandlers 把变参拆成中间件、处理器与处理器原始函数名；任何不认识的形状立刻 panic。
 //
-// 第三个返回值必须在包装成 H(...) 之前取：包装闭包是同一个 web.H.func1，
+// 第三个返回值必须在包装成 H(...) / wrapResult(...) 之前取：包装闭包是同一个函数，
 // 名字里没有源码方法身份，静态对账工具就无法把路由映射回真实处理器。
-func splitHandlers(path string, args []any) ([]Middleware, Handler, string) {
+func (r *Router) splitHandlers(path string, args []any) ([]Middleware, Handler, string) {
 	if len(args) == 0 {
 		panic("web: 路由 " + path + " 没有处理器")
 	}
@@ -202,6 +298,22 @@ func splitHandlers(path string, args []any) ([]Middleware, Handler, string) {
 		name    string
 		mws     []Middleware
 	)
+	wrapResult := func(fn func(*Ctx) (Result, error)) Handler {
+		return func(c *Ctx) Result {
+			res, err := fn(c)
+			if err != nil {
+				if c.Written() {
+					return nil
+				}
+				if r != nil && r.hooks != nil && r.hooks.errorHandler != nil {
+					r.hooks.errorHandler(c, c.Scene(), err)
+					return nil
+				}
+				return Err(http.StatusInternalServerError, err.Error())
+			}
+			return res
+		}
+	}
 	// 单参数且是中间件形状时，它就是处理器（gin 的 HandlerFunc 既可作中间件也可作处理器）。
 	if len(args) == 1 {
 		if mw, ok := last.(Middleware); ok {
@@ -210,6 +322,10 @@ func splitHandlers(path string, args []any) ([]Middleware, Handler, string) {
 		}
 	}
 	switch v := last.(type) {
+	case ResultHandler:
+		handler, name = wrapResult(v), funcName(v)
+	case func(*Ctx) (Result, error):
+		handler, name = wrapResult(v), funcName(v)
 	case Handler:
 		handler, name = v, funcName(v)
 	case Middleware:
@@ -237,7 +353,7 @@ func splitHandlers(path string, args []any) ([]Middleware, Handler, string) {
 }
 
 // register 是唯一的注册出口。name 是注册时刻的原始处理器函数名，为空时回退到包装闭包名。
-// 返回注册出来的条目，供链式 .Name(...) 就地命名。
+// 返回注册出来的条目，供链式 .Name(...) / .Fragment() 等就地声明。
 func (r *Router) register(method, path string, p Protocol, mws []Middleware, h Handler, name string) *route {
 	// 空子路径落回组自身（`group.POST("")` 注册的是组的完整路径，与 gin 一致，
 	// 不产生尾斜杠）；根上注册空路径才是 "/"。
@@ -251,9 +367,13 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 	chain := make([]Middleware, 0, len(r.middleware)+len(mws))
 	chain = append(chain, r.middleware...)
 	chain = append(chain, mws...)
-	// 协议声明可能来自组（`Group("/admin", view.HTMLPage, ...)`）或路由本身，
+	// 协议声明可能来自组（`.Page()`/`.JSON()`/`Group("/admin", view.HTMLPage)`）或路由本身，
 	// 必须遍历整条链：先组后路由，**不 break**，让路由级声明覆盖组级默认。
 	declaredProto := false
+	if r.hasDefaultProto {
+		p = r.defaultProto
+		declaredProto = true
+	}
 	for _, mw := range chain {
 		if declared, ok := protocolOf(mw); ok {
 			p = declared
@@ -271,6 +391,7 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 		handlerName: name,
 		protocol:    p,
 		declared:    declaredProto,
+		scene:       r.scene,
 		middleware:  chain,
 	}
 	*r.routes = append(*r.routes, rt)
@@ -470,13 +591,13 @@ func (r *Router) tryRawPath(w http.ResponseWriter, req *http.Request, rawSegment
 // NoRoute 声明未命中路径的处理函数（分组内声明即全表生效）。
 // 参数形状与路由注册一致：中间件在前、处理器在最后。
 func (r *Router) NoRoute(args ...any) {
-	mws, h, _ := splitHandlers("(no route)", args)
+	mws, h, _ := r.splitHandlers("(no route)", args)
 	r.fallback.noRoute = chainHandler(r.fallbackChain(mws), h)
 }
 
 // NoMethod 声明路径存在但方法不匹配的处理函数。
 func (r *Router) NoMethod(args ...any) {
-	mws, h, _ := splitHandlers("(no method)", args)
+	mws, h, _ := r.splitHandlers("(no method)", args)
 	r.fallback.noMethod = chainHandler(r.fallbackChain(mws), h)
 }
 
@@ -506,10 +627,15 @@ func (r *Router) Any(path string, args ...any) {
 func (r *Router) SetTrustedProxies(trust bool) { r.trustProxies = trust }
 
 // Renderer 返回当前渲染器（测试里直接调 View 用）。
-func (r *Router) Renderer() Renderer { return r.renderer }
+func (r *Router) Renderer() Renderer { return r.currentRenderer() }
 
-// SetRenderer 设置 HTML 渲染器（装配期调用一次；中途替换不影响已注册路由）。
-func (r *Router) SetRenderer(renderer Renderer) { r.renderer = renderer }
+// SetRenderer 设置 HTML 渲染器（装配期调用一次）。
+func (r *Router) SetRenderer(renderer Renderer) {
+	r.renderer = renderer
+	if r.hooks != nil {
+		r.hooks.renderer = renderer
+	}
+}
 
 // Static 把静态目录挂到前缀下（`Router.Static("/static", "public/static")`）。
 //
@@ -578,7 +704,8 @@ func chainHandler(mws []Middleware, h Handler) Handler {
 
 // dispatchFallback 用协议缺省值执行兜底处理函数（未注册路径没有协议声明）。
 func (r *Router) dispatchFallback(w http.ResponseWriter, req *http.Request, h Handler) {
-	c := newCtx(w, req, ProtocolJSON, r.renderer)
+	c := newCtx(w, req, ProtocolJSON, r.currentRenderer())
+	c.hooks = r.hooks
 	if result := h(c); result != nil && !c.Written() {
 		_ = result.Render(c)
 	}
@@ -586,8 +713,10 @@ func (r *Router) dispatchFallback(w http.ResponseWriter, req *http.Request, h Ha
 
 // dispatch 组装中间件链并写出结果。
 func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, params map[string]string) {
-	c := newCtx(w, req, rt.protocol, r.renderer)
+	c := newCtx(w, req, rt.protocol, r.currentRenderer())
 	c.protocolDeclared = rt.declared
+	c.scene = rt.scene
+	c.hooks = r.hooks
 	c.Params = params
 	c.pattern = rt.pattern
 
@@ -629,6 +758,10 @@ func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, p
 		return
 	}
 	if err := result.Render(c); err != nil && !c.Written() {
+		if r.hooks != nil && r.hooks.errorHandler != nil {
+			r.hooks.errorHandler(c, "template", err)
+			return
+		}
 		writeFallback(c.Writer(), http.StatusInternalServerError, "internal error")
 	}
 }

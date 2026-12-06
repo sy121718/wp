@@ -120,7 +120,7 @@ func TestRequestAccessors(t *testing.T) {
 func TestRedirectAndData(t *testing.T) {
 	r := New(nil)
 	r.GET("/go", func(c *Ctx) Result { return Redirect(http.StatusFound, "/login") })
-	r.GET("/bin", func(c *Ctx) Result { return Data("text/csv; charset=utf-8", []byte("a,b\n")) })
+	r.GET("/bin", func(c *Ctx) Result { return Bytes("text/csv; charset=utf-8", []byte("a,b\n")) })
 	r.GET("/file", func(c *Ctx) Result { return File(filepath.Join(t.TempDir(), "nope.txt")) })
 
 	rec := httptest.NewRecorder()

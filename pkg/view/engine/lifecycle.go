@@ -47,6 +47,15 @@ func WithRenderHooks(h RenderHooks) Option {
 // RenderContext 按完整生命周期渲染指定模板：
 // Resolve（动态切模板/选块）→ 加载模板 → BeforeRender（注入共享视图变量）→ 执行 → AfterRender（耗时与错误观测）。
 func (s *Set) RenderContext(ctx context.Context, w io.Writer, name string, vars VarMap, data any) (err error) {
+	return s.renderContext(ctx, w, name, nil, vars, data)
+}
+
+// RenderBlocksContext 按完整生命周期直出模板里的一个或多个具名 block。
+func (s *Set) RenderBlocksContext(ctx context.Context, w io.Writer, name string, blockNames []string, vars VarMap, data any) (err error) {
+	return s.renderContext(ctx, w, name, blockNames, vars, data)
+}
+
+func (s *Set) renderContext(ctx context.Context, w io.Writer, name string, blockNames []string, vars VarMap, data any) (err error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -90,6 +99,9 @@ func (s *Set) RenderContext(ctx context.Context, w io.Writer, name string, vars 
 		vars = scopedVars
 	}
 
+	if len(blockNames) > 0 {
+		return tpl.ExecuteBlocksContext(ctx, w, blockNames, vars, data)
+	}
 	if blockName != "" {
 		return tpl.ExecuteBlockContext(ctx, w, blockName, vars, data)
 	}

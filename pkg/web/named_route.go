@@ -17,13 +17,41 @@ type routeNames struct {
 	index map[string]*route
 }
 
-// RouteHandle 是注册结果的句柄，唯一用途是链式声明路由名。
+// RouteHandle 是注册结果的句柄，用于链式声明协议、场景名与反向路由名。
 //
-// 不命名时忽略返回值即可；句柄不暴露 route 内部结构，避免调用方绕过 Router 改路由表。
+// 不需要额外声明时忽略返回值即可；句柄不暴露 route 内部结构，避免调用方绕过 Router 改路由表。
 type RouteHandle struct {
 	router *Router
 	route  *route
 }
+
+// Scene 给当前路由声明日志/错误场景名，覆盖组级默认。
+func (h *RouteHandle) Scene(name string) *RouteHandle {
+	if h != nil && h.route != nil {
+		h.route.scene = strings.TrimSpace(name)
+	}
+	return h
+}
+
+func (h *RouteHandle) withProtocol(p Protocol) *RouteHandle {
+	if h != nil && h.route != nil {
+		h.route.protocol = p
+		h.route.declared = true
+	}
+	return h
+}
+
+// Page 显式声明此路由响应完整 HTML 页面。
+func (h *RouteHandle) Page() *RouteHandle { return h.withProtocol(ProtocolHTMLPage) }
+
+// Fragment 显式声明此路由响应局部 HTML 片段。
+func (h *RouteHandle) Fragment() *RouteHandle { return h.withProtocol(ProtocolHTMLFragment) }
+
+// JSON 显式声明此路由响应 JSON 数据。
+func (h *RouteHandle) JSON() *RouteHandle { return h.withProtocol(ProtocolJSON) }
+
+// Stream 显式声明此路由响应字节流。
+func (h *RouteHandle) Stream() *RouteHandle { return h.withProtocol(ProtocolStream) }
 
 // Name 给路由声明全局唯一的名字，供 Router.URL 反向生成 URL。
 //

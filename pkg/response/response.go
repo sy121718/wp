@@ -48,6 +48,19 @@ func SuccessWithMessage(c *web.Ctx, message string, data ...interface{}) {
 	})
 }
 
+// JSONWithMessage 按指定状态码写出统一信封，并对非空消息 key 执行请求语言取词。
+func JSONWithMessage(c *web.Ctx, status int, message string, data interface{}) {
+	msg := ""
+	if message != "" {
+		msg = translate(c, message)
+	}
+	writeResponse(c, status, Response{
+		Code:    status,
+		Message: msg,
+		Data:    data,
+	})
+}
+
 func ErrorWithMessage(c *web.Ctx, code int, message string) {
 	writeResponse(c, code, Response{
 		Code:    code,

@@ -90,10 +90,16 @@ func (r *HTMLRender) View(w http.ResponseWriter, req *http.Request, status int, 
 	return (&jetInstance{set: r.set, stats: r.stats, name: template, data: data, status: status}).Render(w)
 }
 
+// Blocks 按给定顺序直出模板里的一个或多个具名 block（实现 web.BlockRenderer）。
+func (r *HTMLRender) Blocks(w http.ResponseWriter, req *http.Request, status int, template string, blocks []string, data any) error {
+	return (&jetInstance{set: r.set, stats: r.stats, name: template, blocks: blocks, data: data, status: status}).Render(w)
+}
+
 type jetInstance struct {
 	set    *jet.Set
 	stats  *RenderStats
 	name   string
+	blocks []string
 	data   any
 	status int
 }
@@ -128,7 +134,12 @@ func (i *jetInstance) Render(w http.ResponseWriter) (err error) {
 	// 走 Set 的生命周期入口（Resolve → 加载 → BeforeRender → 执行 → AfterRender）：
 	// 执行与失败路径与直接 ExecuteContext 完全一致，多出来的是 Set 上注册的
 	// 渲染统计钩子；未注册钩子的 Set 在引擎里不进任何钩子分支。
-	if err = i.set.RenderContext(reqCtx, buf, i.name, vars, i.data); err != nil {
+	if len(i.blocks) > 0 {
+		err = i.set.RenderBlocksContext(reqCtx, buf, i.name, i.blocks, vars, i.data)
+	} else {
+		err = i.set.RenderContext(reqCtx, buf, i.name, vars, i.data)
+	}
+	if err != nil {
 		return i.renderError(err)
 	}
 	i.WriteContentType(w)

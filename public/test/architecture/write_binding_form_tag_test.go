@@ -219,9 +219,9 @@ func formEntryTypeNamesOf(call *ast.CallExpr) []string {
 		return nil
 	}
 	var out []string
-	// binding.ParseForm[T](c)：泛型调用的被调方是 IndexExpr。
+	// binding.Form[T](c) / binding.ParseForm[T](c) / c.Form[T]()：泛型调用的被调方是 IndexExpr。
 	if idx, ok := call.Fun.(*ast.IndexExpr); ok {
-		if sel, okSel := idx.X.(*ast.SelectorExpr); okSel && sel.Sel.Name == "ParseForm" {
+		if sel, okSel := idx.X.(*ast.SelectorExpr); okSel && (sel.Sel.Name == "Form" || sel.Sel.Name == "ParseForm") {
 			if name := typeNameOf(idx.Index); name != "" {
 				out = append(out, name)
 			}

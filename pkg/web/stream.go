@@ -30,8 +30,8 @@ func (r redirectResult) Render(c *Ctx) error {
 	return nil
 }
 
-// Data 直接写出字节（编译预览、导出文件、生成图表）。
-func Data(contentType string, body []byte) Result {
+// Bytes 直接写出字节（编译预览、导出文件、生成图表）。
+func Bytes(contentType string, body []byte) Result {
 	return dataResult{contentType: contentType, body: body}
 }
 

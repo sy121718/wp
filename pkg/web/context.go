@@ -65,6 +65,9 @@ type Ctx struct {
 
 	renderer Renderer
 	values   map[string]any
+	assigned Data
+	scene    string
+	hooks    *routerHooks
 
 	// pattern 是命中的路由模式，供日志与权限审计回填（不含真实路径参数）。
 	pattern string
@@ -156,6 +159,94 @@ func (c *Ctx) GetString(key string) string {
 		}
 	}
 	return ""
+}
+
+// Assign 在本次请求作用域向视图赋值，不涉及任何包级状态。
+func (c *Ctx) Assign(key string, val any) {
+	if c == nil || key == "" {
+		return
+	}
+	if c.assigned == nil {
+		c.assigned = make(Data)
+	}
+	c.assigned[key] = val
+}
+
+// AssignMap 批量向本次请求视图赋值。
+func (c *Ctx) AssignMap(m Data) {
+	if c == nil || len(m) == 0 {
+		return
+	}
+	if c.assigned == nil {
+		c.assigned = make(Data, len(m))
+	}
+	for k, v := range m {
+		c.assigned[k] = v
+	}
+}
+
+// Assigned 返回本次请求已赋值数据的只读副本。
+func (c *Ctx) Assigned() Data {
+	if c == nil || len(c.assigned) == 0 {
+		return nil
+	}
+	out := make(Data, len(c.assigned))
+	for k, v := range c.assigned {
+		out[k] = v
+	}
+	return out
+}
+
+// Scene 返回路由组或路由声明的错误/日志场景名。
+func (c *Ctx) Scene() string {
+	if c == nil {
+		return ""
+	}
+	return c.scene
+}
+
+// SetScene 设置本次请求的场景名（测试或动态路由分流时使用）。
+func (c *Ctx) SetScene(scene string) {
+	if c != nil {
+		c.scene = strings.TrimSpace(scene)
+	}
+}
+
+func firstViewDataArg(data []any) any {
+	if len(data) == 0 {
+		return nil
+	}
+	return data[0]
+}
+
+// View 返回整页模板渲染结果，自动合并 c.Assign 数据与可选入参（并由装配层注入公共页面上下文）。
+func (c *Ctx) View(tpl string, data ...any) Result {
+	return viewResult{template: tpl, assigned: c.Assigned(), data: firstViewDataArg(data)}
+}
+
+// ViewStatus 返回带显式 HTTP 状态码的整页模板渲染结果。
+func (c *Ctx) ViewStatus(status int, tpl string, data ...any) Result {
+	return viewResult{status: status, explicitStatus: status > 0, template: tpl, assigned: c.Assigned(), data: firstViewDataArg(data)}
+}
+
+// Fragment 返回局部片段渲染结果，自动合并 c.Assign 数据与可选入参。
+func (c *Ctx) Fragment(tpl string, data ...any) Result {
+	return viewResult{template: tpl, assigned: c.Assigned(), data: firstViewDataArg(data)}
+}
+
+// FragmentStatus 返回带显式 HTTP 状态码的局部片段渲染结果（如 422 表单回显）。
+func (c *Ctx) FragmentStatus(status int, tpl string, data ...any) Result {
+	return viewResult{status: status, explicitStatus: status > 0, template: tpl, assigned: c.Assigned(), data: firstViewDataArg(data)}
+}
+
+// BareView 返回不注入后台导航/权限公共事实的独立模板渲染结果。
+func (c *Ctx) BareView(tpl string, data ...any) Result {
+	return viewResult{template: tpl, bare: true, assigned: c.Assigned(), data: firstViewDataArg(data)}
+}
+
+// Block 返回单文件 Jet 模板具名块的局部渲染结果。
+func (c *Ctx) Block(tpl, block string, data ...any) Result {
+	return viewResult{template: tpl, blocks: []string{block}, assigned: c.Assigned(), data: firstViewDataArg(data)}
 }
 
 // ClientIP 返回客户端地址（信任代理头的判定仍归中间件，这里只做解析）。

@@ -309,7 +309,9 @@ func isExplicitBindCall(call *ast.CallExpr) bool {
 	}
 	switch sel.Sel.Name {
 	case "ShouldBindWith", "ShouldBindJSON", "ShouldBindQuery",
-		"ParseForm", "ParseJSON", "ParseQuery":
+		"Form", "JSON", "Query",
+		"ParseForm", "ParseJSON", "ParseQuery",
+		"BindFormInto", "BindJSONInto", "BindQueryInto", "BindJSON", "BindQuery":
 		return true
 	}
 	return false

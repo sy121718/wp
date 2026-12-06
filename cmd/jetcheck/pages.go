@@ -52,6 +52,12 @@ func defaultRenderShapes() map[string]renderShape {
 		"go_wp/pkg/view.RenderBare":           {TplArg: 1, DataArg: 2},
 		"go_wp/pkg/view.RenderFragmentStatus": {TplArg: 2, DataArg: 3},
 		"go_wp/pkg/web.(*Ctx).HTML":           {TplArg: 1, DataArg: 2},
+		"go_wp/pkg/web.(*Ctx).View":           {TplArg: 0, DataArg: 1},
+		"go_wp/pkg/web.(*Ctx).Fragment":       {TplArg: 0, DataArg: 1},
+		"go_wp/pkg/web.(*Ctx).BareView":       {TplArg: 0, DataArg: 1},
+		"go_wp/pkg/web.(*Ctx).ViewStatus":     {TplArg: 1, DataArg: 2},
+		"go_wp/pkg/web.(*Ctx).FragmentStatus": {TplArg: 1, DataArg: 2},
+		"go_wp/pkg/web.(*Ctx).Block":          {TplArg: 0, DataArg: 2},
 	}
 }
 

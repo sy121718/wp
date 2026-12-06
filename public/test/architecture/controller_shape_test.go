@@ -333,7 +333,7 @@ func TestControllerRenderExit(t *testing.T) {
 						return true
 					}
 					if controllerRawRenderEntries[sel.Sel.Name] {
-						t.Errorf("%s:%d：控制器不经共享渲染入口直接调用 %s —— 用 pkg/view 的 RenderPage / RenderBare / RenderTemplate / RenderFragment，由它注入请求语言与后台请求事实",
+						t.Errorf("%s:%d：控制器不经共享渲染入口直接调用 %s —— 用 c.View / c.Fragment / c.BareView / c.Block 或 pkg/view 共享入口，由底座注入请求语言与后台请求事实",
 							rel, fset.Position(call.Pos()).Line, sel.Sel.Name)
 					}
 					return true

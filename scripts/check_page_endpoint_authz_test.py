@@ -62,13 +62,20 @@ class RouteGroupShapeTest(unittest.TestCase):
 }'''), [True, True])
 
     def test_native_admin_pages_group_still_requires_casbin(self):
-        # AdminPages 是 *gin.RouterGroup：没有显式挂 Casbin 就必须被判为未受保护。
+        # AdminPages 是 *web.Router：没有显式挂 Casbin 就必须被判为未受保护。
         self.assertEqual(self.protected('''func setup(m *Module) {
- group := m.platform.AdminPages.Group("/admin")
- group.POST("/escape", h.Escape)
+ group := m.platform.AdminPages.Group("/admin").Scene("demo")
+ group.POST("/escape", h.Escape).Fragment()
  guarded := group.Group("/ok")
- guarded.POST("/save", CasbinMiddlewareForPath("/api/x/save"), h.Save)
+ guarded.POST("/save", CasbinMiddlewareForPath("/api/x/save"), h.Save).Fragment()
 }'''), [False, True])
+
+    def test_chained_scene_and_protocol_on_api_group_stay_protected(self):
+        self.assertEqual(self.protected('''func setup(m *Module) {
+ g := m.platform.API.Group("/product").Scene("product").JSON()
+ g.POST("/create", h.Create).Fragment()
+ g.Group("/sub").Scene("sub").POST("/save", h.Save)
+}'''), [True, True])
 
 
 if __name__ == '__main__':

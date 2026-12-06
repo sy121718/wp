@@ -227,35 +227,28 @@ def receiver_of(clean, index):
 
 
 def chained_group_receiver(clean, index):
-    """链式注册（`rg.Group("/x").POST(...)`）里那个派生组的来源变量。"""
-    scope = clean[max(0, index - 200):index]
-    found = list(re.finditer(r"(\w+)(?:\.RouterGroup)?\.Group\(", scope))
+    """链式注册（`rg.Group("/x").Scene("s").POST(...)`）里那个派生组的来源变量。"""
+    scope = clean[max(0, index - 240):index]
+    found = list(re.finditer(r"(\w+)(?:\.RouterGroup)?\.(?:Group|Scene|Page|Fragment|JSON|Stream)\(", scope))
     return found[-1].group(1) if found else ""
 
 
 def route_group_vars(clean):
     """本文件里受装配层鉴权链保护的组变量。
 
-    起点是 `*mw.RouteGroup`（装配函数参数、mw.NewRouteGroup* 的返回值）；从它们
-    `.Group(...)` 派生的子组同样继承组链（gin 的 Group 会拼接父链中间件），
-    所以按赋值关系传递到不动点。
+    起点是 `*mw.RouteGroup`（装配函数参数、mw.NewRouteGroup* 的返回值）以及平台 `*web.Router`
+    的已鉴权组（`p.API` / `m.platform.API`）；从它们 `.Group(...)` / `.Scene(...)` / `.Page()` /
+    `.Fragment()` / `.JSON()` / `.Stream()` 派生的子组同样继承组链，所以按赋值关系传递到不动点。
     """
     names = set(ROUTE_GROUP_PARAM_RE.findall(clean))
     names |= set(ROUTE_GROUP_NEW_RE.findall(clean))
-    # 模块入口现在收 *platform.Platform：p.API、m.platform.API 都是
-    # 已挂鉴权链的 /api 组（pkg/platform/platform.go：API 字段类型为 *mw.RouteGroup），
-    # p.NewRouteGroup() 是模块自管鉴权的 /api 基础组。二者及其派生组都免检。
-    #
-    # 接收者允许带点（m.platform.API、a.platform.API）：字段的真实声明类型在
-    # pkg/platform 里钉死为 *mw.RouteGroup；同名但类型不同的普通 gin 组
-    # 不会出现在这些平台入口上（如 AdminPages 是 *gin.RouterGroup，不在判据内）。
-    names |= set(re.findall(r"(\w+)\s*:?=\s*\w+(?:\.\w+)*\.API(?:\.Group\(|\s*$)", clean, re.M))
+    names |= set(re.findall(r"(\w+)\s*:?=\s*\w+(?:\.\w+)*\.API(?:\.(?:Group|Scene|Page|Fragment|JSON|Stream)\([^)]*\)|(?:\s*$))", clean, re.M))
     names |= set(re.findall(r"(\w+)\s*:?=\s*\w+\.NewRouteGroup\(\s*\)", clean))
-    if re.search(r"\w+\.API\.Group\(", clean):
+    if re.search(r"\w+\.API\.(?:Group|Scene|Page|Fragment|JSON|Stream)\(", clean):
         names.add("API")
-    if re.search(r"\w+\.NewRouteGroup\(\s*\)\.Group\(", clean):
+    if re.search(r"\w+\.NewRouteGroup\(\s*\)\.(?:Group|Scene|Page|Fragment|JSON|Stream)\(", clean):
         names.add("NewRouteGroup")
-    derived = re.findall(r"(\w+)\s*:?=\s*(\w+)(?:\.RouterGroup)?\.Group\(", clean)
+    derived = re.findall(r"(\w+)\s*:?=\s*(\w+)(?:\.RouterGroup)?\.(?:Group|Scene|Page|Fragment|JSON|Stream)\(", clean)
     changed = True
     while changed:
         changed = False
@@ -285,7 +278,7 @@ def site_api_route(clean, mask, start, route):
         return False
     fn = functions[-1]
     signature = fn.group(0)
-    paths = {name: "" for name in re.findall(r"(\w+)\s+\*gin\.Engine", signature)}
+    paths = {name: "" for name in re.findall(r"(\w+)\s+\*(?:gin\.Engine|web\.Router)", signature)}
     scope = clean[fn.end():start]
     scope_mask = mask[fn.end():start]
     for offset, args_text in iter_calls(scope, scope_mask, ".Group("):
@@ -293,12 +286,21 @@ def site_api_route(clean, mask, start, route):
         if not args or not args[0].startswith(('"', '`')):
             continue
         before = scope[max(0, scope.rfind("\n", 0, offset) + 1):offset]
-        assignment = re.search(r"(\w+)\s*(?::=|=)\s*(\w+)$", before)
-        if not assignment or assignment[2] not in paths:
+        assignment = re.search(r"(\w+)\s*(?::=|=)\s*([\w.]+)$", before)
+        if not assignment:
             continue
-        base = paths[assignment[2]]
+        rhs = assignment[2]
+        if rhs in paths:
+            base = paths[rhs]
+        elif rhs.endswith(".Router"):
+            base = ""
+        else:
+            continue
         part = first_string_literal(args[0])
         paths[assignment[1]] = base.rstrip("/") + "/" + part.lstrip("/") if part else base
+    for lhs, rhs in re.findall(r"(\w+)\s*(?::=|=)\s*(\w+)\.(?:Scene|Page|Fragment|JSON|Stream)\(", scope):
+        if rhs in paths:
+            paths[lhs] = paths[rhs]
     before = clean[max(0, clean.rfind("\n", 0, start) + 1):start]
     recv = re.search(r"(\w+)$", before)
     if not recv or recv[1] not in paths:

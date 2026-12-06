@@ -122,6 +122,24 @@ func handler() {
 """,
         1,
     ),
+    (
+        "web.OK 语句里的 gin.H 不计",
+        """package x
+func handler(c *web.Ctx) (web.Result, error) {
+    return web.OK(gin.H{"ok": true}), nil
+}
+""",
+        0,
+    ),
+    (
+        "c.View 里的 gin.H 仍计为页面视图",
+        """package x
+func handler(c *web.Ctx) (web.Result, error) {
+    return c.View("admin/demo.html", gin.H{"Title": "t"}), nil
+}
+""",
+        1,
+    ),
 ]
 
 

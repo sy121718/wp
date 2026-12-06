@@ -32,6 +32,8 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 	})
 
 	router.SetRenderer(templates.NewJetHTMLRender("internal/templates", mw.DevMode()))
+	// 一次性接入 ResultHandler 的共享错误出口、成功提示组件、视图上下文与 JSON 信封。
+	view.InstallOnRouter(router)
 
 	// 每个请求注入独立的记忆化工作单元，供 reqscope.Once / OnceFor 消除同请求重复查库。
 	router.Use(reqscope.Middleware())

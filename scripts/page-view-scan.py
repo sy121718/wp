@@ -32,6 +32,7 @@ import sys
 
 JSON_EGRESS = re.compile(
     r"response\.Success|response\.Error|response\.OK|SuccessWithMessage"
+    r"|web\.OK\(|web\.OKMsg\(|web\.Created\("
     r"|\.JSON\(|writeRPCResult|writeJSON|json\.Marshal"
     r"|^type [A-Za-z]+ gin\.H"
 )
@@ -77,7 +78,10 @@ def statements(src):
 #   map[string]any / map[string]interface{}  —— 元数据表，通常随后 json.Marshal
 #   []gin.H / map[string]gin.H               —— 控件/选项列表，之后还会被再加工
 # RENDER_EXIT 渲染出口：语句里一旦出现它，函数体内就有真视图，不能再按内部结构豁免。
-RENDER_EXIT = re.compile(r"pageview\.Render|adminui\.RenderPage|adminui\.RenderBare|view\.Render\(")
+RENDER_EXIT = re.compile(
+    r"pageview\.Render|adminui\.RenderPage|adminui\.RenderBare|view\.Render\("
+    r"|c\.View\(|c\.ViewStatus\(|c\.Fragment\(|c\.FragmentStatus\(|c\.BareView\(|c\.Block\("
+)
 
 NON_VIEW_RETURN = re.compile(
     r"^func\b[^{]*\b(map\[string\](any|interface\{\})|\[\]gin\.H|map\[string\]gin\.H)\s*\{"

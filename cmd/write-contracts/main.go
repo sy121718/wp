@@ -782,8 +782,8 @@ func nativeBinding(body *ast.BlockStmt, pkg string, imports map[string]string,
 			var encodings []string
 			protocol := ""
 			switch method.Sel.Name {
-			case "BindFormInto":
-				// 与 pkg/binding.ParseForm 同一协议：同一端点接受 urlencoded 与 multipart。
+			case "Form", "BindFormInto":
+				// 与 pkg/binding.Form / ParseForm 同一协议：同一端点接受 urlencoded 与 multipart。
 				protocol, encodings = "form", []string{"urlencoded", "multipart"}
 			case "BindJSONInto", "BindJSON":
 				protocol = "json"
@@ -1723,7 +1723,7 @@ func isPkgBindingGeneric(fun ast.Expr, src *funcSource) bool {
 		return false
 	}
 	switch sel.Sel.Name {
-	case "ParseForm", "ParseJSON", "ParseQuery":
+	case "Form", "JSON", "Query", "ParseForm", "ParseJSON", "ParseQuery":
 		return true
 	}
 	return false
@@ -1831,7 +1831,7 @@ func skeletonJSONProtocol(src *funcSource) string {
 		default:
 			return true
 		}
-		if sel == nil || sel.Sel.Name != "ParseJSON" {
+		if sel == nil || (sel.Sel.Name != "JSON" && sel.Sel.Name != "ParseJSON") {
 			return true
 		}
 		if ident, okIdent := sel.X.(*ast.Ident); okIdent && src.imports[ident.Name] == "go_wp/pkg/binding" {
@@ -1974,14 +1974,14 @@ func bindingGenericDTO(call *ast.CallExpr, pkg string, imports map[string]string
 		return bodyBinding{Protocol: "unknown", Reason: "pkg/binding 泛型调用的类型实参不是具名类型"}, true
 	}
 	switch sel.Sel.Name {
-	case "ParseForm":
+	case "Form", "ParseForm":
 		// 显式表单入口按 Content-Type 在 FormPost 与 FormMultipart 之间分派：
 		// 两种表单编码都是它真实接受的输入，契约必须把这一点写出来，
 		// 否则模板侧只按 urlencoded 对账，multipart 提交会被误判为协议不符。
 		return bodyBinding{DTO: dto, Protocol: "form", Encodings: []string{"urlencoded", "multipart"}}, true
-	case "ParseJSON":
+	case "JSON", "ParseJSON":
 		return bodyBinding{DTO: dto, Protocol: "json"}, true
-	case "ParseQuery":
+	case "Query", "ParseQuery":
 		return bodyBinding{DTO: dto, Protocol: "query"}, true
 	default:
 		return bodyBinding{}, false

@@ -5,8 +5,9 @@ import (
 
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/web/reqparams"
+	"go_wp/pkg/response"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/reqparams"
 )
 
 // 后台页面渲染的公共事实在这里装配一次；应用只在装配期把请求事实的来源注入。
@@ -231,6 +232,71 @@ func prepareView(c *web.Ctx, data any) map[string]any {
 	out := PreparePage(c, ViewMap(data))
 	AttachPagination(out, data)
 	return out
+}
+
+// PrepareResult 供 pkg/web 底座视图渲染钩子在写出前合并 Assign 数据、投影结构体并注入请求事实。
+func PrepareResult(c *web.Ctx, bare bool, assigned web.Data, data any) (int, any) {
+	status := http.StatusOK
+	if r, ok := data.(Result); ok {
+		if s := r.PageStatus(); s > 0 {
+			status = s
+		}
+		if r.PageNoStore() && c != nil {
+			c.SetHeader("Cache-Control", "no-store")
+		}
+	}
+	if c != nil {
+		AttachScope(c)
+	}
+	merged := make(map[string]any, len(assigned)+8)
+	for k, v := range assigned {
+		merged[k] = v
+	}
+	if data != nil {
+		for k, v := range ViewMap(data) {
+			merged[k] = v
+		}
+	}
+	if bare {
+		return status, PrepareBare(c, merged)
+	}
+	out := PreparePage(c, merged)
+	AttachPagination(out, data)
+	return status, out
+}
+
+// InstallOnRouter 在路由器装配期一次性接入共享错误出口、成功提示组件、视图上下文注入与 JSON 信封。
+func InstallOnRouter(r *web.Router) {
+	if r == nil {
+		return
+	}
+	r.SetErrorHandler(FailScene)
+	successWriter := NewSuccessWriter()
+	r.SetSuccessHandler(func(c *web.Ctx, key, fallback string, args ...string) {
+		if c == nil || c.Written() || c.GetBool(ctxSuccessWritten) {
+			return
+		}
+		c.Set(ctxSuccessWritten, true)
+		c.SetHeader("Cache-Control", "no-store")
+		successWriter(c, SuccessFact{Key: key, Fallback: fallback, Args: args})
+		if !c.Written() && len(c.Errors()) > 0 {
+			errs := c.Errors()
+			FailScene(c, "template", errs[len(errs)-1])
+		}
+	})
+	r.SetViewPreparer(PrepareResult)
+	r.SetJSONResponder(func(c *web.Ctx, status int, message string, data any) error {
+		if status == http.StatusOK && message == "" {
+			response.Success(c, data)
+			return nil
+		}
+		if status == http.StatusOK {
+			response.SuccessWithMessage(c, message, data)
+			return nil
+		}
+		response.JSONWithMessage(c, status, message, data)
+		return nil
+	})
 }
 
 func adminNavTree(c *web.Ctx) []AdminNavNode {
