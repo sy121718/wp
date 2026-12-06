@@ -1545,27 +1545,28 @@ body.mobile-filter-open { overflow: hidden; }
 /* ── 13.1 列表 / 卡片视图 ─────────────────────────────────────────────
    同一张列表表在卡片态只换显示形态，不改 DOM、不请求第二份数据：
    thead 隐藏，tbody 变网格，tr 变卡片，td 用 data-label 回显列名。
-   卡片态由 html 上的 admin-list-view-cards 打开；手机首屏由 layout 的内联
-   脚本在绘制前定好默认值，避免先闪表格再跳卡片。 */
+   卡片态由 html 上的 admin-list-view-cards 打开；同时匹配 table.data-table 与
+   table[data-list-view-table]，让首绘第 0 帧直接命中卡片态，无需等底部 admin.js
+   挂属性，彻底消除「先闪灰底列表再跳白底卡片」的二次闪烁。 */
 
-html.admin-list-view-cards .list-card .table-wrap:has(> table[data-list-view-table]) {
+html.admin-list-view-cards .list-card .table-wrap:has(> :is(table.data-table, table[data-list-view-table])) {
     overflow: visible;
     background: transparent;
     border: 0;
     border-radius: 0;
 }
-html.admin-list-view-cards .list-card table[data-list-view-table] {
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) {
     display: block; width: 100%; min-width: 0;
 }
-html.admin-list-view-cards .list-card table[data-list-view-table] thead { display: none; }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody {
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) thead { display: none; }
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 340px));
     justify-content: start;
     gap: var(--ui-sp-md);
     padding: var(--ui-sp-md) var(--ui-sp-lg);
 }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr {
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody tr {
     position: relative;
     display: flex; flex-direction: column;
     min-width: 0; padding: var(--ui-sp-md);
@@ -1576,12 +1577,12 @@ html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr {
     transition: box-shadow var(--ui-tr-fast), border-color var(--ui-tr-fast);
 }
 @media (hover: hover) {
-    html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:hover {
+    html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody tr:hover {
         background: var(--sky-c-surface, #fff);
         box-shadow: var(--ui-shadow-hover);
     }
 }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody td {
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td {
     display: block;
     width: auto; padding: 4px 0;
     background: transparent;
@@ -1591,27 +1592,27 @@ html.admin-list-view-cards .list-card table[data-list-view-table] tbody td {
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody td::before {
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td::before {
     content: attr(data-label);
     display: block;
     margin-bottom: 2px;
     font-size: 12px; line-height: 1.5;
     color: var(--sky-c-text-mute, #6b7280);
 }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody td[data-label=""]::before { content: none; }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody td > .badge { justify-self: start; }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody td[data-list-view-title] {
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td[data-label=""]::before { content: none; }
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td > .badge { justify-self: start; }
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td[data-list-view-title] {
     display: block;
     padding: 0 24px var(--ui-sp-sm) 0;
     font-size: 15px; font-weight: 600; line-height: 1.4;
 }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody td[data-list-view-title]::before { content: none; }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody td.col-check {
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td[data-list-view-title]::before { content: none; }
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-check {
     position: absolute; top: var(--ui-sp-md); right: var(--ui-sp-md);
     display: block; width: auto; padding: 0;
 }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody td.col-check::before { content: none; }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody td.col-actions {
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-check::before { content: none; }
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions {
     position: static;
     display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-sp-xs);
     width: auto; margin-top: var(--ui-sp-sm); padding-top: var(--ui-sp-sm);
@@ -1620,19 +1621,19 @@ html.admin-list-view-cards .list-card table[data-list-view-table] tbody td.col-a
     box-shadow: none;
     text-align: start;
 }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody td.col-actions::before { content: none; }
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions::before { content: none; }
 /* 空态 / 分组行（colspan）整行占满，不套卡片外观。 */
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:has(> td[colspan]) {
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody tr:has(> td[colspan]) {
     display: block; grid-column: 1 / -1;
     padding: 0;
     background: transparent;
     border: 0;
     box-shadow: none;
 }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:has(> td[colspan]) td {
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody tr:has(> td[colspan]) td {
     display: block; text-align: center;
 }
-html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:has(> td[colspan]) td::before { content: none; }
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody tr:has(> td[colspan]) td::before { content: none; }
 .list-view-loader {
     display: flex; justify-content: center;
     padding: var(--ui-sp-lg);
@@ -1642,7 +1643,7 @@ html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:has(>
 .list-card.is-infinite > .pagination { display: none; }
 
 @media (max-width: 720px) {
-    html.admin-list-view-cards .list-card table[data-list-view-table] tbody {
+    html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody {
         grid-template-columns: 1fr;
         padding: var(--ui-sp-sm);
     }
