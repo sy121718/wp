@@ -33,6 +33,10 @@ type View struct {
 
 	// ItemNodes 是单页模式的循环项；分页模式为 nil。
 	ItemNodes [][]*core.NodeView
+
+	// FilterEndpoint / TargetID 仅在作者显式配置外部筛选接口时填充，供 HTMX 增量替换与推入浏览器 URL。
+	FilterEndpoint string
+	TargetID       string
 }
 
 // LoopPage 是一页的锚点、页码文案与已渲染的项。
@@ -40,6 +44,8 @@ type LoopPage struct {
 	Anchor string
 
 	Label string
+
+	EndpointURL string
 
 	Nodes [][]*core.NodeView
 }
@@ -98,8 +104,13 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	}
 
 	// 样本项不分页：画布上要看全「重复结构」，页码条留给真实数据。
+	ep := strings.TrimSpace(p.FilterEndpoint)
+	if ep != "" && !sample {
+		view.FilterEndpoint = ep
+		view.TargetID = "sky-loop-" + core.NodeClass(node.ID)
+	}
 	if pageSize := effectivePageSize(p.PageSize); !empty && !sample && pageSize > 0 && len(itemNodes) > pageSize {
-		view.Pages = splitPages(node.ID, itemNodes, pageSize)
+		view.Pages = splitPages(node.ID, itemNodes, pageSize, view.FilterEndpoint)
 	} else if !empty {
 		view.ItemNodes = itemNodes
 	}
@@ -123,7 +134,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 }
 
 // splitPages 按每页条数切块，锚点用节点 id 保证同页多个循环互不串页。
-func splitPages(nodeID string, itemNodes [][]*core.NodeView, pageSize int) []LoopPage {
+func splitPages(nodeID string, itemNodes [][]*core.NodeView, pageSize int, filterEndpoint string) []LoopPage {
 	pages := make([]LoopPage, 0, (len(itemNodes)+pageSize-1)/pageSize)
 	for start := 0; start < len(itemNodes); start += pageSize {
 		end := start + pageSize
@@ -131,10 +142,20 @@ func splitPages(nodeID string, itemNodes [][]*core.NodeView, pageSize int) []Loo
 			end = len(itemNodes)
 		}
 		index := len(pages) + 1
+		label := strconv.Itoa(index)
+		epURL := ""
+		if filterEndpoint != "" {
+			sep := "?"
+			if strings.Contains(filterEndpoint, "?") {
+				sep = "&"
+			}
+			epURL = filterEndpoint + sep + "page=" + label
+		}
 		pages = append(pages, LoopPage{
-			Anchor: "sky-loop-" + nodeID + "-p" + strconv.Itoa(index),
-			Label:  strconv.Itoa(index),
-			Nodes:  itemNodes[start:end],
+			Anchor:      "sky-loop-" + nodeID + "-p" + label,
+			Label:       label,
+			EndpointURL: epURL,
+			Nodes:       itemNodes[start:end],
 		})
 	}
 	return pages

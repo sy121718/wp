@@ -284,3 +284,50 @@ func TestCollectionLoopCanvasShowsSampleItems(t *testing.T) {
 		}
 	}
 }
+
+func TestCollectionLoopOptionalHTMXFilterAndPagination(t *testing.T) {
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := &loopCollectionSource{items: []map[string]any{
+		{"name": "A 商品"},
+		{"name": "B 商品"},
+	}}
+	staticCP, err := Compile(
+		loopPage(`{"source":"content:product","pageSize":1}`, "product.name"),
+		WithComponentSet(set), WithCollectionResolver(src), WithContentResolver(stubPropResolver{}),
+	)
+	if err != nil {
+		t.Fatalf("静态分页 Compile 失败: %v", err)
+	}
+	if strings.Contains(staticCP.HTML, "hx-get=") || strings.Contains(staticCP.HTML, "hx-push-url=") {
+		t.Fatalf("未配置 filterEndpoint 时不应输出 HTMX 属性:\n%s", staticCP.HTML)
+	}
+	if !strings.Contains(staticCP.HTML, "A 商品") {
+		t.Fatalf("静态页首屏内容缺失:\n%s", staticCP.HTML)
+	}
+
+	htmxCP, err := Compile(
+		loopPage(`{"source":"content:product","pageSize":1,"filterEndpoint":"/_fragments/catalog"}`, "product.name"),
+		WithComponentSet(set), WithCollectionResolver(src), WithContentResolver(stubPropResolver{}),
+	)
+	if err != nil {
+		t.Fatalf("HTMX 外部筛选 Compile 失败: %v", err)
+	}
+	for _, want := range []string{
+		"A 商品",
+		"B 商品",
+		`id="sky-loop-sky-c-loop"`,
+		`data-sky-loop-endpoint="/_fragments/catalog"`,
+		`hx-get="/_fragments/catalog?page=1"`,
+		`hx-get="/_fragments/catalog?page=2"`,
+		`hx-target="#sky-loop-sky-c-loop"`,
+		`hx-swap="outerHTML"`,
+		`hx-push-url="true"`,
+	} {
+		if !strings.Contains(htmxCP.HTML, want) {
+			t.Fatalf("HTMX 集合筛选产物缺少 %q:\n%s", want, htmxCP.HTML)
+		}
+	}
+}

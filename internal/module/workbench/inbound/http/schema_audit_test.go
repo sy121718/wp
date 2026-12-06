@@ -34,6 +34,8 @@ var clientSupportedKinds = map[string]bool{
 
 	// 文章选择器：搜标题 → 多选 → 调顺序，值是逗号分隔文章 uuid。
 	"articlepicker": true,
+	// 键值数组绑定槽（core.table.rows / core.list.items）：挂载 ⚡ 动态绑定。
+	"kv": true,
 }
 
 func TestSchemaKindsCovered(t *testing.T) {
