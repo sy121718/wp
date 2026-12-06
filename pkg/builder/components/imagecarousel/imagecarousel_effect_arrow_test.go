@@ -16,7 +16,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
@@ -152,7 +154,9 @@ func chromePath(t *testing.T) string {
 // 页面用闭包变量晚绑定：图片地址需要 server.URL，只能先起服务再渲染页面。
 func serveCarousel(t *testing.T, build func(baseURL string) string) (*httptest.Server, func()) {
 	t.Helper()
-	var page string
+	// page 晚绑定：图片地址要用 server.URL，只能先起服务再渲染页面。
+	// 用 atomic 而不是裸变量：handler 在另一个 goroutine 里读，写入与读取之间不能有竞态。
+	var page atomic.Pointer[string]
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, ".png") {
 			n, _ := strconv.Atoi(strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/"), ".png"))
@@ -164,10 +168,26 @@ func serveCarousel(t *testing.T, build func(baseURL string) string) (*httptest.S
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte(page))
+		_, _ = w.Write([]byte(waitPage(&page)))
 	}))
-	page = build(server.URL)
+	doc := build(server.URL)
+	page.Store(&doc)
 	return server, server.Close
+}
+
+// waitPage 等页面构建完成再回写：Chrome 的首次请求可能早于 page.Store，
+// 读不到就短暂让出 CPU，避免把空页当成产物。
+func waitPage(page *atomic.Pointer[string]) string {
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		if p := page.Load(); p != nil {
+			return *p
+		}
+		if time.Now().After(deadline) {
+			return ""
+		}
+		time.Sleep(time.Millisecond)
+	}
 }
 
 func injectDriver(t *testing.T, doc, driver string) string {
