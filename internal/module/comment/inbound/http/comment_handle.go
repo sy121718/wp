@@ -18,9 +18,14 @@ import (
 
 type Handle struct {
 	svc commentcontract.CommentService
+
+	// projects 只在后台评论页的工程筛选里用到；未接工程读口时为 nil。
+	projects commentProjectLister
 }
 
-func NewHandle(svc commentcontract.CommentService) *Handle { return &Handle{svc: svc} }
+func NewHandle(svc commentcontract.CommentService, projects commentProjectLister) *Handle {
+	return &Handle{svc: svc, projects: projects}
+}
 
 func (h *Handle) AdminList(c *web.Ctx) {
 	req, err := binding.ParseQuery[commentdto.AdminListReq](c)

@@ -85,7 +85,7 @@ func saveContentEngine(svc blockcontract.BlockService) *web.Router {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.Group("").Fragment().POST("/admin/blocks/save-content", NewBlockPageHandle(svc, nil).SaveBlockContent)
+	r.Group("").Fragment().POST("/admin/blocks/save-content", NewHandle(svc, nil).SaveBlockContent)
 	return r
 }
 

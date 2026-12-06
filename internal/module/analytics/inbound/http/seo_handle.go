@@ -12,20 +12,9 @@ import (
 // SEOPageTemplate 是 SEO 控制台的模板。
 const SEOPageTemplate = "admin/analytics/seo.html"
 
-type seoPageHandle struct {
-	analytics analyticscontract.AnalyticsService
-	projects  projectcontract.ProjectLister
-}
-
-// NewSEOPageHandle 构造 SEO 控制台控制器。
-func NewSEOPageHandle(analytics analyticscontract.AnalyticsService,
-	projects projectcontract.ProjectLister) *seoPageHandle {
-	return &seoPageHandle{analytics: analytics, projects: projects}
-}
-
 // SEOPage 渲染 SEO 控制台。取数失败同样走 JSON 早退：站点列表读不出来时页面
 // 说什么都不对（既不是「还没有站点」，也不是「热门路径为空」），直接给真实状态。
-func (h *seoPageHandle) SEOPage(c *web.Ctx) {
+func (h *Handle) SEOPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[analyticsdto.SEOPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "analytics")
@@ -47,8 +36,8 @@ func (h *seoPageHandle) SEOPage(c *web.Ctx) {
 	selected := projectcontract.PickSelected(query.Project, projects)
 	view.SelectedProject = selected
 
-	if selected != "" && h.analytics != nil {
-		summary, summaryErr := h.analytics.Summary(ctx, &analyticscontract.SummaryReq{
+	if selected != "" && h.svc != nil {
+		summary, summaryErr := h.svc.Summary(ctx, &analyticscontract.SummaryReq{
 			ProjectID: selected,
 			PathPage:  1,
 			PathLimit: 10,

@@ -22,7 +22,7 @@ func setupMembershipRoutes(api *web.Router, adminPages *web.Router,
 	if api == nil {
 		return
 	}
-	handle := NewHandle(member)
+	handle := NewHandle(member, projects)
 
 	g := api.Group("/membership")
 
@@ -50,26 +50,26 @@ func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipSe
 	if pages == nil {
 		return
 	}
-	pageHandle := NewMembershipPageHandle(svc, projects)
+	handle := NewHandle(svc, projects)
 	pages.Page().GET("/membership",
 		mw.PageAuthz("/api/membership/tier/list"),
-		pageHandle.MembershipPage).Name("admin.membership.index")
+		handle.MembershipPage).Name("admin.membership.index")
 
 	pages.Page().GET("/membership/tiers/new",
 		mw.PageAuthzAs("/api/membership/tier/create", "POST"),
-		pageHandle.MembershipTierNewPage).Name("admin.membership.tiersNew")
+		handle.MembershipTierNewPage).Name("admin.membership.tiersNew")
 
 	pages.Fragment().POST("/membership/tiers/create",
 		builtin.CasbinMiddlewareForPath("/api/membership/tier/create"),
-		pageHandle.MembershipTierCreatePage).Name("admin.membership.tiersCreate")
+		handle.MembershipTierCreatePage).Name("admin.membership.tiersCreate")
 
 	pages.Page().GET("/membership/tiers/edit",
 		mw.PageAuthzAs("/api/membership/tier/update", "POST"),
-		pageHandle.MembershipTierEditPage).Name("admin.membership.tiersEdit")
+		handle.MembershipTierEditPage).Name("admin.membership.tiersEdit")
 
 	pages.Page().GET("/membership/assignments",
 		mw.PageAuthz("/api/membership/assign/list"),
-		pageHandle.MembershipAssignmentsPage).Name("admin.membership.assignments")
+		handle.MembershipAssignmentsPage).Name("admin.membership.assignments")
 
 }
 

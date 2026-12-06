@@ -115,13 +115,13 @@ func TestSEORouteIsRegisteredOnAuthenticatedAdminGroup(t *testing.T) {
 	if !strings.Contains(body, `mw.PageAuthzAs("/api/seo/audit", http.MethodPost)`) {
 		t.Fatal("SEO 页面 GET 必须按菜单绑定的 seo:audit 鉴权")
 	}
-	if !strings.Contains(body, `NewSEOPageHandle(analytics, projects)`) {
+	if !strings.Contains(body, `NewHandle(analytics, projects)`) {
 		t.Fatal("SEO 页面必须复用 analytics 与 project 契约")
 	}
 }
 
 func TestSEOPageHandlerUsesAnalyticsContract(t *testing.T) {
-	h := NewSEOPageHandle(
+	h := NewHandle(
 		fakeSEOAnalytics{res: &analyticscontract.SummaryResp{
 			Paths: []analyticscontract.PathCount{{Path: "/popular", Views: 9, Visitors: 4}},
 		}},

@@ -7,6 +7,7 @@ import (
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -25,6 +26,20 @@ func blockWriteOK(c *web.Ctx) {
 
 type Handle struct {
 	svc blockcontract.BlockService
+
+	// projects 与 pages 只服务后台区块页面的工程筛选与页面选择。
+	projects projectcontract.ProjectReader
+	pages    BlockPagePort
+}
+
+// NewHandle 构造区块控制器；pages 是可选页面读口，未传时页面选择为空。
+func NewHandle(svc blockcontract.BlockService, projects projectcontract.ProjectReader,
+	pages ...BlockPagePort) *Handle {
+	h := &Handle{svc: svc, projects: projects}
+	if len(pages) > 0 {
+		h.pages = pages[0]
+	}
+	return h
 }
 
 func (h *Handle) List(c *web.Ctx) {

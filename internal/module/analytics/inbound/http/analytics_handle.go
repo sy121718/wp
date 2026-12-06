@@ -7,6 +7,7 @@ import (
 
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -20,11 +21,14 @@ const analyticsErrScene = "analytics"
 // Handle 是 analytics 的访客打点与数据消费者出口。
 type Handle struct {
 	svc analyticscontract.AnalyticsService
+
+	// projects 只在 SEO 控制台的工程筛选里用到；访客打点出口不用它。
+	projects projectcontract.ProjectLister
 }
 
 // NewHandle 构造 analytics 数据出口。
-func NewHandle(svc analyticscontract.AnalyticsService) *Handle {
-	return &Handle{svc: svc}
+func NewHandle(svc analyticscontract.AnalyticsService, projects projectcontract.ProjectLister) *Handle {
+	return &Handle{svc: svc, projects: projects}
 }
 
 // Collect 接收访客打点；无论成败都只回 204。

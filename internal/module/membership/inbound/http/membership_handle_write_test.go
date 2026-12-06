@@ -173,7 +173,7 @@ func TestMembershipPageWritesUseFormAndHTMLEndpoints(t *testing.T) {
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPost, tc.path+"?lang=en-US", strings.NewReader(tc.form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			membershipWriteEngine(NewHandle(svc)).ServeHTTP(rec, req)
+			membershipWriteEngine(NewHandle(svc, nil)).ServeHTTP(rec, req)
 			if rec.Code != http.StatusOK {
 				t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
 			}
@@ -194,7 +194,7 @@ func TestMembershipPageWriteRejectsMalformedAmount(t *testing.T) {
 	form := url.Values{"projectId": {"p-1"}, "name": {"Silver"}, "thresholdYuan": {"12.345"}}
 	req := httptest.NewRequest(http.MethodPost, "/write", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	membershipWriteEngine(NewHandle(svc)).ServeHTTP(rec, req)
+	membershipWriteEngine(NewHandle(svc, nil)).ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest || svc.got != nil {
 		t.Fatalf("非法金额应 400 且不进 service：%d %s", rec.Code, rec.Body.String())
 	}

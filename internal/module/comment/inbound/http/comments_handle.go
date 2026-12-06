@@ -24,16 +24,6 @@ type commentProjectLister interface {
 	List(ctx context.Context) ([]projectdto.ProjectResp, error)
 }
 
-type commentPageHandle struct {
-	svc      commentcontract.CommentService
-	projects commentProjectLister
-}
-
-func NewCommentPageHandle(svc commentcontract.CommentService,
-	projects commentProjectLister) *commentPageHandle {
-	return &commentPageHandle{svc: svc, projects: projects}
-}
-
 type commentsPageData struct {
 	Projects        []projectdto.ProjectResp
 	SelectedProject string
@@ -59,12 +49,12 @@ type commentsPageData struct {
 	Pagination pagination.Page
 }
 
-func (h *commentPageHandle) render(c *web.Ctx, d *commentsPageData) {
+func (h *Handle) render(c *web.Ctx, d *commentsPageData) {
 	d.Pagination = paginationFacts(d.Total, d.Page, d.FilterValues)
 	pageview.RenderPage(c, CommentsPageTemplate, d)
 }
 
-func (h *commentPageHandle) CommentsPage(c *web.Ctx) {
+func (h *Handle) CommentsPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	req, err := binding.ParseQuery[commentdto.CommentsPageQueryReq](c)
 	if err != nil {
@@ -109,13 +99,13 @@ func (h *commentPageHandle) CommentsPage(c *web.Ctx) {
 }
 
 // fillCommentPageOptions 交枚举选项事实；文案仍由模板取词。
-func (h *commentPageHandle) fillCommentPageOptions(d *commentsPageData) {
+func (h *Handle) fillCommentPageOptions(d *commentsPageData) {
 	d.StatusOptions = commentStatusOptions(d.FilterStatus)
 	d.EntityOptions = commentEntityOptions(h.svc, d.FilterEntity)
 }
 
 // fillCommentPageRows 取本页评论行；失败只记 LoadErr 与空行，由页面降级渲染。
-func (h *commentPageHandle) fillCommentPageRows(c *web.Ctx, d *commentsPageData) {
+func (h *Handle) fillCommentPageRows(c *web.Ctx, d *commentsPageData) {
 	res, listErr := h.svc.AdminList(c.Request().Context(), &commentdto.AdminListReq{
 		ProjectID:  d.SelectedProject,
 		Status:     d.FilterStatus,
@@ -141,7 +131,7 @@ func (h *commentPageHandle) fillCommentPageRows(c *web.Ctx, d *commentsPageData)
 	d.Page = res.Page
 }
 
-func (h *commentPageHandle) listProjects(ctx context.Context) ([]projectdto.ProjectResp, error) {
+func (h *Handle) listProjects(ctx context.Context) ([]projectdto.ProjectResp, error) {
 	if h.projects == nil {
 		return nil, nil
 	}

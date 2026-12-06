@@ -21,18 +21,8 @@ import (
 )
 
 // membershipPageHandle 是会员后台页面控制器：等级页与归属页共享服务、工程契约与查询解析。
-type membershipPageHandle struct {
-	svc      membershipcontract.MembershipService
-	projects projectcontract.ProjectLister
-}
 
-// NewMembershipPageHandle 构造会员后台页面控制器。
-func NewMembershipPageHandle(svc membershipcontract.MembershipService,
-	projects projectcontract.ProjectLister) *membershipPageHandle {
-	return &membershipPageHandle{svc: svc, projects: projects}
-}
-
-func (h *membershipPageHandle) listProjects(ctx context.Context) ([]projectcontract.ProjectResp, error) {
+func (h *Handle) listProjects(ctx context.Context) ([]projectcontract.ProjectResp, error) {
 	if h.projects == nil {
 		return nil, nil
 	}
@@ -40,11 +30,11 @@ func (h *membershipPageHandle) listProjects(ctx context.Context) ([]projectcontr
 }
 
 // pickProject 在未指定工程时回落到第一个工程。
-func (h *membershipPageHandle) pickProject(raw string, projects []projectcontract.ProjectResp) string {
+func (h *Handle) pickProject(raw string, projects []projectcontract.ProjectResp) string {
 	return projectcontract.PickSelected(raw, projects)
 }
 
-func (h *membershipPageHandle) recalcAvailable() bool {
+func (h *Handle) recalcAvailable() bool {
 	if h.svc == nil {
 		return false
 	}
@@ -113,7 +103,7 @@ const (
 )
 
 // MembershipPage 渲染会员等级与权益页。
-func (h *membershipPageHandle) MembershipPage(c *web.Ctx) {
+func (h *Handle) MembershipPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[membershipdto.TiersPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
@@ -171,7 +161,7 @@ const MembershipTierEditPageTemplate = "admin/membership/membership_tier_edit.ht
 const MembershipTierFormPageTemplate = "admin/membership/membership_tier_form.html"
 
 // MembershipTierNewPage 渲染会员等级新建页：工程上下文来自列表筛选。
-func (h *membershipPageHandle) MembershipTierNewPage(c *web.Ctx) {
+func (h *Handle) MembershipTierNewPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[membershipdto.TiersPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
@@ -197,7 +187,7 @@ func (h *membershipPageHandle) MembershipTierNewPage(c *web.Ctx) {
 }
 
 // MembershipTierCreatePage 是会员等级新建页的写入口。
-func (h *membershipPageHandle) MembershipTierCreatePage(c *web.Ctx) {
+func (h *Handle) MembershipTierCreatePage(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[membershipdto.TierFormReq](c)
 	if err != nil {
@@ -217,7 +207,7 @@ func (h *membershipPageHandle) MembershipTierCreatePage(c *web.Ctx) {
 }
 
 // MembershipTierEditPage 渲染单个等级的编辑页。
-func (h *membershipPageHandle) MembershipTierEditPage(c *web.Ctx) {
+func (h *Handle) MembershipTierEditPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[membershipdto.TiersPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
@@ -257,7 +247,7 @@ func (h *membershipPageHandle) MembershipTierEditPage(c *web.Ctx) {
 }
 
 // MembershipAssignmentsPage 渲染会员归属页。
-func (h *membershipPageHandle) MembershipAssignmentsPage(c *web.Ctx) {
+func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[membershipdto.AssignmentsPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
@@ -563,11 +553,13 @@ func membershipDetailSep(lang string) string {
 }
 
 type Handle struct {
-	svc membershipcontract.MembershipService
+	svc      membershipcontract.MembershipService
+	projects projectcontract.ProjectLister
 }
 
-func NewHandle(svc membershipcontract.MembershipService) *Handle {
-	return &Handle{svc: svc}
+// NewHandle 构造会员控制器：projects 只服务后台页面的工程筛选。
+func NewHandle(svc membershipcontract.MembershipService, projects projectcontract.ProjectLister) *Handle {
+	return &Handle{svc: svc, projects: projects}
 }
 
 func (h *Handle) ListTiers(c *web.Ctx) {

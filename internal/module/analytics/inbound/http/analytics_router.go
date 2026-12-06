@@ -66,7 +66,7 @@ func (m *AnalyticsModule) Setup() {
 // 打点盐、后台循环、MCP 工具都由启动层负责，这里不读配置。
 func setupAnalyticsRoutes(engine *web.Router, api *web.Router, adminPages *web.Router,
 	svc analyticscontract.AnalyticsService, projects projectcontract.ProjectLister) {
-	handle := NewHandle(svc)
+	handle := NewHandle(svc, projects)
 
 	if engine != nil {
 		engine.POST("/analytics/collect",
@@ -88,7 +88,7 @@ func setupAnalyticsPages(pages *web.Router, analytics analyticscontract.Analytic
 	if pages == nil {
 		return
 	}
-	seoPages := NewSEOPageHandle(analytics, projects)
+	seoPages := NewHandle(analytics, projects)
 	pages.GET("/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
 		seoPages.SEOPage).Name("admin.analytics.seo")

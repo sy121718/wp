@@ -20,7 +20,7 @@ func setupCommentRoutes(api *web.Router, adminPages *web.Router,
 	if api == nil {
 		return
 	}
-	handle := NewHandle(svc)
+	handle := NewHandle(svc, projects)
 
 	g := api.Group("/comment")
 
@@ -29,10 +29,9 @@ func setupCommentRoutes(api *web.Router, adminPages *web.Router,
 	g.Fragment().POST("/review", handle.Review)
 
 	if adminPages != nil {
-		pageHandle := NewCommentPageHandle(svc, projects)
 		adminPages.GET("/comments",
 			mw.PageAuthz("/api/comment/list"),
-			pageHandle.CommentsPage).Name("admin.comment.comments")
+			handle.CommentsPage).Name("admin.comment.comments")
 	}
 }
 
@@ -72,7 +71,7 @@ func (m *CommentModule) Setup() {
 	p := m.platform
 	setupCommentRoutes(p.API, p.AdminPages, m.Service, m.projects)
 	if p.Router != nil {
-		handle := NewHandle(m.Service)
+		handle := NewHandle(m.Service, m.projects)
 		pubRead := p.Router.Group("/api/site/comments")
 		pubRead.GET("", handle.PublicList)
 		pubWrite := p.Router.Group("/api/site/comments", m.publicMiddleware...)

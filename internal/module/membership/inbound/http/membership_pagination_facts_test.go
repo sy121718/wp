@@ -56,7 +56,7 @@ func (s mbPagProjects) List(context.Context) ([]projectcontract.ProjectResp, err
 
 func mbPagRender(t *testing.T, svc *mbPagSvc, query string) string {
 	t.Helper()
-	handle := NewMembershipPageHandle(svc, mbPagProjects{items: []projectcontract.ProjectResp{
+	handle := NewHandle(svc, mbPagProjects{items: []projectcontract.ProjectResp{
 		{ID: "p-1", Name: "演示站"},
 	}})
 	engine := web.New(nil)
@@ -168,7 +168,7 @@ func TestMembershipAssignmentsSinglePageRendersNoPagination(t *testing.T) {
 
 func TestMembershipAssignmentsLoadFailureInjectsNoPagination(t *testing.T) {
 	svc := &mbPagSvc{total: 45}
-	handle := NewMembershipPageHandle(svc, mbPagProjects{})
+	handle := NewHandle(svc, mbPagProjects{})
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产在基础层挂请求取词作用域：模板的 t 来自执行期 VarMap（T7 后统一为 t）。

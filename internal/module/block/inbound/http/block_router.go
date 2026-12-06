@@ -41,7 +41,7 @@ func setupBlockPages(adminPages *web.Router, blocks blockcontract.BlockService,
 	if adminPages == nil {
 		return
 	}
-	h := NewBlockPageHandle(blocks, projects, pages...)
+	h := NewHandle(blocks, projects, pages...)
 
 	adminPages.GET("/blocks",
 		mw.PageAuthz("/api/block/list"),

@@ -28,7 +28,7 @@ func reviewViaAPI(t *testing.T, svc *commentservice.Service, id int64, status st
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", reviewer); c.Next() })
-	engine.POST("/api/comment/review", commenthttp.NewHandle(svc).Review)
+	engine.POST("/api/comment/review", commenthttp.NewHandle(svc, nil).Review)
 	form := url.Values{"projectId": {testProjectID}, "ids": {fmt.Sprint(id)}, "status": {status}}
 	req := httptest.NewRequest(http.MethodPost, "/api/comment/review", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -50,7 +50,7 @@ func TestCommentReviewAPIRecordsReviewerAndReceipt(t *testing.T) {
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	handler := commenthttp.NewHandle(svc)
+	handler := commenthttp.NewHandle(svc, nil)
 	router.POST("/api/comment/review", func(c *web.Ctx) { c.Set("user_id", int64(19)); handler.Review(c) })
 	for _, status := range []string{"approved", "rejected"} {
 		t.Run(status, func(t *testing.T) {
@@ -74,7 +74,7 @@ func TestCommentReviewAPIRecordsReviewerAndReceipt(t *testing.T) {
 }
 
 func TestCommentReviewAPIRejectsEmptyAndOversizedBatches(t *testing.T) {
-	handler := commenthttp.NewHandle(commentservice.NewService(nil, nil, nil))
+	handler := commenthttp.NewHandle(commentservice.NewService(nil, nil, nil), nil)
 	many := url.Values{"status": {"approved"}}
 	for i := 0; i < 201; i++ {
 		many.Add("ids", "1")

@@ -70,7 +70,7 @@ func renderCommentsPage(t *testing.T, svc *stubCommentSvc, projects stubProjects
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t / tf 依赖它。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := NewCommentPageHandle(svc, projects)
+	h := NewHandle(svc, projects)
 	engine.GET("/admin/comments", pageview.Slot(CommentsPageTemplate, pageview.RenderPage), func(c *web.Ctx) {
 		perm := map[string]bool{"comment:list": true}
 		if withReviewPerm {

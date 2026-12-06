@@ -63,22 +63,6 @@ type BlockPagePort interface {
 	ListStalePages(ctx context.Context, req *pagecontract.StalePageListReq) (res *pagecontract.StalePageListResp, err error)
 }
 
-type blockPageHandle struct {
-	blocks   blockcontract.BlockService
-	projects projectcontract.ProjectReader
-
-	pages BlockPagePort
-}
-
-func NewBlockPageHandle(blocks blockcontract.BlockService, projects projectcontract.ProjectReader,
-	pages ...BlockPagePort) *blockPageHandle {
-	h := &blockPageHandle{blocks: blocks, projects: projects}
-	if len(pages) > 0 {
-		h.pages = pages[0]
-	}
-	return h
-}
-
 func toBlockRows(blocks []blockcontract.BlockResp, kind string) []blockdto.BlockRow {
 	rows := make([]blockdto.BlockRow, 0, len(blocks))
 	for _, b := range blocks {
@@ -109,7 +93,7 @@ func toBlockRow(b blockcontract.BlockResp) blockdto.BlockRow {
 }
 
 // BlocksNewPage 渲染新建块整页：单一表单，不放列表。
-func (h *blockPageHandle) BlocksNewPage(c *web.Ctx) {
+func (h *Handle) BlocksNewPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[blockdto.BlocksPageQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, blockErrScene)
@@ -127,7 +111,7 @@ func (h *blockPageHandle) BlocksNewPage(c *web.Ctx) {
 }
 
 // BlocksEditPage 渲染编辑块整页：主表单只改名字 / 类型 / 复用方式，正文仍归工作台。
-func (h *blockPageHandle) BlocksEditPage(c *web.Ctx) {
+func (h *Handle) BlocksEditPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[blockdto.BlockEditPageQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, blockErrScene)
@@ -139,7 +123,7 @@ func (h *blockPageHandle) BlocksEditPage(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
 		return
 	}
-	block, derr := h.blocks.Detail(c.Request().Context(), &blockcontract.DetailReq{ProjectID: projectID, ID: blockID})
+	block, derr := h.svc.Detail(c.Request().Context(), &blockcontract.DetailReq{ProjectID: projectID, ID: blockID})
 	if derr != nil {
 		pageview.FailScene(c, blockErrScene, derr)
 		return
@@ -152,7 +136,7 @@ func (h *blockPageHandle) BlocksEditPage(c *web.Ctx) {
 }
 
 // BlockEditSave 是编辑块整页的标准表单写：只改主字段，正文仍由工作台保存。
-func (h *blockPageHandle) BlockEditSave(c *web.Ctx) {
+func (h *Handle) BlockEditSave(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[blockdto.BlockEditForm](c)
 	if err != nil {
@@ -164,7 +148,7 @@ func (h *blockPageHandle) BlockEditSave(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
 		return
 	}
-	if _, uerr := h.blocks.Update(c.Request().Context(), &blockcontract.UpdateReq{
+	if _, uerr := h.svc.Update(c.Request().Context(), &blockcontract.UpdateReq{
 		ID: form.ID, Name: form.Name, Kind: form.Kind, Category: form.Category,
 		ReuseMode: form.ReuseMode, ExpectedVersion: version,
 	}); uerr != nil {
@@ -174,7 +158,7 @@ func (h *blockPageHandle) BlockEditSave(c *web.Ctx) {
 	pageview.Success(c)
 }
 
-func (h *blockPageHandle) BlocksList(c *web.Ctx) {
+func (h *Handle) BlocksList(c *web.Ctx) {
 	req, err := binding.ParseQuery[blockdto.BlocksPageQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, blockErrScene)
@@ -191,7 +175,7 @@ func (h *blockPageHandle) BlocksList(c *web.Ctx) {
 	}
 	data.SelectedProject = projectcontract.PickSelected(req.ProjectID, projects)
 	if data.SelectedProject != "" {
-		blocks, err := h.blocks.List(c.Request().Context(), &blockcontract.ListReq{ProjectID: data.SelectedProject})
+		blocks, err := h.svc.List(c.Request().Context(), &blockcontract.ListReq{ProjectID: data.SelectedProject})
 		if err != nil {
 			pageview.FailStatus(c, http.StatusInternalServerError, blockErrScene, facing.New(response.InternalKey))
 			return
@@ -210,7 +194,7 @@ func (h *blockPageHandle) BlocksList(c *web.Ctx) {
 	pageview.RenderPage(c, BlocksPageTemplate, data)
 }
 
-func (h *blockPageHandle) SaveBlockContent(c *web.Ctx) {
+func (h *Handle) SaveBlockContent(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseJSON[blockdto.SaveContentReq](c)
 	if err != nil {
@@ -218,7 +202,7 @@ func (h *blockPageHandle) SaveBlockContent(c *web.Ctx) {
 		return
 	}
 
-	current, err := h.blocks.Detail(c.Request().Context(), &blockcontract.DetailReq{ID: req.ID})
+	current, err := h.svc.Detail(c.Request().Context(), &blockcontract.DetailReq{ID: req.ID})
 	if err != nil {
 		pageview.FailScene(c, blockErrScene, err)
 		return
@@ -231,7 +215,7 @@ func (h *blockPageHandle) SaveBlockContent(c *web.Ctx) {
 	if strings.TrimSpace(req.Name) != "" {
 		name = strings.TrimSpace(req.Name)
 	}
-	if _, uerr := h.blocks.Update(c.Request().Context(), &blockcontract.UpdateReq{
+	if _, uerr := h.svc.Update(c.Request().Context(), &blockcontract.UpdateReq{
 		ID: req.ID, Name: name, Document: req.Document, ExpectedVersion: req.ExpectedVersion,
 	}); uerr != nil {
 		pageview.FailScene(c, blockErrScene, uerr)
@@ -258,7 +242,7 @@ var (
 	}
 )
 
-func (h *blockPageHandle) blockStaleImpact(c *web.Ctx, ctx context.Context) blockdto.StaleImpactView {
+func (h *Handle) blockStaleImpact(c *web.Ctx, ctx context.Context) blockdto.StaleImpactView {
 
 	unavailable := func(msg facing.Msg) blockdto.StaleImpactView {
 		return blockdto.StaleImpactView{
@@ -297,13 +281,13 @@ func (h *blockPageHandle) blockStaleImpact(c *web.Ctx, ctx context.Context) bloc
 	}
 }
 
-func (h *blockPageHandle) fillRefCounts(ctx context.Context, rows []blockdto.BlockRow) {
+func (h *Handle) fillRefCounts(ctx context.Context, rows []blockdto.BlockRow) {
 	for i := range rows {
 		rows[i].RefCount = h.blockRefCount(ctx, rows[i])
 	}
 }
 
-func (h *blockPageHandle) blockRefCount(ctx context.Context, b blockdto.BlockRow) int64 {
+func (h *Handle) blockRefCount(ctx context.Context, b blockdto.BlockRow) int64 {
 	if h == nil || h.pages == nil {
 		return -1
 	}
@@ -318,7 +302,7 @@ func (h *blockPageHandle) blockRefCount(ctx context.Context, b blockdto.BlockRow
 	return n
 }
 
-func (h *blockPageHandle) BlocksStaleDrawer(c *web.Ctx) {
+func (h *Handle) BlocksStaleDrawer(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	if h == nil || h.pages == nil {
 		c.WriteHeader(http.StatusNotFound)
