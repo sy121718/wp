@@ -4,6 +4,7 @@ import (
 	"context"
 	"gorm.io/gorm"
 
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
@@ -51,6 +52,9 @@ type Service struct {
 	pageDetailTemplates productcontract.DetailTemplatePort
 
 	pagePublishAttempts productcontract.PublishAttemptReader
+
+	// settingsTemplates 是设置页「前端模板绑定」读写的模板服务端口（晚接）。
+	settingsTemplates contenttemplatecontract.ContentTemplateService
 }
 
 // ProductLinkDeps 是商品模块的晚接依赖：库存、订单、模板、实例与翻译端口。
@@ -67,6 +71,7 @@ type ProductLinkDeps struct {
 	I18nStaleMarker        I18nStaleMarker
 	ArchiveInstanceEnsurer presentationcontract.ArchiveInstanceEnsurer
 	PublishedEntityLocator presentationcontract.PublishedEntityLocator
+	Templates              contenttemplatecontract.ContentTemplateService
 }
 
 // Link 接齐商品的晚接端口；组合根可以分批调用，nil 字段不会覆盖已接好的端口。
@@ -109,6 +114,9 @@ func (s *Service) Link(d ProductLinkDeps) {
 	}
 	if d.PublishedEntityLocator != nil {
 		s.publishedLocator = d.PublishedEntityLocator
+	}
+	if d.Templates != nil {
+		s.settingsTemplates = d.Templates
 	}
 }
 

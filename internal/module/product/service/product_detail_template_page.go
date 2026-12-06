@@ -25,6 +25,20 @@ func (s *Service) QueryDefaultDetailTemplate(ctx context.Context, projectID stri
 	return s.pageDetailTemplates.DefaultDetailTemplate(ctx, projectID, productcontract.EntityTypeProduct)
 }
 
+// QueryDetailTemplatePicker 一次给出模板候选与类型默认模板。
+// 详情页与详情模板页都要这一对事实，合并成一个业务查询避免控制器逐份取数。
+func (s *Service) QueryDetailTemplatePicker(ctx context.Context, projectID string) ([]productcontract.DetailTemplateCandidateView, string, error) {
+	candidates, err := s.QueryDetailTemplates(ctx, projectID)
+	if err != nil {
+		return nil, "", err
+	}
+	defaultID, err := s.QueryDefaultDetailTemplate(ctx, projectID)
+	if err != nil {
+		return nil, "", err
+	}
+	return candidates, defaultID, nil
+}
+
 func (s *Service) QueryBoundDetailTemplate(ctx context.Context, projectID, productID string) (productcontract.BoundTemplateView, error) {
 	if s.pageDetailTemplates == nil {
 		return productcontract.BoundTemplateView{}, nil

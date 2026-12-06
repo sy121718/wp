@@ -11,6 +11,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -44,7 +45,7 @@ func renderAdminTemplate(t *testing.T, name string, data any) string {
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
 		t.Errorf("%s 模板执行失败：%v", name, err)
 	}))
-	engine.GET("/page", func(c *web.Ctx) { c.HTML(http.StatusOK, name, data) })
+	engine.Group("").Scene("product").Page().GET("/page", func(c *web.Ctx) { c.HTML(http.StatusOK, name, data) })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/page", nil))
 	if rec.Code != http.StatusOK {
@@ -167,6 +168,17 @@ func (s *productPageReaderStub) QueryDetailTemplates(context.Context, string) ([
 func (s *productPageReaderStub) QueryDefaultDetailTemplate(context.Context, string) (string, error) {
 	return "", nil
 }
+func (s *productPageReaderStub) QueryDetailTemplatePicker(_ context.Context, projectID string) ([]productcontract.DetailTemplateCandidateView, string, error) {
+	candidates, err := s.QueryDetailTemplates(context.Background(), projectID)
+	if err != nil {
+		return nil, "", err
+	}
+	defaultID, err := s.QueryDefaultDetailTemplate(context.Background(), projectID)
+	if err != nil {
+		return nil, "", err
+	}
+	return candidates, defaultID, nil
+}
 func (s *productPageReaderStub) ProductDetailPath(context.Context, string, *productdto.ProductResp) string {
 	return ""
 }
@@ -214,10 +226,43 @@ func (s *productPageReaderStub) QueryTags(_ context.Context, q *productdto.Catal
 	return &productdto.TaxonomyListResp[*productdto.TagResp]{Items: s.tags, Page: 1, Size: 20}, nil
 }
 
-func productPageRequest(t *testing.T, h *ProductPageHandle, target string) *httptest.ResponseRecorder {
+// stubPage 供测试引擎注册命名路由桩：模板能用 route(name) 取到与生产一致的路径。
+func stubPage(c *web.Ctx) (web.Result, error) { return web.OK(nil), nil }
+
+// registerNamedStubs 把 name → 相对路径注册成页面桩路由（用于只需要取址的页面测试）。
+func registerNamedStubs(engine *web.Router, prefix string, routes map[string]string) {
+	grp := engine.Group(prefix).Scene("product").Page()
+	for name, path := range routes {
+		grp.GET(path, stubPage).Name(name)
+	}
+}
+
+// newProductRoutesEngine 用生产装配挂全量商品路由（命名路由 + 协议声明 + 出口），
+// 供需要 route() 取址或按协议断言的用例使用。中间件必须在注册前装好（Gin 注册时复制链）。
+func newProductRoutesEngine(t *testing.T, h *ProductHandle, svc productcontract.ProductService, middlewares ...web.Middleware) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.InstallOnRouter(engine)
+	for _, m := range middlewares {
+		engine.Use(m)
+	}
+	setupProductRoutes(mw.NewRouteGroup(engine.Group("/api")), engine, engine.Group("/admin"), mw.NewRegistry(), h, svc)
+	return engine
+}
+
+// newProductPageEngine 按生产装配建一个页面引擎：渲染器 + 共享成功/失败出口。
+func newProductPageEngine(t *testing.T) *web.Router {
+	t.Helper()
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.InstallOnRouter(engine)
+	return engine
+}
+
+func productPageRequest(t *testing.T, h *ProductHandle, target string) *httptest.ResponseRecorder {
+	t.Helper()
+	engine := newProductPageEngine(t)
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Set("button_set", map[string]bool{
@@ -231,48 +276,68 @@ func productPageRequest(t *testing.T, h *ProductPageHandle, target string) *http
 			}
 		}
 	})
-	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), h.ProductsPage)
-	engine.GET("/admin/products/new", pageview.UseRenderer(pageview.RenderPage), h.ProductNewPage)
-	engine.GET("/admin/products/detail", pageview.UseRenderer(pageview.RenderPage), h.ProductDetailPage)
+	engine.Group("").Scene("product").Page().GET("/admin/products", h.ProductsPage)
+	engine.Group("").Scene("product").Page().GET("/admin/products/new", h.ProductNewPage)
+	engine.Group("").Scene("product").Page().GET("/admin/products/detail", h.ProductDetailPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
 	return rec
 }
 
-func productPageRequestWith(t *testing.T, h *ProductPageHandle, target string, mw ...web.Middleware) *httptest.ResponseRecorder {
+func productPageRequestWith(t *testing.T, h *ProductHandle, target string, mw ...web.Middleware) *httptest.ResponseRecorder {
 	t.Helper()
-	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine := newProductPageEngine(t)
 	for _, m := range mw {
 		engine.Use(m)
 	}
-	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), h.ProductsPage)
+	engine.Group("").Scene("product").Page().GET("/admin/products", h.ProductsPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
 	return rec
 }
 
-func productPageRequestFor(t *testing.T, h *ProductPageHandle, route, target string) *httptest.ResponseRecorder {
+func productPageRequestFor(t *testing.T, h *ProductHandle, route, target string) *httptest.ResponseRecorder {
 	t.Helper()
-	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine := newProductPageEngine(t)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	switch route {
 	case "/admin/product-attributes":
-		engine.GET(route, pageview.UseRenderer(pageview.RenderPage), h.ProductAttributesPage)
+		engine.GET(route, h.ProductAttributesPage)
 	case "/admin/product-categories":
-		engine.GET(route, pageview.UseRenderer(pageview.RenderPage), h.ProductCategoriesPage)
+		engine.GET(route, h.ProductCategoriesPage)
 	case "/admin/product-brands":
-		engine.GET(route, pageview.UseRenderer(pageview.RenderPage), h.ProductBrandsPage)
+		engine.GET(route, h.ProductBrandsPage)
 	case "/admin/product-tags":
-		engine.GET(route, pageview.UseRenderer(pageview.RenderPage), h.ProductTagsPage)
+		engine.GET(route, h.ProductTagsPage)
 	default:
 		t.Fatalf("productPageRequestFor 不认识这条路由 %q", route)
 	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
 	return rec
+}
+
+// assertProductHTMLFailure 断言页面/片段失败走 Jet 错误模板：真实状态码、HTML 失败片段、
+// 且不泄露驱动/内部原文（AGENTS 响应协议：界面请求失败给真实状态码 + 错误模板）。
+func assertProductHTMLFailure(t *testing.T, step string, rec *httptest.ResponseRecorder, wantStatus int) string {
+	t.Helper()
+	body := rec.Body.String()
+	if rec.Code != wantStatus {
+		t.Fatalf("%s：状态码应为 %d，实际 %d，body=%s", step, wantStatus, rec.Code, headOf(body))
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+		t.Fatalf("%s：失败出口必须是 HTML 错误模板，Content-Type=%q", step, ct)
+	}
+	if !strings.Contains(body, "data-ui-error") && !strings.Contains(body, "data-error") {
+		t.Fatalf("%s：失败片段缺少错误区标记，body=%s", step, headOf(body))
+	}
+	for _, bad := range []string{"pq:", "SQLSTATE", "does not exist", "password=", "private project", "private history"} {
+		if strings.Contains(body, bad) {
+			t.Fatalf("%s：正文泄露内部原文 %q：%s", step, bad, headOf(body))
+		}
+	}
+	return body
 }
 
 func assertProductJSONFailure(t *testing.T, step string, rec *httptest.ResponseRecorder, wantStatus int, wantText string) string {
@@ -324,33 +389,34 @@ func productPageErrWords(t *testing.T) {
 	}, nil)
 }
 
-func TestProductPageQueriesKeepJSONFailures(t *testing.T) {
+// TestProductPageQueriesRenderHTMLErrorOnFailure 断言后台页面读取失败走 Jet 错误模板
+// （AGENTS 响应协议：界面请求失败给真实状态码 + 错误模板，不是 JSON 信封）。
+func TestProductPageQueriesRenderHTMLErrorOnFailure(t *testing.T) {
 	productPageErrWords(t)
 	for _, target := range []string{"/admin/products", "/admin/products/new", "/admin/products/detail?product=prod-1"} {
 		t.Run(target, func(t *testing.T) {
-			h := &ProductPageHandle{products: &productPageReaderStub{scopeErr: errors.New("pq: scope unavailable")}}
+			h := &ProductHandle{svc: &productPageReaderStub{scopeErr: errors.New("pq: scope unavailable")}}
 			rec := productPageRequest(t, h, target)
-			assertProductJSONFailure(t, "工程读取失败", rec, 500, "内部错误")
+			assertProductHTMLFailure(t, "工程读取失败", rec, http.StatusInternalServerError)
 		})
 	}
 	for _, tc := range []struct {
 		err    error
 		status int
-		text   string
 	}{
-		{productenums.Err(productenums.ErrNotFound), 404, "商品或变体不存在"},
-		{productenums.Err(productenums.ErrInvalidParam), 400, "请求参数无效"},
-		{errors.New("pq: product query failed"), 500, "内部错误"},
+		{productenums.Err(productenums.ErrNotFound), 404},
+		{productenums.Err(productenums.ErrInvalidParam), 400},
+		{errors.New("pq: product query failed"), 500},
 	} {
-		h := &ProductPageHandle{products: &productPageReaderStub{detailErr: tc.err}}
-		assertProductJSONFailure(t, "商品读取失败", productPageRequest(t, h, "/admin/products/detail?product=prod-1"), tc.status, tc.text)
+		h := &ProductHandle{svc: &productPageReaderStub{detailErr: tc.err}}
+		assertProductHTMLFailure(t, "商品读取失败", productPageRequest(t, h, "/admin/products/detail?product=prod-1"), tc.status)
 	}
 }
 
 func TestProductPagesRenderOriginalObjects(t *testing.T) {
 	p := productRowForRender()
 	s := &productPageReaderStub{product: p, result: &productdto.ProductListResp{Items: []*productdto.ProductResp{p}, Total: 1, Page: 1, Size: 20}, attributes: p.Attributes}
-	h := &ProductPageHandle{products: s, reader: s}
+	h := &ProductHandle{svc: s, reader: s}
 	for _, target := range []string{"/admin/products?project=p1", "/admin/products/new?project=p1", "/admin/products/detail?project=p1&product=prod-1"} {
 		rec := productPageRequest(t, h, target)
 		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "</html>") {

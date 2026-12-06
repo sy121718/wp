@@ -38,7 +38,7 @@ func TestPublicProductOptionsOnlyExposesEnabledFacts(t *testing.T) {
 		t.Fatal(err)
 	}
 	engine := web.New(nil)
-	engine.GET("/api/site/product/options", producthttp.NewProductOptionsHandle(f.products).Get)
+	engine.Group("").Scene("product").JSON().GET("/api/site/product/options", producthttp.NewProductPublicHandle(f.products, f.products, f.products).Get)
 	read := func(project, productID string, status int) *productdto.PublicProductOptionsResp {
 		t.Helper()
 		rec := httptest.NewRecorder()

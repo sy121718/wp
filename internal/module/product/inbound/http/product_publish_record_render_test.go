@@ -19,7 +19,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-func publishRecordRequest(t *testing.T, h *ProductPageHandle, target string) *httptest.ResponseRecorder {
+func publishRecordRequest(t *testing.T, h *ProductHandle, target string) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
@@ -54,7 +54,7 @@ func TestProductPublishRecordPageRendersStates(t *testing.T) {
 		}
 	})
 	reader := &publicationReaderStub{publishView: view}
-	h := &ProductPageHandle{reader: reader, products: reader}
+	h := &ProductHandle{svc: reader, reader: reader}
 
 	rec := publishRecordRequest(t, h, "/admin/products/publish-records?project=p1&status=active&keyword=%E5%95%86")
 	body := rec.Body.String()
@@ -91,7 +91,7 @@ func TestProductPublishRecordPageRendersStates(t *testing.T) {
 func TestProductPublishRecordPageRendersEmptyState(t *testing.T) {
 	view := publishRecordListStub(func(*productcontract.PublishRecordList) {})
 	reader := &publicationReaderStub{publishView: view}
-	h := &ProductPageHandle{reader: reader, products: reader}
+	h := &ProductHandle{svc: reader, reader: reader}
 
 	rec := publishRecordRequest(t, h, "/admin/products/publish-records?project=p1")
 	body := rec.Body.String()
@@ -105,10 +105,10 @@ func TestProductPublishRecordPageRendersEmptyState(t *testing.T) {
 
 func TestProductPublishRecordPageLoadFailureIsJSON500(t *testing.T) {
 	reader := &publicationReaderStub{publishErr: errors.New("驱动：读发布登记失败")}
-	h := &ProductPageHandle{reader: reader, products: reader}
+	h := &ProductHandle{svc: reader, reader: reader}
 
 	rec := publishRecordRequest(t, h, "/admin/products/publish-records?project=p1")
-	assertProductJSONFailure(t, "发布记录页主数据失败", rec, http.StatusInternalServerError, "内部错误")
+	assertProductHTMLFailure(t, "发布记录页主数据失败", rec, http.StatusInternalServerError)
 }
 
 type publicationReaderStub struct {

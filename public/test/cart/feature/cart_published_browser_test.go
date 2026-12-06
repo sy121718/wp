@@ -82,7 +82,7 @@ func TestPublishedCartBrowser(t *testing.T) {
 			engine.GET("/api/site/checkout/payment-methods", func(c *web.Ctx) {
 				response.Success(c, []paymentcontract.AvailableChannel{{Code: "bacs", Title: "银行转账"}})
 			})
-			engine.GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products).Variants)
+			engine.GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products, f.products, f.products).Variants)
 			publishCartBrowserPage(t, f, current.id, other.id, engine)
 			server := httptest.NewServer(engine)
 			t.Cleanup(server.Close)

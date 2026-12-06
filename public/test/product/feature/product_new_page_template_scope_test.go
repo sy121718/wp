@@ -3,7 +3,6 @@ package feature
 import (
 	"context"
 	json "go_wp/pkg/jsonx"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -39,8 +38,8 @@ func newNewPageTemplateEngine(t *testing.T) (*web.Router, *detailFixture, string
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
-	handle := producthttp.NewProductPageHandle(base.products, base.products, base.templates, base.pres, nil, nil, nil)
-	engine.GET("/admin/products/new", pageview.UseRenderer(pageview.RenderPage), handle.ProductNewPage)
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, Reader: base.products, Templates: base.templates, Instances: base.pres})
+	engine.GET("/admin/products/new", handle.ProductNewPage)
 	return engine, base, other.ID
 }
 

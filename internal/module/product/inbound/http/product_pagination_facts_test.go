@@ -75,7 +75,7 @@ func TestTaxonomyPagesPaginationFactsRenderLinks(t *testing.T) {
 			t.Run(name+strconv.Itoa(int(total)), func(t *testing.T) {
 				stub := &productPageReaderStub{attributeResult: &productdto.TaxonomyListResp[*productdto.AttributeResp]{Page: 1, Size: 20, Total: total}, categoryResult: &productdto.CategorySearchResp{Page: 1, Size: 20, Total: total}, brandResult: &productdto.TaxonomyListResp[*productdto.BrandResp]{Page: 1, Size: 20, Total: total}, tagResult: &productdto.TaxonomyListResp[*productdto.TagResp]{Page: 1, Size: 20, Total: total}}
 				route := "/admin/product-" + name
-				rec := productPageRequestFor(t, &ProductPageHandle{products: stub}, route, route+"?project=p1&keyword=pg&variation=1")
+				rec := productPageRequestFor(t, &ProductHandle{svc: stub}, route, route+"?project=p1&keyword=pg&variation=1")
 				if rec.Code != 200 {
 					t.Fatalf("渲染失败: %s", rec.Body.String())
 				}
@@ -97,7 +97,7 @@ func TestTaxonomyPagesPaginationFactsRenderLinks(t *testing.T) {
 }
 
 func TestProductsPagePaginationFactsRenderLinks(t *testing.T) {
-	h := &ProductPageHandle{products: &productPageReaderStub{result: &productdto.ProductListResp{Items: []*productdto.ProductResp{}, Total: 25, Page: 1, Size: 20}}}
+	h := &ProductHandle{svc: &productPageReaderStub{result: &productdto.ProductListResp{Items: []*productdto.ProductResp{}, Total: 25, Page: 1, Size: 20}}}
 	rec := productPageRequest(t, h, "/admin/products?project=p1&keyword=abc&status=draft")
 	if rec.Code != 200 {
 		t.Fatalf("渲染失败: %s", rec.Body.String())
@@ -107,7 +107,7 @@ func TestProductsPagePaginationFactsRenderLinks(t *testing.T) {
 	}
 }
 func TestProductsPagePaginationClampsOutOfRange(t *testing.T) {
-	h := &ProductPageHandle{products: &productPageReaderStub{result: &productdto.ProductListResp{Items: []*productdto.ProductResp{}, Total: 25, Page: 99, Size: 20}}}
+	h := &ProductHandle{svc: &productPageReaderStub{result: &productdto.ProductListResp{Items: []*productdto.ProductResp{}, Total: 25, Page: 99, Size: 20}}}
 	rec := productPageRequest(t, h, "/admin/products?project=p1&page=99")
 	if rec.Code != 200 {
 		t.Fatalf("渲染失败: %s", rec.Body.String())
@@ -130,8 +130,8 @@ func TestProductsPagePaginationClampsOutOfRange(t *testing.T) {
 }
 
 func TestProductsPageFailureAfterTotalIsJSON(t *testing.T) {
-	h := &ProductPageHandle{products: &productPageReaderStub{listErr: errors.New("读取商品汇总失败")}}
-	assertProductJSONFailure(t, "列表读取失败", productPageRequest(t, h, "/admin/products?project=p1"), 500, "内部错误")
+	h := &ProductHandle{svc: &productPageReaderStub{listErr: errors.New("读取商品汇总失败")}}
+	assertProductHTMLFailure(t, "列表读取失败", productPageRequest(t, h, "/admin/products?project=p1"), 500)
 }
 
 type tagHitsStub struct {
@@ -146,7 +146,7 @@ func (s *tagHitsStub) ListTagProducts(context.Context, *productdto.ListTagProduc
 func TestTagProductsAPIKeepsPaginationFacts(t *testing.T) {
 	want := &productdto.TagProductsListResp{TagID: "t1", TagName: "标签", Total: 45, Page: 2, PageSize: 20, Items: []*productdto.TagProductResp{{ID: "p1", Name: "商品"}}}
 	engine := web.New(nil)
-	engine.GET("/api/product/tag/products", NewProductHandle(&tagHitsStub{resp: want}, productservice.DetailTemplateDeps{}, nil).ListTagProducts)
+	engine.GET("/api/product/tag/products", NewProductHandle(ProductHandleDeps{Service: &tagHitsStub{resp: want}, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/product/tag/products?projectId=p1&id=t1&page=2&size=20", nil))
 	var result struct {
@@ -161,7 +161,7 @@ func TestTagProductsAPIKeepsPaginationFacts(t *testing.T) {
 }
 func TestTagProductsAPIFailureIsJSON(t *testing.T) {
 	engine := web.New(nil)
-	engine.GET("/api/product/tag/products", NewProductHandle(&tagHitsStub{err: errors.New("SQLSTATE secret_table")}, productservice.DetailTemplateDeps{}, nil).ListTagProducts)
+	engine.Group("").Scene("product").JSON().GET("/api/product/tag/products", NewProductHandle(ProductHandleDeps{Service: &tagHitsStub{err: errors.New("SQLSTATE secret_table")}, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/product/tag/products?id=t1&projectId=p1", nil))
 	assertProductJSONFailure(t, "标签命中读取失败", rec, 500, "内部错误")

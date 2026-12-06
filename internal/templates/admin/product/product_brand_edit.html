@@ -6,6 +6,7 @@
 {{csrf := .["csrf_token"]}}
 {{b := .Brand}}
 {{selectedProject := .Scope.ProjectID}}
+{{cancel := route("admin.product.brands", "project", selectedProject)}}
 {{canSEO := isset(.Buttons["product.brand_seo_score"]) && .Buttons["product.brand_seo_score"]}}
 <link rel="stylesheet" href="/static/vendor/trix/trix.css">
 <link rel="stylesheet" href="/static/css/rich-editor.css">
@@ -16,7 +17,7 @@
             {{if b.Slug != ""}}<p class="page-sub"><code>{{b.Slug}}</code></p>{{end}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
 
@@ -30,7 +31,7 @@
             {{include "components/product_brand_form.html" map("Entity", b, "Create", false)}}
             {{include "../partials/form_actions.html" map(
                 "form", "brand-form",
-                "cancelHref", .CancelHref,
+                "cancelHref", (cancel),
                 "cancelLabel", t("uiActCancel", "取消"),
                 "saveLabel", t("brandListSave", "保存品牌"),
                 "allowed", isset(.Buttons["product.brand_update"]))}}

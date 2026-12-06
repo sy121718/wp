@@ -15,12 +15,15 @@ func readerIfaceType() reflect.Type {
 }
 
 func TestPageHandleReaderIsConstructorRequired(t *testing.T) {
-	ctor := reflect.TypeOf(NewProductPageHandle)
-	if got, want := ctor.In(1), readerIfaceType(); got != want {
-		t.Fatalf("NewProductPageHandle 第 2 个形参应为读模型 %v，实际 %v（读模型不是构造实参 = 漏接退化成运行期）", want, got)
+	field, ok := reflect.TypeOf(ProductHandleDeps{}).FieldByName("Reader")
+	if !ok {
+		t.Fatal("ProductHandleDeps 必须声明 Reader 字段（读模型不是构造实参 = 漏接退化成运行期）")
 	}
-	if ctor.NumOut() != 1 {
-		t.Fatalf("NewProductPageHandle 应只返回 1 个值，实际 %d 个", ctor.NumOut())
+	if got, want := field.Type, readerIfaceType(); got != want {
+		t.Fatalf("ProductHandleDeps.Reader 应为读模型 %v，实际 %v", want, got)
+	}
+	if got := reflect.TypeOf(NewProductHandle).NumOut(); got != 1 {
+		t.Fatalf("NewProductHandle 应只返回 1 个值，实际 %d 个", got)
 	}
 }
 

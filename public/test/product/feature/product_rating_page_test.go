@@ -26,20 +26,19 @@ func newProductsPageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
-	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
-	api := producthttp.NewProductHandle(f.products, productservice.DetailTemplateDeps{}, nil)
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Reader: f.products})
+	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, DetailDeps: productservice.DetailTemplateDeps{}})
 
-	engine.GET("/admin/products/detail", pageview.UseRenderer(pageview.RenderPage), handle.ProductDetailPage)
-	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductEditPage)
-	engine.GET("/admin/products/rating", pageview.UseRenderer(pageview.RenderPage), handle.ProductRatingPage)
-	engine.POST("/api/product/rating/add", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), api.AddRating)
-	engine.POST("/api/product/rating/delete", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), api.DeleteRating)
+	engine.GET("/admin/products/detail", handle.ProductDetailPage)
+	engine.GET("/admin/products/edit", handle.ProductEditPage)
+	engine.GET("/admin/products/rating", handle.ProductRatingPage)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/rating/add", api.AddRating)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/rating/delete", api.DeleteRating)
 	return engine, f
 }
 

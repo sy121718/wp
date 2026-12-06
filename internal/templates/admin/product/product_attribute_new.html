@@ -5,13 +5,14 @@
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
+{{cancel := route("admin.product.attributes", "project", selectedProject)}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             {{include "../partials/page_title.html" map("title", t("attrNewSubmit", "新建属性组"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
 
@@ -19,7 +20,7 @@
         {{include "components/product_attribute_group_form.html" map(
             "Project", selectedProject,
             "CSRF", csrf,
-            "CancelHref", .CancelHref,
+            "CancelHref", (cancel),
             "Allowed", isset(.Buttons["product.attribute_create"]))}}
     </section>
 </div>

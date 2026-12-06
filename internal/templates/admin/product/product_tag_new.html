@@ -5,13 +5,14 @@
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
+{{cancel := route("admin.product.tags", "project", selectedProject)}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             {{include "../partials/page_title.html" map("title", t("tagNewTitle", "新建标签"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
 
@@ -20,7 +21,7 @@
             "Project", selectedProject,
             "RuleTypes", .RuleTypes,
             "CSRF", csrf,
-            "CancelHref", .CancelHref,
+            "CancelHref", (cancel),
             "Allowed", isset(.Buttons["product.tag_create"]))}}
     </section>
 </div>

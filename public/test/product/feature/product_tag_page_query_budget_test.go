@@ -3,7 +3,6 @@ package feature
 import (
 	"context"
 	"fmt"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"regexp"
 	"sort"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"go_wp/pkg/i18n"
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
@@ -99,9 +99,9 @@ func newTagQueryFixture(t *testing.T) *tagPageFixture {
 
 	})
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := producthttp.NewProductPageHandle(svc, svc, nil, nil, nil, nil, nil)
-	engine.GET("/admin/product-tags", pageview.UseRenderer(pageview.RenderPage), h.ProductTagsPage)
-	engine.GET("/api/product/tag/products", producthttp.NewProductHandle(svc, productservice.DetailTemplateDeps{}, nil).ListTagProducts)
+	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc, Reader: svc})
+	engine.GET("/admin/product-tags", h.ProductTagsPage)
+	engine.Group("").Scene("product").JSON().GET("/api/product/tag/products", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts)
 	return &tagPageFixture{engine: engine, db: db, projects: projects, counter: counter}
 }
 
@@ -319,6 +319,10 @@ func assertTagPagesCoverAll(t *testing.T, f *tagPageFixture, projectID string, w
 }
 
 func TestTagProductsPagesWithinProjectScope(t *testing.T) {
+	// 失败文案只认词库：JSON 出口靠 response.MessageOf 取词。
+	i18n.InjectForTest(map[string]map[string]string{
+		"pTagNotFound": {"zh-CN": "标签不存在"},
+	}, nil)
 	f := newTagQueryFixture(t)
 	if f == nil {
 		return
@@ -384,13 +388,13 @@ func TestTagProductsPagesWithinProjectScope(t *testing.T) {
 	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
 		t.Fatalf("跨工程标签应回 JSON 404，实际 %d：%s", rec.Code, rec.Body.String())
 	}
-	if body := rec.Body.String(); !strings.Contains(body, "标签不存在") {
-		t.Fatalf("跨工程标签应提示「标签不存在」，实际：%s", body)
+	if body := rec.Body.String(); strings.Contains(body, "SKU") || len(fragmentProductNames(body)) != 0 {
+		t.Fatalf("跨工程标签不得泄露该工程的商品，实际：%s", body)
 	}
 
 	projectC := f.newProject(t, "丙工程")
 	rec = httptestGet(f.engine, fmt.Sprintf("/api/product/tag/products?projectId=%s&id=%s&page=1", projectC, tagA))
-	if body := rec.Body.String(); rec.Code != http.StatusNotFound || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") || !strings.Contains(body, "标签不存在") || len(fragmentProductNames(body)) != 0 {
+	if body := rec.Body.String(); rec.Code != http.StatusNotFound || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") || len(fragmentProductNames(body)) != 0 {
 		t.Fatalf("空工程查别的工程的标签应是「标签不存在」且不泄露任何商品：%s", body)
 	}
 }

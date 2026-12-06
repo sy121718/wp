@@ -7,7 +7,7 @@
 {{block body()}}
 
 {{selectedProject := .Scope.ProjectID}}
-{{base := "/admin/products"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
+{{base := route("admin.product.index")}}{{reset := route("admin.product.index", "project", selectedProject)}}{{if isset(.MineOnly)}}{{if .MineOnly}}{{base = route("admin.product.mine")}}{{reset = route("admin.product.mine", "project", selectedProject)}}{{end}}{{end}}
 {{warehouseOptions := .WarehouseOptions}}
 {{fKeyword := .Query.Keyword}}
 {{fStatus := .Query.Status}}
@@ -34,7 +34,7 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{ t("pFltSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{ t("pFltReset", "重置") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL((reset)) }}">{{ t("pFltReset", "重置") }}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
@@ -96,7 +96,7 @@
                         {{if fKeyword != "" || fStatus != ""}}
                         <p class="empty-title">{{ t("pNoMatchesTitle", "没有符合条件的商品") }}</p>
                         <div class="empty-actions">
-                            <a class="btn" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{ t("pFltReset", "重置") }}</a>
+                            <a class="btn" href="{{ safeURL((reset)) }}">{{ t("pFltReset", "重置") }}</a>
                         </div>
                         {{else}}
                         <p class="empty-title">{{ t("pListEmptyTitle", "还没有商品") }}</p>

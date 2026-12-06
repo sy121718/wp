@@ -64,9 +64,9 @@ var taxonomyPages = []taxonomyPage{
 	},
 }
 
-func taxonomyHandle(stub *productPageReaderStub) *ProductPageHandle {
-	return &ProductPageHandle{
-		products: stub,
+func taxonomyHandle(stub *productPageReaderStub) *ProductHandle {
+	return &ProductHandle{
+		svc: stub,
 	}
 }
 

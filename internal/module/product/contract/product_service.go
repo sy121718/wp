@@ -14,6 +14,7 @@ type ProductService interface {
 	CatalogProductQueries
 	CatalogTaxonomyQueries
 	QueryDetailTemplatePanel(context.Context, string, string) (DetailTemplatePanelFacts, error)
+	QueryDetailTemplatePicker(context.Context, string) ([]DetailTemplateCandidateView, string, error)
 	CatalogScopeReader
 
 	ProductDataSource
@@ -35,6 +36,12 @@ type ProductService interface {
 	BulkDeleteProductTags(ctx context.Context, req *productdto.BulkDeleteReq) (res *productdto.BulkResultResp, err error)
 
 	BulkApplyPricing(ctx context.Context, req *productdto.BulkPricingReq) (res *productdto.BulkPricingResultResp, err error)
+
+	// SettingsPageFacts 聚合商品设置页的业务事实（工程选择、设置与前端模板绑定）。
+	SettingsPageFacts(ctx context.Context, rawProject string) (res *productdto.ProductSettingsPageResp, err error)
+
+	// BindFrontTemplate 设默认商品详情/列表模板并写设置审计。
+	BindFrontTemplate(ctx context.Context, req *productdto.ProductTemplateBindFormReq, operatorID uint64, operatorName string) (err error)
 
 	AddRating(ctx context.Context, req *productdto.AddRatingReq) (res *productdto.RatingResp, err error)
 	ListRatings(ctx context.Context, req *productdto.ListRatingsReq) (res *productdto.RatingResp, err error)

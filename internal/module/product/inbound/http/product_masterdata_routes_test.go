@@ -12,7 +12,7 @@ import (
 func TestProductMasterDataPageRoutesAreRegistered(t *testing.T) {
 	r := web.New(nil)
 	pages := r.Group("/admin")
-	handle := &ProductPageHandle{}
+	handle := &ProductHandle{}
 
 	registerProductAttributePages(pages, handle)
 	registerProductTaxonomyPages(pages, handle)

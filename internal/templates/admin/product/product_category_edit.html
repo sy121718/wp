@@ -6,6 +6,7 @@
 {{csrf := .["csrf_token"]}}
 {{cat := .Category}}
 {{selectedProject := .Scope.ProjectID}}
+{{cancel := route("admin.product.categories", "project", selectedProject)}}
 {{canSEO := isset(.Buttons["product.category_seo_score"]) && .Buttons["product.category_seo_score"]}}
 <link rel="stylesheet" href="/static/vendor/trix/trix.css">
 <link rel="stylesheet" href="/static/css/rich-editor.css">
@@ -16,7 +17,7 @@
             {{if cat.Slug != ""}}<p class="page-sub"><code>{{cat.Slug}}</code></p>{{end}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
 
@@ -26,7 +27,7 @@
             "Project", selectedProject,
             "Categories", .Categories,
             "CSRF", csrf,
-            "CancelHref", .CancelHref,
+            "CancelHref", (cancel),
             "Allowed", isset(.Buttons["product.category_update"]))}}
     </section>
 

@@ -6,6 +6,7 @@
 {{csrf := .["csrf_token"]}}
 {{a := .Attribute}}
 {{selectedProject := .Scope.ProjectID}}
+{{cancel := route("admin.product.attributes", "project", selectedProject)}}
 {{canUpdate := isset(.Buttons["product.attribute_update"])}}
 {{canValues := isset(.Buttons["product.attribute_set_values"])}}
 <div class="stack">
@@ -18,7 +19,7 @@
             </p>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
 
@@ -27,7 +28,7 @@
             "Entity", a,
             "Project", selectedProject,
             "CSRF", csrf,
-            "CancelHref", .CancelHref,
+            "CancelHref", (cancel),
             "Allowed", canUpdate)}}
     </section>
 

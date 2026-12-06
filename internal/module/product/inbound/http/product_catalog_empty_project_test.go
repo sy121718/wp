@@ -18,7 +18,7 @@ func TestProductPagesWithoutProjectsSkipDataQueries(t *testing.T) {
 			projects := productPageProjectsStub{rows: []projectdto.ProjectResp{}}
 
 			svc := productservice.NewService(nil, projects, stubMasterDataChanges{}, nil)
-			h := NewProductPageHandle(svc, svc, nil, nil, nil, nil, nil)
+			h := NewProductHandle(ProductHandleDeps{Service: svc, Reader: svc})
 			rec := productPageRequest(t, h, tc.path)
 			if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") {
 				t.Fatalf("无工程页面应返回 HTML 200：%d %s", rec.Code, rec.Body.String())

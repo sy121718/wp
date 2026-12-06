@@ -29,7 +29,14 @@ type bindError struct {
 	status int
 }
 
-func (e *bindError) Error() string   { return e.cause.Error() }
+// Error 只给参数事实的 key：对外文案由词库取词，绑定细节（字段名、gin 原文、JSON
+// 语法位置）留在 Unwrap 里供日志排查，不进响应。
+func (e *bindError) Error() string {
+	if e.fact != nil {
+		return e.fact.Error()
+	}
+	return enums.ErrInvalidParams
+}
 func (e *bindError) Unwrap() error   { return e.cause }
 func (e *bindError) HTTPStatus() int { return e.status }
 func (e *bindError) Facing() (string, string) {

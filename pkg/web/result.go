@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -279,4 +280,38 @@ func writeJSON(c *Ctx, status int, body any) error {
 	c.w.WriteHeader(status)
 	_, err = c.w.Write(payload)
 	return err
+}
+
+// errorStatusOf 从错误事实里取 HTTP 状态：先看 facing 声明的状态，业务事实按参数错，
+// 其余按内部错误。
+func errorStatusOf(err error) int {
+	if status, ok := facing.StatusOf(err); ok && status > 0 {
+		return status
+	}
+	if fact, ok := facing.FactOf(err); ok && fact.Business {
+		return http.StatusBadRequest
+	}
+	return http.StatusInternalServerError
+}
+
+// FallbackMessage 是未装配错误出口时按状态给出的归口提示（不含内部错误原文）。
+func FallbackMessage(status int) string {
+	switch status {
+	case http.StatusBadRequest, http.StatusUnprocessableEntity:
+		return "参数有误，请检查后重试"
+	case http.StatusUnauthorized:
+		return "登录状态已失效，请重新登录"
+	case http.StatusForbidden:
+		return "没有执行此操作的权限"
+	case http.StatusNotFound:
+		return "请求的内容不存在"
+	case http.StatusConflict:
+		return "数据发生冲突，请检查后重试"
+	case http.StatusRequestEntityTooLarge:
+		return "请求体过大"
+	case http.StatusTooManyRequests:
+		return "请求过于频繁，请稍后重试"
+	default:
+		return "系统内部错误，请稍后重试"
+	}
 }

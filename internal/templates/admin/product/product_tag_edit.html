@@ -6,6 +6,7 @@
 {{csrf := .["csrf_token"]}}
 {{tag := .Tag}}
 {{selectedProject := .Scope.ProjectID}}
+{{cancel := route("admin.product.tags", "project", selectedProject)}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
@@ -13,7 +14,7 @@
             {{if tag.Slug != ""}}<p class="page-sub"><code>{{tag.Slug}}</code></p>{{end}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
 
@@ -23,7 +24,7 @@
             "Project", selectedProject,
             "RuleTypes", .RuleTypes,
             "CSRF", csrf,
-            "CancelHref", .CancelHref,
+            "CancelHref", (cancel),
             "Allowed", isset(.Buttons["product.tag_update"]))}}
     </section>
 </div>

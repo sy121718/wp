@@ -430,9 +430,8 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	engine.Use(func(c *web.Ctx) {
@@ -445,17 +444,17 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 			"product.detail_template_update_url": true,
 		})
 	})
-	handle := producthttp.NewProductPageHandle(f.products, f.products, f.templates, f.pres, nil, nil, nil)
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Reader: f.products, Templates: f.templates, Instances: f.pres})
 
-	api := producthttp.NewProductHandle(f.products, productservice.DetailTemplateDeps{
+	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, DetailDeps: productservice.DetailTemplateDeps{
 		Templates: f.templates, Instances: f.pres, Products: f.products, Projects: f.projects,
-	}, nil)
-	engine.GET("/admin/products/template", pageview.UseRenderer(pageview.RenderPage), handle.ProductDetailTemplatePage)
+	}})
+	engine.GET("/admin/products/template", handle.ProductDetailTemplatePage)
 	engine.POST("/admin/products/template/preview", handle.ProductDetailTemplatePreview)
 	engine.GET("/admin/products/preview-frame", handle.ProductPreviewFrame)
-	engine.POST("/api/product/detail-template/create", pageview.HTMLFragment, api.CreateDetailTemplate)
-	engine.POST("/api/product/detail-template/publish", pageview.HTMLFragment, api.PublishDetailTemplate)
-	engine.POST("/api/product/detail-template/apply", pageview.HTMLFragment, api.ApplyDetailTemplate)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/detail-template/create", api.CreateDetailTemplate)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/detail-template/publish", api.PublishDetailTemplate)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/detail-template/apply", api.ApplyDetailTemplate)
 	return engine, f
 }
 

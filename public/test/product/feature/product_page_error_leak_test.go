@@ -17,8 +17,8 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
-	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/web"
+	bulkids "go_wp/pkg/web/bulkids"
 )
 
 var productInternalLeakTokens = []string{"SQLSTATE", "uq_", "pg_", "relation \"", "constraint", "does not exist"}
@@ -40,13 +40,12 @@ func newProductErrorLeakEnv(t *testing.T) (*web.Router, *attrFixture) {
 	}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	handle := producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil)
-	engine.POST("/api/product/delete", pageview.HTMLFragment, handle.Delete)
-	engine.POST("/api/product/bulk-delete", pageview.HTMLFragment, handle.BulkDelete)
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}})
+	engine.Group("").Scene("product").Fragment().POST("/api/product/delete", handle.Delete)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/bulk-delete", handle.BulkDelete)
 	return engine, f
 }
 

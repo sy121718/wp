@@ -1,7 +1,6 @@
 package producthttp
 
 import (
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,15 +10,16 @@ import (
 
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
 
-func attributesPageRequest(t *testing.T, h *ProductPageHandle, target string) *httptest.ResponseRecorder {
+func attributesPageRequest(t *testing.T, h *ProductHandle, target string) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Set("button_set", map[string]bool{
@@ -29,7 +29,12 @@ func attributesPageRequest(t *testing.T, h *ProductPageHandle, target string) *h
 		})
 		c.Next()
 	})
-	engine.GET("/admin/product-attributes", pageview.UseRenderer(pageview.RenderPage), h.ProductAttributesPage)
+	admin := engine.Group("/admin").Scene("product").Page()
+	admin.GET("/product-attributes", h.ProductAttributesPage).Name("admin.product.attributes")
+	registerNamedStubs(engine, "/admin", map[string]string{
+		"admin.product.attributesNew":  "/product-attributes/new",
+		"admin.product.attributesEdit": "/product-attributes/edit",
+	})
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
 	return rec
@@ -37,7 +42,7 @@ func attributesPageRequest(t *testing.T, h *ProductPageHandle, target string) *h
 
 func TestProductAttributesPageSuccessRendersRows(t *testing.T) {
 	stub := &productPageReaderStub{attributes: []*productdto.AttributeResp{{ID: "a1", ProjectID: "p1", Key: "color", Name: "颜色", IsVariation: true, Values: []productdto.AttributeValueResp{{ID: "v1", Label: "红色", Sort: 3, Enabled: true}}}}}
-	rec := attributesPageRequest(t, &ProductPageHandle{products: stub}, "/admin/product-attributes?project=p1&keyword=col&variation=1&page=2")
+	rec := attributesPageRequest(t, &ProductHandle{svc: stub}, "/admin/product-attributes?project=p1&keyword=col&variation=1&page=2")
 	if rec.Code != 200 {
 		t.Fatalf("渲染失败: %d %s", rec.Code, rec.Body.String())
 	}
@@ -53,15 +58,15 @@ func TestProductAttributesPageSuccessRendersRows(t *testing.T) {
 func TestProductAttributesPageUnknownProjectIsBadRequest(t *testing.T) {
 	productPageErrWords(t)
 	stub := &productPageReaderStub{}
-	rec := attributesPageRequest(t, &ProductPageHandle{products: stub}, "/admin/product-attributes?project=missing")
-	assertProductJSONFailure(t, "工程不存在", rec, http.StatusBadRequest, "请求参数无效")
+	rec := attributesPageRequest(t, &ProductHandle{svc: stub}, "/admin/product-attributes?project=missing")
+	assertProductHTMLFailure(t, "工程不存在", rec, http.StatusBadRequest)
 	if len(stub.queryReqs) != 0 {
 		t.Fatal("无效工程之后仍查属性")
 	}
 }
 func TestProductAttributeWriteEndpointsLiveOnOwnPages(t *testing.T) {
 	stub := &productPageReaderStub{attributes: []*productdto.AttributeResp{{ID: "a1", Name: "颜色"}}}
-	rec := attributesPageRequest(t, &ProductPageHandle{products: stub}, "/admin/product-attributes?project=p1")
+	rec := attributesPageRequest(t, &ProductHandle{svc: stub}, "/admin/product-attributes?project=p1")
 	if rec.Code != 200 {
 		t.Fatal(rec.Body.String())
 	}

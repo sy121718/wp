@@ -1,18 +1,15 @@
 package producthttp
 
 import (
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"go_wp/internal/middleware/adminctx"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
-	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -27,16 +24,11 @@ func publishRecordBodyWithButtons(t *testing.T, buttons map[string]bool) string 
 		}}
 	})
 	reader := &publicationReaderStub{publishView: view}
-	handle := &ProductPageHandle{reader: reader, products: reader}
+	handle := &ProductHandle{svc: reader, reader: reader}
 
-	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/products/publish-records", func(c *web.Ctx) {
-		c.Set(adminctx.ButtonsKey, buttons)
-		pageview.UseRenderer(pageview.RenderPage)(c)
-		handle.ProductPublishRecordPage(c)
-	})
+	engine := newProductPageEngine(t)
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set(adminctx.ButtonsKey, buttons); c.Next() })
+	engine.Group("").Scene("product").Page().GET("/admin/products/publish-records", handle.ProductPublishRecordPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/products/publish-records?project=p1", nil))
 	if rec.Code != http.StatusOK {

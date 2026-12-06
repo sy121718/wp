@@ -52,17 +52,16 @@ func newProjectScopeEngine(t *testing.T) (*web.Router, *projectScopeFixture) {
 	scope := &projectScopeFixture{detailFixture: base, projectB: other.ID}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	api := producthttp.NewProductHandle(base.products, productservice.DetailTemplateDeps{
+	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, DetailDeps: productservice.DetailTemplateDeps{
 		Templates: base.templates, Instances: base.pres, Products: base.products, Projects: base.projects,
-	}, nil)
-	engine.POST("/api/product/detail-template/update-url", pageview.HTMLFragment, api.UpdateDetailTemplateURL)
-	engine.POST("/api/product/detail-template/apply", pageview.HTMLFragment, api.ApplyDetailTemplate)
-	engine.POST("/api/product/detail-template/publish", pageview.HTMLFragment, api.PublishDetailTemplate)
+	}})
+	engine.Group("").Scene("product").Fragment().POST("/api/product/detail-template/update-url", api.UpdateDetailTemplateURL)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/detail-template/apply", api.ApplyDetailTemplate)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/detail-template/publish", api.PublishDetailTemplate)
 	return engine, scope
 }
 

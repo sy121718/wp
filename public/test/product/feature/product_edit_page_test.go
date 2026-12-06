@@ -3,7 +3,6 @@ package feature
 import (
 	"context"
 	"errors"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -254,8 +253,8 @@ func TestProductEditPageAttributeListFailure(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	grantProductPerms(engine)
 	failing := &failedAttributeListService{ProductService: f.svc}
-	handle := producthttp.NewProductPageHandle(failing, f.svc, nil, nil, nil, nil, nil)
-	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductEditPage)
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: failing, Reader: f.svc})
+	engine.GET("/admin/products/edit", handle.ProductEditPage)
 
 	page := httptest.NewRecorder()
 	engine.ServeHTTP(page, httptest.NewRequest(http.MethodGet,
@@ -263,10 +262,10 @@ func TestProductEditPageAttributeListFailure(t *testing.T) {
 	if failing.calls != 1 || failing.projectID != f.projectID {
 		t.Fatalf("属性查询故障未在当前工程注入：calls=%d project=%q", failing.calls, failing.projectID)
 	}
-	if page.Code != http.StatusInternalServerError || !strings.HasPrefix(page.Header().Get("Content-Type"), "application/json") ||
-		!strings.Contains(page.Body.String(), "内部错误") || strings.Contains(page.Body.String(), "<html") ||
+	if page.Code != http.StatusInternalServerError || !strings.HasPrefix(page.Header().Get("Content-Type"), "text/html") ||
+		!strings.Contains(page.Body.String(), "系统内部错误") || strings.Contains(page.Body.String(), "<html") ||
 		strings.Contains(page.Body.String(), "injected attribute list failure") || strings.Contains(page.Body.String(), "internal detail") {
-		t.Fatalf("属性取数失败应返回 500 JSON 且不泄露内部原文：%d %s", page.Code, page.Body.String())
+		t.Fatalf("属性取数失败应返回 500 错误片段且不泄露内部原文：%d %s", page.Code, page.Body.String())
 	}
 
 }

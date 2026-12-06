@@ -87,8 +87,8 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.svc.Link(productservice.ProductLinkDeps{WarehouseOptions: productinventory.New(inventory)})
-	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
-	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductEditPage)
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
+	engine.GET("/admin/products/edit", handle.ProductEditPage)
 	mountStaticAssets(engine)
 	server := httptest.NewServer(engine)
 	defer server.Close()

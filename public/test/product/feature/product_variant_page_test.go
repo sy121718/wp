@@ -1,7 +1,6 @@
 package feature
 
 import (
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,6 +12,7 @@ import (
 	producthttp "go_wp/internal/module/product/inbound/http"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -45,14 +45,14 @@ func newVariantPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
+	pageview.InstallOnRouter(engine)
 	grantProductPerms(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
-	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), handle.ProductsPage)
-
-	engine.GET("/admin/products/detail", pageview.UseRenderer(pageview.RenderPage), handle.ProductDetailPage)
-
-	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductEditPage)
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
+	pages := engine.Group("").Scene("product").Page()
+	pages.GET("/admin/products", handle.ProductsPage)
+	pages.GET("/admin/products/detail", handle.ProductDetailPage)
+	pages.GET("/admin/products/edit", handle.ProductEditPage)
 	return engine, f
 }
 

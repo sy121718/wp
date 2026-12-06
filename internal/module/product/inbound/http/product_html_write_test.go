@@ -55,8 +55,7 @@ func (s *productHTMLWriteStub) BulkDeleteProducts(_ context.Context, req *produc
 func productHTMLWriteEngine(svc *productHTMLWriteStub, middleware ...web.Middleware) *web.Router {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
-	engine.Use(view.FailureMiddleware(view.RenderFailure))
-	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
+	view.InstallOnRouter(engine)
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
@@ -64,7 +63,7 @@ func productHTMLWriteEngine(svc *productHTMLWriteStub, middleware ...web.Middlew
 		c.Next()
 	})
 	engine.Use(middleware...)
-	registerProductCoreAPI(mw.NewRouteGroup(engine.Group("/api/product")), NewProductHandle(svc, productservice.DetailTemplateDeps{}, nil))
+	registerProductCoreAPI(mw.NewRouteGroup(engine.Group("/api/product")), NewProductHandle(ProductHandleDeps{Service: svc, DetailDeps: productservice.DetailTemplateDeps{}}))
 	return engine
 }
 

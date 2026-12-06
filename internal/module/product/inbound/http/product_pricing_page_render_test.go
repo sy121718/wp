@@ -48,7 +48,7 @@ func (s *pricingCatalogStub) ListPriceAdjustments(_ context.Context, req *produc
 	return []*productdto.PriceAdjustmentResp{}, s.historyErr
 }
 
-func pricingPageRequest(t *testing.T, h *ProductPageHandle, target string) *httptest.ResponseRecorder {
+func pricingPageRequest(t *testing.T, h *ProductHandle, target string) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
@@ -61,7 +61,7 @@ func pricingPageRequest(t *testing.T, h *ProductPageHandle, target string) *http
 
 func TestProductPricingPageUsesBusinessObjectsAndHTMLWrites(t *testing.T) {
 	service := &pricingCatalogStub{}
-	rec := pricingPageRequest(t, &ProductPageHandle{products: service}, "/admin/product-pricing?project=p1")
+	rec := pricingPageRequest(t, &ProductHandle{svc: service}, "/admin/product-pricing?project=p1")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("页面应成功：%d %s", rec.Code, rec.Body.String())
 	}
@@ -82,7 +82,7 @@ func TestProductPricingPageUsesBusinessObjectsAndHTMLWrites(t *testing.T) {
 	}
 }
 
-func pricingHistoryRequest(t *testing.T, h *ProductPageHandle, target string) *httptest.ResponseRecorder {
+func pricingHistoryRequest(t *testing.T, h *ProductHandle, target string) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
@@ -95,7 +95,7 @@ func pricingHistoryRequest(t *testing.T, h *ProductPageHandle, target string) *h
 
 func TestProductPricingHistoryPageReadsScopedAdjustments(t *testing.T) {
 	service := &pricingCatalogStub{}
-	rec := pricingHistoryRequest(t, &ProductPageHandle{products: service}, "/admin/product-pricing/history?project=p1")
+	rec := pricingHistoryRequest(t, &ProductHandle{svc: service}, "/admin/product-pricing/history?project=p1")
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "</html>") {
 		t.Fatalf("台账页应完整渲染：%d %s", rec.Code, rec.Body.String())
 	}
@@ -115,10 +115,8 @@ func TestProductPricingPageDoesNotHideReadFailures(t *testing.T) {
 		{"工程失败", &pricingCatalogStub{scopeErr: errors.New("private project db error")}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			rec := pricingPageRequest(t, &ProductPageHandle{products: tc.service}, "/admin/product-pricing?project=p1")
-			if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
-				t.Fatalf("失败应为500 JSON：%d %s", rec.Code, rec.Body.String())
-			}
+			rec := pricingPageRequest(t, &ProductHandle{svc: tc.service}, "/admin/product-pricing?project=p1")
+			assertProductHTMLFailure(t, "定价页工程失败", rec, http.StatusInternalServerError)
 			if strings.Contains(rec.Body.String(), "private") {
 				t.Fatal("错误泄漏数据库原文")
 			}
@@ -126,10 +124,8 @@ func TestProductPricingPageDoesNotHideReadFailures(t *testing.T) {
 	}
 	t.Run("台账读取失败", func(t *testing.T) {
 		service := &pricingCatalogStub{historyErr: errors.New("private history db error")}
-		rec := pricingHistoryRequest(t, &ProductPageHandle{products: service}, "/admin/product-pricing/history?project=p1")
-		if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
-			t.Fatalf("失败应为500 JSON：%d %s", rec.Code, rec.Body.String())
-		}
+		rec := pricingHistoryRequest(t, &ProductHandle{svc: service}, "/admin/product-pricing/history?project=p1")
+		assertProductHTMLFailure(t, "定价台账失败", rec, http.StatusInternalServerError)
 		if strings.Contains(rec.Body.String(), "private") {
 			t.Fatal("错误泄漏数据库原文")
 		}
@@ -138,7 +134,7 @@ func TestProductPricingPageDoesNotHideReadFailures(t *testing.T) {
 
 func TestProductPricingEmptyScopeDoesNotReadOtherProjects(t *testing.T) {
 	service := &pricingCatalogStub{empty: true}
-	rec := pricingPageRequest(t, &ProductPageHandle{products: service}, "/admin/product-pricing")
+	rec := pricingPageRequest(t, &ProductHandle{svc: service}, "/admin/product-pricing")
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "</html>") {
 		t.Fatalf("空工程目录应完整渲染：%d %s", rec.Code, rec.Body.String())
 	}

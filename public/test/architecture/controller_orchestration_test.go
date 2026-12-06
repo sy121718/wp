@@ -52,10 +52,6 @@ var pendingControllerStatements = map[string]struct{ offenders, max int }{
 	"internal/module/order/inbound/http/return_handle.go":                           {offenders: 4, max: 17},
 	"internal/module/page/inbound/http/page_langs_handle.go":                        {offenders: 1, max: 10},
 	"internal/module/page/inbound/http/pages_handle.go":                             {offenders: 6, max: 17},
-	"internal/module/product/inbound/http/product_detail_template_handle.go":        {offenders: 2, max: 12},
-	"internal/module/product/inbound/http/product_handle.go":                        {offenders: 2, max: 12},
-	"internal/module/product/inbound/http/product_tag_handle.go":                    {offenders: 1, max: 7},
-	"internal/module/product/inbound/http/product_taxonomy_handle.go":               {offenders: 2, max: 8},
 	"internal/module/project/inbound/http/project_settings_handle.go":               {offenders: 3, max: 45},
 	"internal/module/project/inbound/http/project_theme_handle.go":                  {offenders: 4, max: 16},
 	"internal/module/sysconfig/inbound/http/sysconfig_settings_handle.go":           {offenders: 2, max: 13},
@@ -75,7 +71,7 @@ var pendingControllerStatements = map[string]struct{ offenders, max int }{
 	"internal/module/mail/inbound/http/mail_campaign_assign_handle.go":              {offenders: 3, max: 19},
 	"internal/module/order/inbound/http/coupon_assign_handle.go":                    {offenders: 3, max: 21},
 	"internal/module/order/inbound/http/order_assign_handle.go":                     {offenders: 2, max: 20},
-	"internal/module/product/inbound/http/product_assign_handle.go":                 {offenders: 2, max: 20},
+	"internal/module/product/inbound/http/product_assign_handle.go":                 {offenders: 1, max: 15},
 	"internal/module/purchase/inbound/http/purchase_assign_handle.go":               {offenders: 2, max: 19},
 }
 

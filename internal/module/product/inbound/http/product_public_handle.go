@@ -4,81 +4,60 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
-// ProductPublicHandle 是访客面变体查询控制器。
+// ProductPublicHandle 是访客面商品数据接口控制器（变体、目录、选项）。
+//
+// 它只有读方法，且各自走访客面的限流与鉴权策略，因此与后台控制器分开构造。
 type ProductPublicHandle struct {
-	svc productcontract.PublicVariantReader
+	variants productcontract.PublicVariantReader
+	catalog  productcontract.PublicCatalogReader
+	options  productcontract.PublicProductOptionsReader
 }
 
-// NewProductPublicHandle 交出访客面变体查询句柄。
-func NewProductPublicHandle(svc productcontract.PublicVariantReader) *ProductPublicHandle {
-	return &ProductPublicHandle{svc: svc}
+// NewProductPublicHandle 交出访客面数据接口句柄。
+func NewProductPublicHandle(variants productcontract.PublicVariantReader,
+	catalog productcontract.PublicCatalogReader,
+	options productcontract.PublicProductOptionsReader) *ProductPublicHandle {
+	return &ProductPublicHandle{variants: variants, catalog: catalog, options: options}
 }
 
 // Variants 读取访客面变体事实。
-func (h *ProductPublicHandle) Variants(c *web.Ctx) {
-	req, err := binding.ParseQuery[productdto.PublicVariantsReq](c)
+func (h *ProductPublicHandle) Variants(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[productdto.PublicVariantsReq](c)
 	if err != nil {
-		pageview.FailParam(c, "product")
-		return
+		return nil, err
 	}
-	data, err := h.svc.PublicVariants(c.Request().Context(), req)
+	data, err := h.variants.PublicVariants(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, data)
-}
-
-// ProductCatalogHandle 是访客面商品目录查询控制器。
-type ProductCatalogHandle struct {
-	svc productcontract.PublicCatalogReader
-}
-
-// NewProductCatalogHandle 交出访客面商品目录查询句柄。
-func NewProductCatalogHandle(svc productcontract.PublicCatalogReader) *ProductCatalogHandle {
-	return &ProductCatalogHandle{svc: svc}
+	return web.OK(data), nil
 }
 
 // List 读取访客面商品目录事实。
-func (h *ProductCatalogHandle) List(c *web.Ctx) {
-	req, err := binding.ParseQuery[productdto.PublicCatalogReq](c)
+func (h *ProductPublicHandle) List(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[productdto.PublicCatalogReq](c)
 	if err != nil {
-		pageview.FailParam(c, "product")
-		return
+		return nil, err
 	}
-	data, err := h.svc.PublicCatalog(c.Request().Context(), req)
+	data, err := h.catalog.PublicCatalog(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, data)
-}
-
-// ProductOptionsHandle 是访客面商品选项查询控制器。
-type ProductOptionsHandle struct {
-	svc productcontract.PublicProductOptionsReader
-}
-
-func NewProductOptionsHandle(svc productcontract.PublicProductOptionsReader) *ProductOptionsHandle {
-	return &ProductOptionsHandle{svc: svc}
+	return web.OK(data), nil
 }
 
 // Get 读取访客面商品选项事实。
-func (h *ProductOptionsHandle) Get(c *web.Ctx) {
-	req, err := binding.ParseQuery[productdto.PublicProductOptionsReq](c)
+func (h *ProductPublicHandle) Get(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[productdto.PublicProductOptionsReq](c)
 	if err != nil {
-		pageview.FailParam(c, "product")
-		return
+		return nil, err
 	}
-	data, err := h.svc.PublicProductOptions(c.Request().Context(), req)
+	data, err := h.options.PublicProductOptions(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, productErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, data)
+	return web.OK(data), nil
 }

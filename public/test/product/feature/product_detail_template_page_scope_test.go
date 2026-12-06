@@ -40,24 +40,23 @@ func newTemplateScopePageEngine(t *testing.T) (*web.Router, *projectScopeFixture
 	scope := &projectScopeFixture{detailFixture: base, projectB: other.ID}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"contenttemplate:create": true})
 		c.Set(adminctx.ButtonsKey, map[string]bool{"contenttemplate.create": true})
 	})
-	handle := producthttp.NewProductPageHandle(base.products, base.products, base.templates, base.pres, nil, nil, nil)
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, Reader: base.products, Templates: base.templates, Instances: base.pres})
 
 	port := &detailTemplateRecordingPort{inner: dtoutbound.New(base.templates, base.pres)}
 	base.products.Link(productservice.ProductLinkDeps{DetailTemplate: port})
 
-	api := producthttp.NewProductHandle(base.products, productservice.DetailTemplateDeps{
+	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, DetailDeps: productservice.DetailTemplateDeps{
 		Templates: base.templates, Instances: base.pres, Products: base.products, Projects: base.projects,
-	}, nil)
-	engine.GET("/admin/products/template", pageview.UseRenderer(pageview.RenderPage), handle.ProductDetailTemplatePage)
-	engine.POST("/api/product/detail-template/create", pageview.HTMLFragment, api.CreateDetailTemplate)
+	}})
+	engine.GET("/admin/products/template", handle.ProductDetailTemplatePage)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/detail-template/create", api.CreateDetailTemplate)
 	return engine, scope, port
 }
 

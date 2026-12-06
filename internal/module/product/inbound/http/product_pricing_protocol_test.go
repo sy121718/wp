@@ -45,12 +45,11 @@ func TestPricingPreviewAndApplyShareFormDataContract(t *testing.T) {
 	service := &pricingProtocolStub{}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(9)); c.Next() })
-	handle := NewProductHandle(service, productservice.DetailTemplateDeps{}, nil)
-	engine.POST("/api/product/pricing/preview", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.PreviewPricing)
-	engine.POST("/api/product/pricing/apply", pageview.HTMLFragment, handle.ApplyPricing)
+	handle := NewProductHandle(ProductHandleDeps{Service: service, DetailDeps: productservice.DetailTemplateDeps{}})
+	engine.Group("").Scene("product").Fragment().POST("/api/product/pricing/preview", pageview.UseRenderer(pageview.RenderPage), handle.PreviewPricing)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/pricing/apply", handle.ApplyPricing)
 	for _, action := range []string{"preview", "apply"} {
 		var body bytes.Buffer
 		writer := multipart.NewWriter(&body)
@@ -91,11 +90,10 @@ func TestPricingFormParamsAndFailure(t *testing.T) {
 	service := &pricingProtocolStub{}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	handle := NewProductHandle(service, productservice.DetailTemplateDeps{}, nil)
-	engine.POST("/preview", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.PreviewPricing)
+	handle := NewProductHandle(ProductHandleDeps{Service: service, DetailDeps: productservice.DetailTemplateDeps{}})
+	engine.Group("").Scene("product").Fragment().POST("/preview", pageview.UseRenderer(pageview.RenderPage), handle.PreviewPricing)
 	for _, fail := range []bool{false, true} {
 		service.fail = fail
 		values := url.Values{"projectId": {"p1"}, "ruleType": {"fixed_price"}, "amount": {"12.5"}, "scope": {"product"}, "targetId": {"p2"}}

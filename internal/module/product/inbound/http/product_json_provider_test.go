@@ -54,15 +54,14 @@ func (s *jsonProviderStub) BulkApplyPricing(_ context.Context, r *productdto.Bul
 func jsonProviderEngine(svc productcontract.ProductService) *web.Router {
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
-	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	pageview.InstallOnRouter(e)
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(9)); c.Next() })
-	h := NewProductHandle(svc, productservice.DetailTemplateDeps{}, nil)
-	e.POST("/api/product/tag/create", pageview.HTMLFragment, h.CreateTag)
-	e.POST("/api/product/category/create", pageview.HTMLFragment, h.CreateCategory)
-	e.POST("/api/product/attribute/create", pageview.HTMLFragment, h.CreateAttribute)
-	e.POST("/api/product/attribute/set-values", pageview.HTMLFragment, h.SetAttributeValues)
-	e.POST("/api/product/bulk-pricing", pageview.HTMLFragment, h.BulkPricing)
+	h := NewProductHandle(ProductHandleDeps{Service: svc, DetailDeps: productservice.DetailTemplateDeps{}})
+	e.Group("").Scene("product").Fragment().POST("/api/product/tag/create", h.CreateTag)
+	e.Group("").Scene("product").Fragment().POST("/api/product/category/create", h.CreateCategory)
+	e.Group("").Scene("product").Fragment().POST("/api/product/attribute/create", h.CreateAttribute)
+	e.Group("").Scene("product").Fragment().POST("/api/product/attribute/set-values", h.SetAttributeValues)
+	e.Group("").Scene("product").Fragment().POST("/api/product/bulk-pricing", h.BulkPricing)
 	return e
 }
 

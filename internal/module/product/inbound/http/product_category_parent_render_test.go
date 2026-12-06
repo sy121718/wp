@@ -23,7 +23,7 @@ func (s *parentSearchStub) SearchCategoryParents(_ context.Context, q *productdt
 }
 func TestProductCategoryParentsReturnsFacts(t *testing.T) {
 	stub := &parentSearchStub{}
-	h := NewProductHandle(stub, productservice.DetailTemplateDeps{}, nil)
+	h := NewProductHandle(ProductHandleDeps{Service: stub, DetailDeps: productservice.DetailTemplateDeps{}})
 	engine := web.New(nil)
 	engine.GET("/pick", h.ProductCategoryParents)
 	rec := httptest.NewRecorder()

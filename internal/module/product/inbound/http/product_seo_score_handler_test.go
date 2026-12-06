@@ -69,13 +69,14 @@ func (f *fakeProductService) GetBrand(_ context.Context, req *productdto.GetBran
 	return nil, productenums.Err(productenums.ErrBrandNotFound)
 }
 
-func postScoreHTML(t *testing.T, handler web.Middleware, form url.Values) *httptest.ResponseRecorder {
+func postScoreHTML(t *testing.T, handler func(c *web.Ctx) (web.Result, error), form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure), pageview.UseSuccess(pageview.NewSuccessWriter()), templates.FailedRenderMiddleware(pageview.Fail))
+	engine.SetErrorHandler(pageview.FailScene)
+	engine.Use(templates.FailedRenderMiddleware(pageview.Fail))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.POST("/score", pageview.HTMLFragment, handler)
+	engine.Group("").Scene("product").Fragment().POST("/score", handler)
 	req := httptest.NewRequest(http.MethodPost, "/score", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -98,10 +99,10 @@ func TestScorePanelsReturnEntityFacts(t *testing.T) {
 		cats:   []*productdto.CategoryResp{{ID: "c1", ProjectID: "proj-1", Name: "男装", Slug: "men"}},
 		brands: []*productdto.BrandResp{{ID: "b1", ProjectID: "proj-1", Name: "示例品牌", Slug: "brand"}},
 	}
-	h := NewProductPageHandle(fake, nil, nil, nil, nil, nil, nil)
+	h := NewProductHandle(ProductHandleDeps{Service: fake})
 	cases := []struct {
 		id, kind, profile, title, path string
-		handler                        web.Middleware
+		handler                        func(c *web.Ctx) (web.Result, error)
 	}{
 		{"p1", "product", "product", "纯棉T恤", "/tee", h.SeoScore},
 		{"c1", "category", "landing", "男装", "/men", h.CategorySeoScore},
@@ -143,7 +144,7 @@ func TestScorePanelsReportFailureStatusAndNeverExposeInternalError(t *testing.T)
 			{"数据库失败", "e1", "proj-1", errors.New("postgres password=private database failed"), 500},
 		} {
 			t.Run(kind+"/"+tc.name, func(t *testing.T) {
-				h := NewProductPageHandle(&fakeProductService{err: tc.err}, nil, nil, nil, nil, nil, nil)
+				h := NewProductHandle(ProductHandleDeps{Service: &fakeProductService{err: tc.err}})
 				handler := h.SeoScore
 				if kind == "category" {
 					handler = h.CategorySeoScore

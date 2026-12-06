@@ -5,6 +5,7 @@
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
+{{cancel := route("admin.product.brands", "project", selectedProject)}}
 <link rel="stylesheet" href="/static/vendor/trix/trix.css">
 <link rel="stylesheet" href="/static/css/rich-editor.css">
 <div class="stack">
@@ -13,7 +14,7 @@
             {{include "../partials/page_title.html" map("title", t("brandNewTitle", "新建品牌"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
 
@@ -26,7 +27,7 @@
             {{include "components/product_brand_form.html" map("Entity", map("ID", "", "Name", "", "Slug", "", "Sort", 0, "Logo", "", "Description", ""), "Create", true)}}
             {{include "../partials/form_actions.html" map(
                 "form", "brand-form",
-                "cancelHref", .CancelHref,
+                "cancelHref", (cancel),
                 "cancelLabel", t("uiActCancel", "取消"),
                 "saveLabel", t("brandNewSubmit", "新建品牌"),
                 "allowed", isset(.Buttons["product.brand_create"]))}}

@@ -17,21 +17,22 @@ import (
 	"go_wp/pkg/web"
 )
 
-func taxonomyJSONWriteRequest(t *testing.T, h *ProductPageHandle, route, target string, mw web.Middleware) *httptest.ResponseRecorder {
+func taxonomyJSONWriteRequest(t *testing.T, h *ProductHandle, route, target string, mw web.Middleware) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	if mw != nil {
 		engine.Use(mw)
 	}
 	switch route {
 	case "/admin/product-categories":
-		engine.GET(route, pageview.UseRenderer(pageview.RenderPage), h.ProductCategoriesPage)
+		engine.Group("").Scene("product").Page().GET(route, h.ProductCategoriesPage)
 	case "/admin/product-brands":
-		engine.GET(route, pageview.UseRenderer(pageview.RenderPage), h.ProductBrandsPage)
+		engine.Group("").Scene("product").Page().GET(route, h.ProductBrandsPage)
 	case "/admin/product-tags":
-		engine.GET(route, pageview.UseRenderer(pageview.RenderPage), h.ProductTagsPage)
+		engine.Group("").Scene("product").Page().GET(route, h.ProductTagsPage)
 	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))

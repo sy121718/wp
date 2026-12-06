@@ -58,7 +58,7 @@ func TestPublicVariantData(t *testing.T) {
 	stock := &publicAvailability{}
 	f.products.Link(productservice.ProductLinkDeps{Availability: stock})
 	engine := web.New(nil)
-	engine.GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products).Variants)
+	engine.Group("").Scene("product").JSON().GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products, f.products, f.products).Variants)
 	read := func(project, ids string, status int) []productdto.PublicVariantResp {
 		t.Helper()
 		rec := httptest.NewRecorder()

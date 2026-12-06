@@ -3,15 +3,20 @@ package productservice
 import (
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
+	projectcontract "go_wp/internal/module/project/contract"
 )
 
 // GetProductSettings 读商品设置；无行时给默认值。
@@ -123,4 +128,65 @@ func (s *Service) RecordSettingAudit(ctx context.Context, projectID, settingKey,
 			NewValue: "saved", OperatorID: operatorID, OperatorName: operatorName, CreateTime: now,
 		})
 	})
+}
+
+// buildFrontTemplateBindingResp 按角色拆分商品类模板并标出各自默认项。
+func buildFrontTemplateBindingResp(list []*contenttemplatedto.TemplateResp) *productdto.FrontTemplateBindingResp {
+	out := &productdto.FrontTemplateBindingResp{DetailOptions: []*contenttemplatedto.TemplateResp{}, ArchiveOptions: []*contenttemplatedto.TemplateResp{}}
+	for _, tpl := range list {
+		if tpl == nil {
+			continue
+		}
+		switch tpl.TemplateRole {
+		case contenttemplatecontract.TemplateRoleDetail:
+			out.DetailOptions = append(out.DetailOptions, tpl)
+			if tpl.IsDefault {
+				out.DetailDefault = tpl
+			}
+		case contenttemplatecontract.TemplateRoleArchive:
+			out.ArchiveOptions = append(out.ArchiveOptions, tpl)
+			if tpl.IsDefault {
+				out.ArchiveDefault = tpl
+			}
+		}
+	}
+	return out
+}
+
+// SettingsPageFacts 聚合商品设置页的业务事实：工程选择、设置与前端模板绑定。
+func (s *Service) SettingsPageFacts(ctx context.Context, rawProject string) (*productdto.ProductSettingsPageResp, error) {
+	list, err := s.project.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	selected := projectcontract.PickSelected(rawProject, list)
+	settings, err := s.GetProductSettings(ctx, selected)
+	if err != nil {
+		return nil, err
+	}
+	binding := &productdto.FrontTemplateBindingResp{}
+	if s.settingsTemplates != nil {
+		templates, lerr := s.settingsTemplates.List(ctx, &contenttemplatedto.ListReq{
+			ProjectID: selected, EntityType: productcontract.EntityTypeProduct,
+		})
+		if lerr != nil {
+			return nil, lerr
+		}
+		binding = buildFrontTemplateBindingResp(templates)
+	}
+	return &productdto.ProductSettingsPageResp{
+		Projects: list, SelectedProject: selected, Settings: settings, Binding: binding,
+	}, nil
+}
+
+// BindFrontTemplate 设默认商品详情/列表模板并写设置审计。
+func (s *Service) BindFrontTemplate(ctx context.Context, req *productdto.ProductTemplateBindFormReq, operatorID uint64, operatorName string) error {
+	if req == nil || s.settingsTemplates == nil {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	if _, err := s.settingsTemplates.Activate(ctx, &contenttemplatedto.ActivateReq{ID: req.TemplateID}); err != nil {
+		return err
+	}
+	return s.RecordSettingAudit(ctx, req.ProjectID, "template:"+req.Role,
+		strconv.FormatInt(int64(operatorID), 10), operatorName)
 }

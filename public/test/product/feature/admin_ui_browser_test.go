@@ -60,7 +60,8 @@ func newTaxonomyUIFixture(t *testing.T) *web.Router {
 		c.Next()
 	})
 
-	router.Use(pageview.FailureMiddleware(pageview.RenderFailure), templates.FailedRenderMiddleware(pageview.Fail))
+	pageview.InstallOnRouter(router)
+	router.Use(templates.FailedRenderMiddleware(pageview.Fail))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
@@ -77,16 +78,17 @@ func newTaxonomyUIFixture(t *testing.T) *web.Router {
 
 	})
 	router.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
-	h := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
-	router.GET("/admin/product-brands", pageview.UseRenderer(pageview.RenderPage), h.ProductBrandsPage)
-	router.GET("/admin/product-categories", pageview.UseRenderer(pageview.RenderPage), h.ProductCategoriesPage)
-	router.GET("/admin/product-tags", pageview.UseRenderer(pageview.RenderPage), h.ProductTagsPage)
+	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
+	pages := router.Group("").Scene("product").Page()
+	pages.GET("/admin/product-brands", h.ProductBrandsPage)
+	pages.GET("/admin/product-categories", h.ProductCategoriesPage)
+	pages.GET("/admin/product-tags", h.ProductTagsPage)
 
-	write := producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil)
+	write := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}})
 	router.GET("/api/product/category/parents", write.ProductCategoryParents)
 	router.GET("/api/product/tag/products", write.ListTagProducts)
-	router.POST("/api/product/category/seo-score", pageview.HTMLFragment, h.CategorySeoScore)
-	router.POST("/api/product/brand/seo-score", pageview.HTMLFragment, h.BrandSeoScore)
+	router.POST("/api/product/category/seo-score", h.CategorySeoScore)
+	router.POST("/api/product/brand/seo-score", h.BrandSeoScore)
 	router.POST("/api/product/category/update", write.UpdateCategory)
 	router.POST("/api/product/brand/update", write.UpdateBrand)
 	mountStaticAssets(router)

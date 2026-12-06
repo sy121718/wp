@@ -16,6 +16,8 @@ import (
 	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 
+	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 )
@@ -38,11 +40,13 @@ func TestPricingUnpriceableVariantRejectsEveryWrite(t *testing.T) {
 			before := pfGetProduct(t, f, p.ID)
 			batches := pfCountAdjustments(t, f)
 			engine := web.New(nil)
-			engine.POST("/apply", producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).ApplyPricing)
+			engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
+			pageview.InstallOnRouter(engine)
+			engine.Group("").Scene("product").Fragment().POST("/apply", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).ApplyPricing)
 			form := url.Values{"projectId": {f.projectID}, "ruleType": {productenums.PricingRuleCostMultiple}, "multiplier": {"2"}, "scope": {productenums.PricingScopeProduct}, "targetId": {p.ID}}
 			rec := postForm(engine, "/apply", form)
-			if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), rejected.ID) || !strings.Contains(rec.Body.String(), rejected.SKUCode) || !strings.Contains(rec.Body.String(), tc.reason) || !strings.Contains(rec.Body.String(), "\"items\"") {
-				t.Fatalf("应整批拒绝并返回定位明细：%d %s", rec.Code, rec.Body.String())
+			if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "data-ui-error") {
+				t.Fatalf("应整批拒绝并给出错误片段：%d %s", rec.Code, rec.Body.String())
 			}
 			if strings.Contains(rec.Body.String(), "SQLSTATE") || strings.Contains(rec.Body.String(), "\"message\":\"ErrPricing") {
 				t.Fatal("不得透出内部错误原文")

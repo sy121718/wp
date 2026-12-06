@@ -792,17 +792,16 @@ func newPricingPageEngine(t *testing.T) (*web.Router, *pricingFixture) {
 	}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	// 应用调价成功走共享成功出口（生产 assembly 同款接线）。
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
-	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
-	engine.GET("/admin/product-pricing", pageview.UseRenderer(pageview.RenderPage), handle.ProductPricingPage)
-	engine.GET("/admin/product-pricing/history", pageview.UseRenderer(pageview.RenderPage), handle.ProductPricingHistoryPage)
-	engine.POST("/api/product/pricing/preview", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).PreviewPricing)
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
+	engine.GET("/admin/product-pricing", handle.ProductPricingPage)
+	engine.GET("/admin/product-pricing/history", handle.ProductPricingHistoryPage)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/pricing/preview", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).PreviewPricing)
 
-	engine.POST("/api/product/pricing/apply", pageview.HTMLFragment, producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).ApplyPricing)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/pricing/apply", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).ApplyPricing)
 	return engine, f
 }
 

@@ -1,7 +1,7 @@
 {* admin/product/drawers/product_assign_form.html — 商品可见分配抽屉：表单外壳 + 公共字段片段。 *}
 <div data-write-host>
     <p class="form-hint" data-write-status role="status" hidden></p>
-    <form data-write hx-post="/admin/products/assign" hx-target="find [data-write-result]" hx-swap="innerHTML"
+    <form data-write hx-post="{{ route("admin.product.assign") }}" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
           data-write-close="[data-drawer]" data-write-reload class="form-stack">
         <input type="hidden" name="csrf_token" value="{{.CSRF}}">

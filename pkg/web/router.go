@@ -309,7 +309,10 @@ func (r *Router) splitHandlers(path string, args []any) ([]Middleware, Handler, 
 					r.hooks.errorHandler(c, c.Scene(), err)
 					return nil
 				}
-				return Err(http.StatusInternalServerError, err.Error())
+				// 未装配错误出口时也不把内部错误原文交给前端：状态码按 facing 事实判定，
+				// 文案用同状态的归口提示（与 view 的失败模板一致）。
+				status := errorStatusOf(err)
+				return Err(status, FallbackMessage(status))
 			}
 			return res
 		}

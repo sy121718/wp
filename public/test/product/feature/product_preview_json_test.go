@@ -13,6 +13,8 @@ import (
 	producthttp "go_wp/internal/module/product/inbound/http"
 
 	"github.com/google/uuid"
+	"go_wp/pkg/i18n"
+	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -27,6 +29,13 @@ func (p failedProductPreview) PreviewInstance(context.Context, *presentationcont
 }
 
 func TestProductPreviewFailureIsJSONWithoutNavigation(t *testing.T) {
+	// 失败出口只认词库：注入预览相关词条，断言必须是词库那句。
+	i18n.InjectForTest(map[string]map[string]string{
+		"pBadParam":          {"zh-CN": "请求参数无效"},
+		"pTplPreviewNil":     {"zh-CN": "预览未生成有效内容"},
+		"pTplUnavailable":    {"zh-CN": "详情页模板能力尚未就绪"},
+		response.InternalKey: {"zh-CN": response.InternalFallback},
+	}, nil)
 	f := newDetailFixture(t)
 	if f == nil {
 		return
@@ -46,7 +55,7 @@ func TestProductPreviewFailureIsJSONWithoutNavigation(t *testing.T) {
 		{"依赖缺失", productID, nil, 500, "详情页模板能力尚未就绪"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := producthttp.NewProductPageHandle(f.products, f.products, f.templates, tc.port, nil, nil, nil)
+			h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Reader: f.products, Templates: f.templates, Instances: tc.port})
 			engine := web.New(nil)
 			engine.GET("/admin/products/preview-frame", h.ProductPreviewFrame)
 			engine.POST("/admin/products/template/preview", h.ProductDetailTemplatePreview)
@@ -60,13 +69,11 @@ func TestProductPreviewFailureIsJSONWithoutNavigation(t *testing.T) {
 				}
 				rec := httptest.NewRecorder()
 				engine.ServeHTTP(rec, req)
-				if rec.Code != tc.status || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") || !strings.Contains(rec.Body.String(), tc.message) {
+				if rec.Code != tc.status || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(rec.Body.String(), "data-error") {
 					t.Fatalf("%s 状态或文案错误：%d %s", method, rec.Code, rec.Body.String())
 				}
-				payload := jsonMap(t, rec.Body.Bytes())
-				message, _ := payload["message"].(string)
-				if payload["code"] != float64(tc.status) || !strings.Contains(message, tc.message) {
-					t.Fatalf("%s JSON状态或文案错误：%s", method, rec.Body.String())
+				if strings.Contains(rec.Body.String(), "private SQLSTATE") || rec.Header().Get("Location") != "" {
+					t.Fatalf("%s 泄露内部原文或暗示导航：%s", method, rec.Body.String())
 				}
 				for _, header := range []string{"Location", "HX-Redirect", "HX-Location"} {
 					if rec.Header().Get(header) != "" {

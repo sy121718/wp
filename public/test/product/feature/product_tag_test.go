@@ -450,21 +450,20 @@ func newTagPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 		})
 
 	})
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
-	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
-	engine.GET("/admin/product-tags", pageview.UseRenderer(pageview.RenderPage), handle.ProductTagsPage)
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
+	engine.GET("/admin/product-tags", handle.ProductTagsPage)
 
-	engine.GET("/api/product/tag/products", producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).ListTagProducts)
-	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), handle.ProductsPage)
+	engine.Group("").Scene("product").JSON().GET("/api/product/tag/products", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts)
+	engine.GET("/admin/products", handle.ProductsPage)
 
-	engine.GET("/admin/products/detail", pageview.UseRenderer(pageview.RenderPage), handle.ProductDetailPage)
-	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductEditPage)
+	engine.GET("/admin/products/detail", handle.ProductDetailPage)
+	engine.GET("/admin/products/edit", handle.ProductEditPage)
 
-	engine.POST("/api/product/update", pageview.HTMLFragment, producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).Update)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/update", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).Update)
 	return engine, f
 }
 

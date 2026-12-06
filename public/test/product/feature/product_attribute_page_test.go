@@ -45,14 +45,13 @@ func newAttrPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 		})
 
 	})
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
-	engine.GET("/admin/product-attributes", pageview.UseRenderer(pageview.RenderPage), handle.ProductAttributesPage)
-	engine.GET("/admin/product-attributes/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductAttributeEditPage)
-	engine.POST("/api/product/attribute/set-values", pageview.HTMLFragment, producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).SetAttributeValues)
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
+	engine.GET("/admin/product-attributes", handle.ProductAttributesPage)
+	engine.GET("/admin/product-attributes/edit", handle.ProductAttributeEditPage)
+	engine.Group("").Scene("product").Fragment().POST("/api/product/attribute/set-values", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).SetAttributeValues)
 	return engine, f
 }
 
