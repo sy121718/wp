@@ -303,3 +303,19 @@ func (h *Handle) InstanceSave(c *web.Ctx) {
 
 	response.SuccessWithMessage(c, "", map[string]any{"renderMode": mode})
 }
+
+// InstanceReapply 在编辑器内把独立文档实例切回「跟随云模板」模式。
+func (h *Handle) InstanceReapply(c *web.Ctx) (web.Result, error) {
+	if h.instances == nil {
+		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusServiceUnavailable)
+	}
+	req, err := binding.JSON[presentationdto.ReapplyPresetReq](c)
+	if err != nil {
+		return nil, err
+	}
+	res, err := h.instances.ReapplyPreset(c.Request().Context(), req)
+	if err != nil {
+		return nil, err
+	}
+	return web.OK(map[string]any{"renderMode": res.RenderMode}), nil
+}

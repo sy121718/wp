@@ -3,6 +3,30 @@
   "lang": "zh-CN",
   "entries": [
     {
+      "key": "wbFreezeAll",
+      "value": "固化所有绑定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbInstMore",
+      "value": "实例选项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbReapplyTpl",
+      "value": "恢复跟随云模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
       "key": "wbSwitchEmpty",
       "value": "暂无匹配结果",
       "scope": "admin_ui",

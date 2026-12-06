@@ -47,6 +47,28 @@ export function get(ctx: ControlContext, path: string): unknown {
     }, (ctx.self?.findNode?.(ctx.node.id)||ctx.node) as unknown as Record<string, unknown>);
 }
 
+/**
+ * unbindBoundProp 在显式手改单个属性时只剥离该属性的动态绑定，
+ * 保留同一节点或同一页面上其它未修改的动态绑定继续跟随数据源。
+ */
+export function unbindBoundProp(node: ComponentNode | null | undefined, path: string): boolean {
+    if (!node || !node.bindings) return false;
+    var norm = String(path || '').replace(/^props\./, '').trim();
+    if (!norm || norm === 'props') return false;
+    var root = norm.split('.')[0];
+    var removed = false;
+    [norm, root].forEach(function (k) {
+        if (k && Object.prototype.hasOwnProperty.call(node.bindings, k)) {
+            delete node.bindings![k];
+            removed = true;
+        }
+    });
+    if (removed && Object.keys(node.bindings).length === 0) {
+        delete node.bindings;
+    }
+    return removed;
+}
+
 export function set(ctx: ControlContext, path: string, value: unknown): void {
     var parts = path.split('.');
     var target = ctx.node as unknown as Record<string, unknown>;
@@ -175,6 +197,8 @@ export function commit(ctx: ControlContext, path: string, value: unknown, after?
     if (JSON.stringify(prev) === JSON.stringify(value)) { return; }
     ctx.self.snapshot();
     set(ctx, path, value);
+    var liveNode = ctx.self.findNode ? ctx.self.findNode(ctx.node.id) : ctx.node;
+    var unbound = unbindBoundProp(liveNode || ctx.node, path);
     if (after) { after(ctx, value); }
     // 字段联动：源字段写入后，把 WB_FIELD_LINKS 声明过的目标字段归一为新值
     // （如 button 的 action → value），与 inspector.js 的提交路径共用同一实现。
@@ -184,8 +208,8 @@ export function commit(ctx: ControlContext, path: string, value: unknown, after?
     // 无节点上下文（页面设置等）回退整页刷新。
     var nid = ctx.node && ctx.node.id ? ctx.node.id : '';
     if (nid) { ctx.self.patchCanvas(nid); } else { ctx.self.refreshCanvas(); }
-    // 联动改写了其它字段：重渲染面板，让输入框与提示与模型一致。
-    if (linked && ctx.self.syncInspector) { ctx.self.syncInspector(); }
+    // 联动改写了其它字段或剥离了动态绑定：重渲染面板，让输入框与绑定徽标与模型一致。
+    if ((linked || unbound) && ctx.self.syncInspector) { ctx.self.syncInspector(); }
     else if (ctx.self.refreshFieldHints) { ctx.self.refreshFieldHints(); }
 }
 

@@ -9,6 +9,7 @@ import { paletteUnavailableReason } from '../catalog.js';
 import { libraryCategories, categoryOf, elementAppearance, initialInspectorTabOf } from '../experience.js';
 import { applyCanvasField as applyFieldWrite } from '../canvas-field.js';
 import { applyNestedContainerDefaults } from './controls/sticky-guard.js';
+import { unbindBoundProp } from './controls/base.js';
 
 export { applyNestedContainerDefaults };
 
@@ -162,6 +163,8 @@ export const canvasMethods = {
                 // 先保留旧文档，再提交已校验的候选属性，首次撤销才能恢复原值。
                 this.snapshot();
                 node.props = candidate.props;
+                var canvasBindKey = field.indexOf('header:') === 0 ? 'headers' : (field.indexOf('cell:') === 0 ? 'rows' : field.split(':')[0]);
+                unbindBoundProp(node, canvasBindKey);
                 this.saveState = 'dirty';
                 this.backupDoc();
                 this.invalidateInspector();

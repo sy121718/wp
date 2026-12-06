@@ -41,6 +41,39 @@ export interface EditorHostDeps {
 /** 保存请求体的键值对：键名由后端的 saveBody 描述决定，值是任意 JSON。 */
 type SaveBody = Record<string, unknown>;
 
+interface TreeNodeLike {
+  type?: string;
+  children?: Array<TreeNodeLike | null> | null;
+  slots?: Record<string, TreeNodeLike | null> | null;
+}
+
+function missingProductCommerceWidgets(doc: EditorDocument): string[] {
+  var hasAddToCart = false;
+  var hasSelector = false;
+  function walk(node: TreeNodeLike | null | undefined): void {
+    if (!node || typeof node !== "object") return;
+    if (node.type === "core.addToCart") hasAddToCart = true;
+    if (node.type === "core.productSelector") hasSelector = true;
+    if (Array.isArray(node.children)) {
+      for (var i = 0; i < node.children.length; i++) walk(node.children[i]);
+    }
+    if (node.slots && typeof node.slots === "object") {
+      Object.keys(node.slots).forEach(function (k) {
+        walk(node.slots![k]);
+      });
+    }
+  }
+  var root = (doc as unknown as { root?: Array<TreeNodeLike | null> | null })
+    .root;
+  if (Array.isArray(root)) {
+    for (var i = 0; i < root.length; i++) walk(root[i]);
+  }
+  var missing: string[] = [];
+  if (!hasSelector) missing.push("规格选择器");
+  if (!hasAddToCart) missing.push("加入购物车");
+  return missing;
+}
+
 // editor-app/host.js — 应用宿主适配器：端点、权限、业务面板与保存/发布宿主操作。
 // 纯工厂，无模块副作用：应用在启动时把依赖显式传入，Node 测试可直接求值。
 export function createEditorHost(deps: EditorHostDeps): EditorHost {
@@ -484,9 +517,6 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
           )
         ) {
           body["confirmDetach"] = true;
-          // 转独立文档时固化当前绑定值：之后改写文案不会回读商品/文章字段，
-          // 也不会因为字段变空把节点整块隐藏（T63-D 的 FreezeNodeBindings）。
-          body["freezeBindings"] = true;
           return request(url, body);
         }
         throw error;
@@ -502,7 +532,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       var href = safeReturnURL();
       if (href) window.location.assign(href);
     },
-    onSaved: function (_wb: EditorInstance, data: Record<string, unknown>) {
+    onSaved: function (wb: EditorInstance, data: Record<string, unknown>) {
       if (
         data &&
         data["renderMode"] &&
@@ -510,7 +540,29 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       ) {
         meta.renderMode = String(data["renderMode"]);
         var badge = document.getElementById("wb-instance-mode");
-        if (badge) badge.textContent = "独立文档（只影响这个商品）";
+        if (badge) {
+          badge.textContent =
+            meta.renderMode === "template"
+              ? "跟随模板中（模板更新会同步到这里）"
+              : "独立文档（只影响这个商品）";
+        }
+      }
+      if (
+        meta.target &&
+        meta.target.type === "instance" &&
+        meta.entityType === "product" &&
+        wb &&
+        wb.doc &&
+        typeof wb.setNotice === "function"
+      ) {
+        var missing = missingProductCommerceWidgets(wb.doc);
+        if (missing.length > 0) {
+          wb.setNotice(
+            "已保存，但当前商品独立文档缺少" +
+              missing.join("、") +
+              "，访客可能无法选规格或加入购物车。",
+          );
+        }
       }
     },
     publish: function (wb: EditorInstance): Promise<boolean> {

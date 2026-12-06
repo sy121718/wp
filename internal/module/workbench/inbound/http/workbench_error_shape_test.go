@@ -118,3 +118,22 @@ func TestInstanceSaveNotAssembledReturnsJSON(t *testing.T) {
 		t.Errorf("message = %q，期望归口译文 %q", body.Message, internalErrorZhText(t))
 	}
 }
+
+func TestInstanceReapplyNotAssembledReturnsJSON(t *testing.T) {
+	handle := &Handle{}
+	router := web.New(nil)
+	router.Group("").Scene("workbench").JSON().POST("/workbench/instance/reapply", handle.InstanceReapply)
+
+	recorder := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/workbench/instance/reapply?lang=zh-CN",
+		strings.NewReader(`{"instanceId":"i1","projectId":"p1"}`))
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(recorder, req)
+
+	if recorder.Code != http.StatusServiceUnavailable {
+		t.Fatalf("状态码 %d，期望 503", recorder.Code)
+	}
+	if ct := recorder.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
+		t.Fatalf("Content-Type = %q，期望 JSON", ct)
+	}
+}

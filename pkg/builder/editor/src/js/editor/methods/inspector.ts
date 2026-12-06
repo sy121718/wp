@@ -10,7 +10,7 @@ import { inspectorTabOf } from '../experience.js';
 import { renderActionTargets, renderHeadingLink } from '../actions.js';
 import type { InspectorContext } from '../actions.js';
 import { clearFieldError, fieldContract, fieldContractError, showFieldError } from './controls/base.js';
-import { get, set } from './controls/base.js';
+import { get, set, unbindBoundProp } from './controls/base.js';
 import type { ControlContext } from './controls/base.js';
 import { upgradeNativeSelects, renderFieldHints, refreshFieldHints } from './controls/selects.js';
 import type { ComponentNode } from '../contracts.js';
@@ -331,13 +331,14 @@ export const inspectorMethods = {
                     }
                     self.snapshot();
                     setPath(path, value);
+                    var unbound = unbindBoundProp(self.findNode(boundNode.id) || boundNode, path);
                     // 字段联动（core.js WB_FIELD_LINKS）：如 button 的 action 切换后把
                     // value 归一为新动作的合法形态，避免「切动作 → 预览编译失败」。
                     var linked = self.applyLinkedFields('props.' + path);
                     self.renderTree(); self.refreshCanvas(); self.renderUI();
-                    // 联动改写了其它字段：值输入框与提示必须重渲染才能看到新值。
+                    // 联动改写了其它字段或剥离了动态绑定：值输入框与绑定提示必须重渲染才能看到新状态。
                     // 形状分隔线决定「位置/颜色」两个字段是否出现，切换后必须重建面板。
-                    if (linked || path === 'styleEx.shapeDivider' || (boundNode.type === 'core.button' && (path === 'value' || path === 'action'))) self.syncInspector(); else self.refreshFieldHints();
+                    if (unbound || linked || path === 'styleEx.shapeDivider' || (boundNode.type === 'core.button' && (path === 'value' || path === 'action'))) self.syncInspector(); else self.refreshFieldHints();
                 }
                 // 自定义宽高比：两个数字框合写同一个字符串键（"w / h"），值载体是隐藏 input，
                 // 提交仍走上面那条 commit（撤销、联动、提示语义与其它字段完全一致）。

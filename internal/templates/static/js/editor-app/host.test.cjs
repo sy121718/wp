@@ -182,6 +182,7 @@ test("实例 409 需确认才带 confirmDetach 重试，取消则原样抛错", 
   const ok = await host.save(wb, JSON.stringify(wb.doc));
   assert.equal(requests.length, 2);
   assert.equal(requests[1].body.confirmDetach, true);
+  assert.equal(requests[1].body.freezeBindings, undefined);
   assert.equal(ok.version, 3);
   setConfirm(false);
   const cancelHost = loadHost(meta, { respond: () => conflict() }).host;
@@ -622,4 +623,40 @@ test("预览成功仍等待完整body，读取失败保留原网络错误", asyn
     host.fetchPreview({ doc: { root: [] }, draftVersion: 1 }),
     (e) => e === failure && !e.documentFingerprint,
   );
+});
+
+test("商品独立文档缺少交易组件时仅轻提示不阻断保存，补齐后不提示", () => {
+  const { host } = loadHost({
+    pageId: "i1",
+    entityType: "product",
+    target: { type: "instance", save: { path: "/workbench/instance/save" } },
+  });
+  let notices = [];
+  const wbMissing = {
+    doc: {
+      root: [{ id: "h1", type: "core.heading", props: { text: "标题" } }],
+    },
+    setNotice(msg) {
+      notices.push(msg);
+    },
+  };
+  host.onSaved(wbMissing, { renderMode: "document" });
+  assert.equal(notices.length, 1);
+  assert.match(notices[0], /规格选择器/);
+  assert.match(notices[0], /加入购物车/);
+
+  notices = [];
+  const wbComplete = {
+    doc: {
+      root: [
+        { id: "sel", type: "core.productSelector", props: {} },
+        { id: "atc", type: "core.addToCart", props: {} },
+      ],
+    },
+    setNotice(msg) {
+      notices.push(msg);
+    },
+  };
+  host.onSaved(wbComplete, { renderMode: "document" });
+  assert.equal(notices.length, 0);
 });

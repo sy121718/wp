@@ -38,6 +38,11 @@
         .wb-promote-hint { margin: 0; font-size: var(--ui-fs-2xs, 11px); line-height: 1.5; color: var(--sky-c-text-mute); }
         .wb-promote-msg { margin: 0; min-height: 1em; font-size: var(--ui-fs-2xs, 11px); color: var(--sky-c-text); }
         .wb-promote-actions { display: flex; gap: var(--ui-sp-sm, 8px); justify-content: flex-end; }
+        .wb-instance-more { position: relative; }
+        .wb-instance-more > summary { list-style: none; cursor: pointer; }
+        .wb-instance-more > summary::-webkit-details-marker { display: none; }
+        .wb-instance-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; min-width: 176px; padding: 6px; display: grid; gap: 4px; border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-md, 8px); background: var(--sky-c-surface); box-shadow: var(--ui-shadow-lg, 0 12px 32px rgba(0, 0, 0, .18)); }
+        .wb-instance-menu .wb-btn { justify-content: flex-start; width: 100%; }
     </style>
 </head>
 <body class="wb-body">
@@ -93,6 +98,15 @@
             {* 双轨状态条（迁移 282）：编辑者必须随时知道改的是共享模板还是这一个商品。
                renderModeLabel 由 Go 侧按请求语言取词（workbench_instance.go），这里只输出成品文案。 *}
             <span class="wb-status" id="wb-instance-mode" title="{{.renderModeLabel}}">{{.renderModeLabel}}</span>
+            <details class="wb-instance-more" id="wb-instance-more">
+                <summary class="wb-btn wb-btn-secondary">{{t("wbInstMore", "实例选项")}}</summary>
+                <div class="wb-instance-menu">
+                    <button type="button" class="wb-btn wb-btn-secondary" id="wb-freeze-bindings"
+                            data-freeze-endpoint="/workbench/instance/save">{{t("wbFreezeAll", "固化所有绑定")}}</button>
+                    <button type="button" class="wb-btn wb-btn-secondary" id="wb-reapply-preset"
+                            data-reapply-endpoint="/workbench/instance/reapply">{{t("wbReapplyTpl", "恢复跟随云模板")}}</button>
+                </div>
+            </details>
             {{end}}
             <span class="wb-status" id="wb-status" role="status" aria-live="polite">{{t("wbStatusReady", "就绪")}}</span>
             {* 可选键必须用 isset 判断（internal/templates/CLAUDE.md 第一节）：页面模式与块模式的

@@ -4,6 +4,7 @@ import {
     meta, initialDoc, getCSRFToken, csrfHeaders, getHost, wbParseColor, wbHslToHsv, wbHsvToRgb, wbRgbToHsv, wbColorPicker, themePrimary, controlLabel, optionLabel, clone, componentSchemas, CONTROL_LABELS, OPTION_LABELS, paletteItems, paletteGroups, MAX_NEST_DEPTH, WB_CP_CHECKER,
 } from '../core.js';
 import { requestTextPanelFocus } from './inspector.js';
+import { unbindBoundProp } from './controls/base.js';
 import type { EditorInstance, EditorMethods } from '../instance.js';
 
 /** 插入目标：接口里声明为 string | null，运行时实际是 { id, placement }。 */
@@ -160,6 +161,7 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                             self.snapshot();
                             node.props = node.props || {};
                             node.props[textField] = ev.data.text.slice(0, 2000);
+                            unbindBoundProp(node, textField);
                             self.saveState = 'dirty';
                             self.backupDoc();
                             self.invalidateInspector();

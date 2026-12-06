@@ -424,7 +424,7 @@ func (s *Service) SaveOverrideDocument(ctx context.Context, req *presentationdto
 
 	effective := instanceDocumentFor(inst, tpl)
 
-	if documentsEqual(json.RawMessage(req.Document), effective.Document) {
+	if !req.FreezeBindings && documentsEqual(json.RawMessage(req.Document), effective.Document) {
 		return s.toResp(ctx, inst)
 	}
 

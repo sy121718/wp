@@ -19,6 +19,30 @@
       "remark": "internal/module/workbench/enums/workbench_enums.go: MsgDashboardTitle had a zh-CN entry but no en-US one"
     },
     {
+      "key": "wbFreezeAll",
+      "value": "Freeze all bindings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbInstMore",
+      "value": "Instance options",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbReapplyTpl",
+      "value": "Follow cloud template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/layout.html"
+    },
+    {
       "key": "wbSwitchEmpty",
       "value": "No matching entity",
       "scope": "admin_ui",

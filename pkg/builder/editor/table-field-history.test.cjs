@@ -11,6 +11,7 @@ function fixture() {
     return context.loaded;
   }
   context.applyFieldWrite = load('canvas-field.js', 'applyCanvasField');
+  context.unbindBoundProp = load('methods/controls/base.js', 'unbindBoundProp');
   const methods = load('methods/canvas.js', 'canvasMethods');
   const state = load('methods/state.js', 'stateMethods');
   const self = {doc:{root:[{id:'table',type:'core.table',props:{caption:'原始标题',headers:['项目'],rows:[['原始内容']]}}]},undoStack:[],redoStack:[],findNode(id){return this.doc.root.find(node=>node.id===id);},backupDoc(){},invalidateInspector(){},showEditPanel(){},renderTree(){},refreshCanvas(){},renderUI(){},syncInspector(){}};

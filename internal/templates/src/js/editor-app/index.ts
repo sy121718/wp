@@ -20,6 +20,7 @@ import { productBindingPanel } from './methods/controls/product.js';
 import { addToCartPanel } from './methods/controls/addtocart.js';
 import { initTemplateEntitySwitcher } from './entity-switcher.js';
 import { initPromoteTemplate } from './promote-template.js';
+import { initInstanceActions } from './instance-actions.js';
 
 configureCatalog({ items: paletteSpec.items || {}, alignedRepeaters: alignedRepeaters });
 configureExperience({
@@ -118,3 +119,4 @@ function renderNavExtra(ctx: InspectorContext) {
 mount(Object.assign({}, mediaMethods, historyMethods, appPanelMethods));
 initTemplateEntitySwitcher(meta, csrfHeaders);
 initPromoteTemplate(meta, request);
+initInstanceActions(meta, request);
