@@ -30,7 +30,7 @@ func contentTemplateListPath(mineOnly bool) string {
 }
 
 // myContentTemplateIDs 返回分配给我或我的角色的内容模板 id。
-func (h *contentTemplatePageHandle) myContentTemplateIDs(c *web.Ctx) ([]string, error) {
+func (h *Handle) myContentTemplateIDs(c *web.Ctx) ([]string, error) {
 	if h.assignments == nil {
 		return []string{}, nil
 	}
@@ -46,7 +46,7 @@ func (h *contentTemplatePageHandle) myContentTemplateIDs(c *web.Ctx) ([]string, 
 }
 
 // ContentTemplateAssignForm 渲染内容模板分配抽屉。
-func (h *contentTemplatePageHandle) ContentTemplateAssignForm(c *web.Ctx) {
+func (h *Handle) ContentTemplateAssignForm(c *web.Ctx) {
 	query, err := binding.ParseQuery[contenttemplatedto.ContentTemplateAssignQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, contentTemplateErrScene)
@@ -58,7 +58,7 @@ func (h *contentTemplatePageHandle) ContentTemplateAssignForm(c *web.Ctx) {
 		pageview.FailParam(c, contentTemplateErrScene)
 		return
 	}
-	tpl, gerr := h.templates.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: recordID})
+	tpl, gerr := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: recordID})
 	if gerr != nil {
 		pageview.FailScene(c, contentTemplateErrScene, gerr)
 		return
@@ -89,7 +89,7 @@ func (h *contentTemplatePageHandle) ContentTemplateAssignForm(c *web.Ctx) {
 }
 
 // ContentTemplateAssignSave 整体替换内容模板的分配。
-func (h *contentTemplatePageHandle) ContentTemplateAssignSave(c *web.Ctx) {
+func (h *Handle) ContentTemplateAssignSave(c *web.Ctx) {
 	form, err := binding.ParseForm[contenttemplatedto.ContentTemplateAssignFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, contentTemplateErrScene,
@@ -103,7 +103,7 @@ func (h *contentTemplatePageHandle) ContentTemplateAssignSave(c *web.Ctx) {
 			facing.New(contenttemplateenums.ErrInvalidParam))
 		return
 	}
-	tpl, gerr := h.templates.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: recordID})
+	tpl, gerr := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: recordID})
 	if gerr != nil {
 		pageview.FailScene(c, contentTemplateErrScene, gerr)
 		return

@@ -1,26 +1,53 @@
 package contenttemplatehttp
 
 import (
+	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	"net/http"
 	"strings"
 
 	pageview "go_wp/pkg/view"
 
+	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
+	productcontract "go_wp/internal/module/product/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
 type Handle struct {
 	svc contenttemplatecontract.ContentTemplateService
+
+	// 后台模板页用：工程筛选、商品与内容读口、计划分配抽屉。
+	projects    projectcontract.ProjectLister
+	products    productcontract.ProductService
+	contents    contentcontract.ContentService
+	assignments *assignment.Store
+	assignables assignment.Directory
 }
 
-func NewHandle(svc contenttemplatecontract.ContentTemplateService) *Handle {
-	return &Handle{svc: svc}
+// ContentTemplatePageDeps 是模板后台页面所需的读口；只在装配页面路由时传。
+type ContentTemplatePageDeps struct {
+	Projects    projectcontract.ProjectLister
+	Products    productcontract.ProductService
+	Contents    contentcontract.ContentService
+	Assignments *assignment.Store
+	Assignables assignment.Directory
+}
+
+func NewHandle(svc contenttemplatecontract.ContentTemplateService,
+	pages ...ContentTemplatePageDeps) *Handle {
+	h := &Handle{svc: svc}
+	if len(pages) > 0 {
+		d := pages[0]
+		h.projects, h.products, h.contents = d.Projects, d.Products, d.Contents
+		h.assignments, h.assignables = d.Assignments, d.Assignables
+	}
+	return h
 }
 
 func (h *Handle) Create(c *web.Ctx) {

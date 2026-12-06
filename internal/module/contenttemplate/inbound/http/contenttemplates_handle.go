@@ -3,26 +3,22 @@ package contenttemplatehttp
 import (
 	"context"
 	"fmt"
-	"net/http"
-	"net/url"
-	"sort"
-	"strings"
-
-	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"net/http"
+	"net/url"
+	"sort"
+	"strings"
 )
 
 const contentTemplatesListPath = "/admin/content-templates"
@@ -110,43 +106,17 @@ func contentTemplateJump(c *web.Ctx, ok bool, msg contentTemplateMsg) {
 	pageview.FailMessage(c, contentTemplateErrScene, msg.Key, msg.Fallback, msg.Args...)
 }
 
-type contentTemplatePageHandle struct {
-	templates contenttemplatecontract.ContentTemplateService
-	projects  projectcontract.ProjectLister
-	products  productcontract.ProductService
-	contents  contentcontract.ContentService
-
-	assignments *assignment.Store
-	assignables assignment.Directory
-}
-
-func newContentTemplatePageHandle(templates contenttemplatecontract.ContentTemplateService,
-	projects projectcontract.ProjectLister, products productcontract.ProductService,
-	contents contentcontract.ContentService) *contentTemplatePageHandle {
-	return &contentTemplatePageHandle{
-		templates: templates, projects: projects, products: products, contents: contents,
-	}
-}
-
-type ContentTemplatePageHandle = contentTemplatePageHandle
-
-func NewContentTemplatePageHandle(templates contenttemplatecontract.ContentTemplateService,
-	projects projectcontract.ProjectLister, products productcontract.ProductService,
-	contents contentcontract.ContentService) *ContentTemplatePageHandle {
-	return newContentTemplatePageHandle(templates, projects, products, contents)
-}
-
-func (h *contentTemplatePageHandle) ContentTemplatesPage(c *web.Ctx) {
+func (h *Handle) ContentTemplatesPage(c *web.Ctx) {
 	h.contentTemplatesPage(c, false)
 }
 
 // MyContentTemplatesPage 渲染分配给我的内容模板。
-func (h *contentTemplatePageHandle) MyContentTemplatesPage(c *web.Ctx) {
+func (h *Handle) MyContentTemplatesPage(c *web.Ctx) {
 	h.contentTemplatesPage(c, true)
 }
 
 // ContentTemplateNewPage 渲染新建文章详情模板的独立页。
-func (h *contentTemplatePageHandle) ContentTemplateNewPage(c *web.Ctx) {
+func (h *Handle) ContentTemplateNewPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[contenttemplatedto.ContentTemplatesPageQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, contentTemplateErrScene)
@@ -163,7 +133,7 @@ func (h *contentTemplatePageHandle) ContentTemplateNewPage(c *web.Ctx) {
 	})
 }
 
-func (h *contentTemplatePageHandle) contentTemplatesPage(c *web.Ctx, mineOnly bool) {
+func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) {
 	ctx := c.Request().Context()
 	req, err := binding.ParseQuery[contenttemplatedto.ContentTemplatesPageQueryReq](c)
 	if err != nil {
@@ -177,7 +147,7 @@ func (h *contentTemplatePageHandle) contentTemplatesPage(c *web.Ctx, mineOnly bo
 		return
 	}
 	view := newContentTemplatesView(req, projects, mineOnly)
-	if h.templates == nil {
+	if h.svc == nil {
 
 		view.Ready = false
 		pageview.RenderPage(c, ContentTemplatesPageTemplate, view)
@@ -193,7 +163,7 @@ func (h *contentTemplatePageHandle) contentTemplatesPage(c *web.Ctx, mineOnly bo
 			ids = []string{}
 		}
 	}
-	list, err := contenttemplateservice.ListWithImpact(ctx, h.templates, &contenttemplatedto.ListReq{
+	list, err := contenttemplateservice.ListWithImpact(ctx, h.svc, &contenttemplatedto.ListReq{
 		EntityType: view.EntityType, ProjectID: view.SelectedProject, IDs: ids,
 	}, view.Category)
 	if err != nil {
@@ -229,7 +199,7 @@ func newContentTemplatesView(req *contenttemplatedto.ContentTemplatesPageQueryRe
 
 // templateRows 把模板实体与引用面折成列表行：逐行映射归控制器，
 // 但取词只交事实（LabelPair / Msg），成品句由模板按请求语言生成。
-func (h *contentTemplatePageHandle) templateRows(c *web.Ctx,
+func (h *Handle) templateRows(c *web.Ctx,
 	list []*contenttemplatedto.TemplateResp,
 	refsByTemplate map[string]*contenttemplatedto.ContentTemplateImpactRow, projectID string) []contenttemplatedto.TemplateListRowResp {
 	rows := make([]contenttemplatedto.TemplateListRowResp, 0, len(list))
@@ -281,7 +251,7 @@ func (h *contentTemplatePageHandle) templateRows(c *web.Ctx,
 	return rows
 }
 
-func (h *contentTemplatePageHandle) ContentTemplateEditPage(c *web.Ctx) {
+func (h *Handle) ContentTemplateEditPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[contenttemplatedto.ContentTemplateEditPageQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "contenttemplate")
@@ -298,8 +268,8 @@ func (h *contentTemplatePageHandle) ContentTemplateEditPage(c *web.Ctx) {
 	if projectID == "" {
 		projectID = strings.TrimSpace(req.Project)
 	}
-	if h.templates != nil {
-		tpl, err := h.templates.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: templateID})
+	if h.svc != nil {
+		tpl, err := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: templateID})
 		if err != nil {
 			contentTemplateJump(c, false, contentTemplateNotFoundMsg)
 			return
@@ -344,7 +314,7 @@ func workbenchTemplateURL(templateID, entityType, entityID, projectID string) st
 
 // sampleEntityID 返回可用于预览的样例实体；取不到时给出**原因事实**（key + 兜底），
 // 不在这里拼成品句 —— 页面与回跳提示都由各自的取词出口处理。
-func (h *contentTemplatePageHandle) sampleEntityID(ctx context.Context, projectID, entityType string) (id string, hint facing.Msg, err error) {
+func (h *Handle) sampleEntityID(ctx context.Context, projectID, entityType string) (id string, hint facing.Msg, err error) {
 	switch entityType {
 	case "product":
 		if h.products == nil {
