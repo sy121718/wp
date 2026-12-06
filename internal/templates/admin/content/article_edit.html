@@ -22,7 +22,7 @@
         <div class="page-actions">
             <a class="btn" href="{{ safeURL((listURL)) }}">{{t("artBackToList", "← 返回列表")}}</a>
             {{if !.IsNew}}
-            <a class="btn" href="{{ safeURL((queryURL("/admin/articles/detail", "id", form.ID))) }}">{{t("pRowDetail", "详情")}}</a>
+            <a class="btn" href="{{ queryURL("/admin/articles/detail", "id", form.ID) }}">{{t("pRowDetail", "详情")}}</a>
             {{end}}
             {{if !.IsNew}}
             <button type="button" class="btn" data-drawer-open="#tpl-article-visual" data-drawer-title="{{t("artToVisual", "转为可视化")}}">{{t("artToVisual", "转为可视化")}}</button>

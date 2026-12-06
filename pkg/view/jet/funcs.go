@@ -14,8 +14,8 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/utils/sitetz"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/sitetz"
 	"go_wp/pkg/view/ui"
 )
 
@@ -40,6 +40,7 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("queryURL", queryURL)
 	set.AddGlobal("pageBase", pageBase)
 	set.AddGlobal("safeURL", safeURL)
+	set.AddGlobal("route", route)
 	set.AddGlobal("formatTime", formatTime)
 	set.AddGlobal("truncateWidth", truncateWidth)
 	set.AddGlobal("icon", iconGlobal())

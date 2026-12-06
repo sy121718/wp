@@ -37,7 +37,7 @@
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((queryURL("/admin/products", "project", selectedProject))) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
             {{if isset(.Buttons["product.assign"])}}
             <button type="button" class="btn btn-ghost" data-drawer-open
                     hx-get="/admin/products/assign-form?projectId={{selectedProject}}&amp;recordId={{p.ID}}"

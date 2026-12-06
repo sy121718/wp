@@ -39,6 +39,7 @@ func main() {
 	langDir := flag.String("lang-dir", "public/lang", "词条默认源目录（空串关闭缺词对账）")
 	verbose := flag.Bool("v", false, "打印检查通过的文件数")
 	urlOnly := flag.Bool("url-only", false, "只检查动态 URL 属性（供跨模板根的独立硬门禁使用）")
+	routesRoot := flag.String("routes", "internal", "扫描 .Name(...) 路由名的 Go 源码目录（空串关闭 route 名校验）")
 	pageFields := flag.Bool("page-fields", true, "校验页面模板字段与控制器 DTO 的对应关系（需要 go/types，较慢）")
 	flag.Parse()
 
@@ -69,7 +70,15 @@ func main() {
 				count++
 			}
 		}
-		if count > 0 {
+		routeIssues, err := routeNameIssues(*dir, *routesRoot, splitExts(*exts))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "jetcheck:", err)
+			os.Exit(2)
+		}
+		for _, issue := range routeIssues {
+			fmt.Println(issue)
+		}
+		if count+len(routeIssues) > 0 {
 			os.Exit(1)
 		}
 		return
@@ -84,6 +93,12 @@ func main() {
 		fmt.Fprintln(os.Stderr, "jetcheck:", err)
 		os.Exit(2)
 	}
+	routeIssues, err := routeNameIssues(*dir, *routesRoot, splitExts(*exts))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "jetcheck:", err)
+		os.Exit(2)
+	}
+	issues = append(issues, routeIssues...)
 	if *pageFields {
 		fields, fieldErr := reportPageFields(defaultPageCheckOptions(roots, *verbose))
 		if fieldErr != nil {

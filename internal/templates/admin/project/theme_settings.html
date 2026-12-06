@@ -119,7 +119,7 @@
                         {{chosen := ""}}{{if isset(.HeaderTemplateOptions)}}{{range _, o := .HeaderTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}{{end}}
                         <div class="form-inline" data-block-customize="headerTemplateId" data-entity-type="header" data-customize-empty-title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}">
                             {{if chosen}}
-                            <a class="btn btn-sm btn-secondary" href="{{ safeURL((queryURL("/workbench", "template", chosen, "entityType", "header", "projectId", .ProjectID))) }}" data-block-customize-link>{{ t("themeCustomize", "自定义") }}</a>
+                            <a class="btn btn-sm btn-secondary" href="{{ queryURL("/workbench", "template", chosen, "entityType", "header", "projectId", .ProjectID) }}" data-block-customize-link>{{ t("themeCustomize", "自定义") }}</a>
                             {{else}}
                             <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("themeCustomize", "自定义") }}</button>
                             {{end}}
@@ -136,7 +136,7 @@
                         {{chosen := ""}}{{if isset(.FooterTemplateOptions)}}{{range _, o := .FooterTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}{{end}}
                         <div class="form-inline" data-block-customize="footerTemplateId" data-entity-type="footer" data-customize-empty-title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}">
                             {{if chosen}}
-                            <a class="btn btn-sm btn-secondary" href="{{ safeURL((queryURL("/workbench", "template", chosen, "entityType", "footer", "projectId", .ProjectID))) }}" data-block-customize-link>{{ t("themeCustomize", "自定义") }}</a>
+                            <a class="btn btn-sm btn-secondary" href="{{ queryURL("/workbench", "template", chosen, "entityType", "footer", "projectId", .ProjectID) }}" data-block-customize-link>{{ t("themeCustomize", "自定义") }}</a>
                             {{else}}
                             <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("themeCustomize", "自定义") }}</button>
                             {{end}}
@@ -153,7 +153,7 @@
                         {{chosen := ""}}{{if isset(.AnnouncementTemplateOptions)}}{{range _, o := .AnnouncementTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}{{end}}
                         <div class="form-inline" data-block-customize="announcementTemplateId" data-entity-type="announcement" data-customize-empty-title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}">
                             {{if chosen}}
-                            <a class="btn btn-sm btn-secondary" href="{{ safeURL((queryURL("/workbench", "template", chosen, "entityType", "announcement", "projectId", .ProjectID))) }}" data-block-customize-link>{{ t("themeCustomize", "自定义") }}</a>
+                            <a class="btn btn-sm btn-secondary" href="{{ queryURL("/workbench", "template", chosen, "entityType", "announcement", "projectId", .ProjectID) }}" data-block-customize-link>{{ t("themeCustomize", "自定义") }}</a>
                             {{else}}
                             <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("themeCustomize", "自定义") }}</button>
                             {{end}}
@@ -170,7 +170,7 @@
                         {{chosen := ""}}{{if isset(.PopupTemplateOptions)}}{{range _, o := .PopupTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}{{end}}
                         <div class="form-inline" data-block-customize="popupTemplateId" data-entity-type="popup" data-customize-empty-title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}">
                             {{if chosen}}
-                            <a class="btn btn-sm btn-secondary" href="{{ safeURL((queryURL("/workbench", "template", chosen, "entityType", "popup", "projectId", .ProjectID))) }}" data-block-customize-link>{{ t("themeCustomize", "自定义") }}</a>
+                            <a class="btn btn-sm btn-secondary" href="{{ queryURL("/workbench", "template", chosen, "entityType", "popup", "projectId", .ProjectID) }}" data-block-customize-link>{{ t("themeCustomize", "自定义") }}</a>
                             {{else}}
                             <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("themeCustEmpty", "先选一个模板再自定义") }}" data-block-customize-empty>{{ t("themeCustomize", "自定义") }}</button>
                             {{end}}

@@ -205,18 +205,37 @@ func protectedURLNodes(list *jet.ListNode) bool {
 	return outputs <= 1
 }
 
+// selfSafeURLFuncs 是「返回值一定经过 safeURL」的链接生成函数。
+//
+// queryURL / pageBase 在 pkg/view/jet/funcs.go 里已包一层 safeURL；
+// route 在 route_port.go 里同样强制过 safeURL。模板里直接调用它们不算裸动态 URL。
+var selfSafeURLFuncs = map[string]bool{
+	"queryURL": true,
+	"pageBase": true,
+	"route":    true,
+}
+
 func protectedURLPipe(pipe *jet.PipeNode) bool {
 	if len(pipe.Cmds) == 0 {
 		return false
 	}
 	last := pipe.Cmds[len(pipe.Cmds)-1]
-	if id, ok := last.BaseExpr.(*jet.IdentifierNode); ok && id.Ident == "safeURL" {
-		return len(last.Exprs) == 1 || (len(pipe.Cmds) > 1 && len(last.Exprs) == 0)
+	if id, ok := last.BaseExpr.(*jet.IdentifierNode); ok {
+		if id.Ident == "safeURL" {
+			return len(last.Exprs) == 1 || (len(pipe.Cmds) > 1 && len(last.Exprs) == 0)
+		}
+		return selfSafeURLFuncs[id.Ident] && len(last.Exprs) >= 1
 	}
 	call, ok := last.BaseExpr.(*jet.CallExprNode)
 	if !ok {
 		return false
 	}
 	id, ok := call.BaseExpr.(*jet.IdentifierNode)
-	return ok && id.Ident == "safeURL" && len(call.Exprs) == 1
+	if !ok {
+		return false
+	}
+	if id.Ident == "safeURL" {
+		return len(call.Exprs) == 1
+	}
+	return selfSafeURLFuncs[id.Ident] && len(call.Exprs) >= 1
 }

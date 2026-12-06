@@ -20,7 +20,7 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/orders/overview?project=%s", (selectedProject))) }}">{{ t("oeOvTitle", "订单概览") }}</a>
-            <a class="btn btn-ghost" href="{{ safeURL((queryURL("/admin/products", "project", selectedProject))) }}">{{ t("pListTitle", "商品列表") }}</a>
+            <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">{{ t("pListTitle", "商品列表") }}</a>
         </div>
     </header>
 

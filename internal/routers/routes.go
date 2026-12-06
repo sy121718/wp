@@ -46,6 +46,15 @@ func SetupRoutesWithRegistry(ctx context.Context, router *web.Router, ready func
 	return a.registry
 }
 
+// appDebugMode 读当前配置的调试开关；读取失败按生产口径处理（模板链接降级而不是中断渲染）。
+func appDebugMode() bool {
+	snap, err := config.Current()
+	if err != nil {
+		return false
+	}
+	return strings.EqualFold(snap.Server.Mode, "debug")
+}
+
 // installModules 是应用装配里唯一的业务模块清单。
 //
 // 构造顺序只由依赖决定；按域拆分在 install_*.go，模块自己的路由、页面、任务仍归模块入口。
@@ -56,7 +65,7 @@ func (a *assembly) installModules() error {
 	}
 	w := &moduleWiring{
 		platform: a.newBasePlatform(),
-		debug:    strings.EqualFold(snap.Server.Mode, "debug"),
+		debug:    appDebugMode(),
 		secret:   snap.App.Secret,
 		appName:  snap.App.Name,
 	}

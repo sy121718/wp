@@ -38,7 +38,7 @@
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((queryURL("/admin/products", "project", selectedProject))) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
             <a class="btn" href="{{ safeURL(sprintf("/admin/products/detail?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">{{ t("pRowDetail", "详情") }}</a>
             <a class="btn" href="{{ safeURL(sprintf("/admin/products/translations?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">{{ t("pRowTrans", "多语言") }}</a>
             <a class="btn" href="{{ safeURL(sprintf("/admin/products/template?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">{{ t("pRowDetailTpl", "详情页模板") }}</a>

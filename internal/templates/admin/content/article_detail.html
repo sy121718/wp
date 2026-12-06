@@ -15,7 +15,7 @@
         </div>
         <div class="page-actions">
             <a class="btn" href="{{ safeURL((listURL)) }}">{{t("artBackToList", "← 返回列表")}}</a>
-            <a class="btn" href="{{ safeURL((queryURL("/admin/articles/edit", "id", form.ID))) }}">{{t("artsEdit", "编辑")}}</a>
+            <a class="btn" href="{{ queryURL("/admin/articles/edit", "id", form.ID) }}">{{t("artsEdit", "编辑")}}</a>
             {{if .["Published"]}}
             <a class="btn" href="#article-publication">{{t("artViewOnline", "查看线上")}}</a>
             {{end}}

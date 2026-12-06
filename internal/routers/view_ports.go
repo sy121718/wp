@@ -13,8 +13,10 @@ import (
 //
 // pkg 不能 import internal：CSRF 签发、授权菜单树、Jet 请求取词都属于应用侧能力，
 // 因此由这里在装配期注入，pkg/view 只持有函数值。
-func wireViewPorts() {
+func wireViewPorts(router *web.Router, debug bool) {
 	jetpkg.InstallRenderScope()
+	// 模板 route() 的反查端口：只拿 Router.URL 这个只读函数值，不把路由表交给模板层。
+	jetpkg.SetRoutePort(router.URL, debug)
 	pageview.SetAdminPort(pageview.AdminPort{
 		CSRFToken: func(c *web.Ctx) string {
 			tok, err := builtin.EnsureCSRFToken(c)

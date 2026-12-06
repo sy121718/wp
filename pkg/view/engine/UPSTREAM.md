@@ -28,5 +28,6 @@
 | `dump` 只在开发模式可见 | Release 语义下解析 `dump` 报 `identifier "dump" is only available in development mode`，避免打印作用域/内部路径；`dump_test.go` 因此改用 `InDevelopmentMode()` 自建 Set。 |
 | `LocalCacheAdapter` | `NewLocalCacheAdapter(*cache.LocalCache[string,*Template])`，可接进 `WithCache`，共享容量/TTL/统计。 |
 | `Diagnose(err)` / `SourceSnippet(path, line)` / `DevelopmentMode()` | 结构化诊断（模板、行、可见变量、前后 5 行源码）；只有开发模式填充 `Snippet`。HTML 渲染归前端层，引擎不拼 HTML。 |
+| `(value, error)` 双返回值传播（T62-H） | `evalPipeCallExpression` 在第二个返回值为非 nil error 时让表达式失败，由 `node.error` 转成模板错误；上游 v6.3.3 只取第一个返回值、静默丢弃 error。模板全局 `route()` 的反查失败即依赖这条路径。 |
 | `io/ioutil` 与 `interface{}` | 非测试文件改用 `io` 与 `any`；上游测试文件保持原样（除 `dump_test.go` 的 dev 模式适配）。 |
 | 渲染缓冲池化（上游之外） | 收益在 `pkg/view/jet`：`BenchmarkJetInstanceRender` 4836→2755 ns/op、1837→1598 B/op、22→19 allocs/op（不同批次 5000 次 A/B：2929→2766 ns/op，分配数一致改善 3 次）。 |

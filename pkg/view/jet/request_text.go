@@ -9,8 +9,8 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
-	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/safepath"
 )
 
 // 本文件是「请求语言 → 模板取词」的接线层：原 internal/text 已并入 jet。

@@ -35,7 +35,7 @@ func runAssembly(a *assembly, ready func() error, startTasks bool) error {
 	if a == nil {
 		return errors.New("routers: assembly 不能为空")
 	}
-	wireViewPorts()
+	wireViewPorts(a.router, appDebugMode())
 	if !a.buildPlatform(ready) {
 		return ErrPlatformNotReady
 	}

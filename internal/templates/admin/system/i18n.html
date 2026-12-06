@@ -98,7 +98,7 @@
                     {{else}}
                     {{range i, row := rows}}
                     <tr>
-                        <td class="col-check">{{if canManage}}<a class="row-title-link" href="{{ safeURL((queryURL("/admin/i18n/edit", "key", row.Key, "lang", firstLang))) }}"><code>{{row.Key}}</code></a>{{else}}<code>{{row.Key}}</code>{{end}}{{if row.Customized}} {{badge("warning", t("lngEditedTag", "已改"))}}{{end}}</td>
+                        <td class="col-check">{{if canManage}}<a class="row-title-link" href="{{ queryURL("/admin/i18n/edit", "key", row.Key, "lang", firstLang) }}"><code>{{row.Key}}</code></a>{{else}}<code>{{row.Key}}</code>{{end}}{{if row.Customized}} {{badge("warning", t("lngEditedTag", "已改"))}}{{end}}</td>
                         <td><code>{{row.Scope}}</code></td>
                         <td>{{row.Category}}</td>
                         {{range j, cell := row.Cells}}

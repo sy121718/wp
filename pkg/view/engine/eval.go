@@ -1366,6 +1366,14 @@ func (st *Runtime) evalPipeCallExpression(baseExpr reflect.Value, args CallArgs,
 	if len(returns) == 0 {
 		return reflect.Value{}, nil
 	}
+	// Go 惯例的 (value, error) 双返回值：error 非 nil 时整条表达式失败，
+	// 由调用处 node.error 转成模板错误（上游 v6.3.3 丢弃第二个返回值，
+	// 导致模板函数报错被静默忽略；本仓 T62-H 收敛为失败）。
+	if len(returns) == 2 {
+		if errVal, ok := returns[1].Interface().(error); ok && errVal != nil {
+			return reflect.Value{}, errVal
+		}
+	}
 
 	return returns[0], nil
 }
