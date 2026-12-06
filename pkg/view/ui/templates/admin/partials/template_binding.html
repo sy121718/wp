@@ -22,8 +22,8 @@
     <div class="form-grid">
         <div class="form-field">
             <label class="form-label" for="tpl-bind-detail">{{detailLabel}}</label>
-            <form data-write method="post" action="{{bindURL}}"
-                  hx-post="{{bindURL}}" hx-target="find [data-write-result]"
+            <form data-write method="post" action="{{ safeURL(bindURL) }}"
+                  hx-post="{{ safeURL(bindURL) }}" hx-target="find [data-write-result]"
                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
                   class="form-inline">
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -45,8 +45,8 @@
         </div>
         <div class="form-field">
             <label class="form-label" for="tpl-bind-archive">{{archiveLabel}}</label>
-            <form data-write method="post" action="{{bindURL}}"
-                  hx-post="{{bindURL}}" hx-target="find [data-write-result]"
+            <form data-write method="post" action="{{ safeURL(bindURL) }}"
+                  hx-post="{{ safeURL(bindURL) }}" hx-target="find [data-write-result]"
                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
                   class="form-inline">
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -68,7 +68,7 @@
         </div>
     </div>
     <div class="form-actions">
-        <a class="btn btn-sm" href="{{dispatchURL}}">{{ t("tplBindAll", "条件分发与全部模板") }}</a>
+        <a class="btn btn-sm" href="{{ safeURL(dispatchURL) }}">{{ t("tplBindAll", "条件分发与全部模板") }}</a>
     </div>
 </section>
 {{end}}

@@ -70,6 +70,7 @@
     global.document.addEventListener('sky:variant-change', function (event) {
         var detail = (event as CustomEvent).detail as VariantDetail | undefined;
         if (!detail) { return; }
-        Array.from(global.document.querySelectorAll(selector)).forEach(function (el) { apply(el, detail); });
+        var payload = detail;
+        Array.from(global.document.querySelectorAll(selector)).forEach(function (el) { apply(el, payload); });
     });
 })(window as unknown as WBUIGlobalHost);

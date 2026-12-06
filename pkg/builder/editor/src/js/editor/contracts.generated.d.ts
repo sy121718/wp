@@ -85,6 +85,8 @@ export interface BusinessPreset {
     description?: string;
     category?: string;
     kind?: string;
+    entityType?: string;
+    templateRole?: string;
 }
 
 export interface EditorActionSpec {
