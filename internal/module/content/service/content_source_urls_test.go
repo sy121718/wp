@@ -30,8 +30,8 @@ func (s urlStubProjects) Detail(context.Context, *projectdto.DetailReq) (*projec
 // 中文 slug 原样进路径（不做写死的 /articles/<slug>）。
 func TestEntityDetailURLsPrefersPublishedPathThenProjectPattern(t *testing.T) {
 	svc := &Service{}
-	svc.SetPublishedLocator(urlStubLocator{paths: map[string]string{"a1": "/published/已发布文章"}})
-	svc.SetProjects(urlStubProjects{settings: `{"urlPatterns":{"article":"/w/{slug}"}}`})
+	svc.Link(ContentLinkDeps{PublishedLocator: urlStubLocator{paths: map[string]string{"a1": "/published/已发布文章"}}})
+	svc.Link(ContentLinkDeps{Projects: urlStubProjects{settings: `{"urlPatterns":{"article":"/w/{slug}"}}`}})
 	urls, err := svc.entityDetailURLs(context.Background(), "p1", "article",
 		[]string{"a1", "a2"}, map[string]string{"a1": "已发布文章", "a2": "中文文章"}, "zh-CN")
 	if err != nil {

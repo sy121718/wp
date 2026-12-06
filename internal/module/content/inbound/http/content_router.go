@@ -61,14 +61,6 @@ type ContentModule struct {
 	l10n l10ncontract.EditReader
 }
 
-// SetSourceTranslator 晚接构建期内容译文读口；本地化服务构造后由组合根注入。
-func (m *ContentModule) SetSourceTranslator(t l10n.SourceTranslator) {
-	if m == nil {
-		return
-	}
-	m.Service.SetSourceTranslator(t)
-}
-
 // SetEditReader 接编辑页的本地化读口；由组合根在依赖就位后注入。
 func (m *ContentModule) SetEditReader(r l10ncontract.EditReader) {
 	if m == nil {
@@ -80,8 +72,7 @@ func (m *ContentModule) SetEditReader(r l10ncontract.EditReader) {
 // NewContentModule 构造 content 服务与两份构建期注册表。
 func NewContentModule(d ContentDeps) (*ContentModule, error) {
 	svc := contentservice.NewService(d.Platform.DB, d.Invalidator, d.Translator)
-	svc.SetPublishedLocator(d.PublishedLocator)
-	svc.SetProjects(d.Projects)
+	svc.Link(contentservice.ContentLinkDeps{PublishedLocator: d.PublishedLocator, Projects: d.Projects})
 	collections, err := contentservice.NewCollectionRegistry(svc)
 	if err != nil {
 		return nil, err
@@ -121,7 +112,7 @@ func (m *ContentModule) Link(d ContentDeps) {
 		m.searchEntities = d.SearchEntities
 	}
 	if d.PublishedLocator != nil {
-		m.Service.SetPublishedLocator(d.PublishedLocator)
+		m.Service.Link(contentservice.ContentLinkDeps{PublishedLocator: d.PublishedLocator})
 	}
 	if d.PublishedEntities != nil {
 		m.publishedEntities = d.PublishedEntities

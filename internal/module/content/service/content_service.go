@@ -64,12 +64,35 @@ func NewService(db *gorm.DB, invalidator contentcontract.DependencyInvalidator,
 	return &Service{m: contentmodel.NewModel(db), invalidator: invalidator, translator: translator}
 }
 
-// SetL10nEnqueuer 接主语言内容变更的异步预译端口。
-func (s *Service) SetL10nEnqueuer(e l10ncontract.PreTranslateEnqueuer) {
+// ContentLinkDeps 是内容域的晚接依赖；nil 字段不覆盖已接好的端口。
+type ContentLinkDeps struct {
+	// L10nEnqueuer 接主语言内容变更的异步预译端口。
+	L10nEnqueuer l10ncontract.PreTranslateEnqueuer
+	// PublishedLocator 是发布索引读口：集合与相邻文章的对外链接按真实发布路径生成。
+	PublishedLocator presentationcontract.PublishedEntityLocator
+	// Projects 是工程读口：实体未发布时按站点 URL 模式回退生成详情路径。
+	Projects projectcontract.ProjectReader
+	// SourceTranslator 是内容译文读口（sys_localization 已审译文）。
+	SourceTranslator l10n.SourceTranslator
+}
+
+// Link 接齐内容域的晚接端口。
+func (s *Service) Link(d ContentLinkDeps) {
 	if s == nil {
 		return
 	}
-	s.enqueuer = e
+	if d.L10nEnqueuer != nil {
+		s.enqueuer = d.L10nEnqueuer
+	}
+	if d.PublishedLocator != nil {
+		s.publishedLocator = d.PublishedLocator
+	}
+	if d.Projects != nil {
+		s.projects = d.Projects
+	}
+	if d.SourceTranslator != nil {
+		s.translator = d.SourceTranslator
+	}
 }
 
 // enqueueAutoL10n 交异步预译派发，工程开关与限额在 l10n 服务内判定。
@@ -78,30 +101,6 @@ func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, entityID strin
 		return
 	}
 	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityArticle, entityID)
-}
-
-// SetPublishedLocator 晚接发布索引读口：集合与相邻文章的对外链接按真实发布路径生成。
-func (s *Service) SetPublishedLocator(l presentationcontract.PublishedEntityLocator) {
-	if s == nil {
-		return
-	}
-	s.publishedLocator = l
-}
-
-// SetProjects 晚接工程读口：实体未发布时按站点 URL 模式回退生成详情路径。
-func (s *Service) SetProjects(p projectcontract.ProjectReader) {
-	if s == nil {
-		return
-	}
-	s.projects = p
-}
-
-// SetSourceTranslator 晚接内容译文读口：模块先构造，本地化服务就绪后由组合根注入。
-func (s *Service) SetSourceTranslator(t l10n.SourceTranslator) {
-	if s == nil {
-		return
-	}
-	s.translator = t
 }
 
 var _ contentcontract.ContentService = (*Service)(nil)

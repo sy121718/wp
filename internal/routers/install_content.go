@@ -7,6 +7,7 @@ import (
 	blockhttp "go_wp/internal/module/block/inbound/http"
 	blockservice "go_wp/internal/module/block/service"
 	contenthttp "go_wp/internal/module/content/inbound/http"
+	contentservice "go_wp/internal/module/content/service"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
@@ -148,10 +149,10 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 
 	// 构建期内容译文读口：数据源/页面/展示渲染都从这里取已审译文，
 	// 不再有 sys_translation 的旁路。晚接是因为这些模块先于本地化服务构造。
-	w.content.SetSourceTranslator(w.l10n)
+	w.content.Service.Link(contentservice.ContentLinkDeps{SourceTranslator: w.l10n})
 	w.products.Link(producthttp.ProductDeps{Translator: w.l10n, L10nEnqueuer: w.l10n})
 	w.pageSvc.Link(pageservice.PageLinkDeps{SourceTranslator: w.l10n, L10nEnqueuer: w.l10n})
-	w.content.Service.SetL10nEnqueuer(w.l10n)
+	w.content.Service.Link(contentservice.ContentLinkDeps{L10nEnqueuer: w.l10n})
 	w.navigation.Service.Link(navigationservice.NavigationLinkDeps{L10nEnqueuer: w.l10n})
 	w.blocks.Service.Link(blockservice.BlockLinkDeps{L10nEnqueuer: w.l10n})
 	if w.presentations != nil && w.presentations.Service != nil {

@@ -52,7 +52,7 @@ func newArticleBindFixture(t *testing.T) *articleBindFixture {
 
 	registry := core.NewEntitySourceRegistry()
 	contents := contentservice.NewService(db, nil, nil)
-	contents.SetProjects(projects)
+	contents.Link(contentservice.ContentLinkDeps{Projects: projects})
 	if rerr := contents.RegisterEntityTypes(registry); rerr != nil {
 		t.Fatalf("注册文章实体源失败: %v", rerr)
 	}
