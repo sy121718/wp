@@ -175,6 +175,9 @@
     padding-inline-end: var(--ui-sp-sm);
     border-inline-end: 1px solid var(--sky-c-border, #e5e7eb);
 }
+/* 未升级前模板里自带 hidden 属性；作者的 display:flex 优先级高于 UA 的 [hidden]，
+   必须显式声明 display:none，否则首绘瞬间 7 个快捷按钮竖排撑高 200px 再塌回去（严重 CLS）。 */
+.wbd-presets[hidden] { display: none; }
 .wbd-preset {
     padding: 6px 10px; border: 0; border-radius: var(--ui-r-sm);
     background: transparent; color: inherit; font: inherit; font-size: var(--ui-fs-sm);
