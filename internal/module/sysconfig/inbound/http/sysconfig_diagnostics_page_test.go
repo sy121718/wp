@@ -2,7 +2,6 @@ package sysconfighttp_test
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"go_wp/internal/module/sysconfig/outbound/runstat"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/internal/templates"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/lifecycle"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"

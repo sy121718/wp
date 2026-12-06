@@ -3,10 +3,11 @@ package main
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
+
+	json "go_wp/pkg/jsonx"
 )
 
 func TestOpenAPICommandOutputsValid31JSON(t *testing.T) {

@@ -137,7 +137,13 @@ type (
 	GetWarehouseSKUReq  = inventorydto.GetWarehouseSKUReq
 	WarehouseSKUResp    = inventorydto.WarehouseSKUResp
 
-	ListWarehouseReq = inventorydto.ListWarehouseReq
+	ListWarehouseReq   = inventorydto.ListWarehouseReq
+	WarehouseResp      = inventorydto.WarehouseResp
+	ReserveStockReq    = inventorydto.ReserveStockReq
+	ReserveStockLine   = inventorydto.ReserveStockLine
+	DeductStockReq     = inventorydto.DeductStockReq
+	ChangeStockReq     = inventorydto.ChangeStockReq
+	StockChangeLineReq = inventorydto.StockChangeLineReq
 )
 
 type StockReader interface {

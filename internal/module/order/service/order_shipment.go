@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	inventorydto "go_wp/internal/module/inventory/dto"
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -315,14 +315,14 @@ func (s *Service) shipStockTx(ctx context.Context, tx *gorm.DB, e *ordermodel.Or
 	if s.inventory == nil {
 		return nil
 	}
-	lines := make([]inventorydto.StockChangeLineReq, 0, len(plan))
+	lines := make([]inventorycontract.StockChangeLineReq, 0, len(plan))
 	for _, p := range plan {
-		lines = append(lines, inventorydto.StockChangeLineReq{
+		lines = append(lines, inventorycontract.StockChangeLineReq{
 			ProductID: p.productID, VariantID: p.variantID, SKUCode: p.skuCode,
 			Quantity: p.quantity, WarehouseID: p.warehouseID,
 		})
 	}
-	derr := s.inventory.DeductStockTx(ctx, tx, &inventorydto.DeductStockReq{
+	derr := s.inventory.DeductStockTx(ctx, tx, &inventorycontract.DeductStockReq{
 		ProjectID:  e.ProjectID,
 		ReasonCode: "sale_out",
 

@@ -3,7 +3,6 @@ package orderhttp
 import (
 	"context"
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	inventorydto "go_wp/internal/module/inventory/dto"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -33,10 +32,10 @@ type returnLabelsService struct {
 
 type returnWarehouseFixture struct {
 	inventorycontract.InventoryService
-	rows []*inventorydto.WarehouseResp
+	rows []*inventorycontract.WarehouseResp
 }
 
-func (w returnWarehouseFixture) ListWarehouses(context.Context, *inventorydto.ListWarehouseReq) ([]*inventorydto.WarehouseResp, error) {
+func (w returnWarehouseFixture) ListWarehouses(context.Context, *inventorycontract.ListWarehouseReq) ([]*inventorycontract.WarehouseResp, error) {
 	return w.rows, nil
 }
 
@@ -49,7 +48,7 @@ func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
 	c.Set(view.ButtonsKey, map[string]bool{"order.return_approve": true})
 	text.AttachScope(c)
 	svc := &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")}
-	warehouses := returnWarehouseFixture{rows: []*inventorydto.WarehouseResp{{ID: "wh-1", Name: "主仓", Code: "HQ", IsDefault: true}}}
+	warehouses := returnWarehouseFixture{rows: []*inventorycontract.WarehouseResp{{ID: "wh-1", Name: "主仓", Code: "HQ", IsDefault: true}}}
 	NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: warehouses, Dict: nil}).ReturnActionPage(c)
 	if cap.err != nil || rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `<option value="wh-1">主仓（HQ） · 默认仓</option>`) {
 		t.Fatalf("非空仓库必须渲染真实编码与默认仓标记：status=%d，error=%v", rec.Code, cap.err)

@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	inventorydto "go_wp/internal/module/inventory/dto"
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
@@ -484,12 +484,12 @@ func (s *Service) resolveOrderSnapshotsByWarehouse(ctx context.Context, req *ord
 	}
 
 	// 先一次性拉取本工程仓库列表并在本地构建查找表，消除按订单行循环 N+1 调 ResolveWarehouse。
-	var cachedByID map[string]*inventorydto.WarehouseResp
-	var cachedDefault *inventorydto.WarehouseResp
+	var cachedByID map[string]*inventorycontract.WarehouseResp
+	var cachedDefault *inventorycontract.WarehouseResp
 	hasWarehouseCatalog := false
-	if whList, lerr := s.inventory.ListWarehouses(ctx, &inventorydto.ListWarehouseReq{ProjectID: projectID}); lerr == nil && len(whList) > 0 {
+	if whList, lerr := s.inventory.ListWarehouses(ctx, &inventorycontract.ListWarehouseReq{ProjectID: projectID}); lerr == nil && len(whList) > 0 {
 		hasWarehouseCatalog = true
-		cachedByID = make(map[string]*inventorydto.WarehouseResp, len(whList))
+		cachedByID = make(map[string]*inventorycontract.WarehouseResp, len(whList))
 		for _, wh := range whList {
 			if wh == nil {
 				continue
@@ -657,11 +657,11 @@ func (s *Service) reserveStockTx(ctx context.Context, tx *gorm.DB, d *orderDraft
 	if s.inventory == nil {
 		return nil
 	}
-	lines := make([]inventorydto.ReserveStockLine, 0, len(d.items))
+	lines := make([]inventorycontract.ReserveStockLine, 0, len(d.items))
 	for _, it := range d.items {
 		// 按冻结的 SKU 构成逐项预占：库存侧按扣减优先级跨仓拆分（订单不指定仓）。
 		for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
-			lines = append(lines, inventorydto.ReserveStockLine{
+			lines = append(lines, inventorycontract.ReserveStockLine{
 				ProductID: it.ProductID,
 				VariantID: it.VariantID,
 				SKUCode:   l.SKUCode,
@@ -672,7 +672,7 @@ func (s *Service) reserveStockTx(ctx context.Context, tx *gorm.DB, d *orderDraft
 	if len(lines) == 0 {
 		return nil
 	}
-	rErr := s.inventory.ReserveStockTx(ctx, tx, &inventorydto.ReserveStockReq{
+	rErr := s.inventory.ReserveStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
 		ProjectID:  d.projectID,
 		SourceType: "order",
 		SourceRef:  d.head.OrderNo,
@@ -1331,14 +1331,14 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 	if s.inventory == nil {
 		return nil
 	}
-	lines := make([]inventorydto.ReserveStockLine, 0, len(items))
+	lines := make([]inventorycontract.ReserveStockLine, 0, len(items))
 	for _, it := range items {
 		remaining := it.Quantity - shipped[it.ID] - received[it.ID]
 		if remaining <= 0 {
 			continue
 		}
 		for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
-			lines = append(lines, inventorydto.ReserveStockLine{
+			lines = append(lines, inventorycontract.ReserveStockLine{
 				ProductID: it.ProductID, VariantID: it.VariantID, SKUCode: l.SKUCode,
 				Quantity: l.Qty * remaining,
 			})
@@ -1352,7 +1352,7 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 	if remark == "" {
 		remark = "订单取消 / 退款释放预占"
 	}
-	if rerr := s.inventory.ReleaseStockTx(ctx, tx, &inventorydto.ReserveStockReq{
+	if rerr := s.inventory.ReleaseStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
 		ProjectID: e.ProjectID,
 		SourceType: "order", SourceRef: e.OrderNo, Remark: remark, Lines: lines,
 	}); rerr != nil {

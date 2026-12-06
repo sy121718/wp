@@ -11,7 +11,6 @@ import (
 	"gorm.io/gorm"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -497,7 +496,7 @@ func (s *Service) warehouseNames(ctx context.Context, projectID string) map[stri
 	if s.inventory == nil {
 		return out
 	}
-	list, err := s.inventory.ListWarehouses(ctx, &inventorydto.ListWarehouseReq{ProjectID: projectID})
+	list, err := s.inventory.ListWarehouses(ctx, &inventorycontract.ListWarehouseReq{ProjectID: projectID})
 	if err != nil {
 		return out
 	}

@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	inventorydto "go_wp/internal/module/inventory/dto"
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -217,15 +217,15 @@ func orderStatusLabelFunc(c *web.Ctx) func(string) string {
 	}
 }
 
-func (h *Handle) enabledWarehouses(ctx context.Context, projectID string) []*inventorydto.WarehouseResp {
+func (h *Handle) enabledWarehouses(ctx context.Context, projectID string) []*inventorycontract.WarehouseResp {
 	if h.inventory == nil || strings.TrimSpace(projectID) == "" {
 		return nil
 	}
-	list, err := h.inventory.ListWarehouses(ctx, &inventorydto.ListWarehouseReq{ProjectID: projectID})
+	list, err := h.inventory.ListWarehouses(ctx, &inventorycontract.ListWarehouseReq{ProjectID: projectID})
 	if err != nil {
 		return nil
 	}
-	out := make([]*inventorydto.WarehouseResp, 0, len(list))
+	out := make([]*inventorycontract.WarehouseResp, 0, len(list))
 	for _, w := range list {
 		if w == nil || strings.TrimSpace(w.ID) == "" {
 			continue
@@ -271,7 +271,7 @@ func returnFacingText(raw string) string {
 	return ""
 }
 
-func toReturnWarehouses(in []*inventorydto.WarehouseResp) []orderdto.ReturnWarehouseResp {
+func toReturnWarehouses(in []*inventorycontract.WarehouseResp) []orderdto.ReturnWarehouseResp {
 	out := make([]orderdto.ReturnWarehouseResp, 0, len(in))
 	for _, w := range in {
 		if w == nil {

@@ -34,32 +34,38 @@ func (h *AdminHandle) DiagnosticsPage(c *web.Ctx) {
 //
 // 只返回抓拍文件名（不回传绝对路径或二进制 trace 内容），冷却窗口内返回 429。
 func (h *AdminHandle) DiagnosticsCapture(c *web.Ctx) {
+	status, snapshot, errMsg := h.runDiagnosticsCapture(c)
+	if errMsg != "" {
+		c.JSON(status, response.Response{Code: status, Message: errMsg})
+		return
+	}
+	response.Success(c, map[string]any{
+		"snapshot": snapshot,
+	})
+}
+
+func (h *AdminHandle) runDiagnosticsCapture(c *web.Ctx) (int, string, string) {
 	ctx := c.Request().Context()
 	uid := builtin.CurrentUserID(c)
 	roles, err := actor.RoleCodes(ctx, strconv.FormatUint(uint64(uid), 10))
 	if uid == 0 || err != nil || !hasRoleCode(roles, "superadmin") {
-		c.JSON(http.StatusForbidden, response.Response{Code: http.StatusForbidden, Message: "仅超级管理员可手动触发黑匣子抓拍"})
-		return
+		return http.StatusForbidden, "", "仅超级管理员可手动触发黑匣子抓拍"
 	}
 	if h.captureTrace == nil {
-		c.JSON(http.StatusServiceUnavailable, response.Response{Code: http.StatusServiceUnavailable, Message: "FlightRecorder 未启用"})
-		return
+		return http.StatusServiceUnavailable, "", "FlightRecorder 未启用"
 	}
 	path, cerr := h.captureTrace("superadmin")
 	if cerr != nil {
 		switch {
 		case errors.Is(cerr, lifecycle.ErrFlightRecorderCooldown):
-			c.JSON(http.StatusTooManyRequests, response.Response{Code: http.StatusTooManyRequests, Message: "黑匣子抓拍冷却中，请稍后再试"})
+			return http.StatusTooManyRequests, "", "黑匣子抓拍冷却中，请稍后再试"
 		case errors.Is(cerr, lifecycle.ErrFlightRecorderDisabled):
-			c.JSON(http.StatusServiceUnavailable, response.Response{Code: http.StatusServiceUnavailable, Message: "FlightRecorder 未启用"})
+			return http.StatusServiceUnavailable, "", "FlightRecorder 未启用"
 		default:
-			c.JSON(http.StatusInternalServerError, response.Response{Code: http.StatusInternalServerError, Message: "黑匣子抓拍失败"})
+			return http.StatusInternalServerError, "", "黑匣子抓拍失败"
 		}
-		return
 	}
-	response.Success(c, map[string]any{
-		"snapshot": filepath.Base(path),
-	})
+	return http.StatusOK, filepath.Base(path), ""
 }
 
 func hasRoleCode(codes []string, target string) bool {

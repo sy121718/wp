@@ -10,7 +10,6 @@ import (
 	"gorm.io/gorm"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	inventorydto "go_wp/internal/module/inventory/dto"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
@@ -398,7 +397,7 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceIte
 			oldLines = append(oldLines, inventorycontract.SKULine{SKUCode: l.SKUCode, Quantity: l.Qty * req.Quantity})
 		}
 		if s.inventory != nil && len(oldLines) > 0 {
-			_ = s.inventory.ReleaseStockTx(ctx, tx, &inventorydto.ReserveStockReq{
+			_ = s.inventory.ReleaseStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
 				ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
 				Remark: "换品释放旧预占", Lines: skuLinesToReserveLines(oldLines),
 			})
@@ -406,7 +405,7 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceIte
 		// 预占新品（按新 SKU 构成）。
 		newCode := strings.ToUpper(strings.TrimSpace(req.NewSKUCode))
 		if s.inventory != nil && newCode != "" {
-			_ = s.inventory.ReserveStockTx(ctx, tx, &inventorydto.ReserveStockReq{
+			_ = s.inventory.ReserveStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
 				ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
 				Remark: "换品预占新品", Lines: skuLinesToReserveLines([]inventorycontract.SKULine{
 					{SKUCode: newCode, Quantity: req.Quantity},
@@ -463,10 +462,10 @@ func attachmentJSON(ids []int64) json.RawMessage {
 }
 
 // skuLinesToReserveLines 把库存契约的 SKU 行转为预占请求行。
-func skuLinesToReserveLines(lines []inventorycontract.SKULine) []inventorydto.ReserveStockLine {
-	out := make([]inventorydto.ReserveStockLine, 0, len(lines))
+func skuLinesToReserveLines(lines []inventorycontract.SKULine) []inventorycontract.ReserveStockLine {
+	out := make([]inventorycontract.ReserveStockLine, 0, len(lines))
 	for _, l := range lines {
-		out = append(out, inventorydto.ReserveStockLine{SKUCode: l.SKUCode, Quantity: l.Quantity})
+		out = append(out, inventorycontract.ReserveStockLine{SKUCode: l.SKUCode, Quantity: l.Quantity})
 	}
 	return out
 }
