@@ -70,6 +70,12 @@ type ListActivePathsByPresentationReq struct {
 	PresentationID string `json:"presentationId" form:"presentationId" binding:"required"`
 }
 
+type ListRedirectPathsReq struct {
+	ProjectID      string `json:"projectId" form:"projectId" binding:"required"`
+	PageID         string `json:"pageId" form:"pageId"`
+	PresentationID string `json:"presentationId" form:"presentationId"`
+}
+
 type DeleteRoutesByPresentationReq struct {
 	ProjectID      string `json:"projectId" form:"projectId" binding:"required"`
 	PresentationID string `json:"presentationId" form:"presentationId" binding:"required"`

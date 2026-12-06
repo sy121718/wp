@@ -2,6 +2,8 @@ package presentationservice
 
 import (
 	"context"
+	"strings"
+
 	"go_wp/internal/builder/publish"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	"go_wp/pkg/builder"
@@ -65,4 +67,21 @@ func (s *Service) invalidateActionTarget(ctx context.Context, id string) {
 		key := pipeline.PresentationTargetKey(id)
 		s.actionTargetInvalidator.Invalidate(ctx, key.Kind, key.Key)
 	}
+}
+
+func (s *Service) invalidateURLDependencies(ctx context.Context, entityType, entityID string) {
+	if s.actionTargetInvalidator == nil {
+		return
+	}
+	et := strings.TrimSpace(entityType)
+	eid := strings.TrimSpace(entityID)
+	if et == "" {
+		return
+	}
+	if eid != "" {
+		dk := publish.DirectContentKey(et, eid)
+		s.actionTargetInvalidator.Invalidate(ctx, dk.Kind, dk.Key)
+	}
+	ck := publish.ContentCollectionKey(et)
+	s.actionTargetInvalidator.Invalidate(ctx, ck.Kind, ck.Key)
 }

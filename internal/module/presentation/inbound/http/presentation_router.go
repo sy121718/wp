@@ -88,7 +88,11 @@ func NewPresentationModule(d PresentationDeps) *PresentationModule {
 	}
 	svc := presentationservice.NewService(d.Platform.DB, d.Templates, d.Entities,
 		d.Projects, d.Blocks, d.Publications)
-	svc.Link(d.PresentationLinkDeps)
+	linkDeps := d.PresentationLinkDeps
+	if linkDeps.ActionInvalidator == nil && d.Platform != nil && d.Platform.Fanout != nil {
+		linkDeps.ActionInvalidator = d.Platform.Fanout
+	}
+	svc.Link(linkDeps)
 	d.LinkPage(svc)
 	return &PresentationModule{
 		Service:        svc,

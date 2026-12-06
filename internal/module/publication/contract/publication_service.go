@@ -32,6 +32,7 @@ type (
 	DeleteRoutesByPresentationReq    = pubdto.DeleteRoutesByPresentationReq
 	ListActivePathsByPresentationReq = pubdto.ListActivePathsByPresentationReq
 	ListActivePathsReq               = pubdto.ListActivePathsReq
+	ListRedirectPathsReq             = pubdto.ListRedirectPathsReq
 	IsOccupiedReq                    = pubdto.IsOccupiedReq
 	RouteResp                        = pubdto.RouteResp
 
@@ -91,6 +92,8 @@ type PublicationService interface {
 	DeleteRoutesByPresentation(ctx context.Context, req *pubdto.DeleteRoutesByPresentationReq) (err error)
 
 	ListActivePaths(ctx context.Context, req *pubdto.ListActivePathsReq) (paths []string, err error)
+
+	ListRedirectPathsTx(ctx context.Context, tx *gorm.DB, req *pubdto.ListRedirectPathsReq) (paths []string, err error)
 
 	// ListActiveRoutes 返回本工程全部激活路由及其实体归属，供构建期冻结全站路由表。
 	ListActiveRoutes(ctx context.Context, projectID string) ([]pubdto.ActiveRoute, error)

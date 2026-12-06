@@ -497,6 +497,7 @@ func (s *Service) settleOldPathLocked(ctx context.Context, pageID, projectID, ne
 		return perr
 	}
 
+	var redirectCandidates []string
 	txErr := s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
 		if _, lerr := s.model.LockPageForActivationTx(ctx, tx, projectID, pageID); lerr != nil {
 			return lerr
@@ -522,7 +523,17 @@ func (s *Service) settleOldPathLocked(ctx context.Context, pageID, projectID, ne
 					Warn("旧路径处置复核：账本已不指向本次目标，不处置")
 				return errOldPathTaken
 			}
-			return s.writeOldPathSettleTx(ctx, tx, projectID, pageID, oldPath, withRedirect)
+			if werr := s.writeOldPathSettleTx(ctx, tx, projectID, pageID, oldPath, withRedirect); werr != nil {
+				return werr
+			}
+			if withRedirect && s.routes != nil {
+				if cands, rerr := s.routes.ListRedirectPathsTx(ctx, tx, &pubcontract.ListRedirectPathsReq{
+					ProjectID: projectID, PageID: pageID,
+				}); rerr == nil {
+					redirectCandidates = cands
+				}
+			}
+			return nil
 		})
 	})
 	if txErr != nil {
@@ -531,6 +542,23 @@ func (s *Service) settleOldPathLocked(ctx context.Context, pageID, projectID, ne
 
 	if ferr := s.settleOldPathFS(oldPath, withRedirect, loc); ferr != nil {
 		return fmt.Errorf("旧路径访问面处置失败 %s: %w", oldPath, ferr)
+	}
+	if withRedirect && loc != nil && s.publication != nil {
+		for _, cand := range redirectCandidates {
+			cand = strings.TrimSpace(cand)
+			if cand == "" || cand == oldPath || cand == newPath {
+				continue
+			}
+			st, ierr := s.publication.Inspect(cand)
+			if ierr != nil || st == nil || st.Kind != publish.PublicationRedirect || st.Redirect == nil {
+				continue
+			}
+			if strings.TrimSpace(st.Redirect.TargetPath) == oldPath {
+				if aerr := s.publication.Activate(cand, *loc); aerr != nil {
+					return aerr
+				}
+			}
+		}
 	}
 	return nil
 }

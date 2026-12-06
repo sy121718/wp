@@ -63,6 +63,8 @@ type Component struct{}
 
 func (c *Component) Type() string { return Type }
 
+func (c *Component) CollectionProp() string { return "source" }
+
 func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {

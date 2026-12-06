@@ -176,6 +176,20 @@ func (s *Service) ListActivePathsByPresentation(ctx context.Context, req *pubdto
 	return paths, nil
 }
 
+func (s *Service) ListRedirectPathsTx(ctx context.Context, tx *gorm.DB, req *pubdto.ListRedirectPathsReq) (paths []string, err error) {
+	if tx == nil {
+		return nil, errTxRequired
+	}
+	if req == nil {
+		return nil, pubenums.Err(pubenums.ErrInvalidParam)
+	}
+	owner, err := parseRouteOwner(req.PageID, req.PresentationID)
+	if err != nil {
+		return nil, err
+	}
+	return s.model.ListRedirectPathsByOwnerTx(ctx, tx, req.ProjectID, owner.pageID, owner.presentationID)
+}
+
 func (s *Service) IsPathOccupied(ctx context.Context, req *pubdto.IsOccupiedReq) (occupied bool, err error) {
 	if req == nil {
 		return false, pubenums.Err(pubenums.ErrInvalidParam)

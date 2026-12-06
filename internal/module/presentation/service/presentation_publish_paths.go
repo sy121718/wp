@@ -135,7 +135,10 @@ func (s *Service) disposeOldPathTx(ctx context.Context, tx *gorm.DB,
 		if oerr := s.oldPathFSTargetAllowsRedirect(oldPath, newPath); oerr != nil {
 			return oerr
 		}
-		return s.publication.Activate(oldPath, loc)
+		if aerr := s.publication.Activate(oldPath, loc); aerr != nil {
+			return aerr
+		}
+		return s.flattenRedirectChainTx(ctx, tx, inst, oldPath, newPath, artifactID, loc)
 	}
 	if s.routes != nil {
 		if derr := s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
@@ -188,14 +191,50 @@ func (s *Service) oldPathFSTargetAllowsRedirect(oldPath, newPath string) error {
 	if st.Kind != publish.PublicationRedirect {
 		return nil
 	}
+	// DB 归属复核已确认 oldPath 归本实例；若它之前就是本实例的 301 重定向（如多次改 URL 或切回后再改），
+	// 允许覆盖指向新地址，避免拦截多跳压平与历史路径复用。
+	return nil
+}
 
-	if st.Redirect != nil && strings.TrimSpace(st.Redirect.TargetPath) == strings.TrimSpace(newPath) {
+// flattenRedirectChainTx 把同一实例此前指向 oldPath 的所有 301 重定向直接压平指向 newPath，
+// 并显式跳过 newPath 自身，彻底消除 A->B->C 多跳链及切回历史路径时的 A->A 自环。
+func (s *Service) flattenRedirectChainTx(ctx context.Context, tx *gorm.DB,
+	inst *presentationmodel.InstanceEntity, oldPath, newPath, artifactID string, loc publish.Locator) error {
+	if s.routes == nil || s.publication == nil || inst == nil {
 		return nil
 	}
-	logger.Scene("publication").With("oldPath", oldPath).With("newPath", newPath).
-		With("kind", st.Kind).
-		Warn("旧路径的 301 目标已指向别处，跳过覆盖（保留 pending 重放）")
-	return errOldPathFSTargetForeign
+	candidates, err := s.routes.ListRedirectPathsTx(ctx, tx, &pubcontract.ListRedirectPathsReq{
+		ProjectID:      inst.ProjectID,
+		PresentationID: inst.ID,
+	})
+	if err != nil {
+		return err
+	}
+	for _, cand := range candidates {
+		cand = strings.TrimSpace(cand)
+		if cand == "" || cand == oldPath || cand == newPath {
+			continue
+		}
+		st, ierr := s.publication.Inspect(cand)
+		if ierr != nil || st == nil || st.Kind != publish.PublicationRedirect || st.Redirect == nil {
+			continue
+		}
+		if strings.TrimSpace(st.Redirect.TargetPath) != oldPath {
+			continue
+		}
+		if _, rerr := s.routes.RedirectTx(ctx, tx, &pubcontract.RedirectReq{
+			ProjectID:      inst.ProjectID,
+			OldPath:        cand,
+			PresentationID: inst.ID,
+			ArtifactID:     artifactID,
+		}); rerr != nil {
+			return rerr
+		}
+		if aerr := s.publication.Activate(cand, loc); aerr != nil {
+			return aerr
+		}
+	}
+	return nil
 }
 
 var errOldPathWithoutSuccessEvidence = errors.New("旧路径处置回执缺少关联的成功回执证据")

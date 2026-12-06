@@ -31,6 +31,21 @@ func (m *Model) MarkReceiptStateTx(ctx context.Context, tx *gorm.DB, id int64, s
 		Updates(map[string]any{"receipt_state": state, "completed_at": now}).Error
 }
 
+func (m *Model) ListRedirectPathsByOwnerTx(ctx context.Context, tx *gorm.DB, projectID, pageID, presentationID string) ([]string, error) {
+	q := tx.WithContext(ctx).Model(&RouteEntity{}).
+		Where("project_id = ? AND route_kind = ?", projectID, RouteRedirect)
+	if presentationID != "" {
+		q = q.Where("presentation_id = ?", presentationID)
+	} else {
+		q = q.Where("page_id = ?", pageID)
+	}
+	var paths []string
+	if err := q.Order("path ASC").Pluck("path", &paths).Error; err != nil {
+		return nil, err
+	}
+	return paths, nil
+}
+
 func (m *Model) CreateReceiptTx(ctx context.Context, tx *gorm.DB, r *ReceiptEntity) error {
 	return tx.WithContext(ctx).Create(r).Error
 }

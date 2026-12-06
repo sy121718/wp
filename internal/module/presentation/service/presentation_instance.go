@@ -524,6 +524,7 @@ func (s *Service) UpdateURL(ctx context.Context, req *presentationdto.UpdateURLR
 	defer func() {
 		if err == nil {
 			s.invalidateActionTarget(ctx, inst.ID)
+			s.invalidateURLDependencies(ctx, inst.EntityType, inst.EntityID)
 		}
 	}()
 

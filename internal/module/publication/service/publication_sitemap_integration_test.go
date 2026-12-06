@@ -115,3 +115,55 @@ func TestRefreshSiteFilesWritesGroupedSitemap(t *testing.T) {
 		t.Fatalf("articles 组不符: %+v %v", articles, err)
 	}
 }
+
+func TestRefreshSiteFilesExcludesRedirectsAndNonActive(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	ctx := context.Background()
+	projectID := "55555555-5555-5555-5555-555555555555"
+	if err := db.Table("projects").Create(&struct {
+		ID        string    `gorm:"column:id;primaryKey"`
+		Name      string    `gorm:"column:name"`
+		Settings  jsonbRaw  `gorm:"column:settings;type:jsonb"`
+		CreatedAt time.Time `gorm:"column:create_time;autoCreateTime"`
+		UpdatedAt time.Time `gorm:"column:update_time;autoUpdateTime"`
+	}{ID: projectID, Name: "sitemap 过滤站", Settings: jsonbRaw(`{}`)}).Error; err != nil {
+		t.Fatalf("造工程失败: %v", err)
+	}
+	now := time.Now().UTC()
+	for _, r := range []struct {
+		path string
+		kind string
+	}{
+		{"/live-page", "active"},
+		{"/old-redirect", "redirect"},
+		{"/draft-reserved", "reserved"},
+	} {
+		if err := db.Table("page_routes").Create(&struct {
+			ProjectID  string    `gorm:"column:project_id;primaryKey"`
+			Path       string    `gorm:"column:path;primaryKey"`
+			PageID     *string   `gorm:"column:page_id"`
+			RouteKind  string    `gorm:"column:route_kind"`
+			UpdateTime time.Time `gorm:"column:update_time"`
+		}{ProjectID: projectID, Path: r.path, PageID: groupTestStrPtr("11111111-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+			RouteKind: r.kind, UpdateTime: now}).Error; err != nil {
+			t.Fatalf("造路由失败: %v", err)
+		}
+	}
+
+	dir := t.TempDir()
+	svc := pubservice.NewService(db)
+	if err := svc.RefreshSiteFiles(ctx, projectID, "https://e.com", dir, nil, "", "off", "single", ""); err != nil {
+		t.Fatalf("RefreshSiteFiles: %v", err)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "sitemap.xml"))
+	if err != nil {
+		t.Fatalf("读 sitemap.xml 失败: %v", err)
+	}
+	var set groupedURLSet
+	if err := xml.Unmarshal(raw, &set); err != nil {
+		t.Fatalf("解析 sitemap.xml 失败: %v\n%s", err, string(raw))
+	}
+	if len(set.URLs) != 1 || set.URLs[0].Loc != "https://e.com/live-page" {
+		t.Fatalf("sitemap 必须仅包含 200 active 路由，排除 redirect/reserved；实际 %+v", set.URLs)
+	}
+}

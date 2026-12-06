@@ -100,7 +100,7 @@
             </div>
             <input class="form-input" id="article-url-path" type="text" name="newPath" value="{{.URLPath}}" required>
             <label class="checkbox">
-                <input type="checkbox" name="withRedirect" value="1" checked>
+                <input type="checkbox" name="withRedirect" value="1"{{if .Published}} checked{{end}}>
                 {{t("artKeepRedirect", "旧链接保留 301 跳转（不勾则旧链接直接失效）")}}
             </label>
             <button type="submit" class="btn">{{t("artPathSubmit", "改 URL")}}</button>
