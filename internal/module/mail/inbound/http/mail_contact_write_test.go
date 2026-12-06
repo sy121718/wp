@@ -120,10 +120,10 @@ func newMailContactWriteEngine(h *Handle) *web.Router {
 		c.Set("user_id", mailContactWriteUserID)
 		c.Next()
 	})
-	api := r.Group("/api/mail")
-	api.POST("/contact/save", pageview.HTMLFragment, h.ContactSave)
-	api.POST("/contact/delete", pageview.HTMLFragment, h.ContactDelete)
-	api.POST("/contact/tag", pageview.HTMLFragment, h.ContactTag)
+	api := r.Group("/api/mail").Fragment()
+	api.POST("/contact/save", h.ContactSave)
+	api.POST("/contact/delete", h.ContactDelete)
+	api.POST("/contact/tag", h.ContactTag)
 	return r
 }
 
@@ -390,8 +390,8 @@ func TestMailContactTagResultShape(t *testing.T) {
 }
 
 var (
-	mailAPIContactPostRe  = regexp.MustCompile(`mail\.POST\("(/contact/[a-z]+)"`)
-	mailPageContactPostRe = regexp.MustCompile(`pages\.POST\("(/mail/contact[^"]*)"`)
+	mailAPIContactPostRe  = regexp.MustCompile(`mail\.(?:(?:Page|Fragment|JSON|Stream)\(\)\.)?POST\("(/contact/[a-z]+)"`)
+	mailPageContactPostRe = regexp.MustCompile(`pages\.(?:(?:Page|Fragment|JSON|Stream)\(\)\.)?POST\("(/mail/contact[^"]*)"`)
 )
 
 func TestMailContactWriteEndpointsAreRealRoutes(t *testing.T) {

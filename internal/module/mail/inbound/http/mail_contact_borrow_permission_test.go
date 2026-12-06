@@ -10,8 +10,10 @@ import (
 )
 
 var (
-	mailPagePostRe = regexp.MustCompile(`pages\.POST\("([^"]+)",[^)\n]*?CasbinMiddlewareForPath(?:As)?\("(/api/[^"]+)"`)
-	mailAPIPostRe  = regexp.MustCompile(`mail\.POST\("(/[^"]+)"`)
+	// 页面写端点逐条声明协议（`pages.Fragment().POST(...)` 或 `pages.POST(...)`），
+	// 鉴权对象紧跟注册方法，正则两种写法都要认。
+	mailPagePostRe = regexp.MustCompile(`pages(?:\.(?:Page|Fragment|JSON|Stream)\(\))?\.POST\("([^"]+)",[^)\n]*?CasbinMiddlewareForPath(?:As)?\("(/api/[^"]+)"`)
+	mailAPIPostRe  = regexp.MustCompile(`mail\.(?:(?:Page|Fragment|JSON|Stream)\(\)\.)?POST\("(/[^"]+)"`)
 )
 
 func TestMailPagePostBorrowObjectsAreDeclared(t *testing.T) {
