@@ -38,14 +38,9 @@ type articleL10nProvider struct {
 	m *contentmodel.Model
 }
 
-// NewArticleL10nProvider 构造文章本地化 Provider；组合根显式注册，不做进程级单例。
-func NewArticleL10nProvider(m *contentmodel.Model) l10n.Provider {
-	return &articleL10nProvider{m: m}
-}
-
 // L10nProvider 交本模块的本地化 Provider，供组合根注册。
 func (s *Service) L10nProvider() l10n.Provider {
-	return NewArticleL10nProvider(s.m)
+	return &articleL10nProvider{m: s.m}
 }
 
 func (p *articleL10nProvider) EntityType() string { return l10n.EntityArticle }

@@ -10,7 +10,6 @@ import (
 
 	l10nservice "go_wp/internal/module/l10n/service"
 	pagemodel "go_wp/internal/module/page/model"
-	pageservice "go_wp/internal/module/page/service"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
@@ -34,7 +33,7 @@ func seedPageRowWithPath(t *testing.T, db *gorm.DB, projectID, pageID, path, doc
 func newPageL10nServiceWithSlugs(t *testing.T, db *gorm.DB, pageModel *pagemodel.Model) *l10nservice.Service {
 	t.Helper()
 	registry := l10n.NewRegistry()
-	if err := registry.RegisterProvider(pageservice.NewL10nProvider(pageModel)); err != nil {
+	if err := registry.RegisterProvider(pageL10nProviderForTest(db)); err != nil {
 		t.Fatalf("注册 Provider 失败：%v", err)
 	}
 	rule := publish.NewLangURLRule(true, false, "zh-CN", map[string]string{"zh-CN": "zh", "en-US": "en"})

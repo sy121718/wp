@@ -9,8 +9,6 @@ import (
 	"gorm.io/gorm"
 
 	l10nservice "go_wp/internal/module/l10n/service"
-	pagemodel "go_wp/internal/module/page/model"
-	pageservice "go_wp/internal/module/page/service"
 	"go_wp/pkg/l10n"
 	"go_wp/public/test/support"
 )
@@ -47,7 +45,7 @@ func TestPageChainSlotsOwnerDraftAndApproved(t *testing.T) {
 	pageID := uuid.NewString()
 	seedPageRow(t, db, projectID, pageID, pageChainDoc)
 
-	provider := pageservice.NewL10nProvider(pagemodel.NewPageModel(db))
+	provider := pageL10nProviderForTest(db)
 	ctx := context.Background()
 
 	slots := inScope(t, db, projectID, func(tx *gorm.DB) ([]l10n.SourceSlot, error) {

@@ -9,8 +9,6 @@ import (
 	"gorm.io/gorm"
 
 	l10nservice "go_wp/internal/module/l10n/service"
-	presentationmodel "go_wp/internal/module/presentation/model"
-	presentationservice "go_wp/internal/module/presentation/service"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
 	"go_wp/public/test/support"
@@ -45,7 +43,7 @@ func seedPresentationRow(t *testing.T, db *gorm.DB, projectID, instanceID, doc s
 func newPresentationL10nService(t *testing.T, db *gorm.DB) *l10nservice.Service {
 	t.Helper()
 	registry := l10n.NewRegistry()
-	if err := registry.RegisterProvider(presentationservice.NewL10nProvider(presentationmodel.NewModel(db))); err != nil {
+	if err := registry.RegisterProvider(presentationL10nProviderForTest(db)); err != nil {
 		t.Fatalf("注册 Provider 失败：%v", err)
 	}
 	return l10nservice.New(l10nservice.Deps{DB: db, Registry: registry})

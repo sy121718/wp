@@ -9,8 +9,6 @@ import (
 	"gorm.io/gorm"
 
 	l10nservice "go_wp/internal/module/l10n/service"
-	pagemodel "go_wp/internal/module/page/model"
-	pageservice "go_wp/internal/module/page/service"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
 	"go_wp/public/test/support"
@@ -127,7 +125,7 @@ func TestAIWritesDraftOnlyThenApprovalGoesLive(t *testing.T) {
 	seedPageRow(t, db, projectID, pageID, pageChainDoc)
 
 	registry := l10n.NewRegistry()
-	if err := registry.RegisterProvider(pageservice.NewL10nProvider(pagemodel.NewPageModel(db))); err != nil {
+	if err := registry.RegisterProvider(pageL10nProviderForTest(db)); err != nil {
 		t.Fatalf("注册 Provider 失败：%v", err)
 	}
 	tr := &stubTranslator{text: map[string]string{"node/hd1/text": "About us"}}
@@ -237,7 +235,7 @@ func TestAICallbackDiscardsWhenHumanSavedMidFlight(t *testing.T) {
 	seedPageRow(t, db, projectID, pageID, pageChainDoc)
 
 	registry := l10n.NewRegistry()
-	if err := registry.RegisterProvider(pageservice.NewL10nProvider(pagemodel.NewPageModel(db))); err != nil {
+	if err := registry.RegisterProvider(pageL10nProviderForTest(db)); err != nil {
 		t.Fatalf("注册 Provider 失败：%v", err)
 	}
 	tr := &stubTranslator{}
@@ -285,7 +283,7 @@ func TestAICallbackDiscardsWhenSourceChangedMidFlight(t *testing.T) {
 	seedPageRow(t, db, projectID, pageID, pageChainDoc)
 
 	registry := l10n.NewRegistry()
-	if err := registry.RegisterProvider(pageservice.NewL10nProvider(pagemodel.NewPageModel(db))); err != nil {
+	if err := registry.RegisterProvider(pageL10nProviderForTest(db)); err != nil {
 		t.Fatalf("注册 Provider 失败：%v", err)
 	}
 	tr := &stubTranslator{}
@@ -329,7 +327,7 @@ func TestAICallbackDiscardsWhenSlotRemoved(t *testing.T) {
 	seedPageRow(t, db, projectID, pageID, pageChainDoc)
 
 	registry := l10n.NewRegistry()
-	if err := registry.RegisterProvider(pageservice.NewL10nProvider(pagemodel.NewPageModel(db))); err != nil {
+	if err := registry.RegisterProvider(pageL10nProviderForTest(db)); err != nil {
 		t.Fatalf("注册 Provider 失败：%v", err)
 	}
 	tr := &stubTranslator{}
@@ -441,7 +439,7 @@ func TestAIJobIsIdempotent(t *testing.T) {
 	seedPageRow(t, db, projectID, pageID, pageChainDoc)
 
 	registry := l10n.NewRegistry()
-	if err := registry.RegisterProvider(pageservice.NewL10nProvider(pagemodel.NewPageModel(db))); err != nil {
+	if err := registry.RegisterProvider(pageL10nProviderForTest(db)); err != nil {
 		t.Fatalf("注册 Provider 失败：%v", err)
 	}
 	tr := &stubTranslator{}
@@ -471,7 +469,7 @@ func TestAIJobLimitAndCancel(t *testing.T) {
 	seedPageRow(t, db, projectID, pageID, pageChainDoc)
 
 	registry := l10n.NewRegistry()
-	if err := registry.RegisterProvider(pageservice.NewL10nProvider(pagemodel.NewPageModel(db))); err != nil {
+	if err := registry.RegisterProvider(pageL10nProviderForTest(db)); err != nil {
 		t.Fatalf("注册 Provider 失败：%v", err)
 	}
 	tr := &stubTranslator{}
@@ -561,7 +559,7 @@ func TestAISettingsAndAutoSwitch(t *testing.T) {
 	seedPageRow(t, db, projectID, pageID, pageChainDoc)
 
 	registry := l10n.NewRegistry()
-	if err := registry.RegisterProvider(pageservice.NewL10nProvider(pagemodel.NewPageModel(db))); err != nil {
+	if err := registry.RegisterProvider(pageL10nProviderForTest(db)); err != nil {
 		t.Fatalf("注册 Provider 失败：%v", err)
 	}
 	tr := &stubTranslator{}

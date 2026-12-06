@@ -14,8 +14,8 @@ import (
 	"go_wp/internal/module/navigation/enums"
 	"go_wp/internal/module/navigation/model"
 	"go_wp/internal/templates"
-	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/web/bulkids"
 )
 
 func (s *Service) Create(ctx context.Context, req *navigationdto.CreateReq) (res *navigationdto.NavigationResp, err error) {

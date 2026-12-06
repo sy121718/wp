@@ -14,9 +14,7 @@ type L10nDirectory struct{ model *pagemodel.Model }
 
 // L10nDirectory 暴露实体目录实现；Service 只做装配，不缓存状态。
 // NewL10nDirectory 构造目录实现；组合根与测试都经它，不依赖 Service 装配。
-func NewL10nDirectory(model *pagemodel.Model) *L10nDirectory { return &L10nDirectory{model: model} }
-
-func (s *Service) L10nDirectory() *L10nDirectory { return NewL10nDirectory(s.model) }
+func (s *Service) L10nDirectory() *L10nDirectory { return &L10nDirectory{model: s.model} }
 
 // ListL10nEntities 分页列举可翻译实体。
 func (d *L10nDirectory) ListL10nEntities(ctx context.Context, projectID string, q l10ncontract.EntityQuery) (pagination.Result[l10ncontract.EntitySummary], error) {

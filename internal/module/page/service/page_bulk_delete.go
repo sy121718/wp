@@ -18,9 +18,9 @@ import (
 	pagemodel "go_wp/internal/module/page/model"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder"
-	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/web/bulkids"
 )
 
 // pageBlockedError 是整批删除被拒绝时的事实：主消息只取一句

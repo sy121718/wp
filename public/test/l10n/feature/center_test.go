@@ -8,8 +8,6 @@ import (
 	"gorm.io/gorm"
 
 	l10nservice "go_wp/internal/module/l10n/service"
-	pagemodel "go_wp/internal/module/page/model"
-	pageservice "go_wp/internal/module/page/service"
 	"go_wp/pkg/l10n"
 	"go_wp/public/test/support"
 )
@@ -17,13 +15,12 @@ import (
 // newCenterService 装出翻译中心需要的目录 + Provider（组合根接线的同构最小版）。
 func newCenterService(t *testing.T, db *gorm.DB) *l10nservice.Service {
 	t.Helper()
-	pageModel := pagemodel.NewPageModel(db)
 	registry := l10n.NewRegistry()
-	if err := registry.RegisterProvider(pageservice.NewL10nProvider(pageModel)); err != nil {
+	if err := registry.RegisterProvider(pageL10nProviderForTest(db)); err != nil {
 		t.Fatalf("注册 Provider 失败：%v", err)
 	}
 	dir := l10nservice.NewDirectory()
-	if err := dir.Register(l10n.EntityPage, pageservice.NewL10nDirectory(pageModel)); err != nil {
+	if err := dir.Register(l10n.EntityPage, pageL10nDirectoryForTest(db)); err != nil {
 		t.Fatalf("注册实体目录失败：%v", err)
 	}
 	return l10nservice.New(l10nservice.Deps{DB: db, Registry: registry, Directory: dir})

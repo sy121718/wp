@@ -15,14 +15,9 @@ type L10nProvider struct {
 	model *blockmodel.Model
 }
 
-// NewL10nProvider 显式构造，注册进 pkg/l10n.Registry（AGENTS.md 不变量 9）。
-func NewL10nProvider(model *blockmodel.Model) *L10nProvider {
-	return &L10nProvider{model: model}
-}
-
 // L10nProvider 返回本模块的槽位 Provider，供组合根注册。
 func (s *Service) L10nProvider() *L10nProvider {
-	return NewL10nProvider(s.model)
+	return &L10nProvider{model: s.model}
 }
 
 func (p *L10nProvider) EntityType() string { return l10n.EntityBlock }

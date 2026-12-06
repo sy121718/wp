@@ -10,7 +10,6 @@ import (
 
 	l10nservice "go_wp/internal/module/l10n/service"
 	pagemodel "go_wp/internal/module/page/model"
-	pageservice "go_wp/internal/module/page/service"
 	"go_wp/pkg/l10n"
 	"go_wp/public/test/support"
 )
@@ -18,7 +17,7 @@ import (
 func newPageL10nService(t *testing.T, db *gorm.DB, pageModel *pagemodel.Model) *l10nservice.Service {
 	t.Helper()
 	registry := l10n.NewRegistry()
-	if err := registry.RegisterProvider(pageservice.NewL10nProvider(pageModel)); err != nil {
+	if err := registry.RegisterProvider(pageL10nProviderForTest(db)); err != nil {
 		t.Fatalf("注册 Provider 失败：%v", err)
 	}
 	return l10nservice.New(l10nservice.Deps{DB: db, Registry: registry})
