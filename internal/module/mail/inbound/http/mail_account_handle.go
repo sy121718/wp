@@ -61,7 +61,7 @@ func (h *Handle) MailAccountEditPage(c *web.Ctx) {
 
 // renderMailAccountForm 交付新建 / 编辑页的账号事实。
 func (h *Handle) renderMailAccountForm(c *web.Ctx, edit bool) {
-	data := &maildto.MailAccountFormPageResp{CancelHref: "/admin/mail"}
+	data := &maildto.MailAccountFormPageResp{}
 	if edit {
 		c.SetHeader("Cache-Control", "no-store")
 		query, err := binding.ParseQuery[maildto.MailIDForm](c)

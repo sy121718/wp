@@ -305,7 +305,7 @@ func TestCustomersListTemplateCapabilityMissing(t *testing.T) {
 }
 
 func TestCustomersPageHandlerRendersList(t *testing.T) {
-	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageDeps{
+	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageWiring{
 		Orders:   fakeOrderSummaryReader{},
 		Projects: fakeProjects{items: []projectcontract.ProjectResp{{ID: "p1", Name: "官网"}}},
 	})
@@ -327,7 +327,7 @@ func TestCustomersPageHandlerRendersList(t *testing.T) {
 }
 
 func TestCustomersPageIgnoresForgedNoticeQuery(t *testing.T) {
-	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -349,7 +349,7 @@ func TestCustomersPageIgnoresForgedNoticeQuery(t *testing.T) {
 
 func TestCustomersPageHandlerFiltersAreParsed(t *testing.T) {
 	fake := &fakeCustomerAdmin{list: customerListSample()}
-	h := NewCustomerHandle(fake, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(fake, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -375,7 +375,7 @@ func TestCustomersPageHandlerFiltersAreParsed(t *testing.T) {
 
 func TestCustomersStatusSaveRendersJumpAndKeepsFilters(t *testing.T) {
 	fake := &fakeCustomerAdmin{}
-	h := NewCustomerHandle(fake, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(fake, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	form := url.Values{"customerId": {"42"}, "status": {"0"}}
@@ -403,7 +403,7 @@ func TestCustomersStatusSaveRendersJumpAndKeepsFilters(t *testing.T) {
 
 func TestCustomerStatusSaveFromDetailReturnsToDetail(t *testing.T) {
 	fake := &fakeCustomerAdmin{}
-	h := NewCustomerHandle(fake, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(fake, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	form := url.Values{"customerId": {"42"}, "status": {"1"}}
@@ -426,7 +426,7 @@ func TestCustomerStatusSaveFromDetailReturnsToDetail(t *testing.T) {
 
 func TestCustomerStatusSaveRejectsUnknownTarget(t *testing.T) {
 	fake := &fakeCustomerAdmin{}
-	h := NewCustomerHandle(fake, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(fake, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	form := url.Values{"customerId": {"42"}, "status": {"2"}}
@@ -461,7 +461,7 @@ func TestCustomerUnlockDistinguishesOutcomes(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			h := NewCustomerHandle(&fakeCustomerAdmin{unlockRes: tc.res}, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+			h := NewCustomerHandle(&fakeCustomerAdmin{unlockRes: tc.res}, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 			engine := newCustomerTestEngine(h)
 
 			form := url.Values{"customerId": {"42"}}
@@ -483,7 +483,7 @@ func TestCustomerUnlockDistinguishesOutcomes(t *testing.T) {
 
 func TestCustomersBulkStatusRejectsUnknownTarget(t *testing.T) {
 	fake := &fakeCustomerAdmin{}
-	h := NewCustomerHandle(fake, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(fake, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	form := url.Values{"ids": {"42", "43"}, "status": {"2"}}
@@ -506,7 +506,7 @@ func TestCustomersBulkStatusRejectsUnknownTarget(t *testing.T) {
 
 func TestCustomersBulkNothingSelected(t *testing.T) {
 	fake := &fakeCustomerAdmin{}
-	h := NewCustomerHandle(fake, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(fake, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	form := url.Values{"status": {"0"}}
@@ -529,7 +529,7 @@ func TestCustomersBulkUnlockDistinguishesNoop(t *testing.T) {
 		42: {CustomerID: 42, Unlocked: true},
 		43: {CustomerID: 43},
 	}}
-	h := NewCustomerHandle(fake, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(fake, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	form := url.Values{"ids": {"42", "43"}}
@@ -586,7 +586,7 @@ func TestCustomersCounterTabsAreClickableFilters(t *testing.T) {
 
 func TestCustomersPageHandlerParsesLockedFilter(t *testing.T) {
 	fake := &fakeCustomerAdmin{list: customerListSample()}
-	h := NewCustomerHandle(fake, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(fake, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -599,7 +599,7 @@ func TestCustomersPageHandlerParsesLockedFilter(t *testing.T) {
 
 func TestCustomersBulkStatusKeepsGoingAfterOneFailure(t *testing.T) {
 	fake := &fakeCustomerAdmin{failIDs: map[uint64]bool{7: true}}
-	h := NewCustomerHandle(fake, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(fake, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	form := url.Values{"ids": {"42", "7", "43"}, "status": {"0"}}

@@ -65,8 +65,8 @@ func newTradePageEnv(t *testing.T) *tradePageEnv {
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成空响应。
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	pages := orderhttp.NewHandle(orders, orderhttp.OrderPageDeps{Projects: projects, Dict: nil})
-	returns := orderhttp.NewHandle(orders, orderhttp.OrderPageDeps{Projects: projects, Warehouses: nil, Dict: nil})
+	pages := orderhttp.NewHandle(orders, orderhttp.OrderPagePorts{Projects: projects, Dict: nil})
+	returns := orderhttp.NewHandle(orders, orderhttp.OrderPagePorts{Projects: projects, Warehouses: nil, Dict: nil})
 	engine.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), pages.OrdersPage)
 	engine.GET("/admin/orders/detail", pageview.Slot(orderhttp.OrderDetailPageTemplate, pageview.RenderPage), pages.OrderDetailPage)
 	engine.GET("/admin/returns", pageview.Slot(orderhttp.ReturnListPageTemplate, pageview.RenderPage), returns.ReturnsPage)
@@ -388,7 +388,7 @@ func newOrderCreatePageEnv(t *testing.T) *orderCreatePageEnv {
 	// 生产装配的 order service 带币种字典；页面提交的币种白名单校验依赖它。
 	f.withCurrencyDict()
 	dict := sysconfigservice.NewService(f.db, nil)
-	page := orderhttp.NewHandle(f.orders, orderhttp.OrderPageDeps{Projects: projects, Catalog: f.products, Dict: dict})
+	page := orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: projects, Catalog: f.products, Dict: dict})
 	engine.GET("/admin/orders/new", pageview.Slot(orderhttp.OrderNewPageTemplate, pageview.RenderPage), page.OrderCreatePage)
 	engine.Group("").Fragment().POST("/admin/orders/create", page.OrderCreateSubmit)
 	return &orderCreatePageEnv{engine: engine, fixture: f, project: f.projectID}

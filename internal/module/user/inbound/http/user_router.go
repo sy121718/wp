@@ -283,7 +283,7 @@ func setupCustomerPages(pages *web.Router,
 		return
 	}
 
-	h := NewCustomerHandle(users, CustomerPageDeps{
+	h := NewCustomerHandle(users, CustomerPageWiring{
 		Orders: orders, Projects: projects,
 		Ports: CustomerPagePorts{
 			Membership: membership, Growth: growth, Segments: segments,

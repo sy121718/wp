@@ -102,7 +102,7 @@ func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID in
 		c.Next()
 	})
 
-	pageHandle := NewHandle(nil, AIPageDeps{Sessions: svc})
+	pageHandle := NewHandle(nil, AIPagePorts{Sessions: svc})
 	router.Group("").Page().GET("/admin/ai/audit", pageHandle.AuditPage)
 	router.Group("").Page().GET("/admin/my/ai-audit", pageHandle.MyAuditPage)
 

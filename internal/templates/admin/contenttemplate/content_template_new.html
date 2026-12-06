@@ -3,18 +3,19 @@
 {{block pageTitle()}}{{t("tplNewTitle", "新建内容模板")}}{{end}}
 {{block topbarTitle()}}{{t("tplHeading", "内容模板")}}{{end}}
 {{block body()}}
+{{cancel := route("admin.contenttemplate.contentTemplates", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">{{include "../partials/page_title.html" map("title", t("tplNewTitle", "新建内容模板"))}}</div>
-        <div class="page-actions"><a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{t("tplBackToList", "返回列表")}}</a></div>
+        <div class="page-actions"><a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{t("tplBackToList", "返回列表")}}</a></div>
     </header>
 
     <section class="card card-body">
         <form id="ct-template-create-form" data-write
               hx-post="/admin/content-templates/create" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-              data-write-next="{{.CancelHref}}" class="form-stack">
+              data-write-next="{{ cancel }}" class="form-stack">
             <div data-write-result role="status"></div>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="project" value="{{.SelectedProject}}">
@@ -63,7 +64,7 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{include "../partials/form_actions.html" map(
                 "form", "ct-template-create-form",
-                "cancelHref", .CancelHref,
+                "cancelHref", cancel,
                 "cancelLabel", t("uiActCancel", "取消"),
                 "saveLabel", t("tplNewBtn", "新建模板"),
                 "allowed", true)}}

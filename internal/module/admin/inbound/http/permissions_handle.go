@@ -139,7 +139,7 @@ func (h *Handle) PermissionsPage(c *web.Ctx) {
 
 // PermissionsNewPage 渲染权限点新建页：单实体表单，不读列表。
 func (h *Handle) PermissionsNewPage(c *web.Ctx) {
-	view.RenderPage(c, PermissionFormPageTemplate, &admindto.PermFormPageResp{CancelHref: "/admin/permissions"})
+	view.RenderPage(c, PermissionFormPageTemplate, &admindto.PermFormPageResp{})
 }
 
 // PermissionsEditPage 渲染权限点编辑页：权限事实由 service 读取。
@@ -159,8 +159,7 @@ func (h *Handle) PermissionsEditPage(c *web.Ctx) {
 		return
 	}
 	view.RenderPage(c, PermissionFormPageTemplate, &admindto.PermFormPageResp{
-		Perm:       row,
-		CancelHref: "/admin/permissions",
+		Perm: row,
 	})
 }
 

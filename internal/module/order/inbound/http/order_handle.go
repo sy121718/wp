@@ -49,8 +49,8 @@ type Handle struct {
 	settings       orderEPageService
 }
 
-// OrderPageDeps 是订单后台页面所需的读口；只在装配页面路由时传。
-type OrderPageDeps struct {
+// OrderPagePorts 是订单后台页面所需的读口；只在装配页面路由时传。
+type OrderPagePorts struct {
 	Projects       projectcontract.ProjectLister
 	CouponProjects CouponProjectPort
 	Catalog        productcontract.ProductService
@@ -63,7 +63,7 @@ type OrderPageDeps struct {
 }
 
 // NewHandle 构造订单后台 API 控制器。
-func NewHandle(svc ordercontract.OrderService, pages ...OrderPageDeps) *Handle {
+func NewHandle(svc ordercontract.OrderService, pages ...OrderPagePorts) *Handle {
 	h := &Handle{svc: svc}
 	if len(pages) > 0 {
 		d := pages[0]

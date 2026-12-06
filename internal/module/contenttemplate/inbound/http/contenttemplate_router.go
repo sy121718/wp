@@ -44,7 +44,7 @@ func setupContentTemplatePages(adminPages *web.Router,
 	if adminPages == nil {
 		return
 	}
-	pageHandle := NewHandle(templates, ContentTemplatePageDeps{Projects: projects,
+	pageHandle := NewHandle(templates, ContentTemplatePagePorts{Projects: projects,
 		Products: products, Contents: contents, Assignments: store, Assignables: assignables})
 	writeHandle := NewHandle(templates)
 

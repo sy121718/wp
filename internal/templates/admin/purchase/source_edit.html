@@ -3,6 +3,7 @@
 {{block pageTitle()}}{{ .Row.Name }}{{end}}
 {{block topbarTitle()}}{{ t("srcTitle", "货源管理") }}{{end}}
 {{block body()}}
+{{cancel := route("admin.purchase.sources", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{s := .Row}}
@@ -20,7 +21,7 @@
     <section class="card card-body">
         <form data-write id="source-edit-form" method="post" class="form-stack"
               hx-target="find [data-write-result]" hx-post="/admin/inventory/sources/update?{{ .ListQuery }}"
-              hx-swap="innerHTML" data-write-next="{{.CancelHref}}" hx-sync="this:drop"
+              hx-swap="innerHTML" data-write-next="{{ cancel }}" hx-sync="this:drop"
               hx-disable="findAll button:not(:disabled)">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -91,7 +92,7 @@
             </div>
             {{include "../partials/form_actions.html" map(
                 "form", "source-edit-form",
-                "cancelHref", .CancelHref,
+                "cancelHref", cancel,
                 "cancelLabel", t("uiActionCancel", "取消"),
                 "saveLabel", t("srcListSave", "保存货源"),
                 "allowed", isset(.Buttons["inventory.source_update"]))}}

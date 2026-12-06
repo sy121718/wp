@@ -747,7 +747,7 @@ func newSourcePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 		})
 
 	})
-	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePageDeps{Projects: f.projects})
+	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePagePorts{Projects: f.projects})
 	engine.GET("/admin/inventory/sources", pageview.Slot(purchasehttp.SourcesPageTemplate, pageview.RenderPage), handle.SourcesPage)
 	engine.GET("/admin/inventory/sources/new", pageview.Slot(purchasehttp.SourceNewPageTemplate, pageview.RenderPage), handle.SourceNewPage)
 	engine.GET("/admin/inventory/sources/edit", pageview.Slot(purchasehttp.SourceEditPageTemplate, pageview.RenderPage), handle.SourceEditPage)

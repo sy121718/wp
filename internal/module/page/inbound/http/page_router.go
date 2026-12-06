@@ -162,8 +162,8 @@ func RegisterPageFanout(svc *pageservice.Service, fanout *publish.Fanout) {
 	fanout.SetRebuilder(publish.SourceTypePage, rebuilder)
 }
 
-// PageDeps 是 page 模块构造与晚接所需的全部依赖。
-type PageDeps struct {
+// PagePorts 是 page 模块构造与晚接所需的全部依赖。
+type PagePorts struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
 
@@ -190,7 +190,7 @@ type PageModule struct {
 }
 
 // NewPageModule 构造 page 服务；前向依赖在这里一次接齐。
-func NewPageModule(d PageDeps) *PageModule {
+func NewPageModule(d PagePorts) *PageModule {
 	svc := pageservice.NewService(d.Platform.DB, d.Artifacts, d.Publications, d.Projects, d.Blocks,
 		d.Collections, d.Navigation, d.Media)
 	svc.Link(d.PageLinkDeps)

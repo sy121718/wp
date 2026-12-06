@@ -3,6 +3,7 @@
 {{block pageTitle()}}{{ t("srcNewTitle", "新建货源") }}{{end}}
 {{block topbarTitle()}}{{ t("srcTitle", "货源管理") }}{{end}}
 {{block body()}}
+{{cancel := route("admin.purchase.sources", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 <div class="stack source-page">
@@ -15,7 +16,7 @@
     <section class="card card-body">
         <form data-write id="source-new-form" method="post" class="form-stack"
               hx-target="find [data-write-result]" hx-post="/admin/inventory/sources/create?{{ .ListQuery }}"
-              hx-swap="innerHTML" data-write-next="{{.CancelHref}}" hx-sync="this:drop"
+              hx-swap="innerHTML" data-write-next="{{ cancel }}" hx-sync="this:drop"
               hx-disable="findAll button:not(:disabled)">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -77,7 +78,7 @@
             </div>
             {{include "../partials/form_actions.html" map(
                 "form", "source-new-form",
-                "cancelHref", .CancelHref,
+                "cancelHref", cancel,
                 "cancelLabel", t("uiActionCancel", "取消"),
                 "saveLabel", t("srcNewSubmit", "新建货源"),
                 "allowed", isset(.Buttons["inventory.source_create"]))}}

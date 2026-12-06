@@ -58,7 +58,7 @@ func TestCustomerBulkWritesReturnHTMLFragments(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := NewCustomerHandle(tc.fake, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+			h := NewCustomerHandle(tc.fake, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 			engine := newCustomerTestEngine(h)
 			req := httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader(tc.form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

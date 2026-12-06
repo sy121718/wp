@@ -5,8 +5,6 @@ import "go_wp/pkg/pagination"
 // AdministratorFormPageResp 是管理员新建 / 编辑整页的渲染数据：编辑页带账号事实，新建页为空。
 type AdministratorFormPageResp struct {
 	Account *AdminDetailResp
-
-	CancelHref string
 }
 
 // AdministratorRolesDrawerView 是管理员角色分配抽屉的数据。

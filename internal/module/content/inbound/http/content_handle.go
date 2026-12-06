@@ -32,8 +32,8 @@ type Handle struct {
 	l10n             l10ncontract.EditReader
 }
 
-// ArticlePageDeps 是文章后台页面所需的读口；只在装配页面路由时传。
-type ArticlePageDeps struct {
+// ArticlePagePorts 是文章后台页面所需的读口；只在装配页面路由时传。
+type ArticlePagePorts struct {
 	Projects         ArticleProjectPort
 	Templates        contenttemplatecontract.ContentTemplateService
 	PublishInstances articlePublishPort
@@ -44,7 +44,7 @@ type ArticlePageDeps struct {
 
 // NewHandle 构造内容 Handle：集合 schema 提供方是构造型依赖（collections 接口要用它出选项）。
 func NewHandle(svc contentcontract.ContentService, collections core.CollectionSchemaProvider,
-	pages ...ArticlePageDeps) *Handle {
+	pages ...ArticlePagePorts) *Handle {
 	h := &Handle{svc: svc, collections: collections}
 	if len(pages) > 0 {
 		d := pages[0]

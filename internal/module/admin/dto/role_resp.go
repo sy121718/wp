@@ -27,8 +27,7 @@ type RoleDetailResp struct {
 
 // RoleFormPageResp 是角色新建 / 编辑页的数据：Role 为 nil 表示新建。
 type RoleFormPageResp struct {
-	Role       *RoleDetailResp
-	CancelHref string
+	Role *RoleDetailResp
 }
 
 type RoleMenuListResp struct {

@@ -187,7 +187,7 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 	if len(catalog) > 0 {
 		products = catalog[0]
 	}
-	h := NewHandle(inv, InventoryPageDeps{Projects: projects, Products: products})
+	h := NewHandle(inv, InventoryPagePorts{Projects: projects, Products: products})
 	router.GET("/admin/inventory", h.InventoryPage)
 	router.GET("/admin/inventory/movements", h.InventoryMovementsPage)
 	router.GET("/admin/inventory/warehouses", h.InventoryWarehousesPage)

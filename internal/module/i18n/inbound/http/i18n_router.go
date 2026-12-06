@@ -43,7 +43,7 @@ func setupRoutes(p *platform.Platform, h *Handle) {
 	if p.AdminPages == nil {
 		return
 	}
-	p.AdminPages.GET("/i18n", mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage)
+	p.AdminPages.GET("/i18n", mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage).Name("admin.i18n.index")
 	p.AdminPages.GET("/i18n/new",
 		mw.PageAuthzAs("/api/i18n/save", "POST"),
 		h.I18nEntryNewPage)

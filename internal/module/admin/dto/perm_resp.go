@@ -36,8 +36,7 @@ type PermDetailResp struct {
 
 // PermFormPageResp 是权限点新建 / 编辑页的数据：Perm 为 nil 表示新建。
 type PermFormPageResp struct {
-	Perm       *PermDetailResp
-	CancelHref string
+	Perm *PermDetailResp
 }
 
 type PermOptionItem struct {

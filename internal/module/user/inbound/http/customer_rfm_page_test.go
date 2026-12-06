@@ -68,7 +68,7 @@ func rfmSample() *orderdto.CustomerRfmResp {
 
 func TestCustomerRfmPageRendersRows(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
-	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageDeps{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: rfm}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: rfm}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
@@ -102,7 +102,7 @@ func TestCustomerRfmPageEmptySegmentKeepsTableShape(t *testing.T) {
 		Items: []orderdto.CustomerRfmItem{},
 	}
 	rfm := &fakeRfmReader{res: empty}
-	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageDeps{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: rfm}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: rfm}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
@@ -126,7 +126,7 @@ func TestCustomerRfmPageEmptySegmentKeepsTableShape(t *testing.T) {
 
 func TestCustomerRfmPageTabURLsKeepRange(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
-	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageDeps{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: rfm}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: rfm}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
@@ -152,7 +152,7 @@ func TestCustomerRfmPageTabURLsKeepRange(t *testing.T) {
 
 func TestCustomerRfmPagePassesSegmentAndWindow(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
-	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageDeps{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: rfm}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: rfm}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
@@ -177,7 +177,7 @@ func TestCustomerRfmPagePassesSegmentAndWindow(t *testing.T) {
 
 func TestCustomerRfmPageUnknownSegmentFallsBack(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
-	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageDeps{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: rfm}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: rfm}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
@@ -192,7 +192,7 @@ func TestCustomerRfmPageUnknownSegmentFallsBack(t *testing.T) {
 }
 
 func TestCustomerRfmPageWithoutPortShowsNotice(t *testing.T) {
-	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageDeps{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
@@ -216,7 +216,7 @@ func TestCustomerRfmPageWithoutPortShowsNotice(t *testing.T) {
 
 func TestCustomerRfmPageWithoutProjectsShowsEmpty(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
-	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageDeps{Orders: nil, Projects: fakeProjects{}, Ports: CustomerPagePorts{Rfm: rfm}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{}, Ports: CustomerPagePorts{Rfm: rfm}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 

@@ -187,7 +187,7 @@ func (h *Handle) RolesPage(c *web.Ctx) {
 
 // RolesNewPage 渲染角色新建页：单实体表单，不读列表。
 func (h *Handle) RolesNewPage(c *web.Ctx) {
-	view.RenderPage(c, RoleFormPageTemplate, &admindto.RoleFormPageResp{CancelHref: "/admin/roles"})
+	view.RenderPage(c, RoleFormPageTemplate, &admindto.RoleFormPageResp{})
 }
 
 // RolesEditPage 渲染角色编辑页：角色事实由 service 读取。
@@ -207,8 +207,7 @@ func (h *Handle) RolesEditPage(c *web.Ctx) {
 		return
 	}
 	view.RenderPage(c, RoleFormPageTemplate, &admindto.RoleFormPageResp{
-		Role:       role,
-		CancelHref: "/admin/roles",
+		Role: role,
 	})
 }
 

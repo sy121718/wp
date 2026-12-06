@@ -64,7 +64,7 @@ func newCustomerE2EEnv(t *testing.T) *customerE2EEnv {
 	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	page := userhttp.NewCustomerHandle(users, userhttp.CustomerPageDeps{Orders: orders, Projects: projects, Ports: userhttp.CustomerPagePorts{}})
+	page := userhttp.NewCustomerHandle(users, userhttp.CustomerPageWiring{Orders: orders, Projects: projects, Ports: userhttp.CustomerPagePorts{}})
 	engine.GET("/admin/customers", pageview.Slot(userhttp.CustomersListPageTemplate, pageview.RenderPage), page.CustomersPage)
 	engine.GET("/admin/customers/detail", pageview.Slot(userhttp.CustomerDetailPageTemplate, pageview.RenderPage), page.CustomerDetailPage)
 	engine.Group("").Fragment().POST("/api/customer/status", userhttp.NewCustomerHandle(users).SetCustomerStatus)

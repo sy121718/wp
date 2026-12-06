@@ -4,6 +4,7 @@
 {{block pageTitle()}}{{ t("admEditTitle", "编辑管理员：") }}{{if .Account}}{{.Account.Username}}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
 {{block body()}}
+{{cancel := route("admin.system.administrators")}}
 {{csrf := .["csrf_token"]}}
 {{a := .Account}}
 <div class="stack">
@@ -12,14 +13,14 @@
             {{include "../partials/page_title.html" map("title", sprintf("%s%s", t("admEditTitle", "编辑管理员："), a.Username))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 
     <section class="card card-body">
         <form data-write id="admin-edit-form" hx-post="/admin/administrators/update"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-next="{{.CancelHref}}">
+              hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -44,7 +45,7 @@
             </div>
             {{include "../partials/form_actions.html" map(
                 "form", "admin-edit-form",
-                "cancelHref", .CancelHref,
+                "cancelHref", cancel,
                 "cancelLabel", t("uiActionCancel", "取消"),
                 "saveLabel", t("admActionSave", "保存修改"),
                 "allowed", isset(.Buttons["admin.edit"]))}}

@@ -13,7 +13,6 @@ import (
 type I18nFormPageView struct {
 	Entry       *i18n.Entry
 	LangOptions []sysconfigcontract.DictOption
-	CancelHref  string
 }
 
 // I18nListView 是词条管理页的渲染数据。

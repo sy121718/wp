@@ -182,7 +182,6 @@ func (h *Handle) MembershipTierNewPage(c *web.Ctx) {
 		SelectedProject:       selected,
 		KindFreeShippingValue: membershipenums.KindFreeShipping,
 		KindDiscountValue:     membershipenums.KindDiscount,
-		CancelHref:            "/admin/membership?project=" + selected,
 	})
 }
 

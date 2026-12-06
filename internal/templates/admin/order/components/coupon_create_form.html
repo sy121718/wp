@@ -13,7 +13,7 @@
             <form class="form-stack" data-write
                   hx-post="/api/order/coupon/create" hx-target="find [data-write-result]" hx-swap="innerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                  data-write-next="{{.CancelHref}}">
+                  data-write-next="{{ cancel }}">
                 <input type="hidden" name="projectId" value="{{.SelectedProject}}">
                 {* 结果区：失败写在这儿（表单内容原样保留），成功后按表单声明的 data-write-next 整页回列表。 *}
                 <div data-write-result role="status"></div>
@@ -64,7 +64,7 @@
                 <input type="text" class="form-input" name="remark" placeholder="{{t("cpnPhRemark", "备注（活动说明 / 内部口径）")}}"
                        autocomplete="off" maxlength="255">
                 <div class="action-row">
-                    <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">{{t("uiActionCancel", "取消")}}</a>
+                    <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">{{t("uiActionCancel", "取消")}}</a>
                     {* 无 JS 时写动作不可用，按钮是 hidden（有 JS 时由 json_write.js 的 [data-requires-js] 放出来）。 *}
                     <button type="submit" class="btn btn-primary" data-requires-js hidden>{{t("cpnCreateSubmit", "新建优惠码")}}</button>
                 </div>

@@ -145,7 +145,7 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	if adminPages == nil {
 		return
 	}
-	h := NewHandle(svc, AIPageDeps{
+	h := NewHandle(svc, AIPagePorts{
 		Sessions: sessionSvc, SessionPort: sessionSvc, Providers: svc,
 		Tokens: tokenSvc, Registry: toolRegistry, Config: aiConfig, PermDir: dir,
 	})

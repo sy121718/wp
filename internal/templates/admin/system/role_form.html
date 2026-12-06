@@ -4,6 +4,7 @@
 {{block pageTitle()}}{{if .Role}}{{ t("roleEditTitle", "编辑角色：") }}{{.Role.RoleName}}{{else}}{{ t("roleActCreate", "新建角色") }}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("MsgRolesTitle", "角色管理") }}{{end}}
 {{block body()}}
+{{cancel := route("admin.system.roles")}}
 {{csrf := .["csrf_token"]}}
 {{r := .Role}}
 {{formTitle := t("roleActCreate", "新建角色")}}
@@ -14,7 +15,7 @@
             {{include "../partials/page_title.html" map("title", formTitle)}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 
@@ -22,7 +23,7 @@
         <form data-write id="role-form"
               hx-post="{{if .Role}}/admin/roles/update{{else}}/admin/roles/create{{end}}"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-next="{{.CancelHref}}">
+              hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -58,7 +59,7 @@
             </div>
             {{include "../partials/form_actions.html" map(
                 "form", "role-form",
-                "cancelHref", .CancelHref,
+                "cancelHref", cancel,
                 "cancelLabel", t("uiActionCancel", "取消"),
                 "saveLabel", .Role ? t("roleActionSave", "保存修改") : t("roleCreateSend", "创建角色"),
                 "allowed", true)}}

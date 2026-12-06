@@ -25,7 +25,7 @@ var _ membershipcontract.Reader = (*stubCustomerMembership)(nil)
 
 func detailBodyWithMembership(t *testing.T, reader membershipcontract.Reader) (int, string) {
 	t.Helper()
-	h := NewCustomerHandle(&fakeCustomerAdmin{detail: customerSample()}, CustomerPageDeps{Orders: fakeOrderSummaryReader{res: detailSummary()}, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Membership: reader}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{detail: customerSample()}, CustomerPageWiring{Orders: fakeOrderSummaryReader{res: detailSummary()}, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Membership: reader}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -101,7 +101,7 @@ func TestCustomerDetailMembershipFailureShowsDeclaredText(t *testing.T) {
 
 func TestCustomerDetailMembershipWithoutProjectIsVisible(t *testing.T) {
 
-	h := NewCustomerHandle(&fakeCustomerAdmin{detail: customerSample()}, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{Membership: &stubCustomerMembership{res: &membershipcontract.Membership{TierName: "黄金会员"}}}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{detail: customerSample()}, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{Membership: &stubCustomerMembership{res: &membershipcontract.Membership{TierName: "黄金会员"}}}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()

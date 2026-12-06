@@ -37,7 +37,7 @@ func newExternalSKUEditEngine(t *testing.T) (*web.Router, *invFixture) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"inventory:stock_change": true})
 		c.Set(adminctx.ButtonsKey, map[string]bool{"inventory.stock_change": true})
 	})
-	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPageDeps{Projects: f.projects, Products: f.products})
+	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
 	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), handle.InventoryPage)
 	engine.GET("/admin/inventory/stock", pageview.Slot(inventoryhttp.InventoryStockDetailPageTemplate, pageview.RenderPage), handle.InventoryStockDetailPage)
 	engine.Group("").Fragment().POST("/admin/inventory/external-sku", handle.InventoryExternalSKUUpdate)
@@ -266,7 +266,7 @@ func TestExternalSKUEditUnauthorizedBlocked(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = pkgcasbin.Close() })
 
-	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPageDeps{Projects: f.projects, Products: f.products})
+	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
 	newEngine := func(userID any) *web.Router {
 		e := web.New(nil)
 		e.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))

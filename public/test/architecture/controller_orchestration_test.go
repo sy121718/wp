@@ -15,7 +15,7 @@ import (
 const controllerStatementBudget = 6
 
 var pendingControllerStatements = map[string]struct{ offenders, max int }{
-	"internal/module/purchase/inbound/http/sources_handle.go":        {offenders: 2, max: 10},
+	"internal/module/purchase/inbound/http/sources_handle.go":        {offenders: 2, max: 9},
 	"internal/module/admin/inbound/http/administrators_handle.go":    {offenders: 1, max: 8},
 	"internal/module/admin/inbound/http/auth_handle.go":              {offenders: 4, max: 14},
 	"internal/module/admin/inbound/http/datarules_handle.go":         {offenders: 2, max: 10},

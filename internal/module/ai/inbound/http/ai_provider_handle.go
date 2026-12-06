@@ -33,8 +33,8 @@ type Handle struct {
 	dir         aicontract.PermDirectory
 }
 
-// AIPageDeps 是 AI 后台页面所需的端口；只在装配页面路由时传。
-type AIPageDeps struct {
+// AIPagePorts 是 AI 后台页面所需的端口；只在装配页面路由时传。
+type AIPagePorts struct {
 	Sessions    *aiservice.SessionService
 	SessionPort sessionServicePort
 	Providers   providerLister
@@ -45,7 +45,7 @@ type AIPageDeps struct {
 }
 
 // NewHandle 构造 AI 控制器。
-func NewHandle(svc aicontract.AIService, pages ...AIPageDeps) *Handle {
+func NewHandle(svc aicontract.AIService, pages ...AIPagePorts) *Handle {
 	// svc 为 nil 时页面读口仍可用：会话页只依赖 sessionPort/providers。
 	h := &Handle{svc: svc}
 	if len(pages) > 0 {

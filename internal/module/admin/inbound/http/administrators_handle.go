@@ -209,9 +209,7 @@ func (h *Handle) AdministratorsPage(c *web.Ctx) {
 
 // AdministratorsNewPage 渲染管理员新建页：单实体表单，不读列表。
 func (h *Handle) AdministratorsNewPage(c *web.Ctx) {
-	view.RenderPage(c, AdministratorNewPageTemplate, &admindto.AdministratorFormPageResp{
-		CancelHref: "/admin/administrators",
-	})
+	view.RenderPage(c, AdministratorNewPageTemplate, &admindto.AdministratorFormPageResp{})
 }
 
 // AdministratorsEditPage 渲染管理员编辑页：账号事实由 service 读取。
@@ -227,8 +225,7 @@ func (h *Handle) AdministratorsEditPage(c *web.Ctx) {
 		return
 	}
 	view.RenderPage(c, AdministratorEditPageTemplate, &admindto.AdministratorFormPageResp{
-		Account:    account,
-		CancelHref: "/admin/administrators",
+		Account: account,
 	})
 }
 

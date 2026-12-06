@@ -54,7 +54,7 @@ func (h *Handle) campaignFormView(c *web.Ctx) (*maildto.MailCampaignFormPageResp
 	}
 	segments, _ := h.svc.ListSegments(ctx, "")
 	return &maildto.MailCampaignFormPageResp{
-		Accounts: accounts, Templates: templates, Segments: segments, CancelHref: mailCampaignsPath,
+		Accounts: accounts, Templates: templates, Segments: segments,
 	}, nil
 }
 

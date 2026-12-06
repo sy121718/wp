@@ -164,7 +164,7 @@ func TestCustomerOverviewPageDataCarriesGrowth(t *testing.T) {
 
 func TestCustomerOverviewPageAsksForSelectedProject(t *testing.T) {
 	growth := &fakeGrowthReader{res: &orderdto.CustomerGrowthResp{OrderingCustomers: 1}}
-	h := NewCustomerHandle(nil, CustomerPageDeps{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Growth: growth}})
+	h := NewCustomerHandle(nil, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Growth: growth}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -184,7 +184,7 @@ func TestCustomerOverviewPageAsksForSelectedProject(t *testing.T) {
 }
 
 func TestCustomerOverviewPageWithoutPortShowsNotice(t *testing.T) {
-	h := NewCustomerHandle(nil, CustomerPageDeps{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(nil, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -206,7 +206,7 @@ func TestCustomerOverviewPageRendersGrowth(t *testing.T) {
 		OrderingCustomers: 8, NewCustomers: 3, ReturningCustomers: 5,
 		Repurchasers: 4, NewRepurchasers: 1, RepurchaseRateLabel: "50.0%",
 	}}
-	h := NewCustomerHandle(nil, CustomerPageDeps{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Growth: growth}})
+	h := NewCustomerHandle(nil, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Growth: growth}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()

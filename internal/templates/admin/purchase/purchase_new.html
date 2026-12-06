@@ -3,6 +3,7 @@
 {{block pageTitle()}}{{ t("purCreateTitle", "新建采购单") }}{{end}}
 {{block topbarTitle()}}{{ t("purTitle", "采购入库") }}{{end}}
 {{block body()}}
+{{cancel := route("admin.purchase.purchases", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 <div class="stack purchase-page">
@@ -16,7 +17,7 @@
         <form data-write id="purchase-new-form" method="post"
               hx-post="/admin/inventory/purchases/create?{{ .ListQuery }}"
               hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-next="{{.CancelHref}}">
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -92,7 +93,7 @@
 
             {{include "../partials/form_actions.html" map(
                 "form", "purchase-new-form",
-                "cancelHref", .CancelHref,
+                "cancelHref", cancel,
                 "cancelLabel", t("uiActionCancel", "取消"),
                 "saveLabel", t("purCreateSubmit", "新建采购单"),
                 "allowed", isset(.Buttons["inventory.purchase_create"]))}}

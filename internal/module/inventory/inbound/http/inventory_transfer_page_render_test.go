@@ -66,7 +66,7 @@ func warehouseRowLister(_ *web.Ctx, projectID string) ([]inventorydto.WarehouseR
 func newTransferPageRenderRouter(t *testing.T, stub *transferPageRenderStub) *web.Router {
 	t.Helper()
 	router := newInventoryPageTestRouter(t, stub, &inventoryPageRenderProjects{})
-	handle := NewHandle(nil, InventoryPageDeps{Projects: &inventoryPageRenderProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
+	handle := NewHandle(nil, InventoryPagePorts{Projects: &inventoryPageRenderProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
 	router.GET("/admin/inventory/transfers",
 		handle.InventoryTransfersPage)
 	return router
@@ -123,7 +123,7 @@ func TestTransfersPageApproveLinksToActionPage(t *testing.T) {
 func TestTransferActionPageRendersWarehouses(t *testing.T) {
 	stub := &transferPageRenderStub{total: 1}
 	router := newTransferPageRenderRouter(t, stub)
-	handle := NewHandle(nil, InventoryPageDeps{Projects: &inventoryPageRenderProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
+	handle := NewHandle(nil, InventoryPagePorts{Projects: &inventoryPageRenderProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
 	router.GET("/admin/inventory/transfers/action/:action", handle.InventoryTransferActionPage)
 
 	rec := httptest.NewRecorder()

@@ -278,7 +278,6 @@ func (h *Handle) renderCarrierFormPage(c *web.Ctx, edit bool) {
 	data := &orderdto.CarrierFormPageResp{
 		Projects:        projects,
 		SelectedProject: selected,
-		CancelHref:      orderCarriersPath + "?project=" + selected,
 	}
 	if edit {
 		list, lerr := h.svc.ListCarriers(c.Request().Context(), &orderdto.ListCarrierReq{

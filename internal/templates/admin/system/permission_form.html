@@ -3,6 +3,7 @@
 {{block pageTitle()}}{{if .Perm}}{{ t("permEditTitle", "编辑权限点：") }}{{.Perm.PermissionName}}{{else}}{{ t("permActCreate", "新建权限点") }}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
 {{block body()}}
+{{cancel := route("admin.system.permissions")}}
 {{csrf := .["csrf_token"]}}
 {{p := .Perm}}
 {{formTitle := t("permActCreate", "新建权限点")}}
@@ -13,7 +14,7 @@
             {{include "../partials/page_title.html" map("title", formTitle)}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 
@@ -21,7 +22,7 @@
         <form data-write id="permission-form"
               hx-post="{{if .Perm}}/admin/permissions/update{{else}}/admin/permissions/create{{end}}"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-next="{{.CancelHref}}">
+              hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -64,7 +65,7 @@
             </div>
             {{include "../partials/form_actions.html" map(
                 "form", "permission-form",
-                "cancelHref", .CancelHref,
+                "cancelHref", cancel,
                 "cancelLabel", t("uiActionCancel", "取消"),
                 "saveLabel", .Perm ? t("permActionSave", "保存修改") : t("permCreateSend", "创建权限点"),
                 "allowed", true)}}

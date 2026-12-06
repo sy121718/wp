@@ -79,7 +79,6 @@ func (h *Handle) sourceFormPage(c *web.Ctx, edit bool) *purchasedto.SourceFormPa
 		RelatedOptions:  sourceRelatedOptions(),
 		StatusOptions:   sourceStatusOptions(),
 		ListQuery:       binding.ListQuery(c, purchaseSourceBackKeys...),
-		CancelHref:      sourcesPath + "?project=" + selected,
 	}
 	return d
 }
@@ -114,7 +113,6 @@ func (h *Handle) SourceEditPage(c *web.Ctx) {
 	d.Row = sourceRow(src)
 	d.HasRow = true
 	d.SelectedProject = src.ProjectID
-	d.CancelHref = sourcesPath + "?project=" + d.SelectedProject
 	pageview.RenderPage(c, SourceEditPageTemplate, d)
 }
 

@@ -153,7 +153,7 @@ func (s ctFailingTemplates) List(context.Context, *contenttemplatedto.ListReq) (
 }
 
 func TestContentTemplatesPageMainListFailureReturnsJSON(t *testing.T) {
-	handle := NewHandle(ctFailingTemplates{}, ContentTemplatePageDeps{Projects: ctOKProjects{}, Products: nil, Contents: nil})
+	handle := NewHandle(ctFailingTemplates{}, ContentTemplatePagePorts{Projects: ctOKProjects{}, Products: nil, Contents: nil})
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -223,7 +223,7 @@ func renderContentTemplatesPageWithDeps(t *testing.T, templatesSvc contenttempla
 
 	t.Cleanup(func() { _ = logger.Close() })
 
-	handle := NewHandle(templatesSvc, ContentTemplatePageDeps{Projects: projects, Products: products, Contents: contents})
+	handle := NewHandle(templatesSvc, ContentTemplatePagePorts{Projects: projects, Products: products, Contents: contents})
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

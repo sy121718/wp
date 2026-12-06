@@ -196,7 +196,6 @@ func (h *Handle) CouponNewPage(c *web.Ctx) {
 	}
 	pageview.RenderPage(c, CouponFormPageTemplate, &orderdto.CouponFormPageResp{
 		SelectedProject: projectID,
-		CancelHref:      couponCancelHref(projectID, query.Status, query.Keyword),
 	})
 }
 
@@ -241,7 +240,6 @@ func (h *Handle) CouponEditPage(c *web.Ctx) {
 		Coupon:          cp,
 		HasCoupon:       true,
 		SelectedProject: projectID,
-		CancelHref:      couponCancelHref(projectID, query.Status, query.Keyword),
 	})
 }
 
@@ -256,10 +254,6 @@ func (h *Handle) couponFormProjectOK(c *web.Ctx, projectID string) bool {
 		return false
 	}
 	return true
-}
-
-func couponCancelHref(projectID, status, keyword string) string {
-	return "/admin/coupons?" + couponListQuery(projectID, orderdto.CouponPageFilter{Status: status, Keyword: keyword}, 0, 0)
 }
 
 func couponListQuery(projectID string, filter orderdto.CouponPageFilter, page, limit int) string {

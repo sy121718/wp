@@ -41,15 +41,15 @@ type CustomerHandle struct {
 	membershipTiers membershipcontract.TierAdminPort
 }
 
-// CustomerPageDeps 是客户页所需端口；只在装配页面路由时传。
-type CustomerPageDeps struct {
+// CustomerPagePorts 是客户页所需端口；只在装配页面路由时传。
+type CustomerPageWiring struct {
 	Orders   ordercontract.CustomerOrderSummaryReader
 	Projects projectcontract.ProjectLister
 	Ports    CustomerPagePorts
 }
 
 // NewCustomerHandle 构造客户控制器。
-func NewCustomerHandle(svc usercontract.CustomerAdminPort, pages ...CustomerPageDeps) *CustomerHandle {
+func NewCustomerHandle(svc usercontract.CustomerAdminPort, pages ...CustomerPageWiring) *CustomerHandle {
 	h := &CustomerHandle{svc: svc}
 	if len(pages) > 0 {
 		d := pages[0]

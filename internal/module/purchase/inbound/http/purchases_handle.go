@@ -137,7 +137,6 @@ func (h *Handle) PurchaseNewPage(c *web.Ctx) {
 		VariantOptions:  h.variantOptions(c.Request().Context(), selected),
 		DraftLines:      purchasedto.PrefillDraftLines(strings.TrimSpace(q.SKUCode), strings.TrimSpace(q.Qty)),
 		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
-		CancelHref:      purchasesPath + "?project=" + selected,
 	}
 	pageview.RenderPage(c, PurchaseNewPageTemplate, d)
 }
@@ -202,7 +201,6 @@ func (h *Handle) PurchaseProductionPage(c *web.Ctx) {
 		VariantOptions:  h.variantOptions(c.Request().Context(), selected),
 		RequestID:       uuid.NewString(),
 		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
-		CancelHref:      purchasesPath + "?project=" + selected,
 	})
 }
 

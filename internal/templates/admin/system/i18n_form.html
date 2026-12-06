@@ -3,6 +3,7 @@
 {{block pageTitle()}}{{if .Entry}}{{ t("lngActionEdit", "编辑") }} {{.Entry.Key}}{{else}}{{ t("lngTitle", "文案词条") }}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("lngTitle", "文案词条") }}{{end}}
 {{block body()}}
+{{cancel := "/admin/i18n"}}
 {{csrf := .["csrf_token"]}}
 {{e := .Entry}}
 {{formTitle := t("lngTitle", "文案词条")}}
@@ -13,14 +14,14 @@
             {{include "../partials/page_title.html" map("title", formTitle)}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 
     <section class="card card-body">
         <form data-write id="i18n-form" hx-post="/api/i18n/save"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-next="{{.CancelHref}}">
+              hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
             <p class="form-hint" data-write-status role="alert" hidden></p>
             <div data-write-result></div>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -68,7 +69,7 @@
             </div>
             {{include "../partials/form_actions.html" map(
                 "form", "i18n-form",
-                "cancelHref", .CancelHref,
+                "cancelHref", cancel,
                 "cancelLabel", t("uiActionCancel", "取消"),
                 "saveLabel", t("lngActionSave", "保存"),
                 "allowed", true)}}

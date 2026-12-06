@@ -30,8 +30,8 @@ type Handle struct {
 	assignables assignment.Directory
 }
 
-// ContentTemplatePageDeps 是模板后台页面所需的读口；只在装配页面路由时传。
-type ContentTemplatePageDeps struct {
+// ContentTemplatePagePorts 是模板后台页面所需的读口；只在装配页面路由时传。
+type ContentTemplatePagePorts struct {
 	Projects    projectcontract.ProjectLister
 	Products    productcontract.ProductService
 	Contents    contentcontract.ContentService
@@ -40,7 +40,7 @@ type ContentTemplatePageDeps struct {
 }
 
 func NewHandle(svc contenttemplatecontract.ContentTemplateService,
-	pages ...ContentTemplatePageDeps) *Handle {
+	pages ...ContentTemplatePagePorts) *Handle {
 	h := &Handle{svc: svc}
 	if len(pages) > 0 {
 		d := pages[0]

@@ -26,15 +26,15 @@ type Handle struct {
 	warehouses func(c *web.Ctx, projectID string) ([]inventorydto.WarehouseRowResp, error)
 }
 
-// InventoryPageDeps 是库存后台页面所需的读口；只在装配页面路由时传。
-type InventoryPageDeps struct {
+// InventoryPagePorts 是库存后台页面所需的读口；只在装配页面路由时传。
+type InventoryPagePorts struct {
 	Projects   projectcontract.ProjectLister
 	Products   productcontract.VariantOptionsReader
 	Transfers  inventoryTransferContract
 	Warehouses func(c *web.Ctx, projectID string) ([]inventorydto.WarehouseRowResp, error)
 }
 
-func NewHandle(svc inventorycontract.InventoryService, pages ...InventoryPageDeps) *Handle {
+func NewHandle(svc inventorycontract.InventoryService, pages ...InventoryPagePorts) *Handle {
 	h := &Handle{svc: svc}
 	if len(pages) > 0 {
 		h.projects = pages[0].Projects

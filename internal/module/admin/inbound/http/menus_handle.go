@@ -195,7 +195,6 @@ func menuFormData(c *web.Ctx, h *Handle, row *admindto.MenuDetailResp) (*admindt
 		Menu:        row,
 		PermChoices: choices,
 		Parents:     parents,
-		CancelHref:  "/admin/menus",
 	}, nil
 }
 

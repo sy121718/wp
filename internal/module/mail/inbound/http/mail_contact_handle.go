@@ -35,7 +35,6 @@ const (
 	mailContactNewPath    = "/admin/mail/contacts/new"
 	mailContactEditPath   = "/admin/mail/contacts/edit"
 	mailContactImportPath = "/admin/mail/contacts/import"
-	mailContactCancelHref = "/admin/mail/contacts"
 )
 
 // MailContactsPage 渲染联系人列表页。
@@ -88,7 +87,6 @@ func (h *Handle) MailContactsPage(c *web.Ctx) {
 func (h *Handle) MailContactNewPage(c *web.Ctx) {
 	pageview.RenderPage(c, ContactNewPageTemplate, &maildto.ContactFormPageResp{
 		TagOptions: h.contactTagOptions(c),
-		CancelHref: mailContactCancelHref,
 	})
 }
 
@@ -112,15 +110,12 @@ func (h *Handle) MailContactEditPage(c *web.Ctx) {
 	pageview.RenderPage(c, ContactEditPageTemplate, &maildto.ContactFormPageResp{
 		Contact:    contact,
 		TagOptions: h.contactTagOptions(c),
-		CancelHref: mailContactCancelHref,
 	})
 }
 
 // MailContactImportPage 渲染联系人导入页：单任务表单。
 func (h *Handle) MailContactImportPage(c *web.Ctx) {
-	pageview.RenderPage(c, ContactImportPageTemplate, &maildto.ContactFormPageResp{
-		CancelHref: mailContactCancelHref,
-	})
+	pageview.RenderPage(c, ContactImportPageTemplate, &maildto.ContactFormPageResp{})
 }
 
 // contactTagOptions 读取标签候选；读失败按空候选处理（只做输入提示，不阻断表单）。

@@ -3,6 +3,7 @@
 {{block pageTitle()}}{{ t("mlCtFormNew", "新建联系人") }}{{end}}
 {{block topbarTitle()}}{{ t("mlMktCtHeading", "联系人") }}{{end}}
 {{block body()}}
+{{cancel := route("admin.mail.contacts")}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
   <header class="page-head">
@@ -10,14 +11,14 @@
       {{include "../partials/page_title.html" map("title", t("mlCtFormNew", "新建联系人"))}}
     </div>
     <div class="page-actions">
-      <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("pdBack", "返回列表") }}</a>
+      <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
     </div>
   </header>
 
   <section class="card card-body">
     <form data-write id="contact-new-form" hx-post="/api/mail/contact/save"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-          hx-disable="findAll button:not(:disabled)" data-write-next="{{.CancelHref}}">
+          hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
       <div data-write-result role="status"></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
       <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -52,7 +53,7 @@
       </div>
       {{include "../partials/form_actions.html" map(
           "form", "contact-new-form",
-          "cancelHref", .CancelHref,
+          "cancelHref", cancel,
           "cancelLabel", t("uiActionCancel", "取消"),
           "saveLabel", t("mlCtFormSave", "保存"),
           "allowed", isset(.Buttons["mail.contact_save"]))}}

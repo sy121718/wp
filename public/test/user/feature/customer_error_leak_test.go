@@ -51,7 +51,7 @@ func newCustomerLeakEnv(t *testing.T) (*web.Router, *userservice.Service, *gorm.
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	page := userhttp.NewCustomerHandle(users, userhttp.CustomerPageDeps{Orders: nil, Projects: projects, Ports: userhttp.CustomerPagePorts{}})
+	page := userhttp.NewCustomerHandle(users, userhttp.CustomerPageWiring{Orders: nil, Projects: projects, Ports: userhttp.CustomerPagePorts{}})
 	engine.GET("/admin/customers", pageview.Slot(userhttp.CustomersListPageTemplate, pageview.RenderPage), page.CustomersPage)
 	engine.Group("").Fragment().POST("/api/customer/bulk-status", userhttp.NewCustomerHandle(users).BulkCustomerStatus)
 	engine.Group("").Fragment().POST("/api/customer/bulk-unlock", userhttp.NewCustomerHandle(users).BulkCustomerUnlock)

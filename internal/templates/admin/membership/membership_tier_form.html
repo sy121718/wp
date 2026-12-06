@@ -3,6 +3,7 @@
 {{block pageTitle()}}{{ t("tierCreate", "新建等级") }}{{end}}
 {{block topbarTitle()}}{{ t("mbrTtl", "会员等级与权益") }}{{end}}
 {{block body()}}
+{{cancel := route("admin.membership.index", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 <div class="stack">
@@ -11,14 +12,14 @@
             {{include "../partials/page_title.html" map("title", t("tierCreate", "新建等级"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("uiActionBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("uiActionBack", "返回列表") }}</a>
         </div>
     </header>
 
     <section class="card card-body">
         <form data-write id="membership-tier-form" hx-post="/admin/membership/tiers/create"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-next="{{.CancelHref}}"
+              hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}"
               data-membership-shipping-kind="{{.KindFreeShippingValue}}" data-membership-discount-kind="{{.KindDiscountValue}}"
               class="form-stack">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -57,7 +58,7 @@
             </div>
             {{include "../partials/form_actions.html" map(
                 "form", "membership-tier-form",
-                "cancelHref", .CancelHref,
+                "cancelHref", cancel,
                 "cancelLabel", t("uiActionCancel", "取消"),
                 "saveLabel", t("tierCreate", "新建等级"),
                 "allowed", true)}}

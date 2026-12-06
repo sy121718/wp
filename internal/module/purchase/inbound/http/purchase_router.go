@@ -31,8 +31,8 @@ type Handle struct {
 	assignables assignment.Directory
 }
 
-// PurchasePageDeps 是采购后台页面所需的读口；只在装配页面路由时传。
-type PurchasePageDeps struct {
+// PurchasePagePorts 是采购后台页面所需的读口；只在装配页面路由时传。
+type PurchasePagePorts struct {
 	Projects    projectcontract.ProjectLister
 	Stock       purchasecontract.StockPort
 	Catalog     purchasecontract.VariantCatalog
@@ -40,7 +40,7 @@ type PurchasePageDeps struct {
 	Assignables assignment.Directory
 }
 
-func NewHandle(svc purchasecontract.PurchaseService, pages ...PurchasePageDeps) *Handle {
+func NewHandle(svc purchasecontract.PurchaseService, pages ...PurchasePagePorts) *Handle {
 	h := &Handle{svc: svc}
 	if len(pages) > 0 {
 		h.projects = pages[0].Projects
@@ -304,7 +304,7 @@ func setupPurchasePages(pages *web.Router, svc purchasecontract.PurchaseService,
 		return
 	}
 
-	deps := PurchasePageDeps{Projects: project, Stock: stock, Catalog: catalog,
+	deps := PurchasePagePorts{Projects: project, Stock: stock, Catalog: catalog,
 		Assignments: store, Assignables: assignables}
 	sourcePages := NewHandle(svc, deps)
 	purchases := sourcePages

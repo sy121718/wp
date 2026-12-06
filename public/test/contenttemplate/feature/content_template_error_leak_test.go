@@ -70,7 +70,7 @@ func newContentTemplateErrorLeakEnv(t *testing.T) *contentTemplateEnv {
 	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	handle := contenttemplatehttp.NewHandle(templatesSvc, contenttemplatehttp.ContentTemplatePageDeps{Projects: projects, Products: products, Contents: nil})
+	handle := contenttemplatehttp.NewHandle(templatesSvc, contenttemplatehttp.ContentTemplatePagePorts{Projects: projects, Products: products, Contents: nil})
 	engine.GET("/admin/content-templates",
 		pageview.Slot(contenttemplatehttp.ContentTemplatesPageTemplate, pageview.RenderPage),
 		handle.ContentTemplatesPage)

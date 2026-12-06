@@ -101,7 +101,7 @@ func TestCustomerDetailTemplatePendingHasNoStatusAction(t *testing.T) {
 
 func TestCustomerDetailPageHandlerRendersOrderSummary(t *testing.T) {
 	h := NewCustomerHandle(
-		&fakeCustomerAdmin{detail: customerSample()}, CustomerPageDeps{Orders: fakeOrderSummaryReader{res: detailSummary()}, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
+		&fakeCustomerAdmin{detail: customerSample()}, CustomerPageWiring{Orders: fakeOrderSummaryReader{res: detailSummary()}, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -122,7 +122,7 @@ func TestCustomerDetailPageHandlerRendersOrderSummary(t *testing.T) {
 }
 
 func TestCustomerDetailPageMissingRendersJump(t *testing.T) {
-	h := NewCustomerHandle(&fakeCustomerAdmin{detail: nil}, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{detail: nil}, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -141,7 +141,7 @@ func TestCustomerDetailPageMissingRendersJump(t *testing.T) {
 }
 
 func TestCustomerDetailPageWithoutIDRendersJump(t *testing.T) {
-	h := NewCustomerHandle(&fakeCustomerAdmin{detail: customerSample()}, CustomerPageDeps{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{detail: customerSample()}, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()

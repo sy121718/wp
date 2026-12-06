@@ -53,7 +53,7 @@ func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryServic
 	g.JSON().POST("/reason/create", handle.CreateReason)
 	g.JSON().POST("/reason/update", handle.UpdateReason)
 
-	transferPages := NewHandle(svc, InventoryPageDeps{Projects: project})
+	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project})
 	tg := api.Group("/inventory/transfer")
 	tg.JSON().GET("/list", transferPages.InventoryTransferListJSON)
 	tg.JSON().GET("/get", transferPages.InventoryTransferDetail)
@@ -163,7 +163,7 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 		return
 	}
 
-	inventoryPages := NewHandle(svc, InventoryPageDeps{Projects: project, Products: products})
+	inventoryPages := NewHandle(svc, InventoryPagePorts{Projects: project, Products: products})
 
 	pages.Page().GET("/inventory", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryPage).Name("admin.inventory.index")
 	pages.Fragment().GET("/inventory/adjust", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), inventoryPages.InventoryAdjustPage).Name("admin.inventory.adjust")
@@ -221,7 +221,7 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 // 拆出来只为让两个装配函数都留在控制器方法长度上限内；装配语义与主函数一致。
 func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.InventoryService,
 	project projectcontract.ProjectLister, inventoryPages *Handle) {
-	transferPages := NewHandle(svc, InventoryPageDeps{Projects: project, Transfers: svc.(inventoryTransferContract), Warehouses: inventoryPages.listWarehouses})
+	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project, Transfers: svc.(inventoryTransferContract), Warehouses: inventoryPages.listWarehouses})
 	skuPages := &skuCatalogHandle{svc: svc, projects: project}
 	pages.Page().GET("/inventory/skus-catalog", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventorySKUCatalogPage).Name("admin.inventory.skusCatalog")
 	pages.Page().GET("/inventory/skus-catalog/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), skuPages.SKUCatalogNew).Name("admin.inventory.skusCatalogNew")

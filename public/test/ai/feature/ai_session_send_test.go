@@ -235,7 +235,7 @@ func TestAISessionSendPageShowsRecentCalls(t *testing.T) {
 
 	// 页面句柄必须复用本用例的 sess/svc/db：另建一套环境会连到另一份测试库，
 	// 页面就看不到刚写进去的事件与调用流水。
-	page := serveSessionsPage(t, aihttp.NewHandle(svc, aihttp.AIPageDeps{Sessions: sess, SessionPort: sess, Providers: svc}))
+	page := serveSessionsPage(t, aihttp.NewHandle(svc, aihttp.AIPagePorts{Sessions: sess, SessionPort: sess, Providers: svc}))
 	if page.Code != http.StatusOK {
 		t.Fatalf("会话页状态码 = %d，想要 200；body=%s", page.Code, page.Body.String())
 	}

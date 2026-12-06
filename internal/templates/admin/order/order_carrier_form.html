@@ -3,6 +3,7 @@
 {{block pageTitle()}}{{if .Carrier}}{{t("uiActionEdit", "编辑")}} {{.Carrier.Name}}{{else}}{{t("carrierCreate", "新建承运商")}}{{end}}{{end}}
 {{block topbarTitle()}}{{t("carrierTitle", "承运商")}}{{end}}
 {{block body()}}
+{{cancel := route("admin.order.carriers", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
 {{c := .Carrier}}
 {{formTitle := t("carrierCreate", "新建承运商")}}
@@ -13,7 +14,7 @@
             {{include "../partials/page_title.html" map("title", formTitle)}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.CancelHref)) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 
@@ -21,7 +22,7 @@
         <form data-write id="carrier-form"
               hx-post="{{if .Carrier}}/admin/order-carriers/update{{else}}/admin/order-carriers/create{{end}}"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-next="{{.CancelHref}}">
+              hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -48,7 +49,7 @@
             </div>
             {{include "../partials/form_actions.html" map(
                 "form", "carrier-form",
-                "cancelHref", .CancelHref,
+                "cancelHref", cancel,
                 "cancelLabel", t("uiActionCancel", "取消"),
                 "saveLabel", t("uiActionSave", "保存"),
                 "allowed", true)}}

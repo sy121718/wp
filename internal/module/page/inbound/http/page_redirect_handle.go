@@ -59,7 +59,6 @@ func (h *Handle) RedirectNewPage(c *web.Ctx) {
 	pageview.RenderPage(c, RedirectFormPageTemplate, &pagedto.RedirectNewPageResp{
 		Projects:        res.Projects,
 		SelectedProject: projectID,
-		CancelHref:      redirectPagePath + "?project=" + projectID,
 	})
 }
 

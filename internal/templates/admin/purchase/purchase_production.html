@@ -4,6 +4,7 @@
 {{block pageTitle()}}{{ t("purProdTitle", "生产入库（自家工厂）") }}{{end}}
 {{block topbarTitle()}}{{ t("purTitle", "采购入库") }}{{end}}
 {{block body()}}
+{{cancel := route("admin.purchase.purchases", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 <div class="stack purchase-page">
@@ -75,7 +76,7 @@
             </div>
             {{include "../partials/form_actions.html" map(
                 "form", "",
-                "cancelHref", .CancelHref,
+                "cancelHref", cancel,
                 "cancelLabel", t("uiActionCancel", "取消"),
                 "saveLabel", t("purProdSubmit", "登记生产入库"),
                 "allowed", isset(.Buttons["inventory.purchase_production"]))}}

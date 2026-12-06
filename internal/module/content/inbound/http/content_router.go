@@ -161,7 +161,7 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		return
 	}
 
-	articlePages := NewHandle(contents, nil, ArticlePageDeps{
+	articlePages := NewHandle(contents, nil, ArticlePagePorts{
 		Projects: projects, Templates: templates, PublishInstances: instances,
 		Pages: pageSvc, L10n: l10nEditor,
 	})

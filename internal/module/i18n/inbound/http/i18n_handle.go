@@ -111,7 +111,6 @@ func (h *Handle) langOptions(ctx context.Context) []sysconfigcontract.DictOption
 func (h *Handle) I18nEntryNewPage(c *web.Ctx) {
 	view.RenderPage(c, I18nFormPageTemplate, &i18ndto.I18nFormPageView{
 		LangOptions: h.langOptions(c),
-		CancelHref:  "/admin/i18n",
 	})
 }
 
@@ -139,7 +138,6 @@ func (h *Handle) I18nEntryEditPage(c *web.Ctx) {
 	view.RenderPage(c, I18nFormPageTemplate, &i18ndto.I18nFormPageView{
 		Entry:       entry,
 		LangOptions: h.langOptions(c),
-		CancelHref:  "/admin/i18n",
 	})
 }
 

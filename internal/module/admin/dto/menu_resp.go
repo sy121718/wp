@@ -47,7 +47,6 @@ type MenuFormPageResp struct {
 	Menu        *MenuDetailResp
 	PermChoices []PermChoiceGroup
 	Parents     []MenuParentChoice
-	CancelHref  string
 }
 
 type MenuPageResp struct {

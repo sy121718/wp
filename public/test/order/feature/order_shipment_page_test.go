@@ -22,7 +22,7 @@ func newShipPagesEngine(t *testing.T, f *orderFixture) *web.Router {
 	engine := web.New(nil)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	handle := orderhttp.NewHandle(f.orders, orderhttp.OrderPageDeps{Projects: f.projects})
+	handle := orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: f.projects})
 	engine.GET("/admin/orders/ship-form",
 		pageview.Slot(orderhttp.ShipFormPageTemplate, pageview.RenderBare), handle.ShipFormFragment)
 	engine.GET("/admin/order-carriers",

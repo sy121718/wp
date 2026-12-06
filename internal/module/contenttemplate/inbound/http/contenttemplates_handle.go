@@ -129,7 +129,6 @@ func (h *Handle) ContentTemplateNewPage(c *web.Ctx) {
 	}
 	pageview.RenderPage(c, ContentTemplateNewPageTemplate, &contenttemplatedto.ContentTemplateFormPageResp{
 		SelectedProject: projectID,
-		CancelHref:      contentTemplatesListPath + "?project=" + url.QueryEscape(projectID),
 	})
 }
 
