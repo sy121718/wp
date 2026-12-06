@@ -244,16 +244,26 @@ func (h *inventoryTransferPageHandle) CreateTransfer(c *web.Ctx) {
 	inventoryWriteOK(c)
 }
 
-func (h *inventoryTransferPageHandle) ShipTransfer(c *web.Ctx) {
-	inventoryTransferWrite.RunForm[inventorydto.TransferShipReq, *inventorydto.TransferResp](c,
-		h.transfers.ShipTransfer,
-		func(c *web.Ctx, _ *inventorydto.TransferResp) { inventoryWriteOK(c) })
+func (h *inventoryTransferPageHandle) ShipTransfer(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[inventorydto.TransferShipReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := h.transfers.ShipTransfer(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
-func (h *inventoryTransferPageHandle) ReceiveTransfer(c *web.Ctx) {
-	inventoryTransferWrite.RunForm[inventorydto.TransferReceiveReq, *inventorydto.TransferResp](c,
-		h.transfers.ReceiveTransfer,
-		func(c *web.Ctx, _ *inventorydto.TransferResp) { inventoryWriteOK(c) })
+func (h *inventoryTransferPageHandle) ReceiveTransfer(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[inventorydto.TransferReceiveReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := h.transfers.ReceiveTransfer(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
 func (h *inventoryTransferPageHandle) InventoryTransferStockOptions(c *web.Ctx) {
@@ -270,31 +280,41 @@ func (h *inventoryTransferPageHandle) InventoryTransferStockOptions(c *web.Ctx) 
 	response.Success(c, list)
 }
 
-func (h *inventoryTransferPageHandle) ApproveTransfer(c *web.Ctx) {
-	inventoryTransferWrite.RunForm[inventorydto.TransferApproveReq, *inventorydto.TransferResp](c,
-		func(ctx context.Context, req *inventorydto.TransferApproveReq) (*inventorydto.TransferResp, error) {
-			transferApproveOperator(c, req)
-			return h.transfers.ApproveTransfer(ctx, req)
-		},
-		func(c *web.Ctx, _ *inventorydto.TransferResp) { inventoryWriteOK(c) })
+func (h *inventoryTransferPageHandle) ApproveTransfer(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[inventorydto.TransferApproveReq](c)
+	if err != nil {
+		return nil, err
+	}
+	transferApproveOperator(c, req)
+	if _, err := h.transfers.ApproveTransfer(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
-func (h *inventoryTransferPageHandle) RejectTransfer(c *web.Ctx) {
-	inventoryTransferWrite.RunForm[inventorydto.TransferRejectReq, *inventorydto.TransferResp](c,
-		func(ctx context.Context, req *inventorydto.TransferRejectReq) (*inventorydto.TransferResp, error) {
-			transferRejectOperator(c, req)
-			return h.transfers.RejectTransfer(ctx, req)
-		},
-		func(c *web.Ctx, _ *inventorydto.TransferResp) { inventoryWriteOK(c) })
+func (h *inventoryTransferPageHandle) RejectTransfer(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[inventorydto.TransferRejectReq](c)
+	if err != nil {
+		return nil, err
+	}
+	transferRejectOperator(c, req)
+	if _, err := h.transfers.RejectTransfer(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
-func (h *inventoryTransferPageHandle) CancelTransfer(c *web.Ctx) {
-	inventoryTransferWrite.RunForm[inventorydto.TransferCancelReq, *inventorydto.TransferResp](c,
-		h.transfers.CancelTransfer,
-		func(c *web.Ctx, _ *inventorydto.TransferResp) { inventoryWriteOK(c) })
+func (h *inventoryTransferPageHandle) CancelTransfer(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[inventorydto.TransferCancelReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := h.transfers.CancelTransfer(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
-// transferOperatorOf 取审批人：身份只从会话取，不能由表单提交。
 func transferOperatorOf(c *web.Ctx) (int64, string) {
 	return int64(builtin.CurrentUserID(c)), builtin.OperatorName(c)
 }
@@ -360,6 +380,3 @@ func (h *inventoryTransferPageHandle) InventoryTransferListJSON(c *web.Ctx) {
 	}
 	response.Success(c, list)
 }
-
-// inventoryTransferWrite 是调拨单写端点的标准入口（绑定/校验/失败出口由 pkg/view 收敛）。
-var inventoryTransferWrite = pageview.OnScene(inventoryErrScene)
