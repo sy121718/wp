@@ -22,6 +22,8 @@ type AIDeps struct {
 	Tools         *mcp.Registry
 	Settings      sysconfigcontract.Service
 	PermDirectory aicontract.PermDirectory
+	// PermIndex 是按权限码反查入口的不可变索引，由组合根构造后传入。
+	PermIndex *mw.PermIndex
 }
 
 // AIModule 是 ai 模块的装配结果；工具幂等存储供其他模块共享。
@@ -41,7 +43,7 @@ func NewAIModule(d AIDeps) *AIModule {
 	db := d.Platform.DB
 	calls := aiservice.NewCallLogPort(db)
 	ai := aiservice.NewService(db, d.Secret, calls)
-	perms := PermIndexFromPolicy()
+	perms := d.PermIndex
 	toolCalls := aiservice.NewToolCallLogPort(db)
 	sessions := aiservice.NewSessionService(db, ai,
 		NewToolProvider(d.Tools, RouteAuthorizer(perms)), calls, toolCalls, toolCalls)

@@ -11,13 +11,13 @@ import (
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/casbin"
 	pkgenums "go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	"go_wp/pkg/seo/scoring"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 )
 
 const (
@@ -37,7 +37,7 @@ func (h *ProductHandle) myProductIDs(c *web.Ctx) ([]string, error) {
 	if uid == 0 {
 		return []string{}, nil
 	}
-	roles, err := casbin.GetRoleCodesByUserID(strconv.FormatUint(uid, 10))
+	roles, err := actor.RoleCodes(c.Request().Context(), strconv.FormatUint(uid, 10))
 	if err != nil {
 		return nil, err
 	}

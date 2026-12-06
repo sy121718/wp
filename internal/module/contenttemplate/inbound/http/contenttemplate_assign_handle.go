@@ -10,10 +10,10 @@ import (
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/casbin"
 	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 )
 
 const (
@@ -38,7 +38,7 @@ func (h *contentTemplatePageHandle) myContentTemplateIDs(c *web.Ctx) ([]string, 
 	if uid == 0 {
 		return []string{}, nil
 	}
-	roles, err := casbin.GetRoleCodesByUserID(strconv.FormatUint(uid, 10))
+	roles, err := actor.RoleCodes(c.Request().Context(), strconv.FormatUint(uid, 10))
 	if err != nil {
 		return nil, err
 	}

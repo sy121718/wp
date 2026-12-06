@@ -4,6 +4,7 @@ package routers
 // 路由组。业务模块的显式构造与跨模块接线集中在 installModules。
 
 import (
+	"context"
 	"net/http"
 
 	"go_wp/internal/middleware/builtin"
@@ -12,11 +13,12 @@ import (
 	"go_wp/pkg/database"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/web/reqscope"
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
+	"go_wp/pkg/web/reqscope"
 )
 
 // buildPlatform 装配与业务无关的平台面：/static、/storage、站点静态面、
@@ -25,6 +27,11 @@ import (
 // 返回 false 表示数据库未就绪，业务模块不装配。
 func (a *assembly) buildPlatform(ready func() error) bool {
 	router := a.router
+
+	// 请求期角色码读口：控制器与视图不直连 casbin。
+	actor.SetRoleCodesProvider(func(_ context.Context, userID string) ([]string, error) {
+		return casbin.GetRoleCodesByUserID(userID)
+	})
 
 	// 请求事实由应用装配提供：框架的错误日志只问「这次请求的主体是谁」。
 	text.SetRequestUserID(func(c *web.Ctx) int64 {

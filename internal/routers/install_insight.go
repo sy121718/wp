@@ -44,6 +44,7 @@ func (a *assembly) installInsight(w *moduleWiring) {
 	w.seo = seoMod
 	w.ai = aihttp.NewAIModule(aihttp.AIDeps{
 		Platform: w.platform, Secret: w.secret, Tools: a.toolReg, Settings: settings,
+		PermIndex:     buildPermIndexFromPolicy(),
 		PermDirectory: aipermdirectory.New(w.admin.Service),
 	})
 	// l10n 是基础层，不能 import ai；由组合根把 AI 侧实现的槽位翻译端口接上。

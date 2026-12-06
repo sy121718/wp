@@ -10,9 +10,9 @@ import (
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/casbin"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 )
 
 const (
@@ -37,7 +37,7 @@ func (h *purchasePageHandle) myPurchaseIDs(c *web.Ctx) ([]string, error) {
 	if uid == 0 {
 		return []string{}, nil
 	}
-	roles, err := casbin.GetRoleCodesByUserID(strconv.FormatUint(uid, 10))
+	roles, err := actor.RoleCodes(c.Request().Context(), strconv.FormatUint(uid, 10))
 	if err != nil {
 		return nil, err
 	}
