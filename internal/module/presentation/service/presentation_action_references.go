@@ -43,13 +43,6 @@ func (s *Service) ListActionTargetReferences(ctx context.Context, projectID, tar
 	return out, nil
 }
 
-func (s *Service) SetActionTargetReferences(reader source.ActionTargetReferenceReader) {
-	s.actionTargetReferences = reader
-}
-func (s *Service) SetActionTargetInvalidator(invalidator source.ActionTargetInvalidator) {
-	s.actionTargetInvalidator = invalidator
-}
-
 func (s *Service) ensureActionTargetUnused(ctx context.Context, projectID, id string) error {
 	reader := s.actionTargetReferences
 

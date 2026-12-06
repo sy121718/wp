@@ -33,22 +33,6 @@ import (
 	"go_wp/pkg/utils"
 )
 
-// SetL10nEnqueuer 晚接自动预译入口：主语言保存/发布后由本地化服务决定是否派发。
-func (s *Service) SetL10nEnqueuer(e l10ncontract.PreTranslateEnqueuer) {
-	if s == nil {
-		return
-	}
-	s.enqueuer = e
-}
-
-// SetSourceTranslator 晚接构建期内容译文读口；本地化服务构造后由组合根注入。
-func (s *Service) SetSourceTranslator(t l10n.SourceTranslator) {
-	if s == nil {
-		return
-	}
-	s.translator = t
-}
-
 var _ pagecontract.PageService = (*Service)(nil)
 
 type Service struct {
@@ -164,6 +148,17 @@ type PageLinkDeps struct {
 
 	// L10n 是构建期译文快照读口。
 	L10n l10ncontract.SnapshotReader
+
+	// 以下端口由组合根在依赖就位后经同一个 Link 接入。
+	L10nEnqueuer     l10ncontract.PreTranslateEnqueuer
+	SourceTranslator l10n.SourceTranslator
+	PageArtifacts    artifactcontract.PageArtifactReader
+	PathLocker       publish.PublicationPathLocker
+	// ClearPathLocker 显式清空路径锁（只给 fail-closed 用例）；nil 字段仍不覆盖已接端口。
+	ClearPathLocker   bool
+	ActionReferences  source.ActionTargetReferenceReader
+	ActionInvalidator source.ActionTargetInvalidator
+	TemplateExistence contenttemplatecontract.TemplateExistenceTxReader
 }
 
 // Link 接齐 page 的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -195,20 +190,35 @@ func (s *Service) Link(d PageLinkDeps) {
 	if d.L10n != nil {
 		s.l10n = d.L10n
 	}
+	if d.L10nEnqueuer != nil {
+		s.enqueuer = d.L10nEnqueuer
+	}
+	if d.SourceTranslator != nil {
+		s.translator = d.SourceTranslator
+	}
+	if d.PageArtifacts != nil {
+		s.pageArtifacts = d.PageArtifacts
+	}
+	if d.ClearPathLocker {
+		s.pathLock = nil
+	} else if d.PathLocker != nil {
+		s.pathLock = d.PathLocker
+	}
+	if d.ActionReferences != nil {
+		s.actionTargetReferences = d.ActionReferences
+	}
+	if d.ActionInvalidator != nil {
+		s.actionTargetInvalidator = d.ActionInvalidator
+	}
+	if d.TemplateExistence != nil {
+		s.templateCheck = d.TemplateExistence
+	}
 	if d.Presentation != nil {
 		s.externalArtifactOwners = d.Presentation.ListArtifactHashes
 		s.actionInstances = d.Presentation
 		s.blockStaleInstances = d.Presentation
 		s.i18nPeer = d.Presentation
 	}
-}
-
-func (s *Service) SetPageArtifacts(reader artifactcontract.PageArtifactReader) {
-	s.pageArtifacts = reader
-}
-
-func (s *Service) SetPublicationPathLocker(locker publish.PublicationPathLocker) {
-	s.pathLock = locker
 }
 
 func (s *Service) withPaths(paths []string, fn func() error) error {

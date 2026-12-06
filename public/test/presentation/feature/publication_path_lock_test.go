@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	presentationdto "go_wp/internal/module/presentation/dto"
+	presentationservice "go_wp/internal/module/presentation/service"
 	pubcontract "go_wp/internal/module/publication/contract"
 	pubmodel "go_wp/internal/module/publication/model"
 )
@@ -37,7 +38,7 @@ func TestPresentationServiceUsesInjectedPathLocker(t *testing.T) {
 		return
 	}
 	locker := &countingPathLocker{inner: publish.NewProcessPathLocker()}
-	f.pres.SetPublicationPathLocker(locker)
+	f.pres.Link(presentationservice.PresentationLinkDeps{PathLocker: locker})
 
 	if _, err := f.pres.UpdateURL(context.Background(), &presentationdto.UpdateURLReq{
 		ProjectID: f.projectID, ID: f.instance, NewPath: "/path-lock-inject", WithRedirect: true,
@@ -75,7 +76,7 @@ func TestNilPathLockerFailsClosedAndKeepsReceiptPending(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
-	f.pres.SetPublicationPathLocker(nil)
+	f.pres.Link(presentationservice.PresentationLinkDeps{ClearPathLocker: true})
 
 	if _, err := f.pres.UpdateURL(ctx, &presentationdto.UpdateURLReq{
 		ProjectID: f.projectID, ID: f.instance, NewPath: "/path-lock-closed",
@@ -108,7 +109,7 @@ func TestOldPathDisposalLocksEveryPathInOneCall(t *testing.T) {
 	}
 	ctx := context.Background()
 	locker := &countingPathLocker{inner: publish.NewProcessPathLocker()}
-	f.pres.SetPublicationPathLocker(locker)
+	f.pres.Link(presentationservice.PresentationLinkDeps{PathLocker: locker})
 
 	if _, err := f.pres.UpdateURL(ctx, &presentationdto.UpdateURLReq{
 		ProjectID: f.projectID, ID: f.instance, NewPath: "/path-lock-batch", WithRedirect: true,
@@ -134,7 +135,7 @@ func TestOldPathDisposalLocksEveryPathInOneCall(t *testing.T) {
 	}
 
 	locker = &countingPathLocker{inner: publish.NewProcessPathLocker()}
-	f.pres.SetPublicationPathLocker(locker)
+	f.pres.Link(presentationservice.PresentationLinkDeps{PathLocker: locker})
 	if _, cerr := f.pres.ConvergePendingReceipts(ctx); cerr != nil {
 		t.Fatalf("收敛失败: %v", cerr)
 	}

@@ -187,8 +187,8 @@ func TestDeleteWithRedirectFailsClosedWithoutPathLock(t *testing.T) {
 		t.Fatalf("前置失败：发布后访问面应有页面链接，实际 %q", kind)
 	}
 
-	concrete.SetPublicationPathLocker(nil)
-	defer concrete.SetPublicationPathLocker(publish.DefaultPathLocker())
+	concrete.Link(pageservice.PageLinkDeps{ClearPathLocker: true})
+	defer concrete.Link(pageservice.PageLinkDeps{PathLocker: publish.DefaultPathLocker()})
 
 	if derr := svc.Delete(ctx, &pagedto.DeleteReq{ID: pageID}); derr != nil {
 
@@ -215,7 +215,7 @@ func TestDeleteWithRedirectFailsClosedWithoutPathLock(t *testing.T) {
 		t.Fatal("业务事务已提交，页面应已被软删")
 	}
 
-	concrete.SetPublicationPathLocker(publish.DefaultPathLocker())
+	concrete.Link(pageservice.PageLinkDeps{PathLocker: publish.DefaultPathLocker()})
 	if _, _, cerr := recoverPending(t, svc, ctx); cerr != nil {
 		t.Logf("收敛返回错误（允许：单条失败保 pending）：%v", cerr)
 	}

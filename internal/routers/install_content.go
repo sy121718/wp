@@ -149,13 +149,12 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	// 不再有 sys_translation 的旁路。晚接是因为这些模块先于本地化服务构造。
 	w.content.SetSourceTranslator(w.l10n)
 	w.products.Link(producthttp.ProductDeps{Translator: w.l10n, L10nEnqueuer: w.l10n})
-	w.pageSvc.SetSourceTranslator(w.l10n)
-	w.pageSvc.SetL10nEnqueuer(w.l10n)
+	w.pageSvc.Link(pageservice.PageLinkDeps{SourceTranslator: w.l10n, L10nEnqueuer: w.l10n})
 	w.content.Service.SetL10nEnqueuer(w.l10n)
 	w.navigation.Service.Link(navigationservice.NavigationLinkDeps{L10nEnqueuer: w.l10n})
 	w.blocks.Service.Link(blockservice.BlockLinkDeps{L10nEnqueuer: w.l10n})
 	if w.presentations != nil && w.presentations.Service != nil {
-		w.presentations.Service.SetSourceTranslator(w.l10n)
+		w.presentations.Service.Link(presentationservice.PresentationLinkDeps{SourceTranslator: w.l10n})
 	}
 
 	w.i18n = i18nhttp.NewModule(i18nhttp.Deps{Platform: w.platform, Pages: w.pageSvc, Dict: settings})

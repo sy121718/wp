@@ -26,8 +26,8 @@ func TestPageServiceUsesProcessSharedPathLock(t *testing.T) {
 	if !ok {
 		t.Fatalf("页面服务具体类型不是 *pageservice.Service，实际 %T", svc)
 	}
-	concrete.SetPublicationPathLocker(shared)
-	concrete.SetPublicationPathLocker(publish.DefaultPathLocker())
+	concrete.Link(pageservice.PageLinkDeps{PathLocker: shared})
+	concrete.Link(pageservice.PageLinkDeps{PathLocker: publish.DefaultPathLocker()})
 }
 
 func TestPathLockSerializesSamePathTwoPhases(t *testing.T) {
@@ -106,8 +106,8 @@ func TestPageRedirectFailsClosedWithoutPathLock(t *testing.T) {
 	if !ok {
 		t.Fatalf("页面服务具体类型不是 *pageservice.Service，实际 %T", svc)
 	}
-	concrete.SetPublicationPathLocker(nil)
-	defer concrete.SetPublicationPathLocker(publish.DefaultPathLocker())
+	concrete.Link(pageservice.PageLinkDeps{ClearPathLocker: true})
+	defer concrete.Link(pageservice.PageLinkDeps{PathLocker: publish.DefaultPathLocker()})
 
 	err := svc.DeleteRedirect(context.Background(), &pagedto.RedirectDeleteReq{
 		ProjectID: projectID,

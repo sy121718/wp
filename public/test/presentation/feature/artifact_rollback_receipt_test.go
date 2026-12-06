@@ -121,7 +121,7 @@ func TestArtifactRollbackInFlightReceiptStaysPending(t *testing.T) {
 	gate := &pausedRollbackReceipt{pubservice.NewService(f.db), make(chan string, 1), make(chan struct{})}
 	fg := presentationservice.NewService(f.db, nil, nil, projectservice.NewService(f.db), nil, gate)
 	// 两个服务不共用内存锁，模拟另一进程的收敛任务。
-	fg.SetPublicationPathLocker(publish.NewProcessPathLocker())
+	fg.Link(presentationservice.PresentationLinkDeps{PathLocker: publish.NewProcessPathLocker()})
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	finished := make(chan error, 1)

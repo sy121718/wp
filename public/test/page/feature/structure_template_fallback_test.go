@@ -2,7 +2,6 @@ package feature
 
 import (
 	"context"
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
 	"os"
@@ -57,11 +56,11 @@ func injectStructureTemplatePort(t *testing.T, db *gorm.DB, svc pagecontract.Pag
 	// 页面写入事务内的模板存在性复核端口：缺了它，任何引用结构模板的写入都会
 	// fail-closed（这正是生产行为），夹具必须与生产装配一样注入。
 	if existence, ok := svc.(interface {
-		SetTemplateExistencePort(contenttemplatecontract.TemplateExistenceTxReader)
+		Link(pageservice.PageLinkDeps)
 	}); ok {
-		existence.SetTemplateExistencePort(tplSvc)
+		existence.Link(pageservice.PageLinkDeps{TemplateExistence: tplSvc})
 	} else {
-		t.Fatal("page service 未暴露模板存在性端口注入点（SetTemplateExistencePort）")
+		t.Fatal("page service 未暴露模板存在性端口注入点（Link）")
 	}
 	return tplSvc
 }

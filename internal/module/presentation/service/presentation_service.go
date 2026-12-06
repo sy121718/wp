@@ -83,10 +83,6 @@ type Service struct {
 	l10nRoutes l10ncontract.RouteReader
 }
 
-func (s *Service) SetPublicationPathLocker(locker publish.PublicationPathLocker) {
-	s.pathLock = locker
-}
-
 func (s *Service) withPaths(paths []string, fn func() error) error {
 	if fn == nil {
 		return nil
@@ -142,6 +138,14 @@ type PresentationLinkDeps struct {
 	Navigation        pipeline.NavigationTreeReader
 	L10n              l10ncontract.SnapshotReader
 	L10nRoutes        l10ncontract.RouteReader
+
+	// 以下端口由组合根在依赖就位后经同一个 Link 接入。
+	SourceTranslator l10n.SourceTranslator
+	PathLocker       publish.PublicationPathLocker
+	// ClearPathLocker 显式清空路径锁（只给 fail-closed 用例）。
+	ClearPathLocker   bool
+	ActionReferences  source.ActionTargetReferenceReader
+	ActionInvalidator source.ActionTargetInvalidator
 }
 
 // Link 接齐 presentation 的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -170,18 +174,24 @@ func (s *Service) Link(d PresentationLinkDeps) {
 	if d.Navigation != nil {
 		s.navigation = d.Navigation
 	}
+	if d.SourceTranslator != nil {
+		s.translator = d.SourceTranslator
+	}
+	if d.ClearPathLocker {
+		s.pathLock = nil
+	} else if d.PathLocker != nil {
+		s.pathLock = d.PathLocker
+	}
+	if d.ActionReferences != nil {
+		s.actionTargetReferences = d.ActionReferences
+	}
+	if d.ActionInvalidator != nil {
+		s.actionTargetInvalidator = d.ActionInvalidator
+	}
 	if d.L10n != nil {
 		s.l10n = d.L10n
 		s.l10nRoutes = d.L10nRoutes
 	}
-}
-
-// SetSourceTranslator 晚接构建期内容译文读口；本地化服务构造后由组合根注入。
-func (s *Service) SetSourceTranslator(t l10n.SourceTranslator) {
-	if s == nil {
-		return
-	}
-	s.translator = t
 }
 
 var _ presentationcontract.PresentationService = (*Service)(nil)

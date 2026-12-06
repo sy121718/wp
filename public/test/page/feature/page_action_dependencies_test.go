@@ -68,7 +68,7 @@ func TestPublishedActionDependencyImpactAndDeleteProtection(t *testing.T) {
 	}
 	fanout := pubpkg.NewFanout()
 	fanout.Register(pubpkg.SourceTypePage, svc)
-	svc.SetActionTargetInvalidator(fanout)
+	svc.Link(pageservice.PageLinkDeps{ActionInvalidator: fanout})
 	if _, err := api.UpdateURL(ctx, &pagedto.UpdateURLReq{ID: target, NewPath: "/target-moved", Lang: "en-US"}); err != nil {
 		t.Fatal(err)
 	}

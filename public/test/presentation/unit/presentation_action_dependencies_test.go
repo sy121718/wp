@@ -3,11 +3,12 @@ package unit
 import (
 	"context"
 	"fmt"
+	"go_wp/internal/builder/publish"
 	contentdto "go_wp/internal/module/content/dto"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationmodel "go_wp/internal/module/presentation/model"
-	"go_wp/internal/builder/publish"
+	presentationservice "go_wp/internal/module/presentation/service"
 	"go_wp/pkg/facing"
 	publish "go_wp/pkg/publish"
 	"reflect"
@@ -56,7 +57,7 @@ func TestPresentationActionDependencyImpactAndDeleteProtection(t *testing.T) {
 	}
 	fanout := publish.NewFanout()
 	fanout.Register(publish.SourceTypePresentation, f.pres)
-	f.pres.SetActionTargetInvalidator(fanout)
+	f.pres.Link(presentationservice.PresentationLinkDeps{ActionInvalidator: fanout})
 	if _, err := f.pres.UpdateURL(ctx, &presentationdto.UpdateURLReq{ProjectID: f.projectID, ID: target, NewPath: "/explicit-target-moved"}); err != nil {
 		t.Fatal(err)
 	}

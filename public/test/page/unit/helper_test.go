@@ -102,7 +102,7 @@ func newPageServiceWithTemplates(t *testing.T) (*gorm.DB, pagecontract.PageServi
 		nil,
 		navigationservice.NewService(db, projects),
 		nil)
-	pages.SetTemplateExistencePort(templates)
+	pages.Link(pageservice.PageLinkDeps{TemplateExistence: templates})
 	pages.Link(pageservice.PageLinkDeps{StructureTemplate: contenttemplateports.NewStructureTemplate(templates)})
 	return db, pages, projects, templates, project.ID
 }
