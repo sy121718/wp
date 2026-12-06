@@ -72,8 +72,8 @@
         </div>
     </section>
 
-    {* ===== 支付方式 / 来源拆解 ===== *}
-    <div class="stack">
+    {* ===== 支付方式 / 来源拆解（双列并排） ===== *}
+    <div class="grid-split">
         <section class="card card-body">
             <h2 class="card-title">{{ t("oeOvByPay", "支付方式拆解") }}</h2>
             {{if len(.ByPayment) == 0}}<p class="hint">{{ t("oeOvEmpty", "这段时间没有已结算订单。") }}</p>{{else}}
@@ -106,8 +106,8 @@
     {{include "components/order_settlement_metrics.html" .Settlement}}
     {{include "components/order_settlement_periods.html" .Settlement}}
 
-    {* ===== 清单：预估利润低者 / 亏损 / 滞销 ===== *}
-    <div class="stack">
+    {* ===== 清单：预估利润低者 / 亏损（双列并排） ===== *}
+    <div class="grid-split">
         <section class="card card-body">
             <h2 class="card-title">{{ t("oeOvEstList", "预估利润（未完结）") }}</h2>
             {{if len(.EstimatedOrders) == 0}}<p class="hint">{{ t("oeOvEmpty", "这段时间没有已结算订单。") }}</p>{{else}}

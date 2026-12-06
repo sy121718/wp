@@ -2,6 +2,8 @@ package orderhttp
 
 import (
 	"context"
+	"strings"
+	"time"
 
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -96,25 +98,50 @@ func (h *Handle) settingsData(ctx context.Context, project string) (*orderdto.Or
 	return view, nil
 }
 
+// defaultWeekRange 返回本周（周一至今天）的 YYYY-MM-DD 区间，供订单概览默认展示。
+func defaultWeekRange(now time.Time) (from, to string) {
+	wd := int(now.Weekday())
+	if wd == 0 {
+		wd = 7
+	}
+	monday := now.AddDate(0, 0, -(wd - 1))
+	return monday.Format("2006-01-02"), now.Format("2006-01-02")
+}
+
 // overviewData 装配订单概览页。
 func (h *Handle) overviewData(ctx context.Context, q *orderdto.OverviewQuery) (*orderdto.OrderOverviewPageResp, error) {
 	list, lerr := h.projects.List(ctx)
 	if lerr != nil {
 		return nil, lerr
 	}
+	from, to := strings.TrimSpace(q.From), strings.TrimSpace(q.To)
+	if from == "" && to == "" {
+		from, to = defaultWeekRange(time.Now())
+	}
+	grain := strings.TrimSpace(q.Grain)
+	if grain == "" {
+		grain = "day"
+	}
 	selected := projectcontract.PickSelected(q.Project, list)
 	if selected == "" {
 		return &orderdto.OrderOverviewPageResp{
-			Title:      orderenums.OrderOverviewTitle,
-			Projects:   list,
-			From:       q.From,
-			To:         q.To,
-			Settlement: &orderdto.SettlementSummary{},
+			Title:    orderenums.OrderOverviewTitle,
+			Projects: list,
+			From:     from,
+			To:       to,
+			Settlement: &orderdto.SettlementSummary{
+				From:  from,
+				To:    to,
+				Grain: grain,
+			},
 		}, nil
 	}
-	view, verr := h.svc.OrderOverview(ctx, selected, q.From, q.To, q.Grain)
+	view, verr := h.svc.OrderOverview(ctx, selected, from, to, grain)
 	if verr != nil {
 		return nil, verr
+	}
+	if view.Settlement == nil {
+		view.Settlement = &orderdto.SettlementSummary{From: from, To: to, Grain: grain}
 	}
 	view.Title, view.Projects = orderenums.OrderOverviewTitle, list
 	return view, nil

@@ -1,13 +1,34 @@
+<div class="card-body">
 <form method="get" action="{{ safeURL((.path)) }}" class="filter-fields">
-    <label for="settlement-project">{{t("owProject", "站点工程")}}</label>
-    <select id="settlement-project" name="project" class="form-select">{{range _, p := .projects}}<option value="{{p.ID}}" {{if p.ID == .project}}selected{{end}}>{{p.Name}}</option>{{end}}</select>
-    <label for="settlement-from">{{t("owDateFrom", "开始日期")}}</label><input class="form-input" id="settlement-from" type="date" name="from" value="{{.s.From}}">
-    <label for="settlement-to">{{t("owDateTo", "结束日期")}}</label><input class="form-input" id="settlement-to" type="date" name="to" value="{{.s.To}}">
-    <label for="settlement-grain">{{t("owPeriod", "周期")}}</label>
-    <select id="settlement-grain" name="grain" class="form-select">
-        <option value="day" {{if .s.Grain == "day"}}selected{{end}}>{{t("owByDay", "按日")}}</option>
-        <option value="week" {{if .s.Grain == "week"}}selected{{end}}>{{t("owByWeek", "按周")}}</option>
-        <option value="month" {{if .s.Grain == "month"}}selected{{end}}>{{t("owByMonth", "按月")}}</option>
-    </select>
-    <button type="submit" class="btn">{{t("owFilter", "筛选")}}</button>
+    {{if len(.projects) > 1}}
+    <div class="filter-field">
+        <label for="settlement-project">{{t("owProject", "站点工程")}}</label>
+        <select id="settlement-project" name="project" class="form-select">
+            {{range _, p := .projects}}<option value="{{p.ID}}" {{if p.ID == .project}}selected{{end}}>{{p.Name}}</option>{{end}}
+        </select>
+    </div>
+    {{else}}
+    <input type="hidden" name="project" value="{{.project}}">
+    {{end}}
+    {{include "../../partials/date_filter.html" map(
+        "idPrefix", "settlement",
+        "formAction", "",
+        "fromName", "from", "toName", "to",
+        "from", .s.From, "to", .s.To,
+        "presetName", "preset",
+        "resetHref", "",
+        "hint", "",
+        "showActions", "0")}}
+    <div class="filter-field">
+        <label for="settlement-grain">{{t("owPeriod", "周期")}}</label>
+        <select id="settlement-grain" name="grain" class="form-select">
+            <option value="day" {{if .s.Grain == "day"}}selected{{end}}>{{t("owByDay", "按日")}}</option>
+            <option value="week" {{if .s.Grain == "week"}}selected{{end}}>{{t("owByWeek", "按周")}}</option>
+            <option value="month" {{if .s.Grain == "month"}}selected{{end}}>{{t("owByMonth", "按月")}}</option>
+        </select>
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-sm btn-primary">{{t("owFilter", "筛选")}}</button>
+    </div>
 </form>
+</div>

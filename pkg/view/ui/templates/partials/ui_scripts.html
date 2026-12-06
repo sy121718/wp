@@ -16,6 +16,7 @@
 <script src="/static/js/ui/_util.js"></script>
 <script src="/static/js/ui/icons-loader.js"></script>
 <script src="/static/js/ui/select.js"></script>
+<script src="/static/js/ui/daterange.js"></script>
 <script src="/static/js/ui/drawer.js"></script>
 <script src="/static/js/ui/iconfield.js"></script>
 <script src="/static/js/ui/colorfield.js"></script>
@@ -30,28 +31,16 @@
    被 write-base 认领的请求只计数、不碰其 aria-busy。 *}
 <script src="/static/js/ui/htmx-progress.js"></script>
 <script src="/static/js/ui/themetoggle.js"></script>
-<script src="/static/js/ui/mediafield.js"></script>
-<script src="/static/js/ui/daterange.js"></script>
+{* 重型按需控件（ai-fab / daterange / mediafield / datarule-editor / perm-tree 等）：
+   经 WBUI.lazy 按交互点击或 DOM 出现动态 import，不再在每个后台页面首屏同步加载。 *}
+<script src="/static/js/ui/lazy-controls.js"></script>
 <script src="/static/js/ui/product-category-tree.js"></script>
 <script src="/static/js/ui/product-tag-hits.js"></script>
 <script src="/static/js/ui/product-preview.js"></script>
 <script src="/static/js/ui/product-display.js"></script>
-<script src="/static/js/ui/product-attribute-values.js"></script>
-<script src="/static/js/ui/datarule-editor.js"></script>
 <script src="/static/js/ui/tree-table.js"></script>
-<script src="/static/js/ui/perm-tree.js"></script>
-<script src="/static/js/ui/perm-picker.js"></script>
 <script src="/static/js/ui/preview-thumb.js"></script>
 <script src="/static/js/ui/preview-zoom.js"></script>
-<script src="/static/js/ui/media-gallery.js"></script>
-{* 凭证附件字段（媒体 id 列表）：媒体库多选 → 同名多值隐藏域。
-   排在 mediafield.js 之后 —— 它复用 openMediaPickerMulti。 *}
-<script src="/static/js/ui/attachment_pick.js"></script>
-{* 调拨建单的明细行（lines[i].* 扁平键）：表单没有嵌套数组语法，行只能由前端铺。 *}
-<script src="/static/js/ui/transfer_lines.js"></script>
-{* 调拨建单的 JSON 请求对象提供器（data-write-builder="inventory-transfer"）：
-   调拨表单改成抽屉片段后不能再靠页内 <script> 挂载，与 transfer_lines.js 一起常驻加载。 *}
-<script src="/static/js/ui/inventory_transfer.js"></script>
 {* 声明式微控件：一对属性、零内联 JS。都排在 index.js 之前，靠控件扫描认领。 *}
 <script src="/static/js/ui/toggle_target.js"></script>
 <script src="/static/js/ui/check_count.js"></script>
@@ -60,9 +49,6 @@
 <script src="/static/js/ui/sse_zone.js"></script>
 <script src="/static/js/ui/tabs.js"></script>
 <script src="/static/js/ui/hovercard.js"></script>
-<script src="/static/js/ui/ai-fab.js"></script>
-{* AI 模型目录：草稿行本地增删 + data-write-builder 的请求对象组装。 *}
-<script src="/static/js/ui/ai-models.js"></script>
 <script src="/static/js/ui/site-data.js"></script>
 <script src="/static/js/ui/site-catalog.js"></script>
 <script src="/static/js/ui/site-product.js"></script>
@@ -70,10 +56,7 @@
    绑定价格/划线价/SKU/主图的任意通用组件内容。只在页面出现 data-sky-variant-field 时按需注入。 *}
 <script src="/static/js/ui/site-variant.js"></script>
 {* 访问统计的分页 view 同步：切标签是纯前端动作，这脚本把当前 view 写回两张 GET
-   表单的隐藏域（[data-view-input]）。排在 index.js 之前，与 ai-trend.js 同理 ——
+   表单的隐藏域（[data-view-input]）。排在 index.js 之前 ——
    它自己扫文档、不依赖控件注册表。 *}
 <script src="/static/js/ui/analytics-view.js"></script>
-{* Token 用量趋势：服务端只给逐日数组与峰值，几何与配色在这里算。
-   排在 index.js 之前是因为它自己扫一次 [data-trend-svg]（不依赖控件注册表）。 *}
-<script src="/static/js/ui/ai-trend.js"></script>
 <script src="/static/js/ui/index.js"></script>
