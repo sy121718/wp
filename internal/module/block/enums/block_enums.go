@@ -66,3 +66,9 @@ func Err(key string) error {
 	}
 	return err
 }
+
+// 区块复用模式：全局复用（可被页面引用）与模板复用。
+const (
+	ReuseGlobal   = "global"
+	ReuseTemplate = "template"
+)

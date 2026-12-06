@@ -10,15 +10,14 @@ import (
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
-	membershipmodel "go_wp/internal/module/membership/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/web/reqparams"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/reqparams"
 )
 
 // membershipPageHandle 是会员后台页面控制器：等级页与归属页共享服务、工程契约与查询解析。
@@ -386,7 +385,7 @@ func membershipAssignRowOf(item *membershipdto.AssignmentResp) membershipdto.Mem
 }
 
 func membershipSourceOptions(selected string) []membershipdto.ValueOption {
-	values := []string{"", membershipmodel.SourceAuto, membershipmodel.SourceManual}
+	values := []string{"", membershipenums.SourceAuto, membershipenums.SourceManual}
 	out := make([]membershipdto.ValueOption, 0, len(values))
 	for _, v := range values {
 		out = append(out, membershipdto.ValueOption{Value: v, Selected: v == selected})

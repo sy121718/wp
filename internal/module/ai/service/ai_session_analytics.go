@@ -278,6 +278,34 @@ func NewToolCallLogRecorder(db *gorm.DB) *ToolCallRecorder {
 	return NewToolCallRecorder(aimodel.NewToolCallLogModel(db))
 }
 
+// ToolCallRecord 是一次工具调用的记录事实（调用方不构造 model 实体）。
+type ToolCallRecord struct {
+	SessionID        int64
+	UserID           int64
+	ToolName         string
+	ArgumentsSummary string
+	ResultSummary    string
+	ResultLen        int64
+	Status           string
+	ErrorKey         string
+	LatencyMs        int64
+}
+
+// RecordCall 记录一次工具调用；字段到表实体的映射归记录器。
+func (r *ToolCallRecorder) RecordCall(ctx context.Context, rec ToolCallRecord) {
+	r.Record(ctx, &aimodel.AIToolCallLogEntity{
+		SessionID:        rec.SessionID,
+		UserID:           rec.UserID,
+		ToolName:         rec.ToolName,
+		ArgumentsSummary: rec.ArgumentsSummary,
+		ResultSummary:    rec.ResultSummary,
+		ResultLen:        rec.ResultLen,
+		Status:           rec.Status,
+		ErrorKey:         rec.ErrorKey,
+		LatencyMs:        rec.LatencyMs,
+	})
+}
+
 func (r *ToolCallRecorder) Record(ctx context.Context, e *aimodel.AIToolCallLogEntity) {
 	if r == nil || r.w == nil || e == nil {
 		return

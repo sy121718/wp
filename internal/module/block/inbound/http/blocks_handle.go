@@ -11,7 +11,6 @@ import (
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
-	blockmodel "go_wp/internal/module/block/model"
 	pagecontract "go_wp/internal/module/page/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
@@ -308,7 +307,7 @@ func (h *blockPageHandle) blockRefCount(ctx context.Context, b blockdto.BlockRow
 	if h == nil || h.pages == nil {
 		return -1
 	}
-	if b.ReuseMode != blockmodel.ReuseGlobal {
+	if b.ReuseMode != blockenums.ReuseGlobal {
 		return -1
 	}
 	n, err := h.pages.CountBlockReference(ctx, b.ID)

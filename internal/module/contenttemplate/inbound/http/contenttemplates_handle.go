@@ -13,7 +13,6 @@ import (
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
-	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
@@ -235,7 +234,7 @@ func (h *contentTemplatePageHandle) templateRows(c *web.Ctx,
 	refsByTemplate map[string]*contenttemplatedto.ContentTemplateImpactRow, projectID string) []contenttemplatedto.TemplateListRowResp {
 	rows := make([]contenttemplatedto.TemplateListRowResp, 0, len(list))
 	for _, t := range list {
-		isStructure := contenttemplatemodel.IsStructureTemplateType(t.EntityType)
+		isStructure := contenttemplatecontract.IsStructureTemplateType(t.EntityType)
 		isEntityless := contenttemplatecontract.IsEntitylessTemplate(t.EntityType, t.TemplateRole)
 		editURL := ""
 		var sampleNote facing.Msg

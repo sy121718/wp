@@ -10,7 +10,6 @@ import (
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
-	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
@@ -256,8 +255,7 @@ func (e *McpEndpoint) record(ctx context.Context, id *aiservice.TokenIdentity, t
 		}
 	}
 
-	e.recorder.Record(ctx, &aimodel.AIToolCallLogEntity{
-		SessionID:        0,
+	e.recorder.RecordCall(ctx, aiservice.ToolCallRecord{
 		UserID:           id.UserID,
 		ToolName:         tool.Name(),
 		ArgumentsSummary: aiservice.SummarizeForLog(string(args)),

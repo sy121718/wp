@@ -3,6 +3,7 @@ package blockmodel
 import (
 	"context"
 	"errors"
+	blockenums "go_wp/internal/module/block/enums"
 	json "go_wp/pkg/jsonx"
 	"strings"
 	"time"
@@ -37,9 +38,9 @@ const (
 )
 
 const (
-	ReuseGlobal = "global"
-
-	ReuseTemplate = "template"
+	// ReuseGlobal / ReuseTemplate 与 enums 同源，避免常量漂移。
+	ReuseGlobal   = blockenums.ReuseGlobal
+	ReuseTemplate = blockenums.ReuseTemplate
 )
 
 const DefaultCategory = "general"
