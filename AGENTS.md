@@ -73,18 +73,18 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | 目录 | 只准 | 一律禁止 |
 |---|---|---|
 | dto | 请求基础校验（必填、类型、格式、长度、范围、数组元素的 tag / Validate），以及**返回给 JSON 调用方的响应对象** | 业务规则、数据库查询、表单编码适配；换语言就要重算的**界面**成品句（已取词的 Err/ErrMsg、后端为页面拼的标签句）、`gin.H`、语言注入字段、import service/model |
-| service | 业务规则、校验、事务边界、CRUD/list、数据库聚合、多表拼装成业务对象；交业务事实 | 取词（`i18n.Translate` / `TranslateFunc` / `templates.Translate`）、自造界面词条、把已取词句子或 HTML 塞进 data、`*PageResp`、import templates / pkg/view 的业务包装 |
-| model | 本模块表的 CRUD、聚合内原子组合、分页筛选/count/limit/offset | 业务规则、跨聚合事务、别人的表名、import service |
-| contract | 接口 + 不可变 DTO（优先用 Go 类型别名 `type Xxx = dto.Xxx` 直透，减少结构体拷贝） | import 别人的 service/model、反向依赖 builder/core、**在跨模块 contract 接口上引入泛型参数** |
+| service | 业务规则、校验、事务边界、CRUD/list、数据库聚合、多表拼装成业务对象；交业务事实；跨模块一次性批量取数再本地匹配/计算（Fetch-First, Compute-Locally） | 取词（`i18n.Translate` / `TranslateFunc` / `templates.Translate`）、自造界面词条、把已取词句子或 HTML 塞进 data、`*PageResp`、import templates / pkg/view 的业务包装、循环内 N+1 或乒乓调跨模块端口、对外导出直接接收 `*model.Model` 的 `New*` 构造 |
+| model | 本模块表的原子读写与 `*Tx` 原语（按语义分开：`CreateTx`/`CreateBatchTx`、`PatchTx`/`ReplaceTx`/`UpdateBatchTx`、`DeleteTx`/`DeleteBatchTx`，只接 `tx` 不自开事务）、**本模块内多表 `JOIN` / 关联**、统一轻量 `Basic` 投影（`GetBasic`/`ByIDs`/`ListAllBasic`）、独立分页筛选与重聚合 SQL | 业务规则、跨聚合事务、跨模块直连或 `JOIN` 别人的表、import service |
+| contract | 接口 + 不可变 DTO（优先用 Go 类型别名 `type Xxx = dto.Xxx` 直透，减少结构体拷贝；跨模块读口优先提供轻量 `Basic` 投影的 `ByIDs`/`BySKUs`/`ListAllBasic` 批量方法） | import 别人的 service/model、反向依赖 builder/core、**在跨模块 contract 接口上引入泛型参数** |
 | enums | 枚举、**业务错误声明**（key + 状态码；文案归词库，声明里不抄中文） | 取词、拼句；**不要求登记按钮/标题等界面 key** |
-| inbound/http | `pkg/view.OnScene(scene)` 泛型写入口或 `pkg/binding` 原生绑定 DTO → 调 service → 页面渲染或 JSON 出口 | 第二段业务逻辑、拼 map/串、取词、编译归一；私造 `run*Write`/`bind*Form`/`toAnySlice` 薄包装 |
+| inbound/http | `pkg/web` / `pkg/binding` 原生绑定 DTO → 调 service → 页面渲染、局部片段或 JSON 出口（同一模块统一主 Handle，不按“页面 vs JSON”拆成 `*Handle` / `*PageHandle`） | 第二段业务逻辑、拼 map/串/前端 URL、取词、编译归一；直接 import `model`/`gorm`/`pkg/casbin`；私造 `run*Write`/`bind*Form`/`toAnySlice` 薄包装 |
 | inbound/mcp | 工具定义与参数校验 | 重抄 dto 字段表、直连 model |
 | outbound | 外部系统适配与真环断环适配 | 业务规则；非真环/单向依赖时为传字段强造二传手适配包 |
 
 - **界面 key 与业务模块无关**：模板直接写 UI key + 中文兜底，用全局 `t` / `tf`。**不在模块 enums 里登记按钮/标题这类界面 key**，也不从 handler/service 传翻译函数、不提前取词。
 - **业务字段名称恰好含 Title/Text/Label 不是越界证据**：商品标题、文章正文、**真实译文数据（用户/编辑录入的多语言内容，不是界面词条）**、存储的 HTML 内容都是业务事实，可以进 dto 与 JSON。判据是「这是不是后端替**界面**拼的、换语言/换样式就要重算的成品句」，不是名字，也不是出现语言的字段。
-- **模块粒度与单向契约**：核心业务模块保持领域独立粒度（通常 5k–20k 行，如 `payment`、`shipping` 等独立重域单独建模块，不硬塞进已有大模块也不把多域揉成一个巨包）；新模块优先设计为上下游单向依赖，避免新增双向环与 `Link`/`outbound`。
-- 按职责组织控制器与 service，不按行数机械拆包装；复用现有公共分页（`pagination.Result[T]`），**严禁**制造 `BaseRepository[T]` / `BaseCRUDService[T]` 泛型增删改查基类，不做 SPA 迁移。
+- **模块粒度、单向契约与轻重分离**：核心业务模块保持领域独立粒度（通常 5k–20k 行，如 `payment`、`shipping` 等独立重域单独建模块，不硬塞进已有大模块也不把多域揉成一个巨包）；新模块优先设计为上下游单向依赖，同一 `Service` 对同一下游模块只持有一个精简 `contract` 字段，避免新增双向环、假 `outbound` 二传手与散落 `Set*`（晚接端口统一收进 `Link`）。数据访问坚持**轻重分离**：基础写原语按语义分开、基础读口提供统一轻量 `Basic` 投影与批量/`All` 查询（大表 `All` 必带范围或上限），重分页列表与统计聚合（新老客户、销售趋势、RFM 分级等）单独写专用 SQL。
+- 按业务子域组织控制器与 service，禁止按单页/单动作机械拆碎片文件或抽低复用一两行包装；复用现有公共分页（`pagination.Result[T]`），**严禁**制造 `BaseRepository[T]` / `BaseCRUDService[T]` 泛型增删改查基类，不做 SPA 迁移。
 
 ### 平台与横切（internal/ 其余）
 
@@ -102,10 +102,10 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 | 包 | 只准 | 一律禁止 |
 |---|---|---|
-| binding | **请求绑定的唯一入口**，三个入口各自给一份确定协议：`ParseForm`（只读 body、同一端点接受 urlencoded 与 multipart 两种表单编码、非表单编码直接报错）/ `ParseJSON` / `ParseQuery`（只读查询串，按 `listquery` tag 回填 `ListQuery`）。`ListQuery`/`WithListQuery` 是辅助实现 | 业务校验、按 Content-Type 猜协议的入口（同一端点 JSON 与表单二选一由路由声明，不靠请求头猜）、绕过三个入口直调 `ShouldBind`/`ShouldBindJSON`/`ShouldBindQuery`；文件上传是唯一例外，必须用 `ginbinding.FormMultipart` 显式绑定并检查错误（`ParseForm` 会接受 urlencoded，而 urlencoded 的 `file=sample` 会被绑成非 nil 的假文件头，service 拿到坏文件） |
+| binding | **请求绑定的唯一入口**，三对入口各自给一份确定协议：`Form[T]`/`JSON[T]`/`Query[T]`（控制器 Result 出口用，绑定错变成 400 参数事实）与同规则的 `ParseForm`/`ParseJSON`/`ParseQuery`（需要显式错误处理的调用点）；表单入口只读 body、同一端点接受 urlencoded 与 multipart 两种编码、非表单编码直接报错；查询入口只读查询串并按 `listquery` tag 回填 `ListQuery`。全部统一 `no-store` + `ValidatePresence` + `Validate`；`ListQuery`/`WithListQuery` 是辅助实现 | 业务校验、按 Content-Type 猜协议的入口（同一端点 JSON 与表单二选一由路由声明，不靠请求头猜）、绕过三个入口直调 `ShouldBind`/`ShouldBindJSON`/`ShouldBindQuery`；文件上传是唯一例外，必须用 `ginbinding.FormMultipart` 显式绑定并检查错误（`ParseForm` 会接受 urlencoded，而 urlencoded 的 `file=sample` 会被绑成非 nil 的假文件头，service 拿到坏文件） |
 | facing | 错误事实（key + 状态码；`facing.Msg` 的兜底是**消息事实**，合法保留） | 取词、日志 |
 | response | JSON 出口取词与状态码（`MessageOf` 产生 message） | 业务语义 |
-| view | 视图结果接口、请求级渲染接线、页面/片段渲染入口、统一成功与失败出口、`OnScene(scene)` 场景化泛型写入口（Go 1.27 泛型方法：`BindForm`/`BindJSON`/`RunForm`/`RunJSON`/`ConvertAndRunForm`，表单与 JSON 严格分立，统一 `no-store`/`ValidatePresence`/`Validate`/失败出口并保留已有业务校验事实，不含模板引擎） | 模板引擎实现、业务逻辑、按模块定制包装、按请求头猜协议 |
+| view | 视图结果接口（`web.Result`）、请求期 `Assign` 视图赋值、页面/局部/区块渲染入口（`c.View`/`c.Fragment`/`c.Block`）、统一成功与失败出口（`InstallOnRouter` 装配 `FailScene`/成功提示/no-store/`PrepareResult`，不含模板引擎） | 模板引擎实现、业务逻辑、按模块定制包装、按请求头猜协议 |
 | utils/money pagination | **按函数职责**：`pagination.Window`/`Derive`/`PageBase`/`QueryURL` 与 `templates` 的金额显示函数 → 前端展示；`pagination.ClampPage`/`Slice`/`Result[T]`（自动实现 `view.PageList`） → service/model 的数据库分页工具；`money.*` 的金额显示格式函数被模板侧调用 | 业务规则、金额求和、数据库筛选/count；**不要整包归一类** |
 | i18n logger database cache rls jsonx storage utils web | 基础设施；`storage` 是磁盘与存储契约（上传策略在 `storage/upload`）；`web` 是 HTTP 底座与请求期工具（`web/pathkit` 路径与 URL 模式、`web/safepath` 安全回跳、`web/actor` 操作人、`web/reqparams` 请求参数、`web/reqscope` 同请求只查一次、`web/bulkids` 批量 id、`web/sitehttps`、`web/readyz`）；带返回值事务统一用 `rls.InProjectScopeTx[R]` / `database.WithTx[R]`（以 `Tx` 结尾对齐门禁），切片转 `[]any` 统一用 `utils.AnySlice[T]` | import internal/** |
 | auth casbin crypto captcha mailer queue validate datarule enums | 能力包（provider 型带 `provider/` 实现） | 业务语义、import internal/** |
@@ -163,7 +163,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 ## 数据库
 
-- 表只被一个模块读写；跨模块走 `contract`。model 不声明列型（`public/test/architecture/model_gorm_tag_test.go`）。
+- 表只被所属模块读写：**同模块内多表**允许且鼓励直接通过本模块 `model` 做 SQL `JOIN` / 关联查询；**跨模块**严禁直连或 `JOIN` 他表，一律走对方 `contract` 一次性批量取数后在本地匹配/计算。model 不声明列型（`public/test/architecture/model_gorm_tag_test.go`）。
   - 已批准例外只有两处，都是商品模块的**只读**读模型，只服务各自的列表页，不写、不改归属，也不给其他模块开同类口子：
     - 公开商品目录（`internal/module/product/model/product_public_catalog.go`）只读关联 `presentation_instances` / `presentation_publications` 两表，用于在一条语句内收敛「有有效发布的商品」候选并分页。
     - 发布记录页（`internal/module/product/model/publish_record_page.go`）只读关联 `presentation_instances` / `presentation_publications` / `presentation_artifacts` 三表，用于在一条语句内完成「商品级筛选 + 精确 total + 越界夹页 + 本页多实例多语言明细」，让 total 与本页行出自同一份语句快照。
@@ -174,7 +174,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
   - **权限 / 菜单 / 字典 / 默认配置**仍写在各表的 `data` 段。装载期关闭用户触发器，避免插入再触发业务写入。工程级默认内容模板由 `defaults.sql` 在每次 `schema.Apply` 末尾按工程补齐（等价旧 seed 085/159），不是表数据段。业务数据不进 `public/schema`。
 - 裸 SQL 只减不增（`raw_sql_boundary_test.go`）；唯一 JSON 入口 `pkg/jsonx`（`json_import_boundary_test.go`）。
 - 主键：对外实体 uuid（应用层生成）；纯内部流水与字典 bigint identity；只增分区流水用 UUIDv7。
-- 鉴权只读数据库：`pkg/casbin` 的 p 策略用 (路径, 方法) enforce，`sys_permission` 是权限码目录（后台授权界面读它）。**代码里不写权限码**——路由注册只声明 handler 与中间件，`middleware.RouteGroup` 不带权限参数，也没有 Declare* / 启动期核对链。
+- 鉴权只读数据库：`pkg/casbin` 的 p 策略用 (路径, 方法) enforce，`sys_permission` 是权限码目录（后台授权界面读它）。**代码里不写权限码**——路由注册只声明 handler 与中间件，`*web.Router` 不带权限参数（协议由 `.Scene()/.Page()/.Fragment()/.JSON()` 链式声明），也没有 Declare* / 启动期核对链。
   - 新入口的权限由数据库数据决定：人工（或 AI 开发时自己）在 `sys_permission` + `sys_casbin_rule` 各补一行；漏了就是该入口对所有角色 403（含超管），由 `check-permission-gaps.sh` 拦住。
   - MCP/外部入口用密钥鉴权，不参与权限码；`/api/site/**` 是访客面，走访客会话、CSRF 与限流。
 - RLS 顺序：先包 `pkg/rls.InProjectScope` → 再把连接角色换成非超级 → 最后 `require_rls_role=true`。
@@ -183,7 +183,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 ## 写操作
 
 - 普通提交使用 Jet 原生 form + HTMX 4 标准表单编码与 HTML 交换；上传明确 multipart，复杂编辑器明确 JSON 输入。`wp-htmx` 协议层（`pkg/view/ui/src/js/ui/wp-htmx.ts`）只接 CSRF、响应校验、错误区、生命周期和前端成功动作，不另写普通表单 fetch 执行器。
-- 查询用 `binding.ParseQuery[T]`（只读查询串）；普通写 body 用 `binding.ParseForm[T]` 或 `pkg/view.OnScene(scene)` 显式表单方法（`BindForm`/`RunForm`/`ConvertAndRunForm`，只读 body，不合并 query，非表单编码直接报错，自动执行 `ValidatePresence`/`Validate` 并受 `cmd/write-contracts` 静态对账）；复杂输入用 `binding.ParseJSON[T]` 或 `OnScene(scene).BindJSON`/`RunJSON`；文件上传用 `ginbinding.FormMultipart` 显式绑定（只接受 multipart，urlencoded 会被绑出假文件头），失败按参数错处理。不直接调 `ShouldBind`/`ShouldBindJSON`/`ShouldBindQuery`：`ShouldBind` 按 Content-Type 自适应并把 query 并进表单，`ShouldBindJSON` 对空体静默得零值、对表单体报错文案不统一；带默认值的 DTO 会把「没提交」写成「要求默认值」。Gin 不会自动调用任意 `Validate()`，经 `OnScene` 绑定自动调用，直调 `ParseForm`/`ParseJSON` 时需要显式调用；不新增按请求头猜协议的万能 binder 或模块私有同义包装，保留请求体上限。
+- 查询用 `binding.Query[T]`（只读查询串）；普通写 body 用 `binding.Form[T]`（同一端点接受 urlencoded 与 multipart，非表单编码直接报错）；复杂输入用 `binding.JSON[T]`；文件上传用 `ginbinding.FormMultipart` 显式绑定（只接受 multipart，urlencoded 会被绑出假文件头），失败按参数错处理。三者统一设 `Cache-Control: no-store`、执行 `ValidatePresence` + `Validate`，绑定错变成 400 参数事实，并受 `cmd/write-contracts` 静态对账；需要显式错误处理的调用点用 `ParseForm`/`ParseJSON`/`ParseQuery`（同一套规则，只是不返回 `web.Result` 形态）。控制器出口统一 `func(c *web.Ctx) (web.Result, error)`：成功 `return web.Success(), nil` 或 `return c.View(...), nil`，失败 `return nil, err`（`facing.WithStatus` 保留状态码）。不直接调 `ShouldBind`/`ShouldBindJSON`/`ShouldBindQuery`：`ShouldBind` 按 Content-Type 自适应并把 query 并进表单，`ShouldBindJSON` 对空体静默得零值、对表单体报错文案不统一；带默认值的 DTO 会把「没提交」写成「要求默认值」。不新增按请求头猜协议的万能 binder 或模块私有同义包装，保留请求体上限。
 - DTO 不复用展示响应对象作为请求；操作人和授权范围等可信字段由服务端提供，不开放客户端绑定。归属、状态、事务与锁仍归 service。
 - 原生字段名与请求 tag 一致，ID 保持字符串；明确 checkbox、空数字、0、缺失/清空集合和完整替换/PATCH 语义。不得假设 Gin 自动理解任意嵌套表单下标，不新增通用 presence/表单 Schema。
 - 普通表单不逐页拼 JSON；复杂编辑器只提供真实业务对象，发送仍由 HTMX 执行，不 stringify 后藏进普通字段。旧字段整形、旧执行器、旧别名不保留。
@@ -228,7 +228,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 **判据先于实现**：新边界先落一条判据让现状变红，再逐条修到绿；台账类判据双向登记（新增与清理未同步都判失败）。判据要指向修复方向，不能只报「违规」。门禁绿不等于没问题——启发式与台账式判据结论前要回读语义。
 
-- `public/test/architecture/`：`controller_shape_test.go`、`controller_objects_test.go`、`controller_orchestration_test.go`、`text_domain_test.go`、`html_boundary_test.go`、`template_logic_test.go`、`module_boundary_test.go`、`router_boundary_test.go`、`raw_sql_boundary_test.go`、`json_import_boundary_test.go`、`model_gorm_tag_test.go`、`dto_shape_test.go`、`docs_pointer_test.go`。
+- `public/test/architecture/`：`controller_shape_test.go`、`controller_objects_test.go`、`controller_orchestration_test.go`、`text_domain_test.go`、`html_boundary_test.go`、`template_logic_test.go`、`module_boundary_test.go`、`router_boundary_test.go`、`raw_sql_boundary_test.go`、`json_import_boundary_test.go`、`model_gorm_tag_test.go`、`dto_shape_test.go`、`docs_pointer_test.go`、`write_surface_legacy_test.go`（旧写入口防回潮）。
 - `scripts/`：`check-all.sh`、`check-no-internal-error-leak.sh`、`check-service-db-boundary.sh`、`check-contract-deps.sh`、`check-controller-i18n-literals.sh`、`check-permission-gaps.sh`、`check-i18n-*`、`check-empty-state-table-head.sh`、`check-shell-migration.sh`、`check-write-attributes.sh`、`check-htmx-api.sh`。
 
 ## 指针
