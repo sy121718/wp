@@ -610,7 +610,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     transition: flex-basis 220ms cubic-bezier(.4, 0, .2, 1), opacity 160ms ease;
 }
 .subnav-scroll { flex: 1; overflow-y: auto; padding-bottom: 12px; }
-body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; border-right: 0; opacity: 0; }
+body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; padding-inline: 0; border-right: 0; opacity: 0; pointer-events: none; }
 .subnav-group { display: none; }
 .subnav-group.is-active { display: block; }
 .subnav-title {
@@ -897,7 +897,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
        「padding 20px + 边框 1px」= 21px，二级栏内容整块看不见。 */
     .subnav,
     body.sidebar-collapsed .subnav {
-        flex-basis: auto; opacity: 1; border-right: 1px solid var(--sky-c-border);
+        flex-basis: auto; opacity: 1; padding: 14px 10px 0; border-right: 1px solid var(--sky-c-border); pointer-events: auto;
         width: min(var(--subnav-w, 224px), calc(100vw - var(--rail-w, 88px)));
     }
     body.nav-open .rail, body.nav-open .subnav { transform: translateX(0); }
