@@ -131,10 +131,10 @@ func TestWholePageTemplatesOwnTheirText(t *testing.T) {
 var allowedPkgDirs = map[string]struct{}{
 	"auth": {}, "binding": {}, "cache": {},
 	"captcha": {}, "casbin": {}, "crypto": {}, "database": {}, "datarule": {},
-	"enums": {}, "facing": {}, "i18n": {}, "jsonx": {}, "l10n": {}, "logger": {}, "sqlsplit": {},
+	"enums": {}, "facing": {}, "i18n": {}, "jsonx": {}, "l10n": {}, "logger": {},
 	"mailer": {}, "money": {}, "pagination": {}, "queue": {},
 	"response": {}, "rls": {},
-	"sitetz": {}, "ssrf": {}, "tree": {}, "upload": {}, "utils": {}, "validate": {},
+	"sitetz": {}, "tree": {}, "upload": {}, "utils": {}, "validate": {},
 	"view": {}, "middleware": {}, "seo": {}, "uispec": {}, "builder": {}, "lifecycle": {}, "mcp": {}, "publish": {}, "richtext": {},
 	"wiring": {}, "platform": {}, "clock": {},
 	"assignment": {}, "staticasset": {},

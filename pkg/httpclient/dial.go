@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"go_wp/pkg/ssrf"
+	"go_wp/pkg/httpclient/ssrf"
 )
 
 // NewSafeTransport 构造带安全拨号的传输。

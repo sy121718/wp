@@ -11,7 +11,7 @@
 - 框架能力：`builder`（编译、组件、样式、富文本、可视化工具资产；业务扩展留 `internal/builder/extensions`）、`publish`（Store/PublicationStore/Manifest/Artifact/Publisher/路径锁）、`middleware`（通用请求与安全执行、路由组 `RouteGroup`（只做分组注册，不带权限声明）、`PermIndex`（按数据库策略构造的权限码→鉴权对象查询，供 AI/MCP 入口））、`mcp`（工具运行机制）、`lifecycle`（初始化/就绪/逆序关闭、`PeriodicTask` 周期任务与 `BackgroundTask` 统一启停）、`seo`、`uispec`、`scaffold`、`database/retention`、`database/partition`。
 - 基础设施：`i18n` `logger` `database` `cache` `rls` `jsonx` `utils` `money` `pagination`。HTTP 底座与请求期工具统一在 `web` 子包：`web/pathkit`（路径与 URL 模式）、`web/safepath`（安全回跳）、`web/actor`（操作人）、`web/reqparams`（请求参数）、`web/reqscope`（同请求只查一次）、`web/bulkids`（批量 id）、`web/sitehttps`、`web/readyz`。
 - 能力包（provider 型，实现放 `<pkg>/provider/`）：`auth` `casbin` `crypto` `captcha` `mailer` `queue` `upload` `validate` `sitetz`。`queue` 是**平台级**队列：`sys_jobs` 无工程作用域（无 `project_id`、无 RLS）、载荷是 `jsonb`。需要工程作用域、强类型列与内容级幂等的**领域作业**留在模块自己的表里（如 l10n 的 `sys_l10n_job`：`project_id` + RLS + `slot_path`/`source_hash` 可查可约束），不要塞进 `sys_jobs` 的 jsonb —— 那不是重复建设，是两层不同职责。
-- 小工具：`datarule` `enums` `ssrf`（出站目标的 SSRF 判定，webhook 与 mail 回调节点共用）。操作人经 `web/actor` 由 ctx 传到 service，供发布会话 / 发布历史留痕，见 internal/middleware/builtin/actor_context.go。
+- 小工具：`datarule` `enums` `httpclient/ssrf`（出站目标的 SSRF 判定，webhook、mail 回调与 httpclient 共用）、`database/sqlsplit`（SQL 分段解析，schema 装载与 lang-seed 共用）。操作人经 `web/actor` 由 ctx 传到 service，供发布会话 / 发布历史留痕，见 internal/middleware/builtin/actor_context.go。
 
 ## 硬约束
 - JSON 只经 `jsonx`（import 写 `json "go_wp/pkg/jsonx"`）；时间只经 `utils.JSONTime`（JSON 出 unix 毫秒，页面给 `time.Time` 由模板格式化）；日志只经 `logger` 结构化字段。

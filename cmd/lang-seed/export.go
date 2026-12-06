@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/sqlsplit"
+	"go_wp/pkg/database/sqlsplit"
 
 	"go_wp/public/lang"
 )

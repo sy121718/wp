@@ -9,7 +9,7 @@ import (
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/ssrf"
+	"go_wp/pkg/httpclient/ssrf"
 	"io"
 	"net/http"
 	"sort"

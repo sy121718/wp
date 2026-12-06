@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 
 	pkgpartition "go_wp/pkg/database/partition"
-	"go_wp/pkg/sqlsplit"
+	"go_wp/pkg/database/sqlsplit"
 	"go_wp/public/schema"
 )
 

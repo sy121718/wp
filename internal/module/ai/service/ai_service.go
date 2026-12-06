@@ -5,7 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/ssrf"
+	"go_wp/pkg/httpclient/ssrf"
 	"net"
 	"net/http"
 	"net/url"

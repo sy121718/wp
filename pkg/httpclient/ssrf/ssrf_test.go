@@ -6,7 +6,7 @@ import (
 	"net"
 	"testing"
 
-	"go_wp/pkg/ssrf"
+	"go_wp/pkg/httpclient/ssrf"
 )
 
 func TestIsForbiddenIPTables(t *testing.T) {

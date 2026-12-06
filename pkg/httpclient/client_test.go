@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"go_wp/pkg/logger"
-	"go_wp/pkg/ssrf"
+	"go_wp/pkg/httpclient/ssrf"
 )
 
 // TestRejectsForbiddenTargets 环回、私网与云元数据地址在拨号阶段被拒。

@@ -20,7 +20,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"go_wp/pkg/sqlsplit"
+	"go_wp/pkg/database/sqlsplit"
 )
 
 //go:embed base.sql defaults.sql order.txt tables/*.sql

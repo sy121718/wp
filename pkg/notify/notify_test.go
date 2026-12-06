@@ -18,7 +18,7 @@ import (
 	"go_wp/pkg/httpclient"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/mailer"
-	"go_wp/pkg/ssrf"
+	"go_wp/pkg/httpclient/ssrf"
 )
 
 // TestSendAccountsPerChannel 邮件成功、webhook 失败时，结果按通道精确记账。

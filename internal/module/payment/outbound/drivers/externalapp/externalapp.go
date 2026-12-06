@@ -16,7 +16,7 @@ import (
 
 	"go_wp/internal/module/payment/outbound"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/ssrf"
+	"go_wp/pkg/httpclient/ssrf"
 )
 
 // Driver 实现外部支付应用协议。

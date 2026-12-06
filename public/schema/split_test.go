@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/sqlsplit"
+	"go_wp/pkg/database/sqlsplit"
 )
 
 func TestSplitBaseSQL(t *testing.T) {

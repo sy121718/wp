@@ -16,7 +16,7 @@ import (
 	"go_wp/pkg/httpclient"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/mailer"
-	"go_wp/pkg/ssrf"
+	"go_wp/pkg/httpclient/ssrf"
 )
 
 // ErrChannelUnavailable 表示通道缺少投递依赖（例如邮件发送器尚未配置）。

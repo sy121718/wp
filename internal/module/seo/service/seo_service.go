@@ -17,7 +17,7 @@ import (
 	skillcontract "go_wp/internal/module/skill/contract"
 	"go_wp/pkg/crypto"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/ssrf"
+	"go_wp/pkg/httpclient/ssrf"
 )
 
 // Service 是 SEO/流量外部连接的设置服务。

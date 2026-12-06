@@ -21,7 +21,7 @@ import (
 	webhookmodel "go_wp/internal/module/webhook/model"
 	"go_wp/pkg/crypto"
 	"go_wp/pkg/queue"
-	"go_wp/pkg/ssrf"
+	"go_wp/pkg/httpclient/ssrf"
 )
 
 type Service struct {
