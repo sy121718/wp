@@ -1,53 +1,33 @@
-// template/state.js — 模板编辑器的数据模型（纯函数，不碰 DOM）。
-//
-// ## 与表单页时代的关键差别
-//
-// 模板正文从「两个 textarea」变成一棵**块树**（TemplateTree，见 service/template_compile.go）。
-// 树的所有变更都在这里：加块、删块、移动、改属性。编辑器（index.js）只负责把事件翻成
-// 这里的调用，渲染（tree.js / canvas.js）只负责把树画出来 —— 三层各管一件事。
-//
-// ## 为什么不在这里生成 HTML
-//
-// **HTML 由 Go 编译**（service.template_compile.go），前端只把树 POST 上去、
-// 拿回 body_compiled_html 塞进 iframe srcdoc。前端拼一份 = 预览与发信两套生成器，
-// 而那种差异没人会在测试里发现（预览看起来对、发出去不对）。
+// template/state.js — 邮件模板编辑器的数据模型与动态字段目录（纯函数，不碰 DOM）。
 
-/** 块节点：模板正文块树中的一个节点。 */
 export interface TemplateNode {
-    /** 块的身份键，重排不变。 */
     key: string;
-    /** 块类型（对应 BLOCK_SPEC 的键）。 */
     type: string;
-    /** 块属性（值一律字符串，空串表示用默认）。 */
     attrs: Record<string, string>;
-    /** 块的文本内容（只有 hasText 的类型使用）。 */
     text: string;
-    /** 子块。 */
     children: TemplateNode[];
 }
 
-/** 块树：编辑器与服务端交换的正文结构。 */
 export interface TemplateTree {
     schema: number;
     root: TemplateNode;
 }
 
-/** 块的界面规格：名字、能放什么、有哪些属性。 */
-interface BlockSpec {
+export interface BlockSpec {
     label: string;
+    desc?: string;
+    icon?: string;
     accepts: string[];
     attrs: string[];
     hasText?: boolean;
 }
 
-/** findNode 的命中结果。 */
 export interface NodeHit {
     node: TemplateNode;
     parent: TemplateNode | null;
     index: number;
 }
 
-/** 导出给服务端的节点形状（只保留契约字段）。 */
 interface ExportedNode {
     key: string;
     type: string;
@@ -56,10 +36,44 @@ interface ExportedNode {
     children?: ExportedNode[];
 }
 
-/** BLOCK_SPEC 12 种块的界面规格：名字、能放什么、有哪些属性。 */
+/** 动态字段定义（用于主题/正文/按钮链接的一键绑定，与邮件模板引擎 {{.key}} 对齐）。 */
+export interface DynamicFieldDef {
+    key: string;
+    label: string;
+    group: 'customer' | 'site' | 'order';
+    isUrl?: boolean;
+}
+
+export var DYNAMIC_FIELDS: DynamicFieldDef[] = [
+    { key: 'name', label: '客户姓名', group: 'customer' },
+    { key: 'email', label: '客户邮箱', group: 'customer' },
+    { key: 'site_name', label: '站点名称', group: 'site' },
+    { key: 'site_url', label: '站点首页', group: 'site', isUrl: true },
+    { key: 'unsubscribe_url', label: '退订链接', group: 'site', isUrl: true },
+    { key: 'order_no', label: '订单号', group: 'order' },
+    { key: 'order_total', label: '订单金额', group: 'order' },
+    { key: 'item_summary', label: '商品清单', group: 'order' },
+    { key: 'checkout_url', label: '结算链接', group: 'order', isUrl: true },
+    { key: 'tracking_no', label: '物流单号', group: 'order' }
+];
+
+export var DYNAMIC_GROUP_LABELS: Record<DynamicFieldDef['group'], string> = {
+    customer: '客户信息',
+    site: '站点与合规',
+    order: '订单与购物车'
+};
+
+export function dynamicFieldLabel(key: string): string {
+    for (var i = 0; i < DYNAMIC_FIELDS.length; i++) {
+        if (DYNAMIC_FIELDS[i].key === key) { return DYNAMIC_FIELDS[i].label; }
+    }
+    return key;
+}
+
+/** BLOCK_SPEC 13 种块的界面规格（含后端已支持的 product_card 商品卡片）。 */
 export var BLOCK_SPEC: Record<string, BlockSpec> = {
     body: {
-        label: '正文',
+        label: '邮件正文',
         accepts: ['wrapper', 'section', 'raw'],
         attrs: []
     },
@@ -70,64 +84,87 @@ export var BLOCK_SPEC: Record<string, BlockSpec> = {
     },
     section: {
         label: '区块',
+        desc: '独立一行容器',
+        icon: '▭',
         accepts: ['column', 'group', 'raw'],
         attrs: ['background-color', 'padding']
     },
     column: {
         label: '列',
-        accepts: ['text', 'button', 'image', 'divider', 'spacer', 'social', 'raw'],
+        accepts: ['text', 'button', 'image', 'product_card', 'divider', 'spacer', 'social', 'raw'],
         attrs: ['background-color', 'padding', 'width']
     },
     group: {
-        label: '组（并排多列）',
+        label: '并排多列',
         accepts: ['column'],
         attrs: ['background-color', 'padding']
     },
     text: {
         label: '文本',
+        desc: '标题与段落',
+        icon: 'T',
         accepts: [],
         attrs: ['color', 'font-size', 'line-height', 'text-align', 'padding'],
         hasText: true
     },
+    button: {
+        label: '按钮',
+        desc: '行动引导链接',
+        icon: '▣',
+        accepts: [],
+        attrs: ['href', 'background-color', 'color', 'padding'],
+        hasText: true
+    },
     image: {
         label: '图片',
+        desc: 'Banner 或配图',
+        icon: '◫',
         accepts: [],
         attrs: ['src', 'alt', 'width', 'padding']
     },
-    button: {
-        label: '按钮',
+    product_card: {
+        label: '商品卡片',
+        desc: '动态渲染商品',
+        icon: '◈',
         accepts: [],
-        attrs: ['href', 'padding'],
-        hasText: true
+        attrs: ['product_id', 'padding']
     },
     divider: {
         label: '分隔线',
+        desc: '水平分割线',
+        icon: '―',
         accepts: [],
         attrs: ['padding']
     },
     spacer: {
         label: '留白',
+        desc: '上下间距占位',
+        icon: '↕',
         accepts: [],
         attrs: ['height']
     },
     social: {
         label: '社交一行',
+        desc: '页脚社媒入口',
+        icon: '◎',
         accepts: [],
         attrs: ['padding'],
         hasText: true
     },
     raw: {
-        label: '原始片段',
+        label: '自定义片段',
+        desc: '高级 HTML',
+        icon: '</>',
         accepts: [],
         attrs: [],
         hasText: true
     }
 };
 
-/** BLOCK_ORDER palette 的顺序（与 BLOCK_SPEC 的键序解耦：界面顺序是设计决定）。 */
-export var BLOCK_ORDER = ['section', 'column', 'text', 'button', 'image', 'divider', 'spacer', 'group', 'social', 'raw'];
+/** 左侧组件库展示顺序（面向业务用户的常用组件）。 */
+export var PALETTE_BLOCKS = ['text', 'button', 'image', 'product_card', 'divider', 'spacer', 'section', 'social'];
+export var BLOCK_ORDER = ['section', 'column', 'text', 'button', 'image', 'product_card', 'divider', 'spacer', 'group', 'social', 'raw'];
 
-/** createTree 造一棵空树（body 根）。 */
 export function createTree(): TemplateTree {
     return {
         schema: 1,
@@ -135,7 +172,6 @@ export function createTree(): TemplateTree {
     };
 }
 
-/** normalizeTree 把服务端返回的树规整成编辑器形状（缺字段补默认）。 */
 export function normalizeTree(raw: unknown): TemplateTree {
     var src = raw as { schema?: number; root?: unknown } | null | undefined;
     if (!src || typeof src !== 'object' || !src.root) { return createTree(); }
@@ -161,18 +197,15 @@ function shallow(v: unknown): Record<string, string> {
     return dst;
 }
 
-/** accepts 某个块类型能放哪些子类型（来自 BLOCK_SPEC；未登记的返回空）。 */
 export function accepts(type: string): string[] {
     var spec = BLOCK_SPEC[type];
     return spec && spec.accepts ? spec.accepts : [];
 }
 
-/** clone 深拷贝一棵树（撤销栈用）。 */
 export function clone(tree: TemplateTree): TemplateTree {
     return JSON.parse(JSON.stringify(tree)) as TemplateTree;
 }
 
-/** findNode 按 key 找节点（返回 {node, parent, index}；找不到返回 null）。 */
 export function findNode(tree: TemplateTree, key: string): NodeHit | null {
     var found: NodeHit | null = null;
     (function walk(node: TemplateNode, parent: TemplateNode | null, index: number) {
@@ -189,14 +222,12 @@ export function findNode(tree: TemplateTree, key: string): NodeHit | null {
     return found;
 }
 
-/** nextKey 生成一个稳定 key（块的身份：重排不换）。 */
 var seq = 0;
 export function nextKey(type: string): string {
     seq++;
     return type + '_' + Date.now().toString(36) + '_' + seq;
 }
 
-/** addChild 在 parentKey 下插入一个块（position 省略 = 追加）。 */
 export function addChild(tree: TemplateTree, parentKey: string, type: string, position?: number): TemplateTree {
     var next = clone(tree);
     var hit = findNode(next, parentKey);
@@ -211,25 +242,74 @@ export function addChild(tree: TemplateTree, parentKey: string, type: string, po
     return next;
 }
 
-/** defaultAttrs 新块的属性初值（够过校验的最小合法值）。 */
+/**
+ * smartInsertBlock 智能添加组件：用户点组件库里的「文本 / 按钮 / 商品卡片」等，
+ * 自动定位最近的 column 容器（若整棵树为空则自动建 section > column），返回新树与新块 key。
+ */
+export function smartInsertBlock(tree: TemplateTree, selectedKey: string | null, type: string): { tree: TemplateTree; key: string } {
+    var next = clone(tree);
+    if (type === 'section') {
+        var sec: TemplateNode = {
+            key: nextKey('section'), type: 'section', attrs: defaultAttrs('section'), text: '',
+            children: [{ key: nextKey('column'), type: 'column', attrs: defaultAttrs('column'), text: '', children: [] }]
+        };
+        next.root.children.push(sec);
+        return { tree: next, key: sec.key };
+    }
+
+    var newNode: TemplateNode = {
+        key: nextKey(type), type: type, attrs: defaultAttrs(type), text: defaultText(type), children: []
+    };
+
+    // 1. 若当前选中块直接接受该类型，插入末尾
+    var hit = selectedKey ? findNode(next, selectedKey) : null;
+    if (hit && accepts(hit.node.type).indexOf(type) >= 0) {
+        hit.node.children.push(newNode);
+        return { tree: next, key: newNode.key };
+    }
+    // 2. 若当前选中块的父容器接受该类型（如选中了某段文字），紧接在它后面插入
+    if (hit && hit.parent && accepts(hit.parent.type).indexOf(type) >= 0) {
+        hit.parent.children.splice(hit.index + 1, 0, newNode);
+        return { tree: next, key: newNode.key };
+    }
+    // 3. 找树里最后一个 column
+    var lastCol: TemplateNode | null = null;
+    walk(next.root, function (n) {
+        if (n.type === 'column') { lastCol = n; }
+    });
+    if (lastCol && accepts('column').indexOf(type) >= 0) {
+        (lastCol as TemplateNode).children.push(newNode);
+        return { tree: next, key: newNode.key };
+    }
+    // 4. 还没有任何 column：自动建一个 section > column 放进去
+    var autoCol: TemplateNode = {
+        key: nextKey('column'), type: 'column', attrs: defaultAttrs('column'), text: '', children: [newNode]
+    };
+    var autoSec: TemplateNode = {
+        key: nextKey('section'), type: 'section', attrs: defaultAttrs('section'), text: '', children: [autoCol]
+    };
+    next.root.children.push(autoSec);
+    return { tree: next, key: newNode.key };
+}
+
 function defaultAttrs(type: string): Record<string, string> {
-    if (type === 'text') { return { 'font-size': '15px', 'line-height': '1.7' }; }
-    if (type === 'section' || type === 'column') { return { padding: '16px' }; }
-    if (type === 'button') { return { href: 'https://' }; }
+    if (type === 'text') { return { 'font-size': '15px', 'line-height': '1.7', color: '#1f2937', padding: '6px 0' }; }
+    if (type === 'section') { return { padding: '16px', 'background-color': '#ffffff' }; }
+    if (type === 'column') { return { padding: '8px' }; }
+    if (type === 'button') { return { href: '{{.site_url}}', padding: '12px 0' }; }
     if (type === 'image') { return { src: '', alt: '', width: '100%' }; }
+    if (type === 'product_card') { return { product_id: '' }; }
     if (type === 'spacer') { return { height: '24' }; }
     return {};
 }
 
 function defaultText(type: string): string {
-    if (type === 'text') { return '在这里写正文，支持 {{.name}} 这样的变量。'; }
-    if (type === 'button') { return '点这里'; }
+    if (type === 'text') { return '您好 {{.name}}，在这里输入邮件正文内容。'; }
+    if (type === 'button') { return '立即查看'; }
     if (type === 'social') { return '关注我们'; }
-    if (type === 'raw') { return ''; }
     return '';
 }
 
-/** removeNode 删除一个块（连同它的子树）。根节点不可删。 */
 export function removeNode(tree: TemplateTree, key: string): TemplateTree {
     var next = clone(tree);
     var hit = findNode(next, key);
@@ -238,7 +318,72 @@ export function removeNode(tree: TemplateTree, key: string): TemplateTree {
     return next;
 }
 
-/** moveNode 在**同一父节点内**上移 / 下移（方向 -1 / +1）。 */
+/** duplicateNode 复制一个块（递归换新 key）并紧插在原块下方。 */
+export function duplicateNode(tree: TemplateTree, key: string): { tree: TemplateTree; key: string } {
+    var next = clone(tree);
+    var hit = findNode(next, key);
+    if (!hit || !hit.parent) { return { tree: tree, key: '' }; }
+    function rekey(n: TemplateNode): TemplateNode {
+        return {
+            key: nextKey(n.type),
+            type: n.type,
+            attrs: Object.assign({}, n.attrs),
+            text: n.text,
+            children: n.children.map(rekey)
+        };
+    }
+    var copy = rekey(hit.node);
+    hit.parent.children.splice(hit.index + 1, 0, copy);
+    return { tree: next, key: copy.key };
+}
+
+/** insertBlockNear 在 targetKey 的上方（before）或下方（after）精准插入一个新块（拖拽/右键菜单用）。 */
+export function insertBlockNear(
+    tree: TemplateTree,
+    targetKey: string,
+    position: 'before' | 'after',
+    type: string
+): { tree: TemplateTree; key: string } {
+    var next = clone(tree);
+    var hit = findNode(next, targetKey);
+    if (!hit || !hit.parent) { return smartInsertBlock(tree, targetKey, type); }
+    if (accepts(hit.parent.type).indexOf(type) < 0) {
+        return smartInsertBlock(tree, targetKey, type);
+    }
+    var newNode: TemplateNode = {
+        key: nextKey(type), type: type, attrs: defaultAttrs(type), text: defaultText(type), children: []
+    };
+    var idx = position === 'before' ? hit.index : hit.index + 1;
+    hit.parent.children.splice(idx, 0, newNode);
+    return { tree: next, key: newNode.key };
+}
+
+/** relocateNode 把已有块 sourceKey 拖拽移动到 targetKey 的上方或下方。 */
+export function relocateNode(
+    tree: TemplateTree,
+    sourceKey: string,
+    targetKey: string,
+    position: 'before' | 'after'
+): TemplateTree {
+    if (!sourceKey || !targetKey || sourceKey === targetKey) { return tree; }
+    var next = clone(tree);
+    var src = findNode(next, sourceKey);
+    var dst = findNode(next, targetKey);
+    if (!src || !src.parent || !dst || !dst.parent) { return tree; }
+    // 禁止把父容器拖进自己的子树
+    var isDescendant = false;
+    walk(src.node, function (n) { if (n.key === targetKey) { isDescendant = true; } });
+    if (isDescendant) { return tree; }
+    if (accepts(dst.parent.type).indexOf(src.node.type) < 0) { return tree; }
+
+    var removed = src.parent.children.splice(src.index, 1)[0];
+    var dstAfter = findNode(next, targetKey);
+    if (!dstAfter || !dstAfter.parent) { return tree; }
+    var insertIdx = position === 'before' ? dstAfter.index : dstAfter.index + 1;
+    dstAfter.parent.children.splice(insertIdx, 0, removed);
+    return next;
+}
+
 export function moveNode(tree: TemplateTree, key: string, direction: number): TemplateTree {
     var next = clone(tree);
     var hit = findNode(next, key);
@@ -252,7 +397,6 @@ export function moveNode(tree: TemplateTree, key: string, direction: number): Te
     return next;
 }
 
-/** setAttr 改一个属性（空串 = 用默认，从 attrs 里删掉）。 */
 export function setAttr(tree: TemplateTree, key: string, attr: string, value: unknown): TemplateTree {
     var next = clone(tree);
     var hit = findNode(next, key);
@@ -265,7 +409,6 @@ export function setAttr(tree: TemplateTree, key: string, attr: string, value: un
     return next;
 }
 
-/** setText 改块的文本（只有 hasText 的类型用）。 */
 export function setText(tree: TemplateTree, key: string, text: unknown): TemplateTree {
     var next = clone(tree);
     var hit = findNode(next, key);
@@ -274,7 +417,6 @@ export function setText(tree: TemplateTree, key: string, text: unknown): Templat
     return next;
 }
 
-/** toJSON 导出提交给服务端的树（只保留契约字段）。 */
 export function toJSON(tree: TemplateTree): { schema: number; root: ExportedNode } {
     return { schema: 1, root: exportNode(tree.root) };
 }
@@ -287,10 +429,29 @@ function exportNode(n: TemplateNode): ExportedNode {
     return out;
 }
 
-/** walk 深度优先遍历（渲染 / 结构树共用）。 */
 export function walk(node: TemplateNode, fn: (node: TemplateNode, depth: number) => void, depth?: number): void {
     fn(node, depth || 0);
     for (var i = 0; i < node.children.length; i++) {
         walk(node.children[i], fn, (depth || 0) + 1);
     }
+}
+
+/** extractVariables 自动扫描主题与模板树中出现的 {{.xxx}} 动态字段，返回去重列表。 */
+export function extractVariables(subject: string, tree: TemplateTree): string[] {
+    var found: Record<string, boolean> = {};
+    var re = /\{\{\s*\.([a-zA-Z0-9_]+)\s*\}\}/g;
+    function scan(s: string): void {
+        if (!s) { return; }
+        re.lastIndex = 0;
+        var m: RegExpExecArray | null;
+        while ((m = re.exec(s)) !== null) {
+            if (m[1]) { found[m[1]] = true; }
+        }
+    }
+    scan(subject);
+    walk(tree.root, function (n) {
+        scan(n.text);
+        Object.keys(n.attrs || {}).forEach(function (k) { scan(n.attrs[k]); });
+    });
+    return Object.keys(found);
 }
