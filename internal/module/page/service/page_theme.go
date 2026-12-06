@@ -9,8 +9,8 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/internal/builder/publish"
 	blockcontract "go_wp/internal/module/block/contract"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 )
 

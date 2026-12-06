@@ -3,7 +3,6 @@ package fxhttp
 import (
 	"net/http"
 
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	fxcontract "go_wp/internal/module/fx/contract"
 	fxtasks "go_wp/internal/module/fx/inbound/tasks"
@@ -13,12 +12,14 @@ import (
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/modulekit"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
 // FxDeps 是 fx 模块装配依赖。
 type FxDeps struct {
-	Core      *appcore.Core
+	Platform  *platform.Platform
+	Projects  projectcontract.ProjectReader
 	Providers []fxcontract.RateProvider
 	SysConfig sysconfigcontract.ConfigReader
 	// AdminPages 由业务侧（设置页）读取本服务，这里不重复暴露。
@@ -28,32 +29,30 @@ type FxDeps struct {
 type FxModule struct {
 	Service *fxservice.Service
 
-	core *appcore.Core
+	platform *platform.Platform
+	projects projectcontract.ProjectReader
 }
 
 func NewFxModule(d FxDeps) *FxModule {
-	var projects projectcontract.ProjectResolver
-	if d.Core != nil {
-		projects = d.Core.Projects
-	}
+	projects := projectcontract.ProjectResolver(d.Projects)
 	svc := fxservice.NewService(fxservice.Deps{
-		DB: d.Core.DB, Projects: projects, SysConfig: d.SysConfig,
+		DB: d.Platform.DB, Projects: projects, SysConfig: d.SysConfig,
 		Providers: d.Providers,
 	})
-	return &FxModule{Service: svc, core: d.Core}
+	return &FxModule{Service: svc, platform: d.Platform}
 }
 
 // Setup 挂 fx 的页面与写端点（「币种与汇率」设置页）。
 func (m *FxModule) Setup() {
-	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
+	p := m.platform
 	if p.AdminPages == nil {
 		return
 	}
 	// 设置页需要工程列表：由组合根持有的 Projects（同时满足 Resolver 与 Lister）注入。
-	m.Service.SetPageProjects(m.core.Projects)
+	m.Service.SetPageProjects(m.projects)
 	h := NewFxSettingsHandle(m.Service)
 	p.AdminPages.GET("/system/fx", mw.PageAuthz("/api/fx/settings/get"), h.FxSettingsPage)
 	p.AdminPages.GET("/system/fx/rate-form",

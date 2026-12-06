@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
+	"go_wp/internal/builder/publish"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
-	"go_wp/internal/pipeline"
 )
 
 var _ contenttemplatecontract.ImpactProvider = (*Service)(nil)

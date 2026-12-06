@@ -10,17 +10,15 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/web"
-	"golang.org/x/crypto/bcrypt"
-	"gorm.io/gorm"
-
-	"go_wp/internal/appcore"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	usermodel "go_wp/internal/module/user/model"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
+	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 )
 
 type userHTTPEnv struct {
@@ -50,8 +48,8 @@ func newUserHTTPEnv(t *testing.T) *userHTTPEnv {
 	userhttp.SetVisitorLoginProbe(users)
 	p := &platform.Platform{Router: router, API: mw.NewRouteGroup(router.Group("/api")), Registry: mw.NewRegistry()}
 	userMod := userhttp.NewUserModule(userhttp.UserDeps{
-		Core: &appcore.Core{Platform: &platform.Platform{DB: db, Router: p.Router, API: p.API, Registry: p.Registry}},
-		Mail: mail, SiteName: "go_wp",
+		Platform: &platform.Platform{DB: db, Router: p.Router, API: p.API, Registry: p.Registry},
+		Mail:     mail, SiteName: "go_wp",
 	})
 	if err := userMod.Setup(); err != nil {
 		t.Fatalf("装配 user 模块失败: %v", err)

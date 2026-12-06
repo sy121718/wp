@@ -17,7 +17,7 @@ func LocaleCompileOptions(lang string) []builder.CompileOption {
 }
 
 func HighlightPath(ctx context.Context, project projectcontract.ProjectReader, projectID, lang, logical string) string {
-	return HighlightPathWithDefault(ctx, project, projectID, DefaultLocale(ctx, project, projectID), lang, logical)
+	return HighlightPathWithDefault(ctx, project, projectID, projectcontract.DefaultLocale(ctx, project, projectID), lang, logical)
 }
 
 func HighlightPathWithDefault(ctx context.Context, project projectcontract.ProjectReader, projectID, defaultLang, lang, logical string) string {

@@ -9,7 +9,7 @@
 **实体没有已上线的详情页实例时它是空的**，卡片就没有 href，表现为「点不进去」。
 所以建完商品与文章之后，必须再给每个实体建一次详情页实例。
 
-路径规则取 internal/siteurl 的默认模式：商品 /products/{slug}、文章 /blog/{slug}。
+路径规则取 internal/module/project/contract 的默认模式：商品 /products/{slug}、文章 /blog/{slug}。
 """
 from __future__ import annotations
 

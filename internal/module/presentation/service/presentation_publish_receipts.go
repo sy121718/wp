@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/internal/builder/publish"
 	presentationmodel "go_wp/internal/module/presentation/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/logger"
 	publish "go_wp/pkg/publish"
 	"go_wp/pkg/utils"
@@ -362,7 +363,7 @@ func (s *Service) batchConverged(ctx context.Context, inst *presentationmodel.In
 			byLang[pub.Lang] = *pub.ArtifactID
 		}
 	}
-	defaultLang := pipeline.DefaultLocale(ctx, s.project, inst.ProjectID)
+	defaultLang := projectcontract.DefaultLocale(ctx, s.project, inst.ProjectID)
 	primary := byLang[defaultLang]
 	if primary == "" {
 		primary = byLang[langs[0]]

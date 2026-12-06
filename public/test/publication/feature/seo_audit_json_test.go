@@ -16,22 +16,20 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"go_wp/internal/templates"
-	"go_wp/pkg/web"
-	"golang.org/x/crypto/bcrypt"
-	"gorm.io/gorm"
-
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	pubhttp "go_wp/internal/module/publication/inbound/http"
 	pubmodel "go_wp/internal/module/publication/model"
+	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
+	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -120,7 +118,7 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 			p := &platform.Platform{DB: db, Router: engine, BaseAPI: api, API: authorizedAPI,
 				Registry: mw.NewRegistry(), AdminPages: adminPages}
 			adminhttp.SetupRoutes(p, adminAuthz, false)
-			pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Core: &appcore.Core{Platform: p}}).Setup()
+			pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Platform: p}).Setup()
 		},
 	})
 	if err != nil {

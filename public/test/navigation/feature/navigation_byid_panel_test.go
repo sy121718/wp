@@ -18,7 +18,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
-	"go_wp/internal/pipeline"
+	"go_wp/internal/builder/publish"
 	"go_wp/public/test/support"
 
 	"gorm.io/gorm"

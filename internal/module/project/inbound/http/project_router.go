@@ -1,7 +1,6 @@
 package projecthttp
 
 import (
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -10,6 +9,7 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -39,7 +39,7 @@ func setupProjectAPI(g *mw.RouteGroup, svc *projectservice.Service) {
 
 // ProjectDeps 是 project 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type ProjectDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
 
 	StructureTemplates projectcontract.StructureTemplateOptionsPort
 	TemplateExistence  projectcontract.TemplateExistenceTxReader
@@ -53,20 +53,20 @@ type ProjectDeps struct {
 type ProjectModule struct {
 	Service *projectservice.Service
 
-	core   *appcore.Core
-	pages  ProjectPagePort
-	blocks blockcontract.BlockService
-	dict   sysconfigcontract.DictReader
+	platform *platform.Platform
+	pages    ProjectPagePort
+	blocks   blockcontract.BlockService
+	dict     sysconfigcontract.DictReader
 }
 
 // NewProjectModule 构造 project 服务。
 func NewProjectModule(d ProjectDeps) *ProjectModule {
 	return &ProjectModule{
-		Service: projectservice.NewService(d.Core.DB),
-		core:    d.Core,
-		pages:   d.Pages,
-		blocks:  d.Blocks,
-		dict:    d.Dict,
+		Service:  projectservice.NewService(d.Platform.DB),
+		platform: d.Platform,
+		pages:    d.Pages,
+		blocks:   d.Blocks,
+		dict:     d.Dict,
 	}
 }
 
@@ -96,10 +96,10 @@ type ProjectPagePort interface {
 
 // Setup 是 project 模块唯一入口：API、后台页面与工作台面板都从这里挂。
 func (m *ProjectModule) Setup() {
-	if m == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
+	p := m.platform
 	setupProjectAPI(p.API, m.Service)
 	setupProjectPages(p.AdminPages, p.WorkbenchPages, m.Service, m.pages, m.blocks, m.dict)
 }

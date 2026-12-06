@@ -4,39 +4,39 @@ import (
 	"strconv"
 	"strings"
 
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	correctioncontract "go_wp/internal/module/correction/contract"
 	correctiondto "go_wp/internal/module/correction/dto"
 	correctionservice "go_wp/internal/module/correction/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
 // CorrectionDeps 是 correction 模块的装配依赖。
 type CorrectionDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
 }
 
 // CorrectionModule 是更正框架的装配结果；业务模块从这里取 Service 注册自己的 DocSpec。
 type CorrectionModule struct {
 	Service *correctionservice.Service
 
-	core *appcore.Core
+	platform *platform.Platform
 }
 
 func NewCorrectionModule(d CorrectionDeps) *CorrectionModule {
-	return &CorrectionModule{Service: correctionservice.NewService(d.Core.DB), core: d.Core}
+	return &CorrectionModule{Service: correctionservice.NewService(d.Platform.DB), platform: d.Platform}
 }
 
 // Setup 把通用更正写端点挂到后台页面组。
 // 更正权限由各业务模块在 sys_casbin_rule 里按更正端点登记（这里是模板端点，权限走 docType 归属模块）。
 func (m *CorrectionModule) Setup() {
-	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
+	p := m.platform
 	if p.AdminPages == nil {
 		return
 	}

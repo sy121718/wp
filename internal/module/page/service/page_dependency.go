@@ -14,11 +14,11 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/internal/builder/publish"
 	mediacontract "go_wp/internal/module/media/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pagemodel "go_wp/internal/module/page/model"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/logger"

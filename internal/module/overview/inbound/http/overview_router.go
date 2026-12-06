@@ -3,13 +3,13 @@ package overviewhttp
 import (
 	"net/http"
 
-	"go_wp/internal/appcore"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	overviewdto "go_wp/internal/module/overview/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -25,29 +25,31 @@ type overviewHandle struct {
 
 // OverviewDeps 是 overview 模块装配依赖（只读、只消费各域 contract）。
 type OverviewDeps struct {
-	Core     *appcore.Core
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
 	Stock    inventorycontract.OverviewStatsReader
 	Purchase purchasecontract.OverviewStatsReader
 }
 
 type OverviewModule struct {
-	core   *appcore.Core
-	handle *overviewHandle
+	projects projectcontract.ProjectReader
+	platform *platform.Platform
+	handle   *overviewHandle
 }
 
 func NewOverviewModule(d OverviewDeps) *OverviewModule {
-	m := &OverviewModule{core: d.Core}
-	if d.Core != nil && d.Stock != nil && d.Core.Projects != nil {
-		m.handle = &overviewHandle{stats: d.Stock, purchase: d.Purchase, projects: d.Core.Projects}
+	m := &OverviewModule{platform: d.Platform}
+	if d.Platform != nil && d.Stock != nil && d.Projects != nil {
+		m.handle = &overviewHandle{stats: d.Stock, purchase: d.Purchase, projects: d.Projects}
 	}
 	return m
 }
 
 func (m *OverviewModule) Setup() {
-	if m == nil || m.handle == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.handle == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
+	p := m.platform
 	if p.AdminPages == nil {
 		return
 	}

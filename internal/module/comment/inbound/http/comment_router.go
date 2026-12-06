@@ -1,12 +1,13 @@
 package commenthttp
 
 import (
-	"go_wp/internal/appcore"
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentmcp "go_wp/internal/module/comment/inbound/mcp"
 	commentservice "go_wp/internal/module/comment/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -38,7 +39,8 @@ func setupCommentRoutes(api *mw.RouteGroup, adminPages *web.Router,
 
 // CommentDeps 是 comment 模块构造与挂载所需的依赖。
 type CommentDeps struct {
-	Core *appcore.Core
+	Projects projectcontract.ProjectReader
+	Platform *platform.Platform
 
 	EntityTypes      []commentcontract.EntityType
 	Policy           commentcontract.EntityPolicy
@@ -49,26 +51,27 @@ type CommentDeps struct {
 type CommentModule struct {
 	Service *commentservice.Service
 
-	core             *appcore.Core
+	platform         *platform.Platform
+	projects         projectcontract.ProjectReader
 	publicMiddleware []web.Middleware
 }
 
 // NewCommentModule 构造 comment 服务。
 func NewCommentModule(d CommentDeps) *CommentModule {
 	return &CommentModule{
-		Service:          commentservice.NewService(d.Core.DB, d.EntityTypes, d.Policy),
-		core:             d.Core,
+		Service:  commentservice.NewService(d.Platform.DB, d.EntityTypes, d.Policy),
+		platform: d.Platform, projects: d.Projects,
 		publicMiddleware: d.PublicMiddleware,
 	}
 }
 
 // Setup 挂载 comment 的 API 与后台页面。
 func (m *CommentModule) Setup() {
-	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
-	setupCommentRoutes(p.API, p.AdminPages, m.Service, m.core.Projects)
+	p := m.platform
+	setupCommentRoutes(p.API, p.AdminPages, m.Service, m.projects)
 	if p.Router != nil {
 		handle := NewHandle(m.Service)
 		pubRead := mw.NewRouteGroupIn(p.Registry, p.Router.Group("/api/site/comments"))

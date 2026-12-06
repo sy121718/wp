@@ -8,7 +8,6 @@ import (
 // URLPatternRowResp 是站点设置页里一条 URL 规则的回显行。
 type URLPatternRowResp struct {
 	Kind    string
-	Label   string
 	Value   string
 	Default string
 	// Field 是该种类在表单里的静态控件名。

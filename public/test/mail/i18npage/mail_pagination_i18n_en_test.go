@@ -15,8 +15,8 @@ import (
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
-	"go_wp/public/lang"
 	text "go_wp/pkg/view/jet"
+	"go_wp/public/lang"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 

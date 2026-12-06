@@ -3,8 +3,8 @@ package pageservice
 import (
 	"testing"
 
+	"go_wp/internal/builder/publish"
 	pagemodel "go_wp/internal/module/page/model"
-	"go_wp/internal/pipeline"
 )
 
 func TestPageExcludesLang(t *testing.T) {

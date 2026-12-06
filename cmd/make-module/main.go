@@ -62,7 +62,7 @@ func printWiring(o options) {
 	base := "/admin/" + o.name
 	fmt.Println("\n下一步：")
 	fmt.Println("  1. 组合根 internal/routers 显式接线：")
-	fmt.Printf("       %sModule := %shttp.New%sModule(%shttp.%sDeps{Core: core})\n", o.name, o.name, o.pascal, o.name, o.pascal)
+	fmt.Printf("       %sModule := %shttp.New%sModule(%shttp.%sDeps{Platform: w.platform, Projects: w.projects.Service})\n", o.name, o.name, o.pascal, o.name, o.pascal)
 	fmt.Printf("       %sModule.Setup()\n", o.name)
 	fmt.Println("  2. 权限与菜单（缺了就是所有角色 403，含超管）：")
 	fmt.Printf("       sys_permission: (%s.list, %s, GET)；再补 %s.create / .update / .delete\n", o.name, base, o.name)
@@ -512,30 +512,33 @@ const routerTpl = `package __NAME__http
 
 import (
 	"go_wp/pkg/web"
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	__NAME__service "go_wp/internal/module/__NAME__/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/modulekit"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
 // __Name__Deps 是 __NAME__ 模块的构造与挂载依赖。
 type __Name__Deps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
 }
 
 // __Name__Module 是 __NAME__ 模块的装配结果。
 type __Name__Module struct {
 	Service *__NAME__service.Service
 
-	core *appcore.Core
+	platform *platform.Platform
+	projects projectcontract.ProjectReader
 }
 
 // New__Name__Module 构造 __NAME__ 服务。
 func New__Name__Module(d __Name__Deps) *__Name__Module {
-	return &__Name__Module{Service: __NAME__service.NewService(d.Core.DB), core: d.Core}
+	return &__Name__Module{Service: __NAME__service.NewService(d.Platform.DB), platform: d.Platform, projects: d.Projects}
 }
 
 // Link 接晚接端口；本骨架没有跨模块端口，保留空实现供真实依赖落位。
@@ -543,10 +546,10 @@ func (m *__Name__Module) Link(d __Name__Deps) { _ = d }
 
 // Setup 是 __NAME__ 模块唯一入口：后台页面与写端点在这里一次挂完。
 func (m *__Name__Module) Setup() {
-	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	setup__Name__Pages(m.core.AdminPages, NewHandle(m.Service, m.core.Projects))
+	setup__Name__Pages(m.platform.AdminPages, NewHandle(m.Service, m.projects))
 }
 
 // Tasks 返回后台循环；本骨架没有周期任务。

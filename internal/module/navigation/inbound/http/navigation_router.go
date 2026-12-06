@@ -4,7 +4,7 @@ import (
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	"net/http"
 
-	"go_wp/internal/appcore"
+	"go_wp/internal/builder/publish"
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	buildcontract "go_wp/internal/module/build/contract"
@@ -15,9 +15,9 @@ import (
 	navigationservice "go_wp/internal/module/navigation/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -39,7 +39,8 @@ func RegisterNavigationTools(tools *mcp.Registry, svc navigationcontract.Navigat
 
 // NavigationDeps 是 navigation 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type NavigationDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
 
 	Fanout    *publish.Fanout
 	Pages     navsource.PageSourceReader
@@ -53,8 +54,9 @@ type NavigationDeps struct {
 type NavigationModule struct {
 	Service *navigationservice.Service
 
-	core   *appcore.Core
-	blocks blockcontract.BlockService
+	platform *platform.Platform
+	projects projectcontract.ProjectReader
+	blocks   blockcontract.BlockService
 
 	// l10n 是编辑页的本地化读口（组合根注入）。
 	l10n l10ncontract.EditReader
@@ -71,8 +73,8 @@ func (m *NavigationModule) SetEditReader(r l10ncontract.EditReader) {
 // NewNavigationModule 构造 navigation 服务。
 func NewNavigationModule(d NavigationDeps) *NavigationModule {
 	return &NavigationModule{
-		Service: navigationservice.NewService(d.Core.DB, d.Core.Projects),
-		core:    d.Core,
+		Service:  navigationservice.NewService(d.Platform.DB, d.Projects),
+		platform: d.Platform, projects: d.Projects,
 	}
 }
 
@@ -91,12 +93,12 @@ func (m *NavigationModule) Link(d NavigationDeps) error {
 
 // Setup 是 navigation 模块唯一入口：API、后台页面与工具都从这里挂。
 func (m *NavigationModule) Setup() {
-	if m == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
+	p := m.platform
 	setupNavigationAPI(p.API, m.Service)
-	setupNavigationPages(p.AdminPages, m.Service, m.core.Projects, m.blocks, m.l10n)
+	setupNavigationPages(p.AdminPages, m.Service, m.projects, m.blocks, m.l10n)
 	if p.Tools != nil {
 		m.RegisterTools(p.Tools)
 	}

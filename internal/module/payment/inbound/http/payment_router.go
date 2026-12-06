@@ -3,19 +3,21 @@ package paymenthttp
 import (
 	"time"
 
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	ordercontract "go_wp/internal/module/order/contract"
 	"go_wp/internal/module/payment/outbound/drivers"
 	"go_wp/internal/module/payment/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
 // PaymentDeps 定义支付模块的装配依赖。
 type PaymentDeps struct {
-	Core         *appcore.Core
+	Platform     *platform.Platform
+	Projects     projectcontract.ProjectReader
 	CipherSecret string
 	Orders       ordercontract.PaymentLedger
 }
@@ -28,13 +30,13 @@ type PaymentModule struct {
 
 // NewPaymentModule 构造按工程隔离的支付服务。
 func NewPaymentModule(d PaymentDeps) *PaymentModule {
-	return &PaymentModule{Service: paymentservice.NewService(d.Core.DB, d.Orders, drivers.All(), d.CipherSecret), Deps: d}
+	return &PaymentModule{Service: paymentservice.NewService(d.Platform.DB, d.Orders, drivers.All(), d.CipherSecret), Deps: d}
 }
 
 // Setup 挂载公开支付入口与后台运营页面。
 func (m *PaymentModule) Setup() {
-	p := m.Deps.Core.Platform
-	h := &paymentHandle{service: m.Service, projects: m.Deps.Core.Projects}
+	p := m.Deps.Platform
+	h := &paymentHandle{service: m.Service, projects: m.Deps.Projects}
 	limit := mw.RequestRateLimitMiddleware(90, time.Minute)
 	g := mw.NewRouteGroupIn(p.Registry, p.Router.Group("/api/site"))
 	g.GET("/checkout/payment-methods", limit, h.Methods)

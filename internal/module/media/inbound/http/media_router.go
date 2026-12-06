@@ -6,36 +6,36 @@ import (
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	mediacontract "go_wp/internal/module/media/contract"
 	mediatasks "go_wp/internal/module/media/inbound/tasks"
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
 // MediaDeps 是 media 模块构造自身所需的依赖。
 type MediaDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
 }
 
 // MediaModule 是 media 模块的装配结果。
 type MediaModule struct {
 	Service *mediaservice.Service
 
-	core  *appcore.Core
-	tasks []lifecycle.BackgroundTask
+	platform *platform.Platform
+	tasks    []lifecycle.BackgroundTask
 }
 
 // NewMediaModule 构造 media 服务。
 func NewMediaModule(d MediaDeps) *MediaModule {
-	svc := mediaservice.NewService(d.Core.DB)
+	svc := mediaservice.NewService(d.Platform.DB)
 	return &MediaModule{
-		Service: svc,
-		core:    d.Core,
-		tasks:   mediatasks.Tasks(svc),
+		Service:  svc,
+		platform: d.Platform,
+		tasks:    mediatasks.Tasks(svc),
 	}
 }
 
@@ -46,10 +46,10 @@ func (m *MediaModule) Link(d mediaservice.MediaLinkDeps) {
 
 // Setup 是 media 模块唯一入口：API 与后台页面都在这里一次挂完。
 func (m *MediaModule) Setup() {
-	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
+	p := m.platform
 	setupMediaRoutes(p.API, m.Service)
 	setupMediaPages(p.AdminPages, m.Service)
 }

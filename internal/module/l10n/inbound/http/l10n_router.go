@@ -4,11 +4,11 @@ import (
 	"context"
 	"net/http"
 
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	l10nservice "go_wp/internal/module/l10n/service"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/realtime"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -16,8 +16,8 @@ import (
 
 // Deps 是翻译中心的装配依赖：服务 + 工程/语言只读端口。
 type Deps struct {
-	Core    *appcore.Core
-	Service *l10nservice.Service
+	Platform *platform.Platform
+	Service  *l10nservice.Service
 
 	// ListProjects 给工程下拉；nil 时页面只显示当前一个空工程位。
 	ListProjects func(ctx context.Context) ([]l10ncontract.ProjectOption, error)
@@ -48,11 +48,11 @@ func NewHandle(svc *l10nservice.Service, projects func(ctx context.Context) ([]l
 
 // Setup 挂载页面路由、HTMX 写端点与数据出口。
 func (m *Module) Setup() {
-	if m == nil || m.deps.Core == nil || m.deps.Core.Platform == nil || m.deps.Service == nil {
+	if m == nil || m.deps.Platform == nil || m.deps.Service == nil {
 		return
 	}
 	h := NewHandle(m.deps.Service, m.deps.ListProjects, m.deps.EnabledLangs)
-	p := m.deps.Core.Platform
+	p := m.deps.Platform
 
 	api := p.NewRouteGroup().Group("/translations").Use(
 		builtin.SessionAuthMiddleware(),

@@ -13,12 +13,12 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/internal/builder/publish"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pagemodel "go_wp/internal/module/page/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
@@ -139,7 +139,7 @@ func (s *Service) enabledLangsOf(ctx context.Context, projectID string) []string
 }
 
 func (s *Service) defaultLocaleOf(ctx context.Context, projectID string) string {
-	return pipeline.DefaultLocale(ctx, s.project, projectID)
+	return projectcontract.DefaultLocale(ctx, s.project, projectID)
 }
 
 func (s *Service) MarkStaleByRegistryVersion(ctx context.Context, current string) (ids []string, err error) {

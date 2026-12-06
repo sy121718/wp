@@ -1,7 +1,6 @@
 package membershiphttp
 
 import (
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipmcp "go_wp/internal/module/membership/inbound/mcp"
@@ -11,6 +10,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -76,24 +76,26 @@ func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipSe
 
 // MembershipDeps 是 membership 模块构造与挂载所需的依赖。
 type MembershipDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
 }
 
 // MembershipModule 是 membership 模块的装配结果：Service 供其他模块共享。
 type MembershipModule struct {
 	Service *membershipservice.Service
 
-	core  *appcore.Core
-	tasks []lifecycle.BackgroundTask
+	platform *platform.Platform
+	projects projectcontract.ProjectReader
+	tasks    []lifecycle.BackgroundTask
 }
 
 // NewMembershipModule 构造 membership 服务；消费额来源由 order 模块入口回接。
 func NewMembershipModule(d MembershipDeps) *MembershipModule {
-	svc := membershipservice.NewService(d.Core.DB, d.Core.Projects)
+	svc := membershipservice.NewService(d.Platform.DB, d.Projects)
 	return &MembershipModule{
-		Service: svc,
-		core:    d.Core,
-		tasks:   membershiptasks.Tasks(svc),
+		Service:  svc,
+		platform: d.Platform, projects: d.Projects,
+		tasks: membershiptasks.Tasks(svc),
 	}
 }
 
@@ -106,11 +108,11 @@ func (m *MembershipModule) LinkPurchaseSource() membershipcontract.PurchaseSourc
 
 // Setup 挂载 membership 的 API 端点与后台页面。
 func (m *MembershipModule) Setup() {
-	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
-	setupMembershipRoutes(p.API, p.AdminPages, m.Service, m.core.Projects)
+	p := m.platform
+	setupMembershipRoutes(p.API, p.AdminPages, m.Service, m.projects)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
 			panic("membership 工具注册失败: " + err.Error())

@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"go_wp/internal/builder/publish"
 	blockcontract "go_wp/internal/module/block/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	pagecontract "go_wp/internal/module/page/contract"
@@ -25,7 +26,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	pubenums "go_wp/internal/module/publication/enums"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
@@ -975,7 +975,7 @@ func compileDefaultLang(ctx context.Context, project projectcontract.ProjectRead
 	if plan != nil && strings.TrimSpace(plan.DefaultLang) != "" {
 		return strings.TrimSpace(plan.DefaultLang)
 	}
-	return pipeline.DefaultLocale(ctx, project, projectID)
+	return projectcontract.DefaultLocale(ctx, project, projectID)
 }
 
 func publishScope(enabled bool, fn func(string) bool) func(string) bool {
@@ -996,7 +996,7 @@ func (s *Service) previewLocaleOptions(ctx context.Context, projectID, currentPa
 		return nil
 	}
 	current := buildLang(lang)
-	defaultLang := pipeline.DefaultLocale(ctx, s.project, projectID)
+	defaultLang := projectcontract.DefaultLocale(ctx, s.project, projectID)
 	known := false
 	for _, item := range langs {
 		if item == current {

@@ -5,12 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"github.com/google/uuid"
+	"go_wp/internal/builder/publish"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/l10n"
@@ -201,7 +202,7 @@ func (s *Service) freezePublish(ctx context.Context, inst *presentationmodel.Ins
 		rule:        pipeline.LangURLRuleForProject(ctx, s.project, inst.ProjectID),
 		logicalPath: logicalPath,
 		routes:      routes,
-		defaultLang: pipeline.DefaultLocale(ctx, s.project, inst.ProjectID),
+		defaultLang: projectcontract.DefaultLocale(ctx, s.project, inst.ProjectID),
 		tpl:         tpl,
 		mode:        intent.mode,
 

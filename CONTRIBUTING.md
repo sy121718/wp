@@ -84,7 +84,7 @@ go run ./cmd          # 直接编译并运行，无热重载
 | `bash scripts/check-all.sh --db-only` | 需要 PostgreSQL 的那组（`DB_SCRIPTS`，须先 `go run ./cmd -migrate-only`） | 是 |
 | `bash scripts/check-all.sh --with-db` | 上两组全跑 | 是 |
 | `gofmt -l internal/ pkg/ public/ cmd/ config/` + `go vet ./...` | 格式与静态检查 | 否 |
-| `go test -race -p 4 ./pkg/... ./internal/pipeline/... ./internal/builder/... ./internal/publication/... ./internal/presentation/...` | 五个核心域的竞态检测，超时 20 分钟 | 否 |
+| `go test -race -p 4 ./pkg/... ./internal/builder/publish/... ./internal/builder/... ./internal/publication/... ./internal/presentation/...` | 五个核心域的竞态检测，超时 20 分钟 | 否 |
 | `go test ./... -count=1` | 全量（feature + unit） | 部分用例 |
 | `go test ./pkg/... ./internal/... ./cmd/... ./config/... ./public/schema/... -count=1` | 不依赖数据库的包 | 否 |
 

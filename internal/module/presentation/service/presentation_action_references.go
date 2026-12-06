@@ -2,8 +2,8 @@ package presentationservice
 
 import (
 	"context"
+	"go_wp/internal/builder/publish"
 	presentationenums "go_wp/internal/module/presentation/enums"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/source"
 	"go_wp/pkg/publish"

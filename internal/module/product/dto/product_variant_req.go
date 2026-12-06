@@ -67,9 +67,9 @@ type SynthesizeVariantsReq struct {
 
 // SynthesizeVariantsFormReq 是「从 SKU 多选合成变量」抽屉表单。
 type SynthesizeVariantsFormReq struct {
-	ProjectID     string `form:"projectId"`
-	ProductID     string `form:"productId" binding:"required"`
-	AttributeName string `form:"attributeName"`
+	ProjectID     string   `form:"projectId"`
+	ProductID     string   `form:"productId" binding:"required"`
+	AttributeName string   `form:"attributeName"`
 	SKUText       string   `form:"skuText"`
 	SKUCodes      []string `form:"skuCodes"`
 }
@@ -110,12 +110,12 @@ type BulkVariantPriceReq struct {
 
 // BulkVariantPriceFormReq 是变量区批量设价表单（勾选变量）。
 type BulkVariantPriceFormReq struct {
-	ProjectID      string   `form:"projectId"`
-	ProductID      string   `form:"productId" binding:"required"`
-	VariantIDs     []string `form:"variantIds"`
-	Price          string   `form:"price"`
-	ComparePrice   string   `form:"comparePrice"`
-	ClearCompare   string   `form:"clearCompare"`
+	ProjectID    string   `form:"projectId"`
+	ProductID    string   `form:"productId" binding:"required"`
+	VariantIDs   []string `form:"variantIds"`
+	Price        string   `form:"price"`
+	ComparePrice string   `form:"comparePrice"`
+	ClearCompare string   `form:"clearCompare"`
 }
 
 // ToReq 组装批量设价请求。

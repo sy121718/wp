@@ -17,10 +17,10 @@ type VariantListResp struct {
 	SKUCode      string          `json:"skuCode"`
 	OptionValues json.RawMessage `json:"optionValues"`
 
-	Price        float64             `json:"price"`
-	ComparePrice *float64            `json:"comparePrice"`
+	Price        float64              `json:"price"`
+	ComparePrice *float64             `json:"comparePrice"`
 	SKULines     []VariantSKULineResp `json:"skuLines"`
-	Enabled      bool                `json:"enabled"`
+	Enabled      bool                 `json:"enabled"`
 }
 
 type VariantPreviewResp struct {

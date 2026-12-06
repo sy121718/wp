@@ -52,10 +52,10 @@ class RouteGroupShapeTest(unittest.TestCase):
         return out
 
     def test_struct_field_api_group_is_protected(self):
-        # m.core.API 的真实类型是 *mw.RouteGroup（pkg/platform/platform.go），
+        # m.platform.API 的真实类型是 *mw.RouteGroup（pkg/platform/platform.go），
         # /api 组链已在装配层挂好 Casbin；派生子组继承父链。
         self.assertEqual(self.protected('''func (m *WebhookModule) Setup() {
- group := m.core.API.Group("/webhook")
+ group := m.platform.API.Group("/webhook")
  group.POST("/endpoint/save", h.Save)
  sub := group.Group("/sub")
  sub.POST("/endpoint/delete", h.Delete)
@@ -64,7 +64,7 @@ class RouteGroupShapeTest(unittest.TestCase):
     def test_native_admin_pages_group_still_requires_casbin(self):
         # AdminPages 是 *gin.RouterGroup：没有显式挂 Casbin 就必须被判为未受保护。
         self.assertEqual(self.protected('''func setup(m *Module) {
- group := m.core.AdminPages.Group("/admin")
+ group := m.platform.AdminPages.Group("/admin")
  group.POST("/escape", h.Escape)
  guarded := group.Group("/ok")
  guarded.POST("/save", CasbinMiddlewareForPath("/api/x/save"), h.Save)

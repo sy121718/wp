@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"time"
 
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsmcp "go_wp/internal/module/analytics/inbound/mcp"
@@ -14,6 +13,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
 )
 
@@ -24,35 +24,37 @@ const (
 
 // AnalyticsDeps 是 analytics 模块构造与挂载所需的依赖。
 type AnalyticsDeps struct {
-	Core   *appcore.Core
-	Pepper string
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
+	Pepper   string
 }
 
 // AnalyticsModule 是 analytics 模块的装配结果。
 type AnalyticsModule struct {
 	Service *analyticsservice.Service
 
-	core  *appcore.Core
-	tasks []lifecycle.BackgroundTask
+	platform *platform.Platform
+	projects projectcontract.ProjectReader
+	tasks    []lifecycle.BackgroundTask
 }
 
 // NewAnalyticsModule 构造 analytics 服务。
 func NewAnalyticsModule(d AnalyticsDeps) *AnalyticsModule {
-	svc := analyticsservice.NewService(d.Core.DB, d.Core.Projects, d.Pepper)
+	svc := analyticsservice.NewService(d.Platform.DB, d.Projects, d.Pepper)
 	return &AnalyticsModule{
-		Service: svc,
-		core:    d.Core,
-		tasks:   analyticstasks.Tasks(svc),
+		Service:  svc,
+		platform: d.Platform, projects: d.Projects,
+		tasks: analyticstasks.Tasks(svc),
 	}
 }
 
 // Setup 是 analytics 模块唯一入口：采集、汇总与后台页面都在这里一次挂完。
 func (m *AnalyticsModule) Setup() {
-	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
-	setupAnalyticsRoutes(p.Router, p.API, p.AdminPages, m.Service, m.core.Projects)
+	p := m.platform
+	setupAnalyticsRoutes(p.Router, p.API, p.AdminPages, m.Service, m.projects)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
 			panic("analytics 工具注册失败: " + err.Error())

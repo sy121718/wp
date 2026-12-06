@@ -6,8 +6,8 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/internal/builder/publish"
 	presentationcontract "go_wp/internal/module/presentation/contract"
-	"go_wp/internal/pipeline"
 )
 
 var _ presentationcontract.TemplateRefTxReader = (*Service)(nil)

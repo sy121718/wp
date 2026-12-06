@@ -3,7 +3,7 @@ package pagehttp
 import (
 	"net/http"
 
-	"go_wp/internal/appcore"
+	"go_wp/internal/builder/publish"
 	"go_wp/internal/middleware/builtin"
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	blockcontract "go_wp/internal/module/block/contract"
@@ -14,12 +14,12 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/readyz"
 	pageview "go_wp/pkg/view"
@@ -165,7 +165,8 @@ func RegisterPageFanout(svc *pageservice.Service, fanout *publish.Fanout) {
 
 // PageDeps 是 page 模块构造与晚接所需的全部依赖。
 type PageDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
 
 	ProjectCreator projectcontract.ProjectCreator
 	Artifacts      artifactcontract.ArtifactService
@@ -180,9 +181,10 @@ type PageDeps struct {
 
 // PageModule 是 page 模块的装配结果：Service 供其他模块共享，Tasks 交启动层。
 type PageModule struct {
-	Service *pageservice.Service
+	projects projectcontract.ProjectReader
+	Service  *pageservice.Service
 
-	core           *appcore.Core
+	platform       *platform.Platform
 	projectCreator projectcontract.ProjectCreator
 	tasks          []lifecycle.BackgroundTask
 	blocks         blockcontract.BlockService
@@ -190,12 +192,12 @@ type PageModule struct {
 
 // NewPageModule 构造 page 服务；前向依赖在这里一次接齐。
 func NewPageModule(d PageDeps) *PageModule {
-	svc := pageservice.NewService(d.Core.DB, d.Artifacts, d.Publications, d.Core.Projects, d.Blocks,
+	svc := pageservice.NewService(d.Platform.DB, d.Artifacts, d.Publications, d.Projects, d.Blocks,
 		d.Collections, d.Navigation, d.Media)
 	svc.Link(d.PageLinkDeps)
 	return &PageModule{
-		Service:        svc,
-		core:           d.Core,
+		Service:  svc,
+		platform: d.Platform, projects: d.Projects,
 		projectCreator: d.ProjectCreator,
 		tasks:          pagetasks.Tasks(svc),
 		blocks:         d.Blocks,
@@ -212,11 +214,11 @@ func (m *PageModule) LinkPage() presentationcontract.PageLink {
 
 // Setup 挂载 page 的 HTTP 端点、readyz 观测与发布扇出。
 func (m *PageModule) Setup() {
-	if m == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
-	setupPageRoutes(p.API, p.AdminPages, p.WorkbenchPages, m.Service, m.core.Projects, m.projectCreator, m.blocks)
+	p := m.platform
+	setupPageRoutes(p.API, p.AdminPages, p.WorkbenchPages, m.Service, m.projects, m.projectCreator, m.blocks)
 	RegisterPageBacklog(m.Service, p.Backlog)
 	RegisterPageFanout(m.Service, p.Fanout)
 	if p.Tools != nil {

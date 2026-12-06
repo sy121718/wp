@@ -10,7 +10,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
-	"go_wp/internal/pipeline"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/seo"
@@ -122,11 +122,11 @@ func (s *Service) PublicCatalog(ctx context.Context, req *productdto.PublicCatal
 	return out, nil
 }
 
-// publicCatalogLang 复用 pipeline.DefaultLocale 的既有语义：显式传入的语言原样使用，
+// publicCatalogLang 复用 projectcontract.DefaultLocale 的既有语义：显式传入的语言原样使用，
 // 未传时才按工程默认语言解析（product service 已持有 project 端口）。
 func (s *Service) publicCatalogLang(ctx context.Context, projectID, lang string) string {
 	if strings.TrimSpace(lang) == "" {
-		lang = pipeline.DefaultLocale(ctx, s.project, projectID)
+		lang = projectcontract.DefaultLocale(ctx, s.project, projectID)
 	}
 	return lang
 }

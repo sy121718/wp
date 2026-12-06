@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"time"
 
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	commentcontract "go_wp/internal/module/comment/contract"
 	contentcontract "go_wp/internal/module/content/contract"
@@ -14,10 +13,12 @@ import (
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -26,7 +27,8 @@ const contentSearchRateLimit = 90
 
 // ContentDeps 是 content 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type ContentDeps struct {
-	Core *appcore.Core
+	Projects projectcontract.ProjectReader
+	Platform *platform.Platform
 
 	Invalidator       contentcontract.DependencyInvalidator
 	Translator        l10n.SourceTranslator
@@ -44,7 +46,8 @@ type ContentModule struct {
 	Collections core.CollectionRegistry
 	Entities    core.EntitySourceRegistry
 
-	core              *appcore.Core
+	platform          *platform.Platform
+	projects          projectcontract.ProjectReader
 	templates         contenttemplatecontract.ContentTemplateService
 	pages             ArticlePagePort
 	instances         presentationcontract.PresentationService
@@ -73,7 +76,7 @@ func (m *ContentModule) SetEditReader(r l10ncontract.EditReader) {
 
 // NewContentModule 构造 content 服务与两份构建期注册表。
 func NewContentModule(d ContentDeps) (*ContentModule, error) {
-	svc := contentservice.NewService(d.Core.DB, d.Invalidator, d.Translator)
+	svc := contentservice.NewService(d.Platform.DB, d.Invalidator, d.Translator)
 	collections, err := contentservice.NewCollectionRegistry(svc)
 	if err != nil {
 		return nil, err
@@ -83,10 +86,10 @@ func NewContentModule(d ContentDeps) (*ContentModule, error) {
 		return nil, err
 	}
 	return &ContentModule{
-		Service:           svc,
-		Collections:       collections,
-		Entities:          entities,
-		core:              d.Core,
+		Service:     svc,
+		Collections: collections,
+		Entities:    entities,
+		platform:    d.Platform, projects: d.Projects,
 		templates:         d.Templates,
 		pages:             d.Pages,
 		instances:         d.Instances,
@@ -97,8 +100,8 @@ func NewContentModule(d ContentDeps) (*ContentModule, error) {
 
 // Link 接齐页面与搜索所需的晚接端口。
 func (m *ContentModule) Link(d ContentDeps) {
-	if d.Core != nil {
-		m.core = d.Core
+	if d.Platform != nil {
+		m.platform = d.Platform
 	}
 	if d.Templates != nil {
 		m.templates = d.Templates
@@ -119,12 +122,12 @@ func (m *ContentModule) Link(d ContentDeps) {
 
 // Setup 是 content 模块唯一公开路由入口：API、后台页面与访客检索都在这里一次挂完。
 func (m *ContentModule) Setup() {
-	if m == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
+	p := m.platform
 	registerContentAPI(p.API, m.Service, m.Collections)
-	registerContentPages(p.AdminPages, m.Service, m.core.Projects, m.templates, m.pages, m.instances, m.l10n)
+	registerContentPages(p.AdminPages, m.Service, m.projects, m.templates, m.pages, m.instances, m.l10n)
 	setupContentPublicRoutes(p.Router,
 		contentservice.NewPublicSearchService(m.Service, m.searchEntities, m.publishedEntities))
 	if p.Tools != nil {

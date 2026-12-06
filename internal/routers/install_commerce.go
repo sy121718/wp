@@ -30,17 +30,19 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	projects := w.projects.Service
 
 	w.products = producthttp.NewProductModule(producthttp.ProductDeps{
-		Core: w.core, MasterData: w.masterdata.Service,
+		Platform: w.platform, MasterData: w.masterdata.Service,
+		Projects: w.projects.Service,
 	})
 	products := w.products.Service
 
 	w.inventories = inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{
-		Core: w.core, CipherSecret: w.secret, Attachments: mediaatt.New(w.media.Service),
+		Platform: w.platform, CipherSecret: w.secret, Attachments: mediaatt.New(w.media.Service),
+		Projects: w.projects.Service,
 	})
 	inventories := w.inventories.Service
 
 	// overview 只读模块：只消费各域 contract，在有了 inventories 后构造。
-	w.membership = membershiphttp.NewMembershipModule(membershiphttp.MembershipDeps{Core: w.core})
+	w.membership = membershiphttp.NewMembershipModule(membershiphttp.MembershipDeps{Platform: w.platform})
 	members := w.membership.Service
 
 	settings := w.sysconfig.Service
@@ -49,19 +51,20 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 
 	// 汇率基础层：先构造，供 order 与后续模块只读调用。
 	// 更正框架：基础横切能力，业务模块随后自行注册可冻结单据规格。
-	w.corrections = correctionhttp.NewCorrectionModule(correctionhttp.CorrectionDeps{Core: w.core})
+	w.corrections = correctionhttp.NewCorrectionModule(correctionhttp.CorrectionDeps{Platform: w.platform})
 
 	w.fx = fxhttp.NewFxModule(fxhttp.FxDeps{
-		Core:      w.core,
+		Platform:  w.platform,
 		SysConfig: settings,
 		Providers: []fxcontract.RateProvider{ecb.New()},
+		Projects:  w.projects.Service,
 	})
 	// 邮件商品卡片块：经 mail 的 contract 端口读 product 事实与 fx 主币种，组合根接线。
 	if w.mail != nil && w.mail.Service != nil {
 		w.mail.Service.SetProductCardPort(mailcard.New(products, w.fx.Service))
 	}
 	w.orders = orderhttp.NewOrderModule(orderhttp.OrderDeps{
-		Core:            w.core,
+		Platform:        w.platform,
 		Product:         products,
 		ProductFacts:    products,
 		Stock:           stock,
@@ -91,16 +94,18 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 			userhttp.VisitorIdentityMiddleware(users),
 			userhttp.VisitorCSRFMiddleware(),
 		},
+		Projects: w.projects.Service,
 	})
 
 	w.purchaseStock = purchasestock.New(inventories, inventories, inventories)
 	w.purchases = purchasehttp.NewPurchaseModule(purchasehttp.PurchaseDeps{
-		Core:        w.core,
+		Platform:    w.platform,
 		Stock:       w.purchaseStock,
 		MasterData:  w.masterdata.Service,
 		Catalog:     purchasestock.NewCatalog(products, inventories),
 		Assignables: w.assignables,
 		Attachments: purchasemediaatt.New(w.media.Service),
+		Projects:    w.projects.Service,
 	})
 	// 采购在途流入库存预警：采购实现 inventory 的只读端口，禁止反向 import。
 	w.purchases.Service.SetFX(w.fx.Service)
@@ -113,17 +118,19 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 
 	// overview 只读模块：消费库存与采购两域 contract（在两者就位后构造）。
 	w.overviews = overviewhttp.NewOverviewModule(overviewhttp.OverviewDeps{
-		Core: w.core, Stock: inventories, Purchase: w.purchases.Service,
+		Platform: w.platform, Stock: inventories, Purchase: w.purchases.Service,
+		Projects: w.projects.Service,
 	})
 
 	w.payments = paymenthttp.NewPaymentModule(paymenthttp.PaymentDeps{
-		Core: w.core, CipherSecret: w.secret, Orders: w.orders.Service,
+		Platform: w.platform, CipherSecret: w.secret, Orders: w.orders.Service,
+		Projects: w.projects.Service,
 	})
 	// 订单只持自域退款窄端口，支付适配器在此一次接通两个模块的退款契约。
 	w.orders.LinkRefund(orderrefund.New(w.payments.Service))
 
 	w.carts = carthttp.NewCartModule(carthttp.CartDeps{
-		Core:           w.core,
+		Platform:       w.platform,
 		Orders:         w.orders.Service,
 		Payments:       w.payments.Service,
 		Product:        products,

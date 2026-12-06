@@ -8,10 +8,10 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"go_wp/internal/builder/publish"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
-	"go_wp/internal/pipeline"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
 )

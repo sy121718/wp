@@ -9,7 +9,7 @@ import (
 
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
-	"go_wp/internal/pipeline"
+	"go_wp/internal/builder/publish"
 	"go_wp/pkg/i18n"
 	publish "go_wp/pkg/publish"
 )

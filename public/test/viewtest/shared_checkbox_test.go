@@ -13,7 +13,7 @@ import (
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
-	"go_wp/internal/pipeline"
+	"go_wp/internal/builder/publish"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/view"

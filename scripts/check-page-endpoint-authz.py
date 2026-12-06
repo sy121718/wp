@@ -242,11 +242,11 @@ def route_group_vars(clean):
     """
     names = set(ROUTE_GROUP_PARAM_RE.findall(clean))
     names |= set(ROUTE_GROUP_NEW_RE.findall(clean))
-    # 模块入口现在收 *platform.Platform / *appcore.Core：p.API、m.core.API 都是
+    # 模块入口现在收 *platform.Platform：p.API、m.platform.API 都是
     # 已挂鉴权链的 /api 组（pkg/platform/platform.go：API 字段类型为 *mw.RouteGroup），
     # p.NewRouteGroup() 是模块自管鉴权的 /api 基础组。二者及其派生组都免检。
     #
-    # 接收者允许带点（m.core.API、a.platform.API）：字段的真实声明类型在
+    # 接收者允许带点（m.platform.API、a.platform.API）：字段的真实声明类型在
     # pkg/platform 里钉死为 *mw.RouteGroup；同名但类型不同的普通 gin 组
     # 不会出现在这些平台入口上（如 AdminPages 是 *gin.RouterGroup，不在判据内）。
     names |= set(re.findall(r"(\w+)\s*:?=\s*\w+(?:\.\w+)*\.API(?:\.Group\(|\s*$)", clean, re.M))

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/pipeline"
+	"go_wp/internal/builder/publish"
 )
 
 const (

@@ -15,12 +15,12 @@ import (
 // Set is responsible to load, parse and cache templates.
 // Every Jet template is associated with a Set.
 type Set struct {
-	loader      Loader
-	cache       Cache
-	escapee     SafeWriter              // escapee to use at runtime
-	globalsSnap atomic.Pointer[VarMap]  // 不可变全局词表快照：读路径无锁
-	gmx         sync.Mutex              // 仅保护 AddGlobal 写路径的 copy-on-write
-	extensions  []string
+	loader          Loader
+	cache           Cache
+	escapee         SafeWriter             // escapee to use at runtime
+	globalsSnap     atomic.Pointer[VarMap] // 不可变全局词表快照：读路径无锁
+	gmx             sync.Mutex             // 仅保护 AddGlobal 写路径的 copy-on-write
+	extensions      []string
 	developmentMode bool
 	// dumpEnabled 控制模板内 `dump` 是否可见：默认关闭（Release 语义），
 	// InDevelopmentMode 打开。见 Runtime.resolve 里的判定。

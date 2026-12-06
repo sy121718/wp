@@ -10,9 +10,9 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/internal/builder/publish"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	pagecontract "go_wp/internal/module/page/contract"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 	publish "go_wp/pkg/publish"
 )

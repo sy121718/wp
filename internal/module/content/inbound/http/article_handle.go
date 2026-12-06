@@ -125,10 +125,8 @@ type ArticlePagePort interface {
 }
 
 // ArticleProjectPort 是文章后台页面所需的最小工程端口（选择器 + 详情页路径解析）。
-type ArticleProjectPort interface {
-	projectcontract.ProjectLister
-	Detail(ctx context.Context, req *projectcontract.DetailReq) (res *projectcontract.ProjectResp, err error)
-}
+// ArticleProjectPort 是文章页与发布路径派生共用的工程读口，直接复用契约里的 ProjectReader。
+type ArticleProjectPort = projectcontract.ProjectReader
 
 type articlePageHandle struct {
 	contents  contentcontract.ContentService

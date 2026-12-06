@@ -3,7 +3,6 @@ package routers
 import (
 	"time"
 
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
@@ -63,10 +62,10 @@ import (
 
 // moduleWiring 仅在 installModules 期间临时持有各模块句柄与共享适配器，装配完成后即丢弃。
 type moduleWiring struct {
-	core    *appcore.Core
-	debug   bool
-	secret  string
-	appName string
+	platform *platform.Platform
+	debug    bool
+	secret   string
+	appName  string
 
 	assignables   assignment.Directory
 	purchaseStock purchasecontract.StockPort
@@ -124,7 +123,7 @@ func (a *assembly) newBasePlatform() *platform.Platform {
 
 func (a *assembly) attachAdminGroups(w *moduleWiring) {
 	admins := w.admin.Service
-	p := w.core.Platform
+	p := w.platform
 	p.AdminPages = a.router.Group("/admin",
 		view.HTMLPage,
 		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
@@ -265,7 +264,7 @@ func (a *assembly) setupModules(w *moduleWiring) error {
 
 	// 登录页验证码刷新（admin/login.html 的 fetch('/api/captcha')）：公开 GET，无会话。
 	// 鉴权语义是「能力本身」——响应只含 id 与图片、不含答案，压爆破成本的是 10 次/分钟限流。
-	w.core.Platform.NewRouteGroup().GET("/captcha",
+	w.platform.NewRouteGroup().GET("/captcha",
 		builtin.RequestRateLimitMiddleware(10, time.Minute),
 		captcha.HTTPServe)
 

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	userservice "go_wp/internal/module/user/service"
 	mw "go_wp/pkg/middleware"
@@ -40,8 +39,8 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	users := userservice.NewService(f.db, f.mail, "go_wp")
 	p := &platform.Platform{DB: f.db, Router: router, API: mw.NewRouteGroup(router.Group("/api")), Registry: mw.NewRegistry()}
 	userMod := userhttp.NewUserModule(userhttp.UserDeps{
-		Core: &appcore.Core{Platform: p},
-		Mail: f.mail, SiteName: "go_wp",
+		Platform: p,
+		Mail:     f.mail, SiteName: "go_wp",
 	})
 	if err := userMod.Setup(); err != nil {
 		t.Fatal(err)

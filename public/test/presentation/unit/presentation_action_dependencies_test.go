@@ -7,7 +7,7 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationmodel "go_wp/internal/module/presentation/model"
-	"go_wp/internal/pipeline"
+	"go_wp/internal/builder/publish"
 	"go_wp/pkg/facing"
 	publish "go_wp/pkg/publish"
 	"reflect"

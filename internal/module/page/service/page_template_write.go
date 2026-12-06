@@ -5,8 +5,8 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/internal/builder/publish"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"

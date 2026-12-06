@@ -9,9 +9,9 @@ import (
 	"gorm.io/gorm"
 
 	productdto "go_wp/internal/module/product/dto"
-	json "go_wp/pkg/jsonx"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
+	json "go_wp/pkg/jsonx"
 )
 
 // BundleItems 读取套装明细（带条目商品名与类型）。
@@ -97,7 +97,7 @@ func (s *Service) SaveBundleItems(ctx context.Context, req *productdto.SaveBundl
 		items = append(items, &productmodel.BundleItemEntity{
 			ID: uuid.NewString(), ProjectID: pid, BundleProductID: bundle.ID, ItemProductID: itemID,
 			Sort: it.Sort, MinQty: it.MinQty, MaxQty: it.MaxQty, DefaultQty: it.DefaultQty,
-			Optional: it.Optional || it.MinQty == 0,
+			Optional:          it.Optional || it.MinQty == 0,
 			AllowedVariantIDs: productmodel.EncodeSKULines(nil), DefaultVariantID: defVar,
 			CreatedAt: now, UpdatedAt: now,
 		})

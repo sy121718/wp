@@ -20,7 +20,7 @@ func (a *assembly) installInsight(w *moduleWiring) {
 	settings := w.sysconfig.Service
 
 	w.comments = commenthttp.NewCommentModule(commenthttp.CommentDeps{
-		Core: w.core,
+		Platform: w.platform,
 		EntityTypes: []commentcontract.EntityType{
 			contenthttp.CommentEntityType(),
 			producthttp.CommentEntityType(),
@@ -30,27 +30,31 @@ func (a *assembly) installInsight(w *moduleWiring) {
 			userhttp.VisitorIdentityMiddleware(w.users.Service),
 			userhttp.VisitorCSRFMiddleware(),
 		},
+		Projects: w.projects.Service,
 	})
 	analyticsMod := analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsDeps{
-		Core: w.core, Pepper: w.secret,
+		Platform: w.platform, Pepper: w.secret,
+		Projects: w.projects.Service,
 	})
 	w.analytics = analyticsMod
 	seoMod := seohttp.NewSeoModule(seohttp.SeoDeps{
-		Core: w.core, CipherSecret: w.secret, Analytics: analyticsMod.Service,
+		Platform: w.platform, CipherSecret: w.secret, Analytics: analyticsMod.Service,
+		Projects: w.projects.Service,
 	})
 	w.seo = seoMod
 	w.ai = aihttp.NewAIModule(aihttp.AIDeps{
-		Core: w.core, Secret: w.secret, Tools: a.toolReg, Settings: settings,
+		Platform: w.platform, Secret: w.secret, Tools: a.toolReg, Settings: settings,
 		PermDirectory: aipermdirectory.New(w.admin.Service),
 	})
 	// l10n 是基础层，不能 import ai；由组合根把 AI 侧实现的槽位翻译端口接上。
 	w.l10n.SetTranslator(l10ntranslator.New(w.ai.Service))
 	w.workbench = workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchDeps{
-		Core:  w.core,
-		Pages: w.pageSvc, Blocks: w.blocks.Service, Templates: w.templates.Service,
+		Platform: w.platform,
+		Pages:    w.pageSvc, Blocks: w.blocks.Service, Templates: w.templates.Service,
 		Products: products, ProductSearch: products, Collections: w.content.Collections, Instances: w.presentations.Service,
 		Blueprints: w.blueprints.Service, Articles: w.content.Service,
 		Orders: w.orders.Service, Analytics: analyticsMod.Service,
 		PageKinds: w.pageSvc, Currencies: settings,
+		Projects: w.projects.Service,
 	})
 }

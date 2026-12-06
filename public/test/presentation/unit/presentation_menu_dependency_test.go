@@ -13,7 +13,7 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationservice "go_wp/internal/module/presentation/service"
 
-	"go_wp/internal/pipeline"
+	"go_wp/internal/builder/publish"
 )
 
 const presNavDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"nav1","type":"core.nav","props":{"menu":"header"}}]}`

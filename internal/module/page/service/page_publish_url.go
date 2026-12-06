@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/internal/builder/publish"
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pagemodel "go_wp/internal/module/page/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	pubenums "go_wp/internal/module/publication/enums"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
@@ -342,7 +342,7 @@ func (s *Service) auditOrphanArtifacts(ctx context.Context) (orphans []pagedto.O
 	if s == nil || s.store == nil {
 		return nil, 0, nil
 	}
-	owners := []pipeline.OwnerProvider{
+	owners := []publish.OwnerProvider{
 		func(ctx context.Context) ([]string, error) {
 			return s.pageArtifactHashes(ctx)
 		},
@@ -350,7 +350,7 @@ func (s *Service) auditOrphanArtifacts(ctx context.Context) (orphans []pagedto.O
 	if s.externalArtifactOwners != nil {
 		owners = append(owners, s.externalArtifactOwners)
 	}
-	found, n, aerr := pipeline.AuditOrphanArtifacts(ctx, s.store.Root, owners...)
+	found, n, aerr := publish.AuditOrphanArtifacts(ctx, s.store.Root, owners...)
 	if aerr != nil {
 		return nil, n, aerr
 	}

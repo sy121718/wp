@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	projectcontract "go_wp/internal/module/project/contract"
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
 	"regexp"
@@ -16,10 +17,10 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"go_wp/internal/builder/publish"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
@@ -255,7 +256,7 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 	// accessPath 是本语种的最终路径（可能已带本地化 slug），从它反推逻辑路径会把
 	// 主语言路径也算成本地化的那段。逻辑路径以默认语言条目为准。
 	if routes != nil {
-		if def := pipeline.DefaultLocale(ctx, s.project, projectID); def != "" {
+		if def := projectcontract.DefaultLocale(ctx, s.project, projectID); def != "" {
 			if p, ok := routes.Path(routeRef.Type, routeRef.ID, def); ok && strings.TrimSpace(p) != "" {
 				logicalPath = p
 			}

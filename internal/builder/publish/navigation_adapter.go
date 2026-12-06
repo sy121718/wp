@@ -5,7 +5,7 @@ import (
 	"go_wp/pkg/publish"
 	"strings"
 
-	navigationdto "go_wp/internal/module/navigation/dto"
+	navigationcontract "go_wp/internal/module/navigation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/l10n"
@@ -13,8 +13,8 @@ import (
 
 // NavigationTreeReader 是编译管线解析菜单树所需的最小读口。
 type NavigationTreeReader interface {
-	Tree(ctx context.Context, projectID, kind string) (nodes []*navigationdto.NavigationNode, err error)
-	TreeByID(ctx context.Context, projectID, navigationID string) (nodes []*navigationdto.NavigationNode, err error)
+	Tree(ctx context.Context, projectID, kind string) (nodes []*navigationcontract.NavigationNode, err error)
+	TreeByID(ctx context.Context, projectID, navigationID string) (nodes []*navigationcontract.NavigationNode, err error)
 }
 
 type NavigationAdapter struct {
@@ -128,7 +128,7 @@ func (a *NavigationAdapter) localizeURL(projectID, raw string) string {
 	return LocalizeMenuURL(a.Ctx, a.Project, projectID, a.Lang, raw)
 }
 
-func (a *NavigationAdapter) itemsOf(nodes []*navigationdto.NavigationNode, projectID string) []core.NavigationItem {
+func (a *NavigationAdapter) itemsOf(nodes []*navigationcontract.NavigationNode, projectID string) []core.NavigationItem {
 	out := make([]core.NavigationItem, 0, len(nodes))
 	for _, n := range nodes {
 		panelBlockID := ""

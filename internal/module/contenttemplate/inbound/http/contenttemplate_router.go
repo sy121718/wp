@@ -6,7 +6,6 @@ import (
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -16,6 +15,7 @@ import (
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/builder/core"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -88,7 +88,8 @@ func setupContentTemplatePages(adminPages *web.Router,
 
 // ContentTemplateDeps 是 contenttemplate 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type ContentTemplateDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
 
 	Entities        core.EntitySourceRegistry
 	Invalidator     contenttemplateservice.DependencyInvalidator
@@ -102,7 +103,8 @@ type ContentTemplateDeps struct {
 type ContentTemplateModule struct {
 	Service *contenttemplateservice.Service
 
-	core        *appcore.Core
+	platform    *platform.Platform
+	projects    projectcontract.ProjectReader
 	products    productcontract.ProductService
 	contents    contentcontract.ContentService
 	assignables assignment.Directory
@@ -111,8 +113,8 @@ type ContentTemplateModule struct {
 // NewContentTemplateModule 构造 contenttemplate 服务。
 func NewContentTemplateModule(d ContentTemplateDeps) *ContentTemplateModule {
 	return &ContentTemplateModule{
-		Service:     contenttemplateservice.NewService(d.Core.DB, d.Core.Projects, d.Entities),
-		core:        d.Core,
+		Service:  contenttemplateservice.NewService(d.Platform.DB, d.Projects, d.Entities),
+		platform: d.Platform, projects: d.Projects,
 		products:    d.Products,
 		contents:    d.Contents,
 		assignables: d.Assignables,
@@ -138,10 +140,10 @@ func (m *ContentTemplateModule) Link(d ContentTemplateDeps) {
 
 // Setup 挂载 contenttemplate 的 API 与后台页面。
 func (m *ContentTemplateModule) Setup() {
-	if m == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
+	p := m.platform
 	setupContentTemplateRoutes(p.API, m.Service)
-	setupContentTemplatePages(p.AdminPages, m.Service, m.core.Projects, m.products, m.contents, m.assignables, p.DB)
+	setupContentTemplatePages(p.AdminPages, m.Service, m.projects, m.products, m.contents, m.assignables, p.DB)
 }

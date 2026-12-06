@@ -9,14 +9,12 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"go_wp/pkg/web"
-
-	"go_wp/internal/appcore"
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	"go_wp/internal/templates"
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/platform"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -63,7 +61,7 @@ func TestArticleImportPreviewRouteUsesGETListPolicy(t *testing.T) {
 		c.Next()
 	})
 	mod, err := contenthttp.NewContentModule(contenthttp.ContentDeps{
-		Core: &appcore.Core{Platform: &platform.Platform{DB: db, Router: engine, AdminPages: adminPages}},
+		Platform: &platform.Platform{DB: db, Router: engine, AdminPages: adminPages},
 	})
 	if err != nil {
 		t.Fatalf("构造内容模块失败：%v", err)

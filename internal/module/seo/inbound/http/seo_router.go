@@ -1,20 +1,22 @@
 package seohttp
 
 import (
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	analyticscontract "go_wp/internal/module/analytics/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	seotasks "go_wp/internal/module/seo/inbound/tasks"
 	seoservice "go_wp/internal/module/seo/service"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
 // SeoDeps 是 seo 模块构造与挂载所需的依赖。
 type SeoDeps struct {
-	Core         *appcore.Core
+	Platform     *platform.Platform
+	Projects     projectcontract.ProjectReader
 	CipherSecret string
 	Analytics    analyticscontract.TrafficReader
 }
@@ -23,22 +25,22 @@ type SeoDeps struct {
 type SeoModule struct {
 	Service *seoservice.Service
 
-	core *appcore.Core
+	platform *platform.Platform
 }
 
 // NewSeoModule 构造 SEO/流量服务。
 func NewSeoModule(d SeoDeps) *SeoModule {
-	svc := seoservice.NewService(d.Core.DB, d.CipherSecret, d.Core.Projects)
+	svc := seoservice.NewService(d.Platform.DB, d.CipherSecret, d.Projects)
 	svc.SetAnalytics(d.Analytics)
-	return &SeoModule{Service: svc, core: d.Core}
+	return &SeoModule{Service: svc, platform: d.Platform}
 }
 
 // Setup 挂载 SEO/流量后台页面；P1 只有系统配置下的连接页。
 func (m *SeoModule) Setup() {
-	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	setupSeoRoutes(m.core.AdminPages, m.Service)
+	setupSeoRoutes(m.platform.AdminPages, m.Service)
 }
 
 // Tasks 交出流量同步的后台循环。

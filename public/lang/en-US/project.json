@@ -27,6 +27,14 @@
       "remark": "internal/module/project/enums/project_enums.go: ErrInvalidThemeSettings had a zh-CN entry but no en-US one"
     },
     {
+      "key": "ErrBadURLPat",
+      "value": "Invalid path pattern. Fix the highlighted rule and try again.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+    },
+    {
       "key": "ErrBaseShipFee",
       "value": "The base shipping fee must be a number of at least 0 (in yuan, up to 2 decimals) and no more than 10000",
       "scope": "response",
@@ -169,6 +177,54 @@
       "httpCode": 400,
       "category": "error",
       "remark": "internal/module/project/enums/project_enums.go: ErrThemeProjectIDEmpty had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "ErrURLPatAbs",
+      "value": "Path pattern must start with /.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+    },
+    {
+      "key": "ErrURLPatChar",
+      "value": "Path pattern may only contain letters, digits and - _ . / { }.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+    },
+    {
+      "key": "ErrURLPatEmpty",
+      "value": "Path pattern cannot be empty.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+    },
+    {
+      "key": "ErrURLPatLong",
+      "value": "Path pattern is too long (max 120 characters).",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+    },
+    {
+      "key": "ErrURLPatPlace",
+      "value": "Path pattern must contain {slug} or {id}; otherwise every item points at the same path.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+    },
+    {
+      "key": "ErrURLPatQuery",
+      "value": "Path pattern cannot contain ? or #.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
     },
     {
       "key": "MsgProjUpdated",
@@ -1281,6 +1337,46 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.optWeightSemiBold"
+    },
+    {
+      "key": "urlKindArticle",
+      "value": "Article detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "urlKindBrand",
+      "value": "Brand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "urlKindCategory",
+      "value": "Product category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "urlKindProduct",
+      "value": "Product detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "urlKindTag",
+      "value": "Tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/settings.html"
     },
     {
       "key": "wbHdrGrp",

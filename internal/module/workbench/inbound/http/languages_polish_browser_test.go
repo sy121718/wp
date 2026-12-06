@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
+	"go_wp/internal/builder/publish"
 	projectcontract "go_wp/internal/module/project/contract"
 	projecthttp "go_wp/internal/module/project/inbound/http"
-	"go_wp/internal/pipeline"
 	"go_wp/internal/templates"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"

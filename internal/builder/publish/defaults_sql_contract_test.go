@@ -25,7 +25,7 @@ func collectNodeTypes(nodes []*core.Node, seen map[string]bool) {
 }
 
 func TestDefaultsSQLDocumentsParseAndValidate(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "public", "schema", "defaults.sql"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "public", "schema", "defaults.sql"))
 	if err != nil {
 		t.Fatalf("读取 defaults.sql 失败: %v", err)
 	}

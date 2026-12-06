@@ -12,7 +12,7 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
-	"go_wp/internal/siteurl"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -229,7 +229,7 @@ func articleActivePaths(ctx context.Context, port articlePublishPort, inst *pres
 }
 
 func articleDetailDefaultPath(ctx context.Context, h *articlePageHandle, projectID, slug, id string) string {
-	if p := siteurl.DetailPathForProject(ctx, h.projects, projectID, siteurl.KindArticle, slug, id); p != "" {
+	if p := projectcontract.DetailPathForProject(ctx, h.projects, projectID, projectcontract.KindArticle, slug, id); p != "" {
 		return p
 	}
 	if slug == "" {

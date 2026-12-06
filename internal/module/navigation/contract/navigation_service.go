@@ -32,6 +32,9 @@ type SourceGroup struct {
 // 不复制结构体、不做逐字段转换。
 type SourceCandidate = navigationdto.NavigationSourceItem
 
+// NavigationNode 是菜单树的契约类型：构建期解析菜单只需要这份只读视图事实。
+type NavigationNode = navigationdto.NavigationNode
+
 type NavigationService interface {
 	Create(ctx context.Context, req *navigationdto.CreateReq) (res *navigationdto.NavigationResp, err error)
 

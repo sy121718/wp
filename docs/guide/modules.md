@@ -49,7 +49,8 @@ type InventorySettings = inventorydto.InventorySettingsReq
 ```go
 // internal/module/inventory/inbound/http/inventory_router.go
 type InventoryDeps struct {
-	Core                   *appcore.Core
+	Platform               *platform.Platform
+	Projects               projectcontract.ProjectReader
 	CipherSecret           string
 	Attachments            inventorycontract.AttachmentResolver
 	Products               productcontract.VariantOptionsReader
@@ -58,24 +59,26 @@ type InventoryDeps struct {
 }
 
 type InventoryModule struct {
-	Service *inventoryservice.Service
-	core    *appcore.Core
+	Service  *inventoryservice.Service
+	platform *platform.Platform
+	projects projectcontract.ProjectReader
 	// …晚接端口
 }
 
 func NewInventoryModule(d InventoryDeps) *InventoryModule {
 	return &InventoryModule{
-		Service: inventoryservice.NewService(d.Core.DB, d.Core.Projects, d.CipherSecret, d.Attachments),
-		core:    d.Core,
+		Service:  inventoryservice.NewService(d.Platform.DB, d.Projects, d.CipherSecret, d.Attachments),
+		platform: d.Platform,
+		projects: d.Projects,
 	}
 }
 
 func (m *InventoryModule) Link(d InventoryDeps) { /* 真环 / 晚接端口 */ }
 
 func (m *InventoryModule) Setup() {
-	p := m.core.Platform
-	setupInventoryRoutes(p.API, m.Service, m.core.Projects)
-	setupInventoryPages(p.AdminPages, m.Service, m.core.Projects, m.Products)
+	p := m.platform
+	setupInventoryRoutes(p.API, m.Service, m.projects)
+	setupInventoryPages(p.AdminPages, m.Service, m.projects, m.Products)
 	if p.Tools != nil {
 		m.RegisterTools(p.Tools, p.Idem)
 	}

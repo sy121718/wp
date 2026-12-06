@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"go_wp/internal/builder/publish"
 	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
@@ -21,7 +22,6 @@ import (
 	presentationmodel "go_wp/internal/module/presentation/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
 	"go_wp/pkg/l10n"
@@ -285,7 +285,7 @@ func (s *Service) PublishedEntityPaths(ctx context.Context, projectID, entityTyp
 		return map[string]string{}, nil
 	}
 	if strings.TrimSpace(lang) == "" {
-		lang = pipeline.DefaultLocale(ctx, s.project, projectID)
+		lang = projectcontract.DefaultLocale(ctx, s.project, projectID)
 	}
 	return s.m.ListActiveURLPaths(ctx, projectID, entityType, lang, ids)
 }

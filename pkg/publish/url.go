@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"go_wp/pkg/pathkit"
+	"go_wp/pkg/web/pathkit"
 )
 
 var reservedPrefixes = []string{

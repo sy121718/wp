@@ -13,9 +13,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"go_wp/pkg/web"
-
-	"go_wp/internal/appcore"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
@@ -25,6 +22,7 @@ import (
 	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	viewjet "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
@@ -47,7 +45,7 @@ func workbenchEngine(t *testing.T, f *orderFixture, user *int64, middleware ...w
 	})
 	e.Use(middleware...)
 	p := &platform.Platform{DB: f.db, Router: e, API: mw.NewRouteGroup(e.Group("/api", mw.CasbinMiddlewareForPath(""))), AdminPages: e.Group("/admin", pageview.HTMLPage)}
-	m := &orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Core: &appcore.Core{Platform: p, Projects: f.projects}}}
+	m := &orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Platform: p, Projects: f.projects}}
 	m.Setup()
 	return e
 }

@@ -13,7 +13,6 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/internal/siteurl"
 )
 
 const (
@@ -194,6 +193,9 @@ func (p *fakeDetailProducts) ListBrands(context.Context, *productdto.ListBrandRe
 }
 
 type fakeDetailProjects struct {
+	// 只测 Detail；其余读口方法由嵌入的接口满足，调用到未实现的方法会直接 panic。
+	projectcontract.ProjectReader
+
 	settings json.RawMessage
 	err      error
 
@@ -211,7 +213,7 @@ func (p *fakeDetailProjects) Detail(_ context.Context, req *projectcontract.Deta
 func detailTemplateDeps(templates contenttemplatecontract.ContentTemplateService,
 	instances productservice.DetailTemplateInstancePort,
 	products productservice.ProductReadPort,
-	projects siteurl.ProjectDetailReader) productservice.DetailTemplateDeps {
+	projects projectcontract.ProjectReader) productservice.DetailTemplateDeps {
 	return productservice.DetailTemplateDeps{
 		Templates: templates,
 		Instances: instances,
@@ -462,16 +464,16 @@ func TestPublishDetailTemplateDerivesURLPathFromProjectRules(t *testing.T) {
 	ctx := context.Background()
 	const slug = "  tee-shirt  "
 	projects := &fakeDetailProjects{settings: detailTemplateJSON(t, map[string]any{
-		"urlPatterns": map[string]string{siteurl.KindProduct: "/shop/{slug}-{id}"},
+		"urlPatterns": map[string]string{projectcontract.KindProduct: "/shop/{slug}-{id}"},
 	})}
 	products := &fakeDetailProducts{t: t, get: func(*productdto.GetReq) (*productdto.ProductResp, error) {
 		return &productdto.ProductResp{ID: detailTemplateTestProductID, Slug: slug}, nil
 	}}
 
-	want := siteurl.DetailPathForProject(ctx, projects, detailTemplateTestProjectID,
-		siteurl.KindProduct, slug, detailTemplateTestProductID)
+	want := projectcontract.DetailPathForProject(ctx, projects, detailTemplateTestProjectID,
+		projectcontract.KindProduct, slug, detailTemplateTestProductID)
 
-	defaultPath := siteurl.DetailPath(siteurl.KindProduct, slug, detailTemplateTestProductID, nil)
+	defaultPath := projectcontract.DetailPath(projectcontract.KindProduct, slug, detailTemplateTestProductID, nil)
 	if want == defaultPath {
 		t.Fatalf("判据无效：工程规则（/shop/{slug}-{id}）派生出的路径与默认模式同形（%q）", want)
 	}

@@ -11,7 +11,7 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
-	"go_wp/internal/siteurl"
+	projectcontract "go_wp/internal/module/project/contract"
 )
 
 type DetailTemplateInstancePort interface {
@@ -25,7 +25,7 @@ type DetailTemplateDeps struct {
 	Templates contenttemplatecontract.ContentTemplateService
 	Instances DetailTemplateInstancePort
 	Products  ProductReadPort
-	Projects  siteurl.ProjectDetailReader
+	Projects  projectcontract.ProjectReader
 }
 
 var (
@@ -108,8 +108,8 @@ func PublishDetailTemplate(ctx context.Context, deps DetailTemplateDeps, project
 		if product == nil {
 			return productenums.Err(productenums.ErrNotFound)
 		}
-		req.URLPath = siteurl.DetailPathForProject(ctx, deps.Projects, projectID,
-			siteurl.KindProduct, product.Slug, productID)
+		req.URLPath = projectcontract.DetailPathForProject(ctx, deps.Projects, projectID,
+			projectcontract.KindProduct, product.Slug, productID)
 	}
 	_, err := deps.Instances.CreateInstance(ctx, req)
 	return err

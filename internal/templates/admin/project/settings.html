@@ -178,7 +178,7 @@
                         <tbody>
                         {{range _, p := .URLPatterns}}
                         <tr>
-                            <td>{{p.Label}}</td>
+                            <td>{{if p.Kind == "article"}}{{ t("urlKindArticle", "文章详情页") }}{{else if p.Kind == "product"}}{{ t("urlKindProduct", "商品详情页") }}{{else if p.Kind == "product_category"}}{{ t("urlKindCategory", "商品分类页") }}{{else if p.Kind == "product_brand"}}{{ t("urlKindBrand", "品牌页") }}{{else}}{{ t("urlKindTag", "标签页") }}{{end}}</td>
                             <td>
                                 {* 控件名必须是字面量：门禁与契约按精确 name 对账，动态拼键会退化成「未检查」。 *}
                                 {{if p.Kind == "article"}}<input type="text" class="form-input" name="urlPattern_article" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">

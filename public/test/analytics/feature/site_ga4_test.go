@@ -10,7 +10,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
-	"go_wp/internal/pipeline"
+	"go_wp/internal/builder/publish"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 	"go_wp/public/test/support"

@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 
-	"go_wp/internal/appcore"
 	"go_wp/internal/builder/extensions/presets"
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
@@ -13,6 +12,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -92,7 +92,8 @@ func BusinessPresetResolver() blockcontract.PresetResolver {
 
 // BlockDeps 是 block 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type BlockDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
 
 	Pages            BlockPagePort
 	StalePropagator  func(ctx context.Context, blockID string) error
@@ -101,18 +102,19 @@ type BlockDeps struct {
 
 // BlockModule 是 block 模块的装配结果：Service 供其他模块共享。
 type BlockModule struct {
-	Service *blockservice.Service
+	projects projectcontract.ProjectReader
+	Service  *blockservice.Service
 
-	core  *appcore.Core
-	pages BlockPagePort
+	platform *platform.Platform
+	pages    BlockPagePort
 }
 
 // NewBlockModule 构造 block 服务；本模块 Model 全部由 blockservice.NewService 组合。
 func NewBlockModule(d BlockDeps) *BlockModule {
 	return &BlockModule{
-		Service: blockservice.NewService(d.Core.DB, d.Core.Projects, BusinessPresetResolver()),
-		core:    d.Core,
-		pages:   d.Pages,
+		Service:  blockservice.NewService(d.Platform.DB, d.Projects, BusinessPresetResolver()),
+		platform: d.Platform, projects: d.Projects,
+		pages: d.Pages,
 	}
 }
 
@@ -121,8 +123,8 @@ func (m *BlockModule) Link(d BlockDeps) {
 	if d.Pages != nil {
 		m.pages = d.Pages
 	}
-	if d.ReferenceSources != nil && d.ReferenceSources.Projects == nil && m.core != nil {
-		d.ReferenceSources.Projects = m.core.Projects
+	if d.ReferenceSources != nil && d.ReferenceSources.Projects == nil && m.platform != nil {
+		d.ReferenceSources.Projects = m.projects
 	}
 	m.Service.Link(blockservice.BlockLinkDeps{
 		StalePropagator:  d.StalePropagator,
@@ -133,12 +135,12 @@ func (m *BlockModule) Link(d BlockDeps) {
 
 // Setup 挂载 block 的 API 端点与后台页面。
 func (m *BlockModule) Setup() {
-	if m == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
+	p := m.platform
 	setupBlockRoutes(p.API, m.Service)
-	setupBlockPages(p.AdminPages, m.Service, m.core.Projects, m.pages)
+	setupBlockPages(p.AdminPages, m.Service, m.projects, m.pages)
 	if p.Tools != nil {
 		m.RegisterTools(p.Tools, p.Idem)
 	}

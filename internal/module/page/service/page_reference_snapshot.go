@@ -3,7 +3,7 @@ package pageservice
 import (
 	"context"
 
-	"go_wp/internal/pipeline"
+	"go_wp/internal/builder/publish"
 )
 
 func (s *Service) freezeReferences(ctx context.Context, projectID string, doc []byte) (*pipeline.ReferenceSnapshot, error) {

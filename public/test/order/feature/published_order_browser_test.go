@@ -4,15 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"net/http"
-	"net/http/httptest"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"testing"
-	"time"
-
-	"go_wp/internal/appcore"
 	"go_wp/internal/builder/extensions/presets"
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockservice "go_wp/internal/module/block/service"
@@ -33,6 +24,13 @@ import (
 	"go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+	"time"
 )
 
 // TestPublishedOrderReturnBrowser 从真实激活页提交，回读同一访客的 PG 退货记录；不连接支付和邮件服务。
@@ -82,11 +80,11 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 	r.Use(view.FailureMiddleware(view.RenderFailure), func(c *web.Ctx) { jet.AttachScope(c); c.Next() })
 	reg := mw.NewRegistry()
 	p := &platform.Platform{Router: r, API: mw.NewRouteGroupIn(reg, r.Group("/api")), Registry: reg}
-	users := &userhttp.UserModule{Service: f.users, Deps: userhttp.UserDeps{Core: &appcore.Core{Platform: p}}}
+	users := &userhttp.UserModule{Service: f.users, Deps: userhttp.UserDeps{Platform: p}}
 	if err := users.Setup(); err != nil {
 		t.Fatal(err)
 	}
-	(&orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Core: &appcore.Core{Platform: p}, PublicMiddleware: []web.Middleware{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}}}).Setup()
+	(&orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Platform: p, PublicMiddleware: []web.Middleware{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}}}).Setup()
 
 	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), pubservice.NewService(f.db), f.projects, blockservice.NewService(f.db, f.projects, nil), nil, nil, nil)
 	pages.SetTemplateExistencePort(contenttemplateservice.NewService(f.db, f.projects, core.NewEntitySourceRegistry()))

@@ -12,8 +12,8 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
-	"go_wp/internal/siteurl"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -237,10 +237,10 @@ func TestProductDetailTemplatePublishKeepsProjectScope(t *testing.T) {
 	})
 	assertHTMLSuccess(t, rec, "首次发布")
 
-	want := siteurl.DetailPathForProject(context.Background(), f.projects, f.projectID,
-		siteurl.KindProduct, pubSlug, pubA)
+	want := projectcontract.DetailPathForProject(context.Background(), f.projects, f.projectID,
+		projectcontract.KindProduct, pubSlug, pubA)
 	if want == "" || !strings.Contains(want, pubSlug) {
-		t.Fatalf("派生出的默认路径无效（%q）：判据失效，先查 siteurl 的默认模式", want)
+		t.Fatalf("派生出的默认路径无效（%q）：判据失效，先查 projectcontract 的默认模式", want)
 	}
 	if got := f.instanceOf(t, f.projectID, pubA).URLPath; got != want {
 		t.Fatalf("A 站新实例的 URLPath = %q，want %q（空 urlPath 时应按站点规则派生）", got, want)

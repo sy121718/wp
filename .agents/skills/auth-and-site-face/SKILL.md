@@ -39,7 +39,7 @@ description: 新增 go_wp 后台接口权限或访客面端点时使用：Casbin
    - 不回读页面/区块 AST，不执行任意文档渲染。
 5. 认证/自助端点（login/logout/profile/captcha）不挂 Casbin；新增这类前缀必须同步
    `scripts/check-permission-gaps.sh` 并写明理由。
-6. 访问守卫：页面 `Access`（public/members/password）→ `internal/pipeline` 的
+6. 访问守卫：页面 `Access`（public/members/password）→ `internal/builder/publish` 的
    `BuildGuardEntries` 写 `guard.json` / `guard.html`；运行时
    `access_guard.go` 校验解锁、`gw_access` cookie、fingerprint 与 fail-closed。
    受保护页面响应 `private, no-store`，站点缓存让开。

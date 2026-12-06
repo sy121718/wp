@@ -27,6 +27,14 @@
       "remark": "internal/module/project/enums/project_enums.go"
     },
     {
+      "key": "ErrBadURLPat",
+      "value": "路径模式不合法，请按提示修正后重试",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+    },
+    {
       "key": "ErrBaseShipFee",
       "value": "基础运费必须是不小于 0 的数字（单位：元，最多两位小数），且不超过 10000 元",
       "scope": "response",
@@ -169,6 +177,54 @@
       "httpCode": 400,
       "category": "error",
       "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrURLPatAbs",
+      "value": "路径模式必须以 / 开头",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+    },
+    {
+      "key": "ErrURLPatChar",
+      "value": "路径模式只能包含字母、数字与 - _ . / { }",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+    },
+    {
+      "key": "ErrURLPatEmpty",
+      "value": "路径模式不能为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+    },
+    {
+      "key": "ErrURLPatLong",
+      "value": "路径模式过长（上限 120 字符）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+    },
+    {
+      "key": "ErrURLPatPlace",
+      "value": "路径模式必须包含 {slug} 或 {id}，否则所有内容会指向同一个路径",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+    },
+    {
+      "key": "ErrURLPatQuery",
+      "value": "路径模式不能包含 ? 或 #",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
     },
     {
       "key": "MsgProjUpdated",
@@ -1249,6 +1305,46 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.optWeightSemiBold"
+    },
+    {
+      "key": "urlKindArticle",
+      "value": "文章详情页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "urlKindBrand",
+      "value": "品牌页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "urlKindCategory",
+      "value": "商品分类页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "urlKindProduct",
+      "value": "商品详情页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "urlKindTag",
+      "value": "标签页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/settings.html"
     },
     {
       "key": "wbHdrGrp",

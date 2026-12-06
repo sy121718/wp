@@ -8,19 +8,17 @@ import (
 	"encoding/hex"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
+	paymenthttp "go_wp/internal/module/payment/inbound/http"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/platform"
+	"go_wp/pkg/web"
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"sync/atomic"
-
-	"go_wp/internal/appcore"
-	paymenthttp "go_wp/internal/module/payment/inbound/http"
-	"go_wp/pkg/platform"
-	"go_wp/pkg/web"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -136,7 +134,7 @@ func TestPaymentExternalReportLandsOrderAndFeeOnce(t *testing.T) {
 		return &outbound.RawWebhookReq{Direction: "external_report", Body: payload, Header: header}
 	}
 	engine := web.New(nil)
-	module := paymenthttp.PaymentModule{Service: s, Deps: paymenthttp.PaymentDeps{Core: &appcore.Core{Platform: &platform.Platform{Router: engine}}}}
+	module := paymenthttp.PaymentModule{Service: s, Deps: paymenthttp.PaymentDeps{Platform: &platform.Platform{Router: engine}}}
 	module.Setup()
 	report := func(raw *outbound.RawWebhookReq) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodPost, "/api/site/payments/external/report", bytes.NewReader(raw.Body))

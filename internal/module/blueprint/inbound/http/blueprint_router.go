@@ -1,34 +1,34 @@
 package blueprinthttp
 
 import (
-	"go_wp/internal/appcore"
 	blueprintservice "go_wp/internal/module/blueprint/service"
+	"go_wp/pkg/platform"
 )
 
 // BlueprintDeps 是 blueprint 模块构造与挂载所需的依赖。
 type BlueprintDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
 }
 
 // BlueprintModule 是 blueprint 模块的装配结果。
 type BlueprintModule struct {
 	Service *blueprintservice.Service
 
-	core *appcore.Core
+	platform *platform.Platform
 }
 
 // NewBlueprintModule 构造 blueprint 服务。
 func NewBlueprintModule(d BlueprintDeps) *BlueprintModule {
-	return &BlueprintModule{Service: blueprintservice.NewService(d.Core.DB), core: d.Core}
+	return &BlueprintModule{Service: blueprintservice.NewService(d.Platform.DB), platform: d.Platform}
 }
 
 // Setup 是 blueprint 模块唯一入口。
 func (m *BlueprintModule) Setup() {
-	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil || m.core.API == nil {
+	if m == nil || m.Service == nil || m.platform == nil || m.platform.API == nil {
 		return
 	}
 	handle := NewHandle(m.Service)
-	group := m.core.API.Group("/blueprint")
+	group := m.platform.API.Group("/blueprint")
 	group.POST("/create", handle.Create)
 	group.POST("/update", handle.Update)
 	group.POST("/publish", handle.Publish)

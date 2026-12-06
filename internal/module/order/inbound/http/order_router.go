@@ -10,7 +10,6 @@ import (
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	fxcontract "go_wp/internal/module/fx/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
@@ -28,6 +27,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -176,7 +176,8 @@ type OrderProjectPort interface {
 
 // OrderDeps 是 order 模块构造与挂载入口所需的全部依赖。
 type OrderDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
 
 	Product productcontract.VariantSnapshotPort
 	// ProductFacts 是商品概览的可售聚合与未配置体检（同一 products 服务实现）。
@@ -223,14 +224,14 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 		panic("order.NewOrderModule 缺少 LinkMembership：membership ↔ order 是构造环，必须显式回接")
 	}
 	svc := orderservice.NewService(orderservice.ServiceDeps{
-		DB:              d.Core.DB,
+		DB:              d.Platform.DB,
 		Product:         d.Product,
 		ProductFacts:    d.ProductFacts,
 		Stock:           d.Stock,
 		StockRows:       d.StockRows,
 		Guest:           d.Guest,
 		Webhooks:        d.Webhooks,
-		Projects:        d.Core.Projects,
+		Projects:        d.Projects,
 		Warehouses:      d.Warehouses,
 		WarehouseSource: d.WarehouseSource,
 		StockProbe:      d.StockProbe,
@@ -246,12 +247,12 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 
 // Setup 是 order 模块唯一出口：API、后台页面与访客面都在这里一次挂完。
 func (m *OrderModule) Setup() {
-	if m == nil || m.Deps.Core == nil || m.Deps.Core.Platform == nil {
+	if m == nil || m.Deps.Platform == nil {
 		return
 	}
-	p := m.Deps.Core.Platform
+	p := m.Deps.Platform
 	setupOrderRoutes(p.API, m.Service)
-	setupOrderPages(p.AdminPages, m.Service, m.Deps.Core.Projects, m.Deps.Products,
+	setupOrderPages(p.AdminPages, m.Service, m.Deps.Projects, m.Deps.Products,
 		m.Deps.WarehouseSource, m.Deps.Dict, m.Deps.Assignables, p.DB, m.Deps.StockAlerts)
 	setupOrderPublicRoutes(p.Registry, p.Router, m.Service, m.Deps.PublicMiddleware...)
 	RegisterOrderCorrections(m.Deps.Corrections, m.Service)

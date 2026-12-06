@@ -6,7 +6,6 @@ import (
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -17,6 +16,7 @@ import (
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
@@ -241,7 +241,8 @@ func (h *Handle) ListPurchaseHistory(c *web.Ctx) {
 
 // PurchaseDeps 是 purchase 模块唯一的装配依赖声明。
 type PurchaseDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
 
 	Stock       purchasecontract.StockPort
 	MasterData  masterdatacontract.MasterDataService
@@ -260,7 +261,7 @@ type PurchaseModule struct {
 
 // NewPurchaseModule 构造 purchase 服务。
 func NewPurchaseModule(d PurchaseDeps) *PurchaseModule {
-	svc := purchaseservice.NewService(d.Core.DB, d.Core.Projects, d.Stock, d.MasterData)
+	svc := purchaseservice.NewService(d.Platform.DB, d.Projects, d.Stock, d.MasterData)
 	svc.SetAttachmentResolver(d.Attachments)
 	return &PurchaseModule{
 		Service: svc,
@@ -345,10 +346,10 @@ func setupPurchaseActionRoutes(pages *web.Router, h *purchasePageHandle) {
 
 // Setup 挂载 purchase 的 API 与后台页面。
 func (m *PurchaseModule) Setup() {
-	if m == nil || m.Deps.Core == nil || m.Deps.Core.Platform == nil {
+	if m == nil || m.Deps.Platform == nil {
 		return
 	}
-	p := m.Deps.Core.Platform
+	p := m.Deps.Platform
 	setupPurchaseRoutes(p.API, m.Service)
-	setupPurchasePages(p.AdminPages, m.Service, m.Deps.Stock, m.Deps.Core.Projects, m.Deps.Catalog, m.Deps.Assignables, p.DB)
+	setupPurchasePages(p.AdminPages, m.Service, m.Deps.Stock, m.Deps.Projects, m.Deps.Catalog, m.Deps.Assignables, p.DB)
 }

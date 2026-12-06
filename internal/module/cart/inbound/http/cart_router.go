@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"go_wp/config"
-	"go_wp/internal/appcore"
 	cartservice "go_wp/internal/module/cart/service"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
@@ -15,6 +14,7 @@ import (
 	"go_wp/pkg/auth"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
 
 	"go_wp/pkg/web"
@@ -35,7 +35,7 @@ func ResolveCookieSecret() string {
 
 // CartDeps 是 cart 模块唯一的装配依赖声明。
 type CartDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
 
 	Orders           ordercontract.OrderService
 	Payments         paymentcontract.CheckoutPort
@@ -67,10 +67,10 @@ func NewCartModule(d CartDeps) *CartModule {
 
 // Setup 挂载访客购物车入口。
 func (m *CartModule) Setup() {
-	if m == nil || m.Service == nil || m.Deps.Core == nil || m.Deps.Core.Platform == nil || m.Deps.Core.Router == nil {
+	if m == nil || m.Service == nil || m.Deps.Platform == nil || m.Deps.Platform.Router == nil {
 		return
 	}
-	p := m.Deps.Core.Platform
+	p := m.Deps.Platform
 	g := mw.NewRouteGroupIn(p.Registry, p.Router.Group("/api/site/cart", m.Deps.PublicMiddleware...))
 	h := NewCartPublicHandle(m.Service)
 	const requestsPerMinute = 90

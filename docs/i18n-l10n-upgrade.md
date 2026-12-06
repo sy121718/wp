@@ -268,7 +268,7 @@ go run ./cmd/l10n-audit -dsn ... -project <uuid> -json
 | `internal/module/page/inbound/http/page_translations_handle.go`、`page/service/page_lang.go`、`page/service/page_service.go` | 页面译文页 + `i18n:content` 整站 revision 依赖 | 第 5 步译中台上线 |
 | `internal/module/product/service/product_translations_page.go`、`product/service/product_service.go`、`admin/product/product_translations.html` | 商品译文页 | 同上 |
 | `internal/module/content/inbound/http/article_translations_handle.go` | 文章译文页 | 同上 |
-| `internal/module/navigation/service/navigation_translation_write.go`、`navigation/inbound/http/navigation_page_handle.go`、`internal/pipeline/navigation_adapter.go` | 导航译文写入口 | 同上 |
+| `internal/module/navigation/service/navigation_translation_write.go`、`navigation/inbound/http/navigation_page_handle.go`、`internal/builder/publish/navigation_adapter.go` | 导航译文写入口 | 同上 |
 | `internal/module/presentation/service/presentation_render.go`、`presentation_service.go`、`workbench/inbound/http/workbench_router.go` | 渲染期内容译文 overlay + 路由注册 | 同上 |
 | `pkg/database/retention/catalog.go:113` | 保留期目录登记「i18n 孤儿清理命令」 | `cmd/i18n-orphan` 删除时同步删该条 |
 
@@ -334,7 +334,7 @@ go run ./cmd/l10n-audit -dsn ... -project <uuid> -json
 
 ```bash
 go test ./pkg/publish/ -count=1
-go test ./internal/pipeline/ -count=1
+go test ./internal/builder/publish/ -count=1
 go test ./internal/module/publication/service/ -count=1
 go test ./public/test/page/feature -run 'TestLocalizedSlug' -count=1
 ```

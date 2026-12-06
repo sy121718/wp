@@ -6,7 +6,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
-	"go_wp/internal/pipeline"
+	"go_wp/internal/builder/publish"
 	"go_wp/pkg/builder/source"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"

@@ -7,7 +7,6 @@ import (
 
 	mediacontract "go_wp/internal/module/media/contract"
 	projectcontract "go_wp/internal/module/project/contract"
-	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
@@ -85,7 +84,7 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 		opts = append(opts, builder.WithCurrentPath(cp))
 	}
 	if ports.Project != nil && strings.TrimSpace(p.ProjectID) != "" {
-		if proj, derr := ports.Project.Detail(p.Ctx, &projectdto.DetailReq{ID: p.ProjectID}); derr == nil && proj != nil {
+		if proj, derr := ports.Project.Detail(p.Ctx, &projectcontract.DetailReq{ID: p.ProjectID}); derr == nil && proj != nil {
 			siteName := strings.TrimSpace(proj.Name)
 			if len(proj.Settings) > 0 {
 				var cfg struct {

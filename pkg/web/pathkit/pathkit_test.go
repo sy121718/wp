@@ -1,6 +1,7 @@
 package pathkit
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -109,6 +110,62 @@ func TestNormalizeSitePath(t *testing.T) {
 	for in, want := range cases {
 		if got := NormalizeSitePath(in); got != want {
 			t.Errorf("NormalizeSitePath(%q) = %q，期望 %q", in, got, want)
+		}
+	}
+}
+
+func TestValidatePattern(t *testing.T) {
+	ok := []string{
+		"/blog/{slug}",
+		"/products/{id}",
+		"/shop/{slug}-{id}",
+		" /a/{slug}/ ",
+		"/x/{slug}",
+		"/a.b_c-d/{slug}",
+		"/" + strings.Repeat("a", MaxPatternLen-1-len("/{slug}")) + "/{slug}",
+	}
+	for _, in := range ok {
+		if err := ValidatePattern(in); err != nil {
+			t.Errorf("ValidatePattern(%q) = %v，期望通过", in, err)
+		}
+	}
+
+	bad := []struct {
+		in   string
+		want error
+	}{
+		{"", ErrPatternEmpty},
+		{"   ", ErrPatternEmpty},
+		{"/" + strings.Repeat("a", MaxPatternLen), ErrPatternTooLong},
+		{"blog/{slug}", ErrPatternNotAbsolute},
+		{"/blog/{slug}?x=1", ErrPatternHasQuery},
+		{"/blog/{slug}#top", ErrPatternHasQuery},
+		{"/中文/{slug}", ErrPatternBadChar},
+		{"/blog space/{slug}", ErrPatternBadChar},
+		{"/blog/{slug}/$", ErrPatternBadChar},
+		{"/blog/list", ErrPatternNoPlaceholder},
+		{"/blog/", ErrPatternNoPlaceholder},
+	}
+	for _, c := range bad {
+		err := ValidatePattern(c.in)
+		if !errors.Is(err, c.want) {
+			t.Errorf("ValidatePattern(%q) = %v，期望 %v", c.in, err, c.want)
+		}
+	}
+}
+
+func TestRenderPattern(t *testing.T) {
+	cases := []struct{ pattern, slug, id, want string }{
+		{"", "s", "1", ""},
+		{"/blog/{slug}", "hello", "1", "/blog/hello"},
+		{"/products/{slug}", "", "abc", "/products/abc"},
+		{"/shop/{slug}-{id}", "shoe", "42", "/shop/shoe-42"},
+		{"/blog/{slug}/", " hello ", "1", "/blog/hello"},
+		{" //blog//{slug} ", "x", "1", "/blog/x"},
+	}
+	for _, c := range cases {
+		if got := RenderPattern(c.pattern, c.slug, c.id); got != c.want {
+			t.Errorf("RenderPattern(%q,%q,%q) = %q，期望 %q", c.pattern, c.slug, c.id, got, c.want)
 		}
 	}
 }

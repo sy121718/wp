@@ -35,6 +35,9 @@ type (
 	IsOccupiedReq                    = pubdto.IsOccupiedReq
 	RouteResp                        = pubdto.RouteResp
 
+	// ActiveRoute 是激活路由行的只读视图事实，供构建期冻结路由快照。
+	ActiveRoute = pubdto.ActiveRoute
+
 	BeginPublishReceiptReq = pubdto.BeginPublishReceiptReq
 	ReceiptPathIdentity    = pubdto.ReceiptPathIdentity
 

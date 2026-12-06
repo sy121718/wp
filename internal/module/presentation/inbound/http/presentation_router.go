@@ -1,18 +1,19 @@
 package presentationhttp
 
 import (
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationtasks "go_wp/internal/module/presentation/inbound/tasks"
 	presentationservice "go_wp/internal/module/presentation/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/readyz"
 	pageview "go_wp/pkg/view"
@@ -50,7 +51,8 @@ var _ presentationcontract.PresentationService = (*presentationservice.Service)(
 
 // PresentationDeps 是 presentation 模块构造与挂载入口所需的全部依赖。
 type PresentationDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
 
 	Templates    contenttemplatecontract.ContentTemplateService
 	Entities     core.EntitySourceRegistry
@@ -74,7 +76,7 @@ type PresentationDeps struct {
 type PresentationModule struct {
 	Service *presentationservice.Service
 
-	core           *appcore.Core
+	platform       *platform.Platform
 	tasks          []lifecycle.BackgroundTask
 	siteMiddleware []web.Middleware
 	siteFormPepper string
@@ -85,13 +87,13 @@ func NewPresentationModule(d PresentationDeps) *PresentationModule {
 	if d.LinkPage == nil {
 		panic("presentation.NewPresentationModule 缺少 LinkPage：page ↔ presentation 是构造环，必须显式回接")
 	}
-	svc := presentationservice.NewService(d.Core.DB, d.Templates, d.Entities,
-		d.Core.Projects, d.Blocks, d.Publications)
+	svc := presentationservice.NewService(d.Platform.DB, d.Templates, d.Entities,
+		d.Projects, d.Blocks, d.Publications)
 	svc.Link(d.PresentationLinkDeps)
 	d.LinkPage(svc)
 	return &PresentationModule{
 		Service:        svc,
-		core:           d.Core,
+		platform:       d.Platform,
 		tasks:          presentationtasks.Tasks(svc),
 		siteMiddleware: d.SiteMiddleware,
 		siteFormPepper: d.SiteFormPepper,
@@ -100,10 +102,10 @@ func NewPresentationModule(d PresentationDeps) *PresentationModule {
 
 // Setup 是 presentation 模块唯一入口：HTTP 端点、readyz 观测与发布扇出都在这里接。
 func (m *PresentationModule) Setup() {
-	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
+	p := m.platform
 	if p.API != nil {
 		handle := NewHandle(m.Service)
 		g := p.API.Group("/presentation")

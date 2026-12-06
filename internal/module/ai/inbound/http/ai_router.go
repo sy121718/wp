@@ -1,9 +1,6 @@
 package aihttp
 
 import (
-	"net/http"
-
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	aicontract "go_wp/internal/module/ai/contract"
 	aimcp "go_wp/internal/module/ai/inbound/mcp"
@@ -14,11 +11,12 @@ import (
 	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"net/http"
 )
 
 // AIDeps 是 ai 模块构造与挂载所需的依赖。
 type AIDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
 
 	Secret        string
 	Tools         *mcp.Registry
@@ -40,7 +38,7 @@ type AIModule struct {
 
 // NewAIModule 构造 AI 服务、会话、令牌、调用记录与幂等存储。
 func NewAIModule(d AIDeps) *AIModule {
-	db := d.Core.DB
+	db := d.Platform.DB
 	calls := aiservice.NewCallLogPort(db)
 	ai := aiservice.NewService(db, d.Secret, calls)
 	perms := PermIndexFromPolicy()
@@ -59,10 +57,10 @@ func NewAIModule(d AIDeps) *AIModule {
 
 // Setup 挂载 AI 的后台 API、页面与 MCP 根入口。
 func (m *AIModule) Setup() {
-	if m == nil || m.deps.Core == nil || m.deps.Core.Platform == nil {
+	if m == nil || m.deps.Platform == nil {
 		return
 	}
-	setupAIRoutes(m.deps.Core.Platform, m.Service, m.Sessions, m.Tokens,
+	setupAIRoutes(m.deps.Platform, m.Service, m.Sessions, m.Tokens,
 		m.deps.Tools, m.deps.Settings, m.deps.PermDirectory, m.perms, m.Recorder)
 	if m.deps.Tools != nil {
 		if err := m.RegisterTools(); err != nil {

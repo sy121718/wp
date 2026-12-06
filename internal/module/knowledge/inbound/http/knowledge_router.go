@@ -1,30 +1,32 @@
 package knowledgehttp
 
 import (
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	knowledgeservice "go_wp/internal/module/knowledge/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
 )
 
 // KnowledgeDeps 是知识库模块的依赖。
 type KnowledgeDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
 }
 
 // KnowledgeModule 是知识库装配结果。
 type KnowledgeModule struct {
 	Service *knowledgeservice.Service
 
-	core *appcore.Core
+	platform *platform.Platform
 }
 
 // NewKnowledgeModule 构造知识库服务。
 func NewKnowledgeModule(d KnowledgeDeps) *KnowledgeModule {
 	return &KnowledgeModule{
-		Service: knowledgeservice.New(d.Core.DB, d.Core.Projects),
-		core:    d.Core,
+		Service:  knowledgeservice.New(d.Platform.DB, d.Projects),
+		platform: d.Platform,
 	}
 }
 
@@ -37,10 +39,10 @@ func (m *KnowledgeModule) SetAI(ai knowledgeservice.EmbeddingAI) {
 
 // Setup 挂载知识库页面与检索/导入入口。
 func (m *KnowledgeModule) Setup() {
-	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
+	p := m.platform
 	h := NewKnowledgeHandle(m.Service)
 	p.AdminPages.GET("/knowledge", mw.PageAuthz("/admin/knowledge"), h.Page)
 	p.AdminPages.GET("/knowledge/retrieval", mw.PageAuthz("/admin/knowledge"), h.RetrievalPage)

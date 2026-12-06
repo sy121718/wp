@@ -43,7 +43,7 @@ type ProjectIDs interface {
 	ListProjectIDs(ctx context.Context) ([]string, error)
 }
 
-// ProjectReader 供 appcore.Core 共享的全仓只读工程读口（不暴露任何写方法）。
+// ProjectReader 是全仓共享的只读工程读口（不暴露任何写方法）。
 type ProjectReader interface {
 	ProjectLister
 	ProjectIDs
@@ -58,7 +58,7 @@ type ProjectReader interface {
 	ListThemesByBlockID(ctx context.Context, blockID string) (res []projectdto.ThemeResp, err error)
 }
 
-// ProjectCreator 仅用于需要快速建站的页面入口（写口不进 appcore.Core）。
+// ProjectCreator 仅用于需要快速建站的页面入口（写口不进共享读口）。
 type ProjectCreator interface {
 	Create(ctx context.Context, req *projectdto.CreateReq) (res *projectdto.ProjectResp, err error)
 }

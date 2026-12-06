@@ -16,8 +16,6 @@ import (
 	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 
-	"go_wp/internal/appcore"
-
 	carthttp "go_wp/internal/module/cart/inbound/http"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	orderdto "go_wp/internal/module/order/dto"
@@ -26,7 +24,7 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	userhttp "go_wp/internal/module/user/inbound/http"
-	"go_wp/internal/pipeline"
+	"go_wp/internal/builder/publish"
 	"go_wp/internal/templates"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/builder"
@@ -64,16 +62,16 @@ func TestPublishedCartBrowser(t *testing.T) {
 			engine.SetRenderer(templates.NewJetHTMLRender("", false))
 			engine.Use(view.FailureMiddleware(view.RenderFailure), templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }), func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 			app := &platform.Platform{Router: engine}
-			core := &appcore.Core{Platform: app}
+			core := app
 			// 访客先由生产会话路由签发 cookie 与令牌，后续读写沿用同一个用户服务。
-			users := &userhttp.UserModule{Service: f.users, Deps: userhttp.UserDeps{Core: core}}
+			users := &userhttp.UserModule{Service: f.users, Deps: userhttp.UserDeps{Platform: core}}
 			if err := users.Setup(); err != nil {
 				t.Fatal(err)
 			}
 			mod := &carthttp.CartModule{
 				Service: f.cart,
 				Deps: carthttp.CartDeps{
-					Core: core,
+					Platform: core,
 					PublicMiddleware: []web.Middleware{
 						userhttp.VisitorIdentityMiddleware(users.Service),
 						userhttp.VisitorCSRFMiddleware(),

@@ -2,6 +2,7 @@ package projecthttp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"reflect"
@@ -12,16 +13,15 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
-	"go_wp/internal/siteurl"
 	"go_wp/pkg/backpath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/pathkit"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/pathkit"
 )
 
 const (
@@ -39,14 +39,13 @@ const (
 )
 
 func buildURLPatternRows(configured map[string]string) []projectdto.URLPatternRowResp {
-	rows := make([]projectdto.URLPatternRowResp, 0, len(siteurl.KnownKinds))
-	for _, k := range siteurl.KnownKinds {
+	rows := make([]projectdto.URLPatternRowResp, 0, len(projectcontract.KnownURLKinds))
+	for _, kind := range projectcontract.KnownURLKinds {
 		rows = append(rows, projectdto.URLPatternRowResp{
-			Kind:    k.Kind,
-			Label:   k.Label,
-			Value:   strings.TrimSpace(configured[k.Kind]),
-			Default: siteurl.PatternOf(k.Kind, nil),
-			Field:   "urlPattern_" + k.Kind,
+			Kind:    kind,
+			Value:   strings.TrimSpace(configured[kind]),
+			Default: projectcontract.URLPatternOf(kind, nil),
+			Field:   "urlPattern_" + kind,
 		})
 	}
 	return rows
@@ -156,20 +155,46 @@ func langURLOffWarning(mode string, rows []projectdto.LocaleRowResp) bool {
 // siteURLPatterns 校验并归一站点设置表单里的 URL 规则（urlPattern_<kind>）。
 //
 // 字段表由 DTO 显式声明（种类是编译期常量），这里只做校验与归一；
-// 校验走 siteurl 的正式入口，不在控制器里重写规则。
+// 校验走 pkg/web/pathkit 的正式入口，不在控制器里重写规则。
 func siteURLPatterns(values map[string]string) (map[string]string, error) {
 	out := make(map[string]string, len(values))
-	for _, k := range siteurl.KnownKinds {
-		raw := strings.TrimSpace(values[k.Kind])
+	for _, kind := range projectcontract.KnownURLKinds {
+		raw := strings.TrimSpace(values[kind])
 		if raw == "" {
 			continue
 		}
-		if perr := siteurl.ValidatePattern(raw); perr != nil {
+		if perr := pathkit.ValidatePattern(raw); perr != nil {
 			return nil, perr
 		}
-		out[k.Kind] = pathkit.NormalizeSitePath(raw)
+		out[kind] = pathkit.NormalizeSitePath(raw)
 	}
 	return out, nil
+}
+
+// siteSettingsPatternMsg 把路径模式校验失败转成页面消息，并留一条带真因的日志。
+func siteSettingsPatternMsg(projectID string, err error) projectMsg {
+	logger.Scene("site_settings").With("project", projectID).Error(err, "URL 路径模式校验失败")
+	return projectMsgOf(urlPatternErrKey(err), "路径模式不合法，请按提示修正后重试")
+}
+
+// urlPatternErrKey 把路径模式的哨兵错误映射成业务错误键（界面文案归词条）。
+func urlPatternErrKey(err error) string {
+	switch {
+	case errors.Is(err, pathkit.ErrPatternEmpty):
+		return projectenums.ErrURLPatEmpty
+	case errors.Is(err, pathkit.ErrPatternTooLong):
+		return projectenums.ErrURLPatLong
+	case errors.Is(err, pathkit.ErrPatternNotAbsolute):
+		return projectenums.ErrURLPatAbs
+	case errors.Is(err, pathkit.ErrPatternHasQuery):
+		return projectenums.ErrURLPatQuery
+	case errors.Is(err, pathkit.ErrPatternBadChar):
+		return projectenums.ErrURLPatChar
+	case errors.Is(err, pathkit.ErrPatternNoPlaceholder):
+		return projectenums.ErrURLPatPlace
+	default:
+		return projectenums.ErrBadURLPattern
+	}
 }
 
 func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
@@ -207,8 +232,7 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 
 	patterns, patErr := siteURLPatterns(form.URLPatterns())
 	if patErr != nil {
-		projectJump(c, false, projectErrMsg(c, "site_settings", projectenums.ErrProjectInternal, patErr),
-			back, siteSettingsBackMsg)
+		projectJump(c, false, siteSettingsPatternMsg(projectID, patErr), back, siteSettingsBackMsg)
 		return
 	}
 	ga4ID := ""

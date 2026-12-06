@@ -90,7 +90,7 @@ PublicationStore（local provider，URL→文件）
 - Page 与 PresentationInstance 共享同一管线（不变量 2）；访客整页只由 PublicationStore 定位静态产物（不变量 1）。
 - 同一输入必须产生相同 Artifact 字节（不变量 5）：不写入构建时刻、随机数、map 遍历顺序。
 - 预览与构建走控制面；访客请求不运行 Jet、不回读页面/区块 AST。
-- 访问守卫产物（`guard.json` / `guard.html`）由 `internal/pipeline/guard.go` 的 `BuildGuardEntries` 生成，细节见 [auth-and-site-face.md](auth-and-site-face.md)。
+- 访问守卫产物（`guard.json` / `guard.html`）由 `internal/builder/publish/guard.go` 的 `BuildGuardEntries` 生成，细节见 [auth-and-site-face.md](auth-and-site-face.md)。
 
 ## 组件验收
 

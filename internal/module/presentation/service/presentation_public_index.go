@@ -3,7 +3,7 @@ package presentationservice
 import (
 	"context"
 	"github.com/google/uuid"
-	"go_wp/internal/pipeline"
+	projectcontract "go_wp/internal/module/project/contract"
 	"strings"
 )
 
@@ -12,7 +12,7 @@ func (s *Service) PublishedEntityIndex(ctx context.Context, projectID, entityTyp
 		return map[string]string{}, nil
 	}
 	if strings.TrimSpace(lang) == "" {
-		lang = pipeline.DefaultLocale(ctx, s.project, projectID)
+		lang = projectcontract.DefaultLocale(ctx, s.project, projectID)
 	}
 	return s.m.ListPublicEntityPaths(ctx, projectID, entityType, lang)
 }

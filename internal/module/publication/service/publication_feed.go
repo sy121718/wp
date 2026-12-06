@@ -14,9 +14,9 @@ import (
 
 	"golang.org/x/net/html"
 
+	"go_wp/internal/builder/publish"
 	pubenums "go_wp/internal/module/publication/enums"
 	pubmodel "go_wp/internal/module/publication/model"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/seo"

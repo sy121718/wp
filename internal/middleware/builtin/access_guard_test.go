@@ -14,7 +14,7 @@ import (
 	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 
-	"go_wp/internal/pipeline"
+	"go_wp/internal/builder/publish"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/builder"
 )

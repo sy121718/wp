@@ -3,6 +3,7 @@ package routers
 import (
 	"context"
 
+	"go_wp/internal/builder/publish"
 	blockhttp "go_wp/internal/module/block/inbound/http"
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
@@ -19,7 +20,6 @@ import (
 	presentationservice "go_wp/internal/module/presentation/service"
 	"go_wp/internal/module/sysconfig/outbound/checkoutcountries"
 	userhttp "go_wp/internal/module/user/inbound/http"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/realtime"
@@ -27,19 +27,21 @@ import (
 )
 
 func (a *assembly) installContentCore(w *moduleWiring) {
-	w.masterdata = masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataDeps{Core: w.core})
+	w.masterdata = masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataDeps{Platform: w.platform})
 	contentMod, err := contenthttp.NewContentModule(contenthttp.ContentDeps{
-		Core: w.core, Invalidator: a.fanout,
+		Platform: w.platform, Invalidator: a.fanout,
+		Projects: w.projects.Service,
 	})
 	if err != nil {
 		panic(err)
 	}
 	w.content = contentMod
 	w.templates = contenttemplatehttp.NewContentTemplateModule(contenttemplatehttp.ContentTemplateDeps{
-		Core: w.core, Entities: contentMod.Entities,
+		Platform: w.platform, Entities: contentMod.Entities,
+		Projects: w.projects.Service,
 	})
-	w.blocks = blockhttp.NewBlockModule(blockhttp.BlockDeps{Core: w.core})
-	w.navigation = navigationhttp.NewNavigationModule(navigationhttp.NavigationDeps{Core: w.core})
+	w.blocks = blockhttp.NewBlockModule(blockhttp.BlockDeps{Platform: w.platform})
+	w.navigation = navigationhttp.NewNavigationModule(navigationhttp.NavigationDeps{Platform: w.platform})
 }
 
 func (a *assembly) installPublishing(w *moduleWiring) {
@@ -53,7 +55,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	// 由组合根注入读口，l10n 服务不反向依赖 project 模块（不变量 9）。
 	directory := l10nservice.NewDirectory()
 	w.l10n = l10nservice.New(l10nservice.Deps{
-		DB: w.core.DB, Registry: registry, Invalidator: a.fanout, Directory: directory, Progress: hub,
+		DB: w.platform.DB, Registry: registry, Invalidator: a.fanout, Directory: directory, Progress: hub,
 		SlugPolicy: func(ctx context.Context, projectID string) (publish.SlugPolicy, error) {
 			langs, err := w.projects.Service.EnabledLangs(ctx, projectID)
 			if err != nil {
@@ -78,7 +80,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	})
 
 	w.page = pagehttp.NewPageModule(pagehttp.PageDeps{
-		Core:           w.core,
+		Platform:       w.platform,
 		ProjectCreator: w.projects.Service,
 		Artifacts:      w.artifacts.Service,
 		Publications:   w.publications.Service,
@@ -95,6 +97,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 			CheckoutCountries: countries.Countries,
 			L10n:              w.l10n,
 		},
+		Projects: w.projects.Service,
 	})
 	w.pageSvc = w.page.Service
 	w.publications.Service.SetPagePathKinds(w.pageSvc)
@@ -153,9 +156,9 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 		w.presentations.Service.SetSourceTranslator(w.l10n)
 	}
 
-	w.i18n = i18nhttp.NewModule(i18nhttp.Deps{Core: w.core, Pages: w.pageSvc, Dict: settings})
+	w.i18n = i18nhttp.NewModule(i18nhttp.Deps{Platform: w.platform, Pages: w.pageSvc, Dict: settings})
 	w.l10nCenter = l10nhttp.NewModule(l10nhttp.Deps{
-		Core: w.core, Service: w.l10n,
+		Platform: w.platform, Service: w.l10n,
 		ListProjects: func(ctx context.Context) ([]l10ncontract.ProjectOption, error) {
 			list, err := w.projects.Service.List(ctx)
 			if err != nil {
@@ -179,7 +182,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	})
 
 	w.presentations = presentationhttp.NewPresentationModule(presentationhttp.PresentationDeps{
-		Core:         w.core,
+		Platform:     w.platform,
 		Templates:    w.templates.Service,
 		Entities:     w.content.Entities,
 		Blocks:       w.blocks.Service,
@@ -201,6 +204,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 			userhttp.VisitorCSRFMiddleware(),
 		},
 		SiteFormPepper: w.secret,
+		Projects:       w.projects.Service,
 	})
 	if err := registry.RegisterProvider(w.presentations.Service.L10nProvider()); err != nil {
 		panic(err)

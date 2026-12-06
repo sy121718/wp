@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"go_wp/config"
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
@@ -56,10 +55,10 @@ func (a *assembly) installModules() error {
 		return err
 	}
 	w := &moduleWiring{
-		core:    &appcore.Core{Platform: a.newBasePlatform()},
-		debug:   strings.EqualFold(snap.Server.Mode, "debug"),
-		secret:  snap.App.Secret,
-		appName: snap.App.Name,
+		platform: a.newBasePlatform(),
+		debug:    strings.EqualFold(snap.Server.Mode, "debug"),
+		secret:   snap.App.Secret,
+		appName:  snap.App.Name,
 	}
 
 	a.installFoundation(w)
@@ -68,7 +67,7 @@ func (a *assembly) installModules() error {
 	a.installPublishing(w)
 	a.installInsight(w)
 
-	w.core.Platform.Idem = w.ai.Idem
+	w.platform.Idem = w.ai.Idem
 	if err := a.linkModules(w); err != nil {
 		return err
 	}

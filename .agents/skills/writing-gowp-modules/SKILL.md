@@ -29,7 +29,8 @@ description: 新增或扩展 go_wp 业务模块时使用：目录六件套、单
 3. 单一 `<Mod>Deps`：
    ```go
    type PaymentDeps struct {
-       Core *appcore.Core
+       Platform *platform.Platform
+       Projects projectcontract.ProjectReader
        Orders ordercontract.OrderReader
        Logger *logger.Logger
    }

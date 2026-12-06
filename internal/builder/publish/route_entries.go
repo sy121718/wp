@@ -1,9 +1,9 @@
 package pipeline
 
 import (
+	pubcontract "go_wp/internal/module/publication/contract"
 	"strings"
 
-	pubdto "go_wp/internal/module/publication/dto"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
 )
@@ -13,7 +13,7 @@ import (
 // 语言归属用站点语言规则判定：带前缀的路径归属该语言，无前缀的归默认语言。
 // 只有能反查到实体的路由才进快照 —— reserved/redirect 不参与本地化链接解析，
 // 调用方传入的本来就是 route_kind = active 的行。
-func RouteEntriesOfActive(rule publish.LangURLRule, langs []string, routes []pubdto.ActiveRoute) []publish.RouteEntry {
+func RouteEntriesOfActive(rule publish.LangURLRule, langs []string, routes []pubcontract.ActiveRoute) []publish.RouteEntry {
 	out := make([]publish.RouteEntry, 0, len(routes))
 	for _, r := range routes {
 		path := strings.TrimSpace(r.Path)

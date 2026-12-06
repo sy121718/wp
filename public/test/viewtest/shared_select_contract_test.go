@@ -17,7 +17,7 @@ import (
 
 	navdto "go_wp/internal/module/navigation/dto"
 	navhttp "go_wp/internal/module/navigation/inbound/http"
-	"go_wp/internal/pipeline"
+	"go_wp/internal/builder/publish"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/components/form"

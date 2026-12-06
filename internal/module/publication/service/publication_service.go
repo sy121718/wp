@@ -10,8 +10,8 @@ import (
 	pubdto "go_wp/internal/module/publication/dto"
 	pubenums "go_wp/internal/module/publication/enums"
 	pubmodel "go_wp/internal/module/publication/model"
-	"go_wp/pkg/pathkit"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/web/pathkit"
 )
 
 var _ pubcontract.PublicationService = (*Service)(nil)

@@ -70,7 +70,7 @@ bash scripts/check-permission-gaps.sh
 ## 静态访问守卫（公开 / 密码 / 会员）
 
 页面访问设置来自 `pkg/builder` 的 `PageSettings.Access`（`AccessPublic` / `AccessMembers` / `AccessPassword`），
-发布期由 `internal/pipeline` 的 `BuildGuardEntries` 写出守卫产物：
+发布期由 `internal/builder/publish` 的 `BuildGuardEntries` 写出守卫产物：
 
 - `pkg/publish.GuardMetaFileName = "guard.json"`：`Version` / `Type` / `Lang` / `PasswordHash` / `Fingerprint`；
 - `GuardPageFileName = "guard.html"`：解锁页模板，`GuardBackPlaceholder` 由回跳路径替换并 HTML 转义；

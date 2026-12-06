@@ -45,7 +45,7 @@
 | `go test ./internal/templates/ -run 'TestComponentWrapper\|TestJetRenderFailureDoesNotCommitPartialSuccess' -v` | 通过（开发 + 嵌入 Set） |
 | `bash scripts/check-no-internal-error-leak.sh` | 通过 |
 | `go build ./...` | 通过 |
-| `go test ./pkg/builder/ ./pkg/builder/core/ ./pkg/builder/components/... ./internal/builder/extensions/... ./internal/pipeline/ ./internal/templates/` | 通过 |
+| `go test ./pkg/builder/ ./pkg/builder/core/ ./pkg/builder/components/... ./internal/builder/extensions/... ./internal/builder/publish/ ./internal/templates/` | 通过 |
 
 #### 遗留问题
 

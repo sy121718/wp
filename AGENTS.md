@@ -93,9 +93,8 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | routers | 平台装配、显式服务构造、跨模块契约接线、HTTP/MCP 注册与生命周期 | 业务逻辑、SQL、直接 import 业务 dto/model |
 | view（`pkg/view`） | 视图结果、成功/失败出口、页面/局部渲染与公共上下文注入、Jet 失败出口 | 业务语义、数据派生、Go 拼界面 HTML |
 | text | 按请求语言注入 `t`/`tf`/`tn` 与语言上下文（**共享渲染基础设施**）、`FactOf` 判定 | 业务语义、读模型、替业务拼成品句 |
-| builder/** | 构建期编译与组件 | 控制面 DB 写、访客请求处理 |
-| pipeline | 发布适配层：把应用编译与守卫解析注入 `pkg/publish` | 发布内核实现、反向 import build/artifact |
-| permission middleware mcp seo shell siteurl uispec backref retention | 各自横切能力 | 业务规则、跨模块写 |
+| builder/** | 构建期编译与组件；`builder/publish` 是应用侧发布适配层（把应用编译、守卫解析、主题合并、站点语言与路由快照注入 `pkg/publish`） | 控制面 DB 写、访客请求处理；发布内核实现与反向 import build/artifact |
+| permission middleware mcp seo shell uispec backref retention | 各自横切能力 | 业务规则、跨模块写 |
 | templates/** | **模板资产 = 前端层**（HTML/Jet 模板、静态资源）；**代码 = 共享渲染基础设施**（Jet 引擎适配、模板函数、嵌入，现状即在本目录，见 [internal/templates/CLAUDE.md](internal/templates/CLAUDE.md)） | 业务规则、业务计算、controller/service 语义；不放业务 Go |
 | 模板渲染调用 | 页面、局部界面与错误响应；Controller 选真实模板并传业务事实 | Go 拼标签、属性、界面 URL 或浏览器 UI 配置 |
 
@@ -108,7 +107,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | response | JSON 出口取词与状态码（`MessageOf` 产生 message） | 业务语义 |
 | view | 视图结果接口、请求级渲染接线、页面/片段渲染入口、统一成功与失败出口、`OnScene(scene)` 场景化泛型写入口（Go 1.27 泛型方法：`BindForm`/`BindJSON`/`RunForm`/`RunJSON`/`ConvertAndRunForm`，表单与 JSON 严格分立，统一 `no-store`/`ValidatePresence`/`Validate`/失败出口并保留已有业务校验事实，不含模板引擎） | 模板引擎实现、业务逻辑、按模块定制包装、按请求头猜协议 |
 | money pagination | **按函数职责**：`pagination.Window`/`Derive`/`PageBase`/`QueryURL` 与 `templates` 的金额显示函数 → 前端展示；`pagination.ClampPage`/`Slice`/`Result[T]`（自动实现 `view.PageList`） → service/model 的数据库分页工具；`money.*` 的金额显示格式函数被模板侧调用 | 业务规则、金额求和、数据库筛选/count；**不要整包归一类** |
-| i18n logger database cache rls jsonx utils pathkit safepath | 基础设施；带返回值事务统一用 `rls.InProjectScopeTx[R]` / `database.WithTx[R]`（以 `Tx` 结尾对齐门禁），切片转 `[]any` 统一用 `utils.AnySlice[T]` | import internal/** |
+| i18n logger database cache rls jsonx utils safepath web/pathkit | 基础设施；带返回值事务统一用 `rls.InProjectScopeTx[R]` / `database.WithTx[R]`（以 `Tx` 结尾对齐门禁），切片转 `[]any` 统一用 `utils.AnySlice[T]` | import internal/** |
 | auth casbin crypto captcha mailer queue upload validate sitehttps sitetz datarule reqparams backpath bulkids enums | 能力包（provider 型带 `provider/` 实现） | 业务语义、import internal/** |
 
 ### 前端层与入口
@@ -157,7 +156,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 5. **确定性构建**：同一输入产生相同 Artifact 字节。
 6. **冻结边界不可越权**：模块、组件、协议各有负责与禁止范围（[internal/module/CLAUDE.md](internal/module/CLAUDE.md)、[internal/templates/CLAUDE.md](internal/templates/CLAUDE.md)）。
 7. **构建期数据源依赖方向**：共享形状在 `pkg/builder/source`；契约包不得反向 import `builder/core`（`scripts/check-contract-deps.sh` 判传递闭包）。
-8. **模块自装配 + 显式组合根**：模块在 `inbound/http/<mod>_router.go` 暴露 `New<Mod>Module` 与 `Setup`；构造函数组合本模块 Model，跨模块依赖用明确契约参数传入。真环/晚接端口收成一个 `Link(Deps)`，后构造模块的 Config 必填回接函数。模块 `Setup` 只接平台句柄与必要的页面读口，路由、MCP、任务与副作用由模块自己挂载。应用组合根只按顺序调用模块入口、分发共享实例、接真环并统一启停任务；不查找服务、不注册全局工厂。不得恢复反射容器、包级自动装配、进程级全局单例或统一业务服务参数袋。`pkg/platform` 只承载平台句柄；`internal/appcore.Core` 在平台句柄之外只允许放全仓通用的只读横切窄接口（当前为工程读口 `ProjectReader`，字段上限 5 个），业务服务一律在模块自己的 `Deps` 里逐个声明。
+8. **模块自装配 + 显式组合根**：模块在 `inbound/http/<mod>_router.go` 暴露 `New<Mod>Module` 与 `Setup`；构造函数组合本模块 Model，跨模块依赖用明确契约参数传入。真环/晚接端口收成一个 `Link(Deps)`，后构造模块的 Config 必填回接函数。模块 `Setup` 只接平台句柄与必要的页面读口，路由、MCP、任务与副作用由模块自己挂载。应用组合根只按顺序调用模块入口、分发共享实例、接真环并统一启停任务；不查找服务、不注册全局工厂。不得恢复反射容器、包级自动装配、进程级全局单例或统一业务服务参数袋。`pkg/platform` 只承载平台句柄；模块 `Deps` 直接声明 `Platform *platform.Platform` 与所需的只读契约（如工程读口 `Projects projectcontract.ProjectReader`），业务服务一律在模块自己的 `Deps` 里逐个声明。
 9. **引擎不认识业务**：模块分层单向为「基础层（`project` / `i18n` / `media` / `sysconfig` / `admin`） ← 站点引擎（`block` / `contenttemplate` ← `page` / `presentation` / `navigation` / `publication`） ← 通用能力（`comment` / `masterdata`） ← 业务模块（`product` / `content` / `inventory` / `order` / `user` / `cart` / `membership` / `purchase` 等）」。站点引擎与通用能力的 `service` 层不得 `import` 具体业务模块的包；引擎需要业务数据源、引用反查、影响面查询或实体类型时，由下层定义只读端口或登记口，由上层/业务模块在组合根（`internal/routers`）主动登记。
 
 > 控制面的后台页面与局部界面由 Jet 实时渲染；访客完整页面仍静态，只有明确业务区域使用固定模板，不执行任意页面文档。

@@ -60,20 +60,20 @@ type OrderResp struct {
 	UpdateTime         utils.JSONTime  `json:"updateTime"`
 
 	// 阶段 E 快照：汇率、成本利润、费用退款、冻结与订单设置快照（金额均分）。
-	FXRate                    string         `json:"fxRate"`
-	FXBaseCode                string         `json:"fxBaseCode"`
-	BaseTotal                 int64          `json:"baseTotal"`
-	CustomerShippingFee       int64          `json:"customerShippingFee"`
-	BaseCustomerShippingFee   int64          `json:"baseCustomerShippingFee"`
-	DiscountAmount            int64          `json:"discountAmount"`
-	CostTotal                 int64          `json:"costTotal"`
-	ShipCostTotal             int64          `json:"shipCostTotal"`
-	FeeTotal                  int64          `json:"feeTotal"`
-	RefundTotal               int64          `json:"refundTotal"`
-	ProfitAmount              int64          `json:"profitAmount"`
-	ProfitIsEstimated         bool           `json:"profitIsEstimated"`
-	FrozenAt                  *utils.JSONTime `json:"frozenAt"`
-	ReturnWindowDaysSnapshot  int            `json:"returnWindowDaysSnapshot"`
+	FXRate                   string          `json:"fxRate"`
+	FXBaseCode               string          `json:"fxBaseCode"`
+	BaseTotal                int64           `json:"baseTotal"`
+	CustomerShippingFee      int64           `json:"customerShippingFee"`
+	BaseCustomerShippingFee  int64           `json:"baseCustomerShippingFee"`
+	DiscountAmount           int64           `json:"discountAmount"`
+	CostTotal                int64           `json:"costTotal"`
+	ShipCostTotal            int64           `json:"shipCostTotal"`
+	FeeTotal                 int64           `json:"feeTotal"`
+	RefundTotal              int64           `json:"refundTotal"`
+	ProfitAmount             int64           `json:"profitAmount"`
+	ProfitIsEstimated        bool            `json:"profitIsEstimated"`
+	FrozenAt                 *utils.JSONTime `json:"frozenAt"`
+	ReturnWindowDaysSnapshot int             `json:"returnWindowDaysSnapshot"`
 }
 
 type OrderItemResp struct {
@@ -91,12 +91,12 @@ type OrderItemResp struct {
 	LineTotal    int64  `json:"lineTotal"`
 
 	// 阶段 E：成本经仓库出库单 source_ref 回读，不再挂在订单行。
-	CostPrice      *int64          `json:"costPrice"`
-	SKULines       json.RawMessage `json:"skuLines"`
+	CostPrice        *int64          `json:"costPrice"`
+	SKULines         json.RawMessage `json:"skuLines"`
 	CategorySnapshot json.RawMessage `json:"categorySnapshot"`
-	BrandSnapshot  string          `json:"brandSnapshot"`
-	ImageURL       string          `json:"imageUrl"`
-	IsBundle       bool            `json:"isBundle"`
+	BrandSnapshot    string          `json:"brandSnapshot"`
+	ImageURL         string          `json:"imageUrl"`
+	IsBundle         bool            `json:"isBundle"`
 }
 
 type CancelOrderResp struct{}
@@ -172,7 +172,7 @@ type CouponResp struct {
 	TimeZone string `json:"timeZone"`
 	Status   int    `json:"status"`
 
-	State       string `json:"state"`
+	State string `json:"state"`
 
 	StateTone  string         `json:"-"`
 	Remark     string         `json:"remark"`

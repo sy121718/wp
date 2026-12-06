@@ -7,8 +7,8 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/internal/builder/publish"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"

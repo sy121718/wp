@@ -1,12 +1,12 @@
 package sysconfighttp
 
 import (
-	"go_wp/internal/appcore"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigi18nvalues "go_wp/internal/module/sysconfig/outbound/i18nvalues"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/i18n"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -20,7 +20,7 @@ func RegisterI18nValueLoader(svc *sysconfigservice.Service) {
 
 // SysConfigDeps 是 sysconfig 模块构造与挂载所需的依赖。
 type SysConfigDeps struct {
-	Core        *appcore.Core
+	Platform    *platform.Platform
 	OnChanged   func()
 	Diagnostics sysconfigcontract.DiagnosticsReader
 }
@@ -29,7 +29,7 @@ type SysConfigDeps struct {
 type SysConfigModule struct {
 	Service *sysconfigservice.Service
 
-	core *appcore.Core
+	platform *platform.Platform
 
 	diagnostics sysconfigcontract.DiagnosticsReader
 }
@@ -37,18 +37,18 @@ type SysConfigModule struct {
 // NewSysConfigModule 构造 sysconfig 服务。
 func NewSysConfigModule(d SysConfigDeps) *SysConfigModule {
 	return &SysConfigModule{
-		Service:     sysconfigservice.NewService(d.Core.DB, d.OnChanged),
-		core:        d.Core,
+		Service:     sysconfigservice.NewService(d.Platform.DB, d.OnChanged),
+		platform:    d.Platform,
 		diagnostics: d.Diagnostics,
 	}
 }
 
 // Setup 是 sysconfig 模块唯一入口：API 与后台页面在这里一次挂完。
 func (m *SysConfigModule) Setup() {
-	if m == nil || m.Service == nil || m.core == nil || m.core.Platform == nil {
+	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	p := m.core.Platform
+	p := m.platform
 	RegisterI18nValueLoader(m.Service)
 	h := NewAdminHandle(m.Service, m.diagnostics)
 

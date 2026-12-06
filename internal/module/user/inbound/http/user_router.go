@@ -5,7 +5,6 @@ import (
 	"strings"
 	"time"
 
-	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
@@ -19,6 +18,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -173,7 +173,8 @@ func visitorLoginProbe(svc usercontract.UserService) func(*web.Ctx) bool {
 
 // UserDeps 是 user 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type UserDeps struct {
-	Core *appcore.Core
+	Platform *platform.Platform
+	Projects projectcontract.ProjectReader
 
 	Mail     usercontract.MailSender
 	SiteName string
@@ -197,7 +198,7 @@ type UserModule struct {
 // NewUserModule 构造 user 服务。
 func NewUserModule(d UserDeps) *UserModule {
 	return &UserModule{
-		Service: userservice.NewService(d.Core.DB, d.Mail, d.SiteName),
+		Service: userservice.NewService(d.Platform.DB, d.Mail, d.SiteName),
 		Deps:    d,
 	}
 }
@@ -232,16 +233,16 @@ func (m *UserModule) Link(d UserDeps) {
 
 // Setup 是 user 模块唯一入口：访客会话、访客面、后台 API、客户页面与工具都从这里挂。
 func (m *UserModule) Setup() error {
-	if m == nil || m.Deps.Core == nil || m.Deps.Core.Platform == nil {
+	if m == nil || m.Deps.Platform == nil {
 		return nil
 	}
 	if err := SetupVisitorSessionStore(); err != nil {
 		return err
 	}
-	p := m.Deps.Core.Platform
+	p := m.Deps.Platform
 	setupUserRoutes(p.Router, p.API, m.Service)
 	SetVisitorLoginProbe(m.Service)
-	setupCustomerPages(p.AdminPages, m.Service, m.Deps.Orders, m.Deps.Core.Projects, m.Deps.Membership,
+	setupCustomerPages(p.AdminPages, m.Service, m.Deps.Orders, m.Deps.Projects, m.Deps.Membership,
 		m.Deps.Growth, m.Deps.Segments, m.Deps.Rfm, m.Deps.Cohort, m.Deps.MembershipAdmin, m.Deps.MembershipTiers)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {

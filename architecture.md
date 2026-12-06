@@ -24,7 +24,7 @@ cmd/                    进程入口
        ├─ internal/templates       Jet 前端层（壳、片段、静态资产）
        ├─ pkg/view                 视图结果 / 页面与片段渲染 / 公共上下文注入
        ├─ internal/middleware      全局链 + 鉴权 + 访问面守卫
-       └─ internal/pipeline        发布适配层 → pkg/publish 内核 + pkg/builder 编译
+       └─ internal/builder/publish 发布适配层 → pkg/publish 内核 + pkg/builder 编译
 
 访问面：PublicationStore 激活的静态文件 → 浏览器
 ```

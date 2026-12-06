@@ -25,7 +25,7 @@ type SiteSettingsForm struct {
 	ShippingBaseFee       string `form:"shippingBaseFee"`
 	ShippingFreeThreshold string `form:"shippingFreeThreshold"`
 
-	// URL 规则按实体类型的**固定种类**展开。种类清单是编译期常量（siteurl.KnownKinds），
+	// URL 规则按实体类型的**固定种类**展开。种类清单是编译期常量（projectcontract.KnownURLKinds），
 	// 因此这里显式列出每个 urlPattern_<kind>，不按运行时拼接的字段名提交：
 	// 静态字段表让契约生成器与字段门禁能真正对账，新增种类时同步加一行。
 	URLPatternArticle  string `form:"urlPattern_article"`
@@ -35,7 +35,7 @@ type SiteSettingsForm struct {
 	URLPatternTag      string `form:"urlPattern_product_tag"`
 }
 
-// URLPatterns 把静态字段还原成「种类 → 路径模式」，键名与 siteurl.KnownKinds 一致。
+// URLPatterns 把静态字段还原成「种类 → 路径模式」，键名与 projectcontract.KnownURLKinds 一致。
 func (f *SiteSettingsForm) URLPatterns() map[string]string {
 	return map[string]string{
 		"article":          f.URLPatternArticle,

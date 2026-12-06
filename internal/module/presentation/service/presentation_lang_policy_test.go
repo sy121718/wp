@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"go_wp/internal/builder/publish"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/internal/pipeline"
 )
 
 type stubLangErrProject struct {

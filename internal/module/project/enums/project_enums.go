@@ -40,10 +40,20 @@ const (
 	MsgThemeSettingsRefreshFailed = "MsgThmRegenFail"
 
 	ErrSiteSettingsNameRequired = "ErrSiteNeedName"
-	ErrGA4IDInvalid             = "ErrGA4IDInvalid"
-	ErrGSCVerificationInvalid   = "ErrGSCVerifyBad"
-	ErrNotFoundHTMLTooLong      = "ErrLong404HTML"
-	ErrLangURLModeInvalid       = "ErrBadLangURL"
+
+	// URL 路径模式校验的失败分因：pkg/web/pathkit 返回哨兵错误，控制器按因映射成这里的键。
+	ErrBadURLPattern = "ErrBadURLPat"
+	ErrURLPatEmpty   = "ErrURLPatEmpty"
+	ErrURLPatLong    = "ErrURLPatLong"
+	ErrURLPatAbs     = "ErrURLPatAbs"
+	ErrURLPatQuery   = "ErrURLPatQuery"
+	ErrURLPatChar    = "ErrURLPatChar"
+	ErrURLPatPlace   = "ErrURLPatPlace"
+
+	ErrGA4IDInvalid           = "ErrGA4IDInvalid"
+	ErrGSCVerificationInvalid = "ErrGSCVerifyBad"
+	ErrNotFoundHTMLTooLong    = "ErrLong404HTML"
+	ErrLangURLModeInvalid     = "ErrBadLangURL"
 
 	ErrLocaleNoTranslations = "ErrLocaleNoTrs"
 

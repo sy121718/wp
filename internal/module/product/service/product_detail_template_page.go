@@ -4,7 +4,7 @@ import (
 	"context"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
-	"go_wp/internal/siteurl"
+	projectcontract "go_wp/internal/module/project/contract"
 )
 
 func (s *Service) QueryDetailTemplates(ctx context.Context, projectID string) ([]productcontract.DetailTemplateCandidateView, error) {
@@ -33,5 +33,5 @@ func (s *Service) QueryBoundDetailTemplate(ctx context.Context, projectID, produ
 }
 
 func (s *Service) ProductDetailPath(ctx context.Context, projectID string, product *productdto.ProductResp) string {
-	return siteurl.DetailPathForProject(ctx, s.project, projectID, siteurl.KindProduct, product.Slug, product.ID)
+	return projectcontract.DetailPathForProject(ctx, s.project, projectID, projectcontract.KindProduct, product.Slug, product.ID)
 }

@@ -23,7 +23,7 @@ type SiteRouteEntry struct {
 }
 
 func LangURLRuleForProject(ctx context.Context, project projectcontract.ProjectReader, projectID string) publish.LangURLRule {
-	return LangURLRuleForProjectWithDefault(ctx, project, projectID, DefaultLocale(ctx, project, projectID))
+	return LangURLRuleForProjectWithDefault(ctx, project, projectID, projectcontract.DefaultLocale(ctx, project, projectID))
 }
 
 func LangURLRuleForProjectWithDefault(ctx context.Context, project projectcontract.ProjectReader, projectID, defaultLang string) publish.LangURLRule {
@@ -100,15 +100,6 @@ func EnabledLangs(ctx context.Context, project projectcontract.ProjectReader, pr
 	return langs
 }
 
-func DefaultLocale(ctx context.Context, project projectcontract.ProjectReader, projectID string) string {
-	if project != nil && strings.TrimSpace(projectID) != "" {
-		if d, err := project.DefaultLocale(ctx, projectID); err == nil && d != "" {
-			return d
-		}
-	}
-	return i18n.GetDefaultLang()
-}
-
 type SiteLangInputs struct {
 	SiteLangs []string
 
@@ -139,7 +130,7 @@ func ResolveSiteLangInputs(ctx context.Context, project projectcontract.ProjectR
 	if err != nil {
 		return SiteLangInputs{}, err
 	}
-	return SiteLangInputs{SiteLangs: langs, DefaultLang: DefaultLocale(ctx, project, projectID)}, nil
+	return SiteLangInputs{SiteLangs: langs, DefaultLang: projectcontract.DefaultLocale(ctx, project, projectID)}, nil
 }
 
 func SitePath(rule publish.LangURLRule, lang, logical string) (string, error) {
@@ -311,7 +302,7 @@ func LocaleView(in LocaleViewInput) (alts []builder.Alternate, links []core.Loca
 
 	defaultLang := strings.TrimSpace(in.DefaultLang)
 	if defaultLang == "" {
-		defaultLang = DefaultLocale(in.Ctx, in.Project, in.ProjectID)
+		defaultLang = projectcontract.DefaultLocale(in.Ctx, in.Project, in.ProjectID)
 	}
 	rule := LangURLRuleOf(mode, defaultLang)
 	if in.Rule != nil {
