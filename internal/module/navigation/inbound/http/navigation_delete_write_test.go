@@ -60,7 +60,7 @@ func newNavigationDeleteRouter(t *testing.T, svc navigationcontract.NavigationSe
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := NewHandle(svc)
+	h := NewHandle(svc, nil, nil)
 	engine.Group("").Fragment().POST("/api/navigation/delete", h.Delete)
 	engine.Group("").Fragment().POST("/api/navigation/delete-bulk", h.DeleteBulk)
 	return engine

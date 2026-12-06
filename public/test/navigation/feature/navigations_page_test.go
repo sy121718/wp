@@ -66,7 +66,7 @@ func TestNavigationsPageRenders(t *testing.T) {
 	addNavItem(t, navSvc, projectID, "新品", "/new", &parentID, "blank")
 
 	projects := projectservice.NewService(db)
-	handle := navigationhttp.NewNavigationPageHandle(navSvc, projects, nil)
+	handle := navigationhttp.NewHandle(navSvc, projects, nil)
 	body := renderNavigationsPage(t, handle.NavigationsPage, projectID, map[string]bool{string(navigationenums.NavigationUpdate): true})
 	for _, want := range []string{"导航菜单", "首页", "新品", "/admin/navigations/new"} {
 		if !strings.Contains(body, want) {
@@ -114,7 +114,7 @@ func TestNavigationsPageShowsSourceCandidates(t *testing.T) {
 	navSvc.Link(navigationservice.NavigationLinkDeps{Source: navsource.New(pages, nil, nil, nil)})
 
 	projects := projectservice.NewService(db)
-	handle := navigationhttp.NewNavigationPageHandle(navSvc, projects, nil)
+	handle := navigationhttp.NewHandle(navSvc, projects, nil)
 	body := renderNavigationNewPage(t, handle.NavigationNewPage, projectID, map[string]bool{string(navigationenums.NavigationUpdate): true})
 	for _, want := range []string{"从已有内容添加", "/about", "页面（1）"} {
 		if !strings.Contains(body, want) {

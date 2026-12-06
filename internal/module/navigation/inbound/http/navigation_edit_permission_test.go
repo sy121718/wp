@@ -44,7 +44,7 @@ func TestNavigationEditUsesPostUpdatePermission(t *testing.T) {
 	svc := &editPermissionNavigation{}
 	r := web.New(nil)
 	pages := r.Group("/admin", func(c *web.Ctx) { c.Set("user_id", int64(987654321)) })
-	handle := navigationhttp.NewNavigationPageHandle(svc, projectcontract.ProjectService(nil), nil)
+	handle := navigationhttp.NewHandle(svc, projectcontract.ProjectService(nil), nil)
 	pages.GET("/navigations/edit",
 		builtin.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
 		handle.NavigationEditPage)

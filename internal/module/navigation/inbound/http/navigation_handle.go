@@ -5,9 +5,11 @@ import (
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -18,11 +20,17 @@ import (
 
 type Handle struct {
 	svc navigationcontract.NavigationService
+
+	// 后台页面用：工程筛选、区块面板读口与编辑页的语种/槽位读口。
+	projects projectcontract.ProjectLister
+	blocks   BlockPanelPort
+	l10n     l10ncontract.EditReader
 }
 
 // NewHandle 交出导航端点句柄：业务服务由应用启动层构造后传入。
-func NewHandle(svc navigationcontract.NavigationService) *Handle {
-	return &Handle{svc: svc}
+func NewHandle(svc navigationcontract.NavigationService, projects projectcontract.ProjectLister,
+	blocks BlockPanelPort) *Handle {
+	return &Handle{svc: svc, projects: projects, blocks: blocks}
 }
 
 func (h *Handle) Create(c *web.Ctx) {

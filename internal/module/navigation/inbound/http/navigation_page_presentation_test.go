@@ -143,7 +143,7 @@ func newNavigationsPageTestRouter(t *testing.T,
 		c.Set(adminctx.ButtonsKey, map[string]bool{"navigation.update": true, "navigation.delete": true})
 		c.Next()
 	})
-	h := NewNavigationPageHandle(nav, projects, nil)
+	h := NewHandle(nav, projects, nil)
 	router.Group("").Page().GET("/admin/navigations", h.NavigationsPage)
 	return router
 }

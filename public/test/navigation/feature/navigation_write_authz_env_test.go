@@ -116,10 +116,10 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 
 			navImpl = navigationservice.NewService(db, projects)
 			navSvc = navImpl
-			navHandle = navigationhttp.NewHandle(navSvc)
+			navHandle = navigationhttp.NewHandle(navSvc, nil, nil)
 
 			blocks := blockservice.NewService(db, projects, nil)
-			navPage := navigationhttp.NewNavigationPageHandle(navSvc, projects, blocks)
+			navPage := navigationhttp.NewHandle(navSvc, projects, blocks)
 			adminPages.GET("/navigations", mw.PageAuthz("/api/navigation/list"), navPage.NavigationsPage)
 			adminPages.GET("/navigations/new", builtin.CasbinMiddlewareForPathAs("/api/navigation/create", http.MethodPost),
 				navPage.NavigationNewPage)

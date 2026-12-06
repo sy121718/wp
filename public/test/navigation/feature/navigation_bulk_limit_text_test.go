@@ -73,7 +73,7 @@ func TestNavigationsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Fragment().POST("/api/navigation/delete-bulk", navigationhttp.NewHandle(navOverLimitService{}).DeleteBulk)
+	engine.Group("").Fragment().POST("/api/navigation/delete-bulk", navigationhttp.NewHandle(navOverLimitService{}, nil, nil).DeleteBulk)
 
 	i18n.InjectForTest(map[string]map[string]string{
 		bulkids.MsgTooMany: {"zh-CN": "一次最多操作 %s 项，当前 %s 项，请分批进行"},

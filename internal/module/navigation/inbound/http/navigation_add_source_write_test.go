@@ -49,7 +49,7 @@ func newNavigationAddSourceRouter(t *testing.T, svc navigationcontract.Navigatio
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Fragment().POST("/api/navigation/sources", NewHandle(svc).CreateFromSource)
+	engine.Group("").Fragment().POST("/api/navigation/sources", NewHandle(svc, nil, nil).CreateFromSource)
 	return engine
 }
 
@@ -262,7 +262,7 @@ func TestNavigationAddSourceTemplateContract(t *testing.T) {
 		t.Fatalf("页面 add-source 路由应已退役：%s", router)
 	}
 	page := readFile("navigation_page_handle.go")
-	if strings.Contains(page, "func (h *navigationPageHandle) NavigationAddSource") {
+	if strings.Contains(page, "func (h *Handle) NavigationAddSource") {
 		t.Fatalf("NavigationAddSource 页面 handler 应已退役")
 	}
 	tpl := readFile("../../../../templates/admin/navigation/navigation_new.html")

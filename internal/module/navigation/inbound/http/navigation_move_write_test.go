@@ -64,7 +64,7 @@ func newMoveWriteRouter(svc navigationcontract.NavigationService) *web.Router {
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.Group("").Fragment().POST("/api/navigation/move", NewHandle(svc).Move)
+	router.Group("").Fragment().POST("/api/navigation/move", NewHandle(svc, nil, nil).Move)
 	return router
 }
 
@@ -247,7 +247,7 @@ func TestNavigationUpdateMoveTemplateContract(t *testing.T) {
 	if strings.Contains(router, `/navigations/move`) {
 		t.Fatalf("页面 move 路由应已退役（净删 1）：%s", router)
 	}
-	if strings.Contains(readFile("navigation_page_handle.go"), "func (h *navigationPageHandle) NavigationMove") {
+	if strings.Contains(readFile("navigation_page_handle.go"), "func (h *Handle) NavigationMove") {
 		t.Fatalf("NavigationMove 页面 handler 应已退役")
 	}
 
