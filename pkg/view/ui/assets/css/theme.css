@@ -3,6 +3,51 @@
    亮暗双主题 · CSS 变量驱动 · 零组件库依赖
    ========================================================================== */
 
+/* ==========================================================================
+   跨文档页面过渡（Cross-Document View Transitions）与柔滑进场
+   同源后台页面跳转时，侧栏与顶栏保持静止不闪烁，主内容区执行 180ms 合成器级过渡。
+   不支持 @view-transition 的浏览器自动优雅降级为轻量淡入，尊重 reduced-motion。
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+    .rail { view-transition-name: admin-rail; }
+    .subnav { view-transition-name: admin-subnav; }
+    .admin-topbar { view-transition-name: admin-topbar; }
+    .admin-content {
+        view-transition-name: admin-content;
+        animation: admin-content-reveal 160ms cubic-bezier(.22, 1, .36, 1) both;
+    }
+    ::view-transition-old(admin-rail),
+    ::view-transition-new(admin-rail),
+    ::view-transition-old(admin-subnav),
+    ::view-transition-new(admin-subnav),
+    ::view-transition-old(admin-topbar),
+    ::view-transition-new(admin-topbar) {
+        animation: none;
+        mix-blend-mode: normal;
+    }
+    ::view-transition-old(admin-content) {
+        animation: admin-vt-out 140ms ease-in both;
+    }
+    ::view-transition-new(admin-content) {
+        animation: admin-vt-in 180ms cubic-bezier(.22, 1, .36, 1) both;
+    }
+}
+@keyframes admin-vt-out {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes admin-vt-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes admin-content-reveal {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 /* ===== 亮色主题（默认） ===== */
 [data-theme="light"] {
     --c-primary:           #3d444f;

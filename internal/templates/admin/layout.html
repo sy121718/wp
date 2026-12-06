@@ -40,6 +40,8 @@
     <link rel="stylesheet" href="/static/css/theme.min.css">
 {* 原始控件基座样式（下拉/输入等）：与 theme.css 分开，前台产物也引同一份。 *}
 <link rel="stylesheet" href="/static/css/ui.min.css">
+{* 跨文档视图过渡同步：等主内容骨架解析就绪再启动过渡动画，避免跳转时过渡到半截白屏。 *}
+<link rel="expect" href="#adminMainContent" blocking="render">
 {* 页面按需内联的动效关键帧：页面 handler 用 core.KeyframeCSS([]string{"sky-fade-in-up"}) 声明，
    未声明时为缺 key（链式索引安全）→ 不输出任何字节。后台不常驻加载那 63 条营销动效。 *}
 {{if .["KeyframesCSS"]}}<style>{{ .["KeyframesCSS"] | unsafe }}</style>{{end}}
@@ -149,7 +151,7 @@
         </header>
 
         {* ===== 内容区 ===== *}
-        <main class="admin-content">
+        <main class="admin-content" id="adminMainContent">
             {{block body()}}{{end}}
         </main>
 

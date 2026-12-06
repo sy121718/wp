@@ -194,6 +194,35 @@
         }
         applyPin();
     })();
+
+    // 同源整页导航进度条：点击普通后台链接时立即点亮顶部进度条，避免慢查询期间页面僵住或生硬闪烁。
+    (function initNavProgress() {
+        var bar = document.querySelector<HTMLElement>('[data-hx-progress]');
+        if (!bar) return;
+        document.addEventListener('click', function (e) {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            var a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
+            if (!a) return;
+            if (a.target && a.target !== '_self') return;
+            if (a.hasAttribute('download') || a.hasAttribute('hx-get') || a.hasAttribute('hx-post')) return;
+            var href = a.getAttribute('href') || '';
+            if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0) return;
+            try {
+                var url = new URL(a.href, window.location.href);
+                if (url.origin !== window.location.origin) return;
+                if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+            } catch (_) {
+                return;
+            }
+            bar!.hidden = false;
+            bar!.classList.add('is-active');
+        });
+        window.addEventListener('pageshow', function () {
+            bar!.classList.remove('is-active');
+            bar!.hidden = true;
+        });
+    })();
+
     /* ===== 顶栏用户菜单：点击开关，外部点击 / Esc 关闭 =====
        静态标记在 admin/layout.html；这里只维护 hidden 与 aria-expanded。 */
     (function initUserMenu() {
