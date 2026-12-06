@@ -1,6 +1,8 @@
 package architecture
 
 import (
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -149,6 +151,80 @@ func TestControllerNoInterfaceURL(t *testing.T) {
 		for name, pattern := range patterns {
 			if pattern.Match(content) {
 				t.Errorf("%s 把界面路径写进 %s：界面 URL 归模板的 route(\"<路由名>\")，Go 只传业务事实", rel, name)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("扫描 %s 失败：%v", base, err)
+	}
+}
+
+// TestServiceNoModelDependencyConstructor 禁止 service 对外导出直接接收本模块 `*model.Model` 的构造。
+// 跨模块读口与晚接端口一律走 `Link(Deps)`，构造在模块内部组合 Model（AGENTS.md 不变量 8）。
+func TestServiceNoModelDependencyConstructor(t *testing.T) {
+	root := repoRoot(t)
+	pattern := regexp.MustCompile(`(?m)^func New[A-Za-z0-9_]+\([^)\n]*\*?\w*model\.Model\b`)
+	base := filepath.Join(root, "internal", "module")
+	err := filepath.WalkDir(base, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		if !strings.Contains(filepath.ToSlash(path), "/service/") {
+			return nil
+		}
+		content, readErr := os.ReadFile(path)
+		if readErr != nil {
+			return readErr
+		}
+		if pattern.Match(content) {
+			rel, _ := filepath.Rel(root, path)
+			t.Errorf("%s 导出了接收 *model.Model 的构造：跨模块依赖走 Link(Deps)，Model 在模块内部组合", rel)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("扫描 %s 失败：%v", base, err)
+	}
+}
+
+// TestControllerNoInfraImport 禁止控制器直接触碰本模块 model、gorm 与 casbin。
+// 控制器只做「绑定 → service → 出口」，数据访问与鉴权判定都不在它这一层。
+func TestControllerNoInfraImport(t *testing.T) {
+	root := repoRoot(t)
+	base := filepath.Join(root, "internal", "module")
+	err := filepath.WalkDir(base, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		slash := filepath.ToSlash(path)
+		if !strings.Contains(slash, "/inbound/http/") {
+			return nil
+		}
+		content, readErr := os.ReadFile(path)
+		if readErr != nil {
+			return readErr
+		}
+		file, parseErr := parser.ParseFile(token.NewFileSet(), path, content, parser.ImportsOnly)
+		if parseErr != nil {
+			return parseErr
+		}
+		rel, _ := filepath.Rel(root, path)
+		for _, spec := range file.Imports {
+			target := strings.Trim(spec.Path.Value, `"`)
+			switch {
+			case target == "gorm.io/gorm" || strings.HasPrefix(target, "gorm.io/gorm/"):
+				t.Errorf("%s 直接 import %s：数据访问归本模块 model", rel, target)
+			case target == "go_wp/pkg/casbin" || strings.HasPrefix(target, "go_wp/pkg/casbin/"):
+				t.Errorf("%s 直接 import %s：鉴权判定在路由注册链的中间件里", rel, target)
+			case strings.HasPrefix(target, "go_wp/internal/module/") && strings.HasSuffix(target, "/model"):
+				t.Errorf("%s 直接 import 模块 model（%s）：控制器只用契约与 service", rel, target)
 			}
 		}
 		return nil
