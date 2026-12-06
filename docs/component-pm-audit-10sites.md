@@ -1,5 +1,6 @@
 # 复杂标杆网站首页复刻五维诊断实录（工作台真机 UI 实操）
 
+> **状态：历史规划（T63 之前）。** 文档中「新增/升级」的 `core.product`、`core.productSummary`、`core.productTabsSection`、`core.articleHeader`、`core.authorBox`、`core.productCard` 已在 T63 下线，现行组件口径与云模板绑定见 [docs/ui-components.md](ui-components.md) 第九节与 [docs/guide/builder-and-publishing.md](guide/builder-and-publishing.md)。
 > **方法论约定**：全程在本地工作台（`http://127.0.0.1:8080/workbench`）模拟不懂代码的真实建站用户/设计师，**严禁手写 `customCss` 作弊掩盖缺陷**，纯粹使用现有组件库、容器布局与样式面板复刻高复杂度真实商业站首页。
 > **架构总纲与 86 组件完整裁决表**：见 [docs/component-pm-master-plan.md](component-pm-master-plan.md)。
 

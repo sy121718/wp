@@ -1,5 +1,6 @@
 # 商品与文章全系组件专项重构规划（对标 WoodMart `[XTemos]` / `wd_*` 并超越其短板）
 
+> **状态：历史规划（T63 之前）。** 文档中「新增/升级」的 `core.product`、`core.productSummary`、`core.productTabsSection`、`core.articleHeader`、`core.authorBox`、`core.productCard` 已在 T63 下线，现行组件口径与云模板绑定见 [docs/ui-components.md](ui-components.md) 第九节与 [docs/guide/builder-and-publishing.md](guide/builder-and-publishing.md)。
 > **关联规则源**：架构边界、静态发布不变量与分层判据唯一遵循 [AGENTS.md](../AGENTS.md)。
 > **关联总纲**：通用布局底座、自由集合引擎与 86 组件全量裁决见 [docs/component-pm-master-plan.md](component-pm-master-plan.md)。
 > **取证来源**：对本地参考站 `/home/sky/project/php/wordpress/nzvape/` 中 WoodMart（`[XTemos]` / `wd_*`）全部 **156 个集成组件源码**（`themes/woodmart/inc/integrations/elementor/elements/` 与 `inc/modules/layouts/elementor/`）的逐行拆解、在 `127.0.0.1:8094` Elementor 编辑器与 `WoodMart -> Layouts` 中的 **146 步真机建页实操**，以及对 `go_wp` 数据库 Schema 与 `product` / `content` / `comment` 模块源码的全面对账。

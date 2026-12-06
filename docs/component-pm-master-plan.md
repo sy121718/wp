@@ -1,5 +1,7 @@
 # 可视化建站组件与基础操作体系重构总纲（PM 视角推演 + 86 组件全量裁决）
 
+> **状态：历史规划（T63 之前）。** 文档中「新增/升级」的 `core.product`、`core.productSummary`、`core.productTabsSection`、`core.articleHeader`、`core.authorBox`、`core.productCard` 已在 T63 下线，现行组件口径与云模板绑定见 [docs/ui-components.md](ui-components.md) 第九节与 [docs/guide/builder-and-publishing.md](guide/builder-and-publishing.md)。
+
 > **关联规则源**：架构边界、响应协议与分层判据唯一遵循 [AGENTS.md](../AGENTS.md)。
 > **配套实操记录**：各标杆复杂网站在工作台中的真实 UI 复刻过程与逐屏五维痛点实录见 [docs/component-pm-audit-10sites.md](component-pm-audit-10sites.md)。
 > **商品与文章专项规划**：对标 `nzvape` 中 WoodMart（`[XTemos]` / `wd_*`）全系组件并超越其短板的商品 + 文章重构规格见 [docs/component-pm-commerce-article-plan.md](component-pm-commerce-article-plan.md)。
