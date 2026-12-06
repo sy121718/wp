@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"go_wp/pkg/web"
-	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
@@ -42,12 +41,12 @@ func setupContentTemplateRoutes(api *mw.RouteGroup, svc contenttemplatecontract.
 func setupContentTemplatePages(adminPages *web.Router,
 	templates contenttemplatecontract.ContentTemplateService,
 	projects projectcontract.ProjectLister, products productcontract.ProductService,
-	contents contentcontract.ContentService, assignables assignment.Directory, db *gorm.DB) {
+	contents contentcontract.ContentService, assignables assignment.Directory, store *assignment.Store) {
 	if adminPages == nil {
 		return
 	}
 	pageHandle := NewContentTemplatePageHandle(templates, projects, products, contents)
-	pageHandle.assignments = assignment.NewStore(db)
+	pageHandle.assignments = store
 	pageHandle.assignables = assignables
 	writeHandle := NewHandle(templates)
 
@@ -145,5 +144,5 @@ func (m *ContentTemplateModule) Setup() {
 	}
 	p := m.platform
 	setupContentTemplateRoutes(p.API, m.Service)
-	setupContentTemplatePages(p.AdminPages, m.Service, m.projects, m.products, m.contents, m.assignables, p.DB)
+	setupContentTemplatePages(p.AdminPages, m.Service, m.projects, m.products, m.contents, m.assignables, assignment.NewStore(p.DB))
 }

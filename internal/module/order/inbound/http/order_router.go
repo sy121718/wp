@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"go_wp/pkg/web"
-	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
 	fxcontract "go_wp/internal/module/fx/contract"
@@ -252,7 +251,7 @@ func (m *OrderModule) Setup() {
 	p := m.Deps.Platform
 	setupOrderRoutes(p.API, m.Service)
 	setupOrderPages(p.AdminPages, m.Service, m.Deps.Projects, m.Deps.Products,
-		m.Deps.WarehouseSource, m.Deps.Dict, m.Deps.Assignables, p.DB, m.Deps.StockAlerts)
+		m.Deps.WarehouseSource, m.Deps.Dict, m.Deps.Assignables, assignment.NewStore(p.DB), m.Deps.StockAlerts)
 	setupOrderPublicRoutes(p.Registry, p.Router, m.Service, m.Deps.PublicMiddleware...)
 	RegisterOrderCorrections(m.Deps.Corrections, m.Service)
 	if p.Tools != nil {
@@ -264,14 +263,14 @@ func (m *OrderModule) Setup() {
 func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	projects OrderProjectPort, product productcontract.ProductService,
 	warehouses ordercontract.ReturnWarehouseSource, dict sysconfigcontract.DictReader,
-	assignables assignment.Directory, db *gorm.DB,
+	assignables assignment.Directory, store *assignment.Store,
 	stockAlerts func(ctx context.Context, projectID string) (int, error)) {
 	if pages == nil {
 		return
 	}
 
 	orderPages := NewOrderPageHandle(svc, projects, dict)
-	orderPages.assignments = assignment.NewStore(db)
+	orderPages.assignments = store
 	orderPages.assignables = assignables
 	pages.GET("/orders",
 		mw.PageAuthz("/admin/orders"),

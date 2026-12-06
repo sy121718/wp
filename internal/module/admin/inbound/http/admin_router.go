@@ -8,14 +8,14 @@ import (
 	admincontract "go_wp/internal/module/admin/contract"
 	adminenums "go_wp/internal/module/admin/enums"
 	admintasks "go_wp/internal/module/admin/inbound/tasks"
+	admindatarules "go_wp/internal/module/admin/outbound/datarules"
 	adminservice "go_wp/internal/module/admin/service"
-	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"gorm.io/gorm"
+	"go_wp/pkg/web/bulkids"
 )
 
 const (
@@ -295,14 +295,6 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 	adminPages.GET("/lang", mw.PageAuthz("/api/admin/list"), AdminLangSwitch).Name("admin.system.lang")
 }
 
-// BootstrapDataRule 在启动期注册数据域与数据权限 GORM 插件（一次）。
-func BootstrapDataRule(svc *adminservice.Service, db *gorm.DB) {
-	if svc == nil || db == nil {
-		return
-	}
-	bootstrapDataRule(svc, db)
-}
-
 // AdminDeps 是 admin 模块构造与挂载所需的依赖。
 type AdminDeps struct {
 	Platform *platform.Platform
@@ -335,7 +327,7 @@ func (m *AdminModule) Setup() {
 		return
 	}
 	p := m.platform
-	BootstrapDataRule(m.Service, m.platform.DB)
+	admindatarules.Bootstrap(m.Service, m.platform.DB)
 	SetupRoutes(p, m.Service, m.devMode)
 }
 

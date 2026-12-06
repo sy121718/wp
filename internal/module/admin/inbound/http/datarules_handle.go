@@ -6,14 +6,10 @@ import (
 	"strings"
 
 	"go_wp/pkg/web"
-	"gorm.io/gorm"
 
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
-	adminmodel "go_wp/internal/module/admin/model"
-	adminservice "go_wp/internal/module/admin/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/datarule"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
@@ -408,19 +404,4 @@ func dataruleDropEmptyGroups(cfg admindto.RuleConfigDTO) admindto.RuleConfigDTO 
 	}
 	cfg.ConditionGroups = groups
 	return cfg
-}
-
-func bootstrapDataRule(svc *adminservice.Service, db *gorm.DB) {
-	domain, err := adminmodel.AdminDataRuleDomain()
-	if err != nil {
-		panic("admin 数据域声明不合法: " + err.Error())
-	}
-	if err := datarule.RegisterDomain(domain); err != nil {
-		panic("admin 数据域注册失败: " + err.Error())
-	}
-
-	datarule.SetProvider(svc)
-	if err := datarule.RegisterPluginWithDB(db); err != nil {
-		logger.Scene("init").Error(err, "注册 datarule GORM 插件失败")
-	}
 }

@@ -1,12 +1,10 @@
 package artifacthttp
 
 import (
-	"errors"
 	"net/http"
 	"strings"
 
 	"go_wp/pkg/web"
-	"gorm.io/gorm"
 
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	artifactdto "go_wp/internal/module/artifact/dto"
@@ -45,7 +43,7 @@ func artifactDetailResponse(c *web.Ctx, res *artifactdto.ArtifactResp, err error
 	case err == nil && res != nil:
 		response.SuccessWithMessage(c, artifactenums.MsgArtifactFound, res)
 
-	case err != nil && (err.Error() == artifactenums.ErrArtifactNotFound || errors.Is(err, gorm.ErrRecordNotFound)):
+	case err != nil && err.Error() == artifactenums.ErrArtifactNotFound:
 		pageview.FailStatus(c, http.StatusNotFound, "artifact", facing.New(artifactenums.ErrArtifactNotFound))
 	case err != nil && err.Error() == artifactenums.ErrInvalidParam:
 		pageview.FailStatus(c, http.StatusBadRequest, "artifact", facing.New(artifactenums.ErrInvalidParam))

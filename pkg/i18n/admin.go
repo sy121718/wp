@@ -27,6 +27,8 @@ var (
 	ErrI18nKeyEmpty = errors.New("词条 key 不能为空")
 
 	ErrI18nLangEmpty = errors.New("语言不能为空")
+	// ErrEntryNotFound 表示词库中没有该 (key, lang) 记录。
+	ErrEntryNotFound = errors.New("词条不存在")
 
 	ErrI18nValueEmpty = errors.New("词条内容不能为空")
 
@@ -239,6 +241,9 @@ func GetEntry(ctx context.Context, key, lang string) (entry *Entry, err error) {
 	var row Entry
 	result := db.WithContext(ctx).Table("sys_i18n").Where("item_key = ? AND lang = ?", key, lang).Take(&row)
 	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+			return nil, ErrEntryNotFound
+		}
 		return nil, result.Error
 	}
 	rows := []Entry{row}

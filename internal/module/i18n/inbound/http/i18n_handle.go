@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"go_wp/pkg/web"
-	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
 	i18ndto "go_wp/internal/module/i18n/dto"
@@ -130,7 +129,7 @@ func (h *Handle) I18nEntryEditPage(c *web.Ctx) {
 	}
 	entry, err := i18n.GetEntry(c.Request().Context(), req.Key, req.Lang)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		if errors.Is(err, i18n.ErrEntryNotFound) {
 			view.FailStatus(c, http.StatusNotFound, i18nErrScene, i18nenums.BadRequest())
 		} else {
 			view.FailScene(c, i18nErrScene, err)
@@ -185,7 +184,7 @@ func (h *Handle) i18nWriteUpsert(c *web.Ctx, req i18ndto.I18nWriteReq) {
 		err = i18n.SaveEntry(c.Request().Context(), entry)
 	}
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		if errors.Is(err, i18n.ErrEntryNotFound) {
 			view.FailStatus(c, http.StatusNotFound, i18nErrScene, i18nenums.BadRequest())
 			return
 		}
@@ -202,7 +201,7 @@ func (h *Handle) i18nWriteRestoreDefault(c *web.Ctx, req i18ndto.I18nWriteReq) {
 		switch {
 		case errors.Is(err, i18n.ErrI18nDefaultMissing):
 			view.FailStatus(c, http.StatusBadRequest, i18nErrScene, i18nenums.BadRequest())
-		case errors.Is(err, gorm.ErrRecordNotFound):
+		case errors.Is(err, i18n.ErrEntryNotFound):
 			view.FailStatus(c, http.StatusNotFound, i18nErrScene, i18nenums.BadRequest())
 		default:
 			view.FailScene(c, i18nErrScene, err)

@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"go_wp/pkg/web"
-	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
@@ -274,14 +273,14 @@ func NewPurchaseModule(d PurchaseDeps) *PurchaseModule {
 // 它只由 PurchaseModule.Setup 调用。
 func setupPurchasePages(pages *web.Router, svc purchasecontract.PurchaseService,
 	stock purchasecontract.StockPort, project projectcontract.ProjectLister,
-	catalog purchasecontract.VariantCatalog, assignables assignment.Directory, db *gorm.DB) {
+	catalog purchasecontract.VariantCatalog, assignables assignment.Directory, store *assignment.Store) {
 	if pages == nil || svc == nil {
 		return
 	}
 
 	sourcePages := NewSourcePageHandle(svc, project)
 	purchases := NewPurchasePageHandle(svc, stock, project, catalog)
-	purchases.assignments = assignment.NewStore(db)
+	purchases.assignments = store
 	purchases.assignables = assignables
 
 	setupSourceRoutes(pages, sourcePages)
@@ -351,5 +350,5 @@ func (m *PurchaseModule) Setup() {
 	}
 	p := m.Deps.Platform
 	setupPurchaseRoutes(p.API, m.Service)
-	setupPurchasePages(p.AdminPages, m.Service, m.Deps.Stock, m.Deps.Projects, m.Deps.Catalog, m.Deps.Assignables, p.DB)
+	setupPurchasePages(p.AdminPages, m.Service, m.Deps.Stock, m.Deps.Projects, m.Deps.Catalog, m.Deps.Assignables, assignment.NewStore(p.DB))
 }
