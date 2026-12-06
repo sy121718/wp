@@ -1,0 +1,27 @@
+{* admin/content/article_settings.html — 文章设置：文章类云模板的前端绑定。 *}
+{{extends "../layout.html"}}
+{{import "../partials/template_binding.html"}}
+{{block pageTitle()}}{{ t("aSetTitle", "文章设置") }}{{end}}
+{{block topbarTitle()}}{{ t("aSetTitle", "文章设置") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{b := .Binding}}
+{{selectedProject := .SelectedProject}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("aSetTitle", "文章设置"))}}
+            <p class="page-sub">{{ t("aSetSub", "文章详情与文章列表使用哪套云模板；设为默认后对新文章生效，已发布文章按需重新发布。") }}</p>
+        </div>
+    </header>
+
+    {{detailLabel := t("aSetTplDetail", "默认文章详情模板")}}
+    {{archiveLabel := t("aSetTplArchive", "默认文章列表模板")}}
+    {{yield templateBinding(detailLabel=detailLabel, archiveLabel=archiveLabel,
+        detailOptions=b.DetailOptions, detailDefault=b.DetailDefault,
+        archiveOptions=b.ArchiveOptions, archiveDefault=b.ArchiveDefault,
+        bindURL=route("admin.content.settingsSave"),
+        dispatchURL=route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "article"),
+        projectID=selectedProject)}}
+</div>
+{{end}}

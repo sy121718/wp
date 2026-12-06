@@ -243,6 +243,38 @@
       "remark": "internal/module/content/enums/content_enums.go: MsgCollectionsSuccess 此前无 zh-CN / en-US 词条"
     },
     {
+      "key": "aSetSub",
+      "value": "文章详情与文章列表使用哪套云模板；设为默认后对新文章生效，已发布文章按需重新发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_settings.html"
+    },
+    {
+      "key": "aSetTitle",
+      "value": "文章设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_settings.html"
+    },
+    {
+      "key": "aSetTplArchive",
+      "value": "默认文章列表模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_settings.html"
+    },
+    {
+      "key": "aSetTplDetail",
+      "value": "默认文章详情模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_settings.html"
+    },
+    {
       "key": "artBackToList",
       "value": "← 返回列表",
       "scope": "admin_ui",
@@ -331,6 +363,22 @@
       "remark": "封面与替代文字去向提示"
     },
     {
+      "key": "artDocMode",
+      "value": "独立文档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artDocModeHint",
+      "value": "本页已是独立文档：编辑器里的改动只影响这篇文章。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
+    },
+    {
       "key": "artEditTemplate",
       "value": "编辑详情页模板",
       "scope": "admin_ui",
@@ -353,6 +401,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artFollowTpl",
+      "value": "跟随默认模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
     },
     {
       "key": "artImpActDrop",
@@ -971,6 +1027,38 @@
       "remark": "admin.article.state.unpublished"
     },
     {
+      "key": "artSwitchHint",
+      "value": "切换即按所选模板重新发布；选「跟随默认模板」回到文章设置里的默认模板，独立文档中的改动会被放弃。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artSwitchSend",
+      "value": "切换模板并重新发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artSwitchTpl",
+      "value": "详情模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artSwitched",
+      "value": "已切换详情模板并重新发布，线上产物已更新。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
+    },
+    {
       "key": "artTemplateLbl",
       "value": "详情模板",
       "scope": "admin_ui",
@@ -1009,6 +1097,14 @@
       "httpCode": 200,
       "category": "content",
       "remark": "文章详情模板创建说明"
+    },
+    {
+      "key": "artTplMode",
+      "value": "跟随模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
     },
     {
       "key": "artTplNew",

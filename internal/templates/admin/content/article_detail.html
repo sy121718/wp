@@ -73,6 +73,23 @@
         {{else}}
         <p class="badge badge-success">{{t("artUpToDate", "已是最新")}}</p>
         {{end}}
+        {{if .HasTemplates}}
+        {{curTpl := .CurrentTemplateID}}
+        <p class="page-sub">{{if .RenderMode == "document"}}{{badge("info", t("artDocMode", "独立文档"))}}{{t("artDocModeHint", "本页已是独立文档：编辑器里的改动只影响这篇文章。")}}{{else}}{{badge("mute", t("artTplMode", "跟随模板"))}}{{end}}</p>
+        <form method="post" action="/admin/articles/switch-template" data-write hx-post="/admin/articles/switch-template" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+            <div data-write-result></div><div data-write-status role="status" hidden></div>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="id" value="{{form.ID}}">
+            <input type="hidden" name="projectId" value="{{.ProjectID}}">
+            <label class="form-label" for="article-switch-template">{{t("artSwitchTpl", "详情模板")}}</label>
+            <select class="form-select" id="article-switch-template" name="templateId">
+                <option value="">{{t("artFollowTpl", "跟随默认模板")}}</option>
+                {{range _, tpl := .Templates}}<option value="{{tpl.ID}}" {{if tpl.ID == curTpl}}selected{{end}}>{{tpl.Name}}（v{{tpl.Version}}）</option>{{end}}
+            </select>
+            <p class="form-hint">{{t("artSwitchHint", "切换即按所选模板重新发布；选「跟随默认模板」回到文章设置里的默认模板，独立文档中的改动会被放弃。")}}</p>
+            <button type="submit" class="btn">{{t("artSwitchSend", "切换模板并重新发布")}}</button>
+        </form>
+        {{end}}
         <form method="post" action="/admin/articles/url" data-write hx-post="/admin/articles/url" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <div data-write-result></div><div data-write-status role="status" hidden></div>
             <input type="hidden" name="projectId" value="{{.ProjectID}}">

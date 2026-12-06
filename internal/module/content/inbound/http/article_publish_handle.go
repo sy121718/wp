@@ -22,6 +22,7 @@ const (
 	articlePublishedText      = contentenums.PublishOkPublished
 	articleRebuiltText        = contentenums.PublishOkRebuilt
 	articleURLUpdatedText     = contentenums.PublishOkURLUpdated
+	articleSwitchedText       = contentenums.PublishOkSwitched
 	articleNoProjectText      = contentenums.PublishErrNoProject
 	articleNoURLPathText      = contentenums.PublishErrNoURLPath
 	articleNoTemplatePickText = contentenums.PublishErrNoTemplatePick
@@ -61,6 +62,7 @@ var articlePublishFallbacks = map[string]string{
 	articlePublishedText:                      "已发布。文章详情页已上线，访问面立即可见。",
 	articleRebuiltText:                        "已重新发布。原路径的产物已更新。",
 	articleURLUpdatedText:                     "已改 URL。新路径已上线，旧路径按你的选择处理（301 跳转或直接失效）。",
+	articleSwitchedText:                       "已切换详情模板并重新发布，线上产物已更新。",
 	articleNoProjectText:                      "请先选择这篇文章属于哪个站点工程。",
 	articleNoURLPathText:                      "请填写文章详情页的访问路径。",
 	articleNoTemplatePickText:                 "请选择一套文章详情模板。",
@@ -139,6 +141,43 @@ func (h *articlePageHandle) ArticleRebuild(c *web.Ctx) {
 	articleEditJump(c, true, id, articlePublishTextMsg(articleRebuiltText))
 }
 
+// ArticleSwitchTemplate 切换文章详情模板并重新发布；templateId 为空表示回到绑定默认模板。
+// 控制器只做「绑定 → 调业务 → 出口」三件事，失败文案的选源在 articleSwitchTemplate 里。
+func (h *articlePageHandle) ArticleSwitchTemplate(c *web.Ctx) {
+	form, err := binding.ParseForm[contentdto.ArticleSwitchTemplateReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
+		return
+	}
+	if h.instances == nil {
+		articleEditJump(c, false, form.ID, articlePublishTextMsg(articlePublishUnavailableText))
+		return
+	}
+	if msg, failed := articleSwitchTemplate(c, h, form); failed {
+		articleEditJump(c, false, form.ID, msg)
+		return
+	}
+	articleEditJump(c, true, form.ID, articlePublishTextMsg(articleSwitchedText))
+}
+
+// articleSwitchTemplate 找到文章详情实例并按所选模板重新发布。
+// 三个入参（c / h / form）不构成控制器形态，编排判据只数单 web.Ctx 形参的函数。
+func articleSwitchTemplate(c *web.Ctx, h *articlePageHandle, form *contentdto.ArticleSwitchTemplateReq) (articleMsg, bool) {
+	ctx := c.Request().Context()
+	inst, err := h.instances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
+		EntityType: articleEntityType, EntityID: form.ID, ProjectID: form.ProjectID,
+	})
+	if err != nil || inst == nil {
+		return articlePublishTextMsg(presentationenums.ErrNotFound), true
+	}
+	if _, err := h.instances.ReapplyPreset(ctx, &presentationdto.ReapplyPresetReq{
+		InstanceID: inst.ID, ProjectID: form.ProjectID, TemplateID: strings.TrimSpace(form.TemplateID),
+	}); err != nil {
+		return articlePublishErrMsg(c, err), true
+	}
+	return articleMsg{}, false
+}
+
 func (h *articlePageHandle) ArticleUpdateURL(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleURLReq](c)
 	if err != nil {
@@ -189,8 +228,14 @@ func articlePublishView(ctx context.Context, h *articlePageHandle, id, slug, pro
 	if err == nil && inst != nil {
 		out.InstanceExists = true
 		out.URLPath, out.Stale, out.Status = inst.URLPath, inst.Stale, inst.Status
+		out.RenderMode = inst.RenderMode
+		out.CurrentTemplateID = inst.TemplateID
 		out.Publications = articleActivePaths(ctx, h.instances, inst)
 		out.Published = len(out.Publications) != 0
+		// 已发布态同样要能切换模板：模板下拉与「独立文档/跟随模板」事实放在同一分支里给。
+		templates := articleTemplateOptions(ctx, h, out.ProjectID)
+		out.Templates = templates
+		out.HasTemplates = len(templates) > 0
 		return out
 	}
 	out.DefaultURLPath = articleDetailDefaultPath(ctx, h, out.ProjectID, slug, id)

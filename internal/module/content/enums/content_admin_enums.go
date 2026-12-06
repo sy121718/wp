@@ -62,6 +62,7 @@ const (
 	PublishOkPublished        = "artPublishOkPub"
 	PublishOkRebuilt          = "artPubOkRebuilt"
 	PublishOkURLUpdated       = "artPubURLDone"
+	PublishOkSwitched         = "artSwitched"
 	PublishErrNoProject       = "ErrNoProj"
 	PublishErrNoURLPath       = "ErrNoURLPath"
 	PublishErrNoTemplatePick  = "ErrNoTplPick"

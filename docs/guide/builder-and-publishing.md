@@ -76,6 +76,36 @@ type PropBinding struct {
 - 绑定在构建期按 ContentTemplate 参与解析；蓝图用完即弃（不变量 3）。
 - 缺数据时按 `Fallback`/`HideWhenEmpty` 的显式语义处理，不在模板里猜。
 
+## 集合循环 `core.collectionLoop`
+
+商品/文章列表、关联推荐、图册都用它：一个组件把「取哪个集合」与「每项长什么样」分开，
+子节点在每项上下文里渲染。它只依赖 `core.CollectionRegistry` 与 `core.RenderContext`，不认识业务模块。
+
+| 属性 | 取值 |
+|---|---|
+| `source` | 已注册的集合源：`content:product` / `content:article` / `content:category` … |
+| `field` | 数组字段路径（如 `product.images`）；此时 `source` 留空，数组元素逐项成条目 |
+| `limit` / `columns` | 最多几项 / 网格列数 |
+| `filterKey` + `filterValue` / `filter` | 等值过滤；`filter` 里的值写 `current` 表示当前实体 id —— `{"relatedTo": "current"}` 即「本商品的关联商品」，并自动排除当前项 |
+| `emptyMode` / `emptyText` | 空集合：`text` 给提示句，`hide` 整块省略 |
+
+- 每项上下文是 `core.ItemScope`，字段写 `item.` 前缀：`item.name`、`item.url`、`item.price`。
+- 集合项的 `url` 在发布期按工程的 URL 模式与当前语言生成（`PublishedEntityPaths` + `DetailPathForProject`），
+  模板不再拼 `/articles/<slug>` 这类写死路径。
+- 默认产品/文章模板已全部改用「通用组件 + 绑定 + 原子交互件 + collectionLoop」，
+  `core.product`、`core.productSummary`、`core.productTabsSection`、`core.articleHeader`、
+  `core.authorBox`、`core.productCard` 已下线，不留别名。
+
+## 云模板与默认模板绑定
+
+- **云模板**就是 `ContentTemplate`，按 `entityType` + `templateRole`（`detail` / `archive`）归类；
+  新增业务只要传自己的 `entityType`，就用上同一套绑定 UI 与发布链路。
+- 默认模板在商品设置页与文章设置页勾选（公共部件 `admin/partials/template_binding.html`），
+  写端点调 `ContentTemplateService.Activate`；勾选即生效，已发布实体按需重新发布。
+- 单条详情页可以切换模板（`ReapplyPreset`，`templateId` 空 = 跟随默认），
+  也可以在编辑器里保存为独立文档：`detach` 时前端同时传 `freezeBindings`，
+  后端 `FreezeNodeBindings` 把当前绑定值写进 `props`，之后再改文案不会回读实体字段。
+
 ## 静态发布管线
 
 ```

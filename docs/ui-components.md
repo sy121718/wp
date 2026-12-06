@@ -356,3 +356,43 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 
 **待实施**：存量 200+ 页面尚未一次性迁移；`date_filter.html` 仍是 include 形态（参数多，未做短标签）。
 新页面按本手册写，存量页面在业务迭代时按批次迁移，不为此保留旧写法或兼容层。
+
+## 九、云模板与前端模板绑定（T63）
+
+### 9.1 公共部件 `admin/partials/template_binding.html`
+
+商品设置页、文章设置页共用同一个「前端模板绑定」卡片：两个 slot（详情 / 列表）+「设为默认」+「编辑该模板」+「条件分发与全部模板」。
+文案里的业务名词（商品详情 / 文章详情）由调用方传，通用文案（标题 / 当前 / 暂无模板 / 设为默认）由部件自己取词。
+
+```jet
+{{extends "../layout.html"}}
+{{import "../partials/template_binding.html"}}
+{{block body()}}
+    {{yield templateBinding(detailLabel=t("pSetTplDetail", "默认商品详情模板"),
+        archiveLabel=t("pSetTplArchive", "默认商品列表模板"),
+        detailOptions=b.DetailOptions, detailDefault=b.DetailDefault,
+        archiveOptions=b.ArchiveOptions, archiveDefault=b.ArchiveDefault,
+        bindURL=route("admin.product.settingsTemplateBind"),
+        dispatchURL=route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "product"),
+        projectID=selectedProject)}}
+{{end}}
+```
+
+- 参数是**具名参数**，不是 map：Jet 对 map 字面量参数的索引取值会把值判成 bool，具名参数没有这个问题。
+- 部件内部两个表单都走标准 HTMX 写配对（`data-write` + `hx-post` + `hx-target="find [data-write-result]"` + `hx-sync="this:drop"`），
+  不写 `hx-disable="findAll button:not(:disabled)"`（HTMX 4 收尾会把 disabled 直接置 false）。
+- 新增业务接入：在自己的设置页 `import` 本部件、传 `entityType` 与写端点即可，不改部件。
+
+### 9.2 写端点约定
+
+| 动作 | 端点 | 说明 |
+|---|---|---|
+| 设默认详情/列表模板 | `POST /admin/products/settings/template-bind`、`POST /admin/articles/settings/bind` | 表单 `projectId` / `role` / `templateId`；服务端调 `Activate` |
+| 单条切换模板 | `POST /api/product/detail-template/apply`、`POST /admin/articles/switch-template` | `templateId` 空 = 跟随默认（`ReapplyPreset` 按绑定默认重发） |
+| 转独立文档 | 编辑器保存 + `confirmDetach` + `freezeBindings` | 后端 `FreezeNodeBindings` 固化绑定值 |
+
+### 9.3 组件分层
+
+- **通用基础组件**：`core.heading` / `core.text` / `core.image` / `core.container` / `core.button` / `core.divider` / `core.collectionLoop` 等，默认模板只用这一层拼结构。
+- **原子交互件**（不做字段碎片化拆解）：`core.productSelector` / `core.addToCart` / `core.productSpecs` / `core.cartIcon` / `core.cartSection` / `core.checkoutForm` / `core.orderList` / `core.userForms` / `core.searchResults` / `core.entityComments` / `core.articleToc` / `core.nav` / `core.entityExtraSlot`。
+- 已下线：`core.product`、`core.productSummary`、`core.productTabsSection`、`core.articleHeader`、`core.authorBox`、`core.productCard`（复用函数留在 `internal/builder/productkit`）。

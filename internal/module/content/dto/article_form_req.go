@@ -108,6 +108,13 @@ type ArticlePublishReq struct {
 	TemplateID string `form:"templateId"`
 }
 
+// ArticleSwitchTemplateReq 是切换文章详情模板的表单；templateId 为空表示跟随默认模板。
+type ArticleSwitchTemplateReq struct {
+	ID         string `form:"id" binding:"required"`
+	ProjectID  string `form:"projectId" binding:"required"`
+	TemplateID string `form:"templateId"`
+}
+
 // ArticleURLReq 是修改文章访问路径的表单。
 type ArticleURLReq struct {
 	ID           string `form:"id"`

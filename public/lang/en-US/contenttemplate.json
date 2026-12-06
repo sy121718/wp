@@ -35,6 +35,62 @@
       "remark": "admin/contenttemplate/content_template_delete_result.html"
     },
     {
+      "key": "tplBindAll",
+      "value": "Conditions and all templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
+      "key": "tplBindCur",
+      "value": "Current",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
+      "key": "tplBindEdit",
+      "value": "Edit this template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
+      "key": "tplBindEmpty",
+      "value": "No templates yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
+      "key": "tplBindSet",
+      "value": "Set as default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
+      "key": "tplBindSub",
+      "value": "Pick the default detail and list templates; the switch takes effect immediately and is audited.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
+      "key": "tplBindTitle",
+      "value": "Front-end template binding",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
       "key": "tplBulkDelAsk",
       "value": "Delete the selected templates? Their version history goes with them; templates still referenced by pages, instances or other templates are kept.",
       "scope": "admin_ui",

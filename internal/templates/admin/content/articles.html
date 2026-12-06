@@ -78,6 +78,7 @@
                 data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/articles/stale/drawer"
                 data-drawer-title="{{ t("artsStaleHead", "待重建影响面") }}">{{ .StaleImpact.Total }}{{ t("blkImpactTail", " 个页面有更新未发布") }}</button>
         {{end}}{{end}}{{end}}
+        <a class="btn btn-sm" href="{{ route("admin.content.settings") }}">{{ t("aSetTitle", "文章设置") }}</a>
         {{if canCreate}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.content.new") }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
         {{end}}

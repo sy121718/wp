@@ -243,6 +243,38 @@
       "remark": "internal/module/content/enums/content_enums.go: MsgCollectionsSuccess had no i18n entry in any language"
     },
     {
+      "key": "aSetSub",
+      "value": "Choose which cloud template the article detail and archive use; a new default applies to new articles, and published articles can be republished when needed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_settings.html"
+    },
+    {
+      "key": "aSetTitle",
+      "value": "Article settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_settings.html"
+    },
+    {
+      "key": "aSetTplArchive",
+      "value": "Default article archive template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_settings.html"
+    },
+    {
+      "key": "aSetTplDetail",
+      "value": "Default article detail template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_settings.html"
+    },
+    {
       "key": "artBackToList",
       "value": "← Back to list",
       "scope": "admin_ui",
@@ -331,6 +363,22 @@
       "remark": "封面与替代文字去向提示"
     },
     {
+      "key": "artDocMode",
+      "value": "Independent document",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artDocModeHint",
+      "value": "This page is an independent document: edits in the editor only affect this article.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
+    },
+    {
       "key": "artEditTemplate",
       "value": "Edit detail template",
       "scope": "admin_ui",
@@ -353,6 +401,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artFollowTpl",
+      "value": "Follow the default template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
     },
     {
       "key": "artImpActDrop",
@@ -971,6 +1027,38 @@
       "remark": "admin.article.state.unpublished"
     },
     {
+      "key": "artSwitchHint",
+      "value": "Switching republishes with the selected template. Choosing the default template drops any changes kept in an independent document.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artSwitchSend",
+      "value": "Switch and republish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artSwitchTpl",
+      "value": "Detail template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artSwitched",
+      "value": "Detail template switched and republished; the live artifact is updated.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
+    },
+    {
       "key": "artTemplateLbl",
       "value": "Detail template",
       "scope": "admin_ui",
@@ -1009,6 +1097,14 @@
       "httpCode": 200,
       "category": "content",
       "remark": "文章详情模板创建说明"
+    },
+    {
+      "key": "artTplMode",
+      "value": "Follows the template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_detail.html"
     },
     {
       "key": "artTplNew",

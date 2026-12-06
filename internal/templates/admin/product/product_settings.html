@@ -1,5 +1,6 @@
 {* admin/product/product_settings.html — 商品设置：低于成本提醒 + 套装默认样式 + 基础资料入口。 *}
 {{extends "../layout.html"}}
+{{import "../partials/template_binding.html"}}
 {{block pageTitle()}}{{ t("pSetTitle", "商品设置") }}{{end}}
 {{block topbarTitle()}}{{ t("pSetTitle", "商品设置") }}{{end}}
 {{block body()}}
@@ -43,56 +44,15 @@
         </div>
     </form>
 
-    <section class="card card-body">
-        <h2 class="card-title">{{ t("pSetTplTitle", "前端模板绑定") }}</h2>
-        <p class="page-sub">{{ t("pSetTplSub", "设默认商品详情/列表模板；切换即生效并写设置审计。") }}</p>
-        {{b := .Binding}}
-        <div class="form-grid">
-            <div class="form-field">
-                <label class="form-label" for="set-tpl-detail">{{ t("pSetTplDetail", "默认商品详情模板") }}</label>
-                <form data-write method="post" action="/admin/products/settings/template-bind"
-                      hx-post="/admin/products/settings/template-bind" hx-target="find [data-write-result]"
-                      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
-                      class="form-inline">
-                    <input type="hidden" name="csrf_token" value="{{csrf}}">
-                    <input type="hidden" name="projectId" value="{{selectedProject}}">
-                    <input type="hidden" name="role" value="detail">
-                    <div data-write-result></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
-                    <select class="form-select" id="set-tpl-detail" name="templateId">
-                        {{range _, opt := b.DetailOptions}}
-                        <option value="{{opt.ID}}"{{if opt.IsDefault}} selected{{end}}>{{opt.Name}}{{if opt.IsDefault}} · {{ t("pSetTplCurrent", "当前") }}{{end}}</option>
-                        {{end}}
-                    </select>
-                    <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("pSetTplApply", "设为默认") }}</button>
-                </form>
-                {{if b.DetailDefault}}<p class="hint"><a href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", b.DetailDefault.ID) }}">{{ t("pSetTplEdit", "编辑该模板") }}</a></p>{{end}}
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="set-tpl-archive">{{ t("pSetTplArchive", "默认商品列表模板") }}</label>
-                <form data-write method="post" action="/admin/products/settings/template-bind"
-                      hx-post="/admin/products/settings/template-bind" hx-target="find [data-write-result]"
-                      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
-                      class="form-inline">
-                    <input type="hidden" name="csrf_token" value="{{csrf}}">
-                    <input type="hidden" name="projectId" value="{{selectedProject}}">
-                    <input type="hidden" name="role" value="archive">
-                    <div data-write-result></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
-                    <select class="form-select" id="set-tpl-archive" name="templateId">
-                        {{range _, opt := b.ArchiveOptions}}
-                        <option value="{{opt.ID}}"{{if opt.IsDefault}} selected{{end}}>{{opt.Name}}{{if opt.IsDefault}} · {{ t("pSetTplCurrent", "当前") }}{{end}}</option>
-                        {{end}}
-                    </select>
-                    <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("pSetTplApply", "设为默认") }}</button>
-                </form>
-                {{if b.ArchiveDefault}}<p class="hint"><a href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", b.ArchiveDefault.ID) }}">{{ t("pSetTplEdit", "编辑该模板") }}</a></p>{{end}}
-            </div>
-        </div>
-        <div class="form-actions">
-            <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/content-templates?project=%s&entityType=product", (selectedProject))) }}">{{ t("pSetTplDispatch", "条件分发与全部模板") }}</a>
-        </div>
-    </section>
+    {{b := .Binding}}
+    {{detailLabel := t("pSetTplDetail", "默认商品详情模板")}}
+    {{archiveLabel := t("pSetTplArchive", "默认商品列表模板")}}
+    {{yield templateBinding(detailLabel=detailLabel, archiveLabel=archiveLabel,
+        detailOptions=b.DetailOptions, detailDefault=b.DetailDefault,
+        archiveOptions=b.ArchiveOptions, archiveDefault=b.ArchiveDefault,
+        bindURL=route("admin.product.settingsTemplateBind"),
+        dispatchURL=route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "product"),
+        projectID=selectedProject)}}
 
     <section class="card card-body">
         <h2 class="card-title">{{ t("pSetBasics", "基础资料") }}</h2>

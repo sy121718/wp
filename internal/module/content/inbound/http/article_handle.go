@@ -20,18 +20,18 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/web/reqparams"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/bulkids"
+	"go_wp/pkg/web/reqparams"
+	"go_wp/pkg/web/safepath"
 )
 
 const (
@@ -115,6 +115,9 @@ type articlePublishPort interface {
 	UpdateURL(ctx context.Context, req *presentationdto.UpdateURLReq) (res *presentationdto.InstanceResp, err error)
 
 	PreviewInstance(ctx context.Context, req *presentationdto.PreviewInstanceReq) (res *presentationdto.PreviewInstanceResp, err error)
+
+	// ReapplyPreset 按指定模板（空串则按绑定默认）重新发布，切换模板与切回跟随模板共用。
+	ReapplyPreset(ctx context.Context, req *presentationdto.ReapplyPresetReq) (res *presentationdto.InstanceResp, err error)
 }
 
 // ArticlePagePort 是文章后台页面所需的最小页面端口。

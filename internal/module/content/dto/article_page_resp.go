@@ -234,7 +234,12 @@ type ArticlePublishBlockResp struct {
 	Status            string
 	DefaultURLPath    string
 
-	Projects       []OptionResp
+	Projects []OptionResp
+	// RenderMode / CurrentTemplateID 只对已建实例有意义：
+	// 已发布态要能显示「跟随模板 / 独立文档」，并让切换下拉选中当前模板。
+	RenderMode        string
+	CurrentTemplateID string
+
 	Templates      []TemplateOptionResp
 	HasTemplates   bool
 	NoTemplateHint any

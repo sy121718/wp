@@ -73,7 +73,7 @@
             </dd></div>
         </dl>
         <div class="action-row">
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/content-templates?project=%s&entityType=product", (selectedProject))) }}">{{ t("tplManageList", "管理模板") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "product") }}">{{ t("tplManageList", "管理模板") }}</a>
             {{if canCreateTemplate}}
             <a class="btn btn-ghost" href="{{ route("admin.product.templatesNew", "project", selectedProject, "product", .Product.ID) }}">＋ {{ t("tplNamedNew", "新建命名模板") }}</a>
             {{end}}

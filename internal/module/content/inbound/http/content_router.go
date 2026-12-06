@@ -201,6 +201,15 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 
 	pages.POST("/articles/bulk-delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticlesBulkDelete).Name("admin.content.bulkDelete")
 
+	// 文章设置：文章类云模板的前端绑定入口（详情/列表各一个角色）。
+	pages.GET("/articles/settings",
+		mw.PageAuthz("/api/content/list"),
+		articlePages.ArticleSettingsPage).Name("admin.content.settings")
+
+	pages.POST("/articles/settings/bind", pageview.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/api/content/update"),
+		articlePages.ArticleSettingsTemplateBind).Name("admin.content.settingsSave")
+
 	pages.POST("/articles/score",
 		builtin.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticleScorePanel).Name("admin.content.score")
@@ -227,6 +236,9 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 	pages.POST("/articles/rebuild", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleRebuild).Name("admin.content.rebuild")
 
 	pages.POST("/articles/url", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/update-url"), articlePages.ArticleUpdateURL).Name("admin.content.url")
+
+	// 切换详情模板与切回跟随默认模板共用：templateId 空 = 跟随绑定默认。
+	pages.POST("/articles/switch-template", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleSwitchTemplate).Name("admin.content.switchTemplate")
 }
 
 // setupContentPublicRoutes 挂访客检索入口；只由 Setup 调用。

@@ -35,6 +35,62 @@
       "remark": "admin/contenttemplate/content_template_delete_result.html"
     },
     {
+      "key": "tplBindAll",
+      "value": "条件分发与全部模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
+      "key": "tplBindCur",
+      "value": "当前",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
+      "key": "tplBindEdit",
+      "value": "编辑该模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
+      "key": "tplBindEmpty",
+      "value": "暂无模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
+      "key": "tplBindSet",
+      "value": "设为默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
+      "key": "tplBindSub",
+      "value": "设默认详情与列表模板；切换即生效并写设置审计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
+      "key": "tplBindTitle",
+      "value": "前端模板绑定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "admin/partials/template_binding.html"
+    },
+    {
       "key": "tplBulkDelAsk",
       "value": "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。",
       "scope": "admin_ui",
