@@ -200,7 +200,7 @@ func newAISessionsPageTestRouterWithButtons(t *testing.T, svc sessionServicePort
 		c.Set(aiSessionsRenderButtonKey, buttons)
 		c.Next()
 	})
-	handle := NewSessionPageHandle(svc, providers)
+	handle := NewHandle(nil, AIPageDeps{SessionPort: svc, Providers: providers})
 
 	router.GET("/admin/ai/sessions", handle.SessionsPage)
 	router.GET("/admin/ai/providers", handle.ProvidersPage)

@@ -189,7 +189,7 @@ func TestScopeOptionsDedupAndSort(t *testing.T) {
 	mk("t_page", pageenums.PageList)
 	mk("t_free", "")
 
-	h := &McpPageHandle{registry: reg, dir: stubPermDirectory{names: map[string]string{
+	h := &Handle{registry: reg, dir: stubPermDirectory{names: map[string]string{
 		orderenums.OrderList: "订单列表",
 		pageenums.PageList:   "页面列表",
 	}}}
@@ -207,7 +207,7 @@ func TestScopeOptionsDedupAndSort(t *testing.T) {
 		t.Errorf("标签应取数据库里的权限名称: %+v", got[0])
 	}
 
-	empty := &McpPageHandle{}
+	empty := &Handle{}
 	if opt := empty.scopeOptions(context.Background()); opt != nil {
 		t.Errorf("registry 为空应返回空列表: %+v", opt)
 	}

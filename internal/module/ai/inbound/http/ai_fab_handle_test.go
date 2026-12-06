@@ -82,7 +82,7 @@ func (f fakeProviders) ListProviders(context.Context) ([]aidto.Provider, error) 
 }
 
 func TestFabDefaultModelSkipsUnusable(t *testing.T) {
-	h := &SessionPageHandle{providers: fakeProviders{list: []aidto.Provider{
+	h := &Handle{providers: fakeProviders{list: []aidto.Provider{
 		{ProviderKey: "disabled", Status: 0, HasAPIKey: true, Models: []aidto.ModelEntry{{ID: "a"}}},
 		{ProviderKey: "nokey", Status: aiProviderEnabled, HasAPIKey: false, Models: []aidto.ModelEntry{{ID: "b"}}},
 		{ProviderKey: "nomodels", Status: aiProviderEnabled, HasAPIKey: true},
@@ -95,12 +95,12 @@ func TestFabDefaultModelSkipsUnusable(t *testing.T) {
 }
 
 func TestFabDefaultModelNoneAvailable(t *testing.T) {
-	h := &SessionPageHandle{providers: fakeProviders{}}
+	h := &Handle{providers: fakeProviders{}}
 	if _, _, ok := h.defaultModel(context.Background()); ok {
 		t.Fatal("没有可用供应商时应回 false —— 回空串会让请求走到出站层再失败")
 	}
 
-	empty := &SessionPageHandle{}
+	empty := &Handle{}
 	if _, _, ok := empty.defaultModel(context.Background()); ok {
 		t.Fatal("端口缺席时应回 false")
 	}

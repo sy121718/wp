@@ -145,42 +145,43 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	if adminPages == nil {
 		return
 	}
-	sessionPage := NewSessionPageHandle(sessionSvc, svc)
-	auditPage := NewAuditPageHandle(sessionSvc)
-	mcpPage := NewMcpPageHandle(tokenSvc, toolRegistry, aiConfig, dir)
+	h := NewHandle(svc, AIPageDeps{
+		Sessions: sessionSvc, SessionPort: sessionSvc, Providers: svc,
+		Tokens: tokenSvc, Registry: toolRegistry, Config: aiConfig, PermDir: dir,
+	})
 
-	adminPages.GET("/ai/mcp", mw.PageAuthz("/api/ai/token/list"), mcpPage.Page).Name("admin.ai.aiMcp")
+	adminPages.GET("/ai/mcp", mw.PageAuthz("/api/ai/token/list"), h.McpPage).Name("admin.ai.aiMcp")
 
 	// 老地址：532 迁移把「AI 模型」菜单并进了 /admin/ai/sessions?tab=models，
 	// 这条留着只为旧书签不 404，渲染的是同一个页面（不发 302）。
-	adminPages.GET("/ai/providers", mw.PageAuthz("/api/ai/provider/list"), sessionPage.ProvidersPage).Name("admin.ai.aiProviders")
+	adminPages.GET("/ai/providers", mw.PageAuthz("/api/ai/provider/list"), h.ProvidersPage).Name("admin.ai.aiProviders")
 
 	// 供应商与模型的写操作只有 /api 一条入口：页面侧不再保留转发路由。
-	adminPages.GET("/ai/sessions", mw.PageAuthz("/api/ai/session/list"), sessionPage.SessionsPage).Name("admin.ai.aiSessions")
+	adminPages.GET("/ai/sessions", mw.PageAuthz("/api/ai/session/list"), h.SessionsPage).Name("admin.ai.aiSessions")
 
-	adminPages.GET("/ai/sessions/detail", mw.PageAuthz("/api/ai/session/list"), sessionPage.SessionDetailPage).Name("admin.ai.aiSessionsDetail")
-	adminPages.GET("/ai/overview", mw.PageAuthz("/api/ai/session/list"), sessionPage.OverviewPage).Name("admin.ai.aiOverview")
+	adminPages.GET("/ai/sessions/detail", mw.PageAuthz("/api/ai/session/list"), h.SessionDetailPage).Name("admin.ai.aiSessionsDetail")
+	adminPages.GET("/ai/overview", mw.PageAuthz("/api/ai/session/list"), h.OverviewPage).Name("admin.ai.aiOverview")
 
 	// 我的 AI 会话：服务端固定 CreateBy，不提供创建人/全部视图。
-	adminPages.GET("/my/ai-sessions", mw.PageAuthz("/admin/my/ai-sessions"), sessionPage.MySessionsPage).Name("admin.ai.myAiSessions")
+	adminPages.GET("/my/ai-sessions", mw.PageAuthz("/admin/my/ai-sessions"), h.MySessionsPage).Name("admin.ai.myAiSessions")
 
-	adminPages.GET("/my/ai-sessions/detail", mw.PageAuthz("/admin/my/ai-sessions"), sessionPage.MySessionDetailPage).Name("admin.ai.myAiSessionsDetail")
+	adminPages.GET("/my/ai-sessions/detail", mw.PageAuthz("/admin/my/ai-sessions"), h.MySessionDetailPage).Name("admin.ai.myAiSessionsDetail")
 
 	// 我的工具调用：服务端固定当前登录人，不提供全站口径。
-	adminPages.Group("").Page().GET("/my/ai-audit", mw.PageAuthz("/admin/my/ai-audit"), auditPage.MyPage).Name("admin.ai.myAiAudit")
+	adminPages.Group("").Page().GET("/my/ai-audit", mw.PageAuthz("/admin/my/ai-audit"), h.MyAuditPage).Name("admin.ai.myAiAudit")
 
 	// 我的访问令牌：只列自己的令牌；撤销登记走 /api/ai/token/revoke，按本人/超管收口。
-	adminPages.GET("/my/ai-tokens", mw.PageAuthz("/admin/my/ai-tokens"), mcpPage.MyPage).Name("admin.ai.myAiTokens")
+	adminPages.GET("/my/ai-tokens", mw.PageAuthz("/admin/my/ai-tokens"), h.MyMcpPage).Name("admin.ai.myAiTokens")
 
 	// 工具调用审计是独立页：它读的是当前登录人的流水，与会话列表的聚合口径不同。
 	// `.Page()` 是协议声明：这条路由回整页 HTML，失败也必须是 HTML 错误页。
-	adminPages.Group("").Page().GET("/ai/audit", mw.PageAuthz("/api/ai/toolcall/list"), auditPage.Page).Name("admin.ai.aiAudit")
+	adminPages.Group("").Page().GET("/ai/audit", mw.PageAuthz("/api/ai/toolcall/list"), h.AuditPage).Name("admin.ai.aiAudit")
 
 	// 例外：SSE 是字节流，不是 {code,message,data} 的 JSON 出口，所以留在页面组上；
 	// 它读的仍是 /api/ai/chat 的权限点，并放行默认路由写超时避免长流中断。
-	adminPages.POST("/ai/ask/stream", builtin.CasbinMiddlewareForPath("/api/ai/chat"), builtin.NoWriteTimeout, sessionPage.FabAskStream).Name("admin.ai.aiAskStream")
+	adminPages.POST("/ai/ask/stream", builtin.CasbinMiddlewareForPath("/api/ai/chat"), builtin.NoWriteTimeout, h.FabAskStream).Name("admin.ai.aiAskStream")
 
-	adminPages.GET("/ai/fab/history", builtin.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), sessionPage.FabHistory).Name("admin.ai.aiFabHistory")
+	adminPages.GET("/ai/fab/history", builtin.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), h.FabHistory).Name("admin.ai.aiFabHistory")
 }
 
 // RegisterTools 注册 AI 自身的 MCP 工具。

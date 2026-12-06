@@ -78,19 +78,9 @@ type sessionServicePort interface {
 	RecentDialogue(ctx context.Context, key string, limit int, userID int64) ([]aidto.DialogueTurn, error)
 }
 
-// SessionPageHandle 是「AI 会话」页的读视图。
-type SessionPageHandle struct {
-	svc       sessionServicePort
-	providers providerLister
-}
-
-// NewSessionPageHandle 构造会话页句柄。
-func NewSessionPageHandle(svc sessionServicePort, providers providerLister) *SessionPageHandle {
-	return &SessionPageHandle{svc: svc, providers: providers}
-}
-
+// Handle 是「AI 会话」页的读视图。
 // SessionsPage 渲染会话列表页。
-func (h *SessionPageHandle) SessionsPage(c *web.Ctx) {
+func (h *Handle) SessionsPage(c *web.Ctx) {
 	// 旧链接 ?tab=models 引导到独立的模型配置页。
 	legacy, err := binding.ParseQuery[aidto.SessionPageQueryReq](c)
 	if err != nil {
@@ -105,7 +95,7 @@ func (h *SessionPageHandle) SessionsPage(c *web.Ctx) {
 }
 
 // OverviewPage 渲染 AI 用量概览：只取统计与趋势，列表在会话页。
-func (h *SessionPageHandle) OverviewPage(c *web.Ctx) {
+func (h *Handle) OverviewPage(c *web.Ctx) {
 	req, err := binding.ParseQuery[aidto.SessionListReq](c)
 	if err != nil {
 		aiPageFail(c, aienums.Err(aienums.ErrInvalidParam))
@@ -123,7 +113,7 @@ func (h *SessionPageHandle) OverviewPage(c *web.Ctx) {
 }
 
 // ProvidersPage 渲染 AI 模型配置页：供应商与模型目录。
-func (h *SessionPageHandle) ProvidersPage(c *web.Ctx) {
+func (h *Handle) ProvidersPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	view := &aidto.SessionListPageResp{}
 	facts := pageview.PageFacts(c)
@@ -138,22 +128,22 @@ func (h *SessionPageHandle) ProvidersPage(c *web.Ctx) {
 }
 
 // MySessionsPage 渲染当前登录人的会话：服务端强制 CreateBy，查询串里的 user 无效。
-func (h *SessionPageHandle) MySessionsPage(c *web.Ctx) {
+func (h *Handle) MySessionsPage(c *web.Ctx) {
 	h.renderSessionsPage(c, "", userID(c), "/admin/my/ai-sessions", true)
 }
 
 // SessionDetailPage 渲染全站会话详情。
-func (h *SessionPageHandle) SessionDetailPage(c *web.Ctx) {
+func (h *Handle) SessionDetailPage(c *web.Ctx) {
 	h.renderSessionDetailPage(c, 0, false)
 }
 
 // MySessionDetailPage 渲染当前登录人的会话详情：服务端强制 CreateBy。
-func (h *SessionPageHandle) MySessionDetailPage(c *web.Ctx) {
+func (h *Handle) MySessionDetailPage(c *web.Ctx) {
 	h.renderSessionDetailPage(c, userID(c), true)
 }
 
 // renderSessionDetailPage 装配独立详情页：只读事实 + 事件时间线 + 返回列表的筛选上下文。
-func (h *SessionPageHandle) renderSessionDetailPage(c *web.Ctx, ownerID int64, mineOnly bool) {
+func (h *Handle) renderSessionDetailPage(c *web.Ctx, ownerID int64, mineOnly bool) {
 	req, err := binding.ParseQuery[aidto.SessionListReq](c)
 	if err != nil {
 		aiPageFail(c, aienums.Err(aienums.ErrInvalidParam))
@@ -183,7 +173,7 @@ func (h *SessionPageHandle) renderSessionDetailPage(c *web.Ctx, ownerID int64, m
 }
 
 // renderSessionsPage 是整页装配入口：绑定查询 → 取业务事实 → 渲染真实模板。
-func (h *SessionPageHandle) renderSessionsPage(c *web.Ctx, forcedTab string,
+func (h *Handle) renderSessionsPage(c *web.Ctx, forcedTab string,
 	ownerID int64, basePath string, mineOnly bool) {
 	req, err := binding.ParseQuery[aidto.SessionListReq](c)
 	if err != nil {
@@ -195,7 +185,7 @@ func (h *SessionPageHandle) renderSessionsPage(c *web.Ctx, forcedTab string,
 	if mineOnly {
 		filter.CreateBy = ownerID
 	}
-	rows, total, err := h.svc.ListSessionsFiltered(ctx, filter, page, sessionPageSize)
+	rows, total, err := h.sessionPort.ListSessionsFiltered(ctx, filter, page, sessionPageSize)
 	if err != nil {
 		aiPageFail(c, err)
 		return
@@ -208,7 +198,7 @@ func (h *SessionPageHandle) renderSessionsPage(c *web.Ctx, forcedTab string,
 }
 
 // sessionsPageView 把一页业务事实装配成模板契约；失败时已写出口并返回 nil。
-func (h *SessionPageHandle) sessionsPageView(c *web.Ctx, req *aidto.SessionListReq,
+func (h *Handle) sessionsPageView(c *web.Ctx, req *aidto.SessionListReq,
 	forcedTab string, page int, filter aidto.SessionQuery, rows []aidto.Session, total int64,
 	ownerID int64, basePath string, mineOnly bool) *aidto.SessionListPageResp {
 	ctx := c.Request().Context()
@@ -315,7 +305,7 @@ func sessionCan(c *web.Ctx, code string) bool {
 }
 
 // attachSessionsBlocks 逐块补齐列表页事实；任一步失败都交回调用方统一出口。
-func (h *SessionPageHandle) attachSessionsBlocks(c *web.Ctx, ctx context.Context,
+func (h *Handle) attachSessionsBlocks(c *web.Ctx, ctx context.Context,
 	v *aidto.SessionListPageResp, rows []aidto.Session, total int64, page int,
 	filter aidto.SessionQuery) error {
 	v.Rows = h.sessionRows(ctx, rows)
@@ -347,7 +337,7 @@ func toPresetOptions(in []aiservice.BuiltinPresetOption) []aidto.PresetOption {
 	return out
 }
 
-func (h *SessionPageHandle) sessionRows(ctx context.Context, rows []aidto.Session) []aidto.SessionRowResp {
+func (h *Handle) sessionRows(ctx context.Context, rows []aidto.Session) []aidto.SessionRowResp {
 	out := make([]aidto.SessionRowResp, 0, len(rows))
 	if len(rows) == 0 {
 		return out
@@ -356,11 +346,11 @@ func (h *SessionPageHandle) sessionRows(ctx context.Context, rows []aidto.Sessio
 	for i := range rows {
 		ids = append(ids, rows[i].ID)
 	}
-	usage, err := h.svc.SessionModelUsageOf(ctx, ids)
+	usage, err := h.sessionPort.SessionModelUsageOf(ctx, ids)
 	if err != nil {
 		usage = map[int64][]aidto.SessionModelUsage{}
 	}
-	calls, cerr := h.svc.SessionCallsOf(ctx, ids)
+	calls, cerr := h.sessionPort.SessionCallsOf(ctx, ids)
 	if cerr != nil {
 		calls = map[int64]aidto.SessionCalls{}
 	}
@@ -374,20 +364,20 @@ func (h *SessionPageHandle) sessionRows(ctx context.Context, rows []aidto.Sessio
 	return out
 }
 
-func (h *SessionPageHandle) attachSessionUsage(c *web.Ctx, ctx context.Context, v *aidto.SessionListPageResp, filter aidto.SessionQuery) error {
-	usage, err := h.svc.SessionUsageOf(ctx, filter)
+func (h *Handle) attachSessionUsage(c *web.Ctx, ctx context.Context, v *aidto.SessionListPageResp, filter aidto.SessionQuery) error {
+	usage, err := h.sessionPort.SessionUsageOf(ctx, filter)
 	if err != nil {
 		return err
 	}
 	v.Usage = usage
 
-	trend, terr := h.svc.SessionTrend(ctx, filter, sessionTrendDays)
+	trend, terr := h.sessionPort.SessionTrend(ctx, filter, sessionTrendDays)
 	if terr != nil {
 		return terr
 	}
 	v.Trend = trend
 
-	opts, oerr := h.svc.SessionFilterOptions(ctx)
+	opts, oerr := h.sessionPort.SessionFilterOptions(ctx)
 	if oerr != nil {
 		return oerr
 	}
@@ -395,7 +385,7 @@ func (h *SessionPageHandle) attachSessionUsage(c *web.Ctx, ctx context.Context, 
 	return nil
 }
 
-func (h *SessionPageHandle) attachProviderCards(c *web.Ctx, ctx context.Context, v *aidto.SessionListPageResp) error {
+func (h *Handle) attachProviderCards(c *web.Ctx, ctx context.Context, v *aidto.SessionListPageResp) error {
 	v.Presets = toPresetOptions(aiservice.BuiltinPresets())
 	v.BuiltinKeys = aiservice.BuiltinProviderKeys()
 	v.ProtocolOptions = aienums.ProtocolOptions
@@ -403,7 +393,7 @@ func (h *SessionPageHandle) attachProviderCards(c *web.Ctx, ctx context.Context,
 	return h.attachProviders(c, ctx, v, true)
 }
 
-func (h *SessionPageHandle) attachProviders(c *web.Ctx, ctx context.Context, v *aidto.SessionListPageResp, withCards bool) error {
+func (h *Handle) attachProviders(c *web.Ctx, ctx context.Context, v *aidto.SessionListPageResp, withCards bool) error {
 	v.Providers = []aidto.Provider{}
 	if h.providers == nil {
 		return nil
@@ -428,7 +418,7 @@ func (h *SessionPageHandle) attachProviders(c *web.Ctx, ctx context.Context, v *
 }
 
 // attachSessionDetail 按查询串里的 id 装配会话详情区块；没有 id 就跳过。
-func (h *SessionPageHandle) attachSessionDetail(c *web.Ctx, ctx context.Context,
+func (h *Handle) attachSessionDetail(c *web.Ctx, ctx context.Context,
 	v *aidto.SessionListPageResp, detailID *int64, ownerID int64) error {
 	if detailID == nil {
 		return nil
@@ -438,14 +428,14 @@ func (h *SessionPageHandle) attachSessionDetail(c *web.Ctx, ctx context.Context,
 		return aienums.Err(aienums.ErrInvalidParam)
 	}
 
-	detail, err := h.svc.GetSession(ctx, id, ownerID)
+	detail, err := h.sessionPort.GetSession(ctx, id, ownerID)
 	if err != nil {
 		return err
 	}
 	v.Detail = detail
 	v.DetailID = id
 
-	events, _, err := h.svc.ListEvents(ctx, id, 1, sessionDetailEventSize, ownerID)
+	events, _, err := h.sessionPort.ListEvents(ctx, id, 1, sessionDetailEventSize, ownerID)
 	if err != nil {
 		return err
 	}

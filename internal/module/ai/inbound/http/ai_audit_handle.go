@@ -5,7 +5,6 @@ import (
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
-	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
 	r "go_wp/pkg/response"
@@ -17,29 +16,22 @@ import (
 const AuditPageTemplate = "admin/ai/audit"
 
 // AuditPageHandle 渲染工具调用审计页（/admin/ai/audit）。
-type AuditPageHandle struct{ svc *aiservice.SessionService }
-
-// NewAuditPageHandle 构造审计页句柄。
-func NewAuditPageHandle(svc *aiservice.SessionService) *AuditPageHandle {
-	return &AuditPageHandle{svc: svc}
-}
-
 // Page 渲染全站工具调用审计页。
-func (h *AuditPageHandle) Page(c *web.Ctx) {
-	h.render(c, 0, "/admin/ai/audit", false)
+func (h *Handle) AuditPage(c *web.Ctx) {
+	h.renderAudit(c, 0, "/admin/ai/audit", false)
 }
 
 // MyPage 渲染当前登录人的工具调用流水。
-func (h *AuditPageHandle) MyPage(c *web.Ctx) {
+func (h *Handle) MyAuditPage(c *web.Ctx) {
 	uid := userID(c)
 	if uid <= 0 {
 		auditPageFail(c, aienums.Err(aienums.ErrUserRequired))
 		return
 	}
-	h.render(c, uid, "/admin/my/ai-audit", true)
+	h.renderAudit(c, uid, "/admin/my/ai-audit", true)
 }
 
-func (h *AuditPageHandle) render(c *web.Ctx, ownerID int64, basePath string, mineOnly bool) {
+func (h *Handle) renderAudit(c *web.Ctx, ownerID int64, basePath string, mineOnly bool) {
 	req, err := binding.ParseQuery[aidto.ToolCallListReq](c)
 	if err != nil {
 		auditPageFail(c, aienums.Err(aienums.ErrInvalidParam))
@@ -54,11 +46,11 @@ func (h *AuditPageHandle) render(c *web.Ctx, ownerID int64, basePath string, min
 }
 
 // auditViewOf 把一次查询装配成模板契约：业务行 + 分页事实 + 请求事实。
-func (h *AuditPageHandle) auditViewOf(c *web.Ctx, req *aidto.ToolCallListReq,
+func (h *Handle) auditViewOf(c *web.Ctx, req *aidto.ToolCallListReq,
 	ownerID int64, basePath string, mineOnly bool) (*aidto.ToolCallAuditView, error) {
 	// 页面与 JSON 出口共用同一份筛选转换。
 	filter := toolCallQueryOf(req)
-	rows, total, page, size, err := h.svc.ToolCallsOf(c.Request().Context(), ownerID, filter, req.Page, req.Size)
+	rows, total, page, size, err := h.sessions.ToolCallsOf(c.Request().Context(), ownerID, filter, req.Page, req.Size)
 	if err != nil {
 		return nil, err
 	}

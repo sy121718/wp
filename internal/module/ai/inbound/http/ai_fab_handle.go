@@ -30,7 +30,7 @@ const fabContextQueryLimit = 300
 const aiProviderEnabled = 1
 
 // defaultModel 选出第一个可用供应商及其首个模型，供悬浮提问直接发问。
-func (h *SessionPageHandle) defaultModel(ctx context.Context) (providerKey, model string, ok bool) {
+func (h *Handle) defaultModel(ctx context.Context) (providerKey, model string, ok bool) {
 	if h.providers == nil {
 		return "", "", false
 	}
@@ -83,7 +83,7 @@ func composeFabInput(form *aidto.FabAskFormReq, input string) string {
 }
 
 // FabAskStream 是悬浮提问的 SSE 出口：逐轮推送文本，结束时给回答与提示。
-func (h *SessionPageHandle) FabAskStream(c *web.Ctx) {
+func (h *Handle) FabAskStream(c *web.Ctx) {
 	providerKey, model, ok := h.defaultModel(c.Request().Context())
 	if !ok {
 		writeFabStreamError(c, fabMsgText(c, aienums.MsgFabNoModel))
@@ -130,8 +130,8 @@ type fabAsk struct {
 }
 
 // streamFabAnswer 建立 SSE 响应并转发流式事件，最后补一条 done 提示。
-func (h *SessionPageHandle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey, model string, flush func(aidto.FabStreamChunk)) {
-	res, err := h.svc.SendMessageStream(c.Request().Context(), aidto.SendMessageReq{
+func (h *Handle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey, model string, flush func(aidto.FabStreamChunk)) {
+	res, err := h.sessions.SendMessageStream(c.Request().Context(), aidto.SendMessageReq{
 		SessionKey:  fabSessionKeyOf(int64(builtin.CurrentUserID(c))),
 		ProviderKey: providerKey,
 		Model:       model,
@@ -193,9 +193,9 @@ func fabDoneNote(c *web.Ctx, res *aidto.SendMessageResult, truncated bool) strin
 }
 
 // FabHistory 返回当前登录人的最近对话。
-func (h *SessionPageHandle) FabHistory(c *web.Ctx) {
+func (h *Handle) FabHistory(c *web.Ctx) {
 	uid := int64(builtin.CurrentUserID(c))
-	turns, err := h.svc.RecentDialogue(c.Request().Context(), fabSessionKeyOf(uid), 0, uid)
+	turns, err := h.sessions.RecentDialogue(c.Request().Context(), fabSessionKeyOf(uid), 0, uid)
 	if err != nil {
 		aiErrExit(c, err)
 		return

@@ -33,7 +33,7 @@ func newLegacyProvidersEngine(t *testing.T) *web.Router {
 	t.Helper()
 	svc, db := newAIProviderService(t)
 	sess := aiservice.NewSessionService(db, nil, nil, nil, nil, nil)
-	sessionPage := aihttp.NewSessionPageHandle(sess, svc)
+	sessionPage := aihttp.NewHandle(svc, aihttp.AIPageDeps{Sessions: sess, SessionPort: sess, Providers: svc})
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))

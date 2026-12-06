@@ -5,7 +5,9 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/mcp"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -18,10 +20,41 @@ const (
 )
 
 // Handle 是 AI 供应商与模型目录的控制器：读写入口共用同一份服务契约。
-type Handle struct{ svc aicontract.AIService }
+type Handle struct {
+	svc aicontract.AIService
 
-// NewHandle 构造供应商控制器。
-func NewHandle(svc aicontract.AIService) *Handle { return &Handle{svc: svc} }
+	// 会话页、审计页与 MCP 页用的具体服务与目录端口。
+	sessions    *aiservice.SessionService
+	sessionPort sessionServicePort
+	providers   providerLister
+	tokens      *aiservice.AccessTokenService
+	registry    *mcp.Registry
+	config      sysconfigcontract.Service
+	dir         aicontract.PermDirectory
+}
+
+// AIPageDeps 是 AI 后台页面所需的端口；只在装配页面路由时传。
+type AIPageDeps struct {
+	Sessions    *aiservice.SessionService
+	SessionPort sessionServicePort
+	Providers   providerLister
+	Tokens      *aiservice.AccessTokenService
+	Registry    *mcp.Registry
+	Config      sysconfigcontract.Service
+	PermDir     aicontract.PermDirectory
+}
+
+// NewHandle 构造 AI 控制器。
+func NewHandle(svc aicontract.AIService, pages ...AIPageDeps) *Handle {
+	// svc 为 nil 时页面读口仍可用：会话页只依赖 sessionPort/providers。
+	h := &Handle{svc: svc}
+	if len(pages) > 0 {
+		d := pages[0]
+		h.sessions, h.sessionPort, h.providers = d.Sessions, d.SessionPort, d.Providers
+		h.tokens, h.registry, h.config, h.dir = d.Tokens, d.Registry, d.Config, d.PermDir
+	}
+	return h
+}
 
 // ListProviders 返回供应商列表。
 func (h *Handle) ListProviders(c *web.Ctx) {
