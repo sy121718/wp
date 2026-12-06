@@ -12,8 +12,15 @@ import (
 // applyNodeBindings 在编译期将节点级统一动态绑定（node.Bindings）解析并注入到克隆节点的 props 副本。
 // 原始文档保持不变；若某绑定勾选了 HideWhenEmpty 且解析结果为空，则将副本节点 Hidden 置为 true。
 func applyNodeBindings(node *core.Node, ctx *core.RenderContext) (*core.Node, []core.VariantBinding, error) {
+	frozen, variants, _, err := applyNodeBindingsWithFrozen(node, ctx)
+	return frozen, variants, err
+}
+
+// applyNodeBindingsWithFrozen 与 applyNodeBindings 同源，额外回报真正固化进 props 的键，
+// 供「跟随模板 → 独立文档」的固化按需剥离绑定：没写进 props 的绑定不该被丢掉。
+func applyNodeBindingsWithFrozen(node *core.Node, ctx *core.RenderContext) (*core.Node, []core.VariantBinding, []string, error) {
 	if node == nil || len(node.Bindings) == 0 {
-		return node, nil, nil
+		return node, nil, nil, nil
 	}
 	keys := make([]string, 0, len(node.Bindings))
 	for k := range node.Bindings {
@@ -24,12 +31,13 @@ func applyNodeBindings(node *core.Node, ctx *core.RenderContext) (*core.Node, []
 	propsMap := map[string]any{}
 	if len(node.Props) > 0 {
 		if err := json.Unmarshal(node.Props, &propsMap); err != nil {
-			return nil, nil, fmt.Errorf("节点 %s props 解析失败: %w", node.ID, err)
+			return nil, nil, nil, fmt.Errorf("节点 %s props 解析失败: %w", node.ID, err)
 		}
 	}
 
 	copied := *node
 	changed := false
+	frozenKeys := make([]string, 0, len(keys))
 	// variant 联动标记：绑定具体商品实体的价格/划线价/SKU/主图时，渲染出的元素带上 data-sky-variant-*，
 	// 访客端收到 sky:variant-change 后原地替换。
 	var variants []core.VariantBinding
@@ -47,7 +55,7 @@ func applyNodeBindings(node *core.Node, ctx *core.RenderContext) (*core.Node, []
 		entityID := strings.TrimSpace(b.EntityID)
 		if entityID != "" {
 			if ctx == nil {
-				return nil, nil, fmt.Errorf("%w，无法解析绑定 %q", core.ErrContentResolverRequired, field)
+				return nil, nil, nil, fmt.Errorf("%w，无法解析绑定 %q", core.ErrContentResolverRequired, field)
 			}
 			val, err = ctx.ResolveEntityField(b.EntityType, entityID, field)
 			if err == nil {
@@ -56,12 +64,12 @@ func applyNodeBindings(node *core.Node, ctx *core.RenderContext) (*core.Node, []
 			}
 		} else {
 			if ctx == nil || ctx.Content == nil {
-				return nil, nil, fmt.Errorf("%w，无法解析绑定 %q", core.ErrContentResolverRequired, field)
+				return nil, nil, nil, fmt.Errorf("%w，无法解析绑定 %q", core.ErrContentResolverRequired, field)
 			}
 			val, err = ctx.Content.ResolveString(field)
 		}
 		if err != nil {
-			return nil, nil, fmt.Errorf("节点 %s 解析字段 %q 失败: %w", node.ID, field, err)
+			return nil, nil, nil, fmt.Errorf("节点 %s 解析字段 %q 失败: %w", node.ID, field, err)
 		}
 		if entityID != "" {
 			// 绑定字段可写成 "priceRange" 或 "product.priceRange"，映射只看末段。
@@ -76,29 +84,35 @@ func applyNodeBindings(node *core.Node, ctx *core.RenderContext) (*core.Node, []
 
 		if strings.TrimSpace(val) == "" {
 			if b.HideWhenEmpty {
+				// 空值 + 隐藏：渲染期靠绑定再判一次，所以固化不剥离这条绑定，
+				// 否则固化后的文档在下次编译时会被判成「未配置内容」。
 				copied.Hidden = true
 				continue
 			}
 			if b.Fallback == "" {
+				// 值为空又没有兜底：这一条既不写 props 也不改可见性，
+				// 绑定留着，固化时也就不该把它剥掉。
 				continue
 			}
 			setBoundPropValue(propsMap, node.Type, propKey, b.Fallback)
 			changed = true
+			frozenKeys = append(frozenKeys, propKey)
 			continue
 		}
 
 		setBoundPropValue(propsMap, node.Type, propKey, b.Before+val+b.After)
 		changed = true
+		frozenKeys = append(frozenKeys, propKey)
 	}
 
 	if changed {
 		raw, err := json.Marshal(propsMap)
 		if err != nil {
-			return nil, nil, fmt.Errorf("节点 %s 注入动态属性失败: %w", node.ID, err)
+			return nil, nil, nil, fmt.Errorf("节点 %s 注入动态属性失败: %w", node.ID, err)
 		}
 		copied.Props = raw
 	}
-	return &copied, variants, nil
+	return &copied, variants, frozenKeys, nil
 }
 
 func setBoundPropValue(props map[string]any, nodeType, path, value string) {

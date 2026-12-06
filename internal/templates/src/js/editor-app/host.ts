@@ -484,6 +484,9 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
           )
         ) {
           body["confirmDetach"] = true;
+          // 转独立文档时固化当前绑定值：之后改写文案不会回读商品/文章字段，
+          // 也不会因为字段变空把节点整块隐藏（T63-D 的 FreezeNodeBindings）。
+          body["freezeBindings"] = true;
           return request(url, body);
         }
         throw error;

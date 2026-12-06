@@ -15,9 +15,9 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
-	"go_wp/pkg/web/readyz"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/readyz"
 )
 
 // RegisterPresentationBacklog 把实例的待收敛回执观测交给 /readyz；没有实现就留告警。

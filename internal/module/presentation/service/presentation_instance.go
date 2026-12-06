@@ -20,6 +20,7 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
@@ -431,9 +432,20 @@ func (s *Service) SaveOverrideDocument(ctx context.Context, req *presentationdto
 		return nil, presentationenums.Err(presentationenums.ErrDetachConfirmRequired)
 	}
 
+	document := req.Document
+	if req.FreezeBindings {
+		// 固化转独立文档：绑定的真实值写进 props，节点绑定按「是否真写进去」逐条剥离。
+		frozen, ferr := s.freezeDocumentBindings(ctx, inst, document)
+		if ferr != nil {
+			logger.Scene("presentation").With("instance", inst.ID).Error(ferr, "独立文档固化失败")
+			return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+		}
+		document = frozen
+	}
+
 	mode := &instanceModePending{
 		renderMode: presentationmodel.RenderModeDocument,
-		document:   json.RawMessage(req.Document),
+		document:   json.RawMessage(document),
 	}
 
 	if _, err = s.publishAllLangs(ctx, inst, publishIntent{
@@ -443,7 +455,7 @@ func (s *Service) SaveOverrideDocument(ctx context.Context, req *presentationdto
 				return nil, rerr
 			}
 			pending := *fresh
-			pending.OverrideDocument = json.RawMessage(req.Document)
+			pending.OverrideDocument = json.RawMessage(document)
 			pending.RenderMode = presentationmodel.RenderModeDocument
 			return instanceDocumentFor(&pending, bound), nil
 		},
@@ -745,6 +757,24 @@ func (s *Service) ListBlockSourceRefs(ctx context.Context, blockID string) (out 
 type instanceModePending struct {
 	renderMode string
 	document   json.RawMessage
+}
+
+// freezeDocumentBindings 用与渲染同一条解析链，把文档里的节点绑定固化成静态 props。
+// 语言取工程默认语言：固化出的是一份确定内容，不应随请求语言漂移。
+func (s *Service) freezeDocumentBindings(ctx context.Context, inst *presentationmodel.InstanceEntity, doc []byte) ([]byte, error) {
+	lang := projectcontract.DefaultLocale(ctx, s.project, inst.ProjectID)
+	buildCtx := core.WithBuildProjectID(core.WithBuildLang(ctx, lang), inst.ProjectID)
+	resolver, err := s.registry.ResolverFor(buildCtx, inst.EntityType, inst.EntityID)
+	if err != nil {
+		return nil, err
+	}
+	return builder.FreezeNodeBindings(doc, &core.RenderContext{
+		Context:   buildCtx,
+		Content:   resolver,
+		Entities:  s.registry,
+		ProjectID: inst.ProjectID,
+		Lang:      lang,
+	})
 }
 
 func instanceDocumentFor(inst *presentationmodel.InstanceEntity,

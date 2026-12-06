@@ -6,8 +6,8 @@ import (
 	"time"
 
 	presentationmodel "go_wp/internal/module/presentation/model"
-	"go_wp/pkg/web/actor"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/web/actor"
 )
 
 const publishAttemptMaxErrorLen = 2000
