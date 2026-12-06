@@ -327,6 +327,8 @@ func buildHTTPServer(serverCfg config.ServerConfig, handler http.Handler, baseCt
 		Handler:           handler,
 		ReadHeaderTimeout: serverCfg.ReadHeaderTimeout,
 		IdleTimeout:       serverCfg.IdleTimeout,
+		// 显式收紧请求头上限（256KB），防止超大请求头耗尽连接内存。
+		MaxHeaderBytes: 256 << 10,
 	}
 	if baseCtx != nil {
 		srv.BaseContext = func(net.Listener) context.Context { return baseCtx }

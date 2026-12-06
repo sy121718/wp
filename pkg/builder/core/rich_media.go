@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"net/url"
 	"reflect"
+	"strconv"
 	"strings"
+	"sync"
 
 	"go_wp/pkg/richtext"
 	"go_wp/pkg/storage/upload"
@@ -76,20 +78,102 @@ func NormalizeRichMediaURLs(src string) (string, error) {
 	}
 }
 
+type richFieldStep struct {
+	index    int
+	name     string
+	richtext bool
+}
+
+type richTypePlan struct {
+	hasWork   bool
+	modeIndex int // -1 表示结构体无 Mode string 字段
+	steps     []richFieldStep
+}
+
+var richPlanCache sync.Map // map[reflect.Type]*richTypePlan
+
+func richPlanOf(t reflect.Type) *richTypePlan {
+	if raw, ok := richPlanCache.Load(t); ok {
+		return raw.(*richTypePlan)
+	}
+	plan := buildRichPlan(t, map[reflect.Type]bool{})
+	actual, _ := richPlanCache.LoadOrStore(t, plan)
+	return actual.(*richTypePlan)
+}
+
+func buildRichPlan(t reflect.Type, visiting map[reflect.Type]bool) *richTypePlan {
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if t.Kind() == reflect.Slice || t.Kind() == reflect.Array {
+		elem := t.Elem()
+		if visiting[elem] {
+			return &richTypePlan{hasWork: true, modeIndex: -1}
+		}
+		sub := buildRichPlan(elem, visiting)
+		return &richTypePlan{hasWork: sub.hasWork, modeIndex: -1}
+	}
+	if t.Kind() != reflect.Struct {
+		return &richTypePlan{modeIndex: -1}
+	}
+	if visiting[t] {
+		return &richTypePlan{hasWork: true, modeIndex: -1}
+	}
+	visiting[t] = true
+	defer delete(visiting, t)
+
+	modeIdx := -1
+	var steps []richFieldStep
+	for i := 0; i < t.NumField(); i++ {
+		spec := t.Field(i)
+		if spec.Name == "Mode" && spec.Type.Kind() == reflect.String {
+			modeIdx = i
+		}
+		if !spec.IsExported() {
+			continue
+		}
+		name, _, _ := strings.Cut(spec.Tag.Get("json"), ",")
+		if name == "-" {
+			continue
+		}
+		if name == "" {
+			name = spec.Name
+		}
+		ctKind, _, _ := strings.Cut(spec.Tag.Get("ct"), ",")
+		if ctKind == "richtext" && spec.Type.Kind() == reflect.String {
+			steps = append(steps, richFieldStep{index: i, name: name, richtext: true})
+		} else if sub := buildRichPlan(spec.Type, visiting); sub.hasWork {
+			steps = append(steps, richFieldStep{index: i, name: name, richtext: false})
+		}
+	}
+	return &richTypePlan{hasWork: len(steps) > 0, modeIndex: modeIdx, steps: steps}
+}
+
 func NormalizeRichMediaProps(props any) error {
-	return normalizeRichMediaValue(reflect.ValueOf(props), "")
+	if props == nil {
+		return nil
+	}
+	v := reflect.ValueOf(props)
+	if !v.IsValid() || !richPlanOf(v.Type()).hasWork {
+		return nil
+	}
+	return normalizeRichMediaValue(v, "")
 }
 
 func normalizeRichMediaValue(v reflect.Value, parent string) error {
-	if v.Kind() == reflect.Pointer {
+	for v.Kind() == reflect.Pointer {
 		if v.IsNil() {
 			return nil
 		}
-		return normalizeRichMediaValue(v.Elem(), parent)
+		v = v.Elem()
 	}
 	if v.Kind() == reflect.Array || v.Kind() == reflect.Slice {
-		for i := 0; i < v.Len(); i++ {
-			if err := normalizeRichMediaValue(v.Index(i), fmt.Sprintf("%s[%d]", parent, i)); err != nil {
+		n := v.Len()
+		if n == 0 || !richPlanOf(v.Type().Elem()).hasWork {
+			return nil
+		}
+		for i := 0; i < n; i++ {
+			if err := normalizeRichMediaValue(v.Index(i), parent+"["+strconv.Itoa(i)+"]"); err != nil {
 				return err
 			}
 		}
@@ -98,35 +182,27 @@ func normalizeRichMediaValue(v reflect.Value, parent string) error {
 	if v.Kind() != reflect.Struct {
 		return nil
 	}
+	plan := richPlanOf(v.Type())
+	if !plan.hasWork {
+		return nil
+	}
 
-	plain := v.FieldByName("Mode")
-	isPlain := plain.IsValid() && plain.Kind() == reflect.String && plain.String() == "plaintext"
-	for i := 0; i < v.NumField(); i++ {
-		field, spec := v.Field(i), v.Type().Field(i)
+	isPlain := plan.modeIndex >= 0 && v.Field(plan.modeIndex).String() == "plaintext"
+	for _, step := range plan.steps {
+		field := v.Field(step.index)
 		if !field.CanSet() {
 			continue
 		}
-		name := strings.Split(spec.Tag.Get("json"), ",")[0]
-		if name == "-" {
-			continue
-		}
-		if name == "" {
-			name = spec.Name
-		}
-		path := name
-		if parent != "" {
-			path = parent + "." + name
-		}
-		if strings.Split(spec.Tag.Get("ct"), ",")[0] == "richtext" && field.Kind() == reflect.String {
+		if step.richtext {
 			if isPlain {
 				continue
 			}
 			normalized, err := NormalizeRichMediaURLs(field.String())
 			if err != nil {
-				return fmt.Errorf("富文本字段 %s: %w", path, err)
+				return fmt.Errorf("富文本字段 %s: %w", joinFieldPath(parent, step.name), err)
 			}
 			field.SetString(normalized)
-		} else if err := normalizeRichMediaValue(field, path); err != nil {
+		} else if err := normalizeRichMediaValue(field, joinFieldPath(parent, step.name)); err != nil {
 			return err
 		}
 	}
