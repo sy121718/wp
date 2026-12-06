@@ -36,9 +36,17 @@ type dictReader interface {
 }
 
 type AdminHandle struct {
-	svc  sysconfigcontract.Service
-	dict dictReader
-	diag sysconfigcontract.DiagnosticsReader
+	svc          sysconfigcontract.Service
+	dict         dictReader
+	diag         sysconfigcontract.DiagnosticsReader
+	captureTrace func(reason string) (string, error)
+}
+
+// SetTraceCapture 注入受冷却保护的黑匣子抓拍函数（仅由装配层对超管开放触发）。
+func (h *AdminHandle) SetTraceCapture(fn func(reason string) (string, error)) {
+	if h != nil {
+		h.captureTrace = fn
+	}
 }
 
 // NewAdminHandle 接配置服务；诊断读口由组合根接线，未接线时诊断页显示 not_enabled。

@@ -69,13 +69,24 @@ func (a *assembly) startBackgroundTasks() {
 	a.backgroundStop = lifecycle.StartBackground(a.bgCtx, a.tasks...)
 }
 
+// RuntimeOptions 传递运行期基础设施状态读口与受控动作（如黑匣子与调度器）。
+type RuntimeOptions struct {
+	FlightRecorder func() (lifecycle.FlightRecorderStatus, bool)
+	CaptureTrace   func(reason string) (string, error)
+}
+
 // BuildAssembly 显式完成全模块路由与契约装配并返回错误，但暂不启动后台循环；
 // 主程序应在 net.Listen 成功拿到端口后再调用 StartBackground()。
 func BuildAssembly(ctx context.Context, router *web.Router, ready func() error) (*Assembly, error) {
+	return BuildAssemblyWithOptions(ctx, router, ready, RuntimeOptions{})
+}
+
+// BuildAssemblyWithOptions 与 BuildAssembly 相同，额外接入主进程显式构造的运行期基础设施读口。
+func BuildAssemblyWithOptions(ctx context.Context, router *web.Router, ready func() error, opts RuntimeOptions) (*Assembly, error) {
 	if router == nil {
 		return nil, errors.New("routers: router 不能为空")
 	}
-	a := newAssembly(ctx, router)
+	a := newAssemblyWithOptions(ctx, router, opts)
 	if err := runAssembly(a, ready, false); err != nil {
 		return a.handle(), err
 	}

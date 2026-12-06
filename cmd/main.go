@@ -10,6 +10,7 @@ import (
 	"go_wp/internal/routers"
 	"go_wp/pkg/database"
 	pkgpartition "go_wp/pkg/database/partition"
+	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/task"
@@ -89,20 +90,24 @@ func run(configPath string, migrateOnly bool) error {
 		},
 	})
 
-	router, assembly, err := buildHTTPRouter(bgCtx, inflight, config.ValidateReady)
+	fr, stopFR := startFlightRecorder()
+
+	router, assembly, err := buildHTTPRouterWithOptions(bgCtx, inflight, config.ValidateReady, fr)
 	if err != nil {
+		stopFR()
 		stopBackground()
 		closeErr := config.CloseComponents()
 		return errors.Join(err, closeErr)
 	}
 
 	shutdown := &shutdownChain{
-		stopBackground: stopBackground,
-		waitTasks:      assembly.Stop,
-		cancelRequests: func() { cancelRequests(errServerShutdown) },
-		inflight:       inflight.Count,
-		waitInflight:   inflight.Wait,
-		waitAfterHTTP:  bgRunner.Wait,
+		stopBackground:     stopBackground,
+		waitTasks:          assembly.Stop,
+		cancelRequests:     func() { cancelRequests(errServerShutdown) },
+		inflight:           inflight.Count,
+		waitInflight:       inflight.Wait,
+		waitAfterHTTP:      bgRunner.Wait,
+		stopFlightRecorder: stopFR,
 	}
 	defer shutdown.run()
 
@@ -167,7 +172,8 @@ type shutdownChain struct {
 	// 库先关掉就会在半空中拿到「连接已关闭」。零值（nil）时跳过，保持既有停机链不变。
 	waitAfterHTTP func(context.Context) error
 
-	closeComponents func()
+	stopFlightRecorder func()
+	closeComponents    func()
 
 	httpTimeout  time.Duration
 	drainTimeout time.Duration
@@ -236,6 +242,9 @@ func (s *shutdownChain) run() {
 				logger.Scene("task").Error(err, "后台轻异步任务未在超时内排空，放弃等待并继续关闭组件")
 			}
 			afterCancel()
+		}
+		if s.stopFlightRecorder != nil {
+			s.stopFlightRecorder()
 		}
 		closeComponents := s.closeComponents
 		if closeComponents == nil {
@@ -356,11 +365,32 @@ func buildHTTPRouter(
 	inflight *inflightTracker,
 	ready func() error,
 ) (*web.Router, *routers.Assembly, error) {
+	return buildHTTPRouterWithOptions(bgCtx, inflight, ready, nil)
+}
+
+func buildHTTPRouterWithOptions(
+	bgCtx context.Context,
+	inflight *inflightTracker,
+	ready func() error,
+	fr *lifecycle.FlightRecorder,
+) (*web.Router, *routers.Assembly, error) {
 	router := web.New(nil)
 	// 在途追踪必须是**最外层**中间件，且要在任何路由注册之前挂：
 	// 路由注册时固定处理器链，注册后再 Use 不会进入已有链路。
 	if inflight != nil {
 		router.Use(inflight.Middleware())
+	}
+	var opts routers.RuntimeOptions
+	if fr != nil {
+		threshold := 2 * time.Second
+		if snap, serr := config.Current(); serr == nil && snap != nil && snap.Diagnostics.SlowRequestThreshold > 0 {
+			threshold = snap.Diagnostics.SlowRequestThreshold
+		}
+		router.Use(slowRequestFlightRecorderMiddleware(fr, threshold))
+		opts.FlightRecorder = func() (lifecycle.FlightRecorderStatus, bool) {
+			return fr.Status(), true
+		}
+		opts.CaptureTrace = fr.Capture
 	}
 	// 代理信任是显式配置：非开发模式只取直连 RemoteAddr，
 	// 开发模式才允许用 X-Forwarded-For（该头可伪造，仅本地调试）。
@@ -368,11 +398,52 @@ func buildHTTPRouter(
 
 	middleware.Setup(router)
 
-	assembly, err := routers.BuildAssembly(bgCtx, router, ready)
+	assembly, err := routers.BuildAssemblyWithOptions(bgCtx, router, ready, opts)
 	if err != nil {
 		return nil, nil, err
 	}
 	return router, assembly, nil
+}
+
+func startFlightRecorder() (*lifecycle.FlightRecorder, func()) {
+	snap, err := config.Current()
+	if err != nil || snap == nil || !snap.Diagnostics.FlightRecorderEnabled {
+		return nil, func() {}
+	}
+	fr, err := lifecycle.NewFlightRecorder(lifecycle.FlightRecorderOptions{
+		Dir:      snap.Diagnostics.FlightRecorderDir,
+		Cooldown: snap.Diagnostics.FlightRecorderCooldown,
+		MaxFiles: snap.Diagnostics.FlightRecorderMaxFiles,
+	})
+	if err != nil {
+		logger.Scene("init").With("err", err).Warn("FlightRecorder 构造失败，黑匣子追踪未开启")
+		return nil, func() {}
+	}
+	if err := fr.Start(); err != nil {
+		logger.Scene("init").With("err", err).Warn("FlightRecorder 启动失败，黑匣子追踪未开启")
+		return nil, func() {}
+	}
+	logger.Scene("init").With("dir", snap.Diagnostics.FlightRecorderDir).Info("FlightRecorder 黑匣子已开启")
+	return fr, fr.Stop
+}
+
+func slowRequestFlightRecorderMiddleware(fr *lifecycle.FlightRecorder, threshold time.Duration) web.Middleware {
+	if fr == nil || threshold <= 0 {
+		return func(c *web.Ctx) { c.Next() }
+	}
+	return func(c *web.Ctx) {
+		start := time.Now()
+		c.Next()
+		if time.Since(start) >= threshold {
+			go func() {
+				if path, err := fr.Capture("slow-http"); err != nil && !errors.Is(err, lifecycle.ErrFlightRecorderCooldown) && !errors.Is(err, lifecycle.ErrFlightRecorderDisabled) {
+					logger.Scene("diagnostics").With("err", err).Warn("慢请求黑匣子抓拍失败")
+				} else if path != "" {
+					logger.Scene("diagnostics").With("trace", path).Warn("慢请求触发 FlightRecorder 黑匣子抓拍")
+				}
+			}()
+		}
+	}
 }
 
 func listenAddr(cfg config.ServerConfig) string {

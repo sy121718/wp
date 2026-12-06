@@ -27,6 +27,7 @@ type assembly struct {
 	backlog        *readyz.Registry
 	fanout         *publish.Fanout
 	tasks          []lifecycle.BackgroundTask
+	runtimeOpts    RuntimeOptions
 }
 
 func runAssembly(a *assembly, ready func() error, startTasks bool) error {
@@ -55,6 +56,10 @@ var ErrPlatformNotReady = errors.New("数据库或平台底座未就绪，业务
 
 // newAssembly 建立一次装配实例：登记索引、工具注册表与后台停止表都归它持有。
 func newAssembly(ctx context.Context, router *web.Router) *assembly {
+	return newAssemblyWithOptions(ctx, router, RuntimeOptions{})
+}
+
+func newAssemblyWithOptions(ctx context.Context, router *web.Router, opts RuntimeOptions) *assembly {
 	if router == nil {
 		return nil
 	}
@@ -66,12 +71,13 @@ func newAssembly(ctx context.Context, router *web.Router) *assembly {
 	// 因此测试里的 Reset 不会清掉正在服务实例的索引。
 	bgCtx, bgCancel := context.WithCancel(ctx)
 	return &assembly{
-		router:   router,
-		toolReg:  mcp.NewRegistry(),
-		bgCtx:    bgCtx,
-		bgCancel: bgCancel,
-		backlog:  readyz.NewRegistry(),
-		fanout:   publish.NewFanout(),
+		router:      router,
+		toolReg:     mcp.NewRegistry(),
+		bgCtx:       bgCtx,
+		bgCancel:    bgCancel,
+		backlog:     readyz.NewRegistry(),
+		fanout:      publish.NewFanout(),
+		runtimeOpts: opts,
 	}
 }
 

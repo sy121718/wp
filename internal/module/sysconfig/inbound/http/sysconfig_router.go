@@ -1,6 +1,8 @@
 package sysconfighttp
 
 import (
+	"net/http"
+
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/i18n"
@@ -18,9 +20,10 @@ func RegisterI18nValueLoader(svc *sysconfigservice.Service) {
 
 // SysConfigDeps 是 sysconfig 模块构造与挂载所需的依赖。
 type SysConfigDeps struct {
-	Platform    *platform.Platform
-	OnChanged   func()
-	Diagnostics sysconfigcontract.DiagnosticsReader
+	Platform     *platform.Platform
+	OnChanged    func()
+	Diagnostics  sysconfigcontract.DiagnosticsReader
+	CaptureTrace func(reason string) (string, error)
 }
 
 // SysConfigModule 是 sysconfig 模块的装配结果。
@@ -29,15 +32,17 @@ type SysConfigModule struct {
 
 	platform *platform.Platform
 
-	diagnostics sysconfigcontract.DiagnosticsReader
+	diagnostics  sysconfigcontract.DiagnosticsReader
+	captureTrace func(reason string) (string, error)
 }
 
 // NewSysConfigModule 构造 sysconfig 服务。
 func NewSysConfigModule(d SysConfigDeps) *SysConfigModule {
 	return &SysConfigModule{
-		Service:     sysconfigservice.NewService(d.Platform.DB, d.OnChanged),
-		platform:    d.Platform,
-		diagnostics: d.Diagnostics,
+		Service:      sysconfigservice.NewService(d.Platform.DB, d.OnChanged),
+		platform:     d.Platform,
+		diagnostics:  d.Diagnostics,
+		captureTrace: d.CaptureTrace,
 	}
 }
 
@@ -49,6 +54,7 @@ func (m *SysConfigModule) Setup() {
 	p := m.platform
 	RegisterI18nValueLoader(m.Service)
 	h := NewAdminHandle(m.Service, m.diagnostics)
+	h.SetTraceCapture(m.captureTrace)
 
 	if p.API != nil {
 		group := p.API.Group("/sysconfig")
@@ -59,6 +65,7 @@ func (m *SysConfigModule) Setup() {
 	if p.AdminPages != nil {
 		p.AdminPages.GET("/system", mw.PageAuthz("/api/sysconfig/get"), h.SystemPage).Name("admin.sysconfig.system")
 		p.AdminPages.GET("/system/diagnostics", mw.PageAuthz("/admin/system/diagnostics"), h.DiagnosticsPage).Name("admin.sysconfig.systemDiagnostics")
+		p.AdminPages.JSON().POST("/system/diagnostics/capture", mw.PageAuthzAs("/admin/system/diagnostics", http.MethodGet), h.DiagnosticsCapture).Name("admin.sysconfig.systemDiagnosticsCapture")
 		// 组件陈列页是开发工具：release 模式不注册，生产环境不存在该入口。
 		if mw.DevMode() {
 			p.AdminPages.GET("/dev/ui-kit", mw.PageAuthz("/admin/dev/ui-kit"), h.UIKitPage).Name("admin.sysconfig.devUiKit")

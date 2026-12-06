@@ -2,18 +2,23 @@ package sysconfighttp_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
+	"go_wp/internal/module/sysconfig/outbound/runstat"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/internal/templates"
+	"go_wp/pkg/lifecycle"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 	"go_wp/public/test/support"
 )
 
@@ -91,5 +96,99 @@ func TestDiagnosticsPageWithoutReaderShowsEmptyState(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "暂无指标") {
 		t.Fatalf("未接线时应显示空态：\n%s", rec.Body.String())
+	}
+}
+
+func TestDiagnosticsFlightRecorderSectionAndCapture(t *testing.T) {
+	svc := newDiagnosticsService(t)
+	now := time.Date(2026, 12, 6, 15, 0, 0, 0, time.UTC)
+	diag := runstat.New(runstat.Deps{
+		FlightRecorder: func() (lifecycle.FlightRecorderStatus, bool) {
+			return lifecycle.FlightRecorderStatus{
+				Enabled:      true,
+				Dir:          "public/logs/traces",
+				SnapshotCnt:  2,
+				LastSnapshot: "trace-20261206T150000.000Z-slow-http.trace",
+				LastCapture:  now,
+			}, true
+		},
+	})
+
+	rec := serveDiagnostics(t, sysconfighttp.NewAdminHandle(svc, diag))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("状态码应为 200，实际 %d", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{"<h2>FlightRecorder</h2>", "public/logs/traces", "trace-20261206T150000.000Z-slow-http.trace"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("诊断页缺少 FlightRecorder 状态 %q：\n%s", want, body)
+		}
+	}
+
+	// 验证手动抓拍：非超管 403，超管 200 且仅返回文件名，冷却中 429。
+	actor.SetRoleCodesProvider(func(_ context.Context, uid string) ([]string, error) {
+		if uid == "1" {
+			return []string{"superadmin"}, nil
+		}
+		return []string{"editor"}, nil
+	})
+	t.Cleanup(func() { actor.SetRoleCodesProvider(nil) })
+
+	fr, err := lifecycle.NewFlightRecorder(lifecycle.FlightRecorderOptions{
+		Dir:      t.TempDir(),
+		Cooldown: time.Hour,
+		Now:      func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := fr.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer fr.Stop()
+
+	handle := sysconfighttp.NewAdminHandle(svc, diag)
+	handle.SetTraceCapture(fr.Capture)
+
+	engine := web.New(nil)
+	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	engine.JSON().POST("/admin/system/diagnostics/capture", handle.DiagnosticsCapture)
+
+	reqEditor := httptest.NewRequest(http.MethodPost, "/admin/system/diagnostics/capture", nil)
+	engine.ServeHTTP(httptest.NewRecorder(), reqEditor) // 未登录 userID=0 应拒绝
+	recEditor := httptest.NewRecorder()
+	engine.POST("/as-editor", func(c *web.Ctx) {
+		c.Set("user_id", int64(2))
+		handle.DiagnosticsCapture(c)
+	})
+	engine.ServeHTTP(recEditor, httptest.NewRequest(http.MethodPost, "/as-editor", nil))
+	if recEditor.Code != http.StatusForbidden {
+		t.Fatalf("非超管抓拍应返回 403，实际 %d", recEditor.Code)
+	}
+
+	engine.JSON().POST("/as-superadmin", func(c *web.Ctx) {
+		c.Set("user_id", int64(1))
+		handle.DiagnosticsCapture(c)
+	})
+	recOK := httptest.NewRecorder()
+	engine.ServeHTTP(recOK, httptest.NewRequest(http.MethodPost, "/as-superadmin", nil))
+	if recOK.Code != http.StatusOK {
+		t.Fatalf("超管首次抓拍应成功 200，实际 %d: %s", recOK.Code, recOK.Body.String())
+	}
+	var payload struct {
+		Data map[string]string `json:"data"`
+	}
+	if err := json.Unmarshal(recOK.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("解析响应失败: %v", err)
+	}
+	snap := payload.Data["snapshot"]
+	if !strings.HasPrefix(snap, "trace-") || strings.Contains(snap, "/") {
+		t.Fatalf("只应返回 trace 文件名而非路径，实际 %q", snap)
+	}
+
+	recCooldown := httptest.NewRecorder()
+	engine.ServeHTTP(recCooldown, httptest.NewRequest(http.MethodPost, "/as-superadmin", nil))
+	if recCooldown.Code != http.StatusTooManyRequests {
+		t.Fatalf("冷却期内重复抓拍应返回 429，实际 %d: %s", recCooldown.Code, recCooldown.Body.String())
 	}
 }

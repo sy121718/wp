@@ -15,6 +15,7 @@ import (
 
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	"go_wp/pkg/cache"
+	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/queue"
 )
 
@@ -27,6 +28,8 @@ type Deps struct {
 	// TemplateStats 读出页面渲染器的只读统计（由组合根从 pkg/view/jet 的
 	// PageRenderStats 适配而来）；nil 表示渲染层未接线。
 	TemplateStats func() TemplateRenderStats
+	// FlightRecorder 读出生产黑匣子的只读运行状态；nil 表示未接线。
+	FlightRecorder func() (lifecycle.FlightRecorderStatus, bool)
 }
 
 // TemplateRenderStats 是一次模板渲染统计的只读快照。
@@ -60,6 +63,7 @@ func (r *Reader) Snapshot(ctx context.Context) *sysconfigdto.DiagnosticsPageResp
 	resp.Sections = append(resp.Sections, r.queueSection(ctx))
 	resp.Sections = append(resp.Sections, r.taskSection())
 	resp.Sections = append(resp.Sections, r.templateSection())
+	resp.Sections = append(resp.Sections, r.flightRecorderSection())
 	return resp
 }
 
@@ -183,6 +187,36 @@ func (r *Reader) templateSection() sysconfigdto.DiagnosticsSection {
 			{Label: "渲染总次数", Value: strconv.FormatInt(stats.Total, 10)},
 			{Label: slowRenderLabel(stats.SlowThreshold), Value: strconv.FormatInt(stats.Slow, 10)},
 			{Label: "最近错误", Value: lastRenderErrorValue(stats)},
+		},
+	}
+}
+
+func (r *Reader) flightRecorderSection() sysconfigdto.DiagnosticsSection {
+	const title = "FlightRecorder"
+	if r.deps.FlightRecorder == nil {
+		return disabled(title)
+	}
+	st, ok := r.deps.FlightRecorder()
+	if !ok || !st.Enabled {
+		return disabled(title)
+	}
+	lastSnap := st.LastSnapshot
+	if lastSnap == "" {
+		lastSnap = "-"
+	}
+	lastAt := "-"
+	if !st.LastCapture.IsZero() {
+		lastAt = st.LastCapture.UTC().Format(time.RFC3339)
+	}
+	return sysconfigdto.DiagnosticsSection{
+		Title:  title,
+		Status: "ok",
+		Metrics: []sysconfigdto.DiagnosticsMetric{
+			{Label: "Enabled", Value: "true"},
+			{Label: "Dir", Value: st.Dir},
+			{Label: "Snapshots", Value: strconv.Itoa(st.SnapshotCnt)},
+			{Label: "LastSnapshot", Value: lastSnap},
+			{Label: "LastCapture", Value: lastAt},
 		},
 	}
 }

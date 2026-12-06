@@ -14,11 +14,20 @@ import (
 // 业务、中间件与组合根应通过 Current() 读取字段，禁止在请求期或装配期散落调用
 // viper.GetString("...") 硬编码字符串键。
 type Config struct {
-	Server    ServerConfig
-	App       AppConfig
-	Cart      CartConfig
-	Analytics AnalyticsConfig
-	Log       LogConfig
+	Server      ServerConfig
+	App         AppConfig
+	Cart        CartConfig
+	Analytics   AnalyticsConfig
+	Log         LogConfig
+	Diagnostics DiagnosticsConfig
+}
+
+type DiagnosticsConfig struct {
+	FlightRecorderEnabled  bool
+	FlightRecorderDir      string
+	FlightRecorderCooldown time.Duration
+	FlightRecorderMaxFiles int
+	SlowRequestThreshold   time.Duration
 }
 
 type AppConfig struct {
@@ -77,6 +86,11 @@ func LoadSnapshot(cfg *viper.Viper) (*Config, error) {
 		problems = append(problems, fmt.Errorf("解析 redis.port 失败: 端口必须大于 0"))
 	}
 
+	diagCfg, err := parseDiagnosticsConfig(cfg)
+	if err != nil {
+		problems = append(problems, err)
+	}
+
 	if len(problems) > 0 {
 		return nil, errors.Join(problems...)
 	}
@@ -97,7 +111,45 @@ func LoadSnapshot(cfg *viper.Viper) (*Config, error) {
 			CaptureHTTP: cfg.GetBool("log.capture.http"),
 			CaptureSQL:  cfg.GetBool("log.capture.sql"),
 		},
+		Diagnostics: diagCfg,
 	}, nil
+}
+
+func parseDiagnosticsConfig(cfg *viper.Viper) (DiagnosticsConfig, error) {
+	out := DiagnosticsConfig{
+		FlightRecorderEnabled:  true,
+		FlightRecorderDir:      "public/logs/traces",
+		FlightRecorderCooldown: 5 * time.Minute,
+		FlightRecorderMaxFiles: 10,
+		SlowRequestThreshold:   2 * time.Second,
+	}
+	if cfg == nil {
+		return out, nil
+	}
+	if cfg.IsSet("diagnostics.flight_recorder_enabled") {
+		out.FlightRecorderEnabled = cfg.GetBool("diagnostics.flight_recorder_enabled")
+	}
+	if dir := strings.TrimSpace(cfg.GetString("diagnostics.flight_recorder_dir")); dir != "" {
+		out.FlightRecorderDir = dir
+	}
+	if maxFiles := cfg.GetInt("diagnostics.flight_recorder_max_files"); maxFiles > 0 {
+		out.FlightRecorderMaxFiles = maxFiles
+	}
+	if raw := strings.TrimSpace(cfg.GetString("diagnostics.flight_recorder_cooldown")); raw != "" {
+		d, err := time.ParseDuration(raw)
+		if err != nil || d <= 0 {
+			return out, fmt.Errorf("解析 diagnostics.flight_recorder_cooldown 失败: %q", raw)
+		}
+		out.FlightRecorderCooldown = d
+	}
+	if raw := strings.TrimSpace(cfg.GetString("diagnostics.slow_request_threshold")); raw != "" {
+		d, err := time.ParseDuration(raw)
+		if err != nil || d <= 0 {
+			return out, fmt.Errorf("解析 diagnostics.slow_request_threshold 失败: %q", raw)
+		}
+		out.SlowRequestThreshold = d
+	}
+	return out, nil
 }
 
 func defaultServerConfig() ServerConfig {

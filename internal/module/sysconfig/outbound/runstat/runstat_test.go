@@ -15,8 +15,8 @@ import (
 func TestSnapshotDegradesWhenUnwired(t *testing.T) {
 	resp := New(Deps{}).Snapshot(context.Background())
 
-	if len(resp.Sections) != 6 {
-		t.Fatalf("应固定输出 6 个分组，实际 %d", len(resp.Sections))
+	if len(resp.Sections) != 7 {
+		t.Fatalf("应固定输出 7 个分组，实际 %d", len(resp.Sections))
 	}
 	for _, section := range resp.Sections[1:] {
 		if section.Status != "not_enabled" {

@@ -55,8 +55,10 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 			QueueStats: queue.Stats,
 			// 模板渲染统计来自平台装配的页面渲染器（buildPlatform 里那个 Set 上
 			// 注册的 AfterRender 钩子），这里只做只读搬运。
-			TemplateStats: templateRenderStats,
+			TemplateStats:  templateRenderStats,
+			FlightRecorder: a.runtimeOpts.FlightRecorder,
 		}),
+		CaptureTrace: a.runtimeOpts.CaptureTrace,
 		OnChanged: func() {
 			i18n.Invalidate()
 			if w.pageSvc == nil {
