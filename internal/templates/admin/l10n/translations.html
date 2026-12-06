@@ -112,7 +112,7 @@
                             {{if r.DraftStale > 0}}{{badge("warning", t("l10nOptDraftSt", "草稿过期"))}} {{r.DraftStale}}{{end}}
                         </td>
                         <td class="cell-actions">
-                            <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/translations/edit?projectId=%s&type=%s&entityId=%s&lang=%s", (pid), (etype), (r.ID), (lang))) }}">{{ t("l10nActionEdit", "去翻译") }}</a>
+                            <a class="btn btn-sm" href="{{ route("admin.l10n.translationsEdit", "projectId", pid, "type", etype, "entityId", r.ID, "lang", lang) }}">{{ t("l10nActionEdit", "去翻译") }}</a>
                         </td>
                     </tr>
                     {{end}}

@@ -51,12 +51,13 @@ func (g *RouteGroup) Use(middleware ...web.Middleware) *RouteGroup {
 }
 
 // GET / POST 转发到底座，参数形状与 web.Router 一致（中间件在前、处理器在最后）。
-func (g *RouteGroup) GET(relativePath string, args ...any) *web.Router {
-	g.Router.GET(relativePath, args...)
-	return g.Router
+//
+// 返回 *web.RouteHandle 以便链式 .Name(...) 声明反向路由名（T62-I）；
+// 忽略返回值的存量注册点不受影响。
+func (g *RouteGroup) GET(relativePath string, args ...any) *web.RouteHandle {
+	return g.Router.GET(relativePath, args...)
 }
 
-func (g *RouteGroup) POST(relativePath string, args ...any) *web.Router {
-	g.Router.POST(relativePath, args...)
-	return g.Router
+func (g *RouteGroup) POST(relativePath string, args ...any) *web.RouteHandle {
+	return g.Router.POST(relativePath, args...)
 }

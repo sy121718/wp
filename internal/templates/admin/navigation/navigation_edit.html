@@ -23,7 +23,7 @@
 <div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
     <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
     {{range _, code := .L10n.Langs}}
-    <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/navigations/edit?id=%s&project=%s&kind=%s&lang=%s", (f.ID), (f.ProjectID), (f.Kind), (code))) }}">{{code}}</a>
+    <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="{{ route("admin.navigation.navigationsEdit", "id", f.ID, "project", f.ProjectID, "kind", f.Kind, "lang", code) }}">{{code}}</a>
     {{end}}
 </div>
 {{end}}

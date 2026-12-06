@@ -49,7 +49,7 @@
     <button type="button" id="autoFit" class="btn btn-sm" title="{{ t("mlCanvasFit", "自动布局并回到左上角") }}">{{ t("mlCanvasFitText", "自动布局") }}</button>
     <button type="button" id="autoSavePos" class="btn">{{ t("mlCanvasSavePos", "保存位置") }}</button>
     <button type="button" id="autoSave" class="btn btn-primary">{{ t("mlCanvasSave", "保存结构") }}</button>
-        <a href="/admin/mail/automation">← {{ t("mlCanvasBack", "返回列表") }}</a>
+        <a href="{{ route("admin.mail.automation") }}">← {{ t("mlCanvasBack", "返回列表") }}</a>
   </div>
 
   {* 写动作的结论不在本页回显（走 shell.RenderJump 提示页，见 mail_jump.go）；

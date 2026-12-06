@@ -38,7 +38,7 @@
     <button type="button" id="tplUndo" class="btn btn-sm" title="{{ t("mlTplEdUndo", "撤销（Ctrl+Z）") }}">↶</button>
     <button type="button" id="tplRedo" class="btn btn-sm" title="{{ t("mlTplEdRedo", "重做（Ctrl+Shift+Z）") }}">↷</button>
     <button type="button" id="tplSave" class="btn btn-primary">{{ t("mlTplEdSave", "保存并更新预览") }}</button>
-    <a class="btn btn-sm btn-ghost" href="/admin/mail/templates">{{ t("mlTplEdBack", "返回模板列表") }}</a>
+    <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.templates") }}">{{ t("mlTplEdBack", "返回模板列表") }}</a>
   </header>
 
   {* 保存结论 / 编译错误都在这里（aria-live：读屏会念出来）。编译失败时后端回带

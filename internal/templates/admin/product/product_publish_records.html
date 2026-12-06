@@ -47,7 +47,7 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{t("pFltSubmit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/products/publish-records?project=%s", (selectedProject))) }}">{{t("pFltReset", "重置")}}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject) }}">{{t("pFltReset", "重置")}}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
@@ -91,7 +91,7 @@
             <tr>
                 <td data-label="{{t("pPubProd", "商品")}}">
                     <div class="cell-stack">
-                        <a class="cell-title" href="{{ safeURL(sprintf("/admin/products/edit?project=%s&id=%s", (selectedProject), (r.ProductID))) }}">{{r.ProductName}}</a>
+                        <a class="cell-title" href="{{ route("admin.product.edit", "project", selectedProject, "id", r.ProductID) }}">{{r.ProductName}}</a>
                         <code>{{r.ProductSlug}}</code>
                     </div>
                 </td>
@@ -151,7 +151,7 @@
                             hx-sync="this:drop" onclick="document.getElementById('ph-box-{{r.ProductID}}').hidden=false">{{t("pPubHistTitle", "发布历史")}}</button>
                     <div class="ph-box" id="ph-box-{{r.ProductID}}" hidden></div>
                     {{end}}
-                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/products/edit?project=%s&id=%s", (selectedProject), (r.ProductID))) }}">{{t("pRowEdit", "编辑")}}</a>
+                    <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "id", r.ProductID) }}">{{t("pRowEdit", "编辑")}}</a>
                 </td>
             </tr>
             {{end}}

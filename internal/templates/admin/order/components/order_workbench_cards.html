@@ -2,19 +2,19 @@
 {{if c && (c.Pending || c.Aftersale || c.Completed)}}
 <div class="stat-grid">
     {{if c.Pending}}
-    <a class="card stat-card" href="{{ safeURL(sprintf("/admin/orders/pending?project=%s", (.SelectedProject))) }}">
+    <a class="card stat-card" href="{{ route("admin.order.pending", "project", .SelectedProject) }}">
         <div class="stat-label">{{t("owPending", "待处理订单")}}</div><div class="stat-value">{{c.PendingCount}}</div>
         <div>{{t("owUnshipped", "未发货 / 待分包")}} {{c.UnshippedCount}} · {{t("owAwaitFinish", "已发待完结")}} {{c.AwaitingFinishCount}}</div>
     </a>
     {{end}}
     {{if c.Aftersale}}
-    <a class="card stat-card" href="{{ safeURL(sprintf("/admin/returns?project=%s", (.SelectedProject))) }}">
+    <a class="card stat-card" href="{{ route("admin.order.returns", "project", .SelectedProject) }}">
         <div class="stat-label">{{t("owAftersale", "售后单")}}</div><div class="stat-value">{{c.AftersaleCount}}</div>
         <div>{{t("owAwaitStock", "待仓库处理")}} {{c.AwaitingWarehouseCount}} · {{t("owAwaitRefund", "待退款")}} {{c.AwaitingRefundCount}}</div>
     </a>
     {{end}}
     {{if c.Completed}}
-    <a class="card stat-card" href="{{ safeURL(sprintf("/admin/orders/completed?project=%s", (.SelectedProject))) }}">
+    <a class="card stat-card" href="{{ route("admin.order.completed", "project", .SelectedProject) }}">
         <div class="stat-label">{{t("owCompleted", "已完结订单")}}</div><div class="stat-value">{{c.CompletedCount}}</div>
         <div>{{t("owMonthRevenue", "本月完结净实收")}} {{money(c.CompletedRevenue, currencyPrefix(c.Currency))}}</div>
     </a>

@@ -18,7 +18,7 @@
         {{yield emptyStateOpen()}}
             <p class="empty-title">{{t("blkNoProjectTtl", "还没有站点工程")}}</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="/admin/pages">{{t("uiActionPages", "页面管理")}}</a>
+                <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("uiActionPages", "页面管理")}}</a>
             </div>
         {{yield emptyStateClose()}}
     </section>
@@ -46,7 +46,7 @@
 
     {{yield listCardOpen(title=t("blkHeading", "全局块"))}}
         {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
-        <a class="badge badge-warning" href="/admin/pages/stale">{{.StaleImpact.Total}}{{t("blkImpactTail", " 个页面有更新未发布")}}</a>
+        <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{.StaleImpact.Total}}{{t("blkImpactTail", " 个页面有更新未发布")}}</a>
         {{end}}{{end}}{{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/blocks">
@@ -59,7 +59,7 @@
         </form>
         {{end}}
         {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/blocks/new?project=%s", (selectedProject))) }}">＋ {{t("blkCreate", "新建并编辑")}}</a>
+        <a class="btn btn-sm btn-primary" href="{{ route("admin.block.blocksNew", "project", selectedProject) }}">＋ {{t("blkCreate", "新建并编辑")}}</a>
         {{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -91,7 +91,7 @@
                     {{yield emptyStateOpen()}}
                         <p class="empty-title">{{ t("blkListEmpty", "还没有全局块。") }}</p>
                         {{if canCreate}}
-                        <div class="empty-actions"><a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/blocks/new?project=%s", (selectedProject))) }}">＋ {{t("blkCreate", "新建并编辑")}}</a></div>
+                        <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.block.blocksNew", "project", selectedProject) }}">＋ {{t("blkCreate", "新建并编辑")}}</a></div>
                         {{end}}
                     {{yield emptyStateClose()}}
                 </td></tr>

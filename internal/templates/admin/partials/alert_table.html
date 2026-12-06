@@ -33,13 +33,13 @@
             <td data-label="{{ t("alertColBasis", "触发依据") }}">{{if a.TriggerBasis == "fixed"}}{{ t("basisFixed", "固定阈值") }}{{else if a.TriggerBasis == "dynamic"}}{{ t("basisDyn", "动态补货点") }}{{else}}{{ t("basisOut", "缺货") }}{{end}}</td>
             <td data-label="{{ t("alertColSuggest", "建议补货") }}">{{ fixed(a.SuggestQty, 0) }}</td>
             <td class="col-actions" data-label="{{ t("commonActions", "操作") }}">
-                <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/inventory/purchases/new?project=%s&skuCode=%s&qty=%s", (selectedProject), (a.SKUCode), (fixed(a.SuggestQty, 0)))) }}">{{ t("alertGoPO", "去采购") }}</a>
+                <a class="btn btn-sm btn-ghost" href="{{ safeURL(route("admin.purchase.purchasesNew", "project", selectedProject, "skuCode", a.SKUCode, "qty", fixed(a.SuggestQty, 0))) }}">{{ t("alertGoPO", "去采购") }}</a>
                 <button type="button" class="btn btn-sm btn-ghost"
                         data-drawer-open data-drawer-size="wide"
                         hx-get="/admin/inventory/transfers/new?projectId={{ selectedProject }}&amp;keyword={{ a.SKUCode }}"
                         hx-target="#admin-drawer-body" hx-swap="innerHTML"
                         data-drawer-title="{{ t("alertGoTransfer", "发起调拨") }}">{{ t("alertGoTransfer", "发起调拨") }}</button>
-                <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/inventory/adjust?project=%s&sku=%s", (selectedProject), (a.SKUCode))) }}">{{ t("alertGoAdjust", "盘点调整") }}</a>
+                <a class="btn btn-sm btn-ghost" href="{{ route("admin.inventory.adjust", "project", selectedProject, "sku", a.SKUCode) }}">{{ t("alertGoAdjust", "盘点调整") }}</a>
                 <button type="button" class="btn btn-sm btn-ghost"
                         data-drawer-open data-drawer-size="wide"
                         hx-get="/admin/inventory/skus-catalog/edit?projectId={{ selectedProject }}&amp;skuCode={{ a.SKUCode }}"

@@ -111,7 +111,7 @@
         </form>
         {{else if .ProjectID}}
         <p class="empty-title">{{t("artNoDetail", "这个工程还没有可用的文章详情模板。")}}</p>
-        {{else if len(.Projects)==0}}<a class="btn" href="/admin/pages">{{t("artPickSite", "先到页面管理创建工程")}}</a>
+        {{else if len(.Projects)==0}}<a class="btn" href="{{ route("admin.page.index") }}">{{t("artPickSite", "先到页面管理创建工程")}}</a>
         {{end}}
         {{else if !.EditUnavailable}}
         <p class="badge badge-warning" role="alert">{{t(.PublishHint.Key, .PublishHint.Fallback)}}</p>
@@ -122,12 +122,12 @@
         <h2 class="card-title">{{t("artPrevRealHead", "详情页预览")}}</h2>
         <div class="preview-thumb" data-preview-thumb data-preview-height="1600" data-preview-zoom="{{t("artPrevRealHead", "详情页预览")}}" role="button" tabindex="0">
             <iframe id="article-preview-frame" name="article-preview-frame" sandbox="allow-same-origin"
-                    src="{{ safeURL(sprintf("/admin/articles/preview-frame?id=%s&projectId=%s", (form.ID), (.ProjectID))) }}"
+                    src="{{ route("admin.content.previewFrame", "id", form.ID, "projectId", .ProjectID) }}"
                     title="{{t("artPrevRealHead", "详情页预览")}}"></iframe>
         </div>
         <div class="action-row">
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/articles/preview-frame?id=%s&projectId=%s", (form.ID), (.ProjectID))) }}" target="article-preview-frame">{{t("artPrevRefresh", "刷新预览")}}</a>
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/articles/preview-frame?id=%s&projectId=%s", (form.ID), (.ProjectID))) }}" target="_blank" rel="noopener">{{t("artPrevOpenFull", "新标签打开（1:1）")}}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.content.previewFrame", "id", form.ID, "projectId", .ProjectID) }}" target="article-preview-frame">{{t("artPrevRefresh", "刷新预览")}}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.content.previewFrame", "id", form.ID, "projectId", .ProjectID) }}" target="_blank" rel="noopener">{{t("artPrevOpenFull", "新标签打开（1:1）")}}</a>
         </div>
     </section>
 

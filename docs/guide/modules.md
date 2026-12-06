@@ -111,11 +111,12 @@ func setupInventoryRoutes(api *mw.RouteGroup, svc inventorycontract.InventorySer
 	g.POST("/reason/update", handle.UpdateReason)
 }
 
-func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.InventoryService, project projectcontract.ProjectLister) {
-	pages.GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), h.InventoryReasonsPage)
+func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryService, project projectcontract.ProjectLister) {
+	pages.GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), h.InventoryReasonsPage).
+		Name("admin.inventory.reasons")
 	pages.POST("/inventory/reason/create",
 		builtin.CasbinMiddlewareForPath("/api/inventory/reason/create"),
-		pageview.HTMLFragment, h.InventoryReasonCreate)
+		pageview.HTMLFragment, h.InventoryReasonCreate).Name("admin.inventory.reasonCreate")
 }
 ```
 
@@ -123,6 +124,29 @@ func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.Inventory
 - HTML 写端点显式给 `pageview.HTMLFragment` 协议；JSON 数据端点用 `response` 出口。
 - **代码里不写权限码**：新入口在 `public/schema/tables/sys_permission.sql` 与 `sys_casbin_rule.sql` 各补一行。
 - 门禁：`bash scripts/check-permission-gaps.sh`（需要本地库）。
+
+### 后台路由命名与模板 `route()`
+
+后台页面与写端点用 `.Name("admin.<mod>.<action>")` 声明反向路由名，模板里不再手写 `/admin/...`：
+
+```go
+pages.GET("/products", mw.PageAuthz("/api/product/list"), h.ProductsPage).Name("admin.product.index")
+pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), h.ProductDetailPage).Name("admin.product.detail")
+```
+
+```jet
+<a href="{{ route("admin.product.index", "project", selectedProject) }}">列表</a>
+<a href="{{ route("admin.product.detail", "project", selectedProject, "product", row.ID) }}">详情</a>
+```
+
+- 路径里的 `{name}` 段由对应 kv 填充并 `PathEscape`；未被路径消费的键进查询串（按键排序、值转义），所以 `?project=…&product=…` 就是 route 的第二、三对参数。
+- `route()` 内部已走 `safeURL`，模板里不要再包 `safeURL(route(...))`；`safeURL((queryURL(...)))` 这类双括号套娃也已清理。
+- 名字唯一：重名在装配期 panic，文案给出双方 METHOD 与 pattern。
+- 开发模式（`server.mode = debug`）下无法反查的名字让渲染失败；生产期记告警并降级为 `#`，不让整页 500。
+- 门禁：`go run ./cmd/jetcheck -url-only` 放行 `queryURL`/`pageBase`/`route` 并把模板里 `route("…")` 的名字与 `.Name(...)` 声明对账，拼错即报红。
+- 同一路径上的页面 GET 与写 POST 不能同名：写端点加 `Save` 后缀（`admin.block.blocksEdit` / `admin.block.blocksEditSave`），否则装配期 panic。
+- 测试：包级 `TestMain` 调 `testkit.InstallNamedRoutePortForPackage("/admin", "../../../*/inbound/http/*_router.go")` 装配真实反查表（支持 glob，跨模块是因为渲染测试常断言别的模块页面链接）；渲染测试断言的链接因此与生产同源，路由改名后自动跟随。`internal/templates` 用 `../module/*/inbound/http/*_router.go`。
+- 写端点（`hx-post` / form `action`）保持静态字面量：字段门禁要靠 `METHOD+PATH` 对账；需要动态 query 的地方继续用 `queryURL` / `sprintf`（整段 `?%s` 的 `listQuery`/`FilterQuery` 不能当 route 参数）。
 
 ## 自包含协议（`pkg/modulekit`）
 

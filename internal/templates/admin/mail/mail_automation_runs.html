@@ -46,13 +46,13 @@
         </div>
         <div class="filter-actions">
           <button type="submit" class="btn btn-sm btn-primary">{{ t("mlAutoFilter", "查询") }}</button>
-          <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/runs">{{ t("uiActionReset", "重置") }}</a>
+          <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automationRuns") }}">{{ t("uiActionReset", "重置") }}</a>
         </div>
     </form>
   {{yield listFilterClose()}}
 
   {{yield listCardOpen(title=t("mlAutoRunsHead", "运行实例（排障）"))}}
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/automation">{{ t("mlAutoHeading", "自动化流程") }}</a>
+      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automation") }}">{{ t("mlAutoHeading", "自动化流程") }}</a>
       <button data-requires-js hidden type="submit" form="automation-tick" class="btn btn-sm btn-primary">{{ t("mlAutoTick", "补投到点实例") }}</button>
       {{yield listCardTools()}}
   {{yield listCardHeadClose()}}
@@ -84,7 +84,7 @@
       <p class="empty-title">{{ t("mlAutoRunsEmpty", "还没有实例") }}</p>
       {{if .FilterID != "" || .FilterRun != ""}}
       <div class="empty-actions">
-        <a class="btn btn-ghost" href="/admin/mail/automation/runs">{{ t("uiActionReset", "重置") }}</a>
+        <a class="btn btn-ghost" href="{{ route("admin.mail.automationRuns") }}">{{ t("uiActionReset", "重置") }}</a>
       </div>
       {{end}}
     {{yield emptyStateClose()}}
@@ -103,7 +103,7 @@
         <td class="text-mute text-sm">{{if ri.TriggerEvent == ""}}—{{else}}{{ri.TriggerEvent}}{{end}}</td>
         <td class="text-sm">{{if ri.ErrorMessage == ""}}<span class="text-mute">—</span>{{else}}{{ri.ErrorMessage}}{{end}}</td>
         <td class="col-actions">
-          <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/mail/automation/run?id=%s", (ri.ID))) }}">{{t("mlAutoRunLink", "排障")}}</a>
+          <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automationRun", "id", ri.ID) }}">{{t("mlAutoRunLink", "排障")}}</a>
         </td>
       </tr>
       {{end}}

@@ -1,4 +1,4 @@
 {* admin/product/components/product_created.html — 商品新建成功：结论 + 编辑入口。
    动态标记走公共 created_link 片段（短标签 createdLink），链接由 Jet 依据实体事实生成；
    发起表单用 data-write-nav="[data-product-created-link]" 声明下一步。 *}
-{{createdLink(t("pCreated", "商品 {name} 已创建", map("name", .Name)), queryURL("/admin/products/edit", "project", .ProjectID, "product", .ID), t("pRowEdit", "编辑"), "data-product-created-link")}}
+{{createdLink(t("pCreated", "商品 {name} 已创建", map("name", .Name)), route("admin.product.edit", "project", .ProjectID, "product", .ID), t("pRowEdit", "编辑"), "data-product-created-link")}}

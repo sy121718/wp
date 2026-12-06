@@ -205,7 +205,7 @@
 {{taskBadge(.Status)}}
 {{csrfField()}}
 {{createdLink(t("pCreated", "商品 {name} 已创建", map("name", .Name)),
-    queryURL("/admin/products/edit", "project", .ProjectID, "product", .ID),
+    route("admin.product.edit", "project", .ProjectID, "product", .ID),
     t("pRowEdit", "编辑"), "data-product-created-link")}}
 ```
 
@@ -219,7 +219,7 @@
 
 ```jet
 {{createdLink(t("admin.article.ok.created", "文章已创建。写完正文后记得保存。"),
-    queryURL("/admin/articles/edit", "id", .ID),
+    route("admin.content.edit", "id", .ID),
     t("admin.article.list.edit", "编辑"), "data-article-created-link")}}
 ```
 

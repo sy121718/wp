@@ -12,7 +12,7 @@
     {{include "components/order_settlement_metrics.html" .Settlement}}
     {{include "components/order_settlement_periods.html" .Settlement}}
     {{yield listCardOpen(title=t("owSold", "卖了什么货"))}}
-    <a href="{{ safeURL(sprintf("/admin/products/overview?project=%s", (p))) }}" class="btn btn-sm">{{t("owProductStats", "商品概览")}}</a>
+    <a href="{{ route("admin.order.productsOverview", "project", p) }}" class="btn btn-sm">{{t("owProductStats", "商品概览")}}</a>
     {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
     <div class="table-wrap table-scroll" tabindex="0"><table class="data-table">

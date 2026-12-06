@@ -19,7 +19,7 @@
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/orders/overview?project=%s", (selectedProject))) }}">{{ t("oeOvTitle", "订单概览") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.order.overview", "project", selectedProject) }}">{{ t("oeOvTitle", "订单概览") }}</a>
             <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">{{ t("pListTitle", "商品列表") }}</a>
         </div>
     </header>
@@ -133,7 +133,7 @@
             {{if len(.Unconfigured) == 0}}<p class="hint">{{ t("poOvNoUnconf", "没有未配置 SKU 的商品。") }}</p>{{else}}
             <table class="data-table">
                 <thead><tr><th>{{ t("poOvProduct", "商品") }}</th><th></th></tr></thead>
-                <tbody>{{range _, r := .Unconfigured}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td class="col-actions"><a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/products/edit?project=%s&id=%s", (selectedProject), (r.Sub))) }}">{{ t("oeOvOpen", "查看") }}</a></td></tr>{{end}}</tbody>
+                <tbody>{{range _, r := .Unconfigured}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td class="col-actions"><a class="btn btn-sm btn-ghost" href="{{ route("admin.product.edit", "project", selectedProject, "id", r.Sub) }}">{{ t("oeOvOpen", "查看") }}</a></td></tr>{{end}}</tbody>
             </table>
             {{end}}
         </section>

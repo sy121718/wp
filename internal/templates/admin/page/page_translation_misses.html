@@ -30,7 +30,7 @@
     {{end}}
 
     {{yield listCardOpen(title=t("pgMissTitle", "内容缺译报告"))}}
-        <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/pages?project=%s", (projectID))) }}">{{t("pgMissBack", "返回页面列表")}}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", projectID) }}">{{t("pgMissBack", "返回页面列表")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll">
@@ -56,7 +56,7 @@
                     <td><strong>{{r.Misses}}</strong> {{t("pgMissUnit", "处取词未命中")}} <span class="text-mute">（{{t("pgMissPicks", "候选字段")}} {{r.Candidates}}）</span></td>
                     <td class="col-actions">
                         <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/translations/edit?projectId=%s&type=page&entityId=%s&lang=%s", (projectID), (r.PageID), (r.Lang))) }}">{{t("l10nGoTranslate", "去翻译")}}</a>
-                        <form method="post" action="{{ safeURL(sprintf("/admin/page-translation-misses/cancel?project=%s", (projectID))) }}">
+                        <form method="post" action="{{ route("admin.page.translationMissCancel", "project", projectID) }}">
                             <input type="hidden" name="csrf_token" value="{{csrfToken}}">
                             <input type="hidden" name="pageId" value="{{r.PageID}}">
                             <input type="hidden" name="lang" value="{{r.Lang}}">

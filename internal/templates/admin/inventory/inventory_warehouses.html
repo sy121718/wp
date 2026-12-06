@@ -81,7 +81,7 @@
                 </td>
                 <td data-label="{{ t("invLabelCode", "短码") }}"><code>{{w.Code}}</code></td>
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
-                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/inventory/skus?project=%s&warehouseId=%s", (selectedProject), (w.ID))) }}">{{ t("invEnterSkus", "进入该仓 SKU") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.inventory.skus", "project", selectedProject, "warehouseId", w.ID) }}">{{ t("invEnterSkus", "进入该仓 SKU") }}</a>
                     {{if isset(.Buttons["inventory.warehouse_update"])}}
                     <button type="button" class="btn btn-sm btn-ghost"
                             data-drawer-open data-drawer-size="wide"

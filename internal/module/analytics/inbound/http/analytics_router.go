@@ -91,7 +91,7 @@ func setupAnalyticsPages(pages *web.Router, analytics analyticscontract.Analytic
 	seoPages := NewSEOPageHandle(analytics, projects)
 	pages.GET("/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
-		seoPages.SEOPage)
+		seoPages.SEOPage).Name("admin.analytics.seo")
 }
 
 // RegisterTools 把 analytics 的 MCP 工具注册到应用工具表。

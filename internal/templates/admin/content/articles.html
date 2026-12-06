@@ -16,7 +16,7 @@
 {{projectID := ""}}{{if isset(.ProjectID)}}{{projectID = .ProjectID}}{{end}}
 {{projects := .Projects}}
 {{limit := 20}}{{if isset(.Limit)}}{{limit = .Limit}}{{end}}
-{{clearFilterURL := "/admin/articles"}}{{if isset(.ClearFilterURL)}}{{clearFilterURL = .ClearFilterURL}}{{end}}
+{{clearFilterURL := route("admin.content.index")}}{{if isset(.ClearFilterURL)}}{{clearFilterURL = .ClearFilterURL}}{{end}}
 {{canCreate := isset(.Buttons["content.create"])}}
 <div class="stack articles-page">
     {* 可选键一律 isset 包裹：直接渲染模板的单测不带 Err，缺失键会让整页
@@ -79,7 +79,7 @@
                 data-drawer-title="{{ t("artsStaleHead", "待重建影响面") }}">{{ .StaleImpact.Total }}{{ t("blkImpactTail", " 个页面有更新未发布") }}</button>
         {{end}}{{end}}{{end}}
         {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="/admin/articles/new">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
+        <a class="btn btn-sm btn-primary" href="{{ route("admin.content.new") }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
         {{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -127,7 +127,7 @@
                         <p class="empty-title">{{ t("artsEmptyTitle", "还没有文章") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
-                            <a class="btn btn-primary" href="/admin/articles/new">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
+                            <a class="btn btn-primary" href="{{ route("admin.content.new") }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
                         </div>
                         {{end}}
                         {{end}}
@@ -152,7 +152,7 @@
                     <td>v{{r.Revision}}</td>
                     <td class="text-mute text-sm">{{r.UpdatedAt}}</td>
                     <td class="col-actions">
-                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/articles/detail?id=%s", (r.ID))) }}">{{ t("pRowDetail", "详情") }}</a>
+                        <a class="btn btn-sm" href="{{ route("admin.content.detail", "id", r.ID) }}">{{ t("pRowDetail", "详情") }}</a>
                         <a class="btn btn-sm btn-ghost" href="{{ safeURL((r.EditURL)) }}">{{ t("artsEdit", "编辑") }}</a>
                         {{if r.Published}}
                         <a class="btn btn-sm btn-ghost" href="{{ safeURL((r.PublicURL)) }}" target="_blank" rel="noopener">{{ t("artsOnline", "线上") }}</a>

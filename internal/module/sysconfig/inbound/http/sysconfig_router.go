@@ -59,12 +59,12 @@ func (m *SysConfigModule) Setup() {
 		group.POST("/system/save", pageview.HTMLFragment, h.APISystemSave)
 	}
 	if p.AdminPages != nil {
-		p.AdminPages.GET("/system", mw.PageAuthz("/api/sysconfig/get"), h.SystemPage)
-		p.AdminPages.GET("/system/diagnostics", mw.PageAuthz("/admin/system/diagnostics"), h.DiagnosticsPage)
+		p.AdminPages.GET("/system", mw.PageAuthz("/api/sysconfig/get"), h.SystemPage).Name("admin.sysconfig.system")
+		p.AdminPages.GET("/system/diagnostics", mw.PageAuthz("/admin/system/diagnostics"), h.DiagnosticsPage).Name("admin.sysconfig.systemDiagnostics")
 		// 组件陈列页是开发工具：release 模式不注册，生产环境不存在该入口。
 		if mw.DevMode() {
-			p.AdminPages.GET("/dev/ui-kit", mw.PageAuthz("/admin/dev/ui-kit"), h.UIKitPage)
-			p.AdminPages.GET("/dev/ui-kit/stream", mw.PageAuthz("/admin/dev/ui-kit/stream"), h.UIKitStream)
+			p.AdminPages.GET("/dev/ui-kit", mw.PageAuthz("/admin/dev/ui-kit"), h.UIKitPage).Name("admin.sysconfig.devUiKit")
+			p.AdminPages.GET("/dev/ui-kit/stream", mw.PageAuthz("/admin/dev/ui-kit/stream"), h.UIKitStream).Name("admin.sysconfig.devUiKitStream")
 		}
 	}
 }

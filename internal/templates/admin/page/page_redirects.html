@@ -36,8 +36,8 @@
             </select>
         </form>
         {{end}}
-        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/page-redirects/new?project=%s", (selectedProject))) }}">＋ {{t("redirCreateSend", "新增重定向")}}</a>
-        <a class="btn btn-sm btn-ghost" href="/admin/pages">{{t("redirBack", "返回后台")}}</a>
+        <a class="btn btn-sm btn-primary" href="{{ route("admin.page.redirectsNew", "project", selectedProject) }}">＋ {{t("redirCreateSend", "新增重定向")}}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}">{{t("redirBack", "返回后台")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="card-body action-row">
@@ -55,7 +55,7 @@
         <p class="badge badge-danger">{{t("redirLoopNotice", "有重定向处在环里（互相指向），访客会撞上「重定向次数过多」：请删除或修正其中一条。")}}</p>
         {{end}}
 
-        <form method="post" action="{{ safeURL(sprintf("/admin/page-redirects/bulk-delete?project=%s", (selectedProject))) }}"
+        <form method="post" action="{{ route("admin.page.redirectsBulkDelete", "project", selectedProject) }}"
               data-confirm="{{t("redirBulkDelAsk", "删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。")}}" data-confirm-danger>
             <input type="hidden" name="csrf_token" value="{{csrfToken}}">
             <input type="hidden" name="project" value="{{selectedProject}}">
@@ -83,8 +83,8 @@
                     {{yield emptyStateOpen()}}
                         <p class="empty-title">{{t("redirEmptyTitle", "还没有重定向")}}</p>
                         <div class="empty-actions">
-                            <a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/page-redirects/new?project=%s", (selectedProject))) }}">＋ {{t("redirCreateSend", "新增重定向")}}</a>
-                            <a class="btn" href="/admin/pages">{{t("redirNilAction", "去页面管理改 URL")}}</a>
+                            <a class="btn btn-primary" href="{{ route("admin.page.redirectsNew", "project", selectedProject) }}">＋ {{t("redirCreateSend", "新增重定向")}}</a>
+                            <a class="btn" href="{{ route("admin.page.index") }}">{{t("redirNilAction", "去页面管理改 URL")}}</a>
                         </div>
                     {{yield emptyStateClose()}}
                 </td></tr>
@@ -160,7 +160,7 @@
         {{yield emptyStateOpen()}}
             <p class="empty-title">{{t("redirPickPrjTtl", "还没有可管理的站点工程")}}</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="/admin/pages">{{t("redirPickPrjAct", "去页面管理建工程")}}</a>
+                <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("redirPickPrjAct", "去页面管理建工程")}}</a>
             </div>
         {{yield emptyStateClose()}}
     {{yield listCardClose()}}

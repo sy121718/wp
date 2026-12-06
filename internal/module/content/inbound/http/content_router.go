@@ -168,57 +168,57 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 
 	pages.GET("/articles",
 		mw.PageAuthz("/api/content/list"),
-		articlePages.ArticlesPage)
+		articlePages.ArticlesPage).Name("admin.content.index")
 
 	pages.GET("/articles/stale/drawer", builtin.CasbinMiddlewareForPath("/api/content/list"),
-		articlePages.ArticleStaleDrawer)
+		articlePages.ArticleStaleDrawer).Name("admin.content.staleDrawer")
 
 	pages.GET("/articles/new",
 		builtin.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost),
-		articlePages.ArticleNewPage)
+		articlePages.ArticleNewPage).Name("admin.content.new")
 
 	pages.GET("/articles/edit",
 		mw.PageAuthz("/api/content/list"),
-		articlePages.ArticleEditPage)
+		articlePages.ArticleEditPage).Name("admin.content.edit")
 
 	pages.GET("/articles/detail",
 		mw.PageAuthz("/api/content/list"),
-		articlePages.ArticleDetailPage)
+		articlePages.ArticleDetailPage).Name("admin.content.detail")
 
-	pages.POST("/articles/create", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCreate)
+	pages.POST("/articles/create", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCreate).Name("admin.content.create")
 
-	pages.POST("/articles/update", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleUpdate)
+	pages.POST("/articles/update", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleUpdate).Name("admin.content.update")
 
-	pages.POST("/articles/delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleDelete)
+	pages.POST("/articles/delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleDelete).Name("admin.content.delete")
 
-	pages.POST("/articles/bulk-delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticlesBulkDelete)
+	pages.POST("/articles/bulk-delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticlesBulkDelete).Name("admin.content.bulkDelete")
 
 	pages.POST("/articles/score",
 		builtin.CasbinMiddlewareForPath("/api/content/list"),
-		articlePages.ArticleScorePanel)
+		articlePages.ArticleScorePanel).Name("admin.content.score")
 
 	pages.GET("/articles/seo/drawer", builtin.CasbinMiddlewareForPath("/api/content/list"),
-		articlePages.ArticleSeoDrawer)
+		articlePages.ArticleSeoDrawer).Name("admin.content.seoDrawer")
 
 	pages.GET("/articles/preview-frame", builtin.CasbinMiddlewareForPath("/api/content/list"),
-		articlePages.ArticlePreviewFrame)
+		articlePages.ArticlePreviewFrame).Name("admin.content.previewFrame")
 
 	pages.POST("/articles/link-suggestions",
 		builtin.CasbinMiddlewareForPath("/api/content/list"),
-		articlePages.ArticleLinkSuggestions)
+		articlePages.ArticleLinkSuggestions).Name("admin.content.linkSuggestions")
 
 	// 转换预览只读取保存的文章；使用已登记的 GET 读策略，创建页面仍单独检查写权限。
 	pages.POST("/articles/import-preview", pageview.HTMLFragment,
 		builtin.CasbinMiddlewareForPathAs("/api/content/list", http.MethodGet),
-		articlePages.ArticleImportPreview)
+		articlePages.ArticleImportPreview).Name("admin.content.importPreview")
 
-	pages.POST("/articles/import-page", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/page/create"), articlePages.ArticleImportCreate)
+	pages.POST("/articles/import-page", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/page/create"), articlePages.ArticleImportCreate).Name("admin.content.importPage")
 
-	pages.POST("/articles/publish", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlePublish)
+	pages.POST("/articles/publish", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlePublish).Name("admin.content.publish")
 
-	pages.POST("/articles/rebuild", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleRebuild)
+	pages.POST("/articles/rebuild", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleRebuild).Name("admin.content.rebuild")
 
-	pages.POST("/articles/url", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/update-url"), articlePages.ArticleUpdateURL)
+	pages.POST("/articles/url", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/update-url"), articlePages.ArticleUpdateURL).Name("admin.content.url")
 }
 
 // setupContentPublicRoutes 挂访客检索入口；只由 Setup 调用。

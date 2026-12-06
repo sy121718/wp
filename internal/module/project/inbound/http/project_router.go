@@ -112,34 +112,34 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		themes := &themeAdminHandle{projects: svc, pages: pages, blocks: blocks}
 		adminPages.GET("/themes",
 			mw.PageAuthz("/api/theme/list"),
-			themes.ThemeManage)
+			themes.ThemeManage).Name("admin.project.themes")
 
-		adminPages.POST("/themes/create", builtin.CasbinMiddlewareForPath("/api/theme/create"), pageview.HTMLFragment, themes.CreateTheme)
+		adminPages.POST("/themes/create", builtin.CasbinMiddlewareForPath("/api/theme/create"), pageview.HTMLFragment, themes.CreateTheme).Name("admin.project.themesCreate")
 
-		adminPages.POST("/themes/activate", builtin.CasbinMiddlewareForPath("/api/theme/activate"), pageview.HTMLFragment, themes.ActivateTheme)
+		adminPages.POST("/themes/activate", builtin.CasbinMiddlewareForPath("/api/theme/activate"), pageview.HTMLFragment, themes.ActivateTheme).Name("admin.project.themesActivate")
 
-		adminPages.POST("/themes/delete", builtin.CasbinMiddlewareForPath("/api/theme/delete"), pageview.HTMLFragment, themes.DeleteTheme)
+		adminPages.POST("/themes/delete", builtin.CasbinMiddlewareForPath("/api/theme/delete"), pageview.HTMLFragment, themes.DeleteTheme).Name("admin.project.themesDelete")
 
 		adminPages.GET("/themes/settings",
 			mw.PageAuthz("/api/theme/list"),
-			themes.ThemeSettings)
+			themes.ThemeSettings).Name("admin.project.themesSettings")
 
 		adminPages.POST("/themes/settings/save", builtin.CasbinMiddlewareForPath("/api/theme/update"),
-			pageview.HTMLFragment, themes.SaveThemeSettings)
+			pageview.HTMLFragment, themes.SaveThemeSettings).Name("admin.project.themesSettingsSave")
 
-		adminPages.GET("/theme", themes.ThemeRedirect)
+		adminPages.GET("/theme", themes.ThemeRedirect).Name("admin.project.theme")
 
 		settings := &siteSettingsAdminHandle{projects: svc, pages: pages, dict: dict}
 		adminPages.GET("/settings",
 			mw.PageAuthz("/api/project/detail"),
-			settings.SiteSettings)
+			settings.SiteSettings).Name("admin.project.settings")
 
-		adminPages.POST("/settings/save", builtin.CasbinMiddlewareForPath("/api/project/update"), pageview.HTMLFragment, settings.SaveSiteSettings)
+		adminPages.POST("/settings/save", builtin.CasbinMiddlewareForPath("/api/project/update"), pageview.HTMLFragment, settings.SaveSiteSettings).Name("admin.project.settingsSave")
 
 		adminPages.POST("/settings/locales/rows", builtin.CasbinMiddlewareForPath("/api/project/update"),
-			pageview.HTMLFragment, settings.LocaleRowsFragment)
+			pageview.HTMLFragment, settings.LocaleRowsFragment).Name("admin.project.settingsLocalesRows")
 
-		adminPages.POST("/settings/locales/save", builtin.CasbinMiddlewareForPath("/api/project/update"), pageview.HTMLFragment, settings.SaveSiteLocales)
+		adminPages.POST("/settings/locales/save", builtin.CasbinMiddlewareForPath("/api/project/update"), pageview.HTMLFragment, settings.SaveSiteLocales).Name("admin.project.settingsLocalesSave")
 
 	}
 	if workbenchPages != nil {

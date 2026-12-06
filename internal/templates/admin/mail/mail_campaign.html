@@ -20,7 +20,7 @@
       <p class="page-sub">{{ t("mlCampStLabel", "状态：") }}{{c.Status}} · {{ t("mlCampSubjLabel", "主题：") }}{{c.Subject}}</p>
     </div>
     <div class="page-actions">
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/campaigns">← {{ t("mlCampBack", "返回群发活动") }}</a>
+      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">← {{ t("mlCampBack", "返回群发活动") }}</a>
       {{if isset(.Buttons["mail.campaign_assign"])}}
       <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
               hx-get="/admin/mail-campaigns/assign-form?recordId={{c.ID}}"
@@ -74,7 +74,7 @@
          所以下一步是回群发活动页看活动状态 / 启动群发，不是一个本页的「刷新」。
          文案由迁移 523 改写库值；键已存在时 fallback 不生效，此处与库值保持逐字一致。 *}
       <div class="empty-actions">
-        <a class="btn" href="/admin/mail/campaigns">{{ t("mlCampEmptyAct", "回群发活动页启动") }}</a>
+        <a class="btn" href="{{ route("admin.mail.campaigns") }}">{{ t("mlCampEmptyAct", "回群发活动页启动") }}</a>
       </div>
     {{yield emptyStateClose()}}
       </td></tr>
@@ -104,7 +104,7 @@
       <p class="empty-title">{{ t("mlCampNoRcpts", "还没有投递记录") }}</p>
       {* 空态动作同上：收件人明细要等活动启动后才会分批展开。 *}
       <div class="empty-actions">
-        <a class="btn" href="/admin/mail/campaigns">{{ t("mlCampEmptyAct", "回群发活动页启动") }}</a>
+        <a class="btn" href="{{ route("admin.mail.campaigns") }}">{{ t("mlCampEmptyAct", "回群发活动页启动") }}</a>
       </div>
     {{yield emptyStateClose()}}
       </td></tr>

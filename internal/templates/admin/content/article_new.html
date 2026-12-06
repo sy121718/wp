@@ -16,7 +16,7 @@
             {{include "../partials/page_title.html" map("title", t("artNewHeading", "新建文章"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/articles">{{t("artBackToList", "← 返回列表")}}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.content.index") }}">{{t("artBackToList", "← 返回列表")}}</a>
         </div>
     </header>
 

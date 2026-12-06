@@ -19,7 +19,7 @@
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL((listHref)) }}">{{t("retActionBack", "返回列表")}}</a>
             {{if .Detail}}{{if .Detail.Order}}
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/orders/detail?project=%s&orderId=%s", (.SelectedProject), (.Detail.Return.OrderID))) }}">{{t("retDtlViewOrder", "查看订单")}}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.order.detail", "project", .SelectedProject, "orderId", .Detail.Return.OrderID) }}">{{t("retDtlViewOrder", "查看订单")}}</a>
             {{end}}{{end}}
             {{if .CanRefund}}{{include "components/aftersale_action.html" map("project", .SelectedProject, "id", .Detail.Return.ID, "refund", true, "csrf_token", .["csrf_token"])}}{{end}}
             {{if .CanCancel}}{{include "components/aftersale_action.html" map("project", .SelectedProject, "id", .Detail.Return.ID, "refund", false, "csrf_token", .["csrf_token"])}}{{end}}
@@ -46,7 +46,7 @@
     {{d := .Detail}}{{r := d.Return}}{{o := d.Order}}
     <section class="card card-body">
         <dl class="kv">
-            <div class="kv-item"><dt>{{t("retDtlOrder", "订单")}}</dt><dd><a href="{{ safeURL(sprintf("/admin/orders/detail?project=%s&orderId=%s", (.SelectedProject), (r.OrderID))) }}"><code>{{r.OrderNo}}</code></a></dd></div>
+            <div class="kv-item"><dt>{{t("retDtlOrder", "订单")}}</dt><dd><a href="{{ route("admin.order.detail", "project", .SelectedProject, "orderId", r.OrderID) }}"><code>{{r.OrderNo}}</code></a></dd></div>
             {{if r.Unified}}
             <div class="kv-item"><dt>{{t("owAsType", "售后类型")}}</dt><dd>{{include "components/aftersale_type.html" r.ServiceType}}</dd></div>
             <div class="kv-item"><dt>{{t("owAsStage", "来源阶段")}}</dt><dd>{{if r.Stage == "post_complete"}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</dd></div>

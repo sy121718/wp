@@ -26,7 +26,7 @@
     <p class="badge badge-warning" role="alert">{{if len(.ImpactNote.Args) > 0}}{{t(.ImpactNote.Key, .ImpactNote.Fallback, .ImpactNote.Args)}}{{else}}{{t(.ImpactNote.Key, .ImpactNote.Fallback)}}{{end}}</p>
     {{end}}{{end}}
     {{if selectedProject}}
-    <p class="stat-note">{{t("tplFooterLead", "商品详情模板的新建 / 发布仍在")}} <a href="{{ safeURL(sprintf("/admin/products?project=%s", (selectedProject))) }}">{{t("tplProductsLink", "商品列表 → 详情页模板")}}</a>{{t("tplFooterMiddle", "；文章发布在")}} <a href="{{ safeURL(sprintf("/admin/articles?project=%s", (selectedProject))) }}">{{t("tplArticlesLink", "文章编辑页")}}</a>{{t("tplFooterTail", "。")}}</p>
+    <p class="stat-note">{{t("tplFooterLead", "商品详情模板的新建 / 发布仍在")}} <a href="{{ route("admin.product.index", "project", selectedProject) }}">{{t("tplProductsLink", "商品列表 → 详情页模板")}}</a>{{t("tplFooterMiddle", "；文章发布在")}} <a href="{{ route("admin.content.index", "project", selectedProject) }}">{{t("tplArticlesLink", "文章编辑页")}}</a>{{t("tplFooterTail", "。")}}</p>
     {{end}}
     {{cat := ""}}{{if isset(.Category)}}{{cat = .Category}}{{end}}
     <div class="tab-bar" role="navigation" aria-label="{{t("tplHeading", "内容模板")}}">
@@ -79,7 +79,7 @@
 
     {{yield listCardOpen(title=listTitle)}}
         {{if .Ready}}{{if selectedProject}}{{if isset(.Buttons["contenttemplate.create"])}}
-        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/content-templates/new?project=%s", (selectedProject))) }}">＋ {{t("tplNewBtn", "新建模板")}}</a>
+        <a class="btn btn-sm btn-primary" href="{{ route("admin.contenttemplate.contentTemplatesNew", "project", selectedProject) }}">＋ {{t("tplNewBtn", "新建模板")}}</a>
         {{end}}{{end}}{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -178,7 +178,7 @@
                     <td class="col-actions">
                         {{if tpl.EditURL != ""}}
                         <a class="btn btn-sm" href="{{ safeURL((tpl.EditURL)) }}">{{t("tplVisualOpen", "可视化编辑")}}</a>
-                        <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/content-templates/edit?id=%s&project=%s", (tpl.ID), (selectedProject))) }}">{{t("tplEditEntry", "编辑入口")}}</a>
+                        <a class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", selectedProject) }}">{{t("tplEditEntry", "编辑入口")}}</a>
                         {{if isset(.Buttons["contenttemplate.assign"])}}
                         <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                                 hx-get="/admin/content-templates/assign-form?projectId={{selectedProject}}&amp;recordId={{tpl.ID}}"

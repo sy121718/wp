@@ -61,7 +61,7 @@
                 <button type="submit" class="btn btn-primary">{{t("trfSync", "同步数据")}}</button>
             </form>
             {{else}}
-            <a class="btn" href="/admin/system/google">{{t("trfCfgGoogle", "配置 Google 数据源")}}</a>
+            <a class="btn" href="{{ route("admin.seo.systemGoogle") }}">{{t("trfCfgGoogle", "配置 Google 数据源")}}</a>
             {{end}}
         </div>
         {{end}}

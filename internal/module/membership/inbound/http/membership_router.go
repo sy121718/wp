@@ -54,23 +54,23 @@ func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipSe
 	pageHandle := NewMembershipPageHandle(svc, projects)
 	pages.GET("/membership",
 		mw.PageAuthz("/api/membership/tier/list"),
-		pageHandle.MembershipPage)
+		pageHandle.MembershipPage).Name("admin.membership.index")
 
 	pages.GET("/membership/tiers/new",
 		mw.PageAuthzAs("/api/membership/tier/create", "POST"),
-		pageHandle.MembershipTierNewPage)
+		pageHandle.MembershipTierNewPage).Name("admin.membership.tiersNew")
 
 	pages.POST("/membership/tiers/create",
 		builtin.CasbinMiddlewareForPath("/api/membership/tier/create"),
-		pageview.HTMLFragment, pageHandle.MembershipTierCreatePage)
+		pageview.HTMLFragment, pageHandle.MembershipTierCreatePage).Name("admin.membership.tiersCreate")
 
 	pages.GET("/membership/tiers/edit",
 		mw.PageAuthzAs("/api/membership/tier/update", "POST"),
-		pageHandle.MembershipTierEditPage)
+		pageHandle.MembershipTierEditPage).Name("admin.membership.tiersEdit")
 
 	pages.GET("/membership/assignments",
 		mw.PageAuthz("/api/membership/assign/list"),
-		pageHandle.MembershipAssignmentsPage)
+		pageHandle.MembershipAssignmentsPage).Name("admin.membership.assignments")
 
 }
 

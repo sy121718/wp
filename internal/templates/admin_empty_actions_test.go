@@ -108,7 +108,7 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 		if !strings.Contains(out, `rolePermNilAct`) {
 			t.Fatal("grant_menu_tree.html 里没有空态动作词条")
 		}
-		if !strings.Contains(out, `href="/admin/menus"`) {
+		if !strings.Contains(out, `route("admin.system.menus")`) {
 			t.Error("权限抽屉空态缺少「去菜单管理」入口")
 		}
 		if !strings.Contains(out, `"rolePermNilAct"`) {

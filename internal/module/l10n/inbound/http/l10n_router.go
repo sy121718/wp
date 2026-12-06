@@ -81,7 +81,7 @@ func (m *Module) Setup() {
 	if p.AdminPages == nil {
 		return
 	}
-	p.AdminPages.GET("/translations", mw.PageAuthz("/api/translations/list"), h.TranslationsPage)
-	p.AdminPages.GET("/translations/edit", mw.PageAuthz("/api/translations/list"), h.TranslationsEditorPage)
-	p.AdminPages.GET("/translations/slots", mw.PageAuthz("/api/translations/list"), h.TranslationsSlotList)
+	p.AdminPages.GET("/translations", mw.PageAuthz("/api/translations/list"), h.TranslationsPage).Name("admin.l10n.translations")
+	p.AdminPages.GET("/translations/edit", mw.PageAuthz("/api/translations/list"), h.TranslationsEditorPage).Name("admin.l10n.translationsEdit")
+	p.AdminPages.GET("/translations/slots", mw.PageAuthz("/api/translations/list"), h.TranslationsSlotList).Name("admin.l10n.translationsSlots")
 }

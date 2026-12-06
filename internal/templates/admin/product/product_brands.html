@@ -23,7 +23,7 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{ t("uiFltSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/product-brands?project=%s", (selectedProject))) }}">{{ t("uiFltReset", "重置") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.brands", "project", selectedProject) }}">{{ t("uiFltReset", "重置") }}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
@@ -40,7 +40,7 @@
         </form>
         {{end}}
         {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/product-brands/new?project=%s", (selectedProject))) }}">＋ {{ t("brandNewTitle", "新建品牌") }}</a>
+        <a class="btn btn-sm btn-primary" href="{{ route("admin.product.brandsNew", "project", selectedProject) }}">＋ {{ t("brandNewTitle", "新建品牌") }}</a>
         {{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -79,13 +79,13 @@
                             {{if .Query.Keyword != ""}}
                             <p class="empty-title">{{ t("brandNoMatches", "没有匹配的品牌") }}</p>
                             <div class="empty-actions">
-                                <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/product-brands?project=%s", (selectedProject))) }}">{{ t("uiFltReset", "重置") }}</a>
+                                <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.brands", "project", selectedProject) }}">{{ t("uiFltReset", "重置") }}</a>
                             </div>
                             {{else}}
                             <p class="empty-title">{{ t("brandEmptyTitle", "还没有品牌") }}</p>
                             {{if canCreate}}
                             <div class="empty-actions">
-                                <a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/product-brands/new?project=%s", (selectedProject))) }}">＋ {{ t("brandNewTitle", "新建品牌") }}</a>
+                                <a class="btn btn-primary" href="{{ route("admin.product.brandsNew", "project", selectedProject) }}">＋ {{ t("brandNewTitle", "新建品牌") }}</a>
                             </div>
                             {{end}}
                             {{end}}
@@ -98,7 +98,7 @@
                             <input type="checkbox" name="ids" value="{{b.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                         </td>
                         <td>
-                            {{if canUpdate}}<a class="row-title-link" href="{{ safeURL(sprintf("/admin/product-brands/edit?project=%s&id=%s", (selectedProject), (b.ID))) }}"><strong>{{b.Name}}</strong></a>{{else}}<strong>{{b.Name}}</strong>{{end}}
+                            {{if canUpdate}}<a class="row-title-link" href="{{ route("admin.product.brandsEdit", "project", selectedProject, "id", b.ID) }}"><strong>{{b.Name}}</strong></a>{{else}}<strong>{{b.Name}}</strong>{{end}}
                             {{if b.Logo != ""}}{{badge("mute", "logo")}}{{end}}
                         </td>
                         <td>{{if b.Slug != ""}}<code>{{b.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
@@ -106,7 +106,7 @@
                         <td class="text-mute text-sm">{{if isset(b.UpdatedAt)}}{{formatTime(b.UpdatedAt)}}{{end}}</td>
                         <td class="col-actions">
                             {{if canUpdate}}
-                            <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/product-brands/edit?project=%s&id=%s", (selectedProject), (b.ID))) }}">{{ t("uiActEdit", "编辑") }}</a>
+                            <a class="btn btn-sm" href="{{ route("admin.product.brandsEdit", "project", selectedProject, "id", b.ID) }}">{{ t("uiActEdit", "编辑") }}</a>
                             {{end}}
                             {{if canDelete}}
                             <button data-requires-js hidden type="submit" form="brand-del-{{b.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>

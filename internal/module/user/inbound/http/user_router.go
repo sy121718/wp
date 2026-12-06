@@ -280,23 +280,23 @@ func setupCustomerPages(pages *web.Router,
 
 	pages.GET("/customers",
 		mw.PageAuthz("/api/customer/list"),
-		h.CustomersPage)
+		h.CustomersPage).Name("admin.user.customers")
 
 	pages.GET("/customers/overview",
 		mw.PageAuthz("/api/customer/list"),
-		h.CustomerOverviewPage)
+		h.CustomerOverviewPage).Name("admin.user.customersOverview")
 
 	pages.GET("/customers/rfm",
 		mw.PageAuthz("/api/customer/list"),
-		h.CustomerRfmPage)
+		h.CustomerRfmPage).Name("admin.user.customersRfm")
 
 	pages.GET("/customers/cohort",
 		mw.PageAuthz("/api/customer/list"),
-		h.CustomerCohortPage)
+		h.CustomerCohortPage).Name("admin.user.customersCohort")
 
 	pages.GET("/customers/detail",
 		mw.PageAuthz("/api/customer/list"),
-		h.CustomerDetailPage)
+		h.CustomerDetailPage).Name("admin.user.customersDetail")
 }
 
 // RegisterTools 把 user 的 MCP 工具注册到应用工具表。

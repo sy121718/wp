@@ -15,7 +15,7 @@
         </div>
 
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/products?project=%s", (selectedProject))) }}">← {{ t("tplBackToList", "返回商品列表") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.product.index", "project", selectedProject) }}">← {{ t("tplBackToList", "返回商品列表") }}</a>
         </div>
     </header>
 

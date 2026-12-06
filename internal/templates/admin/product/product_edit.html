@@ -39,16 +39,16 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            <a class="btn" href="{{ safeURL(sprintf("/admin/products/detail?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">{{ t("pRowDetail", "详情") }}</a>
+            <a class="btn" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowDetail", "详情") }}</a>
             <a class="btn" href="{{ safeURL(sprintf("/admin/products/translations?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">{{ t("pRowTrans", "多语言") }}</a>
-            <a class="btn" href="{{ safeURL(sprintf("/admin/products/template?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">{{ t("pRowDetailTpl", "详情页模板") }}</a>
+            <a class="btn" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowDetailTpl", "详情页模板") }}</a>
             {{if canRating}}
-            <a class="btn" href="{{ safeURL(sprintf("/admin/products/rating?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">{{ t("pRating", "评分") }}</a>
+            <a class="btn" href="{{ route("admin.product.rating", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRating", "评分") }}</a>
             {{end}}
             {{if canSEO}}
-            <a class="btn" href="{{ safeURL(sprintf("/admin/products/seo?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">{{ t("pRowSeoScore", "SEO 评分") }}</a>
+            <a class="btn" href="{{ route("admin.product.seo", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowSeoScore", "SEO 评分") }}</a>
             {{end}}
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/products/publish-records?project=%s&keyword=%s", (selectedProject), (.Product.Slug))) }}">{{ t("pPubTitle", "发布记录") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}">{{ t("pPubTitle", "发布记录") }}</a>
         </div>
     </header>
 
@@ -60,7 +60,7 @@
 <div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
     <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
     {{range _, code := .L10n.Langs}}
-    <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/products/edit?project=%s&product=%s&lang=%s", (selectedProject), (productID), (code))) }}">{{code}}</a>
+    <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="{{ route("admin.product.edit", "project", selectedProject, "product", productID, "lang", code) }}">{{code}}</a>
     {{end}}
 </div>
 {{end}}
@@ -154,7 +154,7 @@
             {{end}}
         </fieldset>
         {{else}}
-        <p class="text-mute text-sm">{{ t("pNoAttrShort", "这个工程还没有属性组，先建一个（可留空）。") }} <a href="{{ safeURL(sprintf("/admin/product-attributes?project=%s", (selectedProject))) }}">{{ t("pAttrLink", "商品属性") }}</a></p>
+        <p class="text-mute text-sm">{{ t("pNoAttrShort", "这个工程还没有属性组，先建一个（可留空）。") }} <a href="{{ route("admin.product.attributes", "project", selectedProject) }}">{{ t("pAttrLink", "商品属性") }}</a></p>
         {{end}}
         {{end}}
 
@@ -169,7 +169,7 @@
             {{end}}
         </fieldset>
         {{else}}
-        <p class="text-mute text-sm">{{ t("pEditNoCat", "这个工程还没有分类，先建一个。") }} <a href="{{ safeURL(sprintf("/admin/product-categories?project=%s", (selectedProject))) }}">{{ t("pCatLink", "商品分类") }}</a></p>
+        <p class="text-mute text-sm">{{ t("pEditNoCat", "这个工程还没有分类，先建一个。") }} <a href="{{ route("admin.product.categories", "project", selectedProject) }}">{{ t("pCatLink", "商品分类") }}</a></p>
         {{end}}
         <div class="form-grid">
             <div class="form-field">
@@ -205,7 +205,7 @@
             {{end}}{{end}}
         </fieldset>
         {{else}}
-        <p class="text-mute text-sm">{{ t("pEditNoTag", "这个工程还没有手工标签，先建一个。") }} <a href="{{ safeURL(sprintf("/admin/product-tags?project=%s", (selectedProject))) }}">{{ t("pTagLink", "商品标签") }}</a></p>
+        <p class="text-mute text-sm">{{ t("pEditNoTag", "这个工程还没有手工标签，先建一个。") }} <a href="{{ route("admin.product.tags", "project", selectedProject) }}">{{ t("pTagLink", "商品标签") }}</a></p>
         {{end}}
         {{if len(p.Tags) > 0}}
         <fieldset class="var-group">
@@ -262,7 +262,7 @@
                         <td>{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
                         <td>{{v.Available}}</td>
                         <td class="col-actions">
-                            <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/inventory/stock?project=%s&sku=%s", (selectedProject), (v.SKUCode))) }}">{{ t("pVarStockLink", "各仓库存") }}</a>
+                            <a class="btn btn-sm" href="{{ route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode) }}">{{ t("pVarStockLink", "各仓库存") }}</a>
                             <button type="button" class="btn btn-sm btn-danger" data-variant-remove>{{ t("pVarRemove", "移除") }}</button>
                         </td>
                     </tr>

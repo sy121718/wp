@@ -66,7 +66,7 @@
                     </select>
                     <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("pSetTplApply", "设为默认") }}</button>
                 </form>
-                {{if b.DetailDefault}}<p class="hint"><a href="{{ safeURL(sprintf("/admin/content-templates/edit?id=%s", (b.DetailDefault.ID))) }}">{{ t("pSetTplEdit", "编辑该模板") }}</a></p>{{end}}
+                {{if b.DetailDefault}}<p class="hint"><a href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", b.DetailDefault.ID) }}">{{ t("pSetTplEdit", "编辑该模板") }}</a></p>{{end}}
             </div>
             <div class="form-field">
                 <label class="form-label" for="set-tpl-archive">{{ t("pSetTplArchive", "默认商品列表模板") }}</label>
@@ -86,7 +86,7 @@
                     </select>
                     <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("pSetTplApply", "设为默认") }}</button>
                 </form>
-                {{if b.ArchiveDefault}}<p class="hint"><a href="{{ safeURL(sprintf("/admin/content-templates/edit?id=%s", (b.ArchiveDefault.ID))) }}">{{ t("pSetTplEdit", "编辑该模板") }}</a></p>{{end}}
+                {{if b.ArchiveDefault}}<p class="hint"><a href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", b.ArchiveDefault.ID) }}">{{ t("pSetTplEdit", "编辑该模板") }}</a></p>{{end}}
             </div>
         </div>
         <div class="form-actions">
@@ -97,11 +97,11 @@
     <section class="card card-body">
         <h2 class="card-title">{{ t("pSetBasics", "基础资料") }}</h2>
         <div class="form-actions">
-            <a class="btn btn-sm" href="/admin/product-attributes">{{ t("pAttrTitle", "商品属性") }}</a>
-            <a class="btn btn-sm" href="/admin/product-categories">{{ t("pCatTitle", "商品分类") }}</a>
-            <a class="btn btn-sm" href="/admin/product-brands">{{ t("pBrandTitle", "商品品牌") }}</a>
-            <a class="btn btn-sm" href="/admin/product-tags">{{ t("pTagTitle", "商品标签") }}</a>
-            <a class="btn btn-sm" href="/admin/product-pricing">{{ t("pPriceTitle", "定价工具") }}</a>
+            <a class="btn btn-sm" href="{{ route("admin.product.attributes") }}">{{ t("pAttrTitle", "商品属性") }}</a>
+            <a class="btn btn-sm" href="{{ route("admin.product.categories") }}">{{ t("pCatTitle", "商品分类") }}</a>
+            <a class="btn btn-sm" href="{{ route("admin.product.brands") }}">{{ t("pBrandTitle", "商品品牌") }}</a>
+            <a class="btn btn-sm" href="{{ route("admin.product.tags") }}">{{ t("pTagTitle", "商品标签") }}</a>
+            <a class="btn btn-sm" href="{{ route("admin.product.pricing") }}">{{ t("pPriceTitle", "定价工具") }}</a>
         </div>
     </section>
 </div>

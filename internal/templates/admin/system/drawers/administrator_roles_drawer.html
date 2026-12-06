@@ -10,7 +10,7 @@
     {{if len(.Rows) == 0}}
     {{yield emptyStateOpen()}}
         <p class="empty-title">{{t("admRoleEmpty", "还没有可分配的角色，先去「角色管理」建一个。")}}</p>
-        <div class="empty-actions"><a class="btn btn-primary" href="/admin/roles">{{t("admRoleEmptyAct", "去角色管理")}}</a></div>
+        <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.roles") }}">{{t("admRoleEmptyAct", "去角色管理")}}</a></div>
     {{yield emptyStateClose()}}
     {{else}}
     <div class="role-pick">

@@ -55,7 +55,7 @@
         {{yield emptyStateOpen()}}
             <p class="empty-title">{{ t("themeNoProject", "请先在「页面」里创建一个站点工程，再管理主题。") }}</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="/admin/pages">{{ t("thmNoProjAction", "去页面管理") }}</a>
+                <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{ t("thmNoProjAction", "去页面管理") }}</a>
             </div>
         {{yield emptyStateClose()}}
     </section>
@@ -107,7 +107,7 @@
                     <td class="text-mute text-sm">{{theme.CreatedAt}}</td>
                     <td class="text-mute text-sm">{{theme.UpdatedAt}}</td>
                     <td class="col-actions">
-                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/themes/settings?id=%s", (theme.ID))) }}">{{t("themeActionCfg", "设置") }}</a>
+                        <a class="btn btn-sm" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}">{{t("themeActionCfg", "设置") }}</a>
                         {{if !theme.IsActive}}
                         <button type="submit" form="theme-act-{{theme.ID}}" class="btn btn-sm">{{t("themeActivate", "激活") }}</button>
                         <button type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger">{{t("themeActDelete", "删除") }}</button>

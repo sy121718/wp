@@ -63,7 +63,7 @@
                 {{range _, w := .Warehouses}}
                 <tr>
                     <td data-label="{{ t("invLabelName", "仓库名称") }}">
-                        <a class="row-title-link" href="{{ safeURL(sprintf("/admin/inventory/skus?project=%s&warehouseId=%s", (selectedProject), (w.ID))) }}">{{w.Name}}</a>
+                        <a class="row-title-link" href="{{ route("admin.inventory.skus", "project", selectedProject, "warehouseId", w.ID) }}">{{w.Name}}</a>
                         {{if w.IsDefault}}{{badge("info", t("invDefWarehouse", "默认仓"))}}{{end}}
                     </td>
                     <td data-label="{{ t("invLabelCode", "短码") }}"><code>{{w.Code}}</code></td>
@@ -81,7 +81,7 @@
                     <td data-label="{{ t("invOvwSkuCount", "SKU 数") }}">{{w.SKUCount}}</td>
                     <td data-label="{{ t("skuColAvailable", "可售") }}">{{w.AvailableQuantity}}</td>
                     <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
-                        <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/inventory/skus?project=%s&warehouseId=%s", (selectedProject), (w.ID))) }}">{{ t("invOvwViewSkus", "查看 SKU") }}</a>
+                        <a class="btn btn-sm btn-ghost" href="{{ route("admin.inventory.skus", "project", selectedProject, "warehouseId", w.ID) }}">{{ t("invOvwViewSkus", "查看 SKU") }}</a>
                     </td>
                 </tr>
                 {{end}}

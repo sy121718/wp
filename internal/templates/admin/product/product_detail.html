@@ -45,7 +45,7 @@
                     data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
             {{end}}
             {{if canUpdate}}
-            <a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/products/edit?project=%s&product=%s", (selectedProject), (p.ID))) }}">{{ t("pRowEdit", "编辑") }}</a>
+            <a class="btn btn-primary" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}">{{ t("pRowEdit", "编辑") }}</a>
             {{end}}
         </div>
     </header>
@@ -84,9 +84,9 @@
             </dd></div>
         </dl>
         <div class="action-row">
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/products/template?project=%s&product=%s", (selectedProject), (p.ID))) }}">{{ t("pdManageTpl", "发布设置与模板") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.product.template", "project", selectedProject, "product", p.ID) }}">{{ t("pdManageTpl", "发布设置与模板") }}</a>
             <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/content-templates?project=%s&entityType=product", (selectedProject))) }}">{{ t("pdManageTplList", "管理模板") }}</a>
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/products/publish-records?project=%s&keyword=%s", (selectedProject), (p.Slug))) }}">{{ t("pPubTitle", "发布记录") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", p.Slug) }}">{{ t("pPubTitle", "发布记录") }}</a>
         </div>
     </section>
 
@@ -135,7 +135,7 @@
                     <td>{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
                     <td>{{v.StockTotal}}</td>
                     <td class="col-actions">
-                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/inventory/stock?project=%s&sku=%s", (selectedProject), (v.SKUCode))) }}">{{ t("pVarStockLink", "各仓库存") }}</a>
+                        <a class="btn btn-sm" href="{{ route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode) }}">{{ t("pVarStockLink", "各仓库存") }}</a>
                     </td>
                 </tr>
                 {{end}}
@@ -149,7 +149,7 @@
             <span class="card-title">{{ t("pRating", "评分") }}</span>
             {{yield badgeOpen(tone="mute")}}{{if p.Rating.HasRating}}<span data-product-rating="{{p.Rating.Rating}}">{{amount(p.Rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}{{yield badgeClose()}}
             <span class="toolbar-spacer"></span>
-            <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/products/rating?project=%s&product=%s", (selectedProject), (p.ID))) }}">{{ t("pdManageRating", "维护评分") }}</a>
+            <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.rating", "project", selectedProject, "product", p.ID) }}">{{ t("pdManageRating", "维护评分") }}</a>
         </div>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pRatingsAria", "商品评分") }}">
             <table class="data-table">
@@ -175,7 +175,7 @@
         <div class="list-toolbar">
             <span class="card-title">{{ t("pSeoTitle", "SEO 检查") }}</span>
             <span class="toolbar-spacer"></span>
-            <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/products/seo?project=%s&product=%s", (selectedProject), (p.ID))) }}">{{ t("pdOpenSeo", "打开 SEO 检查") }}</a>
+            <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.seo", "project", selectedProject, "product", p.ID) }}">{{ t("pdOpenSeo", "打开 SEO 检查") }}</a>
         </div>
     </section>
     {{end}}

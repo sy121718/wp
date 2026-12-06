@@ -13,7 +13,7 @@
             <p class="page-sub">{{.FileType}}{{if .MimeType}} · {{.MimeType}}{{end}} · {{.CreateTime}}</p>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/media">{{t("medHeading", "媒体库")}}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.media.media") }}">{{t("medHeading", "媒体库")}}</a>
             <a class="btn" href="{{ safeURL((.URL)) }}" target="_blank" rel="noopener">{{t("pgListActOpen", "打开页面")}}</a>
         </div>
     </header>

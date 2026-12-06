@@ -36,7 +36,7 @@
 
     {{if isset(stale)}}{{if stale.Available}}{{if stale.Total}}
     <p class="page-sub">
-        <a class="badge badge-warning" href="/admin/pages/stale">{{t("pgImpactHeading", "全站待重建")}}：{{stale.Total}}{{t("pgImpactNumTail", " 个页面有更新未发布")}}</a>
+        <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{t("pgImpactHeading", "全站待重建")}}：{{stale.Total}}{{t("pgImpactNumTail", " 个页面有更新未发布")}}</a>
     </p>
     {{end}}{{end}}{{end}}
 
@@ -76,7 +76,7 @@
                 {{end}}
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{t("pgListFltSubmit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/pages?project=%s", (selectedProject))) }}">{{t("pgListFltReset", "重置")}}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", selectedProject) }}">{{t("pgListFltReset", "重置")}}</a>
                 </div>
             </form>
         {{yield listFilterClose()}}
@@ -84,17 +84,17 @@
 
         {{yield listCardOpen(title=t("pgListListHead", "页面列表"))}}
             {{if canCreateProject}}
-            <a class="btn btn-sm" href="/admin/projects/new">{{t("pgProjNewTitle", "新建站点工程")}}</a>
+            <a class="btn btn-sm" href="{{ route("admin.page.projectNew") }}">{{t("pgProjNewTitle", "新建站点工程")}}</a>
             {{end}}
             {{if len(.Projects) > 0}}
             {{if canCreatePage}}
-            <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/pages/new?project=%s", (selectedProject))) }}">＋ {{t("pgCreateHeading", "新建页面")}}</a>
+            <a class="btn btn-sm btn-primary" href="{{ route("admin.page.new", "project", selectedProject) }}">＋ {{t("pgCreateHeading", "新建页面")}}</a>
             {{end}}
-            <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/page-translation-misses?project=%s", (selectedProject))) }}">{{t("pgListTrMisses", "缺译报告")}}</a>
+            <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.translationMisses", "project", selectedProject) }}">{{t("pgListTrMisses", "缺译报告")}}</a>
             {{end}}
             {{yield listCardTools()}}
         {{yield listCardHeadClose()}}
-        <form method="post" action="{{ safeURL(sprintf("/admin/pages/bulk-delete?project=%s", (selectedProject))) }}">
+        <form method="post" action="{{ route("admin.page.bulkDelete", "project", selectedProject) }}">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             {{if canDelete}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
@@ -115,15 +115,15 @@
                         {{else if isset(.FilteredProject) && .FilteredProject}}
                         <p class="empty-title">{{t("pgListNilPrjTtl", "这个站点工程还没有页面")}}</p>
                         <div class="empty-actions">
-                            {{if canCreatePage}}<a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/pages/new?project=%s", (selectedProject))) }}">＋ {{t("pgCreateHeading", "新建页面")}}</a>{{end}}
-                            <a class="btn" href="/admin/pages">{{t("pgListFltReset", "重置")}}</a>
+                            {{if canCreatePage}}<a class="btn btn-primary" href="{{ route("admin.page.new", "project", selectedProject) }}">＋ {{t("pgCreateHeading", "新建页面")}}</a>{{end}}
+                            <a class="btn" href="{{ route("admin.page.index") }}">{{t("pgListFltReset", "重置")}}</a>
                         </div>
                         {{else}}
                         <p class="empty-title">{{t("pgListEmptyTtl", "还没有页面")}}</p>
                         {{if len(.Projects) == 0}}
                         {{if !isset(.Err) || (.Err.Key == "" && .Err.Fallback == "")}}
                         {{if canCreateProject}}
-                        <div class="empty-actions"><a class="btn btn-primary" href="/admin/projects/new">{{t("pgProjNewSubmit", "创建工程")}}</a></div>
+                        <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}">{{t("pgProjNewSubmit", "创建工程")}}</a></div>
                         {{end}}
                         {{end}}
                         {{else}}
@@ -137,7 +137,7 @@
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
-                    <td class="text-mono"><a class="row-title-link" href="{{ safeURL(sprintf("/admin/pages/detail?project=%s&id=%s", (p.ProjectID), (p.ID))) }}">{{p.DraftPath}}</a></td>
+                    <td class="text-mono"><a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}">{{p.DraftPath}}</a></td>
                     <td>{{p.Kind}}</td>
                     <td>
                         {{if p.Active}}
@@ -176,7 +176,7 @@
 
     {{range _, p := .Pages}}
     {{if canDelete}}
-    <form id="page-del-{{p.ID}}" class="hidden-form" method="post" action="{{ safeURL(sprintf("/admin/pages/delete?project=%s", (selectedProject))) }}"
+    <form id="page-del-{{p.ID}}" class="hidden-form" method="post" action="{{ route("admin.page.delete", "project", selectedProject) }}"
           data-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath|safeJs}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{p.ID}}">

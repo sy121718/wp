@@ -11,7 +11,7 @@
             <p class="page-sub">{{t("pgListColProj", "所属工程")}}：{{.ProjectName}}</p>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/pages?project=%s", (selectedProject))) }}">{{t("pgListListHead", "页面列表")}}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.page.index", "project", selectedProject) }}">{{t("pgListListHead", "页面列表")}}</a>
             <a class="btn" href="{{ safeURL(sprintf("/workbench?id=%s", (.ID))) }}">{{t("pgListActEdit", "编辑")}}</a>
             <a class="btn btn-ghost" href="{{ safeURL((.ActivePath != "" ? (.ActivePath) : sprintf("/workbench/preview?id=%s", (.ID)))) }}" target="_blank" rel="noopener">{{t("pgListActOpen", "打开页面")}}</a>
             <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/pages/translations?pageId=%s", (.ID))) }}">{{t("pgListActionTrs", "多语言")}}</a>

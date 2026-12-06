@@ -33,7 +33,7 @@
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/products/detail?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
             {{if len(.Scope.Projects) > 1}}
             <form class="page-context" method="get" action="/admin/products/template">
                 <input type="hidden" name="product" value="{{.Product.ID}}">
@@ -75,9 +75,9 @@
         <div class="action-row">
             <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/content-templates?project=%s&entityType=product", (selectedProject))) }}">{{ t("tplManageList", "管理模板") }}</a>
             {{if canCreateTemplate}}
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/products/templates/new?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">＋ {{ t("tplNamedNew", "新建命名模板") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.product.templatesNew", "project", selectedProject, "product", .Product.ID) }}">＋ {{ t("tplNamedNew", "新建命名模板") }}</a>
             {{end}}
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/products/publish-records?project=%s&keyword=%s", (selectedProject), (.Product.Slug))) }}">{{ t("pPubTitle", "发布记录") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}">{{ t("pPubTitle", "发布记录") }}</a>
         </div>
     </section>
 

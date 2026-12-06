@@ -21,9 +21,9 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
-	"go_wp/pkg/web/readyz"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/readyz"
 )
 
 // setupPageRoutes 是 page 模块唯一的公开路由装配入口，只由 Setup 调用：
@@ -63,27 +63,27 @@ func setupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *web.Router,
 	g.POST("/artifact/gc", handle.GarbageCollectArtifacts)
 
 	if adminPages != nil {
-		adminPages.GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList)
+		adminPages.GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Name("admin.page.index")
 
 		adminPages.GET("/pages/new",
 			builtin.CasbinMiddlewareForPathAs("/api/page/create", http.MethodPost),
-			adminHandle.PageNewPage)
+			adminHandle.PageNewPage).Name("admin.page.new")
 
-		adminPages.GET("/pages/detail", mw.PageAuthz("/api/page/detail"), adminHandle.PageDetailPage)
+		adminPages.GET("/pages/detail", mw.PageAuthz("/api/page/detail"), adminHandle.PageDetailPage).Name("admin.page.detail")
 
-		adminPages.GET("/pages/stale", mw.PageAuthz("/api/page/list"), adminHandle.PagesStalePage)
+		adminPages.GET("/pages/stale", mw.PageAuthz("/api/page/list"), adminHandle.PagesStalePage).Name("admin.page.stale")
 
 		adminPages.GET("/projects/new",
 			builtin.CasbinMiddlewareForPathAs("/api/project/create", http.MethodPost),
-			adminHandle.ProjectNewPage)
+			adminHandle.ProjectNewPage).Name("admin.page.projectNew")
 
-		adminPages.POST("/pages/create", builtin.CasbinMiddlewareForPath("/api/page/create"), pageview.HTMLFragment, adminHandle.CreatePage)
+		adminPages.POST("/pages/create", builtin.CasbinMiddlewareForPath("/api/page/create"), pageview.HTMLFragment, adminHandle.CreatePage).Name("admin.page.create")
 
-		adminPages.POST("/pages/delete", builtin.CasbinMiddlewareForPath("/api/page/delete"), pageview.HTMLFragment, adminHandle.DeletePage)
+		adminPages.POST("/pages/delete", builtin.CasbinMiddlewareForPath("/api/page/delete"), pageview.HTMLFragment, adminHandle.DeletePage).Name("admin.page.delete")
 
-		adminPages.POST("/pages/bulk-delete", builtin.CasbinMiddlewareForPath("/api/page/delete"), pageview.HTMLFragment, adminHandle.PagesBulkDelete)
+		adminPages.POST("/pages/bulk-delete", builtin.CasbinMiddlewareForPath("/api/page/delete"), pageview.HTMLFragment, adminHandle.PagesBulkDelete).Name("admin.page.bulkDelete")
 
-		adminPages.POST("/projects/create", builtin.CasbinMiddlewareForPath("/api/project/create"), pageview.HTMLFragment, adminHandle.CreateProject)
+		adminPages.POST("/projects/create", builtin.CasbinMiddlewareForPath("/api/project/create"), pageview.HTMLFragment, adminHandle.CreateProject).Name("admin.page.projectCreate")
 
 		if workbenchPages != nil {
 			workbenchPages.POST("/workbench/history", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
@@ -92,32 +92,32 @@ func setupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *web.Router,
 			workbenchPages.POST("/workbench/history/restore", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), adminHandle.HistoryRestore)
 		}
 
-		adminPages.POST("/page-langs/exclude", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.PageLangExclude)
+		adminPages.POST("/page-langs/exclude", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.PageLangExclude).Name("admin.page.langExclude")
 
-		adminPages.POST("/page-langs/restore", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.PageLangRestore)
+		adminPages.POST("/page-langs/restore", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.PageLangRestore).Name("admin.page.langRestore")
 
-		adminPages.POST("/page-langs/republish", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.PageLangRepublish)
+		adminPages.POST("/page-langs/republish", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.PageLangRepublish).Name("admin.page.langRepublish")
 
 		adminPages.GET("/page-translation-misses", builtin.CasbinMiddlewareForPath("/api/page/list"),
-			adminHandle.TranslationMissesPage)
+			adminHandle.TranslationMissesPage).Name("admin.page.translationMisses")
 
-		adminPages.POST("/page-translation-misses/cancel", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.TranslationMissCancel)
+		adminPages.POST("/page-translation-misses/cancel", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.TranslationMissCancel).Name("admin.page.translationMissCancel")
 
-		adminPages.GET("/page-redirects", mw.PageAuthz("/api/page/redirect"), handle.RedirectPage)
+		adminPages.GET("/page-redirects", mw.PageAuthz("/api/page/redirect"), handle.RedirectPage).Name("admin.page.redirects")
 
 		adminPages.GET("/page-redirects/new",
 			mw.PageAuthzAs("/api/page/redirect/create", "POST"),
-			handle.RedirectNewPage)
+			handle.RedirectNewPage).Name("admin.page.redirectsNew")
 
 		adminPages.POST("/page-redirects/create",
 			builtin.CasbinMiddlewareForPath("/api/page/redirect/create"),
-			pageview.HTMLFragment, handle.RedirectCreatePage)
+			pageview.HTMLFragment, handle.RedirectCreatePage).Name("admin.page.redirectsCreate")
 
 		g.POST("/redirect/create", pageview.HTMLFragment, handle.RedirectCreate)
 		g.POST("/redirect/delete", pageview.HTMLFragment, handle.RedirectDelete)
 		g.POST("/redirect/merge", pageview.HTMLFragment, handle.RedirectMerge)
 
-		adminPages.POST("/page-redirects/bulk-delete", builtin.CasbinMiddlewareForPath("/api/page/redirect/delete"), pageview.HTMLFragment, handle.RedirectBulkDelete)
+		adminPages.POST("/page-redirects/bulk-delete", builtin.CasbinMiddlewareForPath("/api/page/redirect/delete"), pageview.HTMLFragment, handle.RedirectBulkDelete).Name("admin.page.redirectsBulkDelete")
 	}
 }
 

@@ -21,7 +21,7 @@
                             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/product-pricing/history?project=%s", (selectedProject))) }}">{{ t("prHistTitle", "调价留痕") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.product.pricingHistory", "project", selectedProject) }}">{{ t("prHistTitle", "调价留痕") }}</a>
             {{if len(.Scope.Projects) > 1}}
             <form class="page-context form-inline" method="get" action="/admin/product-pricing">
                 <label class="sr-only" for="pricing-project">{{ t("uiFieldProj", "站点工程") }}</label>

@@ -124,10 +124,10 @@
         </form>
         {{end}}
         {{if isset(.Buttons["order.create"])}}
-        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/orders/new?project=%s", (selectedProject))) }}">＋ {{t("ordActionCreate", "代客建单")}}</a>
+        <a class="btn btn-sm btn-primary" href="{{ route("admin.order.new", "project", selectedProject) }}">＋ {{t("ordActionCreate", "代客建单")}}</a>
         {{end}}
         {* 销售概览入口带着当前工程过去：否则概览页会落回第一个工程。 *}
-        <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/orders/overview?project=%s", (selectedProject))) }}">{{t("ordDtlSalesTtl", "销售概览")}}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ route("admin.order.overview", "project", selectedProject) }}">{{t("ordDtlSalesTtl", "销售概览")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 
@@ -192,7 +192,7 @@
                 {{else if len(.Projects) == 0}}
                 {{yield emptyStateOpen()}}
                     <p class="empty-title">{{t("ordNoPrjHeading", "还没有站点工程")}}</p>
-                    <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{t("ordNoProjLink", "页面管理")}}</a></div>
+                    <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("ordNoProjLink", "页面管理")}}</a></div>
                 {{yield emptyStateClose()}}
                 {{else}}
                 {{yield emptyStateOpen()}}
@@ -200,7 +200,7 @@
                     {{if isset(.Buttons["order.create"]) || .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterFulfillment != "" || .FilterCreatedVia != ""}}
                     <div class="empty-actions">
                         {{if isset(.Buttons["order.create"])}}
-                        <a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/orders/new?project=%s", (selectedProject))) }}">＋ {{t("ordActionCreate", "代客建单")}}</a>
+                        <a class="btn btn-primary" href="{{ route("admin.order.new", "project", selectedProject) }}">＋ {{t("ordActionCreate", "代客建单")}}</a>
                         {{end}}
                         {{if .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterFulfillment != "" || .FilterCreatedVia != ""}}
                         <a class="btn" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{t("ordFilterReset", "重置")}}</a>
@@ -214,7 +214,7 @@
             {{range _, o := orders}}
             <tr>
                 <td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{o.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
-                <td data-label="{{t("ordColOrderNo", "订单号")}}"><a class="row-title-link" href="{{ safeURL(sprintf("/admin/orders/detail?%s&orderId=%s", (listQuery), (o.ID))) }}"><code>{{o.OrderNo}}</code></a></td>
+                <td data-label="{{t("ordColOrderNo", "订单号")}}"><a class="row-title-link" href="{{ safeURL(sprintf("/admin/orders/detail?%s&orderId=%s", listQuery, o.ID)) }}"><code>{{o.OrderNo}}</code></a></td>
                 <td data-label="{{t("ordColStatus", "状态")}}">{{enumBadge("orderStatus", o.Status, statusLabel(o.Status))}}</td>
                 {* 履约列（B7）：与状态列并列的两条事实轴。分档 FulfillmentTone 由服务端给。 *}
                 <td data-label="{{t("ordColFul", "履约")}}">{{ffact := .FulfillmentLabels[o.FulfillmentStatus]}}{{enumBadge("fulfillment", o.FulfillmentStatus, t(ffact.Key, ffact.Fallback))}}</td>
@@ -224,7 +224,7 @@
                 <td data-label="{{t("ordColPayment", "支付方式")}}">{{if o.PaymentMethodTitle}}{{o.PaymentMethodTitle}}{{if o.PaymentMethod}}（{{o.PaymentMethod}}）{{end}}{{else}}{{if o.PaymentMethod}}{{o.PaymentMethod}}{{else}}—{{end}}{{end}}</td>
                 <td data-label="{{t("ordColCreatedAt", "下单时间")}}">{{dateTime(o.CreateTime)}}</td>
                 <td class="col-actions" data-label="{{t("ordColActions", "操作")}}">
-                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/orders/detail?%s&orderId=%s", (listQuery), (o.ID))) }}">{{t("ordActionView", "查看详情")}}</a>
+                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/orders/detail?%s&orderId=%s", listQuery, o.ID)) }}">{{t("ordActionView", "查看详情")}}</a>
                 </td>
             </tr>
             {{end}}

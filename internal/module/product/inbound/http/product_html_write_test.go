@@ -116,7 +116,8 @@ func TestProductCreateHTMLNativeForm(t *testing.T) {
 			if price == "absent" && req.DefaultPrice != nil || price == "0" && (req.DefaultPrice == nil || *req.DefaultPrice != 0) || price == "12.50" && (req.DefaultPrice == nil || *req.DefaultPrice != 12.5) {
 				t.Fatalf("未设置、0 和实际金额混淆：%v", req.DefaultPrice)
 			}
-			if !strings.Contains(rec.Body.String(), "/admin/products/edit?project=body-project&amp;product=created-id") || strings.Contains(rec.Body.String(), "<script>") {
+			// route() 按 url.Values 的键序生成查询串：product 在 project 之前。
+			if !strings.Contains(rec.Body.String(), "/admin/products/edit?product=created-id&amp;project=body-project") || strings.Contains(rec.Body.String(), "<script>") {
 				t.Fatalf("Jet 应生成真实编辑链接并转义名称：%s", rec.Body.String())
 			}
 		})

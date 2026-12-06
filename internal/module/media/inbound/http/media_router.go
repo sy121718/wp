@@ -86,20 +86,20 @@ func setupMediaPages(adminPages *web.Router, svc mediacontract.MediaService) {
 	}
 	adminPages.GET("/media",
 		mw.PageAuthz("/api/media/list"),
-		MediaPage)
+		MediaPage).Name("admin.media.media")
 
 	adminPages.GET("/media/upload",
 		builtin.CasbinMiddlewareForPathAs("/api/media/upload", http.MethodPost),
-		MediaUploadPage)
+		MediaUploadPage).Name("admin.media.mediaUpload")
 
 	handle := NewHandle(svc)
 	adminPages.GET("/media/edit",
 		mw.PageAuthz("/api/media/list"),
-		handle.MediaEditPage)
+		handle.MediaEditPage).Name("admin.media.mediaEdit")
 
 	adminPages.POST("/media/edit",
 		builtin.CasbinMiddlewareForPath("/api/media/update"),
-		pageview.HTMLFragment, handle.MediaEditSave)
+		pageview.HTMLFragment, handle.MediaEditSave).Name("admin.media.mediaEditSave")
 }
 
 // RegisterTaskHandlers 登记媒体变体队列处理器。

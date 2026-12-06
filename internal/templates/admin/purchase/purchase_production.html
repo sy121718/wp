@@ -13,7 +13,7 @@
                 "title", t("purProdTitle", "生产入库（自家工厂）"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/inventory/purchases?project=%s", (selectedProject))) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.purchase.purchases", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 
@@ -21,7 +21,7 @@
         {{if len(.InternalSources) == 0}}
         {{yield emptyStateOpen()}}
             <p class="empty-title">{{ t("purNoInnerTitle", "还没有启用中的内部货源") }}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/inventory/sources?project=%s", (selectedProject))) }}">{{ t("srcTitle", "货源管理") }}</a></div>
+            <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.purchase.sources", "project", selectedProject) }}">{{ t("srcTitle", "货源管理") }}</a></div>
         {{yield emptyStateClose()}}
         {{else}}
         <form data-write method="post" class="form-stack" hx-target="find [data-write-result]"

@@ -134,26 +134,26 @@ func setupNavigationPages(adminPages *web.Router, navigations navigationcontract
 	pageHandle.l10n = l10nEditor
 	adminPages.GET("/navigations",
 		mw.PageAuthz("/api/navigation/list"),
-		pageHandle.NavigationsPage)
+		pageHandle.NavigationsPage).Name("admin.navigation.navigations")
 
 	adminPages.GET("/navigations/new",
 		builtin.CasbinMiddlewareForPathAs("/api/navigation/create", http.MethodPost),
-		pageHandle.NavigationNewPage)
+		pageHandle.NavigationNewPage).Name("admin.navigation.navigationsNew")
 
 	adminPages.GET("/navigations/edit",
 		builtin.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
-		pageHandle.NavigationEditPage)
+		pageHandle.NavigationEditPage).Name("admin.navigation.navigationsEdit")
 
 	// 这三个是抽屉内的局部写：失败只进宿主声明的错误区（HTML 片段），
 	// 不整页跳转、不返回 JSON，状态码保留真实语义。
 	adminPages.POST("/navigations/panel",
-		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageview.HTMLFragment, pageHandle.PanelSet)
+		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageview.HTMLFragment, pageHandle.PanelSet).Name("admin.navigation.navigationsPanel")
 
 	adminPages.POST("/navigations/panel/create",
-		builtin.CasbinMiddlewareForPath("/api/block/create"), pageview.HTMLFragment, pageHandle.PanelCreate)
+		builtin.CasbinMiddlewareForPath("/api/block/create"), pageview.HTMLFragment, pageHandle.PanelCreate).Name("admin.navigation.navigationsPanelCreate")
 
 	adminPages.POST("/navigations/update",
-		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageview.HTMLFragment, pageHandle.NavigationUpdate)
+		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageview.HTMLFragment, pageHandle.NavigationUpdate).Name("admin.navigation.navigationsUpdate")
 
 }
 

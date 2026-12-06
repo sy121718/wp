@@ -1,5 +1,5 @@
 <nav class="action-row" aria-label="{{t("kbTitle", "知识库")}}">
-    <a class="btn {{if .active == "docs"}}btn-primary{{else}}btn-ghost{{end}}" href="{{ safeURL(sprintf("/admin/knowledge?project=%s", (.project))) }}"{{if .active == "docs"}} aria-current="page"{{end}}>{{t("kbDocuments", "文档库")}}</a>
-    <a class="btn {{if .active == "retrieval"}}btn-primary{{else}}btn-ghost{{end}}" href="{{ safeURL(sprintf("/admin/knowledge/retrieval?project=%s", (.project))) }}"{{if .active == "retrieval"}} aria-current="page"{{end}}>{{t("kbSearch", "检索测试")}}</a>
-    <a class="btn {{if .active == "vectors"}}btn-primary{{else}}btn-ghost{{end}}" href="{{ safeURL(sprintf("/admin/knowledge/vectors?project=%s", (.project))) }}"{{if .active == "vectors"}} aria-current="page"{{end}}>{{t("kbVector", "向量空间")}}</a>
+    <a class="btn {{if .active == "docs"}}btn-primary{{else}}btn-ghost{{end}}" href="{{ route("admin.knowledge.knowledge", "project", .project) }}"{{if .active == "docs"}} aria-current="page"{{end}}>{{t("kbDocuments", "文档库")}}</a>
+    <a class="btn {{if .active == "retrieval"}}btn-primary{{else}}btn-ghost{{end}}" href="{{ route("admin.knowledge.knowledgeRetrieval", "project", .project) }}"{{if .active == "retrieval"}} aria-current="page"{{end}}>{{t("kbSearch", "检索测试")}}</a>
+    <a class="btn {{if .active == "vectors"}}btn-primary{{else}}btn-ghost{{end}}" href="{{ route("admin.knowledge.knowledgeVectors", "project", .project) }}"{{if .active == "vectors"}} aria-current="page"{{end}}>{{t("kbVector", "向量空间")}}</a>
 </nav>

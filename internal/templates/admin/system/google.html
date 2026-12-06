@@ -29,7 +29,7 @@
 
         {{if .Configured}}
         <div class="action-row">
-            <a class="btn btn-primary" href="/admin/system/google/connect">{{t("seoConnect", "连接 Google")}}</a>
+            <a class="btn btn-primary" href="{{ route("admin.seo.systemGoogleConnect") }}">{{t("seoConnect", "连接 Google")}}</a>
             {{if .Connected}}
             <form data-write hx-post="/admin/system/google/disconnect"
                   hx-target="find [data-write-result]" hx-swap="innerHTML"

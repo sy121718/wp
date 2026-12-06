@@ -190,7 +190,7 @@
                点了 URL 与页面逐字不变 —— 那是死按钮，比没有按钮更让人怀疑页面坏了。
                与上面 desc 的两个分叉同一个判据（handler 算好的 FilterActive）。 *}
             {{if .FilterActive}}
-            <div class="empty-actions"><a class="btn" href="/admin/customers">{{ t("custFilterReset", "重置") }}</a></div>
+            <div class="empty-actions"><a class="btn" href="{{ route("admin.user.customers") }}">{{ t("custFilterReset", "重置") }}</a></div>
             {{end}}
         {{yield emptyStateClose()}}
                 </td></tr>
@@ -208,7 +208,7 @@
                     {{if trimSpace(displayName) == ""}}{{displayName = r.Nickname}}{{end}}
                     {{if trimSpace(displayName) == ""}}{{displayName = r.Username}}{{end}}
                     {{if trimSpace(displayName) == ""}}{{displayName = "—"}}{{end}}
-                    <a class="row-title-link" href="{{ safeURL(sprintf("/admin/customers/detail?id=%s", (r.ID))) }}">{{displayName}}</a>
+                    <a class="row-title-link" href="{{ route("admin.user.customersDetail", "id", r.ID) }}">{{displayName}}</a>
                     <div class="hint">{{t("custFieldUser", "登录名")}} {{r.Username}}</div>
                 </td>
                 <td data-label="{{t("custColEmail", "邮箱")}}">

@@ -21,12 +21,12 @@
     <form class="filter-fields" method="get" action="/admin/datarules">
         <input type="text" name="domain" value="{{.["FilterDomain"]}}" placeholder="{{ t("rulePhDomain", "数据域") }}" aria-label="{{ t("rulePhDomain", "数据域") }}" class="form-input filter-search">
         <button type="submit" class="btn">{{ t("ruleActFilter", "筛选") }}</button>
-        <a class="btn btn-ghost" href="/admin/datarules">{{ t("ruleActionReset", "重置") }}</a>
+        <a class="btn btn-ghost" href="{{ route("admin.system.datarules") }}">{{ t("ruleActionReset", "重置") }}</a>
     </form>
     {{yield listFilterClose()}}
 
     {{yield listCardOpen(title=sprintf("%s %s%s", t("ruleListHeading", "数据权限规则（共"), .Total, t("ruleListClose", "）")))}}
-        {{if isset(.Buttons["datarule.create"])}}<a class="btn btn-sm btn-primary" href="/admin/datarules/new">＋ {{ t("ruleCreateShort", "新建规则") }}</a>{{end}}
+        {{if isset(.Buttons["datarule.create"])}}<a class="btn btn-sm btn-primary" href="{{ route("admin.system.datarulesNew") }}">＋ {{ t("ruleCreateShort", "新建规则") }}</a>{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 
@@ -56,7 +56,7 @@
                         <p class="empty-title">{{ t("ruleEmptyTitle", "还没有数据规则") }}</p>
                         {{if isset(.Buttons["datarule.create"])}}
                         <div class="empty-actions">
-                            <a class="btn btn-primary" href="/admin/datarules/new">＋ {{ t("ruleCreateShort", "新建规则") }}</a>
+                            <a class="btn btn-primary" href="{{ route("admin.system.datarulesNew") }}">＋ {{ t("ruleCreateShort", "新建规则") }}</a>
                         </div>
                         {{end}}
                     {{yield emptyStateClose()}}
@@ -65,13 +65,13 @@
                 {{range _, r := .Rows}}
                 <tr data-filter-text="{{r.RuleName}} {{r.Domain}} {{r.Remark}}">
                 {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
-                <td>{{if isset(.Buttons["datarule.update"])}}<a class="row-title-link" href="{{ safeURL(sprintf("/admin/datarules/edit?id=%s", (r.ID))) }}">{{r.RuleName}}</a>{{else}}{{r.RuleName}}{{end}}</td>
+                <td>{{if isset(.Buttons["datarule.update"])}}<a class="row-title-link" href="{{ route("admin.system.datarulesEdit", "id", r.ID) }}">{{r.RuleName}}</a>{{else}}{{r.RuleName}}{{end}}</td>
                 <td class="text-mute">{{r.Domain}}</td>
                 <td>{{if r.Status == 1}}{{badge("success", t("ruleStatusOn", "启用"))}}{{else}}{{badge("mute", t("ruleStatusOff", "禁用"))}}{{end}}</td>
                 <td>{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="text-mute">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>
                 <td class="col-actions">
-                    {{if isset(.Buttons["datarule.update"])}}<a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/datarules/edit?id=%s", (r.ID))) }}">{{t("ruleActionEdit", "编辑")}}</a>{{end}}
+                    {{if isset(.Buttons["datarule.update"])}}<a class="btn btn-sm btn-ghost" href="{{ route("admin.system.datarulesEdit", "id", r.ID) }}">{{t("ruleActionEdit", "编辑")}}</a>{{end}}
                     {{if isset(.Buttons["datarule.delete"])}}<button type="submit" form="rule-del-{{r.ID}}" class="btn btn-sm btn-danger">{{t("ruleActDelete", "删除")}}</button>{{end}}
                 </td>
                 </tr>

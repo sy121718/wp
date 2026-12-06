@@ -57,7 +57,7 @@
                     {{range _, r := rows}}
                     <tr>
                         <td>
-                            <a href="{{ safeURL(sprintf("/admin/customers/detail?id=%s", (r.UserID))) }}">{{if r.Name != ""}}{{r.Name}}{{else}}{{ t("custRfmUnnamed", "客户 #") }}{{r.UserID}}{{end}}</a>
+                            <a href="{{ route("admin.user.customersDetail", "id", r.UserID) }}">{{if r.Name != ""}}{{r.Name}}{{else}}{{ t("custRfmUnnamed", "客户 #") }}{{r.UserID}}{{end}}</a>
                             {{if r.Email != ""}}<div class="text-mute text-sm">{{r.Email}}</div>{{end}}
                         </td>
                         <td>{{r.LastOrderAt}}</td>

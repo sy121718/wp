@@ -17,7 +17,7 @@
 {{if len(.Rows) == 0}}
 {{yield emptyStateOpen()}}
     <p class="empty-title">{{t("rolePermEmpty", "没有可分配的菜单，先去「菜单管理」建目录与菜单。")}}</p>
-    <div class="empty-actions"><a class="btn btn-primary" href="/admin/menus">{{t("rolePermNilAct", "去菜单管理")}}</a></div>
+    <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.menus") }}">{{t("rolePermNilAct", "去菜单管理")}}</a></div>
 {{yield emptyStateClose()}}
 {{else}}
 <div class="perm-tree" data-perm-tree>

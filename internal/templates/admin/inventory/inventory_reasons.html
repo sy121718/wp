@@ -23,7 +23,7 @@
 
     {{yield listCardOpen(title=listTitle)}}
                 {{if isset(.Buttons["inventory.reason_create"])}}
-                <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/inventory/reasons/new?project=%s", (selectedProject))) }}">＋ {{ t("invWhyCreate", "新建自定义原因") }}</a>
+                <a class="btn btn-sm btn-primary" href="{{ route("admin.inventory.reasonsNew", "project", selectedProject) }}">＋ {{ t("invWhyCreate", "新建自定义原因") }}</a>
                 {{end}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/reasons">
@@ -65,7 +65,7 @@
                 <td>{{r.Sort}}</td>
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                     {{if isset(.Buttons["inventory.reason_update"])}}
-                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/inventory/reasons/edit?project=%s&id=%s", (selectedProject), (r.ID))) }}">{{ t("uiActionEdit", "编辑") }}</a>
+                    <a class="btn btn-sm" href="{{ route("admin.inventory.reasonsEdit", "project", selectedProject, "id", r.ID) }}">{{ t("uiActionEdit", "编辑") }}</a>
                     {{if r.Status == "active"}}
                     <button data-requires-js hidden type="submit" form="reason-status-{{r.ID}}" class="btn btn-sm">{{ t("invWhyDisable", "停用") }}</button>
                     {{else}}

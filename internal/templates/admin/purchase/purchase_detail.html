@@ -14,7 +14,7 @@
             <p class="page-sub">{{statusText}}</p>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/inventory/purchases?project=%s", (selectedProject))) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.purchase.purchases", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
             {{if isset(.Buttons["inventory.purchase_assign"])}}
             <button type="button" class="btn btn-ghost" data-drawer-open
                     hx-get="/admin/inventory/purchases/assign-form?projectId={{selectedProject}}&amp;recordId={{o.ID}}"

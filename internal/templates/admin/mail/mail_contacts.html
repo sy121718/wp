@@ -47,18 +47,18 @@
         </div>
         <div class="filter-actions">
           <button type="submit" class="btn btn-sm btn-primary">{{ t("mlMktFilter", "查询") }}</button>
-          <a class="btn btn-sm btn-ghost" href="/admin/mail/contacts">{{ t("uiActionReset", "重置") }}</a>
+          <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contacts") }}">{{ t("uiActionReset", "重置") }}</a>
         </div>
     </form>
   {{yield listFilterClose()}}
 
   {{yield listCardOpen(title=sprintf("%s%s%s%s", t("mlMktCtHeading", "联系人"), t("mlCtsNumLead", "（共 "), .ContactTotal, t("mlCtsNumTail", " 人）")))}}
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/campaigns">{{ t("mlCampsHeading", "群发活动") }}</a>
+      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">{{ t("mlCampsHeading", "群发活动") }}</a>
       {{if canSaveContact}}
-      <a class="btn btn-sm btn-primary" href="/admin/mail/contacts/new">＋ {{ t("mlCtFormNew", "新建联系人") }}</a>
+      <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.contactsNew") }}">＋ {{ t("mlCtFormNew", "新建联系人") }}</a>
       {{end}}
       {{if canImportContact}}
-      <a class="btn btn-sm" href="/admin/mail/contacts/import">＋ {{ t("mlImportHeading", "导入联系人") }}</a>
+      <a class="btn btn-sm" href="{{ route("admin.mail.contactsImport") }}">＋ {{ t("mlImportHeading", "导入联系人") }}</a>
       {{end}}
       {{yield listCardTools()}}
   {{yield listCardHeadClose()}}
@@ -104,17 +104,17 @@
       {{if .Keyword != "" || .Status != ""}}
       <p class="empty-title">{{ t("mlCtsNoMatch", "没有匹配的联系人") }}</p>
       <div class="empty-actions">
-        <a class="btn" href="/admin/mail/contacts">{{ t("mlCtsEmptyClear", "清空筛选看全部") }}</a>
+        <a class="btn" href="{{ route("admin.mail.contacts") }}">{{ t("mlCtsEmptyClear", "清空筛选看全部") }}</a>
       </div>
       {{else}}
       <p class="empty-title">{{ t("mlCtsNoneYet", "还没有联系人") }}</p>
       {{if canSaveContact || canImportContact}}
       <div class="empty-actions">
         {{if canSaveContact}}
-        <a class="btn btn-primary" href="/admin/mail/contacts/new">{{ t("mlCtFormNew", "新建联系人") }}</a>
+        <a class="btn btn-primary" href="{{ route("admin.mail.contactsNew") }}">{{ t("mlCtFormNew", "新建联系人") }}</a>
         {{end}}
         {{if canImportContact}}
-        <a class="btn{{if canSaveContact}} btn-ghost{{else}} btn-primary{{end}}" href="/admin/mail/contacts/import">{{ t("mlImportHeading", "导入联系人") }}</a>
+        <a class="btn{{if canSaveContact}} btn-ghost{{else}} btn-primary{{end}}" href="{{ route("admin.mail.contactsImport") }}">{{ t("mlImportHeading", "导入联系人") }}</a>
         {{end}}
       </div>
       {{end}}
@@ -138,7 +138,7 @@
         <td class="text-sm">{{if c.ConsentSource == ""}}<span class="text-mute">—</span>{{else}}{{c.ConsentSource}}{{end}}</td>
         <td class="col-actions">
           {{if canSaveContact}}
-          <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/mail/contacts/edit?id=%s", (c.ID))) }}">{{t("mlCtFormEdit", "编辑")}}</a>
+          <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contactsEdit", "id", c.ID) }}">{{t("mlCtFormEdit", "编辑")}}</a>
           {{end}}
           {{if canDeleteContact}}
           <button type="submit" form="contact-del-{{c.ID}}" class="btn btn-sm btn-ghost" data-requires-js hidden>{{t("mlActionDelete", "删除")}}</button>

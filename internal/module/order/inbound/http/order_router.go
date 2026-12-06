@@ -276,103 +276,103 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	orderPages.assignables = assignables
 	pages.GET("/orders",
 		mw.PageAuthz("/admin/orders"),
-		orderPages.OrdersPage)
+		orderPages.OrdersPage).Name("admin.order.index")
 	pages.GET("/my/orders",
 		mw.PageAuthz("/admin/my/orders"),
-		orderPages.MyOrdersPage)
+		orderPages.MyOrdersPage).Name("admin.order.mine")
 	pages.GET("/orders/detail",
 		allowOrderDetailPage,
-		orderPages.OrderDetailPage)
-	pages.GET("/orders/profit", mw.PageAuthz("/admin/orders/profit"), pageview.HTMLFragment, orderPages.OrderProfitFragment)
+		orderPages.OrderDetailPage).Name("admin.order.detail")
+	pages.GET("/orders/profit", mw.PageAuthz("/admin/orders/profit"), pageview.HTMLFragment, orderPages.OrderProfitFragment).Name("admin.order.profit")
 	pages.GET("/orders/assign-form",
 		builtin.CasbinMiddlewareForPathAs("/admin/orders/assign", http.MethodPost),
-		orderPages.OrderAssignForm)
+		orderPages.OrderAssignForm).Name("admin.order.assignForm")
 	pages.POST("/orders/assign",
 		builtin.CasbinMiddlewareForPath("/admin/orders/assign"),
-		pageview.HTMLFragment, orderPages.OrderAssignSave)
+		pageview.HTMLFragment, orderPages.OrderAssignSave).Name("admin.order.assign")
 	setupOrderWorkbenchPages(pages, &orderWorkbenchHandle{svc: svc, projects: projects})
-	pages.GET("/orders/quick-action", pageview.HTMLFragment, orderPages.QuickOrderAction)
+	pages.GET("/orders/quick-action", pageview.HTMLFragment, orderPages.QuickOrderAction).Name("admin.order.quickAction")
 
 	fulfil := &orderFulfilHandle{svc: svc}
-	pages.POST("/orders/dispatch", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.DispatchPackages)
-	pages.POST("/orders/replace-item", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.ReplaceOrderItem)
-	pages.POST("/orders/finish", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.FinishOrder)
-	pages.POST("/orders/post-adjustment", builtin.CasbinMiddlewareForPath("/admin/orders/post-adjustment"), pageview.HTMLFragment, fulfil.CreatePostAdjustment)
-	pages.GET("/orders/finish-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderFinishForm)
-	pages.GET("/orders/dispatch-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderDispatchForm)
-	pages.GET("/orders/post-adjustment-form", mw.PageAuthzAs("/admin/orders/post-adjustment", http.MethodPost), pageview.HTMLFragment, orderPages.OrderPostAdjustmentForm)
-	pages.GET("/orders/replace-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderReplaceItemForm)
+	pages.POST("/orders/dispatch", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.DispatchPackages).Name("admin.order.dispatch")
+	pages.POST("/orders/replace-item", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.ReplaceOrderItem).Name("admin.order.replaceItem")
+	pages.POST("/orders/finish", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, fulfil.FinishOrder).Name("admin.order.finish")
+	pages.POST("/orders/post-adjustment", builtin.CasbinMiddlewareForPath("/admin/orders/post-adjustment"), pageview.HTMLFragment, fulfil.CreatePostAdjustment).Name("admin.order.postAdjustment")
+	pages.GET("/orders/finish-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderFinishForm).Name("admin.order.finishForm")
+	pages.GET("/orders/dispatch-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderDispatchForm).Name("admin.order.dispatchForm")
+	pages.GET("/orders/post-adjustment-form", mw.PageAuthzAs("/admin/orders/post-adjustment", http.MethodPost), pageview.HTMLFragment, orderPages.OrderPostAdjustmentForm).Name("admin.order.postAdjustmentForm")
+	pages.GET("/orders/replace-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), pageview.HTMLFragment, orderPages.OrderReplaceItemForm).Name("admin.order.replaceForm")
 
 	// 订单概览（阶段 E 报表替换旧销售概览，不做双轨）：/admin/orders/overview 只此一处。
 	ePages := &orderEPageHandle{svc: svc, projects: projects}
-	pages.GET("/orders/overview", mw.PageAuthz("/admin/orders/overview"), ePages.OrderOverviewPage)
-	pages.GET("/orders/settings", mw.PageAuthz("/admin/orders/settings"), ePages.OrderSettingsPage)
-	pages.POST("/orders/settings/save", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, ePages.OrderSettingsSave)
-	pages.GET("/products/overview", mw.PageAuthz("/admin/products/overview"), ePages.ProductOverviewPage)
+	pages.GET("/orders/overview", mw.PageAuthz("/admin/orders/overview"), ePages.OrderOverviewPage).Name("admin.order.overview")
+	pages.GET("/orders/settings", mw.PageAuthz("/admin/orders/settings"), ePages.OrderSettingsPage).Name("admin.order.settings")
+	pages.POST("/orders/settings/save", builtin.CasbinMiddlewareForPath("/api/order/update"), pageview.HTMLFragment, ePages.OrderSettingsSave).Name("admin.order.settingsSave")
+	pages.GET("/products/overview", mw.PageAuthz("/admin/products/overview"), ePages.ProductOverviewPage).Name("admin.order.productsOverview")
 
 	orderCreate := NewOrderCreatePageHandle(svc, projects, product, dict)
 	pages.GET("/orders/new",
 		mw.PageAuthz("/api/order/list"),
-		orderCreate.OrderCreatePage)
+		orderCreate.OrderCreatePage).Name("admin.order.new")
 
 	pages.POST("/orders/create",
 		builtin.CasbinMiddlewareForPath("/api/order/create"),
 		pageview.HTMLFragment,
-		orderCreate.OrderCreateSubmit)
+		orderCreate.OrderCreateSubmit).Name("admin.order.create")
 
 	returnPages := NewReturnPageHandle(svc, projects, warehouses, dict)
 	pages.GET("/returns/detail",
 		mw.PageAuthz("/admin/returns"),
-		returnPages.ReturnDetailPage)
+		returnPages.ReturnDetailPage).Name("admin.order.returnDetail")
 	pages.GET("/returns/action",
 		mw.PageAuthz("/api/order/return/list"),
-		returnPages.ReturnActionPage)
+		returnPages.ReturnActionPage).Name("admin.order.returnAction")
 
 	shipPages := NewOrderShipmentPageHandle(svc, projects)
 
 	pages.GET("/orders/ship-form", builtin.CasbinMiddlewareForPathAs("/api/order/shipment/create", http.MethodPost),
-		shipPages.ShipFormFragment)
+		shipPages.ShipFormFragment).Name("admin.order.shipForm")
 
 	pages.GET("/order-carriers", mw.PageAuthz("/api/order/carrier/list"),
-		shipPages.OrderCarriersPage)
+		shipPages.OrderCarriersPage).Name("admin.order.carriers")
 
 	pages.GET("/order-carriers/new", mw.PageAuthzAs("/api/order/carrier/create", http.MethodPost),
-		shipPages.OrderCarrierNewPage)
+		shipPages.OrderCarrierNewPage).Name("admin.order.carriersNew")
 
 	pages.GET("/order-carriers/edit", mw.PageAuthzAs("/api/order/carrier/update", http.MethodPost),
-		shipPages.OrderCarrierEditPage)
+		shipPages.OrderCarrierEditPage).Name("admin.order.carriersEdit")
 
 	pages.POST("/order-carriers/create", builtin.CasbinMiddlewareForPath("/api/order/carrier/create"),
-		pageview.HTMLFragment, shipPages.OrderCarrierCreatePage)
+		pageview.HTMLFragment, shipPages.OrderCarrierCreatePage).Name("admin.order.carriersCreate")
 
 	pages.POST("/order-carriers/update", builtin.CasbinMiddlewareForPath("/api/order/carrier/update"),
-		pageview.HTMLFragment, shipPages.OrderCarrierUpdatePage)
+		pageview.HTMLFragment, shipPages.OrderCarrierUpdatePage).Name("admin.order.carriersUpdate")
 
 	couponPages := NewCouponPageHandle(svc, projects)
 	couponPages.assignments = orderPages.assignments
 	couponPages.assignables = orderPages.assignables
 	pages.GET("/my/coupons",
 		mw.PageAuthz("/admin/my/coupons"),
-		couponPages.MyCouponsPage)
+		couponPages.MyCouponsPage).Name("admin.order.myCoupons")
 	pages.GET("/coupons",
 		mw.PageAuthz("/api/order/coupon/list"),
-		couponPages.CouponsPage)
+		couponPages.CouponsPage).Name("admin.order.coupons")
 	pages.GET("/coupons/detail",
 		mw.PageAuthz("/api/order/coupon/list"),
-		couponPages.CouponDetailPage)
+		couponPages.CouponDetailPage).Name("admin.order.couponDetail")
 	pages.GET("/coupons/assign-form",
 		builtin.CasbinMiddlewareForPathAs("/admin/coupons/assign", http.MethodPost),
-		couponPages.CouponAssignForm)
+		couponPages.CouponAssignForm).Name("admin.order.couponAssignForm")
 	pages.POST("/coupons/assign",
 		builtin.CasbinMiddlewareForPath("/admin/coupons/assign"),
-		pageview.HTMLFragment, couponPages.CouponAssignSave)
+		pageview.HTMLFragment, couponPages.CouponAssignSave).Name("admin.order.couponAssign")
 
 	pages.GET("/coupons/new",
 		mw.PageAuthzAs("/api/order/coupon/create", http.MethodPost),
-		couponPages.CouponNewPage)
+		couponPages.CouponNewPage).Name("admin.order.couponNew")
 	pages.GET("/coupons/edit",
 		mw.PageAuthzAs("/api/order/coupon/update", http.MethodPost),
-		couponPages.CouponEditPage)
+		couponPages.CouponEditPage).Name("admin.order.couponEdit")
 }
 
 // RegisterTools 把 order 的 MCP 工具注册到应用工具表。
@@ -386,16 +386,16 @@ func (m *OrderModule) Tasks() []lifecycle.BackgroundTask {
 }
 
 func setupOrderWorkbenchPages(pages *web.Router, h *orderWorkbenchHandle) {
-	pages.GET("/orders/pending", mw.PageAuthz("/admin/orders/pending"), h.PendingWorkbench)
-	pages.GET("/orders/completed", mw.PageAuthz("/admin/orders/completed"), h.CompletedWorkbench)
-	pages.POST("/orders/shipping-address", builtin.CasbinMiddlewareForPath("/admin/orders/shipping-address"), pageview.HTMLFragment, h.SaveShippingAddress)
-	pages.POST("/orders/bulk-finish", builtin.CasbinMiddlewareForPath("/admin/orders/bulk-finish"), pageview.HTMLFragment, h.BulkFinish)
-	pages.GET("/returns", mw.PageAuthz("/admin/returns"), h.AftersaleWorkbench)
-	pages.GET("/returns/order-lookup", builtin.CasbinMiddlewareForPath("/admin/returns/order-lookup"), h.WorkbenchOrderLookup)
-	pages.GET("/returns/new", mw.PageAuthz("/admin/returns/new"), pageview.HTMLFragment, h.AftersaleDrawer)
-	pages.POST("/returns/create", builtin.CasbinMiddlewareForPath("/admin/returns/create"), pageview.HTMLFragment, h.CreateAftersale)
-	pages.POST("/returns/refund", builtin.CasbinMiddlewareForPath("/admin/returns/refund"), pageview.HTMLFragment, h.ConfirmAftersaleRefund)
-	pages.POST("/returns/cancel", builtin.CasbinMiddlewareForPath("/admin/returns/cancel"), pageview.HTMLFragment, h.CancelAftersale)
+	pages.GET("/orders/pending", mw.PageAuthz("/admin/orders/pending"), h.PendingWorkbench).Name("admin.order.pending")
+	pages.GET("/orders/completed", mw.PageAuthz("/admin/orders/completed"), h.CompletedWorkbench).Name("admin.order.completed")
+	pages.POST("/orders/shipping-address", builtin.CasbinMiddlewareForPath("/admin/orders/shipping-address"), pageview.HTMLFragment, h.SaveShippingAddress).Name("admin.order.shippingAddress")
+	pages.POST("/orders/bulk-finish", builtin.CasbinMiddlewareForPath("/admin/orders/bulk-finish"), pageview.HTMLFragment, h.BulkFinish).Name("admin.order.bulkFinish")
+	pages.GET("/returns", mw.PageAuthz("/admin/returns"), h.AftersaleWorkbench).Name("admin.order.returns")
+	pages.GET("/returns/order-lookup", builtin.CasbinMiddlewareForPath("/admin/returns/order-lookup"), h.WorkbenchOrderLookup).Name("admin.order.returnOrderLookup")
+	pages.GET("/returns/new", mw.PageAuthz("/admin/returns/new"), pageview.HTMLFragment, h.AftersaleDrawer).Name("admin.order.returnNew")
+	pages.POST("/returns/create", builtin.CasbinMiddlewareForPath("/admin/returns/create"), pageview.HTMLFragment, h.CreateAftersale).Name("admin.order.returnCreate")
+	pages.POST("/returns/refund", builtin.CasbinMiddlewareForPath("/admin/returns/refund"), pageview.HTMLFragment, h.ConfirmAftersaleRefund).Name("admin.order.returnRefund")
+	pages.POST("/returns/cancel", builtin.CasbinMiddlewareForPath("/admin/returns/cancel"), pageview.HTMLFragment, h.CancelAftersale).Name("admin.order.returnCancel")
 }
 
 // LinkRefund 接入支付模块的原路退款端口。

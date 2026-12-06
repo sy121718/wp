@@ -144,11 +144,11 @@ func TestGroupDProductsPageRenders(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(out, `href="/admin/products/detail?project=pr1&amp;product=p1"`) {
+	if !strings.Contains(out, `href="/admin/products/detail?product=p1&amp;project=pr1"`) {
 		t.Fatalf("列表页缺少「详情」链接")
 	}
 
-	if !strings.Contains(out, `href="/admin/products/edit?project=pr1&amp;product=p1"`) {
+	if !strings.Contains(out, `href="/admin/products/edit?product=p1&amp;project=pr1"`) {
 		t.Fatalf("列表页缺少「编辑」链接")
 	}
 
@@ -214,14 +214,14 @@ func TestGroupDProductEditPageRenders(t *testing.T) {
 
 		"/admin/products/translations?project=pr1&amp;product=p1",
 
-		"/admin/products/detail?project=pr1&amp;product=p1",
+		"/admin/products/detail?product=p1&amp;project=pr1",
 
 		`hx-post="/api/product/variant/save"`,
 		`data-write-builder="product-variant-rows"`,
 		`data-preview-url="/api/product/variant/preview"`,
 		`hx-post="/api/product/variant/create"`,
-		`href="/admin/products/rating?project=pr1&amp;product=p1"`,
-		`href="/admin/products/seo?project=pr1&amp;product=p1"`,
+		`href="/admin/products/rating?product=p1&amp;project=pr1"`,
+		`href="/admin/products/seo?product=p1&amp;project=pr1"`,
 		`href="/admin/inventory/stock?project=pr1&amp;sku=SZ_TEE_001"`,
 	} {
 		if !strings.Contains(out, want) {
@@ -251,9 +251,9 @@ func TestGroupDProductDetailPageRenders(t *testing.T) {
 		"自动标签（按规则重算维护）", "活动版式详情页", "/products/p-one")
 
 	for _, want := range []string{
-		`href="/admin/products/template?project=pr1&amp;product=p1"`,
+		`href="/admin/products/template?product=p1&amp;project=pr1"`,
 		`href="/admin/content-templates?project=pr1&amp;entityType=product"`,
-		`href="/admin/products/rating?project=pr1&amp;product=p1"`,
+		`href="/admin/products/rating?product=p1&amp;project=pr1"`,
 		`href="/admin/inventory/stock?project=pr1&amp;sku=SZ_TEE_001"`,
 	} {
 		if !strings.Contains(out, want) {

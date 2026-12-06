@@ -44,17 +44,17 @@ func (m *KnowledgeModule) Setup() {
 	}
 	p := m.platform
 	h := NewKnowledgeHandle(m.Service)
-	p.AdminPages.GET("/knowledge", mw.PageAuthz("/admin/knowledge"), h.Page)
-	p.AdminPages.GET("/knowledge/retrieval", mw.PageAuthz("/admin/knowledge"), h.RetrievalPage)
-	p.AdminPages.GET("/knowledge/vectors", mw.PageAuthz("/admin/knowledge"), h.VectorsPage)
+	p.AdminPages.GET("/knowledge", mw.PageAuthz("/admin/knowledge"), h.Page).Name("admin.knowledge.knowledge")
+	p.AdminPages.GET("/knowledge/retrieval", mw.PageAuthz("/admin/knowledge"), h.RetrievalPage).Name("admin.knowledge.knowledgeRetrieval")
+	p.AdminPages.GET("/knowledge/vectors", mw.PageAuthz("/admin/knowledge"), h.VectorsPage).Name("admin.knowledge.knowledgeVectors")
 	p.AdminPages.GET("/knowledge/search", view.HTMLFragment,
-		builtin.CasbinMiddlewareForPath("/admin/knowledge"), h.Search)
+		builtin.CasbinMiddlewareForPath("/admin/knowledge"), h.Search).Name("admin.knowledge.knowledgeSearch")
 	p.AdminPages.POST("/knowledge/documents/save", view.HTMLFragment,
-		builtin.CasbinMiddlewareForPath("/admin/knowledge/documents/save"), h.Import)
+		builtin.CasbinMiddlewareForPath("/admin/knowledge/documents/save"), h.Import).Name("admin.knowledge.knowledgeDocumentsSave")
 	p.AdminPages.POST("/knowledge/documents/delete", view.HTMLFragment,
-		builtin.CasbinMiddlewareForPath("/admin/knowledge/documents/delete"), h.Delete)
+		builtin.CasbinMiddlewareForPath("/admin/knowledge/documents/delete"), h.Delete).Name("admin.knowledge.knowledgeDocumentsDelete")
 	p.AdminPages.POST("/knowledge/spaces/save", view.HTMLFragment,
-		builtin.CasbinMiddlewareForPath("/admin/knowledge/spaces/save"), h.SaveSpace)
+		builtin.CasbinMiddlewareForPath("/admin/knowledge/spaces/save"), h.SaveSpace).Name("admin.knowledge.knowledgeSpacesSave")
 	p.AdminPages.POST("/knowledge/spaces/build", view.HTMLFragment,
-		builtin.CasbinMiddlewareForPath("/admin/knowledge/spaces/build"), h.BuildSpace)
+		builtin.CasbinMiddlewareForPath("/admin/knowledge/spaces/build"), h.BuildSpace).Name("admin.knowledge.knowledgeSpacesBuild")
 }

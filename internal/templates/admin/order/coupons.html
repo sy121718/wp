@@ -83,7 +83,7 @@
         </form>
         {{end}}
         {{if selectedProject}}{{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/coupons/new?project=%s", (selectedProject))) }}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</a>
+        <a class="btn btn-sm btn-primary" href="{{ route("admin.order.couponNew", "project", selectedProject) }}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</a>
         {{end}}{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -146,10 +146,10 @@
             <p class="empty-title">{{if !selectedProject}}{{t("cpnListNilNoPrj", "还没有站点工程")}}{{else if .FilterKeyword}}{{t("cpnNoMatchLead", "没有匹配「")}}{{.FilterKeyword}}{{t("cpnNoMatchTail", "」的优惠码")}}{{else if .FilterStatus}}{{t("cpnNilByStatus", "这个状态下没有优惠码")}}{{else}}{{t("cpnListEmptyPrj", "这个工程还没有优惠码")}}{{end}}</p>
             <div class="empty-actions">
                 {{if !selectedProject}}
-                <a class="btn btn-primary" href="/admin/pages">{{t("cpnNoProjLink", "页面管理")}}</a>
+                <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("cpnNoProjLink", "页面管理")}}</a>
                 {{else}}
                 {{if canCreate}}
-                <a class="btn btn-primary" href="{{ safeURL(sprintf("/admin/coupons/new?project=%s", (selectedProject))) }}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</a>
+                <a class="btn btn-primary" href="{{ route("admin.order.couponNew", "project", selectedProject) }}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</a>
                 {{end}}
                 {{if .FilterKeyword != "" || .FilterStatus != ""}}
                 <a class="btn btn-ghost" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{t("cpnFilterClear", "清掉筛选")}}</a>
@@ -164,7 +164,7 @@
             <tr>
                 <td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
                 <td data-label="{{t("cpnColCode", "券码")}}"><code>{{cp.Code}}</code></td>
-                <td data-label="{{t("cpnColName", "名称")}}">{{if canUpdate}}<a class="row-title-link" href="{{ safeURL(sprintf("/admin/coupons/edit?%s&id=%s", (listQuery), (cp.ID))) }}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</a>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
+                <td data-label="{{t("cpnColName", "名称")}}">{{if canUpdate}}<a class="row-title-link" href="{{ safeURL(sprintf("/admin/coupons/edit?%s&id=%s", listQuery, cp.ID)) }}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</a>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
                 {* 折扣口径：按比例显示「减 20%」，固定金额显示「减 20.00 元」——
                    口径值来自 dto（percent / fixed），文案与数字都在这里拼。 *}
                 <td data-label="{{t("cpnColDiscount", "折扣")}}">{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</td>
@@ -179,9 +179,9 @@
                 <td data-label="{{t("cpnColRemark", "备注")}}">{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</td>
                 <td class="col-actions" data-label="{{t("cpnColActions", "操作")}}">
                     {{if canUpdate}}
-                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/coupons/edit?%s&id=%s", (listQuery), (cp.ID))) }}">{{t("cpnActionEdit", "修改")}}</a>
+                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/coupons/edit?%s&id=%s", listQuery, cp.ID)) }}">{{t("cpnActionEdit", "修改")}}</a>
                     {{end}}
-                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/coupons/detail?%s&id=%s", (listQuery), (cp.ID))) }}">{{t("cpnRedemptions", "核销记录")}}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/coupons/detail?%s&id=%s", listQuery, cp.ID)) }}">{{t("cpnRedemptions", "核销记录")}}</a>
                     {* 停用 / 启用走同一个更新接口：表单把券的全部可改字段回送一遍 ——
                        服务端是整体更新，漏送的字段会被写成零值（把门槛悄悄清零）。
                        表单在表格外用 form="<id>" 关联，避免行内嵌套 form。 *}

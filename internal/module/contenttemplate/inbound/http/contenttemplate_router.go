@@ -53,37 +53,37 @@ func setupContentTemplatePages(adminPages *web.Router,
 
 	adminPages.GET("/content-templates",
 		mw.PageAuthz("/api/contenttemplate/list"),
-		pageHandle.ContentTemplatesPage)
+		pageHandle.ContentTemplatesPage).Name("admin.contenttemplate.contentTemplates")
 
 	adminPages.GET("/my/content-templates",
 		mw.PageAuthz("/admin/my/content-templates"),
-		pageHandle.MyContentTemplatesPage)
+		pageHandle.MyContentTemplatesPage).Name("admin.contenttemplate.myContentTemplates")
 
 	adminPages.GET("/content-templates/new",
 		mw.PageAuthzAs("/api/contenttemplate/create", http.MethodPost),
-		pageHandle.ContentTemplateNewPage)
+		pageHandle.ContentTemplateNewPage).Name("admin.contenttemplate.contentTemplatesNew")
 
 	adminPages.GET("/content-templates/assign-form",
 		builtin.CasbinMiddlewareForPathAs("/admin/content-templates/assign", http.MethodPost),
-		pageHandle.ContentTemplateAssignForm)
+		pageHandle.ContentTemplateAssignForm).Name("admin.contenttemplate.contentTemplatesAssignForm")
 
 	adminPages.POST("/content-templates/assign",
 		builtin.CasbinMiddlewareForPath("/admin/content-templates/assign"),
-		pageview.HTMLFragment, pageHandle.ContentTemplateAssignSave)
+		pageview.HTMLFragment, pageHandle.ContentTemplateAssignSave).Name("admin.contenttemplate.contentTemplatesAssign")
 
 	adminPages.POST("/content-templates/conditions",
 		builtin.CasbinMiddlewareForPath("/api/contenttemplate/update"),
-		pageview.HTMLFragment, writeHandle.UpdateConditionsForm)
+		pageview.HTMLFragment, writeHandle.UpdateConditionsForm).Name("admin.contenttemplate.contentTemplatesConditions")
 
-	adminPages.GET("/content-templates/edit", mw.PageAuthz("/api/contenttemplate/list"), pageHandle.ContentTemplateEditPage)
+	adminPages.GET("/content-templates/edit", mw.PageAuthz("/api/contenttemplate/list"), pageHandle.ContentTemplateEditPage).Name("admin.contenttemplate.contentTemplatesEdit")
 
 	// 统一模板中心的后台创建入口与既有文章详情模板创建入口，均复用 API 创建权限点。
 	adminPages.POST("/content-templates/create",
 		builtin.CasbinMiddlewareForPath("/api/contenttemplate/create"),
-		writeHandle.CreateTemplate)
+		writeHandle.CreateTemplate).Name("admin.contenttemplate.contentTemplatesCreate")
 	adminPages.POST("/content-templates/create-article",
 		builtin.CasbinMiddlewareForPath("/api/contenttemplate/create"),
-		writeHandle.CreateArticleTemplate)
+		writeHandle.CreateArticleTemplate).Name("admin.contenttemplate.contentTemplatesCreateArticle")
 }
 
 // ContentTemplateDeps 是 contenttemplate 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。

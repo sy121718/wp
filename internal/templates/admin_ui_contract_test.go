@@ -89,7 +89,8 @@ func TestEntityFormsLeftListPages(t *testing.T) {
 			t.Errorf("优惠码列表仍引用已拆掉的抽屉 %q", gone)
 		}
 	}
-	for _, want := range []string{"/admin/coupons/new", "/admin/coupons/edit"} {
+	// 新建是纯静态跳转，走命名路由；编辑带整段 listQuery 过滤条件，保留 sprintf 形态。
+	for _, want := range []string{`route("admin.order.couponNew"`, `sprintf("/admin/coupons/edit?%s&id=%s"`} {
 		if !strings.Contains(coupons, want) {
 			t.Errorf("优惠码列表缺少独立页入口 %q", want)
 		}
@@ -99,7 +100,7 @@ func TestEntityFormsLeftListPages(t *testing.T) {
 	if strings.Contains(templates, "ct-article-create") {
 		t.Error("内容模板列表仍引用已拆掉的新建抽屉 ct-article-create")
 	}
-	if !strings.Contains(templates, "/admin/content-templates/new") {
+	if !strings.Contains(templates, `route("admin.contenttemplate.contentTemplatesNew"`) {
 		t.Error("内容模板列表缺少新建独立页入口")
 	}
 }

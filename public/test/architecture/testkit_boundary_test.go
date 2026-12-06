@@ -13,8 +13,10 @@ func TestProdDoesNotImportTestkit(t *testing.T) {
 	root := repoRoot(t)
 	const target = "go_wp/pkg/testkit"
 
+	// 只放行测试代码：testkit 自身、public/test 夹具，以及任意包里的 *_test.go。
+	// 判据是「会不会进发布二进制」——`_test.go` 不参与构建，与 public/test 同性质。
 	allowedPrefix := func(rel string) bool {
-		return strings.HasPrefix(rel, "pkg/testkit/") || strings.HasPrefix(rel, "public/test/")
+		return strings.HasPrefix(rel, "pkg/testkit/") || strings.HasPrefix(rel, "public/test/") || strings.HasSuffix(rel, "_test.go")
 	}
 
 	seen := 0

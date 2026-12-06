@@ -191,19 +191,19 @@ func setupProductPages(pages *web.Router, api *mw.RouteGroup,
 	registerProductPricingPages(pages, productPages)
 	if projects != nil {
 		settings := &productSettingsHandle{products: products, projects: projects, templates: contentTemplates}
-		pages.GET("/products/settings", mw.PageAuthz("/api/product/list"), settings.ProductSettingsPage)
+		pages.GET("/products/settings", mw.PageAuthz("/api/product/list"), settings.ProductSettingsPage).Name("admin.product.settings")
 		pages.POST("/products/settings/save",
-			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, settings.ProductSettingsSave)
+			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, settings.ProductSettingsSave).Name("admin.product.settingsSave")
 		pages.POST("/products/variants/bulk-price",
-			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.BulkVariantPrice)
+			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.BulkVariantPrice).Name("admin.product.variantsBulkPrice")
 		pages.POST("/products/bundle/config",
-			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SaveBundleConfig)
+			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SaveBundleConfig).Name("admin.product.bundleConfig")
 		pages.POST("/products/bundle/save",
-			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SaveBundle)
+			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SaveBundle).Name("admin.product.bundleSave")
 		pages.POST("/products/variants/synthesize",
-			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SynthesizeVariants)
+			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, productPages.SynthesizeVariants).Name("admin.product.variantsSynthesize")
 		pages.POST("/products/settings/template-bind",
-			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, settings.ProductSettingsTemplateBind)
+			builtin.CasbinMiddlewareForPath("/api/product/update"), pageview.HTMLFragment, settings.ProductSettingsTemplateBind).Name("admin.product.settingsTemplateBind")
 	}
 	return productPages
 }
@@ -216,82 +216,82 @@ func registerProductReadAPI(g *mw.RouteGroup, handle *ProductPageHandle) {
 }
 
 func registerProductListPages(pages *web.Router, productPages *ProductPageHandle) {
-	pages.GET("/products", mw.PageAuthz("/api/product/list"), productPages.ProductsPage)
+	pages.GET("/products", mw.PageAuthz("/api/product/list"), productPages.ProductsPage).Name("admin.product.index")
 
-	pages.GET("/products/new", mw.PageAuthzAs("/api/product/create", http.MethodPost), productPages.ProductNewPage)
+	pages.GET("/products/new", mw.PageAuthzAs("/api/product/create", http.MethodPost), productPages.ProductNewPage).Name("admin.product.new")
 
-	pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), productPages.ProductDetailPage)
+	pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), productPages.ProductDetailPage).Name("admin.product.detail")
 
-	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), productPages.MyProductsPage)
+	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), productPages.MyProductsPage).Name("admin.product.mine")
 
-	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), productPages.ProductEditPage)
+	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), productPages.ProductEditPage).Name("admin.product.edit")
 
 	pages.GET("/products/assign-form",
 		builtin.CasbinMiddlewareForPathAs("/admin/products/assign", http.MethodPost),
-		productPages.ProductAssignForm)
+		productPages.ProductAssignForm).Name("admin.product.assignForm")
 
 	pages.POST("/products/assign",
 		builtin.CasbinMiddlewareForPath("/admin/products/assign"),
-		pageview.HTMLFragment, productPages.ProductAssignSave)
+		pageview.HTMLFragment, productPages.ProductAssignSave).Name("admin.product.assign")
 
-	pages.GET("/products/seo", mw.PageAuthzAs("/api/product/seo-score", http.MethodPost), productPages.ProductSEOPage)
+	pages.GET("/products/seo", mw.PageAuthzAs("/api/product/seo-score", http.MethodPost), productPages.ProductSEOPage).Name("admin.product.seo")
 
-	pages.GET("/products/rating", mw.PageAuthz("/api/product/get"), productPages.ProductRatingPage)
+	pages.GET("/products/rating", mw.PageAuthz("/api/product/get"), productPages.ProductRatingPage).Name("admin.product.rating")
 
-	pages.GET("/products/publish-records", mw.PageAuthz("/api/product/list"), productPages.ProductPublishRecordPage)
+	pages.GET("/products/publish-records", mw.PageAuthz("/api/product/list"), productPages.ProductPublishRecordPage).Name("admin.product.publishRecords")
 
-	pages.GET("/products/preview-frame", mw.PageAuthzAs("/api/presentation/preview", http.MethodPost), productPages.ProductPreviewFrame)
+	pages.GET("/products/preview-frame", mw.PageAuthzAs("/api/presentation/preview", http.MethodPost), productPages.ProductPreviewFrame).Name("admin.product.previewFrame")
 }
 
 func registerProductTemplatePages(pages *web.Router, productPages *ProductPageHandle) {
-	pages.GET("/products/template", mw.PageAuthz("/api/product/get"), productPages.ProductDetailTemplatePage)
+	pages.GET("/products/template", mw.PageAuthz("/api/product/get"), productPages.ProductDetailTemplatePage).Name("admin.product.template")
 
-	pages.GET("/products/templates/new", mw.PageAuthzAs("/api/product/detail-template/create", http.MethodPost), productPages.ProductDetailTemplateNewPage)
+	pages.GET("/products/templates/new", mw.PageAuthzAs("/api/product/detail-template/create", http.MethodPost), productPages.ProductDetailTemplateNewPage).Name("admin.product.templatesNew")
 
-	pages.POST("/products/template/preview", builtin.CasbinMiddlewareForPath("/api/presentation/preview"), productPages.ProductDetailTemplatePreview)
+	pages.POST("/products/template/preview", builtin.CasbinMiddlewareForPath("/api/presentation/preview"), productPages.ProductDetailTemplatePreview).Name("admin.product.templatePreview")
 }
 
 func registerProductAttributePages(pages *web.Router, productPages *ProductPageHandle) {
-	pages.GET("/product-attributes", mw.PageAuthz("/api/product/attribute/list"), productPages.ProductAttributesPage)
+	pages.GET("/product-attributes", mw.PageAuthz("/api/product/attribute/list"), productPages.ProductAttributesPage).Name("admin.product.attributes")
 
 	pages.GET("/product-attributes/new",
-		mw.PageAuthzAs("/api/product/attribute/create", http.MethodPost), productPages.ProductAttributeNewPage)
+		mw.PageAuthzAs("/api/product/attribute/create", http.MethodPost), productPages.ProductAttributeNewPage).Name("admin.product.attributesNew")
 
 	pages.GET("/product-attributes/edit",
-		mw.PageAuthzAs("/api/product/attribute/update", http.MethodPost), productPages.ProductAttributeEditPage)
+		mw.PageAuthzAs("/api/product/attribute/update", http.MethodPost), productPages.ProductAttributeEditPage).Name("admin.product.attributesEdit")
 }
 
 func registerProductTaxonomyPages(pages *web.Router, productPages *ProductPageHandle) {
-	pages.GET("/product-categories", mw.PageAuthz("/api/product/category/list"), productPages.ProductCategoriesPage)
+	pages.GET("/product-categories", mw.PageAuthz("/api/product/category/list"), productPages.ProductCategoriesPage).Name("admin.product.categories")
 
 	pages.GET("/product-categories/new",
-		mw.PageAuthzAs("/api/product/category/create", http.MethodPost), productPages.ProductCategoryNewPage)
+		mw.PageAuthzAs("/api/product/category/create", http.MethodPost), productPages.ProductCategoryNewPage).Name("admin.product.categoriesNew")
 
 	pages.GET("/product-categories/edit",
-		mw.PageAuthzAs("/api/product/category/update", http.MethodPost), productPages.ProductCategoryEditPage)
+		mw.PageAuthzAs("/api/product/category/update", http.MethodPost), productPages.ProductCategoryEditPage).Name("admin.product.categoriesEdit")
 
-	pages.GET("/product-brands", mw.PageAuthz("/api/product/brand/list"), productPages.ProductBrandsPage)
+	pages.GET("/product-brands", mw.PageAuthz("/api/product/brand/list"), productPages.ProductBrandsPage).Name("admin.product.brands")
 
 	pages.GET("/product-brands/new",
-		mw.PageAuthzAs("/api/product/brand/create", http.MethodPost), productPages.ProductBrandNewPage)
+		mw.PageAuthzAs("/api/product/brand/create", http.MethodPost), productPages.ProductBrandNewPage).Name("admin.product.brandsNew")
 
 	pages.GET("/product-brands/edit",
-		mw.PageAuthzAs("/api/product/brand/update", http.MethodPost), productPages.ProductBrandEditPage)
+		mw.PageAuthzAs("/api/product/brand/update", http.MethodPost), productPages.ProductBrandEditPage).Name("admin.product.brandsEdit")
 }
 
 func registerProductTagPages(pages *web.Router, productPages *ProductPageHandle) {
-	pages.GET("/product-tags", mw.PageAuthz("/api/product/tag/list"), productPages.ProductTagsPage)
+	pages.GET("/product-tags", mw.PageAuthz("/api/product/tag/list"), productPages.ProductTagsPage).Name("admin.product.tags")
 
 	pages.GET("/product-tags/new",
-		mw.PageAuthzAs("/api/product/tag/create", http.MethodPost), productPages.ProductTagNewPage)
+		mw.PageAuthzAs("/api/product/tag/create", http.MethodPost), productPages.ProductTagNewPage).Name("admin.product.tagsNew")
 
 	pages.GET("/product-tags/edit",
-		mw.PageAuthzAs("/api/product/tag/update", http.MethodPost), productPages.ProductTagEditPage)
+		mw.PageAuthzAs("/api/product/tag/update", http.MethodPost), productPages.ProductTagEditPage).Name("admin.product.tagsEdit")
 }
 
 func registerProductPricingPages(pages *web.Router, productPages *ProductPageHandle) {
-	pages.GET("/product-pricing", mw.PageAuthz("/api/product/list"), productPages.ProductPricingPage)
-	pages.GET("/product-pricing/history", mw.PageAuthz("/api/product/list"), productPages.ProductPricingHistoryPage)
+	pages.GET("/product-pricing", mw.PageAuthz("/api/product/list"), productPages.ProductPricingPage).Name("admin.product.pricing")
+	pages.GET("/product-pricing/history", mw.PageAuthz("/api/product/list"), productPages.ProductPricingHistoryPage).Name("admin.product.pricingHistory")
 }
 
 // RegisterProductSources 登记构建期实体源与集合源：

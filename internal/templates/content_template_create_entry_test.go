@@ -14,7 +14,7 @@ func TestContentTemplateArticleCreateEntry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(list), "/admin/content-templates/new") {
+	if !strings.Contains(string(list), `route("admin.contenttemplate.contentTemplatesNew"`) {
 		t.Error("内容模板列表缺少新建独立页入口")
 	}
 	for _, gone := range []string{`id="ct-article-create"`, `data-drawer-open="#ct-article-create"`} {

@@ -47,7 +47,7 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{ t("uiFilterSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/inventory/skus?project=%s", (selectedProject))) }}">{{ t("uiFilterReset", "重置") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.inventory.skus", "project", selectedProject) }}">{{ t("uiFilterReset", "重置") }}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}

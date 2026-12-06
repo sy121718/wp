@@ -59,7 +59,7 @@
                 {{end}}
             </fieldset>
             {{else}}
-            <p class="text-mute text-sm">{{ t("pCreateNoAttr", "这个工程还没有属性组，先建一个（可留空，之后在商品详情页也能挂）。") }} <a href="{{ safeURL(sprintf("/admin/product-attributes?project=%s", (cfProject))) }}">{{ t("pAttrLink", "商品属性") }}</a></p>
+            <p class="text-mute text-sm">{{ t("pCreateNoAttr", "这个工程还没有属性组，先建一个（可留空，之后在商品详情页也能挂）。") }} <a href="{{ route("admin.product.attributes", "project", cfProject) }}">{{ t("pAttrLink", "商品属性") }}</a></p>
             {{end}}
             {{end}}
             

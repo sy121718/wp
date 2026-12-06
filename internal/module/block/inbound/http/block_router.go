@@ -46,22 +46,22 @@ func setupBlockPages(adminPages *web.Router, blocks blockcontract.BlockService,
 
 	adminPages.GET("/blocks",
 		mw.PageAuthz("/api/block/list"),
-		h.BlocksList)
+		h.BlocksList).Name("admin.block.blocks")
 
 	adminPages.GET("/blocks/new",
 		builtin.CasbinMiddlewareForPathAs("/api/block/create", http.MethodPost),
-		h.BlocksNewPage)
+		h.BlocksNewPage).Name("admin.block.blocksNew")
 
-	adminPages.GET("/blocks/edit", mw.PageAuthz("/api/block/list"), h.BlocksEditPage)
+	adminPages.GET("/blocks/edit", mw.PageAuthz("/api/block/list"), h.BlocksEditPage).Name("admin.block.blocksEdit")
 
 	adminPages.POST("/blocks/edit", builtin.CasbinMiddlewareForPath("/api/block/update"),
-		pageview.HTMLFragment, h.BlockEditSave)
+		pageview.HTMLFragment, h.BlockEditSave).Name("admin.block.blocksEditSave")
 
 	adminPages.GET("/blocks/stale/drawer",
 		builtin.CasbinMiddlewareForPath("/api/block/list"),
-		h.BlocksStaleDrawer)
+		h.BlocksStaleDrawer).Name("admin.block.blocksStaleDrawer")
 
-	adminPages.POST("/blocks/save-content", builtin.CasbinMiddlewareForPath("/api/block/update"), h.SaveBlockContent)
+	adminPages.POST("/blocks/save-content", builtin.CasbinMiddlewareForPath("/api/block/update"), h.SaveBlockContent).Name("admin.block.blocksSaveContent")
 }
 
 // RegisterBlockTools 注册全局块工具（读 + 写）。

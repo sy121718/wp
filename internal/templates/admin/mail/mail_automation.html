@@ -31,8 +31,8 @@
   {{end}}
 
   {{yield listCardOpen(title=sprintf("%s%s%s%s", t("mlAutoListHead", "流程"), t("mlAutoTotalLead", "（共 "), .AutoTotal, t("mlAutoTotalTail", " 条）")))}}
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/runs">{{ t("mlAutoRunsHead", "运行实例（排障）") }}</a>
-      <a class="btn btn-sm btn-primary" href="/admin/mail/automation/canvas">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
+      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automationRuns") }}">{{ t("mlAutoRunsHead", "运行实例（排障）") }}</a>
+      <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.automationCanvas") }}">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
       {{yield listCardTools()}}
   {{yield listCardHeadClose()}}
     {* 批量删除 form：勾选框提交流程主键 id，handler 逐条走单条删除路径
@@ -59,7 +59,7 @@
       {{yield emptyStateOpen()}}
         <p class="empty-title">{{ t("mlAutoEmptyHead", "还没有流程") }}</p>
         <div class="empty-actions">
-          <a class="btn btn-primary" href="/admin/mail/automation/canvas">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
+          <a class="btn btn-primary" href="{{ route("admin.mail.automationCanvas") }}">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
         </div>
       {{yield emptyStateClose()}}
         </td></tr>
@@ -79,7 +79,7 @@
           </td>
           <td>v{{a.Version}}</td>
           <td class="col-actions">
-            <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/mail/automation/canvas?id=%s", (a.ID))) }}">{{t("uiActionEdit", "编辑")}}</a>
+            <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automationCanvas", "id", a.ID) }}">{{t("uiActionEdit", "编辑")}}</a>
             {{if a.Status == "active"}}
             <button data-requires-js hidden type="submit" form="automation-status-{{a.ID}}-pause" class="btn btn-sm">{{t("mlAutoPause", "暂停")}}</button>
             {{else}}

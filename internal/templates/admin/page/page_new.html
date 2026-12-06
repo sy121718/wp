@@ -7,14 +7,14 @@
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
-{{backURL := "/admin/pages?project=" + selectedProject}}
+{{backURL := route("admin.page.index", "project", selectedProject)}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             {{include "../partials/page_title.html" map("title", t("pgCreateHeading", "新建页面"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/pages?project=%s", (selectedProject))) }}">{{t("pgListListHead", "页面列表")}}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.page.index", "project", selectedProject) }}">{{t("pgListListHead", "页面列表")}}</a>
         </div>
     </header>
 
@@ -22,7 +22,7 @@
     <section class="card list-card">
         {{yield emptyStateOpen()}}
             <p class="empty-title">{{t("pgListNoProject", "先创建一个站点工程，再新建页面。")}}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="/admin/projects/new">{{t("pgProjNewSubmit", "创建工程")}}</a></div>
+            <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}">{{t("pgProjNewSubmit", "创建工程")}}</a></div>
         {{yield emptyStateClose()}}
     </section>
     {{else}}

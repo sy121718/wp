@@ -33,7 +33,7 @@ func setupCommentRoutes(api *mw.RouteGroup, adminPages *web.Router,
 		pageHandle := NewCommentPageHandle(svc, projects)
 		adminPages.GET("/comments",
 			mw.PageAuthz("/api/comment/list"),
-			pageHandle.CommentsPage)
+			pageHandle.CommentsPage).Name("admin.comment.comments")
 	}
 }
 

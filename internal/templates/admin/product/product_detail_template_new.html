@@ -13,7 +13,7 @@
         </div>
         <div class="page-actions">
             {{if .Product.ID != ""}}
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/products/template?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
             {{else}}
             <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/content-templates?project=%s&entityType=product", (selectedProject))) }}">← {{ t("tplManageList", "管理模板") }}</a>
             {{end}}

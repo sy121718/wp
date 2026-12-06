@@ -16,7 +16,7 @@
         {{yield emptyStateOpen()}}
             <p class="empty-title">{{ t("cfgTitle", "站点设置") }}</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="/admin/pages">{{ t("cfgEmptyAction", "去页面管理") }}</a>
+                <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{ t("cfgEmptyAction", "去页面管理") }}</a>
             </div>
         {{yield emptyStateClose()}}
     </section>
