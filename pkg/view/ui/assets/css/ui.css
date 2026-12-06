@@ -8,6 +8,10 @@
  * 后台/前台共用这一份：后台经 <link>，前台由构建期注入。
  */
 
+/* 全局 [hidden] 兜底：作者规则的 display:flex/grid/inline-flex 优先级高于浏览器 UA 的
+   [hidden]{display:none}，缺此条会导致带 hidden 属性的组件在首绘或关闭时暴露并撑高布局。 */
+[hidden] { display: none !important; }
+
 /* ===== 自绘下拉（js/ui/select.js）=====
    原生弹层在 Linux + Wayland 的 Chrome 上行为异常（点中部瞬开瞬关），
    这里用 DOM 自绘菜单替代：行为跨平台一致，也能在无头环境验证。
@@ -107,6 +111,13 @@
    .wbs-trigger 同源（见下方 forms 段的共享外观组）。这里只写它在这个 flex 行里的排布、
    打开/悬停/禁用状态，以及弹层本身。 */
 .wbd { min-width: 0; }
+/* 异步懒加载 daterange.js 尚未接管前的稳态占位：单行不折行、高度锁定，避免首屏跳动（CLS = 0）。 */
+.date-filter[data-wb-daterange]:not(.wbd) {
+    display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; min-height: 36px;
+}
+.date-filter[data-wb-daterange]:not(.wbd) .date-filter-date {
+    width: 10.5rem; flex: 0 1 auto;
+}
 /* 视觉隐藏而不是 display:none：label[for] 的点击转焦仍在（JS 把焦点转给触发器），
    表单提交与取值也完全不受影响。类由控件加，所以无 JS 时原生两个 date 仍可见可用。 */
 .wbd-native {
