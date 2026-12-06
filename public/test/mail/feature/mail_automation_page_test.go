@@ -237,7 +237,8 @@ func TestMailAutomationEditRouteIsGone(t *testing.T) {
 	if strings.Contains(string(list), `/admin/mail/automation/edit`) {
 		t.Fatal("流程列表仍有指向 /edit 的链接")
 	}
-	if !strings.Contains(string(list), `href="/admin/mail/automation/canvas?id={{a.ID}}"`) {
+	// 链接由模板 route() 生成，断言按命名路由（T62 起不再手写路径）。
+	if !strings.Contains(string(list), `route("admin.mail.automationCanvas", "id", a.ID)`) {
 		t.Fatal("流程列表的「编辑」应指向画布（带 id）")
 	}
 }

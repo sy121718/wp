@@ -146,7 +146,8 @@ func TestTemplatesListLinksToVisualEditor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读取模板列表页失败: %v", err)
 	}
-	if !strings.Contains(string(body), "/admin/mail/templates/editor") {
+	// 链接由模板 route() 生成，断言按命名路由（T62 起不再手写路径）。
+	if !strings.Contains(string(body), `route("admin.mail.templatesEditor")`) {
 		t.Fatal("模板列表没有指向可视化编辑器的入口")
 	}
 	editor, err := os.ReadFile("../../../../internal/templates/admin/mail/mail_template_editor.html")

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 
+	"go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
 
@@ -72,6 +73,10 @@ func SetupTestBootstrap(options BootstrapOptions) (*web.Router, func() error, er
 		useDefaultRoute = true
 	}
 
+	// 组合根装配会把进程级模板 route() 端口指向装配出的 router（debug 下开启严格模式）。
+	// 记下装配前的端口，收尾恢复：否则同包后续的页面渲染测试会按这份残缺路由表求值。
+	routeResolve, routeStrict := jet.RoutePort()
+
 	var assembly *routers.Assembly
 	if useDefaultRoute {
 		assembly = routers.StartAssembly(context.Background(), engine, config.ValidateReady)
@@ -91,6 +96,7 @@ func SetupTestBootstrap(options BootstrapOptions) (*web.Router, func() error, er
 			if componentsInited {
 				closeErr = config.CloseComponents()
 			}
+			jet.SetRoutePort(routeResolve, routeStrict)
 			config.ResetForTest()
 		})
 		return closeErr

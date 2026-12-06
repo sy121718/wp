@@ -31,6 +31,15 @@ func SetRoutePort(resolve RouteResolver, strict bool) {
 	routePortValue = routePort{resolve: resolve, strict: strict}
 }
 
+// RoutePort 读当前登记的路由反查实现与严格模式开关。
+//
+// 只服务启动期以外的隔离场景（测试夹具装配组合根后要恢复原端口），
+// 业务代码不读它；返回的函数值只读，调用方不得借此改路由表。
+func RoutePort() (RouteResolver, bool) {
+	p := currentRoutePort()
+	return p.resolve, p.strict
+}
+
 func currentRoutePort() routePort {
 	routeMu.RLock()
 	defer routeMu.RUnlock()

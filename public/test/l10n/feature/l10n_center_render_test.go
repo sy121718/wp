@@ -39,11 +39,22 @@ func TestTranslationsListRendersCompletion(t *testing.T) {
 	if rec.Code != http.StatusOK || body == "" {
 		t.Fatalf("列表页渲染失败：%d %q", rec.Code, body)
 	}
-	for _, want := range []string{"/about", "/admin/translations/edit?projectId=p1&type=page&entityId=pg1&lang=en-US"} {
+	for _, want := range []string{"/about", "/admin/translations/edit?entityId=pg1&amp;lang=en-US&amp;projectId=p1&amp;type=page"} {
 		if !strings.Contains(body, want) {
-			t.Fatalf("列表页缺少 %q", want)
+			t.Fatalf("列表页缺少 %q；实际链接片段 %q", want, linkSnippet(body))
 		}
 	}
+}
+
+// linkSnippet 截取「去翻译」链接附近的原文，断言失配时能直接看到真实形态。
+func linkSnippet(body string) string {
+	idx := strings.Index(body, "translations/edit")
+	if idx < 0 {
+		return ""
+	}
+	start := max(0, idx-40)
+	end := min(len(body), idx+160)
+	return body[start:end]
 }
 
 // 槽位片段：左原文右译文，不同 FieldKind 走不同控件，保存动作齐全。

@@ -31,3 +31,4 @@
 ## 执行
 - 全量并发：`go test -p $(nproc) ./...`；并发敏感的包加 `-race`。
 - PG/Redis 不可用时 `t.Skip`；不要用 mock 掩盖缺失的依赖。
+- **模板 `route()` 的测试端口由 `public/test/support` 的 `init` 统一装配**（源码路径推出仓库根，解析全仓 `internal/module/*/inbound/http/*_router.go` 的命名路由），页面测试不必逐包 `TestMain`。组合根装配（`routers.StartAssembly`）会把进程级端口改成装配出的 router（debug 下还是严格模式），`support.SetupTestBootstrap` 收尾恢复原端口，避免同包后续测试按残缺路由表求值。断言页面链接时按「渲染出的 HTML」或「模板源的 `route("名", ...)` 调用」写，不写手抄路径。

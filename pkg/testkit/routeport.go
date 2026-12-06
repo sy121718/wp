@@ -13,7 +13,7 @@ import (
 
 var (
 	// 只认后台页面组：pages / adminPages。workbenchPages 与其它组不参与（前缀不同、也不带 .Name）。
-	routeDeclPattern = regexp.MustCompile(`\b(?:pages|adminPages)\.(?:GET|POST)\(\s*"([^"]+)"`)
+	routeDeclPattern = regexp.MustCompile(`\b(?:pages|adminPages|AdminPages)\.(?:GET|POST)\(\s*"([^"]+)"`)
 	routeNamePattern = regexp.MustCompile(`^\.Name\("([^"]+)"\)`)
 )
 
