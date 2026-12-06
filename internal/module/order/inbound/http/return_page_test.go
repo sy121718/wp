@@ -45,7 +45,7 @@ func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
 	text.AttachScope(c)
 	svc := &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")}
 	warehouses := returnWarehouseFixture{{ID: "wh-1", Name: "主仓", Code: "HQ", IsDefault: true}}
-	NewReturnPageHandle(svc, orderPaginationProjects{}, warehouses, nil).ReturnActionPage(c)
+	NewHandle(svc, OrderPageDeps{Projects: orderPaginationProjects{}, Warehouses: warehouses, Dict: nil}).ReturnActionPage(c)
 	if cap.err != nil || rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `<option value="wh-1">主仓（HQ） · 默认仓</option>`) {
 		t.Fatalf("非空仓库必须渲染真实编码与默认仓标记：status=%d，error=%v", rec.Code, cap.err)
 	}
@@ -107,7 +107,7 @@ func renderReturnsPage(t *testing.T, query string, svc *returnLabelsService) str
 	c.SetRenderer(cap)
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	text.AttachScope(c)
-	NewReturnPageHandle(svc, orderPaginationProjects{}, nil, nil).ReturnsPage(c)
+	NewHandle(svc, OrderPageDeps{Projects: orderPaginationProjects{}, Warehouses: nil, Dict: nil}).ReturnsPage(c)
 	c.WriteHeader(0)
 	if cap.err != nil {
 		t.Fatalf("模板渲染失败: %v", cap.err)
@@ -137,7 +137,7 @@ func renderReturnDetailPage(t *testing.T, query string, svc *returnLabelsService
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/returns/detail"+query, nil))
 	c.SetRenderer(cap)
 	text.AttachScope(c)
-	NewReturnPageHandle(svc, orderPaginationProjects{}, nil, nil).ReturnDetailPage(c)
+	NewHandle(svc, OrderPageDeps{Projects: orderPaginationProjects{}, Warehouses: nil, Dict: nil}).ReturnDetailPage(c)
 	c.WriteHeader(0)
 	if cap.err != nil {
 		t.Fatalf("模板渲染失败: %v", cap.err)

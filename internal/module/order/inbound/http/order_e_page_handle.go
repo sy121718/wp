@@ -20,11 +20,6 @@ const (
 )
 
 // orderEPageHandle 是阶段 E 的三个报表 / 设置页（依赖在构造时一次给齐）。
-type orderEPageHandle struct {
-	svc      orderEPageService
-	projects projectcontract.ProjectLister
-}
-
 // orderEPageService 是本 handle 需要的阶段 E 读口与设置写口。
 type orderEPageService interface {
 	OrderSettingsPageData(ctx context.Context, projectID string) (*orderdto.OrderSettingsPageResp, error)
@@ -34,7 +29,7 @@ type orderEPageService interface {
 }
 
 // OrderSettingsPage 渲染订单设置页。
-func (h *orderEPageHandle) OrderSettingsPage(c *web.Ctx) {
+func (h *Handle) OrderSettingsPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -49,7 +44,7 @@ func (h *orderEPageHandle) OrderSettingsPage(c *web.Ctx) {
 }
 
 // OrderOverviewPage 渲染订单概览页。
-func (h *orderEPageHandle) OrderOverviewPage(c *web.Ctx) {
+func (h *Handle) OrderOverviewPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -64,7 +59,7 @@ func (h *orderEPageHandle) OrderOverviewPage(c *web.Ctx) {
 }
 
 // ProductOverviewPage 渲染商品概览页。
-func (h *orderEPageHandle) ProductOverviewPage(c *web.Ctx) {
+func (h *Handle) ProductOverviewPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -79,7 +74,7 @@ func (h *orderEPageHandle) ProductOverviewPage(c *web.Ctx) {
 }
 
 // settingsData 装配设置页（工程列表 + 设置现值）。
-func (h *orderEPageHandle) settingsData(ctx context.Context, project string) (*orderdto.OrderSettingsPageResp, error) {
+func (h *Handle) settingsData(ctx context.Context, project string) (*orderdto.OrderSettingsPageResp, error) {
 	list, lerr := h.projects.List(ctx)
 	if lerr != nil {
 		return nil, lerr
@@ -94,7 +89,7 @@ func (h *orderEPageHandle) settingsData(ctx context.Context, project string) (*o
 }
 
 // overviewData 装配订单概览页。
-func (h *orderEPageHandle) overviewData(ctx context.Context, q *orderdto.OverviewQuery) (*orderdto.OrderOverviewPageResp, error) {
+func (h *Handle) overviewData(ctx context.Context, q *orderdto.OverviewQuery) (*orderdto.OrderOverviewPageResp, error) {
 	list, lerr := h.projects.List(ctx)
 	if lerr != nil {
 		return nil, lerr
@@ -109,7 +104,7 @@ func (h *orderEPageHandle) overviewData(ctx context.Context, q *orderdto.Overvie
 }
 
 // productOverviewData 装配商品概览页。
-func (h *orderEPageHandle) productOverviewData(ctx context.Context, q *orderdto.OverviewQuery) (*orderdto.ProductOverviewPageResp, error) {
+func (h *Handle) productOverviewData(ctx context.Context, q *orderdto.OverviewQuery) (*orderdto.ProductOverviewPageResp, error) {
 	list, lerr := h.projects.List(ctx)
 	if lerr != nil {
 		return nil, lerr

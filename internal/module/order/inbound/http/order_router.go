@@ -269,9 +269,8 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 		return
 	}
 
-	orderPages := NewOrderPageHandle(svc, projects, dict)
-	orderPages.assignments = store
-	orderPages.assignables = assignables
+	orderPages := NewHandle(svc, OrderPageDeps{Projects: projects, Dict: dict,
+		Assignments: store, Assignables: assignables})
 	pages.Page().GET("/orders",
 		mw.PageAuthz("/admin/orders"),
 		orderPages.OrdersPage).Name("admin.order.index")
@@ -302,13 +301,13 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.Fragment().GET("/orders/replace-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), orderPages.OrderReplaceItemForm).Name("admin.order.replaceForm")
 
 	// 订单概览（阶段 E 报表替换旧销售概览，不做双轨）：/admin/orders/overview 只此一处。
-	ePages := &orderEPageHandle{svc: svc, projects: projects}
+	ePages := NewHandle(svc, OrderPageDeps{Projects: projects, Settings: svc})
 	pages.Page().GET("/orders/overview", mw.PageAuthz("/admin/orders/overview"), ePages.OrderOverviewPage).Name("admin.order.overview")
 	pages.Page().GET("/orders/settings", mw.PageAuthz("/admin/orders/settings"), ePages.OrderSettingsPage).Name("admin.order.settings")
 	pages.Fragment().POST("/orders/settings/save", builtin.CasbinMiddlewareForPath("/api/order/update"), ePages.OrderSettingsSave).Name("admin.order.settingsSave")
 	pages.Page().GET("/products/overview", mw.PageAuthz("/admin/products/overview"), ePages.ProductOverviewPage).Name("admin.order.productsOverview")
 
-	orderCreate := NewOrderCreatePageHandle(svc, projects, product, dict)
+	orderCreate := NewHandle(svc, OrderPageDeps{Projects: projects, Catalog: product, Dict: dict})
 	pages.Page().GET("/orders/new",
 		mw.PageAuthz("/api/order/list"),
 		orderCreate.OrderCreatePage).Name("admin.order.new")
@@ -317,7 +316,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 		builtin.CasbinMiddlewareForPath("/api/order/create"),
 		orderCreate.OrderCreateSubmit).Name("admin.order.create")
 
-	returnPages := NewReturnPageHandle(svc, projects, warehouses, dict)
+	returnPages := NewHandle(svc, OrderPageDeps{Projects: projects, Warehouses: warehouses, Dict: dict})
 	pages.Page().GET("/returns/detail",
 		mw.PageAuthz("/admin/returns"),
 		returnPages.ReturnDetailPage).Name("admin.order.returnDetail")
@@ -325,7 +324,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 		mw.PageAuthz("/api/order/return/list"),
 		returnPages.ReturnActionPage).Name("admin.order.returnAction")
 
-	shipPages := NewOrderShipmentPageHandle(svc, projects)
+	shipPages := NewHandle(svc, OrderPageDeps{Projects: projects})
 
 	pages.Page().GET("/orders/ship-form", builtin.CasbinMiddlewareForPathAs("/api/order/shipment/create", http.MethodPost),
 		shipPages.ShipFormFragment).Name("admin.order.shipForm")
@@ -345,9 +344,8 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.Fragment().POST("/order-carriers/update", builtin.CasbinMiddlewareForPath("/api/order/carrier/update"),
 		shipPages.OrderCarrierUpdatePage).Name("admin.order.carriersUpdate")
 
-	couponPages := NewCouponPageHandle(svc, projects)
-	couponPages.assignments = orderPages.assignments
-	couponPages.assignables = orderPages.assignables
+	couponPages := NewHandle(svc, OrderPageDeps{CouponProjects: projects,
+		Assignments: store, Assignables: assignables})
 	pages.Page().GET("/my/coupons",
 		mw.PageAuthz("/admin/my/coupons"),
 		couponPages.MyCouponsPage).Name("admin.order.myCoupons")

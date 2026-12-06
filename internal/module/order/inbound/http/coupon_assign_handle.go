@@ -30,7 +30,7 @@ func couponBasePath(mineOnly bool) string {
 }
 
 // myCouponIDs 返回分配给我或我的角色的优惠码 id。
-func (h *couponPageHandle) myCouponIDs(c *web.Ctx) ([]uint64, error) {
+func (h *Handle) myCouponIDs(c *web.Ctx) ([]uint64, error) {
 	if h.assignments == nil {
 		return []uint64{}, nil
 	}
@@ -56,7 +56,7 @@ func (h *couponPageHandle) myCouponIDs(c *web.Ctx) ([]uint64, error) {
 }
 
 // CouponAssignForm 渲染优惠码分配抽屉。
-func (h *couponPageHandle) CouponAssignForm(c *web.Ctx) {
+func (h *Handle) CouponAssignForm(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.CouponAssignQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -68,7 +68,7 @@ func (h *couponPageHandle) CouponAssignForm(c *web.Ctx) {
 		pageview.FailParam(c, orderErrScene)
 		return
 	}
-	cp, gerr := h.orders.GetCoupon(c.Request().Context(), couponID)
+	cp, gerr := h.svc.GetCoupon(c.Request().Context(), couponID)
 	if gerr != nil {
 		pageview.FailScene(c, orderErrScene, gerr)
 		return
@@ -100,7 +100,7 @@ func (h *couponPageHandle) CouponAssignForm(c *web.Ctx) {
 }
 
 // CouponAssignSave 整体替换优惠码的分配。
-func (h *couponPageHandle) CouponAssignSave(c *web.Ctx) {
+func (h *Handle) CouponAssignSave(c *web.Ctx) {
 	form, err := binding.ParseForm[orderdto.CouponAssignFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene,
@@ -114,7 +114,7 @@ func (h *couponPageHandle) CouponAssignSave(c *web.Ctx) {
 			facing.New(orderenums.ErrInvalidParam))
 		return
 	}
-	cp, gerr := h.orders.GetCoupon(c.Request().Context(), couponID)
+	cp, gerr := h.svc.GetCoupon(c.Request().Context(), couponID)
 	if gerr != nil {
 		pageview.FailScene(c, orderErrScene, gerr)
 		return

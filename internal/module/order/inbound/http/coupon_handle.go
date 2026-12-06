@@ -3,17 +3,9 @@ package orderhttp
 import (
 	"context"
 	"errors"
-	"net/http"
-	"net/url"
-	"strconv"
-	"strings"
-	"time"
-
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -22,6 +14,11 @@ import (
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/safepath"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
 )
 
 // CouponListPageTemplate 是优惠码列表页模板。
@@ -34,19 +31,6 @@ const CouponFormPageTemplate = "admin/order/coupon_form.html"
 type CouponProjectPort interface {
 	projectcontract.ProjectLister
 	Exists(ctx context.Context, id string) (bool, error)
-}
-
-type couponPageHandle struct {
-	orders   ordercontract.OrderService
-	projects CouponProjectPort
-
-	assignments *assignment.Store
-	assignables assignment.Directory
-}
-
-// NewCouponPageHandle 构造优惠码页面控制器。
-func NewCouponPageHandle(orders ordercontract.OrderService, projects CouponProjectPort) *couponPageHandle {
-	return &couponPageHandle{orders: orders, projects: projects}
 }
 
 const couponRedemptionPageSize = 50
@@ -77,16 +61,16 @@ var couponStateLabelValues = []string{
 }
 
 // CouponsPage 渲染优惠码列表页。
-func (h *couponPageHandle) CouponsPage(c *web.Ctx) {
+func (h *Handle) CouponsPage(c *web.Ctx) {
 	h.couponsPage(c, false)
 }
 
 // MyCouponsPage 渲染分配给我的优惠码。
-func (h *couponPageHandle) MyCouponsPage(c *web.Ctx) {
+func (h *Handle) MyCouponsPage(c *web.Ctx) {
 	h.couponsPage(c, true)
 }
 
-func (h *couponPageHandle) couponsPage(c *web.Ctx, mineOnly bool) {
+func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) {
 	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[orderdto.CouponPageQuery](c)
 	if err != nil {
@@ -105,7 +89,7 @@ func (h *couponPageHandle) couponsPage(c *web.Ctx, mineOnly bool) {
 		return
 	}
 
-	projects, loadErr := h.projects.List(ctx)
+	projects, loadErr := h.couponProjects.List(ctx)
 
 	loadErrText := ""
 	if loadErr != nil {
@@ -138,7 +122,7 @@ func (h *couponPageHandle) couponsPage(c *web.Ctx, mineOnly bool) {
 	var coupons []*orderdto.CouponResp
 	var total int64
 	if selected != "" {
-		list, lerr := h.orders.ListCoupons(ctx, &orderdto.CouponListReq{
+		list, lerr := h.svc.ListCoupons(ctx, &orderdto.CouponListReq{
 			ProjectID: selected,
 			Keyword:   filter.Keyword,
 			Status:    filter.Status,
@@ -194,7 +178,7 @@ func (h *couponPageHandle) couponsPage(c *web.Ctx, mineOnly bool) {
 
 // CouponEditForm 渲染优惠码编辑表单片段。
 // CouponNewPage 渲染优惠码新建页。
-func (h *couponPageHandle) CouponNewPage(c *web.Ctx) {
+func (h *Handle) CouponNewPage(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 
 	query, err := binding.ParseQuery[orderdto.CouponFormPageQuery](c)
@@ -217,7 +201,7 @@ func (h *couponPageHandle) CouponNewPage(c *web.Ctx) {
 }
 
 // CouponEditPage 渲染优惠码编辑页。
-func (h *couponPageHandle) CouponEditPage(c *web.Ctx) {
+func (h *Handle) CouponEditPage(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 
 	query, err := binding.ParseQuery[orderdto.CouponEditFormQuery](c)
@@ -237,7 +221,7 @@ func (h *couponPageHandle) CouponEditPage(c *web.Ctx) {
 		return
 	}
 	ctx := c.Request().Context()
-	cp, err := h.orders.GetCoupon(ctx, id)
+	cp, err := h.svc.GetCoupon(ctx, id)
 	if err != nil {
 		// service 交的是 facing 错误（Error() 返回裸 key），匹配走 errors.Is；
 		// 拿 err.Error() 和 key 做字符串比较会在包装或换文案时静默失效。
@@ -261,8 +245,8 @@ func (h *couponPageHandle) CouponEditPage(c *web.Ctx) {
 	})
 }
 
-func (h *couponPageHandle) couponFormProjectOK(c *web.Ctx, projectID string) bool {
-	exists, err := h.projects.Exists(c.Request().Context(), projectID)
+func (h *Handle) couponFormProjectOK(c *web.Ctx, projectID string) bool {
+	exists, err := h.couponProjects.Exists(c.Request().Context(), projectID)
 	if err != nil {
 		response.InternalErrorForPage(c, "coupon-form", err)
 		return false
@@ -301,7 +285,7 @@ func couponListQuery(projectID string, filter orderdto.CouponPageFilter, page, l
 const CouponDetailPageTemplate = "admin/order/coupon_detail.html"
 
 // CouponDetailPage 渲染优惠码详情：券面事实 + 最近核销记录。
-func (h *couponPageHandle) CouponDetailPage(c *web.Ctx) {
+func (h *Handle) CouponDetailPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.CouponDetailPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
@@ -329,7 +313,7 @@ func (h *couponPageHandle) CouponDetailPage(c *web.Ctx) {
 		ListHref:        couponListHref(listQuery),
 	}
 
-	cp, gerr := h.orders.GetCoupon(ctx, couponID)
+	cp, gerr := h.svc.GetCoupon(ctx, couponID)
 	switch {
 	case gerr != nil:
 		view.LoadErr = couponFacingError(c, gerr)
@@ -337,7 +321,7 @@ func (h *couponPageHandle) CouponDetailPage(c *web.Ctx) {
 		view.LoadErr = response.MsgText(c, couponForeignLabel)
 	default:
 		view.Coupon = cp
-		rl, rerr := h.orders.ListCouponRedemptions(ctx, &orderdto.CouponRedemptionListReq{
+		rl, rerr := h.svc.ListCouponRedemptions(ctx, &orderdto.CouponRedemptionListReq{
 			ProjectID: projectID,
 			CouponID:  couponID,
 			Offset:    0,
@@ -355,7 +339,6 @@ func (h *couponPageHandle) CouponDetailPage(c *web.Ctx) {
 
 func couponListHref(listQuery string) string {
 	if listQuery == "" {
-		return "/admin/coupons"
 	}
 	return "/admin/coupons?" + listQuery
 }

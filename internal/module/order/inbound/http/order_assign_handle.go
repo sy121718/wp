@@ -20,7 +20,7 @@ const OrderAssignFormTemplate = "admin/order/drawers/order_assign_form.html"
 const orderAssignModule = "order"
 
 // OrderAssignForm 渲染订单分配抽屉：当前分配 + 管理员/角色候选。
-func (h *orderPageHandle) OrderAssignForm(c *web.Ctx) {
+func (h *Handle) OrderAssignForm(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.OrderAssignQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -32,7 +32,7 @@ func (h *orderPageHandle) OrderAssignForm(c *web.Ctx) {
 		pageview.FailParam(c, orderErrScene)
 		return
 	}
-	det, gerr := h.orders.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
+	det, gerr := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
 		ProjectID: projectID, OrderID: orderID,
 	})
 	if gerr != nil {
@@ -64,7 +64,7 @@ func (h *orderPageHandle) OrderAssignForm(c *web.Ctx) {
 }
 
 // OrderAssignSave 整体替换一条订单的分配；空集合等于取消全部分配。
-func (h *orderPageHandle) OrderAssignSave(c *web.Ctx) {
+func (h *Handle) OrderAssignSave(c *web.Ctx) {
 	form, err := binding.ParseForm[orderdto.OrderAssignFormReq](c)
 	if err != nil {
 		orderWriteBadInput(c, orderenums.ErrInvalidParam)
@@ -77,7 +77,7 @@ func (h *orderPageHandle) OrderAssignSave(c *web.Ctx) {
 		orderWriteBadInput(c, orderenums.ErrInvalidParam)
 		return
 	}
-	det, gerr := h.orders.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
+	det, gerr := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
 		ProjectID: projectID, OrderID: orderID,
 	})
 	if gerr != nil {

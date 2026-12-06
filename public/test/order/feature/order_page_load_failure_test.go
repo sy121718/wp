@@ -41,9 +41,9 @@ func (f *fakeOrderProjectService) List(context.Context) ([]projectdto.ProjectRes
 
 func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *web.Router {
 	t.Helper()
-	orders := orderhttp.NewOrderPageHandle(nil, projects, nil)
-	coupons := orderhttp.NewCouponPageHandle(nil, projects)
-	returns := orderhttp.NewReturnPageHandle(nil, projects, nil, nil)
+	orders := orderhttp.NewHandle(nil, orderhttp.OrderPageDeps{Projects: projects, Dict: nil})
+	coupons := orderhttp.NewHandle(nil, orderhttp.OrderPageDeps{CouponProjects: projects})
+	returns := orderhttp.NewHandle(nil, orderhttp.OrderPageDeps{Projects: projects, Warehouses: nil, Dict: nil})
 
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),

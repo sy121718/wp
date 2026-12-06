@@ -11,6 +11,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	orderservice "go_wp/internal/module/order/service"
+	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/assignment"
@@ -35,10 +36,44 @@ const orderErrScene = "order"
 // Handle 是订单后台 API 的控制器集合。
 type Handle struct {
 	svc ordercontract.OrderService
+
+	// 后台页面用：工程筛选、商品/库存读口、字典、可售性、计划分配与退货仓库来源。
+	projects       projectcontract.ProjectLister
+	couponProjects CouponProjectPort
+	catalog        productcontract.ProductService
+	availability   productcontract.VariantAvailabilityLookupPort
+	dict           sysconfigcontract.DictReader
+	assignments    *assignment.Store
+	assignables    assignment.Directory
+	warehouses     ordercontract.ReturnWarehouseSource
+	settings       orderEPageService
+}
+
+// OrderPageDeps 是订单后台页面所需的读口；只在装配页面路由时传。
+type OrderPageDeps struct {
+	Projects       projectcontract.ProjectLister
+	CouponProjects CouponProjectPort
+	Catalog        productcontract.ProductService
+	Availability   productcontract.VariantAvailabilityLookupPort
+	Dict           sysconfigcontract.DictReader
+	Assignments    *assignment.Store
+	Assignables    assignment.Directory
+	Warehouses     ordercontract.ReturnWarehouseSource
+	Settings       orderEPageService
 }
 
 // NewHandle 构造订单后台 API 控制器。
-func NewHandle(svc ordercontract.OrderService) *Handle { return &Handle{svc: svc} }
+func NewHandle(svc ordercontract.OrderService, pages ...OrderPageDeps) *Handle {
+	h := &Handle{svc: svc}
+	if len(pages) > 0 {
+		d := pages[0]
+		h.projects, h.couponProjects, h.catalog = d.Projects, d.CouponProjects, d.Catalog
+		h.availability, h.dict = d.Availability, d.Dict
+		h.assignments, h.assignables = d.Assignments, d.Assignables
+		h.warehouses, h.settings = d.Warehouses, d.Settings
+	}
+	return h
+}
 
 func operatorFromContext(c *web.Ctx) (id uint64, name string) {
 	name = strings.TrimSpace(builtin.GetUsername(c))
@@ -237,37 +272,21 @@ func (h *Handle) UpdateOrderNote(c *web.Ctx) {
 
 // ---------------------------------------------------------------- 订单列表页
 
-type orderPageHandle struct {
-	orders   ordercontract.OrderService
-	projects projectcontract.ProjectLister
-
-	dict sysconfigcontract.DictReader
-
-	assignments *assignment.Store
-	assignables assignment.Directory
-}
-
-// NewOrderPageHandle 构造订单列表页控制器。
-func NewOrderPageHandle(orders ordercontract.OrderService, projects projectcontract.ProjectLister,
-	dict sysconfigcontract.DictReader) *orderPageHandle {
-	return &orderPageHandle{orders: orders, projects: projects, dict: dict}
-}
-
 var orderStatusValues = []string{
 	"", "pending", "paid", "shipped", "completed", "cancelled", "refunded",
 }
 
 // OrdersPage 渲染订单列表页。
-func (h *orderPageHandle) OrdersPage(c *web.Ctx) {
+func (h *Handle) OrdersPage(c *web.Ctx) {
 	h.ordersPage(c, false)
 }
 
 // MyOrdersPage 渲染分配给我的订单。
-func (h *orderPageHandle) MyOrdersPage(c *web.Ctx) {
+func (h *Handle) MyOrdersPage(c *web.Ctx) {
 	h.ordersPage(c, true)
 }
 
-func (h *orderPageHandle) ordersPage(c *web.Ctx, mineOnly bool) {
+func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[orderdto.OrderListPageQuery](c)
 	if err != nil {
@@ -379,7 +398,7 @@ func (h *orderPageHandle) ordersPage(c *web.Ctx, mineOnly bool) {
 }
 
 // myOrderIDs 返回分配给我或我的角色的订单 id；能力未装配时按空集合处理。
-func (h *orderPageHandle) myOrderIDs(c *web.Ctx) ([]uint64, error) {
+func (h *Handle) myOrderIDs(c *web.Ctx) ([]uint64, error) {
 	if h.assignments == nil {
 		return []uint64{}, nil
 	}
@@ -424,7 +443,7 @@ func orderFilterOf(query *orderdto.OrderListPageQuery) orderdto.OrderPageFilter 
 	}
 }
 
-func (h *orderPageHandle) ordersPageData(c *web.Ctx, selected string, filter orderdto.OrderPageFilter,
+func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.OrderPageFilter,
 	page, limit int, loadErrText string, ids []uint64) *orderdto.OrderListPageResp {
 	ctx := c.Request().Context()
 
@@ -439,7 +458,7 @@ func (h *orderPageHandle) ordersPageData(c *web.Ctx, selected string, filter ord
 	if selected == "" {
 		return out
 	}
-	list, lerr := h.orders.ListOrders(ctx, &orderdto.ListOrderReq{
+	list, lerr := h.svc.ListOrders(ctx, &orderdto.ListOrderReq{
 		ProjectID:         selected,
 		Status:            filter.Status,
 		Keyword:           filter.Keyword,

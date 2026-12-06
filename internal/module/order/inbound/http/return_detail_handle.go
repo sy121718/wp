@@ -27,7 +27,7 @@ var returnActionTitles = map[string]string{
 }
 
 // ReturnDetailPage 渲染退货详情页。
-func (h *returnPageHandle) ReturnDetailPage(c *web.Ctx) {
+func (h *Handle) ReturnDetailPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.ReturnDetailPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -38,7 +38,7 @@ func (h *returnPageHandle) ReturnDetailPage(c *web.Ctx) {
 	}
 }
 
-func (h *returnPageHandle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQuery) *orderdto.ReturnDetailPageResp {
+func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQuery) *orderdto.ReturnDetailPageResp {
 	projectID := strings.TrimSpace(query.Project)
 	returnID := orderQueryID(query.ReturnID)
 	if projectID == "" || returnID == 0 {
@@ -53,7 +53,7 @@ func (h *returnPageHandle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDe
 	}
 	listQuery := returnFilterQuery(projectID, filter)
 
-	det, loadErr := h.orders.GetReturn(c.Request().Context(), returnID)
+	det, loadErr := h.svc.GetReturn(c.Request().Context(), returnID)
 
 	view := &orderdto.ReturnDetailPageResp{
 		Title:              orderenums.ReturnsHeading,
@@ -90,7 +90,7 @@ func (h *returnPageHandle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDe
 }
 
 // ReturnActionPage 渲染退货动作表单页：一个页面只承载一个处置动作。
-func (h *returnPageHandle) ReturnActionPage(c *web.Ctx) {
+func (h *Handle) ReturnActionPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.ReturnActionPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -101,7 +101,7 @@ func (h *returnPageHandle) ReturnActionPage(c *web.Ctx) {
 	}
 }
 
-func (h *returnPageHandle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQuery) *orderdto.ReturnActionPageResp {
+func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQuery) *orderdto.ReturnActionPageResp {
 	action := strings.TrimSpace(query.Action)
 	titleKey, ok := returnActionTitles[action]
 	if !ok {
@@ -121,7 +121,7 @@ func (h *returnPageHandle) returnActionData(c *web.Ctx, query *orderdto.ReturnAc
 		OrderID: orderQueryID(query.OrderID),
 	}
 
-	det, loadErr := h.orders.GetReturn(c.Request().Context(), returnID)
+	det, loadErr := h.svc.GetReturn(c.Request().Context(), returnID)
 
 	if det != nil && det.Return != nil && det.Return.Unified {
 		c.Redirect(http.StatusFound, returnDetailHref(projectID, filter, returnID))

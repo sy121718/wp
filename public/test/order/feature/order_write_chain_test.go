@@ -171,7 +171,7 @@ func TestOrderWriteChainFromRenderedPage(t *testing.T) {
 	detail := mkOrder("chain-detail@example.com")
 
 	h := orderhttp.NewHandle(f.orders)
-	listPage := orderhttp.NewOrderPageHandle(f.orders, projects, nil)
+	listPage := orderhttp.NewHandle(f.orders, orderhttp.OrderPageDeps{Projects: projects, Dict: nil})
 	server, stop := orderChainEngine(t, listPage.OrdersPage, listPage.OrderDetailPage, func(e *web.Router, h *orderhttp.Handle) {
 		e.Group("").Fragment().POST("/api/order/status", h.ChangeStatus)
 		e.Group("").Fragment().POST("/api/order/cancel", h.CancelOrder)

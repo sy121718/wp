@@ -39,7 +39,7 @@ func TestCouponEditPageFailureIsInternalJSON(t *testing.T) {
 	response.ErrorWithMessage(wantCtx, http.StatusInternalServerError, response.InternalKey)
 
 	c, recorder := couponExitContext(path)
-	NewCouponPageHandle(nil, couponExitProjectsStub{}).CouponEditPage(c)
+	NewHandle(nil, OrderPageDeps{CouponProjects: couponExitProjectsStub{}}).CouponEditPage(c)
 
 	if recorder.Code != http.StatusInternalServerError {
 		t.Fatalf("页面取数失败应是 500，got %d", recorder.Code)
@@ -73,7 +73,7 @@ func TestCouponEditPageBadParamsStaySeparate(t *testing.T) {
 		"/admin/coupons/edit?id=7&project=p-1&extra=%20",
 	} {
 		c, recorder := couponExitContext(path)
-		NewCouponPageHandle(nil, couponExitProjectsStub{}).CouponEditPage(c)
+		NewHandle(nil, OrderPageDeps{CouponProjects: couponExitProjectsStub{}}).CouponEditPage(c)
 
 		if path == "/admin/coupons/edit?id=7&project=p-1&extra=%20" {
 

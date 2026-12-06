@@ -19,7 +19,7 @@ import (
 const OrderDetailPageTemplate = "admin/order/order_detail.html"
 
 // OrderDetailPage 渲染订单详情页。
-func (h *orderPageHandle) OrderDetailPage(c *web.Ctx) {
+func (h *Handle) OrderDetailPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.OrderDetailPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -33,7 +33,7 @@ func (h *orderPageHandle) OrderDetailPage(c *web.Ctx) {
 	pageview.RenderPage(c, OrderDetailPageTemplate, data)
 }
 
-func (h *orderPageHandle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuery) (*orderdto.OrderDetailPageResp, error) {
+func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuery) (*orderdto.OrderDetailPageResp, error) {
 	projectID := strings.TrimSpace(query.Project)
 	orderID := orderQueryID(query.OrderID)
 	if projectID == "" || orderID == 0 {
@@ -43,7 +43,7 @@ func (h *orderPageHandle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetai
 	filter := orderDetailFilterOf(query)
 	view := h.newDetailPageResp(c, projectID, filter)
 
-	det, loadErr := h.orders.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
+	det, loadErr := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
 		ProjectID: projectID,
 		OrderID:   orderID,
 	})
@@ -62,7 +62,7 @@ func (h *orderPageHandle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetai
 	if !profitAllowed {
 		clearDetailFinance(det)
 	}
-	view.Blocks, loadErr = h.orders.OrderDetailBlocks(c.Request().Context(), projectID, orderID, profitAllowed)
+	view.Blocks, loadErr = h.svc.OrderDetailBlocks(c.Request().Context(), projectID, orderID, profitAllowed)
 	if loadErr != nil {
 		return nil, loadErr
 	}
@@ -118,7 +118,7 @@ func orderDetailFilterOf(q *orderdto.OrderDetailPageQuery) orderdto.OrderPageFil
 }
 
 // newDetailPageResp 装配详情页的固定事实（取词函数 / 返回列表链接）。
-func (h *orderPageHandle) newDetailPageResp(c *web.Ctx, projectID string,
+func (h *Handle) newDetailPageResp(c *web.Ctx, projectID string,
 	filter orderdto.OrderPageFilter) *orderdto.OrderDetailPageResp {
 	listQuery := orderFilterQuery(projectID, filter)
 	return &orderdto.OrderDetailPageResp{
@@ -163,7 +163,7 @@ func allowOrderDetailPage(c *web.Ctx) {
 }
 
 // OrderProfitFragment 返回受独立路径权限保护的订单利润片段。
-func (h *orderPageHandle) OrderProfitFragment(c *web.Ctx) {
+func (h *Handle) OrderProfitFragment(c *web.Ctx) {
 	q, err := binding.ParseQuery[orderdto.OrderDetailPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)

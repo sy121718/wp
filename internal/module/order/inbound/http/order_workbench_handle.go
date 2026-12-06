@@ -210,8 +210,8 @@ func (h *orderWorkbenchHandle) CancelAftersale(c *web.Ctx) (web.Result, error) {
 	return web.Success(), nil
 }
 
-func (h *orderPageHandle) workbenchCards(c *web.Ctx, projectID string) *orderdto.OrderWorkbenchCards {
-	reader, ok := h.orders.(interface {
+func (h *Handle) workbenchCards(c *web.Ctx, projectID string) *orderdto.OrderWorkbenchCards {
+	reader, ok := h.svc.(interface {
 		WorkbenchCards(context.Context, string, orderdto.OrderWorkbenchCards) (*orderdto.OrderWorkbenchCards, error)
 	})
 	if !ok || projectID == "" {
@@ -229,7 +229,7 @@ func (h *orderPageHandle) workbenchCards(c *web.Ctx, projectID string) *orderdto
 }
 
 // OrderSettingsSave 保存工程设置并记录操作人。
-func (h *orderEPageHandle) OrderSettingsSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) OrderSettingsSave(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[orderdto.OrderSettingsFormReq](c)
 	if err != nil {
 		return nil, err
@@ -241,7 +241,7 @@ func (h *orderEPageHandle) OrderSettingsSave(c *web.Ctx) (web.Result, error) {
 }
 
 // QuickOrderAction 渲染当前状态允许的订单操作抽屉。
-func (h *orderPageHandle) QuickOrderAction(c *web.Ctx) {
+func (h *Handle) QuickOrderAction(c *web.Ctx) {
 	q, err := binding.ParseQuery[orderdto.OrderActionPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
@@ -255,7 +255,7 @@ func (h *orderPageHandle) QuickOrderAction(c *web.Ctx) {
 	pageview.RenderFragment(c, "admin/order/drawers/order_quick_action.html", data)
 }
 
-func (h *orderPageHandle) quickOrderActionData(c *web.Ctx, q *orderdto.OrderActionPageQuery) (*orderdto.OrderQuickActionView, error) {
+func (h *Handle) quickOrderActionData(c *web.Ctx, q *orderdto.OrderActionPageQuery) (*orderdto.OrderQuickActionView, error) {
 	path, ok := quickOrderActionRoutes[q.Action]
 	if !ok || orderQueryID(q.OrderID) == 0 || q.Project == "" {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
@@ -263,7 +263,7 @@ func (h *orderPageHandle) quickOrderActionData(c *web.Ctx, q *orderdto.OrderActi
 	if !routeAllowed(c, path, http.MethodPost) {
 		return nil, facing.WithStatus(facing.New("owActionDenied"), http.StatusForbidden)
 	}
-	order, err := h.orders.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{ProjectID: q.Project, OrderID: orderQueryID(q.OrderID)})
+	order, err := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{ProjectID: q.Project, OrderID: orderQueryID(q.OrderID)})
 	if err != nil {
 		return nil, err
 	}

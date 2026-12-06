@@ -8,11 +8,8 @@ import (
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
-
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
-	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
@@ -37,31 +34,7 @@ const (
 	orderCreateMaxRows = 20
 )
 
-type orderCreatePageHandle struct {
-	orders   ordercontract.OrderService
-	projects projectcontract.ProjectLister
-
-	catalog productcontract.ProductService
-
-	availability productcontract.VariantAvailabilityLookupPort
-
-	dict sysconfigcontract.DictReader
-}
-
-func NewOrderCreatePageHandle(orders ordercontract.OrderService,
-	projects projectcontract.ProjectLister,
-	catalog productcontract.ProductService,
-	dict sysconfigcontract.DictReader) *orderCreatePageHandle {
-	h := &orderCreatePageHandle{orders: orders, projects: projects, catalog: catalog, dict: dict}
-	if catalog != nil {
-		if lookup, ok := catalog.(productcontract.VariantAvailabilityLookupPort); ok {
-			h.availability = lookup
-		}
-	}
-	return h
-}
-
-func (h *orderCreatePageHandle) OrderCreatePage(c *web.Ctx) {
+func (h *Handle) OrderCreatePage(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.OrderCreatePageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
@@ -86,7 +59,7 @@ func orderCreatedBackURL(projectID string, res *orderdto.CreateOrderResp) string
 	return safepath.WithParams("/admin/orders", params)
 }
 
-func (h *orderCreatePageHandle) OrderCreateSubmit(c *web.Ctx) {
+func (h *Handle) OrderCreateSubmit(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	// 代客建单是普通表单写：显式表单入口只读 body，失败交本域 HTML 出口；
 	// 扁平地址前缀与明细行的装配由 DTO 的 Normalize 显式完成。
@@ -106,7 +79,7 @@ func (h *orderCreatePageHandle) OrderCreateSubmit(c *web.Ctx) {
 	req.UserAgent = c.Request().UserAgent()
 	req.CreateBy = builtin.CurrentUserID(c)
 
-	res, err := h.orders.CreateAdminOrder(c.Request().Context(), req)
+	res, err := h.svc.CreateAdminOrder(c.Request().Context(), req)
 	if err != nil {
 		orderWriteFail(c, err)
 		return
@@ -131,7 +104,7 @@ func createFormFieldError(fieldErrs map[string]string) error {
 	return &orderBulkRejectedError{items: items}
 }
 
-func (h *orderCreatePageHandle) render(c *web.Ctx, form orderdto.OrderNewFormResp, fieldErrs map[string]string, pageErr string) {
+func (h *Handle) render(c *web.Ctx, form orderdto.OrderNewFormResp, fieldErrs map[string]string, pageErr string) {
 	ctx := c.Request().Context()
 
 	projects, loadErr := h.projects.List(ctx)
@@ -218,7 +191,7 @@ func (h *orderCreatePageHandle) render(c *web.Ctx, form orderdto.OrderNewFormRes
 
 const countryNoneLabelKey = orderenums.OrderNewFieldCountryNone
 
-func (h *orderCreatePageHandle) countryList(c *web.Ctx) []sysconfigcontract.CountryOption {
+func (h *Handle) countryList(c *web.Ctx) []sysconfigcontract.CountryOption {
 	if h.dict == nil {
 		return nil
 	}
@@ -229,7 +202,7 @@ func (h *orderCreatePageHandle) countryList(c *web.Ctx) []sysconfigcontract.Coun
 	return opts
 }
 
-func (h *orderCreatePageHandle) currencyList(c *web.Ctx) []sysconfigcontract.DictOption {
+func (h *Handle) currencyList(c *web.Ctx) []sysconfigcontract.DictOption {
 	if h.dict == nil {
 		return nil
 	}
@@ -302,7 +275,7 @@ func countryOptionViews(tr translate, countries []sysconfigcontract.CountryOptio
 	return out
 }
 
-func (h *orderCreatePageHandle) candidateViews(c *web.Ctx, projectID string,
+func (h *Handle) candidateViews(c *web.Ctx, projectID string,
 	skus []*productdto.VariantOptionResp) []orderdto.SkuOptionResp {
 	tr := orderTr(c)
 	avail := map[string]int{}

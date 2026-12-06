@@ -98,11 +98,11 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 	switch kind {
 	case "orders":
 
-		NewOrderPageHandle(svc, projects, nil).OrdersPage(c)
+		NewHandle(svc, OrderPageDeps{Projects: projects, Dict: nil}).OrdersPage(c)
 	case "coupons":
-		NewCouponPageHandle(svc, projects).CouponsPage(c)
+		NewHandle(svc, OrderPageDeps{CouponProjects: projects}).CouponsPage(c)
 	case "returns":
-		NewReturnPageHandle(svc, projects, nil, nil).ReturnsPage(c)
+		NewHandle(svc, OrderPageDeps{Projects: projects, Warehouses: nil, Dict: nil}).ReturnsPage(c)
 	default:
 		t.Fatalf("unknown page %q", kind)
 	}
@@ -204,7 +204,7 @@ func orderListPageRaw(t *testing.T, query string, svc *orderPaginationService, p
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/orders"+query, nil))
 	c.SetRenderer(templates.NewJetHTMLRender(adminTemplatesDir(t), true))
 	text.AttachScope(c)
-	NewOrderPageHandle(svc, projects, nil).OrdersPage(c)
+	NewHandle(svc, OrderPageDeps{Projects: projects, Dict: nil}).OrdersPage(c)
 	c.WriteHeader(0)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())

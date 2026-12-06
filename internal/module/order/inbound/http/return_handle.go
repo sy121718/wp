@@ -11,7 +11,6 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
-	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -24,19 +23,6 @@ import (
 
 // ReturnListPageTemplate 是退货列表页模板。
 const ReturnListPageTemplate = "admin/order/returns.html"
-
-type returnPageHandle struct {
-	orders     ordercontract.OrderService
-	projects   projectcontract.ProjectLister
-	warehouses ordercontract.ReturnWarehouseSource
-	dict       sysconfigcontract.DictReader
-}
-
-// NewReturnPageHandle 构造退货页面控制器。
-func NewReturnPageHandle(orders ordercontract.OrderService, projects projectcontract.ProjectLister,
-	warehouses ordercontract.ReturnWarehouseSource, dict sysconfigcontract.DictReader) *returnPageHandle {
-	return &returnPageHandle{orders: orders, projects: projects, warehouses: warehouses, dict: dict}
-}
 
 var returnStatusValues = []string{
 	"", "requested", "approved", "received", "completed", "rejected", "cancelled",
@@ -52,7 +38,7 @@ func statusLabelFacts(values []string, resolve func(string) (string, string)) ma
 }
 
 // ReturnsPage 渲染退货列表页。
-func (h *returnPageHandle) ReturnsPage(c *web.Ctx) {
+func (h *Handle) ReturnsPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[orderdto.ReturnPageQuery](c)
 	if err != nil {
@@ -128,7 +114,7 @@ func (h *returnPageHandle) ReturnsPage(c *web.Ctx) {
 	pageview.RenderPage(c, ReturnListPageTemplate, view)
 }
 
-func (h *returnPageHandle) loadReturnsPageData(ctx context.Context, c *web.Ctx, selected string,
+func (h *Handle) loadReturnsPageData(ctx context.Context, c *web.Ctx, selected string,
 	filter orderdto.ReturnPageFilter, page, limit int, loadErrText string) (
 	returns []*orderdto.ReturnResp, counts map[string]int64, total int64, curPage, curLimit int, errText string) {
 	counts = countsFilled(nil, returnStatusValues)
@@ -136,7 +122,7 @@ func (h *returnPageHandle) loadReturnsPageData(ctx context.Context, c *web.Ctx, 
 	if selected == "" {
 		return nil, counts, 0, curPage, curLimit, errText
 	}
-	list, lerr := h.orders.ListReturns(ctx, &orderdto.ReturnListReq{
+	list, lerr := h.svc.ListReturns(ctx, &orderdto.ReturnListReq{
 		ProjectID: selected,
 		Status:    filter.Status,
 		Keyword:   filter.Keyword,
@@ -231,7 +217,7 @@ func orderStatusLabelFunc(c *web.Ctx) func(string) string {
 	}
 }
 
-func (h *returnPageHandle) enabledWarehouses(ctx context.Context, projectID string) []ordercontract.ReturnWarehouse {
+func (h *Handle) enabledWarehouses(ctx context.Context, projectID string) []ordercontract.ReturnWarehouse {
 	if h.warehouses == nil || strings.TrimSpace(projectID) == "" {
 		return nil
 	}

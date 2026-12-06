@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -183,17 +182,7 @@ func (h *Handle) SetCurrencyRate(c *web.Ctx) {
 
 // ------------------------------------------------------------ 发货后台页面
 
-type orderShipmentPageHandle struct {
-	svc      ordercontract.OrderService
-	projects projectcontract.ProjectLister
-}
-
-// NewOrderShipmentPageHandle 构造发货页面控制器。
-func NewOrderShipmentPageHandle(svc ordercontract.OrderService, projects projectcontract.ProjectLister) *orderShipmentPageHandle {
-	return &orderShipmentPageHandle{svc: svc, projects: projects}
-}
-
-func (h *orderShipmentPageHandle) carrierView(c *web.Ctx, requested string) *orderdto.CarrierListPageResp {
+func (h *Handle) carrierView(c *web.Ctx, requested string) *orderdto.CarrierListPageResp {
 	ctx := c.Request().Context()
 	projects, loadErr := h.projects.List(ctx)
 	loadFailed := loadErr != nil
@@ -226,7 +215,7 @@ func (h *orderShipmentPageHandle) carrierView(c *web.Ctx, requested string) *ord
 }
 
 // ShipFormFragment 渲染发货表单片段。
-func (h *orderShipmentPageHandle) ShipFormFragment(c *web.Ctx) {
+func (h *Handle) ShipFormFragment(c *web.Ctx) {
 	req, err := binding.ParseQuery[orderdto.ListShipmentReq](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
@@ -245,7 +234,7 @@ func (h *orderShipmentPageHandle) ShipFormFragment(c *web.Ctx) {
 }
 
 // OrderCarriersPage 渲染承运商页。
-func (h *orderShipmentPageHandle) OrderCarriersPage(c *web.Ctx) {
+func (h *Handle) OrderCarriersPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[orderdto.ShipmentPageQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
@@ -255,17 +244,17 @@ func (h *orderShipmentPageHandle) OrderCarriersPage(c *web.Ctx) {
 }
 
 // OrderCarrierNewPage 渲染承运商新建页。
-func (h *orderShipmentPageHandle) OrderCarrierNewPage(c *web.Ctx) {
+func (h *Handle) OrderCarrierNewPage(c *web.Ctx) {
 	h.renderCarrierFormPage(c, false)
 }
 
 // OrderCarrierEditPage 渲染承运商编辑页。
-func (h *orderShipmentPageHandle) OrderCarrierEditPage(c *web.Ctx) {
+func (h *Handle) OrderCarrierEditPage(c *web.Ctx) {
 	h.renderCarrierFormPage(c, true)
 }
 
 // renderCarrierFormPage 交付新建 / 编辑页的工程上下文与承运商事实。
-func (h *orderShipmentPageHandle) renderCarrierFormPage(c *web.Ctx, edit bool) {
+func (h *Handle) renderCarrierFormPage(c *web.Ctx, edit bool) {
 	query, err := binding.ParseQuery[orderdto.CarrierFormPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
@@ -314,7 +303,7 @@ func (h *orderShipmentPageHandle) renderCarrierFormPage(c *web.Ctx, edit bool) {
 }
 
 // OrderCarrierCreatePage 是承运商新建页的写入口。
-func (h *orderShipmentPageHandle) OrderCarrierCreatePage(c *web.Ctx) {
+func (h *Handle) OrderCarrierCreatePage(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[orderdto.CarrierFormReq](c)
 	if err != nil {
@@ -332,7 +321,7 @@ func (h *orderShipmentPageHandle) OrderCarrierCreatePage(c *web.Ctx) {
 }
 
 // OrderCarrierUpdatePage 是承运商编辑页的写入口。
-func (h *orderShipmentPageHandle) OrderCarrierUpdatePage(c *web.Ctx) {
+func (h *Handle) OrderCarrierUpdatePage(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseForm[orderdto.CarrierFormReq](c)
 	if err != nil {
