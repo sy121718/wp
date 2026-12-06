@@ -55,6 +55,24 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 			t.Errorf("router 缺少自包含声明 %q", want)
 		}
 	}
+	contractSrc, err := os.ReadFile(filepath.Join(root, "internal/module/demo/contract/demo_service.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"type ItemBasic = demodto.ItemBasic", "GetBasic(", "ByIDs(", "ListAllBasic("} {
+		if !strings.Contains(string(contractSrc), want) {
+			t.Errorf("contract 缺少轻量基础契约 %q", want)
+		}
+	}
+	modelSrc, err := os.ReadFile(filepath.Join(root, "internal/module/demo/model/demo_model.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"CreateTx(", "CreateBatchTx(", "PatchTx(", "DeleteTx(", "DeleteBatchTx("} {
+		if !strings.Contains(string(modelSrc), want) {
+			t.Errorf("model 缺少分开的 *Tx 原语 %q", want)
+		}
+	}
 	handle, err := os.ReadFile(filepath.Join(root, "internal/module/demo/inbound/http/demo_handle.go"))
 	if err != nil {
 		t.Fatal(err)

@@ -145,13 +145,23 @@ import (
 	__NAME__dto "go_wp/internal/module/__NAME__/dto"
 )
 
+// ItemBasic 是供跨模块计算与轻列表使用的统一基础投影；contract 只做别名透传。
+type ItemBasic = __NAME__dto.ItemBasic
+
 // Service 是 __NAME__ 模块的对外契约；跨模块只经这里。
 //
 // 契约结构体直接引用 dto（不复制、不做字段转换）：改 dto 自动透传。
+// 跨模块读口优先提供 GetBasic / ByIDs / ListAllBasic，禁止在调用方循环内 N+1 查表。
 type Service interface {
 	List(ctx context.Context, projectID, keyword string, page, limit int) (*__NAME__dto.PageResp, error)
 
 	Get(ctx context.Context, projectID, id string) (*__NAME__dto.RowResp, error)
+
+	GetBasic(ctx context.Context, projectID, id string) (*ItemBasic, error)
+
+	ByIDs(ctx context.Context, projectID string, ids []string) (map[string]*ItemBasic, error)
+
+	ListAllBasic(ctx context.Context, projectID string, limit int) ([]*ItemBasic, error)
 
 	Create(ctx context.Context, req *__NAME__dto.CreateReq) (*__NAME__dto.RowResp, error)
 
@@ -247,6 +257,14 @@ type RowResp struct {
 	Sort int
 }
 
+// ItemBasic 是供跨模块批量取数与计算使用的轻量基础投影。
+type ItemBasic struct {
+	ID   string
+	Code string
+	Name string
+	Sort int
+}
+
 // PageResp 是列表页渲染数据；内嵌 Result 自动满足 pkg/view.PageList。
 type PageResp struct {
 	Projects        []ProjectOptionResp
@@ -300,12 +318,16 @@ const modelTpl = `package __NAME__model
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"gorm.io/gorm"
 
 	"go_wp/pkg/rls"
 )
+
+// maxAllBasicLimit 是 ListAllBasic 的硬安全上限，防大表无界全量拉取。
+const maxAllBasicLimit = 2000
 
 // Table 是本模块唯一的表名。
 const Table = "__NAME___items"
@@ -367,32 +389,102 @@ func (m *Model) Get(ctx context.Context, projectID, id string) (row *Item, err e
 	return row, err
 }
 
+func (m *Model) GetBasic(ctx context.Context, projectID, id string) (row *Item, err error) {
+	return m.Get(ctx, projectID, id)
+}
+
+func (m *Model) ByIDs(ctx context.Context, projectID string, ids []string) (list []*Item, err error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&Item{}).
+			Select("id, project_id, code, name, sort").
+			Where("id IN ? AND deleted_at IS NULL", ids).
+			Order("sort ASC, id ASC").
+			Find(&list).Error
+	})
+	return list, err
+}
+
+func (m *Model) ListAllBasic(ctx context.Context, projectID string, limit int) (list []*Item, err error) {
+	if limit <= 0 || limit > maxAllBasicLimit {
+		limit = maxAllBasicLimit
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&Item{}).
+			Select("id, project_id, code, name, sort").
+			Where("deleted_at IS NULL").
+			Order("sort ASC, id ASC").
+			Limit(limit).
+			Find(&list).Error
+	})
+	return list, err
+}
+
+// CreateTx 在调用方传入的事务内创建单条记录（不自开事务）。
+func (m *Model) CreateTx(ctx context.Context, tx *gorm.DB, row *Item) error {
+	return tx.WithContext(ctx).Create(row).Error
+}
+
+// CreateBatchTx 在调用方传入的事务内批量创建记录（不自开事务）。
+func (m *Model) CreateBatchTx(ctx context.Context, tx *gorm.DB, rows []*Item) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	return tx.WithContext(ctx).Create(&rows).Error
+}
+
+// PatchTx 在调用方传入的事务内按主键部分更新记录（不自开事务）。
+func (m *Model) PatchTx(ctx context.Context, tx *gorm.DB, row *Item) (int64, error) {
+	res := tx.WithContext(ctx).Model(&Item{}).
+		Where("id = ? AND deleted_at IS NULL", row.ID).
+		Updates(map[string]any{
+			"code": row.Code, "name": row.Name, "sort": row.Sort, "update_time": row.UpdatedAt,
+		})
+	return res.RowsAffected, res.Error
+}
+
+// DeleteTx 在调用方传入的事务内软删除单条记录（不自开事务）。
+func (m *Model) DeleteTx(ctx context.Context, tx *gorm.DB, id string, at time.Time) (int64, error) {
+	res := tx.WithContext(ctx).Model(&Item{}).
+		Where("id = ? AND deleted_at IS NULL", id).
+		Updates(map[string]any{"deleted_at": at, "update_time": at})
+	return res.RowsAffected, res.Error
+}
+
+// DeleteBatchTx 在调用方传入的事务内批量软删除（排序去重防死锁，不自开事务）。
+func (m *Model) DeleteBatchTx(ctx context.Context, tx *gorm.DB, ids []string, at time.Time) (int64, error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	sorted := slices.Clone(ids)
+	slices.Sort(sorted)
+	sorted = slices.Compact(sorted)
+	res := tx.WithContext(ctx).Model(&Item{}).
+		Where("id IN ? AND deleted_at IS NULL", sorted).
+		Updates(map[string]any{"deleted_at": at, "update_time": at})
+	return res.RowsAffected, res.Error
+}
+
 func (m *Model) Create(ctx context.Context, row *Item) error {
 	return rls.InProjectScope(ctx, m.db, row.ProjectID, func(tx *gorm.DB) error {
-		return tx.Create(row).Error
+		return m.CreateTx(ctx, tx, row)
 	})
 }
 
 func (m *Model) Update(ctx context.Context, projectID string, row *Item) (n int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		res := tx.Model(&Item{}).
-			Where("id = ? AND deleted_at IS NULL", row.ID).
-			Updates(map[string]any{
-				"code": row.Code, "name": row.Name, "sort": row.Sort, "update_time": row.UpdatedAt,
-			})
-		n = res.RowsAffected
-		return res.Error
+		n, err = m.PatchTx(ctx, tx, row)
+		return err
 	})
 	return n, err
 }
 
 func (m *Model) Delete(ctx context.Context, projectID, id string, at time.Time) (n int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		res := tx.Model(&Item{}).
-			Where("id = ? AND deleted_at IS NULL", id).
-			Updates(map[string]any{"deleted_at": at, "update_time": at})
-		n = res.RowsAffected
-		return res.Error
+		n, err = m.DeleteTx(ctx, tx, id, at)
+		return err
 	})
 	return n, err
 }
@@ -462,6 +554,45 @@ func (s *Service) Get(ctx context.Context, projectID, id string) (*__NAME__dto.R
 	return rowOf(row), nil
 }
 
+func (s *Service) GetBasic(ctx context.Context, projectID, id string) (*__NAME__dto.ItemBasic, error) {
+	row, err := s.m.GetBasic(ctx, projectID, id)
+	if err != nil {
+		return nil, err
+	}
+	if row == nil {
+		return nil, __NAME__enums.WithStatus(__NAME__enums.ErrNotFound)
+	}
+	return basicOf(row), nil
+}
+
+func (s *Service) ByIDs(ctx context.Context, projectID string, ids []string) (map[string]*__NAME__dto.ItemBasic, error) {
+	rows, err := s.m.ByIDs(ctx, projectID, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]*__NAME__dto.ItemBasic, len(rows))
+	for _, row := range rows {
+		if row != nil {
+			out[row.ID] = basicOf(row)
+		}
+	}
+	return out, nil
+}
+
+func (s *Service) ListAllBasic(ctx context.Context, projectID string, limit int) ([]*__NAME__dto.ItemBasic, error) {
+	rows, err := s.m.ListAllBasic(ctx, projectID, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*__NAME__dto.ItemBasic, 0, len(rows))
+	for _, row := range rows {
+		if row != nil {
+			out = append(out, basicOf(row))
+		}
+	}
+	return out, nil
+}
+
 func (s *Service) Create(ctx context.Context, req *__NAME__dto.CreateReq) (*__NAME__dto.RowResp, error) {
 	now := time.Now()
 	row := &__NAME__model.Item{
@@ -505,6 +636,13 @@ func rowOf(row *__NAME__model.Item) *__NAME__dto.RowResp {
 		return nil
 	}
 	return &__NAME__dto.RowResp{ID: row.ID, Code: row.Code, Name: row.Name, Sort: row.Sort}
+}
+
+func basicOf(row *__NAME__model.Item) *__NAME__dto.ItemBasic {
+	if row == nil {
+		return nil
+	}
+	return &__NAME__dto.ItemBasic{ID: row.ID, Code: row.Code, Name: row.Name, Sort: row.Sort}
 }
 `
 
