@@ -1,7 +1,6 @@
 package orderhttp
 
 import (
-	"context"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -117,20 +116,17 @@ func (h *Handle) ListOrders(c *web.Ctx) {
 }
 
 // ChangeStatus 流转订单状态（HTML 片段出口）。
-func (h *Handle) ChangeStatus(c *web.Ctx) {
+func (h *Handle) ChangeStatus(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	if orderBulkFormIDs(c) != nil {
-		h.orderStatusBulk(c)
-		return
+		return h.orderStatusBulk(c)
 	}
-	form, err := binding.ParseForm[orderdto.OrderStatusForm](c)
+	form, err := binding.Form[orderdto.OrderStatusForm](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, err
 	}
 	if form.OrderID == 0 {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	req := &orderdto.ChangeStatusReq{
 		OrderID:  form.OrderID,
@@ -140,48 +136,44 @@ func (h *Handle) ChangeStatus(c *web.Ctx) {
 	req.OperatorID, req.OperatorName = operatorFromContext(c)
 	req.OperatorType = "admin"
 	if err := h.svc.ChangeStatus(c.Request().Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	orderWriteOK(c, "ordStChanged")
+	return web.SuccessMessage("ordStChanged", orderWriteFallback["ordStChanged"]), nil
 }
 
-// CancelOrder 取消订单（HTML 片段出口）。
-func (h *Handle) CancelOrder(c *web.Ctx) {
+func (h *Handle) CancelOrder(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	if orderBulkFormIDs(c) != nil {
-		h.orderCancelBulk(c)
-		return
+		return h.orderCancelBulk(c)
 	}
-	form, err := binding.ParseForm[orderdto.OrderCancelForm](c)
+	form, err := binding.Form[orderdto.OrderCancelForm](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, err
 	}
 	if form.OrderID == 0 {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	req := &orderdto.CancelOrderReq{OrderID: form.OrderID, Reason: form.Reason}
 	req.OperatorID, req.OperatorName = operatorFromContext(c)
 	req.OperatorType = "admin"
 	if _, err := h.svc.CancelOrder(c.Request().Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	orderWriteOK(c, "ordCancelled")
+	return web.SuccessMessage("ordCancelled", orderWriteFallback["ordCancelled"]), nil
 }
 
-// RefundOrder 退款订单（HTML 片段出口）。
-func (h *Handle) RefundOrder(c *web.Ctx) {
-	orderBulkWrite.RunFormErr[orderdto.OrderRefundForm](c,
-		func(ctx context.Context, form *orderdto.OrderRefundForm) error {
-			id, name := operatorFromContext(c)
-			return h.svc.RefundOrder(ctx, &orderdto.RefundOrderReq{OrderID: form.OrderID, Reason: form.Reason, TransactionID: form.TransactionID, Original: form.Original, OperatorID: id, OperatorName: name, OperatorType: "admin"})
-		}, func(c *web.Ctx) { orderWriteOK(c, "ordRefunded") })
+func (h *Handle) RefundOrder(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[orderdto.OrderRefundForm](c)
+	if err != nil {
+		return nil, err
+	}
+	id, name := operatorFromContext(c)
+	if err := h.svc.RefundOrder(c.Request().Context(), &orderdto.RefundOrderReq{OrderID: form.OrderID, Reason: form.Reason, TransactionID: form.TransactionID, Original: form.Original, OperatorID: id, OperatorName: name, OperatorType: "admin"}); err != nil {
+		return nil, err
+	}
+	return web.SuccessMessage("ordRefunded", orderWriteFallback["ordRefunded"]), nil
 }
 
-// ListItems 列出订单明细（JSON 数据出口）。
 func (h *Handle) ListItems(c *web.Ctx) {
 	req, err := binding.ParseQuery[orderdto.GetOrderReq](c)
 	if err != nil {
@@ -735,16 +727,14 @@ func (e *orderBulkRejectedError) BlockedItems() []facing.BlockedItem { return e.
 
 // orderNormalizeBulkIDs 把归一交给 service（去重与上限属于业务规则），
 // 这里只负责把失败事实交给共享出口。
-func orderNormalizeBulkIDs(c *web.Ctx, ids []string) ([]string, bool) {
+func orderNormalizeBulkIDs(c *web.Ctx, ids []string) ([]string, error) {
 	normalized, err := orderservice.NormalizeBatchIDs(ids)
 	if err != nil {
-		orderWriteFail(c, err)
-		return nil, false
+		return nil, err
 	}
-	return normalized, true
+	return normalized, nil
 }
 
-// orderBulkFormIDs 从表单读 ids；完全没有这个键时返回 nil。
 func orderBulkFormIDs(c *web.Ctx) []string {
 	if c.Request() == nil {
 		return nil
@@ -778,44 +768,41 @@ func orderFacingFallback(c *web.Ctx, err error) string {
 
 // ------------------------------------------------------------ 批量写
 
-// orderBulkWrite 是订单批量写端点的标准入口（绑定/校验/失败出口由 pkg/view 收敛）。
-var orderBulkWrite = pageview.OnScene(orderErrScene).
-	WithBindError(facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest))
-
 // orderStatusBulk 是勾选多张订单的批量流转。
-func (h *Handle) orderStatusBulk(c *web.Ctx) {
-	orderBulkWrite.RunFormErr[orderdto.OrderStatusForm](c,
-		func(ctx context.Context, form *orderdto.OrderStatusForm) error {
-			return h.changeStatusBatch(c, ctx, form)
-		},
-		func(c *web.Ctx) { pageview.Success(c) })
+func (h *Handle) orderStatusBulk(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[orderdto.OrderStatusForm](c)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.changeStatusBatch(c, form); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
-// changeStatusBatch 是批量流转的投影与调用；失败已写出响应，返回 ErrHandled 阻止二次出口。
-func (h *Handle) changeStatusBatch(c *web.Ctx, ctx context.Context, form *orderdto.OrderStatusForm) error {
-	ids, ok := orderNormalizeBulkIDs(c, form.OrderIDs)
-	if !ok {
-		return response.ErrHandled
+func (h *Handle) changeStatusBatch(c *web.Ctx, form *orderdto.OrderStatusForm) error {
+	ids, err := orderNormalizeBulkIDs(c, form.OrderIDs)
+	if err != nil {
+		return err
 	}
-	reqs, ok := orderStatusBulkReqs(c, form, ids)
-	if !ok {
-		return response.ErrHandled
+	reqs, err := orderStatusBulkReqs(c, form, ids)
+	if err != nil {
+		return err
 	}
-	if err := h.svc.ChangeStatusBatch(ctx, reqs); err != nil {
+	if err := h.svc.ChangeStatusBatch(c.Request().Context(), reqs); err != nil {
 		return orderBulkRejected(c, err, "批量流转订单失败", ids[0])
 	}
 	return nil
 }
 
 func orderStatusBulkReqs(c *web.Ctx, form *orderdto.OrderStatusForm,
-	ids []string) ([]*orderdto.ChangeStatusReq, bool) {
+	ids []string) ([]*orderdto.ChangeStatusReq, error) {
 	to := strings.TrimSpace(form.ToStatus)
 	if to == "" {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return nil, false
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	operatorID, operatorName := operatorFromContext(c)
-	return orderChangeStatusReqs(ids, to, form.Remark, operatorID, operatorName), true
+	return orderChangeStatusReqs(ids, to, form.Remark, operatorID, operatorName), nil
 }
 
 func orderChangeStatusReqs(ids []string, to, remark string, operatorID uint64,
@@ -837,39 +824,41 @@ func orderChangeStatusReqs(ids []string, to, remark string, operatorID uint64,
 }
 
 // orderCancelBulk 是勾选多张订单的批量取消：备注即取消原因。
-func (h *Handle) orderCancelBulk(c *web.Ctx) {
-	orderBulkWrite.RunFormErr[orderdto.OrderCancelForm](c,
-		func(ctx context.Context, form *orderdto.OrderCancelForm) error {
-			return h.cancelOrderBatch(c, ctx, form)
-		},
-		func(c *web.Ctx) { pageview.Success(c) })
+func (h *Handle) orderCancelBulk(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[orderdto.OrderCancelForm](c)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.cancelOrderBatch(c, form); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
-func (h *Handle) cancelOrderBatch(c *web.Ctx, ctx context.Context, form *orderdto.OrderCancelForm) error {
-	ids, ok := orderNormalizeBulkIDs(c, form.OrderIDs)
-	if !ok {
-		return response.ErrHandled
+func (h *Handle) cancelOrderBatch(c *web.Ctx, form *orderdto.OrderCancelForm) error {
+	ids, err := orderNormalizeBulkIDs(c, form.OrderIDs)
+	if err != nil {
+		return err
 	}
-	reqs, ok := orderCancelBulkReqs(c, form, ids)
-	if !ok {
-		return response.ErrHandled
+	reqs, err := orderCancelBulkReqs(c, form, ids)
+	if err != nil {
+		return err
 	}
-	if err := h.svc.CancelOrderBatch(ctx, reqs); err != nil {
+	if err := h.svc.CancelOrderBatch(c.Request().Context(), reqs); err != nil {
 		return orderBulkRejected(c, err, "批量取消订单失败", ids[0])
 	}
 	return nil
 }
 
 func orderCancelBulkReqs(c *web.Ctx, form *orderdto.OrderCancelForm,
-	ids []string) ([]*orderdto.CancelOrderReq, bool) {
+	ids []string) ([]*orderdto.CancelOrderReq, error) {
 	// 批量取消的备注框就叫 remark；单条取消叫 reason。两者都接受，优先 remark。
 	reason := strings.TrimSpace(form.Remark)
 	if reason == "" {
 		reason = strings.TrimSpace(form.Reason)
 	}
 	if reason == "" {
-		orderWriteBadInput(c, orderenums.BulkCancelReasonRequired)
-		return nil, false
+		return nil, facing.WithStatus(facing.New(orderenums.BulkCancelReasonRequired), http.StatusBadRequest)
 	}
 	operatorID, operatorName := operatorFromContext(c)
 	reqs := make([]*orderdto.CancelOrderReq, 0, len(ids))
@@ -883,5 +872,5 @@ func orderCancelBulkReqs(c *web.Ctx, form *orderdto.OrderCancelForm,
 			OperatorName: operatorName,
 		})
 	}
-	return reqs, true
+	return reqs, nil
 }

@@ -307,9 +307,11 @@ def site_api_route(clean, mask, start, route):
             paths[lhs] = paths[rhs]
     before = clean[max(0, clean.rfind("\n", 0, start) + 1):start]
     recv = re.search(r"(\w+)$", before)
-    if not recv or recv[1] not in paths:
+    # 链式协议声明（`g.Fragment().POST(...)`）的接收者是派生组的来源变量。
+    owner = recv[1] if recv else chained_group_receiver(clean, start)
+    if not owner or owner not in paths:
         return False
-    full = paths[recv[1]].rstrip("/") + "/" + route.lstrip("/")
+    full = paths[owner].rstrip("/") + "/" + route.lstrip("/")
     return full.startswith("/api/site/")
 
 

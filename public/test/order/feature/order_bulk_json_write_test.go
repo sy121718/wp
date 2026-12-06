@@ -24,11 +24,11 @@ func orderBulkFormEngine(h *orderhttp.Handle) *web.Router {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败 / 成功出口与请求取词；缺了它们片段渲染为空。
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.POST("/api/order/status", pageview.HTMLFragment, h.ChangeStatus)
-	engine.POST("/api/order/cancel", pageview.HTMLFragment, h.CancelOrder)
+	pageview.InstallOnRouter(engine)
+	proto := engine.Group("").Scene("order").Fragment()
+	proto.POST("/api/order/status", h.ChangeStatus)
+	proto.POST("/api/order/cancel", h.CancelOrder)
 	return engine
 }
 

@@ -296,20 +296,17 @@ func toReturnWarehouses(in []ordercontract.ReturnWarehouse) []orderdto.ReturnWar
 // ------------------------------------------------------------ 退货审核写端点
 
 // ApproveReturn 通过退货申请（HTML 片段出口）。
-func (h *Handle) ApproveReturn(c *web.Ctx) {
+func (h *Handle) ApproveReturn(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	if orderBulkFormIDs(c) != nil {
-		h.returnBulkApprove(c)
-		return
+		return h.returnBulkApprove(c)
 	}
-	form, err := binding.ParseForm[orderdto.ReturnReviewForm](c)
+	form, err := binding.Form[orderdto.ReturnReviewForm](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, err
 	}
 	if form.ReturnID == 0 {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	req := &orderdto.ReturnReviewReq{
 		ReturnID:      form.ReturnID,
@@ -320,44 +317,41 @@ func (h *Handle) ApproveReturn(c *web.Ctx) {
 	}
 	applyReturnOperator(c, req)
 	if _, err := h.svc.ApproveReturn(c.Request().Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	orderWriteOK(c, "ordRetApproved")
+	return web.SuccessMessage("ordRetApproved", orderWriteFallback["ordRetApproved"]), nil
 }
 
-// RejectReturn 驳回退货申请（HTML 片段出口）。
-func (h *Handle) RejectReturn(c *web.Ctx) {
+func (h *Handle) RejectReturn(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	if orderBulkFormIDs(c) != nil {
-		h.returnBulkReject(c)
-		return
+		return h.returnBulkReject(c)
 	}
-	form, err := binding.ParseForm[orderdto.ReturnReviewForm](c)
+	form, err := binding.Form[orderdto.ReturnReviewForm](c)
 	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, err
 	}
 	if form.ReturnID == 0 {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
+		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	req := &orderdto.ReturnReviewReq{ReturnID: form.ReturnID, Remark: form.Remark}
 	applyReturnOperator(c, req)
 	if _, err := h.svc.RejectReturn(c.Request().Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
+		return nil, err
 	}
-	orderWriteOK(c, "ordRetRejected")
+	return web.SuccessMessage("ordRetRejected", orderWriteFallback["ordRetRejected"]), nil
 }
 
-// ReceiveReturn 退货收货（HTML 片段出口）。
-func (h *Handle) ReceiveReturn(c *web.Ctx) {
-	orderBulkWrite.RunForm[orderdto.ReturnReceiveForm, *orderdto.ReturnResp](c,
-		func(ctx context.Context, form *orderdto.ReturnReceiveForm) (*orderdto.ReturnResp, error) {
-			id, name := operatorFromContext(c)
-			return h.svc.ReceiveReturn(ctx, &orderdto.ReturnReceiveReq{ReturnID: form.ReturnID, WarehouseID: form.WarehouseID, Remark: form.Remark, TransactionID: form.TransactionID, Original: form.Original, OperatorID: id, OperatorName: name, OperatorType: "admin"})
-		}, func(c *web.Ctx, _ *orderdto.ReturnResp) { orderWriteOK(c, "ordRetReceived") })
+func (h *Handle) ReceiveReturn(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[orderdto.ReturnReceiveForm](c)
+	if err != nil {
+		return nil, err
+	}
+	id, name := operatorFromContext(c)
+	if _, err := h.svc.ReceiveReturn(c.Request().Context(), &orderdto.ReturnReceiveReq{ReturnID: form.ReturnID, WarehouseID: form.WarehouseID, Remark: form.Remark, TransactionID: form.TransactionID, Original: form.Original, OperatorID: id, OperatorName: name, OperatorType: "admin"}); err != nil {
+		return nil, err
+	}
+	return web.SuccessMessage("ordRetReceived", orderWriteFallback["ordRetReceived"]), nil
 }
 
 func applyReturnOperator(c *web.Ctx, req *orderdto.ReturnReviewReq) {
@@ -407,68 +401,72 @@ func (h *Handle) GetReturn(c *web.Ctx) {
 }
 
 // returnBulkApprove 是勾选多条退货的批量通过。
-func (h *Handle) returnBulkApprove(c *web.Ctx) {
-	orderBulkWrite.RunFormErr[orderdto.ReturnReviewForm](c,
-		func(ctx context.Context, form *orderdto.ReturnReviewForm) error {
-			return h.approveReturnBatch(c, ctx, form)
-		},
-		func(c *web.Ctx) { pageview.Success(c) })
+func (h *Handle) returnBulkApprove(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[orderdto.ReturnReviewForm](c)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.approveReturnBatch(c, form); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
-func (h *Handle) approveReturnBatch(c *web.Ctx, ctx context.Context, form *orderdto.ReturnReviewForm) error {
-	ids, ok := orderNormalizeBulkIDs(c, form.ReturnIDs)
-	if !ok {
-		return response.ErrHandled
+func (h *Handle) approveReturnBatch(c *web.Ctx, form *orderdto.ReturnReviewForm) error {
+	ids, err := orderNormalizeBulkIDs(c, form.ReturnIDs)
+	if err != nil {
+		return err
 	}
-	reqs, ok := returnApproveReqs(c, form, ids)
-	if !ok {
-		return response.ErrHandled
+	reqs, err := returnApproveReqs(c, form, ids)
+	if err != nil {
+		return err
 	}
-	if err := h.svc.ApproveReturnBatch(ctx, reqs); err != nil {
+	if err := h.svc.ApproveReturnBatch(c.Request().Context(), reqs); err != nil {
 		return orderBulkRejected(c, err, "批量同意退货申请失败", ids[0])
 	}
 	return nil
 }
 
 func returnApproveReqs(c *web.Ctx, form *orderdto.ReturnReviewForm,
-	ids []string) ([]*orderdto.ReturnReviewReq, bool) {
+	ids []string) ([]*orderdto.ReturnReviewReq, error) {
 	operatorID, operatorName := operatorFromContext(c)
-	return returnReviewReqs(ids, form.Remark, operatorID, operatorName), true
+	return returnReviewReqs(ids, form.Remark, operatorID, operatorName), nil
 }
 
-// returnBulkReject 是勾选多条退货的批量驳回：备注即驳回原因，必填。
-func (h *Handle) returnBulkReject(c *web.Ctx) {
-	orderBulkWrite.RunFormErr[orderdto.ReturnReviewForm](c,
-		func(ctx context.Context, form *orderdto.ReturnReviewForm) error {
-			return h.rejectReturnBatch(c, ctx, form)
-		},
-		func(c *web.Ctx) { pageview.Success(c) })
+func (h *Handle) returnBulkReject(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[orderdto.ReturnReviewForm](c)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.rejectReturnBatch(c, form); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
-func (h *Handle) rejectReturnBatch(c *web.Ctx, ctx context.Context, form *orderdto.ReturnReviewForm) error {
-	ids, ok := orderNormalizeBulkIDs(c, form.ReturnIDs)
-	if !ok {
-		return response.ErrHandled
+func (h *Handle) rejectReturnBatch(c *web.Ctx, form *orderdto.ReturnReviewForm) error {
+	ids, err := orderNormalizeBulkIDs(c, form.ReturnIDs)
+	if err != nil {
+		return err
 	}
-	reqs, ok := returnRejectReqs(c, form, ids)
-	if !ok {
-		return response.ErrHandled
+	reqs, err := returnRejectReqs(c, form, ids)
+	if err != nil {
+		return err
 	}
-	if err := h.svc.RejectReturnBatch(ctx, reqs); err != nil {
-		return orderBulkRejected(c, err, "批量拒绝退货申请失败", ids[0])
+	if err := h.svc.RejectReturnBatch(c.Request().Context(), reqs); err != nil {
+		return orderBulkRejected(c, err, "批量驳回退货申请失败", ids[0])
 	}
 	return nil
 }
 
 func returnRejectReqs(c *web.Ctx, form *orderdto.ReturnReviewForm,
-	ids []string) ([]*orderdto.ReturnReviewReq, bool) {
+	ids []string) ([]*orderdto.ReturnReviewReq, error) {
 	remark := strings.TrimSpace(form.Remark)
 	if remark == "" {
-		orderWriteBadInput(c, orderenums.BulkReturnRejectReasonRequired)
-		return nil, false
+		return nil, facing.WithStatus(facing.New(orderenums.BulkReturnRejectReasonRequired), http.StatusBadRequest)
 	}
 	operatorID, operatorName := operatorFromContext(c)
-	return returnReviewReqs(ids, remark, operatorID, operatorName), true
+	return returnReviewReqs(ids, remark, operatorID, operatorName), nil
 }
 
 func returnReviewReqs(ids []string, remark string, operatorID uint64,
