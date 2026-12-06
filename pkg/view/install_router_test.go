@@ -33,7 +33,6 @@ func TestInstallOnRouterEndToEnd(t *testing.T) {
 		t.Fatalf("渲染器自检失败: %v", err)
 	}
 
-
 	r := web.New(render)
 	view.InstallOnRouter(r)
 	view.SetAdminPort(view.AdminPort{
