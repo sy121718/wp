@@ -4,8 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	product "go_wp/internal/builder/extensions/product"
-	productcard "go_wp/internal/builder/extensions/productcard"
 	productlist "go_wp/internal/builder/extensions/productlist"
 	"go_wp/pkg/builder/core"
 )
@@ -28,33 +26,14 @@ func slotControls(t *testing.T, spec any) map[string]core.Control {
 	return out
 }
 
-func TestProductComponentSlotsAreProductPrefixed(t *testing.T) {
-	slots := slotControls(t, (&product.Component{}).PropsSpec())
-	for key, c := range slots {
+func TestProductListSlotsAcceptBothScopes(t *testing.T) {
+	for key, c := range slotControls(t, (&productlist.Component{}).PropsSpec()) {
 		if c.Kind != core.ControlBindingField {
 			t.Fatalf("槽位 %s 应使用 bindingfield 控件，实际 %s", key, c.Kind)
 		}
-		if len(c.Prefixes) != 1 || c.Prefixes[0] != "product" {
-			t.Fatalf("槽位 %s 的 prefixes 应为 [product]（详情页绑当前实体，item.* 在此无含义），实际 %v", key, c.Prefixes)
+		if len(c.Prefixes) != 2 || c.Prefixes[0] != "item" || c.Prefixes[1] != "product" {
+			t.Fatalf("槽位 %s 的 prefixes 应为 [item product]，实际 %v", key, c.Prefixes)
 		}
-	}
-}
-
-func TestProductCardAndListSlotsAcceptBothScopes(t *testing.T) {
-	for name, spec := range map[string]any{
-		"productCard": (&productcard.Component{}).PropsSpec(),
-		"productList": (&productlist.Component{}).PropsSpec(),
-	} {
-		t.Run(name, func(t *testing.T) {
-			for key, c := range slotControls(t, spec) {
-				if c.Kind != core.ControlBindingField {
-					t.Fatalf("槽位 %s 应使用 bindingfield 控件，实际 %s", key, c.Kind)
-				}
-				if len(c.Prefixes) != 2 || c.Prefixes[0] != "item" || c.Prefixes[1] != "product" {
-					t.Fatalf("槽位 %s 的 prefixes 应为 [item product]，实际 %v", key, c.Prefixes)
-				}
-			}
-		})
 	}
 }
 

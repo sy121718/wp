@@ -1,0 +1,168 @@
+{
+ "settings": {
+  "layout": {
+   "mode": "full"
+  }
+ },
+ "root": [
+  {
+   "id": "add-section",
+   "type": "core.container",
+   "props": {
+    "tag": "article",
+    "layout": {
+     "engine": "flex",
+     "flex": {
+      "direction": "column",
+      "gap": "1.5rem"
+     }
+    }
+   },
+   "children": [
+    {
+     "id": "add-title",
+     "type": "core.heading",
+     "props": {
+      "text": "文档标题",
+      "tag": "h1"
+     },
+     "bindings": {
+      "text": {
+       "field": "article.title"
+      }
+     }
+    },
+    {
+     "id": "add-excerpt",
+     "type": "core.text",
+     "props": {
+      "mode": "plaintext",
+      "plainTag": "p",
+      "text": ""
+     },
+     "bindings": {
+      "text": {
+       "field": "article.excerpt",
+       "hideWhenEmpty": true
+      }
+     }
+    },
+    {
+     "id": "add-body-grid",
+     "type": "core.container",
+     "props": {
+      "tag": "div",
+      "layout": {
+       "engine": "grid",
+       "grid": {
+        "columns": {
+         "desktop": 1,
+         "tablet": 1,
+         "mobile": 1
+        },
+        "columnGap": "2rem",
+        "rowGap": "2rem"
+       }
+      }
+     },
+     "children": [
+      {
+       "id": "add-toc",
+       "type": "core.articleToc",
+       "props": {
+        "dataMode": "current",
+        "sticky": true,
+        "maxDepth": 4
+       }
+      },
+      {
+       "id": "add-body",
+       "type": "core.text",
+       "props": {
+        "mode": "richtext",
+        "text": ""
+       },
+       "bindings": {
+        "text": {
+         "field": "article.body",
+         "hideWhenEmpty": true
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "add-divider",
+     "type": "core.divider",
+     "props": {
+      "kind": "text",
+      "text": "作者"
+     }
+    },
+    {
+     "id": "add-author",
+     "type": "core.container",
+     "props": {
+      "tag": "div",
+      "layout": {
+       "engine": "flex",
+       "flex": {
+        "direction": "column",
+        "gap": "0.5rem"
+       }
+      }
+     },
+     "children": [
+      {
+       "id": "add-author-name",
+       "type": "core.text",
+       "props": {
+        "mode": "plaintext",
+        "plainTag": "p",
+        "text": "",
+        "typography": {
+         "weight": "600"
+        }
+       },
+       "bindings": {
+        "text": {
+         "field": "article.author",
+         "hideWhenEmpty": true
+        }
+       }
+      },
+      {
+       "id": "add-author-bio",
+       "type": "core.text",
+       "props": {
+        "mode": "plaintext",
+        "plainTag": "p",
+        "text": ""
+       },
+       "bindings": {
+        "text": {
+         "field": "article.authorBio",
+         "hideWhenEmpty": true
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "add-tags",
+     "type": "core.articleTags",
+     "props": {
+      "dataMode": "current"
+     }
+    },
+    {
+     "id": "add-comments",
+     "type": "core.entityComments",
+     "props": {
+      "dataMode": "current"
+     }
+    }
+   ]
+  }
+ ]
+}

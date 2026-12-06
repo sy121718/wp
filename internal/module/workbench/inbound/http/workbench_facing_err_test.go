@@ -21,7 +21,7 @@ import (
 const (
 	facingDocPrefix                   = `{"settings":{"layout":{"mode":"full"}},"root":`
 	facingStructureHeaderBinding      = facingDocPrefix + `[{"type":"core.heading","id":"h1","props":{"binding":{"field":"post.title"}}}]}`
-	facingStructureProductCardBinding = facingDocPrefix + `[{"type":"core.productCard","id":"pc1","props":{"titleField":"item.name"}}]}`
+	facingStructureProductCardBinding = facingDocPrefix + `[{"type":"core.productSelector","id":"pc1","props":{"optionsField":"item.options"}}]}`
 	facingCleanDoc                    = facingDocPrefix + `[{"type":"core.text","id":"t1","props":{"text":"正文"}}]}`
 	facingCollectionDoc               = facingDocPrefix + `[{"type":"core.productList","id":"pl1","props":{"collectionSource":"content:product","titleField":"item.name"}}]}`
 	facingInvalidSettingsDoc          = `{"settings":{"layout":{"mode":"boxed"}},"root":[]}`

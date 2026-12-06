@@ -23,8 +23,6 @@ func TestCompilePreservesContentResolverRequired(t *testing.T) {
 		{"core.image", `{"binding":{"field":"post.image"}}`},
 		{"core.gallery", `{"binding":{"field":"post.images"}}`},
 		{"core.button", `{"text":"打开","action":"link","binding":{"field":"post.url"}}`},
-		{"core.product", `{"titleField":"product.name"}`},
-		{"core.productCard", `{"titleField":"product.name"}`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.typeName, func(t *testing.T) {

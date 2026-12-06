@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	product "go_wp/internal/builder/extensions/product"
+	"go_wp/internal/builder/productkit"
 	"go_wp/pkg/builder/core"
 )
 
@@ -70,8 +70,8 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 		return View{}, fmt.Errorf("解析变体组合字段 %q 失败: %w", "product.variants", err)
 	}
 
-	groups := product.ParseOptionGroups(rawOptions)
-	options := product.ParseVariantOptions(rawVariants, groups, "", view.ProjectID, view.Lang)
+	groups := productkit.ParseOptionGroups(rawOptions)
+	options := productkit.ParseVariantOptions(rawVariants, groups, "", view.ProjectID, view.Lang)
 	if len(options) == 0 {
 		view.Unavailable = true
 		return view, nil

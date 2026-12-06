@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"go_wp/internal/builder/extensions/productcard"
+	"go_wp/internal/builder/productkit"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
 )
@@ -133,9 +133,9 @@ func toItem(item map[string]any, currency string, siteLink func(string) string) 
 		return ""
 	}
 	name := str("name")
-	img := productcard.FirstImageURL(str("defaultImage"))
+	img := productkit.FirstImageURL(str("defaultImage"))
 	if img == "" {
-		img = productcard.FirstImageURL(str("images"))
+		img = productkit.FirstImageURL(str("images"))
 	}
 	pVal, _ := source.ItemFloat(item, source.ItemFieldMinPrice)
 	price := str("priceRange")
@@ -151,7 +151,7 @@ func toItem(item map[string]any, currency string, siteLink func(string) string) 
 	}
 	href := "#"
 	if slug := str("slug"); slug != "" {
-		prefix := productcard.LocalizePrefix("", siteLink)
+		prefix := productkit.LocalizePrefix("", siteLink)
 		href = strings.TrimRight(prefix, "/") + "/" + slug
 	}
 	return ProductItem{

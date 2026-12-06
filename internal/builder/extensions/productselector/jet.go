@@ -5,7 +5,7 @@ import (
 	"go_wp/internal/builder/productbinding"
 	"strings"
 
-	product "go_wp/internal/builder/extensions/product"
+	"go_wp/internal/builder/productkit"
 	"go_wp/pkg/builder/core"
 )
 
@@ -27,16 +27,16 @@ type View struct {
 	HasOptions  bool
 	SwatchStyle string
 
-	OptionGroups []product.OptionGroup
+	OptionGroups []productkit.OptionGroup
 	SwatchGroups []SwatchGroup
 
-	VariantOptions []product.VariantOption
+	VariantOptions []productkit.VariantOption
 
 	ShowStock bool
 
 	Currency      string
 	StockFallback string
-	LiveLabels    product.LiveLabels
+	LiveLabels    productkit.LiveLabels
 
 	HasEmpty  bool
 	EmptyText string
@@ -59,8 +59,8 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 		return View{}, fmt.Errorf("解析商品字段 %q 失败: %w", variantsField, err)
 	}
 
-	groups := product.ParseOptionGroups(strings.TrimSpace(optionsRaw))
-	rows := product.ParseVariantOptions(strings.TrimSpace(variantsRaw), groups, EffectiveCurrency(p), projectID, lang)
+	groups := productkit.ParseOptionGroups(strings.TrimSpace(optionsRaw))
+	rows := productkit.ParseVariantOptions(strings.TrimSpace(variantsRaw), groups, EffectiveCurrency(p), projectID, lang)
 	if len(rows) == 0 {
 		return View{}, fmt.Errorf("%w: 商品暂无可用规格，请选择有效商品", core.ErrIncompleteNode)
 	}
@@ -78,7 +78,7 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 		ShowStock:      ShowStock(p),
 		Currency:       EffectiveCurrency(p),
 		StockFallback:  StockFallback,
-		LiveLabels:     product.TranslateLiveLabels(nil),
+		LiveLabels:     productkit.TranslateLiveLabels(nil),
 	}
 	if !view.HasOptions {
 		view.EmptyText = EffectiveEmptyText(p)
@@ -87,7 +87,7 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 	return view, nil
 }
 
-func buildSwatchGroups(groups []product.OptionGroup, rows []product.VariantOption, style string, colorMap map[string]string) []SwatchGroup {
+func buildSwatchGroups(groups []productkit.OptionGroup, rows []productkit.VariantOption, style string, colorMap map[string]string) []SwatchGroup {
 	out := make([]SwatchGroup, 0, len(groups))
 	for _, g := range groups {
 		sg := SwatchGroup{Key: g.Key, Name: g.Name}
@@ -109,7 +109,7 @@ func buildSwatchGroups(groups []product.OptionGroup, rows []product.VariantOptio
 	return out
 }
 
-func firstVariantImageFor(rows []product.VariantOption, groupKey, valueKey string) string {
+func firstVariantImageFor(rows []productkit.VariantOption, groupKey, valueKey string) string {
 	for _, r := range rows {
 		if r.Image == "" {
 			continue
@@ -136,7 +136,7 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 }
 
 func (v *View) ApplyI18n(text func(string, string) string) {
-	v.LiveLabels = product.TranslateLiveLabels(text)
+	v.LiveLabels = productkit.TranslateLiveLabels(text)
 	v.StockFallback = v.LiveLabels.Unknown
 }
 

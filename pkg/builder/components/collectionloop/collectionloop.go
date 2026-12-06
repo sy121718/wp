@@ -31,6 +31,13 @@ const (
 	SourceCategory = "content:category"
 )
 
+const (
+	// sourcePrefix 是集合源标识的前缀，去掉它得到实体类型（product / article / category）。
+	sourcePrefix = "content:"
+	// filterKeyRelated 是「当前实体关联」筛选键；值 current 在该层解析成当前实体 id。
+	filterKeyRelated = "relatedTo"
+)
+
 // 空数据处理。
 const (
 	EmptyModeText = "text"
@@ -82,7 +89,11 @@ type Props struct {
 	// Field 是当前实体里的数组字段路径，如 product.images、article.tags。
 	Field string `json:"field,omitempty" ct:"text,maxlen=64,sec=data,label=数组字段" l10n:"-"`
 
-	// FilterKey / FilterValue 成对生效，交给集合源做等值筛选。
+	// Filter 交给集合源做等值筛选，可写多个键（如 {"relatedTo":"current"}）。
+	// 默认模板用它表达「当前实体关联推荐 / 同分类延伸阅读」这类上下文筛选。
+	Filter map[string]string `json:"filter,omitempty"`
+
+	// FilterKey / FilterValue 是编辑器里可填的单键快捷形式；Filter 里已有同名键时以 Filter 为准。
 	FilterKey   string `json:"filterKey,omitempty" ct:"text,maxlen=40,sec=data,label=筛选字段" l10n:"-"`
 	FilterValue string `json:"filterValue,omitempty" ct:"text,maxlen=80,sec=data,label=筛选值" l10n:"-"`
 

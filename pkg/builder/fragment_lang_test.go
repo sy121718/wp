@@ -12,7 +12,7 @@ import (
 const fragLangDoc = `{
   "settings": {"layout": {"mode": "full"}, "seo": {"title": "片段", "description": "片段"}},
   "root": [
-    {"id": "p1", "type": "core.product", "props": {"titleField": "product.name", "optionsField": "product.options", "variantsField": "product.variants"}},
+    {"id": "p1", "type": "core.productSelector", "props": {"productSource": "current", "optionsField": "product.options", "variantsField": "product.variants"}},
     {"id": "a1", "type": "core.addToCart", "props": {}}
   ]
 }`

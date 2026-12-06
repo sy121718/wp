@@ -157,23 +157,83 @@ func resolveItems(p *Props, ctx *core.RenderContext) ([]map[string]any, error) {
 	if sourceID == "" || ctx.Collection == nil {
 		return nil, nil
 	}
-	items, err := ctx.Collection.ResolveCollection(ctx.Context, sourceID, filterOf(p))
+	filter, currentID := filterOf(p, ctx, sourceID)
+	items, err := ctx.Collection.ResolveCollection(ctx.Context, sourceID, filter)
 	if err != nil {
 		return nil, err
 	}
+	items = excludeItemByID(items, currentID)
 	if limit := effectiveLimit(p.Limit); len(items) > limit {
 		items = items[:limit]
 	}
 	return sortItems(items, p), nil
 }
 
-func filterOf(p *Props) map[string]string {
+// excludeItemByID 去掉当前实体自身：上下文筛选（关联推荐 / 同分类延伸）都不该把它自己算进结果。
+func excludeItemByID(items []map[string]any, id string) []map[string]any {
+	if id == "" || len(items) == 0 {
+		return items
+	}
+	out := make([]map[string]any, 0, len(items))
+	for _, item := range items {
+		if strings.EqualFold(strings.TrimSpace(core.ItemFieldText(item, "id")), id) {
+			continue
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+// filterOf 合并 Filter 与单键快捷形式：Filter 里的键优先，快捷形式只在未重复时补进去。
+// 值写成 current 表示「取当前实体的同名字段」（relatedTo 特指当前实体 id），
+// 由构建上下文的内容解析器在编译期求值 —— 静态发布没有请求期参数可用。
+func filterOf(p *Props, ctx *core.RenderContext, source string) (map[string]string, string) {
+	merged := map[string]string{}
+	for k, v := range p.Filter {
+		key, value := strings.TrimSpace(k), strings.TrimSpace(v)
+		if key != "" && value != "" {
+			merged[key] = value
+		}
+	}
 	key := strings.TrimSpace(p.FilterKey)
 	value := strings.TrimSpace(p.FilterValue)
-	if key == "" || value == "" {
-		return nil
+	if key != "" && value != "" {
+		if _, exists := merged[key]; !exists {
+			merged[key] = value
+		}
 	}
-	return map[string]string{key: value}
+	if len(merged) == 0 {
+		return nil, ""
+	}
+	return resolveCurrentFilter(merged, ctx, source)
+}
+
+// resolveCurrentFilter 把 current 占位替换成当前实体字段值，并返回当前实体 id 供调用方排除自身。
+func resolveCurrentFilter(filter map[string]string, ctx *core.RenderContext, source string) (map[string]string, string) {
+	prefix := strings.TrimSpace(strings.TrimPrefix(source, sourcePrefix))
+	if prefix == "" || ctx == nil || ctx.Content == nil {
+		return filter, ""
+	}
+	currentID := ""
+	for key, value := range filter {
+		if !strings.EqualFold(strings.TrimSpace(value), "current") {
+			continue
+		}
+		field := key
+		if field == filterKeyRelated {
+			field = "id"
+		}
+		resolved, err := ctx.Content.ResolveString(prefix + "." + field)
+		if err != nil || strings.TrimSpace(resolved) == "" {
+			delete(filter, key)
+			continue
+		}
+		filter[key] = strings.TrimSpace(resolved)
+	}
+	if id, err := ctx.Content.ResolveString(prefix + ".id"); err == nil {
+		currentID = strings.TrimSpace(id)
+	}
+	return filter, currentID
 }
 
 // sortItems 在构建期排序：countable 字段按数值比较，其余按文本比较，稳定排序保留原序。

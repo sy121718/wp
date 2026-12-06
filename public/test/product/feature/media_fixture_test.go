@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"go_wp/pkg/storage/upload"
+	"go_wp/pkg/testkit"
 
 	"github.com/spf13/viper"
 )
@@ -21,6 +22,11 @@ func initFixtureMedia() error {
 
 func TestMain(m *testing.M) {
 	if err := initFixtureMedia(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	// 模板里的 route(...) 要能反查到真实路由名，否则链接降级成 #，写操作链路断言会假红。
+	if err := testkit.InstallNamedRoutePortForPackage("/admin", "../../../../internal/module/*/inbound/http/*_router.go"); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

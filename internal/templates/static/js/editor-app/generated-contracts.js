@@ -499,22 +499,6 @@ export const alignedRepeaters = {
         ],
         "plain": true
     },
-    "core.productSummary": {
-        "type": "core.productSummary",
-        "alignKey": "guarantees",
-        "field": "label",
-        "noun": "保障项",
-        "label": "保障文案",
-        "addText": "+ 添加保障承诺",
-        "extra": [
-            {
-                "key": "icon",
-                "label": "图标",
-                "kind": "icon"
-            }
-        ],
-        "plain": true
-    },
     "core.productTabs": {
         "type": "core.productTabs",
         "alignKey": "tabs",
@@ -551,47 +535,6 @@ export const alignedRepeaters = {
                 "key": "limit",
                 "label": "展示条数",
                 "kind": "number"
-            }
-        ],
-        "plain": true
-    },
-    "core.productTabsSection": {
-        "type": "core.productTabsSection",
-        "alignKey": "tabs",
-        "field": "title",
-        "noun": "选项卡",
-        "label": "标签标题",
-        "addText": "+ 添加详情选项卡",
-        "extra": [
-            {
-                "key": "source",
-                "label": "内容来源",
-                "kind": "select",
-                "options": [
-                    {
-                        "value": "custom",
-                        "label": "自定义富文本"
-                    },
-                    {
-                        "value": "description",
-                        "label": "绑定当前商品详情"
-                    },
-                    {
-                        "value": "specs",
-                        "label": "绑定当前商品参数"
-                    }
-                ]
-            },
-            {
-                "key": "content",
-                "label": "自定义正文",
-                "kind": "richtext",
-                "showWhen": {
-                    "key": "source",
-                    "values": [
-                        "custom"
-                    ]
-                }
             }
         ],
         "plain": true
@@ -794,32 +737,6 @@ export const paletteSpec = {
                 "showReadingBar": true
             }
         },
-        "core.articleHeader": {
-            "type": "core.articleHeader",
-            "displayName": "文章头部区",
-            "hint": "分类徽标、标题、导语、作者、发布时间、阅读时长、头图与分享复制",
-            "category": "basic",
-            "defaultProps": {
-                "dataMode": "static",
-                "demoAuthor": "陈默",
-                "demoCategory": "设计观察",
-                "demoDate": "2026-11-28",
-                "demoExcerpt": "探讨页面留白、色彩对比度与转化动线如何共同作用于读者停留时长与信任建立。",
-                "demoImage": "/static/img/placeholder-card.svg",
-                "demoReadMins": "6",
-                "demoTitle": "构建高转化率独立站体验：从信息架构到视觉节奏的系统实践",
-                "imageRatio": "16:9",
-                "layout": "stacked",
-                "showAuthor": true,
-                "showCategory": true,
-                "showDate": true,
-                "showExcerpt": true,
-                "showImage": true,
-                "showReadTime": true,
-                "showShare": true,
-                "titleTag": "h1"
-            }
-        },
         "core.articleList": {
             "type": "core.articleList",
             "displayName": "文章列表",
@@ -871,24 +788,6 @@ export const paletteSpec = {
                 "heading": "文章目录",
                 "maxDepth": 3,
                 "sticky": true
-            }
-        },
-        "core.authorBox": {
-            "type": "core.authorBox",
-            "displayName": "作者信息框",
-            "hint": "文章底部作者名片，含头像、头衔、简介与专栏主页跳转",
-            "category": "basic",
-            "defaultProps": {
-                "avatar": "/static/img/placeholder-card.svg",
-                "bio": "专注设计系统、独立站性能优化与高转化电商体验架构十年，持续分享产品工程化实践。",
-                "dataMode": "static",
-                "layout": "card",
-                "linkText": "查看全部文章",
-                "linkUrl": "/articles",
-                "name": "林深",
-                "role": "首席体验架构师",
-                "showBio": true,
-                "showRole": true
             }
         },
         "core.badge": {
@@ -1712,26 +1611,6 @@ export const paletteSpec = {
                 "yearlyPeriodText": "/月（按年计费）"
             }
         },
-        "core.product": {
-            "type": "core.product",
-            "displayName": "商品详情",
-            "hint": "吃商品数据的详情组件",
-            "category": "basic",
-            "defaultProps": {
-                "currency": "¥",
-                "descriptionField": "product.description",
-                "galleryField": "product.images",
-                "mediaField": "product.defaultImage",
-                "priceField": "product.priceRange",
-                "source": "product",
-                "subtitleField": "product.subtitle",
-                "titleField": "product.name",
-                "titleTag": "h2"
-            },
-            "requiredEntityTypes": [
-                "product"
-            ]
-        },
         "core.productBrands": {
             "type": "core.productBrands",
             "displayName": "品牌 Logo 墙",
@@ -1772,28 +1651,6 @@ export const paletteSpec = {
                 "layout": "grid",
                 "limit": 10
             }
-        },
-        "core.productCard": {
-            "type": "core.productCard",
-            "displayName": "商品卡",
-            "hint": "吃商品数据或静态录入的最小展示单元",
-            "category": "basic",
-            "defaultProps": {
-                "comparePriceField": "item.comparePrice",
-                "currency": "¥",
-                "dataMode": "collection",
-                "imageField": "item.images",
-                "linkField": "item.url",
-                "linkPrefix": "",
-                "priceField": "item.priceRange",
-                "staticItem": {},
-                "tagsField": "item.tags",
-                "titleField": "item.name",
-                "titleTag": "h3"
-            },
-            "requiredEntityTypes": [
-                "product"
-            ]
         },
         "core.productCategories": {
             "type": "core.productCategories",
@@ -1991,48 +1848,6 @@ export const paletteSpec = {
                 ]
             }
         },
-        "core.productSummary": {
-            "type": "core.productSummary",
-            "displayName": "商品摘要区",
-            "hint": "展示品牌分类、标题、价格折扣、评分、SKU、简述与信任保障（可联动规格切换）",
-            "category": "basic",
-            "defaultProps": {
-                "currency": "¥",
-                "dataMode": "static",
-                "demoBrand": "SONIC STUDIO",
-                "demoCategory": "精选音频",
-                "demoComparePrice": "1599.00",
-                "demoExcerpt": "采用轻量化记忆海绵耳罩与混合数字降噪技术，兼顾工作室监听解析度与全天候佩戴舒适度。",
-                "demoPrice": "1299.00",
-                "demoRating": "4.9",
-                "demoReviewCount": "128",
-                "demoSku": "SN-PRO-001",
-                "demoSubtitle": "40mm 定制动圈单元 · 48 小时续航 · 多设备无缝切换",
-                "demoTitle": "Studio Pro 无线主动降噪头戴耳机",
-                "guarantees": [
-                    {
-                        "icon": "truck",
-                        "label": "顺丰包邮 48 小时发货"
-                    },
-                    {
-                        "icon": "shield",
-                        "label": "7 天无理由退换 · 2 年质保"
-                    },
-                    {
-                        "icon": "check",
-                        "label": "品牌官方正品直供"
-                    }
-                ],
-                "showBrand": true,
-                "showCategory": true,
-                "showExcerpt": true,
-                "showGuarantees": true,
-                "showRating": true,
-                "showShare": true,
-                "showSku": true,
-                "titleTag": "h1"
-            }
-        },
         "core.productTabs": {
             "type": "core.productTabs",
             "displayName": "多页签商品陈列",
@@ -2059,35 +1874,6 @@ export const paletteSpec = {
                         "limit": 4,
                         "order": "price_asc",
                         "title": "超值精选"
-                    }
-                ]
-            }
-        },
-        "core.productTabsSection": {
-            "type": "core.productTabsSection",
-            "displayName": "商品详情选项卡",
-            "hint": "产品说明、规格参数与售后政策分栏或折叠切换，支持自动绑定当前商品详情与参数",
-            "category": "basic",
-            "defaultProps": {
-                "dataMode": "static",
-                "mobileAccordion": true,
-                "navStyle": "underline",
-                "stickyNav": false,
-                "tabs": [
-                    {
-                        "content": "\u003cp\u003e高精度声学腔体与严苛品控工艺，呈现细节丰富的自然听感。\u003c/p\u003e",
-                        "source": "description",
-                        "title": "商品详情"
-                    },
-                    {
-                        "content": "\u003cp\u003e频响范围 10Hz - 40kHz · 阻抗 32Ω · 净重 240g。\u003c/p\u003e",
-                        "source": "specs",
-                        "title": "规格参数"
-                    },
-                    {
-                        "content": "\u003cp\u003e包装清单：耳机主机、便携收纳盒、Type-C 充电线及 2 年质保凭证。\u003c/p\u003e",
-                        "source": "custom",
-                        "title": "包装与售后"
                     }
                 ]
             }

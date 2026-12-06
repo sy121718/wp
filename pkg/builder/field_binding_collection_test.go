@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	cardstack "go_wp/internal/builder/extensions/cardstack"
-	productcard "go_wp/internal/builder/extensions/productcard"
 	productlist "go_wp/internal/builder/extensions/productlist"
+	productselector "go_wp/internal/builder/extensions/productselector"
 	"go_wp/pkg/builder/core"
 )
 
@@ -26,7 +26,7 @@ func stubRegistry(t *testing.T) core.EntitySourceRegistry {
 	t.Helper()
 	reg := core.NewEntitySourceRegistry()
 	for _, src := range []stubEntitySource{
-		{entityType: "product", fields: []string{"name", "images", "priceRange", "url"}},
+		{entityType: "product", fields: []string{"name", "images", "priceRange", "url", "options", "variants"}},
 		{entityType: "product_category", fields: []string{"name", "slug", "seoTitle"}},
 		{entityType: "article", fields: []string{"title", "excerpt"}},
 	} {
@@ -45,12 +45,14 @@ func productListDocOf(source string) string {
 	return `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"pl1","type":"` + productlist.Type + `","props":{` + props + `}}]}`
 }
 
-func productCardDoc() string {
-	return `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"pc1","type":"` + productcard.Type + `","props":{"titleField":"product.name","imageField":"product.images"}}]}`
+// productFieldDoc 用仍保留的商品原子件作「非集合组件」样本：
+// 它按当前商品解析字段，因此字段绑定属于 product 数据源。
+func productFieldDoc() string {
+	return `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"ps1","type":"` + productselector.Type + `","props":{"productSource":"current","optionsField":"product.options","variantsField":"product.variants"}}]}`
 }
 
 func categoryRefDoc() string {
-	return `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"cs1","type":"` + cardstack.Type + `","props":{"collectionSource":"content:product"},"children":[{"id":"pc1","type":"` + productcard.Type + `","props":{"titleField":"product.name"}}]}]}`
+	return `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"cs1","type":"` + cardstack.Type + `","props":{"collectionSource":"content:product"},"children":[{"id":"pc1","type":"` + productselector.Type + `","props":{"productSource":"current"}}]}]}`
 }
 
 func mustParseDoc(t *testing.T, doc string) *Page {
@@ -92,7 +94,7 @@ func TestValidateFieldRefsCollectionSource(t *testing.T) {
 			entityType: "product_category", wantErr: "字段 product.slug 不在数据源字段白名单内",
 		},
 		{
-			name: "非集合组件的跨源绑定仍被拒绝", doc: productCardDoc(),
+			name: "非集合组件的跨源绑定仍被拒绝", doc: productFieldDoc(),
 			entityType: "product_category", wantErr: "不属于 product_category 数据源",
 		},
 		{
@@ -100,7 +102,7 @@ func TestValidateFieldRefsCollectionSource(t *testing.T) {
 			entityType: "product",
 		},
 		{
-			name: "商品模板里的非集合组件照旧放行", doc: productCardDoc(),
+			name: "商品模板里的非集合组件照旧放行", doc: productFieldDoc(),
 			entityType: "product",
 		},
 	}
@@ -129,7 +131,7 @@ func TestCollectFieldRefsCarriesCollectionSource(t *testing.T) {
 		t.Fatalf("收集字段绑定失败: %v", err)
 	}
 	if len(refs) == 0 {
-		t.Fatalf("应收集到子节点商品卡的字段绑定")
+		t.Fatalf("应收集到子节点商品原子件的字段绑定")
 	}
 	for _, ref := range refs {
 		if ref.CollectionSource != "content:product" {
@@ -137,7 +139,7 @@ func TestCollectFieldRefsCarriesCollectionSource(t *testing.T) {
 		}
 	}
 
-	plain, err := CollectFieldRefs(mustParseDoc(t, productCardDoc()))
+	plain, err := CollectFieldRefs(mustParseDoc(t, productFieldDoc()))
 	if err != nil {
 		t.Fatalf("收集字段绑定失败: %v", err)
 	}

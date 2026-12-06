@@ -12,7 +12,7 @@ import (
 
 const headerDoc = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h1","type":"core.heading","props":{"text":"站点页眉"}}]}`
 
-const fieldBoundDoc = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"p1","type":"core.product","props":{"titleField":"product.name"}}]}`
+const fieldBoundDoc = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"p1","type":"core.productSelector","props":{"productSource":"current","optionsField":"product.options"}}]}`
 
 func TestStructureTemplateTypeAccepted(t *testing.T) {
 	svc, _, projectID := newService(t)

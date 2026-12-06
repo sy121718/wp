@@ -172,7 +172,7 @@ func publishCartBrowserPage(t *testing.T, f *cartFixture, product, other string,
 	doc := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[
 		{"id":"header-cart","type":"core.cartIcon","props":{"mode":"dropdown","showCount":true},"actions":{"checkout":{"kind":"instance","nodeId":"pay","partKey":"checkout"}}},
 		{"id":"option-column","type":"core.container","props":{},"children":[{"id":"spec","type":"core.productSelector","props":{}}]},
-		{"id":"detail","type":"core.product","props":{"titleField":"product.name","optionsField":"product.options","variantsField":"product.variants"}},
+		{"id":"detail","type":"core.heading","props":{"text":"商品标题"},"bindings":{"text":{"field":"product.name"}}},
 		{"id":"other-spec","type":"core.productSelector","props":{"productSource":"specific","productId":"` + other + `"}},
 		{"id":"replica","type":"core.container","props":{},"children":[{"id":"copy-spec","type":"core.productSelector","props":{}},{"id":"copy-buy","type":"core.addToCart","props":{}}]},
 		{"id":"buy","type":"core.addToCart","props":{"showQuantity":true}},

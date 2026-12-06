@@ -333,11 +333,6 @@ func crosscheckScenarios() []crosscheckScenario {
 			opts:  []CompileOption{WithProjectID("proj-crosscheck")},
 		},
 		{
-			name:  "商品详情-有规格组合",
-			nodes: []*core.Node{probeNode("p-1", "core.product", `{"optionsField":"product.options","variantsField":"product.variants"}`)},
-			opts:  []CompileOption{WithProjectID("proj-crosscheck"), WithContentResolver(variantFixtureResolver{})},
-		},
-		{
 			name:  "规格选择器-带实时库存位",
 			nodes: []*core.Node{probeNode("ps-1", "core.productSelector", `{"showStock":true}`)},
 			opts:  []CompileOption{WithProjectID("proj-crosscheck"), WithContentResolver(variantFixtureResolver{})},

@@ -14,10 +14,13 @@ import (
 type loopCollectionSource struct {
 	items []map[string]any
 	calls int
+	// lastFilter 记最后一次收到的筛选条件，用来断言 current 占位已在编译期求值。
+	lastFilter map[string]string
 }
 
 func (s *loopCollectionSource) ResolveCollection(_ context.Context, source string, filter map[string]string) ([]map[string]any, error) {
 	s.calls++
+	s.lastFilter = filter
 	return s.items, nil
 }
 
@@ -206,6 +209,55 @@ func TestCollectionLoopItemEntityPrefix(t *testing.T) {
 		t.Fatalf("循环内应能用 product.name 取当前项:\n%s", compiled.HTML)
 	}
 }
+func TestCollectionLoopFilterCurrentResolvesAndExcludesSelf(t *testing.T) {
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	child := loopNode("t", `{"mode":"plaintext","text":"占位"}`)
+	child.Bindings = map[string]core.PropBinding{"text": {Field: "item.name"}}
+
+	src := &loopCollectionSource{items: []map[string]any{
+		{"id": "p1", "name": "当前商品"},
+		{"id": "p2", "name": "关联商品"},
+	}}
+	compiled, err := Compile(loopPageWith(`{"source":"content:product","filter":{"relatedTo":"current"}}`, child),
+		WithComponentSet(set), WithCollectionResolver(src),
+		WithContentResolver(stubPropResolver{"product.id": "p1"}))
+	if err != nil {
+		t.Fatalf("Compile 失败: %v", err)
+	}
+	if got := src.lastFilter["relatedTo"]; got != "p1" {
+		t.Fatalf("current 应解析成当前实体 id，实际 %q（filter=%v）", got, src.lastFilter)
+	}
+	if strings.Contains(compiled.HTML, "当前商品") {
+		t.Fatalf("关联推荐不该把当前实体算进结果:\n%s", compiled.HTML)
+	}
+	if !strings.Contains(compiled.HTML, "关联商品") {
+		t.Fatalf("关联项应照常渲染:\n%s", compiled.HTML)
+	}
+}
+
+func TestCollectionLoopFilterTakesPrecedenceOverShortcut(t *testing.T) {
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	child := loopNode("t", `{"mode":"plaintext","text":"占位"}`)
+	child.Bindings = map[string]core.PropBinding{"text": {Field: "item.name"}}
+	src := &loopCollectionSource{}
+
+	_, err = Compile(loopPageWith(`{"source":"content:article","filter":{"category":"c1"},"filterKey":"category","filterValue":"c9"}`, child),
+		WithComponentSet(set), WithCollectionResolver(src),
+		WithContentResolver(stubPropResolver{}))
+	if err != nil {
+		t.Fatalf("Compile 失败: %v", err)
+	}
+	if got := src.lastFilter["category"]; got != "c1" {
+		t.Fatalf("Filter 应压过 filterKey 快捷形式，实际 %q（filter=%v）", got, src.lastFilter)
+	}
+}
+
 func TestCollectionLoopCanvasShowsSampleItems(t *testing.T) {
 	set, err := templates.NewEmbeddedComponentSet()
 	if err != nil {

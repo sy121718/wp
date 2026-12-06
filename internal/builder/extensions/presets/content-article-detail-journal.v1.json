@@ -1,0 +1,185 @@
+{
+ "settings": {
+  "layout": {
+   "mode": "full"
+  }
+ },
+ "root": [
+  {
+   "id": "adj-section",
+   "type": "core.container",
+   "props": {
+    "tag": "article",
+    "layout": {
+     "engine": "flex",
+     "flex": {
+      "direction": "column",
+      "gap": "2rem"
+     }
+    }
+   },
+   "children": [
+    {
+     "id": "adj-crumb",
+     "type": "core.breadcrumb",
+     "props": {
+      "homeLabel": "首页",
+      "jsonLd": true
+     }
+    },
+    {
+     "id": "adj-title",
+     "type": "core.heading",
+     "props": {
+      "text": "文章标题",
+      "tag": "h1",
+      "typography": {
+       "size": "2.25rem"
+      }
+     },
+     "bindings": {
+      "text": {
+       "field": "article.title"
+      }
+     }
+    },
+    {
+     "id": "adj-excerpt",
+     "type": "core.text",
+     "props": {
+      "mode": "plaintext",
+      "plainTag": "p",
+      "text": "",
+      "typography": {
+       "size": "1.125rem"
+      }
+     },
+     "bindings": {
+      "text": {
+       "field": "article.excerpt",
+       "hideWhenEmpty": true
+      }
+     }
+    },
+    {
+     "id": "adj-meta",
+     "type": "core.container",
+     "props": {
+      "tag": "div",
+      "layout": {
+       "engine": "flex",
+       "flex": {
+        "direction": "row",
+        "gap": "1rem",
+        "wrap": true,
+        "align": "center"
+       }
+      }
+     },
+     "children": [
+      {
+       "id": "adj-author",
+       "type": "core.text",
+       "props": {
+        "mode": "plaintext",
+        "plainTag": "p",
+        "text": ""
+       },
+       "bindings": {
+        "text": {
+         "field": "article.author",
+         "before": "作者 ",
+         "hideWhenEmpty": true
+        }
+       }
+      },
+      {
+       "id": "adj-date",
+       "type": "core.text",
+       "props": {
+        "mode": "plaintext",
+        "plainTag": "p",
+        "text": ""
+       },
+       "bindings": {
+        "text": {
+         "field": "article.publishedAt",
+         "hideWhenEmpty": true
+        }
+       }
+      },
+      {
+       "id": "adj-reading",
+       "type": "core.text",
+       "props": {
+        "mode": "plaintext",
+        "plainTag": "p",
+        "text": ""
+       },
+       "bindings": {
+        "text": {
+         "field": "article.readingMinutes",
+         "before": "阅读 ",
+         "after": " 分钟",
+         "hideWhenEmpty": true
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "adj-cover",
+     "type": "core.image",
+     "props": {
+      "src": {
+       "desktop": "/static/brand/placeholder.png"
+      },
+      "alt": "封面图"
+     },
+     "bindings": {
+      "src": {
+       "field": "article.featuredImage",
+       "hideWhenEmpty": true
+      }
+     }
+    },
+    {
+     "id": "adj-body",
+     "type": "core.text",
+     "props": {
+      "mode": "richtext",
+      "text": ""
+     },
+     "bindings": {
+      "text": {
+       "field": "article.body",
+       "hideWhenEmpty": true
+      }
+     }
+    },
+    {
+     "id": "adj-tags",
+     "type": "core.articleTags",
+     "props": {
+      "dataMode": "current"
+     }
+    },
+    {
+     "id": "adj-postnav",
+     "type": "core.postNav",
+     "props": {
+      "dataMode": "current",
+      "showThumb": true
+     }
+    },
+    {
+     "id": "adj-comments",
+     "type": "core.entityComments",
+     "props": {
+      "dataMode": "current"
+     }
+    }
+   ]
+  }
+ ]
+}

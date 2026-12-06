@@ -47,12 +47,12 @@ func TestDefaultsSQLDocumentsParseAndValidate(t *testing.T) {
 		collectNodeTypes(page.Root, seenTypes)
 	}
 
+	// 默认模板一律由通用基础组件 + 原子交互件 + collectionLoop 组成：
+	// 列表/归档不再引用旧的商品/文章列表大组件，改由集合循环渲染。
 	for _, want := range []string{
 		"core.entityExtraSlot",
-		"core.productList",
-		"core.articleList",
+		"core.collectionLoop",
 		"core.dialog",
-		"core.catalogExplorer",
 		"core.cartIcon",
 		"core.checkoutForm",
 		"core.orderList",

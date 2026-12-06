@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	productcard "go_wp/internal/builder/extensions/productcard"
+	"go_wp/internal/builder/productkit"
 	"go_wp/pkg/builder/core"
 
 	"go_wp/pkg/builder/source"
@@ -406,7 +406,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	view.CategorySingle = p.CategoryMulti == "off"
 	view.ImageField, view.ImageAltField, view.TitleField = p.ImageField, p.ImageAltField, p.TitleField
 	view.PriceField, view.ComparePriceField, view.TagsField = p.PriceField, p.ComparePriceField, p.TagsField
-	view.LinkField, view.LinkPrefix = p.LinkField, productcard.LocalizePrefix(p.LinkPrefix, ctx.ResolveSiteLink)
+	view.LinkField, view.LinkPrefix = p.LinkField, productkit.LocalizePrefix(p.LinkPrefix, ctx.ResolveSiteLink)
 	view.PushQuery = lc.pushQuery
 	if _, configured := node.Actions["list"]; configured {
 		action, err := ctx.ResolveAction(node, "list")
@@ -503,7 +503,7 @@ func buildStaticView(node *core.Node, p *Props, ctx *core.RenderContext) (View, 
 	for _, item := range items {
 		view.Cards = append(view.Cards, cardViewOf(p, item, siteLink))
 	}
-	view.LinkPrefix = productcard.LocalizePrefix(p.LinkPrefix, siteLink)
+	view.LinkPrefix = productkit.LocalizePrefix(p.LinkPrefix, siteLink)
 	if node != nil {
 		if _, configured := node.Actions["list"]; configured && ctx != nil {
 			action, err := ctx.ResolveAction(node, "list")
@@ -546,13 +546,13 @@ func cardViewOf(p *Props, item map[string]any, siteLink func(string) string) Car
 		}
 		switch s.Slot {
 		case slotImage:
-			if url := productcard.FirstImageURL(value); url != "" {
+			if url := productkit.FirstImageURL(value); url != "" {
 				view.HasImage, view.ImageURL = true, url
 			}
 			if p != nil && p.HoverSecondImage {
-				sec := productcard.SecondImageURL(value)
+				sec := productkit.SecondImageURL(value)
 				if sec == "" {
-					sec = productcard.FirstImageURL(itemField(item, "hoverImage"))
+					sec = productkit.FirstImageURL(itemField(item, "hoverImage"))
 				}
 				if sec != "" {
 					view.HasSecondImage, view.SecondImageURL = true, sec
@@ -565,15 +565,15 @@ func cardViewOf(p *Props, item map[string]any, siteLink func(string) string) Car
 			rawTitle = value
 		case slotPrice:
 			rawPrice = value
-			view.HasPrice, view.Price = true, productcard.FormatPrice(effectiveCurrency(p), value)
+			view.HasPrice, view.Price = true, productkit.FormatPrice(effectiveCurrency(p), value)
 		case slotComparePrice:
 			rawCompare = value
-			view.HasComparePrice, view.ComparePrice = true, productcard.FormatPrice(effectiveCurrency(p), value)
+			view.HasComparePrice, view.ComparePrice = true, productkit.FormatPrice(effectiveCurrency(p), value)
 		case slotTags:
-			view.Tags = productcard.ParseTagNames(value)
+			view.Tags = productkit.ParseTagNames(value)
 		case slotLink:
 
-			view.Href = productcard.CardHref(productcard.LocalizePrefix(p.LinkPrefix, siteLink), value)
+			view.Href = productkit.CardHref(productkit.LocalizePrefix(p.LinkPrefix, siteLink), value)
 		}
 	}
 
@@ -590,7 +590,7 @@ func cardViewOf(p *Props, item map[string]any, siteLink func(string) string) Car
 		}
 	}
 
-	if percent := productcard.DiscountPercent(rawPrice, rawCompare); percent > 0 {
+	if percent := productkit.DiscountPercent(rawPrice, rawCompare); percent > 0 {
 		view.HasDiscount, view.DiscountPercent = true, "-"+strconv.Itoa(percent)+"%"
 	}
 	return view

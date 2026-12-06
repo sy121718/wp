@@ -38,7 +38,8 @@ import (
 func detailDocWithMarker(marker string) string {
 	return "{\"settings\":{\"layout\":{\"mode\":\"full\"}},\"root\":[" +
 		"{\"id\":\"mark\",\"type\":\"core.heading\",\"props\":{\"text\":\"" + marker + "\",\"tag\":\"h2\"}}," +
-		"{\"id\":\"pd\",\"type\":\"core.product\",\"props\":{\"titleField\":\"product.name\",\"priceField\":\"product.priceRange\",\"descriptionField\":\"product.description\"}}]}"
+		"{\"id\":\"pd\",\"type\":\"core.heading\",\"props\":{\"tag\":\"h1\"},\"bindings\":{\"text\":{\"field\":\"product.name\"}}}," +
+		"{\"id\":\"pp\",\"type\":\"core.text\",\"props\":{\"mode\":\"plaintext\"},\"bindings\":{\"text\":{\"field\":\"product.priceRange\",\"before\":\"¥\"}}}]}"
 }
 
 func createNamedTemplate(t *testing.T, f *detailFixture, name, marker string) *contenttemplatedto.TemplateResp {

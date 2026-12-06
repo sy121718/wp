@@ -459,7 +459,7 @@ const categoryArchiveDoc = `{"settings":{"layout":{"mode":"boxed","maxWidth":"12
 	`"linkField":"item.url","currency":"¥","titleTag":"h3","emptyText":"暂无商品"}}]}`
 
 const categoryArchiveCardDoc = `{"settings":{"layout":{"mode":"full"}},"root":[` +
-	`{"id":"pc1","type":"core.productCard","props":{"titleField":"product.images"}}]}`
+	`{"id":"pc1","type":"core.heading","props":{"text":"商品"},"bindings":{"text":{"field":"product.name"}}}]}`
 
 func (f *outboxFixture) archiveInstanceOfCategory(t *testing.T) *presentationdto.InstanceResp {
 	t.Helper()
@@ -734,8 +734,10 @@ func TestAttributeChangeRebuildsBoundAttributePage(t *testing.T) {
 }
 
 const productTagsDoc = "{\"settings\":{\"layout\":{\"mode\":\"boxed\",\"maxWidth\":\"1200px\"}}," +
-	"\"root\":[{\"id\":\"p1\",\"type\":\"core.product\",\"props\":{" +
-	"\"source\":\"product\",\"titleField\":\"product.name\",\"subtitleField\":\"product.tags\",\"titleTag\":\"h2\"}}]}"
+	"\"root\":[{\"id\":\"p1\",\"type\":\"core.heading\",\"props\":{\"tag\":\"h2\"}," +
+	"\"bindings\":{\"text\":{\"field\":\"product.name\"}}}," +
+	"{\"id\":\"p2\",\"type\":\"core.text\",\"props\":{\"mode\":\"plaintext\"}," +
+	"\"bindings\":{\"text\":{\"field\":\"product.tags\"}}}]}"
 
 func TestTagRecalcRebuildsBoundProductDetailPage(t *testing.T) {
 	f := newOutboxFixture(t)
@@ -809,8 +811,10 @@ func TestTagRecalcRebuildsBoundProductDetailPage(t *testing.T) {
 
 func renameFieldDoc(field string) string {
 	return "{\"settings\":{\"layout\":{\"mode\":\"boxed\",\"maxWidth\":\"1200px\"}},\"root\":" +
-		"[{\"id\":\"p1\",\"type\":\"core.product\",\"props\":{\"source\":\"product\"," +
-		"\"titleField\":\"product.name\",\"subtitleField\":\"" + field + "\",\"titleTag\":\"h2\"}}]}"
+		"[{\"id\":\"p1\",\"type\":\"core.heading\",\"props\":{\"tag\":\"h2\"}," +
+		"\"bindings\":{\"text\":{\"field\":\"product.name\"}}}," +
+		"{\"id\":\"p2\",\"type\":\"core.text\",\"props\":{\"mode\":\"plaintext\"}," +
+		"\"bindings\":{\"text\":{\"field\":\"" + field + "\"}}}]}"
 }
 
 func TestEntityRenameRebuildsReferencingProductPages(t *testing.T) {

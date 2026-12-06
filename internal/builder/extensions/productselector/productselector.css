@@ -98,7 +98,7 @@
   font-size: .9em;
 }
 
-/* 实时价格核对 (BIZ-2): 与 core.product 同一口径 —— 只在价格对不上时由片段说一句话. */
+/* 实时价格核对 (BIZ-2): 与商品价格原子件同一口径 —— 只在价格对不上时由片段说一句话. */
 & .sky-selector-live {
   font-size: .85rem;
   color: var(--sky-c-danger, #dc2626);

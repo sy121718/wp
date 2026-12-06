@@ -5,7 +5,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"strings"
 
-	product "go_wp/internal/builder/extensions/product"
+	"go_wp/internal/builder/productkit"
 	"go_wp/pkg/builder/core"
 )
 
@@ -17,8 +17,8 @@ type View struct {
 	EnableZoom     bool
 	EnableLightbox bool
 	BadgeText      string
-	Main           product.Image
-	Images         []product.Image
+	Main           productkit.Image
+	Images         []productkit.Image
 }
 
 func BuildView(p *Props, content core.ContentResolver) (View, error) {
@@ -31,7 +31,7 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 		EnableLightbox: p.EnableLightbox,
 		BadgeText:      strings.TrimSpace(p.BadgeText),
 	}
-	var imgs []product.Image
+	var imgs []productkit.Image
 	if effectiveMode(p) == ModeCurrent {
 		if content == nil {
 			return View{}, fmt.Errorf("%w: 请将商品画廊放在商品详情模板中，或切换为静态示例模式", core.ErrIncompleteNode)
@@ -53,7 +53,7 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 			if alt == "" {
 				alt = "商品展示图"
 			}
-			imgs = append(imgs, product.Image{URL: u, Alt: alt, Eager: i == 0})
+			imgs = append(imgs, productkit.Image{URL: u, Alt: alt, Eager: i == 0})
 		}
 	}
 	if len(imgs) == 0 {
@@ -67,9 +67,9 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 	return view, nil
 }
 
-func buildGallery(defaultImg, galleryRaw, fallbackAlt string) []product.Image {
+func buildGallery(defaultImg, galleryRaw, fallbackAlt string) []productkit.Image {
 	seen := map[string]bool{}
-	var out []product.Image
+	var out []productkit.Image
 	add := func(u, alt string) {
 		u = strings.TrimSpace(u)
 		if u == "" || seen[u] {
@@ -80,7 +80,7 @@ func buildGallery(defaultImg, galleryRaw, fallbackAlt string) []product.Image {
 		if alt == "" {
 			alt = fallbackAlt
 		}
-		out = append(out, product.Image{URL: u, Alt: alt, Eager: len(out) == 0})
+		out = append(out, productkit.Image{URL: u, Alt: alt, Eager: len(out) == 0})
 	}
 	if defaultImg != "" {
 		add(defaultImg, fallbackAlt)

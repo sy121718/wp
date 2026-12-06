@@ -96,7 +96,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 # BEGIN assetbuild (由 go run ./cmd/assetbuild 自动维护，请勿手改)
 /internal/builder/extensions/addtocart/assets/enhance.js
 /internal/builder/extensions/articlecontent/assets/enhance.js
-/internal/builder/extensions/articleheader/assets/enhance.js
 /internal/builder/extensions/articlelist/assets/enhance.js
 /internal/builder/extensions/articletags/assets/enhance.js
 /internal/builder/extensions/articletoc/assets/enhance.js
@@ -109,9 +108,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/builder/extensions/entitycomments/assets/enhance.js
 /internal/builder/extensions/productgallery/assets/enhance.js
 /internal/builder/extensions/producthotspot/assets/enhance.js
-/internal/builder/extensions/productsummary/assets/enhance.js
 /internal/builder/extensions/producttabs/assets/enhance.js
-/internal/builder/extensions/producttabssection/assets/enhance.js
 /internal/builder/extensions/searchresults/assets/enhance.js
 /internal/module/workbench/inbound/http/scripts/assets/editor_bridge.js
 /internal/templates/static/css/automation.css.gz

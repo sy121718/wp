@@ -74,10 +74,10 @@ func TestCreateArticleTemplateUsesDefaultArticleDocument(t *testing.T) {
 	if !json.Valid(stub.got.DraftDocument) {
 		t.Fatalf("默认文档不是合法 JSON：%s", stub.got.DraftDocument)
 	}
-	if !strings.Contains(string(stub.got.DraftDocument), `"core.articleHeader"`) ||
+	if !strings.Contains(string(stub.got.DraftDocument), `"core.heading"`) ||
 		!strings.Contains(string(stub.got.DraftDocument), `"core.articleContent"`) ||
-		!strings.Contains(string(stub.got.DraftDocument), `"dataMode":"current"`) {
-		t.Errorf("默认文档应包含当前文章头与正文组件：%s", stub.got.DraftDocument)
+		!strings.Contains(string(stub.got.DraftDocument), `"field":"article.title"`) {
+		t.Errorf("默认文档应由通用标题组件绑定文章字段并含正文组件：%s", stub.got.DraftDocument)
 	}
 }
 
@@ -117,8 +117,8 @@ func TestCreateTemplateSupportsAllCategories(t *testing.T) {
 		{"footer", "", "detail", "版权所有"},
 		{"announcement", "", "detail", "新品上线"},
 		{"popup", "", "detail", "新客专属礼遇"},
-		{"product", "archive", "archive", `"core.productList"`},
-		{"article", "archive", "archive", `"core.articleList"`},
+		{"product", "archive", "archive", `"core.collectionLoop"`},
+		{"article", "archive", "archive", `"core.collectionLoop"`},
 		{"commerce", "cart", "cart", `"core.cartSection"`},
 		{"commerce", "checkout", "checkout", `"core.checkoutForm"`},
 		{"system", "404", "404", `"404 页面未找到"`},

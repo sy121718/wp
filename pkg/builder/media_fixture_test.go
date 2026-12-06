@@ -113,7 +113,7 @@ func TestRichMediaFieldsCompileToAbsoluteURLs(t *testing.T) {
  {"id":"faq","type":"core.faq","props":{"items":[{"question":"问题","answer":"<img src='/storage/faq-rich.jpg'>"}]}},
  {"id":"info","type":"core.infobox","props":{"title":"信息","text":"<img src='/storage/info-rich.jpg'>"}},
  {"id":"cms","type":"core.text","props":{"mode":"richtext","binding":{"field":"article.content"}}},
- {"id":"product","type":"core.product","props":{"descriptionField":"product.description"}},
+ {"id":"product","type":"core.text","props":{"mode":"richtext","binding":{"field":"product.description"}}},
  {"id":"external","type":"core.text","props":{"mode":"richtext","text":"<img src='https://external.test/storage/original.jpg'>"}},
  {"id":"plain","type":"core.text","props":{"mode":"plaintext","text":"<img src='/unowned/example.jpg'>"}}
  ]}`
@@ -161,7 +161,7 @@ func TestRichMediaDraftFailureIsLocalAndPublishStrict(t *testing.T) {
 		{ID: "bad", Type: "core.text", Props: json.RawMessage(`{"mode":"richtext","text":"<img src='/unowned/image.jpg'>"}`)},
 		{ID: "bad", Type: "core.faq", Props: json.RawMessage(`{"items":[{"question":"问题","answer":"<img src='/unowned/image.jpg'>"}]}`)},
 		{ID: "bad", Type: "core.text", Props: json.RawMessage(`{"mode":"richtext","binding":{"field":"article.content"}}`)},
-		{ID: "bad", Type: "core.product", Props: json.RawMessage(`{"descriptionField":"product.description"}`)},
+		{ID: "bad", Type: "core.text", Props: json.RawMessage(`{"mode":"richtext","binding":{"field":"product.description"}}`)},
 	} {
 		t.Run(node.Type+string(node.Props), func(t *testing.T) {
 			page := &Page{Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}}, Root: []*core.Node{node,

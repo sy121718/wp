@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -87,4 +88,10 @@ type nqueryProjectStub struct {
 
 func (s nqueryProjectStub) List(context.Context) ([]projectdto.ProjectResp, error) {
 	return []projectdto.ProjectResp{{ID: s.projectID}}, nil
+}
+
+// Detail 只服务 URL 规则回退：本用例只数查询次数，工程详情一律当作缺失，
+// 让集合项走默认路径模式；不回 nil 接口是硬要求，否则 URLPatternsOf 会打在 nil 上。
+func (s nqueryProjectStub) Detail(context.Context, *projectcontract.DetailReq) (*projectdto.ProjectResp, error) {
+	return nil, gorm.ErrRecordNotFound
 }

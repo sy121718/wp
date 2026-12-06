@@ -147,8 +147,8 @@ func TestProductDetailTemplateSeeded(t *testing.T) {
 		t.Fatalf("模板实体类型应为 product: %q", tpl.EntityType)
 	}
 	doc := string(tpl.Document)
-	if !strings.Contains(doc, "core.product") {
-		t.Fatalf("默认模板应使用商品详情组件: %s", doc)
+	if !strings.Contains(doc, "core.productGallery") {
+		t.Fatalf("默认模板应使用商品图集原子件: %s", doc)
 	}
 	if !strings.Contains(doc, "product.options") || !strings.Contains(doc, "product.variants") {
 		t.Fatalf("默认模板应声明所需商品字段: %s", doc)
@@ -180,7 +180,7 @@ func TestProductDetailPublishEndToEnd(t *testing.T) {
 		}
 	}
 
-	if strings.Contains(html, "product.") || strings.Contains(html, "core.product") {
+	if strings.Contains(html, "product.") || strings.Contains(html, "core.product") || strings.Contains(html, "article.") {
 		t.Fatalf("产物不应残留绑定字段名: %s", html)
 	}
 }
@@ -233,7 +233,7 @@ func TestProductDetailTemplateInlinesBlockRef(t *testing.T) {
 		t.Fatalf("创建页眉区块失败: %v", err)
 	}
 
-	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"g1","type":"core.globalref","props":{"blockId":"` + block.ID + `"}},{"id":"pd","type":"core.product","props":{"titleField":"product.name","priceField":"product.priceRange"}}]}`
+	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"g1","type":"core.globalref","props":{"blockId":"` + block.ID + `"}},{"id":"pd","type":"core.heading","props":{"text":"商品"},"bindings":{"text":{"field":"product.name"}}}]}`
 	if _, err := f.templates.Create(ctx, &contenttemplatedto.CreateReq{
 		EntityType: "product", Name: "带页眉的商品模板", DraftDocument: json.RawMessage(doc),
 	}); err != nil {
@@ -262,9 +262,10 @@ func TestProductTemplateRejectsForeignFieldBinding(t *testing.T) {
 		want string
 	}{
 
-		"跨数据源绑定": {`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"pd","type":"core.product","props":{"titleField":"article.title"}}]}`, contenttemplateenums.ErrDataInvalid},
+		// 节点绑定的字段前缀就是数据源：product 模板里绑 article.* 属于跨数据源，按字段绑定不合法拒绝。
+		"跨数据源绑定": {`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"pd","type":"core.heading","props":{"text":"商品"},"bindings":{"text":{"field":"article.title"}}}]}`, contenttemplateenums.ErrFieldBindingInvalid},
 
-		"白名单外字段": {`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"pd","type":"core.product","props":{"titleField":"product.bogus"}}]}`, contenttemplateenums.ErrFieldBindingInvalid},
+		"白名单外字段": {`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"pd","type":"core.heading","props":{"text":"商品"},"bindings":{"text":{"field":"product.bogus"}}}]}`, contenttemplateenums.ErrFieldBindingInvalid},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -288,7 +289,7 @@ func TestProductPublishRejectsForeignFieldBinding(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	doc := json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"pd","type":"core.product","props":{"titleField":"product.bogus"}}]}`)
+	doc := json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"pd","type":"core.heading","props":{"text":"商品"},"bindings":{"text":{"field":"product.bogus"}}}]}`)
 	now := time.Now().UTC()
 	m := contenttemplatemodel.NewModel(f.db)
 	tplID, verID := uuid.NewString(), uuid.NewString()

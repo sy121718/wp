@@ -2,7 +2,6 @@ package builder
 
 import (
 	json "go_wp/pkg/jsonx"
-	"reflect"
 	"sort"
 	"testing"
 
@@ -13,11 +12,6 @@ func TestPaletteDefaultEntityContext(t *testing.T) {
 	items, err := ComponentPalette()
 	if err != nil {
 		t.Fatal(err)
-	}
-	for _, typ := range []string{"core.product", "core.productCard"} {
-		if !reflect.DeepEqual(items[typ].RequiredEntityTypes, []string{"product"}) {
-			t.Errorf("%s 默认插入必须声明真实商品绑定上下文: %v", typ, items[typ].RequiredEntityTypes)
-		}
 	}
 	for _, typ := range []string{"core.productList", "core.productSelector", "core.heading"} {
 		if len(items[typ].RequiredEntityTypes) != 0 {
