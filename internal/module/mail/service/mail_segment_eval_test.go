@@ -20,7 +20,7 @@ func TestEvalSegmentTreeOnContact(t *testing.T) {
 	contact := &mailmodel.MailContactEntity{
 		ID: 1, Status: mailmodel.ContactStatusSubscribed, Source: mailmodel.ContactSourceImport,
 		Tags:           mailmodel.StringArray{"vip", "华南"},
-		Attributes:     mailmodel.JSONMap{"country": "CN"},
+		Attributes:     mailmodel.JSONMap{"country": "CN", "order_count": 3, "order_status": "paid", "total_spent": "299.5"},
 		LastActivityAt: &last,
 	}
 	ctx := context.Background()
@@ -36,6 +36,11 @@ func TestEvalSegmentTreeOnContact(t *testing.T) {
 		{"tags not_contains", map[string]any{"field": "tags", "cmp": "not_contains", "value": "svip"}, true},
 		{"attr eq", map[string]any{"field": "attr.country", "cmp": "eq", "value": "CN"}, true},
 		{"attr ne", map[string]any{"field": "attr.country", "cmp": "ne", "value": "US"}, true},
+		{"attr order_count gte true", map[string]any{"field": "attr.order_count", "cmp": "gte", "value": 3}, true},
+		{"attr order_count gt false", map[string]any{"field": "attr.order_count", "cmp": "gt", "value": 3}, false},
+		{"attr total_spent gte string float", map[string]any{"field": "attr.total_spent", "cmp": "gte", "value": "200"}, true},
+		{"attr order_status eq", map[string]any{"field": "attr.order_status", "cmp": "eq", "value": "paid"}, true},
+		{"attr missing numeric false", map[string]any{"field": "attr.missing_num", "cmp": "gte", "value": 1}, false},
 		{"last_activity within_days", map[string]any{"field": "last_activity_at", "cmp": "within_days", "value": 7}, true},
 		{"last_activity before_days", map[string]any{"field": "last_activity_at", "cmp": "before_days", "value": 2}, true},
 		{"last_activity is_set", map[string]any{"field": "last_activity_at", "cmp": "is_set"}, true},

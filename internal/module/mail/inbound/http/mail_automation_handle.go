@@ -307,11 +307,32 @@ func (h *Handle) automationCanvasMeta(c *web.Ctx, item *maildto.AutomationItem) 
 		}
 		nodeTypes = append(nodeTypes, entry)
 	}
+	ctx := c.Request().Context()
+	var tplOpts []maildto.AutomationTemplateOption
+	if tpls, err := h.svc.ListTemplates(ctx, ""); err == nil {
+		seen := make(map[string]struct{}, len(tpls))
+		for _, t := range tpls {
+			if t == nil || t.TemplateKey == "" {
+				continue
+			}
+			if _, ok := seen[t.TemplateKey]; ok {
+				continue
+			}
+			seen[t.TemplateKey] = struct{}{}
+			name := strings.TrimSpace(t.Name)
+			if name == "" {
+				name = t.TemplateKey
+			}
+			tplOpts = append(tplOpts, maildto.AutomationTemplateOption{Key: t.TemplateKey, Name: name})
+		}
+	}
+	knownTags, _ := h.svc.ListContactTags(ctx)
 	return maildto.AutomationCanvasMeta{
 		AutomationID: item.ID, Name: item.Name, Description: item.Description,
 		TriggerType: item.TriggerType, TriggerParams: item.TriggerParams, TriggerFrequency: item.TriggerFrequency,
 		Entry: item.Entry, Status: item.Status, Version: item.Version, IsNew: item.ID == 0,
 		StructureEditable: h.svc.AutomationStructureEditable(item.Status), NodeTypes: nodeTypes,
+		Templates: tplOpts, KnownTags: knownTags,
 	}
 }
 

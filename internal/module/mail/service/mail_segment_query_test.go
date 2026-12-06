@@ -97,3 +97,31 @@ func TestCompileSegmentConditionEmpty(t *testing.T) {
 		}
 	}
 }
+
+func TestCompileSegmentSystemBehaviorAndNumericAttr(t *testing.T) {
+	cases := []struct {
+		name string
+		raw  string
+		want string
+	}{
+		{"event.sent", `{"field":"event.sent","cmp":"within_days_count","value":{"days":30,"min":1}}`, "mail_logs"},
+		{"event.delivered", `{"field":"event.delivered","cmp":"within_days_count","value":{"days":14,"min":2}}`, "status = 'delivered'"},
+		{"event.bounce", `{"field":"event.bounce","cmp":"within_days_count","value":{"days":7,"min":1}}`, "mail_campaign_events"},
+		{"event.unsubscribe", `{"field":"event.unsubscribe","cmp":"within_days_count","value":{"days":30,"min":1}}`, "mail_campaign_events"},
+		{"attr.order_count gte", `{"field":"attr.order_count","cmp":"gte","value":3}`, "::numeric >="},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cond, err := CompileSegmentCondition([]byte(tc.raw))
+			if err != nil {
+				t.Fatalf("编译失败: %v", err)
+			}
+			if !strings.Contains(cond.SQL, tc.want) {
+				t.Fatalf("SQL 缺少 %q，实际 %q", tc.want, cond.SQL)
+			}
+		})
+	}
+	if _, err := CompileSegmentCondition([]byte(`{"field":"attr.order_count","cmp":"gte","value":"not-a-num"}`)); err == nil {
+		t.Fatal("非数字的数值比较应被拒绝")
+	}
+}

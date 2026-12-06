@@ -116,9 +116,11 @@ func (s *Service) evalSegmentLeaf(ctx context.Context, c *mailmodel.MailContactE
 		return t.Before(cutoff), nil
 	case strings.HasPrefix(n.Field, "attr."):
 		key := strings.TrimPrefix(n.Field, "attr.")
+		var rawVal any
 		val := ""
 		if c.Attributes != nil {
 			if v, ok := c.Attributes[key]; ok {
+				rawVal = v
 				val = strings.TrimSpace(toString(v))
 			}
 		}
@@ -127,17 +129,48 @@ func (s *Service) evalSegmentLeaf(ctx context.Context, c *mailmodel.MailContactE
 			return val == toString(n.Value), nil
 		case "ne":
 			return val != toString(n.Value), nil
-		case "in":
+		case "in", "not_in":
+			hit := false
 			for _, want := range strSlice(n.Value) {
 				if val == want {
-					return true, nil
+					hit = true
+					break
 				}
 			}
-			return false, nil
+			if n.Cmp == "not_in" {
+				return !hit, nil
+			}
+			return hit, nil
 		case "contains":
 			return strings.Contains(val, toString(n.Value)), nil
+		case "gt", "gte", "lt", "lte":
+			actual, aok := toFloat(rawVal)
+			want, wok := toFloat(n.Value)
+			if !aok || !wok {
+				return false, nil
+			}
+			switch n.Cmp {
+			case "gt":
+				return actual > want, nil
+			case "gte":
+				return actual >= want, nil
+			case "lt":
+				return actual < want, nil
+			case "lte":
+				return actual <= want, nil
+			}
 		}
-	case n.Field == "event.open" || n.Field == "event.click":
+	case n.Field == "event.sent" || n.Field == "event.delivered":
+		kind := strings.TrimPrefix(n.Field, "event.")
+		m, _ := n.Value.(map[string]any)
+		days, _ := toInt(m["days"])
+		min, _ := toInt(m["min"])
+		count, err := s.m.CountContactLogsSince(ctx, c.ID, kind, nowFunc().AddDate(0, 0, -days))
+		if err != nil {
+			return false, err
+		}
+		return int(count) >= min, nil
+	case isSegmentEventField(n.Field):
 		eventType := strings.TrimPrefix(n.Field, "event.")
 		m, _ := n.Value.(map[string]any)
 		days, _ := toInt(m["days"])
@@ -152,13 +185,18 @@ func (s *Service) evalSegmentLeaf(ctx context.Context, c *mailmodel.MailContactE
 }
 
 func evalStrIn(actual string, n *segmentNode) bool {
-	if n.Cmp == "in" {
+	if n.Cmp == "in" || n.Cmp == "not_in" {
+		hit := false
 		for _, v := range strSlice(n.Value) {
 			if actual == v {
-				return true
+				hit = true
+				break
 			}
 		}
-		return false
+		if n.Cmp == "not_in" {
+			return !hit
+		}
+		return hit
 	}
 	want := toString(n.Value)
 	if n.Cmp == "ne" {

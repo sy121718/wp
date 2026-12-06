@@ -15,7 +15,7 @@
 // nodeOutlets）。本文件不复制那张表：出口名由服务端经 meta.nodeTypes 注入，
 // 前端只按「这个节点类型有哪些出口」渲染圆钮。
 
-import type { AutoParams } from './graph.js';
+import type { AutoParams } from './graph.ts';
 
 export type { AutoParams };
 

@@ -75,7 +75,7 @@ const p = layout.layout(nodes, "n1", {});
 assert(Object.keys(p).sort().join(",") === "n1,n2,n3,n4", "layout 漏节点: " + Object.keys(p));
 assert(!(p.n2.x === p.n3.x && p.n2.y === p.n3.y), "n2 与 n3 重叠");
 assert(!(p.n3.x === p.n4.x && p.n3.y === p.n4.y), "同层两个 end 重叠");
-assert(p.n3.x > p.n2.x, "子节点未右移");
+assert(p.n3.y > p.n2.y, "子节点未下移");
 
 /* 1b. layout：已有坐标不被覆盖 */
 const keep = { n2: { x: 999, y: 777 } };

@@ -1,126 +1,153 @@
-// automation/layout.js — 分层自动布局（纯函数）。
+// automation/layout.js — 自上而下（Top-Down）树状自动布局（纯函数，不碰 DOM）。
 //
-// 输入一份图的节点与入口，输出 `{key: {x,y}}`。
+// ## 为什么改为自上而下树状布局
 //
-// ## 两条硬约束
-//
-//  1. **不覆盖已有坐标**：作者手工摆的位置是劳动成果，自动布局只在「新节点还没有位置」
-//     或显式「重新布局」时生效。genuinely 每一次保存都重排的画布，用户会放弃摆位。
-//  2. **确定性**：同一份图永远得到同一份坐标（同层按 key 排序）。否则每次打开画布看到的
-//     图都不一样，而这个 bug 只在多人协作或刷新时才显形。
-//
-// ## 分层规则
-//
-// 从入口 BFS：层号 = 到入口的最短跳数；同层节点按 key 字典序纵向排开（y += 120）。
-// 环与不可达节点都会被兜住：环里的节点在 BFS 里已经访问过就跳过；不可达节点放进
-// 最后一层（它们在图校验里会被拒，但画布不该因为一份坏图就不渲染）。
+// 营销自动化是「入口 → 动作 / 条件分支（满足/不满足）→ 嵌套分支 → 结束」的决策树。
+// 旧版左右水平 BFS 布局在多层条件分支下极易纵向挤压重叠，也不符合 Klaviyo / HubSpot
+// 等主流营销自动化画布的阅读习惯。自上而下子树宽度递归布局能保证：
+//   1. 每个条件分支的「满足（是）」与「不满足（否）」自然向左右展开，绝不重叠；
+//   2. 父节点居中落在子树上方，支持任意深度的「流程套流程」嵌套；
+//   3. 已有坐标（用户手动微调过）默认保留；显式点「自动整理」时传 `{}` 全部重排。
 
-/** 坐标。 */
-export interface AutoPoint {
+import type { AutoNode } from './state.ts';
+
+/** 坐标点。 */
+export interface AutoPos {
     x: number;
     y: number;
 }
 
-/** 布局用的节点（只读本文件关心的字段）。 */
-export interface AutoLayoutNode {
-    key: string;
-    out?: Record<string, string>;
-    next?: string;
-    yes?: string;
-    no?: string;
-}
+/** 节点尺寸与树状布局间距（render.js 与 index.js 共用这组常数）。 */
+export var NODE_W = 240;
+export var NODE_H = 88;
+export var COL_W = 280;
+export var ROW_H = 156;
+export var START_X = 80;
+export var START_Y = 48;
 
-/** COL_W 一层横向宽度、ROW_H 同层纵向间距（与 CSS 里节点尺寸配套）。 */
-export var COL_W = 220;
-export var ROW_H = 120;
-export var START_X = 40;
-export var START_Y = 40;
+/** layout 读的节点最小形状（不要求完整 AutoNode，单测可直接传简写）。 */
+export type LayoutNode = Pick<AutoNode, 'key' | 'out'> & { type?: string };
 
 /**
- * layout 计算节点坐标。
- *
- * @param nodes 节点数组（每项至少 {key, out}；v1 的 next/yes/no 也认）
- * @param entry 入口 key
- * @param existing 已有坐标 {key: {x,y}}；**这些键的位置不被覆盖**
- * @returns {key: {x, y}}（含所有节点）
+ * layout 给一组节点算 (x, y) 坐标（自上而下树状布局）。
  */
 export function layout(
-    nodes: AutoLayoutNode[] | null | undefined,
+    nodes: LayoutNode[] | null | undefined,
     entry: string | null | undefined,
-    existing: Record<string, AutoPoint> | null | undefined
-): Record<string, AutoPoint> {
-    var pos: Record<string, AutoPoint> = {};
-    var keep = existing || {};
+    existing: Record<string, AutoPos | null | undefined> | null | undefined
+): Record<string, AutoPos> {
     var list = nodes || [];
+    var keep = existing || {};
+    var byKey: Record<string, LayoutNode> = {};
+    for (var i = 0; i < list.length; i++) { byKey[list[i].key] = list[i]; }
 
-    var byKey: Record<string, AutoLayoutNode> = {};
-    for (var i = 0; i < list.length; i++) {
-        byKey[list[i].key] = list[i];
-    }
+    // 1. 找入口根，建立无环生成树（保证每个节点只归属一个父节点，环边自动忽略）。
+    var rootKey = (entry && byKey[entry]) ? entry : (list[0] ? list[0].key : '');
+    var visited: Record<string, boolean> = {};
+    var children: Record<string, string[]> = {};
+    var roots: string[] = [];
 
-    // 1) BFS 分层：层号来自最短跳数。
-    var depth: Record<string, number> = {};
-    var queue: string[] = [];
-    if (entry && byKey[entry]) {
-        depth[entry] = 0;
-        queue.push(entry);
-    }
-    while (queue.length) {
-        var cur = queue.shift()!;
-        var targets = edgesOf(byKey[cur]);
-        for (var t = 0; t < targets.length; t++) {
-            var to = targets[t];
-            if (!byKey[to] || depth[to] !== undefined) { continue; }
-            depth[to] = depth[cur] + 1;
-            queue.push(to);
+    function buildTree(startKey: string): void {
+        if (!startKey || !byKey[startKey] || visited[startKey]) { return; }
+        roots.push(startKey);
+        var queue: string[] = [startKey];
+        visited[startKey] = true;
+        while (queue.length) {
+            var cur = queue.shift()!;
+            children[cur] = [];
+            var out = (byKey[cur] && byKey[cur].out) || {};
+            var outs = orderedOutletKeys(out);
+            for (var k = 0; k < outs.length; k++) {
+                var to = out[outs[k]];
+                if (!to || !byKey[to] || visited[to]) { continue; }
+                visited[to] = true;
+                children[cur].push(to);
+                queue.push(to);
+            }
         }
     }
 
-    // 2) 不可达节点（含整张图没有入口的情况）放进最后一层。
-    var maxDepth = 0;
-    for (var k in depth) {
-        if (depth[k] > maxDepth) { maxDepth = depth[k]; }
+    if (rootKey) { buildTree(rootKey); }
+    for (var u = 0; u < list.length; u++) {
+        if (!visited[list[u].key]) { buildTree(list[u].key); }
     }
-    for (var j = 0; j < list.length; j++) {
-        if (depth[list[j].key] === undefined) {
-            depth[list[j].key] = maxDepth + 1;
+
+    // 2. 自底向上算每棵子树占用的水平槽宽（叶子 = 1，分支 = 子树宽度之和）。
+    var span: Record<string, number> = {};
+    function measure(key: string): number {
+        var ch = children[key] || [];
+        if (!ch.length) {
+            span[key] = 1;
+            return 1;
+        }
+        var total = 0;
+        for (var c = 0; c < ch.length; c++) { total += measure(ch[c]); }
+        span[key] = Math.max(1, total);
+        return span[key];
+    }
+    for (var r = 0; r < roots.length; r++) { measure(roots[r]); }
+
+    // 3. 自顶向下分配坐标：父节点居中在子树水平区间上方，每层向下 ROW_H。
+    var outPos: Record<string, AutoPos> = {};
+    function place(key: string, leftSlot: number, depth: number): void {
+        var w = span[key] || 1;
+        var centerSlot = leftSlot + (w - 1) / 2;
+        var prev = keep[key];
+        if (prev && typeof prev.x === 'number' && typeof prev.y === 'number') {
+            outPos[key] = { x: prev.x, y: prev.y };
+        } else {
+            outPos[key] = {
+                x: Math.round(START_X + centerSlot * COL_W),
+                y: Math.round(START_Y + depth * ROW_H)
+            };
+        }
+        var ch = children[key] || [];
+        var cursor = leftSlot;
+        for (var c = 0; c < ch.length; c++) {
+            place(ch[c], cursor, depth + 1);
+            cursor += span[ch[c]] || 1;
         }
     }
 
-    // 3) 按（层, key）排序后逐层摆位 —— 排序让结果确定，不依赖输入数组顺序。
-    var keys = Object.keys(depth).sort(function (a, b) {
-        if (depth[a] !== depth[b]) { return depth[a] - depth[b]; }
-        return a < b ? -1 : (a > b ? 1 : 0);
-    });
-    var rowInLayer: Record<number, number> = {};
-    for (var s = 0; s < keys.length; s++) {
-        var key = keys[s];
-        var layer = depth[key];
-        var row = rowInLayer[layer] || 0;
-        rowInLayer[layer] = row + 1;
-
-        if (keep[key] && typeof keep[key].x === 'number' && typeof keep[key].y === 'number') {
-            pos[key] = { x: keep[key].x, y: keep[key].y };
-            continue;
-        }
-        pos[key] = { x: START_X + layer * COL_W, y: START_Y + row * ROW_H };
+    var nextRootSlot = 0;
+    for (var j = 0; j < roots.length; j++) {
+        place(roots[j], nextRootSlot, 0);
+        nextRootSlot += (span[roots[j]] || 1);
     }
-    return pos;
+
+    return outPos;
 }
 
-/** edgesOf 一个节点的出边目标（v2 的 out 优先，v1 的扁平字段兜底）。 */
-function edgesOf(node: AutoLayoutNode | undefined): string[] {
-    if (!node) { return []; }
-    var out: string[] = [];
-    if (node.out && typeof node.out === 'object') {
-        Object.keys(node.out).forEach(function (k) {
-            if (node.out![k]) { out.push(node.out![k]); }
-        });
+/** orderedOutletKeys 保证 yes 在左、no 在右，其余出口按原有顺序排列。 */
+function orderedOutletKeys(out: Record<string, string>): string[] {
+    var keys = Object.keys(out);
+    if (keys.indexOf('yes') >= 0 && keys.indexOf('no') >= 0) {
+        return ['yes', 'no'].concat(keys.filter(function (k) { return k !== 'yes' && k !== 'no'; }));
     }
-    if (!out.length) {
-        if (node.next) { out.push(node.next); }
-        if (node.yes) { out.push(node.yes); }
-        if (node.no) { out.push(node.no); }
+    return keys;
+}
+
+/** childSlotPosition 计算从父节点某个出口新加子节点时的建议坐标（居中/分叉下移）。 */
+export function childSlotPosition(parent: AutoPos, outletIndex: number, outletCount: number): AutoPos {
+    var count = Math.max(1, outletCount);
+    var offsetSlots = count === 1 ? 0 : (outletIndex - (count - 1) / 2);
+    return {
+        x: Math.max(24, Math.round(parent.x + offsetSlots * COL_W)),
+        y: Math.round(parent.y + ROW_H)
+    };
+}
+
+/**
+ * canvasBounds 返回容纳全部节点的最小画布宽高（含右边与底边留白）。
+ */
+export function canvasBounds(nodes: Array<{ x?: number; y?: number }> | null | undefined, minW?: number, minH?: number): { width: number; height: number } {
+    var maxX = minW || 960;
+    var maxY = minH || 600;
+    var list = nodes || [];
+    for (var i = 0; i < list.length; i++) {
+        var n = list[i];
+        maxX = Math.max(maxX, (n.x || 0) + NODE_W + 180);
+        maxY = Math.max(maxY, (n.y || 0) + NODE_H + 180);
     }
-    return out;
+    return { width: maxX, height: maxY };
 }

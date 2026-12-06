@@ -5,6 +5,7 @@ import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	"regexp"
+	"strconv"
 	"strings"
 
 	mailenums "go_wp/internal/module/mail/enums"
@@ -124,10 +125,10 @@ func validateSegmentField(field, cmp string, value any) error {
 	}
 	switch {
 	case field == "status" || field == "source":
-		if err := allowed("eq", "ne", "in"); err != nil {
+		if err := allowed("eq", "ne", "in", "not_in"); err != nil {
 			return err
 		}
-		return validateSegmentValue(value, cmp == "in")
+		return validateSegmentValue(value, cmp == "in" || cmp == "not_in")
 	case field == "tags":
 		if err := allowed("contains", "not_contains"); err != nil {
 			return err
@@ -147,21 +148,62 @@ func validateSegmentField(field, cmp string, value any) error {
 		}
 		return validateDaysValue(value)
 	case strings.HasPrefix(field, "attr."):
-		if err := allowed("eq", "ne", "in", "contains"); err != nil {
+		if err := allowed("eq", "ne", "in", "not_in", "contains", "gt", "gte", "lt", "lte"); err != nil {
 			return err
 		}
 		key := strings.TrimPrefix(field, "attr.")
 		if !attrKeyRe.MatchString(key) {
 			return conditionInvalid("属性键名不合法")
 		}
-		return validateSegmentValue(value, cmp == "in")
-	case field == "event.open" || field == "event.click":
+		if cmp == "gt" || cmp == "gte" || cmp == "lt" || cmp == "lte" {
+			return validateNumericValue(value)
+		}
+		return validateSegmentValue(value, cmp == "in" || cmp == "not_in")
+	case isSegmentEventField(field):
 		if err := allowed("within_days_count"); err != nil {
 			return err
 		}
 		return validateEventValue(value)
 	}
 	return conditionInvalid("字段不在白名单内")
+}
+
+func isSegmentEventField(field string) bool {
+	switch field {
+	case "event.sent", "event.delivered", "event.open", "event.click", "event.bounce", "event.unsubscribe":
+		return true
+	default:
+		return false
+	}
+}
+
+func validateNumericValue(v any) error {
+	if _, ok := toFloat(v); !ok {
+		return conditionInvalid("数值比较条件必须填写合法数字")
+	}
+	return nil
+}
+
+func toFloat(v any) (float64, bool) {
+	switch x := v.(type) {
+	case float64:
+		return x, true
+	case float32:
+		return float64(x), true
+	case int:
+		return float64(x), true
+	case int64:
+		return float64(x), true
+	case string:
+		s := strings.TrimSpace(x)
+		if s == "" {
+			return 0, false
+		}
+		f, err := strconv.ParseFloat(s, 64)
+		return f, err == nil
+	default:
+		return 0, false
+	}
 }
 
 func validateScalarValue(v any) error {
@@ -273,9 +315,13 @@ func compileSegmentLeaf(n *segmentNode) (*SegmentCondition, error) {
 	switch {
 	case field == "status" || field == "source":
 		col := field
-		if cmp == "in" {
+		if cmp == "in" || cmp == "not_in" {
 			arr := strSlice(n.Value)
-			return &SegmentCondition{SQL: col + " IN (?)", Args: []any{arr}}, nil
+			op := "IN"
+			if cmp == "not_in" {
+				op = "NOT IN"
+			}
+			return &SegmentCondition{SQL: col + " " + op + " (?)", Args: []any{arr}}, nil
 		}
 		op := "="
 		if cmp == "ne" {
@@ -309,13 +355,39 @@ func compileSegmentLeaf(n *segmentNode) (*SegmentCondition, error) {
 				op = "<>"
 			}
 			return &SegmentCondition{SQL: "attributes ->> ? " + op + " ?", Args: []any{key, toString(n.Value)}}, nil
-		case "in":
+		case "in", "not_in":
 			arr := strSlice(n.Value)
+			if cmp == "not_in" {
+				return &SegmentCondition{SQL: "COALESCE(attributes ->> ?, '') NOT IN (?)", Args: []any{key, arr}}, nil
+			}
 			return &SegmentCondition{SQL: "attributes ->> ? IN (?)", Args: []any{key, arr}}, nil
 		case "contains":
 			return &SegmentCondition{SQL: "attributes -> ? @> ?::jsonb", Args: []any{key, jsonString(toString(n.Value))}}, nil
+		case "gt", "gte", "lt", "lte":
+			num, _ := toFloat(n.Value)
+			op := map[string]string{"gt": ">", "gte": ">=", "lt": "<", "lte": "<="}[cmp]
+			return &SegmentCondition{
+				SQL:  "(attributes ->> ?) ~ '^-?[0-9]+(\\.[0-9]+)?$' AND (attributes ->> ?)::numeric " + op + " ?",
+				Args: []any{key, key, num},
+			}, nil
 		}
-	case field == "event.open" || field == "event.click":
+	case field == "event.sent" || field == "event.delivered":
+		m, _ := n.Value.(map[string]any)
+		days, _ := toInt(m["days"])
+		min, _ := toInt(m["min"])
+		if field == "event.delivered" {
+			return &SegmentCondition{
+				SQL: "id IN (SELECT contact_id FROM mail_logs WHERE contact_id IS NOT NULL AND status = 'delivered' " +
+					"AND COALESCE(delivered_at, create_time) >= now() - (? || ' days')::interval GROUP BY contact_id HAVING COUNT(*) >= ?)",
+				Args: []any{days, min},
+			}, nil
+		}
+		return &SegmentCondition{
+			SQL: "id IN (SELECT contact_id FROM mail_logs WHERE contact_id IS NOT NULL AND status IN ('sent','delivered') " +
+				"AND COALESCE(sent_at, create_time) >= now() - (? || ' days')::interval GROUP BY contact_id HAVING COUNT(*) >= ?)",
+			Args: []any{days, min},
+		}, nil
+	case isSegmentEventField(field):
 		m, _ := n.Value.(map[string]any)
 		days, _ := toInt(m["days"])
 		min, _ := toInt(m["min"])

@@ -964,6 +964,19 @@ func (m *MailModel) CountContactEventsSince(ctx context.Context, contactID uint6
 	return count, err
 }
 
+// CountContactLogsSince 统计联系人在 since 之后的发信/送达次数（系统行为标签 event.sent / event.delivered 用）。
+func (m *MailModel) CountContactLogsSince(ctx context.Context, contactID uint64, kind string, since time.Time) (count int64, err error) {
+	q := m.tx(ctx).Model(&MailLogEntity{}).Where("contact_id = ?", contactID)
+	switch kind {
+	case "delivered":
+		q = q.Where("status = ? AND COALESCE(delivered_at, create_time) >= ?", LogStatusDelivered, since)
+	default:
+		q = q.Where("status IN ? AND COALESCE(sent_at, create_time) >= ?", []string{LogStatusSent, LogStatusDelivered}, since)
+	}
+	err = q.Count(&count).Error
+	return count, err
+}
+
 // MailCampaignRecipientEntity 是活动受众快照的一行。
 type MailCampaignRecipientEntity struct {
 	ID         uint64     `gorm:"column:id;primaryKey"`
