@@ -20,14 +20,14 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/backpath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/bulkids"
+	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/reqparams"
+	"go_wp/pkg/web/reqparams"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
@@ -806,11 +806,11 @@ func articleBulkIDsMsg(err error) (articleMsg, bool) {
 }
 
 func articleJumpListBack(c *web.Ctx) string {
-	return backpath.FromRequest(c.Request().URL.Query(), articleListPath, "/admin", "content", "keyword", "limit")
+	return safepath.FromRequest(c.Request().URL.Query(), articleListPath, "/admin", "content", "keyword", "limit")
 }
 
 func articleJumpEditBack(c *web.Ctx, id string) string {
-	return backpath.WithParams(articleEditPagePath, map[string]string{"id": strings.TrimSpace(id)})
+	return safepath.WithParams(articleEditPagePath, map[string]string{"id": strings.TrimSpace(id)})
 }
 
 var (

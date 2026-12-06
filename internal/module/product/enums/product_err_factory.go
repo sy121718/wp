@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"go_wp/pkg/bulkids"
+	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/facing"
 )
 

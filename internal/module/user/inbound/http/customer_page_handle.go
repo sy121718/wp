@@ -9,11 +9,11 @@ import (
 	usercontract "go_wp/internal/module/user/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
-	"go_wp/pkg/backpath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/reqparams"
+	"go_wp/pkg/web/reqparams"
 	"go_wp/pkg/response"
 	"go_wp/pkg/sitetz"
 	"go_wp/pkg/utils"
@@ -443,7 +443,7 @@ func customerNotice(c *web.Ctx, key string) string {
 }
 
 func customerListBack(c *web.Ctx) (back string, backText customerMsg) {
-	return backpath.FromRequest(c.Request().URL.Query(), customerListPath, "/admin", "user", customerListBackKeys...),
+	return safepath.FromRequest(c.Request().URL.Query(), customerListPath, "/admin", "user", customerListBackKeys...),
 		customerPageTitleLabel.msg()
 }
 

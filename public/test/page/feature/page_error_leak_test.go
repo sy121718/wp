@@ -18,7 +18,7 @@ import (
 	pageenums "go_wp/internal/module/page/enums"
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	"go_wp/internal/templates"
-	bulkids "go_wp/pkg/bulkids"
+	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"

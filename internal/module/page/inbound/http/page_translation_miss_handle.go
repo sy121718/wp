@@ -12,7 +12,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	projectdto "go_wp/internal/module/project/dto"
-	"go_wp/pkg/backpath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
@@ -136,7 +136,7 @@ var translationMissBackKeys = []string{"project"}
 const pageTranslationMissPath = "/admin/page-translation-misses"
 
 func translationMissBack(c *web.Ctx) string {
-	return backpath.FromRequest(c.Request().URL.Query(), pageTranslationMissPath, "/admin", "page", translationMissBackKeys...)
+	return safepath.FromRequest(c.Request().URL.Query(), pageTranslationMissPath, "/admin", "page", translationMissBackKeys...)
 }
 
 var translationMissBackMsg = pageMsg{Key: pageenums.TranslationMissTitle, Fallback: "内容缺译报告"}

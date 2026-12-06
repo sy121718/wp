@@ -15,7 +15,7 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/reqparams"
+	"go_wp/pkg/web/reqparams"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )

@@ -14,7 +14,7 @@ import (
 	"go_wp/internal/module/navigation/enums"
 	"go_wp/internal/module/navigation/model"
 	"go_wp/internal/templates"
-	"go_wp/pkg/bulkids"
+	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/facing"
 )
 

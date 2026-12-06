@@ -13,7 +13,7 @@ import (
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	adminmodel "go_wp/internal/module/admin/model"
-	"go_wp/pkg/bulkids"
+	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/facing"
 )

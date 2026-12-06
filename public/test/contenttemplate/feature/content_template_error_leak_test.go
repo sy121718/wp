@@ -22,7 +22,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
-	bulkids "go_wp/pkg/bulkids"
+	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/i18n"
 	"go_wp/public/test/support"
 

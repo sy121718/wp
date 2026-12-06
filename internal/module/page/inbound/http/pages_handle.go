@@ -17,9 +17,9 @@ import (
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/backpath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
-	bulkids "go_wp/pkg/bulkids"
+	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
@@ -55,7 +55,7 @@ var pageListBackKeys = []string{"project"}
 const pageListPath = "/admin/pages"
 
 func pageListBack(c *web.Ctx) string {
-	return backpath.FromRequest(c.Request().URL.Query(), pageListPath, "/admin", "page", pageListBackKeys...)
+	return safepath.FromRequest(c.Request().URL.Query(), pageListPath, "/admin", "page", pageListBackKeys...)
 }
 
 var pageListBackMsg = pageMsg{Key: pageenums.MsgPagesTitle, Fallback: "页面管理"}

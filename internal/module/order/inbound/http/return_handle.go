@@ -12,7 +12,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
-	"go_wp/pkg/backpath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -121,7 +121,7 @@ func (h *returnPageHandle) ReturnsPage(c *web.Ctx) {
 
 	view.Pagination = pagination.Page{
 		Total: total, Page: page, Limit: limit,
-		Base: backpath.WithParams("/admin/returns", map[string]string{
+		Base: safepath.WithParams("/admin/returns", map[string]string{
 			"project": selected, "status": filter.Status, "keyword": filter.Keyword,
 		}),
 	}

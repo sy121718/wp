@@ -1,17 +1,16 @@
-package backpath
+package safepath
 
 import (
 	"net/url"
 	"strings"
 
 	"go_wp/pkg/logger"
-	"go_wp/pkg/safepath"
 )
 
 const MaxQueryValueBytes = 200
 
 func Build(path string, source url.Values, keys ...string) (string, bool) {
-	if !safepath.IsSameOriginPath(path) || len(path) > safepath.MaxReturnPathBytes {
+	if !IsSameOriginPath(path) || len(path) > MaxReturnPathBytes {
 		return "", false
 	}
 	params := make(map[string]string, len(keys))
@@ -32,7 +31,7 @@ func KeepValue(v string) bool {
 	if v == "" {
 		return false
 	}
-	return len(v) <= MaxQueryValueBytes && !safepath.HasControlRune(v)
+	return len(v) <= MaxQueryValueBytes && !HasControlRune(v)
 }
 
 func WithParams(path string, params map[string]string) string {

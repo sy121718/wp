@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	pageenums "go_wp/internal/module/page/enums"
-	bulkids "go_wp/pkg/bulkids"
+	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/web"
 )

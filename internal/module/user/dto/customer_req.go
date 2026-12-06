@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	userenums "go_wp/internal/module/user/enums"
-	"go_wp/pkg/bulkids"
+	"go_wp/pkg/web/bulkids"
 )
 
 // 客户写端点的页面表单：页面控件只提交页面上的字段，

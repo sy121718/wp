@@ -13,7 +13,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
-	"go_wp/pkg/backpath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/i18n"
@@ -208,7 +208,7 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 
 	if projectID == "" {
 		projectJump(c, false, projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"),
-			backpath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
+			safepath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
 		return
 	}
 	back := siteSettingsBack(c)
@@ -226,7 +226,7 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 		}
 
 		projectJump(c, false, projectMsgOf(projectenums.ErrProjectNotFound, "站点工程不存在"),
-			backpath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
+			safepath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
 		return
 	}
 
@@ -533,7 +533,7 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) {
 	projectID := strings.TrimSpace(form.ProjectID)
 	if projectID == "" {
 		projectJump(c, false, projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"),
-			backpath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
+			safepath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
 		return
 	}
 	back := siteSettingsBack(c)
@@ -658,7 +658,7 @@ func localesEqual(a, b []projectdto.LocaleResp) bool {
 }
 
 func siteSettingsBack(c *web.Ctx) string {
-	return backpath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project", siteSettingsBackKeys...)
+	return safepath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project", siteSettingsBackKeys...)
 }
 
 var siteSettingsBackKeys = []string{"project"}

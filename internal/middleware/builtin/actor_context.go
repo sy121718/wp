@@ -1,7 +1,7 @@
 package builtin
 
 import (
-	"go_wp/pkg/actor"
+	"go_wp/pkg/web/actor"
 	"go_wp/pkg/web"
 )
 

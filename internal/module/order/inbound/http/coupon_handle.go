@@ -14,7 +14,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/assignment"
-	"go_wp/pkg/backpath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -185,7 +185,7 @@ func (h *couponPageHandle) couponsPage(c *web.Ctx, mineOnly bool) {
 
 	view.Pagination = pagination.Page{
 		Total: total, Page: page, Limit: limit,
-		Base: backpath.WithParams("/admin/coupons", map[string]string{
+		Base: safepath.WithParams("/admin/coupons", map[string]string{
 			"project": selected, "status": filter.Status, "keyword": filter.Keyword,
 		}),
 	}

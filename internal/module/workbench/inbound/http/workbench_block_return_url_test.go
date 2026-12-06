@@ -10,7 +10,7 @@ import (
 
 	blockdto "go_wp/internal/module/block/dto"
 	"go_wp/internal/templates"
-	"go_wp/pkg/safepath"
+	"go_wp/pkg/web/safepath"
 	text "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/web"

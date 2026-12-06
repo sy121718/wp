@@ -9,7 +9,7 @@ import (
 	adminenums "go_wp/internal/module/admin/enums"
 	admintasks "go_wp/internal/module/admin/inbound/tasks"
 	adminservice "go_wp/internal/module/admin/service"
-	"go_wp/pkg/bulkids"
+	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"

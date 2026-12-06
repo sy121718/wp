@@ -15,7 +15,7 @@ import (
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navigationservice "go_wp/internal/module/navigation/service"
-	bulkids "go_wp/pkg/bulkids"
+	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"

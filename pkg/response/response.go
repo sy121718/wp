@@ -9,7 +9,7 @@ import (
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
-	"go_wp/pkg/sitehttps"
+	"go_wp/pkg/web/sitehttps"
 
 	"go_wp/pkg/web"
 )

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	presentationmodel "go_wp/internal/module/presentation/model"
-	"go_wp/pkg/actor"
+	"go_wp/pkg/web/actor"
 	"go_wp/pkg/logger"
 )
 

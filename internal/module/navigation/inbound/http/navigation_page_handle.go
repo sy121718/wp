@@ -15,7 +15,7 @@ import (
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/backpath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
@@ -459,11 +459,11 @@ func (h *navigationPageHandle) editFactsOf(ctx context.Context, projectID, id, l
 }
 
 func navListBack(c *web.Ctx) string {
-	return backpath.FromRequest(c.Request().URL.Query(), navigationListPath, "/admin", "navigation", "project", "kind")
+	return safepath.FromRequest(c.Request().URL.Query(), navigationListPath, "/admin", "navigation", "project", "kind")
 }
 
 func navListBackMenu(c *web.Ctx) string {
-	return backpath.FromRequest(c.Request().URL.Query(), navigationListPath, "/admin", "navigation", "project", "kind", "menu")
+	return safepath.FromRequest(c.Request().URL.Query(), navigationListPath, "/admin", "navigation", "project", "kind", "menu")
 }
 
 var navDoneNotice = navText{Key: navigationenums.ActionDone, Fallback: "操作已完成"}

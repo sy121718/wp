@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	inventoryenums "go_wp/internal/module/inventory/enums"
-	"go_wp/pkg/bulkids"
+	"go_wp/pkg/web/bulkids"
 )
 
 type ReasonFormReq struct {

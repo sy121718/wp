@@ -11,7 +11,7 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/publish"
-	"go_wp/pkg/readyz"
+	"go_wp/pkg/web/readyz"
 )
 
 // assembly 只持有平台实例与本次启动的生命周期，不承载服务查找。

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"go_wp/pkg/logger"
-	"go_wp/pkg/sitehttps"
+	"go_wp/pkg/web/sitehttps"
 
 	"github.com/spf13/viper"
 )

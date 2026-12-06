@@ -8,7 +8,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
-	"go_wp/pkg/backpath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	json "go_wp/pkg/jsonx"
@@ -269,11 +269,11 @@ func (h *themeAdminHandle) ThemeRedirect(c *web.Ctx) {
 }
 
 func themesBack(c *web.Ctx) string {
-	return backpath.FromRequest(c.Request().URL.Query(), "/admin/themes", "/admin", "project", themesBackKeys...)
+	return safepath.FromRequest(c.Request().URL.Query(), "/admin/themes", "/admin", "project", themesBackKeys...)
 }
 
 func themeSettingsBack(c *web.Ctx) string {
-	return backpath.FromRequest(c.Request().URL.Query(), "/admin/themes/settings", "/admin", "project", themeSettingsBackKeys...)
+	return safepath.FromRequest(c.Request().URL.Query(), "/admin/themes/settings", "/admin", "project", themeSettingsBackKeys...)
 }
 
 var (

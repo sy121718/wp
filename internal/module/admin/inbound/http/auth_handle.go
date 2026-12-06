@@ -15,7 +15,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
-	"go_wp/pkg/safepath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )

@@ -129,14 +129,14 @@ func TestWholePageTemplatesOwnTheirText(t *testing.T) {
 }
 
 var allowedPkgDirs = map[string]struct{}{
-	"actor": {}, "auth": {}, "backpath": {}, "binding": {}, "bulkids": {}, "cache": {},
+	"auth": {}, "binding": {}, "cache": {},
 	"captcha": {}, "casbin": {}, "crypto": {}, "database": {}, "datarule": {},
 	"enums": {}, "facing": {}, "i18n": {}, "jsonx": {}, "l10n": {}, "logger": {}, "sqlsplit": {},
-	"mailer": {}, "money": {}, "pagination": {}, "pathkit": {}, "queue": {},
-	"reqparams": {}, "response": {}, "rls": {}, "safepath": {}, "sitehttps": {},
+	"mailer": {}, "money": {}, "pagination": {}, "queue": {},
+	"response": {}, "rls": {},
 	"sitetz": {}, "ssrf": {}, "tree": {}, "upload": {}, "utils": {}, "validate": {},
 	"view": {}, "middleware": {}, "seo": {}, "uispec": {}, "builder": {}, "lifecycle": {}, "mcp": {}, "publish": {}, "richtext": {},
-	"wiring": {}, "readyz": {}, "platform": {}, "clock": {}, "reqscope": {},
+	"wiring": {}, "platform": {}, "clock": {},
 	"assignment": {}, "staticasset": {},
 	"modulekit":  {}, // T38 模块脚手架
 	"task":       {}, // T47 结构化并发与提交后异步排空

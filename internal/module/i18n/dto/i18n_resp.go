@@ -6,7 +6,7 @@ import (
 
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/reqparams"
+	"go_wp/pkg/web/reqparams"
 )
 
 // I18nFormPageView 是词条新建 / 编辑页的数据：Entry 为 nil 表示新建。

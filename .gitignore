@@ -26,6 +26,8 @@ internal/**/public/storage/
 internal/**/public/builder-preview/
 
 # 运行时数据和测试生成物
+# public/static 是静态资源的运行期出口（构建期由 pkg/view/ui/assets 与 internal/templates/static 装配）
+public/static/
 public/logs/
 public/storage/
 public/builder-preview/

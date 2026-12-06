@@ -1,4 +1,4 @@
-package backpath
+package safepath
 
 import (
 	"net/url"

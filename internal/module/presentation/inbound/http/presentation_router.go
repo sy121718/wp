@@ -15,7 +15,7 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
-	"go_wp/pkg/readyz"
+	"go_wp/pkg/web/readyz"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )

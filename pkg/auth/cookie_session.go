@@ -11,7 +11,7 @@ import (
 
 	"go_wp/pkg/cache"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/sitehttps"
+	"go_wp/pkg/web/sitehttps"
 
 	gsessions "github.com/gorilla/sessions"
 	"github.com/spf13/viper"

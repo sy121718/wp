@@ -1,6 +1,6 @@
 // Package storage 是多磁盘文件存储抽象：严格逻辑 Key 校验 + 根目录约束驱动。
 //
-// 安全边界与 pkg/safepath 不同：safepath 只校验对外返回 URL，本包校验**磁盘写入路径**。
+// 安全边界与 pkg/web/safepath 不同：safepath 只校验对外返回 URL，本包校验**磁盘写入路径**。
 // local 驱动用 os.Root（内核级根目录约束）兜底，并在解析符号链接后再确认仍在根内。
 package storage
 

@@ -19,7 +19,7 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/safepath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/upload"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"

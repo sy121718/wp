@@ -21,7 +21,7 @@ internal/module/<mod>/
 - service 不持有 `*gorm.DB`、不调 model 的 `DB(ctx)`；事务句柄由 service 下传 `…Tx` 方法。
 - 控制器只做「绑定 → service → 出口」；取词、HTML、界面 URL 归模板。
 - **子资源控制器拆法（对标 laravel/go）**：每个 `<domain>_handle.go` 聚焦核心 CRUD（列表/表单/新建/更新/删除）；遇到发布、重试、导出、重算、主题/全局设置等非标准动作，拆成独立的 `<subresource>_handle.go`（如 `published_handle.go`、`settings_handle.go`），不往单个控制器硬塞十几个自定义动词方法。
-- **同请求防重复查库（`pkg/reqscope`）**：平台全局已挂 `reqscope.Middleware()`；同一请求或后台工作单元内多处读取同一只读事实（如工程列表、站点设置）可用 `reqscope.Once` / `reqscope.OnceFor` 包装，保证同请求只查一次且并发安全（无 scope 单测自动退化直调）。
+- **同请求防重复查库（`pkg/web/reqscope`）**：平台全局已挂 `reqscope.Middleware()`；同一请求或后台工作单元内多处读取同一只读事实（如工程列表、站点设置）可用 `reqscope.Once` / `reqscope.OnceFor` 包装，保证同请求只查一次且并发安全（无 scope 单测自动退化直调）。
 - **可控业务时钟（`pkg/clock`）**：涉及过期、窗口与定时判定的业务优先调 `clock.Now(ctx)` / `clock.IsPast(ctx, t)`（未注入时回退 `time.Now()`），测试用 `clock.NewFake(start)` 拨快时间，告别 `time.Sleep`。
 
 ## contract = dto 类型别名

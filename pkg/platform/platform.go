@@ -11,7 +11,7 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/publish"
-	"go_wp/pkg/readyz"
+	"go_wp/pkg/web/readyz"
 )
 
 // Platform 是一次应用启动共享的平台句柄。

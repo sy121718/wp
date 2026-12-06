@@ -15,7 +15,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/assignment"
-	"go_wp/pkg/backpath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/facing"
@@ -373,7 +373,7 @@ func (h *orderPageHandle) ordersPage(c *web.Ctx, mineOnly bool) {
 
 	view.Pagination = pagination.Page{
 		Total: data.Total, Page: page, Limit: limit,
-		Base: backpath.WithParams("/admin/orders", map[string]string{
+		Base: safepath.WithParams("/admin/orders", map[string]string{
 			"project": selected, "status": filter.Status, "keyword": filter.Keyword,
 			"paymentMethod": filter.PaymentMethod, "createdVia": filter.CreatedVia,
 			"fulfillment": filter.Fulfillment, "from": filter.From, "to": filter.To,

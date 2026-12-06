@@ -9,7 +9,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
-	"go_wp/pkg/safepath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/web"
 )
 
@@ -17,7 +17,7 @@ import (
 //
 // 它只做接线，不重复实现取词与回跳判据：
 // 语言来源归 response.RequestLanguage，取词实现归 jet.TranslateFunc，
-// 安全回跳归 pkg/safepath，错误事实归 pkg/facing。
+// 安全回跳归 pkg/web/safepath，错误事实归 pkg/facing。
 
 // AdminHomePath 是应用回跳的默认落点；调用方也可显式传自己的首页。
 const AdminHomePath = "/admin"

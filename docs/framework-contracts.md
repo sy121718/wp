@@ -6,7 +6,7 @@
 
 - **渲染与公共 UI**：`pkg/view`（视图结果与成功/失败出口）、`pkg/view/jet`（Jet 引擎与 `t`/`tf`/`tn` 请求作用域）、`pkg/view/ui`（唯一公共 UI 控件与 `/static` 资产源）、`pkg/view/ui/icons`（唯一 SVG 图标源）。
 - **构建与发布**：`pkg/builder`（可视化建站内核与 73 个内置组件）、`internal/builder/extensions`（13 个业务扩展组件）、`pkg/publish`（不可变 Artifact / PublicationStore / 回执收敛调度器）、`internal/builder/publish`（编译与发布适配层）。
-- **横切基础设施**：`pkg/middleware`、`pkg/mcp`、`pkg/seo`、`pkg/uispec`、`pkg/lifecycle`、`pkg/binding`、`pkg/facing`、`pkg/response`、`pkg/captcha`、`pkg/backpath`。`pkg/*` 严禁 import `internal/*`。
+- **横切基础设施**：`pkg/middleware`、`pkg/mcp`、`pkg/seo`、`pkg/uispec`、`pkg/lifecycle`、`pkg/binding`、`pkg/facing`、`pkg/response`、`pkg/captcha`、`pkg/web/safepath`。`pkg/*` 严禁 import `internal/*`。
 
 ## 2. 数据库与结构唯一来源
 

@@ -6,7 +6,7 @@ import (
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/reqparams"
+	"go_wp/pkg/web/reqparams"
 )
 
 func TestMailListPaginationFacts(t *testing.T) {

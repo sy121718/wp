@@ -18,7 +18,7 @@ import (
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/reqparams"
+	"go_wp/pkg/web/reqparams"
 	pageview "go_wp/pkg/view"
 )
 

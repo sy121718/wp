@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"go_wp/pkg/bulkids"
+	"go_wp/pkg/web/bulkids"
 )
 
 const entryRefSeparator = "|"

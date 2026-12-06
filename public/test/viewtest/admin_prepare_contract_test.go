@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"go_wp/internal/middleware/adminctx"
-	"go_wp/pkg/safepath"
+	"go_wp/pkg/web/safepath"
 	view "go_wp/pkg/view"
 	"go_wp/pkg/web"
 

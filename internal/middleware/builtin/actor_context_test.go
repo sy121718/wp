@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"go_wp/pkg/actor"
+	"go_wp/pkg/web/actor"
 	"go_wp/pkg/web"
 )
 

@@ -9,7 +9,7 @@
 #   2. 不得有人重新 import 它们（`//go:embed` / 生成代码同样算）；
 #   3. 不得恢复整页跳转提示：Go/模板里没有 meta http-equiv="refresh"，
 #      模板里没有 jump-page 这类旧跳转页标记；
-#   4. 安全回跳解析仍在正式属主：pkg/backpath 与 pkg/safepath 存在且被使用。
+#   4. 安全回跳解析仍在正式属主：pkg/web/safepath 存在且被使用。
 #
 # 判据全部是「命中即失败」，扫描输入为空（例如扫描根写错）同样失败，不会静默空转。
 #
@@ -50,14 +50,14 @@ if grep -rn --include='*.html' --include='*.jet' --include='*.css' -E 'jump-page
   exit 1
 fi
 
-for f in pkg/backpath/backpath.go pkg/safepath/safepath.go; do
+for f in pkg/web/safepath/backpath.go pkg/web/safepath/safepath.go; do
   if [ ! -f "$f" ]; then
     echo "✗ 安全回跳解析的正式属主缺失：$f" >&2
     exit 1
   fi
 done
-if ! grep -rq --include='*.go' 'backpath\.FromRequest' internal 2>/dev/null; then
-  echo "✗ 没有生产消费者使用 backpath.FromRequest —— 扫描输入为空或回跳解析被误删" >&2
+if ! grep -rq --include='*.go' 'safepath\.FromRequest' internal 2>/dev/null; then
+  echo "✗ 没有生产消费者使用 safepath.FromRequest —— 扫描输入为空或回跳解析被误删" >&2
   exit 1
 fi
 

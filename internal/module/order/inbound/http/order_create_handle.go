@@ -16,7 +16,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
-	"go_wp/pkg/backpath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
@@ -83,7 +83,7 @@ func orderCreatedBackURL(projectID string, res *orderdto.CreateOrderResp) string
 	if res != nil && res.ID != 0 {
 		params["orderId"] = strconv.FormatUint(res.ID, 10)
 	}
-	return backpath.WithParams("/admin/orders", params)
+	return safepath.WithParams("/admin/orders", params)
 }
 
 func (h *orderCreatePageHandle) OrderCreateSubmit(c *web.Ctx) {

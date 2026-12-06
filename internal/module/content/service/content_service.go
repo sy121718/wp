@@ -18,7 +18,7 @@ import (
 	contentmodel "go_wp/internal/module/content/model"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/bulkids"
+	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"

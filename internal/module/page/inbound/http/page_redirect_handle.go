@@ -9,7 +9,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
-	"go_wp/pkg/backpath"
+	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
@@ -202,7 +202,7 @@ func redirectErrKey(err error) string {
 var redirectBackKeys = []string{"project"}
 
 func redirectBack(c *web.Ctx) string {
-	return backpath.FromRequest(c.Request().URL.Query(), redirectPagePath, "/admin", "page", redirectBackKeys...)
+	return safepath.FromRequest(c.Request().URL.Query(), redirectPagePath, "/admin", "page", redirectBackKeys...)
 }
 
 var redirectBackMsg = pageMsg{Key: pageenums.RedirectTitle, Fallback: "重定向管理"}

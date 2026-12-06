@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"go_wp/pkg/bulkids"
+	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/facing"
 
 	mailenums "go_wp/internal/module/mail/enums"

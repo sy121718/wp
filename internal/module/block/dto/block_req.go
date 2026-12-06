@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 
 	blockenums "go_wp/internal/module/block/enums"
-	"go_wp/pkg/bulkids"
+	"go_wp/pkg/web/bulkids"
 	json "go_wp/pkg/jsonx"
 )
 

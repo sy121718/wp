@@ -12,7 +12,7 @@ import (
 	"go_wp/pkg/database"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/reqscope"
+	"go_wp/pkg/web/reqscope"
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
