@@ -9,11 +9,11 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
-	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/safepath"
 )
 
 const (

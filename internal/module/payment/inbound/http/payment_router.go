@@ -38,7 +38,7 @@ func (m *PaymentModule) Setup() {
 	p := m.Deps.Platform
 	h := &paymentHandle{service: m.Service, projects: m.Deps.Projects}
 	limit := mw.RequestRateLimitMiddleware(90, time.Minute)
-	g := mw.NewRouteGroup(p.Router.Group("/api/site"))
+	g := p.Router.Group("/api/site")
 	g.GET("/checkout/payment-methods", limit, h.Methods)
 	g.POST("/payments/webhook/:projectId/:channelCode", limit, h.Webhook)
 	g.GET("/payments/return/:projectId/:channelCode", limit, view.HTMLPage, h.Return)

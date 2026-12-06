@@ -18,10 +18,10 @@ import (
 	pageenums "go_wp/internal/module/page/enums"
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	"go_wp/internal/templates"
-	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	bulkids "go_wp/pkg/web/bulkids"
 )
 
 var pageInternalLeakTokens = []string{"SQLSTATE", "uq_", "pg_", "relation \"", "constraint", "does not exist"}

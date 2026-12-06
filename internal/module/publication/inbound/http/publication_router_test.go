@@ -6,7 +6,6 @@ import (
 	pubhttp "go_wp/internal/module/publication/inbound/http"
 	"go_wp/pkg/auth"
 	pkgcasbin "go_wp/pkg/casbin"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -71,9 +70,9 @@ func TestSEOAuditRequiresBothExistingPermissions(t *testing.T) {
 		t.Fatal("测试会话 Cookie 创建失败")
 	}
 	r := web.New(nil)
-	api := mw.NewRouteGroup(r.Group("/api", func(c *web.Ctx) {
+	api := r.Group("/api", func(c *web.Ctx) {
 		c.Set("user_id", int64(987654321))
-	}, builtin.CasbinMiddleware()))
+	}, builtin.CasbinMiddleware())
 	pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Platform: &platform.Platform{DB: db, API: api}}).Setup()
 	request := func() int {
 		t.Helper()

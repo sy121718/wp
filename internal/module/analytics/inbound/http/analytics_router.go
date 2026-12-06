@@ -64,7 +64,7 @@ func (m *AnalyticsModule) Setup() {
 
 // setupAnalyticsRoutes 只建 Handle 并注册路由：服务由模块入口构造后传入。
 // 打点盐、后台循环、MCP 工具都由启动层负责，这里不读配置。
-func setupAnalyticsRoutes(engine *web.Router, api *mw.RouteGroup, adminPages *web.Router,
+func setupAnalyticsRoutes(engine *web.Router, api *web.Router, adminPages *web.Router,
 	svc analyticscontract.AnalyticsService, projects projectcontract.ProjectLister) {
 	handle := NewHandle(svc)
 

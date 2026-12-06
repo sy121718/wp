@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/internal/builder/publish"
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockdto "go_wp/internal/module/block/dto"
 	blockservice "go_wp/internal/module/block/service"
@@ -18,7 +19,6 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
-	"go_wp/internal/builder/publish"
 	"go_wp/public/test/support"
 
 	"gorm.io/gorm"

@@ -27,7 +27,7 @@ import (
 //
 // 会话 CookieStore 与访问守卫登录探针是**启动期的包级状态**，已改成启动层显式调用
 // （SetupVisitorSessionStore / SetVisitorLoginProbe），不在这里顺手装。
-func setupUserRoutes(engine *web.Router, api *mw.RouteGroup, svc *userservice.Service) {
+func setupUserRoutes(engine *web.Router, api *web.Router, svc *userservice.Service) {
 	if svc == nil {
 		return
 	}
@@ -40,7 +40,7 @@ func setupUserRoutes(engine *web.Router, api *mw.RouteGroup, svc *userservice.Se
 }
 
 // setupCustomerAdminRoutes 挂后台客户 JSON 接口；它只由 Setup 调用。
-func setupCustomerAdminRoutes(rg *mw.RouteGroup, svc usercontract.CustomerAdminPort) {
+func setupCustomerAdminRoutes(rg *web.Router, svc usercontract.CustomerAdminPort) {
 	if rg == nil || svc == nil {
 		return
 	}
@@ -63,7 +63,7 @@ func setupSiteUserRoutes(engine *web.Router, h *Handle) {
 	if engine == nil || h == nil {
 		return
 	}
-	api := mw.NewRouteGroup(engine.Group("/api/site/user", attachUserSession(h.svc), VisitorCSRFMiddleware()))
+	api := engine.Group("/api/site/user", attachUserSession(h.svc), VisitorCSRFMiddleware())
 	api.GET("/session", h.SiteSession)
 	ui := api.Group("/ui", pageview.HTMLFragment)
 	own := api.Group("", requireSiteUser())
@@ -71,23 +71,38 @@ func setupSiteUserRoutes(engine *web.Router, h *Handle) {
 	own.GET("/account", h.SiteAccount)
 	own.GET("/sessions", h.SiteDevices)
 
-	// 两种出口共用同一条业务处理链；只有界面组声明局部 HTML。
-	post := func(data *mw.RouteGroup, fragment *mw.RouteGroup, path string, handlers ...any) {
-		data.POST(path, handlers...)
-		fragment.POST(path, handlers...)
+	// 两个出口共用同一条业务处理链（含同一份每 IP 配额）：每个操作只建一个限流实例。
+	limitFor := func() web.Middleware {
+		return mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow)
 	}
-	post(api, ui, "/login", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteLogin)
-	post(api, ui, "/register", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteRegister)
-	post(api, ui, "/forgot", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteForgot)
-	post(api, ui, "/activate", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteActivate)
-	post(api, ui, "/resend", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteResendActivation)
-	post(api, ui, "/reset", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteReset)
-	post(api, ui, "/logout", h.SiteLogout)
-	post(own, ownUI, "/account/profile", h.SiteUpdateProfile)
-	post(own, ownUI, "/account/preference", h.SiteUpdatePreference)
-	post(own, ownUI, "/account/password", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteChangePassword)
-	post(own, ownUI, "/sessions/revoke", h.SiteRevokeDevice)
-	post(own, ownUI, "/sessions/revoke-others", h.SiteRevokeOtherDevices)
+	loginLimit, registerLimit := limitFor(), limitFor()
+	forgotLimit, activateLimit := limitFor(), limitFor()
+	resendLimit, resetLimit := limitFor(), limitFor()
+	passwordLimit := limitFor()
+	api.POST("/login", loginLimit, h.SiteLogin)
+	ui.POST("/login", loginLimit, h.SiteLogin)
+	api.POST("/register", registerLimit, h.SiteRegister)
+	ui.POST("/register", registerLimit, h.SiteRegister)
+	api.POST("/forgot", forgotLimit, h.SiteForgot)
+	ui.POST("/forgot", forgotLimit, h.SiteForgot)
+	api.POST("/activate", activateLimit, h.SiteActivate)
+	ui.POST("/activate", activateLimit, h.SiteActivate)
+	api.POST("/resend", resendLimit, h.SiteResendActivation)
+	ui.POST("/resend", resendLimit, h.SiteResendActivation)
+	api.POST("/reset", resetLimit, h.SiteReset)
+	ui.POST("/reset", resetLimit, h.SiteReset)
+	api.POST("/logout", h.SiteLogout)
+	ui.POST("/logout", h.SiteLogout)
+	own.POST("/account/profile", h.SiteUpdateProfile)
+	ownUI.POST("/account/profile", h.SiteUpdateProfile)
+	own.POST("/account/preference", h.SiteUpdatePreference)
+	ownUI.POST("/account/preference", h.SiteUpdatePreference)
+	own.POST("/account/password", passwordLimit, h.SiteChangePassword)
+	ownUI.POST("/account/password", passwordLimit, h.SiteChangePassword)
+	own.POST("/sessions/revoke", h.SiteRevokeDevice)
+	ownUI.POST("/sessions/revoke", h.SiteRevokeDevice)
+	own.POST("/sessions/revoke-others", h.SiteRevokeOtherDevices)
+	ownUI.POST("/sessions/revoke-others", h.SiteRevokeOtherDevices)
 }
 
 func requireSiteUser() web.Middleware {

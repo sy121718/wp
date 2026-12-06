@@ -14,7 +14,6 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/assignment"
-	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -22,6 +21,7 @@ import (
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/safepath"
 )
 
 // CouponListPageTemplate 是优惠码列表页模板。

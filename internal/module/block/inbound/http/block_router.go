@@ -20,7 +20,7 @@ import (
 // setupBlockRoutes 挂区块端点：服务由应用启动层构造（库表、工程与受控预设都在
 // 构造函数里给齐）。失效传播、引用检查与装配自检仍由启动层按页面模块就位后回填。
 // 它只由 BlockModule.Setup 调用。
-func setupBlockRoutes(api *mw.RouteGroup, svc blockcontract.BlockService) {
+func setupBlockRoutes(api *web.Router, svc blockcontract.BlockService) {
 	if api == nil || svc == nil {
 		return
 	}

@@ -1,8 +1,8 @@
 package builtin
 
 import (
-	"go_wp/pkg/web/actor"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 )
 
 func ActorContextMiddleware() web.Middleware {

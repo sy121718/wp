@@ -15,7 +15,6 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/internal/templates"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
@@ -63,7 +62,7 @@ func productHTMLWriteEngine(svc *productHTMLWriteStub, middleware ...web.Middlew
 		c.Next()
 	})
 	engine.Use(middleware...)
-	registerProductCoreAPI(mw.NewRouteGroup(engine.Group("/api/product")), NewProductHandle(ProductHandleDeps{Service: svc, DetailDeps: productservice.DetailTemplateDeps{}}))
+	registerProductCoreAPI(engine.Group("/api/product"), NewProductHandle(ProductHandleDeps{Service: svc, DetailDeps: productservice.DetailTemplateDeps{}}))
 	return engine
 }
 

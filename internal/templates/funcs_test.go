@@ -10,8 +10,8 @@ import (
 
 	jet "go_wp/pkg/view/engine"
 
-	"go_wp/pkg/utils/sitetz"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/sitetz"
 )
 
 func renderGlobal(t *testing.T, src string, vars jet.VarMap) (string, error) {

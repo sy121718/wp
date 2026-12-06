@@ -13,7 +13,6 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	pkgvalidate "go_wp/pkg/validate"
 	"go_wp/pkg/view"
@@ -135,7 +134,7 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 			}
 
 			api := engine.Group("/api")
-			mw.NewRouteGroupIn(mw.NewRegistry(), api).GET("/captcha", captcha.HTTPServe)
+			api.GET("/captcha", captcha.HTTPServe)
 
 			adminAuthzSvc := adminservice.NewService(db)
 			adminPages := engine.Group("/admin",
@@ -143,7 +142,7 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 				adminctx.PermContextMiddleware(adminAuthzSvc))
 			p := &platform.Platform{
-				Router: engine, BaseAPI: api, Registry: mw.NewRegistry(), AdminPages: adminPages,
+				Router: engine, BaseAPI: api, AdminPages: adminPages,
 			}
 			adminhttp.SetupRoutes(p, adminAuthzSvc, false)
 		},

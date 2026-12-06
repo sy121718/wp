@@ -9,7 +9,6 @@ import (
 	"gorm.io/gorm"
 
 	"go_wp/pkg/mcp"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/web/readyz"
 )
@@ -20,7 +19,7 @@ type Platform struct {
 	Router *web.Router
 
 	// API 是已挂鉴权链的 /api 组；BaseAPI 是未挂组内鉴权的 /api 基础组。
-	API     *mw.RouteGroup
+	API     *web.Router
 	BaseAPI *web.Router
 
 	AdminPages     *web.Router
@@ -32,9 +31,9 @@ type Platform struct {
 }
 
 // NewRouteGroup 在基础 API 上建一个模块自管鉴权的路由组。
-func (p *Platform) NewRouteGroup() *mw.RouteGroup {
+func (p *Platform) NewRouteGroup() *web.Router {
 	if p == nil {
 		return nil
 	}
-	return mw.NewRouteGroup(p.BaseAPI)
+	return p.BaseAPI
 }

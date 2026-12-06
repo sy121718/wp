@@ -21,7 +21,7 @@ import (
 
 // setupMailRoutes 挂邮件后台 API，只由 Setup 调用：发信密钥是构造参数，
 // 任务处理器、页面组、追踪路由与 MCP 工具都由启动层各自调用。
-func setupMailRoutes(g *mw.RouteGroup, svc *mailservice.Service) {
+func setupMailRoutes(g *web.Router, svc *mailservice.Service) {
 	if g == nil || svc == nil {
 		return
 	}

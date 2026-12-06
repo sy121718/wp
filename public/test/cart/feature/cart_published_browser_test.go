@@ -16,6 +16,7 @@ import (
 	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 
+	"go_wp/internal/builder/publish"
 	carthttp "go_wp/internal/module/cart/inbound/http"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	orderdto "go_wp/internal/module/order/dto"
@@ -24,7 +25,6 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	userhttp "go_wp/internal/module/user/inbound/http"
-	"go_wp/internal/builder/publish"
 	"go_wp/internal/templates"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/builder"

@@ -107,7 +107,7 @@ func (m *NavigationModule) Setup() {
 // setupNavigationAPI 挂导航 API 端点；它只由 Setup 调用。
 //
 // 一个端点一种确定协议：普通界面是标准表单。
-func setupNavigationAPI(api *mw.RouteGroup, svc navigationcontract.NavigationService) {
+func setupNavigationAPI(api *web.Router, svc navigationcontract.NavigationService) {
 	if api == nil || svc == nil {
 		return
 	}

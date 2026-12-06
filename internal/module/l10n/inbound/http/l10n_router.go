@@ -54,7 +54,8 @@ func (m *Module) Setup() {
 	h := NewHandle(m.deps.Service, m.deps.ListProjects, m.deps.EnabledLangs)
 	p := m.deps.Platform
 
-	api := p.NewRouteGroup().Group("/translations").Use(
+	api := p.BaseAPI.Group("/translations")
+	api.Use(
 		builtin.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		builtin.CasbinMiddleware(),
@@ -68,7 +69,8 @@ func (m *Module) Setup() {
 
 	// AI 预译进度：读口径与 translations/list 一致（l10n:view），复用既有鉴权对象，
 	// 不新增权限码；SSE 是长连接，显式免除路由写超时。
-	progress := p.NewRouteGroup().Group("/translations").Use(
+	progress := p.BaseAPI.Group("/translations")
+	progress.Use(
 		builtin.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		builtin.CasbinMiddlewareForPath("/api/translations/list"),

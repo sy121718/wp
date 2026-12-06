@@ -16,7 +16,7 @@ import (
 //
 // 实体类型表、商品侧差异化规则、MCP 工具都由启动层显式交给 service / 工具注册处。
 // 它只由 CommentModule.Setup 调用。
-func setupCommentRoutes(api *mw.RouteGroup, adminPages *web.Router,
+func setupCommentRoutes(api *web.Router, adminPages *web.Router,
 	svc commentcontract.CommentService, projects commentProjectLister) {
 	if api == nil {
 		return
@@ -74,9 +74,9 @@ func (m *CommentModule) Setup() {
 	setupCommentRoutes(p.API, p.AdminPages, m.Service, m.projects)
 	if p.Router != nil {
 		handle := NewHandle(m.Service)
-		pubRead := mw.NewRouteGroup(p.Router.Group("/api/site/comments"))
+		pubRead := p.Router.Group("/api/site/comments")
 		pubRead.GET("", handle.PublicList)
-		pubWrite := mw.NewRouteGroup(p.Router.Group("/api/site/comments", m.publicMiddleware...))
+		pubWrite := p.Router.Group("/api/site/comments", m.publicMiddleware...)
 		pubWrite.POST("", handle.PublicSubmit)
 	}
 	if p.Tools != nil {

@@ -16,10 +16,10 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	"go_wp/internal/templates"
-	bulkids "go_wp/pkg/web/bulkids"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
+	bulkids "go_wp/pkg/web/bulkids"
 )
 
 var (

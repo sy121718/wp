@@ -18,7 +18,7 @@ import (
 // membershipConfig 之外的装配都走 Setup；路由函数只建 Handle 并挂端点。
 //
 // 消费额来源（订单模块）是构造型依赖、日结循环由启动层统一登记、MCP 工具由启动层注册。
-func setupMembershipRoutes(api *mw.RouteGroup, adminPages *web.Router,
+func setupMembershipRoutes(api *web.Router, adminPages *web.Router,
 	member membershipcontract.MembershipService, projects projectcontract.ProjectLister) {
 	if api == nil {
 		return

@@ -24,7 +24,7 @@ import (
 //
 // Service 由应用启动层构造：数据库、工程契约与跨模块端口都在启动层给齐；这里只建
 // 句柄、挂路由，不构造 service、不取容器、不做跨模块接线。
-func setupInventoryRoutes(api *mw.RouteGroup, svc inventorycontract.InventoryService,
+func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryService,
 	project projectcontract.ProjectLister) {
 	if api == nil || svc == nil {
 		return

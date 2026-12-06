@@ -25,7 +25,6 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
-	mw "go_wp/pkg/middleware"
 	view "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
@@ -129,21 +128,20 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 			engine.Use(view.FailureMiddleware(view.RenderFailure))
 
 			api := engine.Group("/api")
-			mw.NewRouteGroupIn(mw.NewRegistry(), api).GET("/captcha", captcha.HTTPServe)
+			api.GET("/captcha", captcha.HTTPServe)
 			adminAuthz := adminservice.NewService(db)
 
 			adminPages := engine.Group("/admin",
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 				adminctx.PermContextMiddleware(adminAuthz))
 
-			authorizedAPI := mw.NewRouteGroup(
-				api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware()))
+			authorizedAPI := api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware())
 
 			if v, cerr := config.GetViper(); cerr == nil && v != nil {
 				v.Set("app.secret", "qa-mail-split-routes-secret")
 			}
 			p := &platform.Platform{DB: db, Router: engine, BaseAPI: api, API: authorizedAPI,
-				Registry: mw.NewRegistry(), AdminPages: adminPages}
+				AdminPages: adminPages}
 			adminhttp.SetupRoutes(p, adminAuthz, false)
 			mailhttp.NewMailModule(mailhttp.MailDeps{Platform: p, Secret: "qa-mail-split-routes-secret"}).Setup()
 		},

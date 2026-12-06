@@ -36,7 +36,7 @@ import (
 const productScene = "product"
 
 // setupProductRoutes 挂商品 API 与访客公开面，是模块唯一的 HTTP 装配入口。
-func setupProductRoutes(api *mw.RouteGroup, router, pages *web.Router,
+func setupProductRoutes(api *web.Router, router, pages *web.Router,
 	handle *ProductHandle, svc productcontract.ProductService) *ProductHandle {
 	if api == nil || handle == nil {
 		return nil
@@ -58,7 +58,7 @@ func setupProductRoutes(api *mw.RouteGroup, router, pages *web.Router,
 }
 
 // registerProductCoreAPI 挂商品主体（商品、变体、评分）的读写端点。
-func registerProductCoreAPI(g *mw.RouteGroup, handle *ProductHandle) {
+func registerProductCoreAPI(g *web.Router, handle *ProductHandle) {
 	gHTML := g.Scene(productScene).Fragment()
 	gJSON := g.Scene(productScene).JSON()
 
@@ -80,14 +80,14 @@ func registerProductCoreAPI(g *mw.RouteGroup, handle *ProductHandle) {
 }
 
 // registerProductSeoScoreAPI 挂三个 SEO 评分入口（结果都是 Jet 片段）。
-func registerProductSeoScoreAPI(g *mw.RouteGroup, handle *ProductHandle) {
+func registerProductSeoScoreAPI(g *web.Router, handle *ProductHandle) {
 	gHTML := g.Scene(productScene).Fragment()
 	gHTML.POST("/seo-score", handle.SeoScore)
 	gHTML.POST("/category/seo-score", handle.CategorySeoScore)
 	gHTML.POST("/brand/seo-score", handle.BrandSeoScore)
 }
 
-func registerProductDetailTemplateAPI(g *mw.RouteGroup, handle *ProductHandle) {
+func registerProductDetailTemplateAPI(g *web.Router, handle *ProductHandle) {
 	gHTML := g.Scene(productScene).Fragment()
 	gHTML.POST("/detail-template/reapply-preset", handle.ReapplyDetailTemplatePreset)
 	gHTML.POST("/detail-template/rollback-document", handle.RollbackDetailTemplateDocument)
@@ -97,7 +97,7 @@ func registerProductDetailTemplateAPI(g *mw.RouteGroup, handle *ProductHandle) {
 	gHTML.POST("/detail-template/update-url", handle.UpdateDetailTemplateURL)
 }
 
-func registerProductAttributeAPI(g *mw.RouteGroup, handle *ProductHandle) {
+func registerProductAttributeAPI(g *web.Router, handle *ProductHandle) {
 	gHTML := g.Scene(productScene).Fragment()
 	gJSON := g.Scene(productScene).JSON()
 
@@ -111,7 +111,7 @@ func registerProductAttributeAPI(g *mw.RouteGroup, handle *ProductHandle) {
 	gHTML.POST("/attribute/bulk-delete", handle.BulkDeleteAttributes)
 }
 
-func registerProductTaxonomyAPI(g *mw.RouteGroup, handle *ProductHandle) {
+func registerProductTaxonomyAPI(g *web.Router, handle *ProductHandle) {
 	gHTML := g.Scene(productScene).Fragment()
 	gJSON := g.Scene(productScene).JSON()
 
@@ -131,7 +131,7 @@ func registerProductTaxonomyAPI(g *mw.RouteGroup, handle *ProductHandle) {
 	gHTML.POST("/brand/bulk-delete", handle.BulkDeleteBrands)
 }
 
-func registerProductTagAPI(g *mw.RouteGroup, handle *ProductHandle) {
+func registerProductTagAPI(g *web.Router, handle *ProductHandle) {
 	gHTML := g.Scene(productScene).Fragment()
 	gJSON := g.Scene(productScene).JSON()
 
@@ -147,7 +147,7 @@ func registerProductTagAPI(g *mw.RouteGroup, handle *ProductHandle) {
 	gHTML.POST("/tag/recalc", handle.RecalcTags)
 }
 
-func registerProductPricingAPI(g *mw.RouteGroup, handle *ProductHandle) {
+func registerProductPricingAPI(g *web.Router, handle *ProductHandle) {
 	gHTML := g.Scene(productScene).Fragment()
 	gJSON := g.Scene(productScene).JSON()
 
@@ -167,7 +167,7 @@ func registerProductPublicRoutes(router *web.Router, svc productcontract.Product
 		return
 	}
 	public := NewProductPublicHandle(svc, svc, svc)
-	g := mw.NewRouteGroup(router.Group("")).JSON()
+	g := router.Group("").JSON()
 	g.GET("/api/site/product/variants", builtin.RequestRateLimitMiddleware(90, time.Minute), public.Variants)
 	g.GET("/api/site/product/catalog", builtin.RequestRateLimitMiddleware(90, time.Minute), public.List)
 	g.GET("/api/site/product/options", builtin.RequestRateLimitMiddleware(90, time.Minute), public.Get)
@@ -358,9 +358,9 @@ func registerTaxonomyTools(tools *mcp.Registry, svc productcontract.ProductServi
 
 // ProductDeps 是 product 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type ProductDeps struct {
-	Platform   *platform.Platform
-	Projects   projectcontract.ProjectReader
-	MasterData masterdatacontract.MasterDataService
+	Platform     *platform.Platform
+	Projects     projectcontract.ProjectReader
+	MasterData   masterdatacontract.MasterDataService
 	Translator   l10n.SourceTranslator
 	L10nEnqueuer l10ncontract.PreTranslateEnqueuer
 

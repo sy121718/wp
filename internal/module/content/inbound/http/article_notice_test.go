@@ -16,11 +16,11 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	"go_wp/internal/templates"
-	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
+	bulkids "go_wp/pkg/web/bulkids"
 )
 
 type articleBulkDeleteStub struct {

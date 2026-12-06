@@ -13,8 +13,8 @@ import (
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationservice "go_wp/internal/module/navigation/service"
-	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/web/bulkids"
 	"go_wp/public/test/support"
 )
 

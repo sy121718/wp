@@ -137,7 +137,7 @@ func (m *ContentModule) Setup() {
 }
 
 // registerContentAPI 挂内容 API；它只由 Setup 调用。
-func registerContentAPI(api *mw.RouteGroup, svc contentcontract.ContentService,
+func registerContentAPI(api *web.Router, svc contentcontract.ContentService,
 	collections core.CollectionSchemaProvider) {
 	if api == nil {
 		return
@@ -237,7 +237,7 @@ func setupContentPublicRoutes(engine *web.Router, reader contentcontract.PublicS
 	if engine == nil || reader == nil {
 		return
 	}
-	mw.NewRouteGroup(engine.Group("")).GET("/api/site/search",
+	engine.GET("/api/site/search",
 		builtin.RequestRateLimitMiddleware(contentSearchRateLimit, time.Minute),
 		NewContentPublicHandle(reader).Search)
 }

@@ -15,7 +15,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/assignment"
-	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -24,6 +23,7 @@ import (
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/actor"
+	"go_wp/pkg/web/safepath"
 )
 
 const orderOperatorTypeAdmin = "admin"

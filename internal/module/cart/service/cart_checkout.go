@@ -9,8 +9,8 @@ import (
 	"go_wp/internal/module/cart/enums"
 	"go_wp/internal/module/order/contract"
 	paymentcontract "go_wp/internal/module/payment/contract"
-	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/seo"
+	"go_wp/pkg/web/safepath"
 	"net/url"
 )
 

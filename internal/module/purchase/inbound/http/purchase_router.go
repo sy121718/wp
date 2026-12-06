@@ -200,7 +200,7 @@ func (h *Handle) RegisterProductionInbound(c *web.Ctx) {
 // setupPurchaseRoutes 挂采购 API：服务由应用启动层构造（库表、工程、库存批次端口、
 // 成本价写回与主数据变更都在构造函数里给齐），这里只建句柄、声明路由。
 // 它只由 PurchaseModule.Setup 调用。
-func setupPurchaseRoutes(api *mw.RouteGroup, svc purchasecontract.PurchaseService) {
+func setupPurchaseRoutes(api *web.Router, svc purchasecontract.PurchaseService) {
 	if api == nil || svc == nil {
 		return
 	}

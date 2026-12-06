@@ -21,7 +21,7 @@ import (
 // setupContentTemplateRoutes 挂内容模板 API：服务由应用启动层构造后传入。
 // 失效注入、主题设置候选与影响面注入也在启动层显式完成，模块内不再取容器。
 // 它只由 ContentTemplateModule.Setup 调用。
-func setupContentTemplateRoutes(api *mw.RouteGroup, svc contenttemplatecontract.ContentTemplateService) {
+func setupContentTemplateRoutes(api *web.Router, svc contenttemplatecontract.ContentTemplateService) {
 	if api == nil || svc == nil {
 		return
 	}

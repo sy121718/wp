@@ -33,7 +33,8 @@ func setupRoutes(p *platform.Platform, h *Handle) {
 	if p == nil || h == nil {
 		return
 	}
-	api := p.NewRouteGroup().Group("/i18n").Use(
+	api := p.BaseAPI.Group("/i18n")
+	api.Use(
 		builtin.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		builtin.CasbinMiddleware(),

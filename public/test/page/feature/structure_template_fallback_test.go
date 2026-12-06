@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"go_wp/internal/builder/publish"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
@@ -19,7 +20,6 @@ import (
 	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
-	"go_wp/internal/builder/publish"
 	"go_wp/pkg/builder/core"
 
 	"gorm.io/gorm"

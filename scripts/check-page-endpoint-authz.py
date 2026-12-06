@@ -36,6 +36,9 @@ NEEDLE = ".POST("
 
 # 接收者是 RouteGroup 的调用点：鉴权链由装配层统一挂，代码里不写权限码。
 ROUTE_GROUP_PARAM_RE = re.compile(r"(\w+)\s+\*mw\.RouteGroup")
+# T65-D：mw.RouteGroup 已退场，装配层把已挂鉴权链的 /api 组直接以 *web.Router 传入模块。
+# 只认装配函数里约定命名的鉴权组参数；页面 router（pages/adminPages/router/engine）不算。
+AUTHORIZED_ROUTER_PARAM_RE = re.compile(r"(api|apiGroup|g|group|rg)\s+\*web\.Router")
 ROUTE_GROUP_NEW_RE = re.compile(r"(\w+)\s*:?=\s*mw\.NewRouteGroup")
 
 
@@ -241,6 +244,7 @@ def route_group_vars(clean):
     `.Fragment()` / `.JSON()` / `.Stream()` 派生的子组同样继承组链，所以按赋值关系传递到不动点。
     """
     names = set(ROUTE_GROUP_PARAM_RE.findall(clean))
+    names |= set(AUTHORIZED_ROUTER_PARAM_RE.findall(clean))
     names |= set(ROUTE_GROUP_NEW_RE.findall(clean))
     names |= set(re.findall(r"(\w+)\s*:?=\s*\w+(?:\.\w+)*\.API(?:\.(?:Group|Scene|Page|Fragment|JSON|Stream)\([^)]*\)|(?:\s*$))", clean, re.M))
     names |= set(re.findall(r"(\w+)\s*:?=\s*\w+\.NewRouteGroup\(\s*\)", clean))

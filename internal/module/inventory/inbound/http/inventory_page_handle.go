@@ -12,15 +12,15 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/web/reqparams"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
+	bulkids "go_wp/pkg/web/bulkids"
+	"go_wp/pkg/web/reqparams"
 )
 
 // InventoryListPageTemplate 是库存管理首页模板。

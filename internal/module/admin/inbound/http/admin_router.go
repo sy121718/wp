@@ -71,7 +71,8 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		builtin.RequestRateLimitMiddleware(loginRateLimit, loginRateWindow),
 		h.AdminLogin)
 
-	auth := admin.Group("").Use(
+	auth := admin.Group("")
+	auth.Use(
 		builtin.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		builtin.DataRuleContextMiddleware(),
@@ -81,7 +82,8 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		auth.GET("/profile", h.AdminProfile)
 	}
 
-	authorized := admin.Group("").Use(
+	authorized := admin.Group("")
+	authorized.Use(
 		builtin.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		builtin.CasbinMiddleware(),
@@ -99,7 +101,8 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		authorized.POST("/menu/save", view.HTMLFragment, h.AdminMenuSave)
 	}
 
-	role := g.Group("/role").Use(
+	role := g.Group("/role")
+	role.Use(
 		builtin.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		builtin.CasbinMiddleware(),
@@ -116,7 +119,8 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		role.POST("/user/save", h.RoleUserSave)
 	}
 
-	perm := g.Group("/permission").Use(
+	perm := g.Group("/permission")
+	perm.Use(
 		builtin.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		builtin.CasbinMiddleware(),
@@ -130,7 +134,8 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		perm.POST("/delete", h.PermDelete)
 	}
 
-	menu := g.Group("/menu").Use(
+	menu := g.Group("/menu")
+	menu.Use(
 		builtin.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		builtin.CasbinMiddleware(),
@@ -143,7 +148,8 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		menu.POST("/delete", h.MenuDelete)
 	}
 
-	datarule := g.Group("/datarule").Use(
+	datarule := g.Group("/datarule")
+	datarule.Use(
 		builtin.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		builtin.CasbinMiddleware(),

@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"go_wp/pkg/web/actor"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 )
 
 func TestActorContextMiddleware(t *testing.T) {

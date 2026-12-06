@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"go_wp/internal/builder/publish"
 	buildservice "go_wp/internal/module/build/service"
 	contentdto "go_wp/internal/module/content/dto"
 	contentservice "go_wp/internal/module/content/service"
@@ -19,7 +20,6 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
-	"go_wp/internal/builder/publish"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"

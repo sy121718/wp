@@ -17,9 +17,7 @@ import (
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/web/safepath"
 	"go_wp/pkg/binding"
-	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
@@ -28,6 +26,8 @@ import (
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	bulkids "go_wp/pkg/web/bulkids"
+	"go_wp/pkg/web/safepath"
 )
 
 const (

@@ -54,7 +54,7 @@ func (m *MediaModule) Setup() {
 }
 
 // setupMediaRoutes 只挂数据端点：媒体服务由模块入口构造后传入。
-func setupMediaRoutes(g *mw.RouteGroup, svc *mediaservice.Service) {
+func setupMediaRoutes(g *web.Router, svc *mediaservice.Service) {
 	if g == nil || svc == nil {
 		return
 	}

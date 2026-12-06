@@ -15,8 +15,8 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	"go_wp/internal/module/inventory/enums"
-	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/response"
+	bulkids "go_wp/pkg/web/bulkids"
 )
 
 type reasonUpdateSpy struct {

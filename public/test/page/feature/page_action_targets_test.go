@@ -11,10 +11,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"go_wp/internal/builder/publish"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
-	"go_wp/internal/builder/publish"
 	json "go_wp/pkg/jsonx"
 )
 

@@ -24,7 +24,6 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -104,19 +103,18 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 			api := engine.Group("/api")
-			mw.NewRouteGroupIn(mw.NewRegistry(), api).GET("/captcha", captcha.HTTPServe)
+			api.GET("/captcha", captcha.HTTPServe)
 			adminAuthz := adminservice.NewService(db)
 
 			adminPages := engine.Group("/admin",
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 				adminctx.PermContextMiddleware(adminAuthz))
 
-			authorizedAPI := mw.NewRouteGroup(
-				api.Group("", builtin.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
-					builtin.CSRFMiddleware(), builtin.CasbinMiddleware()))
+			authorizedAPI := api.Group("", builtin.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
+				builtin.CSRFMiddleware(), builtin.CasbinMiddleware())
 
 			p := &platform.Platform{DB: db, Router: engine, BaseAPI: api, API: authorizedAPI,
-				Registry: mw.NewRegistry(), AdminPages: adminPages}
+				AdminPages: adminPages}
 			adminhttp.SetupRoutes(p, adminAuthz, false)
 			pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Platform: p}).Setup()
 		},

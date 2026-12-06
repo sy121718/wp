@@ -1,7 +1,6 @@
 package feature
 
 import (
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"net/http"
 	"net/http/httptest"
@@ -46,9 +45,9 @@ func newUserHTTPEnv(t *testing.T) *userHTTPEnv {
 	// 访客会话存储、登录探针与访客面路由都从 user 模块入口装配。
 	users := userservice.NewService(db, mail, "go_wp")
 	userhttp.SetVisitorLoginProbe(users)
-	p := &platform.Platform{Router: router, API: mw.NewRouteGroup(router.Group("/api")), Registry: mw.NewRegistry()}
+	p := &platform.Platform{Router: router, API: router.Group("/api")}
 	userMod := userhttp.NewUserModule(userhttp.UserDeps{
-		Platform: &platform.Platform{DB: db, Router: p.Router, API: p.API, Registry: p.Registry},
+		Platform: &platform.Platform{DB: db, Router: p.Router, API: p.API},
 		Mail:     mail, SiteName: "go_wp",
 	})
 	if err := userMod.Setup(); err != nil {

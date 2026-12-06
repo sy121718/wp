@@ -11,7 +11,6 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -247,7 +246,7 @@ func newProductRoutesEngine(t *testing.T, h *ProductHandle, svc productcontract.
 	for _, m := range middlewares {
 		engine.Use(m)
 	}
-	setupProductRoutes(mw.NewRouteGroup(engine.Group("/api")), engine, engine.Group("/admin"), h, svc)
+	setupProductRoutes(engine.Group("/api"), engine, engine.Group("/admin"), h, svc)
 	return engine
 }
 

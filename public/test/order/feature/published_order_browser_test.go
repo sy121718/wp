@@ -17,7 +17,6 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/jsonx"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/view"
@@ -78,8 +77,7 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 	jet.InstallRenderScope()
 	r.SetRenderer(templates.NewJetHTMLRender("", false))
 	r.Use(view.FailureMiddleware(view.RenderFailure), func(c *web.Ctx) { jet.AttachScope(c); c.Next() })
-	reg := mw.NewRegistry()
-	p := &platform.Platform{Router: r, API: mw.NewRouteGroupIn(reg, r.Group("/api")), Registry: reg}
+	p := &platform.Platform{Router: r, API: r.Group("/api")}
 	users := &userhttp.UserModule{Service: f.users, Deps: userhttp.UserDeps{Platform: p}}
 	if err := users.Setup(); err != nil {
 		t.Fatal(err)

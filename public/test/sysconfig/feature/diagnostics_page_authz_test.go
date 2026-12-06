@@ -64,7 +64,7 @@ func TestDiagnosticsPageAuthz(t *testing.T) {
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 			api := engine.Group("/api")
-			mw.NewRouteGroupIn(mw.NewRegistry(), api).GET("/captcha", captcha.HTTPServe)
+			api.GET("/captcha", captcha.HTTPServe)
 			adminAuthz := adminservice.NewService(db)
 			adminPages := engine.Group("/admin",
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
@@ -73,8 +73,7 @@ func TestDiagnosticsPageAuthz(t *testing.T) {
 			p := &platform.Platform{
 				Router:     engine,
 				BaseAPI:    api,
-				API:        mw.NewRouteGroup(api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware())),
-				Registry:   mw.NewRegistry(),
+				API:        engine.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware()),
 				AdminPages: adminPages,
 			}
 			adminhttp.SetupRoutes(p, adminAuthz, false)

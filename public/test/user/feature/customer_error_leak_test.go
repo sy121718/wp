@@ -18,10 +18,10 @@ import (
 	userdto "go_wp/internal/module/user/dto"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	userservice "go_wp/internal/module/user/service"
-	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/public/test/support"
 )
 

@@ -15,9 +15,9 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/web/reqparams"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/reqparams"
 )
 
 // panelOption 是主题字段候选表的内部条目（值 + 中文标签），只用于构造视图。

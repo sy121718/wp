@@ -44,7 +44,7 @@ func (m *MasterDataModule) Setup() {
 }
 
 // setupMasterDataRoutes 只建 Handle 并注册路由：服务由模块入口构造后传入。
-func setupMasterDataRoutes(api *mw.RouteGroup, adminPages *web.Router,
+func setupMasterDataRoutes(api *web.Router, adminPages *web.Router,
 	svc masterdatacontract.MasterDataService, project projectcontract.ProjectLister) {
 	if api == nil {
 		return

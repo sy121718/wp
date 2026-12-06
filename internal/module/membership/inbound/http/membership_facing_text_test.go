@@ -15,7 +15,6 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/jsonx"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -34,7 +33,7 @@ func (resolveMembershipStub) Resolve(_ context.Context, projectID string, userID
 
 func TestMembershipResolveReturnsScopedIdentityJSON(t *testing.T) {
 	r := web.New(nil)
-	setupMembershipRoutes(mw.NewRouteGroup(r.Group("/api")), nil, resolveMembershipStub{}, nil)
+	setupMembershipRoutes(r.Group("/api"), nil, resolveMembershipStub{}, nil)
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/membership/resolve?projectId=p-1&userId=42", nil))
 	var body struct {

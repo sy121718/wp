@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"go_wp/internal/middleware/builtin"
 	userservice "go_wp/internal/module/user/service"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"mime/multipart"
 	"net/http"
@@ -37,7 +36,7 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	}
 	router := web.New(nil)
 	users := userservice.NewService(f.db, f.mail, "go_wp")
-	p := &platform.Platform{DB: f.db, Router: router, API: mw.NewRouteGroup(router.Group("/api")), Registry: mw.NewRegistry()}
+	p := &platform.Platform{DB: f.db, Router: router, API: router.Group("/api")}
 	userMod := userhttp.NewUserModule(userhttp.UserDeps{
 		Platform: p,
 		Mail:     f.mail, SiteName: "go_wp",
@@ -45,8 +44,8 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	if err := userMod.Setup(); err != nil {
 		t.Fatal(err)
 	}
-	orderGroup := mw.NewRouteGroupIn(mw.NewRegistry(), router.Group("/api/site/orders",
-		userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware()))
+	orderGroup := p.BaseAPI.Group("/api/site/orders",
+		userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
 	orderGroup.Use(builtin.RequestRateLimitMiddleware(90, time.Minute), orderhttp.RequireVisitorOrderUser())
 	orderHandle := orderhttp.NewPublicHandle(f.orders)
 	orderGroup.GET("", orderHandle.VisitorList)

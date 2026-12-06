@@ -32,7 +32,7 @@ import (
 
 // setupOrderRoutes 挂订单后台 API，只由 Setup 调用：服务由应用启动层构造，
 // 全部端口都在构造函数里给齐。
-func setupOrderRoutes(api *mw.RouteGroup, svc ordercontract.OrderService) {
+func setupOrderRoutes(api *web.Router, svc ordercontract.OrderService) {
 	if api == nil || svc == nil {
 		return
 	}
@@ -141,7 +141,7 @@ func setupOrderPublicRoutes(router *web.Router, svc ordercontract.VisitorOrderPo
 	if router == nil || svc == nil {
 		return
 	}
-	publicAPI := mw.NewRouteGroup(router.Group("/api/site/orders", middleware...))
+	publicAPI := router.Group("/api/site/orders", middleware...)
 	h := &PublicHandle{svc: svc}
 	read := publicAPI.Group("", builtin.RequestRateLimitMiddleware(90, time.Minute), RequireVisitorOrderUser())
 	read.GET("", h.VisitorList)

@@ -14,7 +14,6 @@ import (
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
@@ -56,7 +55,7 @@ func newI18nWriteFixture(t *testing.T) *i18nWriteFixture {
 			}
 			fix.db = db
 			api := e.Group("/api")
-			mw.NewRouteGroupIn(mw.NewRegistry(), api).GET("/captcha", captcha.HTTPServe)
+			e.GET("/captcha", captcha.HTTPServe)
 
 			i18nAPI := api.Group("/i18n")
 			i18nAPI.Use(

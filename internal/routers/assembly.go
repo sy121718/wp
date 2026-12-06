@@ -9,7 +9,6 @@ import (
 
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/web/readyz"
 )
@@ -21,7 +20,7 @@ type assembly struct {
 	db             *gorm.DB
 	dbReady        bool
 	api            *web.Router
-	authorizedAPI  *mw.RouteGroup
+	authorizedAPI  *web.Router
 	bgCtx          context.Context
 	bgCancel       context.CancelFunc
 	backgroundStop func()

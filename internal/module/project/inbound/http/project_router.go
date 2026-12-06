@@ -15,7 +15,7 @@ import (
 )
 
 // setupProjectAPI 挂工程与主题端点；它只由 Setup 调用。
-func setupProjectAPI(g *mw.RouteGroup, svc *projectservice.Service) {
+func setupProjectAPI(g *web.Router, svc *projectservice.Service) {
 	if g == nil || svc == nil {
 		return
 	}
