@@ -61,7 +61,7 @@ const (
 )
 
 type Props struct {
-	Items []Item `json:"items,omitempty"`
+	Items []Item `json:"items,omitempty" ct:"kv,sec=content,label=动态列表项"`
 
 	Style Style `json:"style,omitempty" ct:"select,icon=图标,number=序号,dot=圆点,default=icon,sec=content,label=列表样式" l10n:"-"`
 

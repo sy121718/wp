@@ -773,6 +773,11 @@ export function fillInspectorSlots(ctx: ControlContext): void {
             } else if (ctl.kind === 'collectionfield') {
                 // 集合字段下拉：选项来自后端字段白名单（同一个控件函数，两条渲染路径共用）。
                 collectionFieldControl(ctx, label, path);
+            } else if (ctl.kind === 'kv') {
+                var kvWrap = document.createElement('div'); kvWrap.className = 'wb-field';
+                var kvLabel = document.createElement('label'); kvLabel.textContent = label;
+                kvWrap.appendChild(kvLabel);
+                ctx.panel.appendChild(kvWrap);
             } else if (ctl.kind === 'bindingfield') {
                 bindingFieldControl(ctx, label, path);
             } else if (ctl.kind === 'icon') {

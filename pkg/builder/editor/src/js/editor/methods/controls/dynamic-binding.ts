@@ -45,6 +45,10 @@ const CHOICES_BY_KIND: Record<string, DynFieldChoice[]> = {
         { value: 'product.images', label: '商品 · 图集 (product.images)' },
         { value: 'product.gallery', label: '商品 · 相册 (product.gallery)' },
     ],
+    kv: [
+        { value: 'product.attributes', label: '商品 · 参数键值对 (product.attributes)' },
+        { value: 'product.specs', label: '商品 · 规格表 (product.specs)' },
+    ],
 };
 
 // loopContextOf 返回最近祖先集合循环的上下文实体前缀（product / article）。

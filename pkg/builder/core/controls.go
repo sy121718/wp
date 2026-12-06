@@ -57,6 +57,7 @@ const (
 	ControlCSSDecls ControlKind = "cssdecls"
 
 	ControlEntityRef ControlKind = "entityref"
+	ControlKV        ControlKind = "kv"
 
 	ControlBindingField ControlKind = "bindingfield"
 
@@ -690,6 +691,8 @@ func inferDynamicKind(c Control) string {
 		return "image"
 	case ControlKind("mediaList"):
 		return "gallery"
+	case ControlKV:
+		return "kv"
 	case ControlURL:
 		return "url"
 	case ControlString, ControlText, ControlRichText:

@@ -588,6 +588,7 @@ func productFieldValues(p *productmodel.ProductEntity, variants []*productmodel.
 		"options":        optionsJSON(p, variants, attrs, loc),
 		"variants":       variantsJSON(variants),
 		"specs":          specsJSON(p, attrs, loc),
+		"attributes":     attributesKVJSON(p, attrs, loc),
 		"related":        relatedJSON(p, loc),
 		"relatedIds":     strings.TrimSpace(string(p.RelatedIDs)),
 		"categoryIds":    strings.TrimSpace(string(p.CategoryIDs)),
@@ -888,6 +889,49 @@ func specsJSON(p *productmodel.ProductEntity, attrs []*productmodel.ProductAttri
 			Key:    a.Key,
 			Name:   loc.name(productcontract.EntityTypeAttribute, id, "name", a.Name),
 			Values: vals,
+		})
+	}
+	b, err := json.Marshal(rows)
+	if err != nil {
+		return "[]"
+	}
+	return string(b)
+}
+
+func attributesKVJSON(p *productmodel.ProductEntity, attrs []*productmodel.ProductAttributeEntity, loc *relatedTexts) string {
+	type kvRow struct {
+		Label string `json:"label"`
+		Value string `json:"value"`
+	}
+	if p == nil || len(attrs) == 0 {
+		return "[]"
+	}
+	byID := make(map[string]*productmodel.ProductAttributeEntity, len(attrs))
+	for _, a := range attrs {
+		byID[a.ID] = a
+	}
+	rows := []kvRow{}
+	for _, id := range decodeStrings(p.AttributeIDs) {
+		a, ok := byID[id]
+		if !ok || a.IsVariation {
+			continue
+		}
+		vals := make([]string, 0, 4)
+		for _, v := range normalizeValuesFromRaw(a.Values) {
+			if !v.Enabled {
+				continue
+			}
+			label := strings.TrimSpace(loc.label(id, v.Key, v.Label))
+			if label != "" {
+				vals = append(vals, label)
+			}
+		}
+		if len(vals) == 0 {
+			continue
+		}
+		rows = append(rows, kvRow{
+			Label: loc.name(productcontract.EntityTypeAttribute, id, "name", a.Name),
+			Value: strings.Join(vals, " / "),
 		})
 	}
 	b, err := json.Marshal(rows)

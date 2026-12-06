@@ -41,4 +41,6 @@ func TestControlSchemaInfersDynamicKinds(t *testing.T) {
 	assertDyn("core.button", "text", "text")
 	assertDyn("core.button", "value", "url")
 	assertDyn("core.image", "src", "image")
+	assertDyn("core.table", "rows", "kv")
+	assertDyn("core.list", "items", "kv")
 }

@@ -28,7 +28,7 @@ var fieldWhitelist = map[string][]string{
 		"price", "comparePrice", "priceRange", "minPrice", "maxPrice",
 
 		"rating", "ratingCount",
-		"options", "variants", "specs",
+		"options", "variants", "specs", "attributes",
 		"related", "brandName", "brandLogo", "categoryName",
 
 		"tags", "id", "extraBlockId", "categoryIds", "brandId", "tagIds",

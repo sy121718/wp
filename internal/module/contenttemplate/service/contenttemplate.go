@@ -31,11 +31,19 @@ func (s *Service) Create(ctx context.Context, req *contenttemplatedto.CreateReq)
 	if err != nil {
 		return nil, err
 	}
-	if !json.Valid(req.DraftDocument) {
+	draftDoc := req.DraftDocument
+	if req.FromFields && s.registry != nil {
+		if fields := builder.InferSkeletonFields(req.EntityType, s.registry.FieldWhitelist(req.EntityType)); len(fields) > 0 {
+			if _, generated, gerr := builder.GenerateSkeleton(req.EntityType, fields); gerr == nil {
+				draftDoc = generated
+			}
+		}
+	}
+	if !json.Valid(draftDoc) {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrDataInvalid)
 	}
 
-	merged, err := pipeline.MergeActiveThemeIntoDocument(ctx, s.project, projectID, req.DraftDocument)
+	merged, err := pipeline.MergeActiveThemeIntoDocument(ctx, s.project, projectID, draftDoc)
 	if err != nil {
 		return nil, err
 	}

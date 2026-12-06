@@ -89,6 +89,17 @@ func applyNodeBindingsWithFrozen(node *core.Node, ctx *core.RenderContext) (*cor
 			}
 		}
 
+		if isKVTableOrListBinding(node.Type, propKey) {
+			kvChanged, kvFrozen := applyKVBinding(&copied, propsMap, propKey, b, val)
+			if kvChanged {
+				changed = true
+			}
+			if kvFrozen {
+				frozenKeys = append(frozenKeys, propKey)
+			}
+			continue
+		}
+
 		if strings.TrimSpace(val) == "" {
 			if b.HideWhenEmpty {
 				// 空值 + 隐藏：渲染期靠绑定再判一次，所以固化不剥离这条绑定，
@@ -150,6 +161,125 @@ func setBoundPropValue(props map[string]any, nodeType, path, value string) {
 		return
 	}
 	cur[leaf] = value
+}
+
+type kvPair struct {
+	Label string
+	Value string
+}
+
+func isKVTableOrListBinding(nodeType, propKey string) bool {
+	return (nodeType == "core.table" && propKey == "rows") || (nodeType == "core.list" && propKey == "items")
+}
+
+// applyKVBinding 把实体输出的 kv[] JSON（同时兼容 [{"label","value"}] 与 [{"name","values"}]）
+// 映射为 core.table 的 [][]string rows 或 core.list 的 items；空数组时遵循 HideWhenEmpty。
+func applyKVBinding(copied *core.Node, propsMap map[string]any, propKey string, b core.PropBinding, raw string) (changed, frozen bool) {
+	pairs, ok := parseKVRows(raw)
+	if !ok || len(pairs) == 0 {
+		if b.HideWhenEmpty {
+			copied.Hidden = true
+		}
+		return false, false
+	}
+	if propKey == "rows" {
+		rows := make([][]string, len(pairs))
+		for i, p := range pairs {
+			rows[i] = []string{p.Label, p.Value}
+		}
+		propsMap["rows"] = rows
+		if !hasNonEmptyStringSlice(propsMap["headers"]) {
+			propsMap["headers"] = []string{"属性", "值"}
+		}
+		return true, true
+	}
+	defaultIcon := firstListItemIcon(propsMap["items"])
+	items := make([]map[string]any, len(pairs))
+	for i, p := range pairs {
+		text := p.Label
+		if p.Value != "" {
+			if text != "" {
+				text += "：" + p.Value
+			} else {
+				text = p.Value
+			}
+		}
+		item := map[string]any{
+			"id":   fmt.Sprintf("kv-%d", i+1),
+			"text": text,
+		}
+		if defaultIcon != "" {
+			item["icon"] = defaultIcon
+		}
+		items[i] = item
+	}
+	propsMap["items"] = items
+	return true, true
+}
+
+func parseKVRows(raw string) ([]kvPair, bool) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil, false
+	}
+	var items []struct {
+		Label  string   `json:"label"`
+		Value  string   `json:"value"`
+		Name   string   `json:"name"`
+		Values []string `json:"values"`
+	}
+	if err := json.Unmarshal([]byte(trimmed), &items); err != nil {
+		return nil, false
+	}
+	out := make([]kvPair, 0, len(items))
+	for _, it := range items {
+		label := strings.TrimSpace(it.Label)
+		val := strings.TrimSpace(it.Value)
+		if label == "" && it.Name != "" {
+			label = strings.TrimSpace(it.Name)
+		}
+		if val == "" && len(it.Values) > 0 {
+			parts := make([]string, 0, len(it.Values))
+			for _, v := range it.Values {
+				if s := strings.TrimSpace(v); s != "" {
+					parts = append(parts, s)
+				}
+			}
+			val = strings.Join(parts, " / ")
+		}
+		if label == "" && val == "" {
+			continue
+		}
+		out = append(out, kvPair{Label: label, Value: val})
+	}
+	return out, true
+}
+
+func hasNonEmptyStringSlice(v any) bool {
+	switch s := v.(type) {
+	case []string:
+		return len(s) > 0
+	case []any:
+		return len(s) > 0
+	default:
+		return false
+	}
+}
+
+func firstListItemIcon(v any) string {
+	arr, ok := v.([]any)
+	if !ok || len(arr) == 0 {
+		return "check"
+	}
+	first, ok := arr[0].(map[string]any)
+	if !ok {
+		return "check"
+	}
+	icon, _ := first["icon"].(string)
+	if strings.TrimSpace(icon) == "" {
+		return "check"
+	}
+	return icon
 }
 
 // inItemScope 判断当前渲染上下文是否处在集合项内（ItemScope 由集合循环注入）。

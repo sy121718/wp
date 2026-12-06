@@ -219,6 +219,14 @@
       "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
     },
     {
+      "key": "tplFromFields",
+      "value": "Auto-generate bound layout skeleton from entity fields",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    },
+    {
       "key": "tplMailTab",
       "value": "Mail Templates ↗",
       "scope": "admin_ui",

@@ -219,6 +219,14 @@
       "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
     },
     {
+      "key": "tplFromFields",
+      "value": "按实体字段白名单自动生成双栏绑定骨架",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    },
+    {
       "key": "tplMailTab",
       "value": "邮件模板 ↗",
       "scope": "admin_ui",

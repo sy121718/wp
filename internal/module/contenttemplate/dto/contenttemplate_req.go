@@ -11,6 +11,7 @@ type CreateReq struct {
 
 	Conditions json.RawMessage `json:"conditions,omitempty" form:"conditions"`
 	Priority   int             `json:"priority,omitempty" form:"priority"`
+	FromFields bool            `json:"fromFields,omitempty" form:"fromFields"`
 
 	ProjectID string `json:"projectId" form:"projectId"`
 }
@@ -64,6 +65,7 @@ type TemplateCreateFormReq struct {
 	Name         string `form:"name" binding:"required"`
 	EntityType   string `form:"entityType" binding:"required"`
 	TemplateRole string `form:"templateRole"`
+	FromFields   bool   `form:"fromFields"`
 }
 
 type GetReq struct {

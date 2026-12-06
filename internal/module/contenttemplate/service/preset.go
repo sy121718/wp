@@ -30,6 +30,7 @@ func PresetRequestOf(form *contenttemplatedto.TemplateCreateFormReq) (*contentte
 	return &contenttemplatedto.CreateReq{
 		EntityType: entityType, Name: name, TemplateRole: role,
 		ProjectID:     strings.TrimSpace(form.ProjectID),
+		FromFields:    form.FromFields,
 		DraftDocument: json.RawMessage(defaultTemplateDocument(entityType, role)),
 	}, nil
 }

@@ -650,6 +650,10 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		// 面板由浏览器侧的 controls/workflow.ts 渲染（与 media / icon 同一套 slot 机制）。
 		f.UI = "workflow"
 		f.Slot = "workflow"
+	case "kv":
+		// 键值数组绑定槽（table.rows / list.items）：由 attachDynamicBindings 挂载 ⚡ 绑定入口，不渲染文本输入框。
+		f.UI = "kv"
+		f.Slot = "kv"
 	case "articlepicker":
 		// 文章选择器要现搜现挑再调顺序：服务端只留挂载点，面板由
 		// 浏览器侧的 controls/articlepicker.ts 渲染（同样走 slot 机制）。

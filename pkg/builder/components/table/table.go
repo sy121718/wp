@@ -51,7 +51,7 @@ type Props struct {
 
 	Headers []string `json:"headers,omitempty" l10n:"plain"`
 
-	Rows [][]string `json:"rows,omitempty" l10n:"plain"`
+	Rows [][]string `json:"rows,omitempty" ct:"kv,sec=content,label=动态表格行" l10n:"plain"`
 
 	Striped bool `json:"striped,omitempty" ct:"bool,sec=content,label=斑马纹"`
 

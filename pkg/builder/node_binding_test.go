@@ -298,3 +298,72 @@ func TestNodeBindingsVariantSkipsCollectionItems(t *testing.T) {
 		t.Fatalf("集合项绑定仍应解析出自身实体的值:\n%s", cp.HTML)
 	}
 }
+
+func TestNodeBindingsTableAndListKV(t *testing.T) {
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := core.NewEntitySourceRegistry()
+	if err := reg.Register(&stubDynSource{
+		typ:    "product",
+		fields: []string{"attributes", "specs", "emptyAttrs"},
+		items: map[string]map[string]string{
+			"p1": {
+				"product.attributes": `[{"label":"材质","value":"铝合金"},{"label":"重量","value":"180g"}]`,
+				"product.specs":      `[{"key":"color","name":"颜色","values":["黑","银"]}]`,
+				"product.emptyAttrs": `[]`,
+			},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	page := &Page{
+		Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}},
+		Root: []*core.Node{
+			{
+				ID:    "tbl-kv",
+				Type:  "core.table",
+				Props: json.RawMessage(`{"headers":["项目","参数"],"rows":[["占位","0"]]}`),
+				Bindings: map[string]core.PropBinding{
+					"rows": {Field: "product.attributes", EntityType: "product", EntityID: "p1"},
+				},
+			},
+			{
+				ID:    "list-kv",
+				Type:  "core.list",
+				Props: json.RawMessage(`{"style":"icon","items":[{"icon":"check","text":"占位"}]}`),
+				Bindings: map[string]core.PropBinding{
+					"items": {Field: "product.specs", EntityType: "product", EntityID: "p1"},
+				},
+			},
+			{
+				ID:    "tbl-empty-hidden",
+				Type:  "core.table",
+				Props: json.RawMessage(`{"headers":["项目","参数"],"rows":[["占位","0"]]}`),
+				Bindings: map[string]core.PropBinding{
+					"rows": {Field: "product.emptyAttrs", EntityType: "product", EntityID: "p1", HideWhenEmpty: true},
+				},
+			},
+		},
+	}
+
+	cp, err := Compile(page, WithComponentSet(set), WithEntitySourceRegistry(reg))
+	if err != nil {
+		t.Fatalf("Compile 失败: %v", err)
+	}
+	for _, want := range []string{"材质", "铝合金", "重量", "180g", "颜色：黑 / 银"} {
+		if !strings.Contains(cp.HTML, want) {
+			t.Fatalf("编译产物缺少 kv[] 绑定值 %q:\n%s", want, cp.HTML)
+		}
+	}
+	tblStart := strings.Index(cp.HTML, "sky-c-tbl-kv")
+	tblEnd := strings.Index(cp.HTML, "sky-c-tbl-empty-hidden")
+	if tblStart < 0 || tblEnd < tblStart || strings.Contains(cp.HTML[tblStart:tblEnd], "占位") {
+		t.Fatalf("tbl-kv 与 list-kv 占位静态行/项应已被 kv[] 替换，实际 HTML:\n%s", cp.HTML)
+	}
+	if !strings.Contains(cp.CSS, ".sky-c-tbl-empty-hidden") || !strings.Contains(cp.CSS, "display: none !important") {
+		t.Fatalf("空 kv[] 且 HideWhenEmpty 时应输出隐藏 CSS，实际 CSS:\n%s", cp.CSS)
+	}
+}
