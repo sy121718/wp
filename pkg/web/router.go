@@ -38,6 +38,9 @@ type RouteInfo struct {
 	// 必须给名字而不是函数值：注册期处理器已被包成适配闭包，
 	// 事后取只能拿到 web.H.func1，静态对账工具就无法回映射到源码处理器。
 	Handler string
+
+	// Name 是链式 .Name(...) 声明的路由名；空表示未命名。
+	Name string
 }
 
 // route 是编译后的路由条目：段级模式，`{name}` 捕获单段。
@@ -51,6 +54,8 @@ type route struct {
 	// handler 字段可能是包装闭包（web.H 适配器），闭包名不指向源码方法，
 	// 静态对账工具（cmd/write-contracts）要靠这个名字回映射到真实处理器。
 	handlerName string
+	// name 是链式 .Name(...) 声明的全局唯一路由名，供 URL 反查。
+	name string
 	// declared 表示协议来自路由级显式声明（view.HTMLPage/HTMLFragment），
 	// 而不是 GET 的缺省值。
 	declared bool
@@ -79,12 +84,19 @@ type Router struct {
 	renderer     Renderer
 	trustProxies bool
 	fallback     *fallbacks
+	// names 是命名路由索引，与 routes 一样共享：子组命名的路由父组同样能反查。
+	names *routeNames
 }
 
 // New 创建路由器；renderer 可为 nil（此时 HTML 协议的错误输出退化为最小片段）。
 func New(renderer Renderer) *Router {
 	table := make([]*route, 0, 32)
-	return &Router{routes: &table, renderer: renderer, fallback: &fallbacks{}}
+	return &Router{
+		routes:   &table,
+		renderer: renderer,
+		fallback: &fallbacks{},
+		names:    &routeNames{index: make(map[string]*route, 32)},
+	}
 }
 
 // Use 追加全局中间件，必须在注册路由之前调用。
@@ -106,6 +118,7 @@ func (r *Router) Group(prefix string, mw ...Middleware) *Router {
 		prefix:     r.prefix + normalizePrefix(prefix),
 		renderer:   r.renderer,
 		fallback:   r.fallback, // 兜底与路由表同源：子组声明即全表生效
+		names:      r.names,    // 命名索引同源：子组命名的路由父组也能反查
 	}
 }
 
@@ -125,39 +138,42 @@ func normalizePrefix(prefix string) string {
 // 中间件在前、处理器在最后，处理器可以是 web.Handler 也可以是 func(*web.Ctx)。
 // 形参用 any 是为了让迁移期的调用点不必逐条改写；解析在注册期完成，
 // 顺序或类型不对会立刻 panic（装配缺陷当场暴露，不留到运行期）。
-func (r *Router) GET(path string, args ...any) {
-	r.handleMixed(http.MethodGet, path, ProtocolHTMLPage, args...)
+//
+// 返回句柄是为了链式命名：`router.GET("/products/{id}", h).Name("admin.product.show")`；
+// 不命名时忽略返回值即可，存量注册点不需要改写。
+func (r *Router) GET(path string, args ...any) *RouteHandle {
+	return r.handleMixed(http.MethodGet, path, ProtocolHTMLPage, args...)
 }
-func (r *Router) POST(path string, args ...any) {
-	r.handleMixed(http.MethodPost, path, ProtocolHTMLPage, args...)
+func (r *Router) POST(path string, args ...any) *RouteHandle {
+	return r.handleMixed(http.MethodPost, path, ProtocolHTMLPage, args...)
 }
-func (r *Router) PUT(path string, args ...any) {
-	r.handleMixed(http.MethodPut, path, ProtocolHTMLPage, args...)
+func (r *Router) PUT(path string, args ...any) *RouteHandle {
+	return r.handleMixed(http.MethodPut, path, ProtocolHTMLPage, args...)
 }
-func (r *Router) PATCH(path string, args ...any) {
-	r.handleMixed(http.MethodPatch, path, ProtocolHTMLPage, args...)
+func (r *Router) PATCH(path string, args ...any) *RouteHandle {
+	return r.handleMixed(http.MethodPatch, path, ProtocolHTMLPage, args...)
 }
-func (r *Router) DELETE(path string, args ...any) {
-	r.handleMixed(http.MethodDelete, path, ProtocolHTMLPage, args...)
+func (r *Router) DELETE(path string, args ...any) *RouteHandle {
+	return r.handleMixed(http.MethodDelete, path, ProtocolHTMLPage, args...)
 }
-func (r *Router) HEAD(path string, args ...any) {
-	r.handleMixed(http.MethodHead, path, ProtocolHTMLPage, args...)
+func (r *Router) HEAD(path string, args ...any) *RouteHandle {
+	return r.handleMixed(http.MethodHead, path, ProtocolHTMLPage, args...)
 }
 
 // Handle 注册一条路由；协议缺省为 ProtocolHTMLPage。
-func (r *Router) Handle(method, path string, args ...any) {
-	r.handleMixed(method, path, ProtocolHTMLPage, args...)
+func (r *Router) Handle(method, path string, args ...any) *RouteHandle {
+	return r.handleMixed(method, path, ProtocolHTMLPage, args...)
 }
 
 // HandleWithProtocol 显式声明响应协议。
-func (r *Router) HandleWithProtocol(method, path string, p Protocol, args ...any) {
-	r.handleMixed(method, path, p, args...)
+func (r *Router) HandleWithProtocol(method, path string, p Protocol, args ...any) *RouteHandle {
+	return r.handleMixed(method, path, p, args...)
 }
 
 // handleMixed 解析「中间件… + 处理器」并注册。
-func (r *Router) handleMixed(method, path string, p Protocol, args ...any) {
+func (r *Router) handleMixed(method, path string, p Protocol, args ...any) *RouteHandle {
 	mws, h, name := splitHandlers(path, args)
-	r.register(method, path, p, mws, h, name)
+	return &RouteHandle{router: r, route: r.register(method, path, p, mws, h, name)}
 }
 
 // Chain 把「中间件切片 + 处理器」拼成注册参数，供调用点展开成变参。
@@ -221,7 +237,8 @@ func splitHandlers(path string, args []any) ([]Middleware, Handler, string) {
 }
 
 // register 是唯一的注册出口。name 是注册时刻的原始处理器函数名，为空时回退到包装闭包名。
-func (r *Router) register(method, path string, p Protocol, mws []Middleware, h Handler, name string) {
+// 返回注册出来的条目，供链式 .Name(...) 就地命名。
+func (r *Router) register(method, path string, p Protocol, mws []Middleware, h Handler, name string) *route {
 	// 空子路径落回组自身（`group.POST("")` 注册的是组的完整路径，与 gin 一致，
 	// 不产生尾斜杠）；根上注册空路径才是 "/"。
 	full := r.prefix
@@ -246,7 +263,7 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 	if name == "" {
 		name = handlerName(h)
 	}
-	*r.routes = append(*r.routes, &route{
+	rt := &route{
 		method:      method,
 		pattern:     full,
 		segments:    splitSegments(full),
@@ -255,7 +272,9 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 		protocol:    p,
 		declared:    declaredProto,
 		middleware:  chain,
-	})
+	}
+	*r.routes = append(*r.routes, rt)
+	return rt
 }
 
 func ensureLeadingSlash(path string) string {
@@ -351,7 +370,7 @@ func (r *Router) Routes() []RouteInfo {
 		if name == "" {
 			name = handlerName(rt.handler)
 		}
-		out = append(out, RouteInfo{Method: rt.method, Path: rt.pattern, Protocol: rt.protocol, Handler: name})
+		out = append(out, RouteInfo{Method: rt.method, Path: rt.pattern, Protocol: rt.protocol, Handler: name, Name: rt.name})
 	}
 	return out
 }
