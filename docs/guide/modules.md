@@ -112,16 +112,16 @@ func setupInventoryRoutes(api *mw.RouteGroup, svc inventorycontract.InventorySer
 }
 
 func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryService, project projectcontract.ProjectLister) {
-	pages.GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), h.InventoryReasonsPage).
+	pages.Page().GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), h.InventoryReasonsPage).
 		Name("admin.inventory.reasons")
-	pages.POST("/inventory/reason/create",
+	pages.Fragment().POST("/inventory/reason/create",
 		builtin.CasbinMiddlewareForPath("/api/inventory/reason/create"),
-		pageview.HTMLFragment, h.InventoryReasonCreate).Name("admin.inventory.reasonCreate")
+		h.InventoryReasonCreate).Name("admin.inventory.reasonCreate")
 }
 ```
 
 - 后台页面：`mw.PageAuthz(obj)` / `mw.PageAuthzAs(obj, act)`；API：`mw.CasbinMiddlewareForPath(obj)`。
-- HTML 写端点显式给 `pageview.HTMLFragment` 协议；JSON 数据端点用 `response` 出口。
+- 协议由路由链式声明：`.Page()`（整页 HTML）/`.Fragment()`（局部 HTML）/`.JSON()`（数据消费者）/`.Stream()`；Handler 统一 `func(c *web.Ctx) (web.Result, error)`。
 - **代码里不写权限码**：新入口在 `public/schema/tables/sys_permission.sql` 与 `sys_casbin_rule.sql` 各补一行。
 - 门禁：`bash scripts/check-permission-gaps.sh`（需要本地库）。
 
@@ -239,7 +239,7 @@ Redis 侧的两个补强原语：
 2. `internal/routers` 显式 `New`/`Link`/`Setup` 接线（不反射、不全局单例）。
 3. `public/schema/tables/<mod>.sql` 建表；`public/schema/tables/sys_i18n/<mod>.sql` 词条分片。
 4. 权限：`sys_permission.sql` + `sys_casbin_rule.sql` 各补入口行；必要时补 `sys_menus.sql`。
-5. 后台页面按 [docs/ui-components.md](../ui-components.md) 写；写端点用 `pkg/view.OnScene`。
+5. 后台页面按 [docs/ui-components.md](../ui-components.md) 写；写端点用 `binding.Form/JSON` + `(web.Result, error)` 出口。
 6. 验收：
 
 ```bash

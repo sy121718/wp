@@ -18,7 +18,7 @@
 |---|---|
 | [modules.md](modules.md) | 模块目录、单一 `Deps`、`New`/`Link`/`Setup`/`Tasks`、contract = dto 别名、组合根接线、5k–20k 黄金粒度 |
 | [database.md](database.md) | `public/schema` 分段、模块词条分片、model 无列型 tag、`rls` 与泛型事务、`pagination.Result[T]` |
-| [http-and-writes.md](http-and-writes.md) | `pkg/binding` 三入口、`pkg/view.OnScene` 泛型写骨架、成功/失败出口、`cmd/write-contracts` |
+| [http-and-writes.md](http-and-writes.md) | `pkg/binding` 三对绑定入口、控制器 `(web.Result, error)` 出口、成功/失败与协议声明、`cmd/write-contracts` |
 | [auth-and-site-face.md](auth-and-site-face.md) | 后台 Casbin 数据库策略、`/api/site/**` 访客面、`guard.json` 访问守卫 |
 | [builder-and-publishing.md](builder-and-publishing.md) | `core.AtomSpec[P]`、`make-component`、`assetbuild`、动态字段、静态发布管线 |
 | [testing-and-gates.md](testing-and-gates.md) | 单测/feature 分层、常用验收命令、高频门禁报错定位 |
@@ -63,7 +63,8 @@ bash scripts/check-i18n-keys-seeded.sh
 ```text
 internal/module/<mod>/   模块（contract/dto/enums/model/service/inbound[/outbound]）
 internal/routers/        组合根：显式 New/Link/Setup、路由与 MCP 注册
-pkg/view/                视图出口与泛型写骨架（Render*/Success/Fail*/OnScene）
+pkg/web/                 请求底座与 Result 出口（Ctx.View/Fragment/Block、OK/Success/Err）
+pkg/view/                视图装配（InstallOnRouter）与 Jet 失败出口
 pkg/view/ui/             公共后台模板、控件与资产（唯一 UI 实现）
 pkg/builder/             可视化组件与构建期编译
 pkg/publish/             发布存储、产物、访问守卫元数据

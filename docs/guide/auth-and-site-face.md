@@ -104,9 +104,9 @@ go test ./public/test/architecture -run 'TestPublication|TestRouter'
 
 ```go
 // 页面：GET 默认；复用写操作权限时显式给方法
-pages.POST("/inventory/reason/create",
+pages.Fragment().POST("/inventory/reason/create",
 	builtin.CasbinMiddlewareForPath("/api/inventory/reason/create"),
-	pageview.HTMLFragment, h.InventoryReasonCreate)
+	h.InventoryReasonCreate)
 ```
 
 ## 常见失败与修法

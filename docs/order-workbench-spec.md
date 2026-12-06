@@ -170,7 +170,7 @@
 ## 四、架构与门禁硬要求
 
 1. 所有新增/修改 Handler 严格满足 **≤ 6 语句、方法 ≤ 60 行**，结构体一律进 `dto/`，**零 `gin.H`**（通过 `check-page-view-dto.sh` 及全部 `public/test/architecture`）。
-2. 所有新建/修改写表单必带 `{{csrfField(.["csrf_token"])}}`，走 `pkg/view.OnScene` + `write-base.js`；批量完结与订单设置保存等写契约同步更新 `write-contracts.json`。
+2. 所有新建/修改写表单必带 `{{csrfField(.["csrf_token"])}}`，走 `pkg/binding` + `write-base.js`；批量完结与订单设置保存等写契约同步更新 `write-contracts.json`。
 3. 新增 UI 词条一律 **1–15 位扁平 ASCII 字母数字**，中英成对写入 [order.sql](../public/schema/tables/sys_i18n/order.sql) 并更新序列水位。
 4. 同步补全 [manifest.go](../internal/module/order/inbound/http/manifest.go) 表清单。
 5. 保持三域解耦：订单不直查库存表，仓库交互一律经 `inventory/contract`。

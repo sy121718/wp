@@ -276,7 +276,7 @@ type Gateway interface {
    - 本模块局部复用组件与 HTMX 片段放 `components/`。
 3. **门禁红线**：
    - 所有新增/修改 Handler **≤ 6 语句、方法 ≤ 60 行**，结构体全放 `dto/`，**零 `gin.H`**；
-   - 所有写表单带 `{{csrfField(.["csrf_token"])}}`，走 `pkg/view.OnScene` + `write-base.js`，同步生成 `write-contracts.json`；
+   - 所有写表单带 `{{csrfField(.["csrf_token"])}}`，走 `pkg/binding` + `write-base.js`，同步生成 `write-contracts.json`；
    - 新增 UI 词条一律 **1–15 位扁平 ASCII 字母数字**，成对写入 `public/schema/tables/sys_i18n/payment.sql`；
    - 补全 `internal/module/payment/inbound/http/manifest.go` 与 `payment/contract` 零循环/零泛型约束。
 
