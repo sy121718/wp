@@ -283,6 +283,7 @@ func fakeDoctorDeps(dialErr error, dialOK bool) doctorDeps {
 		schemaHash: func() string { return "0123456789abcdef" },
 		langHash:   func() string { return "fedcba9876543210" },
 		goVersion:  func() string { return "go1.27.4" },
+		getenv:     func(string) string { return "" },
 	}
 }
 
@@ -372,4 +373,68 @@ func TestDeclaredGoVersion(t *testing.T) {
 	if got := declaredGoVersion("module x\n"); got != "" {
 		t.Fatalf("无 go 指令应返回空：%q", got)
 	}
+}
+
+func TestDoctorMemoryAndDBPoolChecks(t *testing.T) {
+	t.Run("缺配 GOMEMLIMIT 与生命周期时告警不失败", func(t *testing.T) {
+		root, path := writeDoctorConfig(t, "server:\n  port: 8080\n")
+		deps := fakeDoctorDeps(errors.New("dial failed"), true)
+		deps.dial = func(_, addr string, _ time.Duration) (net.Conn, error) {
+			if strings.HasSuffix(addr, ":5432") {
+				c, s := net.Pipe()
+				_ = s.Close()
+				return c, nil
+			}
+			return nil, errors.New("free port")
+		}
+		report := deps.run(root, path)
+		if report.exitCode() != 0 {
+			t.Fatalf("缺配 GOMEMLIMIT/dbpool 仅应 warn 不应失败：%d (%+v)", report.exitCode(), report.results)
+		}
+		byName := map[string]checkResult{}
+		for _, r := range report.results {
+			byName[r.Name] = r
+		}
+		if byName["memory"].Status != statusWarn || !strings.Contains(byName["memory"].Detail, "GOMEMLIMIT") {
+			t.Fatalf("期望 memory 给出 warn 建议：%+v", byName["memory"])
+		}
+		if byName["dbpool"].Status != statusWarn || !strings.Contains(byName["dbpool"].Detail, "ConnMaxLifetime") {
+			t.Fatalf("期望 dbpool 给出 warn 建议：%+v", byName["dbpool"])
+		}
+	})
+
+	t.Run("配齐 GOMEMLIMIT 与连接池生命周期时通过", func(t *testing.T) {
+		root, path := writeDoctorConfig(t, `
+server:
+  port: 8080
+database:
+  host: 127.0.0.1
+  port: 5432
+  max_open_conns: 60
+  max_idle_conns: 12
+  conn_max_lifetime: 30m
+  conn_max_idle_time: 5m
+`)
+		deps := fakeDoctorDeps(nil, true)
+		deps.getenv = func(k string) string {
+			if k == "GOMEMLIMIT" {
+				return "512MiB"
+			}
+			if k == "GOGC" {
+				return "100"
+			}
+			return ""
+		}
+		report := deps.run(root, path)
+		byName := map[string]checkResult{}
+		for _, r := range report.results {
+			byName[r.Name] = r
+		}
+		if byName["memory"].Status != statusOK {
+			t.Fatalf("已配置 GOMEMLIMIT 应为 ok：%+v", byName["memory"])
+		}
+		if byName["dbpool"].Status != statusOK || !strings.Contains(byName["dbpool"].Detail, "MaxOpenConns=60") {
+			t.Fatalf("已配齐 dbpool 应为 ok：%+v", byName["dbpool"])
+		}
+	})
 }

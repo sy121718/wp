@@ -20,6 +20,9 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
+	"runtime/debug"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -50,6 +53,7 @@ func run(configPath string, migrateOnly bool) error {
 	if err != nil {
 		return err
 	}
+	logRuntimeHealthSummary()
 
 	if migrateOnly {
 		// migrate-only 也要走统一收尾：失败不能绕过显式关闭。
@@ -258,6 +262,75 @@ func runPartitionMaintenance() error {
 		logger.Scene("init").With("count", len(created)).Info("已补齐未来分区（-migrate-only）")
 	}
 	return nil
+}
+
+func logRuntimeHealthSummary() {
+	gomaxprocs := runtime.GOMAXPROCS(0)
+	gogc := strings.TrimSpace(os.Getenv("GOGC"))
+	if gogc == "" {
+		gogc = "100(default)"
+	}
+	const unlimited = int64(^uint64(0) >> 1)
+	curLimit := debug.SetMemoryLimit(-1)
+	memLimitEnv := strings.TrimSpace(os.Getenv("GOMEMLIMIT"))
+	memLimit := memLimitEnv
+	if memLimit == "" {
+		if curLimit > 0 && curLimit < unlimited {
+			memLimit = fmt.Sprintf("%dB", curLimit)
+		} else {
+			memLimit = "unset"
+		}
+	}
+
+	maxOpen, maxIdle := 100, 10
+	life, idle := "1h(default)", "10m(default)"
+	lifeExplicit, idleExplicit := "", ""
+	if db, err := database.GetDB(); err == nil && db != nil {
+		if sqlDB, serr := db.DB(); serr == nil {
+			maxOpen = sqlDB.Stats().MaxOpenConnections
+		}
+	}
+	if v, verr := config.GetViper(); verr == nil && v != nil {
+		if n := v.GetInt("database.max_idle_conns"); n > 0 {
+			maxIdle = n
+		}
+		if s := strings.TrimSpace(v.GetString("database.conn_max_lifetime")); s != "" {
+			life = s
+			lifeExplicit = s
+		}
+		if s := strings.TrimSpace(v.GetString("database.conn_max_idle_time")); s != "" {
+			idle = s
+			idleExplicit = s
+		}
+	}
+
+	logger.Scene("init").
+		With("gomaxprocs", gomaxprocs).
+		With("gogc", gogc).
+		With("gomemlimit", memLimit).
+		With("pg_max_open", maxOpen).
+		With("pg_max_idle", maxIdle).
+		With("pg_conn_max_lifetime", life).
+		With("pg_conn_max_idle_time", idle).
+		Info("运行时与连接池基线摘要")
+
+	if memLimit == "unset" {
+		logger.Scene("init").Warn("未配置 GOMEMLIMIT：容器生产环境建议显式配置（如 512MiB）以防峰值 OOM")
+	}
+	if isPoolLifetimeZeroOrUnset(lifeExplicit) || isPoolLifetimeZeroOrUnset(idleExplicit) {
+		logger.Scene("init").Warn("database.conn_max_lifetime / conn_max_idle_time 未显式配置或为 0（当前沿用底座默认/不回收），生产建议按需显式配置非 0 时长")
+	}
+}
+
+func isPoolLifetimeZeroOrUnset(raw string) bool {
+	if raw == "" {
+		return true
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil {
+		return raw == "0"
+	}
+	return d <= 0
 }
 
 func loadAndPrepareRuntime(configPath string) (config.ServerConfig, error) {

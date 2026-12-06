@@ -6,7 +6,10 @@ package routers
 import (
 	"context"
 	"net/http"
+	"net/url"
+	"strings"
 
+	"go_wp/config"
 	"go_wp/internal/middleware/builtin"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
@@ -54,6 +57,9 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 	})
 	// 统一成功出口：默认“操作成功”，自定义消息只消费明确消息事实。
 	router.Use(view.UseSuccess(view.NewSuccessWriter()))
+	// Fetch Metadata 无状态跨站防线（Go 1.25+ 原生 net/http.CrossOriginProtection），
+	// 挂载在路由协议绑定之后、Token CSRF 之前，对外部机器回调端点明确豁免。
+	router.Use(buildCrossOriginProtectionMiddleware())
 
 	// 唯一公共 UI 资产源：pkg 公共资产 + 应用专用资产，两层按逻辑键合成。
 	staticFS, err := templates.EmbeddedStaticFS()
@@ -141,4 +147,47 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 	}
 
 	return true
+}
+
+var crossOriginBypassPatterns = []string{
+	"/api/site/payments/webhook/",
+	"/api/site/payments/external/report",
+	"/webhooks/mail/",
+	"/_t/u/",
+	"/analytics/collect",
+	"/mcp",
+}
+
+func buildCrossOriginProtectionMiddleware() web.Middleware {
+	mid, err := mw.CrossOriginProtectionMiddleware(mw.CrossOriginConfig{
+		TrustedOrigins: trustedCrossOrigins(),
+		BypassPatterns: crossOriginBypassPatterns,
+	})
+	if err != nil {
+		logger.Scene("init").With("err", err).Warn("CrossOriginProtection 装载可信源失败，已回退默认严格模式")
+		mid, _ = mw.CrossOriginProtectionMiddleware(mw.CrossOriginConfig{
+			BypassPatterns: crossOriginBypassPatterns,
+		})
+	}
+	return mid
+}
+
+func trustedCrossOrigins() []string {
+	snap, err := config.Current()
+	if err != nil || snap == nil || len(snap.Server.CORSAllowedOrigins) == 0 {
+		return nil
+	}
+	var out []string
+	for _, raw := range snap.Server.CORSAllowedOrigins {
+		origin := strings.TrimRight(strings.TrimSpace(raw), "/")
+		if origin == "" || origin == "*" {
+			continue
+		}
+		u, uerr := url.Parse(origin)
+		if uerr != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+			continue
+		}
+		out = append(out, u.Scheme+"://"+u.Host)
+	}
+	return out
 }

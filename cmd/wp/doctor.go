@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -78,6 +79,7 @@ type doctorDeps struct {
 	schemaHash func() string
 	langHash   func() string
 	goVersion  func() string
+	getenv     func(key string) string
 }
 
 func defaultDoctorDeps() doctorDeps {
@@ -89,6 +91,7 @@ func defaultDoctorDeps() doctorDeps {
 		schemaHash: schema.Digest,
 		langHash:   lang.Digest,
 		goVersion:  runtime.Version,
+		getenv:     os.Getenv,
 	}
 }
 
@@ -112,15 +115,19 @@ func writeProbeFile(dir string) error {
 }
 
 type doctorConfig struct {
-	loaded       bool
-	loadErr      error
-	serverPort   int
-	dbHost       string
-	dbPort       int
-	dbName       string
-	dbUser       string
-	redisEnabled bool
-	redisAddr    string
+	loaded            bool
+	loadErr           error
+	serverPort        int
+	dbHost            string
+	dbPort            int
+	dbName            string
+	dbUser            string
+	dbMaxOpenConns    int
+	dbMaxIdleConns    int
+	dbConnMaxLifetime string
+	dbConnMaxIdleTime string
+	redisEnabled      bool
+	redisAddr         string
 }
 
 func loadDoctorConfig(root, path string) doctorConfig {
@@ -156,6 +163,10 @@ func loadDoctorConfig(root, path string) doctorConfig {
 		cfg.dbName = name
 	}
 	cfg.dbUser = v.GetString("database.user")
+	cfg.dbMaxOpenConns = v.GetInt("database.max_open_conns")
+	cfg.dbMaxIdleConns = v.GetInt("database.max_idle_conns")
+	cfg.dbConnMaxLifetime = strings.TrimSpace(v.GetString("database.conn_max_lifetime"))
+	cfg.dbConnMaxIdleTime = strings.TrimSpace(v.GetString("database.conn_max_idle_time"))
 	cfg.redisEnabled = v.GetBool("redis.enabled")
 	if host := v.GetString("redis.host"); host != "" {
 		port := v.GetInt("redis.port")
@@ -172,7 +183,9 @@ func (deps doctorDeps) run(root, configPath string) doctorReport {
 	report := doctorReport{}
 
 	report.results = append(report.results, deps.checkRuntime(root))
+	report.results = append(report.results, deps.checkMemoryLimits())
 	report.results = append(report.results, checkConfig(cfg, configPath))
+	report.results = append(report.results, checkDBPool(cfg))
 	report.results = append(report.results, checkReachable(deps.dial, "postgres", net.JoinHostPort(cfg.dbHost, fmt.Sprintf("%d", cfg.dbPort)), true))
 	report.results = append(report.results, deps.checkRedis(cfg))
 	report.results = append(report.results, deps.checkSchema(root))
@@ -191,6 +204,88 @@ func (deps doctorDeps) checkRuntime(root string) checkResult {
 		}
 	}
 	return checkResult{Name: "runtime", Status: statusOK, Detail: detail}
+}
+
+func (deps doctorDeps) env(key string) string {
+	if deps.getenv != nil {
+		return strings.TrimSpace(deps.getenv(key))
+	}
+	return strings.TrimSpace(os.Getenv(key))
+}
+
+// checkMemoryLimits 检查 Go 运行时内存与调度参数（GOMEMLIMIT/GOMAXPROCS/GOGC）。
+// 未设置 GOMEMLIMIT 时给出 warn（不阻断本地开发启动）。
+func (deps doctorDeps) checkMemoryLimits() checkResult {
+	gomaxprocs := runtime.GOMAXPROCS(0)
+	gogc := deps.env("GOGC")
+	if gogc == "" {
+		gogc = "100(default)"
+	}
+	memLimitEnv := deps.env("GOMEMLIMIT")
+	curLimit := debug.SetMemoryLimit(-1)
+	const unlimited = int64(^uint64(0) >> 1)
+	hasLimit := memLimitEnv != "" || (curLimit > 0 && curLimit < unlimited)
+	memLimitText := memLimitEnv
+	if memLimitText == "" {
+		if hasLimit {
+			memLimitText = fmt.Sprintf("%dB", curLimit)
+		} else {
+			memLimitText = "unset"
+		}
+	}
+	detail := fmt.Sprintf("GOMAXPROCS=%d GOGC=%s GOMEMLIMIT=%s", gomaxprocs, gogc, memLimitText)
+	if !hasLimit {
+		return checkResult{
+			Name:   "memory",
+			Status: statusWarn,
+			Detail: detail + "（建议容器生产环境配置 GOMEMLIMIT 如 512MiB 防 OOM）",
+		}
+	}
+	return checkResult{Name: "memory", Status: statusOK, Detail: detail}
+}
+
+// checkDBPool 检查 PG 连接池容量与生命周期参数；缺配生命周期或为 0 时给 warn。
+func checkDBPool(cfg doctorConfig) checkResult {
+	maxOpen := cfg.dbMaxOpenConns
+	if maxOpen <= 0 {
+		maxOpen = 100
+	}
+	maxIdle := cfg.dbMaxIdleConns
+	if maxIdle <= 0 {
+		maxIdle = 10
+	}
+	life := cfg.dbConnMaxLifetime
+	idle := cfg.dbConnMaxIdleTime
+	lifeDisplay := life
+	if lifeDisplay == "" {
+		lifeDisplay = "1h(default)"
+	}
+	idleDisplay := idle
+	if idleDisplay == "" {
+		idleDisplay = "10m(default)"
+	}
+	detail := fmt.Sprintf("MaxOpenConns=%d MaxIdleConns=%d ConnMaxLifetime=%s ConnMaxIdleTime=%s",
+		maxOpen, maxIdle, lifeDisplay, idleDisplay)
+
+	if life == "" || idle == "" || isZeroDurationText(life) || isZeroDurationText(idle) {
+		return checkResult{
+			Name:   "dbpool",
+			Status: statusWarn,
+			Detail: detail + "（建议在 database.* 中显式配置非 0 连接池生命周期参数）",
+		}
+	}
+	return checkResult{Name: "dbpool", Status: statusOK, Detail: detail}
+}
+
+func isZeroDurationText(raw string) bool {
+	if raw == "" {
+		return true
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil {
+		return raw == "0"
+	}
+	return d <= 0
 }
 
 func declaredGoVersion(gomod string) string {
