@@ -72,6 +72,8 @@ type ProductLinkDeps struct {
 	ArchiveInstanceEnsurer presentationcontract.ArchiveInstanceEnsurer
 	PublishedEntityLocator presentationcontract.PublishedEntityLocator
 	Templates              contenttemplatecontract.ContentTemplateService
+	Translator             l10n.SourceTranslator
+	Enqueuer               l10ncontract.PreTranslateEnqueuer
 }
 
 // Link 接齐商品的晚接端口；组合根可以分批调用，nil 字段不会覆盖已接好的端口。
@@ -118,6 +120,12 @@ func (s *Service) Link(d ProductLinkDeps) {
 	if d.Templates != nil {
 		s.settingsTemplates = d.Templates
 	}
+	if d.Translator != nil {
+		s.translator = d.Translator
+	}
+	if d.Enqueuer != nil {
+		s.enqueuer = d.Enqueuer
+	}
 }
 
 // NewService 交出商品服务：m、project 与审计变更记录三件必需依赖都在这里给齐。
@@ -140,15 +148,6 @@ func NewService(db *gorm.DB, project projectcontract.ProjectReader,
 	}
 }
 
-// SetSourceTranslator 晚接构建期内容译文读口：模块先构造，本地化服务就绪后由组合根注入。
-// SetL10nEnqueuer 接主语言内容变更的异步预译端口。
-func (s *Service) SetL10nEnqueuer(e l10ncontract.PreTranslateEnqueuer) {
-	if s == nil {
-		return
-	}
-	s.enqueuer = e
-}
-
 // enqueueAutoL10n 交异步预译派发，工程开关与限额在 l10n 服务内判定。
 func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, entityID string) {
 	if s == nil || s.enqueuer == nil || projectID == "" || entityID == "" {
@@ -163,13 +162,6 @@ func (s *Service) enqueueAutoCategory(ctx context.Context, projectID, entityID s
 		return
 	}
 	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityCategory, entityID)
-}
-
-func (s *Service) SetSourceTranslator(t l10n.SourceTranslator) {
-	if s == nil {
-		return
-	}
-	s.translator = t
 }
 
 // SetInventoryService 仅测试使用：允许显式清空库存端口；生产走 Link。

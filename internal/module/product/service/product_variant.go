@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/google/uuid"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
+	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
@@ -390,4 +391,259 @@ func encodeSKULinesReq(req []productdto.SKULineReq) json.RawMessage {
 		lines = append(lines, productmodel.SKULine{SKUCode: code, Qty: l.Qty})
 	}
 	return productmodel.EncodeSKULines(lines)
+}
+
+// BulkUpdateVariantPrices 一次给多个变量设价（全成或全败，同事务）。
+func (s *Service) BulkUpdateVariantPrices(ctx context.Context, req *productdto.BulkVariantPriceReq) error {
+	if req == nil || strings.TrimSpace(req.ProductID) == "" || len(req.VariantIDs) == 0 {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	pid, err := s.resolveProjectID(ctx, req.ProjectID)
+	if err != nil {
+		return err
+	}
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := s.productWriteScopeTx(ctx, tx, pid); serr != nil {
+			return serr
+		}
+		for _, vid := range req.VariantIDs {
+			vid = strings.TrimSpace(vid)
+			if vid == "" {
+				continue
+			}
+			if uerr := s.m.UpdateVariantPriceTx(ctx, tx, vid, req.Price, req.ComparePrice, req.ClearCompare); uerr != nil {
+				return uerr
+			}
+		}
+		return nil
+	})
+}
+
+type variantPriceSummary struct {
+	HasAny     bool
+	MinPrice   float64
+	MaxPrice   float64
+	MinVariant *productmodel.VariantEntity
+}
+
+func summarizeVariantPrices(variants []*productmodel.VariantEntity, onlyEnabled bool) variantPriceSummary {
+	var out variantPriceSummary
+	for _, v := range variants {
+		if v == nil {
+			continue
+		}
+		if onlyEnabled && !v.Enabled {
+			continue
+		}
+		if !out.HasAny {
+			out.HasAny = true
+			out.MinPrice, out.MaxPrice = v.Price, v.Price
+			out.MinVariant = v
+		} else {
+			if v.Price > out.MaxPrice {
+				out.MaxPrice = v.Price
+			}
+			if v.Price < out.MinPrice || (v.Price == out.MinPrice && cheaperVariantWins(v, out.MinVariant)) {
+				out.MinPrice, out.MinVariant = v.Price, v
+			}
+		}
+	}
+	return out
+}
+
+func (s variantPriceSummary) ComparePrice() *float64 {
+	if s.MinVariant == nil {
+		return nil
+	}
+	return s.MinVariant.ComparePrice
+}
+
+func cheaperVariantWins(challenger, current *productmodel.VariantEntity) bool {
+	if current == nil {
+		return true
+	}
+	return challenger.ID < current.ID
+}
+
+func (s *Service) ListVariantOptions(ctx context.Context, req *productdto.ListVariantOptionReq) (list []*productdto.VariantOptionResp, err error) {
+	if req == nil {
+		req = &productdto.ListVariantOptionReq{}
+	}
+	projectID, perr := s.resolveProjectID(ctx, req.ProjectID)
+	if perr != nil {
+		return nil, perr
+	}
+	products, lerr := s.m.List(ctx, projectID, strings.TrimSpace(req.Keyword), "", nil, maxPageSize, 0)
+	if lerr != nil {
+		return nil, lerr
+	}
+	if len(products) == 0 {
+		return []*productdto.VariantOptionResp{}, nil
+	}
+	ids := make([]string, 0, len(products))
+	nameOf := make(map[string]string, len(products))
+	for _, p := range products {
+		ids = append(ids, p.ID)
+		nameOf[p.ID] = p.Name
+	}
+
+	variants, verr := s.m.ListVariantOptionFacts(ctx, ids)
+	if verr != nil {
+		return nil, verr
+	}
+	list = make([]*productdto.VariantOptionResp, 0, len(variants))
+	for _, v := range variants {
+		if !v.Enabled {
+			continue
+		}
+		list = append(list, &productdto.VariantOptionResp{
+			VariantID: v.ID, SKUCode: v.SKUCode, ProductID: v.ProductID,
+			ProductName: nameOf[v.ProductID], Price: v.Price, Enabled: v.Enabled,
+		})
+	}
+	return list, nil
+}
+
+func (s *Service) ListAllVariantOptions(ctx context.Context, projectID string) ([]productcontract.VariantOption, error) {
+
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" {
+		return nil, productenums.Err(productenums.ErrInvalidParam)
+	}
+	list, err := s.ListVariantOptions(ctx, &productdto.ListVariantOptionReq{ProjectID: projectID})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]productcontract.VariantOption, 0, len(list))
+	for _, o := range list {
+		out = append(out, productcontract.VariantOption{
+			VariantID: o.VariantID, ProductID: o.ProductID, SKUCode: o.SKUCode,
+			ProductName: o.ProductName, CostPrice: o.CostPrice,
+		})
+	}
+	return out, nil
+}
+
+// fillVariantAvailability 用 SKU 构成聚合每个变量的可售量：
+// 变量可售 = min(floor(AvailableBySKU(sku_code) / qty))，任一构成项缺货即为 0。
+func (s *Service) fillVariantAvailability(ctx context.Context, projectID string, rows []*productdto.VariantResp) error {
+	if s.invSvc == nil || len(rows) == 0 {
+		return nil
+	}
+	codes := make([]string, 0)
+	seen := map[string]bool{}
+	linesByVariant := make(map[string][]productmodel.SKULine, len(rows))
+	for _, row := range rows {
+		if row == nil {
+			continue
+		}
+		lines := make([]productmodel.SKULine, 0, len(row.SKULines))
+		for _, l := range row.SKULines {
+			lines = append(lines, productmodel.SKULine{SKUCode: l.SKUCode, Qty: l.Qty})
+			if !seen[strings.ToUpper(l.SKUCode)] {
+				seen[strings.ToUpper(l.SKUCode)] = true
+				codes = append(codes, l.SKUCode)
+			}
+		}
+		linesByVariant[row.ID] = lines
+	}
+	avail := map[string]int{}
+	if len(codes) > 0 {
+		facts, err := s.invSvc.AvailableBySKU(ctx, projectID, codes)
+		if err != nil {
+			return err
+		}
+		for _, f := range facts {
+			if f != nil {
+				avail[strings.ToUpper(f.SKUCode)] = f.Available
+			}
+		}
+	}
+	for _, row := range rows {
+		if row == nil {
+			continue
+		}
+		row.Available = variantAvailable(linesByVariant[row.ID], avail)
+		row.StockTotal = row.Available
+	}
+	return nil
+}
+
+// variantAvailable 计算变量可售：min(floor(库存/每件用量))，空构成视为 0。
+func variantAvailable(lines []productmodel.SKULine, avail map[string]int) int {
+	if len(lines) == 0 {
+		return 0
+	}
+	min := -1
+	for _, l := range lines {
+		if l.Qty < 1 {
+			return 0
+		}
+		got := avail[strings.ToUpper(l.SKUCode)] / l.Qty
+		if min < 0 || got < min {
+			min = got
+		}
+	}
+	if min < 0 {
+		return 0
+	}
+	return min
+}
+
+// VariantProductIDs 返回变体 → 商品 id。
+func (s *Service) VariantProductIDs(ctx context.Context, projectID string, variantIDs []string) (map[string]string, error) {
+	out := make(map[string]string, len(variantIDs))
+	if len(variantIDs) == 0 {
+		return out, nil
+	}
+	entities, err := s.m.ListVariantsByIDs(ctx, variantIDs, projectID)
+	if err != nil {
+		return nil, err
+	}
+	for _, v := range entities {
+		out[v.ID] = v.ProductID
+	}
+	return out, nil
+}
+
+// VariantSKUCodes 返回变体 → 主 SKU 编码。
+func (s *Service) VariantSKUCodes(ctx context.Context, projectID string, variantIDs []string) (map[string]string, error) {
+	out := make(map[string]string, len(variantIDs))
+	if len(variantIDs) == 0 {
+		return out, nil
+	}
+	entities, err := s.m.ListVariantsByIDs(ctx, variantIDs, projectID)
+	if err != nil {
+		return nil, err
+	}
+	for _, v := range entities {
+		out[v.ID] = v.SKUCode
+	}
+	return out, nil
+}
+
+// VariantSKULines 返回变体 → SKU 构成（sku_code → 每件用量）。
+func (s *Service) VariantSKULines(ctx context.Context, projectID string, variantIDs []string) (map[string]map[string]int, error) {
+	out := make(map[string]map[string]int, len(variantIDs))
+	if len(variantIDs) == 0 {
+		return out, nil
+	}
+	entities, err := s.m.ListVariantsByIDs(ctx, variantIDs, projectID)
+	if err != nil {
+		return nil, err
+	}
+	for _, v := range entities {
+		lines := productmodel.DecodeSKULines(v.SKULines)
+		bySKU := make(map[string]int, len(lines))
+		for _, l := range lines {
+			bySKU[l.SKUCode] = l.Qty
+		}
+		out[v.ID] = bySKU
+	}
+	return out, nil
+}
+
+// VariantIDsBySKUCode 返回引用该 SKU 编码的变体 id（按 sku_lines 反查）。
+func (s *Service) VariantIDsBySKUCode(ctx context.Context, projectID, skuCode string) ([]string, error) {
+	return s.m.VariantIDsBySKUCode(ctx, projectID, skuCode)
 }

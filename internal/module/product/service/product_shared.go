@@ -2,17 +2,20 @@ package productservice
 
 import (
 	"context"
-	json "go_wp/pkg/jsonx"
-	"strings"
-
+	"errors"
+	"fmt"
 	"github.com/google/uuid"
-	"gorm.io/gorm"
-
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
+	productmodel "go_wp/internal/module/product/model"
+	"go_wp/pkg/i18n"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/storage/upload"
+	"gorm.io/gorm"
+	"strconv"
+	"strings"
 )
 
 const (
@@ -137,4 +140,124 @@ func decodeStrings(raw json.RawMessage) (out []string) {
 		out = []string{}
 	}
 	return out
+}
+
+const refGuardRefSamples = 2
+
+const refDetailBudget = 380
+
+const refDetailProjectIDs = 2
+
+func (s *Service) crossProjectRefScope(ctx context.Context) (projectIDs []string, err error) {
+	if s.project == nil {
+		return nil, errors.New("product: 跨工程引用检查需要工程清单，但 project 契约未注入")
+	}
+	list, err := s.project.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(list))
+	for _, p := range list {
+		if id := strings.TrimSpace(p.ID); id != "" {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil, errors.New("product: 跨工程引用检查拿不到任何工程（projects 为空）")
+	}
+	return ids, nil
+}
+
+func (s *Service) crossProjectRefs(ctx context.Context, scan func(projectIDs []string) (*productmodel.CrossProjectRef, error)) (*productmodel.CrossProjectRef, error) {
+	scope, err := s.crossProjectRefScope(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return scan(scope)
+}
+
+func crossProjectRefBlocked(key string, ref *productmodel.CrossProjectRef) error {
+	if detail := refGuardDetail(ref); detail != "" {
+		return fmt.Errorf("%w: %s", productenums.Err(key), detail)
+	}
+	return productenums.Err(key)
+}
+
+func refGuardDetail(ref *productmodel.CrossProjectRef) string {
+	if !ref.Referenced() {
+		return ""
+	}
+	return i18n.ErrorDetail(productenums.DetailRefGuardBlocked,
+		"columns", strings.Join(ref.RefColumns, " + "),
+		"n", strconv.Itoa(ref.Total),
+		"projects", strconv.Itoa(len(ref.ProjectIDs)),
+		"refs", refGuardRefs(ref))
+}
+
+func refGuardRefs(ref *productmodel.CrossProjectRef) string {
+	if len(ref.Products) == 0 {
+		return ""
+	}
+	listed := len(ref.Products)
+	if listed > refGuardRefSamples {
+		listed = refGuardRefSamples
+	}
+	parts := make([]string, 0, listed)
+	for _, p := range ref.Products[:listed] {
+		if sku := strings.TrimSpace(p.SKUCode); sku != "" {
+			parts = append(parts, p.ProductID+"("+sku+")@"+p.ProjectID)
+			continue
+		}
+		parts = append(parts, p.ProductID+"@"+p.ProjectID)
+	}
+	return strings.Join(parts, "、")
+}
+
+// validatePublishableTx 是上架强校验：至少 1 条启用变量，且每条启用变量至少 1 条 SKU 构成，
+// 所引用 SKU 均存在于主档且为启用状态。草稿不校验。
+func (s *Service) validatePublishableTx(ctx context.Context, tx *gorm.DB, projectID, productID string) error {
+	variants, err := s.m.ListVariants(ctx, productID)
+	if err != nil {
+		return err
+	}
+	enabled := 0
+	codes := make([]string, 0)
+	for _, v := range variants {
+		if v == nil || !v.Enabled {
+			continue
+		}
+		enabled++
+		for _, l := range productmodel.DecodeSKULines(v.SKULines) {
+			codes = append(codes, l.SKUCode)
+		}
+	}
+	if enabled == 0 {
+		return productenums.Err(productenums.ErrPublishNoVariant)
+	}
+	// 每条启用变量都必须有至少一条 SKU 构成。
+	for _, v := range variants {
+		if v == nil || !v.Enabled {
+			continue
+		}
+		if len(productmodel.DecodeSKULines(v.SKULines)) == 0 {
+			return productenums.Err(productenums.ErrPublishSKUMissing)
+		}
+	}
+	if len(codes) == 0 {
+		return productenums.Err(productenums.ErrPublishSKUMissing)
+	}
+	if s.invSvc == nil {
+		// 未接库存只读口（如构建/测试装配）时只做结构校验；生产装配一定会接。
+		return nil
+	}
+	active, aerr := s.invSvc.ActiveSKUCodes(ctx, projectID, codes)
+	if aerr != nil {
+		return aerr
+	}
+	for _, code := range codes {
+		if !active[strings.ToUpper(strings.TrimSpace(code))] {
+			return productenums.Err(productenums.ErrPublishSKUOff)
+		}
+	}
+	return nil
 }

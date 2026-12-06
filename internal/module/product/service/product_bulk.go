@@ -16,9 +16,9 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
-	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/web/bulkids"
 )
 
 func normalizeBulkIDs(ids []string) ([]string, error) {

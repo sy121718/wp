@@ -361,7 +361,8 @@ type ProductDeps struct {
 	Platform   *platform.Platform
 	Projects   projectcontract.ProjectReader
 	MasterData masterdatacontract.MasterDataService
-	Translator l10n.SourceTranslator
+	Translator   l10n.SourceTranslator
+	L10nEnqueuer l10ncontract.PreTranslateEnqueuer
 
 	Inventory             ProductInventoryLink
 	PurchaseChecker       productcontract.PurchaseChecker
@@ -394,14 +395,6 @@ type ProductModule struct {
 
 	// l10n 是编辑页的本地化读口（组合根注入）。
 	l10n l10ncontract.EditReader
-}
-
-// SetSourceTranslator 晚接构建期内容译文读口；本地化服务构造后由组合根注入。
-func (m *ProductModule) SetSourceTranslator(t l10n.SourceTranslator) {
-	if m == nil {
-		return
-	}
-	m.Service.SetSourceTranslator(t)
 }
 
 // SetEditReader 接编辑页的本地化读口；由组合根在依赖就位后注入。
@@ -476,6 +469,8 @@ func (m *ProductModule) Link(d ProductDeps) {
 		ArchiveInstanceEnsurer: d.Presentations,
 		PublishedEntityLocator: d.Presentations,
 		Templates:              d.Templates,
+		Translator:             d.Translator,
+		Enqueuer:               d.L10nEnqueuer,
 	})
 }
 

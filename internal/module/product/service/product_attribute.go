@@ -3,20 +3,19 @@ package productservice
 import (
 	"cmp"
 	"context"
-	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/utils"
-	"slices"
-	"strings"
-	"time"
-
 	"github.com/google/uuid"
-	"gorm.io/gorm"
-
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils"
+	"gorm.io/gorm"
+	"slices"
+	"strings"
+	"time"
 )
 
 func (s *Service) CreateAttribute(ctx context.Context, req *productdto.CreateAttributeReq) (res *productdto.AttributeResp, err error) {
@@ -451,4 +450,25 @@ func preserveUntouchedAttributeFields(e, locked *productmodel.ProductAttributeEn
 	if req.Sort == nil {
 		e.Sort = locked.Sort
 	}
+}
+
+func (s *Service) QueryAttributes(ctx context.Context, query *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.AttributeResp], error) {
+	q := normalizedTaxonomyQuery(query)
+	projectID := q.ProjectID
+	result := &productdto.TaxonomyListResp[*productdto.AttributeResp]{Items: []*productdto.AttributeResp{}, Page: 1, Size: q.Size}
+	if projectID == "" {
+		return result, nil
+	}
+	req := &productdto.ListAttributeReq{ProjectID: projectID, Keyword: q.Keyword, Variation: q.Variation}
+	total, err := s.CountAttributes(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	req.Page, req.Size = pagination.ClampPage(q.Page, q.Size, total), q.Size
+	result.Items, err = s.ListAttributes(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	result.Total, result.Page = total, req.Page
+	return result, nil
 }

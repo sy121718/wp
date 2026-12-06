@@ -18,6 +18,7 @@ import (
 	pageservice "go_wp/internal/module/page/service"
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
 	presentationservice "go_wp/internal/module/presentation/service"
+	producthttp "go_wp/internal/module/product/inbound/http"
 	"go_wp/internal/module/sysconfig/outbound/checkoutcountries"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/l10n"
@@ -145,10 +146,9 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	// 构建期内容译文读口：数据源/页面/展示渲染都从这里取已审译文，
 	// 不再有 sys_translation 的旁路。晚接是因为这些模块先于本地化服务构造。
 	w.content.SetSourceTranslator(w.l10n)
-	w.products.SetSourceTranslator(w.l10n)
+	w.products.Link(producthttp.ProductDeps{Translator: w.l10n, L10nEnqueuer: w.l10n})
 	w.pageSvc.SetSourceTranslator(w.l10n)
 	w.pageSvc.SetL10nEnqueuer(w.l10n)
-	w.products.Service.SetL10nEnqueuer(w.l10n)
 	w.content.Service.SetL10nEnqueuer(w.l10n)
 	w.navigation.Service.SetL10nEnqueuer(w.l10n)
 	w.blocks.Service.SetL10nEnqueuer(w.l10n)
