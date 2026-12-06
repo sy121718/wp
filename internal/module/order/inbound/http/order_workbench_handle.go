@@ -105,14 +105,17 @@ func (h *orderWorkbenchHandle) completedWorkbenchData(c *web.Ctx, q *orderdto.Ov
 	return data, nil
 }
 
-func (h *orderWorkbenchHandle) BulkFinish(c *web.Ctx) {
-	pageview.OnScene(orderErrScene).RunForm[orderdto.BulkFinishForm, *orderdto.BulkFinishResult](c,
-		func(ctx context.Context, req *orderdto.BulkFinishForm) (*orderdto.BulkFinishResult, error) {
-			req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
-			return h.svc.BulkFinishOrders(ctx, req)
-		}, func(c *web.Ctx, data *orderdto.BulkFinishResult) {
-			pageview.RenderFragment(c, bulkFinishResultTemplate, data)
-		})
+func (h *orderWorkbenchHandle) BulkFinish(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[orderdto.BulkFinishForm](c)
+	if err != nil {
+		return nil, err
+	}
+	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
+	res, err := h.svc.BulkFinishOrders(c.Request().Context(), req)
+	if err != nil {
+		return nil, err
+	}
+	return c.Fragment(bulkFinishResultTemplate, res), nil
 }
 
 func (h *orderWorkbenchHandle) WorkbenchOrderLookup(c *web.Ctx) {
@@ -172,24 +175,39 @@ func (h *orderWorkbenchHandle) AftersaleDrawer(c *web.Ctx) {
 	pageview.RenderFragment(c, aftersaleDrawerTemplate, data)
 }
 
-func (h *orderWorkbenchHandle) CreateAftersale(c *web.Ctx) {
-	pageview.OnScene(orderErrScene).RunForm[orderdto.AftersaleCreateForm, uint64](c,
-		func(ctx context.Context, req *orderdto.AftersaleCreateForm) (uint64, error) {
-			req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
-			return h.svc.CreateAftersale(ctx, req)
-		}, func(c *web.Ctx, _ uint64) { pageview.Success(c) })
+func (h *orderWorkbenchHandle) CreateAftersale(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[orderdto.AftersaleCreateForm](c)
+	if err != nil {
+		return nil, err
+	}
+	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
+	if _, err := h.svc.CreateAftersale(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
-func (h *orderWorkbenchHandle) ConfirmAftersaleRefund(c *web.Ctx) {
-	pageview.OnScene(orderErrScene).RunFormErr[orderdto.AftersaleActionForm](c,
-		func(ctx context.Context, req *orderdto.AftersaleActionForm) error {
-			req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
-			return h.svc.ConfirmAftersaleRefund(ctx, req)
-		}, pageview.Success)
+func (h *orderWorkbenchHandle) ConfirmAftersaleRefund(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[orderdto.AftersaleActionForm](c)
+	if err != nil {
+		return nil, err
+	}
+	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
+	if err := h.svc.ConfirmAftersaleRefund(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
-func (h *orderWorkbenchHandle) CancelAftersale(c *web.Ctx) {
-	pageview.OnScene(orderErrScene).RunFormErr[orderdto.AftersaleActionForm](c, h.svc.CancelAftersale, pageview.Success)
+func (h *orderWorkbenchHandle) CancelAftersale(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[orderdto.AftersaleActionForm](c)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.CancelAftersale(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
 func (h *orderPageHandle) workbenchCards(c *web.Ctx, projectID string) *orderdto.OrderWorkbenchCards {
@@ -211,11 +229,15 @@ func (h *orderPageHandle) workbenchCards(c *web.Ctx, projectID string) *orderdto
 }
 
 // OrderSettingsSave 保存工程设置并记录操作人。
-func (h *orderEPageHandle) OrderSettingsSave(c *web.Ctx) {
-	pageview.OnScene(orderErrScene).RunFormErr[orderdto.OrderSettingsFormReq](c,
-		func(ctx context.Context, form *orderdto.OrderSettingsFormReq) error {
-			return h.svc.SaveOrderSettingsPage(ctx, form, strconv.FormatUint(builtin.CurrentUserID(c), 10), builtin.OperatorName(c))
-		}, pageview.Success)
+func (h *orderEPageHandle) OrderSettingsSave(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[orderdto.OrderSettingsFormReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.SaveOrderSettingsPage(c.Request().Context(), req, strconv.FormatUint(builtin.CurrentUserID(c), 10), builtin.OperatorName(c)); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
 // QuickOrderAction 渲染当前状态允许的订单操作抽屉。
@@ -258,10 +280,14 @@ func (h *orderPageHandle) quickOrderActionData(c *web.Ctx, q *orderdto.OrderActi
 
 var quickOrderActionRoutes = map[string]string{"pay": "/api/order/status", "cancel": "/api/order/cancel", "note": "/api/order/note", "address": "/admin/orders/shipping-address"}
 
-func (h *orderWorkbenchHandle) SaveShippingAddress(c *web.Ctx) {
-	pageview.OnScene(orderErrScene).RunFormErr[orderdto.OrderShippingAddressForm](c,
-		func(ctx context.Context, req *orderdto.OrderShippingAddressForm) error {
-			req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
-			return h.svc.SaveShippingAddress(ctx, req)
-		}, pageview.Success)
+func (h *orderWorkbenchHandle) SaveShippingAddress(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[orderdto.OrderShippingAddressForm](c)
+	if err != nil {
+		return nil, err
+	}
+	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
+	if err := h.svc.SaveShippingAddress(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }

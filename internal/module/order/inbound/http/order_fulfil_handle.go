@@ -58,20 +58,28 @@ func (h *orderFulfilHandle) ReplaceOrderItem(c *web.Ctx) {
 }
 
 // FinishOrder 人工完结并冻结（表单）。
-func (h *orderFulfilHandle) FinishOrder(c *web.Ctx) {
-	pageview.OnScene(orderErrScene).RunFormErr[orderdto.FinishOrderReq](c,
-		func(ctx context.Context, req *orderdto.FinishOrderReq) error {
-			req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
-			return h.svc.FinishOrder(ctx, req)
-		}, pageview.Success)
+func (h *orderFulfilHandle) FinishOrder(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[orderdto.FinishOrderReq](c)
+	if err != nil {
+		return nil, err
+	}
+	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
+	if err := h.svc.FinishOrder(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
 // CreatePostAdjustment 完结后调整单（表单）。
-func (h *orderFulfilHandle) CreatePostAdjustment(c *web.Ctx) {
-	pageview.OnScene(orderErrScene).RunFormErr[orderdto.PostAdjustmentReq](c,
-		func(ctx context.Context, req *orderdto.PostAdjustmentReq) error {
-			req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
-			req.Kind = "fee"
-			return h.svc.CreatePostAdjustment(ctx, req)
-		}, pageview.Success)
+func (h *orderFulfilHandle) CreatePostAdjustment(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[orderdto.PostAdjustmentReq](c)
+	if err != nil {
+		return nil, err
+	}
+	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
+	req.Kind = "fee"
+	if err := h.svc.CreatePostAdjustment(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
