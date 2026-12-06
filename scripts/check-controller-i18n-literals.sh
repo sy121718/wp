@@ -62,6 +62,16 @@ def drop_line_comments(src):
     """只剥整行注释，不剥行尾 —— 行尾注释里有字面量时剥了会漏计（宁可多计一行）。"""
     return "\n".join(l for l in src.split("\n") if not l.lstrip().startswith("//"))
 
+ROUTE_NAME_LITERAL = re.compile(r'\.Name\("(?:[^"\\]|\\.)*"\)')
+
+def drop_route_names(src):
+    """剥离路由命名声明 `.Name("admin.<mod>.<action>")`。
+
+    路由名与词条 key 同形（都是三段点分），但它是 `pkg/web` 的反查标识，不是 `sys_i18n` 词条；
+    不剥会让每条命名路由都误记成控制器词条字面量。
+    """
+    return ROUTE_NAME_LITERAL.sub('.Name("")', src)
+
 def collect(root):
     counts = collections.Counter()
     modules_dir = os.path.join(root, "internal", "module")
@@ -76,7 +86,7 @@ def collect(root):
         for name in sorted(os.listdir(http)):
             if not name.endswith(".go") or name.endswith("_test.go"):
                 continue
-            n += len(KEY_LITERAL.findall(drop_line_comments(read(os.path.join(http, name)))))
+            n += len(KEY_LITERAL.findall(drop_route_names(drop_line_comments(read(os.path.join(http, name))))))
         if n:
             counts["lit:%s" % mod] = n
     return counts
