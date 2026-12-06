@@ -21,6 +21,7 @@ func uiSrcForTest() map[string]string {
 		"site-actions.js": "/* site-actions */",
 		"site-data.js":    "/* site-data */",
 		"site-product.js": "/* site-product */",
+		"site-variant.js": "/* site-variant */",
 		"site-user.js":    "/* site-user */",
 		"requires_js.js":  "/* requires_js */",
 		"wp-htmx.js":      "/* wp-htmx */",
@@ -118,8 +119,25 @@ func uiScriptForTest(t *testing.T, content string, sources map[string]string) st
 	return script
 }
 
+func TestUIAssetVariantScriptOnlyWhenMarked(t *testing.T) {
+	_, script, err := uiAssetsFor(collectHTMLFeatures(`<div class="sky-c-price"><span data-sky-variant-field="price">¥1</span></div>`), "", uiSrcForTest())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(script, "/* site-variant */") {
+		t.Fatalf("通用组件带规格联动标记时应注入 site-variant.js，实际:\n%s", script)
+	}
+	_, plain, err := uiAssetsFor(collectHTMLFeatures(`<div class="sky-c-price"><span>¥1</span></div>`), "", uiSrcForTest())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(plain, "/* site-variant */") {
+		t.Fatalf("没有联动标记时不应注入 site-variant.js，实际:\n%s", plain)
+	}
+}
+
 func TestUIAssetRegistryAndSelection(t *testing.T) {
-	want := []string{"_util.js", "htmx.min.js", "site-preview.js", "site-actions.js", "site-data.js", "site-catalog.js", "site-product.js", "wp-htmx.js", "site-user.js", "site-commerce.js", "site-orders.js", "requires_js.js", "select.js", "showif.js", "modal.js", "drawer.js", "confirm.js", "colorfield.js", "iconfield.js", "themetoggle.js", "index.js"}
+	want := []string{"_util.js", "htmx.min.js", "site-preview.js", "site-actions.js", "site-data.js", "site-catalog.js", "site-product.js", "site-variant.js", "wp-htmx.js", "site-user.js", "site-commerce.js", "site-orders.js", "requires_js.js", "select.js", "showif.js", "modal.js", "drawer.js", "confirm.js", "colorfield.js", "iconfield.js", "themetoggle.js", "index.js"}
 	got := UIAssetFiles()
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("资源清单 = %v", got)

@@ -167,6 +167,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 	w.content.Link(contenthttp.ContentDeps{
 		Templates: templates, Pages: pageSvc,
 		Instances: instances, SearchEntities: productpublicsearch.New(products), PublishedEntities: instances,
+		PublishedLocator: instances,
 	})
 	w.products.Link(producthttp.ProductDeps{
 		Inventory:             inventories,

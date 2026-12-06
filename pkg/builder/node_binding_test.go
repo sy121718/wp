@@ -98,6 +98,104 @@ func TestNodeBindingsCardCurrentAndExplicitEntity(t *testing.T) {
 	}
 }
 
+func TestNodeBindingsVariantMarksOnGenericComponents(t *testing.T) {
+	core.RegisterVariantFields(func(entityType, field string) string {
+		if entityType != "product" {
+			return ""
+		}
+		switch field {
+		case "priceRange":
+			return core.VariantFieldPrice
+		case "defaultImage":
+			return core.VariantFieldImage
+		}
+		return ""
+	})
+
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := core.NewEntitySourceRegistry()
+	if err := reg.Register(&stubDynSource{
+		typ:    "product",
+		fields: []string{"priceRange", "defaultImage"},
+		items: map[string]map[string]string{"p1": {
+			"product.priceRange":   "199.00",
+			"product.defaultImage": "https://example.test/v.png",
+		}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	doc := &Page{
+		Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}},
+		Root: []*core.Node{
+			{
+				ID:       "priceText",
+				Type:     "core.text",
+				Props:    json.RawMessage(`{"text":"价格"}`),
+				Bindings: map[string]core.PropBinding{"text": {Field: "product.priceRange", EntityType: "product", EntityID: "p1", Before: "¥", After: "起"}},
+			},
+			{
+				ID:       "mainImage",
+				Type:     "core.image",
+				Props:    json.RawMessage(`{"src":{"desktop":""},"alt":"主图"}`),
+				Bindings: map[string]core.PropBinding{"src": {Field: "product.defaultImage", EntityType: "product", EntityID: "p1"}},
+			},
+		}}
+	cp, err := Compile(doc, WithComponentSet(set), WithEntitySourceRegistry(reg))
+	if err != nil {
+		t.Fatalf("Compile 失败: %v", err)
+	}
+	for _, want := range []string{
+		"data-sky-variant-field=\"price\"",
+		"data-sky-variant-before=\"¥\"",
+		"data-sky-variant-after=\"起\"",
+		"data-sky-variant-field=\"image\"",
+	} {
+		if !strings.Contains(cp.HTML, want) {
+			t.Fatalf("编译产物缺少规格联动标记 %q:\n%s", want, cp.HTML)
+		}
+	}
+}
+
+func TestNodeBindingsHideWhenEmptyOnNestedContainerProp(t *testing.T) {
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := core.NewEntitySourceRegistry()
+	if err := reg.Register(&stubDynSource{
+		typ:    "product",
+		fields: []string{"defaultImage"},
+		items:  map[string]map[string]string{"p1": {"product.defaultImage": ""}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	doc := &Page{
+		Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}},
+		Root: []*core.Node{{
+			ID:       "bgAuto",
+			Type:     "core.container",
+			Props:    json.RawMessage(`{"visual":{"bgType":{"desktop":"image"},"bgImage":{"desktop":"https://example.test/fallback.png"}}}`),
+			Bindings: map[string]core.PropBinding{"visual.bgImage": {Field: "product.defaultImage", EntityType: "product", EntityID: "p1", HideWhenEmpty: true}},
+		}},
+	}
+	cp, err := Compile(doc, WithComponentSet(set), WithEntitySourceRegistry(reg))
+	if err != nil {
+		t.Fatalf("Compile 失败: %v", err)
+	}
+	if !strings.Contains(cp.CSS, ".sky-c-bgAuto") || !strings.Contains(cp.CSS, "display: none !important") {
+		t.Fatalf("嵌套属性为空且 HideWhenEmpty 时应隐藏容器节点，实际 CSS:\n%s", cp.CSS)
+	}
+	// 隐藏语义是 CSS 隐藏而不是删节点：编辑器与文档仍要保留原 props，这里只守「不占位」。
+	if !strings.Contains(cp.HTML, "sky-c-bgAuto") {
+		t.Fatalf("节点应照常输出，实际:\n%s", cp.HTML)
+	}
+}
+
 func TestNodeBindingsImageResponsiveAndRejectsUnlistedField(t *testing.T) {
 	set, err := templates.NewEmbeddedComponentSet()
 	if err != nil {

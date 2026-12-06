@@ -61,7 +61,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 	if err != nil {
 		return nil, err
 	}
-	node, err = applyNodeBindings(node, ctx)
+	node, variants, err := applyNodeBindings(node, ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -73,6 +73,8 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 		// 主题覆盖链在视图构建这一处收口：根节点、递归子节点、集合行与菜单面板
 		// 都经这里产出，模板名统一解析，不存在只覆盖根节点的半条链。
 		view.Template = ctx.ComponentTemplate(view.Template)
+		// 规格联动标记与主题链同一处落地：任一组件绑定商品价格/主图都得到 data-sky-variant-*。
+		view.VariantAttrs = variantAttrsOf(variants)
 	}
 	return view, err
 }

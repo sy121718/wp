@@ -17,13 +17,15 @@ import (
 	contentenums "go_wp/internal/module/content/enums"
 	contentmodel "go_wp/internal/module/content/model"
 	l10ncontract "go_wp/internal/module/l10n/contract"
+	presentationcontract "go_wp/internal/module/presentation/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/web/bulkids"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/richtext"
 	"go_wp/pkg/storage/upload"
+	"go_wp/pkg/web/bulkids"
 )
 
 type Service struct {
@@ -34,6 +36,11 @@ type Service struct {
 	translator l10n.SourceTranslator
 
 	enqueuer l10ncontract.PreTranslateEnqueuer
+
+	// publishedLocator 取实体真实已发布路径（发布索引）；projects 提供站点 URL 模式的回退。
+	// 两者都由组合根晚接，缺任一只影响链接精度，不影响内容读写。
+	publishedLocator presentationcontract.PublishedEntityLocator
+	projects         projectcontract.ProjectReader
 }
 
 func (s *Service) notifyContentChanged(ctx context.Context, e *contentmodel.Entity) {
@@ -71,6 +78,22 @@ func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, entityID strin
 		return
 	}
 	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityArticle, entityID)
+}
+
+// SetPublishedLocator 晚接发布索引读口：集合与相邻文章的对外链接按真实发布路径生成。
+func (s *Service) SetPublishedLocator(l presentationcontract.PublishedEntityLocator) {
+	if s == nil {
+		return
+	}
+	s.publishedLocator = l
+}
+
+// SetProjects 晚接工程读口：实体未发布时按站点 URL 模式回退生成详情路径。
+func (s *Service) SetProjects(p projectcontract.ProjectReader) {
+	if s == nil {
+		return
+	}
+	s.projects = p
 }
 
 // SetSourceTranslator 晚接内容译文读口：模块先构造，本地化服务就绪后由组合根注入。

@@ -79,6 +79,7 @@ func uiCSSSectionResourcesWithoutStyle() map[string]string {
 		"site-user.js":     "消费访客会话和账号表单 HTML 回执的行为脚本，外观由静态账号表单提供",
 		"site-catalog.js":  "列表与搜索JSON视图行为，外观由组件静态CSS提供",
 		"site-product.js":  "商品事实展示的行为脚本，无样式，外观归宿主组件",
+		"site-variant.js":  "商品规格联动：按 data-sky-variant-* 原地替换已渲染内容，无样式，外观归宿主组件",
 		"htmx.min.js":      "行为库：htmx 指令不带来任何基座外观（它的过渡类在 htmx 源码里）",
 		"_util.js":         "基座助手：只提供 WBUI 注册表与工具函数，无样式",
 		"index.js":         "基座入口：DOM 扫描与 htmx:after:swap 重扫，无样式",

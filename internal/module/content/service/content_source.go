@@ -16,7 +16,9 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contentenums "go_wp/internal/module/content/enums"
 	contentmodel "go_wp/internal/module/content/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/seo"
 )
 
 const collectionSourcePrefix = "content:"
@@ -61,6 +63,18 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 	if err != nil {
 		return nil, 0, err
 	}
+	lang := core.BuildLang(ctx)
+	ids := make([]string, 0, len(rows))
+	slugs := make(map[string]string, len(rows))
+	for _, r := range rows {
+		ids = append(ids, r.ID)
+		slugs[r.ID] = r.Slug
+	}
+	urls, uerr := s.entityDetailURLs(ctx, projectID, entityType, ids, slugs, lang)
+	if uerr != nil {
+		return nil, 0, uerr
+	}
+
 	items = make([]map[string]any, 0, len(rows))
 	for _, r := range rows {
 		out := map[string]any{}
@@ -75,6 +89,9 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 		}
 
 		out["id"], out["slug"], out["revision"] = r.ID, r.Slug, r.Revision
+		if u := urls[r.ID]; u != "" {
+			out["url"] = u
+		}
 		enrichArticleCollectionMeta(entityType, out, r.CreatedAt, r.UpdatedAt)
 
 		normalizeMediaFields(entityType, out)
@@ -90,6 +107,52 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 		return nil, 0, cerr
 	}
 	return items, int(n), nil
+}
+
+// urlKindOfEntityType 把内容实体类型映射到站点 URL 规则种类。
+// 没有对应种类的实体（如内容分类 category）不参与回退，链接只在发布后出现。
+func urlKindOfEntityType(entityType string) string {
+	switch entityType {
+	case contentcontract.EntityTypeArticle:
+		return projectcontract.KindArticle
+	case "product":
+		return projectcontract.KindProduct
+	}
+	return ""
+}
+
+// entityDetailURLs 生成一批实体的对外详情链接：已发布的按发布索引取真实产物路径，
+// 未发布的按工程站点 URL 规则回退，避免再写死 "/articles/<slug>"。
+func (s *Service) entityDetailURLs(ctx context.Context, projectID, entityType string, ids []string, slugs map[string]string, lang string) (map[string]string, error) {
+	out := make(map[string]string, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	if s.publishedLocator != nil && projectID != "" {
+		paths, err := s.publishedLocator.PublishedEntityPaths(ctx, projectID, entityType, lang, ids)
+		if err != nil {
+			return nil, err
+		}
+		for id, p := range paths {
+			if strings.TrimSpace(p) != "" {
+				out[id] = seo.AbsoluteSiteURL(p)
+			}
+		}
+	}
+	kind := urlKindOfEntityType(entityType)
+	if kind == "" || s.projects == nil {
+		return out, nil
+	}
+	patterns := projectcontract.URLPatternsOf(ctx, s.projects, projectID)
+	for _, id := range ids {
+		if out[id] != "" {
+			continue
+		}
+		if p := projectcontract.DetailPath(kind, slugs[id], id, patterns); p != "" {
+			out[id] = seo.AbsoluteSiteURL(p)
+		}
+	}
+	return out, nil
 }
 
 func matchFilter(data map[string]any, filter map[string]string) bool {
@@ -179,12 +242,12 @@ func (s *Service) ResolverFor(ctx context.Context, entityType, entityID string) 
 	if entityType == contentcontract.EntityTypeArticle {
 		if prev, next, nerr := s.m.FindNeighbors(ctx, projectID, entityType, e.ID, e.CreatedAt); nerr == nil {
 			if scalarString(data["prevPost"]) == "" && prev != nil {
-				if raw := buildArticleNeighborJSON(prev); raw != "" {
+				if raw := s.articleNeighborJSON(ctx, projectID, prev, lang); raw != "" {
 					data["prevPost"] = raw
 				}
 			}
 			if scalarString(data["nextPost"]) == "" && next != nil {
-				if raw := buildArticleNeighborJSON(next); raw != "" {
+				if raw := s.articleNeighborJSON(ctx, projectID, next, lang); raw != "" {
 					data["nextPost"] = raw
 				}
 			}
@@ -442,7 +505,9 @@ func articleSearchText(raw json.RawMessage) (title, excerpt string) {
 	return strings.TrimSpace(title), strings.TrimSpace(excerpt)
 }
 
-func buildArticleNeighborJSON(e *contentmodel.Entity) string {
+// articleNeighborJSON 交上一篇/下一篇卡片需要的标题、链接与缩略图；
+// 链接与集合走同一套解析（发布索引优先、URL 规则回退），不再写死 /articles/。
+func (s *Service) articleNeighborJSON(ctx context.Context, projectID string, e *contentmodel.Entity, lang string) string {
 	if e == nil || strings.TrimSpace(e.Slug) == "" {
 		return ""
 	}
@@ -455,9 +520,14 @@ func buildArticleNeighborJSON(e *contentmodel.Entity) string {
 		title = strings.TrimSpace(e.Slug)
 	}
 	thumb := strings.TrimSpace(scalarString(fields["featuredImage"]))
+	url := ""
+	if urls, err := s.entityDetailURLs(ctx, projectID, contentcontract.EntityTypeArticle,
+		[]string{e.ID}, map[string]string{e.ID: e.Slug}, lang); err == nil {
+		url = urls[e.ID]
+	}
 	payload := map[string]string{
 		"title": title,
-		"url":   "/articles/" + strings.TrimSpace(e.Slug),
+		"url":   url,
 		"thumb": thumb,
 	}
 	b, err := json.Marshal(payload)

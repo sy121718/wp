@@ -49,6 +49,7 @@ var uiBlocks = []uiBlock{
 	{file: "site-data.js", attrs: []string{"data-site-read"}, noStyle: true},
 	{file: "site-catalog.js", attrs: []string{"data-site-catalog", "data-site-search"}, noStyle: true},
 	{file: "site-product.js", attrs: []string{"data-site-product"}, noStyle: true},
+	{file: "site-variant.js", attrs: []string{"data-sky-variant-field"}, noStyle: true},
 	{file: "wp-htmx.js", attrs: []string{"data-write", "data-drawer", "data-modal"}, prefixes: []string{"hx-"}, noStyle: true},
 	{file: "site-user.js", attrs: []string{"data-user-form"}, noStyle: true},
 	{file: "site-commerce.js", attrs: []string{"data-site-cart"}, noStyle: true},

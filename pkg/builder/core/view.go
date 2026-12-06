@@ -30,14 +30,17 @@ type NodeView struct {
 
 	V any
 
-	Tag         string
-	Attrs       string
-	Text        string
-	IconPrefix  string
-	IconSuffix  string
-	ShapeTop    string
-	ShapeBottom string
-	BgLayers    []BgLayer
+	Tag   string
+	Attrs string
+
+	// VariantAttrs 是商品规格联动用的 data-sky-variant-* 属性串（已转义，模板直接输出）。
+	VariantAttrs string
+	Text         string
+	IconPrefix   string
+	IconSuffix   string
+	ShapeTop     string
+	ShapeBottom  string
+	BgLayers     []BgLayer
 
 	SlotFrame *SlotFrame
 

@@ -37,6 +37,9 @@ type ContentDeps struct {
 	Instances         presentationcontract.PresentationService
 	SearchEntities    contentcontract.EntitySearchSource
 	PublishedEntities presentationcontract.PublishedEntityIndex
+
+	// PublishedLocator 取实体真实发布路径，集合与相邻文章链接据此生成。
+	PublishedLocator presentationcontract.PublishedEntityLocator
 }
 
 // ContentModule 是 content 模块的装配结果；集合源与实体源注册表由模块持有。
@@ -77,6 +80,8 @@ func (m *ContentModule) SetEditReader(r l10ncontract.EditReader) {
 // NewContentModule 构造 content 服务与两份构建期注册表。
 func NewContentModule(d ContentDeps) (*ContentModule, error) {
 	svc := contentservice.NewService(d.Platform.DB, d.Invalidator, d.Translator)
+	svc.SetPublishedLocator(d.PublishedLocator)
+	svc.SetProjects(d.Projects)
 	collections, err := contentservice.NewCollectionRegistry(svc)
 	if err != nil {
 		return nil, err
@@ -114,6 +119,9 @@ func (m *ContentModule) Link(d ContentDeps) {
 	}
 	if d.SearchEntities != nil {
 		m.searchEntities = d.SearchEntities
+	}
+	if d.PublishedLocator != nil {
+		m.Service.SetPublishedLocator(d.PublishedLocator)
 	}
 	if d.PublishedEntities != nil {
 		m.publishedEntities = d.PublishedEntities

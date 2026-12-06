@@ -11,9 +11,9 @@ import (
 
 // applyNodeBindings 在编译期将节点级统一动态绑定（node.Bindings）解析并注入到克隆节点的 props 副本。
 // 原始文档保持不变；若某绑定勾选了 HideWhenEmpty 且解析结果为空，则将副本节点 Hidden 置为 true。
-func applyNodeBindings(node *core.Node, ctx *core.RenderContext) (*core.Node, error) {
+func applyNodeBindings(node *core.Node, ctx *core.RenderContext) (*core.Node, []core.VariantBinding, error) {
 	if node == nil || len(node.Bindings) == 0 {
-		return node, nil
+		return node, nil, nil
 	}
 	keys := make([]string, 0, len(node.Bindings))
 	for k := range node.Bindings {
@@ -24,12 +24,15 @@ func applyNodeBindings(node *core.Node, ctx *core.RenderContext) (*core.Node, er
 	propsMap := map[string]any{}
 	if len(node.Props) > 0 {
 		if err := json.Unmarshal(node.Props, &propsMap); err != nil {
-			return nil, fmt.Errorf("节点 %s props 解析失败: %w", node.ID, err)
+			return nil, nil, fmt.Errorf("节点 %s props 解析失败: %w", node.ID, err)
 		}
 	}
 
 	copied := *node
 	changed := false
+	// variant 联动标记：绑定具体商品实体的价格/划线价/SKU/主图时，渲染出的元素带上 data-sky-variant-*，
+	// 访客端收到 sky:variant-change 后原地替换。
+	var variants []core.VariantBinding
 
 	for _, propKey := range keys {
 		b := node.Bindings[propKey]
@@ -44,7 +47,7 @@ func applyNodeBindings(node *core.Node, ctx *core.RenderContext) (*core.Node, er
 		entityID := strings.TrimSpace(b.EntityID)
 		if entityID != "" {
 			if ctx == nil {
-				return nil, fmt.Errorf("%w，无法解析绑定 %q", core.ErrContentResolverRequired, field)
+				return nil, nil, fmt.Errorf("%w，无法解析绑定 %q", core.ErrContentResolverRequired, field)
 			}
 			val, err = ctx.ResolveEntityField(b.EntityType, entityID, field)
 			if err == nil {
@@ -53,12 +56,22 @@ func applyNodeBindings(node *core.Node, ctx *core.RenderContext) (*core.Node, er
 			}
 		} else {
 			if ctx == nil || ctx.Content == nil {
-				return nil, fmt.Errorf("%w，无法解析绑定 %q", core.ErrContentResolverRequired, field)
+				return nil, nil, fmt.Errorf("%w，无法解析绑定 %q", core.ErrContentResolverRequired, field)
 			}
 			val, err = ctx.Content.ResolveString(field)
 		}
 		if err != nil {
-			return nil, fmt.Errorf("节点 %s 解析字段 %q 失败: %w", node.ID, field, err)
+			return nil, nil, fmt.Errorf("节点 %s 解析字段 %q 失败: %w", node.ID, field, err)
+		}
+		if entityID != "" {
+			// 绑定字段可写成 "priceRange" 或 "product.priceRange"，映射只看末段。
+			label := field
+			if idx := strings.LastIndexByte(field, '.'); idx >= 0 {
+				label = field[idx+1:]
+			}
+			if vf := core.VariantFieldOf(b.EntityType, label); vf != "" {
+				variants = append(variants, core.VariantBinding{Field: vf, Before: b.Before, After: b.After})
+			}
 		}
 
 		if strings.TrimSpace(val) == "" {
@@ -81,11 +94,11 @@ func applyNodeBindings(node *core.Node, ctx *core.RenderContext) (*core.Node, er
 	if changed {
 		raw, err := json.Marshal(propsMap)
 		if err != nil {
-			return nil, fmt.Errorf("节点 %s 注入动态属性失败: %w", node.ID, err)
+			return nil, nil, fmt.Errorf("节点 %s 注入动态属性失败: %w", node.ID, err)
 		}
 		copied.Props = raw
 	}
-	return &copied, nil
+	return &copied, variants, nil
 }
 
 func setBoundPropValue(props map[string]any, nodeType, path, value string) {

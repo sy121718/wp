@@ -63,8 +63,23 @@ func TestFilterValueMatchesScalarAndArray(t *testing.T) {
 	}
 }
 
-func TestBuildArticleNeighborJSON(t *testing.T) {
-	if raw := buildArticleNeighborJSON(nil); raw != "" {
+func TestArticleNeighborJSON(t *testing.T) {
+	s := &Service{}
+	if raw := s.articleNeighborJSON(context.Background(), "", nil, "zh-CN"); raw != "" {
 		t.Fatalf("空实体应返回空串，实际 %q", raw)
+	}
+}
+
+func TestURLKindOfEntityType(t *testing.T) {
+	cases := []struct{ entityType, want string }{
+		{"article", "article"},
+		{"product", "product"},
+		{"category", ""},
+		{"", ""},
+	}
+	for _, c := range cases {
+		if got := urlKindOfEntityType(c.entityType); got != c.want {
+			t.Fatalf("urlKindOfEntityType(%q) = %q，期望 %q", c.entityType, got, c.want)
+		}
 	}
 }

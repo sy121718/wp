@@ -66,6 +66,9 @@
 <script src="/static/js/ui/site-data.js"></script>
 <script src="/static/js/ui/site-catalog.js"></script>
 <script src="/static/js/ui/site-product.js"></script>
+{* 通用组件的商品规格联动：监听 productSelector 派发的 sky:variant-change，原地替换
+   绑定价格/划线价/SKU/主图的任意通用组件内容。只在页面出现 data-sky-variant-field 时按需注入。 *}
+<script src="/static/js/ui/site-variant.js"></script>
 {* 访问统计的分页 view 同步：切标签是纯前端动作，这脚本把当前 view 写回两张 GET
    表单的隐藏域（[data-view-input]）。排在 index.js 之前，与 ai-trend.js 同理 ——
    它自己扫文档、不依赖控件注册表。 *}

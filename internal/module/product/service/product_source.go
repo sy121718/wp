@@ -17,10 +17,11 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/l10n"
-	"go_wp/pkg/utils/money"
 	"go_wp/pkg/seo"
+	"go_wp/pkg/utils/money"
 )
 
 const collectionItemLimit = 100
@@ -114,11 +115,21 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 			return nil, 0, err
 		}
 	}
+	var patterns map[string]string
+	patternsLoaded := false
 	for i, r := range rows {
 		item := collectionItem(r, valueBatches[i])
 		if p := publishedPaths[r.ID]; p != "" {
-
 			item["url"] = seo.AbsoluteSiteURL(p)
+		} else {
+			// 未发布的商品按工程站点 URL 规则回退，预览与列表页也不会缺链接。
+			if !patternsLoaded {
+				patterns = projectcontract.URLPatternsOf(ctx, s.project, f.ProjectID)
+				patternsLoaded = true
+			}
+			if p := projectcontract.DetailPath(projectcontract.KindProduct, r.Slug, r.ID, patterns); p != "" {
+				item["url"] = seo.AbsoluteSiteURL(p)
+			}
 		}
 		items = append(items, item)
 	}
