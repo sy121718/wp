@@ -82,11 +82,6 @@ func TestControllerBusinessStructsLiveInDTO(t *testing.T) {
 							}
 						}
 					}
-					// pkg/view 场景写入口把绑定收在泛型方法里：类型实参、转换函数
-					// 接收者与回调的 *Req 形参同样是「请求体类型」，必须留在 dto。
-					for _, name := range viewWriteBoundTypeNames(call, imports) {
-						bound[name] = rel
-					}
 					return true
 				})
 			}
@@ -105,82 +100,4 @@ func TestControllerBusinessStructsLiveInDTO(t *testing.T) {
 			}
 		}
 	}
-}
-
-var viewWriteBoundMethods = map[string]bool{
-	"BindForm": true, "RunForm": true, "RunFormErr": true,
-	"BindJSON": true, "RunJSON": true, "RunJSONErr": true,
-	"ConvertAndRunForm": true, "ConvertAndRunFormErr": true,
-}
-
-// viewWriteBoundTypeNames 收集 pkg/view 场景写入口绑定的请求类型名（仅未限定标识符）。
-//
-// 只收未限定名：gate 关心的是「请求体类型被声明在本控制器包里」，
-// 外部 dto 包的类型天然合规。
-func viewWriteBoundTypeNames(call *ast.CallExpr, imports map[string]string) []string {
-	fun := call.Fun
-	var typeArgs []ast.Expr
-	switch node := fun.(type) {
-	case *ast.IndexExpr:
-		fun, typeArgs = node.X, []ast.Expr{node.Index}
-	case *ast.IndexListExpr:
-		fun, typeArgs = node.X, node.Indices
-	}
-	sel, ok := fun.(*ast.SelectorExpr)
-	if !ok || !viewWriteBoundMethods[sel.Sel.Name] {
-		return nil
-	}
-	if !viewSceneReceiver(sel.X, imports) {
-		return nil
-	}
-	var out []string
-	if len(typeArgs) > 0 {
-		if id, ok := typeArgs[0].(*ast.Ident); ok {
-			out = append(out, id.Name)
-		}
-	}
-	for _, arg := range call.Args {
-		// 转换函数 (*Form).Method：接收者类型是线上字段属主。
-		if sel, ok := arg.(*ast.SelectorExpr); ok {
-			if paren, ok := sel.X.(*ast.ParenExpr); ok {
-				if star, ok := paren.X.(*ast.StarExpr); ok {
-					if id, ok := star.X.(*ast.Ident); ok {
-						out = append(out, id.Name)
-					}
-				}
-			}
-		}
-		// 回调形参 *Req：推断写法下的请求类型。
-		if lit, ok := arg.(*ast.FuncLit); ok && lit.Type != nil && lit.Type.Params != nil {
-			for _, field := range lit.Type.Params.List {
-				if star, ok := field.Type.(*ast.StarExpr); ok {
-					if id, ok := star.X.(*ast.Ident); ok {
-						out = append(out, id.Name)
-					}
-				}
-			}
-		}
-	}
-	return out
-}
-
-// viewSceneReceiver 判断接收者是否是 pkg/view 的场景动作：
-// 直接链式 OnScene(...)，或持有该值的包级变量（保守按 view 导入放行）。
-func viewSceneReceiver(expr ast.Expr, imports map[string]string) bool {
-	if call, ok := expr.(*ast.CallExpr); ok {
-		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "OnScene" {
-			if id, ok := sel.X.(*ast.Ident); ok && imports[id.Name] == "go_wp/pkg/view" {
-				return true
-			}
-		}
-		return false
-	}
-	if id, ok := expr.(*ast.Ident); ok {
-		for _, path := range imports {
-			if path == "go_wp/pkg/view" {
-				return id.Name != "c"
-			}
-		}
-	}
-	return false
 }

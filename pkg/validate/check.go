@@ -10,7 +10,7 @@ import (
 // Check 按顺序返回第一个非 nil 的校验错误事实（对标 laravel/go validation.For 字段指针校验）。
 //
 // 所有规则直接接收 DTO 字段指针（如 &r.Name），字段重命名在编译期即可发现，
-// 无反射、不引入通用表单 Schema，且与 pkg/view.OnScene 的 Validate() error 原生直通。
+// 无反射、不引入通用表单 Schema，且与 binding.Form/JSON 的 Validate() error 原生直通。
 func Check(errs ...error) error {
 	for _, err := range errs {
 		if err != nil {

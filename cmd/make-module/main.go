@@ -519,7 +519,6 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/modulekit"
 	"go_wp/pkg/platform"
-	pageview "go_wp/pkg/view"
 )
 
 // __Name__Deps 是 __NAME__ 模块的构造与挂载依赖。
@@ -559,11 +558,11 @@ func setup__Name__Pages(pages *web.Router, h *Handle) {
 	if pages == nil {
 		return
 	}
-	pages.GET("/__NAME__", mw.PageAuthz("/admin/__NAME__"), h.ListPage)
-	pages.GET("/__NAME__/form", mw.PageAuthz("/admin/__NAME__"), pageview.HTMLFragment, h.FormFragment)
-	pages.POST("/__NAME__/create", builtin.CasbinMiddlewareForPath("/admin/__NAME__/create"), pageview.HTMLFragment, h.Create)
-	pages.POST("/__NAME__/update", builtin.CasbinMiddlewareForPath("/admin/__NAME__/update"), pageview.HTMLFragment, h.Update)
-	pages.POST("/__NAME__/delete", builtin.CasbinMiddlewareForPath("/admin/__NAME__/delete"), pageview.HTMLFragment, h.Delete)
+	pages.Page().GET("/__NAME__", mw.PageAuthz("/admin/__NAME__"), h.ListPage).Name("admin.__NAME__.index")
+	pages.Fragment().GET("/__NAME__/form", mw.PageAuthz("/admin/__NAME__"), h.FormFragment).Name("admin.__NAME__.form")
+	pages.Fragment().POST("/__NAME__/create", builtin.CasbinMiddlewareForPath("/admin/__NAME__/create"), h.Create).Name("admin.__NAME__.create")
+	pages.Fragment().POST("/__NAME__/update", builtin.CasbinMiddlewareForPath("/admin/__NAME__/update"), h.Update).Name("admin.__NAME__.update")
+	pages.Fragment().POST("/__NAME__/delete", builtin.CasbinMiddlewareForPath("/admin/__NAME__/delete"), h.Delete).Name("admin.__NAME__.delete")
 }
 
 // Manifest 是模块的自包含声明（T38）：拥有的表与词条分片文件名。
@@ -591,7 +590,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
-	pageview "go_wp/pkg/view"
 )
 
 const (
@@ -599,13 +597,7 @@ const (
 	__Name__ListTemplate = "admin/__NAME__/__NAME___list.html"
 	// __Name__FormTemplate 是新建 / 编辑抽屉片段模板。
 	__Name__FormTemplate = "admin/__NAME__/drawers/__NAME___form.html"
-
-	__NAME__ErrScene = "__NAME__"
-	__NAME__BasePath = "/admin/__NAME__"
 )
-
-var __NAME__Write = pageview.OnScene(__NAME__ErrScene).
-	WithBindError(__NAME__enums.Err(__NAME__enums.ErrParam))
 
 // Handle 是 __NAME__ 后台页面与写端点的控制器。
 type Handle struct {
@@ -618,51 +610,65 @@ func NewHandle(svc __NAME__contract.Service, projects projectcontract.ProjectLis
 }
 
 // ListPage 渲染列表页。
-func (h *Handle) ListPage(c *web.Ctx) {
-	req, err := binding.ParseQuery[__NAME__dto.ListReq](c)
+func (h *Handle) ListPage(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[__NAME__dto.ListReq](c)
 	if err != nil {
-		pageview.FailParam(c, __NAME__ErrScene)
-		return
+		return nil, err
 	}
 	view, err := h.listView(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, __NAME__ErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.RenderPage(c, __Name__ListTemplate, view)
+	return c.Page(__Name__ListTemplate, view), nil
 }
 
 // FormFragment 渲染新建 / 编辑抽屉片段。
-func (h *Handle) FormFragment(c *web.Ctx) {
-	req, err := binding.ParseQuery[__NAME__dto.FormQuery](c)
+func (h *Handle) FormFragment(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[__NAME__dto.FormQuery](c)
 	if err != nil {
-		pageview.FailParam(c, __NAME__ErrScene)
-		return
+		return nil, err
 	}
 	view, err := h.formView(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, __NAME__ErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.RenderFragment(c, __Name__FormTemplate, view)
+	return c.Fragment(__Name__FormTemplate, view), nil
 }
 
 // Create 处理新建写请求（HTML 片段）。
-func (h *Handle) Create(c *web.Ctx) {
-	__NAME__Write.RunForm[__NAME__dto.CreateReq, *__NAME__dto.RowResp](c, h.svc.Create,
-		func(c *web.Ctx, _ *__NAME__dto.RowResp) { pageview.Success(c) })
+func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[__NAME__dto.CreateReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := h.svc.Create(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
 // Update 处理编辑写请求（HTML 片段）。
-func (h *Handle) Update(c *web.Ctx) {
-	__NAME__Write.RunForm[__NAME__dto.UpdateReq, *__NAME__dto.RowResp](c, h.svc.Update,
-		func(c *web.Ctx, _ *__NAME__dto.RowResp) { pageview.Success(c) })
+func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[__NAME__dto.UpdateReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := h.svc.Update(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
 // Delete 处理删除写请求（HTML 片段）。
-func (h *Handle) Delete(c *web.Ctx) {
-	__NAME__Write.RunFormErr[__NAME__dto.DeleteReq](c, h.svc.Delete,
-		func(c *web.Ctx) { pageview.Success(c) })
+func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[__NAME__dto.DeleteReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.Delete(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
 func (h *Handle) listView(ctx context.Context, req *__NAME__dto.ListReq) (*__NAME__dto.PageResp, error) {
@@ -678,7 +684,6 @@ func (h *Handle) listView(ctx context.Context, req *__NAME__dto.ListReq) (*__NAM
 	}
 	view.Projects = projectOptionsOf(projects)
 	view.SelectedProject = selected
-	view.ReqPath = __NAME__BasePath
 	return view, nil
 }
 

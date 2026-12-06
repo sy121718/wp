@@ -117,7 +117,8 @@ func JSON[T any](c *web.Ctx) (*T, error) {
 	return req, nil
 }
 
-// ParseJSON 是旧的显式 JSON 绑定入口（供未迁移调用点与 OnScene 过渡使用，T65-E 移除）。
+// ParseJSON 是显式 JSON 绑定入口：与 JSON[T] 同样执行 no-store、ValidatePresence 与 Validate，
+// 供需要显式错误处理的调用点使用（JSON[T] 用于控制器的 Result 出口）。
 func ParseJSON[T any](c *web.Ctx) (*T, error) {
 	if c == nil {
 		var req T
@@ -215,7 +216,7 @@ func Form[T any](c *web.Ctx) (*T, error) {
 	return req, nil
 }
 
-// ParseForm 是旧的表单绑定入口（供未迁移调用点与 OnScene 过渡使用，T65-E 移除）。
+// ParseForm 是显式表单绑定入口：与 Form[T] 同样执行 no-store、ValidatePresence 与 Validate。
 func ParseForm[T any](c *web.Ctx) (*T, error) {
 	return parseFormRaw[T](c)
 }

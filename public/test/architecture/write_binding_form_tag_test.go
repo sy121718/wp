@@ -227,7 +227,6 @@ func formEntryTypeNamesOf(call *ast.CallExpr) []string {
 			}
 		}
 	}
-	out = append(out, viewFormEntryTypeNames(call)...)
 	// c.ShouldBindWith(&req, FormPost|FormMultipart)：第二参数是表单 binder。
 	if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "ShouldBindWith" && len(call.Args) == 2 {
 		if binder, okBinder := call.Args[1].(*ast.SelectorExpr); okBinder &&
@@ -238,83 +237,4 @@ func formEntryTypeNamesOf(call *ast.CallExpr) []string {
 		}
 	}
 	return out
-}
-
-var viewFormEntryMethods = map[string]bool{
-	"BindForm": true, "RunForm": true, "RunFormErr": true,
-	"ConvertAndRunForm": true, "ConvertAndRunFormErr": true,
-}
-
-// viewFormExplicitDTOMethods 是 typeArgs[0] 已明确给出绑定/表单类型的方法：
-// 它们的成功回调形参（*Resp）不是表单 DTO，不能参与 form tag 核对。
-var viewFormExplicitDTOMethods = map[string]bool{
-	"RunForm": true, "RunFormErr": true,
-	"ConvertAndRunForm": true, "ConvertAndRunFormErr": true,
-}
-
-// viewFormEntryTypeNames 从 pkg/view 表单写入口收集 DTO 类型名。
-func viewFormEntryTypeNames(call *ast.CallExpr) []string {
-	fun := call.Fun
-	var typeArgs []ast.Expr
-	switch node := fun.(type) {
-	case *ast.IndexExpr:
-		fun, typeArgs = node.X, []ast.Expr{node.Index}
-	case *ast.IndexListExpr:
-		fun, typeArgs = node.X, node.Indices
-	}
-	sel, ok := fun.(*ast.SelectorExpr)
-	if !ok || !viewFormEntryMethods[sel.Sel.Name] {
-		return nil
-	}
-	if !isViewSceneShape(sel.X) {
-		return nil
-	}
-	var out []string
-	if len(typeArgs) > 0 {
-		if name := typeNameOf(typeArgs[0]); name != "" {
-			out = append(out, name)
-		}
-	}
-	for _, arg := range call.Args {
-		// 转换函数 (*Form).Method 的接收者类型。
-		if sel, ok := arg.(*ast.SelectorExpr); ok {
-			if paren, ok := sel.X.(*ast.ParenExpr); ok {
-				if star, ok := paren.X.(*ast.StarExpr); ok {
-					if name := typeNameOf(star.X); name != "" {
-						out = append(out, name)
-					}
-				}
-			}
-		}
-		// RunForm/RunFormErr/ConvertAndRunForm/ConvertAndRunFormErr 的 typeArgs[0] 已是
-		// 绑定类型；其回调形参 (c *gin.Context, resp *Resp) 里的 *Resp 是成功响应，
-		// 不读表单、不需要 form tag，不能当 DTO 收集。
-		if viewFormExplicitDTOMethods[sel.Sel.Name] {
-			continue
-		}
-		// BindForm 只收类型参数，没有回调；走到这里说明是其它入口，仍按原有
-		// 「回调形参 *Req」口径收集（保留对新增入口的兜底识别）。
-		if lit, ok := arg.(*ast.FuncLit); ok && lit.Type != nil && lit.Type.Params != nil {
-			for _, field := range lit.Type.Params.List {
-				if star, ok := field.Type.(*ast.StarExpr); ok {
-					if name := typeNameOf(star.X); name != "" && name != "Context" {
-						out = append(out, name)
-					}
-				}
-			}
-		}
-	}
-	return out
-}
-
-// isViewSceneShape 判断接收者形状：链式 OnScene(...) 或持有它的局部/包级变量。
-func isViewSceneShape(expr ast.Expr) bool {
-	if call, ok := expr.(*ast.CallExpr); ok {
-		if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
-			return sel.Sel.Name == "OnScene"
-		}
-		return false
-	}
-	_, ok := expr.(*ast.Ident)
-	return ok
 }

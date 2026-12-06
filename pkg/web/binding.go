@@ -91,10 +91,10 @@ func bindJSON(req *http.Request, dst any) error {
 // validate.Validate；JSON 少这一步，所有 binding:"required" 类判据在 JSON
 // 写入口整体失效 —— 缺必填、枚举越界、超长都会被绑成零值直接进 service。
 // 收敛在 bindJSON 一处即可覆盖全部 JSON 入口：Ctx.BindJSON / BindJSONInto、
-// binding.ParseJSON、pkg/view.OnScene(scene) 的 BindJSON / RunJSON。
+// binding.JSON / ParseJSON、Ctx.BindJSON / BindJSONInto。
 //
 // validate.Validate 只做一次只读的 validator.Struct，重复调用无副作用，
-// 所以上层（如 OnScene 的 DTO Validate()）需要再校验时不必去重。
+// 所以上层（如 binding.JSON 的 DTO Validate()）需要再校验时不必去重。
 // 非结构体目标（map、切片等）没有 tag 可校验，保持原有绑定语义不变。
 func validateJSONTarget(dst any) error {
 	rv := reflect.ValueOf(dst)
