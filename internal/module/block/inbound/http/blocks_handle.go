@@ -238,9 +238,9 @@ func (h *blockPageHandle) SaveBlockContent(c *web.Ctx) {
 		return
 	}
 
-	pageview.RenderFragment(c, BlockContentSavedTemplate, pageview.Objects(
-		pageview.Object("Name", name),
-	))
+	pageview.RenderFragment(c, BlockContentSavedTemplate, web.Data{
+		"Name": name,
+	})
 }
 
 const blockErrScene = "block"

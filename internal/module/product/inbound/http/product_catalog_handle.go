@@ -6,7 +6,6 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -365,7 +364,7 @@ func (h *ProductHandle) PreviewPricing(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(pricingPreviewResultTemplate, pageview.Objects(pageview.Object("Preview", res))), nil
+	return c.Fragment(pricingPreviewResultTemplate, web.Data{"Preview": res}), nil
 }
 
 // ApplyPricing 应用定价规则。
@@ -474,9 +473,9 @@ func (h *ProductHandle) ProductCategoriesPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductCategoriesPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope), pageview.Object("Query", req),
-		pageview.Object("Result", result), pageview.Object("Categories", categories))), nil
+	return c.View(ProductCategoriesPageTemplate, web.Data{
+		"Scope": scope, "Query": req,
+		"Result": result, "Categories": categories}), nil
 }
 
 // ProductCategoryNewPage 渲染独立的分类新建页。
@@ -494,9 +493,9 @@ func (h *ProductHandle) ProductCategoryNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductCategoryNewPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope),
-		pageview.Object("Categories", categories))), nil
+	return c.View(ProductCategoryNewPageTemplate, web.Data{
+		"Scope":      scope,
+		"Categories": categories}), nil
 }
 
 // ProductCategoryEditPage 渲染独立的分类编辑页：分类事实与父级候选都由 service 读取。
@@ -518,10 +517,10 @@ func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) 
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductCategoryEditPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope),
-		pageview.Object("Category", category),
-		pageview.Object("Categories", categories))), nil
+	return c.View(ProductCategoryEditPageTemplate, web.Data{
+		"Scope":      scope,
+		"Category":   category,
+		"Categories": categories}), nil
 }
 
 // ---- 品牌页面 ----
@@ -542,8 +541,8 @@ func (h *ProductHandle) ProductBrandsPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductBrandsPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result))), nil
+	return c.View(ProductBrandsPageTemplate, web.Data{
+		"Scope": scope, "Query": req, "Result": result}), nil
 }
 
 // ProductBrandNewPage 渲染独立的品牌新建页。
@@ -557,7 +556,7 @@ func (h *ProductHandle) ProductBrandNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductBrandNewPageTemplate, pageview.Objects(pageview.Object("Scope", scope))), nil
+	return c.View(ProductBrandNewPageTemplate, web.Data{"Scope": scope}), nil
 }
 
 // ProductBrandEditPage 渲染独立的品牌编辑页：品牌事实由 service 读取。
@@ -575,9 +574,9 @@ func (h *ProductHandle) ProductBrandEditPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductBrandEditPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope),
-		pageview.Object("Brand", brand))), nil
+	return c.View(ProductBrandEditPageTemplate, web.Data{
+		"Scope": scope,
+		"Brand": brand}), nil
 }
 
 // ---- 属性页面 ----
@@ -598,8 +597,8 @@ func (h *ProductHandle) ProductAttributesPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductAttributesPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result))), nil
+	return c.View(ProductAttributesPageTemplate, web.Data{
+		"Scope": scope, "Query": req, "Result": result}), nil
 }
 
 // ProductAttributeNewPage 渲染独立的属性组新建页。
@@ -613,7 +612,7 @@ func (h *ProductHandle) ProductAttributeNewPage(c *web.Ctx) (web.Result, error) 
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductAttributeNewPageTemplate, pageview.Objects(pageview.Object("Scope", scope))), nil
+	return c.View(ProductAttributeNewPageTemplate, web.Data{"Scope": scope}), nil
 }
 
 // ProductAttributeEditPage 渲染独立的属性组编辑页：属性组事实由 service 读取。
@@ -631,9 +630,9 @@ func (h *ProductHandle) ProductAttributeEditPage(c *web.Ctx) (web.Result, error)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductAttributeEditPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope),
-		pageview.Object("Attribute", attr))), nil
+	return c.View(ProductAttributeEditPageTemplate, web.Data{
+		"Scope":     scope,
+		"Attribute": attr}), nil
 }
 
 // ---- 标签页面 ----
@@ -654,9 +653,9 @@ func (h *ProductHandle) ProductTagsPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductTagsPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope), pageview.Object("Query", req),
-		pageview.Object("Result", result), pageview.Object("RuleTypes", h.svc.ListTagRuleTypes(ctx)))), nil
+	return c.View(ProductTagsPageTemplate, web.Data{
+		"Scope": scope, "Query": req,
+		"Result": result, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}), nil
 }
 
 // ProductTagNewPage 渲染独立的标签新建页。
@@ -670,9 +669,9 @@ func (h *ProductHandle) ProductTagNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductTagNewPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope),
-		pageview.Object("RuleTypes", h.svc.ListTagRuleTypes(ctx)))), nil
+	return c.View(ProductTagNewPageTemplate, web.Data{
+		"Scope":     scope,
+		"RuleTypes": h.svc.ListTagRuleTypes(ctx)}), nil
 }
 
 // ProductTagEditPage 渲染独立的标签编辑页：标签事实由 service 读取。
@@ -690,10 +689,10 @@ func (h *ProductHandle) ProductTagEditPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductTagEditPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope),
-		pageview.Object("Tag", tag),
-		pageview.Object("RuleTypes", h.svc.ListTagRuleTypes(ctx)))), nil
+	return c.View(ProductTagEditPageTemplate, web.Data{
+		"Scope":     scope,
+		"Tag":       tag,
+		"RuleTypes": h.svc.ListTagRuleTypes(ctx)}), nil
 }
 
 // ---- 定价页面 ----
@@ -709,10 +708,10 @@ func (h *ProductHandle) ProductPricingPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductPricingPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope),
-		pageview.Object("Rules", h.svc.ListPricingRuleTypes(ctx)),
-		pageview.Object("Roundings", h.svc.ListPricingRoundingOptions(ctx)))), nil
+	return c.View(ProductPricingPageTemplate, web.Data{
+		"Scope":     scope,
+		"Rules":     h.svc.ListPricingRuleTypes(ctx),
+		"Roundings": h.svc.ListPricingRoundingOptions(ctx)}), nil
 }
 
 // ProductPricingHistoryPage 渲染只读的调价留痕页：改价表单在 /admin/product-pricing。
@@ -733,7 +732,7 @@ func (h *ProductHandle) ProductPricingHistoryPage(c *web.Ctx) (web.Result, error
 			return nil, err
 		}
 	}
-	return c.View(ProductPricingHistoryPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope),
-		pageview.Object("History", history))), nil
+	return c.View(ProductPricingHistoryPageTemplate, web.Data{
+		"Scope":   scope,
+		"History": history}), nil
 }

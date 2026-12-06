@@ -53,10 +53,10 @@ func (h *Handle) Review(c *web.Ctx) {
 		pageview.FailScene(c, "comment", err)
 		return
 	}
-	pageview.RenderFragment(c, "admin/comment/components/comment_review_result.html", pageview.Objects(
-		pageview.Object("Affected", reviewAffected(res)),
-		pageview.Object("Status", reviewStatus(res)),
-	))
+	pageview.RenderFragment(c, "admin/comment/components/comment_review_result.html", web.Data{
+		"Affected": reviewAffected(res),
+		"Status":   reviewStatus(res),
+	})
 }
 
 // reviewStatus 只交落定后的状态枚举，是否「通过」由模板判断。

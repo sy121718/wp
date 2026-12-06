@@ -707,10 +707,10 @@ func (h *Handle) Recalc(c *web.Ctx) {
 			return res, membershipStatusErr(err)
 		},
 		func(c *web.Ctx, res *membershipdto.RecalcResult) {
-			pageview.RenderFragment(c, MembershipRecalcResultTemplate, pageview.Objects(
-				pageview.Object("Scanned", res.Scanned),
-				pageview.Object("Changed", res.Changed),
-				pageview.Object("Skipped", res.Skipped),
-			))
+			pageview.RenderFragment(c, MembershipRecalcResultTemplate, web.Data{
+				"Scanned": res.Scanned,
+				"Changed": res.Changed,
+				"Skipped": res.Skipped,
+			})
 		})
 }

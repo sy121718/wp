@@ -73,10 +73,10 @@ func (h *Handle) Create(c *web.Ctx) {
 		pageview.FailScene(c, blockErrScene, err)
 		return
 	}
-	pageview.RenderFragment(c, BlockCreatedTemplate, pageview.Objects(
-		pageview.Object("Name", res.Name),
-		pageview.Object("ID", res.ID),
-	))
+	pageview.RenderFragment(c, BlockCreatedTemplate, web.Data{
+		"Name": res.Name,
+		"ID":   res.ID,
+	})
 }
 
 // Update 保留复杂编辑器的明确 JSON 输入，输出仍是 Jet 片段。

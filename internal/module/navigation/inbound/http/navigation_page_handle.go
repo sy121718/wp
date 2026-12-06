@@ -420,9 +420,9 @@ func (h *navigationPageHandle) PanelCreate(c *web.Ctx) {
 
 	// 新建面板块是真实业务视图：提示由共享组件出，下一步链接由模板声明，
 	// 不降成不含目标链接的纯提示，也不在 Go 里拼跳转页。
-	pageview.RenderFragment(c, NavigationPanelCreatedTemplate, pageview.Objects(
-		pageview.Object("Target", target),
-	))
+	pageview.RenderFragment(c, NavigationPanelCreatedTemplate, web.Data{
+		"Target": target,
+	})
 }
 
 func panelBlockName(tr func(key, fallback string) string, kind, title string) string {

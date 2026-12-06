@@ -8,7 +8,6 @@ import (
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/l10n"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -64,12 +63,12 @@ func (h *ProductHandle) productsPage(c *web.Ctx, mineOnly bool) (web.Result, err
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductListPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req),
-		pageview.Object("Result", result), pageview.Object("Categories", categories), pageview.Object("Brands", brands),
-		pageview.Object("Tags", tags), pageview.Object("WarehouseOptions", warehouses),
-		pageview.Object("Rules", h.svc.ListPricingRuleTypes(ctx)),
-		pageview.Object("Roundings", h.svc.ListPricingRoundingOptions(ctx)),
-		pageview.Object("MineOnly", mineOnly))), nil
+	return c.View(ProductListPageTemplate, web.Data{"Scope": scope, "Query": req,
+		"Result": result, "Categories": categories, "Brands": brands,
+		"Tags": tags, "WarehouseOptions": warehouses,
+		"Rules":     h.svc.ListPricingRuleTypes(ctx),
+		"Roundings": h.svc.ListPricingRoundingOptions(ctx),
+		"MineOnly":  mineOnly}), nil
 }
 
 // ProductNewPage 渲染新建商品页。
@@ -99,8 +98,8 @@ func (h *ProductHandle) ProductNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductNewPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("WarehouseOptions", warehouses),
-		pageview.Object("Attributes", attributes), pageview.Object("WarehouseSKUOptions", skus), pageview.Object("TemplateCatalog", templates))), nil
+	return c.View(ProductNewPageTemplate, web.Data{"Scope": scope, "WarehouseOptions": warehouses,
+		"Attributes": attributes, "WarehouseSKUOptions": skus, "TemplateCatalog": templates}), nil
 }
 
 // ProductEditPage 渲染商品编辑页。
@@ -119,12 +118,12 @@ func (h *ProductHandle) ProductEditPage(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	editFacts := h.editFactsOf(ctx, scope.ProjectID, req.ProductID, req.Lang)
-	return c.View(ProductEditPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Product", facts.Product),
-		pageview.Object("L10n", editFacts), pageview.Object("Categories", facts.Categories),
-		pageview.Object("Brands", facts.Brands), pageview.Object("Tags", facts.Tags), pageview.Object("Attributes", facts.Attributes),
-		pageview.Object("WarehouseOptions", facts.WarehouseOptions), pageview.Object("WarehouseSKUOptions", facts.WarehouseSKUOptions), pageview.Object("TplPanel", facts.TplPanel),
-		pageview.Object("BundleItems", facts.BundleItems), pageview.Object("BundleCandidates", facts.BundleCandidates),
-		pageview.Object("SKUCatalog", facts.SKUCatalog), pageview.Object("BundleRows", facts.BundleRows))), nil
+	return c.View(ProductEditPageTemplate, web.Data{"Scope": scope, "Product": facts.Product,
+		"L10n": editFacts, "Categories": facts.Categories,
+		"Brands": facts.Brands, "Tags": facts.Tags, "Attributes": facts.Attributes,
+		"WarehouseOptions": facts.WarehouseOptions, "WarehouseSKUOptions": facts.WarehouseSKUOptions, "TplPanel": facts.TplPanel,
+		"BundleItems": facts.BundleItems, "BundleCandidates": facts.BundleCandidates,
+		"SKUCatalog": facts.SKUCatalog, "BundleRows": facts.BundleRows}), nil
 }
 
 // editFactsOf 取该商品在当前语种下的本地化槽位事实；未装配或读取失败时给空事实。
@@ -164,10 +163,10 @@ func (h *ProductHandle) ProductDetailPage(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	detailPath := h.reader.ProductDetailPath(ctx, scope.ProjectID, product)
-	return c.View(ProductDetailPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope), pageview.Object("Product", product), pageview.Object("TplPanel", panel),
-		pageview.Object("Templates", candidates), pageview.Object("DefaultTemplateID", defaultTemplateID),
-		pageview.Object("DetailPath", detailPath))), nil
+	return c.View(ProductDetailPageTemplate, web.Data{
+		"Scope": scope, "Product": product, "TplPanel": panel,
+		"Templates": candidates, "DefaultTemplateID": defaultTemplateID,
+		"DetailPath": detailPath}), nil
 }
 
 // ProductSEOPage 渲染商品的独立 SEO 检查页（编辑页只保留单实体主表单）。
@@ -185,7 +184,7 @@ func (h *ProductHandle) ProductSEOPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductSEOPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Product", product))), nil
+	return c.View(ProductSEOPageTemplate, web.Data{"Scope": scope, "Product": product}), nil
 }
 
 // ProductRatingPage 渲染商品的独立评分维护页。
@@ -203,7 +202,7 @@ func (h *ProductHandle) ProductRatingPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductRatingPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Product", product))), nil
+	return c.View(ProductRatingPageTemplate, web.Data{"Scope": scope, "Product": product}), nil
 }
 
 // PreviewVariant 预览变体组合。变体预览由 product_variant_write.js 以 FormData 提交；
@@ -300,8 +299,8 @@ func (h *ProductHandle) ProductPublishRecordPage(c *web.Ctx) (web.Result, error)
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductPublishRecordPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Records", result))), nil
+	return c.View(ProductPublishRecordPageTemplate, web.Data{
+		"Scope": scope, "Query": req, "Records": result}), nil
 }
 
 // ProductPublishAttempts 渲染发布历史片段。
@@ -315,7 +314,7 @@ func (h *ProductHandle) ProductPublishAttempts(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Fragment(publishAttemptRowsTemplate, pageview.Objects(
-		pageview.Object("Attempts", res), pageview.Object("ProjectID", req.ProjectID),
-		pageview.Object("ProductID", req.ProductID), pageview.Object("NextPage", req.Page+1))), nil
+	return c.Fragment(publishAttemptRowsTemplate, web.Data{
+		"Attempts": res, "ProjectID": req.ProjectID,
+		"ProductID": req.ProductID, "NextPage": req.Page + 1}), nil
 }

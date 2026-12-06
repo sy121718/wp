@@ -8,7 +8,6 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -133,12 +132,12 @@ func (h *ProductHandle) ProductDetailTemplatePage(c *web.Ctx) (web.Result, error
 		return nil, err
 	}
 	path := h.reader.ProductDetailPath(ctx, scope.ProjectID, product)
-	return c.View(ProductDetailTemplatePageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope), pageview.Object("Product", product),
-		pageview.Object("Templates", candidates), pageview.Object("DefaultTemplateID", defaultID),
-		pageview.Object("Bound", bound), pageview.Object("DetailPath", path),
-		pageview.Object("Available", h.templates != nil && h.instances != nil),
-	)), nil
+	return c.View(ProductDetailTemplatePageTemplate, web.Data{
+		"Scope": scope, "Product": product,
+		"Templates": candidates, "DefaultTemplateID": defaultID,
+		"Bound": bound, "DetailPath": path,
+		"Available": h.templates != nil && h.instances != nil,
+	}), nil
 }
 
 // ProductDetailTemplateNewPage 渲染命名模板的独立新建页：模板清单与新建不再内嵌在商品发布页。
@@ -167,9 +166,9 @@ func (h *ProductHandle) ProductDetailTemplateNewPage(c *web.Ctx) (web.Result, er
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductDetailTemplateNewPageTemplate, pageview.Objects(
-		pageview.Object("Scope", scope), pageview.Object("Product", product),
-		pageview.Object("Templates", candidates), pageview.Object("DefaultTemplateID", defaultID))), nil
+	return c.View(ProductDetailTemplateNewPageTemplate, web.Data{
+		"Scope": scope, "Product": product,
+		"Templates": candidates, "DefaultTemplateID": defaultID}), nil
 }
 
 // ProductDetailTemplatePreview 预览详情模板（数据接口，成功仍交 JSON）。
