@@ -28,7 +28,7 @@ import (
 
 	"github.com/evanw/esbuild/pkg/api"
 
-	"go_wp/pkg/staticasset"
+	"go_wp/pkg/publish/staticasset"
 )
 
 func main() {

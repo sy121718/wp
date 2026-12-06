@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/staticasset"
+	"go_wp/pkg/publish/staticasset"
 )
 
 // materializeAssets 把复合静态资产写成临时目录（保留逻辑键）。

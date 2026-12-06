@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/staticasset"
+	"go_wp/pkg/publish/staticasset"
 )
 
 var (

@@ -12,7 +12,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 )
 
 func TestMain(m *testing.M) {

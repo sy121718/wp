@@ -12,7 +12,7 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 )
 
 const (

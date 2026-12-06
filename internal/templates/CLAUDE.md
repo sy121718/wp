@@ -24,7 +24,7 @@
 ## 判断与计算
 - **归前端**：结构、样式、显示格式、徽标分档、空态、状态文案分支、选中态、分页按钮与链接窗口、时间/金额的显示形态。模板用 eq/ne/isset/len 自己判。
 - **归后端**：业务规则、数据库分页筛选 / count / limit / offset、金额求和、库存合计、聚合口径。这些**不许**在模板做（`template_logic_test.go` 守门）。
-- **`pkg/money` / `pkg/pagination` 按函数分工**：模板侧调用金额显示与页码窗口链接（`money(...)`、`pager(...)`、`pageNumbers(...)`，封装在 `funcs.go` / `pager.go`，底层是 `money.*` 与 `pagination.Window`/`Derive`/`PageBase`/`QueryURL`）。同包的 `pagination.ClampPage`/`Slice` 是 service/model 的数据库分页工具，不属模板职责。
+- **`pkg/utils/money` / `pkg/pagination` 按函数分工**：模板侧调用金额显示与页码窗口链接（`money(...)`、`pager(...)`、`pageNumbers(...)`，封装在 `funcs.go` / `pager.go`，底层是 `money.*` 与 `pagination.Window`/`Derive`/`PageBase`/`QueryURL`）。同包的 `pagination.ClampPage`/`Slice` 是 service/model 的数据库分页工具，不属模板职责。
 - range 调函数用 `{{range _, r := .Rows}}` 形式。
 
 ## 片段与复用

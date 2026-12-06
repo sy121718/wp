@@ -23,7 +23,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/richtext"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 )
 
 type Service struct {

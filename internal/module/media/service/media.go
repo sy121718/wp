@@ -22,7 +22,7 @@ import (
 	mediaenums "go_wp/internal/module/media/enums"
 	mediamodel "go_wp/internal/module/media/model"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 )
 
 func (s *Service) compensateDelete(ctx context.Context, id uint64) {

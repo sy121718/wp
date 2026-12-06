@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"go_wp/pkg/money"
+	"go_wp/pkg/utils/money"
 )
 
 var amountMatrixYuan = []float64{

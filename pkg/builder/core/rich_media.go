@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"go_wp/pkg/richtext"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 	xhtml "golang.org/x/net/html"
 )
 

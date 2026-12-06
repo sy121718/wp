@@ -13,7 +13,7 @@ import (
 	"github.com/spf13/viper"
 	usermodel "go_wp/internal/module/user/model"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 )
 
 // siteForm 是站点写入口的提交形状：标准 form 编码（协议唯一，JSON 会被拒）。

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 
 	"github.com/spf13/viper"
 )

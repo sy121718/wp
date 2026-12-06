@@ -14,7 +14,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/sitetz"
+	"go_wp/pkg/utils/sitetz"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/view/ui"
 )

@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	masterdatadto "go_wp/internal/module/masterdata/dto"
-	"go_wp/pkg/money"
+	"go_wp/pkg/utils/money"
 
 	"gorm.io/gorm"
 )

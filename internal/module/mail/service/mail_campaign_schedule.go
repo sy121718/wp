@@ -12,7 +12,7 @@ import (
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/sitetz"
+	"go_wp/pkg/utils/sitetz"
 	"go_wp/pkg/utils"
 )
 

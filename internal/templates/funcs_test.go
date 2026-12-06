@@ -10,7 +10,7 @@ import (
 
 	jet "go_wp/pkg/view/engine"
 
-	"go_wp/pkg/sitetz"
+	"go_wp/pkg/utils/sitetz"
 	"go_wp/pkg/utils"
 )
 

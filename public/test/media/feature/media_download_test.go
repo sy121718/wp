@@ -17,7 +17,7 @@ import (
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	mediamodel "go_wp/internal/module/media/model"
 	mediaservice "go_wp/internal/module/media/service"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 
 	"github.com/spf13/viper"
 	"go_wp/pkg/web"

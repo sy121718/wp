@@ -12,7 +12,7 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
 	i18n "go_wp/pkg/i18n"
-	"go_wp/pkg/money"
+	"go_wp/pkg/utils/money"
 	"go_wp/pkg/pagination"
 )
 

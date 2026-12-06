@@ -207,7 +207,7 @@ bash scripts/check-all.sh --with-db
 ### M2-T2 定时发送
 **做法**：
 1. 活动状态机新增 `scheduled`（`mail_campaigns.status`，改 `public/schema/tables/mail_campaigns.sql` 的约束；同步 enums、dto、模板徽标）。
-2. 启动页增加「立即发送 / 定时发送」，定时需选时间与时区（时区取项目时区 `pkg/sitetz`）。
+2. 启动页增加「立即发送 / 定时发送」，定时需选时间与时区（时区取项目时区 `pkg/utils/sitetz`）。
 3. 新增周期任务 `mail.campaign_schedule`（复用 `inbound/tasks` 注册方式，参照 `mail.automation`）：每分钟扫描 `status=scheduled AND scheduled_at<=now()`，**用 `UPDATE ... WHERE status='scheduled' ... RETURNING` 原子抢占**，再入队 `mail:campaign_dispatch`，保证多实例不重复。
 4. 允许取消定时（scheduled→draft），不允许修改已 sending 的活动内容。
 5. 定时到点时重新校验：账号可用、模板可渲染、目标人数 > 0，失败置 `failed` 并写原因。

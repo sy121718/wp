@@ -6,7 +6,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/money"
+	"go_wp/pkg/utils/money"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/web/reqparams"
 	pageview "go_wp/pkg/view"

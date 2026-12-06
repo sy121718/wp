@@ -28,7 +28,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/richtext"
 	seoutil "go_wp/pkg/seo"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 )
 
 func (s *Service) resolveTemplate(ctx context.Context, projectID, entityType, templateID string) (tpl *contenttemplatecontract.ResolvedTemplate, err error) {

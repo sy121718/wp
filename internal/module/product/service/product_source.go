@@ -19,7 +19,7 @@ import (
 	productmodel "go_wp/internal/module/product/model"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/l10n"
-	"go_wp/pkg/money"
+	"go_wp/pkg/utils/money"
 	"go_wp/pkg/seo"
 )
 

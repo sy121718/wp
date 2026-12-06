@@ -17,7 +17,7 @@ import (
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	mediamodel "go_wp/internal/module/media/model"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/web"
 )
 

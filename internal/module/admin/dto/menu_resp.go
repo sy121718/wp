@@ -1,6 +1,6 @@
 package admindto
 
-import "go_wp/pkg/tree"
+import "go_wp/pkg/utils/tree"
 
 type MenuPageRow struct {
 	ID        uint64

@@ -18,7 +18,7 @@ import (
 	userenums "go_wp/internal/module/user/enums"
 	usermodel "go_wp/internal/module/user/model"
 	"go_wp/pkg/crypto"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/utils"
 )
 

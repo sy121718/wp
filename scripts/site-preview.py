@@ -13,7 +13,7 @@
   · 激活目录里每个条目的名字就是它的 URL 路径（无扩展名的目录符号链接；
     "/" → index、"/about" → about），index.html 在目录里面 ——
     所以 / 与 /<路径>/ 要映射到 <条目>/index.html，而不是找根下的 index.html；
-  · /storage 指向 pkg/upload local provider 的落盘目录（默认 public/storage）。
+  · /storage 指向 pkg/storage/upload local provider 的落盘目录（默认 public/storage）。
 
 用法：
     python3 scripts/site-preview.py                 # 默认 127.0.0.1:8081

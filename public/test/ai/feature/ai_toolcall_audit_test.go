@@ -8,7 +8,7 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
-	"go_wp/pkg/sitetz"
+	"go_wp/pkg/utils/sitetz"
 	"go_wp/public/test/support"
 )
 

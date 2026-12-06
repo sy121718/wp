@@ -13,7 +13,7 @@ import (
 	"strings"
 	"sync"
 
-	uploadprovider "go_wp/pkg/upload/provider"
+	uploadprovider "go_wp/pkg/storage/upload/provider"
 
 	"github.com/spf13/viper"
 )

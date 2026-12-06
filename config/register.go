@@ -12,7 +12,7 @@ import (
 	pkglogger "go_wp/pkg/logger"
 	"go_wp/pkg/queue"
 	"go_wp/pkg/seo"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 	pkgvalidate "go_wp/pkg/validate"
 	"go_wp/public/lang"
 	"go_wp/public/schema"

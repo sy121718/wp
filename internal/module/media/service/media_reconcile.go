@@ -13,7 +13,7 @@ import (
 	mediamodel "go_wp/internal/module/media/model"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/utils"
 )
 

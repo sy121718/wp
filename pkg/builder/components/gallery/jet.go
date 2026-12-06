@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 )
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {

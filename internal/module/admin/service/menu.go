@@ -12,7 +12,7 @@ import (
 	"go_wp/internal/module/admin/model"
 
 	"go_wp/pkg/cache"
-	"go_wp/pkg/tree"
+	"go_wp/pkg/utils/tree"
 
 	"gorm.io/gorm"
 )

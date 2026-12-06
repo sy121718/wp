@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"strings"
 
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 )
 
 func normalizeMediaProps(props any) error {

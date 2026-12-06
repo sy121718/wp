@@ -13,7 +13,7 @@ import (
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 )
 
 func decodeRealWidth(abs string) int {

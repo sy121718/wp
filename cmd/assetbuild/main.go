@@ -28,7 +28,7 @@ import (
 	"github.com/tdewolff/minify/v2/js"
 
 	"go_wp/pkg/publish"
-	"go_wp/pkg/staticasset"
+	"go_wp/pkg/publish/staticasset"
 )
 
 // staticRoots 是 /static 复合资产的源树；预压缩覆盖的正是这一份。

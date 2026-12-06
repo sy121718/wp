@@ -28,7 +28,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )

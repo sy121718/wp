@@ -106,9 +106,9 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | facing | 错误事实（key + 状态码；`facing.Msg` 的兜底是**消息事实**，合法保留） | 取词、日志 |
 | response | JSON 出口取词与状态码（`MessageOf` 产生 message） | 业务语义 |
 | view | 视图结果接口、请求级渲染接线、页面/片段渲染入口、统一成功与失败出口、`OnScene(scene)` 场景化泛型写入口（Go 1.27 泛型方法：`BindForm`/`BindJSON`/`RunForm`/`RunJSON`/`ConvertAndRunForm`，表单与 JSON 严格分立，统一 `no-store`/`ValidatePresence`/`Validate`/失败出口并保留已有业务校验事实，不含模板引擎） | 模板引擎实现、业务逻辑、按模块定制包装、按请求头猜协议 |
-| money pagination | **按函数职责**：`pagination.Window`/`Derive`/`PageBase`/`QueryURL` 与 `templates` 的金额显示函数 → 前端展示；`pagination.ClampPage`/`Slice`/`Result[T]`（自动实现 `view.PageList`） → service/model 的数据库分页工具；`money.*` 的金额显示格式函数被模板侧调用 | 业务规则、金额求和、数据库筛选/count；**不要整包归一类** |
-| i18n logger database cache rls jsonx utils safepath web/pathkit | 基础设施；带返回值事务统一用 `rls.InProjectScopeTx[R]` / `database.WithTx[R]`（以 `Tx` 结尾对齐门禁），切片转 `[]any` 统一用 `utils.AnySlice[T]` | import internal/** |
-| auth casbin crypto captcha mailer queue upload validate sitehttps sitetz datarule reqparams backpath bulkids enums | 能力包（provider 型带 `provider/` 实现） | 业务语义、import internal/** |
+| utils/money pagination | **按函数职责**：`pagination.Window`/`Derive`/`PageBase`/`QueryURL` 与 `templates` 的金额显示函数 → 前端展示；`pagination.ClampPage`/`Slice`/`Result[T]`（自动实现 `view.PageList`） → service/model 的数据库分页工具；`money.*` 的金额显示格式函数被模板侧调用 | 业务规则、金额求和、数据库筛选/count；**不要整包归一类** |
+| i18n logger database cache rls jsonx storage utils web | 基础设施；`storage` 是磁盘与存储契约（上传策略在 `storage/upload`）；`web` 是 HTTP 底座与请求期工具（`web/pathkit` 路径与 URL 模式、`web/safepath` 安全回跳、`web/actor` 操作人、`web/reqparams` 请求参数、`web/reqscope` 同请求只查一次、`web/bulkids` 批量 id、`web/sitehttps`、`web/readyz`）；带返回值事务统一用 `rls.InProjectScopeTx[R]` / `database.WithTx[R]`（以 `Tx` 结尾对齐门禁），切片转 `[]any` 统一用 `utils.AnySlice[T]` | import internal/** |
+| auth casbin crypto captcha mailer queue validate datarule enums | 能力包（provider 型带 `provider/` 实现） | 业务语义、import internal/** |
 
 ### 前端层与入口
 

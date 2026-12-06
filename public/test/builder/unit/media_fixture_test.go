@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/viper"
 	_ "go_wp/internal/builder/extensions"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 )
 
 const testMediaBaseURL = "https://media.example.test/storage"

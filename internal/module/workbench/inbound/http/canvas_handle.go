@@ -20,7 +20,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/web/safepath"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"

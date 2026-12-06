@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/spf13/viper"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 )
 
 func TestUploadUsesTrustedSiteBaseURL(t *testing.T) {

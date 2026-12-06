@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"go_wp/pkg/seo"
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 )
 
 var richRootRelativeAttrRe = regexp.MustCompile(`(?i)\b(href|src)="(/[^"]*)"`)

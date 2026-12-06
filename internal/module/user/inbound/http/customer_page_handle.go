@@ -15,7 +15,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/web/reqparams"
 	"go_wp/pkg/response"
-	"go_wp/pkg/sitetz"
+	"go_wp/pkg/utils/sitetz"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"

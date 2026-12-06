@@ -1,7 +1,7 @@
 package unit
 
 import (
-	"go_wp/pkg/upload"
+	"go_wp/pkg/storage/upload"
 
 	"context"
 	"testing"
