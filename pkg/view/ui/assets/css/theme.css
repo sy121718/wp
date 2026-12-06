@@ -169,6 +169,7 @@
     --sp-xxl:  32px;
 
     --sidebar-w: 240px;
+    --subnav-w:  168px;
     --topbar-h:  56px;
 
     --tr-fast:  120ms ease;
@@ -606,7 +607,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .subnav {
     flex: 0 0 var(--subnav-w, 224px); width: var(--subnav-w, 224px);
     background: var(--sky-c-bg); border-right: 1px solid var(--sky-c-border);
-    padding: 14px 10px 0; display: flex; flex-direction: column; overflow: hidden;
+    padding: 12px 8px 0; display: flex; flex-direction: column; overflow: hidden;
     transition: flex-basis 220ms cubic-bezier(.4, 0, .2, 1), opacity 160ms ease;
 }
 .subnav-scroll { flex: 1; overflow-y: auto; padding-bottom: 12px; }
@@ -637,7 +638,7 @@ body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; padding-inline: 0; bor
 }
 .pin-btn.is-on { background: var(--sky-c-primary-bg); color: var(--sky-c-primary); border-color: transparent; font-weight: 600; }
 .pin-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.7; }
-.pin-hint { margin-left: auto; font-size: 11px; color: var(--sky-c-text-faint); }
+.pin-hint { display: none; margin-left: auto; font-size: 11px; color: var(--sky-c-text-faint); }
 
 /* 树节点：缩进由内联 padding-left 控制（服务端按深度算，前 3 级 12px/级后封顶） */
 .tree-node { position: relative; }
@@ -680,7 +681,7 @@ body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; padding-inline: 0; bor
 .tree-link:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-text); }
 }
 .tree-link.is-active { background: var(--sky-c-primary-bg); color: var(--sky-c-primary); font-weight: 600; }
-.tree-link.is-group { cursor: default; }
+.tree-link.is-group { cursor: pointer; }
 .tree-link .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--sky-c-border-strong); flex: 0 0 auto; }
 .tree-link.is-active .dot { background: var(--sky-c-primary); }
 

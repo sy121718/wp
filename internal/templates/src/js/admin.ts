@@ -122,13 +122,32 @@
             setCollapsed(false);
         });
 
-        // 三角：展开/收起子级（点文字仍走链接导航）
+        // 展开/收起三级子菜单：
+        // 1) 点击右侧箭头始终切换；
+        // 2) 点击无链接父级分组（.is-group）整条直接切换；
+        // 3) 点击带链接的父级项整条：若当前收起或已在当前页，先切换子菜单展开/收起，不必精准去点右侧小箭头。
         if (subnav) subnav.addEventListener('click', function (e) {
-            var toggle = (e.target as Element).closest<HTMLElement>('.tree-toggle');
-            if (!toggle) return;
-            e.preventDefault();
-            e.stopPropagation();
-            toggle.closest<HTMLElement>('.tree-node')!.classList.toggle('is-open');
+            var target = e.target as Element;
+            var toggle = target.closest<HTMLElement>('.tree-toggle');
+            if (toggle) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                toggle.closest<HTMLElement>('.tree-node')!.classList.toggle('is-open');
+                return;
+            }
+            var rowLink = target.closest<HTMLElement>('.tree-node.has-children > .tree-link');
+            if (rowLink) {
+                var node = rowLink.closest<HTMLElement>('.tree-node');
+                if (!node) return;
+                var isGroup = rowLink.classList.contains('is-group');
+                var isCurrent = rowLink.getAttribute('aria-current') === 'page';
+                if (isGroup || isCurrent || !node.classList.contains('is-open')) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    node.classList.toggle('is-open');
+                    return;
+                }
+            }
         });
 
         // 点菜单项：未固定时先收起再让浏览器导航（收起只作用于当前页，新页面默认展开）
