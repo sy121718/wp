@@ -20,8 +20,6 @@ import (
 	"go_wp/pkg/web/reqparams"
 )
 
-// membershipPageHandle 是会员后台页面控制器：等级页与归属页共享服务、工程契约与查询解析。
-
 func (h *Handle) listProjects(ctx context.Context) ([]projectcontract.ProjectResp, error) {
 	if h.projects == nil {
 		return nil, nil

@@ -19,8 +19,7 @@ const (
 	productOverviewTemplate   = "admin/product/product_overview.html"
 )
 
-// orderEPageHandle 是阶段 E 的三个报表 / 设置页（依赖在构造时一次给齐）。
-// orderEPageService 是本 handle 需要的阶段 E 读口与设置写口。
+// orderEPageService 是本 handle 需要的报表 / 设置页读口与设置写口（依赖在构造时一次给齐）。
 type orderEPageService interface {
 	OrderSettingsPageData(ctx context.Context, projectID string) (*orderdto.OrderSettingsPageResp, error)
 	SaveOrderSettingsPage(ctx context.Context, form *orderdto.OrderSettingsFormReq, operatorID, operatorName string) error

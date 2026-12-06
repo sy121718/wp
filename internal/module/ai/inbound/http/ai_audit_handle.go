@@ -15,7 +15,7 @@ import (
 // AuditPageTemplate 是工具调用审计页的整页模板。
 const AuditPageTemplate = "admin/ai/audit"
 
-// AuditPageHandle 渲染工具调用审计页（/admin/ai/audit）。
+// AuditPage 渲染工具调用审计页（/admin/ai/audit）。
 // Page 渲染全站工具调用审计页。
 func (h *Handle) AuditPage(c *web.Ctx) {
 	h.renderAudit(c, 0, "/admin/ai/audit", false)

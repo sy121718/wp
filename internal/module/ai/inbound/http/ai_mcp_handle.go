@@ -16,8 +16,7 @@ import (
 // McpPageTemplate 是 MCP 接入页的整页模板。
 const McpPageTemplate = "admin/ai/mcp"
 
-// McpPageHandle 渲染 MCP 接入页：令牌、工具清单、scope 选项与接入点开关。
-// Page 装配整页数据并渲染真实模板；列表读不出来就整页失败。
+// McpPage 装配 MCP 接入页数据并渲染真实模板：令牌、工具清单、scope 选项与接入点开关；列表读不出来就整页失败。
 func (h *Handle) McpPage(c *web.Ctx) {
 	h.renderMcp(c, false)
 }
