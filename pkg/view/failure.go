@@ -24,9 +24,10 @@ const (
 // 从端点向外找，最近的显式声明覆盖父组默认，不依赖路径或客户端协商。
 func FailureMiddleware(write FailureWriter) web.Middleware {
 	return func(c *web.Ctx) {
-		// 只有显式声明 HTML 的路由才允许进入 HTML 失败出口；数据端点即使
-		// 收到 Accept: text/html 也只能走 JSON。
-		if c.ProtocolDeclared() {
+		// 只有显式声明 HTML 的路由才允许进入 HTML 失败出口；数据端点（JSON/Stream）
+		// 即使收到 Accept: text/html 也只能走 JSON。
+		if c.ProtocolDeclared() &&
+			(c.Protocol == web.ProtocolHTMLPage || c.Protocol == web.ProtocolHTMLFragment) {
 			c.Set(ctxFailureWriter, write)
 			c.Set(ctxFragment, c.Protocol == web.ProtocolHTMLFragment)
 		}

@@ -139,7 +139,7 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 			adminPages := engine.Group("/admin",
 
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
-				adminctx.PermContextMiddleware(adminAuthzSvc))
+				adminctx.PermContextMiddleware(adminAuthzSvc)).Page()
 			p := &platform.Platform{
 				Router: engine, BaseAPI: api, AdminPages: adminPages,
 			}

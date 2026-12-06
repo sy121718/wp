@@ -62,17 +62,17 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 	g.JSON().POST("/artifact/gc", handle.GarbageCollectArtifacts)
 
 	if adminPages != nil {
-		adminPages.JSON().GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Name("admin.page.index")
+		adminPages.Page().GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Name("admin.page.index")
 
-		adminPages.JSON().GET("/pages/new",
+		adminPages.Page().GET("/pages/new",
 			builtin.CasbinMiddlewareForPathAs("/api/page/create", http.MethodPost),
 			adminHandle.PageNewPage).Name("admin.page.new")
 
-		adminPages.JSON().GET("/pages/detail", mw.PageAuthz("/api/page/detail"), adminHandle.PageDetailPage).Name("admin.page.detail")
+		adminPages.Page().GET("/pages/detail", mw.PageAuthz("/api/page/detail"), adminHandle.PageDetailPage).Name("admin.page.detail")
 
-		adminPages.JSON().GET("/pages/stale", mw.PageAuthz("/api/page/list"), adminHandle.PagesStalePage).Name("admin.page.stale")
+		adminPages.Page().GET("/pages/stale", mw.PageAuthz("/api/page/list"), adminHandle.PagesStalePage).Name("admin.page.stale")
 
-		adminPages.JSON().GET("/projects/new",
+		adminPages.Page().GET("/projects/new",
 			builtin.CasbinMiddlewareForPathAs("/api/project/create", http.MethodPost),
 			adminHandle.ProjectNewPage).Name("admin.page.projectNew")
 
@@ -97,14 +97,14 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 
 		adminPages.Fragment().POST("/page-langs/republish", builtin.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangRepublish).Name("admin.page.langRepublish")
 
-		adminPages.JSON().GET("/page-translation-misses", builtin.CasbinMiddlewareForPath("/api/page/list"),
+		adminPages.Page().GET("/page-translation-misses", builtin.CasbinMiddlewareForPath("/api/page/list"),
 			adminHandle.TranslationMissesPage).Name("admin.page.translationMisses")
 
 		adminPages.Fragment().POST("/page-translation-misses/cancel", builtin.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.TranslationMissCancel).Name("admin.page.translationMissCancel")
 
-		adminPages.JSON().GET("/page-redirects", mw.PageAuthz("/api/page/redirect"), handle.RedirectPage).Name("admin.page.redirects")
+		adminPages.Page().GET("/page-redirects", mw.PageAuthz("/api/page/redirect"), handle.RedirectPage).Name("admin.page.redirects")
 
-		adminPages.JSON().GET("/page-redirects/new",
+		adminPages.Page().GET("/page-redirects/new",
 			mw.PageAuthzAs("/api/page/redirect/create", "POST"),
 			handle.RedirectNewPage).Name("admin.page.redirectsNew")
 
