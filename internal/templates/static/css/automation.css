@@ -444,41 +444,49 @@
 .auto-mini .mini-node { fill: var(--c-border-strong); stroke: none; }
 .auto-mini .mini-selected { fill: var(--c-primary); }
 
-/* ── 侧栏收起时的贴边展开把手 ── */
+.auto-bar-right .btn[aria-pressed="true"] {
+  background: var(--c-primary-bg);
+  border-color: var(--c-border-strong);
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+/* ── 侧栏收起时的贴边展开把手（固定在主工作区边缘，带清晰文字） ── */
 .auto-edge-tab {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 6;
-  width: 22px;
-  height: 56px;
-  padding: 0;
+  top: 14px;
+  z-index: 12;
+  height: 32px;
+  padding: 0 11px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--c-border);
+  gap: 4px;
+  border: 1px solid var(--c-border-strong);
   background: var(--c-surface);
-  color: var(--c-text-mute);
-  font-size: 16px;
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--text-sm, 12px);
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: background var(--motion-fast, 150ms) ease, color var(--motion-fast, 150ms) ease, border-color var(--motion-fast, 150ms) ease;
+  box-shadow: var(--shadow-md);
+  white-space: nowrap;
+  transition: background var(--motion-fast, 150ms) ease, border-color var(--motion-fast, 150ms) ease;
 }
 .auto-edge-tab[hidden] { display: none; }
 .auto-edge-tab:hover {
   background: var(--c-bg-hover);
-  color: var(--c-text);
-  border-color: var(--c-border-strong);
+  border-color: var(--c-primary);
 }
 .auto-edge-tab--left {
   left: 0;
   border-left: 0;
-  border-radius: 0 var(--radius-lg, 8px) var(--radius-lg, 8px) 0;
+  border-radius: 0 var(--radius-pill, 999px) var(--radius-pill, 999px) 0;
 }
 .auto-edge-tab--right {
   right: 0;
   border-right: 0;
-  border-radius: var(--radius-lg, 8px) 0 0 var(--radius-lg, 8px);
+  border-radius: var(--radius-pill, 999px) 0 0 var(--radius-pill, 999px);
 }
 
 /* ── 右侧可收起详情面板（与左侧节点库对称，不遮挡画布节点） ── */
