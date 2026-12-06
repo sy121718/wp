@@ -74,7 +74,7 @@ func TestInventoryReasonsBulkStatus(t *testing.T) {
 			req := httptest.NewRequest(http.MethodPost, "/admin/inventory/reasons/bulk-status",
 				strings.NewReader(tc.values.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			engine := inventoryFormEngine((&inventoryPageHandle{inventory: spy}).InventoryReasonsBulkStatus)
+			engine := inventoryFormEngine((&Handle{svc: spy}).InventoryReasonsBulkStatus)
 			engine.ServeHTTP(rec, req)
 
 			if rec.Code != http.StatusBadRequest {

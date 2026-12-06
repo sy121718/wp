@@ -17,7 +17,7 @@ const InventoryStockImportPreviewTemplate = "admin/inventory/drawers/inventory_s
 const InventoryStockImportFormTemplate = "admin/inventory/drawers/inventory_stock_import_form.html"
 
 // InventoryStockImportForm 渲染「选目标仓 + 从媒体库选表格」的第一步抽屉。
-func (h *inventoryPageHandle) InventoryStockImportForm(c *web.Ctx) {
+func (h *Handle) InventoryStockImportForm(c *web.Ctx) {
 	d, _, _, _, _ := h.stockSKUFormPage(c)
 	if d == nil {
 		return
@@ -29,7 +29,7 @@ func (h *inventoryPageHandle) InventoryStockImportForm(c *web.Ctx) {
 //
 // 文件先经媒体库上传（唯一的入库通道），这里只按附件 id 读内容；
 // 前端两步走：本端点出核对表 → 用户确认后提交 Commit。
-func (h *inventoryPageHandle) InventoryStockImportPreview(c *web.Ctx) {
+func (h *Handle) InventoryStockImportPreview(c *web.Ctx) {
 	query, err := binding.ParseQuery[inventorydto.StockImportQuery](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
@@ -40,7 +40,7 @@ func (h *inventoryPageHandle) InventoryStockImportPreview(c *web.Ctx) {
 		pageview.FailParam(c, inventoryErrScene)
 		return
 	}
-	res, perr := h.importService.ParseStockImportAttachment(c.Request().Context(),
+	res, perr := h.svc.ParseStockImportAttachment(c.Request().Context(),
 		query.ProjectID, query.WarehouseID, attachmentID)
 	if perr != nil {
 		inventoryFail(c, perr)
@@ -50,7 +50,7 @@ func (h *inventoryPageHandle) InventoryStockImportPreview(c *web.Ctx) {
 }
 
 // InventoryStockImportCommit 提交整批校准：任一行失败整批回滚。
-func (h *inventoryPageHandle) InventoryStockImportCommit(c *web.Ctx) {
+func (h *Handle) InventoryStockImportCommit(c *web.Ctx) {
 	req, err := binding.ParseJSON[inventorydto.StockImportCommitReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
@@ -59,7 +59,7 @@ func (h *inventoryPageHandle) InventoryStockImportCommit(c *web.Ctx) {
 	// 操作人身份只从会话取，不接受客户端绑定。
 	req.OperatorID = builtin.GetUsername(c)
 	req.OperatorName = builtin.OperatorName(c)
-	if _, cerr := h.importService.CommitStockImport(c.Request().Context(), req); cerr != nil {
+	if _, cerr := h.svc.CommitStockImport(c.Request().Context(), req); cerr != nil {
 		inventoryFail(c, cerr)
 		return
 	}

@@ -6,10 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
-	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
@@ -42,24 +40,8 @@ const (
 	inventoryMovementMaxPageSize = 200
 )
 
-type inventoryPageHandle struct {
-	inventory inventorycontract.InventoryService
-	projects  projectcontract.ProjectLister
-
-	products productcontract.VariantOptionsReader
-
-	// importService 与 inventory 是同一实例：这里只为批量导入的契约方法留一个显式名字。
-	importService inventorycontract.InventoryService
-}
-
-// NewInventoryPageHandle 构造库存页面控制器。
-func NewInventoryPageHandle(inventory inventorycontract.InventoryService,
-	projects projectcontract.ProjectLister, products productcontract.VariantOptionsReader) *inventoryPageHandle {
-	return &inventoryPageHandle{inventory: inventory, projects: projects, products: products, importService: inventory}
-}
-
 // InventoryPage 渲染库存概览：仓库列表带库存汇总，点击进入该仓的 SKU 列表。
-func (h *inventoryPageHandle) InventoryPage(c *web.Ctx) {
+func (h *Handle) InventoryPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
@@ -73,7 +55,7 @@ func (h *inventoryPageHandle) InventoryPage(c *web.Ctx) {
 	pageview.RenderPage(c, InventoryListPageTemplate, pageData)
 }
 
-func (h *inventoryPageHandle) inventoryOverviewData(c *web.Ctx,
+func (h *Handle) inventoryOverviewData(c *web.Ctx,
 	projectQuery string) (*inventorydto.InventoryOverviewPageResp, error) {
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
@@ -88,7 +70,7 @@ func (h *inventoryPageHandle) inventoryOverviewData(c *web.Ctx,
 
 	summaries := []*inventorydto.WarehouseStockSummaryResp{}
 	if selected != "" {
-		summaries, err = h.inventory.ListWarehouseStockSummaries(ctx,
+		summaries, err = h.svc.ListWarehouseStockSummaries(ctx,
 			&inventorydto.WarehouseStockSummaryReq{ProjectID: selected})
 		if err != nil {
 			return nil, err
@@ -126,7 +108,7 @@ func (h *inventoryPageHandle) inventoryOverviewData(c *web.Ctx,
 }
 
 // InventoryStockDetailPage 渲染某 SKU 的各仓库存页：外部编码与跟踪开关按仓维护。
-func (h *inventoryPageHandle) InventoryStockDetailPage(c *web.Ctx) {
+func (h *Handle) InventoryStockDetailPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[inventorydto.StockPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
@@ -151,7 +133,7 @@ func (h *inventoryPageHandle) InventoryStockDetailPage(c *web.Ctx) {
 	}
 	stockRows := []inventorydto.StockByWarehouseRowResp{}
 	if selected != "" {
-		rows, serr := h.inventory.ListStocksBySKU(ctx, &inventorydto.ListStockBySKUReq{
+		rows, serr := h.svc.ListStocksBySKU(ctx, &inventorydto.ListStockBySKUReq{
 			ProjectID: selected, SKUCode: sku,
 		})
 		if serr != nil {
@@ -198,7 +180,7 @@ func (h *inventoryPageHandle) InventoryStockDetailPage(c *web.Ctx) {
 }
 
 // InventoryAdjustPage 渲染库存调整（盘点 / 报损 / 入库）抽屉片段。
-func (h *inventoryPageHandle) InventoryAdjustPage(c *web.Ctx) {
+func (h *Handle) InventoryAdjustPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[inventorydto.StockPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
@@ -259,7 +241,7 @@ func (h *inventoryPageHandle) InventoryAdjustPage(c *web.Ctx) {
 	})
 }
 
-func (h *inventoryPageHandle) listMovements(c *web.Ctx, projectID, sku, warehouseID,
+func (h *Handle) listMovements(c *web.Ctx, projectID, sku, warehouseID,
 	direction, reasonCode, timeFrom, timeTo string, page, limit int) (out []inventorydto.MovementRowResp, total int64, curPage int, err error) {
 	ctx := c.Request().Context()
 	out = []inventorydto.MovementRowResp{}
@@ -267,7 +249,7 @@ func (h *inventoryPageHandle) listMovements(c *web.Ctx, projectID, sku, warehous
 		return out, 0, 1, nil
 	}
 
-	res, err := h.inventory.ListMovementsPage(ctx, &inventorydto.ListMovementReq{
+	res, err := h.svc.ListMovementsPage(ctx, &inventorydto.ListMovementReq{
 		ProjectID: projectID, SKUCode: sku, WarehouseID: warehouseID,
 		Direction: direction, ReasonCode: reasonCode,
 		TimeFrom: timeFrom, TimeTo: timeTo,

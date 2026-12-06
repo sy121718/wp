@@ -36,7 +36,7 @@ func newStockSKUsPageEngine(t *testing.T) (*web.Router, *invFixture) {
 		})
 	})
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	handle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
+	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPageDeps{Projects: f.projects, Products: f.products})
 	engine.GET("/admin/inventory/skus", pageview.Slot(inventoryhttp.InventoryStockSKUsPageTemplate, pageview.RenderPage), handle.InventoryStockSKUsPage)
 	engine.POST("/admin/inventory/stock/create", handle.InventoryStockCreate)
 	engine.POST("/admin/inventory/stock/update", handle.InventoryStockUpdate)

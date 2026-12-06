@@ -39,15 +39,15 @@ func TestInventoryDrawerFailureReturnsHTMLFragment(t *testing.T) {
 		err    error
 		status int
 	}{
-		{"reason edit business", (&inventoryPageHandle{}).reasonEditFormFail,
+		{"reason edit business", (&Handle{}).reasonEditFormFail,
 			inventoryenums.Err(inventoryenums.ErrReasonStatusInvalid), http.StatusBadRequest},
-		{"warehouse not found", (&inventoryPageHandle{}).warehouseFormFail,
+		{"warehouse not found", (&Handle{}).warehouseFormFail,
 			inventoryenums.Err(inventoryenums.ErrWarehouseNotFound), http.StatusNotFound},
-		{"warehouse code taken", (&inventoryPageHandle{}).warehouseFormFail,
+		{"warehouse code taken", (&Handle{}).warehouseFormFail,
 			inventoryenums.Err(inventoryenums.ErrWarehouseCodeTaken), http.StatusConflict},
-		{"reason code taken", (&inventoryPageHandle{}).reasonFormFail,
+		{"reason code taken", (&Handle{}).reasonFormFail,
 			inventoryenums.Err(inventoryenums.ErrReasonCodeTaken), http.StatusConflict},
-		{"warehouse internal", (&inventoryPageHandle{}).warehouseFormFail,
+		{"warehouse internal", (&Handle{}).warehouseFormFail,
 			errors.New(`pq: relation "inventory_warehouses" does not exist`), http.StatusInternalServerError},
 	}
 	for _, tt := range tests {

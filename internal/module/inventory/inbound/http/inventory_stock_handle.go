@@ -12,7 +12,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-func (h *inventoryPageHandle) InventoryStockChange(c *web.Ctx) {
+func (h *Handle) InventoryStockChange(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.StockChangeFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
@@ -23,26 +23,26 @@ func (h *inventoryPageHandle) InventoryStockChange(c *web.Ctx) {
 		if err := form.Validate(); err != nil {
 			return err
 		}
-		_, err := h.inventory.ChangeStock(c.Request().Context(), form.ChangeReq(builtin.GetUsername(c)))
+		_, err := h.svc.ChangeStock(c.Request().Context(), form.ChangeReq(builtin.GetUsername(c)))
 		return err
 	})
 }
 
-func (h *inventoryPageHandle) InventoryExternalSKUUpdate(c *web.Ctx) {
+func (h *Handle) InventoryExternalSKUUpdate(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.ExternalSKUFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
 		return
 	}
 
-	if _, err := h.inventory.BindExternalSKU(c.Request().Context(), form.BindReq()); err != nil {
+	if _, err := h.svc.BindExternalSKU(c.Request().Context(), form.BindReq()); err != nil {
 		inventoryFail(c, err)
 		return
 	}
 	inventoryWriteOK(c)
 }
 
-func (h *inventoryPageHandle) InventoryStockTrackingUpdate(c *web.Ctx) {
+func (h *Handle) InventoryStockTrackingUpdate(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.StockTrackingFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
@@ -53,12 +53,12 @@ func (h *inventoryPageHandle) InventoryStockTrackingUpdate(c *web.Ctx) {
 		if err := form.Validate(); err != nil {
 			return err
 		}
-		_, err := h.inventory.UpdateStockTracking(c.Request().Context(), form.TrackingReq())
+		_, err := h.svc.UpdateStockTracking(c.Request().Context(), form.TrackingReq())
 		return err
 	})
 }
 
-func (h *inventoryPageHandle) variantOptions(ctx context.Context, projectID string) (out []inventorydto.VariantOptionResp, err error) {
+func (h *Handle) variantOptions(ctx context.Context, projectID string) (out []inventorydto.VariantOptionResp, err error) {
 	out = []inventorydto.VariantOptionResp{}
 	if projectID == "" || h.products == nil {
 		return out, nil

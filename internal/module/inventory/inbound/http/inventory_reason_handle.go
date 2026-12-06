@@ -22,7 +22,7 @@ const InventoryReasonNewPageTemplate = "admin/inventory/inventory_reason_new.htm
 const InventoryReasonEditPageTemplate = "admin/inventory/inventory_reason_edit.html"
 
 // InventoryReasonsPage 渲染变动原因字典页。
-func (h *inventoryPageHandle) InventoryReasonsPage(c *web.Ctx) {
+func (h *Handle) InventoryReasonsPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
@@ -51,7 +51,7 @@ func (h *inventoryPageHandle) InventoryReasonsPage(c *web.Ctx) {
 }
 
 // reasonFormPage 取工程上下文，供原因新建 / 编辑页共用。
-func (h *inventoryPageHandle) reasonFormPage(c *web.Ctx) (*inventorydto.ReasonFormPageResp, string, string) {
+func (h *Handle) reasonFormPage(c *web.Ctx) (*inventorydto.ReasonFormPageResp, string, string) {
 	projects, err := h.projects.List(c.Request().Context())
 	if err != nil {
 		inventoryFail(c, err)
@@ -72,7 +72,7 @@ func (h *inventoryPageHandle) reasonFormPage(c *web.Ctx) (*inventorydto.ReasonFo
 }
 
 // InventoryReasonNewPage 渲染变动原因新建页。
-func (h *inventoryPageHandle) InventoryReasonNewPage(c *web.Ctx) {
+func (h *Handle) InventoryReasonNewPage(c *web.Ctx) {
 	d, _, _ := h.reasonFormPage(c)
 	if d == nil {
 		return
@@ -81,7 +81,7 @@ func (h *inventoryPageHandle) InventoryReasonNewPage(c *web.Ctx) {
 }
 
 // InventoryReasonEditPage 渲染变动原因编辑页：原因行由列表事实里挑出。
-func (h *inventoryPageHandle) InventoryReasonEditPage(c *web.Ctx) {
+func (h *Handle) InventoryReasonEditPage(c *web.Ctx) {
 	d, selected, id := h.reasonFormPage(c)
 	if d == nil {
 		return
@@ -107,35 +107,35 @@ func (h *inventoryPageHandle) InventoryReasonEditPage(c *web.Ctx) {
 	inventoryFail(c, inventoryenums.Err(inventoryenums.ErrReasonNotFound))
 }
 
-func (h *inventoryPageHandle) InventoryReasonCreate(c *web.Ctx) {
+func (h *Handle) InventoryReasonCreate(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.ReasonFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
 		return
 	}
 
-	if _, err := h.inventory.CreateReason(c.Request().Context(), form.CreateReq()); err != nil {
+	if _, err := h.svc.CreateReason(c.Request().Context(), form.CreateReq()); err != nil {
 		h.reasonFormFail(c, err)
 		return
 	}
 	inventoryWriteOK(c)
 }
 
-func (h *inventoryPageHandle) InventoryReasonUpdate(c *web.Ctx) {
+func (h *Handle) InventoryReasonUpdate(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.ReasonFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
 		return
 	}
 
-	if _, err := h.inventory.UpdateReason(c.Request().Context(), form.UpdateReq()); err != nil {
+	if _, err := h.svc.UpdateReason(c.Request().Context(), form.UpdateReq()); err != nil {
 		h.reasonEditFormFail(c, err)
 		return
 	}
 	inventoryWriteOK(c)
 }
 
-func (h *inventoryPageHandle) InventoryReasonsBulkStatus(c *web.Ctx) {
+func (h *Handle) InventoryReasonsBulkStatus(c *web.Ctx) {
 	form, err := binding.ParseForm[inventorydto.ReasonBulkFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
@@ -155,20 +155,20 @@ func (h *inventoryPageHandle) InventoryReasonsBulkStatus(c *web.Ctx) {
 		inventoryFailMsg(c, inventoryBulkReasonNoneSelected)
 		return
 	}
-	if err := h.inventory.BulkUpdateReasonStatus(c.Request().Context(), req); err != nil {
+	if err := h.svc.BulkUpdateReasonStatus(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, inventoryErrScene, err)
 		return
 	}
 	inventoryWriteOK(c)
 }
 
-func (h *inventoryPageHandle) listReasons(c *web.Ctx, projectID string) (out []inventorydto.ReasonRowResp, err error) {
+func (h *Handle) listReasons(c *web.Ctx, projectID string) (out []inventorydto.ReasonRowResp, err error) {
 	ctx := c.Request().Context()
 	out = []inventorydto.ReasonRowResp{}
 	if projectID == "" {
 		return out, nil
 	}
-	rows, err := h.inventory.ListReasons(ctx, &inventorydto.ListReasonReq{
+	rows, err := h.svc.ListReasons(ctx, &inventorydto.ListReasonReq{
 		ProjectID: projectID, IncludeDisabled: true,
 	})
 	if err != nil {
@@ -222,7 +222,7 @@ func adjustDirectionOptions() []inventorydto.OptionResp {
 	}
 }
 
-func (h *inventoryPageHandle) reasonFormFail(c *web.Ctx, err error) {
+func (h *Handle) reasonFormFail(c *web.Ctx, err error) {
 
 	if !isHXRequest(c) {
 		inventoryFail(c, err)
@@ -232,7 +232,7 @@ func (h *inventoryPageHandle) reasonFormFail(c *web.Ctx, err error) {
 	inventoryFail(c, err)
 }
 
-func (h *inventoryPageHandle) reasonEditFormFail(c *web.Ctx, err error) {
+func (h *Handle) reasonEditFormFail(c *web.Ctx, err error) {
 
 	if !isHXRequest(c) {
 		inventoryFail(c, err)
