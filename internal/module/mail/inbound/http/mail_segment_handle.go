@@ -21,13 +21,13 @@ const (
 )
 
 // MailSegmentsPage 渲染分群管理页（列表 + 条件构建器入口）。
-func (h *mailPageHandle) MailSegmentsPage(c *web.Ctx) {
+func (h *Handle) MailSegmentsPage(c *web.Ctx) {
 	lq, err := binding.ParseQuery[maildto.PageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	res, serr := h.mail.ListSegmentsPage(c.Request().Context(), "", mailPageNumber(lq.Page), mailSegmentsPageSize)
+	res, serr := h.svc.ListSegmentsPage(c.Request().Context(), "", mailPageNumber(lq.Page), mailSegmentsPageSize)
 	if serr != nil {
 		pageview.RenderPage(c, SegmentsPageTemplate, &maildto.SegmentsPageResp{Err: mailErrMsg(c, serr), Segments: []any{}})
 		return
@@ -45,14 +45,14 @@ func segmentsPageView(res *maildto.SegmentListResp) *maildto.SegmentsPageResp {
 }
 
 // MailSegmentSave 保存分群（HTML 片段出口）。
-func (h *mailPageHandle) MailSegmentSave(c *web.Ctx) {
+func (h *Handle) MailSegmentSave(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.SegmentSaveForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if _, serr := h.mail.SaveSegment(c.Request().Context(), &maildto.SaveSegmentReq{
+	if _, serr := h.svc.SaveSegment(c.Request().Context(), &maildto.SaveSegmentReq{
 		ID:            mailIDOfText(form.ID),
 		Name:          form.Name,
 		ConditionJSON: []byte(strings.TrimSpace(form.ConditionJSON)),
@@ -64,13 +64,13 @@ func (h *mailPageHandle) MailSegmentSave(c *web.Ctx) {
 }
 
 // MailSegmentPreview 预览分群人数（HTMX 局部请求）。
-func (h *mailPageHandle) MailSegmentPreview(c *web.Ctx) {
+func (h *Handle) MailSegmentPreview(c *web.Ctx) {
 	form, err := binding.ParseForm[maildto.SegmentPreviewForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	res, serr := h.mail.PreviewSegment(c.Request().Context(), &maildto.SegmentPreviewReq{
+	res, serr := h.svc.PreviewSegment(c.Request().Context(), &maildto.SegmentPreviewReq{
 		ConditionJSON: []byte(strings.TrimSpace(form.ConditionJSON)),
 	})
 	if serr != nil {
@@ -81,13 +81,13 @@ func (h *mailPageHandle) MailSegmentPreview(c *web.Ctx) {
 }
 
 // MailSegmentDelete 删除分群（HTML 片段出口）。
-func (h *mailPageHandle) MailSegmentDelete(c *web.Ctx) {
+func (h *Handle) MailSegmentDelete(c *web.Ctx) {
 	form, err := binding.ParseForm[maildto.MailIDForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if derr := h.mail.DeleteSegment(c.Request().Context(), mailIDOfText(form.ID)); derr != nil {
+	if derr := h.svc.DeleteSegment(c.Request().Context(), mailIDOfText(form.ID)); derr != nil {
 		pageview.FailScene(c, mailErrScene, derr)
 		return
 	}

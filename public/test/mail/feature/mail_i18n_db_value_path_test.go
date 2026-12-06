@@ -41,7 +41,7 @@ func TestMailPagesRenderDBValueInsteadOfFallback(t *testing.T) {
 	}
 
 	engine := mailSplitEngine(t)
-	handle := mailhttp.NewMailPageHandle(f.svc)
+	handle := mailhttp.NewHandle(f.svc, nil, nil)
 	engine.GET("/admin/mail/contacts",
 		pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), handle.MailContactsPage)
 	engine.GET("/admin/mail/templates",

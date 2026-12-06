@@ -74,7 +74,7 @@ func (mdPagProjects) List(context.Context) ([]projectcontract.ProjectResp, error
 
 func mdPagRender(t *testing.T, changes *mdPagChanges, query string) string {
 	t.Helper()
-	handle := NewMasterDataChangePageHandle(changes, mdPagProjects{})
+	handle := NewHandle(changes, mdPagProjects{})
 	engine := web.New(nil)
 
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))

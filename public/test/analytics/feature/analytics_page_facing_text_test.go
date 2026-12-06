@@ -35,7 +35,7 @@ func (s analyticsSummaryStub) Summary(context.Context, *analyticsdto.SummaryReq)
 func serveAnalyticsSummary(t *testing.T, err error, lang string) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := web.New(nil)
-	engine.GET("/api/analytics/summary", analyticshttp.NewHandle(analyticsSummaryStub{err: err}).Summary)
+	engine.GET("/api/analytics/summary", analyticshttp.NewHandle(analyticsSummaryStub{err: err}, nil).Summary)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/api/analytics/summary?projectId=p-1", nil)

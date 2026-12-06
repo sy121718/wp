@@ -69,7 +69,7 @@ func (m *mdCountingChanges) EntityTimeline(context.Context, *masterdatadto.Entit
 
 func TestMasterDataChangesPageDegradesWhenProjectListFails(t *testing.T) {
 	changes := &mdCountingChanges{}
-	handle := NewMasterDataChangePageHandle(changes, mdFailingProjects{})
+	handle := NewHandle(changes, mdFailingProjects{})
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

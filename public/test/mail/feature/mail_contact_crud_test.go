@@ -46,12 +46,12 @@ func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[
 	pageview.InstallOnRouter(router)
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	page := mailhttp.NewMailPageHandle(svc)
+	page := mailhttp.NewHandle(svc, nil, nil)
 	router.GET("/admin/mail/contacts",
 		pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), page.MailContactsPage)
 
 	api := router.Group("/api/mail")
-	write := mailhttp.NewHandle(svc)
+	write := mailhttp.NewHandle(svc, nil, nil)
 	api.Group("").Fragment().POST("/contact/save", write.ContactSave)
 	api.Group("").Fragment().POST("/contact/delete", write.ContactDelete)
 	api.Group("").Fragment().POST("/contact/tag", write.ContactTag)

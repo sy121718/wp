@@ -37,7 +37,7 @@ func TestMailCampaignPageRenders(t *testing.T) {
 
 	router.GET("/admin/mail/campaign",
 		pageview.Slot(mailhttp.CampaignPageTemplate, pageview.RenderPage),
-		mailhttp.NewMailPageHandle(f.svc).MailCampaignPage)
+		mailhttp.NewHandle(f.svc, nil, nil).MailCampaignPage)
 
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/mail/campaign?id="+strconv.FormatUint(cps.Items[0].ID, 10), nil)

@@ -101,7 +101,7 @@ func TestMailSplitSixPagesRenderWithMatchingColumns(t *testing.T) {
 	if err := fixture.db.Exec("DELETE FROM mail_templates").Error; err != nil {
 		t.Fatalf("清空系统邮件模板失败: %v", err)
 	}
-	handle := mailhttp.NewMailPageHandle(fixture.svc)
+	handle := mailhttp.NewHandle(fixture.svc, nil, nil)
 
 	mount := map[string]func(*web.Router, string){
 		"MailPage": func(e *web.Router, p string) {
@@ -188,7 +188,7 @@ func TestMailSplitFailureBranchKeepsFullShellAndHidesInternalError(t *testing.T)
 			if fixture == nil {
 				return
 			}
-			handle := mailhttp.NewMailPageHandle(fixture.svc)
+			handle := mailhttp.NewHandle(fixture.svc, nil, nil)
 
 			mount := map[string]func(*web.Router, string){
 				"MailPage": func(e *web.Router, p string) {
@@ -254,7 +254,7 @@ func TestMailSplitLegacyMarketingRedirectsToContacts(t *testing.T) {
 	if fixture == nil {
 		return
 	}
-	handle := mailhttp.NewMailPageHandle(fixture.svc)
+	handle := mailhttp.NewHandle(fixture.svc, nil, nil)
 
 	cases := []struct {
 		name      string

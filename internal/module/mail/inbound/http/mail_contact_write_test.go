@@ -173,7 +173,7 @@ func injectMailContactWriteEntries(t *testing.T, entries map[string]map[string]s
 }
 
 func TestMailContactSaveRejectsMalformedID(t *testing.T) {
-	r := newMailContactWriteEngine(NewHandle(&mailContactWriteStub{}))
+	r := newMailContactWriteEngine(NewHandle(&mailContactWriteStub{}, nil, nil))
 
 	for _, raw := range []string{"abc", "-1", "1.5"} {
 		rec := postMailContactForm(t, r, "/api/mail/contact/save", url.Values{"id": {raw}, "email": {"a@b.c"}}, "")
@@ -186,7 +186,7 @@ func TestMailContactSaveRejectsMalformedID(t *testing.T) {
 
 func TestMailContactSaveCreateAndUpdate(t *testing.T) {
 	stub := &mailContactWriteStub{}
-	r := newMailContactWriteEngine(NewHandle(stub))
+	r := newMailContactWriteEngine(NewHandle(stub, nil, nil))
 
 	rec := postMailContactForm(t, r, "/api/mail/contact/save", url.Values{
 		"email": {"a@b.c"}, "name": {"张三"}, "tags": {"vip, 华南 ,vip"},
@@ -234,7 +234,7 @@ func TestMailContactDeleteSingleAndBulk(t *testing.T) {
 	})
 
 	stub := &mailContactWriteStub{}
-	r := newMailContactWriteEngine(NewHandle(stub))
+	r := newMailContactWriteEngine(NewHandle(stub, nil, nil))
 
 	rec := postMailContactForm(t, r, "/api/mail/contact/delete", url.Values{"id": {"7"}}, "")
 	if rec.Code != http.StatusOK {
@@ -279,7 +279,7 @@ func TestMailContactDeleteMissingRowIsNotReportedAsSuccess(t *testing.T) {
 		mailenums.ErrBatchReject:     {"zh-CN": "整批未执行", "en-US": "BATCH-REJECTED-EN"},
 		mailenums.ErrContactNotFound: {"zh-CN": "联系人-不存在", "en-US": "NOT-FOUND-EN"},
 	})
-	r := newMailContactWriteEngine(NewHandle(&mailContactWriteStub{deleteMiss: true}))
+	r := newMailContactWriteEngine(NewHandle(&mailContactWriteStub{deleteMiss: true}, nil, nil))
 
 	rec := postMailContactForm(t, r, "/api/mail/contact/delete", url.Values{"ids": {"9"}}, "en-US")
 	if rec.Code != http.StatusNotFound {
@@ -299,7 +299,7 @@ func TestMailContactDeleteSingleMissingRowIsNotReportedAsSuccess(t *testing.T) {
 		mailenums.ErrBatchReject:     {"zh-CN": "整批未执行", "en-US": "BATCH-REJECTED-EN"},
 		mailenums.ErrContactNotFound: {"zh-CN": "联系人-不存在", "en-US": "NOT-FOUND-EN"},
 	})
-	r := newMailContactWriteEngine(NewHandle(&mailContactWriteStub{deleteMiss: true}))
+	r := newMailContactWriteEngine(NewHandle(&mailContactWriteStub{deleteMiss: true}, nil, nil))
 
 	rec := postMailContactForm(t, r, "/api/mail/contact/delete", url.Values{"id": {"9"}}, "en-US")
 	if rec.Code != http.StatusNotFound {
@@ -310,7 +310,7 @@ func TestMailContactDeleteSingleMissingRowIsNotReportedAsSuccess(t *testing.T) {
 		t.Fatalf("单条失败应给具体业务原因并落在错误区，实际：%s", body)
 	}
 
-	ok := newMailContactWriteEngine(NewHandle(&mailContactWriteStub{}))
+	ok := newMailContactWriteEngine(NewHandle(&mailContactWriteStub{}, nil, nil))
 	rec = postMailContactForm(t, ok, "/api/mail/contact/delete", url.Values{"id": {"9"}}, "en-US")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("删掉 1 行的单条删除应 200，实际 %d：%s", rec.Code, rec.Body.String())
@@ -321,7 +321,7 @@ func TestMailContactBulkIDsLimit(t *testing.T) {
 	injectMailContactWriteEntries(t, map[string]map[string]string{
 		bulkids.MsgTooMany: {"zh-CN": "上限 %s 条，本次 %s 条", "en-US": "LIMIT %s / GOT %s"},
 	})
-	r := newMailContactWriteEngine(NewHandle(&mailContactWriteStub{}))
+	r := newMailContactWriteEngine(NewHandle(&mailContactWriteStub{}, nil, nil))
 
 	ids := make([]string, 0, bulkids.MaxIDs+1)
 	for i := 0; i < bulkids.MaxIDs+1; i++ {
@@ -345,7 +345,7 @@ func TestMailContactTagResultShape(t *testing.T) {
 	})
 
 	stub := &mailContactWriteStub{}
-	r := newMailContactWriteEngine(NewHandle(stub))
+	r := newMailContactWriteEngine(NewHandle(stub, nil, nil))
 
 	rec := postMailContactForm(t, r, "/api/mail/contact/tag",
 		url.Values{"ids": {"1"}, "add": {"vip"}, "remove": {"trial"}}, "")
@@ -371,7 +371,7 @@ func TestMailContactTagResultShape(t *testing.T) {
 
 	// 不存在的 id：整批拒绝，状态按原因给 404，逐条原因不进 HTML。
 	missing := &mailContactWriteStub{tagMiss: true}
-	rec = postMailContactForm(t, newMailContactWriteEngine(NewHandle(missing)),
+	rec = postMailContactForm(t, newMailContactWriteEngine(NewHandle(missing, nil, nil)),
 		"/api/mail/contact/tag", url.Values{"ids": {"9"}, "add": {"vip"}}, "en-US")
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("不存在的 id 必须让整批失败，实际 %d：%s", rec.Code, rec.Body.String())
@@ -382,7 +382,7 @@ func TestMailContactTagResultShape(t *testing.T) {
 
 	// 合法同值 no-op：不算失败，仍走公共成功提示。
 	noop := &mailContactWriteStub{tagNoop: true}
-	rec = postMailContactForm(t, newMailContactWriteEngine(NewHandle(noop)),
+	rec = postMailContactForm(t, newMailContactWriteEngine(NewHandle(noop, nil, nil)),
 		"/api/mail/contact/tag", url.Values{"ids": {"9"}, "add": {"vip"}}, "en-US")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("同值 no-op 应成功，实际 %d：%s", rec.Code, rec.Body.String())

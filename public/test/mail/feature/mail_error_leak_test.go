@@ -53,7 +53,7 @@ func newMailLeakRouter(t *testing.T, f *mailFixture) *web.Router {
 	})
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := mailhttp.NewMailPageHandle(f.svc)
+	h := mailhttp.NewHandle(f.svc, nil, nil)
 	engine.GET("/admin/mail",
 		pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), h.MailPage)
 	engine.GET("/admin/mail/contacts",

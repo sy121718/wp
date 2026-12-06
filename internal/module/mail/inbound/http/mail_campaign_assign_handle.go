@@ -29,7 +29,7 @@ func mailCampaignListPath(mineOnly bool) string {
 }
 
 // myMailCampaignIDs 返回分配给我或我的角色的邮件活动 id。
-func (h *mailPageHandle) myMailCampaignIDs(c *web.Ctx) ([]uint64, error) {
+func (h *Handle) myMailCampaignIDs(c *web.Ctx) ([]uint64, error) {
 	if h.assignments == nil {
 		return []uint64{}, nil
 	}
@@ -55,7 +55,7 @@ func (h *mailPageHandle) myMailCampaignIDs(c *web.Ctx) ([]uint64, error) {
 }
 
 // MailCampaignAssignForm 渲染邮件活动分配抽屉。
-func (h *mailPageHandle) MailCampaignAssignForm(c *web.Ctx) {
+func (h *Handle) MailCampaignAssignForm(c *web.Ctx) {
 	query, err := binding.ParseQuery[maildto.MailCampaignAssignQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "mail")
@@ -67,7 +67,7 @@ func (h *mailPageHandle) MailCampaignAssignForm(c *web.Ctx) {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	if _, gerr := h.mail.GetCampaign(c.Request().Context(), campaignID); gerr != nil {
+	if _, gerr := h.svc.GetCampaign(c.Request().Context(), campaignID); gerr != nil {
 		pageview.FailScene(c, "mail", gerr)
 		return
 	}
@@ -91,7 +91,7 @@ func (h *mailPageHandle) MailCampaignAssignForm(c *web.Ctx) {
 }
 
 // MailCampaignAssignSave 整体替换邮件活动的分配。
-func (h *mailPageHandle) MailCampaignAssignSave(c *web.Ctx) {
+func (h *Handle) MailCampaignAssignSave(c *web.Ctx) {
 	form, err := binding.ParseForm[maildto.MailCampaignAssignFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "mail", mailenums.Err(mailenums.ErrInvalidParam))
@@ -103,7 +103,7 @@ func (h *mailPageHandle) MailCampaignAssignSave(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, "mail", mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if _, gerr := h.mail.GetCampaign(c.Request().Context(), campaignID); gerr != nil {
+	if _, gerr := h.svc.GetCampaign(c.Request().Context(), campaignID); gerr != nil {
 		pageview.FailScene(c, "mail", gerr)
 		return
 	}

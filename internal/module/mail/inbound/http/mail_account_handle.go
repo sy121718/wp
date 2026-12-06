@@ -20,7 +20,7 @@ const AccountsPageTemplate = "admin/mail/mail.html"
 const MailAccountFormPageTemplate = "admin/mail/mail_account_form.html"
 
 // MailPage 渲染发信账号页。
-func (h *mailPageHandle) MailPage(c *web.Ctx) {
+func (h *Handle) MailPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 
 	aq, err := binding.ParseQuery[maildto.MailAccountQuery](c)
@@ -28,7 +28,7 @@ func (h *mailPageHandle) MailPage(c *web.Ctx) {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	accountRows, accountTotal, accountPage, err := h.mail.ListAccountsPage(ctx, "", mailPageNumber(aq.AccountPage), mailListPageSize)
+	accountRows, accountTotal, accountPage, err := h.svc.ListAccountsPage(ctx, "", mailPageNumber(aq.AccountPage), mailListPageSize)
 	if err != nil {
 		pageview.RenderPage(c, AccountsPageTemplate, mailPageErrData(c, err))
 		return
@@ -50,17 +50,17 @@ func mailPageErrData(c *web.Ctx, err error) *maildto.AccountsPageResp {
 }
 
 // MailAccountNewPage 渲染发信账号新建页。
-func (h *mailPageHandle) MailAccountNewPage(c *web.Ctx) {
+func (h *Handle) MailAccountNewPage(c *web.Ctx) {
 	h.renderMailAccountForm(c, false)
 }
 
 // MailAccountEditPage 渲染发信账号编辑页。
-func (h *mailPageHandle) MailAccountEditPage(c *web.Ctx) {
+func (h *Handle) MailAccountEditPage(c *web.Ctx) {
 	h.renderMailAccountForm(c, true)
 }
 
 // renderMailAccountForm 交付新建 / 编辑页的账号事实。
-func (h *mailPageHandle) renderMailAccountForm(c *web.Ctx, edit bool) {
+func (h *Handle) renderMailAccountForm(c *web.Ctx, edit bool) {
 	data := &maildto.MailAccountFormPageResp{CancelHref: "/admin/mail"}
 	if edit {
 		c.SetHeader("Cache-Control", "no-store")
@@ -74,7 +74,7 @@ func (h *mailPageHandle) renderMailAccountForm(c *web.Ctx, edit bool) {
 			pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 			return
 		}
-		list, lerr := h.mail.ListAccounts(c.Request().Context(), "")
+		list, lerr := h.svc.ListAccounts(c.Request().Context(), "")
 		if lerr != nil {
 			pageview.FailScene(c, mailErrScene, lerr)
 			return
@@ -94,7 +94,7 @@ func (h *mailPageHandle) renderMailAccountForm(c *web.Ctx, edit bool) {
 }
 
 // MailAccountSave 保存发信账号（HTML 片段出口）。
-func (h *mailPageHandle) MailAccountSave(c *web.Ctx) {
+func (h *Handle) MailAccountSave(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailAccountSaveForm](c)
 	if err != nil {
@@ -125,9 +125,9 @@ func (h *mailPageHandle) MailAccountSave(c *web.Ctx) {
 		WebhookKey:     form.WebhookKey,
 	}
 	if req.ID > 0 {
-		_, err = h.mail.UpdateAccount(c.Request().Context(), req)
+		_, err = h.svc.UpdateAccount(c.Request().Context(), req)
 	} else {
-		_, err = h.mail.CreateAccount(c.Request().Context(), req)
+		_, err = h.svc.CreateAccount(c.Request().Context(), req)
 	}
 	if err != nil {
 		pageview.FailScene(c, mailErrScene, err)
@@ -137,14 +137,14 @@ func (h *mailPageHandle) MailAccountSave(c *web.Ctx) {
 }
 
 // MailAccountDelete 删除发信账号（HTML 片段出口）。
-func (h *mailPageHandle) MailAccountDelete(c *web.Ctx) {
+func (h *Handle) MailAccountDelete(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if err := h.mail.DeleteAccount(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
+	if err := h.svc.DeleteAccount(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -152,14 +152,14 @@ func (h *mailPageHandle) MailAccountDelete(c *web.Ctx) {
 }
 
 // MailAccountDefault 设为默认发信账号（HTML 片段出口）。
-func (h *mailPageHandle) MailAccountDefault(c *web.Ctx) {
+func (h *Handle) MailAccountDefault(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if err := h.mail.SetDefaultAccount(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
+	if err := h.svc.SetDefaultAccount(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -167,14 +167,14 @@ func (h *mailPageHandle) MailAccountDefault(c *web.Ctx) {
 }
 
 // MailAccountTest 发送测试邮件（HTML 片段出口）。
-func (h *mailPageHandle) MailAccountTest(c *web.Ctx) {
+func (h *Handle) MailAccountTest(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailAccountTestForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	res, err := h.mail.TestSend(c.Request().Context(), &maildto.TestSendReq{
+	res, err := h.svc.TestSend(c.Request().Context(), &maildto.TestSendReq{
 		AccountID: mailIDOfText(form.ID),
 		ToEmail:   form.ToEmail,
 		Lang:      response.RequestLanguage(c),
@@ -196,7 +196,7 @@ func (h *mailPageHandle) MailAccountTest(c *web.Ctx) {
 }
 
 // MailAccountsBulkDelete 批量删除发信账号（HTML 片段出口）。
-func (h *mailPageHandle) MailAccountsBulkDelete(c *web.Ctx) {
+func (h *Handle) MailAccountsBulkDelete(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDsForm](c)
 	if err != nil {
@@ -207,7 +207,7 @@ func (h *mailPageHandle) MailAccountsBulkDelete(c *web.Ctx) {
 	if !ok {
 		return
 	}
-	if _, err := h.mail.DeleteAccounts(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
+	if _, err := h.svc.DeleteAccounts(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -215,14 +215,14 @@ func (h *mailPageHandle) MailAccountsBulkDelete(c *web.Ctx) {
 }
 
 // MailAccountResume 人工恢复被风控暂停的账号（HTML 片段出口）。
-func (h *mailPageHandle) MailAccountResume(c *web.Ctx) {
+func (h *Handle) MailAccountResume(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if rerr := h.mail.ResumeAccount(c.Request().Context(), mailIDOfText(form.ID)); rerr != nil {
+	if rerr := h.svc.ResumeAccount(c.Request().Context(), mailIDOfText(form.ID)); rerr != nil {
 		pageview.FailScene(c, mailErrScene, rerr)
 		return
 	}

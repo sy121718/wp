@@ -128,7 +128,7 @@ func newMailPageFixture(t *testing.T) (*web.Router, *mailservice.Service) {
 	})
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.GET("/admin/mail",
-		pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), mailhttp.NewMailPageHandle(svc).MailPage)
+		pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), mailhttp.NewHandle(svc, nil, nil).MailPage)
 	return router, svc
 }
 

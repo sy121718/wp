@@ -128,7 +128,7 @@ func newAnalyticsAuthzEngine(t *testing.T) *web.Router {
 	engine.GET("/admin/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
 		pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage),
-		analyticshttp.NewSEOPageHandle(nil, authzProjects{}).SEOPage)
+		analyticshttp.NewHandle(nil, authzProjects{}).SEOPage)
 	return engine
 }
 
@@ -194,7 +194,7 @@ func TestSEOPageWithoutIdentityReturnsJSON401(t *testing.T) {
 	engine.GET("/admin/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
 		pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage),
-		analyticshttp.NewSEOPageHandle(authzAnalytics{}, authzProjects{}).SEOPage)
+		analyticshttp.NewHandle(authzAnalytics{}, authzProjects{}).SEOPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/seo", nil))
@@ -217,7 +217,7 @@ func TestAnalyticsSummaryKeepsDeclaredStatusAndTail(t *testing.T) {
 	engine := web.New(nil)
 	engine.GET("/api/analytics/summary", analyticshttp.NewHandle(authzFailingSummary{
 		err: analyticsenums.ErrDetail(analyticsenums.ErrInvalidRange, "from 晚于 to"),
-	}).Summary)
+	}, nil).Summary)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/api/analytics/summary?projectId=p-1", nil)
@@ -264,7 +264,7 @@ func TestAnalyticsSummaryPassesThroughDeclaredStatus(t *testing.T) {
 			declared := facing.WithStatus(
 				analyticsenums.Err(analyticsenums.ErrInvalidParam), tc.status)
 			engine.GET("/api/analytics/summary",
-				analyticshttp.NewHandle(authzFailingSummary{err: declared}).Summary)
+				analyticshttp.NewHandle(authzFailingSummary{err: declared}, nil).Summary)
 
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodGet, "/api/analytics/summary?projectId=p-1", nil)

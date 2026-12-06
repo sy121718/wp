@@ -25,14 +25,14 @@ const (
 )
 
 // MailTemplatesPage 渲染邮件模板列表页。
-func (h *mailPageHandle) MailTemplatesPage(c *web.Ctx) {
+func (h *Handle) MailTemplatesPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	tq, err := binding.ParseQuery[maildto.MailTemplateQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	rows, total, page, err := h.mail.ListTemplatesPage(ctx, "", mailPageNumber(tq.Page), mailListPageSize)
+	rows, total, page, err := h.svc.ListTemplatesPage(ctx, "", mailPageNumber(tq.Page), mailListPageSize)
 	if err != nil {
 		pageview.RenderPage(c, TemplatesPageTemplate, mailTemplatesErrData(c, err))
 		return
@@ -54,7 +54,7 @@ func mailTemplatesErrData(c *web.Ctx, err error) *maildto.TemplatesPageResp {
 }
 
 // MailTemplateSave 保存邮件模板（HTML 片段出口）。
-func (h *mailPageHandle) MailTemplateSave(c *web.Ctx) {
+func (h *Handle) MailTemplateSave(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailTemplateSaveForm](c)
 	if err != nil {
@@ -71,7 +71,7 @@ func (h *mailPageHandle) MailTemplateSave(c *web.Ctx) {
 		BodyText:    form.BodyText,
 		BaseVersion: int64(int(mailIDOfText(form.BaseVersion))),
 	}
-	if _, err := h.mail.UpsertTemplate(c.Request().Context(), req); err != nil {
+	if _, err := h.svc.UpsertTemplate(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -79,14 +79,14 @@ func (h *mailPageHandle) MailTemplateSave(c *web.Ctx) {
 }
 
 // MailTemplateDelete 删除邮件模板（HTML 片段出口）。
-func (h *mailPageHandle) MailTemplateDelete(c *web.Ctx) {
+func (h *Handle) MailTemplateDelete(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailTemplateDeleteForm](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if err := h.mail.DeleteTemplate(c.Request().Context(), form.TemplateKey, form.Locale); err != nil {
+	if err := h.svc.DeleteTemplate(c.Request().Context(), form.TemplateKey, form.Locale); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -94,7 +94,7 @@ func (h *mailPageHandle) MailTemplateDelete(c *web.Ctx) {
 }
 
 // MailTemplatesBulkDelete 批量删除邮件模板（HTML 片段出口）。
-func (h *mailPageHandle) MailTemplatesBulkDelete(c *web.Ctx) {
+func (h *Handle) MailTemplatesBulkDelete(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDsForm](c)
 	if err != nil {
@@ -105,7 +105,7 @@ func (h *mailPageHandle) MailTemplatesBulkDelete(c *web.Ctx) {
 	if !ok {
 		return
 	}
-	if _, err := h.mail.DeleteTemplates(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
+	if _, err := h.svc.DeleteTemplates(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -113,7 +113,7 @@ func (h *mailPageHandle) MailTemplatesBulkDelete(c *web.Ctx) {
 }
 
 // MailTemplateEditor 渲染模板编辑器。
-func (h *mailPageHandle) MailTemplateEditor(c *web.Ctx) {
+func (h *Handle) MailTemplateEditor(c *web.Ctx) {
 	tq, err := binding.ParseQuery[maildto.MailTemplateQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "mail")
@@ -132,11 +132,11 @@ func (h *mailPageHandle) MailTemplateEditor(c *web.Ctx) {
 	})
 }
 
-func (h *mailPageHandle) templateForEditor(ctx context.Context, key, locale string) *maildto.TemplateItem {
+func (h *Handle) templateForEditor(ctx context.Context, key, locale string) *maildto.TemplateItem {
 	if key == "" {
 		return &maildto.TemplateItem{}
 	}
-	item, err := h.mail.GetTemplate(ctx, key, locale)
+	item, err := h.svc.GetTemplate(ctx, key, locale)
 	if err != nil {
 		return &maildto.TemplateItem{TemplateKey: key, Locale: locale}
 	}

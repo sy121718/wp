@@ -248,7 +248,7 @@ func TestSaveContentVersionConflictReturns409(t *testing.T) {
 	engine := web.New(nil)
 
 	engine.POST("/admin/blocks/save-content",
-		blockhttp.NewBlockPageHandle(env.blocks, nil).SaveBlockContent)
+		blockhttp.NewHandle(env.blocks, nil).SaveBlockContent)
 
 	body := `{"id":"` + block.ID + `","document":` + docWithMarker("stale") + `,"expectedVersion":1}`
 	req := httptest.NewRequest(http.MethodPost, "/admin/blocks/save-content", strings.NewReader(body))

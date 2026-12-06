@@ -37,10 +37,15 @@ const (
 // Handle 是主数据数据接口的控制器集合。
 type Handle struct {
 	svc masterdatacontract.MasterDataService
+
+	// projects 只服务变更记录页的工程筛选。
+	projects projectcontract.ProjectLister
 }
 
 // NewHandle 构造主数据数据接口控制器。
-func NewHandle(svc masterdatacontract.MasterDataService) *Handle { return &Handle{svc: svc} }
+func NewHandle(svc masterdatacontract.MasterDataService, projects projectcontract.ProjectLister) *Handle {
+	return &Handle{svc: svc, projects: projects}
+}
 
 func (h *Handle) ListChanges(c *web.Ctx) {
 	req, err := binding.ParseQuery[masterdatadto.ListChangeReq](c)
@@ -98,17 +103,6 @@ func (h *Handle) EntityTimeline(c *web.Ctx) {
 	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, res)
 }
 
-type masterDataChangePageHandle struct {
-	changes  masterdatacontract.MasterDataService
-	projects projectcontract.ProjectLister
-}
-
-// NewMasterDataChangePageHandle 构造变更记录页控制器。
-func NewMasterDataChangePageHandle(changes masterdatacontract.MasterDataService,
-	projects projectcontract.ProjectLister) *masterDataChangePageHandle {
-	return &masterDataChangePageHandle{changes: changes, projects: projects}
-}
-
 func masterDataFilterOf(query *masterdatadto.ChangesPageQuery) masterdatadto.ChangesFilter {
 	return masterdatadto.ChangesFilter{
 		EntityType: strings.TrimSpace(query.EntityType),
@@ -145,7 +139,7 @@ func masterDataEntityValues(f masterdatadto.ChangesFilter, projectID, entityType
 }
 
 // MasterDataChangesPage 渲染变更记录页。
-func (h *masterDataChangePageHandle) MasterDataChangesPage(c *web.Ctx) {
+func (h *Handle) MasterDataChangesPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[masterdatadto.ChangesPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "masterdata")
@@ -179,7 +173,7 @@ func (h *masterDataChangePageHandle) MasterDataChangesPage(c *web.Ctx) {
 		}
 		if masterDataFilterSpecific(filter) {
 
-			timeline, terr := h.changes.EntityTimeline(ctx, &masterdatadto.EntityTimelineReq{
+			timeline, terr := h.svc.EntityTimeline(ctx, &masterdatadto.EntityTimelineReq{
 				ProjectID: selected, EntityType: filter.EntityType, EntityID: filter.EntityID,
 				Page: page, Size: limit,
 			})
@@ -204,7 +198,7 @@ func (h *masterDataChangePageHandle) MasterDataChangesPage(c *web.Ctx) {
 				}
 			}
 		} else {
-			res, lerr := h.changes.ListChangesPage(ctx, listReq)
+			res, lerr := h.svc.ListChangesPage(ctx, listReq)
 			if lerr != nil {
 				pageErr = firstNonEmpty(pageErr, masterDataErrText(c, lerr))
 			} else {
@@ -221,7 +215,7 @@ func (h *masterDataChangePageHandle) MasterDataChangesPage(c *web.Ctx) {
 			OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
 			Page: 1, Size: masterDataEntityPageSize,
 		}
-		entRes, eerr := h.changes.ListEntitiesPage(ctx, entityReq)
+		entRes, eerr := h.svc.ListEntitiesPage(ctx, entityReq)
 		if eerr != nil {
 			pageErr = firstNonEmpty(pageErr, masterDataErrText(c, eerr))
 		} else {

@@ -77,7 +77,7 @@ func (f analyticsSummaryErrStub) Summary(context.Context, *analyticsdto.SummaryR
 // SEO 页两处取数失败走尽早退出的 JSON：站点列表失败 / 热门路径失败。
 func TestSEOPageFailuresReturnJSON(t *testing.T) {
 	t.Run("站点列表失败", func(t *testing.T) {
-		p := analyticshttp.NewSEOPageHandle(nil, analyticsFailingProjects{})
+		p := analyticshttp.NewHandle(nil, analyticsFailingProjects{})
 		rec := serveAnalyticsPageOnce(t, p.SEOPage, "/admin/seo")
 		assertAnalyticsErrorResponse(t, rec, http.StatusInternalServerError, []string{
 			analyticsProjectListErrText, "SQLSTATE", "42P01", analyticsenums.ErrAnalyticsInternal,
@@ -86,7 +86,7 @@ func TestSEOPageFailuresReturnJSON(t *testing.T) {
 	})
 
 	t.Run("热门路径失败", func(t *testing.T) {
-		p := analyticshttp.NewSEOPageHandle(analyticsSummaryErrStub{err: errors.New(analyticsProjectListErrText)}, authzProjects{})
+		p := analyticshttp.NewHandle(analyticsSummaryErrStub{err: errors.New(analyticsProjectListErrText)}, authzProjects{})
 		rec := serveAnalyticsPageOnce(t, p.SEOPage, "/admin/seo?project=p-1")
 		assertAnalyticsErrorResponse(t, rec, http.StatusInternalServerError, []string{
 			"SQLSTATE", analyticsenums.ErrAnalyticsInternal, "热门路径暂时读取失败",

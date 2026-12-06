@@ -24,7 +24,7 @@ func setupMailRoutes(g *web.Router, svc *mailservice.Service) {
 	if g == nil || svc == nil {
 		return
 	}
-	handle := NewHandle(svc)
+	handle := NewHandle(svc, nil, nil)
 
 	mail := g.Group("/mail")
 	mail.JSON().GET("/segment/list", handle.SegmentList)
@@ -231,11 +231,7 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	if pages == nil || svc == nil {
 		return
 	}
-	mailPage := NewMailPageHandle(svc)
-	if store != nil {
-		mailPage.assignments = store
-	}
-	mailPage.assignables = assignables
+	mailPage := NewHandle(svc, store, assignables)
 
 	pages.Page().GET("/mail",
 		mw.PageAuthz("/api/mail/account/list"),

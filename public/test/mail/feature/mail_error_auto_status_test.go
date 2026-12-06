@@ -63,7 +63,7 @@ func TestMailErrorAutoStatusCode(t *testing.T) {
 				t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 			}
 			router := web.New(nil)
-			router.GET("/api/mail/automation/list", mailhttp.NewHandle(errAutoFakeSvc{err: tc.err}).AutomationList)
+			router.GET("/api/mail/automation/list", mailhttp.NewHandle(errAutoFakeSvc{err: tc.err}, nil, nil).AutomationList)
 			recorder := httptest.NewRecorder()
 			router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/mail/automation/list", nil))
 

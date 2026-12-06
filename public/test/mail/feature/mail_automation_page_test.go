@@ -30,8 +30,8 @@ func newAutomationRouter(t *testing.T, f *mailFixture) *web.Router {
 		}
 	})
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	h := mailhttp.NewMailPageHandle(f.svc)
-	api := mailhttp.NewHandle(f.svc)
+	h := mailhttp.NewHandle(f.svc, nil, nil)
+	api := mailhttp.NewHandle(f.svc, nil, nil)
 
 	router.GET("/admin/mail/automation",
 		pageview.Slot(mailhttp.AutomationPageTemplate, pageview.RenderPage), h.MailAutomationPage)
@@ -163,7 +163,7 @@ func TestMailAutomationCanvasPageRenders(t *testing.T) {
 		}
 	})
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	h := mailhttp.NewMailPageHandle(f.svc)
+	h := mailhttp.NewHandle(f.svc, nil, nil)
 	router.GET("/admin/mail/automation/canvas",
 		pageview.Slot(mailhttp.AutomationCanvasTemplate, pageview.RenderPage), h.MailAutomationCanvas)
 

@@ -40,22 +40,16 @@ var (
 // Handle 是 mail 数据接口与页面写端点的控制器集合。
 type Handle struct {
 	svc mailcontract.MailService
-}
 
-// NewHandle 构造 mail 控制器。
-func NewHandle(svc mailcontract.MailService) *Handle { return &Handle{svc: svc} }
-
-// mailPageHandle 是 mail 后台页面控制器集合：页面与 HTML 写端点共用同一批服务契约。
-type mailPageHandle struct {
-	mail mailcontract.MailService
-
+	// assignments / assignables 只服务活动分配抽屉；未装配时抽屉按未接入处理。
 	assignments *assignment.Store
 	assignables assignment.Directory
 }
 
-// NewMailPageHandle 构造 mail 后台页面控制器。
-func NewMailPageHandle(mail mailcontract.MailService) *mailPageHandle {
-	return &mailPageHandle{mail: mail}
+// NewHandle 构造 mail 控制器。
+func NewHandle(svc mailcontract.MailService, assignments *assignment.Store,
+	assignables assignment.Directory) *Handle {
+	return &Handle{svc: svc, assignments: assignments, assignables: assignables}
 }
 
 type mailMsg = facing.Msg

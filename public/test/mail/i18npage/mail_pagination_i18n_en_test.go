@@ -99,7 +99,7 @@ func newMailI18nEnv(t *testing.T) (*web.Router, *mailservice.Service, *gorm.DB) 
 	})
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := mailhttp.NewMailPageHandle(svc)
+	h := mailhttp.NewHandle(svc, nil, nil)
 	engine.GET("/admin/mail/templates", pageview.Slot(mailhttp.TemplatesPageTemplate, pageview.RenderPage), h.MailTemplatesPage)
 	return engine, svc, db
 }

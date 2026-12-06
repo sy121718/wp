@@ -549,7 +549,7 @@ func mentionsMasterDataError(body, errKey, zhText string) bool {
 
 func newMasterDataAPIEngine(f *mdFixture) *web.Router {
 	engine := web.New(nil)
-	handle := masterdatahttp.NewHandle(f.changes)
+	handle := masterdatahttp.NewHandle(f.changes, nil)
 	engine.GET("/api/masterdata/change/list", handle.ListChanges)
 	engine.GET("/api/masterdata/change/count", handle.CountChanges)
 	engine.GET("/api/masterdata/change/entities", handle.ListEntities)

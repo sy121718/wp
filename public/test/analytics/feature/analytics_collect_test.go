@@ -67,8 +67,8 @@ func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 	// 盐与任务归启动层：这里按启动层的顺序显式构造服务，再交成品给路由。
 	salt, _ := analyticsservice.ResolveAnonSalt(cfg.GetString("analytics.pepper"), auth.SessionSecret())
 	svc := analyticsservice.NewService(db, projects, salt)
-	engine.GET("/api/analytics/summary", analyticshttp.NewHandle(svc).Summary)
-	engine.POST("/analytics/collect", analyticshttp.NewHandle(svc).Collect)
+	engine.GET("/api/analytics/summary", analyticshttp.NewHandle(svc, nil).Summary)
+	engine.POST("/analytics/collect", analyticshttp.NewHandle(svc, nil).Collect)
 	return &analyticsFixture{engine: engine, svc: svc, db: db, projectID: project.ID}
 }
 

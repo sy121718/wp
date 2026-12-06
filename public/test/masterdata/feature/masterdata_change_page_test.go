@@ -27,7 +27,7 @@ func newMasterDataPageEngine(t *testing.T) (*web.Router, *mdFixture) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	handle := masterdatahttp.NewMasterDataChangePageHandle(f.changes, f.projects)
+	handle := masterdatahttp.NewHandle(f.changes, f.projects)
 	engine.GET("/admin/masterdata/changes",
 		pageview.Slot(masterdatahttp.MasterDataChangesTemplate, pageview.RenderPage),
 		handle.MasterDataChangesPage)

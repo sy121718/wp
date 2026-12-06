@@ -35,7 +35,7 @@ const (
 )
 
 // MailAutomationPage 渲染自动化流程列表页。
-func (h *mailPageHandle) MailAutomationPage(c *web.Ctx) {
+func (h *Handle) MailAutomationPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	pq, err := binding.ParseQuery[maildto.PageQuery](c)
 	if err != nil {
@@ -43,7 +43,7 @@ func (h *mailPageHandle) MailAutomationPage(c *web.Ctx) {
 		return
 	}
 	page := mailPageNumber(pq.Page)
-	automations, err := h.mail.ListAutomations(ctx, &maildto.AutomationListReq{Page: page, PageSize: mailAutomationPageSize})
+	automations, err := h.svc.ListAutomations(ctx, &maildto.AutomationListReq{Page: page, PageSize: mailAutomationPageSize})
 	view := &maildto.AutomationListPageResp{
 		Page:        page,
 		ListQuery:   mailPageQuery(page),
@@ -70,7 +70,7 @@ func (h *mailPageHandle) MailAutomationPage(c *web.Ctx) {
 }
 
 // MailAutomationStatus 切换自动化流程状态（HTML 片段出口）。
-func (h *mailPageHandle) MailAutomationStatus(c *web.Ctx) {
+func (h *Handle) MailAutomationStatus(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailAutomationStatusForm](c)
 	if err != nil {
@@ -78,7 +78,7 @@ func (h *mailPageHandle) MailAutomationStatus(c *web.Ctx) {
 		return
 	}
 	status := strings.TrimSpace(form.Status)
-	if err := h.mail.SetAutomationStatus(c.Request().Context(), &maildto.SetAutomationStatusReq{
+	if err := h.svc.SetAutomationStatus(c.Request().Context(), &maildto.SetAutomationStatusReq{
 		ID: mailIDOfText(form.ID), Status: status,
 	}); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
@@ -88,14 +88,14 @@ func (h *mailPageHandle) MailAutomationStatus(c *web.Ctx) {
 }
 
 // MailAutomationDelete 删除自动化流程（HTML 片段出口）。
-func (h *mailPageHandle) MailAutomationDelete(c *web.Ctx) {
+func (h *Handle) MailAutomationDelete(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDForm](c)
 	if err != nil {
 		pageview.FailStatus(c, 400, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if err := h.mail.DeleteAutomation(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
+	if err := h.svc.DeleteAutomation(c.Request().Context(), mailIDOfText(form.ID)); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -103,7 +103,7 @@ func (h *mailPageHandle) MailAutomationDelete(c *web.Ctx) {
 }
 
 // MailAutomationsBulkDelete 批量删除自动化流程（HTML 片段出口）。
-func (h *mailPageHandle) MailAutomationsBulkDelete(c *web.Ctx) {
+func (h *Handle) MailAutomationsBulkDelete(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[maildto.MailIDsForm](c)
 	if err != nil {
@@ -114,7 +114,7 @@ func (h *mailPageHandle) MailAutomationsBulkDelete(c *web.Ctx) {
 	if !ok {
 		return
 	}
-	if _, err := h.mail.DeleteAutomations(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
+	if _, err := h.svc.DeleteAutomations(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -122,13 +122,13 @@ func (h *mailPageHandle) MailAutomationsBulkDelete(c *web.Ctx) {
 }
 
 // MailAutomationRunDetail 渲染自动化运行详情页。
-func (h *mailPageHandle) MailAutomationRunDetail(c *web.Ctx) {
+func (h *Handle) MailAutomationRunDetail(c *web.Ctx) {
 	id, hasID := mailQueryID(c)
 	if !hasID {
 		pageview.FailMessage(c, mailErrScene, mailRunIDRequiredMsg.Key, mailRunIDRequiredMsg.Fallback)
 		return
 	}
-	detail, err := h.mail.AutomationRunDetail(c.Request().Context(), id)
+	detail, err := h.svc.AutomationRunDetail(c.Request().Context(), id)
 	if err != nil {
 		msg := mailErrMsg(c, err)
 		pageview.FailMessage(c, mailErrScene, msg.Key, msg.Fallback, msg.Args...)
@@ -142,13 +142,13 @@ func (h *mailPageHandle) MailAutomationRunDetail(c *web.Ctx) {
 }
 
 // MailAutomationTick 推进一次到期运行（HTML 片段出口）。
-func (h *mailPageHandle) MailAutomationTick(c *web.Ctx) {
+func (h *Handle) MailAutomationTick(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	if _, err := binding.ParseForm[maildto.MailAutomationTickForm](c); err != nil {
 		pageview.FailStatus(c, 400, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
 		return
 	}
-	if _, err := h.mail.EnqueueDueRuns(c.Request().Context(), 500); err != nil {
+	if _, err := h.svc.EnqueueDueRuns(c.Request().Context(), 500); err != nil {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
@@ -156,7 +156,7 @@ func (h *mailPageHandle) MailAutomationTick(c *web.Ctx) {
 }
 
 // MailAutomationRunsPage 渲染自动化运行列表页。
-func (h *mailPageHandle) MailAutomationRunsPage(c *web.Ctx) {
+func (h *Handle) MailAutomationRunsPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	tr := mailTranslate(c)
 	rq, err := binding.ParseQuery[maildto.AutomationRunQuery](c)
@@ -167,7 +167,7 @@ func (h *mailPageHandle) MailAutomationRunsPage(c *web.Ctx) {
 	page := mailPageNumber(rq.Page)
 	automationID, runStatus := rq.AutomationID, rq.RunStatus
 
-	runs, err := h.mail.ListAutomationRuns(ctx, &maildto.AutomationRunListReq{
+	runs, err := h.svc.ListAutomationRuns(ctx, &maildto.AutomationRunListReq{
 		AutomationID: reqparams.ParseUint(automationID),
 		Status:       runStatus,
 		Page:         page,
@@ -217,7 +217,7 @@ func mailAutomationRunsListQuery(automationID, runStatus string, page int) strin
 }
 
 // MailAutomationCanvas 渲染流程画布页。
-func (h *mailPageHandle) MailAutomationCanvas(c *web.Ctx) {
+func (h *Handle) MailAutomationCanvas(c *web.Ctx) {
 	item, ok := h.automationForCanvas(c)
 	if !ok {
 		return
@@ -255,14 +255,14 @@ func triggerOptions(selected string) []maildto.OptionResp {
 	return opts
 }
 
-func (h *mailPageHandle) automationCanvasView(c *web.Ctx, item *maildto.AutomationItem) *maildto.AutomationCanvasPageResp {
+func (h *Handle) automationCanvasView(c *web.Ctx, item *maildto.AutomationItem) *maildto.AutomationCanvasPageResp {
 	nodesJSON, merr := json.Marshal(item.Nodes)
 	if merr != nil {
 		nodesJSON = []byte("[]")
 	}
 	meta := h.automationCanvasMeta(c, item)
 	metaJSON, _ := json.Marshal(meta)
-	everyTime, once := h.mail.AutomationFrequencyFacts(item.TriggerFrequency)
+	everyTime, once := h.svc.AutomationFrequencyFacts(item.TriggerFrequency)
 	return &maildto.AutomationCanvasPageResp{
 		A:            item,
 		NodesJSON:    utils.JsonSafe(string(nodesJSON)),
@@ -278,12 +278,12 @@ func (h *mailPageHandle) automationCanvasView(c *web.Ctx, item *maildto.Automati
 	}
 }
 
-func (h *mailPageHandle) automationForCanvas(c *web.Ctx) (*maildto.AutomationItem, bool) {
+func (h *Handle) automationForCanvas(c *web.Ctx) (*maildto.AutomationItem, bool) {
 	id, hasID := mailQueryID(c)
 	if !hasID {
-		return h.mail.NewAutomationDraft(), true
+		return h.svc.NewAutomationDraft(), true
 	}
-	item, err := h.mail.GetAutomation(c.Request().Context(), id)
+	item, err := h.svc.GetAutomation(c.Request().Context(), id)
 	if err != nil {
 		if msg := mailErrMsg(c, err); !msg.Empty() {
 			pageview.FailMessage(c, mailErrScene, msg.Key, msg.Fallback, msg.Args...)
@@ -293,7 +293,7 @@ func (h *mailPageHandle) automationForCanvas(c *web.Ctx) (*maildto.AutomationIte
 	return item, true
 }
 
-func (h *mailPageHandle) automationCanvasMeta(c *web.Ctx, item *maildto.AutomationItem) maildto.AutomationCanvasMeta {
+func (h *Handle) automationCanvasMeta(c *web.Ctx, item *maildto.AutomationItem) maildto.AutomationCanvasMeta {
 	tr := mailTranslate(c)
 	emailDisabled, emailReason := h.emailNodeDisabled(c)
 	nodeTypes := make([]maildto.AutomationNodeType, 0, len(mailenums.AutomationNodeTypes))
@@ -311,7 +311,7 @@ func (h *mailPageHandle) automationCanvasMeta(c *web.Ctx, item *maildto.Automati
 		AutomationID: item.ID, Name: item.Name, Description: item.Description,
 		TriggerType: item.TriggerType, TriggerParams: item.TriggerParams, TriggerFrequency: item.TriggerFrequency,
 		Entry: item.Entry, Status: item.Status, Version: item.Version, IsNew: item.ID == 0,
-		StructureEditable: h.mail.AutomationStructureEditable(item.Status), NodeTypes: nodeTypes,
+		StructureEditable: h.svc.AutomationStructureEditable(item.Status), NodeTypes: nodeTypes,
 	}
 }
 
@@ -327,8 +327,8 @@ func paletteFromMeta(list []maildto.AutomationNodeType) []map[string]any {
 	return out
 }
 
-func (h *mailPageHandle) emailNodeDisabled(c *web.Ctx) (bool, string) {
-	accounts, err := h.mail.ListAccounts(c.Request().Context(), "marketing")
+func (h *Handle) emailNodeDisabled(c *web.Ctx) (bool, string) {
+	accounts, err := h.svc.ListAccounts(c.Request().Context(), "marketing")
 	if err != nil || len(accounts) > 0 {
 		return false, ""
 	}
