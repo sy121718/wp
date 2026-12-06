@@ -23,7 +23,6 @@ type Platform struct {
 	API     *mw.RouteGroup
 	BaseAPI *web.Router
 
-	Registry       *mw.Registry
 	AdminPages     *web.Router
 	WorkbenchPages *web.Router
 	Backlog        *readyz.Registry
@@ -37,5 +36,5 @@ func (p *Platform) NewRouteGroup() *mw.RouteGroup {
 	if p == nil {
 		return nil
 	}
-	return mw.NewRouteGroupIn(p.Registry, p.BaseAPI)
+	return mw.NewRouteGroup(p.BaseAPI)
 }

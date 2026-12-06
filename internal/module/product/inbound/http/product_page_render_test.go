@@ -247,7 +247,7 @@ func newProductRoutesEngine(t *testing.T, h *ProductHandle, svc productcontract.
 	for _, m := range middlewares {
 		engine.Use(m)
 	}
-	setupProductRoutes(mw.NewRouteGroup(engine.Group("/api")), engine, engine.Group("/admin"), mw.NewRegistry(), h, svc)
+	setupProductRoutes(mw.NewRouteGroup(engine.Group("/api")), engine, engine.Group("/admin"), h, svc)
 	return engine
 }
 

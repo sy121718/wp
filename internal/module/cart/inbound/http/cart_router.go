@@ -71,7 +71,7 @@ func (m *CartModule) Setup() {
 		return
 	}
 	p := m.Deps.Platform
-	g := mw.NewRouteGroupIn(p.Registry, p.Router.Group("/api/site/cart", m.Deps.PublicMiddleware...))
+	g := mw.NewRouteGroup(p.Router.Group("/api/site/cart", m.Deps.PublicMiddleware...))
 	h := NewCartPublicHandle(m.Service)
 	const requestsPerMinute = 90
 	g.GET("", mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)

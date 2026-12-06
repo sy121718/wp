@@ -12,7 +12,6 @@ import (
 	"go_wp/internal/middleware/builtin"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
-	mw "go_wp/pkg/middleware"
 	publish "go_wp/pkg/publish"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -28,22 +27,10 @@ func SetupRoutes(router *web.Router, ready func() error) {
 // 不会出现「库已经关了，worker 还在领任务」。
 // 不传 ctx 的 SetupRoutes 保留给测试与历史调用点，它等价于一个永不过期的 ctx。
 func SetupRoutesWithContext(ctx context.Context, router *web.Router, ready func() error) {
-	SetupRoutesWithRegistry(ctx, router, ready)
-}
-
-// SetupRoutesWithRegistry 与 SetupRoutesWithContext 相同，但把本次装配的登记索引交回调用方。
-//
-// 审计/契约工具要读「这一实例真正登记的绑定」，不能读包级默认实例：
-// 默认实例只服务于没有装配索引的模块单测。
-func SetupRoutesWithRegistry(ctx context.Context, router *web.Router, ready func() error) *mw.Registry {
 	a := newAssembly(ctx, router)
 	if err := runAssembly(a, ready, true); err != nil && err != ErrPlatformNotReady {
 		panic(err)
 	}
-	if a == nil {
-		return nil
-	}
-	return a.registry
 }
 
 // appDebugMode 读当前配置的调试开关；读取失败按生产口径处理（模板链接降级而不是中断渲染）。

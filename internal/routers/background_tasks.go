@@ -6,7 +6,6 @@ import (
 	"sync"
 
 	"go_wp/pkg/lifecycle"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 )
 
@@ -15,9 +14,7 @@ import (
 // 后台任务的停止函数归**这个实例**持有，不落包级全局：多实例（测试装配、
 // 审计工具）各自停止自己的任务，互不污染；进程收尾只停自己那次装配启动的东西。
 type Assembly struct {
-	inner    *assembly
-	registry *mw.Registry
-
+	inner *assembly
 	// bgCancel 取消本次装配的后台任务上下文；Stop 先取消再等待，避免库先关、
 	// worker 还在跑。nil 表示调用方没有提供装配级 ctx（测试直接构造）。
 	bgCancel context.CancelFunc
@@ -70,14 +67,6 @@ func (a *assembly) startBackgroundTasks() {
 		return
 	}
 	a.backgroundStop = lifecycle.StartBackground(a.bgCtx, a.tasks...)
-}
-
-// Registry 返回本次装配的权限登记索引。
-func (r *Assembly) Registry() *mw.Registry {
-	if r == nil {
-		return nil
-	}
-	return r.registry
 }
 
 // BuildAssembly 显式完成全模块路由与契约装配并返回错误，但暂不启动后台循环；

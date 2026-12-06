@@ -137,11 +137,11 @@ func RegisterOrderTools(tools *mcp.Registry, idem mcp.IdempotencyStore, svc orde
 }
 
 // setupOrderPublicRoutes 挂订单访客面入口，只由 Setup 调用。
-func setupOrderPublicRoutes(reg *mw.Registry, router *web.Router, svc ordercontract.VisitorOrderPort, middleware ...web.Middleware) {
+func setupOrderPublicRoutes(router *web.Router, svc ordercontract.VisitorOrderPort, middleware ...web.Middleware) {
 	if router == nil || svc == nil {
 		return
 	}
-	publicAPI := mw.NewRouteGroupIn(reg, router.Group("/api/site/orders", middleware...))
+	publicAPI := mw.NewRouteGroup(router.Group("/api/site/orders", middleware...))
 	h := &PublicHandle{svc: svc}
 	read := publicAPI.Group("", builtin.RequestRateLimitMiddleware(90, time.Minute), RequireVisitorOrderUser())
 	read.GET("", h.VisitorList)
@@ -252,7 +252,7 @@ func (m *OrderModule) Setup() {
 	setupOrderRoutes(p.API, m.Service)
 	setupOrderPages(p.AdminPages, m.Service, m.Deps.Projects, m.Deps.Products,
 		m.Deps.WarehouseSource, m.Deps.Dict, m.Deps.Assignables, assignment.NewStore(p.DB), m.Deps.StockAlerts)
-	setupOrderPublicRoutes(p.Registry, p.Router, m.Service, m.Deps.PublicMiddleware...)
+	setupOrderPublicRoutes(p.Router, m.Service, m.Deps.PublicMiddleware...)
 	RegisterOrderCorrections(m.Deps.Corrections, m.Service)
 	if p.Tools != nil {
 		m.RegisterTools(p.Tools, p.Idem)

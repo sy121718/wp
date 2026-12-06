@@ -36,7 +36,7 @@ import (
 const productScene = "product"
 
 // setupProductRoutes 挂商品 API 与访客公开面，是模块唯一的 HTTP 装配入口。
-func setupProductRoutes(api *mw.RouteGroup, router, pages *web.Router, registry *mw.Registry,
+func setupProductRoutes(api *mw.RouteGroup, router, pages *web.Router,
 	handle *ProductHandle, svc productcontract.ProductService) *ProductHandle {
 	if api == nil || handle == nil {
 		return nil
@@ -52,7 +52,7 @@ func setupProductRoutes(api *mw.RouteGroup, router, pages *web.Router, registry 
 	registerProductSeoScoreAPI(base, handle)
 	base.Scene(productScene).Fragment().GET("/publish-attempts", handle.ProductPublishAttempts)
 
-	registerProductPublicRoutes(registry, router, svc)
+	registerProductPublicRoutes(router, svc)
 	registerProductPages(pages, handle)
 	return handle
 }
@@ -162,12 +162,12 @@ func registerProductPricingAPI(g *mw.RouteGroup, handle *ProductHandle) {
 }
 
 // registerProductPublicRoutes 挂访客面商品数据接口（各自限流，JSON 出口）。
-func registerProductPublicRoutes(reg *mw.Registry, router *web.Router, svc productcontract.ProductService) {
+func registerProductPublicRoutes(router *web.Router, svc productcontract.ProductService) {
 	if router == nil || svc == nil {
 		return
 	}
 	public := NewProductPublicHandle(svc, svc, svc)
-	g := mw.NewRouteGroupIn(reg, router.Group("")).JSON()
+	g := mw.NewRouteGroup(router.Group("")).JSON()
 	g.GET("/api/site/product/variants", builtin.RequestRateLimitMiddleware(90, time.Minute), public.Variants)
 	g.GET("/api/site/product/catalog", builtin.RequestRateLimitMiddleware(90, time.Minute), public.List)
 	g.GET("/api/site/product/options", builtin.RequestRateLimitMiddleware(90, time.Minute), public.Get)
@@ -494,7 +494,7 @@ func (m *ProductModule) Setup() {
 		Assignables: m.assignables,
 		Projects:    m.projects,
 	})
-	setupProductRoutes(p.API, p.Router, p.AdminPages, p.Registry, handle, m.Service)
+	setupProductRoutes(p.API, p.Router, p.AdminPages, handle, m.Service)
 	if p.Tools != nil {
 		m.RegisterTools(p.Tools, p.Idem)
 	}

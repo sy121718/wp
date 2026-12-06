@@ -74,9 +74,9 @@ func (m *CommentModule) Setup() {
 	setupCommentRoutes(p.API, p.AdminPages, m.Service, m.projects)
 	if p.Router != nil {
 		handle := NewHandle(m.Service)
-		pubRead := mw.NewRouteGroupIn(p.Registry, p.Router.Group("/api/site/comments"))
+		pubRead := mw.NewRouteGroup(p.Router.Group("/api/site/comments"))
 		pubRead.GET("", handle.PublicList)
-		pubWrite := mw.NewRouteGroupIn(p.Registry, p.Router.Group("/api/site/comments", m.publicMiddleware...))
+		pubWrite := mw.NewRouteGroup(p.Router.Group("/api/site/comments", m.publicMiddleware...))
 		pubWrite.POST("", handle.PublicSubmit)
 	}
 	if p.Tools != nil {

@@ -17,7 +17,6 @@ import (
 // assembly 只持有平台实例与本次启动的生命周期，不承载服务查找。
 type assembly struct {
 	router         *web.Router
-	registry       *mw.Registry
 	toolReg        *mcp.Registry
 	db             *gorm.DB
 	dbReady        bool
@@ -69,7 +68,6 @@ func newAssembly(ctx context.Context, router *web.Router) *assembly {
 	bgCtx, bgCancel := context.WithCancel(ctx)
 	return &assembly{
 		router:   router,
-		registry: mw.NewRegistry(),
 		toolReg:  mcp.NewRegistry(),
 		bgCtx:    bgCtx,
 		bgCancel: bgCancel,
@@ -85,7 +83,6 @@ func (a *assembly) handle() *Assembly {
 	}
 	return &Assembly{
 		inner:    a,
-		registry: a.registry,
 		bgCancel: a.bgCancel,
 	}
 }
