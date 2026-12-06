@@ -7,6 +7,9 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	l10ncontract "go_wp/internal/module/l10n/contract"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/facing"
@@ -19,11 +22,36 @@ type Handle struct {
 	svc contentcontract.ContentService
 
 	collections core.CollectionSchemaProvider
+
+	// 后台文章页面用：工程读口、内容模板、发布实例、页面读口、内链定位与翻译槽位。
+	projects         ArticleProjectPort
+	tpl              contenttemplatecontract.ContentTemplateService
+	publishInstances articlePublishPort
+	pages            ArticlePagePort
+	linkLocator      presentationcontract.PublishedEntityLocator
+	l10n             l10ncontract.EditReader
+}
+
+// ArticlePageDeps 是文章后台页面所需的读口；只在装配页面路由时传。
+type ArticlePageDeps struct {
+	Projects         ArticleProjectPort
+	Templates        contenttemplatecontract.ContentTemplateService
+	PublishInstances articlePublishPort
+	Pages            ArticlePagePort
+	LinkLocator      presentationcontract.PublishedEntityLocator
+	L10n             l10ncontract.EditReader
 }
 
 // NewHandle 构造内容 Handle：集合 schema 提供方是构造型依赖（collections 接口要用它出选项）。
-func NewHandle(svc contentcontract.ContentService, collections core.CollectionSchemaProvider) *Handle {
-	return &Handle{svc: svc, collections: collections}
+func NewHandle(svc contentcontract.ContentService, collections core.CollectionSchemaProvider,
+	pages ...ArticlePageDeps) *Handle {
+	h := &Handle{svc: svc, collections: collections}
+	if len(pages) > 0 {
+		d := pages[0]
+		h.projects, h.tpl, h.publishInstances = d.Projects, d.Templates, d.PublishInstances
+		h.pages, h.linkLocator, h.l10n = d.Pages, d.LinkLocator, d.L10n
+	}
+	return h
 }
 
 func (h *Handle) Create(c *web.Ctx) {

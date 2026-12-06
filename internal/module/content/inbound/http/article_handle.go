@@ -10,14 +10,11 @@ import (
 	"time"
 
 	blockenums "go_wp/internal/module/block/enums"
-	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	pageenums "go_wp/internal/module/page/enums"
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
@@ -131,39 +128,7 @@ type ArticlePagePort interface {
 // ArticleProjectPort 是文章页与发布路径派生共用的工程读口，直接复用契约里的 ProjectReader。
 type ArticleProjectPort = projectcontract.ProjectReader
 
-type articlePageHandle struct {
-	contents  contentcontract.ContentService
-	projects  ArticleProjectPort
-	templates contenttemplatecontract.ContentTemplateService
-
-	instances articlePublishPort
-
-	pages ArticlePagePort
-
-	linkLocator presentationcontract.PublishedEntityLocator
-
-	// l10n 是编辑页的语种与槽位读口（组合根注入）。
-	l10n l10ncontract.EditReader
-}
-
-// NewArticlePageHandle 构造文章页 Handle。
-//
-// 内链建议要「已发布路径」，发布实例端口实现了 PublishedEntityLocator 就顺手取过来，
-// 没实现则只给建议不给路径 —— 不再由装配处事后补注入。
-func NewArticlePageHandle(contents contentcontract.ContentService, projects ArticleProjectPort,
-	templates contenttemplatecontract.ContentTemplateService, instances articlePublishPort,
-	pages ArticlePagePort) *articlePageHandle {
-	h := &articlePageHandle{
-		contents: contents, projects: projects, templates: templates,
-		instances: instances, pages: pages,
-	}
-	if loc, ok := instances.(presentationcontract.PublishedEntityLocator); ok {
-		h.linkLocator = loc
-	}
-	return h
-}
-
-func (h *articlePageHandle) ArticlesPage(c *web.Ctx) {
+func (h *Handle) ArticlesPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[contentdto.ArticleListQuery](c)
 	if err != nil {
 		q = &contentdto.ArticleListQuery{}
@@ -173,7 +138,7 @@ func (h *articlePageHandle) ArticlesPage(c *web.Ctx) {
 
 // articleListPage 组装文章列表页的全部业务事实：工程作用域、筛选、分页与失效提示。
 // 控制器只保留「绑定 → 调业务 → 选模板」三步。
-func (h *articlePageHandle) articleListPage(c *web.Ctx, q *contentdto.ArticleListQuery) *contentdto.ArticleListPageResp {
+func (h *Handle) articleListPage(c *web.Ctx, q *contentdto.ArticleListQuery) *contentdto.ArticleListPageResp {
 	ctx := c.Request().Context()
 	pageErr := articleMsg{}
 	q.Normalize()
@@ -185,7 +150,7 @@ func (h *articlePageHandle) articleListPage(c *web.Ctx, q *contentdto.ArticleLis
 		list  []*contentdto.ContentResp
 		total int64
 	)
-	res, err := h.contents.ListPage(ctx, &contentdto.ListPageReq{
+	res, err := h.svc.ListPage(ctx, &contentdto.ListPageReq{
 		ProjectID:  projectID,
 		EntityType: articleEntityType,
 		Keyword:    keyword,
@@ -224,7 +189,7 @@ func (h *articlePageHandle) articleListPage(c *web.Ctx, q *contentdto.ArticleLis
 	return data
 }
 
-func (h *articlePageHandle) ArticleEditPage(c *web.Ctx) {
+func (h *Handle) ArticleEditPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	q, err := binding.ParseQuery[contentdto.ArticleIDQuery](c)
 	if err != nil {
@@ -237,7 +202,7 @@ func (h *articlePageHandle) ArticleEditPage(c *web.Ctx) {
 
 	var item *contentdto.ContentResp
 	if id != "" {
-		got, err := h.contents.Get(ctx, &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
+		got, err := h.svc.Get(ctx, &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
 		if err != nil {
 			pageErr = articleFacingErrMsg(c, err)
 		} else {
@@ -248,7 +213,7 @@ func (h *articlePageHandle) ArticleEditPage(c *web.Ctx) {
 }
 
 // ArticleDetailPage 渲染文章只读详情：发布 / 改 URL / 详情预览 / 复制为独立页面都在这里。
-func (h *articlePageHandle) ArticleDetailPage(c *web.Ctx) {
+func (h *Handle) ArticleDetailPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	q, err := binding.ParseQuery[contentdto.ArticleIDQuery](c)
 	if err != nil {
@@ -263,7 +228,7 @@ func (h *articlePageHandle) ArticleDetailPage(c *web.Ctx) {
 
 	pageErr := articleMsg{}
 	var item *contentdto.ContentResp
-	got, gerr := h.contents.Get(ctx, &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
+	got, gerr := h.svc.Get(ctx, &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
 	if gerr != nil {
 		pageErr = articleFacingErrMsg(c, gerr)
 	} else {
@@ -272,7 +237,7 @@ func (h *articlePageHandle) ArticleDetailPage(c *web.Ctx) {
 	pageview.RenderPage(c, ArticleDetailPageTemplate, articleDetailPageData(ctx, h, item, id, pageErr, q.ProjectID))
 }
 
-func (h *articlePageHandle) ArticleCreate(c *web.Ctx) {
+func (h *Handle) ArticleCreate(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[contentdto.ArticleFormReq](c)
 	if err != nil {
@@ -288,7 +253,7 @@ func (h *articlePageHandle) ArticleCreate(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(articleMissingSlugText))
 		return
 	}
-	res, err := h.contents.Create(c.Request().Context(), &contentdto.CreateReq{
+	res, err := h.svc.Create(c.Request().Context(), &contentdto.CreateReq{
 		ProjectID: form.ProjectID, EntityType: articleEntityType, Slug: form.Slug, Data: form.Data(),
 	})
 	if err != nil {
@@ -300,7 +265,7 @@ func (h *articlePageHandle) ArticleCreate(c *web.Ctx) {
 	pageview.RenderFragment(c, ArticleCreatedTemplate, contentdto.ArticleCreatedView{ID: res.ID})
 }
 
-func (h *articlePageHandle) ArticleUpdate(c *web.Ctx) {
+func (h *Handle) ArticleUpdate(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.ParseForm[contentdto.ArticleFormReq](c)
 	if err != nil {
@@ -316,7 +281,7 @@ func (h *articlePageHandle) ArticleUpdate(c *web.Ctx) {
 		pageview.FailMessage(c, articleErrScene, articleMissingTitleMsg.Key, articleMissingTitleMsg.Fallback)
 		return
 	}
-	if _, err := h.contents.Update(c.Request().Context(), &contentdto.UpdateReq{
+	if _, err := h.svc.Update(c.Request().Context(), &contentdto.UpdateReq{
 		ProjectID: form.ProjectID, ID: form.ID, Data: form.Data(),
 	}); err != nil {
 		pageview.FailScene(c, articleErrScene, err)
@@ -327,7 +292,7 @@ func (h *articlePageHandle) ArticleUpdate(c *web.Ctx) {
 	pageview.SuccessMessage(c, articleSavedMsg.Key, articleSavedMsg.Fallback, articleSavedMsg.Args...)
 }
 
-func (h *articlePageHandle) ArticleDelete(c *web.Ctx) {
+func (h *Handle) ArticleDelete(c *web.Ctx) {
 	req, err := binding.ParseForm[contentdto.ArticleDeleteReq](c)
 	if err != nil {
 		articleListJump(c, false, articleMissingIDMsg)
@@ -337,21 +302,21 @@ func (h *articlePageHandle) ArticleDelete(c *web.Ctx) {
 		articleListJump(c, false, articleMissingIDMsg)
 		return
 	}
-	if err := h.contents.Delete(c.Request().Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID}); err != nil {
+	if err := h.svc.Delete(c.Request().Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID}); err != nil {
 		articleListJump(c, false, articleFacingErrMsg(c, err))
 		return
 	}
 	articleListJump(c, true, articleDeletedMsg)
 }
 
-func (h *articlePageHandle) ArticlesBulkDelete(c *web.Ctx) {
+func (h *Handle) ArticlesBulkDelete(c *web.Ctx) {
 	req, err := binding.ParseForm[contentdto.ArticleBulkDeleteReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
 	// 原始 ids 原样交给 service：去重、上限与整批拒绝都归它。
-	if err := h.contents.BulkDeleteArticles(c.Request().Context(), req.ProjectID, req.IDs); err != nil {
+	if err := h.svc.BulkDeleteArticles(c.Request().Context(), req.ProjectID, req.IDs); err != nil {
 		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
@@ -378,7 +343,7 @@ func articleBulkDeleteResult(deleted, skipped int) articleMsg {
 	}
 }
 
-func (h *articlePageHandle) ArticleNewPage(c *web.Ctx) {
+func (h *Handle) ArticleNewPage(c *web.Ctx) {
 	pageview.RenderPage(c, ArticleNewPageTemplate, &contentdto.ArticleNewPageResp{
 		Title: articleNewTitle,
 
@@ -432,7 +397,7 @@ func articleListRow(it *contentdto.ContentResp, urlPath, projectID string) conte
 }
 
 // editFactsOf 取该文章在当前语种下的本地化槽位事实；未装配或读取失败时给空事实。
-func (h *articlePageHandle) editFactsOf(ctx context.Context, projectID, id, lang string) l10ncontract.EditFacts {
+func (h *Handle) editFactsOf(ctx context.Context, projectID, id, lang string) l10ncontract.EditFacts {
 	if h.l10n == nil || id == "" {
 		return l10ncontract.EditFacts{}
 	}
@@ -450,7 +415,7 @@ func articleStateLabel(published bool) (key, fallback string) {
 	return contentenums.StateUnpublished, "未发布"
 }
 
-func articleEditPageData(ctx context.Context, h *articlePageHandle, item *contentdto.ContentResp,
+func articleEditPageData(ctx context.Context, h *Handle, item *contentdto.ContentResp,
 	id string, pageErr articleMsg, lang, projectID string, l10nFacts l10ncontract.EditFacts) *contentdto.ArticleEditPageResp {
 	data := map[string]any{}
 	if item != nil {
@@ -488,7 +453,7 @@ func articleEditPageData(ctx context.Context, h *articlePageHandle, item *conten
 }
 
 // articleDetailPageData 组装文章详情页：只读事实、发布状态与预览。
-func articleDetailPageData(ctx context.Context, h *articlePageHandle, item *contentdto.ContentResp,
+func articleDetailPageData(ctx context.Context, h *Handle, item *contentdto.ContentResp,
 	id string, pageErr articleMsg, projectID string) *contentdto.ArticleDetailPageResp {
 	data := map[string]any{}
 	if item != nil {
@@ -516,15 +481,15 @@ func articleDetailPageData(ctx context.Context, h *articlePageHandle, item *cont
 		projectID = projectOptions[0].ID
 	}
 	out.ArticlePublishBlockResp = articlePublishView(ctx, h, id, articleSlugOf(item), projectID, projectOptions)
-	if h.templates != nil && id != "" && out.ProjectID != "" {
-		if resolved, err := h.templates.ResolveTemplateScoped(ctx, out.ProjectID, articleEntityType); err == nil && resolved != nil {
+	if h.tpl != nil && id != "" && out.ProjectID != "" {
+		if resolved, err := h.tpl.ResolveTemplateScoped(ctx, out.ProjectID, articleEntityType); err == nil && resolved != nil {
 			out.TemplateEditURL = articleTemplateEditURL(resolved.TemplateID, articleEntityType, id, out.ProjectID)
 		}
 	}
 	return out
 }
 
-func articleProjectOptions(ctx context.Context, h *articlePageHandle) []contentdto.OptionResp {
+func articleProjectOptions(ctx context.Context, h *Handle) []contentdto.OptionResp {
 	out := []contentdto.OptionResp{}
 	if h.projects == nil {
 		return out
@@ -575,7 +540,7 @@ func staleImpactView(available bool, pages []contentdto.StalePageRowResp, total 
 	}
 }
 
-func articleStaleImpact(ctx context.Context, h *articlePageHandle) *contentdto.StaleImpactResp {
+func articleStaleImpact(ctx context.Context, h *Handle) *contentdto.StaleImpactResp {
 	if h == nil || h.pages == nil {
 
 		return staleImpactView(false, nil, 0, false,
@@ -610,7 +575,7 @@ func articleStaleImpact(ctx context.Context, h *articlePageHandle) *contentdto.S
 	return staleImpactView(true, pages, res.Total, res.Truncated, articleMsg{})
 }
 
-func (h *articlePageHandle) ArticleStaleDrawer(c *web.Ctx) {
+func (h *Handle) ArticleStaleDrawer(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	if h == nil || h.pages == nil {
 		c.WriteHeader(http.StatusNotFound)
@@ -729,7 +694,7 @@ func articlePreviewURL(slug string) string {
 	return articleBlogPathPrefix + slug
 }
 
-func articlesPublished(ctx context.Context, h *articlePageHandle, list []*contentdto.ContentResp) map[string]string {
+func articlesPublished(ctx context.Context, h *Handle, list []*contentdto.ContentResp) map[string]string {
 	out := map[string]string{}
 	if h.linkLocator == nil || len(list) == 0 {
 		return out
@@ -747,11 +712,11 @@ func articlesPublished(ctx context.Context, h *articlePageHandle, list []*conten
 			if out[id] != "" {
 				continue
 			}
-			inst, err := h.instances.GetByEntity(ctx, &presentationdto.GetByEntityReq{ProjectID: p.ID, EntityType: articleEntityType, EntityID: id})
+			inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{ProjectID: p.ID, EntityType: articleEntityType, EntityID: id})
 			if err != nil {
 				continue
 			}
-			if paths := articleActivePaths(ctx, h.instances, inst); len(paths) > 0 {
+			if paths := articleActivePaths(ctx, h.publishInstances, inst); len(paths) > 0 {
 				out[id] = paths[0].Path
 			}
 		}

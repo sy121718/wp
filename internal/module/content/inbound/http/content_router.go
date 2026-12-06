@@ -161,8 +161,10 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		return
 	}
 
-	articlePages := NewArticlePageHandle(contents, projects, templates, instances, pageSvc)
-	articlePages.l10n = l10nEditor
+	articlePages := NewHandle(contents, nil, ArticlePageDeps{
+		Projects: projects, Templates: templates, PublishInstances: instances,
+		Pages: pageSvc, L10n: l10nEditor,
+	})
 
 	pages.GET("/articles",
 		mw.PageAuthz("/api/content/list"),

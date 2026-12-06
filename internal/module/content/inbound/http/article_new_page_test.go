@@ -67,7 +67,7 @@ func TestArticlesListHasNoCreateDrawer(t *testing.T) {
 func TestArticleEditLinksToDetailInsteadOfEmbeddingPreview(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello-world", Revision: 1,
 		Data: map[string]any{"title": "第一篇", "body": "<p>正文</p>"}}
-	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
+	data := articleEditPageData(context.Background(), &Handle{}, item, "a1", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 
 	for _, want := range []string{
@@ -85,7 +85,7 @@ func TestArticleEditLinksToDetailInsteadOfEmbeddingPreview(t *testing.T) {
 }
 
 func TestArticleNewPageHandler(t *testing.T) {
-	h := &articlePageHandle{}
+	h := &Handle{}
 	newEngine := func() *web.Router {
 		e := web.New(nil)
 

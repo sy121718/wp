@@ -44,7 +44,7 @@ func articleUpdateTestEngine(s *articleUpdateContentStub) *web.Router {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.Group("").Fragment().POST("/admin/articles/update", (&articlePageHandle{contents: s}).ArticleUpdate)
+	e.Group("").Fragment().POST("/admin/articles/update", (&Handle{svc: s}).ArticleUpdate)
 	return e
 }
 

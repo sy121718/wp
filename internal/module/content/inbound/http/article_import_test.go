@@ -172,7 +172,7 @@ func TestArticleImportPreviewView(t *testing.T) {
 }
 
 func TestArticleImportBlockViewStates(t *testing.T) {
-	h := &articlePageHandle{pages: stubPageService{}}
+	h := &Handle{pages: stubPageService{}}
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello", Data: map[string]any{"title": "标题", "body": "<p>x</p>"}}
 	projects := []contentdto.OptionResp{{ID: "p1", Name: "官网"}}
 
@@ -188,7 +188,7 @@ func TestArticleImportBlockViewStates(t *testing.T) {
 	if v := articleImportBlockView(h, item, "a1", nil); v.ImportAvailable {
 		t.Error("没有站点工程时不应给导入入口")
 	}
-	if v := articleImportBlockView(&articlePageHandle{}, item, "a1", projects); v.ImportAvailable {
+	if v := articleImportBlockView(&Handle{}, item, "a1", projects); v.ImportAvailable {
 		t.Error("页面能力未装配时不应给导入入口")
 	}
 }
@@ -198,7 +198,7 @@ func TestArticleImportPreviewFragmentRenders(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	h := &articlePageHandle{contents: failingContentService{}}
+	h := &Handle{svc: failingContentService{}}
 	engine.POST("/admin/articles/import-preview", pageview.Slot(ArticleImportFragmentTemplate, pageview.RenderBare), h.ArticleImportPreview)
 
 	form := url.Values{"id": {"whatever"}}
@@ -248,8 +248,8 @@ func TestArticleImportCreateRendersResultFragmentInsteadOfRedirect(t *testing.T)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	pages := &importCreatePageService{}
-	h := &articlePageHandle{
-		contents: importCreateContentService{item: &contentdto.ContentResp{ID: "a1", Data: map[string]any{
+	h := &Handle{
+		svc: importCreateContentService{item: &contentdto.ContentResp{ID: "a1", Data: map[string]any{
 			"title": "标题", "body": "<p>正文段落</p>",
 		}}},
 		pages: pages,

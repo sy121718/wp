@@ -101,7 +101,7 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	contents := &articleSearchContentStub{total: 2}
-	h := &articlePageHandle{contents: contents}
+	h := &Handle{svc: contents}
 	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), h.ArticlesPage)
 
 	rec := httptest.NewRecorder()
@@ -133,7 +133,7 @@ func TestArticlesPageKeywordNoMatches(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	contents := &articleSearchContentStub{total: 0}
-	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&articlePageHandle{contents: contents}).ArticlesPage)
+	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&Handle{svc: contents}).ArticlesPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles?keyword=missing&page=8", nil))
@@ -159,7 +159,7 @@ func TestArticleEditTemplateRendersAutoSEOResultEntry(t *testing.T) {
 			"seoTitle": "SEO 标题", "seoDescription": "SEO 描述",
 			"featuredImage": "/storage/image/cover.webp",
 		}}
-	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
+	data := articleEditPageData(context.Background(), &Handle{}, item, "a1", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
 	data.ImportAvailable = true
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 	assertArticleFieldOrder(t, body)
@@ -255,7 +255,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			h := &articlePageHandle{}
+			h := &Handle{}
 			data := articleDetailPageData(context.Background(), h, item, "a1", articleMsg{}, "")
 
 			data.ArticlePublishBlockResp = tc.view
@@ -314,7 +314,7 @@ func TestArticleScorePanelRendersFragment(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	h := &articlePageHandle{}
+	h := &Handle{}
 	engine.POST("/admin/articles/score", pageview.Slot(SeoScoreFragmentTemplate, pageview.RenderBare), h.ArticleScorePanel)
 
 	form := url.Values{
@@ -375,7 +375,7 @@ func TestArticleSeoDrawerFragmentRenders(t *testing.T) {
 func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello-world", Revision: 1,
 		Data: map[string]any{"title": "第一篇", "body": "<p>正文</p>"}}
-	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
+	data := articleEditPageData(context.Background(), &Handle{}, item, "a1", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
 	data.ArticleCopyListBlockResp = contentdto.ArticleCopyListBlockResp{
 		Visible: true,
 		Rows: []contentdto.ArticleCopyRowResp{
@@ -407,14 +407,14 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	}
 
 	// 未保存的文章不渲染该区块。
-	newData := articleEditPageData(context.Background(), &articlePageHandle{}, nil, "", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
+	newData := articleEditPageData(context.Background(), &Handle{}, nil, "", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
 	bodyNew := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(newData))
 	if strings.Contains(bodyNew, `data-article-copies`) || strings.Contains(bodyNew, `tpl-article-visual`) {
 		t.Error("新建文章时不该渲染「转为可视化」入口")
 	}
 
 	// 详情页只保留查看与预览，不再承载转换表单。
-	detail := articleDetailPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "")
+	detail := articleDetailPageData(context.Background(), &Handle{}, item, "a1", articleMsg{}, "")
 	bodyDetail := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(detail))
 	for _, gone := range []string{"article-visual", `tpl-article-visual`, `data-article-copies`} {
 		if strings.Contains(bodyDetail, gone) {

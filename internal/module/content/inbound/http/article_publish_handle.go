@@ -73,7 +73,7 @@ var articlePublishFallbacks = map[string]string{
 	articleSaveFirstHint:                      "先保存这篇文章，再回来看发布状态。",
 }
 
-func (h *articlePageHandle) ArticlePublish(c *web.Ctx) {
+func (h *Handle) ArticlePublish(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticlePublishReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
@@ -81,7 +81,7 @@ func (h *articlePageHandle) ArticlePublish(c *web.Ctx) {
 	}
 	id, projectID, urlPath, templateID := form.ID, form.ProjectID, articleURLPath(form.URLPath), form.TemplateID
 
-	if h.instances == nil {
+	if h.publishInstances == nil {
 		articleEditJump(c, false, id, articlePublishTextMsg(articlePublishUnavailableText))
 		return
 	}
@@ -89,7 +89,7 @@ func (h *articlePageHandle) ArticlePublish(c *web.Ctx) {
 		articleEditJump(c, false, id, articlePublishTextMsg(text))
 		return
 	}
-	inst, err := h.instances.CreateInstance(c.Request().Context(), &presentationdto.CreateInstanceReq{
+	inst, err := h.publishInstances.CreateInstance(c.Request().Context(), &presentationdto.CreateInstanceReq{
 		EntityType: articleEntityType, EntityID: id,
 		URLPath: urlPath, ProjectID: projectID, TemplateID: templateID,
 	})
@@ -97,7 +97,7 @@ func (h *articlePageHandle) ArticlePublish(c *web.Ctx) {
 		articleEditJump(c, false, id, articlePublishErrMsg(c, err))
 		return
 	}
-	if len(articleActivePaths(c.Request().Context(), h.instances, inst)) == 0 {
+	if len(articleActivePaths(c.Request().Context(), h.publishInstances, inst)) == 0 {
 		pageview.FailScene(c, articleErrScene, presentationenums.Err(presentationenums.ErrBuildFailed))
 		return
 	}
@@ -123,18 +123,18 @@ func articlePublishMissing(projectID, urlPath string) (text string, missing bool
 	return "", false
 }
 
-func (h *articlePageHandle) ArticleRebuild(c *web.Ctx) {
+func (h *Handle) ArticleRebuild(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleRebuildReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
 	id := form.ID
-	if h.instances == nil {
+	if h.publishInstances == nil {
 		articleEditJump(c, false, id, articlePublishTextMsg(articlePublishUnavailableText))
 		return
 	}
-	if _, err := h.instances.Rebuild(c.Request().Context(), &presentationdto.RebuildReq{EntityID: id, ProjectID: form.ProjectID}); err != nil {
+	if _, err := h.publishInstances.Rebuild(c.Request().Context(), &presentationdto.RebuildReq{EntityID: id, ProjectID: form.ProjectID}); err != nil {
 		articleEditJump(c, false, id, articlePublishErrMsg(c, err))
 		return
 	}
@@ -143,13 +143,13 @@ func (h *articlePageHandle) ArticleRebuild(c *web.Ctx) {
 
 // ArticleSwitchTemplate 切换文章详情模板并重新发布；templateId 为空表示回到绑定默认模板。
 // 控制器只做「绑定 → 调业务 → 出口」三件事，失败文案的选源在 articleSwitchTemplate 里。
-func (h *articlePageHandle) ArticleSwitchTemplate(c *web.Ctx) {
+func (h *Handle) ArticleSwitchTemplate(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleSwitchTemplateReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
-	if h.instances == nil {
+	if h.publishInstances == nil {
 		articleEditJump(c, false, form.ID, articlePublishTextMsg(articlePublishUnavailableText))
 		return
 	}
@@ -162,15 +162,15 @@ func (h *articlePageHandle) ArticleSwitchTemplate(c *web.Ctx) {
 
 // articleSwitchTemplate 找到文章详情实例并按所选模板重新发布。
 // 三个入参（c / h / form）不构成控制器形态，编排判据只数单 web.Ctx 形参的函数。
-func articleSwitchTemplate(c *web.Ctx, h *articlePageHandle, form *contentdto.ArticleSwitchTemplateReq) (articleMsg, bool) {
+func articleSwitchTemplate(c *web.Ctx, h *Handle, form *contentdto.ArticleSwitchTemplateReq) (articleMsg, bool) {
 	ctx := c.Request().Context()
-	inst, err := h.instances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
+	inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
 		EntityType: articleEntityType, EntityID: form.ID, ProjectID: form.ProjectID,
 	})
 	if err != nil || inst == nil {
 		return articlePublishTextMsg(presentationenums.ErrNotFound), true
 	}
-	if _, err := h.instances.ReapplyPreset(ctx, &presentationdto.ReapplyPresetReq{
+	if _, err := h.publishInstances.ReapplyPreset(ctx, &presentationdto.ReapplyPresetReq{
 		InstanceID: inst.ID, ProjectID: form.ProjectID, TemplateID: strings.TrimSpace(form.TemplateID),
 	}); err != nil {
 		return articlePublishErrMsg(c, err), true
@@ -178,14 +178,14 @@ func articleSwitchTemplate(c *web.Ctx, h *articlePageHandle, form *contentdto.Ar
 	return articleMsg{}, false
 }
 
-func (h *articlePageHandle) ArticleUpdateURL(c *web.Ctx) {
+func (h *Handle) ArticleUpdateURL(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleURLReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
 	id := form.ID
-	if h.instances == nil {
+	if h.publishInstances == nil {
 		articleEditJump(c, false, id, articlePublishTextMsg(articlePublishUnavailableText))
 		return
 	}
@@ -193,7 +193,7 @@ func (h *articlePageHandle) ArticleUpdateURL(c *web.Ctx) {
 		articleEditJump(c, false, id, articlePublishTextMsg(articleNewPathRequiredText))
 		return
 	}
-	if _, err := h.instances.UpdateURL(c.Request().Context(), &presentationdto.UpdateURLReq{
+	if _, err := h.publishInstances.UpdateURL(c.Request().Context(), &presentationdto.UpdateURLReq{
 		EntityType:   articleEntityType,
 		EntityID:     id,
 		ProjectID:    form.ProjectID,
@@ -206,11 +206,11 @@ func (h *articlePageHandle) ArticleUpdateURL(c *web.Ctx) {
 	articleEditJump(c, true, id, articlePublishTextMsg(articleURLUpdatedText))
 }
 
-func articlePublishView(ctx context.Context, h *articlePageHandle, id, slug, projectID string, projectOptions []contentdto.OptionResp) contentdto.ArticlePublishBlockResp {
+func articlePublishView(ctx context.Context, h *Handle, id, slug, projectID string, projectOptions []contentdto.OptionResp) contentdto.ArticlePublishBlockResp {
 	if strings.TrimSpace(id) == "" {
 		return articlePublishUnavailable(articlePublishHintMsg(articleSaveFirstHint))
 	}
-	if h.instances == nil {
+	if h.publishInstances == nil {
 		return articlePublishUnavailable(articlePublishHintMsg(articlePublishDepsMissingText))
 	}
 
@@ -224,13 +224,13 @@ func articlePublishView(ctx context.Context, h *articlePageHandle, id, slug, pro
 	if out.ProjectID == "" {
 		return out
 	}
-	inst, err := h.instances.GetByEntity(ctx, &presentationdto.GetByEntityReq{EntityType: articleEntityType, EntityID: id, ProjectID: out.ProjectID})
+	inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{EntityType: articleEntityType, EntityID: id, ProjectID: out.ProjectID})
 	if err == nil && inst != nil {
 		out.InstanceExists = true
 		out.URLPath, out.Stale, out.Status = inst.URLPath, inst.Stale, inst.Status
 		out.RenderMode = inst.RenderMode
 		out.CurrentTemplateID = inst.TemplateID
-		out.Publications = articleActivePaths(ctx, h.instances, inst)
+		out.Publications = articleActivePaths(ctx, h.publishInstances, inst)
 		out.Published = len(out.Publications) != 0
 		// 已发布态同样要能切换模板：模板下拉与「独立文档/跟随模板」事实放在同一分支里给。
 		templates := articleTemplateOptions(ctx, h, out.ProjectID)
@@ -273,7 +273,7 @@ func articleActivePaths(ctx context.Context, port articlePublishPort, inst *pres
 	return paths
 }
 
-func articleDetailDefaultPath(ctx context.Context, h *articlePageHandle, projectID, slug, id string) string {
+func articleDetailDefaultPath(ctx context.Context, h *Handle, projectID, slug, id string) string {
 	if p := projectcontract.DetailPathForProject(ctx, h.projects, projectID, projectcontract.KindArticle, slug, id); p != "" {
 		return p
 	}
@@ -283,12 +283,12 @@ func articleDetailDefaultPath(ctx context.Context, h *articlePageHandle, project
 	return articleImportPathPrefix + slug
 }
 
-func articleTemplateOptions(ctx context.Context, h *articlePageHandle, projectID string) []contentdto.TemplateOptionResp {
+func articleTemplateOptions(ctx context.Context, h *Handle, projectID string) []contentdto.TemplateOptionResp {
 	out := []contentdto.TemplateOptionResp{}
-	if h.templates == nil {
+	if h.tpl == nil {
 		return out
 	}
-	list, err := h.templates.List(ctx, &contenttemplatedto.ListReq{ProjectID: projectID, EntityType: articleEntityType})
+	list, err := h.tpl.List(ctx, &contenttemplatedto.ListReq{ProjectID: projectID, EntityType: articleEntityType})
 	if err != nil {
 		return out
 	}
@@ -296,7 +296,7 @@ func articleTemplateOptions(ctx context.Context, h *articlePageHandle, projectID
 		if t.TemplateRole != contenttemplatecontract.TemplateRoleDetail {
 			continue
 		}
-		if active, err := h.templates.ResolveTemplateByIDScoped(ctx, projectID, t.ID); err == nil && active != nil {
+		if active, err := h.tpl.ResolveTemplateByIDScoped(ctx, projectID, t.ID); err == nil && active != nil {
 			out = append(out, contentdto.TemplateOptionResp{ID: t.ID, Name: t.Name, Version: active.Version})
 		}
 	}

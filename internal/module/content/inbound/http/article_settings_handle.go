@@ -20,7 +20,7 @@ const ArticleSettingsPageTemplate = "admin/content/article_settings.html"
 const articleSettingsErrScene = "article-settings"
 
 // ArticleSettingsPage 渲染文章设置页。
-func (h *articlePageHandle) ArticleSettingsPage(c *web.Ctx) {
+func (h *Handle) ArticleSettingsPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	q, err := binding.ParseQuery[contentdto.ArticleSettingsQuery](c)
 	if err != nil {
@@ -35,7 +35,7 @@ func (h *articlePageHandle) ArticleSettingsPage(c *web.Ctx) {
 }
 
 // ArticleSettingsTemplateBind 把选中的文章类云模板设为该角色的默认模板。
-func (h *articlePageHandle) ArticleSettingsTemplateBind(c *web.Ctx) {
+func (h *Handle) ArticleSettingsTemplateBind(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleTemplateBindFormReq](c)
 	if err != nil || (form.Role != contenttemplatecontract.TemplateRoleDetail &&
 		form.Role != contenttemplatecontract.TemplateRoleArchive) {
@@ -43,12 +43,12 @@ func (h *articlePageHandle) ArticleSettingsTemplateBind(c *web.Ctx) {
 			contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
-	if h.templates == nil {
+	if h.tpl == nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleSettingsErrScene,
 			contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
-	if _, aerr := h.templates.Activate(c.Request().Context(),
+	if _, aerr := h.tpl.Activate(c.Request().Context(),
 		&contenttemplatedto.ActivateReq{ID: form.TemplateID}); aerr != nil {
 		pageview.FailScene(c, articleSettingsErrScene, aerr)
 		return
@@ -57,7 +57,7 @@ func (h *articlePageHandle) ArticleSettingsTemplateBind(c *web.Ctx) {
 }
 
 // articleSettingsPageData 组装文章设置页事实：工程选择 + 按角色分组的云模板。
-func (h *articlePageHandle) articleSettingsPageData(ctx context.Context, rawProject string) (*contentdto.ArticleSettingsPageResp, error) {
+func (h *Handle) articleSettingsPageData(ctx context.Context, rawProject string) (*contentdto.ArticleSettingsPageResp, error) {
 	projects := articleProjectOptions(ctx, h)
 	selected := articleProjectOrDefault(rawProject, projects)
 	out := &contentdto.ArticleSettingsPageResp{
@@ -65,10 +65,10 @@ func (h *articlePageHandle) articleSettingsPageData(ctx context.Context, rawProj
 		SelectedProject: selected,
 		Binding:         &contentdto.ArticleTemplateBindingResp{},
 	}
-	if h.templates == nil {
+	if h.tpl == nil {
 		return out, nil
 	}
-	list, err := h.templates.List(ctx, &contenttemplatedto.ListReq{
+	list, err := h.tpl.List(ctx, &contenttemplatedto.ListReq{
 		ProjectID: selected, EntityType: articleEntityType,
 	})
 	if err != nil {

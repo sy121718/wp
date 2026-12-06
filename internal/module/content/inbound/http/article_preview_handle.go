@@ -38,7 +38,7 @@ const (
 
 type scoreView = scoreview.View
 
-func (h *articlePageHandle) ArticleScorePanel(c *web.Ctx) {
+func (h *Handle) ArticleScorePanel(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
@@ -50,7 +50,7 @@ func (h *articlePageHandle) ArticleScorePanel(c *web.Ctx) {
 	})
 }
 
-func (h *articlePageHandle) ArticleSeoDrawer(c *web.Ctx) {
+func (h *Handle) ArticleSeoDrawer(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	q, err := binding.ParseQuery[contentdto.ArticleIDQuery](c)
 	if err != nil {
@@ -58,11 +58,11 @@ func (h *articlePageHandle) ArticleSeoDrawer(c *web.Ctx) {
 	}
 	q.Normalize()
 	id := q.ID
-	if id == "" || h == nil || h.contents == nil {
+	if id == "" || h == nil || h.svc == nil {
 		c.WriteHeader(http.StatusNotFound)
 		return
 	}
-	got, err := h.contents.Get(c.Request().Context(), &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
+	got, err := h.svc.Get(c.Request().Context(), &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
 	if err != nil {
 		logger.Scene("content").With("article_id", id).Error(err, "读取文章失败（SEO 评测抽屉片段）")
 		c.WriteHeader(http.StatusNotFound)
@@ -80,7 +80,7 @@ func (h *articlePageHandle) ArticleSeoDrawer(c *web.Ctx) {
 	})
 }
 
-func (h *articlePageHandle) ArticlePreviewFrame(c *web.Ctx) {
+func (h *Handle) ArticlePreviewFrame(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 
 	q, err := binding.ParseQuery[contentdto.ArticleIDQuery](c)
@@ -93,11 +93,11 @@ func (h *articlePageHandle) ArticlePreviewFrame(c *web.Ctx) {
 		pageview.RenderBare(c, ContentPreviewNoticeTemplate, previewPlaceholderResp(c, contentenums.PreviewNeedSave, "保存这篇文章后，这里会显示它的详情页真实形态。"))
 		return
 	}
-	if h == nil || h.instances == nil {
+	if h == nil || h.publishInstances == nil {
 		pageview.RenderBare(c, ContentPreviewNoticeTemplate, previewPlaceholderResp(c, contentenums.PreviewUnavailable, "预览不可用：发布能力未装配。"))
 		return
 	}
-	res, err := h.instances.PreviewInstance(c.Request().Context(), &presentationdto.PreviewInstanceReq{
+	res, err := h.publishInstances.PreviewInstance(c.Request().Context(), &presentationdto.PreviewInstanceReq{
 		EntityType: articleEntityType, EntityID: id, ProjectID: q.ProjectID,
 	})
 	if err != nil {
@@ -157,7 +157,7 @@ var articleImportActionLabels = map[richdoc.WarningAction]articleImportText{
 	richdoc.ActionPlaceholder: {contentenums.ImportActionPlaceholder, "占位（不可还原）"},
 }
 
-func (h *articlePageHandle) ArticleImportPreview(c *web.Ctx) {
+func (h *Handle) ArticleImportPreview(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleImportReq](c)
 	if err != nil {
 		pageview.RenderBare(c, ArticleImportFragmentTemplate, &contentdto.ArticleImportFragmentView{
@@ -185,7 +185,7 @@ func (h *articlePageHandle) ArticleImportPreview(c *web.Ctx) {
 	})
 }
 
-func (h *articlePageHandle) ArticleImportCreate(c *web.Ctx) {
+func (h *Handle) ArticleImportCreate(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleImportReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
@@ -205,7 +205,7 @@ func (h *articlePageHandle) ArticleImportCreate(c *web.Ctx) {
 		articleEditJump(c, false, id, msg)
 		return
 	}
-	item, err := h.contents.Get(c.Request().Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
+	item, err := h.svc.Get(c.Request().Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
 	if err != nil {
 		articleEditJump(c, false, id, articleImportErrMsg(c, err))
 		return
@@ -256,11 +256,11 @@ func articleImportMissingFieldMsg(projectID, draftPath string) (articleMsg, bool
 	return articleMsg{}, false
 }
 
-func (h *articlePageHandle) articleByID(c *web.Ctx, id, projectID string) (*contentdto.ContentResp, error) {
+func (h *Handle) articleByID(c *web.Ctx, id, projectID string) (*contentdto.ContentResp, error) {
 	if id == "" {
 		return nil, errArticleIDMissing
 	}
-	return h.contents.Get(c.Request().Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
+	return h.svc.Get(c.Request().Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
 }
 
 var errArticleIDMissing = &articleImportError{text: articleMissingIDText}
@@ -377,7 +377,7 @@ var articleImportFallbacks = map[string]string{
 	pageenums.ErrPathOccupied:    "这个页面路径已经被占用了，换一个（例如在末尾加 -2）。",
 }
 
-func articleImportBlockView(h *articlePageHandle, item *contentdto.ContentResp, id string,
+func articleImportBlockView(h *Handle, item *contentdto.ContentResp, id string,
 	projectOptions []contentdto.OptionResp) contentdto.ArticleImportBlockResp {
 	if id == "" {
 		return articleImportUnavailable(articleMsg{Key: contentenums.ImportHintSaveFirst, Fallback: "先保存这篇文章，再回来把它导入画布。"})
@@ -408,7 +408,7 @@ func articleImportBlockView(h *articlePageHandle, item *contentdto.ContentResp, 
 // 页面能力未装配、文章尚未保存时区块不显示（新建中还谈不上有副本）；
 // 查询失败时明确给出失败态，不能让「读不到」看起来像「一个都没有」。
 // 只读端口由 page 契约提供，内容侧不跨模块读页面表。
-func articleCopyListView(ctx context.Context, h *articlePageHandle, id string,
+func articleCopyListView(ctx context.Context, h *Handle, id string,
 	projectOptions []contentdto.OptionResp) contentdto.ArticleCopyListBlockResp {
 	if id == "" || h == nil || h.pages == nil {
 		return contentdto.ArticleCopyListBlockResp{}

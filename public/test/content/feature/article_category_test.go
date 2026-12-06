@@ -55,7 +55,7 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := contenthttp.NewArticlePageHandle(svc, nil, nil, nil, nil)
+	h := contenthttp.NewHandle(svc, nil)
 	e.Group("").Fragment().POST("/admin/articles/update", h.ArticleUpdate)
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
 

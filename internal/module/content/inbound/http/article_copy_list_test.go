@@ -38,10 +38,10 @@ func (s *stubArticleCopyPageService) ListArticleCopies(_ context.Context,
 func TestArticleCopyListViewStates(t *testing.T) {
 	projects := []contentdto.OptionResp{{ID: "p1", Name: "官网"}, {ID: "p2", Name: "商城"}}
 
-	if v := articleCopyListView(context.Background(), &articlePageHandle{}, "a1", projects); v.Visible {
+	if v := articleCopyListView(context.Background(), &Handle{}, "a1", projects); v.Visible {
 		t.Error("页面能力未装配时区块不该显示")
 	}
-	if v := articleCopyListView(context.Background(), &articlePageHandle{pages: &stubArticleCopyPageService{}}, "", projects); v.Visible {
+	if v := articleCopyListView(context.Background(), &Handle{pages: &stubArticleCopyPageService{}}, "", projects); v.Visible {
 		t.Error("新建中（无 id）时区块不该显示")
 	}
 
@@ -56,7 +56,7 @@ func TestArticleCopyListViewStates(t *testing.T) {
 			},
 		},
 	}}
-	v := articleCopyListView(context.Background(), &articlePageHandle{pages: pageSvc}, "a1", projects)
+	v := articleCopyListView(context.Background(), &Handle{pages: pageSvc}, "a1", projects)
 	if !v.Visible || v.QueryFailed {
 		t.Fatalf("正常查询应为可见且无失败: %+v", v)
 	}
@@ -75,7 +75,7 @@ func TestArticleCopyListViewStates(t *testing.T) {
 	}
 
 	failing := &stubArticleCopyPageService{listErr: errors.New("boom")}
-	if v := articleCopyListView(context.Background(), &articlePageHandle{pages: failing}, "a1", projects); !v.QueryFailed {
+	if v := articleCopyListView(context.Background(), &Handle{pages: failing}, "a1", projects); !v.QueryFailed {
 		t.Fatalf("查询失败应给出失败态: %+v", v)
 	}
 }

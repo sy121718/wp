@@ -17,7 +17,7 @@ import (
 
 // 文章设置页复用公共「前端模板绑定」部件：两个 slot 的标题、写端点与空态都必须渲染出来。
 func TestArticleSettingsPageRendersBindingCard(t *testing.T) {
-	h := &articlePageHandle{}
+	h := &Handle{}
 	data, err := h.articleSettingsPageData(context.Background(), "p1")
 	if err != nil {
 		t.Fatalf("组装设置页数据失败：%v", err)
@@ -48,7 +48,7 @@ func articleSettingsBindEngine() *web.Router {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.Group("").Fragment().POST("/admin/articles/settings/bind", (&articlePageHandle{}).ArticleSettingsTemplateBind)
+	e.Group("").Fragment().POST("/admin/articles/settings/bind", (&Handle{}).ArticleSettingsTemplateBind)
 	return e
 }
 

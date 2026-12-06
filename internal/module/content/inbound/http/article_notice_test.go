@@ -58,7 +58,7 @@ func articleBulkTestEngine(s *articleBulkDeleteStub) *web.Router {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.Group("").Fragment().POST("/admin/articles/bulk-delete", (&articlePageHandle{contents: s}).ArticlesBulkDelete)
+	e.Group("").Fragment().POST("/admin/articles/bulk-delete", (&Handle{svc: s}).ArticlesBulkDelete)
 	return e
 }
 
@@ -147,7 +147,7 @@ func TestArticlesPageIgnoresForgedResultQuery(t *testing.T) {
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 整页模板取词依赖请求语言作用域；缺它渲染会失败，响应退成 204 空成功。
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&articlePageHandle{contents: &articleSearchContentStub{total: 0}}).ArticlesPage)
+	e.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&Handle{svc: &articleSearchContentStub{total: 0}}).ArticlesPage)
 
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
@@ -171,7 +171,7 @@ func TestArticleDeleteRendersJumpPageWithBusinessText(t *testing.T) {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.Group("").Fragment().POST("/admin/articles/delete", (&articlePageHandle{contents: &articleBulkDeleteStub{failIDs: map[string]bool{"bad": true}}}).ArticleDelete)
+	e.Group("").Fragment().POST("/admin/articles/delete", (&Handle{svc: &articleBulkDeleteStub{failIDs: map[string]bool{"bad": true}}}).ArticleDelete)
 
 	form := url.Values{"id": {"bad"}}
 	req := httptest.NewRequest(http.MethodPost, "/admin/articles/delete", strings.NewReader(form.Encode()))

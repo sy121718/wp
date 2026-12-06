@@ -13,7 +13,7 @@ import (
 
 const articleLinkIndexSize = 100
 
-func (h *articlePageHandle) ArticleLinkSuggestions(c *web.Ctx) {
+func (h *Handle) ArticleLinkSuggestions(c *web.Ctx) {
 	ctx := c.Request().Context()
 	form, ok := bindArticleLinkRequest(c)
 	if !ok {
@@ -35,9 +35,9 @@ func (h *articlePageHandle) ArticleLinkSuggestions(c *web.Ctx) {
 // articleLinkSuggestions 是内链建议的取数组合：候选文章 → 已发布路径 → 建议。
 //
 // 这是查询编排，不是入口：控制器只绑定、调用与写响应（分层判据见 AGENTS.md）。
-func articleLinkSuggestions(ctx context.Context, h *articlePageHandle, projectID string,
+func articleLinkSuggestions(ctx context.Context, h *Handle, projectID string,
 	form *contentdto.ArticleLinkReq) []seoscore.LinkSuggestion {
-	rows, err := h.contents.List(ctx, &contentdto.ListReq{ProjectID: projectID, EntityType: "article", Limit: articleLinkIndexSize})
+	rows, err := h.svc.List(ctx, &contentdto.ListReq{ProjectID: projectID, EntityType: "article", Limit: articleLinkIndexSize})
 	if err != nil {
 		return nil
 	}
@@ -89,7 +89,7 @@ func bindArticleLinkRequest(c *web.Ctx) (*contentdto.ArticleLinkReq, bool) {
 	return form, true
 }
 
-func (h *articlePageHandle) linkSuggestProjectID(ctx context.Context, formProjectID string) (string, bool) {
+func (h *Handle) linkSuggestProjectID(ctx context.Context, formProjectID string) (string, bool) {
 	if formProjectID != "" {
 		return formProjectID, true
 	}
