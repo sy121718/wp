@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"golang.org/x/net/html"
@@ -117,7 +118,8 @@ func TestCanvasEnhanceCarouselArrowInBrowser(t *testing.T) {
 	}
 	// 幻灯片走同源内联图：外链图片在并行跑时可能晚于断言才加载完成，回排会把 scrollLeft 打回 0，
 	// 让「等待期间不自动播放」这条断言变成网络抖动检测器。
-	var harness string
+	// handler 在服务端 goroutine 里读、测试主 goroutine 写，必须走原子指针，否则 -race 判竞态。
+	var harness atomic.Pointer[string]
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, ".svg") {
 			w.Header().Set("Content-Type", "image/svg+xml")
@@ -125,16 +127,23 @@ func TestCanvasEnhanceCarouselArrowInBrowser(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte(harness))
+		doc := harness.Load()
+		if doc == nil {
+			http.Error(w, "harness 未就绪", http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write([]byte(*doc))
 	}))
 	defer server.Close()
 	base := server.URL
 	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"imgcT","type":"core.imagecarousel","props":{"items":[{"url":"` + base + `/slide-1.svg","alt":"一","title":"第一张"},{"url":"` + base + `/slide-2.svg","alt":"二","title":"第二张"},{"url":"` + base + `/slide-3.svg","alt":"三","title":"第三张"}],"perView":{"desktop":1},"effect":"slide","slidesToScroll":1,"autoplay":1,"showArrows":true,"showDots":true,"gap":"16px"}}]}`
-	harness = canvasEnhanceHarness(t, doc, canvasEnhanceDriver)
+	harnessDoc := canvasEnhanceHarness(t, doc, canvasEnhanceDriver)
+	harness.Store(&harnessDoc)
 	// 固定幻灯片宽度：无头环境里图片解码可能晚于脚本初始化，宽度算成 0 时点击后的落位与
 	// 滚动同步都会把页序号判回 0。断言的是「箭头能翻页」，不该由解码时序决定。
-	harness = strings.Replace(harness, "</head>",
+	patched := strings.Replace(harnessDoc, "</head>",
 		`<style>[data-imgcarousel] .sky-ifc-slide{flex:0 0 720px;width:720px}</style></head>`, 1)
+	harness.Store(&patched)
 
 	out, err := dumpCanvasDOM(chrome, server.URL)
 	if err != nil {

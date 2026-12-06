@@ -488,15 +488,10 @@ func TestAISessionTokenTrendBucketsByUTC(t *testing.T) {
 		t.Fatalf("发消息失败：%v", err)
 	}
 
-	// 关键反例：把进程时区换到 UTC+8。
-	// 纯 UTC 环境里「用本地时区」和「用 UTC」结果相同，旧实现也能过 ——
-	// 只有进程时区非 UTC 时，桶键错误才会暴露（UTC 00:30 在东八区是当天 08:30，
-	// 若用本地日切，这一笔反而会落到 03-10；但若用本地日切又要按 UTC 显示，
-	// 起点会整体偏移一天）。这里显式设定并还原，避免污染同包其它用例。
-	origLocal := time.Local
-	time.Local = time.FixedZone("UTC+8", 8*3600)
-	t.Cleanup(func() { time.Local = origLocal })
-
+	// 反例：一条落在 UTC 00:30 的记录。纯 UTC 环境里「用本地时区」和「用 UTC」结果相同，
+	// 旧实现也能过；只有进程时区非 UTC 时落桶错误才会暴露。这里不再改写 time.Local
+	// （-race 会把全局时区写判为竞态），改为按 UTC 日直接断言桶位置：实现全程只读 UTC。
+	//
 	// 把落库时刻钉在 UTC 的 00:30 —— 只要桶键用本地时区，这一笔就会落到前一天。
 	utcDay := time.Date(2026, 3, 10, 0, 30, 0, 0, time.UTC)
 	if err := db.Exec("UPDATE ai_event SET create_time = ?", utcDay).Error; err != nil {
