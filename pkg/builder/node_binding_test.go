@@ -367,3 +367,73 @@ func TestNodeBindingsTableAndListKV(t *testing.T) {
 		t.Fatalf("空 kv[] 且 HideWhenEmpty 时应输出隐藏 CSS，实际 CSS:\n%s", cp.CSS)
 	}
 }
+
+func TestVariantTextTargetsAndZeroByteTreeShake(t *testing.T) {
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := &Page{
+		Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}},
+		Root: []*core.Node{
+			{
+				ID:       "hd-hl",
+				Type:     "core.heading",
+				Props:    json.RawMessage(`{"text":"价格","tag":"h2","subtitle":"现价","highlightColor":"#fef08a"}`),
+				Bindings: map[string]core.PropBinding{"text": {Field: "product.priceRange", Before: "¥"}},
+			},
+			{
+				ID:       "bd-dot",
+				Type:     "core.badge",
+				Props:    json.RawMessage(`{"text":"¥99","dot":true}`),
+				Bindings: map[string]core.PropBinding{"text": {Field: "product.priceRange", Before: "¥"}},
+			},
+			{
+				ID:       "btn-icon",
+				Type:     "core.button",
+				Props:    json.RawMessage(`{"text":"立即购买","action":"internal","value":"/buy","iconPrefix":"check"}`),
+				Bindings: map[string]core.PropBinding{"text": {Field: "product.priceRange", Before: "¥"}},
+			},
+		},
+	}
+	cp, err := Compile(page, WithComponentSet(set), WithContentResolver(variantCurrentResolver{}))
+	if err != nil {
+		t.Fatalf("Compile 失败: %v", err)
+	}
+	for _, want := range []string{
+		`<span class="sky-heading-highlight" data-sky-variant-text>`,
+		`<span class="sky-badge-dot" aria-hidden="true"></span><span data-sky-variant-text>`,
+		`<span class="bt-text" data-sky-variant-text>`,
+	} {
+		if !strings.Contains(cp.HTML, want) {
+			t.Fatalf("变体绑定内层文本宿主标记缺失 %q:\n%s", want, cp.HTML)
+		}
+	}
+
+	plain := &Page{
+		Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}},
+		Root: []*core.Node{{
+			ID:    "plain-h",
+			Type:  "core.heading",
+			Props: json.RawMessage(`{"text":"静态文章页","tag":"h1"}`),
+		}},
+	}
+	plainCP, err := Compile(plain, WithComponentSet(set))
+	if err != nil {
+		t.Fatalf("静态页 Compile 失败: %v", err)
+	}
+	_, variantJS, err := uiAssetsFor(collectHTMLFeatures(cp.HTML), "", uiSrcForTest())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(variantJS, "/* site-variant */") {
+		t.Fatalf("带变体标记的页面应注入 site-variant 增强脚本:\n%s", variantJS)
+	}
+	_, plainJS, err := uiAssetsFor(collectHTMLFeatures(plainCP.HTML), "", uiSrcForTest())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(plainCP.HTML, "data-sky-variant-field") || strings.Contains(plainJS, "/* site-variant */") {
+		t.Fatalf("不含变体标记的静态页应为 0 字节变体脚本:\nHTML=%s\nJS=%s", plainCP.HTML, plainJS)
+	}
+}

@@ -107,13 +107,14 @@
                 if (input) { input.value = value; }
             });
             // 通知同页画廊与摘要组件同步切换当前规格主图、SKU 与价格展示
-            var detail: Record<string, string> = { variantId: value, image: '', sku: '', price: '', priceRaw: '', comparePrice: '', comparePriceRaw: '' };
+            var detail: Record<string, string> = { variantId: value, image: '', imageAlt: '', sku: '', price: '', priceRaw: '', comparePrice: '', comparePriceRaw: '' };
             if (value !== '') {
                 for (var i = 0; i < group.length; i++) {
                     if (kind(group[i]) === 'buy') { continue; }
                     var matched = rows(group[i]).filter(function (r) { return r.getAttribute('data-variant-row') === value; })[0];
                     if (matched) {
                         detail.image = matched.getAttribute('data-variant-image') || '';
+                        detail.imageAlt = matched.getAttribute('data-variant-image-alt') || (matched.querySelector('.sky-selector-variant-labels')?.textContent || '').trim();
                         detail.sku = matched.getAttribute('data-variant-sku') || '';
                         detail.price = matched.getAttribute('data-variant-price') || '';
                         detail.priceRaw = matched.getAttribute('data-variant-price-raw') || '';
