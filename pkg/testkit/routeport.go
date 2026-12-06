@@ -13,7 +13,9 @@ import (
 
 var (
 	// 只认后台页面组：pages / adminPages / g。workbenchPages 与其它组不参与。
-	routeDeclPattern = regexp.MustCompile(`\b(?:pages|adminPages|AdminPages|g)\.(?:GET|POST)\(\s*"([^"]+)"`)
+	// 组变量后面可以直接接 GET/POST，也可以先声明协议/场景再注册：
+	// `pages.Page().GET(...)`、`g.Scene("x").Fragment().POST(...)`。
+	routeDeclPattern = regexp.MustCompile(`\b(?:pages|adminPages|AdminPages|g)(?:\.(?:Group\(\s*"[^"]*"\s*\)|Scene\(\s*"[^"]*"\s*\)|Page\(\)|Fragment\(\)|JSON\(\)|Stream\(\)))*\.(?:GET|POST)\(\s*"([^"]+)"`)
 	routeNamePattern = regexp.MustCompile(`^(?:\s*\.(?:Page|Fragment|JSON|Stream)\(\s*\)|\s*\.Scene\(\s*"[^"]*"\s*\))*\s*\.Name\(\s*"([^"]+)"\s*\)`)
 )
 
@@ -76,7 +78,14 @@ func registerNamedRoutesFromFile(router *web.Router, prefix, file string) error 
 	text := string(src)
 	for _, loc := range routeDeclPattern.FindAllStringSubmatchIndex(text, -1) {
 		path := text[loc[2]:loc[3]]
-		open := loc[0] + strings.Index(text[loc[0]:loc[1]], "(")
+		// 匹配尾部是注册方法本身（`.GET("path"`）；链式前缀在前，不能拿
+		// segment 里第一个 `(` 当注册调用的左括号。
+		segment := text[loc[0]:loc[1]]
+		marker := ".GET("
+		if strings.Contains(segment, ".POST(") {
+			marker = ".POST("
+		}
+		open := loc[0] + strings.LastIndex(segment, marker) + len(marker) - 1
 		closeIdx, ok := matchParen(text, open)
 		if !ok {
 			continue
