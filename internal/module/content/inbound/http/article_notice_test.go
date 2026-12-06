@@ -58,7 +58,7 @@ func articleBulkTestEngine(s *articleBulkDeleteStub) *web.Router {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.POST("/admin/articles/bulk-delete", pageview.HTMLFragment, (&articlePageHandle{contents: s}).ArticlesBulkDelete)
+	e.Group("").Fragment().POST("/admin/articles/bulk-delete", (&articlePageHandle{contents: s}).ArticlesBulkDelete)
 	return e
 }
 
@@ -171,7 +171,7 @@ func TestArticleDeleteRendersJumpPageWithBusinessText(t *testing.T) {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.POST("/admin/articles/delete", pageview.HTMLFragment, (&articlePageHandle{contents: &articleBulkDeleteStub{failIDs: map[string]bool{"bad": true}}}).ArticleDelete)
+	e.Group("").Fragment().POST("/admin/articles/delete", (&articlePageHandle{contents: &articleBulkDeleteStub{failIDs: map[string]bool{"bad": true}}}).ArticleDelete)
 
 	form := url.Values{"id": {"bad"}}
 	req := httptest.NewRequest(http.MethodPost, "/admin/articles/delete", strings.NewReader(form.Encode()))

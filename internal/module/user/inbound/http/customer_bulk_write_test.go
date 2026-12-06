@@ -26,10 +26,10 @@ func customerWriteEngine(fake *fakeCustomerAdmin) *web.Router {
 		c.Next()
 	})
 	h := NewCustomerHandle(fake)
-	r.POST("/api/customer/status", pageview.HTMLFragment, h.SetCustomerStatus)
-	r.POST("/api/customer/unlock", pageview.HTMLFragment, h.UnlockCustomer)
-	r.POST("/api/customer/bulk-status", pageview.HTMLFragment, h.BulkCustomerStatus)
-	r.POST("/api/customer/bulk-unlock", pageview.HTMLFragment, h.BulkCustomerUnlock)
+	r.Group("").Fragment().POST("/api/customer/status", h.SetCustomerStatus)
+	r.Group("").Fragment().POST("/api/customer/unlock", h.UnlockCustomer)
+	r.Group("").Fragment().POST("/api/customer/bulk-status", h.BulkCustomerStatus)
+	r.Group("").Fragment().POST("/api/customer/bulk-unlock", h.BulkCustomerUnlock)
 	return r
 }
 

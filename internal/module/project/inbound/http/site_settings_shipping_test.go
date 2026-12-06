@@ -14,7 +14,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
-	pageview "go_wp/pkg/view"
 )
 
 type fakeShippingProjects struct {
@@ -38,7 +37,7 @@ func postSiteSettingsSave(t *testing.T, projects projectcontract.ProjectService,
 	t.Helper()
 	router := newProjectUITestEngine(t)
 	h := NewSiteSettingsAdminHandle(projects, nil, nil)
-	router.POST("/admin/settings/save", pageview.HTMLFragment, h.SaveSiteSettings)
+	router.Group("").Fragment().POST("/admin/settings/save", h.SaveSiteSettings)
 
 	req := httptest.NewRequest(http.MethodPost, "/admin/settings/save", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

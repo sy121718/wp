@@ -103,8 +103,8 @@ func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID in
 	})
 
 	pageHandle := NewAuditPageHandle(svc)
-	router.GET("/admin/ai/audit", pageview.HTMLPage, pageHandle.Page)
-	router.GET("/admin/my/ai-audit", pageview.HTMLPage, pageHandle.MyPage)
+	router.Group("").Page().GET("/admin/ai/audit", pageHandle.Page)
+	router.Group("").Page().GET("/admin/my/ai-audit", pageHandle.MyPage)
 
 	apiHandle := NewToolCallAuditHandle(svc)
 	router.GET("/api/ai/toolcall/list", apiHandle.List)

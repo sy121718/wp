@@ -27,7 +27,7 @@ func seoAuditEngine(run func(context.Context, string) (pubservice.AuditResult, e
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.POST("/api/publication/seo-audit", pageview.HTMLFragment, NewSeoAuditHandle(run).SeoAudit)
+	r.Group("").Fragment().POST("/api/publication/seo-audit", NewSeoAuditHandle(run).SeoAudit)
 	return r
 }
 

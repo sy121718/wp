@@ -48,8 +48,7 @@ func articleSettingsBindEngine() *web.Router {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.POST("/admin/articles/settings/bind", pageview.HTMLFragment,
-		(&articlePageHandle{}).ArticleSettingsTemplateBind)
+	e.Group("").Fragment().POST("/admin/articles/settings/bind", (&articlePageHandle{}).ArticleSettingsTemplateBind)
 	return e
 }
 

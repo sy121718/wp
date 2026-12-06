@@ -14,7 +14,6 @@ import (
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
-	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -62,14 +61,11 @@ func TestWorkbenchPanelFlowInRealBrowser(t *testing.T) {
 	})
 
 	// 面板端点与生产注册同形：片段协议 + 渲染出口 + 真实处理器。
-	engine.POST("/workbench/settings",
-		pageview.HTMLFragment, WorkbenchSettingsPanel)
-	engine.POST("/workbench/seo-score-panel",
-		pageview.HTMLFragment, WorkbenchSeoScorePanel)
-	engine.POST("/workbench/global",
-		pageview.HTMLFragment, WorkbenchGlobalPanel)
+	engine.Group("").Fragment().POST("/workbench/settings", WorkbenchSettingsPanel)
+	engine.Group("").Fragment().POST("/workbench/seo-score-panel", WorkbenchSeoScorePanel)
+	engine.Group("").Fragment().POST("/workbench/global", WorkbenchGlobalPanel)
 	engine.POST("/workbench/diagnostics", (&workbenchhttp.Handle{}).Diagnostics)
-	engine.POST("/admin/themes/settings/save", pageview.HTMLFragment, func(c *web.Ctx) {
+	engine.Group("").Fragment().POST("/admin/themes/settings/save", func(c *web.Ctx) {
 		// 保存端点在这里只作为「成功回执」：主题落库由后台页面用例覆盖。
 		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<p role="status">主题已保存</p>`))
 	})

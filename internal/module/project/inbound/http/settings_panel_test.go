@@ -25,8 +25,8 @@ func newSettingsRouter(t *testing.T) *web.Router {
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	router.POST("/workbench/settings", pageview.HTMLFragment, WorkbenchSettingsPanel)
-	router.POST("/workbench/seo-score-panel", pageview.HTMLFragment, WorkbenchSeoScorePanel)
+	router.Group("").Fragment().POST("/workbench/settings", WorkbenchSettingsPanel)
+	router.Group("").Fragment().POST("/workbench/seo-score-panel", WorkbenchSeoScorePanel)
 	return router
 }
 
@@ -106,8 +106,8 @@ func TestWorkbenchPanelsRejectWhenAuthorizerUnavailable(t *testing.T) {
 		{"/workbench/global", GlobalPanelFragmentTemplate, WorkbenchGlobalPanel},
 	}
 	for _, p := range panels {
-		pages.POST(p.path, builtin.CasbinMiddlewareForPath("/api/project/update"),
-			pageview.HTMLFragment, p.handler)
+		pages.Group("").Fragment().POST(p.path, builtin.CasbinMiddlewareForPath("/api/project/update"),
+			p.handler)
 	}
 
 	// 有身份、但 Casbin 未初始化：拒绝必须来自鉴权器不可用，而不是未登录。
@@ -143,7 +143,7 @@ func TestWorkbenchPanelsRejectFormEncodedInput(t *testing.T) {
 		router.Use(pageview.FailureMiddleware(func(c *web.Ctx, status int, _ string, _ error) {
 			c.WriteHeader(status)
 		}))
-		router.POST(tc.path, pageview.HTMLFragment, tc.h)
+		router.Group("").Fragment().POST(tc.path, tc.h)
 
 		form := url.Values{"document": {settingsDocument}, "url": {"/about"}, "themeId": {"t-1"}}
 		rec := httptest.NewRecorder()

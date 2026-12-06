@@ -40,7 +40,7 @@ func postArticleTemplateCreate(t *testing.T, svc contenttemplatecontract.Content
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.POST("/admin/content-templates/create-article", pageview.HTMLFragment, NewHandle(svc).CreateArticleTemplate)
+	r.Group("").Fragment().POST("/admin/content-templates/create-article", NewHandle(svc).CreateArticleTemplate)
 	req := httptest.NewRequest(http.MethodPost, "/admin/content-templates/create-article", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()

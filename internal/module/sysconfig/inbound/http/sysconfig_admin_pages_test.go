@@ -45,7 +45,7 @@ func serve(t *testing.T, handle *sysconfighttp.AdminHandle, method, target, body
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/system", handle.SystemPage)
-	engine.POST("/api/sysconfig/system/save", pageview.HTMLFragment, handle.APISystemSave)
+	engine.Group("").Fragment().POST("/api/sysconfig/system/save", handle.APISystemSave)
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
 	if body != "" {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

@@ -104,7 +104,7 @@ func TestCommentReviewHidesInternalError(t *testing.T) {
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.POST("/api/comment/review", pageview.HTMLFragment, NewHandle(&reviewHTTPStub{failure: errors.New("pq: secret_relation SQLSTATE")}).Review)
+	r.Group("").Fragment().POST("/api/comment/review", NewHandle(&reviewHTTPStub{failure: errors.New("pq: secret_relation SQLSTATE")}).Review)
 	form := url.Values{"ids": {"1"}, "status": {"approved"}}
 	req := httptest.NewRequest("POST", "/api/comment/review", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

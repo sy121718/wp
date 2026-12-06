@@ -31,23 +31,21 @@ func TestThemeSettingsFailPageIsControlled4xx(t *testing.T) {
 	// 生产在基础层挂请求取词作用域：失败页也要按请求语言取词。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	// 与生产注册同形：路由声明片段出口，普通表单分支由 handler 自己重渲整页。
-	engine.POST("/admin/themes/settings/save",
-		pageview.HTMLFragment,
-		func(c *web.Ctx) {
-			// 与 SaveThemeSettings 的失败分支同形：用表单回显数据构造视图。
-			data := &themeSettingsData{ThemeSettingsPageResp: &projectdto.ThemeSettingsPageResp{
-				Title: "MsgThemeCfg", ThemeID: "t-1", ThemeName: "默认主题",
-				Groups: buildThemeGroups(map[string]any{
-					"colors": map[string]any{"primary": "not-a-color"},
-				}),
-				// 绑定事实（面板不渲染的结构模板）也由真实回显路径填回来。
-				HeaderTemplateID:      "tpl-header",
-				HeaderTemplateOptions: []projectdto.StructureTemplateOptionResp{{ID: "tpl-header", Name: "页眉模板"}},
-			}}
-			themeSettingsFailPage(c, data, http.StatusBadRequest,
-				projectMsgOf(projectenums.MsgThemeSettingsInvalid, "主题设置不合法"),
-				errSample("colors.primary", "not-a-color"), nil)
-		})
+	engine.Group("").Fragment().POST("/admin/themes/settings/save", func(c *web.Ctx) {
+		// 与 SaveThemeSettings 的失败分支同形：用表单回显数据构造视图。
+		data := &themeSettingsData{ThemeSettingsPageResp: &projectdto.ThemeSettingsPageResp{
+			Title: "MsgThemeCfg", ThemeID: "t-1", ThemeName: "默认主题",
+			Groups: buildThemeGroups(map[string]any{
+				"colors": map[string]any{"primary": "not-a-color"},
+			}),
+			// 绑定事实（面板不渲染的结构模板）也由真实回显路径填回来。
+			HeaderTemplateID:      "tpl-header",
+			HeaderTemplateOptions: []projectdto.StructureTemplateOptionResp{{ID: "tpl-header", Name: "页眉模板"}},
+		}}
+		themeSettingsFailPage(c, data, http.StatusBadRequest,
+			projectMsgOf(projectenums.MsgThemeSettingsInvalid, "主题设置不合法"),
+			errSample("colors.primary", "not-a-color"), nil)
+	})
 
 	t.Run("普通表单：受控 4xx + 就地重渲 + 保留输入", func(t *testing.T) {
 		form := url.Values{

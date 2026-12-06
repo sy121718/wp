@@ -73,10 +73,10 @@ func newNavigationErrRouter(t *testing.T, svc navigationcontract.NavigationServi
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	r.POST("/create", h.Create)
-	r.POST("/update", pageview.HTMLFragment, h.Update)
+	r.Group("").Fragment().POST("/update", h.Update)
 	r.GET("/get", h.Get)
 	r.GET("/list", h.List)
-	r.POST("/delete", pageview.HTMLFragment, h.Delete)
+	r.Group("").Fragment().POST("/delete", h.Delete)
 	return r
 }
 

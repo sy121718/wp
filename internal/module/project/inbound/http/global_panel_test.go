@@ -1,7 +1,6 @@
 package projecthttp
 
 import (
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"strings"
 	"testing"
@@ -20,7 +19,7 @@ func newGlobalRouter(t *testing.T) *web.Router {
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	router.POST("/workbench/global", pageview.HTMLFragment, WorkbenchGlobalPanel)
+	router.Group("").Fragment().POST("/workbench/global", WorkbenchGlobalPanel)
 	return router
 }
 

@@ -254,7 +254,7 @@ func TestArticleImportCreateRendersResultFragmentInsteadOfRedirect(t *testing.T)
 		}}},
 		pages: pages,
 	}
-	engine.POST("/admin/articles/import-page", pageview.HTMLFragment, h.ArticleImportCreate)
+	engine.Group("").Fragment().POST("/admin/articles/import-page", h.ArticleImportCreate)
 
 	form := url.Values{"id": {"a1"}, "projectId": {"p1"}, "draftPath": {"/from-article"}}
 	req := httptest.NewRequest(http.MethodPost, "/admin/articles/import-page", strings.NewReader(form.Encode()))

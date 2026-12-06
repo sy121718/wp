@@ -41,7 +41,7 @@ func createEngine(svc blockcontract.BlockService) *web.Router {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.POST("/api/block/create", pageview.HTMLFragment, (&Handle{svc: svc}).Create)
+	r.Group("").Fragment().POST("/api/block/create", (&Handle{svc: svc}).Create)
 	return r
 }
 

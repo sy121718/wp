@@ -13,7 +13,6 @@ import (
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
-	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -56,13 +55,10 @@ func TestWorkbenchPanelInputMatrixInRealBrowser(t *testing.T) {
 		c.Bytes(http.StatusOK, contentType, body)
 	})
 
-	engine.POST("/workbench/settings",
-		pageview.HTMLFragment, WorkbenchSettingsPanel)
-	engine.POST("/workbench/seo-score-panel",
-		pageview.HTMLFragment, WorkbenchSeoScorePanel)
-	engine.POST("/workbench/global",
-		pageview.HTMLFragment, WorkbenchGlobalPanel)
-	engine.POST("/admin/themes/settings/save", pageview.HTMLFragment, func(c *web.Ctx) {
+	engine.Group("").Fragment().POST("/workbench/settings", WorkbenchSettingsPanel)
+	engine.Group("").Fragment().POST("/workbench/seo-score-panel", WorkbenchSeoScorePanel)
+	engine.Group("").Fragment().POST("/workbench/global", WorkbenchGlobalPanel)
+	engine.Group("").Fragment().POST("/admin/themes/settings/save", func(c *web.Ctx) {
 		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<p role="status">主题已保存</p>`))
 	})
 	engine.GET("/", func(c *web.Ctx) {

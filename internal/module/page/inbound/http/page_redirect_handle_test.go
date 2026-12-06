@@ -5,7 +5,6 @@ import (
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -39,7 +38,7 @@ func (s *redirectCreateStub) ListRedirects(_ context.Context, req *pagedto.Redir
 func TestRedirectCreatePageSuccessRendersSharedSuccess(t *testing.T) {
 	stub := &redirectCreateStub{}
 	router := newPageErrEngine(t)
-	router.POST("/admin/page-redirects/create", pageview.HTMLFragment, NewHandle(stub).RedirectCreatePage)
+	router.Group("").Fragment().POST("/admin/page-redirects/create", NewHandle(stub).RedirectCreatePage)
 	form := url.Values{"project": {"p1"}, "sourcePath": {"/old"}, "targetPath": {"/new"}}
 	req := httptest.NewRequest(http.MethodPost, "/admin/page-redirects/create", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -60,7 +59,7 @@ func TestRedirectCreatePageSuccessRendersSharedSuccess(t *testing.T) {
 func TestRedirectCreatePageFailureRendersError(t *testing.T) {
 	stub := &redirectCreateStub{createErr: pageservice.ErrRedirectOccupied}
 	router := newPageErrEngine(t)
-	router.POST("/admin/page-redirects/create", pageview.HTMLFragment, NewHandle(stub).RedirectCreatePage)
+	router.Group("").Fragment().POST("/admin/page-redirects/create", NewHandle(stub).RedirectCreatePage)
 	form := url.Values{"project": {"p1"}, "sourcePath": {"/old"}, "targetPath": {"/new"}}
 	req := httptest.NewRequest(http.MethodPost, "/admin/page-redirects/create", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

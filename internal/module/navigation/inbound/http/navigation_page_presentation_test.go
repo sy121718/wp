@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	gsessions "github.com/gorilla/sessions"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -145,7 +144,7 @@ func newNavigationsPageTestRouter(t *testing.T,
 		c.Next()
 	})
 	h := NewNavigationPageHandle(nav, projects, nil)
-	router.GET("/admin/navigations", pageview.HTMLPage, h.NavigationsPage)
+	router.Group("").Page().GET("/admin/navigations", h.NavigationsPage)
 	return router
 }
 

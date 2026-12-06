@@ -82,7 +82,7 @@ func bulkDeleteEngine(svc blockcontract.BlockService) *web.Router {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.POST("/api/block/bulk-delete", pageview.HTMLFragment, (&Handle{svc: svc}).BulkDelete)
+	r.Group("").Fragment().POST("/api/block/bulk-delete", (&Handle{svc: svc}).BulkDelete)
 	return r
 }
 

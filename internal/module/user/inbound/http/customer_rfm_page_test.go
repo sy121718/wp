@@ -2,7 +2,6 @@ package userhttp
 
 import (
 	"context"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -71,7 +70,7 @@ func TestCustomerRfmPageRendersRows(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/rfm", pageview.HTMLPage, h.CustomerRfmPage)
+	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm?range=month", nil))
@@ -105,7 +104,7 @@ func TestCustomerRfmPageEmptySegmentKeepsTableShape(t *testing.T) {
 	rfm := &fakeRfmReader{res: empty}
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/rfm", pageview.HTMLPage, h.CustomerRfmPage)
+	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm?segment=vip", nil))
@@ -129,7 +128,7 @@ func TestCustomerRfmPageTabURLsKeepRange(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/rfm", pageview.HTMLPage, h.CustomerRfmPage)
+	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm?range=year", nil))
@@ -155,7 +154,7 @@ func TestCustomerRfmPagePassesSegmentAndWindow(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/rfm", pageview.HTMLPage, h.CustomerRfmPage)
+	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm?range=month&segment=vip", nil))
@@ -180,7 +179,7 @@ func TestCustomerRfmPageUnknownSegmentFallsBack(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/rfm", pageview.HTMLPage, h.CustomerRfmPage)
+	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm?segment=gold", nil))
@@ -195,7 +194,7 @@ func TestCustomerRfmPageUnknownSegmentFallsBack(t *testing.T) {
 func TestCustomerRfmPageWithoutPortShowsNotice(t *testing.T) {
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/rfm", pageview.HTMLPage, h.CustomerRfmPage)
+	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm", nil))
@@ -219,7 +218,7 @@ func TestCustomerRfmPageWithoutProjectsShowsEmpty(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/rfm", pageview.HTMLPage, h.CustomerRfmPage)
+	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm", nil))

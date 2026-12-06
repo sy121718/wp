@@ -193,14 +193,14 @@ func newCustomerTestEngine(h *customerPageHandle) *web.Router {
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/customers", pageview.HTMLPage, h.CustomersPage)
-	engine.GET("/admin/customers/overview", pageview.HTMLPage, h.CustomerOverviewPage)
-	engine.GET("/admin/customers/detail", pageview.HTMLPage, h.CustomerDetailPage)
+	engine.Group("").Page().GET("/admin/customers", h.CustomersPage)
+	engine.Group("").Page().GET("/admin/customers/overview", h.CustomerOverviewPage)
+	engine.Group("").Page().GET("/admin/customers/detail", h.CustomerDetailPage)
 	api := NewCustomerHandle(h.users)
-	engine.POST("/api/customer/status", pageview.HTMLFragment, api.SetCustomerStatus)
-	engine.POST("/api/customer/unlock", pageview.HTMLFragment, api.UnlockCustomer)
-	engine.POST("/api/customer/bulk-status", pageview.HTMLFragment, api.BulkCustomerStatus)
-	engine.POST("/api/customer/bulk-unlock", pageview.HTMLFragment, api.BulkCustomerUnlock)
+	engine.Group("").Fragment().POST("/api/customer/status", api.SetCustomerStatus)
+	engine.Group("").Fragment().POST("/api/customer/unlock", api.UnlockCustomer)
+	engine.Group("").Fragment().POST("/api/customer/bulk-status", api.BulkCustomerStatus)
+	engine.Group("").Fragment().POST("/api/customer/bulk-unlock", api.BulkCustomerUnlock)
 	return engine
 }
 

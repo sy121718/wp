@@ -28,7 +28,7 @@ func deleteEngine(svc blockcontract.BlockService) *web.Router {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.POST("/api/block/delete", pageview.HTMLFragment, (&Handle{svc: svc}).Delete)
+	r.Group("").Fragment().POST("/api/block/delete", (&Handle{svc: svc}).Delete)
 	return r
 }
 

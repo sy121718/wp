@@ -71,8 +71,8 @@ func couponWriteEngine(spy *couponSpy) *web.Router {
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	// 整行保存成功会渲染带导航链接的片段，需要 HTML 渲染器。
 	r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
-	r.POST("/api/order/coupon/update", pageview.HTMLFragment, h.UpdateCoupon)
-	r.POST("/api/order/coupon/delete", pageview.HTMLFragment, h.DeleteCoupon)
+	r.Group("").Fragment().POST("/api/order/coupon/update", h.UpdateCoupon)
+	r.Group("").Fragment().POST("/api/order/coupon/delete", h.DeleteCoupon)
 	return r
 }
 

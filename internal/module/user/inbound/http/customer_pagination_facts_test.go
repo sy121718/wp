@@ -1,7 +1,6 @@
 package userhttp
 
 import (
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -69,7 +68,7 @@ func TestCustomerRfmPaginationFactsKeepWindowAndSegment(t *testing.T) {
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil,
 		fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: &fakeRfmReader{res: res}})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/rfm", pageview.HTMLPage, h.CustomerRfmPage)
+	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,

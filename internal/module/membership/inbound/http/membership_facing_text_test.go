@@ -73,7 +73,7 @@ func membershipJSONRecorder(t *testing.T, lang string, err error) (int, string) 
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.POST("/admin/api/membership/tier/create", pageview.HTMLFragment, func(c *web.Ctx) {
+	engine.Group("").Fragment().POST("/admin/api/membership/tier/create", func(c *web.Ctx) {
 		membershipFail(c, err)
 	})
 	rec := httptest.NewRecorder()

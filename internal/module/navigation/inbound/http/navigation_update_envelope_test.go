@@ -46,8 +46,8 @@ func newEnvelopeRouter(t *testing.T, svc navigationcontract.NavigationService) *
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := NewHandle(svc)
-	router.POST("/api/navigation/update", pageview.HTMLFragment, h.Update)
-	router.POST("/api/navigation/move", pageview.HTMLFragment, h.Move)
+	router.Group("").Fragment().POST("/api/navigation/update", h.Update)
+	router.Group("").Fragment().POST("/api/navigation/move", h.Move)
 	return router
 }
 

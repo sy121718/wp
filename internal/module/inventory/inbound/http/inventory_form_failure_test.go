@@ -27,8 +27,8 @@ func inventoryFormEngine(handler web.Middleware) *web.Router {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.POST("/admin/inventory/form", pageview.HTMLFragment, handler)
-	r.POST("/admin/inventory/reasons/bulk-status", pageview.HTMLFragment, handler)
+	r.Group("").Fragment().POST("/admin/inventory/form", handler)
+	r.Group("").Fragment().POST("/admin/inventory/reasons/bulk-status", handler)
 	return r
 }
 
