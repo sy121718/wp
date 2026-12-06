@@ -79,6 +79,15 @@ func (h *Handle) settingsData(ctx context.Context, project string) (*orderdto.Or
 		return nil, lerr
 	}
 	selected := projectcontract.PickSelected(project, list)
+	if selected == "" {
+		return &orderdto.OrderSettingsPageResp{
+			Title:       orderenums.OrderSettingsTitle,
+			Projects:    list,
+			Settings:    &orderdto.OrderSettingsReq{},
+			CarrierHref: "/admin/carriers",
+			CouponHref:  "/admin/coupons",
+		}, nil
+	}
 	view, serr := h.svc.OrderSettingsPageData(ctx, selected)
 	if serr != nil {
 		return nil, serr
@@ -94,6 +103,15 @@ func (h *Handle) overviewData(ctx context.Context, q *orderdto.OverviewQuery) (*
 		return nil, lerr
 	}
 	selected := projectcontract.PickSelected(q.Project, list)
+	if selected == "" {
+		return &orderdto.OrderOverviewPageResp{
+			Title:      orderenums.OrderOverviewTitle,
+			Projects:   list,
+			From:       q.From,
+			To:         q.To,
+			Settlement: &orderdto.SettlementSummary{},
+		}, nil
+	}
 	view, verr := h.svc.OrderOverview(ctx, selected, q.From, q.To, q.Grain)
 	if verr != nil {
 		return nil, verr
@@ -109,6 +127,14 @@ func (h *Handle) productOverviewData(ctx context.Context, q *orderdto.OverviewQu
 		return nil, lerr
 	}
 	selected := projectcontract.PickSelected(q.Project, list)
+	if selected == "" {
+		return &orderdto.ProductOverviewPageResp{
+			Title:    orderenums.ProductOverviewTitle,
+			Projects: list,
+			From:     q.From,
+			To:       q.To,
+		}, nil
+	}
 	view, verr := h.svc.ProductOverview(ctx, selected, q.From, q.To)
 	if verr != nil {
 		return nil, verr

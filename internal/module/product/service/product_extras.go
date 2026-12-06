@@ -540,6 +540,13 @@ func (s *Service) SettingsPageFacts(ctx context.Context, rawProject string) (*pr
 		return nil, err
 	}
 	selected := projectcontract.PickSelected(rawProject, list)
+	if selected == "" {
+		return &productdto.ProductSettingsPageResp{
+			Projects: list,
+			Settings: &productdto.ProductSettingsResp{},
+			Binding:  &productdto.FrontTemplateBindingResp{},
+		}, nil
+	}
 	settings, err := s.GetProductSettings(ctx, selected)
 	if err != nil {
 		return nil, err

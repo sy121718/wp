@@ -42,6 +42,12 @@ func (s *Service) SettingsPageData(ctx context.Context, q *fxdto.SettingsQuery) 
 		out.Projects = list
 	}
 	out.SelectedProject = projectcontract.PickSelected(q.Project, out.Projects)
+	if out.SelectedProject == "" {
+		out.BaseCurrency = "USD"
+		out.QuoteCurrency = "EUR"
+		out.Settings = &fxcontract.Settings{}
+		return out, nil
+	}
 
 	base, _ := s.BaseCurrency(ctx, out.SelectedProject)
 	out.BaseCurrency = base

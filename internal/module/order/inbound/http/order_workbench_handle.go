@@ -57,9 +57,15 @@ func (h *orderWorkbenchHandle) pendingWorkbenchData(c *web.Ctx, q *orderdto.Pend
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.PendingWorkbench(ctx, projectcontract.PickSelected(q.Project, projects), q.Status, q.Page)
-	if err != nil {
-		return nil, err
+	selected := projectcontract.PickSelected(q.Project, projects)
+	var data *orderdto.PendingWorkbenchView
+	if selected == "" {
+		data = &orderdto.PendingWorkbenchView{Status: q.Status, Page: 1, Limit: 20}
+	} else {
+		data, err = h.svc.PendingWorkbench(ctx, selected, q.Status, q.Page)
+		if err != nil {
+			return nil, err
+		}
 	}
 	data.Projects = projects
 	data.Pagination = pagination.Page{Base: c.Request().URL.RequestURI(), Total: data.Total, Page: data.Page, Limit: data.Limit}
@@ -94,9 +100,15 @@ func (h *orderWorkbenchHandle) completedWorkbenchData(c *web.Ctx, q *orderdto.Ov
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.CompletedWorkbench(ctx, projectcontract.PickSelected(q.Project, projects), q)
-	if err != nil {
-		return nil, err
+	selected := projectcontract.PickSelected(q.Project, projects)
+	var data *orderdto.CompletedWorkbenchView
+	if selected == "" {
+		data = &orderdto.CompletedWorkbenchView{Settlement: &orderdto.SettlementSummary{}, Page: 1, Limit: 20}
+	} else {
+		data, err = h.svc.CompletedWorkbench(ctx, selected, q)
+		if err != nil {
+			return nil, err
+		}
 	}
 	data.Projects = projects
 	data.Pagination = pagination.Page{Base: c.Request().URL.RequestURI(), Total: data.Total, Page: data.Page, Limit: data.Limit}
@@ -152,9 +164,15 @@ func (h *orderWorkbenchHandle) aftersaleWorkbenchData(c *web.Ctx, q *orderdto.Af
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.AftersaleWorkbench(ctx, projectcontract.PickSelected(q.Project, projects), q)
-	if err != nil {
-		return nil, err
+	selected := projectcontract.PickSelected(q.Project, projects)
+	var data *orderdto.AftersaleWorkbenchView
+	if selected == "" {
+		data = &orderdto.AftersaleWorkbenchView{Counts: map[string]int64{}, Query: *q}
+	} else {
+		data, err = h.svc.AftersaleWorkbench(ctx, selected, q)
+		if err != nil {
+			return nil, err
+		}
 	}
 	data.Projects = projects
 	data.Page.Base = c.Request().URL.RequestURI()

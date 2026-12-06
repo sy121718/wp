@@ -71,10 +71,16 @@ func (h *overviewHandle) WarehouseOverviewPage(c *web.Ctx) {
 		return
 	}
 	selected := projectcontract.PickSelected(q.Project, list)
-	stats, serr := h.stats.WarehouseOverview(c.Request().Context(), selected, q.From, q.To)
-	if serr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, "overview", serr)
-		return
+	var stats *inventorycontract.WarehouseOverviewStats
+	if selected != "" {
+		var serr error
+		stats, serr = h.stats.WarehouseOverview(c.Request().Context(), selected, q.From, q.To)
+		if serr != nil {
+			pageview.FailStatus(c, http.StatusInternalServerError, "overview", serr)
+			return
+		}
+	} else {
+		stats = &inventorycontract.WarehouseOverviewStats{}
 	}
 	pageview.RenderPage(c, WarehouseOverviewPageTemplate, &overviewdto.WarehouseOverviewPageResp{
 		Projects: list, SelectedProject: selected, From: q.From, To: q.To, Stats: stats,
@@ -98,8 +104,11 @@ func (h *overviewHandle) PurchaseOverviewPage(c *web.Ctx) {
 	}
 	selected := projectcontract.PickSelected(q.Project, list)
 	var stats *purchasecontract.PurchaseOverviewStats
-	if h.purchase != nil {
+	if selected != "" && h.purchase != nil {
 		stats, _ = h.purchase.PurchaseOverview(c.Request().Context(), selected, q.From, q.To)
+	}
+	if stats == nil {
+		stats = &purchasecontract.PurchaseOverviewStats{}
 	}
 	pageview.RenderPage(c, PurchaseOverviewPageTemplate, &overviewdto.PurchaseOverviewPageResp{
 		Projects: list, SelectedProject: selected, Stats: stats,
