@@ -2,7 +2,8 @@ package aihttp
 
 import (
 	"context"
-	aicontract "go_wp/internal/module/ai/contract"
+	admincontract "go_wp/internal/module/admin/contract"
+	admindto "go_wp/internal/module/admin/dto"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web/webtest"
 	"net/http"
@@ -249,29 +250,20 @@ func TestMcpPageRendersSwitch(t *testing.T) {
 
 // stubPermDirectory 是权限目录只读口的测试桩：名称来自显式 map，未命中回退空。
 type stubPermDirectory struct {
+	admincontract.AuthzContextService
 	names map[string]string
 }
 
-func (s stubPermDirectory) Exists(_ context.Context, code string) (bool, error) {
+func (s stubPermDirectory) ExistsEnabledCode(_ context.Context, code string) (bool, error) {
 	_, ok := s.names[code]
 	return ok, nil
 }
 
-// ListByPathMethod 在桩里按名称反查：测试只关心「目录有没有这一行」，
-// 不需要真实的 api_path/api_method 匹配。
-func (s stubPermDirectory) ListByPathMethod(_ context.Context, _, _ string) ([]aicontract.PermEntry, error) {
-	out := make([]aicontract.PermEntry, 0, len(s.names))
-	for code, n := range s.names {
-		out = append(out, aicontract.PermEntry{Code: code, Name: n, Status: 1})
-	}
-	return out, nil
-}
-
-func (s stubPermDirectory) List(_ context.Context, codes []string) ([]aicontract.PermEntry, error) {
-	out := make([]aicontract.PermEntry, 0, len(codes))
+func (s stubPermDirectory) ListByCodes(_ context.Context, codes []string) ([]admindto.PermBrief, error) {
+	out := make([]admindto.PermBrief, 0, len(codes))
 	for _, c := range codes {
 		if n, ok := s.names[c]; ok {
-			out = append(out, aicontract.PermEntry{Code: c, Name: n, Status: 1})
+			out = append(out, admindto.PermBrief{PermissionCode: c, PermissionName: n, Status: 1})
 		}
 	}
 	return out, nil

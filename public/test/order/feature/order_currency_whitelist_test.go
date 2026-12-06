@@ -6,9 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
 	orderenums "go_wp/internal/module/order/enums"
-	"go_wp/internal/module/order/outbound/currencydict"
 	orderservice "go_wp/internal/module/order/service"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/i18n"
@@ -16,16 +14,12 @@ import (
 
 func (f *orderFixture) withCurrencyDict() {
 	f.orders = orderservice.NewService(orderservice.ServiceDeps{
-		DB:              f.db,
-		Product:         f.products,
-		Stock:           orderstock.New(f.inventory),
-		StockRows:       orderstock.New(f.inventory),
-		Guest:           f.users,
-		Projects:        f.projects,
-		Warehouses:      orderstock.NewWarehouseResolver(f.inventory),
-		WarehouseSource: orderstock.NewWarehouseSource(f.inventory),
-		StockProbe:      orderstock.NewShipProbe(f.inventory, f.products),
-		Currencies:      currencydict.New(sysconfigservice.NewService(f.db, nil)),
+		DB:        f.db,
+		Product:   f.products,
+		Inventory: f.inventory,
+		Guest:     f.users,
+		Projects:  f.projects,
+		Dict:      sysconfigservice.NewService(f.db, nil),
 	})
 }
 

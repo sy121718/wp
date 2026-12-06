@@ -10,9 +10,11 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	inventorycontract "go_wp/internal/module/inventory/contract"
+	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
-	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasemodel "go_wp/internal/module/purchase/model"
@@ -52,7 +54,7 @@ func (s *Service) CreatePurchaseOrder(ctx context.Context, req *purchasedto.Crea
 		return nil, err
 	}
 
-	wh, err := s.stock.ResolveWarehouse(ctx, projectID, req.WarehouseID)
+	wh, err := s.inventory.ResolveWarehouse(ctx, projectID, req.WarehouseID)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +142,7 @@ func (s *Service) UpdatePurchaseOrder(ctx context.Context, req *purchasedto.Upda
 		order.SourceID = source.ID
 	}
 	if req.WarehouseID != nil {
-		wh, werr := s.stock.ResolveWarehouse(ctx, projectID, *req.WarehouseID)
+		wh, werr := s.inventory.ResolveWarehouse(ctx, projectID, *req.WarehouseID)
 		if werr != nil {
 			return nil, werr
 		}
@@ -149,7 +151,7 @@ func (s *Service) UpdatePurchaseOrder(ctx context.Context, req *purchasedto.Upda
 
 	var orderWarehouseCode string
 	if req.ReplaceLines {
-		orderWarehouse, werr := s.stock.ResolveWarehouse(ctx, projectID, order.WarehouseID)
+		orderWarehouse, werr := s.inventory.ResolveWarehouse(ctx, projectID, order.WarehouseID)
 		if werr != nil {
 			return nil, werr
 		}
@@ -584,14 +586,14 @@ func (s *Service) resolvePurchaseSource(ctx context.Context, projectID, sourceID
 
 func (s *Service) purchaseOrderResp(ctx context.Context, e *purchasemodel.PurchaseOrderEntity,
 	lines []*purchasemodel.PurchaseLineEntity, source *purchasemodel.SourceEntity,
-	wh *purchasecontract.WarehouseRef) *purchasedto.PurchaseOrderResp {
+	wh *productcontract.WarehouseRef) *purchasedto.PurchaseOrderResp {
 	if source == nil {
 		if got, err := s.m.GetSource(ctx, e.SourceID, e.ProjectID); err == nil {
 			source = got
 		}
 	}
 	if wh == nil {
-		if got, err := s.stock.ResolveWarehouse(ctx, e.ProjectID, e.WarehouseID); err == nil {
+		if got, err := s.inventory.ResolveWarehouse(ctx, e.ProjectID, e.WarehouseID); err == nil {
 			wh = got
 		}
 	}
@@ -766,7 +768,7 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 	var (
 		receipt    *purchasemodel.ReceiptEntity
 		items      []*purchasemodel.ReceiptItemEntity
-		stockLines []purchasecontract.StockLine
+		stockLines []inventorydto.StockChangeLineReq
 	)
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 
@@ -786,7 +788,7 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 		if wantWarehouse == "" {
 			wantWarehouse = locked.WarehouseID
 		}
-		wh, lerr := s.stock.ResolveWarehouse(ctx, projectID, wantWarehouse)
+		wh, lerr := s.inventory.ResolveWarehouse(ctx, projectID, wantWarehouse)
 		if lerr != nil {
 			return lerr
 		}
@@ -828,7 +830,7 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 			return cerr
 		}
 		items = make([]*purchasemodel.ReceiptItemEntity, 0, len(req.Lines))
-		stockLines = make([]purchasecontract.StockLine, 0, len(req.Lines))
+		stockLines = make([]inventorydto.StockChangeLineReq, 0, len(req.Lines))
 		seenLineIDs := make(map[string]struct{}, len(req.Lines))
 		for _, row := range req.Lines {
 			lineID := strings.TrimSpace(row.LineID)
@@ -872,7 +874,7 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 			})
 
 			lineCost := unitPrice
-			stockLines = append(stockLines, purchasecontract.StockLine{
+			stockLines = append(stockLines, inventorydto.StockChangeLineReq{
 				SKUCode: skuCode, WarehouseID: wh.ID, Quantity: row.Quantity,
 				CostPrice: &lineCost,
 			})
@@ -935,7 +937,7 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 			}
 		}
 
-		batchID, cerr := s.stock.ChangeStockTx(ctx, tx, &purchasecontract.StockChange{
+		batchID, cerr := s.inventory.ChangeStockTxWithBatch(ctx, tx, &inventorydto.ChangeStockReq{
 			ProjectID: projectID, Direction: purchaseenums.DirectionIn,
 			ReasonCode: reasonCodePurchaseIn,
 			SourceType: purchaseenums.MovementSourcePurchaseOrder, SourceRef: locked.Code,
@@ -1008,7 +1010,7 @@ func (s *Service) RegisterProductionInbound(ctx context.Context, req *purchasedt
 
 		return nil, purchaseenums.Err(purchaseenums.ErrProductionSourceNotInternal)
 	}
-	wh, err := s.stock.ResolveWarehouse(ctx, projectID, req.WarehouseID)
+	wh, err := s.inventory.ResolveWarehouse(ctx, projectID, req.WarehouseID)
 	if err != nil {
 		return nil, err
 	}
@@ -1042,12 +1044,12 @@ func (s *Service) RegisterProductionInbound(ctx context.Context, req *purchasedt
 		if cerr := s.m.CreateReceiptTx(ctx, tx, receipt, []*purchasemodel.ReceiptItemEntity{item}); cerr != nil {
 			return cerr
 		}
-		batchID, cerr := s.stock.ChangeStockTx(ctx, tx, &purchasecontract.StockChange{
+		batchID, cerr := s.inventory.ChangeStockTxWithBatch(ctx, tx, &inventorydto.ChangeStockReq{
 			ProjectID: projectID, Direction: purchaseenums.DirectionIn,
 			ReasonCode: reasonCodeProductionIn,
 			SourceType: purchaseenums.MovementSourceProduction, SourceRef: code,
 			Remark: strings.TrimSpace(req.Remark), OperatorID: strings.TrimSpace(req.OperatorID),
-			Lines: []purchasecontract.StockLine{{
+			Lines: []inventorydto.StockChangeLineReq{{
 				VariantID: variantID, ProductID: strings.TrimSpace(req.ProductID),
 				SKUCode: skuCode, WarehouseID: wh.ID, Quantity: req.Quantity,
 
@@ -1181,7 +1183,7 @@ func (s *Service) receiptResp(ctx context.Context, e *purchasemodel.ReceiptEntit
 	if source, serr := s.m.GetSource(ctx, e.SourceID, e.ProjectID); serr == nil {
 		resp.SourceName = source.Name
 	}
-	if wh, werr := s.stock.ResolveWarehouse(ctx, e.ProjectID, e.WarehouseID); werr == nil {
+	if wh, werr := s.inventory.ResolveWarehouse(ctx, e.ProjectID, e.WarehouseID); werr == nil {
 		resp.WarehouseName = wh.Name
 	}
 	for _, it := range items {
@@ -1242,14 +1244,20 @@ func historyPageArgs(page, size int) (outPage, outSize int) {
 }
 
 func (s *Service) warehouseNames(ctx context.Context, projectID string) map[string]string {
-	if s.stock == nil || projectID == "" {
+	if s.inventory == nil || projectID == "" {
 		return map[string]string{}
 	}
-	names, err := s.stock.WarehouseNames(ctx, projectID)
+	list, err := s.inventory.ListWarehouses(ctx, &inventorycontract.ListWarehouseReq{ProjectID: projectID})
 	if err != nil {
 		return map[string]string{}
 	}
-	return names
+	out := make(map[string]string, len(list))
+	for _, wh := range list {
+		if wh != nil {
+			out[wh.ID] = wh.Name
+		}
+	}
+	return out
 }
 
 // feeOrZero 把可选费用收成非负数值；负数按 0 处理（schema 同为 >= 0）。
@@ -1273,10 +1281,14 @@ func (s *Service) resolveReceiptAttachments(ctx context.Context, projectID strin
 		seen[id] = true
 		out = append(out, id)
 	}
-	if s.attachments == nil || len(out) == 0 {
+	if s.media == nil || len(out) == 0 {
 		return out, nil
 	}
-	resolved, err := s.attachments.ResolveAttachments(ctx, projectID, out)
+	uids := make([]uint64, 0, len(out))
+	for _, id := range out {
+		uids = append(uids, uint64(id))
+	}
+	resolved, err := s.media.ListByIDs(ctx, uids)
 	if err != nil {
 		if strings.Contains(err.Error(), "ErrAttMissing") {
 			return nil, purchaseenums.Err(purchaseenums.ErrAttachmentNotFound)
@@ -1286,7 +1298,7 @@ func (s *Service) resolveReceiptAttachments(ctx context.Context, projectID strin
 	found := make(map[int64]struct{}, len(resolved))
 	for _, brief := range resolved {
 		if brief != nil && brief.ID > 0 {
-			found[brief.ID] = struct{}{}
+			found[int64(brief.ID)] = struct{}{}
 		}
 	}
 	for _, id := range out {
@@ -1372,12 +1384,15 @@ func (s *Service) PurchaseReceiptPage(ctx context.Context, req *purchasedto.GetP
 	if !purchaseenums.IsReceivableStatus(order.Status) {
 		return nil, purchaseenums.Err(purchaseenums.ErrPurchaseStatusNotReceivable)
 	}
-	warehouses, werr := s.stock.Warehouses(ctx, projectID)
+	warehouses, werr := s.inventory.ListWarehouses(ctx, &inventorycontract.ListWarehouseReq{ProjectID: projectID})
 	if werr != nil {
 		return nil, werr
 	}
 	options := make([]purchasedto.ReceiptWarehouseOption, 0, len(warehouses))
 	for _, w := range warehouses {
+		if w == nil {
+			continue
+		}
 		options = append(options, purchasedto.ReceiptWarehouseOption{
 			ID: w.ID, Code: w.Code, Name: w.Name, IsDefault: w.IsDefault,
 		})

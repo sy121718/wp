@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	ordercontract "go_wp/internal/module/order/contract"
+	inventorydto "go_wp/internal/module/inventory/dto"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
@@ -32,7 +32,7 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 	if err != nil {
 		return nil, err
 	}
-	if s.outbound == nil {
+	if s.inventory == nil {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	now := time.Now()
@@ -94,7 +94,7 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 				lines = append(lines, skuLinesToOutbound(it, l.Quantity)...)
 			}
 			// 为每包经仓库契约建出库单（不扣库存，仓库发包时才扣）。
-			if _, berr := s.outbound.CreateOutboundTx(ctx, tx, &inventorycontract.OutboundDraft{
+			if _, berr := s.inventory.CreateOutboundTx(ctx, tx, &inventorycontract.OutboundDraft{
 				ProjectID: pid, SourceRef: plan.OutboundSourceRef,
 				ReceiverName: e.ShipName, ReceiverPhone: e.ShipPhone, ReceiverCountry: e.ShipCountry,
 				ReceiverProvince: e.ShipProvince, ReceiverCity: e.ShipCity, ReceiverDistrict: e.ShipDistrict,
@@ -133,7 +133,7 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 
 // SyncFulfillment 仓库发包后订单侧刷新履约进度（按出库单 source_ref 回读已发包）→ partial_shipped / shipped。
 func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID uint64) error {
-	if s.outbound == nil {
+	if s.inventory == nil {
 		return nil
 	}
 	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
@@ -157,7 +157,7 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 				refs = append(refs, p.OutboundSourceRef)
 			}
 		}
-		factsByRef, ferr := s.outbound.OutboundFactsByRefsTx(ctx, tx, projectID, refs)
+		factsByRef, ferr := s.inventory.OutboundFactsByRefsTx(ctx, tx, projectID, refs)
 		if ferr != nil {
 			return ferr
 		}
@@ -236,7 +236,7 @@ func (s *Service) Reship(ctx context.Context, req *orderdto.ReshipReq) error {
 	if err != nil {
 		return err
 	}
-	if s.outbound == nil {
+	if s.inventory == nil {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	now := time.Now()
@@ -284,7 +284,7 @@ func (s *Service) Reship(ctx context.Context, req *orderdto.ReshipReq) error {
 			})
 			lines = append(lines, skuLinesToOutbound(it, l.Quantity)...)
 		}
-		if _, berr := s.outbound.CreateOutboundTx(ctx, tx, &inventorycontract.OutboundDraft{
+		if _, berr := s.inventory.CreateOutboundTx(ctx, tx, &inventorycontract.OutboundDraft{
 			ProjectID: pid, SourceRef: plan.OutboundSourceRef,
 			ReceiverName: e.ShipName, ReceiverPhone: e.ShipPhone, ReceiverCountry: e.ShipCountry,
 			ReceiverProvince: e.ShipProvince, ReceiverCity: e.ShipCity, ReceiverDistrict: e.ShipDistrict,
@@ -397,18 +397,18 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceIte
 		for _, l := range ordermodel.DecodeSKULines(old.SKULines) {
 			oldLines = append(oldLines, inventorycontract.SKULine{SKUCode: l.SKUCode, Quantity: l.Qty * req.Quantity})
 		}
-		if len(oldLines) > 0 {
-			_ = s.stock.ReleaseStockTx(ctx, tx, &ordercontract.StockReservation{
-				OrderID: int64(e.ID), ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
-				Remark: "换品释放旧预占", Lines: skuLinesToStock(oldLines),
+		if s.inventory != nil && len(oldLines) > 0 {
+			_ = s.inventory.ReleaseStockTx(ctx, tx, &inventorydto.ReserveStockReq{
+				ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
+				Remark: "换品释放旧预占", Lines: skuLinesToReserveLines(oldLines),
 			})
 		}
 		// 预占新品（按新 SKU 构成）。
 		newCode := strings.ToUpper(strings.TrimSpace(req.NewSKUCode))
-		if newCode != "" {
-			_ = s.stock.ReserveStockTx(ctx, tx, &ordercontract.StockReservation{
-				OrderID: int64(e.ID), ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
-				Remark: "换品预占新品", Lines: skuLinesToStock([]inventorycontract.SKULine{
+		if s.inventory != nil && newCode != "" {
+			_ = s.inventory.ReserveStockTx(ctx, tx, &inventorydto.ReserveStockReq{
+				ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
+				Remark: "换品预占新品", Lines: skuLinesToReserveLines([]inventorycontract.SKULine{
 					{SKUCode: newCode, Quantity: req.Quantity},
 				}),
 			})
@@ -462,11 +462,11 @@ func attachmentJSON(ids []int64) json.RawMessage {
 	return json.RawMessage("[]")
 }
 
-// skuLinesToStock 把库存契约的 SKU 行转为订单库存端口的 StockLine。
-func skuLinesToStock(lines []inventorycontract.SKULine) []ordercontract.StockLine {
-	out := make([]ordercontract.StockLine, 0, len(lines))
+// skuLinesToReserveLines 把库存契约的 SKU 行转为预占请求行。
+func skuLinesToReserveLines(lines []inventorycontract.SKULine) []inventorydto.ReserveStockLine {
+	out := make([]inventorydto.ReserveStockLine, 0, len(lines))
 	for _, l := range lines {
-		out = append(out, ordercontract.StockLine{SKUCode: l.SKUCode, Quantity: l.Quantity})
+		out = append(out, inventorydto.ReserveStockLine{SKUCode: l.SKUCode, Quantity: l.Quantity})
 	}
 	return out
 }

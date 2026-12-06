@@ -192,7 +192,7 @@ type fixedRefundPort struct {
 	status string
 }
 
-func (f *fixedRefundPort) Refund(_ context.Context, req *ordercontract.RefundRequest) (*ordercontract.RefundResult, error) {
+func (f *fixedRefundPort) RefundOrder(_ context.Context, req *ordercontract.RefundRequest) (*ordercontract.RefundResult, error) {
 	f.calls.Add(1)
 	return &ordercontract.RefundResult{Status: f.status, ProviderRefundNo: "test-refund-1"}, nil
 }

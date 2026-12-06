@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	ordercontract "go_wp/internal/module/order/contract"
+	inventorydto "go_wp/internal/module/inventory/dto"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -217,17 +217,17 @@ func orderStatusLabelFunc(c *web.Ctx) func(string) string {
 	}
 }
 
-func (h *Handle) enabledWarehouses(ctx context.Context, projectID string) []ordercontract.ReturnWarehouse {
-	if h.warehouses == nil || strings.TrimSpace(projectID) == "" {
+func (h *Handle) enabledWarehouses(ctx context.Context, projectID string) []*inventorydto.WarehouseResp {
+	if h.inventory == nil || strings.TrimSpace(projectID) == "" {
 		return nil
 	}
-	list, err := h.warehouses.ListReturnWarehouses(ctx, projectID)
+	list, err := h.inventory.ListWarehouses(ctx, &inventorydto.ListWarehouseReq{ProjectID: projectID})
 	if err != nil {
 		return nil
 	}
-	out := make([]ordercontract.ReturnWarehouse, 0, len(list))
+	out := make([]*inventorydto.WarehouseResp, 0, len(list))
 	for _, w := range list {
-		if strings.TrimSpace(w.ID) == "" {
+		if w == nil || strings.TrimSpace(w.ID) == "" {
 			continue
 		}
 		if w.Status != "" && w.Status != "enabled" {
@@ -271,9 +271,12 @@ func returnFacingText(raw string) string {
 	return ""
 }
 
-func toReturnWarehouses(in []ordercontract.ReturnWarehouse) []orderdto.ReturnWarehouseResp {
+func toReturnWarehouses(in []*inventorydto.WarehouseResp) []orderdto.ReturnWarehouseResp {
 	out := make([]orderdto.ReturnWarehouseResp, 0, len(in))
 	for _, w := range in {
+		if w == nil {
+			continue
+		}
 		out = append(out, orderdto.ReturnWarehouseResp{ID: w.ID, Name: w.Name, Code: w.Code, IsDefault: w.IsDefault})
 	}
 	return out

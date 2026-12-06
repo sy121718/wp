@@ -2,7 +2,6 @@ package sysconfighttp
 
 import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
-	sysconfigi18nvalues "go_wp/internal/module/sysconfig/outbound/i18nvalues"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/i18n"
 	mw "go_wp/pkg/middleware"
@@ -14,7 +13,7 @@ func RegisterI18nValueLoader(svc *sysconfigservice.Service) {
 	if svc == nil {
 		return
 	}
-	i18n.SetValueLoader(sysconfigi18nvalues.New(svc).Load)
+	i18n.SetValueLoader(svc.LoadI18nRuntimeValues)
 }
 
 // SysConfigDeps 是 sysconfig 模块构造与挂载所需的依赖。

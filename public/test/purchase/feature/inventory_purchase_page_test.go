@@ -47,7 +47,7 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 		})
 
 	})
-	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePagePorts{Stock: f.stock, Projects: f.projects, Catalog: f.catalog})
+	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePagePorts{Inventory: f.inventory, Projects: f.projects, Products: f.products})
 	engine.GET("/admin/inventory/purchases", pageview.Slot(purchasehttp.PurchasesPageTemplate, pageview.RenderPage), handle.PurchasesPage)
 	engine.GET("/admin/inventory/purchases/new", pageview.Slot(purchasehttp.PurchaseNewPageTemplate, pageview.RenderPage), handle.PurchaseNewPage)
 	engine.GET("/admin/inventory/purchases/detail", pageview.Slot(purchasehttp.PurchaseDetailPageTemplate, pageview.RenderPage), handle.PurchaseDetailPage)

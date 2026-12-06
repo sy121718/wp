@@ -22,8 +22,6 @@ import (
 	presentationservice "go_wp/internal/module/presentation/service"
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
-	producttemplates "go_wp/internal/module/product/outbound/contenttemplate"
-	productdetail "go_wp/internal/module/product/outbound/detailtemplate"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -77,8 +75,8 @@ func newDetailFixture(t *testing.T) *detailFixture {
 		pubservice.NewService(db))
 	pres.Link(presentationservice.PresentationLinkDeps{Collections: collections})
 	products.Link(productservice.ProductLinkDeps{
-		EntityTemplate: producttemplates.New(templates),
-		DetailTemplate: productdetail.New(templates, pres),
+		Templates:     templates,
+		Presentations: pres,
 	})
 	return &detailFixture{
 		db: db, products: products, templates: templates, blocks: blocks,

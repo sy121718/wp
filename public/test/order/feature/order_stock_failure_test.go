@@ -7,34 +7,36 @@ import (
 
 	"gorm.io/gorm"
 
-	ordercontract "go_wp/internal/module/order/contract"
+	inventorycontract "go_wp/internal/module/inventory/contract"
+	inventorydto "go_wp/internal/module/inventory/dto"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 )
 
-type failingStockOperator struct{ err error }
-
-func (f failingStockOperator) DeductStock(context.Context, *ordercontract.StockDeduction) error {
-	return f.err
-}
-func (f failingStockOperator) ChangeStock(context.Context, *ordercontract.StockAdjustment) error {
-	return f.err
-}
-func (f failingStockOperator) DeductStockTx(context.Context, *gorm.DB, *ordercontract.StockDeduction) error {
-	return f.err
-}
-func (f failingStockOperator) ChangeStockTx(context.Context, *gorm.DB, *ordercontract.StockAdjustment) error {
-	return f.err
-}
-func (f failingStockOperator) ReserveStockTx(context.Context, *gorm.DB, *ordercontract.StockReservation) error {
-	return f.err
-}
-func (f failingStockOperator) ReleaseStockTx(context.Context, *gorm.DB, *ordercontract.StockReservation) error {
-	return f.err
+type failingStockOperator struct {
+	inventorycontract.InventoryService
+	err error
 }
 
-var _ ordercontract.StockOperator = failingStockOperator{}
+func (f failingStockOperator) DeductStock(context.Context, *inventorydto.DeductStockReq) (*inventorydto.StockChangeResp, error) {
+	return nil, f.err
+}
+func (f failingStockOperator) RestockStock(context.Context, *inventorydto.ChangeStockReq) (*inventorydto.StockChangeResp, error) {
+	return nil, f.err
+}
+func (f failingStockOperator) DeductStockTx(context.Context, *gorm.DB, *inventorydto.DeductStockReq) error {
+	return f.err
+}
+func (f failingStockOperator) RestockStockTx(context.Context, *gorm.DB, *inventorydto.ChangeStockReq) error {
+	return f.err
+}
+func (f failingStockOperator) ReserveStockTx(context.Context, *gorm.DB, *inventorydto.ReserveStockReq) error {
+	return f.err
+}
+func (f failingStockOperator) ReleaseStockTx(context.Context, *gorm.DB, *inventorydto.ReserveStockReq) error {
+	return f.err
+}
 
 func TestOrderCreateStockFailureLeavesNothingBehind(t *testing.T) {
 	f := newOrderFixtureWithStock(t, failingStockOperator{err: errors.New("stub: 库存服务不可用")})

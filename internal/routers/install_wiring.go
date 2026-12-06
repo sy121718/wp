@@ -19,12 +19,10 @@ import (
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
-	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
 	correctionhttp "go_wp/internal/module/correction/inbound/http"
 	fxhttp "go_wp/internal/module/fx/inbound/http"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
-	batchsheet "go_wp/internal/module/inventory/outbound/batchsheet"
 	knowledgehttp "go_wp/internal/module/knowledge/inbound/http"
 	l10nhttp "go_wp/internal/module/l10n/inbound/http"
 	l10ntasks "go_wp/internal/module/l10n/inbound/tasks"
@@ -42,10 +40,8 @@ import (
 	paymenthttp "go_wp/internal/module/payment/inbound/http"
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
-	productpublicsearch "go_wp/internal/module/product/outbound/publicsearch"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	publicationhttp "go_wp/internal/module/publication/inbound/http"
-	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
 	seohttp "go_wp/internal/module/seo/inbound/http"
 	seoservice "go_wp/internal/module/seo/service"
@@ -67,8 +63,7 @@ type moduleWiring struct {
 	secret   string
 	appName  string
 
-	assignables   assignment.Directory
-	purchaseStock purchasecontract.StockPort
+	assignables assignment.Directory
 
 	admin        *adminhttp.AdminModule
 	projects     *projecthttp.ProjectModule
@@ -146,7 +141,6 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 	w.inventories.Link(inventoryhttp.InventoryDeps{
 		Products:               products,
 		VariantWarehouseStocks: products,
-		SheetReader:            batchsheet.New(w.media.Service),
 	})
 	w.media.Link(mediaservice.MediaLinkDeps{
 		Page: pageSvc, Presentation: instances,
@@ -165,7 +159,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 	})
 	w.content.Link(contenthttp.ContentDeps{
 		Templates: templates, Pages: pageSvc,
-		Instances: instances, SearchEntities: productpublicsearch.New(products), PublishedEntities: instances,
+		Instances: instances, SearchEntities: products, PublishedEntities: instances,
 		PublishedLocator: instances,
 	})
 	w.products.Link(producthttp.ProductDeps{
@@ -177,17 +171,18 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		Pages:                 pageSvc,
 		Content:               w.content.Service,
 		Assignables:           w.assignables,
+		FX:                    w.fx.Service,
 	})
 	w.products.RegisterSources(w.content.Entities, w.content.Collections)
 	w.templates.Link(contenttemplatehttp.ContentTemplateDeps{
-		Invalidator:     ctports.NewDependencyInvalidator(a.fanout),
+		Invalidator:     a.fanout,
 		ImpactProviders: []contenttemplatecontract.ImpactProvider{pageSvc, instances},
 		Products:        products,
 		Contents:        w.content.Service,
 		Assignables:     w.assignables,
 	})
 	w.projects.Link(projecthttp.ProjectDeps{
-		StructureTemplates: ctports.NewStructureTemplateOptions(templates),
+		StructureTemplates: templates,
 		TemplateExistence:  templates,
 		LocaleRetire:       pageSvc,
 		Pages:              pageSvc,

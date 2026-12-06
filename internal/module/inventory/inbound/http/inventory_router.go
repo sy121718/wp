@@ -11,6 +11,7 @@ import (
 	inventorymcp "go_wp/internal/module/inventory/inbound/mcp"
 	inventorytasks "go_wp/internal/module/inventory/inbound/tasks"
 	inventoryservice "go_wp/internal/module/inventory/service"
+	mediacontract "go_wp/internal/module/media/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
@@ -107,11 +108,9 @@ type InventoryDeps struct {
 	Projects projectcontract.ProjectReader
 
 	CipherSecret           string
-	Attachments            inventorycontract.AttachmentResolver
+	Media                  mediacontract.MediaService
 	Products               productcontract.VariantOptionsReader
 	VariantWarehouseStocks productcontract.VariantWarehouseStockPort
-	// SheetReader 读媒体库表格附件（Excel 批量导入用）；由启动层注入。
-	SheetReader inventorycontract.SheetReader
 }
 
 // InventoryModule 是 inventory 模块的装配结果：Service 供其他模块共享。
@@ -126,7 +125,7 @@ type InventoryModule struct {
 // NewInventoryModule 构造 inventory 服务；商品侧端口由 Link 在商品就位后接入。
 func NewInventoryModule(d InventoryDeps) *InventoryModule {
 	return &InventoryModule{
-		Service:  inventoryservice.NewService(d.Platform.DB, d.Projects, d.CipherSecret, d.Attachments),
+		Service:  inventoryservice.NewService(d.Platform.DB, d.Projects, d.CipherSecret, d.Media),
 		platform: d.Platform, projects: d.Projects,
 		products: d.Products,
 	}
@@ -139,7 +138,6 @@ func (m *InventoryModule) Link(d InventoryDeps) {
 	}
 	m.Service.Link(inventoryservice.InventoryLinkDeps{
 		VariantWarehouseStocks: d.VariantWarehouseStocks,
-		SheetReader:            d.SheetReader,
 	})
 }
 

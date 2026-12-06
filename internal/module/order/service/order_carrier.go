@@ -10,7 +10,9 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	ordercontract "go_wp/internal/module/order/contract"
+	inventorycontract "go_wp/internal/module/inventory/contract"
+	inventorydto "go_wp/internal/module/inventory/dto"
+	inventoryenums "go_wp/internal/module/inventory/enums"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
@@ -176,9 +178,23 @@ func toCarrierResp(e *ordermodel.OrderCarrierEntity) *orderdto.CarrierResp {
 	}
 }
 
+type shipProbeLine struct {
+	OrderItemID uint64
+	VariantID   string
+	WarehouseID string
+	Quantity    int
+}
+
+type shipAvailability struct {
+	Available   int
+	Infinite    bool
+	NoWarehouse bool
+	Unmatched   bool
+}
+
 type pendingShipProbeLine struct {
 	orderID uint64
-	line    ordercontract.ShipProbeLine
+	line    shipProbeLine
 }
 
 func (s *Service) ListPendingShip(ctx context.Context, req *orderdto.PendingShipReq) (res *orderdto.PendingShipPageResp, err error) {
@@ -273,7 +289,7 @@ func (s *Service) ListPendingShip(ctx context.Context, req *orderdto.PendingShip
 			if left <= 0 {
 				continue
 			}
-			line := ordercontract.ShipProbeLine{
+			line := shipProbeLine{
 				OrderItemID: it.ID, VariantID: it.VariantID, Quantity: left,
 			}
 			probes = append(probes, pendingShipProbeLine{orderID: o.ID, line: line})
@@ -288,7 +304,7 @@ func (s *Service) ListPendingShip(ctx context.Context, req *orderdto.PendingShip
 	return out, nil
 }
 
-func pendingShipBlockReason(line ordercontract.ShipProbeLine, fact ordercontract.ShipAvailability) string {
+func pendingShipBlockReason(line shipProbeLine, fact shipAvailability) string {
 	switch {
 	case line.VariantID == "":
 		return "variant_missing"
@@ -305,14 +321,14 @@ func pendingShipBlockReason(line ordercontract.ShipProbeLine, fact ordercontract
 
 func (s *Service) markPendingShippable(ctx context.Context, projectID string,
 	rows []*orderdto.PendingShipRow, probes []pendingShipProbeLine) {
-	if s.stockProbe == nil || len(probes) == 0 {
+	if s.inventory == nil || len(probes) == 0 {
 		return
 	}
-	lines := make([]ordercontract.ShipProbeLine, 0, len(probes))
+	lines := make([]shipProbeLine, 0, len(probes))
 	for _, p := range probes {
 		lines = append(lines, p.line)
 	}
-	facts, err := s.stockProbe.ShipAvailabilityByLine(ctx, projectID, lines)
+	facts, err := s.shipAvailabilityByLine(ctx, projectID, lines)
 	if err != nil {
 		return
 	}
@@ -329,6 +345,86 @@ func (s *Service) markPendingShippable(ctx context.Context, projectID string,
 			r.ShippableReason = reason
 		}
 	}
+}
+
+func (s *Service) shipAvailabilityByLine(ctx context.Context, projectID string,
+	lines []shipProbeLine) (map[uint64]shipAvailability, error) {
+	out := make(map[uint64]shipAvailability, len(lines))
+	if len(lines) == 0 {
+		return out, nil
+	}
+	variantIDs := make([]string, 0, len(lines))
+	for _, line := range lines {
+		if line.VariantID != "" {
+			variantIDs = append(variantIDs, line.VariantID)
+		}
+	}
+	skuOf := map[string]string{}
+	if len(variantIDs) > 0 && s.product != nil {
+		skus, serr := s.product.VariantSKUCodes(ctx, projectID, variantIDs)
+		if serr != nil {
+			return nil, serr
+		}
+		skuOf = skus
+	}
+	variantFacts := map[string][]*inventorycontract.StockFact{}
+	if len(variantIDs) > 0 {
+		list, err := s.inventory.StockFactsByVariants(ctx, projectID, variantIDs)
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range list {
+			if f != nil {
+				variantFacts[f.VariantID] = append(variantFacts[f.VariantID], f)
+			}
+		}
+	}
+	defaultWarehouse, resolved := "", false
+	for _, line := range lines {
+		avail := shipAvailability{}
+		switch {
+		case line.VariantID == "":
+			out[line.OrderItemID] = avail
+			continue
+		case len(variantFacts[line.VariantID]) == 0 && skuOf[line.VariantID] == "":
+			avail.Unmatched = true
+			out[line.OrderItemID] = avail
+			continue
+		}
+		warehouseID := line.WarehouseID
+		if warehouseID == "" {
+			if !resolved {
+				resolved = true
+				ref, err := s.inventory.ResolveWarehouse(ctx, projectID, "")
+				if err != nil && err.Error() != inventoryenums.ErrWarehouseDefaultMissing {
+					return nil, err
+				}
+				if ref != nil {
+					defaultWarehouse = ref.ID
+				}
+			}
+			warehouseID = defaultWarehouse
+			if warehouseID == "" {
+				avail.NoWarehouse = true
+				out[line.OrderItemID] = avail
+				continue
+			}
+		}
+		tracked, total := 0, 0
+		for _, f := range variantFacts[line.VariantID] {
+			if f.WarehouseID != warehouseID {
+				continue
+			}
+			tracked++
+			total += f.Quantity
+		}
+		if tracked == 0 {
+			avail.Infinite = true
+		}
+		avail.Available = total
+		out[line.OrderItemID] = avail
+	}
+	return out, nil
 }
 
 func (s *Service) shippedByOrderItem(ctx context.Context, orderID uint64, itemIDs []uint64) map[uint64]int {
@@ -398,24 +494,17 @@ func (s *Service) BuildShipForm(ctx context.Context, req *orderdto.ListShipmentR
 
 func (s *Service) warehouseNames(ctx context.Context, projectID string) map[string]string {
 	out := map[string]string{}
-
-	lister := s.warehouseSource
-	if lister == nil {
-		if s.warehouses == nil {
-			return out
-		}
-		casted, ok := s.warehouses.(ordercontract.ReturnWarehouseSource)
-		if !ok {
-			return out
-		}
-		lister = casted
+	if s.inventory == nil {
+		return out
 	}
-	list, err := lister.ListReturnWarehouses(ctx, projectID)
+	list, err := s.inventory.ListWarehouses(ctx, &inventorydto.ListWarehouseReq{ProjectID: projectID})
 	if err != nil {
 		return out
 	}
 	for _, w := range list {
-		out[w.ID] = w.Name
+		if w != nil {
+			out[w.ID] = w.Name
+		}
 	}
 	return out
 }

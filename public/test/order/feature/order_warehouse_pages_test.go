@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	ordermodel "go_wp/internal/module/order/model"
@@ -23,7 +22,7 @@ func newWarehousePagesEngine(t *testing.T, f *orderFixture) *web.Router {
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	returns := orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: f.projects, Warehouses: orderstock.NewWarehouseSource(f.inventory), Dict: nil})
+	returns := orderhttp.NewHandle(f.orders, orderhttp.OrderPagePorts{Projects: f.projects, Inventory: f.inventory, Dict: nil})
 	engine.GET("/admin/returns",
 		pageview.Slot(orderhttp.ReturnListPageTemplate, pageview.RenderPage), returns.ReturnsPage)
 	return engine

@@ -43,7 +43,7 @@ func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *
 	t.Helper()
 	orders := orderhttp.NewHandle(nil, orderhttp.OrderPagePorts{Projects: projects, Dict: nil})
 	coupons := orderhttp.NewHandle(nil, orderhttp.OrderPagePorts{CouponProjects: projects})
-	returns := orderhttp.NewHandle(nil, orderhttp.OrderPagePorts{Projects: projects, Warehouses: nil, Dict: nil})
+	returns := orderhttp.NewHandle(nil, orderhttp.OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil})
 
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),

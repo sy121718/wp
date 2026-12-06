@@ -10,7 +10,8 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	ordercontract "go_wp/internal/module/order/contract"
+	inventorydto "go_wp/internal/module/inventory/dto"
+	inventoryenums "go_wp/internal/module/inventory/enums"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
@@ -285,51 +286,43 @@ func (s *Service) planShipment(ctx context.Context, tx *gorm.DB, projectID strin
 
 func (s *Service) shipWarehouseOf(ctx context.Context, projectID string, item *ordermodel.OrderItemEntity,
 	requested string) (warehouseID string, needPersist bool, err error) {
-	if s.warehouses == nil {
-
+	if s.inventory == nil {
 		return "", false, orderenums.Err(orderenums.ErrShipWarehouseRequired)
 	}
 	requested = strings.TrimSpace(requested)
-	if requested != "" {
-
-		whID, rerr := s.warehouses.ResolveShipWarehouse(ctx, projectID, requested)
-		if rerr != nil {
-			return "", false, rerr
-		}
-		if whID == "" {
+	ref, rerr := s.inventory.ResolveWarehouse(ctx, projectID, requested)
+	if rerr != nil {
+		if rerr.Error() == inventoryenums.ErrWarehouseDefaultMissing {
 			return "", false, orderenums.Err(orderenums.ErrShipWarehouseRequired)
 		}
-		return whID, false, nil
-	}
-	whID, rerr := s.warehouses.ResolveShipWarehouse(ctx, projectID, "")
-	if rerr != nil {
 		return "", false, rerr
 	}
-	if whID == "" {
-
+	if ref == nil || strings.TrimSpace(ref.ID) == "" {
 		return "", false, orderenums.Err(orderenums.ErrShipWarehouseRequired)
 	}
-
-	return whID, true, nil
+	return ref.ID, requested == "", nil
 }
 
 func (s *Service) stockRowID(ctx context.Context, projectID, variantID, warehouseID string) (string, error) {
-	if s.stockRowLocator == nil {
+	if s.inventory == nil {
 		return "", nil
 	}
-	return s.stockRowLocator.LocateStockRow(ctx, projectID, variantID, warehouseID)
+	return s.inventory.LocateStockRow(ctx, projectID, variantID, warehouseID)
 }
 
 func (s *Service) shipStockTx(ctx context.Context, tx *gorm.DB, e *ordermodel.OrderEntity,
 	shipmentNo string, plan []shipPlanLine) error {
-	lines := make([]ordercontract.StockLine, 0, len(plan))
+	if s.inventory == nil {
+		return nil
+	}
+	lines := make([]inventorydto.StockChangeLineReq, 0, len(plan))
 	for _, p := range plan {
-		lines = append(lines, ordercontract.StockLine{
+		lines = append(lines, inventorydto.StockChangeLineReq{
 			ProductID: p.productID, VariantID: p.variantID, SKUCode: p.skuCode,
 			Quantity: p.quantity, WarehouseID: p.warehouseID,
 		})
 	}
-	derr := s.stock.DeductStockTx(ctx, tx, &ordercontract.StockDeduction{
+	derr := s.inventory.DeductStockTx(ctx, tx, &inventorydto.DeductStockReq{
 		ProjectID:  e.ProjectID,
 		ReasonCode: "sale_out",
 

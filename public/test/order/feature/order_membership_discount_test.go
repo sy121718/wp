@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderservice "go_wp/internal/module/order/service"
@@ -35,16 +34,12 @@ func TestOrderMembershipDiscountRecordedSeparately(t *testing.T) {
 
 	member := &stubOrderMembership{percent: 10}
 	f.orders = orderservice.NewService(orderservice.ServiceDeps{
-		DB:              f.db,
-		Product:         f.products,
-		Stock:           orderstock.New(f.inventory),
-		StockRows:       orderstock.New(f.inventory),
-		Guest:           f.users,
-		Projects:        f.projects,
-		Warehouses:      orderstock.NewWarehouseResolver(f.inventory),
-		WarehouseSource: orderstock.NewWarehouseSource(f.inventory),
-		StockProbe:      orderstock.NewShipProbe(f.inventory, f.products),
-		Membership:      member,
+		DB:         f.db,
+		Product:    f.products,
+		Inventory:  f.inventory,
+		Guest:      f.users,
+		Projects:   f.projects,
+		Membership: member,
 	})
 
 	req := f.createBaseReq(vid, 1)

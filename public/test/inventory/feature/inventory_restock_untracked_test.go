@@ -8,23 +8,21 @@ import (
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
-	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
-	ordercontract "go_wp/internal/module/order/contract"
 	productdto "go_wp/internal/module/product/dto"
 )
 
 func restockViaOrderTx(t *testing.T, f *invFixture, p *productdto.ProductResp, v *productdto.VariantResp,
 	warehouseID string, quantity int, sourceType string) error {
 	t.Helper()
-	op := orderstock.New(f.inventory)
 	return f.db.Transaction(func(tx *gorm.DB) error {
-		return op.ChangeStockTx(context.Background(), tx, &ordercontract.StockAdjustment{
+		return f.inventory.RestockStockTx(context.Background(), tx, &inventorydto.ChangeStockReq{
 			ProjectID:  f.projectID,
+			Direction:  "in",
 			ReasonCode: "return_in",
 			SourceType: sourceType,
 			SourceRef:  "SO-RESTOCK-1",
 			Remark:     "取消订单归还库存：测试",
-			Lines: []ordercontract.StockLine{{
+			Lines: []inventorydto.StockChangeLineReq{{
 				ProductID: p.ID, VariantID: v.ID, SKUCode: v.SKUCode,
 				WarehouseID: warehouseID, Quantity: quantity,
 			}},
@@ -111,11 +109,10 @@ func TestRestockMixedBatchOnlySkipsUntracked(t *testing.T) {
 	vTracked := f.firstVariant(t, pTracked.ID)
 	changeInBareSKU(t, f, pTracked, vTracked, wh.ID, 10, vTracked.SKUCode)
 
-	op := orderstock.New(f.inventory)
 	err := f.db.Transaction(func(tx *gorm.DB) error {
-		return op.ChangeStockTx(context.Background(), tx, &ordercontract.StockAdjustment{
-			ProjectID: f.projectID, ReasonCode: "return_in", SourceType: "order_return", SourceRef: "SO-MIX-1",
-			Lines: []ordercontract.StockLine{
+		return f.inventory.RestockStockTx(context.Background(), tx, &inventorydto.ChangeStockReq{
+			ProjectID: f.projectID, Direction: "in", ReasonCode: "return_in", SourceType: "order_return", SourceRef: "SO-MIX-1",
+			Lines: []inventorydto.StockChangeLineReq{
 				{ProductID: pInf.ID, VariantID: vInf.ID, SKUCode: vInf.SKUCode, WarehouseID: wh.ID, Quantity: 3},
 				{ProductID: pTracked.ID, VariantID: vTracked.ID, SKUCode: vTracked.SKUCode, WarehouseID: wh.ID, Quantity: 3},
 			},

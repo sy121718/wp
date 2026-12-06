@@ -6,10 +6,12 @@ import (
 	"gorm.io/gorm"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
+	productcontract "go_wp/internal/module/product/contract"
 )
 
 type InventoryService interface {
 	outboundServicePort
+	OutboundOperator
 	TransferService
 
 	CreateWarehouse(ctx context.Context, req *inventorydto.CreateWarehouseReq) (res *inventorydto.WarehouseResp, err error)
@@ -91,6 +93,13 @@ type InventoryService interface {
 
 	ChangeStockTx(ctx context.Context, tx *gorm.DB, req *inventorydto.ChangeStockReq) (err error)
 	DeductStockTx(ctx context.Context, tx *gorm.DB, req *inventorydto.DeductStockReq) (err error)
+	RestockStock(ctx context.Context, req *inventorydto.ChangeStockReq) (res *inventorydto.StockChangeResp, err error)
+	RestockStockTx(ctx context.Context, tx *gorm.DB, req *inventorydto.ChangeStockReq) (err error)
+	ChangeStockTxWithBatch(ctx context.Context, tx *gorm.DB, req *inventorydto.ChangeStockReq) (batchID string, err error)
+	ResolveWarehouse(ctx context.Context, projectID, warehouseID string) (ref *productcontract.WarehouseRef, err error)
+	LocateStockRow(ctx context.Context, projectID, variantID, warehouseID string) (string, error)
+	StockFactsByVariants(ctx context.Context, projectID string, variantIDs []string) ([]*StockFact, error)
+	EstimateCost(ctx context.Context, ref Ref, lines []SKULine) (map[string]float64, error)
 
 	ListMovements(ctx context.Context, req *inventorydto.ListMovementReq) (list []*inventorydto.MovementResp, err error)
 

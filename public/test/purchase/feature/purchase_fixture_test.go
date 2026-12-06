@@ -17,7 +17,6 @@ import (
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
-	purchasestock "go_wp/internal/module/inventory/outbound/purchasestock"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
@@ -34,8 +33,6 @@ var slugSeq atomic.Int64
 
 type purchaseFixture struct {
 	purchase  *purchaseservice.Service
-	stock     purchasecontract.StockPort
-	catalog   purchasecontract.VariantCatalog
 	inventory *inventoryservice.Service
 	products  *productservice.Service
 	db        *gorm.DB
@@ -79,20 +76,10 @@ func newPurchaseFixture(t *testing.T) *purchaseFixture {
 	products.SetInventoryService(inv)
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
-	lookup, ok := any(inv).(inventorycontract.ProductStockLookup)
-	if !ok {
-		t.Fatalf("库存 service 未实现 ProductStockLookup（契约漂移）")
-	}
-	batch, ok := any(inv).(inventorycontract.BatchStockWriter)
-	if !ok {
-		t.Fatalf("库存 service 未实现 BatchStockWriter（契约漂移）")
-	}
-	stock := purchasestock.New(inv, lookup, batch)
-	purchase := purchaseservice.NewService(db, projects, stock, nil)
+	purchase := purchaseservice.NewService(db, projects, inv, nil)
 	return &purchaseFixture{
-		purchase: purchase, stock: stock, inventory: inv, products: products,
+		purchase: purchase, inventory: inv, products: products,
 		db: db, projects: projects, projectID: project.ID,
-		catalog: purchasestock.NewCatalog(products, inv),
 	}
 }
 
@@ -144,8 +131,6 @@ func postForm(engine *web.Router, path string, form url.Values) *httptest.Respon
 	engine.ServeHTTP(rec, req)
 	return rec
 }
-
-var _ purchasecontract.StockPort = (*purchasestock.Stock)(nil)
 
 var (
 	_ inventorycontract.ProductStockLookup = (*inventoryservice.Service)(nil)

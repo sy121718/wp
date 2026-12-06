@@ -128,7 +128,7 @@ func aftersaleOrderEligible(status string) bool {
 }
 
 func (s *Service) createAftersaleWarehouseTx(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity, rt *ordermodel.ReturnEntity, req *orderdto.AftersaleCreateForm) error {
-	if s.outbound == nil {
+	if s.inventory == nil {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	items, err := s.items.ListByOrderIDTx(ctx, tx, order.ID)
@@ -141,7 +141,7 @@ func (s *Service) createAftersaleWarehouseTx(ctx context.Context, tx *gorm.DB, o
 			return err
 		}
 		rt.ReturnInboundRef = "RET-" + rt.ReturnNo
-		if _, err := s.outbound.CreateReturnInboundTx(ctx, tx, &inventorycontract.ReturnInboundDraft{
+		if _, err := s.inventory.CreateReturnInboundTx(ctx, tx, &inventorycontract.ReturnInboundDraft{
 			ProjectID: order.ProjectID, SourceRef: rt.ReturnInboundRef, Remark: rt.Reason,
 			OperatorID: operatorIDText(req.OperatorID), OperatorName: req.OperatorName, Lines: lines,
 		}); err != nil {
@@ -160,7 +160,7 @@ func (s *Service) createAftersaleWarehouseTx(ctx context.Context, tx *gorm.DB, o
 		return err
 	}
 	rt.OutboundSourceRef = "AS-" + rt.ReturnNo
-	_, err = s.outbound.CreateOutboundTx(ctx, tx, &inventorycontract.OutboundDraft{
+	_, err = s.inventory.CreateOutboundTx(ctx, tx, &inventorycontract.OutboundDraft{
 		ProjectID: order.ProjectID, SourceRef: rt.OutboundSourceRef, Remark: rt.Reason,
 		ReceiverName: order.ShipName, ReceiverPhone: order.ShipPhone, ReceiverCountry: order.ShipCountry,
 		ReceiverProvince: order.ShipProvince, ReceiverCity: order.ShipCity, ReceiverDistrict: order.ShipDistrict,
@@ -240,7 +240,7 @@ func (s *Service) originalShippedCostsTx(ctx context.Context, tx *gorm.DB, order
 			refs = append(refs, plan.OutboundSourceRef)
 		}
 	}
-	factsByRef, err := s.outbound.OutboundFactsByRefsTx(ctx, tx, order.ProjectID, refs)
+	factsByRef, err := s.inventory.OutboundFactsByRefsTx(ctx, tx, order.ProjectID, refs)
 	if err != nil {
 		return nil, err
 	}

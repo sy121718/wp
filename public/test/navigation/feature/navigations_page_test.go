@@ -5,7 +5,6 @@ import (
 	"go_wp/internal/middleware/adminctx"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
-	navsource "go_wp/internal/module/navigation/outbound/source"
 	navigationservice "go_wp/internal/module/navigation/service"
 	pagedto "go_wp/internal/module/page/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -111,7 +110,7 @@ func TestNavigationsPageShowsSourceCandidates(t *testing.T) {
 		t.Fatalf("创建页面失败: %v", err)
 	}
 
-	navSvc.Link(navigationservice.NavigationLinkDeps{Source: navsource.New(pages, nil, nil, nil)})
+	navSvc.Link(navigationservice.NavigationLinkDeps{Source: navigationhttp.NewSourceResolver(pages, nil, nil, nil)})
 
 	projects := projectservice.NewService(db)
 	handle := navigationhttp.NewHandle(navSvc, projects, nil)

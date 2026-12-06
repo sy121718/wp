@@ -6,7 +6,10 @@ import (
 	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
+	mediacontract "go_wp/internal/module/media/contract"
+	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
@@ -25,8 +28,8 @@ type Handle struct {
 
 	// 后台页面用：工程筛选、库存读口、变体目录与计划分配抽屉。
 	projects    projectcontract.ProjectLister
-	stock       purchasecontract.StockPort
-	catalog     purchasecontract.VariantCatalog
+	inventory   inventorycontract.InventoryService
+	products    productcontract.VariantOptionsReader
 	assignments *assignment.Store
 	assignables assignment.Directory
 }
@@ -34,8 +37,8 @@ type Handle struct {
 // PurchasePagePorts 是采购后台页面所需的读口；只在装配页面路由时传。
 type PurchasePagePorts struct {
 	Projects    projectcontract.ProjectLister
-	Stock       purchasecontract.StockPort
-	Catalog     purchasecontract.VariantCatalog
+	Inventory   inventorycontract.InventoryService
+	Products    productcontract.VariantOptionsReader
 	Assignments *assignment.Store
 	Assignables assignment.Directory
 }
@@ -44,8 +47,8 @@ func NewHandle(svc purchasecontract.PurchaseService, pages ...PurchasePagePorts)
 	h := &Handle{svc: svc}
 	if len(pages) > 0 {
 		h.projects = pages[0].Projects
-		h.stock = pages[0].Stock
-		h.catalog = pages[0].Catalog
+		h.inventory = pages[0].Inventory
+		h.products = pages[0].Products
 		h.assignments = pages[0].Assignments
 		h.assignables = pages[0].Assignables
 	}
@@ -269,13 +272,13 @@ type PurchaseDeps struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
 
-	Stock       purchasecontract.StockPort
+	Inventory   inventorycontract.InventoryService
 	MasterData  masterdatacontract.MasterDataService
-	Catalog     purchasecontract.VariantCatalog
+	Products    productcontract.VariantOptionsReader
 	Assignables assignment.Directory
 
-	// Attachments 校验收货凭证存在性；由启动层把媒体库端口注入。
-	Attachments purchasecontract.AttachmentResolver
+	// Media 校验收货凭证存在性；由启动层把媒体库端口注入。
+	Media mediacontract.MediaService
 }
 
 // PurchaseModule 是 purchase 模块的装配结果。
@@ -286,25 +289,24 @@ type PurchaseModule struct {
 
 // NewPurchaseModule 构造 purchase 服务。
 func NewPurchaseModule(d PurchaseDeps) *PurchaseModule {
-	svc := purchaseservice.NewService(d.Platform.DB, d.Projects, d.Stock, d.MasterData)
-	svc.SetAttachmentResolver(d.Attachments)
+	svc := purchaseservice.NewService(d.Platform.DB, d.Projects, d.Inventory, d.MasterData)
+	svc.SetMedia(d.Media)
 	return &PurchaseModule{
 		Service: svc,
 		Deps:    d,
 	}
 }
 
-// setupPurchasePages 挂采购后台页面组：变体下拉目录由应用启动层构造后传入
-// （product 的变体选项 + 库存裸 SKU 组合），模块内不再有包级消费者注册表。
+// setupPurchasePages 挂采购后台页面组；变体下拉目录由应用启动层直连 product 与 inventory 读口。
 // 它只由 PurchaseModule.Setup 调用。
 func setupPurchasePages(pages *web.Router, svc purchasecontract.PurchaseService,
-	stock purchasecontract.StockPort, project projectcontract.ProjectLister,
-	catalog purchasecontract.VariantCatalog, assignables assignment.Directory, store *assignment.Store) {
+	inventory inventorycontract.InventoryService, project projectcontract.ProjectLister,
+	products productcontract.VariantOptionsReader, assignables assignment.Directory, store *assignment.Store) {
 	if pages == nil || svc == nil {
 		return
 	}
 
-	deps := PurchasePagePorts{Projects: project, Stock: stock, Catalog: catalog,
+	deps := PurchasePagePorts{Projects: project, Inventory: inventory, Products: products,
 		Assignments: store, Assignables: assignables}
 	sourcePages := NewHandle(svc, deps)
 	purchases := sourcePages
@@ -376,5 +378,5 @@ func (m *PurchaseModule) Setup() {
 	}
 	p := m.Deps.Platform
 	setupPurchaseRoutes(p.API, m.Service)
-	setupPurchasePages(p.AdminPages, m.Service, m.Deps.Stock, m.Deps.Projects, m.Deps.Catalog, m.Deps.Assignables, assignment.NewStore(p.DB))
+	setupPurchasePages(p.AdminPages, m.Service, m.Deps.Inventory, m.Deps.Projects, m.Deps.Products, m.Deps.Assignables, assignment.NewStore(p.DB))
 }

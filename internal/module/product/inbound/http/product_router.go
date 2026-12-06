@@ -8,6 +8,7 @@ import (
 	commentcontract "go_wp/internal/module/comment/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	fxcontract "go_wp/internal/module/fx/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
@@ -16,10 +17,6 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	productmcp "go_wp/internal/module/product/inbound/mcp"
 	producttasks "go_wp/internal/module/product/inbound/tasks"
-	producttemplates "go_wp/internal/module/product/outbound/contenttemplate"
-	productdetail "go_wp/internal/module/product/outbound/detailtemplate"
-	productinventory "go_wp/internal/module/product/outbound/inventory"
-	productpublish "go_wp/internal/module/product/outbound/publishrecord"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/assignment"
@@ -372,6 +369,7 @@ type ProductDeps struct {
 	Pages                 ProductPagePort
 	Content               contentcontract.ContentService
 	Assignables           assignment.Directory
+	FX                    fxcontract.Service
 }
 
 // ProductPagePort 是 product 模块所需的最小页面端口（SEO 重复标题扫描 + i18n 失效标记）。
@@ -458,17 +456,16 @@ func (m *ProductModule) Link(d ProductDeps) {
 	m.Service.Link(productservice.ProductLinkDeps{
 		Inventory:              d.Inventory,
 		InventoryService:       d.Inventory,
+		Inventories:            d.Inventory,
 		Availability:           d.Inventory,
 		PurchaseChecker:        d.PurchaseChecker,
 		DependencyInvalidator:  d.DependencyInvalidator,
-		WarehouseOptions:       productinventory.New(d.Inventory),
-		EntityTemplate:         producttemplates.New(d.Templates),
-		DetailTemplate:         productdetail.New(d.Templates, d.Presentations, d.Presentations),
-		PublishAttempt:         productpublish.NewWithAttempts(d.Presentations),
 		I18nStaleMarker:        d.Pages,
+		Presentations:          d.Presentations,
 		ArchiveInstanceEnsurer: d.Presentations,
 		PublishedEntityLocator: d.Presentations,
 		Templates:              d.Templates,
+		FX:                     d.FX,
 		Translator:             d.Translator,
 		Enqueuer:               d.L10nEnqueuer,
 	})

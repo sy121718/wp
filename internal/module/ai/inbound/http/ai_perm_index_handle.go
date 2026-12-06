@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"go_wp/internal/middleware/builtin"
-	aicontract "go_wp/internal/module/ai/contract"
+	admincontract "go_wp/internal/module/admin/contract"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/mcp"
@@ -64,12 +64,12 @@ func NewToolProvider(registry *mcp.Registry, authorize AccountAuthorizer) aiserv
 // NewScopeValidator 构造令牌 scope 校验：必须同时是「已启用的目录项」与「真实登记过路由的操作」。
 //
 // 只看目录会放行没有执行入口的码，查询失败按拒绝处理。
-func NewScopeValidator(dir aicontract.PermDirectory, perms *mw.PermIndex) aiservice.ScopeValidator {
+func NewScopeValidator(dir admincontract.AuthzContextService, perms *mw.PermIndex) aiservice.ScopeValidator {
 	return func(ctx context.Context, perm string) bool {
 		if dir == nil || perms == nil || !perms.Has(perm) {
 			return false
 		}
-		ok, err := dir.Exists(ctx, perm)
+		ok, err := dir.ExistsEnabledCode(ctx, perm)
 		return err == nil && ok
 	}
 }

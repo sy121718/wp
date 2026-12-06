@@ -11,7 +11,6 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationmcp "go_wp/internal/module/navigation/inbound/mcp"
-	navsource "go_wp/internal/module/navigation/outbound/source"
 	navigationservice "go_wp/internal/module/navigation/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -42,7 +41,7 @@ type NavigationDeps struct {
 	Projects projectcontract.ProjectReader
 
 	Fanout    *publish.Fanout
-	Pages     navsource.PageSourceReader
+	Pages     PageSourceReader
 	Instances presentationcontract.PresentationService
 	Blocks    blockcontract.BlockService
 	Contents  contentcontract.ContentService
@@ -84,7 +83,7 @@ func (m *NavigationModule) Link(d NavigationDeps) error {
 	}
 	m.Service.Link(navigationservice.NavigationLinkDeps{
 		StaleMenu:  pipeline.NewMenuStaleAdapter(d.Fanout),
-		Source:     navsource.New(d.Pages, d.Contents, d.Instances, d.Blocks),
+		Source:     NewSourceResolver(d.Pages, d.Contents, d.Instances, d.Blocks),
 		WritePorts: navigationservice.NewWriteDepsFromServices(d.Pages, d.Instances, d.Builds),
 	})
 	return nil

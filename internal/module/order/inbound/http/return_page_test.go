@@ -2,6 +2,8 @@ package orderhttp
 
 import (
 	"context"
+	inventorycontract "go_wp/internal/module/inventory/contract"
+	inventorydto "go_wp/internal/module/inventory/dto"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -29,10 +31,13 @@ type returnLabelsService struct {
 	detailErr error
 }
 
-type returnWarehouseFixture []ordercontract.ReturnWarehouse
+type returnWarehouseFixture struct {
+	inventorycontract.InventoryService
+	rows []*inventorydto.WarehouseResp
+}
 
-func (w returnWarehouseFixture) ListReturnWarehouses(context.Context, string) ([]ordercontract.ReturnWarehouse, error) {
-	return w, nil
+func (w returnWarehouseFixture) ListWarehouses(context.Context, *inventorydto.ListWarehouseReq) ([]*inventorydto.WarehouseResp, error) {
+	return w.rows, nil
 }
 
 func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
@@ -44,8 +49,8 @@ func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
 	c.Set(view.ButtonsKey, map[string]bool{"order.return_approve": true})
 	text.AttachScope(c)
 	svc := &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")}
-	warehouses := returnWarehouseFixture{{ID: "wh-1", Name: "主仓", Code: "HQ", IsDefault: true}}
-	NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Warehouses: warehouses, Dict: nil}).ReturnActionPage(c)
+	warehouses := returnWarehouseFixture{rows: []*inventorydto.WarehouseResp{{ID: "wh-1", Name: "主仓", Code: "HQ", IsDefault: true}}}
+	NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: warehouses, Dict: nil}).ReturnActionPage(c)
 	if cap.err != nil || rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `<option value="wh-1">主仓（HQ） · 默认仓</option>`) {
 		t.Fatalf("非空仓库必须渲染真实编码与默认仓标记：status=%d，error=%v", rec.Code, cap.err)
 	}
@@ -107,7 +112,7 @@ func renderReturnsPage(t *testing.T, query string, svc *returnLabelsService) str
 	c.SetRenderer(cap)
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	text.AttachScope(c)
-	NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Warehouses: nil, Dict: nil}).ReturnsPage(c)
+	NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: nil, Dict: nil}).ReturnsPage(c)
 	c.WriteHeader(0)
 	if cap.err != nil {
 		t.Fatalf("模板渲染失败: %v", cap.err)
@@ -137,7 +142,7 @@ func renderReturnDetailPage(t *testing.T, query string, svc *returnLabelsService
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/returns/detail"+query, nil))
 	c.SetRenderer(cap)
 	text.AttachScope(c)
-	NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Warehouses: nil, Dict: nil}).ReturnDetailPage(c)
+	NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: nil, Dict: nil}).ReturnDetailPage(c)
 	c.WriteHeader(0)
 	if cap.err != nil {
 		t.Fatalf("模板渲染失败: %v", cap.err)

@@ -121,12 +121,12 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 	}
 	refs := make([]string, 0, len(plans))
 	for _, plan := range plans {
-		if plan.Status != "packed" || s.outbound == nil {
+		if plan.Status != "packed" || s.inventory == nil {
 			return 0, 0, orderenums.Err(orderenums.ErrFinishUnshipped)
 		}
 		refs = append(refs, plan.OutboundSourceRef)
 	}
-	factsByRef, err := s.outbound.OutboundFactsByRefsTx(ctx, tx, order.ProjectID, refs)
+	factsByRef, err := s.inventory.OutboundFactsByRefsTx(ctx, tx, order.ProjectID, refs)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -138,7 +138,7 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 		c, f := shipmentCostCents(facts)
 		cost, shipping = cost+c, shipping+f
 	}
-	if s.outbound == nil {
+	if s.inventory == nil {
 		return cost, shipping, nil
 	}
 	rows, err := s.returns.ListByOrderStageTx(ctx, tx, order.ProjectID, order.ID, afterPreComplete, ordermodel.ReturnStatusCompleted)
@@ -159,7 +159,7 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 			cost -= int64(math.Round(in.RestockedCost * 100))
 		}
 	}
-	legacy, err := s.outbound.ReturnInboundFactsTx(ctx, tx, order.ProjectID, returnInboundSourceRef(order))
+	legacy, err := s.inventory.ReturnInboundFactsTx(ctx, tx, order.ProjectID, returnInboundSourceRef(order))
 	if err != nil {
 		return 0, 0, err
 	}
@@ -199,14 +199,10 @@ func (s *Service) estimateOutboundCost(ctx context.Context, projectID string, e 
 			lines = append(lines, inventorycontract.SKULine{SKUCode: l.SKUCode, Quantity: l.Qty * it.Quantity})
 		}
 	}
-	if len(lines) == 0 {
+	if len(lines) == 0 || s.inventory == nil {
 		return 0
 	}
-	estimator, ok := s.stock.(ordercontractCostEstimator)
-	if !ok {
-		return 0
-	}
-	costs, cerr := estimator.EstimateCost(ctx, inventorycontract.Ref{ProjectID: projectID, RefID: e.OrderNo}, lines)
+	costs, cerr := s.inventory.EstimateCost(ctx, inventorycontract.Ref{ProjectID: projectID, RefID: e.OrderNo}, lines)
 	if cerr != nil {
 		return 0
 	}
@@ -331,9 +327,4 @@ func parseUint64(raw string) (uint64, bool) {
 		v = v*10 + uint64(r-'0')
 	}
 	return v, true
-}
-
-// ordercontractCostEstimator 由库存 orderstock 适配器实现（按预占行取主币种成本）。
-type ordercontractCostEstimator interface {
-	EstimateCost(ctx context.Context, ref inventorycontract.Ref, lines []inventorycontract.SKULine) (map[string]float64, error)
 }

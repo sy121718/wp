@@ -66,7 +66,7 @@ func newTradePageEnv(t *testing.T) *tradePageEnv {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pages := orderhttp.NewHandle(orders, orderhttp.OrderPagePorts{Projects: projects, Dict: nil})
-	returns := orderhttp.NewHandle(orders, orderhttp.OrderPagePorts{Projects: projects, Warehouses: nil, Dict: nil})
+	returns := orderhttp.NewHandle(orders, orderhttp.OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil})
 	engine.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), pages.OrdersPage)
 	engine.GET("/admin/orders/detail", pageview.Slot(orderhttp.OrderDetailPageTemplate, pageview.RenderPage), pages.OrderDetailPage)
 	engine.GET("/admin/returns", pageview.Slot(orderhttp.ReturnListPageTemplate, pageview.RenderPage), returns.ReturnsPage)

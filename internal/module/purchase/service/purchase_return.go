@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	purchasecontract "go_wp/internal/module/purchase/contract"
+	inventorydto "go_wp/internal/module/inventory/dto"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasemodel "go_wp/internal/module/purchase/model"
@@ -43,7 +43,7 @@ func (s *Service) ReturnPurchase(ctx context.Context, req *PurchaseReturnReq) (s
 	if err != nil {
 		return "", err
 	}
-	wh, werr := s.stock.ResolveWarehouse(ctx, pid, req.WarehouseID)
+	wh, werr := s.inventory.ResolveWarehouse(ctx, pid, req.WarehouseID)
 	if werr != nil {
 		return "", werr
 	}
@@ -96,14 +96,14 @@ func (s *Service) ReturnPurchase(ctx context.Context, req *PurchaseReturnReq) (s
 			return ierr
 		}
 		items := make([]*purchasemodel.PurchaseReturnItemEntity, 0, len(req.Lines))
-		stockLines := make([]purchasecontract.StockLine, 0, len(req.Lines))
+		stockLines := make([]inventorydto.StockChangeLineReq, 0, len(req.Lines))
 		for _, l := range req.Lines {
 			items = append(items, &purchasemodel.PurchaseReturnItemEntity{
 				ID: uuid.NewString(), ReturnID: returnID, ProjectID: pid,
 				SKUCode: strings.ToUpper(strings.TrimSpace(l.SKUCode)), Quantity: l.Quantity,
 				UnitCost: l.UnitCost, BaseAmount: baseTotal, CreateTime: now,
 			})
-			stockLines = append(stockLines, purchasecontract.StockLine{
+			stockLines = append(stockLines, inventorydto.StockChangeLineReq{
 				SKUCode: l.SKUCode, WarehouseID: wh.ID, Quantity: l.Quantity, CostPrice: l.UnitCost,
 			})
 		}
@@ -111,7 +111,7 @@ func (s *Service) ReturnPurchase(ctx context.Context, req *PurchaseReturnReq) (s
 			return ierr
 		}
 		// 退货出库：按原收货成本扣减库存并发负流水。
-		if _, cerr := s.stock.ChangeStockTx(ctx, tx, &purchasecontract.StockChange{
+		if _, cerr := s.inventory.ChangeStockTxWithBatch(ctx, tx, &inventorydto.ChangeStockReq{
 			ProjectID: pid, Direction: "out",
 			ReasonCode: "purchase_return", SourceType: "purchase_return", SourceRef: ret.ReturnNo,
 			Remark: ret.Reason, OperatorID: ret.OperatorID, Lines: stockLines,

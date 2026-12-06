@@ -17,6 +17,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
+	mediadto "go_wp/internal/module/media/dto"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 )
@@ -919,18 +920,20 @@ func (s *Service) transferRespTx(ctx context.Context, tx *gorm.DB, projectID, id
 	}
 	res.ItemCount = len(res.Items)
 	res.TotalQuantity = total
-	byAttID := make(map[int64]*inventorycontract.AttachmentBrief, len(atts))
-	if s.attachments != nil && len(atts) > 0 {
-		attIDs := make([]int64, 0, len(atts))
+	byAttID := make(map[int64]*mediadto.AttachmentResp, len(atts))
+	if s.media != nil && len(atts) > 0 {
+		attIDs := make([]uint64, 0, len(atts))
 		for _, att := range atts {
 			if att.AttachmentID > 0 {
-				attIDs = append(attIDs, att.AttachmentID)
+				attIDs = append(attIDs, uint64(att.AttachmentID))
 			}
 		}
-		if resolved, aerr := s.attachments.ResolveAttachments(ctx, projectID, attIDs); aerr == nil {
-			for _, brief := range resolved {
-				if brief != nil {
-					byAttID[brief.ID] = brief
+		if len(attIDs) > 0 {
+			if resolved, aerr := s.media.ListByIDs(ctx, attIDs); aerr == nil {
+				for _, brief := range resolved {
+					if brief != nil {
+						byAttID[int64(brief.ID)] = brief
+					}
 				}
 			}
 		}
@@ -948,7 +951,7 @@ func (s *Service) transferRespTx(ctx context.Context, tx *gorm.DB, projectID, id
 	return res, nil
 }
 
-func (s *Service) resolveAttachmentIDs(ctx context.Context, projectID string, ids []int64) ([]int64, error) {
+func (s *Service) resolveAttachmentIDs(ctx context.Context, _ string, ids []int64) ([]int64, error) {
 	out := make([]int64, 0, len(ids))
 	seen := make(map[int64]bool, len(ids))
 	for _, id := range ids {
@@ -958,12 +961,16 @@ func (s *Service) resolveAttachmentIDs(ctx context.Context, projectID string, id
 		seen[id] = true
 		out = append(out, id)
 	}
-	if s.attachments == nil || len(out) == 0 {
+	if s.media == nil || len(out) == 0 {
 		return out, nil
 	}
-	resolved, err := s.attachments.ResolveAttachments(ctx, projectID, out)
+	uids := make([]uint64, 0, len(out))
+	for _, id := range out {
+		uids = append(uids, uint64(id))
+	}
+	resolved, err := s.media.ListByIDs(ctx, uids)
 	if err != nil {
-		if strings.Contains(err.Error(), inventorycontract.ErrAttachmentNotFound) {
+		if strings.Contains(err.Error(), inventoryenums.ErrAttachmentNotFound) {
 			return nil, inventoryenums.Err(inventoryenums.ErrAttachmentNotFound)
 		}
 		return nil, err
@@ -971,7 +978,7 @@ func (s *Service) resolveAttachmentIDs(ctx context.Context, projectID string, id
 	found := make(map[int64]struct{}, len(resolved))
 	for _, brief := range resolved {
 		if brief != nil && brief.ID > 0 {
-			found[brief.ID] = struct{}{}
+			found[int64(brief.ID)] = struct{}{}
 		}
 	}
 	for _, id := range out {

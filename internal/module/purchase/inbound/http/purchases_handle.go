@@ -11,6 +11,7 @@ import (
 	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
+	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
@@ -378,14 +379,17 @@ func (h *Handle) sourceOptions(ctx context.Context, projectID, sourceType string
 
 func (h *Handle) warehouseOptions(ctx context.Context, projectID string) (out []purchasedto.WarehouseOptionViewResp) {
 	out = []purchasedto.WarehouseOptionViewResp{}
-	if projectID == "" || h.stock == nil {
+	if projectID == "" || h.inventory == nil {
 		return out
 	}
-	rows, err := h.stock.Warehouses(ctx, projectID)
+	rows, err := h.inventory.ListWarehouses(ctx, &inventorydto.ListWarehouseReq{ProjectID: projectID})
 	if err != nil {
 		return out
 	}
 	for _, w := range rows {
+		if w == nil {
+			continue
+		}
 		out = append(out, purchasedto.WarehouseOptionViewResp{
 			ID: w.ID, Name: w.Name, Code: w.Code, IsDefault: w.IsDefault,
 		})
@@ -396,17 +400,19 @@ func (h *Handle) warehouseOptions(ctx context.Context, projectID string) (out []
 func (h *Handle) variantOptions(ctx context.Context, projectID string) (out []purchasedto.VariantOptionViewResp) {
 	out = []purchasedto.VariantOptionViewResp{}
 
-	if projectID == "" || h.catalog == nil {
+	if projectID == "" || h.products == nil {
 		return out
 	}
-	options, err := h.catalog.ListAllVariantOptions(ctx, projectID)
+	options, err := h.products.ListAllVariantOptions(ctx, projectID)
 	if err != nil {
 		return out
 	}
 
-	bare, berr := h.catalog.BareSKUsByVariant(ctx, projectID)
-	if berr != nil {
-		bare = map[string]string{}
+	bare := map[string]string{}
+	if h.inventory != nil {
+		if got, berr := h.inventory.BareSKUsByVariant(ctx, projectID); berr == nil {
+			bare = got
+		}
 	}
 
 	for _, o := range options {

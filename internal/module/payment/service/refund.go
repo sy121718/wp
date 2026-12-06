@@ -9,11 +9,37 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	ordercontract "go_wp/internal/module/order/contract"
 	"go_wp/internal/module/payment/dto"
 	"go_wp/internal/module/payment/enums"
 	"go_wp/internal/module/payment/model"
 	"go_wp/internal/module/payment/outbound"
 )
+
+var _ ordercontract.RefundPort = (*Service)(nil)
+
+// RefundOrder 实现订单域的原路退款窄端口。
+func (s *Service) RefundOrder(ctx context.Context, in *ordercontract.RefundRequest) (*ordercontract.RefundResult, error) {
+	if in == nil {
+		return nil, nil
+	}
+	res, err := s.Refund(ctx, &paymentdto.RefundReq{
+		ProjectID:   in.ProjectID,
+		OrderID:     in.OrderID,
+		OrderNo:     in.OrderNo,
+		RefundNo:    in.RefundNo,
+		Currency:    in.Currency,
+		Reason:      in.Reason,
+		AmountMinor: in.AmountMinor,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if res == nil {
+		return nil, nil
+	}
+	return &ordercontract.RefundResult{Status: res.Status, ProviderRefundNo: res.ProviderRefundNo}, nil
+}
 
 // Refund 为同一售后操作保留退款额度，并在数据库事务外调用网关。
 func (s *Service) Refund(ctx context.Context, in *paymentdto.RefundReq) (*paymentdto.RefundResp, error) {

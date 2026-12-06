@@ -1,6 +1,7 @@
 package aihttp
 
 import (
+	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
@@ -29,8 +30,8 @@ type Handle struct {
 	providers   providerLister
 	tokens      *aiservice.AccessTokenService
 	registry    *mcp.Registry
-	config      sysconfigcontract.Service
-	dir         aicontract.PermDirectory
+	config sysconfigcontract.Service
+	dir    admincontract.AuthzContextService
 }
 
 // AIPagePorts 是 AI 后台页面所需的端口；只在装配页面路由时传。
@@ -41,7 +42,7 @@ type AIPagePorts struct {
 	Tokens      *aiservice.AccessTokenService
 	Registry    *mcp.Registry
 	Config      sysconfigcontract.Service
-	PermDir     aicontract.PermDirectory
+	PermDir     admincontract.AuthzContextService
 }
 
 // NewHandle 构造 AI 控制器。

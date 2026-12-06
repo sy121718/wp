@@ -8,8 +8,10 @@ import (
 
 	correctioncontract "go_wp/internal/module/correction/contract"
 	fxcontract "go_wp/internal/module/fx/contract"
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
+	mediacontract "go_wp/internal/module/media/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchaseenums "go_wp/internal/module/purchase/enums"
@@ -20,12 +22,12 @@ type Service struct {
 	m       *purchasemodel.Model
 	project projectcontract.ProjectResolver
 
-	stock purchasecontract.StockPort
+	inventory inventorycontract.InventoryService
 
 	changes masterdatacontract.MasterDataService
 
-	// attachments 校验收货凭证的存在性；由启动层注入（媒体库归属媒体模块）。
-	attachments purchasecontract.AttachmentResolver
+	// media 校验收货凭证的存在性；由启动层注入（媒体库归属媒体模块）。
+	media mediacontract.MediaService
 
 	// fx 是汇率只读契约（基础层）：账单/付款冻结汇率时经它取价。
 	fx fxcontract.Service
@@ -37,16 +39,15 @@ type Service struct {
 // SetCorrections 注入更正框架（组合根在更正模块构造后调用）。
 func (s *Service) SetCorrections(c correctioncontract.Service) { s.corrections = c }
 
-// NewService 交出采购服务：库表、工程、库存批次端口、成本价写回与主数据变更
-// 四类依赖都在这里给齐，模块内不再有运行期 setter。
+// NewService 交出采购服务：库表、工程、库存服务、主数据变更都在这里给齐。
 func NewService(db *gorm.DB, project projectcontract.ProjectResolver,
-	stock purchasecontract.StockPort,
+	inventory inventorycontract.InventoryService,
 	changes masterdatacontract.MasterDataService) *Service {
 	return &Service{
-		m:       purchasemodel.NewModel(db),
-		project: project,
-		stock:   stock,
-		changes: changes,
+		m:         purchasemodel.NewModel(db),
+		project:   project,
+		inventory: inventory,
+		changes:   changes,
 	}
 }
 
@@ -59,10 +60,10 @@ func (s *Service) SetFX(f fxcontract.Service) {
 	}
 }
 
-// SetAttachmentResolver 接上媒体库凭证解析端口；缺省时收货按「凭证未校验」处理。
-func (s *Service) SetAttachmentResolver(r purchasecontract.AttachmentResolver) {
+// SetMedia 接上媒体库服务端口；缺省时收货按「凭证未校验」处理。
+func (s *Service) SetMedia(m mediacontract.MediaService) {
 	if s != nil {
-		s.attachments = r
+		s.media = m
 	}
 }
 

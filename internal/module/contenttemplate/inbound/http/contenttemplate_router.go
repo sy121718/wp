@@ -15,6 +15,7 @@ import (
 	"go_wp/pkg/builder/core"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/publish"
 )
 
 // setupContentTemplateRoutes 挂内容模板 API：服务由应用启动层构造后传入。
@@ -89,7 +90,7 @@ type ContentTemplateDeps struct {
 	Projects projectcontract.ProjectReader
 
 	Entities        core.EntitySourceRegistry
-	Invalidator     contenttemplateservice.DependencyInvalidator
+	Invalidator     *publish.Fanout
 	ImpactProviders []contenttemplatecontract.ImpactProvider
 	Products        productcontract.ProductService
 	Contents        contentcontract.ContentService

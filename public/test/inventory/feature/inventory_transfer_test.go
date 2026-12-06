@@ -5,30 +5,25 @@ import (
 	"errors"
 	"testing"
 
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventoryservice "go_wp/internal/module/inventory/service"
+	mediacontract "go_wp/internal/module/media/contract"
+	mediadto "go_wp/internal/module/media/dto"
 )
 
-type stubAttachments struct{ known map[int64]bool }
-
-func (s *stubAttachments) ResolveAttachment(_ context.Context, _ string, id int64) (*inventorycontract.AttachmentBrief, error) {
-	if s.known[id] {
-		return &inventorycontract.AttachmentBrief{ID: id, FileName: "voucher.pdf"}, nil
-	}
-	return nil, inventoryenums.Err(inventoryenums.ErrAttachmentNotFound)
+type stubAttachments struct {
+	mediacontract.MediaService
+	known map[int64]bool
 }
 
-func (s *stubAttachments) ResolveAttachments(ctx context.Context, projectID string, ids []int64) (
-	[]*inventorycontract.AttachmentBrief, error) {
-	out := make([]*inventorycontract.AttachmentBrief, 0, len(ids))
+func (s *stubAttachments) ListByIDs(_ context.Context, ids []uint64) ([]*mediadto.AttachmentResp, error) {
+	out := make([]*mediadto.AttachmentResp, 0, len(ids))
 	for _, id := range ids {
-		one, err := s.ResolveAttachment(ctx, projectID, id)
-		if err != nil {
-			return nil, err
+		if !s.known[int64(id)] {
+			return nil, inventoryenums.Err(inventoryenums.ErrAttachmentNotFound)
 		}
-		out = append(out, one)
+		out = append(out, &mediadto.AttachmentResp{ID: id, FileName: "voucher.pdf"})
 	}
 	return out, nil
 }

@@ -17,7 +17,7 @@ type RefundRequest struct {
 // RefundResult 是支付适配器确认的原路退款结果。
 type RefundResult struct{ Status, ProviderRefundNo string }
 
-// RefundPort 由支付模块的适配器实现；订单只持有这份窄端口。
+// RefundPort 由支付服务实现；订单只持有这份窄端口。
 type RefundPort interface {
-	Refund(context.Context, *RefundRequest) (*RefundResult, error)
+	RefundOrder(context.Context, *RefundRequest) (*RefundResult, error)
 }

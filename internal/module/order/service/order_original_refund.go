@@ -67,7 +67,7 @@ func (s *Service) requestOriginalRefund(ctx context.Context, project string, ord
 	if err != nil || row.Status == ordermodel.OrderStatusRefunded {
 		return nil, err
 	}
-	result, err := s.refunds.Refund(ctx, &ordercontract.RefundRequest{ProjectID: project, OrderID: row.ID, OrderNo: row.OrderNo, Currency: row.Currency, AmountMinor: amount, RefundNo: refundNo, Reason: reason})
+	result, err := s.refunds.RefundOrder(ctx, &ordercontract.RefundRequest{ProjectID: project, OrderID: row.ID, OrderNo: row.OrderNo, Currency: row.Currency, AmountMinor: amount, RefundNo: refundNo, Reason: reason})
 	if err != nil {
 		if status, ok := facing.StatusOf(err); ok && (status == 404 || status == 422) {
 			return nil, s.clearOriginalRefund(ctx, project, row.ID, refundNo, err)

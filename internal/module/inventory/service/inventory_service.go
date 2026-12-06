@@ -9,6 +9,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
+	mediacontract "go_wp/internal/module/media/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/pagination"
@@ -29,10 +30,8 @@ type Service struct {
 
 	refs productcontract.VariantWarehouseStockPort
 
-	attachments inventorycontract.AttachmentResolver
-
-	// sheetReader 读取媒体库里已入库的表格附件（Excel 导入用）。
-	sheetReader inventorycontract.SheetReader
+	// media 校验凭证存在性与读取表格导入附件（Excel 导入、调拨凭证复用同一个媒体契约）。
+	media mediacontract.MediaService
 
 	// inTransit 是采购在途只读端口（阶段 B 默认空；阶段 C 由组合根登记真实实现）。
 	inTransit inventorycontract.InTransitReader
@@ -43,12 +42,12 @@ type Service struct {
 
 // NewService 交出库存服务：数据库与跨模块契约在构造时给齐，model 由本构造函数组合。
 func NewService(db *gorm.DB, project projectcontract.ProjectResolver, cipherSecret string,
-	attachments inventorycontract.AttachmentResolver) *Service {
+	media mediacontract.MediaService) *Service {
 	return &Service{
 		m:            inventorymodel.NewModel(db),
 		project:      project,
 		cipherSecret: cipherSecret,
-		attachments:  attachments,
+		media:        media,
 		inTransit:    inventorycontract.NoopInTransit(),
 	}
 }
@@ -56,9 +55,6 @@ func NewService(db *gorm.DB, project projectcontract.ProjectResolver, cipherSecr
 // InventoryLinkDeps 是库存模块的晚接依赖。
 type InventoryLinkDeps struct {
 	VariantWarehouseStocks productcontract.VariantWarehouseStockPort
-
-	// SheetReader 读媒体库表格附件；缺省时 Excel 导入按「文件不可读」处理。
-	SheetReader inventorycontract.SheetReader
 
 	// InTransit 采购在途只读端口；ShippedListener 订单域发包回执端口。
 	InTransit       inventorycontract.InTransitReader
@@ -70,9 +66,6 @@ func (s *Service) Link(d InventoryLinkDeps) {
 	// nil 不覆盖：晚接是逐端口补齐，漏传某个端口不能把已接好的依赖清空。
 	if d.VariantWarehouseStocks != nil {
 		s.refs = d.VariantWarehouseStocks
-	}
-	if d.SheetReader != nil {
-		s.sheetReader = d.SheetReader
 	}
 	if d.InTransit != nil {
 		s.inTransit = d.InTransit

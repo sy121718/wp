@@ -1,4 +1,4 @@
-package i18nvalues
+package sysconfigservice
 
 import (
 	"strings"
@@ -76,7 +76,7 @@ func TestRuntimeValuesOfDropsOnlyBadURLCodes(t *testing.T) {
 }
 
 func TestRuntimeValuesOfNilLoaderReader(t *testing.T) {
-	if _, err := New(nil).Load(t.Context()); err == nil {
+	if _, err := loadI18nRuntimeValuesFromReader(t.Context(), nil); err == nil {
 		t.Fatal("reader 为 nil 时应返回明确错误，而不是静默给出一组常量")
 	}
 }

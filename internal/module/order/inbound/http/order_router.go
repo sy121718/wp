@@ -180,16 +180,11 @@ type OrderDeps struct {
 
 	Product productcontract.VariantSnapshotPort
 	// ProductFacts 是商品概览的可售聚合与未配置体检（同一 products 服务实现）。
-	ProductFacts    productcontract.ProductOverviewFactsPort
-	Stock           ordercontract.StockOperator
-	StockRows       ordercontract.StockRowLocator
-	Guest           usercontract.GuestAccountProvisioner
-	Webhooks        webhookcontract.Dispatcher
-	Warehouses      ordercontract.WarehouseResolver
-	WarehouseSource ordercontract.ReturnWarehouseSource
-	StockProbe      ordercontract.ShipStockProbe
-	Currencies      ordercontract.CurrencyLister
-	Membership      membershipcontract.Reader
+	ProductFacts productcontract.ProductOverviewFactsPort
+	Inventory    inventorycontract.InventoryService
+	Guest        usercontract.GuestAccountProvisioner
+	Webhooks     webhookcontract.Dispatcher
+	Membership   membershipcontract.Reader
 
 	// LinkMembership 是 membership ↔ order 真环的回边，必填。
 	LinkMembership membershipcontract.PurchaseSourceLink
@@ -203,8 +198,6 @@ type OrderDeps struct {
 	// FX 是汇率只读契约（基础层）；order 不再自持汇率表。
 	FX fxcontract.Service
 
-	// Outbound 是仓库出库单 / 退货入库单的写读端口（阶段 E 由组合根注入）。
-	Outbound inventorycontract.OutboundOperator
 	// Corrections 是冻结单据版本化更正框架（完结订单只走白名单更正）。
 	Corrections correctioncontract.Service
 }
@@ -223,22 +216,18 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 		panic("order.NewOrderModule 缺少 LinkMembership：membership ↔ order 是构造环，必须显式回接")
 	}
 	svc := orderservice.NewService(orderservice.ServiceDeps{
-		DB:              d.Platform.DB,
-		Product:         d.Product,
-		ProductFacts:    d.ProductFacts,
-		Stock:           d.Stock,
-		StockRows:       d.StockRows,
-		Guest:           d.Guest,
-		Webhooks:        d.Webhooks,
-		Projects:        d.Projects,
-		Warehouses:      d.Warehouses,
-		WarehouseSource: d.WarehouseSource,
-		StockProbe:      d.StockProbe,
-		Currencies:      d.Currencies,
-		Membership:      d.Membership,
-		FX:              d.FX,
+		DB:           d.Platform.DB,
+		Product:      d.Product,
+		ProductFacts: d.ProductFacts,
+		Inventory:    d.Inventory,
+		Guest:        d.Guest,
+		Webhooks:     d.Webhooks,
+		Projects:     d.Projects,
+		Dict:         d.Dict,
+		Membership:   d.Membership,
+		FX:           d.FX,
 	})
-	svc.Link(orderservice.OrderLinkDeps{Outbound: d.Outbound, Corrections: d.Corrections})
+	svc.Link(orderservice.OrderLinkDeps{Corrections: d.Corrections})
 	d.LinkMembership(svc)
 	return &OrderModule{Service: svc, Deps: d, tasks: ordertasks.Tasks(svc)}
 }
@@ -251,7 +240,7 @@ func (m *OrderModule) Setup() {
 	p := m.Deps.Platform
 	setupOrderRoutes(p.API, m.Service)
 	setupOrderPages(p.AdminPages, m.Service, m.Deps.Projects, m.Deps.Products,
-		m.Deps.WarehouseSource, m.Deps.Dict, m.Deps.Assignables, assignment.NewStore(p.DB), m.Deps.StockAlerts)
+		m.Deps.Inventory, m.Deps.Dict, m.Deps.Assignables, assignment.NewStore(p.DB), m.Deps.StockAlerts)
 	setupOrderPublicRoutes(p.Router, m.Service, m.Deps.PublicMiddleware...)
 	RegisterOrderCorrections(m.Deps.Corrections, m.Service)
 	if p.Tools != nil {
@@ -262,7 +251,7 @@ func (m *OrderModule) Setup() {
 // setupOrderPages 挂订单后台页面组；它只由 Setup 调用。
 func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	projects OrderProjectPort, product productcontract.ProductService,
-	warehouses ordercontract.ReturnWarehouseSource, dict sysconfigcontract.DictReader,
+	inventory inventorycontract.InventoryService, dict sysconfigcontract.DictReader,
 	assignables assignment.Directory, store *assignment.Store,
 	stockAlerts func(ctx context.Context, projectID string) (int, error)) {
 	if pages == nil {
@@ -316,7 +305,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 		builtin.CasbinMiddlewareForPath("/api/order/create"),
 		orderCreate.OrderCreateSubmit).Name("admin.order.create")
 
-	returnPages := NewHandle(svc, OrderPagePorts{Projects: projects, Warehouses: warehouses, Dict: dict})
+	returnPages := NewHandle(svc, OrderPagePorts{Projects: projects, Inventory: inventory, Dict: dict})
 	pages.Page().GET("/returns/detail",
 		mw.PageAuthz("/admin/returns"),
 		returnPages.ReturnDetailPage).Name("admin.order.returnDetail")

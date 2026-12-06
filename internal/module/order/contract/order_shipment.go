@@ -21,26 +21,3 @@ type ShipmentService interface {
 
 	UpdateCarrier(ctx context.Context, req *orderdto.CarrierUpdateReq) (res *orderdto.CarrierResp, err error)
 }
-
-type ShipProbeLine struct {
-	OrderItemID uint64
-	VariantID   string
-
-	WarehouseID string
-
-	Quantity int
-}
-
-type ShipAvailability struct {
-	NoWarehouse bool
-
-	Infinite bool
-
-	Unmatched bool
-
-	Available int
-}
-
-type ShipStockProbe interface {
-	ShipAvailabilityByLine(ctx context.Context, projectID string, lines []ShipProbeLine) (out map[uint64]ShipAvailability, err error)
-}

@@ -1,9 +1,6 @@
 package productcontract
 
-import (
-	"context"
-	"time"
-)
+import "time"
 
 type DetailTemplateCandidateView struct {
 	ID           string
@@ -37,11 +34,4 @@ type DetailTemplatePanelFacts struct {
 type DetailTemplateSnapshotFacts struct {
 	ID        string
 	CreatedAt string
-}
-
-type DetailTemplatePort interface {
-	DetailTemplateCandidates(ctx context.Context, projectID, entityType string) ([]DetailTemplateCandidateView, error)
-	DefaultDetailTemplate(ctx context.Context, projectID, entityType string) (string, error)
-	BoundDetailTemplate(ctx context.Context, projectID, entityType, entityID string) (BoundTemplateView, error)
-	DetailTemplatePanel(ctx context.Context, projectID, entityType, entityID string) (DetailTemplatePanelFacts, error)
 }

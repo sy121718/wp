@@ -4,14 +4,14 @@ import (
 	"context"
 	"testing"
 
+	masterdataservice "go_wp/internal/module/masterdata/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	productdto "go_wp/internal/module/product/dto"
-	publishrecordoutbound "go_wp/internal/module/product/outbound/publishrecord"
 	productservice "go_wp/internal/module/product/service"
 )
 
 func (f *detailFixture) withPublishAttemptPort() {
-	f.products.Link(productservice.ProductLinkDeps{PublishAttempt: publishrecordoutbound.NewWithAttempts(f.pres)})
+	f.products.Link(productservice.ProductLinkDeps{Presentations: f.pres})
 }
 
 func TestPublishAttemptsRecordsEveryPublish(t *testing.T) {
@@ -133,7 +133,8 @@ func TestPublishAttemptsNotWired(t *testing.T) {
 		return
 	}
 	productID := f.createProduct(t, "未接线商品", "attempt-nowire", "没接端口", 9, 9)
-	res, err := f.products.ProductPublishAttempts(context.Background(),
+	unwired := productservice.NewService(f.db, f.projects, masterdataservice.NewService(f.db, f.projects), nil)
+	res, err := unwired.ProductPublishAttempts(context.Background(),
 		&productdto.PublishAttemptListReq{ProjectID: f.projectID, ProductID: productID})
 	if err != nil {
 		t.Fatalf("未装配档不该报错（那是部署侧提示）: %v", err)

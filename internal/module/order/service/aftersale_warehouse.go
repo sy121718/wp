@@ -74,13 +74,13 @@ func (s *Service) applyAftersaleWarehouseFactsTx(ctx context.Context, tx *gorm.D
 
 func (s *Service) aftersaleWarehouseFactsTx(ctx context.Context, tx *gorm.DB, rt *ordermodel.ReturnEntity) (in *inventorycontract.ReturnInboundFacts, out *inventorycontract.OutboundOrderFacts, err error) {
 	if rt.ReturnInboundRef != "" {
-		in, err = s.outbound.ReturnInboundFactsTx(ctx, tx, rt.ProjectID, rt.ReturnInboundRef)
+		in, err = s.inventory.ReturnInboundFactsTx(ctx, tx, rt.ProjectID, rt.ReturnInboundRef)
 		if err != nil {
 			return nil, nil, err
 		}
 	}
 	if rt.OutboundSourceRef != "" {
-		out, err = s.outbound.OutboundFactsTx(ctx, tx, rt.ProjectID, rt.OutboundSourceRef)
+		out, err = s.inventory.OutboundFactsTx(ctx, tx, rt.ProjectID, rt.OutboundSourceRef)
 	}
 	return in, out, err
 }
@@ -195,7 +195,7 @@ func (s *Service) ConfirmAftersaleRefund(ctx context.Context, req *orderdto.Afte
 func (s *Service) aftersaleActions(ctx context.Context, row *ordermodel.ReturnEntity) (cancel, refund bool, err error) {
 	refund = row.Status == ordermodel.ReturnStatusReceived && row.ReturnInboundRef != "" && row.ServiceType == afterReturnRefund
 	cancel = row.Status == ordermodel.ReturnStatusApproved && (row.ReturnInboundRef != "" || row.OutboundSourceRef != "")
-	if !cancel || row.ServiceType != afterExchange || s.outbound == nil {
+	if !cancel || row.ServiceType != afterExchange || s.inventory == nil {
 		return cancel, refund, nil
 	}
 	err = s.orders.Transaction(ctx, func(tx *gorm.DB) error {
@@ -216,7 +216,7 @@ func (s *Service) CancelAftersale(ctx context.Context, req *orderdto.AftersaleAc
 		return orderenums.Err(orderenums.ErrReturnNotCancellable)
 	}
 	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
-		if err := s.outbound.CancelAftersaleDraftsTx(ctx, tx, row.ProjectID, row.OutboundSourceRef, row.ReturnInboundRef); err != nil {
+		if err := s.inventory.CancelAftersaleDraftsTx(ctx, tx, row.ProjectID, row.OutboundSourceRef, row.ReturnInboundRef); err != nil {
 			return err
 		}
 		_, rt, err := s.lockAftersaleTx(ctx, tx, row)
@@ -233,7 +233,7 @@ func (s *Service) CancelAftersale(ctx context.Context, req *orderdto.AftersaleAc
 }
 
 func (s *Service) readAftersaleAction(ctx context.Context, req *orderdto.AftersaleActionForm) (*ordermodel.ReturnEntity, error) {
-	if req == nil || req.ReturnID == 0 || req.ProjectID == "" || s.outbound == nil {
+	if req == nil || req.ReturnID == 0 || req.ProjectID == "" || s.inventory == nil {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	row, err := s.returns.GetByID(ctx, req.ProjectID, req.ReturnID)

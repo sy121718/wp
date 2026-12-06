@@ -94,10 +94,10 @@ func (h *Handle) scopeOptions(ctx context.Context) []aidto.ScopeOption {
 		for _, o := range out {
 			codes = append(codes, o.Code)
 		}
-		if entries, err := h.dir.List(ctx, codes); err == nil {
+		if entries, err := h.dir.ListByCodes(ctx, codes); err == nil {
 			names := make(map[string]string, len(entries))
 			for _, e := range entries {
-				names[e.Code] = e.Name
+				names[e.PermissionCode] = e.PermissionName
 			}
 			for i := range out {
 				if name := names[out[i].Code]; name != "" {

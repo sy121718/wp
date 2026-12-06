@@ -9,10 +9,9 @@ import (
 	"gorm.io/gorm"
 
 	fxservice "go_wp/internal/module/fx/service"
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
-	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
 	inventoryservice "go_wp/internal/module/inventory/service"
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
@@ -75,7 +74,7 @@ func injectOrderFeatureWords(t *testing.T, db *gorm.DB) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 }
 
-func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *orderFixture {
+func newOrderFixtureWithStock(t *testing.T, stock inventorycontract.InventoryService) *orderFixture {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	if err := schema.Apply(db); err != nil {
@@ -108,7 +107,7 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 		mail, "测试站",
 	)
 	if stock == nil {
-		stock = orderstock.New(inv)
+		stock = inv
 	}
 	orderModel := ordermodel.NewOrderModel(db)
 	itemModel := ordermodel.NewOrderItemModel(db)
@@ -117,19 +116,14 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 	returnModel := ordermodel.NewReturnModel(db)
 	fxSvc := fxservice.NewService(fxservice.Deps{DB: db, Projects: projects})
 	orders := orderservice.NewService(orderservice.ServiceDeps{
-		DB:              db,
-		Product:         products,
-		ProductFacts:    products,
-		Stock:           stock,
-		StockRows:       orderstock.New(inv),
-		Guest:           users,
-		Projects:        projects,
-		Warehouses:      orderstock.NewWarehouseResolver(inv),
-		WarehouseSource: orderstock.NewWarehouseSource(inv),
-		StockProbe:      orderstock.NewShipProbe(inv, products),
-		FX:              fxSvc,
+		DB:           db,
+		Product:      products,
+		ProductFacts: products,
+		Inventory:    stock,
+		Guest:        users,
+		Projects:     projects,
+		FX:           fxSvc,
 	})
-	orders.Link(orderservice.OrderLinkDeps{Outbound: orderstock.New(inv)})
 	// 仓库发包回执：库存通知订单推进履约（组合根同一接线）。
 	inv.Link(inventoryservice.InventoryLinkDeps{ShippedListener: orders})
 
@@ -141,21 +135,16 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 	}
 }
 
-func (f *orderFixture) serviceWithStock(stock ordercontract.StockOperator) *orderservice.Service {
+func (f *orderFixture) serviceWithStock(stock inventorycontract.InventoryService) *orderservice.Service {
 	svc := orderservice.NewService(orderservice.ServiceDeps{
-		DB:              f.db,
-		Product:         f.products,
-		ProductFacts:    f.products,
-		Stock:           stock,
-		StockRows:       orderstock.New(f.inventory),
-		Guest:           f.users,
-		Projects:        f.projects,
-		Warehouses:      orderstock.NewWarehouseResolver(f.inventory),
-		WarehouseSource: orderstock.NewWarehouseSource(f.inventory),
-		StockProbe:      orderstock.NewShipProbe(f.inventory, f.products),
-		FX:              fxservice.NewService(fxservice.Deps{DB: f.db, Projects: f.projects}),
+		DB:           f.db,
+		Product:      f.products,
+		ProductFacts: f.products,
+		Inventory:    stock,
+		Guest:        f.users,
+		Projects:     f.projects,
+		FX:           fxservice.NewService(fxservice.Deps{DB: f.db, Projects: f.projects}),
 	})
-	svc.Link(orderservice.OrderLinkDeps{Outbound: orderstock.New(f.inventory)})
 	f.inventory.Link(inventoryservice.InventoryLinkDeps{ShippedListener: svc})
 
 	return svc

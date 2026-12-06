@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	ordercontract "go_wp/internal/module/order/contract"
+	inventorydto "go_wp/internal/module/inventory/dto"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
@@ -835,7 +835,7 @@ func (s *Service) ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceive
 // createReturnInboundForReturn 按退货单明细向仓库建退货入库单（良品/报废由仓库验货时定）。
 // 失败不阻断退货退款主流程（退款已完成，仓库单可另行人工补建），只记日志。
 func (s *Service) createReturnInboundForReturn(ctx context.Context, projectID string, returnID uint64) {
-	if s.outbound == nil {
+	if s.inventory == nil {
 		return
 	}
 	rt, gerr := s.returns.GetByID(ctx, projectID, returnID)
@@ -873,7 +873,7 @@ func (s *Service) createReturnInboundForReturn(ctx context.Context, projectID st
 	if len(lines) == 0 {
 		return
 	}
-	if _, berr := s.outbound.CreateReturnInbound(ctx, &inventorycontract.ReturnInboundDraft{
+	if _, berr := s.inventory.CreateReturnInbound(ctx, &inventorycontract.ReturnInboundDraft{
 		ProjectID: projectID, SourceRef: returnInboundSourceRef(order),
 		Remark: "退货 " + rt.ReturnNo, Lines: lines,
 	}); berr != nil {
@@ -965,8 +965,11 @@ func (s *Service) admitReceive(ctx context.Context, projectID string, returnID u
 
 func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermodel.ReturnEntity,
 	items []*ordermodel.ReturnItemEntity, warehouseID string) error {
+	if s.inventory == nil {
+		return nil
+	}
 	wh := strings.TrimSpace(warehouseID)
-	lines := make([]ordercontract.StockLine, 0, len(items))
+	lines := make([]inventorydto.StockChangeLineReq, 0, len(items))
 	// 退货入库：把退回来的件数按订单行冻结的 SKU 构成摊回库存（仓库侧按扣减优先级定位）。
 	orderItems, oerr := s.items.ListByOrderIDTx(ctx, tx, rt.OrderID)
 	if oerr != nil {
@@ -982,7 +985,7 @@ func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermod
 			continue
 		}
 		for _, l := range ordermodel.DecodeSKULines(oit.SKULines) {
-			lines = append(lines, ordercontract.StockLine{
+			lines = append(lines, inventorydto.StockChangeLineReq{
 				ProductID: it.ProductID, VariantID: it.VariantID, SKUCode: l.SKUCode,
 				Quantity: l.Qty * it.Quantity,
 			})
@@ -1002,7 +1005,7 @@ func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermod
 		if len(reservedLines) == 0 {
 			return nil
 		}
-		if rerr := s.stock.ReleaseStockTx(ctx, tx, &ordercontract.StockReservation{
+		if rerr := s.inventory.ReleaseStockTx(ctx, tx, &inventorydto.ReserveStockReq{
 			ProjectID:  rt.ProjectID,
 			SourceType: "order_return",
 			SourceRef:  rt.ReturnNo,
@@ -1017,8 +1020,9 @@ func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermod
 		}
 		return nil
 	}
-	if err := s.stock.ChangeStockTx(ctx, tx, &ordercontract.StockAdjustment{
+	if err := s.inventory.RestockStockTx(ctx, tx, &inventorydto.ChangeStockReq{
 		ProjectID:  rt.ProjectID,
+		Direction:  "in",
 		ReasonCode: "return_in",
 		SourceType: "order_return",
 		SourceRef:  rt.ReturnNo,
@@ -1028,18 +1032,24 @@ func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermod
 		return orderenums.Err(orderenums.ErrStockUnavailable)
 	}
 
-	_ = s.stock.ReleaseStockTx(ctx, tx, &ordercontract.StockReservation{
+	releaseLines := make([]inventorydto.ReserveStockLine, 0, len(lines))
+	for _, l := range lines {
+		releaseLines = append(releaseLines, inventorydto.ReserveStockLine{
+			ProductID: l.ProductID, VariantID: l.VariantID, SKUCode: l.SKUCode, Quantity: l.Quantity,
+		})
+	}
+	_ = s.inventory.ReleaseStockTx(ctx, tx, &inventorydto.ReserveStockReq{
 		ProjectID:  rt.ProjectID,
 		SourceType: "order_return",
 		SourceRef:  rt.ReturnNo,
 		Remark:     "退货入库释放预占，订单 " + rt.OrderNo,
-		Lines:      lines,
+		Lines:      releaseLines,
 	})
 	return nil
 }
 
 func (s *Service) returnReservationLinesTx(ctx context.Context, tx *gorm.DB, orderID uint64,
-	returnItems []*ordermodel.ReturnItemEntity) []ordercontract.StockLine {
+	returnItems []*ordermodel.ReturnItemEntity) []inventorydto.ReserveStockLine {
 	items, err := s.items.ListByOrderIDTx(ctx, tx, orderID)
 	if err != nil {
 		return nil
@@ -1048,14 +1058,14 @@ func (s *Service) returnReservationLinesTx(ctx context.Context, tx *gorm.DB, ord
 	for _, it := range items {
 		byID[it.ID] = it
 	}
-	out := make([]ordercontract.StockLine, 0, len(returnItems))
+	out := make([]inventorydto.ReserveStockLine, 0, len(returnItems))
 	for _, rit := range returnItems {
 		it := byID[rit.OrderItemID]
 		if it == nil {
 			continue
 		}
 		for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
-			out = append(out, ordercontract.StockLine{
+			out = append(out, inventorydto.ReserveStockLine{
 				ProductID: rit.ProductID, VariantID: rit.VariantID, SKUCode: l.SKUCode,
 				Quantity: l.Qty * rit.Quantity,
 			})

@@ -49,6 +49,10 @@ func (s *stubShippingProduct) VariantSnapshots(_ context.Context, _ []string, _ 
 	return s.snaps, s.err
 }
 
+func (s *stubShippingProduct) VariantSKUCodes(context.Context, string, []string) (map[string]string, error) {
+	return nil, nil
+}
+
 func shippingPolicyOf(base, threshold int64) projectcontract.ShippingPolicy {
 	return projectcontract.ShippingPolicy{BaseFeeCents: base, FreeThresholdCents: threshold}
 }

@@ -3,7 +3,6 @@ package routers
 import (
 	"context"
 	mailservice "go_wp/internal/module/mail/service"
-	"go_wp/internal/module/product/outbound/mailcard"
 
 	carthttp "go_wp/internal/module/cart/inbound/http"
 	correctionhttp "go_wp/internal/module/correction/inbound/http"
@@ -11,19 +10,13 @@ import (
 	fxhttp "go_wp/internal/module/fx/inbound/http"
 	"go_wp/internal/module/fx/outbound/ecb"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
-	"go_wp/internal/module/inventory/outbound/mediaatt"
-	"go_wp/internal/module/inventory/outbound/orderstock"
-	"go_wp/internal/module/inventory/outbound/purchasestock"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	membershiphttp "go_wp/internal/module/membership/inbound/http"
 	orderhttp "go_wp/internal/module/order/inbound/http"
-	"go_wp/internal/module/order/outbound/currencydict"
 	overviewhttp "go_wp/internal/module/overview/inbound/http"
 	paymenthttp "go_wp/internal/module/payment/inbound/http"
-	"go_wp/internal/module/payment/outbound/orderrefund"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
-	purchasemediaatt "go_wp/internal/module/purchase/outbound/mediaatt"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/web"
 )
@@ -38,7 +31,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	products := w.products.Service
 
 	w.inventories = inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{
-		Platform: w.platform, CipherSecret: w.secret, Attachments: mediaatt.New(w.media.Service),
+		Platform: w.platform, CipherSecret: w.secret, Media: w.media.Service,
 		Projects: w.projects.Service,
 	})
 	inventories := w.inventories.Service
@@ -49,7 +42,6 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 
 	settings := w.sysconfig.Service
 	users := w.users.Service
-	stock := orderstock.New(inventories)
 
 	// 汇率基础层：先构造，供 order 与后续模块只读调用。
 	// 更正框架：基础横切能力，业务模块随后自行注册可冻结单据规格。
@@ -61,30 +53,24 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Providers: []fxcontract.RateProvider{ecb.New()},
 		Projects:  w.projects.Service,
 	})
-	// 邮件商品卡片块：经 mail 的 contract 端口读 product 事实与 fx 主币种，组合根接线。
+	// 邮件商品卡片块：经 mail 的 contract 端口直接接 product 服务与 fx 主币种，组合根接线。
 	if w.mail != nil && w.mail.Service != nil {
-		w.mail.Service.Link(mailservice.MailLinkDeps{ProductCard: mailcard.New(products, w.fx.Service)})
+		w.mail.Service.Link(mailservice.MailLinkDeps{ProductCard: products})
 	}
 	w.orders = orderhttp.NewOrderModule(orderhttp.OrderDeps{
-		Platform:        w.platform,
-		Product:         products,
-		ProductFacts:    products,
-		Stock:           stock,
-		StockRows:       stock,
-		Guest:           users,
-		Webhooks:        w.webhooks.Service,
-		Warehouses:      orderstock.NewWarehouseResolver(inventories),
-		WarehouseSource: orderstock.NewWarehouseSource(inventories),
-		StockProbe:      orderstock.NewShipProbe(inventories, products),
-		Currencies:      currencydict.New(settings),
-		FX:              w.fx.Service,
-		Outbound:        orderstock.New(inventories),
-		Corrections:     w.corrections.Service,
-		Membership:      members,
-		LinkMembership:  w.membership.LinkPurchaseSource(),
-		Products:        products,
-		Dict:            settings,
-		Assignables:     w.assignables,
+		Platform:       w.platform,
+		Product:        products,
+		ProductFacts:   products,
+		Inventory:      inventories,
+		Guest:          users,
+		Webhooks:       w.webhooks.Service,
+		FX:             w.fx.Service,
+		Corrections:    w.corrections.Service,
+		Membership:     members,
+		LinkMembership: w.membership.LinkPurchaseSource(),
+		Products:       products,
+		Dict:           settings,
+		Assignables:    w.assignables,
 		StockAlerts: func(ctx context.Context, projectID string) (int, error) {
 			res, err := inventories.StockAlert(ctx, projectID)
 			if err != nil {
@@ -99,14 +85,13 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Projects: w.projects.Service,
 	})
 
-	w.purchaseStock = purchasestock.New(inventories, inventories, inventories)
 	w.purchases = purchasehttp.NewPurchaseModule(purchasehttp.PurchaseDeps{
 		Platform:    w.platform,
-		Stock:       w.purchaseStock,
+		Inventory:   inventories,
 		MasterData:  w.masterdata.Service,
-		Catalog:     purchasestock.NewCatalog(products, inventories),
+		Products:    products,
 		Assignables: w.assignables,
-		Attachments: purchasemediaatt.New(w.media.Service),
+		Media:       w.media.Service,
 		Projects:    w.projects.Service,
 	})
 	// 采购在途流入库存预警：采购实现 inventory 的只读端口，禁止反向 import。
@@ -130,8 +115,8 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Platform: w.platform, CipherSecret: w.secret, Orders: w.orders.Service,
 		Projects: w.projects.Service,
 	})
-	// 订单只持自域退款窄端口，支付适配器在此一次接通两个模块的退款契约。
-	w.orders.LinkRefund(orderrefund.New(w.payments.Service))
+	// 订单只持自域退款窄端口，由支付服务直接实现并在组合根接通。
+	w.orders.LinkRefund(w.payments.Service)
 
 	w.carts = carthttp.NewCartModule(carthttp.CartDeps{
 		Platform:       w.platform,

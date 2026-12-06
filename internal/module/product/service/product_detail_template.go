@@ -3,14 +3,17 @@ package productservice
 import (
 	"context"
 	"errors"
+	"net/http"
+	"strings"
+
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
-	"strings"
 )
 
 type DetailTemplateInstancePort interface {
@@ -255,21 +258,45 @@ func RollbackDetailTemplateDocument(ctx context.Context, port presentationcontra
 }
 
 func (s *Service) QueryDetailTemplates(ctx context.Context, projectID string) ([]productcontract.DetailTemplateCandidateView, error) {
-	if s.pageDetailTemplates == nil {
-		return []productcontract.DetailTemplateCandidateView{}, nil
+	out := []productcontract.DetailTemplateCandidateView{}
+	if s.settingsTemplates == nil {
+		return out, nil
 	}
-	rows, err := s.pageDetailTemplates.DetailTemplateCandidates(ctx, projectID, productcontract.EntityTypeProduct)
-	if rows == nil {
-		rows = []productcontract.DetailTemplateCandidateView{}
+	rows, err := s.settingsTemplates.List(ctx, &contenttemplatecontract.ListReq{
+		EntityType: productcontract.EntityTypeProduct, ProjectID: projectID,
+	})
+	if err != nil {
+		return nil, err
 	}
-	return rows, err
+	for _, row := range rows {
+		if row == nil {
+			continue
+		}
+		out = append(out, productcontract.DetailTemplateCandidateView{
+			ID:           row.ID,
+			Name:         row.Name,
+			DraftVersion: row.DraftVersion,
+			UpdatedAt:    row.UpdatedAt.TimeOrZero(),
+		})
+	}
+	return out, nil
 }
 
 func (s *Service) QueryDefaultDetailTemplate(ctx context.Context, projectID string) (string, error) {
-	if s.pageDetailTemplates == nil {
+	if s.settingsTemplates == nil {
 		return "", nil
 	}
-	return s.pageDetailTemplates.DefaultDetailTemplate(ctx, projectID, productcontract.EntityTypeProduct)
+	tpl, err := s.settingsTemplates.ResolveTemplateScoped(ctx, projectID, productcontract.EntityTypeProduct)
+	if status, ok := facing.StatusOf(err); ok && status == http.StatusNotFound {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if tpl == nil {
+		return "", nil
+	}
+	return tpl.TemplateID, nil
 }
 
 // QueryDetailTemplatePicker 一次给出模板候选与类型默认模板。
@@ -287,10 +314,26 @@ func (s *Service) QueryDetailTemplatePicker(ctx context.Context, projectID strin
 }
 
 func (s *Service) QueryBoundDetailTemplate(ctx context.Context, projectID, productID string) (productcontract.BoundTemplateView, error) {
-	if s.pageDetailTemplates == nil {
+	if s.presentations == nil || productID == "" {
 		return productcontract.BoundTemplateView{}, nil
 	}
-	return s.pageDetailTemplates.BoundDetailTemplate(ctx, projectID, productcontract.EntityTypeProduct, productID)
+	inst, err := s.presentations.GetByEntity(ctx, &presentationcontract.GetByEntityReq{
+		EntityType: productcontract.EntityTypeProduct, EntityID: productID, ProjectID: projectID,
+	})
+	if status, ok := facing.StatusOf(err); ok && status == http.StatusNotFound {
+		return productcontract.BoundTemplateView{}, nil
+	}
+	if err != nil {
+		return productcontract.BoundTemplateView{}, err
+	}
+	if inst == nil {
+		return productcontract.BoundTemplateView{}, nil
+	}
+	return productcontract.BoundTemplateView{
+		Exists: true, InstanceID: inst.ID, TemplateID: inst.TemplateID,
+		Status: inst.Status, URLPath: inst.URLPath, RenderMode: inst.RenderMode,
+		SourceTemplateVersionID: inst.SourceTemplateVersionID,
+	}, nil
 }
 
 func (s *Service) ProductDetailPath(ctx context.Context, projectID string, product *productdto.ProductResp) string {

@@ -11,12 +11,12 @@ import (
 	"testing"
 
 	"go_wp/internal/middleware/adminctx"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	productcontract "go_wp/internal/module/product/contract"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
-	dtoutbound "go_wp/internal/module/product/outbound/detailtemplate"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
@@ -49,8 +49,14 @@ func newTemplateScopePageEngine(t *testing.T) (*web.Router, *projectScopeFixture
 	})
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, Reader: base.products, Templates: base.templates, Instances: base.pres})
 
-	port := &detailTemplateRecordingPort{inner: dtoutbound.New(base.templates, base.pres)}
-	base.products.Link(productservice.ProductLinkDeps{DetailTemplate: port})
+	port := &detailTemplateRecordingPort{
+		templates: base.templates,
+		pres:      base.pres,
+	}
+	base.products.Link(productservice.ProductLinkDeps{
+		Templates:     &recordingTemplatesStub{ContentTemplateService: base.templates, rec: port},
+		Presentations: &recordingPresStub{PresentationService: base.pres, rec: port},
+	})
 
 	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, DetailDeps: productservice.DetailTemplateDeps{
 		Templates: base.templates, Instances: base.pres, Products: base.products, Projects: base.projects,
@@ -61,28 +67,34 @@ func newTemplateScopePageEngine(t *testing.T) (*web.Router, *projectScopeFixture
 }
 
 type detailTemplateRecordingPort struct {
-	inner productcontract.DetailTemplatePort
-	calls []string
+	templates contenttemplatecontract.ContentTemplateService
+	pres      presentationcontract.PresentationService
+	calls     []string
 }
 
-func (p *detailTemplateRecordingPort) DetailTemplateCandidates(ctx context.Context, projectID, entityType string) ([]productcontract.DetailTemplateCandidateView, error) {
-	p.calls = append(p.calls, "Candidates:"+projectID)
-	return p.inner.DetailTemplateCandidates(ctx, projectID, entityType)
+type recordingTemplatesStub struct {
+	contenttemplatecontract.ContentTemplateService
+	rec *detailTemplateRecordingPort
 }
 
-func (p *detailTemplateRecordingPort) DefaultDetailTemplate(ctx context.Context, projectID, entityType string) (string, error) {
-	p.calls = append(p.calls, "Default:"+projectID)
-	return p.inner.DefaultDetailTemplate(ctx, projectID, entityType)
+func (s *recordingTemplatesStub) List(ctx context.Context, req *contenttemplatecontract.ListReq) ([]*contenttemplatecontract.TemplateResp, error) {
+	s.rec.calls = append(s.rec.calls, "Candidates:"+req.ProjectID)
+	return s.ContentTemplateService.List(ctx, req)
 }
 
-func (p *detailTemplateRecordingPort) BoundDetailTemplate(ctx context.Context, projectID, entityType, entityID string) (productcontract.BoundTemplateView, error) {
-	p.calls = append(p.calls, "Bound:"+projectID)
-	return p.inner.BoundDetailTemplate(ctx, projectID, entityType, entityID)
+func (s *recordingTemplatesStub) ResolveTemplateScoped(ctx context.Context, projectID, entityType string) (*contenttemplatecontract.ResolvedTemplate, error) {
+	s.rec.calls = append(s.rec.calls, "Default:"+projectID)
+	return s.ContentTemplateService.ResolveTemplateScoped(ctx, projectID, entityType)
 }
 
-func (p *detailTemplateRecordingPort) DetailTemplatePanel(ctx context.Context, projectID, entityType, entityID string) (productcontract.DetailTemplatePanelFacts, error) {
-	p.calls = append(p.calls, "Panel:"+projectID)
-	return p.inner.DetailTemplatePanel(ctx, projectID, entityType, entityID)
+type recordingPresStub struct {
+	presentationcontract.PresentationService
+	rec *detailTemplateRecordingPort
+}
+
+func (s *recordingPresStub) GetByEntity(ctx context.Context, req *presentationcontract.GetByEntityReq) (*presentationcontract.InstanceResp, error) {
+	s.rec.calls = append(s.rec.calls, "Bound:"+req.ProjectID)
+	return s.PresentationService.GetByEntity(ctx, req)
 }
 
 func (p *detailTemplateRecordingPort) reset() { p.calls = nil }

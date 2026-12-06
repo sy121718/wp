@@ -21,7 +21,6 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
-	purchasestock "go_wp/internal/module/inventory/outbound/purchasestock"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
@@ -89,7 +88,7 @@ func newInvFixture(t *testing.T) *invFixture {
 	products.SetInventoryService(inv)
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
-	purchase := purchaseservice.NewService(db, projects, purchasestock.New(inv, inv, inv), nil)
+	purchase := purchaseservice.NewService(db, projects, inv, nil)
 	return &invFixture{
 		inventory: inv, purchase: purchase, products: products, db: db,
 		projects: projects, projectID: project.ID,

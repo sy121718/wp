@@ -8,6 +8,7 @@ import (
 	productmodel "go_wp/internal/module/product/model"
 	"go_wp/pkg/logger"
 	publish "go_wp/pkg/publish"
+	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"sort"
 	"strings"
@@ -345,16 +346,31 @@ func (s *Service) ProductPublishAttempts(ctx context.Context, req *productdto.Pu
 		Rows:  []productdto.PublishAttemptRowResp{},
 		Page:  pageNo,
 		Size:  size,
-		Ready: s.pagePublishAttempts != nil,
+		Ready: s.presentations != nil,
 	}
 	if !res.Ready {
 		return res, nil
 	}
-	pg, err := s.pagePublishAttempts.PublishAttempts(ctx, scope.ProjectID, productID, want)
+	pg, err := s.presentations.PublishAttempts(ctx, scope.ProjectID, productcontract.EntityTypeProduct, productID, want)
 	if err != nil {
 		return nil, err
 	}
-	res.Rows = pg.Rows
+	rows := make([]productdto.PublishAttemptRowResp, 0, len(pg.Rows))
+	for _, r := range pg.Rows {
+		rows = append(rows, productdto.PublishAttemptRowResp{
+			ID:              r.ID,
+			CreatedAt:       utils.NewJSONTime(r.CreatedAt),
+			Trigger:         r.Trigger,
+			Outcome:         r.Outcome,
+			Langs:           r.Langs,
+			Attempts:        r.Attempts,
+			ArtifactVersion: r.ArtifactVersion,
+			ArtifactHash:    r.ArtifactHash,
+			OperatorName:    r.OperatorName,
+			DurationMs:      r.DurationMs,
+		})
+	}
+	res.Rows = rows
 	res.Total = pg.Total
 	res.HasMore = pg.HasMore
 	return res, nil

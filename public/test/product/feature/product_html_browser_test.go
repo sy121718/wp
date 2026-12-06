@@ -3,7 +3,6 @@ package feature
 import (
 	"context"
 	"fmt"
-	productinventory "go_wp/internal/module/product/outbound/inventory"
 	"net/http/httptest"
 	"os"
 	"os/exec"
@@ -86,7 +85,7 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 	if _, err := f.svc.Create(t.Context(), &productdto.CreateReq{ProjectID: f.projectID, Name: "已有商品", Slug: "browser-conflict"}); err != nil {
 		t.Fatal(err)
 	}
-	f.svc.Link(productservice.ProductLinkDeps{WarehouseOptions: productinventory.New(inventory)})
+	f.svc.Link(productservice.ProductLinkDeps{Inventories: inventory})
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
 	engine.GET("/admin/products/edit", handle.ProductEditPage)
 	mountStaticAssets(engine)

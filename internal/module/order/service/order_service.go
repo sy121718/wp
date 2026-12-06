@@ -5,6 +5,7 @@ import (
 	correctioncontract "go_wp/internal/module/correction/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	"strings"
+	"sync"
 	"time"
 
 	"gorm.io/gorm"
@@ -16,6 +17,7 @@ import (
 	ordermodel "go_wp/internal/module/order/model"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	usercontract "go_wp/internal/module/user/contract"
 	webhookcontract "go_wp/internal/module/webhook/contract"
 	"go_wp/pkg/logger"
@@ -30,7 +32,7 @@ type Service struct {
 	returns      *ordermodel.ReturnModel
 	product      productcontract.VariantSnapshotPort
 	productFacts productcontract.ProductOverviewFactsPort
-	stock        ordercontract.StockOperator
+	inventory    inventorycontract.InventoryService
 
 	guest usercontract.GuestAccountProvisioner
 
@@ -40,25 +42,16 @@ type Service struct {
 
 	membership membershipcontract.Reader
 
-	warehouses ordercontract.WarehouseResolver
-
-	stockRowLocator ordercontract.StockRowLocator
-
 	shipments *ordermodel.OrderShipmentModel
 
 	carriers *ordermodel.OrderCarrierModel
 
-	warehouseSource ordercontract.ReturnWarehouseSource
-
-	stockProbe ordercontract.ShipStockProbe
-
-	currencies ordercontract.CurrencyLister
+	dict          sysconfigcontract.DictReader
+	currencyMu    sync.Mutex
+	currencyCache []string
 
 	// fx 是汇率只读契约（基础层）：order 不再自持汇率表。
 	fx fxcontract.Service
-
-	// outbound 是仓库出库单 / 退货入库单的写读端口（阶段 E 由组合根注入）。
-	outbound inventorycontract.OutboundOperator
 
 	// corrections 是冻结单据的版本化更正框架（完结订单只走白名单更正）。
 	corrections correctioncontract.Service
@@ -66,8 +59,8 @@ type Service struct {
 
 // OrderLinkDeps 是订单域的晚接依赖。
 type OrderLinkDeps struct {
-	// Outbound 是仓库出库端口。
-	Outbound inventorycontract.OutboundOperator
+	// Inventory 是库存服务与出库/退货入库端口。
+	Inventory inventorycontract.InventoryService
 	// Corrections 是冻结单据的版本化更正框架。
 	Corrections correctioncontract.Service
 }
@@ -77,8 +70,8 @@ func (s *Service) Link(d OrderLinkDeps) {
 	if s == nil {
 		return
 	}
-	if d.Outbound != nil {
-		s.outbound = d.Outbound
+	if d.Inventory != nil {
+		s.inventory = d.Inventory
 	}
 	if d.Corrections != nil {
 		s.corrections = d.Corrections
@@ -90,16 +83,12 @@ type ServiceDeps struct {
 	DB      *gorm.DB
 	Product productcontract.VariantSnapshotPort
 	// ProductFacts 是商品概览所需的可售聚合与未配置体检（可空：为空时商品概览只少可售列）。
-	ProductFacts    productcontract.ProductOverviewFactsPort
-	Stock           ordercontract.StockOperator
-	StockRows       ordercontract.StockRowLocator
-	Guest           usercontract.GuestAccountProvisioner
-	Webhooks        webhookcontract.Dispatcher
-	Projects        projectcontract.ProjectIDs
-	Warehouses      ordercontract.WarehouseResolver
-	WarehouseSource ordercontract.ReturnWarehouseSource
-	StockProbe      ordercontract.ShipStockProbe
-	Currencies      ordercontract.CurrencyLister
+	ProductFacts productcontract.ProductOverviewFactsPort
+	Inventory    inventorycontract.InventoryService
+	Guest        usercontract.GuestAccountProvisioner
+	Webhooks     webhookcontract.Dispatcher
+	Projects  projectcontract.ProjectIDs
+	Dict      sysconfigcontract.DictReader
 
 	// FX 是汇率只读契约（基础层 fx）；由启动层注入。
 	FX         fxcontract.Service
@@ -107,7 +96,6 @@ type ServiceDeps struct {
 }
 
 // NewService 交出订单服务：库表在内部组合，跨模块端口与平台能力全部是构造实参。
-// 库存操作面与库存行定位共用同一个 orderstock.Operator 实例（下单占用 / 改库存定位同一份）。
 func NewService(d ServiceDeps) *Service {
 	return &Service{
 		orders:  ordermodel.NewOrderModel(d.DB),
@@ -119,10 +107,9 @@ func NewService(d ServiceDeps) *Service {
 		shipments: ordermodel.NewOrderShipmentModel(d.DB),
 		carriers:  ordermodel.NewOrderCarrierModel(d.DB),
 
-		product: d.Product, productFacts: d.ProductFacts, stock: d.Stock, stockRowLocator: d.StockRows, guest: d.Guest,
-		webhooks: d.Webhooks, projects: d.Projects, warehouses: d.Warehouses,
-		warehouseSource: d.WarehouseSource, stockProbe: d.StockProbe,
-		currencies: d.Currencies, membership: d.Membership, fx: d.FX,
+		product: d.Product, productFacts: d.ProductFacts, inventory: d.Inventory, guest: d.Guest,
+		webhooks: d.Webhooks, projects: d.Projects,
+		dict: d.Dict, membership: d.Membership, fx: d.FX,
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -45,7 +46,7 @@ type Handle struct {
 	dict           sysconfigcontract.DictReader
 	assignments    *assignment.Store
 	assignables    assignment.Directory
-	warehouses     ordercontract.ReturnWarehouseSource
+	inventory      inventorycontract.InventoryService
 	settings       orderEPageService
 }
 
@@ -58,7 +59,7 @@ type OrderPagePorts struct {
 	Dict           sysconfigcontract.DictReader
 	Assignments    *assignment.Store
 	Assignables    assignment.Directory
-	Warehouses     ordercontract.ReturnWarehouseSource
+	Inventory      inventorycontract.InventoryService
 	Settings       orderEPageService
 }
 
@@ -70,7 +71,7 @@ func NewHandle(svc ordercontract.OrderService, pages ...OrderPagePorts) *Handle 
 		h.projects, h.couponProjects, h.catalog = d.Projects, d.CouponProjects, d.Catalog
 		h.availability, h.dict = d.Availability, d.Dict
 		h.assignments, h.assignables = d.Assignments, d.Assignables
-		h.warehouses, h.settings = d.Warehouses, d.Settings
+		h.inventory, h.settings = d.Inventory, d.Settings
 	}
 	return h
 }

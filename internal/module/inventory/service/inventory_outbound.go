@@ -693,3 +693,33 @@ func (s *Service) CancelAftersaleDraftsTx(ctx context.Context, tx *gorm.DB, proj
 	}
 	return nil
 }
+
+var _ inventorycontract.OutboundOperator = (*Service)(nil)
+
+func (s *Service) CreateOutboundTx(ctx context.Context, tx *gorm.DB, in *inventorycontract.OutboundDraft) (string, error) {
+	return s.CreateOutboundDraftTx(ctx, tx, in)
+}
+
+func (s *Service) CreateReturnInboundTx(ctx context.Context, tx *gorm.DB, in *inventorycontract.ReturnInboundDraft) (string, error) {
+	return s.CreateReturnInboundDraftTx(ctx, tx, in)
+}
+
+func (s *Service) CreateOutbound(ctx context.Context, in *inventorycontract.OutboundDraft) (string, error) {
+	return s.CreateOutboundDraft(ctx, in)
+}
+
+func (s *Service) CancelOutbound(ctx context.Context, projectID, id string) error {
+	return s.CancelOutboundDraft(ctx, projectID, id)
+}
+
+func (s *Service) OutboundFactsBySourceRef(ctx context.Context, projectID, sourceRef string) (*inventorycontract.OutboundOrderFacts, error) {
+	return s.OutboundFacts(ctx, projectID, sourceRef)
+}
+
+func (s *Service) CreateReturnInbound(ctx context.Context, in *inventorycontract.ReturnInboundDraft) (string, error) {
+	return s.CreateReturnInboundDraft(ctx, in)
+}
+
+func (s *Service) ReturnInboundFactsBySourceRef(ctx context.Context, projectID, sourceRef string) (*inventorycontract.ReturnInboundFacts, error) {
+	return s.ReturnInboundFacts(ctx, projectID, sourceRef)
+}

@@ -4,51 +4,166 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"strings"
+
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	mailcontract "go_wp/internal/module/mail/contract"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/seo"
 	"gorm.io/gorm"
-	"strings"
 )
 
+const warehouseSKUOptionSize = 100
+
+var _ mailcontract.ProductCardPort = (*Service)(nil)
+
 func (s *Service) CatalogWarehouses(ctx context.Context, projectID string) ([]productdto.WarehouseOptionResp, error) {
-	if s.pageWarehouses == nil || projectID == "" {
-		return []productdto.WarehouseOptionResp{}, nil
+	out := []productdto.WarehouseOptionResp{}
+	if s.inventories == nil || strings.TrimSpace(projectID) == "" {
+		return out, nil
 	}
-	return s.pageWarehouses.WarehouseOptions(ctx, projectID)
+	rows, err := s.inventories.ListWarehouses(ctx, &inventorycontract.ListWarehouseReq{ProjectID: projectID})
+	if err != nil {
+		return nil, err
+	}
+	for _, w := range rows {
+		if w == nil {
+			continue
+		}
+		out = append(out, productdto.WarehouseOptionResp{
+			ID: w.ID, Code: w.Code, Name: w.Name, IsDefault: w.IsDefault,
+		})
+	}
+	return out, nil
 }
 
 func (s *Service) CatalogWarehouseSKUs(ctx context.Context, projectID string, warehouses []productdto.WarehouseOptionResp) ([]productdto.WarehouseSKUGroupResp, error) {
-	if s.pageWarehouses == nil || projectID == "" {
-		return []productdto.WarehouseSKUGroupResp{}, nil
+	out := []productdto.WarehouseSKUGroupResp{}
+	if s.inventories == nil || strings.TrimSpace(projectID) == "" || len(warehouses) == 0 {
+		return out, nil
 	}
-	return s.pageWarehouses.WarehouseSKUOptions(ctx, projectID, warehouses)
+	byWarehouse, err := s.inventories.ListWarehouseSKUsByProject(ctx, projectID, warehouseSKUOptionSize)
+	if err != nil {
+		return nil, err
+	}
+	for _, w := range warehouses {
+		if strings.TrimSpace(w.ID) == "" {
+			continue
+		}
+		rows := byWarehouse[w.ID]
+		if len(rows) == 0 {
+			continue
+		}
+		items := make([]productdto.WarehouseSKUItemResp, 0, len(rows))
+		warehouseCode := ""
+		for _, r := range rows {
+			code := StripWarehousePrefix(r.SKUCode, r.WarehouseCode)
+			if warehouseCode == "" {
+				warehouseCode = r.WarehouseCode
+			}
+			items = append(items, productdto.WarehouseSKUItemResp{
+				SKUCode: code, ExternalSKU: r.ExternalSKU,
+				StockID: r.ID, Name: r.Name, ImageURL: r.ImageURL,
+				Quantity: r.Quantity, TrackQuantity: r.TrackQuantity,
+			})
+		}
+		out = append(out, productdto.WarehouseSKUGroupResp{
+			WarehouseID:   w.ID,
+			WarehouseCode: warehouseCode,
+			WarehouseName: w.Name,
+			IsDefault:     w.IsDefault,
+			Items:         items,
+		})
+	}
+	return out, nil
 }
 
 func (s *Service) CatalogEntityTemplates(ctx context.Context, projectID string) (*productdto.EntityTemplateCatalogResp, error) {
 	result := &productdto.EntityTemplateCatalogResp{Items: []productdto.EntityTemplateOptionResp{}}
-	if s.pageTemplates == nil || projectID == "" {
+	if s.settingsTemplates == nil || strings.TrimSpace(projectID) == "" {
 		return result, nil
 	}
 	result.Available = true
-	items, defaultID, err := s.pageTemplates.EntityTemplateCatalog(ctx, projectID, productcontract.EntityTypeProduct)
+	rows, err := s.settingsTemplates.List(ctx, &contenttemplatecontract.ListReq{
+		EntityType: productcontract.EntityTypeProduct, ProjectID: projectID,
+	})
 	if err != nil {
 		return nil, err
 	}
-	result.Items = items
-	result.DefaultID = defaultID
+	for _, row := range rows {
+		if row == nil {
+			continue
+		}
+		result.Items = append(result.Items, productdto.EntityTemplateOptionResp{ID: row.ID, Name: row.Name})
+		if result.DefaultID == "" && row.IsDefault {
+			result.DefaultID = row.ID
+		}
+	}
 	return result, nil
 }
 
 func (s *Service) QueryDetailTemplatePanel(ctx context.Context, projectID, productID string) (productcontract.DetailTemplatePanelFacts, error) {
-	if s.pageDetailTemplates == nil {
-		return productcontract.DetailTemplatePanelFacts{}, nil
+	out := productcontract.DetailTemplatePanelFacts{}
+	if s.settingsTemplates == nil || s.presentations == nil || productID == "" {
+		return out, nil
 	}
-	return s.pageDetailTemplates.DetailTemplatePanel(ctx, projectID, productcontract.EntityTypeProduct, productID)
+	out.Available = true
+	var err error
+	out.Bound, err = s.QueryBoundDetailTemplate(ctx, projectID, productID)
+	if err != nil {
+		return out, err
+	}
+	if !out.Bound.Exists {
+		return out, nil
+	}
+	if out.Bound.RenderMode == presentationcontract.RenderModeDocument && out.Bound.SourceTemplateVersionID != "" {
+		tpl, rerr := s.settingsTemplates.ResolveTemplateScoped(ctx, projectID, productcontract.EntityTypeProduct)
+		if status, ok := facing.StatusOf(rerr); ok && status == http.StatusNotFound {
+			rerr = nil
+		}
+		if rerr != nil {
+			return out, rerr
+		}
+		if tpl != nil {
+			out.CurrentTemplateVersionID = tpl.VersionID
+		}
+	}
+	if out.Bound.RenderMode == presentationcontract.RenderModeDocument {
+		snaps, serr := s.presentations.ListSnapshots(ctx, &presentationcontract.ListSnapshotsReq{
+			InstanceID: out.Bound.InstanceID, ProjectID: projectID, Limit: 8,
+		})
+		if serr != nil {
+			return out, serr
+		}
+		out.Snapshots = make([]productcontract.DetailTemplateSnapshotFacts, 0, len(snaps))
+		for _, snap := range snaps {
+			if snap != nil {
+				out.Snapshots = append(out.Snapshots, productcontract.DetailTemplateSnapshotFacts{
+					ID: snap.ID, CreatedAt: snap.CreatedAt,
+				})
+			}
+		}
+	}
+	count, cerr := s.presentations.CountByTemplate(ctx, &presentationcontract.CountByTemplateReq{
+		TemplateID: out.Bound.TemplateID, ProjectID: projectID,
+	})
+	if cerr != nil {
+		return out, cerr
+	}
+	if count != nil {
+		out.HasAffectedTemplateCount = true
+		out.AffectedTemplateCount = count.TemplateMode
+	}
+	return out, nil
 }
 
 // ProductEditPageResp 一次取齐编辑页全部事实（含套装明细与候选、SKU 候选）。
@@ -272,10 +387,9 @@ func (s *Service) ProductOverviewFacts(ctx context.Context, projectID string,
 	return out, nil
 }
 
-// ProductCardFacts 按商品 ID 返回邮件商品卡片所需的只读事实（名称/默认价格/图片/站点内链接）。
-// 价格币种由 site 主币种给出（由调用方注入 fx 读口后传入）；这里只交商品事实。
+// ProductCardFacts 按商品 ID 返回邮件商品卡片所需的只读事实（名称/默认价格/币种/图片/站点绝对链接）。
 func (s *Service) ProductCardFacts(ctx context.Context, projectID, productID string) (mailcontract.ProductCardFacts, bool, error) {
-	if s == nil || s.m == nil || strings.TrimSpace(productID) == "" {
+	if s == nil || s.m == nil || strings.TrimSpace(projectID) == "" || strings.TrimSpace(productID) == "" {
 		return mailcontract.ProductCardFacts{}, false, nil
 	}
 	e, err := s.m.Get(ctx, productID, projectID)
@@ -293,7 +407,12 @@ func (s *Service) ProductCardFacts(ctx context.Context, projectID, productID str
 		facts.Price = *e.DefaultPrice
 	}
 	if slug := strings.TrimSpace(e.Slug); slug != "" {
-		facts.URL = "/p/" + slug
+		facts.URL = seo.SiteBaseURL() + "/p/" + slug
+	}
+	if s.fx != nil {
+		if cur, cerr := s.fx.BaseCurrency(ctx, projectID); cerr == nil {
+			facts.Currency = strings.TrimSpace(cur)
+		}
 	}
 	return facts, true, nil
 }

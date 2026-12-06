@@ -21,7 +21,8 @@ type Service struct {
 
 	onChanged func()
 
-	countryLabels sync.Map
+	countryLabels     sync.Map
+	checkoutCountries sync.Map
 }
 
 type countryLabelEntry struct {

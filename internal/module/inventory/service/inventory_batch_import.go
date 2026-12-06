@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"errors"
 	"io"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -16,6 +17,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
+	mediadto "go_wp/internal/module/media/dto"
 	i18n "go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/utils"
@@ -32,18 +34,50 @@ const (
 // 文件上传与去重归媒体库；这里只读内容，不接收文件输入。
 func (s *Service) ParseStockImportAttachment(ctx context.Context, projectID, warehouseID string,
 	attachmentID int64) (res *inventorydto.StockImportPreviewResp, err error) {
-	if s.sheetReader == nil || attachmentID <= 0 {
+	if s.media == nil || attachmentID <= 0 {
 		return nil, inventoryenums.Err(inventoryenums.ErrImportFileUnreadable)
 	}
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	fileName, content, rerr := s.sheetReader.ReadSheet(ctx, pid, attachmentID)
+	fileName, content, rerr := s.readMediaSheet(ctx, pid, attachmentID)
 	if rerr != nil {
 		return nil, inventoryenums.Err(inventoryenums.ErrImportFileUnreadable)
 	}
 	return s.ParseStockImportFile(ctx, projectID, warehouseID, fileName, content)
+}
+
+func (s *Service) readMediaSheet(ctx context.Context, projectID string, attachmentID int64) (string, []byte, error) {
+	att, err := s.media.Detail(ctx, &mediadto.DetailReq{ProjectID: projectID, ID: uint64(attachmentID)})
+	if err != nil || att == nil || att.ID == 0 {
+		return "", nil, errors.New("sheet attachment not found")
+	}
+	url := strings.TrimSpace(att.URL)
+	if url == "" {
+		return "", nil, errors.New("sheet attachment has no url")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return "", nil, err
+	}
+	client := &http.Client{Timeout: 20 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return "", nil, errors.New("sheet attachment unreadable")
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxImportFileBytes+1))
+	if err != nil {
+		return "", nil, errors.New("sheet attachment unreadable")
+	}
+	if len(body) > maxImportFileBytes {
+		return "", nil, errors.New("sheet attachment too large")
+	}
+	return att.FileName, body, nil
 }
 
 // ParseStockImportFile 解析 .xlsx / .csv 内容，并按所选仓库匹配仓库 SKU。

@@ -2,6 +2,7 @@ package aihttp
 
 import (
 	"go_wp/internal/middleware/builtin"
+	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
 	aimcp "go_wp/internal/module/ai/inbound/mcp"
 	aiservice "go_wp/internal/module/ai/service"
@@ -20,7 +21,7 @@ type AIDeps struct {
 	Secret        string
 	Tools         *mcp.Registry
 	Settings      sysconfigcontract.Service
-	PermDirectory aicontract.PermDirectory
+	PermDirectory admincontract.AuthzContextService
 	// PermIndex 是按权限码反查入口的不可变索引，由组合根构造后传入。
 	PermIndex *mw.PermIndex
 }
@@ -76,7 +77,7 @@ func (m *AIModule) Setup() {
 // 站内 Runner 与外部 MCP 端点必须共用同一个判定，缺注入即拒绝。
 func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *aiservice.SessionService,
 	tokenSvc *aiservice.AccessTokenService, tools *mcp.Registry, cfg sysconfigcontract.Service,
-	dir aicontract.PermDirectory, perms *mw.PermIndex, recorder *aiservice.ToolCallRecorder) {
+	dir admincontract.AuthzContextService, perms *mw.PermIndex, recorder *aiservice.ToolCallRecorder) {
 	if p == nil || p.API == nil {
 		return
 	}
@@ -141,7 +142,7 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 // setupAIPages 挂载 AI 的后台页面与页面级字节流端点。
 func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	sessionSvc *aiservice.SessionService, tokenSvc *aiservice.AccessTokenService,
-	toolRegistry *mcp.Registry, aiConfig sysconfigcontract.Service, dir aicontract.PermDirectory) {
+	toolRegistry *mcp.Registry, aiConfig sysconfigcontract.Service, dir admincontract.AuthzContextService) {
 	if adminPages == nil {
 		return
 	}

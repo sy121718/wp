@@ -13,7 +13,6 @@ import (
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
-	contenttemplateports "go_wp/internal/module/contenttemplate/outbound/ports"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationservice "go_wp/internal/module/navigation/service"
@@ -103,7 +102,7 @@ func newPageServiceWithTemplates(t *testing.T) (*gorm.DB, pagecontract.PageServi
 		navigationservice.NewService(db, projects),
 		nil)
 	pages.Link(pageservice.PageLinkDeps{TemplateExistence: templates})
-	pages.Link(pageservice.PageLinkDeps{StructureTemplate: contenttemplateports.NewStructureTemplate(templates)})
+	pages.Link(pageservice.PageLinkDeps{StructureTemplate: templates})
 	return db, pages, projects, templates, project.ID
 }
 

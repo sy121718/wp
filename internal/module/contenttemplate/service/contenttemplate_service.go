@@ -16,6 +16,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
 
@@ -26,7 +27,7 @@ type Service struct {
 	project  projectcontract.ProjectReader
 	registry core.EntitySourceRegistry
 
-	invalidator DependencyInvalidator
+	invalidator *publish.Fanout
 
 	// 影响面反查的只读登记端口；未登记任何提供方时 Impact 回答「不可用」。
 	impactProviders []contenttemplatecontract.ImpactProvider
@@ -42,13 +43,9 @@ func NewService(db *gorm.DB, project projectcontract.ProjectReader,
 	return &Service{m: contenttemplatemodel.NewModel(db), project: project, registry: registry}
 }
 
-type DependencyInvalidator interface {
-	Invalidate(ctx context.Context, kind, key string)
-}
-
 // ContentTemplateLinkDeps 是内容模板的晚接依赖：失效扇出与影响面反查登记口。
 type ContentTemplateLinkDeps struct {
-	Invalidator     DependencyInvalidator
+	Invalidator     *publish.Fanout
 	ImpactProviders []contenttemplatecontract.ImpactProvider
 	ReferencePort   contenttemplatecontract.TemplateReferenceTxReader
 }
@@ -75,12 +72,71 @@ func (s *Service) Link(d ContentTemplateLinkDeps) {
 	}
 }
 
+const ctInvalidatorSampleLimit = 5
+
+func sampleDepIDs(ids []string) string {
+	if len(ids) <= ctInvalidatorSampleLimit {
+		return strings.Join(ids, ",")
+	}
+	return strings.Join(ids[:ctInvalidatorSampleLimit], ",") + ",…"
+}
+
 func (s *Service) notifyTemplateChanged(ctx context.Context, templateID string) {
 	if s == nil || s.invalidator == nil || strings.TrimSpace(templateID) == "" {
 		return
 	}
 	k := publish.ContentTemplateKey(templateID)
-	s.invalidator.Invalidate(ctx, k.Kind, k.Key)
+	affected := s.invalidator.InvalidateKeys(ctx, publish.DepKey{Kind: k.Kind, Key: k.Key})
+	if len(affected) == 0 {
+		logger.Scene("contenttemplate").With("kind", k.Kind).With("key", k.Key).
+			Info("模板变更未命中任何产物（可能尚无页面 / 实例引用它）")
+		return
+	}
+	entry := logger.Scene("contenttemplate").With("kind", k.Kind).With("key", k.Key)
+	for _, st := range []string{publish.SourceTypePage, publish.SourceTypePresentation} {
+		ids := affected[st]
+		if len(ids) == 0 {
+			continue
+		}
+		entry = entry.With(st+"_count", len(ids)).With(st+"_sample", sampleDepIDs(ids))
+	}
+	entry.Info("模板变更的失效影响面（已标记待重建）")
+}
+
+// ResolveStructureDocument 解析页面构建期结构模板文档，直接实现页面结构模板文档端口。
+func (s *Service) ResolveStructureDocument(ctx context.Context, projectID, templateID string) ([]byte, error) {
+	if s == nil {
+		return nil, errors.New("contenttemplate 服务未装配")
+	}
+	tpl, err := s.ResolveTemplateByIDScoped(ctx, projectID, templateID)
+	if err != nil {
+		return nil, err
+	}
+	if tpl == nil || len(tpl.Document) == 0 {
+		return nil, errors.New("结构模板无可用文档")
+	}
+	return tpl.Document, nil
+}
+
+// ListStructureTemplateOptions 列出 header/footer 等结构模板候选，直接实现工程主题设置候选端口。
+func (s *Service) ListStructureTemplateOptions(ctx context.Context, projectID string) ([]projectcontract.StructureTemplateOption, error) {
+	if s == nil || strings.TrimSpace(projectID) == "" {
+		return nil, nil
+	}
+	list, err := s.List(ctx, &contenttemplatecontract.ListReq{ProjectID: projectID})
+	if err != nil {
+		return nil, err
+	}
+	var opts []projectcontract.StructureTemplateOption
+	for _, t := range list {
+		if t == nil || !contenttemplatecontract.IsStructureTemplateType(t.EntityType) {
+			continue
+		}
+		opts = append(opts, projectcontract.StructureTemplateOption{
+			ID: t.ID, Name: t.Name, EntityType: t.EntityType, IsDefault: t.IsDefault,
+		})
+	}
+	return opts, nil
 }
 
 func (s *Service) validEntityType(entityType string) bool {
@@ -94,7 +150,10 @@ func (s *Service) validEntityType(entityType string) bool {
 	return s.registry != nil && s.registry.IsValidType(entityType)
 }
 
-var _ contenttemplatecontract.ContentTemplateService = (*Service)(nil)
+var (
+	_ contenttemplatecontract.ContentTemplateService = (*Service)(nil)
+	_ projectcontract.StructureTemplateOptionsPort   = (*Service)(nil)
+)
 
 func structureSlotLabel(slot string) string {
 	switch slot {

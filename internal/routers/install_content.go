@@ -9,7 +9,6 @@ import (
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
-	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	l10nhttp "go_wp/internal/module/l10n/inbound/http"
@@ -23,7 +22,6 @@ import (
 	presentationservice "go_wp/internal/module/presentation/service"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	publicationservice "go_wp/internal/module/publication/service"
-	"go_wp/internal/module/sysconfig/outbound/checkoutcountries"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
@@ -54,7 +52,6 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	// 工程命名空间由 realtime.Scope.ProjectID 承担，不按模块各建一个 Hub。
 	hub := realtime.New(realtime.Config{})
 	settings := w.sysconfig.Service
-	countries := checkoutcountries.New(settings)
 	registry := l10n.NewRegistry()
 	// slug 槽位的归一化与保留前缀校验依赖工程的语言清单与 URL 方案：
 	// 由组合根注入读口，l10n 服务不反向依赖 project 模块（不变量 9）。
@@ -98,8 +95,8 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 			BuildQueue:        w.builds.Service,
 			Products:          w.products.Service,
 			Entities:          w.content.Entities,
-			StructureTemplate: ctports.NewStructureTemplate(w.templates.Service),
-			CheckoutCountries: countries.Countries,
+			StructureTemplate: w.templates.Service,
+			CheckoutCountries: settings.Countries,
 			L10n:              w.l10n,
 		},
 		Projects: w.projects.Service,
@@ -195,7 +192,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 			Page:              w.pageSvc,
 			BuildQueue:        w.builds.Service,
 			MediaProbe:        w.media.Service.ProbeImageVariants,
-			CheckoutCountries: countries.Countries,
+			CheckoutCountries: settings.Countries,
 			Collections:       w.content.Collections,
 			Products:          w.products.Service,
 			Navigation:        w.navigation.Service,

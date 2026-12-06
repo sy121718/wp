@@ -3,8 +3,6 @@ package ordercontract
 import (
 	"context"
 
-	"gorm.io/gorm"
-
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 )
@@ -236,85 +234,4 @@ const ErrOrderNotFound = orderenums.ErrOrderNotFound
 
 func OrderStatusLabel(status string) (key, fallback string) {
 	return orderenums.OrderStatusLabel(status)
-}
-
-type StockOperator interface {
-	DeductStock(ctx context.Context, in *StockDeduction) (err error)
-
-	ChangeStock(ctx context.Context, in *StockAdjustment) (err error)
-
-	DeductStockTx(ctx context.Context, tx *gorm.DB, in *StockDeduction) (err error)
-	ChangeStockTx(ctx context.Context, tx *gorm.DB, in *StockAdjustment) (err error)
-
-	ReserveStockTx(ctx context.Context, tx *gorm.DB, in *StockReservation) (err error)
-	ReleaseStockTx(ctx context.Context, tx *gorm.DB, in *StockReservation) (err error)
-}
-
-type StockReservation struct {
-	OrderID    int64
-	ProjectID  string
-	SourceType string
-	SourceRef  string
-	Remark     string
-
-	Lines []StockLine
-}
-
-type StockLine struct {
-	ProductID string
-
-	VariantID string
-
-	SKUCode string
-
-	Quantity int
-
-	WarehouseID string
-}
-
-type StockDeduction struct {
-	ProjectID  string
-	ReasonCode string
-
-	SourceType string
-	SourceRef  string
-	Remark     string
-	Lines      []StockLine
-}
-
-type StockAdjustment struct {
-	ProjectID  string
-	ReasonCode string
-	SourceType string
-	SourceRef  string
-	Remark     string
-	Lines      []StockLine
-}
-
-type StockRowLocator interface {
-	LocateStockRow(ctx context.Context, projectID, variantID, warehouseID string) (stockID string, err error)
-}
-
-type CurrencyLister interface {
-	ListCurrencyCodes(ctx context.Context) (codes []string, err error)
-}
-
-type WarehouseResolver interface {
-	ResolveShipWarehouse(ctx context.Context, projectID, requested string) (warehouseID string, err error)
-}
-
-type ReturnWarehouseSource interface {
-	ListReturnWarehouses(ctx context.Context, projectID string) ([]ReturnWarehouse, error)
-}
-
-type ReturnWarehouse struct {
-	ID string
-
-	Name string
-
-	Code string
-
-	Status string
-
-	IsDefault bool
 }

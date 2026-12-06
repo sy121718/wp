@@ -12,6 +12,8 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	inventorydto "go_wp/internal/module/inventory/dto"
+	inventoryenums "go_wp/internal/module/inventory/enums"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
@@ -131,16 +133,14 @@ func validateCreateOrderReq(req *orderdto.CreateOrderReq) error {
 
 func (s *Service) validateOrderCurrency(ctx context.Context, req *orderdto.CreateOrderReq) error {
 	want := strings.ToUpper(strings.TrimSpace(req.Currency))
-	if want == "" || s.currencies == nil {
+	if want == "" || s.dict == nil {
 		return nil
 	}
-	codes, err := s.currencies.ListCurrencyCodes(ctx)
+	codes, err := s.listCurrencyCodes(ctx)
 	if err != nil {
-
 		return nil
 	}
 	if len(codes) == 0 {
-
 		return nil
 	}
 	for _, c := range codes {
@@ -149,6 +149,37 @@ func (s *Service) validateOrderCurrency(ctx context.Context, req *orderdto.Creat
 		}
 	}
 	return orderenums.Err(orderenums.ErrCurrencyUnknown)
+}
+
+func (s *Service) listCurrencyCodes(ctx context.Context) ([]string, error) {
+	if s == nil || s.dict == nil {
+		return nil, nil
+	}
+	s.currencyMu.Lock()
+	cached := s.currencyCache
+	s.currencyMu.Unlock()
+	if cached != nil {
+		return cached, nil
+	}
+	opts, lerr := s.dict.ListDictOptions(ctx, "currency")
+	if lerr != nil {
+		logger.Scene("order").Error(lerr, "币种字典读取失败，本次建单跳过币种校验")
+		return nil, lerr
+	}
+	out := make([]string, 0, len(opts))
+	seen := make(map[string]bool, len(opts))
+	for _, o := range opts {
+		code := strings.ToUpper(strings.TrimSpace(o.Code))
+		if code == "" || seen[code] {
+			continue
+		}
+		seen[code] = true
+		out = append(out, code)
+	}
+	s.currencyMu.Lock()
+	s.currencyCache = out
+	s.currencyMu.Unlock()
+	return out, nil
 }
 
 func (s *Service) orderByRequestID(ctx context.Context, projectID, requestID string) (*orderdto.CreateOrderResp, error) {
@@ -447,25 +478,25 @@ func (s *Service) resolveOrderSnapshotsByWarehouse(ctx context.Context, req *ord
 	projectID string) (list []*productcontract.VariantSnapshot,
 	warehouseOf map[string]*string, err error) {
 	warehouseOf = make(map[string]*string, len(req.Items))
-	if s.warehouses == nil && s.warehouseSource == nil {
+	if s.inventory == nil {
 		list, err = s.product.VariantSnapshots(ctx, variantIDsOf(req), projectID)
 		return list, warehouseOf, err
 	}
 
-	// 先一次性拉取本工程仓库列表并在本地构建查找表，消除按订单行循环 N+1 调 ResolveShipWarehouse。
-	var cachedByID map[string]ordercontract.ReturnWarehouse
-	var cachedDefault *ordercontract.ReturnWarehouse
+	// 先一次性拉取本工程仓库列表并在本地构建查找表，消除按订单行循环 N+1 调 ResolveWarehouse。
+	var cachedByID map[string]*inventorydto.WarehouseResp
+	var cachedDefault *inventorydto.WarehouseResp
 	hasWarehouseCatalog := false
-	if s.warehouseSource != nil {
-		if whList, lerr := s.warehouseSource.ListReturnWarehouses(ctx, projectID); lerr == nil && len(whList) > 0 {
-			hasWarehouseCatalog = true
-			cachedByID = make(map[string]ordercontract.ReturnWarehouse, len(whList))
-			for _, wh := range whList {
-				cachedByID[wh.ID] = wh
-				if wh.IsDefault && wh.Status == "active" {
-					cp := wh
-					cachedDefault = &cp
-				}
+	if whList, lerr := s.inventory.ListWarehouses(ctx, &inventorydto.ListWarehouseReq{ProjectID: projectID}); lerr == nil && len(whList) > 0 {
+		hasWarehouseCatalog = true
+		cachedByID = make(map[string]*inventorydto.WarehouseResp, len(whList))
+		for _, wh := range whList {
+			if wh == nil {
+				continue
+			}
+			cachedByID[wh.ID] = wh
+			if wh.IsDefault && wh.Status == "active" {
+				cachedDefault = wh
 			}
 		}
 	}
@@ -486,12 +517,17 @@ func (s *Service) resolveOrderSnapshotsByWarehouse(ctx context.Context, req *ord
 				return wh.ID, nil
 			}
 		}
-		if s.warehouses == nil {
-			return "", nil
-		}
-		whID, rerr := s.warehouses.ResolveShipWarehouse(ctx, projectID, requested)
+		ref, rerr := s.inventory.ResolveWarehouse(ctx, projectID, requested)
 		if rerr != nil {
+			if rerr.Error() == inventoryenums.ErrWarehouseDefaultMissing {
+				resolvedCache[requested] = ""
+				return "", nil
+			}
 			return "", rerr
+		}
+		whID := ""
+		if ref != nil {
+			whID = ref.ID
 		}
 		resolvedCache[requested] = whID
 		return whID, nil
@@ -618,11 +654,14 @@ func (s *Service) persistOrderTx(ctx context.Context, tx *gorm.DB, d *orderDraft
 }
 
 func (s *Service) reserveStockTx(ctx context.Context, tx *gorm.DB, d *orderDraft) error {
-	lines := make([]ordercontract.StockLine, 0, len(d.items))
+	if s.inventory == nil {
+		return nil
+	}
+	lines := make([]inventorydto.ReserveStockLine, 0, len(d.items))
 	for _, it := range d.items {
 		// 按冻结的 SKU 构成逐项预占：库存侧按扣减优先级跨仓拆分（订单不指定仓）。
 		for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
-			lines = append(lines, ordercontract.StockLine{
+			lines = append(lines, inventorydto.ReserveStockLine{
 				ProductID: it.ProductID,
 				VariantID: it.VariantID,
 				SKUCode:   l.SKUCode,
@@ -633,8 +672,7 @@ func (s *Service) reserveStockTx(ctx context.Context, tx *gorm.DB, d *orderDraft
 	if len(lines) == 0 {
 		return nil
 	}
-	rErr := s.stock.ReserveStockTx(ctx, tx, &ordercontract.StockReservation{
-		OrderID:    int64(d.head.ID),
+	rErr := s.inventory.ReserveStockTx(ctx, tx, &inventorydto.ReserveStockReq{
 		ProjectID:  d.projectID,
 		SourceType: "order",
 		SourceRef:  d.head.OrderNo,
@@ -1290,14 +1328,17 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 			received = got
 		}
 	}
-	lines := make([]ordercontract.StockLine, 0, len(items))
+	if s.inventory == nil {
+		return nil
+	}
+	lines := make([]inventorydto.ReserveStockLine, 0, len(items))
 	for _, it := range items {
 		remaining := it.Quantity - shipped[it.ID] - received[it.ID]
 		if remaining <= 0 {
 			continue
 		}
 		for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
-			lines = append(lines, ordercontract.StockLine{
+			lines = append(lines, inventorydto.ReserveStockLine{
 				ProductID: it.ProductID, VariantID: it.VariantID, SKUCode: l.SKUCode,
 				Quantity: l.Qty * remaining,
 			})
@@ -1311,8 +1352,8 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 	if remark == "" {
 		remark = "订单取消 / 退款释放预占"
 	}
-	if rerr := s.stock.ReleaseStockTx(ctx, tx, &ordercontract.StockReservation{
-		OrderID: int64(e.ID), ProjectID: e.ProjectID,
+	if rerr := s.inventory.ReleaseStockTx(ctx, tx, &inventorydto.ReserveStockReq{
+		ProjectID: e.ProjectID,
 		SourceType: "order", SourceRef: e.OrderNo, Remark: remark, Lines: lines,
 	}); rerr != nil {
 

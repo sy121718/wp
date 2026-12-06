@@ -102,7 +102,7 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 	case "coupons":
 		NewHandle(svc, OrderPagePorts{CouponProjects: projects}).CouponsPage(c)
 	case "returns":
-		NewHandle(svc, OrderPagePorts{Projects: projects, Warehouses: nil, Dict: nil}).ReturnsPage(c)
+		NewHandle(svc, OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil}).ReturnsPage(c)
 	default:
 		t.Fatalf("unknown page %q", kind)
 	}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/google/uuid"
 	commentcontract "go_wp/internal/module/comment/contract"
+	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	productcontract "go_wp/internal/module/product/contract"
@@ -162,7 +163,31 @@ func ratingRespFromRows(projectID, productID string, rows []*productmodel.Produc
 }
 
 var _ productcontract.SearchPort = (*Service)(nil)
+var _ contentcontract.EntitySearchSource = (*Service)(nil)
 var _ productcontract.VariantOptionsReader = (*Service)(nil)
+
+func (s *Service) EntityKind() string {
+	return productcontract.EntityTypeProduct
+}
+
+func (s *Service) SearchPublishedEntities(ctx context.Context, projectID, keyword string, limit int) ([]*contentcontract.EntitySearchHit, error) {
+	hits, err := s.SearchPublishedProducts(ctx, projectID, keyword, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*contentcontract.EntitySearchHit, 0, len(hits))
+	for _, h := range hits {
+		if h == nil {
+			continue
+		}
+		out = append(out, &contentcontract.EntitySearchHit{
+			ID:       h.ID,
+			Title:    h.Name,
+			Subtitle: h.Subtitle,
+		})
+	}
+	return out, nil
+}
 
 func (s *Service) SearchPublishedProducts(ctx context.Context, projectID, keyword string, limit int) (hits []*productcontract.ProductSearchHit, err error) {
 	projectID = strings.TrimSpace(projectID)

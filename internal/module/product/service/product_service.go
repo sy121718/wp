@@ -5,6 +5,7 @@ import (
 	"gorm.io/gorm"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	fxcontract "go_wp/internal/module/fx/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
@@ -46,12 +47,9 @@ type Service struct {
 
 	purchases productcontract.PurchaseChecker
 
-	pageWarehouses productcontract.WarehouseOptionsPort
-	pageTemplates  productcontract.EntityTemplatePort
-
-	pageDetailTemplates productcontract.DetailTemplatePort
-
-	pagePublishAttempts productcontract.PublishAttemptReader
+	inventories   inventorycontract.InventoryService
+	presentations presentationcontract.PresentationService
+	fx            fxcontract.Service
 
 	// settingsTemplates 是设置页「前端模板绑定」读写的模板服务端口（晚接）。
 	settingsTemplates contenttemplatecontract.ContentTemplateService
@@ -61,17 +59,16 @@ type Service struct {
 type ProductLinkDeps struct {
 	Inventory              inventorycontract.ProductStockReader
 	InventoryService       inventorycontract.ProductStockPort
+	Inventories            inventorycontract.InventoryService
 	Availability           productcontract.VariantAvailabilityPort
 	PurchaseChecker        productcontract.PurchaseChecker
 	DependencyInvalidator  productcontract.DependencyInvalidator
-	WarehouseOptions       productcontract.WarehouseOptionsPort
-	EntityTemplate         productcontract.EntityTemplatePort
-	DetailTemplate         productcontract.DetailTemplatePort
-	PublishAttempt         productcontract.PublishAttemptReader
 	I18nStaleMarker        I18nStaleMarker
+	Presentations          presentationcontract.PresentationService
 	ArchiveInstanceEnsurer presentationcontract.ArchiveInstanceEnsurer
 	PublishedEntityLocator presentationcontract.PublishedEntityLocator
 	Templates              contenttemplatecontract.ContentTemplateService
+	FX                     fxcontract.Service
 	Translator             l10n.SourceTranslator
 	Enqueuer               l10ncontract.PreTranslateEnqueuer
 }
@@ -87,6 +84,9 @@ func (s *Service) Link(d ProductLinkDeps) {
 	if d.InventoryService != nil {
 		s.invSvc = d.InventoryService
 	}
+	if d.Inventories != nil {
+		s.inventories = d.Inventories
+	}
 	if d.Availability != nil {
 		s.availability = d.Availability
 	}
@@ -96,26 +96,21 @@ func (s *Service) Link(d ProductLinkDeps) {
 	if d.DependencyInvalidator != nil {
 		s.invalidator = d.DependencyInvalidator
 	}
-	if d.WarehouseOptions != nil {
-		s.pageWarehouses = d.WarehouseOptions
-	}
-	if d.EntityTemplate != nil {
-		s.pageTemplates = d.EntityTemplate
-	}
-	if d.DetailTemplate != nil {
-		s.pageDetailTemplates = d.DetailTemplate
-	}
-	if d.PublishAttempt != nil {
-		s.pagePublishAttempts = d.PublishAttempt
-	}
 	if d.I18nStaleMarker != nil {
 		s.i18nStaleMarker = d.I18nStaleMarker
+	}
+	if d.Presentations != nil {
+		s.presentations = d.Presentations
+		s.archiveEnsurer = d.Presentations
 	}
 	if d.ArchiveInstanceEnsurer != nil {
 		s.archiveEnsurer = d.ArchiveInstanceEnsurer
 	}
 	if d.PublishedEntityLocator != nil {
 		s.publishedLocator = d.PublishedEntityLocator
+	}
+	if d.FX != nil {
+		s.fx = d.FX
 	}
 	if d.Templates != nil {
 		s.settingsTemplates = d.Templates

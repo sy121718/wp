@@ -23,9 +23,9 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
-	productcontract "go_wp/internal/module/product/contract"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/internal/templates"
@@ -527,28 +527,29 @@ func TestProductDetailTemplatePageFlow(t *testing.T) {
 }
 
 type detailTemplateFailingPort struct {
+	contenttemplatecontract.ContentTemplateService
 	candidates int
 	derived    int
 }
 
-func (p *detailTemplateFailingPort) DetailTemplateCandidates(context.Context, string, string) ([]productcontract.DetailTemplateCandidateView, error) {
+type detailTemplateFailingPresPort struct {
+	presentationcontract.PresentationService
+	owner *detailTemplateFailingPort
+}
+
+func (p *detailTemplateFailingPort) List(context.Context, *contenttemplatecontract.ListReq) ([]*contenttemplatecontract.TemplateResp, error) {
 	p.candidates++
 	return nil, errors.New("template list unavailable")
 }
 
-func (p *detailTemplateFailingPort) DefaultDetailTemplate(context.Context, string, string) (string, error) {
+func (p *detailTemplateFailingPort) ResolveTemplateScoped(context.Context, string, string) (*contenttemplatecontract.ResolvedTemplate, error) {
 	p.derived++
-	return "", nil
+	return nil, nil
 }
 
-func (p *detailTemplateFailingPort) BoundDetailTemplate(context.Context, string, string, string) (productcontract.BoundTemplateView, error) {
-	p.derived++
-	return productcontract.BoundTemplateView{}, nil
-}
-
-func (p *detailTemplateFailingPort) DetailTemplatePanel(context.Context, string, string, string) (productcontract.DetailTemplatePanelFacts, error) {
-	p.derived++
-	return productcontract.DetailTemplatePanelFacts{}, nil
+func (p *detailTemplateFailingPresPort) GetByEntity(context.Context, *presentationcontract.GetByEntityReq) (*presentationcontract.InstanceResp, error) {
+	p.owner.derived++
+	return nil, nil
 }
 
 func TestProductDetailTemplatePageTemplateListFailureStopsDerivedQueries(t *testing.T) {
@@ -558,7 +559,10 @@ func TestProductDetailTemplatePageTemplateListFailureStopsDerivedQueries(t *test
 	}
 	productID := f.createProduct(t, "夏季衬衫", "summer-shirt", "纯棉", 99, 99)
 	port := &detailTemplateFailingPort{}
-	f.products.Link(productservice.ProductLinkDeps{DetailTemplate: port})
+	f.products.Link(productservice.ProductLinkDeps{
+		Templates:     port,
+		Presentations: &detailTemplateFailingPresPort{owner: port},
+	})
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
@@ -590,7 +594,10 @@ func TestProductDetailTemplatePageEmptyFactsStillRenderPage(t *testing.T) {
 		return
 	}
 	productID := f.createProduct(t, "夏季衬衫", "summer-shirt", "纯棉", 99, 99)
-	f.products.Link(productservice.ProductLinkDeps{DetailTemplate: &detailTemplateEmptyPort{}})
+	f.products.Link(productservice.ProductLinkDeps{
+		Templates:     &detailTemplateEmptyPort{},
+		Presentations: &detailTemplateEmptyPresPort{},
+	})
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
@@ -611,22 +618,24 @@ func TestProductDetailTemplatePageEmptyFactsStillRenderPage(t *testing.T) {
 	}
 }
 
-type detailTemplateEmptyPort struct{}
-
-func (p *detailTemplateEmptyPort) DetailTemplateCandidates(context.Context, string, string) ([]productcontract.DetailTemplateCandidateView, error) {
-	return []productcontract.DetailTemplateCandidateView{}, nil
+type detailTemplateEmptyPort struct {
+	contenttemplatecontract.ContentTemplateService
 }
 
-func (p *detailTemplateEmptyPort) DefaultDetailTemplate(context.Context, string, string) (string, error) {
-	return "", nil
+func (p *detailTemplateEmptyPort) List(context.Context, *contenttemplatecontract.ListReq) ([]*contenttemplatecontract.TemplateResp, error) {
+	return []*contenttemplatecontract.TemplateResp{}, nil
 }
 
-func (p *detailTemplateEmptyPort) BoundDetailTemplate(context.Context, string, string, string) (productcontract.BoundTemplateView, error) {
-	return productcontract.BoundTemplateView{}, nil
+func (p *detailTemplateEmptyPort) ResolveTemplateScoped(context.Context, string, string) (*contenttemplatecontract.ResolvedTemplate, error) {
+	return nil, nil
 }
 
-func (p *detailTemplateEmptyPort) DetailTemplatePanel(context.Context, string, string, string) (productcontract.DetailTemplatePanelFacts, error) {
-	return productcontract.DetailTemplatePanelFacts{}, nil
+type detailTemplateEmptyPresPort struct {
+	presentationcontract.PresentationService
+}
+
+func (p *detailTemplateEmptyPresPort) GetByEntity(context.Context, *presentationcontract.GetByEntityReq) (*presentationcontract.InstanceResp, error) {
+	return nil, nil
 }
 
 func headOfBody(s string) string {

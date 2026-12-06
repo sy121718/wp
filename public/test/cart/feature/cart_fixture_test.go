@@ -11,7 +11,6 @@ import (
 	cartdto "go_wp/internal/module/cart/dto"
 	cartservice "go_wp/internal/module/cart/service"
 	inventorydto "go_wp/internal/module/inventory/dto"
-	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	mailcontract "go_wp/internal/module/mail/contract"
 	orderdto "go_wp/internal/module/order/dto"
@@ -112,15 +111,12 @@ func newCartFixtureWithGateway(t *testing.T, gateway paymentcontract.CheckoutPor
 	users := userservice.NewService(db,
 		mail, "测试站",
 	)
-	stock := orderstock.New(inv)
 	orders := orderservice.NewService(orderservice.ServiceDeps{
-		DB:         db,
-		Product:    products,
-		Stock:      stock,
-		StockRows:  stock,
-		Guest:      users,
-		Projects:   projects,
-		Warehouses: orderstock.NewWarehouseResolver(inv),
+		DB:        db,
+		Product:   products,
+		Inventory: inv,
+		Guest:     users,
+		Projects:  projects,
 	})
 	cart := cartservice.NewService(orders, products, products, gateway, cartTestSecret, nil, projects)
 

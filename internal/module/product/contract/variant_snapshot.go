@@ -34,6 +34,7 @@ type SKUVariantLine = productdto.SKULineReq
 
 type VariantSnapshotPort interface {
 	VariantSnapshots(ctx context.Context, variantIDs []string, projectID string) (list []*VariantSnapshot, err error)
+	VariantSKUCodes(ctx context.Context, projectID string, variantIDs []string) (byVariant map[string]string, err error)
 }
 
 type VariantSnapshotByWarehousePort interface {
