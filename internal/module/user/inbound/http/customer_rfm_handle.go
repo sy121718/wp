@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-func (h *customerPageHandle) rfmSegmentIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
+func (h *CustomerHandle) rfmSegmentIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
 	if f.RfmSegment == "" {
 		return nil, customerMsg{}
 	}
@@ -84,7 +84,7 @@ var membershipFilterTruncatedLabel = userLabel{
 	"该会员等级的人数超过筛选上限，无法作为筛选项使用。请配合其它条件一起筛。",
 }
 
-func (h *customerPageHandle) tierCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
+func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
 	if f.TierID <= 0 {
 		return nil, customerMsg{}
 	}
@@ -126,7 +126,7 @@ var membershipFilterUnavailableLabel = userLabel{
 	"按会员等级筛选暂时不可用（会员模块没接上），请先用其它条件。",
 }
 
-func (h *customerPageHandle) membershipTierOptions(ctx context.Context) []userdto.MembershipTierOptionResp {
+func (h *CustomerHandle) membershipTierOptions(ctx context.Context) []userdto.MembershipTierOptionResp {
 	out := []userdto.MembershipTierOptionResp{}
 	if h.membershipTiers == nil || h.projects == nil {
 		return out
@@ -212,7 +212,7 @@ func customerRfmPageSegment(v string) string {
 	return ""
 }
 
-func (h *customerPageHandle) CustomerRfmPage(c *web.Ctx) {
+func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[userdto.CustomerRfmPageQuery](c)
 	if err != nil {
@@ -283,17 +283,17 @@ func (h *customerPageHandle) CustomerRfmPage(c *web.Ctx) {
 	pageview.RenderPage(c, CustomerRfmPageTemplate, view)
 }
 
-func (h *customerPageHandle) customerRfmRows(ctx context.Context, res *orderdto.CustomerRfmResp) []userdto.CustomerRfmRowResp {
+func (h *CustomerHandle) customerRfmRows(ctx context.Context, res *orderdto.CustomerRfmResp) []userdto.CustomerRfmRowResp {
 	if res == nil || len(res.Items) == 0 {
 		return nil
 	}
 	names := map[int64]userdto.CustomerRfmRowResp{}
-	if h.users != nil {
+	if h.svc != nil {
 		ids := make([]int64, 0, len(res.Items))
 		for _, it := range res.Items {
 			ids = append(ids, it.UserID)
 		}
-		if list, err := h.users.ListCustomers(ctx, &userdto.CustomerListReq{
+		if list, err := h.svc.ListCustomers(ctx, &userdto.CustomerListReq{
 			UserIDs: ids, Limit: len(ids),
 		}); err == nil && list != nil {
 			for _, c := range list.List {

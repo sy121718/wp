@@ -7,6 +7,9 @@ import (
 
 	"net/http"
 
+	membershipcontract "go_wp/internal/module/membership/contract"
+	ordercontract "go_wp/internal/module/order/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
@@ -25,10 +28,37 @@ const userCustomerErrScene = "user_customer_write"
 
 type CustomerHandle struct {
 	svc usercontract.CustomerAdminPort
+
+	// 客户页用：订单摘要、工程筛选与会员/增长/分层/RFM/cohort 读口。
+	orders          ordercontract.CustomerOrderSummaryReader
+	projects        projectcontract.ProjectLister
+	membership      membershipcontract.Reader
+	growth          ordercontract.CustomerGrowthReader
+	segments        ordercontract.CustomerSegmentReader
+	rfm             ordercontract.CustomerRfmReader
+	cohort          ordercontract.CustomerCohortReader
+	membershipAdmin membershipcontract.AssignmentAdminPort
+	membershipTiers membershipcontract.TierAdminPort
 }
 
-func NewCustomerHandle(svc usercontract.CustomerAdminPort) *CustomerHandle {
-	return &CustomerHandle{svc: svc}
+// CustomerPageDeps 是客户页所需端口；只在装配页面路由时传。
+type CustomerPageDeps struct {
+	Orders   ordercontract.CustomerOrderSummaryReader
+	Projects projectcontract.ProjectLister
+	Ports    CustomerPagePorts
+}
+
+// NewCustomerHandle 构造客户控制器。
+func NewCustomerHandle(svc usercontract.CustomerAdminPort, pages ...CustomerPageDeps) *CustomerHandle {
+	h := &CustomerHandle{svc: svc}
+	if len(pages) > 0 {
+		d := pages[0]
+		h.orders, h.projects = d.Orders, d.Projects
+		h.membership, h.growth, h.segments = d.Ports.Membership, d.Ports.Growth, d.Ports.Segments
+		h.rfm, h.cohort = d.Ports.Rfm, d.Ports.Cohort
+		h.membershipAdmin, h.membershipTiers = d.Ports.MembershipAdmin, d.Ports.MembershipTiers
+	}
+	return h
 }
 
 func (h *CustomerHandle) ListCustomers(c *web.Ctx) {

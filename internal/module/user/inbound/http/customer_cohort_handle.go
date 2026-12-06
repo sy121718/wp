@@ -23,7 +23,7 @@ var customerCohortUnavailableLabel = userLabel{
 	"群组留存暂时不可用（数据没接上）。",
 }
 
-func (h *customerPageHandle) CustomerCohortPage(c *web.Ctx) {
+func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[userdto.CustomerRangePageQuery](c)
 	if err != nil {
@@ -215,7 +215,7 @@ func customerOverviewPageData(title string, rng userdto.CustomerOverviewRangeRes
 	return view
 }
 
-func (h *customerPageHandle) CustomerOverviewPage(c *web.Ctx) {
+func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[userdto.CustomerRangePageQuery](c)
 	if err != nil {

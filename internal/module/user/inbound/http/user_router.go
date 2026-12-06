@@ -283,14 +283,13 @@ func setupCustomerPages(pages *web.Router,
 		return
 	}
 
-	h := NewCustomerPageHandle(users, orders, projects, CustomerPagePorts{
-		Membership:      membership,
-		Growth:          growth,
-		Segments:        segments,
-		Rfm:             rfm,
-		Cohort:          cohort,
-		MembershipAdmin: membershipAdmin,
-		MembershipTiers: membershipTiers,
+	h := NewCustomerHandle(users, CustomerPageDeps{
+		Orders: orders, Projects: projects,
+		Ports: CustomerPagePorts{
+			Membership: membership, Growth: growth, Segments: segments,
+			Rfm: rfm, Cohort: cohort,
+			MembershipAdmin: membershipAdmin, MembershipTiers: membershipTiers,
+		},
 	})
 
 	pages.GET("/customers",

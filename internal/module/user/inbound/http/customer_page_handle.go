@@ -6,7 +6,6 @@ import (
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
-	usercontract "go_wp/internal/module/user/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/binding"
@@ -110,27 +109,6 @@ var (
 	customerStatusInvalidLabel = userLabel{userenums.ErrCustomerStatusInvalid, "账号状态取值不合法"}
 )
 
-type customerPageHandle struct {
-	users usercontract.CustomerAdminPort
-
-	orders ordercontract.CustomerOrderSummaryReader
-
-	projects projectcontract.ProjectLister
-
-	membership membershipcontract.Reader
-
-	growth ordercontract.CustomerGrowthReader
-
-	segments ordercontract.CustomerSegmentReader
-
-	rfm ordercontract.CustomerRfmReader
-
-	cohort ordercontract.CustomerCohortReader
-
-	membershipAdmin membershipcontract.AssignmentAdminPort
-	membershipTiers membershipcontract.TierAdminPort
-}
-
 // CustomerPagePorts 是客户页需要的跨模块只读端口。
 //
 // 它们是构造型依赖（页面取数时直接读），不走 Set 注入：装配期给不齐就整页不挂，
@@ -143,24 +121,6 @@ type CustomerPagePorts struct {
 	Cohort          ordercontract.CustomerCohortReader
 	MembershipAdmin membershipcontract.AssignmentAdminPort
 	MembershipTiers membershipcontract.TierAdminPort
-}
-
-func NewCustomerPageHandle(
-	users usercontract.CustomerAdminPort,
-	orders ordercontract.CustomerOrderSummaryReader,
-	projects projectcontract.ProjectLister,
-	ports CustomerPagePorts,
-) *customerPageHandle {
-	return &customerPageHandle{
-		users: users, orders: orders, projects: projects,
-		membership:      ports.Membership,
-		growth:          ports.Growth,
-		segments:        ports.Segments,
-		rfm:             ports.Rfm,
-		cohort:          ports.Cohort,
-		membershipAdmin: ports.MembershipAdmin,
-		membershipTiers: ports.MembershipTiers,
-	}
 }
 
 func customerPageSegment(v string) string {
@@ -205,7 +165,7 @@ func customerPageMinOrders(v string) int {
 	return n
 }
 
-func (h *customerPageHandle) segmentCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
+func (h *CustomerHandle) segmentCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
 	if f.Segment == "" && f.MinOrders == 0 {
 		return nil, customerMsg{}
 	}
@@ -273,7 +233,7 @@ func customerSegmentWindow(f userdto.CustomerFilter, now time.Time) (from, to st
 	return from, to
 }
 
-func (h *customerPageHandle) CustomersPage(c *web.Ctx) {
+func (h *CustomerHandle) CustomersPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[userdto.CustomersPageQuery](c)
 	if err != nil {
@@ -308,13 +268,13 @@ func (h *customerPageHandle) CustomersPage(c *web.Ctx) {
 
 	var list *userdto.CustomerListResp
 	switch {
-	case h.users == nil:
+	case h.svc == nil:
 
 		pageErr = customerMsgFirst(pageErr, customerUnavailableLabel.msg())
 	case !pageErr.Empty():
 
 	default:
-		res, err := h.users.ListCustomers(ctx, &userdto.CustomerListReq{
+		res, err := h.svc.ListCustomers(ctx, &userdto.CustomerListReq{
 			Keyword:        filter.Keyword,
 			Status:         filter.Status,
 			EmailVerified:  filter.EmailVerified,
@@ -338,7 +298,7 @@ func (h *customerPageHandle) CustomersPage(c *web.Ctx) {
 		}
 	}
 
-	view := customerListPageData(customerLabelText(c, customerPageTitleLabel), list, filter, page, limit, pageErr, h.users == nil)
+	view := customerListPageData(customerLabelText(c, customerPageTitleLabel), list, filter, page, limit, pageErr, h.svc == nil)
 
 	view.TierOptions = h.membershipTierOptions(ctx)
 	view.BackPath = customerListPath
@@ -350,7 +310,7 @@ func (h *customerPageHandle) CustomersPage(c *web.Ctx) {
 	pageview.RenderPage(c, CustomersListPageTemplate, view)
 }
 
-func (h *customerPageHandle) CustomerDetailPage(c *web.Ctx) {
+func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[userdto.CustomerDetailPageQuery](c)
 	if err != nil {
@@ -363,14 +323,14 @@ func (h *customerPageHandle) CustomerDetailPage(c *web.Ctx) {
 		return
 	}
 
-	if h.users == nil {
+	if h.svc == nil {
 		pageview.RenderPage(c, CustomerDetailPageTemplate, customerDetailPageData(
 			customerLabelText(c, customerDetailPageTitleLabel), customerListURL(query),
 			nil, nil, "", nil, false, false, customerUnavailableLabel.msg()))
 		return
 	}
 
-	detail, err := h.users.GetCustomer(ctx, id)
+	detail, err := h.svc.GetCustomer(ctx, id)
 
 	if err != nil || detail == nil {
 
@@ -779,7 +739,7 @@ func customerTextOrEmpty(value string) string {
 	return value
 }
 
-func (h *customerPageHandle) membershipView(ctx context.Context, c *web.Ctx, projectID string, userID uint64) userdto.CustomerMembershipViewResp {
+func (h *CustomerHandle) membershipView(ctx context.Context, c *web.Ctx, projectID string, userID uint64) userdto.CustomerMembershipViewResp {
 	if h.membership == nil {
 
 		return userdto.CustomerMembershipViewResp{Notice: customerMembershipUnavailableLabel.msg()}
@@ -801,7 +761,7 @@ func (h *customerPageHandle) membershipView(ctx context.Context, c *web.Ctx, pro
 	}
 }
 
-func (h *customerPageHandle) membershipFacingMsg(c *web.Ctx, err error) customerMsg {
+func (h *CustomerHandle) membershipFacingMsg(c *web.Ctx, err error) customerMsg {
 	if err == nil {
 		return customerMembershipFailedLabel.msg()
 	}

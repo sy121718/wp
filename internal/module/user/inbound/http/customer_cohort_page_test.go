@@ -53,7 +53,7 @@ func cohortSample() *orderdto.CustomerCohortResp {
 }
 
 func TestCustomerCohortPageRendersMatrix(t *testing.T) {
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Cohort: &fakeCohortReader{res: cohortSample()}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageDeps{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Cohort: &fakeCohortReader{res: cohortSample()}}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/cohort", h.CustomerCohortPage)
 
@@ -80,7 +80,7 @@ func TestCustomerCohortPageRendersMatrix(t *testing.T) {
 }
 
 func TestCustomerCohortPageFutureMonthIsBlank(t *testing.T) {
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Cohort: &fakeCohortReader{res: cohortSample()}})
+	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageDeps{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Cohort: &fakeCohortReader{res: cohortSample()}}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/cohort", h.CustomerCohortPage)
 
@@ -101,7 +101,7 @@ func TestCustomerCohortPageFutureMonthIsBlank(t *testing.T) {
 }
 
 func TestCustomerCohortPageWithoutPortShowsNotice(t *testing.T) {
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{})
+	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageDeps{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/cohort", h.CustomerCohortPage)
 
@@ -128,7 +128,7 @@ func TestCustomerCohortPageWithoutPortShowsNotice(t *testing.T) {
 
 func TestCustomerCohortPageWithoutProjectsShowsEmpty(t *testing.T) {
 	reader := &fakeCohortReader{res: cohortSample()}
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{}, CustomerPagePorts{Cohort: reader})
+	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageDeps{Orders: nil, Projects: fakeProjects{}, Ports: CustomerPagePorts{Cohort: reader}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/cohort", h.CustomerCohortPage)
 
@@ -147,7 +147,7 @@ func TestCustomerCohortPageWithoutProjectsShowsEmpty(t *testing.T) {
 
 func TestCustomerCohortPagePassesWindow(t *testing.T) {
 	reader := &fakeCohortReader{res: cohortSample()}
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Cohort: reader})
+	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageDeps{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Cohort: reader}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/cohort", h.CustomerCohortPage)
 
