@@ -104,9 +104,8 @@ type Runtime struct {
 	*scope
 	// rootScope 内嵌在 Runtime 中，每次 Execute 归还池时直接清零复用，
 	// 避免每轮渲染在堆上重新分配一个 &scope{}。
-	rootScope    scope
-	content      func(*Runtime, Expression)
-	includeDepth int
+	rootScope scope
+	content   func(*Runtime, Expression)
 
 	context reflect.Value
 	// requestCtx 是请求级 Go context（与模板点上下文 context 字段无关，
@@ -115,8 +114,9 @@ type Runtime struct {
 
 	// extra 仅在模板实际调用 once()/push() 时按需分配。
 	extra *runtimeExtra
-	// numBuf 复用整数格式化缓冲，避免局部数组因接口调用逃逸到堆。
-	numBuf [24]byte
+	// 无指针标量与固定缓冲置于尾部，收窄 GC 指针扫描前缀（T67-B）。
+	includeDepth int
+	numBuf       [24]byte
 }
 
 func (r *Runtime) ensureExtra() *runtimeExtra {

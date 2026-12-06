@@ -58,7 +58,7 @@ const (
 )
 
 type localEntry[V any] struct {
-	val        V
+	val        V     // 泛型值字段置首，确保指针型 V 在头部并保留双 int64 对齐。
 	freshUntil int64 // 纳秒；0 表示永不过期
 	staleUntil int64 // 纳秒；0 表示没有 stale 宽限期
 }

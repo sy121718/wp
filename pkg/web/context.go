@@ -60,9 +60,7 @@ func (p Protocol) String() string {
 type Ctx struct {
 	req      *http.Request
 	w        *statusWriter
-	Protocol Protocol
 	Params   map[string]string
-
 	renderer Renderer
 	values   map[string]any
 	assigned Data
@@ -72,21 +70,18 @@ type Ctx struct {
 	// pattern 是命中的路由模式，供日志与权限审计回填（不含真实路径参数）。
 	pattern string
 
-	// aborted 由中间件置位：后续中间件与最终渲染都不再执行。
-	aborted bool
+	// handlers / result / errs 保持连续指针前缀，减小 GC 扫描跨度。
+	mwNames  []string
+	handlers []Handler
+	result   Result
+	errs     []error
 
-	// handlers / index / result 是链式执行的驱动状态（顺序模型，见 Middleware 注释）。
-	mwNames          []string
-	protocolDeclared bool
-	handlers         []Handler
+	// 标量集中置于结构体尾部并紧凑打包 bool，消除对齐空洞（AGENTS / T67-B）。
+	Protocol         Protocol
 	index            int
-	result           Result
-
-	// errs 是被记录但不改变响应的错误（AddError），供访问日志与诊断使用。
-	errs []error
-
-	// sameSite 是后续 SetCookie 的默认 SameSite 策略。
-	sameSite http.SameSite
+	sameSite         http.SameSite
+	aborted          bool
+	protocolDeclared bool
 }
 
 // NewContext 构造一个独立上下文，供测试与后台任务驱动处理器使用。
