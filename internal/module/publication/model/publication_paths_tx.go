@@ -34,3 +34,34 @@ func (m *Model) ListRoutePathsByPageTx(ctx context.Context, tx *gorm.DB, project
 	}
 	return paths, nil
 }
+
+// ListRoutePathsByPagesTx 在调用方事务内一次读取多页面的活跃/重定向访问路径（pageID -> []path）。
+func (m *Model) ListRoutePathsByPagesTx(ctx context.Context, tx *gorm.DB, projectID string, pageIDs []string) (map[string][]string, error) {
+	if terr := requireRealTx(tx); terr != nil {
+		return nil, terr
+	}
+	if strings.TrimSpace(projectID) == "" {
+		return nil, errors.New("publication: 事务内读取页面路径缺少工程")
+	}
+	out := make(map[string][]string, len(pageIDs))
+	if len(pageIDs) == 0 {
+		return out, nil
+	}
+	type pathRow struct {
+		PageID string `gorm:"column:page_id"`
+		Path   string `gorm:"column:path"`
+	}
+	var rows []pathRow
+	if err := tx.WithContext(ctx).Model(&RouteEntity{}).
+		Select("page_id, path").
+		Where("project_id = ? AND page_id IN ? AND route_kind IN ?",
+			projectID, pageIDs, []string{RouteActive, RouteRedirect}).
+		Order("page_id ASC, path ASC").
+		Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.PageID] = append(out[r.PageID], r.Path)
+	}
+	return out, nil
+}

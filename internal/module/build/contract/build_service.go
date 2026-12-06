@@ -36,9 +36,13 @@ type Executor func(ctx context.Context, job *builddto.Job) error
 type BuildService interface {
 	Enqueue(ctx context.Context, req *builddto.EnqueueReq) (job *builddto.Job, created bool, err error)
 
+	EnqueueBatch(ctx context.Context, reqs []*builddto.EnqueueReq) (int, error)
+
 	EnqueuePageBuild(ctx context.Context, pageID, projectID, lang, intent string, draftVersion int64, buildInputHash string) error
 
 	EnqueuePresentationBuild(ctx context.Context, presentationID, projectID string) error
+
+	EnqueuePresentationBuilds(ctx context.Context, items [][2]string) (int, error)
 
 	EnqueueMenuStaleTx(ctx context.Context, tx *gorm.DB, projectID, kind string) (inputVersion int64, err error)
 

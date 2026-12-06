@@ -316,7 +316,20 @@ func (s *Service) movementFilter(ctx context.Context, req *inventorydto.ListMove
 
 func (s *Service) buildChangeItems(ctx context.Context, projectID, direction, defaultWarehouseID string,
 	lines []inventorydto.StockChangeLineReq, meta changeMeta) (items []changeItem, err error) {
-	items = make([]changeItem, 0, len(lines))
+	// 1. 先校验行级基本合法性并解析仓库与库存键（仓库本地缓存，避免同仓重复查）。
+	type resolvedLine struct {
+		line      inventorydto.StockChangeLineReq
+		variantID string
+		quantity  int
+		wh        *inventorymodel.WarehouseEntity
+		key       stockKey
+		cost      *float64
+	}
+	whCache := make(map[string]*inventorymodel.WarehouseEntity, 4)
+	resolved := make([]resolvedLine, 0, len(lines))
+	needProductVariantIDs := make([]string, 0, len(lines))
+	skuCodes := make([]string, 0, len(lines))
+
 	for i := range lines {
 		line := lines[i]
 		variantID := strings.TrimSpace(line.VariantID)
@@ -340,44 +353,78 @@ func (s *Service) buildChangeItems(ctx context.Context, projectID, direction, de
 		if want == "" {
 			want = defaultWarehouseID
 		}
-		wh, werr := s.resolveWarehouse(ctx, projectID, want)
-		if werr != nil {
-			return nil, werr
+		wh, cached := whCache[want]
+		if !cached {
+			var werr error
+			wh, werr = s.resolveWarehouse(ctx, projectID, want)
+			if werr != nil {
+				return nil, werr
+			}
+			whCache[want] = wh
 		}
 
 		key, serr := s.resolveLineStockKey(ctx, projectID, wh, variantID, line.SKUCode)
 		if serr != nil {
 			return nil, serr
 		}
-
 		cost, cerr := normalizeExplicitCost(line.CostPrice)
 		if cerr != nil {
 			return nil, cerr
 		}
+		if key.skuCode != "" {
+			skuCodes = append(skuCodes, key.skuCode)
+		}
+		if strings.TrimSpace(line.ProductID) == "" && variantID != "" {
+			needProductVariantIDs = append(needProductVariantIDs, variantID)
+		}
+		resolved = append(resolved, resolvedLine{
+			line:      line,
+			variantID: variantID,
+			quantity:  quantity,
+			wh:        wh,
+			key:       key,
+			cost:      cost,
+		})
+	}
+
+	// 2. 循环外一次性批量取齐 SKU 主档与变体→商品映射（Fetch-First, Compute-Locally）。
+	skuMap := map[string]*inventorymodel.SKUEntity{}
+	if len(skuCodes) > 0 {
+		if m, kerr := s.m.ListSKUsByCodes(ctx, projectID, skuCodes); kerr == nil && m != nil {
+			skuMap = m
+		}
+	}
+	byVariant := map[string]string{}
+	if len(needProductVariantIDs) > 0 && s.refs != nil {
+		if m, perr := s.refs.VariantProductIDs(ctx, projectID, needProductVariantIDs); perr == nil && m != nil {
+			byVariant = m
+		}
+	}
+
+	// 3. 纯内存 O(1) 组装变更明细。
+	items = make([]changeItem, 0, len(resolved))
+	for _, r := range resolved {
 		skuName, skuImage := "", ""
-		if sku, kerr := s.m.GetSKU(ctx, projectID, key.skuCode); kerr == nil && sku != nil {
+		if sku, ok := skuMap[r.key.skuCode]; ok && sku != nil {
 			skuName, skuImage = sku.Name, sku.ImageURL
 		}
-		// 商品线索：显式 ProductID 优先，否则按变体反查；缺它库存行按商品聚合时不可见。
-		productID := strings.TrimSpace(line.ProductID)
-		if productID == "" && variantID != "" && s.refs != nil {
-			if byVariant, perr := s.refs.VariantProductIDs(ctx, projectID, []string{variantID}); perr == nil {
-				productID = byVariant[variantID]
-			}
+		productID := strings.TrimSpace(r.line.ProductID)
+		if productID == "" && r.variantID != "" {
+			productID = byVariant[r.variantID]
 		}
 		items = append(items, changeItem{
-			key:           key,
-			variantID:     variantID,
+			key:           r.key,
+			variantID:     r.variantID,
 			direction:     direction,
-			quantity:      quantity,
-			cost:          cost,
+			quantity:      r.quantity,
+			cost:          r.cost,
 			skuName:       skuName,
 			skuImage:      skuImage,
-			projectID:     wh.ProjectID,
+			projectID:     r.wh.ProjectID,
 			productID:     productID,
-			skuCode:       key.skuCode,
+			skuCode:       r.key.skuCode,
 			reason:        meta.reason,
-			warehouse:     wh,
+			warehouse:     r.wh,
 			sourceType:    meta.sourceType,
 			sourceRef:     meta.sourceRef,
 			remark:        meta.remark,
@@ -491,44 +538,75 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 			}
 		}
 
-		pending := make([]*inventorymodel.StockEntity, 0, len(keys))
+		// 先收集所有缺失商品/变体线索的 keys，循环外各批量反查一次（不走逐条 N+1）。
+		type pendingSpec struct {
+			key       stockKey
+			item      changeItem
+			productID string
+			variantID string
+			skuCode   string
+		}
+		specs := make([]pendingSpec, 0, len(keys))
+		needSKUCodes := make([]string, 0, len(keys))
+		needVariantIDs := make([]string, 0, len(keys))
 		for _, k := range keys {
 			if _, ok := byKey[k]; ok {
 				continue
 			}
 			item := firstItemOf(items, k)
-
 			productID, skuCode := item.productID, orString(item.skuCode, k.skuCode)
 			variantID := item.variantID
 			if src, ok := meta[variantID]; ok && productID == "" {
 				productID = inventorymodel.PtrString(src.ProductID)
 			}
-			// 新行不带商品线索时按变体反查商品：库存行只有 SKU，但 product_id 是商品
-			// 概览「当前可售」按商品聚合的唯一线索，必须在建行时写上。
-			if productID == "" && variantID != "" && s.refs != nil {
-				if byVariant, perr := s.refs.VariantProductIDs(ctx, projectID, []string{variantID}); perr == nil {
-					productID = byVariant[variantID]
-				}
+			if productID == "" && variantID != "" {
+				needVariantIDs = append(needVariantIDs, variantID)
 			}
-			// 阶段 D：调用方只给 SKU 时，按 SKU 构成反查首个引用它的变体作为线索。
-			if strings.TrimSpace(variantID) == "" && s.refs != nil && strings.TrimSpace(skuCode) != "" {
-				if ids, rerr := s.refs.VariantIDsBySKUCode(ctx, projectID, skuCode); rerr == nil && len(ids) > 0 {
-					variantID = ids[0]
-					if productID == "" {
-						if byVariant, perr := s.refs.VariantProductIDs(ctx, projectID, []string{variantID}); perr == nil {
-							productID = byVariant[variantID]
-						}
+			if strings.TrimSpace(variantID) == "" && strings.TrimSpace(skuCode) != "" {
+				needSKUCodes = append(needSKUCodes, skuCode)
+			}
+			specs = append(specs, pendingSpec{
+				key: k, item: item, productID: productID, variantID: variantID, skuCode: skuCode,
+			})
+		}
+
+		variantsBySKU := map[string][]string{}
+		if len(needSKUCodes) > 0 && s.refs != nil {
+			if m, rerr := s.refs.VariantIDsBySKUCodes(ctx, projectID, needSKUCodes); rerr == nil && m != nil {
+				variantsBySKU = m
+			}
+		}
+		for i := range specs {
+			if strings.TrimSpace(specs[i].variantID) == "" && strings.TrimSpace(specs[i].skuCode) != "" {
+				if ids := variantsBySKU[specs[i].skuCode]; len(ids) > 0 {
+					specs[i].variantID = ids[0]
+					if specs[i].productID == "" {
+						needVariantIDs = append(needVariantIDs, specs[i].variantID)
 					}
 				}
 			}
+		}
+		productByVariant := map[string]string{}
+		if len(needVariantIDs) > 0 && s.refs != nil {
+			if m, perr := s.refs.VariantProductIDs(ctx, projectID, needVariantIDs); perr == nil && m != nil {
+				productByVariant = m
+			}
+		}
+
+		pending := make([]*inventorymodel.StockEntity, 0, len(specs))
+		for _, sp := range specs {
+			productID := sp.productID
+			if productID == "" && sp.variantID != "" {
+				productID = productByVariant[sp.variantID]
+			}
 			// 仓库域只认 SKU：product_id / variant_id 仅作可选线索，缺省时库存行照常建。
 			pending = append(pending, &inventorymodel.StockEntity{
-				ID: uuid.NewString(), ProjectID: orString(item.projectID, projectID),
+				ID: uuid.NewString(), ProjectID: orString(sp.item.projectID, projectID),
 
-				WarehouseID: k.warehouseID,
+				WarehouseID: sp.key.warehouseID,
 				ProductID:   inventorymodel.StringPtr(productID),
-				VariantID:   inventorymodel.StringPtr(variantID),
-				SKUCode:     skuCode,
+				VariantID:   inventorymodel.StringPtr(sp.variantID),
+				SKUCode:     sp.skuCode,
 
 				TrackQuantity: false, Quantity: 0,
 				Metadata: json.RawMessage("{}"), CreatedAt: now, UpdatedAt: now,

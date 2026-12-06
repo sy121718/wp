@@ -161,6 +161,24 @@ func (s *Service) DetailByID(ctx context.Context, req *artifactdto.DetailByIDReq
 	return toResp(entity), nil
 }
 
+// DetailsByIDs 批量读取产物详情（id -> ArtifactResp），空切片早退。
+func (s *Service) DetailsByIDs(ctx context.Context, ids []string) (map[string]*artifactdto.ArtifactResp, error) {
+	out := make(map[string]*artifactdto.ArtifactResp, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.model.ListByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		if row != nil {
+			out[row.ID] = toResp(row)
+		}
+	}
+	return out, nil
+}
+
 func (s *Service) ListStalePageIDs(ctx context.Context, current string, artifactIDs []string) (ids []string, err error) {
 	if strings.TrimSpace(current) == "" || len(artifactIDs) == 0 {
 		return nil, nil
@@ -260,6 +278,10 @@ func (s *Service) ListGCCandidates(ctx context.Context, before time.Time, exclud
 
 func (s *Service) CountOtherAvailableByHash(ctx context.Context, hash, excludeID string) (n int64, err error) {
 	return s.model.CountOtherAvailableByHash(ctx, hash, excludeID)
+}
+
+func (s *Service) ListAvailableIDsByHashes(ctx context.Context, hashes []string) (map[string][]string, error) {
+	return s.model.ListAvailableIDsByHashes(ctx, hashes)
 }
 
 func (s *Service) MarkPayloadState(ctx context.Context, ids []string, state string) (n int64, err error) {

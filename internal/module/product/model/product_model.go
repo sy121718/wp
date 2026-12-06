@@ -736,6 +736,19 @@ func (m *Model) GetForUpdateTx(ctx context.Context, tx *gorm.DB, id, projectID s
 	return e, err
 }
 
+// ListByIDsTx 在调用方事务内一次读取多条商品的本地化相关字段（消除翻译中心 N+1）。
+func (m *Model) ListByIDsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) ([]*ProductEntity, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var rows []*ProductEntity
+	err := tx.WithContext(ctx).Model(&ProductEntity{}).
+		Select("id, project_id, name, subtitle, seo_title, seo_description, slug, default_image").
+		Where("project_id = ? AND id IN ?", projectID, ids).
+		Find(&rows).Error
+	return rows, err
+}
+
 func (m *Model) ListAllColumnsForTranslation(ctx context.Context, projectID string) (list []*ProductEntity, err error) {
 	if strings.TrimSpace(projectID) == "" {
 		return nil, nil

@@ -140,6 +140,31 @@ func (m *Model) GetByID(ctx context.Context, id string) (e *PageArtifactEntity, 
 	return e, nil
 }
 
+// ListByIDs 批量读取产物行（空切片早退 + 去重 + 单次 IN 查询）。
+func (m *Model) ListByIDs(ctx context.Context, ids []string) ([]*PageArtifactEntity, error) {
+	clean := make([]string, 0, len(ids))
+	seen := make(map[string]struct{}, len(ids))
+	for _, raw := range ids {
+		id := strings.TrimSpace(raw)
+		if id == "" {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		clean = append(clean, id)
+	}
+	if len(clean) == 0 {
+		return nil, nil
+	}
+	var rows []*PageArtifactEntity
+	if err := m.DB(ctx).Where("id IN ?", clean).Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	return rows, nil
+}
+
 const (
 	PayloadStateAvailable = "available"
 
@@ -245,6 +270,42 @@ func (m *Model) CountOtherAvailableByHash(ctx context.Context, hash, excludeID s
 		Where("artifact_hash = ? AND payload_state = ? AND id <> ?", hash, PayloadStateAvailable, excludeID).
 		Count(&n).Error
 	return n, err
+}
+
+// ListAvailableIDsByHashes 批量读取一组 artifact_hash 当前仍处于 available 状态的产物 ID（一次查询供 GC 在内存判共享）。
+func (m *Model) ListAvailableIDsByHashes(ctx context.Context, hashes []string) (map[string][]string, error) {
+	clean := make([]string, 0, len(hashes))
+	seen := make(map[string]struct{}, len(hashes))
+	for _, raw := range hashes {
+		h := strings.TrimSpace(raw)
+		if h == "" {
+			continue
+		}
+		if _, ok := seen[h]; ok {
+			continue
+		}
+		seen[h] = struct{}{}
+		clean = append(clean, h)
+	}
+	out := make(map[string][]string, len(clean))
+	if len(clean) == 0 {
+		return out, nil
+	}
+	type pairRow struct {
+		ID           string `gorm:"column:id"`
+		ArtifactHash string `gorm:"column:artifact_hash"`
+	}
+	var rows []pairRow
+	if err := m.DB(ctx).
+		Select("id, artifact_hash").
+		Where("artifact_hash IN ? AND payload_state = ?", clean, PayloadStateAvailable).
+		Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.ArtifactHash] = append(out[r.ArtifactHash], r.ID)
+	}
+	return out, nil
 }
 
 const orphanContentObjectFilter = `NOT EXISTS (

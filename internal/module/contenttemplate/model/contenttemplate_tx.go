@@ -20,6 +20,22 @@ func (m *Model) LockDraftTx(ctx context.Context, tx *gorm.DB, projectID, id stri
 	return &row, err
 }
 
+// LockDraftsTx 在调用方事务内按升序 id 一次批量锁住多条模板草稿，防并发死锁与循环 N+1。
+func (m *Model) LockDraftsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) ([]*TemplateEntity, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	var rows []*TemplateEntity
+	err := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("project_id = ? AND id IN ?", projectID, ids).
+		Order("id ASC").
+		Find(&rows).Error
+	return rows, err
+}
+
 // CreateWithVersionTx 在调用方事务内创建模板与首个版本。
 func (m *Model) CreateWithVersionTx(ctx context.Context, tx *gorm.DB, e *TemplateEntity, v *VersionEntity) error {
 	ensureTemplateDefaults(e)

@@ -86,6 +86,15 @@ func (m *Model) Enqueue(ctx context.Context, e *Entity) (created bool, err error
 	return res.RowsAffected > 0, nil
 }
 
+// EnqueueBatch 批量入队（冲突去重 DoNothing + 分批写入，消除循环逐条 Enqueue）。
+func (m *Model) EnqueueBatch(ctx context.Context, rows []*Entity) (int64, error) {
+	if len(rows) == 0 {
+		return 0, nil
+	}
+	res := m.DB(ctx).Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(rows, 100)
+	return res.RowsAffected, res.Error
+}
+
 func (m *Model) CreateTx(tx *gorm.DB, e *Entity) error {
 	if err := requireTx(tx); err != nil {
 		return err

@@ -73,6 +73,30 @@ func (m *AttachmentModel) GetByID(ctx context.Context, id uint64) (*AttachmentEn
 	return &e, nil
 }
 
+// ListByIDs 批量读取启用的附件主行（空切片早退 + 去重 + 单次 IN 查询）。
+func (m *AttachmentModel) ListByIDs(ctx context.Context, ids []uint64) ([]AttachmentEntity, error) {
+	clean := make([]uint64, 0, len(ids))
+	seen := make(map[uint64]struct{}, len(ids))
+	for _, id := range ids {
+		if id == 0 {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		clean = append(clean, id)
+	}
+	if len(clean) == 0 {
+		return nil, nil
+	}
+	var rows []AttachmentEntity
+	if err := m.attrDB(ctx).Where("id IN ? AND status = ?", clean, AttachmentStatusEnabled).Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	return rows, nil
+}
+
 func (m *AttachmentModel) GetByFilePath(ctx context.Context, filePath string) (*AttachmentEntity, error) {
 	var e AttachmentEntity
 	err := m.attrDB(ctx).

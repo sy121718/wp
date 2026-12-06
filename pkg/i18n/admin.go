@@ -214,16 +214,52 @@ func CountByLang(ctx context.Context, lang string) (int64, error) {
 	if lang == "" {
 		return 0, ErrI18nLangEmpty
 	}
-	db, err := i18nAdminDB()
+	counts, err := CountByLangs(ctx, []string{lang})
 	if err != nil {
 		return 0, err
 	}
-	var n int64
-	if err = db.WithContext(ctx).Table("sys_i18n").
-		Where("lang = ? AND status = 1", lang).Count(&n).Error; err != nil {
-		return 0, err
+	return counts[lang], nil
+}
+
+// CountByLangs 批量统计一组语言在 sys_i18n 中的启用词条数（单次 GROUP BY 查询）。
+func CountByLangs(ctx context.Context, langs []string) (map[string]int64, error) {
+	clean := make([]string, 0, len(langs))
+	seen := make(map[string]struct{}, len(langs))
+	for _, l := range langs {
+		l = strings.TrimSpace(l)
+		if l == "" {
+			continue
+		}
+		if _, ok := seen[l]; ok {
+			continue
+		}
+		seen[l] = struct{}{}
+		clean = append(clean, l)
 	}
-	return n, nil
+	out := make(map[string]int64, len(clean))
+	if len(clean) == 0 {
+		return out, nil
+	}
+	db, err := i18nAdminDB()
+	if err != nil {
+		return nil, err
+	}
+	type langCountRow struct {
+		Lang  string `gorm:"column:lang"`
+		Total int64  `gorm:"column:total"`
+	}
+	var rows []langCountRow
+	if err = db.WithContext(ctx).Table("sys_i18n").
+		Select("lang, COUNT(*) AS total").
+		Where("lang IN ? AND status = 1", clean).
+		Group("lang").
+		Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.Lang] = r.Total
+	}
+	return out, nil
 }
 
 func GetEntry(ctx context.Context, key, lang string) (entry *Entry, err error) {

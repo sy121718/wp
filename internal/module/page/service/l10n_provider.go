@@ -43,6 +43,33 @@ func (p *L10nProvider) Slots(ctx context.Context, tx *gorm.DB, projectID, entity
 		}
 		return nil, err
 	}
+	return extractPageSlots(row)
+}
+
+// SlotsBatch 一次批量读取多页面的本地化源槽位。
+func (p *L10nProvider) SlotsBatch(ctx context.Context, tx *gorm.DB, projectID string, entityIDs []string) (map[string][]l10n.SourceSlot, error) {
+	out := make(map[string][]l10n.SourceSlot, len(entityIDs))
+	if len(entityIDs) == 0 {
+		return out, nil
+	}
+	rows, err := p.model.ListDraftsByIDsTx(ctx, tx, projectID, entityIDs)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		if r == nil {
+			continue
+		}
+		slots, serr := extractPageSlots(r)
+		if serr != nil {
+			return nil, serr
+		}
+		out[r.ID] = slots
+	}
+	return out, nil
+}
+
+func extractPageSlots(row *pagemodel.PageEntity) ([]l10n.SourceSlot, error) {
 	page, err := builder.ParsePage(row.DraftDocument)
 	if err != nil {
 		return nil, err

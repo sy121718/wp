@@ -116,4 +116,5 @@ type StaleRebuildPort interface {
 
 type BuildQueueEnqueuer interface {
 	EnqueuePresentationBuild(ctx context.Context, presentationID, projectID string) error
+	EnqueuePresentationBuilds(ctx context.Context, items [][2]string) (int, error)
 }

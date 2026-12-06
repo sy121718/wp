@@ -624,6 +624,34 @@ func (s *Service) ListWarehouseSKUs(ctx context.Context, req *inventorydto.ListW
 	return list, nil
 }
 
+// ListWarehouseSKUsByProject 一次性查齐工程下各仓库的 SKU 列表并在内存按 WarehouseID 分组（消除按仓库循环 N+1）。
+func (s *Service) ListWarehouseSKUsByProject(ctx context.Context, projectID string, limitPerWarehouse int) (map[string][]*inventorydto.WarehouseSKUResp, error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	if limitPerWarehouse <= 0 {
+		limitPerWarehouse = 100
+	}
+	rows, err := s.m.ListWarehouseSKUs(ctx, inventorymodel.WarehouseSKUFilter{
+		ProjectID: pid,
+	}, 0, 0)
+	if err != nil {
+		return nil, err
+	}
+	grouped := make(map[string][]*inventorydto.WarehouseSKUResp)
+	for _, r := range rows {
+		if r == nil || r.WarehouseID == "" {
+			continue
+		}
+		if len(grouped[r.WarehouseID]) >= limitPerWarehouse {
+			continue
+		}
+		grouped[r.WarehouseID] = append(grouped[r.WarehouseID], toWarehouseSKUResp(r))
+	}
+	return grouped, nil
+}
+
 func (s *Service) LocateStockRow(ctx context.Context, projectID, variantID, warehouseID string) (string, error) {
 	e, err := s.m.GetStockByVariantWarehouse(ctx, variantID, warehouseID, projectID)
 	if err != nil {

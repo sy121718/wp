@@ -919,16 +919,29 @@ func (s *Service) transferRespTx(ctx context.Context, tx *gorm.DB, projectID, id
 	}
 	res.ItemCount = len(res.Items)
 	res.TotalQuantity = total
+	byAttID := make(map[int64]*inventorycontract.AttachmentBrief, len(atts))
+	if s.attachments != nil && len(atts) > 0 {
+		attIDs := make([]int64, 0, len(atts))
+		for _, att := range atts {
+			if att.AttachmentID > 0 {
+				attIDs = append(attIDs, att.AttachmentID)
+			}
+		}
+		if resolved, aerr := s.attachments.ResolveAttachments(ctx, projectID, attIDs); aerr == nil {
+			for _, brief := range resolved {
+				if brief != nil {
+					byAttID[brief.ID] = brief
+				}
+			}
+		}
+	}
 	for _, att := range atts {
 		brief := &inventorydto.TransferAttachmentResp{
 			AttachmentID: att.AttachmentID, UsageType: att.UsageType,
 		}
-
-		if s.attachments != nil {
-			if got, aerr := s.attachments.ResolveAttachment(ctx, projectID, att.AttachmentID); aerr == nil && got != nil {
-				brief.FileName, brief.FileSize = got.FileName, got.FileSize
-				brief.MimeType, brief.URL = got.MimeType, got.URL
-			}
+		if got := byAttID[att.AttachmentID]; got != nil {
+			brief.FileName, brief.FileSize = got.FileName, got.FileSize
+			brief.MimeType, brief.URL = got.MimeType, got.URL
 		}
 		res.Attachments = append(res.Attachments, brief)
 	}
@@ -943,20 +956,29 @@ func (s *Service) resolveAttachmentIDs(ctx context.Context, projectID string, id
 			continue
 		}
 		seen[id] = true
-		if s.attachments == nil {
-
-			out = append(out, id)
-			continue
-		}
-		if _, err := s.attachments.ResolveAttachment(ctx, projectID, id); err != nil {
-			if strings.Contains(err.Error(), "ErrAttMissing") {
-				return nil, inventoryenums.Err(inventoryenums.ErrAttachmentNotFound)
-			}
-			return nil, err
-		}
 		out = append(out, id)
 	}
-
+	if s.attachments == nil || len(out) == 0 {
+		return out, nil
+	}
+	resolved, err := s.attachments.ResolveAttachments(ctx, projectID, out)
+	if err != nil {
+		if strings.Contains(err.Error(), inventorycontract.ErrAttachmentNotFound) {
+			return nil, inventoryenums.Err(inventoryenums.ErrAttachmentNotFound)
+		}
+		return nil, err
+	}
+	found := make(map[int64]struct{}, len(resolved))
+	for _, brief := range resolved {
+		if brief != nil && brief.ID > 0 {
+			found[brief.ID] = struct{}{}
+		}
+	}
+	for _, id := range out {
+		if _, ok := found[id]; !ok {
+			return nil, inventoryenums.Err(inventoryenums.ErrAttachmentNotFound)
+		}
+	}
 	return out, nil
 }
 

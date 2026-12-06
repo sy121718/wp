@@ -8,7 +8,6 @@ import (
 
 	orderdto "go_wp/internal/module/order/dto"
 	ordermodel "go_wp/internal/module/order/model"
-	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/utils"
 )
 
@@ -154,7 +153,7 @@ func (s *Service) unconfiguredProducts(ctx context.Context, projectID string) []
 	if s.productFacts == nil {
 		return nil
 	}
-	list, err := s.productFacts.ListProducts(ctx, &productdto.ListReq{ProjectID: projectID, Size: 200})
+	list, err := s.productFacts.ListAllBasic(ctx, projectID)
 	if err != nil {
 		return nil
 	}

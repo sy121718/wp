@@ -15,24 +15,18 @@ const entityTemplatesTestProjectID = "proj-1"
 
 type ctScopeStub struct {
 	contenttemplatecontract.ContentTemplateService
-	lastList      *contenttemplatedto.ListReq
-	lastScopedPj  string
-	lastScopedTyp string
-	resolveErr    error
+	lastList   *contenttemplatedto.ListReq
+	listErr    error
+	defaultID  string
 }
 
 func (s *ctScopeStub) List(_ context.Context, req *contenttemplatedto.ListReq) ([]*contenttemplatedto.TemplateResp, error) {
 	s.lastList = req
-	return []*contenttemplatedto.TemplateResp{{ID: "t1", Name: "本工程详情模板"}}, nil
-}
-
-func (s *ctScopeStub) ResolveTemplateScoped(_ context.Context, projectID, entityType string) (*contenttemplatecontract.ResolvedTemplate, error) {
-	s.lastScopedPj = projectID
-	s.lastScopedTyp = entityType
-	if s.resolveErr != nil {
-		return nil, s.resolveErr
+	if s.listErr != nil {
+		return nil, s.listErr
 	}
-	return &contenttemplatecontract.ResolvedTemplate{TemplateID: "t1"}, nil
+	isDef := s.defaultID == "t1"
+	return []*contenttemplatedto.TemplateResp{{ID: "t1", Name: "本工程详情模板", IsDefault: isDef}}, nil
 }
 
 func TestEntityTemplatesCarriesProjectScope(t *testing.T) {
@@ -56,32 +50,24 @@ func TestEntityTemplatesCarriesProjectScope(t *testing.T) {
 	}
 }
 
-func TestDefaultEntityTemplateOnlyTreatsNotFoundAsAbsent(t *testing.T) {
-	for _, status := range []int{http.StatusNotFound, http.StatusForbidden, http.StatusInternalServerError} {
-		failure := facing.WithStatus(errors.New("模板读口错误"), status)
-		id, err := New(&ctScopeStub{resolveErr: failure}).DefaultEntityTemplate(t.Context(), entityTemplatesTestProjectID, "product")
-		want := failure
-		if status == http.StatusNotFound {
-			want = nil
-		}
-		if id != "" || !errors.Is(err, want) {
-			t.Fatalf("状态 %d：默认模板 %q，错误 %v", status, id, err)
-		}
+func TestDefaultEntityTemplateOnlyPropagatesListError(t *testing.T) {
+	failure := facing.WithStatus(errors.New("模板读口错误"), http.StatusForbidden)
+	id, err := New(&ctScopeStub{listErr: failure}).DefaultEntityTemplate(t.Context(), entityTemplatesTestProjectID, "product")
+	if id != "" || !errors.Is(err, failure) {
+		t.Fatalf("列表失败应透传错误，默认模板=%q，错误=%v", id, err)
 	}
 }
 
-func TestDefaultEntityTemplateCarriesProjectScope(t *testing.T) {
-	stub := &ctScopeStub{}
-	id, err := New(stub).DefaultEntityTemplate(context.Background(), entityTemplatesTestProjectID, "product")
+func TestEntityTemplateCatalogCarriesProjectScopeAndReadsIsDefaultOnce(t *testing.T) {
+	stub := &ctScopeStub{defaultID: "t1"}
+	items, defID, err := New(stub).EntityTemplateCatalog(context.Background(), entityTemplatesTestProjectID, "product")
 	if err != nil {
-		t.Fatalf("解析默认模板失败: %v", err)
+		t.Fatalf("读取模板目录失败: %v", err)
 	}
-	if stub.lastScopedPj != entityTemplatesTestProjectID || stub.lastScopedTyp != "product" {
-		t.Fatalf("ResolveTemplateScoped 收到 (projectID=%q, entityType=%q)，want (%q, %q) —— "+
-			"工程留空时多工程部署下解析必然失败，当前模板 id 永远回填不出来",
-			stub.lastScopedPj, stub.lastScopedTyp, entityTemplatesTestProjectID, "product")
+	if stub.lastList == nil || stub.lastList.ProjectID != entityTemplatesTestProjectID || stub.lastList.EntityType != "product" {
+		t.Fatalf("ListReq = %+v，want ProjectID=%q EntityType=%q", stub.lastList, entityTemplatesTestProjectID, "product")
 	}
-	if id != "t1" {
-		t.Fatalf("默认模板 id = %q，want %q", id, "t1")
+	if len(items) != 1 || defID != "t1" {
+		t.Fatalf("items=%+v, defID=%q，want defID=\"t1\"", items, defID)
 	}
 }

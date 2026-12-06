@@ -188,3 +188,34 @@ func (m *Model) FindOutboundBySourceRefTx(ctx context.Context, tx *gorm.DB, proj
 	}
 	return &row, err
 }
+
+// FindOutboundsBySourceRefsTx 在调用方事务内一次读取多条引用号对应的出库单主行（消除循环 N+1）。
+func (m *Model) FindOutboundsBySourceRefsTx(ctx context.Context, tx *gorm.DB, projectID string, sourceRefs []string) ([]*OutboundOrderEntity, error) {
+	if len(sourceRefs) == 0 {
+		return nil, nil
+	}
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	var rows []*OutboundOrderEntity
+	err := tx.WithContext(ctx).
+		Where("project_id = ? AND source_ref IN ?", projectID, sourceRefs).
+		Order("create_time ASC, id ASC").
+		Find(&rows).Error
+	return rows, err
+}
+
+// ListOutboundItemsByOrderIDsTx 在调用方事务内一次读取多张出库单的所有明细行。
+func (m *Model) ListOutboundItemsByOrderIDsTx(ctx context.Context, tx *gorm.DB, projectID string, orderIDs []string) ([]*OutboundItemEntity, error) {
+	if len(orderIDs) == 0 {
+		return nil, nil
+	}
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	var rows []*OutboundItemEntity
+	err := tx.WithContext(ctx).
+		Where("project_id = ? AND outbound_order_id IN ?", projectID, orderIDs).
+		Find(&rows).Error
+	return rows, err
+}

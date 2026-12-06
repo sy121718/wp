@@ -220,17 +220,21 @@ func (s *Service) MarkInstanceNavigationStaleTx(ctx context.Context, tx *gorm.DB
 var _ presentationcontract.PresentationStalePort = (*Service)(nil)
 
 func (s *Service) enqueueStaleRebuilds(ctx context.Context, ids []string) error {
-	queued := 0
+	if len(ids) == 0 {
+		return nil
+	}
+	items := make([][2]string, 0, len(ids))
 	for _, id := range ids {
 		if ctx.Err() != nil {
 			break
 		}
-		if err := s.buildQueue.EnqueuePresentationBuild(ctx, id, s.projectOfInstance(ctx, id)); err != nil {
-			logger.Scene("dependency").With("presentation_id", id).
-				Error(err, "自动重建任务入队失败（实例保持 stale）")
-			continue
-		}
-		queued++
+		items = append(items, [2]string{id, s.projectOfInstance(ctx, id)})
+	}
+	queued, err := s.buildQueue.EnqueuePresentationBuilds(ctx, items)
+	if err != nil {
+		logger.Scene("dependency").With("affected", len(ids)).
+			Error(err, "自动重建批量入队失败（实例保持 stale）")
+		return nil
 	}
 	logger.Scene("dependency").With("queued", queued).With("affected", len(ids)).
 		Info("依赖失效的自动重建已交给构建队列")

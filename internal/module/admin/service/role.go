@@ -30,6 +30,11 @@ func (s *Service) RoleList(ctx context.Context, req *admindto.RoleListReq) (res 
 	return &admindto.RoleListResp{Total: total, List: list}, nil
 }
 
+// ListAssignableRoles 返回启用中的轻量角色列表，供可分配主体目录单次读取。
+func (s *Service) ListAssignableRoles(ctx context.Context) ([]adminmodel.RoleEntity, error) {
+	return s.rm.ListEnabledBasicAll(ctx)
+}
+
 func (s *Service) RoleDetail(ctx context.Context, req *admindto.RoleDetailReq) (res *admindto.RoleDetailResp, err error) {
 	entity, err := s.rm.GetByID(ctx, req.ID)
 	if err != nil {

@@ -28,6 +28,21 @@ func (f *fakeBuildQueue) EnqueuePresentationBuild(_ context.Context, presentatio
 	return nil
 }
 
+func (f *fakeBuildQueue) EnqueuePresentationBuilds(_ context.Context, items [][2]string) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	added := 0
+	for _, it := range items {
+		if f.seen[it[0]] {
+			continue
+		}
+		f.seen[it[0]] = true
+		f.enqueued = append(f.enqueued, it[0])
+		added++
+	}
+	return added, nil
+}
+
 func (f *fakeBuildQueue) snapshot() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()

@@ -2,7 +2,6 @@ package source
 
 import (
 	"context"
-	json "go_wp/pkg/jsonx"
 	"strings"
 
 	blockcontract "go_wp/internal/module/block/contract"
@@ -36,15 +35,106 @@ func New(pages PageSourceReader, contents contentcontract.ContentService,
 var _ navigationcontract.SourceResolver = (*Resolver)(nil)
 
 func (r *Resolver) ResolveSource(ctx context.Context, projectID, sourceType, sourceID string) (title, url string, err error) {
-	switch strings.TrimSpace(sourceType) {
-	case "page":
-		return r.resolvePage(ctx, projectID, sourceID)
-	case "article", "product", "category":
-		return r.resolveContent(ctx, sourceType, sourceID)
-	case "block":
-		return r.resolveBlock(ctx, projectID, sourceID)
+	ref := navigationcontract.SourceRef{
+		Type: strings.TrimSpace(sourceType),
+		ID:   strings.TrimSpace(sourceID),
 	}
-	return "", "", nil
+	res, err := r.ResolveSources(ctx, projectID, []navigationcontract.SourceRef{ref})
+	if err != nil {
+		return "", "", err
+	}
+	hit := res[ref]
+	return hit.Title, hit.URL, nil
+}
+
+// ResolveSources 按来源类型分组一次性批量查齐所有菜单来源的标题与路径。
+func (r *Resolver) ResolveSources(ctx context.Context, projectID string, refs []navigationcontract.SourceRef) (map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, error) {
+	out := make(map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, len(refs))
+	if len(refs) == 0 {
+		return out, nil
+	}
+	needPages := false
+	needBlocks := false
+	contentTypes := make(map[string]map[string]struct{})
+	blockIDs := make(map[string]struct{})
+	pageIDs := make(map[string]struct{})
+
+	for _, ref := range refs {
+		st := strings.TrimSpace(ref.Type)
+		id := strings.TrimSpace(ref.ID)
+		if st == "" || id == "" {
+			continue
+		}
+		switch st {
+		case "page":
+			needPages = true
+			pageIDs[id] = struct{}{}
+		case "article", "product", "category":
+			if contentTypes[st] == nil {
+				contentTypes[st] = make(map[string]struct{})
+			}
+			contentTypes[st][id] = struct{}{}
+		case "block":
+			needBlocks = true
+			blockIDs[id] = struct{}{}
+		}
+	}
+
+	if needPages && r.pages != nil {
+		if titles, err := r.pages.ListPageTitles(ctx, projectID); err == nil {
+			for _, p := range titles {
+				if _, ok := pageIDs[p.ID]; !ok {
+					continue
+				}
+				u := p.DraftPath
+				if p.ActivePath != nil && *p.ActivePath != "" {
+					u = *p.ActivePath
+				}
+				out[navigationcontract.SourceRef{Type: "page", ID: p.ID}] = navigationcontract.ResolvedSource{
+					Title: strings.TrimSpace(p.SEOTitle),
+					URL:   u,
+				}
+			}
+		}
+	}
+
+	for entityType, wantIDs := range contentTypes {
+		if r.contents == nil {
+			continue
+		}
+		urlByID := r.contentURLMap(ctx, entityType)
+		list, err := r.contents.List(ctx, &contentdto.ListReq{EntityType: entityType, Limit: 1000})
+		if err != nil {
+			continue
+		}
+		for _, c := range list {
+			if c == nil {
+				continue
+			}
+			if _, ok := wantIDs[c.ID]; !ok {
+				continue
+			}
+			out[navigationcontract.SourceRef{Type: entityType, ID: c.ID}] = navigationcontract.ResolvedSource{
+				Title: contentTitle(c),
+				URL:   urlByID[c.ID],
+			}
+		}
+	}
+
+	if needBlocks && r.blocks != nil {
+		if list, err := r.blocks.List(ctx, &blockcontract.ListReq{ProjectID: projectID}); err == nil {
+			for _, b := range list {
+				if _, ok := blockIDs[b.ID]; !ok {
+					continue
+				}
+				out[navigationcontract.SourceRef{Type: "block", ID: b.ID}] = navigationcontract.ResolvedSource{
+					Title: strings.TrimSpace(b.Name),
+				}
+			}
+		}
+	}
+
+	return out, nil
 }
 
 func (r *Resolver) Candidates(ctx context.Context, projectID string) (groups []navigationcontract.SourceGroup, err error) {
@@ -111,10 +201,11 @@ func (r *Resolver) contentCandidates(ctx context.Context, entityType string) nav
 	if r.contents == nil {
 		return group
 	}
-	list, err := r.contents.List(ctx, &contentdto.ListReq{EntityType: entityType, Limit: 200})
+	list, err := r.contents.List(ctx, &contentdto.ListReq{EntityType: entityType, Limit: 1000})
 	if err != nil {
 		return group
 	}
+	urlByID := r.contentURLMap(ctx, entityType)
 	for _, c := range list {
 		if c == nil {
 			continue
@@ -128,53 +219,10 @@ func (r *Resolver) contentCandidates(ctx context.Context, entityType string) nav
 			title = label
 		}
 		group.Items = append(group.Items, navigationcontract.SourceCandidate{
-			ID: c.ID, Label: label, Title: title, URL: r.contentURL(ctx, entityType, c.ID),
+			ID: c.ID, Label: label, Title: title, URL: urlByID[c.ID],
 		})
 	}
 	return group
-}
-
-func (r *Resolver) resolvePage(ctx context.Context, projectID, id string) (title, url string, err error) {
-	if r.pages == nil {
-		return "", "", nil
-	}
-	page, err := r.pages.Detail(ctx, &pagecontract.DetailReq{ProjectID: projectID, ID: id})
-	if err != nil || page == nil {
-		return "", "", nil
-	}
-	url = page.DraftPath
-	if page.ActivePath != nil && *page.ActivePath != "" {
-		url = *page.ActivePath
-	}
-	return pageDocTitle(page.DraftDocument), url, nil
-}
-
-func pageDocTitle(doc json.RawMessage) string {
-	if len(doc) == 0 {
-		return ""
-	}
-	var v struct {
-		Settings struct {
-			SEO struct {
-				Title string `json:"title"`
-			} `json:"seo"`
-		} `json:"settings"`
-	}
-	if err := json.Unmarshal(doc, &v); err != nil {
-		return ""
-	}
-	return strings.TrimSpace(v.Settings.SEO.Title)
-}
-
-func (r *Resolver) resolveContent(ctx context.Context, entityType, id string) (title, url string, err error) {
-	if r.contents == nil {
-		return "", "", nil
-	}
-	entity, err := r.contents.Get(ctx, &contentdto.GetReq{ID: id})
-	if err != nil || entity == nil {
-		return "", "", nil
-	}
-	return contentTitle(entity), r.contentURL(ctx, entityType, id), nil
 }
 
 func contentTitle(c *contentdto.ContentResp) string {
@@ -188,29 +236,21 @@ func contentTitle(c *contentdto.ContentResp) string {
 	return ""
 }
 
-func (r *Resolver) contentURL(ctx context.Context, entityType, id string) string {
+func (r *Resolver) contentURLMap(ctx context.Context, entityType string) map[string]string {
+	out := make(map[string]string)
 	if r.instances == nil {
-		return ""
+		return out
 	}
 	list, err := r.instances.List(ctx, &presentationdto.ListReq{EntityType: entityType})
 	if err != nil {
-		return ""
+		return out
 	}
 	for _, ins := range list {
-		if ins != nil && ins.EntityID == id && ins.URLPath != "" {
-			return ins.URLPath
+		if ins != nil && ins.EntityID != "" && ins.URLPath != "" {
+			if _, ok := out[ins.EntityID]; !ok {
+				out[ins.EntityID] = ins.URLPath
+			}
 		}
 	}
-	return ""
-}
-
-func (r *Resolver) resolveBlock(ctx context.Context, projectID, id string) (title, url string, err error) {
-	if r.blocks == nil {
-		return "", "", nil
-	}
-	block, err := r.blocks.Detail(ctx, &blockcontract.DetailReq{ProjectID: projectID, ID: id})
-	if err != nil || block == nil {
-		return "", "", nil
-	}
-	return strings.TrimSpace(block.Name), "", nil
+	return out
 }

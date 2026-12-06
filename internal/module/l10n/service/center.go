@@ -264,12 +264,22 @@ func (s *Service) fillCompletion(ctx context.Context, projectID, entityType, lan
 			}
 			rowsByEntity[row.EntityID][row.SlotPath] = row
 		}
-		for _, id := range ids {
-			slots, serr := provider.Slots(ctx, tx, projectID, id)
+		if batch, ok := provider.(l10n.BatchSlotProvider); ok {
+			got, serr := batch.SlotsBatch(ctx, tx, projectID, ids)
 			if serr != nil {
 				return nil, serr
 			}
-			slotsByEntity[id] = slots
+			for _, id := range ids {
+				slotsByEntity[id] = got[id]
+			}
+		} else {
+			for _, id := range ids {
+				slots, serr := provider.Slots(ctx, tx, projectID, id)
+				if serr != nil {
+					return nil, serr
+				}
+				slotsByEntity[id] = slots
+			}
 		}
 		return nil, nil
 	})

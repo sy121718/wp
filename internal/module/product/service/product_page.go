@@ -35,15 +35,12 @@ func (s *Service) CatalogEntityTemplates(ctx context.Context, projectID string) 
 		return result, nil
 	}
 	result.Available = true
-	var err error
-	result.Items, err = s.pageTemplates.EntityTemplates(ctx, projectID, productcontract.EntityTypeProduct)
+	items, defaultID, err := s.pageTemplates.EntityTemplateCatalog(ctx, projectID, productcontract.EntityTypeProduct)
 	if err != nil {
 		return nil, err
 	}
-	result.DefaultID, err = s.pageTemplates.DefaultEntityTemplate(ctx, projectID, productcontract.EntityTypeProduct)
-	if err != nil {
-		return nil, err
-	}
+	result.Items = items
+	result.DefaultID = defaultID
 	return result, nil
 }
 
@@ -346,5 +343,13 @@ func (s *Service) CatalogAttributes(ctx context.Context, projectID string) ([]*p
 	if projectID == "" {
 		return []*productdto.AttributeResp{}, nil
 	}
-	return s.ListAttributes(ctx, &productdto.ListAttributeReq{ProjectID: projectID, Size: 200})
+	rows, err := s.m.ListAttributesByProject(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	list := make([]*productdto.AttributeResp, 0, len(rows))
+	for _, r := range rows {
+		list = append(list, toAttributeResp(r))
+	}
+	return list, nil
 }

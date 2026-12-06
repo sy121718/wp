@@ -6,7 +6,21 @@ import (
 	userdto "go_wp/internal/module/user/dto"
 )
 
+type (
+	CustomerBasic       = userdto.CustomerBasic
+	CustomerBasicFilter = userdto.CustomerBasicFilter
+)
+
+// BasicCustomerReader 是客户账号统一的轻量基础读口。
+type BasicCustomerReader interface {
+	GetBasic(ctx context.Context, customerID uint64) (*CustomerBasic, error)
+	ByIDs(ctx context.Context, ids []uint64) (map[uint64]*CustomerBasic, error)
+	ListAllBasic(ctx context.Context, filter CustomerBasicFilter) ([]*CustomerBasic, error)
+}
+
 type CustomerAdminPort interface {
+	BasicCustomerReader
+
 	ListCustomers(ctx context.Context, req *userdto.CustomerListReq) (res *userdto.CustomerListResp, err error)
 
 	GetCustomer(ctx context.Context, customerID uint64) (res *userdto.CustomerResp, err error)

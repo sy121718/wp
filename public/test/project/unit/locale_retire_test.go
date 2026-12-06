@@ -23,6 +23,23 @@ func (s *stubRetire) RetireLocale(_ context.Context, _, lang string) (int, error
 	return s.impact[lang], nil
 }
 
+func (s *stubRetire) LocaleRetireImpacts(_ context.Context, _ string, langs []string) (map[string]int, error) {
+	out := make(map[string]int, len(langs))
+	for _, lang := range langs {
+		out[lang] = s.impact[lang]
+	}
+	return out, nil
+}
+
+func (s *stubRetire) RetireLocales(_ context.Context, _ string, langs []string) (int, error) {
+	total := 0
+	for _, lang := range langs {
+		s.retired = append(s.retired, lang)
+		total += s.impact[lang]
+	}
+	return total, nil
+}
+
 func TestSaveLocalesRequiresConfirmBeforeRetiring(t *testing.T) {
 	svc, projectID := newLocaleService(t)
 	ctx := context.Background()

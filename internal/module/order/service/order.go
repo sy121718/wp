@@ -447,17 +447,63 @@ func (s *Service) resolveOrderSnapshotsByWarehouse(ctx context.Context, req *ord
 	projectID string) (list []*productcontract.VariantSnapshot,
 	warehouseOf map[string]*string, err error) {
 	warehouseOf = make(map[string]*string, len(req.Items))
-	if s.warehouses == nil {
+	if s.warehouses == nil && s.warehouseSource == nil {
 		list, err = s.product.VariantSnapshots(ctx, variantIDsOf(req), projectID)
 		return list, warehouseOf, err
 	}
+
+	// 先一次性拉取本工程仓库列表并在本地构建查找表，消除按订单行循环 N+1 调 ResolveShipWarehouse。
+	var cachedByID map[string]ordercontract.ReturnWarehouse
+	var cachedDefault *ordercontract.ReturnWarehouse
+	hasWarehouseCatalog := false
+	if s.warehouseSource != nil {
+		if whList, lerr := s.warehouseSource.ListReturnWarehouses(ctx, projectID); lerr == nil && len(whList) > 0 {
+			hasWarehouseCatalog = true
+			cachedByID = make(map[string]ordercontract.ReturnWarehouse, len(whList))
+			for _, wh := range whList {
+				cachedByID[wh.ID] = wh
+				if wh.IsDefault && wh.Status == "active" {
+					cp := wh
+					cachedDefault = &cp
+				}
+			}
+		}
+	}
+
+	resolvedCache := make(map[string]string, 4)
+	resolveOnce := func(requested string) (string, error) {
+		if id, ok := resolvedCache[requested]; ok {
+			return id, nil
+		}
+		if hasWarehouseCatalog {
+			if requested == "" {
+				if cachedDefault != nil {
+					resolvedCache[requested] = cachedDefault.ID
+					return cachedDefault.ID, nil
+				}
+			} else if wh, ok := cachedByID[requested]; ok && wh.Status == "active" {
+				resolvedCache[requested] = wh.ID
+				return wh.ID, nil
+			}
+		}
+		if s.warehouses == nil {
+			return "", nil
+		}
+		whID, rerr := s.warehouses.ResolveShipWarehouse(ctx, projectID, requested)
+		if rerr != nil {
+			return "", rerr
+		}
+		resolvedCache[requested] = whID
+		return whID, nil
+	}
+
 	refs := make([]productcontract.VariantWarehouseRef, 0, len(req.Items))
 	for _, it := range req.Items {
 		vid := strings.TrimSpace(it.VariantID)
 		if vid == "" {
 			continue
 		}
-		whID, rerr := s.warehouses.ResolveShipWarehouse(ctx, projectID, strings.TrimSpace(it.WarehouseID))
+		whID, rerr := resolveOnce(strings.TrimSpace(it.WarehouseID))
 		if rerr != nil {
 			return nil, nil, rerr
 		}

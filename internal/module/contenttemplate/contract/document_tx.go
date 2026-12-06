@@ -14,5 +14,7 @@ type LockedDraft struct {
 
 type DraftDocumentWriterTx interface {
 	LockDraftTx(context.Context, *gorm.DB, string, string) (*LockedDraft, error)
+	// LockDraftsTx 按升序 id 批量加行锁读取模板草稿。
+	LockDraftsTx(context.Context, *gorm.DB, string, []string) (map[string]*LockedDraft, error)
 	SaveDraftDocumentTx(context.Context, *gorm.DB, string, string, int64, json.RawMessage) error
 }

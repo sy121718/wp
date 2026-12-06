@@ -125,12 +125,10 @@ func (s *Service) reservePathTx(ctx context.Context, tx *gorm.DB, projectID, pat
 	if err != nil {
 		return ErrInvalidPath
 	}
-	for _, routePath := range routePaths {
-		rerr := s.routes.ReservePathTx(ctx, tx, &pubcontract.ReserveReq{ProjectID: projectID, Path: routePath, PageID: pageID})
-		if rerr == nil {
-			continue
-		}
-
+	if len(routePaths) == 0 {
+		return nil
+	}
+	if rerr := s.routes.ReservePathsTx(ctx, tx, projectID, pageID, routePaths); rerr != nil {
 		if errors.Is(rerr, gorm.ErrDuplicatedKey) || strings.Contains(rerr.Error(), "23505") ||
 			strings.Contains(rerr.Error(), pubenums.ErrRouteOccupied) {
 			return ErrPathOccupied

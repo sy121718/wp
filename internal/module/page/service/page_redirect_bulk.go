@@ -57,19 +57,20 @@ func (s *Service) BulkDeleteRedirect(ctx context.Context, req *pagedto.RedirectB
 		if aerr := s.model.LockProjectEntityAdvisoryTx(ctx, tx, projectID); aerr != nil {
 			return aerr
 		}
-		// 先复核全部目标，再动任何一行：任一条不合格，整批一条都不删。
+		// 先一次性批量查齐全部目标路径归属，再逐条复核；任一条不合格，整批一条都不删。
+		ownersByPath, oerr := s.routes.RouteOwnersTx(ctx, tx, projectID, paths)
+		if oerr != nil {
+			return oerr
+		}
 		for _, path := range paths {
-			owner, oerr := s.routes.RouteOwnerTx(ctx, tx, projectID, path)
-			if oerr != nil {
-				if errors.Is(oerr, gorm.ErrRecordNotFound) {
-					blocked = append(blocked, facing.BlockedItem{
-						ID: path, ReasonKey: pageenums.ErrRedirectNotFound,
-					})
-					continue
-				}
-				return oerr
+			owner, ok := ownersByPath[path]
+			if !ok || owner == nil {
+				blocked = append(blocked, facing.BlockedItem{
+					ID: path, ReasonKey: pageenums.ErrRedirectNotFound,
+				})
+				continue
 			}
-			if owner == nil || owner.RouteKind != publisherRouteKindRedirect {
+			if owner.RouteKind != publisherRouteKindRedirect {
 				blocked = append(blocked, facing.BlockedItem{
 					ID: path, ReasonKey: pageenums.ErrRedirectConflict,
 				})

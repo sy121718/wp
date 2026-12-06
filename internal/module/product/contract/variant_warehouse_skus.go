@@ -16,4 +16,7 @@ type VariantWarehouseStockPort interface {
 
 	// VariantIDsBySKUCode 返回引用该 SKU 编码的变体 id（按 sku_lines 反查）。
 	VariantIDsBySKUCode(ctx context.Context, projectID, skuCode string) (variantIDs []string, err error)
+
+	// VariantIDsBySKUCodes 批量反查多个 SKU 编码各自关联的变体 id（sku_code → variantIDs）。
+	VariantIDsBySKUCodes(ctx context.Context, projectID string, skuCodes []string) (bySKU map[string][]string, err error)
 }

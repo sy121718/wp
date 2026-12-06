@@ -15,6 +15,8 @@ var dtoValueObjects = map[string]string{
 	"FieldKind":         "绑定原语的类型事实（product_form_req.go）",
 	"FieldValueError":   "绑定原语的错误类型（product_form_req.go）",
 	"BulkRejectedError": "错误包装：整批拒绝时把可定位条目带出 service（既不是入参也不是回执）",
+	"ProductBasic":      "跨模块计算与前台轻量列表共用的商品基础投影（T66 规范 3）",
+	"VariantBasic":      "ProductBasic 内附带的轻量变体基础投影（T66 规范 3）",
 }
 
 var dtoFileName = regexp.MustCompile(`^[a-z0-9_]+_(req|resp)\.go$`)

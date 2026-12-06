@@ -349,6 +349,28 @@ func (s *Service) RouteOwnerTx(ctx context.Context, tx *gorm.DB, projectID, path
 	return out, nil
 }
 
+// RouteOwnersTx 在调用方事务内一次读取多条路径的当前归属记录。
+func (s *Service) RouteOwnersTx(ctx context.Context, tx *gorm.DB, projectID string, paths []string) (map[string]*pubdto.RouteOwnerResp, error) {
+	if tx == nil {
+		return nil, errTxRequired
+	}
+	rows, err := s.model.RouteOwnersTx(ctx, tx, projectID, paths)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]*pubdto.RouteOwnerResp, len(rows))
+	for p, row := range rows {
+		if row == nil {
+			continue
+		}
+		out[p] = &pubdto.RouteOwnerResp{
+			ProjectID: row.ProjectID, Path: row.Path, RouteKind: row.RouteKind,
+			PageID: row.PageID, PresentationID: row.PresentationID, ArtifactID: row.ArtifactID,
+		}
+	}
+	return out, nil
+}
+
 func (s *Service) DeactivateTx(ctx context.Context, tx *gorm.DB, req *pubdto.DeactivateReq) (err error) {
 	if tx == nil {
 		return errTxRequired
@@ -364,6 +386,25 @@ func (s *Service) DeactivateTx(ctx context.Context, tx *gorm.DB, req *pubdto.Dea
 		return derr
 	}
 	return nil
+}
+
+// DeactivateBatchTx 在调用方事务内一次批量撤下多条激活路径。
+func (s *Service) DeactivateBatchTx(ctx context.Context, tx *gorm.DB, projectID string, paths []string, pageID, presentationID string) error {
+	if tx == nil {
+		return errTxRequired
+	}
+	if len(paths) == 0 {
+		return nil
+	}
+	clean := make([]string, 0, len(paths))
+	for _, raw := range paths {
+		p, nerr := normalizePath(raw)
+		if nerr != nil {
+			return nerr
+		}
+		clean = append(clean, p)
+	}
+	return s.model.DeactivateRoutesBatchTx(ctx, tx, projectID, clean, pageID, presentationID)
 }
 
 func (s *Service) RedirectTx(ctx context.Context, tx *gorm.DB, req *pubdto.RedirectReq) (res *pubdto.RouteResp, err error) {
@@ -446,11 +487,31 @@ func (s *Service) ReservePathTx(ctx context.Context, tx *gorm.DB, req *pubdto.Re
 	if req == nil {
 		return pubenums.Err(pubenums.ErrInvalidParam)
 	}
-	path, nerr := normalizePath(req.Path)
-	if nerr != nil {
-		return nerr
+	return s.ReservePathsTx(ctx, tx, req.ProjectID, req.PageID, []string{req.Path})
+}
+
+// ReservePathsTx 在调用方事务内一次占坑页面的全部站点语言路径。
+func (s *Service) ReservePathsTx(ctx context.Context, tx *gorm.DB, projectID, pageID string, paths []string) (err error) {
+	if tx == nil {
+		return errTxRequired
 	}
-	if rerr := s.model.ReservePathTx(ctx, tx, req.ProjectID, path, req.PageID, time.Now().UTC()); rerr != nil {
+	if len(paths) == 0 {
+		return nil
+	}
+	clean := make([]string, 0, len(paths))
+	seen := make(map[string]struct{}, len(paths))
+	for _, raw := range paths {
+		p, nerr := normalizePath(raw)
+		if nerr != nil {
+			return nerr
+		}
+		if _, ok := seen[p]; ok {
+			continue
+		}
+		seen[p] = struct{}{}
+		clean = append(clean, p)
+	}
+	if rerr := s.model.ReservePathsTx(ctx, tx, projectID, pageID, clean, time.Now().UTC()); rerr != nil {
 		if errors.Is(rerr, errRouteOccupied) {
 			return pubenums.Err(pubenums.ErrRouteOccupied)
 		}

@@ -119,14 +119,19 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 			return 0, 0, orderenums.Err(orderenums.ErrFinishUnshipped)
 		}
 	}
+	refs := make([]string, 0, len(plans))
 	for _, plan := range plans {
 		if plan.Status != "packed" || s.outbound == nil {
 			return 0, 0, orderenums.Err(orderenums.ErrFinishUnshipped)
 		}
-		facts, err := s.outbound.OutboundFactsTx(ctx, tx, order.ProjectID, plan.OutboundSourceRef)
-		if err != nil {
-			return 0, 0, err
-		}
+		refs = append(refs, plan.OutboundSourceRef)
+	}
+	factsByRef, err := s.outbound.OutboundFactsByRefsTx(ctx, tx, order.ProjectID, refs)
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, plan := range plans {
+		facts := factsByRef[plan.OutboundSourceRef]
 		if facts == nil {
 			return 0, 0, orderenums.Err(orderenums.ErrFinishUnshipped)
 		}

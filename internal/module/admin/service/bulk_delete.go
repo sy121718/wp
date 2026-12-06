@@ -130,10 +130,12 @@ func (s *Service) AdminDelete(ctx context.Context, req *admindto.AdminDeleteReq)
 			return facing.WithStatus(facing.New(adminenums.ErrAdminNotFound), statusConflict)
 		}
 
-		for _, id := range ids {
-			if _, err := casbin.DeleteUserAllPoliciesTx(ctx, tx, fmt.Sprint(id)); err != nil {
-				return fmt.Errorf("管理员行已删但策略清理失败，本次删除已整体回滚: %w", err)
-			}
+		strIDs := make([]string, len(ids))
+		for i, id := range ids {
+			strIDs[i] = fmt.Sprint(id)
+		}
+		if _, err := casbin.DeleteUsersPoliciesTx(ctx, tx, strIDs); err != nil {
+			return fmt.Errorf("管理员行已删但策略清理失败，本次删除已整体回滚: %w", err)
 		}
 
 		// 策略重载与会话吊销跨库/跨进程，PG 事务回滚不了它们。
@@ -181,13 +183,18 @@ func (s *Service) RoleDelete(ctx context.Context, req *admindto.RoleDeleteReq) e
 	var reloadTaskID int64
 
 	err := s.rm.Transaction(ctx, func(tx *gorm.DB) error {
+		lockedRows, err := s.rm.LockByIDsTx(ctx, tx, ids)
+		if err != nil {
+			return err
+		}
+		byID := make(map[uint64]adminmodel.RoleEntity, len(lockedRows))
+		for _, r := range lockedRows {
+			byID[r.ID] = r
+		}
 		locked := make([]adminmodel.RoleEntity, 0, len(ids))
 		for _, id := range ids {
-			entity, err := s.rm.LockByIDTx(ctx, tx, id)
-			if err != nil {
-				return err
-			}
-			if entity == nil {
+			entity, ok := byID[id]
+			if !ok {
 				blocked = append(blocked, facing.BlockedItem{
 					ID: fmt.Sprint(id), ReasonKey: adminenums.ErrRoleNotFound, Fallback: adminenums.ErrRoleNotFound,
 				})
@@ -200,20 +207,22 @@ func (s *Service) RoleDelete(ctx context.Context, req *admindto.RoleDeleteReq) e
 				})
 				continue
 			}
-			locked = append(locked, *entity)
+			locked = append(locked, entity)
 		}
 		if len(blocked) > 0 {
 			key, status := blockSummary(blocked)
 			return newBlockedError(key, status, blocked)
 		}
 
+		roleCodes := make([]string, 0, len(locked))
 		for _, entity := range locked {
-			changed, err := casbin.DeleteRoleAllPoliciesTx(ctx, tx, entity.RoleCode)
-			if err != nil {
-				return fmt.Errorf("角色策略清理失败，本次删除已整体回滚: %w", err)
-			}
-			reloadPolicy = reloadPolicy || changed
+			roleCodes = append(roleCodes, entity.RoleCode)
 		}
+		changed, err := casbin.DeleteRolesPoliciesTx(ctx, tx, roleCodes)
+		if err != nil {
+			return fmt.Errorf("角色策略清理失败，本次删除已整体回滚: %w", err)
+		}
+		reloadPolicy = changed
 		deleted, err := s.rm.DeleteByIDsTx(ctx, tx, ids)
 		if err != nil {
 			return err
@@ -278,17 +287,25 @@ func (s *Service) PermDelete(ctx context.Context, req *admindto.PermDeleteReq) (
 				continue
 			}
 			codes = append(codes, entity.PermissionCode)
-
-			// 角色绑定读事务内的政策表：内存 enforcer 是副本，看不到本事务刚写入的绑定。
-			assigned, err := casbin.HasPermissionPoliciesTx(ctx, tx, entity.PermissionCode)
+		}
+		// 角色绑定读事务内的政策表：内存 enforcer 是副本，看不到本事务刚写入的绑定。
+		// 一次批量查询全部待删权限码，避免循环 N 次查 sys_casbin_rule。
+		if len(codes) > 0 {
+			assignedMap, err := casbin.HasPermissionsPoliciesTx(ctx, tx, codes)
 			if err != nil {
 				return err
 			}
-			if assigned {
-				blocked = append(blocked, facing.BlockedItem{
-					ID: fmt.Sprint(id), Name: entity.PermissionName,
-					ReasonKey: adminenums.ErrPermissionAssigned, Fallback: adminenums.ErrPermissionAssigned,
-				})
+			for _, id := range ids {
+				entity, ok := byID[id]
+				if !ok {
+					continue
+				}
+				if assignedMap[entity.PermissionCode] {
+					blocked = append(blocked, facing.BlockedItem{
+						ID: fmt.Sprint(id), Name: entity.PermissionName,
+						ReasonKey: adminenums.ErrPermissionAssigned, Fallback: adminenums.ErrPermissionAssigned,
+					})
+				}
 			}
 		}
 		if len(blocked) > 0 {

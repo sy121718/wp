@@ -36,11 +36,17 @@ type ArtifactService interface {
 
 	DetailByID(ctx context.Context, req *artifactdto.DetailByIDReq) (res *artifactdto.ArtifactResp, err error)
 
+	// DetailsByIDs 批量读取产物详情（id -> ArtifactResp），消除巡检等循环 N+1。
+	DetailsByIDs(ctx context.Context, ids []string) (map[string]*artifactdto.ArtifactResp, error)
+
 	ListStalePageIDs(ctx context.Context, current string, artifactIDs []string) (ids []string, err error)
 
 	ListGCCandidates(ctx context.Context, before time.Time, excludeIDs []string) (list []artifactdto.GCCandidateResp, err error)
 
 	CountOtherAvailableByHash(ctx context.Context, hash, excludeID string) (n int64, err error)
+
+	// ListAvailableIDsByHashes 批量读取每个 hash 下仍处于 available 状态的产物 ID，供 GC 内存计数。
+	ListAvailableIDsByHashes(ctx context.Context, hashes []string) (map[string][]string, error)
 
 	MarkPayloadState(ctx context.Context, ids []string, state string) (n int64, err error)
 

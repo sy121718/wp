@@ -73,12 +73,20 @@ func (m *Model) updatePublicationPlanRecordTx(ctx context.Context, tx *gorm.DB, 
 }
 
 func (m *Model) DeletePublicationPlansByLangTx(ctx context.Context, tx *gorm.DB, projectID, pageID, lang string) (err error) {
+	return m.DeletePublicationPlansByLangsTx(ctx, tx, projectID, pageID, []string{lang})
+}
+
+// DeletePublicationPlansByLangsTx 在调用方事务内一次删除页面在多语种下的发布计划。
+func (m *Model) DeletePublicationPlansByLangsTx(ctx context.Context, tx *gorm.DB, projectID, pageID string, langs []string) (err error) {
 	if strings.TrimSpace(projectID) == "" {
 		return ErrProjectRequired
+	}
+	if len(langs) == 0 {
+		return nil
 	}
 	if err = rls.ScopeTx(tx, projectID); err != nil {
 		return err
 	}
 	return tx.WithContext(ctx).Model(&PublicationPlanEntity{}).
-		Where("page_id = ? AND lang = ?", pageID, lang).Delete(&PublicationPlanEntity{}).Error
+		Where("page_id = ? AND lang IN ?", pageID, langs).Delete(&PublicationPlanEntity{}).Error
 }

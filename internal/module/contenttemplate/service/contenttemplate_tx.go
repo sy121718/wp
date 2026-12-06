@@ -29,6 +29,29 @@ func (s *Service) LockDraftTx(ctx context.Context, tx *gorm.DB, projectID, id st
 	return &contenttemplatecontract.LockedDraft{ID: e.ID, Version: e.DraftVersion, Document: e.DraftDocument}, nil
 }
 
+// LockDraftsTx 按升序 id 批量加锁读取多条模板草稿（校验全量存在，缺项返回 ErrNotFound）。
+func (s *Service) LockDraftsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (map[string]*contenttemplatecontract.LockedDraft, error) {
+	out := make(map[string]*contenttemplatecontract.LockedDraft, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.m.LockDraftsTx(ctx, tx, projectID, ids)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range rows {
+		if e != nil {
+			out[e.ID] = &contenttemplatecontract.LockedDraft{ID: e.ID, Version: e.DraftVersion, Document: e.DraftDocument}
+		}
+	}
+	for _, id := range ids {
+		if out[id] == nil {
+			return nil, contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
+		}
+	}
+	return out, nil
+}
+
 func (s *Service) SaveDraftDocumentTx(ctx context.Context, tx *gorm.DB, projectID, id string, expectedVersion int64, raw json.RawMessage) error {
 	if err := s.LockAndCheckTemplateRefsTx(ctx, tx, projectID, raw); err != nil {
 		return err

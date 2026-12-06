@@ -72,6 +72,8 @@ type ReturnInboundFacts struct {
 // OutboundOperator 是订单域对仓库出库单 / 退货入库单的写读契约。
 type OutboundOperator interface {
 	OutboundFactsTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string) (*OutboundOrderFacts, error)
+	// OutboundFactsByRefsTx 在调用方事务内按引用号批次一次回读已发包的出库单事实。
+	OutboundFactsByRefsTx(ctx context.Context, tx *gorm.DB, projectID string, sourceRefs []string) (map[string]*OutboundOrderFacts, error)
 	ReturnInboundFactsTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string) (*ReturnInboundFacts, error)
 	CancelAftersaleDraftsTx(ctx context.Context, tx *gorm.DB, projectID, outboundRef, inboundRef string) error
 	// CreateOutboundTx 与 CreateReturnInboundTx 随调用方事务提交。

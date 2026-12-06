@@ -123,15 +123,18 @@ func (s *Service) DispatchOutbox(ctx context.Context, limit int) (int, error) {
 		return 0, nil
 	}
 	seen := map[[2]string]bool{}
+	keys := make([]publish.DepKey, 0, len(rows))
 	done := make([]int64, 0, len(rows))
 	for _, row := range rows {
 		k := [2]string{row.DependencyKind, row.DependencyKey}
 		if !seen[k] {
 			seen[k] = true
-
-			s.invalidator.Invalidate(ctx, row.DependencyKind, row.DependencyKey)
+			keys = append(keys, publish.DepKey{Kind: row.DependencyKind, Key: row.DependencyKey})
 		}
 		done = append(done, row.ID)
+	}
+	if len(keys) > 0 {
+		s.invalidator.InvalidateBatch(ctx, keys)
 	}
 	if err := s.m.MarkOutboxProcessed(ctx, done); err != nil {
 

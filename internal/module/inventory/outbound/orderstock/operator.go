@@ -179,6 +179,11 @@ func (o *Operator) OutboundFactsTx(ctx context.Context, tx *gorm.DB, projectID, 
 	return o.svc.OutboundFactsTx(ctx, tx, projectID, sourceRef)
 }
 
+// OutboundFactsByRefsTx 批量回读订单事务内多条出库单的冻结事实。
+func (o *Operator) OutboundFactsByRefsTx(ctx context.Context, tx *gorm.DB, projectID string, sourceRefs []string) (map[string]*inventorycontract.OutboundOrderFacts, error) {
+	return o.svc.OutboundFactsByRefsTx(ctx, tx, projectID, sourceRefs)
+}
+
 // ReturnInboundFactsTx 回读订单事务内的退货入库事实。
 func (o *Operator) ReturnInboundFactsTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string) (*inventorycontract.ReturnInboundFacts, error) {
 	return o.svc.ReturnInboundFactsTx(ctx, tx, projectID, sourceRef)

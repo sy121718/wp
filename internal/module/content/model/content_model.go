@@ -273,6 +273,18 @@ func (m *Model) GetTx(ctx context.Context, tx *gorm.DB, projectID, id string) (e
 	return &row, nil
 }
 
+// ListByIDsTx 在调用方事务内一次读取多条内容实体，消除翻译中心循环 N+1。
+func (m *Model) ListByIDsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) ([]*Entity, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var rows []*Entity
+	if err := tx.WithContext(ctx).Where("project_id = ? AND id IN ?", projectID, ids).Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	return rows, nil
+}
+
 // DeleteTx 在调用方的事务里按 id 删除一行。
 func (m *Model) DeleteTx(ctx context.Context, tx *gorm.DB, projectID, id string) error {
 	return tx.WithContext(ctx).Where("id = ? AND project_id = ?", id, projectID).Delete(&Entity{}).Error

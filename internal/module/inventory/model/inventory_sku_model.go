@@ -87,6 +87,40 @@ func (m *Model) GetSKUTx(ctx context.Context, tx *gorm.DB, projectID, skuCode st
 	return e, err
 }
 
+// ListSKUsByCodes 批量读取一组 SKU 主档（空切片早退 + 去重 + 一次 IN 查询）。
+func (m *Model) ListSKUsByCodes(ctx context.Context, projectID string, codes []string) (map[string]*SKUEntity, error) {
+	out := make(map[string]*SKUEntity, len(codes))
+	clean := make([]string, 0, len(codes))
+	seen := make(map[string]struct{}, len(codes))
+	for _, raw := range codes {
+		c := strings.TrimSpace(raw)
+		if c == "" {
+			continue
+		}
+		if _, ok := seen[c]; ok {
+			continue
+		}
+		seen[c] = struct{}{}
+		clean = append(clean, c)
+	}
+	if len(clean) == 0 {
+		return out, nil
+	}
+	var rows []*SKUEntity
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&SKUEntity{}).
+			Where("project_id = ? AND sku_code IN ?", projectID, clean).
+			Find(&rows).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.SKUCode] = r
+	}
+	return out, nil
+}
+
 func (m *Model) CreateSKU(ctx context.Context, e *SKUEntity) error {
 	return m.db.WithContext(ctx).Create(e).Error
 }

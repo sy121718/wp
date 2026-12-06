@@ -284,27 +284,61 @@ func (s *Service) SourceGroups(ctx context.Context, projectID string) (groups []
 }
 
 func (s *Service) resolveSourceTitles(ctx context.Context, projectID string, nodes []*navigationdto.NavigationNode) {
-	if s.sources == nil {
+	if s.sources == nil || len(nodes) == 0 {
 		return
 	}
-	for _, n := range nodes {
-		if n.SourceType != sourceCustom && n.SourceID != nil && *n.SourceID != "" {
-			title, url, err := s.sources.ResolveSource(ctx, projectID, n.SourceType, *n.SourceID)
-			if err != nil {
-				logger.Scene("navigation").
-					With("sourceType", n.SourceType).With("sourceId", *n.SourceID).
-					Warn("导航来源实体解析失败，回退记录自身标题/链接")
-			} else {
-				if title != "" {
-					n.Title = title
+	var refs []navigationcontract.SourceRef
+	seen := make(map[navigationcontract.SourceRef]struct{})
+	var collect func(list []*navigationdto.NavigationNode)
+	collect = func(list []*navigationdto.NavigationNode) {
+		for _, n := range list {
+			if n.SourceType != sourceCustom && n.SourceID != nil && *n.SourceID != "" {
+				ref := navigationcontract.SourceRef{
+					Type: strings.TrimSpace(n.SourceType),
+					ID:   strings.TrimSpace(*n.SourceID),
 				}
-				if url != "" {
-					n.Path = url
+				if ref.Type != "" && ref.ID != "" {
+					if _, ok := seen[ref]; !ok {
+						seen[ref] = struct{}{}
+						refs = append(refs, ref)
+					}
 				}
 			}
+			collect(n.Children)
 		}
-		s.resolveSourceTitles(ctx, projectID, n.Children)
 	}
+	collect(nodes)
+	if len(refs) == 0 {
+		return
+	}
+	resolved, err := s.sources.ResolveSources(ctx, projectID, refs)
+	if err != nil {
+		logger.Scene("navigation").
+			With("projectId", projectID).With("count", len(refs)).
+			Warn("批量解析导航来源失败，回退记录自身标题/链接: " + err.Error())
+		return
+	}
+	var apply func(list []*navigationdto.NavigationNode)
+	apply = func(list []*navigationdto.NavigationNode) {
+		for _, n := range list {
+			if n.SourceType != sourceCustom && n.SourceID != nil && *n.SourceID != "" {
+				ref := navigationcontract.SourceRef{
+					Type: strings.TrimSpace(n.SourceType),
+					ID:   strings.TrimSpace(*n.SourceID),
+				}
+				if hit, ok := resolved[ref]; ok {
+					if hit.Title != "" {
+						n.Title = hit.Title
+					}
+					if hit.URL != "" {
+						n.Path = hit.URL
+					}
+				}
+			}
+			apply(n.Children)
+		}
+	}
+	apply(nodes)
 }
 
 func (s *Service) invalidateMenu(ctx context.Context, projectID, kind string) {

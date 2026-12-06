@@ -86,6 +86,15 @@ func (m *Model) ListPublicationsByPages(ctx context.Context, pageIDs []string, l
 	return list, err
 }
 
+// ListPublicationsByPagesLangs 批量查询一组页面在多个语种下的已发布行。
+func (m *Model) ListPublicationsByPagesLangs(ctx context.Context, pageIDs []string, langs []string) (list []PublicationEntity, err error) {
+	if len(pageIDs) == 0 || len(langs) == 0 {
+		return nil, nil
+	}
+	err = m.PublicationDB(ctx).Where("page_id IN ? AND lang IN ?", pageIDs, langs).Find(&list).Error
+	return list, err
+}
+
 func (m *Model) ListPublications(ctx context.Context, pageID string) (list []PublicationEntity, err error) {
 	err = m.PublicationDB(ctx).Where("page_id = ?", pageID).Order("lang ASC").Find(&list).Error
 	return list, err

@@ -140,6 +140,22 @@ func (f *fakeCustomerAdmin) UnlockCustomer(_ context.Context, req *userdto.Custo
 	return &userdto.CustomerUnlockResp{CustomerID: req.CustomerID, Unlocked: true, MsgKey: userenums.MsgCustomerUnlocked}, nil
 }
 
+func (f *fakeCustomerAdmin) GetBasic(_ context.Context, customerID uint64) (*userdto.CustomerBasic, error) {
+	return &userdto.CustomerBasic{ID: customerID, Username: "alice", Email: "alice@example.com", Status: 1}, nil
+}
+
+func (f *fakeCustomerAdmin) ByIDs(_ context.Context, ids []uint64) (map[uint64]*userdto.CustomerBasic, error) {
+	out := make(map[uint64]*userdto.CustomerBasic, len(ids))
+	for _, id := range ids {
+		out[id] = &userdto.CustomerBasic{ID: id, Username: "alice", Email: "alice@example.com", Status: 1}
+	}
+	return out, nil
+}
+
+func (f *fakeCustomerAdmin) ListAllBasic(_ context.Context, _ userdto.CustomerBasicFilter) ([]*userdto.CustomerBasic, error) {
+	return nil, nil
+}
+
 var _ usercontract.CustomerAdminPort = (*fakeCustomerAdmin)(nil)
 
 type fakeOrderSummaryReader struct {

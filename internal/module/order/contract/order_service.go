@@ -10,6 +10,8 @@ import (
 )
 
 type OrderService interface {
+	BasicOrderReader
+
 	VisitorOrderReader
 
 	OrderNoReader

@@ -6,6 +6,7 @@ import (
 
 	contentdto "go_wp/internal/module/content/dto"
 	"go_wp/pkg/builder/source"
+	"go_wp/pkg/publish"
 )
 
 var fieldWhitelist = map[string][]string{
@@ -192,4 +193,5 @@ type ContentService interface {
 
 type DependencyInvalidator interface {
 	Invalidate(ctx context.Context, kind, key string)
+	InvalidateBatch(ctx context.Context, keys []publish.DepKey)
 }

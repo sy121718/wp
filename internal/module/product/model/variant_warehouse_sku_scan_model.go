@@ -60,3 +60,28 @@ func (m *Model) VariantIDsBySKUCode(ctx context.Context, projectID, skuCode stri
 		Pluck("v.id", &ids).Error
 	return ids, err
 }
+
+// VariantIDsBySKUCodes 批量反查多个 SKU 编码被哪些变体引用（一次 SQL 查齐，本地按 sku_code 分组）。
+func (m *Model) VariantIDsBySKUCodes(ctx context.Context, projectID string, skuCodes []string) (map[string][]string, error) {
+	clean := normalizeBatchStrings(skuCodes)
+	out := make(map[string][]string, len(clean))
+	if len(clean) == 0 {
+		return out, nil
+	}
+	rows, err := m.VariantsBySKUCodes(ctx, projectID, clean)
+	if err != nil {
+		return nil, err
+	}
+	want := make(map[string]struct{}, len(clean))
+	for _, code := range clean {
+		want[code] = struct{}{}
+	}
+	for _, v := range rows {
+		for _, line := range DecodeSKULines(v.SKULines) {
+			if _, ok := want[line.SKUCode]; ok {
+				out[line.SKUCode] = append(out[line.SKUCode], v.ID)
+			}
+		}
+	}
+	return out, nil
+}

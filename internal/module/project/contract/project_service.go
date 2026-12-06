@@ -135,4 +135,10 @@ type LocaleRetirePort interface {
 	LocaleRetireImpact(ctx context.Context, projectID, lang string) (affected int, err error)
 
 	RetireLocale(ctx context.Context, projectID, lang string) (retired int, err error)
+
+	// LocaleRetireImpacts 一次批量评估多语种退役将影响的激活路径数。
+	LocaleRetireImpacts(ctx context.Context, projectID string, langs []string) (affectedByLang map[string]int, err error)
+
+	// RetireLocales 一次批量执行多语种路由与发布产物退役。
+	RetireLocales(ctx context.Context, projectID string, langs []string) (retired int, err error)
 }

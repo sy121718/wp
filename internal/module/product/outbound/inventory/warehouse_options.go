@@ -47,26 +47,24 @@ func (o *Options) WarehouseOptions(ctx context.Context, projectID string) (out [
 
 func (o *Options) WarehouseSKUOptions(ctx context.Context, projectID string, warehouses []productdto.WarehouseOptionResp) (out []productdto.WarehouseSKUGroupResp, err error) {
 	out = []productdto.WarehouseSKUGroupResp{}
-	if o.svc == nil || strings.TrimSpace(projectID) == "" {
+	if o.svc == nil || strings.TrimSpace(projectID) == "" || len(warehouses) == 0 {
 		return out, nil
+	}
+	byWarehouse, lerr := o.svc.ListWarehouseSKUsByProject(ctx, projectID, warehouseSKUOptionSize)
+	if lerr != nil {
+		return nil, lerr
 	}
 	for _, w := range warehouses {
 		if strings.TrimSpace(w.ID) == "" {
 			continue
 		}
-		rows, lerr := o.svc.ListWarehouseSKUs(ctx, &inventorycontract.ListWarehouseSKUReq{
-			ProjectID: projectID, WarehouseID: w.ID, Size: warehouseSKUOptionSize,
-		})
-		if lerr != nil {
-			return nil, lerr
-		}
+		rows := byWarehouse[w.ID]
 		if len(rows) == 0 {
 			continue
 		}
 		items := make([]productdto.WarehouseSKUItemResp, 0, len(rows))
 		warehouseCode := ""
 		for _, r := range rows {
-
 			code := productservice.StripWarehousePrefix(r.SKUCode, r.WarehouseCode)
 			if warehouseCode == "" {
 				warehouseCode = r.WarehouseCode

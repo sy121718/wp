@@ -11,6 +11,7 @@ import (
 	builddto "go_wp/internal/module/build/dto"
 	buildenums "go_wp/internal/module/build/enums"
 	buildmodel "go_wp/internal/module/build/model"
+	pagecontract "go_wp/internal/module/page/contract"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 
@@ -146,6 +147,88 @@ func (s *Service) EnqueuePresentationBuild(ctx context.Context, presentationID, 
 		Intent:         buildmodel.IntentDependency,
 	})
 	return err
+}
+
+// EnqueueBatch 批量构建任务入队（校验后单次批量写入，冲突跳过）。
+func (s *Service) EnqueueBatch(ctx context.Context, reqs []*builddto.EnqueueReq) (int, error) {
+	if s == nil || s.m == nil {
+		return 0, buildenums.Err(buildenums.ErrInvalidParam)
+	}
+	if len(reqs) == 0 {
+		return 0, nil
+	}
+	now := s.now()
+	entities := make([]*buildmodel.Entity, 0, len(reqs))
+	for _, req := range reqs {
+		if req == nil {
+			return 0, buildenums.Err(buildenums.ErrInvalidParam)
+		}
+		sourceType := strings.TrimSpace(req.SourceType)
+		switch sourceType {
+		case buildmodel.SourceTypePage, buildmodel.SourceTypePresentation:
+		default:
+			return 0, buildenums.Err(buildenums.ErrInvalidSource)
+		}
+		sourceID, ok := canonicalSourceID(req.SourceID)
+		if !ok {
+			return 0, buildenums.Err(buildenums.ErrInvalidParam)
+		}
+		intent, ok := normalizeIntent(req.Intent)
+		if !ok {
+			return 0, buildenums.Err(buildenums.ErrInvalidParam)
+		}
+		entities = append(entities, &buildmodel.Entity{
+			SourceType:     sourceType,
+			SourceID:       sourceID,
+			ProjectID:      nullableString(req.ProjectID),
+			Lang:           strings.TrimSpace(req.Lang),
+			Intent:         intent,
+			DraftVersion:   req.DraftVersion,
+			BuildInputHash: strings.TrimSpace(req.BuildInputHash),
+			Status:         buildmodel.StatusPending,
+			CreateTime:     now,
+		})
+	}
+	n, err := s.m.EnqueueBatch(ctx, entities)
+	return int(n), err
+}
+
+// EnqueuePageBuilds 批量入队一组页面构建任务（实现 pagecontract.BuildQueueEnqueuer，避免 page 反向依赖 build）。
+func (s *Service) EnqueuePageBuilds(ctx context.Context, tasks []pagecontract.PageBuildTask) (int, error) {
+	if len(tasks) == 0 {
+		return 0, nil
+	}
+	reqs := make([]*builddto.EnqueueReq, 0, len(tasks))
+	for _, t := range tasks {
+		reqs = append(reqs, &builddto.EnqueueReq{
+			SourceType:     buildmodel.SourceTypePage,
+			SourceID:       t.PageID,
+			ProjectID:      t.ProjectID,
+			Lang:           t.Lang,
+			Intent:         t.Intent,
+			DraftVersion:   t.DraftVersion,
+			BuildInputHash: t.BuildInputHash,
+		})
+	}
+	return s.EnqueueBatch(ctx, reqs)
+}
+
+// EnqueuePresentationBuilds 批量入队一组自动发布实例构建任务（每项为 [presentationID, projectID]）。
+func (s *Service) EnqueuePresentationBuilds(ctx context.Context, items [][2]string) (int, error) {
+	if len(items) == 0 {
+		return 0, nil
+	}
+	reqs := make([]*builddto.EnqueueReq, 0, len(items))
+	for _, pair := range items {
+		reqs = append(reqs, &builddto.EnqueueReq{
+			SourceType:     buildmodel.SourceTypePresentation,
+			SourceID:       pair[0],
+			ProjectID:      pair[1],
+			BuildInputHash: "",
+			Intent:         buildmodel.IntentDependency,
+		})
+	}
+	return s.EnqueueBatch(ctx, reqs)
 }
 
 func (s *Service) List(ctx context.Context, req *builddto.ListReq) (list []*builddto.Job, err error) {

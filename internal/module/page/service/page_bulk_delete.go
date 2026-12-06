@@ -16,7 +16,6 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pagemodel "go_wp/internal/module/page/model"
-	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -263,7 +262,8 @@ func (s *Service) verifyBulkDeleteProjectTx(ctx context.Context, tx *gorm.DB, pr
 		return items, nil, nil
 	}
 
-	intents := make([]*deactivationIntent, 0, len(ids))
+	// 先批量核验动作目标引用，再一次性读出所有页面持有的激活/重定向路径。
+	eligibleIDs := make([]string, 0, len(ids))
 	for _, id := range ids {
 		page := byID[id]
 		if rerr := s.ensureActionTargetUnusedTx(ctx, tx, projectID, page); rerr != nil {
@@ -274,24 +274,30 @@ func (s *Service) verifyBulkDeleteProjectTx(ctx context.Context, tx *gorm.DB, pr
 			items = append(items, facing.BlockedItem{ID: id, Name: page.DraftPath, ReasonKey: reason})
 			continue
 		}
-		if s.routes == nil {
-			continue
-		}
-		paths, perr := s.routes.ListActivePathsByPageTx(ctx, tx, &pubcontract.ListActivePathsReq{
-			ProjectID: projectID, PageID: id,
-		})
+		eligibleIDs = append(eligibleIDs, id)
+	}
+	var pathsByPage map[string][]string
+	if len(eligibleIDs) > 0 && s.routes != nil && len(items) == 0 {
+		var perr error
+		pathsByPage, perr = s.routes.ListActivePathsByPagesTx(ctx, tx, projectID, eligibleIDs)
 		if perr != nil {
 			return nil, nil, perr
 		}
-		paths = normalizeOldPaths(paths)
-		if len(paths) == 0 {
-			continue
+	}
+	intents := make([]*deactivationIntent, 0, len(eligibleIDs))
+	if len(items) == 0 && s.routes != nil {
+		for _, id := range eligibleIDs {
+			page := byID[id]
+			paths := normalizeOldPaths(pathsByPage[id])
+			if len(paths) == 0 {
+				continue
+			}
+			intent, ierr := s.registerDeactivationIntent(ctx, projectID, id, page.DraftPath, paths)
+			if ierr != nil {
+				return nil, nil, ierr
+			}
+			intents = append(intents, intent)
 		}
-		intent, ierr := s.registerDeactivationIntent(ctx, projectID, id, page.DraftPath, paths)
-		if ierr != nil {
-			return nil, nil, ierr
-		}
-		intents = append(intents, intent)
 	}
 	if len(items) > 0 {
 		return items, nil, nil
@@ -350,11 +356,12 @@ func (s *Service) withdrawDeactivatedLinksAfterCommit(ctx context.Context, inten
 	}
 }
 
-// syncMediaRefsAfterCommit 在业务事务提交后清理媒体引用；失败只记日志。
+// syncMediaRefsAfterCommit 在业务事务提交后批量清理媒体引用；失败只记日志。
 func (s *Service) syncMediaRefsAfterCommit(ctx context.Context, pageIDs []string, titles map[string][]string) {
 	if s.media == nil || len(pageIDs) == 0 {
 		return
 	}
+	reqs := make([]*mediacontract.SyncRefsInput, 0, len(pageIDs))
 	for _, id := range pageIDs {
 		refTitle := ""
 		for _, list := range titles {
@@ -364,10 +371,11 @@ func (s *Service) syncMediaRefsAfterCommit(ctx context.Context, pageIDs []string
 				}
 			}
 		}
-		if _, rerr := s.media.SyncReferences(ctx, &mediacontract.SyncRefsInput{
+		reqs = append(reqs, &mediacontract.SyncRefsInput{
 			RefKind: "page", RefID: id, RefTitle: refTitle,
-		}); rerr != nil {
-			logger.Scene("page").With("pageId", id).Error(rerr, "批量删除后清理媒体引用失败")
-		}
+		})
+	}
+	if rerr := s.media.SyncReferencesBatch(ctx, reqs); rerr != nil {
+		logger.Scene("page").With("pageIds", len(pageIDs)).Error(rerr, "批量删除后清理媒体引用失败")
 	}
 }

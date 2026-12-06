@@ -20,3 +20,11 @@ func (s *Service) ListActivePathsByPageTx(ctx context.Context, tx *gorm.DB, req 
 	}
 	return s.model.ListRoutePathsByPageTx(ctx, tx, req.ProjectID, req.PageID)
 }
+
+// ListActivePathsByPagesTx 在调用方事务内一次读取多页面当前持有的访问路径集合（pageID -> []path）。
+func (s *Service) ListActivePathsByPagesTx(ctx context.Context, tx *gorm.DB, projectID string, pageIDs []string) (map[string][]string, error) {
+	if tx == nil {
+		return nil, errTxRequired
+	}
+	return s.model.ListRoutePathsByPagesTx(ctx, tx, projectID, pageIDs)
+}

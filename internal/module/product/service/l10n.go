@@ -42,7 +42,29 @@ func (p *L10nProvider) Slots(ctx context.Context, tx *gorm.DB, projectID, entity
 		}
 		return nil, err
 	}
-	out := make([]l10n.SourceSlot, 0, 4)
+	return extractProductSlots(row), nil
+}
+
+// SlotsBatch 一次批量读取多件商品的本地化源槽位。
+func (p *L10nProvider) SlotsBatch(ctx context.Context, tx *gorm.DB, projectID string, entityIDs []string) (map[string][]l10n.SourceSlot, error) {
+	out := make(map[string][]l10n.SourceSlot, len(entityIDs))
+	if len(entityIDs) == 0 {
+		return out, nil
+	}
+	rows, err := p.model.ListByIDsTx(ctx, tx, projectID, entityIDs)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		if r != nil {
+			out[r.ID] = extractProductSlots(r)
+		}
+	}
+	return out, nil
+}
+
+func extractProductSlots(row *productmodel.ProductEntity) []l10n.SourceSlot {
+	out := make([]l10n.SourceSlot, 0, 6)
 	if row.Name != "" {
 		out = append(out, l10n.SourceSlot{Path: "name", Text: row.Name, Kind: l10n.KindPlain})
 	}
@@ -61,7 +83,7 @@ func (p *L10nProvider) Slots(ctx context.Context, tx *gorm.DB, projectID, entity
 	if row.DefaultImage != "" {
 		out = append(out, l10n.SourceSlot{Path: "seo/ogImage", Text: row.DefaultImage, Kind: l10n.KindMedia})
 	}
-	return out, nil
+	return out
 }
 
 // SlugSlotPath 声明商品 slug 槽位路径，供 URLResolver 组装本地化路径。

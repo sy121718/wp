@@ -12,8 +12,23 @@ type MenuStaleDispatcher interface {
 	InvalidateNavigation(ctx context.Context, projectID, navigationID string) error
 }
 
+// SourceRef 是待解析的导航来源引用键。
+type SourceRef struct {
+	Type string
+	ID   string
+}
+
+// ResolvedSource 是导航来源解析后的展示事实（标题与链接）。
+type ResolvedSource struct {
+	Title string
+	URL   string
+}
+
 type SourceResolver interface {
 	ResolveSource(ctx context.Context, projectID, sourceType, sourceID string) (title, url string, err error)
+
+	// ResolveSources 按来源类型分组一次性批量解析导航树中引用的全部来源（消除逐节点 N+1）。
+	ResolveSources(ctx context.Context, projectID string, refs []SourceRef) (map[SourceRef]ResolvedSource, error)
 
 	Candidates(ctx context.Context, projectID string) (groups []SourceGroup, err error)
 }

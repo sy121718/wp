@@ -105,15 +105,20 @@ type PublicationService interface {
 	// 删除/下线必须用它复核登记意图时的路径事实，不能退回事务外版本。
 	ListActivePathsByPageTx(ctx context.Context, tx *gorm.DB, req *pubdto.ListActivePathsReq) (paths []string, err error)
 
+	// ListActivePathsByPagesTx 在调用方事务内一次读取多页面持有的访问路径集合（pageID -> []path）。
+	ListActivePathsByPagesTx(ctx context.Context, tx *gorm.DB, projectID string, pageIDs []string) (byPage map[string][]string, err error)
+
 	IsPathOccupied(ctx context.Context, req *pubdto.IsOccupiedReq) (occupied bool, err error)
 
 	ListReferencedArtifactIDs(ctx context.Context) (ids []string, err error)
 
 	ActivateTx(ctx context.Context, tx *gorm.DB, req *pubdto.ActivateReq) (res *pubdto.RouteResp, err error)
 	DeactivateTx(ctx context.Context, tx *gorm.DB, req *pubdto.DeactivateReq) (err error)
+	DeactivateBatchTx(ctx context.Context, tx *gorm.DB, projectID string, paths []string, pageID, presentationID string) (err error)
 	RedirectTx(ctx context.Context, tx *gorm.DB, req *pubdto.RedirectReq) (res *pubdto.RouteResp, err error)
 	RenameReservedTx(ctx context.Context, tx *gorm.DB, req *pubdto.RenameReservedReq) (err error)
 	ReservePathTx(ctx context.Context, tx *gorm.DB, req *pubdto.ReserveReq) (err error)
+	ReservePathsTx(ctx context.Context, tx *gorm.DB, projectID, pageID string, paths []string) (err error)
 	DeleteRoutesByPageTx(ctx context.Context, tx *gorm.DB, req *pubdto.DeleteRoutesReq) (err error)
 
 	DeleteRoutesByPresentationTx(ctx context.Context, tx *gorm.DB, req *pubdto.DeleteRoutesByPresentationReq) (err error)
@@ -122,6 +127,7 @@ type PublicationService interface {
 		ownedLangs map[string]string) (pubdto.ReceiptAttemptVerdict, error)
 
 	RouteOwnerTx(ctx context.Context, tx *gorm.DB, projectID, path string) (*pubdto.RouteOwnerResp, error)
+	RouteOwnersTx(ctx context.Context, tx *gorm.DB, projectID string, paths []string) (map[string]*pubdto.RouteOwnerResp, error)
 
 	MarkDeactivationCommittedTx(ctx context.Context, tx *gorm.DB, owner pubdto.ReceiptOwner,
 		projectID, receiptID string, pathArtifacts map[string]pubdto.ReceiptPathIdentity) error

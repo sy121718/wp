@@ -234,13 +234,20 @@ func (s *Service) originalShippedCostsTx(ctx context.Context, tx *gorm.DB, order
 	if err != nil {
 		return nil, err
 	}
+	refs := make([]string, 0, len(plans))
+	for _, plan := range plans {
+		if plan.OutboundSourceRef != "" {
+			refs = append(refs, plan.OutboundSourceRef)
+		}
+	}
+	factsByRef, err := s.outbound.OutboundFactsByRefsTx(ctx, tx, order.ProjectID, refs)
+	if err != nil {
+		return nil, err
+	}
 	qty := make(map[string]int)
 	costs := make(map[string]float64)
 	for _, plan := range plans {
-		facts, err := s.outbound.OutboundFactsTx(ctx, tx, order.ProjectID, plan.OutboundSourceRef)
-		if err != nil {
-			return nil, err
-		}
+		facts := factsByRef[plan.OutboundSourceRef]
 		if facts == nil {
 			continue
 		}

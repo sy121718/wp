@@ -1271,15 +1271,28 @@ func (s *Service) resolveReceiptAttachments(ctx context.Context, projectID strin
 			continue
 		}
 		seen[id] = true
-		if s.attachments != nil {
-			if _, err := s.attachments.ResolveAttachment(ctx, projectID, id); err != nil {
-				if strings.Contains(err.Error(), "ErrAttMissing") {
-					return nil, purchaseenums.Err(purchaseenums.ErrAttachmentNotFound)
-				}
-				return nil, err
-			}
-		}
 		out = append(out, id)
+	}
+	if s.attachments == nil || len(out) == 0 {
+		return out, nil
+	}
+	resolved, err := s.attachments.ResolveAttachments(ctx, projectID, out)
+	if err != nil {
+		if strings.Contains(err.Error(), "ErrAttMissing") {
+			return nil, purchaseenums.Err(purchaseenums.ErrAttachmentNotFound)
+		}
+		return nil, err
+	}
+	found := make(map[int64]struct{}, len(resolved))
+	for _, brief := range resolved {
+		if brief != nil && brief.ID > 0 {
+			found[brief.ID] = struct{}{}
+		}
+	}
+	for _, id := range out {
+		if _, ok := found[id]; !ok {
+			return nil, purchaseenums.Err(purchaseenums.ErrAttachmentNotFound)
+		}
 	}
 	return out, nil
 }

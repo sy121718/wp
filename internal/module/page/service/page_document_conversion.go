@@ -61,6 +61,21 @@ func (s *Service) ApplyDocumentConversions(ctx context.Context, projectID string
 	}
 	records := make([]pagecontract.DocumentConversionRecord, len(items))
 	err := s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		// 先收集全部模板 ID 一次性批量加行锁读取，消除循环内逐条 LockDraftTx N+1。
+		tplIDs := make([]string, 0, len(items))
+		for _, item := range items {
+			if item.Kind == "template" {
+				tplIDs = append(tplIDs, item.ID)
+			}
+		}
+		var lockedTemplates map[string]*contenttemplatecontract.LockedDraft
+		if len(tplIDs) > 0 {
+			var lerr error
+			lockedTemplates, lerr = templates.LockDraftsTx(ctx, tx, projectID, tplIDs)
+			if lerr != nil {
+				return lerr
+			}
+		}
 		pages := make(map[string]*pagemodel.PageEntity)
 		before, after := 0, 0
 		var conflicts []string
@@ -77,9 +92,9 @@ func (s *Service) ApplyDocumentConversions(ctx context.Context, projectID string
 				}
 				pages[item.ID], version, document = row, row.DraftVersion, row.DraftDocument
 			} else {
-				row, err := templates.LockDraftTx(ctx, tx, projectID, item.ID)
-				if err != nil {
-					return err
+				row := lockedTemplates[item.ID]
+				if row == nil {
+					return ErrInvalidParam
 				}
 				version, document = row.Version, row.Document
 			}

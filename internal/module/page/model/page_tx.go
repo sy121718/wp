@@ -70,25 +70,41 @@ func (m *Model) MarkStaleForI18nTx(ctx context.Context, tx *gorm.DB, projectID s
 }
 
 func (m *Model) DeletePublicationsByLangTx(ctx context.Context, tx *gorm.DB, projectID, pageID, lang string) (err error) {
+	return m.DeletePublicationsByLangsTx(ctx, tx, projectID, pageID, []string{lang})
+}
+
+// DeletePublicationsByLangsTx 在调用方事务内一次删除页面在多语种下的发布记录。
+func (m *Model) DeletePublicationsByLangsTx(ctx context.Context, tx *gorm.DB, projectID, pageID string, langs []string) (err error) {
 	if strings.TrimSpace(projectID) == "" {
 		return ErrProjectRequired
+	}
+	if len(langs) == 0 {
+		return nil
 	}
 	if err = rls.ScopeTx(tx, projectID); err != nil {
 		return err
 	}
 	return tx.WithContext(ctx).Model(&PublicationEntity{}).
-		Where("page_id = ? AND lang = ?", pageID, lang).Delete(&PublicationEntity{}).Error
+		Where("page_id = ? AND lang IN ?", pageID, langs).Delete(&PublicationEntity{}).Error
 }
 
 func (m *Model) DeleteStagingsByLangTx(ctx context.Context, tx *gorm.DB, projectID, pageID, lang string) (err error) {
+	return m.DeleteStagingsByLangsTx(ctx, tx, projectID, pageID, []string{lang})
+}
+
+// DeleteStagingsByLangsTx 在调用方事务内一次删除页面在多语种下的预发布暂存记录。
+func (m *Model) DeleteStagingsByLangsTx(ctx context.Context, tx *gorm.DB, projectID, pageID string, langs []string) (err error) {
 	if strings.TrimSpace(projectID) == "" {
 		return ErrProjectRequired
+	}
+	if len(langs) == 0 {
+		return nil
 	}
 	if err = rls.ScopeTx(tx, projectID); err != nil {
 		return err
 	}
 	return tx.WithContext(ctx).Model(&StagingEntity{}).
-		Where("page_id = ? AND lang = ?", pageID, lang).Delete(&StagingEntity{}).Error
+		Where("page_id = ? AND lang IN ?", pageID, langs).Delete(&StagingEntity{}).Error
 }
 
 func (m *Model) MoveDraftPathTx(ctx context.Context, tx *gorm.DB, projectID, pageID, newPath string, at time.Time) error {

@@ -2,12 +2,10 @@ package contenttemplate
 
 import (
 	"context"
-	"net/http"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
-	"go_wp/pkg/facing"
 )
 
 type Options struct {
@@ -21,37 +19,33 @@ func New(svc contenttemplatecontract.ContentTemplateService) *Options {
 var _ productcontract.EntityTemplatePort = (*Options)(nil)
 
 func (o *Options) EntityTemplates(ctx context.Context, projectID, entityType string) (out []productdto.EntityTemplateOptionResp, err error) {
+	items, _, err := o.EntityTemplateCatalog(ctx, projectID, entityType)
+	return items, err
+}
+
+func (o *Options) DefaultEntityTemplate(ctx context.Context, projectID, entityType string) (templateID string, err error) {
+	_, defaultID, err := o.EntityTemplateCatalog(ctx, projectID, entityType)
+	return defaultID, err
+}
+
+// EntityTemplateCatalog 1 次 List 调用同时拿出列表与 IsDefault 默认模板 ID，不再二次调 ResolveTemplateScoped。
+func (o *Options) EntityTemplateCatalog(ctx context.Context, projectID, entityType string) (out []productdto.EntityTemplateOptionResp, defaultID string, err error) {
 	out = []productdto.EntityTemplateOptionResp{}
 	if o.svc == nil {
-		return out, nil
+		return out, "", nil
 	}
 	rows, lerr := o.svc.List(ctx, &contenttemplatecontract.ListReq{EntityType: entityType, ProjectID: projectID})
 	if lerr != nil {
-		return nil, lerr
+		return nil, "", lerr
 	}
 	for _, row := range rows {
 		if row == nil {
 			continue
 		}
 		out = append(out, productdto.EntityTemplateOptionResp{ID: row.ID, Name: row.Name})
+		if defaultID == "" && row.IsDefault {
+			defaultID = row.ID
+		}
 	}
-	return out, nil
-}
-
-func (o *Options) DefaultEntityTemplate(ctx context.Context, projectID, entityType string) (templateID string, err error) {
-	if o.svc == nil {
-		return "", nil
-	}
-	tpl, rerr := o.svc.ResolveTemplateScoped(ctx, projectID, entityType)
-	// 这里只读建品页的默认标记；新工程没有可用详情模板，不妨碍创建商品草稿。
-	if status, ok := facing.StatusOf(rerr); ok && status == http.StatusNotFound {
-		return "", nil
-	}
-	if rerr != nil {
-		return "", rerr
-	}
-	if tpl == nil {
-		return "", nil
-	}
-	return tpl.TemplateID, nil
+	return out, defaultID, nil
 }

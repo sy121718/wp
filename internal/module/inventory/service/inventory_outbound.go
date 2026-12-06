@@ -488,39 +488,93 @@ func (s *Service) OutboundFacts(ctx context.Context, projectID, sourceRef string
 
 // OutboundFactsTx 回读调用方事务中的仓库冻结事实。
 func (s *Service) OutboundFactsTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string) (*inventorycontract.OutboundOrderFacts, error) {
-	e, err := s.m.FindOutboundBySourceRefTx(ctx, tx, projectID, sourceRef, false)
-	if err != nil || e == nil || e.Status != outboundStatusShipped {
-		return nil, err
+	if strings.TrimSpace(sourceRef) == "" {
+		return nil, nil
 	}
-	items, err := s.m.ListOutboundItemsTx(ctx, tx, projectID, e.ID)
+	byRef, err := s.OutboundFactsByRefsTx(ctx, tx, projectID, []string{sourceRef})
 	if err != nil {
 		return nil, err
 	}
-	facts := &inventorycontract.OutboundOrderFacts{
-		Status: e.Status, CarrierName: e.CarrierName, TrackingNo: e.TrackingNo,
-		UnitCostBySKU:    map[string]float64{},
-		ShippedQtyBySKU:  map[string]int{},
-		ShippingCurrency: e.ShippingCurrency,
-		ShippingFXRate:   e.ShippingFXRate,
+	return byRef[sourceRef], nil
+}
+
+// OutboundFactsByRefsTx 在调用方事务内一次性批量回读多个引用号的已发包出库事实（O(1) 两次 SQL 查齐，消除订单循环 N+1）。
+func (s *Service) OutboundFactsByRefsTx(ctx context.Context, tx *gorm.DB, projectID string, sourceRefs []string) (map[string]*inventorycontract.OutboundOrderFacts, error) {
+	out := make(map[string]*inventorycontract.OutboundOrderFacts, len(sourceRefs))
+	clean := make([]string, 0, len(sourceRefs))
+	seen := make(map[string]struct{}, len(sourceRefs))
+	for _, ref := range sourceRefs {
+		r := strings.TrimSpace(ref)
+		if r == "" {
+			continue
+		}
+		if _, ok := seen[r]; ok {
+			continue
+		}
+		seen[r] = struct{}{}
+		clean = append(clean, r)
 	}
-	// 实际运费取主币种快照：发包时已按冻结汇率折算并落在 shipping_base_cost。
-	if e.ShippingBaseCost != nil {
-		v := *e.ShippingBaseCost
-		facts.ShippingBaseCost = &v
+	if len(clean) == 0 {
+		return out, nil
 	}
-	for _, it := range items {
-		key := strings.ToUpper(it.SKUCode)
-		facts.ShippedQtyBySKU[key] += it.ShippedQuantity
-		if it.UnitCostSnapshot != nil {
-			facts.UnitCostBySKU[key] += *it.UnitCostSnapshot * float64(it.ShippedQuantity)
+	headers, err := s.m.FindOutboundsBySourceRefsTx(ctx, tx, projectID, clean)
+	if err != nil {
+		return nil, err
+	}
+	shipped := make([]*inventorymodel.OutboundOrderEntity, 0, len(headers))
+	orderIDs := make([]string, 0, len(headers))
+	for _, e := range headers {
+		if e == nil || e.Status != outboundStatusShipped {
+			continue
+		}
+		// 同 source_ref 保留首次扫描到的已发包行（与 FindOutboundBySourceRefTx 的 ASC 序一致）。
+		if _, dup := out[e.SourceRef]; dup {
+			continue
+		}
+		shipped = append(shipped, e)
+		orderIDs = append(orderIDs, e.ID)
+	}
+	if len(orderIDs) == 0 {
+		return out, nil
+	}
+	allItems, err := s.m.ListOutboundItemsByOrderIDsTx(ctx, tx, projectID, orderIDs)
+	if err != nil {
+		return nil, err
+	}
+	itemsByOrder := make(map[string][]*inventorymodel.OutboundItemEntity, len(orderIDs))
+	for _, it := range allItems {
+		if it != nil {
+			itemsByOrder[it.OutboundOrderID] = append(itemsByOrder[it.OutboundOrderID], it)
 		}
 	}
-	for sku, qty := range facts.ShippedQtyBySKU {
-		if qty > 0 {
-			facts.UnitCostBySKU[sku] /= float64(qty)
+	for _, e := range shipped {
+		facts := &inventorycontract.OutboundOrderFacts{
+			Status: e.Status, CarrierName: e.CarrierName, TrackingNo: e.TrackingNo,
+			UnitCostBySKU:    map[string]float64{},
+			ShippedQtyBySKU:  map[string]int{},
+			ShippingCurrency: e.ShippingCurrency,
+			ShippingFXRate:   e.ShippingFXRate,
 		}
+		// 实际运费取主币种快照：发包时已按冻结汇率折算并落在 shipping_base_cost。
+		if e.ShippingBaseCost != nil {
+			v := *e.ShippingBaseCost
+			facts.ShippingBaseCost = &v
+		}
+		for _, it := range itemsByOrder[e.ID] {
+			key := strings.ToUpper(it.SKUCode)
+			facts.ShippedQtyBySKU[key] += it.ShippedQuantity
+			if it.UnitCostSnapshot != nil {
+				facts.UnitCostBySKU[key] += *it.UnitCostSnapshot * float64(it.ShippedQuantity)
+			}
+		}
+		for sku, qty := range facts.ShippedQtyBySKU {
+			if qty > 0 {
+				facts.UnitCostBySKU[sku] /= float64(qty)
+			}
+		}
+		out[e.SourceRef] = facts
 	}
-	return facts, nil
+	return out, nil
 }
 
 // ReturnInboundFacts 按引用号回读退货入库单事实；未验货完成返回 nil。

@@ -44,6 +44,10 @@ func (navSourceStub) ResolveSource(_ context.Context, _, _, _ string) (string, s
 	return "", "", nil
 }
 
+func (navSourceStub) ResolveSources(_ context.Context, _ string, _ []navigationcontract.SourceRef) (map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, error) {
+	return map[navigationcontract.SourceRef]navigationcontract.ResolvedSource{}, nil
+}
+
 func navAddSourcePayload(env *navTranslationAuthzEnv, sourceType string, ids ...string) map[string]interface{} {
 	return map[string]interface{}{
 		"projectId": env.ProjectID, "kind": "header",
@@ -312,6 +316,10 @@ func (navSourceErrStub) Candidates(_ context.Context, _ string) ([]navigationcon
 
 func (navSourceErrStub) ResolveSource(_ context.Context, _, _, _ string) (string, string, error) {
 	return "", "", nil
+}
+
+func (navSourceErrStub) ResolveSources(_ context.Context, _ string, _ []navigationcontract.SourceRef) (map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, error) {
+	return map[navigationcontract.SourceRef]navigationcontract.ResolvedSource{}, nil
 }
 
 func TestNavigationAddSourceDispatchesStalePerCreatedItem(t *testing.T) {

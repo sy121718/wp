@@ -2,7 +2,6 @@ package adminmodel
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"go_wp/pkg/database"
@@ -146,17 +145,26 @@ func (m *RoleModel) LockByCodesTx(ctx context.Context, tx *gorm.DB, codes []stri
 }
 
 func (m *RoleModel) LockByIDTx(ctx context.Context, tx *gorm.DB, id uint64) (*RoleEntity, error) {
-	var entity RoleEntity
-	err := tx.WithContext(ctx).Model(&RoleEntity{}).
-		Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where("id = ?", id).First(&entity).Error
+	rows, err := m.LockByIDsTx(ctx, tx, []uint64{id})
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, nil
-		}
 		return nil, err
 	}
-	return &entity, nil
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	return &rows[0], nil
+}
+
+// LockByIDsTx 在调用方事务内按 id 升序一次锁定多条角色行，避免循环加锁与锁序反转。
+func (m *RoleModel) LockByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64) ([]RoleEntity, error) {
+	var list []RoleEntity
+	if len(ids) == 0 {
+		return list, nil
+	}
+	err := tx.WithContext(ctx).Model(&RoleEntity{}).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("id IN ?", ids).Order("id ASC").Find(&list).Error
+	return list, err
 }
 
 var roleUpdateColumns = []string{"role_name", "status", "sort_order", "remark", "update_by", "update_time"}
@@ -205,5 +213,16 @@ func (m *RoleModel) ListEnabledRolesTx(ctx context.Context, tx *gorm.DB) ([]Role
 		Where("status = ?", RoleStatusEnabled).
 		Order("id ASC").
 		Scan(&rows).Error
+	return rows, err
+}
+
+// ListEnabledBasicAll 一次性读出启用中的轻量角色列，供下拉与分配候选使用。
+func (m *RoleModel) ListEnabledBasicAll(ctx context.Context) ([]RoleEntity, error) {
+	var rows []RoleEntity
+	err := m.DB(ctx).
+		Select("id", "role_code", "role_name", "status").
+		Where("status = ?", RoleStatusEnabled).
+		Order("sort_order ASC, id ASC").
+		Find(&rows).Error
 	return rows, err
 }

@@ -51,6 +51,11 @@ func (s *productPageTemplatePortStub) DefaultEntityTemplate(context.Context, str
 	return "", nil
 }
 
+func (s *productPageTemplatePortStub) EntityTemplateCatalog(context.Context, string, string) ([]productdto.EntityTemplateOptionResp, string, error) {
+	s.calls++
+	return []productdto.EntityTemplateOptionResp{}, "", nil
+}
+
 func newProductPageReadModel(projects productPageProjectStub) (*Service, *productPageWarehousePortStub, *productPageTemplatePortStub) {
 	wh := &productPageWarehousePortStub{}
 	tpl := &productPageTemplatePortStub{}

@@ -361,3 +361,21 @@ func (m *AdminModel) UpdateByIDTx(ctx context.Context, tx *gorm.DB, id uint64, e
 func (m *AdminModel) UpdatePasswordTx(ctx context.Context, tx *gorm.DB, id uint64, hashed string) error {
 	return tx.WithContext(ctx).Model(&AdminEntity{}).Where("id = ?", id).Update("password", hashed).Error
 }
+
+// AdminBasicRow 是可分配候选与下拉选择器使用的轻量管理员投影。
+type AdminBasicRow struct {
+	ID       uint64  `gorm:"column:id"`
+	Username string  `gorm:"column:username"`
+	Name     *string `gorm:"column:name"`
+}
+
+// ListBasicAll 一次性读出全部非超管管理员的轻量基础列（不走假分页循环）。
+func (m *AdminModel) ListBasicAll(ctx context.Context) ([]AdminBasicRow, error) {
+	var rows []AdminBasicRow
+	err := m.DB(ctx).
+		Select("id", "username", "name").
+		Where("is_admin != ?", 1).
+		Order("id ASC").
+		Scan(&rows).Error
+	return rows, err
+}

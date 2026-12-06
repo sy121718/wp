@@ -8,6 +8,7 @@ import (
 )
 
 type ProductService interface {
+	BasicProductReader
 	PublicVariantReader
 	PublicCatalogReader
 	PublicProductOptionsReader

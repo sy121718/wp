@@ -342,6 +342,10 @@ func (s sourceResolverStub) ResolveSource(_ context.Context, _, _, _ string) (st
 	return "", "", nil
 }
 
+func (s sourceResolverStub) ResolveSources(_ context.Context, _ string, _ []navigationcontract.SourceRef) (map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, error) {
+	return map[navigationcontract.SourceRef]navigationcontract.ResolvedSource{}, nil
+}
+
 func navAddSourceIDs(t *testing.T, svc navigationcontract.NavigationService, projectID, kind string) []string {
 	t.Helper()
 	items, err := svc.List(context.Background(), &navigationdto.ListReq{ProjectID: projectID, Kind: kind})

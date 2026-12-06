@@ -100,22 +100,29 @@ func DeactivateRoleTx(ctx context.Context, tx *gorm.DB, roleCode string) (change
 }
 
 func DeleteRoleAllPoliciesTx(ctx context.Context, tx *gorm.DB, roleCode string) (changed bool, err error) {
-	if tx == nil {
-		return false, errors.New("事务句柄不能为空")
-	}
 	if roleCode == "" {
 		return false, errors.New("角色编码不能为空")
 	}
+	return DeleteRolesPoliciesTx(ctx, tx, []string{roleCode})
+}
 
+// DeleteRolesPoliciesTx 在调用方事务内一次清理多个角色的全部策略与启用标记。
+func DeleteRolesPoliciesTx(ctx context.Context, tx *gorm.DB, roleCodes []string) (changed bool, err error) {
+	if tx == nil {
+		return false, errors.New("事务句柄不能为空")
+	}
+	codes := cleanPolicyStrings(roleCodes)
+	if len(codes) == 0 {
+		return false, nil
+	}
 	scopes := []struct {
 		cond string
 		args []any
 	}{
-		{"ptype = ? AND v0 = ?", []any{policyTypePermission, roleCode}},
-		{"ptype = ? AND v1 = ?", []any{policyTypeGrouping, roleCode}},
-		{"ptype = ? AND v0 = ? AND v1 = ?", []any{policyTypeRoleActive, roleCode, roleActiveMarker}},
+		{"ptype = ? AND v0 IN ?", []any{policyTypePermission, codes}},
+		{"ptype = ? AND v1 IN ?", []any{policyTypeGrouping, codes}},
+		{"ptype = ? AND v0 IN ? AND v1 = ?", []any{policyTypeRoleActive, codes, roleActiveMarker}},
 	}
-
 	var total int64
 	for _, scope := range scopes {
 		res := tx.WithContext(ctx).Where(scope.cond, scope.args...).Delete(&CasbinRule{})
@@ -133,45 +140,81 @@ func DeleteRoleAllPoliciesTx(ctx context.Context, tx *gorm.DB, roleCode string) 
 // 别的连接尚未提交的改动。删除权限点前的引用校验要走这里，读的是事务内的
 // 政策表本身，判完到删之间不会出现「刚被绑上却当成没人用」。
 func HasPermissionPoliciesTx(ctx context.Context, tx *gorm.DB, code string) (bool, error) {
-	if tx == nil {
-		return false, errors.New("事务句柄不能为空")
-	}
 	if code == "" {
 		return false, errors.New("权限编码不能为空")
 	}
-	var count int64
-	if err := tx.WithContext(ctx).Model(&CasbinRule{}).
-		Where("ptype = ? AND v3 = ?", policyTypePermission, code).
-		Count(&count).Error; err != nil {
-		return false, fmt.Errorf("查询权限策略失败: %w", err)
+	hits, err := HasPermissionsPoliciesTx(ctx, tx, []string{code})
+	if err != nil {
+		return false, err
 	}
-	return count > 0, nil
+	return hits[code], nil
 }
-func DeleteUserAllPoliciesTx(ctx context.Context, tx *gorm.DB, userID string) (changed bool, err error) {
+
+// HasPermissionsPoliciesTx 在调用方事务内一次判断一批权限码是否已被角色引用。
+func HasPermissionsPoliciesTx(ctx context.Context, tx *gorm.DB, codes []string) (map[string]bool, error) {
 	if tx == nil {
-		return false, errors.New("事务句柄不能为空")
+		return nil, errors.New("事务句柄不能为空")
 	}
+	clean := cleanPolicyStrings(codes)
+	out := make(map[string]bool, len(clean))
+	if len(clean) == 0 {
+		return out, nil
+	}
+	var hitCodes []string
+	if err := tx.WithContext(ctx).Model(&CasbinRule{}).
+		Distinct("v3").
+		Where("ptype = ? AND v3 IN ?", policyTypePermission, clean).
+		Pluck("v3", &hitCodes).Error; err != nil {
+		return nil, fmt.Errorf("查询权限策略失败: %w", err)
+	}
+	for _, c := range hitCodes {
+		out[c] = true
+	}
+	return out, nil
+}
+
+func DeleteUserAllPoliciesTx(ctx context.Context, tx *gorm.DB, userID string) (changed bool, err error) {
 	if userID == "" {
 		return false, errors.New("用户 ID 不能为空")
 	}
+	return DeleteUsersPoliciesTx(ctx, tx, []string{userID})
+}
 
-	scopes := []struct {
-		cond string
-		args []any
-	}{
-		{"ptype = ? AND v0 = ?", []any{policyTypePermission, userID}},
-		{"ptype = ? AND v0 = ?", []any{policyTypeGrouping, userID}},
+// DeleteUsersPoliciesTx 在调用方事务内一次清理多个用户的全部策略与角色归属。
+func DeleteUsersPoliciesTx(ctx context.Context, tx *gorm.DB, userIDs []string) (changed bool, err error) {
+	if tx == nil {
+		return false, errors.New("事务句柄不能为空")
 	}
+	ids := cleanPolicyStrings(userIDs)
+	if len(ids) == 0 {
+		return false, nil
+	}
+	res := tx.WithContext(ctx).
+		Where("ptype IN ? AND v0 IN ?", []string{policyTypePermission, policyTypeGrouping}, ids).
+		Delete(&CasbinRule{})
+	if res.Error != nil {
+		return false, fmt.Errorf("删除用户策略失败: %w", res.Error)
+	}
+	return res.RowsAffected > 0, nil
+}
 
-	var total int64
-	for _, scope := range scopes {
-		res := tx.WithContext(ctx).Where(scope.cond, scope.args...).Delete(&CasbinRule{})
-		if res.Error != nil {
-			return false, fmt.Errorf("删除用户策略失败: %w", res.Error)
+func cleanPolicyStrings(values []string) []string {
+	if len(values) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(values))
+	out := make([]string, 0, len(values))
+	for _, v := range values {
+		if v == "" {
+			continue
 		}
-		total += res.RowsAffected
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
 	}
-	return total > 0, nil
+	return out
 }
 
 // ReplaceRolePermissionsTx 在调用方事务内把某个角色的 p 策略整批换成 policies。

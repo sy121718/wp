@@ -67,6 +67,11 @@ func (s *Service) AdminList(ctx context.Context, req *admindto.AdminListReq) (re
 	return
 }
 
+// ListAssignableAdmins 返回用于任务/工单分配候选的轻量管理员列表（单次投影查询）。
+func (s *Service) ListAssignableAdmins(ctx context.Context) ([]adminmodel.AdminBasicRow, error) {
+	return s.am.ListBasicAll(ctx)
+}
+
 // normalizeAdminSort 把请求里的排序字段/方向归一成白名单内的值。
 func normalizeAdminSort(sortField, sortOrder string) (field, dir string, err error) {
 	if sortField == "" || sortOrder == "" {

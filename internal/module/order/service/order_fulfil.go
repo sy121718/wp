@@ -151,13 +151,20 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 		if len(plans) == 0 {
 			return nil
 		}
+		refs := make([]string, 0, len(plans))
+		for _, p := range plans {
+			if p.OutboundSourceRef != "" {
+				refs = append(refs, p.OutboundSourceRef)
+			}
+		}
+		factsByRef, ferr := s.outbound.OutboundFactsByRefsTx(ctx, tx, projectID, refs)
+		if ferr != nil {
+			return ferr
+		}
 		shipped, total := 0, 0
 		for _, p := range plans {
 			total++
-			facts, err := s.outbound.OutboundFactsTx(ctx, tx, projectID, p.OutboundSourceRef)
-			if err != nil {
-				return err
-			}
+			facts := factsByRef[p.OutboundSourceRef]
 			if facts != nil {
 				shipped++
 				// 回填包裹运单号 / 承运商，并置已打包。

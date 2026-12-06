@@ -26,6 +26,7 @@ type ProductOverviewFact struct {
 
 // ProductOverviewFactsPort 按商品 ID 批量回读概览事实（可售聚合 + 未配置体检）。
 type ProductOverviewFactsPort interface {
+	BasicProductReader
 	ProductOverviewFacts(ctx context.Context, projectID string, productIDs []string) (map[string]ProductOverviewFact, error)
 	// ListProducts 列出商品（概览页枚举全量商品用）。
 	ListProducts(ctx context.Context, req *productdto.ListReq) ([]*productdto.ProductResp, error)

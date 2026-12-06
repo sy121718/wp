@@ -3,6 +3,7 @@ package mediamodel
 import (
 	"context"
 	json "go_wp/pkg/jsonx"
+	"strings"
 
 	"gorm.io/gorm"
 )
@@ -98,4 +99,41 @@ func (m *AttachmentModel) ListIDsByRef(ctx context.Context, kind string, refID s
 		return nil, err
 	}
 	return ids, nil
+}
+
+// RemoveRefBatch 在一条 SQL 内批量移除指定 kind 下多个 refID 的附件引用（消除批量删页 N+1）。
+func (m *AttachmentModel) RemoveRefBatch(ctx context.Context, kind string, refIDs []string) error {
+	clean := make([]string, 0, len(refIDs))
+	seen := make(map[string]struct{}, len(refIDs))
+	for _, id := range refIDs {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		clean = append(clean, id)
+	}
+	if strings.TrimSpace(kind) == "" || len(clean) == 0 {
+		return nil
+	}
+	marks := make([]string, 0, len(clean))
+	args := make([]any, 0, len(clean))
+	for _, rid := range clean {
+		match, err := refMatchJSON(kind, rid)
+		if err != nil {
+			return err
+		}
+		marks = append(marks, "?::jsonb")
+		args = append(args, match)
+	}
+	dropRef := `jsonb_set(extra_info, '{refs}', coalesce(
+        (SELECT jsonb_agg(e) FROM jsonb_array_elements(extra_info -> 'refs') AS e
+          WHERE NOT (e ->> 'kind' = ? AND e ->> 'id' IN ?)), '[]'::jsonb), true)`
+	whereArgs := append([]any{kind, clean}, args...)
+	return m.attrDB(ctx).
+		Where("extra_info @> ANY(ARRAY["+strings.Join(marks, ", ")+"])", whereArgs[2:]...).
+		Update("extra_info", gorm.Expr(dropRef, kind, clean)).Error
 }

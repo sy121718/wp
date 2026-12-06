@@ -109,8 +109,19 @@ type PageMenuStalePort interface {
 	MarkMenuStaleTx(ctx context.Context, tx *gorm.DB, projectID, kind string, at time.Time) (n int64, err error)
 }
 
+// PageBuildTask 是批量提交页面构建队列任务的轻量入参（声明在 pagecontract 内以保持 page->build 无反向依赖）。
+type PageBuildTask struct {
+	PageID         string
+	ProjectID      string
+	Lang           string
+	Intent         string
+	DraftVersion   int64
+	BuildInputHash string
+}
+
 type BuildQueueEnqueuer interface {
 	EnqueuePageBuild(ctx context.Context, pageID, projectID, lang, intent string, draftVersion int64, buildInputHash string) error
+	EnqueuePageBuilds(ctx context.Context, tasks []PageBuildTask) (int, error)
 }
 
 const (

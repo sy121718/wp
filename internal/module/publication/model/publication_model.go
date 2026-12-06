@@ -132,6 +132,26 @@ func (m *Model) RouteOwnerTx(ctx context.Context, tx *gorm.DB, projectID, path s
 	return e, nil
 }
 
+// RouteOwnersTx 在调用方事务内批量查询多条路径的当前归属路由（path -> *RouteEntity）。
+func (m *Model) RouteOwnersTx(ctx context.Context, tx *gorm.DB, projectID string, paths []string) (map[string]*RouteEntity, error) {
+	out := make(map[string]*RouteEntity, len(paths))
+	if len(paths) == 0 {
+		return out, nil
+	}
+	var rows []*RouteEntity
+	if err := tx.WithContext(ctx).Model(&RouteEntity{}).
+		Where("project_id = ? AND path IN ?", projectID, paths).
+		Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		if r != nil {
+			out[r.Path] = r
+		}
+	}
+	return out, nil
+}
+
 func (m *Model) ListRoutePathsByPage(ctx context.Context, projectID, pageID string) (paths []string, err error) {
 	paths = []string{}
 

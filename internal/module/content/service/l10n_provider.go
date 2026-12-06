@@ -63,6 +63,33 @@ func (p *articleL10nProvider) Slots(ctx context.Context, tx *gorm.DB, projectID,
 		}
 		return nil, err
 	}
+	return extractArticleSlots(e)
+}
+
+// SlotsBatch 一次批量查齐多篇文章的源语言槽位。
+func (p *articleL10nProvider) SlotsBatch(ctx context.Context, tx *gorm.DB, projectID string, entityIDs []string) (map[string][]l10n.SourceSlot, error) {
+	out := make(map[string][]l10n.SourceSlot, len(entityIDs))
+	if len(entityIDs) == 0 {
+		return out, nil
+	}
+	rows, err := p.m.ListByIDsTx(ctx, tx, projectID, entityIDs)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range rows {
+		if e == nil {
+			continue
+		}
+		slots, uerr := extractArticleSlots(e)
+		if uerr != nil {
+			return nil, uerr
+		}
+		out[e.ID] = slots
+	}
+	return out, nil
+}
+
+func extractArticleSlots(e *contentmodel.Entity) ([]l10n.SourceSlot, error) {
 	data := map[string]any{}
 	if len(e.Data) > 0 {
 		if uerr := json.Unmarshal(e.Data, &data); uerr != nil {

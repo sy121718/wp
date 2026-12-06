@@ -47,12 +47,10 @@ func (s *Service) notifyContentChanged(ctx context.Context, e *contentmodel.Enti
 	if s == nil || s.invalidator == nil || e == nil {
 		return
 	}
-	for _, k := range []publish.DepKey{
+	s.invalidator.InvalidateBatch(ctx, []publish.DepKey{
 		publish.DirectContentKey(e.EntityType, e.ID),
 		publish.ContentCollectionKey(e.EntityType),
-	} {
-		s.invalidator.Invalidate(ctx, k.Kind, k.Key)
-	}
+	})
 }
 
 // NewService 构造内容服务：依赖失效端口与内容译文读口都是构造型依赖。

@@ -647,3 +647,8 @@ func (s *Service) VariantSKULines(ctx context.Context, projectID string, variant
 func (s *Service) VariantIDsBySKUCode(ctx context.Context, projectID, skuCode string) ([]string, error) {
 	return s.m.VariantIDsBySKUCode(ctx, projectID, skuCode)
 }
+
+// VariantIDsBySKUCodes 批量反查多个 SKU 编码各自关联的变体 id（一次批量 SQL）。
+func (s *Service) VariantIDsBySKUCodes(ctx context.Context, projectID string, skuCodes []string) (map[string][]string, error) {
+	return s.m.VariantIDsBySKUCodes(ctx, projectID, skuCodes)
+}

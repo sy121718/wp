@@ -235,6 +235,30 @@ func (s *Service) Detail(ctx context.Context, req *mediadto.DetailReq) (*mediadt
 	return &list[0], nil
 }
 
+// ListByIDs 批量读取启用附件及其派生变体（单次查询 + 一次 fillVariants）。
+func (s *Service) ListByIDs(ctx context.Context, ids []uint64) ([]*mediadto.AttachmentResp, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	entities, err := s.am.ListByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	if len(entities) == 0 {
+		return []*mediadto.AttachmentResp{}, nil
+	}
+	flat := make([]mediadto.AttachmentResp, 0, len(entities))
+	for i := range entities {
+		flat = append(flat, *entityToResp(&entities[i]))
+	}
+	s.fillVariants(ctx, flat)
+	out := make([]*mediadto.AttachmentResp, len(flat))
+	for i := range flat {
+		out[i] = &flat[i]
+	}
+	return out, nil
+}
+
 func (s *Service) Delete(ctx context.Context, req *mediadto.DeleteReq) error {
 
 	if req == nil || req.ID == 0 {
@@ -911,6 +935,41 @@ func (s *Service) SyncReferences(ctx context.Context, req *mediacontract.SyncRef
 		}
 	}
 	return len(target), nil
+}
+
+// SyncReferencesBatch 批量同步/清理多个实体的媒体引用；纯清理批次按 RefKind 合并为一条 SQL UPDATE。
+func (s *Service) SyncReferencesBatch(ctx context.Context, reqs []*mediacontract.SyncRefsInput) error {
+	if len(reqs) == 0 {
+		return nil
+	}
+	clearByKind := make(map[string][]string)
+	rest := make([]*mediacontract.SyncRefsInput, 0)
+	for _, r := range reqs {
+		if r == nil {
+			continue
+		}
+		kind := strings.TrimSpace(r.RefKind)
+		refID := strings.TrimSpace(r.RefID)
+		if kind == "" || refID == "" {
+			continue
+		}
+		if len(r.URLs) == 0 {
+			clearByKind[kind] = append(clearByKind[kind], refID)
+		} else {
+			rest = append(rest, r)
+		}
+	}
+	for kind, refIDs := range clearByKind {
+		if err := s.am.RemoveRefBatch(ctx, kind, refIDs); err != nil {
+			return err
+		}
+	}
+	for _, r := range rest {
+		if _, err := s.SyncReferences(ctx, r); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) attachmentIDByURL(ctx context.Context, mediaURL string) (uint64, bool) {

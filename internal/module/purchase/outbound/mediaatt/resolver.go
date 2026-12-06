@@ -1,16 +1,10 @@
-// Package mediaatt 把媒体库的实现适配成采购模块的凭证解析端口。
-//
-// 采购不 import 媒体模块的 service/dto —— 反向端口是正常接线：采购持接口，
-// 这里由启动层注入（与 inventory 的 mediaatt 同构）。
 package mediaatt
 
 import (
 	"context"
 	"errors"
-	"strings"
 
 	mediacontract "go_wp/internal/module/media/contract"
-	mediadto "go_wp/internal/module/media/dto"
 	purchasecontract "go_wp/internal/module/purchase/contract"
 )
 
@@ -26,31 +20,43 @@ func (r *Resolver) ResolveAttachment(ctx context.Context, projectID string, id i
 	if r == nil || r.svc == nil || id <= 0 {
 		return nil, errors.New("attachment not found")
 	}
-	got, err := r.svc.Detail(ctx, &mediadto.DetailReq{ProjectID: projectID, ID: uint64(id)})
+	rows, err := r.ResolveAttachments(ctx, projectID, []int64{id})
 	if err != nil {
-		if isBusinessNotFound(err) {
-			return nil, errors.New("attachment not found")
-		}
 		return nil, err
 	}
-	if got == nil || got.ID == 0 {
+	if len(rows) == 0 || rows[0] == nil {
 		return nil, errors.New("attachment not found")
 	}
-	return &purchasecontract.AttachmentBrief{
-		ID: int64(got.ID), FileName: got.FileName, FileSize: got.FileSize,
-		MimeType: got.MimeType, URL: got.URL,
-	}, nil
+	return rows[0], nil
 }
 
-func isBusinessNotFound(err error) bool {
-	if err == nil {
-		return false
+// ResolveAttachments 一次性批量查询采购凭证附件，消除循环逐条调 media.Detail。
+func (r *Resolver) ResolveAttachments(ctx context.Context, _ string, ids []int64) ([]*purchasecontract.AttachmentBrief, error) {
+	if r == nil || r.svc == nil || len(ids) == 0 {
+		return nil, nil
 	}
-	msg := strings.ToLower(err.Error())
-	for _, key := range []string{"erratachmentnotfound", "errmmedianotfound", "not found"} {
-		if strings.Contains(msg, key) {
-			return true
+	uids := make([]uint64, 0, len(ids))
+	for _, id := range ids {
+		if id > 0 {
+			uids = append(uids, uint64(id))
 		}
 	}
-	return false
+	if len(uids) == 0 {
+		return nil, nil
+	}
+	items, err := r.svc.ListByIDs(ctx, uids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*purchasecontract.AttachmentBrief, 0, len(items))
+	for _, got := range items {
+		if got == nil || got.ID == 0 {
+			continue
+		}
+		out = append(out, &purchasecontract.AttachmentBrief{
+			ID: int64(got.ID), FileName: got.FileName, FileSize: got.FileSize,
+			MimeType: got.MimeType, URL: got.URL,
+		})
+	}
+	return out, nil
 }

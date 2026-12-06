@@ -19,6 +19,10 @@ func (r *recordingInvalidator) Invalidate(_ context.Context, kind, key string) {
 	r.keys = append(r.keys, publish.DepKey{Kind: kind, Key: key})
 }
 
+func (r *recordingInvalidator) InvalidateBatch(_ context.Context, keys []publish.DepKey) {
+	r.keys = append(r.keys, keys...)
+}
+
 func TestContentChangeInvalidatesDependencySources(t *testing.T) {
 	rec := &recordingInvalidator{}
 	svc := newServiceWith(t, rec)

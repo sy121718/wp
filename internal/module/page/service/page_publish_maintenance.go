@@ -167,10 +167,9 @@ func (s *Service) enqueueOverflowBuildJobs(ctx context.Context, ids []string) er
 			Warn("自动重建超出单次上限且构建队列未接入，剩余页面保持 stale 等待后续触发")
 		return fmt.Errorf("构建队列未接入，%d 个超限页面未排上队: %w", len(ids), ErrRebuildOverloaded)
 	}
-	queued := 0
+	reqs := make([]pagecontract.PageBuildTask, 0, len(ids)*2)
 	var errs []error
 	for _, id := range ids {
-
 		page, err := s.locatePageInProjects(ctx, id)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("超限重建入队：页面 %s 定位失败: %w", id, err))
@@ -185,14 +184,24 @@ func (s *Service) enqueueOverflowBuildJobs(ctx context.Context, ids []string) er
 		}
 		inputHash := hash(page.DraftDocument)
 		for _, lang := range langs {
-			if qerr := s.buildQueue.EnqueuePageBuild(ctx, id, page.ProjectID, lang,
-				pagecontract.BuildIntentDependency, page.DraftVersion, inputHash); qerr != nil {
-				logger.Scene("dependency").With("page_id", id).With("lang", lang).
-					Error(qerr, "超限重建任务入队失败")
-				errs = append(errs, fmt.Errorf("超限重建入队：页面 %s 语言 %s: %w", id, lang, qerr))
-				continue
-			}
-			queued++
+			reqs = append(reqs, pagecontract.PageBuildTask{
+				PageID:         id,
+				ProjectID:      page.ProjectID,
+				Lang:           lang,
+				Intent:         pagecontract.BuildIntentDependency,
+				DraftVersion:   page.DraftVersion,
+				BuildInputHash: inputHash,
+			})
+		}
+	}
+	queued := 0
+	if len(reqs) > 0 {
+		n, qerr := s.buildQueue.EnqueuePageBuilds(ctx, reqs)
+		if qerr != nil {
+			logger.Scene("dependency").With("count", len(reqs)).Error(qerr, "超限批量重建任务入队失败")
+			errs = append(errs, fmt.Errorf("超限批量重建入队失败: %w", qerr))
+		} else {
+			queued = n
 		}
 	}
 	logger.Scene("dependency").With("queued", queued).With("affected", len(ids)).
@@ -335,21 +344,37 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 		return nil, err
 	}
 	res.Scanned = len(cands)
+
+	// 一次性批量查询所有候选 hash 的 available 产物 ID，避免在循环内逐个 COUNT(*) 与单条改状态。
+	candHashes := make([]string, 0, len(cands))
+	for _, c := range cands {
+		if c.ArtifactHash != "" {
+			candHashes = append(candHashes, c.ArtifactHash)
+		}
+	}
+	availByHash, herr := s.artifacts.ListAvailableIDsByHashes(ctx, candHashes)
+	if herr != nil {
+		return nil, herr
+	}
+
+	gcPendingIDs := make([]string, 0, len(cands))
+	deletedIDs := make([]string, 0, len(cands))
+	deletedItemIdx := make([]int, 0, len(cands))
+
 	for _, c := range cands {
 		item := pagedto.GCRecoveredArtifactResp{ID: c.ID, ArtifactHash: c.ArtifactHash, Lang: c.Lang}
-		others, cerr := s.artifacts.CountOtherAvailableByHash(ctx, c.ArtifactHash, c.ID)
-		if cerr != nil {
-			item.Action, item.Reason = "skipped", "同 hash 引用检查失败: "+cerr.Error()
-			res.Failed++
-			res.Items = append(res.Items, item)
-			continue
+		others := 0
+		for _, availID := range availByHash[c.ArtifactHash] {
+			if availID != c.ID {
+				others++
+			}
 		}
 		if others > 0 {
 			item.Action = "kept_shared"
 			item.Reason = fmt.Sprintf("同 hash 仍被 %d 条产物行引用，文件保留", others)
 			res.SkippedShared++
 			if !dryRun {
-				_, _ = s.artifacts.MarkPayloadState(ctx, []string{c.ID}, artifactcontract.PayloadStateGCPending)
+				gcPendingIDs = append(gcPendingIDs, c.ID)
 			}
 			res.Items = append(res.Items, item)
 			continue
@@ -366,14 +391,24 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 			res.Items = append(res.Items, item)
 			continue
 		}
-		if _, merr := s.artifacts.MarkPayloadState(ctx, []string{c.ID}, artifactcontract.PayloadStateDeleted); merr != nil {
-			item.Action, item.Reason = "state_failed", "文件已删但状态未更新: "+merr.Error()
-			res.Failed++
-		} else {
-			item.Action = "deleted"
-			res.Deleted++
-		}
+		item.Action = "deleted"
+		deletedIDs = append(deletedIDs, c.ID)
+		deletedItemIdx = append(deletedItemIdx, len(res.Items))
 		res.Items = append(res.Items, item)
+	}
+	if !dryRun && len(gcPendingIDs) > 0 {
+		_, _ = s.artifacts.MarkPayloadState(ctx, gcPendingIDs, artifactcontract.PayloadStateGCPending)
+	}
+	if !dryRun && len(deletedIDs) > 0 {
+		if _, merr := s.artifacts.MarkPayloadState(ctx, deletedIDs, artifactcontract.PayloadStateDeleted); merr != nil {
+			for _, idx := range deletedItemIdx {
+				res.Items[idx].Action = "state_failed"
+				res.Items[idx].Reason = "文件已删但状态未更新: " + merr.Error()
+			}
+			res.Failed += len(deletedIDs)
+		} else {
+			res.Deleted += len(deletedIDs)
+		}
 	}
 	logger.Scene("artifact").With("scanned", res.Scanned).With("deleted", res.Deleted).
 		With("skippedShared", res.SkippedShared).With("dryRun", dryRun).Info("产物回收完成")
@@ -489,10 +524,24 @@ func (s *Service) SEOPatrol(ctx context.Context, req *pagedto.SEOPatrolReq) (res
 	unchecked := func(url, reason string) {
 		res.Unchecked = append(res.Unchecked, pagedto.SEOUncheckedRouteResp{URL: url, Reason: reason})
 	}
+	// 先一次性批量取齐全部激活页面路由引用的产物元数据，消除巡检循环内逐条 DetailByID。
+	artIDs := make([]string, 0, len(routes))
+	for _, rt := range routes {
+		if rt.PresentationID != nil && strings.TrimSpace(*rt.PresentationID) != "" {
+			continue
+		}
+		if rt.ArtifactID != nil && strings.TrimSpace(*rt.ArtifactID) != "" {
+			artIDs = append(artIDs, strings.TrimSpace(*rt.ArtifactID))
+		}
+	}
+	artsByID, derr := s.artifacts.DetailsByIDs(ctx, artIDs)
+	if derr != nil {
+		return nil, derr
+	}
+
 	for _, rt := range routes {
 		url := seo.CanonicalPublicPath(rt.Path)
 		if rt.PresentationID != nil && strings.TrimSpace(*rt.PresentationID) != "" {
-
 			unchecked(url, "归属自动发布实例：其产物元数据不属于 page 模块（本轮未纳入）")
 			continue
 		}
@@ -500,8 +549,8 @@ func (s *Service) SEOPatrol(ctx context.Context, req *pagedto.SEOPatrolReq) (res
 			unchecked(url, "激活路由没有指向产物")
 			continue
 		}
-		art, derr := s.artifacts.DetailByID(ctx, &artifactcontract.DetailByIDReq{ID: *rt.ArtifactID})
-		if derr != nil || art == nil || art.ArtifactHash == "" {
+		art := artsByID[strings.TrimSpace(*rt.ArtifactID)]
+		if art == nil || art.ArtifactHash == "" {
 			unchecked(url, "产物元数据读取失败（产物行不存在或不可读）")
 			continue
 		}

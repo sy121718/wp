@@ -22,6 +22,12 @@ type Provider interface {
 	Slots(ctx context.Context, tx *gorm.DB, projectID, entityID string) ([]SourceSlot, error)
 }
 
+// BatchSlotProvider 是可选的批量槽位读口：一次查齐一批实体的源语言槽位（entityID -> []SourceSlot），
+// 用于消除列表与批量翻译中心逐实体循环 N+1。未实现时上层回退到逐条 Slots。
+type BatchSlotProvider interface {
+	SlotsBatch(ctx context.Context, tx *gorm.DB, projectID string, entityIDs []string) (map[string][]SourceSlot, error)
+}
+
 // SlugProvider 是可选端口：声明实体本地化 slug 的槽位路径。
 //
 // slug 是虚拟槽位——它不进渲染文档，只作为 URLResolver 的输入；因此它不能

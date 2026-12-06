@@ -57,6 +57,9 @@ type InventoryService interface {
 
 	ListWarehouseSKUs(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (list []*inventorydto.WarehouseSKUResp, err error)
 
+	// ListWarehouseSKUsByProject 一次查齐工程下全部仓库的 SKU 选项，按 WarehouseID 分组。
+	ListWarehouseSKUsByProject(ctx context.Context, projectID string, limitPerWarehouse int) (map[string][]*inventorydto.WarehouseSKUResp, error)
+
 	GetWarehouseSKU(ctx context.Context, req *inventorydto.GetWarehouseSKUReq) (res *inventorydto.WarehouseSKUResp, err error)
 
 	CreateStock(ctx context.Context, req *inventorydto.CreateStockReq) (res *inventorydto.StockResp, err error)

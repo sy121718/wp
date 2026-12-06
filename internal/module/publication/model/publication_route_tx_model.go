@@ -167,6 +167,28 @@ func (m *Model) ReservePathTx(ctx context.Context, tx *gorm.DB, projectID, path,
 	return nil
 }
 
+// ReservePathsTx 在调用方事务内一次性为页面占坑多条路径（消掉每语言一条 INSERT N+1）。
+func (m *Model) ReservePathsTx(ctx context.Context, tx *gorm.DB, projectID, pageID string, paths []string, now time.Time) error {
+	if len(paths) == 0 {
+		return nil
+	}
+	rows := make([]*RouteEntity, 0, len(paths))
+	for _, p := range paths {
+		pageIDCopy := pageID
+		rows = append(rows, &RouteEntity{
+			ProjectID: projectID,
+			Path:      p,
+			PageID:    &pageIDCopy,
+			RouteKind: RouteReserved,
+			UpdatedAt: now,
+		})
+	}
+	if cerr := tx.WithContext(ctx).Create(&rows).Error; cerr != nil {
+		return markRouteOccupiedErr(cerr)
+	}
+	return nil
+}
+
 func (m *Model) deleteRoutesByPageScope(db *gorm.DB, projectID, pageID string) *gorm.DB {
 	return db.Where("project_id = ? AND page_id = ?", projectID, pageID)
 }
@@ -206,6 +228,23 @@ func (m *Model) deactivateRouteScope(db *gorm.DB, projectID, path, pageID, prese
 func (m *Model) DeactivateRouteTx(ctx context.Context, tx *gorm.DB, projectID, path, pageID, presentationID string) error {
 	return m.deactivateRouteScope(tx.WithContext(ctx), projectID, path, pageID, presentationID).
 		Delete(&RouteEntity{}).Error
+}
+
+// DeactivateRoutesBatchTx 在调用方事务内按 path IN ? 一次批量撤下多条激活路径。
+func (m *Model) DeactivateRoutesBatchTx(ctx context.Context, tx *gorm.DB, projectID string, paths []string, pageID, presentationID string) error {
+	if len(paths) == 0 {
+		return nil
+	}
+	q := tx.WithContext(ctx).Where("project_id = ? AND path IN ? AND route_kind = ?", projectID, paths, RouteActive)
+	switch {
+	case strings.TrimSpace(presentationID) != "":
+		q = q.Where("presentation_id = ?", strings.TrimSpace(presentationID))
+	case strings.TrimSpace(pageID) != "":
+		q = q.Where("page_id = ?", strings.TrimSpace(pageID))
+	default:
+		q = q.Where("page_id IS NOT NULL")
+	}
+	return q.Delete(&RouteEntity{}).Error
 }
 
 func (m *Model) DeactivateRoute(ctx context.Context, projectID, path, pageID, presentationID string) error {

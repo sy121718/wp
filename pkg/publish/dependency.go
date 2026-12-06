@@ -172,6 +172,11 @@ func (f *Fanout) Invalidate(ctx context.Context, kind, key string) {
 	f.InvalidateKeys(ctx, DepKey{Kind: kind, Key: key})
 }
 
+// InvalidateBatch 批量提交一组依赖键失效并聚合重建。
+func (f *Fanout) InvalidateBatch(ctx context.Context, keys []DepKey) {
+	f.InvalidateKeys(ctx, keys...)
+}
+
 func (f *Fanout) InvalidateKeys(ctx context.Context, keys ...DepKey) map[string][]string {
 	affected := map[string][]string{}
 	if f == nil {

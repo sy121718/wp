@@ -411,38 +411,41 @@ func (s *Service) SaveLocales(ctx context.Context, req *projectdto.LocalesSaveRe
 	for _, l := range beforeEnabled {
 		wasEnabled[l] = true
 	}
+	newLangs := make([]string, 0, len(rows))
 	for i := range rows {
-		if !rows[i].Enabled || wasEnabled[rows[i].Lang] {
-			continue
+		if rows[i].Enabled && !wasEnabled[rows[i].Lang] {
+			newLangs = append(newLangs, rows[i].Lang)
 		}
-		n, cerr := i18n.CountByLang(ctx, rows[i].Lang)
+	}
+	if len(newLangs) > 0 {
+		counts, cerr := i18n.CountByLangs(ctx, newLangs)
 		switch {
 		case errors.Is(cerr, i18n.ErrI18nUnavailable):
-
-			logger.Scene("project").With("project", req.ProjectID).With("lang", rows[i].Lang).
+			logger.Scene("project").With("project", req.ProjectID).With("langs", newLangs).
 				Warn("词条存储未接入，跳过语言准入校验（生产装配下不会出现）")
-			continue
 		case cerr != nil:
-			logger.Scene("project").With("project", req.ProjectID).With("lang", rows[i].Lang).
+			logger.Scene("project").With("project", req.ProjectID).With("langs", newLangs).
 				Error(cerr, "校验语言词条数失败，本次保存被拒绝")
 			return nil, cerr
-		}
-		if n == 0 {
-			logger.Scene("project").With("project", req.ProjectID).With("lang", rows[i].Lang).
-				Warn("新增/新启用的语言没有任何启用中的词条，拒绝保存")
-			return nil, fmt.Errorf("%w: %s", ErrLocaleNoTranslations, rows[i].Lang)
+		default:
+			for _, lang := range newLangs {
+				if counts[lang] == 0 {
+					logger.Scene("project").With("project", req.ProjectID).With("lang", lang).
+						Warn("新增/新启用的语言没有任何启用中的词条，拒绝保存")
+					return nil, fmt.Errorf("%w: %s", ErrLocaleNoTranslations, lang)
+				}
+			}
 		}
 	}
 
-	before := s.enabledLangsOf(ctx, req.ProjectID)
 	after := map[string]bool{}
 	for i := range rows {
 		if rows[i].Enabled {
 			after[rows[i].Lang] = true
 		}
 	}
-	removed := make([]string, 0, len(before))
-	for _, lang := range before {
+	removed := make([]string, 0, len(beforeEnabled))
+	for _, lang := range beforeEnabled {
 		if !after[lang] {
 			removed = append(removed, lang)
 		}
@@ -463,10 +466,8 @@ func (s *Service) SaveLocales(ctx context.Context, req *projectdto.LocalesSaveRe
 			logger.Scene("project").With("project", req.ProjectID).
 				Warn("语言下线端口未接入，被禁用语言的路由不会被清理")
 		} else {
-			for _, lang := range removed {
-				if _, rerr := s.retire.RetireLocale(ctx, req.ProjectID, lang); rerr != nil {
-					return nil, fmt.Errorf("语言 %s 的路由下线失败: %w", lang, rerr)
-				}
+			if _, rerr := s.retire.RetireLocales(ctx, req.ProjectID, removed); rerr != nil {
+				return nil, fmt.Errorf("语言 %s 的路由下线失败: %w", strings.Join(removed, "、"), rerr)
 			}
 		}
 	}
@@ -488,12 +489,12 @@ func (s *Service) enabledLangsOf(ctx context.Context, projectID string) []string
 }
 
 func (s *Service) localeRetireImpact(ctx context.Context, projectID string, langs []string) (total int, impacted []string) {
+	byLang, err := s.retire.LocaleRetireImpacts(ctx, projectID, langs)
+	if err != nil {
+		return 0, nil
+	}
 	for _, lang := range langs {
-		n, err := s.retire.LocaleRetireImpact(ctx, projectID, lang)
-		if err != nil {
-			continue
-		}
-		if n > 0 {
+		if n := byLang[lang]; n > 0 {
 			total += n
 			impacted = append(impacted, lang)
 		}

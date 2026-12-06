@@ -639,45 +639,69 @@ type localeActiveRoute struct {
 }
 
 func (s *Service) LocaleRetireImpact(ctx context.Context, projectID, lang string) (affected int, err error) {
-	routes, err := s.localeActiveRoutes(ctx, projectID, lang)
+	byLang, err := s.LocaleRetireImpacts(ctx, projectID, []string{lang})
 	if err != nil {
 		return 0, err
 	}
-	return len(routes), nil
+	return byLang[strings.TrimSpace(lang)], nil
+}
+
+// LocaleRetireImpacts 一次性统计多个退役语种各自影响的激活路径数量。
+func (s *Service) LocaleRetireImpacts(ctx context.Context, projectID string, langs []string) (map[string]int, error) {
+	byLangRoutes, err := s.localeActiveRoutesByLangs(ctx, projectID, langs)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]int, len(langs))
+	for _, raw := range langs {
+		lang := strings.TrimSpace(raw)
+		if lang == "" {
+			continue
+		}
+		out[lang] = len(byLangRoutes[lang])
+	}
+	return out, nil
 }
 
 func (s *Service) RetireLocale(ctx context.Context, projectID, lang string) (retired int, err error) {
-	routes, err := s.localeActiveRoutes(ctx, projectID, lang)
+	return s.RetireLocales(ctx, projectID, []string{lang})
+}
+
+// RetireLocales 在单次批量查询与单事务内下线多个被禁用语言的路由及发布产物。
+func (s *Service) RetireLocales(ctx context.Context, projectID string, langs []string) (retired int, err error) {
+	cleanLangs := normalizeLangSlice(langs)
+	if len(cleanLangs) == 0 {
+		return 0, nil
+	}
+	byLangRoutes, err := s.localeActiveRoutesByLangs(ctx, projectID, cleanLangs)
 	if err != nil {
 		return 0, err
 	}
-	if len(routes) == 0 {
-		return 0, nil
+	totalRoutes := 0
+	pathsByPage := make(map[string][]string)
+	pageOrder := make([]string, 0)
+	for _, lang := range cleanLangs {
+		routes := byLangRoutes[lang]
+		totalRoutes += len(routes)
+		for _, r := range routes {
+			pageID := strings.TrimSpace(r.PageID)
+			path := strings.TrimSpace(r.Path)
+			if pageID == "" || path == "" {
+				continue
+			}
+			if _, ok := pathsByPage[pageID]; !ok {
+				pageOrder = append(pageOrder, pageID)
+			}
+			pathsByPage[pageID] = append(pathsByPage[pageID], path)
+		}
 	}
-	if s.routes == nil {
+	if totalRoutes == 0 || s.routes == nil || len(pageOrder) == 0 {
 		return 0, nil
 	}
 
-	pathsByPage := make(map[string][]string, len(routes))
-	pageOrder := make([]string, 0, len(routes))
-	for _, r := range routes {
-		pageID := strings.TrimSpace(r.PageID)
-		path := strings.TrimSpace(r.Path)
-		if pageID == "" || path == "" {
-			continue
-		}
-		if _, ok := pathsByPage[pageID]; !ok {
-			pageOrder = append(pageOrder, pageID)
-		}
-		pathsByPage[pageID] = append(pathsByPage[pageID], path)
-	}
-	if len(pageOrder) == 0 {
-		return 0, nil
-	}
 	sort.Strings(pageOrder)
 	intents := make([]*deactivationIntent, 0, len(pageOrder))
 	cleanup := func() {
-
 		for _, in := range intents {
 			s.abortPublishReceipt(ctx, in.ReceiptID, "语言退役未开始，回执作废")
 		}
@@ -698,49 +722,46 @@ func (s *Service) RetireLocale(ctx context.Context, projectID, lang string) (ret
 		return 0, nil
 	}
 
+	intentPageIDs := make([]string, 0, len(intents))
+	for _, in := range intents {
+		intentPageIDs = append(intentPageIDs, in.PageID)
+	}
+
 	callbackCompleted := false
 	txErr := s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
 		for _, in := range intents {
-
 			if aerr := s.model.LockPageEntityAdvisoryTx(ctx, tx, in.PageID); aerr != nil {
 				return aerr
 			}
 			if _, lerr := s.model.LockPageForActivationTx(ctx, tx, in.ProjectID, in.PageID); lerr != nil {
 				return lerr
 			}
+		}
 
-			current, cerr := s.routes.ListActivePaths(ctx, &pubcontract.ListActivePathsReq{
-				ProjectID: in.ProjectID, PageID: in.PageID,
-			})
-			if cerr != nil {
-				return cerr
-			}
-			got := normalizeOldPaths(current)
+		currentByPage, cerr := s.routes.ListActivePathsByPagesTx(ctx, tx, projectID, intentPageIDs)
+		if cerr != nil {
+			return cerr
+		}
+
+		for _, in := range intents {
+			got := normalizeOldPaths(currentByPage[in.PageID])
 			for _, p := range in.Paths {
 				if !containsPath(got, p) {
 					return fmt.Errorf("%w: 路径 %s 已不在本页的激活集合内", errOldPathTaken, p)
 				}
 			}
-			for _, p := range in.Paths {
-
-				if derr := s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
-					ProjectID: projectID, Path: p, PageID: in.PageID,
-				}); derr != nil {
-					return derr
-				}
+			if derr := s.routes.DeactivateBatchTx(ctx, tx, projectID, in.Paths, in.PageID, ""); derr != nil {
+				return derr
 			}
-
-			if perr := s.model.DeletePublicationsByLangTx(ctx, tx, projectID, in.PageID, lang); perr != nil {
+			if perr := s.model.DeletePublicationsByLangsTx(ctx, tx, projectID, in.PageID, cleanLangs); perr != nil {
 				return perr
 			}
-			if serr := s.model.DeleteStagingsByLangTx(ctx, tx, projectID, in.PageID, lang); serr != nil {
+			if serr := s.model.DeleteStagingsByLangsTx(ctx, tx, projectID, in.PageID, cleanLangs); serr != nil {
 				return serr
 			}
-
-			if plerr := s.model.DeletePublicationPlansByLangTx(ctx, tx, projectID, in.PageID, lang); plerr != nil {
+			if plerr := s.model.DeletePublicationPlansByLangsTx(ctx, tx, projectID, in.PageID, cleanLangs); plerr != nil {
 				return plerr
 			}
-
 			if merr := s.markDeactivationCommitted(ctx, tx, in); merr != nil {
 				return merr
 			}
@@ -749,18 +770,16 @@ func (s *Service) RetireLocale(ctx context.Context, projectID, lang string) (ret
 		return nil
 	})
 	if txErr != nil && !callbackCompleted {
-
 		for _, in := range intents {
 			s.abortPublishReceipt(ctx, in.ReceiptID, "语言退役的业务事务未提交，访问面保持原样")
 		}
 		return 0, txErr
 	}
 	if txErr != nil {
-
 		for _, in := range intents {
 			s.keepPublishReceiptPending(in.ReceiptID, "语言退役业务事务提交结果不明")
 		}
-		logger.Scene("publication").With("lang", lang).
+		logger.Scene("publication").With("langs", cleanLangs).
 			Error(txErr, "语言退役提交结果不明（回执全部保持 pending 交收敛重判）")
 		return 0, txErr
 	}
@@ -774,7 +793,7 @@ func (s *Service) RetireLocale(ctx context.Context, projectID, lang string) (ret
 	for _, in := range intents {
 		if werr := s.withdrawDeactivatedLinks(ctx, projectID, in.PageID, in.ReceiptID); werr != nil {
 			s.keepPublishReceiptPending(in.ReceiptID, "语言退役已提交，撤链失败")
-			logger.Scene("publication").With("pageId", in.PageID).With("lang", lang).
+			logger.Scene("publication").With("pageId", in.PageID).With("langs", cleanLangs).
 				Warn("语言退役已提交但撤链失败（回执保持 pending 交收敛重放）: " + werr.Error())
 			continue
 		}
@@ -782,12 +801,14 @@ func (s *Service) RetireLocale(ctx context.Context, projectID, lang string) (ret
 			s.NotifyPendingReceipt()
 		}
 	}
-	return len(routes), nil
+	return totalRoutes, nil
 }
 
-func (s *Service) localeActiveRoutes(ctx context.Context, projectID, lang string) (out []localeActiveRoute, err error) {
-	if s.routes == nil || strings.TrimSpace(projectID) == "" || strings.TrimSpace(lang) == "" {
-		return nil, nil
+func (s *Service) localeActiveRoutesByLangs(ctx context.Context, projectID string, langs []string) (map[string][]localeActiveRoute, error) {
+	cleanLangs := normalizeLangSlice(langs)
+	out := make(map[string][]localeActiveRoute, len(cleanLangs))
+	if s.routes == nil || strings.TrimSpace(projectID) == "" || len(cleanLangs) == 0 {
+		return out, nil
 	}
 	pages, err := s.model.ListAll(ctx, projectID, "")
 	if err != nil {
@@ -798,9 +819,9 @@ func (s *Service) localeActiveRoutes(ctx context.Context, projectID, lang string
 		ids = append(ids, pages[i].ID)
 	}
 	if len(ids) == 0 {
-		return nil, nil
+		return out, nil
 	}
-	pubs, err := s.model.ListPublicationsByPages(ctx, ids, lang)
+	pubs, err := s.model.ListPublicationsByPagesLangs(ctx, ids, cleanLangs)
 	if err != nil {
 		return nil, err
 	}
@@ -808,9 +829,29 @@ func (s *Service) localeActiveRoutes(ctx context.Context, projectID, lang string
 		if strings.TrimSpace(pubs[i].ActivePath) == "" {
 			continue
 		}
-		out = append(out, localeActiveRoute{PageID: pubs[i].PageID, Path: pubs[i].ActivePath})
+		out[pubs[i].Lang] = append(out[pubs[i].Lang], localeActiveRoute{PageID: pubs[i].PageID, Path: pubs[i].ActivePath})
 	}
 	return out, nil
+}
+
+func normalizeLangSlice(langs []string) []string {
+	if len(langs) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(langs))
+	out := make([]string, 0, len(langs))
+	for _, raw := range langs {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
 }
 
 var _ projectcontract.LocaleRetirePort = (*Service)(nil)
