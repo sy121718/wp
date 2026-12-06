@@ -1,10 +1,11 @@
-package feature
+package feature_test
 
 import (
 	"context"
 	"sync"
 	"testing"
 
+	. "go_wp/pkg/feature"
 	"go_wp/public/test/support"
 
 	json "go_wp/pkg/jsonx"

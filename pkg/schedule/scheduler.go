@@ -249,19 +249,24 @@ func (s *Scheduler) Tick(ctx context.Context) (int, error) {
 func (s *Scheduler) tickJob(ctx context.Context, j *job, now time.Time) (int, error) {
 	nowLoc := now.In(j.loc)
 
-	if j.next.IsZero() {
+	s.mu.Lock()
+	curNext := j.next
+	if curNext.IsZero() {
 		next, ok := j.cron.Next(nowLoc, j.loc)
 		if !ok {
+			s.mu.Unlock()
 			return 0, fmt.Errorf("schedule: 任务 %s 的表达式在 5 年内没有下一次触发", j.Name)
 		}
 		j.next = next
+		s.mu.Unlock()
 		return 0, nil
 	}
-	if j.next.After(nowLoc) {
+	if curNext.After(nowLoc) {
+		s.mu.Unlock()
 		return 0, nil
 	}
 
-	scheduled := j.next
+	scheduled := curNext
 
 	// 重新排到未来：跳过全部已过期点（默认不雪崩补跑）。
 	next, ok := j.cron.Next(nowLoc, j.loc)
@@ -271,6 +276,7 @@ func (s *Scheduler) tickJob(ctx context.Context, j *job, now time.Time) (int, er
 	} else {
 		j.next = next
 	}
+	s.mu.Unlock()
 
 	// 「跨过完整周期」才算 misfire：正常到点时 Next(scheduled) 仍晚于 now。
 	missed := false
@@ -329,8 +335,46 @@ func (s *Scheduler) recordSkipped(ctx context.Context, j *job, scheduled time.Ti
 	_ = s.insertRun(context.WithoutCancel(ctx), j.Name, scheduled, now, RunStatusSkipped)
 }
 
+// SchedulerStatus 供运行诊断页读取的调度器只读快照。
+type SchedulerStatus struct {
+	Started   bool
+	TaskCount int
+	Tasks     []string
+	NextRuns  map[string]time.Time
+}
+
+// Status 线程安全地返回调度器运行状态、任务清单与下次计划触发时刻。
+func (s *Scheduler) Status() (SchedulerStatus, bool) {
+	if s == nil {
+		return SchedulerStatus{}, false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.clock.Now()
+	tasks := make([]string, 0, len(s.jobs))
+	nextRuns := make(map[string]time.Time, len(s.jobs))
+	for _, j := range s.jobs {
+		tasks = append(tasks, j.Name)
+		if !j.next.IsZero() {
+			nextRuns[j.Name] = j.next
+			continue
+		}
+		if next, ok := j.cron.Next(now.In(j.loc), j.loc); ok {
+			nextRuns[j.Name] = next
+		}
+	}
+	return SchedulerStatus{
+		Started:   s.started,
+		TaskCount: len(tasks),
+		Tasks:     tasks,
+		NextRuns:  nextRuns,
+	}, true
+}
+
 // NextRuns 返回每个任务的下一次计划触发时刻（诊断面板与测试断言共用）。
 func (s *Scheduler) NextRuns() map[string]time.Time {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	now := s.clock.Now()
 	out := make(map[string]time.Time, len(s.jobs))
 	for _, j := range s.jobs {

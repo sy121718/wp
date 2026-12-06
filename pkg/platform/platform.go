@@ -5,18 +5,19 @@
 package platform
 
 import (
-	"go_wp/pkg/web"
-	"gorm.io/gorm"
-
+	"go_wp/pkg/feature"
 	"go_wp/pkg/mcp"
 	"go_wp/pkg/publish"
+	"go_wp/pkg/web"
 	"go_wp/pkg/web/readyz"
+	"gorm.io/gorm"
 )
 
 // Platform 是一次应用启动共享的平台句柄。
 type Platform struct {
-	DB     *gorm.DB
-	Router *web.Router
+	DB       *gorm.DB
+	Router   *web.Router
+	Features *feature.Manager
 
 	// API 是已挂鉴权链的 /api 组；BaseAPI 是未挂组内鉴权的 /api 基础组。
 	API     *web.Router

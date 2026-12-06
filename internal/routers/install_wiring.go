@@ -111,7 +111,8 @@ type moduleWiring struct {
 
 func (a *assembly) newBasePlatform() *platform.Platform {
 	return &platform.Platform{
-		DB: a.db, Router: a.router, API: a.authorizedAPI, BaseAPI: a.api,
+		DB: a.db, Router: a.router, Features: a.features,
+		API: a.authorizedAPI, BaseAPI: a.api,
 		Backlog: a.backlog, Fanout: a.fanout, Tools: a.toolReg,
 	}
 }

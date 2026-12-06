@@ -1,4 +1,4 @@
-package schedule
+package schedule_test
 
 import (
 	"context"
@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go_wp/pkg/clock"
+	. "go_wp/pkg/schedule"
 	"go_wp/public/test/support"
 )
 
@@ -332,13 +333,17 @@ func TestPruneRunsKeepsRecent(t *testing.T) {
 	s := mustScheduler(t, Config{DB: db, Clock: fake},
 		Task{Name: "prune", Expr: "0 0 * * *", Handler: func(context.Context) error { return nil }},
 	)
-	oldID := s.insertRun(ctx, "prune", base.AddDate(0, 0, -40), base.AddDate(0, 0, -40), RunStatusSuccess)
-	if oldID == 0 {
-		t.Fatal("写入旧运行记录失败")
+	if err := db.WithContext(ctx).Exec(
+		`INSERT INTO public.sys_schedule_runs (task_name, scheduled_at, started_at, status, create_time) VALUES (?, ?, ?, ?, ?)`,
+		"prune", base.AddDate(0, 0, -40), base.AddDate(0, 0, -40), RunStatusSuccess, base.AddDate(0, 0, -40),
+	).Error; err != nil {
+		t.Fatalf("写入旧运行记录失败: %v", err)
 	}
-	newID := s.insertRun(ctx, "prune", base, base, RunStatusRunning)
-	if newID == 0 {
-		t.Fatal("写入新运行记录失败")
+	if err := db.WithContext(ctx).Exec(
+		`INSERT INTO public.sys_schedule_runs (task_name, scheduled_at, started_at, status, create_time) VALUES (?, ?, ?, ?, ?)`,
+		"prune", base, base, RunStatusRunning, base,
+	).Error; err != nil {
+		t.Fatalf("写入新运行记录失败: %v", err)
 	}
 
 	n, err := s.PruneRuns(ctx, 30)

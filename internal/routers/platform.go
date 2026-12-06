@@ -14,6 +14,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/database"
+	"go_wp/pkg/feature"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
@@ -135,6 +136,7 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 	}
 	a.db = db
 	a.dbReady = true
+	a.features = feature.New(feature.Config{DB: db})
 
 	api := router.Group("/api")
 	a.api = api

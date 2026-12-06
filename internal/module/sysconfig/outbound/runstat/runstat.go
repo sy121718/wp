@@ -9,14 +9,17 @@ import (
 	"fmt"
 	"runtime"
 	"strconv"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
 
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	"go_wp/pkg/cache"
+	"go_wp/pkg/feature"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/queue"
+	"go_wp/pkg/schedule"
 )
 
 // Deps 是可选指标来源；nil 表示该组件未接线。
@@ -30,6 +33,10 @@ type Deps struct {
 	TemplateStats func() TemplateRenderStats
 	// FlightRecorder 读出生产黑匣子的只读运行状态；nil 表示未接线。
 	FlightRecorder func() (lifecycle.FlightRecorderStatus, bool)
+	// FeatureStatus 读出特性开关管理器只读状态；nil 表示未接线。
+	FeatureStatus func() (feature.ManagerStatus, bool)
+	// ScheduleStatus 读出基础设施定时调度器只读状态；nil 表示未接线。
+	ScheduleStatus func() (schedule.SchedulerStatus, bool)
 }
 
 // TemplateRenderStats 是一次模板渲染统计的只读快照。
@@ -64,6 +71,8 @@ func (r *Reader) Snapshot(ctx context.Context) *sysconfigdto.DiagnosticsPageResp
 	resp.Sections = append(resp.Sections, r.taskSection())
 	resp.Sections = append(resp.Sections, r.templateSection())
 	resp.Sections = append(resp.Sections, r.flightRecorderSection())
+	resp.Sections = append(resp.Sections, r.featureSection())
+	resp.Sections = append(resp.Sections, r.scheduleSection())
 	return resp
 }
 
@@ -217,6 +226,55 @@ func (r *Reader) flightRecorderSection() sysconfigdto.DiagnosticsSection {
 			{Label: "Snapshots", Value: strconv.Itoa(st.SnapshotCnt)},
 			{Label: "LastSnapshot", Value: lastSnap},
 			{Label: "LastCapture", Value: lastAt},
+		},
+	}
+}
+
+func (r *Reader) featureSection() sysconfigdto.DiagnosticsSection {
+	const title = "Feature Flags"
+	if r.deps.FeatureStatus == nil {
+		return disabled(title)
+	}
+	st, ok := r.deps.FeatureStatus()
+	if !ok || !st.Enabled {
+		return disabled(title)
+	}
+	return sysconfigdto.DiagnosticsSection{
+		Title:  title,
+		Status: "ok",
+		Metrics: []sysconfigdto.DiagnosticsMetric{
+			{Label: "Enabled", Value: "true"},
+			{Label: "CacheLen", Value: strconv.Itoa(st.CacheLen)},
+			{Label: "Hits", Value: strconv.FormatInt(st.Hits, 10)},
+			{Label: "Misses", Value: strconv.FormatInt(st.Misses, 10)},
+		},
+	}
+}
+
+func (r *Reader) scheduleSection() sysconfigdto.DiagnosticsSection {
+	const title = "Schedule"
+	if r.deps.ScheduleStatus == nil {
+		return disabled(title)
+	}
+	st, ok := r.deps.ScheduleStatus()
+	if !ok {
+		return disabled(title)
+	}
+	tasks := strings.Join(st.Tasks, ", ")
+	if tasks == "" {
+		tasks = "-"
+	}
+	state := "stopped"
+	if st.Started {
+		state = "running"
+	}
+	return sysconfigdto.DiagnosticsSection{
+		Title:  title,
+		Status: "ok",
+		Metrics: []sysconfigdto.DiagnosticsMetric{
+			{Label: "State", Value: state},
+			{Label: "TaskCount", Value: strconv.Itoa(st.TaskCount)},
+			{Label: "Tasks", Value: tasks},
 		},
 	}
 }

@@ -117,6 +117,14 @@ type Config struct {
 	Clock    func() time.Time
 }
 
+// ManagerStatus 是运行诊断页读取的特性开关状态快照。
+type ManagerStatus struct {
+	Enabled  bool
+	CacheLen int
+	Hits     int64
+	Misses   int64
+}
+
 // New 构造管理器。
 func New(cfg Config) *Manager {
 	ttl := cfg.TTL
@@ -137,6 +145,21 @@ func New(cfg Config) *Manager {
 		Stale:    ttl,
 	})
 	return &Manager{db: cfg.DB, cache: local, now: now}
+}
+
+// Status 返回特性开关管理器的只读运行状态（供运行诊断页使用）。
+func (m *Manager) Status() (ManagerStatus, bool) {
+	if m == nil || m.db == nil {
+		return ManagerStatus{}, false
+	}
+	st := ManagerStatus{Enabled: true}
+	if m.cache != nil {
+		cs := m.cache.Stats()
+		st.CacheLen = cs.Len
+		st.Hits = cs.Hits
+		st.Misses = cs.Misses
+	}
+	return st, true
 }
 
 // Enabled 判定某身份下开关是否开启。

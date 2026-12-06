@@ -57,6 +57,8 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 			// 注册的 AfterRender 钩子），这里只做只读搬运。
 			TemplateStats:  templateRenderStats,
 			FlightRecorder: a.runtimeOpts.FlightRecorder,
+			FeatureStatus:  a.features.Status,
+			ScheduleStatus: a.runtimeOpts.ScheduleStatus,
 		}),
 		CaptureTrace: a.runtimeOpts.CaptureTrace,
 		OnChanged: func() {

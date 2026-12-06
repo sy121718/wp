@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"go_wp/pkg/lifecycle"
+	"go_wp/pkg/schedule"
 	"go_wp/pkg/web"
 )
 
@@ -73,6 +74,7 @@ func (a *assembly) startBackgroundTasks() {
 type RuntimeOptions struct {
 	FlightRecorder func() (lifecycle.FlightRecorderStatus, bool)
 	CaptureTrace   func(reason string) (string, error)
+	ScheduleStatus func() (schedule.SchedulerStatus, bool)
 }
 
 // BuildAssembly 显式完成全模块路由与契约装配并返回错误，但暂不启动后台循环；

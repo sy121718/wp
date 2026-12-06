@@ -57,6 +57,7 @@ var commands = []command{
 	{name: "build:assets", summary: "生成前端资产（go:embed 依赖）", usage: "build:assets", tool: "./cmd/assetbuild"},
 	{name: "build:contracts", summary: "生成工作台契约后重建资产", usage: "build:contracts", steps: []string{"./cmd/workbench-contracts", "./cmd/assetbuild"}},
 	{name: "module:info", summary: "查看模块清单与接线状态", usage: "module:info", tool: "./cmd/module-info"},
+	{name: "openapi", summary: "导出 OpenAPI 3.1 JSON API 文档", usage: "openapi [-o path]", local: (*dispatcher).runOpenAPI},
 	{name: "doctor", summary: "环境体检（运行时/配置/依赖/结构/可写性/端口）", usage: "doctor [-config config.yaml]", local: (*dispatcher).runDoctor},
 }
 

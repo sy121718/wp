@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 
-	"go_wp/pkg/web"
-	"gorm.io/gorm"
-
+	"go_wp/pkg/feature"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	"go_wp/pkg/publish"
+	"go_wp/pkg/web"
 	"go_wp/pkg/web/readyz"
+	"gorm.io/gorm"
 )
 
 // assembly 只持有平台实例与本次启动的生命周期，不承载服务查找。
@@ -19,6 +19,7 @@ type assembly struct {
 	toolReg        *mcp.Registry
 	db             *gorm.DB
 	dbReady        bool
+	features       *feature.Manager
 	api            *web.Router
 	authorizedAPI  *web.Router
 	bgCtx          context.Context

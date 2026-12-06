@@ -13,6 +13,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/schedule"
 	"go_wp/pkg/task"
 	"go_wp/pkg/utils"
 	"go_wp/public/schema"
@@ -30,6 +31,7 @@ import (
 
 	"go_wp/pkg/web"
 	"golang.org/x/net/netutil"
+	"gorm.io/gorm"
 )
 
 var errServerShutdown = errors.New("服务正在优雅关闭")
@@ -91,8 +93,9 @@ func run(configPath string, migrateOnly bool) error {
 	})
 
 	fr, stopFR := startFlightRecorder()
+	sched := buildInfraSchedulerFromRuntime()
 
-	router, assembly, err := buildHTTPRouterWithOptions(bgCtx, inflight, config.ValidateReady, fr)
+	router, assembly, err := buildHTTPRouterWithOptions(bgCtx, inflight, config.ValidateReady, fr, sched)
 	if err != nil {
 		stopFR()
 		stopBackground()
@@ -101,8 +104,11 @@ func run(configPath string, migrateOnly bool) error {
 	}
 
 	shutdown := &shutdownChain{
-		stopBackground:     stopBackground,
-		waitTasks:          assembly.Stop,
+		stopBackground: stopBackground,
+		waitTasks: func() {
+			assembly.Stop()
+			stopInfraScheduler(sched)
+		},
 		cancelRequests:     func() { cancelRequests(errServerShutdown) },
 		inflight:           inflight.Count,
 		waitInflight:       inflight.Wait,
@@ -128,6 +134,7 @@ func run(configPath string, migrateOnly bool) error {
 	}
 
 	assembly.StartBackground()
+	startInfraScheduler(bgCtx, sched)
 	logger.Scene("init").With("addr", ln.Addr().String()).Info("服务启动")
 
 	srv := buildHTTPServer(serverCfg, router, reqCtx)
@@ -365,7 +372,7 @@ func buildHTTPRouter(
 	inflight *inflightTracker,
 	ready func() error,
 ) (*web.Router, *routers.Assembly, error) {
-	return buildHTTPRouterWithOptions(bgCtx, inflight, ready, nil)
+	return buildHTTPRouterWithOptions(bgCtx, inflight, ready, nil, nil)
 }
 
 func buildHTTPRouterWithOptions(
@@ -373,6 +380,7 @@ func buildHTTPRouterWithOptions(
 	inflight *inflightTracker,
 	ready func() error,
 	fr *lifecycle.FlightRecorder,
+	sched *schedule.Scheduler,
 ) (*web.Router, *routers.Assembly, error) {
 	router := web.New(nil)
 	// 在途追踪必须是**最外层**中间件，且要在任何路由注册之前挂：
@@ -391,6 +399,9 @@ func buildHTTPRouterWithOptions(
 			return fr.Status(), true
 		}
 		opts.CaptureTrace = fr.Capture
+	}
+	if sched != nil {
+		opts.ScheduleStatus = sched.Status
 	}
 	// 代理信任是显式配置：非开发模式只取直连 RemoteAddr，
 	// 开发模式才允许用 X-Forwarded-For（该头可伪造，仅本地调试）。
@@ -443,6 +454,77 @@ func slowRequestFlightRecorderMiddleware(fr *lifecycle.FlightRecorder, threshold
 				}
 			}()
 		}
+	}
+}
+
+func buildInfraSchedulerFromRuntime() *schedule.Scheduler {
+	db, err := database.GetDB()
+	if err != nil || db == nil {
+		return nil
+	}
+	sched, serr := buildInfraScheduler(db)
+	if serr != nil {
+		logger.Scene("schedule").With("err", serr).Warn("基础设施定时调度器构造失败，已跳过托管任务")
+		return nil
+	}
+	return sched
+}
+
+func buildInfraScheduler(db *gorm.DB) (*schedule.Scheduler, error) {
+	var sched *schedule.Scheduler
+	tasks := []schedule.Task{
+		{
+			Name:               "schedule.prune_runs",
+			Expr:               "0 3 * * *",
+			WithoutOverlapping: true,
+			Handler: func(ctx context.Context) error {
+				if sched == nil {
+					return nil
+				}
+				_, err := sched.PruneRuns(ctx, 0)
+				return err
+			},
+		},
+		{
+			Name:               "database.partition_maintenance",
+			Expr:               "15 3 * * *",
+			WithoutOverlapping: true,
+			Handler: func(ctx context.Context) error {
+				if db == nil {
+					return nil
+				}
+				_, err := pkgpartition.EnsureAhead(ctx, db, schema.PartitionOptions(), pkgpartition.AheadMonths)
+				return err
+			},
+		},
+	}
+	var err error
+	sched, err = schedule.New(schedule.Config{DB: db}, tasks...)
+	if err != nil {
+		return nil, err
+	}
+	return sched, nil
+}
+
+func startInfraScheduler(ctx context.Context, sched *schedule.Scheduler) {
+	if sched == nil {
+		return
+	}
+	if err := sched.Start(ctx); err != nil {
+		logger.Scene("schedule").With("err", err).Warn("基础设施定时调度器启动失败")
+		return
+	}
+	logger.Scene("schedule").With("tasks", len(sched.TaskNames())).Info("基础设施定时调度器已启动")
+}
+
+func stopInfraScheduler(sched *schedule.Scheduler) {
+	if sched == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownDrainTimeout)
+	defer cancel()
+	if err := sched.Stop(ctx); err != nil {
+		logger.Scene("schedule").With("err", err).Warn("基础设施定时调度器停止超时")
 	}
 }
 

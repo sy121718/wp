@@ -9,14 +9,16 @@ import (
 
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	"go_wp/pkg/cache"
+	"go_wp/pkg/feature"
 	"go_wp/pkg/queue"
+	"go_wp/pkg/schedule"
 )
 
 func TestSnapshotDegradesWhenUnwired(t *testing.T) {
 	resp := New(Deps{}).Snapshot(context.Background())
 
-	if len(resp.Sections) != 7 {
-		t.Fatalf("应固定输出 7 个分组，实际 %d", len(resp.Sections))
+	if len(resp.Sections) != 9 {
+		t.Fatalf("应固定输出 9 个分组，实际 %d", len(resp.Sections))
 	}
 	for _, section := range resp.Sections[1:] {
 		if section.Status != "not_enabled" {
@@ -37,13 +39,19 @@ func TestSnapshotReadsCacheAndTaskMetrics(t *testing.T) {
 			return cache.LocalStats{Len: 3, MissingLen: 1, Hits: 7, Misses: 2}, true
 		},
 		RunnerInFlight: func() int64 { return 2 },
+		FeatureStatus: func() (feature.ManagerStatus, bool) {
+			return feature.ManagerStatus{Enabled: true, CacheLen: 4, Hits: 10}, true
+		},
+		ScheduleStatus: func() (schedule.SchedulerStatus, bool) {
+			return schedule.SchedulerStatus{Started: true, TaskCount: 2, Tasks: []string{"a", "b"}}, true
+		},
 	}).Snapshot(context.Background())
 
 	byTitle := map[string]bool{}
 	for _, section := range resp.Sections {
 		byTitle[section.Title] = section.Status == "ok"
 	}
-	if !byTitle["Cache"] || !byTitle["Task Runner"] {
+	if !byTitle["Cache"] || !byTitle["Task Runner"] || !byTitle["Feature Flags"] || !byTitle["Schedule"] {
 		t.Fatalf("已接线的分组应为 ok：%+v", byTitle)
 	}
 }
