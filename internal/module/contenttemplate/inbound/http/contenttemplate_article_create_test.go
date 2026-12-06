@@ -129,10 +129,9 @@ func TestCreateTemplateSupportsAllCategories(t *testing.T) {
 			stub := &ctArticleCreateStub{}
 			r := web.New(nil)
 			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-			r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-			r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-			r.POST("/admin/content-templates/create", pageview.HTMLFragment, NewHandle(stub).CreateTemplate)
+			pageview.InstallOnRouter(r)
+			r.Group("").Fragment().POST("/admin/content-templates/create", NewHandle(stub).CreateTemplate)
 
 			form := url.Values{
 				"project":      {"p1"},

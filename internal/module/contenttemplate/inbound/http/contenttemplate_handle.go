@@ -82,22 +82,38 @@ func (h *Handle) Update(c *web.Ctx) {
 	response.SuccessWithMessage(c, contenttemplateenums.MsgUpdateSuccess, res)
 }
 
-var contentTemplateWrite = pageview.OnScene(contentTemplateErrScene).
-	WithBindError(contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam))
-
 // Delete 接收标准表单：id 表示单条，ids 表示批量，两种形态互斥；
 // 同一次 BulkDelete 事务完成整批删除，成功走统一成功出口，失败走共享失败出口。
-func (h *Handle) Delete(c *web.Ctx) {
-	contentTemplateWrite.ConvertAndRunFormErr[contenttemplatedto.DeleteForm, *contenttemplatedto.BulkDeleteReq](c,
-		contenttemplateservice.DeleteRequestOf, h.svc.BulkDelete, pageview.Success)
+func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[contenttemplatedto.DeleteForm](c)
+	if err != nil {
+		return nil, err
+	}
+	req, err := contenttemplateservice.DeleteRequestOf(form)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.BulkDelete(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
 // CreateTemplate 是统一模板中心「新建模板」的页面写端点：
 // 根据类型与角色填充预设骨架文档并创建模板。
-func (h *Handle) CreateTemplate(c *web.Ctx) {
-	contentTemplateWrite.ConvertAndRunForm[contenttemplatedto.TemplateCreateFormReq, *contenttemplatedto.CreateReq, *contenttemplatedto.TemplateResp](c,
-		contenttemplateservice.PresetRequestOf, h.svc.Create,
-		func(c *web.Ctx, _ *contenttemplatedto.TemplateResp) { pageview.Success(c) })
+func (h *Handle) CreateTemplate(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[contenttemplatedto.TemplateCreateFormReq](c)
+	if err != nil {
+		return nil, err
+	}
+	req, err := contenttemplateservice.PresetRequestOf(form)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := h.svc.Create(c.Request().Context(), req); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
 }
 
 // CreateArticleTemplate 是内容模板页「新建文章详情模板」的页面写端点：
