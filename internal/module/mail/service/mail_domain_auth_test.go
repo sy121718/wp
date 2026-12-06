@@ -25,7 +25,7 @@ func TestCheckDomainAuth(t *testing.T) {
 		"_dmarc.shop.com":               {"v=DMARC1; p=none"},
 	}}
 	s := NewService(nil, "")
-	s.SetDNSResolver(r)
+	s.Link(MailLinkDeps{DNSResolver: r})
 	res, err := s.CheckDomainAuth(context.Background(), "shop.com", "selector1")
 	if err != nil {
 		t.Fatal(err)
@@ -36,7 +36,7 @@ func TestCheckDomainAuth(t *testing.T) {
 
 	// 缺记录 → missing。
 	empty := fakeResolver{txt: map[string][]string{}}
-	s.SetDNSResolver(empty)
+	s.Link(MailLinkDeps{DNSResolver: empty})
 	res2, _ := s.CheckDomainAuth(context.Background(), "nope.com", "default")
 	if res2.SPFStatus != "missing" || res2.DMARCStatus != "missing" {
 		t.Fatalf("缺记录应为 missing，实际 %+v", res2)

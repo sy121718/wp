@@ -31,7 +31,7 @@ type SeoModule struct {
 // NewSeoModule 构造 SEO/流量服务。
 func NewSeoModule(d SeoDeps) *SeoModule {
 	svc := seoservice.NewService(d.Platform.DB, d.CipherSecret, d.Projects)
-	svc.SetAnalytics(d.Analytics)
+	svc.Link(seoservice.SeoLinkDeps{Analytics: d.Analytics})
 	return &SeoModule{Service: svc, platform: d.Platform}
 }
 

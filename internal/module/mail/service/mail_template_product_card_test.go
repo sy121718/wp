@@ -22,7 +22,7 @@ func (fakeCardPort) ProductCardFacts(_ context.Context, _, id string) (mailcontr
 
 func TestExpandProductCards(t *testing.T) {
 	s := NewService(nil, "")
-	s.SetProductCardPort(fakeCardPort{})
+	s.Link(MailLinkDeps{ProductCard: fakeCardPort{}})
 	tree := TemplateTree{Schema: 1, Root: TemplateNode{
 		Key: "root", Type: tplBody, Children: []TemplateNode{{
 			Key: "s1", Type: tplSection, Children: []TemplateNode{{

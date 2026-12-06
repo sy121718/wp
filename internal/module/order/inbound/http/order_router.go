@@ -239,8 +239,7 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 		Membership:      d.Membership,
 		FX:              d.FX,
 	})
-	svc.SetOutbound(d.Outbound)
-	svc.SetCorrections(d.Corrections)
+	svc.Link(orderservice.OrderLinkDeps{Outbound: d.Outbound, Corrections: d.Corrections})
 	d.LinkMembership(svc)
 	return &OrderModule{Service: svc, Deps: d, tasks: ordertasks.Tasks(svc)}
 }

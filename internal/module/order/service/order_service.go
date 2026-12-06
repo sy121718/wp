@@ -64,17 +64,24 @@ type Service struct {
 	corrections correctioncontract.Service
 }
 
-// SetOutbound 注入仓库出库端口。
-func (s *Service) SetOutbound(o inventorycontract.OutboundOperator) {
-	if o != nil {
-		s.outbound = o
-	}
+// OrderLinkDeps 是订单域的晚接依赖。
+type OrderLinkDeps struct {
+	// Outbound 是仓库出库端口。
+	Outbound inventorycontract.OutboundOperator
+	// Corrections 是冻结单据的版本化更正框架。
+	Corrections correctioncontract.Service
 }
 
-// SetCorrections 注入更正框架。
-func (s *Service) SetCorrections(c correctioncontract.Service) {
-	if c != nil {
-		s.corrections = c
+// Link 接齐订单域的晚接端口；nil 字段不覆盖已接好的端口。
+func (s *Service) Link(d OrderLinkDeps) {
+	if s == nil {
+		return
+	}
+	if d.Outbound != nil {
+		s.outbound = d.Outbound
+	}
+	if d.Corrections != nil {
+		s.corrections = d.Corrections
 	}
 }
 

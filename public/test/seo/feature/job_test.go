@@ -72,7 +72,7 @@ func TestPauseStopsClaims(t *testing.T) {
 // TestJobWorkflowCompletesWithSkill 验证只读角色链完成、证据与复核结论落库。
 func TestJobWorkflowCompletesWithSkill(t *testing.T) {
 	svc, _, projectID, jobID := newJobFixture(t)
-	svc.SetSkillRunner(fakeJobSkill{})
+	svc.Link(seoservice.SeoLinkDeps{SkillRunner: fakeJobSkill{}})
 	if err := svc.ControlJob(context.Background(), &seodto.JobControlReq{
 		Project: projectID, JobID: jobID, Action: "start",
 	}); err != nil {

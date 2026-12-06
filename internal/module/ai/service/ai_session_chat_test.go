@@ -55,11 +55,11 @@ func sessionChatUpstream(t *testing.T, svc *aiservice.Service, reply string) <-c
 	t.Cleanup(srv.Close)
 
 	addr := srv.Listener.Addr().String()
-	svc.SetHTTPClient(&http.Client{Transport: &http.Transport{
+	svc.Link(aiservice.AILinkDeps{HTTPClient: &http.Client{Transport: &http.Transport{
 		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, addr)
 		},
-	}})
+	}}})
 	return bodies
 }
 

@@ -11,6 +11,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
+	mailservice "go_wp/internal/module/mail/service"
 )
 
 func seedAutomationForMail(t *testing.T, f *mailFixture, name string, nodes []map[string]any) uint64 {
@@ -202,14 +203,14 @@ func TestWebhookFailureFailsNodeButFlowContinues(t *testing.T) {
 	ctx := context.Background()
 
 	old := f.svc
-	f.svc.SetWebhookClient(&http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+	f.svc.Link(mailservice.MailLinkDeps{WebhookClient: &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
 		return &http.Response{
 			StatusCode: http.StatusInternalServerError,
 			Body:       io.NopCloser(strings.NewReader("boom")),
 			Header:     make(http.Header),
 		}, nil
-	})})
-	t.Cleanup(func() { old.SetWebhookClient(nil) })
+	})}})
+	t.Cleanup(func() { old.Link(mailservice.MailLinkDeps{WebhookClient: &http.Client{}}) })
 
 	id := seedAutomationForMail(t, f, "回调节点", []map[string]any{
 		newNode("n1", "trigger", nil, "n2"),

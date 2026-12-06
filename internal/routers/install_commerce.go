@@ -2,6 +2,7 @@ package routers
 
 import (
 	"context"
+	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/internal/module/product/outbound/mailcard"
 
 	carthttp "go_wp/internal/module/cart/inbound/http"
@@ -62,7 +63,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	})
 	// 邮件商品卡片块：经 mail 的 contract 端口读 product 事实与 fx 主币种，组合根接线。
 	if w.mail != nil && w.mail.Service != nil {
-		w.mail.Service.SetProductCardPort(mailcard.New(products, w.fx.Service))
+		w.mail.Service.Link(mailservice.MailLinkDeps{ProductCard: mailcard.New(products, w.fx.Service)})
 	}
 	w.orders = orderhttp.NewOrderModule(orderhttp.OrderDeps{
 		Platform:        w.platform,

@@ -81,17 +81,24 @@ func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.Proje
 	}
 }
 
-// SetAnalytics 注入本站访问汇总只读端口，用于流量总览双源对比与维度明细。
-func (s *Service) SetAnalytics(analytics analyticscontract.TrafficReader) {
-	if s != nil {
-		s.analytics = analytics
-	}
+// SeoLinkDeps 是 seo 的晚接依赖。
+type SeoLinkDeps struct {
+	// Analytics 是本站访问汇总只读端口（流量总览双源对比与维度明细）。
+	Analytics analyticscontract.TrafficReader
+	// SkillRunner 是只读技能执行端口；缺失时任务 worker 节点显式失败。
+	SkillRunner skillcontract.RunService
 }
 
-// SetSkillRunner 注入只读技能执行端口；缺失时任务 worker 节点显式失败。
-func (s *Service) SetSkillRunner(skills skillcontract.RunService) {
-	if s != nil {
-		s.skills = skills
+// Link 接齐 seo 的晚接端口。
+func (s *Service) Link(d SeoLinkDeps) {
+	if s == nil {
+		return
+	}
+	if d.Analytics != nil {
+		s.analytics = d.Analytics
+	}
+	if d.SkillRunner != nil {
+		s.skills = d.SkillRunner
 	}
 }
 

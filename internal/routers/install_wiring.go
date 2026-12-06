@@ -48,6 +48,7 @@ import (
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
 	seohttp "go_wp/internal/module/seo/inbound/http"
+	seoservice "go_wp/internal/module/seo/service"
 	skillhttp "go_wp/internal/module/skill/inbound/http"
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
 	userhttp "go_wp/internal/module/user/inbound/http"
@@ -222,7 +223,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 func (a *assembly) setupModules(w *moduleWiring) error {
 	// AI 工具先登记：其注册器按已有名称跳过，必须让自带工具先占住名字。
 	w.knowledge.SetAI(w.ai.Service)
-	w.seo.Service.SetSkillRunner(w.skill.Service)
+	w.seo.Service.Link(seoservice.SeoLinkDeps{SkillRunner: w.skill.Service})
 	w.ai.Setup()
 	w.admin.Setup()
 	w.sysconfig.Setup()

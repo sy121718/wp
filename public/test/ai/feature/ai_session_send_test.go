@@ -60,11 +60,11 @@ func sessionSendUpstream(t *testing.T, svc *aiservice.Service, reply string) {
 	t.Cleanup(srv.Close)
 
 	addr := srv.Listener.Addr().String()
-	svc.SetHTTPClient(&http.Client{Transport: &http.Transport{
+	svc.Link(aiservice.AILinkDeps{HTTPClient: &http.Client{Transport: &http.Transport{
 		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, addr)
 		},
-	}})
+	}}})
 }
 
 func newSessionSendProvider(t *testing.T, svc *aiservice.Service) {
@@ -133,11 +133,11 @@ func sessionSendUpstreamJSON(t *testing.T, svc *aiservice.Service, status int, b
 	t.Cleanup(srv.Close)
 
 	addr := srv.Listener.Addr().String()
-	svc.SetHTTPClient(&http.Client{Transport: &http.Transport{
+	svc.Link(aiservice.AILinkDeps{HTTPClient: &http.Client{Transport: &http.Transport{
 		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, addr)
 		},
-	}})
+	}}})
 }
 
 func awaitCallLog(t *testing.T, db *gorm.DB, sessionID int64) aimodel.AICallLogEntity {

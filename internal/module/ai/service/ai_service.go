@@ -44,11 +44,18 @@ func NewService(db *gorm.DB, cipherSecret string, calls CallLogWriter) *Service 
 	}
 }
 
-// SetHTTPClient 只服务测试：生产的上游客户端在构造时固定。
-func (s *Service) SetHTTPClient(c *http.Client) {
-	if c != nil {
-		s.client = c
+// AILinkDeps 是 AI 的晚接依赖。
+type AILinkDeps struct {
+	// HTTPClient 覆盖上游客户端（测试注入用；生产在构造时固定）。
+	HTTPClient *http.Client
+}
+
+// Link 接齐 AI 的晚接端口。
+func (s *Service) Link(d AILinkDeps) {
+	if s == nil || d.HTTPClient == nil {
+		return
 	}
+	s.client = d.HTTPClient
 }
 
 var _ aicontract.AIService = (*Service)(nil)

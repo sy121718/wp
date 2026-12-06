@@ -76,11 +76,11 @@ func fakeUpstream(t *testing.T, svc *aiservice.Service, status int, body string)
 	t.Cleanup(srv.Close)
 
 	addr := srv.Listener.Addr().String()
-	svc.SetHTTPClient(&http.Client{Transport: &http.Transport{
+	svc.Link(aiservice.AILinkDeps{HTTPClient: &http.Client{Transport: &http.Transport{
 		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, addr)
 		},
-	}})
+	}}})
 	return hits
 }
 

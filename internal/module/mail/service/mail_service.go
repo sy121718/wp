@@ -25,10 +25,28 @@ func NewService(db *gorm.DB, cipherSecret string) *Service {
 	return &Service{m: mailmodel.NewMailModel(db), cipherSecret: cipherSecret}
 }
 
-func (s *Service) SetWebhookClient(c *http.Client) { s.webhookClient = c }
+// MailLinkDeps 是邮件域的晚接依赖。
+type MailLinkDeps struct {
+	// WebhookClient 是投递回执回调用的 HTTP 客户端。
+	WebhookClient *http.Client
+	// DNSResolver 是域名校验用的解析器。
+	DNSResolver DNSResolver
+	// ProductCard 是商品卡片只读端口（组合根接线）。
+	ProductCard mailcontract.ProductCardPort
+}
 
-// SetDNSResolver 注入 DNS 解析器（测试与运维用）。
-func (s *Service) SetDNSResolver(r DNSResolver) { s.resolver = r }
-
-// SetProductCardPort 注入商品卡片只读端口（组合根接线）。
-func (s *Service) SetProductCardPort(p mailcontract.ProductCardPort) { s.productCards = p }
+// Link 接齐邮件域的晚接端口。
+func (s *Service) Link(d MailLinkDeps) {
+	if s == nil {
+		return
+	}
+	if d.WebhookClient != nil {
+		s.webhookClient = d.WebhookClient
+	}
+	if d.DNSResolver != nil {
+		s.resolver = d.DNSResolver
+	}
+	if d.ProductCard != nil {
+		s.productCards = d.ProductCard
+	}
+}

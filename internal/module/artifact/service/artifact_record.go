@@ -274,11 +274,18 @@ const (
 
 type ExternalContentRefs func(ctx context.Context, hashes []string) (referenced []string, err error)
 
-func (s *Service) SetExternalContentRefs(fn ExternalContentRefs) {
+// ArtifactLinkDeps 是产物服务的晚接依赖。
+type ArtifactLinkDeps struct {
+	// ExternalContent 反查内容对象被哪些产物引用（GC 用）。
+	ExternalContent ExternalContentRefs
+}
+
+// Link 接齐产物服务的晚接端口。
+func (s *Service) Link(d ArtifactLinkDeps) {
 	if s == nil {
 		return
 	}
-	s.externalRefs = fn
+	s.externalRefs = d.ExternalContent
 }
 
 const (

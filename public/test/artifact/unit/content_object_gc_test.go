@@ -117,14 +117,14 @@ func TestContentObjectGCKeepsExternalReferences(t *testing.T) {
 	ageContentObjects(t, svc, gcAgeDays)
 	setArtifactState(t, svc, rec.ID, "deleted", gcAgeDays)
 
-	svc.SetExternalContentRefs(func(_ context.Context, hashes []string) ([]string, error) {
+	svc.Link(artifactservice.ArtifactLinkDeps{ExternalContent: func(_ context.Context, hashes []string) ([]string, error) {
 		for _, h := range hashes {
 			if h == "hash-manifest" {
 				return []string{h}, nil
 			}
 		}
 		return nil, nil
-	})
+	}})
 
 	res, err := svc.GarbageCollectContentObjects(ctx, gcReq(false))
 	if err != nil {
@@ -149,9 +149,9 @@ func TestContentObjectGCFailsClosedOnExternalQueryError(t *testing.T) {
 	ageContentObjects(t, svc, gcAgeDays)
 	setArtifactState(t, svc, rec.ID, "deleted", gcAgeDays)
 
-	svc.SetExternalContentRefs(func(_ context.Context, _ []string) ([]string, error) {
+	svc.Link(artifactservice.ArtifactLinkDeps{ExternalContent: func(_ context.Context, _ []string) ([]string, error) {
 		return nil, errors.New("外部引用来源不可用")
-	})
+	}})
 
 	_, err := svc.GarbageCollectContentObjects(ctx, gcReq(false))
 	if err == nil {
