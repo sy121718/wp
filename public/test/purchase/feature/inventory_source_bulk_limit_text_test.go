@@ -29,11 +29,11 @@ func sourceBulkOverLimitForm() url.Values {
 func TestInventorySourcesBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := purchasehttp.NewSourcePageHandle(nil, nil)
-	engine.POST("/admin/inventory/sources/bulk-delete", pageview.HTMLFragment, handle.SourcesBulkDelete)
+	engine.Group("").Fragment().POST("/admin/inventory/sources/bulk-delete", handle.SourcesBulkDelete)
 
 	probe := webtest.Context(nil, httptest.NewRecorder())
 	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/inventory/sources/bulk-delete",

@@ -96,7 +96,7 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 		RouteRegistrar: func(engine *web.Router) {
 			engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			// 生产装配在基础层挂请求取词与成功出口；缺了它们成功/失败片段都会渲染失败。
-			engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+			pageview.InstallOnRouter(engine)
 			engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
@@ -125,22 +125,22 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 				navPage.NavigationNewPage)
 			adminPages.GET("/navigations/edit", builtin.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
 				navPage.NavigationEditPage)
-			adminPages.POST("/navigations/panel", builtin.CasbinMiddlewareForPath("/api/navigation/update"),
-				pageview.HTMLFragment, navPage.PanelSet)
-			adminPages.POST("/navigations/panel/create", builtin.CasbinMiddlewareForPath("/api/block/create"),
-				pageview.HTMLFragment, navPage.PanelCreate)
-			adminPages.POST("/navigations/update", builtin.CasbinMiddlewareForPath("/api/navigation/update"),
-				pageview.HTMLFragment, navPage.NavigationUpdate)
+			adminPages.Group("").Fragment().POST("/navigations/panel", builtin.CasbinMiddlewareForPath("/api/navigation/update"),
+				navPage.PanelSet)
+			adminPages.Group("").Fragment().POST("/navigations/panel/create", builtin.CasbinMiddlewareForPath("/api/block/create"),
+				navPage.PanelCreate)
+			adminPages.Group("").Fragment().POST("/navigations/update", builtin.CasbinMiddlewareForPath("/api/navigation/update"),
+				navPage.NavigationUpdate)
 
 			ng := authorizedAPI.Group("/navigation")
-			ng.POST("/create", pageview.HTMLFragment, navHandle.Create)
-			ng.POST("/update", pageview.HTMLFragment, navHandle.Update)
-			ng.POST("/move", pageview.HTMLFragment, navHandle.Move)
-			ng.POST("/sources", pageview.HTMLFragment, navHandle.CreateFromSource)
+			ng.Group("").Fragment().POST("/create", navHandle.Create)
+			ng.Group("").Fragment().POST("/update", navHandle.Update)
+			ng.Group("").Fragment().POST("/move", navHandle.Move)
+			ng.Group("").Fragment().POST("/sources", navHandle.CreateFromSource)
 			ng.GET("/get", navHandle.Get)
 			ng.GET("/list", navHandle.List)
-			ng.POST("/delete", pageview.HTMLFragment, navHandle.Delete)
-			ng.POST("/delete-bulk", pageview.HTMLFragment, navHandle.DeleteBulk)
+			ng.Group("").Fragment().POST("/delete", navHandle.Delete)
+			ng.Group("").Fragment().POST("/delete-bulk", navHandle.DeleteBulk)
 
 			ports = attachNavWritePorts(t, navImpl, db, projects)
 		},

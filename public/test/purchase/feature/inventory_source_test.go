@@ -734,7 +734,7 @@ func newSourcePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
@@ -751,9 +751,9 @@ func newSourcePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	engine.GET("/admin/inventory/sources", pageview.Slot(purchasehttp.SourcesPageTemplate, pageview.RenderPage), handle.SourcesPage)
 	engine.GET("/admin/inventory/sources/new", pageview.Slot(purchasehttp.SourceNewPageTemplate, pageview.RenderPage), handle.SourceNewPage)
 	engine.GET("/admin/inventory/sources/edit", pageview.Slot(purchasehttp.SourceEditPageTemplate, pageview.RenderPage), handle.SourceEditPage)
-	engine.POST("/admin/inventory/sources/create", pageview.HTMLFragment, handle.SourceCreate)
-	engine.POST("/admin/inventory/sources/update", pageview.HTMLFragment, handle.SourceUpdate)
-	engine.POST("/admin/inventory/sources/delete", pageview.HTMLFragment, handle.SourceDelete)
+	engine.Group("").Fragment().POST("/admin/inventory/sources/create", handle.SourceCreate)
+	engine.Group("").Fragment().POST("/admin/inventory/sources/update", handle.SourceUpdate)
+	engine.Group("").Fragment().POST("/admin/inventory/sources/delete", handle.SourceDelete)
 	return engine, f
 }
 

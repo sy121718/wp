@@ -79,8 +79,8 @@ func TestEditorInfoboxPolishBrowser(t *testing.T) {
 		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{map[string]any{"id": "card-image", "url": base + "/image.svg?picked=1", "mime_type": "image/svg+xml", "file_name": "card-picked.svg"}}, "total": 1}})
 	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
-	router.POST("/workbench/settings", view.HTMLFragment, projecthttp.WorkbenchSettingsPanel)
-	router.POST("/workbench/seo-score-panel", view.HTMLFragment, projecthttp.WorkbenchSeoScorePanel)
+	router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)
+	router.Group("").Fragment().POST("/workbench/seo-score-panel", projecthttp.WorkbenchSeoScorePanel)
 	router.GET("/image.svg", func(c *web.Ctx) {
 		c.Bytes(200, "image/svg+xml", []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1200\" height=\"600\"><rect width=\"1200\" height=\"600\" fill=\"#91a9b1\"/></svg>"))
 	})

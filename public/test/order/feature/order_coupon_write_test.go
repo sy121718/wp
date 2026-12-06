@@ -33,7 +33,7 @@ func couponWriteEngine(t *testing.T, f *orderFixture) *web.Router {
 	h := orderhttp.NewHandle(f.orders)
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	// 纯成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -42,9 +42,9 @@ func couponWriteEngine(t *testing.T, f *orderFixture) *web.Router {
 		c.Set("username", "qa.coupon")
 		c.Next()
 	})
-	engine.POST("/api/order/coupon/create", pageview.HTMLFragment, h.CreateCoupon)
-	engine.POST("/api/order/coupon/update", pageview.HTMLFragment, h.UpdateCoupon)
-	engine.POST("/api/order/coupon/delete", pageview.HTMLFragment, h.DeleteCoupon)
+	engine.Group("").Fragment().POST("/api/order/coupon/create", h.CreateCoupon)
+	engine.Group("").Fragment().POST("/api/order/coupon/update", h.UpdateCoupon)
+	engine.Group("").Fragment().POST("/api/order/coupon/delete", h.DeleteCoupon)
 	return engine
 }
 

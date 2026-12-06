@@ -69,13 +69,13 @@ func newPageErrorLeakEnv(t *testing.T) (engine *web.Router, db *gorm.DB, svc pag
 	engine = web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 与生产装配一致：失败出口、成功出口与请求级取词都在场。
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := pagehttp.NewPagesAdminHandle(svc, nil, nil, nil)
 	// 生产路由把写端点声明为 HTML 片段；夹具必须同协议，否则失败会落到 JSON 出口。
-	engine.POST("/admin/pages/delete", pageview.HTMLFragment, handle.DeletePage)
-	engine.POST("/admin/pages/bulk-delete", pageview.HTMLFragment, handle.PagesBulkDelete)
+	engine.Group("").Fragment().POST("/admin/pages/delete", handle.DeletePage)
+	engine.Group("").Fragment().POST("/admin/pages/bulk-delete", handle.PagesBulkDelete)
 	return engine, db, svc, projectID
 }
 

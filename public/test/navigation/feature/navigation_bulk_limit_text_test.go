@@ -71,9 +71,9 @@ func (navOverLimitService) BulkDelete(ctx context.Context, req *navigationdto.Bu
 func TestNavigationsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.POST("/api/navigation/delete-bulk", pageview.HTMLFragment, navigationhttp.NewHandle(navOverLimitService{}).DeleteBulk)
+	engine.Group("").Fragment().POST("/api/navigation/delete-bulk", navigationhttp.NewHandle(navOverLimitService{}).DeleteBulk)
 
 	i18n.InjectForTest(map[string]map[string]string{
 		bulkids.MsgTooMany: {"zh-CN": "一次最多操作 %s 项，当前 %s 项，请分批进行"},

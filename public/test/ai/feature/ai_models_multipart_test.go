@@ -26,11 +26,11 @@ func saveModelsJSON(t *testing.T, h *aihttp.Handle, fields map[string]string) *h
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(pageview.UseRenderer(pageview.RenderFragment))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.POST("/api/ai/provider/models/save", pageview.HTMLFragment, h.SaveModels)
+	engine.Group("").Fragment().POST("/api/ai/provider/models/save", h.SaveModels)
 
 	body := "{" + strings.Join([]string{
 		`"providerId":` + fields["providerId"],

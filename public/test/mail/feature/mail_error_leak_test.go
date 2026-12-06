@@ -51,7 +51,7 @@ func newMailLeakRouter(t *testing.T, f *mailFixture) *web.Router {
 			t.Logf("渲染错误: %v", ge)
 		}
 	})
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewMailPageHandle(f.svc)
 	engine.GET("/admin/mail",
@@ -60,8 +60,8 @@ func newMailLeakRouter(t *testing.T, f *mailFixture) *web.Router {
 		pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), h.MailContactsPage)
 	engine.GET("/admin/mail/automation",
 		pageview.Slot(mailhttp.AutomationPageTemplate, pageview.RenderPage), h.MailAutomationPage)
-	engine.POST("/admin/mail/account/save", pageview.HTMLFragment, h.MailAccountSave)
-	engine.POST("/admin/mail/template/save", pageview.HTMLFragment, h.MailTemplateSave)
+	engine.Group("").Fragment().POST("/admin/mail/account/save", h.MailAccountSave)
+	engine.Group("").Fragment().POST("/admin/mail/template/save", h.MailTemplateSave)
 	return engine
 }
 

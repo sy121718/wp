@@ -34,7 +34,7 @@ func workbenchEngine(t *testing.T, f *orderFixture, user *int64, middleware ...w
 	t.Cleanup(func() { _ = casbin.Close() })
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	e.Use(pageview.FailureMiddleware(pageview.RenderFailure), pageview.UseSuccess(pageview.NewSuccessWriter()))
+	pageview.InstallOnRouter(e)
 	e.Use(func(c *web.Ctx) {
 		c.Set("user_id", *user)
 		viewjet.AttachScope(c)
@@ -44,7 +44,7 @@ func workbenchEngine(t *testing.T, f *orderFixture, user *int64, middleware ...w
 		}
 	})
 	e.Use(middleware...)
-	p := &platform.Platform{DB: f.db, Router: e, API: e.Group("/api", mw.CasbinMiddlewareForPath("")), AdminPages: e.Group("/admin", pageview.HTMLPage)}
+	p := &platform.Platform{DB: f.db, Router: e, API: e.Group("/api", mw.CasbinMiddlewareForPath("")), AdminPages: e.Group("/admin").Page()}
 	m := &orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Platform: p, Projects: f.projects}}
 	m.Setup()
 	return e

@@ -36,7 +36,7 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	}
 	router := web.New(nil)
 	users := userservice.NewService(f.db, f.mail, "go_wp")
-	p := &platform.Platform{DB: f.db, Router: router, API: router.Group("/api")}
+	p := &platform.Platform{DB: f.db, Router: router, BaseAPI: router, API: router.Group("/api")}
 	userMod := userhttp.NewUserModule(userhttp.UserDeps{
 		Platform: p,
 		Mail:     f.mail, SiteName: "go_wp",

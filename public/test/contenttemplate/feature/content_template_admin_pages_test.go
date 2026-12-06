@@ -51,7 +51,7 @@ func newContentTemplateAdminEnv(t *testing.T) *contentTemplateAdminEnv {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 与生产装配一致：失败出口、成功出口与请求级取词都在场。
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := contenttemplatehttp.NewContentTemplatePageHandle(templatesSvc, projects, products, nil)
@@ -59,8 +59,7 @@ func newContentTemplateAdminEnv(t *testing.T) *contentTemplateAdminEnv {
 		pageview.Slot(contenttemplatehttp.ContentTemplatesPageTemplate, pageview.RenderPage),
 		handle.ContentTemplatesPage)
 	// 与生产路由一致：启用是 HTML 片段端点，表单编码。
-	engine.POST("/api/contenttemplate/activate", pageview.HTMLFragment,
-		pageview.UseRenderer(pageview.RenderPage), contenttemplatehttp.NewHandle(templatesSvc).Activate)
+	engine.Group("").Fragment().POST("/api/contenttemplate/activate", pageview.UseRenderer(pageview.RenderPage), contenttemplatehttp.NewHandle(templatesSvc).Activate)
 	return &contentTemplateAdminEnv{engine: engine, db: db, projectID: project.ID, templates: templatesSvc}
 }
 

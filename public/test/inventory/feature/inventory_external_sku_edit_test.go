@@ -31,7 +31,7 @@ func newExternalSKUEditEngine(t *testing.T) (*web.Router, *invFixture) {
 	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"inventory:stock_change": true})
@@ -40,7 +40,7 @@ func newExternalSKUEditEngine(t *testing.T) (*web.Router, *invFixture) {
 	handle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
 	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), handle.InventoryPage)
 	engine.GET("/admin/inventory/stock", pageview.Slot(inventoryhttp.InventoryStockDetailPageTemplate, pageview.RenderPage), handle.InventoryStockDetailPage)
-	engine.POST("/admin/inventory/external-sku", pageview.HTMLFragment, handle.InventoryExternalSKUUpdate)
+	engine.Group("").Fragment().POST("/admin/inventory/external-sku", handle.InventoryExternalSKUUpdate)
 	return engine, f
 }
 
@@ -278,8 +278,7 @@ func TestExternalSKUEditUnauthorizedBlocked(t *testing.T) {
 			uid := userID
 			e.Use(func(c *web.Ctx) { c.Set("user_id", uid) })
 		}
-		e.POST("/admin/inventory/external-sku", pageview.HTMLFragment,
-			builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), handle.InventoryExternalSKUUpdate)
+		e.Group("").Fragment().POST("/admin/inventory/external-sku", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), handle.InventoryExternalSKUUpdate)
 		return e
 	}
 
@@ -316,7 +315,7 @@ func TestExternalSKUEditUnauthorizedBlocked(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读库存路由装配失败: %v", err)
 	}
-	want := `pages.POST("/inventory/external-sku", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change")`
+	want := `pages.Fragment().POST("/inventory/external-sku", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change")`
 	if !strings.Contains(string(src), want) {
 		t.Fatalf("页面路由 /admin/inventory/external-sku 没有按既有权限点 inventory:stock_change 挂中间件")
 	}

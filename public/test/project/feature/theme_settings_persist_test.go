@@ -74,9 +74,9 @@ func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.POST("/admin/themes/settings/save", pageview.HTMLFragment, h.SaveThemeSettings)
+	engine.Group("").Fragment().POST("/admin/themes/settings/save", h.SaveThemeSettings)
 
 	form := url.Values{
 		"id":             {theme.ID},

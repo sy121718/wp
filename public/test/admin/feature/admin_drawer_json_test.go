@@ -49,13 +49,13 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *web.Router {
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/administrators/roles/drawer", view.HTMLFragment, h.AdministratorRolesDrawer)
-	engine.GET("/admin/administrators/menus/drawer", view.HTMLFragment, h.AdministratorMenusDrawer)
-	engine.GET("/admin/roles/permissions/drawer", view.HTMLFragment, h.RolePermissionsDrawer)
+	engine.Group("").Fragment().GET("/admin/administrators/roles/drawer", h.AdministratorRolesDrawer)
+	engine.Group("").Fragment().GET("/admin/administrators/menus/drawer", h.AdministratorMenusDrawer)
+	engine.Group("").Fragment().GET("/admin/roles/permissions/drawer", h.RolePermissionsDrawer)
 	api := adminhttp.NewHandle(svc)
-	engine.POST("/api/role/menu/save", view.HTMLFragment, func(c *web.Ctx) { c.Set("user_id", int64(123)); api.RoleMenuSave(c) })
-	engine.POST("/api/admin/role/save", view.HTMLFragment, func(c *web.Ctx) { c.Set("user_id", int64(123)); api.AdminRoleSave(c) })
-	engine.POST("/api/admin/menu/save", view.HTMLFragment, func(c *web.Ctx) { c.Set("user_id", int64(123)); api.AdminMenuSave(c) })
+	engine.Group("").Fragment().POST("/api/role/menu/save", func(c *web.Ctx) { c.Set("user_id", int64(123)); api.RoleMenuSave(c) })
+	engine.Group("").Fragment().POST("/api/admin/role/save", func(c *web.Ctx) { c.Set("user_id", int64(123)); api.AdminRoleSave(c) })
+	engine.Group("").Fragment().POST("/api/admin/menu/save", func(c *web.Ctx) { c.Set("user_id", int64(123)); api.AdminMenuSave(c) })
 	return engine
 }
 

@@ -15,7 +15,6 @@ import (
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/platform"
 	pkgvalidate "go_wp/pkg/validate"
-	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -134,11 +133,11 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 			}
 
 			api := engine.Group("/api")
-			api.GET("/captcha", captcha.HTTPServe)
+			api.Group("").Page().GET("/captcha", captcha.HTTPServe)
 
 			adminAuthzSvc := adminservice.NewService(db)
 			adminPages := engine.Group("/admin",
-				view.HTMLPage,
+
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 				adminctx.PermContextMiddleware(adminAuthzSvc))
 			p := &platform.Platform{

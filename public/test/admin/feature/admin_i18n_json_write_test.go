@@ -63,7 +63,7 @@ func newI18nWriteFixture(t *testing.T) *i18nWriteFixture {
 				builtin.CSRFMiddleware(),
 				builtin.CasbinMiddleware(),
 			)
-			i18nAPI.POST("/save", view.HTMLFragment, i18nhttp.NewHandle().I18nEntryWrite)
+			i18nAPI.Group("").Fragment().POST("/save", i18nhttp.NewHandle().I18nEntryWrite)
 		},
 	})
 	if err != nil {
@@ -432,7 +432,7 @@ func TestAdminI18nBulkDeleteMissingKeepsItemsOnJSONExit(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	// 不声明 view.HTMLFragment、也不装 FailureMiddleware：失败走共享 JSON 出口。
+	// 不声明 .Fragment()、也不装 FailureMiddleware：失败走共享 JSON 出口。
 	engine.POST("/json/i18n/save", i18nhttp.NewHandle().I18nEntryWrite)
 
 	recorder, err := support.SendRequest(engine, support.RequestOptions{

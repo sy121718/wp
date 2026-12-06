@@ -231,7 +231,7 @@ func TestPageFormHTTPUsesPublishedGuardAndReloadMessage(t *testing.T) {
 	router.Use(view.FailureMiddleware(view.RenderFailure), func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	router.Use(templates.FailedRenderMiddleware(func(_ *web.Ctx, err error) { t.Errorf("真实模板渲染失败: %v", err) }))
 	forms := presentationservice.NewService(db, nil, nil, nil, nil, nil)
-	router.POST("/api/site/form/submit", view.HTMLFragment, presentationhttp.NewSiteFormHandle(forms, "test-pepper").Submit)
+	router.Group("").Fragment().POST("/api/site/form/submit", presentationhttp.NewSiteFormHandle(forms, "test-pepper").Submit)
 	request := func(k, lang string) (int, string) {
 		t.Helper()
 		v := url.Values{"project": {project}, "page_path": {art.CanonicalPath}, "_form": {k}, "message": {"Hello"}}

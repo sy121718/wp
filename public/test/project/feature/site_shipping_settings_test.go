@@ -33,12 +33,12 @@ func newSiteShippingEnv(t *testing.T) (*web.Router, *projectservice.Service, str
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 与生产装配一致：请求级取词作用域与统一成功出口由应用装一次。
 	// FailureWriter 就是出口本身：这里不能再调 FailStatus（会命中重入保护直接返回）。
-	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(router)
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/settings", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SiteSettings)
 	// 与生产注册一致：写入口声明 HTML 片段协议，失败走共享失败出口而不是 JSON。
-	router.POST("/admin/settings/save", pageview.HTMLFragment, handle.SaveSiteSettings)
+	router.Group("").Fragment().POST("/admin/settings/save", handle.SaveSiteSettings)
 	return router, projects, project.ID
 }
 

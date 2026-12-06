@@ -151,7 +151,7 @@ func activateThemeHTTP(t *testing.T, svc pagecontract.PageService, projects *pro
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配里成功/失败出口各装一次；最小引擎必须同样装配，否则成功路径落 500。
-	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.POST("/admin/themes/activate", themes.ActivateTheme)

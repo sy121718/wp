@@ -123,14 +123,14 @@ func serveAIPage(t *testing.T, h *aihttp.Handle, method, target, body string) *h
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	// 与 ai_router.go 注册的路径逐字一致：页面侧不再有 /admin 转发路由。
-	engine.POST("/api/ai/provider/save", pageview.HTMLFragment, h.SaveProvider)
-	engine.POST("/api/ai/provider/delete", pageview.HTMLFragment, h.DeleteProvider)
-	engine.POST("/api/ai/provider/status", pageview.HTMLFragment, h.SetProviderStatus)
-	engine.POST("/api/ai/provider/models/candidates", pageview.HTMLFragment, h.ModelCandidates)
-	engine.POST("/api/ai/provider/models/append", pageview.HTMLFragment, h.AppendModels)
+	engine.Group("").Fragment().POST("/api/ai/provider/save", h.SaveProvider)
+	engine.Group("").Fragment().POST("/api/ai/provider/delete", h.DeleteProvider)
+	engine.Group("").Fragment().POST("/api/ai/provider/status", h.SetProviderStatus)
+	engine.Group("").Fragment().POST("/api/ai/provider/models/candidates", h.ModelCandidates)
+	engine.Group("").Fragment().POST("/api/ai/provider/models/append", h.AppendModels)
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
 	if body != "" {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

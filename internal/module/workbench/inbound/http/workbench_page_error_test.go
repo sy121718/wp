@@ -58,7 +58,7 @@ func newWorkbenchDocumentRouter(t *testing.T, path string, handler web.Middlewar
 	jet.InstallRenderScope()
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(view.FailureMiddleware(view.RenderFailure))
-	router.GET(path, view.HTMLPage, handler)
+	router.Group("").Page().GET(path, handler)
 	return router
 }
 

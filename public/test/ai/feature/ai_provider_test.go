@@ -354,13 +354,13 @@ func newAIProviderEngine(t *testing.T) (*web.Router, *aiservice.Service) {
 	h := aihttp.NewHandle(svc)
 	e.GET("/api/ai/provider/list", h.ListProviders)
 	e.GET("/api/ai/provider/get", h.GetProvider)
-	e.POST("/api/ai/provider/save", pageview.HTMLFragment, h.SaveProvider)
-	e.POST("/api/ai/provider/delete", pageview.HTMLFragment, h.DeleteProvider)
-	e.POST("/api/ai/provider/status", pageview.HTMLFragment, h.SetProviderStatus)
+	e.Group("").Fragment().POST("/api/ai/provider/save", h.SaveProvider)
+	e.Group("").Fragment().POST("/api/ai/provider/delete", h.DeleteProvider)
+	e.Group("").Fragment().POST("/api/ai/provider/status", h.SetProviderStatus)
 	e.GET("/api/ai/provider/models/list", h.ListModels)
-	e.POST("/api/ai/provider/models/save", pageview.HTMLFragment, h.SaveModels)
-	e.POST("/api/ai/provider/models/restore", pageview.HTMLFragment, h.RestoreDefaultModels)
-	e.POST("/api/ai/provider/models/fetch", pageview.HTMLFragment, h.FetchAvailableModels)
+	e.Group("").Fragment().POST("/api/ai/provider/models/save", h.SaveModels)
+	e.Group("").Fragment().POST("/api/ai/provider/models/restore", h.RestoreDefaultModels)
+	e.Group("").Fragment().POST("/api/ai/provider/models/fetch", h.FetchAvailableModels)
 	return e, svc
 }
 

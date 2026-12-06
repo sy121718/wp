@@ -34,10 +34,10 @@ func TestMailAccountsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := mailhttp.NewMailPageHandle(nil)
-	engine.POST("/admin/mail/accounts/bulk-delete", pageview.HTMLFragment, handle.MailAccountsBulkDelete)
+	engine.Group("").Fragment().POST("/admin/mail/accounts/bulk-delete", handle.MailAccountsBulkDelete)
 
 	probe := webtest.Context(nil, httptest.NewRecorder())
 	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/mail/accounts/bulk-delete",

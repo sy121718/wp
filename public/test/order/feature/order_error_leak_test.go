@@ -88,13 +88,13 @@ func TestOrderBulkPagesRejectOversizedSelectionWithControlledText(t *testing.T) 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配：失败出口与请求取词都必须在场，否则失败片段落成空响应。
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	engine.POST("/api/order/status", pageview.HTMLFragment, orderHandle.ChangeStatus)
-	engine.POST("/api/order/cancel", pageview.HTMLFragment, orderHandle.CancelOrder)
-	engine.POST("/api/order/return/approve", pageview.HTMLFragment, orderHandle.ApproveReturn)
-	engine.POST("/api/order/return/reject", pageview.HTMLFragment, orderHandle.RejectReturn)
+	engine.Group("").Fragment().POST("/api/order/status", orderHandle.ChangeStatus)
+	engine.Group("").Fragment().POST("/api/order/cancel", orderHandle.CancelOrder)
+	engine.Group("").Fragment().POST("/api/order/return/approve", orderHandle.ApproveReturn)
+	engine.Group("").Fragment().POST("/api/order/return/reject", orderHandle.RejectReturn)
 
 	_, rawErr := bulkids.Normalize(orderOverLimitIDs())
 	if rawErr == nil {

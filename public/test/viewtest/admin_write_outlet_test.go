@@ -25,7 +25,7 @@ func outletEngine(t *testing.T) *web.Router {
 
 func TestWriteSuccessUsesSharedFeedback(t *testing.T) {
 	engine := outletEngine(t)
-	engine.POST("/ok", view.HTMLPage, func(c *web.Ctx) {
+	engine.Group("").Page().POST("/ok", func(c *web.Ctx) {
 		view.SuccessMessage(c, "", "已删除 2 张优惠码")
 	})
 	rec := httptest.NewRecorder()
@@ -51,7 +51,7 @@ func TestWriteSuccessUsesSharedFeedback(t *testing.T) {
 
 func TestWriteSuccessDefaultsToOperationSuccess(t *testing.T) {
 	engine := outletEngine(t)
-	engine.POST("/ok", view.HTMLPage, func(c *web.Ctx) { view.Success(c) })
+	engine.Group("").Page().POST("/ok", func(c *web.Ctx) { view.Success(c) })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/ok", nil))
 	if !strings.Contains(rec.Body.String(), "操作成功") {
@@ -61,7 +61,7 @@ func TestWriteSuccessDefaultsToOperationSuccess(t *testing.T) {
 
 func TestWriteFailureUsesSharedFailureOutlet(t *testing.T) {
 	engine := outletEngine(t)
-	engine.POST("/bad", view.HTMLPage, func(c *web.Ctx) {
+	engine.Group("").Page().POST("/bad", func(c *web.Ctx) {
 		view.FailMessage(c, "page", "", "删除失败：存在关联数据")
 	})
 	rec := httptest.NewRecorder()
@@ -81,7 +81,7 @@ func TestWriteFailureUsesSharedFailureOutlet(t *testing.T) {
 
 func TestWriteFailureWithoutMessageIsInternal(t *testing.T) {
 	engine := outletEngine(t)
-	engine.POST("/bad", view.HTMLPage, func(c *web.Ctx) { view.FailMessage(c, "page", "", "") })
+	engine.Group("").Page().POST("/bad", func(c *web.Ctx) { view.FailMessage(c, "page", "", "") })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/bad", nil))
 	if rec.Code < 400 {

@@ -359,8 +359,8 @@ func newTrackQuantityPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(func(c *web.Ctx) {
 
@@ -370,7 +370,7 @@ func newTrackQuantityPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	handle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
 	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), handle.InventoryPage)
 	engine.GET("/admin/inventory/stock", pageview.Slot(inventoryhttp.InventoryStockDetailPageTemplate, pageview.RenderPage), handle.InventoryStockDetailPage)
-	engine.POST("/admin/inventory/stock/tracking", pageview.HTMLFragment, handle.InventoryStockTrackingUpdate)
+	engine.Group("").Fragment().POST("/admin/inventory/stock/tracking", handle.InventoryStockTrackingUpdate)
 	return engine, f
 }
 

@@ -7,7 +7,6 @@ import (
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	mw "go_wp/pkg/middleware"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -22,9 +21,7 @@ func setupI18nTestRoutes(pages *web.Router, dict sysconfigcontract.DictReader, m
 		return
 	}
 	h := i18nhttp.NewHandleWithDeps(marker, dict)
-	pages.GET("/i18n", pageview.HTMLPage, mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage)
-	pages.GET("/i18n/new", pageview.HTMLPage,
-		builtin.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryNewPage)
-	pages.GET("/i18n/edit", pageview.HTMLPage,
-		builtin.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryEditPage)
+	pages.Group("").Page().GET("/i18n", mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage)
+	pages.Group("").Page().GET("/i18n/new", builtin.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryNewPage)
+	pages.Group("").Page().GET("/i18n/edit", builtin.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryEditPage)
 }

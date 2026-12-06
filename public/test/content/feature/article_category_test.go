@@ -56,7 +56,7 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := contenthttp.NewArticlePageHandle(svc, nil, nil, nil, nil)
-	e.POST("/admin/articles/update", pageview.HTMLFragment, h.ArticleUpdate)
+	e.Group("").Fragment().POST("/admin/articles/update", h.ArticleUpdate)
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
 
 	edit := httptest.NewRecorder()

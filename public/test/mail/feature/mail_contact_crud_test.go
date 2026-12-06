@@ -43,7 +43,7 @@ func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[
 		})
 	}
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(router)
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	page := mailhttp.NewMailPageHandle(svc)
@@ -52,14 +52,14 @@ func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[
 
 	api := router.Group("/api/mail")
 	write := mailhttp.NewHandle(svc)
-	api.POST("/contact/save", pageview.HTMLFragment, write.ContactSave)
-	api.POST("/contact/delete", pageview.HTMLFragment, write.ContactDelete)
-	api.POST("/contact/tag", pageview.HTMLFragment, write.ContactTag)
-	api.POST("/contact/status", pageview.HTMLFragment, write.ContactStatus)
-	router.POST("/admin/mail/contact/status", pageview.HTMLFragment, page.MailContactStatus)
+	api.Group("").Fragment().POST("/contact/save", write.ContactSave)
+	api.Group("").Fragment().POST("/contact/delete", write.ContactDelete)
+	api.Group("").Fragment().POST("/contact/tag", write.ContactTag)
+	api.Group("").Fragment().POST("/contact/status", write.ContactStatus)
+	router.Group("").Fragment().POST("/admin/mail/contact/status", page.MailContactStatus)
 
-	router.POST("/admin/mail/contacts/bulk-status", pageview.HTMLFragment, page.MailContactsBulkStatus)
-	router.POST("/admin/mail/contact/import", pageview.HTMLFragment, page.MailContactImport)
+	router.Group("").Fragment().POST("/admin/mail/contacts/bulk-status", page.MailContactsBulkStatus)
+	router.Group("").Fragment().POST("/admin/mail/contact/import", page.MailContactImport)
 	return router
 }
 

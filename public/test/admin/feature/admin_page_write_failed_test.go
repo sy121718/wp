@@ -22,9 +22,9 @@ func newAdminPageWriteEngine(t *testing.T, svcErr error) *web.Router {
 	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil, nil)
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.POST("/admin/roles/create", pageview.HTMLFragment, handle.RolesCreate)
-	engine.POST("/admin/roles/delete", pageview.HTMLFragment, handle.RolesDelete)
+	pageview.InstallOnRouter(engine)
+	engine.Group("").Fragment().POST("/admin/roles/create", handle.RolesCreate)
+	engine.Group("").Fragment().POST("/admin/roles/delete", handle.RolesDelete)
 	return engine
 }
 
@@ -140,7 +140,7 @@ func TestAdminFormPageWritesDeclareHTMLFragment(t *testing.T) {
 		"/datarules/create", "/datarules/update", "/datarules/delete", "/datarules/bulk-delete",
 	}
 	for _, path := range paths {
-		marker := `adminPages.POST("` + path + `"`
+		marker := `adminPages.Group("").Fragment().POST("` + path + `"`
 		idx := strings.Index(source, marker)
 		if idx < 0 {
 			t.Errorf("找不到路由 %s", path)
@@ -150,8 +150,8 @@ func TestAdminFormPageWritesDeclareHTMLFragment(t *testing.T) {
 		if end := strings.IndexByte(line, '\n'); end >= 0 {
 			line = line[:end]
 		}
-		if !strings.Contains(line, "view.HTMLFragment") {
-			t.Errorf("%s 未声明 view.HTMLFragment：失败会走整页协议", path)
+		if !strings.Contains(line, "") {
+			t.Errorf("%s 未声明 .Fragment() 协议：失败会走整页协议", path)
 		}
 	}
 }

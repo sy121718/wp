@@ -50,10 +50,10 @@ func TestBulkDeleteIsAllOrNothing(t *testing.T) {
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.POST("/admin/pages/bulk-delete", pageview.HTMLFragment, h.PagesBulkDelete)
+	engine.Group("").Fragment().POST("/admin/pages/bulk-delete", h.PagesBulkDelete)
 
 	rec := postPageForm(engine, "/admin/pages/bulk-delete", url.Values{"ids": ids})
 	if rec.Code < http.StatusBadRequest {

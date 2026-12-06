@@ -61,14 +61,14 @@ func newCustomerE2EEnv(t *testing.T) *customerE2EEnv {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂成功/失败出口与请求取词；缺了它们成功会退成 500、失败会落成 JSON。
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	page := userhttp.NewCustomerPageHandle(users, orders, projects, userhttp.CustomerPagePorts{})
 	engine.GET("/admin/customers", pageview.Slot(userhttp.CustomersListPageTemplate, pageview.RenderPage), page.CustomersPage)
 	engine.GET("/admin/customers/detail", pageview.Slot(userhttp.CustomerDetailPageTemplate, pageview.RenderPage), page.CustomerDetailPage)
-	engine.POST("/api/customer/status", pageview.HTMLFragment, userhttp.NewCustomerHandle(users).SetCustomerStatus)
-	engine.POST("/api/customer/unlock", pageview.HTMLFragment, userhttp.NewCustomerHandle(users).UnlockCustomer)
+	engine.Group("").Fragment().POST("/api/customer/status", userhttp.NewCustomerHandle(users).SetCustomerStatus)
+	engine.Group("").Fragment().POST("/api/customer/unlock", userhttp.NewCustomerHandle(users).UnlockCustomer)
 
 	return &customerE2EEnv{
 		engine: engine, db: db,

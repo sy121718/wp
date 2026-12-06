@@ -29,10 +29,10 @@ func TestTranslationsWriteRejectsUnknownEntityType(t *testing.T) {
 
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := l10nhttp.NewHandle(svc, nil, nil)
-	router.POST("/api/translations/save", pageview.HTMLFragment, h.TranslationsWrite)
+	router.Group("").Fragment().POST("/api/translations/save", h.TranslationsWrite)
 
 	form := url.Values{}
 	form.Set("projectId", uuid.NewString())

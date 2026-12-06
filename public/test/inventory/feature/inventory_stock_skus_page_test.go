@@ -25,7 +25,7 @@ func newStockSKUsPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 
 	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{

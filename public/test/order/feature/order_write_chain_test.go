@@ -130,8 +130,7 @@ func orderChainEngine(t *testing.T, listPage, detailPage web.Middleware, routes 
 		InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-			e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-			e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+			pageview.InstallOnRouter(e)
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			e.Use(func(c *web.Ctx) {
 				c.Set(adminctx.ButtonsKey, map[string]bool{"order.status": true, "order.cancel": true, "order.refund": true, "order.note": true})
@@ -174,8 +173,8 @@ func TestOrderWriteChainFromRenderedPage(t *testing.T) {
 	h := orderhttp.NewHandle(f.orders)
 	listPage := orderhttp.NewOrderPageHandle(f.orders, projects, nil)
 	server, stop := orderChainEngine(t, listPage.OrdersPage, listPage.OrderDetailPage, func(e *web.Router, h *orderhttp.Handle) {
-		e.POST("/api/order/status", pageview.HTMLFragment, h.ChangeStatus)
-		e.POST("/api/order/cancel", pageview.HTMLFragment, h.CancelOrder)
+		e.Group("").Fragment().POST("/api/order/status", h.ChangeStatus)
+		e.Group("").Fragment().POST("/api/order/cancel", h.CancelOrder)
 	}, h)
 	defer stop()
 

@@ -65,15 +65,15 @@ func htmlBrowserEngine() *web.Router {
 	engine.GET("/static/css/ui.min.css", func(c *web.Ctx) {
 		c.Bytes(http.StatusOK, "text/css; charset=utf-8", []byte(templates.UICSS()))
 	})
-	engine.GET("/", view.HTMLPage, func(c *web.Ctx) {
+	engine.Group("").Page().GET("/", func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.HTML(http.StatusOK, "testdata/html-ui/page.html", nil)
 	})
-	engine.GET("/fragment", view.HTMLFragment, func(c *web.Ctx) {
+	engine.Group("").Fragment().GET("/fragment", func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.HTML(http.StatusOK, "testdata/html-ui/saved.html", browserSaved{browserInput: browserInput{Title: "read"}})
 	})
-	engine.GET("/drawer", view.HTMLFragment, func(c *web.Ctx) {
+	engine.Group("").Fragment().GET("/drawer", func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.HTML(http.StatusOK, "testdata/html-ui/drawer.html", nil)
 	})
@@ -88,12 +88,12 @@ func htmlBrowserEngine() *web.Router {
 		}
 	}
 
-	engine.GET("/denied", view.HTMLFragment, builtin.SessionAuthMiddleware(), func(c *web.Ctx) {
+	engine.Group("").Fragment().GET("/denied", builtin.SessionAuthMiddleware(), func(c *web.Ctx) {
 		c.WriteHeader(http.StatusNoContent)
 	})
-	write := engine.Group("/write", view.HTMLPage, builtin.RequestBodyLimitMiddleware(1024, 4096), builtin.CSRFMiddlewareWith(browserCSRFStore{}))
+	write := engine.Group("/write", builtin.RequestBodyLimitMiddleware(1024, 4096), builtin.CSRFMiddlewareWith(browserCSRFStore{})).Page()
 	for _, encoding := range []string{"form", "upload", "document"} {
-		write.POST("/"+encoding, view.HTMLFragment, func(c *web.Ctx) {
+		write.Group("").Fragment().POST("/"+encoding, func(c *web.Ctx) {
 			var input browserInput
 			if err := bindInput(c, &input, encoding); err != nil {
 				view.FailStatus(c, http.StatusUnprocessableEntity, "browser-bind", err)
@@ -128,10 +128,10 @@ func htmlBrowserEngine() *web.Router {
 			c.HTML(http.StatusOK, "testdata/html-ui/saved.html", saved)
 		})
 	}
-	write.POST("/reject", view.HTMLFragment, func(c *web.Ctx) {
+	write.Group("").Fragment().POST("/reject", func(c *web.Ctx) {
 		view.FailStatus(c, http.StatusUnprocessableEntity, "browser-reject", facing.New("fixture.err.invalid"))
 	})
-	write.POST("/broken", view.HTMLFragment, func(c *web.Ctx) {
+	write.Group("").Fragment().POST("/broken", func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.HTML(http.StatusOK, "testdata/html-ui/broken.html", struct{}{})
 	})

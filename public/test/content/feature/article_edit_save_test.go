@@ -91,12 +91,12 @@ func TestArticleFeaturedImageAltSurvivesSaveAndReopen(t *testing.T) {
 	}
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	// 与生产路由一致：统一失败/成功出口由装配方注册，路由声明 HTMLFragment。
+	// 与生产路由一致：统一失败/成功出口由装配方注册，路由声明 `.Fragment()`。
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := contenthttp.NewArticlePageHandle(svc, nil, nil, nil, nil)
-	e.POST("/admin/articles/update", pageview.HTMLFragment, h.ArticleUpdate)
+	e.Group("").Fragment().POST("/admin/articles/update", h.ArticleUpdate)
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
 
 	posted := url.Values{

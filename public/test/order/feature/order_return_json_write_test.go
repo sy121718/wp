@@ -23,12 +23,12 @@ func returnFormEngine(h *orderhttp.Handle) *web.Router {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败出口、共享成功出口与请求取词；缺了它们片段渲染为空或成功路径 500。
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.POST("/api/order/return/approve", pageview.HTMLFragment, h.ApproveReturn)
-	engine.POST("/api/order/return/reject", pageview.HTMLFragment, h.RejectReturn)
-	engine.POST("/api/order/return/receive", pageview.HTMLFragment, h.ReceiveReturn)
+	engine.Group("").Fragment().POST("/api/order/return/approve", h.ApproveReturn)
+	engine.Group("").Fragment().POST("/api/order/return/reject", h.RejectReturn)
+	engine.Group("").Fragment().POST("/api/order/return/receive", h.ReceiveReturn)
 	return engine
 }
 

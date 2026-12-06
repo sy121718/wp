@@ -32,7 +32,7 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
@@ -53,9 +53,9 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	engine.GET("/admin/inventory/purchases/detail", pageview.Slot(purchasehttp.PurchaseDetailPageTemplate, pageview.RenderPage), handle.PurchaseDetailPage)
 	engine.GET("/admin/inventory/purchases/receipt", pageview.Slot(purchasehttp.PurchaseReceiptPageTemplate, pageview.RenderPage), handle.PurchaseReceiptPage)
 	engine.GET("/admin/inventory/purchases/production", pageview.Slot(purchasehttp.PurchaseProductionPageTemplate, pageview.RenderPage), handle.PurchaseProductionPage)
-	engine.POST("/admin/inventory/purchases/create", pageview.HTMLFragment, handle.PurchaseCreate)
-	engine.POST("/admin/inventory/purchases/receipt", pageview.HTMLFragment, handle.PurchaseReceipt)
-	engine.POST("/admin/inventory/purchases/production", pageview.HTMLFragment, handle.PurchaseProduction)
+	engine.Group("").Fragment().POST("/admin/inventory/purchases/create", handle.PurchaseCreate)
+	engine.Group("").Fragment().POST("/admin/inventory/purchases/receipt", handle.PurchaseReceipt)
+	engine.Group("").Fragment().POST("/admin/inventory/purchases/production", handle.PurchaseProduction)
 
 	pageHandle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
 	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), pageHandle.InventoryPage)

@@ -48,13 +48,13 @@ func newCustomerLeakEnv(t *testing.T) (*web.Router, *userservice.Service, *gorm.
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成 JSON。
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	page := userhttp.NewCustomerPageHandle(users, nil, projects, userhttp.CustomerPagePorts{})
 	engine.GET("/admin/customers", pageview.Slot(userhttp.CustomersListPageTemplate, pageview.RenderPage), page.CustomersPage)
-	engine.POST("/api/customer/bulk-status", pageview.HTMLFragment, userhttp.NewCustomerHandle(users).BulkCustomerStatus)
-	engine.POST("/api/customer/bulk-unlock", pageview.HTMLFragment, userhttp.NewCustomerHandle(users).BulkCustomerUnlock)
+	engine.Group("").Fragment().POST("/api/customer/bulk-status", userhttp.NewCustomerHandle(users).BulkCustomerStatus)
+	engine.Group("").Fragment().POST("/api/customer/bulk-unlock", userhttp.NewCustomerHandle(users).BulkCustomerUnlock)
 	return engine, users, db
 }
 

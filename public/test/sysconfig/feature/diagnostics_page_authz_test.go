@@ -59,7 +59,7 @@ func TestDiagnosticsPageAuthz(t *testing.T) {
 		InitComponents:  false,
 		RouteRegistrar: func(engine *web.Router) {
 			engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-			engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+			pageview.InstallOnRouter(engine)
 			engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 

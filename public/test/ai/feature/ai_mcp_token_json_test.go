@@ -44,14 +44,14 @@ func serveTokenPanel(t *testing.T, th *aihttp.TokenHandle, target, body string) 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(func(c *web.Ctx) {
 		c.Set("user_id", tokenPanelTestUserID)
 		c.Next()
 	})
-	engine.POST("/api/ai/token/create", pageview.HTMLFragment, th.Create)
-	engine.POST("/api/ai/token/revoke", pageview.HTMLFragment, th.Revoke)
+	engine.Group("").Fragment().POST("/api/ai/token/create", th.Create)
+	engine.Group("").Fragment().POST("/api/ai/token/revoke", th.Revoke)
 
 	req := httptest.NewRequest(http.MethodPost, target, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

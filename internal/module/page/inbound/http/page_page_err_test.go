@@ -97,8 +97,8 @@ func TestCreateFormFailuresJumpWithNotice(t *testing.T) {
 	engine := newPageErrEngine(t)
 
 	h := &pagesAdminHandle{}
-	engine.POST("/admin/projects/create", view.HTMLFragment, h.CreateProject)
-	engine.POST("/admin/pages/create", view.HTMLFragment, h.CreatePage)
+	engine.Group("").Fragment().POST("/admin/projects/create", h.CreateProject)
+	engine.Group("").Fragment().POST("/admin/pages/create", h.CreatePage)
 
 	post := func(path string, form url.Values) *httptest.ResponseRecorder {
 		t.Helper()

@@ -32,11 +32,11 @@ func renderTrafficTemplate(t *testing.T, path, tpl string, isPage bool, data any
 		routePath = routePath[:idx]
 	}
 	if isPage {
-		engine.GET(routePath, view.HTMLPage, func(c *web.Ctx) {
+		engine.Group("").Page().GET(routePath, func(c *web.Ctx) {
 			view.RenderPage(c, tpl, data)
 		})
 	} else {
-		engine.GET(routePath, view.HTMLFragment, func(c *web.Ctx) {
+		engine.Group("").Fragment().GET(routePath, func(c *web.Ctx) {
 			view.RenderFragment(c, tpl, data)
 		})
 	}

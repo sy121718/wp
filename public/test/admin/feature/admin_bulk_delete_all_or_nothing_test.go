@@ -12,8 +12,6 @@ import (
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
-	json "go_wp/pkg/jsonx"
-
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
@@ -284,17 +282,18 @@ func TestAdminBulkDeleteIllegalIDsRejectedWholeBatch(t *testing.T) {
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("非法 id 应整批 400，实际 %d：%s", rec.Code, rec.Body.String())
 	}
-	var payload struct {
-		Code    int    `json:"code"`
-		Message string `json:"message"`
+	// 端点声明的是局部 HTML 协议：失败回错误片段，不是 JSON 信封。
+	body := rec.Body.String()
+	if !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
+		t.Fatalf("批量删除失败必须是 HTML 片段，got %q", rec.Header().Get("Content-Type"))
 	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
-		t.Fatalf("响应不是合法 JSON：%v body=%s", err, rec.Body.String())
+	if !strings.Contains(body, `data-error`) && !strings.Contains(body, `data-ui-error`) {
+		t.Fatalf("批量失败必须回错误片段：%s", body)
 	}
-	if payload.Message == "" || payload.Message == adminenums.ErrBulkDeleteInvalidID {
-		t.Fatalf("message 必须取过词，got %q", payload.Message)
+	if strings.Contains(body, `"code"`) || strings.Contains(body, `"message"`) || strings.Contains(body, `"items"`) {
+		t.Fatalf("批量失败不该返回 JSON 信封或逐条明细：%s", body)
 	}
-	if strings.Contains(rec.Body.String(), `"items"`) {
-		t.Fatalf("批量失败不该返回逐条明细：%s", rec.Body.String())
+	if strings.Contains(body, adminenums.ErrBulkDeleteInvalidID) {
+		t.Fatalf("错误文案不得是裸 key：%s", body)
 	}
 }

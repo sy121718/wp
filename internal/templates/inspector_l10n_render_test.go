@@ -19,7 +19,7 @@ func TestInspectorPanelRendersL10nSlots(t *testing.T) {
 	router.SetRenderer(templates.NewJetHTMLRender(".", true))
 	router.Use(func(c *web.Ctx) { jetpkg.AttachScope(c); c.Next() })
 	router.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { t.Logf("RENDER ERR: %v", err) }))
-	router.POST("/inspector", pageview.HTMLFragment, func(c *web.Ctx) {
+	router.Group("").Fragment().POST("/inspector", func(c *web.Ctx) {
 		pageview.RenderBare(c, "fragments/inspector_panel", &workbenchdto.InspectorPanelResp{
 			NodeID: "hd1", NodeType: "core.heading",
 			L10nEnabled: true,

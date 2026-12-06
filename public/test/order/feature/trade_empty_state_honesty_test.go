@@ -63,7 +63,7 @@ func newTradePageEnv(t *testing.T) *tradePageEnv {
 	})
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成空响应。
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pages := orderhttp.NewOrderPageHandle(orders, projects, nil)
 	returns := orderhttp.NewReturnPageHandle(orders, projects, nil, nil)
@@ -382,7 +382,7 @@ func newOrderCreatePageEnv(t *testing.T) *orderCreatePageEnv {
 	})
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成空响应。
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	// 生产装配的 order service 带币种字典；页面提交的币种白名单校验依赖它。
@@ -390,7 +390,7 @@ func newOrderCreatePageEnv(t *testing.T) *orderCreatePageEnv {
 	dict := sysconfigservice.NewService(f.db, nil)
 	page := orderhttp.NewOrderCreatePageHandle(f.orders, projects, f.products, dict)
 	engine.GET("/admin/orders/new", pageview.Slot(orderhttp.OrderNewPageTemplate, pageview.RenderPage), page.OrderCreatePage)
-	engine.POST("/admin/orders/create", pageview.HTMLFragment, page.OrderCreateSubmit)
+	engine.Group("").Fragment().POST("/admin/orders/create", page.OrderCreateSubmit)
 	return &orderCreatePageEnv{engine: engine, fixture: f, project: f.projectID}
 }
 
