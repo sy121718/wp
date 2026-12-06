@@ -22,9 +22,35 @@ import (
 
 type Handle struct {
 	svc purchasecontract.PurchaseService
+
+	// 后台页面用：工程筛选、库存读口、变体目录与计划分配抽屉。
+	projects    projectcontract.ProjectLister
+	stock       purchasecontract.StockPort
+	catalog     purchasecontract.VariantCatalog
+	assignments *assignment.Store
+	assignables assignment.Directory
 }
 
-func NewHandle(svc purchasecontract.PurchaseService) *Handle { return &Handle{svc: svc} }
+// PurchasePageDeps 是采购后台页面所需的读口；只在装配页面路由时传。
+type PurchasePageDeps struct {
+	Projects    projectcontract.ProjectLister
+	Stock       purchasecontract.StockPort
+	Catalog     purchasecontract.VariantCatalog
+	Assignments *assignment.Store
+	Assignables assignment.Directory
+}
+
+func NewHandle(svc purchasecontract.PurchaseService, pages ...PurchasePageDeps) *Handle {
+	h := &Handle{svc: svc}
+	if len(pages) > 0 {
+		h.projects = pages[0].Projects
+		h.stock = pages[0].Stock
+		h.catalog = pages[0].Catalog
+		h.assignments = pages[0].Assignments
+		h.assignables = pages[0].Assignables
+	}
+	return h
+}
 
 func (h *Handle) CreateSource(c *web.Ctx) {
 	req, err := binding.ParseJSON[purchasedto.CreateSourceReq](c)
@@ -278,10 +304,10 @@ func setupPurchasePages(pages *web.Router, svc purchasecontract.PurchaseService,
 		return
 	}
 
-	sourcePages := NewSourcePageHandle(svc, project)
-	purchases := NewPurchasePageHandle(svc, stock, project, catalog)
-	purchases.assignments = store
-	purchases.assignables = assignables
+	deps := PurchasePageDeps{Projects: project, Stock: stock, Catalog: catalog,
+		Assignments: store, Assignables: assignables}
+	sourcePages := NewHandle(svc, deps)
+	purchases := sourcePages
 
 	setupSourceRoutes(pages, sourcePages)
 	setupPurchasePageRoutes(pages, purchases)
@@ -292,7 +318,7 @@ func setupPurchasePages(pages *web.Router, svc purchasecontract.PurchaseService,
 }
 
 // setupSourceRoutes 挂采购来源的页面与写入口。
-func setupSourceRoutes(pages *web.Router, h *sourcePageHandle) {
+func setupSourceRoutes(pages *web.Router, h *Handle) {
 	pages.Page().GET("/inventory/sources", mw.PageAuthz("/api/inventory/source/list"), h.SourcesPage).Name("admin.purchase.sources")
 	pages.Page().GET("/inventory/sources/new", mw.PageAuthzAs("/api/inventory/source/create", "POST"), h.SourceNewPage).Name("admin.purchase.sourcesNew")
 	pages.Page().GET("/inventory/sources/edit", mw.PageAuthzAs("/api/inventory/source/update", "POST"), h.SourceEditPage).Name("admin.purchase.sourcesEdit")
@@ -303,7 +329,7 @@ func setupSourceRoutes(pages *web.Router, h *sourcePageHandle) {
 }
 
 // setupPurchasePageRoutes 挂采购单列表 / 详情 / 新建 / 收货 / 生产入库页面。
-func setupPurchasePageRoutes(pages *web.Router, h *purchasePageHandle) {
+func setupPurchasePageRoutes(pages *web.Router, h *Handle) {
 	pages.Page().GET("/my/purchases", mw.PageAuthz("/admin/my/purchases"), h.MyPurchasesPage).Name("admin.purchase.myPurchases")
 	pages.Page().GET("/inventory/purchases", mw.PageAuthz("/api/inventory/purchase/list"), h.PurchasesPage).Name("admin.purchase.purchases")
 	pages.Page().GET("/inventory/purchases/assign-form",
@@ -330,7 +356,7 @@ func setupPurchaseFinanceRoutes(pages *web.Router, h *purchaseFinanceHandle) {
 }
 
 // setupPurchaseActionRoutes 挂采购单写操作入口。
-func setupPurchaseActionRoutes(pages *web.Router, h *purchasePageHandle) {
+func setupPurchaseActionRoutes(pages *web.Router, h *Handle) {
 	pages.Fragment().POST("/inventory/purchases/create", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/create"), h.PurchaseCreate).Name("admin.purchase.purchasesCreate")
 	pages.Fragment().POST("/inventory/purchases/update", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), h.PurchaseUpdate).Name("admin.purchase.purchasesUpdate")
 	pages.Fragment().POST("/inventory/purchases/receipt", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/receipt"), h.PurchaseReceipt).Name("admin.purchase.purchasesReceiptSave")

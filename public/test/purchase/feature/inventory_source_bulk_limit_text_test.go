@@ -32,7 +32,7 @@ func TestInventorySourcesBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	handle := purchasehttp.NewSourcePageHandle(nil, nil)
+	handle := purchasehttp.NewHandle(nil, purchasehttp.PurchasePageDeps{Projects: nil})
 	engine.Group("").Fragment().POST("/admin/inventory/sources/bulk-delete", handle.SourcesBulkDelete)
 
 	probe := webtest.Context(nil, httptest.NewRecorder())

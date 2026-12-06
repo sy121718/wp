@@ -29,7 +29,7 @@ func purchaseListPath(mineOnly bool) string {
 }
 
 // myPurchaseIDs 返回分配给我或我的角色的采购单 id。
-func (h *purchasePageHandle) myPurchaseIDs(c *web.Ctx) ([]string, error) {
+func (h *Handle) myPurchaseIDs(c *web.Ctx) ([]string, error) {
 	if h.assignments == nil {
 		return []string{}, nil
 	}
@@ -45,7 +45,7 @@ func (h *purchasePageHandle) myPurchaseIDs(c *web.Ctx) ([]string, error) {
 }
 
 // PurchaseAssignForm 渲染采购单分配抽屉。
-func (h *purchasePageHandle) PurchaseAssignForm(c *web.Ctx) {
+func (h *Handle) PurchaseAssignForm(c *web.Ctx) {
 	query, err := binding.ParseQuery[purchasedto.PurchaseAssignQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
@@ -57,7 +57,7 @@ func (h *purchasePageHandle) PurchaseAssignForm(c *web.Ctx) {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	if _, gerr := h.purchase.GetPurchaseOrder(c.Request().Context(), &purchasedto.GetPurchaseOrderReq{
+	if _, gerr := h.svc.GetPurchaseOrder(c.Request().Context(), &purchasedto.GetPurchaseOrderReq{
 		ID: recordID, ProjectID: projectID,
 	}); gerr != nil {
 		pageview.FailScene(c, "purchase", gerr)
@@ -84,7 +84,7 @@ func (h *purchasePageHandle) PurchaseAssignForm(c *web.Ctx) {
 }
 
 // PurchaseAssignSave 整体替换采购单的分配。
-func (h *purchasePageHandle) PurchaseAssignSave(c *web.Ctx) {
+func (h *Handle) PurchaseAssignSave(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PurchaseAssignFormReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "purchase",
@@ -98,7 +98,7 @@ func (h *purchasePageHandle) PurchaseAssignSave(c *web.Ctx) {
 			purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	if _, gerr := h.purchase.GetPurchaseOrder(c.Request().Context(), &purchasedto.GetPurchaseOrderReq{
+	if _, gerr := h.svc.GetPurchaseOrder(c.Request().Context(), &purchasedto.GetPurchaseOrderReq{
 		ID: recordID, ProjectID: projectID,
 	}); gerr != nil {
 		pageview.FailScene(c, "purchase", gerr)

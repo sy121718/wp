@@ -47,7 +47,7 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 		})
 
 	})
-	handle := purchasehttp.NewPurchasePageHandle(f.purchase, f.stock, f.projects, f.catalog)
+	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePageDeps{Stock: f.stock, Projects: f.projects, Catalog: f.catalog})
 	engine.GET("/admin/inventory/purchases", pageview.Slot(purchasehttp.PurchasesPageTemplate, pageview.RenderPage), handle.PurchasesPage)
 	engine.GET("/admin/inventory/purchases/new", pageview.Slot(purchasehttp.PurchaseNewPageTemplate, pageview.RenderPage), handle.PurchaseNewPage)
 	engine.GET("/admin/inventory/purchases/detail", pageview.Slot(purchasehttp.PurchaseDetailPageTemplate, pageview.RenderPage), handle.PurchaseDetailPage)
@@ -57,7 +57,7 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	engine.Group("").Fragment().POST("/admin/inventory/purchases/receipt", handle.PurchaseReceipt)
 	engine.Group("").Fragment().POST("/admin/inventory/purchases/production", handle.PurchaseProduction)
 
-	pageHandle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
+	pageHandle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPageDeps{Projects: f.projects, Products: f.products})
 	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), pageHandle.InventoryPage)
 	engine.GET("/admin/inventory/movements", pageview.Slot(inventoryhttp.InventoryMovementsPageTemplate, pageview.RenderPage), pageHandle.InventoryMovementsPage)
 	return engine, f
