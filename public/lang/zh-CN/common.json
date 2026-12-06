@@ -4315,6 +4315,22 @@
       "remark": ""
     },
     {
+      "key": "wbEntArticle",
+      "value": "文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel entity option"
+    },
+    {
+      "key": "wbEntProduct",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel entity option"
+    },
+    {
       "key": "wbFlowNoStock",
       "value": "缺货",
       "scope": "admin_ui",
@@ -4803,6 +4819,86 @@
       "remark": ""
     },
     {
+      "key": "wbPromote",
+      "value": "另存为云模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas topbar action"
+    },
+    {
+      "key": "wbPromoteCancel",
+      "value": "取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel cancel"
+    },
+    {
+      "key": "wbPromoteDone",
+      "value": "已另存为云模板，可在内容模板页继续编辑。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel success"
+    },
+    {
+      "key": "wbPromoteEmpty",
+      "value": "当前画布没有内容，无法另存为云模板。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel empty canvas"
+    },
+    {
+      "key": "wbPromoteEntity",
+      "value": "内容类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel field label"
+    },
+    {
+      "key": "wbPromoteHint",
+      "value": "当前画布的组件与字段绑定原样保存；已固化的文本按画布现值落库。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel hint"
+    },
+    {
+      "key": "wbPromoteName",
+      "value": "云模板名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel field label"
+    },
+    {
+      "key": "wbPromoteNoName",
+      "value": "请先填写云模板名称。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel missing name"
+    },
+    {
+      "key": "wbPromoteRole",
+      "value": "模板角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel field label"
+    },
+    {
+      "key": "wbPromoteSend",
+      "value": "保存为云模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel submit"
+    },
+    {
       "key": "wbRepDown",
       "value": "下移（面板一起移动）",
       "scope": "admin_ui",
@@ -4873,6 +4969,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "settings panel: robots index label"
+    },
+    {
+      "key": "wbRoleArchive",
+      "value": "列表模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel role option"
+    },
+    {
+      "key": "wbRoleDetail",
+      "value": "详情模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel role option"
     },
     {
       "key": "wbSchemaArticle",

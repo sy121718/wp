@@ -1,6 +1,8 @@
 package feature
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -8,8 +10,22 @@ import (
 
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
+	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
+	projectservice "go_wp/internal/module/project/service"
+	core "go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 )
+
+// canvasEntitySource 只声明「商品」这个实体类型与它认可的绑定字段，
+// 不参与字段解析：这条用例验证的是落库文档，不是实体读取链路。
+type canvasEntitySource struct{}
+
+func (canvasEntitySource) EntityType() string       { return "product" }
+func (canvasEntitySource) FieldWhitelist() []string { return []string{"name"} }
+
+func (canvasEntitySource) ResolverFor(context.Context, string) (core.ContentResolver, error) {
+	return nil, errors.New("画布沉淀用例不解析字段")
+}
 
 // 编辑器的 JSON 经真实处理器和服务落库，query 不得补齐或覆盖写 body。
 func TestContentTemplateEditorJSONPersistsDocument(t *testing.T) {
@@ -66,5 +82,42 @@ func TestContentTemplateEditorJSONPersistsDocument(t *testing.T) {
 	after, err := env.templates.Get(t.Context(), &contenttemplatedto.GetReq{ID: id})
 	if err != nil || string(after.DraftDocument) != string(stored.DraftDocument) {
 		t.Fatalf("非法更新不得改变已存文档：after=%+v err=%v", after, err)
+	}
+}
+
+// 工作台「另存为云模板」提交的是画布文档本体：节点绑定与集合循环必须原样落库。
+// 后端只存不解释 —— 编辑器下次打开同一套模板时才能继续改这条绑定链路。
+// 绑定校验要对照实体字段白名单，所以这条用例挂一个只声明字段的商品源桩，
+// 不走商品读链路（读链路另有 feature 用例覆盖）。
+func TestContentTemplateCreateKeepsCanvasBindings(t *testing.T) {
+	env := newContentTemplateAdminEnv(t)
+	if env == nil {
+		return
+	}
+	registry := core.NewEntitySourceRegistry()
+	if err := registry.Register(canvasEntitySource{}); err != nil {
+		t.Fatalf("注册画布实体源失败：%v", err)
+	}
+	svc := contenttemplateservice.NewService(env.db, projectservice.NewService(env.db), registry)
+	const canvasDoc = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h1","type":"core.heading","props":{"text":"静态标题","tag":"h2"},"bindings":{"text":{"field":"product.name","entityType":"product","entityId":"p1","hideWhenEmpty":true}}},{"id":"loop1","type":"core.collectionLoop","props":{"source":"content:product","limit":3},"children":[{"id":"t1","type":"core.text","props":{"text":"卡片标题"}}]}]}`
+	created, err := svc.Create(context.Background(), &contenttemplatedto.CreateReq{
+		ProjectID: env.projectID, EntityType: "product", TemplateRole: "detail",
+		Name: "画布沉淀模板", DraftDocument: json.RawMessage(canvasDoc),
+	})
+	if err != nil || created == nil || created.ID == "" {
+		t.Fatalf("画布文档另存为云模板必须成功：res=%+v err=%v", created, err)
+	}
+	stored, err := svc.GetScoped(context.Background(), env.projectID, created.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 落库文档由服务端重新序列化（并合并主题），空格间距不保证与提交时一致。
+	for _, needle := range []string{"core.collectionLoop", `"field": "product.name"`, `"hideWhenEmpty": true`, "卡片标题"} {
+		if !strings.Contains(string(stored.DraftDocument), needle) {
+			t.Fatalf("落库文档丢了画布事实（缺 %q）：%s", needle, string(stored.DraftDocument))
+		}
+	}
+	if stored.EntityType != "product" || stored.TemplateRole != "detail" {
+		t.Fatalf("实体类型与角色必须来自请求：%+v", stored)
 	}
 }

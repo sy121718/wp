@@ -105,6 +105,10 @@ type PropBinding struct {
 - 单条详情页可以切换模板（`ReapplyPreset`，`templateId` 空 = 跟随默认），
   也可以在编辑器里保存为独立文档：`detach` 时前端同时传 `freezeBindings`，
   后端 `FreezeNodeBindings` 把当前绑定值写进 `props`，之后再改文案不会回读实体字段。
+- 反向也通：独立文档保存时清掉 override 就回到「跟随模板」（`ClearOverride` 内部即 `ReapplyPreset`）。
+- 任意画布（自由页或某个实体的独立文档）可以「另存为云模板」：工作台顶栏按钮提交画布文档本体到
+  `POST /api/contenttemplate/create`（`entityType` + `templateRole` + `name` + `projectId` + `draftDocument`），
+  节点绑定与集合循环原样保留，之后全站都能勾选这套模板。
 
 ## 静态发布管线
 

@@ -30,6 +30,14 @@
         .wb-grid-step { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--sky-c-text-mute); white-space: nowrap; }
         .wb-grid-step[hidden] { display: none; }
         .wb-grid-step input { width: 44px; height: 24px; padding: 0 4px; border: 1px solid var(--sky-c-border); border-radius: 5px; background: var(--sky-c-surface); color: var(--sky-c-text); font: inherit; text-align: right; }
+        {* 另存为云模板面板：顶栏按钮下方的浮层，宽度按视口封顶（多端硬规则） *}
+        .wb-promote { position: absolute; top: 52px; right: 16px; z-index: 60; width: min(100%, 340px); padding: var(--ui-sp-md, 12px); display: grid; gap: var(--ui-sp-sm, 8px); border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-md, 8px); background: var(--sky-c-surface); box-shadow: var(--ui-shadow-lg, 0 12px 32px rgba(0, 0, 0, .18)); }
+        .wb-promote[hidden] { display: none; }
+        .wb-promote-field { display: grid; gap: 4px; font-size: var(--ui-fs-2xs, 11px); color: var(--sky-c-text-mute); }
+        .wb-promote-field input, .wb-promote-field select { height: 30px; padding: 0 8px; border: 1px solid var(--sky-c-border); border-radius: 5px; background: var(--sky-c-surface); color: var(--sky-c-text); font: inherit; }
+        .wb-promote-hint { margin: 0; font-size: var(--ui-fs-2xs, 11px); line-height: 1.5; color: var(--sky-c-text-mute); }
+        .wb-promote-msg { margin: 0; min-height: 1em; font-size: var(--ui-fs-2xs, 11px); color: var(--sky-c-text); }
+        .wb-promote-actions { display: flex; gap: var(--ui-sp-sm, 8px); justify-content: flex-end; }
     </style>
 </head>
 <body class="wb-body">
@@ -94,6 +102,14 @@
                等价写法是双层 {{if isset}} 嵌套，但那要把下面的页面分支整段复制一遍。
                回归守卫：public/test/workbench/feature/workbench_layout_render_test.go *}
             <button type="button" class="wb-btn wb-btn-secondary" id="wb-save-draft">{{t("wbActSaveDraft", "存草稿")}}</button>
+            {* 另存为云模板（T63-D）：把当前画布的组件与字段绑定原样沉淀成一套 ContentTemplate。
+               端点与三段文案走 data-* 下发，交互在 editor-app/promote-template.ts；画布没有实体
+               类型时由面板里的实体类型下拉补选（自由页也能沉淀成商品/文章模板）。 *}
+            <button type="button" class="wb-btn wb-btn-secondary" id="wb-promote-template"
+                    data-promote-endpoint="/api/contenttemplate/create"
+                    data-promote-msg="{{t("wbPromoteDone", "已另存为云模板，可在内容模板页继续编辑。")}}"
+                    data-promote-empty="{{t("wbPromoteEmpty", "当前画布没有内容，无法另存为云模板。")}}"
+                    data-promote-noname="{{t("wbPromoteNoName", "请先填写云模板名称。")}}">{{t("wbPromote", "另存为云模板")}}</button>
             {{if isset(.isTemplate) && .isTemplate}}
             {* 结构模板（页眉 / 页脚）没有实体来源：预览不解析字段绑定。这条提示要在编辑器里
                看得见，否则作者会以为「该出现的实体字段没出现」是渲染坏了。多端：纯文本状态条，
@@ -111,6 +127,34 @@
             <button type="button" class="wb-btn wb-btn-primary" id="wb-publish">{{t("wbActionPublish", "发布")}}</button>
             {{end}}
 
+        </div>
+
+        {* 另存为云模板面板：结构、文案、端点都在模板里；JS 只做显隐与提交。
+           实体类型选项是界面配置（与组件目录同层），不是业务计算。 *}
+        <div class="wb-promote" id="wb-promote-panel" hidden role="dialog" aria-label="{{t("wbPromote", "另存为云模板")}}">
+            <div id="wb-promote-form">
+                <label class="wb-promote-field">{{t("wbPromoteName", "云模板名称")}}
+                    <input type="text" id="wb-promote-name" maxlength="80" autocomplete="off">
+                </label>
+                <label class="wb-promote-field">{{t("wbPromoteEntity", "内容类型")}}
+                    <select id="wb-promote-entity">
+                        <option value="product">{{t("wbEntProduct", "商品")}}</option>
+                        <option value="article">{{t("wbEntArticle", "文章")}}</option>
+                    </select>
+                </label>
+                <label class="wb-promote-field">{{t("wbPromoteRole", "模板角色")}}
+                    <select id="wb-promote-role">
+                        <option value="detail">{{t("wbRoleDetail", "详情模板")}}</option>
+                        <option value="archive">{{t("wbRoleArchive", "列表模板")}}</option>
+                    </select>
+                </label>
+                <p class="wb-promote-hint">{{t("wbPromoteHint", "当前画布的组件与字段绑定原样保存；已固化的文本按画布现值落库。")}}</p>
+                <p class="wb-promote-msg" id="wb-promote-msg" role="status" aria-live="polite"></p>
+                <div class="wb-promote-actions">
+                    <button type="button" class="wb-btn wb-btn-ghost" id="wb-promote-cancel">{{t("wbPromoteCancel", "取消")}}</button>
+                    <button type="button" class="wb-btn wb-btn-primary" id="wb-promote-send">{{t("wbPromoteSend", "保存为云模板")}}</button>
+                </div>
+            </div>
         </div>
     </header>
 

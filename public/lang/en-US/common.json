@@ -4227,6 +4227,22 @@
       "remark": ""
     },
     {
+      "key": "wbEntArticle",
+      "value": "Article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel entity option"
+    },
+    {
+      "key": "wbEntProduct",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel entity option"
+    },
+    {
       "key": "wbFlowNoStock",
       "value": "Out of stock",
       "scope": "admin_ui",
@@ -4715,6 +4731,86 @@
       "remark": ""
     },
     {
+      "key": "wbPromote",
+      "value": "Save as cloud template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas topbar action"
+    },
+    {
+      "key": "wbPromoteCancel",
+      "value": "Cancel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel cancel"
+    },
+    {
+      "key": "wbPromoteDone",
+      "value": "Saved as a cloud template. Continue editing it on the content templates page.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel success"
+    },
+    {
+      "key": "wbPromoteEmpty",
+      "value": "The canvas is empty, so it cannot be saved as a cloud template.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel empty canvas"
+    },
+    {
+      "key": "wbPromoteEntity",
+      "value": "Content type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel field label"
+    },
+    {
+      "key": "wbPromoteHint",
+      "value": "Components and field bindings are saved as they are; frozen text keeps the canvas value.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel hint"
+    },
+    {
+      "key": "wbPromoteName",
+      "value": "Cloud template name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel field label"
+    },
+    {
+      "key": "wbPromoteNoName",
+      "value": "Enter a cloud template name first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel missing name"
+    },
+    {
+      "key": "wbPromoteRole",
+      "value": "Template role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel field label"
+    },
+    {
+      "key": "wbPromoteSend",
+      "value": "Save as cloud template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel submit"
+    },
+    {
       "key": "wbRepDown",
       "value": "Move down (moves the panel too)",
       "scope": "admin_ui",
@@ -4785,6 +4881,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "settings panel: robots index label"
+    },
+    {
+      "key": "wbRoleArchive",
+      "value": "List template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel role option"
+    },
+    {
+      "key": "wbRoleDetail",
+      "value": "Detail template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "promote panel role option"
     },
     {
       "key": "wbSchemaArticle",

@@ -390,6 +390,17 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 | 设默认详情/列表模板 | `POST /admin/products/settings/template-bind`、`POST /admin/articles/settings/bind` | 表单 `projectId` / `role` / `templateId`；服务端调 `Activate` |
 | 单条切换模板 | `POST /api/product/detail-template/apply`、`POST /admin/articles/switch-template` | `templateId` 空 = 跟随默认（`ReapplyPreset` 按绑定默认重发） |
 | 转独立文档 | 编辑器保存 + `confirmDetach` + `freezeBindings` | 后端 `FreezeNodeBindings` 固化绑定值 |
+| 独立文档回切跟随模板 | 同上，保存时清 `override`（`ClearOverride`） | 内部就是 `ReapplyPreset`，模板 ID 空则按绑定默认 |
+| 另存为云模板 | 工作台顶栏「另存为云模板」→ `POST /api/contenttemplate/create` | 提交画布文档本体：`entityType` / `templateRole` / `name` / `projectId` / `draftDocument`（节点绑定与集合循环原样保留） |
+
+#### 另存为云模板（Promote to Template）
+
+工作台顶栏按钮 `#wb-promote-template` 打开 `#wb-promote-panel`：名称、内容类型（product / article，默认取画布元数据 `meta.entityType`）、模板角色（detail / archive）。
+结构、文案与端点都由 `workbench/layout.html` 的 `data-promote-*` 下发，交互在 `internal/templates/src/js/editor-app/promote-template.ts`，文档取 `window.__wb.doc`（与「存草稿」同一份事实）。
+
+- 提交走编辑器已有的 JSON 请求通道（与 `/api/page/build` 同一条），不是 HTMX 写表单，因此面板里没有 `hx-post`。
+- 后端 `ContentTemplateService.Create` 只存不解释：绑定、集合循环与节点 id 全部原样落库，新建后可在内容模板页继续编辑。
+- 未绑定字段的「一键勾选映射到实体字段」尚未做（当前只保留画布现值），需要时在面板里补一步字段映射预览。
 
 ### 9.3 组件分层
 
