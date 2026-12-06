@@ -58,7 +58,9 @@ description: 新增或扩展 go_wp 业务模块时使用：目录六件套、单
 - service 不持有 `*gorm.DB`；事务句柄从 model 的 `…Tx` 下传。
 - 控制器只做「绑定 → service → 出口」；取词、HTML、界面 URL 归 Jet。非标准 CRUD 动作（发布、重试、导出、设置等）拆独立 `<subresource>_handle.go`，不往单一控制器堆自定义动词。
 - 涉及过期/定时的业务时间读取用 `clock.Now(ctx)`；同请求多处复用的只读查询用 `reqscope.Once` / `OnceFor`。
-- 新模块单向依赖、不自建 outbound（仅真实外部系统适配才建）。
+- 新模块单向依赖、严禁自建假 `outbound` 二传手（仅真实外部系统驱动/登记真环且受 `TestCrossModuleOutboundAllowlist` 白名单锁死）。
+- 跨模块读写走下游 `contract` 一次性批量取数（`ByIDs`/`ListAllBasic`，Fetch-First, Compute-Locally）；同一 `Service` 对同一下游 `xxxcontract` 收口为单字段（`TestServiceDownstreamContractFieldCap` 上限 ≤ 2）。
+- model 基础写原语按语义分开（`CreateTx`/`CreateBatchTx`/`PatchTx`/`DeleteTx`/`DeleteBatchTx`），统一轻量 `Basic` 投影与重分页/统计聚合分离。
 - 黄金粒度 5k–20k 行；超过按职责拆子域。
 
 ## 验收
@@ -67,7 +69,7 @@ description: 新增或扩展 go_wp 业务模块时使用：目录六件套、单
 go build ./...
 go test ./internal/module/<mod>/...
 go test ./public/test/<mod>/feature -run <Case>
-go test ./public/test/architecture -run 'TestContractStructsAliasDTO|TestModule'
+go test ./public/test/architecture -run 'TestContractStructsAliasDTO|TestModule|TestCrossModuleOutbound|TestServiceDownstreamContractFieldCap'
 bash scripts/check-contract-deps.sh
 bash scripts/check-permission-gaps.sh
 go run ./cmd/assetbuild   # 若改了模板/前端资产

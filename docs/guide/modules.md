@@ -17,7 +17,8 @@ internal/module/<mod>/
   outbound/      仅外部系统适配器
 ```
 
-- 跨模块只经对方 `contract`；不 import 别人的 `model`/`service`，不直读别人的表。
+- 跨模块只经对方 `contract` 一次性批量取数再本地匹配/计算（Fetch-First, Compute-Locally）；**禁止**循环内 N+1 跨模块调用、**禁止** import 别人的 `model`/`service` 或直连/跨模块 `JOIN` 他表。
+- **轻重分离与单下游单字段**：model 基础写原语按语义拆分（`CreateTx`/`CreateBatchTx`、`PatchTx`/`ReplaceTx`/`UpdateBatchTx`、`DeleteTx`/`DeleteBatchTx`），基础读口提供轻量 `Basic` 投影（`GetBasic`/`ByIDs`/`ListAllBasic`），重分页列表与统计聚合独立写专用 SQL；同模块 `Service` 对同一下游 `xxxcontract` 保持 `1 下游模块 = 1 依赖字段`（门禁 `TestServiceDownstreamContractFieldCap` 硬上限 ≤ 2）。
 - service 不持有 `*gorm.DB`、不调 model 的 `DB(ctx)`；事务句柄由 service 下传 `…Tx` 方法。
 - 控制器只做「绑定 → service → 出口」；取词、HTML、界面 URL 归模板。
 - **子资源控制器拆法（对标 laravel/go）**：每个 `<domain>_handle.go` 聚焦核心 CRUD（列表/表单/新建/更新/删除）；遇到发布、重试、导出、重算、主题/全局设置等非标准动作，拆成独立的 `<subresource>_handle.go`（如 `published_handle.go`、`settings_handle.go`），不往单个控制器硬塞十几个自定义动词方法。
@@ -199,7 +200,7 @@ go run ./cmd/module-info -check                     # 校验全部模块与套�
 ## 新建独立重域（payment / shipping 等）
 
 - 单向依赖：新域只依赖 `contract`/`pkg` 与下层基础能力；不反向 import 业务模块的 `model`/`service`。
-- **不自建 outbound**：只有真实外部系统（支付网关、物流商、汇率源）才建 `outbound/<能力>/`，实现放 provider 侧。
+- **不自建假 outbound 二传手**：只有真实外部系统（支付网关、物流商、汇率源）或已登记真环才建 `outbound/<能力>/`，门禁 `TestCrossModuleOutboundAllowlist` 锁死白名单（≤ 15 个源文件）；消费方直接持下游 `contract` 字段。
 - 模块黄金粒度 **5k–20k** 行：超过按职责拆子域，低于 5k 不单独成模块。
 - 新域沿用 `contract = dto 别名 + 接口声明`；门禁 `TestContractStructsAliasDTO` 会拦住复制结构体。
 
