@@ -67,6 +67,11 @@ bash scripts/check-all.sh --with-db
 | `check-empty-state-table-head.sh` | 空态是否吃掉表头（空态整行进 tbody） |
 | `check-permission-gaps.sh` | 路由 ↔ 策略/权限目录是否对齐 |
 | `check-write-fields.sh <mod>` | 先 `go run ./cmd/write-contracts`，再对字段名 |
+| `check-ts-typecheck.sh` | 前端 TS 严格类型检查（`tsgo`/`tsc` 零诊断，禁止 `as any` / `@ts-ignore`） |
+| `check-automation-canvas-js.sh` | 营销自动化画布 6 模块、无 `location.reload`、保存/布局端点各 1 处、自上而下树状纯函数布局 |
+| `go run ./cmd/assetbuild -check` | TS/CSS 源文件与 `.js`/`.min.css`/`.gz` 嵌入产物是否一致 |
+| `TestSidebarFocusVisibleAndReducedMotion` | `theme.css` 首个 `@media (prefers-reduced-motion: reduce)` 块须包含 `.subnav`/`.rail`/`.tree-toggle .caret` |
+| `scripts/build-pgo.sh --check` | PGO 生产构建脚本自检与基准覆盖 |
 
 ## 排错顺序
 

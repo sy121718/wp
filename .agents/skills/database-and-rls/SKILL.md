@@ -20,8 +20,9 @@ description: 改 go_wp 数据库结构、RLS 工程作用域、事务与分页�
 ## 操作清单
 
 1. 表结构只改 `public/schema/tables/<表>.sql`，按段序：`pre → ddl → constr → idx → fk → comment → data`。
-2. 系统数据写 `data` 段；业务数据不进 schema；模块词条写 `public/schema/tables/sys_i18n/<mod>.sql`。
-3. model 只写列名与约束语义，**不写列型**：
+2. 系统数据写 `data` 段；业务数据不进 schema；**系统词条默认源只维护在 `public/lang/{zh-CN,en-US}/<module>.json`**（`public/schema` 不承载 `sys_i18n` 数据）。
+3. 单体默认站点与模板：`public/schema/defaults.sql` 在启动期幂等执行——若 `projects` 为空自动创建唯一默认本站（`00000000-0000-0000-0000-000000000001`「默认站点」）并补齐 5 套默认内容模板。改动 `public/schema/**` 后，已有本地库执行 `bash scripts/schema-adopt.sh --db <库> --refresh --apply` 刷新水位。
+4. model 只写列名与约束语义，**不写列型**：
    ```go
    ID string `gorm:"column:id;primaryKey"`
    ```
