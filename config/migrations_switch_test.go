@@ -60,19 +60,19 @@ func TestForceMigrationsOverridesConfig(t *testing.T) {
 }
 
 func TestSuppressWorkersUsesComponentConfig(t *testing.T) {
-	originalConfig := v
+	originalConfig := v.Load()
 	originalComponents := runtimeComponents
 	originalSuppression := suppressWorkers.Load()
 	t.Cleanup(func() {
 		_ = CloseComponents()
-		v = originalConfig
+		v.Store(originalConfig)
 		runtimeComponents = originalComponents
 		suppressWorkers.Store(originalSuppression)
 	})
 	for _, migration := range []bool{false, true} {
 		cfg := viper.New()
 		cfg.Set(keyRunWorker, true)
-		v = cfg
+		v.Store(cfg)
 		suppressWorkers.Store(false)
 		if migration {
 			SuppressWorkers()

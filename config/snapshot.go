@@ -48,11 +48,9 @@ type LogConfig struct {
 	CaptureSQL  bool
 }
 
-// Current 返回已加载的不可变配置快照。
+// Current 无锁返回已加载的不可变配置快照。
 func Current() (*Config, error) {
-	mu.Lock()
-	s := snapshot
-	mu.Unlock()
+	s := snapshot.Load()
 	if s == nil {
 		return nil, fmt.Errorf("配置未初始化，请先调用 config.Init()")
 	}
@@ -67,7 +65,7 @@ func LoadSnapshot(cfg *viper.Viper) (*Config, error) {
 	}
 
 	var problems []error
-	srv, err := parseServerConfig(cfg, false)
+	srv, err := parseServerConfig(cfg)
 	if err != nil {
 		problems = append(problems, err)
 	}
@@ -169,7 +167,7 @@ func defaultServerConfig() ServerConfig {
 	}
 }
 
-func parseServerConfig(cfg *viper.Viper, strict bool) (ServerConfig, error) {
+func parseServerConfig(cfg *viper.Viper) (ServerConfig, error) {
 	type serverConfigRaw struct {
 		Port               int      `mapstructure:"port"`
 		Mode               string   `mapstructure:"mode"`
@@ -197,107 +195,38 @@ func parseServerConfig(cfg *viper.Viper, strict bool) (ServerConfig, error) {
 	def := defaultServerConfig()
 	out := ServerConfig{
 		Port:               raw.Port,
-		Mode:               raw.Mode,
+		Mode:               strings.TrimSpace(raw.Mode),
 		AppName:            raw.AppName,
 		PortStrategy:       raw.PortStrategy,
 		DebugAllowPublic:   raw.DebugAllowPublic,
 		CORSAllowedOrigins: append([]string(nil), raw.CORSAllowedOrigins...),
 		MaxConnections:     raw.MaxConnections,
-	}
-	if !strict {
-		if out.Port == 0 {
-			out.Port = def.Port
-		}
-		if strings.TrimSpace(out.Mode) == "" {
-			out.Mode = def.Mode
-		}
-	}
-	if cfg.IsSet("server.rate_limit_enabled") {
-		out.RateLimitEnabled = raw.RateLimitEnabled
-	} else {
-		out.RateLimitEnabled = def.RateLimitEnabled
+		RateLimitEnabled:   def.RateLimitEnabled,
 	}
 
 	var problems []error
-
-	if strict || raw.ReadHeaderTimeout != "" {
-		d, err := parseServerDuration("read_header_timeout", raw.ReadHeaderTimeout)
-		if err != nil {
-			problems = append(problems, err)
-		} else {
-			out.ReadHeaderTimeout = d
-		}
-	} else {
-		out.ReadHeaderTimeout = def.ReadHeaderTimeout
+	if out.Port == 0 {
+		out.Port = def.Port
+	} else if out.Port < 0 || out.Port > 65535 {
+		problems = append(problems, fmt.Errorf("解析 server.port 失败: 端口必须在 1-65535 之间"))
+	}
+	if out.Mode == "" {
+		out.Mode = def.Mode
+	}
+	if cfg.IsSet("server.rate_limit_enabled") {
+		out.RateLimitEnabled = raw.RateLimitEnabled
 	}
 
-	if strict || raw.ReadTimeout != "" {
-		d, err := parseServerDuration("read_timeout", raw.ReadTimeout)
-		if err != nil {
-			problems = append(problems, err)
-		} else {
-			out.ReadTimeout = d
-		}
-	} else {
-		out.ReadTimeout = def.ReadTimeout
-	}
+	out.ReadHeaderTimeout = parseOptionalDuration("read_header_timeout", raw.ReadHeaderTimeout, def.ReadHeaderTimeout, &problems)
+	out.ReadTimeout = parseOptionalDuration("read_timeout", raw.ReadTimeout, def.ReadTimeout, &problems)
+	out.WriteTimeout = parseOptionalDuration("write_timeout", raw.WriteTimeout, def.WriteTimeout, &problems)
+	out.IdleTimeout = parseOptionalDuration("idle_timeout", raw.IdleTimeout, def.IdleTimeout, &problems)
+	out.RateLimitWindow = parseOptionalDuration("rate_limit_window", raw.RateLimitWindow, def.RateLimitWindow, &problems)
 
-	if strict || raw.WriteTimeout != "" {
-		d, err := parseServerDuration("write_timeout", raw.WriteTimeout)
-		if err != nil {
-			problems = append(problems, err)
-		} else {
-			out.WriteTimeout = d
-		}
-	} else {
-		out.WriteTimeout = def.WriteTimeout
-	}
+	out.RequestBodyLimit = parseOptionalByteSize("request_body_limit", raw.RequestBodyLimit, def.RequestBodyLimit, &problems)
+	out.UploadBodyLimit = parseOptionalByteSize("upload_body_limit", raw.UploadBodyLimit, def.UploadBodyLimit, &problems)
 
-	if strict || raw.IdleTimeout != "" {
-		d, err := parseServerDuration("idle_timeout", raw.IdleTimeout)
-		if err != nil {
-			problems = append(problems, err)
-		} else {
-			out.IdleTimeout = d
-		}
-	} else {
-		out.IdleTimeout = def.IdleTimeout
-	}
-
-	if strict || raw.RequestBodyLimit != "" {
-		n, err := parseByteSize("request_body_limit", raw.RequestBodyLimit)
-		if err != nil {
-			problems = append(problems, err)
-		} else {
-			out.RequestBodyLimit = n
-		}
-	} else {
-		out.RequestBodyLimit = def.RequestBodyLimit
-	}
-
-	if strict || raw.UploadBodyLimit != "" {
-		n, err := parseByteSize("upload_body_limit", raw.UploadBodyLimit)
-		if err != nil {
-			problems = append(problems, err)
-		} else {
-			out.UploadBodyLimit = n
-		}
-	} else {
-		out.UploadBodyLimit = def.UploadBodyLimit
-	}
-
-	if strict || raw.RateLimitWindow != "" {
-		d, err := parseServerDuration("rate_limit_window", raw.RateLimitWindow)
-		if err != nil {
-			problems = append(problems, err)
-		} else {
-			out.RateLimitWindow = d
-		}
-	} else {
-		out.RateLimitWindow = def.RateLimitWindow
-	}
-
-	if strict || cfg.IsSet("server.rate_limit_limit") {
+	if cfg.IsSet("server.rate_limit_limit") {
 		if raw.RateLimitLimit <= 0 {
 			problems = append(problems, fmt.Errorf("解析 server.rate_limit_limit 失败: 值必须大于 0"))
 		} else {
@@ -315,4 +244,28 @@ func parseServerConfig(cfg *viper.Viper, strict bool) (ServerConfig, error) {
 		return ServerConfig{}, errors.Join(problems...)
 	}
 	return out, nil
+}
+
+func parseOptionalDuration(field, raw string, fallback time.Duration, problems *[]error) time.Duration {
+	if strings.TrimSpace(raw) == "" {
+		return fallback
+	}
+	d, err := parseServerDuration(field, raw)
+	if err != nil {
+		*problems = append(*problems, err)
+		return fallback
+	}
+	return d
+}
+
+func parseOptionalByteSize(field, raw string, fallback int64, problems *[]error) int64 {
+	if strings.TrimSpace(raw) == "" {
+		return fallback
+	}
+	n, err := parseByteSize(field, raw)
+	if err != nil {
+		*problems = append(*problems, err)
+		return fallback
+	}
+	return n
 }
