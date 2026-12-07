@@ -15,7 +15,6 @@ package web
 import (
 	"net/http"
 	"path"
-	"sort"
 	"strings"
 )
 
@@ -64,6 +63,11 @@ type route struct {
 	// middleware 是注册时刻的中间件链副本：同一路由表被多个分组共享，
 	// 链必须跟着路由走，不能在 ServeHTTP 里取当前 Router 的全局链。
 	middleware []Middleware
+	// 以下字段在 register 注册期一次性预编译，避免热路径每次请求重复分配与反射：
+	compiledChain []Handler
+	mwNames       []string
+	paramNames    []string
+	isStatic      bool
 }
 
 // Router 是最小路由器：段级匹配 + 方法分发，404/405 都走协议感知输出。
@@ -90,6 +94,7 @@ type routerHooks struct {
 
 type Router struct {
 	routes          *[]*route
+	index           *routeIndex
 	middleware      []Middleware
 	prefix          string
 	renderer        Renderer
@@ -101,23 +106,41 @@ type Router struct {
 	hooks           *routerHooks
 	// names 是命名路由索引，与 routes 一样共享：子组命名的路由父组同样能反查。
 	names *routeNames
+	// default404 / default405 是注册期随 Use() 同步预编译的默认兜底链，ServeHTTP 期间纯只读零分配。
+	default404 Handler
+	default405 Handler
 }
 
 // New 创建路由器；renderer 可为 nil（此时 HTML 协议的错误输出退化为最小片段）。
 func New(renderer Renderer) *Router {
 	table := make([]*route, 0, 32)
-	return &Router{
+	r := &Router{
 		routes:   &table,
+		index:    newRouteIndex(),
 		renderer: renderer,
 		fallback: &fallbacks{},
 		hooks:    &routerHooks{renderer: renderer},
 		names:    &routeNames{index: make(map[string]*route, 32)},
 	}
+	r.rebuildDefaultFallbacks()
+	return r
+}
+
+func (r *Router) rebuildDefaultFallbacks() {
+	r.default404 = chainHandler(r.middleware, func(c *Ctx) Result {
+		writeFallback(c.Writer(), http.StatusNotFound, "not found")
+		return nil
+	})
+	r.default405 = chainHandler(r.middleware, func(c *Ctx) Result {
+		writeFallback(c.Writer(), http.StatusMethodNotAllowed, "method not allowed")
+		return nil
+	})
 }
 
 // Use 追加全局中间件，必须在注册路由之前调用。
 func (r *Router) Use(mw ...Middleware) {
 	r.middleware = append(r.middleware, mw...)
+	r.rebuildDefaultFallbacks()
 }
 
 // Group 返回带公共前缀与中间件的子路由。
@@ -128,8 +151,9 @@ func (r *Router) Group(prefix string, mw ...Middleware) *Router {
 	chain := make([]Middleware, 0, len(r.middleware)+len(mw))
 	chain = append(chain, r.middleware...)
 	chain = append(chain, mw...)
-	return &Router{
+	sub := &Router{
 		routes:          r.routes, // 共享同一份路由表：子组注册的路由父组同样可见
+		index:           r.index,  // 共享同一份路由加速索引
 		middleware:      chain,
 		prefix:          r.prefix + normalizePrefix(prefix),
 		renderer:        r.currentRenderer(),
@@ -141,6 +165,36 @@ func (r *Router) Group(prefix string, mw ...Middleware) *Router {
 		hooks:           r.hooks,
 		names:           r.names, // 命名索引同源：子组命名的路由父组也能反查
 	}
+	sub.rebuildDefaultFallbacks()
+	return sub
+}
+
+// With 返回附加了内联中间件的新子路由视图，不修改原 Router 实例，也不改变路径前缀。
+// 适合对单条或少数几条路由挂载局部中间件（如限流、幂等、审计），对齐 chi.Router.With 体验：
+//
+//	r.With(rateLimitMW).POST("/login", handleLogin)
+func (r *Router) With(mw ...Middleware) *Router {
+	cp := r.clone()
+	if len(mw) > 0 {
+		cp.middleware = append(cp.middleware, mw...)
+		cp.rebuildDefaultFallbacks()
+	}
+	return cp
+}
+
+// Route 在子前缀上创建独立分组并立即在闭包内声明子路由，返回该子路由。
+// 对齐 chi.Router.Route 体验，让嵌套路由树在代码结构上与 URL 层级一一对应：
+//
+//	r.Route("/admin/orders", func(r *web.Router) {
+//	    r.GET("/", h.List)
+//	    r.GET("/{id}", h.Show)
+//	})
+func (r *Router) Route(prefix string, fn func(*Router)) *Router {
+	sub := r.Group(prefix)
+	if fn != nil {
+		fn(sub)
+	}
+	return sub
 }
 
 func (r *Router) clone() *Router {
@@ -386,19 +440,61 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 	if name == "" {
 		name = handlerName(h)
 	}
+	segs := splitSegments(full)
+	isStatic := true
+	var paramNames []string
+	for _, seg := range segs {
+		switch {
+		case isWildcardSegment(seg):
+			isStatic = false
+			paramNames = append(paramNames, wildcardName(seg))
+		case isParamSegment(seg):
+			isStatic = false
+			paramNames = append(paramNames, paramSegmentName(seg))
+		}
+	}
+	compiledChain := compileMiddlewareChain(chain, h)
+	mwNames := make([]string, 0, len(chain)+1)
+	for _, mw := range chain {
+		mwNames = append(mwNames, funcName(mw))
+	}
+	mwNames = append(mwNames, name)
+
 	rt := &route{
-		method:      method,
-		pattern:     full,
-		segments:    splitSegments(full),
-		handler:     h,
-		handlerName: name,
-		protocol:    p,
-		declared:    declaredProto,
-		scene:       r.scene,
-		middleware:  chain,
+		method:        method,
+		pattern:       full,
+		segments:      segs,
+		handler:       h,
+		handlerName:   name,
+		protocol:      p,
+		declared:      declaredProto,
+		scene:         r.scene,
+		middleware:    chain,
+		compiledChain: compiledChain,
+		mwNames:       mwNames,
+		paramNames:    paramNames,
+		isStatic:      isStatic,
 	}
 	*r.routes = append(*r.routes, rt)
+	if r.index != nil {
+		r.index.add(rt)
+	}
 	return rt
+}
+
+// compileMiddlewareChain 在注册期把中间件与最终处理器预编译成单条顺序执行链，
+// 请求热路径上直接复用切片，零分配、零闭包构造。
+func compileMiddlewareChain(mws []Middleware, h Handler) []Handler {
+	chain := make([]Handler, 0, len(mws)+1)
+	for _, mw := range mws {
+		m := mw
+		chain = append(chain, func(inner *Ctx) Result {
+			m(inner)
+			return nil
+		})
+	}
+	chain = append(chain, h)
+	return chain
 }
 
 func ensureLeadingSlash(path string) string {
@@ -433,36 +529,6 @@ func splitSegments(pattern string) []string {
 	return segs
 }
 
-// matchSegments 段级匹配：静态段逐字比较，`{name}` 捕获单段非空值，
-// 末尾的 `{name...}` 吞掉剩余全部段（静态资源挂载用它接住整个子树）。
-func matchSegments(pattern []string, actual []string, params map[string]string) bool {
-	if n := len(pattern); n > 0 {
-		if last := pattern[n-1]; isWildcardSegment(last) {
-			if len(actual) < n-1 {
-				return false
-			}
-			for i := 0; i < n-1; i++ {
-				if !matchOneSegment(pattern[i], actual[i], params) {
-					return false
-				}
-			}
-			if params != nil {
-				params[wildcardName(last)] = strings.Join(actual[n-1:], "/")
-			}
-			return true
-		}
-	}
-	if len(pattern) != len(actual) {
-		return false
-	}
-	for i, seg := range pattern {
-		if !matchOneSegment(seg, actual[i], params) {
-			return false
-		}
-	}
-	return true
-}
-
 func isWildcardSegment(seg string) bool {
 	return strings.HasPrefix(seg, "{") && strings.HasSuffix(seg, "...}")
 }
@@ -471,19 +537,6 @@ func wildcardName(seg string) string {
 	// 花括号在两端：先去掉结尾的 `}`，再去掉 `...`，否则会剩下 `rest...}`。
 	name := strings.TrimSuffix(strings.TrimPrefix(seg, "{"), "}")
 	return strings.TrimSuffix(name, "...")
-}
-
-func matchOneSegment(pattern, actual string, params map[string]string) bool {
-	if strings.HasPrefix(pattern, "{") && strings.HasSuffix(pattern, "}") {
-		if actual == "" {
-			return false
-		}
-		if params != nil {
-			params[strings.TrimSuffix(strings.TrimPrefix(pattern, "{"), "}")] = actual
-		}
-		return true
-	}
-	return pattern == actual
 }
 
 // Routes 返回已注册路由（按注册顺序），供权限审计与诊断页使用。
@@ -499,93 +552,62 @@ func (r *Router) Routes() []RouteInfo {
 	return out
 }
 
-// ServeHTTP 实现 http.Handler：匹配、方法分发、协议感知的 404/405。
+// ServeHTTP 实现 http.Handler：O(1) 静态查表 + 段级前缀树匹配、方法分发、协议感知的 404/405。
 func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
-	path := cleanPath(req.URL.Path)
-	segments := splitSegments(path)
-	// 通配路由要能看见原始的 `..` 段：规整后的路径可能已经指向别处，
-	// 越界判定由消费方（静态资产等）自己做，路由层不替它静默改写。
-	rawSegments := splitSegments(req.URL.Path)
-
-	var (
-		pathMatched bool
-		allowed     []string
-		// HEAD 复用 GET 是兜底语义，不是覆盖语义：显式注册的 HEAD 必须优先，
-		// 否则「先注册 GET、后注册 HEAD」的路由表里 HEAD 永远拿不到自己的处理器
-		// （gzip 协商那条 HEAD 断言就是撞在这上面）。
-		headRoute  *route
-		headParams map[string]string
-	)
-	for _, rt := range *r.routes {
-		params := map[string]string{}
-		if !matchSegments(rt.segments, segments, params) {
-			continue
-		}
-		pathMatched = true
-		if rt.method == req.Method {
-			r.dispatch(w, req, rt, params)
-			return
-		}
-		if req.Method == http.MethodHead && rt.method == http.MethodGet && headRoute == nil {
-			headRoute, headParams = rt, params
-			continue
-		}
-		allowed = append(allowed, rt.method)
+	rawPath := req.URL.Path
+	cleaned := rawPath
+	pathDirty := !isCleanPath(rawPath)
+	if pathDirty {
+		cleaned = cleanPath(rawPath)
 	}
-	if headRoute != nil {
-		r.dispatch(w, req, headRoute, headParams)
+
+	var res matchResult
+	r.index.lookup(req.Method, cleaned, &res)
+
+	if res.rt != nil {
+		r.dispatch(w, req, res.rt, &res, false)
+		return
+	}
+	if res.headRoute != nil {
+		r.dispatch(w, req, res.headRoute, &res, true)
 		return
 	}
 
-	// 规整后的路径一条都没命中时，再用原始路径试一次：带 `..` 的请求只应该
-	// 交给通配段（静态资产）去判越界，不该被路由层悄悄改写成别的合法路由。
-	if !pathMatched && len(rawSegments) > 0 {
-		if r.tryRawPath(w, req, rawSegments) {
+	// 规整后的路径一条都没命中且原始路径含 `..`/`.`/`//` 时，再用原始路径试一次：
+	// 带 `..` 的请求只应该交给通配段（静态资产）去判越界，不该被路由层悄悄改写成别的合法路由。
+	if !res.pathMatched && pathDirty {
+		if r.tryRawPath(w, req, rawPath) {
 			return
 		}
 	}
 
-	if pathMatched {
+	if res.pathMatched {
 		// 路径存在但方法不匹配：405 + Allow 头，响应体按 Accept/协议回落 JSON。
-		sort.Strings(allowed)
-		w.Header().Set("Allow", strings.Join(allowed, ", "))
+		w.Header().Set("Allow", res.allowedHeader())
 		h := r.fallback.noMethod
 		if h == nil {
-			h = r.defaultFallback(http.StatusMethodNotAllowed, "method not allowed")
+			h = r.default405
 		}
 		r.dispatchFallback(w, req, h)
 		return
 	}
 	h := r.fallback.noRoute
 	if h == nil {
-		h = r.defaultFallback(http.StatusNotFound, "not found")
+		h = r.default404
 	}
 	r.dispatchFallback(w, req, h)
 }
 
-// defaultFallback 是「没声明兜底」时的出口，同样要先走全局中间件链。
-//
-// 访问守卫、CORS 预检、限流都接在 Use 上：只让声明了 NoRoute 的部署才享受守卫，
-// 等于把「未命中路径」留成盲区——`OPTIONS` 预检与任意未知路径都能整条绕过它们
-// （AGENTS.md 不变量 1 的 fail closed 口径）。
-func (r *Router) defaultFallback(status int, text string) Handler {
-	return chainHandler(r.middleware, func(c *Ctx) Result {
-		writeFallback(c.Writer(), status, text)
-		return nil
-	})
-}
-
-// tryRawPath 用未规整的路径段再匹配一次，命中即派发并返回 true。
-func (r *Router) tryRawPath(w http.ResponseWriter, req *http.Request, rawSegments []string) bool {
-	for _, rt := range *r.routes {
-		params := map[string]string{}
-		if !matchSegments(rt.segments, rawSegments, params) {
-			continue
-		}
-		if rt.method != req.Method && !(req.Method == http.MethodHead && rt.method == http.MethodGet) {
-			continue
-		}
-		r.dispatch(w, req, rt, params)
+// tryRawPath 用未规整的原始路径再查一次索引，命中即派发并返回 true。
+func (r *Router) tryRawPath(w http.ResponseWriter, req *http.Request, rawPath string) bool {
+	var res matchResult
+	r.index.lookup(req.Method, rawPath, &res)
+	if res.rt != nil {
+		r.dispatch(w, req, res.rt, &res, false)
+		return true
+	}
+	if res.headRoute != nil {
+		r.dispatch(w, req, res.headRoute, &res, true)
 		return true
 	}
 	return false
@@ -682,23 +704,14 @@ func (r *Router) StaticFS(prefix string, fs http.FileSystem) *Router {
 	return r
 }
 
-// chainHandler 把中间件与处理器合成一个 Handler（兜底处理没有路由级链）。
+// chainHandler 把中间件与处理器在注册期预编译成一个 Handler（兜底处理无路由级链）。
 func chainHandler(mws []Middleware, h Handler) Handler {
 	if len(mws) == 0 {
 		return h
 	}
-	inner := h
+	compiled := compileMiddlewareChain(mws, h)
 	return func(c *Ctx) Result {
-		chain := make([]Handler, 0, len(mws)+1)
-		for _, mw := range mws {
-			m := mw
-			chain = append(chain, func(nested *Ctx) Result {
-				m(nested)
-				return nil
-			})
-		}
-		chain = append(chain, inner)
-		c.handlers = chain
+		c.handlers = compiled
 		c.index = -1
 		c.Next()
 		return nil
@@ -707,46 +720,33 @@ func chainHandler(mws []Middleware, h Handler) Handler {
 
 // dispatchFallback 用协议缺省值执行兜底处理函数（未注册路径没有协议声明）。
 func (r *Router) dispatchFallback(w http.ResponseWriter, req *http.Request, h Handler) {
-	c := newCtx(w, req, ProtocolJSON, r.currentRenderer())
+	pc := acquireCtx(w, req, ProtocolJSON, r.currentRenderer())
+	defer releaseCtx(pc)
+	c := &pc.ctx
 	c.hooks = r.hooks
 	if result := h(c); result != nil && !c.Written() {
 		_ = result.Render(c)
 	}
 }
 
-// dispatch 组装中间件链并写出结果。
-func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, params map[string]string) {
-	c := newCtx(w, req, rt.protocol, r.currentRenderer())
+// dispatch 直接执行注册期预编译好的中间件链并写出结果（池化 Ctx + statusWriter + paramBuf）。
+func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, res *matchResult, useHead bool) {
+	pc := acquireCtx(w, req, rt.protocol, r.currentRenderer())
+	defer releaseCtx(pc)
+	c := &pc.ctx
 	c.protocolDeclared = rt.declared
 	c.scene = rt.scene
 	c.hooks = r.hooks
-	c.Params = params
+	if len(rt.paramNames) > 0 {
+		if pc.paramBuf == nil {
+			pc.paramBuf = make(map[string]string, 4)
+		}
+		res.fillParams(rt, useHead, pc.paramBuf)
+		c.Params = pc.paramBuf
+	}
 	c.pattern = rt.pattern
-
-	// 中间件与最终处理器拼成一条顺序链：c.Next() 从当前下标往后推进，
-	// 中间件调用 c.Abort() 后链不再前进（与 gin 的中止语义一致）。
-	chain := make([]Handler, 0, len(rt.middleware)+1)
-	for _, mw := range rt.middleware {
-		m := mw
-		chain = append(chain, func(inner *Ctx) Result {
-			m(inner)
-			return nil
-		})
-	}
-	chain = append(chain, rt.handler)
-	// 记录注册时的真实中间件身份：包装闭包会丢掉 runtime 名字，
-	// 而失败出口要靠名字识别这条路由声明了哪种协议。
-	names := make([]string, 0, len(rt.middleware)+1)
-	for _, mw := range rt.middleware {
-		names = append(names, funcName(mw))
-	}
-	if rt.handlerName != "" {
-		names = append(names, rt.handlerName)
-	} else {
-		names = append(names, handlerName(rt.handler))
-	}
-	c.mwNames = names
-	c.handlers = chain
+	c.mwNames = rt.mwNames
+	c.handlers = rt.compiledChain
 	c.index = -1
 	c.Next()
 

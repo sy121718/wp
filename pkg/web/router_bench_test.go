@@ -1,0 +1,100 @@
+package web
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func buildBenchRouter() *Router {
+	r := New(nil)
+	// 模拟 3 层全局中间件（RequestID / Recovery / Logger）
+	noopMW := func(c *Ctx) { c.Next() }
+	r.Use(noopMW, noopMW, noopMW)
+
+	okHandler := func(c *Ctx) Result {
+		c.Writer().WriteHeader(http.StatusOK)
+		return nil
+	}
+
+	// 模拟 30 个后台模块，每个模块 10 条路由（共 300 条路由）
+	admin := r.Group("/admin", noopMW, noopMW)
+	for i := 0; i < 30; i++ {
+		mod := admin.Group(fmt.Sprintf("/mod%02d", i))
+		mod.GET("/items", okHandler)
+		mod.POST("/items", okHandler)
+		mod.GET("/items/new", okHandler)
+		mod.GET("/items/export", okHandler)
+		mod.GET("/items/{id}", okHandler)
+		mod.POST("/items/{id}", okHandler)
+		mod.DELETE("/items/{id}", okHandler)
+		mod.GET("/items/{id}/edit", okHandler)
+		mod.GET("/items/{id}/variants/{vid}", okHandler)
+		mod.POST("/items/{id}/variants/{vid}/publish", okHandler)
+	}
+	r.GET("/static/{path...}", okHandler)
+	return r
+}
+
+func BenchmarkRouter_StaticHit(b *testing.B) {
+	r := buildBenchRouter()
+	req := httptest.NewRequest(http.MethodGet, "/admin/mod25/items", nil)
+	w := httptest.NewRecorder()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		w.Code = 0
+		r.ServeHTTP(w, req)
+	}
+}
+
+func BenchmarkRouter_DynamicParamHit(b *testing.B) {
+	r := buildBenchRouter()
+	req := httptest.NewRequest(http.MethodGet, "/admin/mod25/items/ord_12345/variants/var_99", nil)
+	w := httptest.NewRecorder()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		w.Code = 0
+		r.ServeHTTP(w, req)
+	}
+}
+
+func BenchmarkRouter_WildcardHit(b *testing.B) {
+	r := buildBenchRouter()
+	req := httptest.NewRequest(http.MethodGet, "/static/assets/css/admin/theme.min.css", nil)
+	w := httptest.NewRecorder()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		w.Code = 0
+		r.ServeHTTP(w, req)
+	}
+}
+
+func BenchmarkRouter_NotFound(b *testing.B) {
+	r := buildBenchRouter()
+	req := httptest.NewRequest(http.MethodGet, "/admin/mod99/unknown/path", nil)
+	w := httptest.NewRecorder()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		w.Code = 0
+		w.Body.Reset()
+		r.ServeHTTP(w, req)
+	}
+}
+
+func BenchmarkRouter_MethodNotAllowed(b *testing.B) {
+	r := buildBenchRouter()
+	req := httptest.NewRequest(http.MethodPut, "/admin/mod25/items", nil)
+	w := httptest.NewRecorder()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		w.Code = 0
+		w.Body.Reset()
+		r.ServeHTTP(w, req)
+	}
+}

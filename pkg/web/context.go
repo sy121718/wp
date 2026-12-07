@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/netip"
 	"strings"
+	"sync"
 
 	json "go_wp/pkg/jsonx"
 )
@@ -99,6 +100,70 @@ func NewContextWith(w http.ResponseWriter, req *http.Request, p Protocol, render
 
 func newCtx(w http.ResponseWriter, req *http.Request, p Protocol, renderer Renderer) *Ctx {
 	return &Ctx{req: req, w: newStatusWriter(w), Protocol: p, renderer: renderer}
+}
+
+// pooledCtx 把 Ctx、statusWriter 与动态路由参数缓冲打包进同一次池化对象：
+// 一次 sync.Pool.Get 同时复用三者，且不增加 Ctx 结构体自身大小（守住 TestCtxStructAlignmentAndSize <= 216 字节门禁）。
+type pooledCtx struct {
+	ctx      Ctx
+	sw       statusWriter
+	paramBuf map[string]string
+}
+
+var ctxPool = sync.Pool{
+	New: func() any {
+		pc := &pooledCtx{}
+		pc.ctx.w = &pc.sw
+		return pc
+	},
+}
+
+func acquireCtx(w http.ResponseWriter, req *http.Request, p Protocol, renderer Renderer) *pooledCtx {
+	pc := ctxPool.Get().(*pooledCtx)
+	pc.sw = statusWriter{ResponseWriter: w}
+	c := &pc.ctx
+	c.req = req
+	c.w = &pc.sw
+	c.Protocol = p
+	c.renderer = renderer
+	return pc
+}
+
+func releaseCtx(pc *pooledCtx) {
+	if pc == nil {
+		return
+	}
+	c := &pc.ctx
+	c.req = nil
+	c.w = &pc.sw
+	pc.sw = statusWriter{}
+	c.Params = nil
+	if len(pc.paramBuf) > 0 {
+		clear(pc.paramBuf)
+	}
+	c.renderer = nil
+	if len(c.values) > 0 {
+		clear(c.values)
+	}
+	if len(c.assigned) > 0 {
+		clear(c.assigned)
+	}
+	c.scene = ""
+	c.hooks = nil
+	c.pattern = ""
+	c.mwNames = nil
+	c.handlers = nil
+	c.result = nil
+	if len(c.errs) > 0 {
+		clear(c.errs)
+		c.errs = c.errs[:0]
+	}
+	c.Protocol = ProtocolHTMLPage
+	c.index = 0
+	c.sameSite = 0
+	c.aborted = false
+	c.protocolDeclared = false
+	ctxPool.Put(pc)
 }
 
 // Request 返回原始请求。
