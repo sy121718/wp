@@ -8,21 +8,36 @@
 <div class="stack">
     {{yield listFilterOpen()}}
     <form id="as-filters" method="get" action="/admin/returns" class="filter-fields">
-        <label for="as-project">{{t("owProject", "站点工程")}}</label>
-        <select id="as-project" name="project" class="form-select">{{range _, project := .Projects}}<option value="{{project.ID}}" {{if project.ID == p}}selected{{end}}>{{project.Name}}</option>{{end}}</select>
-        <label for="as-filter-type">{{t("owAsType", "售后类型")}}</label>
-        <select id="as-filter-type" name="serviceType" class="form-select">
-            <option value="">{{t("owAll", "全部")}}</option><option value="return_refund" {{if q.ServiceType == "return_refund"}}selected{{end}}>{{t("owReturnRefund", "退货退款")}}</option>
-            <option value="refund_only" {{if q.ServiceType == "refund_only"}}selected{{end}}>{{t("owRefundOnly", "仅退款 / 补差价")}}</option>
-            <option value="exchange" {{if q.ServiceType == "exchange"}}selected{{end}}>{{t("owExchange", "换货")}}</option>
-            <option value="reship" {{if q.ServiceType == "reship"}}selected{{end}}>{{t("owReship", "补发")}}</option>
-            <option value="gift" {{if q.ServiceType == "gift"}}selected{{end}}>{{t("owGift", "赠送")}}</option>
-        </select>
-        <label for="as-stage">{{t("owAsStage", "来源阶段")}}</label>
-        <select id="as-stage" name="stage" class="form-select"><option value="">{{t("owAll", "全部")}}</option><option value="pre_complete" {{if q.Stage == "pre_complete"}}selected{{end}}>{{t("owBeforeFinish", "完结前")}}</option><option value="post_complete" {{if q.Stage == "post_complete"}}selected{{end}}>{{t("owAfterFinish", "完结后")}}</option></select>
-        <label for="as-keyword">{{t("owKeyword", "关键词")}}</label><input id="as-keyword" name="keyword" value="{{q.Keyword}}" class="form-input">
+        {{if len(.Projects) > 1}}
+        <div class="filter-field">
+            <label for="as-project">{{t("owProject", "站点工程")}}</label>
+            <select id="as-project" name="project" class="form-select">{{range _, project := .Projects}}<option value="{{project.ID}}" {{if project.ID == p}}selected{{end}}>{{project.Name}}</option>{{end}}</select>
+        </div>
+        {{else}}
+        <input type="hidden" name="project" value="{{p}}">
+        {{end}}
+        <div class="filter-field">
+            <label for="as-filter-type">{{t("owAsType", "售后类型")}}</label>
+            <select id="as-filter-type" name="serviceType" class="form-select">
+                <option value="">{{t("owAll", "全部")}}</option><option value="return_refund" {{if q.ServiceType == "return_refund"}}selected{{end}}>{{t("owReturnRefund", "退货退款")}}</option>
+                <option value="refund_only" {{if q.ServiceType == "refund_only"}}selected{{end}}>{{t("owRefundOnly", "仅退款 / 补差价")}}</option>
+                <option value="exchange" {{if q.ServiceType == "exchange"}}selected{{end}}>{{t("owExchange", "换货")}}</option>
+                <option value="reship" {{if q.ServiceType == "reship"}}selected{{end}}>{{t("owReship", "补发")}}</option>
+                <option value="gift" {{if q.ServiceType == "gift"}}selected{{end}}>{{t("owGift", "赠送")}}</option>
+            </select>
+        </div>
+        <div class="filter-field">
+            <label for="as-stage">{{t("owAsStage", "来源阶段")}}</label>
+            <select id="as-stage" name="stage" class="form-select"><option value="">{{t("owAll", "全部")}}</option><option value="pre_complete" {{if q.Stage == "pre_complete"}}selected{{end}}>{{t("owBeforeFinish", "完结前")}}</option><option value="post_complete" {{if q.Stage == "post_complete"}}selected{{end}}>{{t("owAfterFinish", "完结后")}}</option></select>
+        </div>
+        <div class="filter-field">
+            <label for="as-keyword">{{t("owKeyword", "关键词")}}</label>
+            <input id="as-keyword" name="keyword" value="{{q.Keyword}}" class="form-input">
+        </div>
         {{if q.OrderID}}<input type="hidden" name="orderId" value="{{q.OrderID}}">{{end}}
-        <button type="submit" name="status" value="{{q.Status}}" class="btn">{{t("owFilter", "筛选")}}</button>
+        <div class="filter-actions">
+            <button type="submit" name="status" value="{{q.Status}}" class="btn btn-sm">{{t("owFilter", "筛选")}}</button>
+        </div>
     </form>
     <div class="filter-row" role="group" aria-label="{{t("owStatus", "状态")}}">
         <button form="as-filters" type="submit" name="status" value="" class="{{ classList("btn btn-sm", "btn-primary", q.Status == "") }}" aria-pressed="{{q.Status == ""}}">{{t("owAll", "全部")}}</button>

@@ -28,7 +28,7 @@
     <p class="hint" role="alert">{{.LoadErr}}</p>
     {{end}}
 
-    <section class="card">
+    <section class="card card-body">
         <form method="get" action="{{ safeURL((base)) }}" class="filter-fields">
             {{if len(.Projects) > 1}}
             <div class="filter-field">

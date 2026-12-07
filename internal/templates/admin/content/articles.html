@@ -51,6 +51,7 @@
     {{yield listFilterOpen()}}
     <form class="filter-fields" method="get" action="/admin/articles">
         <input type="hidden" name="limit" value="{{limit}}">
+        {{if len(projects) > 1}}
         <div class="filter-field">
             <label for="article-filter-project">{{ t("artsProject", "工程") }}</label>
             <select class="form-select" id="article-filter-project" name="projectId">
@@ -59,6 +60,9 @@
                 {{end}}
             </select>
         </div>
+        {{else}}
+        <input type="hidden" name="projectId" value="{{projectID}}">
+        {{end}}
         <div class="filter-field">
             <label for="article-filter-keyword">{{ t("artsFilterLabel", "关键词") }}</label>
             <input type="search" class="form-input filter-search" id="article-filter-keyword" name="keyword" value="{{keyword}}"

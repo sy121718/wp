@@ -8,6 +8,15 @@ DECLARE
     v_ver uuid;
     v_doc jsonb;
 BEGIN
+    -- 单体模式开箱即用：尚无站点工程时自动创建唯一默认本站，
+    -- 后续默认内容模板与各业务模块无需手工建工程即可直接使用；
+    -- 未来扩展多站点时只需新增站点工程即可自动亮出切换入口。
+    IF NOT EXISTS (SELECT 1 FROM public.projects) THEN
+        INSERT INTO public.projects (id, name, settings, create_time, update_time)
+        VALUES ('00000000-0000-0000-0000-000000000001'::uuid, '默认站点', '{}'::jsonb, now(), now())
+        ON CONFLICT (id) DO NOTHING;
+    END IF;
+
     FOR p IN SELECT id FROM public.projects LOOP
         -- 1. 商品详情模板（含单品附加区块槽位、当前商品关联推荐与评论）
         IF NOT EXISTS (SELECT 1 FROM public.content_templates

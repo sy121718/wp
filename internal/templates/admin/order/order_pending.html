@@ -8,11 +8,19 @@
 <div class="stack">
     {{yield listFilterOpen()}}
     <form id="pending-filters" action="/admin/orders/pending" method="get" class="filter-fields">
-        <label for="pending-project">{{t("owProject", "站点工程")}}</label>
-        <select id="pending-project" name="project" class="form-select">
-            {{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == project}}selected{{end}}>{{p.Name}}</option>{{end}}
-        </select>
-        <button class="btn" type="submit" name="status" value="{{.Status}}">{{t("owFilter", "筛选")}}</button>
+        {{if len(.Projects) > 1}}
+        <div class="filter-field">
+            <label for="pending-project">{{t("owProject", "站点工程")}}</label>
+            <select id="pending-project" name="project" class="form-select">
+                {{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == project}}selected{{end}}>{{p.Name}}</option>{{end}}
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button class="btn btn-sm" type="submit" name="status" value="{{.Status}}">{{t("owFilter", "筛选")}}</button>
+        </div>
+        {{else}}
+        <input type="hidden" name="project" value="{{project}}">
+        {{end}}
     </form>
     <div class="filter-row" role="group" aria-label="{{t("owStatus", "状态")}}">
         <button form="pending-filters" type="submit" name="status" value="" class="{{ classList("btn btn-sm", "btn-primary", .Status == "") }}" aria-pressed="{{.Status == ""}}">{{t("owPendingAll", "全部待处理")}}</button>
