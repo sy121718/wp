@@ -93,9 +93,7 @@ func openDB(opts options) (*gorm.DB, func(), error) {
 	if err := config.Init(opts.configPath); err != nil {
 		return nil, nil, err
 	}
-	if v, verr := config.GetViper(); verr == nil && v != nil {
-		v.Set("database.run_migrations", false)
-	}
+	config.DisableMigrations()
 	if err := config.InitComponents(); err != nil {
 		_ = config.CloseComponents()
 		return nil, nil, err

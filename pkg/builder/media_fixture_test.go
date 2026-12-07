@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/spf13/viper"
 	_ "go_wp/internal/builder/extensions"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
@@ -21,11 +20,11 @@ func TestMain(m *testing.M) {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	cfg := viper.New()
-	cfg.Set("upload.default_provider", "local")
-	cfg.Set("upload.local_dir", dir)
-	cfg.Set("upload.base_url", "https://media.example.test")
-	if err := upload.Init(cfg); err != nil {
+	if err := upload.Init(upload.Config{
+		DefaultProvider: "local",
+		LocalDir:        dir,
+		BaseURL:         "https://media.example.test",
+	}); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		_ = os.RemoveAll(dir)
 		os.Exit(1)

@@ -10,8 +10,6 @@ import (
 
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/database"
-
-	"github.com/spf13/viper"
 )
 
 var businessPermissionDefs = [][3]string{
@@ -49,21 +47,20 @@ var businessPermissionDefs = [][3]string{
 func newCasbinTestEnv(t *testing.T) {
 	t.Helper()
 
-	cfg := viper.New()
-	cfg.Set("server.mode", "test")
-	cfg.Set("database.driver", "postgres")
-	cfg.Set("database.dbname", "wp_test")
-	cfg.Set("database.host", "127.0.0.1")
-	cfg.Set("database.port", 5432)
-	cfg.Set("database.user", "root")
-	cfg.Set("database.password", "root")
-	cfg.Set("database.max_idle_conns", 1)
-	cfg.Set("database.max_open_conns", 2)
-
-	if err := database.Init(cfg); err != nil {
+	if err := database.Init(database.Config{
+		Driver:       "postgres",
+		DBName:       "wp_test",
+		Host:         "127.0.0.1",
+		Port:         5432,
+		User:         "root",
+		Password:     "root",
+		MaxIdleConns: 1,
+		MaxOpenConns: 2,
+		ServerMode:   "test",
+	}); err != nil {
 		t.Fatalf("初始化数据库失败: %v", err)
 	}
-	if err := pkgcasbin.Init(cfg); err != nil {
+	if err := pkgcasbin.Init(); err != nil {
 		t.Fatalf("初始化 Casbin 失败: %v", err)
 	}
 	t.Cleanup(func() {

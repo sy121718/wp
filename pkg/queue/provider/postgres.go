@@ -18,7 +18,6 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 
-	"github.com/spf13/viper"
 	"gorm.io/gorm"
 )
 
@@ -188,31 +187,29 @@ func defaultWorkerID() string {
 }
 
 // Init 校验数据库句柄并吸收配置文件里的调优项；入队/执行不依赖 Init 的调用顺序。
-func (p *PostgresProvider) Init(v *viper.Viper) error {
+func (p *PostgresProvider) Init(cfg Config) error {
 	if p.db == nil {
 		return fmt.Errorf("queue: postgres provider 需要数据库句柄")
 	}
-	if v != nil {
-		p.applyViper(v)
-	}
+	p.applyTune(cfg.Postgres)
 	p.mu.Lock()
 	p.inited = true
 	p.mu.Unlock()
 	return nil
 }
 
-func (p *PostgresProvider) applyViper(v *viper.Viper) {
-	if n := v.GetInt("queue.postgres.concurrency"); n > 0 {
-		p.cfg.concurrency = n
+func (p *PostgresProvider) applyTune(tune PostgresTuneConfig) {
+	if tune.Concurrency > 0 {
+		p.cfg.concurrency = tune.Concurrency
 	}
-	if seconds := v.GetInt("queue.postgres.lease_seconds"); seconds > 0 {
-		p.cfg.leaseTTL = time.Duration(seconds) * time.Second
+	if tune.LeaseSeconds > 0 {
+		p.cfg.leaseTTL = time.Duration(tune.LeaseSeconds) * time.Second
 		if p.cfg.heartbeatInterval >= p.cfg.leaseTTL {
 			p.cfg.heartbeatInterval = p.cfg.leaseTTL / 3
 		}
 	}
-	if millis := v.GetInt("queue.postgres.poll_millis"); millis > 0 {
-		p.cfg.pollInterval = time.Duration(millis) * time.Millisecond
+	if tune.PollMillis > 0 {
+		p.cfg.pollInterval = time.Duration(tune.PollMillis) * time.Millisecond
 	}
 }
 

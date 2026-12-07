@@ -16,9 +16,11 @@ import (
 	cacheprovider "go_wp/pkg/cache/provider"
 
 	"github.com/redis/go-redis/v9"
-	"github.com/spf13/viper"
 	"golang.org/x/sync/singleflight"
 )
+
+// Config 是缓存/Redis 组件的强类型配置。
+type Config = cacheprovider.Config
 
 const (
 	defaultCacheProvider = "redis"
@@ -31,13 +33,10 @@ var ErrNotFound = errors.New("cache: not found")
 // missingSentinel 是负缓存的固定哨兵字节：合法 JSON 不以 \x00 开头，永不冲突。
 var missingSentinel = []byte("\x00gowp:miss")
 
-func buildProvider(v *viper.Viper) (cacheprovider.Provider, error) {
-	providerName := defaultCacheProvider
-	if v != nil {
-		providerName = strings.TrimSpace(strings.ToLower(v.GetString("redis.provider")))
-		if providerName == "" {
-			providerName = defaultCacheProvider
-		}
+func buildProvider(cfg Config) (cacheprovider.Provider, error) {
+	providerName := strings.TrimSpace(strings.ToLower(cfg.Provider))
+	if providerName == "" {
+		providerName = defaultCacheProvider
 	}
 
 	switch providerName {
@@ -70,12 +69,12 @@ func currentProvider() cacheprovider.Provider {
 	return p
 }
 
-func Init(v *viper.Viper) error {
-	provider, err := buildProvider(v)
+func Init(cfg Config) error {
+	provider, err := buildProvider(cfg)
 	if err != nil {
 		return err
 	}
-	if err := provider.Init(v); err != nil {
+	if err := provider.Init(cfg); err != nil {
 		return err
 	}
 	providerMu.Lock()

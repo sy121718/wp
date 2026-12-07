@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/spf13/viper"
 	jet "go_wp/pkg/view/engine"
 
 	"go_wp/pkg/builder/core"
@@ -194,10 +193,7 @@ func TestRenderIsolation(t *testing.T) {
 
 func TestRenderIsolationStructuredLog(t *testing.T) {
 	dir := t.TempDir()
-	cfg := viper.New()
-	cfg.Set("log.base_dir", dir)
-	cfg.Set("log.level", "debug")
-	if err := logger.Init(cfg); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: dir, Level: "debug"}); err != nil {
 		t.Fatalf("初始化日志失败: %v", err)
 	}
 	defer func() {

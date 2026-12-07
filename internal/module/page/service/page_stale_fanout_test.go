@@ -9,8 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/spf13/viper"
-
 	pagedto "go_wp/internal/module/page/dto"
 	"go_wp/pkg/logger"
 )
@@ -165,9 +163,7 @@ func TestLogStaleImpactDegradesToCountOnly(t *testing.T) {
 func initTempLogger(t *testing.T) string {
 	t.Helper()
 	baseDir := filepath.Join(t.TempDir(), "logs")
-	v := viper.New()
-	v.Set("log.base_dir", baseDir)
-	if err := logger.Init(v); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: baseDir}); err != nil {
 		t.Fatalf("初始化临时 logger 失败: %v", err)
 	}
 

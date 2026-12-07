@@ -5,8 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 
-	"github.com/spf13/viper"
-
+	"go_wp/pkg/database"
 	"go_wp/public/test/support"
 )
 
@@ -15,20 +14,18 @@ func i18nTestDSN(dbname string) string {
 		support.DefaultPGHost, support.DefaultPGUser, support.DefaultPGPassword, dbname, support.DefaultPGPort)
 }
 
-func newI18nTestConfig(dbname string) *viper.Viper {
-	cfg := viper.New()
-	cfg.Set("server.mode", "test")
-	cfg.Set("database.driver", "postgres")
-	cfg.Set("database.dbname", dbname)
-	cfg.Set("database.host", support.DefaultPGHost)
-	cfg.Set("database.port", 5432)
-	cfg.Set("database.user", support.DefaultPGUser)
-	cfg.Set("database.password", support.DefaultPGPassword)
-	cfg.Set("database.max_idle_conns", 1)
-	cfg.Set("database.max_open_conns", 2)
-	cfg.Set("i18n.default_lang", "zh-CN")
-	cfg.Set("i18n.auto_refresh", false)
-	return cfg
+func newI18nTestDBConfig(dbname string) database.Config {
+	return database.Config{
+		Driver:       "postgres",
+		DBName:       dbname,
+		Host:         support.DefaultPGHost,
+		Port:         5432,
+		User:         support.DefaultPGUser,
+		Password:     support.DefaultPGPassword,
+		MaxIdleConns: 1,
+		MaxOpenConns: 2,
+		ServerMode:   "test",
+	}
 }
 
 func randomSuffix() string {

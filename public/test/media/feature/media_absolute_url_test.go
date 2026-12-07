@@ -12,7 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/spf13/viper"
 	mediadto "go_wp/internal/module/media/dto"
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	mediamodel "go_wp/internal/module/media/model"
@@ -24,10 +23,11 @@ import (
 func TestMediaAbsoluteURLLifecycle(t *testing.T) {
 	db, svc := newMediaService(t)
 	dir := t.TempDir()
-	cfg := viper.New()
-	cfg.Set("upload.default_provider", "local")
-	cfg.Set("upload.local_dir", dir)
-	cfg.Set("upload.base_url", "https://media-a.example.test/storage")
+	cfg := upload.Config{
+		DefaultProvider: "local",
+		LocalDir:        dir,
+		BaseURL:         "https://media-a.example.test/storage",
+	}
 	if err := upload.Init(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestMediaAbsoluteURLLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = upload.Close()
-	cfg.Set("upload.base_url", "https://media-b.example.test/shop")
+	cfg.BaseURL = "https://media-b.example.test/shop"
 	if err := upload.Init(cfg); err != nil {
 		t.Fatal(err)
 	}

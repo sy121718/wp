@@ -9,12 +9,35 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/spf13/viper"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
 
-func Init(v *viper.Viper) error {
+type SampleConfig struct {
+	Enabled    bool `yaml:"enabled"`
+	Initial    int  `yaml:"initial"`
+	Thereafter int  `yaml:"thereafter"`
+}
+
+type CaptureConfig struct {
+	SQL  bool `yaml:"sql"`
+	HTTP bool `yaml:"http"`
+}
+
+type Config struct {
+	Level       string            `yaml:"level"`
+	Filename    string            `yaml:"filename"`
+	BaseDir     string            `yaml:"base_dir"`
+	Capture     CaptureConfig     `yaml:"capture"`
+	MaxSize     int               `yaml:"max_size"`
+	MaxBackups  int               `yaml:"max_backups"`
+	MaxAge      int               `yaml:"max_age"`
+	Compress    bool              `yaml:"compress"`
+	Sample      SampleConfig      `yaml:"sample"`
+	SceneLevels map[string]string `yaml:"scene_levels"`
+}
+
+func Init(c Config) error {
 	next := runtimeConfig{
 		baseDir:          defaultBaseDir,
 		level:            zapcore.InfoLevel,
@@ -25,26 +48,24 @@ func Init(v *viper.Viper) error {
 		maxAge:           30,
 	}
 
-	if v != nil {
-		if baseDir := strings.TrimSpace(v.GetString("log.base_dir")); baseDir != "" {
-			next.baseDir = baseDir
-		}
-		next.level = parseLevel(v.GetString("log.level"))
-		if age := v.GetInt("log.max_age"); age > 0 {
-			next.maxAge = age
-		}
-		next.sampleEnabled = v.GetBool("log.sample.enabled")
-		if initial := v.GetInt("log.sample.initial"); initial > 0 {
-			next.sampleInitial = initial
-		}
-		if thereafter := v.GetInt("log.sample.thereafter"); thereafter > 0 {
-			next.sampleThereafter = thereafter
-		}
-		if rawLevels := v.GetStringMapString("log.scene_levels"); len(rawLevels) > 0 {
-			next.sceneLevels = make(map[string]zapcore.Level, len(rawLevels))
-			for scene, levelText := range rawLevels {
-				next.sceneLevels[normalizeScene(scene)] = parseLevel(levelText)
-			}
+	if baseDir := strings.TrimSpace(c.BaseDir); baseDir != "" {
+		next.baseDir = baseDir
+	}
+	next.level = parseLevel(c.Level)
+	if c.MaxAge > 0 {
+		next.maxAge = c.MaxAge
+	}
+	next.sampleEnabled = c.Sample.Enabled
+	if c.Sample.Initial > 0 {
+		next.sampleInitial = c.Sample.Initial
+	}
+	if c.Sample.Thereafter > 0 {
+		next.sampleThereafter = c.Sample.Thereafter
+	}
+	if len(c.SceneLevels) > 0 {
+		next.sceneLevels = make(map[string]zapcore.Level, len(c.SceneLevels))
+		for scene, levelText := range c.SceneLevels {
+			next.sceneLevels[normalizeScene(scene)] = parseLevel(levelText)
 		}
 	}
 

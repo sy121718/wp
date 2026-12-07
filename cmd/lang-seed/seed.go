@@ -38,13 +38,13 @@ func runDBCommand(opts dbOptions) error {
 	if err := config.Init(opts.ConfigPath); err != nil {
 		return fmt.Errorf("加载配置失败: %w", err)
 	}
-	v, err := config.GetViper()
+	snap, err := config.Current()
 	if err != nil {
 		return err
 	}
 	// 出厂词条资源在 public/lang（go:embed），解析归 pkg/i18n —— 本命令是组合根，显式注入。
 	i18n.SetSeed(lang.MustLoad())
-	if err := database.Init(v); err != nil {
+	if err := database.Init(snap.Database); err != nil {
 		return fmt.Errorf("初始化数据库失败: %w", err)
 	}
 	defer func() {

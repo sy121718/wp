@@ -46,11 +46,7 @@ func assembleRouteDump() ([]string, []string, error) {
 	// 审计装配跳过 seed：seed 会把被删掉的权限码补回来，
 	// 「目录里根本没有这条权限点」就会被自动修复掩盖，漂移永远看不见。
 	if strings.EqualFold(strings.TrimSpace(os.Getenv("WP_AUDIT_NO_SEED")), "1") {
-		if v, verr := config.GetViper(); verr == nil && v != nil {
-			databaseConfig := v.GetStringMap("database")
-			databaseConfig["run_migrations"] = false
-			v.Set("database", databaseConfig)
-		}
+		config.DisableMigrations()
 	}
 	if err := config.InitComponents(); err != nil {
 		return nil, nil, fmt.Errorf("组件初始化失败: %w", err)

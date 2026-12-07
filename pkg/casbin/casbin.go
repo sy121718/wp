@@ -11,7 +11,6 @@ import (
 
 	casbinlib "github.com/casbin/casbin/v3"
 	"github.com/casbin/casbin/v3/model"
-	"github.com/spf13/viper"
 	"gorm.io/gorm"
 )
 
@@ -63,7 +62,7 @@ func GetCodeByURL(url, method string) (string, bool) {
 	return val.(string), true
 }
 
-func Init(_ *viper.Viper) error {
+func Init() error {
 	db, err := database.GetDB()
 	if err != nil {
 		return fmt.Errorf("获取数据库实例失败: %w", err)

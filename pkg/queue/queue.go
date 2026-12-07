@@ -10,10 +10,12 @@ import (
 	"go_wp/pkg/database"
 	queueprovider "go_wp/pkg/queue/provider"
 
-	"github.com/spf13/viper"
 	"gorm.io/gorm"
 )
 
+type Config = queueprovider.Config
+type RedisConfig = queueprovider.RedisConfig
+type PostgresTuneConfig = queueprovider.PostgresTuneConfig
 type Handler = queueprovider.Handler
 type Option = queueprovider.Option
 type EnqueuedRecord = queueprovider.EnqueuedRecord
@@ -157,12 +159,8 @@ func RetryDiscarded(ctx context.Context, id int64) error {
 	return retrier.RetryDiscarded(ctx, id)
 }
 
-func buildProvider(v *viper.Viper) (queueprovider.Provider, error) {
-	if v == nil {
-		return nil, fmt.Errorf("queue 配置不能为空")
-	}
-
-	providerName := strings.TrimSpace(strings.ToLower(v.GetString("queue.provider")))
+func buildProvider(cfg Config) (queueprovider.Provider, error) {
+	providerName := strings.TrimSpace(strings.ToLower(cfg.Provider))
 	if providerName == "" {
 		return nil, fmt.Errorf("queue.provider 不能为空")
 	}
@@ -189,8 +187,8 @@ var (
 	registrations                          = map[string]Handler{}
 )
 
-func Init(v *viper.Viper) error {
-	provider, err := buildProvider(v)
+func Init(cfg Config) error {
+	provider, err := buildProvider(cfg)
 	if err != nil {
 		return err
 	}
@@ -202,10 +200,10 @@ func Init(v *viper.Viper) error {
 	defaultProvider = provider
 	stateMu.Unlock()
 
-	if err := provider.Init(v); err != nil {
+	if err := provider.Init(cfg); err != nil {
 		return err
 	}
-	if v != nil && v.GetBool("queue.run_worker") {
+	if cfg.RunWorker {
 		if err := provider.Start(); err != nil {
 			return err
 		}

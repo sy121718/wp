@@ -19,8 +19,6 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	bulkids "go_wp/pkg/web/bulkids"
-
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 )
 
@@ -146,9 +144,7 @@ func clearNavigationEntries(t *testing.T) {
 
 func initNavigationDeleteLogger(t *testing.T) {
 	t.Helper()
-	conf := viper.New()
-	conf.Set("log.base_dir", t.TempDir())
-	if err := logger.Init(conf); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: t.TempDir()}); err != nil {
 		t.Fatalf("初始化 logger 失败: %v", err)
 	}
 }

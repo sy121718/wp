@@ -11,7 +11,6 @@ import (
 	"go_wp/pkg/logger"
 
 	"github.com/hibiken/asynq"
-	"github.com/spf13/viper"
 )
 
 type asynqProvider struct {
@@ -27,17 +26,6 @@ type handlerRegistration struct {
 	handler  Handler
 }
 
-type Config struct {
-	Concurrency int            `mapstructure:"concurrency"`
-	Queues      map[string]int `mapstructure:"queues"`
-	Redis       struct {
-		Host     string `mapstructure:"host"`
-		Port     int    `mapstructure:"port"`
-		Password string `mapstructure:"password"`
-		DB       int    `mapstructure:"db"`
-	} `mapstructure:"redis"`
-}
-
 const (
 	defaultQueueConcurrency = 10
 	defaultQueueRedisHost   = "127.0.0.1"
@@ -47,31 +35,23 @@ const (
 )
 
 func getDefaultConfig() Config {
-	cfg := Config{
+	return Config{
 		Concurrency: defaultQueueConcurrency,
 		Queues: map[string]int{
 			"critical": 6,
 			"default":  3,
 			"low":      1,
 		},
+		Redis: RedisConfig{
+			Host:     defaultQueueRedisHost,
+			Port:     defaultQueueRedisPort,
+			Password: defaultQueueRedisPass,
+			DB:       defaultQueueRedisDB,
+		},
 	}
-	cfg.Redis.Host = defaultQueueRedisHost
-	cfg.Redis.Port = defaultQueueRedisPort
-	cfg.Redis.Password = defaultQueueRedisPass
-	cfg.Redis.DB = defaultQueueRedisDB
-	return cfg
 }
 
-func parseConfig(v *viper.Viper) Config {
-	cfg := getDefaultConfig()
-	if v == nil {
-		return cfg
-	}
-
-	if err := v.UnmarshalKey("queue", &cfg); err != nil {
-		return getDefaultConfig()
-	}
-
+func normalizeAsynqConfig(cfg Config) Config {
 	defaultCfg := getDefaultConfig()
 	if cfg.Concurrency <= 0 {
 		cfg.Concurrency = defaultCfg.Concurrency
@@ -80,22 +60,10 @@ func parseConfig(v *viper.Viper) Config {
 		cfg.Queues = defaultCfg.Queues
 	}
 	if cfg.Redis.Host == "" {
-		cfg.Redis.Host = v.GetString("redis.host")
-	}
-	if cfg.Redis.Host == "" {
 		cfg.Redis.Host = defaultCfg.Redis.Host
 	}
 	if cfg.Redis.Port == 0 {
-		cfg.Redis.Port = v.GetInt("redis.port")
-	}
-	if cfg.Redis.Port == 0 {
 		cfg.Redis.Port = defaultCfg.Redis.Port
-	}
-	if cfg.Redis.Password == "" {
-		cfg.Redis.Password = v.GetString("redis.password")
-	}
-	if cfg.Redis.DB == 0 {
-		cfg.Redis.DB = v.GetInt("redis.db")
 	}
 	return cfg
 }
@@ -135,8 +103,8 @@ func (p *asynqProvider) ensureServerReady() error {
 	return nil
 }
 
-func (p *asynqProvider) Init(v *viper.Viper) error {
-	cfg := parseConfig(v)
+func (p *asynqProvider) Init(in Config) error {
+	cfg := normalizeAsynqConfig(in)
 
 	p.mu.Lock()
 	if p.client != nil && p.server != nil && p.serveMux != nil {

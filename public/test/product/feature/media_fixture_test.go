@@ -7,17 +7,15 @@ import (
 
 	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/testkit"
-
-	"github.com/spf13/viper"
 )
 
 const testMediaBaseURL = "https://media.example.test/storage"
 
 func initFixtureMedia() error {
-	cfg := viper.New()
-	cfg.Set("upload.default_provider", "local")
-	cfg.Set("upload.base_url", testMediaBaseURL)
-	return upload.Init(cfg)
+	return upload.Init(upload.Config{
+		DefaultProvider: "local",
+		BaseURL:         testMediaBaseURL,
+	})
 }
 
 func TestMain(m *testing.M) {

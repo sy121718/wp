@@ -1,7 +1,6 @@
 package uploadprovider
 
 import (
-	"github.com/spf13/viper"
 	"strings"
 	"testing"
 )
@@ -18,20 +17,13 @@ func TestMediaBaseURL(t *testing.T) {
 		{"", "debug", 19128, "http://127.0.0.1:19128/storage"},
 		{"", "test", 8080, "http://127.0.0.1:8080/storage"},
 	} {
-		v := viper.New()
-		v.Set("upload.base_url", tc.raw)
-		v.Set("server.mode", tc.mode)
-		v.Set("server.port", tc.port)
-		got, err := MediaBaseURL(v)
+		got, err := MediaBaseURL(Config{BaseURL: tc.raw, ServerMode: tc.mode, ServerPort: tc.port})
 		if err != nil || got != tc.want {
 			t.Errorf("%+v: got=%q err=%v", tc, got, err)
 		}
 	}
 	for _, raw := range []string{"", "/storage", "//cdn.example.com", "javascript:alert(1)", "https://user:pass@cdn.example.com", "https://cdn.example.com?key=value", "https://cdn.example.com/#frag", "https://cdn.example.com\\evil"} {
-		v := viper.New()
-		v.Set("upload.base_url", raw)
-		v.Set("server.mode", "release")
-		if got, err := MediaBaseURL(v); err == nil {
+		if got, err := MediaBaseURL(Config{BaseURL: raw, ServerMode: "release"}); err == nil {
 			t.Errorf("无效生产配置 %q 未拒绝: %q", raw, got)
 		}
 	}

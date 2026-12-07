@@ -20,8 +20,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/spf13/viper"
-
 	"go_wp/pkg/web"
 )
 
@@ -68,12 +66,10 @@ func editRouter(t *testing.T, h *Handle) *web.Router {
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	conf := viper.New()
-	conf.Set("log.base_dir", "/tmp/navigation-edit-page-test-logs")
-	if err := logger.Init(conf); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: "/tmp/navigation-edit-page-test-logs"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatal(err)
 	}
 	store := gsessions.NewCookieStore([]byte("navigation-edit-page-test-secret-32-bytes"))

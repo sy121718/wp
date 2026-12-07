@@ -9,7 +9,6 @@ import (
 	"go_wp/pkg/cache"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/spf13/viper"
 )
 
 func setupAuthWithMiniRedis(t *testing.T) *miniredis.Miniredis {
@@ -20,15 +19,10 @@ func setupAuthWithMiniRedis(t *testing.T) *miniredis.Miniredis {
 	}
 	t.Cleanup(miniRedis.Close)
 
-	cfg := viper.New()
-	cfg.Set("redis.enabled", true)
-	cfg.Set("redis.addrs", []string{miniRedis.Addr()})
-	cfg.Set("auth.session_secret", "custom-secret")
-
-	if err := cache.Init(cfg); err != nil {
+	if err := cache.Init(cache.Config{Enabled: true, Addrs: []string{miniRedis.Addr()}}); err != nil {
 		t.Fatalf("初始化缓存失败: %v", err)
 	}
-	if err := auth.Init(cfg); err != nil {
+	if err := auth.Init(auth.Config{SessionSecret: "custom-secret", RedisEnabled: true}); err != nil {
 		t.Fatalf("初始化会话存储失败: %v", err)
 	}
 	t.Cleanup(func() {
@@ -107,10 +101,7 @@ func TestAuthInitAndClose(t *testing.T) {
 		}
 	})
 
-	cfg := viper.New()
-	cfg.Set("auth.session_secret", "custom-secret")
-
-	if err := auth.Init(cfg); err != nil {
+	if err := auth.Init(auth.Config{SessionSecret: "custom-secret"}); err != nil {
 		t.Fatalf("初始化会话存储失败: %v", err)
 	}
 

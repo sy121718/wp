@@ -19,8 +19,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 )
 
@@ -61,9 +59,7 @@ var navigationErrRoutes = []struct {
 
 func newNavigationErrRouter(t *testing.T, svc navigationcontract.NavigationService) *web.Router {
 	t.Helper()
-	conf := viper.New()
-	conf.Set("log.base_dir", "/tmp/navigation-facing-text-test-logs")
-	if err := logger.Init(conf); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: "/tmp/navigation-facing-text-test-logs"}); err != nil {
 		t.Fatal(err)
 	}
 	h := NewHandle(svc, nil, nil)

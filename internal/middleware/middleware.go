@@ -84,7 +84,7 @@ func getRateLimit(snap *config.Config) (int, time.Duration) {
 }
 
 func isLogCaptureEnabled(snap *config.Config) bool {
-	return snap != nil && snap.Log.CaptureHTTP
+	return snap != nil && snap.Log.Capture.HTTP
 }
 
 func CloseComponents() error {

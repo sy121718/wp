@@ -15,8 +15,6 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/public/test/support"
-
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 )
 
@@ -39,10 +37,7 @@ const dbErrText = `pq: duplicate key value violates unique constraint "uk_sys_ro
 func withTempLogDir(t *testing.T) func() string {
 	t.Helper()
 	dir := t.TempDir()
-	cfg := viper.New()
-	cfg.Set("log.base_dir", dir)
-	cfg.Set("log.level", "debug")
-	if err := logger.Init(cfg); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: dir, Level: "debug"}); err != nil {
 		t.Fatalf("初始化 logger 失败: %v", err)
 	}
 	t.Cleanup(func() { _ = logger.Close() })

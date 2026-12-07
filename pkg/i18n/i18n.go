@@ -8,8 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/spf13/viper"
-
 	"go_wp/pkg/database"
 	"go_wp/pkg/logger"
 )
@@ -31,14 +29,21 @@ var (
 	valueLoader ValueLoader
 )
 
+// Config 声明 i18n 组件启动配置。SyncDefaults 为 nil 时默认开启（true）。
+type Config struct {
+	AutoRefresh     bool   `yaml:"auto_refresh"`
+	RefreshInterval string `yaml:"refresh_interval"`
+	SyncDefaults    *bool  `yaml:"sync_defaults"`
+}
+
 type initConfig struct {
 	autoRefresh     bool
 	refreshInterval time.Duration
 	syncDefaults    bool
 }
 
-func Init(v *viper.Viper) error {
-	cfg, err := parseInitConfig(v)
+func Init(c Config) error {
+	cfg, err := parseInitConfig(c)
 	if err != nil {
 		return err
 	}
@@ -164,22 +169,17 @@ func setDefaultLangLocked(lang string) {
 	defaultLang = lang
 }
 
-func parseInitConfig(v *viper.Viper) (initConfig, error) {
+func parseInitConfig(c Config) (initConfig, error) {
 	cfg := initConfig{
-		autoRefresh:     false,
+		autoRefresh:     c.AutoRefresh,
 		refreshInterval: 20 * time.Second,
 		syncDefaults:    true,
 	}
-	if v == nil {
-		return cfg, nil
-	}
-	if v.IsSet("i18n.sync_defaults") {
-		cfg.syncDefaults = v.GetBool("i18n.sync_defaults")
+	if c.SyncDefaults != nil {
+		cfg.syncDefaults = *c.SyncDefaults
 	}
 
-	cfg.autoRefresh = v.GetBool("i18n.auto_refresh")
-
-	if raw := strings.TrimSpace(v.GetString("i18n.refresh_interval")); raw != "" {
+	if raw := strings.TrimSpace(c.RefreshInterval); raw != "" {
 		duration, err := time.ParseDuration(raw)
 		if err != nil {
 			return initConfig{}, fmt.Errorf("failed to parse i18n refresh interval: %w", err)

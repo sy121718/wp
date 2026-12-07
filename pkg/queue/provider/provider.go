@@ -5,9 +5,34 @@ import (
 	"time"
 
 	"github.com/hibiken/asynq"
-	"github.com/spf13/viper"
 	"gorm.io/gorm"
 )
+
+// RedisConfig 声明 asynq 队列使用的 Redis 连接参数。
+type RedisConfig struct {
+	Host     string `yaml:"host"`
+	Port     int    `yaml:"port"`
+	Password string `yaml:"password"`
+	DB       int    `yaml:"db"`
+}
+
+// PostgresTuneConfig 声明 postgres 队列调优项。
+type PostgresTuneConfig struct {
+	Concurrency  int `yaml:"concurrency"`
+	LeaseSeconds int `yaml:"lease_seconds"`
+	PollMillis   int `yaml:"poll_millis"`
+}
+
+// Config 声明任务队列组件的强类型配置。
+type Config struct {
+	Enabled     bool               `yaml:"enabled"`
+	Provider    string             `yaml:"provider"`
+	RunWorker   bool               `yaml:"run_worker"`
+	Concurrency int                `yaml:"concurrency"`
+	Queues      map[string]int     `yaml:"queues"`
+	Redis       RedisConfig        `yaml:"redis"`
+	Postgres    PostgresTuneConfig `yaml:"postgres"`
+}
 
 type Handler func(context.Context, []byte) error
 
@@ -30,7 +55,7 @@ type providerOptionBag struct {
 }
 
 type Provider interface {
-	Init(v *viper.Viper) error
+	Init(cfg Config) error
 	IsInited() bool
 	Start() error
 	Shutdown() error

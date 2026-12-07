@@ -306,15 +306,15 @@ func logRuntimeHealthSummary() {
 			maxOpen = sqlDB.Stats().MaxOpenConnections
 		}
 	}
-	if v, verr := config.GetViper(); verr == nil && v != nil {
-		if n := v.GetInt("database.max_idle_conns"); n > 0 {
+	if snap, serr := config.Current(); serr == nil && snap != nil {
+		if n := snap.Database.MaxIdleConns; n > 0 {
 			maxIdle = n
 		}
-		if s := strings.TrimSpace(v.GetString("database.conn_max_lifetime")); s != "" {
+		if s := strings.TrimSpace(snap.Database.ConnMaxLifetime); s != "" {
 			life = s
 			lifeExplicit = s
 		}
-		if s := strings.TrimSpace(v.GetString("database.conn_max_idle_time")); s != "" {
+		if s := strings.TrimSpace(snap.Database.ConnMaxIdleTime); s != "" {
 			idle = s
 			idleExplicit = s
 		}

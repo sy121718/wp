@@ -4,8 +4,6 @@ import (
 	"context"
 	"strconv"
 	"testing"
-
-	"github.com/spf13/viper"
 	"gorm.io/gorm"
 
 	"go_wp/pkg/database"
@@ -25,17 +23,17 @@ func bindGlobalDB(t *testing.T, db *gorm.DB) {
 	if err != nil {
 		t.Fatalf("解析测试库端口失败：%v", err)
 	}
-	cfg := viper.New()
-	cfg.Set("database.driver", "postgres")
-	cfg.Set("database.dbname", name)
-	cfg.Set("database.host", support.DefaultPGHost)
-	cfg.Set("database.port", port)
-	cfg.Set("database.user", support.DefaultPGUser)
-	cfg.Set("database.password", support.DefaultPGPassword)
-	cfg.Set("database.max_idle_conns", 1)
-	cfg.Set("database.max_open_conns", 2)
 	i18n.SetSeed(lang.MustLoad())
-	if err := database.Init(cfg); err != nil {
+	if err := database.Init(database.Config{
+		Driver:       "postgres",
+		DBName:       name,
+		Host:         support.DefaultPGHost,
+		Port:         port,
+		User:         support.DefaultPGUser,
+		Password:     support.DefaultPGPassword,
+		MaxIdleConns: 1,
+		MaxOpenConns: 2,
+	}); err != nil {
 		t.Fatalf("初始化全局数据库句柄失败：%v", err)
 	}
 	t.Cleanup(func() {

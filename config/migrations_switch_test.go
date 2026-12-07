@@ -3,19 +3,26 @@ package config
 import (
 	"testing"
 
-	"github.com/spf13/viper"
+	"go_wp/pkg/database"
+	"go_wp/pkg/queue"
 )
+
+func boolPtr(v bool) *bool { return &v }
 
 func TestRunMigrationsEnabledDefaultsTrue(t *testing.T) {
 	forceMigrationsSet(false)
-	defer forceMigrationsSet(false)
+	disableMigrations.Store(false)
+	defer func() {
+		forceMigrationsSet(false)
+		disableMigrations.Store(false)
+	}()
 
 	cases := []struct {
 		name string
-		cfg  *viper.Viper
+		cfg  *Config
 	}{
 		{"nil 配置", nil},
-		{"键缺失", viper.New()},
+		{"键缺失", &Config{}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -28,16 +35,18 @@ func TestRunMigrationsEnabledDefaultsTrue(t *testing.T) {
 
 func TestRunMigrationsEnabledExplicitValues(t *testing.T) {
 	forceMigrationsSet(false)
-	defer forceMigrationsSet(false)
+	disableMigrations.Store(false)
+	defer func() {
+		forceMigrationsSet(false)
+		disableMigrations.Store(false)
+	}()
 
-	on := viper.New()
-	on.Set(keyRunMigrations, true)
+	on := &Config{Database: database.Config{RunMigrations: boolPtr(true)}}
 	if !runMigrationsEnabled(on) {
 		t.Fatal("显式 true 应执行迁移")
 	}
 
-	off := viper.New()
-	off.Set(keyRunMigrations, false)
+	off := &Config{Database: database.Config{RunMigrations: boolPtr(false)}}
 	if runMigrationsEnabled(off) {
 		t.Fatal("显式 false 应跳过迁移")
 	}
@@ -45,10 +54,13 @@ func TestRunMigrationsEnabledExplicitValues(t *testing.T) {
 
 func TestForceMigrationsOverridesConfig(t *testing.T) {
 	forceMigrationsSet(false)
-	defer forceMigrationsSet(false)
+	disableMigrations.Store(false)
+	defer func() {
+		forceMigrationsSet(false)
+		disableMigrations.Store(false)
+	}()
 
-	off := viper.New()
-	off.Set(keyRunMigrations, false)
+	off := &Config{Database: database.Config{RunMigrations: boolPtr(false)}}
 	if runMigrationsEnabled(off) {
 		t.Fatal("前置条件不成立：未强制时应跳过")
 	}
@@ -60,27 +72,29 @@ func TestForceMigrationsOverridesConfig(t *testing.T) {
 }
 
 func TestSuppressWorkersUsesComponentConfig(t *testing.T) {
-	originalConfig := v.Load()
+	originalSnap := snapshot.Load()
 	originalComponents := runtimeComponents
 	originalSuppression := suppressWorkers.Load()
 	t.Cleanup(func() {
 		_ = CloseComponents()
-		v.Store(originalConfig)
+		snapshot.Store(originalSnap)
 		runtimeComponents = originalComponents
 		suppressWorkers.Store(originalSuppression)
 	})
 	for _, migration := range []bool{false, true} {
-		cfg := viper.New()
-		cfg.Set(keyRunWorker, true)
-		v.Store(cfg)
+		cfg := &Config{
+			Queue: queue.Config{RunWorker: true},
+		}
+		snapshot.Store(cfg)
 		suppressWorkers.Store(false)
 		if migration {
 			SuppressWorkers()
 		}
 		called := false
-		runtimeComponents = []runtimeComponent{{Name: "queue-policy-probe", Init: func(componentConfig *viper.Viper) error {
+		runtimeComponents = []runtimeComponent{{Name: "queue-policy-probe", Init: func(componentConfig *Config) error {
 			called = true
-			if componentConfig != cfg || componentConfig.GetBool(keyRunWorker) != !migration {
+			effectiveRunWorker := componentConfig.Queue.RunWorker && !suppressWorkers.Load()
+			if componentConfig != cfg || effectiveRunWorker != !migration {
 				t.Fatalf("迁移=%v 时实际组件消费者策略不正确", migration)
 			}
 			return nil

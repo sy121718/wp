@@ -5,8 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/spf13/viper"
-
 	maildto "go_wp/internal/module/mail/dto"
 	mailmodel "go_wp/internal/module/mail/model"
 	mailservice "go_wp/internal/module/mail/service"
@@ -203,13 +201,11 @@ func TestSendTemplateQueueErrorMarksFailed(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 写入一个非法 Redis 地址：IsInited 为真（client 已建），入队时连接失败。
-	cfg := viper.New()
-	cfg.Set("queue.provider", "asynq")
-	cfg.Set("queue.concurrency", 1)
-	cfg.Set("queue.redis.host", "127.0.0.1")
-	cfg.Set("queue.redis.port", 6390) // 未监听端口
-	cfg.Set("queue.redis.db", 0)
-	if err := queue.Init(cfg); err != nil {
+	if err := queue.Init(queue.Config{
+		Provider:    "asynq",
+		Concurrency: 1,
+		Redis:       queue.RedisConfig{Host: "127.0.0.1", Port: 6390, DB: 0}, // 未监听端口
+	}); err != nil {
 		t.Skipf("初始化队列失败，跳过: %v", err)
 	}
 	t.Cleanup(func() { _ = queue.Shutdown() })

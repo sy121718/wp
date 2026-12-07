@@ -19,7 +19,6 @@ import (
 	support "go_wp/public/test/support"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/spf13/viper"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -78,14 +77,10 @@ func setupEnv(t *testing.T) *env {
 	}
 	t.Cleanup(mini.Close)
 
-	cfg := viper.New()
-	cfg.Set("redis.enabled", true)
-	cfg.Set("redis.addrs", []string{mini.Addr()})
-	cfg.Set("auth.session_secret", "admin-unit-test-secret")
-	if err := cache.Init(cfg); err != nil {
+	if err := cache.Init(cache.Config{Enabled: true, Addrs: []string{mini.Addr()}}); err != nil {
 		t.Fatalf("初始化 cache 失败: %v", err)
 	}
-	if err := auth.Init(cfg); err != nil {
+	if err := auth.Init(auth.Config{SessionSecret: "admin-unit-test-secret", RedisEnabled: true}); err != nil {
 		t.Fatalf("初始化 auth 失败: %v", err)
 	}
 	t.Cleanup(func() {

@@ -16,11 +16,11 @@ func TestSaveLocalesRequiresTranslations(t *testing.T) {
 	if err := config.Init("../../../../config.yaml"); err != nil {
 		t.Skipf("读取配置失败，跳过：%v", err)
 	}
-	cfg, err := config.GetViper()
+	cfg, err := config.Current()
 	if err != nil {
 		t.Skipf("取配置失败，跳过：%v", err)
 	}
-	if err := database.Init(cfg); err != nil {
+	if err := database.Init(cfg.Database); err != nil {
 		t.Skipf("本地 PostgreSQL 不可用，跳过：%v", err)
 	}
 	db, err := database.GetDB()

@@ -5,8 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/spf13/viper"
-
 	maildto "go_wp/internal/module/mail/dto"
 	mailmodel "go_wp/internal/module/mail/model"
 	mailservice "go_wp/internal/module/mail/service"
@@ -107,15 +105,13 @@ func TestQueueWorkerDeliversCampaignMail(t *testing.T) {
 // enableWorkerQueue 启动 asynq worker（run_worker=true），无 Redis 则跳过。
 func enableWorkerQueue(t *testing.T, f *fixture) {
 	t.Helper()
-	cfg := viper.New()
-	cfg.Set("queue.provider", "asynq")
-	cfg.Set("queue.concurrency", 1)
-	cfg.Set("queue.run_worker", true)
-	cfg.Set("queue.redis.host", "127.0.0.1")
-	cfg.Set("queue.redis.port", 6379)
 	// 独立 Redis DB，避免与同包其它用例（共享 db 0）的任务互相抢消费。
-	cfg.Set("queue.redis.db", 15)
-	if err := queue.Init(cfg); err != nil {
+	if err := queue.Init(queue.Config{
+		Provider:    "asynq",
+		Concurrency: 1,
+		RunWorker:   true,
+		Redis:       queue.RedisConfig{Host: "127.0.0.1", Port: 6379, DB: 15},
+	}); err != nil {
 		t.Skipf("本地 Redis 不可用，跳过队列 worker 用例: %v", err)
 	}
 	t.Cleanup(func() { _ = queue.Shutdown() })

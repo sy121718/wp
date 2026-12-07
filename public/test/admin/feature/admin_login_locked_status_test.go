@@ -12,8 +12,6 @@ import (
 	"go_wp/pkg/captcha"
 	"go_wp/pkg/i18n"
 	"go_wp/public/test/support"
-
-	"github.com/spf13/viper"
 )
 
 // 本文件只守一条事实：账号被锁定时，登录接口回 423，不是 400。
@@ -32,9 +30,7 @@ import (
 func TestAdminLoginLockedAccountReturns423(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 
-	cfg := viper.New()
-	cfg.Set("auth.session_secret", "test-secret-admin-login-locked-status")
-	if err := auth.Init(cfg); err != nil {
+	if err := auth.Init(auth.Config{SessionSecret: "test-secret-admin-login-locked-status"}); err != nil {
 		t.Fatalf("初始化会话存储失败: %v", err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })

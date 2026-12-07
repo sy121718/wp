@@ -50,10 +50,6 @@ func CORS(cfg ...CORSConfig) web.Middleware {
 	if len(config.AllowedOrigins) == 0 {
 		if snap, err := appconfig.Current(); err == nil && len(snap.Server.CORSAllowedOrigins) > 0 {
 			config.AllowedOrigins = normalizeOrigins(snap.Server.CORSAllowedOrigins)
-		} else if v, err := appconfig.GetViper(); err == nil {
-			if origins := v.GetStringSlice(corsAllowedOriginsKey); len(origins) > 0 {
-				config.AllowedOrigins = normalizeOrigins(origins)
-			}
 		}
 	}
 

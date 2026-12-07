@@ -4,22 +4,20 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/spf13/viper"
-
 	"go_wp/pkg/logger"
 )
 
-const keyRunMigrations = "database.run_migrations"
-
-var forceMigrations atomic.Bool
+var (
+	forceMigrations   atomic.Bool
+	disableMigrations atomic.Bool
+	suppressWorkers   atomic.Bool
+)
 
 func ForceMigrations() { forceMigrations.Store(true) }
 
+func DisableMigrations() { disableMigrations.Store(true) }
+
 func forceMigrationsSet(v bool) { forceMigrations.Store(v) }
-
-const keyRunWorker = "queue.run_worker"
-
-var suppressWorkers atomic.Bool
 
 func SuppressWorkers() { suppressWorkers.Store(true) }
 
@@ -31,21 +29,23 @@ func logMigrationsSkipped() {
 	})
 }
 
-func runMigrationsEnabled(cfg *viper.Viper) bool {
+func runMigrationsEnabled(cfg *Config) bool {
 	if forceMigrations.Load() {
 		return true
 	}
-
-	if cfg == nil || !cfg.IsSet(keyRunMigrations) {
+	if disableMigrations.Load() {
+		return false
+	}
+	if cfg == nil || cfg.Database.RunMigrations == nil {
 		return true
 	}
-	return cfg.GetBool(keyRunMigrations)
+	return *cfg.Database.RunMigrations
 }
 
 func RunMigrationsEnabled() bool {
-	cfg, err := GetViper()
+	cfg, err := Current()
 	if err != nil {
-		return true
+		return !disableMigrations.Load()
 	}
 	if runMigrationsEnabled(cfg) {
 		return true

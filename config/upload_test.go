@@ -3,16 +3,18 @@ package config
 import (
 	"testing"
 
-	"github.com/spf13/viper"
 	"go_wp/pkg/storage/upload"
 )
 
 func TestUploadUsesTrustedSiteBaseURL(t *testing.T) {
 	t.Setenv("WP_SITE_BASE_URL", "https://site.example.test/shop")
-	cfg := viper.New()
-	cfg.Set("upload.default_provider", "local")
-	cfg.Set("upload.local_dir", t.TempDir())
-	cfg.Set("server.mode", "release")
+	cfg := &Config{
+		Upload: upload.Config{
+			DefaultProvider: "local",
+			LocalDir:        t.TempDir(),
+			ServerMode:      "release",
+		},
+	}
 	if err := initUpload(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +23,7 @@ func TestUploadUsesTrustedSiteBaseURL(t *testing.T) {
 		t.Fatal(got)
 	}
 	_ = upload.Close()
-	cfg.Set("upload.base_url", "https://cdn.example.test/storage")
+	cfg.Upload.BaseURL = "https://cdn.example.test/storage"
 	if err := initUpload(cfg); err != nil {
 		t.Fatal(err)
 	}

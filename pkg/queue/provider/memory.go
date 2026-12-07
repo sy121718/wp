@@ -7,8 +7,6 @@ import (
 	"slices"
 	"sync"
 	"time"
-
-	"github.com/spf13/viper"
 )
 
 // EnqueuedRecord 记录一次内存入队事实（对标 laravel/go queuetest）。
@@ -35,7 +33,7 @@ func NewMemoryProvider() *MemoryProvider {
 	}
 }
 
-func (m *MemoryProvider) Init(_ *viper.Viper) error {
+func (m *MemoryProvider) Init(_ Config) error {
 	m.mu.Lock()
 	m.inited = true
 	m.mu.Unlock()

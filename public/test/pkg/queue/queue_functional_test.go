@@ -11,7 +11,6 @@ import (
 	"go_wp/pkg/queue"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/spf13/viper"
 )
 
 func TestQueueInitAndConsumeWithMiniRedis(t *testing.T) {
@@ -32,15 +31,11 @@ func TestQueueInitAndConsumeWithMiniRedis(t *testing.T) {
 		t.Fatalf("解析 miniredis 地址失败: %v", err)
 	}
 
-	cfg := viper.New()
-	cfg.Set("queue.provider", "asynq")
-	cfg.Set("queue.concurrency", 1)
-	cfg.Set("queue.redis.host", host)
-	cfg.Set("queue.redis.port", port)
-	cfg.Set("queue.redis.password", "")
-	cfg.Set("queue.redis.db", 0)
-
-	if err := queue.Init(cfg); err != nil {
+	if err := queue.Init(queue.Config{
+		Provider:    "asynq",
+		Concurrency: 1,
+		Redis:       queue.RedisConfig{Host: host, Port: port, Password: "", DB: 0},
+	}); err != nil {
 		t.Fatalf("初始化队列失败: %v", err)
 	}
 
@@ -105,16 +100,12 @@ func TestQueueInitStartsWorkerAndKeepsRegistrationsWhenConfigured(t *testing.T) 
 		return nil
 	})
 
-	cfg := viper.New()
-	cfg.Set("queue.provider", "asynq")
-	cfg.Set("queue.run_worker", true)
-	cfg.Set("queue.concurrency", 1)
-	cfg.Set("queue.redis.host", host)
-	cfg.Set("queue.redis.port", port)
-	cfg.Set("queue.redis.password", "")
-	cfg.Set("queue.redis.db", 0)
-
-	if err := queue.Init(cfg); err != nil {
+	if err := queue.Init(queue.Config{
+		Provider:    "asynq",
+		RunWorker:   true,
+		Concurrency: 1,
+		Redis:       queue.RedisConfig{Host: host, Port: port, Password: "", DB: 0},
+	}); err != nil {
 		t.Fatalf("初始化队列失败: %v", err)
 	}
 
@@ -162,16 +153,12 @@ func TestQueueRegisterOverridesSameTaskType(t *testing.T) {
 		return nil
 	})
 
-	cfg := viper.New()
-	cfg.Set("queue.provider", "asynq")
-	cfg.Set("queue.run_worker", true)
-	cfg.Set("queue.concurrency", 1)
-	cfg.Set("queue.redis.host", host)
-	cfg.Set("queue.redis.port", port)
-	cfg.Set("queue.redis.password", "")
-	cfg.Set("queue.redis.db", 0)
-
-	if err := queue.Init(cfg); err != nil {
+	if err := queue.Init(queue.Config{
+		Provider:    "asynq",
+		RunWorker:   true,
+		Concurrency: 1,
+		Redis:       queue.RedisConfig{Host: host, Port: port, Password: "", DB: 0},
+	}); err != nil {
 		t.Fatalf("初始化队列失败: %v", err)
 	}
 
@@ -223,16 +210,12 @@ func TestQueueTaskFacadeEnqueue(t *testing.T) {
 		return nil
 	})
 
-	cfg := viper.New()
-	cfg.Set("queue.provider", "asynq")
-	cfg.Set("queue.run_worker", true)
-	cfg.Set("queue.concurrency", 1)
-	cfg.Set("queue.redis.host", host)
-	cfg.Set("queue.redis.port", port)
-	cfg.Set("queue.redis.password", "")
-	cfg.Set("queue.redis.db", 0)
-
-	if err := queue.Init(cfg); err != nil {
+	if err := queue.Init(queue.Config{
+		Provider:    "asynq",
+		RunWorker:   true,
+		Concurrency: 1,
+		Redis:       queue.RedisConfig{Host: host, Port: port, Password: "", DB: 0},
+	}); err != nil {
 		t.Fatalf("初始化队列失败: %v", err)
 	}
 

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"go_wp/pkg/database"
 )
 
 const envTestYAML = `database:
@@ -14,14 +16,6 @@ const envTestYAML = `database:
   password: file_pw
   dbname: file_db
 `
-
-type databaseOverride struct {
-	Host     string `mapstructure:"host"`
-	Port     int    `mapstructure:"port"`
-	User     string `mapstructure:"user"`
-	Password string `mapstructure:"password"`
-	DBName   string `mapstructure:"dbname"`
-}
 
 func isolateEnvOverrides(t *testing.T, keep ...string) {
 	t.Helper()
@@ -39,7 +33,7 @@ func isolateEnvOverrides(t *testing.T, keep ...string) {
 	}
 }
 
-func loadOverrideForTest(t *testing.T) databaseOverride {
+func loadOverrideForTest(t *testing.T) database.Config {
 	t.Helper()
 
 	dir := t.TempDir()
@@ -54,16 +48,11 @@ func loadOverrideForTest(t *testing.T) databaseOverride {
 		t.Fatalf("初始化配置失败: %v", err)
 	}
 
-	v, err := GetViper()
+	snap, err := Current()
 	if err != nil {
-		t.Fatalf("取 Viper 失败: %v", err)
+		t.Fatalf("取配置快照失败: %v", err)
 	}
-
-	var got databaseOverride
-	if err := v.UnmarshalKey("database", &got); err != nil {
-		t.Fatalf("解析 database 段失败: %v", err)
-	}
-	return got
+	return snap.Database
 }
 
 func TestEnvOverrideAppliesOnUnmarshalPath(t *testing.T) {
@@ -112,42 +101,31 @@ func TestEnvOverrideAppliesToRedisSection(t *testing.T) {
 
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
-	const yaml = `redis:
+	const yamlText = `redis:
   host: 127.0.0.1
   port: 6379
   enabled: true
   db: 0
 `
-	if err := os.WriteFile(path, []byte(yaml), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(yamlText), 0o600); err != nil {
 		t.Fatalf("写入临时配置失败: %v", err)
 	}
 	if err := Init(path); err != nil {
 		t.Fatalf("初始化配置失败: %v", err)
 	}
 
-	v, err := GetViper()
+	snap, err := Current()
 	if err != nil {
-		t.Fatalf("取 Viper 失败: %v", err)
+		t.Fatalf("取配置快照失败: %v", err)
 	}
 
-	var got struct {
-		Host    string `mapstructure:"host"`
-		Port    int    `mapstructure:"port"`
-		Enabled bool   `mapstructure:"enabled"`
-		DB      int    `mapstructure:"db"`
+	if snap.Redis.Host != "redis.internal" {
+		t.Errorf("redis.host 未被覆盖：实际 %q", snap.Redis.Host)
 	}
-	if err := v.UnmarshalKey("redis", &got); err != nil {
-		t.Fatalf("解析 redis 段失败: %v", err)
+	if snap.Redis.DB != 3 {
+		t.Errorf("redis.db 未被覆盖：期望 3，实际 %d", snap.Redis.DB)
 	}
-
-	if got.Host != "redis.internal" {
-		t.Errorf("redis.host 未被覆盖：实际 %q", got.Host)
-	}
-	if got.DB != 3 {
-		t.Errorf("redis.db 未被覆盖：期望 3，实际 %d", got.DB)
-	}
-
-	if got.Port != 6379 || !got.Enabled {
-		t.Errorf("未覆盖字段被破坏：port=%d enabled=%v", got.Port, got.Enabled)
+	if snap.Redis.Port != 6379 || !snap.Redis.Enabled {
+		t.Errorf("未覆盖字段被破坏：port=%d enabled=%v", snap.Redis.Port, snap.Redis.Enabled)
 	}
 }

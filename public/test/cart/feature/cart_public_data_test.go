@@ -23,7 +23,6 @@ import (
 	json "go_wp/pkg/jsonx"
 
 	"github.com/google/uuid"
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 )
 
@@ -32,9 +31,7 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	if f == nil {
 		return
 	}
-	cfg := viper.New()
-	cfg.Set("auth.session_secret", "cart-public-data-test-cookie-secret")
-	if err := auth.Init(cfg); err != nil {
+	if err := auth.Init(auth.Config{SessionSecret: "cart-public-data-test-cookie-secret"}); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })

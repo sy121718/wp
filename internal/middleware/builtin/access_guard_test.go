@@ -106,7 +106,7 @@ func guardUnlock(r *web.Router, path, password string) (*httptest.ResponseRecord
 
 func TestAccessGuardBlocksEntryAndExplicitIndexPath(t *testing.T) {
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
 	newGuardTestSite(t, map[string]guardTestEntry{
@@ -140,7 +140,7 @@ func TestAccessGuardBlocksEntryAndExplicitIndexPath(t *testing.T) {
 
 func TestAccessGuardHidesGuardMeta(t *testing.T) {
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
 	newGuardTestSite(t, map[string]guardTestEntry{
@@ -160,7 +160,7 @@ func TestAccessGuardHidesGuardMeta(t *testing.T) {
 
 func TestAccessGuardUnlockFlow(t *testing.T) {
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
 	newGuardTestSite(t, map[string]guardTestEntry{
@@ -216,7 +216,7 @@ func TestAccessGuardUnlockFlow(t *testing.T) {
 func TestAccessGuardFingerprintChangeInvalidatesCookie(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", root)
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
 	newGuardTestSite(t, map[string]guardTestEntry{
@@ -252,7 +252,7 @@ func TestAccessGuardFingerprintChangeInvalidatesCookie(t *testing.T) {
 
 func TestAccessGuardMembers(t *testing.T) {
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
 	newGuardTestSite(t, map[string]guardTestEntry{
@@ -285,7 +285,7 @@ func TestAccessGuardMembers(t *testing.T) {
 func TestAccessGuardMetaCorruptedFailsClosed(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", root)
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
 	newGuardTestSite(t, map[string]guardTestEntry{
@@ -312,7 +312,7 @@ func TestAccessGuardMetaCorruptedFailsClosed(t *testing.T) {
 
 func TestAccessCookieTamperRejected(t *testing.T) {
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
 	newGuardTestSite(t, map[string]guardTestEntry{
@@ -347,7 +347,7 @@ func TestAccessCookieTamperRejected(t *testing.T) {
 
 func TestAccessCookieExpiredRejected(t *testing.T) {
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
 	codec, ok := accessCookieCodec()
@@ -370,7 +370,7 @@ func TestAccessCookieExpiredRejected(t *testing.T) {
 
 func TestAccessUnlockRejectsNonGuardedPath(t *testing.T) {
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
 	newGuardTestSite(t, map[string]guardTestEntry{
@@ -390,7 +390,7 @@ func TestAccessUnlockRejectsNonGuardedPath(t *testing.T) {
 
 func TestAccessUnlockRejectsOpenRedirect(t *testing.T) {
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
 	newGuardTestSite(t, map[string]guardTestEntry{
@@ -407,7 +407,7 @@ func TestAccessUnlockRejectsOpenRedirect(t *testing.T) {
 
 func TestAccessGuardCoversContentVariants(t *testing.T) {
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
 	newGuardTestSite(t, map[string]guardTestEntry{

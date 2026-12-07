@@ -7,6 +7,7 @@ import (
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -19,8 +20,6 @@ import (
 	"go_wp/public/lang"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
-
-	"github.com/spf13/viper"
 	"go_wp/internal/templates"
 	"go_wp/pkg/web"
 	"gorm.io/driver/postgres"
@@ -52,20 +51,18 @@ func newMailI18nEnv(t *testing.T) (*web.Router, *mailservice.Service, *gorm.DB) 
 		}
 	})
 
-	cfg := viper.New()
-	cfg.Set("server.mode", "test")
-	cfg.Set("database.driver", "postgres")
-	cfg.Set("database.dbname", dbName)
-	cfg.Set("database.host", ep.Host)
-	cfg.Set("database.port", ep.Port)
-	cfg.Set("database.user", ep.User)
-	cfg.Set("database.password", ep.Password)
-	cfg.Set("database.max_idle_conns", 1)
-	cfg.Set("database.max_open_conns", 2)
-	cfg.Set("i18n.default_lang", "zh-CN")
-	cfg.Set("i18n.auto_refresh", false)
-
-	if err := database.Init(cfg); err != nil {
+	portNum, _ := strconv.Atoi(ep.Port)
+	if err := database.Init(database.Config{
+		Driver:       "postgres",
+		DBName:       dbName,
+		Host:         ep.Host,
+		Port:         portNum,
+		User:         ep.User,
+		Password:     ep.Password,
+		MaxIdleConns: 1,
+		MaxOpenConns: 2,
+		ServerMode:   "test",
+	}); err != nil {
 		t.Fatalf("初始化数据库组件失败：%v", err)
 	}
 	t.Cleanup(func() {
@@ -83,7 +80,7 @@ func newMailI18nEnv(t *testing.T) (*web.Router, *mailservice.Service, *gorm.DB) 
 
 	// 测试夹具也是组合根：出厂词条在 public/lang，Init 前先注入（样板见 public/test/support/pgtest.go）。
 	i18n.SetSeed(lang.MustLoad())
-	if err := i18n.Init(cfg); err != nil {
+	if err := i18n.Init(i18n.Config{AutoRefresh: false}); err != nil {
 		t.Fatalf("初始化 i18n 缓存失败：%v", err)
 	}
 

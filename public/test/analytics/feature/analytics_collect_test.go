@@ -22,8 +22,6 @@ import (
 	"go_wp/pkg/auth"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
-
-	"github.com/spf13/viper"
 )
 
 const (
@@ -59,13 +57,11 @@ func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 	engine := web.New(nil)
 
 	// 打点盐由会话密钥派生：装配期只取会话密钥这一事实，盐的解析在模块内。
-	cfg := viper.New()
-	cfg.Set("auth.session_secret", testPepper)
-	if err := auth.Init(cfg); err != nil {
+	if err := auth.Init(auth.Config{SessionSecret: testPepper}); err != nil {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
 	// 盐与任务归启动层：这里按启动层的顺序显式构造服务，再交成品给路由。
-	salt, _ := analyticsservice.ResolveAnonSalt(cfg.GetString("analytics.pepper"), auth.SessionSecret())
+	salt, _ := analyticsservice.ResolveAnonSalt("", auth.SessionSecret())
 	svc := analyticsservice.NewService(db, projects, salt)
 	engine.GET("/api/analytics/summary", analyticshttp.NewHandle(svc, nil).Summary)
 	engine.POST("/analytics/collect", analyticshttp.NewHandle(svc, nil).Collect)

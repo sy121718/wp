@@ -11,8 +11,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
@@ -63,9 +61,7 @@ func i18nPageRenderEnv(t *testing.T) (*web.Router, *gorm.DB, string) {
 	})
 
 	logDir := filepath.Join(t.TempDir(), "logs")
-	base := viper.New()
-	base.Set("log.base_dir", logDir)
-	if err := logger.Init(base); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: logDir}); err != nil {
 		t.Fatalf("初始化日志失败：%v", err)
 	}
 	t.Cleanup(func() { _ = logger.Close() })

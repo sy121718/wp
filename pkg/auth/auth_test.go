@@ -10,7 +10,6 @@ import (
 	"go_wp/pkg/enums"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/spf13/viper"
 )
 
 func TestWeakSessionSecret(t *testing.T) {
@@ -66,9 +65,7 @@ func TestNewSessionID(t *testing.T) {
 
 func TestVerifyCookieSessionFastPathAndFallback(t *testing.T) {
 	srv := miniredis.RunT(t)
-	cfg := viper.New()
-	cfg.Set("redis.addrs", []string{srv.Addr()})
-	if err := cache.Init(cfg); err != nil {
+	if err := cache.Init(cache.Config{Addrs: []string{srv.Addr()}}); err != nil {
 		t.Fatalf("cache.Init: %v", err)
 	}
 	t.Cleanup(func() { _ = cache.Close() })

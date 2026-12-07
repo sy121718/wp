@@ -11,8 +11,6 @@ import (
 
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/database"
-
-	"github.com/spf13/viper"
 )
 
 // activateRole / deactivateRole：角色启用标记是事务内原子写（ActivateRoleTx /
@@ -40,21 +38,20 @@ func inTx(fn func(tx *gorm.DB) error) error {
 }
 
 func TestCasbinConcurrentEnforceAndPolicyMutation(t *testing.T) {
-	cfg := viper.New()
-	cfg.Set("server.mode", "test")
-	cfg.Set("database.driver", "postgres")
-	cfg.Set("database.dbname", "wp_test")
-	cfg.Set("database.host", "127.0.0.1")
-	cfg.Set("database.port", 5432)
-	cfg.Set("database.user", "root")
-	cfg.Set("database.password", "root")
-	cfg.Set("database.max_idle_conns", 2)
-	cfg.Set("database.max_open_conns", 4)
-
-	if err := database.Init(cfg); err != nil {
+	if err := database.Init(database.Config{
+		Driver:       "postgres",
+		DBName:       "wp_test",
+		Host:         "127.0.0.1",
+		Port:         5432,
+		User:         "root",
+		Password:     "root",
+		MaxIdleConns: 2,
+		MaxOpenConns: 4,
+		ServerMode:   "test",
+	}); err != nil {
 		t.Fatalf("初始化数据库失败: %v", err)
 	}
-	if err := pkgcasbin.Init(cfg); err != nil {
+	if err := pkgcasbin.Init(); err != nil {
 		t.Fatalf("初始化 Casbin 失败: %v", err)
 	}
 	t.Cleanup(func() {

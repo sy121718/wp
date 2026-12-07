@@ -1,12 +1,11 @@
 package support
 
 import (
-	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/spf13/viper"
+	"go.yaml.in/yaml/v3"
 )
 
 func NewComponentTestConfig(t *testing.T) string {
@@ -28,9 +27,8 @@ func NewComponentTestConfig(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := viper.New()
-	cfg.SetConfigType("yaml")
-	if err := cfg.ReadConfig(bytes.NewReader(example)); err != nil {
+	doc := map[string]any{}
+	if err := yaml.Unmarshal(example, &doc); err != nil {
 		t.Fatal(err)
 	}
 
@@ -43,16 +41,32 @@ func NewComponentTestConfig(t *testing.T) string {
 	} {
 		t.Setenv(key, value)
 	}
-	cfg.Set("database.dbname", dbname)
-	cfg.Set("redis.addrs", []string{env.RedisAddr})
-	cfg.Set("redis.db", 15)
-	cfg.Set("queue.enabled", false)
-	cfg.Set("upload.enabled", false)
-	cfg.Set("i18n.auto_refresh", false)
-	cfg.Set("log.base_dir", t.TempDir())
-	cfg.Set("log.filename", filepath.Join(t.TempDir(), "test.log"))
+
+	ensureSection := func(name string) map[string]any {
+		sec, ok := doc[name].(map[string]any)
+		if !ok {
+			sec = map[string]any{}
+			doc[name] = sec
+		}
+		return sec
+	}
+	ensureSection("database")["dbname"] = dbname
+	redisSec := ensureSection("redis")
+	redisSec["addrs"] = []string{env.RedisAddr}
+	redisSec["db"] = 15
+	ensureSection("queue")["enabled"] = false
+	ensureSection("upload")["enabled"] = false
+	ensureSection("i18n")["auto_refresh"] = false
+	logSec := ensureSection("log")
+	logSec["base_dir"] = t.TempDir()
+	logSec["filename"] = filepath.Join(t.TempDir(), "test.log")
+
+	out, err := yaml.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
 	configPath := filepath.Join(t.TempDir(), "config.yaml")
-	if err := cfg.WriteConfigAs(configPath); err != nil {
+	if err := os.WriteFile(configPath, out, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return configPath

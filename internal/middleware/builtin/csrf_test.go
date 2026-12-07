@@ -6,15 +6,11 @@ import (
 	"testing"
 
 	"go_wp/pkg/auth"
-
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 )
 
 func TestCSRFMiddlewareRejectsMissingAndMismatchedToken(t *testing.T) {
-	cfg := viper.New()
-	cfg.Set("auth.session_secret", "csrf-test-secret")
-	if err := auth.Init(cfg); err != nil {
+	if err := auth.Init(auth.Config{SessionSecret: "csrf-test-secret"}); err != nil {
 		t.Fatalf("初始化会话存储失败：%v", err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })

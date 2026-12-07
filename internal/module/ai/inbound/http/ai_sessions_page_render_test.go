@@ -16,7 +16,6 @@ import (
 	"time"
 
 	gsessions "github.com/gorilla/sessions"
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
@@ -151,14 +150,12 @@ func newAISessionsPageTestRouterWithButtons(t *testing.T, svc sessionServicePort
 
 	logDir := filepath.Join(t.TempDir(), "logs")
 	aiSessionsPageTestLogDirs.Store(t.Name(), logDir)
-	logConf := viper.New()
-	logConf.Set("log.base_dir", logDir)
-	if err := logger.Init(logConf); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: logDir}); err != nil {
 		t.Fatal(err)
 	}
 
 	t.Cleanup(func() { _ = logger.Close() })
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatal(err)
 	}
 

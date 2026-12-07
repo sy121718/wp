@@ -7,23 +7,12 @@ import (
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
 
-	"github.com/spf13/viper"
 	"go_wp/public/test/support"
 )
 
 func ensureI18nDB(t *testing.T) {
 	t.Helper()
-	cfg := viper.New()
-	cfg.Set("server.mode", "test")
-	cfg.Set("database.driver", "postgres")
-	cfg.Set("database.dbname", "wp_test")
-	cfg.Set("database.host", "127.0.0.1")
-	cfg.Set("database.port", 5432)
-	cfg.Set("database.user", "root")
-	cfg.Set("database.password", "root")
-	cfg.Set("database.max_idle_conns", 1)
-	cfg.Set("database.max_open_conns", 1)
-	if err := database.Init(cfg); err != nil {
+	if err := database.Init(newI18nTestDBConfig("wp_test")); err != nil {
 		if _, gerr := database.GetDB(); gerr != nil {
 			support.FailIfRequiredPG(t, err)
 			t.Skipf("本地 PostgreSQL 不可用，跳过：%v", err)
@@ -46,7 +35,7 @@ func resetGlobalSiteLangURLMode(t *testing.T) {
 func TestSiteLangURLModeDefaults(t *testing.T) {
 	resetGlobalSiteLangURLMode(t)
 	ensureI18nDB(t)
-	if err := i18n.Init(viper.New()); err != nil {
+	if err := i18n.Init(i18n.Config{}); err != nil {
 		t.Skipf("i18n 初始化依赖数据库，跳过：%v", err)
 	}
 	if got := i18n.DefaultSiteLangURLMode(); got != i18n.SiteLangURLModeDefaultPlain {

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/spf13/viper"
+	"go.yaml.in/yaml/v3"
 
 	"go_wp/public/lang"
 	"go_wp/public/schema"
@@ -142,38 +142,61 @@ func loadDoctorConfig(root, path string) doctorConfig {
 	if !filepath.IsAbs(path) {
 		path = filepath.Join(root, path)
 	}
-	v := viper.New()
-	v.SetConfigFile(path)
-	if err := v.ReadInConfig(); err != nil {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		cfg.loadErr = err
+		return cfg
+	}
+	var raw struct {
+		Server struct {
+			Port int `yaml:"port"`
+		} `yaml:"server"`
+		Database struct {
+			Host            string `yaml:"host"`
+			Port            int    `yaml:"port"`
+			DBName          string `yaml:"dbname"`
+			User            string `yaml:"user"`
+			MaxOpenConns    int    `yaml:"max_open_conns"`
+			MaxIdleConns    int    `yaml:"max_idle_conns"`
+			ConnMaxLifetime string `yaml:"conn_max_lifetime"`
+			ConnMaxIdleTime string `yaml:"conn_max_idle_time"`
+		} `yaml:"database"`
+		Redis struct {
+			Enabled bool   `yaml:"enabled"`
+			Host    string `yaml:"host"`
+			Port    int    `yaml:"port"`
+		} `yaml:"redis"`
+	}
+	if err := yaml.Unmarshal(data, &raw); err != nil {
 		cfg.loadErr = err
 		return cfg
 	}
 
 	cfg.loaded = true
-	if port := v.GetInt("server.port"); port > 0 {
-		cfg.serverPort = port
+	if raw.Server.Port > 0 {
+		cfg.serverPort = raw.Server.Port
 	}
-	if host := v.GetString("database.host"); host != "" {
-		cfg.dbHost = host
+	if raw.Database.Host != "" {
+		cfg.dbHost = raw.Database.Host
 	}
-	if port := v.GetInt("database.port"); port > 0 {
-		cfg.dbPort = port
+	if raw.Database.Port > 0 {
+		cfg.dbPort = raw.Database.Port
 	}
-	if name := v.GetString("database.dbname"); name != "" {
-		cfg.dbName = name
+	if raw.Database.DBName != "" {
+		cfg.dbName = raw.Database.DBName
 	}
-	cfg.dbUser = v.GetString("database.user")
-	cfg.dbMaxOpenConns = v.GetInt("database.max_open_conns")
-	cfg.dbMaxIdleConns = v.GetInt("database.max_idle_conns")
-	cfg.dbConnMaxLifetime = strings.TrimSpace(v.GetString("database.conn_max_lifetime"))
-	cfg.dbConnMaxIdleTime = strings.TrimSpace(v.GetString("database.conn_max_idle_time"))
-	cfg.redisEnabled = v.GetBool("redis.enabled")
-	if host := v.GetString("redis.host"); host != "" {
-		port := v.GetInt("redis.port")
+	cfg.dbUser = raw.Database.User
+	cfg.dbMaxOpenConns = raw.Database.MaxOpenConns
+	cfg.dbMaxIdleConns = raw.Database.MaxIdleConns
+	cfg.dbConnMaxLifetime = strings.TrimSpace(raw.Database.ConnMaxLifetime)
+	cfg.dbConnMaxIdleTime = strings.TrimSpace(raw.Database.ConnMaxIdleTime)
+	cfg.redisEnabled = raw.Redis.Enabled
+	if raw.Redis.Host != "" {
+		port := raw.Redis.Port
 		if port <= 0 {
 			port = 6379
 		}
-		cfg.redisAddr = net.JoinHostPort(host, fmt.Sprintf("%d", port))
+		cfg.redisAddr = net.JoinHostPort(raw.Redis.Host, fmt.Sprintf("%d", port))
 	}
 	return cfg
 }

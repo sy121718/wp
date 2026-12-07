@@ -13,8 +13,6 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 	text "go_wp/pkg/view/jet"
-
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 )
 
@@ -38,9 +36,7 @@ func blocksRow(id, name, kind, reuseMode string) map[string]any {
 
 func renderBlocksPage(t *testing.T, data map[string]any) string {
 	t.Helper()
-	v := viper.New()
-	v.Set("log.base_dir", t.TempDir())
-	if err := logger.Init(v); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: t.TempDir()}); err != nil {
 		t.Fatalf("logger init: %v", err)
 	}
 	engine := web.New(nil)

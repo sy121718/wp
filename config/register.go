@@ -16,15 +16,13 @@ import (
 	pkgvalidate "go_wp/pkg/validate"
 	"go_wp/public/lang"
 	"go_wp/public/schema"
-
-	"github.com/spf13/viper"
 )
 
 type runtimeComponent struct {
 	Name     string
 	Critical bool
-	Enabled  func(cfg *viper.Viper) bool
-	Init     func(cfg *viper.Viper) error
+	Enabled  func(cfg *Config) bool
+	Init     func(cfg *Config) error
 	Ready    func() error
 	Close    func() error
 }
@@ -33,36 +31,39 @@ var runtimeComponents = []runtimeComponent{
 	{
 		Name:     "logger",
 		Critical: true,
-		Init:     pkglogger.Init,
-		Ready:    pkglogger.Ready,
-		Close:    pkglogger.Close,
+		Init: func(cfg *Config) error {
+			return pkglogger.Init(cfg.Log)
+		},
+		Ready: pkglogger.Ready,
+		Close: pkglogger.Close,
 	},
 	{
 		Name:     "validate",
 		Critical: true,
-		Init: func(_ *viper.Viper) error {
+		Init: func(_ *Config) error {
 			return pkgvalidate.RegisterCustomRules()
 		},
 	},
 	{
 		Name:     "database",
 		Critical: true,
-		Init:     database.Init,
-		Ready:    database.Ready,
-		Close:    database.Close,
+		Init: func(cfg *Config) error {
+			return database.Init(cfg.Database)
+		},
+		Ready: database.Ready,
+		Close: database.Close,
 	},
 	{
-
 		Name:     "migrations",
 		Critical: true,
-		Enabled: func(cfg *viper.Viper) bool {
+		Enabled: func(cfg *Config) bool {
 			if runMigrationsEnabled(cfg) {
 				return true
 			}
 			logMigrationsSkipped()
 			return false
 		},
-		Init: func(_ *viper.Viper) error {
+		Init: func(_ *Config) error {
 			db, err := database.GetDB()
 			if err != nil {
 				return err
@@ -72,44 +73,46 @@ var runtimeComponents = []runtimeComponent{
 	},
 	{
 		Name: "casbin",
-		Enabled: func(cfg *viper.Viper) bool {
-			return cfg.GetBool("casbin.enabled")
+		Enabled: func(cfg *Config) bool {
+			return cfg.Casbin.Enabled
 		},
-		Init:  casbin.Init,
+		Init: func(_ *Config) error {
+			return casbin.Init()
+		},
 		Ready: casbin.Ready,
 		Close: casbin.Close,
 	},
 	{
 		Name:     "i18n",
 		Critical: true,
-		Init: func(cfg *viper.Viper) error {
+		Init: func(cfg *Config) error {
 			// 出厂词条资源在 public/lang（go:embed），解析与同步归 pkg/i18n；
 			// 依赖方向 public -> pkg，因此由组合根把种子注入进来（AGENTS.md 不变量 8）。
 			i18n.SetSeed(lang.MustLoad())
-			return i18n.Init(cfg)
+			return i18n.Init(cfg.I18n)
 		},
 		Ready: i18n.Ready,
 		Close: i18n.Close,
 	},
 	{
-
 		Name:     "cache",
 		Critical: true,
-		Enabled: func(cfg *viper.Viper) bool {
-			return cfg.GetBool("redis.enabled")
+		Enabled: func(cfg *Config) bool {
+			return cfg.Redis.Enabled
 		},
-		Init:  cache.Init,
+		Init: func(cfg *Config) error {
+			return cache.Init(cfg.Redis)
+		},
 		Ready: cache.Ready,
 		Close: cache.Close,
 	},
 	{
 		Name:     "auth",
 		Critical: true,
-		Init: func(cfg *viper.Viper) error {
-			if err := auth.Init(cfg); err != nil {
+		Init: func(cfg *Config) error {
+			if err := auth.Init(cfg.Auth); err != nil {
 				return err
 			}
-
 			return auth.RequireSessionStorage()
 		},
 		Ready: auth.Ready,
@@ -118,8 +121,8 @@ var runtimeComponents = []runtimeComponent{
 	{
 		Name:     "upload",
 		Critical: true,
-		Enabled: func(cfg *viper.Viper) bool {
-			return cfg.GetBool("upload.enabled")
+		Enabled: func(cfg *Config) bool {
+			return cfg.Upload.Enabled
 		},
 		Init:  initUpload,
 		Ready: upload.Ready,
@@ -127,22 +130,28 @@ var runtimeComponents = []runtimeComponent{
 	},
 	{
 		Name: "queue",
-		Enabled: func(cfg *viper.Viper) bool {
-			return cfg.GetBool("queue.enabled")
+		Enabled: func(cfg *Config) bool {
+			return cfg.Queue.Enabled
 		},
-		Init:  queue.Init,
+		Init: func(cfg *Config) error {
+			qCfg := cfg.Queue
+			if suppressWorkers.Load() {
+				qCfg.RunWorker = false
+			}
+			return queue.Init(qCfg)
+		},
 		Ready: queue.Ready,
 		Close: queue.Close,
 	},
 	{
 		Name:     "captcha",
 		Critical: false,
-		Init: func(cfg *viper.Viper) error {
+		Init: func(cfg *Config) error {
 			captcha.Init(&captcha.Config{
-				Length:     cfg.GetInt("captcha.length"),
-				ExpireTime: cfg.GetDuration("captcha.expire_time"),
-				Width:      cfg.GetInt("captcha.width"),
-				Height:     cfg.GetInt("captcha.height"),
+				Length:     cfg.Captcha.Length,
+				ExpireTime: cfg.Captcha.ExpireTime,
+				Width:      cfg.Captcha.Width,
+				Height:     cfg.Captcha.Height,
 			})
 			return nil
 		},
@@ -150,9 +159,10 @@ var runtimeComponents = []runtimeComponent{
 	},
 }
 
-func initUpload(cfg *viper.Viper) error {
-	if strings.TrimSpace(cfg.GetString("upload.base_url")) == "" && seo.SiteBaseURL() != "" {
-		cfg.Set("upload.base_url", seo.SiteBaseURL())
+func initUpload(cfg *Config) error {
+	uCfg := cfg.Upload
+	if strings.TrimSpace(uCfg.BaseURL) == "" && seo.SiteBaseURL() != "" {
+		uCfg.BaseURL = seo.SiteBaseURL()
 	}
-	return upload.Init(cfg)
+	return upload.Init(uCfg)
 }

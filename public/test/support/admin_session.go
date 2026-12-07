@@ -18,7 +18,6 @@ import (
 
 	adminmodel "go_wp/internal/module/admin/model"
 
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -96,17 +95,12 @@ func SetupRedisForTestAt(t *testing.T, addr string) error {
 func setupRedisForTestWithDB(t *testing.T, addr string, db int) error {
 	t.Helper()
 
-	cfg := viper.New()
-	cfg.Set("redis.addrs", []string{addr})
-	cfg.Set("auth.session_secret", "sky-feature-test-session-secret")
-	cfg.Set("redis.db", db)
-
-	if err := cache.Init(cfg); err != nil {
+	if err := cache.Init(cache.Config{Addrs: []string{addr}, DB: db}); err != nil {
 		wrapped := fmt.Errorf("%w: %v", ErrRedisUnavailable, err)
 		FailIfRequiredRedis(t, wrapped)
 		return wrapped
 	}
-	if err := auth.Init(cfg); err != nil {
+	if err := auth.Init(auth.Config{SessionSecret: "sky-feature-test-session-secret"}); err != nil {
 		_ = cache.Close()
 		wrapped := fmt.Errorf("%w: %v", ErrRedisUnavailable, err)
 		FailIfRequiredRedis(t, wrapped)

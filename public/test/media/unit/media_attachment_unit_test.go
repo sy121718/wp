@@ -17,16 +17,11 @@ import (
 	mediaenums "go_wp/internal/module/media/enums"
 	mediamodel "go_wp/internal/module/media/model"
 	"go_wp/pkg/storage/upload"
-
-	"github.com/spf13/viper"
 )
 
 func initUploadForTest(t *testing.T) {
 	t.Helper()
-	cfg := viper.New()
-	cfg.Set("upload.base_url", "https://media.example.test")
-	cfg.Set("upload.default_provider", "local")
-	if err := upload.Init(cfg); err != nil {
+	if err := upload.Init(upload.Config{BaseURL: "https://media.example.test", DefaultProvider: "local"}); err != nil {
 		t.Fatalf("初始化上传组件失败: %v", err)
 	}
 	t.Cleanup(func() { _ = upload.Close() })

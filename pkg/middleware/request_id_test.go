@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 
 	"go_wp/pkg/logger"
@@ -100,16 +99,11 @@ func TestRequestIDRejectsMaliciousUpstreamValue(t *testing.T) {
 
 func TestRequestIDReachesLogLine(t *testing.T) {
 	dir := t.TempDir()
-	v := viper.New()
-	v.Set("log.base_dir", dir)
-	v.Set("log.level", "info")
-	if err := logger.Init(v); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: dir, Level: "info"}); err != nil {
 		t.Fatalf("初始化 logger 失败: %v", err)
 	}
 	t.Cleanup(func() {
-		restore := viper.New()
-		restore.Set("log.base_dir", t.TempDir())
-		_ = logger.Init(restore)
+		_ = logger.Init(logger.Config{BaseDir: t.TempDir()})
 	})
 
 	r := web.New(nil)

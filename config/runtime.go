@@ -3,13 +3,9 @@ package config
 import (
 	"sync"
 
-	"github.com/spf13/viper"
-
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 )
-
-type viperConfig = *viper.Viper
 
 var (
 	runtimeMu sync.Mutex
@@ -18,12 +14,9 @@ var (
 
 // InitComponents 初始化进程组件；失败逆序回滚且不重复关闭。
 func InitComponents() error {
-	cfg, err := GetViper()
+	cfg, err := Current()
 	if err != nil {
 		return err
-	}
-	if suppressWorkers.Load() {
-		cfg.Set(keyRunWorker, false)
 	}
 	runtimeMu.Lock()
 	defer runtimeMu.Unlock()
@@ -57,7 +50,7 @@ func ValidateReady() error {
 }
 
 // buildRuntimeLocked 把应用注册表翻译成生命周期组件。
-func buildRuntimeLocked(cfg viperConfig) {
+func buildRuntimeLocked(cfg *Config) {
 	components := make([]lifecycle.Component, 0, len(runtimeComponents))
 	for _, c := range runtimeComponents {
 		comp := lifecycle.Component{Name: c.Name, Critical: c.Critical}

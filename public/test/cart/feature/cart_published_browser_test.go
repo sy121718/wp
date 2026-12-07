@@ -12,8 +12,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 
 	"go_wp/internal/builder/publish"
@@ -42,9 +40,7 @@ func TestPublishedCartBrowser(t *testing.T) {
 	if os.Getenv("GOWP_CART_BROWSER") != "1" {
 		t.Skip("设置 GOWP_CART_BROWSER=1 运行本机 Chromium 购物车验收")
 	}
-	cfg := viper.New()
-	cfg.Set("auth.session_secret", rand.Text()+rand.Text())
-	if err := auth.Init(cfg); err != nil {
+	if err := auth.Init(auth.Config{SessionSecret: rand.Text() + rand.Text()}); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })

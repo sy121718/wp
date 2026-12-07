@@ -3,8 +3,6 @@ package feature
 import (
 	"testing"
 
-	"github.com/spf13/viper"
-
 	"go_wp/pkg/queue"
 )
 
@@ -17,13 +15,11 @@ func enableFeatureQueue(t *testing.T) {
 		t.Cleanup(func() { _ = queue.Shutdown() })
 		return
 	}
-	cfg := viper.New()
-	cfg.Set("queue.provider", "asynq")
-	cfg.Set("queue.concurrency", 1)
-	cfg.Set("queue.redis.host", "127.0.0.1")
-	cfg.Set("queue.redis.port", 6379)
-	cfg.Set("queue.redis.db", 0)
-	if err := queue.Init(cfg); err != nil {
+	if err := queue.Init(queue.Config{
+		Provider:    "asynq",
+		Concurrency: 1,
+		Redis:       queue.RedisConfig{Host: "127.0.0.1", Port: 6379, DB: 0},
+	}); err != nil {
 		t.Skipf("本地 Redis 不可用，跳过需要队列的用例：%v", err)
 	}
 	t.Cleanup(func() { _ = queue.Shutdown() })

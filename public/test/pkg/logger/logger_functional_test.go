@@ -9,8 +9,6 @@ import (
 	"testing"
 
 	"go_wp/pkg/logger"
-
-	"github.com/spf13/viper"
 )
 
 func TestLoggerInitReturnsErrorWhenBaseDirIsFile(t *testing.T) {
@@ -20,9 +18,7 @@ func TestLoggerInitReturnsErrorWhenBaseDirIsFile(t *testing.T) {
 		t.Fatalf("创建测试文件失败: %v", err)
 	}
 
-	cfg := viper.New()
-	cfg.Set("log.base_dir", basePath)
-	if err := logger.Init(cfg); err == nil {
+	if err := logger.Init(logger.Config{BaseDir: basePath}); err == nil {
 		t.Fatalf("日志初始化应当失败，但返回 nil")
 	}
 }
@@ -32,11 +28,7 @@ func TestLoggerConcurrentWriteAndSync(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建临时目录失败: %v", err)
 	}
-	cfg := viper.New()
-	cfg.Set("log.base_dir", tmpDir)
-	cfg.Set("log.level", "debug")
-
-	if err := logger.Init(cfg); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: tmpDir, Level: "debug"}); err != nil {
 		t.Fatalf("日志初始化失败: %v", err)
 	}
 
@@ -66,12 +58,11 @@ func TestLoggerConcurrentWriteAndSync(t *testing.T) {
 func TestLoggerSceneLevelOverride(t *testing.T) {
 	tmpDir := t.TempDir()
 
-	cfg := viper.New()
-	cfg.Set("log.base_dir", tmpDir)
-	cfg.Set("log.level", "info")
-	cfg.Set("log.scene_levels.sql", "error")
-
-	if err := logger.Init(cfg); err != nil {
+	if err := logger.Init(logger.Config{
+		BaseDir:     tmpDir,
+		Level:       "info",
+		SceneLevels: map[string]string{"sql": "error"},
+	}); err != nil {
 		t.Fatalf("日志初始化失败: %v", err)
 	}
 
@@ -96,14 +87,15 @@ func TestLoggerSceneLevelOverride(t *testing.T) {
 func TestLoggerSamplingReducesRepeatedLogs(t *testing.T) {
 	tmpDir := t.TempDir()
 
-	cfg := viper.New()
-	cfg.Set("log.base_dir", tmpDir)
-	cfg.Set("log.level", "info")
-	cfg.Set("log.sample.enabled", true)
-	cfg.Set("log.sample.initial", 1)
-	cfg.Set("log.sample.thereafter", 100)
-
-	if err := logger.Init(cfg); err != nil {
+	if err := logger.Init(logger.Config{
+		BaseDir: tmpDir,
+		Level:   "info",
+		Sample: logger.SampleConfig{
+			Enabled:    true,
+			Initial:    1,
+			Thereafter: 100,
+		},
+	}); err != nil {
 		t.Fatalf("日志初始化失败: %v", err)
 	}
 

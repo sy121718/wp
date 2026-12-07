@@ -6,18 +6,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/spf13/viper"
 )
 
 func newTempLocalProvider(t *testing.T) (Provider, string) {
 	t.Helper()
 	dir := t.TempDir()
-	v := viper.New()
-	v.Set("upload.base_url", "https://media.example.test")
-	v.Set("upload.local_dir", dir)
 	p := NewLocalProvider()
-	if err := p.Init(v); err != nil {
+	if err := p.Init(Config{BaseURL: "https://media.example.test", LocalDir: dir}); err != nil {
 		t.Fatalf("Init: %v", err)
 	}
 	t.Cleanup(func() { _ = p.Close() })

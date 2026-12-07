@@ -10,7 +10,6 @@ import (
 	dbdriver "go_wp/pkg/database/driver"
 	"go_wp/pkg/logger"
 
-	"github.com/spf13/viper"
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
 )
@@ -30,31 +29,36 @@ const (
 )
 
 type Config struct {
-	Driver                 string `mapstructure:"driver"`
-	Host                   string `mapstructure:"host"`
-	Port                   int    `mapstructure:"port"`
-	User                   string `mapstructure:"user"`
-	Password               string `mapstructure:"password"`
-	DBName                 string `mapstructure:"dbname"`
-	MaxIdleConns           int    `mapstructure:"max_idle_conns"`
-	MaxOpenConns           int    `mapstructure:"max_open_conns"`
-	ConnMaxLifetime        string `mapstructure:"conn_max_lifetime"`
-	ConnMaxIdleTime        string `mapstructure:"conn_max_idle_time"`
-	StatementTimeout       string `mapstructure:"statement_timeout"`
-	LogLevel               string `mapstructure:"log_level"`
-	PrepareStmt            bool   `mapstructure:"prepare_stmt"`
-	SkipDefaultTransaction bool   `mapstructure:"skip_default_transaction"`
-	SlowThreshold          string `mapstructure:"slow_threshold"`
+	Driver                 string `yaml:"driver"`
+	Host                   string `yaml:"host"`
+	Port                   int    `yaml:"port"`
+	User                   string `yaml:"user"`
+	Password               string `yaml:"password"`
+	DBName                 string `yaml:"dbname"`
+	RunMigrations          *bool  `yaml:"run_migrations"`
+	MaxIdleConns           int    `yaml:"max_idle_conns"`
+	MaxOpenConns           int    `yaml:"max_open_conns"`
+	ConnMaxLifetime        string `yaml:"conn_max_lifetime"`
+	ConnMaxIdleTime        string `yaml:"conn_max_idle_time"`
+	StatementTimeout       string `yaml:"statement_timeout"`
+	LogLevel               string `yaml:"log_level"`
+	PrepareStmt            bool   `yaml:"prepare_stmt"`
+	SkipDefaultTransaction bool   `yaml:"skip_default_transaction"`
+	SlowThreshold          string `yaml:"slow_threshold"`
 
-	RequireRLSRole bool           `mapstructure:"require_rls_role"`
-	Resolver       ResolverConfig `mapstructure:"resolver"`
+	RequireRLSRole bool           `yaml:"require_rls_role"`
+	Resolver       ResolverConfig `yaml:"resolver"`
+
+	// 运行上下文字段（由装配层注入，不直接从 database 段反序列化）
+	ServerMode string `yaml:"-"`
+	CaptureSQL bool   `yaml:"-"`
 }
 
 type ResolverConfig struct {
-	Enabled  bool     `mapstructure:"enabled"`
-	Policy   string   `mapstructure:"policy"`
-	Sources  []string `mapstructure:"sources"`
-	Replicas []string `mapstructure:"replicas"`
+	Enabled  bool     `yaml:"enabled"`
+	Policy   string   `yaml:"policy"`
+	Sources  []string `yaml:"sources"`
+	Replicas []string `yaml:"replicas"`
 }
 
 type runtimeOptions struct {
@@ -79,26 +83,24 @@ func GetDB() (*gorm.DB, error) {
 	return db, nil
 }
 
-func Init(v *viper.Viper) error {
+func Init(cfg Config) error {
 	mu.Lock()
 	defer mu.Unlock()
 
 	if inited {
 		return nil
 	}
-	strict := v != nil && strings.EqualFold(strings.TrimSpace(v.GetString("server.mode")), "release")
-	if err := ValidateConfig(v, strict); err != nil {
+	strict := strings.EqualFold(strings.TrimSpace(cfg.ServerMode), "release")
+	if err := ValidateConfig(cfg, strict); err != nil {
 		return err
 	}
 
-	instance, err := initDB(v)
+	instance, err := initDB(cfg)
 	if err != nil {
 		return fmt.Errorf("数据库初始化失败: %w", err)
 	}
 
-	requireRLSRole := v != nil && v.GetBool("database.require_rls_role")
-	if err := CheckRLSIdentity(context.Background(), instance, requireRLSRole); err != nil {
-
+	if err := CheckRLSIdentity(context.Background(), instance, cfg.RequireRLSRole); err != nil {
 		if sqlDB, dbErr := instance.DB(); dbErr == nil {
 			_ = sqlDB.Close()
 		}
@@ -204,14 +206,31 @@ func buildDialector(cfg Config, statementTimeout time.Duration) (gorm.Dialector,
 	}
 }
 
-func initDB(v *viper.Viper) (*gorm.DB, error) {
-	cfg := getDefaultConfig()
-	if v != nil {
-		if err := v.UnmarshalKey("database", &cfg); err != nil {
-			logger.Scene("init").With("err", err).Warn("解析数据库配置失败，使用默认配置")
-			cfg = getDefaultConfig()
-		}
+func mergeDefaultConfig(in Config) Config {
+	def := getDefaultConfig()
+	if strings.TrimSpace(in.Driver) == "" {
+		in.Driver = def.Driver
 	}
+	if strings.TrimSpace(in.Host) == "" {
+		in.Host = def.Host
+	}
+	if in.Port == 0 {
+		in.Port = def.Port
+	}
+	if strings.TrimSpace(in.User) == "" {
+		in.User = def.User
+	}
+	if in.MaxIdleConns == 0 {
+		in.MaxIdleConns = def.MaxIdleConns
+	}
+	if in.MaxOpenConns == 0 {
+		in.MaxOpenConns = def.MaxOpenConns
+	}
+	return in
+}
+
+func initDB(in Config) (*gorm.DB, error) {
+	cfg := mergeDefaultConfig(in)
 
 	connMaxLifetime, err := parseDatabaseDuration("conn_max_lifetime", cfg.ConnMaxLifetime, defaultDatabaseConnMaxLifetime)
 	if err != nil {
@@ -241,21 +260,17 @@ func initDB(v *viper.Viper) (*gorm.DB, error) {
 		return nil, err
 	}
 
-	runtimeCfg, err := parseRuntimeOptions(v)
+	runtimeCfg, err := parseRuntimeOptions(cfg)
 	if err != nil {
 		return nil, err
 	}
 
 	sqlScene := ""
-	serverMode := ""
-	if v != nil {
-		if v.GetBool("log.capture.sql") {
-			sqlScene = "sql"
-		}
-		serverMode = v.GetString("server.mode")
+	if cfg.CaptureSQL {
+		sqlScene = "sql"
 	}
 
-	gormBaseLogger := gormlogger.Default.LogMode(resolveLogLevel(serverMode, cfg.LogLevel))
+	gormBaseLogger := gormlogger.Default.LogMode(resolveLogLevel(cfg.ServerMode, cfg.LogLevel))
 	gormDB, err := gorm.Open(dialector, &gorm.Config{
 		Logger: newSceneGormLogger(gormBaseLogger, sqlScene, runtimeCfg.slowThreshold),
 
@@ -300,19 +315,14 @@ func parseDatabaseDuration(field, raw string, fallback time.Duration) (time.Dura
 	return duration, nil
 }
 
-func parseRuntimeOptions(v *viper.Viper) (runtimeOptions, error) {
+func parseRuntimeOptions(cfg Config) (runtimeOptions, error) {
 	options := runtimeOptions{
-		prepareStmt:            false,
-		skipDefaultTransaction: false,
+		prepareStmt:            cfg.PrepareStmt,
+		skipDefaultTransaction: cfg.SkipDefaultTransaction,
 		slowThreshold:          defaultSQLSlowThreshold,
 	}
-	if v == nil {
-		return options, nil
-	}
 
-	options.prepareStmt = v.GetBool("database.prepare_stmt")
-	options.skipDefaultTransaction = v.GetBool("database.skip_default_transaction")
-	rawThreshold := strings.TrimSpace(v.GetString("database.slow_threshold"))
+	rawThreshold := strings.TrimSpace(cfg.SlowThreshold)
 	if rawThreshold != "" {
 		duration, err := time.ParseDuration(rawThreshold)
 		if err != nil {
@@ -323,13 +333,8 @@ func parseRuntimeOptions(v *viper.Viper) (runtimeOptions, error) {
 	return options, nil
 }
 
-func ValidateConfig(v *viper.Viper, strict bool) error {
-	cfg := getDefaultConfig()
-	if v != nil {
-		if err := v.UnmarshalKey("database", &cfg); err != nil {
-			return fmt.Errorf("解析数据库配置失败: %w", err)
-		}
-	}
+func ValidateConfig(in Config, strict bool) error {
+	cfg := mergeDefaultConfig(in)
 
 	if !strict {
 		return nil

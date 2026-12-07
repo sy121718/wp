@@ -13,19 +13,13 @@ import (
 
 	mediamodel "go_wp/internal/module/media/model"
 	"go_wp/pkg/storage/upload"
-
-	"github.com/spf13/viper"
 	"gorm.io/gorm"
 )
 
 func initVariantUploadForTest(t *testing.T) string {
 	t.Helper()
 	tmp := t.TempDir()
-	cfg := viper.New()
-	cfg.Set("upload.base_url", "https://media.example.test")
-	cfg.Set("upload.default_provider", "local")
-	cfg.Set("upload.local_dir", tmp)
-	if err := upload.Init(cfg); err != nil {
+	if err := upload.Init(upload.Config{BaseURL: "https://media.example.test", DefaultProvider: "local", LocalDir: tmp}); err != nil {
 		t.Fatalf("初始化上传组件失败: %v", err)
 	}
 	t.Cleanup(func() { _ = upload.Close() })

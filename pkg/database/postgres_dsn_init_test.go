@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/spf13/viper"
 )
 
 func skipOrFailPG(t *testing.T, err error) {
@@ -35,21 +34,22 @@ func pgTestParams() (host, port, user, password, dbname string) {
 		envOr("PGDATABASE", "wp")
 }
 
-func testPGConfig() *viper.Viper {
-	host, port, user, password, dbname := pgTestParams()
-	v := viper.New()
-	v.Set("database.driver", "postgres")
-	v.Set("database.host", host)
-	v.Set("database.port", port)
-	v.Set("database.user", user)
-	v.Set("database.password", password)
-	v.Set("database.dbname", dbname)
-	return v
+func testPGConfig() Config {
+	host, portStr, user, password, dbname := pgTestParams()
+	port, _ := strconv.Atoi(portStr)
+	return Config{
+		Driver:   "postgres",
+		Host:     host,
+		Port:     port,
+		User:     user,
+		Password: password,
+		DBName:   dbname,
+	}
 }
 
 func TestInitSucceedsWithEmptyPasswordAndKeepsTimeZone(t *testing.T) {
 	cfg := testPGConfig()
-	wantDB := cfg.GetString("database.dbname")
+	wantDB := cfg.DBName
 	if err := Init(cfg); err != nil {
 
 		if probeErr := probePGReachable(cfg); probeErr != nil {
@@ -78,14 +78,8 @@ func TestInitSucceedsWithEmptyPasswordAndKeepsTimeZone(t *testing.T) {
 	}
 }
 
-func probePGReachable(cfg *viper.Viper) error {
-	host := cfg.GetString("database.host")
-	port := cfg.GetInt("database.port")
-	user := cfg.GetString("database.user")
-	password := cfg.GetString("database.password")
-	dbname := cfg.GetString("database.dbname")
-
-	conn, err := pgx.Connect(context.Background(), probePGDSN(host, port, user, password, dbname))
+func probePGReachable(cfg Config) error {
+	conn, err := pgx.Connect(context.Background(), probePGDSN(cfg.Host, cfg.Port, cfg.User, cfg.Password, cfg.DBName))
 	if err != nil {
 		return err
 	}

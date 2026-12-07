@@ -7,8 +7,6 @@ import (
 
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
-
-	"github.com/spf13/viper"
 	"gorm.io/gorm"
 )
 
@@ -44,23 +42,16 @@ func TestI18nInitUsesConfigAndAutoRefresh(t *testing.T) {
 		}
 	})
 
-	cfg := viper.New()
-	cfg.Set("server.mode", "test")
-	cfg.Set("database.driver", "postgres")
-	cfg.Set("database.dbname", "wp_test")
-	cfg.Set("database.host", "127.0.0.1")
-	cfg.Set("database.port", 5432)
-	cfg.Set("database.user", "root")
-	cfg.Set("database.password", "root")
-	cfg.Set("database.max_idle_conns", 1)
-	cfg.Set("database.max_open_conns", 1)
-	cfg.Set("i18n.auto_refresh", true)
-	cfg.Set("i18n.refresh_interval", "20ms")
-	// 本组用例只验证配置载入、默认语言与自动刷新；库是 AutoMigrate 出的精简 sys_i18n，
-	// 既无种子水位也无分类基线，词条种子同步归组合根（i18n.SetSeed + 完整 schema），此处关闭。
-	cfg.Set("i18n.sync_defaults", false)
+	syncOff := false
+	i18nCfg := i18n.Config{
+		AutoRefresh:     true,
+		RefreshInterval: "20ms",
+		// 本组用例只验证配置载入、默认语言与自动刷新；库是 AutoMigrate 出的精简 sys_i18n，
+		// 既无种子水位也无分类基线，词条种子同步归组合根（i18n.SetSeed + 完整 schema），此处关闭。
+		SyncDefaults: &syncOff,
+	}
 
-	if err := database.Init(cfg); err != nil {
+	if err := database.Init(newI18nTestDBConfig("wp_test")); err != nil {
 		t.Fatalf("初始化数据库失败: %v", err)
 	}
 
@@ -83,7 +74,7 @@ func TestI18nInitUsesConfigAndAutoRefresh(t *testing.T) {
 	}
 
 	stubDefaultLang(t, "en-US")
-	if err := i18n.Init(cfg); err != nil {
+	if err := i18n.Init(i18nCfg); err != nil {
 		t.Fatalf("初始化 i18n 失败: %v", err)
 	}
 
@@ -116,24 +107,16 @@ func TestI18nReinitAppliesLatestRuntimeConfig(t *testing.T) {
 		}
 	})
 
-	cfg := viper.New()
-	cfg.Set("server.mode", "test")
-	cfg.Set("database.driver", "postgres")
-	cfg.Set("database.dbname", "wp_test")
-	cfg.Set("database.host", "127.0.0.1")
-	cfg.Set("database.port", 5432)
-	cfg.Set("database.user", "root")
-	cfg.Set("database.password", "root")
-	cfg.Set("database.max_idle_conns", 1)
-	cfg.Set("database.max_open_conns", 1)
-	cfg.Set("i18n.default_lang", "zh-CN")
-	cfg.Set("i18n.auto_refresh", true)
-	cfg.Set("i18n.refresh_interval", "20ms")
-	// 本组用例只验证配置载入、默认语言与自动刷新；库是 AutoMigrate 出的精简 sys_i18n，
-	// 既无种子水位也无分类基线，词条种子同步归组合根（i18n.SetSeed + 完整 schema），此处关闭。
-	cfg.Set("i18n.sync_defaults", false)
+	syncOff := false
+	i18nCfg := i18n.Config{
+		AutoRefresh:     true,
+		RefreshInterval: "20ms",
+		// 本组用例只验证配置载入、默认语言与自动刷新；库是 AutoMigrate 出的精简 sys_i18n，
+		// 既无种子水位也无分类基线，词条种子同步归组合根（i18n.SetSeed + 完整 schema），此处关闭。
+		SyncDefaults: &syncOff,
+	}
 
-	if err := database.Init(cfg); err != nil {
+	if err := database.Init(newI18nTestDBConfig("wp_test")); err != nil {
 		t.Fatalf("初始化数据库失败: %v", err)
 	}
 
@@ -155,16 +138,13 @@ func TestI18nReinitAppliesLatestRuntimeConfig(t *testing.T) {
 		t.Fatalf("写入 i18n 测试数据失败: %v", err)
 	}
 
-	if err := i18n.Init(cfg); err != nil {
+	if err := i18n.Init(i18nCfg); err != nil {
 		t.Fatalf("首次初始化 i18n 失败: %v", err)
 	}
 
-	reinitCfg := viper.New()
-	reinitCfg.Set("i18n.auto_refresh", false)
-
 	stubDefaultLang(t, "en-US")
 
-	if err := i18n.Init(reinitCfg); err != nil {
+	if err := i18n.Init(i18n.Config{AutoRefresh: false}); err != nil {
 		t.Fatalf("重初始化 i18n 失败: %v", err)
 	}
 

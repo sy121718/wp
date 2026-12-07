@@ -8,7 +8,6 @@ import (
 	"go_wp/pkg/logger"
 
 	"github.com/redis/go-redis/v9"
-	"github.com/spf13/viper"
 )
 
 const (
@@ -17,14 +16,6 @@ const (
 	defaultRedisPassword = ""
 	defaultRedisDB       = 0
 )
-
-type Config struct {
-	Host     string   `mapstructure:"host"`
-	Port     int      `mapstructure:"port"`
-	Password string   `mapstructure:"password"`
-	DB       int      `mapstructure:"db"`
-	Addrs    []string `mapstructure:"addrs"`
-}
 
 type redisProvider struct {
 	rdb    redis.UniversalClient
@@ -55,15 +46,8 @@ func normalizeConfig(cfg Config) Config {
 	return cfg
 }
 
-func (p *redisProvider) initRedis(v *viper.Viper) (redis.UniversalClient, error) {
-	cfg := getDefaultConfig()
-	if v != nil {
-		if err := v.UnmarshalKey("redis", &cfg); err != nil {
-			logger.Scene("init").With("err", err).Warn("解析 redis 配置失败，使用默认配置")
-			cfg = getDefaultConfig()
-		}
-	}
-	cfg = normalizeConfig(cfg)
+func (p *redisProvider) initRedis(in Config) (redis.UniversalClient, error) {
+	cfg := normalizeConfig(in)
 
 	client := redis.NewUniversalClient(&redis.UniversalOptions{
 		Addrs:    cfg.Addrs,
@@ -81,7 +65,7 @@ func (p *redisProvider) initRedis(v *viper.Viper) (redis.UniversalClient, error)
 	return client, nil
 }
 
-func (p *redisProvider) Init(v *viper.Viper) error {
+func (p *redisProvider) Init(cfg Config) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
@@ -89,7 +73,7 @@ func (p *redisProvider) Init(v *viper.Viper) error {
 		return nil
 	}
 
-	client, err := p.initRedis(v)
+	client, err := p.initRedis(cfg)
 	if err != nil {
 		return fmt.Errorf("redis 初始化失败: %w", err)
 	}

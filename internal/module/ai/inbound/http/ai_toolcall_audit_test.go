@@ -11,7 +11,6 @@ import (
 	"time"
 
 	gsessions "github.com/gorilla/sessions"
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 
 	aimodel "go_wp/internal/module/ai/model"
@@ -58,13 +57,11 @@ func (s *aiToolCallAuditStub) ListPage(_ context.Context, f aimodel.ToolCallLogF
 func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID int64) *web.Router {
 	t.Helper()
 
-	logConf := viper.New()
-	logConf.Set("log.base_dir", filepath.Join(t.TempDir(), "logs"))
-	if err := logger.Init(logConf); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: filepath.Join(t.TempDir(), "logs")}); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = logger.Close() })
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatal(err)
 	}
 	i18n.InjectForTest(nil, nil)

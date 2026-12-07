@@ -24,7 +24,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 	if os.Getenv("GOWP_HTML_UI_BROWSER") != "1" {
 		t.Skip("设置 GOWP_HTML_UI_BROWSER=1 运行 SEO 三视口真实浏览器验收")
 	}
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })

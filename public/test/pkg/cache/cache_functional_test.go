@@ -9,7 +9,6 @@ import (
 	"go_wp/pkg/cache"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/spf13/viper"
 )
 
 func TestCacheInitAndReadWriteWithMiniRedis(t *testing.T) {
@@ -25,13 +24,10 @@ func TestCacheInitAndReadWriteWithMiniRedis(t *testing.T) {
 	}
 	defer miniRedis.Close()
 
-	cfg := viper.New()
-	cfg.Set("redis.provider", "redis")
-	cfg.Set("redis.addrs", []string{miniRedis.Addr()})
-	cfg.Set("redis.password", "")
-	cfg.Set("redis.db", 0)
-
-	if err := cache.Init(cfg); err != nil {
+	if err := cache.Init(cache.Config{
+		Provider: "redis",
+		Addrs:    []string{miniRedis.Addr()},
+	}); err != nil {
 		t.Fatalf("初始化缓存失败: %v", err)
 	}
 
@@ -71,11 +67,10 @@ func TestCacheSetAndGetJSON(t *testing.T) {
 	}
 	defer miniRedis.Close()
 
-	cfg := viper.New()
-	cfg.Set("redis.provider", "redis")
-	cfg.Set("redis.addrs", []string{miniRedis.Addr()})
-
-	if err := cache.Init(cfg); err != nil {
+	if err := cache.Init(cache.Config{
+		Provider: "redis",
+		Addrs:    []string{miniRedis.Addr()},
+	}); err != nil {
 		t.Fatalf("初始化缓存失败: %v", err)
 	}
 
@@ -118,11 +113,10 @@ func TestCacheRememberJSONUsesSingleflight(t *testing.T) {
 	}
 	defer miniRedis.Close()
 
-	cfg := viper.New()
-	cfg.Set("redis.provider", "redis")
-	cfg.Set("redis.addrs", []string{miniRedis.Addr()})
-
-	if err := cache.Init(cfg); err != nil {
+	if err := cache.Init(cache.Config{
+		Provider: "redis",
+		Addrs:    []string{miniRedis.Addr()},
+	}); err != nil {
 		t.Fatalf("初始化缓存失败: %v", err)
 	}
 
@@ -178,11 +172,10 @@ func TestCacheRememberJSONCachesZeroValueResult(t *testing.T) {
 	}
 	defer miniRedis.Close()
 
-	cfg := viper.New()
-	cfg.Set("redis.provider", "redis")
-	cfg.Set("redis.addrs", []string{miniRedis.Addr()})
-
-	if err := cache.Init(cfg); err != nil {
+	if err := cache.Init(cache.Config{
+		Provider: "redis",
+		Addrs:    []string{miniRedis.Addr()},
+	}); err != nil {
 		t.Fatalf("初始化缓存失败: %v", err)
 	}
 

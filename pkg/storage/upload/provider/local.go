@@ -14,8 +14,6 @@ import (
 	"sync"
 	"syscall"
 	"time"
-
-	"github.com/spf13/viper"
 )
 
 const (
@@ -40,27 +38,27 @@ func (p *localProvider) Name() string {
 	return localName
 }
 
-func (p *localProvider) Init(v *viper.Viper) error {
+func (p *localProvider) Init(cfg Config) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
 	if p.inited {
 		return nil
 	}
-	baseURL, err := MediaBaseURL(v)
+	baseURL, err := MediaBaseURL(cfg)
 	if err != nil {
 		return err
 	}
 
 	p.rootDir = filepath.Clean(defaultLocalDir)
 	p.baseURL = baseURL
-	if v != nil {
-
-		if dir := strings.TrimSpace(v.GetString("upload.local_dir")); dir != "" {
-			p.rootDir = filepath.Clean(dir)
+	if dir := strings.TrimSpace(cfg.LocalDir); dir != "" {
+		p.rootDir = filepath.Clean(dir)
+	}
+	if raw := strings.TrimSpace(cfg.MaxSize); raw != "" {
+		if size, parseErr := ParseByteSize(raw); parseErr == nil {
+			p.maxSize = size
 		}
-
-		p.maxSize = int64(v.GetSizeInBytes("upload.max_size"))
 	}
 	p.inited = true
 	return nil

@@ -20,8 +20,6 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	text "go_wp/pkg/view/jet"
-
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 )
 
@@ -114,12 +112,10 @@ func newNavigationsPageTestRouter(t *testing.T,
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	conf := viper.New()
-	conf.Set("log.base_dir", "/tmp/navigation-page-presentation-test-logs")
-	if err := logger.Init(conf); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: "/tmp/navigation-page-presentation-test-logs"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatal(err)
 	}
 	store := gsessions.NewCookieStore([]byte("navigation-page-presentation-test-secret-32b"))

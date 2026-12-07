@@ -7,21 +7,18 @@ import (
 	"testing"
 
 	"go_wp/pkg/storage/upload"
-
-	"github.com/spf13/viper"
 )
 
 func TestUploadRejectsFileOverMaxSize(t *testing.T) {
-	cfg := viper.New()
-	cfg.Set("upload.base_url", "https://media.example.test")
-	cfg.Set("upload.enabled", true)
-	cfg.Set("upload.default_provider", "local")
-	cfg.Set("upload.local_dir", t.TempDir())
-	cfg.Set("upload.max_size", "10B")
-	cfg.Set("upload.allowed_extensions", []string{".txt"})
-	cfg.Set("upload.allowed_mime_types", []string{"text/plain"})
-
-	if err := upload.Init(cfg); err != nil {
+	if err := upload.Init(upload.Config{
+		BaseURL:           "https://media.example.test",
+		Enabled:           true,
+		DefaultProvider:   "local",
+		LocalDir:          t.TempDir(),
+		MaxSize:           "10B",
+		AllowedExtensions: []string{".txt"},
+		AllowedMIMETypes:  []string{"text/plain"},
+	}); err != nil {
 		t.Fatalf("初始化上传组件失败: %v", err)
 	}
 	t.Cleanup(func() {
@@ -42,16 +39,15 @@ func TestUploadRejectsFileOverMaxSize(t *testing.T) {
 }
 
 func TestUploadRejectsDisallowedExtension(t *testing.T) {
-	cfg := viper.New()
-	cfg.Set("upload.base_url", "https://media.example.test")
-	cfg.Set("upload.enabled", true)
-	cfg.Set("upload.default_provider", "local")
-	cfg.Set("upload.local_dir", t.TempDir())
-	cfg.Set("upload.max_size", "1MB")
-	cfg.Set("upload.allowed_extensions", []string{".txt"})
-	cfg.Set("upload.allowed_mime_types", []string{"text/plain"})
-
-	if err := upload.Init(cfg); err != nil {
+	if err := upload.Init(upload.Config{
+		BaseURL:           "https://media.example.test",
+		Enabled:           true,
+		DefaultProvider:   "local",
+		LocalDir:          t.TempDir(),
+		MaxSize:           "1MB",
+		AllowedExtensions: []string{".txt"},
+		AllowedMIMETypes:  []string{"text/plain"},
+	}); err != nil {
 		t.Fatalf("初始化上传组件失败: %v", err)
 	}
 	t.Cleanup(func() {
@@ -72,16 +68,15 @@ func TestUploadRejectsDisallowedExtension(t *testing.T) {
 }
 
 func TestUploadRejectsDisallowedMimeType(t *testing.T) {
-	cfg := viper.New()
-	cfg.Set("upload.base_url", "https://media.example.test")
-	cfg.Set("upload.enabled", true)
-	cfg.Set("upload.default_provider", "local")
-	cfg.Set("upload.local_dir", t.TempDir())
-	cfg.Set("upload.max_size", "1MB")
-	cfg.Set("upload.allowed_extensions", []string{".txt"})
-	cfg.Set("upload.allowed_mime_types", []string{"text/plain"})
-
-	if err := upload.Init(cfg); err != nil {
+	if err := upload.Init(upload.Config{
+		BaseURL:           "https://media.example.test",
+		Enabled:           true,
+		DefaultProvider:   "local",
+		LocalDir:          t.TempDir(),
+		MaxSize:           "1MB",
+		AllowedExtensions: []string{".txt"},
+		AllowedMIMETypes:  []string{"text/plain"},
+	}); err != nil {
 		t.Fatalf("初始化上传组件失败: %v", err)
 	}
 	t.Cleanup(func() {
@@ -104,16 +99,15 @@ func TestUploadRejectsDisallowedMimeType(t *testing.T) {
 var pngMagic = []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0}
 
 func TestUploaderFacadeUsesFixedRequestAndProvider(t *testing.T) {
-	cfg := viper.New()
-	cfg.Set("upload.base_url", "https://media.example.test")
-	cfg.Set("upload.enabled", true)
-	cfg.Set("upload.default_provider", "local")
-	cfg.Set("upload.local_dir", t.TempDir())
-	cfg.Set("upload.max_size", "1MB")
-	cfg.Set("upload.allowed_extensions", []string{".txt"})
-	cfg.Set("upload.allowed_mime_types", []string{"text/plain"})
-
-	if err := upload.Init(cfg); err != nil {
+	if err := upload.Init(upload.Config{
+		BaseURL:           "https://media.example.test",
+		Enabled:           true,
+		DefaultProvider:   "local",
+		LocalDir:          t.TempDir(),
+		MaxSize:           "1MB",
+		AllowedExtensions: []string{".txt"},
+		AllowedMIMETypes:  []string{"text/plain"},
+	}); err != nil {
 		t.Fatalf("初始化上传组件失败: %v", err)
 	}
 	t.Cleanup(func() {
@@ -144,16 +138,15 @@ func TestUploaderFacadeUsesFixedRequestAndProvider(t *testing.T) {
 }
 
 func TestUploadRejectsUnknownSizeFileOverMaxSize(t *testing.T) {
-	cfg := viper.New()
-	cfg.Set("upload.base_url", "https://media.example.test")
-	cfg.Set("upload.enabled", true)
-	cfg.Set("upload.default_provider", "local")
-	cfg.Set("upload.local_dir", t.TempDir())
-	cfg.Set("upload.max_size", "10B")
-	cfg.Set("upload.allowed_extensions", []string{".txt"})
-	cfg.Set("upload.allowed_mime_types", []string{"text/plain"})
-
-	if err := upload.Init(cfg); err != nil {
+	if err := upload.Init(upload.Config{
+		BaseURL:           "https://media.example.test",
+		Enabled:           true,
+		DefaultProvider:   "local",
+		LocalDir:          t.TempDir(),
+		MaxSize:           "10B",
+		AllowedExtensions: []string{".txt"},
+		AllowedMIMETypes:  []string{"text/plain"},
+	}); err != nil {
 		t.Fatalf("初始化上传组件失败: %v", err)
 	}
 	t.Cleanup(func() {
@@ -174,16 +167,15 @@ func TestUploadRejectsUnknownSizeFileOverMaxSize(t *testing.T) {
 }
 
 func TestUploadAcceptsUnknownSizeFileWithinLimit(t *testing.T) {
-	cfg := viper.New()
-	cfg.Set("upload.base_url", "https://media.example.test")
-	cfg.Set("upload.enabled", true)
-	cfg.Set("upload.default_provider", "local")
-	cfg.Set("upload.local_dir", t.TempDir())
-	cfg.Set("upload.max_size", "10B")
-	cfg.Set("upload.allowed_extensions", []string{".txt"})
-	cfg.Set("upload.allowed_mime_types", []string{"text/plain"})
-
-	if err := upload.Init(cfg); err != nil {
+	if err := upload.Init(upload.Config{
+		BaseURL:           "https://media.example.test",
+		Enabled:           true,
+		DefaultProvider:   "local",
+		LocalDir:          t.TempDir(),
+		MaxSize:           "10B",
+		AllowedExtensions: []string{".txt"},
+		AllowedMIMETypes:  []string{"text/plain"},
+	}); err != nil {
 		t.Fatalf("初始化上传组件失败: %v", err)
 	}
 	t.Cleanup(func() {

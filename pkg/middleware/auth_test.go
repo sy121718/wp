@@ -16,21 +16,17 @@ import (
 	"go_wp/pkg/response"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 )
 
 func TestSessionBecomesInvalidAfterLogout(t *testing.T) {
 	redisServer := miniredis.RunT(t)
-	cfg := viper.New()
-	cfg.Set("redis.addrs", []string{redisServer.Addr()})
-	cfg.Set("auth.session_secret", "logout-session-test-secret")
 
-	if err := cache.Init(cfg); err != nil {
+	if err := cache.Init(cache.Config{Addrs: []string{redisServer.Addr()}}); err != nil {
 		t.Fatalf("初始化测试缓存失败：%v", err)
 	}
 	t.Cleanup(func() { _ = cache.Close() })
-	if err := auth.Init(cfg); err != nil {
+	if err := auth.Init(auth.Config{SessionSecret: "logout-session-test-secret"}); err != nil {
 		t.Fatalf("初始化测试会话存储失败：%v", err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })

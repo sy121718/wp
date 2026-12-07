@@ -14,17 +14,17 @@ import (
 	"sync"
 
 	uploadprovider "go_wp/pkg/storage/upload/provider"
-
-	"github.com/spf13/viper"
 )
 
 const localProviderDefaultDir = "public/storage"
+
+type Config = uploadprovider.Config
 
 var (
 	stateMu         sync.RWMutex
 	runtimeMu       sync.RWMutex
 	inited          bool
-	configSource    *viper.Viper
+	configSource    *Config
 	defaultProvider = "local"
 	providers       = map[string]*providerEntry{}
 	uploadRules     = validationRules{
@@ -66,11 +66,8 @@ type Uploader struct {
 	request Request
 }
 
-func Init(v *viper.Viper) error {
-	if v == nil {
-		return fmt.Errorf("upload 初始化配置为空")
-	}
-	baseURL, err := uploadprovider.MediaBaseURL(v)
+func Init(cfg Config) error {
+	baseURL, err := uploadprovider.MediaBaseURL(cfg)
 	if err != nil {
 		return err
 	}
@@ -79,19 +76,20 @@ func Init(v *viper.Viper) error {
 		return err
 	}
 
-	selected := normalizeProvider(v.GetString("upload.default_provider"))
+	selected := normalizeProvider(cfg.DefaultProvider)
 	if selected == "" {
-		selected = normalizeProvider(v.GetString("upload.provider"))
+		selected = normalizeProvider(cfg.Provider)
 	}
 	if selected == "" {
 		return fmt.Errorf("upload.default_provider 不能为空")
 	}
 
+	cfgCopy := cfg
 	stateMu.Lock()
-	configSource = v
+	configSource = &cfgCopy
 	defaultProvider = selected
 	mediaBaseURL = baseURL
-	rules, err := parseValidationRules(v)
+	rules, err := parseValidationRules(cfgCopy)
 	if err != nil {
 		stateMu.Unlock()
 		return err
@@ -162,10 +160,10 @@ func IsInited() bool {
 
 func LocalDir() string {
 	stateMu.RLock()
-	v := configSource
+	cfg := configSource
 	stateMu.RUnlock()
-	if v != nil {
-		if dir := strings.TrimSpace(v.GetString("upload.local_dir")); dir != "" {
+	if cfg != nil {
+		if dir := strings.TrimSpace(cfg.LocalDir); dir != "" {
 			return filepath.Clean(dir)
 		}
 	}
@@ -399,7 +397,7 @@ func ensureProviderReady(providerName string) error {
 		return nil
 	}
 
-	if err := entry.provider.Init(cfg); err != nil {
+	if err := entry.provider.Init(*cfg); err != nil {
 		return fmt.Errorf("初始化 provider=%s 失败: %w", providerName, err)
 	}
 	entry.ready = true
@@ -432,25 +430,22 @@ func normalizeProvider(name string) string {
 	return strings.ToLower(strings.TrimSpace(name))
 }
 
-func parseValidationRules(v *viper.Viper) (validationRules, error) {
+func parseValidationRules(cfg Config) (validationRules, error) {
 	rules := validationRules{
 		maxSize:           10 * 1024 * 1024,
 		allowedExtensions: map[string]struct{}{},
 		allowedMIMETypes:  map[string]struct{}{},
 	}
-	if v == nil {
-		return rules, nil
-	}
 
-	if raw := strings.TrimSpace(v.GetString("upload.max_size")); raw != "" {
-		size, err := parseByteSize(raw)
+	if raw := strings.TrimSpace(cfg.MaxSize); raw != "" {
+		size, err := uploadprovider.ParseByteSize(raw)
 		if err != nil {
 			return validationRules{}, fmt.Errorf("upload.max_size 配置无效: %w", err)
 		}
 		rules.maxSize = size
 	}
 
-	for _, ext := range v.GetStringSlice("upload.allowed_extensions") {
+	for _, ext := range cfg.AllowedExtensions {
 		normalized := strings.ToLower(strings.TrimSpace(ext))
 		if normalized == "" {
 			continue
@@ -461,7 +456,7 @@ func parseValidationRules(v *viper.Viper) (validationRules, error) {
 		rules.allowedExtensions[normalized] = struct{}{}
 	}
 
-	for _, mimeType := range v.GetStringSlice("upload.allowed_mime_types") {
+	for _, mimeType := range cfg.AllowedMIMETypes {
 		normalized := strings.ToLower(strings.TrimSpace(mimeType))
 		if normalized == "" {
 			continue
@@ -547,45 +542,6 @@ func detectDangerousContent(head []byte) string {
 		return "html/svg/xml"
 	}
 	return ""
-}
-
-func parseByteSize(raw string) (int64, error) {
-	normalized := strings.ToUpper(strings.TrimSpace(raw))
-	units := []struct {
-		suffix string
-		scale  int64
-	}{
-		{suffix: "KB", scale: 1024},
-		{suffix: "MB", scale: 1024 * 1024},
-		{suffix: "GB", scale: 1024 * 1024 * 1024},
-		{suffix: "B", scale: 1},
-	}
-
-	for _, unit := range units {
-		if strings.HasSuffix(normalized, unit.suffix) {
-			text := strings.TrimSpace(strings.TrimSuffix(normalized, unit.suffix))
-			var value int64
-			_, err := fmt.Sscanf(text, "%d", &value)
-			if err != nil {
-				return 0, err
-			}
-			if value <= 0 {
-				return 0, fmt.Errorf("值必须大于 0")
-			}
-			return value * unit.scale, nil
-		}
-	}
-
-	var value int64
-	_, err := fmt.Sscanf(normalized, "%d", &value)
-	if err != nil {
-		return 0, err
-	}
-	if value <= 0 {
-		return 0, fmt.Errorf("值必须大于 0")
-	}
-
-	return value, nil
 }
 
 func registerBuiltinProviders() error {

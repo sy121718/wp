@@ -17,8 +17,6 @@ import (
 	"go_wp/pkg/cache"
 	"go_wp/pkg/captcha"
 	"go_wp/public/test/support"
-
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -84,7 +82,7 @@ func TestAdminLoginFiveFailuresLocksTemporarilyNotBan(t *testing.T) {
 	_ = newAdminShellEngine(t)
 
 	db := support.NewMigratedPGTestDB(t)
-	if err := auth.Init(viper.New()); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatalf("初始化会话存储失败: %v", err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })
@@ -156,14 +154,12 @@ func TestAdminLoginSuccessReturnsCSRFToken(t *testing.T) {
 
 	db := support.NewMigratedPGTestDB(t)
 
-	cfg := viper.New()
-	cfg.Set("auth.session_secret", "test-secret-admin-login-feature")
-	if err := auth.Init(cfg); err != nil {
+	if err := auth.Init(auth.Config{SessionSecret: "test-secret-admin-login-feature"}); err != nil {
 		t.Fatalf("初始化会话存储失败: %v", err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })
 
-	if err := cache.Init(viper.New()); err != nil {
+	if err := cache.Init(cache.Config{}); err != nil {
 		support.FailIfRequiredRedis(t, err)
 		t.Skipf("跳过（Redis 不可用）: %v", err)
 	}
@@ -263,7 +259,7 @@ func TestAdminLoginSuccessReturnsCSRFToken(t *testing.T) {
 // 字段门禁也就无从对账。
 func TestAdminLoginRejectsFormEncodedInput(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
-	if err := auth.Init(viper.New()); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatalf("初始化会话存储失败: %v", err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })

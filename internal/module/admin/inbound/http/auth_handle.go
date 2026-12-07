@@ -229,9 +229,6 @@ func AdminLoginPage(c *web.Ctx) {
 }
 
 func AdminDevLoginEnabled() bool {
-	if snap, err := config.Current(); err == nil && snap != nil {
-		return strings.EqualFold(snap.Server.Mode, "debug")
-	}
-	v, err := config.GetViper()
-	return err == nil && strings.EqualFold(v.GetString("server.mode"), "debug")
+	snap, err := config.Current()
+	return err == nil && snap != nil && strings.EqualFold(snap.Server.Mode, "debug")
 }

@@ -13,8 +13,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-
-	"github.com/spf13/viper"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -215,9 +213,7 @@ func renderContentTemplatesPageWithDeps(t *testing.T, templatesSvc contenttempla
 
 	logDir := filepath.Join(t.TempDir(), "logs")
 	ctPageTestLogDirs.Store(t.Name(), logDir)
-	conf := viper.New()
-	conf.Set("log.base_dir", logDir)
-	if err := logger.Init(conf); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: logDir}); err != nil {
 		t.Fatal(err)
 	}
 

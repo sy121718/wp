@@ -12,12 +12,9 @@ import (
 
 	"go_wp/pkg/logger"
 	"go_wp/pkg/web/sitehttps"
-
-	"github.com/spf13/viper"
 )
 
 var (
-	v        atomic.Pointer[viper.Viper]
 	snapshot atomic.Pointer[Config]
 	initMu   sync.Mutex
 )
@@ -38,16 +35,15 @@ type ServerConfig struct {
 	PortStrategy       string
 	CORSAllowedOrigins []string
 	MaxConnections     int
-
-	DebugAllowPublic bool
+	SiteHTTPS          *bool
+	DebugAllowPublic   bool
 }
 
+// envBindableKeys 保留环境变量覆盖键清单（供测试隔离与文档对账）。
 var envBindableKeys = []string{
-
 	"server.mode",
 
 	"database.require_rls_role",
-
 	"database.host",
 	"database.port",
 	"database.user",
@@ -64,115 +60,49 @@ var envBindableKeys = []string{
 	"analytics.pepper",
 
 	"cart.cookie_secret",
+	"cart.payment_callback_secret",
 }
 
-func applyEnvOverrides(cfg *viper.Viper) error {
-	merged := make(map[string]map[string]any)
-
-	for _, key := range envBindableKeys {
-		envName := "GOWP_" + strings.ToUpper(strings.ReplaceAll(key, ".", "_"))
-
-		raw, ok := os.LookupEnv(envName)
-		if !ok || strings.TrimSpace(raw) == "" {
-			continue
-		}
-
-		parts := strings.Split(key, ".")
-		if len(parts) < 2 {
-			return fmt.Errorf("环境变量覆盖键 %s 不是 段.字段 形式", key)
-		}
-		section := parts[0]
-		if merged[section] == nil {
-			merged[section] = cloneStringMap(cfg.GetStringMap(section))
-		}
-		setNestedMapValue(merged[section], parts[1:], raw)
+func lookupNonEmptyEnv(name string) (string, bool) {
+	raw, ok := os.LookupEnv(name)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return "", false
 	}
-
-	for section, values := range merged {
-		cfg.Set(section, values)
-	}
-	return nil
+	return raw, true
 }
 
-func cloneStringMap(src map[string]any) map[string]any {
-	dst := make(map[string]any, len(src)+1)
-	for k, val := range src {
-		if sub, ok := val.(map[string]any); ok {
-			dst[k] = cloneStringMap(sub)
-		} else {
-			dst[k] = val
-		}
-	}
-	return dst
-}
-
-func setNestedMapValue(root map[string]any, path []string, val any) {
-	cur := root
-	for i := 0; i < len(path)-1; i++ {
-		seg := path[i]
-		next, ok := cur[seg].(map[string]any)
-		if !ok {
-			next = make(map[string]any, 1)
-			cur[seg] = next
-		}
-		cur = next
-	}
-	cur[path[len(path)-1]] = val
-}
-
+// Init 读取 YAML 配置文件、应用环境变量覆写并一次性构建不可变强类型快照。
 func Init(configPath string) error {
-	if v.Load() != nil {
+	if snapshot.Load() != nil {
 		return nil
 	}
 	initMu.Lock()
 	defer initMu.Unlock()
 
-	if v.Load() != nil {
+	if snapshot.Load() != nil {
 		return nil
 	}
 
-	cfg := viper.New()
-	cfg.SetConfigFile(configPath)
-
-	if err := cfg.ReadInConfig(); err != nil {
+	data, err := os.ReadFile(configPath)
+	if err != nil {
 		return fmt.Errorf("读取配置文件失败: %w", err)
 	}
 
-	cfg.SetEnvPrefix("GOWP")
-	cfg.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
-	cfg.AutomaticEnv()
-
-	for _, key := range envBindableKeys {
-		if err := cfg.BindEnv(key); err != nil {
-			return fmt.Errorf("绑定环境变量覆盖键 %s 失败: %w", key, err)
-		}
-	}
-	if err := applyEnvOverrides(cfg); err != nil {
-		return err
-	}
-
-	snap, err := LoadSnapshot(cfg)
+	snap, err := LoadBytes(data)
 	if err != nil {
 		return err
 	}
 
 	snapshot.Store(snap)
-	v.Store(cfg)
-
-	sitehttps.Init(cfg)
+	sitehttps.Init(sitehttps.Config{
+		Enabled: snap.Server.SiteHTTPS,
+		Mode:    snap.Server.Mode,
+	})
 	logger.Scene("init").With("path", configPath).Info("配置加载成功")
 	return nil
 }
 
-func GetViper() (*viper.Viper, error) {
-	cur := v.Load()
-	if cur == nil {
-		return nil, fmt.Errorf("配置未初始化，请先调用 config.Init()")
-	}
-	return cur, nil
-}
-
-// GetServer 直接返回启动期已解析并校验过的 ServerConfig，避免重复反射与双轨校验口径。
+// GetServer 直接返回启动期已解析并校验过的 ServerConfig。
 func GetServer() (ServerConfig, error) {
 	snap, err := Current()
 	if err != nil {
@@ -238,7 +168,9 @@ func parseByteSize(field string, raw string) (int64, error) {
 func ResetForTest() {
 	initMu.Lock()
 	defer initMu.Unlock()
-	v.Store(nil)
 	snapshot.Store(nil)
+	forceMigrations.Store(false)
+	disableMigrations.Store(false)
+	suppressWorkers.Store(false)
 	sitehttps.ResetForTest()
 }

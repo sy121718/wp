@@ -14,9 +14,15 @@ import (
 	"go_wp/pkg/web/sitehttps"
 
 	gsessions "github.com/gorilla/sessions"
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 )
+
+// Config 声明会话与认证组件启动配置。
+type Config struct {
+	SessionSecret string `yaml:"session_secret"`
+	ServerMode    string `yaml:"-"`
+	RedisEnabled  bool   `yaml:"-"`
+}
 
 const (
 	sessionName = "gowp_session"
@@ -75,7 +81,7 @@ func weakSessionSecret(secret string, release bool) bool {
 	return ok
 }
 
-func Init(v *viper.Viper) error {
+func Init(cfg Config) error {
 	sessionMu.Lock()
 	defer sessionMu.Unlock()
 
@@ -83,12 +89,8 @@ func Init(v *viper.Viper) error {
 		return nil
 	}
 
-	configured := ""
-	release := false
-	if v != nil {
-		configured = strings.TrimSpace(v.GetString("auth.session_secret"))
-		release = strings.EqualFold(strings.TrimSpace(v.GetString("server.mode")), "release")
-	}
+	configured := strings.TrimSpace(cfg.SessionSecret)
+	release := strings.EqualFold(strings.TrimSpace(cfg.ServerMode), "release")
 
 	secret := configured
 	if secret == "" {
@@ -106,7 +108,7 @@ func Init(v *viper.Viper) error {
 		}
 	}
 
-	if v != nil && v.GetBool("redis.enabled") && !cache.IsInited() {
+	if cfg.RedisEnabled && !cache.IsInited() {
 		return errors.New("认证会话存储不可用：cache（Redis）组件未就绪，请检查 redis 配置与组件初始化顺序")
 	}
 

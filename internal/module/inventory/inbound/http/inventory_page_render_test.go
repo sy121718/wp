@@ -24,7 +24,6 @@ import (
 	text "go_wp/pkg/view/jet"
 
 	gsessions "github.com/gorilla/sessions"
-	"github.com/spf13/viper"
 	"go_wp/pkg/web"
 )
 
@@ -146,12 +145,10 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 
 	logDir := t.TempDir()
 	inventoryPageTestLogDirs.Store(t.Name(), logDir)
-	conf := viper.New()
-	conf.Set("log.base_dir", logDir)
-	if err := logger.Init(conf); err != nil {
+	if err := logger.Init(logger.Config{BaseDir: logDir}); err != nil {
 		t.Fatal(err)
 	}
-	if err := auth.Init(nil); err != nil {
+	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatal(err)
 	}
 	store := gsessions.NewCookieStore([]byte("inventory-page-render-test-secret-32b"))

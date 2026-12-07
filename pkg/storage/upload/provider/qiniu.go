@@ -14,8 +14,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/spf13/viper"
 )
 
 const (
@@ -37,7 +35,7 @@ func (p *qiniuProvider) Name() string {
 	return qiniuName
 }
 
-func (p *qiniuProvider) Init(_ *viper.Viper) error {
+func (p *qiniuProvider) Init(_ Config) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 

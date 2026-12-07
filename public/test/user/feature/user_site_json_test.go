@@ -9,8 +9,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/spf13/viper"
 	usermodel "go_wp/internal/module/user/model"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/storage/upload"
@@ -260,10 +258,11 @@ func TestSiteUserFormDataAndTrustedIdentity(t *testing.T) {
 func TestSiteUserAvatarUsesTrustedMediaOrigin(t *testing.T) {
 	env := newUserHTTPEnv(t)
 	user := seedActiveUser(t, env.db, "avatarjson", "avatar-json@example.com", "password123")
-	cfg := viper.New()
-	cfg.Set("upload.default_provider", "local")
-	cfg.Set("upload.local_dir", t.TempDir())
-	cfg.Set("upload.base_url", "https://media-a.example.test/storage")
+	cfg := upload.Config{
+		DefaultProvider: "local",
+		LocalDir:        t.TempDir(),
+		BaseURL:         "https://media-a.example.test/storage",
+	}
 	if err := upload.Init(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -280,7 +279,7 @@ func TestSiteUserAvatarUsesTrustedMediaOrigin(t *testing.T) {
 		}
 	}
 	readAvatar("/storage/483.jpg", "https://media-a.example.test/storage/483.jpg")
-	cfg.Set("upload.base_url", "https://media-b.example.test/storage")
+	cfg.BaseURL = "https://media-b.example.test/storage"
 	if err := upload.Init(cfg); err != nil {
 		t.Fatal(err)
 	}
