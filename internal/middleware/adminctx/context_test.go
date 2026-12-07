@@ -62,21 +62,27 @@ func (s *authzStub) BuildAuthorizedTree(_ context.Context, codes []string) ([]ad
 
 func servePermContext(t *testing.T, authz admincontract.AuthzContextService, before web.Middleware) *web.Ctx {
 	t.Helper()
-	var captured *web.Ctx
+	var reached bool
+	snapshot := web.NewContext(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
 	r := web.New(nil)
 	if before != nil {
 		r.Use(before)
 	}
 	r.Use(PermContextMiddleware(authz))
 	r.GET("/admin/pages", func(c *web.Ctx) {
-		captured = c
+		reached = true
+		for _, k := range []string{PermSetKey, ButtonsKey, NavTreeKey} {
+			if v, ok := c.Get(k); ok {
+				snapshot.Set(k, v)
+			}
+		}
 		c.WriteHeader(http.StatusNoContent)
 	})
 	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
-	if captured == nil {
+	if !reached {
 		t.Fatal("handler 未被到达：权限上下文中间件没有 c.Next()（整页会空白）")
 	}
-	return captured
+	return snapshot
 }
 
 func withUser(uid any) web.Middleware {

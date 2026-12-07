@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"go_wp/pkg/database"
@@ -14,19 +15,35 @@ import (
 
 const fallbackDefaultLang string = "zh-CN"
 
-var (
-	initMu      sync.Mutex
-	inited      bool
-	defaultLang = fallbackDefaultLang
-
-	defaultCountry  = fallbackDefaultCountry
-	defaultCurrency = fallbackDefaultCurrency
-
-	siteLangURLMode = SiteLangURLModeDefaultPlain
-
+type runtimeDefaults struct {
+	defaultLang          string
+	defaultCountry       string
+	defaultCurrency      string
+	siteLangURLMode      SiteLangURLMode
 	langURLCodeOverrides map[string]string
+}
 
-	valueLoader ValueLoader
+func defaultRuntimeDefaults() *runtimeDefaults {
+	return &runtimeDefaults{
+		defaultLang:     fallbackDefaultLang,
+		defaultCountry:  fallbackDefaultCountry,
+		defaultCurrency: fallbackDefaultCurrency,
+		siteLangURLMode: SiteLangURLModeDefaultPlain,
+	}
+}
+
+func currentDefaults() *runtimeDefaults {
+	if d := defaultsSnap.Load(); d != nil {
+		return d
+	}
+	return defaultRuntimeDefaults()
+}
+
+var (
+	initMu       sync.Mutex
+	inited       atomic.Bool
+	defaultsSnap atomic.Pointer[runtimeDefaults]
+	valueLoader  ValueLoader
 )
 
 // Config 声明 i18n 组件启动配置。SyncDefaults 为 nil 时默认开启（true）。
@@ -49,11 +66,8 @@ func Init(c Config) error {
 	}
 
 	initMu.Lock()
-	alreadyInited := inited
-
-	defaultLang = fallbackDefaultLang
-	siteLangURLMode = SiteLangURLModeDefaultPlain
-	langURLCodeOverrides = nil
+	alreadyInited := inited.Load()
+	defaultsSnap.Store(defaultRuntimeDefaults())
 	initMu.Unlock()
 
 	if !alreadyInited {
@@ -70,9 +84,7 @@ func Init(c Config) error {
 			return fmt.Errorf("failed to load i18n cache: %w", err)
 		}
 
-		initMu.Lock()
-		inited = true
-		initMu.Unlock()
+		inited.Store(true)
 	}
 
 	StopAutoRefresh()
@@ -89,31 +101,27 @@ func Init(c Config) error {
 func SetDefaultLang(lang string) {
 	initMu.Lock()
 	defer initMu.Unlock()
-	setDefaultLangLocked(lang)
+	next := *currentDefaults()
+	next.defaultLang = normalizeDefaultLang(lang)
+	defaultsSnap.Store(&next)
 }
 
 func GetDefaultLang() string {
-	initMu.Lock()
-	defer initMu.Unlock()
-	return defaultLang
+	return currentDefaults().defaultLang
 }
 
 func GetDefaultCountry() string {
-	initMu.Lock()
-	defer initMu.Unlock()
-	if defaultCountry == "" {
-		return fallbackDefaultCountry
+	if c := currentDefaults().defaultCountry; c != "" {
+		return c
 	}
-	return defaultCountry
+	return fallbackDefaultCountry
 }
 
 func GetDefaultCurrency() string {
-	initMu.Lock()
-	defer initMu.Unlock()
-	if defaultCurrency == "" {
-		return fallbackDefaultCurrency
+	if c := currentDefaults().defaultCurrency; c != "" {
+		return c
 	}
-	return defaultCurrency
+	return fallbackDefaultCurrency
 }
 
 func Get(key, lang string) I18nResult {
@@ -133,40 +141,31 @@ func Reload() error {
 		return err
 	}
 
-	initMu.Lock()
-	inited = true
-	initMu.Unlock()
+	inited.Store(true)
 	return nil
 }
 
 func IsInited() bool {
-	initMu.Lock()
-	defer initMu.Unlock()
-	return inited
+	return inited.Load()
 }
 
 func Close() error {
 	StopAutoRefresh()
 
 	initMu.Lock()
-	inited = false
-	defaultLang = fallbackDefaultLang
-	siteLangURLMode = SiteLangURLModeDefaultPlain
-	langURLCodeOverrides = nil
-
+	inited.Store(false)
+	defaultsSnap.Store(defaultRuntimeDefaults())
 	valueLoader = nil
 	initMu.Unlock()
 	return nil
 }
 
-func setDefaultLangLocked(lang string) {
+func normalizeDefaultLang(lang string) string {
 	lang = strings.TrimSpace(lang)
 	if lang == "" {
-		defaultLang = fallbackDefaultLang
-		return
+		return fallbackDefaultLang
 	}
-
-	defaultLang = lang
+	return lang
 }
 
 func parseInitConfig(c Config) (initConfig, error) {

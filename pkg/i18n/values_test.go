@@ -11,9 +11,7 @@ func resetRuntimeValues(t *testing.T) {
 	t.Cleanup(func() {
 		initMu.Lock()
 		valueLoader = nil
-		defaultLang = fallbackDefaultLang
-		siteLangURLMode = SiteLangURLModeDefaultPlain
-		langURLCodeOverrides = nil
+		defaultsSnap.Store(defaultRuntimeDefaults())
 		initMu.Unlock()
 	})
 }

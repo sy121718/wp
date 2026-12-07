@@ -39,7 +39,8 @@ func (contextKeyAuthzStub) BuildAuthorizedTree(context.Context, []string) ([]adm
 }
 
 func TestAdminctxMiddlewareWritesTheKeysThisPackageNames(t *testing.T) {
-	var captured *web.Ctx
+	var reached bool
+	captured := web.NewContext(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
 	r := web.New(nil)
 	r.Use(func(c *web.Ctx) {
 		c.Set("user_id", int64(7))
@@ -47,11 +48,16 @@ func TestAdminctxMiddlewareWritesTheKeysThisPackageNames(t *testing.T) {
 	})
 	r.Use(PermContextMiddleware(contextKeyAuthzStub{}))
 	r.GET("/admin/pages", func(c *web.Ctx) {
-		captured = c
+		reached = true
+		for _, k := range []string{PermSetKey, ButtonsKey, NavTreeKey} {
+			if v, ok := c.Get(k); ok {
+				captured.Set(k, v)
+			}
+		}
 		c.WriteHeader(http.StatusNoContent)
 	})
 	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
-	if captured == nil {
+	if !reached {
 		t.Fatal("handler 未被到达：中间件没有放行")
 	}
 

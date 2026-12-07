@@ -35,9 +35,7 @@ func ParseSiteLangURLMode(raw string) (SiteLangURLMode, error) {
 }
 
 func DefaultSiteLangURLMode() SiteLangURLMode {
-	initMu.Lock()
-	defer initMu.Unlock()
-	return siteLangURLMode
+	return currentDefaults().siteLangURLMode
 }
 
 func SiteLangURLsSeparated(mode SiteLangURLMode) bool {
@@ -51,26 +49,11 @@ func SiteLangURLPrefixDefault(mode SiteLangURLMode) bool {
 func SetURLCodeOverrides(codes map[string]string) {
 	initMu.Lock()
 	defer initMu.Unlock()
-	if len(codes) == 0 {
-		langURLCodeOverrides = nil
-		return
-	}
-	cp := make(map[string]string, len(codes))
-	for k, v := range codes {
-		cp[k] = v
-	}
-	langURLCodeOverrides = cp
+	next := *currentDefaults()
+	next.langURLCodeOverrides = copyURLCodes(codes)
+	defaultsSnap.Store(&next)
 }
 
 func URLCodeOverrides() map[string]string {
-	initMu.Lock()
-	defer initMu.Unlock()
-	if len(langURLCodeOverrides) == 0 {
-		return nil
-	}
-	out := make(map[string]string, len(langURLCodeOverrides))
-	for k, v := range langURLCodeOverrides {
-		out[k] = v
-	}
-	return out
+	return copyURLCodes(currentDefaults().langURLCodeOverrides)
 }

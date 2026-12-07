@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	dbdriver "go_wp/pkg/database/driver"
@@ -68,26 +69,26 @@ type runtimeOptions struct {
 }
 
 var (
-	db     *gorm.DB
-	mu     sync.RWMutex
-	inited bool
+	dbPtr atomic.Pointer[gorm.DB]
+	mu    sync.Mutex
 )
 
 func GetDB() (*gorm.DB, error) {
-	mu.RLock()
-	defer mu.RUnlock()
-
-	if db == nil {
+	cur := dbPtr.Load()
+	if cur == nil {
 		return nil, fmt.Errorf("数据库未初始化，请先调用 database.Init()")
 	}
-	return db, nil
+	return cur, nil
 }
 
 func Init(cfg Config) error {
+	if dbPtr.Load() != nil {
+		return nil
+	}
 	mu.Lock()
 	defer mu.Unlock()
 
-	if inited {
+	if dbPtr.Load() != nil {
 		return nil
 	}
 	strict := strings.EqualFold(strings.TrimSpace(cfg.ServerMode), "release")
@@ -107,15 +108,12 @@ func Init(cfg Config) error {
 		return err
 	}
 
-	db = instance
-	inited = true
+	dbPtr.Store(instance)
 	return nil
 }
 
 func IsInited() bool {
-	mu.RLock()
-	defer mu.RUnlock()
-	return inited && db != nil
+	return dbPtr.Load() != nil
 }
 
 func Ready() error {
@@ -356,20 +354,15 @@ func Close() error {
 	mu.Lock()
 	defer mu.Unlock()
 
-	if db == nil {
+	cur := dbPtr.Swap(nil)
+	if cur == nil {
 		return nil
 	}
 
-	sqlDB, err := db.DB()
+	sqlDB, err := cur.DB()
 	if err != nil {
 		return fmt.Errorf("获取数据库连接失败: %w", err)
 	}
 
-	if err := sqlDB.Close(); err != nil {
-		return err
-	}
-
-	db = nil
-	inited = false
-	return nil
+	return sqlDB.Close()
 }

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"go_wp/pkg/cache"
 	"go_wp/pkg/logger"
@@ -35,13 +36,15 @@ const (
 	rememberMeSessionMaxAge = 7 * 24 * 60 * 60
 )
 
-var (
-	sessionMu    sync.RWMutex
-	cookieStore  gsessions.Store
-	sessionReady bool
+type sessionRuntime struct {
+	store  gsessions.Store
+	secret string
+	secure bool
+}
 
-	sessionSecret string
-	sessionSecure bool
+var (
+	sessionMu  sync.Mutex
+	sessionRef atomic.Pointer[sessionRuntime]
 )
 
 type CookieSession struct {
@@ -82,10 +85,13 @@ func weakSessionSecret(secret string, release bool) bool {
 }
 
 func Init(cfg Config) error {
+	if sessionRef.Load() != nil {
+		return nil
+	}
 	sessionMu.Lock()
 	defer sessionMu.Unlock()
 
-	if sessionReady {
+	if sessionRef.Load() != nil {
 		return nil
 	}
 
@@ -123,18 +129,21 @@ func Init(cfg Config) error {
 	}
 	applyCodecMaxAge(store)
 
-	cookieStore = store
-	sessionSecret = secret
-	sessionSecure = secure
-	sessionReady = true
+	sessionRef.Store(&sessionRuntime{
+		store:  store,
+		secret: secret,
+		secure: secure,
+	})
 	logger.Scene("init").Info("会话存储（Session + Cookie）初始化成功")
 	return nil
 }
 
 func SessionSecret() string {
-	sessionMu.RLock()
-	defer sessionMu.RUnlock()
-	return sessionSecret
+	rt := sessionRef.Load()
+	if rt == nil {
+		return ""
+	}
+	return rt.secret
 }
 
 func NamedCookieStore(name string) (gsessions.Store, error) {
@@ -143,27 +152,21 @@ func NamedCookieStore(name string) (gsessions.Store, error) {
 		return nil, errors.New("cookie 名不能为空")
 	}
 
-	sessionMu.RLock()
-	secret := sessionSecret
-	secure := sessionSecure
-	ready := sessionReady
-	existing := cookieStore
-	sessionMu.RUnlock()
-
-	if !ready || secret == "" {
+	rt := sessionRef.Load()
+	if rt == nil || rt.secret == "" {
 		return nil, errors.New("会话存储未初始化（请先调用 auth.Init）")
 	}
 
-	if name == sessionName && existing != nil {
-		return existing, nil
+	if name == sessionName && rt.store != nil {
+		return rt.store, nil
 	}
 
-	store := gsessions.NewCookieStore([]byte(secret))
+	store := gsessions.NewCookieStore([]byte(rt.secret))
 	store.Options = &gsessions.Options{
 		Path:     "/",
 		MaxAge:   defaultSessionMaxAge,
 		HttpOnly: true,
-		Secure:   secure,
+		Secure:   rt.secure,
 		SameSite: http.SameSiteLaxMode,
 	}
 	applyCodecMaxAge(store)
@@ -171,10 +174,8 @@ func NamedCookieStore(name string) (gsessions.Store, error) {
 }
 
 func Ready() error {
-	sessionMu.RLock()
-	defer sessionMu.RUnlock()
-
-	if !sessionReady || cookieStore == nil {
+	rt := sessionRef.Load()
+	if rt == nil || rt.store == nil {
 		return errors.New("会话存储未初始化")
 	}
 	return nil
@@ -184,8 +185,7 @@ func Close() error {
 	sessionMu.Lock()
 	defer sessionMu.Unlock()
 
-	cookieStore = nil
-	sessionReady = false
+	sessionRef.Store(nil)
 	return nil
 }
 
@@ -198,14 +198,11 @@ func NewSessionID() (string, error) {
 }
 
 func sessionStart(c *web.Ctx) (*gsessions.Session, error) {
-	sessionMu.RLock()
-	store := cookieStore
-	sessionMu.RUnlock()
-
-	if store == nil {
+	rt := sessionRef.Load()
+	if rt == nil || rt.store == nil {
 		return nil, errors.New("会话存储未初始化")
 	}
-	return store.Get(c.Request(), sessionName)
+	return rt.store.Get(c.Request(), sessionName)
 }
 
 func SaveCookieSession(c *web.Ctx, cs *CookieSession, rememberMe bool) error {

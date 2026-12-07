@@ -51,18 +51,15 @@ func RequestLogCaptureMiddleware(enabled bool) web.Middleware {
 		status := c.Status()
 		latency := time.Since(start)
 
-		fields := map[string]any{
-			"method":     method,
-			"path":       path,
-			"status":     status,
-			"client_ip":  c.ClientIP(),
-			"latency_ms": latency.Milliseconds(),
-		}
+		entry := logger.SceneCtx(scene, c.Request().Context()).
+			With("method", method).
+			With("path", path).
+			With("status", status).
+			With("client_ip", c.ClientIP()).
+			With("latency_ms", latency.Milliseconds())
 		if rawQuery != "" {
-			fields["query"] = redactRawQuery(rawQuery)
+			entry = entry.With("query", redactRawQuery(rawQuery))
 		}
-
-		entry := logger.SceneCtx(scene, c.Request().Context()).WithFields(fields)
 		if len(c.Errors()) > 0 {
 			errParts := make([]string, 0, len(c.Errors()))
 			for _, item := range c.Errors() {

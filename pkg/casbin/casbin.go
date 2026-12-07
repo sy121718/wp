@@ -15,9 +15,9 @@ import (
 )
 
 var (
-	enforcer *casbinlib.SyncedEnforcer
-	mu       sync.RWMutex
-	policyMu sync.Mutex
+	enforcerPtr atomic.Pointer[casbinlib.SyncedEnforcer]
+	mu          sync.Mutex
+	policyMu    sync.Mutex
 
 	urlCodeMap atomic.Pointer[sync.Map]
 )
@@ -45,9 +45,7 @@ m = (r.sub == p.sub || (g(r.sub, p.sub) && g2(p.sub, "active"))) && r.obj == p.o
 `
 
 func GetEnforcer() *casbinlib.SyncedEnforcer {
-	mu.RLock()
-	defer mu.RUnlock()
-	return enforcer
+	return enforcerPtr.Load()
 }
 
 func GetCodeByURL(url, method string) (string, bool) {
@@ -71,10 +69,13 @@ func Init() error {
 }
 
 func InitCasbin(db *gorm.DB) error {
+	if enforcerPtr.Load() != nil {
+		return nil
+	}
 	mu.Lock()
 	defer mu.Unlock()
 
-	if enforcer != nil {
+	if enforcerPtr.Load() != nil {
 		return nil
 	}
 
@@ -83,7 +84,7 @@ func InitCasbin(db *gorm.DB) error {
 		return err
 	}
 
-	enforcer = instance
+	enforcerPtr.Store(instance)
 	logger.Scene("casbin").Info("Casbin 初始化成功")
 	return nil
 }
@@ -92,7 +93,7 @@ func Close() error {
 	mu.Lock()
 	defer mu.Unlock()
 
-	enforcer = nil
+	enforcerPtr.Store(nil)
 	return nil
 }
 

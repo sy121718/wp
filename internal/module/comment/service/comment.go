@@ -7,8 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/didip/tollbooth/v7"
-	"github.com/didip/tollbooth/v7/limiter"
 	"gorm.io/gorm"
 
 	"go_wp/internal/module/comment/contract"
@@ -16,6 +14,7 @@ import (
 	"go_wp/internal/module/comment/enums"
 	"go_wp/internal/module/comment/model"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/middleware"
 	"go_wp/pkg/utils"
 )
 
@@ -365,26 +364,21 @@ const (
 )
 
 type submitLimiter struct {
-	lmt *limiter.Limiter
+	lmt *middleware.KeyLimiter
 }
 
 func newLimiter(limit int, window time.Duration) *submitLimiter {
-	if limit <= 0 || window <= 0 {
-
-		return &submitLimiter{}
+	return &submitLimiter{
+		lmt: middleware.NewKeyLimiter(limit, window, limiterBucketTTL),
 	}
-	lmt := tollbooth.NewLimiter(float64(limit)/window.Seconds(), &limiter.ExpirableOptions{
-		DefaultExpirationTTL: limiterBucketTTL,
-	})
-	lmt.SetBurst(limit)
-	return &submitLimiter{lmt: lmt}
 }
 
 func (l *submitLimiter) allow(key string) bool {
 	if l == nil || l.lmt == nil || key == "" {
 		return true
 	}
-	return !l.lmt.LimitReached(key)
+	ok, _ := l.lmt.Allow(key)
+	return ok
 }
 
 func (s *Service) checkSubmitRate(userID uint64, ipHash string) error {

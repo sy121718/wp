@@ -34,7 +34,9 @@ func Setup(engine *web.Router) {
 	if isRateLimitEnabled(snap) {
 		engine.Use(builtin.RequestRateLimitMiddleware(getRateLimit(snap)))
 	}
-	engine.Use(builtin.RequestLogCaptureMiddleware(isLogCaptureEnabled(snap)))
+	if isLogCaptureEnabled(snap) {
+		engine.Use(builtin.RequestLogCaptureMiddleware(true))
+	}
 }
 
 func buildBodyLimit(snap *config.Config) web.Middleware {

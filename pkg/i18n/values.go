@@ -90,11 +90,24 @@ func applyRuntimeValues(vals RuntimeValues) {
 		}
 	}
 
+	country := strings.TrimSpace(vals.DefaultCountry)
+	if country == "" {
+		country = fallbackDefaultCountry
+	}
+	currency := strings.TrimSpace(vals.DefaultCurrency)
+	if currency == "" {
+		currency = fallbackDefaultCurrency
+	}
+
 	initMu.Lock()
-	setDefaultLangLocked(vals.DefaultLang)
-	prevMode := siteLangURLMode
-	siteLangURLMode = mode
-	langURLCodeOverrides = copyURLCodes(vals.LangURLCodes)
+	prevMode := currentDefaults().siteLangURLMode
+	defaultsSnap.Store(&runtimeDefaults{
+		defaultLang:          normalizeDefaultLang(vals.DefaultLang),
+		defaultCountry:       country,
+		defaultCurrency:      currency,
+		siteLangURLMode:      mode,
+		langURLCodeOverrides: copyURLCodes(vals.LangURLCodes),
+	})
 	initMu.Unlock()
 
 	if strings.TrimSpace(vals.DefaultLang) == "" {
@@ -109,17 +122,6 @@ func applyRuntimeValues(vals RuntimeValues) {
 		logger.With("mode", string(SiteLangURLModeOff)).Warn(
 			"站点语言 URL 方案为 off：各语言映射到同一路径，语言切换器不会渲染；启用多种语言时请改用 default_plain 或 all_prefix")
 	}
-
-	initMu.Lock()
-	defaultCountry = strings.TrimSpace(vals.DefaultCountry)
-	if defaultCountry == "" {
-		defaultCountry = fallbackDefaultCountry
-	}
-	defaultCurrency = strings.TrimSpace(vals.DefaultCurrency)
-	if defaultCurrency == "" {
-		defaultCurrency = fallbackDefaultCurrency
-	}
-	initMu.Unlock()
 }
 
 const (
@@ -139,7 +141,5 @@ func copyURLCodes(codes map[string]string) map[string]string {
 }
 
 func defaultLangSnapshot() string {
-	initMu.Lock()
-	defer initMu.Unlock()
-	return defaultLang
+	return GetDefaultLang()
 }
