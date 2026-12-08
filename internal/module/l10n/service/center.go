@@ -160,9 +160,10 @@ func (s *Service) EntityDetailOf(ctx context.Context, projectID, entityType, ent
 // entityTitleAndPath 用主语言原文给出实体的可读标题与路径。
 //
 // 翻译中心不该让编辑面对裸 UUID：标题优先取 title / name / subtitle 槽位原文，
-// 路径取 slug 槽位并补前导斜杠；两者都没有时留空，由调用方退回 id。
+// 页面这类实体没有标题字段，退到 route / path 槽位（页面机器名）再退到 slug；
+// 两者都没有时留空，由调用方退回 id。
 func entityTitleAndPath(slots []SlotView) (title, path string) {
-	for _, want := range []string{"title", "name", "subtitle"} {
+	for _, want := range []string{"title", "name", "subtitle", "route", "path"} {
 		for _, slot := range slots {
 			if slot.Path == want && strings.TrimSpace(slot.Source) != "" {
 				title = strings.TrimSpace(slot.Source)
@@ -173,15 +174,20 @@ func entityTitleAndPath(slots []SlotView) (title, path string) {
 			break
 		}
 	}
-	for _, slot := range slots {
-		if slot.Path != "slug" {
-			continue
+	for _, want := range []string{"slug", "route", "path"} {
+		for _, slot := range slots {
+			if slot.Path != want {
+				continue
+			}
+			slug := strings.Trim(strings.TrimSpace(slot.Source), "/")
+			if slug != "" {
+				path = "/" + slug
+			}
+			break
 		}
-		slug := strings.Trim(strings.TrimSpace(slot.Source), "/")
-		if slug != "" {
-			path = "/" + slug
+		if path != "" {
+			break
 		}
-		break
 	}
 	return title, path
 }

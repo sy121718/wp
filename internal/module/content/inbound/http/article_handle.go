@@ -186,7 +186,11 @@ func (h *Handle) articleStatusTabs(ctx context.Context, req *contentdto.ListPage
 	q *contentdto.ArticleListQuery, total int64) []contentdto.ArticleStatusTabResp {
 	all := total
 	if q.Status != "" {
-		if n, err := h.svc.CountPage(ctx, req); err == nil {
+		// 「全部」必须是不带状态条件的总数：直接把仍带 Status 的 req 传下去，
+		// 算出来的其实是当前状态条数，三个 Tab 会一起塌成同一个数字。
+		allReq := *req
+		allReq.Status = ""
+		if n, err := h.svc.CountPage(ctx, &allReq); err == nil {
 			all = n
 		}
 	}

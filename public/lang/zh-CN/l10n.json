@@ -838,6 +838,22 @@
       "remark": "admin.l10n.slot.name"
     },
     {
+      "key": "slotPath",
+      "value": "访问路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.path"
+    },
+    {
+      "key": "slotRoute",
+      "value": "页面路由",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.route"
+    },
+    {
       "key": "slotSeoDesc",
       "value": "SEO 描述",
       "scope": "admin_ui",
@@ -884,6 +900,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.l10n.slot.title"
+    },
+    {
+      "key": "slotUrl",
+      "value": "链接地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.url"
     },
     {
       "key": "wbLangLabel",

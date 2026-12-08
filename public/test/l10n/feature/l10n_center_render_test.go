@@ -71,6 +71,8 @@ func TestTranslationSlotsRenderByFieldKind(t *testing.T) {
 					{Path: "settings/seo/title", Kind: "plain", Source: "pageTitle", Version: 1, Missing: true},
 					{Path: "root/hd1/props/text", Kind: "text", Source: "aboutUs", Approved: "About us", Version: 2, Synced: true},
 					{Path: "route/slug", Kind: "slug", Source: "about", Approved: "about-us", Version: 3, Synced: true},
+					// html 槽位曾经因为 block 位置传参把整页打成 500，这里必须真实渲染一遍。
+					{Path: "root/hd1/props/html", Kind: "html", Source: "<p>aboutUs</p>", Draft: "<p>About us</p>", Version: 4, Missing: true},
 				},
 			})
 		})
@@ -80,7 +82,11 @@ func TestTranslationSlotsRenderByFieldKind(t *testing.T) {
 	if rec.Code != http.StatusOK || body == "" {
 		t.Fatalf("槽位片段渲染失败：%d %q", rec.Code, body)
 	}
-	for _, want := range []string{"pageTitle", "aboutUs", "About us", "about-us", "<textarea", "/api/translations/save"} {
+	for _, want := range []string{
+		"pageTitle", "aboutUs", "About us", "about-us", "<textarea", "/api/translations/save",
+		// html 槽位走 Trix：隐藏输入带 data-l10n-target，复制原文 / 套用记忆才找得到目标。
+		`id="rich-texts-slot-3"`, `data-l10n-target="3"`, `trix-editor input="rich-texts-slot-3"`,
+	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("槽位片段缺少 %q", want)
 		}

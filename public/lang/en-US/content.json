@@ -43,6 +43,30 @@
       "remark": "admin.article.translations.err.depsMissing"
     },
     {
+      "key": "ErrCatChild",
+      "value": "This category still has child categories; move or delete them first.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "admin.article.category.err.hasChild"
+    },
+    {
+      "key": "ErrCatCycle",
+      "value": "A category cannot be nested under itself or its own descendants.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "admin.article.category.err.cycle"
+    },
+    {
+      "key": "ErrCatParent",
+      "value": "The parent category does not exist in this project.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "admin.article.category.err.parent"
+    },
+    {
       "key": "ErrCollUnsup",
       "value": "This content service does not implement collection source metadata, so the collection information is unavailable.",
       "scope": "response",

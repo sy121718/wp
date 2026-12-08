@@ -431,3 +431,53 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 		}
 	}
 }
+
+// TestArticlesPageStatusTabsCountAllRegardlessOfFilter：状态 Tab 的「全部」必须是不带状态条件的总数。
+// 把仍带 Status 的请求直接传给 CountPage，算出来的是当前状态条数，三个 Tab 会一起塌成同一个数字。
+func TestArticlesPageStatusTabsCountAllRegardlessOfFilter(t *testing.T) {
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	// 总共 7 篇，其中已发布 3 篇；按 published 过滤时「全部」必须仍是 7。
+	contents := &articleStatusTabStub{all: 7, published: 3}
+	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&Handle{svc: contents}).ArticlesPage)
+
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles?status=published", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("列表响应状态 %d: %s", rec.Code, rec.Body.String())
+	}
+	if contents.allReq.Status != "" {
+		t.Fatalf("「全部」的计数请求不能带状态条件，实际 status=%q", contents.allReq.Status)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{"全部（7）", "已发布（3）", "未发布（4）"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("状态 Tab 缺少 %q", want)
+		}
+	}
+}
+
+type articleStatusTabStub struct {
+	contentcontract.ContentService
+	all       int64
+	published int64
+	allReq    contentdto.ListPageReq
+}
+
+func (s *articleStatusTabStub) CountPage(_ context.Context, req *contentdto.ListPageReq) (int64, error) {
+	if req != nil && req.Status == contentdto.ArticleStatusPublished {
+		return s.published, nil
+	}
+	if req != nil {
+		s.allReq = *req
+	}
+	return s.all, nil
+}
+
+func (s *articleStatusTabStub) ListPage(_ context.Context, req *contentdto.ListPageReq) (*contentdto.ListPageResp, error) {
+	if req != nil && req.Status == contentdto.ArticleStatusPublished {
+		return &contentdto.ListPageResp{Items: []*contentdto.ContentResp{}, Total: s.published, Page: 1, Limit: articleListPageSize}, nil
+	}
+	return &contentdto.ListPageResp{Items: []*contentdto.ContentResp{}, Total: s.all, Page: 1, Limit: articleListPageSize}, nil
+}

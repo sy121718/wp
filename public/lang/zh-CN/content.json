@@ -43,6 +43,30 @@
       "remark": "admin.article.translations.err.depsMissing"
     },
     {
+      "key": "ErrCatChild",
+      "value": "该分类下还有子分类，请先移走或删除子分类。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "admin.article.category.err.hasChild"
+    },
+    {
+      "key": "ErrCatCycle",
+      "value": "分类不能挂到自己或自己的子分类下面。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "admin.article.category.err.cycle"
+    },
+    {
+      "key": "ErrCatParent",
+      "value": "上级分类不存在或不属于当前工程。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "admin.article.category.err.parent"
+    },
+    {
       "key": "ErrCollUnsup",
       "value": "当前内容服务未实现集合源元数据能力，无法取得集合信息",
       "scope": "response",

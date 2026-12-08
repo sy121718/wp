@@ -540,14 +540,14 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_casbin_rule VALUES
 	(8422, 'p', '1', '/api/translations/list', 'GET', 'l10n:view', NULL, NULL),
-	(8423, 'p', '1', '/api/translations/export', 'GET', 'l10n:view', NULL, NULL),
-	(8424, 'p', '1', '/api/translations/save', 'POST', 'l10n:manage', NULL, NULL),
-	(8425, 'p', '1', '/api/translations/import', 'POST', 'l10n:manage', NULL, NULL),
-	(8426, 'p', '1', '/api/translations/ai', 'POST', 'l10n:manage', NULL, NULL),
-	(8427, 'p', '1', '/api/translations/settings', 'POST', 'l10n:manage', NULL, NULL),
+	(8423, 'p', '1', '/api/translations/export', 'GET', 'l10n:export', NULL, NULL),
+	(8424, 'p', '1', '/api/translations/save', 'POST', 'l10n:save', NULL, NULL),
+	(8425, 'p', '1', '/api/translations/import', 'POST', 'l10n:import', NULL, NULL),
+	(8426, 'p', '1', '/api/translations/ai', 'POST', 'l10n:ai', NULL, NULL),
+	(8427, 'p', '1', '/api/translations/settings', 'POST', 'l10n:settings', NULL, NULL),
 	(8428, 'p', '1', '/admin/system/diagnostics', 'GET', 'system:diagnostics', NULL, NULL),
 	(8429, 'p', '1', '/admin/dev/ui-kit', 'GET', 'dev:uikit', NULL, NULL),
-	(8430, 'p', '1', '/admin/dev/ui-kit/stream', 'GET', 'dev:uikit', NULL, NULL)
+	(8430, 'p', '1', '/admin/dev/ui-kit/stream', 'GET', 'dev:uikitsse', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
 
@@ -557,7 +557,7 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8433, 'p', '1', '/api/inventory/warehouse/list', 'GET', 'inventory:settings', NULL, NULL),
 	(8434, 'p', '1', '/api/translations/ai/progress', 'GET', 'l10n:view', NULL, NULL),
 	(8435, 'p', '1', '/api/translations/ai/progress/stream', 'GET', 'l10n:view', NULL, NULL),
-	(8436, 'p', '1', '/api/translations/save-batch', 'POST', 'l10n:manage', NULL, NULL)
+	(8436, 'p', '1', '/api/translations/save-batch', 'POST', 'l10n:batch', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);

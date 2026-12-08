@@ -838,6 +838,22 @@
       "remark": "admin.l10n.slot.name"
     },
     {
+      "key": "slotPath",
+      "value": "Path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.path"
+    },
+    {
+      "key": "slotRoute",
+      "value": "Page route",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.route"
+    },
+    {
       "key": "slotSeoDesc",
       "value": "SEO description",
       "scope": "admin_ui",
@@ -884,6 +900,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.l10n.slot.title"
+    },
+    {
+      "key": "slotUrl",
+      "value": "Link URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.url"
     },
     {
       "key": "wbLangLabel",

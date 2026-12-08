@@ -656,6 +656,12 @@ func slotKey(path string) string {
 		return "slotSeoDesc"
 	case "seo/ogImage":
 		return "slotSeoImg"
+	case "route":
+		return "slotRoute"
+	case "path":
+		return "slotPath"
+	case "url":
+		return "slotUrl"
 	default:
 		return ""
 	}

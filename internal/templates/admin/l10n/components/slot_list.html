@@ -1,7 +1,7 @@
 {* admin/l10n/components/slot_list.html — 槽位对照列表（局部片段）。
    结构：一个批量表单（顶栏按钮 + 基础字段），卡片里的输入用 form="l10n-batch-form" 归属它；
-   卡片上的 AI / 回退是独立按钮（hx-post + hx-vals），不在任何 form 里 ——
-   htmx 会把所属表单的字段一起序列化，独立动作若留在表单内就会把整屏译文一并带给 AI 端点。 *}
+   卡片上的 AI / 回退各有自己的小表单（data-write 才有 CSRF 头），不借用批量表单 ——
+   htmx 会把所属表单的字段一起序列化，独立动作若塞进批量表单就会把整屏译文一并带给 AI 端点。 *}
 {{import "../../partials/rich_editor.html"}}
 {{pid := .ProjectID}}
 {{etype := .EntityType}}
@@ -36,9 +36,11 @@
 {{draftEngine := r.DraftEngine}}
 <section class="card">
     <header class="card-header">
-        <h2 class="card-title">{{lbl := slotKey(r.Path)}}{{if lbl}}{{t(lbl, r.Path)}}{{else}}{{r.Path}}{{end}}<span class="form-hint"> · {{r.Path}}</span></h2>
+        {{slotLabel := slotKey(r.Path)}}
+        {* 命中中文显示名时只显示名称；未登记的槽位才退回原始路径，两者不并列。 *}
+        <h2 class="card-title">{{if slotLabel}}{{t(slotLabel, r.Path)}}{{else}}{{r.Path}}{{end}}</h2>
         <div class="list-card-actions">
-            {{kindLbl := slotKindKey(r.Kind)}}<span class="badge">{{if kindLbl}}{{t(kindLbl, r.Kind)}}{{else}}{{r.Kind}}{{end}}</span>
+            {{kindLabel := slotKindKey(r.Kind)}}<span class="badge">{{if kindLabel}}{{t(kindLabel, r.Kind)}}{{else}}{{r.Kind}}{{end}}</span>
             {{if r.Missing}}{{badge("warning", t("l10nStateMiss", "缺译"))}}{{end}}
             {{if r.Stale}}{{badge("danger", t("l10nStateStale", "原文已改"))}}{{end}}
             {{if r.Synced}}{{badge("success", t("l10nStateSynced", "已同步"))}}{{end}}
@@ -49,16 +51,35 @@
             <button type="button" class="btn btn-sm btn-ghost" data-l10n-tm-slot="{{i}}"
                     data-l10n-tm-text="{{r.Suggestions[0].Text}}">{{ t("l10nActTM", "套用记忆") }}</button>
             {{end}}
-            <button type="button" class="btn btn-sm btn-ghost"
-                    hx-post="/api/translations/ai" hx-target="#l10n-slots" hx-swap="innerHTML" hx-sync="this:drop"
-                    hx-vals='{"projectId":"{{pid}}","entityType":"{{etype}}","entityId":"{{eid}}","lang":"{{lang}}","slotPath":"{{r.Path}}","mode":"manual","action":"enqueue"}'>{{ t("l10nAITranslate", "AI 翻译") }}</button>
-            <button type="button" class="btn btn-sm btn-ghost"
-                    hx-post="/api/translations/save" hx-target="#l10n-slots" hx-swap="innerHTML" hx-sync="this:drop"
-                    hx-confirm="{{ t("l10nAskClear", "回退该槽位为主语言原文？") }}"
-                    hx-vals='{"projectId":"{{pid}}","entityType":"{{etype}}","entityId":"{{eid}}","lang":"{{lang}}","slotPath":"{{r.Path}}","action":"clear"}'>{{ t("l10nActClear", "回退主语言") }}</button>
+            <form data-write hx-post="/api/translations/ai" hx-target="#l10n-slots" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                {{csrfField()}}
+                <input type="hidden" name="projectId" value="{{pid}}">
+                <input type="hidden" name="entityType" value="{{etype}}">
+                <input type="hidden" name="entityId" value="{{eid}}">
+                <input type="hidden" name="lang" value="{{lang}}">
+                <input type="hidden" name="slotPath" value="{{r.Path}}">
+                <input type="hidden" name="mode" value="manual">
+                <input type="hidden" name="action" value="enqueue">
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <button type="submit" class="btn btn-sm btn-ghost">{{ t("l10nAITranslate", "AI 翻译") }}</button>
+            </form>
+            <form data-write hx-post="/api/translations/save" hx-target="#l10n-slots" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+                  hx-confirm="{{ t("l10nAskClear", "回退该槽位为主语言原文？") }}">
+                {{csrfField()}}
+                <input type="hidden" name="projectId" value="{{pid}}">
+                <input type="hidden" name="entityType" value="{{etype}}">
+                <input type="hidden" name="entityId" value="{{eid}}">
+                <input type="hidden" name="lang" value="{{lang}}">
+                <input type="hidden" name="slotPath" value="{{r.Path}}">
+                <input type="hidden" name="action" value="clear">
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <button type="submit" class="btn btn-sm btn-ghost">{{ t("l10nActClear", "回退主语言") }}</button>
+            </form>
         </div>
     </header>
-    <div class="grid" style="grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--ui-sp-sm, 12px)">
+    <div class="grid-split">
         <div>
             <label class="form-label">{{ t("l10nColSource", "主语言原文") }}</label>
             <div class="form-static cell-wrap" data-l10n-source="{{i}}">{{r.Source}}</div>
@@ -71,7 +92,7 @@
             <input type="hidden" name="expectedVersions" value="{{r.Version}}" form="l10n-batch-form">
             <label class="form-label" for="l10n-slot-{{i}}">{{ t("l10nColTarget", "译文") }}</label>
             {{if r.Kind == "html"}}
-            {{yield richEditorIn("l10n-batch-form", "texts", sprintf("slot-%d", i), val)}}
+            {{yield richEditorIn(formID="l10n-batch-form", field="texts", key=sprintf("slot-%s", i), value=val, target=sprintf("%s", i))}}
             {{else if r.Kind == "text"}}
             <textarea class="form-input" id="l10n-slot-{{i}}" data-l10n-target="{{i}}" name="texts" form="l10n-batch-form" rows="4">{{val}}</textarea>
             {{else if r.Kind == "media"}}
