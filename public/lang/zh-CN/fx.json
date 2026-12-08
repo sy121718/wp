@@ -49,6 +49,55 @@
       "httpCode": 500,
       "category": "fx",
       "remark": "internal/module/fx/enums"
+    },
+    {
+      "key": "fxGoSettings",
+      "value": "去系统设置",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
+    },
+    {
+      "key": "fxPairApply",
+      "value": "切换币对",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
+    },
+    {
+      "key": "fxPairBase",
+      "value": "基准币种",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
+    },
+    {
+      "key": "fxPairQuote",
+      "value": "对照币种",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
+    },
+    {
+      "key": "fxTabLogs",
+      "value": "同步与变更日志",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
+    },
+    {
+      "key": "fxTabRates",
+      "value": "汇率历史",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
+    },
+    {
+      "key": "fxTabRules",
+      "value": "同步规则",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
     }
   ]
 }

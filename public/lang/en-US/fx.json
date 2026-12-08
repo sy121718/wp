@@ -49,6 +49,55 @@
       "httpCode": 500,
       "category": "fx",
       "remark": "internal/module/fx/enums"
+    },
+    {
+      "key": "fxGoSettings",
+      "value": "Open system settings",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
+    },
+    {
+      "key": "fxPairApply",
+      "value": "Switch pair",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
+    },
+    {
+      "key": "fxPairBase",
+      "value": "Base currency",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
+    },
+    {
+      "key": "fxPairQuote",
+      "value": "Quote currency",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
+    },
+    {
+      "key": "fxTabLogs",
+      "value": "Sync and change log",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
+    },
+    {
+      "key": "fxTabRates",
+      "value": "Rate history",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
+    },
+    {
+      "key": "fxTabRules",
+      "value": "Sync rules",
+      "scope": "admin_ui",
+      "category": "fx",
+      "remark": ""
     }
   ]
 }

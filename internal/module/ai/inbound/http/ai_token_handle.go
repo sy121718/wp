@@ -68,20 +68,29 @@ func (h *TokenHandle) Create(c *web.Ctx) {
 		return
 	}
 	body.UserID = userID(c)
-	mineOnly := c.QueryValue("mine") == "1"
-	res, rows, err := h.createWithRows(c, body, mineOnly)
+	data, err := h.createFragmentData(c, body)
 	if err != nil {
 		aiWriteFail(c, err)
 		return
 	}
-	pageview.RenderFragment(c, aiTokenCreatedTemplate, map[string]any{
+	pageview.RenderFragment(c, aiTokenCreatedTemplate, data)
+}
+
+// createFragmentData 签发令牌并把片段要用的键一次性备齐（handler 只留绑定与出口）。
+func (h *TokenHandle) createFragmentData(c *web.Ctx, body *aidto.TokenCreateReq) (map[string]any, error) {
+	mineOnly := body.Mine
+	res, rows, err := h.createWithRows(c, body, mineOnly)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{
 		"Token":       res.Token,
 		"Tokens":      tokenRows(rows),
 		"MineOnly":    mineOnly,
 		"PanelURL":    c.Request().URL.Path,
 		"HasRevoked":  hasRevokedToken(rows),
 		"HideRevoked": false,
-	})
+	}, nil
 }
 
 // createWithRows 签发令牌后立刻回读列表，让片段里的一次性明文与行事实同源。
@@ -145,28 +154,36 @@ func (h *TokenHandle) PurgeRevoked(c *web.Ctx) {
 		aiWriteBadInput(c)
 		return
 	}
+	data, err := h.purgeFragmentData(c, body)
+	if err != nil {
+		aiWriteFail(c, err)
+		return
+	}
+	pageview.RenderFragment(c, aiTokenPanelTemplate, data)
+}
+
+// purgeFragmentData 清理已撤销令牌并回读整块面板所需的事实。
+func (h *TokenHandle) purgeFragmentData(c *web.Ctx, body *aidto.TokenPurgeReq) (map[string]any, error) {
 	body.UserID = int64(userID(c))
 	// 只有超管能清全站：普通管理员进来时 All 一律按 false 处理。
 	if body.All && builtin.CurrentUserID(c) == 0 {
 		body.All = false
 	}
 	if _, err := h.svc.PurgeRevoked(c.Request().Context(), body); err != nil {
-		aiWriteFail(c, err)
-		return
+		return nil, err
 	}
 	rows, err := h.svc.List(c.Request().Context(), &aidto.TokenListReq{All: body.All, UserID: userID(c)})
 	if err != nil {
-		aiWriteFail(c, err)
-		return
+		return nil, err
 	}
-	pageview.RenderFragment(c, aiTokenPanelTemplate, map[string]any{
+	return map[string]any{
 		"Tokens":      tokenRows(rows),
 		"oob":         false,
 		"HasRevoked":  hasRevokedToken(rows),
-		"HideRevoked": c.QueryValue("hideRevoked") == "1",
+		"HideRevoked": body.HideRevoked,
 		"MineOnly":    !body.All,
 		"PanelURL":    panelPath(c, body.All),
-	})
+	}, nil
 }
 
 // hasRevokedToken 判断列表里还有没有已撤销行：没有就不必渲染「隐藏 / 清理」两个动作。

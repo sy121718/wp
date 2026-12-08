@@ -4,7 +4,9 @@ import "go_wp/pkg/pagination"
 
 // GoogleSettingsPageResp 是「Google 授权」页的视图事实；密钥只回是否已配置。
 type GoogleSettingsPageResp struct {
-	ClientID   string
+	ClientID string
+	// CallbackURI 是需要在 Google 控制台登记的回调地址（由 handler 按当前请求拼好后注入）。
+	CallbackURI string
 	HasSecret  bool
 	Status     string
 	Configured bool

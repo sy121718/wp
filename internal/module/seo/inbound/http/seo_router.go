@@ -81,9 +81,12 @@ func setupSeoRoutes(pages *web.Router, svc *seoservice.Service) {
 	pages.GET("/system/google/connect", mw.PageAuthz("/api/sysconfig/get"), h.GoogleConnect).Name("admin.seo.systemGoogleConnect")
 	pages.GET("/system/google/callback", mw.PageAuthz("/api/sysconfig/get"), h.GoogleCallback).Name("admin.seo.systemGoogleCallback")
 	pages.Group("").Fragment().POST("/system/google/disconnect", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleDisconnect).Name("admin.seo.systemGoogleDisconnect")
+	// 连通性自检复用保存策略：能改配置的人才有必要测它通不通，不新增权限码。
+	pages.Group("").Fragment().POST("/system/google/test", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleTest).Name("admin.seo.systemGoogleTest")
 
 	pages.GET("/system/dataforseo", mw.PageAuthz("/api/sysconfig/get"), h.DataForSEOPage).Name("admin.seo.systemDataforseo")
 	pages.Group("").Fragment().POST("/system/dataforseo/save", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.DataForSEOSave).Name("admin.seo.systemDataforseoSave")
+	pages.Group("").Fragment().POST("/system/dataforseo/test", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.DataForSEOTest).Name("admin.seo.systemDataforseoTest")
 
 	pages.GET("/system/extensions", mw.PageAuthz("/api/sysconfig/get"), h.ExtensionsPage).Name("admin.seo.systemExtensions")
 

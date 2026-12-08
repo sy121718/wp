@@ -16,6 +16,8 @@ const (
 	googleSettingsTemplate     = "admin/system/google.html"
 	dataForSEOSettingsTemplate = "admin/system/dataforseo.html"
 	extensionsTemplate         = "admin/system/extensions.html"
+	// connTestTemplate 是连通性自检的结果片段：两页共用（只说通不通、看到几个资源）。
+	connTestTemplate = "admin/system/components/conn_test_result.html"
 )
 
 // SettingsHandle 是系统配置下 SEO/流量连接页面。
@@ -40,6 +42,8 @@ func (h *SettingsHandle) GooglePage(c *web.Ctx) {
 		view.FailScene(c, "seo", err)
 		return
 	}
+	// 回调地址依赖请求 Host（scheme + host 只有这里知道），拼好后交给模板显示与复制。
+	data.CallbackURI = h.googleCallbackURI(c)
 	view.RenderPage(c, googleSettingsTemplate, data)
 }
 
@@ -55,6 +59,21 @@ func (h *SettingsHandle) GoogleSave(c *web.Ctx) {
 		return
 	}
 	view.Success(c)
+}
+
+// DataForSEOTest 用已保存的凭据做零成本探活，把结论交回片段。
+//
+// 为什么不用表单里刚填的值：自检回答的是「现在这套配置能不能用」；
+// 要试新凭据，先保存再测 —— 否则「测通了但没保存」是最容易骗过自己的那种通过。
+func (h *SettingsHandle) DataForSEOTest(c *web.Ctx) {
+	res, err := h.svc.TestDataForSEOWithSaved(c.Request().Context())
+	view.RenderFragment(c, connTestTemplate, map[string]any{"Result": res, "Err": err})
+}
+
+// GoogleTest 探活 GSC / GA4 并回报各自可见的资源数。
+func (h *SettingsHandle) GoogleTest(c *web.Ctx) {
+	res, err := h.svc.TestGoogleConnection(c.Request().Context())
+	view.RenderFragment(c, connTestTemplate, map[string]any{"Result": res, "Err": err})
 }
 
 // DataForSEOPage 渲染 DataForSEO 凭据配置。
@@ -195,6 +214,10 @@ func (h *SettingsHandle) clearGoogleStateCookie(c *web.Ctx) {
 		Secure:   c.Request().TLS != nil,
 	})
 }
+
+// googleCallbackURI 复用 OAuth 流程算出的回调地址：页面上显示的必须与真正发出去的一致，
+// 否则用户登记的地址和实际回调永远差一层代理前缀。
+func (h *SettingsHandle) googleCallbackURI(c *web.Ctx) string { return oauthRedirectURI(c) }
 
 func oauthRedirectURI(c *web.Ctx) string {
 	scheme := "http"

@@ -1,0 +1,21 @@
+{* admin/system/components/conn_test_result.html — 连通性自检的结果片段（Google 与 DataForSEO 共用）。
+
+   只回答三件事：通不通、看到几个资源、能不能继续用。上游的响应原文不进页面
+   （里面可能有账号名与项目编号），失败一律落到同一句归口文案 + 词条。 *}
+{{import "../../partials/badge_shell.html"}}
+{{r := .Result}}
+{{if .Err}}
+<p class="conn-test-result" role="status">
+    {{badge("danger", t("seoConnFail", "连接失败"))}}
+    <span class="text-mute">{{ .Err }}</span>
+</p>
+{{else}}
+<p class="conn-test-result" role="status">
+    {{badge("success", t("seoConnOK", "连接正常"))}}
+    {{if r.Provider == "google"}}
+    <span class="text-mute">GSC {{r.GSCCount}} · GA4 {{r.GA4Count}}</span>
+    {{else}}
+    <span class="text-mute">{{t("seoConnBalance", "账户余额 {amount}", map("amount", money(r.Balance, "USD")))}}</span>
+    {{end}}
+</p>
+{{end}}

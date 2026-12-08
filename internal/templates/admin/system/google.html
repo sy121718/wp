@@ -22,6 +22,14 @@
     {{end}}
 
     <section class="card card-body">
+        <p class="hint">{{t("seoGoogleUse", "Google 授权让本站读取 Search Console 与 GA4 的真实数据；回调地址必须与 Google 控制台里登记的一致。")}}</p>
+        {* 回调地址要原样贴进 Google 控制台：给一行可复制的完整地址，别让人自己拼 scheme + host。 *}
+        <p class="copy-line">
+            <span class="form-label">{{t("seoCallbackURI", "回调地址")}}</span>
+            <code id="seo-google-callback">{{ .CallbackURI }}</code>
+            <button type="button" class="btn btn-sm btn-ghost" data-copy="#seo-google-callback"
+                    data-copy-done="{{t("uiCopied", "已复制")}}">{{t("uiCopy", "复制")}}</button>
+        </p>
         <p class="form-hint">{{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}{{if .Connected}} · {{badge("ok", t("seoConnected", "已连接"))}}{{end}}</p>
 
         {{if .Configured}}
@@ -60,6 +68,15 @@
 
             {{include "../partials/form_actions.html" map("form", "seo-google-form", "saveLabel", t("uiActSave", "保存"), "allowed", true)}}
         </form>
+
+        <div class="conn-test">
+            <button type="button" class="btn btn-sm" hx-post="/admin/system/google/test"
+                    hx-target="#seo-google-test-result" hx-swap="innerHTML" hx-sync="this:drop"
+                    hx-disable="this">
+                {{t("seoConnTest", "测试连通性")}}
+            </button>
+            <div id="seo-google-test-result" role="region" aria-live="polite"></div>
+        </div>
     </section>
 
     {{if sel != ""}}

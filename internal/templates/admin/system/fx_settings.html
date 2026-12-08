@@ -1,5 +1,6 @@
 {* admin/system/fx_settings.html — 「币种与汇率」设置页：三张卡片（同步参数 / 汇率历史 / 同步日志与待确认）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("fxTitle", "币种与汇率") }}{{end}}
 {{block topbarTitle()}}{{ t("fxTitle", "币种与汇率") }}{{end}}
 {{block body()}}
@@ -23,10 +24,34 @@
     </header>
     {{end}}
 
+    {* 三块内容按「先定规则、再看历史、最后查日志」的顺序分页签：
+       同步参数是决策，历史与日志是证据，把它们竖着摊开会让首屏只有表单。 *}
+    {{yield tabsOpen(id="fx-tabs")}}
+    {{yield tabListOpen()}}
+    {{yield tabButton(panel="fx-rules", label=t("fxTabRules", "同步规则"), active=true)}}
+    {{yield tabButton(panel="fx-rates", label=t("fxTabRates", "汇率历史"))}}
+    {{yield tabButton(panel="fx-logs", label=t("fxTabLogs", "同步与变更日志"))}}
+    {{yield tabListClose()}}
+
+    {{yield tabPanelOpen(panel="fx-rules", active=true)}}
     {* 卡片 1：主币种与自动同步参数 *}
     <section class="card card-body">
         <h2 class="card-title">{{ t("fxCardSync", "主币种与自动同步") }}</h2>
-        <p class="page-sub">{{ t("fxBaseCur", "站点主币种：") }}<strong>{{base}}</strong>（{{ t("fxBaseHint", "在「系统设置 → 交易默认值」里修改") }}）</p>
+        <p class="page-sub">{{ t("fxBaseCur", "站点主币种：") }}<strong>{{base}}</strong>（{{ t("fxBaseHint", "在「系统设置 → 交易默认值」里修改") }}<a href="/admin/system">{{ t("fxGoSettings", "去系统设置") }}</a>）</p>
+        {* 币对切换器：下拉里的候选来自系统字典，不在模板里硬编码币种清单。 *}
+        <form class="form-inline pair-switch" method="get" action="/admin/system/fx">
+            <input type="hidden" name="project" value="{{selectedProject}}">
+            <label class="sr-only" for="fx-pair-base">{{ t("fxPairBase", "基准币种") }}</label>
+            <select class="form-select" id="fx-pair-base" name="base">
+                {{range _, c := .Currencies}}<option value="{{c}}"{{if c == base}} selected{{end}}>{{c}}</option>{{end}}
+            </select>
+            <span aria-hidden="true">→</span>
+            <label class="sr-only" for="fx-pair-quote">{{ t("fxPairQuote", "对照币种") }}</label>
+            <select class="form-select" id="fx-pair-quote" name="quote">
+                {{range _, c := .Currencies}}<option value="{{c}}"{{if c == quote}} selected{{end}}>{{c}}</option>{{end}}
+            </select>
+            <button type="submit" class="btn btn-sm">{{ t("fxPairApply", "切换币对") }}</button>
+        </form>
         <form data-write method="post" action="/admin/system/fx/settings"
               hx-post="/admin/system/fx/settings" hx-target="find [data-write-result]"
               hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
@@ -62,6 +87,8 @@
         </form>
     </section>
 
+    {{yield tabPanelClose()}}
+    {{yield tabPanelOpen(panel="fx-rates")}}
     {* 卡片 2：汇率历史（只读）+ 手工新增 *}
     <section class="card card-body">
         <div class="list-card-head">
@@ -99,6 +126,8 @@
     </section>
 
     {* 卡片 3：同步日志与待人工确认 *}
+    {{yield tabPanelClose()}}
+    {{yield tabPanelOpen(panel="fx-logs")}}
     <section class="card card-body">
         <h2 class="card-title">{{ t("fxLogs", "同步日志与待确认") }}</h2>
         <div class="table-wrap table-scroll" tabindex="0">
@@ -175,5 +204,7 @@
         </ul>
         {{end}}
     </section>
+    {{yield tabPanelClose()}}
+    {{yield tabsClose()}}
 </div>
 {{end}}

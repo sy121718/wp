@@ -7273,6 +7273,20 @@
       "remark": "通用：操作列表头"
     },
     {
+      "key": "uiCopied",
+      "value": "Copied",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "uiCopy",
+      "value": "Copy",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "uiFieldKeyword",
       "value": "Keyword",
       "scope": "admin_ui",

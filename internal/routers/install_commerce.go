@@ -54,6 +54,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	w.fx = fxhttp.NewFxModule(fxhttp.FxDeps{
 		Platform:  w.platform,
 		SysConfig: settings,
+		Dict:      settings,
 		Providers: []fxcontract.RateProvider{ecb.New()},
 		Projects:  w.projects.Service,
 	})

@@ -63,6 +63,8 @@ const (
 	ErrTaskEmpty         = "seoTaskEmpty"
 	ErrResearchInvalid   = "seoResearchBad"
 	ErrResearchFail      = "seoResearchErr"
+	// ErrConnectionBad 是「连通性自检没通过」：上游拒了凭据、超时或返回业务失败。
+	ErrConnectionBad     = "seoConnBad"
 	ErrJobInvalid        = "seoJobBad"
 	ErrJobMissing        = "seoJobMissing"
 	ErrJobState          = "seoJobState"
@@ -108,7 +110,7 @@ func StatusOf(key string) int {
 		return http.StatusConflict
 	case ErrApprovalRequired, ErrReviewerRole:
 		return http.StatusForbidden
-	case ErrOAuthFail, ErrSitemapFetch, ErrResearchFail, ErrJobDependency:
+	case ErrOAuthFail, ErrSitemapFetch, ErrResearchFail, ErrJobDependency, ErrConnectionBad:
 		return http.StatusBadGateway
 	}
 	return 0

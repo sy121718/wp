@@ -1350,6 +1350,13 @@
       "remark": "internal/templates/admin/traffic/reports.html"
     },
     {
+      "key": "seoCallbackURI",
+      "value": "回调地址",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "seoCanonBad",
       "value": "canonical 冲突",
       "scope": "admin_ui",
@@ -1366,6 +1373,41 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "seoConnBad",
+      "value": "连通性自检没通过：凭据被拒、超时或上游返回业务失败。",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "seoConnBalance",
+      "value": "账户余额 {amount}",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "seoConnFail",
+      "value": "连接失败",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "seoConnOK",
+      "value": "连接正常",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "seoConnTest",
+      "value": "测试连通性",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "seoDescLong",
       "value": "描述过长",
       "scope": "admin_ui",
@@ -1374,12 +1416,26 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "seoDfsUse",
+      "value": "DataForSEO 提供关键词搜索量、SERP 与竞品数据；令牌签发里的「关键词研究」全部走它，按调用计费。",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "seoFetchFail",
       "value": "抓取失败",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoGoogleUse",
+      "value": "Google 授权让本站读取 Search Console 与 GA4 的真实数据；回调地址必须与 Google 控制台里登记的一致。",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "seoHttp4xx",

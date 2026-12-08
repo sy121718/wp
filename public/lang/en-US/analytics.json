@@ -1366,6 +1366,13 @@
       "remark": "internal/templates/admin/traffic/reports.html"
     },
     {
+      "key": "seoCallbackURI",
+      "value": "Callback URI",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "seoCanonBad",
       "value": "Canonical conflict",
       "scope": "admin_ui",
@@ -1382,6 +1389,41 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "seoConnBad",
+      "value": "The connectivity check failed: credentials rejected, timeout, or the upstream returned a business error.",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "seoConnBalance",
+      "value": "Account balance {amount}",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "seoConnFail",
+      "value": "Connection failed",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "seoConnOK",
+      "value": "Connection OK",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "seoConnTest",
+      "value": "Test connection",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "seoDescLong",
       "value": "Description too long",
       "scope": "admin_ui",
@@ -1390,12 +1432,26 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "seoDfsUse",
+      "value": "DataForSEO supplies keyword volume, SERP and competitor data; keyword research calls go through it and are billed per request.",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "seoFetchFail",
       "value": "Crawl failed",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "seoGoogleUse",
+      "value": "Google authorization lets this site read real Search Console and GA4 data; the callback URI must match what is registered in the Google console.",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "seoHttp4xx",

@@ -11,6 +11,8 @@ type SettingsPageResp struct {
 	SelectedProject string
 	BaseCurrency    string
 	QuoteCurrency   string
+	// Currencies 是币对切换器的候选（来自系统字典，不在模板里硬编码）。
+	Currencies []string
 	Settings        *fxcontract.Settings
 	Rates           []*fxcontract.Rate
 	SyncLogs        []*fxcontract.SyncLog

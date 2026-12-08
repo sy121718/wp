@@ -25,6 +25,7 @@ type Service struct {
 	m           *fxmodel.Model
 	project     projectcontract.ProjectResolver
 	sysconfig   sysconfigcontract.ConfigReader
+	dict        sysconfigcontract.DictReader
 	providers   map[string]fxcontract.RateProvider
 	defaultBase string
 
@@ -36,6 +37,8 @@ type Deps struct {
 	DB        *gorm.DB
 	Projects  projectcontract.ProjectResolver
 	SysConfig sysconfigcontract.ConfigReader
+	// Dict 提供币种候选（币对切换器只用它，不再自造一份币种清单）。
+	Dict      sysconfigcontract.DictReader
 	Providers []fxcontract.RateProvider
 }
 
@@ -47,7 +50,7 @@ func NewService(d Deps) *Service {
 		}
 	}
 	return &Service{
-		m: fxmodel.NewModel(d.DB), project: d.Projects, sysconfig: d.SysConfig,
+		m: fxmodel.NewModel(d.DB), project: d.Projects, sysconfig: d.SysConfig, dict: d.Dict,
 		providers: providers, defaultBase: "CNY",
 	}
 }
@@ -385,13 +388,10 @@ func (s *Service) SyncOnce(ctx context.Context, projectID string, day time.Time)
 	if !ok {
 		return s.writeSyncFailure(ctx, projectID, "", "", day, "provider not registered: "+settings.Provider)
 	}
-	base, berr := s.BaseCurrency(ctx, projectID)
-	if berr != nil {
-		return berr
-	}
-	quote := "USD"
-	if base == "USD" {
-		quote = "EUR"
+	// 与页面/抽屉同一套解析：自动同步写下的币对必须就是页面上显示的那一对。
+	base, quote := s.resolvePair(ctx, projectID, "", "")
+	if base == "" {
+		return s.writeSyncFailure(ctx, projectID, "", "", day, "base currency unresolved")
 	}
 	exists, eerr := s.m.RateExistsOnSyncDay(ctx, base, quote, fxenums.SourceAuto, day)
 	if eerr != nil {

@@ -7257,6 +7257,20 @@
       "remark": "通用：操作列表头"
     },
     {
+      "key": "uiCopied",
+      "value": "已复制",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "uiCopy",
+      "value": "复制",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "uiFieldKeyword",
       "value": "关键词",
       "scope": "admin_ui",

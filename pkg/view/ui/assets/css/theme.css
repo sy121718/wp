@@ -1780,6 +1780,17 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
 .perm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .perm-toolbar .form-input { flex: 1 1 200px; min-width: 0; width: auto; }
 .perm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* 币对切换器：两个下拉 + 箭头 + 按钮排一行，窄屏换行。 */
+.pair-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 10px; }
+.pair-switch .form-select { width: auto; min-width: 96px; }
+
+/* 可复制的地址行（回调地址之类）：标签 / 值 / 复制按钮排一行，窄屏换行。 */
+.copy-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.copy-line code { font-size: var(--ui-fs-xs, 12px); word-break: break-all; }
+/* 连通性自检：按钮与结论区一行排开，结论出来不会把按钮挤走。 */
+.conn-test { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.conn-test-result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+
 /* 卡片头部右侧动作组：标题在左、按钮在右，窄屏自动换行到下一行。 */
 .card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
 

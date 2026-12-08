@@ -1,0 +1,35 @@
+{* admin/ai/components/scope_picker.html — 令牌签发时的权限点（scope）复选清单。
+
+   结构与「菜单绑定权限点」同源（分组 / 搜索 / 清空 / 计数，控件同为 ui/perm-picker.js），
+   差别只有两处：提交字段名固定 scopes，分组来自工具注册表算出的 scope 候选。
+   字段名必须写字面量：写端点契约按真实 name 对账，动态 name 会被判「未检查」。 *}
+
+<div class="form-group">
+    <label class="form-label">{{.PickerLabel}}</label>
+    <div class="perm-picker" data-perm-picker>
+        <div class="perm-picker-tools">
+            <input type="search" class="form-input" data-perm-picker-search autocomplete="off"
+                   placeholder="{{.SearchPh}}" aria-label="{{.SearchPh}}">
+            <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-none>{{t("rolePermActNone", "清空")}}</button>
+            {* 计数复用批量条的通用词条（不新增 key）：新增未 seed 的词条会让中英成对判据变红。 *}
+            {{yield badgeSelectionCount(label=t("uiBulkSelected", "已选 {n} 项"))}}
+        </div>
+        {{if len(.Groups) > 0}}
+        <div class="perm-picker-list">
+            {{range _, g := .Groups}}
+            <div class="perm-picker-group" data-perm-picker-group>
+                <p class="perm-picker-group-title">{{g.Module}}</p>
+                {{range _, it := g.Items}}
+                <label class="perm-picker-row" data-perm-picker-row data-perm-picker-text="{{it.Code}} {{it.Name}}">
+                    <input type="checkbox" data-perm-picker-item name="scopes" value="{{it.Code}}"{{if it.Checked}} checked{{end}}>
+                    <code class="perm-code">{{it.Code}}</code>
+                    <span class="perm-picker-name">{{it.Name}}</span>
+                </label>
+                {{end}}
+            </div>
+            {{end}}
+        </div>
+        {{end}}
+        <p class="perm-picker-empty" data-perm-picker-empty hidden>{{t("menuPermsEmpty", "没有匹配的权限点。")}}</p>
+    </div>
+</div>

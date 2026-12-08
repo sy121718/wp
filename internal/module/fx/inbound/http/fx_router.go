@@ -19,6 +19,8 @@ type FxDeps struct {
 	Projects  projectcontract.ProjectReader
 	Providers []fxcontract.RateProvider
 	SysConfig sysconfigcontract.ConfigReader
+	// Dict 供币对切换器取币种候选（与主币种读同一个 sysconfig 服务，只是另一个端口）。
+	Dict sysconfigcontract.DictReader
 	// AdminPages 由业务侧（设置页）读取本服务，这里不重复暴露。
 }
 
@@ -34,7 +36,7 @@ func NewFxModule(d FxDeps) *FxModule {
 	projects := projectcontract.ProjectResolver(d.Projects)
 	svc := fxservice.NewService(fxservice.Deps{
 		DB: d.Platform.DB, Projects: projects, SysConfig: d.SysConfig,
-		Providers: d.Providers,
+		Dict: d.Dict, Providers: d.Providers,
 	})
 	return &FxModule{Service: svc, platform: d.Platform, projects: d.Projects}
 }

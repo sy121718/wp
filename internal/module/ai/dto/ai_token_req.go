@@ -1,6 +1,8 @@
 package aidto
 
 type TokenCreateReq struct {
+	// Mine 表示这次生成发生在「我的令牌」页：刷新回来的列表要留在本人视图。
+	Mine bool `json:"mine" form:"mine"`
 	Name string `json:"name" form:"name"`
 
 	Scopes []string `json:"scopes" form:"scopes"`
@@ -23,6 +25,8 @@ type McpToggleReq struct {
 type TokenPurgeReq struct {
 	All    bool  `json:"all" form:"all"`
 	UserID int64 `json:"-" form:"-"`
+	// HideRevoked 带回当前视图口径：清理完成后换回的整块面板要保持同样的显示状态。
+	HideRevoked bool `json:"hideRevoked" form:"hideRevoked"`
 }
 
 type TokenListReq struct {
