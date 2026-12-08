@@ -2,9 +2,9 @@ package mailhttp
 
 import (
 	"fmt"
+	"net/http"
 	"time"
 
-	"go_wp/pkg/web"
 	mailcontract "go_wp/internal/module/mail/contract"
 	mailmcp "go_wp/internal/module/mail/inbound/mcp"
 	mailtasks "go_wp/internal/module/mail/inbound/tasks"
@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/web"
 )
 
 // setupMailRoutes 挂邮件后台 API，只由 Setup 调用：发信密钥是构造参数，
@@ -305,8 +306,13 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	pages.Page().GET("/mail/segments",
 		mw.PageAuthz("/api/mail/segment/list"),
 		mailPage.MailSegmentsPage).Name("admin.mail.segments")
+	pages.Fragment().GET("/mail/campaign/plan-form",
+		mw.PageAuthzAs("/api/mail/campaign/start", http.MethodPost),
+		mailPage.MailCampaignPlanDrawer).Name("admin.mail.campaignPlanForm")
 	pages.Fragment().POST("/mail/segment/save", mw.CasbinMiddlewareForPath("/api/mail/segment/save"), mailPage.MailSegmentSave).Name("admin.mail.segmentSave")
 	pages.Fragment().POST("/mail/segment/preview", mw.CasbinMiddlewareForPath("/api/mail/segment/preview"), mailPage.MailSegmentPreview).Name("admin.mail.segmentPreview")
+	pages.Fragment().GET("/mail/segments/new", mw.PageAuthzAs("/api/mail/segment/save", http.MethodPost), mailPage.MailSegmentNewDrawer).Name("admin.mail.segmentsNew")
+	pages.Fragment().GET("/mail/segments/form", mw.PageAuthzAs("/api/mail/segment/save", http.MethodPost), mailPage.MailSegmentEditDrawer).Name("admin.mail.segmentsForm")
 	pages.Fragment().POST("/mail/segment/delete", mw.CasbinMiddlewareForPath("/api/mail/segment/delete"), mailPage.MailSegmentDelete).Name("admin.mail.segmentDelete")
 
 	pages.Page().GET("/mail/automation",

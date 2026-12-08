@@ -20,6 +20,8 @@ const (
 	ErrInvalidParam       = "ErrMlBadParam"
 	ErrAccountNotFound    = "ErrMlAccMissing"
 	ErrTemplateNotFound   = "ErrMlTplMissing"
+	// ErrTemplateSystem 是预置模板不可删除（注册验证 / 找回密码 / 订单通知等链路挂在这些模板上）。
+	ErrTemplateSystem = "ErrMlTplSystem"
 	ErrContactNotFound    = "ErrMlCtMissing"
 	ErrCampaignNotFound   = "ErrMlCampMiss"
 	ErrAccountDisabled    = "ErrMlAccountOff"
@@ -102,6 +104,7 @@ const (
 var errStatuses = map[string]int{
 	ErrAccountNotFound:       http.StatusNotFound,
 	ErrTemplateNotFound:      http.StatusNotFound,
+	ErrTemplateSystem:        http.StatusConflict,
 	ErrContactNotFound:       http.StatusNotFound,
 	ErrCampaignNotFound:      http.StatusNotFound,
 	ErrAutomationNotFound:    http.StatusNotFound,

@@ -114,6 +114,8 @@ type MailTemplateEntity struct {
 	BodyCompiledText string     `gorm:"column:body_compiled_text"`
 	Version          int64      `gorm:"column:version"`
 	Status           int        `gorm:"column:status"`
+	// IsSystem 标记预置模板：可改内容，但删除会让注册验证 / 找回密码 / 订单通知断链。
+	IsSystem bool `gorm:"column:is_system"`
 	CreateTime       *time.Time `gorm:"column:create_time;autoCreateTime"`
 	UpdateTime       *time.Time `gorm:"column:update_time"`
 }
@@ -318,10 +320,21 @@ func (m *MailModel) ListTemplates(ctx context.Context, key string) (list []*Mail
 	return list, err
 }
 
-func (m *MailModel) ListTemplatesPage(ctx context.Context, key string, page, limit int) (list []*MailTemplateEntity, total int64, current int, err error) {
+// TemplateListFilter 是模板列表的筛选事实：关键词模糊匹配标识/名称/主题，locale 精确。
+type TemplateListFilter struct {
+	Keyword string
+	Locale  string
+	IncludeLocale bool
+}
+
+func (m *MailModel) ListTemplatesPage(ctx context.Context, filter TemplateListFilter, page, limit int) (list []*MailTemplateEntity, total int64, current int, err error) {
 	q := m.tx(ctx).Model(&MailTemplateEntity{})
-	if k := strings.TrimSpace(key); k != "" {
-		q = q.Where("template_key = ?", k)
+	if k := strings.TrimSpace(filter.Keyword); k != "" {
+		like := "%" + k + "%"
+		q = q.Where("(template_key ILIKE ? OR name ILIKE ? OR subject ILIKE ?)", like, like, like)
+	}
+	if filter.IncludeLocale {
+		q = q.Where("locale = ?", strings.TrimSpace(filter.Locale))
 	}
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, 0, err
@@ -794,4 +807,12 @@ func (m *MailModel) LastSentAtOfAccount(ctx context.Context, accountID uint64) (
 		return time.Time{}, err
 	}
 	return rows[0], nil
+}
+
+// ListTemplateLocales 返回已存在的语言清单（含空串「通用」），供筛选下拉使用。
+func (m *MailModel) ListTemplateLocales(ctx context.Context) ([]string, error) {
+	var out []string
+	err := m.tx(ctx).Model(&MailTemplateEntity{}).
+		Distinct().Order("locale ASC").Pluck("locale", &out).Error
+	return out, err
 }

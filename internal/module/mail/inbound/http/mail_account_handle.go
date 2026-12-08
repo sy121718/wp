@@ -35,7 +35,8 @@ func (h *Handle) MailPage(c *web.Ctx) {
 	}
 
 	view := &maildto.AccountsPageResp{
-		Accounts: utils.AnySlice(accountRows),
+		Accounts:         utils.AnySlice(accountRows),
+		SecretConfigured: h.svc.HasCipherSecret(),
 	}
 
 	view.Pagination = mailListPaginationFacts(accountTotal, accountPage, "account_page", "/admin/mail")
@@ -61,7 +62,7 @@ func (h *Handle) MailAccountEditPage(c *web.Ctx) {
 
 // renderMailAccountForm 交付新建 / 编辑页的账号事实。
 func (h *Handle) renderMailAccountForm(c *web.Ctx, edit bool) {
-	data := &maildto.MailAccountFormPageResp{}
+	data := &maildto.MailAccountFormPageResp{SecretConfigured: h.svc.HasCipherSecret()}
 	if edit {
 		c.SetHeader("Cache-Control", "no-store")
 		query, err := binding.ParseQuery[maildto.MailIDForm](c)

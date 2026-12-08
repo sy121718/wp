@@ -13,6 +13,9 @@ type AccountsPageResp struct {
 	Accounts []any
 	Err      facing.Msg
 
+	// SecretConfigured 是 app.secret 的配置事实（false 时页面顶部引导先配置密钥）。
+	SecretConfigured bool
+
 	Pagination pagination.Page
 }
 
@@ -116,6 +119,10 @@ type CampaignsPageResp struct {
 
 	Pagination pagination.Page
 
+	// 筛选回填事实：Keyword 模糊词、Status 选中的状态。
+	Keyword string
+	Status  string
+
 	// MineOnly 为真时按「分配给我」取词；BasePath 是筛选/重置的规范路径。
 	MineOnly bool
 	BasePath string
@@ -172,6 +179,11 @@ type TemplatesPageResp struct {
 	Templates     []any
 	TemplateTotal int64
 	Err           facing.Msg
+
+	// 筛选回填事实：Keyword 模糊词、Locale 选中的语言、LocaleOptions 下拉清单。
+	Keyword       string
+	Locale        string
+	LocaleOptions []string
 
 	Pagination pagination.Page
 }
@@ -286,6 +298,20 @@ type SubscribeResp struct {
 }
 
 // SegmentsPageResp 是分群管理页的渲染数据。
+// CampaignPlanDrawerResp 是启动 / 定时抽屉的数据：只要活动 id 与现有排期回填。
+type CampaignPlanDrawerResp struct {
+	CampaignID uint64
+	CampaignName string
+	ScheduleAt string
+}
+
+// SegmentFormDrawerResp 是分群新建 / 编辑抽屉的数据：Segment 为 nil 表示新建。
+type SegmentFormDrawerResp struct {
+	Segment *SegmentItem
+	// ConditionText 是条件 JSON 的原文（模板不解析 JSON，只回填文本域）。
+	ConditionText string
+}
+
 type SegmentsPageResp struct {
 	Segments   []any
 	Page       int

@@ -38,8 +38,8 @@
           <label class="form-label" for="cn-status">{{t("mlCtFormStatus", "同意状态") }}</label>
           <select class="form-select" id="cn-status" name="status">
             <option value="pending" selected>{{t("mlMktStatusPend", "待确认")}}</option>
-            <option value="subscribed">{{t("mlCtStSubscribe", "订阅")}}</option>
-            <option value="unsubscribed">{{t("mlCtStUnsub", "退订")}}</option>
+            <option value="subscribed">{{t("mlMktStatusSub", "已订阅")}}</option>
+            <option value="unsubscribed">{{t("mlMktStUnsub", "已退订")}}</option>
           </select>
           <p class="form-hint">{{t("mlCtFormStHint", "待确认不会被群发；置为「已订阅」必须同时填写同意来源（谁在什么时候声明过同意）。")}}</p>
         </div>

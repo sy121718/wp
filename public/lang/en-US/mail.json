@@ -403,6 +403,14 @@
       "remark": ""
     },
     {
+      "key": "ErrMlTplSystem",
+      "value": "Preset system templates cannot be deleted — registration, password reset and order notifications depend on them. Change the status or content instead.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "ErrMlUnkOutlet",
       "value": "Node {node}: unknown outlet name: {outlet}",
       "scope": "response",
@@ -787,6 +795,20 @@
       "remark": "admin/mail/mail_campaigns.html: 定时时间输入"
     },
     {
+      "key": "mailCampAtHint",
+      "value": "Empty = enqueue the audience right now; a time = wait until then.",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mailCampAtLabel",
+      "value": "Schedule at",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mailCampCancel",
       "value": "Cancel schedule",
       "scope": "admin_ui",
@@ -803,12 +825,33 @@
       "remark": "admin/mail/mail_campaigns.html: 启动或定时入口"
     },
     {
+      "key": "mailCampPlanGo",
+      "value": "Confirm and start",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mailCampPlanSet",
+      "value": "Set time / send now",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mailCampSch",
       "value": "Scheduled",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "mail",
       "remark": "admin/mail/mail_campaigns.html: 定时活动状态徽标"
+    },
+    {
+      "key": "mailCampSchDone",
+      "value": "Scheduled",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mailCampSeg",
@@ -1219,6 +1262,20 @@
       "remark": "mail M4: 分群/列表/偏好中心"
     },
     {
+      "key": "mailSegDelAsk",
+      "value": "Delete this segment? Campaigns already sent or in flight keep the audience captured at send time.",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mailSegEdit",
+      "value": "Edit segment: ",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mailSegEmpty",
       "value": "No segments yet",
       "scope": "admin_ui",
@@ -1249,6 +1306,13 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegNameHint",
+      "value": "The name is only used to pick a segment here and in campaigns; recipients never see it.",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mailSegNew",
@@ -1633,6 +1697,13 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPhPwdNew",
+      "value": "Enter the SMTP password or app password",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlAccPhRcpt",
@@ -2147,6 +2218,20 @@
       "remark": "admin/mail_campaign.html"
     },
     {
+      "key": "mlCampAtHint",
+      "value": "Empty = enqueue the audience right now; a time = wait until then.",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampAtLabel",
+      "value": "Schedule at",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlCampBack",
       "value": "Back to campaigns",
       "scope": "admin_ui",
@@ -2411,6 +2496,27 @@
       "remark": "admin/mail_marketing.html"
     },
     {
+      "key": "mlCampNoAccB",
+      "value": "Campaigns need a sending account. Configure an SMTP or SES account first, then come back.",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampNoAccGo",
+      "value": "Configure sending account",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampNoAccT",
+      "value": "No sending account yet",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlCampNoLinks",
       "value": "No click data yet",
       "scope": "admin_ui",
@@ -2435,12 +2541,47 @@
       "remark": "admin/mail_campaign.html"
     },
     {
+      "key": "mlCampPlanGo",
+      "value": "Confirm and start",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampPlanSet",
+      "value": "Set time / send now",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampPlanTtl",
+      "value": "Start campaign: ",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlCampRcptsHead",
       "value": "Recipients",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampSchDone",
+      "value": "Scheduled",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampStDraft",
+      "value": "Draft",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlCampStFailed",
@@ -2561,6 +2702,20 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsKw",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampsKwPh",
+      "value": "Campaign name / subject",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlCampsReport",
@@ -2843,28 +2998,12 @@
       "remark": "admin/mail/mail_marketing.html: 目标状态下拉占位项"
     },
     {
-      "key": "mlCtStSubscribe",
-      "value": "Subscribe",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
       "key": "mlCtStTarget",
       "value": "Target status",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail/mail_marketing.html: 「目标状态」字段标签"
-    },
-    {
-      "key": "mlCtStUnsub",
-      "value": "Unsubscribe",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
     },
     {
       "key": "mlCtsEmptyClear",
@@ -2929,6 +3068,27 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlFilterAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlFilterApply",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlFilterClear",
+      "value": "Clear",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlFreqEachTime",
@@ -3955,6 +4115,41 @@
       "remark": "mail.run.explain.reasonUnknown"
     },
     {
+      "key": "mlSecretBody",
+      "value": "SMTP passwords and SES keys are stored encrypted with the application secret (config key app.secret, or the GOWP_APP_SECRET environment variable). Without it, creating an account or changing a password always fails. Add it to the config and restart the service.",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlSecretGo",
+      "value": "View system status",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlSecretTitle",
+      "value": "Application secret is not configured",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlSesAkPh",
+      "value": "AKIA…",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlSesSkNew",
+      "value": "SES Secret Key",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlTestCfg",
       "value": "The test email could not be sent (a configuration problem that needs a manual fix). See the server log for details.",
       "scope": "admin_ui",
@@ -4259,6 +4454,20 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "mlTplFilter",
+      "value": "Filters",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlTplFilterKw",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlTplFormNew",
       "value": "New / overwrite template",
       "scope": "admin_ui",
@@ -4297,6 +4506,13 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplKwPh",
+      "value": "key / name / subject",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlTplLeftAria",
@@ -4443,6 +4659,20 @@
       "remark": "internal/templates/admin/mail/mail_template_editor.html"
     },
     {
+      "key": "mlTplSysBadge",
+      "value": "System",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlTplSysLocked",
+      "value": "Preset system templates cannot be deleted",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlTplTabBlks",
       "value": "Blocks",
       "scope": "admin_ui",
@@ -4481,6 +4711,13 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplVarCount",
+      "value": "{n} vars",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlTplVariables",
@@ -4579,6 +4816,13 @@
       "remark": "admin.mail.automation_node.webhook.label"
     },
     {
+      "key": "mlWhKeyPh",
+      "value": "Optional: used to verify webhook signatures",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlZoom",
       "value": "Zoom",
       "scope": "admin_ui",
@@ -4609,6 +4853,258 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "segAddCond",
+      "value": "+ Add condition",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segAddGroup",
+      "value": "+ Add group (AND/OR/NOT)",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpBefore",
+      "value": "earlier than N days ago",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpCount",
+      "value": "at least N times within days",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpEq",
+      "value": "equals",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpHas",
+      "value": "contains",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpIn",
+      "value": "in",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpIsSet",
+      "value": "is set",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpNe",
+      "value": "not equals",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpNoHas",
+      "value": "does not contain",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpNoSet",
+      "value": "is not set",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpNotIn",
+      "value": "not in",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpWithin",
+      "value": "within N days",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFAttr",
+      "value": "Attribute",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFBounce",
+      "value": "Bounced",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFClick",
+      "value": "Clicked",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFDeliv",
+      "value": "Delivered",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFLastAt",
+      "value": "Last activity",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFList",
+      "value": "List",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFOpen",
+      "value": "Opened",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFSent",
+      "value": "Sent",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFSource",
+      "value": "Source",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFStatus",
+      "value": "Subscription status",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFSubAt",
+      "value": "Subscribed at",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFTags",
+      "value": "Tags",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFUnsub",
+      "value": "Unsubscribed",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segHintKey",
+      "value": "Attribute key",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segHintNum",
+      "value": "Number",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segHintValue",
+      "value": "Value (comma separated for in / not in)",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segOpAnd",
+      "value": "All of (AND)",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segOpNot",
+      "value": "None of (NOT)",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segOpOr",
+      "value": "Any of (OR)",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segRawJson",
+      "value": "Raw JSON (advanced)",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segRawJsonHint",
+      "value": "Editing this overrides the visual conditions above; empty means no filter (everyone).",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segRawJsonLabel",
+      "value": "Condition JSON",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segRowRemove",
+      "value": "Remove",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     }
   ]
 }

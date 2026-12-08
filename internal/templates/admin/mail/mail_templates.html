@@ -29,6 +29,31 @@
   <p class="badge badge-warning" role="alert">{{ t("mlErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
+  {{yield listFilterOpen()}}
+    <form method="get" action="{{ safeURL(route("admin.mail.templates")) }}" class="filter-grid">
+      <div class="form-field">
+        <label class="form-label" for="tpl-kw">{{ t("mlTplFilterKw", "关键词") }}</label>
+        <input class="form-input" id="tpl-kw" type="search" name="keyword" value="{{.Keyword}}"
+               placeholder="{{ t("mlTplKwPh", "标识 / 名称 / 主题") }}">
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="tpl-locale">{{ t("mlTplColLocale", "语言") }}</label>
+        <select class="form-select" id="tpl-locale" name="locale">
+          <option value="">{{ t("mlFilterAll", "全部") }}</option>
+          {{range _, lo := .LocaleOptions}}
+          <option value="{{lo}}"{{if lo == .Locale}} selected{{end}}>{{if lo == ""}}{{t("mlTplLocaleCom", "通用")}}{{else}}{{lo}}{{end}}</option>
+          {{end}}
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{{ t("mlFilterApply", "筛选") }}</button>
+        {{if .Keyword != "" || .Locale != ""}}
+        <a class="btn btn-ghost" href="{{ safeURL(route("admin.mail.templates")) }}">{{ t("mlFilterClear", "清空") }}</a>
+        {{end}}
+      </div>
+    </form>
+  {{yield listFilterClose()}}
+
   {{yield listCardOpen(title=t("mlTplHeading", "邮件模板"))}}
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.index") }}">{{ t("mlAccHeading", "发信账号") }}</a>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">{{ t("mlCampsHeading", "群发活动") }}</a>
@@ -70,17 +95,19 @@
       {{else}}
       {{range _, tp := .Templates}}
       <tr>
-        <td class="col-check"><input type="checkbox" name="ids" value="{{tp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
-        <td><code>{{tp.TemplateKey}}</code></td>
+        <td class="col-check">{{if tp.IsSystem}}<span class="text-mute" title="{{ t("mlTplSysLocked", "系统预置模板不可删除") }}">—</span>{{else}}<input type="checkbox" name="ids" value="{{tp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">{{end}}</td>
+        <td><code>{{tp.TemplateKey}}</code>{{if tp.IsSystem}} {{badge("info", t("mlTplSysBadge", "系统内置"))}}{{end}}</td>
         <td>{{if tp.Locale == ""}}{{t("mlTplLocaleCom", "通用")}}{{else}}{{tp.Locale}}{{end}}</td>
         <td>{{if canSaveTemplate}}<a class="row-title-link" href="{{ route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale) }}">{{tp.Name}}</a>{{else}}{{tp.Name}}{{end}}</td>
         <td>{{tp.Subject}}</td>
-        <td>{{if len(tp.Variables) == 0}}<span class="text-mute">—</span>{{else}}{{range _, v := tp.Variables}}{{badge("mute", v)}} {{end}}{{end}}</td>
+        <td>{{if len(tp.Variables) == 0}}<span class="text-mute">—</span>{{else}}<span class="text-mute" title="{{range _, v := tp.Variables}}{{v}} {{end}}">{{ t("mlTplVarCount", "{n} 个变量", map("n", len(tp.Variables))) }}{{end}}</td>
         <td class="col-actions">
           {{if canSaveTemplate}}
           <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale) }}">{{t("mlAccActionEdit", "编辑")}}</a>
           {{end}}
+          {{if !tp.IsSystem}}
           <button data-requires-js hidden type="submit" form="template-del-{{tp.ID}}" class="btn btn-sm btn-danger">{{t("mlActionDelete", "删除")}}</button>
+          {{end}}
         </td>
       </tr>
       {{end}}
@@ -95,6 +122,7 @@
 
   {* 行内表单与抽屉模板放表格外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
   {{range _, tp := .Templates}}
+  {{if !tp.IsSystem}}
   <form id="template-del-{{tp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/template/delete"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         hx-confirm="{{t("mlTplAskDelete", "删除该模板？用到它的邮件会发不出去。")}}">
@@ -103,6 +131,7 @@
     <input type="hidden" name="template_key" value="{{tp.TemplateKey}}">
     <input type="hidden" name="locale" value="{{tp.Locale}}">
   </form>
+  {{end}}
   {{end}}
 </div>
 {{end}}

@@ -72,9 +72,9 @@
         {{if canUpdateContact}}
         <select class="form-select" name="status" aria-label="{{ t("mlCtStTarget", "目标状态") }}" required>
           <option value="">{{ t("mlCtStPick", "（选择目标状态）") }}</option>
-          <option value="subscribed">{{ t("mlCtStSubscribe", "订阅") }}</option>
+          <option value="subscribed">{{ t("mlMktStatusSub", "已订阅") }}</option>
           <option value="pending">{{ t("mlMktStatusPend", "待确认") }}</option>
-          <option value="unsubscribed">{{ t("mlCtStUnsub", "退订") }}</option>
+          <option value="unsubscribed">{{ t("mlMktStUnsub", "已退订") }}</option>
         </select>
         <button type="submit" class="btn btn-sm" data-requires-js hidden
                 hx-confirm="{{t("mlMktBulkStAsk", "把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。")}}">{{t("mlMktBulkStSend", "批量改状态")}}</button>
@@ -130,7 +130,7 @@
         <td>
           {{if c.Status == "subscribed"}}{{badge("success", t("mlMktStatusSub", "已订阅"))}}
           {{else if c.Status == "pending"}}{{badge("mute", t("mlMktStatusPend", "待确认"))}}
-          {{else if c.Status == "unsubscribed"}}{{badge("mute", t("mlCtStUnsub", "退订"))}}
+          {{else if c.Status == "unsubscribed"}}{{badge("mute", t("mlMktStUnsub", "已退订"))}}
           {{else}}{{badge("warning", c.Status)}}{{end}}
         </td>
         <td>{{if len(c.Tags) == 0}}<span class="text-mute">—</span>{{else}}{{range _, tg := c.Tags}}{{badge("mute", tg)}} {{end}}{{end}}</td>

@@ -182,8 +182,10 @@ func (s *Service) ListTemplates(ctx context.Context, key string) (res []*maildto
 	return res, nil
 }
 
-func (s *Service) ListTemplatesPage(ctx context.Context, key string, page, limit int) (res []*maildto.TemplateItem, total int64, current int, err error) {
-	list, total, current, err := s.m.ListTemplatesPage(ctx, key, page, limit)
+func (s *Service) ListTemplatesPage(ctx context.Context, filter maildto.TemplateFilter, page, limit int) (res []*maildto.TemplateItem, total int64, current int, err error) {
+	list, total, current, err := s.m.ListTemplatesPage(ctx, mailmodel.TemplateListFilter{
+		Keyword: filter.Keyword, Locale: filter.Locale, IncludeLocale: filter.HasLocale,
+	}, page, limit)
 	if err != nil {
 		return nil, 0, 0, err
 	}
@@ -192,6 +194,11 @@ func (s *Service) ListTemplatesPage(ctx context.Context, key string, page, limit
 		res = append(res, templateItemOf(e))
 	}
 	return res, total, current, nil
+}
+
+// TemplateLocales 给出筛选下拉用的语言清单（去重、空串表示「通用」）。
+func (s *Service) TemplateLocales(ctx context.Context) ([]string, error) {
+	return s.m.ListTemplateLocales(ctx)
 }
 
 func (s *Service) GetTemplate(ctx context.Context, key, locale string) (*maildto.TemplateItem, error) {
@@ -230,6 +237,17 @@ func (s *Service) DeleteTemplates(ctx context.Context, req *maildto.DeleteIDsReq
 		}
 		if missing := missingIDs(ids, rows, func(t *mailmodel.MailTemplateEntity) uint64 { return t.ID }); len(missing) > 0 {
 			return rejectBatch(len(ids), blockedIDs(missing, mailenums.ErrTemplateNotFound))
+		}
+		// 预置模板挂的是注册验证 / 找回密码 / 订单通知这些链路：删掉等于把功能剪断，
+		// 内容随手可改，删除一律拒绝（批量时整批打回并列出是哪几条）。
+		var systemIDs []uint64
+		for _, row := range rows {
+			if row.IsSystem {
+				systemIDs = append(systemIDs, row.ID)
+			}
+		}
+		if len(systemIDs) > 0 {
+			return rejectBatch(len(ids), blockedIDs(systemIDs, mailenums.ErrTemplateSystem))
 		}
 		var derr error
 		deleted, derr = s.m.DeleteTemplatesByIDsTx(ctx, tx, ids)
@@ -353,6 +371,7 @@ func templateItemOf(e *mailmodel.MailTemplateEntity) *maildto.TemplateItem {
 		}
 	}
 	item.Version = e.Version
+	item.IsSystem = e.IsSystem
 	item.BodyCompiledHTML = e.BodyCompiledHTML
 	item.BodyCompiledText = e.BodyCompiledText
 	if e.UpdateTime != nil {

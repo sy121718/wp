@@ -33,6 +33,9 @@ type AccountItem struct {
 type MailAccountFormPageResp struct {
 	Account    *AccountItem
 	CancelHref string
+
+	// SecretConfigured 是 app.secret 的配置事实（false 时页面顶部引导先配置密钥）。
+	SecretConfigured bool
 }
 
 type TestSendResp struct {

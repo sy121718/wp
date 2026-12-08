@@ -18,6 +18,8 @@ const (
 	SegmentsPageTemplate = "admin/mail/mail_segments.html"
 	// mailSegmentsPageSize 是分群列表每页条数。
 	mailSegmentsPageSize = 50
+	// SegmentFormDrawerTemplate 是分群新建 / 编辑抽屉片段。
+	SegmentFormDrawerTemplate = "admin/mail/drawers/mail_segment_form.html"
 )
 
 // MailSegmentsPage 渲染分群管理页（列表 + 条件构建器入口）。
@@ -42,6 +44,34 @@ func segmentsPageView(res *maildto.SegmentListResp) *maildto.SegmentsPageResp {
 		Total: res.Total, Page: res.Page, Limit: mailSegmentsPageSize, Base: "/admin/mail/segments",
 	}
 	return view
+}
+
+// MailSegmentNewDrawer 渲染新建分群抽屉。
+func (h *Handle) MailSegmentNewDrawer(c *web.Ctx) {
+	pageview.RenderFragment(c, SegmentFormDrawerTemplate, &maildto.SegmentFormDrawerResp{})
+}
+
+// MailSegmentEditDrawer 渲染编辑分群抽屉（条件 JSON 原样回填到构建器与文本域）。
+func (h *Handle) MailSegmentEditDrawer(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
+	// 抽屉由 hx-get 打开，id 在查询串里；MailIDForm 只有 form tag，这里直接读查询参数。
+	id := mailIDOfText(c.QueryValue("id"))
+	if id == 0 {
+		pageview.FailParam(c, "mail")
+		return
+	}
+	seg, serr := h.svc.GetSegment(c.Request().Context(), id)
+	if serr != nil {
+		pageview.FailScene(c, mailErrScene, serr)
+		return
+	}
+	if seg == nil {
+		pageview.FailScene(c, mailErrScene, mailenums.Err(mailenums.ErrSegmentNotFound))
+		return
+	}
+	pageview.RenderFragment(c, SegmentFormDrawerTemplate, &maildto.SegmentFormDrawerResp{
+		Segment: seg, ConditionText: string(seg.ConditionJSON),
+	})
 }
 
 // MailSegmentSave 保存分群（HTML 片段出口）。

@@ -1,0 +1,13 @@
+{* admin/mail/drawers/mail_campaign_plan.html — 启动 / 定时活动抽屉。
+
+   定时时间从列表行里搬进抽屉：原来每行都摊一个 datetime-local 输入框，
+   既撑宽表格，又让「点了会立刻发出去」这件事看起来像随手可点的开关。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{import "../../partials/form_field.html"}}
+{{yield drawerOpen(id="mail-camp-plan-form", action="/admin/mail/campaign/start", reload=true, close="[data-drawer]")}}
+    <input type="hidden" name="id" value="{{.CampaignID}}">
+    {{yield fieldOpen(id="camp-plan-at", label=t("mailCampAtLabel", "定时发送时间"), help=t("mailCampAtHint", "留空 = 现在就开始按目标分群入队发送；填了就等到那个时刻。"))}}
+    <input class="form-input" id="camp-plan-at" type="datetime-local" name="schedule_at" value="{{.ScheduleAt}}">
+    {{yield fieldClose()}}
+{{yield drawerClose(saveLabel=t("mailCampPlanGo", "确定并启动"), cancelLabel=t("uiActionCancel", "取消"),
+    allowed=isset(.Buttons["mail.campaign_save"]))}}

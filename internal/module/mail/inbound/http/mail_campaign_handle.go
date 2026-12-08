@@ -2,8 +2,11 @@ package mailhttp
 
 import (
 	"fmt"
-	"go_wp/pkg/web"
 	"net/http"
+	"net/url"
+	"strings"
+
+	"go_wp/pkg/web"
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
@@ -20,6 +23,8 @@ const (
 	CampaignPageTemplate = "admin/mail/mail_campaign.html"
 	// CampaignFormPageTemplate 是邮件活动新建页模板。
 	CampaignFormPageTemplate = "admin/mail/mail_campaign_form.html"
+	// CampaignPlanDrawerTemplate 是启动 / 定时抽屉片段。
+	CampaignPlanDrawerTemplate = "admin/mail/drawers/mail_campaign_plan.html"
 
 	mailCampaignsPageSize = 50
 
@@ -58,6 +63,21 @@ func (h *Handle) campaignFormView(c *web.Ctx) (*maildto.MailCampaignFormPageResp
 	}, nil
 }
 
+// mailCampaignFilterBase 让翻页保住当前筛选（关键词与状态都进 URL）。
+func mailCampaignFilterBase(base, keyword, status string) string {
+	params := make([]string, 0, 2)
+	if kw := strings.TrimSpace(keyword); kw != "" {
+		params = append(params, "keyword="+url.QueryEscape(kw))
+	}
+	if st := strings.TrimSpace(status); st != "" {
+		params = append(params, "status="+url.QueryEscape(st))
+	}
+	if len(params) == 0 {
+		return base
+	}
+	return base + "?" + strings.Join(params, "&")
+}
+
 // MyMailCampaignsPage 渲染分配给我的邮件活动。
 func (h *Handle) MyMailCampaignsPage(c *web.Ctx) {
 	h.mailCampaignsPage(c, true)
@@ -81,7 +101,10 @@ func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) {
 			return
 		}
 	}
-	campaigns, err := h.svc.ListCampaigns(ctx, &maildto.CampaignListReq{Page: page, PageSize: mailCampaignsPageSize, IDs: ids})
+	campaigns, err := h.svc.ListCampaigns(ctx, &maildto.CampaignListReq{
+		Page: page, PageSize: mailCampaignsPageSize, IDs: ids,
+		Keyword: cq.Keyword, Status: cq.Status,
+	})
 	if err != nil {
 		pageview.RenderPage(c, CampaignsPageTemplate, mailCampaignsErrData(c, err))
 		return
@@ -101,9 +124,12 @@ func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) {
 		Page:          page,
 
 		ListQuery: mailPageQuery(page),
+		Keyword:   cq.Keyword,
+		Status:    cq.Status,
 	}
 	view.Pagination = pagination.Page{
-		Total: campaigns.Total, Page: page, Limit: mailCampaignsPageSize, Base: mailCampaignListPath(mineOnly),
+		Total: campaigns.Total, Page: page, Limit: mailCampaignsPageSize,
+		Base: mailCampaignFilterBase(mailCampaignListPath(mineOnly), cq.Keyword, cq.Status),
 	}
 	pageview.RenderPage(c, CampaignsPageTemplate, view)
 }
@@ -169,6 +195,23 @@ func (h *Handle) MailCampaignSave(c *web.Ctx) {
 		return
 	}
 	pageview.Success(c)
+}
+
+// MailCampaignPlanDrawer 渲染「启动 / 定时」抽屉：把定时时间从列表行收进这里。
+func (h *Handle) MailCampaignPlanDrawer(c *web.Ctx) {
+	id := mailIDOfText(c.QueryValue("id"))
+	if id == 0 {
+		pageview.FailParam(c, "mail")
+		return
+	}
+	campaign, err := h.svc.GetCampaign(c.Request().Context(), id)
+	if err != nil || campaign == nil {
+		pageview.FailScene(c, mailErrScene, mailenums.Err(mailenums.ErrCampaignNotFound))
+		return
+	}
+	pageview.RenderFragment(c, CampaignPlanDrawerTemplate, &maildto.CampaignPlanDrawerResp{
+		CampaignID: campaign.ID, CampaignName: campaign.Name,
+	})
 }
 
 // MailCampaignStart 启动群发活动（HTML 片段出口）。

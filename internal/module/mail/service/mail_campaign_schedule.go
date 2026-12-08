@@ -204,7 +204,7 @@ func startMailScheduleScheduler(ctx context.Context, svc *Service, interval time
 
 // runABWinnerSweep 扫描到点的 A/B 活动并选胜者（ab_auto_winner 开启且在 ab_wait_hours 之后）。
 func (s *Service) runABWinnerSweep(ctx context.Context) (int, error) {
-	campaigns, _, err := s.m.ListCampaigns(ctx, mailmodel.CampaignStatusSending, nil, 0, 200)
+	campaigns, _, err := s.m.ListCampaigns(ctx, mailmodel.CampaignListFilter{Status: mailmodel.CampaignStatusSending}, 0, 200)
 	if err != nil {
 		return 0, err
 	}

@@ -1,0 +1,79 @@
+{* admin/mail/drawers/mail_segment_form.html — 分群新建 / 编辑抽屉。
+
+   条件用可视化构建器（pkg/view/ui/src/js/ui/segment_builder.ts）编辑，提交字段仍是
+   condition_json —— 服务端的白名单（mail_segment_query.go）没变，构建器只是把它变成
+   点得出、看得懂的结构；高阶用法照旧可以在「原始 JSON」里直接写。
+   抽屉根用 drawer_shell：错误区、底栏与关闭动作只有一份实现。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{import "../../partials/form_field.html"}}
+{{seg := .Segment}}
+{{isEdit := isset(.Segment) && .Segment != nil}}
+{{conditionText := ""}}
+{{if isset(.ConditionText)}}{{conditionText = .ConditionText}}{{end}}
+{{yield drawerOpen(id="mail-seg-form", action="/admin/mail/segment/save", reload=true, close="[data-drawer]")}}
+    <input type="hidden" name="id" value="{{if isEdit}}{{seg.ID}}{{else}}0{{end}}">
+    {{yield fieldOpen(id="seg-name", label=t("mailSegName", "名称"), required=true)}}
+    <input class="form-input" id="seg-name" type="text" name="name" required autocomplete="off"
+           value="{{if isEdit}}{{seg.Name}}{{end}}">
+    {{yield fieldClose(help=t("mailSegNameHint", "分群名只用于本页与群发活动里挑选，不发给收件人。"))}}
+
+    <div class="form-field">
+        <span class="form-label">{{ t("mailSegCond", "分群条件") }}</span>
+        {* 构建器挂在这个容器上；它把结构序列化进下面的 hidden 域，本域始终是提交载体。 *}
+        <div class="stack" data-seg-builder>
+            <div data-seg-tree></div>
+        {* 可见文案全部由模板取词后挂在 data-* 上：构建器只负责结构与序列化，不搬句子。 *}
+        <div hidden data-seg-labels
+             data-field-status="{{t("segFStatus", "订阅状态") }}"
+             data-field-source="{{t("segFSource", "来源") }}"
+             data-field-tags="{{t("segFTags", "标签") }}"
+             data-field-list="{{t("segFList", "名单") }}"
+             data-field-subscribed-at="{{t("segFSubAt", "订阅时间") }}"
+             data-field-last-activity-at="{{t("segFLastAt", "最近活动") }}"
+             data-field-attr-="{{t("segFAttr", "属性") }}"
+             data-field-event-sent="{{t("segFSent", "已发送") }}"
+             data-field-event-delivered="{{t("segFDeliv", "已送达") }}"
+             data-field-event-open="{{t("segFOpen", "打开") }}"
+             data-field-event-click="{{t("segFClick", "点击") }}"
+             data-field-event-bounce="{{t("segFBounce", "退信") }}"
+             data-field-event-unsubscribe="{{t("segFUnsub", "退订") }}"
+             data-op-and="{{t("segOpAnd", "且（全部满足）") }}"
+             data-op-or="{{t("segOpOr", "或（任一满足）") }}"
+             data-op-not="{{t("segOpNot", "非（都不满足）") }}"
+             data-cmp-eq="{{t("segCmpEq", "等于") }}"
+             data-cmp-ne="{{t("segCmpNe", "不等于") }}"
+             data-cmp-in="{{t("segCmpIn", "属于") }}"
+             data-cmp-not_in="{{t("segCmpNotIn", "不属于") }}"
+             data-cmp-contains="{{t("segCmpHas", "包含") }}"
+             data-cmp-not_contains="{{t("segCmpNoHas", "不包含") }}"
+             data-cmp-within_days="{{t("segCmpWithin", "最近 N 天内") }}"
+             data-cmp-before_days="{{t("segCmpBefore", "早于 N 天前") }}"
+             data-cmp-is_set="{{t("segCmpIsSet", "有值") }}"
+             data-cmp-is_not_set="{{t("segCmpNoSet", "无值") }}"
+             data-cmp-within_days_count="{{t("segCmpCount", "最近 N 天内次数不少于") }}"
+             data-hint-attrkey="{{t("segHintKey", "属性键名") }}"
+             data-hint-value="{{t("segHintValue", "值（属于/不属于用逗号分隔）") }}"
+             data-hint-num="{{t("segHintNum", "数值") }}"
+             data-label-remove="{{t("segRowRemove", "删除") }}"
+             data-label-addcond="{{t("segAddCond", "＋ 加一个条件") }}"
+             data-label-addgroup="{{t("segAddGroup", "＋ 加一组（且/或/非）") }}"></div>
+
+            <div class="action-row">
+                <button type="button" class="btn btn-sm" data-seg-add-leaf>{{ t("segAddCond", "＋ 加一个条件") }}</button>
+                <button type="button" class="btn btn-sm" data-seg-add-group>{{ t("segAddGroup", "＋ 加一组（且/或/非）") }}</button>
+            </div>
+            <details class="disclosure">
+                <summary>{{ t("segRawJson", "原始 JSON（高阶用法）") }}</summary>
+                <div class="form-field">
+                    <label class="form-label" for="seg-cond">{{ t("segRawJsonLabel", "条件 JSON") }}</label>
+                    <textarea class="form-input" id="seg-cond" data-seg-json rows="6"
+                              spellcheck="false">{{conditionText}}</textarea>
+                    <p class="hint">{{ t("segRawJsonHint", "修改这里会覆盖上面的可视化条件；留空表示不筛人（全部分群）。") }}</p>
+                </div>
+            </details>
+            <div data-seg-preview role="status"></div>
+        </div>
+        <input type="hidden" name="condition_json" data-seg-submit value="{{conditionText}}">
+    </div>
+{{yield drawerClose(saveLabel=t("mailSegSave", "保存分群"), cancelLabel=t("uiActionCancel", "取消"),
+    allowed=isset(.Buttons["mail.segment_save"]))}}

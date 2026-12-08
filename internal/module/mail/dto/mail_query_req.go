@@ -3,6 +3,9 @@ package maildto
 // PageQuery 是后台邮件页通用分页查询：键名与页面链接一致。
 type PageQuery struct {
 	Page string `form:"page"`
+	// Keyword / Status 是列表页的可选筛选（活动页用；其它页忽略未用字段）。
+	Keyword string `form:"keyword"`
+	Status  string `form:"status"`
 }
 
 // AutomationRunQuery 是排障列表的查询：分页 + 活动 + 状态。
@@ -31,6 +34,9 @@ type MailTemplateQuery struct {
 	Page        string `form:"page"`
 	TemplateKey string `form:"templateKey"`
 	Locale      string `form:"locale"`
+
+	// Keyword 是列表筛选关键词（标识 / 名称 / 主题模糊匹配）。
+	Keyword string `form:"keyword"`
 }
 
 // MailAccountQuery 是账户列表的分页。

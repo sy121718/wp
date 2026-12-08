@@ -2,6 +2,16 @@ package maildto
 
 import json "go_wp/pkg/jsonx"
 
+// TemplateFilter 是模板列表的筛选事实（关键词模糊 + 语言精确）。
+//
+// HasLocale 区分「不过滤语言」与「只看通用模板（locale = ''）」：
+// 空串本身是合法值，不能用「空串即不过滤」来判别。
+type TemplateFilter struct {
+	Keyword   string
+	Locale    string
+	HasLocale bool
+}
+
 type TemplateItem struct {
 	ID          uint64 `json:"id"`
 	TemplateKey string `json:"templateKey"`
@@ -19,6 +29,8 @@ type TemplateItem struct {
 	Status           int      `json:"status"`
 	Version          int64    `json:"version"`
 	UpdateTime       string   `json:"updateTime"`
+	// IsSystem 标记预置模板：可改内容，不可删除（删了会让注册验证 / 找回密码断链）。
+	IsSystem bool `json:"isSystem"`
 }
 
 type SendResult struct {

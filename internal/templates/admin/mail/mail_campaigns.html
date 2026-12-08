@@ -32,6 +32,34 @@
   <p class="badge badge-warning" role="alert">{{ t("mlMktErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
+  {{yield listFilterOpen()}}
+    <form method="get" action="{{ safeURL(.BasePath) }}" class="filter-grid">
+      <div class="form-field">
+        <label class="form-label" for="camp-kw">{{ t("mlCampsKw", "关键词") }}</label>
+        <input class="form-input" id="camp-kw" type="search" name="keyword" value="{{if isset(.Keyword)}}{{.Keyword}}{{end}}"
+               placeholder="{{ t("mlCampsKwPh", "活动名称 / 邮件主题") }}">
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="camp-status">{{ t("mlCampsColSt", "状态") }}</label>
+        <select class="form-select" id="camp-status" name="status">
+          <option value="">{{ t("mlFilterAll", "全部") }}</option>
+          {{status := ""}}{{if isset(.Status)}}{{status = .Status}}{{end}}
+          <option value="draft"{{if status == "draft"}} selected{{end}}>{{ t("mlCampStDraft", "草稿") }}</option>
+          <option value="scheduled"{{if status == "scheduled"}} selected{{end}}>{{ t("mailCampSch", "已定时") }}</option>
+          <option value="sending"{{if status == "sending"}} selected{{end}}>{{ t("mlCampStSending", "发送中") }}</option>
+          <option value="sent"{{if status == "sent"}} selected{{end}}>{{ t("mlCampStSent", "已完成") }}</option>
+          <option value="failed"{{if status == "failed"}} selected{{end}}>{{ t("mlCampStFailed", "失败") }}</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{{ t("mlFilterApply", "筛选") }}</button>
+        {{if (isset(.Keyword) && .Keyword != "") || (isset(.Status) && .Status != "")}}
+        <a class="btn btn-ghost" href="{{ safeURL(.BasePath) }}">{{ t("mlFilterClear", "清空") }}</a>
+        {{end}}
+      </div>
+    </form>
+  {{yield listFilterClose()}}
+
   {{yield listCardOpen(title=t("mlCampsHeading", "群发活动"))}}
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contacts") }}">{{ t("mlMktCtHeading", "联系人") }}</a>
       {{if canSaveCampaign}}
@@ -82,15 +110,18 @@
           {{else if cp.Status == "failed"}}{{badge("warning", t("mlCampStFailed", "失败"))}}
           {{else}}{{badge("mute", cp.Status)}}{{end}}
         </td>
-        <td>{{if cp.SegmentID == 0}}{{t("mlCampsAllSub", "全部已订阅")}}{{else}}#{{cp.SegmentID}}{{end}}</td>
+        <td>{{if cp.SegmentID == 0}}{{t("mlCampsAllSub", "全部已订阅")}}{{else if cp.SegmentName != ""}}{{cp.SegmentName}}{{else}}#{{cp.SegmentID}}{{end}}</td>
         <td class="text-sm">{{t("mlMktProgSent", "成功 ")}}{{cp.SentCount}}{{t("mlMktProgFailed", " / 失败 ")}}{{cp.FailedCount}}{{t("mlMktProgTarget", " / 目标 ")}}{{cp.TotalCount}}</td>
-        <td>{{if cp.Status == "scheduled"}}<span class="text-mute">—</span>{{else}}<input class="form-input" type="datetime-local" name="schedule_at" form="campaign-plan-{{cp.ID}}" aria-label="{{t("mailCampAt", "定时发送（留空立即发送）")}}">{{end}}</td>
+        <td class="text-sm">{{if cp.Status == "scheduled"}}<span class="text-mute">{{t("mailCampSchDone", "已排期")}}</span>{{else if cp.Status == "draft"}}
+          <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
+                  data-drawer-title="{{ t("mlCampPlanTtl", "启动活动：") }}{{cp.Name}}"
+                  hx-get="{{ route("admin.mail.campaignPlanForm", "id", cp.ID) }}" hx-target="#admin-drawer-body"
+                  hx-swap="innerHTML" hx-sync="this:drop">{{ t("mailCampPlanSet", "设定时间 / 立即发送") }}</button>
+          {{else}}<span class="text-mute">—</span>{{end}}</td>
         <td class="col-actions">
           <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaign", "id", cp.ID) }}">{{t("mlCampsReport", "报表")}}</a>
           {{if cp.Status == "scheduled"}}
           <button data-requires-js hidden type="submit" form="campaign-cancel-{{cp.ID}}" class="btn btn-sm">{{t("mailCampCancel", "取消定时")}}</button>
-          {{else}}
-          <button data-requires-js hidden type="submit" form="campaign-plan-{{cp.ID}}" class="btn btn-sm">{{t("mailCampPlan", "启动 / 定时")}}</button>
           {{end}}
           <button data-requires-js hidden type="submit" form="campaign-del-{{cp.ID}}" class="btn btn-sm btn-danger">{{t("mlActionDelete", "删除")}}</button>
         </td>
@@ -111,14 +142,6 @@
   <form id="campaign-cancel-{{cp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/campaign/cancel-schedule"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         hx-confirm="{{t("mailCancelOk", "取消该活动的定时？活动退回草稿，不会发送。")}}">
-    <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
-    <input type="hidden" name="id" value="{{cp.ID}}">
-  </form>
-  {{else}}
-  <form id="campaign-plan-{{cp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/campaign/start"
-        hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-        hx-confirm="{{t("mlCampsAskStart", "启动该活动？会按目标标签把已订阅的联系人分批入队发送。")}}">
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{csrf}}">
     <input type="hidden" name="id" value="{{cp.ID}}">

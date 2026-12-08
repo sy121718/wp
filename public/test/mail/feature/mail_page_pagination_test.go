@@ -176,11 +176,11 @@ func TestMailListDatabasePageFilters(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	tplRows, tplTotal, tplPage, err := m.ListTemplatesPage(ctx, "matched", 99, 1)
+	tplRows, tplTotal, tplPage, err := m.ListTemplatesPage(ctx, mailmodel.TemplateListFilter{Keyword: "matched"}, 99, 1)
 	if err != nil || tplTotal != 2 || tplPage != 2 || len(tplRows) != 1 || tplRows[0].TemplateKey != "matched" {
 		t.Fatalf("模板筛选末页应与计数一致：total=%d page=%d rows=%v err=%v", tplTotal, tplPage, tplRows, err)
 	}
-	tplRows, tplTotal, tplPage, err = m.ListTemplatesPage(ctx, "missing", 3, 1)
+	tplRows, tplTotal, tplPage, err = m.ListTemplatesPage(ctx, mailmodel.TemplateListFilter{Keyword: "missing"}, 3, 1)
 	if err != nil || tplTotal != 0 || tplPage != 1 || len(tplRows) != 0 {
 		t.Fatalf("模板空筛选应保持空态：total=%d page=%d rows=%v err=%v", tplTotal, tplPage, tplRows, err)
 	}

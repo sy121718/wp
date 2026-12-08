@@ -108,7 +108,9 @@ func TestMailCampaignsPageRenders(t *testing.T) {
 	}
 	body := recorder.Body.String()
 	for _, want := range []string{
-		`class="card-title">群发活动`, "九月活动", "全部已订阅", "启动 / 定时",
+		`class="card-title">群发活动`, "九月活动", "全部已订阅",
+		// 定时输入已收进抽屉：列表里现在给的是抽屉入口，不再是行内 datetime-local。
+		"设定时间 / 立即发送", "/admin/mail/campaign/plan-form?id=",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("页面缺少 %q；前 600 字：\n%s", want, firstN(body, 600))

@@ -3,6 +3,7 @@ package mailhttp
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -32,18 +33,48 @@ func (h *Handle) MailTemplatesPage(c *web.Ctx) {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	rows, total, page, err := h.svc.ListTemplatesPage(ctx, "", mailPageNumber(tq.Page), mailListPageSize)
+	// locale= 出现即按语言过滤（空串 = 只看「通用」模板）：用「参数是否出现」而不是
+	// 「是否为空」判定，否则「只看通用」没法表达。
+	filter := maildto.TemplateFilter{Keyword: tq.Keyword}
+	if c.QueryValue("locale") != "" || strings.Contains(c.Request().URL.RawQuery, "locale=") {
+		filter.Locale, filter.HasLocale = tq.Locale, true
+	}
+	rows, total, page, err := h.svc.ListTemplatesPage(ctx, filter, mailPageNumber(tq.Page), mailListPageSize)
 	if err != nil {
 		pageview.RenderPage(c, TemplatesPageTemplate, mailTemplatesErrData(c, err))
 		return
 	}
+	locales, lerr := h.svc.TemplateLocales(ctx)
+	if lerr != nil {
+		locales = nil
+	}
 	view := &maildto.TemplatesPageResp{
 		Templates:     utils.AnySlice(rows),
 		TemplateTotal: total,
+		Keyword:       tq.Keyword,
+		Locale:        filter.Locale,
+		LocaleOptions: locales,
 	}
 
 	view.Pagination = mailListPaginationFacts(total, page, "page", "/admin/mail/templates")
+	view.Pagination.Base = mailTemplateFilterBase(*tq)
 	pageview.RenderPage(c, TemplatesPageTemplate, view)
+}
+
+// mailTemplateFilterBase 让翻页保住当前筛选（关键词进 URL，语言仅在选中时出现）。
+func mailTemplateFilterBase(q maildto.MailTemplateQuery) string {
+	base := "/admin/mail/templates"
+	params := make([]string, 0, 2)
+	if kw := strings.TrimSpace(q.Keyword); kw != "" {
+		params = append(params, "keyword="+url.QueryEscape(kw))
+	}
+	if q.Locale != "" {
+		params = append(params, "locale="+url.QueryEscape(q.Locale))
+	}
+	if len(params) == 0 {
+		return base
+	}
+	return base + "?" + strings.Join(params, "&")
 }
 
 func mailTemplatesErrData(c *web.Ctx, err error) *maildto.TemplatesPageResp {

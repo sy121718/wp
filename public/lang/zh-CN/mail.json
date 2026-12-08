@@ -403,6 +403,14 @@
       "remark": ""
     },
     {
+      "key": "ErrMlTplSystem",
+      "value": "系统预置模板不可删除（注册验证、找回密码、订单通知等链路依赖它们）；需要停用请改状态或改内容。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "ErrMlUnkOutlet",
       "value": "节点 {node}: 未知出口名: {outlet}",
       "scope": "response",
@@ -787,6 +795,20 @@
       "remark": "admin/mail/mail_campaigns.html: 定时时间输入"
     },
     {
+      "key": "mailCampAtHint",
+      "value": "留空 = 现在就开始按目标分群入队发送；填了就等到那个时刻。",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mailCampAtLabel",
+      "value": "定时发送时间",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mailCampCancel",
       "value": "取消定时",
       "scope": "admin_ui",
@@ -803,12 +825,33 @@
       "remark": "admin/mail/mail_campaigns.html: 启动或定时入口"
     },
     {
+      "key": "mailCampPlanGo",
+      "value": "确定并启动",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mailCampPlanSet",
+      "value": "设定时间 / 立即发送",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mailCampSch",
       "value": "已定时",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "mail",
       "remark": "admin/mail/mail_campaigns.html: 定时活动状态徽标"
+    },
+    {
+      "key": "mailCampSchDone",
+      "value": "已排期",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mailCampSeg",
@@ -1219,6 +1262,20 @@
       "remark": "mail M4: 分群/列表/偏好中心"
     },
     {
+      "key": "mailSegDelAsk",
+      "value": "删除这个分群？已发出与进行中的群发活动仍按发送时的名单走，不受影响。",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mailSegEdit",
+      "value": "编辑分群：",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mailSegEmpty",
       "value": "还没有分群",
       "scope": "admin_ui",
@@ -1249,6 +1306,13 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegNameHint",
+      "value": "分群名只用于本页与群发活动里挑选，不发给收件人。",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mailSegNew",
@@ -1633,6 +1697,13 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAccPhPwdNew",
+      "value": "请输入 SMTP 密码或授权码",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlAccPhRcpt",
@@ -2147,6 +2218,20 @@
       "remark": "admin/mail_campaign.html"
     },
     {
+      "key": "mlCampAtHint",
+      "value": "留空 = 现在就开始按目标分群入队发送；填了就等到那个时刻。",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampAtLabel",
+      "value": "定时发送时间",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlCampBack",
       "value": "返回群发活动",
       "scope": "admin_ui",
@@ -2411,6 +2496,27 @@
       "remark": "admin/mail_marketing.html"
     },
     {
+      "key": "mlCampNoAccB",
+      "value": "活动要靠发信账号才发得出去。先配置一个 SMTP 或 SES 账号，再回来新建活动。",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampNoAccGo",
+      "value": "去配置发信账号",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampNoAccT",
+      "value": "还没有发信账号",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlCampNoLinks",
       "value": "还没有点击数据",
       "scope": "admin_ui",
@@ -2435,12 +2541,47 @@
       "remark": "admin/mail_campaign.html"
     },
     {
+      "key": "mlCampPlanGo",
+      "value": "确定并启动",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampPlanSet",
+      "value": "设定时间 / 立即发送",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampPlanTtl",
+      "value": "启动活动：",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlCampRcptsHead",
       "value": "收件人明细",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlCampSchDone",
+      "value": "已排期",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampStDraft",
+      "value": "草稿",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlCampStFailed",
@@ -2561,6 +2702,20 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail_marketing.html"
+    },
+    {
+      "key": "mlCampsKw",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlCampsKwPh",
+      "value": "活动名称 / 邮件主题",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlCampsReport",
@@ -2843,28 +2998,12 @@
       "remark": "admin/mail/mail_marketing.html: 目标状态下拉占位项"
     },
     {
-      "key": "mlCtStSubscribe",
-      "value": "订阅",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
       "key": "mlCtStTarget",
       "value": "目标状态",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail/mail_marketing.html: 「目标状态」字段标签"
-    },
-    {
-      "key": "mlCtStUnsub",
-      "value": "退订",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
     },
     {
       "key": "mlCtsEmptyClear",
@@ -2929,6 +3068,27 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlFilterAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlFilterApply",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlFilterClear",
+      "value": "清空",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlFreqEachTime",
@@ -3955,6 +4115,41 @@
       "remark": "mail.run.explain.reasonUnknown"
     },
     {
+      "key": "mlSecretBody",
+      "value": "发信账号的 SMTP 口令与 SES 密钥都要用应用密钥加密后落库（配置项 app.secret，也可用环境变量 GOWP_APP_SECRET 注入）。没有它，新建与改密都会失败——请先补上配置并重启服务。",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlSecretGo",
+      "value": "查看系统状态",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlSecretTitle",
+      "value": "还没有配置应用密钥",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlSesAkPh",
+      "value": "AKIA…",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlSesSkNew",
+      "value": "SES Secret Key",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlTestCfg",
       "value": "测试邮件发送失败（配置问题，需人工处理），详情见服务端日志。",
       "scope": "admin_ui",
@@ -4259,6 +4454,20 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "mlTplFilter",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlTplFilterKw",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlTplFormNew",
       "value": "新建 / 覆盖模板",
       "scope": "admin_ui",
@@ -4297,6 +4506,13 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplKwPh",
+      "value": "标识 / 名称 / 主题",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlTplLeftAria",
@@ -4443,6 +4659,20 @@
       "remark": "internal/templates/admin/mail/mail_template_editor.html"
     },
     {
+      "key": "mlTplSysBadge",
+      "value": "系统内置",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlTplSysLocked",
+      "value": "系统预置模板不可删除",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlTplTabBlks",
       "value": "组件库",
       "scope": "admin_ui",
@@ -4481,6 +4711,13 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplVarCount",
+      "value": "{n} 个变量",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlTplVariables",
@@ -4579,6 +4816,13 @@
       "remark": "admin.mail.automation_node.webhook.label"
     },
     {
+      "key": "mlWhKeyPh",
+      "value": "可选：用于校验回调签名",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlZoom",
       "value": "缩放",
       "scope": "admin_ui",
@@ -4609,6 +4853,258 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "segAddCond",
+      "value": "＋ 加一个条件",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segAddGroup",
+      "value": "＋ 加一组（且/或/非）",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpBefore",
+      "value": "早于 N 天前",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpCount",
+      "value": "最近 N 天内次数不少于",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpEq",
+      "value": "等于",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpHas",
+      "value": "包含",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpIn",
+      "value": "属于",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpIsSet",
+      "value": "有值",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpNe",
+      "value": "不等于",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpNoHas",
+      "value": "不包含",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpNoSet",
+      "value": "无值",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpNotIn",
+      "value": "不属于",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segCmpWithin",
+      "value": "最近 N 天内",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFAttr",
+      "value": "属性",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFBounce",
+      "value": "退信",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFClick",
+      "value": "点击",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFDeliv",
+      "value": "已送达",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFLastAt",
+      "value": "最近活动",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFList",
+      "value": "名单",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFOpen",
+      "value": "打开",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFSent",
+      "value": "已发送",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFSource",
+      "value": "来源",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFStatus",
+      "value": "订阅状态",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFSubAt",
+      "value": "订阅时间",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFTags",
+      "value": "标签",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segFUnsub",
+      "value": "退订",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segHintKey",
+      "value": "属性键名",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segHintNum",
+      "value": "数值",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segHintValue",
+      "value": "值（属于/不属于用逗号分隔）",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segOpAnd",
+      "value": "且（全部满足）",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segOpNot",
+      "value": "非（都不满足）",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segOpOr",
+      "value": "或（任一满足）",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segRawJson",
+      "value": "原始 JSON（高阶用法）",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segRawJsonHint",
+      "value": "修改这里会覆盖上面的可视化条件；留空表示不筛人（全部分群）。",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segRawJsonLabel",
+      "value": "条件 JSON",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "segRowRemove",
+      "value": "删除",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
     }
   ]
 }

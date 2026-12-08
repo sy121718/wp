@@ -1,5 +1,6 @@
 {* admin/mail/mail_campaign_form.html — 邮件活动新建：单实体表单。 *}
 {{extends "../layout.html"}}
+{{import "../partials/alert_shell.html"}}
 {{block pageTitle()}}{{ t("mlCampNewHead", "新建活动") }}{{end}}
 {{block topbarTitle()}}{{ t("mlCampNewHead", "新建活动") }}{{end}}
 {{block body()}}
@@ -20,6 +21,12 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="id" value="0">
+            {{if len(.Accounts) == 0}}
+            {{yield alertOpen(tone="warning", title=t("mlCampNoAccT", "还没有发信账号"), live="polite")}}
+                <p>{{t("mlCampNoAccB", "活动要靠发信账号才发得出去。先配置一个 SMTP 或 SES 账号，再回来新建活动。")}}</p>
+                {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="` + route("admin.mail.accountsNew") + `">` + t("mlCampNoAccGo", "去配置发信账号") + `</a>`)}}
+            {{yield alertClose()}}
+            {{end}}
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label" for="cp-name">{{t("mlCampFormName", "名称") }}</label>

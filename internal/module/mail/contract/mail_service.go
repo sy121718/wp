@@ -9,6 +9,8 @@ import (
 )
 
 type MailService interface {
+	// HasCipherSecret 报告 app.secret 是否已配置（决定账号密钥能否落库）。
+	HasCipherSecret() bool
 	CreateAccount(ctx context.Context, req *maildto.SaveAccountReq) (*maildto.AccountItem, error)
 	UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq) (*maildto.AccountItem, error)
 	ListAccounts(ctx context.Context, purpose string) ([]*maildto.AccountItem, error)
@@ -28,7 +30,8 @@ type MailService interface {
 
 	GetTemplate(ctx context.Context, key, locale string) (*maildto.TemplateItem, error)
 	ListTemplates(ctx context.Context, key string) ([]*maildto.TemplateItem, error)
-	ListTemplatesPage(ctx context.Context, key string, page, limit int) ([]*maildto.TemplateItem, int64, int, error)
+	ListTemplatesPage(ctx context.Context, filter maildto.TemplateFilter, page, limit int) ([]*maildto.TemplateItem, int64, int, error)
+	TemplateLocales(ctx context.Context) ([]string, error)
 	DeleteTemplate(ctx context.Context, key, locale string) error
 	DeleteTemplates(ctx context.Context, req *maildto.DeleteIDsReq) (deleted int64, err error)
 

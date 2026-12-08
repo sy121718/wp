@@ -78,6 +78,22 @@ func (s *Service) SaveCampaign(ctx context.Context, req *maildto.SaveCampaignReq
 	return campaignItemOf(row), nil
 }
 
+// segmentNames 取一次分群名表（id→name）：列表要显示名字而不是 #id，
+// 逐行去查就是 N+1；这里一次取全，缺失的 id 自然落空串。
+func (s *Service) segmentNames(ctx context.Context) map[uint64]string {
+	rows, err := s.ListSegments(ctx, "")
+	if err != nil {
+		return nil
+	}
+	out := make(map[uint64]string, len(rows))
+	for _, row := range rows {
+		if row != nil {
+			out[row.ID] = row.Name
+		}
+	}
+	return out
+}
+
 func (s *Service) ListCampaigns(ctx context.Context, req *maildto.CampaignListReq) (res *maildto.CampaignListResp, err error) {
 	if req == nil {
 		req = &maildto.CampaignListReq{}
@@ -89,19 +105,25 @@ func (s *Service) ListCampaigns(ctx context.Context, req *maildto.CampaignListRe
 	if size <= 0 || size > 200 {
 		size = 20
 	}
-	list, total, err := s.m.ListCampaigns(ctx, req.Status, req.IDs, pagination.PageOffset(page, size), size)
+	filter := mailmodel.CampaignListFilter{Status: req.Status, Keyword: req.Keyword, IDs: req.IDs}
+	list, total, err := s.m.ListCampaigns(ctx, filter, pagination.PageOffset(page, size), size)
 	if err != nil {
 		return nil, err
 	}
 	if clamped := pagination.ClampPage(page, size, total); clamped != page {
 		page = clamped
-		if list, total, err = s.m.ListCampaigns(ctx, req.Status, req.IDs, pagination.PageOffset(page, size), size); err != nil {
+		if list, total, err = s.m.ListCampaigns(ctx, filter, pagination.PageOffset(page, size), size); err != nil {
 			return nil, err
 		}
 	}
 	res = &maildto.CampaignListResp{Items: make([]maildto.CampaignItem, 0, len(list)), Total: total, Page: page, PageSize: size}
+	names := s.segmentNames(ctx)
 	for _, e := range list {
-		res.Items = append(res.Items, *campaignItemOf(e))
+		item := campaignItemOf(e)
+		if e.SegmentID != nil {
+			item.SegmentName = names[*e.SegmentID]
+		}
+		res.Items = append(res.Items, *item)
 	}
 	return res, nil
 }

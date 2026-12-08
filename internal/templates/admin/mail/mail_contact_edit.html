@@ -33,15 +33,15 @@
         </div>
         <div class="form-field">
           <label class="form-label" for="ce-tags">{{t("mlCtFormTags", "标签（逗号分隔）") }}</label>
-          <input class="form-input" id="ce-tags" type="text" name="tags" value="{{range _, tg := c.Tags}}{{tg}},{{end}}" {{if isset(.TagOptions)}}list="ce-tag-options"{{end}}>
+          <input class="form-input" id="ce-tags" type="text" name="tags" value="{{range i, tg := c.Tags}}{{if i > 0}}, {{end}}{{tg}}{{end}}" {{if isset(.TagOptions)}}list="ce-tag-options"{{end}}>
           {{if isset(.TagOptions)}}<datalist id="ce-tag-options">{{range _, tg := .TagOptions}}<option value="{{tg}}"></option>{{end}}</datalist>{{end}}
         </div>
         <div class="form-field">
           <label class="form-label" for="ce-status">{{t("mlCtFormStatus", "同意状态") }}</label>
           <select class="form-select" id="ce-status" name="status">
             <option value="pending"{{if c.Status == "pending"}} selected{{end}}>{{t("mlMktStatusPend", "待确认")}}</option>
-            <option value="subscribed"{{if c.Status == "subscribed"}} selected{{end}}>{{t("mlCtStSubscribe", "订阅")}}</option>
-            <option value="unsubscribed"{{if c.Status == "unsubscribed"}} selected{{end}}>{{t("mlCtStUnsub", "退订")}}</option>
+            <option value="subscribed"{{if c.Status == "subscribed"}} selected{{end}}>{{t("mlMktStatusSub", "已订阅")}}</option>
+            <option value="unsubscribed"{{if c.Status == "unsubscribed"}} selected{{end}}>{{t("mlMktStUnsub", "已退订")}}</option>
             {* 硬退信 / 投诉是投递事实，不给人工「改成这个」的入口；但当前值必须留在选中项上。 *}
             {{if c.Status == "bounced"}}<option value="bounced" selected>{{t("mlMktStBounced", "硬退信")}}</option>{{end}}
             {{if c.Status == "complained"}}<option value="complained" selected>{{t("mlMktComplained", "投诉")}}</option>{{end}}

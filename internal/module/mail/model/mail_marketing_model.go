@@ -542,7 +542,15 @@ func (m *MailModel) DeleteCampaignsByIDsTx(ctx context.Context, tx *gorm.DB, ids
 	return res.RowsAffected, res.Error
 }
 
-func (m *MailModel) ListCampaigns(ctx context.Context, status string, ids []uint64, offset, limit int) (list []*MailCampaignEntity, total int64, err error) {
+// CampaignListFilter 是活动列表的筛选事实（状态精确、关键词模糊匹配名称/主题）。
+type CampaignListFilter struct {
+	Status  string
+	Keyword string
+	IDs     []uint64
+}
+
+func (m *MailModel) ListCampaigns(ctx context.Context, filter CampaignListFilter, offset, limit int) (list []*MailCampaignEntity, total int64, err error) {
+	ids, status := filter.IDs, filter.Status
 	q := m.tx(ctx).Model(&MailCampaignEntity{})
 	if ids != nil {
 		if len(ids) == 0 {
@@ -552,6 +560,10 @@ func (m *MailModel) ListCampaigns(ctx context.Context, status string, ids []uint
 	}
 	if s := strings.TrimSpace(status); s != "" {
 		q = q.Where("status = ?", s)
+	}
+	if k := strings.TrimSpace(filter.Keyword); k != "" {
+		like := "%" + k + "%"
+		q = q.Where("(name ILIKE ? OR subject ILIKE ?)", like, like)
 	}
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err

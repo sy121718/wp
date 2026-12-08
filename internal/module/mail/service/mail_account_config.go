@@ -38,6 +38,14 @@ func (s *Service) encryptConfig(cfg *ProviderConfig) (string, error) {
 	return crypto.Encrypt(string(raw), s.cipherSecret)
 }
 
+// HasCipherSecret 报告本进程是否配置了应用级密钥（app.secret）。
+//
+// 邮件账号的 SMTP 口令 / SES 密钥都要用它加密后落库：没有密钥时保存一定失败，
+// 页面据此在顶部直接引导，而不是让运营点一次保存才吃 500。
+func (s *Service) HasCipherSecret() bool {
+	return s != nil && strings.TrimSpace(s.cipherSecret) != ""
+}
+
 // decryptConfigSecret 解出账号的投递商配置（含 webhook 密钥）；解不出时返回空配置而不报错，
 // 因为纯 SMTP 账号本来就没有 config_cipher。
 func (s *Service) decryptConfigSecret(acc *mailmodel.MailAccountEntity) (webhookKey string, cfg *ProviderConfig) {

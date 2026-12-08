@@ -24,7 +24,8 @@ CREATE TABLE public.mail_templates (
     body_json jsonb,
     body_compiled_html text DEFAULT ''::text NOT NULL,
     body_compiled_text text DEFAULT ''::text NOT NULL,
-    version bigint DEFAULT 1 NOT NULL
+    version bigint DEFAULT 1 NOT NULL,
+    is_system boolean DEFAULT false NOT NULL
 );
 
 ALTER SEQUENCE public.mail_templates_id_seq OWNED BY public.mail_templates.id;
@@ -85,5 +86,12 @@ INSERT INTO public.mail_templates VALUES
 
 回到购物车完成结算：{{.cart_url}}', '{name,site_name,item_summary,cart_url,coupon_code}', 1, '2026-12-02 00:00:00+00', NULL, '{"schema":1,"root":{"key":"b_ca","type":"body","attrs":{"background-color":"#f4f5f6"},"children":[{"key":"s_ca","type":"section","attrs":{"background-color":"#ffffff","padding":"24px"},"children":[{"key":"c_ca","type":"column","children":[{"key":"t_ca_h","type":"text","attrs":{"font-size":"20px","font-weight":"700","color":"#111827","padding-bottom":"12px"},"text":"<h2>您的精选好物仍在购物车</h2>"},{"key":"t_ca_p1","type":"text","attrs":{"font-size":"14px","color":"#374151","line-height":"1.7"},"text":"<p>{{.name}}，您好：</p><p>您在 {{.site_name}} 选购的商品尚未结算：{{.item_summary}}</p><p>使用专属优惠码 <strong>{{.coupon_code}}</strong> 立享礼遇。</p>"},{"key":"d_ca","type":"divider","attrs":{"padding":"16px 0"}},{"key":"btn_ca","type":"button","attrs":{"href":"{{.cart_url}}","background-color":"#2563eb","color":"#ffffff","border-radius":"6px","padding":"12px 24px"},"text":"立即返回结算"},{"key":"sp_ca","type":"spacer","attrs":{"height":"16"}},{"key":"t_ca_f","type":"text","attrs":{"font-size":"12px","color":"#6b7280"},"text":"来自 {{.site_name}} 的温馨提醒。"}]}]}]}}'::jsonb, '', ''),
 	(10, 'optin_confirm', '', '订阅确认', '请确认订阅 {{.listName}}', '<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.7;max-width:560px"><h2>请确认订阅</h2><p>您好：</p><p>您请求订阅列表 <b>{{.listName}}</b>。点击下面的按钮完成确认，链接 24 小时内有效。</p><p><a href="{{.confirmUrl}}" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:6px">确认订阅</a></p><p style="color:#6b7280;font-size:13px">如果这不是您本人的操作，忽略本邮件即可。</p></div>', '您好：您请求订阅列表 {{.listName}}，请打开以下链接完成确认（24 小时内有效）：{{.confirmUrl}} 如果这不是您本人的操作，忽略本邮件即可。', '{listName,confirmUrl}', 1, '2026-12-02 00:00:00+00', NULL, '{"schema":1,"root":{"key":"b_oc","type":"body","attrs":{},"children":[{"key":"s_oc","type":"section","attrs":{},"children":[{"key":"c_oc","type":"column","children":[{"key":"t_oc_h","type":"text","attrs":{},"text":"<h2>请确认订阅</h2>"},{"key":"btn_oc","type":"button","attrs":{"href":"{{.confirmUrl}}"},"text":"确认订阅"}]}]}]}}'::jsonb, '', '') ON CONFLICT DO NOTHING;
+
+-- 预置模板是系统内置：删掉它们会让注册验证 / 找回密码 / 订单通知直接断链，
+-- 因此由本段统一标记（运营可以改内容，但不能删）。
+UPDATE public.mail_templates SET is_system = true
+ WHERE template_key IN ('register_verify', 'welcome', 'password_reset', 'guest_account',
+                        'order_confirmed', 'order_shipped', 'order_refunded', 'cart_abandoned',
+                        'optin_confirm');
 
 SELECT pg_catalog.setval('public.mail_templates_id_seq', 10, true);

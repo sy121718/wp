@@ -61,6 +61,8 @@
     WBUI.lazy({ url: '/static/js/ui/transfer_lines.js', selector: '[data-transfer-lines], [data-transfer-line-add]' });
     WBUI.lazy({ url: '/static/js/ui/inventory_transfer.js', selector: '[data-write-builder="inventory-transfer"]' });
     WBUI.lazy({ url: '/static/js/ui/purchase_lines.js', selector: '[data-purchase-lines]' });
+    // 分群条件构建器：只在分群抽屉里出现，列表页首屏不加载。
+    WBUI.lazy({ url: '/static/js/ui/segment_builder.js', selector: '[data-seg-builder]' });
     WBUI.lazy({ url: '/static/js/ui/order_lines.js', selector: '[data-order-lines], [data-order-line-add]' });
     WBUI.lazy({ url: '/static/js/ui/customer_pick.js', selector: '[data-customer-pick]' });
 })(window as WBUIGlobalHost);

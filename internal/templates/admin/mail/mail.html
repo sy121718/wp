@@ -14,6 +14,7 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/alert_shell.html"}}
 {{block pageTitle()}}{{ t("mlAccHeading", "发信账号") }}{{end}}
 {{block topbarTitle()}}{{ t("mlAccHeading", "发信账号") }}{{end}}
 {{block body()}}
@@ -30,6 +31,14 @@
      可选键一律 isset 包裹：直接比较会让整页在那一行中断（HTTP 仍是 200，之后的列表整块消失）。 *}
   {{if isset(.Err) && .Err.Key != ""}}
   <p class="badge badge-warning" role="alert">{{ t("mlErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
+  {{end}}
+
+  {* app.secret 未配置时账号密钥无法加密落库：直接在页面上引导，而不是等点保存才报错。 *}
+  {{if isset(.SecretConfigured) && !.SecretConfigured}}
+  {{yield alertOpen(tone="warning", title=t("mlSecretTitle", "还没有配置应用密钥"), live="polite")}}
+      <p>{{ t("mlSecretBody", "发信账号的 SMTP 口令与 SES 密钥都要用应用密钥加密后落库（配置项 app.secret，也可用环境变量 GOWP_APP_SECRET 注入）。没有它，新建与改密都会失败——请先补上配置并重启服务。") }}</p>
+      {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="/admin/system">` + t("mlSecretGo", "查看系统状态") + `</a>`)}}
+  {{yield alertClose()}}
   {{end}}
 
   {{yield listCardOpen(title=t("mlAccHeading", "发信账号"))}}
