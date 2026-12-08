@@ -25,7 +25,6 @@ import (
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchaseservice "go_wp/internal/module/purchase/service"
 
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
 
@@ -46,9 +45,7 @@ func newPurchaseFixture(t *testing.T) *purchaseFixture {
 	if db == nil {
 		return nil
 	}
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败: %v", err)
-	}
+	support.ApplySchema(t, db)
 	// 失败区文案只从词库取词：把本用例库里的词条灌进缓存，不读会漂移的全局库。
 	var rows []struct {
 		ItemKey string `gorm:"column:item_key"`

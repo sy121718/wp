@@ -55,10 +55,15 @@ func (s *Service) CreateWarehouse(ctx context.Context, req *inventorydto.CreateW
 		return nil, perr
 	}
 	now := time.Now().UTC()
+	// 缺省参与销售：JSON 调用方不传 sellable 时不该建出「不计入可售」的仓。
+	sellable := true
+	if req.Sellable != nil {
+		sellable = *req.Sellable
+	}
 	e := &inventorymodel.WarehouseEntity{
 		ID: uuid.NewString(), ProjectID: projectID,
 		Code: code, Name: name, Type: typ, Status: status,
-		Sort: req.Sort, DeductPriority: priority, Sellable: req.Sellable,
+		Sort: req.Sort, DeductPriority: priority, Sellable: sellable,
 		Config:    config,
 		Metadata:  json.Or(req.Metadata, "{}"),
 		CreatedAt: now, UpdatedAt: now,

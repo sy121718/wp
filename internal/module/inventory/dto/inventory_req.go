@@ -30,7 +30,9 @@ type CreateWarehouseReq struct {
 	Metadata       json.RawMessage `json:"metadata" form:"metadata"`
 
 	ThirdParty *WarehouseThirdPartyReq `json:"thirdParty" form:"thirdParty"`
-	Sellable   bool                    `json:"sellable" form:"sellable"`
+	// Sellable 是「参与销售」。用指针区分「没提交」与「显式关掉」：缺省沿用表默认 true
+	// （与 inventory_warehouses.sellable DEFAULT true 一致），显式传 false 才落非可售。
+	Sellable *bool `json:"sellable" form:"sellable"`
 }
 
 type UpdateWarehouseReq struct {

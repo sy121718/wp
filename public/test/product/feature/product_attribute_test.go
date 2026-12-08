@@ -78,7 +78,7 @@ func newAttrFixture(t *testing.T) *attrFixture {
 	inv := inventoryservice.NewService(db, projects, "", nil)
 	svc.SetInventoryService(inv)
 	if _, werr := inv.CreateWarehouse(context.Background(), &inventorydto.CreateWarehouseReq{
-		ProjectID: project.ID, Code: "WH", Name: "测试仓", Sellable: true,
+		ProjectID: project.ID, Code: "WH", Name: "测试仓", Sellable: support.BoolPtr(true),
 	}); werr != nil {
 		t.Fatalf("建测试仓失败: %v", werr)
 	}

@@ -233,6 +233,13 @@ func ensureTemplateDB(ep PGEndpoint) (string, error) {
 				if _, err := i18n.SyncDefaults(context.Background(), tpl); err != nil {
 					return fmt.Errorf("模板库装载词条种子失败: %w", err)
 				}
+				// defaults.sql 在「一个工程都没有」时会播种「默认站点」（生产要的单体开箱即用）。
+				// 但 feature 夹具都自己建工程、且把「工程唯一」当作隐含前提：模板库里再留着
+				// 默认站点就会变成两个工程，任何没显式传 projectID 的查询都会退化成
+				// ErrProjRequired。模板库按空工程起步，生产语义不受影响。
+				if err := tpl.Exec(`DELETE FROM projects WHERE id = '00000000-0000-0000-0000-000000000001'::uuid`).Error; err != nil {
+					return fmt.Errorf("清理模板库默认站点失败: %w", err)
+				}
 
 				if sdb, err := tpl.DB(); err == nil {
 					sdb.Close()

@@ -97,7 +97,7 @@ func newOrderFixtureWithStock(t *testing.T, stock inventorycontract.InventorySer
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	wh, err := inv.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
-		ProjectID: project.ID, Code: "SZ", Name: "深圳仓", IsDefault: true, Sellable: true,
+		ProjectID: project.ID, Code: "SZ", Name: "深圳仓", IsDefault: true, Sellable: support.BoolPtr(true),
 	})
 	if err != nil {
 		t.Fatalf("建默认仓失败: %v", err)

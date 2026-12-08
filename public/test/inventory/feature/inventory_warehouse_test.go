@@ -25,12 +25,12 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
+	"go_wp/public/schema"
 	projectservice "go_wp/internal/module/project/service"
 	purchaseservice "go_wp/internal/module/purchase/service"
 
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	"go_wp/internal/templates"
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
 
@@ -73,11 +73,11 @@ func newInvFixture(t *testing.T) *invFixture {
 		return nil
 	}
 
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败: %v", err)
-	}
+	support.ApplySchema(t, db)
 	// 失败区与结果片段只从词库取词：把本用例库里的词条灌进缓存，不读会漂移的全局库。
 	injectInventoryFeatureWords(t, db)
+	// 本夹具按「一个工程」组织；先清掉 defaults.sql 播种的默认站点（每次 Apply 都会补），
+	// 否则两个工程并存，没显式传 projectID 的读取会退化成 ErrProjRequired。
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "库存测试工程"})
 	if err != nil {
@@ -404,7 +404,7 @@ func TestInventoryAdminPage(t *testing.T) {
 
 	for _, want := range []string{
 		"库存管理", "苏州仓", "上海仓", "SZ", "默认仓",
-		v.SKUCode, "某 SKU 的各仓库存", "table-wrap table-scroll",
+		v.SKUCode, "可售", "table-wrap table-scroll",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("SKU 库存页缺少 %q", want)

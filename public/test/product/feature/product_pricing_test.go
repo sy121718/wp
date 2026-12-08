@@ -62,7 +62,7 @@ func newPricingFixture(t *testing.T) *pricingFixture {
 	inv := inventoryservice.NewService(db, projects, "", nil)
 	svc.SetInventoryService(inv)
 	wh, err := inv.CreateWarehouse(context.Background(), &inventorydto.CreateWarehouseReq{
-		ProjectID: project.ID, Code: "SZ", Name: "苏州仓", Sellable: true,
+		ProjectID: project.ID, Code: "SZ", Name: "苏州仓", Sellable: support.BoolPtr(true),
 	})
 	if err != nil {
 		t.Fatalf("建仓失败: %v", err)
