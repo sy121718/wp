@@ -12,14 +12,6 @@ import (
 // dnsTimeout 是域名认证查询的单次超时。
 const dnsTimeout = 3 * time.Second
 
-// DomainAuthResult 是逐项 DNS 认证事实（通过/缺失/不合规），不拼成品句。
-type DomainAuthResult struct {
-	Domain      string `json:"domain"`
-	SPFStatus   string `json:"spfStatus"`
-	DKIMStatus  string `json:"dkimStatus"`
-	DMARCStatus string `json:"dmarcStatus"`
-}
-
 // DNSResolver 抽象 DNS 查询，便于测试注入。
 type DNSResolver interface {
 	LookupTXT(ctx context.Context, name string) ([]string, error)

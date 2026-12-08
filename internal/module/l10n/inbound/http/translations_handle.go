@@ -178,11 +178,7 @@ func (h *Handle) TranslationsBatchWrite(c *web.Ctx) {
 func (h *Handle) writeBatch(c *web.Ctx, req l10ndto.BatchSaveReq) error {
 	req.Normalize()
 	ctx := c.Request().Context()
-	if _, err := h.svc.SaveBatch(ctx, l10nservice.BatchInput{
-		ProjectID: req.ProjectID, EntityType: req.EntityType, EntityID: req.EntityID,
-		Lang: req.Lang, Mode: req.Mode,
-		Paths: req.Paths, Texts: req.Texts, ExpectedVersions: req.ExpectedVersions,
-	}); err != nil {
+	if _, err := h.svc.SaveBatch(ctx, &req); err != nil {
 		return err
 	}
 	data, err := h.editorData(c, l10ndto.ListReq{
@@ -377,15 +373,13 @@ func (h *Handle) listData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.ListPageView
 	if out.ProjectID == "" || out.EntityType == "" || out.Lang == "" {
 		return out, nil
 	}
-	res, err := h.svc.ListEntities(ctx, l10nservice.ListInput{
-		ProjectID: out.ProjectID, EntityType: out.EntityType, Lang: out.Lang,
-		Keyword: out.Keyword, Page: req.Page, Limit: req.Limit,
-		Sync: out.Sync, Draft: out.Draft,
-	})
+	// 页面已回填工程 / 类型 / 语种默认值，查询串其余筛选与分页原样交给 service。
+	req.ProjectID, req.EntityType, req.Lang = out.ProjectID, out.EntityType, out.Lang
+	res, err := h.svc.ListEntities(ctx, req)
 	if err != nil {
 		return out, err
 	}
-	out.Rows = entityRowViews(res.Items)
+	out.Rows = res.Items
 	out.Total = res.Total
 	out.Page = res.Page
 	out.Limit = res.Limit
@@ -406,19 +400,6 @@ func (h *Handle) settingView(ctx context.Context, projectID string) l10ndto.Sett
 		ProviderKey: st.ProviderKey, Model: st.Model,
 		MaxConcurrency: st.MaxConcurrency, BatchLimit: st.BatchLimit, Version: st.Version,
 	}
-}
-
-// entityRowViews 把目录条目投影成列表行。
-func entityRowViews(items []l10nservice.EntityListItem) []l10ndto.EntityRowView {
-	rows := make([]l10ndto.EntityRowView, 0, len(items))
-	for _, item := range items {
-		rows = append(rows, l10ndto.EntityRowView{
-			ID: item.ID, Title: item.Title, Path: item.Path,
-			Slots: item.Slots, Missing: item.Missing, Stale: item.Stale,
-			Synced: item.Synced, DraftReady: item.DraftReady, DraftStale: item.DraftStale,
-		})
-	}
-	return rows
 }
 
 func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorPageView, error) {

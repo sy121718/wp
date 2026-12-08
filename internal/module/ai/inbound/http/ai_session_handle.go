@@ -326,17 +326,6 @@ func (h *Handle) attachSessionsBlocks(c *web.Ctx, ctx context.Context,
 	return nil
 }
 
-func toPresetOptions(in []aiservice.BuiltinPresetOption) []aidto.PresetOption {
-	out := make([]aidto.PresetOption, 0, len(in))
-	for _, p := range in {
-		out = append(out, aidto.PresetOption{
-			Key: p.Key, DisplayName: p.DisplayName,
-			BaseURL: p.BaseURL, Protocol: p.Protocol, ModelCount: p.ModelCount,
-		})
-	}
-	return out
-}
-
 func (h *Handle) sessionRows(ctx context.Context, rows []aidto.Session) []aidto.SessionRowResp {
 	out := make([]aidto.SessionRowResp, 0, len(rows))
 	if len(rows) == 0 {
@@ -386,7 +375,7 @@ func (h *Handle) attachSessionUsage(c *web.Ctx, ctx context.Context, v *aidto.Se
 }
 
 func (h *Handle) attachProviderCards(c *web.Ctx, ctx context.Context, v *aidto.SessionListPageResp) error {
-	v.Presets = toPresetOptions(aiservice.BuiltinPresets())
+	v.Presets = aiservice.BuiltinPresets()
 	v.BuiltinKeys = aiservice.BuiltinProviderKeys()
 	v.ProtocolOptions = aienums.ProtocolOptions
 	v.ProviderCards = []any{}

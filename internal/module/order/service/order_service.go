@@ -6,7 +6,6 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	"strings"
 	"sync"
-	"time"
 
 	"gorm.io/gorm"
 
@@ -24,14 +23,14 @@ import (
 )
 
 type Service struct {
-	refunds      ordercontract.RefundPort
-	orders       *ordermodel.OrderModel
-	items        *ordermodel.OrderItemModel
-	logs         *ordermodel.OrderStatusLogModel
-	coupons      *ordermodel.CouponModel
-	returns      *ordermodel.ReturnModel
-	product      productcontract.VariantSnapshotPort
-	inventory    inventorycontract.InventoryService
+	refunds   ordercontract.RefundPort
+	orders    *ordermodel.OrderModel
+	items     *ordermodel.OrderItemModel
+	logs      *ordermodel.OrderStatusLogModel
+	coupons   *ordermodel.CouponModel
+	returns   *ordermodel.ReturnModel
+	product   productcontract.VariantSnapshotPort
+	inventory inventorycontract.InventoryService
 
 	guest usercontract.GuestAccountProvisioner
 
@@ -82,8 +81,8 @@ type ServiceDeps struct {
 	DB        *gorm.DB
 	Product   productcontract.VariantSnapshotPort
 	Inventory inventorycontract.InventoryService
-	Guest        usercontract.GuestAccountProvisioner
-	Webhooks     webhookcontract.Dispatcher
+	Guest     usercontract.GuestAccountProvisioner
+	Webhooks  webhookcontract.Dispatcher
 	Projects  projectcontract.ProjectIDs
 	Dict      sysconfigcontract.DictReader
 
@@ -196,29 +195,6 @@ func (s *Service) locateCouponProject(ctx context.Context, couponID uint64) (str
 		}
 	}
 	return "", orderenums.Err(orderenums.ErrCouponNotFound)
-}
-
-type OrderPaidEvent struct {
-	OrderID uint64 `json:"orderId"`
-
-	OrderNo string `json:"orderNo"`
-
-	Status string `json:"status"`
-
-	Currency string `json:"currency"`
-
-	Total int64 `json:"total"`
-
-	Subtotal      int64 `json:"subtotal"`
-	DiscountTotal int64 `json:"discountTotal"`
-	ShippingTotal int64 `json:"shippingTotal"`
-	TaxTotal      int64 `json:"taxTotal"`
-
-	PaymentMethod string `json:"paymentMethod"`
-
-	TransactionID string `json:"transactionId"`
-
-	PaidAt time.Time `json:"paidAt"`
 }
 
 func (s *Service) dispatchEvent(ctx context.Context, eventType string, payload any) {

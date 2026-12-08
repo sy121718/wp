@@ -61,6 +61,22 @@ type BatchSaveReq struct {
 	ExpectedVersions []int64  `form:"expectedVersions"`
 }
 
+// TextAt 交第 i 个槽位的译文；缺项按空串处理。
+func (r BatchSaveReq) TextAt(i int) string {
+	if i < 0 || i >= len(r.Texts) {
+		return ""
+	}
+	return r.Texts[i]
+}
+
+// VersionAt 交第 i 个槽位的期望版本；缺项按 0（新槽位）处理。
+func (r BatchSaveReq) VersionAt(i int) int64 {
+	if i < 0 || i >= len(r.ExpectedVersions) {
+		return 0
+	}
+	return r.ExpectedVersions[i]
+}
+
 // Normalize 去空白并把缺省的 mode 收窄成 draft。
 func (r *BatchSaveReq) Normalize() {
 	r.ProjectID = strings.TrimSpace(r.ProjectID)

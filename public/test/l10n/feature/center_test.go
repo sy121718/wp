@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	l10ndto "go_wp/internal/module/l10n/dto"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/l10n"
 	"go_wp/public/test/support"
@@ -55,7 +56,7 @@ func TestCenterListsEntitiesWithCompletion(t *testing.T) {
 		t.Fatalf("审核失败：%v", err)
 	}
 
-	res, err := svc.ListEntities(ctx, l10nservice.ListInput{
+	res, err := svc.ListEntities(ctx, l10ndto.ListReq{
 		ProjectID: projectID, EntityType: l10n.EntityPage, Lang: "en-US", Limit: 20,
 	})
 	if err != nil {
@@ -64,7 +65,7 @@ func TestCenterListsEntitiesWithCompletion(t *testing.T) {
 	if len(res.Items) != 2 {
 		t.Fatalf("应列出全部 2 个页面（含无译文的），实际 %d", len(res.Items))
 	}
-	var translated, empty *l10nservice.EntityListItem
+	var translated, empty *l10ndto.EntityRowView
 	for i := range res.Items {
 		switch res.Items[i].ID {
 		case translatedID:
@@ -83,7 +84,7 @@ func TestCenterListsEntitiesWithCompletion(t *testing.T) {
 		t.Fatalf("未翻译页应全部缺译：%+v", *empty)
 	}
 
-	missingOnly, err := svc.ListEntities(ctx, l10nservice.ListInput{
+	missingOnly, err := svc.ListEntities(ctx, l10ndto.ListReq{
 		ProjectID: projectID, EntityType: l10n.EntityPage, Lang: "en-US", Limit: 20, Sync: "missing",
 	})
 	if err != nil {
@@ -92,7 +93,7 @@ func TestCenterListsEntitiesWithCompletion(t *testing.T) {
 	if len(missingOnly.Items) != 2 {
 		t.Fatalf("两页都还有缺译槽位，筛选后应仍为 2，实际 %d", len(missingOnly.Items))
 	}
-	syncedOnly, err := svc.ListEntities(ctx, l10nservice.ListInput{
+	syncedOnly, err := svc.ListEntities(ctx, l10ndto.ListReq{
 		ProjectID: projectID, EntityType: l10n.EntityPage, Lang: "en-US", Limit: 20, Sync: "synced",
 	})
 	if err != nil {

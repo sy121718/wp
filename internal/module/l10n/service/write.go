@@ -8,6 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
+	l10ndto "go_wp/internal/module/l10n/dto"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/rls"
 )
@@ -45,37 +46,6 @@ const (
 	BatchModeDraft   = "draft"
 	BatchModeApprove = "approve"
 )
-
-// BatchInput 是一整屏槽位的批量写入输入：三组平行数组按槽位对齐。
-//
-// 平行数组而不是结构体数组，是为了让表单能用重复字段（paths / texts /
-// expectedVersions）直接提交，中间不再造一层 JSON。
-type BatchInput struct {
-	ProjectID        string
-	EntityType       string
-	EntityID         string
-	Lang             string
-	Mode             string
-	Paths            []string
-	Texts            []string
-	ExpectedVersions []int64
-}
-
-// TextAt 交第 i 个槽位的译文；缺项按空串处理。
-func (b BatchInput) TextAt(i int) string {
-	if i < 0 || i >= len(b.Texts) {
-		return ""
-	}
-	return b.Texts[i]
-}
-
-// VersionAt 交第 i 个槽位的期望版本；缺项按 0（新槽位）处理。
-func (b BatchInput) VersionAt(i int) int64 {
-	if i < 0 || i >= len(b.ExpectedVersions) {
-		return 0
-	}
-	return b.ExpectedVersions[i]
-}
 
 // SaveDraft 在同一 RLS 事务内校验实体归属与槽位白名单后写入草稿。
 // 主语言原文永远取自 Provider，不采信调用方传入的源文本。
@@ -117,7 +87,7 @@ func (s *Service) SaveDrafts(ctx context.Context, ins []DraftInput) (int, error)
 // 空文本且库内既无草稿也无生效译文的槽位直接跳过（不清空、不报错）：
 // 「没填的槽位」不是「要求清空」的指令，批量保存不该顺手删掉别人已审的译文。
 // 任一条失败整批回滚，错误里带可定位槽位与条号。
-func (s *Service) SaveBatch(ctx context.Context, in BatchInput) (int, error) {
+func (s *Service) SaveBatch(ctx context.Context, in *l10ndto.BatchSaveReq) (int, error) {
 	if len(in.Paths) == 0 {
 		return 0, nil
 	}

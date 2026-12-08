@@ -55,7 +55,25 @@ func (m *FileCategoryModel) GetCategory(ctx context.Context, id uint64) (*FileCa
 	return e, nil
 }
 
-func (m *FileCategoryModel) UpdateCategory(ctx context.Context, id uint64, updates map[string]any) error {
+// CategoryPatch 是分类的可编辑固定列；nil 表示不改。
+type CategoryPatch struct {
+	CategoryName *string
+	SortOrder    *int
+	ParentID     *uint64
+	UpdatedAt    time.Time
+}
+
+func (m *FileCategoryModel) UpdateCategory(ctx context.Context, id uint64, patch CategoryPatch) error {
+	updates := map[string]any{"update_time": patch.UpdatedAt}
+	if patch.CategoryName != nil {
+		updates["category_name"] = *patch.CategoryName
+	}
+	if patch.SortOrder != nil {
+		updates["sort_order"] = *patch.SortOrder
+	}
+	if patch.ParentID != nil {
+		updates["parent_id"] = *patch.ParentID
+	}
 	return m.catDB(ctx).Where("id = ?", id).Updates(updates).Error
 }
 

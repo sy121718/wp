@@ -650,12 +650,14 @@ func slotKey(path string) string {
 		return "slotDesc"
 	case "subtitle":
 		return "slotSubtitle"
-	case "seo/title":
+	case "seo/title", "settings/seo/title":
 		return "slotSeoTitle"
-	case "seo/description":
+	case "seo/description", "settings/seo/description":
 		return "slotSeoDesc"
-	case "seo/ogImage":
+	case "seo/ogImage", "settings/seo/ogImage":
 		return "slotSeoImg"
+	case "route/slug":
+		return "slotSlug"
 	case "route":
 		return "slotRoute"
 	case "path":

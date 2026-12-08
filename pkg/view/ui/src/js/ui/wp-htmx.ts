@@ -89,6 +89,11 @@
     }
 
     function statusOf(owner: Element): Element | null {
+        // 隐藏表单（.hidden-form）里的错误区跟着表单一起不可见：把业务错误写进去
+        // 等于什么都没提示，还会让 fail() 误以为已有失败出口而跳过 toast。
+        // 这类 action-only 表单交给基座 toast 兜底，保证 4xx 的真实文案对用户可见。
+        var hostForm = owner.closest?.('form');
+        if (owner.classList?.contains('hidden-form') || hostForm?.classList?.contains('hidden-form')) return null;
         var own = owner.querySelector('[data-write-status]');
         if (own) return own;
         var host = owner.closest('[data-write-host]');
@@ -123,7 +128,12 @@
             }
         }
         // 业务错误已有 Jet 错误区；传输/协议异常或缺失错误区才使用通用提示。
-        if (!fragment || !box) toast(message || (fragment as Element).textContent!.trim());
+        // 没有错误区但拿到了 Jet 错误片段时，片段里的文案才是真实业务错误
+        // （如「该分类下还有子分类」），优先于通用的「请求失败，请重试」。
+        if (!fragment || !box) {
+            var detail = fragment ? ((fragment as Element).textContent || '').trim() : '';
+            toast(detail || message);
+        }
     }
 
     function successTextOf(fragment: DocumentFragment): string {

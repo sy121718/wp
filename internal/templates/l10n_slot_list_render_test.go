@@ -20,9 +20,19 @@ func TestL10nSlotListRendersRichTextSlot(t *testing.T) {
 		Rows: []l10nTestSlot{
 			{Path: "title", Kind: "plain", Source: "夏季新品", Approved: "Summer picks", Version: 2, Synced: true},
 			{Path: "body", Kind: "html", Source: "<p>正文</p>", Draft: "<p>Body</p>", DraftEngine: "ai", Version: 2, Missing: true},
+			{Path: "route/slug", Kind: "slug", Source: "about-us", Version: 2, Missing: true},
 		},
 	}
-	out, err := render(t, groupDSet(t), "admin/l10n/components/slot_list", data, groupDRenderScope())
+	// 测试环境不装载完整词库；只固定 slotSlug 一条译文，用来验证 route/slug
+	// 确实命中槽位名映射，而不是把原始路径当标题。
+	scope := groupDRenderScope()
+	scope.Translate = func(key, fallback string) string {
+		if key == "slotSlug" {
+			return "路径片段"
+		}
+		return fallback
+	}
+	out, err := render(t, groupDSet(t), "admin/l10n/components/slot_list", data, scope)
 	if err != nil {
 		t.Fatalf("槽位列表渲染失败: %v", err)
 	}
@@ -56,6 +66,22 @@ func TestL10nSlotListRendersRichTextSlot(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("槽位列表缺少 %q", want)
 		}
+	}
+
+	// 页面实体的 route/slug 命中中文槽位名，而不是把原始路径当标题。
+	if !strings.Contains(out, `<h2 class="card-title">路径片段</h2>`) {
+		t.Errorf("route/slug 槽位应显示中文名「路径片段」：%s", out)
+	}
+	// 单卡 AI 翻译只回写本卡结果区，不再用整块 #l10n-slots 换掉槽位编辑器。
+	ai := out[aiForm:]
+	if end := strings.Index(ai, "</form>"); end >= 0 {
+		ai = ai[:end]
+	}
+	if !strings.Contains(ai, `hx-target="find [data-write-result]"`) || !strings.Contains(ai, `<div data-write-result></div>`) {
+		t.Errorf("单卡 AI 翻译必须声明卡内结果区：%s", ai)
+	}
+	if strings.Contains(ai, `#l10n-slots`) {
+		t.Errorf("单卡 AI 翻译不能以整块槽位列表为交换目标：%s", ai)
 	}
 	if strings.Contains(out, "richEditorIn(") {
 		t.Errorf("模板源码泄漏到渲染结果：block 未被求值")

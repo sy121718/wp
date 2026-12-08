@@ -534,19 +534,11 @@ func (p presetProvider) primaryEndpoint() presetEndpoint {
 	return presetEndpoint{}
 }
 
-type BuiltinPresetOption struct {
-	Key         string
-	DisplayName string
-	BaseURL     string
-	Protocol    string
-	ModelCount  int
-}
-
-func BuiltinPresets() []BuiltinPresetOption {
-	out := make([]BuiltinPresetOption, 0, len(presetProviders))
+func BuiltinPresets() []aidto.PresetOption {
+	out := make([]aidto.PresetOption, 0, len(presetProviders))
 	for _, p := range presetProviders {
 		ep := p.primaryEndpoint()
-		out = append(out, BuiltinPresetOption{
+		out = append(out, aidto.PresetOption{
 			Key:         p.Key,
 			DisplayName: p.DisplayName,
 			BaseURL:     ep.BaseURL,
@@ -554,18 +546,18 @@ func BuiltinPresets() []BuiltinPresetOption {
 			ModelCount:  len(p.Models),
 		})
 	}
-	slices.SortFunc(out, func(a, b BuiltinPresetOption) int { return cmp.Compare(a.Key, b.Key) })
+	slices.SortFunc(out, func(a, b aidto.PresetOption) int { return cmp.Compare(a.Key, b.Key) })
 	return out
 }
 
-func BuiltinPreset(providerKey string) (opt BuiltinPresetOption, ok bool) {
+func BuiltinPreset(providerKey string) (opt aidto.PresetOption, ok bool) {
 	key := strings.ToLower(strings.TrimSpace(providerKey))
 	for _, p := range presetProviders {
 		if p.Key != key {
 			continue
 		}
 		ep := p.primaryEndpoint()
-		return BuiltinPresetOption{
+		return aidto.PresetOption{
 			Key:         p.Key,
 			DisplayName: p.DisplayName,
 			BaseURL:     ep.BaseURL,
@@ -573,5 +565,5 @@ func BuiltinPreset(providerKey string) (opt BuiltinPresetOption, ok bool) {
 			ModelCount:  len(p.Models),
 		}, true
 	}
-	return BuiltinPresetOption{}, false
+	return aidto.PresetOption{}, false
 }

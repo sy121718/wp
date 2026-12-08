@@ -314,8 +314,8 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 
 		UserID:        userID,
 		CustomerEmail: email,
-		CustomerName:      strings.TrimSpace(req.CustomerName),
-		CustomerPhone:     strings.TrimSpace(req.CustomerPhone),
+		CustomerName:  strings.TrimSpace(req.CustomerName),
+		CustomerPhone: strings.TrimSpace(req.CustomerPhone),
 
 		Currency: orderCurrencyOf(req),
 
@@ -837,7 +837,7 @@ func (s *Service) PayOrder(ctx context.Context, req *orderdto.PayOrderReq) (res 
 		return nil, err
 	}
 	res = &orderdto.PayOrderResp{}
-	var event *OrderPaidEvent
+	var event *orderdto.OrderPaidEvent
 	err = s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		return s.payOrderTx(ctx, tx, projectID, req, res, &event, nil)
 	})
@@ -850,7 +850,7 @@ func (s *Service) PayOrder(ctx context.Context, req *orderdto.PayOrderReq) (res 
 	return res, nil
 }
 
-func (s *Service) payOrderTx(ctx context.Context, tx *gorm.DB, projectID string, req *orderdto.PayOrderReq, res *orderdto.PayOrderResp, paidEvent **OrderPaidEvent, settlement *ordercontract.PaymentSettlement) error {
+func (s *Service) payOrderTx(ctx context.Context, tx *gorm.DB, projectID string, req *orderdto.PayOrderReq, res *orderdto.PayOrderResp, paidEvent **orderdto.OrderPaidEvent, settlement *ordercontract.PaymentSettlement) error {
 	method, title, txnID, remark := strings.TrimSpace(req.PaymentMethod), strings.TrimSpace(req.PaymentMethodTitle), strings.TrimSpace(req.TransactionID), strings.TrimSpace(req.Remark)
 	if method == "" {
 		return orderenums.Err(orderenums.ErrPaymentMethodRequired)
@@ -948,7 +948,7 @@ func (s *Service) payOrderTx(ctx context.Context, tx *gorm.DB, projectID string,
 	}
 	res.ID, res.OrderNo, res.Status = e.ID, e.OrderNo, ordermodel.OrderStatusPaid
 	res.TransactionID = txnID
-	*paidEvent = &OrderPaidEvent{
+	*paidEvent = &orderdto.OrderPaidEvent{
 		OrderID:       e.ID,
 		OrderNo:       e.OrderNo,
 		Status:        ordermodel.OrderStatusPaid,
@@ -971,7 +971,7 @@ func (s *Service) ApplyPaymentTx(ctx context.Context, tx *gorm.DB, in *ordercont
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	req := &orderdto.PayOrderReq{OrderID: in.OrderID, PaymentMethod: in.ChannelCode, PaymentMethodTitle: in.ChannelTitle, TransactionID: in.ProviderTradeNo}
-	var event *OrderPaidEvent
+	var event *orderdto.OrderPaidEvent
 	var res orderdto.PayOrderResp
 	if err := s.payOrderTx(ctx, tx, in.ProjectID, req, &res, &event, in); err != nil {
 		return nil, err
@@ -988,7 +988,7 @@ func (s *Service) DispatchOrderPaid(ctx context.Context, res *ordercontract.Paym
 	if res == nil || res.AlreadySettled || res.NeedsManualReview {
 		return
 	}
-	s.dispatchEvent(ctx, webhookcontract.EventOrderPaid, &OrderPaidEvent{OrderID: res.OrderID, OrderNo: res.OrderNo, Status: res.Status, Currency: res.Currency, Total: res.Total, Subtotal: res.Subtotal, DiscountTotal: res.DiscountTotal, ShippingTotal: res.ShippingTotal, TaxTotal: res.TaxTotal, PaymentMethod: res.PaymentMethod, TransactionID: res.TransactionID, PaidAt: res.PaidAt})
+	s.dispatchEvent(ctx, webhookcontract.EventOrderPaid, &orderdto.OrderPaidEvent{OrderID: res.OrderID, OrderNo: res.OrderNo, Status: res.Status, Currency: res.Currency, Total: res.Total, Subtotal: res.Subtotal, DiscountTotal: res.DiscountTotal, ShippingTotal: res.ShippingTotal, TaxTotal: res.TaxTotal, PaymentMethod: res.PaymentMethod, TransactionID: res.TransactionID, PaidAt: res.PaidAt})
 }
 
 var allowedTransitions = map[string]map[string]bool{
@@ -1377,7 +1377,7 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 		remark = "订单取消 / 退款释放预占"
 	}
 	if rerr := s.inventory.ReleaseStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
-		ProjectID: e.ProjectID,
+		ProjectID:  e.ProjectID,
 		SourceType: "order", SourceRef: e.OrderNo, Remark: remark, Lines: lines,
 	}); rerr != nil {
 

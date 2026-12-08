@@ -204,12 +204,51 @@ func (m *AttachmentModel) Delete(ctx context.Context, id uint64) error {
 	return m.attrDB(ctx).Where("id = ?", id).Update("status", AttachmentStatusDisabled).Error
 }
 
-func (m *AttachmentModel) AttachmentUpdate(ctx context.Context, id uint64, updates map[string]any) error {
-	return m.attrDB(ctx).Where("id = ?", id).Updates(updates).Error
+// AttachmentUpload 是上传落盘后写回附件的固定列。
+type AttachmentUpload struct {
+	FilePath    string
+	StoragePath string
+	URL         string
+	FileSize    int64
+	StorageType string
+	Status      int
+	UpdatedAt   time.Time
 }
 
-func (m *AttachmentModel) AttachmentUpdateTx(ctx context.Context, tx *gorm.DB, id uint64, updates map[string]any) error {
-	return tx.WithContext(ctx).Model(&AttachmentEntity{}).Where("id = ?", id).Updates(updates).Error
+// CompleteUploadTx 在调用方事务内写回上传结果并启用附件。
+func (m *AttachmentModel) CompleteUploadTx(ctx context.Context, tx *gorm.DB, id uint64, up AttachmentUpload) error {
+	return tx.WithContext(ctx).Model(&AttachmentEntity{}).Where("id = ?", id).Updates(map[string]any{
+		"file_path":    up.FilePath,
+		"storage_path": up.StoragePath,
+		"url":          up.URL,
+		"file_size":    up.FileSize,
+		"storage_type": up.StorageType,
+		"status":       up.Status,
+		"update_time":  up.UpdatedAt,
+	}).Error
+}
+
+// AttachmentMetadata 是附件元数据编辑的固定列；nil 表示不改，ClearCategory 把分类置空。
+type AttachmentMetadata struct {
+	FileName      *string
+	CategoryID    *uint64
+	ClearCategory bool
+	UpdatedAt     time.Time
+}
+
+// UpdateMetadata 更新附件的名称 / 分类等可编辑固定列。
+func (m *AttachmentModel) UpdateMetadata(ctx context.Context, id uint64, meta AttachmentMetadata) error {
+	updates := map[string]any{"update_time": meta.UpdatedAt}
+	if meta.FileName != nil {
+		updates["file_name"] = *meta.FileName
+	}
+	if meta.CategoryID != nil {
+		updates["category_id"] = *meta.CategoryID
+	}
+	if meta.ClearCategory {
+		updates["category_id"] = nil
+	}
+	return m.attrDB(ctx).Where("id = ?", id).Updates(updates).Error
 }
 
 func (m *AttachmentModel) ListForAudit(ctx context.Context, limit int) ([]AttachmentEntity, error) {

@@ -287,9 +287,7 @@ func (s *Service) GenerateVariants(ctx context.Context, attachmentID uint64) (re
 
 		if uerr := s.vm.Transaction(ctx, func(tx *gorm.DB) error {
 			for _, rec := range records {
-				if xerr := s.vm.UpdateTx(ctx, tx, rec.ID, map[string]any{
-					"status": mediamodel.VariantStatusFailed, "update_time": at,
-				}); xerr != nil {
+				if xerr := s.vm.MarkFailedTx(ctx, tx, rec.ID, at); xerr != nil {
 					return xerr
 				}
 			}
@@ -325,19 +323,18 @@ func (s *Service) GenerateVariants(ctx context.Context, attachmentID uint64) (re
 		vt := rec.VariantType
 		produced, gerr := produceVariant(src, vt, sourceKey, att.Generation)
 		if gerr != nil {
-			_ = s.vm.Update(ctx, rec.ID, map[string]any{"status": mediamodel.VariantStatusFailed, "update_time": time.Now()})
+			_ = s.vm.MarkFailed(ctx, rec.ID, time.Now())
 			logger.Scene("media").With("attachment_id", attachmentID).With("variant", vt).Error(gerr, "变体生成失败")
 			rec.Status = mediamodel.VariantStatusFailed
 		} else {
 
-			_ = s.vm.Update(ctx, rec.ID, map[string]any{
-				"status":      mediamodel.VariantStatusReady,
-				"file_path":   produced.Key,
-				"width":       produced.Width,
-				"height":      produced.Height,
-				"file_size":   produced.Size,
-				"mime_type":   "image/jpeg",
-				"update_time": time.Now(),
+			_ = s.vm.MarkReady(ctx, rec.ID, mediamodel.VariantReady{
+				FilePath:  produced.Key,
+				Width:     produced.Width,
+				Height:    produced.Height,
+				FileSize:  produced.Size,
+				MimeType:  "image/jpeg",
+				UpdatedAt: time.Now(),
 			})
 			rec.Status = mediamodel.VariantStatusReady
 			rec.FilePath = produced.Key

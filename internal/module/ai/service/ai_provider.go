@@ -60,7 +60,7 @@ func (s *Service) SaveProvider(ctx context.Context, req *aidto.SaveProviderReq) 
 	// 预设默认值只在**新建**时兜底：更新路径上留空名是 400，不能因为该 key
 	// 恰好命中内置目录就把用户的清空动作悄悄改成预设名。协议的空值默认
 	// （openai）不属于预设回退，见下面的分支，更新时照旧生效。
-	var preset BuiltinPresetOption
+	var preset aidto.PresetOption
 	hasPreset := false
 	if req.ID == 0 {
 		preset, hasPreset = BuiltinPreset(key)

@@ -124,14 +124,14 @@ func (s *Service) Upload(ctx context.Context, file *multipart.FileHeader, catego
 
 	updatedAt := time.Now()
 	if terr := s.am.Transaction(ctx, func(tx *gorm.DB) error {
-		if uerr := s.am.AttachmentUpdateTx(ctx, tx, entity.ID, map[string]any{
-			"file_path":    result.Key,
-			"storage_path": result.Key,
-			"url":          result.URL,
-			"file_size":    result.Size,
-			"storage_type": result.Provider,
-			"status":       mediamodel.AttachmentStatusEnabled,
-			"update_time":  updatedAt,
+		if uerr := s.am.CompleteUploadTx(ctx, tx, entity.ID, mediamodel.AttachmentUpload{
+			FilePath:    result.Key,
+			StoragePath: result.Key,
+			URL:         result.URL,
+			FileSize:    result.Size,
+			StorageType: result.Provider,
+			Status:      mediamodel.AttachmentStatusEnabled,
+			UpdatedAt:   updatedAt,
 		}); uerr != nil {
 			return uerr
 		}
@@ -429,7 +429,7 @@ func (s *Service) UpdateCategory(ctx context.Context, req *mediadto.CategoryUpda
 	if req.ParentID != nil {
 		newParent = *req.ParentID
 	}
-	updates := map[string]any{"update_time": time.Now()}
+	patch := mediamodel.CategoryPatch{UpdatedAt: time.Now()}
 	if req.CategoryName != nil && strings.TrimSpace(*req.CategoryName) != "" {
 		name := strings.TrimSpace(*req.CategoryName)
 
@@ -442,10 +442,10 @@ func (s *Service) UpdateCategory(ctx context.Context, req *mediadto.CategoryUpda
 				return mediaenums.Err(mediaenums.ErrFileCategoryNameDuplicated)
 			}
 		}
-		updates["category_name"] = name
+		patch.CategoryName = &name
 	}
 	if req.SortOrder != nil {
-		updates["sort_order"] = *req.SortOrder
+		patch.SortOrder = req.SortOrder
 	}
 	if req.ParentID != nil {
 		if newParent == req.ID {
@@ -464,9 +464,9 @@ func (s *Service) UpdateCategory(ctx context.Context, req *mediadto.CategoryUpda
 				return mediaenums.Err(mediaenums.ErrFileCategoryCycle)
 			}
 		}
-		updates["parent_id"] = newParent
+		patch.ParentID = &newParent
 	}
-	return s.cm.UpdateCategory(ctx, req.ID, updates)
+	return s.cm.UpdateCategory(ctx, req.ID, patch)
 }
 
 func isDescendant(all []mediamodel.FileCategoryEntity, root, target uint64) bool {
@@ -513,18 +513,20 @@ func (s *Service) UpdateAttachment(ctx context.Context, req *mediadto.Attachment
 		}
 		return err
 	}
-	updates := map[string]any{"update_time": time.Now()}
+	patch := mediamodel.AttachmentMetadata{UpdatedAt: time.Now()}
 	if req.FileName != nil && strings.TrimSpace(*req.FileName) != "" {
-		updates["file_name"] = strings.TrimSpace(*req.FileName)
+		name := strings.TrimSpace(*req.FileName)
+		patch.FileName = &name
 	}
 	if req.CategoryID != nil {
 		if *req.CategoryID > 0 {
 			if _, err := s.cm.GetCategory(ctx, *req.CategoryID); err != nil {
 				return mediaenums.Err(mediaenums.ErrFileCategoryNotFound)
 			}
-			updates["category_id"] = *req.CategoryID
+			categoryID := *req.CategoryID
+			patch.CategoryID = &categoryID
 		} else {
-			updates["category_id"] = nil
+			patch.ClearCategory = true
 		}
 	}
 
@@ -549,7 +551,7 @@ func (s *Service) UpdateAttachment(ctx context.Context, req *mediadto.Attachment
 			return merr
 		}
 	}
-	return s.am.AttachmentUpdate(ctx, req.ID, updates)
+	return s.am.UpdateMetadata(ctx, req.ID, patch)
 }
 
 func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHeader) (res *mediadto.AttachmentResp, err error) {

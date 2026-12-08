@@ -94,12 +94,41 @@ func (m *MediaVariantModel) ListForAudit(ctx context.Context, limit int) ([]Medi
 	return list, err
 }
 
-func (m *MediaVariantModel) Update(ctx context.Context, id uint64, updates map[string]any) error {
-	return m.varDB(ctx).Where("id = ?", id).Updates(updates).Error
+// VariantReady 是变体生成成功后的固定列：文件位置、尺寸与类型。
+type VariantReady struct {
+	FilePath  string
+	Width     int
+	Height    int
+	FileSize  int64
+	MimeType  string
+	UpdatedAt time.Time
 }
 
-func (m *MediaVariantModel) UpdateTx(ctx context.Context, tx *gorm.DB, id uint64, updates map[string]any) error {
-	return tx.WithContext(ctx).Model(&MediaVariantEntity{}).Where("id = ?", id).Updates(updates).Error
+// MarkFailed 把变体标记为生成失败。
+func (m *MediaVariantModel) MarkFailed(ctx context.Context, id uint64, updatedAt time.Time) error {
+	return m.varDB(ctx).Where("id = ?", id).Updates(map[string]any{
+		"status": VariantStatusFailed, "update_time": updatedAt,
+	}).Error
+}
+
+// MarkFailedTx 在调用方事务内把变体标记为生成失败。
+func (m *MediaVariantModel) MarkFailedTx(ctx context.Context, tx *gorm.DB, id uint64, updatedAt time.Time) error {
+	return tx.WithContext(ctx).Model(&MediaVariantEntity{}).Where("id = ?", id).Updates(map[string]any{
+		"status": VariantStatusFailed, "update_time": updatedAt,
+	}).Error
+}
+
+// MarkReady 写回变体生成成功后的固定列。
+func (m *MediaVariantModel) MarkReady(ctx context.Context, id uint64, ready VariantReady) error {
+	return m.varDB(ctx).Where("id = ?", id).Updates(map[string]any{
+		"status":      VariantStatusReady,
+		"file_path":   ready.FilePath,
+		"width":       ready.Width,
+		"height":      ready.Height,
+		"file_size":   ready.FileSize,
+		"mime_type":   ready.MimeType,
+		"update_time": ready.UpdatedAt,
+	}).Error
 }
 
 func (m *MediaVariantModel) GetByFilePath(ctx context.Context, filePath string) (*MediaVariantEntity, error) {

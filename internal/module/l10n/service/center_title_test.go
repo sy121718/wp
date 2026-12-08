@@ -39,6 +39,23 @@ func TestEntityTitleAndPathFallsBackToRouteForPages(t *testing.T) {
 			wantPathIs: "/landing",
 		},
 		{
+			name: "页面只有 route/slug 时标题退到路径片段，不显示裸 UUID",
+			slots: []SlotView{
+				{Path: "route/slug", Source: "about-us", Kind: "slug"},
+			},
+			wantTitle:  "about-us",
+			wantPathIs: "/about-us",
+		},
+		{
+			name: "页面 SEO 标题优先于 route/slug",
+			slots: []SlotView{
+				{Path: "settings/seo/title", Source: "关于我们", Kind: "plain"},
+				{Path: "route/slug", Source: "about-us", Kind: "slug"},
+			},
+			wantTitle:  "关于我们",
+			wantPathIs: "/about-us",
+		},
+		{
 			name:       "都没有则留空，交由调用方退回 id",
 			slots:      []SlotView{{Path: "body", Source: "<p>x</p>"}},
 			wantTitle:  "",

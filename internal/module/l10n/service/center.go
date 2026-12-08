@@ -5,44 +5,15 @@ import (
 	"errors"
 	"sort"
 	"strings"
-	"time"
 
 	"gorm.io/gorm"
 
 	l10ncontract "go_wp/internal/module/l10n/contract"
+	l10ndto "go_wp/internal/module/l10n/dto"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
 )
-
-// EntityListItem 是翻译中心列表的一行：实体事实 + 目标语种完成度计数。
-type EntityListItem struct {
-	ID    string
-	Title string
-	Path  string
-
-	Slots      int
-	Missing    int
-	Stale      int
-	Synced     int
-	DraftReady int
-	DraftStale int
-}
-
-// ListInput 是列表查询：同步度与草稿状态是两个正交筛选。
-type ListInput struct {
-	ProjectID  string
-	EntityType string
-	Lang       string
-	Keyword    string
-	Page       int
-	Limit      int
-
-	// Sync 取值 missing / stale / synced；空表示不过滤。
-	Sync string
-	// Draft 取值 draft_ready / draft_stale；空表示不过滤。
-	Draft string
-}
 
 // SlotView 是工作台里一个槽位的对照视图。
 type SlotView struct {
@@ -77,9 +48,10 @@ type EntityDetail struct {
 // ListEntities 列举实体并计算目标语种完成度。
 //
 // 完成度按真实槽位算：源文取 Provider 的主语言槽位，译文只读 sys_localization，
-// 因此「从没翻译过的实体」也能出现在列表里。
-func (s *Service) ListEntities(ctx context.Context, in ListInput) (pagination.Result[EntityListItem], error) {
-	out := pagination.Result[EntityListItem]{}
+// 因此「从没翻译过的实体」也能出现在列表里。同步度与草稿状态是两个正交筛选，
+// 取值为 missing / stale / synced 与 draft_ready / draft_stale，空表示不过滤。
+func (s *Service) ListEntities(ctx context.Context, in l10ndto.ListReq) (pagination.Result[l10ndto.EntityRowView], error) {
+	out := pagination.Result[l10ndto.EntityRowView]{}
 	if s.directory == nil {
 		return out, ErrUnknownEntityType
 	}
@@ -160,10 +132,11 @@ func (s *Service) EntityDetailOf(ctx context.Context, projectID, entityType, ent
 // entityTitleAndPath 用主语言原文给出实体的可读标题与路径。
 //
 // 翻译中心不该让编辑面对裸 UUID：标题优先取 title / name / subtitle 槽位原文，
-// 页面这类实体没有标题字段，退到 route / path 槽位（页面机器名）再退到 slug；
-// 两者都没有时留空，由调用方退回 id。
+// 页面这类实体没有标题字段，退到 settings/seo/title（SEO 标题）、route / path
+// （页面机器名）与 route/slug / slug（页面本地化路径片段）；都没有时留空，
+// 由调用方退回 id。
 func entityTitleAndPath(slots []SlotView) (title, path string) {
-	for _, want := range []string{"title", "name", "subtitle", "route", "path"} {
+	for _, want := range []string{"title", "name", "subtitle", "settings/seo/title", "route", "path", "route/slug", "slug"} {
 		for _, slot := range slots {
 			if slot.Path == want && strings.TrimSpace(slot.Source) != "" {
 				title = strings.TrimSpace(slot.Source)
@@ -174,7 +147,7 @@ func entityTitleAndPath(slots []SlotView) (title, path string) {
 			break
 		}
 	}
-	for _, want := range []string{"slug", "route", "path"} {
+	for _, want := range []string{"slug", "route/slug", "route", "path"} {
 		for _, slot := range slots {
 			if slot.Path != want {
 				continue
@@ -203,21 +176,14 @@ func (s *Service) ApplyTranslationMemory(ctx context.Context, in DraftInput) (l1
 	return s.SaveDraft(ctx, in)
 }
 
-// MemorySuggestion 是工作台展示的 TM 建议。
-type MemorySuggestion struct {
-	SourceText string
-	Text       string
-	ApprovedAt time.Time
-}
-
 // MemoryFor 读取槽位源文对应的翻译记忆建议。
-func (s *Service) MemoryFor(ctx context.Context, projectID, entityType, entityID, slotPath, lang string) ([]MemorySuggestion, error) {
+func (s *Service) MemoryFor(ctx context.Context, projectID, entityType, entityID, slotPath, lang string) ([]l10ndto.Suggestion, error) {
 	provider, err := s.providerOf(entityType)
 	if err != nil {
 		return nil, err
 	}
-	var out []MemorySuggestion
-	out, err = rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) ([]MemorySuggestion, error) {
+	var out []l10ndto.Suggestion
+	out, err = rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) ([]l10ndto.Suggestion, error) {
 		if verr := provider.VerifyOwner(ctx, tx, projectID, entityID); verr != nil {
 			return nil, verr
 		}
@@ -244,20 +210,20 @@ func (s *Service) MemoryFor(ctx context.Context, projectID, entityType, entityID
 			return nil, terr
 		}
 		for _, hit := range hits {
-			out = append(out, MemorySuggestion{SourceText: hit.SourceText, Text: hit.Text, ApprovedAt: hit.ApprovedAt})
+			out = append(out, l10ndto.Suggestion{SourceText: hit.SourceText, Text: hit.Text, ApprovedAt: hit.ApprovedAt})
 		}
 		return out, nil
 	})
 	return out, err
 }
 
-func (s *Service) bestMemory(ctx context.Context, projectID, entityType, entityID, slotPath, lang string) (MemorySuggestion, error) {
+func (s *Service) bestMemory(ctx context.Context, projectID, entityType, entityID, slotPath, lang string) (l10ndto.Suggestion, error) {
 	hits, err := s.MemoryFor(ctx, projectID, entityType, entityID, slotPath, lang)
 	if err != nil {
-		return MemorySuggestion{}, err
+		return l10ndto.Suggestion{}, err
 	}
 	if len(hits) == 0 {
-		return MemorySuggestion{}, errors.New("没有可套用的翻译记忆")
+		return l10ndto.Suggestion{}, errors.New("没有可套用的翻译记忆")
 	}
 	return hits[0], nil
 }
@@ -273,7 +239,7 @@ func (s *Service) providerOf(entityType string) (l10n.Provider, error) {
 	return provider, nil
 }
 
-func (s *Service) fillCompletion(ctx context.Context, projectID, entityType, lang string, items []l10ncontract.EntitySummary) ([]EntityListItem, error) {
+func (s *Service) fillCompletion(ctx context.Context, projectID, entityType, lang string, items []l10ncontract.EntitySummary) ([]l10ndto.EntityRowView, error) {
 	if len(items) == 0 {
 		return nil, nil
 	}
@@ -322,9 +288,9 @@ func (s *Service) fillCompletion(ctx context.Context, projectID, entityType, lan
 	if err != nil {
 		return nil, err
 	}
-	out := make([]EntityListItem, 0, len(items))
+	out := make([]l10ndto.EntityRowView, 0, len(items))
 	for _, item := range items {
-		entry := EntityListItem{ID: item.ID, Title: item.Title, Path: item.Path}
+		entry := l10ndto.EntityRowView{ID: item.ID, Title: item.Title, Path: item.Path}
 		byPath := rowsByEntity[item.ID]
 		for _, slot := range slotsByEntity[item.ID] {
 			entry.Slots++
@@ -370,8 +336,8 @@ func slotView(slot l10n.SourceSlot, row l10n.Row) SlotView {
 	return view
 }
 
-func filterCompletion(items []EntityListItem, syncFilter, draftFilter string) []EntityListItem {
-	out := make([]EntityListItem, 0, len(items))
+func filterCompletion(items []l10ndto.EntityRowView, syncFilter, draftFilter string) []l10ndto.EntityRowView {
+	out := make([]l10ndto.EntityRowView, 0, len(items))
 	for _, item := range items {
 		if syncFilter != "" && !matchSync(item, syncFilter) {
 			continue
@@ -387,7 +353,7 @@ func filterCompletion(items []EntityListItem, syncFilter, draftFilter string) []
 	return out
 }
 
-func matchSync(item EntityListItem, want string) bool {
+func matchSync(item l10ndto.EntityRowView, want string) bool {
 	switch want {
 	case "missing":
 		return item.Missing > 0
