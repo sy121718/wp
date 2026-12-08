@@ -220,7 +220,7 @@
     },
     {
       "key": "cmtDoneApprove",
-      "value": "已通过 %d 条评论。",
+      "value": "已通过 {count} 条评论。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -228,7 +228,7 @@
     },
     {
       "key": "cmtDoneReject",
-      "value": "已驳回 %d 条评论。",
+      "value": "已驳回 {count} 条评论。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

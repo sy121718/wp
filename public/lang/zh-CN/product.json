@@ -4612,7 +4612,7 @@
     },
     {
       "key": "tplBackToList",
-      "value": "返回商品列表",
+      "value": "返回列表",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

@@ -98,7 +98,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				}},
 			},
 
-			wants: []string{"新建站点工程", "新建页面", "页面列表", "已发布", "有更新未发布", "编辑", "打开页面", "多语言", `href="/site/about/"`},
+			wants: []string{"新建页面", "页面列表", "已发布", "有更新未发布", "编辑", "打开页面", "多语言", `href="/site/about/"`},
 		},
 		{
 			name: "admin/block/blocks",
@@ -179,6 +179,29 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 			},
 
 			wants: []string{"菜单管理", "新建菜单", "筛选：", "图标", "标题", "类型", "权限点", "路径", "状态", "排序", "备注", "操作", "目录", "启用", "确认删除？", "href=\"/admin/menus/edit?id=", "page:list"},
+		},
+		{
+			name: "admin/project/settings.html",
+			data: map[string]any{
+				"Projects":                  []map[string]any{{"ID": "p1", "Name": "官网"}},
+				"Selected":                  "p1",
+				"Buttons":                   map[string]any{"project.create": true},
+				"Name":                      "官网",
+				"SiteName":                  "官网",
+				"SiteDesc":                  "",
+				"ContactEmail":              "",
+				"IndexNowKey":               "",
+				"GA4MeasurementID":          "",
+				"SearchConsoleVerification": "",
+				"NotFoundHTML":              "",
+				"URLPatterns":               []map[string]any{},
+				"ShippingBaseFeeYuan":       "",
+				"ShippingFreeThresholdYuan": "",
+				"Locales":                   []map[string]any{},
+				"LocaleError":               "",
+				"LangURLOffWarning":         false,
+			},
+			wants: []string{"新建站点工程", `href="/admin/projects/new"`, "站点设置"},
 		},
 	}
 

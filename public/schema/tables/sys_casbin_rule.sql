@@ -550,4 +550,13 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8430, 'p', '1', '/admin/dev/ui-kit/stream', 'GET', 'dev:uikit', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
+
+INSERT INTO public.sys_casbin_rule VALUES
+	(8431, 'p', '1', '/api/inventory/stock/list', 'GET', 'inventory:sku_catalog', NULL, NULL),
+	(8432, 'p', '1', '/api/inventory/stock/list', 'GET', 'inventory:alerts', NULL, NULL),
+	(8433, 'p', '1', '/api/inventory/warehouse/list', 'GET', 'inventory:settings', NULL, NULL),
+	(8434, 'p', '1', '/api/translations/ai/progress', 'GET', 'l10n:view', NULL, NULL),
+	(8435, 'p', '1', '/api/translations/ai/progress/stream', 'GET', 'l10n:view', NULL, NULL)
+ON CONFLICT DO NOTHING;
+
 SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);

@@ -138,9 +138,7 @@
             var shouldEager = false;
             try { shouldEager = !!spec.eagerWhen(); } catch (e) { shouldEager = false; }
             if (shouldEager) {
-                WBUI.loadModule(spec.url).then(function () {
-                    if (spec.onLoaded) { spec.onLoaded(document.querySelector(spec.selector)); }
-                }).catch(function () {});
+                WBUI.loadModule(spec.url).catch(function () {});
                 return;
             }
         }

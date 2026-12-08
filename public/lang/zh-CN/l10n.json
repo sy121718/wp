@@ -137,6 +137,12 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nCenter",
+      "value": "多语言内容",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "l10nColApproved",
       "value": "生效译文对应原文",
       "scope": "admin_ui",

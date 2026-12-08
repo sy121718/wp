@@ -37,9 +37,11 @@
         <script type="application/json" id="theme-settings-json">{{ .ThemeSettings | unsafe }}</script>
         {* action 上带 ?id=<主题>：保存成功 / 部分成功的回跳地址由 shell.BackPath 从本次请求的
            query 读回（服务端自己拼，不读隐藏域里的整串 URL）。 *}
-        <form method="post" action="{{ safeURL(sprintf("/admin/themes/settings/save?id=%s", (.ThemeID))) }}" class="theme-form form-stack" id="theme-settings-form" data-project-id="{{.ProjectID}}">
+        <form data-write method="post" hx-post="/admin/themes/settings/save?id={{.ThemeID}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" class="theme-form form-stack" id="theme-settings-form" data-project-id="{{.ProjectID}}">
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
             <input type="hidden" name="id" value="{{.ThemeID}}">
+            <div data-write-status role="alert" hidden></div>
+            <div data-write-result hidden></div>
 
             {* 字段由服务端字段表驱动（与工作台全局设置面板同源）：颜色走文本框可留空，固定档位走下拉，
                字体走可填可选的 datalist —— 用户不用猜格式。

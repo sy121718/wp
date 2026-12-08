@@ -4612,7 +4612,7 @@
     },
     {
       "key": "tplBackToList",
-      "value": "Back to the product list",
+      "value": "Back to list",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

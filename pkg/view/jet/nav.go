@@ -29,6 +29,46 @@ func navMatchKey(p string) string {
 	return p
 }
 
+var navSubpageAliases = []struct {
+	prefix string
+	owner  string
+}{
+	{prefix: "/admin/mail/campaign", owner: "/admin/mail/campaigns"},
+	{prefix: "/admin/mail-campaigns/assign-form", owner: "/admin/mail/campaigns"},
+	{prefix: "/admin/theme", owner: "/admin/themes"},
+	{prefix: "/admin/projects/new", owner: "/admin/settings"},
+	{prefix: "/admin/page-translation-misses", owner: "/admin/pages"},
+	{prefix: "/admin/publication/audit", owner: "/admin/pages"},
+	{prefix: "/admin/product-taxonomy", owner: "/admin/product-categories"},
+	{prefix: "/admin/inventory/adjust", owner: "/admin/inventory/skus"},
+	{prefix: "/admin/inventory/stock", owner: "/admin/inventory/skus"},
+	{prefix: "/admin/inventory/cost-reval", owner: "/admin/inventory/skus"},
+}
+
+func navTreeHasPath(roots []NavItem, target string) bool {
+	for _, r := range roots {
+		if navBranchContains(r, target) {
+			return true
+		}
+	}
+	return false
+}
+
+// navEffectiveCurrent 把未单独挂进菜单的非嵌套子页映射到所属父菜单，
+// 但若菜单树自身已存在 alias.prefix 菜单，则保留原路径以免误抢既有菜单高亮。
+func navEffectiveCurrent(roots []NavItem, currentPath string) string {
+	current := navMatchKey(currentPath)
+	if current == "" {
+		return ""
+	}
+	for _, alias := range navSubpageAliases {
+		if isSegmentPrefix(alias.prefix, current) && !navTreeHasPath(roots, alias.prefix) {
+			return alias.owner
+		}
+	}
+	return current
+}
+
 // NavActive 判断这一项本身是否是当前路径的归属菜单。
 //
 // 归属是**整棵树**里最长的段前缀匹配（不是只看本子树）：/admin/orders/overview
@@ -39,17 +79,17 @@ func NavActive(item NavItem, currentPath string) bool {
 
 // NavActiveIn 在给定根树范围内判断归属；roots 为空时只看本项子树。
 func NavActiveIn(item NavItem, currentPath string, roots []NavItem) bool {
-	current := navMatchKey(currentPath)
+	scope := roots
+	if len(scope) == 0 {
+		scope = []NavItem{item}
+	}
+	current := navEffectiveCurrent(scope, currentPath)
 	if current == "" {
 		return false
 	}
 	self := navMatchKey(item.Path)
 	if self == "" || !isSegmentPrefix(self, current) {
 		return false
-	}
-	scope := roots
-	if len(scope) == 0 {
-		scope = []NavItem{item}
 	}
 	owner := ""
 	for _, r := range scope {
@@ -62,7 +102,7 @@ func NavActiveIn(item NavItem, currentPath string, roots []NavItem) bool {
 
 // NavOwner 返回整棵树里当前路径的归属菜单路径（供模板先算一次再比较）。
 func NavOwner(roots []NavItem, currentPath string) string {
-	current := navMatchKey(currentPath)
+	current := navEffectiveCurrent(roots, currentPath)
 	if current == "" {
 		return ""
 	}
@@ -111,7 +151,7 @@ func NavBranchActive(item NavItem, owner string) bool {
 
 // NavOpen 判断目录节点是否应展开。
 func NavOpen(item NavItem, currentPath string) bool {
-	current := navMatchKey(currentPath)
+	current := navEffectiveCurrent([]NavItem{item}, currentPath)
 	if current == "" {
 		return false
 	}
@@ -187,5 +227,8 @@ func navBranchContains(item NavItem, owner string) bool {
 }
 
 func isSegmentPrefix(prefix, full string) bool {
+	if prefix == "/admin" {
+		return full == "/admin"
+	}
 	return full == prefix || strings.HasPrefix(full, prefix+"/")
 }

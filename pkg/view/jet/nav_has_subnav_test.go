@@ -39,3 +39,49 @@ func TestNavHasSubnav(t *testing.T) {
 		})
 	}
 }
+
+func TestNavSubpageOwnerAndRootExactMatch(t *testing.T) {
+	roots := []NavItem{
+		{ID: 1, Title: "仪表盘", Path: "/admin"},
+		{ID: 2, Title: "内容", Children: []NavItem{
+			{ID: 3, Title: "页面管理", Path: "/admin/pages"},
+			{ID: 4, Title: "站点设置", Path: "/admin/settings"},
+			{ID: 5, Title: "主题管理", Path: "/admin/themes"},
+		}},
+		{ID: 6, Title: "商品", Children: []NavItem{
+			{ID: 7, Title: "商品分类", Path: "/admin/product-categories"},
+		}},
+		{ID: 8, Title: "库存", Children: []NavItem{
+			{ID: 9, Title: "仓库商品 SKU", Path: "/admin/inventory/skus"},
+		}},
+		{ID: 10, Title: "营销", Children: []NavItem{
+			{ID: 11, Title: "群发活动", Path: "/admin/mail/campaigns"},
+		}},
+	}
+
+	cases := []struct {
+		current   string
+		wantOwner string
+	}{
+		{current: "/admin", wantOwner: "/admin"},
+		{current: "/admin/unknown", wantOwner: ""},
+		{current: "/admin/mail/campaign/42", wantOwner: "/admin/mail/campaigns"},
+		{current: "/admin/mail/campaigns", wantOwner: "/admin/mail/campaigns"},
+		{current: "/admin/mail-campaigns/assign-form?id=1", wantOwner: "/admin/mail/campaigns"},
+		{current: "/admin/theme/3/edit", wantOwner: "/admin/themes"},
+		{current: "/admin/themes/settings", wantOwner: "/admin/themes"},
+		{current: "/admin/projects/new", wantOwner: "/admin/settings"},
+		{current: "/admin/page-translation-misses", wantOwner: "/admin/pages"},
+		{current: "/admin/publication/audit", wantOwner: "/admin/pages"},
+		{current: "/admin/product-taxonomy", wantOwner: "/admin/product-categories"},
+		{current: "/admin/inventory/adjust?sku=A1", wantOwner: "/admin/inventory/skus"},
+		{current: "/admin/inventory/stock/detail", wantOwner: "/admin/inventory/skus"},
+		{current: "/admin/inventory/cost-reval", wantOwner: "/admin/inventory/skus"},
+	}
+
+	for _, tc := range cases {
+		if got := NavOwner(roots, tc.current); got != tc.wantOwner {
+			t.Errorf("NavOwner(%q) = %q, want %q", tc.current, got, tc.wantOwner)
+		}
+	}
+}

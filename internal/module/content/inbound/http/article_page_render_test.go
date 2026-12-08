@@ -118,8 +118,8 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	body := rec.Body.String()
 	for _, want := range []string{`name="keyword" value="needle"`, `name="limit" value="1"`, `href="/admin/articles?keyword=needle&amp;page=1&amp;limit=1"`, `href="/admin/articles?limit=1"`, "第二篇匹配",
 
-		`action="/admin/articles/bulk-delete?keyword=needle&amp;limit=1"`,
-		`action="/admin/articles/delete?keyword=needle&amp;limit=1"`,
+		`hx-post="/admin/articles/bulk-delete?keyword=needle&amp;limit=1"`,
+		`hx-post="/admin/articles/delete?keyword=needle&amp;limit=1"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("搜索列表缺少 %q", want)

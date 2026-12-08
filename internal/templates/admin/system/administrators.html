@@ -10,7 +10,8 @@
 {{csrf := .["csrf_token"]}}
 {{canDelete := isset(.Buttons["admin.delete"])}}
 {{canCreate := isset(.Buttons["admin.create"])}}
-<div class="stack">
+<div class="stack" data-write-host>
+    <div data-write-status role="alert" hidden></div>
     {{yield listFilterOpen()}}
     <form class="filter-fields" method="get" action="/admin/administrators">
         <input type="text" name="name" value="{{.["FilterName"]}}" placeholder="{{ t("admPhName", "姓名") }}" aria-label="{{ t("admPhName", "姓名") }}" class="form-input">
@@ -27,8 +28,9 @@
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 
-        <form method="post" action="/admin/administrators/bulk-delete">
+        <form data-write method="post" hx-post="/admin/administrators/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <div data-write-result hidden></div>
         {{if canDelete}}{{if len(.Rows) > 0}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
             {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("admConfirmDel", "确认删除？"), danger=true)}}
@@ -84,10 +86,11 @@
 
     {{range _, a := .Rows}}
     {{if canDelete}}
-    <form id="admin-del-{{a.ID}}" method="post" action="/admin/administrators/delete" class="hidden-form"
-          data-confirm="{{t("admConfirmDel", "确认删除？")}}" data-confirm-danger>
+    <form data-write id="admin-del-{{a.ID}}" method="post" hx-post="/admin/administrators/delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form"
+          hx-confirm="{{t("admConfirmDel", "确认删除？")}}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{a.ID}}">
+        <div data-write-result hidden></div>
     </form>
     {{end}}
     {{end}}

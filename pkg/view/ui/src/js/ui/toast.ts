@@ -31,6 +31,8 @@
 
     var HOST_CLASS = 'wb-toasts';
     var MAX = 4;          // 同屏最多几条，超了先挤掉最早的
+    var FLASH_KEY = 'wbui:toast-flash';
+    var FLASH_TTL = 15000;
 
     function host(): HTMLElement {
         var el = document.querySelector<HTMLElement>('.' + HOST_CLASS);
@@ -88,9 +90,44 @@
         return el;
     }
 
-    // toast 同时是「可调用 + dismiss」两用：装配完整签名后再挂到基座上。
-    var api: WBToastApi = Object.assign(toast, { dismiss: dismiss });
+    function flash(message: unknown, opts?: WBToastOptions): void {
+        var text = message == null ? '' : String(message).trim();
+        if (!text) { return; }
+        opts = opts || {};
+        try {
+            global.sessionStorage.setItem(FLASH_KEY, JSON.stringify({
+                message: text,
+                type: opts.type || 'success',
+                duration: opts.duration,
+                ts: Date.now()
+            }));
+        } catch (e) { /* 无痕/禁用存储时静默降级 */ }
+    }
+
+    function consumeFlash(): void {
+        var raw: string | null = null;
+        try {
+            raw = global.sessionStorage.getItem(FLASH_KEY);
+            if (raw) { global.sessionStorage.removeItem(FLASH_KEY); }
+        } catch (e) { return; }
+        if (!raw) { return; }
+        try {
+            var item = JSON.parse(raw) as { message?: string; type?: string; duration?: number; ts?: number };
+            if (!item || !item.message) { return; }
+            if (item.ts && Date.now() - item.ts > FLASH_TTL) { return; }
+            toast(item.message, { type: item.type || 'success', duration: item.duration });
+        } catch (e) { /* 忽略损坏闪存 */ }
+    }
+
+    // toast 同时是「可调用 + dismiss + flash」多用：装配完整签名后再挂到基座上。
+    var api: WBToastApi = Object.assign(toast, { dismiss: dismiss, flash: flash });
     WBUI.toast = api;
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', consumeFlash, { once: true });
+    } else {
+        consumeFlash();
+    }
 
     WBUI.register(function () { /* API 控件：无声明式用法，不需要按元素增强 */ });
 })(window as WBUIGlobalHost);

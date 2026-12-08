@@ -793,14 +793,20 @@ body.drawer-open { overflow: hidden; }
     font-family: inherit;
     font-weight: 400;
     line-height: 20px;
-    border: 1px solid transparent;
+    border: 1px solid var(--sky-c-border-strong, #d1d5db);
     border-radius: var(--ui-r-pill);
-    background: transparent;
-    color: inherit;
+    background: var(--sky-c-surface, #fff);
+    color: var(--sky-c-text, #1a1d21);
     cursor: pointer;
     transition: background var(--ui-tr-fast), border-color var(--ui-tr-fast), box-shadow var(--ui-tr-fast), color var(--ui-tr-fast), transform var(--ui-duration-fast) var(--ui-spring-snappy);
     white-space: nowrap;
     text-decoration: none;
+}
+@media (hover: hover) {
+.btn:hover:not(:disabled), .wb-btn:hover:not(:disabled) {
+    background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04));
+    border-color: var(--sky-c-border-input, #c6ccd4);
+}
 }
 @media (prefers-reduced-motion: no-preference) {
     .btn:active:not(:disabled), .wb-btn:active:not(:disabled), .wb-icon-btn:active:not(:disabled) { transform: scale(0.97); }
@@ -809,9 +815,16 @@ body.drawer-open { overflow: hidden; }
 .btn:focus-visible, .wb-btn:focus-visible, .wb-icon-btn:focus-visible {
     outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 2px;
 }
-.btn-primary, .wb-btn-primary { background: var(--sky-c-primary, #3d444f); color: #fff; }
+.btn-primary, .wb-btn-primary {
+    background: var(--sky-c-primary, #3d444f);
+    border-color: transparent;
+    color: #fff;
+}
 @media (hover: hover) {
-.btn-primary:hover, .wb-btn-primary:hover { background: var(--sky-c-primary-deep, #2f353d); }
+.btn-primary:hover:not(:disabled), .wb-btn-primary:hover:not(:disabled) {
+    background: var(--sky-c-primary-deep, #2f353d);
+    border-color: transparent;
+}
 }
 .btn-secondary, .wb-btn-secondary {
     background: var(--sky-c-bg, #fff);
@@ -819,15 +832,29 @@ body.drawer-open { overflow: hidden; }
     border-color: var(--sky-c-border, #e5e7eb);
 }
 @media (hover: hover) {
-.btn-secondary:hover, .wb-btn-secondary:hover { background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04)); }
+.btn-secondary:hover:not(:disabled), .wb-btn-secondary:hover:not(:disabled) { background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04)); }
 }
-.btn-ghost, .wb-btn-ghost, .wb-icon-btn { background: transparent; color: var(--sky-c-text-secondary, #4b5563); }
-@media (hover: hover) {
-.btn-ghost:hover, .wb-btn-ghost:hover, .wb-icon-btn:hover { background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04)); }
+.btn-ghost, .wb-btn-ghost, .wb-icon-btn {
+    border-color: transparent;
+    background: transparent;
+    color: var(--sky-c-text-secondary, #4b5563);
 }
-.btn-danger { background: var(--sky-c-danger, #b34a4a); color: #fff; }
 @media (hover: hover) {
-.btn-danger:hover { filter: brightness(0.9); }
+.btn-ghost:hover:not(:disabled), .wb-btn-ghost:hover:not(:disabled), .wb-icon-btn:hover:not(:disabled) {
+    background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04));
+    border-color: transparent;
+}
+}
+.btn-danger {
+    background: var(--sky-c-danger, #b34a4a);
+    border-color: transparent;
+    color: #fff;
+}
+@media (hover: hover) {
+.btn-danger:hover:not(:disabled) {
+    filter: brightness(0.9);
+    border-color: transparent;
+}
 }
 .btn-sm { padding: var(--ui-sp-xs) var(--ui-sp-md); font-size: 13px; line-height: 18px; }
 .btn-icon { padding: var(--ui-sp-sm); width: 36px; height: 36px; }
@@ -868,6 +895,13 @@ body.drawer-open { overflow: hidden; }
 }
 .card-title { font-size: 16px; font-weight: 400; }
 .card-body { padding: var(--ui-sp-xl); }
+.card-footer,
+.card > [data-slot="card-footer"] {
+    padding: var(--ui-sp-md) var(--ui-sp-xl);
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    justify-content: flex-end;
+}
 /* 整块表单卡片允许浮层越过边界；表格滚动由 table-wrap 独立负责。 */
 .card.card-body { padding: clamp(16px, 2vw, 24px); overflow: visible; }
 .stack, .form-stack { display: flex; flex-direction: column; min-width: 0; gap: var(--ui-sp-lg); }
@@ -1034,13 +1068,20 @@ button.row-title-link {
     position: sticky; right: 0; z-index: 1;
     background: var(--sky-c-surface, #fff);
     box-shadow: inset 1px 0 0 var(--sky-c-border, #e5e7eb),
-                -12px 0 22px -10px rgba(16, 20, 26, .30);
+                -8px 0 16px -8px rgba(16, 20, 26, .08);
 }
 .data-table thead th.col-actions {
     position: sticky; right: 0; z-index: 3;
     background: var(--sky-c-bg-soft, #f4f5f6);
     box-shadow: inset 1px 0 0 var(--sky-c-border, #e5e7eb),
-                -12px 0 22px -10px rgba(16, 20, 26, .30);
+                -8px 0 16px -8px rgba(16, 20, 26, .08);
+}
+@media (max-width: 720px) {
+    .data-table td.col-actions,
+    .data-table thead th.col-actions {
+        position: static;
+        box-shadow: none;
+    }
 }
 /* 行悬停时 sticky 列必须自己也变色：它有独立的不透明背景，不会跟随 tr:hover，
    否则整行只剩操作列「断了一截」不变色。
@@ -1173,6 +1214,17 @@ button.row-title-link {
     /* background-color 而非 background：shorthand 会把下面 select 的箭头图一起抹掉
        （这一条的特异性比 .form-select 的箭头规则高，禁用态会变成没有箭头的空框）。 */
     background-color: var(--sky-c-bg-hover, #f4f5f7);
+}
+.form-input[readonly],
+.form-textarea[readonly] {
+    background-color: var(--sky-c-bg-soft, #f4f5f6);
+    color: var(--sky-c-text-secondary, #4b5563);
+    cursor: default;
+}
+.form-input[readonly]:focus,
+.form-textarea[readonly]:focus {
+    border-color: var(--sky-c-border-strong, #d1d5db);
+    box-shadow: none;
 }
 /* 校验失败（服务端回填 aria-invalid 时）：边框与提示同一套语义色。 */
 .form-input[aria-invalid="true"],

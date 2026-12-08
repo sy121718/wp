@@ -18,7 +18,8 @@
 {{selectedLang := ""}}{{if isset(.SelectedLang)}}{{selectedLang = .SelectedLang}}{{end}}
 {{langFilter := isset(.LangOptions) && len(.LangOptions) > 1}}
 {{stale := .["StaleOverview"]}}
-<div class="stack">
+<div class="stack" data-write-host>
+    <div data-write-status role="alert" hidden></div>
 
     {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
     <p class="badge badge-warning" role="alert">{{t("pgListLastError", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
@@ -83,9 +84,6 @@
         {{end}}
 
         {{yield listCardOpen(title=t("pgListListHead", "页面列表"))}}
-            {{if canCreateProject}}
-            <a class="btn btn-sm" href="{{ route("admin.page.projectNew") }}">{{t("pgProjNewTitle", "新建站点工程")}}</a>
-            {{end}}
             {{if len(.Projects) > 0}}
             {{if canCreatePage}}
             <a class="btn btn-sm btn-primary" href="{{ route("admin.page.new", "project", selectedProject) }}">＋ {{t("pgCreateHeading", "新建页面")}}</a>
@@ -94,8 +92,9 @@
             {{end}}
             {{yield listCardTools()}}
         {{yield listCardHeadClose()}}
-        <form method="post" action="{{ route("admin.page.bulkDelete", "project", selectedProject) }}">
+        <form data-write method="post" hx-post="/admin/pages/bulk-delete?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <div data-write-result hidden></div>
             {{if canDelete}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("pgBulkDelAsk", "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。"), danger=true)}}
@@ -176,10 +175,11 @@
 
     {{range _, p := .Pages}}
     {{if canDelete}}
-    <form id="page-del-{{p.ID}}" class="hidden-form" method="post" action="{{ route("admin.page.delete", "project", selectedProject) }}"
-          data-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath|safeJs}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}" data-confirm-danger>
+    <form data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" hx-post="/admin/pages/delete?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+          hx-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath|safeJs}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{p.ID}}">
+        <div data-write-result hidden></div>
     </form>
     {{end}}
     {{end}}

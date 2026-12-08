@@ -137,6 +137,12 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nCenter",
+      "value": "Translations",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "l10nColApproved",
       "value": "Source of the active translation",
       "scope": "admin_ui",

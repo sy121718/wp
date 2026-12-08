@@ -3,51 +3,6 @@
    亮暗双主题 · CSS 变量驱动 · 零组件库依赖
    ========================================================================== */
 
-/* ==========================================================================
-   跨文档页面过渡（Cross-Document View Transitions）与柔滑进场
-   同源后台页面跳转时，侧栏与顶栏保持静止不闪烁，主内容区执行 180ms 合成器级过渡。
-   不支持 @view-transition 的浏览器自动优雅降级为轻量淡入，尊重 reduced-motion。
-   ========================================================================== */
-@media (prefers-reduced-motion: no-preference) {
-    @view-transition {
-        navigation: auto;
-    }
-    .rail { view-transition-name: admin-rail; }
-    .subnav { view-transition-name: admin-subnav; }
-    .admin-topbar { view-transition-name: admin-topbar; }
-    .admin-content {
-        view-transition-name: admin-content;
-        animation: admin-content-reveal 160ms cubic-bezier(.22, 1, .36, 1) both;
-    }
-    ::view-transition-old(admin-rail),
-    ::view-transition-new(admin-rail),
-    ::view-transition-old(admin-subnav),
-    ::view-transition-new(admin-subnav),
-    ::view-transition-old(admin-topbar),
-    ::view-transition-new(admin-topbar) {
-        animation: none;
-        mix-blend-mode: normal;
-    }
-    ::view-transition-old(admin-content) {
-        animation: admin-vt-out 140ms ease-in both;
-    }
-    ::view-transition-new(admin-content) {
-        animation: admin-vt-in 180ms cubic-bezier(.22, 1, .36, 1) both;
-    }
-}
-@keyframes admin-vt-out {
-    from { opacity: 1; transform: translateY(0); }
-    to { opacity: 0; transform: translateY(-4px); }
-}
-@keyframes admin-vt-in {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-@keyframes admin-content-reveal {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
 /* ===== 亮色主题（默认） ===== */
 [data-theme="light"] {
     --c-primary:           #3d444f;
@@ -190,6 +145,14 @@
     --shadow-sm:          0 1px 2px rgba(0,0,0,0.35);
     --shadow-md:          0 2px 4px rgba(0,0,0,0.4), 0 8px 16px rgba(0,0,0,0.22);
     --shadow-lg:          0 4px 8px rgba(0,0,0,0.5), 0 16px 32px rgba(0,0,0,0.3);
+}
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .wb-btn-primary {
+    color: var(--sky-c-bg, #101318);
+}
+[data-theme="dark"] .data-table td.col-actions,
+[data-theme="dark"] .data-table thead th.col-actions {
+    box-shadow: inset 1px 0 0 var(--sky-c-border, #232830), -8px 0 16px -8px rgba(0, 0, 0, .35);
 }
 
 /* ===== 不变量（两主题共用） ===== */
@@ -1085,7 +1048,16 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 @media (min-width: 1320px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .form-grid > .form-field { margin-bottom: 0; }
 .form-grid .form-field--wide { grid-column: 1 / -1; }
-.form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-sp-xs); }
+.form-actions {
+    margin-top: var(--ui-sp-lg);
+    padding-top: var(--ui-sp-md);
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ui-sp-sm);
+}
 
 /* hint 自身：贴在同一字段下方时留出与输入框的呼吸，不再 margin:0 紧贴。 */
 .form-field > .hint, .form-field > .form-hint { line-height: 1.6; }
@@ -2866,10 +2838,12 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
     color: var(--sky-c-danger, #b34a4a);
     border: 1px solid currentColor;
 }
+@media (hover: hover) {
 .data-table .col-actions .btn-danger:hover {
     background: var(--sky-c-danger, #b34a4a);
     color: #fff;
     filter: none;
+}
 }
 
 /* 筛选条里的轴标签（如“下单时间 / 注册时间”）不折行，避免被日期控件挤成两行。 */

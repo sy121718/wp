@@ -190,6 +190,7 @@
             </div>
             <div class="card-body">
                 {{if len(.Overview.Trend) == 0}}
+                {{ emptyState(t("dashEmptyTrend", "当前时间区间暂无趋势数据")) }}
                 {{else}}
                 {* 两个维度共用一根日期轴，各画各的柱子。面板全部在服务端渲染好，
                    切换是纯前端行为（不产生请求）—— 契约见 static/js/admin.js 的 data-tabs：
@@ -252,10 +253,6 @@
             <div class="card-header">
                 <span class="card-title">{{ t("dashTopTitle", "排行榜（当前区间）") }}</span>
             </div>
-            {{if len(.Overview.Top) == 0 && len(.Overview.TopPages) == 0}}
-            <div class="card-body">
-            </div>
-            {{else}}
             {* 与趋势图同一套 Tab 契约（data-tabs + aria-controls + 面板 hidden）。
                两张表是不同的事实（卖了多少件 / 哪些地址被看得最多），服务端两份都渲染好。 *}
             <div class="tabs" data-tabs>
@@ -266,10 +263,6 @@
                             aria-selected="false" tabindex="-1">{{ t("dashRankTabPgs", "热门页面") }}</button>
                 </div>
                 <div class="tab-panel" id="dash-panel-topprod" role="tabpanel" aria-labelledby="dash-tab-topprod">
-                    {{if len(.Overview.Top) == 0}}
-                    <div class="card-body">
-                    </div>
-                    {{else}}
                     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("dashRankProds", "热销商品") }}">
                         <table class="data-table">
                             <thead>
@@ -281,6 +274,11 @@
                             </tr>
                             </thead>
                             <tbody>
+                            {{if len(.Overview.Top) == 0}}
+                            <tr>
+                                <td colspan="4" class="cell-wrap">{{ emptyState(t("dashEmptyProds", "当前区间暂无商品成交")) }}</td>
+                            </tr>
+                            {{else}}
                             {{range _, it := .Overview.Top}}
                             <tr>
                                 <td class="text-mute">{{it.Rank}}</td>
@@ -292,16 +290,12 @@
                                 <td class="col-num">{{it.AmountLabel}}</td>
                             </tr>
                             {{end}}
+                            {{end}}
                             </tbody>
                         </table>
                     </div>
-                    {{end}}
                 </div>
                 <div class="tab-panel" id="dash-panel-toppage" role="tabpanel" aria-labelledby="dash-tab-toppage" hidden>
-                    {{if len(.Overview.TopPages) == 0}}
-                    <div class="card-body">
-                    </div>
-                    {{else}}
                     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("dashRankTabPgs", "热门页面") }}">
                         <table class="data-table">
                             <thead>
@@ -312,6 +306,11 @@
                             </tr>
                             </thead>
                             <tbody>
+                            {{if len(.Overview.TopPages) == 0}}
+                            <tr>
+                                <td colspan="3" class="cell-wrap">{{ emptyState(t("dashEmptyPages", "当前区间暂无页面访问")) }}</td>
+                            </tr>
+                            {{else}}
                             {{range _, it := .Overview.TopPages}}
                             <tr>
                                 <td class="text-mute">{{it.Rank}}</td>
@@ -322,13 +321,12 @@
                                 <td class="col-num">{{it.Views}}</td>
                             </tr>
                             {{end}}
+                            {{end}}
                             </tbody>
                         </table>
                     </div>
-                    {{end}}
                 </div>
             </div>
-            {{end}}
         </section>
     </div>
     {{else}}

@@ -62,13 +62,13 @@ DB_NAME="${DB_NAME:-${GOWP_DATABASE_DBNAME:-$(yaml_db dbname)}}"
 tmp_tpl=$(mktemp); tmp_nodes=$(mktemp); tmp_gap=$(mktemp)
 trap 'rm -f "$tmp_tpl" "$tmp_nodes" "$tmp_gap"' EXIT
 
-python3 scripts/button-code-scan.py codes > "$tmp_tpl"
+LC_ALL=C python3 scripts/button-code-scan.py codes | LC_ALL=C sort -u > "$tmp_tpl"
 
 PGPASSWORD="$DB_PASS" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -tAc \
     "SELECT title_key FROM sys_menus WHERE deleted_at IS NULL AND type = 3 AND status = 1 AND title_key <> '';" \
-    | sed "s/^[[:space:]]*//;s/[[:space:]]*$//" | grep -v "^$" | sort -u > "$tmp_nodes"
+    | sed "s/^[[:space:]]*//;s/[[:space:]]*$//" | grep -v "^$" | LC_ALL=C sort -u > "$tmp_nodes"
 
-comm -23 "$tmp_tpl" "$tmp_nodes" > "$tmp_gap" || true
+LC_ALL=C comm -23 "$tmp_tpl" "$tmp_nodes" > "$tmp_gap" || true
 echo "  模板按钮码 $(wc -l < "$tmp_tpl") 个 / 菜单节点 $(wc -l < "$tmp_nodes") 个"
 
 if [ -s "$tmp_gap" ]; then

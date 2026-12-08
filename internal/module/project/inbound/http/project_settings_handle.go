@@ -253,17 +253,16 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 	rawBody := strings.TrimSpace(form.BodyScripts)
 	headScripts, headOK := builder.NormalizeHeadScripts(rawHead)
 	bodyScripts, bodyOK := builder.NormalizeBodyScripts(rawBody)
-	if (rawHead != "" && !headOK) || (rawBody != "" && !bodyOK) {
-		data := h.buildSiteSettingsData(c, projectID)
-		data.HeadScripts = rawHead
-		data.BodyScripts = rawBody
-		if rawHead != "" && !headOK {
-			data.HeadScriptsError = projectenums.SiteSettingsHeadScriptsInvalid
-		}
-		if rawBody != "" && !bodyOK {
-			data.BodyScriptsError = projectenums.SiteSettingsBodyScriptsInvalid
-		}
-		pageview.RenderPage(c, SiteSettingsPageTemplate, data)
+	if rawHead != "" && !headOK {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
+			facing.NewMessage(projectenums.SiteSettingsHeadScriptsInvalid,
+				"自定义 Head 代码不合法：不能包含 DOCTYPE / html / head / body 这类结构性标签，且不超过 16 KiB"))
+		return
+	}
+	if rawBody != "" && !bodyOK {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
+			facing.NewMessage(projectenums.SiteSettingsBodyScriptsInvalid,
+				"自定义 Body 代码不合法：不能包含 DOCTYPE / html / head / body 这类结构性标签，且不超过 16 KiB"))
 		return
 	}
 

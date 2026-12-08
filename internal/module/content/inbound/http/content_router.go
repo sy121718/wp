@@ -194,9 +194,9 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 
 	pages.Fragment().POST("/articles/update", mw.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleUpdate).Name("admin.content.update")
 
-	pages.POST("/articles/delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleDelete).Name("admin.content.delete")
+	pages.Fragment().POST("/articles/delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleDelete).Name("admin.content.delete")
 
-	pages.POST("/articles/bulk-delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticlesBulkDelete).Name("admin.content.bulkDelete")
+	pages.Fragment().POST("/articles/bulk-delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticlesBulkDelete).Name("admin.content.bulkDelete")
 
 	// 文章分类管理（CRUD + 默认归档发布 + 可视化落地页接管 + 重置为默认归档）。
 	pages.GET("/article-categories", mw.PageAuthz("/api/content/list"), articlePages.ArticleCategoriesPage).Name("admin.content.categories")

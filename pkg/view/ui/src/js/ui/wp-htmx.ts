@@ -62,6 +62,7 @@
         csrfToken?: string;
         generation?: number;
         successDetail?: Record<string, unknown>;
+        successMessage?: string;
         next?: string;
         started?: boolean;
         accepted?: boolean;
@@ -117,9 +118,19 @@
             else box.textContent = message;
             (box as HTMLElement).hidden = false;
             box.setAttribute('data-tone', 'error');
+            if (typeof (box as HTMLElement).scrollIntoView === 'function') {
+                (box as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
         }
         // 业务错误已有 Jet 错误区；传输/协议异常或缺失错误区才使用通用提示。
         if (!fragment || !box) toast(message || (fragment as Element).textContent!.trim());
+    }
+
+    function successTextOf(fragment: DocumentFragment): string {
+        if (!fragment || typeof fragment.querySelector !== 'function') return '';
+        var status = fragment.querySelector('[role="status"]');
+        var text = status ? (status.textContent || '').trim() : '';
+        return text && text.length <= 120 ? text : '';
     }
 
     function fragmentOf(text: string | undefined): DocumentFragment | null {
@@ -200,6 +211,14 @@
                 panel.hidden = true;
                 panel.dispatchEvent(new CustomEvent('wbui:drawer-close', { bubbles: true }));
             }
+        }
+        var willLeave = !!(state.next || hasAttr(state, 'data-write-reload'));
+        var toastApi = ui.toast as WBToastApi | undefined;
+        var flashMsg = state.successMessage || (willLeave && typeof toastApi?.flash === 'function' ? '操作成功' : '');
+        if (willLeave) {
+            if (flashMsg && typeof toastApi?.flash === 'function') toastApi.flash(flashMsg, { type: 'success' });
+        } else if (state.successMessage && typeof toastApi === 'function') {
+            toastApi(state.successMessage, { type: 'success' });
         }
         if (state.next) window.location.assign(state.next);
         else if (hasAttr(state, 'data-write-reload')) window.location.reload();
@@ -307,6 +326,7 @@
                 state.next = state.write ? nextURL(state, fragment) : '';
             }
             catch (error) { fail(state, '接口未返回有效 HTML 片段'); return false; }
+            state.successMessage = state.write ? successTextOf(fragment) : '';
             state.accepted = true;
             // 成功交回 HTMX 原生交换，不解释 JSON 或生成界面。
         },

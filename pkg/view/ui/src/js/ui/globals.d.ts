@@ -52,10 +52,11 @@ interface WBToastOptions {
     dismissible?: boolean;
 }
 
-/** 轻提示：可直接调用，附带 dismiss 手动关闭。 */
+/** 轻提示：可直接调用，附带 dismiss 手动关闭与 flash 跨跳转闪存。 */
 interface WBToastApi {
     (message: unknown, opts?: WBToastOptions): HTMLElement | null;
     dismiss(el: Element | null): void;
+    flash(message: unknown, opts?: WBToastOptions): void;
 }
 
 /** 模态弹窗对外接口。 */

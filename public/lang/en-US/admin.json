@@ -1387,6 +1387,38 @@
       "remark": "admin/dashboard.html: 最近页面列头"
     },
     {
+      "key": "dashEmptyPages",
+      "value": "No page views in this range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashEmptyProds",
+      "value": "No product sales in this range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashEmptyRank",
+      "value": "No ranking data for this range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashEmptyTrend",
+      "value": "No trend data for this range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "dashGranDay",
       "value": "Day",
       "scope": "admin_ui",
@@ -2731,6 +2763,120 @@
       "remark": "可见分配"
     },
     {
+      "key": "navAdmins",
+      "value": "Administrators",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiAudit",
+      "value": "Tool Audit",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiMcp",
+      "value": "MCP & Tokens",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiOverview",
+      "value": "AI Usage",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiProviders",
+      "value": "AI Providers",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiReview",
+      "value": "AI Review",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiRoot",
+      "value": "AI",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiSessions",
+      "value": "AI Sessions",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiSkills",
+      "value": "Skills",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiTasks",
+      "value": "AI Tasks",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navArticles",
+      "value": "Articles",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAutomation",
+      "value": "Automation",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navBlocks",
+      "value": "Blocks",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCampaigns",
+      "value": "Campaigns",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCarriers",
+      "value": "Carriers",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCfgDbExt",
+      "value": "DB Extensions",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCfgDfs",
+      "value": "DataForSEO",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCfgGoogle",
+      "value": "Google OAuth",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCfgGroup",
+      "value": "Configuration",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
       "key": "navClose",
       "value": "Close navigation",
       "scope": "admin_ui",
@@ -2739,12 +2885,318 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "navContacts",
+      "value": "Contacts",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navContent",
+      "value": "Content",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navContentTpls",
+      "value": "Content Templates",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCoupons",
+      "value": "Coupons",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCustCohort",
+      "value": "Cohort Retention",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCustList",
+      "value": "Customer List",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCustOv",
+      "value": "Customer Overview",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCustRfm",
+      "value": "RFM Analysis",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCustomers",
+      "value": "Customers",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navDashboard",
+      "value": "Dashboard",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navDataRules",
+      "value": "Data Rules",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navFormInbox",
+      "value": "Form Inbox",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navI18n",
+      "value": "Translations Config",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navIndexing",
+      "value": "Indexing",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navInvReasons",
+      "value": "Adjustment Reasons",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navInvSources",
+      "value": "Suppliers",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navInvSum",
+      "value": "Stock Overview",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navInventory",
+      "value": "Inventory",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navKeywords",
+      "value": "Keywords",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navKnowledge",
+      "value": "Knowledge Base",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMailAccts",
+      "value": "Mail Accounts",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMailTpls",
+      "value": "Mail Templates",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMarketing",
+      "value": "Marketing",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMdChanges",
+      "value": "Change Log",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMedia",
+      "value": "Media",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMenus",
+      "value": "Menus",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMenusSite",
+      "value": "Navigation",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
       "key": "navOpen",
       "value": "Open navigation",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navOrderRoot",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navOrders",
+      "value": "All Orders",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navPages",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navPerms",
+      "value": "Permissions",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdAttrs",
+      "value": "Attributes",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdBrands",
+      "value": "Brands",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdCats",
+      "value": "Categories",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdPricing",
+      "value": "Pricing Tools",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdPubRec",
+      "value": "Publish Records",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdRoot",
+      "value": "Products",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdTags",
+      "value": "Tags",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProducts",
+      "value": "Products",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navPurchases",
+      "value": "Purchases",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navRedirects",
+      "value": "Redirects",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navReturns",
+      "value": "Returns",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navRoles",
+      "value": "Roles",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSearchPerf",
+      "value": "Search Performance",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSegments",
+      "value": "Segments",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSeo",
+      "value": "SEO Console",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSite",
+      "value": "Site",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSiteCfg",
+      "value": "Site Settings",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSysCfg",
+      "value": "System Settings",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSystem",
+      "value": "System",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navThemes",
+      "value": "Themes",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
     },
     {
       "key": "navTrEmptyTitle",
@@ -2817,6 +3269,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "Navigation translation no-project action"
+    },
+    {
+      "key": "navTraffic",
+      "value": "Traffic",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navTrafficOv",
+      "value": "Overview",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navTrafficRpt",
+      "value": "Reports & Opps",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navWarehouses",
+      "value": "Warehouses",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
     },
     {
       "key": "ordAssignTitle",

@@ -220,7 +220,7 @@
     },
     {
       "key": "cmtDoneApprove",
-      "value": "Approved %d comments.",
+      "value": "Approved {count} comments.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -228,7 +228,7 @@
     },
     {
       "key": "cmtDoneReject",
-      "value": "Rejected %d comments.",
+      "value": "Rejected {count} comments.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

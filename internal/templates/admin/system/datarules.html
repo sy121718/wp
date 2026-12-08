@@ -16,7 +16,8 @@
    可选键一律 isset 包裹：直接渲染模板的单测不带它，缺失键会让整页在此中断。 *}
 {* 首列勾选与批量删除：权限点复用单条删除的 /api/datarule/delete（页面侧不新增权限点）。 *}
 {{canDelete := isset(.Buttons["datarule.delete"])}}
-<div class="stack">
+<div class="stack" data-write-host>
+    <div data-write-status role="alert" hidden></div>
     {{yield listFilterOpen()}}
     <form class="filter-fields" method="get" action="/admin/datarules">
         <input type="text" name="domain" value="{{.["FilterDomain"]}}" placeholder="{{ t("rulePhDomain", "数据域") }}" aria-label="{{ t("rulePhDomain", "数据域") }}" class="form-input filter-search">
@@ -34,8 +35,9 @@
            也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete ±1），
            <form> 依旧包住 <table>（批量动作与勾选框必须同属一个 form：提交时浏览器直接带上
            所有勾中的 ids，不需要在提交前注入隐藏域；admin.js 与 theme.css 也依赖这个结构）。 *}
-        <form method="post" action="/admin/datarules/bulk-delete">
+        <form data-write method="post" hx-post="/admin/datarules/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <div data-write-result hidden></div>
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canDelete}}{{if len(.Rows) > 0}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
@@ -87,10 +89,11 @@
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, r := .Rows}}
     {{if isset(.Buttons["datarule.delete"])}}
-    <form id="rule-del-{{r.ID}}" method="post" action="/admin/datarules/delete" class="hidden-form"
-          data-confirm="{{t("ruleConfirmDel", "确认删除？")}}" data-confirm-danger>
+    <form data-write id="rule-del-{{r.ID}}" method="post" hx-post="/admin/datarules/delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form"
+          hx-confirm="{{t("ruleConfirmDel", "确认删除？")}}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{r.ID}}">
+        <div data-write-result hidden></div>
     </form>
     {{end}}
     {{end}}

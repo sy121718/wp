@@ -309,7 +309,6 @@ INSERT INTO public.sys_menu_permission VALUES
 	(261, 271, 'inventory:alerts', '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00'),
 	(262, 272, 'inventory:settings', '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00'),
 	(263, 273, 'inventory:purchase_list', '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00'),
-	(264, 274, 'inventory:purchase_list', '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00'),
 	(265, 275, 'inventory:purchase_list', '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00'),
 	(266, 292, 'product:list', '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00')
 ON CONFLICT DO NOTHING;
@@ -344,6 +343,17 @@ INSERT INTO public.sys_menu_permission VALUES
 (283, 309, 'payment:webhook_list', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
 (284, 307, 'payment:settings_save', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00'),
 (285, 307, 'payment:settings_test', '2026-12-03 00:00:00+00', '2026-12-03 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
+
+INSERT INTO public.sys_menu_permission VALUES
+	(286, 314, 'page:form_inbox', '2026-12-08 00:00:00+00', '2026-12-08 00:00:00+00'),
+	(287, 315, 'mail:segment_list', '2026-12-08 00:00:00+00', '2026-12-08 00:00:00+00'),
+	(288, 316, 'content:update', '2026-12-08 00:00:00+00', '2026-12-08 00:00:00+00'),
+	(289, 317, 'content:delete', '2026-12-08 00:00:00+00', '2026-12-08 00:00:00+00'),
+	(290, 310, 'l10n:view', '2026-12-08 00:00:00+00', '2026-12-08 00:00:00+00'),
+	(291, 311, 'l10n:manage', '2026-12-08 00:00:00+00', '2026-12-08 00:00:00+00'),
+	(292, 312, 'l10n:view', '2026-12-08 00:00:00+00', '2026-12-08 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menu_permission), true);

@@ -13,7 +13,8 @@
 
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
-<div class="stack">
+<div class="stack" data-write-host>
+    <div data-write-status role="alert" hidden></div>
     {* 页头恒渲染（含「还没有工程」时）——「没有工程」是主区的一种状态，不是另一张页面：
        整页必须有 h1 与导航锚点，否则用户不知道自己在哪一页（02-O theme 任务 2）。
        页头依赖的 Projects / SelectedProject 由 handler 的 struct 视图恒定给齐；
@@ -122,10 +123,11 @@
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
     {{range _, theme := .Themes}}
     {{if !theme.IsActive}}
-    <form id="theme-act-{{theme.ID}}" method="post" action="{{ safeURL(sprintf("/admin/themes/activate?project=%s", (theme.ProjectID))) }}" class="hidden-form">
+    <form data-write id="theme-act-{{theme.ID}}" method="post" hx-post="/admin/themes/activate?project={{theme.ProjectID}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{theme.ID}}">
         <input type="hidden" name="projectId" value="{{theme.ProjectID}}">
+        <div data-write-result hidden></div>
     </form>
     {* 确认文案说清后果（02-O theme 任务 1）—— 后果按服务端**真实行为**写，不写推断：
        ① service.DeleteTheme 对激活态直接拒绝（ErrThemeIsLive）→ 替代动作是「先切换到其它主题」；
@@ -133,11 +135,12 @@
        ③ pages.theme_id 的 FK 是 ON DELETE SET NULL，handler 随后把该工程内**未挂主题**的页面
           转挂到当前激活主题（工程没有激活主题时保持未挂，由下次建主题回填）。
        这一行的按钮只在 !IsActive 时渲染，但用户会以为是「正在用的这套」在删，故把 ① 一并写明。 *}
-    <form id="theme-del-{{theme.ID}}" method="post" action="{{ safeURL(sprintf("/admin/themes/delete?project=%s", (theme.ProjectID))) }}" class="hidden-form"
-          data-confirm="{{t("themeDelPrefix", "确定删除主题「")}}{{theme.Name|safeJs}}{{t("themeDelSuffix", "」？")}}{{t("thmDelNote", "该主题的颜色 / 字体 / 页眉页脚设置会一并删除；挂在这套主题下的页面会自动改挂到当前激活主题。激活中的主题不能删除，请先切换到其它主题。") }}" data-confirm-danger>
+    <form data-write id="theme-del-{{theme.ID}}" method="post" hx-post="/admin/themes/delete?project={{theme.ProjectID}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form"
+          hx-confirm="{{t("themeDelPrefix", "确定删除主题「")}}{{theme.Name|safeJs}}{{t("themeDelSuffix", "」？")}}{{t("thmDelNote", "该主题的颜色 / 字体 / 页眉页脚设置会一并删除；挂在这套主题下的页面会自动改挂到当前激活主题。激活中的主题不能删除，请先切换到其它主题。") }}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{theme.ID}}">
         <input type="hidden" name="projectId" value="{{theme.ProjectID}}">
+        <div data-write-result hidden></div>
     </form>
     {{end}}
     {{end}}
@@ -146,9 +149,10 @@
     {* 抽屉表单：字段容器用通用的 .form-row（等宽自动列数 + 窄屏堆叠），不写页面级 CSS。
         无工程时不渲染：表单的 projectId 会是空值，提交必然失败（入口条件同上）。 *}
     <template id="tpl-theme-create">
-        <form method="post" action="{{ safeURL(sprintf("/admin/themes/create?project=%s", (selectedProject))) }}">
+        <form data-drawer-fragment data-write method="post" hx-post="/admin/themes/create?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <div data-write-status role="alert" hidden></div>
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label req">{{ t("themeNameLabel", "主题名称") }}</label>
@@ -159,6 +163,7 @@
                 <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
                 <button type="submit" class="btn btn-primary">{{ t("uiActionSave", "保存") }}</button>
             </div>
+            <div data-write-result hidden></div>
         </form>
     </template>
     {{end}}{{end}}

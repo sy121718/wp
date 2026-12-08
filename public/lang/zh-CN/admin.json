@@ -1371,6 +1371,38 @@
       "remark": "admin/dashboard.html: 最近页面列头"
     },
     {
+      "key": "dashEmptyPages",
+      "value": "当前区间暂无页面访问",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashEmptyProds",
+      "value": "当前区间暂无商品成交",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashEmptyRank",
+      "value": "当前时间区间暂无排行数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashEmptyTrend",
+      "value": "当前时间区间暂无趋势数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "dashGranDay",
       "value": "天",
       "scope": "admin_ui",
@@ -2715,6 +2747,120 @@
       "remark": "可见分配"
     },
     {
+      "key": "navAdmins",
+      "value": "管理员",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiAudit",
+      "value": "工具调用审计",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiMcp",
+      "value": "MCP 与外部访问",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiOverview",
+      "value": "AI 用量",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiProviders",
+      "value": "模型供应商",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiReview",
+      "value": "审核",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiRoot",
+      "value": "大模型",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiSessions",
+      "value": "AI 会话",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiSkills",
+      "value": "Skills",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAiTasks",
+      "value": "任务",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navArticles",
+      "value": "文章",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navAutomation",
+      "value": "自动化任务",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navBlocks",
+      "value": "区块管理",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCampaigns",
+      "value": "群发活动",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCarriers",
+      "value": "承运商管理",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCfgDbExt",
+      "value": "数据库扩展",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCfgDfs",
+      "value": "DataForSEO",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCfgGoogle",
+      "value": "Google 授权",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCfgGroup",
+      "value": "系统配置",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
       "key": "navClose",
       "value": "关闭导航",
       "scope": "admin_ui",
@@ -2723,12 +2869,318 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "navContacts",
+      "value": "联系人",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navContent",
+      "value": "内容",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navContentTpls",
+      "value": "内容模板",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCoupons",
+      "value": "优惠码",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCustCohort",
+      "value": "群组留存",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCustList",
+      "value": "客户列表",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCustOv",
+      "value": "客户概览",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCustRfm",
+      "value": "RFM 分析",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navCustomers",
+      "value": "客户",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navDashboard",
+      "value": "仪表盘",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navDataRules",
+      "value": "数据权限",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navFormInbox",
+      "value": "表单收件",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navI18n",
+      "value": "文案词条",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navIndexing",
+      "value": "索引与收录",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navInvReasons",
+      "value": "变动原因字典",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navInvSources",
+      "value": "货源管理",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navInvSum",
+      "value": "库存概览",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navInventory",
+      "value": "库存",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navKeywords",
+      "value": "关键词与机会",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navKnowledge",
+      "value": "知识库",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMailAccts",
+      "value": "邮箱管理",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMailTpls",
+      "value": "邮件模板",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMarketing",
+      "value": "营销",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMdChanges",
+      "value": "变更记录",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMedia",
+      "value": "媒体管理",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMenus",
+      "value": "菜单管理",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navMenusSite",
+      "value": "导航菜单",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
       "key": "navOpen",
       "value": "打开导航",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "navOrderRoot",
+      "value": "订单",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navOrders",
+      "value": "全部订单",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navPages",
+      "value": "页面管理",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navPerms",
+      "value": "权限资源",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdAttrs",
+      "value": "商品属性",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdBrands",
+      "value": "商品品牌",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdCats",
+      "value": "商品分类",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdPricing",
+      "value": "定价工具",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdPubRec",
+      "value": "发布记录",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdRoot",
+      "value": "商品",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProdTags",
+      "value": "商品标签",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navProducts",
+      "value": "商品管理",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navPurchases",
+      "value": "采购入库",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navRedirects",
+      "value": "重定向管理",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navReturns",
+      "value": "售后单",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navRoles",
+      "value": "角色管理",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSearchPerf",
+      "value": "搜索表现",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSegments",
+      "value": "联系人分群",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSeo",
+      "value": "SEO 控制台",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSite",
+      "value": "站点",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSiteCfg",
+      "value": "站点设置",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSysCfg",
+      "value": "系统设置",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSystem",
+      "value": "管理",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navThemes",
+      "value": "主题管理",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
     },
     {
       "key": "navTrEmptyTitle",
@@ -2801,6 +3253,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "导航译文无工程出口"
+    },
+    {
+      "key": "navTraffic",
+      "value": "流量",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navTrafficOv",
+      "value": "总览",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navTrafficRpt",
+      "value": "报告与机会",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navWarehouses",
+      "value": "仓库管理",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
     },
     {
       "key": "ordAssignTitle",
