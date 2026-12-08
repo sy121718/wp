@@ -395,6 +395,14 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "commonDetail",
+      "value": "Detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.commonDetail"
+    },
+    {
       "key": "impColCur",
       "value": "Current on hand",
       "scope": "admin_ui",
@@ -505,6 +513,14 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "impSheetTpl",
+      "value": "Download template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.impSheetTpl"
     },
     {
       "key": "impSubmit",
@@ -1963,6 +1979,14 @@
       "remark": "stage-e"
     },
     {
+      "key": "odDetTitle",
+      "value": "Outbound detail",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odDetailTitle"
+    },
+    {
       "key": "odDispatchHint",
       "value": "Assign each order line a package number (same number = same package) and quantity; one outbound per package, order becomes ready-to-ship. Stock only deducted when the warehouse ships.",
       "scope": "admin_ui",
@@ -2001,6 +2025,38 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-e"
+    },
+    {
+      "key": "odFilterKw",
+      "value": "Code / order ref / receiver",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odFilterKw"
+    },
+    {
+      "key": "odFilterKwRet",
+      "value": "Inbound code / order ref",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odFilterKwRet"
+    },
+    {
+      "key": "odFilterReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odFilterReset"
+    },
+    {
+      "key": "odFilterSearch",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odFilterSearch"
     },
     {
       "key": "odFinishHint",
@@ -2257,6 +2313,30 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-e"
+    },
+    {
+      "key": "odStReceived",
+      "value": "Received",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odStatusReceived"
+    },
+    {
+      "key": "odStatusPending",
+      "value": "Pending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odStatusPending"
+    },
+    {
+      "key": "odStatusShipped",
+      "value": "Shipped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odStatusShipped"
     },
     {
       "key": "odTracking",

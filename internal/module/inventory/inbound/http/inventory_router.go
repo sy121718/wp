@@ -187,6 +187,10 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 		mw.PageAuthzAs("/api/inventory/stock/change", "POST"),
 		inventoryPages.InventoryStockImportForm).Name("admin.inventory.skusBatchImportNew")
 	// 预览只读查询（GET + ParseQuery）；提交才写库（POST + ParseJSON）。
+	pages.Fragment().GET("/inventory/skus/batch-import/template",
+		mw.PageAuthz("/admin/inventory"),
+		inventoryPages.InventoryStockImportTemplate).Name("admin.inventory.skusBatchImportTemplate")
+
 	pages.Fragment().GET("/inventory/skus/batch-import/preview",
 		mw.PageAuthzAs("/api/inventory/stock/change", "POST"),
 		inventoryPages.InventoryStockImportPreview).Name("admin.inventory.skusBatchImportPreview")
@@ -237,6 +241,9 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	pages.Page().GET("/inventory/return-inbound", mw.PageAuthz("/admin/inventory/return-inbound"), outboundPages.ReturnInboundPage).Name("admin.inventory.returnInbound")
 	pages.Fragment().GET("/inventory/outbound/ship-form", mw.PageAuthzAs("/api/inventory/outbound/ship", "POST"), outboundPages.OutboundShipForm).Name("admin.inventory.outboundShipForm")
 	pages.Fragment().POST("/inventory/outbound/ship", mw.CasbinMiddlewareForPath("/api/inventory/outbound/ship"), outboundPages.ShipOutbound).Name("admin.inventory.outboundShip")
+	// 只读详情挂在两个列表页各自的授权下：从哪个页面点开，就按那个页面的权限判。
+	pages.Fragment().GET("/inventory/outbound/detail", mw.PageAuthz("/admin/inventory/outbound"), outboundPages.OutboundDetailForm).Name("admin.inventory.outboundDetail")
+	pages.Fragment().GET("/inventory/return-inbound/detail", mw.PageAuthz("/admin/inventory/return-inbound"), outboundPages.OutboundDetailForm).Name("admin.inventory.returnInboundDetail")
 	pages.Fragment().GET("/inventory/return-inbound/receive-form", mw.PageAuthzAs("/api/inventory/return-inbound/receive", "POST"), outboundPages.ReturnInboundReceiveForm).Name("admin.inventory.returnInboundReceiveForm")
 	pages.Fragment().POST("/inventory/return-inbound/receive", mw.CasbinMiddlewareForPath("/api/inventory/return-inbound/receive"), outboundPages.ReceiveReturnInbound).Name("admin.inventory.returnInboundReceive")
 

@@ -84,7 +84,7 @@
             <option value="">{{t("trRecvToPh", "选一个落货仓")}}</option>
             {{end}}
             {{range _, w := .Warehouses}}
-            {{if w.ID != tr.FromWarehouseID}}
+            {{if w.ID != tr.FromWarehouseID && w.ID != tr.ToWarehouseID}}
             <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
             {{end}}
             {{end}}

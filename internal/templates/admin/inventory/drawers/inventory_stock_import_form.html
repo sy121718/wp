@@ -28,7 +28,9 @@
             {* 只接受一张表：attachmentId 单值。 *}
             <div data-attach-values data-attach-name="attachmentId"></div>
         </div>
-        <p class="hint">{{ t("impSheetHint", "先到媒体库上传 .xlsx / .csv（列：编码 / 名称 / 数量），再在这里选中它。") }}</p>
+        <p class="hint">{{ t("impSheetHint", "点「从媒体库选表格」后，在弹窗右上角可直接上传 .xlsx / .csv（列：编码 / 名称 / 数量），选好即回到这里。") }}
+            <a class="link-inline" href="/admin/inventory/skus/batch-import/template">{{ t("impSheetTpl", "下载模板") }}</a>
+        </p>
     </div>
 
     <div class="form-actions">

@@ -19,6 +19,7 @@ type CreateTransferReq struct {
 	ToWarehouseID string            `form:"toWarehouseId" json:"toWarehouseId"`
 	Remark        string            `form:"remark" json:"remark"`
 	OperatorID    int64             `form:"operatorId" json:"operatorId"`
+	OperatorName  string            `form:"operatorName" json:"operatorName"`
 	RequestID     string            `form:"requestId" json:"requestId"`
 	Lines         []TransferLineReq `form:"lines" json:"lines" binding:"required"`
 
@@ -58,6 +59,7 @@ type TransferShipReq struct {
 	ID            string  `form:"id" json:"id" binding:"required"`
 	Remark        string  `form:"remark" json:"remark"`
 	OperatorID    int64   `form:"operatorId" json:"operatorId"`
+	OperatorName  string  `form:"operatorName" json:"operatorName"`
 	AttachmentIDs []int64 `form:"attachmentIds" json:"attachmentIds"`
 }
 
@@ -68,6 +70,7 @@ type TransferReceiveReq struct {
 	ToWarehouseID string  `form:"toWarehouseId" json:"toWarehouseId"`
 	Remark        string  `form:"remark" json:"remark"`
 	OperatorID    int64   `form:"operatorId" json:"operatorId"`
+	OperatorName  string  `form:"operatorName" json:"operatorName"`
 	AttachmentIDs []int64 `form:"attachmentIds" json:"attachmentIds"`
 }
 

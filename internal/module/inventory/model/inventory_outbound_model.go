@@ -122,8 +122,18 @@ func (m *Model) UpdateOutboundItemShipTx(ctx context.Context, tx *gorm.DB, proje
 }
 
 // ListOutboundRows 列出出库单（列表页）。
-func (m *Model) ListOutboundRows(ctx context.Context, projectID, status, keyword string, limit, offset int) (
+// OutboundRowFilter 是出库单 / 退货入库单列表的筛选口径。
+type OutboundRowFilter struct {
+	ProjectID string
+	Status    string
+	Keyword   string
+	// WarehouseID 按「明细行实际落仓」过滤：单据本身不带仓，仓是发包/验收时才定的。
+	WarehouseID string
+}
+
+func (m *Model) ListOutboundRows(ctx context.Context, f OutboundRowFilter, limit, offset int) (
 	list []*OutboundOrderEntity, total int64, err error) {
+	projectID, status, keyword := f.ProjectID, f.Status, f.Keyword
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&OutboundOrderEntity{}).Where("project_id = ?", projectID)
 		if status != "" {
@@ -133,6 +143,9 @@ func (m *Model) ListOutboundRows(ctx context.Context, projectID, status, keyword
 			like := "%" + keyword + "%"
 			q = q.Where("(code ILIKE ? OR source_ref ILIKE ? OR tracking_no ILIKE ? OR receiver_name ILIKE ?)",
 				like, like, like, like)
+		}
+		if f.WarehouseID != "" {
+			q = q.Where("EXISTS (SELECT 1 FROM inventory_outbound_items i WHERE i.outbound_id = inventory_outbound_orders.id AND i.warehouse_id = ?)", f.WarehouseID)
 		}
 		if cerr := q.Count(&total).Error; cerr != nil {
 			return cerr

@@ -105,8 +105,9 @@ func (m *Model) UpdateReturnInboundItemTx(ctx context.Context, tx *gorm.DB, proj
 }
 
 // ListReturnInboundRows 列出退货入库单。
-func (m *Model) ListReturnInboundRows(ctx context.Context, projectID, status, keyword string, limit, offset int) (
+func (m *Model) ListReturnInboundRows(ctx context.Context, f OutboundRowFilter, limit, offset int) (
 	list []*ReturnInboundEntity, total int64, err error) {
+	projectID, status, keyword := f.ProjectID, f.Status, f.Keyword
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&ReturnInboundEntity{}).Where("project_id = ?", projectID)
 		if status != "" {
@@ -115,6 +116,9 @@ func (m *Model) ListReturnInboundRows(ctx context.Context, projectID, status, ke
 		if keyword != "" {
 			like := "%" + keyword + "%"
 			q = q.Where("(code ILIKE ? OR source_ref ILIKE ?)", like, like)
+		}
+		if f.WarehouseID != "" {
+			q = q.Where("EXISTS (SELECT 1 FROM inventory_return_inbound_items i WHERE i.return_inbound_id = inventory_return_inbounds.id AND i.warehouse_id = ?)", f.WarehouseID)
 		}
 		if cerr := q.Count(&total).Error; cerr != nil {
 			return cerr

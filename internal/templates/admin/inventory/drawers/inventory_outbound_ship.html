@@ -1,6 +1,6 @@
 {* admin/inventory/drawers/inventory_outbound_ship.html — 发包宽抽屉：商品型号/口味与实际出库 SKU 分列，选实发仓与实发数量，物流凭证必填。 *}
 {{o := .Outbound}}
-<form data-write method="post" action="/admin/inventory/outbound/ship"
+<form data-drawer-fragment data-write method="post" action="/admin/inventory/outbound/ship"
       hx-post="/admin/inventory/outbound/ship" hx-target="find [data-write-result]"
       hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload
       enctype="multipart/form-data" class="form-stack">
@@ -52,8 +52,13 @@
     </div>
     <p class="hint">{{ t("odVoucherHint", "必须上传仓库设置的物流凭证（至少 1 张）。发包后出库单冻结，录错只能走更正。") }}</p>
     <div class="form-field">
-        <label class="form-label req" for="out-vouchers">{{ t("odVouchers", "物流凭证 ID（逗号分隔）") }}</label>
-        <input class="form-input" id="out-vouchers" type="text" name="attachmentIds" required placeholder="1,2,3">
+            <label class="form-label req">{{ t("odVouchers", "物流凭证") }}</label>
+            <div class="attach-pick" data-attach-pick>
+                <div class="attach-grid" data-attach-grid></div>
+                <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
+                <button type="button" class="btn btn-sm" data-attach-add>{{ t("invTrAttachAdd", "从媒体库选凭证") }}</button>
+                <div data-attach-values data-attach-name="attachmentIds"></div>
+            </div>
     </div>
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>

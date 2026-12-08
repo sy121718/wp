@@ -1,14 +1,18 @@
 package inventorydto
 
-import projectcontract "go_wp/internal/module/project/contract"
+import (
+	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/pagination"
+)
 
 // OutboundOrderQuery 是仓库出库单 / 退货入库单的查询参数。
 type OutboundOrderQuery struct {
-	ProjectID string `form:"projectId"`
-	Status    string `form:"status"`
-	Keyword   string `form:"keyword"`
-	Page      int    `form:"page"`
-	Size      int    `form:"size"`
+	ProjectID   string `form:"projectId"`
+	Status      string `form:"status"`
+	Keyword     string `form:"keyword"`
+	WarehouseID string `form:"warehouseId"`
+	Page        int    `form:"page"`
+	Size        int    `form:"size"`
 }
 
 // OutboundOrderIDReq 按 id 读单条出库单 / 退货入库单。
@@ -63,6 +67,10 @@ type OutboundOrderPageResp struct {
 	Status          string
 	Keyword         string
 	StatusOptions   []OutboundOptionResp
+	WarehouseID     string
+	Warehouses      []OutboundOptionResp
+	Pagination      pagination.Page
+	FilterQuery     string
 }
 
 // OutboundOptionResp 是状态下拉项。

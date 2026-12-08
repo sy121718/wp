@@ -395,6 +395,14 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "commonDetail",
+      "value": "详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.commonDetail"
+    },
+    {
       "key": "impColCur",
       "value": "当前在库",
       "scope": "admin_ui",
@@ -505,6 +513,14 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "internal/templates/admin/inventory"
+    },
+    {
+      "key": "impSheetTpl",
+      "value": "下载模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.impSheetTpl"
     },
     {
       "key": "impSubmit",
@@ -1963,6 +1979,14 @@
       "remark": "stage-e"
     },
     {
+      "key": "odDetTitle",
+      "value": "出库单详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odDetailTitle"
+    },
+    {
       "key": "odDispatchHint",
       "value": "给每个订单行指定包裹序号（相同的归入同一包）与该包内件数；为每包建一张出库单，订单转待出库。仓库发包时才扣库存。",
       "scope": "admin_ui",
@@ -2001,6 +2025,38 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-e"
+    },
+    {
+      "key": "odFilterKw",
+      "value": "单号 / 订单引用 / 收件人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odFilterKw"
+    },
+    {
+      "key": "odFilterKwRet",
+      "value": "入库单号 / 订单引用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odFilterKwRet"
+    },
+    {
+      "key": "odFilterReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odFilterReset"
+    },
+    {
+      "key": "odFilterSearch",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odFilterSearch"
     },
     {
       "key": "odFinishHint",
@@ -2257,6 +2313,30 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-e"
+    },
+    {
+      "key": "odStReceived",
+      "value": "已验收",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odStatusReceived"
+    },
+    {
+      "key": "odStatusPending",
+      "value": "待处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odStatusPending"
+    },
+    {
+      "key": "odStatusShipped",
+      "value": "已发包",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.ui.odStatusShipped"
     },
     {
       "key": "odTracking",

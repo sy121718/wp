@@ -213,7 +213,7 @@ func (s *Service) ShipTransfer(ctx context.Context, req *inventorydto.TransferSh
 			})
 		}
 
-		if lerr := s.transferOutTx(ctx, tx, e, items, lines); lerr != nil {
+		if lerr := s.transferOutTx(ctx, tx, e, items, lines, strings.TrimSpace(req.OperatorName)); lerr != nil {
 			return lerr
 		}
 		if e, uerr := s.m.GetTransferTx(ctx, tx, projectID, e.ID); uerr == nil {
@@ -246,7 +246,7 @@ func (s *Service) ShipTransfer(ctx context.Context, req *inventorydto.TransferSh
 }
 
 func (s *Service) transferOutTx(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity,
-	items []*inventorymodel.TransferItemEntity, lines []inventorydto.StockChangeLineReq) error {
+	items []*inventorymodel.TransferItemEntity, lines []inventorydto.StockChangeLineReq, operatorName string) error {
 
 	srcRows, serr := s.m.ListStocksByWarehouseTx(ctx, tx, e.ProjectID, e.FromWarehouseID)
 	if serr != nil {
@@ -288,7 +288,9 @@ func (s *Service) transferOutTx(ctx context.Context, tx *gorm.DB, e *inventorymo
 		ProjectID: e.ProjectID, ReasonCode: "transfer_out",
 		SourceType: "transfer", SourceRef: e.TransferNo,
 		Remark: "调拨出库 → " + derefWarehouseID(e.ToWarehouseID),
-		Lines:  claimLines,
+		OperatorID:   strconv.FormatInt(e.ShippedBy, 10),
+		OperatorName: operatorName,
+		Lines:        claimLines,
 	})
 }
 
@@ -348,7 +350,7 @@ func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.Transfe
 		if ierr != nil {
 			return ierr
 		}
-		if lerr := s.transferInTx(ctx, tx, e, items, ids); lerr != nil {
+		if lerr := s.transferInTx(ctx, tx, e, items, ids, strings.TrimSpace(req.OperatorName)); lerr != nil {
 			return lerr
 		}
 		e.Status = TransferStatusCompleted
@@ -377,7 +379,7 @@ func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.Transfe
 }
 
 func (s *Service) transferInTx(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity,
-	items []*inventorymodel.TransferItemEntity, attachmentIDs []int64) error {
+	items []*inventorymodel.TransferItemEntity, attachmentIDs []int64, operatorName string) error {
 	toWarehouseID := derefWarehouseID(e.ToWarehouseID)
 	if toWarehouseID == "" {
 		return inventoryenums.Err(inventoryenums.ErrTransferToWarehouseRequired)
@@ -435,13 +437,13 @@ func (s *Service) transferInTx(ctx context.Context, tx *gorm.DB, e *inventorymod
 	}
 	// 成本合并 + 流水：源仓出库单位成本随调拨带到目标仓，按移动加权平均合并。
 	// 流水必须留痕（入库记正、出库记负），否则这次移库在账上不存在。
-	return s.recordTransferMovementsTx(ctx, tx, e, items, attachmentIDs, now)
+	return s.recordTransferMovementsTx(ctx, tx, e, items, attachmentIDs, operatorName, now)
 }
 
 // recordTransferMovementsTx 为调拨签收补写源仓出库与目标仓入库流水，
 // 并把源仓成本按移动加权平均合并进目标仓库存行。
 func (s *Service) recordTransferMovementsTx(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity,
-	items []*inventorymodel.TransferItemEntity, attachmentIDs []int64, now time.Time) error {
+	items []*inventorymodel.TransferItemEntity, attachmentIDs []int64, operatorName string, now time.Time) error {
 	toWarehouseID := derefWarehouseID(e.ToWarehouseID)
 	srcRows, serr := s.m.ListStocksByWarehouseTx(ctx, tx, e.ProjectID, e.FromWarehouseID)
 	if serr != nil {
@@ -487,7 +489,8 @@ func (s *Service) recordTransferMovementsTx(ctx context.Context, tx *gorm.DB, e 
 				QuantityBefore: dst.Quantity - it.Quantity, QuantityAfter: dst.Quantity,
 				StockID: &dst.ID, StockName: skuNames[it.SKUCode], StockImageURL: skuImages[it.SKUCode],
 				ReasonCode: "transfer_in", SourceType: inventoryenums.MovementSourceTransfer, SourceRef: e.TransferNo,
-				OperatorID: strconv.FormatInt(e.ReceivedBy, 10), BatchID: batchID, CreatedAt: now,
+				OperatorID: strconv.FormatInt(e.ReceivedBy, 10), OperatorName: operatorName,
+				BatchID: batchID, CreatedAt: now,
 				UnitCost: unitCost, TotalCost: costOf(unitCost, it.Quantity),
 				AttachmentIDs: attachmentIDsJSON(attachmentIDs),
 			})

@@ -83,8 +83,15 @@
         }
         var url = root.getAttribute('data-transfer-options-url');
         if (!url) { return; }
+        // 工程范围必须随请求带过去：后端按 projectId 解析，缺省会退到默认工程，
+        // 在多工程部署下表现为「当前仓的可用库存全是空的」。
+        var form = root.closest('form');
+        var projectInput = form ? form.querySelector<HTMLInputElement>('input[name="projectId"]') : null;
+        var projectID = projectInput ? projectInput.value : '';
         var sep = url.indexOf('?') >= 0 ? '&' : '?';
-        fetch(url + sep + 'warehouseId=' + encodeURIComponent(warehouseId), { credentials: 'same-origin' })
+        var query = 'warehouseId=' + encodeURIComponent(warehouseId);
+        if (projectID) { query += '&projectId=' + encodeURIComponent(projectID); }
+        fetch(url + sep + query, { credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
             .then(function (j: WPHTTP<StockOption[]> | null) {
                 var data = Array.isArray(j?.data) ? j.data : [];

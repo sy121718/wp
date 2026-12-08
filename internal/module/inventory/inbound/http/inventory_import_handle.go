@@ -26,6 +26,15 @@ func (h *Handle) InventoryStockImportForm(c *web.Ctx) {
 	pageview.RenderFragment(c, InventoryStockImportFormTemplate, d)
 }
 
+// InventoryStockImportTemplate 下载导入模板：列名与解析器认的列一一对应，
+// 让人不必靠猜去拼表头（猜错的表现是「解析出 0 行」而不是报错）。
+func (h *Handle) InventoryStockImportTemplate(c *web.Ctx) {
+	c.SetHeader("Content-Type", "text/csv; charset=utf-8")
+	c.SetHeader("Content-Disposition", "attachment; filename=inventory-import-template.csv")
+	// BOM 让 Excel 按 UTF-8 打开，否则中文列名会变乱码。
+	c.String(http.StatusOK, "\ufeffskuCode,name,quantity\r\nSKU-001,示例商品,10\r\n")
+}
+
 // InventoryStockImportPreview 解析已入库的表格附件，返回逐行核对表。
 //
 // 文件先经媒体库上传（唯一的入库通道），这里只按附件 id 读内容；

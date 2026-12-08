@@ -315,7 +315,7 @@ func (s *Service) ReceiveReturnInbound(ctx context.Context, req *inventorydto.Re
 	}); err != nil {
 		return nil, err
 	}
-	return s.outboundResp(ctx, pid, req.ID)
+	return s.returnInboundResp(ctx, pid, req.ID)
 }
 
 const returnInboundStatusPending = "pending"

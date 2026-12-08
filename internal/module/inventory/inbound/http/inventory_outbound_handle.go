@@ -9,8 +9,10 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/pagination"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/reqparams"
 )
 
 // 阶段 E：仓库「待出库」「退货入库」页面与宽抽屉。
@@ -19,9 +21,16 @@ const outboundPageTemplate = "admin/inventory/inventory_outbound.html"
 
 const returnInboundPageTemplate = "admin/inventory/inventory_return_inbound.html"
 
+// 两个列表页的 URL 基址：分页链接要落在自己的页面上，不跨页跳。
+const outboundPath = "/admin/inventory/outbound"
+
+const returnInboundPath = "/admin/inventory/return-inbound"
+
 const outboundShipFormTemplate = "admin/inventory/drawers/inventory_outbound_ship.html"
 
 const returnInboundReceiveFormTemplate = "admin/inventory/drawers/inventory_return_inbound_receive.html"
+
+const outboundDetailTemplate = "admin/inventory/drawers/inventory_outbound_detail.html"
 
 type inventoryOutboundHandle struct {
 	svc      inventorycontract.InventoryService
@@ -69,7 +78,54 @@ func (h *inventoryOutboundHandle) renderList(c *web.Ctx, tpl string, outbound bo
 		return
 	}
 	res.Projects, res.SelectedProject = list, selected
+	res.StatusOptions = outboundStatusOptions(outbound)
+	res.Warehouses = warehouseOptionsOf(h.warehouses(c, selected))
+	res.Pagination = outboundPagination(c, tpl, res)
+	res.FilterQuery = res.Pagination.Base
 	pageview.RenderPage(c, tpl, res)
+}
+
+// outboundStatusOptions 只交值：标签由模板按请求语言取词。
+func outboundStatusOptions(outbound bool) []inventorydto.OutboundOptionResp {
+	if outbound {
+		return []inventorydto.OutboundOptionResp{{Value: ""}, {Value: "pending"}, {Value: "shipped"}}
+	}
+	return []inventorydto.OutboundOptionResp{{Value: ""}, {Value: "pending"}, {Value: "received"}}
+}
+
+// warehouseOptionsOf 把仓库实体压成下拉项（抽屉里只用 id/名称）。
+func warehouseOptionsOf(list []*inventorydto.WarehouseResp) []inventorydto.OutboundOptionResp {
+	out := make([]inventorydto.OutboundOptionResp, 0, len(list))
+	for _, w := range list {
+		if w == nil || w.ID == "" {
+			continue
+		}
+		out = append(out, inventorydto.OutboundOptionResp{Value: w.ID, Label: w.Name})
+	}
+	return out
+}
+
+// outboundPagination 造分页事实：Base 里保留当前筛选，翻页不丢条件。
+func outboundPagination(c *web.Ctx, tpl string, res *inventorydto.OutboundOrderPageResp) pagination.Page {
+	page, limit := res.Page, res.Size
+	if page <= 0 {
+		page = 1
+	}
+	if limit <= 0 {
+		limit = 20
+	}
+	base := outboundPath
+	if strings.Contains(tpl, "return_inbound") {
+		base = returnInboundPath
+	}
+	pg := pagination.Page{Total: res.Total, Page: page, Limit: limit}
+	pg.Base = reqparams.FilterBaseURL(base, map[string]string{
+		"projectId": res.SelectedProject,
+		"status":    res.Status,
+		"keyword":   res.Keyword,
+		"warehouseId": res.WarehouseID,
+	})
+	return pg
 }
 
 // OutboundShipForm 渲染发包宽抽屉。
@@ -86,6 +142,24 @@ func (h *inventoryOutboundHandle) OutboundShipForm(c *web.Ctx) {
 	}
 	pageview.RenderFragment(c, outboundShipFormTemplate, &inventorydto.OutboundFormResp{
 		SelectedProject: q.ProjectID, Outbound: detail, Warehouses: h.warehouses(c, q.ProjectID),
+	})
+}
+
+// OutboundDetailForm 渲染已办结单据的只读详情抽屉：
+// 发包/验收动作只对 pending 出现，办结后仍需能回看单号、承运、运单与凭证。
+func (h *inventoryOutboundHandle) OutboundDetailForm(c *web.Ctx) {
+	q, err := binding.ParseQuery[inventorydto.OutboundOrderIDReq](c)
+	if err != nil {
+		pageview.FailParam(c, "inventory")
+		return
+	}
+	detail, derr := h.svc.GetOutboundOrder(c.Request().Context(), q)
+	if derr != nil {
+		pageview.FailScene(c, "inventory", derr)
+		return
+	}
+	pageview.RenderFragment(c, outboundDetailTemplate, &inventorydto.OutboundFormResp{
+		SelectedProject: q.ProjectID, Outbound: detail,
 	})
 }
 

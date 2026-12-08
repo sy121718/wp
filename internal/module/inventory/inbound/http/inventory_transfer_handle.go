@@ -236,6 +236,7 @@ func (h *Handle) CreateTransfer(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
 		return
 	}
+	req.OperatorID, req.OperatorName = transferOperatorOf(c)
 	_, err = h.transfers.CreateTransfer(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, inventoryErrScene, err)
@@ -249,6 +250,7 @@ func (h *Handle) ShipTransfer(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	transferShipOperator(c, req)
 	if _, err := h.transfers.ShipTransfer(c.Request().Context(), req); err != nil {
 		return nil, err
 	}
@@ -260,6 +262,7 @@ func (h *Handle) ReceiveTransfer(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	transferReceiveOperator(c, req)
 	if _, err := h.transfers.ReceiveTransfer(c.Request().Context(), req); err != nil {
 		return nil, err
 	}
@@ -317,6 +320,14 @@ func (h *Handle) CancelTransfer(c *web.Ctx) (web.Result, error) {
 
 func transferOperatorOf(c *web.Ctx) (int64, string) {
 	return int64(builtin.CurrentUserID(c)), builtin.OperatorName(c)
+}
+
+func transferShipOperator(c *web.Ctx, req *inventorydto.TransferShipReq) {
+	req.OperatorID, req.OperatorName = transferOperatorOf(c)
+}
+
+func transferReceiveOperator(c *web.Ctx, req *inventorydto.TransferReceiveReq) {
+	req.OperatorID, req.OperatorName = transferOperatorOf(c)
 }
 
 func transferApproveOperator(c *web.Ctx, req *inventorydto.TransferApproveReq) {

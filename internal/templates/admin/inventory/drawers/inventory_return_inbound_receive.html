@@ -1,6 +1,6 @@
 {* admin/inventory/drawers/inventory_return_inbound_receive.html — 退货验货宽抽屉：逐行选良品回库（选落仓）或报废。 *}
 {{o := .Inbound}}
-<form data-write method="post" action="/admin/inventory/return-inbound/receive"
+<form data-drawer-fragment data-write method="post" action="/admin/inventory/return-inbound/receive"
       hx-post="/admin/inventory/return-inbound/receive" hx-target="find [data-write-result]"
       hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload
       enctype="multipart/form-data" class="form-stack">
@@ -45,8 +45,13 @@
     </div>
     <p class="hint">{{ t("odRetHint", "良品按原出库成本回库加权合并，须选落仓；报废不回库、成本留原订单。必须上传物流凭证。") }}</p>
     <div class="form-field">
-        <label class="form-label req" for="ret-vouchers">{{ t("odVouchers", "物流凭证 ID（逗号分隔）") }}</label>
-        <input class="form-input" id="ret-vouchers" type="text" name="attachmentIds" required placeholder="1,2,3">
+            <label class="form-label req">{{ t("odVouchers", "物流凭证") }}</label>
+            <div class="attach-pick" data-attach-pick>
+                <div class="attach-grid" data-attach-grid></div>
+                <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
+                <button type="button" class="btn btn-sm" data-attach-add>{{ t("invTrAttachAdd", "从媒体库选凭证") }}</button>
+                <div data-attach-values data-attach-name="attachmentIds"></div>
+            </div>
     </div>
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>

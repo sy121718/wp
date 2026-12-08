@@ -400,11 +400,12 @@
       "toWarehouseId",
       "remark",
       "operatorId",
+      "operatorName",
       "requestId",
       "lines",
       "attachmentIds"
     ],
-    "fieldsHash": "8c50455da2098898",
+    "fieldsHash": "98e0ac36aecef14b",
     "cases": [
       {
         "name": "无明细行",

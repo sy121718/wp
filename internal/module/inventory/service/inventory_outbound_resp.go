@@ -2,6 +2,7 @@ package inventoryservice
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 
@@ -18,17 +19,25 @@ func (s *Service) outboundResp(ctx context.Context, projectID, id string) (*inve
 	var oe *inventorymodel.OutboundOrderEntity
 	var ri *inventorymodel.ReturnInboundEntity
 	terr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		// 先按出库单找：找不到（ErrRecordNotFound）不是错误，继续按退货入库单找。
+		// 早先把第一段的 not found 当致命错误返回，导致退货入库单永远查不到自己的详情。
 		var lerr error
 		oe, lerr = s.m.LockOutboundTx(ctx, tx, projectID, id)
-		if lerr == nil && oe != nil && oe.ID != "" {
+		if lerr != nil && !errors.Is(lerr, gorm.ErrRecordNotFound) {
+			return lerr
+		}
+		if oe != nil && oe.ID != "" {
 			return nil
 		}
 		oe = nil
 		ri, lerr = s.m.LockReturnInboundTx(ctx, tx, projectID, id)
-		if lerr == nil && ri != nil && ri.ID == "" {
+		if lerr != nil && !errors.Is(lerr, gorm.ErrRecordNotFound) {
+			return lerr
+		}
+		if ri != nil && ri.ID == "" {
 			ri = nil
 		}
-		return lerr
+		return nil
 	})
 	if terr != nil {
 		return nil, inventoryenums.Err(inventoryenums.ErrOutboundNotFound)
@@ -40,6 +49,20 @@ func (s *Service) outboundResp(ctx context.Context, projectID, id string) (*inve
 		return s.buildReturnInboundResp(ctx, projectID, ri)
 	}
 	return nil, inventoryenums.Err(inventoryenums.ErrOutboundNotFound)
+}
+
+// returnInboundResp 只按退货入库单读回视图：提交验收后走这里，不再先撞一次出库单。
+func (s *Service) returnInboundResp(ctx context.Context, projectID, id string) (*inventorydto.OutboundOrderResp, error) {
+	var ri *inventorymodel.ReturnInboundEntity
+	terr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		var lerr error
+		ri, lerr = s.m.LockReturnInboundTx(ctx, tx, projectID, id)
+		return lerr
+	})
+	if terr != nil || ri == nil || ri.ID == "" {
+		return nil, inventoryenums.Err(inventoryenums.ErrOutboundNotFound)
+	}
+	return s.buildReturnInboundResp(ctx, projectID, ri)
 }
 
 func (s *Service) buildOutboundResp(ctx context.Context, projectID string,
@@ -130,14 +153,18 @@ func (s *Service) ListOutboundOrders(ctx context.Context, req *inventorydto.Outb
 		return nil, err
 	}
 	limit, offset := outboundPageArgs(req.Page, req.Size)
-	rows, total, lerr := s.m.ListOutboundRows(ctx, pid, strings.TrimSpace(req.Status), strings.TrimSpace(req.Keyword), limit, offset)
+	rows, total, lerr := s.m.ListOutboundRows(ctx, inventorymodel.OutboundRowFilter{
+		ProjectID: pid, Status: strings.TrimSpace(req.Status), Keyword: strings.TrimSpace(req.Keyword),
+		WarehouseID: strings.TrimSpace(req.WarehouseID),
+	}, limit, offset)
 	if lerr != nil {
 		return nil, lerr
 	}
 	out := &inventorydto.OutboundOrderPageResp{
 		ProjectID: pid, SelectedProject: pid, Total: total, Page: req.Page, Size: limit,
 		Status: strings.TrimSpace(req.Status), Keyword: strings.TrimSpace(req.Keyword),
-		List: make([]*inventorydto.OutboundOrderResp, 0, len(rows)),
+		WarehouseID: strings.TrimSpace(req.WarehouseID),
+		List:        make([]*inventorydto.OutboundOrderResp, 0, len(rows)),
 	}
 	for _, e := range rows {
 		if resp, rerr := s.buildOutboundResp(ctx, pid, e); rerr == nil && resp != nil {
@@ -154,14 +181,18 @@ func (s *Service) ListReturnInboundOrders(ctx context.Context, req *inventorydto
 		return nil, err
 	}
 	limit, offset := outboundPageArgs(req.Page, req.Size)
-	rows, total, lerr := s.m.ListReturnInboundRows(ctx, pid, strings.TrimSpace(req.Status), strings.TrimSpace(req.Keyword), limit, offset)
+	rows, total, lerr := s.m.ListReturnInboundRows(ctx, inventorymodel.OutboundRowFilter{
+		ProjectID: pid, Status: strings.TrimSpace(req.Status), Keyword: strings.TrimSpace(req.Keyword),
+		WarehouseID: strings.TrimSpace(req.WarehouseID),
+	}, limit, offset)
 	if lerr != nil {
 		return nil, lerr
 	}
 	out := &inventorydto.OutboundOrderPageResp{
 		ProjectID: pid, SelectedProject: pid, Total: total, Page: req.Page, Size: limit,
 		Status: strings.TrimSpace(req.Status), Keyword: strings.TrimSpace(req.Keyword),
-		List: make([]*inventorydto.OutboundOrderResp, 0, len(rows)),
+		WarehouseID: strings.TrimSpace(req.WarehouseID),
+		List:        make([]*inventorydto.OutboundOrderResp, 0, len(rows)),
 	}
 	for _, e := range rows {
 		if resp, rerr := s.buildReturnInboundResp(ctx, pid, e); rerr == nil && resp != nil {

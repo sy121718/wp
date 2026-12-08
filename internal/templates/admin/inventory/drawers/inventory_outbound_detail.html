@@ -1,0 +1,30 @@
+{* admin/inventory/drawers/inventory_outbound_detail.html — 出库单 / 退货入库单只读详情：办结后仍能回看单号、承运与凭证。 *}
+{{o := .Outbound}}
+<div data-drawer-fragment data-drawer-readonly class="form-stack">
+    <dl class="kv">
+        <div class="kv-item"><dt>{{ t("odColCode", "出库单号") }}</dt><dd><code>{{o.Code}}</code></dd></div>
+        <div class="kv-item"><dt>{{ t("odColRef", "订单引用") }}</dt><dd>{{o.SourceRef}}</dd></div>
+        <div class="kv-item"><dt>{{ t("odColStatus", "状态") }}</dt><dd>{{if o.Status == "received"}}{{ t("odStReceived", "已验收") }}{{else if o.Status == "shipped"}}{{ t("odStatusShipped", "已发包") }}{{else}}{{ t("odStatusPending", "待处理") }}{{end}}</dd></div>
+        <div class="kv-item"><dt>{{ t("odColReceiver", "收件人") }}</dt><dd>{{o.ReceiverName}} {{o.ReceiverPhone}}</dd></div>
+        <div class="kv-item kv-item--wide"><dt>{{ t("odColAddress", "收货地址") }}</dt><dd>{{o.ReceiverAddress}}</dd></div>
+        {{if o.CarrierName}}<div class="kv-item"><dt>{{ t("odCarrier", "承运商") }}</dt><dd>{{o.CarrierName}}</dd></div>{{end}}
+        {{if o.TrackingNo}}<div class="kv-item"><dt>{{ t("odTracking", "运单号") }}</dt><dd><code>{{o.TrackingNo}}</code></dd></div>{{end}}
+        {{if o.Remark}}<div class="kv-item kv-item--wide"><dt>{{ t("invChangeRemark", "备注") }}</dt><dd>{{o.Remark}}</dd></div>{{end}}
+    </dl>
+    <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table">
+            <thead><tr>
+                <th>{{ t("odColSku", "实际出库 SKU") }}</th>
+                <th>{{ t("ordColQuantity", "数量") }}</th>
+            </tr></thead>
+            <tbody>
+            {{range _, it := o.Items}}
+            <tr>
+                <td data-label="{{ t("odColSku", "实际出库 SKU") }}"><code>{{it.SKUCode}}</code></td>
+                <td data-label="{{ t("ordColQuantity", "数量") }}">{{it.Quantity}}</td>
+            </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+</div>

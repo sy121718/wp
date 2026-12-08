@@ -1,49 +1,93 @@
-{* admin/inventory/inventory_outbound.html — 仓库待出库：列出待发包出库单，宽抽屉发包。 *}
+{* admin/inventory/inventory_outbound.html — 仓库待出库：筛选 + 分页 + 宽抽屉发包，办结后可回看只读详情。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
+{{import "../partials/pagination.html"}}
 {{block pageTitle()}}{{ t("odOutTitle", "待出库") }}{{end}}
 {{block topbarTitle()}}{{ t("odOutTitle", "待出库") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
+{{filterStatus := .Status}}
+{{filterKeyword := .Keyword}}
+{{filterWh := .WarehouseID}}
 <div class="stack">
-    <section class="card">
-        {{if len(.List) == 0}}
-        <p class="hint">{{ t("odOutEmpty", "没有待出库单。") }}</p>
-        {{else}}
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{ t("odColCode", "出库单号") }}</th>
-                    <th>{{ t("odColRef", "订单引用") }}</th>
-                    <th>{{ t("odColReceiver", "收件人") }}</th>
-                    <th>{{ t("odColAddress", "收货地址") }}</th>
-                    <th>{{ t("odColStatus", "状态") }}</th>
-                    <th class="col-actions">{{ t("commonActions", "操作") }}</th>
-                </tr></thead>
-                <tbody>
-                {{range _, e := .List}}
-                <tr>
-                    <td data-label="{{ t("odColCode", "出库单号") }}"><code>{{e.Code}}</code></td>
-                    <td data-label="{{ t("odColRef", "订单引用") }}">{{e.SourceRef}}</td>
-                    <td data-label="{{ t("odColReceiver", "收件人") }}">{{e.ReceiverName}} {{e.ReceiverPhone}}</td>
-                    <td data-label="{{ t("odColAddress", "收货地址") }}">{{e.ReceiverAddress}}</td>
-                    <td data-label="{{ t("odColStatus", "状态") }}">{{e.Status}}</td>
-                    <td class="col-actions">
-                        {{if e.Status == "pending"}}
-                        <button type="button" class="btn btn-sm btn-primary"
-                                data-drawer-open data-drawer-size="wide"
-                                hx-get="/admin/inventory/outbound/ship-form?projectId={{selectedProject}}&amp;id={{e.ID}}"
-                                hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                                data-drawer-title="{{ t("odShipTitle", "出库发包") }}">{{ t("odShipTitle", "出库发包") }}</button>
-                        {{else}}
-                        {{badge("success", t("odShipped", "已发包"))}}
-                        {{end}}
-                    </td>
-                </tr>
-                {{end}}
-                </tbody>
-            </table>
+    {{yield listFilterOpen()}}
+    <form class="filter-bar" method="get" action="/admin/inventory/outbound">
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <div class="filter-field">
+            <label for="od-kw">{{ t("odFilterKw", "单号 / 订单引用 / 收件人") }}</label>
+            <input class="form-input" id="od-kw" type="search" name="keyword" value="{{filterKeyword}}">
         </div>
-        {{end}}
-    </section>
+        <div class="filter-field">
+            <label for="od-status">{{ t("odColStatus", "状态") }}</label>
+            <select class="form-select" id="od-status" name="status">
+                {{range _, o := .StatusOptions}}
+                <option value="{{o.Value}}" {{if o.Value == filterStatus}}selected{{end}}>{{if o.Value == "shipped"}}{{ t("odStatusShipped", "已发包") }}{{else if o.Value == "pending"}}{{ t("odStatusPending", "待处理") }}{{else}}{{ t("invFilterAll", "（全部）") }}{{end}}</option>
+                {{end}}
+            </select>
+        </div>
+        <div class="filter-field">
+            <label for="od-wh">{{ t("invMoveColWh", "仓库") }}</label>
+            <select class="form-select" id="od-wh" name="warehouseId">
+                <option value="">{{ t("invFilterAll", "（全部）") }}</option>
+                {{range _, w := .Warehouses}}
+                <option value="{{w.Value}}" {{if w.Value == filterWh}}selected{{end}}>{{w.Label}}</option>
+                {{end}}
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-sm btn-primary">{{ t("odFilterSearch", "筛选") }}</button>
+            <a class="btn btn-sm btn-ghost" href="{{safeURL(queryURL("/admin/inventory/outbound", "projectId", selectedProject))}}">{{ t("odFilterReset", "重置") }}</a>
+        </div>
+    </form>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(t("odOutTitle", "待出库"))}}
+    {{yield listCardTools()}}
+    {{if len(.List) == 0}}
+    {{include "../partials/empty_state.html" map("title", t("odOutEmpty", "没有待出库单。"))}}
+    {{else}}
+    <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table">
+            <thead><tr>
+                <th>{{ t("odColCode", "出库单号") }}</th>
+                <th>{{ t("odColRef", "订单引用") }}</th>
+                <th>{{ t("odColReceiver", "收件人") }}</th>
+                <th>{{ t("odColAddress", "收货地址") }}</th>
+                <th>{{ t("odColStatus", "状态") }}</th>
+                <th class="col-actions">{{ t("commonActions", "操作") }}</th>
+            </tr></thead>
+            <tbody>
+            {{range _, e := .List}}
+            <tr>
+                <td data-label="{{ t("odColCode", "出库单号") }}"><code>{{e.Code}}</code></td>
+                <td data-label="{{ t("odColRef", "订单引用") }}">{{e.SourceRef}}</td>
+                <td data-label="{{ t("odColReceiver", "收件人") }}">{{e.ReceiverName}} {{e.ReceiverPhone}}</td>
+                <td data-label="{{ t("odColAddress", "收货地址") }}">{{e.ReceiverAddress}}</td>
+                <td data-label="{{ t("odColStatus", "状态") }}">
+                    {{if e.Status == "shipped"}}{{badge("success", t("odStatusShipped", "已发包"))}}{{else}}{{badge("warning", t("odStatusPending", "待处理"))}}{{end}}
+                </td>
+                <td class="col-actions">
+                    {{if e.Status == "pending"}}
+                    <button type="button" class="btn btn-sm btn-primary"
+                            data-drawer-open data-drawer-size="wide"
+                            hx-get="/admin/inventory/outbound/ship-form?projectId={{selectedProject}}&amp;id={{e.ID}}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-title="{{ t("odShipTitle", "出库发包") }}">{{ t("odShipTitle", "出库发包") }}</button>
+                    {{else}}
+                    <button type="button" class="btn btn-sm btn-ghost"
+                            data-drawer-open data-drawer-size="wide"
+                            hx-get="/admin/inventory/outbound/detail?projectId={{selectedProject}}&amp;id={{e.ID}}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-title="{{ t("odDetTitle", "出库单详情") }}">{{ t("commonDetail", "详情") }}</button>
+                    {{end}}
+                </td>
+            </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{yield listCardClose()}}
+    {{end}}
+    {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
 </div>
 {{end}}
