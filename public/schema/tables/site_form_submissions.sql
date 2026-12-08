@@ -20,8 +20,11 @@ CREATE TABLE public.site_form_submissions (
     visitor_ip_hash character varying(64) DEFAULT ''::character varying NOT NULL,
     locale character varying(35) NOT NULL,
     create_time timestamp with time zone DEFAULT now() NOT NULL,
+    status character varying(20) DEFAULT 'unread'::character varying NOT NULL,
+    read_at timestamp with time zone,
     CONSTRAINT ck_site_form_submissions_page_path_len CHECK ((char_length(page_path) <= 500 AND form_node_id <> '')),
-    CONSTRAINT ck_site_form_submissions_payload_is_object CHECK ((jsonb_typeof(payload) = 'object'::text))
+    CONSTRAINT ck_site_form_submissions_payload_is_object CHECK ((jsonb_typeof(payload) = 'object'::text)),
+    CONSTRAINT ck_site_form_submissions_status CHECK (((status)::text = ANY (ARRAY['unread'::text, 'read'::text, 'handled'::text])))
 );
 
 ALTER TABLE ONLY public.site_form_submissions FORCE ROW LEVEL SECURITY;
@@ -42,6 +45,8 @@ ALTER TABLE ONLY public.site_form_submissions
 CREATE INDEX idx_site_form_submissions_recent ON public.site_form_submissions USING btree (project_id, create_time DESC);
 
 CREATE INDEX idx_site_form_submissions_page ON public.site_form_submissions USING btree (project_id, source_type, source_id, locale, form_node_id, create_time DESC, id DESC);
+
+CREATE INDEX idx_site_form_submissions_status ON public.site_form_submissions USING btree (project_id, status, create_time DESC, id DESC);
 
 -- @phase comment
 COMMENT ON TABLE public.site_form_submissions IS '站点表单提交（core.form 收件箱）：可视化表单的访客提交统一落这里，后台按工程/页面查看；project_id 受 RLS 隔离';

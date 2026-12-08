@@ -8,19 +8,36 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
+	presentationmodel "go_wp/internal/module/presentation/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/publish"
 )
 
-// FormInbox 通过可见页面的真实工程、语言与激活清单定位表单，不用草稿或浏览器提供的工程查询收件。
+func normalizeFormInboxStatus(raw string, allowEmpty bool) (string, bool) {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	switch s {
+	case "":
+		return "", allowEmpty
+	case "unread", "read", "handled":
+		return s, true
+	default:
+		return "", false
+	}
+}
+
+// FormInbox 通过可见页面或工程作用域读取表单收件，支持状态筛选与整站查看。
 func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormInboxQuery) (*presentationcontract.SiteFormInbox, error) {
 	if req == nil {
 		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
 	}
+	status, ok := normalizeFormInboxStatus(req.Status, true)
+	if !ok {
+		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
 	if strings.TrimSpace(req.PageID) == "" {
-		return s.emptyFormInbox(ctx, req.Locale)
+		return s.projectFormInbox(ctx, req, status)
 	}
 	projectID, err := s.actionPages.ProjectOfPage(ctx, req.PageID)
 	if err != nil {
@@ -53,7 +70,10 @@ func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormIn
 		art.Manifest.CanonicalPath != path || art.Manifest.Lang != locale {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
-	inbox := &presentationcontract.SiteFormInbox{PageID: req.PageID, ProjectID: projectID, ProjectName: project.Name, Path: path, Locale: locale, Instance: req.Instance}
+	inbox := &presentationcontract.SiteFormInbox{
+		PageID: req.PageID, ProjectID: projectID, ProjectName: project.Name,
+		Path: path, Locale: locale, Instance: req.Instance, Status: status,
+	}
 	for _, form := range art.Manifest.Forms {
 		inbox.Forms = append(inbox.Forms, form.Instance)
 	}
@@ -67,38 +87,94 @@ func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormIn
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
 	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
-	rows, pg, err := s.m.ListFormSubmissions(ctx, formSubmissionSource(&art.Manifest), inbox.Instance, page, limit)
+	rows, pg, err := s.m.ListFormSubmissions(ctx, formSubmissionSource(&art.Manifest), inbox.Instance, status, page, limit)
 	if err != nil {
 		return nil, err
 	}
 	inbox.Pagination = pg
-	for _, row := range rows {
-		receipt := presentationcontract.SiteFormReceipt{CreatedAt: row.CreateTime}
-		if err := json.Unmarshal(row.Payload, &receipt.Fields); err != nil {
-			return nil, err
-		}
-		inbox.Rows = append(inbox.Rows, receipt)
+	inbox.Rows, err = decodeSubmissionRows(rows)
+	if err != nil {
+		return nil, err
 	}
 	return inbox, nil
 }
 
-func (s *Service) emptyFormInbox(ctx context.Context, locale string) (*presentationcontract.SiteFormInbox, error) {
+func (s *Service) projectFormInbox(ctx context.Context, req *presentationdto.SiteFormInboxQuery, status string) (*presentationcontract.SiteFormInbox, error) {
 	projects, err := s.project.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	pid := projectcontract.PickSelected("", projects)
+	pid := projectcontract.PickSelected(req.Project, projects)
+	opts := make([]presentationcontract.SiteFormProjectOption, 0, len(projects))
 	pname := ""
 	for _, p := range projects {
+		opts = append(opts, presentationcontract.SiteFormProjectOption{ID: p.ID, Name: p.Name})
 		if p.ID == pid {
 			pname = p.Name
-			break
 		}
 	}
-	if locale == "" && pid != "" {
-		locale, _ = s.project.DefaultLocale(ctx, pid)
+	inbox := &presentationcontract.SiteFormInbox{
+		ProjectID: pid, ProjectName: pname, Path: "—",
+		Locale: strings.TrimSpace(req.Locale), Instance: strings.TrimSpace(req.Instance),
+		Status: status, Projects: opts,
 	}
-	return &presentationcontract.SiteFormInbox{
-		ProjectID: pid, ProjectName: pname, Path: "—", Locale: locale,
-	}, nil
+	if pid == "" {
+		return inbox, nil
+	}
+	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
+	src := presentationmodel.FormSubmissionSource{ProjectID: pid, Locale: inbox.Locale}
+	rows, pg, err := s.m.ListFormSubmissions(ctx, src, inbox.Instance, status, page, limit)
+	if err != nil {
+		return nil, err
+	}
+	inbox.Pagination = pg
+	inbox.Rows, err = decodeSubmissionRows(rows)
+	if err != nil {
+		return nil, err
+	}
+	return inbox, nil
+}
+
+func decodeSubmissionRows(rows []*presentationmodel.FormSubmissionEntity) ([]presentationcontract.SiteFormReceipt, error) {
+	out := make([]presentationcontract.SiteFormReceipt, 0, len(rows))
+	for _, row := range rows {
+		st := strings.TrimSpace(row.Status)
+		if st == "" {
+			st = "unread"
+		}
+		receipt := presentationcontract.SiteFormReceipt{
+			ID:        row.ID,
+			PagePath:  row.PagePath,
+			Instance:  row.FormNodeID,
+			Status:    st,
+			CreatedAt: row.CreateTime,
+		}
+		if err := json.Unmarshal(row.Payload, &receipt.Fields); err != nil {
+			return nil, err
+		}
+		out = append(out, receipt)
+	}
+	return out, nil
+}
+
+// UpdateFormSubmissionStatus 更新站点表单收件的处理状态（unread / read / handled）。
+func (s *Service) UpdateFormSubmissionStatus(ctx context.Context, req *presentationdto.SiteFormInboxStatusFormReq) error {
+	if req == nil || req.ID <= 0 || strings.TrimSpace(req.ProjectID) == "" {
+		return presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	status, ok := normalizeFormInboxStatus(req.Status, false)
+	if !ok {
+		return presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	if _, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: req.ProjectID}); err != nil {
+		return err
+	}
+	updated, err := s.m.UpdateSubmissionStatus(ctx, req.ProjectID, req.ID, status)
+	if err != nil {
+		return err
+	}
+	if !updated {
+		return presentationenums.Err(presentationenums.ErrNotFound)
+	}
+	return nil
 }

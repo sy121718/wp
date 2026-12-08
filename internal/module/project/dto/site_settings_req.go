@@ -11,6 +11,7 @@ type SiteSettingsForm struct {
 
 	SiteName     string `form:"siteName"`
 	SiteDesc     string `form:"siteDesc"`
+	Domain       string `form:"domain"`
 	ContactEmail string `form:"contactEmail"`
 
 	GA4MeasurementID          string `form:"ga4MeasurementId"`

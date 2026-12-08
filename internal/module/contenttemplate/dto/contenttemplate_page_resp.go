@@ -57,6 +57,17 @@ type TemplateListRowResp struct {
 	RefInstanceCount int
 }
 
+// TemplateConditionsDrawerResp 是内容模板分发条件抽屉表单的渲染数据。
+type TemplateConditionsDrawerResp struct {
+	ProjectID      string
+	ID             string
+	Name           string
+	CategoryIDsRaw string
+	BrandIDsRaw    string
+	TagsRaw        string
+	Priority       int
+}
+
 // ContentTemplateFormPageResp 是新建文章详情模板独立页的渲染数据。
 type ContentTemplateFormPageResp struct {
 	SelectedProject string

@@ -13,9 +13,12 @@
 {{canCreatePage := isset(.Buttons["page.create"])}}
 {{canCreateProject := isset(.Buttons["project.create"])}}
 {{canDelete := isset(.Buttons["page.delete"])}}
+{{canPublish := isset(.Buttons["page.publish"])}}
 {{canReadInbox := isset(.Buttons["formInbox"])}}
 {{selectedProject := .["SelectedProject"]}}
 {{selectedLang := ""}}{{if isset(.SelectedLang)}}{{selectedLang = .SelectedLang}}{{end}}
+{{filterKeyword := ""}}{{if isset(.FilterKeyword)}}{{filterKeyword = .FilterKeyword}}{{end}}
+{{filterStatus := ""}}{{if isset(.FilterStatus)}}{{filterStatus = .FilterStatus}}{{end}}
 {{langFilter := isset(.LangOptions) && len(.LangOptions) > 1}}
 {{stale := .["StaleOverview"]}}
 <div class="stack" data-write-host>
@@ -41,7 +44,7 @@
     </p>
     {{end}}{{end}}{{end}}
 
-        {{if len(.Projects) > 1 || langFilter}}
+        {{if len(.Projects) > 0}}
         {{yield listFilterOpen()}}
             <form class="filter-fields" method="get" action="/admin/pages">
                 {{if len(.Projects) > 1}}
@@ -56,6 +59,20 @@
                 {{else}}
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {{end}}
+                <div class="filter-field">
+                    <label for="page-keyword-filter">{{t("pgFilterKwLbl", "路径关键字")}}</label>
+                    <input type="search" class="form-input" id="page-keyword-filter" name="keyword" value="{{filterKeyword}}" placeholder="{{t("pgFilterKwPh", "路径 / 类型")}}">
+                </div>
+                <div class="filter-field">
+                    <label for="page-status-filter">{{t("pgListColStatus", "状态")}}</label>
+                    <select class="form-select" id="page-status-filter" name="status">
+                        <option value="">{{t("pgFilterStAll", "全部状态")}}</option>
+                        <option value="published"{{if filterStatus == "published"}} selected{{end}}>{{t("pgListStatusPub", "已发布")}}</option>
+                        <option value="stale"{{if filterStatus == "stale"}} selected{{end}}>{{t("pgListStale", "有更新未发布")}}</option>
+                        <option value="staged"{{if filterStatus == "staged"}} selected{{end}}>{{t("pgListStaged", "已暂存待发布")}}</option>
+                        <option value="draft"{{if filterStatus == "draft"}} selected{{end}}>{{t("pgListDraft", "草稿")}}</option>
+                    </select>
+                </div>
                 {{if langFilter}}
                 <div class="filter-field">
                     <label for="lang-filter">{{t("pgListFltLang", "语言")}}</label>
@@ -86,7 +103,7 @@
         {{yield listCardOpen(title=t("pgListListHead", "页面列表"))}}
             {{if len(.Projects) > 0}}
             {{if canCreatePage}}
-            <a class="btn btn-sm btn-primary" href="{{ route("admin.page.new", "project", selectedProject) }}">＋ {{t("pgCreateHeading", "新建页面")}}</a>
+            <button type="button" class="btn btn-sm btn-primary" data-drawer-open hx-get="/admin/pages/new-drawer?project={{selectedProject}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("pgCreateHeading", "新建页面")}}">＋ {{t("pgCreateHeading", "新建页面")}}</button>
             {{end}}
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.translationMisses", "project", selectedProject) }}">{{t("pgListTrMisses", "缺译报告")}}</a>
             {{end}}
@@ -95,9 +112,16 @@
         <form data-write method="post" hx-post="/admin/pages/bulk-delete?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <div data-write-result hidden></div>
-            {{if canDelete}}
+            {{if canDelete || canPublish}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+                {{if canPublish}}
+                <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
+                        hx-post="/admin/pages/bulk-publish?project={{selectedProject}}"
+                        hx-confirm="{{t("pgBulkPubAsk", "发布选中的页面到全部启用语言？")}}">{{t("pgBulkPub", "批量发布")}}</button>
+                {{end}}
+                {{if canDelete}}
                 {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("pgBulkDelAsk", "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。"), danger=true)}}
+                {{end}}
             {{yield bulkBarClose()}}
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgListTableAria", "页面列表")}}">
@@ -171,6 +195,9 @@
             </table>
         </div>
         </form>
+        {{if isset(.Pagination)}}
+        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        {{end}}
     {{yield listCardClose()}}
 
     {{range _, p := .Pages}}

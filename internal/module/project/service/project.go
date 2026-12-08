@@ -88,11 +88,27 @@ func (s *Service) Create(ctx context.Context, req *projectdto.CreateReq) (res *p
 	e := &projectmodel.ProjectEntity{
 		ID: uuid.NewString(), Name: name, Settings: settings, CreatedAt: now, UpdatedAt: now,
 	}
-	if err = s.model.Create(ctx, e); err != nil {
+	var initLang string
+	if raw := strings.TrimSpace(req.DefaultLang); raw != "" {
+		if lang, lerr := normalizeLangCode(raw); lerr == nil && lang != "" {
+			initLang = lang
+		}
+	}
+	if err = s.model.Transaction(ctx, func(tx *gorm.DB) error {
+		if cerr := s.model.CreateTx(ctx, tx, e); cerr != nil {
+			return cerr
+		}
+		if initLang != "" {
+			return s.model.ReplaceLocalesTx(ctx, tx, e.ID, []projectmodel.LocaleEntity{{
+				ProjectID: e.ID, Lang: initLang, SortOrder: 0, IsDefault: true, Enabled: true, CreatedAt: now, UpdatedAt: now,
+			}})
+		}
+		return nil
+	}); err != nil {
 		return nil, err
 	}
 
-	if _, terr := s.ensureDefaultTheme(ctx, e.ID); terr != nil {
+	if _, terr := s.ensureDefaultThemeNamed(ctx, e.ID, req.ThemeName); terr != nil {
 		logger.Scene("project").With("project", e.ID).Error(terr, "创建默认主题失败")
 	}
 	return toResp(e), nil

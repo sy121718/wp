@@ -52,9 +52,12 @@ type (
 	SEOUncheckedRouteResp = pagedto.SEOUncheckedRouteResp
 
 	RedirectListReq           = pagedto.RedirectListReq
+	RedirectFormQueryReq      = pagedto.RedirectFormQueryReq
 	RedirectListResp          = pagedto.RedirectListResp
 	RedirectItemResp          = pagedto.RedirectItemResp
 	RedirectCreateReq         = pagedto.RedirectCreateReq
+	RedirectUpdateReq         = pagedto.RedirectUpdateReq
+	RedirectToggleReq         = pagedto.RedirectToggleReq
 	RedirectDeleteReq         = pagedto.RedirectDeleteReq
 	RedirectMergeReq          = pagedto.RedirectMergeReq
 	RedirectProjectOptionResp = pagedto.RedirectProjectOptionResp
@@ -229,6 +232,10 @@ type PageService interface {
 	ListRedirects(ctx context.Context, req *pagedto.RedirectListReq) (res *pagedto.RedirectListResp, err error)
 
 	CreateRedirect(ctx context.Context, req *pagedto.RedirectCreateReq) (res *pagedto.RedirectItemResp, err error)
+
+	UpdateRedirect(ctx context.Context, req *pagedto.RedirectUpdateReq) (res *pagedto.RedirectItemResp, err error)
+
+	ToggleRedirect(ctx context.Context, req *pagedto.RedirectToggleReq) (res *pagedto.RedirectItemResp, err error)
 
 	DeleteRedirect(ctx context.Context, req *pagedto.RedirectDeleteReq) (err error)
 

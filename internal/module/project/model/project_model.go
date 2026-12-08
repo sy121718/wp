@@ -47,6 +47,11 @@ func (m *Model) Create(ctx context.Context, e *ProjectEntity) (err error) {
 	return m.DB(ctx).Create(e).Error
 }
 
+// CreateTx 在调用方事务内创建站点工程记录。
+func (m *Model) CreateTx(ctx context.Context, tx *gorm.DB, e *ProjectEntity) error {
+	return tx.WithContext(ctx).Create(e).Error
+}
+
 func (m *Model) ListAll(ctx context.Context) (list []ProjectEntity, err error) {
 	err = m.DB(ctx).Order("create_time ASC").Find(&list).Error
 	return list, err

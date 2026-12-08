@@ -8,9 +8,9 @@ import (
 func TestRedirectCreateEntryPointsToPage(t *testing.T) {
 	out := renderAdminEmptyProbe(t, "admin/page/page_redirects", redirectProbeData(nil))
 	for _, want := range []string{
-		`href="/admin/page-redirects/new?project=pr1"`,
-		`action="/admin/page-redirects/bulk-delete?project=pr1"`,
-		`data-confirm-danger`,
+		`hx-get="/admin/page-redirects/form?project=pr1"`,
+		`hx-post="/admin/page-redirects/bulk-delete?project=pr1"`,
+		`hx-confirm=`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("重定向页缺少 %q", want)

@@ -8,7 +8,10 @@ type PageLangFormReq struct {
 }
 
 type ProjectCreateFormReq struct {
-	Name string `form:"name"`
+	Name        string `form:"name"`
+	Domain      string `form:"domain"`
+	DefaultLang string `form:"defaultLang"`
+	ThemeName   string `form:"themeName"`
 }
 
 type PageCreateFormReq struct {

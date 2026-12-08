@@ -475,6 +475,94 @@
       "remark": "新建工程后进入第一页表单"
     },
     {
+      "key": "formColAct",
+      "value": "操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formInboxSt",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formMarkDone",
+      "value": "已处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formMarkNew",
+      "value": "重标未读",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formMarkRead",
+      "value": "标为已读",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formSourceCol",
+      "value": "来源页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formStAll",
+      "value": "全部状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formStHandled",
+      "value": "已处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formStRead",
+      "value": "已读",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formStUnread",
+      "value": "未读",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formStUpdated",
+      "value": "收件状态已更新",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "site_form_handle.go"
+    },
+    {
       "key": "pTransInvalid",
       "value": "提交数据不完整，请刷新页面后重试",
       "scope": "enum",
@@ -545,6 +633,46 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/module/page/inbound/http/page_err.go"
+    },
+    {
+      "key": "pgBulkPub",
+      "value": "批量发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html"
+    },
+    {
+      "key": "pgBulkPubAsk",
+      "value": "发布选中的页面到全部启用语言？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html"
+    },
+    {
+      "key": "pgBulkPubDone",
+      "value": "已发布 {0} 个页面",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "pages_handle.go"
+    },
+    {
+      "key": "pgBulkPubFail",
+      "value": "部分或全部页面发布失败，请检查页面草稿后重试",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "pages_handle.go"
+    },
+    {
+      "key": "pgBulkPubNone",
+      "value": "请先勾选需要发布的页面",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "pages_handle.go"
     },
     {
       "key": "pgBulkRedirPart",
@@ -625,6 +753,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.page.detail.documentEmpty"
+    },
+    {
+      "key": "pgFilterKwLbl",
+      "value": "路径关键字",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html"
+    },
+    {
+      "key": "pgFilterKwPh",
+      "value": "路径 / 类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html"
+    },
+    {
+      "key": "pgFilterStAll",
+      "value": "全部状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html"
     },
     {
       "key": "pgFormPathNeed",
@@ -1227,6 +1379,30 @@
       "remark": "批2 页面列表：按语言筛空的标题"
     },
     {
+      "key": "pgProjDomain",
+      "value": "站点域名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/project_new.html"
+    },
+    {
+      "key": "pgProjDomainPh",
+      "value": "https://example.com（可选）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/project_new.html"
+    },
+    {
+      "key": "pgProjLang",
+      "value": "默认语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/project_new.html"
+    },
+    {
       "key": "pgProjNameReq",
       "value": "站点工程名称不能为空，未创建。",
       "scope": "admin_ui",
@@ -1249,6 +1425,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgProjTheme",
+      "value": "初始主题名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/project_new.html"
+    },
+    {
+      "key": "pgProjThemePh",
+      "value": "默认主题（可留空）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/project_new.html"
     },
     {
       "key": "pgRcptAction",
@@ -1345,6 +1537,78 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgStaleAllAsk",
+      "value": "立即重建当前筛选范围内全部待重建页面？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleAllBtn",
+      "value": "全部重建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleAllPrj",
+      "value": "全部工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleBulkAsk",
+      "value": "重建选中的待重建页面？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleBulkBtn",
+      "value": "重建选中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleKwPh",
+      "value": "路径 / 工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleNoneSel",
+      "value": "没有需要重建的页面",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "pages_handle.go"
+    },
+    {
+      "key": "pgStaleRebuilt",
+      "value": "已重建 {0} 个页面",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "pages_handle.go"
+    },
+    {
+      "key": "pgStaleRowBtn",
+      "value": "重新构建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
     },
     {
       "key": "pgStructInvalid",
@@ -1667,6 +1931,30 @@
       "remark": "admin/page_redirects.html"
     },
     {
+      "key": "redirActDisable",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirActEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirActEnable",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
       "key": "redirActMerge",
       "value": "合并",
       "scope": "admin_ui",
@@ -1713,6 +2001,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirCodeLbl",
+      "value": "状态码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirCodePerm",
+      "value": "永久重定向",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/drawers/page_redirect_form.html"
+    },
+    {
+      "key": "redirCodeTemp",
+      "value": "临时重定向",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/drawers/page_redirect_form.html"
     },
     {
       "key": "redirColActions",
@@ -1793,6 +2105,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirEnabledLbl",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirFltAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirFltKw",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirFltKwPh",
+      "value": "源路径 / 目标路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
     },
     {
       "key": "redirInactive",
@@ -1971,12 +2315,36 @@
       "remark": "admin/page_redirects.html"
     },
     {
+      "key": "redirStateOff",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirStateOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
       "key": "redirTargetNone",
       "value": "访问面上没有重定向产物",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirTargetPh",
+      "value": "目标路径或外链（如 /new-path、/ 或 https://...）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/drawers/page_redirect_form.html"
     },
     {
       "key": "redirTitle",

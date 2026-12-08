@@ -187,6 +187,22 @@
       "remark": "internal/module/block/enums/block_enums.go"
     },
     {
+      "key": "blkActMeta",
+      "value": "属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/block/components/block_row.html"
+    },
+    {
+      "key": "blkActVisual",
+      "value": "可视化编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/block/components/block_row.html"
+    },
+    {
       "key": "blkActionDelete",
       "value": "删除",
       "scope": "admin_ui",

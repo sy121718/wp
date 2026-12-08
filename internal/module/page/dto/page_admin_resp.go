@@ -3,6 +3,7 @@ package pagedto
 import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -45,6 +46,10 @@ type PagesPageResp struct {
 	SelectedLang string
 
 	FilteredLang bool
+
+	FilterKeyword string
+	FilterStatus  string
+	Pagination    pagination.Page
 
 	StaleOverview *StaleOverviewResp
 }
@@ -98,16 +103,21 @@ type PageDetailPageResp struct {
 type PagesStalePageResp struct {
 	Title string `view:"title"`
 
-	Available bool
-	Rows      []StaleItemResp
-	Total     int
-	Limit     int
-	Truncated bool
+	Available       bool
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+	FilterKeyword   string
+	Rows            []StaleItemResp
+	Total           int
+	Limit           int
+	Truncated       bool
+	Pagination      pagination.Page
 }
 
 // StaleItemResp 是全站待重建清单的一行事实；文案由模板取词。
 type StaleItemResp struct {
 	ID          string
+	ProjectID   string
 	Path        string
 	ProjectName string
 
@@ -206,12 +216,26 @@ type RedirectPageResp struct {
 
 	Projects        []RedirectProjectOptionResp
 	SelectedProject string
+	FilterKeyword   string
+	FilterStatus    string
+	FilterEnabled   string
 	Items           []RedirectItemResp
 	Total           int
 	EffectiveCount  int
 
 	MultiHopCount int
 	LoopCount     int
+}
+
+// RedirectFormDrawerResp 是重定向新建/编辑抽屉的渲染数据。
+type RedirectFormDrawerResp struct {
+	Projects        []RedirectProjectOptionResp
+	SelectedProject string
+	IsNew           bool
+	SourcePath      string
+	TargetPath      string
+	StatusCode      int
+	Enabled         bool
 }
 
 // RedirectNewPageResp 是重定向新建页的渲染数据。

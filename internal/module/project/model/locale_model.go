@@ -42,12 +42,20 @@ func (m *Model) ListLocales(ctx context.Context, projectID string) (list []Local
 
 func (m *Model) ReplaceLocales(ctx context.Context, projectID string, rows []LocaleEntity) (err error) {
 	return m.withProjectScope(ctx, projectID, func(tx *gorm.DB) error {
-		if derr := tx.Where("project_id = ?", projectID).Delete(&LocaleEntity{}).Error; derr != nil {
-			return derr
-		}
-		if len(rows) == 0 {
-			return nil
-		}
-		return tx.Create(&rows).Error
+		return m.ReplaceLocalesTx(ctx, tx, projectID, rows)
 	})
+}
+
+// ReplaceLocalesTx 在调用方事务内覆盖写入站点语言配置（受工程 RLS 作用域约束）。
+func (m *Model) ReplaceLocalesTx(ctx context.Context, tx *gorm.DB, projectID string, rows []LocaleEntity) error {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return err
+	}
+	if derr := tx.WithContext(ctx).Where("project_id = ?", projectID).Delete(&LocaleEntity{}).Error; derr != nil {
+		return derr
+	}
+	if len(rows) == 0 {
+		return nil
+	}
+	return tx.WithContext(ctx).Create(&rows).Error
 }

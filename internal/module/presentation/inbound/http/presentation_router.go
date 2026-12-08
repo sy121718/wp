@@ -1,6 +1,8 @@
 package presentationhttp
 
 import (
+	"net/http"
+
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -122,7 +124,9 @@ func (m *PresentationModule) Setup() {
 		g.POST("/update-url", handle.UpdateURL)
 	}
 	if p.AdminPages != nil {
-		p.AdminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), NewHandle(m.Service).FormInbox)
+		formHandle := NewHandle(m.Service)
+		p.AdminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInbox)
+		p.AdminPages.Fragment().POST("/pages/form-inbox/status", mw.CasbinMiddlewareForPathAs("/admin/pages/form-inbox", http.MethodGet), builtin.DataRuleContextMiddleware(), formHandle.FormInboxUpdateStatus)
 	}
 	// 站点表单提交（core.form 收件）：访客面，独立于后台 /api/presentation 组。
 	// 模板里的提交地址是常量 /api/site/form/submit（components/form 的 SubmitPath）。

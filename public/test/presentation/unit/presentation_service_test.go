@@ -123,7 +123,7 @@ func (f *presFixture) createTemplate(t *testing.T) {
 	t.Helper()
 	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h1","type":"core.heading","props":{"binding":{"field":"article.title"},"tag":"h2"}}]}`
 	if _, err := f.templates.Create(context.Background(), &contenttemplatedto.CreateReq{
-		EntityType: "article", Name: "文章模板", DraftDocument: []byte(doc),
+		ProjectID: f.projectID, EntityType: "article", Name: "文章模板", DraftDocument: []byte(doc),
 	}); err != nil {
 		t.Fatalf("创建模板失败: %v", err)
 	}
@@ -189,7 +189,7 @@ func TestCreateInstanceIdempotent(t *testing.T) {
 	ctx := context.Background()
 	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h1","type":"core.heading","props":{"binding":{"field":"article.title"},"tag":"h2"}}]}`
 	if _, err := f.templates.Create(ctx, &contenttemplatedto.CreateReq{
-		EntityType: "article", Name: "文章模板", DraftDocument: []byte(doc),
+		ProjectID: f.projectID, EntityType: "article", Name: "文章模板", DraftDocument: []byte(doc),
 	}); err != nil {
 		t.Fatalf("创建模板失败: %v", err)
 	}
@@ -225,7 +225,7 @@ func TestPresentationPreviewAndPublishedAssets(t *testing.T) {
 	ctx := context.Background()
 	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"heading","type":"core.heading","props":{"binding":{"field":"article.title"},"tag":"h2"}},{"id":"form","type":"core.form","props":{"fields":[{"type":"select","name":"city","label":"城市","options":["北京","上海"]}]}},{"id":"counter","type":"core.counter","props":{"end":12.5,"decimals":1}}]}`
 	if _, err := f.templates.Create(ctx, &contenttemplatedto.CreateReq{
-		EntityType: "article", Name: "交互资源模板", DraftDocument: []byte(doc),
+		ProjectID: f.projectID, EntityType: "article", Name: "交互资源模板", DraftDocument: []byte(doc),
 	}); err != nil {
 		t.Fatal(err)
 	}

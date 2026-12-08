@@ -59,9 +59,13 @@ func setupContentTemplatePages(adminPages *web.Router,
 		mw.PageAuthzAs("/api/contenttemplate/create", http.MethodPost),
 		pageHandle.ContentTemplateNewPage).Name("admin.contenttemplate.contentTemplatesNew")
 
-	adminPages.GET("/content-templates/assign-form",
+	adminPages.Fragment().GET("/content-templates/assign-form",
 		mw.CasbinMiddlewareForPathAs("/admin/content-templates/assign", http.MethodPost),
 		pageHandle.ContentTemplateAssignForm).Name("admin.contenttemplate.contentTemplatesAssignForm")
+
+	adminPages.Fragment().GET("/content-templates/conditions-form",
+		mw.CasbinMiddlewareForPathAs("/api/contenttemplate/update", http.MethodPost),
+		pageHandle.ContentTemplateConditionsForm).Name("admin.contenttemplate.contentTemplatesConditionsForm")
 
 	adminPages.Fragment().POST("/content-templates/assign",
 		mw.CasbinMiddlewareForPath("/admin/content-templates/assign"),
@@ -74,10 +78,10 @@ func setupContentTemplatePages(adminPages *web.Router,
 	adminPages.GET("/content-templates/edit", mw.PageAuthz("/api/contenttemplate/list"), pageHandle.ContentTemplateEditPage).Name("admin.contenttemplate.contentTemplatesEdit")
 
 	// 统一模板中心的后台创建入口与既有文章详情模板创建入口，均复用 API 创建权限点。
-	adminPages.POST("/content-templates/create",
+	adminPages.Fragment().POST("/content-templates/create",
 		mw.CasbinMiddlewareForPath("/api/contenttemplate/create"),
 		writeHandle.CreateTemplate).Name("admin.contenttemplate.contentTemplatesCreate")
-	adminPages.POST("/content-templates/create-article",
+	adminPages.Fragment().POST("/content-templates/create-article",
 		mw.CasbinMiddlewareForPath("/api/contenttemplate/create"),
 		writeHandle.CreateArticleTemplate).Name("admin.contenttemplate.contentTemplatesCreateArticle")
 }

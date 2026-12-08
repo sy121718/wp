@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"reflect"
 	"sync"
 
 	"go_wp/pkg/logger"
@@ -120,6 +121,7 @@ func (i *jetInstance) Render(w http.ResponseWriter) (err error) {
 	if scope, ok := renderScopeOf(w); ok {
 		vars = scope.VarMap()
 	}
+	vars = attachCSRFVar(vars, i.data)
 
 	buf := renderBufferPool.Get().(*bytes.Buffer)
 	buf.Reset()
@@ -202,6 +204,33 @@ func InjectGlobalsForTest(set *jet.Set) {
 		return
 	}
 	injectGlobals(set)
+}
+
+func attachCSRFVar(vars jet.VarMap, data any) jet.VarMap {
+	if vars != nil {
+		if _, ok := vars["csrf_token"]; ok {
+			return vars
+		}
+	}
+	rv := reflect.ValueOf(data)
+	for rv.IsValid() && (rv.Kind() == reflect.Interface || rv.Kind() == reflect.Pointer) {
+		if rv.IsNil() {
+			return vars
+		}
+		rv = rv.Elem()
+	}
+	if !rv.IsValid() || rv.Kind() != reflect.Map || rv.Type().Key().Kind() != reflect.String {
+		return vars
+	}
+	tok := rv.MapIndex(reflect.ValueOf("csrf_token"))
+	if !tok.IsValid() || !tok.CanInterface() {
+		return vars
+	}
+	if vars == nil {
+		vars = make(jet.VarMap)
+	}
+	vars.Set("csrf_token", tok.Interface())
+	return vars
 }
 
 // unwrapCarrier 沿 ResponseWriter 包装链查找实现了 T 的那一层。

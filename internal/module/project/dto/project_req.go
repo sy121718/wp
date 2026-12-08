@@ -3,8 +3,10 @@ package projectdto
 import json "go_wp/pkg/jsonx"
 
 type CreateReq struct {
-	Name     string          `json:"name" form:"name" binding:"required,max=200"`
-	Settings json.RawMessage `json:"settings" form:"settings"`
+	Name        string          `json:"name" form:"name" binding:"required,max=200"`
+	Settings    json.RawMessage `json:"settings" form:"settings"`
+	DefaultLang string          `json:"defaultLang,omitempty" form:"defaultLang"`
+	ThemeName   string          `json:"themeName,omitempty" form:"themeName"`
 }
 
 type UpdateReq struct {

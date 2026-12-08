@@ -30,6 +30,8 @@ const (
 	pendingReceiptConvergeTimeout = 2 * time.Minute
 
 	pendingReceiptStartupTimeout = 5 * time.Minute
+
+	convergeRequeueCooldown = 5 * time.Minute
 )
 
 var presentationReceiptActions = []string{
@@ -315,12 +317,32 @@ func (s *Service) abortPublishReceipt(ctx context.Context, receiptID, reason str
 	}
 }
 
+func (s *Service) allowConvergeRequeue(instanceID string, now time.Time) bool {
+	if s == nil || strings.TrimSpace(instanceID) == "" {
+		return false
+	}
+	nowNano := now.UnixNano()
+	if prev, ok := s.convergeRequeueAt.Load(instanceID); ok {
+		if prevNano, isInt := prev.(int64); isInt && nowNano-prevNano < int64(convergeRequeueCooldown) {
+			return false
+		}
+	}
+	s.convergeRequeueAt.Store(instanceID, nowNano)
+	return true
+}
+
 func (s *Service) convergeInstanceBatch(ctx context.Context, projectID, instanceID string) {
 	inst, ierr := s.locateInstanceForReceipt(ctx, projectID, instanceID)
 	if ierr != nil {
 		return
 	}
 	if s.batchConverged(ctx, inst) {
+		s.convergeRequeueAt.Delete(instanceID)
+		return
+	}
+	if s.buildQueue != nil && !s.allowConvergeRequeue(instanceID, time.Now()) {
+		logger.Scene("publication").With("instanceId", instanceID).
+			Warn("实例近期已触发过批次收敛重建，跳过高频重复入队（保持 stale 等待冲突解决或冷却后重试）")
 		return
 	}
 	s.markBatchUnconverged(ctx, inst, errors.New("多语言发布批次未收敛（启动恢复重跑一次）"))

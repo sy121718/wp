@@ -858,6 +858,7 @@ body.drawer-open { overflow: hidden; }
 }
 .btn-sm { padding: var(--ui-sp-xs) var(--ui-sp-md); font-size: 13px; line-height: 18px; }
 .btn-icon { padding: var(--ui-sp-sm); width: 36px; height: 36px; }
+.btn-sm.btn-icon { padding: 0; width: 28px; height: 28px; }
 /* 工作台紧凑规格：共用控件实现，只声明密度。 */
 .wb-btn { min-height: 32px; padding: 4px 12px; border-radius: var(--ui-r-sm); font-size: 13px; }
 .wb-btn-sm { min-height: 28px; padding: 4px 8px; font-size: 12px; }

@@ -82,7 +82,7 @@ func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 		t.Fatalf("创建导航项失败: %v", err)
 	}
 	if _, err := tplSvc.Create(ctx, &contenttemplatedto.CreateReq{
-		EntityType: "article", Name: "栅栏模板", DraftDocument: []byte(menuFenceDoc),
+		ProjectID: project.ID, EntityType: "article", Name: "栅栏模板", DraftDocument: []byte(menuFenceDoc),
 	}); err != nil {
 		t.Fatalf("创建模板失败: %v", err)
 	}

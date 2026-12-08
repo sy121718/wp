@@ -54,7 +54,7 @@ func TestRedirectAdminPageRenders(t *testing.T) {
 	for _, want := range []string{
 		"重定向管理", "当前重定向", "新增重定向",
 		"/docs", "/handbook",
-		`href="/admin/page-redirects/new?project=` + projectID + `"`, "api/page/redirect/delete",
+		`hx-get="/admin/page-redirects/form?project=` + projectID + `"`, "api/page/redirect/delete",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("渲染结果缺少 %q", want)

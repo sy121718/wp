@@ -23,6 +23,7 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -458,7 +459,11 @@ func (s *Service) ListStalePages(ctx context.Context, req *pagedto.StalePageList
 	if oerr != nil {
 		return nil, ErrInvalidParam
 	}
-	limit := pagemodel.NormalizeStaleListLimit(req.Limit)
+	pagedMode := req.Page > 0 || strings.TrimSpace(req.Keyword) != ""
+	fetchLimit := pagemodel.NormalizeStaleListLimit(req.Limit)
+	if pagedMode {
+		fetchLimit = pagemodel.MaxStaleListLimit
+	}
 
 	projectIDs, names, err := s.staleProjectScope(ctx, req.ProjectID)
 	if err != nil {
@@ -472,7 +477,7 @@ func (s *Service) ListStalePages(ctx context.Context, req *pagedto.StalePageList
 			return nil, ctx.Err()
 		}
 
-		rows, lerr := s.model.ListStale(ctx, projectID, limit, orderBy, req.Descending)
+		rows, lerr := s.model.ListStale(ctx, projectID, fetchLimit, orderBy, req.Descending)
 		if lerr != nil {
 			return nil, lerr
 		}
@@ -484,17 +489,46 @@ func (s *Service) ListStalePages(ctx context.Context, req *pagedto.StalePageList
 		parts = append(parts, rows)
 	}
 
-	merged := mergeStaleRows(parts, limit, orderBy, req.Descending)
+	merged := mergeStaleRows(parts, fetchLimit, orderBy, req.Descending)
 	pages := make([]pagedto.StalePageResp, 0, len(merged))
 	for i := range merged {
 		pages = append(pages, staleRowToDTO(merged[i], names))
 	}
+	if !pagedMode {
+		return &pagedto.StalePageListResp{
+			Pages:      pages,
+			Total:      total,
+			Limit:      fetchLimit,
+			Truncated:  total > len(pages),
+			Pagination: pagination.Page{Total: int64(total), Page: 1, Limit: fetchLimit},
+		}, nil
+	}
+	filtered := filterStalePageDTOs(pages, req.Keyword)
+	pg, pageSize := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
+	sliced, clamped := pagination.Slice(filtered, pg, pageSize)
+	truncated := total > fetchLimit
 	return &pagedto.StalePageListResp{
-		Pages:     pages,
-		Total:     total,
-		Limit:     limit,
-		Truncated: total > len(pages),
+		Pages:      sliced,
+		Total:      len(filtered),
+		Limit:      fetchLimit,
+		Truncated:  truncated,
+		Pagination: pagination.Page{Total: int64(len(filtered)), Page: clamped, Limit: pageSize},
 	}, nil
+}
+
+func filterStalePageDTOs(rows []pagedto.StalePageResp, keyword string) []pagedto.StalePageResp {
+	kw := strings.ToLower(strings.TrimSpace(keyword))
+	if kw == "" {
+		return rows
+	}
+	out := make([]pagedto.StalePageResp, 0, len(rows))
+	for i := range rows {
+		if strings.Contains(strings.ToLower(rows[i].Path), kw) ||
+			strings.Contains(strings.ToLower(rows[i].ProjectName), kw) {
+			out = append(out, rows[i])
+		}
+	}
+	return out
 }
 
 func (s *Service) StaleImpactOfIDs(ctx context.Context, ids []string) *pagedto.StaleImpactSummaryResp {

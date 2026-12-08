@@ -54,18 +54,31 @@ type PresentationService interface {
 	SubmitSiteForm(ctx context.Context, req *presentationdto.SiteFormSubmitReq, allows func(*publish.GuardMeta, string) bool) error
 
 	FormInbox(ctx context.Context, req *presentationdto.SiteFormInboxQuery) (*SiteFormInbox, error)
+
+	UpdateFormSubmissionStatus(ctx context.Context, req *presentationdto.SiteFormInboxStatusFormReq) error
 }
 
-// SiteFormInbox 是已核对来源的表单清单及所选表单的收件，不含访客 IP 哈希。
+// SiteFormProjectOption 是表单收件箱工程筛选可选项。
+type SiteFormProjectOption struct {
+	ID   string
+	Name string
+}
+
+// SiteFormInbox 是已核对来源的表单清单及收件列表，不含访客 IP 哈希。
 type SiteFormInbox struct {
-	PageID, ProjectID, ProjectName, Path, Locale, Instance string
-	Forms                                                  []string
-	Rows                                                   []SiteFormReceipt
-	Pagination                                             pagination.Page
+	PageID, ProjectID, ProjectName, Path, Locale, Instance, Status string
+	Projects                                                       []SiteFormProjectOption
+	Forms                                                          []string
+	Rows                                                           []SiteFormReceipt
+	Pagination                                                     pagination.Page
 }
 
-// SiteFormReceipt 保存一次提交时的真实字段和值，不用当前草稿重新解释旧数据。
+// SiteFormReceipt 保存一次提交时的真实字段、值与处理状态。
 type SiteFormReceipt struct {
+	ID        int64
+	PagePath  string
+	Instance  string
+	Status    string
 	CreatedAt time.Time
 	Fields    map[string]string
 }

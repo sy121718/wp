@@ -1,6 +1,9 @@
 package pagedto
 
-import "go_wp/pkg/utils"
+import (
+	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
+)
 
 type StalePageResp struct {
 	ID          string `json:"id"`
@@ -21,10 +24,11 @@ type StalePageResp struct {
 }
 
 type StalePageListResp struct {
-	Pages     []StalePageResp `json:"pages"`
-	Total     int             `json:"total"`
-	Limit     int             `json:"limit"`
-	Truncated bool            `json:"truncated"`
+	Pages      []StalePageResp `json:"pages"`
+	Total      int             `json:"total"`
+	Limit      int             `json:"limit"`
+	Truncated  bool            `json:"truncated"`
+	Pagination pagination.Page `json:"pagination,omitempty"`
 }
 
 type StaleImpactSummaryResp struct {

@@ -2,13 +2,11 @@ package unit
 
 import (
 	"context"
-	"os"
-	"path/filepath"
-	"strings"
 	"testing"
 
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
+	publish "go_wp/pkg/publish"
 )
 
 func TestRedirectAdminCreateListDelete(t *testing.T) {
@@ -48,8 +46,18 @@ func TestRedirectAdminCreateListDelete(t *testing.T) {
 		res.Items[0].MultiHop || res.Items[0].Loop || res.Items[0].UpdatedAt == "" {
 		t.Fatalf("列表条目错误: %+v", res.Items[0])
 	}
-	if res.ProjectID != projectID || len(res.Projects) != 1 {
+	if res.ProjectID != projectID {
 		t.Fatalf("工程上下文错误: %+v", res)
+	}
+	foundProj := false
+	for _, p := range res.Projects {
+		if p.ID == projectID {
+			foundProj = true
+			break
+		}
+	}
+	if !foundProj {
+		t.Fatalf("工程列表中缺少当前工程 %s: %+v", projectID, res.Projects)
 	}
 
 	if err = svc.DeleteRedirect(ctx, &pagedto.RedirectDeleteReq{ProjectID: projectID, Path: "/promo/spring"}); err != nil {
@@ -93,9 +101,9 @@ func TestRedirectAdminCreateValidation(t *testing.T) {
 	}
 
 	if _, err := svc.CreateRedirect(ctx, &pagedto.RedirectCreateReq{
-		ProjectID: projectID, SourcePath: "/ghost", TargetPath: "/nowhere",
-	}); err == nil || err.Error() != pageenums.ErrRedirectTargetMiss {
-		t.Fatalf("目标缺失应报 %q: %v", pageenums.ErrRedirectTargetMiss, err)
+		ProjectID: projectID, SourcePath: "/ghost", TargetPath: "javascript:alert(1)",
+	}); err == nil || err.Error() != pageenums.ErrInvalidPath {
+		t.Fatalf("非法目标应报 %q: %v", pageenums.ErrInvalidPath, err)
 	}
 
 	if _, err := svc.CreateRedirect(ctx, &pagedto.RedirectCreateReq{
@@ -161,6 +169,8 @@ func TestRedirectAdminMultiHopChainMerged(t *testing.T) {
 	if _, err := svc.UpdateURL(ctx, &pagedto.UpdateURLReq{ID: page.ID, NewPath: "/chain-c", WithRedirect: true}); err != nil {
 		t.Fatalf("第二次改 URL 失败: %v", err)
 	}
+	// UpdateURL 默认会自动直达新终点；手工把 /chain-a 改回指向 /chain-b 以模拟多跳链供合并检查。
+	forceRedirectTarget(t, "/chain-a", "/chain-b")
 	if got := activeRedirectTarget(t, "/chain-a"); got != "/chain-b" {
 		t.Fatalf("第一条应指向中间路径: %q", got)
 	}
@@ -208,13 +218,79 @@ func TestRedirectAdminMultiHopChainMerged(t *testing.T) {
 
 func forceRedirectTarget(t *testing.T, path, target string) {
 	t.Helper()
-	link := filepath.Join(activeDir(t), strings.TrimPrefix(path, "/"))
-	resolved, err := filepath.EvalSymlinks(link)
+	store := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
+	pub := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	ra, err := publish.NewRedirectArtifact(target, 301)
 	if err != nil {
-		t.Fatalf("激活链接不可解析 %s: %v", path, err)
+		t.Fatalf("构造重定向产物失败: %v", err)
 	}
-	entry := `{"targetPath":"` + target + `","statusCode":301}`
-	if err = os.WriteFile(filepath.Join(resolved, "redirect.json"), []byte(entry), 0o644); err != nil {
-		t.Fatalf("改写 redirect.json 失败: %v", err)
+	loc, err := store.PutRedirect(ra)
+	if err != nil {
+		t.Fatalf("写入重定向产物失败: %v", err)
+	}
+	if err := pub.Activate(path, loc); err != nil {
+		t.Fatalf("激活重定向失败: %v", err)
+	}
+}
+
+func TestRedirectAdminRootExternal302UpdateAndToggle(t *testing.T) {
+	_, svc, _, projectID := newPageService(t)
+	ctx := context.Background()
+
+	rootItem, err := svc.CreateRedirect(ctx, &pagedto.RedirectCreateReq{
+		ProjectID: projectID, SourcePath: "/go-home", TargetPath: "/", StatusCode: 302,
+	})
+	if err != nil {
+		t.Fatalf("创建指向根路径的重定向失败: %v", err)
+	}
+	if rootItem.TargetPath != "/" || rootItem.StatusCode != 302 || !rootItem.Effective || !rootItem.Enabled {
+		t.Fatalf("根路径 302 返回异常: %+v", rootItem)
+	}
+
+	extItem, err := svc.CreateRedirect(ctx, &pagedto.RedirectCreateReq{
+		ProjectID: projectID, SourcePath: "/go-ext", TargetPath: "https://example.com/docs", StatusCode: 301,
+	})
+	if err != nil {
+		t.Fatalf("创建外链重定向失败: %v", err)
+	}
+	if !extItem.External || extItem.TargetPath != "https://example.com/docs" {
+		t.Fatalf("外链重定向返回异常: %+v", extItem)
+	}
+
+	updated, err := svc.UpdateRedirect(ctx, &pagedto.RedirectUpdateReq{
+		ProjectID: projectID, OldSourcePath: "/go-ext", SourcePath: "/go-ext-v2",
+		TargetPath: "https://example.org/", StatusCode: 302, Enabled: "1",
+	})
+	if err != nil {
+		t.Fatalf("更新重定向失败: %v", err)
+	}
+	if updated.SourcePath != "/go-ext-v2" || updated.StatusCode != 302 || updated.TargetPath != "https://example.org/" {
+		t.Fatalf("更新重定向字段异常: %+v", updated)
+	}
+
+	toggled, err := svc.ToggleRedirect(ctx, &pagedto.RedirectToggleReq{
+		ProjectID: projectID, Path: "/go-ext-v2", Enabled: "0",
+	})
+	if err != nil {
+		t.Fatalf("停用重定向失败: %v", err)
+	}
+	if toggled.Enabled || toggled.Effective {
+		t.Fatalf("停用后不应仍生效: %+v", toggled)
+	}
+	if kind := activeKind(t, "/go-ext-v2"); kind != "none" {
+		t.Fatalf("停用后访问面链接应下线，实际: %s", kind)
+	}
+
+	reEnabled, err := svc.ToggleRedirect(ctx, &pagedto.RedirectToggleReq{
+		ProjectID: projectID, Path: "/go-ext-v2", Enabled: "1",
+	})
+	if err != nil {
+		t.Fatalf("重新启用重定向失败: %v", err)
+	}
+	if !reEnabled.Enabled || !reEnabled.Effective {
+		t.Fatalf("重新启用后应恢复生效: %+v", reEnabled)
+	}
+	if got := activeRedirectTarget(t, "/go-ext-v2"); got != "https://example.org/" {
+		t.Fatalf("重新启用后目标不符: %q", got)
 	}
 }

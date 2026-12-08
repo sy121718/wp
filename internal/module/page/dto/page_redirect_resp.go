@@ -10,6 +10,8 @@ type RedirectItemResp struct {
 	TargetPath string
 	StatusCode int
 	Effective  bool
+	Enabled    bool
+	External   bool
 
 	MultiHop bool
 

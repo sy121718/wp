@@ -81,6 +81,10 @@
                 {{yield nativeTextarea(name="siteDesc", id="set-site-desc", value=.SiteDesc, className="form-textarea", rows=2, placeholder=t("cfgPhSiteDesc", "一句话描述站点"))}}
             </div>
             <div class="form-field">
+                <div class="field-label-row"><label for="set-domain">{{ t("cfgDomain", "站点域名") }}</label></div>
+                <input type="text" class="form-input" id="set-domain" name="domain" value="{{if isset(.Domain)}}{{.Domain}}{{end}}" maxlength="200" placeholder="https://example.com">
+            </div>
+            <div class="form-field">
                 <div class="field-label-row"><label for="set-contact-email">{{ t("cfgFieldCtEmail", "联系邮箱") }}</label></div>
                 <input type="email" class="form-input" id="set-contact-email" name="contactEmail" value="{{.ContactEmail}}" maxlength="200" placeholder="business@example.com">
             </div>

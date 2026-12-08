@@ -6,8 +6,10 @@ import (
 	"encoding/hex"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"net/url"
 	"path/filepath"
 	"slices"
+	"strings"
 )
 
 func manifestDir(lang string) string {
@@ -177,8 +179,28 @@ func NewArtifactWithEntries(html []byte, m *Manifest, extra map[string][]byte) (
 	}, nil
 }
 
+// NormalizeRedirectTarget 规范化重定向目标：支持站点根路径 "/"、合法 http/https 外链及站内规范路径。
+func NormalizeRedirectTarget(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", fmt.Errorf("重定向目标不能为空")
+	}
+	if trimmed == "/" {
+		return "/", nil
+	}
+	lower := strings.ToLower(trimmed)
+	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
+		u, err := url.ParseRequestURI(trimmed)
+		if err != nil || u == nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return "", fmt.Errorf("非法外部重定向地址 %q", raw)
+		}
+		return u.String(), nil
+	}
+	return NormalizeURL(trimmed)
+}
+
 func NewRedirectArtifact(targetPath string, statusCode int) (*RedirectArtifact, error) {
-	p, err := NormalizeURL(targetPath)
+	p, err := NormalizeRedirectTarget(targetPath)
 	if err != nil {
 		return nil, err
 	}

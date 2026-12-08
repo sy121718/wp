@@ -26,6 +26,12 @@ type UpdateConditionsReq struct {
 	Priority    int    `json:"priority" form:"priority"`
 }
 
+// ConditionsFormQueryReq 是分发条件抽屉表单的查询参数。
+type ConditionsFormQueryReq struct {
+	ProjectID string `form:"projectId"`
+	ID        string `form:"id" binding:"required"`
+}
+
 type UpdateReq struct {
 	ID            string          `json:"id" form:"id" binding:"required"`
 	DraftDocument json.RawMessage `json:"draftDocument" form:"draftDocument" binding:"required"`

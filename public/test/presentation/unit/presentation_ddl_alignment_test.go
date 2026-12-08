@@ -177,7 +177,7 @@ func TestContentChangeAutoRebuildAndPublish(t *testing.T) {
 		t.Fatalf("受影响集合应只含实例 A(%s)，实际 %v", instA.ID, ids)
 	}
 
-	if _, err = f.pres.Rebuild(ctx, &presentationdto.RebuildReq{EntityID: entityA.ID}); err != nil {
+	if _, err = f.pres.Rebuild(ctx, &presentationdto.RebuildReq{ProjectID: f.projectID, EntityID: entityA.ID}); err != nil {
 		t.Fatalf("复原重建失败: %v", err)
 	}
 
@@ -245,7 +245,7 @@ func TestDeleteInstanceCascadesOnRealDDL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateInstance 失败: %v", err)
 	}
-	if err = f.pres.Delete(ctx, &presentationdto.DeleteReq{ID: inst.ID}); err != nil {
+	if err = f.pres.Delete(ctx, &presentationdto.DeleteReq{ProjectID: f.projectID, ID: inst.ID}); err != nil {
 		t.Fatalf("删除实例失败（真实 DDL 下必须级联清理从属行）: %v", err)
 	}
 	for _, q := range []struct{ table, column string }{

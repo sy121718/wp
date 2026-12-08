@@ -195,6 +195,14 @@
       "remark": "internal/module/project/inbound/http/project_settings_handle.go"
     },
     {
+      "key": "ErrURLPatDup",
+      "value": "URL path patterns for different content types conflict. Please adjust and save again.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project_settings_handle.go"
+    },
+    {
       "key": "ErrURLPatEmpty",
       "value": "Path pattern cannot be empty.",
       "scope": "response",
@@ -313,6 +321,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgDomain",
+      "value": "Site domain",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html"
     },
     {
       "key": "cfgFreeShipHint",

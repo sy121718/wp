@@ -49,6 +49,7 @@ const (
 	ErrURLPatQuery   = "ErrURLPatQuery"
 	ErrURLPatChar    = "ErrURLPatChar"
 	ErrURLPatPlace   = "ErrURLPatPlace"
+	ErrURLPatDup     = "ErrURLPatDup"
 
 	ErrGA4IDInvalid           = "ErrGA4IDInvalid"
 	ErrGSCVerificationInvalid = "ErrGSCVerifyBad"

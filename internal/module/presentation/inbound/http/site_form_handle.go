@@ -51,7 +51,7 @@ type siteFormInboxPageResp struct {
 	Inbox *presentationcontract.SiteFormInbox
 }
 
-// FormInbox 按后台独立读权限展示指定发布表单的收件，不缓存联系人资料。
+// FormInbox 按后台独立读权限展示表单收件，不缓存联系人资料。
 func (h *Handle) FormInbox(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.ParseQuery[presentationdto.SiteFormInboxQuery](c)
@@ -65,6 +65,20 @@ func (h *Handle) FormInbox(c *web.Ctx) {
 		return
 	}
 	pageview.RenderPage(c, "admin/page/form_inbox.html", &siteFormInboxPageResp{Inbox: inbox})
+}
+
+// FormInboxUpdateStatus 更新表单收件处理状态（已读 / 已处理 / 未读）。
+func (h *Handle) FormInboxUpdateStatus(c *web.Ctx) {
+	req, err := binding.ParseForm[presentationdto.SiteFormInboxStatusFormReq](c)
+	if err != nil {
+		pageview.FailParam(c, "presentation")
+		return
+	}
+	if err := h.svc.UpdateFormSubmissionStatus(c.Request().Context(), req); err != nil {
+		pageview.FailScene(c, "presentation", err)
+		return
+	}
+	pageview.SuccessWith(c, pageview.SuccessFact{Key: "formStUpdated", Fallback: "收件状态已更新"})
 }
 
 // parseSubmit 保留表单编码的动态正文，只剥离协议键，不混入查询串。

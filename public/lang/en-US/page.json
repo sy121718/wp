@@ -491,6 +491,94 @@
       "remark": "新建工程后进入第一页表单"
     },
     {
+      "key": "formColAct",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formInboxSt",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formMarkDone",
+      "value": "Handled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formMarkNew",
+      "value": "Mark unread",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formMarkRead",
+      "value": "Mark read",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formSourceCol",
+      "value": "Source page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formStAll",
+      "value": "All statuses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formStHandled",
+      "value": "Handled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formStRead",
+      "value": "Read",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formStUnread",
+      "value": "Unread",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formStUpdated",
+      "value": "Submission status updated",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "site_form_handle.go"
+    },
+    {
       "key": "pTransInvalid",
       "value": "The submitted data is incomplete. Refresh the page and try again.",
       "scope": "enum",
@@ -561,6 +649,46 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/module/page/inbound/http/page_err.go"
+    },
+    {
+      "key": "pgBulkPub",
+      "value": "Bulk publish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html"
+    },
+    {
+      "key": "pgBulkPubAsk",
+      "value": "Publish selected pages to all enabled languages?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html"
+    },
+    {
+      "key": "pgBulkPubDone",
+      "value": "Published {0} pages",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "pages_handle.go"
+    },
+    {
+      "key": "pgBulkPubFail",
+      "value": "One or more pages failed to publish. Check drafts and try again.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "pages_handle.go"
+    },
+    {
+      "key": "pgBulkPubNone",
+      "value": "Select at least one page to publish",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "pages_handle.go"
     },
     {
       "key": "pgBulkRedirPart",
@@ -641,6 +769,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.page.detail.documentEmpty"
+    },
+    {
+      "key": "pgFilterKwLbl",
+      "value": "Path keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html"
+    },
+    {
+      "key": "pgFilterKwPh",
+      "value": "Path / kind",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html"
+    },
+    {
+      "key": "pgFilterStAll",
+      "value": "All statuses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html"
     },
     {
       "key": "pgFormPathNeed",
@@ -1243,6 +1395,30 @@
       "remark": "Batch 2 page list: empty state title for language filter"
     },
     {
+      "key": "pgProjDomain",
+      "value": "Site domain",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/project_new.html"
+    },
+    {
+      "key": "pgProjDomainPh",
+      "value": "https://example.com (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/project_new.html"
+    },
+    {
+      "key": "pgProjLang",
+      "value": "Default language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/project_new.html"
+    },
+    {
       "key": "pgProjNameReq",
       "value": "Project name is required; nothing was created.",
       "scope": "admin_ui",
@@ -1265,6 +1441,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/pages.html"
+    },
+    {
+      "key": "pgProjTheme",
+      "value": "Initial theme name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/project_new.html"
+    },
+    {
+      "key": "pgProjThemePh",
+      "value": "Default theme (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/project_new.html"
     },
     {
       "key": "pgRcptAction",
@@ -1361,6 +1553,78 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page_translations.html"
+    },
+    {
+      "key": "pgStaleAllAsk",
+      "value": "Rebuild all stale pages matching the current filter?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleAllBtn",
+      "value": "Rebuild all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleAllPrj",
+      "value": "All projects",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleBulkAsk",
+      "value": "Rebuild selected stale pages?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleBulkBtn",
+      "value": "Rebuild selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleKwPh",
+      "value": "Path / project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleNoneSel",
+      "value": "No stale pages to rebuild",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": "pages_handle.go"
+    },
+    {
+      "key": "pgStaleRebuilt",
+      "value": "Rebuilt {0} pages",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "page",
+      "remark": "pages_handle.go"
+    },
+    {
+      "key": "pgStaleRowBtn",
+      "value": "Rebuild",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages_stale.html"
     },
     {
       "key": "pgStructInvalid",
@@ -1683,6 +1947,30 @@
       "remark": "admin/page_redirects.html"
     },
     {
+      "key": "redirActDisable",
+      "value": "Disable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirActEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirActEnable",
+      "value": "Enable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
       "key": "redirActMerge",
       "value": "Merge",
       "scope": "admin_ui",
@@ -1729,6 +2017,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirCodeLbl",
+      "value": "Status code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirCodePerm",
+      "value": "Permanent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/drawers/page_redirect_form.html"
+    },
+    {
+      "key": "redirCodeTemp",
+      "value": "Temporary",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/drawers/page_redirect_form.html"
     },
     {
       "key": "redirColActions",
@@ -1809,6 +2121,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirEnabledLbl",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirFltAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirFltKw",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirFltKwPh",
+      "value": "Source / target path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
     },
     {
       "key": "redirInactive",
@@ -1987,12 +2331,36 @@
       "remark": "admin/page_redirects.html"
     },
     {
+      "key": "redirStateOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
+      "key": "redirStateOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/page_redirects.html"
+    },
+    {
       "key": "redirTargetNone",
       "value": "No redirect artifact on the public face",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page_redirects.html"
+    },
+    {
+      "key": "redirTargetPh",
+      "value": "Target path or external URL (e.g. /new-path, /, https://...)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/drawers/page_redirect_form.html"
     },
     {
       "key": "redirTitle",

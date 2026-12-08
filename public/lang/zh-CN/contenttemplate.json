@@ -227,6 +227,30 @@
       "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
     },
     {
+      "key": "tplFilterEmpty",
+      "value": "没有匹配的内容模板。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplFltKw",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplFltKwPh",
+      "value": "模板名称 / 实体类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate/content_templates.html"
+    },
+    {
       "key": "tplFromFields",
       "value": "按实体字段白名单自动生成双栏绑定骨架",
       "scope": "admin_ui",

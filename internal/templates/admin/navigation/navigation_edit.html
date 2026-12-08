@@ -30,8 +30,8 @@
 {{end}}
 
     <section class="card card-body">
-        <h2>{{t("navAddHeading", "添加菜单项")}}</h2>
-        <form id="nav-edit-form"{{if isset(.L10n) && .L10n.Localized}} inert{{end}} data-write hx-post="/admin/navigations/update?project={{f.ProjectID}}&amp;kind={{f.Kind}}&amp;menu={{f.ID}}" class="form-stack"
+        <h2>{{t("navEditHeading", "编辑菜单项")}}</h2>
+        <form id="nav-edit-form"{{if isset(.L10n) && .L10n.Localized}} inert{{end}} data-write data-write-reload hx-post="/admin/navigations/update?project={{f.ProjectID}}&amp;kind={{f.Kind}}&amp;menu={{f.ID}}" class="form-stack"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{f.ProjectID}}">
@@ -66,7 +66,7 @@
     {{if .PanelAvail}}
     <section class="card card-body">
         <h2>{{t("navPanelLabel", "悬浮面板（超级菜单）")}}</h2>
-        <form id="nav-edit-panel-form" data-write hx-post="/admin/navigations/panel?project={{f.ProjectID}}&amp;kind={{f.Kind}}&amp;menu={{f.ID}}" class="form-stack"
+        <form id="nav-edit-panel-form" data-write data-write-reload hx-post="/admin/navigations/panel?project={{f.ProjectID}}&amp;kind={{f.Kind}}&amp;menu={{f.ID}}" class="form-stack"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{f.ProjectID}}">

@@ -9,6 +9,8 @@ type SiteSettings struct {
 
 	SiteDesc string `json:"siteDesc,omitempty"`
 
+	Domain string `json:"domain,omitempty"`
+
 	ContactEmail string `json:"contactEmail,omitempty"`
 
 	GA4MeasurementID string `json:"ga4MeasurementId,omitempty"`

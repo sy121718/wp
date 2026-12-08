@@ -23,6 +23,21 @@
                     <label class="form-label req" for="project-new-name">{{t("blkColName", "名称")}}</label>
                     <input type="text" class="form-input" id="project-new-name" name="name" placeholder="{{t("pgListPrjNamePh", "站点工程名称，如：官网")}}" required>
                 </div>
+                <div class="form-field">
+                    <label class="form-label" for="project-new-domain">{{t("pgProjDomain", "站点域名")}}</label>
+                    <input type="text" class="form-input" id="project-new-domain" name="domain" placeholder="{{t("pgProjDomainPh", "https://example.com（可选）")}}" maxlength="200">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="project-new-lang">{{t("pgProjLang", "默认语言")}}</label>
+                    <select class="form-select" id="project-new-lang" name="defaultLang">
+                        <option value="zh-CN">zh-CN</option>
+                        <option value="en-US">en-US</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="project-new-theme">{{t("pgProjTheme", "初始主题名称")}}</label>
+                    <input type="text" class="form-input" id="project-new-theme" name="themeName" placeholder="{{t("pgProjThemePh", "默认主题（可留空）")}}" maxlength="120">
+                </div>
             </div>
             {{include "../partials/form_actions.html" map("form", "project-new-form", "cancelHref", "/admin/pages", "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("pgProjNewSubmit", "创建工程"), "allowed", true)}}
         </form>

@@ -28,6 +28,7 @@ type SiteSettingsPageResp struct {
 	Name         string
 	SiteName     string
 	SiteDesc     string
+	Domain       string
 	ContactEmail string
 
 	GA4MeasurementID string

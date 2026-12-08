@@ -67,7 +67,7 @@ func TestPresentationArtifactsHasSingleManifestSource(t *testing.T) {
 		t.Fatalf("产物回滚失败（本次列收敛不得破坏回滚）: %v", err)
 	}
 
-	if _, err := f.pres.Rebuild(ctx, &presentationdto.RebuildReq{EntityID: entity.ID}); err != nil {
+	if _, err := f.pres.Rebuild(ctx, &presentationdto.RebuildReq{ProjectID: f.projectID, EntityID: entity.ID}); err != nil {
 		t.Fatalf("重建失败（本次列收敛不得破坏重建）: %v", err)
 	}
 	if html := activeHTML(t, "/dedup/shirt"); !strings.Contains(html, "去重衬衫") {

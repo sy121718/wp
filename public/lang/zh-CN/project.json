@@ -195,6 +195,14 @@
       "remark": "internal/module/project/inbound/http/project_settings_handle.go"
     },
     {
+      "key": "ErrURLPatDup",
+      "value": "不同内容类型的 URL 规则前缀或模式冲突，请调整后再保存",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project_settings_handle.go"
+    },
+    {
       "key": "ErrURLPatEmpty",
       "value": "路径模式不能为空",
       "scope": "response",
@@ -281,6 +289,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgDomain",
+      "value": "站点域名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html"
     },
     {
       "key": "cfgFreeShipHint",

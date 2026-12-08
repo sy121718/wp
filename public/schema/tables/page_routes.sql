@@ -9,7 +9,11 @@ CREATE TABLE public.page_routes (
     route_kind text NOT NULL,
     artifact_id uuid,
     update_time timestamp with time zone CONSTRAINT page_routes_updated_at_not_null NOT NULL,
-    CONSTRAINT page_routes_check CHECK ((((page_id IS NOT NULL) AND (presentation_id IS NULL)) OR ((page_id IS NULL) AND (presentation_id IS NOT NULL)))),
+    enabled boolean DEFAULT true NOT NULL,
+    redirect_target text DEFAULT ''::text NOT NULL,
+    redirect_status smallint DEFAULT 301 NOT NULL,
+    CONSTRAINT page_routes_check CHECK ((((page_id IS NOT NULL) AND (presentation_id IS NULL)) OR ((page_id IS NULL) AND (presentation_id IS NOT NULL)) OR (route_kind = 'redirect'::text))),
+    CONSTRAINT page_routes_redirect_status_check CHECK ((redirect_status = ANY (ARRAY[301, 302]))),
     CONSTRAINT page_routes_route_kind_check CHECK ((route_kind = ANY (ARRAY['reserved'::text, 'active'::text, 'redirect'::text])))
 );
 

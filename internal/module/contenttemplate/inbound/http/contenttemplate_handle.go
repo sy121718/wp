@@ -15,6 +15,7 @@ import (
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
@@ -77,6 +78,47 @@ func (h *Handle) Activate(c *web.Ctx) {
 		return
 	}
 	pageview.Success(c)
+}
+
+const contentTemplateConditionsFormTemplate = "admin/contenttemplate/drawers/content_template_conditions_form.html"
+
+// ContentTemplateConditionsForm 渲染内容模板分发条件配置抽屉。
+func (h *Handle) ContentTemplateConditionsForm(c *web.Ctx) {
+	q, err := binding.ParseQuery[contenttemplatedto.ConditionsFormQueryReq](c)
+	if err != nil {
+		pageview.FailParam(c, contentTemplateErrScene)
+		return
+	}
+	tpl, err := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: strings.TrimSpace(q.ID)})
+	if err != nil {
+		pageview.FailScene(c, contentTemplateErrScene, err)
+		return
+	}
+	if tpl == nil {
+		pageview.FailStatus(c, http.StatusNotFound, contentTemplateErrScene,
+			contenttemplateenums.Err(contenttemplateenums.ErrNotFound))
+		return
+	}
+	pageview.RenderFragment(c, contentTemplateConditionsFormTemplate,
+		buildConditionsDrawerView(strings.TrimSpace(q.ProjectID), tpl))
+}
+
+func buildConditionsDrawerView(projectID string, tpl *contenttemplatedto.TemplateResp) *contenttemplatedto.TemplateConditionsDrawerResp {
+	view := &contenttemplatedto.TemplateConditionsDrawerResp{
+		ProjectID: projectID,
+		ID:        tpl.ID,
+		Name:      tpl.Name,
+		Priority:  tpl.Priority,
+	}
+	if len(tpl.Conditions) > 0 {
+		var cond contenttemplatecontract.TemplateConditions
+		if err := json.Unmarshal(tpl.Conditions, &cond); err == nil {
+			view.CategoryIDsRaw = strings.Join(cond.CategoryIDs, ",")
+			view.BrandIDsRaw = strings.Join(cond.BrandIDs, ",")
+			view.TagsRaw = strings.Join(cond.Tags, ",")
+		}
+	}
+	return view
 }
 
 // UpdateConditionsForm 更新模板的条件分发规则与优先级，复用模板修改权限点。

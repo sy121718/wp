@@ -190,6 +190,10 @@ func (s *Service) DeleteTheme(ctx context.Context, id string) (err error) {
 }
 
 func (s *Service) ensureDefaultTheme(ctx context.Context, projectID string) (created bool, err error) {
+	return s.ensureDefaultThemeNamed(ctx, projectID, "")
+}
+
+func (s *Service) ensureDefaultThemeNamed(ctx context.Context, projectID, themeName string) (created bool, err error) {
 	count, err := s.model.CountThemes(ctx, projectID)
 	if err != nil {
 		return false, err
@@ -197,13 +201,17 @@ func (s *Service) ensureDefaultTheme(ctx context.Context, projectID string) (cre
 	if count > 0 {
 		return false, nil
 	}
+	name := strings.TrimSpace(themeName)
+	if name == "" {
+		name = builder.DefaultThemeName
+	}
 	raw, err := json.Marshal(builder.DefaultThemeSettings())
 	if err != nil {
 		return false, err
 	}
 	if _, err = s.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projectID,
-		Name:      builder.DefaultThemeName,
+		Name:      name,
 		Settings:  raw,
 	}); err != nil {
 		return false, err

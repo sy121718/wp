@@ -32,6 +32,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -534,6 +535,66 @@ func (s *Service) List(ctx context.Context, req *pagedto.ListReq) (res []pagedto
 		res = append(res, *row)
 	}
 	return res, nil
+}
+
+// ListPaged 在 service 层完成页面管理列表的关键词/状态过滤与分页裁剪。
+func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*pagination.Result[pagedto.PageResp], error) {
+	all, err := s.List(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	filtered := filterPageResps(all, req.Keyword, req.Status)
+	pg, lim := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
+	paged, clamped := pagination.Slice(filtered, pg, lim)
+	return &pagination.Result[pagedto.PageResp]{
+		Items: paged,
+		Total: int64(len(filtered)),
+		Page:  clamped,
+		Limit: lim,
+	}, nil
+}
+
+func filterPageResps(rows []pagedto.PageResp, keyword, status string) []pagedto.PageResp {
+	kw := strings.ToLower(strings.TrimSpace(keyword))
+	st := strings.ToLower(strings.TrimSpace(status))
+	if kw == "" && st == "" {
+		return rows
+	}
+	out := make([]pagedto.PageResp, 0, len(rows))
+	for i := range rows {
+		r := rows[i]
+		if kw != "" {
+			activePath := ""
+			if r.ActivePath != nil {
+				activePath = *r.ActivePath
+			}
+			if !strings.Contains(strings.ToLower(r.DraftPath), kw) &&
+				!strings.Contains(strings.ToLower(activePath), kw) &&
+				!strings.Contains(strings.ToLower(r.Kind), kw) {
+				continue
+			}
+		}
+		switch st {
+		case "published":
+			if r.ActiveArtifactID == nil {
+				continue
+			}
+		case "stale":
+			if !r.Stale {
+				continue
+			}
+		case "staged":
+			if r.ActiveArtifactID != nil || r.StagedArtifactID == nil {
+				continue
+			}
+		case "draft":
+			if r.ActiveArtifactID != nil || r.StagedArtifactID != nil {
+				continue
+			}
+		}
+		out = append(out, r)
+	}
+	return out
 }
 
 func (s *Service) ListPageTitles(ctx context.Context, projectID string) (res []pagedto.PageTitleResp, err error) {

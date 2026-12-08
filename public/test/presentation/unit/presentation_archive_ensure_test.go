@@ -47,7 +47,7 @@ func TestEnsureArchiveInstance(t *testing.T) {
 	if resp.InstanceID == "" || resp.Skipped != "" {
 		t.Fatalf("应创建归档实例，实际 %+v", resp)
 	}
-	inst, err := f.pres.Get(ctx, &presentationdto.GetReq{ID: resp.InstanceID})
+	inst, err := f.pres.Get(ctx, &presentationdto.GetReq{ProjectID: f.projectID, ID: resp.InstanceID})
 	if err != nil {
 		t.Fatalf("查询归档实例失败: %v", err)
 	}

@@ -14,7 +14,7 @@
     </header>
 
     <section class="card card-body">
-        <form id="block-edit-form" data-write hx-post="/admin/blocks/edit"
+        <form id="block-edit-form" data-write data-write-reload hx-post="/admin/blocks/edit"
               hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
             <input type="hidden" name="csrf_token" value="{{csrf}}">

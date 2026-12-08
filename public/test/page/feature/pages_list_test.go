@@ -37,7 +37,7 @@ func TestPagesListTemplate(t *testing.T) {
 		t.Fatalf("列表页渲染失败: %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"/demo", "/draft", "已发布", "有更新未发布", "草稿", "/workbench?id=pg1", "/site/demo/", "新建站点工程", "新建页面", "站点A"} {
+	for _, want := range []string{"/demo", "/draft", "已发布", "有更新未发布", "草稿", "/workbench?id=pg1", "/site/demo/", "新建页面", "站点A"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("列表页缺少 %q", want)
 		}

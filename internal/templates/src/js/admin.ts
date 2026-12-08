@@ -364,7 +364,17 @@
    于是「筛选框」是个死控件 —— 能输入、无反应，且不会报错。 */
 (function () {
     function filterScope(el: Element): Element | Document {
-        return (el.closest && el.closest('.list-card, .card, form')) || document;
+        var explicit = el.getAttribute && el.getAttribute('data-filter-scope');
+        if (explicit) {
+            var target = document.querySelector(explicit);
+            if (target) return target;
+        }
+        var cur: Element | null = (el.closest && el.closest('.list-card, .card, form')) || el.parentElement;
+        while (cur) {
+            if (cur.querySelector && cur.querySelector('[data-filter-text]')) return cur;
+            cur = cur.parentElement;
+        }
+        return document;
     }
 
     function applyFilter(input: HTMLInputElement) {

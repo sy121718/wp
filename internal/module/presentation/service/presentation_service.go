@@ -74,6 +74,8 @@ type Service struct {
 
 	lastOldPathPending atomic.Int64
 
+	convergeRequeueAt sync.Map
+
 	pathLock publish.PublicationPathLocker
 
 	// l10n 是构建期译文快照与冻结路由读口；装配期注入，只读 approved 值。

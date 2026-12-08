@@ -165,13 +165,16 @@ func TestPagesListFilterBarServerSide(t *testing.T) {
 		}
 	})
 
-	t.Run("单工程→不渲染筛选栏", func(t *testing.T) {
+	t.Run("单工程→隐藏单选工程下拉但保留关键词与状态筛选", func(t *testing.T) {
 		data := base([]any{map[string]any{"ID": "p1", "Name": "官网"}})
 		data["SelectedProject"] = "p1"
 		out := renderAdminEmptyProbe(t, "admin/page/pages", data)
 
-		if strings.Contains(out, `class="filter-bar"`) {
-			t.Error("只有一个工程时渲染了筛选栏：一个恒选项的下拉是噪声，不是能力")
+		if strings.Contains(out, `id="project-filter"`) {
+			t.Error("只有一个工程时不应渲染工程下拉（一个恒选项的下拉是噪声）")
+		}
+		if !strings.Contains(out, `name="keyword"`) || !strings.Contains(out, `name="status"`) {
+			t.Error("单工程时应保留关键词与状态筛选控件")
 		}
 	})
 

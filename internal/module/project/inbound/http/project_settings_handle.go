@@ -108,6 +108,7 @@ func (h *siteSettingsAdminHandle) fillProjectSettings(c *web.Ctx, data *projectd
 	fields := projectcontract.ParseSiteSettings(project.Settings)
 	data.SiteName = fields.SiteName
 	data.SiteDesc = fields.SiteDesc
+	data.Domain = fields.Domain
 	data.ContactEmail = fields.ContactEmail
 	data.GA4MeasurementID = fields.GA4MeasurementID
 	data.SearchConsoleVerification = fields.SearchConsoleVerification
@@ -150,10 +151,9 @@ func langURLOffWarning(mode string, rows []projectdto.LocaleRowResp) bool {
 	return enabled > 1
 }
 
-// siteURLPatterns 校验并归一站点设置表单里的 URL 规则（urlPattern_<kind>）。
-//
-// 字段表由 DTO 显式声明（种类是编译期常量），这里只做校验与归一；
-// 校验走 pkg/web/pathkit 的正式入口，不在控制器里重写规则。
+var errURLPatternConflict = errors.New("url pattern conflict")
+
+// siteURLPatterns 校验并归一站点设置表单里的 URL 规则（urlPattern_<kind>），并检测跨种类冲突。
 func siteURLPatterns(values map[string]string) (map[string]string, error) {
 	out := make(map[string]string, len(values))
 	for _, kind := range projectcontract.KnownURLKinds {
@@ -165,6 +165,14 @@ func siteURLPatterns(values map[string]string) (map[string]string, error) {
 			return nil, perr
 		}
 		out[kind] = pathkit.NormalizeSitePath(raw)
+	}
+	seen := make(map[string]string, len(projectcontract.KnownURLKinds))
+	for _, kind := range projectcontract.KnownURLKinds {
+		eff := pathkit.NormalizeSitePath(projectcontract.URLPatternOf(kind, out))
+		if prev, ok := seen[eff]; ok {
+			return nil, fmt.Errorf("%w: %s vs %s (%s)", errURLPatternConflict, prev, kind, eff)
+		}
+		seen[eff] = kind
 	}
 	return out, nil
 }
@@ -178,6 +186,8 @@ func siteSettingsPatternMsg(projectID string, err error) facing.Msg {
 // urlPatternErrKey 把路径模式的哨兵错误映射成业务错误键（界面文案归词条）。
 func urlPatternErrKey(err error) string {
 	switch {
+	case errors.Is(err, errURLPatternConflict):
+		return projectenums.ErrURLPatDup
 	case errors.Is(err, pathkit.ErrPatternEmpty):
 		return projectenums.ErrURLPatEmpty
 	case errors.Is(err, pathkit.ErrPatternTooLong):
@@ -290,6 +300,7 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 	settingsJSON, err := mergeSiteSettings(project.Settings, projectcontract.SiteSettings{
 		SiteName:         strings.TrimSpace(form.SiteName),
 		SiteDesc:         strings.TrimSpace(form.SiteDesc),
+		Domain:           strings.TrimSpace(form.Domain),
 		ContactEmail:     strings.TrimSpace(form.ContactEmail),
 		GA4MeasurementID: ga4ID,
 
@@ -402,6 +413,9 @@ func mergeSiteSettings(raw json.RawMessage, fields projectcontract.SiteSettings)
 		return nil, err
 	}
 	if err := setString("siteDesc", fields.SiteDesc); err != nil {
+		return nil, err
+	}
+	if err := setString("domain", fields.Domain); err != nil {
 		return nil, err
 	}
 	if err := setMap("urlPatterns", fields.URLPatterns); err != nil {

@@ -19,11 +19,20 @@ type SiteFormSubmitForm struct {
 	Contract string `form:"_form"`
 }
 
-// SiteFormInboxQuery 只选择页面、产物语言和表单；工程身份不接受客户端绑定。
+// SiteFormInboxQuery 选择工程、页面、产物语言、表单与处理状态。
 type SiteFormInboxQuery struct {
+	Project  string `form:"project" binding:"omitempty,uuid"`
 	PageID   string `form:"pageId" binding:"omitempty,uuid"`
 	Locale   string `form:"locale" binding:"max=35"`
 	Instance string `form:"instance" binding:"max=500"`
+	Status   string `form:"status" binding:"max=20"`
 	Page     int    `form:"page"`
 	Limit    int    `form:"limit"`
+}
+
+// SiteFormInboxStatusFormReq 是标记站点表单收件状态（已读/已处理/未读）的提交参数。
+type SiteFormInboxStatusFormReq struct {
+	ID        int64  `form:"id" binding:"required,min=1"`
+	ProjectID string `form:"projectId" binding:"required,uuid"`
+	Status    string `form:"status" binding:"required,max=20"`
 }

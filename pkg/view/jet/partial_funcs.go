@@ -35,6 +35,9 @@ func partialVars(r *jet.Runtime) jet.VarMap {
 	if lv := r.Resolve("lang"); lv.IsValid() && lv.CanInterface() {
 		vars.Set("lang", lv.Interface())
 	}
+	if cv := r.Resolve("csrf_token"); cv.IsValid() && cv.CanInterface() {
+		vars.Set("csrf_token", cv.Interface())
+	}
 	return vars
 }
 
@@ -142,6 +145,7 @@ func csrfFieldGlobal(set *jet.Set) func() jet.Renderer {
 				panic(fmt.Errorf("jet partial %s: %w", csrfFieldPartialPath, err))
 			}
 			data := any(map[string]any{})
+			hasMapToken := false
 			if ctx := r.Context(); ctx.IsValid() && ctx.CanInterface() {
 				v := ctx
 				for v.Kind() == reflect.Interface || v.Kind() == reflect.Pointer {
@@ -152,6 +156,12 @@ func csrfFieldGlobal(set *jet.Set) func() jet.Renderer {
 				}
 				if v.IsValid() && v.Kind() == reflect.Map && v.Type().Key().Kind() == reflect.String {
 					data = ctx.Interface()
+					hasMapToken = v.MapIndex(reflect.ValueOf("csrf_token")).IsValid()
+				}
+			}
+			if !hasMapToken {
+				if cv := r.Resolve("csrf_token"); cv.IsValid() && cv.CanInterface() {
+					data = map[string]any{"csrf_token": cv.Interface()}
 				}
 			}
 			if err := tpl.Execute(r.Writer, partialVars(r), data); err != nil {

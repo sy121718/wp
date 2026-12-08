@@ -30,6 +30,8 @@ type FormSubmissionEntity struct {
 	Payload              json.RawMessage `gorm:"column:payload;type:jsonb"`
 	VisitorIPHash        string          `gorm:"column:visitor_ip_hash"`
 	CreateTime           time.Time       `gorm:"column:create_time"`
+	Status               string          `gorm:"column:status;default:unread"`
+	ReadAt               *time.Time      `gorm:"column:read_at"`
 }
 
 func (FormSubmissionEntity) TableName() string { return "site_form_submissions" }
@@ -58,16 +60,29 @@ func (m *Model) InsertFormSubmission(ctx context.Context, row *FormSubmissionEnt
 	return inserted, err
 }
 
-// ListFormSubmissions 在工程作用域内读取指定页面的收件，计数与分页使用同一表单筛选条件。
-func (m *Model) ListFormSubmissions(ctx context.Context, src FormSubmissionSource, instance string, page, limit int) (list []*FormSubmissionEntity, pg pagination.Page, err error) {
+// ListFormSubmissions 在工程作用域内读取表单收件，支持按来源页面、表单实例与处理状态过滤。
+func (m *Model) ListFormSubmissions(ctx context.Context, src FormSubmissionSource, instance, status string, page, limit int) (list []*FormSubmissionEntity, pg pagination.Page, err error) {
 	// 同一表单可能在运营翻页时继续收件；总数、夹页和明细共用一次只读快照。
 	err = m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := rls.ScopeTx(tx, src.ProjectID); err != nil {
 			return err
 		}
-		q := tx.Model(&FormSubmissionEntity{}).
-			Where("project_id = ? AND source_type = ? AND source_id = ? AND locale = ? AND form_node_id = ?",
-				src.ProjectID, src.SourceType, src.SourceID, src.Locale, instance)
+		q := tx.Model(&FormSubmissionEntity{}).Where("project_id = ?", src.ProjectID)
+		if src.SourceType != "" {
+			q = q.Where("source_type = ?", src.SourceType)
+		}
+		if src.SourceID != "" {
+			q = q.Where("source_id = ?", src.SourceID)
+		}
+		if src.Locale != "" {
+			q = q.Where("locale = ?", src.Locale)
+		}
+		if instance != "" {
+			q = q.Where("form_node_id = ?", instance)
+		}
+		if status != "" {
+			q = q.Where("status = ?", status)
+		}
 		if err := q.Count(&pg.Total).Error; err != nil {
 			return err
 		}
@@ -75,4 +90,23 @@ func (m *Model) ListFormSubmissions(ctx context.Context, src FormSubmissionSourc
 		return q.Omit("VisitorIPHash").Order("create_time DESC, id DESC").Limit(limit).Offset(pagination.PageOffset(pg.Page, limit)).Find(&list).Error
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	return list, pg, err
+}
+
+// UpdateSubmissionStatus 更新站点表单收件的处理状态。
+func (m *Model) UpdateSubmissionStatus(ctx context.Context, projectID string, id int64, status string) (updated bool, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		updates := map[string]any{"status": status}
+		if status == "read" || status == "handled" {
+			updates["read_at"] = gorm.Expr("COALESCE(read_at, NOW())")
+		} else if status == "unread" {
+			updates["read_at"] = nil
+		}
+		res := tx.Model(&FormSubmissionEntity{}).Where("project_id = ? AND id = ?", projectID, id).Updates(updates)
+		if res.Error != nil {
+			return res.Error
+		}
+		updated = res.RowsAffected > 0
+		return nil
+	})
+	return updated, err
 }

@@ -74,6 +74,11 @@
                 </optgroup>
             </select>
         </div>
+        <div class="filter-field">
+            <label for="ct-filter-keyword">{{t("tplFltKw", "关键词")}}</label>
+            <input type="search" class="form-input filter-search" id="ct-filter-keyword" data-filter-input
+                   placeholder="{{t("tplFltKwPh", "模板名称 / 实体类型")}}" autocomplete="off">
+        </div>
     </form>
     {{yield listFilterClose()}}
 
@@ -125,7 +130,7 @@
                 </td></tr>
                 {{else}}
                 {{range _, tpl := .Templates}}
-                <tr>
+                <tr data-filter-text="{{tpl.Name}} {{tpl.EntityType}}">
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{tpl.ID}}" form="ct-bulk-form" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
@@ -148,7 +153,7 @@
                         <button type="button" data-requires-js hidden class="btn btn-sm"
                                 data-write hx-post="/api/contenttemplate/activate"
                                 hx-target="next .ct-activate-result" hx-swap="innerHTML"
-                                hx-sync="closest form:drop"
+                                hx-sync="closest form:drop" data-write-reload
                                 hx-vals='{"id":"{{tpl.ID}}"}'>{{t("tplActivate", "设为生效")}}</button>
                         <p class="ct-activate-result form-hint" data-write-status role="status" aria-live="polite" hidden></p>
                         {{end}}
@@ -189,35 +194,10 @@
                         <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}">{{t("tplNoVisualEdit", "无可视化编辑入口")}}</span>
                         {{end}}
                         {{if !tpl.IsStructure}}
-                        <details>
-                            <summary class="btn btn-sm btn-ghost">{{t("tplCondEdit", "分发条件")}}</summary>
-                            <form class="form-stack" data-write hx-post="/admin/content-templates/conditions"
-                                  hx-target="find [data-write-result]" hx-swap="innerHTML"
-                                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-                                <div data-write-result></div>
-                                <p data-write-status role="status" aria-live="polite" hidden></p>
-                                <input type="hidden" name="csrf_token" value="{{csrf}}">
-                                <input type="hidden" name="id" value="{{tpl.ID}}">
-                                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                                <div class="form-field">
-                                    <label class="form-label">{{t("tplCondCat", "分类 ID（逗号分隔）")}}</label>
-                                    <input type="text" class="form-input" name="categoryIds" value="{{if isset(tpl.CategoryIDsRaw)}}{{tpl.CategoryIDsRaw}}{{end}}" autocomplete="off">
-                                </div>
-                                <div class="form-field">
-                                    <label class="form-label">{{t("tplCondBrand", "品牌 ID（逗号分隔）")}}</label>
-                                    <input type="text" class="form-input" name="brandIds" value="{{if isset(tpl.BrandIDsRaw)}}{{tpl.BrandIDsRaw}}{{end}}" autocomplete="off">
-                                </div>
-                                <div class="form-field">
-                                    <label class="form-label">{{t("tplCondTags", "标签（逗号分隔）")}}</label>
-                                    <input type="text" class="form-input" name="tags" value="{{if isset(tpl.TagsRaw)}}{{tpl.TagsRaw}}{{end}}" autocomplete="off">
-                                </div>
-                                <div class="form-field">
-                                    <label class="form-label">{{t("tplCondPrio", "优先级（越大越优先）")}}</label>
-                                    <input type="number" class="form-input" name="priority" value="{{if isset(tpl.Priority)}}{{tpl.Priority}}{{else}}0{{end}}">
-                                </div>
-                                <button type="submit" class="btn btn-sm btn-primary">{{t("uiActSave", "保存")}}</button>
-                            </form>
-                        </details>
+                        <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
+                                hx-get="/admin/content-templates/conditions-form?projectId={{selectedProject}}&amp;id={{tpl.ID}}"
+                                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                                data-drawer-title="{{t("tplCondEdit", "分发条件")}}">{{t("tplCondEdit", "分发条件")}}</button>
                         {{end}}
                     </td>
                 </tr>
@@ -226,6 +206,7 @@
                 </tbody>
             </table>
         </div>
+        <p class="form-hint" data-filter-empty hidden>{{t("tplFilterEmpty", "没有匹配的内容模板。")}}</p>
     {{yield listCardClose()}}
     {{end}}
 

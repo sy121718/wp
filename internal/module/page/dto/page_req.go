@@ -33,12 +33,42 @@ type ListReq struct {
 	LangState string `form:"state" json:"state"`
 
 	ActionTargetsOnly bool `form:"actionTargetsOnly" json:"actionTargetsOnly"`
+
+	Keyword string `form:"keyword" json:"keyword"`
+	Status  string `form:"status" json:"status"`
+	Page    int    `form:"page" json:"page"`
+	Limit   int    `form:"limit" json:"limit"`
 }
 
 type PageListQueryReq struct {
+	Project   string `form:"project"`
+	ProjectID string `form:"projectId"`
+	Lang      string `form:"lang"`
+	State     string `form:"state"`
+	Keyword   string `form:"keyword"`
+	Status    string `form:"status"`
+	Page      string `form:"page"`
+	Limit     string `form:"limit"`
+}
+
+// PagesStaleQueryReq 是全站待重建清单页的筛选与分页查询参数。
+type PagesStaleQueryReq struct {
 	Project string `form:"project"`
-	Lang    string `form:"lang"`
-	State   string `form:"state"`
+	Keyword string `form:"keyword"`
+	Page    string `form:"page"`
+	Limit   string `form:"limit"`
+}
+
+// PagesStaleRebuildFormReq 是全站待重建清单的批量/按工程重建表单参数。
+type PagesStaleRebuildFormReq struct {
+	ProjectID string   `form:"projectId"`
+	All       string   `form:"all"`
+	IDs       []string `form:"ids"`
+}
+
+// PageBulkPublishFormReq 是页面列表批量发布表单的原生绑定参数。
+type PageBulkPublishFormReq struct {
+	IDs []string `form:"ids"`
 }
 
 type DetailReq struct {

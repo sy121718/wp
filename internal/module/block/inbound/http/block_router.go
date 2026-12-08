@@ -26,11 +26,11 @@ func setupBlockRoutes(api *web.Router, svc blockcontract.BlockService) {
 	g := api.Group("/block", mw.SessionAuthMiddleware())
 	g.GET("/list", h.List)
 	g.GET("/detail", h.Detail)
-	g.POST("/create", h.Create)
-	g.POST("/update", h.Update)
-	g.POST("/delete", h.Delete)
+	g.Fragment().POST("/create", h.Create)
+	g.Fragment().POST("/update", h.Update)
+	g.Fragment().POST("/delete", h.Delete)
 
-	g.POST("/bulk-delete", h.BulkDelete)
+	g.Fragment().POST("/bulk-delete", h.BulkDelete)
 	g.POST("/clone", h.CloneAST)
 }
 
@@ -59,7 +59,7 @@ func setupBlockPages(adminPages *web.Router, blocks blockcontract.BlockService,
 		mw.CasbinMiddlewareForPath("/api/block/list"),
 		h.BlocksStaleDrawer).Name("admin.block.blocksStaleDrawer")
 
-	adminPages.POST("/blocks/save-content", mw.CasbinMiddlewareForPath("/api/block/update"), h.SaveBlockContent).Name("admin.block.blocksSaveContent")
+	adminPages.Fragment().POST("/blocks/save-content", mw.CasbinMiddlewareForPath("/api/block/update"), h.SaveBlockContent).Name("admin.block.blocksSaveContent")
 }
 
 // RegisterBlockTools 注册全局块工具（读 + 写）。

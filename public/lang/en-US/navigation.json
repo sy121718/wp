@@ -315,6 +315,14 @@
       "remark": "admin/navigations.html"
     },
     {
+      "key": "navEditHeading",
+      "value": "Edit menu item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation/navigation_edit.html"
+    },
+    {
       "key": "navEmpty",
       "value": "No menu items in this position yet.",
       "scope": "admin_ui",

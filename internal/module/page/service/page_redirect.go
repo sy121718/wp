@@ -31,9 +31,61 @@ type redirectRecord struct {
 	targetPath string
 	statusCode int
 	effective  bool
+	enabled    bool
 	ownerKind  string
 	ownerID    string
 	updatedAt  time.Time
+}
+
+func parseRedirectStatus(code int) (int, error) {
+	if code == 0 {
+		return 301, nil
+	}
+	if code != 301 && code != 302 {
+		return 0, ErrInvalidParam
+	}
+	return code, nil
+}
+
+func parseRedirectEnabled(raw string, fallback bool) bool {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	switch s {
+	case "":
+		return fallback
+	case "0", "false", "no", "off", "disabled":
+		return false
+	default:
+		return true
+	}
+}
+
+func isExternalRedirectURL(target string) bool {
+	low := strings.ToLower(strings.TrimSpace(target))
+	return strings.HasPrefix(low, "http://") || strings.HasPrefix(low, "https://")
+}
+
+func matchRedirectFilter(it pagedto.RedirectItemResp, req *pagedto.RedirectListReq) bool {
+	if kw := strings.ToLower(strings.TrimSpace(req.Keyword)); kw != "" {
+		if !strings.Contains(strings.ToLower(it.SourcePath), kw) &&
+			!strings.Contains(strings.ToLower(it.TargetPath), kw) &&
+			!strings.Contains(strings.ToLower(it.OwnerTitle), kw) {
+			return false
+		}
+	}
+	if st := strings.TrimSpace(req.Status); st != "" && st != "all" {
+		if fmt.Sprintf("%d", it.StatusCode) != st {
+			return false
+		}
+	}
+	if en := strings.ToLower(strings.TrimSpace(req.Enabled)); en != "" && en != "all" {
+		switch en {
+		case "enabled", "1", "true":
+			return it.Enabled
+		case "disabled", "0", "false":
+			return !it.Enabled
+		}
+	}
+	return true
 }
 
 func (s *Service) ListRedirects(ctx context.Context, req *pagedto.RedirectListReq) (res *pagedto.RedirectListResp, err error) {
@@ -69,7 +121,6 @@ func (s *Service) ListRedirects(ctx context.Context, req *pagedto.RedirectListRe
 	}
 	for _, source := range order {
 		item := buildRedirectItem(records, source, ownerLabels)
-		res.Items = append(res.Items, item)
 		res.Total++
 		if item.Effective {
 			res.EffectiveCount++
@@ -80,8 +131,39 @@ func (s *Service) ListRedirects(ctx context.Context, req *pagedto.RedirectListRe
 		if item.Loop {
 			res.LoopCount++
 		}
+		if matchRedirectFilter(item, req) {
+			res.Items = append(res.Items, item)
+		}
 	}
 	return res, nil
+}
+
+func (s *Service) resolveRedirectTargetAndOwner(ctx context.Context, projectID string, records map[string]*redirectRecord, source, rawTarget string) (string, *pagemodel.PageRouteEntity, error) {
+	target, err := publish.NormalizeRedirectTarget(strings.TrimSpace(rawTarget))
+	if err != nil {
+		return "", nil, ErrInvalidPath
+	}
+	if isExternalRedirectURL(target) {
+		return target, nil, nil
+	}
+	if source == target {
+		return "", nil, ErrRedirectLoop
+	}
+	tail := target
+	if records != nil {
+		tail, err = resolveRedirectTail(records, source, target)
+		if err != nil {
+			return "", nil, err
+		}
+	}
+	owner, err := s.model.GetActiveRouteByPath(ctx, projectID, tail)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return tail, nil, nil
+		}
+		return "", nil, err
+	}
+	return tail, owner, nil
 }
 
 func (s *Service) CreateRedirect(ctx context.Context, req *pagedto.RedirectCreateReq) (res *pagedto.RedirectItemResp, err error) {
@@ -95,16 +177,15 @@ func (s *Service) CreateRedirect(ctx context.Context, req *pagedto.RedirectCreat
 	if projectID == "" {
 		return nil, ErrInvalidParam
 	}
+	statusCode, err := parseRedirectStatus(req.StatusCode)
+	if err != nil {
+		return nil, err
+	}
+	enabled := parseRedirectEnabled(req.Enabled, true)
+
 	source, err := publish.NormalizeURL(strings.TrimSpace(req.SourcePath))
 	if err != nil || source == "/" {
 		return nil, ErrInvalidPath
-	}
-	target, err := publish.NormalizeURL(strings.TrimSpace(req.TargetPath))
-	if err != nil || target == "/" {
-		return nil, ErrInvalidPath
-	}
-	if source == target {
-		return nil, ErrRedirectLoop
 	}
 	occupied, err := s.routes.IsPathOccupied(ctx, &pubcontract.IsOccupiedReq{ProjectID: projectID, Path: source})
 	if err != nil {
@@ -117,47 +198,227 @@ func (s *Service) CreateRedirect(ctx context.Context, req *pagedto.RedirectCreat
 	if err != nil {
 		return nil, err
 	}
-	tail, err := resolveRedirectTail(records, source, target)
+	tail, owner, err := s.resolveRedirectTargetAndOwner(ctx, projectID, records, source, req.TargetPath)
 	if err != nil {
 		return nil, err
 	}
-	owner, err := s.model.GetActiveRouteByPath(ctx, projectID, tail)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, ErrRedirectTargetMiss
+
+	now := time.Now().UTC()
+	row := &pagemodel.PageRouteEntity{
+		ProjectID:      projectID,
+		Path:           source,
+		RouteKind:      pagemodel.RouteKindRedirect,
+		UpdatedAt:      now,
+		Enabled:        enabled,
+		RedirectTarget: tail,
+		RedirectStatus: statusCode,
+	}
+	if owner != nil {
+		row.PageID = owner.PageID
+		row.PresentationID = owner.PresentationID
+	}
+	if row.PageID != nil || row.PresentationID != nil {
+		redirectReq := &pubcontract.RedirectReq{ProjectID: projectID, OldPath: source}
+		if row.PageID != nil {
+			redirectReq.PageID = *row.PageID
+		} else {
+			redirectReq.PresentationID = *row.PresentationID
 		}
+		if _, err = s.routes.Redirect(ctx, redirectReq); err != nil {
+			return nil, err
+		}
+	}
+	if err = s.model.UpsertRedirectRoute(ctx, row); err != nil {
 		return nil, err
 	}
-
-	redirectReq := &pubcontract.RedirectReq{ProjectID: projectID, OldPath: source}
-	if owner.PageID != nil {
-		redirectReq.PageID = *owner.PageID
-	} else if owner.PresentationID != nil {
-		redirectReq.PresentationID = *owner.PresentationID
-	} else {
-
-		return nil, ErrRedirectTargetMiss
-	}
-	if _, err = s.routes.Redirect(ctx, redirectReq); err != nil {
-		return nil, err
-	}
-	if werr := s.writeRedirectArtifact(source, tail); werr != nil {
-		if _, derr := s.model.DeleteRedirectRoute(ctx, projectID, source); derr != nil {
-			logger.Scene("page").With("path", source).Error(derr, "重定向回滚失败：占用行残留，需人工清理")
+	if enabled {
+		if werr := s.activateRedirectOrCleanup(ctx, projectID, source, tail, statusCode); werr != nil {
+			return nil, werr
 		}
-		return nil, werr
 	}
-	logger.Scene("page").With("source", source).With("target", tail).Info("重定向已新增")
+	logger.Scene("page").With("source", source).With("target", tail).With("status", statusCode).Info("重定向已新增")
 
 	return &pagedto.RedirectItemResp{
 		SourcePath: source,
 		TargetPath: tail,
-		StatusCode: 301,
-		Effective:  true,
-		OwnerKind:  ownerKindOf(owner),
-		OwnerID:    ownerIDOf(owner),
+		StatusCode: statusCode,
+		Effective:  enabled,
+		Enabled:    enabled,
+		External:   isExternalRedirectURL(tail),
+		OwnerKind:  ownerKindOf(row),
+		OwnerID:    ownerIDOf(row),
+		UpdatedAt:  now.Local().Format(utils.LayoutSecond),
+	}, nil
+}
+
+func (s *Service) activateRedirectOrCleanup(ctx context.Context, projectID, source, tail string, statusCode int) error {
+	werr := s.writeRedirectArtifactWithStatus(source, tail, statusCode)
+	if werr == nil {
+		return nil
+	}
+	if _, derr := s.model.DeleteRedirectRoute(ctx, projectID, source); derr != nil {
+		logger.Scene("page").With("path", source).Error(derr, "重定向回滚失败：占用行残留，需人工清理")
+	}
+	return werr
+}
+
+// UpdateRedirect 修改已有重定向的源路径、目标路径、状态码或启用状态。
+func (s *Service) UpdateRedirect(ctx context.Context, req *pagedto.RedirectUpdateReq) (*pagedto.RedirectItemResp, error) {
+	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
+		return nil, ErrInvalidParam
+	}
+	if s.routes == nil || s.publication == nil || s.store == nil {
+		return nil, ErrRedirectUnavailable
+	}
+	projectID := strings.TrimSpace(req.ProjectID)
+	statusCode, err := parseRedirectStatus(req.StatusCode)
+	if err != nil {
+		return nil, err
+	}
+	oldSource, err := publish.NormalizeURL(strings.TrimSpace(req.OldSourcePath))
+	if err != nil || oldSource == "/" {
+		return nil, ErrInvalidPath
+	}
+	newSource, err := publish.NormalizeURL(strings.TrimSpace(req.SourcePath))
+	if err != nil || newSource == "/" {
+		return nil, ErrInvalidPath
+	}
+	existing, err := s.model.GetRedirectRoute(ctx, projectID, oldSource)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrRedirectNotFound
+		}
+		return nil, err
+	}
+	if newSource != oldSource {
+		occupied, oerr := s.routes.IsPathOccupied(ctx, &pubcontract.IsOccupiedReq{ProjectID: projectID, Path: newSource})
+		if oerr != nil {
+			return nil, oerr
+		}
+		if occupied {
+			return nil, ErrRedirectOccupied
+		}
+	}
+	records, _, err := s.redirectRecords(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	tail, owner, err := s.resolveRedirectTargetAndOwner(ctx, projectID, records, newSource, req.TargetPath)
+	if err != nil {
+		return nil, err
+	}
+	enabled := parseRedirectEnabled(req.Enabled, existing.Enabled)
+	now := time.Now().UTC()
+	updatedRow := &pagemodel.PageRouteEntity{
+		ProjectID:      projectID,
+		Path:           newSource,
+		RouteKind:      pagemodel.RouteKindRedirect,
+		UpdatedAt:      now,
+		Enabled:        enabled,
+		RedirectTarget: tail,
+		RedirectStatus: statusCode,
+	}
+	if owner != nil {
+		updatedRow.PageID = owner.PageID
+		updatedRow.PresentationID = owner.PresentationID
+	}
+	if err := s.model.UpdateRedirectRoute(ctx, projectID, oldSource, updatedRow); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrRedirectNotFound
+		}
+		return nil, err
+	}
+	if newSource != oldSource {
+		_ = s.deactivateRedirectPath(oldSource)
+	}
+	if enabled {
+		if werr := s.writeRedirectArtifactWithStatus(newSource, tail, statusCode); werr != nil {
+			return nil, werr
+		}
+	} else if derr := s.deactivateRedirectPath(newSource); derr != nil {
+		return nil, derr
+	}
+	return &pagedto.RedirectItemResp{
+		SourcePath: newSource,
+		TargetPath: tail,
+		StatusCode: statusCode,
+		Effective:  enabled,
+		Enabled:    enabled,
+		External:   isExternalRedirectURL(tail),
+		OwnerKind:  ownerKindOf(updatedRow),
+		OwnerID:    ownerIDOf(updatedRow),
+		UpdatedAt:  now.Local().Format(utils.LayoutSecond),
+	}, nil
+}
+
+// ToggleRedirect 切换单条重定向的启用与停用状态（保留路由记录以便重新启用）。
+func (s *Service) ToggleRedirect(ctx context.Context, req *pagedto.RedirectToggleReq) (*pagedto.RedirectItemResp, error) {
+	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
+		return nil, ErrInvalidParam
+	}
+	if s.publication == nil || s.store == nil {
+		return nil, ErrRedirectUnavailable
+	}
+	projectID := strings.TrimSpace(req.ProjectID)
+	path, err := publish.NormalizeURL(strings.TrimSpace(req.Path))
+	if err != nil || path == "/" {
+		return nil, ErrInvalidPath
+	}
+	row, err := s.model.GetRedirectRoute(ctx, projectID, path)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrRedirectNotFound
+		}
+		return nil, err
+	}
+	target := strings.TrimSpace(row.RedirectTarget)
+	statusCode := row.RedirectStatus
+	if statusCode != 301 && statusCode != 302 {
+		statusCode = 301
+	}
+	if st, ierr := s.publication.Inspect(path); ierr == nil && st != nil && st.Kind == publish.PublicationRedirect && st.Redirect != nil {
+		if target == "" {
+			target = strings.TrimSpace(st.Redirect.TargetPath)
+		}
+		if row.RedirectStatus == 0 {
+			statusCode = st.Redirect.StatusCode
+		}
+	}
+	enabled := parseRedirectEnabled(req.Enabled, !row.Enabled)
+	if enabled && target == "" {
+		return nil, ErrRedirectTargetMiss
+	}
+	updated, err := s.model.SetRedirectEnabled(ctx, projectID, path, enabled)
+	if err != nil {
+		return nil, err
+	}
+	if !updated {
+		return nil, ErrRedirectNotFound
+	}
+	if enabled {
+		if werr := s.writeRedirectArtifactWithStatus(path, target, statusCode); werr != nil {
+			return nil, werr
+		}
+	} else {
+		if derr := s.deactivateRedirectPath(path); derr != nil {
+			return nil, derr
+		}
+	}
+	return &pagedto.RedirectItemResp{
+		SourcePath: path,
+		TargetPath: target,
+		StatusCode: statusCode,
+		Effective:  enabled,
+		Enabled:    enabled,
+		External:   isExternalRedirectURL(target),
+		OwnerKind:  ownerKindOf(row),
+		OwnerID:    ownerIDOf(row),
 		UpdatedAt:  time.Now().Local().Format(utils.LayoutSecond),
 	}, nil
+}
+
+func (s *Service) deactivateRedirectPath(path string) error {
+	return s.withPath(path, func() error { return s.publication.Deactivate(path) })
 }
 
 func (s *Service) DeleteRedirect(ctx context.Context, req *pagedto.RedirectDeleteReq) (err error) {
@@ -299,13 +560,11 @@ func (s *Service) MergeRedirectChain(ctx context.Context, req *pagedto.RedirectM
 		return &item, nil
 	}
 
-	if _, err = s.model.GetActiveRouteByPath(ctx, projectID, tail); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, ErrRedirectTargetMiss
-		}
-		return nil, err
+	statusCode := rec.statusCode
+	if statusCode != 301 && statusCode != 302 {
+		statusCode = 301
 	}
-	if err = s.writeRedirectArtifact(path, tail); err != nil {
+	if err = s.writeRedirectArtifactWithStatus(path, tail, statusCode); err != nil {
 		return nil, err
 	}
 	logger.Scene("page").With("source", path).With("from", rec.targetPath).With("to", tail).Info("重定向链已合并")
@@ -315,7 +574,7 @@ func (s *Service) MergeRedirectChain(ctx context.Context, req *pagedto.RedirectM
 	item.FinalPath = ""
 	item.MultiHop = false
 	item.Loop = false
-	item.StatusCode = 301
+	item.StatusCode = statusCode
 	item.Effective = true
 	return &item, nil
 }
@@ -329,7 +588,17 @@ func (s *Service) redirectRecords(ctx context.Context, projectID string) (recs m
 	order = make([]string, 0, len(rows))
 	for i := range rows {
 		row := rows[i]
-		rec := &redirectRecord{sourcePath: row.Path, updatedAt: row.UpdatedAt}
+		statusCode := row.RedirectStatus
+		if statusCode != 301 && statusCode != 302 {
+			statusCode = 301
+		}
+		rec := &redirectRecord{
+			sourcePath: row.Path,
+			targetPath: strings.TrimSpace(row.RedirectTarget),
+			statusCode: statusCode,
+			enabled:    row.Enabled,
+			updatedAt:  row.UpdatedAt,
+		}
 		rec.ownerKind, rec.ownerID = ownerKindOf(&row), ownerIDOf(&row)
 		if s.publication != nil {
 			switch st, ierr := s.publication.Inspect(row.Path); {
@@ -370,7 +639,11 @@ func (s *Service) redirectOwnerLabels(ctx context.Context, projectID string, rec
 }
 
 func (s *Service) writeRedirectArtifact(sourcePath, targetPath string) (err error) {
-	ra, err := publish.NewRedirectArtifact(targetPath, 301)
+	return s.writeRedirectArtifactWithStatus(sourcePath, targetPath, 301)
+}
+
+func (s *Service) writeRedirectArtifactWithStatus(sourcePath, targetPath string, statusCode int) (err error) {
+	ra, err := publish.NewRedirectArtifact(targetPath, statusCode)
 	if err != nil {
 		return err
 	}
@@ -409,6 +682,8 @@ func buildRedirectItem(recs map[string]*redirectRecord, source string, ownerLabe
 		TargetPath: rec.targetPath,
 		StatusCode: rec.statusCode,
 		Effective:  rec.effective,
+		Enabled:    rec.enabled,
+		External:   isExternalRedirectURL(rec.targetPath),
 		OwnerKind:  rec.ownerKind,
 		OwnerID:    rec.ownerID,
 		UpdatedAt:  rec.updatedAt.Local().Format(utils.LayoutSecond),

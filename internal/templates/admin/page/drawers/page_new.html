@@ -1,0 +1,53 @@
+{* admin/page/drawers/page_new.html — 新建页面抽屉表单 *}
+{{import "../../partials/drawer_shell.html"}}
+{{import "../../partials/empty_state_shell.html"}}
+{{selectedProject := .SelectedProject}}
+{{if len(.Projects) == 0}}
+<div data-drawer-fragment class="stack">
+    {{yield emptyStateOpen()}}
+        <p class="empty-title">{{t("pgListNoProject", "先创建一个站点工程，再新建页面。")}}</p>
+        <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}">{{t("pgProjNewSubmit", "创建工程")}}</a></div>
+    {{yield emptyStateClose()}}
+</div>
+{{else}}
+{{yield drawerOpen(
+    id="page-new-drawer-form",
+    action="/admin/pages/create",
+    reload=true,
+    close="[data-drawer]"
+)}}
+    <div class="form-grid">
+        {{if len(.Projects) > 1}}
+        <div class="form-field">
+            <label class="form-label req" for="page-drawer-project">{{t("pgListColProj", "所属工程")}}</label>
+            <select class="form-select" id="page-drawer-project" name="projectId" required>
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}"{{if p.ID == selectedProject}} selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </div>
+        {{else}}
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        {{end}}
+        <div class="form-field">
+            <label class="form-label req" for="page-drawer-path">{{t("pgListPathHint", "页面路径，如 /about")}}</label>
+            <input type="text" class="form-input" id="page-drawer-path" name="draftPath" placeholder="/about" required>
+        </div>
+        {{if len(.Blueprints) > 0}}
+        <div class="form-field form-field--wide">
+            <label class="form-label" for="page-drawer-blueprint">{{t("pgListBpTitle", "从蓝图初始化页面结构")}}</label>
+            <select class="form-select" id="page-drawer-blueprint" name="blueprintId">
+                <option value="">{{t("pgListBlankPage", "空白页面")}}</option>
+                {{range _, b := .Blueprints}}
+                <option value="{{b.ID}}">{{b.Name}}</option>
+                {{end}}
+            </select>
+        </div>
+        {{end}}
+    </div>
+{{yield drawerClose(
+    saveLabel=t("pgCreateSubmit", "创建页面"),
+    cancelLabel=t("uiActionCancel", "取消"),
+    allowed=true
+)}}
+{{end}}

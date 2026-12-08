@@ -35,7 +35,7 @@ func TestPresentationMenuDependencyAndStale(t *testing.T) {
 	f.pres.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
 
 	if _, err := f.templates.Create(ctx, &contenttemplatedto.CreateReq{
-		EntityType: "article", Name: "导航模板", DraftDocument: []byte(presNavDocument),
+		ProjectID: f.projectID, EntityType: "article", Name: "导航模板", DraftDocument: []byte(presNavDocument),
 	}); err != nil {
 		t.Fatalf("创建模板失败: %v", err)
 	}

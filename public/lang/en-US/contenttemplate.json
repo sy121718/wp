@@ -227,6 +227,30 @@
       "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
     },
     {
+      "key": "tplFilterEmpty",
+      "value": "No matching content templates.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplFltKw",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplFltKwPh",
+      "value": "Template name / entity type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/contenttemplate/content_templates.html"
+    },
+    {
       "key": "tplFromFields",
       "value": "Auto-generate bound layout skeleton from entity fields",
       "scope": "admin_ui",

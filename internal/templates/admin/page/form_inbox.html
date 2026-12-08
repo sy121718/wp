@@ -1,36 +1,142 @@
+{* admin/page/form_inbox.html — 表单收件箱：支持单页实例查看与整站按工程/状态处理收件。 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("formInbox", "表单收件")}}{{end}}
 {{block topbarTitle()}}{{t("formInbox", "表单收件")}}{{end}}
 {{block body()}}
+{{csrf := ""}}{{if isset(.["csrf_token"])}}{{csrf = .["csrf_token"]}}{{end}}
 {{box := .Inbox}}
-<div class="stack">
-    {{if len(box.Forms) > 0}}
+{{hasProjects := isset(box.Projects) && len(box.Projects) > 0}}
+{{hasForms := isset(box.Forms) && len(box.Forms) > 0}}
+{{curStatus := ""}}{{if isset(box.Status)}}{{curStatus = box.Status}}{{end}}
+<div class="stack" data-write-host>
+    <div data-write-status role="alert" hidden></div>
+    {{if hasProjects || hasForms || box.PageID != ""}}
     {{yield listFilterOpen()}}
     <form class="filter-fields" action="/admin/pages/form-inbox" method="get">
-        <input type="hidden" name="pageId" value="{{box.PageID}}"><input type="hidden" name="locale" value="{{box.Locale}}">
-        <div class="filter-field"><label for="inbox-form">{{t("formInstance", "发布表单实例")}}</label>
-            <select id="inbox-form" class="form-select" name="instance">{{range _, instance := box.Forms}}<option value="{{instance}}"{{if instance == box.Instance}} selected{{end}}>{{instance}}</option>{{end}}</select>
+        {{if box.PageID != ""}}
+            <input type="hidden" name="pageId" value="{{box.PageID}}">
+            <input type="hidden" name="locale" value="{{box.Locale}}">
+            {{if hasForms}}
+            <div class="filter-field">
+                <label for="inbox-form">{{t("formInstance", "发布表单实例")}}</label>
+                <select id="inbox-form" class="form-select" name="instance">{{range _, instance := box.Forms}}<option value="{{instance}}"{{if instance == box.Instance}} selected{{end}}>{{instance}}</option>{{end}}</select>
+            </div>
+            {{end}}
+        {{else if hasProjects}}
+            {{if len(box.Projects) > 1}}
+            <div class="filter-field">
+                <label for="inbox-project">{{t("pgListFilterPrj", "站点工程")}}</label>
+                <select id="inbox-project" class="form-select" name="project">
+                    {{range _, prj := box.Projects}}
+                    <option value="{{prj.ID}}"{{if prj.ID == box.ProjectID}} selected{{end}}>{{prj.Name}}</option>
+                    {{end}}
+                </select>
+            </div>
+            {{else}}
+            <input type="hidden" name="project" value="{{box.ProjectID}}">
+            {{end}}
+        {{end}}
+        <div class="filter-field">
+            <label for="inbox-status">{{t("formInboxSt", "状态")}}</label>
+            <select id="inbox-status" class="form-select" name="status">
+                <option value="">{{t("formStAll", "全部状态")}}</option>
+                <option value="unread"{{if curStatus == "unread"}} selected{{end}}>{{t("formStUnread", "未读")}}</option>
+                <option value="read"{{if curStatus == "read"}} selected{{end}}>{{t("formStRead", "已读")}}</option>
+                <option value="handled"{{if curStatus == "handled"}} selected{{end}}>{{t("formStHandled", "已处理")}}</option>
+            </select>
         </div>
-        <button class="btn btn-sm" type="submit">{{t("pgListFltSubmit", "筛选")}}</button>
+        <div class="filter-actions">
+            <button class="btn btn-sm" type="submit">{{t("pgListFltSubmit", "筛选")}}</button>
+            {{if box.PageID != ""}}
+            <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", (box.PageID), (box.Locale))) }}">{{t("pgListFltReset", "重置")}}</a>
+            {{else}}
+            <a class="btn btn-sm btn-ghost" href="/admin/pages/form-inbox">{{t("pgListFltReset", "重置")}}</a>
+            {{end}}
+        </div>
     </form>
     {{yield listFilterClose()}}
     {{end}}
+
     {{yield listCardOpen(title=sprintf("%s（%s）", t("formInbox", "表单收件"), box.Pagination.Total))}}
-        <span class="text-mute text-sm">{{box.ProjectName}} · <code>{{box.Path}}</code> · {{box.Locale}}</span>
+        <span class="text-mute text-sm">{{box.ProjectName}}{{if box.PageID != ""}} · <code>{{box.Path}}</code> · {{box.Locale}}{{end}}</span>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}">{{t("pgListListHead", "页面列表")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("formInbox", "表单收件")}}">
-            <table class="data-table"><thead><tr><th>{{t("formReceivedAt", "收件时间")}}</th><th>{{t("formAnswers", "提交内容")}}</th></tr></thead><tbody>
-            {{range _, row := box.Rows}}
-                <tr><td>{{dateTime(row.CreatedAt)}}</td><td class="cell-wrap"><dl>{{range name, value := row.Fields}}<dt>{{name}}</dt><dd>{{value}}</dd>{{end}}</dl></td></tr>
-            {{else}}
-                <tr><td colspan="2" class="cell-wrap"><p class="empty-title">{{if len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></td></tr>
-            {{end}}
-            </tbody></table>
+            <table class="data-table">
+                <thead>
+                <tr>
+                    {{if box.PageID == ""}}<th>{{t("formSourceCol", "来源页面")}}</th>{{end}}
+                    <th>{{t("formReceivedAt", "收件时间")}}</th>
+                    <th>{{t("formAnswers", "提交内容")}}</th>
+                    <th>{{t("formInboxSt", "状态")}}</th>
+                    <th class="col-actions">{{t("formColAct", "操作")}}</th>
+                </tr>
+                </thead>
+                <tbody>
+                {{colCount := 4}}{{if box.PageID == ""}}{{colCount = 5}}{{end}}
+                {{range _, row := box.Rows}}
+                    {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
+                    <tr>
+                        {{if box.PageID == ""}}
+                        <td><code>{{row.PagePath}}</code><div class="text-mute text-sm">{{row.Instance}}</div></td>
+                        {{end}}
+                        <td>{{dateTime(row.CreatedAt)}}</td>
+                        <td class="cell-wrap"><dl>{{range name, value := row.Fields}}<dt>{{name}}</dt><dd>{{value}}</dd>{{end}}</dl></td>
+                        <td>
+                            {{if st == "handled"}}{{badge("success", t("formStHandled", "已处理"))}}
+                            {{else if st == "read"}}{{badge("info", t("formStRead", "已读"))}}
+                            {{else}}{{badge("warning", t("formStUnread", "未读"))}}{{end}}
+                        </td>
+                        <td class="col-actions">
+                            {{if st != "read" && st != "handled"}}
+                            <button type="submit" form="inbox-st-{{row.ID}}-read" class="btn btn-sm">{{t("formMarkRead", "标为已读")}}</button>
+                            {{end}}
+                            {{if st != "handled"}}
+                            <button type="submit" form="inbox-st-{{row.ID}}-handled" class="btn btn-sm btn-primary">{{t("formMarkDone", "已处理")}}</button>
+                            {{else}}
+                            <button type="submit" form="inbox-st-{{row.ID}}-unread" class="btn btn-sm btn-ghost">{{t("formMarkNew", "重标未读")}}</button>
+                            {{end}}
+                        </td>
+                    </tr>
+                {{else}}
+                    <tr><td colspan="{{colCount}}" class="cell-wrap"><p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></td></tr>
+                {{end}}
+                </tbody>
+            </table>
         </div>
         {{include "../partials/pagination.html" paginationProps(box.Pagination, .["req_path"])}}
     {{yield listCardClose()}}
+
+    {{range _, row := box.Rows}}
+        {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
+        {{if st != "read" && st != "handled"}}
+        <form id="inbox-st-{{row.ID}}-read" class="hidden-form" data-write method="post" hx-post="/admin/pages/form-inbox/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{box.ProjectID}}">
+            <input type="hidden" name="id" value="{{row.ID}}">
+            <input type="hidden" name="status" value="read">
+            <div data-write-result hidden></div>
+        </form>
+        {{end}}
+        {{if st != "handled"}}
+        <form id="inbox-st-{{row.ID}}-handled" class="hidden-form" data-write method="post" hx-post="/admin/pages/form-inbox/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{box.ProjectID}}">
+            <input type="hidden" name="id" value="{{row.ID}}">
+            <input type="hidden" name="status" value="handled">
+            <div data-write-result hidden></div>
+        </form>
+        {{else}}
+        <form id="inbox-st-{{row.ID}}-unread" class="hidden-form" data-write method="post" hx-post="/admin/pages/form-inbox/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{box.ProjectID}}">
+            <input type="hidden" name="id" value="{{row.ID}}">
+            <input type="hidden" name="status" value="unread">
+            <div data-write-result hidden></div>
+        </form>
+        {{end}}
+    {{end}}
 </div>
 {{end}}

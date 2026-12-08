@@ -1,6 +1,7 @@
 package jet
 
 import (
+	"bytes"
 	"io/fs"
 	"strings"
 	"testing"
@@ -95,6 +96,22 @@ func TestCSRFShortTagRendersFromContext(t *testing.T) {
 	out = executeShortTag(t, shortTagSet(t, `{{csrfField()}}`), map[string]any{"csrf_token": `a"b<c`})
 	if strings.Contains(out, `value="a"b`) || strings.Contains(out, "<c") {
 		t.Fatalf("CSRF token 未转义：%q", out)
+	}
+
+	// struct 上下文下经 VarMap 兜底读取 csrf_token（例如 include 局部片段时）.
+	set := shortTagSet(t, `{{csrfField()}}`)
+	tpl, err := set.GetTemplate("probe/page.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars := make(jet.VarMap)
+	vars.Set("csrf_token", "varmap-tok")
+	var buf bytes.Buffer
+	if err := tpl.Execute(&buf, vars, struct{ Name string }{Name: "slot"}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.TrimSpace(buf.String()) != `<input type="hidden" name="csrf_token" value="varmap-tok">` {
+		t.Fatalf("VarMap 兜底渲染异常：%q", buf.String())
 	}
 }
 

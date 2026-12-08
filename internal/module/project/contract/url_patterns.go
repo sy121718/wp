@@ -21,7 +21,7 @@ const (
 // DefaultURLPatterns 是各种类的默认详情页路径模式。
 var DefaultURLPatterns = map[string]string{
 	KindArticle:         "/blog/" + pathkit.PlaceholderSlug,
-	KindArticleCategory: "/blog/" + pathkit.PlaceholderSlug,
+	KindArticleCategory: "/blog/category/" + pathkit.PlaceholderSlug,
 	KindProduct:         "/products/" + pathkit.PlaceholderSlug,
 	KindCategory:        "/category/" + pathkit.PlaceholderSlug,
 	KindBrand:           "/brand/" + pathkit.PlaceholderSlug,

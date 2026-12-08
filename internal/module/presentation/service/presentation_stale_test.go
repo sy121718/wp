@@ -4,6 +4,7 @@ import (
 	"context"
 	"sync"
 	"testing"
+	"time"
 )
 
 type fakeBuildQueue struct {
@@ -109,4 +110,24 @@ func TestRebuildStaleEmptyIDsIsNoop(t *testing.T) {
 func TestLinkNilReceiverSafe(t *testing.T) {
 	var s *Service
 	s.Link(PresentationLinkDeps{BuildQueue: newFakeBuildQueue()})
+}
+
+func TestConvergeInstanceBatchThrottlesRepeatedRequeue(t *testing.T) {
+	s := &Service{}
+	base := time.Unix(1_700_000_000, 0)
+	const instID = "inst-loop-1"
+
+	if !s.allowConvergeRequeue(instID, base) {
+		t.Fatal("首次触发批次收敛入队应允许")
+	}
+	if s.allowConvergeRequeue(instID, base.Add(time.Minute)) {
+		t.Fatal("冷却窗口内重复触发应被节流拒绝")
+	}
+	if !s.allowConvergeRequeue(instID, base.Add(convergeRequeueCooldown)) {
+		t.Fatal("超过冷却窗口后应允许再次触发")
+	}
+	s.convergeRequeueAt.Delete(instID)
+	if !s.allowConvergeRequeue(instID, base.Add(convergeRequeueCooldown+time.Second)) {
+		t.Fatal("清除冷却记录后应恢复允许")
+	}
 }

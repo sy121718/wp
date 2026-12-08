@@ -76,6 +76,7 @@ func TestPresentationUpdateURLEndToEnd(t *testing.T) {
 	routeOwnedByInstance(t, f, "/blog/old-name", instanceID)
 
 	if _, err := f.pres.UpdateURL(ctx, &presentationdto.UpdateURLReq{
+		ProjectID:  f.projectID,
 		EntityType: "article", EntityID: entityID,
 		NewPath: "/blog/new-name", WithRedirect: true,
 	}); err != nil {
@@ -100,7 +101,7 @@ func TestPresentationUpdateURLEndToEnd(t *testing.T) {
 	}
 
 	got, err := f.pres.GetByEntity(ctx, &presentationdto.GetByEntityReq{
-		EntityType: "article", EntityID: entityID,
+		ProjectID: f.projectID, EntityType: "article", EntityID: entityID,
 	})
 	if err != nil {
 		t.Fatalf("回读实例失败: %v", err)
@@ -110,7 +111,7 @@ func TestPresentationUpdateURLEndToEnd(t *testing.T) {
 	}
 	routeOwnedByInstance(t, f, "/blog/new-name", instanceID)
 
-	rebuilt, err := f.pres.Rebuild(ctx, &presentationdto.RebuildReq{EntityID: entityID})
+	rebuilt, err := f.pres.Rebuild(ctx, &presentationdto.RebuildReq{ProjectID: f.projectID, EntityID: entityID})
 	if err != nil {
 		t.Fatalf("重建失败: %v", err)
 	}
@@ -133,13 +134,13 @@ func TestPresentationUpdateURLRejectsBadTargets(t *testing.T) {
 	_, bInstance := mkArticle(t, f, "post-b", "文章乙", "/blog/post-b")
 
 	if _, err := f.pres.UpdateURL(ctx, &presentationdto.UpdateURLReq{
-		EntityType: "article", EntityID: aID, NewPath: "/blog/post-a",
+		ProjectID: f.projectID, EntityType: "article", EntityID: aID, NewPath: "/blog/post-a",
 	}); err == nil || err.Error() != presentationenums.ErrSamePath {
 		t.Fatalf("同路径应报 %s，实际 %v", presentationenums.ErrSamePath, err)
 	}
 
 	if _, err := f.pres.UpdateURL(ctx, &presentationdto.UpdateURLReq{
-		EntityType: "article", EntityID: aID, NewPath: "/blog/post-b",
+		ProjectID: f.projectID, EntityType: "article", EntityID: aID, NewPath: "/blog/post-b",
 	}); err == nil || err.Error() != presentationenums.ErrPathOccupied {
 		t.Fatalf("目标被占用应报 %s，实际 %v", presentationenums.ErrPathOccupied, err)
 	}
@@ -157,19 +158,19 @@ func TestPresentationUpdateURLRejectsBadTargets(t *testing.T) {
 		t.Fatal("前置条件失败：该路径的路由行应已删除（否则这条用例没打到第二个真源）")
 	}
 	if _, err := f.pres.UpdateURL(ctx, &presentationdto.UpdateURLReq{
-		EntityType: "article", EntityID: aID, NewPath: "/blog/post-b",
+		ProjectID: f.projectID, EntityType: "article", EntityID: aID, NewPath: "/blog/post-b",
 	}); err == nil || err.Error() != presentationenums.ErrPathOccupied {
 		t.Fatalf("历史实例占用的路径也应被拒（%s），实际 %v", presentationenums.ErrPathOccupied, err)
 	}
 
 	if _, err := f.pres.UpdateURL(ctx, &presentationdto.UpdateURLReq{
-		EntityType: "article", EntityID: aID, NewPath: "blog/no-slash",
+		ProjectID: f.projectID, EntityType: "article", EntityID: aID, NewPath: "blog/no-slash",
 	}); err == nil || !strings.HasPrefix(err.Error(), presentationenums.ErrInvalidPath) {
 		t.Fatalf("非法路径应报 %s，实际 %v", presentationenums.ErrInvalidPath, err)
 	}
 
 	if _, err := f.pres.UpdateURL(ctx, &presentationdto.UpdateURLReq{
-		EntityType: "article", EntityID: uuid.NewString(), NewPath: "/blog/ghost",
+		ProjectID: f.projectID, EntityType: "article", EntityID: uuid.NewString(), NewPath: "/blog/ghost",
 	}); err == nil || err.Error() != presentationenums.ErrNotFound {
 		t.Fatalf("实例不存在应报 %s，实际 %v", presentationenums.ErrNotFound, err)
 	}
@@ -185,7 +186,7 @@ func TestPresentationUpdateURLWithoutRedirect(t *testing.T) {
 	entityID, instanceID := mkArticle(t, f, "post-c", "文章丙", "/blog/post-c")
 
 	if _, err := f.pres.UpdateURL(ctx, &presentationdto.UpdateURLReq{
-		EntityType: "article", EntityID: entityID, NewPath: "/blog/post-c-moved",
+		ProjectID: f.projectID, EntityType: "article", EntityID: entityID, NewPath: "/blog/post-c-moved",
 	}); err != nil {
 		t.Fatalf("改 URL 失败: %v", err)
 	}

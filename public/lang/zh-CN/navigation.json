@@ -315,6 +315,14 @@
       "remark": "admin/navigations.html"
     },
     {
+      "key": "navEditHeading",
+      "value": "编辑菜单项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigation/navigation_edit.html"
+    },
+    {
       "key": "navEmpty",
       "value": "这个位置还没有菜单项。",
       "scope": "admin_ui",

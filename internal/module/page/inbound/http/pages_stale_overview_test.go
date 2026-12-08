@@ -55,8 +55,8 @@ func TestPagesStaleOverviewRendersWholeSiteList(t *testing.T) {
 	if pages.staleGot.ProjectID != "" {
 		t.Fatalf("取数的 ProjectID = %q，期望空串：传了工程 id 就变成「本工程待重建」", pages.staleGot.ProjectID)
 	}
-	if pages.staleGot.Limit != staleOverviewLimit {
-		t.Fatalf("取数的 Limit = %d，期望 %d", pages.staleGot.Limit, staleOverviewLimit)
+	if pages.staleGot.Page != 1 || pages.staleGot.Limit != 20 {
+		t.Fatalf("取数分页参数 = (page=%d, limit=%d)，期望 (1, 20)", pages.staleGot.Page, pages.staleGot.Limit)
 	}
 	if !pages.staleGot.Descending {
 		t.Error("取数应按标记时间倒序")
@@ -69,6 +69,7 @@ func TestPagesStaleOverviewRendersWholeSiteList(t *testing.T) {
 		"未上线",
 		"/workbench?id=pg1",
 		"清单只列了前 8 条",
+		"/admin/pages/stale/rebuild",
 		"</html>",
 	} {
 		if !strings.Contains(body, want) {

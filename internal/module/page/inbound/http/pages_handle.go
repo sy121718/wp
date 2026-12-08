@@ -22,6 +22,7 @@ import (
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
@@ -35,6 +36,9 @@ const (
 
 	// PageNewPageTemplate 是新建页面整页模板。
 	PageNewPageTemplate = "admin/page/page_new"
+
+	// PageNewDrawerTemplate 是新建页面抽屉片段模板。
+	PageNewDrawerTemplate = "admin/page/drawers/page_new.html"
 
 	// PageDetailPageTemplate 是页面详情（只读）整页模板。
 	PageDetailPageTemplate = "admin/page/page_detail"
@@ -201,22 +205,39 @@ func (h *pagesAdminHandle) PagesList(c *web.Ctx) {
 
 // PageNewPage 渲染新建页面整页：一个表单，不放列表与说明长文。
 func (h *pagesAdminHandle) PageNewPage(c *web.Ctx) {
+	data, ok := h.buildPageNewData(c)
+	if !ok {
+		return
+	}
+	pageview.RenderPage(c, PageNewPageTemplate, data)
+}
+
+// PageNewDrawer 渲染新建页面右侧抽屉片段。
+func (h *pagesAdminHandle) PageNewDrawer(c *web.Ctx) {
+	data, ok := h.buildPageNewData(c)
+	if !ok {
+		return
+	}
+	pageview.RenderFragment(c, PageNewDrawerTemplate, data)
+}
+
+func (h *pagesAdminHandle) buildPageNewData(c *web.Ctx) (*pagedto.PageNewPageResp, bool) {
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		pageview.FailScene(c, "project", err)
-		return
+		return nil, false
 	}
 	query, qerr := binding.ParseQuery[pagedto.PageListQueryReq](c)
 	if qerr != nil {
 		pageview.FailParam(c, "page")
-		return
+		return nil, false
 	}
 	selected := projectcontract.PickSelected(query.Project, projects)
-	pageview.RenderPage(c, PageNewPageTemplate, &pagedto.PageNewPageResp{
+	return &pagedto.PageNewPageResp{
 		Title: pageenums.MsgPagesTitle, Projects: projects, SelectedProject: selected,
 		Blueprints: h.blueprintOptions(ctx),
-	})
+	}, true
 }
 
 // ProjectNewPage 渲染新建站点工程整页。
@@ -302,18 +323,110 @@ func pageDetailLangRow(st pagedto.PageLangStateResp) pagedto.PageLangResp {
 	return row
 }
 
-// PagesStalePage 渲染全站待重建清单整页：列表页只保留入口，清单本身在这里。
+const staleFullListLimit = 500
+
+// PagesStalePage 渲染全站待重建清单整页：支持按工程与路径关键字筛选、勾选或一键重建。
 func (h *pagesAdminHandle) PagesStalePage(c *web.Ctx) {
-	overview := h.staleOverview(c.Request().Context())
-	view := &pagedto.PagesStalePageResp{
-		Title: pageenums.MsgPagesTitle, Available: overview.Available, Total: overview.Total,
-		Limit: overview.Limit, Truncated: overview.Truncated,
+	query, err := binding.ParseQuery[pagedto.PagesStaleQueryReq](c)
+	if err != nil {
+		query = &pagedto.PagesStaleQueryReq{}
 	}
-	view.Rows = overview.Pages
-	if view.Rows == nil {
-		view.Rows = []pagedto.StaleItemResp{}
-	}
+	view := h.buildPagesStaleData(c.Request().Context(), query)
 	pageview.RenderPage(c, PagesStalePageTemplate, view)
+}
+
+func (h *pagesAdminHandle) buildPagesStaleData(ctx context.Context, query *pagedto.PagesStaleQueryReq) *pagedto.PagesStalePageResp {
+	projects, _ := h.projects.List(ctx)
+	projectID := strings.TrimSpace(query.Project)
+	keyword := strings.TrimSpace(query.Keyword)
+	pg, limit := pagination.ParsePageParams(query.Page, query.Limit)
+	overview := h.staleScopeOverview(ctx, projectID, keyword, pg, limit)
+	return &pagedto.PagesStalePageResp{
+		Title:           pageenums.MsgPagesTitle,
+		Available:       overview.Available,
+		Projects:        projects,
+		SelectedProject: projectID,
+		FilterKeyword:   keyword,
+		Rows:            overview.Rows,
+		Total:           overview.Total,
+		Limit:           overview.Limit,
+		Truncated:       overview.Truncated,
+		Pagination:      overview.Pagination,
+	}
+}
+
+// PagesStaleRebuild 触发待重建清单页面的重新构建与发布。
+func (h *pagesAdminHandle) PagesStaleRebuild(c *web.Ctx) {
+	form, err := binding.ParseForm[pagedto.PagesStaleRebuildFormReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
+		return
+	}
+	msg, rerr := h.rebuildStaleForm(c.Request().Context(), form)
+	if rerr != nil {
+		pageview.FailScene(c, pageErrScene, rerr)
+		return
+	}
+	pageListJump(c, true, msg)
+}
+
+type stalePageIDsLister interface {
+	ListStalePageIDs(ctx context.Context, projectID string) ([]string, error)
+}
+
+func (h *pagesAdminHandle) rebuildStaleForm(ctx context.Context, form *pagedto.PagesStaleRebuildFormReq) (pageMsg, error) {
+	ids := cleanPageIDs(form.IDs)
+	if strings.TrimSpace(form.All) == "1" || strings.EqualFold(strings.TrimSpace(form.All), "true") {
+		projectID := strings.TrimSpace(form.ProjectID)
+		if lister, ok := h.pages.(stalePageIDsLister); ok {
+			list, err := lister.ListStalePageIDs(ctx, projectID)
+			if err != nil {
+				return pageMsg{}, err
+			}
+			ids = cleanPageIDs(list)
+		} else {
+			res, err := h.pages.ListStalePages(ctx, &pagecontract.StalePageListReq{ProjectID: projectID, Limit: staleFullListLimit})
+			if err != nil {
+				return pageMsg{}, err
+			}
+			if res != nil {
+				raw := make([]string, 0, len(res.Pages))
+				for i := range res.Pages {
+					raw = append(raw, res.Pages[i].ID)
+				}
+				ids = cleanPageIDs(raw)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return pageMsg{}, facing.New(pagesStaleNoneKey)
+	}
+	if err := h.pages.RebuildStale(ctx, ids); err != nil {
+		return pageMsg{}, err
+	}
+	return pageMsg{Key: pagesStaleRebuiltKey, Fallback: "已重建 {0} 个页面", Args: []string{strconv.Itoa(len(ids))}}, nil
+}
+
+type pageListPager interface {
+	ListPaged(ctx context.Context, req *pagecontract.ListReq) (*pagination.Result[pagedto.PageResp], error)
+}
+
+func (h *pagesAdminHandle) listPagesPaged(ctx context.Context, req *pagecontract.ListReq) ([]pagedto.PageResp, pagination.Page, error) {
+	if pager, ok := h.pages.(pageListPager); ok {
+		res, err := pager.ListPaged(ctx, req)
+		if err != nil {
+			return nil, pagination.Page{}, err
+		}
+		if res == nil {
+			return nil, pagination.Page{}, nil
+		}
+		return res.Items, res.Paging(), nil
+	}
+	pages, err := h.pages.List(ctx, req)
+	if err != nil {
+		return nil, pagination.Page{}, err
+	}
+	return pages, pagination.Page{Total: int64(len(pages)), Page: 1, Limit: max(req.Limit, 20)}, nil
 }
 
 func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, error) {
@@ -330,10 +443,13 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 	}
 
 	filter, projectID, filteredProject, themeID := h.pageListScope(c, projects)
+	pg, limit := pagination.ParsePageParams(filter.Page, filter.Limit)
 
-	pages, err := h.pages.List(ctx, &pagecontract.ListReq{
+	pages, paging, err := h.listPagesPaged(ctx, &pagecontract.ListReq{
 		ProjectID: projectID, ThemeID: themeID,
 		Lang: filter.Lang, LangState: filter.State,
+		Keyword: filter.Keyword, Status: filter.Status,
+		Page: pg, Limit: limit,
 	})
 	if err != nil {
 		return nil, err
@@ -355,6 +471,10 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 		LangStateOptions: langStates,
 		SelectedLang:     selectedLang,
 		FilteredLang:     selectedLang != "",
+
+		FilterKeyword: strings.TrimSpace(filter.Keyword),
+		FilterStatus:  strings.TrimSpace(filter.Status),
+		Pagination:    paging,
 
 		Blueprints: h.blueprintOptions(ctx),
 
@@ -384,7 +504,11 @@ func (h *pagesAdminHandle) pageListScope(c *web.Ctx, projects []projectcontract.
 		logger.Scene("page").With("err", err).Warn("页面列表筛选参数解析失败，按无筛选渲染")
 		filter = &pagedto.PageListQueryReq{}
 	}
-	projectID, filteredProject := focusProjectID(projects, filter.Project)
+	wantProject := strings.TrimSpace(filter.Project)
+	if wantProject == "" {
+		wantProject = strings.TrimSpace(filter.ProjectID)
+	}
+	projectID, filteredProject := focusProjectID(projects, wantProject)
 	themeID := ""
 	if projectID != "" {
 		if theme, err := h.projects.GetActiveTheme(c.Request().Context(), projectID); err == nil && theme != nil {
@@ -494,8 +618,17 @@ func (h *pagesAdminHandle) CreateProject(c *web.Ctx) {
 		pageview.FailMessage(c, pageErrScene, pagesLocalNoticeProjectNameRequired.Key, pagesLocalNoticeProjectNameRequired.Fallback)
 		return
 	}
+	settings := json.RawMessage("{}")
+	if dom := strings.TrimSpace(req.Domain); dom != "" {
+		if raw, merr := json.Marshal(projectcontract.SiteSettings{Domain: dom}); merr == nil {
+			settings = raw
+		}
+	}
 	project, err := h.projectCreatePort().Create(c.Request().Context(), &projectcontract.CreateReq{
-		Name: name, Settings: json.RawMessage("{}"),
+		Name:        name,
+		Settings:    settings,
+		DefaultLang: strings.TrimSpace(req.DefaultLang),
+		ThemeName:   strings.TrimSpace(req.ThemeName),
 	})
 	if err != nil {
 		pageview.FailScene(c, "project", err)
@@ -577,6 +710,74 @@ func (h *pagesAdminHandle) PagesBulkDelete(c *web.Ctx) {
 	}
 	pageListJump(c, true, pageDeletedMsg())
 }
+
+// PagesBulkPublish 是勾选多页的批量发布：逐页发布全部启用语言。
+func (h *pagesAdminHandle) PagesBulkPublish(c *web.Ctx) {
+	form, err := binding.ParseForm[pagedto.PageBulkPublishFormReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
+		return
+	}
+	msg, perr := h.bulkPublishPages(c.Request().Context(), form.IDs)
+	if perr != nil {
+		pageview.FailScene(c, pageErrScene, perr)
+		return
+	}
+	pageListJump(c, true, msg)
+}
+
+func (h *pagesAdminHandle) bulkPublishPages(ctx context.Context, rawIDs []string) (pageMsg, error) {
+	ids := cleanPageIDs(rawIDs)
+	if len(ids) == 0 {
+		return pageMsg{}, facing.New(pagesBulkPubNoneKey)
+	}
+	published := 0
+	for _, id := range ids {
+		res, err := h.pages.PublishAllLanguages(ctx, &pagecontract.PublishReq{ID: id})
+		if err != nil {
+			return pageMsg{}, err
+		}
+		if res == nil || hasPublishLangFailure(res.Results) {
+			return pageMsg{}, facing.New(pagesBulkPubFailKey)
+		}
+		published++
+	}
+	return pageMsg{Key: pagesBulkPubDoneKey, Fallback: "已发布 {0} 个页面", Args: []string{strconv.Itoa(published)}}, nil
+}
+
+func hasPublishLangFailure(results []pagedto.LangPublishResp) bool {
+	for i := range results {
+		if results[i].Status == "failed" {
+			return true
+		}
+	}
+	return false
+}
+
+func cleanPageIDs(raw []string) []string {
+	seen := make(map[string]struct{}, len(raw))
+	out := make([]string, 0, len(raw))
+	for _, item := range raw {
+		id := strings.TrimSpace(item)
+		if id == "" {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	return out
+}
+
+const (
+	pagesStaleNoneKey    = "pgStaleNoneSel"
+	pagesStaleRebuiltKey = "pgStaleRebuilt"
+	pagesBulkPubDoneKey  = "pgBulkPubDone"
+	pagesBulkPubNoneKey  = "pgBulkPubNone"
+	pagesBulkPubFailKey  = "pgBulkPubFail"
+)
 
 func pageDeletedMsg() pageMsg {
 	return outcomeMsg(pageenums.PagesBulkDeleteOutcome(1, 0))
@@ -939,9 +1140,16 @@ func emptyStaleOverview() *pagedto.StaleOverviewResp {
 }
 
 func (h *pagesAdminHandle) staleOverview(ctx context.Context) *pagedto.StaleOverviewResp {
-	empty := emptyStaleOverview()
-	unavailable := &pagedto.StaleOverviewResp{
-		Available: false, Total: 0, Pages: []pagedto.StaleItemResp{},
+	o := h.staleScopeOverview(ctx, "", "", 0, staleOverviewLimit)
+	return &pagedto.StaleOverviewResp{
+		Available: o.Available, Total: o.Total, Pages: o.Rows,
+		Limit: o.Limit, Truncated: o.Truncated,
+	}
+}
+
+func (h *pagesAdminHandle) staleScopeOverview(ctx context.Context, projectID, keyword string, page, limit int) *pagedto.PagesStalePageResp {
+	unavailable := &pagedto.PagesStalePageResp{
+		Available: false, Total: 0, Rows: []pagedto.StaleItemResp{},
 		Limit: 0, Truncated: false,
 	}
 	if h == nil || h.pages == nil {
@@ -949,13 +1157,16 @@ func (h *pagesAdminHandle) staleOverview(ctx context.Context) *pagedto.StaleOver
 		return unavailable
 	}
 	res, err := h.pages.ListStalePages(ctx, &pagecontract.StalePageListReq{
-
-		Limit:      staleOverviewLimit,
+		ProjectID:  projectID,
+		Keyword:    keyword,
+		Page:       page,
+		Limit:      limit,
 		Descending: true,
 	})
 	if err != nil {
 		if errors.Is(err, pageservice.ErrProjectRequired) {
-			return empty
+			e := emptyStaleOverview()
+			return &pagedto.PagesStalePageResp{Available: true, Rows: []pagedto.StaleItemResp{}, Limit: e.Limit}
 		}
 		logger.Scene("page").With("err", err).Warn("读取全站待重建清单失败（页面列表页的该区块显示为不可用）")
 		return unavailable
@@ -970,6 +1181,7 @@ func (h *pagesAdminHandle) staleOverview(ctx context.Context) *pagedto.StaleOver
 		stage, at := rebuildFailureFact(res.Pages[i].RebuildFailedStage, res.Pages[i].RebuildFailedAt)
 		items = append(items, pagedto.StaleItemResp{
 			ID:                  res.Pages[i].ID,
+			ProjectID:           res.Pages[i].ProjectID,
 			Path:                strings.TrimSpace(res.Pages[i].Path),
 			ProjectName:         strings.TrimSpace(res.Pages[i].ProjectName),
 			Published:           res.Pages[i].Published,
@@ -978,12 +1190,13 @@ func (h *pagesAdminHandle) staleOverview(ctx context.Context) *pagedto.StaleOver
 			FailedAt:            at,
 		})
 	}
-	return &pagedto.StaleOverviewResp{
-		Available: true,
-		Total:     res.Total,
-		Pages:     items,
-		Limit:     res.Limit,
-		Truncated: res.Truncated,
+	return &pagedto.PagesStalePageResp{
+		Available:  true,
+		Total:      res.Total,
+		Rows:       items,
+		Limit:      res.Limit,
+		Truncated:  res.Truncated,
+		Pagination: res.Pagination,
 	}
 }
 

@@ -228,8 +228,11 @@ func TestPagesListHidesFilterBarWithSingleProject(t *testing.T) {
 	h, _, _ := newFilterPagesHandle(t, []projectcontract.ProjectResp{{ID: "p1", Name: "官网"}})
 	body := renderPagesList(t, h, "").Body.String()
 
-	if strings.Contains(body, `class="filter-bar"`) {
-		t.Error("只有一个工程时不应渲染筛选栏（恒选项下拉是噪声）")
+	if strings.Contains(body, `id="project-filter"`) {
+		t.Error("只有一个工程时不应渲染工程下拉（恒选项下拉是噪声）")
+	}
+	if !strings.Contains(body, `name="keyword"`) || !strings.Contains(body, `name="status"`) {
+		t.Error("单工程时仍应提供关键词与状态筛选")
 	}
 	if !strings.Contains(body, "还没有页面") {
 		t.Error("单工程时列表照常渲染（收口不能过头）")

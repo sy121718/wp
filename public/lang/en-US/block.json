@@ -195,6 +195,22 @@
       "remark": "internal/module/block/enums/block_enums.go"
     },
     {
+      "key": "blkActMeta",
+      "value": "Settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/block/components/block_row.html"
+    },
+    {
+      "key": "blkActVisual",
+      "value": "Visual editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/block/components/block_row.html"
+    },
+    {
       "key": "blkActionDelete",
       "value": "Delete",
       "scope": "admin_ui",

@@ -1,10 +1,16 @@
-{* admin/page/pages_stale.html — 全站待重建清单整页：列表页只留入口徽章，清单在这里。 *}
+{* admin/page/pages_stale.html — 全站待重建清单整页：列表页只留入口徽章，清单在这里，支持筛选与重建。 *}
 {{extends "../layout.html"}}
+{{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("pgImpactHeading", "全站待重建")}}{{end}}
 {{block topbarTitle()}}{{t("pgImpactHeading", "全站待重建")}}{{end}}
 {{block body()}}
-<div class="stack">
+{{csrf := ""}}{{if isset(.["csrf_token"])}}{{csrf = .["csrf_token"]}}{{end}}
+{{canPublish := isset(.Buttons) && isset(.Buttons["page.publish"])}}
+{{selectedProj := ""}}{{if isset(.SelectedProject)}}{{selectedProj = .SelectedProject}}{{end}}
+{{filterKW := ""}}{{if isset(.FilterKeyword)}}{{filterKW = .FilterKeyword}}{{end}}
+<div class="stack" data-write-host>
+    <div data-write-status role="alert" hidden></div>
 
     {{if !.Available}}
     <p class="badge badge-warning" role="status">{{t("pgImpactUnavail", "本次读不到全站待重建清单（已记日志），可刷新重试；下方页面列表不受影响。")}}</p>
@@ -12,21 +18,59 @@
     <p class="stat-note">{{t("pgImpactNone", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。")}}</p>
     {{end}}
 
-    {* actions 插槽：标题行右侧的「页面列表」入口。静态 href 原样，站点词条必须包 html()：
-       slotRaw 不转义，而词条 item_value 是运营可在后台改的，裸透传就是存储型 XSS 面。
-       请求/数据字段一概不进插槽。 *}
+    {{if isset(.Projects) && len(.Projects) > 0}}
+    {{yield listFilterOpen()}}
+        <form class="filter-fields" method="get" action="/admin/pages/stale">
+            {{if len(.Projects) > 1}}
+            <div class="filter-field">
+                <label for="stale-project-filter">{{t("pgListFilterPrj", "站点工程")}}</label>
+                <select class="form-select" id="stale-project-filter" name="project">
+                    <option value="">{{t("pgStaleAllPrj", "全部工程")}}</option>
+                    {{range _, prj := .Projects}}
+                    <option value="{{prj.ID}}"{{if prj.ID == selectedProj}} selected{{end}}>{{prj.Name}}</option>
+                    {{end}}
+                </select>
+            </div>
+            {{else}}
+            <input type="hidden" name="project" value="{{selectedProj}}">
+            {{end}}
+            <div class="filter-field">
+                <label for="stale-keyword-filter">{{t("pgFilterKwLbl", "路径关键字")}}</label>
+                <input type="search" class="form-input" id="stale-keyword-filter" name="keyword" value="{{filterKW}}" placeholder="{{t("pgStaleKwPh", "路径 / 工程")}}">
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-sm">{{t("pgListFltSubmit", "筛选")}}</button>
+                <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.stale") }}">{{t("pgListFltReset", "重置")}}</a>
+            </div>
+        </form>
+    {{yield listFilterClose()}}
+    {{end}}
+
+    {* actions 插槽：标题行右侧的「页面列表」入口。 *}
     {{slotRaw("actions", sprintf(`<a class="btn btn-sm btn-ghost" href="%s">%s</a>`, route("admin.page.index"), html(t("pgListListHead", "页面列表"))))}}
     {{yield listCardOpen(title=sprintf("%s（%s）", t("pgImpactHeading", "全站待重建"), .Total))}}
+        {{if canPublish && .Available && .Total > 0}}
+        <button type="submit" form="stale-rebuild-all" class="btn btn-sm btn-primary" data-requires-js hidden
+                hx-confirm="{{t("pgStaleAllAsk", "立即重建当前筛选范围内全部待重建页面？")}}">{{t("pgStaleAllBtn", "全部重建")}}</button>
+        {{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
+        <form data-write method="post" hx-post="/admin/pages/stale/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <div data-write-result hidden></div>
+            {{if canPublish && .Available && .Total > 0}}
+            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+                {{yield bulkBtn(label=t("pgStaleBulkBtn", "重建选中"), confirm=t("pgStaleBulkAsk", "重建选中的待重建页面？"))}}
+            {{yield bulkBarClose()}}
+            {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgImpactHeading", "全站待重建")}}">
             <table class="data-table">
                 <thead>
-                <tr><th>{{t("pgListColPath", "路径")}}</th><th>{{t("dashColProject", "所属工程")}}</th><th>{{t("pgListColStatus", "状态")}}</th><th class="col-actions">{{t("pgListActions", "操作")}}</th></tr>
+                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("pgListColPath", "路径")}}</th><th>{{t("dashColProject", "所属工程")}}</th><th>{{t("pgListColStatus", "状态")}}</th><th class="col-actions">{{t("pgListActions", "操作")}}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
-                <tr><td colspan="4" class="cell-wrap">
+                <tr><td colspan="5" class="cell-wrap">
                     {{if .Available}}
                     {{emptyState(t("pgImpactNone", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。"))}}
                     {{else}}
@@ -36,22 +80,48 @@
                 {{else}}
                 {{range _, p := .Rows}}
                 <tr>
+                    <td class="col-check"><input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
                     <td><code>{{p.Path}}</code></td>
                     <td class="text-mute">{{p.ProjectName}}</td>
                     <td>
                         {{if p.Published}}{{badge("warning", t("pgListStale", "有更新未发布"))}}{{else}}{{badge("mute", t("pgImpactUnpub", "未上线"))}}{{end}}
                         {{if p.FailedStageKey != "" || p.FailedStageFallback != ""}}<div class="stat-note" role="status">{{t("pgImpactRegFail", "最近一次自动重建失败：")}}{{t(p.FailedStageKey, p.FailedStageFallback)}}{{if isset(p.FailedAt)}}（{{siteDateTime(p.FailedAt)}}）{{end}}</div>{{end}}
                     </td>
-                    <td class="col-actions"><a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}">{{t("pgListActEdit", "编辑")}}</a></td>
+                    <td class="col-actions">
+                        {{if canPublish}}
+                        <button type="submit" form="stale-rebuild-{{p.ID}}" class="btn btn-sm btn-primary">{{t("pgStaleRowBtn", "重新构建")}}</button>
+                        {{end}}
+                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}">{{t("pgListActEdit", "编辑")}}</a>
+                    </td>
                 </tr>
                 {{end}}
                 {{end}}
                 </tbody>
             </table>
         </div>
+        </form>
+        {{if isset(.Pagination)}}
+        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        {{end}}
         {{if .Truncated}}
         <p class="stat-note">{{t("pgImpactLead", "（清单只列了前 ")}}{{.Limit}}{{t("pgImpactTail", " 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）")}}</p>
         {{end}}
     {{yield listCardClose()}}
+
+    {{if canPublish && .Available && .Total > 0}}
+    <form data-write id="stale-rebuild-all" class="hidden-form" method="post" hx-post="/admin/pages/stale/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="all" value="1">
+        <input type="hidden" name="projectId" value="{{selectedProj}}">
+        <div data-write-result hidden></div>
+    </form>
+    {{range _, p := .Rows}}
+    <form data-write id="stale-rebuild-{{p.ID}}" class="hidden-form" method="post" hx-post="/admin/pages/stale/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="ids" value="{{p.ID}}">
+        <div data-write-result hidden></div>
+    </form>
+    {{end}}
+    {{end}}
 </div>
 {{end}}
