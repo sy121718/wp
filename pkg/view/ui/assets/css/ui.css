@@ -1905,3 +1905,24 @@ details[open] > summary::after { transform: rotate(0deg); }
     color: var(--sky-c-text-secondary, #4b5563);
     overflow-wrap: anywhere;
 }
+
+/* 树形列表的名称列：层级是业务事实（data-depth），缩进与 └ 呈现归样式。
+   后台的文章 / 商品分类都按这个钩子走，模板里不再写内联 padding。 */
+.tree-cell-label {
+    display: inline-block;
+}
+
+.tree-cell-label[data-depth="1"] { padding-inline-start: 18px; }
+
+.tree-cell-label[data-depth="2"] { padding-inline-start: 36px; }
+
+.tree-cell-label[data-depth="3"] { padding-inline-start: 54px; }
+
+.tree-cell-label[data-depth="4"] { padding-inline-start: 72px; }
+
+.tree-cell-label[data-depth="5"] { padding-inline-start: 90px; }
+
+.tree-cell-label[data-depth]:not([data-depth="0"])::before {
+    content: "└ ";
+    color: var(--sky-c-text-mute, #6b7280);
+}

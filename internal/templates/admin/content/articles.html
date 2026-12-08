@@ -63,7 +63,7 @@
             {{range _, tab := statusTabs}}
             <a class="btn btn-sm {{if tab.Active}}btn-primary{{end}}"
                {{if tab.Active}}aria-current="page"{{end}}
-               href="/admin/articles?{{ safeURL(tab.Query) }}">{{ t(tab.LabelKey, tab.LabelFallback) }}（{{ tab.Count }}）</a>
+               href="{{ safeURL(sprintf("/admin/articles?%s", tab.Query)) }}">{{ t(tab.LabelKey, tab.LabelFallback) }}（{{ tab.Count }}）</a>
             {{end}}
         </div>
     </section>

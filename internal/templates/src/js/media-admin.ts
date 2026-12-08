@@ -432,9 +432,10 @@ interface MediaAdminState {
         // 文件类型筛选：换类型回到第 1 页重新拉取。
         var typeSel = document.getElementById('ml-type') as HTMLSelectElement | null;
         if (typeSel) {
-            typeSel.value = state.type;
-            typeSel.addEventListener('change', function () {
-                state.type = typeSel.value;
+            var sel: HTMLSelectElement = typeSel;
+            sel.value = state.type;
+            sel.addEventListener('change', function () {
+                state.type = sel.value;
                 state.page = 1;
                 loadList();
             });

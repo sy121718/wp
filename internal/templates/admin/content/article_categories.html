@@ -85,7 +85,7 @@
                 {{range _, r := rows}}
                 <tr>
                     <td>
-                        <span style="padding-inline-start: {{r.Depth * 18}}px; display: inline-block;">{{if r.Depth > 0}}└ {{end}}<strong>{{r.Title}}</strong></span>
+                        <span class="tree-cell-label" data-depth="{{r.Depth}}"><strong>{{r.Title}}</strong></span>
                         {{if r.Description != ""}}<div class="text-mute text-sm">{{r.Description}}</div>{{end}}
                     </td>
                     <td>{{if r.ParentTitle != ""}}{{r.ParentTitle}}{{else}}<span class="text-mute">{{ t("artCatTop", "顶级分类") }}</span>{{end}}</td>
