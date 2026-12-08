@@ -96,6 +96,10 @@ func setupMediaPages(adminPages *web.Router, svc mediacontract.MediaService) {
 	adminPages.Fragment().POST("/media/edit",
 		mw.CasbinMiddlewareForPath("/api/media/update"),
 		handle.MediaEditSave).Name("admin.media.mediaEditSave")
+
+	adminPages.Fragment().POST("/media/delete",
+		mw.CasbinMiddlewareForPath("/api/media/delete"),
+		handle.MediaEditDelete).Name("admin.media.mediaDelete")
 }
 
 // RegisterTaskHandlers 登记媒体变体队列处理器。

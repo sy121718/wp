@@ -179,6 +179,14 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medActionDelete",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.delete"
+    },
+    {
       "key": "medActionSave",
       "value": "保存",
       "scope": "admin_ui",
@@ -193,6 +201,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
+    },
+    {
+      "key": "medAltLabel",
+      "value": "替代文字 (Alt)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.altLabel"
     },
     {
       "key": "medBatchDl",
@@ -291,6 +307,38 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medCopied",
+      "value": "已复制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.copied"
+    },
+    {
+      "key": "medCopyLink",
+      "value": "复制链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.copyLink"
+    },
+    {
+      "key": "medDeleteAsk",
+      "value": "确定删除该文件？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.deleteConfirm"
+    },
+    {
+      "key": "medDeleteHint",
+      "value": "删除后引用该附件的页面会失去资源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.deleteHint"
+    },
+    {
       "key": "medDetailTitle",
       "value": "附件详情",
       "scope": "admin_ui",
@@ -315,6 +363,14 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medFieldDesc",
+      "value": "说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.fieldDescription"
+    },
+    {
       "key": "medFilterLabel",
       "value": "文件名",
       "scope": "admin_ui",
@@ -337,6 +393,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media/media.html: table region aria label"
+    },
+    {
+      "key": "medNoPreview",
+      "value": "该类型不支持内嵌预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.noPreview"
     },
     {
       "key": "medPagerLabel",
@@ -411,12 +475,92 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medTypeAll",
+      "value": "全部类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.typeFilter.all"
+    },
+    {
+      "key": "medTypeAudio",
+      "value": "音频",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.typeFilter.audio"
+    },
+    {
+      "key": "medTypeDoc",
+      "value": "文档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.typeFilter.document"
+    },
+    {
+      "key": "medTypeImage",
+      "value": "图片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.typeFilter.image"
+    },
+    {
+      "key": "medTypeOther",
+      "value": "其他",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.typeFilter.other"
+    },
+    {
+      "key": "medTypeVideo",
+      "value": "视频",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.typeFilter.video"
+    },
+    {
+      "key": "medUncat",
+      "value": "未分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.uncategorized"
+    },
+    {
+      "key": "medUplAllow",
+      "value": "允许格式：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.upload.allowed"
+    },
+    {
+      "key": "medUplAllowAny",
+      "value": "不限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.upload.allowedAny"
+    },
+    {
       "key": "medUplDropHint",
       "value": "拖拽文件到此处，或点击选择",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
+    },
+    {
+      "key": "medUplMaxSize",
+      "value": "单文件上限：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.upload.maxSize"
     },
     {
       "key": "medUploadCatLbl",
@@ -481,6 +625,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
+    },
+    {
+      "key": "medViewOriginal",
+      "value": "查看原文件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.viewOriginal"
     },
     {
       "key": "medZipBadPath",

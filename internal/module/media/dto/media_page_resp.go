@@ -9,6 +9,8 @@ type MediaEditPageResp struct {
 	FileType    string
 	MimeType    string
 	FileSize    int64
+	// FileSizeText 是模板直接展示的格式化大小，避免在模板里做单位换算。
+	FileSizeText string
 	URL         string
 	CreateTime  string
 	CategoryID  uint64
@@ -45,4 +47,9 @@ type MediaPageResp struct {
 	Title string `view:"title"`
 
 	JSVer string `view:"jsVer"`
+
+	// 上传页展示的三条限制事实：大小上限、允许扩展名、input accept 属性。
+	MaxSize     string `view:"maxSize"`
+	AllowedExts string `view:"allowedExts"`
+	AcceptAttr  string `view:"acceptAttr"`
 }

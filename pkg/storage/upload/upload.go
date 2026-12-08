@@ -1,6 +1,7 @@
 package upload
 
 import (
+	"sort"
 	"bytes"
 	"context"
 	"errors"
@@ -168,6 +169,26 @@ func LocalDir() string {
 		}
 	}
 	return filepath.Clean(localProviderDefaultDir)
+}
+
+// DefaultMaxSize 交当前生效的单文件大小上限（字节）：上传页据此说明限制。
+func DefaultMaxSize() int64 {
+	stateMu.RLock()
+	defer stateMu.RUnlock()
+	return uploadRules.maxSize
+}
+
+// DefaultAllowedExtensions 交配置允许的扩展名（含前导点、去重、升序）。
+// 空切片表示未配置白名单，即不按扩展名限制。
+func DefaultAllowedExtensions() []string {
+	stateMu.RLock()
+	raw := make([]string, 0, len(uploadRules.allowedExtensions))
+	for ext := range uploadRules.allowedExtensions {
+		raw = append(raw, ext)
+	}
+	stateMu.RUnlock()
+	sort.Strings(raw)
+	return raw
 }
 
 func BaseURL() string {

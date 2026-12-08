@@ -16,6 +16,7 @@ import (
 	mediadto "go_wp/internal/module/media/dto"
 	mediaenums "go_wp/internal/module/media/enums"
 	mediaservice "go_wp/internal/module/media/service"
+	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
@@ -52,10 +53,33 @@ func MediaPage(c *web.Ctx) {
 
 // MediaUploadPage 渲染上传页：上传是独立动作，不与浏览列表混在同一屏。
 func MediaUploadPage(c *web.Ctx) {
+	exts := upload.DefaultAllowedExtensions()
 	pageview.RenderPage(c, MediaUploadPageTemplate, &mediadto.MediaPageResp{
-		Title: mediaenums.Heading,
-		JSVer: mediaLibJsVer(),
+		Title:       mediaenums.Heading,
+		JSVer:       mediaLibJsVer(),
+		MaxSize:     humanSize(upload.DefaultMaxSize()),
+		AllowedExts: strings.Join(exts, "、"),
+		AcceptAttr:  strings.Join(exts, ","),
 	})
+}
+
+// humanSize 把字节数折成上传页要展示的一行人类可读上限。
+func humanSize(size int64) string {
+	if size <= 0 {
+		return ""
+	}
+	const unit = 1024
+	if size < unit {
+		return fmt.Sprintf("%d B", size)
+	}
+	value := float64(size)
+	for _, suffix := range []string{"KB", "MB", "GB"} {
+		value /= unit
+		if value < unit {
+			return fmt.Sprintf("%.0f %s", value, suffix)
+		}
+	}
+	return fmt.Sprintf("%.0f TB", value/unit)
 }
 
 // MediaEditPage 渲染单个附件的编辑页：只读事实 + 一个保存表单。
@@ -78,7 +102,7 @@ func (h *Handle) MediaEditPage(c *web.Ctx) {
 	extra := mediadto.ParseExtraInfo(att.ExtraInfo)
 	view := &mediadto.MediaEditPageResp{
 		Title: mediaenums.Heading, ID: att.ID, FileName: att.FileName, FileType: att.FileType,
-		MimeType: att.MimeType, FileSize: att.FileSize, URL: att.URL,
+		MimeType: att.MimeType, FileSize: att.FileSize, FileSizeText: humanSize(att.FileSize), URL: att.URL,
 		CreateTime: att.CreateTime,
 		Alt:        extra.Alt, Caption: extra.Title, Description: extra.Description,
 		Categories: mediaCategoryOptions(tree, 0),
@@ -114,6 +138,21 @@ func (h *Handle) MediaEditSave(c *web.Ctx) {
 		Alt: &alt, Title: &title, Description: &description,
 	}); uerr != nil {
 		pageview.FailScene(c, "media", uerr)
+		return
+	}
+	pageview.Success(c)
+}
+
+// MediaEditDelete 是编辑页的删除动作：页面写请求走表单绑定与 HTML 出口，
+// 删除成功后由发起模板声明回到列表。
+func (h *Handle) MediaEditDelete(c *web.Ctx) {
+	form, err := binding.ParseForm[mediadto.DeleteReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, "media", mediaenums.Err(mediaenums.MsgBadRequest))
+		return
+	}
+	if derr := h.svc.Delete(c.Request().Context(), &mediadto.DeleteReq{ID: form.ID}); derr != nil {
+		pageview.FailScene(c, "media", derr)
 		return
 	}
 	pageview.Success(c)

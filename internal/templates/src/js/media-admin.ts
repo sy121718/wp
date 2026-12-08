@@ -216,8 +216,18 @@ interface MediaAdminState {
             name.className = 'media-card-name';
             name.textContent = item.file_name || '';
             card.appendChild(thumb); card.appendChild(name);
+            var del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'btn btn-sm btn-danger';
+            del.textContent = '删除';
+            del.setAttribute('aria-label', '删除 ' + (item.file_name || '附件'));
+            del.addEventListener('click', function (e) {
+                e.stopPropagation();
+                deleteOne(item);
+            });
+            card.appendChild(del);
             card.addEventListener('click', function (e) {
-                if (e.target !== check) goDetail(item);
+                if (e.target !== check && e.target !== del) goDetail(item);
             });
             grid.appendChild(card);
         });
@@ -247,12 +257,27 @@ interface MediaAdminState {
             var tdOps = document.createElement('td');
             var btn = document.createElement('a'); btn.className = 'btn btn-sm'; btn.textContent = '详情';
             btn.href = '/admin/media/edit?id=' + encodeURIComponent(String(item.id));
+            var delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn btn-sm btn-danger';
+            delBtn.textContent = '删除';
+            delBtn.addEventListener('click', function () { deleteOne(item); });
             tdOps.className = 'col-actions';
             tdOps.appendChild(btn);
+            tdOps.appendChild(delBtn);
             tr.classList.toggle('is-selected', !!state.checked[String(item.id)]);
             tr.appendChild(tdFile); tr.appendChild(tdCat); tr.appendChild(tdType); tr.appendChild(tdSize); tr.appendChild(tdTime); tr.appendChild(tdOps);
             body.appendChild(tr);
         });
+    }
+
+    // deleteOne：单条删除走与批量同一个接口，成功后重载当前页。
+    function deleteOne(item: MediaAttachment) {
+        if (!window.confirm('确定删除该文件？')) return;
+        M.api('delete', { method: 'POST', body: { id: Number(item.id) } }).then(function () {
+            delete state.checked[String(item.id)];
+            loadList();
+        }).catch(function (err: Error) { notifyError(err.message); });
     }
 
     function catName(id?: number): string {
@@ -404,6 +429,16 @@ interface MediaAdminState {
             window.open('/api/media/download/batch?ids=' + ids.join(','), '_blank');
         });
         byId<HTMLButtonElement>('ml-batch-delete').addEventListener('click', deleteSelected);
+        // 文件类型筛选：换类型回到第 1 页重新拉取。
+        var typeSel = document.getElementById('ml-type') as HTMLSelectElement | null;
+        if (typeSel) {
+            typeSel.value = state.type;
+            typeSel.addEventListener('change', function () {
+                state.type = typeSel.value;
+                state.page = 1;
+                loadList();
+            });
+        }
         // 分类管理。
         byId<HTMLButtonElement>('ml-category-add').addEventListener('click', function () { openCatModal(null, 0); });
         byId<HTMLButtonElement>('ml-cat-save').addEventListener('click', saveCategory);

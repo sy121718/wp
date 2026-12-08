@@ -8,7 +8,7 @@
 
     /** 附件类型 → 中文标签。 */
     var TYPE_LABELS: Record<string, string> = {
-        image: '图片', video: '视频', document: '文档', other: '其他'
+        image: '图片', video: '视频', audio: '音频', document: '文档', other: '其他'
     };
 
     /** 图片 MIME 判定：判断 mime 是否以 image/ 开头（类型字段缺失时的兜底）。 */

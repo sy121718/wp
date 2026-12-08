@@ -25,10 +25,23 @@
     {* ===== 右侧：媒体库 ===== *}
     <div class="media-main">
     {{yield listFilterOpen()}}
-        <div class="filter-fields"><div class="filter-field">
-            <label for="ml-search">{{ t("medFilterLabel", "文件名") }}</label>
-            <input type="search" class="form-input media-search" id="ml-search" placeholder="{{ t("medSearchHint", "搜索文件名…") }}">
-        </div></div>
+        <div class="filter-fields">
+            <div class="filter-field">
+                <label for="ml-search">{{ t("medFilterLabel", "文件名") }}</label>
+                <input type="search" class="form-input media-search" id="ml-search" placeholder="{{ t("medSearchHint", "搜索文件名…") }}">
+            </div>
+            <div class="filter-field">
+                <label for="ml-type">{{ t("medColType", "类型") }}</label>
+                <select class="form-select" id="ml-type" name="type">
+                    <option value="all">{{ t("medTypeAll", "全部类型") }}</option>
+                    <option value="image">{{ t("medTypeImage", "图片") }}</option>
+                    <option value="video">{{ t("medTypeVideo", "视频") }}</option>
+                    <option value="audio">{{ t("medTypeAudio", "音频") }}</option>
+                    <option value="document">{{ t("medTypeDoc", "文档") }}</option>
+                    <option value="other">{{ t("medTypeOther", "其他") }}</option>
+                </select>
+            </div>
+        </div>
     {{yield listFilterClose()}}
     {{yield listCardOpen(title=t("medHeading", "媒体库"))}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.media.mediaUpload") }}">{{ t("medActionUpload", "上传文件") }}</a>

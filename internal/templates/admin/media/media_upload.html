@@ -13,12 +13,17 @@
 
     <section class="card card-body">
         <div class="wb-media-drop" id="ml-drop" role="button" tabindex="0">{{t("medUplDropHint", "拖拽文件到此处，或点击选择")}}</div>
-        <input type="file" id="ml-file-input" multiple hidden>
+        <input type="file" id="ml-file-input" multiple hidden accept="{{ .acceptAttr }}">
         <div class="media-upload-list" id="ml-upload-list"></div>
         <div class="media-upload-actions">
             <label for="ml-upload-category">{{t("medUploadCatLbl", "归类到分类：")}}</label>
             <select id="ml-upload-category" class="form-select media-select"></select>
         </div>
+        {* 限制用一行紧凑事实表达：允许格式 + 单文件上限，不写说明段落。 *}
+        <p class="text-mute text-sm">
+            {{t("medUplAllow", "允许格式：")}}{{if .allowedExts != ""}}{{ .allowedExts }}{{else}}{{t("medUplAllowAny", "不限")}}{{end}}
+            {{if .maxSize != ""}} · {{t("medUplMaxSize", "单文件上限：")}}{{ .maxSize }}{{end}}
+        </p>
     </section>
 </div>
 <link rel="stylesheet" href="/static/css/media-lib.css">

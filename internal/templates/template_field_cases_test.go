@@ -54,7 +54,7 @@ var releaseViews = []templates.ReleaseFieldViewForTest{
 	{Name: "admin/block/block_edit", Data: &blockdto.BlockEditPageData{}},
 	{Name: "admin/block/block_new", Data: &blockdto.BlockNewPageData{}},
 	{Name: "admin/block/blocks", Data: &blockdto.BlocksPageData{}},
-	{Name: "admin/content/article_categories.html", Data: &contentdto.ArticleCategoryListPageResp{EditItem: &contentdto.ArticleCategoryDrawerForm{}}},
+	{Name: "admin/content/article_categories.html", Data: &contentdto.ArticleCategoryListPageResp{}},
 	{Name: "admin/content/article_category_edit.html", Data: &contentdto.ArticleCategoryEditPageResp{}},
 	{Name: "admin/content/components/article_created.html", Data: &contentdto.ArticleCreatedView{}},
 	{Name: "admin/content/article_detail.html", Data: &contentdto.ArticleDetailPageResp{}},

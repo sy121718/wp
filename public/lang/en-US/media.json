@@ -179,6 +179,14 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medActionDelete",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.delete"
+    },
+    {
       "key": "medActionSave",
       "value": "Save",
       "scope": "admin_ui",
@@ -193,6 +201,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
+    },
+    {
+      "key": "medAltLabel",
+      "value": "Alt text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.altLabel"
     },
     {
       "key": "medBatchDl",
@@ -291,6 +307,38 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medCopied",
+      "value": "Copied",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.copied"
+    },
+    {
+      "key": "medCopyLink",
+      "value": "Copy link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.copyLink"
+    },
+    {
+      "key": "medDeleteAsk",
+      "value": "Delete this file?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.deleteConfirm"
+    },
+    {
+      "key": "medDeleteHint",
+      "value": "Deleting removes the file for every page using it",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.deleteHint"
+    },
+    {
       "key": "medDetailTitle",
       "value": "Attachment details",
       "scope": "admin_ui",
@@ -315,6 +363,14 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medFieldDesc",
+      "value": "Description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.fieldDescription"
+    },
+    {
       "key": "medFilterLabel",
       "value": "File name",
       "scope": "admin_ui",
@@ -337,6 +393,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media/media.html: table region aria label"
+    },
+    {
+      "key": "medNoPreview",
+      "value": "No inline preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.noPreview"
     },
     {
       "key": "medPagerLabel",
@@ -411,12 +475,92 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medTypeAll",
+      "value": "All types",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.typeFilter.all"
+    },
+    {
+      "key": "medTypeAudio",
+      "value": "Audio",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.typeFilter.audio"
+    },
+    {
+      "key": "medTypeDoc",
+      "value": "Documents",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.typeFilter.document"
+    },
+    {
+      "key": "medTypeImage",
+      "value": "Images",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.typeFilter.image"
+    },
+    {
+      "key": "medTypeOther",
+      "value": "Other",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.typeFilter.other"
+    },
+    {
+      "key": "medTypeVideo",
+      "value": "Videos",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.typeFilter.video"
+    },
+    {
+      "key": "medUncat",
+      "value": "Uncategorized",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.uncategorized"
+    },
+    {
+      "key": "medUplAllow",
+      "value": "Allowed: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.upload.allowed"
+    },
+    {
+      "key": "medUplAllowAny",
+      "value": "Any",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.upload.allowedAny"
+    },
+    {
       "key": "medUplDropHint",
       "value": "Drag files here, or click to choose",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
+    },
+    {
+      "key": "medUplMaxSize",
+      "value": "Max size: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.upload.maxSize"
     },
     {
       "key": "medUploadCatLbl",
@@ -481,6 +625,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
+    },
+    {
+      "key": "medViewOriginal",
+      "value": "View original",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.viewOriginal"
     },
     {
       "key": "medZipBadPath",
