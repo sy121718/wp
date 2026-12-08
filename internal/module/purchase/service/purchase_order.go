@@ -1353,6 +1353,7 @@ func (s *Service) PurchaseDetailPage(ctx context.Context, req *purchasedto.GetPu
 		d.Match = m
 	}
 	d.Bills, d.Payments = s.orderFinanceRecords(ctx, projectID, req.ID)
+	d.Returns = s.orderReturnViews(ctx, projectID, req.ID)
 	s.fillCorrectionView(ctx, d, order)
 	return d, nil
 }
@@ -1429,6 +1430,26 @@ func (s *Service) orderFinanceRecords(ctx context.Context, projectID, orderID st
 		}
 	}
 	return billsOut, paysOut
+}
+
+// orderReturnViews 取本单的退货记录（退货单已冻结，只读展示）。
+func (s *Service) orderReturnViews(ctx context.Context, projectID, orderID string) []purchasedto.OrderReturnView {
+	rows, err := s.m.ListReturnsByOrder(ctx, projectID, orderID)
+	if err != nil {
+		return nil
+	}
+	out := make([]purchasedto.OrderReturnView, 0, len(rows))
+	for _, r := range rows {
+		if r == nil {
+			continue
+		}
+		out = append(out, purchasedto.OrderReturnView{
+			ID: r.ID, ReturnNo: r.ReturnNo, WarehouseID: r.WarehouseID,
+			Currency: r.Currency, BaseTotal: r.BaseTotal, Reason: r.Reason,
+			OperatorName: r.OperatorName, CreateTime: r.CreateTime.Format("2006-01-02 15:04"),
+		})
+	}
+	return out
 }
 
 // fillCorrectionView 在冻结态下补更正字段白名单与版本历史；未冻结不下发（走常规编辑）。

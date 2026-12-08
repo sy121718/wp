@@ -579,6 +579,14 @@
       "remark": "stage-c ui"
     },
     {
+      "key": "payBillNone",
+      "value": "不关联账单（定金 / 预付）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.payBillNone"
+    },
+    {
       "key": "payHint",
       "value": "付款汇率与账单汇率之差记入汇兑差异，不进库存成本；账单留空表示定金/预付。",
       "scope": "admin_ui",
@@ -593,6 +601,38 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c ui"
+    },
+    {
+      "key": "payMethodBank",
+      "value": "银行转账",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.payMethodBank"
+    },
+    {
+      "key": "payMethodCash",
+      "value": "现金",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.payMethodCash"
+    },
+    {
+      "key": "payMethodCheque",
+      "value": "支票",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.payMethodCheque"
+    },
+    {
+      "key": "payMethodOther",
+      "value": "其他",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.payMethodOther"
     },
     {
       "key": "payTitle",
@@ -699,12 +739,156 @@
       "remark": "stage-c"
     },
     {
+      "key": "pdAttachHint",
+      "value": "记账单、付款与退货的凭证都在媒体库；这里只汇总本单已挂的张数。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdAttachHint"
+    },
+    {
+      "key": "pdAttachTitle",
+      "value": "凭证与附件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdAttachTitle"
+    },
+    {
+      "key": "pdReturnsEmpty",
+      "value": "这张采购单还没有退货记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdReturnsEmpty"
+    },
+    {
+      "key": "pdReturnsTitle",
+      "value": "退货记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdReturnsTitle"
+    },
+    {
+      "key": "pdTabExtra",
+      "value": "附件与退货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdTabExtra"
+    },
+    {
+      "key": "pdTabFinance",
+      "value": "账单与付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdTabFinance"
+    },
+    {
+      "key": "pdTabLines",
+      "value": "采购明细与收货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdTabLines"
+    },
+    {
+      "key": "poBillBooked",
+      "value": "入账日",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillBooked"
+    },
+    {
+      "key": "poBillDue",
+      "value": "到期日",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillDue"
+    },
+    {
+      "key": "poBillEmpty",
+      "value": "没有未结账单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillEmpty"
+    },
+    {
       "key": "poBillMenu",
       "value": "采购账单",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c"
+    },
+    {
+      "key": "poBillNo",
+      "value": "账单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillNo"
+    },
+    {
+      "key": "poBillOdTag",
+      "value": "逾期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillOverdueTag"
+    },
+    {
+      "key": "poBillOverdue",
+      "value": "逾期天数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillOverdue"
+    },
+    {
+      "key": "poBillPaid",
+      "value": "已付",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillPaid"
+    },
+    {
+      "key": "poBillPartial",
+      "value": "部分已付",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillPartial"
+    },
+    {
+      "key": "poBillState",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillState"
+    },
+    {
+      "key": "poBillUnpaid",
+      "value": "未结",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillUnpaid"
+    },
+    {
+      "key": "poBillUnpaidTg",
+      "value": "未付",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillUnpaidTag"
     },
     {
       "key": "poBookedAt",
@@ -811,6 +995,22 @@
       "remark": "stage-c2"
     },
     {
+      "key": "poOvNoSpread",
+      "value": "本周期还没有可比的采购价。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poOvNoSpread"
+    },
+    {
+      "key": "poOvNoSupplier",
+      "value": "本周期还没有采购单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poOvNoSupplier"
+    },
+    {
       "key": "poOvSpend",
       "value": "本期采购额（主币种）",
       "scope": "admin_ui",
@@ -843,6 +1043,22 @@
       "remark": "stage-c2"
     },
     {
+      "key": "poOvTabBills",
+      "value": "未结与逾期账单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poOvTabBills"
+    },
+    {
+      "key": "poOvTabStats",
+      "value": "概览统计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poOvTabStats"
+    },
+    {
       "key": "poOvTitle",
       "value": "采购概览",
       "scope": "admin_ui",
@@ -857,6 +1073,14 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "internal/templates/admin/purchase/purchase_detail.html"
+    },
+    {
+      "key": "poPayDrawer",
+      "value": "登记付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poPayDrawer"
     },
     {
       "key": "poPayNo",
@@ -1251,6 +1475,30 @@
       "remark": "admin/inventory_purchases.html"
     },
     {
+      "key": "purLineAdd",
+      "value": "加一行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.purLineAdd"
+    },
+    {
+      "key": "purLineAddHint",
+      "value": "行数不设上限；空行会被忽略。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.purLineAddHint"
+    },
+    {
+      "key": "purLineRemove",
+      "value": "删除这一行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.purLineRemove"
+    },
+    {
       "key": "purNewLinesHint",
       "value": "采购行（每行一个 SKU；空行会被忽略；同一张单里同一个 SKU 只能出现一次）：",
       "scope": "admin_ui",
@@ -1603,6 +1851,14 @@
       "remark": "admin/inventory_purchases.html"
     },
     {
+      "key": "purchaseOrderNo",
+      "value": "采购单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.purchaseOrderNo"
+    },
+    {
       "key": "retColCost",
       "value": "原成本",
       "scope": "admin_ui",
@@ -1627,6 +1883,14 @@
       "remark": "stage-c-fix"
     },
     {
+      "key": "retCreatedAt",
+      "value": "退货时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.retCreatedAt"
+    },
+    {
       "key": "retEmpty",
       "value": "本单还没有已收的 SKU",
       "scope": "admin_ui",
@@ -1641,6 +1905,14 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c-fix"
+    },
+    {
+      "key": "retNo",
+      "value": "退货单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.retNo"
     },
     {
       "key": "retReason",

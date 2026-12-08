@@ -196,6 +196,8 @@ type FinanceDrawerQuery struct {
 	Project  string `form:"project"`
 	SourceID string `form:"sourceId"`
 	OrderID  string `form:"orderId"`
+	// BillID 从「未结账单」页签的登记付款入口带过来，抽屉里自动选中该账单。
+	BillID string `form:"billId"`
 }
 
 // PurchaseReturnForm 是采购退货抽屉的表单（平行数组成对提交 SKU × 数量）。

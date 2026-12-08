@@ -75,6 +75,11 @@ type PurchaseDetailPageResp struct {
 	Bills    []OrderBillView
 	Payments []OrderPaymentView
 
+	// Returns 是本单的退货单（「附件与退货」页签）。
+	Returns []OrderReturnView
+	// Attachments 是本单已挂的凭证附件 id（展示数量与逐条链接）。
+	Attachments []string
+
 	// Frozen 为真时单据已完结冻结，只允许走更正。
 	Frozen bool
 	// CorrectionFields 是当前可更正的字段（白名单内、带现值），冻结态才下发。
@@ -243,11 +248,43 @@ type PurchaseReturnPageResp struct {
 	Rows            []PurchaseReturnRow
 }
 
+// OrderReturnView 是采购单的一行退货记录。
+type OrderReturnView struct {
+	ID           string
+	ReturnNo     string
+	WarehouseID  string
+	Currency     string
+	BaseTotal    float64
+	Reason       string
+	OperatorName string
+	CreateTime   string
+}
+
 // FinanceDrawerPageResp 是记账单 / 登记付款抽屉的渲染数据。
 type FinanceDrawerPageResp struct {
 	SelectedProject string
 	SourceID        string
+	SourceName      string
 	OrderID         string
+	BillID          string
+	// Bills 是该供应商（或该采购单）当前的未结账单，付款抽屉据此下拉选择。
+	Bills      []FinanceBillOption
+	Currencies []FinanceValueOption
+	Methods    []FinanceValueOption
+}
+
+// FinanceBillOption 是未结账单下拉项：id + 账单号 + 未结金额（已取好显示串，模板直接拼）。
+type FinanceBillOption struct {
+	Value       string
+	BillNo      string
+	Currency    string
+	UnpaidText  string
+	UnpaidRaw   float64
+}
+
+// FinanceValueOption 是币种 / 支付方式下拉项；标签由模板按请求语言取词或直接显示值。
+type FinanceValueOption struct {
+	Value string
 }
 
 // PurchaseSettingsPageResp 是采购设置页的渲染数据。
@@ -257,9 +294,3 @@ type PurchaseSettingsPageResp struct {
 	Settings        any
 }
 
-// PayablesAgingPageResp 是应付账龄页的渲染数据。
-type PayablesAgingPageResp struct {
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-	Aging           any
-}

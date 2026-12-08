@@ -54,7 +54,7 @@
         <a class="btn btn-sm btn-primary" href="{{ route("admin.purchase.purchasesNew", "project", selectedProject) }}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
         {{end}}
         {{if isset(.Buttons["inventory.purchase_production"])}}
-        <a class="btn btn-sm" href="{{ route("admin.purchase.purchasesProductionSave", "project", selectedProject) }}">＋ {{ t("purProdOpen", "生产入库") }}</a>
+        <a class="btn btn-sm" href="{{ route("admin.purchase.purchasesProduction", "project", selectedProject) }}">＋ {{ t("purProdOpen", "生产入库") }}</a>
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="{{ safeURL((base)) }}">

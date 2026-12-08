@@ -1,5 +1,6 @@
-{* admin/overview/purchase_overview.html — 采购概览：本期采购额、应付与账龄、供应商占比、汇兑差异、SKU 价格波动。 *}
+{* admin/overview/purchase_overview.html — 采购概览：概览统计 + 未结与逾期账单两个页签，账单行可直达登记付款。 *}
 {{extends "../layout.html"}}
+{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("poOvTitle", "采购概览") }}{{end}}
 {{block topbarTitle()}}{{ t("poOvTitle", "采购概览") }}{{end}}
 {{block body()}}
@@ -7,6 +8,13 @@
 {{selectedProject := .SelectedProject}}
 <div class="stack">
     {{if st}}
+    {{yield tabsOpen()}}
+    {{yield tabListOpen()}}
+    {{yield tabButton(panel="po-ov-stats", label=t("poOvTabStats", "概览统计"), active=true)}}
+    {{yield tabButton(panel="po-ov-bills", label=t("poOvTabBills", "未结与逾期账单"), active=false)}}
+    {{yield tabListClose()}}
+
+    {{yield tabPanelOpen(panel="po-ov-stats", active=true)}}
     <section class="grid-cards">
         <div class="card card-body">
             <p class="page-sub">{{ t("poOvSpend", "本期采购额（主币种）") }}</p>
@@ -37,7 +45,7 @@
                 <thead><tr><th>{{ t("supplier", "供应商") }}</th><th>{{ t("billAmount", "金额") }}</th><th>{{ t("ovColShare", "占比") }}</th></tr></thead>
                 <tbody>
                 {{if len(st.SupplierShares) == 0}}
-                <tr><td colspan="3" class="cell-wrap">{{ t("ovNoOut", "本周期还没有出库记录") }}</td></tr>
+                <tr><td colspan="3" class="cell-wrap">{{ t("poOvNoSupplier", "本周期还没有采购单。") }}</td></tr>
                 {{else}}
                 {{range _, s := st.SupplierShares}}
                 <tr>
@@ -58,7 +66,7 @@
                 <thead><tr><th>{{ t("skuColCode", "SKU 编码") }}</th><th>{{ t("poOvMin", "最低价") }}</th><th>{{ t("poOvMax", "最高价") }}</th><th>{{ t("poOvLast", "最近价") }}</th></tr></thead>
                 <tbody>
                 {{if len(st.SKUPriceSpread) == 0}}
-                <tr><td colspan="4" class="cell-wrap">{{ t("ovNoOut", "本周期还没有出库记录") }}</td></tr>
+                <tr><td colspan="4" class="cell-wrap">{{ t("poOvNoSpread", "本周期还没有可比的采购价。") }}</td></tr>
                 {{else}}
                 {{range _, r := st.SKUPriceSpread}}
                 <tr>
@@ -73,6 +81,60 @@
             </table>
         </div>
     </section>
+    {{yield tabPanelClose()}}
+
+    {{yield tabPanelOpen(panel="po-ov-bills", active=false)}}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("poOvTabBills", "未结与逾期账单") }}</h2>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{ t("poBillNo", "账单号") }}</th>
+                    <th>{{ t("supplier", "供应商") }}</th>
+                    <th>{{ t("purchaseOrderNo", "采购单号") }}</th>
+                    <th>{{ t("billAmount", "账单金额") }}</th>
+                    <th>{{ t("poBillPaid", "已付") }}</th>
+                    <th>{{ t("poBillUnpaid", "未结") }}</th>
+                    <th>{{ t("poBillBooked", "入账日") }}</th>
+                    <th>{{ t("poBillDue", "到期日") }}</th>
+                    <th>{{ t("poBillOverdue", "逾期天数") }}</th>
+                    <th>{{ t("poBillState", "状态") }}</th>
+                    <th class="col-actions">{{ t("commonActions", "操作") }}</th>
+                </tr></thead>
+                <tbody>
+                {{if len(st.UnpaidBills) == 0}}
+                <tr><td colspan="11" class="cell-wrap">{{ t("poBillEmpty", "没有未结账单。") }}</td></tr>
+                {{else}}
+                {{range _, b := st.UnpaidBills}}
+                <tr>
+                    <td data-label="{{ t("poBillNo", "账单号") }}"><code>{{ b.BillNo }}</code></td>
+                    <td data-label="{{ t("supplier", "供应商") }}">{{ if b.SourceName }}{{ b.SourceName }}{{ else }}—{{ end }}</td>
+                    <td data-label="{{ t("purchaseOrderNo", "采购单号") }}">{{ if b.OrderID }}{{ b.OrderID }}{{ else }}—{{ end }}</td>
+                    <td data-label="{{ t("billAmount", "账单金额") }}">{{ b.Currency }} {{ fixed(b.Amount, 2) }}</td>
+                    <td data-label="{{ t("poBillPaid", "已付") }}">{{ fixed(b.PaidAmount, 2) }}</td>
+                    <td data-label="{{ t("poBillUnpaid", "未结") }}">{{ fixed(b.UnpaidAmount, 2) }}</td>
+                    <td data-label="{{ t("poBillBooked", "入账日") }}">{{ b.BookedAt }}</td>
+                    <td data-label="{{ t("poBillDue", "到期日") }}">{{ if b.DueAt }}{{ b.DueAt }}{{ else }}—{{ end }}</td>
+                    <td data-label="{{ t("poBillOverdue", "逾期天数") }}">{{ if b.OverdueDays > 0 }}{{ b.OverdueDays }}{{ else }}—{{ end }}</td>
+                    <td data-label="{{ t("poBillState", "状态") }}">
+                        {{if b.Status == "overdue"}}{{badge("danger", t("poBillOdTag", "逾期"))}}{{else if b.Status == "partial"}}{{badge("warning", t("poBillPartial", "部分已付"))}}{{else}}{{badge("mute", t("poBillUnpaidTg", "未付"))}}{{end}}
+                    </td>
+                    <td class="col-actions">
+                        <button type="button" class="btn btn-sm btn-primary"
+                                data-drawer-open
+                                hx-get="/admin/inventory/purchases/payment-form?project={{selectedProject}}&amp;sourceId={{b.SourceID}}&amp;billId={{b.ID}}&amp;orderId={{b.OrderID}}"
+                                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                                data-drawer-title="{{ t("poPayDrawer", "登记付款") }}">{{ t("poPayDrawer", "登记付款") }}</button>
+                    </td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {{yield tabPanelClose()}}
+    {{yield tabsClose()}}
     {{end}}
 </div>
 {{end}}

@@ -15,6 +15,25 @@ type PurchaseOverviewStats struct {
 	FXDiffTotal        float64
 	SupplierShares     []SupplierShare
 	SKUPriceSpread     []SKUPriceSpread
+	// UnpaidBills 是未结（含部分已付）的供应商账单明细，供概览页「未结账单」页签与直达付款。
+	UnpaidBills []UnpaidBill
+}
+
+// UnpaidBill 是一条未结账单的展示事实：金额、已付、未结、到期与逾期天数。
+type UnpaidBill struct {
+	ID           string
+	BillNo       string
+	SourceID     string
+	SourceName   string
+	OrderID      string
+	Currency     string
+	Amount       float64
+	PaidAmount   float64
+	UnpaidAmount float64
+	BookedAt     string
+	DueAt        string
+	OverdueDays  int
+	Status       string
 }
 
 // SupplierShare 是供应商采购占比。

@@ -1,5 +1,6 @@
 {* 采购单详情：只读事实 + 按状态可用的动作，表单只在动作块内。 *}
 {{extends "../layout.html"}}
+{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ .Order.Code }}{{end}}
 {{block topbarTitle()}}{{if .Order.Code != ""}}{{.Order.Code}}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block body()}}
@@ -24,7 +25,17 @@
     </header>
 
     <section class="card card-body">
-        <h2 class="card-title">{{ t("purColDoc", "单据") }}</h2>
+        <div class="page-head">
+            <h2 class="card-title">{{ t("purColDoc", "单据") }}</h2>
+            {{if .Match}}
+            <div class="form-actions" role="group" aria-label="{{ t("threeWay", "三单对照") }}">
+                <span class="badge badge-mute">{{ t("threeOrdered", "订购数") }} {{ .Match.OrderedQty }}</span>
+                <span class="badge badge-info">{{ t("threeReceived", "到货数") }} {{ .Match.ReceivedQty }}</span>
+                <span class="badge badge-warning">{{ t("threeBilled", "账单数") }} {{ .Match.BilledQty }}</span>
+                {{if .Match.OverTolerance}}{{badge("danger", t("threeOverTol", "超容差"))}}{{end}}
+            </div>
+            {{end}}
+        </div>
         <dl class="kv">
             <div class="kv-item"><dt>{{ t("purColCode", "采购单号") }}</dt><dd><code>{{o.Code}}</code></dd></div>
             <div class="kv-item"><dt>{{ t("purColSource", "货源") }}</dt><dd>{{o.SourceName}}</dd></div>
@@ -38,6 +49,15 @@
             <div class="kv-item kv-item--wide"><dt>{{ t("purPhRemark", "备注") }}</dt><dd>{{if o.Remark != ""}}{{o.Remark}}{{else}}—{{end}}</dd></div>
         </dl>
     </section>
+
+    {{yield tabsOpen()}}
+    {{yield tabListOpen()}}
+    {{yield tabButton(panel="pd-lines", label=t("pdTabLines", "采购明细与收货"), active=true)}}
+    {{yield tabButton(panel="pd-finance", label=t("pdTabFinance", "账单与付款"), active=false)}}
+    {{yield tabButton(panel="pd-extra", label=t("pdTabExtra", "附件与退货"), active=false)}}
+    {{yield tabListClose()}}
+
+    {{yield tabPanelOpen(panel="pd-lines", active=true)}}
 
     <section class="card list-card">
         <div class="card-header">
@@ -75,26 +95,68 @@
         </div>
     </section>
 
-    {{if .Match}}
     <section class="card card-body">
-        <h2 class="card-title">{{ t("threeWay", "三单对照") }}</h2>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{ t("threeOrdered", "订购数") }}</th>
-                    <th>{{ t("threeReceived", "到货数") }}</th>
-                    <th>{{ t("threeBilled", "账单数") }}</th>
-                </tr></thead>
-                <tbody><tr>
-                    <td>{{ .Match.OrderedQty }}</td>
-                    <td>{{ .Match.ReceivedQty }}</td>
-                    <td>{{ .Match.BilledQty }}{{if .Match.OverTolerance}} {{badge("danger", t("threeOverTol", "超容差"))}}{{end}}</td>
-                </tr></tbody>
-            </table>
+        <h2 class="card-title">{{ t("uiColActions", "操作") }}</h2>
+        {{hasAction := .CanPlace || .CanReceipt || .CanFinish || .CanCancel || .CanException || .CanResume}}
+        {{if !hasAction}}
+        <p class="hint">{{ t("purDetailTail", "这张单据已进入终态，没有可执行的动作。") }}</p>
+        {{else}}
+        <div class="form-actions">
+            {{if .CanPlace}}
+            <form data-write method="post" hx-post="/admin/inventory/purchases/place?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <div data-write-result></div>
+                <button type="submit" class="btn btn-primary" hx-confirm="{{ t("purPlaceConfirm", "下单？下单后行就锁定，收货按这张单进行。") }}">{{ t("purPlace", "下单") }}</button>
+            </form>
+            {{end}}
+            {{if .CanReceipt}}
+            <button type="button" class="btn btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{ t("purReceiptOpen", "登记入库") }}">{{ t("purReceiptOpen", "登记入库") }}</button>
+            {{end}}
+            {{if .CanResume}}
+            <form data-write method="post" hx-post="/admin/inventory/purchases/resume?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <div data-write-result></div>
+                <button type="submit" class="btn" hx-confirm="{{ t("purResumeAsk", "解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。") }}">{{ t("purResume", "解除异常") }}</button>
+            </form>
+            {{end}}
+            {{if .CanException}}
+            <form data-write method="post" hx-post="/admin/inventory/purchases/exception?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <div data-write-result></div>
+                <button type="submit" class="btn btn-ghost" hx-confirm="{{ t("purExceptAsk", "标记异常？标记后暂停收货，直到解除异常。") }}">{{ t("purException", "标记异常") }}</button>
+            </form>
+            {{end}}
+            {{if .CanFinish}}
+            <form data-write method="post" hx-post="/admin/inventory/purchases/finish?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <div data-write-result></div>
+                <button type="submit" class="btn btn-ghost" hx-confirm="{{ t("purFinishAsk", "提前关单？剩下的不再等，单据进入已完成终态。") }}">{{ t("purFinish", "提前关单") }}</button>
+            </form>
+            {{end}}
+            {{if .CanCancel}}
+            <form data-write method="post" hx-post="/admin/inventory/purchases/cancel?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <div data-write-result></div>
+                <button type="submit" class="btn btn-danger" hx-confirm="{{ t("purCancelAsk", "取消这张采购单？已入库的货仍留在仓库里。") }}">{{ t("purCancel", "取消单据") }}</button>
+            </form>
+            {{end}}
         </div>
+        {{end}}
     </section>
-    {{end}}
 
+    {{yield tabPanelClose()}}
+
+    {{yield tabPanelOpen(panel="pd-finance", active=false)}}
     <section class="card card-body">
         <h2 class="card-title">{{ t("poFinance", "账单与付款") }}</h2>
         <div class="form-actions">
@@ -164,64 +226,45 @@
         {{end}}
     </section>
 
+    {{yield tabPanelClose()}}
+
+    {{yield tabPanelOpen(panel="pd-extra", active=false)}}
     <section class="card card-body">
-        <h2 class="card-title">{{ t("uiColActions", "操作") }}</h2>
-        {{hasAction := .CanPlace || .CanReceipt || .CanFinish || .CanCancel || .CanException || .CanResume}}
-        {{if !hasAction}}
-        <p class="hint">{{ t("purDetailTail", "这张单据已进入终态，没有可执行的动作。") }}</p>
+        <h2 class="card-title">{{ t("pdReturnsTitle", "退货记录") }}</h2>
+        {{if !isset(.Returns) || len(.Returns) == 0}}
+        {{include "../partials/empty_state.html" map("title", t("pdReturnsEmpty", "这张采购单还没有退货记录。"))}}
         {{else}}
-        <div class="form-actions">
-            {{if .CanPlace}}
-            <form data-write method="post" hx-post="/admin/inventory/purchases/place?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
-                <div data-write-result></div>
-                <button type="submit" class="btn btn-primary" hx-confirm="{{ t("purPlaceConfirm", "下单？下单后行就锁定，收货按这张单进行。") }}">{{ t("purPlace", "下单") }}</button>
-            </form>
-            {{end}}
-            {{if .CanReceipt}}
-            <button type="button" class="btn btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{ t("purReceiptOpen", "登记入库") }}">{{ t("purReceiptOpen", "登记入库") }}</button>
-            {{end}}
-            {{if .CanResume}}
-            <form data-write method="post" hx-post="/admin/inventory/purchases/resume?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
-                <div data-write-result></div>
-                <button type="submit" class="btn" hx-confirm="{{ t("purResumeAsk", "解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。") }}">{{ t("purResume", "解除异常") }}</button>
-            </form>
-            {{end}}
-            {{if .CanException}}
-            <form data-write method="post" hx-post="/admin/inventory/purchases/exception?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
-                <div data-write-result></div>
-                <button type="submit" class="btn btn-ghost" hx-confirm="{{ t("purExceptAsk", "标记异常？标记后暂停收货，直到解除异常。") }}">{{ t("purException", "标记异常") }}</button>
-            </form>
-            {{end}}
-            {{if .CanFinish}}
-            <form data-write method="post" hx-post="/admin/inventory/purchases/finish?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
-                <div data-write-result></div>
-                <button type="submit" class="btn btn-ghost" hx-confirm="{{ t("purFinishAsk", "提前关单？剩下的不再等，单据进入已完成终态。") }}">{{ t("purFinish", "提前关单") }}</button>
-            </form>
-            {{end}}
-            {{if .CanCancel}}
-            <form data-write method="post" hx-post="/admin/inventory/purchases/cancel?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
-                <div data-write-result></div>
-                <button type="submit" class="btn btn-danger" hx-confirm="{{ t("purCancelAsk", "取消这张采购单？已入库的货仍留在仓库里。") }}">{{ t("purCancel", "取消单据") }}</button>
-            </form>
-            {{end}}
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{ t("retNo", "退货单号") }}</th>
+                    <th>{{ t("retReason", "原因") }}</th>
+                    <th>{{ t("billAmount", "金额") }}</th>
+                    <th>{{ t("purColOperator", "操作人") }}</th>
+                    <th>{{ t("retCreatedAt", "退货时间") }}</th>
+                </tr></thead>
+                <tbody>
+                {{range _, r := .Returns}}
+                <tr>
+                    <td data-label="{{ t("retNo", "退货单号") }}"><code>{{r.ReturnNo}}</code></td>
+                    <td data-label="{{ t("retReason", "原因") }}">{{if r.Reason}}{{ t(r.Reason, r.Reason) }}{{else}}—{{end}}</td>
+                    <td data-label="{{ t("billAmount", "金额") }}">{{r.Currency}} {{ fixed(r.BaseTotal, 2) }}</td>
+                    <td data-label="{{ t("purColOperator", "操作人") }}">{{if r.OperatorName}}{{r.OperatorName}}{{else}}—{{end}}</td>
+                    <td data-label="{{ t("retCreatedAt", "退货时间") }}">{{r.CreateTime}}</td>
+                </tr>
+                {{end}}
+                </tbody>
+            </table>
         </div>
         {{end}}
     </section>
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("pdAttachTitle", "凭证与附件") }}</h2>
+        <p class="page-sub">{{ t("pdAttachHint", "记账单、付款与退货的凭证都在媒体库；这里只汇总本单已挂的张数。") }}</p>
+        <p class="stat-value">{{ if isset(.Attachments) }}{{ len(.Attachments) }}{{ else }}0{{ end }}</p>
+    </section>
+    {{yield tabPanelClose()}}
+    {{yield tabsClose()}}
 
     {{if .Frozen}}
     <section class="card card-body">

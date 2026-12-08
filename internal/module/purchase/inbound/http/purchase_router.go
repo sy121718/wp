@@ -349,7 +349,6 @@ func setupPurchasePageRoutes(pages *web.Router, h *Handle) {
 func setupPurchaseFinanceRoutes(pages *web.Router, h *purchaseFinanceHandle) {
 	pages.Page().GET("/inventory/purchases/settings", mw.PageAuthz("/api/inventory/purchase/list"), h.PurchaseSettingsPage).Name("admin.purchase.purchasesSettings")
 	pages.Fragment().POST("/inventory/purchases/settings/save", mw.CasbinMiddlewareForPath("/api/inventory/purchase/update"), h.PurchaseSettingsSave).Name("admin.purchase.purchasesSettingsSave")
-	pages.Page().GET("/inventory/payables", mw.PageAuthz("/api/inventory/purchase/list"), h.PayablesAgingPage).Name("admin.purchase.payables")
 	pages.Fragment().GET("/inventory/purchases/bill-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), h.PurchaseBillForm).Name("admin.purchase.purchasesBillForm")
 	pages.Fragment().GET("/inventory/purchases/payment-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), h.PurchasePaymentForm).Name("admin.purchase.purchasesPaymentForm")
 	pages.Fragment().POST("/inventory/purchases/bill", mw.CasbinMiddlewareForPath("/api/inventory/purchase/update"), h.RecordBill).Name("admin.purchase.purchasesBill")

@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+
+	"go_wp/pkg/rls"
 )
 
 // PurchaseReturnEntity 是 inventory_purchase_returns 的一行（完成后冻结）。
@@ -45,6 +47,17 @@ func (PurchaseReturnItemEntity) TableName() string { return "inventory_purchase_
 
 func (m *Model) InsertPurchaseReturnTx(ctx context.Context, tx *gorm.DB, e *PurchaseReturnEntity) error {
 	return tx.WithContext(ctx).Create(e).Error
+}
+
+// ListReturnsByOrder 列出某采购单的退货单（详情页「附件与退货」页签用）。
+func (m *Model) ListReturnsByOrder(ctx context.Context, projectID, orderID string) (
+	list []*PurchaseReturnEntity, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&PurchaseReturnEntity{}).
+			Where("project_id = ? AND order_id = ?", projectID, orderID).
+			Order("create_time DESC, id DESC").Find(&list).Error
+	})
+	return list, err
 }
 
 func (m *Model) InsertPurchaseReturnItemsTx(ctx context.Context, tx *gorm.DB, rows []*PurchaseReturnItemEntity) error {

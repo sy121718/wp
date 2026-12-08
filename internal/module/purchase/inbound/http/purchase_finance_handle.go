@@ -2,12 +2,14 @@ package purchasehttp
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
+	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchaseservice "go_wp/internal/module/purchase/service"
@@ -19,7 +21,6 @@ import (
 // 采购财务页模板。
 const (
 	PurchaseSettingsPageTemplate = "admin/purchase/purchase_settings.html"
-	PayablesAgingPageTemplate    = "admin/purchase/purchase_payables.html"
 )
 
 type purchaseFinanceHandle struct {
@@ -34,6 +35,8 @@ type purchaseFinanceService interface {
 	PayableAging(ctx context.Context, projectID string) (*purchaseservice.AgingBuckets, error)
 	RecordBill(ctx context.Context, req *purchaseservice.BillReq) (string, error)
 	RecordPayment(ctx context.Context, req *purchaseservice.PaymentReq) (string, error)
+	UnpaidBillOptions(ctx context.Context, projectID, sourceID, orderID string) ([]purchasecontract.UnpaidBill, error)
+	SourceNameOf(ctx context.Context, projectID, sourceID string) (string, error)
 }
 
 func (h *purchaseFinanceHandle) projectsOf(c *web.Ctx, projectID string) (
@@ -58,9 +61,7 @@ func (h *purchaseFinanceHandle) PurchaseBillForm(c *web.Ctx) {
 		pageview.FailParam(c, purchaseErrScene)
 		return
 	}
-	pageview.RenderFragment(c, PurchaseBillFormTemplate, &purchasedto.FinanceDrawerPageResp{
-		SelectedProject: q.Project, SourceID: q.SourceID, OrderID: q.OrderID,
-	})
+	pageview.RenderFragment(c, PurchaseBillFormTemplate, h.financeDrawerData(c, q))
 }
 
 // PurchasePaymentForm 渲染登记付款抽屉。
@@ -70,9 +71,46 @@ func (h *purchaseFinanceHandle) PurchasePaymentForm(c *web.Ctx) {
 		pageview.FailParam(c, purchaseErrScene)
 		return
 	}
-	pageview.RenderFragment(c, PurchasePaymentFormTemplate, &purchasedto.FinanceDrawerPageResp{
-		SelectedProject: q.Project, SourceID: q.SourceID, OrderID: q.OrderID,
-	})
+	pageview.RenderFragment(c, PurchasePaymentFormTemplate, h.financeDrawerData(c, q))
+}
+
+// financeDrawerData 组装记账单 / 登记付款抽屉的数据：
+// 供应商只读名称（id 走 hidden）、未结账单下拉、币种与支付方式选择器。
+func (h *purchaseFinanceHandle) financeDrawerData(c *web.Ctx, q *purchasedto.FinanceDrawerQuery) *purchasedto.FinanceDrawerPageResp {
+	ctx := c.Request().Context()
+	out := &purchasedto.FinanceDrawerPageResp{
+		SelectedProject: q.Project, SourceID: q.SourceID, OrderID: q.OrderID, BillID: q.BillID,
+	}
+	if name, err := h.svc.SourceNameOf(ctx, q.Project, q.SourceID); err == nil {
+		out.SourceName = name
+	}
+	bills, err := h.svc.UnpaidBillOptions(ctx, q.Project, q.SourceID, q.OrderID)
+	if err == nil {
+		currencies := make([]string, 0, 4)
+		seen := map[string]bool{}
+		for _, b := range bills {
+			out.Bills = append(out.Bills, purchasedto.FinanceBillOption{
+				Value: b.ID, BillNo: b.BillNo, Currency: b.Currency,
+				UnpaidText: fmt.Sprintf("%.2f", b.UnpaidAmount), UnpaidRaw: b.UnpaidAmount,
+			})
+			if b.Currency != "" && !seen[b.Currency] {
+				seen[b.Currency] = true
+				currencies = append(currencies, b.Currency)
+			}
+		}
+		if settings, serr := h.svc.GetPurchaseSettings(ctx, q.Project); serr == nil && settings != nil {
+			if cur := strings.TrimSpace(settings.DefaultCurrency); cur != "" && !seen[cur] {
+				currencies = append([]string{cur}, currencies...)
+			}
+		}
+		for _, cur := range currencies {
+			out.Currencies = append(out.Currencies, purchasedto.FinanceValueOption{Value: cur})
+		}
+	}
+	for _, m := range []string{"bank_transfer", "cash", "cheque", "other"} {
+		out.Methods = append(out.Methods, purchasedto.FinanceValueOption{Value: m})
+	}
+	return out
 }
 
 // PurchaseSettingsPage 渲染采购设置页。
@@ -118,28 +156,6 @@ func (h *purchaseFinanceHandle) PurchaseSettingsSave(c *web.Ctx) {
 		return
 	}
 	pageview.Success(c)
-}
-
-// PayablesAgingPage 渲染应付账龄页。
-func (h *purchaseFinanceHandle) PayablesAgingPage(c *web.Ctx) {
-	q, err := binding.ParseQuery[purchasedto.PurchaseListQueryReq](c)
-	if err != nil {
-		pageview.FailParam(c, purchaseErrScene)
-		return
-	}
-	list, selected, perr := h.projectsOf(c, q.ProjectID)
-	if perr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, perr)
-		return
-	}
-	aging, aerr := h.svc.PayableAging(c.Request().Context(), selected)
-	if aerr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, aerr)
-		return
-	}
-	pageview.RenderPage(c, PayablesAgingPageTemplate, &purchasedto.PayablesAgingPageResp{
-		Projects: list, SelectedProject: selected, Aging: aging,
-	})
 }
 
 // RecordBill 记采购账单。

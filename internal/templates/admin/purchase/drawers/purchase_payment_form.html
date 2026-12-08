@@ -6,21 +6,32 @@
     <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="orderId" value="{{ .OrderID }}">
+    {{billID := .BillID}}
     <div data-write-result></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
     <p class="hint">{{ t("payHint", "付款汇率与账单汇率之差记入汇兑差异，不进库存成本；账单留空表示定金/预付。") }}</p>
     <div class="form-grid">
         <div class="form-field">
             <label class="form-label" for="pay-source">{{ t("supplier", "供应商") }}</label>
-            <input class="form-input" id="pay-source" type="text" name="sourceId" value="{{ .SourceID }}" required autocomplete="off">
+            <input class="form-input" id="pay-source" type="text" value="{{if .SourceName}}{{.SourceName}}{{else}}{{.SourceID}}{{end}}" readonly>
+            <input type="hidden" name="sourceId" value="{{ .SourceID }}">
         </div>
         <div class="form-field">
             <label class="form-label" for="pay-bill">{{ t("payBill", "关联账单（可空）") }}</label>
-            <input class="form-input" id="pay-bill" type="text" name="billId" autocomplete="off">
+            <select class="form-select" id="pay-bill" name="billId">
+                <option value="">{{ t("payBillNone", "不关联账单（定金 / 预付）") }}</option>
+                {{range _, b := .Bills}}
+                <option value="{{b.Value}}" {{if b.Value == billID}}selected{{end}}>{{b.BillNo}} · {{b.Currency}} {{b.UnpaidText}}</option>
+                {{end}}
+            </select>
         </div>
         <div class="form-field">
-            <label class="form-label" for="pay-cur">{{ t("poSetCur", "默认币种") }}</label>
-            <input class="form-input" id="pay-cur" type="text" name="currency" maxlength="8" autocomplete="off">
+            <label class="form-label" for="pay-cur">{{ t("poSetCur", "币种") }}</label>
+            <select class="form-select" id="pay-cur" name="currency">
+                {{range _, cur := .Currencies}}
+                <option value="{{cur.Value}}" {{if cur.Value == "CNY"}}selected{{end}}>{{cur.Value}}</option>
+                {{end}}
+            </select>
         </div>
         <div class="form-field">
             <label class="form-label req" for="pay-amt">{{ t("billAmount", "金额") }}</label>
@@ -28,7 +39,11 @@
         </div>
         <div class="form-field">
             <label class="form-label" for="pay-method">{{ t("payMethod", "支付方式") }}</label>
-            <input class="form-input" id="pay-method" type="text" name="method" maxlength="32" autocomplete="off">
+            <select class="form-select" id="pay-method" name="method">
+                {{range _, m := .Methods}}
+                <option value="{{m.Value}}">{{if m.Value == "bank_transfer"}}{{ t("payMethodBank", "银行转账") }}{{else if m.Value == "cash"}}{{ t("payMethodCash", "现金") }}{{else if m.Value == "cheque"}}{{ t("payMethodCheque", "支票") }}{{else}}{{ t("payMethodOther", "其他") }}{{end}}</option>
+                {{end}}
+            </select>
         </div>
         <div class="form-field form-field--wide">
             <label class="form-label">{{ t("billVoucher", "凭证") }}</label>

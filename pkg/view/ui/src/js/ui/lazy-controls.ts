@@ -60,4 +60,5 @@
     WBUI.lazy({ url: '/static/js/ui/product-edit.js', selector: '[data-write-builder="product-edit"], [data-write-builder="product-category"], [data-write-builder="product-tag"], [data-write-builder="product-bulk-pricing"]' });
     WBUI.lazy({ url: '/static/js/ui/transfer_lines.js', selector: '[data-transfer-lines], [data-transfer-line-add]' });
     WBUI.lazy({ url: '/static/js/ui/inventory_transfer.js', selector: '[data-write-builder="inventory-transfer"]' });
+    WBUI.lazy({ url: '/static/js/ui/purchase_lines.js', selector: '[data-purchase-lines]' });
 })(window as WBUIGlobalHost);

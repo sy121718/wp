@@ -579,6 +579,14 @@
       "remark": "stage-c ui"
     },
     {
+      "key": "payBillNone",
+      "value": "No bill (deposit / prepayment)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.payBillNone"
+    },
+    {
       "key": "payHint",
       "value": "The gap between payment and bill rates goes to FX difference, not stock cost; leave bill empty for deposit/prepayment.",
       "scope": "admin_ui",
@@ -593,6 +601,38 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c ui"
+    },
+    {
+      "key": "payMethodBank",
+      "value": "Bank transfer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.payMethodBank"
+    },
+    {
+      "key": "payMethodCash",
+      "value": "Cash",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.payMethodCash"
+    },
+    {
+      "key": "payMethodCheque",
+      "value": "Cheque",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.payMethodCheque"
+    },
+    {
+      "key": "payMethodOther",
+      "value": "Other",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.payMethodOther"
     },
     {
       "key": "payTitle",
@@ -699,12 +739,156 @@
       "remark": "stage-c"
     },
     {
+      "key": "pdAttachHint",
+      "value": "Bill, payment and return vouchers live in the media library; this only counts what this order attached.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdAttachHint"
+    },
+    {
+      "key": "pdAttachTitle",
+      "value": "Vouchers & attachments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdAttachTitle"
+    },
+    {
+      "key": "pdReturnsEmpty",
+      "value": "No returns for this purchase order yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdReturnsEmpty"
+    },
+    {
+      "key": "pdReturnsTitle",
+      "value": "Returns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdReturnsTitle"
+    },
+    {
+      "key": "pdTabExtra",
+      "value": "Attachments & returns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdTabExtra"
+    },
+    {
+      "key": "pdTabFinance",
+      "value": "Bills & payments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdTabFinance"
+    },
+    {
+      "key": "pdTabLines",
+      "value": "Lines & receipts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.pdTabLines"
+    },
+    {
+      "key": "poBillBooked",
+      "value": "Booked",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillBooked"
+    },
+    {
+      "key": "poBillDue",
+      "value": "Due",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillDue"
+    },
+    {
+      "key": "poBillEmpty",
+      "value": "No unpaid bills.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillEmpty"
+    },
+    {
       "key": "poBillMenu",
       "value": "Purchase bills",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c"
+    },
+    {
+      "key": "poBillNo",
+      "value": "Bill no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillNo"
+    },
+    {
+      "key": "poBillOdTag",
+      "value": "Overdue",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillOverdueTag"
+    },
+    {
+      "key": "poBillOverdue",
+      "value": "Overdue days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillOverdue"
+    },
+    {
+      "key": "poBillPaid",
+      "value": "Paid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillPaid"
+    },
+    {
+      "key": "poBillPartial",
+      "value": "Partly paid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillPartial"
+    },
+    {
+      "key": "poBillState",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillState"
+    },
+    {
+      "key": "poBillUnpaid",
+      "value": "Unpaid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillUnpaid"
+    },
+    {
+      "key": "poBillUnpaidTg",
+      "value": "Unpaid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poBillUnpaidTag"
     },
     {
       "key": "poBookedAt",
@@ -811,6 +995,22 @@
       "remark": "stage-c2"
     },
     {
+      "key": "poOvNoSpread",
+      "value": "No comparable purchase prices in this period.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poOvNoSpread"
+    },
+    {
+      "key": "poOvNoSupplier",
+      "value": "No purchase orders in this period.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poOvNoSupplier"
+    },
+    {
       "key": "poOvSpend",
       "value": "Period spend (base currency)",
       "scope": "admin_ui",
@@ -843,6 +1043,22 @@
       "remark": "stage-c2"
     },
     {
+      "key": "poOvTabBills",
+      "value": "Unpaid & overdue bills",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poOvTabBills"
+    },
+    {
+      "key": "poOvTabStats",
+      "value": "Overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poOvTabStats"
+    },
+    {
       "key": "poOvTitle",
       "value": "Purchase overview",
       "scope": "admin_ui",
@@ -857,6 +1073,14 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "internal/templates/admin/purchase/purchase_detail.html"
+    },
+    {
+      "key": "poPayDrawer",
+      "value": "Record payment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.poPayDrawer"
     },
     {
       "key": "poPayNo",
@@ -1251,6 +1475,30 @@
       "remark": "admin/inventory_purchases.html"
     },
     {
+      "key": "purLineAdd",
+      "value": "Add line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.purLineAdd"
+    },
+    {
+      "key": "purLineAddHint",
+      "value": "No row limit; blank rows are ignored.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.purLineAddHint"
+    },
+    {
+      "key": "purLineRemove",
+      "value": "Remove this line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.purLineRemove"
+    },
+    {
       "key": "purNewLinesHint",
       "value": "Purchase lines (one SKU per line; blank lines are ignored; the same SKU may appear only once per order):",
       "scope": "admin_ui",
@@ -1603,6 +1851,14 @@
       "remark": "admin/inventory_purchases.html"
     },
     {
+      "key": "purchaseOrderNo",
+      "value": "Purchase order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.purchaseOrderNo"
+    },
+    {
       "key": "retColCost",
       "value": "Original cost",
       "scope": "admin_ui",
@@ -1627,6 +1883,14 @@
       "remark": "stage-c-fix"
     },
     {
+      "key": "retCreatedAt",
+      "value": "Returned at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.retCreatedAt"
+    },
+    {
       "key": "retEmpty",
       "value": "No received SKU on this order yet",
       "scope": "admin_ui",
@@ -1641,6 +1905,14 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c-fix"
+    },
+    {
+      "key": "retNo",
+      "value": "Return no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase.ui.retNo"
     },
     {
       "key": "retReason",
