@@ -147,6 +147,14 @@
       "remark": "internal/templates/admin/comment/comments.html"
     },
     {
+      "key": "cmtActionSpam",
+      "value": "Mark spam",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.comment.actionSpam"
+    },
+    {
       "key": "cmtApprove",
       "value": "Approve",
       "scope": "admin_ui",
@@ -161,6 +169,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtAskSpam",
+      "value": "Mark selected comments as spam?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.comment.spamConfirm"
+    },
+    {
+      "key": "cmtChipClear",
+      "value": "Clear target filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.comment.clearEntityFilter"
     },
     {
       "key": "cmtColActions",
@@ -241,6 +265,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtEntityChip",
+      "value": "Target: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.comment.filterEntityChip"
     },
     {
       "key": "cmtEntityType",

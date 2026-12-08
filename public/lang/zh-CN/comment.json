@@ -147,6 +147,14 @@
       "remark": "internal/templates/admin/comment/comments.html"
     },
     {
+      "key": "cmtActionSpam",
+      "value": "标记垃圾",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.comment.actionSpam"
+    },
+    {
       "key": "cmtApprove",
       "value": "通过",
       "scope": "admin_ui",
@@ -161,6 +169,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtAskSpam",
+      "value": "把选中的评论标记为垃圾？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.comment.spamConfirm"
+    },
+    {
+      "key": "cmtChipClear",
+      "value": "清除对象筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.comment.clearEntityFilter"
     },
     {
       "key": "cmtColActions",
@@ -241,6 +265,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtEntityChip",
+      "value": "当前对象：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.comment.filterEntityChip"
     },
     {
       "key": "cmtEntityType",

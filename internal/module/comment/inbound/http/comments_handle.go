@@ -33,9 +33,11 @@ type commentsPageData struct {
 
 	FilterStatus string
 
-	FilterEntity  string
-	FilterKeyword string
-	FilterValues  commentdto.CommentFilterValues
+	FilterEntity       string
+	FilterEntityID     string
+	FilterEntityKw     string
+	FilterKeyword      string
+	FilterValues       commentdto.CommentFilterValues
 
 	Total int64
 	Page  int
@@ -66,6 +68,8 @@ func (h *Handle) CommentsPage(c *web.Ctx) {
 		StatusOptions: commentStatusOptions(""),
 		FilterStatus:  strings.TrimSpace(req.Status),
 		FilterEntity:  strings.TrimSpace(req.EntityType),
+		FilterEntityID: strings.TrimSpace(req.EntityID),
+		FilterEntityKw: strings.TrimSpace(req.EntityKeyword),
 		FilterKeyword: strings.TrimSpace(req.Keyword),
 		Page:          req.Page,
 	}
@@ -88,10 +92,12 @@ func (h *Handle) CommentsPage(c *web.Ctx) {
 	}
 
 	data.FilterValues = commentdto.CommentFilterValues{
-		Project:    data.SelectedProject,
-		Status:     data.FilterStatus,
-		EntityType: data.FilterEntity,
-		Keyword:    data.FilterKeyword,
+		Project:       data.SelectedProject,
+		Status:        data.FilterStatus,
+		EntityType:    data.FilterEntity,
+		EntityID:      data.FilterEntityID,
+		EntityKeyword: data.FilterEntityKw,
+		Keyword:       data.FilterKeyword,
 	}
 	h.fillCommentPageOptions(data)
 	h.fillCommentPageRows(c, data)
@@ -106,14 +112,27 @@ func (h *Handle) fillCommentPageOptions(d *commentsPageData) {
 
 // fillCommentPageRows 取本页评论行；失败只记 LoadErr 与空行，由页面降级渲染。
 func (h *Handle) fillCommentPageRows(c *web.Ctx, d *commentsPageData) {
-	res, listErr := h.svc.AdminList(c.Request().Context(), &commentdto.AdminListReq{
+	ctx := c.Request().Context()
+	req := &commentdto.AdminListReq{
 		ProjectID:  d.SelectedProject,
 		Status:     d.FilterStatus,
 		EntityType: d.FilterEntity,
+		EntityID:   d.FilterEntityID,
 		Keyword:    d.FilterKeyword,
 		Page:       d.Page,
 		PageSize:   commentsPageSize,
-	})
+	}
+	// 手输的对象关键词先由业务模块的只读检索解析成 id 集合；解析不出就是「没有匹配的评论」，
+	// 而不是退化成不过滤 —— 那会让筛选看起来生效却返回全量。
+	if req.EntityID == "" && d.FilterEntityKw != "" {
+		req.EntityIDs = h.matchEntityIDs(ctx, d.SelectedProject, d.FilterEntity, d.FilterEntityKw)
+		if len(req.EntityIDs) == 0 {
+			d.Rows = []commentRow{}
+			d.Total = 0
+			return
+		}
+	}
+	res, listErr := h.svc.AdminList(ctx, req)
 	if listErr != nil {
 		if d.LoadErr == "" {
 			d.LoadErr = response.MessageOf(c, "comment", listErr)
@@ -131,6 +150,20 @@ func (h *Handle) fillCommentPageRows(c *web.Ctx, d *commentsPageData) {
 	d.Page = res.Page
 }
 
+// matchEntityIDs 用装配进来的只读检索把关键词翻成实体 id；未装配时只按 id 片段匹配。
+func (h *Handle) matchEntityIDs(ctx context.Context, projectID, entityType, keyword string) []string {
+	keyword = strings.TrimSpace(keyword)
+	if keyword == "" {
+		return nil
+	}
+	if h.lookup != nil {
+		if ids, err := h.lookup.MatchEntityIDs(ctx, projectID, entityType, keyword, commentEntityMatchLimit); err == nil {
+			return ids
+		}
+	}
+	return nil
+}
+
 func (h *Handle) listProjects(ctx context.Context) ([]projectdto.ProjectResp, error) {
 	if h.projects == nil {
 		return nil, nil
@@ -141,6 +174,10 @@ func (h *Handle) listProjects(ctx context.Context) ([]projectdto.ProjectResp, er
 const (
 	commentsPath     = "/admin/comments"
 	commentsPageSize = 20
+
+	// commentEntityMatchLimit 是一次对象关键词最多解析出的实体数：
+	// 解析结果会变成 SQL 的 IN 清单，不能无上界。
+	commentEntityMatchLimit = 50
 )
 
 type commentRow struct {
@@ -295,6 +332,12 @@ func paginationFacts(total int64, page int, f commentdto.CommentFilterValues) pa
 	}
 	if f.EntityType != "" {
 		q.Set("entityType", f.EntityType)
+	}
+	if f.EntityID != "" {
+		q.Set("entityId", f.EntityID)
+	}
+	if f.EntityKeyword != "" {
+		q.Set("entityKw", f.EntityKeyword)
 	}
 	if f.Keyword != "" {
 		q.Set("keyword", f.Keyword)

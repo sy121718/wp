@@ -3,6 +3,7 @@ package commentservice
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -14,7 +15,7 @@ import (
 	"go_wp/internal/module/comment/enums"
 	"go_wp/internal/module/comment/model"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/middleware"
+	"go_wp/pkg/ratelimit"
 	"go_wp/pkg/utils"
 )
 
@@ -107,6 +108,10 @@ func (s *Service) AdminList(ctx context.Context, req *commentdto.AdminListReq) (
 	q.EntityType = strings.TrimSpace(req.EntityType)
 	if q.EntityType != "" && !s.IsRegisteredEntityType(q.EntityType) {
 		return nil, errParam(commentenums.ErrEntityTypeUnknown)
+	}
+	q.EntityIDs, err = normalizeEntityFilter(req.EntityID, req.EntityIDs)
+	if err != nil {
+		return nil, err
 	}
 	kw := strings.TrimSpace(req.Keyword)
 	if len([]rune(kw)) > commentenums.MaxKeywordLen {
@@ -321,36 +326,87 @@ func (s *Service) Review(ctx context.Context, req *commentdto.ReviewReq) (res *c
 	if req == nil {
 		return nil, errParam(commentenums.ErrInvalidParam)
 	}
-	if len(req.IDs) == 0 {
-		return nil, errParam(commentenums.ErrNothingSelected)
+	targets, terr := req.Targets()
+	if terr != nil {
+		// Targets 已经给出可对外的事实（空选择 / 非法状态），原样上抛，
+		// 不再压成通用参数错 —— 压了以后前端只会看到「参数错误」。
+		return nil, terr
 	}
-
-	if len(req.IDs) > commentenums.MaxReviewIDs {
-		return nil, errParam(commentenums.ErrInvalidParam)
-	}
-
-	if !commentenums.IsReviewableStatus(req.Status) {
+	if len(targets) > commentenums.MaxReviewIDs {
 		return nil, errParam(commentenums.ErrInvalidParam)
 	}
 	if err = s.validateProject(req.ProjectID); err != nil {
 		return nil, err
 	}
-	affected, err := s.model.UpdateStatus(ctx, req.ProjectID, req.IDs, req.Status, req.ReviewerID)
+	// 按目标状态分组，一次事务落定：同一屏里「通过」和「驳回」可以混着点，
+	// 半批生效会让审核人无法复述结果。
+	groups := make(map[string][]int64, 2)
+	labels := make(map[string]struct{}, 2)
+	for _, t := range targets {
+		groups[t.Status] = append(groups[t.Status], t.ID)
+		labels[t.Status] = struct{}{}
+	}
+	affected, err := s.model.UpdateStatusGroups(ctx, req.ProjectID, groups, req.ReviewerID)
 	if err != nil {
 		logger.Scene(errScene).
 			With("reviewer_id", req.ReviewerID).
-			With("status", req.Status).
-			With("count", len(req.IDs)).
+			With("statuses", strings.Join(sortedKeys(labels), ",")).
+			With("count", len(targets)).
 			Error(err, "批量审核写入失败")
 		return nil, err
 	}
+	status := ""
+	if len(labels) == 1 {
+		status = sortedKeys(labels)[0]
+	}
 	logger.Scene(errScene).
 		With("reviewer_id", req.ReviewerID).
-		With("status", req.Status).
-		With("requested", len(req.IDs)).
+		With("statuses", strings.Join(sortedKeys(labels), ",")).
+		With("requested", len(targets)).
 		With("affected", affected).
 		Info("批量审核完成")
-	return &commentdto.ReviewResp{Affected: affected, Status: req.Status}, nil
+	return &commentdto.ReviewResp{Affected: affected, Status: status}, nil
+}
+
+// ApprovedCounts 批量交「每实体已通过评论数」，列表页一屏只查一次。
+func (s *Service) ApprovedCounts(ctx context.Context, projectID, entityType string, entityIDs []string) (map[string]int, error) {
+	if strings.TrimSpace(projectID) == "" || strings.TrimSpace(entityType) == "" || len(entityIDs) == 0 {
+		return map[string]int{}, nil
+	}
+	return s.model.CountApprovedByEntity(ctx, projectID, entityType, entityIDs)
+}
+
+func sortedKeys(set map[string]struct{}) []string {
+	out := make([]string, 0, len(set))
+	for k := range set {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// normalizeEntityFilter 归一「评论对象」筛选：显式 id 优先，其次用解析出的候选集合。
+func normalizeEntityFilter(entityID string, entityIDs []string) ([]string, error) {
+	if id := strings.TrimSpace(entityID); id != "" {
+		if len(id) > commentenums.MaxEntityIDLen {
+			return nil, errParam(commentenums.ErrEntityIDInvalid)
+		}
+		return []string{id}, nil
+	}
+	out := make([]string, 0, len(entityIDs))
+	seen := make(map[string]struct{}, len(entityIDs))
+	for _, raw := range entityIDs {
+		id := strings.TrimSpace(raw)
+		if id == "" || len(id) > commentenums.MaxEntityIDLen {
+			continue
+		}
+		if _, dup := seen[id]; dup {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	return out, nil
 }
 
 const (
@@ -359,17 +415,15 @@ const (
 	submitPerSource = 15
 
 	submitWindow = time.Minute
-
-	limiterBucketTTL = 10 * time.Minute
 )
 
 type submitLimiter struct {
-	lmt *middleware.KeyLimiter
+	lmt *ratelimit.KeyLimiter
 }
 
 func newLimiter(limit int, window time.Duration) *submitLimiter {
 	return &submitLimiter{
-		lmt: middleware.NewKeyLimiter(limit, window, limiterBucketTTL),
+		lmt: ratelimit.NewKeyLimiter(limit, window, ratelimit.BucketTTL),
 	}
 }
 

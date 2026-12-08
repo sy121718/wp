@@ -183,7 +183,7 @@ func TestSubmitRateLimitBySource(t *testing.T) {
 
 func TestReviewRejectsNonReviewableStatus(t *testing.T) {
 	svc := newTestService()
-	for _, status := range []string{commentenums.StatusPending, commentenums.StatusSpam, "", "APPROVED"} {
+	for _, status := range []string{commentenums.StatusPending, "", "APPROVED"} {
 		_, err := svc.Review(context.Background(), &commentdto.ReviewReq{
 			ProjectID: testProjectID, IDs: []int64{1}, Status: status, ReviewerID: 3,
 		})

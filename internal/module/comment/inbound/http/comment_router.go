@@ -16,11 +16,12 @@ import (
 // 实体类型表、商品侧差异化规则、MCP 工具都由启动层显式交给 service / 工具注册处。
 // 它只由 CommentModule.Setup 调用。
 func setupCommentRoutes(api *web.Router, adminPages *web.Router,
-	svc commentcontract.CommentService, projects commentProjectLister) {
+	svc commentcontract.CommentService, projects commentProjectLister,
+	lookup commentcontract.EntityLookup) {
 	if api == nil {
 		return
 	}
-	handle := NewHandle(svc, projects)
+	handle := NewHandle(svc, projects, lookup)
 
 	g := api.Group("/comment")
 
@@ -43,6 +44,9 @@ type CommentDeps struct {
 	EntityTypes      []commentcontract.EntityType
 	Policy           commentcontract.EntityPolicy
 	PublicMiddleware []web.Middleware
+
+	// EntityLookup 把评论对象关键词解析成实体 id；组合根用内容 / 商品的只读检索接。
+	EntityLookup commentcontract.EntityLookup
 }
 
 // CommentModule 是 comment 模块的装配结果。
@@ -52,6 +56,7 @@ type CommentModule struct {
 	platform         *platform.Platform
 	projects         projectcontract.ProjectReader
 	publicMiddleware []web.Middleware
+	lookup           commentcontract.EntityLookup
 }
 
 // NewCommentModule 构造 comment 服务。
@@ -60,6 +65,7 @@ func NewCommentModule(d CommentDeps) *CommentModule {
 		Service:  commentservice.NewService(d.Platform.DB, d.EntityTypes, d.Policy),
 		platform: d.Platform, projects: d.Projects,
 		publicMiddleware: d.PublicMiddleware,
+		lookup:           d.EntityLookup,
 	}
 }
 
@@ -69,9 +75,9 @@ func (m *CommentModule) Setup() {
 		return
 	}
 	p := m.platform
-	setupCommentRoutes(p.API, p.AdminPages, m.Service, m.projects)
+	setupCommentRoutes(p.API, p.AdminPages, m.Service, m.projects, m.lookup)
 	if p.Router != nil {
-		handle := NewHandle(m.Service, m.projects)
+		handle := NewHandle(m.Service, m.projects, m.lookup)
 		pubRead := p.Router.Group("/api/site/comments")
 		pubRead.GET("", handle.PublicList)
 		pubWrite := p.Router.Group("/api/site/comments", m.publicMiddleware...)

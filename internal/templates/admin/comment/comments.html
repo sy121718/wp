@@ -32,7 +32,7 @@
     <form method="get" action="/admin/comments" class="filter-fields">
         <input type="hidden" name="project" value="{{selectedProject}}">
         <div class="filter-field">
-            <label class="sr-only" for="cm-f-status">{{ t("cmtFilterStatus", "状态") }}</label>
+            <label for="cm-f-status">{{ t("cmtFilterStatus", "状态") }}</label>
             <select class="form-select" id="cm-f-status" name="status">
                 {{range _, o := .StatusOptions}}
                 <option value="{{o.Value}}" {{if o.Selected}}selected{{end}}>{{if o.LabelKey}}{{t(o.LabelKey, o.LabelFallb)}}{{else}}{{o.LabelFallb}}{{end}}</option>
@@ -40,7 +40,7 @@
             </select>
         </div>
         <div class="filter-field">
-            <label class="sr-only" for="cm-f-entity">{{ t("cmtEntityType", "实体类型") }}</label>
+            <label for="cm-f-entity">{{ t("cmtEntityType", "实体类型") }}</label>
             <select class="form-select" id="cm-f-entity" name="entityType">
                 {{range _, o := .EntityOptions}}
                 <option value="{{o.Value}}" {{if o.Selected}}selected{{end}}>{{if o.LabelKey}}{{t(o.LabelKey, o.LabelFallb)}}{{else}}{{o.LabelFallb}}{{end}}</option>
@@ -48,10 +48,18 @@
             </select>
         </div>
         <div class="filter-field">
-            <label class="sr-only" for="cm-f-keyword">{{ t("cmtFilterKeyw", "关键词") }}</label>
+            <label for="cm-f-keyword">{{ t("cmtFilterKeyw", "关键词") }}</label>
             <input type="text" class="form-input" id="cm-f-keyword" name="keyword" value="{{.FilterKeyword}}"
                    placeholder="{{ t("cmtFilterKeyw", "关键词") }}">
         </div>
+        {{if .FilterEntityID != ""}}
+        {* 从文章页深链进来时锁定单个对象：芯片给出当前筛选对象与一键清除。 *}
+        <input type="hidden" name="entityId" value="{{.FilterEntityID}}">
+        <div class="filter-field">
+            <span class="badge">{{ t("cmtEntityChip", "当前对象：") }}{{.FilterEntityID}}</span>
+            <a class="btn btn-sm btn-ghost" href="{{ route("admin.comment.comments", "project", selectedProject) }}">{{ t("cmtChipClear", "清除对象筛选") }}</a>
+        </div>
+        {{end}}
         <div class="filter-actions">
             <button type="submit" class="btn">{{ t("cmtFilterSearch", "筛选") }}</button>
             <a class="btn btn-ghost" href="{{ route("admin.comment.comments", "project", selectedProject) }}">{{ t("cmtFilterReset", "重置") }}</a>
@@ -63,7 +71,7 @@
     {{yield listCardOpen(title=listTitle)}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/comments">
-            <label class="sr-only" for="cm-project">{{ t("uiFieldProject", "站点工程") }}</label>
+            <label for="cm-project">{{ t("uiFieldProject", "站点工程") }}</label>
             <select class="form-select" id="cm-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -82,14 +90,16 @@
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 <button type="submit" class="btn btn-sm" name="status" value="approved" data-requires-js hidden>{{t("cmtApprove", "通过")}}</button>
                 <button type="submit" class="btn btn-sm" name="status" value="rejected" data-requires-js hidden
-                        hx-post="/api/comment/review" hx-confirm="{{t("cmtAskReject", "驳回选中的评论？驳回后它们不会出现在公开页面上。")}}">{{t("cmtActionReject", "驳回")}}</button>
+                        hx-confirm="{{t("cmtAskReject", "驳回选中的评论？驳回后它们不会出现在公开页面上。")}}">{{t("cmtActionReject", "驳回")}}</button>
+                <button type="submit" class="btn btn-sm btn-danger" name="status" value="spam" data-requires-js hidden
+                        hx-confirm="{{t("cmtAskSpam", "把选中的评论标记为垃圾？")}}">{{t("cmtActionSpam", "标记垃圾")}}</button>
             {{yield bulkBarClose()}}
             <noscript><p class="form-hint">{{t("cmtWriteNoJs", "评论审核需要 JavaScript，请开启后重试。")}}</p></noscript>
             {{end}}
             <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table data-table-wide">
                 <thead><tr>
-                    {{if isset(.Buttons["comment.review"])}}<th class="col-check"><span class="sr-only">{{ t("uiSelectAllRows", "全选") }}</span></th>{{end}}
+                    {{if isset(.Buttons["comment.review"])}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}
                     <th>{{ t("cmtColBody", "内容") }}</th>
                     <th>{{ t("cmtColEntity", "评论对象") }}</th>
                     <th>{{ t("cmtColAuthor", "评论人") }}</th>
@@ -120,6 +130,11 @@
                     <td><span class="badge {{r.StatusClass}}">{{if r.StatusKey}}{{t(r.StatusKey, r.StatusFallb)}}{{else}}{{r.StatusFallb}}{{end}}</span></td>
                     <td>{{r.CreateTime}}</td>
                     <td class="col-actions">
+                        {{if isset(.Buttons["comment.review"])}}
+                        {{if r.Status != "approved"}}<button type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:approved" data-requires-js hidden>{{t("cmtApprove", "通过")}}</button>{{end}}
+                        {{if r.Status != "rejected"}}<button type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:rejected" data-requires-js hidden>{{t("cmtActionReject", "驳回")}}</button>{{end}}
+                        {{if r.Status != "spam"}}<button type="submit" class="btn btn-sm btn-danger" name="rows" value="{{r.ID}}:spam" data-requires-js hidden>{{t("cmtActionSpam", "垃圾")}}</button>{{end}}
+                        {{end}}
                         {{if r.Reviewed != ""}}<span class="form-hint">{{r.Reviewed}}</span>{{end}}
                     </td>
                 </tr>

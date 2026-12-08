@@ -2,6 +2,7 @@ package commentmodel
 
 import (
 	"context"
+	"sort"
 	"strings"
 	"time"
 
@@ -159,6 +160,9 @@ type ReviewQuery struct {
 
 	EntityType string
 
+	// EntityIDs 是「按对象关键词解析出来的候选 id」；非空时只保留这些对象的评论。
+	EntityIDs []string
+
 	Keyword string
 
 	Limit  int
@@ -175,6 +179,9 @@ func (m *Model) ListForReview(ctx context.Context, q ReviewQuery) (list []*Entit
 			}
 			if q.EntityType != "" {
 				db = db.Where("entity_type = ?", q.EntityType)
+			}
+			if len(q.EntityIDs) > 0 {
+				db = db.Where("entity_id IN ?", q.EntityIDs)
 			}
 			if kw := strings.TrimSpace(q.Keyword); kw != "" {
 
@@ -193,22 +200,72 @@ func (m *Model) ListForReview(ctx context.Context, q ReviewQuery) (list []*Entit
 	return list, total, err
 }
 
+// CountApprovedByEntity 一次聚合出「每实体已通过评论数」，供内容/商品列表的评论列使用。
+//
+// 按 (entity_type, entity_id) 分组而不是逐条 Count：列表一屏 20 行，
+// 逐条查就是 20 次往返。id 集合为空时直接返回空表，不构造空 IN。
+func (m *Model) CountApprovedByEntity(ctx context.Context, projectID, entityType string, entityIDs []string) (map[string]int, error) {
+	out := make(map[string]int, len(entityIDs))
+	if len(entityIDs) == 0 {
+		return out, nil
+	}
+	type row struct {
+		EntityID string `gorm:"column:entity_id"`
+		N        int    `gorm:"column:n"`
+	}
+	rows := make([]row, 0, len(entityIDs))
+	err := m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&Entity{}).
+			Select("entity_id, COUNT(*) AS n").
+			Where("project_id = ? AND entity_type = ? AND status = ? AND deleted_at IS NULL AND entity_id IN ?",
+				projectID, entityType, commentenums.StatusApproved, entityIDs).
+			Group("entity_id").
+			Scan(&rows).Error
+	})
+	if err != nil {
+		return map[string]int{}, err
+	}
+	for _, r := range rows {
+		out[r.EntityID] = r.N
+	}
+	return out, nil
+}
+
 func (m *Model) UpdateStatus(ctx context.Context, projectID string, ids []int64, status string, reviewerID uint64) (affected int64, err error) {
-	if len(ids) == 0 {
+	return m.UpdateStatusGroups(ctx, projectID, map[string][]int64{status: ids}, reviewerID)
+}
+
+// UpdateStatusGroups 在一个事务里按状态分组落定：同一屏里「通过」和「驳回」混着点，
+// 要么全部落下、要么一条都不落 —— 半批生效会让审核人无法复述发生了什么。
+func (m *Model) UpdateStatusGroups(ctx context.Context, projectID string, groups map[string][]int64, reviewerID uint64) (affected int64, err error) {
+	statuses := make([]string, 0, len(groups))
+	for status, ids := range groups {
+		if len(ids) == 0 {
+			continue
+		}
+		statuses = append(statuses, status)
+	}
+	if len(statuses) == 0 {
 		return 0, nil
 	}
+	sort.Strings(statuses)
 	now := time.Now()
 	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		res := tx.WithContext(ctx).Model(&Entity{}).
-			Where("id IN ? AND project_id = ? AND deleted_at IS NULL", ids, projectID).
-			Updates(map[string]any{
-				"status":      status,
-				"reviewed_by": reviewerID,
-				"reviewed_at": now,
-				"update_time": now,
-			})
-		affected = res.RowsAffected
-		return res.Error
+		for _, status := range statuses {
+			res := tx.WithContext(ctx).Model(&Entity{}).
+				Where("id IN ? AND project_id = ? AND deleted_at IS NULL", groups[status], projectID).
+				Updates(map[string]any{
+					"status":      status,
+					"reviewed_by": reviewerID,
+					"reviewed_at": now,
+					"update_time": now,
+				})
+			if res.Error != nil {
+				return res.Error
+			}
+			affected += res.RowsAffected
+		}
+		return nil
 	})
 	return affected, err
 }

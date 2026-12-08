@@ -29,11 +29,12 @@ func TestStatusWhitelistMatchesConstants(t *testing.T) {
 }
 
 func TestReviewableStatusesExcludePending(t *testing.T) {
-	if IsReviewableStatus(StatusPending) || IsReviewableStatus(StatusSpam) {
-		t.Fatal("审核动作不该接受 pending / spam（它们不是审核判断的结果）")
+	if IsReviewableStatus(StatusPending) {
+		t.Fatal("审核动作不该接受 pending（它不是审核判断的结果）")
 	}
-	if !IsReviewableStatus(StatusApproved) || !IsReviewableStatus(StatusRejected) {
-		t.Fatal("通过 / 驳回必须可设")
+	// 垃圾是审核判断的一种结论：批量栏与行内操作都要能直接标记。
+	if !IsReviewableStatus(StatusApproved) || !IsReviewableStatus(StatusRejected) || !IsReviewableStatus(StatusSpam) {
+		t.Fatal("通过 / 驳回 / 垃圾都必须可设")
 	}
 }
 

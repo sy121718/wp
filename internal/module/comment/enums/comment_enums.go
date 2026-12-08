@@ -32,7 +32,7 @@ func IsValidStatus(status string) bool {
 
 func IsReviewableStatus(status string) bool {
 	switch status {
-	case StatusApproved, StatusRejected:
+	case StatusApproved, StatusRejected, StatusSpam:
 		return true
 	default:
 		return false
