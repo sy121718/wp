@@ -58,6 +58,12 @@ func (p Protocol) String() string {
 //
 // 它刻意不提供 gin 式的 `Bind`/`ShouldBind`：绑定只有三个明确入口
 // （Form / JSON / Query），各自只读一种来源，编码不符直接报错。
+//
+// 它同样刻意不提供 Clone/加锁一类的「延长寿命」补丁：Ctx 及其 Params/values/assigned
+// 一起归池复用，**不得逃逸出请求生命周期**。请求的 ServeHTTP 一返回，对象就被清空并
+// 交给下一个请求，任何在协程、回调、队列 payload 或长生命周期结构体里留存的 `*Ctx`
+// （或它内部的 map）都会读到别的请求的数据。需要异步处理时，只在同步段取出字符串、
+// 结构体字段这类值，闭包只捕获这些局部值。
 type Ctx struct {
 	req      *http.Request
 	w        *statusWriter
