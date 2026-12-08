@@ -54,24 +54,29 @@ func (h *Handle) MailSegmentNewDrawer(c *web.Ctx) {
 // MailSegmentEditDrawer 渲染编辑分群抽屉（条件 JSON 原样回填到构建器与文本域）。
 func (h *Handle) MailSegmentEditDrawer(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
-	// 抽屉由 hx-get 打开，id 在查询串里；MailIDForm 只有 form tag，这里直接读查询参数。
-	id := mailIDOfText(c.QueryValue("id"))
-	if id == 0 {
-		pageview.FailParam(c, "mail")
-		return
-	}
-	seg, serr := h.svc.GetSegment(c.Request().Context(), id)
+	view, serr := h.segmentDrawerView(c)
 	if serr != nil {
 		pageview.FailScene(c, mailErrScene, serr)
 		return
 	}
-	if seg == nil {
-		pageview.FailScene(c, mailErrScene, mailenums.Err(mailenums.ErrSegmentNotFound))
-		return
+	pageview.RenderFragment(c, SegmentFormDrawerTemplate, view)
+}
+
+// segmentDrawerView 取编辑抽屉的数据：抽屉由 hx-get 打开，id 在查询串里
+// （MailIDForm 只有 form tag，这里直接读查询参数）。
+func (h *Handle) segmentDrawerView(c *web.Ctx) (*maildto.SegmentFormDrawerResp, error) {
+	id := mailIDOfText(c.QueryValue("id"))
+	if id == 0 {
+		return nil, mailenums.Err(mailenums.ErrInvalidParam)
 	}
-	pageview.RenderFragment(c, SegmentFormDrawerTemplate, &maildto.SegmentFormDrawerResp{
-		Segment: seg, ConditionText: string(seg.ConditionJSON),
-	})
+	seg, err := h.svc.GetSegment(c.Request().Context(), id)
+	if err != nil {
+		return nil, err
+	}
+	if seg == nil {
+		return nil, mailenums.Err(mailenums.ErrSegmentNotFound)
+	}
+	return &maildto.SegmentFormDrawerResp{Segment: seg, ConditionText: string(seg.ConditionJSON)}, nil
 }
 
 // MailSegmentSave 保存分群（HTML 片段出口）。

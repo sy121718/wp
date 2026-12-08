@@ -1,4 +1,5 @@
 {{extends "../layout.html"}}
+{{import "../partials/alert_shell.html"}}
 {{block pageTitle()}}{{t("rptReports", "报告与机会")}}{{end}}
 {{block topbarTitle()}}{{t("rptReports", "报告与机会")}}{{end}}
 {{block body()}}
@@ -22,6 +23,19 @@
     {{end}}
 
     {{if sel}}
+    {* 参数框按所选的报告显隐：哪些报告用得上 URL / 条数 / 最小曝光，由目录事实决定，
+       模板只做「把 id 拼成逗号列表」这件事，判断交给 showif 的多值匹配。 *}
+    {{urlIDs := ""}}{{limitIDs := ""}}{{imprIDs := ""}}
+    {{range _, r := .Reports}}
+    {{if r.NeedsURL}}{{urlIDs = urlIDs + r.ID + ","}}{{end}}
+    {{if r.NeedsSearch}}{{limitIDs = limitIDs + r.ID + ","}}{{imprIDs = imprIDs + r.ID + ","}}{{end}}
+    {{end}}
+    {{if !.GoogleBound}}
+    {{yield alertOpen(tone="info", title=t("rptNoGoogleT", "还没有连接 Google 数据源"), live="polite")}}
+        <p>{{t("rptNoGoogleB", "搜索表现类报告依赖 Search Console 或 GA4；现在只能跑站内信号（收录覆盖、单页体检）。")}}</p>
+        {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="/admin/system/google">` + t("trfGoGoogle", "去连接 Google") + `</a>`)}}
+    {{yield alertClose()}}
+    {{end}}
     <section class="card card-body">
         <h2>{{t("rptRun", "运行报告")}}</h2>
         <form id="report-run-form" data-write hx-post="/admin/traffic/reports/run"
@@ -41,41 +55,21 @@
                         {{end}}
                     </select>
                 </div>
-                <div class="form-field">
+                <div class="form-field" data-show-if-field="report" data-show-if-value="{{limitIDs}}">
                     <label class="form-label" for="report-limit">{{t("rptLimit", "返回条数")}}</label>
                     <input class="form-input" type="number" id="report-limit" name="limit" min="1" max="100" step="1" value="{{.Limit}}">
                 </div>
-                <div class="form-field">
+                <div class="form-field" data-show-if-field="report" data-show-if-value="{{imprIDs}}">
                     <label class="form-label" for="report-min-impr">{{t("rptMinImpr", "最小曝光")}}</label>
                     <input class="form-input" type="number" id="report-min-impr" name="min_impressions" min="0" step="1" value="{{.MinImpr}}">
                 </div>
-                <div class="form-field">
+                <div class="form-field" data-show-if-field="report" data-show-if-value="{{urlIDs}}">
                     <label class="form-label" for="report-url">{{t("rptURL", "URL（单页体检）")}}</label>
                     <input class="form-input" type="url" id="report-url" name="url" maxlength="2000" placeholder="https://example.com/">
                 </div>
             </div>
             {{include "../partials/form_actions.html" map("form", "report-run-form", "saveLabel", t("rptRunAction", "运行"), "allowed", true)}}
         </form>
-    </section>
-
-    <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("rptCatalog", "报告目录")}}</span></div>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("rptCatalog", "报告目录")}}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{t("rptColName", "名称")}}</th>
-                    <th>{{t("rptColDesc", "说明")}}</th>
-                </tr></thead>
-                <tbody>
-                    {{range _, r := .Reports}}
-                    <tr>
-                        <td>{{t(r.TitleKey, r.TitleFallback)}}</td>
-                        <td>{{t(r.DescKey, r.DescFallback)}}</td>
-                    </tr>
-                    {{end}}
-                </tbody>
-            </table>
-        </div>
     </section>
 
     <section class="card list-card">

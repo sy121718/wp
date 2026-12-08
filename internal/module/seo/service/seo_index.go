@@ -148,8 +148,9 @@ func (s *Service) IndexReasons(ctx context.Context, projectID string) (*seodto.I
 	if err != nil {
 		return nil, err
 	}
+	// 同 sitemap：面板里的导入 / 体检表单要提交 project，空 id 会被判 400。
 	if snapshot == nil {
-		return &seodto.IndexReasonsResp{}, nil
+		return &seodto.IndexReasonsResp{ProjectID: projectID}, nil
 	}
 	var reasons []indexReasonInput
 	if len(snapshot.Reasons) > 0 {

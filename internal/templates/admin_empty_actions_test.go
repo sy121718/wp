@@ -86,6 +86,8 @@ func marketingProbeData(over map[string]any) map[string]any {
 		"Campaigns": []any{}, "CampaignTotal": int64(0),
 		"Accounts": []any{}, "Templates": []any{},
 		"Page": 1, "Keyword": "", "Status": "",
+		// 活动 / 模板列表新增了筛选与抽屉入口，页面会读这两个路径与语言清单。
+		"BasePath": "/admin/mail/campaigns", "Locale": "", "LocaleOptions": []any{},
 
 		"Buttons": map[string]any{"mail.campaign_save": true},
 	}, over)

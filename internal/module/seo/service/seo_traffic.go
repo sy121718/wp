@@ -56,6 +56,23 @@ func (s *Service) ProjectOptions(ctx context.Context) ([]seodto.ProjectOption, e
 	return out, nil
 }
 
+// googleBound 判断工程是否已绑定 GSC 或 GA4（与搜索表现页同一口径）。
+func (s *Service) googleBound(ctx context.Context, projectID string) bool {
+	bindings, err := s.Bindings(ctx, projectID)
+	if err != nil {
+		return false
+	}
+	for _, b := range bindings {
+		if strings.TrimSpace(b.Property) == "" {
+			continue
+		}
+		if b.Provider == seoenums.ProviderGSC || b.Provider == seoenums.ProviderGA4 {
+			return true
+		}
+	}
+	return false
+}
+
 // TrafficSearchPage 汇总搜索表现子页壳的工程、当前选择与天数。
 func (s *Service) TrafficSearchPage(ctx context.Context, projectID string, days int) (*seodto.TrafficPageResp, error) {
 	projects, err := s.ProjectOptions(ctx)

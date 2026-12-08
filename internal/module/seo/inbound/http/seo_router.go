@@ -96,6 +96,8 @@ func setupTrafficIndexRoutes(pages *web.Router, svc *seoservice.Service) {
 	indexing := NewIndexingHandle(svc)
 	readAuth := mw.CasbinMiddlewareForPath("/api/analytics/summary")
 	pages.GET("/traffic/indexing", mw.PageAuthz("/api/analytics/summary"), indexing.Page).Name("admin.seo.trafficIndexing")
+	pages.Group("").Fragment().GET("/traffic/index/snapshot-form", readAuth, indexing.SnapshotForm).Name("admin.seo.trafficIndexSnapshotForm")
+	pages.Group("").Fragment().GET("/traffic/index/crawl-form", readAuth, indexing.CrawlForm).Name("admin.seo.trafficIndexCrawlForm")
 	pages.Group("").Fragment().GET("/traffic/index/summary", readAuth, indexing.Summary).Name("admin.seo.trafficIndexSummary")
 	pages.Group("").Fragment().GET("/traffic/index/reasons", readAuth, indexing.Reasons).Name("admin.seo.trafficIndexReasons")
 	pages.Group("").Fragment().GET("/traffic/index/urls", readAuth, indexing.URLs).Name("admin.seo.trafficIndexUrls")

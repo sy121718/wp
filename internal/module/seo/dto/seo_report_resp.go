@@ -38,6 +38,9 @@ type ReportsPageResp struct {
 	Limit     int
 	MinImpr   int
 	ReportIDs []string
+
+	// GoogleBound 表示该工程已绑定 GSC 或 GA4（未绑定时报告只能跑站内信号）。
+	GoogleBound bool
 }
 
 // ReportMetric 是一条摘要指标；Value 由服务端按报告口径格式化。

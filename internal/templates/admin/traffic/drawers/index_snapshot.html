@@ -1,0 +1,36 @@
+{* admin/traffic/drawers/index_snapshot.html — 导入收录快照抽屉。
+
+   表单原本常驻在收录页底部，把「概览 / 抓取记录」挤到下面看不见。
+   字段与校验没变（服务端仍校验守恒关系），只是换了容器。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{import "../../partials/form_field.html"}}
+{{yield drawerOpen(id="index-snapshot-form", action="/admin/traffic/index/snapshots", reload=true, close="[data-drawer]")}}
+    <input type="hidden" name="project" value="{{.ProjectID}}">
+    <div class="form-grid">
+        {{yield fieldOpen(id="index-report-date", label=t("trfIdxRptDate", "报表日期"), required=true)}}
+        <input class="form-input" type="date" id="index-report-date" name="report_date" required>
+        {{yield fieldClose()}}
+
+        {{yield fieldOpen(id="index-source", label=t("trfIdxSource", "来源"), required=true)}}
+        <input class="form-input" id="index-source" name="source" value="manual" maxlength="100">
+        {{yield fieldClose(help=t("trfIdxSrcHint", "自填标记，用来区分手工导入与外部报表同步。"))}}
+
+        {{yield fieldOpen(id="index-indexed", label=t("trfIdxIndexed", "已收录"), required=true)}}
+        <input class="form-input" type="number" id="index-indexed" name="indexed" min="0" step="1" required>
+        {{yield fieldClose()}}
+
+        {{yield fieldOpen(id="index-not-indexed", label=t("trfIdxExcluded", "未收录"), required=true)}}
+        <input class="form-input" type="number" id="index-not-indexed" name="not_indexed" min="0" step="1" required>
+        {{yield fieldClose()}}
+    </div>
+    {{yield fieldOpen(id="index-reasons", label=t("trfIdxReasons", "未收录原因"), required=true, wide=true)}}
+    <textarea class="form-textarea" id="index-reasons" name="reasons" rows="5" required
+              placeholder='[{"reason":"Crawled - currently not indexed","count":12}]'></textarea>
+    {{yield fieldClose(help=t("trfIdxReaHint", "JSON 数组：每条给 reason 与 count，合计要等于「未收录」。"))}}
+
+    {{yield fieldOpen(id="index-urls-input", label=t("trfIdxUrlsJson", "URL 证据"), wide=true)}}
+    <textarea class="form-textarea" id="index-urls-input" name="urls" rows="4"
+              placeholder='[{"url":"https://example.com/a","state":"not_indexed","reason":"Crawled - currently not indexed","last_crawled":"2026-11-01"}]'></textarea>
+    {{yield fieldClose(help=t("trfIdxUrlHint", "可选：给几条具体 URL 作为下钻证据。"))}}
+{{yield drawerClose(saveLabel=t("uiActSave", "保存"), cancelLabel=t("uiActionCancel", "取消"),
+    allowed=isset(.Buttons["traffic.index_import"]))}}

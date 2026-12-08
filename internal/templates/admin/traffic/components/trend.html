@@ -3,6 +3,12 @@
 {{cols := 3}}
 {{if showGSC && showGA4}}{{cols = 7}}{{else if showGSC || showGA4}}{{cols = 5}}{{end}}
 <h2>{{t("trfTrend", "每日趋势")}}</h2>
+{* 28 / 90 天逐日明细是「要不要深看」的数据，不是首屏结论：折叠起来，
+   头部只留区间摘要；想看每天数字时再展开（表格结构不变，测试仍按行断言）。 *}
+{{if len(.Points) > 7}}
+<details class="disclosure">
+    <summary>{{t("trfTrendOpen", "展开逐日明细（{n} 天）", map("n", len(.Points)))}}</summary>
+{{end}}
 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfTrend", "每日趋势")}}">
     <table class="data-table">
         <thead><tr>
@@ -43,3 +49,6 @@
         </tbody>
     </table>
 </div>
+{{if len(.Points) > 7}}
+</details>
+{{end}}

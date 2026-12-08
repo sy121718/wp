@@ -33,6 +33,18 @@ func (h *IndexingHandle) Page(c *web.Ctx) {
 	view.RenderPage(c, "admin/traffic/indexing.html", data)
 }
 
+// SnapshotForm 渲染「导入收录快照」抽屉（project 由查询串给出）。
+func (h *IndexingHandle) SnapshotForm(c *web.Ctx) {
+	view.RenderFragment(c, "admin/traffic/drawers/index_snapshot.html",
+		map[string]any{"ProjectID": c.QueryValue("project")})
+}
+
+// CrawlForm 渲染「抓取体检」抽屉（project 由查询串给出）。
+func (h *IndexingHandle) CrawlForm(c *web.Ctx) {
+	view.RenderFragment(c, "admin/traffic/drawers/index_crawl.html",
+		map[string]any{"ProjectID": c.QueryValue("project")})
+}
+
 // Summary 渲染收录摘要区块。
 func (h *IndexingHandle) Summary(c *web.Ctx) {
 	query, err := binding.ParseQuery[seodto.IndexingQuery](c)

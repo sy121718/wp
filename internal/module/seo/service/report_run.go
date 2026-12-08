@@ -40,6 +40,7 @@ func (s *Service) ReportsPage(ctx context.Context, projectID string) (*seodto.Re
 	if selected == "" {
 		return resp, nil
 	}
+	resp.GoogleBound = s.googleBound(ctx, selected)
 	_ = s.m.FailStaleReportRuns(ctx, selected, s.now().Add(-reportStaleAfter))
 	runs, err := s.m.ListReportRuns(ctx, selected, reportRunListLimit)
 	if err != nil {

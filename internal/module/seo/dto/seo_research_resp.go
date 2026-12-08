@@ -35,6 +35,9 @@ type ResearchPageResp struct {
 	Limit    int
 	Country  string
 	Language string
+
+	// DataForSEOReady 表示 DataForSEO 凭据已配置（未配置时拉取必然失败，页面直接引导去配置）。
+	DataForSEOReady bool
 }
 
 // ResearchResultResp 是一次直接拉取的结果。

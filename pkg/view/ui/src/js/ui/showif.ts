@@ -89,7 +89,7 @@
             var box: Element | null = start;
             for (var depth = 0; box; depth++) {
                 var source = fields.get(box.getAttribute('data-show-if-field') || '');
-                if (!source || depth >= fields.size || source.value !== (box.getAttribute('data-show-if-value') || '')) { return false; }
+                if (!source || depth >= fields.size || !valueMatches(source.value, box.getAttribute('data-show-if-value') || '')) { return false; }
                 box = source.box;
             }
             return true;
@@ -99,6 +99,18 @@
             box.hidden = !hit;
             setDisabled(box, !hit);
         });
+    }
+
+    /* 期望值支持逗号分隔的**多值匹配**（`data-show-if-value="a,b"`）：一个控件常常同时
+       决定好几组参数（例如「多关键词排名」与「竞品对比」都用到同一个 URL 输入框）。
+       空期望值仍然只匹配空值（未选 / 未填），不做「空即全部」的特殊放宽。 */
+    function valueMatches(actual: string, expected: string): boolean {
+        if (expected.indexOf(',') < 0) { return actual === expected; }
+        var want = expected.split(',');
+        for (var i = 0; i < want.length; i++) {
+            if (actual === want[i].trim()) { return true; }
+        }
+        return false;
     }
 
     function enhance(form: ShowIfForm) {

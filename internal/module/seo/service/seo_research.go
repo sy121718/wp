@@ -77,6 +77,7 @@ func (s *Service) KeywordsPage(ctx context.Context, projectID string) (*seodto.R
 	if selected == "" {
 		return resp, nil
 	}
+	resp.DataForSEOReady = s.dataForSEOReady(ctx)
 	runs, err := s.m.ListResearchTasks(ctx, selected, researchRunListLimit)
 	if err != nil {
 		return nil, err
@@ -239,6 +240,12 @@ func researchTarget(raw string) (string, bool) {
 		return "", false
 	}
 	return strings.ToLower(host), true
+}
+
+// dataForSEOReady 只回答「凭据齐不齐」：页面据此决定要不要先引导去配置。
+func (s *Service) dataForSEOReady(ctx context.Context) bool {
+	login, password, err := s.dataForSEOCredentials(ctx)
+	return err == nil && login != "" && password != ""
 }
 
 func (s *Service) dataForSEOCredentials(ctx context.Context) (string, string, error) {

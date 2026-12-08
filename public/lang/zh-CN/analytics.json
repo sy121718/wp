@@ -259,6 +259,13 @@
       "remark": "internal/templates/admin/traffic/keywords.html"
     },
     {
+      "key": "kwGoCred",
+      "value": "去配置 DataForSEO",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "kwIdeasDesc",
       "value": "围绕种子词扩展关键词建议。",
       "scope": "admin_ui",
@@ -313,6 +320,20 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwNoCredB",
+      "value": "关键词研究走 DataForSEO 接口；凭据没配好时提交必然失败。",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "kwNoCredT",
+      "value": "还没有配置 DataForSEO",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "kwNoResult",
@@ -833,6 +854,20 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoGoogleB",
+      "value": "搜索表现类报告依赖 Search Console 或 GA4；现在只能跑站内信号（收录覆盖、单页体检）。",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "rptNoGoogleT",
+      "value": "还没有连接 Google 数据源",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "rptNoMetrics",
@@ -1747,6 +1782,13 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "trfCrlUrlHint",
+      "value": "从这一页开始爬，必须与站点主域一致。",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "trfCtr",
       "value": "点击率",
       "scope": "admin_ui",
@@ -1915,6 +1957,13 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "trfGoGoogle",
+      "value": "去连接 Google",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "trfGoOverview",
       "value": "去流量总览",
       "scope": "admin_ui",
@@ -1929,6 +1978,34 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfHdrCountry",
+      "value": "国家/地区",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "trfHdrDevice",
+      "value": "设备",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "trfHdrPage",
+      "value": "页面",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "trfHdrQuery",
+      "value": "查询",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "trfHealth",
@@ -2051,6 +2128,13 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "trfIdxReaHint",
+      "value": "JSON 数组：每条给 reason 与 count，合计要等于「未收录」。",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "trfIdxReason",
       "value": "原因",
       "scope": "admin_ui",
@@ -2099,6 +2183,13 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "trfIdxSrcHint",
+      "value": "自填标记，用来区分手工导入与外部报表同步。",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "trfIdxState",
       "value": "状态",
       "scope": "admin_ui",
@@ -2113,6 +2204,20 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxTabCrawl",
+      "value": "抓取记录",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "trfIdxTabOv",
+      "value": "收录概览",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "trfIdxTitle",
@@ -2137,6 +2242,13 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxUrlHint",
+      "value": "可选：给几条具体 URL 作为下钻证据。",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "trfIdxUrlsJson",
@@ -2497,6 +2609,13 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/trend.html"
+    },
+    {
+      "key": "trfTrendOpen",
+      "value": "展开逐日明细（{n} 天）",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "trfUsers",

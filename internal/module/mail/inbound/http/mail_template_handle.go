@@ -27,12 +27,22 @@ const (
 
 // MailTemplatesPage 渲染邮件模板列表页。
 func (h *Handle) MailTemplatesPage(c *web.Ctx) {
-	ctx := c.Request().Context()
 	tq, err := binding.ParseQuery[maildto.MailTemplateQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "mail")
 		return
 	}
+	view, err := h.templatesPageView(c, tq)
+	if err != nil {
+		pageview.RenderPage(c, TemplatesPageTemplate, mailTemplatesErrData(c, err))
+		return
+	}
+	pageview.RenderPage(c, TemplatesPageTemplate, view)
+}
+
+// templatesPageView 装配模板列表页：筛选 → 取页 → 语言清单 → 分页事实。
+func (h *Handle) templatesPageView(c *web.Ctx, tq *maildto.MailTemplateQuery) (*maildto.TemplatesPageResp, error) {
+	ctx := c.Request().Context()
 	// locale= 出现即按语言过滤（空串 = 只看「通用」模板）：用「参数是否出现」而不是
 	// 「是否为空」判定，否则「只看通用」没法表达。
 	filter := maildto.TemplateFilter{Keyword: tq.Keyword}
@@ -41,8 +51,7 @@ func (h *Handle) MailTemplatesPage(c *web.Ctx) {
 	}
 	rows, total, page, err := h.svc.ListTemplatesPage(ctx, filter, mailPageNumber(tq.Page), mailListPageSize)
 	if err != nil {
-		pageview.RenderPage(c, TemplatesPageTemplate, mailTemplatesErrData(c, err))
-		return
+		return nil, err
 	}
 	locales, lerr := h.svc.TemplateLocales(ctx)
 	if lerr != nil {
@@ -55,10 +64,9 @@ func (h *Handle) MailTemplatesPage(c *web.Ctx) {
 		Locale:        filter.Locale,
 		LocaleOptions: locales,
 	}
-
 	view.Pagination = mailListPaginationFacts(total, page, "page", "/admin/mail/templates")
 	view.Pagination.Base = mailTemplateFilterBase(*tq)
-	pageview.RenderPage(c, TemplatesPageTemplate, view)
+	return view, nil
 }
 
 // mailTemplateFilterBase 让翻页保住当前筛选（关键词进 URL，语言仅在选中时出现）。

@@ -267,6 +267,13 @@
       "remark": "internal/templates/admin/traffic/keywords.html"
     },
     {
+      "key": "kwGoCred",
+      "value": "Configure DataForSEO",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "kwIdeasDesc",
       "value": "Keyword suggestions around seeds.",
       "scope": "admin_ui",
@@ -321,6 +328,20 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwNoCredB",
+      "value": "Keyword research calls the DataForSEO API; without credentials every submission fails.",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "kwNoCredT",
+      "value": "DataForSEO is not configured",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "kwNoResult",
@@ -849,6 +870,20 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptNoGoogleB",
+      "value": "Search-performance reports need Search Console or GA4. For now only on-site signals (index coverage, single-page audit) can run.",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "rptNoGoogleT",
+      "value": "Google data sources are not connected",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "rptNoMetrics",
@@ -1763,6 +1798,13 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "trfCrlUrlHint",
+      "value": "Crawling starts here and must stay on the site primary domain.",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "trfCtr",
       "value": "CTR",
       "scope": "admin_ui",
@@ -1931,6 +1973,13 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "trfGoGoogle",
+      "value": "Connect Google",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "trfGoOverview",
       "value": "Go to traffic overview",
       "scope": "admin_ui",
@@ -1945,6 +1994,34 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfHdrCountry",
+      "value": "Country",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "trfHdrDevice",
+      "value": "Device",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "trfHdrPage",
+      "value": "Page",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "trfHdrQuery",
+      "value": "Query",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "trfHealth",
@@ -2067,6 +2144,13 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "trfIdxReaHint",
+      "value": "JSON array: each entry gives reason and count; the counts must add up to the excluded total.",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "trfIdxReason",
       "value": "Reason",
       "scope": "admin_ui",
@@ -2115,6 +2199,13 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "trfIdxSrcHint",
+      "value": "Free-form tag that distinguishes manual imports from external report syncs.",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
       "key": "trfIdxState",
       "value": "State",
       "scope": "admin_ui",
@@ -2129,6 +2220,20 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxTabCrawl",
+      "value": "Crawl runs",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
+    },
+    {
+      "key": "trfIdxTabOv",
+      "value": "Index overview",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "trfIdxTitle",
@@ -2153,6 +2258,13 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/indexing.html"
+    },
+    {
+      "key": "trfIdxUrlHint",
+      "value": "Optional: a few concrete URLs as drill-down evidence.",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "trfIdxUrlsJson",
@@ -2513,6 +2625,13 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/trend.html"
+    },
+    {
+      "key": "trfTrendOpen",
+      "value": "Show daily detail ({n} days)",
+      "scope": "admin_ui",
+      "category": "analytics",
+      "remark": ""
     },
     {
       "key": "trfUsers",

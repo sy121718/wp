@@ -50,8 +50,10 @@ func (s *Service) SitemapPanel(ctx context.Context, projectID string) (*seodto.S
 	if err != nil {
 		return nil, err
 	}
+	// 还没同步过也要带上 projectID：面板里的「立即同步」表单靠它提交，
+	// 空串会让首次同步直接吃 400（查询串里的 project 是必填）。
 	if sync == nil {
-		return &seodto.SitemapPanelResp{}, nil
+		return &seodto.SitemapPanelResp{ProjectID: projectID}, nil
 	}
 	rows, err := s.m.SitemapURLs(ctx, projectID, sitemapListLimit)
 	if err != nil {

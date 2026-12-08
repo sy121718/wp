@@ -1,4 +1,5 @@
 {{extends "../layout.html"}}
+{{import "../partials/alert_shell.html"}}
 {{block pageTitle()}}{{t("kwTitle", "关键词与机会")}}{{end}}
 {{block topbarTitle()}}{{t("kwTitle", "关键词与机会")}}{{end}}
 {{block body()}}
@@ -30,6 +31,19 @@
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="project" value="{{sel}}">
             <p class="form-hint" data-write-status role="status" hidden></p>
+            {* 同理：动作目录声明自己需要关键词 / 目标 / 设备，模板只拼 id 列表。 *}
+            {{kwIDs := ""}}{{targetIDs := ""}}{{deviceIDs := ""}}
+            {{range _, a := .Actions}}
+            {{if a.NeedsKeywords}}{{kwIDs = kwIDs + a.ID + ","}}{{end}}
+            {{if a.NeedsTarget}}{{targetIDs = targetIDs + a.ID + ","}}{{end}}
+            {{if a.NeedsDevice}}{{deviceIDs = deviceIDs + a.ID + ","}}{{end}}
+            {{end}}
+            {{if !.DataForSEOReady}}
+            {{yield alertOpen(tone="warning", title=t("kwNoCredT", "还没有配置 DataForSEO"), live="polite")}}
+                <p>{{t("kwNoCredB", "关键词研究走 DataForSEO 接口；凭据没配好时提交必然失败。")}}</p>
+                {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="/admin/system/dataforseo">` + t("kwGoCred", "去配置 DataForSEO") + `</a>`)}}
+            {{yield alertClose()}}
+            {{end}}
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label req" for="kw-action">{{t("kwAction", "动作")}}</label>
@@ -47,7 +61,7 @@
                     <label class="form-label" for="kw-language">{{t("kwLanguage", "语言")}}</label>
                     <input class="form-input" id="kw-language" name="language" value="{{.Language}}" maxlength="20">
                 </div>
-                <div class="form-field">
+                <div class="form-field" data-show-if-field="action" data-show-if-value="{{deviceIDs}}">
                     <label class="form-label" for="kw-device">{{t("kwDevice", "设备")}}</label>
                     <select class="form-input" id="kw-device" name="device">
                         <option value="desktop">desktop</option>
@@ -58,12 +72,12 @@
                     <label class="form-label" for="kw-limit">{{t("kwLimit", "返回条数")}}</label>
                     <input class="form-input" type="number" id="kw-limit" name="limit" min="1" max="100" step="1" value="{{.Limit}}">
                 </div>
-                <div class="form-field">
+                <div class="form-field" data-show-if-field="action" data-show-if-value="{{targetIDs}}">
                     <label class="form-label" for="kw-target">{{t("kwTarget", "目标域名/URL")}}</label>
                     <input class="form-input" id="kw-target" name="target" maxlength="2000" placeholder="example.com">
                 </div>
             </div>
-            <div class="form-field">
+            <div class="form-field" data-show-if-field="action" data-show-if-value="{{kwIDs}}">
                 <label class="form-label" for="kw-keywords">{{t("kwKeywords", "关键词")}}</label>
                 <textarea class="form-textarea" id="kw-keywords" name="keywords" rows="4" maxlength="4000" placeholder="{{t("kwKeywordsPh", "每行一个关键词，SERP 最多 5 个")}}"></textarea>
             </div>
@@ -74,26 +88,6 @@
                 {{include "../partials/empty_state.html" map("title", t("kwNoResult", "还没有拉取结果"))}}
             </div>
         </form>
-    </section>
-
-    <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("kwCatalog", "研究动作")}}</span></div>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kwCatalog", "研究动作")}}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{t("kwColAction", "动作")}}</th>
-                    <th>{{t("rptColDesc", "说明")}}</th>
-                </tr></thead>
-                <tbody>
-                    {{range _, a := .Actions}}
-                    <tr>
-                        <td>{{t(a.TitleKey, a.TitleFallback)}}</td>
-                        <td>{{t(a.DescKey, a.DescFallback)}}</td>
-                    </tr>
-                    {{end}}
-                </tbody>
-            </table>
-        </div>
     </section>
 
     <section class="card list-card">

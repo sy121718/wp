@@ -15,7 +15,10 @@ func TestMailEmptyStatesByFilter(t *testing.T) {
 		title     string
 		clear     bool
 	}{
-		{"templates", "admin/mail/mail_templates", map[string]any{"Templates": []any{}, "Err": facing.Msg{}}, 0,
+		{"templates", "admin/mail/mail_templates", map[string]any{
+			"Templates": []any{}, "Err": facing.Msg{},
+			"Keyword": "", "Locale": "", "LocaleOptions": []any{},
+		}, 0,
 			"还没有邮件模板", false},
 
 		{"contacts/no-filter", "admin/mail/mail_contacts", marketingProbeData(nil), 0,
