@@ -20,8 +20,8 @@ import (
 
 const (
 	AdministratorsPageTemplate       = "admin/system/administrators"
-	AdministratorNewPageTemplate     = "admin/system/administrator_new.html"
-	AdministratorEditPageTemplate    = "admin/system/administrator_edit.html"
+	AdministratorNewDrawerTemplate    = "admin/system/drawers/administrator_new.html"
+	AdministratorEditDrawerTemplate   = "admin/system/drawers/administrator_edit.html"
 	AdministratorRolesDrawerTemplate = "admin/system/drawers/administrator_roles_drawer.html"
 	AdministratorMenusDrawerTemplate = "admin/system/drawers/administrator_menus_drawer.html"
 )
@@ -208,12 +208,29 @@ func (h *Handle) AdministratorsPage(c *web.Ctx) {
 }
 
 // AdministratorsNewPage 渲染管理员新建页：单实体表单，不读列表。
-func (h *Handle) AdministratorsNewPage(c *web.Ctx) {
-	view.RenderPage(c, AdministratorNewPageTemplate, &admindto.AdministratorFormPageResp{})
+func (h *Handle) AdministratorsNewDrawer(c *web.Ctx) {
+	roles, err := h.listAllRoles(c.Request().Context())
+	if err != nil {
+		view.FailScene(c, "admin", err)
+		return
+	}
+	view.RenderFragment(c, AdministratorNewDrawerTemplate, &admindto.AdministratorFormPageResp{
+		Roles: roleChoicesOf(roles),
+	})
+}
+
+// roleChoicesOf 把角色列表投影成勾选候选（新建表单用；编辑页走「分配角色」抽屉）。
+func roleChoicesOf(roles []admindto.RoleItem) []admindto.AdminRoleChoice {
+	out := make([]admindto.AdminRoleChoice, 0, len(roles))
+	for _, role := range roles {
+		out = append(out, admindto.AdminRoleChoice{Code: role.RoleCode, Name: role.RoleName, Status: role.Status})
+	}
+	sortRoleChoices(out)
+	return out
 }
 
 // AdministratorsEditPage 渲染管理员编辑页：账号事实由 service 读取。
-func (h *Handle) AdministratorsEditPage(c *web.Ctx) {
+func (h *Handle) AdministratorsEditDrawer(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.AdminDetailReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
@@ -224,7 +241,7 @@ func (h *Handle) AdministratorsEditPage(c *web.Ctx) {
 		view.FailScene(c, "admin", err)
 		return
 	}
-	view.RenderPage(c, AdministratorEditPageTemplate, &admindto.AdministratorFormPageResp{
+	view.RenderFragment(c, AdministratorEditDrawerTemplate, &admindto.AdministratorFormPageResp{
 		Account: account,
 	})
 }
@@ -234,6 +251,7 @@ func (h *Handle) AdministratorsCreate(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	req.OperatorID = builtin.CurrentUserID(c)
 	if _, err := h.admin.AdminCreate(c.Request().Context(), req); err != nil {
 		return nil, err
 	}

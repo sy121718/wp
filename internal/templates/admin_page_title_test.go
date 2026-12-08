@@ -58,7 +58,8 @@ var adminTitledPages = []adminTitledPage{
 	{template: "admin/system/menus.html", key: "MsgMenusTitle", zh: "菜单管理", en: "Menus"},
 	{template: "admin/system/permissions.html", key: "permTitle", zh: "权限资源", en: "Permissions"},
 	{template: "admin/system/datarules.html", key: "dataruleTitle", zh: "数据权限", en: "Data rules"},
-	{template: "admin/system/datarule_form.html", key: "ruleEditPageTtl", zh: "编辑数据规则 #", en: "Edit data rule #", hasDetail: true},
+	// 表单页已迁入右抽屉：抽屉没有整页骨架与 <title>，标题归发起按钮的
+	// data-drawer-title（由列表页断言），因此不在本表的整页标题清单里。
 	{template: "admin/system/i18n.html", key: "lngTitle", zh: "文案词条", en: "Text entries"},
 }
 

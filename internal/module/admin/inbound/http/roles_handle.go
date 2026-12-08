@@ -19,7 +19,7 @@ import (
 
 const (
 	RolesPageTemplate             = "admin/system/roles"
-	RoleFormPageTemplate          = "admin/system/role_form.html"
+	RoleFormDrawerTemplate        = "admin/system/drawers/role_form.html"
 	RolePermissionsDrawerTemplate = "admin/system/drawers/role_permissions_drawer.html"
 )
 
@@ -186,12 +186,12 @@ func (h *Handle) RolesPage(c *web.Ctx) {
 }
 
 // RolesNewPage 渲染角色新建页：单实体表单，不读列表。
-func (h *Handle) RolesNewPage(c *web.Ctx) {
-	view.RenderPage(c, RoleFormPageTemplate, &admindto.RoleFormPageResp{})
+func (h *Handle) RolesNewDrawer(c *web.Ctx) {
+	view.RenderFragment(c, RoleFormDrawerTemplate, &admindto.RoleFormPageResp{})
 }
 
 // RolesEditPage 渲染角色编辑页：角色事实由 service 读取。
-func (h *Handle) RolesEditPage(c *web.Ctx) {
+func (h *Handle) RolesEditDrawer(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.RoleDetailReq](c)
 	if err != nil {
 		view.FailParam(c, adminErrScene)
@@ -206,7 +206,7 @@ func (h *Handle) RolesEditPage(c *web.Ctx) {
 		view.FailScene(c, "admin.roleEdit", adminenums.Err(adminenums.ErrRoleNotFound))
 		return
 	}
-	view.RenderPage(c, RoleFormPageTemplate, &admindto.RoleFormPageResp{
+	view.RenderFragment(c, RoleFormDrawerTemplate, &admindto.RoleFormPageResp{
 		Role: role,
 	})
 }

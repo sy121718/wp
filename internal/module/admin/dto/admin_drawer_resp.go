@@ -5,6 +5,8 @@ import "go_wp/pkg/pagination"
 // AdministratorFormPageResp 是管理员新建 / 编辑整页的渲染数据：编辑页带账号事实，新建页为空。
 type AdministratorFormPageResp struct {
 	Account *AdminDetailResp
+	// Roles 是新建表单里的角色候选（编辑页的角色走「分配角色」抽屉，避免两处各写一遍）。
+	Roles []AdminRoleChoice
 }
 
 // AdministratorRolesDrawerView 是管理员角色分配抽屉的数据。

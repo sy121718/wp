@@ -191,13 +191,13 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		mw.PageAuthz("/api/admin/list"),
 		h.AdministratorsPage).Name("admin.system.administrators")
 
-	adminPages.GET("/administrators/new",
+	adminPages.Group("").Fragment().GET("/administrators/new",
 		mw.PageAuthzAs("/api/admin/create", "POST"),
-		h.AdministratorsNewPage).Name("admin.system.administratorsNew")
+		h.AdministratorsNewDrawer).Name("admin.system.administratorsNew")
 
-	adminPages.GET("/administrators/edit",
+	adminPages.Group("").Fragment().GET("/administrators/edit",
 		mw.PageAuthzAs("/api/admin/edit", "POST"),
-		h.AdministratorsEditPage).Name("admin.system.administratorsEdit")
+		h.AdministratorsEditDrawer).Name("admin.system.administratorsEdit")
 
 	adminPages.Group("").Fragment().POST("/administrators/create", mw.CasbinMiddlewareForPath("/api/admin/create"), h.AdministratorsCreate).Name("admin.system.administratorsCreate")
 
@@ -217,13 +217,13 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		mw.PageAuthz("/api/role/list"),
 		h.RolesPage).Name("admin.system.roles")
 
-	adminPages.GET("/roles/new",
+	adminPages.Group("").Fragment().GET("/roles/new",
 		mw.PageAuthzAs("/api/role/create", "POST"),
-		h.RolesNewPage).Name("admin.system.rolesNew")
+		h.RolesNewDrawer).Name("admin.system.rolesNew")
 
-	adminPages.GET("/roles/edit",
+	adminPages.Group("").Fragment().GET("/roles/edit",
 		mw.PageAuthzAs("/api/role/update", "POST"),
-		h.RolesEditPage).Name("admin.system.rolesEdit")
+		h.RolesEditDrawer).Name("admin.system.rolesEdit")
 
 	adminPages.Group("").Fragment().POST("/roles/create", mw.CasbinMiddlewareForPath("/api/role/create"), h.RolesCreate).Name("admin.system.rolesCreate")
 
@@ -240,13 +240,13 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		mw.PageAuthz("/api/menu/tree"),
 		h.MenusPage).Name("admin.system.menus")
 
-	adminPages.GET("/menus/new",
+	adminPages.Group("").Fragment().GET("/menus/new",
 		mw.PageAuthzAs("/api/menu/create", "POST"),
-		h.MenusNewPage).Name("admin.system.menusNew")
+		h.MenusNewDrawer).Name("admin.system.menusNew")
 
-	adminPages.GET("/menus/edit",
+	adminPages.Group("").Fragment().GET("/menus/edit",
 		mw.PageAuthzAs("/api/menu/update", "POST"),
-		h.MenusEditPage).Name("admin.system.menusEdit")
+		h.MenusEditDrawer).Name("admin.system.menusEdit")
 
 	adminPages.Group("").Fragment().POST("/menus/create", mw.CasbinMiddlewareForPath("/api/menu/create"), h.MenusCreate).Name("admin.system.menusCreate")
 
@@ -259,13 +259,13 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 	adminPages.GET("/permissions", mw.PageAuthz("/api/permission/list"),
 		h.PermissionsPage).Name("admin.system.permissions")
 
-	adminPages.GET("/permissions/new",
+	adminPages.Group("").Fragment().GET("/permissions/new",
 		mw.PageAuthzAs("/api/permission/create", "POST"),
-		h.PermissionsNewPage).Name("admin.system.permissionsNew")
+		h.PermissionsNewDrawer).Name("admin.system.permissionsNew")
 
-	adminPages.GET("/permissions/edit",
+	adminPages.Group("").Fragment().GET("/permissions/edit",
 		mw.PageAuthzAs("/api/permission/update", "POST"),
-		h.PermissionsEditPage).Name("admin.system.permissionsEdit")
+		h.PermissionsEditDrawer).Name("admin.system.permissionsEdit")
 
 	adminPages.Group("").Fragment().POST("/permissions/create", mw.CasbinMiddlewareForPath("/api/permission/create"), h.PermissionsCreate).Name("admin.system.permissionsCreate")
 
@@ -279,13 +279,13 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		mw.PageAuthz("/api/datarule/list"),
 		h.DatarulesPage).Name("admin.system.datarules")
 
-	adminPages.GET("/datarules/new",
+	adminPages.Group("").Fragment().GET("/datarules/new",
 		mw.PageAuthzAs("/api/datarule/create", "POST"),
-		h.DatarulesNewPage).Name("admin.system.datarulesNew")
+		h.DatarulesNewDrawer).Name("admin.system.datarulesNew")
 
-	adminPages.GET("/datarules/edit",
+	adminPages.Group("").Fragment().GET("/datarules/edit",
 		mw.PageAuthzAs("/api/datarule/update", "POST"),
-		h.DatarulesEditPage).Name("admin.system.datarulesEdit")
+		h.DatarulesEditDrawer).Name("admin.system.datarulesEdit")
 
 	adminPages.Group("").Fragment().POST("/datarules/create", mw.CasbinMiddlewareForPath("/api/datarule/create"), h.DatarulesCreate).Name("admin.system.datarulesCreate")
 

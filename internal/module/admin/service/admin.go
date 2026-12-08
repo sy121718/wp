@@ -107,12 +107,20 @@ func (s *Service) AdminCreate(ctx context.Context, req *admindto.AdminCreateReq)
 		return nil, err
 	}
 
+	// 显示名有填就用填的，留空才退回用户名：两者混用会让列表和授权记录对不上人。
+	displayName := strings.TrimSpace(req.Name)
+	if displayName == "" {
+		displayName = req.Username
+	}
 	entity := &adminmodel.AdminEntity{
 		Username: req.Username,
 		Password: string(hashed),
 		Email:    &req.Email,
 		Status:   adminmodel.AdminStatusActive,
-		Name:     &req.Username,
+		Name:     &displayName,
+	}
+	if remark := strings.TrimSpace(req.Remark); remark != "" {
+		entity.Remark = &remark
 	}
 
 	if req.Phone != "" {
@@ -129,10 +137,19 @@ func (s *Service) AdminCreate(ctx context.Context, req *admindto.AdminCreateReq)
 
 	// 预检与插入之间还有窗口，库里的唯一约束才是最后一道：
 	// 撞了就把约束名翻成业务 key，别让 SQLSTATE 原文流到出口。
-	if err := s.am.Create(ctx, entity); err != nil {
-		if mapped, ok := adminUniqueViolationKey(err); ok {
-			return nil, mapped
+	// 角色绑定与创建同事务：否则「建了人但角色没绑上」会留下一个什么也点不动的账号。
+	var reloadTaskID int64
+	if err := s.am.Transaction(ctx, func(tx *gorm.DB) error {
+		if terr := s.am.CreateTx(ctx, tx, entity); terr != nil {
+			if mapped, ok := adminUniqueViolationKey(terr); ok {
+				return mapped
+			}
+			return terr
 		}
+		var terr error
+		reloadTaskID, terr = s.bindRolesForNewAdminTx(ctx, tx, entity, req.RoleCodes, req.OperatorID)
+		return terr
+	}); err != nil {
 		return nil, err
 	}
 	res = &admindto.AdminCreateResp{
@@ -140,7 +157,39 @@ func (s *Service) AdminCreate(ctx context.Context, req *admindto.AdminCreateReq)
 		Username: entity.Username,
 	}
 
+	s.FlushSideEffect(ctx, reloadTaskID)
 	return
+}
+
+// bindRolesForNewAdminTx 给刚建好的账号绑定角色：锁序与 AdminRoleSave 一致
+// （先按角色 code 升序锁角色行，再校验敏感目标），绑定写在本事务里。
+func (s *Service) bindRolesForNewAdminTx(ctx context.Context, tx *gorm.DB, entity *adminmodel.AdminEntity, roleCodes []string, operatorID uint64) (int64, error) {
+	codes := uniqueStrings(roleCodes)
+	if len(codes) == 0 {
+		return 0, nil
+	}
+	locked, err := s.rm.LockByCodesTx(ctx, tx, codes)
+	if err != nil {
+		return 0, err
+	}
+	if len(locked) != len(codes) {
+		return 0, adminenums.Err(adminenums.ErrRoleNotFound)
+	}
+	roleSuper, err := s.roleHasSuperAdminPermission(ctx, codes)
+	if err != nil {
+		return 0, err
+	}
+	if err = s.requireSuperAdminForSensitiveTarget(ctx, operatorID, roleSuper); err != nil {
+		return 0, err
+	}
+	changed, err := casbin.ReplaceUserRoleBindingsTx(ctx, tx, strconv.FormatUint(entity.ID, 10), codes)
+	if err != nil {
+		return 0, err
+	}
+	if !changed {
+		return 0, nil
+	}
+	return s.appendPolicyReloadTx(ctx, tx)
 }
 
 func (s *Service) AdminDetail(ctx context.Context, req *admindto.AdminDetailReq) (res *admindto.AdminDetailResp, err error) {
@@ -176,16 +225,21 @@ func (s *Service) AdminDetail(ctx context.Context, req *admindto.AdminDetailReq)
 }
 
 func (s *Service) AdminEdit(ctx context.Context, req *admindto.AdminEditReq) (res *admindto.AdminEditResp, err error) {
+	displayName := strings.TrimSpace(req.Name)
+	if displayName == "" {
+		displayName = req.Username
+	}
 	entity := &adminmodel.AdminEntity{
 		Username: req.Username,
 		Email:    &req.Email,
+		Name:     &displayName,
 	}
 	if req.Phone != "" {
 		entity.Phone = &req.Phone
 	}
-	if req.Remark != "" {
-		entity.Remark = &req.Remark
-	}
+	// 备注按表单原值写：清空输入框就是把备注清掉（旧代码只在非空时写，导致清不掉）。
+	remark := strings.TrimSpace(req.Remark)
+	entity.Remark = &remark
 
 	var taskID int64
 	err = s.am.Transaction(ctx, func(tx *gorm.DB) error {

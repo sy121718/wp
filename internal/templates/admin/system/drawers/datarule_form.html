@@ -1,0 +1,41 @@
+{* admin/system/drawers/datarule_form.html — 数据规则新建 / 编辑抽屉：新建不交付配置编辑器，编辑时随片段交付 schema。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{ruleAction := "/admin/datarules/create"}}{{if .Detail.ID != 0}}{{ruleAction = "/admin/datarules/update"}}{{end}}
+{{yield drawerOpen(id="datarule-form", action=ruleAction, reload=true, close="[data-drawer]")}}
+        {{if .Detail.ID != 0}}<input type="hidden" name="id" value="{{.Detail.ID}}">{{end}}
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label req">{{ t("ruleFieldName", "规则名称") }}</label>
+                <input type="text" name="rule_name" class="form-input" required maxlength="100" value="{{.Detail.RuleName}}">
+            </div>
+            <div class="form-group">
+                <label class="form-label req">{{ t("ruleFieldDomain", "数据域") }}</label>
+                {* 换域时从 schema JSON 接口读取字段事实，本地模板更新选项。 *}
+                <select name="domain" class="form-select"
+                        data-datarule-domain data-current-domain="{{.Detail.Domain}}">
+                    {{range _, dm := .Domains}}
+                    <option value="{{dm.Domain}}"{{if .Detail.Domain == dm.Domain}} selected{{end}}>{{dm.DomainLabel}}{{t("ruleParenOpen", "（")}}{{dm.Domain}}{{t("ruleParenClose", "）")}}</option>
+                    {{end}}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ t("ruleFieldStatus", "状态") }}</label>
+                <select name="status" class="form-select">
+                    <option value="1"{{if .Detail.Status == 1}} selected{{end}}>{{ t("ruleStatusOn", "启用") }}</option>
+                    <option value="0"{{if .Detail.Status == 0}} selected{{end}}>{{ t("ruleStatusOff", "禁用") }}</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ t("ruleFieldRemark", "备注") }}</label>
+                <input type="text" name="remark" class="form-input" maxlength="200" value="{{if .Detail.Remark}}{{.Detail.Remark}}{{end}}">
+            </div>
+        </div>
+        {{if .Detail.ID != 0}}
+        {* 配置编辑器标记：出现即表示本次提交带完整配置（新建不带，配置由编辑页补齐） *}
+        <input type="hidden" name="config_editor" value="1">
+        {{include "../components/datarule_config_editor.html"}}
+        {{end}}
+    
+{{yield drawerClose(saveLabel=t("ruleSavePlain", "保存"), cancelLabel=t("uiActionCancel", "取消"),
+    allowed=true)}}
+

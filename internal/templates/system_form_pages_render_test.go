@@ -14,32 +14,36 @@ func systemFormData(extra map[string]any) map[string]any {
 	return data
 }
 
-func TestSystemFormPagesRender(t *testing.T) {
+// 四张系统表单已迁入右抽屉：渲染的是片段（data-drawer-fragment 根表单），
+// 因此断言字段与提交地址，但**不再**断言整页骨架 </html>。
+func TestSystemFormDrawersRender(t *testing.T) {
 	cases := []struct {
 		name string
 		data map[string]any
 		want []string
+		// drawer 为真表示这条是右抽屉片段（无整页骨架）；i18n 表单仍是整页。
+		drawer bool
 	}{
 		{
-			name: "system/role_form.html",
+			name: "system/drawers/role_form.html", drawer: true,
 			data: systemFormData(map[string]any{"CancelHref": "/admin/roles", "Role": nil}),
-			want: []string{`id="role-form"`, `hx-post="/admin/roles/create"`, `name="role_code"`, `name="role_name"`, "新建角色"},
+			want: []string{`id="role-form"`, `hx-post="/admin/roles/create"`, `name="role_code"`, `name="role_name"`},
 		},
 		{
-			name: "system/role_form.html",
+			name: "system/drawers/role_form.html", drawer: true,
 			data: systemFormData(map[string]any{
 				"CancelHref": "/admin/roles",
 				"Role":       map[string]any{"ID": uint64(7), "RoleCode": "editor", "RoleName": "编辑者", "Status": 1, "SortOrder": 2, "Remark": "旧备注"},
 			}),
-			want: []string{`hx-post="/admin/roles/update"`, `name="id" value="7"`, `value="编辑者"`, `value="旧备注"`, "编辑角色：编辑者"},
+			want: []string{`hx-post="/admin/roles/update"`, `name="id" value="7"`, `value="编辑者"`, `value="旧备注"`},
 		},
 		{
-			name: "system/permission_form.html",
+			name: "system/drawers/permission_form.html", drawer: true,
 			data: systemFormData(map[string]any{"CancelHref": "/admin/permissions", "Perm": nil}),
-			want: []string{`id="permission-form"`, `hx-post="/admin/permissions/create"`, `name="permission_code"`, `name="api_method"`, "新建权限点"},
+			want: []string{`id="permission-form"`, `hx-post="/admin/permissions/create"`, `name="permission_code"`, `name="api_method"`},
 		},
 		{
-			name: "system/permission_form.html",
+			name: "system/drawers/permission_form.html", drawer: true,
 			data: systemFormData(map[string]any{
 				"CancelHref": "/admin/permissions",
 				"Perm": map[string]any{
@@ -50,14 +54,14 @@ func TestSystemFormPagesRender(t *testing.T) {
 			want: []string{`hx-post="/admin/permissions/update"`, `name="id" value="9"`, `value="role:list"`, `value="角色列表"`, `value="GET" selected`},
 		},
 		{
-			name: "system/menu_form.html",
+			name: "system/drawers/menu_form.html", drawer: true,
 			data: systemFormData(map[string]any{
 				"CancelHref": "/admin/menus", "Parents": []any{}, "PermChoices": []any{}, "Menu": nil,
 			}),
-			want: []string{`id="menu-form"`, `hx-post="/admin/menus/create"`, `name="title"`, `name="parent_id"`, "新建菜单"},
+			want: []string{`id="menu-form"`, `hx-post="/admin/menus/create"`, `name="title"`, `name="parent_id"`},
 		},
 		{
-			name: "system/menu_form.html",
+			name: "system/drawers/menu_form.html", drawer: true,
 			data: systemFormData(map[string]any{
 				"CancelHref": "/admin/menus", "Parents": []any{}, "PermChoices": []any{},
 				"Menu": map[string]any{
@@ -81,12 +85,12 @@ func TestSystemFormPagesRender(t *testing.T) {
 			want: []string{`name="action" value="update"`, `name="key" value="admin.roles.title" readonly`, `name="lang" value="zh-CN" readonly`, `>角色</textarea>`},
 		},
 		{
-			name: "system/datarule_form.html",
+			name: "system/drawers/datarule_form.html", drawer: true,
 			data: systemFormData(map[string]any{
 				"Detail":  map[string]any{"ID": uint64(0), "RuleName": "", "Domain": "user", "Status": 1, "Remark": ""},
 				"Domains": []any{map[string]any{"Domain": "user", "DomainLabel": "用户"}},
 			}),
-			want: []string{`id="datarule-form"`, `hx-post="/admin/datarules/create"`, `name="rule_name"`, `name="domain"`, "新建数据规则"},
+			want: []string{`id="datarule-form"`, `hx-post="/admin/datarules/create"`, `name="rule_name"`, `name="domain"`},
 		},
 	}
 
@@ -97,6 +101,15 @@ func TestSystemFormPagesRender(t *testing.T) {
 				if !strings.Contains(out, want) {
 					t.Errorf("%s 缺少 %q", tc.name, want)
 				}
+			}
+			if tc.drawer {
+				if !strings.Contains(out, "data-drawer-fragment") {
+					t.Errorf("%s 缺抽屉根标记（片段协议靠它识别）", tc.name)
+				}
+				if strings.Contains(out, "</html>") {
+					t.Errorf("%s 是抽屉片段，不该带整页骨架", tc.name)
+				}
+				return
 			}
 			if !strings.Contains(out, "</html>") {
 				t.Errorf("%s 未渲染到布局尾部", tc.name)

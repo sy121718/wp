@@ -1,0 +1,39 @@
+{* admin/system/drawers/role_form.html — 角色新建 / 编辑抽屉：编码在编辑时不可改（更新接口不接收）。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{r := .Role}}
+{{roleAction := "/admin/roles/create"}}{{if .Role}}{{roleAction = "/admin/roles/update"}}{{end}}
+{{yield drawerOpen(id="role-form", action=roleAction, reload=true, close="[data-drawer]")}}
+        {{if .Role}}<input type="hidden" name="id" value="{{r.ID}}">{{end}}
+        <div class="form-grid">
+            <div class="form-field">
+                <label class="form-label req" for="role-code">{{ t("roleFieldCode", "角色编码") }}</label>
+                {{if .Role}}
+                <input id="role-code" type="text" class="form-input" value="{{r.RoleCode}}" disabled>
+                {{else}}
+                <input id="role-code" type="text" name="role_code" class="form-input" required maxlength="50" placeholder="{{ t("rolePhCode", "如：editor") }}" autocomplete="off">
+                {{end}}
+            </div>
+            <div class="form-field">
+                <label class="form-label req" for="role-name">{{ t("roleFieldName", "角色名称") }}</label>
+                <input id="role-name" type="text" name="role_name" class="form-input" required maxlength="100" value="{{if .Role}}{{r.RoleName}}{{end}}" autocomplete="off">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="role-sort">{{ t("roleFieldSort", "排序") }}</label>
+                <input id="role-sort" type="number" name="sort_order" class="form-input" value="{{if .Role}}{{r.SortOrder}}{{else}}0{{end}}">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="role-status">{{ t("roleFieldStatus", "状态") }}</label>
+                <select id="role-status" name="status" class="form-select">
+                    <option value="1"{{if .Role}}{{if r.Status == 1}} selected{{end}}{{end}}>{{ t("roleStatusOn", "启用") }}</option>
+                    <option value="0"{{if .Role}}{{if r.Status == 0}} selected{{end}}{{end}}>{{ t("roleStatusOff", "禁用") }}</option>
+                </select>
+            </div>
+            <div class="form-field form-field--wide">
+                <label class="form-label" for="role-remark">{{ t("roleFieldRemark", "备注") }}</label>
+                <input id="role-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Role}}{{r.Remark}}{{end}}" autocomplete="off">
+            </div>
+        </div>
+    
+{{yield drawerClose(saveLabel=t("roleActionSave", "保存修改"), cancelLabel=t("uiActionCancel", "取消"),
+    allowed=true)}}
+

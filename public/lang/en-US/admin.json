@@ -739,6 +739,13 @@
       "remark": "admin/administrators.html"
     },
     {
+      "key": "admFieldName",
+      "value": "Display name",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "admFieldPass",
       "value": "Password (at least 6 characters)",
       "scope": "admin_ui",
@@ -761,6 +768,13 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admFieldRoles",
+      "value": "Roles",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
     },
     {
       "key": "admGrantsHead",
@@ -825,6 +839,13 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
+    },
+    {
+      "key": "admNamePh",
+      "value": "Leave empty to use the username",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
     },
     {
       "key": "admNounAdmin",
@@ -905,6 +926,13 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
+    },
+    {
+      "key": "admRolesHint",
+      "value": "Roles ticked here are bound together with the account; you can change them later under Assign roles.",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
     },
     {
       "key": "admStatusBanned",

@@ -23,7 +23,9 @@
 
     {{yield listCardOpen(title=sprintf("%s %s%s", t("admListHeading", "管理员列表（共"), .Total, t("admListClose", "）")))}}
         {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="{{ route("admin.system.administratorsNew") }}">＋ {{ t("admActionCreate", "新建管理员") }}</a>
+        <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("admActionCreate", "新建管理员") }}"
+                hx-get="{{ route("admin.system.administratorsNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                hx-sync="this:drop">＋ {{ t("admActionCreate", "新建管理员") }}</button>
         {{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -48,7 +50,9 @@
                         <p class="empty-title">{{ t("admEmptyTitle", "还没有管理员") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
-                            <a class="btn btn-primary" href="{{ route("admin.system.administratorsNew") }}">＋ {{ t("admActionCreate", "新建管理员") }}</a>
+                            <button type="button" class="btn btn-primary" data-drawer-open data-drawer-title="{{ t("admActionCreate", "新建管理员") }}"
+                                    hx-get="{{ route("admin.system.administratorsNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                                    hx-sync="this:drop">＋ {{ t("admActionCreate", "新建管理员") }}</button>
                         </div>
                         {{end}}
                     {{yield emptyStateClose()}}
@@ -58,7 +62,9 @@
                 <tr data-filter-text="{{a.ID}} {{a.Username}} {{if a.Name}}{{a.Name}}{{end}} {{if a.Email}}{{a.Email}}{{end}} {{if a.Phone}}{{a.Phone}}{{end}}">
                 {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
                 <td class="text-mute">{{a.ID}}</td>
-                <td>{{if isset(.Buttons["admin.edit"])}}<a class="row-title-link" href="{{ route("admin.system.administratorsEdit", "id", a.ID) }}">{{a.Username}}</a>{{else}}{{a.Username}}{{end}}</td>
+                <td>{{if isset(.Buttons["admin.edit"])}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("admEditTitle", "编辑管理员：") }}{{a.Username}}"
+                        hx-get="{{ route("admin.system.administratorsEdit", "id", a.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        hx-sync="this:drop">{{a.Username}}</button>{{else}}{{a.Username}}{{end}}</td>
                 <td>{{if a.Name}}{{a.Name}}{{end}}</td>
                 <td>{{if a.Email}}{{a.Email}}{{end}}</td>
                 <td>{{if a.Phone}}{{a.Phone}}{{end}}</td>
@@ -71,7 +77,9 @@
                 <td class="col-actions">
                     {{if isset(.Buttons["admin.role_list"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/administrators/roles/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admRoleTitle", "分配角色：")}}{{a.Username}}">{{t("admRoleAction", "分配角色")}}</button>{{end}}
                     {{if isset(.Buttons["admin.menu_list"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/administrators/menus/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admMenuTitle", "菜单权限：")}}{{a.Username}}">{{t("admMenuAction", "菜单权限")}}</button>{{end}}
-                    {{if isset(.Buttons["admin.edit"])}}<a class="btn btn-sm btn-ghost" href="{{ route("admin.system.administratorsEdit", "id", a.ID) }}">{{t("admActionEdit", "编辑")}}</a>{{end}}
+                    {{if isset(.Buttons["admin.edit"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("admEditTitle", "编辑管理员：") }}{{a.Username}}"
+                            hx-get="{{ route("admin.system.administratorsEdit", "id", a.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            hx-sync="this:drop">{{t("admActionEdit", "编辑")}}</button>{{end}}
                     {{if canDelete}}<button type="submit" form="admin-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("admActionDelete", "删除")}}</button>{{end}}
                 </td>
                 </tr>

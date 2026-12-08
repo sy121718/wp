@@ -723,6 +723,13 @@
       "remark": "admin/administrators.html"
     },
     {
+      "key": "admFieldName",
+      "value": "姓名",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "admFieldPass",
       "value": "密码（≥6位）",
       "scope": "admin_ui",
@@ -745,6 +752,13 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/administrators.html"
+    },
+    {
+      "key": "admFieldRoles",
+      "value": "角色",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
     },
     {
       "key": "admGrantsHead",
@@ -809,6 +823,13 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
+    },
+    {
+      "key": "admNamePh",
+      "value": "留空则用用户名",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
     },
     {
       "key": "admNounAdmin",
@@ -889,6 +910,13 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
+    },
+    {
+      "key": "admRolesHint",
+      "value": "现在勾上的角色会与账号一起创建；之后也能在「分配角色」里改。",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
     },
     {
       "key": "admStatusBanned",

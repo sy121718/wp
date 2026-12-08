@@ -19,7 +19,7 @@ import (
 
 const (
 	DatarulesPageTemplate    = "admin/system/datarules"
-	DataruleFormPageTemplate = "admin/system/datarule_form.html"
+	DataruleFormDrawerTemplate = "admin/system/drawers/datarule_form.html"
 )
 
 func (h *Handle) RuleList(c *web.Ctx) {
@@ -179,7 +179,7 @@ func (h *Handle) DatarulesPage(c *web.Ctx) {
 }
 
 // DatarulesNewPage 渲染数据规则新建页：只交基础字段与数据域候选。
-func (h *Handle) DatarulesNewPage(c *web.Ctx) {
+func (h *Handle) DatarulesNewDrawer(c *web.Ctx) {
 	domains, err := h.rule.RuleSchemaList(c.Request().Context())
 	if err != nil {
 		view.FailScene(c, "admin.datarule", err)
@@ -189,7 +189,7 @@ func (h *Handle) DatarulesNewPage(c *web.Ctx) {
 	if len(domains) > 0 {
 		detail.Domain = domains[0].Domain
 	}
-	view.RenderPage(c, DataruleFormPageTemplate, &admindto.DataruleEditPageResp{
+	view.RenderFragment(c, DataruleFormDrawerTemplate, &admindto.DataruleEditPageResp{
 		Detail:  detail,
 		Domains: domains,
 	})
@@ -210,7 +210,7 @@ func (h *Handle) DatarulesCreate(c *web.Ctx) (web.Result, error) {
 	return web.Success(), nil
 }
 
-func (h *Handle) DatarulesEditPage(c *web.Ctx) {
+func (h *Handle) DatarulesEditDrawer(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.RuleDetailReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
@@ -245,7 +245,7 @@ func (h *Handle) DatarulesEditPage(c *web.Ctx) {
 		return
 	}
 
-	view.RenderPage(c, DataruleFormPageTemplate, &admindto.DataruleEditPageResp{
+	view.RenderFragment(c, DataruleFormDrawerTemplate, &admindto.DataruleEditPageResp{
 		Detail:  detail,
 		Domains: domains,
 		Editor:  schema,

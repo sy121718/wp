@@ -16,7 +16,7 @@ import (
 
 const (
 	PermissionsPageTemplate    = "admin/system/permissions"
-	PermissionFormPageTemplate = "admin/system/permission_form.html"
+	PermissionFormDrawerTemplate = "admin/system/drawers/permission_form.html"
 )
 
 func (h *Handle) PermList(c *web.Ctx) {
@@ -138,12 +138,12 @@ func (h *Handle) PermissionsPage(c *web.Ctx) {
 }
 
 // PermissionsNewPage 渲染权限点新建页：单实体表单，不读列表。
-func (h *Handle) PermissionsNewPage(c *web.Ctx) {
-	view.RenderPage(c, PermissionFormPageTemplate, &admindto.PermFormPageResp{})
+func (h *Handle) PermissionsNewDrawer(c *web.Ctx) {
+	view.RenderFragment(c, PermissionFormDrawerTemplate, &admindto.PermFormPageResp{})
 }
 
 // PermissionsEditPage 渲染权限点编辑页：权限事实由 service 读取。
-func (h *Handle) PermissionsEditPage(c *web.Ctx) {
+func (h *Handle) PermissionsEditDrawer(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.PermDetailReq](c)
 	if err != nil {
 		view.FailParam(c, adminErrScene)
@@ -158,7 +158,7 @@ func (h *Handle) PermissionsEditPage(c *web.Ctx) {
 		view.FailScene(c, "admin.permEdit", adminenums.Err(adminenums.ErrPermissionNotFound))
 		return
 	}
-	view.RenderPage(c, PermissionFormPageTemplate, &admindto.PermFormPageResp{
+	view.RenderFragment(c, PermissionFormDrawerTemplate, &admindto.PermFormPageResp{
 		Perm: row,
 	})
 }

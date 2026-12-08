@@ -16,7 +16,7 @@ import (
 
 const (
 	MenusPageTemplate    = "admin/system/menus"
-	MenuFormPageTemplate = "admin/system/menu_form.html"
+	MenuFormDrawerTemplate = "admin/system/drawers/menu_form.html"
 )
 
 func (h *Handle) MenuTree(c *web.Ctx) {
@@ -142,17 +142,17 @@ func (h *Handle) MenusPage(c *web.Ctx) {
 }
 
 // MenusNewPage 渲染菜单新建页：候选上级与权限点随页交付。
-func (h *Handle) MenusNewPage(c *web.Ctx) {
+func (h *Handle) MenusNewDrawer(c *web.Ctx) {
 	data, err := menuFormData(c, h, nil)
 	if err != nil {
 		view.FailScene(c, "admin.menuEdit", err)
 		return
 	}
-	view.RenderPage(c, MenuFormPageTemplate, data)
+	view.RenderFragment(c, MenuFormDrawerTemplate, data)
 }
 
 // MenusEditPage 渲染菜单编辑页：菜单事实与候选由 service 读取。
-func (h *Handle) MenusEditPage(c *web.Ctx) {
+func (h *Handle) MenusEditDrawer(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.MenuDetailReq](c)
 	if err != nil {
 		view.FailParam(c, adminErrScene)
@@ -172,7 +172,7 @@ func (h *Handle) MenusEditPage(c *web.Ctx) {
 		view.FailScene(c, "admin.menuEdit", err)
 		return
 	}
-	view.RenderPage(c, MenuFormPageTemplate, data)
+	view.RenderFragment(c, MenuFormDrawerTemplate, data)
 }
 
 // menuFormData 交付字段与候选事实；任何候选读取失败均拒绝整页。

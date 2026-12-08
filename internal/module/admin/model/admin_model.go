@@ -284,6 +284,11 @@ func (m *AdminModel) Create(ctx context.Context, e *AdminEntity) error {
 	return m.DB(ctx).Create(e).Error
 }
 
+// CreateTx 在调用方事务里插入账号（角色绑定要与插入同成同败）。
+func (m *AdminModel) CreateTx(ctx context.Context, tx *gorm.DB, e *AdminEntity) error {
+	return tx.WithContext(ctx).Create(e).Error
+}
+
 // FindByLoginName 按登录名或邮箱查账号。
 //
 // 「登录名按大小写敏感比对」是数据库方言差异，所以在 model 里按方言选表达式；

@@ -1,0 +1,62 @@
+{* admin/system/drawers/menu_form.html — 菜单新建 / 编辑抽屉：候选父菜单与权限点随片段交付。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{m := .Menu}}
+{{menuAction := "/admin/menus/create"}}{{if .Menu}}{{menuAction = "/admin/menus/update"}}{{end}}
+{{yield drawerOpen(id="menu-form", action=menuAction, reload=true, close="[data-drawer]")}}
+        {{if .Menu}}<input type="hidden" name="id" value="{{m.ID}}">{{end}}
+        <div class="form-grid">
+            <div class="form-field">
+                <label class="form-label req" for="menu-title">{{ t("menuFieldTitle", "菜单标题") }}</label>
+                <input id="menu-title" type="text" name="title" class="form-input" required maxlength="50" value="{{if .Menu}}{{m.Title}}{{end}}" placeholder="{{ t("menuFieldTtlPh", "如：菜单管理") }}" autocomplete="off">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="menu-parent">{{ t("menuFieldParent", "上级菜单") }}</label>
+                <select id="menu-parent" name="parent_id" class="form-select">
+                    <option value="0"{{if .Menu}}{{if m.ParentID == 0}} selected{{end}}{{end}}>{{ t("menuParentRoot", "（根菜单）") }}</option>
+                    {{range _, p := .Parents}}
+                    <option value="{{p.ID}}" data-type="{{p.Type}}"{{if p.Disabled}} disabled{{end}}{{if .Menu}}{{if p.ID == m.ParentID}} selected{{end}}{{end}}>{{p.Indent}}{{p.Title}}</option>
+                    {{end}}
+                </select>
+            </div>
+            <div class="form-field">
+                <label class="form-label req" for="menu-type">{{ t("menuFieldType", "类型") }}</label>
+                <select id="menu-type" name="type" class="form-select">
+                    <option value="1"{{if .Menu}}{{if m.Type == 1}} selected{{end}}{{end}}>{{ t("menuTypeDir", "目录") }}</option>
+                    <option value="2"{{if .Menu}}{{if m.Type == 2}} selected{{end}}{{else}} selected{{end}}>{{ t("menuTypeMenu", "菜单") }}</option>
+                    <option value="3"{{if .Menu}}{{if m.Type == 3}} selected{{end}}{{end}}>{{ t("menuTypeButton", "按钮") }}</option>
+                    <option value="4"{{if .Menu}}{{if m.Type == 4}} selected{{end}}{{end}}>iframe</option>
+                    <option value="5"{{if .Menu}}{{if m.Type == 5}} selected{{end}}{{end}}>{{ t("menuTypeLink", "外链") }}</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="menu-status">{{ t("menuFieldStatus", "状态") }}</label>
+                <select id="menu-status" name="status" class="form-select">
+                    <option value="1"{{if .Menu}}{{if m.Status == 1}} selected{{end}}{{else}} selected{{end}}>{{ t("menuStatusOn", "启用") }}</option>
+                    <option value="0"{{if .Menu}}{{if m.Status == 0}} selected{{end}}{{end}}>{{ t("menuStatusOff", "禁用") }}</option>
+                </select>
+            </div>
+            <div class="form-field form-field--wide">
+                <label class="form-label" for="menu-path">{{ t("menuFieldPath", "路径") }}</label>
+                <input id="menu-path" type="text" name="path" class="form-input" maxlength="100" value="{{if .Menu}}{{m.Path}}{{end}}" placeholder="{{ t("menuFieldPathPh", "如：/admin/menus") }}" autocomplete="off">
+            </div>
+        </div>
+        {{include "../components/menu_perm_field.html"}}
+        <div class="form-group">
+            <label class="form-label">{{ t("menuFieldIcon", "图标") }}</label>
+            <div data-icon-field></div>
+            <input type="hidden" name="icon" value="{{if .Menu}}{{m.Icon}}{{end}}">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="menu-sort">{{ t("menuFieldSort", "排序") }}</label>
+                <input id="menu-sort" type="number" name="sort_order" class="form-input" value="{{if .Menu}}{{m.SortOrder}}{{else}}0{{end}}">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="menu-remark">{{ t("menuFieldRemark", "备注") }}</label>
+                <input id="menu-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Menu}}{{m.Remark}}{{end}}" autocomplete="off">
+            </div>
+        </div>
+    
+{{yield drawerClose(saveLabel=t("menuSaveSubmit", "保存修改"), cancelLabel=t("uiActionCancel", "取消"),
+    allowed=true)}}
+

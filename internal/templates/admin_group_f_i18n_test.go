@@ -19,16 +19,16 @@ var groupFTemplates = []string{
 	"admin/system/roles.html",
 
 	"admin/system/permissions.html",
-	"admin/system/permission_form.html",
+	"admin/system/drawers/permission_form.html",
 
 	"admin/system/i18n.html",
 	"admin/system/i18n_form.html",
 	"admin/masterdata/masterdata_changes.html",
 	"admin/system/datarules.html",
-	"admin/system/datarule_form.html",
+	"admin/system/drawers/datarule_form.html",
 
-	"admin/system/role_form.html",
-	"admin/system/menu_form.html",
+	"admin/system/drawers/role_form.html",
+	"admin/system/drawers/menu_form.html",
 	"admin/system/components/datarule_config_editor.html",
 }
 
@@ -208,11 +208,11 @@ func TestGroupFRangeTranslatePath(t *testing.T) {
 			t.Errorf("管理员列表缺少 %q（range 可能在 tr 取词处中断）", want)
 		}
 	}
-	newPage, err := os.ReadFile("admin/system/administrator_new.html")
+	newPage, err := os.ReadFile("admin/system/drawers/administrator_new.html")
 	if err != nil {
 		t.Fatalf("读管理员新建页失败: %v", err)
 	}
-	editPage, err := os.ReadFile("admin/system/administrator_edit.html")
+	editPage, err := os.ReadFile("admin/system/drawers/administrator_edit.html")
 	if err != nil {
 		t.Fatalf("读管理员编辑页失败: %v", err)
 	}

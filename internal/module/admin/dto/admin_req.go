@@ -36,9 +36,16 @@ type AdminCreateReq struct {
 	Avatar   string `json:"avatar" form:"avatar" binding:"omitempty,max=255" validate:"omitempty,max=255"`
 	Email    string `json:"email" form:"email"  binding:"required,email_strict,max=100" validate:"required,email_strict,max=100"`
 	Username string `json:"username" form:"username" binding:"required,max=50" validate:"required,max=50"`
-	Phone    string `json:"phone" form:"phone" binding:"omitempty,max=20" validate:"omitempty,max=20"`
+	// Name 是显示名：留空时沿用用户名（新建表单里它不再被硬编码成 username）。
+	Name   string `json:"name" form:"name" binding:"omitempty,max=50" validate:"omitempty,max=50"`
+	Phone  string `json:"phone" form:"phone" binding:"omitempty,max=20" validate:"omitempty,max=20"`
 	Password string `json:"password" form:"password" binding:"required,min=6,max=100" validate:"required,min=6,max=100"`
 	Remark   string `from:"remark" json:"remark" form:"remark"`
+
+	// RoleCodes 是创建时一并绑定的角色；与「分配角色」抽屉同一张绑定表、同一套锁。
+	RoleCodes []string `json:"role_codes" form:"role_codes"`
+	// OperatorID 是操作人（服务端注入，不接受客户端绑定）。
+	OperatorID uint64 `json:"-" form:"-"`
 }
 
 type AdminLoginReq struct {
@@ -56,9 +63,11 @@ type AdminDetailReq struct {
 type AdminEditReq struct {
 	Id       uint64 `json:"id" form:"id" binding:"required" validate:"required"`
 	Username string `json:"username" form:"username"`
-	Phone    string `json:"phone" form:"phone" binding:"omitempty,max=20" validate:"omitempty,max=20"`
-	Email    string `form:"email" json:"email" binding:"omitempty,email_strict,max=100" validate:"omitempty,email_strict,max=100"`
-	Remark   string `from:"remark" json:"remark" form:"remark"`
+	// Name 是显示名：留空时沿用用户名。
+	Name   string `json:"name" form:"name" binding:"omitempty,max=50" validate:"omitempty,max=50"`
+	Phone  string `json:"phone" form:"phone" binding:"omitempty,max=20" validate:"omitempty,max=20"`
+	Email  string `form:"email" json:"email" binding:"omitempty,email_strict,max=100" validate:"omitempty,email_strict,max=100"`
+	Remark string `from:"remark" json:"remark" form:"remark"`
 }
 
 // AdminProfileUpdateReq 只覆盖本人可编辑字段，不含账号、角色与状态。

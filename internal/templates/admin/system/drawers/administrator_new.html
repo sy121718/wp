@@ -1,0 +1,47 @@
+{* admin/system/drawers/administrator_new.html — 管理员新建抽屉：字段同原整页表单，成功即关闭并刷新列表。 *}
+{{import "../../partials/drawer_shell.html"}}
+
+{{yield drawerOpen(id="admin-new-form", action="/admin/administrators/create", reload=true, close="[data-drawer]")}}
+        <div class="form-grid">
+            <div class="form-field">
+                <label class="form-label req" for="admin-new-username">{{ t("admFieldLogin", "用户名") }}</label>
+                <input id="admin-new-username" type="text" name="username" class="form-input" required maxlength="50" autocomplete="off">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="admin-new-name">{{ t("admFieldName", "姓名") }}</label>
+                <input id="admin-new-name" type="text" name="name" class="form-input" maxlength="50" autocomplete="off"
+                       placeholder="{{ t("admNamePh", "留空则用用户名") }}">
+            </div>
+            <div class="form-field">
+                <label class="form-label req" for="admin-new-email">{{ t("admFieldEmail", "邮箱") }}</label>
+                <input id="admin-new-email" type="email" name="email" class="form-input" required maxlength="100" autocomplete="off">
+            </div>
+            <div class="form-field">
+                <label class="form-label req" for="admin-new-password">{{ t("admFieldPass", "密码（≥6位）") }}</label>
+                <input id="admin-new-password" type="password" name="password" class="form-input" required minlength="6" maxlength="100" autocomplete="new-password">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="admin-new-phone">{{ t("admFieldPhone", "手机号") }}</label>
+                <input id="admin-new-phone" type="text" name="phone" class="form-input" maxlength="20" autocomplete="off">
+            </div>
+            <div class="form-field form-field--wide">
+                <label class="form-label" for="admin-new-remark">{{ t("admFieldRemark", "备注") }}</label>
+                <input id="admin-new-remark" type="text" name="remark" class="form-input" maxlength="200" autocomplete="off">
+            </div>
+        </div>
+        {{if isset(.Roles)}}{{if len(.Roles) > 0}}
+        <fieldset class="form-field form-field--wide">
+            <legend class="form-label">{{ t("admFieldRoles", "角色") }}</legend>
+            <p class="hint">{{ t("admRolesHint", "现在勾上的角色会与账号一起创建；之后也能在「分配角色」里改。") }}</p>
+            <div class="checkbox-grid">
+                {{range _, role := .Roles}}
+                <label class="checkbox" for="admin-new-role-{{role.Code}}">
+                    <input type="checkbox" id="admin-new-role-{{role.Code}}" name="role_codes" value="{{role.Code}}">
+                    <span>{{role.Name}}{{if role.Missing}}{{t("admRoleMissing", "（角色不存在）")}}{{end}}</span>
+                </label>
+                {{end}}
+            </div>
+        </fieldset>
+        {{end}}{{end}}
+{{yield drawerClose(saveLabel=t("admCreateSubmit", "创建管理员"), cancelLabel=t("uiActionCancel", "取消"),
+    allowed=isset(.Buttons["admin.create"]))}}

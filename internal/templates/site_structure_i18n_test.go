@@ -178,7 +178,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				"Buttons": map[string]any{"menu.create": true, "menu.update": true, "menu.delete": true},
 			},
 
-			wants: []string{"菜单管理", "新建菜单", "筛选：", "图标", "标题", "类型", "权限点", "路径", "状态", "排序", "备注", "操作", "目录", "启用", "确认删除？", "href=\"/admin/menus/edit?id=", "page:list"},
+			wants: []string{"菜单管理", "新建菜单", "筛选：", "图标", "标题", "类型", "权限点", "路径", "状态", "排序", "备注", "操作", "目录", "启用", "确认删除？", "hx-get=\"/admin/menus/edit?id=", "page:list"},
 		},
 		{
 			name: "admin/project/settings.html",
