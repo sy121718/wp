@@ -317,17 +317,21 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.Page().GET("/order-carriers", mw.PageAuthz("/api/order/carrier/list"),
 		shipPages.OrderCarriersPage).Name("admin.order.carriers")
 
-	pages.Page().GET("/order-carriers/new", mw.PageAuthzAs("/api/order/carrier/create", http.MethodPost),
-		shipPages.OrderCarrierNewPage).Name("admin.order.carriersNew")
+	pages.Fragment().GET("/order-carriers/new", mw.PageAuthzAs("/api/order/carrier/create", http.MethodPost),
+		shipPages.OrderCarrierNewDrawer).Name("admin.order.carriersNew")
 
-	pages.Page().GET("/order-carriers/edit", mw.PageAuthzAs("/api/order/carrier/update", http.MethodPost),
-		shipPages.OrderCarrierEditPage).Name("admin.order.carriersEdit")
+	pages.Fragment().GET("/order-carriers/form", mw.PageAuthzAs("/api/order/carrier/update", http.MethodPost),
+		shipPages.OrderCarrierEditDrawer).Name("admin.order.carriersEdit")
 
 	pages.Fragment().POST("/order-carriers/create", mw.CasbinMiddlewareForPath("/api/order/carrier/create"),
 		shipPages.OrderCarrierCreatePage).Name("admin.order.carriersCreate")
 
 	pages.Fragment().POST("/order-carriers/update", mw.CasbinMiddlewareForPath("/api/order/carrier/update"),
 		shipPages.OrderCarrierUpdatePage).Name("admin.order.carriersUpdate")
+
+	// 删除复用 carrier/update 的权限码（同属承运商维护）：没有历史发货单引用才允许删。
+	pages.Fragment().POST("/order-carriers/delete", mw.CasbinMiddlewareForPath("/api/order/carrier/update"),
+		shipPages.OrderCarrierDeletePage).Name("admin.order.carriersDelete")
 
 	couponPages := NewHandle(svc, OrderPagePorts{CouponProjects: projects,
 		Assignments: store, Assignables: assignables})
@@ -347,12 +351,12 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 		mw.CasbinMiddlewareForPath("/admin/coupons/assign"),
 		couponPages.CouponAssignSave).Name("admin.order.couponAssign")
 
-	pages.Page().GET("/coupons/new",
+	pages.Fragment().GET("/coupons/new",
 		mw.PageAuthzAs("/api/order/coupon/create", http.MethodPost),
-		couponPages.CouponNewPage).Name("admin.order.couponNew")
-	pages.Page().GET("/coupons/edit",
+		couponPages.CouponNewDrawer).Name("admin.order.couponNew")
+	pages.Fragment().GET("/coupons/form",
 		mw.PageAuthzAs("/api/order/coupon/update", http.MethodPost),
-		couponPages.CouponEditPage).Name("admin.order.couponEdit")
+		couponPages.CouponEditDrawer).Name("admin.order.couponEdit")
 }
 
 // RegisterTools 把 order 的 MCP 工具注册到应用工具表。

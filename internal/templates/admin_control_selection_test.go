@@ -324,16 +324,16 @@ func couponEditFragmentData() map[string]any {
 
 func TestCouponFormPagesRenderDateTimeControlsWithMatchingLabels(t *testing.T) {
 	list := renderAdminPage(t, "coupons.html", couponPageData())
-	for _, want := range []string{"/admin/coupons/new", "/admin/coupons/edit"} {
+	for _, want := range []string{"/admin/coupons/new", "/admin/coupons/form"} {
 		if !strings.Contains(list, want) {
-			t.Errorf("优惠码列表缺少独立页入口 %q", want)
+			t.Errorf("优惠码列表缺少抽屉入口 %q", want)
 		}
 	}
 
 	createData := groupDData(map[string]any{
 		"HasCoupon": false, "SelectedProject": "pr1", "CancelHref": "/admin/coupons?project=pr1",
 	})
-	create := renderAdminPage(t, "coupon_form.html", createData)
+	create := renderAdminPage(t, "drawers/coupon_form.html", createData)
 	if got := len(controlIDs(create, couponDateTimeLocalRe)); got != 2 {
 		t.Fatalf("新建页应下发两个时间控件，实际 %d", got)
 	}
@@ -347,7 +347,7 @@ func TestCouponFormPagesRenderDateTimeControlsWithMatchingLabels(t *testing.T) {
 	editData["HasCoupon"] = true
 	editData["SelectedProject"] = "pr1"
 	editData["CancelHref"] = "/admin/coupons?project=pr1"
-	edit := renderAdminPage(t, "coupon_form.html", editData)
+	edit := renderAdminPage(t, "drawers/coupon_form.html", editData)
 	for _, id := range []string{"coupon-7-starts-at", "coupon-7-ends-at"} {
 		if !strings.Contains(edit, `id="`+id+`"`) || !strings.Contains(edit, `for="`+id+`"`) {
 			t.Errorf("编辑页时间控件 %s 的 label 未关联", id)
@@ -360,7 +360,7 @@ func TestCouponPageRendersLabelsForNumberAndRemarkFields(t *testing.T) {
 	data["HasCoupon"] = true
 	data["SelectedProject"] = "pr1"
 	data["CancelHref"] = "/admin/coupons?project=pr1"
-	out := renderAdminPage(t, "coupon_form.html", data)
+	out := renderAdminPage(t, "drawers/coupon_form.html", data)
 	for _, name := range []string{"maxUses", "perUserLimit", "remark"} {
 		if !strings.Contains(out, `for="coupon-7-`+dashName(name)+`"`) {
 			t.Errorf("字段 %s 的 label 没有 for 关联（编辑页渲染）", name)

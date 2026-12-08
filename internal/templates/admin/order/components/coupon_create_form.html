@@ -1,72 +1,62 @@
-{* admin/order/components/coupon_create_form.html — 新建优惠码表单（/admin/coupons/new 页面内）。
+{* admin/order/components/coupon_create_form.html — 新建优惠码的字段集（右抽屉内使用）。
 
-   写路径是标准 HTMX 表单（POST /api/order/coupon/create）：
-     · 成功：按表单声明的 data-write-next 回到列表并带回当前筛选上下文；
-     · 失败：表单内**原地**显示 Jet 错误片段，已填内容原样留着。
-   没有 action 是刻意的：禁用 JS 时提交按钮是 hidden（下方 noscript 说明原因），
-   不会退化成「GET 当前页」这种看起来像成功的空动作。
+   本片段**不含** `<form>`：表单根由 `drawers/coupon_form.html` 的 drawer_shell 产出
+   （`data-drawer-fragment` + 唯一写方法 + 底栏按钮）。这里的字段名与
+   /api/order/coupon/create 的绑定逐字一致，改这里等于改协议。
 
-   字段名与 /api/order/coupon/create 的绑定逐字一致，改这里等于改协议。
-   数值字段不必声明类型：formdata 的字符串服务端直接绑得进 int/float64。 *}
-
-        <div>
-            <form class="form-stack" data-write
-                  hx-post="/api/order/coupon/create" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                  data-write-next="{{ cancel }}">
-                <input type="hidden" name="projectId" value="{{.SelectedProject}}">
-                {* 结果区：失败写在这儿（表单内容原样保留），成功后按表单声明的 data-write-next 整页回列表。 *}
-                <div data-write-result role="status"></div>
-                <p class="form-hint" data-write-status role="status" hidden></p>
-                <noscript><p class="form-hint">{{t("cpnWriteNoJs", "本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
-                <div class="form-inline">
-                    <input type="text" class="form-input" name="code" placeholder="{{t("cpnNewPhCode", "券码（工程内唯一，如 SAVE20）")}}"
-                           required autocomplete="off" maxlength="64">
-                    <input type="text" class="form-input" name="name" placeholder="{{t("cpnNewPhName", "名称（如 双十一全场券）")}}"
-                           autocomplete="off" maxlength="120">
-                </div>
-                <div class="form-inline">
-                    <select class="form-select" name="discountType" required>
-                        <option value="percent" selected>{{t("cpnTypePercent", "按比例（折扣力度 1..100）")}}</option>
-                        <option value="fixed">{{t("cpnTypeFixed", "固定金额（单位：分）")}}</option>
-                    </select>
-                    <span class="filter-field">
-                                                <input type="number" class="form-input" name="discountValue" placeholder="{{t("cpnNewValHint", "折扣值（必填）")}}"
-                               inputmode="numeric" step="1" min="1" required>
-                    </span>
-                    <input type="number" class="form-input" name="minSubtotal" value="0" placeholder="{{t("cpnNewMinHint", "使用门槛（分，0 = 无门槛）")}}"
-                           inputmode="numeric" step="1" min="0">
-                </div>
-                <div class="form-inline">
-                    <input type="number" class="form-input" name="maxUses" value="0" placeholder="{{t("cpnPhMaxUses", "总次数上限（0 = 不限）")}}"
-                           inputmode="numeric" step="1" min="0">
-                    <input type="number" class="form-input" name="perUserLimit" value="0" placeholder="{{t("cpnPhPerUserMax", "每人限次（0 = 不限）")}}"
-                           inputmode="numeric" step="1" min="0">
-                    <select class="form-select" name="status">
-                        <option value="1" selected>{{t("cpnFormEnabled", "启用")}}</option>
-                        <option value="0">{{t("cpnFormDisabled", "停用")}}</option>
-                    </select>
-                </div>
-                {* 时间窗行用 form-row / form-group / form-label 结构：原生 datetime-local 不渲染 placeholder，
-                   字段名必须由可见 label 承担；label 必须 for 到控件 id（admin_control_selection_test 钉着）。 *}
-                <div class="form-row">
-                    <div class="form-group">
-                        <div class="form-inline">
-                            <label class="form-label" for="coupon-create-starts-at">{{t("cpnPhStartsAt", "开始时间（留空 = 不限）")}}</label>
-                                                    </div>
-                        <input type="datetime-local" step="1" class="form-input" id="coupon-create-starts-at" name="startsAt">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="coupon-create-ends-at">{{t("cpnPhEndsAt", "结束时间（留空 = 不限）")}}</label>
-                        <input type="datetime-local" step="1" class="form-input" id="coupon-create-ends-at" name="endsAt">
-                    </div>
-                </div>
-                <input type="text" class="form-input" name="remark" placeholder="{{t("cpnPhRemark", "备注（活动说明 / 内部口径）")}}"
-                       autocomplete="off" maxlength="255">
-                <div class="action-row">
-                    <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">{{t("uiActionCancel", "取消")}}</a>
-                    {* 无 JS 时写动作不可用，按钮是 hidden（有 JS 时由 json_write.js 的 [data-requires-js] 放出来）。 *}
-                    <button type="submit" class="btn btn-primary" data-requires-js hidden>{{t("cpnCreateSubmit", "新建优惠码")}}</button>
-                </div>
-            </form>
-        </div>
+   每个可见字段都有 `<label for>`：`minSubtotal` / `maxUses` / `perUserLimit` 预填 0，
+   没有 label 时读者看到的是一排「0」也不知道各是什么；datetime-local 根本不渲染
+   placeholder，label 就是它唯一的字段名。 *}
+<div class="form-grid">
+    <div class="form-field">
+        <label class="form-label req" for="coupon-create-code">{{t("cpnColCode", "券码")}}</label>
+        <input type="text" class="form-input" id="coupon-create-code" name="code" required autocomplete="off" maxlength="64" placeholder="{{t("cpnNewPhCode", "如 SAVE20（工程内唯一）")}}">
+    </div>
+    <div class="form-field">
+        <label class="form-label" for="coupon-create-name">{{t("cpnColName", "名称")}}</label>
+        <input type="text" class="form-input" id="coupon-create-name" name="name" autocomplete="off" maxlength="120" placeholder="{{t("cpnNewPhName", "如 双十一全场券")}}">
+    </div>
+    <div class="form-field">
+        <label class="form-label req" for="coupon-create-discount-type">{{t("cpnColDiscount", "折扣")}}</label>
+        <select class="form-select" id="coupon-create-discount-type" name="discountType" required>
+            <option value="percent" selected>{{t("cpnTypePercent", "按比例（折扣力度 1..100）")}}</option>
+            <option value="fixed">{{t("cpnTypeFixed", "固定金额（单位：分）")}}</option>
+        </select>
+    </div>
+    <div class="form-field">
+        <label class="form-label req" for="coupon-create-discount-value">{{t("cpnEditValHint", "折扣值")}}</label>
+        <input type="number" class="form-input" id="coupon-create-discount-value" name="discountValue" inputmode="numeric" step="1" min="1" required placeholder="{{t("cpnNewValHint", "折扣值（必填）")}}">
+    </div>
+    <div class="form-field">
+        <label class="form-label" for="coupon-create-min-subtotal">{{t("cpnEditMinHint", "使用门槛（分）")}}</label>
+        <input type="number" class="form-input" id="coupon-create-min-subtotal" name="minSubtotal" value="0" inputmode="numeric" step="1" min="0">
+        <p class="hint">{{t("cpnNewMinHint", "0 = 无门槛；金额单位是分。")}}</p>
+    </div>
+    <div class="form-field">
+        <label class="form-label" for="coupon-create-max-uses">{{t("cpnMaxUsesHint", "总次数上限（0 = 不限）")}}</label>
+        <input type="number" class="form-input" id="coupon-create-max-uses" name="maxUses" value="0" inputmode="numeric" step="1" min="0">
+    </div>
+    <div class="form-field">
+        <label class="form-label" for="coupon-create-per-user">{{t("cpnUserCapHint", "每人限次（0 = 不限）")}}</label>
+        <input type="number" class="form-input" id="coupon-create-per-user" name="perUserLimit" value="0" inputmode="numeric" step="1" min="0">
+    </div>
+    <div class="form-field">
+        <label class="form-label" for="coupon-create-status">{{t("cpnColStatus", "状态")}}</label>
+        <select class="form-select" id="coupon-create-status" name="status">
+            <option value="1" selected>{{t("cpnFormEnabled", "启用")}}</option>
+            <option value="0">{{t("cpnFormDisabled", "停用")}}</option>
+        </select>
+    </div>
+    <div class="form-field">
+        <label class="form-label" for="coupon-create-starts-at">{{t("cpnPhStartsAt", "开始时间（留空 = 不限）")}}</label>
+        <input type="datetime-local" step="1" class="form-input" id="coupon-create-starts-at" name="startsAt">
+    </div>
+    <div class="form-field">
+        <label class="form-label" for="coupon-create-ends-at">{{t("cpnPhEndsAt", "结束时间（留空 = 不限）")}}</label>
+        <input type="datetime-local" step="1" class="form-input" id="coupon-create-ends-at" name="endsAt">
+    </div>
+    <div class="form-field form-field--wide">
+        <label class="form-label" for="coupon-create-remark">{{t("cpnColRemark", "备注")}}</label>
+        <input type="text" class="form-input" id="coupon-create-remark" name="remark" autocomplete="off" maxlength="255" placeholder="{{t("cpnPhRemark", "备注（活动说明 / 内部口径）")}}">
+    </div>
+</div>

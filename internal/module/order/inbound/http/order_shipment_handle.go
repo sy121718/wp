@@ -20,8 +20,8 @@ const (
 	ShipFormPageTemplate = "admin/order/drawers/order_ship_form.html"
 	// OrderCarriersPageTemplate 是承运商页模板。
 	OrderCarriersPageTemplate = "admin/order/order_carriers.html"
-	// OrderCarrierFormPageTemplate 是承运商新建 / 编辑页模板。
-	OrderCarrierFormPageTemplate = "admin/order/order_carrier_form.html"
+	// OrderCarrierFormDrawerTemplate 是承运商新建 / 编辑右抽屉模板。
+	OrderCarrierFormDrawerTemplate = "admin/order/drawers/carrier_form.html"
 
 	shipFormPath      = "/admin/orders/ship-form"
 	orderCarriersPath = "/admin/order-carriers"
@@ -243,18 +243,18 @@ func (h *Handle) OrderCarriersPage(c *web.Ctx) {
 	pageview.RenderPage(c, OrderCarriersPageTemplate, h.carrierView(c, query.ProjectID))
 }
 
-// OrderCarrierNewPage 渲染承运商新建页。
-func (h *Handle) OrderCarrierNewPage(c *web.Ctx) {
-	h.renderCarrierFormPage(c, false)
+// OrderCarrierNewDrawer 渲染承运商新建抽屉片段。
+func (h *Handle) OrderCarrierNewDrawer(c *web.Ctx) {
+	h.renderCarrierFormDrawer(c, false)
 }
 
-// OrderCarrierEditPage 渲染承运商编辑页。
-func (h *Handle) OrderCarrierEditPage(c *web.Ctx) {
-	h.renderCarrierFormPage(c, true)
+// OrderCarrierEditDrawer 渲染承运商编辑抽屉片段。
+func (h *Handle) OrderCarrierEditDrawer(c *web.Ctx) {
+	h.renderCarrierFormDrawer(c, true)
 }
 
-// renderCarrierFormPage 交付新建 / 编辑页的工程上下文与承运商事实。
-func (h *Handle) renderCarrierFormPage(c *web.Ctx, edit bool) {
+// renderCarrierFormDrawer 交付新建 / 编辑抽屉的工程上下文与承运商事实。
+func (h *Handle) renderCarrierFormDrawer(c *web.Ctx, edit bool) {
 	query, err := binding.ParseQuery[orderdto.CarrierFormPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
@@ -270,9 +270,11 @@ func (h *Handle) renderCarrierFormPage(c *web.Ctx, edit bool) {
 		pageview.FailScene(c, "order", err)
 		return
 	}
+	// 抽屉里没有「整页跳回列表」这条路：缺工程就按参数事实失败，由抽屉的错误区显示，
+	// 不用 302（后端不发重定向，导航只由发起模板声明）。
 	selected := projectcontract.PickSelected(query.Project, projects)
 	if selected == "" {
-		c.Redirect(http.StatusFound, orderCarriersPath)
+		pageview.FailParam(c, "order")
 		return
 	}
 	data := &orderdto.CarrierFormPageResp{
@@ -298,7 +300,7 @@ func (h *Handle) renderCarrierFormPage(c *web.Ctx, edit bool) {
 			return
 		}
 	}
-	pageview.RenderPage(c, OrderCarrierFormPageTemplate, data)
+	pageview.RenderFragment(c, OrderCarrierFormDrawerTemplate, data)
 }
 
 // OrderCarrierCreatePage 是承运商新建页的写入口。
@@ -333,6 +335,21 @@ func (h *Handle) OrderCarrierUpdatePage(c *web.Ctx) {
 		ID: req.ID, ProjectID: req.ProjectID, Code: &code, Name: &name,
 		TrackingURLTemplate: &tracking, Sort: &sort,
 	}); err != nil {
+		orderWriteFail(c, err)
+		return
+	}
+	pageview.Success(c)
+}
+
+// OrderCarrierDeletePage 是承运商删除入口：历史发货单引用过则拒绝（应改为停用）。
+func (h *Handle) OrderCarrierDeletePage(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
+	req, err := binding.ParseForm[orderdto.CarrierDeleteReq](c)
+	if err != nil {
+		orderWriteBadInput(c, orderenums.ErrInvalidParam)
+		return
+	}
+	if err := h.svc.DeleteCarrier(c.Request().Context(), req); err != nil {
 		orderWriteFail(c, err)
 		return
 	}

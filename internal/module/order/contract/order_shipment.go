@@ -20,4 +20,7 @@ type ShipmentService interface {
 	CreateCarrier(ctx context.Context, req *orderdto.CarrierCreateReq) (res *orderdto.CarrierResp, err error)
 
 	UpdateCarrier(ctx context.Context, req *orderdto.CarrierUpdateReq) (res *orderdto.CarrierResp, err error)
+
+	// DeleteCarrier 在历史发货单未引用时删除承运商；有引用则报 ErrCarrierInUse，提示改为停用。
+	DeleteCarrier(ctx context.Context, req *orderdto.CarrierDeleteReq) error
 }

@@ -25,7 +25,7 @@ import (
 const CouponListPageTemplate = "admin/order/coupons.html"
 
 // CouponFormPageTemplate 是优惠码新建 / 编辑独立页模板。
-const CouponFormPageTemplate = "admin/order/coupon_form.html"
+const CouponFormDrawerTemplate = "admin/order/drawers/coupon_form.html"
 
 // CouponProjectPort 是优惠码页面所需的最小工程端口。
 type CouponProjectPort interface {
@@ -176,9 +176,8 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) {
 	pageview.RenderPage(c, CouponListPageTemplate, view)
 }
 
-// CouponEditForm 渲染优惠码编辑表单片段。
-// CouponNewPage 渲染优惠码新建页。
-func (h *Handle) CouponNewPage(c *web.Ctx) {
+// CouponNewDrawer 渲染优惠码新建抽屉片段。
+func (h *Handle) CouponNewDrawer(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 
 	query, err := binding.ParseQuery[orderdto.CouponFormPageQuery](c)
@@ -186,21 +185,22 @@ func (h *Handle) CouponNewPage(c *web.Ctx) {
 		pageview.FailParam(c, "order")
 		return
 	}
+	// 抽屉不做整页重定向：缺工程按参数事实失败，由抽屉的错误区显示。
 	projectID := strings.TrimSpace(query.Project)
 	if projectID == "" {
-		c.Redirect(http.StatusFound, "/admin/coupons")
+		pageview.FailParam(c, "order")
 		return
 	}
 	if !h.couponFormProjectOK(c, projectID) {
 		return
 	}
-	pageview.RenderPage(c, CouponFormPageTemplate, &orderdto.CouponFormPageResp{
+	pageview.RenderFragment(c, CouponFormDrawerTemplate, &orderdto.CouponFormPageResp{
 		SelectedProject: projectID,
 	})
 }
 
-// CouponEditPage 渲染优惠码编辑页。
-func (h *Handle) CouponEditPage(c *web.Ctx) {
+// CouponEditDrawer 渲染优惠码编辑抽屉片段。
+func (h *Handle) CouponEditDrawer(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
 
 	query, err := binding.ParseQuery[orderdto.CouponEditFormQuery](c)
@@ -236,7 +236,7 @@ func (h *Handle) CouponEditPage(c *web.Ctx) {
 		return
 	}
 
-	pageview.RenderPage(c, CouponFormPageTemplate, &orderdto.CouponFormPageResp{
+	pageview.RenderFragment(c, CouponFormDrawerTemplate, &orderdto.CouponFormPageResp{
 		Coupon:          cp,
 		HasCoupon:       true,
 		SelectedProject: projectID,

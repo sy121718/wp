@@ -1,11 +1,13 @@
 {* admin/order_carriers.html — 承运商配置（迁移 624，S3）
 
-   承运商是「配一次长期不动」的主数据：列表 + 独立的新建 / 编辑页。
-   停用（status = disabled）而不是删除 —— 历史发货单上的 carrier_id 还指着它，
-   删掉会让「这单是哪家送的」变成一条悬空外键。
+   承运商是「配一次长期不动」的主数据：列表 + 右抽屉的新建 / 编辑。
+   停用（status = disabled）优先于删除 —— 历史发货单上的 carrier_id 还指着它，
+   删掉会让「这单是哪家送的」变成一条悬空外键；删除只对没人用过的承运商开放，
+   有引用时由 service 拒绝（ErrCarrierUsed）并提示改用停用。
 
-   新建 / 编辑走页面写入口 /admin/order-carriers/{create,update}；列表内的停用 / 启用
-   仍直接用 /api/order/carrier/update，成功后整页刷新（data-write-reload）。
+   新建 / 编辑走抽屉片段（GET /admin/order-carriers/{new,form}）+ 写入口
+   /admin/order-carriers/{create,update,delete}；列表内的停用 / 启用直接用
+   /api/order/carrier/update，成功后原位刷新（data-write-reload）。
    跟踪页模板里只允许 {tracking_no} 一个占位符 —— 别的占位符会让页面上原样显示
    `{order_no}`，比「没有跟踪页」更让人困惑。前端给一行预览（填运单号后的样子）。 *}
 {{extends "../layout.html"}}
@@ -26,7 +28,10 @@
     </section>
     {{else}}
     {{yield listCardOpen(title=listTitle)}}
-        <a class="btn btn-sm btn-primary" href="{{ route("admin.order.carriersNew", "project", selectedProject) }}">＋ {{t("carrierCreate", "新建承运商")}}</a>
+        <button type="button" class="btn btn-sm btn-primary" data-drawer-open
+                hx-get="{{ safeURL(sprintf("/admin/order-carriers/new?project=%s", selectedProject)) }}"
+                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-title="{{t("carrierCreate", "新建承运商")}}">＋ {{t("carrierCreate", "新建承运商")}}</button>
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/order-carriers">
             <label class="sr-only" for="carrier-project">{{t("uiFieldProject", "站点工程")}}</label>
@@ -61,7 +66,10 @@
             {{range _, c := carriers}}
             <tr>
                 <td data-label="{{t("carrierColName", "名称")}}">
-                    <a class="row-title-link" href="{{ route("admin.order.carriersEdit", "project", selectedProject, "id", c.ID) }}">{{c.Name}}</a>
+                    <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
+                            hx-get="{{ safeURL(sprintf("/admin/order-carriers/form?project=%s&id=%s", selectedProject, c.ID)) }}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-title="{{c.Name}}">{{c.Name}}</button>
                 </td>
                 <td data-label="{{t("carrierColCode", "代码")}}"><code>{{c.Code}}</code></td>
                 <td data-label="{{t("carrierStatus", "状态")}}">
@@ -71,11 +79,16 @@
                 <td data-label="{{t("carrierTrackUrl", "跟踪页模板")}}">{{if c.TrackingURLTemplate != ""}}<code>{{c.TrackingURLTemplate}}</code>{{else}}—{{end}}</td>
                 <td data-label="{{t("carrierColSort", "排序")}}">{{c.Sort}}</td>
                 <td class="col-actions" data-label="{{t("uiColActions", "操作")}}">
-                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.order.carriersEdit", "project", selectedProject, "id", c.ID) }}">{{t("uiActionEdit", "编辑")}}</a>
+                    <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
+                            hx-get="{{ safeURL(sprintf("/admin/order-carriers/form?project=%s&id=%s", selectedProject, c.ID)) }}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-title="{{c.Name}}">{{t("uiActionEdit", "编辑")}}</button>
                     {* 停用 / 启用：一个表单一个端点（update），按钮只切 status。 *}
                     <button type="submit" form="carrier-toggle-{{c.ID}}" class="btn btn-sm">
                         {{if c.Status == "disabled"}}{{t("carrierEnable", "启用")}}{{else}}{{t("carrierDisable", "停用")}}{{end}}
                     </button>
+                    {* 删除只对没人用过的承运商可行：有历史发货单引用时 service 会拒绝并提示「改停用」。 *}
+                    <button type="submit" form="carrier-del-{{c.ID}}" class="btn btn-sm btn-danger">{{t("uiActionDelete", "删除")}}</button>
                 </td>
             </tr>
             {{end}}
@@ -85,19 +98,28 @@
         </div>
     {{yield listCardClose()}}
 
-    {* 列表内停用 / 启用的结果区；实体表单在独立页，失败信息落在各自表单里。 *}
+    {* 列表内停用 / 启用 / 删除的结果区（隐藏表单不可见，结果必须落在这里）。 *}
     <div id="carrier-write-result" role="status"></div>
 
     {* 停用 / 启用的隐藏表单（表格外，按钮用 form="<id>" 关联）。 *}
     {{range _, c := carriers}}
     <form id="carrier-toggle-{{c.ID}}" class="hidden-form" data-write
-          hx-post="/api/order/carrier/update" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+          hx-post="/api/order/carrier/update" hx-target="#carrier-write-result" hx-swap="innerHTML"
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+          hx-confirm="{{if c.Status == "disabled"}}{{t("carrierOnAsk", "启用这家承运商？启用后发货表单里就能选到它。")}}{{else}}{{t("carrierOffAsk", "停用这家承运商？停用后发货表单里不再出现它，已发出的单不受影响。")}}{{end}}">
         <div data-write-result role="status"></div>
         {{include "../partials/csrf_field.html" map("csrf", .["csrf_token"])}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="id" value="{{c.ID}}">
         <input type="hidden" name="status" value="{{if c.Status == "disabled"}}active{{else}}disabled{{end}}">
+    </form>
+    <form id="carrier-del-{{c.ID}}" class="hidden-form" data-write
+          hx-post="/admin/order-carriers/delete" hx-target="#carrier-write-result" hx-swap="innerHTML"
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+          hx-confirm="{{t("carrierDelAsk", "删除这家承运商？有历史发货单引用时会被拒绝，请改用停用。")}}">
+        {{include "../partials/csrf_field.html" map("csrf", .["csrf_token"])}}
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <input type="hidden" name="id" value="{{c.ID}}">
     </form>
     {{end}}
     {{end}}

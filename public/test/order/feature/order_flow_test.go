@@ -160,7 +160,7 @@ func (f *orderFixture) addProduct(t *testing.T, name string, price float64, stoc
 		t.Fatalf("建商品失败: %v", err)
 	}
 	v, err := f.products.CreateVariant(ctx, &productdto.CreateVariantReq{
-		ProductID: p.ID, Price: &price,
+		ProjectID: f.projectID, ProductID: p.ID, Price: &price,
 		SKUCode: "SKU-" + name,
 	})
 	if err != nil {
@@ -183,7 +183,7 @@ func (f *orderFixture) addProduct(t *testing.T, name string, price float64, stoc
 func (f *orderFixture) stockOf(t *testing.T, variantID string) int {
 	t.Helper()
 	st, err := f.inventory.GetStock(context.Background(), &inventorydto.GetStockReq{
-		VariantID: variantID, WarehouseID: f.warehouse,
+		ProjectID: f.projectID, VariantID: variantID, WarehouseID: f.warehouse,
 	})
 	if err != nil {
 		t.Fatalf("读库存失败: %v", err)
@@ -194,7 +194,7 @@ func (f *orderFixture) stockOf(t *testing.T, variantID string) int {
 func (f *orderFixture) reservedOf(t *testing.T, variantID string) int {
 	t.Helper()
 	st, err := f.inventory.GetStock(context.Background(), &inventorydto.GetStockReq{
-		VariantID: variantID, WarehouseID: f.warehouse,
+		ProjectID: f.projectID, VariantID: variantID, WarehouseID: f.warehouse,
 	})
 	if err != nil {
 		t.Fatalf("读库存失败: %v", err)
@@ -290,7 +290,7 @@ func TestOrderItemSnapshotSurvivesProductRename(t *testing.T) {
 		t.Fatalf("建单失败: %v", err)
 	}
 	newName := "新名字"
-	if _, err := f.products.Update(ctx, &productdto.UpdateReq{ID: pid, Name: &newName}); err != nil {
+	if _, err := f.products.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: pid, Name: &newName}); err != nil {
 		t.Fatalf("改商品名失败: %v", err)
 	}
 	detail, err := f.orders.GetOrder(ctx, &orderdto.GetOrderReq{ProjectID: f.projectID, OrderID: res.ID})

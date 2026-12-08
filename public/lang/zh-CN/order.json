@@ -651,6 +651,14 @@
       "remark": "internal/templates/admin/order/order_carriers.html"
     },
     {
+      "key": "carrierDelAsk",
+      "value": "删除这家承运商？有历史发货单引用时会被拒绝，请改用停用。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_carriers.html"
+    },
+    {
       "key": "carrierDisable",
       "value": "停用",
       "scope": "admin_ui",
@@ -697,6 +705,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierOffAsk",
+      "value": "停用这家承运商？停用后发货表单里不再出现它，已发出的单不受影响。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierOnAsk",
+      "value": "启用这家承运商？启用后发货表单里就能选到它。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_carriers.html"
     },
     {
       "key": "carrierStatus",
@@ -1177,6 +1201,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "coupon display state label: not started"
+    },
+    {
+      "key": "cpnOffAsk",
+      "value": "停用这张优惠码？停用后前台不再接受使用，已核销的记录保留。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/coupons.html"
+    },
+    {
+      "key": "cpnOnAsk",
+      "value": "启用这张优惠码？启用后前台可以开始使用。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/coupons.html"
     },
     {
       "key": "cpnPctOff",

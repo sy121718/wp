@@ -462,8 +462,10 @@ func TestAdminOrderCreatePageKeepsFieldSemantics(t *testing.T) {
 			t.Errorf("建单页缺少 %q", want)
 		}
 	}
-	if got := strings.Count(page, `name="quantity"`); got != 3 {
-		t.Errorf("rows=3 时应渲染 3 行明细输入框，实际 %d", got)
+	// rows=3 渲染 3 行可填明细 + 1 份克隆模板行（<template data-order-line-template> 里
+	// 也有同样两个控件，供前端增行时克隆；它不参与提交）。
+	if got := strings.Count(page, `name="quantity"`); got != 4 {
+		t.Errorf("rows=3 时应渲染 3 行明细 + 1 份克隆模板行，实际 %d", got)
 	}
 	if !strings.Contains(page, "回填商品") {
 		t.Error("候选 SKU 应带出商品名（真商品目录的 ListVariantOptions）")

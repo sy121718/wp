@@ -64,3 +64,17 @@ func (m *OrderCarrierModel) Create(ctx context.Context, e *OrderCarrierEntity) e
 func (m *OrderCarrierModel) Update(ctx context.Context, e *OrderCarrierEntity) error {
 	return m.db.WithContext(ctx).Model(&OrderCarrierEntity{}).Where("id = ?", e.ID).Save(e).Error
 }
+
+// CountShipmentsByCarrier 数历史发货单对该承运商的引用：有引用就不许删（外键悬空）。
+func (m *OrderCarrierModel) CountShipmentsByCarrier(ctx context.Context, projectID, carrierID string) (int64, error) {
+	var n int64
+	err := m.db.WithContext(ctx).Model(&OrderShipmentEntity{}).
+		Where("project_id = ? AND carrier_id = ?", projectID, carrierID).
+		Count(&n).Error
+	return n, err
+}
+
+func (m *OrderCarrierModel) Delete(ctx context.Context, id, projectID string) error {
+	return m.db.WithContext(ctx).Where("id = ? AND project_id = ?", id, projectID).
+		Delete(&OrderCarrierEntity{}).Error
+}

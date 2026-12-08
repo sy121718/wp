@@ -651,6 +651,14 @@
       "remark": "internal/templates/admin/order/order_carriers.html"
     },
     {
+      "key": "carrierDelAsk",
+      "value": "Delete this carrier? Carriers referenced by shipments are refused — disable instead.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_carriers.html"
+    },
+    {
       "key": "carrierDisable",
       "value": "Disable",
       "scope": "admin_ui",
@@ -697,6 +705,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierOffAsk",
+      "value": "Disable this carrier? It disappears from the shipping form; existing shipments are unaffected.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierOnAsk",
+      "value": "Enable this carrier? It becomes selectable in the shipping form.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_carriers.html"
     },
     {
       "key": "carrierStatus",
@@ -1177,6 +1201,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "coupon display state label: not started"
+    },
+    {
+      "key": "cpnOffAsk",
+      "value": "Disable this coupon? It stops being redeemable; existing redemptions are kept.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/coupons.html"
+    },
+    {
+      "key": "cpnOnAsk",
+      "value": "Enable this coupon? It becomes redeemable on the storefront.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/coupons.html"
     },
     {
       "key": "cpnPctOff",

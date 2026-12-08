@@ -89,10 +89,10 @@ func TestEntityFormsLeftListPages(t *testing.T) {
 			t.Errorf("优惠码列表仍引用已拆掉的抽屉 %q", gone)
 		}
 	}
-	// 新建是纯静态跳转，走命名路由；编辑带整段 listQuery 过滤条件，保留 sprintf 形态。
-	for _, want := range []string{`route("admin.order.couponNew"`, `sprintf("/admin/coupons/edit?%s&id=%s"`} {
+	// 新建与编辑都改成右抽屉：入口是带 hx-get 的按钮，不再有整页跳转。
+	for _, want := range []string{`/admin/coupons/new?project=`, `/admin/coupons/form?project=`} {
 		if !strings.Contains(coupons, want) {
-			t.Errorf("优惠码列表缺少独立页入口 %q", want)
+			t.Errorf("优惠码列表缺少抽屉入口 %q", want)
 		}
 	}
 

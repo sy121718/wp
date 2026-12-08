@@ -153,6 +153,34 @@ func (s *Service) UpdateCarrier(ctx context.Context, req *orderdto.CarrierUpdate
 	return toCarrierResp(e), nil
 }
 
+// DeleteCarrier 删除未被历史发货单引用的承运商。
+// 有引用时明确报错（而不是静默软删）：发货单上的 carrier_id 悬空会让
+// 「这单是哪家送的」失去事实来源，正确做法是停用（status = disabled）。
+func (s *Service) DeleteCarrier(ctx context.Context, req *orderdto.CarrierDeleteReq) (err error) {
+	if s.carriers == nil || req == nil || strings.TrimSpace(req.ID) == "" {
+		return orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	projectID, perr := s.carrierProject(ctx, req.ProjectID)
+	if perr != nil {
+		return perr
+	}
+	id := strings.TrimSpace(req.ID)
+	if _, gerr := s.carriers.Get(ctx, id, projectID); gerr != nil {
+		if errors.Is(gerr, gorm.ErrRecordNotFound) {
+			return orderenums.Err(orderenums.ErrCarrierNotFound)
+		}
+		return gerr
+	}
+	used, cerr := s.carriers.CountShipmentsByCarrier(ctx, projectID, id)
+	if cerr != nil {
+		return cerr
+	}
+	if used > 0 {
+		return orderenums.Err(orderenums.ErrCarrierInUse)
+	}
+	return s.carriers.Delete(ctx, id, projectID)
+}
+
 func normalizeTrackingTemplate(raw string) (string, error) {
 	tpl := strings.TrimSpace(raw)
 	if tpl == "" {

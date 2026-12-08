@@ -1,8 +1,8 @@
-{* admin/order/components/coupon_edit_form.html — 修改优惠码表单（/admin/coupons/edit 页面内）。
+{* admin/order/components/coupon_edit_form.html — 修改优惠码的字段集（右抽屉内使用）。
 
-   写路径是标准 HTMX 表单（POST /api/order/coupon/update，单条 = 完整 CouponSaveReq）：
-   成功按表单自己的 data-write-next 回列表（链接带回当前筛选上下文），
-   失败在表单内**原地**显示 Jet 错误片段、已填内容留着。
+   本片段**不含** `<form>`：表单根由 `drawers/coupon_form.html` 的 drawer_shell 产出，
+   提交目标是 POST /api/order/coupon/update（单条 = 完整 CouponSaveReq），
+   成功后抽屉关闭并原位刷新列表，失败在抽屉的错误区原地显示、已填内容留着。
 
    数据只有一个来源：`.Coupon` 是 **dto 本身**（券码只读文本、各字段当前值、时间窗经
    dateTimeLocal 转成控件认的写法）。**必须回送全部可改字段** —— 服务端是整体更新，
@@ -15,16 +15,8 @@
 
 {{cp := .Coupon}}
 {{id := cp.ID}}
-                <form class="form-stack" data-write
-                      hx-post="/api/order/coupon/update" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                      data-write-next="{{ cancel }}">
                     <input type="hidden" name="id" value="{{id}}">
                     <input type="hidden" name="projectId" value="{{cp.ProjectID}}">
-                    {* 结果区：失败写在这儿（表单内容原样保留），成功后按表单声明的 data-write-next 整页回列表。 *}
-                    <div data-write-result role="status"></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
-                        <noscript><p class="form-hint">{{t("cpnWriteNoJs", "本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label" for="coupon-{{id}}-code">{{t("cpnCodeAria", "券码（不可修改）")}}</label>
@@ -83,9 +75,4 @@
                         <label class="form-label" for="coupon-{{id}}-remark">{{t("cpnEditPhRemark", "备注")}}</label>
                         <input type="text" class="form-input" id="coupon-{{id}}-remark" name="remark" value="{{cp.Remark}}" maxlength="255" autocomplete="off" placeholder="{{t("cpnPhRemark", "备注（活动说明 / 内部口径）")}}">
                     </div>
-                    <div class="action-row">
-                        <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">{{t("uiActionCancel", "取消")}}</a>
-                        {* 无 JS 时写动作不可用，按钮是 hidden（有 JS 时由 json_write.js 的 [data-requires-js] 放出来）。 *}
-                        <button type="submit" class="btn btn-primary" data-requires-js hidden>{{t("cpnDetailSubmit", "保存修改")}}</button>
-                    </div>
-                </form>
+

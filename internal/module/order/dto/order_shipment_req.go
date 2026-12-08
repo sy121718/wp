@@ -119,6 +119,12 @@ type CarrierFormReq struct {
 	Sort                int    `form:"sort"`
 }
 
+// CarrierDeleteReq 是承运商删除的入参：只带 id 与工程，删除前的引用检查在 service。
+type CarrierDeleteReq struct {
+	ID        string `form:"id" binding:"required"`
+	ProjectID string `form:"projectId"`
+}
+
 type ListCarrierReq struct {
 	ProjectID string `form:"projectId" json:"projectId"`
 

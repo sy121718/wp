@@ -21,6 +21,8 @@
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/csrf_field.html"}}
 {{import "../partials/list_shell.html"}}
+{{block pageTitle()}}{{t("cpnHeading", "优惠码")}}{{end}}
+{{block topbarTitle()}}{{t("cpnHeading", "优惠码")}}{{end}}
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
@@ -83,7 +85,10 @@
         </form>
         {{end}}
         {{if selectedProject}}{{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="{{ route("admin.order.couponNew", "project", selectedProject) }}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</a>
+        <button type="button" class="btn btn-sm btn-primary" data-drawer-open
+                hx-get="{{ safeURL(sprintf("/admin/coupons/new?project=%s", selectedProject)) }}"
+                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-title="{{t("cpnCreateSubmit", "新建优惠码")}}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</button>
         {{end}}{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -149,7 +154,10 @@
                 <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("cpnNoProjLink", "页面管理")}}</a>
                 {{else}}
                 {{if canCreate}}
-                <a class="btn btn-primary" href="{{ route("admin.order.couponNew", "project", selectedProject) }}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</a>
+                <button type="button" class="btn btn-primary" data-drawer-open
+                        hx-get="{{ safeURL(sprintf("/admin/coupons/new?project=%s", selectedProject)) }}"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-title="{{t("cpnCreateSubmit", "新建优惠码")}}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</button>
                 {{end}}
                 {{if .FilterKeyword != "" || .FilterStatus != ""}}
                 <a class="btn btn-ghost" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{t("cpnFilterClear", "清掉筛选")}}</a>
@@ -164,7 +172,10 @@
             <tr>
                 <td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
                 <td data-label="{{t("cpnColCode", "券码")}}"><code>{{cp.Code}}</code></td>
-                <td data-label="{{t("cpnColName", "名称")}}">{{if canUpdate}}<a class="row-title-link" href="{{ safeURL(sprintf("/admin/coupons/edit?%s&id=%s", listQuery, cp.ID)) }}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</a>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
+                <td data-label="{{t("cpnColName", "名称")}}">{{if canUpdate}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open
+                        hx-get="{{ safeURL(sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)) }}"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-title="{{if cp.Name}}{{cp.Name}}{{else}}{{cp.Code}}{{end}}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</button>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
                 {* 折扣口径：按比例显示「减 20%」，固定金额显示「减 20.00 元」——
                    口径值来自 dto（percent / fixed），文案与数字都在这里拼。 *}
                 <td data-label="{{t("cpnColDiscount", "折扣")}}">{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</td>
@@ -179,7 +190,10 @@
                 <td data-label="{{t("cpnColRemark", "备注")}}">{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</td>
                 <td class="col-actions" data-label="{{t("cpnColActions", "操作")}}">
                     {{if canUpdate}}
-                    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/coupons/edit?%s&id=%s", listQuery, cp.ID)) }}">{{t("cpnActionEdit", "修改")}}</a>
+                    <button type="button" class="btn btn-sm" data-drawer-open
+                            hx-get="{{ safeURL(sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)) }}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            data-drawer-title="{{if cp.Name}}{{cp.Name}}{{else}}{{cp.Code}}{{end}}">{{t("cpnActionEdit", "修改")}}</button>
                     {{end}}
                     <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/coupons/detail?%s&id=%s", listQuery, cp.ID)) }}">{{t("cpnRedemptions", "核销记录")}}</a>
                     {* 停用 / 启用走同一个更新接口：表单把券的全部可改字段回送一遍 ——
@@ -209,7 +223,8 @@
     {{range _, cp := coupons}}
     <form id="coupon-toggle-{{cp.ID}}" class="hidden-form" data-write
           hx-post="/api/order/coupon/update" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+          hx-confirm="{{if cp.Status == 1}}{{t("cpnOffAsk", "停用这张优惠码？停用后前台不再接受使用，已核销的记录保留。")}}{{else}}{{t("cpnOnAsk", "启用这张优惠码？启用后前台可以开始使用。")}}{{end}}">
         <input type="hidden" name="id" value="{{cp.ID}}">
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="name" value="{{cp.Name}}">

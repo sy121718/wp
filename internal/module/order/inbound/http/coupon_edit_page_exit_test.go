@@ -32,14 +32,14 @@ func couponExitContext(path string) (*web.Ctx, *httptest.ResponseRecorder) {
 	return c, recorder
 }
 
-func TestCouponEditPageFailureIsInternalJSON(t *testing.T) {
-	const path = "/admin/coupons/edit?id=7&project=p-1"
+func TestCouponEditDrawerFailureIsInternalJSON(t *testing.T) {
+	const path = "/admin/coupons/form?id=7&project=p-1"
 
 	wantCtx, wantRecorder := couponExitContext(path)
 	response.ErrorWithMessage(wantCtx, http.StatusInternalServerError, response.InternalKey)
 
 	c, recorder := couponExitContext(path)
-	NewHandle(nil, OrderPagePorts{CouponProjects: couponExitProjectsStub{}}).CouponEditPage(c)
+	NewHandle(nil, OrderPagePorts{CouponProjects: couponExitProjectsStub{}}).CouponEditDrawer(c)
 
 	if recorder.Code != http.StatusInternalServerError {
 		t.Fatalf("页面取数失败应是 500，got %d", recorder.Code)
@@ -55,27 +55,27 @@ func TestCouponEditPageFailureIsInternalJSON(t *testing.T) {
 	}
 }
 
-// TestCouponEditPageBadParamsStaySeparate 钉参数非法档的出口形状。
+// TestCouponEditDrawerBadParamsStaySeparate 钉参数非法档的出口形状。
 //
 // 这一档原来是裸 c.WriteHeader(400) 空 body，页面 GET 失败时前端拿不到 message；
 // 现在统一交 JSON 体（P1-a），所以断言从「不写响应体」改成「code 与 message
 // 都对得上词库译文」。
-func TestCouponEditPageBadParamsStaySeparate(t *testing.T) {
+func TestCouponEditDrawerBadParamsStaySeparate(t *testing.T) {
 	i18n.InjectForTest(map[string]map[string]string{
 		enums.ErrInvalidParams: {"zh-CN": "请求参数错误", "en-US": "Invalid request parameters"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	for _, path := range []string{
-		"/admin/coupons/edit?id=abc&project=p-1",
-		"/admin/coupons/edit?id=0&project=p-1",
-		"/admin/coupons/edit?id=7&project=",
-		"/admin/coupons/edit?id=7&project=p-1&extra=%20",
+		"/admin/coupons/form?id=abc&project=p-1",
+		"/admin/coupons/form?id=0&project=p-1",
+		"/admin/coupons/form?id=7&project=",
+		"/admin/coupons/form?id=7&project=p-1&extra=%20",
 	} {
 		c, recorder := couponExitContext(path)
-		NewHandle(nil, OrderPagePorts{CouponProjects: couponExitProjectsStub{}}).CouponEditPage(c)
+		NewHandle(nil, OrderPagePorts{CouponProjects: couponExitProjectsStub{}}).CouponEditDrawer(c)
 
-		if path == "/admin/coupons/edit?id=7&project=p-1&extra=%20" {
+		if path == "/admin/coupons/form?id=7&project=p-1&extra=%20" {
 
 			if recorder.Code != http.StatusInternalServerError {
 				t.Fatalf("多余查询键不应改变分档：got %d（path=%s）", recorder.Code, path)

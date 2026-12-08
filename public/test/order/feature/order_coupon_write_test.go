@@ -333,16 +333,30 @@ func TestOrderCouponTemplatesDeclareHTMXWriteForms(t *testing.T) {
 
 		formIDPrefix string
 		path         string
+		// drawer 为真时表单根由 drawer_shell 产出（模板里没有字面 <form>），
+		// 断言对象变成 drawerOpen 的 action 与抽屉壳本身。
+		drawer bool
 	}{
-		{"coupons.html", "coupon-toggle-", "/api/order/coupon/update"},
-		{"coupons.html", "coupon-del-", "/api/order/coupon/delete"},
-		{"components/coupon_create_form.html", "", "/api/order/coupon/create"},
-		{"components/coupon_edit_form.html", "", "/api/order/coupon/update"},
+		{"coupons.html", "coupon-toggle-", "/api/order/coupon/update", false},
+		{"coupons.html", "coupon-del-", "/api/order/coupon/delete", false},
+		{"drawers/coupon_form.html", "", "/api/order/coupon/create", true},
 	}
 	for _, tc := range cases {
 		raw, err := os.ReadFile(dir + tc.file)
 		if err != nil {
 			t.Fatalf("读模板失败: %v", err)
+		}
+		if tc.drawer {
+			body := string(raw)
+			for _, want := range []string{"{{yield drawerOpen(", `action=action`, "{{yield drawerClose("} {
+				if !strings.Contains(body, want) {
+					t.Errorf("%s：抽屉片段缺少 %s", tc.file, want)
+				}
+			}
+			if !strings.Contains(body, `"/api/order/coupon/create"`) {
+				t.Errorf("%s：抽屉片段未声明新建写端点", tc.file)
+			}
+			continue
 		}
 		block, ok := couponFormBlock(string(raw), tc.formIDPrefix)
 		if !ok {

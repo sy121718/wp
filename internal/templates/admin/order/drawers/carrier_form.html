@@ -1,0 +1,45 @@
+{* admin/order/drawers/carrier_form.html — 承运商新建 / 编辑右抽屉。
+
+   一个片段两种用途：edit 时有 Carrier，端点走 update 且带 id；新建时无 Carrier。
+   抽屉根表单由 drawer_shell 产出（`data-drawer-fragment` + 唯一写方法），
+   保存成功后按 `data-write` 声明的 reload 原位刷新列表。
+
+   跟踪页模板只允许 `{tracking_no}` 一个占位符：别的占位符会让页面上原样显示
+   `{order_no}`，比「没有跟踪页」更让人困惑。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{selectedProject := .SelectedProject}}
+{{isEdit := isset(.Carrier) && .Carrier != nil}}
+{{c := .Carrier}}
+{{action := "/admin/order-carriers/create"}}{{if isEdit}}{{action = "/admin/order-carriers/update"}}{{end}}
+{{yield drawerOpen(
+    id="carrier-drawer-form",
+    action=action,
+    reload=true,
+    close="[data-drawer]"
+)}}
+    <input type="hidden" name="projectId" value="{{selectedProject}}">
+    {{if isEdit}}<input type="hidden" name="id" value="{{c.ID}}">{{end}}
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label req" for="carrier-drawer-code">{{t("carrierColCode", "代码")}}</label>
+            <input id="carrier-drawer-code" type="text" class="form-input" name="code" required maxlength="32" value="{{if isEdit}}{{c.Code}}{{end}}" autocomplete="off" placeholder="{{t("carrierCodePh", "如 SF / YTO（工程内唯一，大小写不敏感）")}}">
+        </div>
+        <div class="form-field">
+            <label class="form-label req" for="carrier-drawer-name">{{t("carrierColName", "名称")}}</label>
+            <input id="carrier-drawer-name" type="text" class="form-input" name="name" required maxlength="64" value="{{if isEdit}}{{c.Name}}{{end}}" autocomplete="off" placeholder="{{t("carrierNamePh", "如 顺丰速运")}}">
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label" for="carrier-drawer-tracking">{{t("carrierTrackUrl", "跟踪页模板")}}</label>
+            <input id="carrier-drawer-tracking" type="text" class="form-input" name="trackingUrlTemplate" maxlength="256" value="{{if isEdit}}{{c.TrackingURLTemplate}}{{end}}" autocomplete="off" placeholder="{{t("shipTrackURLPh", "如 https://example.com/track?no={tracking_no}")}}">
+            <p class="hint">{{t("shipTrackHelp", "只能出现 {tracking_no} 一个占位符；留空表示这家没有公开跟踪页。")}}</p>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="carrier-drawer-sort">{{t("carrierColSort", "排序")}}</label>
+            <input id="carrier-drawer-sort" type="number" class="form-input" name="sort" value="{{if isEdit}}{{c.Sort}}{{else}}0{{end}}" inputmode="numeric" step="1">
+        </div>
+    </div>
+{{yield drawerClose(
+    saveLabel=t("uiActionSave", "保存"),
+    cancelLabel=t("uiActionCancel", "取消"),
+    allowed=true
+)}}

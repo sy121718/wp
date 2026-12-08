@@ -105,6 +105,8 @@ const (
 	ErrShipWarehouseRequired  = "ErrOrdShipWhReq"
 
 	ErrCarrierNotFound  = "ErrCarrierMiss"
+	// ErrCarrierInUse：历史发货单已引用该承运商，删除会让外键悬空 —— 应停用而不是删除。
+	ErrCarrierInUse = "ErrCarrierUsed"
 	ErrCarrierCodeTaken = "ErrCarrierDup"
 
 	ErrCarrierTemplateInvalid = "ErrShipTplBad"
@@ -160,6 +162,7 @@ var UserFacingMessages = []string{
 	ErrOrderNotShippable, ErrShipQuantityExceeded, ErrShipLinesRequired, ErrFinishUnshipped, ErrFinishAftersale,
 	ErrShipWarehouseRequired, ErrShipRequestKeyConflict,
 	ErrCarrierNotFound, ErrCarrierCodeTaken, ErrCarrierTemplateInvalid, ErrCarrierStatusInvalid,
+	ErrCarrierInUse,
 
 	ErrCouponNotFound, ErrCouponCodeRequired, ErrCouponDisabled,
 	ErrCouponNotStarted, ErrCouponExpired, ErrCouponExhausted,
