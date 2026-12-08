@@ -29,9 +29,9 @@
             <h2 class="card-title">{{ t("purColDoc", "单据") }}</h2>
             {{if .Match}}
             <div class="form-actions" role="group" aria-label="{{ t("threeWay", "三单对照") }}">
-                <span class="badge badge-mute">{{ t("threeOrdered", "订购数") }} {{ .Match.OrderedQty }}</span>
-                <span class="badge badge-info">{{ t("threeReceived", "到货数") }} {{ .Match.ReceivedQty }}</span>
-                <span class="badge badge-warning">{{ t("threeBilled", "账单数") }} {{ .Match.BilledQty }}</span>
+                {{badge("mute", sprintf("%s %d", t("threeOrdered", "订购数"), .Match.OrderedQty))}}
+                {{badge("info", sprintf("%s %d", t("threeReceived", "到货数"), .Match.ReceivedQty))}}
+                {{badge("warning", sprintf("%s %d", t("threeBilled", "账单数"), .Match.BilledQty))}}
                 {{if .Match.OverTolerance}}{{badge("danger", t("threeOverTol", "超容差"))}}{{end}}
             </div>
             {{end}}

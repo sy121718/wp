@@ -114,6 +114,7 @@ export interface CreateTransferReq {
     toWarehouseId: string;
     remark: string;
     operatorId: number;
+    operatorName: string;
     requestId: string;
     lines: Array<TransferLineReq> | null;
     attachmentIds: Array<number> | null;

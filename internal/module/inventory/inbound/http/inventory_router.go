@@ -180,6 +180,15 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 
 	pages.Page().GET("/inventory/movements", mw.PageAuthz("/api/inventory/movement/list"), inventoryPages.InventoryMovementsPage).Name("admin.inventory.movements")
 
+	setupInventoryBatchImportPages(pages, inventoryPages)
+	setupInventoryWritePages(pages, inventoryPages)
+
+	setupInventoryTransferPages(pages, svc, project, inventoryPages)
+}
+
+// setupInventoryBatchImportPages 挂 Excel 批量更新库存的四段页面端点。
+// 拆出来只为让 setupInventoryPages 留在控制器方法长度上限内，装配语义不变。
+func setupInventoryBatchImportPages(pages *web.Router, inventoryPages *Handle) {
 	// Excel 批量更新库存：预览出核对表（宽抽屉），提交整批同一事务。
 	// 两个端点都是 HTML 片段（HTMX 两步），因此跟本模块其它写端点一样挂在 /admin 下。
 	// 第一步：选目标仓 + 从媒体库选表格（抽屉片段）。
@@ -197,7 +206,10 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 	pages.Fragment().POST("/inventory/skus/batch-import/commit",
 		mw.CasbinMiddlewareForPath("/api/inventory/stock/change"),
 		inventoryPages.InventoryStockImportCommit).Name("admin.inventory.skusBatchImportCommit")
+}
 
+// setupInventoryWritePages 挂仓库 / 库存 / 原因字典的写端点。
+func setupInventoryWritePages(pages *web.Router, inventoryPages *Handle) {
 	pages.Fragment().POST("/inventory/warehouse/create", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/create"), inventoryPages.InventoryWarehouseCreate).Name("admin.inventory.warehouseCreate")
 	pages.Fragment().POST("/inventory/warehouse/update", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), inventoryPages.InventoryWarehouseUpdate).Name("admin.inventory.warehouseUpdate")
 	pages.Fragment().POST("/inventory/warehouse/default", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), inventoryPages.InventoryWarehouseDefault).Name("admin.inventory.warehouseDefault")
@@ -215,8 +227,6 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 	pages.Fragment().POST("/inventory/reason/update", mw.CasbinMiddlewareForPath("/api/inventory/reason/update"), inventoryPages.InventoryReasonUpdate).Name("admin.inventory.reasonUpdate")
 	pages.Fragment().POST("/inventory/reason/delete", mw.CasbinMiddlewareForPath("/api/inventory/reason/delete"), inventoryPages.InventoryReasonDelete).Name("admin.inventory.reasonDelete")
 	pages.Fragment().POST("/inventory/reasons/bulk-status", mw.CasbinMiddlewareForPath("/api/inventory/reason/update"), inventoryPages.InventoryReasonsBulkStatus).Name("admin.inventory.reasonsBulkStatus")
-
-	setupInventoryTransferPages(pages, svc, project, inventoryPages)
 }
 
 // setupInventoryTransferPages 挂调拨与批量导入页面。
