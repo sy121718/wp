@@ -42,6 +42,21 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	review := create("category-review", "评测文章", "评测")
 	create("category-guide", "教程文章", "教程")
 
+	// 分类实体：文章表单以 categoryIds 提交，服务端据此回填 category / categories / categorySlugs。
+	mkCat := func(slug, title string) string {
+		t.Helper()
+		res, err := svc.Create(ctx, &contentdto.CreateReq{
+			ProjectID: projectID, EntityType: "article_category", Slug: slug,
+			Data: map[string]any{"title": title, "parentId": "", "sortOrder": 0},
+		})
+		if err != nil {
+			t.Fatalf("创建分类失败: %v", err)
+		}
+		return res.ID
+	}
+	catReview := mkCat("cat-review", "评测")
+	catGuide := mkCat("cat-guide", "教程")
+
 	items, err := svc.ResolveCollection(ctx, "content:article", map[string]string{"category": "评测"})
 	if err != nil {
 		t.Fatalf("按分类解析集合失败: %v", err)
@@ -59,19 +74,43 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	e.Group("").Fragment().POST("/admin/articles/update", h.ArticleUpdate)
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
 
+	e.Group("").Fragment().POST("/admin/articles/create", h.ArticleCreate)
+
+	// 新建：多分类选择器提交 categoryIds，服务端回填标题与 slug。
+	postedNew := url.Values{
+		"projectId": {projectID}, "slug": {"category-http"}, "title": {"评测文章"},
+		"body": {"<p>正文</p>"}, "categoryIds": {catReview},
+	}
+	recNew := httptest.NewRecorder()
+	reqNew := httptest.NewRequest(http.MethodPost, "/admin/articles/create", strings.NewReader(postedNew.Encode()))
+	reqNew.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	e.ServeHTTP(recNew, reqNew)
+	if recNew.Code != http.StatusOK {
+		t.Fatalf("新建文章失败: %d %s", recNew.Code, recNew.Body.String())
+	}
+	list, lerr := svc.List(ctx, &contentdto.ListReq{ProjectID: projectID, EntityType: "article", Keyword: "评测文章"})
+	if lerr != nil || len(list) == 0 {
+		t.Fatalf("读取新建文章失败: %v", lerr)
+	}
+	created := list[0]
+	if created.Data["category"] != "评测" {
+		t.Fatalf("分类标题应随 categoryIds 回填: %v", created.Data["category"])
+	}
+
 	edit := httptest.NewRecorder()
-	e.ServeHTTP(edit, httptest.NewRequest(http.MethodGet, "/admin/articles/edit?id="+review.ID+"&projectId="+projectID, nil))
+	e.ServeHTTP(edit, httptest.NewRequest(http.MethodGet, "/admin/articles/edit?id="+created.ID+"&projectId="+projectID, nil))
 	if edit.Code != http.StatusOK {
 		t.Fatalf("编辑页渲染失败: %d %s", edit.Code, edit.Body.String())
 	}
 	body := edit.Body.String()
-	if !strings.Contains(body, "name=\"category\"") || !strings.Contains(body, "value=\"评测\"") {
-		t.Fatal("编辑页应回填已保存的文章分类")
+	if !strings.Contains(body, `name="categoryIds" value="`+catReview+`" checked`) {
+		t.Fatalf("编辑页应把已选分类勾上：%s", body)
 	}
 
+	// 改分类：把选中的分类换成另一个，标题、slug 与集合过滤一起跟着走。
 	posted := url.Values{
-		"id": {review.ID}, "projectId": {projectID}, "title": {"评测文章"}, "body": {"<p>正文</p>"},
-		"category": {"教程"},
+		"id": {created.ID}, "projectId": {projectID}, "title": {"评测文章"}, "body": {"<p>正文</p>"},
+		"categoryIds": {catGuide},
 	}
 	req := httptest.NewRequest(http.MethodPost, "/admin/articles/update", strings.NewReader(posted.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -80,7 +119,7 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("保存失败: %d %s", rec.Code, rec.Body.String())
 	}
-	saved, err := svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: review.ID})
+	saved, err := svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: created.ID})
 	if err != nil || saved.Data["category"] != "教程" {
 		t.Fatalf("分类应随表单保存: item=%+v err=%v", saved, err)
 	}
@@ -92,4 +131,5 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	if len(moved) != 2 {
 		t.Fatalf("改分类后教程分类应命中 2 篇: %+v", moved)
 	}
+	_ = review
 }

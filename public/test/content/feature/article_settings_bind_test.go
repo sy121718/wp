@@ -127,7 +127,9 @@ func TestArticleSettingsTemplateBindRepublishesDetail(t *testing.T) {
 	if _, err := f.templates.Activate(ctx, &contenttemplatedto.ActivateReq{ID: after.ID}); err != nil {
 		t.Fatalf("切换默认文章详情模板失败: %v", err)
 	}
-	resolved, err := f.templates.ResolveTemplate(ctx, "article")
+	// 工程级解析：库里有多个工程时（defaults.sql 会补默认站点），无工程上下文的
+	// ResolveTemplate 无法判定归属，必然报 ErrProjRequired。
+	resolved, err := f.templates.ResolveTemplateScoped(ctx, f.projectID, "article")
 	if err != nil {
 		t.Fatalf("解析默认文章详情模板失败: %v", err)
 	}

@@ -1,0 +1,97 @@
+package feature
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	contentdto "go_wp/internal/module/content/dto"
+	contentenums "go_wp/internal/module/content/enums"
+	contentservice "go_wp/internal/module/content/service"
+	"go_wp/pkg/builder/core"
+	"go_wp/public/test/support"
+)
+
+// TestArticleCategoryHierarchyGuards：父子层级是分类的核心事实，两种破坏方式都必须被拦住——
+// 把上级指回自己（或自己的后代）形成环、以及删除还有子分类的节点留下悬空 parentId。
+func TestArticleCategoryHierarchyGuards(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	if db == nil {
+		return
+	}
+	svc := contentservice.NewService(db, nil, nil)
+	projectID := seedContentProject(t, db)
+	ctx := core.WithBuildProjectID(context.Background(), projectID)
+
+	create := func(slug, title, parentID string) *contentdto.ContentResp {
+		t.Helper()
+		res, err := svc.Create(ctx, &contentdto.CreateReq{
+			ProjectID: projectID,
+			EntityType: "article_category",
+			Slug:       slug,
+			Data: map[string]any{
+				"title": title, "parentId": parentID, "sortOrder": 0,
+			},
+		})
+		if err != nil {
+			t.Fatalf("创建分类失败(%s): %v", title, err)
+		}
+		return res
+	}
+
+	root := create("cat-root", "根分类", "")
+	child := create("cat-child", "子分类", root.ID)
+	grandchild := create("cat-grand", "孙分类", child.ID)
+
+	// 树序：孙 → 子 → 根，深度由父链推出。
+	nodes, err := svc.ArticleCategoryTreeOrder(ctx, projectID, "")
+	if err != nil {
+		t.Fatalf("读取分类树失败: %v", err)
+	}
+	depthOf := map[string]int{}
+	seen := map[string]bool{}
+	for _, n := range nodes {
+		depthOf[n.ID] = n.Depth
+		seen[n.ID] = true
+	}
+	if !seen[root.ID] || !seen[child.ID] || !seen[grandchild.ID] {
+		t.Fatalf("三个分类都必须在树序里：%+v", nodes)
+	}
+	if depthOf[root.ID] != 0 || depthOf[child.ID] != 1 || depthOf[grandchild.ID] != 2 {
+		t.Fatalf("层级深度不对：根=%d 子=%d 孙=%d", depthOf[root.ID], depthOf[child.ID], depthOf[grandchild.ID])
+	}
+
+	// 指回自己：直接成环。
+	if _, err := svc.Update(ctx, &contentdto.UpdateReq{
+		ProjectID: projectID, ID: root.ID,
+		Data: map[string]any{"title": "根分类", "parentId": root.ID},
+	}); !errors.Is(err, contentenums.Err(contentenums.ErrCatCycle)) {
+		t.Fatalf("分类指回自己必须报环错误，实际 %v", err)
+	}
+
+	// 指回自己的后代：同样是环。
+	if _, err := svc.Update(ctx, &contentdto.UpdateReq{
+		ProjectID: projectID, ID: root.ID,
+		Data: map[string]any{"title": "根分类", "parentId": grandchild.ID},
+	}); !errors.Is(err, contentenums.Err(contentenums.ErrCatCycle)) {
+		t.Fatalf("分类指回自己的后代必须报环错误，实际 %v", err)
+	}
+
+	// 上级不存在：报父分类错误，而不是静默挂空。
+	if _, err := svc.Create(ctx, &contentdto.CreateReq{
+		ProjectID: projectID, EntityType: "article_category", Slug: "cat-orphan",
+		Data: map[string]any{"title": "孤儿分类", "parentId": "00000000-0000-7000-8000-000000000000"},
+	}); !errors.Is(err, contentenums.Err(contentenums.ErrCatParent)) {
+		t.Fatalf("上级不存在必须报父分类错误，实际 %v", err)
+	}
+
+	// 还有子分类时不能删。
+	if err := svc.Delete(ctx, &contentdto.DeleteReq{ProjectID: projectID, ID: child.ID}); !errors.Is(err, contentenums.Err(contentenums.ErrCatChild)) {
+		t.Fatalf("含子分类的分类删除必须被拦住，实际 %v", err)
+	}
+
+	// 叶子可以删。
+	if err := svc.Delete(ctx, &contentdto.DeleteReq{ProjectID: projectID, ID: grandchild.ID}); err != nil {
+		t.Fatalf("叶子分类应可删除: %v", err)
+	}
+}
