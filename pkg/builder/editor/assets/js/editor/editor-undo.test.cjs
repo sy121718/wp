@@ -18,9 +18,9 @@ function loadState() {
     // 产物导出是文末 `export { stateMethods };` 块，剥掉后剩 `const stateMethods` ——
     // vm 顶层 const 不挂 context，改成 var 取回。只换加载方式，断言不动。
     const source = fs.readFileSync(__dirname + '/methods/state.js', 'utf8')
-        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
-        .replace(/^const\s+stateMethods\s*=/gm, 'var stateMethods =');
+        .replace(/\bconst\s+stateMethods\s*=/g, 'var stateMethods =');
     const document = { getElementById() { return null; }, querySelector() { return null; } };
     const ctx = vm.createContext({
         document, console, JSON, setTimeout, clearTimeout,
@@ -31,7 +31,7 @@ function loadState() {
     });
     // 画布未挂载，仍执行真实取消逻辑和 epoch 失效，而非跳过几何依赖。
     const canvas = fs.readFileSync(__dirname + '/geometry-canvas.js', 'utf8')
-        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '');
     vm.runInContext(canvas, ctx, { filename: 'geometry-canvas.js' });
     vm.runInContext(source, ctx, { filename: 'methods/state.js' });

@@ -3,8 +3,8 @@
 // 三端入口复用 responsive.ts 的设备切换机制（currentDevice / deviceSwitcher / fieldHead），不新造控件。
 
 import { commit, get, iconInto } from './base.js';
-import type { ControlContext } from './base.js';
-import type { Control } from '../../contracts.js';
+import type { ControlContext } from './base.ts';
+import type { Control } from '../../contracts.ts';
 import { currentDevice, deviceSwitcher, fieldHead } from './responsive.js';
 
 // 三端圆角的继承来源：从当前端往上一档找第一个真正写了这一角的那一端。

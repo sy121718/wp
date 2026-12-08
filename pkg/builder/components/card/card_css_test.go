@@ -78,3 +78,20 @@ func TestCardCSSContentBoundary(t *testing.T) {
 		t.Error("卡片不得用裁切掩盖内容溢出")
 	}
 }
+
+func TestCardCSSSemanticPalette(t *testing.T) {
+	var b core.CSSBuckets
+	compileCSS("p1", &Props{Palette: core.PaletteAccent, BadgeText: "推荐", Label: "查看"}, &b)
+	css := b.String()
+	if !strings.Contains(css, "var(--sky-c-accent, #38bdf8)") {
+		t.Errorf("card 未应用 accent 语义色板:\n%s", css)
+	}
+	var bOverride core.CSSBuckets
+	compileCSS("p2", &Props{Palette: core.PaletteAccent, BadgeColor: "#111", ButtonColor: "#222", BadgeText: "推荐", Label: "查看"}, &bOverride)
+	if !strings.Contains(bOverride.String(), "#111") || !strings.Contains(bOverride.String(), "#222") {
+		t.Errorf("card 显式颜色应覆盖语义色板:\n%s", bOverride.String())
+	}
+	if err := validateExtra(&Props{Palette: "neon"}, "p3"); err == nil {
+		t.Error("card 应拒绝非法语义色板")
+	}
+}

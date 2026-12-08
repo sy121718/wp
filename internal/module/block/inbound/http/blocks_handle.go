@@ -24,8 +24,6 @@ import (
 )
 
 const (
-	blocksPageTitle = "MsgBlocksTitle"
-
 	// BlocksPageTemplate 是区块管理整页模板。
 	BlocksPageTemplate = "admin/block/blocks"
 
@@ -106,7 +104,7 @@ func (h *Handle) BlocksNewPage(c *web.Ctx) {
 	}
 	selected := projectcontract.PickSelected(req.ProjectID, projects)
 	pageview.RenderPage(c, BlocksNewPageTemplate, &blockdto.BlockNewPageData{
-		Title: blocksPageTitle, Projects: projects, SelectedProject: selected,
+		Projects: projects, SelectedProject: selected,
 	})
 }
 
@@ -129,7 +127,7 @@ func (h *Handle) BlocksEditPage(c *web.Ctx) {
 		return
 	}
 	pageview.RenderPage(c, BlocksEditPageTemplate, &blockdto.BlockEditPageData{
-		Title: blocksPageTitle, ID: block.ID, ProjectID: block.ProjectID, Name: block.Name,
+		ID: block.ID, ProjectID: block.ProjectID, Name: block.Name,
 		Kind: block.Kind, Category: block.Category, ReuseMode: block.ReuseMode,
 		Version: block.Version,
 	})
@@ -170,7 +168,6 @@ func (h *Handle) BlocksList(c *web.Ctx) {
 		return
 	}
 	data := &blockdto.BlocksPageData{
-		Title:    blocksPageTitle,
 		Projects: projects,
 	}
 	data.SelectedProject = projectcontract.PickSelected(req.ProjectID, projects)

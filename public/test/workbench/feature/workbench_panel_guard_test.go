@@ -6,8 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
@@ -46,11 +45,11 @@ func TestWorkbenchPanelGuardComesFromProductionRouter(t *testing.T) {
 		c.Set("user_id", id)
 		c.Next()
 	})
-	workbench.Group("").Fragment().POST("/workbench/settings", builtin.CasbinMiddlewareForPath("/api/project/update"),
+	workbench.Group("").Fragment().POST("/workbench/settings", mw.CasbinMiddlewareForPath("/api/project/update"),
 		projecthttp.WorkbenchSettingsPanel)
-	workbench.Group("").Fragment().POST("/workbench/seo-score-panel", builtin.CasbinMiddlewareForPath("/api/project/update"),
+	workbench.Group("").Fragment().POST("/workbench/seo-score-panel", mw.CasbinMiddlewareForPath("/api/project/update"),
 		projecthttp.WorkbenchSeoScorePanel)
-	workbench.Group("").Fragment().POST("/workbench/global", builtin.CasbinMiddlewareForPath("/api/project/update"),
+	workbench.Group("").Fragment().POST("/workbench/global", mw.CasbinMiddlewareForPath("/api/project/update"),
 		projecthttp.WorkbenchGlobalPanel)
 
 	post := func(path string) *httptest.ResponseRecorder {

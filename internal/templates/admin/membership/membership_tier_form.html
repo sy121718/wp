@@ -1,16 +1,13 @@
 {* admin/membership/membership_tier_form.html — 会员等级新建：单实体表单。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("tierCreate", "新建等级") }}{{end}}
-{{block topbarTitle()}}{{ t("mbrTtl", "会员等级与权益") }}{{end}}
+{{block topbarTitle()}}{{ t("tierCreate", "新建等级") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.membership.index", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("tierCreate", "新建等级"))}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("uiActionBack", "返回列表") }}</a>
         </div>

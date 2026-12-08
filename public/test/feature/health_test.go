@@ -3,8 +3,7 @@ package feature
 import (
 	"net/http"
 	"testing"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	"go_wp/public/test/support"
 
@@ -146,7 +145,7 @@ func TestSessionAuthMiddlewareAbortsOnMissingSession(t *testing.T) {
 		UseDefaultRoute: false,
 		InitComponents:  false,
 		RouteRegistrar: func(engine *web.Router) {
-			engine.GET("/protected", builtin.SessionAuthMiddleware(), func(c *web.Ctx) {
+			engine.GET("/protected", mw.SessionAuthMiddleware(), func(c *web.Ctx) {
 				response.Success(c, map[string]any{"reached": true})
 			})
 		},
@@ -191,7 +190,7 @@ func TestSessionAuthMiddlewareReturnsUnauthorizedOnInvalidSession(t *testing.T) 
 		UseDefaultRoute: false,
 		InitComponents:  false,
 		RouteRegistrar: func(engine *web.Router) {
-			engine.GET("/protected", builtin.SessionAuthMiddleware(), func(c *web.Ctx) {
+			engine.GET("/protected", mw.SessionAuthMiddleware(), func(c *web.Ctx) {
 				response.Success(c, map[string]any{"reached": true})
 			})
 		},
@@ -239,7 +238,7 @@ func TestCasbinMiddlewareAbortsOnMissingUserContext(t *testing.T) {
 		UseDefaultRoute: false,
 		InitComponents:  false,
 		RouteRegistrar: func(engine *web.Router) {
-			engine.GET("/casbin-protected", builtin.CasbinMiddleware(), func(c *web.Ctx) {
+			engine.GET("/casbin-protected", mw.CasbinMiddleware(), func(c *web.Ctx) {
 				response.Success(c, map[string]any{"reached": true})
 			})
 		},

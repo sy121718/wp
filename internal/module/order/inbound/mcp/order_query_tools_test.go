@@ -182,7 +182,7 @@ func TestOrderDetailTextCarriesItemsAndLogs(t *testing.T) {
 		"20261005001", "已发货", "TEO-50", "香水 / 50ml",
 		"广东省深圳市", "微信支付",
 
-		"待付款 → 已付款", "张三", "已付款 → 已发货", "李四", "管理员", "2026-10-05 14:00",
+		"待付款 → 待处理", "张三", "待处理 → 已发货", "李四", "管理员", "2026-10-05 14:00",
 	} {
 		if !strings.Contains(res.Text, want) {
 			t.Errorf("详情正文缺少 %q：\n%s", want, res.Text)

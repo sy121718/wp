@@ -6,8 +6,7 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
@@ -69,7 +68,7 @@ func mountStaticAssets(router *web.Router) {
 	if err != nil {
 		panic("静态资源装配失败: " + err.Error())
 	}
-	router.Group("/static", builtin.StaticGzipMiddleware(), builtin.StaticCacheMiddleware()).StaticFS("/", staticFS)
+	router.Group("/static", mw.StaticGzipMiddleware(), mw.StaticCacheMiddleware()).StaticFS("/", staticFS)
 }
 
 // assertStaticAssetsServed 直接经真实 HTTP 校验静态资产出口能力面。

@@ -1,7 +1,6 @@
 package knowledgehttp
 
 import (
-	"go_wp/internal/middleware/builtin"
 	knowledgeservice "go_wp/internal/module/knowledge/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	mw "go_wp/pkg/middleware"
@@ -46,9 +45,9 @@ func (m *KnowledgeModule) Setup() {
 	p.AdminPages.GET("/knowledge", mw.PageAuthz("/admin/knowledge"), h.Page).Name("admin.knowledge.knowledge")
 	p.AdminPages.GET("/knowledge/retrieval", mw.PageAuthz("/admin/knowledge"), h.RetrievalPage).Name("admin.knowledge.knowledgeRetrieval")
 	p.AdminPages.GET("/knowledge/vectors", mw.PageAuthz("/admin/knowledge"), h.VectorsPage).Name("admin.knowledge.knowledgeVectors")
-	p.AdminPages.Group("").Fragment().GET("/knowledge/search", builtin.CasbinMiddlewareForPath("/admin/knowledge"), h.Search).Name("admin.knowledge.knowledgeSearch")
-	p.AdminPages.Group("").Fragment().POST("/knowledge/documents/save", builtin.CasbinMiddlewareForPath("/admin/knowledge/documents/save"), h.Import).Name("admin.knowledge.knowledgeDocumentsSave")
-	p.AdminPages.Group("").Fragment().POST("/knowledge/documents/delete", builtin.CasbinMiddlewareForPath("/admin/knowledge/documents/delete"), h.Delete).Name("admin.knowledge.knowledgeDocumentsDelete")
-	p.AdminPages.Group("").Fragment().POST("/knowledge/spaces/save", builtin.CasbinMiddlewareForPath("/admin/knowledge/spaces/save"), h.SaveSpace).Name("admin.knowledge.knowledgeSpacesSave")
-	p.AdminPages.Group("").Fragment().POST("/knowledge/spaces/build", builtin.CasbinMiddlewareForPath("/admin/knowledge/spaces/build"), h.BuildSpace).Name("admin.knowledge.knowledgeSpacesBuild")
+	p.AdminPages.Group("").Fragment().GET("/knowledge/search", mw.CasbinMiddlewareForPath("/admin/knowledge"), h.Search).Name("admin.knowledge.knowledgeSearch")
+	p.AdminPages.Group("").Fragment().POST("/knowledge/documents/save", mw.CasbinMiddlewareForPath("/admin/knowledge/documents/save"), h.Import).Name("admin.knowledge.knowledgeDocumentsSave")
+	p.AdminPages.Group("").Fragment().POST("/knowledge/documents/delete", mw.CasbinMiddlewareForPath("/admin/knowledge/documents/delete"), h.Delete).Name("admin.knowledge.knowledgeDocumentsDelete")
+	p.AdminPages.Group("").Fragment().POST("/knowledge/spaces/save", mw.CasbinMiddlewareForPath("/admin/knowledge/spaces/save"), h.SaveSpace).Name("admin.knowledge.knowledgeSpacesSave")
+	p.AdminPages.Group("").Fragment().POST("/knowledge/spaces/build", mw.CasbinMiddlewareForPath("/admin/knowledge/spaces/build"), h.BuildSpace).Name("admin.knowledge.knowledgeSpacesBuild")
 }

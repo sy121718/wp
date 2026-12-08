@@ -10,15 +10,18 @@
     {{else}}
     <input type="hidden" name="project" value="{{.project}}">
     {{end}}
-    {{include "../../partials/date_filter.html" map(
-        "idPrefix", "settlement",
-        "formAction", "",
-        "fromName", "from", "toName", "to",
-        "from", .s.From, "to", .s.To,
-        "presetName", "preset",
-        "resetHref", "",
-        "hint", "",
-        "showActions", "0")}}
+    <div class="filter-field">
+        <span class="filter-axis-label">{{t("oeOvDay", "日期")}}</span>
+        {{include "../../partials/date_filter.html" map(
+            "idPrefix", "settlement",
+            "formAction", "",
+            "fromName", "from", "toName", "to",
+            "from", .s.From, "to", .s.To,
+            "presetName", "preset",
+            "resetHref", "",
+            "hint", "",
+            "showActions", "0")}}
+    </div>
     <div class="filter-field">
         <label for="settlement-grain">{{t("owPeriod", "周期")}}</label>
         <select id="settlement-grain" name="grain" class="form-select">

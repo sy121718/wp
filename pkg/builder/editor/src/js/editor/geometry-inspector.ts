@@ -7,13 +7,13 @@ import {
   GeometryBoundaryError,
 } from "./geometry-journal.js";
 import { prepareGeometry } from "./geometry-transaction.js";
-import type { GeometryCommit } from "./geometry-transaction.js";
+import type { GeometryCommit } from "./geometry-transaction.ts";
 import { cancelGeometry } from "./geometry-canvas.js";
 import { flowHeight } from "./geometry-flow.js";
 import { visibleOverflow } from "./geometry-visibility.js";
 import { geometryEpoch, invalidateGeometry } from "./geometry-epoch.js";
-import type { EditorInstance } from "./instance.js";
-import type { ComponentNode, EditorDocument } from "./contracts.js";
+import type { EditorInstance } from "./instance.ts";
+import type { ComponentNode, EditorDocument } from "./contracts.ts";
 import { presentGeometry } from "./geometry-canvas.js";
 import { effective, override, round } from "./geometry.js";
 const fits = new WeakMap<object, Set<Promise<void>>>();

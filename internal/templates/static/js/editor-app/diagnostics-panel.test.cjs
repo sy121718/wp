@@ -69,7 +69,7 @@ function setup() {
     const source = fs.readFileSync(__dirname + '/methods/app-panels.js', 'utf8')
         // 去掉 import：把依赖桩直接注入沙箱。产物导出是文末 `export { appPanelMethods };`
         // 块，剥掉后剩 `const appPanelMethods` —— vm 顶层 const 不挂 context，改成 var。
-        .replace(/^import[\s\S]*?;\n/m, '')
+        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*["'][^"']+["']\s*;?/g, '')
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
         .replace(/^const\s+appPanelMethods\s*=/gm, 'var appPanelMethods =');
     sandbox.meta = {};

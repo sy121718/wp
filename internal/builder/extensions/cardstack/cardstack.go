@@ -238,24 +238,28 @@ func init() {
 		Fns:    []string{"initCardStackHover"},
 		Feats:  []string{"data-cardstack-hover"},
 		Source: enhanceHoverJS,
+		DeferViewport: true,
 	})
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initCardStacks"},
 		Feats:  []string{"data-cardstack-drag"},
 		Source: enhanceDragJS,
+		DeferViewport: true,
 	})
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initCardDecks"},
 		Feats:  []string{"data-cardstack-deck"},
 		Source: enhanceDeckJS,
+		DeferViewport: true,
 	})
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initSlideStacks"},
 		Feats:  []string{"data-cardstack-slide"},
 		Source: enhanceSlideJS,
+		DeferViewport: true,
 	})
 }
 

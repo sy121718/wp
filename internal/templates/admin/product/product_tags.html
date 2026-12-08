@@ -1,5 +1,4 @@
-{* admin/product/product_tags.html — 标签列表；新建 / 编辑在独立路由，列表不放表单。
-   重算保持行内动作（只改该标签自己的归属），批量重算在列表卡头部。 *}
+{* admin/product/product_tags.html — 标签双栏工作区：左快速新增/编辑 + 右搜索与列表（含预览与完整编辑跳转）。 *}
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/empty_state_shell.html"}}
@@ -9,6 +8,7 @@
 {{block topbarTitle()}}{{ t("tagTitle", "商品标签") }}{{end}}
 {{block body()}}
 
+{{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
 {{ruleTypes := .RuleTypes}}
 {{fKeyword := .Query.Keyword}}
@@ -16,6 +16,11 @@
 {{canUpdate := isset(.Buttons["product.tag_update"])}}
 {{canDelete := isset(.Buttons["product.tag_delete"])}}
 {{canRecalc := isset(.Buttons["product.tag_recalc"])}}
+{{editItem := .["EditItem"]}}
+{{isEdit := isset(.EditItem) && .EditItem != nil}}
+{{formAllowed := isEdit ? canUpdate : canCreate}}
+{{baseHref := route("admin.product.tags", "project", selectedProject)}}
+
 <div class="stack">
     {{if canRecalc}}
     <form data-write hx-post="/api/product/tag/recalc" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload id="tag-recalc-all" class="hidden-form">
@@ -24,8 +29,65 @@
     </form>
     {{end}}
 
-    {{yield listFilterOpen()}}
-    <form method="get" action="/admin/product-tags" class="filter-fields">
+    <div class="taxonomy-split">
+        <section class="card card-body taxonomy-split-form">
+            <div class="taxonomy-form-head">
+                <h2 class="card-title">{{if isEdit}}{{ t("taxQuickEdit", "快速编辑") }}{{else}}{{ t("tagNewTitle", "新建标签") }}{{end}}</h2>
+                {{if isEdit}}
+                <div class="taxonomy-form-links">
+                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", editItem.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("taxSwitchNew", "切换为新增") }}</a>
+                </div>
+                {{end}}
+            </div>
+            <form data-write id="tag-quick-form"
+                  hx-post="/api/product/tag/{{if isEdit}}update{{else}}create{{end}}"
+                  hx-target="find [data-write-result]" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+                  data-write-builder="product-tag" data-write-next="{{ safeURL((baseHref)) }}" class="form-stack">
+                <div data-write-result></div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                {{if isEdit}}<input type="hidden" name="id" value="{{editItem.ID}}">{{end}}
+
+                <div class="form-field">
+                    <label class="form-label req" for="tag-q-name">{{t("tagNameLabel", "标签名称")}}</label>
+                    <input class="form-input" id="tag-q-name" type="text" name="name" value="{{if isEdit}}{{editItem.Name}}{{end}}" placeholder="{{t("tagNameLabel", "标签名称")}}" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="tag-q-slug">{{t("tagSlugLabel", "URL 段")}}</label>
+                    <input class="form-input" id="tag-q-slug" type="text" name="slug" value="{{if isEdit}}{{editItem.Slug}}{{end}}" placeholder="{{t("tagSlugLabel", "URL 段")}}" autocomplete="off">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="tag-q-kind">{{t("tagKindLabel", "类型")}}</label>
+                    {{qKind := "manual"}}{{if isEdit}}{{qKind = editItem.Kind}}{{end}}
+                    <select class="form-select" id="tag-q-kind" name="kind">
+                        <option value="manual" {{if qKind == "manual"}}selected{{end}}>{{t("tagManualLabel", "手工标签")}}</option>
+                        <option value="rule" {{if qKind == "rule"}}selected{{end}}>{{t("tagRuleKindText", "自动标签（按规则）")}}</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="tag-q-sort">{{t("tagSort", "排序")}}</label>
+                    <input class="form-input" id="tag-q-sort" type="number" name="sort" value="{{if isEdit}}{{editItem.Sort}}{{else}}0{{end}}" inputmode="numeric" step="1">
+                </div>
+                {{if isEdit}}
+                <input type="hidden" name="ruleType" value="{{editItem.RuleType}}">
+                {{if editItem.RuleValues.HasDays}}<input type="hidden" name="days" value="{{editItem.RuleValues.Days}}">{{end}}
+                {{if editItem.RuleValues.HasMinPrice}}<input type="hidden" name="minPrice" value="{{editItem.RuleValues.MinPrice}}">{{end}}
+                {{if editItem.RuleValues.HasMaxPrice}}<input type="hidden" name="maxPrice" value="{{editItem.RuleValues.MaxPrice}}">{{end}}
+                {{else}}
+                <input type="hidden" name="ruleType" value="">
+                {{end}}
+                <div class="form-actions">
+                    <button data-requires-js hidden type="submit" class="btn btn-primary"{{if !formAllowed}} disabled{{end}}>{{ t("uiActionSave", "保存") }}</button>
+                </div>
+            </form>
+        </section>
+
+        <div class="taxonomy-split-list">
+            {{yield listFilterOpen()}}
+            <form method="get" action="/admin/product-tags" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
                     <label for="tags-filter-keyword">{{ t("uiFieldKw", "关键词") }}</label>
@@ -34,144 +96,141 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{ t("uiFltSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.tags", "project", selectedProject) }}">{{ t("uiFltReset", "重置") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("uiFltReset", "重置") }}</a>
                 </div>
             </form>
-    {{yield listFilterClose()}}
+            {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("tagTitle", "商品标签"))}}
-        {{if len(.Scope.Projects) > 1}}
-        <form class="page-context form-inline" method="get" action="/admin/product-tags">
-            <label class="sr-only" for="tags-project">{{ t("tagProjAria", "站点工程") }}</label>
-            <select class="form-select" id="tags-project" name="project" onchange="this.form.submit()">
-                {{range _, p := .Scope.Projects}}
-                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+            {{yield listCardOpen(title=t("tagTitle", "商品标签"))}}
+                {{if len(.Scope.Projects) > 1}}
+                <form class="page-context form-inline" method="get" action="/admin/product-tags">
+                    <label class="sr-only" for="tags-project">{{ t("tagProjAria", "站点工程") }}</label>
+                    <select class="form-select" id="tags-project" name="project" onchange="this.form.submit()">
+                        {{range _, p := .Scope.Projects}}
+                        <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                        {{end}}
+                    </select>
+                </form>
                 {{end}}
-            </select>
-        </form>
-        {{end}}
-        {{if canRecalc}}
-        <button data-requires-js hidden type="submit" form="tag-recalc-all" class="btn btn-sm">{{ t("tagRecalcAll", "重算本工程全部自动标签") }}</button>
-        {{end}}
-        {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="{{ route("admin.product.tagsNew", "project", selectedProject) }}">＋ {{ t("tagNewTitle", "新建标签") }}</a>
-        {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+                {{if canRecalc}}
+                <button data-requires-js hidden type="submit" form="tag-recalc-all" class="btn btn-sm">{{ t("tagRecalcAll", "重算本工程全部自动标签") }}</button>
+                {{end}}
+                {{if canCreate}}
+                <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.tagsNew", "project", selectedProject) }}">＋ {{ t("tagNewTitle", "新建标签") }}</a>
+                {{end}}
+                {{yield listCardTools()}}
+            {{yield listCardHeadClose()}}
 
-        <form data-write hx-post="/api/product/tag/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <div data-write-result></div>
-            <p class="form-hint" data-bulk-none="{{t("tagBulkNoneSel", "没有勾选任何标签，列表未改动。")}}" role="status" hidden></p>
-            <p class="form-hint" data-write-status role="status" hidden></p>
+                <form data-write hx-post="/api/product/tag/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
+                    <input type="hidden" name="projectId" value="{{selectedProject}}">
+                    <div data-write-result></div>
+                    <p class="form-hint" data-bulk-none="{{t("tagBulkNoneSel", "没有勾选任何标签，列表未改动。")}}" role="status" hidden></p>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
 
-            {{if canDelete}}{{if len(.Result.Items) > 0}}
-            {{yield bulkBarOpen(count=t("uiBulkSel", "已选 {n} 项"))}}
-                <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                        hx-confirm="{{t("tagBulkConfirm", "删除选中的标签？商品上的这些标签会被一并解绑。")}}">{{t("uiBulkDel", "批量删除")}}</button>
-            {{yield bulkBarClose()}}
-            {{end}}{{end}}
+                    {{if canDelete}}{{if len(.Result.Items) > 0}}
+                    {{yield bulkBarOpen(count=t("uiBulkSel", "已选 {n} 项"))}}
+                        <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
+                                hx-confirm="{{t("tagBulkConfirm", "删除选中的标签？商品上的这些标签会被一并解绑。")}}">{{t("uiBulkDel", "批量删除")}}</button>
+                    {{yield bulkBarClose()}}
+                    {{end}}{{end}}
 
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("tagListTitle", "标签列表") }}">
-                <table class="data-table">
-                    <thead>
-                    <tr>
-                        <th class="col-check">
-                            <input type="checkbox" data-check-all aria-label="{{ t("uiBulkSelectAll", "全选") }}">
-                        </th>
-                        <th>{{ t("tagNameCol", "标签") }}</th>
-                        <th>{{ t("tagSlugCol", "URL 段") }}</th>
-                        <th>{{ t("tagKindCol", "类型") }}</th>
-                        <th>{{ t("tagRuleCol", "规则") }}</th>
-                        <th>{{ t("tagHits", "命中") }}</th>
-                        <th>{{ t("tagRecalcAt", "重算时间") }}</th>
-                        <th class="col-actions">{{ t("tagActions", "操作") }}</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {{if len(.Result.Items) == 0}}
-                    <tr><td colspan="8" class="cell-wrap">
-                        {{yield emptyStateOpen()}}
-                            {{if .Query.Keyword != ""}}
-                            <p class="empty-title">{{ t("tagNoMatches", "没有匹配的标签") }}</p>
-                            <div class="empty-actions">
-                                <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.tags", "project", selectedProject) }}">{{ t("uiFltReset", "重置") }}</a>
-                            </div>
+                    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("tagListTitle", "标签列表") }}">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th class="col-check">
+                                    <input type="checkbox" data-check-all aria-label="{{ t("uiBulkSelectAll", "全选") }}">
+                                </th>
+                                <th>{{ t("tagNameCol", "标签") }}</th>
+                                <th>{{ t("tagSlugCol", "URL 段") }}</th>
+                                <th>{{ t("tagKindCol", "类型") }}</th>
+                                <th>{{ t("tagRuleCol", "规则") }}</th>
+                                <th>{{ t("tagHits", "命中") }}</th>
+                                <th>{{ t("tagRecalcAt", "重算时间") }}</th>
+                                <th class="col-actions">{{ t("tagActions", "操作") }}</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {{if len(.Result.Items) == 0}}
+                            <tr><td colspan="8" class="cell-wrap">
+                                {{yield emptyStateOpen()}}
+                                    {{if .Query.Keyword != ""}}
+                                    <p class="empty-title">{{ t("tagNoMatches", "没有匹配的标签") }}</p>
+                                    <div class="empty-actions">
+                                        <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("uiFltReset", "重置") }}</a>
+                                    </div>
+                                    {{else}}
+                                    <p class="empty-title">{{ t("tagEmptyTitle", "还没有标签") }}</p>
+                                    {{end}}
+                                {{yield emptyStateClose()}}
+                            </td></tr>
                             {{else}}
-                            <p class="empty-title">{{ t("tagEmptyTitle", "还没有标签") }}</p>
-                            {{if canCreate}}
-                            <div class="empty-actions">
-                                <a class="btn btn-primary" href="{{ route("admin.product.tagsNew", "project", selectedProject) }}">＋ {{ t("tagNewTitle", "新建标签") }}</a>
-                            </div>
+                            {{range _, tag := .Result.Items}}
+                            <tr{{if isEdit && editItem.ID == tag.ID}} class="taxonomy-row-active"{{end}}>
+                                <td class="col-check">
+                                    <input type="checkbox" name="ids" value="{{tag.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
+                                </td>
+                                <td>{{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-tags", "project", selectedProject, "edit", tag.ID) }}"><strong>{{tag.Name}}</strong></a>{{else}}<strong>{{tag.Name}}</strong>{{end}}</td>
+                                <td>{{if tag.Slug != ""}}<code>{{tag.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
+                                <td>{{yield badgeOpen(tone=(tag.Kind == "rule") ? "info" : "mute")}}{{if tag.Kind == "rule"}}{{t("tagRuleKind", "自动")}}{{else if tag.Kind == "manual"}}{{t("tagManualKind", "手工")}}{{else}}{{tag.Kind}}{{end}}{{yield badgeClose()}}</td>
+                                <td>{{if tag.Kind == "rule"}}{{include "components/tag_rule_text.html" map("rt", tag.RuleType, "rv", tag.RuleValues)}}{{else}}<span class="text-mute">—</span>{{end}}</td>
+                                <td>
+                                    {{if tag.ProductCount > 0}}
+                                    <button type="button" class="btn btn-sm" id="tag-hit-count-{{tag.ID}}"
+                                            data-product-tag-hits="{{tag.ID}}" data-project-id="{{selectedProject}}">{{t("tagHitCount", "{count} 个商品", map("count", tag.ProductCount))}}</button>
+                                    {{else}}<span class="text-mute">{{t("tagHitCount", "{count} 个商品", map("count", 0))}}</span>{{end}}
+                                </td>
+                                <td>{{if tag.RecalcAt.TimeOrZero()}}{{formatTime(tag.RecalcAt)}}{{else}}{{t("tagRecalcNone", "未按规则重算过")}}{{end}}</td>
+                                <td class="col-actions">
+                                    <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "tag", "id", tag.ID) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
+                                    {{if canUpdate}}
+                                    <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/product-tags", "project", selectedProject, "edit", tag.ID) }}">{{ t("taxQuickEdit", "快速编辑") }}</a>
+                                    <a class="btn btn-sm" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
+                                    {{end}}
+                                    {{if tag.Kind == "rule"}}
+                                    <button data-requires-js hidden type="submit" form="tag-recalc-{{tag.ID}}" class="btn btn-sm">{{ t("tagListRecalc", "重算") }}</button>
+                                    {{end}}
+                                    {{if canDelete}}
+                                    <button data-requires-js hidden type="submit" form="tag-del-{{tag.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
+                                    {{end}}
+                                </td>
+                            </tr>
                             {{end}}
                             {{end}}
-                        {{yield emptyStateClose()}}
-                    </td></tr>
-                    {{else}}
-                    {{range _, tag := .Result.Items}}
-                    <tr>
-                        <td class="col-check">
-                            <input type="checkbox" name="ids" value="{{tag.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
-                        </td>
-                        <td>{{if canUpdate}}<a class="row-title-link" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}"><strong>{{tag.Name}}</strong></a>{{else}}<strong>{{tag.Name}}</strong>{{end}}</td>
-                        <td>{{if tag.Slug != ""}}<code>{{tag.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
-                        <td>{{yield badgeOpen(tone=(tag.Kind == "rule") ? "info" : "mute")}}{{if tag.Kind == "rule"}}{{t("tagRuleKind", "自动")}}{{else if tag.Kind == "manual"}}{{t("tagManualKind", "手工")}}{{else}}{{tag.Kind}}{{end}}{{yield badgeClose()}}</td>
-                        <td>{{if tag.Kind == "rule"}}{{include "components/tag_rule_text.html" map("rt", tag.RuleType, "rv", tag.RuleValues)}}{{else}}<span class="text-mute">—</span>{{end}}</td>
+                            </tbody>
+                        </table>
+                    </div>
+                </form>
 
-                        <td>
-                            {{if tag.ProductCount > 0}}
-                            <button type="button" class="btn btn-sm" id="tag-hit-count-{{tag.ID}}"
-                                    data-product-tag-hits="{{tag.ID}}" data-project-id="{{selectedProject}}">{{t("tagHitCount", "{count} 个商品", map("count", tag.ProductCount))}}</button>
-                            {{else}}<span class="text-mute">{{t("tagHitCount", "{count} 个商品", map("count", 0))}}</span>{{end}}
-                        </td>
+                {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
+            {{yield listCardClose()}}
 
-                        <td>{{if tag.RecalcAt.TimeOrZero()}}{{formatTime(tag.RecalcAt)}}{{else}}{{t("tagRecalcNone", "未按规则重算过")}}{{end}}</td>
-                        <td class="col-actions">
-                            {{if canUpdate}}
-                            <a class="btn btn-sm" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}">{{ t("uiActEdit", "编辑") }}</a>
+            {{include "components/product_tag_hits.html"}}
+
+            <details class="section-fold card">
+                <summary>
+                    <span class="fold-title">{{ t("tagRulesTitle", "内置规则类型") }}</span>
+                    <span class="fold-note">{{ t("tagRulesNote", "自动标签可选的内置规则与参数（只读）") }}</span>
+                </summary>
+                <div class="fold-body">
+                    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("tagRulesAria", "内置规则类型") }}">
+                        <table class="data-table data-table-wide">
+                            <thead><tr><th>{{ t("tagType", "类型") }}</th><th>{{ t("tagDesc", "说明") }}</th><th>{{ t("tagArgs", "参数") }}</th></tr></thead>
+                            <tbody>
+                            {{range _, r := ruleTypes}}
+                            <tr>
+                                <td><code>{{r.Type}}</code></td>
+                                <td>{{if r.Type == "new_arrival"}}{{t("tagNewName", "新品（上架 N 天内）")}}{{else if r.Type == "price_range"}}{{t("tagPriceName", "价格区间（存在启用变体落在区间内）")}}{{else if r.Type == "on_sale"}}{{t("tagSaleName", "促销（有划线价）")}}{{else}}{{r.Type}}{{end}}</td>
+                                <td>{{if r.Type == "new_arrival"}}{{t("tagNewArgs", "days：必填，1~365 的整数（上架时间以 products.published_at 为准）")}}{{else if r.Type == "price_range"}}{{t("tagPriceArgs", "minPrice / maxPrice：至少给一个，0~1000000000 的非负数，minPrice ≤ maxPrice")}}{{else if r.Type == "on_sale"}}{{t("tagSaleArgs", "无参数（留空即 {}）；命中条件为存在启用变体且对比价高于售价")}}{{end}}</td>
+                            </tr>
                             {{end}}
-                            {{if tag.Kind == "rule"}}
-                            <button data-requires-js hidden type="submit" form="tag-recalc-{{tag.ID}}" class="btn btn-sm">{{ t("tagListRecalc", "重算") }}</button>
-                            {{end}}
-                            {{if canDelete}}
-                            <button data-requires-js hidden type="submit" form="tag-del-{{tag.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
-                            {{end}}
-                        </td>
-                    </tr>
-                    {{end}}
-                    {{end}}
-                    </tbody>
-                </table>
-            </div>
-        </form>
-
-        {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
-    {{yield listCardClose()}}
-
-    {{include "components/product_tag_hits.html"}}
-
-    <details class="section-fold card">
-        <summary>
-            <span class="fold-title">{{ t("tagRulesTitle", "内置规则类型") }}</span>
-            <span class="fold-note">{{ t("tagRulesNote", "自动标签可选的内置规则与参数（只读）") }}</span>
-        </summary>
-        <div class="fold-body">
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("tagRulesAria", "内置规则类型") }}">
-                <table class="data-table data-table-wide">
-                    <thead><tr><th>{{ t("tagType", "类型") }}</th><th>{{ t("tagDesc", "说明") }}</th><th>{{ t("tagArgs", "参数") }}</th></tr></thead>
-                    <tbody>
-                    {{range _, r := ruleTypes}}
-                    <tr>
-                        <td><code>{{r.Type}}</code></td>
-                        <td>{{if r.Type == "new_arrival"}}{{t("tagNewName", "新品（上架 N 天内）")}}{{else if r.Type == "price_range"}}{{t("tagPriceName", "价格区间（存在启用变体落在区间内）")}}{{else if r.Type == "on_sale"}}{{t("tagSaleName", "促销（有划线价）")}}{{else}}{{r.Type}}{{end}}</td>
-                        <td>{{if r.Type == "new_arrival"}}{{t("tagNewArgs", "days：必填，1~365 的整数（上架时间以 products.published_at 为准）")}}{{else if r.Type == "price_range"}}{{t("tagPriceArgs", "minPrice / maxPrice：至少给一个，0~1000000000 的非负数，minPrice ≤ maxPrice")}}{{else if r.Type == "on_sale"}}{{t("tagSaleArgs", "无参数（留空即 {}）；命中条件为存在启用变体且对比价高于售价")}}{{end}}</td>
-                    </tr>
-                    {{end}}
-                    </tbody>
-                </table>
-            </div>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </details>
         </div>
-    </details>
+    </div>
 
     {{range _, tag := .Result.Items}}
     {{if tag.Kind == "rule"}}

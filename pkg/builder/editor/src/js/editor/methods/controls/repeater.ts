@@ -3,9 +3,9 @@ import { commitGeometryEdit } from "../../geometry-inspector.js";
 
 import { alignMutation, buildDefaultChild, clone } from "../../core.js";
 import { alignedRepeatersOf } from "../../catalog.js";
-import type { AlignAction, AlignMutation } from "../../catalog.js";
+import type { AlignAction, AlignMutation } from "../../catalog.ts";
 import { commit, get, set, heading } from "./base.js";
-import type { ControlContext } from "./base.js";
+import type { ControlContext } from "./base.ts";
 import { iconPopupPicker, richTextField } from "./text.js";
 
 /** list 组件的条目。 */

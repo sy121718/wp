@@ -6,9 +6,6 @@
 {{job := .Job}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row"><h1>{{t("aiJobView", "任务详情")}}</h1></div>
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.seo.aiTasks", "project", job.ProjectID) }}">{{t("aiJobBack", "返回任务")}}</a>
         </div>

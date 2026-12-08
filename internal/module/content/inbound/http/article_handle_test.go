@@ -14,6 +14,7 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	"go_wp/internal/templates"
+	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -58,6 +59,12 @@ func articleUpdatePost(e *web.Router, form url.Values) *httptest.ResponseRecorde
 
 // 文章更新是普通表单写：失败交共享失败出口（HTML 错误区），不再是 JSON。
 func TestArticleUpdateFailureReturnsHTMLFragment(t *testing.T) {
+	i18n.InjectForTest(map[string]map[string]string{
+		contentenums.ErrMissingTitle: {"zh-CN": "请先填写文章标题。"},
+		contentenums.ErrInvalidField: {"zh-CN": "内容字段不在白名单"},
+	}, nil)
+	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
+
 	old := &contentdto.ContentResp{ID: "a1", Slug: "original-slug", Revision: 7, UpdatedAt: "2026-09-19 12:30:45", Data: map[string]any{
 		"title": "数据库旧标题", "body": "<p>数据库旧正文</p>",
 	}}
@@ -68,8 +75,8 @@ func TestArticleUpdateFailureReturnsHTMLFragment(t *testing.T) {
 		status  int
 		message string
 	}{
-		{name: "标题缺失", form: url.Values{"id": {"a1"}, "title": {""}, "body": {"<p>新正文</p>"}}, status: http.StatusBadRequest, message: articleMissingTitleMsg.Fallback},
-		{name: "业务拒绝", err: errors.New(contentenums.ErrInvalidField), form: url.Values{"id": {"a1"}, "title": {"新标题"}, "body": {"<p>新正文</p>"}}, status: http.StatusBadRequest, message: articleFallbacks[contentenums.ErrInvalidField]},
+		{name: "标题缺失", form: url.Values{"id": {"a1"}, "title": {""}, "body": {"<p>新正文</p>"}}, status: http.StatusBadRequest, message: "请先填写文章标题。"},
+		{name: "业务拒绝", err: contentenums.Err(contentenums.ErrInvalidField), form: url.Values{"id": {"a1"}, "title": {"新标题"}, "body": {"<p>新正文</p>"}}, status: http.StatusBadRequest, message: "内容字段不在白名单"},
 		{name: "内部错误归口", err: errors.New("relation secret_table does not exist"), form: url.Values{"id": {"a1"}, "title": {"新标题"}, "body": {"<p>新正文</p>"}}, status: http.StatusInternalServerError, message: "系统内部错误"},
 	}
 	for _, tc := range cases {
@@ -109,6 +116,10 @@ func TestArticleUpdateFailureReturnsHTMLFragment(t *testing.T) {
 }
 
 func TestArticleUpdateMissingIDReturnsHTMLFragment(t *testing.T) {
+	i18n.InjectForTest(map[string]map[string]string{
+		contentenums.ErrMissingID: {"zh-CN": "缺少文章标识，请回到列表页重试。"},
+	}, nil)
+	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	s := &articleUpdateContentStub{}
 	form := url.Values{"id": {""}, "title": {"标题"}, "body": {"<p>正文</p>"}}
@@ -117,7 +128,7 @@ func TestArticleUpdateMissingIDReturnsHTMLFragment(t *testing.T) {
 		t.Fatalf("缺 id 应回 400，实际 %d: %s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, articleMissingIDMsg.Fallback) {
+	if !strings.Contains(body, "缺少文章标识") {
 		t.Errorf("响应应含受控文案：%s", body)
 	}
 	if strings.Contains(body, "</html>") {

@@ -312,9 +312,8 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 		OrderNo:   orderNo,
 		Status:    ordermodel.OrderStatusPending,
 
-		FulfillmentStatus: ordermodel.FulfillmentPending,
-		UserID:            userID,
-		CustomerEmail:     email,
+		UserID:        userID,
+		CustomerEmail: email,
 		CustomerName:      strings.TrimSpace(req.CustomerName),
 		CustomerPhone:     strings.TrimSpace(req.CustomerPhone),
 
@@ -393,7 +392,10 @@ func (s *Service) applyLineMoney(ctx context.Context, d *orderDraft, userID *uin
 }
 
 func (s *Service) resolveDraftUserID(ctx context.Context, req *orderdto.CreateOrderReq) *uint64 {
-	if req == nil || req.UserID != nil || s.guest == nil {
+	if req == nil {
+		return nil
+	}
+	if req.UserID != nil || s.guest == nil {
 		return req.UserID
 	}
 	if req.ProvisionGuestAccount != nil && !*req.ProvisionGuestAccount {
@@ -586,13 +588,19 @@ func (s *Service) resolveCoupon(ctx context.Context, projectID, couponCode strin
 }
 
 func (s *Service) provisionGuestAccountTx(ctx context.Context, tx *gorm.DB, req *orderdto.CreateOrderReq) (*uint64, *usercontract.GuestAccountMail, error) {
-	if req == nil || req.UserID != nil || s.guest == nil {
+	if req == nil {
+		return nil, nil, nil
+	}
+	if req.UserID != nil || s.guest == nil {
 		return req.UserID, nil, nil
 	}
 
 	if req.ProvisionGuestAccount != nil && !*req.ProvisionGuestAccount {
 		return req.UserID, nil, nil
 	}
+	// 开号失败不应污染外层下单事务（PG 事务内任意 SQL 错误都会置为 25P02 aborted），用保存点隔离。
+	const sp = "sp_order_guest_provision"
+	hasSP := tx != nil && tx.SavePoint(sp).Error == nil
 	gres, gerr := s.guest.EnsureGuestAccountTx(ctx, tx, &usercontract.GuestAccountInput{
 		Email:      strings.TrimSpace(req.CustomerEmail),
 		Name:       strings.TrimSpace(req.CustomerName),
@@ -600,6 +608,9 @@ func (s *Service) provisionGuestAccountTx(ctx context.Context, tx *gorm.DB, req 
 		RegisterIP: req.IPAddress,
 	})
 	if gerr != nil || gres == nil || gres.UserID == 0 {
+		if hasSP {
+			_ = tx.RollbackTo(sp).Error
+		}
 		if gerr != nil {
 			logger.Scene("order").Error(gerr, "访客开号失败（不阻断下单）")
 		}
@@ -901,8 +912,6 @@ func (s *Service) payOrderTx(ctx context.Context, tx *gorm.DB, projectID string,
 		"paid_at":        now,
 		"update_time":    now,
 		"payment_method": method,
-
-		"fulfillment_status": ordermodel.FulfillmentPaid,
 	}
 
 	if title != "" {
@@ -986,11 +995,27 @@ var allowedTransitions = map[string]map[string]bool{
 	ordermodel.OrderStatusPending: {
 		ordermodel.OrderStatusPaid:      true,
 		ordermodel.OrderStatusCancelled: true,
+		ordermodel.OrderStatusFailed:    true,
 	},
 	ordermodel.OrderStatusPaid: {
 		ordermodel.OrderStatusShipped:   true,
 		ordermodel.OrderStatusCancelled: true,
 		ordermodel.OrderStatusRefunded:  true,
+		ordermodel.OrderStatusFailed:    true,
+	},
+	ordermodel.OrderStatusReadyToShip: {
+		ordermodel.OrderStatusPartialShipped: true,
+		ordermodel.OrderStatusShipped:        true,
+		ordermodel.OrderStatusCancelled:      true,
+		ordermodel.OrderStatusRefunded:       true,
+	},
+	ordermodel.OrderStatusPartialShipped: {
+		ordermodel.OrderStatusShipped:  true,
+		ordermodel.OrderStatusRefunded: true,
+	},
+	ordermodel.OrderStatusReshipping: {
+		ordermodel.OrderStatusShipped:  true,
+		ordermodel.OrderStatusRefunded: true,
 	},
 	ordermodel.OrderStatusShipped: {
 		ordermodel.OrderStatusCompleted: true,
@@ -1001,12 +1026,16 @@ var allowedTransitions = map[string]map[string]bool{
 	},
 	ordermodel.OrderStatusCancelled: {},
 	ordermodel.OrderStatusRefunded:  {},
+	ordermodel.OrderStatusFailed:    {},
 }
 
 func isKnownStatus(s string) bool {
 	for _, v := range []string{
-		ordermodel.OrderStatusPending, ordermodel.OrderStatusPaid, ordermodel.OrderStatusShipped,
-		ordermodel.OrderStatusCompleted, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded,
+		ordermodel.OrderStatusPending, ordermodel.OrderStatusPaid,
+		ordermodel.OrderStatusReadyToShip, ordermodel.OrderStatusPartialShipped,
+		ordermodel.OrderStatusShipped, ordermodel.OrderStatusReshipping,
+		ordermodel.OrderStatusCompleted, ordermodel.OrderStatusCancelled,
+		ordermodel.OrderStatusRefunded, ordermodel.OrderStatusFailed,
 	} {
 		if s == v {
 			return true
@@ -1064,9 +1093,8 @@ func (s *Service) changeStatusTx(ctx context.Context, tx *gorm.DB, projectID str
 			return errors.New(transitionError(e.Status, to))
 		}
 		fields := map[string]any{
-			"status":             to,
-			"update_time":        now,
-			"fulfillment_status": ordermodel.FulfillmentOfStatus(to),
+			"status":      to,
+			"update_time": now,
 		}
 
 		switch to {
@@ -1165,8 +1193,6 @@ func (s *Service) cancelOrderTx(ctx context.Context, tx *gorm.DB, scopeProjectID
 			"status":        ordermodel.OrderStatusCancelled,
 			"cancel_reason": reason,
 			"update_time":   now,
-
-			"fulfillment_status": ordermodel.FulfillmentCancelled,
 		}); uerr != nil {
 			return uerr
 		}
@@ -1267,8 +1293,6 @@ func (s *Service) refundOrderTx(ctx context.Context, tx *gorm.DB, projectID stri
 		"status":              ordermodel.OrderStatusRefunded,
 		"original_refund_ref": "",
 		"update_time":         now,
-
-		"fulfillment_status": ordermodel.FulfillmentRefunded,
 	}
 	if tid := strings.TrimSpace(req.TransactionID); tid != "" {
 		fields["transaction_id"] = tid

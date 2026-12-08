@@ -70,7 +70,6 @@ func (s *Service) freezeOrderTx(ctx context.Context, tx *gorm.DB, e *ordermodel.
 	fields := map[string]any{
 		"status":       ordermodel.OrderStatusCompleted,
 		"completed_at": now, "update_time": now,
-		"fulfillment_status":          ordermodel.FulfillmentOfStatus(ordermodel.OrderStatusCompleted),
 		"cost_total":                  costTotal,
 		"ship_cost_total":             shipCost,
 		"fee_total":                   feeTotal,

@@ -13,10 +13,10 @@ import { unbindBoundProp } from './controls/base.js';
 
 export { applyNestedContainerDefaults };
 
-import type { PaletteItem } from '../catalog.js';
-import type { LibraryCategory } from '../experience.js';
-import type { EditorInstance, DropPlacement } from '../instance.js';
-import type { BlockSummary, BusinessPreset, ComponentNode, EditorPreset } from '../contracts.js';
+import type { PaletteItem } from '../catalog.ts';
+import type { LibraryCategory } from '../experience.ts';
+import type { EditorInstance, DropPlacement } from '../instance.ts';
+import type { BlockSummary, BusinessPreset, ComponentNode, EditorPreset } from '../contracts.ts';
 
 /** 可插入条目：组件库条目与全局引用条目共用。 */
 interface CanvasInsertItem {

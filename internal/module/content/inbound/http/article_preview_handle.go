@@ -10,11 +10,11 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	pagecontract "go_wp/internal/module/page/contract"
-	pageenums "go_wp/internal/module/page/enums"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/richdoc"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
@@ -57,15 +57,19 @@ func (h *Handle) ArticleSeoDrawer(c *web.Ctx) {
 		q = &contentdto.ArticleIDQuery{}
 	}
 	q.Normalize()
+	ctx := c.Request().Context()
+	if q.ProjectID == "" {
+		q.ProjectID = articleProjectOrDefault("", articleProjectOptions(ctx, h))
+	}
 	id := q.ID
 	if id == "" || h == nil || h.svc == nil {
-		c.WriteHeader(http.StatusNotFound)
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
-	got, err := h.svc.Get(c.Request().Context(), &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
+	got, err := h.svc.Get(ctx, &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
 	if err != nil {
 		logger.Scene("content").With("article_id", id).Error(err, "读取文章失败（SEO 评测抽屉片段）")
-		c.WriteHeader(http.StatusNotFound)
+		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
 	item := got
@@ -125,18 +129,6 @@ const (
 	articleImportPathPrefix = "/article-"
 )
 
-const (
-	articleImportEmptyBodyText = contentenums.ImportErrEmptyBody
-	articleImportNoProjectText = contentenums.ImportErrNoProject
-	articleImportNoPathText    = contentenums.ImportErrNoPath
-	articleImportNoPageText    = contentenums.ImportErrNoPageCapability
-	articleImportDepsText      = contentenums.ImportErrDepsMissing
-)
-
-func articleImportTextMsg(key string) articleMsg {
-	return articleMsg{Key: key, Fallback: articleFallbacks[key]}
-}
-
 type articleImportText struct{ Key, Fallback string }
 
 var articleComponentLabels = map[string]articleImportText{
@@ -161,27 +153,27 @@ func (h *Handle) ArticleImportPreview(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleImportReq](c)
 	if err != nil {
 		pageview.RenderBare(c, ArticleImportFragmentTemplate, &contentdto.ArticleImportFragmentView{
-			Preview: contentdto.ArticleImportPreviewView{}, Err: articleImportErrMsg(c, err),
+			Preview: contentdto.ArticleImportPreviewView{}, Err: articlePageErr(c, err),
 		})
 		return
 	}
 	item, err := h.articleByID(c, form.ID, form.ProjectID)
 	if err != nil {
 		pageview.RenderBare(c, ArticleImportFragmentTemplate, &contentdto.ArticleImportFragmentView{
-			Preview: contentdto.ArticleImportPreviewView{}, Err: articleImportErrMsg(c, err),
+			Preview: contentdto.ArticleImportPreviewView{}, Err: articlePageErr(c, err),
 		})
 		return
 	}
 	res, err := articleCopyNodes(item.Data)
 	if err != nil {
 		pageview.RenderBare(c, ArticleImportFragmentTemplate, &contentdto.ArticleImportFragmentView{
-			Preview: contentdto.ArticleImportPreviewView{}, Err: articleImportErrMsg(c, err),
+			Preview: contentdto.ArticleImportPreviewView{}, Err: articlePageErr(c, err),
 		})
 		return
 	}
 
 	pageview.RenderBare(c, ArticleImportFragmentTemplate, &contentdto.ArticleImportFragmentView{
-		Preview: articleImportPreviewViewOf(c, res), Err: articleMsg{},
+		Preview: articleImportPreviewViewOf(c, res), Err: facing.Msg{},
 	})
 }
 
@@ -194,34 +186,34 @@ func (h *Handle) ArticleImportCreate(c *web.Ctx) {
 	id, projectID, draftPath := form.ID, form.ProjectID, form.DraftPath
 
 	if id == "" {
-		articleListJump(c, false, articleMissingIDMsg)
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrMissingID))
 		return
 	}
 	if h.pages == nil {
-		articleEditJump(c, false, id, articleImportTextMsg(articleImportDepsText))
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ImportErrDepsMissing))
 		return
 	}
-	if msg, ok := articleImportMissingFieldMsg(projectID, draftPath); ok {
-		articleEditJump(c, false, id, msg)
+	if key := articleImportMissingFieldKey(projectID, draftPath); key != "" {
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(key))
 		return
 	}
 	item, err := h.svc.Get(c.Request().Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
 	if err != nil {
-		articleEditJump(c, false, id, articleImportErrMsg(c, err))
+		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
 	res, err := articleCopyNodes(item.Data)
 	if err != nil {
-		articleEditJump(c, false, id, articleImportErrMsg(c, err))
+		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
 	if len(res.Nodes) == 0 {
-		articleEditJump(c, false, id, articleImportTextMsg(articleImportEmptyBodyText))
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ImportErrEmptyBody))
 		return
 	}
 	doc, err := articleImportDocument(item.Data, res.Nodes)
 	if err != nil {
-		articleEditJump(c, false, id, articleImportErrMsg(c, err))
+		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
 	page, err := h.pages.Create(c.Request().Context(), &pagecontract.CreateReq{
@@ -234,7 +226,7 @@ func (h *Handle) ArticleImportCreate(c *web.Ctx) {
 		DraftDocument:   doc,
 	})
 	if err != nil {
-		articleEditJump(c, false, id, articleImportErrMsg(c, err))
+		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
 
@@ -244,30 +236,23 @@ func (h *Handle) ArticleImportCreate(c *web.Ctx) {
 	pageview.RenderFragment(c, ArticleImportedTemplate, contentdto.ArticleImportedView{PageID: page.ID})
 }
 
-// articleImportMissingFieldMsg 把「缺哪个必填字段」摊平成一条消息事实：
-// 缺工程优先说明工程，其次才是路径。两项都齐时返回 false。
-func articleImportMissingFieldMsg(projectID, draftPath string) (articleMsg, bool) {
+// articleImportMissingFieldKey 返回第一个缺失必填字段的枚举 key。
+func articleImportMissingFieldKey(projectID, draftPath string) string {
 	switch {
 	case strings.TrimSpace(projectID) == "":
-		return articleImportTextMsg(articleImportNoProjectText), true
+		return contentenums.ImportErrNoProject
 	case strings.TrimSpace(draftPath) == "":
-		return articleImportTextMsg(articleImportNoPathText), true
+		return contentenums.ImportErrNoPath
 	}
-	return articleMsg{}, false
+	return ""
 }
 
 func (h *Handle) articleByID(c *web.Ctx, id, projectID string) (*contentdto.ContentResp, error) {
 	if id == "" {
-		return nil, errArticleIDMissing
+		return nil, contentenums.Err(contentenums.ErrMissingID)
 	}
 	return h.svc.Get(c.Request().Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
 }
-
-var errArticleIDMissing = &articleImportError{text: articleMissingIDText}
-
-type articleImportError struct{ text string }
-
-func (e *articleImportError) Error() string { return e.text }
 
 // articleCopyNodes 供转换预览和建页共用。复制已保存的文字和图片值，不留下指向原文章的动态绑定。
 func articleCopyNodes(data map[string]any) (*richdoc.Result, error) {
@@ -364,29 +349,16 @@ func articleImportPreviewViewOf(c *web.Ctx, res *richdoc.Result) contentdto.Arti
 	return view
 }
 
-func articleImportErrMsg(c *web.Ctx, err error) articleMsg {
-	return articleErrMsgOf(c, articleImportFallbacks, err)
-}
-
-var articleImportFallbacks = map[string]string{
-	pageenums.ErrInvalidParam:    "提交的信息不完整，请检查工程与页面路径后重试。",
-	pageenums.ErrProjectNotFound: "选择的站点工程不存在，请刷新页面后重试。",
-	pageenums.ErrInvalidKind:     "页面类型与内容目标不匹配（导入用的是普通页面类型），这是程序错误，请联系管理员。",
-	pageenums.ErrInvalidDocument: "生成的页面草稿不合法，请联系管理员（这是导入器的缺陷）。",
-	pageenums.ErrInvalidPath:     "页面路径不合法：只能包含字母、数字、连字符与斜杠。",
-	pageenums.ErrPathOccupied:    "这个页面路径已经被占用了，换一个（例如在末尾加 -2）。",
-}
-
 func articleImportBlockView(h *Handle, item *contentdto.ContentResp, id string,
 	projectOptions []contentdto.OptionResp) contentdto.ArticleImportBlockResp {
 	if id == "" {
-		return articleImportUnavailable(articleMsg{Key: contentenums.ImportHintSaveFirst, Fallback: "先保存这篇文章，再回来把它导入画布。"})
+		return articleImportUnavailable(facing.Msg{Key: contentenums.ImportHintSaveFirst, Fallback: "先保存这篇文章，再回来把它导入画布。"})
 	}
 	if h == nil || h.pages == nil {
-		return articleImportUnavailable(articleImportTextMsg(articleImportDepsText))
+		return articleImportUnavailable(facing.Msg{Key: contentenums.ImportErrDepsMissing, Fallback: "页面能力未装配（装配缺陷），本页只显示文章内容。"})
 	}
 	if len(projectOptions) == 0 {
-		return articleImportUnavailable(articleMsg{Key: contentenums.ImportHintNoProject, Fallback: "还没有站点工程：先在「页面」里建一个工程，导入需要知道页面挂到哪个站。"})
+		return articleImportUnavailable(facing.Msg{Key: contentenums.ImportHintNoProject, Fallback: "还没有站点工程：先在「页面」里建一个工程，导入需要知道页面挂到哪个站。"})
 	}
 
 	slug := articleSlugOf(item)
@@ -451,7 +423,7 @@ func articleCopyRowOf(row pagecontract.ArticleCopyResp, projectName string) cont
 	}
 }
 
-func articleImportUnavailable(hint articleMsg) contentdto.ArticleImportBlockResp {
+func articleImportUnavailable(hint facing.Msg) contentdto.ArticleImportBlockResp {
 
 	return contentdto.ArticleImportBlockResp{ImportHint: hint}
 }
@@ -480,7 +452,7 @@ func articleScoreViewOf(data map[string]any, articleURL, lang string,
 	sv.HasSerpDesc = strings.TrimSpace(sv.SerpDesc) != ""
 	sv.SerpURL = articleURL
 	if strings.TrimSpace(sv.SerpURL) == "" {
-		sv.SerpURL = articleBlogPathPrefix + "example"
+		sv.SerpURL = "/blog/example"
 	}
 	sv.HasSerpURL = true
 	return sv

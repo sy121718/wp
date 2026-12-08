@@ -33,6 +33,8 @@ type Props struct {
 
 	Variant string `json:"variant,omitempty" ct:"select,solid=实心,outline=描边,soft=浅底,default=solid,sec=style,label=风格" l10n:"-"`
 
+	Palette string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
+
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=主色调" l10n:"-"`
 
 	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色覆盖" l10n:"-"`
@@ -65,6 +67,9 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	if p.Text == "" && p.Count <= 0 && !p.Dot {
 		return fmt.Errorf("徽章必须提供文字、数字计数或圆点")
 	}
+	if err := core.ValidateColorPalette(p.Palette); err != nil {
+		return err
+	}
 	if p.Icon != "" {
 		if _, ok := core.IconSVG(p.Icon); !ok {
 			return fmt.Errorf("未知图标 %q", p.Icon)
@@ -77,10 +82,7 @@ func validateExtra(p *Props, nodeID string) (err error) {
 }
 
 func effectiveColor(p *Props) string {
-	if p.Color == "" {
-		return defaultColor
-	}
-	return p.Color
+	return core.ResolvePaletteColor(p.Palette, p.Color)
 }
 
 //go:embed badge.css

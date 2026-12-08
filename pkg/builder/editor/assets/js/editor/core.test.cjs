@@ -59,9 +59,9 @@ function load(opts = {}) {
     //      internal/builder/defaults_contract_test.go 覆盖（那里的注释写了这条分工）。
     //   2. 顶层声明原样保留（vm 里会挂到 context 上即可取回）。
     const plain = source
-        .replace(/^import[\s\S]*?;\n/gm, '')
-        .replace(/^export\s*\{[\s\S]*?\}\s*;?/gm, '')
-        .replace(/^export\s+(function|const|var|let|class)\s/gm, '$1 ');
+        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
+        .replace(/\bexport\s*\{[\s\S]*?\}\s*;?/g, '')
+        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '$1 ');
     const sandbox = {
         document,
         sessionStorage,

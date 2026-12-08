@@ -150,3 +150,45 @@ func TestMediaThumbnailsUseNativeLazyLoading(t *testing.T) {
 		t.Error("懒加载缩略图必须保留替代文本")
 	}
 }
+
+func TestSidebarTreeToggleAnchoredToHeaderRow(t *testing.T) {
+	css := readUIAsset(t, "css/theme.css")
+
+	hasChildren := cssRuleText(t, css, ".tree-node.has-children {")
+	if !strings.Contains(hasChildren, "display: grid") {
+		t.Errorf(".tree-node.has-children 应使用 display: grid，实际：%s", hasChildren)
+	}
+
+	toggle := cssRuleText(t, css, ".tree-toggle {")
+	if strings.Contains(toggle, "top: 50%") {
+		t.Errorf(".tree-toggle 不应使用相对整棵子树的 top: 50%% 定位，实际：%s", toggle)
+	}
+	for _, want := range []string{"grid-area: 1 / 1", "align-self: center"} {
+		if !strings.Contains(toggle, want) {
+			t.Errorf(".tree-toggle 缺少 %q，实际：%s", want, toggle)
+		}
+	}
+
+	branchBody := cssRuleText(t, css, ".tree-branch-body {")
+	if !strings.Contains(branchBody, "grid-area: 2 / 1") {
+		t.Errorf(".tree-branch-body 应落在第二行（grid-area: 2 / 1），实际：%s", branchBody)
+	}
+}
+
+func TestDateFilterFlowsInlineWithFilterFields(t *testing.T) {
+	css := stripCSSComments(readUIAsset(t, "css/theme.css"))
+
+	dateFilter := cssRuleText(t, css, ".date-filter {")
+	if dateFilter == "" {
+		t.Fatal("theme.css 缺少 .date-filter 规则")
+	}
+	if strings.Contains(dateFilter, "100%") {
+		t.Errorf(".date-filter 不应强制 100%% 独占整行，实际：%s", dateFilter)
+	}
+	if !strings.Contains(dateFilter, "flex: 0 1 auto") {
+		t.Errorf(".date-filter 应使用 flex: 0 1 auto 以便与其它筛选项并排，实际：%s", dateFilter)
+	}
+	if !strings.Contains(css, ".filter-field > .filter-axis-label") {
+		t.Error("theme.css 缺少 .filter-field > .filter-axis-label 对齐规则")
+	}
+}

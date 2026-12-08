@@ -15,8 +15,16 @@ function initBottomSheets() {
         return null;
     }
 
-    function openSheet(el: HTMLDialogElement): void {
+    function openSheet(el: HTMLDialogElement, opener?: Element | null): void {
+        if (typeof skyOpenDialog === 'function') {
+            skyOpenDialog(el, opener);
+            return;
+        }
         if (el.open) return;
+        var prev = opener instanceof HTMLElement ? opener
+            : (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
+        (el as HTMLDialogElement & { __skyOpener?: HTMLElement | null }).__skyOpener = prev;
+        el.setAttribute('data-state', 'open');
         if (typeof el.showModal === 'function') {
             el.showModal();
             return;
@@ -27,6 +35,11 @@ function initBottomSheets() {
     sheets.forEach(function (el) {
         if (el.dataset.bottomSheetBound === '1') return;
         el.dataset.bottomSheetBound = '1';
+        if (typeof skyBindDialog === 'function') {
+            skyBindDialog(el, { closeSelector: '[data-sheet-close]', fallbackTriggerSelector: '.sky-bs-trigger' });
+            return;
+        }
+        el.setAttribute('data-state', el.open ? 'open' : 'closed');
         el.addEventListener('click', function (e: MouseEvent) {
             var target = e.target;
             if (!(target instanceof Element)) return;
@@ -35,11 +48,17 @@ function initBottomSheets() {
                 el.close();
             }
         });
-        el.addEventListener('cancel', function () {
-            window.setTimeout(function () {
-                var trigger = el.parentElement && el.parentElement.querySelector<HTMLElement>('.sky-bs-trigger');
-                if (trigger) trigger.focus();
-            }, 0);
+        el.addEventListener('close', function () {
+            el.setAttribute('data-state', 'closed');
+            var holder = el as HTMLDialogElement & { __skyOpener?: HTMLElement | null };
+            var opener = holder.__skyOpener;
+            holder.__skyOpener = null;
+            if (opener && opener.isConnected && opener.focus) {
+                opener.focus();
+                return;
+            }
+            var trigger = el.parentElement && el.parentElement.querySelector<HTMLElement>('.sky-bs-trigger');
+            if (trigger) trigger.focus();
         });
     });
     if (document.documentElement.dataset.skyBsOpenBound !== '1') {
@@ -53,7 +72,7 @@ function initBottomSheets() {
                 var own = sel ? document.getElementById(sel.replace(/^#/, '')) : null;
                 if (own instanceof HTMLDialogElement) {
                     e.preventDefault();
-                    openSheet(own);
+                    openSheet(own, opener);
                 }
                 return;
             }
@@ -64,7 +83,7 @@ function initBottomSheets() {
             var found = sheetById(id);
             if (found && found.hasAttribute('data-bottom-sheet')) {
                 e.preventDefault();
-                openSheet(found);
+                openSheet(found, modalOpener);
             }
         });
     }

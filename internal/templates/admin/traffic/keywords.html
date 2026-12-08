@@ -5,11 +5,8 @@
 {{csrf := .["csrf_token"]}}
 {{sel := .Selected}}
 <div class="stack">
+    {{if len(.Projects) > 1}}
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row"><h1>{{t("kwTitle", "关键词与机会")}}</h1></div>
-        </div>
-        {{if len(.Projects) > 1}}
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/traffic/keywords">
                 <label class="sr-only" for="kw-project">{{t("trfProject", "工程")}}</label>
@@ -21,8 +18,8 @@
                 <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
             </form>
         </div>
-        {{end}}
     </header>
+    {{end}}
 
     {{if sel}}
     <section class="card card-body">

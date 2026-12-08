@@ -15,6 +15,8 @@ func TestValidateExtra(t *testing.T) {
 	}{
 		{"空 props 拒绝", &Props{}, true},
 		{"有文字合法", &Props{Text: "新品"}, false},
+		{"语义色板合法", &Props{Text: "成功", Palette: core.PaletteSuccess}, false},
+		{"非法语义色板拒绝", &Props{Text: "异常", Palette: "neon"}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -60,6 +62,16 @@ func TestCompileCSS(t *testing.T) {
 			name:  "缺省变体为 solid",
 			props: &Props{Text: "A"},
 			wants: []string{"background: var(--sky-c-primary, #2563eb)", "color: var(--sky-c-surface, #fff)"},
+		},
+		{
+			name:  "语义色板 success 映射令牌",
+			props: &Props{Text: "OK", Variant: VariantSoft, Palette: core.PaletteSuccess},
+			wants: []string{"color-mix(in srgb, var(--sky-c-success, #16a34a) 12%, transparent)", "color: var(--sky-c-success, #16a34a)"},
+		},
+		{
+			name:  "显式 Color 优先于 Palette",
+			props: &Props{Text: "OK", Variant: VariantSolid, Palette: core.PaletteSuccess, Color: "#09c"},
+			wants: []string{"background: #09c"},
 		},
 	}
 	for _, tt := range tests {

@@ -7,9 +7,9 @@ const vm = require('node:vm');
 function loadCore() {
     // 产物由 esbuild 生成：import 与文末 `export { … };` 块要整体剥掉才能进 vm。
     const source = fs.readFileSync(__dirname + '/core.js', 'utf8')
-        .replace(/^import[\s\S]*?;\n/gm, '')
-        .replace(/^export\s*\{[\s\S]*?\}\s*;?/gm, '')
-        .replace(/^export\s+(function|const|var|let|class)\s/gm, '$1 ');
+        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
+        .replace(/\bexport\s*\{[\s\S]*?\}\s*;?/g, '')
+        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '$1 ');
     const document = { getElementById() { return null; }, querySelector() { return null; } };
     const ctx = vm.createContext({ document, console, JSON, URL, URLSearchParams, window: {}, sessionStorage: { getItem() { return null; } } });
     vm.runInContext(source, ctx, { filename: 'core.js' });
@@ -18,9 +18,9 @@ function loadCore() {
 
 function loadApi(core, dependencies = {}) {
     const source = fs.readFileSync(__dirname + '/methods/api.js', 'utf8')
-        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
-        .replace(/^const\s+apiMethods\s*=/gm, 'var apiMethods =');
+        .replace(/\bconst\s+apiMethods\s*=/g, 'var apiMethods =');
     // fetch 桩只在工具误用全局取端点时被命中；宿主已提供 save 时不应走到。
     let fetchCalls = 0;
     const ctx = vm.createContext({ getHost: core.getHost, console, JSON, setTimeout, clearTimeout,

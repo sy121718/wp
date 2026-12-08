@@ -39,7 +39,7 @@ func TestEnhanceScriptForSlidePage(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(got, "[initSlideStacks]") {
+	if !strings.Contains(got, `[[initSlideStacks,"[data-cardstack-slide]"]]`) {
 		t.Errorf("onReady 调用列表应只含 initSlideStacks")
 	}
 	if strings.Contains(got, "initCardDecks,") {

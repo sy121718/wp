@@ -1715,6 +1715,14 @@
       "remark": "admin/mail_automation.html"
     },
     {
+      "key": "mlAutoAdvSum",
+      "value": "Advanced (node ID and manual links)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
       "key": "mlAutoAskDelete",
       "value": "Delete this automation? Running instances will be stopped first.",
       "scope": "admin_ui",
@@ -1811,6 +1819,22 @@
       "remark": "admin/mail_automation.html"
     },
     {
+      "key": "mlAutoDetHead",
+      "value": "Node details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlAutoDetail",
+      "value": "Details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
       "key": "mlAutoEditNone",
       "value": "(leave this row unused)",
       "scope": "admin_ui",
@@ -1825,6 +1849,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAutoEmptySide",
+      "value": "Click any node on the canvas to view and edit its settings here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
     },
     {
       "key": "mlAutoFilter",
@@ -1849,6 +1881,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoHidePal",
+      "value": "Collapse palette",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlAutoHideSide",
+      "value": "Collapse details panel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
     },
     {
       "key": "mlAutoListHead",
@@ -1915,6 +1963,14 @@
       "remark": "admin/mail_automation.html"
     },
     {
+      "key": "mlAutoPalBtn",
+      "value": "› Palette",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
       "key": "mlAutoPause",
       "value": "Pause",
       "scope": "admin_ui",
@@ -1945,6 +2001,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoShowPal",
+      "value": "Expand palette",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlAutoShowSide",
+      "value": "Expand details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlAutoSideBtn",
+      "value": "‹ Details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
     },
     {
       "key": "mlAutoStActive",
@@ -1993,6 +2073,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoTogSide",
+      "value": "Toggle node details panel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
     },
     {
       "key": "mlAutoTotalLead",
@@ -3923,12 +4011,28 @@
       "remark": "mail test send failed: unclassified"
     },
     {
+      "key": "mlTplAddHint",
+      "value": "Click to add at current selection (auto-creates row/col)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
       "key": "mlTplAskDelete",
       "value": "Delete this template? Mail using it will fail to send.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlTplAttrs",
+      "value": "Props",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
     },
     {
       "key": "mlTplAttrsPane",
@@ -3939,12 +4043,28 @@
       "remark": "admin.mail.template_editor.pane.attrs"
     },
     {
+      "key": "mlTplBlocks",
+      "value": "Blocks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
       "key": "mlTplBulkDelAsk",
       "value": "Delete the selected mail templates? Mail that uses them will fail to send.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail/mail.html: 邮件模板批量条删除确认"
+    },
+    {
+      "key": "mlTplCanvas",
+      "value": "Visual email canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
     },
     {
       "key": "mlTplCanvasAria",
@@ -4001,6 +4121,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplDesk",
+      "value": "Desktop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplDeskTit",
+      "value": "Desktop 600px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
     },
     {
       "key": "mlTplEdBack",
@@ -4139,12 +4275,84 @@
       "remark": "admin/mail.html"
     },
     {
+      "key": "mlTplHideLeft",
+      "value": "Collapse left panel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplHideRight",
+      "value": "Collapse right panel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplKeyPh",
+      "value": "e.g. cart_abandoned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplLeftAria",
+      "value": "Blocks & outline",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplLeftBtn",
+      "value": "› Blocks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
       "key": "mlTplLocaleCom",
       "value": "Common",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplMob",
+      "value": "Mobile",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplMobTit",
+      "value": "Mobile 375px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplModeEdit",
+      "value": "Visual edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplModePrev",
+      "value": "Preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
     },
     {
       "key": "mlTplPrevHead",
@@ -4171,12 +4379,140 @@
       "remark": "admin.mail.template_editor.preview.text"
     },
     {
+      "key": "mlTplRightAria",
+      "value": "Block properties",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplRightBtn",
+      "value": "‹ Props",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplSet",
+      "value": "Settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplShowLeft",
+      "value": "Expand blocks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplShowRight",
+      "value": "Expand properties",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplSubjPh",
+      "value": "Enter email subject; insert fields on right",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplSubjVarBtn",
+      "value": "+ Dynamic field",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplSubjVarTit",
+      "value": "Insert dynamic field into subject",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplTabBlks",
+      "value": "Blocks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplTabTree",
+      "value": "Outline",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplTogLeft",
+      "value": "Toggle blocks panel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplTogRight",
+      "value": "Toggle properties panel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplTogSet",
+      "value": "Template key, locale and variables",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
       "key": "mlTplVariables",
       "value": "Variables",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplVarsPh",
+      "value": "Auto-synced after inserting fields",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplViewMode",
+      "value": "View mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplWidth",
+      "value": "Canvas width",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
     },
     {
       "key": "mlTrigCtCreated",
@@ -4241,6 +4577,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.mail.automation_node.webhook.label"
+    },
+    {
+      "key": "mlZoom",
+      "value": "Zoom",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlZoomIn",
+      "value": "Zoom in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlZoomOut",
+      "value": "Zoom out",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlZoomReset",
+      "value": "Reset zoom",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
     }
   ]
 }

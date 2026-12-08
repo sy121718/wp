@@ -1,7 +1,7 @@
 {* admin/inventory/inventory_stock_detail.html — 某 SKU 的各仓库存编辑页：外部编码与跟踪开关按仓逐行维护。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ .SelectedSKU }}{{end}}
-{{block topbarTitle()}}{{ t("invTitle", "库存管理") }}{{end}}
+{{block topbarTitle()}}{{ t("invTitle", "库存管理") }}{{if .SelectedSKU != ""}} · {{ .SelectedSKU }}{{end}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
@@ -9,10 +9,6 @@
 {{sku := .SelectedSKU}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", sku)}}
-            <p class="page-sub">{{ t("skuTitle", "某 SKU 的各仓库存") }}</p>
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL((cancelHref)) }}">← {{ t("pdBack", "返回列表") }}</a>
             {{if isset(.Buttons["inventory.stock_change"])}}

@@ -701,7 +701,7 @@ func (s *Service) ListTransferStockOptions(ctx context.Context, req *inventorydt
 	if _, werr := s.resolveWarehouse(ctx, projectID, req.WarehouseID); werr != nil {
 		return nil, werr
 	}
-	rows, err := s.m.ListStocksByWarehouseTx(ctx, nil, projectID, req.WarehouseID)
+	rows, err := s.m.ListStocksByWarehouse(ctx, projectID, req.WarehouseID)
 	if err != nil {
 		return nil, err
 	}

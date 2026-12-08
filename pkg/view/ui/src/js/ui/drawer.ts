@@ -170,6 +170,7 @@
     }
 
     function activateDrawer(tplSel: string | null) {
+        body.removeAttribute('aria-busy');
         // 先增强再聚焦，避免焦点留在视觉隐藏的原生 select 上。
         if (WBUI.scan) WBUI.scan(body);
         document.dispatchEvent(new CustomEvent('wbui:drawer-open', { detail: { body: body, template: tplSel } }));
@@ -198,6 +199,7 @@
         var identity = opener.getAttribute('hx-get');
         if (!identity) { notifyInvalid(); return; }
         commit(opener, identity, true, opts);
+        body.setAttribute('aria-busy', 'true');
         drawer.focus();
     }
 
@@ -213,7 +215,7 @@
     function commit(opener: HTMLElement, identity: string, remote: boolean, opts: DrawerOpenOptions) {
         // 新内容不再使用旧请求：远程 GET 由适配层作废，其迟到响应不能命中新目标。
         if (current && current.remote && current.identity !== identity) discard(current);
-        var wasHidden = drawer.hidden;
+        var wasHidden = drawer.hidden || drawer.hasAttribute('data-closing');
         if (wasHidden) returnFocus = document.activeElement as HTMLElement | null;
         resetBody();
         setTitle(opener);
@@ -249,9 +251,24 @@
     }
 
     function showDrawer() {
-        var wasHidden = drawer.hidden;
+        if (WBUI.motion) {
+            WBUI.motion.cancel(drawer);
+            WBUI.motion.cancel(mask);
+        }
+        var wasHidden = drawer.hidden || inertSiblings.length === 0;
         drawer.hidden = false;
         drawer.setAttribute('aria-hidden', 'false');
+        drawer.setAttribute('data-state', 'open');
+        if (WBUI.layer) {
+            WBUI.layer.push('wb-drawer', {
+                element: drawer,
+                trigger: returnFocus,
+                closeOnOutside: false,
+                closeOnEscape: true,
+                restoreFocus: false,
+                onDismiss: function () { closeDrawer(); }
+            });
+        }
         if (wasHidden) {
             Array.prototype.forEach.call(drawer.parentElement!.children, function (el: Element) {
                 var sibling = el as HTMLElement;
@@ -271,6 +288,7 @@
     function closeDrawer(opts?: DrawerCloseOptions) {
         if (!drawer || drawer.hidden) return;
         var immediate = !!(opts && opts.immediate);
+        if (drawer.hasAttribute('data-closing') && !immediate) return;
         // 等待 popstate 收尾期间，普通关闭不得再退一层；写成功的同步收尾必须放行。
         if (pendingBack && !immediate) return;
         var entry = drawerState();
@@ -284,23 +302,40 @@
         }
         // 直达抽屉 URL（或来自旧条目的恢复）：原地清除参数，绝不离站。
         if (canHistory() && !popping) writeState(null, clearURL(), true);
-        finishClose();
+        finishClose(immediate);
     }
 
-    function finishClose() {
+    function finishClose(immediate?: boolean) {
         if (!drawer || drawer.hidden) return;
+        if (drawer.hasAttribute('data-closing') && !immediate) return;
         if (current && current.remote) discard(current);
         current = null;
-        resetBody();
         inertSiblings.forEach(function (el) { el.inert = false; });
         inertSiblings = [];
         if (returnFocus && returnFocus.isConnected) returnFocus.focus();
         returnFocus = null;
-        drawer.hidden = true;
         drawer.setAttribute('aria-hidden', 'true');
-        mask.hidden = true;
+        drawer.setAttribute('data-state', 'closed');
+        if (WBUI.layer) { WBUI.layer.pop('wb-drawer'); }
         document.body.classList.remove('drawer-open');
-        document.dispatchEvent(new CustomEvent('wbui:drawer-close'));
+        var completeHide = function () {
+            resetBody();
+            drawer.hidden = true;
+            mask.hidden = true;
+            mask.removeAttribute('data-closing');
+            document.dispatchEvent(new CustomEvent('wbui:drawer-close'));
+        };
+        if (!immediate && WBUI.motion && !WBUI.motion.prefersReduced() &&
+            typeof WBUI.transitionTime === 'function' && WBUI.transitionTime(drawer) > 0) {
+            mask.setAttribute('data-closing', '');
+            WBUI.motion.close(drawer, completeHide);
+            return;
+        }
+        if (WBUI.motion) {
+            WBUI.motion.cancel(drawer);
+            WBUI.motion.cancel(mask);
+        }
+        completeHide();
     }
 
     // 按 URL/历史状态重开：远程走真实 opener 点击，让 HTMX 自己发出请求。
@@ -347,18 +382,18 @@
             // 历史状态与 URL 一致时优先按 URL 恢复；失效记录只提示一次并清除参数。
             var entry = drawerState() || restoreEntry();
             if (entry) restoreFrom(entry);
-            else if (!drawer.hidden) finishClose();
+            else if (!drawer.hidden && !drawer.hasAttribute('data-closing')) finishClose();
         } finally { popping = false; }
         if (queued) setTimeout(function () { reopenQueued(queued); }, 0);
     }
 
     function restoreOnLoad() {
-        if (!drawer.hidden) return;
+        if (!drawer.hidden && !drawer.hasAttribute('data-closing')) return;
         var entry = drawerState() || restoreEntry();
         // 等传输层完成首轮扫描再借真实 opener 点击：htmx 在自己的启动任务里认领 DOM。
         if (entry) {
             var restored = entry;
-            setTimeout(function () { if (drawer.hidden) restoreFrom(restored); }, 0);
+            setTimeout(function () { if (drawer.hidden || drawer.hasAttribute('data-closing')) restoreFrom(restored); }, 0);
         }
     }
 
@@ -405,11 +440,16 @@
             }
         });
         document.addEventListener('wb:content-ready', function (e) {
-            if (!drawer.hidden && (e as CustomEvent<WBRescanDetail>).detail.el === body) activateDrawer(null);
+            if (!drawer.hidden && !drawer.hasAttribute('data-closing') && (e as CustomEvent<WBRescanDetail>).detail.el === body) activateDrawer(null);
         });
         document.addEventListener('keydown', function (e) {
-            if (drawer.hidden || e.defaultPrevented) return;
-            if (e.key === 'Escape') { e.preventDefault(); closeDrawer(); return; }
+            if (drawer.hidden || drawer.hasAttribute('data-closing') || e.defaultPrevented) return;
+            if (e.key === 'Escape') {
+                if (WBUI.layer && !WBUI.layer.isTop('wb-drawer')) return;
+                e.preventDefault();
+                closeDrawer();
+                return;
+            }
             if (e.key !== 'Tab') return;
             var fields = focusableElements();
             var first = fields[0], last = fields[fields.length - 1];

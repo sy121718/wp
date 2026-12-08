@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"net/url"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -16,7 +15,6 @@ import (
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/safepath"
 )
 
 // PageTranslationMissesTemplate 是内容缺译报告整页模板。
@@ -24,9 +22,6 @@ import (
 var errPagesServiceMissing = errors.New("pages service 未装配")
 
 const PageTranslationMissesTemplate = "admin/page/page_translation_misses.html"
-
-// translationCenterPath 是统一翻译中心的编辑入口：缺译行与语种操作都跳到这里。
-const translationCenterPath = "/admin/translations/edit"
 
 // pageOf 读页面明细（含所属工程）。
 func (h *pagesAdminHandle) pageOf(c *web.Ctx, pageID string) (*pagecontract.PageResp, error) {
@@ -50,20 +45,6 @@ func (h *pagesAdminHandle) enabledLangsOf(ctx context.Context, projectID string)
 	}
 	return []string{i18n.GetDefaultLang()}
 }
-
-// pageTranslationsBack 指向统一翻译中心里该页面的编辑入口。
-func pageTranslationsBack(projectID, pageID, lang string) string {
-	q := url.Values{"type": {"page"}, "entityId": {pageID}}
-	if lang != "" {
-		q.Set("lang", lang)
-	}
-	if projectID = strings.TrimSpace(projectID); projectID != "" {
-		q.Set("projectId", projectID)
-	}
-	return translationCenterPath + "?" + q.Encode()
-}
-
-var translationBackMsg = translationMissBackMsg
 
 func (h *pagesAdminHandle) TranslationMissesPage(c *web.Ctx) {
 	filter, err := binding.ParseQuery[pagedto.TranslationMissQueryReq](c)
@@ -131,16 +112,6 @@ func (h *pagesAdminHandle) translationMissPageData(c *web.Ctx, projectID string,
 	}
 }
 
-var translationMissBackKeys = []string{"project"}
-
-const pageTranslationMissPath = "/admin/page-translation-misses"
-
-func translationMissBack(c *web.Ctx) string {
-	return safepath.FromRequest(c.Request().URL.Query(), pageTranslationMissPath, "/admin", "page", translationMissBackKeys...)
-}
-
-var translationMissBackMsg = pageMsg{Key: pageenums.TranslationMissTitle, Fallback: "内容缺译报告"}
-
 func translationMissJump(c *web.Ctx, ok bool, msg pageMsg) {
-	pageJump(c, ok, msg, translationMissBack(c), translationMissBackMsg)
+	pageJump(c, ok, msg)
 }

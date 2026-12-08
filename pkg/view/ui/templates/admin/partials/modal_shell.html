@@ -23,17 +23,17 @@
      footer → 底栏按钮区里、调用点自己的按钮之前（放左侧说明或前置动作）；
               写在 {{yield modalFoot()}} 之前。没传就不占位，底栏始终只有调用点的按钮。
    插槽内容是字符串：slot() 会转义；受信任的本站 HTML 才用 slotRaw()。 *}
-{{block modalOpen(id, title="", static=false, nokeyboard=false)}}<dialog class="wb-modal" id="{{id}}" data-modal{{if static}} data-modal-static{{end}}{{if nokeyboard}} data-modal-nokeyboard{{end}}>
-    <div class="wb-modal-inner">
-        <header class="wb-modal-head">
+{{block modalOpen(id, title="", static=false, nokeyboard=false)}}<dialog class="wb-modal" id="{{id}}" data-modal data-slot="dialog"{{if static}} data-modal-static{{end}}{{if nokeyboard}} data-modal-nokeyboard{{end}}>
+    <div class="wb-modal-inner" data-slot="dialog-content">
+        <header class="wb-modal-head" data-slot="dialog-header">
             <strong>{{title}}</strong>{{if hasSlot("header")}}
             <div class="action-row">{{yieldSlot("header")}}</div>{{end}}
             <button type="button" class="wb-modal-x" data-modal-close aria-label="{{t("wbActionClose", "关闭")}}">×</button>
         </header>
-        <div class="wb-modal-body">{{end}}
+        <div class="wb-modal-body" data-slot="dialog-body">{{end}}
 
 {{block modalFoot()}}</div>
-        <footer class="wb-modal-foot">{{if hasSlot("footer")}}
+        <footer class="wb-modal-foot" data-slot="dialog-footer">{{if hasSlot("footer")}}
             <div class="action-row">{{yieldSlot("footer")}}</div>{{end}}{{end}}
 
 {{block modalClose()}}</footer>

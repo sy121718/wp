@@ -15,6 +15,7 @@ import (
 	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	"go_wp/internal/templates"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
@@ -88,10 +89,10 @@ func htmlBrowserEngine() *web.Router {
 		}
 	}
 
-	engine.Group("").Fragment().GET("/denied", builtin.SessionAuthMiddleware(), func(c *web.Ctx) {
+	engine.Group("").Fragment().GET("/denied", mw.SessionAuthMiddleware(), func(c *web.Ctx) {
 		c.WriteHeader(http.StatusNoContent)
 	})
-	write := engine.Group("/write", builtin.RequestBodyLimitMiddleware(1024, 4096), builtin.CSRFMiddlewareWith(browserCSRFStore{})).Page()
+	write := engine.Group("/write", mw.RequestBodyLimitMiddleware(1024, 4096), builtin.CSRFMiddlewareWith(browserCSRFStore{})).Page()
 	for _, encoding := range []string{"form", "upload", "document"} {
 		write.Group("").Fragment().POST("/"+encoding, func(c *web.Ctx) {
 			var input browserInput

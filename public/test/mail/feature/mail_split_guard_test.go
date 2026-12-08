@@ -24,6 +24,8 @@ var (
 
 	mailGuardH1Re = regexp.MustCompile(`<h1[\s>]`)
 
+	mailGuardTopbarRe = regexp.MustCompile(`\{\{\s*block\s+topbarTitle\(\)\s*\}\}`)
+
 	mailGuardTheadRe = regexp.MustCompile(`(?s)<thead>.*?</thead>`)
 
 	mailGuardThRe = regexp.MustCompile(`<th[\s>]`)
@@ -213,16 +215,14 @@ func TestMailGuardPageTemplatesDeclareH1(t *testing.T) {
 			continue
 		}
 		checked++
-		if strings.Contains(src, `import "../partials/list_shell.html"`) {
-			// 页面标题由列表卡骨架渲染为 <h1 class="card-title">。
-			continue
+		if !mailGuardTopbarRe.MatchString(src) {
+			t.Errorf("%s 应声明 {{block topbarTitle()}} 由顶栏渲染唯一 <h1>", f)
 		}
-		n := len(mailGuardH1Re.FindAllString(src, -1))
-		if strings.Contains(src, `include "../partials/page_title.html"`) {
-			n++
+		if n := len(mailGuardH1Re.FindAllString(src, -1)); n != 0 {
+			t.Errorf("%s 正文不应手写 <h1>（已统一由顶栏 .topbar-title 提供），实际 %d 个", f, n)
 		}
-		if n != 1 {
-			t.Errorf("%s 应恰好有 1 个页面标题（<h1>、page_title partial 或 list_shell），实际 %d 个", f, n)
+		if strings.Contains(src, `page_title.html`) {
+			t.Errorf("%s 不应再引用已退役的 page_title.html", f)
 		}
 	}
 	if checked == 0 {

@@ -57,6 +57,13 @@
   color: {{outlineColor}};
   @endif
 
+  /* 浅底柔和按钮：语义主色 12% 透明底 + 主色文字。 */
+  @if variantSoft
+  background: {{softBg}};
+  border: {{softBorder}};
+  color: {{softColor}};
+  @endif
+
   /* 实心按钮（含未知 / 空变体兜底）：主题回退链。 */
   @if variantSolid
   background: {{solidBg}};

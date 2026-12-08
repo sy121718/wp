@@ -73,9 +73,9 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 		panic("静态资产源装配失败: " + err.Error())
 	}
 	router.Group("/static",
-		builtin.PrecompressedStaticMiddleware(staticAssets),
-		builtin.StaticGzipMiddleware(),
-		builtin.StaticCacheMiddleware(),
+		mw.PrecompressedStaticMiddleware(staticAssets),
+		mw.StaticGzipMiddleware(),
+		mw.StaticCacheMiddleware(),
 	).StaticFS("/", staticFS)
 
 	storage := router.Group("/storage",
@@ -140,8 +140,8 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 
 	api := router.Group("/api")
 	a.api = api
-	a.authorizedAPI = api.Group("", builtin.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
-		builtin.CSRFMiddleware(), builtin.CasbinMiddleware())
+	a.authorizedAPI = api.Group("", mw.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
+		builtin.CSRFMiddleware(), mw.CasbinMiddleware())
 
 	// 业务权限策略从数据库装载到内存；执行期只读这份内存策略。
 	if err := casbin.ReloadPolicy(); err != nil {

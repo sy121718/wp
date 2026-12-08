@@ -1,0 +1,33 @@
+{* 品牌快速编辑/新增表单共用字段（不含 id，避免 create 端点触发多余字段门禁）。 *}
+{{import "../../partials/media_field.html"}}
+{{isEdit := .IsEdit}}
+<div data-write-result></div>
+<p class="form-hint" data-write-status role="status" hidden></p>
+<input type="hidden" name="csrf_token" value="{{.CSRF}}">
+<input type="hidden" name="projectId" value="{{.Project}}">
+<div class="form-field">
+    <label class="form-label req" for="brand-q-name">{{ t("brandNameLabel", "品牌名称") }}</label>
+    <input class="form-input" id="brand-q-name" type="text" name="name" value="{{if isEdit}}{{.Item.Name}}{{end}}" placeholder="{{ t("brandNameEg", "品牌名称（如 山野）") }}" required>
+</div>
+<div class="form-field">
+    <label class="form-label" for="brand-q-slug">{{ t("brandSlugLabel", "URL 段") }}</label>
+    <input class="form-input" id="brand-q-slug" type="text" name="slug" value="{{if isEdit}}{{.Item.Slug}}{{end}}" placeholder="{{ t("brandSlugPh", "URL 段（留空自动生成）") }}" autocomplete="off">
+</div>
+<div class="form-field">
+    <label class="form-label">{{ t("prdBrandLblLogo", "品牌 logo") }}</label>
+    {{logoVal := ""}}{{if isEdit}}{{logoVal = .Item.Logo}}{{end}}
+    {{yield mediaField(field="logo", key="brand-quick", value=logoVal,
+        pickLabel=t("uiMediaPick", "媒体库"),
+        clearLabel=t("uiMediaClear", "清除"))}}
+</div>
+<div class="form-field">
+    <label class="form-label" for="brand-q-desc">{{ t("brandDescLabel", "品牌描述") }}</label>
+    <textarea class="form-input" id="brand-q-desc" name="description" rows="2">{{if isEdit}}{{.Item.Description}}{{end}}</textarea>
+</div>
+<div class="form-field">
+    <label class="form-label" for="brand-q-sort">{{ t("brandSortPh", "排序") }}</label>
+    <input class="form-input" id="brand-q-sort" type="number" name="sort" value="{{if isEdit}}{{.Item.Sort}}{{else}}0{{end}}" inputmode="numeric" step="1">
+</div>
+<div class="form-actions">
+    <button data-requires-js hidden type="submit" class="btn btn-primary"{{if !.Allowed}} disabled{{end}}>{{ t("uiActionSave", "保存") }}</button>
+</div>

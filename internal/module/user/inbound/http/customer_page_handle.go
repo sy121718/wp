@@ -17,7 +17,6 @@ import (
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/reqparams"
-	"go_wp/pkg/web/safepath"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -33,17 +32,15 @@ const (
 	CustomerRfmPageTemplate      = "admin/user/customer_rfm"
 )
 
-type customerMsg = facing.Msg
-
-func customerErrMsg(c *web.Ctx, err error) customerMsg {
+func customerErrMsg(c *web.Ctx, err error) facing.Msg {
 	return customerErrFactOf(pageview.PageErrorFact(c, userErrScene, err))
 }
 
-func customerErrFactOf(f pageview.ErrFact) customerMsg {
+func customerErrFactOf(f pageview.ErrFact) facing.Msg {
 	if f.Key == "" && f.Fallback == "" {
-		return customerMsg{}
+		return facing.Msg{}
 	}
-	return customerMsg{Key: f.Key, Fallback: f.Fallback}
+	return facing.Msg{Key: f.Key, Fallback: f.Fallback}
 }
 
 func customerErrText(c *web.Ctx, err error) string {
@@ -52,45 +49,26 @@ func customerErrText(c *web.Ctx, err error) string {
 
 type userLabel struct{ key, fallback string }
 
-func (l userLabel) msg() customerMsg {
-	return customerMsg{Key: l.key, Fallback: l.fallback}
+func (l userLabel) msg() facing.Msg {
+	return facing.Msg{Key: l.key, Fallback: l.fallback}
 }
 
 func customerLabelText(c *web.Ctx, l userLabel) string {
 	return response.MsgText(c, l.msg())
 }
 
-func customerMsgFirst(values ...customerMsg) customerMsg {
+func customerMsgFirst(values ...facing.Msg) facing.Msg {
 	for _, v := range values {
 		if !v.Empty() {
 			return v
 		}
 	}
-	return customerMsg{}
+	return facing.Msg{}
 }
 
 const (
-	customerEmptyField = userenums.LabelEmptyField
-
 	customerListPath   = "/admin/customers"
 	customerDetailPath = "/admin/customers/detail"
-)
-
-var (
-	customerPageTitleLabel       = userLabel{userenums.KeyCustomersHeading, "客户管理"}
-	customerDetailPageTitleLabel = userLabel{userenums.KeyCustomerDetailHeading, "客户详情"}
-)
-
-const (
-	customerStatusAll      = userenums.StatusAll
-	customerStatusDisabled = userenums.StatusDisabled
-	customerStatusActive   = userenums.StatusActive
-	customerStatusPending  = userenums.StatusPending
-)
-
-const (
-	customerActionDisable = userenums.KeyCustomerActionDisable
-	customerActionEnable  = userenums.KeyCustomerActionEnable
 )
 
 var (
@@ -165,9 +143,9 @@ func customerPageMinOrders(v string) int {
 	return n
 }
 
-func (h *CustomerHandle) segmentCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
+func (h *CustomerHandle) segmentCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, facing.Msg) {
 	if f.Segment == "" && f.MinOrders == 0 {
-		return nil, customerMsg{}
+		return nil, facing.Msg{}
 	}
 	if h.segments == nil {
 
@@ -182,7 +160,7 @@ func (h *CustomerHandle) segmentCustomerIDs(ctx context.Context, f userdto.Custo
 	}
 	if len(list) == 0 {
 
-		return []int64{}, customerMsg{}
+		return []int64{}, facing.Msg{}
 	}
 	from, to := customerSegmentWindow(f, time.Now())
 	res, err := h.segments.CustomerSegmentIDsByRange(ctx, &orderdto.CustomerSegmentIDsReq{
@@ -198,9 +176,9 @@ func (h *CustomerHandle) segmentCustomerIDs(ctx context.Context, f userdto.Custo
 		return nil, customerSegmentUnavailableLabel.msg()
 	}
 	if res == nil {
-		return []int64{}, customerMsg{}
+		return []int64{}, facing.Msg{}
 	}
-	return res.UserIDs, customerMsg{}
+	return res.UserIDs, facing.Msg{}
 }
 
 const customerSegmentFilterLimit = 500
@@ -256,7 +234,7 @@ func (h *CustomerHandle) CustomersPage(c *web.Ctx) {
 		TierID:         customerPageTierID(query.Tier),
 	}
 
-	var pageErr customerMsg
+	var pageErr facing.Msg
 
 	segIDs, segErr := h.segmentCustomerIDs(ctx, filter)
 
@@ -298,7 +276,7 @@ func (h *CustomerHandle) CustomersPage(c *web.Ctx) {
 		}
 	}
 
-	view := customerListPageData(customerLabelText(c, customerPageTitleLabel), list, filter, page, limit, pageErr, h.svc == nil)
+	view := customerListPageData(list, filter, page, limit, pageErr, h.svc == nil)
 
 	view.TierOptions = h.membershipTierOptions(ctx)
 	view.BackPath = customerListPath
@@ -319,13 +297,13 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) {
 	}
 	id := customerQueryID(query.ID)
 	if id == 0 {
-		customerListJumpFail(c, customerInvalidIDLabel.msg())
+		pageview.FailMessage(c, userCustomerErrScene, customerInvalidIDLabel.key, customerInvalidIDLabel.fallback)
 		return
 	}
 
 	if h.svc == nil {
 		pageview.RenderPage(c, CustomerDetailPageTemplate, customerDetailPageData(
-			customerLabelText(c, customerDetailPageTitleLabel), customerListURL(query),
+			customerListURL(query),
 			nil, nil, "", nil, false, false, customerUnavailableLabel.msg()))
 		return
 	}
@@ -337,14 +315,14 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) {
 		msg := customerErrMsg(c, err)
 		if msg.Empty() {
 
-			msg = customerMsg{Key: userenums.MsgUserMissing, Fallback: "用户不存在"}
+			msg = facing.Msg{Key: userenums.MsgUserMissing, Fallback: "用户不存在"}
 		}
-		customerListJumpFail(c, msg)
+		pageview.FailMessage(c, userCustomerErrScene, msg.Key, msg.Fallback, msg.Args...)
 		return
 	}
 
 	var projects []projectcontract.ProjectResp
-	var projectsErr customerMsg
+	var projectsErr facing.Msg
 	if h.projects != nil {
 		list, perr := h.projects.List(ctx)
 		if perr != nil {
@@ -356,13 +334,13 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) {
 	selected := projectcontract.PickSelected(query.Project, projects)
 
 	var summary *ordercontract.CustomerOrderSummaryResp
-	var summaryErr customerMsg
+	var summaryErr facing.Msg
 	switch {
 	case h.orders == nil:
 		summaryErr = customerOrdersUnavailableLabel.msg()
 	case selected == "":
 
-		summaryErr = customerMsg{}
+		summaryErr = facing.Msg{}
 	default:
 		res, oerr := h.orders.CustomerOrderSummaryOf(ctx, &ordercontract.CustomerOrderSummaryReq{
 			ProjectID: selected,
@@ -376,52 +354,15 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) {
 	}
 
 	memberData := customerDetailPageData(
-		customerLabelText(c, customerDetailPageTitleLabel), customerListURL(query),
+		customerListURL(query),
 		detail, projects, selected, summary, !projectsErr.Empty(), !summaryErr.Empty(),
 		customerMsgFirst(projectsErr, summaryErr))
 	applyCustomerMembership(memberData, h.membershipView(ctx, c, selected, id))
 	pageview.RenderPage(c, CustomerDetailPageTemplate, memberData)
 }
 
-var customerListBackKeys = []string{
-	"keyword", "status", "emailVerified", "locked",
-	"registeredFrom", "registeredTo",
-	"segment", "minOrders", "rfm", "tier", "segmentFrom", "segmentTo",
-	"page", "limit",
-}
-
-var customerNoticeFallback = map[string]string{
-	userenums.MsgCustomerEnabled:         "账号已启用",
-	userenums.MsgCustomerDisabled:        "账号已停用",
-	userenums.MsgCustomerUnlocked:        "账号已解除锁定",
-	userenums.MsgCustomerFailuresCleared: "账号未处于锁定状态，登录失败计数已清零",
-	userenums.MsgCustomerNotLocked:       "该账号没有处于锁定状态，无需解除",
-}
-
-func customerNotice(c *web.Ctx, key string) string {
-	return response.MsgText(c, customerMsg{Key: key, Fallback: customerNoticeFallback[key]})
-}
-
-func customerListBack(c *web.Ctx) (back string, backText customerMsg) {
-	return safepath.FromRequest(c.Request().URL.Query(), customerListPath, "/admin", "user", customerListBackKeys...),
-		customerPageTitleLabel.msg()
-}
-
-func customerJump(c *web.Ctx, ok bool, msg customerMsg, _ string, _ customerMsg) {
-	if ok {
-		pageview.SuccessWith(c, pageview.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
-		return
-	}
-	pageview.FailMessage(c, userCustomerErrScene, msg.Key, msg.Fallback, msg.Args...)
-}
-
-func customerListJumpFail(c *web.Ctx, msg customerMsg) {
-	back, backText := customerListBack(c)
-	customerJump(c, false, msg, back, backText)
-}
-
-func customerListPageData(title string, list *userdto.CustomerListResp, filter userdto.CustomerFilter,
-	page, limit int, pageErr customerMsg, capabilityMissing bool) *userdto.CustomersListPageResp {
+func customerListPageData(list *userdto.CustomerListResp, filter userdto.CustomerFilter,
+	page, limit int, pageErr facing.Msg, capabilityMissing bool) *userdto.CustomersListPageResp {
 	rows := make([]userdto.CustomerListRowResp, 0)
 	counters := userdto.CustomerCounters{}
 	if list != nil {
@@ -431,7 +372,6 @@ func customerListPageData(title string, list *userdto.CustomerListResp, filter u
 		}
 	}
 	return &userdto.CustomersListPageResp{
-		Title:    title,
 		Rows:     rows,
 		Total:    customerTotal(list),
 		Page:     page,
@@ -462,11 +402,10 @@ func customerListPageData(title string, list *userdto.CustomerListResp, filter u
 	}
 }
 
-func customerDetailPageData(title, listURL string, detail *userdto.CustomerResp, projects []projectcontract.ProjectResp,
+func customerDetailPageData(listURL string, detail *userdto.CustomerResp, projects []projectcontract.ProjectResp,
 	selected string, summary *ordercontract.CustomerOrderSummaryResp,
-	projectsFailed, summaryFailed bool, pageErr customerMsg) *userdto.CustomerDetailPageResp {
+	projectsFailed, summaryFailed bool, pageErr facing.Msg) *userdto.CustomerDetailPageResp {
 	view := &userdto.CustomerDetailPageResp{
-		Title:           title,
 		ErrKey:          pageErr.Key,
 		ErrFallback:     pageErr.Fallback,
 		HasErr:          !pageErr.Empty(),
@@ -565,17 +504,17 @@ func customerRow(item *userdto.CustomerResp) userdto.CustomerListRowResp {
 		LoginFailureCount: item.LoginFailureCount,
 	}
 	switch item.Status {
-	case customerStatusActive:
+	case userenums.StatusActive:
 		row.Actionable = true
-		row.NextStatus = customerStatusDisabled
-		row.StatusActionKey = customerActionDisable
+		row.NextStatus = userenums.StatusDisabled
+		row.StatusActionKey = userenums.KeyCustomerActionDisable
 		row.StatusActionLabel = "停用"
-	case customerStatusDisabled:
+	case userenums.StatusDisabled:
 		row.Actionable = true
-		row.NextStatus = customerStatusActive
-		row.StatusActionKey = customerActionEnable
+		row.NextStatus = userenums.StatusActive
+		row.StatusActionKey = userenums.KeyCustomerActionEnable
 		row.StatusActionLabel = "启用"
-	case customerStatusPending:
+	case userenums.StatusPending:
 
 		row.PendingHintKey = userenums.LabelKeyPendingHint
 		row.PendingHintFallback = userenums.LabelPendingHint
@@ -593,7 +532,7 @@ func customerRow(item *userdto.CustomerResp) userdto.CustomerListRowResp {
 func customerCounterTabs(counters userdto.CustomerCounters, filter userdto.CustomerFilter) []userdto.CounterTabResp {
 	setStatus := func(v int) func(url.Values) {
 		return func(q url.Values) {
-			if v == customerStatusAll {
+			if v == userenums.StatusAll {
 				q.Del("status")
 				return
 			}
@@ -610,10 +549,10 @@ func customerCounterTabs(counters userdto.CustomerCounters, filter userdto.Custo
 		}
 	}
 
-	allKey, allLabel := userenums.StatusLabel(customerStatusAll)
-	activeKey, activeLabel := userenums.StatusLabel(customerStatusActive)
-	disabledKey, disabledLabel := userenums.StatusLabel(customerStatusDisabled)
-	pendingKey, pendingLabel := userenums.StatusLabel(customerStatusPending)
+	allKey, allLabel := userenums.StatusLabel(userenums.StatusAll)
+	activeKey, activeLabel := userenums.StatusLabel(userenums.StatusActive)
+	disabledKey, disabledLabel := userenums.StatusLabel(userenums.StatusDisabled)
+	pendingKey, pendingLabel := userenums.StatusLabel(userenums.StatusPending)
 	lockedKey, lockedLabel := userenums.LabelKeyStatusLocked, userenums.LabelStatusLocked
 	verifiedKey, verifiedLabel := userenums.EmailVerifiedLabel(true)
 	unverifiedKey, unverifiedLabel := userenums.EmailVerifiedLabel(false)
@@ -626,14 +565,14 @@ func customerCounterTabs(counters userdto.CustomerCounters, filter userdto.Custo
 		Apply    func(url.Values)
 	}{
 		{"all", allKey, allLabel, counters.Total,
-			filter.Status == customerStatusAll && filter.EmailVerified == userdto.EmailVerifiedAll && !filter.Locked,
+			filter.Status == userenums.StatusAll && filter.EmailVerified == userdto.EmailVerifiedAll && !filter.Locked,
 			func(q url.Values) { q.Del("status"); q.Del("emailVerified"); q.Del("locked") }},
 		{"active", activeKey, activeLabel, counters.Active,
-			filter.Status == customerStatusActive, setStatus(customerStatusActive)},
+			filter.Status == userenums.StatusActive, setStatus(userenums.StatusActive)},
 		{"disabled", disabledKey, disabledLabel, counters.Disabled,
-			filter.Status == customerStatusDisabled, setStatus(customerStatusDisabled)},
+			filter.Status == userenums.StatusDisabled, setStatus(userenums.StatusDisabled)},
 		{"pending", pendingKey, pendingLabel, counters.Pending,
-			filter.Status == customerStatusPending, setStatus(customerStatusPending)},
+			filter.Status == userenums.StatusPending, setStatus(userenums.StatusPending)},
 		{"locked", lockedKey, lockedLabel, counters.Locked,
 			filter.Locked, func(q url.Values) { q.Set("locked", "1") }},
 		{"verified", verifiedKey, verifiedLabel, counters.Verified,
@@ -665,7 +604,7 @@ func customerCounterTabs(counters userdto.CustomerCounters, filter userdto.Custo
 
 func customerFilterActive(filter userdto.CustomerFilter) bool {
 	return strings.TrimSpace(filter.Keyword) != "" ||
-		filter.Status != customerStatusAll ||
+		filter.Status != userenums.StatusAll ||
 		filter.EmailVerified != userdto.EmailVerifiedAll ||
 		filter.Locked ||
 		strings.TrimSpace(filter.RegisteredFrom) != "" ||
@@ -705,7 +644,7 @@ func customerMinOrdersQueryValue(n int) string {
 }
 
 func customerStatusQueryValue(status int) string {
-	if status == customerStatusAll {
+	if status == userenums.StatusAll {
 		return ""
 	}
 	return strconv.Itoa(status)
@@ -734,7 +673,7 @@ func customerTotal(list *userdto.CustomerListResp) int64 {
 
 func customerTextOrEmpty(value string) string {
 	if strings.TrimSpace(value) == "" {
-		return customerEmptyField
+		return userenums.LabelEmptyField
 	}
 	return value
 }
@@ -761,12 +700,12 @@ func (h *CustomerHandle) membershipView(ctx context.Context, c *web.Ctx, project
 	}
 }
 
-func (h *CustomerHandle) membershipFacingMsg(c *web.Ctx, err error) customerMsg {
+func (h *CustomerHandle) membershipFacingMsg(c *web.Ctx, err error) facing.Msg {
 	if err == nil {
 		return customerMembershipFailedLabel.msg()
 	}
 	if text := strings.TrimSpace(response.MessageOf(c, "user", err)); text != "" {
-		return customerMsg{Fallback: text}
+		return facing.Msg{Fallback: text}
 	}
 	return customerMembershipFailedLabel.msg()
 }
@@ -827,13 +766,13 @@ func customerQueryID(raw string) uint64 {
 func customerPageStatus(raw string) int {
 	switch strings.TrimSpace(raw) {
 	case "0":
-		return customerStatusDisabled
+		return userenums.StatusDisabled
 	case "1":
-		return customerStatusActive
+		return userenums.StatusActive
 	case "2":
-		return customerStatusPending
+		return userenums.StatusPending
 	default:
-		return customerStatusAll
+		return userenums.StatusAll
 	}
 }
 
@@ -876,7 +815,20 @@ func customerPageDayEnd(raw string) *time.Time {
 
 // customerWriteResult 是单条客户动作的成功提示：走统一提示组件，按词条取词。
 func customerWriteResult(c *web.Ctx, key string) {
-	pageview.SuccessMessage(c, key, customerNoticeFallback[key])
+	var fallback string
+	switch key {
+	case userenums.MsgCustomerEnabled:
+		fallback = "账号已启用"
+	case userenums.MsgCustomerDisabled:
+		fallback = "账号已停用"
+	case userenums.MsgCustomerUnlocked:
+		fallback = "账号已解除锁定"
+	case userenums.MsgCustomerFailuresCleared:
+		fallback = "账号未处于锁定状态，登录失败计数已清零"
+	case userenums.MsgCustomerNotLocked:
+		fallback = "该账号没有处于锁定状态，无需解除"
+	}
+	pageview.SuccessMessage(c, key, fallback)
 }
 
 func (h *CustomerHandle) BulkCustomerStatus(c *web.Ctx) {

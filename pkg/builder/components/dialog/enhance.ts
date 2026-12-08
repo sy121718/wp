@@ -45,9 +45,17 @@ function initDialogs() {
         }
     }
 
-    /** openDialog 统一走 showModal：拿不到方法时退回 open 属性（老浏览器只有非模态语义）。 */
-    function openDialog(el: HTMLDialogElement): void {
+    /** openDialog 统一走 showModal，并记录触发器以便 close 时归还焦点。 */
+    function openDialog(el: HTMLDialogElement, opener?: Element | null): void {
+        if (typeof skyOpenDialog === 'function') {
+            skyOpenDialog(el, opener);
+            return;
+        }
         if (el.open) return;
+        var prev = opener instanceof HTMLElement ? opener
+            : (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
+        (el as HTMLDialogElement & { __skyOpener?: HTMLElement | null }).__skyOpener = prev;
+        el.setAttribute('data-state', 'open');
         if (typeof el.showModal === 'function') {
             el.showModal();
             return;
@@ -58,21 +66,32 @@ function initDialogs() {
     dialogs.forEach(function (el) {
         if (el.dataset.dialogBound === '1') return;
         el.dataset.dialogBound = '1';
-        el.addEventListener('click', function (e: MouseEvent) {
-            var target = e.target;
-            if (!(target instanceof Element)) return;
-            // 点在 dialog 自身（padding 外的遮罩区或 ::backdrop）才算点遮罩。
-            if (target === el || target.closest('[data-dialog-close]')) {
-                el.close();
-            }
-        });
-        // 原生 cancel（Esc）默认就会关闭，这里只把焦点还回触发按钮。
-        el.addEventListener('cancel', function () {
-            window.setTimeout(function () {
+        if (typeof skyBindDialog === 'function') {
+            skyBindDialog(el, { closeSelector: '[data-dialog-close]', fallbackTriggerSelector: '.sky-dlg-trigger' });
+        } else {
+            el.setAttribute('data-state', el.open ? 'open' : 'closed');
+            el.addEventListener('click', function (e: MouseEvent) {
+                var target = e.target;
+                if (!(target instanceof Element)) return;
+                // 点在 dialog 自身（padding 外的遮罩区或 ::backdrop）才算点遮罩。
+                if (target === el || target.closest('[data-dialog-close]')) {
+                    el.close();
+                }
+            });
+            // 在 close（而不仅是 cancel）中统一同步 data-state 并归还焦点给触发者。
+            el.addEventListener('close', function () {
+                el.setAttribute('data-state', 'closed');
+                var holder = el as HTMLDialogElement & { __skyOpener?: HTMLElement | null };
+                var opener = holder.__skyOpener;
+                holder.__skyOpener = null;
+                if (opener && opener.isConnected && opener.focus) {
+                    opener.focus();
+                    return;
+                }
                 var trigger = el.parentElement && el.parentElement.querySelector<HTMLElement>('.sky-dlg-trigger');
                 if (trigger) trigger.focus();
-            }, 0);
-        });
+            });
+        }
 
         if (el.dataset.dialogAutoshow === '1') openDialog(el);
 
@@ -130,7 +149,7 @@ function initDialogs() {
                 var own = sel ? document.getElementById(sel.replace(/^#/, '')) : null;
                 if (own instanceof HTMLDialogElement) {
                     e.preventDefault();
-                    openDialog(own);
+                    openDialog(own, opener);
                 }
                 return;
             }
@@ -141,7 +160,7 @@ function initDialogs() {
             var found = dialogById(id);
             if (found && found.hasAttribute('data-dialog')) {
                 e.preventDefault();
-                openDialog(found);
+                openDialog(found, modalOpener);
             }
         });
     }

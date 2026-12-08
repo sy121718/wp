@@ -15,6 +15,10 @@
         var preview = document.createElement('div');
         preview.className = 'sre-table-preview';
         preview.dataset.srePayload = SRE.util!.encodePayload({type: 'table', html: table.outerHTML});
+        var head = document.createElement('div');
+        head.className = 'sre-table-head';
+        head.innerHTML = '<span>表格</span><span class="sre-block-hint">双击编辑单元格 / 增删行列</span>';
+        preview.appendChild(head);
         preview.appendChild(table.cloneNode(true));
         return preview.outerHTML;
     }
@@ -30,7 +34,11 @@
         var head = table.createTHead(), body = table.createTBody();
         for (var r = 0; r < rows; r++) {
             var row = (r === 0 ? head : body).insertRow();
-            for (var c = 0; c < cols; c++) row.appendChild(document.createElement(r === 0 ? 'th' : 'td'));
+            for (var c = 0; c < cols; c++) {
+                var cell = document.createElement(r === 0 ? 'th' : 'td');
+                if (r === 0) cell.textContent = '列 ' + (c + 1);
+                row.appendChild(cell);
+            }
         }
         return table;
     }

@@ -3363,6 +3363,14 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "whTpEnable",
+      "value": "Configure 3PL integration",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
       "key": "whTypeSelf",
       "value": "Self-operated",
       "scope": "admin_ui",

@@ -42,6 +42,7 @@ func init() {
 		Fns:    []string{"initTimelines"},
 		Feats:  []string{"data-timeline"},
 		Source: enhanceJS,
+		DeferViewport: true,
 	})
 }
 

@@ -16,7 +16,6 @@ func TestEditorBridgeCarriesNodePatchLifecycle(t *testing.T) {
 	}{
 		{"wb:node-dispose", "替换前要派发销毁事件，旧控件才有机会释放定时器与观察者"},
 		{"wb:node-ready", "替换后要派发就绪事件"},
-		{"bubbles: true", "生命周期事件必须冒泡，页面级监听才收得到"},
 		{"syncNodeStyles", "节点样式要按 data-node-style 同步"},
 		{"data-node-style", "样式块靠这个属性定位，改名会让同步落空"},
 		{"WBUI", "新节点子树要重扫一遍才有控件绑定"},
@@ -24,6 +23,9 @@ func TestEditorBridgeCarriesNodePatchLifecycle(t *testing.T) {
 		if !strings.Contains(src, want.snippet) {
 			t.Errorf("桥接脚本缺少 %q：%s", want.snippet, want.why)
 		}
+	}
+	if !strings.Contains(src, "bubbles: true") && !strings.Contains(src, "bubbles:!0") {
+		t.Error(`桥接脚本缺少 "bubbles: true"（或压缩等价形式 "bubbles:!0"）：生命周期事件必须冒泡，页面级监听才收得到`)
 	}
 	// 画布内的替换行为（选中态/滚动保留、样式同步、删除分支）在真实 Chromium 里跑。
 	if !strings.Contains(src, "wb:node-ready") {

@@ -1,10 +1,10 @@
 // editor/methods/controls/color.js — 颜色控件（从 methods/inspector.js 提取）。
 
 import { wbColorPicker } from '../../core.js';
-import type { ColorPickerOptions } from '../../core.js';
+import type { ColorPickerOptions } from '../../core.ts';
 import { commit, get } from './base.js';
-import type { ControlContext } from './base.js';
-import type { ComponentNode, Control } from '../../contracts.js';
+import type { ControlContext } from './base.ts';
+import type { ComponentNode, Control } from '../../contracts.ts';
 
 // cssPropOf 由字段路径推断要读取的计算样式属性。
 //

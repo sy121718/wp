@@ -71,6 +71,8 @@ type Props struct {
 
 	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=项边框色" l10n:"-"`
 
+	Palette string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
+
 	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=展开态标题文字色" l10n:"-"`
 
 	TitleSize string `json:"titleSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=标题字号" l10n:"-"`
@@ -104,6 +106,9 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
 	}
+	if err = core.ValidateColorPalette(p.Palette); err != nil {
+		return fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
 	if len(node.Children) == 0 {
 		return fmt.Errorf("%w: 节点 %s: 手风琴至少需要一个折叠项（把组件拖入内部）", core.ErrIncompleteNode, node.ID)
 	}
@@ -132,11 +137,16 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		justify = "flex-end"
 	}
 
+	activeColor := p.ActiveColor
+	if activeColor == "" && p.Palette != "" {
+		activeColor = core.ResolvePaletteColor(p.Palette, "")
+	}
+
 	vars := map[string]string{
 		"gap":         p.Gap,
 		"bgColor":     p.BgColor,
 		"borderColor": p.BorderColor,
-		"activeColor": p.ActiveColor,
+		"activeColor": activeColor,
 		"justify":     justify,
 		"titleSize":   p.TitleSize,
 		"borderless":  core.BoolVar(p.Borderless),

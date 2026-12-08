@@ -27,6 +27,7 @@ func init() {
 	core.RegisterTemplate("compareimage", compareimageTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns: []string{"initCompareImages"}, Feats: []string{"data-compare-image"}, Source: enhanceJS,
+		DeferViewport: true,
 	})
 }
 

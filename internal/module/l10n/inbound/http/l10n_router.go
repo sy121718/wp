@@ -55,9 +55,9 @@ func (m *Module) Setup() {
 
 	api := p.BaseAPI.Group("/translations")
 	api.Use(
-		builtin.SessionAuthMiddleware(),
+		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
-		builtin.CasbinMiddleware(),
+		mw.CasbinMiddleware(),
 	)
 	api.GET("/list", h.TranslationsListJSON)
 	api.GET("/export", h.TranslationsExport)
@@ -70,9 +70,9 @@ func (m *Module) Setup() {
 	// 不新增权限码；SSE 是长连接，显式免除路由写超时。
 	progress := p.BaseAPI.Group("/translations")
 	progress.Use(
-		builtin.SessionAuthMiddleware(),
+		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
-		builtin.CasbinMiddlewareForPath("/api/translations/list"),
+		mw.CasbinMiddlewareForPath("/api/translations/list"),
 	)
 	ph := newProgressHandle(m.deps.Service, m.deps.ResolveProject, m.deps.Hub)
 	progress.Group("").Fragment().GET("/ai/progress", ph.AIProgressPanel)

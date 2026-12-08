@@ -14,7 +14,7 @@
   }
 
   // 商品数据岛走生产 ProductResp；开放正文和属性值仍按实际内容归一。
-  type DisplayProduct = import('./browser-contracts.generated.js').ProductResp;
+  type DisplayProduct = import('./browser-contracts.generated.d.ts').ProductResp;
 
   // 规格文案：先按属性顺序输出已声明的维度，剩余键按字典序补在后面。
   function formatSpec(values: SpecValues | null | undefined, attributes: WBProductAttribute[] | null | undefined): string {

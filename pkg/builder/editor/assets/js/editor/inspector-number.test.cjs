@@ -46,7 +46,7 @@ function numberEditor(props = {}) {
     // `export { … };` 块；剥掉块后剩 `const inspectorMethods` —— vm 顶层 const
     // 不挂 context，改成 var。只换加载方式，断言不动。
     const stripImports = source => source
-        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '');
     class HTMLInputElement {}
     const context = vm.createContext({
@@ -56,9 +56,9 @@ function numberEditor(props = {}) {
         document: { getElementById: () => panel }
     });
     vm.runInContext(stripImports(fs.readFileSync(__dirname + '/methods/controls/base.js', 'utf8'))
-        .replace(/^export\s+function\s/gm, 'function '), context);
+        .replace(/\bexport\s+function\s/g, 'function '), context);
     vm.runInContext(stripImports(fs.readFileSync(__dirname + '/methods/inspector.js', 'utf8'))
-        .replace(/^const\s+inspectorMethods\s*=/gm, 'var inspectorMethods ='), context);
+        .replace(/\bconst\s+inspectorMethods\s*=/g, 'var inspectorMethods ='), context);
     const wb = {
         selectedId: node.id, doc: { root: [node] }, history: [], undoStack: [], redoStack: [],
         saveState: 'saved', device: 'desktop',

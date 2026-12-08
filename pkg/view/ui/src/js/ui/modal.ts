@@ -103,12 +103,16 @@
             e.stopPropagation();
             close(dlg);
         });
-        // 原生 cancel 只剩一个作用：静态/禁键盘弹窗要把它拦下来。
+        // 原生 cancel 只剩一个作用：静态/禁键盘弹窗拦截；其余情况统一走优雅退场。
         dlg.addEventListener('cancel', function (e) {
-            if (dlg.hasAttribute('data-modal-nokeyboard')) { e.preventDefault(); }
+            e.preventDefault();
+            if (!dlg.hasAttribute('data-modal-nokeyboard')) { close(dlg); }
         });
         dlg.addEventListener('close', function () {
+            if (WBUI.motion) { WBUI.motion.cancel(dlg); }
+            if (WBUI.layer) { WBUI.layer.pop('wb-modal:' + (dlg.id || 'dlg')); }
             dlg.classList.remove('is-open');
+            dlg.setAttribute('data-state', 'closed');
             var opener = dlg.__wbuiOpener;
             dlg.__wbuiOpener = null;
             // 焦点还给触发者：否则关闭后焦点掉回 body，键盘用户要从头 Tab 一遍。
@@ -121,6 +125,7 @@
         var dlg = get(ref);
         if (!dlg) { return null; }
         enhance(dlg);
+        if (WBUI.motion) { WBUI.motion.cancel(dlg); }
         if (dlg.hasAttribute('open')) { return dlg; }
         var active = document.activeElement;
         dlg.__wbuiOpener = opener instanceof HTMLElement ? opener
@@ -129,6 +134,17 @@
         if (WBUI.scan) { WBUI.scan(dlg); }
         if (typeof dlg.showModal === 'function') { dlg.showModal(); } else { dlg.setAttribute('open', ''); }
         dlg.classList.add('is-open');
+        dlg.setAttribute('data-state', 'open');
+        if (WBUI.layer) {
+            WBUI.layer.push('wb-modal:' + (dlg.id || 'dlg'), {
+                element: dlg,
+                trigger: dlg.__wbuiOpener,
+                closeOnOutside: false,
+                closeOnEscape: !dlg.hasAttribute('data-modal-nokeyboard'),
+                restoreFocus: false,
+                onDismiss: function () { close(dlg); }
+            });
+        }
         focusFirst(dlg);
         emit(dlg, 'open');
         return dlg;
@@ -137,13 +153,23 @@
     function close(ref: string | Element | null) {
         var dlg = get(ref);
         if (!dlg || !dlg.hasAttribute('open')) { return; }
-        if (typeof dlg.close === 'function') {
-            dlg.close();
+        if (WBUI.layer) { WBUI.layer.pop('wb-modal:' + (dlg.id || 'dlg')); }
+        var doClose = function () {
+            if (!dlg || !dlg.hasAttribute('open')) { return; }
+            if (typeof dlg.close === 'function') {
+                dlg.close();
+                return;
+            }
+            dlg.removeAttribute('open');
+            dlg.classList.remove('is-open');
+            dlg.setAttribute('data-state', 'closed');
+            emit(dlg, 'close');
+        };
+        if (WBUI.motion) {
+            WBUI.motion.close(dlg, doClose, { topLayer: true });
             return;
         }
-        dlg.removeAttribute('open');
-        dlg.classList.remove('is-open');
-        emit(dlg, 'close');
+        doClose();
     }
 
     // 声明式触发走 document 委托：触发按钮可能是 htmx 换进来的，逐个绑定必漏。

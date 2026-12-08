@@ -27,6 +27,14 @@
       "remark": "internal/module/contenttemplate/enums/contenttemplate_enums.go: ErrTemplateInUse 此前无 zh-CN / en-US 词条"
     },
     {
+      "key": "ctEntArtCat",
+      "value": "文章分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "contenttemplate.entityType.articleCategory"
+    },
+    {
       "key": "ctplDeleteDone",
       "value": "已删除 {done} 项，跳过 {skipped} 项。",
       "scope": "admin_ui",

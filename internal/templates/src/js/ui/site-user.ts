@@ -7,9 +7,9 @@ interface UserPrivateRead {
     obsolete?: boolean;
 }
 
-type UserSessionFact = import('./browser-contracts.generated.js').SiteSessionResp;
-type UserAccountFact = import('./browser-contracts.generated.js').AccountResp;
-type UserDeviceFact = import('./browser-contracts.generated.js').SiteDevice;
+type UserSessionFact = import('./browser-contracts.generated.d.ts').SiteSessionResp;
+type UserAccountFact = import('./browser-contracts.generated.d.ts').AccountResp;
+type UserDeviceFact = import('./browser-contracts.generated.d.ts').SiteDevice;
 
 /** 账号表单外壳：承载本实例的会话与编辑代际。 */
 interface SiteUserRoot extends HTMLElement {

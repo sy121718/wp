@@ -67,12 +67,12 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 	admin := g.Group("/admin")
 
 	admin.POST("/login",
-		builtin.RequestRateLimitMiddleware(loginRateLimit, loginRateWindow),
+		mw.RequestRateLimitMiddleware(loginRateLimit, loginRateWindow),
 		h.AdminLogin)
 
 	auth := admin.Group("")
 	auth.Use(
-		builtin.SessionAuthMiddleware(),
+		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		builtin.DataRuleContextMiddleware(),
 	)
@@ -83,9 +83,9 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 
 	authorized := admin.Group("")
 	authorized.Use(
-		builtin.SessionAuthMiddleware(),
+		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
-		builtin.CasbinMiddleware(),
+		mw.CasbinMiddleware(),
 		builtin.DataRuleContextMiddleware(),
 	)
 	{
@@ -102,9 +102,9 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 
 	role := g.Group("/role")
 	role.Use(
-		builtin.SessionAuthMiddleware(),
+		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
-		builtin.CasbinMiddleware(),
+		mw.CasbinMiddleware(),
 	)
 	{
 		role.GET("/list", h.RoleList)
@@ -120,9 +120,9 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 
 	perm := g.Group("/permission")
 	perm.Use(
-		builtin.SessionAuthMiddleware(),
+		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
-		builtin.CasbinMiddleware(),
+		mw.CasbinMiddleware(),
 	)
 	{
 		perm.GET("/list", h.PermList)
@@ -135,9 +135,9 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 
 	menu := g.Group("/menu")
 	menu.Use(
-		builtin.SessionAuthMiddleware(),
+		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
-		builtin.CasbinMiddleware(),
+		mw.CasbinMiddleware(),
 	)
 	{
 		menu.GET("/tree", h.MenuTree)
@@ -149,9 +149,9 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 
 	datarule := g.Group("/datarule")
 	datarule.Use(
-		builtin.SessionAuthMiddleware(),
+		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
-		builtin.CasbinMiddleware(),
+		mw.CasbinMiddleware(),
 	)
 	{
 		datarule.GET("/list", h.RuleList)
@@ -179,10 +179,10 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 	}
 
 	adminPages.GET("/my/profile", mw.PageAuthz("/admin/my/profile"), h.MyProfilePage).Name("admin.system.myProfile")
-	adminPages.Group("").Fragment().POST("/my/profile/update", builtin.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyProfileUpdate).Name("admin.system.myProfileUpdate")
+	adminPages.Group("").Fragment().POST("/my/profile/update", mw.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyProfileUpdate).Name("admin.system.myProfileUpdate")
 
 	adminPages.GET("/my/password", mw.PageAuthz("/admin/my/password"), h.MyPasswordPage).Name("admin.system.myPassword")
-	adminPages.Group("").Fragment().POST("/my/password/update", builtin.CasbinMiddlewareForPath("/admin/my/password/update"), h.MyPasswordUpdate).Name("admin.system.myPasswordUpdate")
+	adminPages.Group("").Fragment().POST("/my/password/update", mw.CasbinMiddlewareForPath("/admin/my/password/update"), h.MyPasswordUpdate).Name("admin.system.myPasswordUpdate")
 
 	// 登出只认会话与 CSRF，不挂后台权限：任何已登录管理员都能退出。
 	adminPages.Group("").Fragment().POST("/logout", h.AdminLogoutFragment).Name("admin.system.logout")
@@ -199,18 +199,18 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		mw.PageAuthzAs("/api/admin/edit", "POST"),
 		h.AdministratorsEditPage).Name("admin.system.administratorsEdit")
 
-	adminPages.Group("").Fragment().POST("/administrators/create", builtin.CasbinMiddlewareForPath("/api/admin/create"), h.AdministratorsCreate).Name("admin.system.administratorsCreate")
+	adminPages.Group("").Fragment().POST("/administrators/create", mw.CasbinMiddlewareForPath("/api/admin/create"), h.AdministratorsCreate).Name("admin.system.administratorsCreate")
 
-	adminPages.Group("").Fragment().POST("/administrators/update", builtin.CasbinMiddlewareForPath("/api/admin/edit"), h.AdministratorsUpdate).Name("admin.system.administratorsUpdate")
+	adminPages.Group("").Fragment().POST("/administrators/update", mw.CasbinMiddlewareForPath("/api/admin/edit"), h.AdministratorsUpdate).Name("admin.system.administratorsUpdate")
 
-	adminPages.Group("").Fragment().POST("/administrators/delete", builtin.CasbinMiddlewareForPath("/api/admin/delete"), h.AdministratorsDelete).Name("admin.system.administratorsDelete")
+	adminPages.Group("").Fragment().POST("/administrators/delete", mw.CasbinMiddlewareForPath("/api/admin/delete"), h.AdministratorsDelete).Name("admin.system.administratorsDelete")
 
-	adminPages.Group("").Fragment().POST("/administrators/bulk-delete", builtin.CasbinMiddlewareForPath("/api/admin/delete"), h.AdministratorsBulkDelete).Name("admin.system.administratorsBulkDelete")
+	adminPages.Group("").Fragment().POST("/administrators/bulk-delete", mw.CasbinMiddlewareForPath("/api/admin/delete"), h.AdministratorsBulkDelete).Name("admin.system.administratorsBulkDelete")
 
-	adminPages.Group("").Fragment().GET("/administrators/roles/drawer", builtin.CasbinMiddlewareForPath("/api/admin/role/list"),
+	adminPages.Group("").Fragment().GET("/administrators/roles/drawer", mw.CasbinMiddlewareForPath("/api/admin/role/list"),
 		h.AdministratorRolesDrawer).Name("admin.system.administratorsRolesDrawer")
 
-	adminPages.Group("").Fragment().GET("/administrators/menus/drawer", builtin.CasbinMiddlewareForPath("/api/admin/menu/list"),
+	adminPages.Group("").Fragment().GET("/administrators/menus/drawer", mw.CasbinMiddlewareForPath("/api/admin/menu/list"),
 		h.AdministratorMenusDrawer).Name("admin.system.administratorsMenusDrawer")
 
 	adminPages.GET("/roles",
@@ -225,15 +225,15 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		mw.PageAuthzAs("/api/role/update", "POST"),
 		h.RolesEditPage).Name("admin.system.rolesEdit")
 
-	adminPages.Group("").Fragment().POST("/roles/create", builtin.CasbinMiddlewareForPath("/api/role/create"), h.RolesCreate).Name("admin.system.rolesCreate")
+	adminPages.Group("").Fragment().POST("/roles/create", mw.CasbinMiddlewareForPath("/api/role/create"), h.RolesCreate).Name("admin.system.rolesCreate")
 
-	adminPages.Group("").Fragment().POST("/roles/update", builtin.CasbinMiddlewareForPath("/api/role/update"), h.RolesUpdate).Name("admin.system.rolesUpdate")
+	adminPages.Group("").Fragment().POST("/roles/update", mw.CasbinMiddlewareForPath("/api/role/update"), h.RolesUpdate).Name("admin.system.rolesUpdate")
 
-	adminPages.Group("").Fragment().POST("/roles/delete", builtin.CasbinMiddlewareForPath("/api/role/delete"), h.RolesDelete).Name("admin.system.rolesDelete")
+	adminPages.Group("").Fragment().POST("/roles/delete", mw.CasbinMiddlewareForPath("/api/role/delete"), h.RolesDelete).Name("admin.system.rolesDelete")
 
-	adminPages.Group("").Fragment().POST("/roles/bulk-delete", builtin.CasbinMiddlewareForPath("/api/role/delete"), h.RolesBulkDelete).Name("admin.system.rolesBulkDelete")
+	adminPages.Group("").Fragment().POST("/roles/bulk-delete", mw.CasbinMiddlewareForPath("/api/role/delete"), h.RolesBulkDelete).Name("admin.system.rolesBulkDelete")
 
-	adminPages.Group("").Fragment().GET("/roles/permissions/drawer", builtin.CasbinMiddlewareForPath("/api/role/menu/list"),
+	adminPages.Group("").Fragment().GET("/roles/permissions/drawer", mw.CasbinMiddlewareForPath("/api/role/menu/list"),
 		h.RolePermissionsDrawer).Name("admin.system.rolesPermissionsDrawer")
 
 	adminPages.GET("/menus",
@@ -248,13 +248,13 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		mw.PageAuthzAs("/api/menu/update", "POST"),
 		h.MenusEditPage).Name("admin.system.menusEdit")
 
-	adminPages.Group("").Fragment().POST("/menus/create", builtin.CasbinMiddlewareForPath("/api/menu/create"), h.MenusCreate).Name("admin.system.menusCreate")
+	adminPages.Group("").Fragment().POST("/menus/create", mw.CasbinMiddlewareForPath("/api/menu/create"), h.MenusCreate).Name("admin.system.menusCreate")
 
-	adminPages.Group("").Fragment().POST("/menus/update", builtin.CasbinMiddlewareForPath("/api/menu/update"), h.MenusUpdate).Name("admin.system.menusUpdate")
+	adminPages.Group("").Fragment().POST("/menus/update", mw.CasbinMiddlewareForPath("/api/menu/update"), h.MenusUpdate).Name("admin.system.menusUpdate")
 
-	adminPages.Group("").Fragment().POST("/menus/delete", builtin.CasbinMiddlewareForPath("/api/menu/delete"), h.MenusDelete).Name("admin.system.menusDelete")
+	adminPages.Group("").Fragment().POST("/menus/delete", mw.CasbinMiddlewareForPath("/api/menu/delete"), h.MenusDelete).Name("admin.system.menusDelete")
 
-	adminPages.Group("").Fragment().POST("/menus/bulk-delete", builtin.CasbinMiddlewareForPath("/api/menu/delete"), h.MenusBulkDelete).Name("admin.system.menusBulkDelete")
+	adminPages.Group("").Fragment().POST("/menus/bulk-delete", mw.CasbinMiddlewareForPath("/api/menu/delete"), h.MenusBulkDelete).Name("admin.system.menusBulkDelete")
 
 	adminPages.GET("/permissions", mw.PageAuthz("/api/permission/list"),
 		h.PermissionsPage).Name("admin.system.permissions")
@@ -267,13 +267,13 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		mw.PageAuthzAs("/api/permission/update", "POST"),
 		h.PermissionsEditPage).Name("admin.system.permissionsEdit")
 
-	adminPages.Group("").Fragment().POST("/permissions/create", builtin.CasbinMiddlewareForPath("/api/permission/create"), h.PermissionsCreate).Name("admin.system.permissionsCreate")
+	adminPages.Group("").Fragment().POST("/permissions/create", mw.CasbinMiddlewareForPath("/api/permission/create"), h.PermissionsCreate).Name("admin.system.permissionsCreate")
 
-	adminPages.Group("").Fragment().POST("/permissions/update", builtin.CasbinMiddlewareForPath("/api/permission/update"), h.PermissionsUpdate).Name("admin.system.permissionsUpdate")
+	adminPages.Group("").Fragment().POST("/permissions/update", mw.CasbinMiddlewareForPath("/api/permission/update"), h.PermissionsUpdate).Name("admin.system.permissionsUpdate")
 
-	adminPages.Group("").Fragment().POST("/permissions/delete", builtin.CasbinMiddlewareForPath("/api/permission/delete"), h.PermissionsDelete).Name("admin.system.permissionsDelete")
+	adminPages.Group("").Fragment().POST("/permissions/delete", mw.CasbinMiddlewareForPath("/api/permission/delete"), h.PermissionsDelete).Name("admin.system.permissionsDelete")
 
-	adminPages.Group("").Fragment().POST("/permissions/bulk-delete", builtin.CasbinMiddlewareForPath("/api/permission/delete"), h.PermissionsBulkDelete).Name("admin.system.permissionsBulkDelete")
+	adminPages.Group("").Fragment().POST("/permissions/bulk-delete", mw.CasbinMiddlewareForPath("/api/permission/delete"), h.PermissionsBulkDelete).Name("admin.system.permissionsBulkDelete")
 
 	adminPages.GET("/datarules",
 		mw.PageAuthz("/api/datarule/list"),
@@ -287,13 +287,13 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		mw.PageAuthzAs("/api/datarule/update", "POST"),
 		h.DatarulesEditPage).Name("admin.system.datarulesEdit")
 
-	adminPages.Group("").Fragment().POST("/datarules/create", builtin.CasbinMiddlewareForPath("/api/datarule/create"), h.DatarulesCreate).Name("admin.system.datarulesCreate")
+	adminPages.Group("").Fragment().POST("/datarules/create", mw.CasbinMiddlewareForPath("/api/datarule/create"), h.DatarulesCreate).Name("admin.system.datarulesCreate")
 
-	adminPages.Group("").Fragment().POST("/datarules/update", builtin.CasbinMiddlewareForPath("/api/datarule/update"), h.DatarulesUpdate).Name("admin.system.datarulesUpdate")
+	adminPages.Group("").Fragment().POST("/datarules/update", mw.CasbinMiddlewareForPath("/api/datarule/update"), h.DatarulesUpdate).Name("admin.system.datarulesUpdate")
 
-	adminPages.Group("").Fragment().POST("/datarules/delete", builtin.CasbinMiddlewareForPath("/api/datarule/delete"), h.DatarulesDelete).Name("admin.system.datarulesDelete")
+	adminPages.Group("").Fragment().POST("/datarules/delete", mw.CasbinMiddlewareForPath("/api/datarule/delete"), h.DatarulesDelete).Name("admin.system.datarulesDelete")
 
-	adminPages.Group("").Fragment().POST("/datarules/bulk-delete", builtin.CasbinMiddlewareForPath("/api/datarule/delete"), h.DatarulesBulkDelete).Name("admin.system.datarulesBulkDelete")
+	adminPages.Group("").Fragment().POST("/datarules/bulk-delete", mw.CasbinMiddlewareForPath("/api/datarule/delete"), h.DatarulesBulkDelete).Name("admin.system.datarulesBulkDelete")
 
 	// 语言切换只改语言 cookie 并回到原页：它不读业务数据，但仍是后台入口，
 	// 鉴权对象取后台管理员的列表操作（浏览器只需已登录后台）。

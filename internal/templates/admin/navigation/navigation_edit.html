@@ -3,16 +3,13 @@
 {{extends "../layout.html"}}
 {{import "../../ui/select.jet"}}
 {{block pageTitle()}}{{.Echo.Title}}{{end}}
-{{block topbarTitle()}}{{t("navHeading", "导航菜单")}}{{end}}
+{{block topbarTitle()}}{{if .Echo.Title != ""}}{{.Echo.Title}}{{else}}{{t("navHeading", "导航菜单")}}{{end}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{f := .Echo}}
 {{backURL := "/admin/navigations?project=" + f.ProjectID + "&kind=" + f.Kind}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", f.Title)}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL((backURL)) }}">{{t("navHeading", "导航菜单")}}</a>
         </div>

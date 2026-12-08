@@ -91,6 +91,19 @@ type KeyPageFacts struct {
 	Scopes     []string
 }
 
+// ActiveLangs 返回 sys_i18n 里实际出现过的语言代码，用于多语言对照页按需列展示。
+func ActiveLangs(ctx context.Context) ([]string, error) {
+	db, err := i18nAdminDB()
+	if err != nil {
+		return nil, err
+	}
+	var langs []string
+	if err := db.WithContext(ctx).Table("sys_i18n").Distinct("lang").Order("lang ASC").Pluck("lang", &langs).Error; err != nil {
+		return nil, err
+	}
+	return langs, nil
+}
+
 // ListKeyPageFacts 取出按 key 聚合的分页结果，并带上分类与作用域两个筛选维度。
 func ListKeyPageFacts(ctx context.Context, f KeyFilter, langs []string) (KeyPageFacts, error) {
 	res, err := ListKeysPage(ctx, f, langs)

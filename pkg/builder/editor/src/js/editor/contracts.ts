@@ -1,6 +1,6 @@
 // 线上的 JSON 形状由 Go 生成；这里仅定义浏览器可编辑的文档和本地状态。
-import type { CanvasMeta, ControlSchema, NodeJSON, PageJSON, BusinessPreset } from './contracts.generated.js';
-export type { BlockSummary, BusinessPreset, ControlOption } from './contracts.generated.js';
+import type { CanvasMeta, ControlSchema, NodeJSON, PageJSON, BusinessPreset } from './contracts.generated.d.ts';
+export type { BlockSummary, BusinessPreset, ControlOption } from './contracts.generated.d.ts';
 
 /** 草稿节点允许缺省子节点及标志；props 的内容随组件类型变化。 */
 export type ComponentNode = Omit<Partial<NodeJSON>, 'id' | 'type' | 'props' | 'children'> &

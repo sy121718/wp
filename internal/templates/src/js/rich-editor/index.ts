@@ -100,7 +100,7 @@
 
     function cleanHTML(value: string): string {
         var doc = new DOMParser().parseFromString(value, 'text/html');
-        var tags = new Set('p br strong b em i u s del code pre ul ol li blockquote a h1 h2 h3 h4 h5 hr img figure figcaption table thead tbody tfoot tr th td caption details summary div'.split(' '));
+        var tags = new Set('p br strong b em i u s del mark code pre ul ol li blockquote a h1 h2 h3 h4 h5 hr img figure figcaption table thead tbody tfoot tr th td caption details summary div'.split(' '));
         Array.from(doc.body.querySelectorAll('*')).forEach(function (el) {
             var tag = el.tagName.toLowerCase();
             if (!tags.has(tag)) { el.remove(); return; }
@@ -265,10 +265,42 @@
         return changed;
     }
 
+    function updateStatusBar(editorEl: RichTrixEditorElement): void {
+        var field = editorEl.closest('.rich-editor-field');
+        if (!field || !editorEl.editor) return;
+        var statsEl = field.querySelector('.sre-statusbar__stats');
+        if (!statsEl) return;
+        var raw = editorEl.editor.getDocument().toString().replace(/\ufffc/g, '');
+        var chars = raw.replace(/\s+/g, '').length;
+        if (chars === 0) {
+            statsEl.textContent = '0 字';
+            return;
+        }
+        var mins = Math.max(1, Math.ceil(chars / 300));
+        statsEl.textContent = chars + ' 字 · 预计阅读 ' + mins + ' 分钟';
+    }
+
+    function ensureStatusBar(editorEl: RichTrixEditorElement): void {
+        var field = editorEl.closest('.rich-editor-field');
+        if (!field || field.querySelector('.sre-statusbar')) return;
+        var bar = document.createElement('div');
+        bar.className = 'sre-statusbar';
+        var stats = document.createElement('span');
+        stats.className = 'sre-statusbar__stats';
+        stats.textContent = '0 字';
+        var hint = document.createElement('span');
+        hint.className = 'sre-statusbar__hint';
+        hint.textContent = 'Ctrl+K 链接 · Ctrl+U 下划线 · 单击图片或表格可修改属性';
+        bar.appendChild(stats);
+        bar.appendChild(hint);
+        field.appendChild(bar);
+    }
+
     function adopt(editorEl: RichTrixEditorElement | null | undefined): void {
         if (!editorEl || editorEl.tagName !== 'TRIX-EDITOR') {
             return;
         }
+        ensureStatusBar(editorEl);
         if (editorEl.editor) {
             // index.js 晚于 Trix 初始化（编辑器已经写在页面 HTML 里）时，装载要手动补一次：
             // 改完 input 值再 loadHTML 灌回编辑器，否则表格/折叠块会以原始标签形态出现。
@@ -277,16 +309,20 @@
                 hydratedValues.set(editorEl, editorEl.inputElement!.value);
             }
             SRE.toolbar!.sync(editorEl);
+            updateStatusBar(editorEl);
         }
         if (!editorEl.__sreAdopted) {
             editorEl.__sreAdopted = true;
             editorEl.addEventListener('trix-selection-change', function () {
                 SRE.toolbar!.sync(editorEl);
             });
+            editorEl.addEventListener('trix-change', function () {
+                updateStatusBar(editorEl);
+            });
         }
     }
 
-    // 表格 / 折叠块卡片：单击打开对应的编辑对话框（新增行列就在那个对话框里）。
+    // 表格 / 折叠块 / 图片卡片：单击打开对应的编辑对话框。
     function bindAttachmentEditing() {
         document.addEventListener('click', function (event) {
             var target = event.target as Element | null;
@@ -309,7 +345,8 @@
             }
             var isTable = attributes.contentType === SRE.MIME!.TABLE;
             var isAccordion = attributes.contentType === SRE.MIME!.ACCORDION;
-            if (!isTable && !isAccordion) {
+            var isImage = !!(SRE.image && attributes.contentType === SRE.image.mime);
+            if (!isTable && !isAccordion && !isImage) {
                 return;
             }
             event.preventDefault();
@@ -322,8 +359,10 @@
                 var range = editor.getSelectedRange();
                 if (isTable) {
                     SRE.table!.edit(editor, range, payload);
-                } else {
+                } else if (isAccordion) {
                     SRE.accordion!.edit(editor, range, payload);
+                } else if (isImage) {
+                    SRE.image!.edit(editor, range, payload);
                 }
             }, 0);
         });

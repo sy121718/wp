@@ -481,21 +481,6 @@ func membershipEntitlements(freeShipping, discount string) []membershipdto.Entit
 	return items
 }
 
-// membershipMessageFallback 只在缺词时兜底，绝不让裸 key 上屏。
-var membershipMessageFallback = map[string]string{
-	membershipenums.MsgTierCreated:      "等级已创建",
-	membershipenums.MsgTierUpdated:      "等级已更新",
-	membershipenums.MsgTierDeleted:      "等级已删除",
-	membershipenums.MsgEntitlementSaved: "权益已保存",
-	membershipenums.MsgAssignSet:        "已指定会员等级（该账号不再参与自动升级）",
-	membershipenums.MsgAssignUnlocked:   "已解除手工锁定的会员归属",
-}
-
-// membershipWriteOK 是写操作的统一成功提示：走共享提示组件，按词条取词。
-func membershipWriteOK(c *web.Ctx, key string) {
-	pageview.SuccessMessage(c, key, membershipMessageFallback[key])
-}
-
 const membershipErrScene = "membership"
 
 var membershipConflictKeys = map[string]struct{}{
@@ -599,7 +584,7 @@ func (h *Handle) CreateTier(c *web.Ctx) (web.Result, error) {
 	if _, err := h.svc.CreateTier(c.Request().Context(), req); err != nil {
 		return nil, membershipStatusErr(err)
 	}
-	return web.SuccessMessage(membershipenums.MsgTierCreated, membershipMessageFallback[membershipenums.MsgTierCreated]), nil
+	return web.SuccessMessage(membershipenums.MsgTierCreated, "等级已创建"), nil
 }
 
 func (h *Handle) UpdateTier(c *web.Ctx) (web.Result, error) {
@@ -614,7 +599,7 @@ func (h *Handle) UpdateTier(c *web.Ctx) (web.Result, error) {
 	if _, err := h.svc.UpdateTier(c.Request().Context(), req); err != nil {
 		return nil, membershipStatusErr(err)
 	}
-	return web.SuccessMessage(membershipenums.MsgTierUpdated, membershipMessageFallback[membershipenums.MsgTierUpdated]), nil
+	return web.SuccessMessage(membershipenums.MsgTierUpdated, "等级已更新"), nil
 }
 
 func (h *Handle) DeleteTier(c *web.Ctx) (web.Result, error) {
@@ -629,7 +614,7 @@ func (h *Handle) DeleteTier(c *web.Ctx) (web.Result, error) {
 	if err := h.svc.DeleteTier(c.Request().Context(), req); err != nil {
 		return nil, membershipStatusErr(err)
 	}
-	return web.SuccessMessage(membershipenums.MsgTierDeleted, membershipMessageFallback[membershipenums.MsgTierDeleted]), nil
+	return web.SuccessMessage(membershipenums.MsgTierDeleted, "等级已删除"), nil
 }
 
 func (h *Handle) SaveEntitlements(c *web.Ctx) (web.Result, error) {
@@ -644,7 +629,7 @@ func (h *Handle) SaveEntitlements(c *web.Ctx) (web.Result, error) {
 	if _, err := h.svc.SaveEntitlements(c.Request().Context(), req); err != nil {
 		return nil, membershipStatusErr(err)
 	}
-	return web.SuccessMessage(membershipenums.MsgEntitlementSaved, membershipMessageFallback[membershipenums.MsgEntitlementSaved]), nil
+	return web.SuccessMessage(membershipenums.MsgEntitlementSaved, "权益已保存"), nil
 }
 
 func (h *Handle) ListAssignments(c *web.Ctx) {
@@ -680,7 +665,7 @@ func (h *Handle) AssignSet(c *web.Ctx) (web.Result, error) {
 	if _, err := h.svc.AssignManual(c.Request().Context(), req); err != nil {
 		return nil, membershipStatusErr(err)
 	}
-	return web.SuccessMessage(membershipenums.MsgAssignSet, membershipMessageFallback[membershipenums.MsgAssignSet]), nil
+	return web.SuccessMessage(membershipenums.MsgAssignSet, "已指定会员等级（该账号不再参与自动升级）"), nil
 }
 
 func (h *Handle) AssignUnlock(c *web.Ctx) (web.Result, error) {
@@ -695,7 +680,7 @@ func (h *Handle) AssignUnlock(c *web.Ctx) (web.Result, error) {
 	if err := h.svc.UnlockManual(c.Request().Context(), req); err != nil {
 		return nil, membershipStatusErr(err)
 	}
-	return web.SuccessMessage(membershipenums.MsgAssignUnlocked, membershipMessageFallback[membershipenums.MsgAssignUnlocked]), nil
+	return web.SuccessMessage(membershipenums.MsgAssignUnlocked, "已解除手工锁定的会员归属"), nil
 }
 
 func (h *Handle) Resolve(c *web.Ctx) {

@@ -6,18 +6,15 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("mlCampHeading", "活动报表") }}{{end}}
-{{block topbarTitle()}}{{ t("mlCampHeading", "活动报表") }}{{end}}
+{{block topbarTitle()}}{{if .R && .R.Campaign.Name != ""}}{{.R.Campaign.Name}}{{else}}{{ t("mlCampHeading", "活动报表") }}{{end}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{r := .R}}
 {{c := r.Campaign}}
 <div class="stack">
   <header class="page-head">
-    <div class="page-head-main">
-      <div class="page-title-row">
-        <h1>{{c.Name}}</h1>
-              </div>
-      <p class="page-sub">{{ t("mlCampStLabel", "状态：") }}{{c.Status}} · {{ t("mlCampSubjLabel", "主题：") }}{{c.Subject}}</p>
+    <div class="page-head-nav">
+      <span class="page-sub">{{ t("mlCampStLabel", "状态：") }}{{c.Status}} · {{ t("mlCampSubjLabel", "主题：") }}{{c.Subject}}</span>
     </div>
     <div class="page-actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">← {{ t("mlCampBack", "返回群发活动") }}</a>

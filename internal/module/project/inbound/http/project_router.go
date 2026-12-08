@@ -1,7 +1,6 @@
 package projecthttp
 
 import (
-	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	projecttasks "go_wp/internal/module/project/inbound/tasks"
@@ -21,7 +20,7 @@ func setupProjectAPI(g *web.Router, svc *projectservice.Service) {
 	handle := NewHandle(svc)
 
 	theme := &ThemeHandle{svc: svc}
-	themeGroup := g.Group("/theme", builtin.SessionAuthMiddleware())
+	themeGroup := g.Group("/theme", mw.SessionAuthMiddleware())
 	themeGroup.JSON().GET("/list", theme.List)
 	themeGroup.JSON().POST("/create", theme.Create)
 	themeGroup.JSON().POST("/update", theme.Update)
@@ -29,7 +28,7 @@ func setupProjectAPI(g *web.Router, svc *projectservice.Service) {
 	themeGroup.JSON().POST("/delete", theme.Delete)
 	themeGroup.JSON().GET("/active", theme.Active)
 
-	group := g.Group("/project", builtin.SessionAuthMiddleware())
+	group := g.Group("/project", mw.SessionAuthMiddleware())
 	group.JSON().POST("/create", handle.Create)
 	group.JSON().GET("/list", handle.List)
 	group.JSON().GET("/detail", handle.Detail)
@@ -113,17 +112,17 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 			mw.PageAuthz("/api/theme/list"),
 			themes.ThemeManage).Name("admin.project.themes")
 
-		adminPages.Fragment().POST("/themes/create", builtin.CasbinMiddlewareForPath("/api/theme/create"), themes.CreateTheme).Name("admin.project.themesCreate")
+		adminPages.Fragment().POST("/themes/create", mw.CasbinMiddlewareForPath("/api/theme/create"), themes.CreateTheme).Name("admin.project.themesCreate")
 
-		adminPages.Fragment().POST("/themes/activate", builtin.CasbinMiddlewareForPath("/api/theme/activate"), themes.ActivateTheme).Name("admin.project.themesActivate")
+		adminPages.Fragment().POST("/themes/activate", mw.CasbinMiddlewareForPath("/api/theme/activate"), themes.ActivateTheme).Name("admin.project.themesActivate")
 
-		adminPages.Fragment().POST("/themes/delete", builtin.CasbinMiddlewareForPath("/api/theme/delete"), themes.DeleteTheme).Name("admin.project.themesDelete")
+		adminPages.Fragment().POST("/themes/delete", mw.CasbinMiddlewareForPath("/api/theme/delete"), themes.DeleteTheme).Name("admin.project.themesDelete")
 
 		adminPages.Page().GET("/themes/settings",
 			mw.PageAuthz("/api/theme/list"),
 			themes.ThemeSettings).Name("admin.project.themesSettings")
 
-		adminPages.Fragment().POST("/themes/settings/save", builtin.CasbinMiddlewareForPath("/api/theme/update"),
+		adminPages.Fragment().POST("/themes/settings/save", mw.CasbinMiddlewareForPath("/api/theme/update"),
 			themes.SaveThemeSettings).Name("admin.project.themesSettingsSave")
 
 		adminPages.Page().GET("/theme", themes.ThemeRedirect).Name("admin.project.theme")
@@ -133,12 +132,12 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 			mw.PageAuthz("/api/project/detail"),
 			settings.SiteSettings).Name("admin.project.settings")
 
-		adminPages.Fragment().POST("/settings/save", builtin.CasbinMiddlewareForPath("/api/project/update"), settings.SaveSiteSettings).Name("admin.project.settingsSave")
+		adminPages.Fragment().POST("/settings/save", mw.CasbinMiddlewareForPath("/api/project/update"), settings.SaveSiteSettings).Name("admin.project.settingsSave")
 
-		adminPages.Fragment().POST("/settings/locales/rows", builtin.CasbinMiddlewareForPath("/api/project/update"),
+		adminPages.Fragment().POST("/settings/locales/rows", mw.CasbinMiddlewareForPath("/api/project/update"),
 			settings.LocaleRowsFragment).Name("admin.project.settingsLocalesRows")
 
-		adminPages.Fragment().POST("/settings/locales/save", builtin.CasbinMiddlewareForPath("/api/project/update"), settings.SaveSiteLocales).Name("admin.project.settingsLocalesSave")
+		adminPages.Fragment().POST("/settings/locales/save", mw.CasbinMiddlewareForPath("/api/project/update"), settings.SaveSiteLocales).Name("admin.project.settingsLocalesSave")
 
 	}
 	if workbenchPages != nil {
@@ -146,13 +145,13 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		// 不代替逐操作鉴权。三块面板读的是站点设置文档，守卫用项目更新对象。
 		// 失败按已声明的 HTML 片段协议输出。
 		wbPanels := &workbenchPanelHandle{projects: svc}
-		workbenchPages.Fragment().POST("/workbench/settings", builtin.CasbinMiddlewareForPath("/api/project/update"),
+		workbenchPages.Fragment().POST("/workbench/settings", mw.CasbinMiddlewareForPath("/api/project/update"),
 			wbPanels.SettingsPanel)
 
-		workbenchPages.Fragment().POST("/workbench/seo-score-panel", builtin.CasbinMiddlewareForPath("/api/project/update"),
+		workbenchPages.Fragment().POST("/workbench/seo-score-panel", mw.CasbinMiddlewareForPath("/api/project/update"),
 			WorkbenchSeoScorePanel)
 
-		workbenchPages.Fragment().POST("/workbench/global", builtin.CasbinMiddlewareForPath("/api/project/update"),
+		workbenchPages.Fragment().POST("/workbench/global", mw.CasbinMiddlewareForPath("/api/project/update"),
 			WorkbenchGlobalPanel)
 
 	}

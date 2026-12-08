@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	pubhttp "go_wp/internal/module/publication/inbound/http"
 	pubmodel "go_wp/internal/module/publication/model"
@@ -107,11 +108,11 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 			adminAuthz := adminservice.NewService(db)
 
 			adminPages := engine.Group("/admin",
-				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
+				mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 				adminctx.PermContextMiddleware(adminAuthz))
 
-			authorizedAPI := api.Group("", builtin.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
-				builtin.CSRFMiddleware(), builtin.CasbinMiddleware())
+			authorizedAPI := api.Group("", mw.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
+				builtin.CSRFMiddleware(), mw.CasbinMiddleware())
 
 			p := &platform.Platform{DB: db, Router: engine, BaseAPI: api, API: authorizedAPI,
 				AdminPages: adminPages}

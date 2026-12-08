@@ -1,6 +1,7 @@
 package builtin
 
 import (
+	mw "go_wp/pkg/middleware"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -28,7 +29,7 @@ func TestGzipNegotiationQuality(t *testing.T) {
 
 func TestGzipVaryIncludesIdentityAndConditionalResponses(t *testing.T) {
 	r := web.New(nil)
-	r.Use(StaticGzipMiddleware())
+	r.Use(mw.StaticGzipMiddleware())
 	r.GET("/asset", func(c *web.Ctx) {
 		c.SetHeader("Vary", "Origin")
 		if c.GetHeader("If-None-Match") != "" {

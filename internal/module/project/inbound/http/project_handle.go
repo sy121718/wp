@@ -233,13 +233,13 @@ func projectErrStatusText(err error, fallbackKey string) (status int, key string
 	}
 }
 
-func projectErrMsg(c *web.Ctx, scene, fallbackKey string, err error) projectMsg {
+func projectErrMsg(c *web.Ctx, scene, fallbackKey string, err error) facing.Msg {
 	status, key := projectErrStatusText(err, fallbackKey)
 	if err != nil && status == http.StatusInternalServerError {
 		logger.Scene(scene).With("user_id", builtin.CurrentUserID(c)).
 			With("path", c.Request().URL.Path).Error(err, "项目域页面操作失败")
 	}
-	return projectMsg{Key: key, Fallback: key}
+	return facing.Msg{Key: key, Fallback: key}
 }
 
 var projectWriteTextKeys = []string{
@@ -283,17 +283,15 @@ var projectWriteTextKeys = []string{
 // projectErrScene 只进日志与失败事件归类；对用户可见的是消息事实本身。
 const projectErrScene = "project"
 
-type projectMsg = facing.Msg
-
-func projectMsgOf(key, fallback string) projectMsg {
-	return projectMsg{Key: key, Fallback: fallback}
+func projectMsgOf(key, fallback string) facing.Msg {
+	return facing.Msg{Key: key, Fallback: fallback}
 }
 
 func projectTr(c *web.Ctx) func(key, fallback string) string {
 	return func(key, fallback string) string { return response.ArgsText(c, key, fallback, nil) }
 }
 
-func projectJump(c *web.Ctx, ok bool, msg projectMsg, _ string, _ projectMsg) {
+func projectJump(c *web.Ctx, ok bool, msg facing.Msg) {
 	if ok {
 		view.SuccessWith(c, view.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
 		return

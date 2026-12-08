@@ -3,7 +3,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateReq",
     "provider": "product-edit",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "16769f4f020be95b",
+    "sourceHash": "15ea00b2e577b618",
     "fields": [
       "id",
       "projectId",
@@ -143,7 +143,7 @@
     "dto": "go_wp/internal/module/product/dto.CreateTagReq",
     "provider": "product-tag",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "16769f4f020be95b",
+    "sourceHash": "15ea00b2e577b618",
     "fields": [
       "projectId",
       "name",
@@ -186,7 +186,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateTagReq",
     "provider": "product-tag",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "16769f4f020be95b",
+    "sourceHash": "15ea00b2e577b618",
     "fields": [
       "id",
       "projectId",
@@ -232,7 +232,7 @@
     "dto": "go_wp/internal/module/product/dto.CreateCategoryReq",
     "provider": "product-category",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "16769f4f020be95b",
+    "sourceHash": "15ea00b2e577b618",
     "fields": [
       "projectId",
       "parentId",
@@ -277,7 +277,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateCategoryReq",
     "provider": "product-category",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "16769f4f020be95b",
+    "sourceHash": "15ea00b2e577b618",
     "fields": [
       "id",
       "projectId",
@@ -325,7 +325,7 @@
     "dto": "go_wp/internal/module/product/dto.BulkPricingJSONReq",
     "provider": "product-bulk-pricing",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "16769f4f020be95b",
+    "sourceHash": "15ea00b2e577b618",
     "fields": [
       "ids",
       "projectId",
@@ -385,7 +385,7 @@
     "dto": "go_wp/internal/module/inventory/dto.CreateTransferReq",
     "provider": "inventory-transfer",
     "source": "internal/templates/static/js/ui/inventory_transfer.js",
-    "sourceHash": "45de12957707e04c",
+    "sourceHash": "6eb4bae3574ae8a7",
     "fields": [
       "projectId",
       "fromWarehouseId",
@@ -436,7 +436,7 @@
     "dto": "go_wp/internal/module/inventory/dto.StockImportCommitReq",
     "provider": "inventory-stock-import",
     "source": "internal/templates/static/js/ui/inventory_stock_import.js",
-    "sourceHash": "e4f891c42d94b06b",
+    "sourceHash": "8286892c818b0603",
     "fields": [
       "projectId",
       "warehouseId",
@@ -480,7 +480,7 @@
     "dto": "go_wp/internal/module/ai/dto.SaveModelsReq",
     "provider": "ai-provider-models",
     "source": "pkg/view/ui/assets/js/ui/ai-models.js",
-    "sourceHash": "2b9b7fe153838e3c",
+    "sourceHash": "1623ac506cf53e72",
     "fields": [
       "providerId",
       "version",
@@ -520,7 +520,7 @@
     "dto": "go_wp/internal/module/product/dto.SetAttributeValuesReq",
     "provider": "product-attribute-values",
     "source": "pkg/view/ui/assets/js/ui/product-attribute-values.js",
-    "sourceHash": "91201b44f61156e5",
+    "sourceHash": "3573716a37820997",
     "fields": [
       "id",
       "projectId",
@@ -560,7 +560,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateAttributeReq",
     "provider": "product-attribute-group",
     "source": "pkg/view/ui/assets/js/ui/product-attribute-values.js",
-    "sourceHash": "91201b44f61156e5",
+    "sourceHash": "3573716a37820997",
     "fields": [
       "id",
       "projectId",
@@ -600,7 +600,7 @@
     "dto": "go_wp/internal/module/product/dto.CreateAttributeReq",
     "provider": "product-attribute-group",
     "source": "pkg/view/ui/assets/js/ui/product-attribute-values.js",
-    "sourceHash": "91201b44f61156e5",
+    "sourceHash": "3573716a37820997",
     "fields": [
       "projectId",
       "key",
@@ -640,7 +640,7 @@
     "dto": "go_wp/internal/module/project/dto.SettingsPanelReq",
     "provider": "workbench-settings",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "47d7854ee67027f0",
+    "sourceHash": "4a0ec29d58565321",
     "fields": [
       "document",
       "accessPassword",
@@ -684,7 +684,7 @@
     "dto": "go_wp/internal/module/project/dto.SeoScorePanelReq",
     "provider": "workbench-seo",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "47d7854ee67027f0",
+    "sourceHash": "4a0ec29d58565321",
     "fields": [
       "document",
       "url"
@@ -712,7 +712,7 @@
     "dto": "go_wp/internal/module/workbench/dto.DiagnosticsReq",
     "provider": "workbench-diagnostics",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "47d7854ee67027f0",
+    "sourceHash": "4a0ec29d58565321",
     "fields": [
       "document"
     ],
@@ -737,7 +737,7 @@
     "dto": "go_wp/internal/module/project/dto.GlobalPanelReq",
     "provider": "workbench-global",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "47d7854ee67027f0",
+    "sourceHash": "4a0ec29d58565321",
     "fields": [
       "themeId",
       "settings"
@@ -765,7 +765,7 @@
     "dto": "go_wp/internal/module/product/dto.SaveVariantListReq",
     "provider": "product-variant-rows",
     "source": "internal/templates/static/js/ui/product_variant_write.js",
-    "sourceHash": "0e2d3d3fa35452cf",
+    "sourceHash": "b74dde1e03912e19",
     "fields": [
       "productId",
       "projectId",

@@ -16,8 +16,8 @@ func TestArticleFieldWhitelistIncludesCategory(t *testing.T) {
 
 func TestArticleCollectionFilters(t *testing.T) {
 	filters := CollectionFilters("article")
-	if len(filters) != 1 || filters[0].Key != "category" {
-		t.Fatalf("文章集合过滤键应只有 category: %+v", filters)
+	if len(filters) != 3 || filters[0].Key != "category" || filters[1].Key != "categoryId" || filters[2].Key != "categorySlug" {
+		t.Fatalf("文章集合过滤键应包含 category / categoryId / categorySlug: %+v", filters)
 	}
 	if len(filters[0].Enum) != 0 || filters[0].Prefix {
 		t.Fatalf("分类是自由文本等值匹配，不应声明枚举或前缀: %+v", filters[0])

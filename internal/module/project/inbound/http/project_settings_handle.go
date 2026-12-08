@@ -15,13 +15,13 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/pathkit"
-	"go_wp/pkg/web/safepath"
 )
 
 const (
@@ -31,8 +31,6 @@ const (
 )
 
 const (
-	siteSettingsMsgTitle = "MsgSiteCfgTitle"
-
 	siteSettingsLocalesInval = "MsgSiteLocalesInvalid"
 
 	siteLocalesSavedFallback = "语言清单已保存。"
@@ -78,7 +76,7 @@ func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) {
 }
 
 func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *web.Ctx, selected string) *projectdto.SiteSettingsPageResp {
-	data := &projectdto.SiteSettingsPageResp{Title: siteSettingsMsgTitle}
+	data := &projectdto.SiteSettingsPageResp{}
 	projects, err := h.projects.List(c.Request().Context())
 	if err != nil {
 
@@ -172,7 +170,7 @@ func siteURLPatterns(values map[string]string) (map[string]string, error) {
 }
 
 // siteSettingsPatternMsg 把路径模式校验失败转成页面消息，并留一条带真因的日志。
-func siteSettingsPatternMsg(projectID string, err error) projectMsg {
+func siteSettingsPatternMsg(projectID string, err error) facing.Msg {
 	logger.Scene("site_settings").With("project", projectID).Error(err, "URL 路径模式校验失败")
 	return projectMsgOf(urlPatternErrKey(err), "路径模式不合法，请按提示修正后重试")
 }
@@ -207,14 +205,11 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 	name := strings.TrimSpace(form.Name)
 
 	if projectID == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"),
-			safepath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
+		projectJump(c, false, projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"))
 		return
 	}
-	back := siteSettingsBack(c)
 	if name == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrSiteSettingsNameRequired, "工程与站点名称不能为空"),
-			back, siteSettingsBackMsg)
+		projectJump(c, false, projectMsgOf(projectenums.ErrSiteSettingsNameRequired, "工程与站点名称不能为空"))
 		return
 	}
 
@@ -225,22 +220,20 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 			logger.Scene("settings").With("project", projectID).Error(err, "读取站点工程失败")
 		}
 
-		projectJump(c, false, projectMsgOf(projectenums.ErrProjectNotFound, "站点工程不存在"),
-			safepath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
+		projectJump(c, false, projectMsgOf(projectenums.ErrProjectNotFound, "站点工程不存在"))
 		return
 	}
 
 	patterns, patErr := siteURLPatterns(form.URLPatterns())
 	if patErr != nil {
-		projectJump(c, false, siteSettingsPatternMsg(projectID, patErr), back, siteSettingsBackMsg)
+		projectJump(c, false, siteSettingsPatternMsg(projectID, patErr))
 		return
 	}
 	ga4ID := ""
 	if raw := strings.TrimSpace(form.GA4MeasurementID); raw != "" {
 		id, ok := builder.NormalizeGA4MeasurementID(raw)
 		if !ok {
-			projectJump(c, false, projectMsgOf(projectenums.ErrGA4IDInvalid, "GA4 测量 ID 格式不合法（形如 G-XXXXXXXXXX，只允许字母与数字）"),
-				back, siteSettingsBackMsg)
+			projectJump(c, false, projectMsgOf(projectenums.ErrGA4IDInvalid, "GA4 测量 ID 格式不合法（形如 G-XXXXXXXXXX，只允许字母与数字）"))
 			return
 		}
 		ga4ID = id
@@ -250,8 +243,7 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 	if raw := strings.TrimSpace(form.SearchConsoleVerification); raw != "" {
 		token, ok := builder.NormalizeSearchConsoleVerification(raw)
 		if !ok {
-			projectJump(c, false, projectMsgOf(projectenums.ErrGSCVerificationInvalid, "Search Console 验证 token 格式不合法（base64url：字母、数字、- 与 _，8~128 位）"),
-				back, siteSettingsBackMsg)
+			projectJump(c, false, projectMsgOf(projectenums.ErrGSCVerificationInvalid, "Search Console 验证 token 格式不合法（base64url：字母、数字、- 与 _，8~128 位）"))
 			return
 		}
 		searchConsoleToken = token
@@ -277,27 +269,23 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 
 	baseCents, baseErr := projectdto.ParseYuanToCents(form.ShippingBaseFee)
 	if baseErr != nil {
-		projectJump(c, false, projectMsgOf(projectenums.ErrShippingBaseFeeInvalid, "基础运费金额不合法（负数 / 非数字 / 超上限）"),
-			back, siteSettingsBackMsg)
+		projectJump(c, false, projectMsgOf(projectenums.ErrShippingBaseFeeInvalid, "基础运费金额不合法（负数 / 非数字 / 超上限）"))
 		return
 	}
 	thresholdCents, thresholdErr := projectdto.ParseYuanToCents(form.ShippingFreeThreshold)
 	if thresholdErr != nil {
-		projectJump(c, false, projectMsgOf(projectenums.ErrShippingFreeThresholdInvalid, "满额免运费门槛金额不合法（同上）"),
-			back, siteSettingsBackMsg)
+		projectJump(c, false, projectMsgOf(projectenums.ErrShippingFreeThresholdInvalid, "满额免运费门槛金额不合法（同上）"))
 		return
 	}
 
 	if _, nerr := projectdto.NormalizeShippingPolicy(baseCents, thresholdCents); nerr != nil {
-		projectJump(c, false, projectMsgOf(projectenums.ErrShippingFreeThresholdInvalid, "满额免运费门槛金额不合法（同上）"),
-			back, siteSettingsBackMsg)
+		projectJump(c, false, projectMsgOf(projectenums.ErrShippingFreeThresholdInvalid, "满额免运费门槛金额不合法（同上）"))
 		return
 	}
 
 	notFoundHTML := strings.TrimSpace(form.NotFoundHTML)
 	if len(notFoundHTML) > maxNotFoundHTMLLen {
-		projectJump(c, false, projectMsgOf(projectenums.ErrNotFoundHTMLTooLong, "自定义 404 页内容过长（上限 32 KiB）"),
-			back, siteSettingsBackMsg)
+		projectJump(c, false, projectMsgOf(projectenums.ErrNotFoundHTMLTooLong, "自定义 404 页内容过长（上限 32 KiB）"))
 		return
 	}
 	settingsJSON, err := mergeSiteSettings(project.Settings, projectcontract.SiteSettings{
@@ -319,8 +307,7 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 		ShippingFreeThreshold: thresholdCents,
 	})
 	if err != nil {
-		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err),
-			back, siteSettingsBackMsg)
+		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err))
 		return
 	}
 
@@ -328,13 +315,12 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 	if _, err := h.projects.Update(c.Request().Context(), &projectcontract.UpdateReq{
 		ID: projectID, Name: name, Settings: settingsJSON,
 	}); err != nil {
-		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err),
-			back, siteSettingsBackMsg)
+		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err))
 		return
 	}
 
 	h.markPagesStaleForSiteSettingsChange(c.Request().Context(), projectID, settingsChanged)
-	projectJump(c, true, siteSettingsSavedMsg, back, siteSettingsBackMsg)
+	projectJump(c, true, siteSettingsSavedMsg)
 }
 
 func siteSettingsDiffer(before, after json.RawMessage) bool {
@@ -532,11 +518,9 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) {
 	}
 	projectID := strings.TrimSpace(form.ProjectID)
 	if projectID == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"),
-			safepath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project"), siteSettingsBackMsg)
+		projectJump(c, false, projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"))
 		return
 	}
-	back := siteSettingsBack(c)
 
 	before, err := h.projects.ListLocales(c.Request().Context(), projectID)
 	if err != nil {
@@ -557,8 +541,7 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) {
 		mode, merr := i18n.ParseSiteLangURLMode(modeRaw)
 		if merr != nil {
 
-			projectJump(c, false, projectMsgOf(projectenums.ErrLangURLModeInvalid, "语言 URL 方案取值非法（可选 off / default_plain / all_prefix）"),
-				back, siteSettingsBackMsg)
+			projectJump(c, false, projectMsgOf(projectenums.ErrLangURLModeInvalid, "语言 URL 方案取值非法（可选 off / default_plain / all_prefix）"))
 			return
 		}
 
@@ -576,8 +559,7 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) {
 			modeChanged = true
 		}
 		if err := h.saveLangURLMode(c.Request().Context(), projectID, mode); err != nil {
-			projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err),
-				back, siteSettingsBackMsg)
+			projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err))
 			return
 		}
 	}
@@ -600,7 +582,7 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) {
 			}
 		}
 	}
-	projectJump(c, true, localesSavedMsg, back, siteSettingsBackMsg)
+	projectJump(c, true, localesSavedMsg)
 }
 
 func (h *siteSettingsAdminHandle) saveLangURLMode(ctx context.Context, projectID string, mode i18n.SiteLangURLMode) error {
@@ -657,18 +639,10 @@ func localesEqual(a, b []projectdto.LocaleResp) bool {
 	return true
 }
 
-func siteSettingsBack(c *web.Ctx) string {
-	return safepath.FromRequest(c.Request().URL.Query(), "/admin/settings", "/admin", "project", siteSettingsBackKeys...)
-}
-
-var siteSettingsBackKeys = []string{"project"}
-
-var siteSettingsBackMsg = projectMsg{Key: siteSettingsMsgTitle, Fallback: "站点设置"}
-
 var (
-	siteSettingsSavedMsg = projectMsg{Key: projectenums.MsgSiteSettingsSaved, Fallback: "站点设置已保存"}
+	siteSettingsSavedMsg = facing.Msg{Key: projectenums.MsgSiteSettingsSaved, Fallback: "站点设置已保存"}
 
-	localesSavedMsg = projectMsg{Key: projectenums.SiteLocalesSaved, Fallback: siteLocalesSavedFallback}
+	localesSavedMsg = facing.Msg{Key: projectenums.SiteLocalesSaved, Fallback: siteLocalesSavedFallback}
 
-	themeSettingsSavedMsg = projectMsg{Key: projectenums.ThemeSettingsOKSaved, Fallback: themeSettingsSavedTextFallback}
+	themeSettingsSavedMsg = facing.Msg{Key: projectenums.ThemeSettingsOKSaved, Fallback: themeSettingsSavedTextFallback}
 )

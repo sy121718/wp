@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"go_wp/internal/middleware/adminctx"
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	productdto "go_wp/internal/module/product/dto"
@@ -278,7 +278,7 @@ func TestExternalSKUEditUnauthorizedBlocked(t *testing.T) {
 			uid := userID
 			e.Use(func(c *web.Ctx) { c.Set("user_id", uid) })
 		}
-		e.Group("").Fragment().POST("/admin/inventory/external-sku", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), handle.InventoryExternalSKUUpdate)
+		e.Group("").Fragment().POST("/admin/inventory/external-sku", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), handle.InventoryExternalSKUUpdate)
 		return e
 	}
 
@@ -315,7 +315,7 @@ func TestExternalSKUEditUnauthorizedBlocked(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读库存路由装配失败: %v", err)
 	}
-	want := `pages.Fragment().POST("/inventory/external-sku", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change")`
+	want := `pages.Fragment().POST("/inventory/external-sku", mw.CasbinMiddlewareForPath("/api/inventory/stock/change")`
 	if !strings.Contains(string(src), want) {
 		t.Fatalf("页面路由 /admin/inventory/external-sku 没有按既有权限点 inventory:stock_change 挂中间件")
 	}

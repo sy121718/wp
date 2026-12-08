@@ -19,7 +19,9 @@
 |---|---|
 | 用法 | 页面 `{{extends "../layout.html"}}` |
 | 可覆盖块 | `pageTitle()` / `topbarTitle()` / `head()` / `body()` |
-| 职责 | 侧栏、顶栏、CSRF meta、全局抽屉壳、全局脚本。页面只写内容区 |
+| 职责 | 侧栏、顶栏（唯一页面标题 `<h1>`）、CSRF meta、全局抽屉壳、全局脚本。页面只写内容区 |
+
+> 后台整页标题只通过 `layout.html` 的 `pageTitle()` / `topbarTitle()` 在顶栏展示，正文区不再重复渲染页标题与页面说明文案；若有返回链接、实体状态徽章或操作按钮，使用 `<header class="page-head">` 配合 `.page-head-nav` / `.page-actions`。
 
 ```jet
 {{extends "../layout.html"}}
@@ -72,19 +74,71 @@
 {{yield bulkBarClose()}}
 ```
 
-### 1.4 空态 / 分页 / 页标题（全局短标签）
+### 1.4 空态 / 分页（全局短标签）
 
 | 标签 | 参数 | 说明 |
 |---|---|---|
 | `emptyState(title)` | 已取词标题 | 空态容器（`role=status`），不写说明文案 |
 | `emptyState(title, actionHref, actionLabel)` | 已取词 | 带一个自解释动作 |
 | `pagerBar(page, reqPath)` | `pagination.Page` / 路径 | 无事实或单页时不输出任何字节 |
-| `page_title.html` | `include` 的 `title` | 页头标题行 |
 
 ```jet
 {{emptyState(t("admin.inventory.reasons.emptyHeading", "还没有变动原因"), emptyHref, emptyLabel)}}
 {{pagerBar(.Pagination, .["req_path"])}}
-{{include "../partials/page_title.html" map("title", t("myPassword", "修改密码"))}}
+```
+
+### 1.5 内联提示 / 指标卡 / 详情键值（`alert_shell` / `stat_shell` / `data_list_shell`）
+
+| 部件 | 块与参数（默认值） | 说明 |
+|---|---|---|
+| `alert_shell.html` | `alertOpen(tone="info", title="", live="")` / `alertClose()` | 常驻语义提示条（`info/success/warning/danger`）；`live` 可选 `""`/`"polite"`（`role="status"`）/`"assertive"`（`role="alert"`）；支持 `actions` 插槽（写在 `alertClose()` 之前） |
+| `stat_shell.html` | `statGridOpen(cols="")` / `statGridClose()`、`statCard(label, value, note="", delta="", deltaTone="flat", href="")` | 指标网格（`cols` 可选 `""`/`"three"`/`"six"`）与 KPI 卡；`deltaTone` 支持 `up/down/flat`；`href` 走 `safeURL`；支持 `header`/`footer` 插槽（写在 `statCard(...)` 之前） |
+| `data_list_shell.html` | `dataListOpen(density="", bordered=false)` / `dataListClose()`、`dataListItem(label, value="", wide=false)`、`dataListItemOpen(label, wide=false)` / `dataListItemClose()` | 语义 `<dl>` 键值网格；`density="compact"`、`bordered=true`、`wide=true` 占整行；`dataListItemOpen` 内可嵌套 `{{badge(...)}}` 或链接 |
+
+```jet
+{{import "../partials/alert_shell.html"}}
+{{import "../partials/stat_shell.html"}}
+{{import "../partials/data_list_shell.html"}}
+
+{{yield alertOpen(tone="warning", title=t("uiKitAlert", "语义提示"), live="polite")}}
+    <p>{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</p>
+    {{slotRaw("actions", sprintf(`<a class="btn btn-sm" href="%s">%s</a>`, "/admin/dev/ui-kit", html(t("uiKitTitle", "组件陈列"))))}}
+{{yield alertClose()}}
+
+{{yield statGridOpen(cols="three")}}
+    {{yield statCard(label=t("uiKitStat", "指标概览"), value="1,284", delta="+12.4%", deltaTone="up")}}
+{{yield statGridClose()}}
+
+{{yield dataListOpen(density="compact", bordered=true)}}
+    {{yield dataListItem(label="ID", value="ORD-1001")}}
+    {{yield dataListItemOpen(label=t("uiKitStat", "指标概览"), wide=true)}}{{badge("success", "OK")}}{{yield dataListItemClose()}}
+{{yield dataListClose()}}
+```
+
+### 1.6 操作菜单 / 轻浮层 / 骨架屏（`dropdown_menu_shell` / `popover_shell` / `skeleton`）
+
+| 部件 | 块与参数（默认值） | 说明 |
+|---|---|---|
+| `dropdown_menu_shell.html` | `dropdownOpen(id, label, triggerCls="btn btn-sm", align="end")`、`dropdownItem(label, href="", danger=false)`、`dropdownSep()`、`dropdownClose()` | 声明式操作下拉菜单（`role="menu"`/`menuitem`）；底层走 `WBUI.popover` 原生 Top-Layer，不会被表格或卡片裁切，支持方向键/Esc 键盘导航 |
+| `popover_shell.html` | `popoverOpen(id, label, triggerCls="btn btn-sm btn-ghost", title="", align="start")`、`popoverClose()` | 轻浮层（口径说明、行内预览）；走原生 Top-Layer，支持 `data-popover-close` |
+| `skeleton.html` | `skeletonLine(width="full")`、`skeletonBlock(height="md")`、`skeletonCard(lines=3)` | HTMX 局部加载占位（统一 `aria-hidden="true"` 与 `data-slot="skeleton"`） |
+
+```jet
+{{import "../partials/dropdown_menu_shell.html"}}
+{{import "../partials/popover_shell.html"}}
+{{import "../partials/skeleton.html"}}
+
+{{yield dropdownOpen(id="row-act", label=t("uiKitDropdown", "操作菜单"))}}
+    {{yield dropdownItem(label=t("uiKitParts", "插槽部件"), href="/admin/dev/ui-kit")}}
+    {{yield dropdownSep()}}
+    {{yield dropdownItem(label=t("uiKitTitle", "组件陈列"), danger=true)}}
+{{yield dropdownClose()}}
+
+{{yield popoverOpen(id="kpi-help", label="?", title=t("uiKitPopover", "轻量浮层"))}}
+    <p>{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</p>
+{{yield popoverClose()}}
+
+{{yield skeletonCard(lines=3)}}
 ```
 
 ---
@@ -404,6 +458,6 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 
 ### 9.3 组件分层
 
-- **通用基础组件**：`core.heading` / `core.text` / `core.image` / `core.container` / `core.button` / `core.divider` / `core.collectionLoop` 等，默认模板只用这一层拼结构。
+- **通用基础组件**：`core.heading` / `core.text` / `core.image` / `core.container` / `core.button` / `core.divider` / `core.collectionLoop` / `core.statcard` / `core.datalist` / `core.barlist` 等，默认模板只用这一层拼结构。
 - **原子交互件**（不做字段碎片化拆解）：`core.productSelector` / `core.addToCart` / `core.productSpecs` / `core.cartIcon` / `core.cartSection` / `core.checkoutForm` / `core.orderList` / `core.userForms` / `core.searchResults` / `core.entityComments` / `core.articleToc` / `core.nav` / `core.entityExtraSlot`。
 - 已下线：`core.product`、`core.productSummary`、`core.productTabsSection`、`core.articleHeader`、`core.authorBox`、`core.productCard`（复用函数留在 `internal/builder/productkit`）。

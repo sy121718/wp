@@ -1,6 +1,7 @@
 package producthttp
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -179,4 +180,52 @@ func TestTaxonomyPagesFailureIsNeverAPage(t *testing.T) {
 			}
 		})
 	}
+}
+
+type taxonomyEditPageStub struct {
+	*productPageReaderStub
+}
+
+func (s *taxonomyEditPageStub) GetBrand(_ context.Context, req *productdto.GetBrandReq) (*productdto.BrandResp, error) {
+	for _, b := range s.brands {
+		if b != nil && b.ID == req.ID {
+			return b, nil
+		}
+	}
+	return nil, errors.New("not found")
+}
+
+func TestTaxonomySplitLayoutAndQuickEdit(t *testing.T) {
+	for _, p := range taxonomyPages {
+		t.Run(p.name+"_双栏入口", func(t *testing.T) {
+			rec := productPageRequestFor(t, taxonomyHandle(p.success()), p.route, p.path)
+			assertContainsAll(t, rec.Body.String(), []string{"taxonomy-split", "预览前台"})
+		})
+	}
+	for _, route := range []string{"/admin/product-categories", "/admin/product-brands", "/admin/product-tags"} {
+		rec := taxonomyJSONWriteRequest(t, taxonomyHandle(&productPageReaderStub{
+			categories: []*productdto.CategoryResp{{ID: "c1", ProjectID: "p1", Name: "男装"}},
+			brands:     []*productdto.BrandResp{{ID: "b1", ProjectID: "p1", Name: "品牌一"}},
+			tags:       []*productdto.TagResp{{ID: "t1", ProjectID: "p1", Name: "手工标签", Kind: "manual"}},
+		}), route, route+"?project=p1", taxonomyAllButtons())
+		assertContainsAll(t, rec.Body.String(), []string{"taxonomy-split", "预览前台", "完整编辑"})
+	}
+
+	h := &ProductHandle{svc: &taxonomyEditPageStub{
+		productPageReaderStub: &productPageReaderStub{
+			brands: []*productdto.BrandResp{{ID: "b1", ProjectID: "p1", Name: "品牌一", Slug: "brand-one"}},
+		},
+	}}
+	rec := taxonomyJSONWriteRequest(t, h, "/admin/product-brands", "/admin/product-brands?project=p1&edit=b1", taxonomyAllButtons())
+	if rec.Code != http.StatusOK {
+		t.Fatalf("品牌双栏快速编辑 GET = %d, want 200", rec.Code)
+	}
+	assertContainsAll(t, rec.Body.String(), []string{
+		"快速编辑",
+		"切换为新增",
+		"完整编辑",
+		`hx-post="/api/product/brand/update"`,
+		`value="b1"`,
+		`value="品牌一"`,
+	})
 }

@@ -34,7 +34,7 @@ func TestThemeSettingsFailPageIsControlled4xx(t *testing.T) {
 	engine.Group("").Fragment().POST("/admin/themes/settings/save", func(c *web.Ctx) {
 		// 与 SaveThemeSettings 的失败分支同形：用表单回显数据构造视图。
 		data := &themeSettingsData{ThemeSettingsPageResp: &projectdto.ThemeSettingsPageResp{
-			Title: "MsgThemeCfg", ThemeID: "t-1", ThemeName: "默认主题",
+			ThemeID: "t-1", ThemeName: "默认主题",
 			Groups: buildThemeGroups(map[string]any{
 				"colors": map[string]any{"primary": "not-a-color"},
 			}),

@@ -707,12 +707,28 @@
       "remark": "stage-c"
     },
     {
+      "key": "poBookedAt",
+      "value": "Booked date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
+    },
+    {
       "key": "poColSku",
       "value": "SKU",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "purchase",
       "remark": "internal/templates/admin/purchase/purchase_receipt.html"
+    },
+    {
+      "key": "poDueAt",
+      "value": "Due date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
     },
     {
       "key": "poFeeHint",
@@ -833,6 +849,22 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c2"
+    },
+    {
+      "key": "poPaidAt",
+      "value": "Paid date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
+    },
+    {
+      "key": "poPayNo",
+      "value": "Payment no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
     },
     {
       "key": "poQuickSku",

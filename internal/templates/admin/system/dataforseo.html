@@ -4,11 +4,6 @@
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row"><h1>{{t("seoDfs", "DataForSEO")}}</h1></div>
-        </div>
-    </header>
 
     <section class="card card-body">
         <p class="form-hint">{{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}</p>

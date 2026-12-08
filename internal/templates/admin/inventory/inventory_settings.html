@@ -7,12 +7,6 @@
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("invSetTitle", "仓库设置"))}}
-            <p class="page-sub">{{ t("invSetSub", "动态预警参数与凭证要求；保存即生效并写设置审计。") }}</p>
-        </div>
-    </header>
     <form data-write method="post" action="/admin/inventory/settings/save"
           hx-post="/admin/inventory/settings/save" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>

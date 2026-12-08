@@ -4,7 +4,7 @@
 {{import "../partials/media_field.html"}}
 {{import "../partials/rich_editor.html"}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
-{{block topbarTitle()}}{{ t("pEditTitle", "编辑商品") }}{{end}}
+{{block topbarTitle()}}{{ t("pEditTitle", "编辑商品") }}{{if .Product && .Product.Name != ""}}：{{.Product.Name}}{{end}}{{end}}
 {{block body()}}
 {{p := .Product}}
 {{statusTone := "mute"}}{{statusLabel := p.Status}}
@@ -31,11 +31,8 @@
 </div>
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("pEditTitle", "编辑商品") }}：{{.Product.Name}}</h1>
-                {{badge(statusTone, statusLabel)}}
-            </div>
+        <div class="page-head-nav">
+            {{badge(statusTone, statusLabel)}}
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
@@ -545,5 +542,4 @@
 <script type="application/json" id="product-display-data">{{writeJson(p)}}</script>
 <script src="/static/vendor/trix/trix.umd.min.js"></script>
 <script src="/static/js/rich-editor/index.js"></script>
-<script defer src="/static/js/ui/product-edit.js"></script>
 {{end}}

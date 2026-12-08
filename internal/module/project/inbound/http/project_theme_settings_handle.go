@@ -301,10 +301,6 @@ func propString(obj map[string]any, path string) string {
 // ThemeSettingsPageTemplate 是主题设置页的模板。
 const ThemeSettingsPageTemplate = "admin/project/theme_settings"
 
-const (
-	themeSettingsMsgTitle = "MsgThemeCfg"
-)
-
 const themeSettingsSavedTextFallback = "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。"
 
 const themeSettingsFieldInvalidFallback = "这个值不合法：只能填颜色（#3d444f）、尺寸（16px）这类 CSS 值。"
@@ -338,14 +334,12 @@ func (h *themeAdminHandle) ThemeSettings(c *web.Ctx) {
 	}
 	themeID := strings.TrimSpace(query.ID)
 	if themeID == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"),
-			themesBack(c), themesBackMsg)
+		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"))
 		return
 	}
 	data := h.loadThemeSettings(c, themeID)
 	if data == nil {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeNotFound, "主题不存在"),
-			themesBack(c), themesBackMsg)
+		projectJump(c, false, projectMsgOf(projectenums.ErrThemeNotFound, "主题不存在"))
 		return
 	}
 	pageview.RenderPage(c, ThemeSettingsPageTemplate, data)
@@ -358,7 +352,7 @@ func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) *themeS
 		return nil
 	}
 	data := &themeSettingsData{ThemeSettingsPageResp: &projectdto.ThemeSettingsPageResp{
-		Title: themeSettingsMsgTitle, ThemeID: theme.ID, ThemeName: theme.Name, ProjectID: theme.ProjectID,
+		ThemeID: theme.ID, ThemeName: theme.Name, ProjectID: theme.ProjectID,
 	}}
 
 	ts, perr := builder.ParseThemeSettings(theme.Settings)
@@ -439,12 +433,12 @@ func (h *themeAdminHandle) SaveThemeSettings(c *web.Ctx) {
 
 func (h *themeAdminHandle) renderThemeSaveFailure(c *web.Ctx, id string, settings json.RawMessage, err error) {
 	if id == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"), themesBack(c), themesBackMsg)
+		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"))
 		return
 	}
 	data := h.loadThemeSettings(c, id)
 	if data == nil {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeNotFound, "主题不存在"), themesBack(c), themesBackMsg)
+		projectJump(c, false, projectMsgOf(projectenums.ErrThemeNotFound, "主题不存在"))
 		return
 	}
 	var invalid *projectservice.InvalidThemeForm
@@ -463,14 +457,12 @@ func (h *themeAdminHandle) renderThemeSaveFailure(c *web.Ctx, id string, setting
 }
 
 func (h *themeAdminHandle) renderThemeSaveResult(c *web.Ctx, refreshStatus int) {
-	back := themeSettingsBack(c)
 	if refreshStatus != 0 {
 		projectJump(c, false, projectMsgOf(projectenums.MsgThemeSettingsRefreshFailed,
-			"主题设置已保存，但整站页面刷新失败 —— 稍后在页面列表里重建即可，不必重填。"),
-			back, themeSettingsBackMsg)
+			"主题设置已保存，但整站页面刷新失败 —— 稍后在页面列表里重建即可，不必重填。"))
 		return
 	}
-	projectJump(c, true, themeSettingsSavedMsg, back, themeSettingsBackMsg)
+	projectJump(c, true, themeSettingsSavedMsg)
 }
 
 // themeSettingsFailPage 是保存失败的唯一出口，按**发起方**给两种受控响应：
@@ -481,7 +473,7 @@ func (h *themeAdminHandle) renderThemeSaveResult(c *web.Ctx, refreshStatus int) 
 //
 // 以前这里无条件重渲整页且不给状态码：HTMX 拿到整页 HTML 被判非法响应，
 // 非 HTMX 拿到 200 的「失败页」，两边都不是「受控 4xx + 保留输入」。
-func themeSettingsFailPage(c *web.Ctx, data *themeSettingsData, status int, msg projectMsg, fieldErr error, echoSettings json.RawMessage) {
+func themeSettingsFailPage(c *web.Ctx, data *themeSettingsData, status int, msg facing.Msg, fieldErr error, echoSettings json.RawMessage) {
 	if reqparams.IsHXRequest(c) {
 		pageview.FailStatus(c, status, "project", facing.NewMessage(msg.Key, msg.Fallback))
 		return
@@ -494,7 +486,7 @@ func themeSettingsFailPage(c *web.Ctx, data *themeSettingsData, status int, msg 
 	themeSettingsEchoForm(c, data)
 	if name, _, _ := themeSettingsInvalidField(data.Groups, fieldErr); name != "" {
 		themeSettingsMarkInvalid(data.Groups, name,
-			projectMsg{Key: projectenums.ThemeSettingsErrFieldInvalid, Fallback: themeSettingsFieldInvalidFallback})
+			facing.Msg{Key: projectenums.ThemeSettingsErrFieldInvalid, Fallback: themeSettingsFieldInvalidFallback})
 	}
 	pageview.RenderPage(c, ThemeSettingsPageTemplate, data)
 }
@@ -588,7 +580,7 @@ func themeSettingsQuotedValue(msg string) (string, bool) {
 	return v, true
 }
 
-func themeSettingsMarkInvalid(groups []projectdto.ThemeFieldGroupResp, name string, msg projectMsg) {
+func themeSettingsMarkInvalid(groups []projectdto.ThemeFieldGroupResp, name string, msg facing.Msg) {
 	if name == "" {
 		return
 	}

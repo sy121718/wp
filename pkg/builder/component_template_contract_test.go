@@ -444,6 +444,10 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "progress-label", typ: "core.progress", props: `{"value":60,"max":100,"label":"完成度"}`, want: []string{"sky-progress-label", "完成度", `aria-valuenow="60"`, `aria-valuemax="100"`}},
 	{name: "progress-nolabel", typ: "core.progress", props: `{"value":10,"max":0,"label":""}`, want: []string{`aria-valuenow="10"`, `aria-valuemax="100"`}, reject: []string{"sky-progress-label"}},
 	{name: "badge", typ: "core.badge", props: `{"text":"新品","variant":"outline","color":"#f00"}`, want: []string{"sky-badge", "新品", `aria-label="新品"`}},
+	{name: "statcard", typ: "core.statcard", props: `{"label":"月活","value":"24,800","delta":"+12%","deltaTone":"up","sparkline":"10,14,18,24"}`, want: []string{"sky-statcard", "月活", "24,800", "+12%", "sky-stat-spark"}},
+	{name: "datalist", typ: "core.datalist", props: `{"title":"参数","layout":"grid","columns":2,"items":[{"label":"材质","text":"铝合金","highlight":true},{"label":"重量","text":"180g"}]}`, want: []string{"sky-datalist", "参数", "铝合金", "180g", "is-highlight"}},
+	{name: "barlist-bars", typ: "core.barlist", props: `{"title":"来源","mode":"bars","showPercent":true,"items":[{"label":"搜索","value":60},{"label":"直接","value":40}]}`, want: []string{"sky-barlist", "来源", "60.0%", "40.0%"}},
+	{name: "barlist-segment", typ: "core.barlist", props: `{"mode":"segment","showPercent":true,"items":[{"label":"A","value":30},{"label":"B","value":70}]}`, want: []string{"sky-barlist", "sky-barlist-track", "sky-barlist-seg", "30.0%"}},
 	{name: "stepper", typ: "core.stepper", props: `{"current":2,"steps":[{"label":"填写"},{"label":"确认"},{"label":"完成"}]}`, want: []string{"sky-stepper", `aria-current="step"`, "sky-step is-done", "sky-step is-current", "填写", "确认", "完成"}, counts: []templateFieldCount{{sub: `<li class="sky-step`, n: 3}}},
 	{name: "stepper-vertical-numbers", typ: "core.stepper", props: `{"current":1,"orientation":"vertical","showNumbers":true,"steps":[{"label":"A"},{"label":"B"}]}`, want: []string{"sky-stepper", ">1<", ">2<"}},
 	{name: "dockmenu", typ: "core.dockmenu", props: `{"items":[{"label":"首页","icon":"house","url":"/"},{"label":"外链","icon":"mail","url":"https://example.com"}]}`, want: []string{"sky-dock", "sky-dock-item", `href="/"`, `target="_blank"`, "首页", "<svg"}, counts: []templateFieldCount{{sub: `<li class="sky-dock-item">`, n: 2}}},
@@ -623,7 +627,7 @@ func TestComponentTemplateFieldContractRejectsTypo(t *testing.T) {
 	loader := jet.NewInMemLoader()
 	loader.Set("heading", original)
 	loader.Set("heading_bad_plain", strings.Replace(original, ".V.Subtitle", ".V.NoSuchSubtitle", 1))
-	loader.Set("heading_bad_exclusive", strings.Replace(original, ".V.Highlight", ".V.NoSuchHighlight", 1))
+	loader.Set("heading_bad_exclusive", strings.ReplaceAll(original, ".V.Highlight", ".V.NoSuchHighlight"))
 	badSet := jet.NewSet(loader)
 
 	if _, xerr := executeComponentTemplate(t, badSet, &core.NodeView{Template: "heading", V: view.V}); xerr != nil {

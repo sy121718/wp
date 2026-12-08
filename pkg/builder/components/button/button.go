@@ -31,6 +31,7 @@ const (
 const (
 	VariantSolid   = "solid"
 	VariantOutline = "outline"
+	VariantSoft    = "soft"
 	VariantGhost   = "ghost"
 )
 
@@ -144,7 +145,8 @@ type Props struct {
 
 	LineHeight string `json:"lineHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=行高" l10n:"-"`
 	Block      Block  `json:"block,omitempty" ct:"group"`
-	Variant    string `json:"variant,omitempty" ct:"select,solid=实心填充,outline=线框描边,ghost=透明幽灵,default=solid,sec=style,label=按钮形态" l10n:"-"`
+	Variant    string `json:"variant,omitempty" ct:"select,solid=实心填充,outline=线框描边,soft=浅底柔和,ghost=透明幽灵,default=solid,sec=style,label=按钮形态" l10n:"-"`
+	Palette    string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
 
 	Normal State `json:"normal,omitempty"`
 	Hover  State `json:"hover,omitempty"`
@@ -211,6 +213,9 @@ var (
 )
 
 func validateExtra(p *Props, nodeID string) (err error) {
+	if err := core.ValidateColorPalette(p.Palette); err != nil {
+		return err
+	}
 	if p.Text == "" && (p.Binding == nil || p.Binding.Field == "") {
 		return fmt.Errorf("%w: 必须提供按钮文本或动态链接绑定", core.ErrIncompleteNode)
 	}
@@ -337,9 +342,14 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 
 	variant := p.Variant
 	switch variant {
-	case VariantGhost, VariantOutline:
+	case VariantGhost, VariantOutline, VariantSoft:
 	default:
 		variant = VariantSolid
+	}
+
+	paletteColor := ""
+	if p.Palette != "" {
+		paletteColor = core.ResolvePaletteColor(p.Palette, "")
 	}
 
 	transparentBg := "transparent"
@@ -349,6 +359,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	solidBg := "var(--sky-btn-bg, var(--sky-c-primary, #2563eb))"
 	if bg != "" {
 		solidBg = bg
+	} else if paletteColor != "" {
+		solidBg = paletteColor
 	}
 	solidColor := "var(--sky-btn-color, #fff)"
 	if textColor != "" {
@@ -356,14 +368,33 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	ghostColor := textColor
 	if ghostColor == "" {
-		ghostColor = "inherit"
+		if paletteColor != "" {
+			ghostColor = paletteColor
+		} else {
+			ghostColor = "inherit"
+		}
 	}
 	outlineColor := textColor
 	if outlineColor == "" {
-		outlineColor = "inherit"
+		if paletteColor != "" {
+			outlineColor = paletteColor
+		} else {
+			outlineColor = "inherit"
+		}
+	}
+	outlineBorderColor := borderColor
+	if outlineBorderColor == "" && paletteColor != "" {
+		outlineBorderColor = paletteColor
 	}
 	solidBorder := borderValue(p, borderColor,
 		"var(--sky-btn-border-width, 0) var(--sky-btn-border-style, solid) var(--sky-btn-border-color, transparent)")
+
+	softAccent := core.ResolvePaletteColor(p.Palette, bg)
+	softText := textColor
+	if softText == "" {
+		softText = softAccent
+	}
+	softBg := "color-mix(in srgb, " + softAccent + " 12%, transparent)"
 
 	shadow := "var(--sky-btn-shadow, none)"
 	if v, ok := core.ShadowPresets[shadowLevel]; ok {
@@ -378,6 +409,10 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	case VariantOutline:
 		if hoverBg == "" {
 			hoverBg = textColor
+		}
+	case VariantSoft:
+		if hoverBg == "" {
+			hoverBg = "color-mix(in srgb, " + softAccent + " 20%, transparent)"
 		}
 	default:
 		if hoverBg == "" {
@@ -425,8 +460,12 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"ghostCompact":   core.BoolVar(p.Text == "" && !hasIcon),
 		"variantOutline": core.BoolVar(variant == VariantOutline),
 		"outlineBg":      transparentBg,
-		"outlineBorder":  borderValue(p, borderColor, "1px solid currentColor"),
+		"outlineBorder":  borderValue(p, outlineBorderColor, "1px solid currentColor"),
 		"outlineColor":   outlineColor,
+		"variantSoft":    core.BoolVar(variant == VariantSoft),
+		"softBg":         softBg,
+		"softColor":      softText,
+		"softBorder":     borderValue(p, borderColor, "none"),
 		"variantSolid":   core.BoolVar(variant == VariantSolid),
 		"solidBg":        solidBg,
 		"solidColor":     solidColor,

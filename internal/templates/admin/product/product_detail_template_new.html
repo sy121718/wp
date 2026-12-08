@@ -6,11 +6,6 @@
 {{defaultID := .DefaultTemplateID}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("tplNamedNew", "新建命名模板") }}</h1>
-            </div>
-        </div>
         <div class="page-actions">
             {{if .Product.ID != ""}}
             <a class="btn btn-ghost" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>

@@ -91,7 +91,7 @@
                     data-label-open="{{ t("navOpen", "打开导航") }}"
                     data-label-close="{{ t("navClose", "关闭导航") }}"
                     aria-label="{{ t("navOpen", "打开导航") }}">☰</button>
-            <div class="topbar-title">{{block topbarTitle()}}{{if isset(.Title) && .Title != ""}}{{.Title}}{{else if isset(.title) && .title != ""}}{{.title}}{{else}}{{ t("navBrand", "管理后台") }}{{end}}{{end}}</div>
+            <h1 class="topbar-title">{{block topbarTitle()}}{{if isset(.Title) && .Title != ""}}{{.Title}}{{else if isset(.title) && .title != ""}}{{.title}}{{else}}{{ t("navBrand", "管理后台") }}{{end}}{{end}}</h1>
             <div class="topbar-actions">
                 {* ===== 语言切换：GET /admin/lang（写语言 Cookie + 302 回当前页）。
                        纯表单提交，无额外 JS；redirect 为服务端注入的当前页 URI（含 query）——

@@ -5,6 +5,7 @@ import (
 
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
@@ -121,10 +122,10 @@ func (a *assembly) attachAdminGroups(w *moduleWiring) {
 	admins := w.admin.Service
 	p := w.platform
 	p.AdminPages = a.router.Group("/admin",
-		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
+		mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 		adminctx.PermContextMiddleware(admins)).Page()
 	p.WorkbenchPages = a.router.Group("",
-		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
+		mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 		adminctx.PermContextMiddleware(admins))
 }
 
@@ -159,7 +160,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		},
 	})
 	w.content.Link(contenthttp.ContentDeps{
-		Templates: templates, Pages: pageSvc,
+		Templates: templates, Pages: pageSvc, Blocks: w.blocks.Service,
 		Instances: instances, SearchEntities: products, PublishedEntities: instances,
 		PublishedLocator: instances,
 	})
@@ -261,7 +262,7 @@ func (a *assembly) setupModules(w *moduleWiring) error {
 	// 登录页验证码刷新（admin/login.html 的 fetch('/api/captcha')）：公开 GET，无会话。
 	// 鉴权语义是「能力本身」——响应只含 id 与图片、不含答案，压爆破成本的是 10 次/分钟限流。
 	w.platform.NewRouteGroup().GET("/captcha",
-		builtin.RequestRateLimitMiddleware(10, time.Minute),
+		mw.RequestRateLimitMiddleware(10, time.Minute),
 		captcha.HTTPServe)
 
 	if err := w.builds.RegisterExecutors(w.pageSvc, w.presentations.Service); err != nil {

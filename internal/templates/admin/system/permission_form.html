@@ -1,7 +1,7 @@
 {* admin/system/permission_form.html — 权限点新建 / 编辑：单实体表单，不放列表。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{if .Perm}}{{ t("permEditTitle", "编辑权限点：") }}{{.Perm.PermissionName}}{{else}}{{ t("permActCreate", "新建权限点") }}{{end}}{{end}}
-{{block topbarTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
+{{block topbarTitle()}}{{if .Perm}}{{ t("permEditTitle", "编辑权限点：") }}{{.Perm.PermissionName}}{{else}}{{ t("permActCreate", "新建权限点") }}{{end}}{{end}}
 {{block body()}}
 {{cancel := route("admin.system.permissions")}}
 {{csrf := .["csrf_token"]}}
@@ -10,9 +10,6 @@
 {{if .Perm}}{{formTitle = sprintf("%s%s", t("permEditTitle", "编辑权限点："), p.PermissionName)}}{{end}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", formTitle)}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>

@@ -6,16 +6,12 @@
     + 顶层 headerTemplateId / footerTemplateId / announcementTemplateId。全部值经 IsSafeCSSValue 白名单校验。 *}
 {* 文案走 t(key, 中文兜底)：字段标签与分组标题来自服务端字段表（数据驱动），模板只抽固定文案。 *}
 {{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("themeHead", "主题设置：") }}{{.ThemeName}}{{end}}
 {{block topbarTitle()}}{{ t("themeHead", "主题设置：") }}{{.ThemeName}}{{end}}
 {{block body()}}
 
 <div class="stack theme-settings-page">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("themeHead", "主题设置：") }}{{.ThemeName}}</h1>
-                            </div>
-        </div>
         <div class="page-actions">
             <a class="btn" href="{{ route("admin.project.themes", "project", .ProjectID) }}">{{ t("themeBack", "返回列表") }}</a>
             {* 页头主行动：本页 52 个字段、2.2 屏，保存按钮原先只落在表单底部

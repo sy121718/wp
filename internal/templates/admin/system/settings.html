@@ -11,20 +11,13 @@
 {{block topbarTitle()}}{{ t("sysTitle", "系统设置") }}{{end}}
 {{block body()}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("sysTitle", "系统设置") }}</h1>
-                            </div>
-        </div>
-    </header>
 
     {* 读取失败在本页显示，保存回执由 JSON 写基座显示。 *}
     {{if isset(.LoadErr)}}{{if .LoadErr}}
     <p class="badge badge-warning" role="alert">{{.LoadErr}}</p>
     {{end}}{{end}}
 
-    <form data-write hx-post="/api/sysconfig/system/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
+    <form data-write data-write-reload hx-post="/api/sysconfig/system/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="card card-body">
         <div data-write-result></div>
         <p data-write-status role="status" aria-live="polite" hidden></p>

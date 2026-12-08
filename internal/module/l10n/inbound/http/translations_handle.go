@@ -125,10 +125,14 @@ func (h *Handle) writeSlot(c *web.Ctx, req l10ndto.SlotReq) {
 	view.RenderFragment(c, TranslationsSlotsTemplate, data)
 }
 
-// applySlot 按 action 选择写入语义：清空、套用记忆、保存并审核、存草稿。
+// applySlot 按 action（或 mode）选择写入语义：清空、套用记忆、保存并审核、存草稿。
 func (h *Handle) applySlot(c *web.Ctx, req l10ndto.SlotReq) error {
 	ctx := c.Request().Context()
-	switch strings.TrimSpace(req.Action) {
+	action := strings.TrimSpace(req.Action)
+	if action == "" && strings.TrimSpace(req.Mode) == "approve" {
+		action = "approve"
+	}
+	switch action {
 	case "clear":
 		return h.svc.RestoreDefault(ctx, req.ProjectID, req.EntityType, req.EntityID, req.SlotPath, req.Lang)
 	case "tm":
@@ -165,7 +169,7 @@ func (h *Handle) draftInput(req l10ndto.SlotReq) l10nservice.DraftInput {
 
 func listReqOf(req l10ndto.SlotReq) l10ndto.ListReq {
 	return l10ndto.ListReq{
-		ProjectID: req.ProjectID, EntityType: req.EntityType,
+		ProjectID: req.ProjectID, EntityType: req.EntityType, EntityID: req.EntityID,
 		Lang: req.Lang, Limit: 200,
 	}
 }

@@ -14,9 +14,13 @@ type OrderResp struct {
 
 	StatusTone string `json:"-"`
 
-	FulfillmentStatus string `json:"fulfillmentStatus"`
+	ItemQty             int   `json:"itemQty,omitempty"`
+	ShippedQty          int   `json:"shippedQty,omitempty"`
+	PackageCount        int   `json:"packageCount,omitempty"`
+	ShippedPackageCount int   `json:"shippedPackageCount,omitempty"`
+	ReturnedQty         int   `json:"returnedQty,omitempty"`
+	RefundedAmount      int64 `json:"refundedAmount,omitempty"`
 
-	FulfillmentTone string  `json:"-"`
 	UserID          *uint64 `json:"userId"`
 	CustomerEmail   string  `json:"customerEmail"`
 	CustomerName    string  `json:"customerName"`
@@ -149,8 +153,8 @@ type OrderListResp struct {
 	From string `json:"from"`
 	To   string `json:"to"`
 
-	Counts            map[string]int64 `json:"counts"`
-	FulfillmentCounts map[string]int64 `json:"fulfillmentCounts"`
+	Counts    map[string]int64 `json:"counts"`
+	CountsAll int64            `json:"countsAll"`
 }
 
 type CouponResp struct {

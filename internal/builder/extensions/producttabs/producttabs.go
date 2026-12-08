@@ -181,5 +181,6 @@ func init() {
 		Fns:    []string{"initProductTabs"},
 		Feats:  []string{"data-product-tabs-showcase"},
 		Source: enhanceJS,
+		DeferViewport: true,
 	})
 }

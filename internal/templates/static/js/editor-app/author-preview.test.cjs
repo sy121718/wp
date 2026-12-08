@@ -10,9 +10,9 @@ const editorRoot = __dirname + '/../../../../../pkg/builder/editor/assets/js/edi
 // vm 里没有模块边界，剥掉 import 与全部导出语句即可；只换加载方式，断言一律不动。
 function stripModuleSyntax(src) {
     return src
-        .replace(/^import[\s\S]*?;\n/gm, '')
-        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
-        .replace(/^export\s+(function|const|var|let|class)\s/gm, '$1 ');
+        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*["'][^"']+["']\s*;?/g, '')
+        .replace(/\bexport\s*\{[\s\S]*?\}\s*;?/g, '')
+        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
 }
 const source = name => stripModuleSyntax(
     fs.readFileSync(editorRoot + '/' + name + '.js', 'utf8'));

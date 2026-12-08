@@ -1,15 +1,10 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("pSeoTitle", "SEO 检查") }}{{end}}
-{{block topbarTitle()}}{{ t("pSeoTitle", "SEO 检查") }}{{end}}
+{{block topbarTitle()}}{{ t("pSeoTitle", "SEO 检查") }}{{if .Product && .Product.Name != ""}}：{{.Product.Name}}{{end}}{{end}}
 {{block body()}}
 {{selectedProject := .Scope.ProjectID}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("pSeoTitle", "SEO 检查") }}：{{.Product.Name}}</h1>
-            </div>
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
             <a class="btn btn-ghost" href="{{ route("admin.product.edit", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowEdit", "编辑") }}</a>

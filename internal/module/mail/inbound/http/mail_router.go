@@ -5,8 +5,6 @@ import (
 	"time"
 
 	"go_wp/pkg/web"
-
-	"go_wp/internal/middleware/builtin"
 	mailcontract "go_wp/internal/module/mail/contract"
 	mailmcp "go_wp/internal/module/mail/inbound/mcp"
 	mailtasks "go_wp/internal/module/mail/inbound/tasks"
@@ -210,8 +208,8 @@ func setupMailPreferenceRoutes(router *web.Router, svc mailcontract.PreferenceSe
 	h := NewPreferenceHandle(svc)
 	// 访客端点统一挂限流与请求体上限（无需登录；token 验签即鉴权）。
 	guard := []web.Middleware{
-		builtin.RequestRateLimitMiddleware(60, time.Minute),
-		builtin.RequestBodyLimitMiddleware(64<<10, 64<<10),
+		mw.RequestRateLimitMiddleware(60, time.Minute),
+		mw.RequestBodyLimitMiddleware(64<<10, 64<<10),
 	}
 	router.JSON().GET("/_t/p/:token", web.Chain(guard, h.Page)...)
 	router.JSON().POST("/_t/p/:token", web.Chain(guard, h.Save)...)
@@ -242,11 +240,11 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	pages.Page().GET("/mail/accounts/edit",
 		mw.PageAuthzAs("/api/mail/account/save", "POST"),
 		mailPage.MailAccountEditPage).Name("admin.mail.accountsEdit")
-	pages.Fragment().POST("/mail/account/save", builtin.CasbinMiddlewareForPath("/api/mail/account/save"), mailPage.MailAccountSave).Name("admin.mail.accountSave")
-	pages.Fragment().POST("/mail/account/delete", builtin.CasbinMiddlewareForPath("/api/mail/account/delete"), mailPage.MailAccountDelete).Name("admin.mail.accountDelete")
-	pages.Fragment().POST("/mail/account/default", builtin.CasbinMiddlewareForPath("/api/mail/account/default"), mailPage.MailAccountDefault).Name("admin.mail.accountDefault")
-	pages.Fragment().POST("/mail/account/resume", builtin.CasbinMiddlewareForPath("/api/mail/account/save"), mailPage.MailAccountResume).Name("admin.mail.accountResume")
-	pages.Fragment().POST("/mail/account/test", builtin.CasbinMiddlewareForPath("/api/mail/account/test"), mailPage.MailAccountTest).Name("admin.mail.accountTest")
+	pages.Fragment().POST("/mail/account/save", mw.CasbinMiddlewareForPath("/api/mail/account/save"), mailPage.MailAccountSave).Name("admin.mail.accountSave")
+	pages.Fragment().POST("/mail/account/delete", mw.CasbinMiddlewareForPath("/api/mail/account/delete"), mailPage.MailAccountDelete).Name("admin.mail.accountDelete")
+	pages.Fragment().POST("/mail/account/default", mw.CasbinMiddlewareForPath("/api/mail/account/default"), mailPage.MailAccountDefault).Name("admin.mail.accountDefault")
+	pages.Fragment().POST("/mail/account/resume", mw.CasbinMiddlewareForPath("/api/mail/account/save"), mailPage.MailAccountResume).Name("admin.mail.accountResume")
+	pages.Fragment().POST("/mail/account/test", mw.CasbinMiddlewareForPath("/api/mail/account/test"), mailPage.MailAccountTest).Name("admin.mail.accountTest")
 
 	pages.Page().GET("/mail/templates",
 		mw.PageAuthz("/api/mail/template/list"),
@@ -255,11 +253,11 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	pages.Page().GET("/mail/templates/editor",
 		mw.PageAuthz("/api/mail/template/list"),
 		mailPage.MailTemplateEditor).Name("admin.mail.templatesEditor")
-	pages.Fragment().POST("/mail/template/save", builtin.CasbinMiddlewareForPath("/api/mail/template/save"), mailPage.MailTemplateSave).Name("admin.mail.templateSave")
-	pages.Fragment().POST("/mail/template/delete", builtin.CasbinMiddlewareForPath("/api/mail/template/delete"), mailPage.MailTemplateDelete).Name("admin.mail.templateDelete")
+	pages.Fragment().POST("/mail/template/save", mw.CasbinMiddlewareForPath("/api/mail/template/save"), mailPage.MailTemplateSave).Name("admin.mail.templateSave")
+	pages.Fragment().POST("/mail/template/delete", mw.CasbinMiddlewareForPath("/api/mail/template/delete"), mailPage.MailTemplateDelete).Name("admin.mail.templateDelete")
 
-	pages.Fragment().POST("/mail/accounts/bulk-delete", builtin.CasbinMiddlewareForPath("/api/mail/account/delete"), mailPage.MailAccountsBulkDelete).Name("admin.mail.accountsBulkDelete")
-	pages.Fragment().POST("/mail/templates/bulk-delete", builtin.CasbinMiddlewareForPath("/api/mail/template/delete"), mailPage.MailTemplatesBulkDelete).Name("admin.mail.templatesBulkDelete")
+	pages.Fragment().POST("/mail/accounts/bulk-delete", mw.CasbinMiddlewareForPath("/api/mail/account/delete"), mailPage.MailAccountsBulkDelete).Name("admin.mail.accountsBulkDelete")
+	pages.Fragment().POST("/mail/templates/bulk-delete", mw.CasbinMiddlewareForPath("/api/mail/template/delete"), mailPage.MailTemplatesBulkDelete).Name("admin.mail.templatesBulkDelete")
 
 	pages.Page().GET("/mail/contacts",
 		mw.PageAuthz("/api/mail/contact/list"),
@@ -269,9 +267,9 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	pages.Page().GET("/mail/contacts/edit", mw.PageAuthzAs("/api/mail/contact/save", "POST"), mailPage.MailContactEditPage).Name("admin.mail.contactsEdit")
 	pages.Page().GET("/mail/contacts/import", mw.PageAuthzAs("/api/mail/contact/import", "POST"), mailPage.MailContactImportPage).Name("admin.mail.contactsImport")
 
-	pages.Fragment().POST("/mail/contact/import", builtin.CasbinMiddlewareForPath("/api/mail/contact/import"), mailPage.MailContactImport).Name("admin.mail.contactImport")
-	pages.Fragment().POST("/mail/contact/status", builtin.CasbinMiddlewareForPath("/api/mail/contact/status"), mailPage.MailContactStatus).Name("admin.mail.contactStatus")
-	pages.Fragment().POST("/mail/contacts/bulk-status", builtin.CasbinMiddlewareForPath("/api/mail/contact/status"), mailPage.MailContactsBulkStatus).Name("admin.mail.contactsBulkStatus")
+	pages.Fragment().POST("/mail/contact/import", mw.CasbinMiddlewareForPath("/api/mail/contact/import"), mailPage.MailContactImport).Name("admin.mail.contactImport")
+	pages.Fragment().POST("/mail/contact/status", mw.CasbinMiddlewareForPath("/api/mail/contact/status"), mailPage.MailContactStatus).Name("admin.mail.contactStatus")
+	pages.Fragment().POST("/mail/contacts/bulk-status", mw.CasbinMiddlewareForPath("/api/mail/contact/status"), mailPage.MailContactsBulkStatus).Name("admin.mail.contactsBulkStatus")
 
 	pages.Page().GET("/mail/campaigns",
 		mw.PageAuthz("/api/mail/campaign/list"),
@@ -283,16 +281,16 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 		mw.PageAuthz("/admin/my/mail-campaigns"),
 		mailPage.MyMailCampaignsPage).Name("admin.mail.myMailCampaigns")
 	pages.Page().GET("/mail-campaigns/assign-form",
-		builtin.CasbinMiddlewareForPathAs("/admin/mail-campaigns/assign", "POST"),
+		mw.CasbinMiddlewareForPathAs("/admin/mail-campaigns/assign", "POST"),
 		mailPage.MailCampaignAssignForm).Name("admin.mail.mailCampaignsAssignForm")
 	pages.Fragment().POST("/mail-campaigns/assign",
-		builtin.CasbinMiddlewareForPath("/admin/mail-campaigns/assign"),
+		mw.CasbinMiddlewareForPath("/admin/mail-campaigns/assign"),
 		mailPage.MailCampaignAssignSave).Name("admin.mail.mailCampaignsAssign")
-	pages.Fragment().POST("/mail/campaign/save", builtin.CasbinMiddlewareForPath("/api/mail/campaign/save"), mailPage.MailCampaignSave).Name("admin.mail.campaignSave")
-	pages.Fragment().POST("/mail/campaign/start", builtin.CasbinMiddlewareForPath("/api/mail/campaign/start"), mailPage.MailCampaignStart).Name("admin.mail.campaignStart")
-	pages.Fragment().POST("/mail/campaign/cancel-schedule", builtin.CasbinMiddlewareForPath("/api/mail/campaign/start"), mailPage.MailCampaignCancelSchedule).Name("admin.mail.campaignCancelSchedule")
-	pages.Fragment().POST("/mail/campaign/delete", builtin.CasbinMiddlewareForPath("/api/mail/campaign/delete"), mailPage.MailCampaignDelete).Name("admin.mail.campaignDelete")
-	pages.Fragment().POST("/mail/campaigns/bulk-delete", builtin.CasbinMiddlewareForPath("/api/mail/campaign/delete"), mailPage.MailCampaignsBulkDelete).Name("admin.mail.campaignsBulkDelete")
+	pages.Fragment().POST("/mail/campaign/save", mw.CasbinMiddlewareForPath("/api/mail/campaign/save"), mailPage.MailCampaignSave).Name("admin.mail.campaignSave")
+	pages.Fragment().POST("/mail/campaign/start", mw.CasbinMiddlewareForPath("/api/mail/campaign/start"), mailPage.MailCampaignStart).Name("admin.mail.campaignStart")
+	pages.Fragment().POST("/mail/campaign/cancel-schedule", mw.CasbinMiddlewareForPath("/api/mail/campaign/start"), mailPage.MailCampaignCancelSchedule).Name("admin.mail.campaignCancelSchedule")
+	pages.Fragment().POST("/mail/campaign/delete", mw.CasbinMiddlewareForPath("/api/mail/campaign/delete"), mailPage.MailCampaignDelete).Name("admin.mail.campaignDelete")
+	pages.Fragment().POST("/mail/campaigns/bulk-delete", mw.CasbinMiddlewareForPath("/api/mail/campaign/delete"), mailPage.MailCampaignsBulkDelete).Name("admin.mail.campaignsBulkDelete")
 
 	pages.Page().GET("/mail/campaign",
 		mw.PageAuthz("/api/mail/campaign/list"),
@@ -307,9 +305,9 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	pages.Page().GET("/mail/segments",
 		mw.PageAuthz("/api/mail/segment/list"),
 		mailPage.MailSegmentsPage).Name("admin.mail.segments")
-	pages.Fragment().POST("/mail/segment/save", builtin.CasbinMiddlewareForPath("/api/mail/segment/save"), mailPage.MailSegmentSave).Name("admin.mail.segmentSave")
-	pages.Fragment().POST("/mail/segment/preview", builtin.CasbinMiddlewareForPath("/api/mail/segment/preview"), mailPage.MailSegmentPreview).Name("admin.mail.segmentPreview")
-	pages.Fragment().POST("/mail/segment/delete", builtin.CasbinMiddlewareForPath("/api/mail/segment/delete"), mailPage.MailSegmentDelete).Name("admin.mail.segmentDelete")
+	pages.Fragment().POST("/mail/segment/save", mw.CasbinMiddlewareForPath("/api/mail/segment/save"), mailPage.MailSegmentSave).Name("admin.mail.segmentSave")
+	pages.Fragment().POST("/mail/segment/preview", mw.CasbinMiddlewareForPath("/api/mail/segment/preview"), mailPage.MailSegmentPreview).Name("admin.mail.segmentPreview")
+	pages.Fragment().POST("/mail/segment/delete", mw.CasbinMiddlewareForPath("/api/mail/segment/delete"), mailPage.MailSegmentDelete).Name("admin.mail.segmentDelete")
 
 	pages.Page().GET("/mail/automation",
 		mw.PageAuthz("/api/mail/automation/list"),
@@ -325,10 +323,10 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	pages.Page().GET("/mail/automation/canvas",
 		mw.PageAuthz("/api/mail/automation/list"),
 		mailPage.MailAutomationCanvas).Name("admin.mail.automationCanvas")
-	pages.Fragment().POST("/mail/automation/status", builtin.CasbinMiddlewareForPath("/api/mail/automation/status"), mailPage.MailAutomationStatus).Name("admin.mail.automationStatus")
-	pages.Fragment().POST("/mail/automation/delete", builtin.CasbinMiddlewareForPath("/api/mail/automation/delete"), mailPage.MailAutomationDelete).Name("admin.mail.automationDelete")
-	pages.Fragment().POST("/mail/automations/bulk-delete", builtin.CasbinMiddlewareForPath("/api/mail/automation/delete"), mailPage.MailAutomationsBulkDelete).Name("admin.mail.automationsBulkDelete")
-	pages.Fragment().POST("/mail/automation/tick", builtin.CasbinMiddlewareForPath("/api/mail/automation/tick"), mailPage.MailAutomationTick).Name("admin.mail.automationTick")
+	pages.Fragment().POST("/mail/automation/status", mw.CasbinMiddlewareForPath("/api/mail/automation/status"), mailPage.MailAutomationStatus).Name("admin.mail.automationStatus")
+	pages.Fragment().POST("/mail/automation/delete", mw.CasbinMiddlewareForPath("/api/mail/automation/delete"), mailPage.MailAutomationDelete).Name("admin.mail.automationDelete")
+	pages.Fragment().POST("/mail/automations/bulk-delete", mw.CasbinMiddlewareForPath("/api/mail/automation/delete"), mailPage.MailAutomationsBulkDelete).Name("admin.mail.automationsBulkDelete")
+	pages.Fragment().POST("/mail/automation/tick", mw.CasbinMiddlewareForPath("/api/mail/automation/tick"), mailPage.MailAutomationTick).Name("admin.mail.automationTick")
 }
 
 // RegisterTools 把 mail 的 MCP 工具注册到应用工具表。

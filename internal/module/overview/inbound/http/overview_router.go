@@ -60,31 +60,43 @@ func (m *OverviewModule) Setup() {
 }
 
 func (h *overviewHandle) WarehouseOverviewPage(c *web.Ctx) {
-	q, err := binding.ParseQuery[overviewdto.OverviewQuery](c)
-	if err != nil {
-		pageview.FailParam(c, "overview")
+	q, list, selected, ok := h.overviewScope(c)
+	if !ok {
 		return
 	}
-	list, lerr := h.projects.List(c.Request().Context())
-	if lerr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, "overview", lerr)
+	stats, ok := h.readWarehouseStats(c, selected, q)
+	if !ok {
 		return
-	}
-	selected := projectcontract.PickSelected(q.Project, list)
-	var stats *inventorycontract.WarehouseOverviewStats
-	if selected != "" {
-		var serr error
-		stats, serr = h.stats.WarehouseOverview(c.Request().Context(), selected, q.From, q.To)
-		if serr != nil {
-			pageview.FailStatus(c, http.StatusInternalServerError, "overview", serr)
-			return
-		}
-	} else {
-		stats = &inventorycontract.WarehouseOverviewStats{}
 	}
 	pageview.RenderPage(c, WarehouseOverviewPageTemplate, &overviewdto.WarehouseOverviewPageResp{
 		Projects: list, SelectedProject: selected, From: q.From, To: q.To, Stats: stats,
 	})
+}
+
+func (h *overviewHandle) overviewScope(c *web.Ctx) (*overviewdto.OverviewQuery, []projectcontract.ProjectResp, string, bool) {
+	q, err := binding.ParseQuery[overviewdto.OverviewQuery](c)
+	if err != nil {
+		pageview.FailParam(c, "overview")
+		return nil, nil, "", false
+	}
+	list, lerr := h.projects.List(c.Request().Context())
+	if lerr != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, "overview", lerr)
+		return nil, nil, "", false
+	}
+	return q, list, projectcontract.PickSelected(q.Project, list), true
+}
+
+func (h *overviewHandle) readWarehouseStats(c *web.Ctx, selected string, q *overviewdto.OverviewQuery) (*inventorycontract.WarehouseOverviewStats, bool) {
+	if selected == "" {
+		return &inventorycontract.WarehouseOverviewStats{}, true
+	}
+	stats, err := h.stats.WarehouseOverview(c.Request().Context(), selected, q.From, q.To)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, "overview", err)
+		return nil, false
+	}
+	return stats, true
 }
 
 // PurchaseOverviewPageTemplate 是采购概览页模板。
@@ -92,25 +104,20 @@ const PurchaseOverviewPageTemplate = "admin/overview/purchase_overview.html"
 
 // PurchaseOverviewPage 渲染采购概览。
 func (h *overviewHandle) PurchaseOverviewPage(c *web.Ctx) {
-	q, err := binding.ParseQuery[overviewdto.OverviewQuery](c)
-	if err != nil {
-		pageview.FailParam(c, "overview")
+	q, list, selected, ok := h.overviewScope(c)
+	if !ok {
 		return
-	}
-	list, lerr := h.projects.List(c.Request().Context())
-	if lerr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, "overview", lerr)
-		return
-	}
-	selected := projectcontract.PickSelected(q.Project, list)
-	var stats *purchasecontract.PurchaseOverviewStats
-	if selected != "" && h.purchase != nil {
-		stats, _ = h.purchase.PurchaseOverview(c.Request().Context(), selected, q.From, q.To)
-	}
-	if stats == nil {
-		stats = &purchasecontract.PurchaseOverviewStats{}
 	}
 	pageview.RenderPage(c, PurchaseOverviewPageTemplate, &overviewdto.PurchaseOverviewPageResp{
-		Projects: list, SelectedProject: selected, Stats: stats,
+		Projects: list, SelectedProject: selected, Stats: h.readPurchaseStats(c, selected, q),
 	})
+}
+
+func (h *overviewHandle) readPurchaseStats(c *web.Ctx, selected string, q *overviewdto.OverviewQuery) *purchasecontract.PurchaseOverviewStats {
+	if selected != "" && h.purchase != nil {
+		if stats, _ := h.purchase.PurchaseOverview(c.Request().Context(), selected, q.From, q.To); stats != nil {
+			return stats
+		}
+	}
+	return &purchasecontract.PurchaseOverviewStats{}
 }

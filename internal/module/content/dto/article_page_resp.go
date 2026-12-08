@@ -62,12 +62,23 @@ type RebuildFailureView struct {
 	Has bool
 }
 
+// ArticleCategoryOptionResp 是文章表单下拉列表的分类可选项。
+type ArticleCategoryOptionResp struct {
+	ID    string
+	Title string
+	Slug  string
+}
+
 // ArticleFormResp 是文章新建页的表单初值。
 type ArticleFormResp struct {
+	ProjectID        string
 	ID               string
 	Slug             string
 	Title            string
 	Category         string
+	CategoryID       string
+	CategoryIDs      []string
+	CategorySlug     string
 	Body             string
 	Excerpt          string
 	FeaturedImage    string
@@ -78,8 +89,10 @@ type ArticleFormResp struct {
 
 // ArticleNewPageResp 是文章新建页的渲染数据。
 type ArticleNewPageResp struct {
-	Title string `view:"title"`
-	Form  *ArticleFormResp
+	Form                *ArticleFormResp
+	Categories          []string
+	CategoryOptions     []ArticleCategoryOptionResp
+	VisualBodyAvailable bool
 }
 
 // ArticleListRowResp 是文章列表行的渲染数据。
@@ -102,14 +115,12 @@ type ArticleListRowResp struct {
 
 // ArticleListPageResp 是文章列表页的渲染数据。
 type ArticleListPageResp struct {
-	Title string `view:"title"`
 	Rows  []ArticleListRowResp
 	Total int
 	Empty bool
 	Err   any
 
-	BlogBase string
-	Keyword  string
+	Keyword string
 
 	ClearFilterURL string
 	Limit          int
@@ -133,7 +144,12 @@ type ArticleEditFormResp struct {
 	Slug             string
 	Title            string
 	Category         string
+	CategoryID       string
+	CategoryIDs      []string
+	CategorySlug     string
 	Body             string
+	BodyMode         string
+	BodyBlockID      string
 	Excerpt          string
 	FeaturedImage    string
 	FeaturedImageAlt string
@@ -141,14 +157,19 @@ type ArticleEditFormResp struct {
 	UpdatedAt        string
 }
 
+// ArticleVisualBodyView 是创建/打开文章可视化正文成功后的跳转视图。
+type ArticleVisualBodyView struct {
+	WorkbenchURL string
+}
+
 // ArticleDetailPageResp 是文章详情（只读 + 发布状态 / 预览）整页的渲染数据。
 type ArticleDetailPageResp struct {
-	Title string `view:"title"`
-
 	IsNew bool
 
-	Form ArticleEditFormResp
-	Err  any
+	Form            ArticleEditFormResp
+	Categories      []string
+	CategoryOptions []ArticleCategoryOptionResp
+	Err             any
 
 	EditUnavailable bool
 	ListURL         string
@@ -160,18 +181,21 @@ type ArticleDetailPageResp struct {
 
 // ArticleEditPageResp 是文章编辑页的渲染数据。
 type ArticleEditPageResp struct {
-	Title string `view:"title"`
-
 	IsNew bool
 
-	Form ArticleEditFormResp
-	Err  any
+	Form            ArticleEditFormResp
+	Categories      []string
+	CategoryOptions []ArticleCategoryOptionResp
+	Err             any
 
 	InvalidField    string
 	EditUnavailable bool
 	ListURL         string
 
 	TemplateEditURL string
+
+	VisualBodyAvailable bool
+	VisualBodyURL       string
 
 	Score any
 
@@ -240,9 +264,8 @@ type ArticlePublishBlockResp struct {
 	RenderMode        string
 	CurrentTemplateID string
 
-	Templates      []TemplateOptionResp
-	HasTemplates   bool
-	NoTemplateHint any
+	Templates    []TemplateOptionResp
+	HasTemplates bool
 }
 
 // ArticlePublicPath 表示已激活且可从访问面定位的一种语言产物。
@@ -316,9 +339,11 @@ type PreviewNoticeResp struct {
 	Lang     string
 }
 
-// ArticleCreatedView 是新建成功的业务视图：只带实体事实。
+// ArticleCreatedView 是新建成功的业务视图：只带实体事实与可选跳转地址。
 type ArticleCreatedView struct {
-	ID string
+	ID          string
+	ProjectID   string
+	RedirectURL string
 }
 
 // ArticleImportedView 是导入成功的结论事实：只带新页面 id。

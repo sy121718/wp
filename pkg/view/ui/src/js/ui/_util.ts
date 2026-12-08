@@ -75,17 +75,114 @@
         return Math.max.apply(null, durations.map(function (time, i) { return time + delays[i % delays.length]; }));
     };
 
-    // scan 对给定范围跑一遍全部已登记控件。
+    // ── 通用懒加载（WBUI.loadModule + WBUI.lazy）─────────────────────────────
+    //
+    // 通过原生动态 import(url) 按需拉取重型控件，避免每个页面首屏全量加载：
+    //   · 同一 URL 并发共享同一个 Promise；失败后清缓存，下次交互可重试；
+    //   · 模块加载完成后自动对 document 重跑一次 WBUI.scan，让新注册的控件立刻接管 DOM；
+    //   · 支持两种触发模式：DOM 出现即加载（无 events）与真正交互时加载（带 events）。
+    var modulePromises: Record<string, Promise<void> | undefined> = {};
+    var loadedModules: Record<string, boolean> = {};
+    var lazyDomSpecs: WBUILazySpec[] = [];
+
+    function dynamicImport(url: string): Promise<unknown> {
+        var custom = (global as unknown as Record<string, unknown>).__wbuiImport;
+        if (typeof custom === 'function') {
+            return Promise.resolve((custom as (u: string) => unknown)(url));
+        }
+        return import(url);
+    }
+
+    WBUI.loadModule = function (url) {
+        if (loadedModules[url]) { return Promise.resolve(); }
+        var existing = modulePromises[url];
+        if (existing) { return existing; }
+        var pending = dynamicImport(url).then(function () {
+            loadedModules[url] = true;
+            WBUI.scan(document);
+        }, function (err) {
+            delete modulePromises[url];
+            console.error('[WBUI] 懒加载模块失败：' + url, err);
+            throw err;
+        });
+        modulePromises[url] = pending;
+        return pending;
+    };
+
+    function matchesInScope(scope: ParentNode, selector: string): boolean {
+        if (!scope) { return false; }
+        if (scope instanceof Element && scope.matches && scope.matches(selector)) {
+            return true;
+        }
+        return typeof scope.querySelector === 'function' && !!scope.querySelector(selector);
+    }
+
+    function checkLazyDom(scope: ParentNode) {
+        if (!lazyDomSpecs.length) { return; }
+        for (var i = 0; i < lazyDomSpecs.length; i++) {
+            var spec = lazyDomSpecs[i];
+            if (loadedModules[spec.url] || modulePromises[spec.url]) { continue; }
+            if (matchesInScope(scope, spec.selector)) {
+                WBUI.loadModule(spec.url).then(function (s: WBUILazySpec) {
+                    return function () {
+                        if (s.onLoaded) { s.onLoaded(document.querySelector(s.selector)); }
+                    };
+                }(spec)).catch(function () { /* 已在 loadModule 内记录错误 */ });
+            }
+        }
+    }
+
+    WBUI.lazy = function (spec) {
+        if (!spec || !spec.url || !spec.selector) { return; }
+        if (spec.eagerWhen) {
+            var shouldEager = false;
+            try { shouldEager = !!spec.eagerWhen(); } catch (e) { shouldEager = false; }
+            if (shouldEager) {
+                WBUI.loadModule(spec.url).then(function () {
+                    if (spec.onLoaded) { spec.onLoaded(document.querySelector(spec.selector)); }
+                }).catch(function () {});
+                return;
+            }
+        }
+        if (spec.events && spec.events.length > 0) {
+            var events = spec.events.slice();
+            var handler = function (e: Event) {
+                var raw = e.target;
+                var target = raw instanceof Element ? raw.closest(spec.selector) : null;
+                if (!target) { return; }
+                events.forEach(function (evt) {
+                    document.removeEventListener(evt, handler, true);
+                });
+                WBUI.loadModule(spec.url).then(function () {
+                    if (spec.onLoaded) { spec.onLoaded(target, e); }
+                }).catch(function () {
+                    // 加载失败时恢复监听，允许用户再次点击重试。
+                    events.forEach(function (evt) {
+                        document.addEventListener(evt, handler, true);
+                    });
+                });
+            };
+            events.forEach(function (evt) {
+                document.addEventListener(evt, handler, true);
+            });
+            return;
+        }
+        lazyDomSpecs.push(spec);
+    };
+
+    // scan 对给定范围跑一遍全部已登记控件，并触发命中的 DOM 级懒加载控件。
     WBUI.scan = function (scope) {
+        var targetScope = scope || document;
+        checkLazyDom(targetScope);
         var errors: unknown[] = [];
         WBUI.controls.forEach(function (init) {
             try {
-                init(scope || document);
+                init(targetScope);
             } catch (e) {
                 // 保留其余控件的初始化，但错误必须可观测，调用方可显示就地提示。
                 errors.push(e);
                 console.error('[WBUI] 控件初始化失败', e);
-                document.dispatchEvent(new CustomEvent('wbui:error', { detail: { error: e, scope: scope } }));
+                document.dispatchEvent(new CustomEvent('wbui:error', { detail: { error: e, scope: targetScope } }));
             }
         });
         return errors;

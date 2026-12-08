@@ -100,6 +100,9 @@ func (s *Service) UpdateAdminPassword(ctx context.Context, userID uint64, req *a
 	if userID == 0 || req == nil {
 		return adminenums.Err(adminenums.ErrAdminNotFound)
 	}
+	if len([]byte(req.NewPassword)) > 72 {
+		return adminenums.BadRequest()
+	}
 	if req.NewPassword != req.ConfirmPassword {
 		return adminenums.Err(adminenums.ErrPasswordMismatch)
 	}

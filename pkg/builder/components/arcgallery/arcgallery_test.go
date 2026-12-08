@@ -202,7 +202,7 @@ func TestEnhanceScriptInjected(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RenderDocument: %v", err)
 	}
-	if !strings.Contains(out, "runSiteEnhancements([initArcGalleries])") {
+	if !strings.Contains(out, `runSiteEnhancements([[initArcGalleries,"[data-arcgallery]"]])`) {
 		t.Fatalf("增强脚本没有初始化 initArcGalleries —— 弧面画廊在产物里是死结构")
 	}
 	if got := strings.Count(out, "function initArcGalleries"); got != 1 {

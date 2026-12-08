@@ -4,7 +4,7 @@
 // 文档取 window.__wb.doc（与保存草稿同一份事实）。
 // 组件与字段绑定原样保留 —— 后端 Create 只存文档，不改写节点。
 // 不是 HTMX 写表单：这里是编辑器内的 JSON 请求（与 /api/page/build 同一条通道）。
-import type { EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
+import type { EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
 
 type RequestFn = (url: string, body: unknown) => Promise<Record<string, unknown>>;
 

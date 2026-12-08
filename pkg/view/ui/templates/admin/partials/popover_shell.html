@@ -1,0 +1,21 @@
+{* admin/partials/popover_shell.html — 声明式轻浮层（基于 Top-Layer Popover，穿透 overflow:hidden）。
+
+   适合指标口径说明、行内快速预览与辅助操作卡，替代会被 .card/.table-scroll 裁切的绝对定位浮层。
+
+   用法（import + yield）：
+     {{import "../partials/popover_shell.html"}}
+     {{yield popoverOpen(id="pop-kpi-1", label="?", title=t("kpiHelp", "口径说明"))}}
+         <p>统计仅含已支付订单。</p>
+     {{yield popoverClose()}} *}
+{{block popoverOpen(id, label, triggerCls="btn btn-sm btn-ghost", title="", align="start")}}<span class="wb-popover" data-popover data-slot="popover" data-state="closed" data-align="{{align}}">
+    <button type="button" class="{{triggerCls}}" data-popover-trigger data-slot="popover-trigger" aria-expanded="false" aria-controls="{{id}}">{{label}}</button>
+    <div id="{{id}}" class="wb-popover-panel" data-popover-panel data-slot="popover-content" data-state="closed" hidden>{{if title != ""}}
+        <div class="wb-popover-head">
+            <strong class="wb-popover-title">{{title}}</strong>
+            <button type="button" class="wb-modal-x" data-popover-close aria-label="{{t("wbActionClose", "关闭")}}">×</button>
+        </div>{{end}}
+        <div class="wb-popover-body">{{end}}
+
+{{block popoverClose()}}</div>
+    </div>
+</span>{{end}}

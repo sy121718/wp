@@ -119,6 +119,10 @@ type fakeDetailInstances struct {
 	updateURLErr  error
 }
 
+func (f *fakeDetailInstances) GetByEntity(_ context.Context, _ *presentationcontract.GetByEntityReq) (*presentationcontract.InstanceResp, error) {
+	return nil, nil
+}
+
 func (f *fakeDetailInstances) PreviewInstance(_ context.Context, req *presentationcontract.PreviewInstanceReq) (*presentationcontract.PreviewInstanceResp, error) {
 	f.previewReqs = append(f.previewReqs, req)
 	return f.previewResp, f.previewErr

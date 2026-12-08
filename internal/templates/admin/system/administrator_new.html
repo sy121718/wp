@@ -1,15 +1,12 @@
 {* admin/system/administrator_new.html — 管理员新建：单实体表单，不放列表。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("admActionCreate", "新建管理员") }}{{end}}
-{{block topbarTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
+{{block topbarTitle()}}{{ t("admActionCreate", "新建管理员") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.system.administrators")}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admActionCreate", "新建管理员"))}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>

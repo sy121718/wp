@@ -13,7 +13,7 @@ func StatusFor(key string) int {
 		return http.StatusInternalServerError
 
 	case ErrPublishNoVariant, ErrPublishSKUMissing, ErrPublishSKUOff,
-		ErrBundleSelf, ErrBundleNested, ErrBundleItemBad, ErrBundleQtyBad, ErrProductInBundle,
+		ErrBundleSelf, ErrBundleNested, ErrBundleItemBad, ErrBundleQtyBad, ErrProductInBundle, ErrProductInUse,
 		ErrBulkRejected, ErrSlugTaken, ErrSkuTaken, ErrContainerSKUTaken, ErrVariantListDuplicated,
 		ErrVariantHasStock, ErrPricingCostMissing, ErrPricingTargetChanged, ErrPricingOutOfRange,
 		ErrAttrInUse, ErrAttrKeyTaken, ErrBrandInUse, ErrBrandSlugTaken, ErrCategoryHasChildren,

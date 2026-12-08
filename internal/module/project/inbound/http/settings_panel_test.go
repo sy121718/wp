@@ -7,8 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
@@ -106,7 +105,7 @@ func TestWorkbenchPanelsRejectWhenAuthorizerUnavailable(t *testing.T) {
 		{"/workbench/global", GlobalPanelFragmentTemplate, WorkbenchGlobalPanel},
 	}
 	for _, p := range panels {
-		pages.Group("").Fragment().POST(p.path, builtin.CasbinMiddlewareForPath("/api/project/update"),
+		pages.Group("").Fragment().POST(p.path, mw.CasbinMiddlewareForPath("/api/project/update"),
 			p.handler)
 	}
 

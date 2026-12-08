@@ -1,15 +1,14 @@
 {* admin/inventory/inventory_transfer_detail.html — 调拨单详情：只读事实与状态动作入口。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ if .HasTransfer }}{{ .Transfer.TransferNo }}{{ end }}{{end}}
-{{block topbarTitle()}}{{ t("invTrTitle", "调拨单") }}{{end}}
+{{block topbarTitle()}}{{if .HasTransfer}}{{.Transfer.TransferNo}}{{else}}{{ t("invTrTitle", "调拨单") }}{{end}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{tr := .Transfer}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", tr.TransferNo)}}
-            <p class="page-sub">{{if tr.Status == "completed"}}{{t("invTrCompleted", "已完成")}}{{else if tr.Status == "in_transit"}}{{t("invTrInTransit", "在途")}}{{else if tr.Status == "pending"}}{{t("invTrStatusPend", "待出货")}}{{else if tr.Status == "requested"}}{{t("invTrRequested", "待审批")}}{{else if tr.Status == "rejected"}}{{t("invTrRejected", "已驳回")}}{{else}}{{t("invTrCancelled", "已取消")}}{{end}}</p>
+        <div class="page-head-nav">
+            <span class="badge">{{if tr.Status == "completed"}}{{t("invTrCompleted", "已完成")}}{{else if tr.Status == "in_transit"}}{{t("invTrInTransit", "在途")}}{{else if tr.Status == "pending"}}{{t("invTrStatusPend", "待出货")}}{{else if tr.Status == "requested"}}{{t("invTrRequested", "待审批")}}{{else if tr.Status == "rejected"}}{{t("invTrRejected", "已驳回")}}{{else}}{{t("invTrCancelled", "已取消")}}{{end}}</span>
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.inventory.transfers", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>

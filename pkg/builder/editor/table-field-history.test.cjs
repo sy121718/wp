@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function fixture() {
   const context = vm.createContext({clone: structuredClone, console, cancelGeometry() {}, observeGeometrySnapshot() {}, invalidateGeometry() {}, rebaseGeometryJournal() {}});
   function load(path, name) {
-    const source = fs.readFileSync(__dirname + '/assets/js/editor/' + path, 'utf8').replace(/^import .*;$/gm, '').replace(/export\s*\{[\s\S]*?\};?/g, '');
+    const source = fs.readFileSync(__dirname + '/assets/js/editor/' + path, 'utf8').replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '').replace(/export\s*\{[\s\S]*?\};?/g, '');
     vm.runInContext(source + '\nglobalThis.loaded=' + name, context);
     return context.loaded;
   }

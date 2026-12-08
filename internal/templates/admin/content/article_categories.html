@@ -1,0 +1,236 @@
+{* admin/content/article_categories.html — 文章分类双栏工作区：左快速新增/编辑 + 右搜索与列表（支持预览、完整编辑、选模板与可视化落地页）。 *}
+{{extends "../layout.html"}}
+{{import "../partials/empty_state_shell.html"}}
+{{import "../partials/list_shell.html"}}
+{{import "../partials/media_field.html"}}
+{{block pageTitle()}}{{ t("artCatHeading", "文章分类") }}{{end}}
+{{block topbarTitle()}}{{ t("artCatHeading", "文章分类") }}{{end}}
+{{block body()}}
+
+{{csrf := .["csrf_token"]}}
+{{rows := .Rows}}
+{{projectID := .ProjectID}}
+{{projects := .Projects}}
+{{keyword := .Keyword}}
+{{clearFilterURL := .ClearFilterURL}}
+{{publishAvailable := .PublishAvailable}}
+{{canCreate := isset(.Buttons["content.create"])}}
+{{canUpdate := isset(.Buttons["content.update"])}}
+{{canDelete := isset(.Buttons["content.delete"])}}
+{{editItem := .["EditItem"]}}
+{{isEdit := isset(.EditItem) && .EditItem != nil}}
+{{formAllowed := isEdit ? canUpdate : canCreate}}
+{{baseHref := clearFilterURL}}
+
+<div class="stack">
+    {{if isset(.Err) && .Err.Key != ""}}
+    <p class="badge badge-warning" role="alert">{{ t("artsLastError", "上一次操作未完成：") }}{{ t(.Err.Key, .Err.Fallback) }}</p>
+    {{end}}
+
+    <div class="taxonomy-split">
+        <section class="card card-body taxonomy-split-form">
+            <div class="taxonomy-form-head">
+                <h2 class="card-title">{{if isEdit}}{{ t("taxQuickEdit", "快速编辑") }}{{else}}{{ t("artCatNewBtn", "新建分类") }}{{end}}</h2>
+                {{if isEdit}}
+                <div class="taxonomy-form-links">
+                    <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/article-categories/detail", "projectId", projectID, "id", editItem.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("taxSwitchNew", "切换为新增") }}</a>
+                </div>
+                {{end}}
+            </div>
+            <form data-write id="artcat-quick-form"
+                  hx-post="/admin/article-categories/{{if isEdit}}update{{else}}create{{end}}"
+                  hx-target="find [data-write-result]" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+                  data-write-next="{{ safeURL((baseHref)) }}" class="form-stack">
+                <div data-write-result></div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="projectId" value="{{projectID}}">
+                {{if isEdit}}<input type="hidden" name="id" value="{{editItem.ID}}">{{end}}
+
+                <div class="form-field">
+                    <label class="form-label req" for="artcat-q-title">{{ t("artCatColName", "分类名称") }}</label>
+                    <input class="form-input" id="artcat-q-title" type="text" name="title" value="{{if isEdit}}{{editItem.Title}}{{end}}" maxlength="100" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="artcat-q-slug">{{ t("artSlugLabel", "路径（slug）") }}</label>
+                    {{if isEdit}}
+                    <input class="form-input" id="artcat-q-slug" type="text" name="slug" value="{{editItem.Slug}}" readonly>
+                    {{else}}
+                    <input class="form-input" id="artcat-q-slug" type="text" name="slug" value="" maxlength="120" placeholder="{{ t("artSlugAutoHint", "留空默认按标题生成") }}">
+                    {{end}}
+                </div>
+                <div class="form-field">
+                    <label class="form-label">{{ t("artCoverLabel", "封面图") }}</label>
+                    {{acImg := ""}}{{if isEdit}}{{acImg = editItem.FeaturedImage}}{{end}}
+                    {{yield mediaField(field="featuredImage", key="artcat-quick", value=acImg,
+                        pickLabel=t("uiPickMedia", "媒体库"),
+                        clearLabel=t("uiClearMedia", "清除"))}}
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="artcat-q-desc">{{ t("artCatDescLbl", "分类简介") }}</label>
+                    <textarea class="form-input" id="artcat-q-desc" name="description" rows="2" maxlength="500">{{if isEdit}}{{editItem.Description}}{{end}}</textarea>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="artcat-q-sort">{{ t("artCatSortLbl", "排序") }}</label>
+                    <input class="form-input" id="artcat-q-sort" type="number" name="sortOrder" value="{{if isEdit}}{{editItem.SortOrder}}{{else}}0{{end}}">
+                </div>
+                <div class="form-actions">
+                    <button data-requires-js hidden type="submit" class="btn btn-primary"{{if !formAllowed}} disabled{{end}}>{{ t("artSave", "保存") }}</button>
+                </div>
+            </form>
+        </section>
+
+        <div class="taxonomy-split-list">
+            {{yield listFilterOpen()}}
+            <form class="filter-fields" method="get" action="/admin/article-categories">
+                {{if len(projects) > 1}}
+                <div class="filter-field">
+                    <label for="artcat-filter-project">{{ t("artsProject", "工程") }}</label>
+                    <select class="form-select" id="artcat-filter-project" name="projectId">
+                        {{range _, p := projects}}
+                        <option value="{{p.ID}}" {{if p.ID == projectID}}selected{{end}}>{{p.Name}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                {{else}}
+                <input type="hidden" name="projectId" value="{{projectID}}">
+                {{end}}
+                <div class="filter-field">
+                    <label for="artcat-filter-keyword">{{ t("uiFieldKw", "关键词") }}</label>
+                    <input class="form-input" id="artcat-filter-keyword" type="text" name="keyword" value="{{keyword}}" placeholder="{{ t("artCatColName", "分类名称") }}">
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary">{{ t("uiFilterSubmit", "筛选") }}</button>
+                    <a class="btn" href="{{ safeURL((clearFilterURL)) }}">{{ t("uiActionReset", "重置") }}</a>
+                </div>
+            </form>
+            {{yield listFilterClose()}}
+
+            {{yield listCardOpen(title=sprintf("%s（%s）", t("artCatHeading", "文章分类"), .Total))}}
+                <a class="btn btn-sm" href="{{ queryURL(route("admin.content.index"), "projectId", projectID) }}">{{ t("artBackToList", "← 返回列表") }}</a>
+                {{if canCreate}}
+                <button type="button" class="btn btn-sm btn-ghost"
+                        data-drawer-open
+                        hx-get="{{ queryURL("/admin/article-categories/new", "projectId", projectID) }}"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        data-drawer-title="{{ t("artCatNewBtn", "新建分类") }}">＋ {{ t("artCatNewBtn", "新建分类") }}</button>
+                {{end}}
+                {{yield listCardTools()}}
+            {{yield listCardHeadClose()}}
+                <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("artCatHeading", "文章分类") }}">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>{{ t("artCatColName", "分类名称") }}</th>
+                            <th>{{ t("artCatColPath", "归档路径") }}</th>
+                            <th>{{ t("artCatColCount", "文章数") }}</th>
+                            <th>{{ t("artCatColMode", "落地页形态") }}</th>
+                            <th>{{ t("artsColState", "状态") }}</th>
+                            <th class="col-actions">{{ t("artsColActions", "操作") }}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {{if .Empty}}
+                        <tr><td colspan="6" class="cell-wrap">
+                            {{yield emptyStateOpen()}}
+                                <p class="empty-title">{{ t("artCatEmpty", "还没有文章分类，可在左侧表单新建。") }}</p>
+                            {{yield emptyStateClose()}}
+                        </td></tr>
+                        {{else}}
+                        {{range _, r := rows}}
+                        <tr{{if isEdit && editItem.ID == r.ID}} class="taxonomy-row-active"{{end}}>
+                            <td>
+                                {{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/article-categories", "projectId", r.ProjectID, "edit", r.ID) }}"><strong>{{r.Title}}</strong></a>{{else}}<strong>{{r.Title}}</strong>{{end}}
+                                {{if r.Description != ""}}<div class="text-mute text-sm">{{r.Description}}</div>{{end}}
+                            </td>
+                            <td class="text-mono">{{r.ArchivePath}}</td>
+                            <td>{{r.ArticleCount}}</td>
+                            <td>
+                                {{if r.HasCustomLanding}}
+                                {{badge("info", t("artCatModeVis", "可视化落地页"))}}
+                                {{else}}
+                                {{badge("mute", t("artCatModeArch", "默认归档筛选"))}}
+                                {{end}}
+                            </td>
+                            <td>
+                                {{if r.Published}}
+                                {{badge("success", t("artStatePub", "已发布"))}}
+                                {{else}}
+                                {{badge("mute", t("artStateUnpub", "未发布"))}}
+                                {{end}}
+                            </td>
+                            <td class="col-actions">
+                                <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/article-categories/preview", "projectId", r.ProjectID, "id", r.ID) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
+                                {{if canUpdate}}
+                                <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/article-categories", "projectId", r.ProjectID, "edit", r.ID) }}">{{ t("taxQuickEdit", "快速编辑") }}</a>
+                                <a class="btn btn-sm" href="{{ queryURL("/admin/article-categories/detail", "projectId", r.ProjectID, "id", r.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
+                                {{end}}
+                                {{if publishAvailable}}
+                                <button type="submit" form="artcat-vis-{{r.ID}}" class="btn btn-sm btn-primary">{{ t("artCatVisBtn", "可视化设计") }}</button>
+                                <button type="submit" form="artcat-pub-{{r.ID}}" class="btn btn-sm">{{ t("artCatPubBtn", "发布归档") }}</button>
+                                {{if r.HasCustomLanding}}
+                                <button type="submit" form="artcat-reset-{{r.ID}}" class="btn btn-sm btn-ghost">{{ t("artCatResetBtn", "恢复默认归档") }}</button>
+                                {{end}}
+                                {{end}}
+                                {{if r.Published && r.PublicURL != ""}}
+                                <a class="btn btn-sm btn-ghost" href="{{ safeURL((r.PublicURL)) }}" target="_blank" rel="noopener">{{ t("artsOnline", "线上") }}</a>
+                                {{end}}
+                                {{if canDelete}}
+                                <button type="submit" form="artcat-del-{{r.ID}}" class="btn btn-sm btn-danger"
+                                        hx-confirm="{{ t("artCatDelAsk", "确定删除该文章分类？") }}">{{ t("artsDelete", "删除") }}</button>
+                                {{end}}
+                            </td>
+                        </tr>
+                        {{end}}
+                        {{end}}
+                        </tbody>
+                    </table>
+                </div>
+            {{yield listCardClose()}}
+        </div>
+    </div>
+
+    {{if !.Empty}}
+    {{range _, r := rows}}
+    {{if publishAvailable}}
+    <form id="artcat-vis-{{r.ID}}" class="hidden-form" method="post" action="/admin/article-categories/visual"
+          data-write hx-post="/admin/article-categories/visual" hx-target="find [data-write-result]" hx-swap="innerHTML"
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-nav="[data-article-category-visual-link]">
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{r.ProjectID}}">
+        <input type="hidden" name="id" value="{{r.ID}}">
+        <div data-write-result></div><div data-write-status role="status" hidden></div>
+    </form>
+    <form id="artcat-pub-{{r.ID}}" class="hidden-form" method="post" action="/admin/article-categories/publish"
+          data-write hx-post="/admin/article-categories/publish" hx-target="find [data-write-result]" hx-swap="innerHTML"
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{r.ProjectID}}">
+        <input type="hidden" name="id" value="{{r.ID}}">
+        <div data-write-result></div><div data-write-status role="status" hidden></div>
+    </form>
+    {{if r.HasCustomLanding}}
+    <form id="artcat-reset-{{r.ID}}" class="hidden-form" method="post" action="/admin/article-categories/reset-archive"
+          data-write hx-post="/admin/article-categories/reset-archive" hx-target="find [data-write-result]" hx-swap="innerHTML"
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{r.ProjectID}}">
+        <input type="hidden" name="id" value="{{r.ID}}">
+        <div data-write-result></div><div data-write-status role="status" hidden></div>
+    </form>
+    {{end}}
+    {{end}}
+    <form id="artcat-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/article-categories/delete"
+          data-write hx-post="/admin/article-categories/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{r.ProjectID}}">
+        <input type="hidden" name="id" value="{{r.ID}}">
+        <div data-write-result></div><div data-write-status role="status" hidden></div>
+    </form>
+    {{end}}
+    {{end}}
+</div>
+{{end}}

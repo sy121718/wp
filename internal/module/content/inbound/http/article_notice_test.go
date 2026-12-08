@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -188,27 +187,4 @@ func TestArticleDeleteRendersJumpPageWithBusinessText(t *testing.T) {
 	if !strings.Contains(body, `data-ui-error`) {
 		t.Errorf("业务失败应是受控错误区：%s", body[:min(len(body), 400)])
 	}
-}
-
-func TestArticleBulkResultTemplatesAreDistinct(t *testing.T) {
-	if len(articleBulkResultTemplates) != 4 {
-		t.Fatalf("四个分支应当各有一条模板，实际 %d 条", len(articleBulkResultTemplates))
-	}
-	seen := make(map[string]int, len(articleBulkResultTemplates))
-	for i, tpl := range articleBulkResultTemplates {
-		// 直接比较声明的消息事实（key/fallback/参数个数），不经过词库：
-		// 单测环境没有 seed 词条，取词只会一律退成同一句归口文案。
-		key := strings.TrimSpace(tpl.Key) + "|" + strings.TrimSpace(tpl.Fallback)
-		if prev, ok := seen[key]; ok {
-			t.Errorf("第 %d 与第 %d 条模板完全相同：%q", prev, i, key)
-		}
-		seen[key] = i
-	}
-}
-
-func articleBulkCtx(t *testing.T) *web.Ctx {
-	t.Helper()
-	c := webtest.Context(nil, httptest.NewRecorder())
-	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/articles", nil))
-	return c
 }

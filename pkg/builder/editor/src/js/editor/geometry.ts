@@ -1,4 +1,4 @@
-import type { Device } from "./instance.js";
+import type { Device } from "./instance.ts";
 export interface Rect {
   x: number;
   y: number;

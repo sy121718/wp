@@ -1,14 +1,14 @@
 /* 商品主体编辑只收集复杂业务对象；请求和 HTML 交换由 HTMX 执行。 */
 
-type ProductUpdateReq = import('./application-json.generated.js').ProductUpdateReq;
+type ProductUpdateReq = import('./application-json.generated.d.ts').ProductUpdateReq;
 type ProductEditPayload = Pick<ProductUpdateReq, 'id' | 'projectId' | 'name' | 'subtitle' | 'status' | 'unit' | 'defaultImage' | 'brandId' | 'extraBlockId' | 'primaryCategoryId' | 'description' | 'attributeIds' | 'categoryIds' | 'tagIds'>
     & Partial<Pick<ProductUpdateReq, 'sku' | 'slug' | 'clearDefaultPrice' | 'defaultPrice' | 'clearWeight' | 'weight'>>
     & { images: NonNullable<ProductUpdateReq['images']>; imageAlts: NonNullable<ProductUpdateReq['imageAlts']> };
-type CreateTagReq = import('./application-json.generated.js').CreateTagReq;
-type UpdateTagReq = import('./application-json.generated.js').UpdateTagReq;
-type CreateCategoryReq = import('./application-json.generated.js').CreateCategoryReq;
-type UpdateCategoryReq = import('./application-json.generated.js').UpdateCategoryReq;
-type BulkPricingReq = import('./application-json.generated.js').BulkPricingJSONReq;
+type CreateTagReq = import('./application-json.generated.d.ts').CreateTagReq;
+type UpdateTagReq = import('./application-json.generated.d.ts').UpdateTagReq;
+type CreateCategoryReq = import('./application-json.generated.d.ts').CreateCategoryReq;
+type UpdateCategoryReq = import('./application-json.generated.d.ts').UpdateCategoryReq;
+type BulkPricingReq = import('./application-json.generated.d.ts').BulkPricingJSONReq;
 
 // 这些 FormData 键只来自文本控件；空值按各请求原先的清空语义处理。
 function productFormText(fields: FormData, key: string): string | null {

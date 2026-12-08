@@ -7,13 +7,9 @@ type OrderListPageQuery struct {
 	Keyword       string `form:"keyword"`
 	PaymentMethod string `form:"paymentMethod"`
 	CreatedVia    string `form:"createdVia"`
-	Fulfillment   string `form:"fulfillment"`
 	// From / To 是下单日区间（ISO 日期，含首尾）；与销售概览的筛选同口径。
 	From string `form:"from"`
 	To   string `form:"to"`
-	// Sales 为 1 时按已成交口径（已付款 / 已发货 / 已完成）筛选；
-	// 显式 status 优先，sales 只作为概览跳转的默认范围。
-	Sales string `form:"sales"`
 	// OrderID 只用于把旧链接引导到独立详情页，列表本身不再加载详情。
 	OrderID string `form:"orderId"`
 	Page    string `form:"page"`
@@ -30,10 +26,8 @@ type OrderDetailPageQuery struct {
 	Keyword       string `form:"keyword"`
 	PaymentMethod string `form:"paymentMethod"`
 	CreatedVia    string `form:"createdVia"`
-	Fulfillment   string `form:"fulfillment"`
 	From          string `form:"dateFrom"`
 	To            string `form:"to"`
-	Sales         string `form:"sales"`
 }
 
 // OrderActionPageQuery 是订单动作表单页的查询：订单身份 + 列表上下文。
@@ -45,10 +39,8 @@ type OrderActionPageQuery struct {
 	Keyword       string `form:"keyword"`
 	PaymentMethod string `form:"paymentMethod"`
 	CreatedVia    string `form:"createdVia"`
-	Fulfillment   string `form:"fulfillment"`
 	From          string `form:"from"`
 	To            string `form:"to"`
-	Sales         string `form:"sales"`
 }
 
 // OrderCreatePageQuery 是代客建单页的查询。
@@ -151,12 +143,9 @@ type OrderPageFilter struct {
 
 	CreatedVia string
 
-	Fulfillment string
-
-	// From / To 是生效后的下单日区间（含首尾，ISO 日期）；Sales 表示已成交口径。
-	From  string
-	To    string
-	Sales bool
+	// From / To 是生效后的下单日区间（含首尾，ISO 日期）。
+	From string
+	To   string
 }
 
 // CouponPageFilter 是优惠码列表页的筛选事实。

@@ -23,6 +23,7 @@ func init() {
 		Fns:    []string{"initVideoFacades", "initVideoLightboxes", "initVideoAmbientToggles"},
 		Feats:  []string{"data-video-embed", "data-video-lightbox", "data-video-ambient-toggle"},
 		Source: enhanceJS,
+		DeferViewport: true,
 	})
 }
 

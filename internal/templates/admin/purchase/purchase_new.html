@@ -1,17 +1,12 @@
 {* 采购单新建页：单实体表单，提交后由共享写基座处理成功提示。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("purCreateTitle", "新建采购单") }}{{end}}
-{{block topbarTitle()}}{{ t("purTitle", "采购入库") }}{{end}}
+{{block topbarTitle()}}{{ t("purCreateTitle", "新建采购单") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.purchase.purchases", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 <div class="stack purchase-page">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("purCreateTitle", "新建采购单"))}}
-        </div>
-    </header>
 
     <section class="card card-body">
         <form data-write id="purchase-new-form" method="post"

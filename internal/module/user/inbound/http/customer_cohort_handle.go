@@ -6,6 +6,7 @@ import (
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -41,13 +42,13 @@ func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) {
 	selected := projectcontract.PickSelected(query.Project, projects)
 
 	var res *orderdto.CustomerCohortResp
-	var errMsg customerMsg
+	var errMsg facing.Msg
 	switch {
 	case h.cohort == nil:
 		errMsg = customerCohortUnavailableLabel.msg()
 	case selected == "":
 
-		errMsg = customerMsg{}
+		errMsg = facing.Msg{}
 	default:
 		got, err := h.cohort.CustomerCohortByRange(ctx, &orderdto.CustomerCohortReq{
 			ProjectID: selected,
@@ -190,7 +191,7 @@ func customerRangeQuery(rng userdto.CustomerOverviewRangeResp) string {
 	return "from=" + rng.From + "&to=" + rng.To
 }
 
-func customerOverviewPageData(title string, rng userdto.CustomerOverviewRangeResp, growth *orderdto.CustomerGrowthResp, errMsg customerMsg) *userdto.CustomerCohortPageResp {
+func customerOverviewPageData(title string, rng userdto.CustomerOverviewRangeResp, growth *orderdto.CustomerGrowthResp, errMsg facing.Msg) *userdto.CustomerCohortPageResp {
 
 	view := &userdto.CustomerCohortPageResp{
 		Title:       title,
@@ -233,13 +234,13 @@ func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) {
 	selected := projectcontract.PickSelected(query.Project, projects)
 
 	var growth *orderdto.CustomerGrowthResp
-	var errMsg customerMsg
+	var errMsg facing.Msg
 	switch {
 	case h.growth == nil:
 		errMsg = customerUnavailableLabel.msg()
 	case selected == "":
 
-		errMsg = customerMsg{}
+		errMsg = facing.Msg{}
 	default:
 		res, err := h.growth.CustomerGrowthByRange(ctx, &orderdto.CustomerGrowthReq{
 			ProjectID: selected,

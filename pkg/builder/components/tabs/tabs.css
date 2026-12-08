@@ -58,7 +58,7 @@
   font-size: var(--sky-fs-md, 14px);
   color: {{inactiveColor}};
   border-radius: var(--sky-radius-lg, 8px) var(--sky-radius-lg, 8px) 0 0;
-  transition: background .15s, color .15s;
+  transition: background .18s cubic-bezier(.22, 1, .36, 1), color .18s cubic-bezier(.22, 1, .36, 1), border-color .18s cubic-bezier(.22, 1, .36, 1), transform .14s cubic-bezier(.22, 1, .36, 1);
   -webkit-user-select: none;
   user-select: none;
 }
@@ -163,6 +163,7 @@
 /* 触屏等价形态：按压反馈（@active 不包媒体查询，手指按下即触发）。 */
 @active & > .sky-tabs-nav > label:active {
   background: rgba(0,0,0,.05);
+  transform: scale(.98);
 }
 
 & > .sky-tab-panel {
@@ -171,13 +172,13 @@
   padding: {{panelPadding}};
   background: {{panelBg}};
   border-radius: {{panelRadius}};
-  animation: sky-tabs-fade .25s ease;
+  animation: sky-tabs-fade .2s cubic-bezier(.22, 1, .36, 1);
 }
 
 /* 渐显动画。 */
 @keyframes sky-tabs-fade {
-  from { opacity: 0 }
-  to { opacity: 1 }
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }
 
 @if vertical

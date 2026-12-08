@@ -55,6 +55,8 @@ type Props struct {
 
 	Link string `json:"link,omitempty" ct:"url,sec=content,label=链接" l10n:"url"`
 
+	Palette string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
+
 	IconColor string `json:"iconColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色" l10n:"-"`
 
 	TitleColor string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色" l10n:"-"`
@@ -119,6 +121,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 			return fmt.Errorf("节点 %s: 未知图标 %q", node.ID, p.Icon)
 		}
 	}
+	if err := core.ValidateColorPalette(p.Palette); err != nil {
+		return fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
 	switch p.Align {
 	case "", "left", "center", "right":
 	default:
@@ -158,6 +163,11 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		iconSize = "40px"
 	}
 
+	iconColor := p.IconColor
+	if iconColor == "" && p.Palette != "" {
+		iconColor = core.ResolvePaletteColor(p.Palette, "")
+	}
+
 	vars := map[string]string{
 		"alignItems":      alignItems,
 		"textAlign":       textAlign,
@@ -167,7 +177,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"iconLeft":        core.BoolVar(p.IconPosition == "left"),
 		"iconRight":       core.BoolVar(p.IconPosition == "right"),
 		"iconSize":        iconSize,
-		"iconColor":       p.IconColor,
+		"iconColor":       iconColor,
 		"titleColor":      p.TitleColor,
 		"textColor":       p.TextColor,
 		"subtitleColor":   p.SubtitleColor,

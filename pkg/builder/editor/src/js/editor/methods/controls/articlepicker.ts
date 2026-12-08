@@ -9,9 +9,9 @@
 // 端点不在工具里：搜索经宿主端口 getHost().searchArticles，工具只认事实字段。
 // 标题也不从值里推 —— 值只有 uuid，标题靠 searchArticles({ ids }) 回填。
 import { get, commit } from './base.js';
-import type { ControlContext } from './base.js';
+import type { ControlContext } from './base.ts';
 import { getHost } from '../../core.js';
-import type { ArticleOption, ArticleSearchQuery } from '../../core.js';
+import type { ArticleOption, ArticleSearchQuery } from '../../core.ts';
 
 /** 输入防抖：边打字边发请求会把检查器打成一串迟到响应。 */
 const SEARCH_DEBOUNCE_MS = 300;

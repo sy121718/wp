@@ -39,7 +39,7 @@ func (h *Handle) ShipOrder(c *web.Ctx) {
 		orderWriteFail(c, err)
 		return
 	}
-	orderWriteOK(c, "ordShipped")
+	pageview.SuccessMessage(c, orderenums.OkShipped, "已发货，库存已按明细扣减。")
 }
 
 // shipOrderForm 绑定发货表单：普通字段与三个平行行数组都走显式表单入口，
@@ -128,7 +128,7 @@ func (h *Handle) CreateCarrier(c *web.Ctx) {
 		orderWriteFail(c, err)
 		return
 	}
-	orderWriteOK(c, "ordCarrierSaved")
+	pageview.SuccessMessage(c, orderenums.OkCarrierSaved, "承运商已保存。")
 }
 
 // UpdateCarrier 更新承运商（HTML 片段出口）。
@@ -143,7 +143,7 @@ func (h *Handle) UpdateCarrier(c *web.Ctx) {
 		orderWriteFail(c, err)
 		return
 	}
-	orderWriteOK(c, "ordCarrierSaved")
+	pageview.SuccessMessage(c, orderenums.OkCarrierSaved, "承运商已保存。")
 }
 
 // GetCurrencyRate 取汇率（JSON 数据出口）。

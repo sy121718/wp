@@ -106,11 +106,20 @@ var _ contentcontract.ContentService = (*Service)(nil)
 var _ contentcontract.ContentDataSource = (*Service)(nil)
 
 func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *contentdto.ContentResp, err error) {
-	if req == nil || !contentcontract.IsValidType(req.EntityType) || req.Slug == "" || uuid.Validate(req.ProjectID) != nil {
+	if req == nil || !contentcontract.IsValidType(req.EntityType) || uuid.Validate(req.ProjectID) != nil {
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	slug := strings.TrimSpace(req.Slug)
+	if slug == "" && (req.EntityType == contentcontract.EntityTypeArticle || req.EntityType == contentcontract.EntityTypeArticleCategory) && req.Data != nil {
+		if title, ok := req.Data["title"].(string); ok {
+			slug = contentdto.DefaultSlugFromTitle(title)
+		}
+	}
+	if slug == "" {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 
-	if _, gerr := s.m.GetBySlug(ctx, req.ProjectID, req.EntityType, req.Slug); gerr == nil {
+	if _, gerr := s.m.GetBySlug(ctx, req.ProjectID, req.EntityType, slug); gerr == nil {
 		return nil, contentenums.Err(contentenums.ErrSlugTaken)
 	} else if !errors.Is(gerr, gorm.ErrRecordNotFound) {
 		return nil, gerr
@@ -123,7 +132,7 @@ func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *c
 	raw, _ := json.Marshal(data)
 	now := time.Now().UTC()
 	e := &contentmodel.Entity{
-		ID: uuid.NewString(), ProjectID: req.ProjectID, EntityType: req.EntityType, Slug: req.Slug,
+		ID: uuid.NewString(), ProjectID: req.ProjectID, EntityType: req.EntityType, Slug: slug,
 		Revision: 1, Data: raw, CreatedAt: now, UpdatedAt: now,
 	}
 	if err = s.m.Create(ctx, e); err != nil {
@@ -133,6 +142,14 @@ func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *c
 	s.notifyContentChanged(ctx, e)
 	s.enqueueAutoL10n(ctx, e.ProjectID, e.ID)
 	return toResp(e, data), nil
+}
+
+// ListArticleCategories 返回工程下已有文章用过的去重分类名，供新建/编辑页下拉选择。
+func (s *Service) ListArticleCategories(ctx context.Context, projectID string) ([]string, error) {
+	if uuid.Validate(projectID) != nil {
+		return nil, nil
+	}
+	return s.m.ListDistinctCategories(ctx, projectID)
 }
 
 func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *contentdto.ContentResp, err error) {
@@ -303,7 +320,8 @@ func (s *Service) Delete(ctx context.Context, req *contentdto.DeleteReq) (err er
 }
 
 var normalizableMediaFields = map[string]map[string]bool{
-	"article": {"featuredImage": true},
+	"article":          {"featuredImage": true},
+	"article_category": {"featuredImage": true},
 }
 
 func normalizeMediaFields(entityType string, data map[string]any) map[string]any {

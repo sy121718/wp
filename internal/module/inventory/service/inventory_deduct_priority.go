@@ -63,54 +63,58 @@ func (s *Service) assignDeductWarehouses(ctx context.Context, projectID, directi
 	}
 	pending := make([]int, 0, len(lines))
 	variantIDs := make([]string, 0, len(lines))
-	seen := make(map[string]bool, len(lines))
+	skuCodes := make([]string, 0, len(lines))
+	seenVar := make(map[string]bool, len(lines))
+	seenSKU := make(map[string]bool, len(lines))
 	for i := range lines {
 		if strings.TrimSpace(lines[i].WarehouseID) != "" {
 			continue
 		}
 		pending = append(pending, i)
 		v := strings.TrimSpace(lines[i].VariantID)
-		if v != "" && !seen[v] {
-			seen[v] = true
+		if v != "" && !seenVar[v] {
+			seenVar[v] = true
 			variantIDs = append(variantIDs, v)
+		}
+		sku := strings.ToUpper(strings.TrimSpace(lines[i].SKUCode))
+		if sku != "" && !seenSKU[sku] {
+			seenSKU[sku] = true
+			skuCodes = append(skuCodes, sku)
 		}
 	}
 	if len(pending) == 0 {
 		return lines, nil
 	}
-	candidates, err := s.deductCandidatesOf(ctx, projectID, variantIDs)
+	candidates, err := s.deductCandidatesOf(ctx, projectID, variantIDs, skuCodes)
 	if err != nil {
 		return nil, err
 	}
 
-	avail := make(map[string][]deductCandidate, len(variantIDs))
-	for _, c := range candidates {
-		if c == nil || c.variantID == "" || !c.trackQuantity {
-
-			continue
-		}
-		avail[c.variantID] = append(avail[c.variantID], *c)
-	}
+	byVar, bySKU := indexDeductCandidates(candidates, 1)
 	out := make([]inventorydto.StockChangeLineReq, len(lines))
 	copy(out, lines)
 
-	cursor := make(map[string]int, len(variantIDs))
+	cursor := make(map[string]int, len(pending))
 	for _, idx := range pending {
 		line := out[idx]
-		v := strings.TrimSpace(line.VariantID)
-		pieces, aerr := allocatePieces(avail[v], cursor[v], line.Quantity)
+		cands, ckey := pickDeductCandidates(line.VariantID, line.SKUCode, byVar, bySKU)
+		pieces, aerr := allocatePieces(cands, cursor[ckey], line.Quantity)
 		if aerr != nil {
 			return nil, aerr
 		}
-		cursor[v] += line.Quantity
+		cursor[ckey] += line.Quantity
 
 		out[idx].WarehouseID = pieces[0].warehouseID
-		out[idx].SKUCode = pieces[0].skuCode
+		if pieces[0].skuCode != "" {
+			out[idx].SKUCode = pieces[0].skuCode
+		}
 		out[idx].Quantity = pieces[0].take
 		for _, p := range pieces[1:] {
 			extra := line
 			extra.WarehouseID = p.warehouseID
-			extra.SKUCode = p.skuCode
+			if p.skuCode != "" {
+				extra.SKUCode = p.skuCode
+			}
 			extra.Quantity = p.take
 			out = append(out, extra)
 		}
@@ -118,18 +122,61 @@ func (s *Service) assignDeductWarehouses(ctx context.Context, projectID, directi
 	return out, nil
 }
 
-func (s *Service) deductCandidatesOf(ctx context.Context, projectID string, variantIDs []string) (out []*deductCandidate, err error) {
-	// 阶段 D：按库存行自带 variant_id 线索列列候选，不再经商品端口按仓库货行反查。
-	rows, rerr := s.m.ListDeductCandidates(ctx, projectID, variantIDs)
+func indexDeductCandidates(candidates []*deductCandidate, sign int) (byVar, bySKU map[string][]deductCandidate) {
+	byVar = make(map[string][]deductCandidate, len(candidates))
+	bySKU = make(map[string][]deductCandidate, len(candidates))
+	for _, c := range candidates {
+		if c == nil || !c.trackQuantity || (c.variantID == "" && c.skuCode == "") {
+			continue
+		}
+		entry := *c
+		if sign < 0 {
+			entry.available = c.reserved
+		}
+		if entry.variantID != "" {
+			byVar[entry.variantID] = append(byVar[entry.variantID], entry)
+		}
+		if entry.skuCode != "" {
+			bySKU[entry.skuCode] = append(bySKU[entry.skuCode], entry)
+		}
+	}
+	return byVar, bySKU
+}
+
+func pickDeductCandidates(variantID, skuCode string, byVar, bySKU map[string][]deductCandidate) ([]deductCandidate, string) {
+	sku := strings.ToUpper(strings.TrimSpace(skuCode))
+	if sku != "" && len(bySKU[sku]) > 0 {
+		return bySKU[sku], "sku:" + sku
+	}
+	v := strings.TrimSpace(variantID)
+	if v != "" && len(byVar[v]) > 0 {
+		return byVar[v], "var:" + v
+	}
+	if sku != "" {
+		return nil, "sku:" + sku
+	}
+	return nil, "var:" + v
+}
+
+func (s *Service) deductCandidatesOf(ctx context.Context, projectID string, variantIDs, skuCodes []string) (out []*deductCandidate, err error) {
+	rows, rerr := s.m.ListDeductCandidates(ctx, projectID, variantIDs, skuCodes)
 	if rerr != nil {
 		return nil, rerr
 	}
 	for _, r := range rows {
-		if r == nil || r.VariantID == nil {
+		if r == nil {
+			continue
+		}
+		vid := ""
+		if r.VariantID != nil {
+			vid = strings.TrimSpace(*r.VariantID)
+		}
+		sku := strings.ToUpper(strings.TrimSpace(r.SKUCode))
+		if vid == "" && sku == "" {
 			continue
 		}
 		out = append(out, &deductCandidate{
-			variantID: *r.VariantID, warehouseID: r.WarehouseID, skuCode: r.SKUCode,
+			variantID: vid, warehouseID: r.WarehouseID, skuCode: sku,
 			available: availableOf(r.Quantity, r.ReservedQuantity), reserved: r.ReservedQuantity,
 			trackQuantity: r.TrackQuantity,
 		})

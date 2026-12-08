@@ -11,6 +11,10 @@ type EnhanceBlock struct {
 	Feats []string
 
 	Source string
+
+	// DeferViewport 为 true 时，首屏只对已在视口附近（±250px）的节点立即初始化，
+	// 其余视口外节点由 IntersectionObserver 在滚近视口时再初始化。
+	DeferViewport bool
 }
 
 var (

@@ -1,0 +1,31 @@
+{* admin/partials/data_list_shell.html — 后台详情键值对列表（语义 <dl>/<dt>/<dd>）。
+
+   复用 theme.css 的 .kv / .kv-item / .kv-item--wide，提供标准纯文本项
+   dataListItem 与可嵌徽标/链接的富内容块 dataListItemOpen/Close。
+
+   用法（import + yield）：
+     {{import "../partials/data_list_shell.html"}}
+     {{yield dataListOpen(density="compact", bordered=true)}}
+         {{yield dataListItem(label=t("ordNo", "订单号"), value=.OrderNo)}}
+         {{yield dataListItemOpen(label=t("ordStatus", "状态"))}}
+             {{badge("success", t("ordPaid", "已付款"))}}
+         {{yield dataListItemClose()}}
+     {{yield dataListClose()}}
+
+   · density 支持 ""（默认）/ "compact"（紧凑间距）；
+   · bordered=true 给每一项底部加分割线；wide=true 在网格中占满整行。 *}
+{{block dataListOpen(density="", bordered=false)}}<dl class="{{classList("kv", "kv--compact", density == "compact", "kv--bordered", bordered)}}">{{end}}
+
+{{block dataListItem(label, value="", wide=false)}}<div class="{{classList("kv-item", "kv-item--wide", wide)}}">
+    <dt>{{label}}</dt>
+    <dd>{{value}}</dd>
+</div>{{end}}
+
+{{block dataListItemOpen(label, wide=false)}}<div class="{{classList("kv-item", "kv-item--wide", wide)}}">
+    <dt>{{label}}</dt>
+    <dd>{{end}}
+
+{{block dataListItemClose()}}</dd>
+</div>{{end}}
+
+{{block dataListClose()}}</dl>{{end}}

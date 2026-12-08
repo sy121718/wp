@@ -558,16 +558,34 @@ func (s *Service) SynthesizeVariantsFromSKUs(ctx context.Context, req *productdt
 	}
 	seen := map[string]bool{}
 	skus := map[string]bool{}
+	bySKU := map[string]*productmodel.VariantEntity{}
+	updated := make([]*productmodel.VariantEntity, 0, 2)
+	updatedSet := map[string]bool{}
 	for _, v := range existing {
 		seen[optionKey(decodeOptionPairs(v.OptionValues))] = true
-		if v.SKUCode != "" {
-			skus[v.SKUCode] = true
+		code := strings.ToUpper(strings.TrimSpace(v.SKUCode))
+		if code != "" {
+			skus[code] = true
+			if _, ok := bySKU[code]; !ok {
+				bySKU[code] = v
+			}
 		}
 	}
 	created := make([]*productmodel.VariantEntity, 0, len(req.SKUCodes))
 	for _, raw := range req.SKUCodes {
 		code := strings.ToUpper(strings.TrimSpace(raw))
-		if code == "" || skus[code] {
+		if code == "" {
+			continue
+		}
+		// 若已有同 SKU 的占位变体但 sku_lines 为空，直接为其补齐 SKU 构成，避免跳过后无法上架。
+		if ev := bySKU[code]; ev != nil {
+			if len(productmodel.DecodeSKULines(ev.SKULines)) == 0 {
+				ev.SKULines = productmodel.EncodeSKULines([]productmodel.SKULine{{SKUCode: code, Qty: 1}})
+				if !updatedSet[ev.ID] {
+					updated = append(updated, ev)
+					updatedSet[ev.ID] = true
+				}
+			}
 			continue
 		}
 		val := strings.TrimSpace(specOf[code])
@@ -596,13 +614,26 @@ func (s *Service) SynthesizeVariantsFromSKUs(ctx context.Context, req *productdt
 		seen[optionKey(decodeOptionPairs(opts))] = true
 		created = append(created, v)
 	}
+	// 若已成功合成或补齐真实变体，把新建商品时附带的空构成占位默认变体自动停用，以免阻塞上架校验。
+	if len(created) > 0 || len(updated) > 0 {
+		for _, v := range existing {
+			if v == nil || !v.Enabled || updatedSet[v.ID] {
+				continue
+			}
+			if len(productmodel.DecodeSKULines(v.SKULines)) == 0 && len(decodeOptionPairs(v.OptionValues)) == 0 {
+				v.Enabled = false
+				updated = append(updated, v)
+				updatedSet[v.ID] = true
+			}
+		}
+	}
 	res := &productdto.SaveVariantListResp{ProductID: p.ID, Created: len(created)}
-	if len(created) > 0 {
+	if len(created) > 0 || len(updated) > 0 {
 		if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 			if serr := s.productWriteScopeTx(ctx, tx, pid); serr != nil {
 				return serr
 			}
-			if xerr := s.m.SaveVariantsTx(tx, nil, created); xerr != nil {
+			if xerr := s.m.SaveVariantsTx(tx, updated, created); xerr != nil {
 				return xerr
 			}
 			return s.enqueueProductInvalidationTx(ctx, tx, pid, p.ID)

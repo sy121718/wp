@@ -1,6 +1,7 @@
 package builtin
 
 import (
+	mw "go_wp/pkg/middleware"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,10 +16,10 @@ import (
 func TestSetupAttachesRecoverySecurityAndRateLimit(t *testing.T) {
 	engine := web.New(nil)
 
-	engine.Use(Recovery())
-	engine.Use(SecurityHeadersMiddleware())
-	engine.Use(RequestBodyLimitMiddleware(10, 100))
-	engine.Use(RequestRateLimitMiddleware(2, time.Minute))
+	engine.Use(mw.Recovery())
+	engine.Use(mw.SecurityHeadersMiddleware())
+	engine.Use(mw.RequestBodyLimitMiddleware(10, 100))
+	engine.Use(mw.RequestRateLimitMiddleware(2, time.Minute))
 
 	engine.GET("/ok", func(c *web.Ctx) {
 		response.Success(c, map[string]any{"ok": true})
@@ -82,7 +83,7 @@ func TestSetupAttachesRecoverySecurityAndRateLimit(t *testing.T) {
 
 func TestRequestRateLimitSkipsStaticAssets(t *testing.T) {
 	engine := web.New(nil)
-	engine.Use(RequestRateLimitMiddleware(1, time.Minute))
+	engine.Use(mw.RequestRateLimitMiddleware(1, time.Minute))
 	engine.GET("/static/*path", func(c *web.Ctx) {
 		c.WriteHeader(http.StatusOK)
 	})

@@ -1,24 +1,8 @@
-// rich-editor/block-level.js — 块级元素：标题 h1~h5 与普通段落。
-//
-// 走的扩展路径：**Trix 的一等扩展点 Trix.config.blockAttributes**
-// （vendor 源码 trix.umd.js:131 的 attributes 对象，经 config 导出为 blockAttributes）。
-// 为什么是这条：块级格式在 Trix 里本来就是这块配置承载的 —— 每个块属性给一个 tagName，
-// Trix 的 HTML 序列化（text/html）就是「DocumentView.render(document).innerHTML」，
-// 块元素的标签名直接取自这里，不需要碰 Trix 内部类。Trix 原生只定义了 heading1，
-// 我们在原配置上补齐 heading2~heading5 与 paragraph。
-//
-// 与 h1 有关的既有约定：本项目原先的服务端白名单把 h1 降级为 h2（一页一个 H1 由页面标题承担）。
-// 本轮产品要求明确「编辑器支持 h1~h5 且白名单放行」，故 pkg/richtext.SanitizeRichHTML 同步改为
-// 保留 h1（见 pkg/richtext/richtext.go 的白名单）。
+// rich-editor/block-level.js — 块级元素（标题/段落/对齐）、行内扩展属性（下划线/行内代码/高亮）与清除格式。
 (function () {
     'use strict';
 
     var SRE = (window.SkyRichEditor = window.SkyRichEditor || {});
-
-    // 就绪判断必须在安装标记**之前**：模块由 index.js 动态加载，可能跑在 vendor 的
-    // trix.umd.js 之前（partial 嵌在文档中间，vendor 脚本在文末）。先打标记再 return，
-    // 后续任何一次重跑都会在标记处早退 —— 扩展永久不生效，商品编辑页的工具条因此
-    // 一直停留在 Trix 默认那套（2026-10-01 实测：SRE.blocks 缺失 → boot 永远失败）。
     var Trix = window.Trix as RichTrixApi | undefined;
     if (!Trix || !Trix.config || !Trix.config.blockAttributes) {
         return;
@@ -28,11 +12,40 @@
     }
     SRE.blockLevelInstalled = true;
 
-    // 互斥的块级属性：Trix 的块属性是「属性集合」，多个同时激活时标签名由内部取值顺序决定，
-    // 不保证是我们点的那个。所以切换一律走 switchBlock()：先把这一组全部取消，再激活目标。
-    var BLOCK_ATTRS = ['heading1', 'heading2', 'heading3', 'heading4', 'heading5', 'paragraph'];
+    // 1. 注册常用行内文本格式（Trix 原生仅提供 bold/italic/strike/href）。
+    if (Trix.config.textAttributes) {
+        if (!Trix.config.textAttributes.underline) {
+            Trix.config.textAttributes.underline = {
+                tagName: 'u',
+                inheritable: true,
+                parser: function (el) {
+                    if (!el || el.nodeType !== 1) return false;
+                    if (el.tagName === 'U') return true;
+                    return /underline/i.test(window.getComputedStyle(el).textDecorationLine || '');
+                }
+            };
+        }
+        if (!Trix.config.textAttributes.inlineCode) {
+            Trix.config.textAttributes.inlineCode = {
+                tagName: 'code',
+                inheritable: true,
+                parser: function (el) {
+                    return !!(el && el.nodeType === 1 && el.tagName === 'CODE' && !el.closest('pre'));
+                }
+            };
+        }
+        if (!Trix.config.textAttributes.highlight) {
+            Trix.config.textAttributes.highlight = {
+                tagName: 'mark',
+                inheritable: true,
+                parser: function (el) {
+                    return !!(el && el.nodeType === 1 && el.tagName === 'MARK');
+                }
+            };
+        }
+    }
 
-    // 标题级别 → 标签名。h1~h5 全部保留（不再降级）。
+    var BLOCK_ATTRS = ['heading1', 'heading2', 'heading3', 'heading4', 'heading5', 'paragraph'];
     var LEVELS: RichBlockLevel[] = [
         { name: 'heading1', tag: 'h1', label: '标题 1' },
         { name: 'heading2', tag: 'h2', label: '标题 2' },
@@ -41,43 +54,103 @@
         { name: 'heading5', tag: 'h5', label: '标题 5' }
     ];
 
-    // terminal + breakOnReturn：标题是「回车即离开」的块，与 Trix 原生 heading1 的配置一致。
-    // 不设 group：Trix 2.1.19 内部没有用 group 做互斥（全仓只有 group===false 的一处判断），
-    // 互斥由本文件的 switchBlock 显式完成。
+    // 2. 为块级元素放行 style 属性承载 text-align（后端白名单仅放行 text-align: left|center|right）。
+    function allowStyleAttr(cfg: RichTrixBlockAttribute | undefined): void {
+        if (!cfg) return;
+        var list = Array.isArray(cfg.htmlAttributes) ? cfg.htmlAttributes.slice() : [];
+        if (list.indexOf('style') < 0) {
+            list.push('style');
+        }
+        cfg.htmlAttributes = list;
+    }
+
     for (var i = 0; i < LEVELS.length; i++) {
         Trix.config.blockAttributes[LEVELS[i].name] = {
             tagName: LEVELS[i].tag,
             terminal: true,
-            breakOnReturn: true
+            breakOnReturn: true,
+            htmlAttributes: ['style']
         };
     }
 
-    // 段落：Trix 原生没有可激活的「段落」块属性（默认块 default 走的是 div）。
-    // 这里补一个 tagName=p 的块属性，并把默认块的 tagName 也改成 p ——
-    // 编辑器产出的段落直接就是 <p>，与白名单、与存量纯文本段落化的 <p> 形状一致。
     Trix.config.blockAttributes.paragraph = {
         tagName: 'p',
         terminal: true,
-        breakOnReturn: true
+        breakOnReturn: true,
+        htmlAttributes: ['style']
     };
     Trix.config.blockAttributes['default'].tagName = 'p';
+    allowStyleAttr(Trix.config.blockAttributes['default']);
+    allowStyleAttr(Trix.config.blockAttributes.quote);
+    allowStyleAttr(Trix.config.blockAttributes.bullet);
+    allowStyleAttr(Trix.config.blockAttributes.number);
 
-    // switchBlock 把某个块级属性设为当前块的唯一属性。
-    // name 传 'paragraph' 表示「取消所有标题，回到段落」。
+    function parseAlign(style: string | undefined): 'left' | 'center' | 'right' {
+        if (!style) return 'left';
+        var m = /(?:^|;)\s*text-align\s*:\s*(left|center|right)\s*(?:;|$)/i.exec(style);
+        if (!m) return 'left';
+        var v = m[1].toLowerCase();
+        if (v === 'center' || v === 'right') return v;
+        return 'left';
+    }
+
+    function currentAlign(editor: RichTrixEditorController | null | undefined): 'left' | 'center' | 'right' {
+        if (!editor || !editor.getDocument || !editor.getSelectedRange) return 'left';
+        var range = editor.getSelectedRange();
+        var doc = editor.getDocument();
+        if (!range || !doc || !doc.getBlockAtPosition) return 'left';
+        var block = doc.getBlockAtPosition(range[0]);
+        if (!block || !block.htmlAttributes) return 'left';
+        return parseAlign(block.htmlAttributes.style);
+    }
+
+    function setAlign(editor: RichTrixEditorController | null | undefined, align: 'left' | 'center' | 'right'): void {
+        if (!editor || !editor.getDocument || !editor.setHTMLAtributeAtPosition) return;
+        var doc = editor.getDocument();
+        var range = editor.getSelectedRange ? editor.getSelectedRange() : ([0, 0] as [number, number]);
+        if (!doc.getLocationFromPosition || !doc.getPositionFromLocation || !doc.getBlockAtIndex) return;
+
+        var startLoc = doc.getLocationFromPosition(range[0]);
+        var endLoc = doc.getLocationFromPosition(range[1]);
+        var fromIdx = startLoc ? startLoc.blockIndex : 0;
+        var toIdx = endLoc ? endLoc.blockIndex : fromIdx;
+        if (toIdx < fromIdx) toIdx = fromIdx;
+
+        if (editor.recordUndoEntry) {
+            editor.recordUndoEntry('段落对齐');
+        }
+        for (var idx = fromIdx; idx <= toIdx; idx++) {
+            var latestDoc = editor.getDocument();
+            var block = latestDoc.getBlockAtIndex ? latestDoc.getBlockAtIndex(idx) : null;
+            var pos = latestDoc.getPositionFromLocation ? latestDoc.getPositionFromLocation({ blockIndex: idx, offset: 0 }) : 0;
+            if (!block) continue;
+            if (align !== 'left' && block.getAttributes().length === 0) {
+                editor.setSelectedRange([pos, pos]);
+                editor.activateAttribute('paragraph');
+            }
+            editor.setHTMLAtributeAtPosition(pos, 'style', align === 'left' ? '' : 'text-align: ' + align);
+        }
+        editor.setSelectedRange(range);
+    }
+
     function switchBlock(editorController: RichTrixEditorController | null | undefined, name: string | null): void {
         if (!editorController) {
             return;
         }
+        var align = currentAlign(editorController);
         for (var i = 0; i < BLOCK_ATTRS.length; i++) {
             editorController.deactivateAttribute(BLOCK_ATTRS[i]);
         }
-        // 段落是「没有块属性」的状态，default 块的 tagName 已经是 p，不需要再激活。
         if (name && name !== 'paragraph') {
             editorController.activateAttribute(name);
+            return;
+        }
+        if (align !== 'left') {
+            editorController.activateAttribute('paragraph');
+            setAlign(editorController, align);
         }
     }
 
-    // currentBlock 返回当前选区所在的块级属性名（没有则返回 'paragraph'）。
     function currentBlock(editorController: RichTrixEditorController | null | undefined): string {
         if (!editorController) {
             return 'paragraph';
@@ -90,10 +163,34 @@
         return 'paragraph';
     }
 
+    function clearFormat(editorController: RichTrixEditorController | null | undefined): void {
+        if (!editorController) {
+            return;
+        }
+        if (editorController.recordUndoEntry) {
+            editorController.recordUndoEntry('清除格式');
+        }
+        var inlineAttrs = ['bold', 'italic', 'underline', 'strike', 'inlineCode', 'highlight', 'href'];
+        for (var i = 0; i < inlineAttrs.length; i++) {
+            editorController.deactivateAttribute(inlineAttrs[i]);
+        }
+        var extraBlocks = ['quote', 'code', 'bullet', 'number'];
+        for (var j = 0; j < extraBlocks.length; j++) {
+            if (editorController.attributeIsActive(extraBlocks[j])) {
+                editorController.deactivateAttribute(extraBlocks[j]);
+            }
+        }
+        setAlign(editorController, 'left');
+        switchBlock(editorController, 'paragraph');
+    }
+
     SRE.blocks = {
         LEVELS: LEVELS,
         ATTRS: BLOCK_ATTRS,
         switchBlock: switchBlock,
-        currentBlock: currentBlock
+        currentBlock: currentBlock,
+        setAlign: setAlign,
+        currentAlign: currentAlign,
+        clearFormat: clearFormat
     };
 })();

@@ -1,7 +1,7 @@
 package artifacthttp
 
 import (
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	artifactservice "go_wp/internal/module/artifact/service"
 	"go_wp/pkg/platform"
 )
@@ -28,6 +28,6 @@ func (m *ArtifactModule) Setup() {
 	if m == nil || m.Service == nil || m.platform == nil || m.platform.API == nil {
 		return
 	}
-	group := m.platform.API.Group("/artifact", builtin.SessionAuthMiddleware())
+	group := m.platform.API.Group("/artifact", mw.SessionAuthMiddleware())
 	group.GET("/detail", ArtifactDetail(m.Service))
 }

@@ -15,9 +15,8 @@
 #
 # ## 依赖与跳过
 #
-# 依赖必须显式装好：node 缺失或没跑过 npm ci 都直接失败，不用 SKIP 冒充通过
-# （任务书明确「缺工具、数据服务或出现 SKIP 不算该项通过」）。本地第一次跑
-# 之前执行一次 `npm ci`，之后 node_modules 常驻。
+# 通过 Go 工具链（go.mod 的 `tool github.com/microsoft/typescript-go/cmd/tsgo`）直接运行，
+# 不再依赖 Node 或 npm ci；缺 go 直接失败，不用 SKIP 冒充通过。
 #
 # 用法：scripts/check-ts-typecheck.sh
 set -uo pipefail
@@ -25,26 +24,19 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
 
-if ! command -v node >/dev/null 2>&1; then
-  echo "✗ 未找到 node：TypeScript 类型检查是本仓的必跑门禁，不能跳过" >&2
-  echo "  安装 node 后重跑；本地没有依赖时先执行 npm ci" >&2
-  exit 1
-fi
-
-if [[ ! -x node_modules/.bin/tsc ]]; then
-  echo "✗ 未安装 TypeScript（node_modules/.bin/tsc 不存在）" >&2
-  echo "  在仓库根目录执行：npm ci" >&2
+if ! command -v go >/dev/null 2>&1; then
+  echo "✗ 未找到 go：TypeScript 类型检查（go tool tsgo）是本仓的必跑门禁，不能跳过" >&2
   exit 1
 fi
 
 echo "== TypeScript 严格检查 =="
-echo "· tsc 版本：$(node_modules/.bin/tsc --version)"
+echo "· tsgo 版本：$(go tool tsgo --version)"
 echo "· 配置：tsconfig.json"
 
-out="$(node_modules/.bin/tsc -p tsconfig.json --noEmit 2>&1)"
+out="$(go tool tsgo -p tsconfig.json --noEmit 2>&1)"
 status=$?
 if [[ $status -ne 0 ]]; then
-  # tsc 的输出已经是「文件(行,列): error TSxxxx: 说明」，直接转发，不重新排版。
+  # tsgo 的输出已经是「文件(行,列): error TSxxxx: 说明」，直接转发，不重新排版。
   printf '%s\n' "$out" >&2
   echo >&2
   echo "✗ TypeScript 类型检查未通过（$(printf '%s\n' "$out" | grep -c 'error TS') 条诊断）" >&2

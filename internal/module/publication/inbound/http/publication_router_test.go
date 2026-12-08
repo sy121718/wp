@@ -2,7 +2,7 @@ package pubhttp_test
 
 import (
 	"context"
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	pubhttp "go_wp/internal/module/publication/inbound/http"
 	"go_wp/pkg/auth"
 	pkgcasbin "go_wp/pkg/casbin"
@@ -72,7 +72,7 @@ func TestSEOAuditRequiresBothExistingPermissions(t *testing.T) {
 	r := web.New(nil)
 	api := r.Group("/api", func(c *web.Ctx) {
 		c.Set("user_id", int64(987654321))
-	}, builtin.CasbinMiddleware())
+	}, mw.CasbinMiddleware())
 	pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Platform: &platform.Platform{DB: db, API: api}}).Setup()
 	request := func() int {
 		t.Helper()

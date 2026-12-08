@@ -1,9 +1,9 @@
 // editor/methods/controls/text.js — 富文本/排版/图标/类名控件（从 methods/inspector.js 提取）。
 
 import { commit, get, iconInto, set } from './base.js';
-import type { ControlContext } from './base.js';
+import type { ControlContext } from './base.ts';
 import { unitInput } from './spacing.js';
-import type { Control } from '../../contracts.js';
+import type { Control } from '../../contracts.ts';
 
 // 富文本编辑器（Trix 2.x，本地 vendor 资源 /static/vendor/trix/）：
 // 工具条与构建期白名单对齐（加粗/斜体/删除线/列表/引用/代码/链接），
@@ -182,6 +182,9 @@ function ensureTrixAlign(): void {
     var original = trix.config.toolbar.getDefaultHTML;
     trix.config.toolbar.getDefaultHTML = function (): string {
         var html = original();
+        if (html.indexOf('data-trix-button-group="align-tools"') >= 0) {
+            return html;
+        }
         var group = '<span class="trix-button-group trix-button-group--align-tools" data-trix-button-group="align-tools">' +
             '<button type="button" class="trix-button" data-wb-align="left" title="左对齐">左</button>' +
             '<button type="button" class="trix-button" data-wb-align="center" title="居中">中</button>' +

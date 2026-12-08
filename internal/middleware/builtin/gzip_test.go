@@ -3,6 +3,7 @@ package builtin
 import (
 	"bytes"
 	"compress/gzip"
+	mw "go_wp/pkg/middleware"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -23,7 +24,7 @@ func newGzipRequest(acceptEncoding string) *http.Request {
 
 func gzipEngine() *web.Router {
 	engine := web.New(nil)
-	engine.Use(StaticGzipMiddleware())
+	engine.Use(mw.StaticGzipMiddleware())
 	engine.GET("/asset.js", func(c *web.Ctx) {
 		c.Bytes(http.StatusOK, "application/javascript; charset=utf-8",
 			bytes.Repeat([]byte("var workbench=1;/* padding for size threshold */"), 40))

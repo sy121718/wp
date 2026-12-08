@@ -12,6 +12,7 @@ var (
 	LabelEntityPopup        = LabelPair{"tplEntPopup", "全站弹窗"}
 	LabelEntityProduct      = LabelPair{"tplEntityProd", "商品详情"}
 	LabelEntityArticle      = LabelPair{"tplEntityArt", "文章详情"}
+	LabelEntityArticleCat   = LabelPair{"ctEntArtCat", "文章分类"}
 	LabelEntityCategory     = LabelPair{"tplEntityCat", "分类归档"}
 	LabelEntityTag          = LabelPair{"tplEntityTag", "标签归档"}
 	LabelEntityBrand        = LabelPair{"tplEntityBrand", "品牌归档"}
@@ -51,11 +52,13 @@ func EntityTypeLabel(entityType string) LabelPair {
 		return LabelEntityProduct
 	case "article":
 		return LabelEntityArticle
-	case "category":
+	case "article_category":
+		return LabelEntityArticleCat
+	case "category", "product_category":
 		return LabelEntityCategory
-	case "tag":
+	case "tag", "product_tag":
 		return LabelEntityTag
-	case "brand":
+	case "brand", "product_brand":
 		return LabelEntityBrand
 	case "commerce":
 		return LabelEntityCommerce

@@ -60,6 +60,38 @@ trix-editor.rich-editor h3 { font-size: 1.22em; margin: 10px 0 6px; }
 trix-editor.rich-editor h4 { font-size: 1.1em; margin: 10px 0 6px; }
 trix-editor.rich-editor h5 { font-size: 1em; margin: 8px 0 6px; }
 trix-editor.rich-editor p { margin: 0 0 8px; }
+trix-editor.rich-editor u { text-decoration: underline; text-underline-offset: 2px; }
+trix-editor.rich-editor mark {
+    background: #fef08a;
+    color: inherit;
+    padding: 0 3px;
+    border-radius: 3px;
+}
+trix-editor.rich-editor code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 0.9em;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--sky-c-bg-soft, #f4f6f9);
+}
+trix-editor.rich-editor pre code {
+    padding: 0;
+    background: transparent;
+}
+trix-editor.rich-editor figure[data-trix-content-type="application/vnd.go-wp.rich-editor.image+json"] {
+    cursor: pointer;
+    border-radius: 6px;
+}
+@media (hover: hover) {
+trix-editor.rich-editor figure[data-trix-content-type="application/vnd.go-wp.rich-editor.image+json"]:hover {
+    outline: 2px solid var(--sky-c-primary, #2f6fed);
+    outline-offset: 2px;
+}
+}
+trix-editor.rich-editor figure[data-trix-content-type="application/vnd.go-wp.rich-editor.image+json"] img {
+    max-width: 100%;
+    height: auto;
+}
 trix-editor.rich-editor blockquote {
     margin: 8px 0;
     padding: 4px 12px;
@@ -235,9 +267,105 @@ trix-toolbar .trix-button-group[data-trix-button-group="history-tools"] .trix-bu
     background: var(--sky-c-bg-soft, #f4f6f9);
 }
 
-.rich-editor .sre-attachment__badge {
+/* Trix 的自定义块附件（水平线 / 表格 / 折叠块）默认是 inline-block，需强制整行铺开。 */
+trix-editor.rich-editor figure[data-trix-content-type="application/vnd.go-wp.rich-editor.table+json"],
+trix-editor.rich-editor figure[data-trix-content-type="application/vnd.go-wp.rich-editor.accordion+json"],
+trix-editor.rich-editor figure[data-trix-content-type="application/vnd.go-wp.rich-editor.rule+json"] {
+    display: block;
+    width: 100%;
+    margin: 10px 0;
+}
+
+.sre-block-hint {
+    font-size: 12px;
+    color: var(--sky-c-text-mute, #64748b);
+    font-weight: 400;
+}
+
+.sre-rule-preview {
+    padding: 10px 4px;
+}
+
+.sre-rule-line {
+    border: 0;
+    border-top: 2px solid var(--sky-c-border, #cbd5e1);
+    margin: 0;
+}
+
+.sre-accordion-preview {
+    border: 1px solid var(--sky-c-border, #d5d9e0);
+    border-radius: 8px;
+    background: var(--sky-c-bg-soft, #f8fafc);
+    padding: 10px 12px;
+}
+
+.sre-accordion-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sre-accordion-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--sky-c-text, #1f2430);
+}
+
+.sre-accordion-body {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--sky-c-border, #d5d9e0);
     font-size: 13px;
-    color: var(--sky-c-text-mute, #5b6472);
+    color: var(--sky-c-text-mute, #475569);
+}
+
+.sre-accordion-body p {
+    margin: 4px 0;
+}
+
+.sre-table-preview {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--sky-c-border, #d5d9e0);
+    border-radius: 8px;
+    background: var(--sky-c-bg-soft, #f8fafc);
+    padding: 10px 12px;
+    overflow-x: auto;
+    box-sizing: border-box;
+}
+
+.sre-table-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sky-c-text, #1f2430);
+}
+
+.sre-table-preview table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    background: var(--sky-c-bg, #ffffff);
+}
+
+.sre-table-preview th,
+.sre-table-preview td {
+    min-width: min(100%, 72px);
+    height: 32px;
+    padding: 6px 10px;
+    border: 1px solid var(--sky-c-border, #d5d9e0);
+    text-align: left;
+    vertical-align: top;
+}
+
+.sre-table-preview th {
+    background: var(--sky-c-bg-soft, #f1f5f9);
+    font-weight: 600;
 }
 
 /* ── 扩展块的编辑对话框 ─────────────────────────────────────────────── */
@@ -345,4 +473,150 @@ dialog.sre-dialog::backdrop {
 .article-new-page trix-editor.rich-editor {
     height: min(80vh, 900px);
     max-height: none;
+}
+
+/* 文章基础信息与封面图左右分栏：左侧竖排 标题 / 路径 / 分类 / 封面替代文字，右侧封面图与左侧顶底齐平；窄屏回落单列。 */
+.article-meta-grid {
+    display: grid;
+    gap: var(--ui-sp-lg, 16px) var(--ui-sp-xl, 24px);
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+    align-items: stretch;
+}
+
+.article-meta-fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-sp-md, 12px);
+    min-width: 0;
+}
+
+.article-meta-fields .form-field {
+    margin-bottom: 0;
+}
+
+.article-meta-cover {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-sp-xs, 6px);
+    min-width: 0;
+}
+
+.article-meta-cover .media-field {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.article-meta-cover .media-field-box {
+    width: 100%;
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: auto;
+}
+
+.article-meta-excerpt {
+    margin-top: var(--ui-sp-md, 12px);
+}
+
+.article-body-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-sp-md, 12px);
+    margin-bottom: var(--ui-sp-sm, 8px);
+}
+
+.article-field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-sp-sm, 8px);
+}
+
+.article-field-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.article-field-action-btn {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--sky-c-primary, #2563eb);
+    font: inherit;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+.article-field-action-btn:hover {
+    text-decoration: underline;
+}
+}
+
+.article-body-head h2 {
+    margin: 0;
+}
+
+.article-visual-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-sp-md, 12px);
+    padding: var(--ui-sp-lg, 16px);
+    border: 1px dashed var(--sky-c-border, #d5d9e0);
+    border-radius: 8px;
+    background: var(--sky-c-bg-soft, #f8fafc);
+}
+
+.article-visual-card p {
+    margin: 0;
+}
+
+/* 富文本底部状态栏与全屏专注模式 */
+.sre-statusbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 4px 2px 0;
+    font-size: 12px;
+    color: var(--sky-c-text-mute, #5b6472);
+}
+
+.sre-statusbar__stats {
+    font-variant-numeric: tabular-nums;
+}
+
+.sre-statusbar__hint {
+    color: var(--sky-c-text-mute, #5b6472);
+}
+
+.rich-editor-field--fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    margin: 0;
+    padding: 16px 24px;
+    display: flex;
+    flex-direction: column;
+    background: var(--sky-c-bg, #ffffff);
+}
+
+.rich-editor-field--fullscreen trix-editor.rich-editor,
+.article-edit-page .rich-editor-field--fullscreen trix-editor.rich-editor,
+.article-new-page .rich-editor-field--fullscreen trix-editor.rich-editor {
+    flex: 1 1 auto;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+}
+
+@media (max-width: 860px) {
+    .article-meta-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }

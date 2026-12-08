@@ -5,12 +5,6 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("odRetTitle", "退货入库"))}}
-            <p class="page-sub">{{ t("odRetSub", "运营发起退货后生成的退货入库单；逐行验货选良品回库或报废，完成后冻结。") }}</p>
-        </div>
-    </header>
     <section class="card">
         {{if len(.List) == 0}}
         <p class="hint">{{ t("odRetEmpty", "没有待退货入库单。") }}</p>

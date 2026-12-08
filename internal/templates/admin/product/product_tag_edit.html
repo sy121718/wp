@@ -1,7 +1,7 @@
 {* admin/product/product_tag_edit.html — 编辑标签页。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ .Tag.Name }}{{end}}
-{{block topbarTitle()}}{{ t("tagTitle", "商品标签") }}{{end}}
+{{block topbarTitle()}}{{if .Tag && .Tag.Name != ""}}{{ .Tag.Name }}{{else}}{{ t("tagTitle", "商品标签") }}{{end}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{tag := .Tag}}
@@ -9,11 +9,15 @@
 {{cancel := route("admin.product.tags", "project", selectedProject)}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", tag.Name)}}
-            {{if tag.Slug != ""}}<p class="page-sub"><code>{{tag.Slug}}</code></p>{{end}}
+        {{if tag.Slug != ""}}
+        <div class="page-head-nav">
+            <span class="page-sub"><code>{{tag.Slug}}</code></span>
         </div>
+        {{end}}
         <div class="page-actions">
+            {{if tag.ID != ""}}
+            <a class="btn btn-ghost" href="{{ safeURL(queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "tag", "id", tag.ID)) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
+            {{end}}
             <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
@@ -27,5 +31,9 @@
             "CancelHref", (cancel),
             "Allowed", isset(.Buttons["product.tag_update"]))}}
     </section>
+
+    {{if isset(.Landing)}}
+    {{include "components/taxonomy_landing_card.html" map("Landing", .Landing, "ProjectID", selectedProject, "CSRF", csrf)}}
+    {{end}}
 </div>
 {{end}}

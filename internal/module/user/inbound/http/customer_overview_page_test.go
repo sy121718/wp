@@ -10,6 +10,7 @@ import (
 
 	orderdto "go_wp/internal/module/order/dto"
 	userdto "go_wp/internal/module/user/dto"
+	"go_wp/pkg/facing"
 )
 
 type fakeGrowthReader struct {
@@ -130,9 +131,9 @@ func TestCustomerRangeQueryCarriesExplicitRange(t *testing.T) {
 
 func TestCustomerOverviewPageDataWithoutGrowth(t *testing.T) {
 	data := customerOverviewPageData(
-		customerTestPageTitle,
+		"客户概览",
 		userdto.CustomerOverviewRangeResp{Key: "month", From: "2026-10-01", To: "2026-10-05"},
-		nil, customerMsg{Key: customerUnavailableLabel.key, Fallback: customerUnavailableLabel.fallback})
+		nil, facing.Msg{Key: customerUnavailableLabel.key, Fallback: customerUnavailableLabel.fallback})
 	if data.GrowthReady != false {
 		t.Error("没拿到数据时 GrowthReady 必须是 false（模板据此渲染空态而不是一片 0）")
 	}
@@ -145,12 +146,12 @@ func TestCustomerOverviewPageDataWithoutGrowth(t *testing.T) {
 
 func TestCustomerOverviewPageDataCarriesGrowth(t *testing.T) {
 	data := customerOverviewPageData(
-		customerTestPageTitle,
+		"客户概览",
 		userdto.CustomerOverviewRangeResp{Key: "month", From: "2026-10-01", To: "2026-10-05"},
 		&orderdto.CustomerGrowthResp{
 			OrderingCustomers: 8, NewCustomers: 3, ReturningCustomers: 5,
 			Repurchasers: 4, NewRepurchasers: 1, RepurchaseRateLabel: "50.0%",
-		}, customerMsg{})
+		}, facing.Msg{})
 	if data.GrowthReady != true {
 		t.Fatal("拿到数据时 GrowthReady 应为 true")
 	}

@@ -1,6 +1,6 @@
 // editor-app/methods/history.ts — 修订历史面板（应用端点）。通用树渲染在工具内。
 import { meta, csrfHeaders, morphHTML, wbBusy } from '../../editor/core.js';
-import type { EditorInstance } from '../../../../../../pkg/builder/editor/src/js/editor/instance.js';
+import type { EditorInstance } from '../../../../../../pkg/builder/editor/src/js/editor/instance.ts';
 
 /**
  * 修订历史面板在通用实例上追加的方法。

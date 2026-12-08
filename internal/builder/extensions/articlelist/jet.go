@@ -155,6 +155,11 @@ func resolveCurrentArticleContext(p *Props, ctx *core.RenderContext) (filter map
 				filter["category"] = strings.TrimSpace(cat)
 			}
 		}
+		if len(filter) == 0 && ctx != nil {
+			if typ, id := ctx.ArchiveEntity(); typ == "article_category" && strings.TrimSpace(id) != "" {
+				filter["categoryId"] = strings.TrimSpace(id)
+			}
+		}
 		if len(filter) == 0 {
 			filter = nil
 		}

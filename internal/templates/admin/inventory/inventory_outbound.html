@@ -5,12 +5,6 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("odOutTitle", "待出库"))}}
-            <p class="page-sub">{{ t("odOutSub", "订单分包推单后生成的出库单；选实发仓、填实发数量并附物流凭证后发包，发包即扣库存并冻结。") }}</p>
-        </div>
-    </header>
     <section class="card">
         {{if len(.List) == 0}}
         <p class="hint">{{ t("odOutEmpty", "没有待出库单。") }}</p>

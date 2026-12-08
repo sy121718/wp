@@ -13,8 +13,10 @@ import (
 
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
+	contentenums "go_wp/internal/module/content/enums"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	"go_wp/internal/templates"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -56,7 +58,7 @@ func TestArticlesListTemplateRenders(t *testing.T) {
 		{ID: "a2", Slug: "second-post", Revision: 1, UpdatedAt: "2026-09-12 09:00",
 			Data: map[string]any{"title": "第二篇"}},
 	}
-	data := articleListPageData(list, map[string]string{"a1": "/blog/hello-world"}, articleMsg{}, "", nil)
+	data := articleListPageData(list, map[string]string{"a1": "/blog/hello-world"}, facing.Msg{}, "", nil)
 	body := renderAdminTemplate(t, "admin/content/articles.html", articleLayoutData(data))
 
 	for _, want := range []string{
@@ -159,7 +161,7 @@ func TestArticleEditTemplateRendersAutoSEOResultEntry(t *testing.T) {
 			"seoTitle": "SEO 标题", "seoDescription": "SEO 描述",
 			"featuredImage": "/storage/image/cover.webp",
 		}}
-	data := articleEditPageData(context.Background(), &Handle{}, item, "a1", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
+	data := articleEditPageData(context.Background(), &Handle{}, item, "a1", facing.Msg{}, "zh-CN", "", l10ncontract.EditFacts{})
 	data.ImportAvailable = true
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 	assertArticleFieldOrder(t, body)
@@ -237,9 +239,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 		{
 			name: "无模板",
 			view: contentdto.ArticlePublishBlockResp{PublishConfigured: true, ProjectID: "p1", Published: false, HasTemplates: false,
-				Projects: []contentdto.OptionResp{{ID: "p1", Name: "官网"}},
-
-				NoTemplateHint: articlePublishHintMsg(articleNoTemplateHint)},
+				Projects: []contentdto.OptionResp{{ID: "p1", Name: "官网"}}},
 			want: []string{"还没有可用的文章详情模板"},
 
 			notWant: []string{"/admin/articles/publish", `form="article-publish-form"`},
@@ -247,7 +247,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 		{
 			name: "能力未装配",
 
-			view:    articlePublishUnavailable(articlePublishHintMsg(articlePublishDepsMissingText)),
+			view:    articlePublishUnavailable(facing.Msg{Key: contentenums.PublishErrDepsMissing, Fallback: "发布能力未装配（装配缺陷），本页只显示文章内容。"}),
 			want:    []string{"发布能力未装配"},
 			notWant: []string{"/admin/articles/publish", "/admin/articles/rebuild", `form="article-publish-form"`},
 		},
@@ -256,7 +256,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			h := &Handle{}
-			data := articleDetailPageData(context.Background(), h, item, "a1", articleMsg{}, "")
+			data := articleDetailPageData(context.Background(), h, item, "a1", facing.Msg{}, "")
 
 			data.ArticlePublishBlockResp = tc.view
 			body := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(data))
@@ -375,7 +375,7 @@ func TestArticleSeoDrawerFragmentRenders(t *testing.T) {
 func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello-world", Revision: 1,
 		Data: map[string]any{"title": "第一篇", "body": "<p>正文</p>"}}
-	data := articleEditPageData(context.Background(), &Handle{}, item, "a1", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
+	data := articleEditPageData(context.Background(), &Handle{}, item, "a1", facing.Msg{}, "zh-CN", "", l10ncontract.EditFacts{})
 	data.ArticleCopyListBlockResp = contentdto.ArticleCopyListBlockResp{
 		Visible: true,
 		Rows: []contentdto.ArticleCopyRowResp{
@@ -407,14 +407,14 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	}
 
 	// 未保存的文章不渲染该区块。
-	newData := articleEditPageData(context.Background(), &Handle{}, nil, "", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
+	newData := articleEditPageData(context.Background(), &Handle{}, nil, "", facing.Msg{}, "zh-CN", "", l10ncontract.EditFacts{})
 	bodyNew := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(newData))
 	if strings.Contains(bodyNew, `data-article-copies`) || strings.Contains(bodyNew, `tpl-article-visual`) {
 		t.Error("新建文章时不该渲染「转为可视化」入口")
 	}
 
 	// 详情页只保留查看与预览，不再承载转换表单。
-	detail := articleDetailPageData(context.Background(), &Handle{}, item, "a1", articleMsg{}, "")
+	detail := articleDetailPageData(context.Background(), &Handle{}, item, "a1", facing.Msg{}, "")
 	bodyDetail := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(detail))
 	for _, gone := range []string{"article-visual", `tpl-article-visual`, `data-article-copies`} {
 		if strings.Contains(bodyDetail, gone) {

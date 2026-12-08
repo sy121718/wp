@@ -3,6 +3,7 @@ package builtin
 import (
 	"bytes"
 	"fmt"
+	mw "go_wp/pkg/middleware"
 	"io"
 	"net"
 	"net/http"
@@ -227,7 +228,7 @@ func TestNoDirListFSMatchesGinDirOnDirectories(t *testing.T) {
 		var codes []int
 		for _, p := range paths {
 			engine := web.New(nil)
-			engine.Group("/s", StaticGzipMiddleware()).StaticFS("/", impl.fs)
+			engine.Group("/s", mw.StaticGzipMiddleware()).StaticFS("/", impl.fs)
 			codes = append(codes, sfProbeStatus(t, engine, p))
 		}
 		results[impl.name] = codes
@@ -257,7 +258,7 @@ func TestSiteFaceZeroCopy(t *testing.T) {
 
 	dir := sfProbeRoot(t)
 	engine := web.New(nil)
-	engine.Group("/site", StaticGzipMiddleware()).StaticFS("/", NoDirListFS(dir))
+	engine.Group("/site", mw.StaticGzipMiddleware()).StaticFS("/", NoDirListFS(dir))
 
 	calls, innerTypes := sfProbeServe(t, engine, "/site/big.jpg")
 	t.Logf("/site 链：ReadFrom 调用=%d 剥开后类型=%v", calls, innerTypes)
@@ -276,7 +277,7 @@ func TestStaticFaceZeroCopy(t *testing.T) {
 
 	dir := sfProbeRoot(t)
 	engine := web.New(nil)
-	engine.Group("/static", StaticGzipMiddleware(), StaticCacheMiddleware()).
+	engine.Group("/static", mw.StaticGzipMiddleware(), mw.StaticCacheMiddleware()).
 		StaticFS("/", NoDirListFS(dir))
 
 	calls, innerTypes := sfProbeServe(t, engine, "/static/big.jpg")
@@ -315,7 +316,7 @@ func TestSmallFileStillUsesZeroCopy(t *testing.T) {
 
 	dir := sfProbeRoot(t)
 	engine := web.New(nil)
-	engine.Group("/site", StaticGzipMiddleware()).StaticFS("/", NoDirListFS(dir))
+	engine.Group("/site", mw.StaticGzipMiddleware()).StaticFS("/", NoDirListFS(dir))
 
 	calls, innerTypes := sfProbeServe(t, engine, "/site/small.jpg")
 	t.Logf("200 字节小文件：ReadFrom 调用=%d 剥开后类型=%v", calls, innerTypes)

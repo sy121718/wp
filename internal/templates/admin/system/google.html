@@ -6,11 +6,8 @@
 {{sel := .Selected}}
 {{b := .Bindings}}
 <div class="stack">
+    {{if len(.Projects) > 1}}
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row"><h1>{{t("seoGoogle", "Google 授权")}}</h1></div>
-        </div>
-        {{if len(.Projects) > 1}}
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/system/google">
                 <label class="sr-only" for="google-project">{{t("trfProject", "工程")}}</label>
@@ -21,8 +18,8 @@
                 </select>
             </form>
         </div>
-        {{end}}
     </header>
+    {{end}}
 
     <section class="card card-body">
         <p class="form-hint">{{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}{{if .Connected}} · {{badge("ok", t("seoConnected", "已连接"))}}{{end}}</p>

@@ -8,10 +8,10 @@
     }
 
     // 属性值行读出的对象：具名字段有确定类型，其余字段按名字写入。
-    type AttributeValueItem = import('./application-json.generated.js').AttributeValueReq;
-    type SetAttributeValuesReq = import('./application-json.generated.js').SetAttributeValuesReq;
-    type CreateAttributeReq = import('./application-json.generated.js').CreateAttributeReq;
-    type UpdateAttributeReq = import('./application-json.generated.js').UpdateAttributeReq;
+    type AttributeValueItem = import('./application-json.generated.d.ts').AttributeValueReq;
+    type SetAttributeValuesReq = import('./application-json.generated.d.ts').SetAttributeValuesReq;
+    type CreateAttributeReq = import('./application-json.generated.d.ts').CreateAttributeReq;
+    type UpdateAttributeReq = import('./application-json.generated.d.ts').UpdateAttributeReq;
 
     document.addEventListener('click', function (event) {
         var target = elementOf(event.target);

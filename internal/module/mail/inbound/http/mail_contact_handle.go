@@ -6,8 +6,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
@@ -253,7 +252,7 @@ func (h *Handle) MailMarketingRedirect(c *web.Ctx) {
 // ------------------------------------------------------ 联系人 HTML 写端点
 
 func mailContactOperator(c *web.Ctx) uint64 {
-	if id := builtin.GetUserID(c); id > 0 {
+	if id := mw.GetUserID(c); id > 0 {
 		return uint64(id)
 	}
 	return 0

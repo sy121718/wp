@@ -105,10 +105,10 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 			adminAuthz := adminservice.NewService(db)
 
 			adminPages := engine.Group("/admin",
-				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
+				mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 				adminctx.PermContextMiddleware(adminAuthz))
 
-			authorizedAPI := api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware())
+			authorizedAPI := api.Group("", mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(), mw.CasbinMiddleware())
 
 			p := &platform.Platform{Router: engine, BaseAPI: api, API: authorizedAPI,
 				AdminPages: adminPages}
@@ -121,15 +121,15 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 			blocks := blockservice.NewService(db, projects, nil)
 			navPage := navigationhttp.NewHandle(navSvc, projects, blocks)
 			adminPages.GET("/navigations", mw.PageAuthz("/api/navigation/list"), navPage.NavigationsPage)
-			adminPages.GET("/navigations/new", builtin.CasbinMiddlewareForPathAs("/api/navigation/create", http.MethodPost),
+			adminPages.GET("/navigations/new", mw.CasbinMiddlewareForPathAs("/api/navigation/create", http.MethodPost),
 				navPage.NavigationNewPage)
-			adminPages.GET("/navigations/edit", builtin.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
+			adminPages.GET("/navigations/edit", mw.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
 				navPage.NavigationEditPage)
-			adminPages.Group("").Fragment().POST("/navigations/panel", builtin.CasbinMiddlewareForPath("/api/navigation/update"),
+			adminPages.Group("").Fragment().POST("/navigations/panel", mw.CasbinMiddlewareForPath("/api/navigation/update"),
 				navPage.PanelSet)
-			adminPages.Group("").Fragment().POST("/navigations/panel/create", builtin.CasbinMiddlewareForPath("/api/block/create"),
+			adminPages.Group("").Fragment().POST("/navigations/panel/create", mw.CasbinMiddlewareForPath("/api/block/create"),
 				navPage.PanelCreate)
-			adminPages.Group("").Fragment().POST("/navigations/update", builtin.CasbinMiddlewareForPath("/api/navigation/update"),
+			adminPages.Group("").Fragment().POST("/navigations/update", mw.CasbinMiddlewareForPath("/api/navigation/update"),
 				navPage.NavigationUpdate)
 
 			ng := authorizedAPI.Group("/navigation")

@@ -64,7 +64,6 @@ CREATE TABLE public.orders (
     shipped_at timestamp with time zone,
     fx_rate numeric(18,8),
     fx_base_code text DEFAULT ''::text NOT NULL,
-    fulfillment_status text DEFAULT 'pending'::text NOT NULL,
     fx_rate_id bigint,
     base_total bigint DEFAULT 0 NOT NULL,
     customer_shipping_fee bigint DEFAULT 0 NOT NULL,
@@ -79,8 +78,7 @@ CREATE TABLE public.orders (
     frozen_at timestamp with time zone,
     return_window_days_snapshot integer DEFAULT 0 NOT NULL,
     payment_fee_rate_snapshot numeric(8,4) DEFAULT 0 NOT NULL,
-    CONSTRAINT ck_orders_fulfillment_status CHECK ((fulfillment_status = ANY (ARRAY['pending'::text, 'paid'::text, 'shipped'::text, 'partial'::text, 'received'::text, 'exception'::text, 'cancelled'::text, 'reship'::text, 'returned'::text, 'return_done'::text, 'refunded'::text, 'failed'::text]))),
-    CONSTRAINT orders_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'shipped'::character varying, 'ready_to_ship'::character varying, 'partial_shipped'::character varying, 'reshipping'::character varying, 'completed'::character varying, 'cancelled'::character varying, 'refunded'::character varying])::text[])))
+    CONSTRAINT orders_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'shipped'::character varying, 'ready_to_ship'::character varying, 'partial_shipped'::character varying, 'reshipping'::character varying, 'completed'::character varying, 'cancelled'::character varying, 'refunded'::character varying, 'failed'::character varying])::text[])))
 );
 
 ALTER TABLE ONLY public.orders FORCE ROW LEVEL SECURITY;
@@ -112,8 +110,6 @@ CREATE INDEX idx_orders_customer_email_trgm ON public.orders USING gin (customer
 CREATE INDEX idx_orders_customer_name_trgm ON public.orders USING gin (customer_name ext_shared.gin_trgm_ops);
 
 CREATE INDEX idx_orders_order_no_trgm ON public.orders USING gin (order_no ext_shared.gin_trgm_ops);
-
-CREATE INDEX idx_orders_project_fulfillment ON public.orders USING btree (project_id, fulfillment_status);
 
 CREATE INDEX idx_orders_project_status ON public.orders USING btree (project_id, status);
 
@@ -147,8 +143,6 @@ COMMENT ON COLUMN public.orders.shipped_at IS '最近一次发货时刻（历史
 COMMENT ON COLUMN public.orders.fx_rate IS '下单时刻汇率（1 订单币 = fx_rate 基准币）；NULL = 汇率未固化，不推算';
 
 COMMENT ON COLUMN public.orders.fx_base_code IS '汇率快照的基准币种（fx_rate 的分母）；空串 = 未固化';
-
-COMMENT ON COLUMN public.orders.fulfillment_status IS '履约状态（货的语义，独立于 status 的钱的语义；B7 迁移 652）';
 
 -- @phase fk
 CREATE TRIGGER trg_orders_freeze_guard

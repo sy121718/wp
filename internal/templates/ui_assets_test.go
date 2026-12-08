@@ -246,7 +246,7 @@ assert.deepEqual(marked[0], ['is-selected', true], '选中行没有标记');
 // 产物必须真实存在 —— 只登记脚本却没构建，会在运行期静默 404，属性全部失效。
 func TestUIMicroControlsLoaded(t *testing.T) {
 	entry := string([]byte(layeredTemplateSource(t, "partials/ui_scripts.html")))
-	controls := []string{"ui/toggle_target.js", "ui/check_count.js", "ui/copy.js", "ui/dirty_guard.js", "ui/sse_zone.js", "ui/tabs.js"}
+	controls := []string{"ui/primitives.js", "ui/toggle_target.js", "ui/check_count.js", "ui/copy.js", "ui/dirty_guard.js", "ui/sse_zone.js", "ui/tabs.js", "ui/dropdown.js"}
 	indexAt := strings.Index(entry, "/static/js/ui/index.js")
 	if indexAt < 0 {
 		t.Fatal("控件入口缺少 ui/index.js")

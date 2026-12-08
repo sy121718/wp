@@ -15,6 +15,20 @@ const (
 	MsgRefunded    = "MsgOrdRefunded"
 	MsgPaid        = "MsgOrdPaid"
 	MsgNoteUpdated = "MsgNoteUpdated"
+
+	OkSaved          = "ordSaved"
+	OkStatusChanged  = "ordStChanged"
+	OkCancelled      = "ordCancelled"
+	OkRefunded       = "ordRefunded"
+	OkNoteSaved      = "ordNoteSaved"
+	OkCouponCreated  = "ordCpCreated"
+	OkCouponUpdated  = "ordCpUpdated"
+	OkCouponDeleted  = "ordCpDeleted"
+	OkShipped        = "ordShipped"
+	OkCarrierSaved   = "ordCarrierSaved"
+	OkReturnApproved = "ordRetApproved"
+	OkReturnRejected = "ordRetRejected"
+	OkReturnReceived = "ordRetReceived"
 )
 
 const (
@@ -209,15 +223,25 @@ func OrderStatusLabel(status string) (key, fallback string) {
 	case "pending":
 		return "ordPending", "待付款"
 	case "paid":
-		return "ordPaid", "已付款"
+		return "ordProcessing", "待处理"
+	case "ready_to_ship":
+		return "ordReadyShip", "待出库"
+	case "partial_shipped":
+		return "ordPartShip", "部分发货"
 	case "shipped":
 		return "ordSiteShipped", "已发货"
+	case "reshipping":
+		return "ordReshipping", "补发中"
 	case "completed":
-		return "ordCompleted", "已完成"
-	case "cancelled":
-		return "ordCanceled", "已取消"
+		return "ordCompleted", "完结"
+	case "returned":
+		return "ordReturned", "退货"
 	case "refunded":
-		return "ordSiteRefund", "已退款"
+		return "ordSiteRefund", "退款"
+	case "cancelled":
+		return "ordCanceled", "取消"
+	case "failed":
+		return "ordFailed", "失败"
 	case "":
 		return "", "—"
 	default:
@@ -229,11 +253,11 @@ func OrderStatusTone(status string) string {
 	switch strings.TrimSpace(status) {
 	case "pending":
 		return "warn"
-	case "paid", "shipped":
+	case "paid", "ready_to_ship", "partial_shipped", "shipped", "reshipping", "returned":
 		return "info"
 	case "completed":
 		return "ok"
-	case "refunded":
+	case "refunded", "failed":
 		return "danger"
 	default:
 		return "mute"
@@ -252,59 +276,6 @@ func CreatedViaLabel(v string) (key, fallback string) {
 		return "", "—"
 	default:
 		return "", v
-	}
-}
-
-var FulfillmentStatuses = []string{
-	"pending", "paid", "partial", "shipped", "received", "returned",
-	"return_done", "reship", "exception", "failed", "cancelled", "refunded",
-}
-
-func FulfillmentLabel(v string) (key, fallback string) {
-	switch strings.TrimSpace(v) {
-	case "pending":
-		return "ordFulPending", "待履约"
-	case "paid":
-		return "ordFulPaid", "待发货"
-	case "partial":
-		return "ordFulPartial", "部分发货"
-	case "shipped":
-		return "ordFulShipped", "已发货"
-	case "received":
-		return "ordFulReceived", "已收货"
-	case "returned":
-		return "ordFulReturned", "已退货"
-	case "return_done":
-		return "ordFulRetDone", "退货完成"
-	case "reship":
-		return "ordFulReship", "换货补发"
-	case "exception":
-		return "ordFulException", "履约异常"
-	case "failed":
-		return "ordFulFailed", "履约失败"
-	case "cancelled":
-		return "ordFulCancelled", "已取消"
-	case "refunded":
-		return "ordFulRefunded", "已退款"
-	case "":
-		return "", "—"
-	default:
-		return "", v
-	}
-}
-
-func FulfillmentTone(v string) string {
-	switch strings.TrimSpace(v) {
-	case "pending", "paid":
-		return "warn"
-	case "partial", "reship", "returned":
-		return "info"
-	case "shipped", "received", "return_done":
-		return "ok"
-	case "exception", "failed":
-		return "danger"
-	default:
-		return "mute"
 	}
 }
 

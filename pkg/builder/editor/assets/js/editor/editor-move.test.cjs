@@ -14,9 +14,9 @@ function loadMethods() {
     // 产物导出是文末 `export { nodesMethods };` 块，剥掉后剩 `const nodesMethods` ——
     // vm 顶层 const 不挂 context，改成 var 取回。只换加载方式，断言不动。
     const source = fs.readFileSync(__dirname + '/methods/nodes.js', 'utf8')
-        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
-        .replace(/^const\s+nodesMethods\s*=/gm, 'var nodesMethods =');
+        .replace(/\bconst\s+nodesMethods\s*=/g, 'var nodesMethods =');
     // nodes.js 从 core/catalog import 的模块级依赖按真实语义给桩：
     // MAX_NEST_DEPTH 用 core.js 的真实值；alignKeyOf/alignFromChildren 用最小等价实现
     //（本测试的树只用 core.container —— 非结构型，alignKeyOf 恒空 → 对齐分支不触发，

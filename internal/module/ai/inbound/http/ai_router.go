@@ -1,7 +1,7 @@
 package aihttp
 
 import (
-	"go_wp/internal/middleware/builtin"
+	"go_wp/internal/middleware/adminctx"
 	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
 	aimcp "go_wp/internal/module/ai/inbound/mcp"
@@ -97,21 +97,27 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	}
 
 	g := p.API.Group("/ai")
+	var frag *web.Router
+	if dir != nil {
+		frag = g.Group("", adminctx.PermContextMiddleware(dir)).Fragment()
+	} else {
+		frag = g.Group("").Fragment()
+	}
 
 	g.GET("/provider/list", handle.ListProviders)
 	g.GET("/provider/get", handle.GetProvider)
 	g.GET("/provider/models/list", handle.ListModels)
 
-	g.POST("/provider/save", handle.SaveProvider)
-	g.POST("/provider/delete", handle.DeleteProvider)
-	g.POST("/provider/status", handle.SetProviderStatus)
-	g.POST("/provider/models/save", handle.SaveModels)
-	g.POST("/provider/models/restore", handle.RestoreDefaultModels)
+	frag.POST("/provider/save", handle.SaveProvider)
+	frag.POST("/provider/delete", handle.DeleteProvider)
+	frag.POST("/provider/status", handle.SetProviderStatus)
+	frag.POST("/provider/models/save", handle.SaveModels)
+	frag.POST("/provider/models/restore", handle.RestoreDefaultModels)
 	g.POST("/provider/models/fetch", handle.FetchAvailableModels)
 
 	// 候选与追加各有独立权限点：前者会解密密钥打远端 /models，后者会改写目录。
-	g.POST("/provider/models/candidates", handle.ModelCandidates)
-	g.POST("/provider/models/append", handle.AppendModels)
+	frag.POST("/provider/models/candidates", handle.ModelCandidates)
+	frag.POST("/provider/models/append", handle.AppendModels)
 
 	g.GET("/session/list", sessionHandle.List)
 	g.GET("/session/get", sessionHandle.Get)
@@ -126,11 +132,11 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	g.POST("/chat", handle.Chat)
 
 	g.GET("/token/list", tokenHandle.List)
-	g.POST("/token/create", tokenHandle.Create)
-	g.POST("/token/revoke", tokenHandle.Revoke)
+	frag.POST("/token/create", tokenHandle.Create)
+	frag.POST("/token/revoke", tokenHandle.Revoke)
 
 	// 对外接入点开关有自己的权限点：它不改令牌，改的是「本站数据要不要对外开口」。
-	g.POST("/token/toggle", tokenHandle.SetMcpEnabled)
+	frag.POST("/token/toggle", tokenHandle.SetMcpEnabled)
 
 	// 工具调用审计：只读出口。/admin/ai/audit 页面与这条 JSON 共用同一个查询。
 	auditHandle := NewToolCallAuditHandle(sessionSvc)
@@ -180,9 +186,9 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 
 	// 例外：SSE 是字节流，不是 {code,message,data} 的 JSON 出口，所以留在页面组上；
 	// 它读的仍是 /api/ai/chat 的权限点，并放行默认路由写超时避免长流中断。
-	adminPages.POST("/ai/ask/stream", builtin.CasbinMiddlewareForPath("/api/ai/chat"), builtin.NoWriteTimeout, h.FabAskStream).Name("admin.ai.aiAskStream")
+	adminPages.POST("/ai/ask/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.NoWriteTimeout, h.FabAskStream).Name("admin.ai.aiAskStream")
 
-	adminPages.GET("/ai/fab/history", builtin.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), h.FabHistory).Name("admin.ai.aiFabHistory")
+	adminPages.GET("/ai/fab/history", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), h.FabHistory).Name("admin.ai.aiFabHistory")
 }
 
 // RegisterTools 注册 AI 自身的 MCP 工具。

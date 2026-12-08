@@ -460,7 +460,7 @@ func (h *Handle) CreateCoupon(c *web.Ctx) {
 		orderWriteFail(c, err)
 		return
 	}
-	orderWriteOK(c, "ordCpCreated")
+	pageview.SuccessMessage(c, orderenums.OkCouponCreated, "优惠码已创建。")
 }
 
 // UpdateCoupon 更新优惠码或批量启停（HTML 片段出口）。
@@ -486,7 +486,7 @@ func (h *Handle) UpdateCoupon(c *web.Ctx) {
 		orderWriteFail(c, err)
 		return
 	}
-	orderWriteOK(c, "ordCpUpdated")
+	pageview.SuccessMessage(c, orderenums.OkCouponUpdated, "优惠码已更新。")
 }
 
 // DeleteCoupon 删除优惠码或批量删除（HTML 片段出口）。
@@ -509,7 +509,7 @@ func (h *Handle) DeleteCoupon(c *web.Ctx) {
 		orderWriteFail(c, err)
 		return
 	}
-	orderWriteOK(c, "ordCpDeleted")
+	pageview.SuccessMessage(c, orderenums.OkCouponDeleted, "优惠码已删除。")
 }
 
 // ValidateCoupon 校验优惠码（JSON 数据出口）。

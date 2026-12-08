@@ -1,21 +1,4 @@
-// rich-editor/toolbar.js — 自定义工具条（Trix 的 Trix.config.toolbar 扩展点）。
-//
-// 扩展路径：Trix.config.toolbar.getDefaultHTML()（vendor 源码 trix.umd.js:663、13398 ——
-// TrixToolbarElement 在挂载时把这段 HTML 填进工具条元素）。我们整体替换它，
-// 而不是往默认 HTML 后面追加：默认按钮是图标 + 英文 title，且 tabindex="-1"（只走
-// Trix 自己的 roving focus），既不好读也不满足「Tab 可达」的要求。
-//
-// 按钮分三类：
-//   1. data-trix-attribute / data-trix-action —— Trix 原生属性与动作（加粗、列表、引用、
-//      代码块、链接、附件、撤销重做），点击与激活态由 Trix 自己处理，不重复实现；
-//   2. data-sre-block —— 标题 h1~h5 与段落。Trix 的块属性是一组集合，多个同时激活时
-//      取哪个标签名不确定，所以这里不由 Trix 直接 toggle，而是走 block-level.js 的
-//      switchBlock（先清空这一组再激活目标），按钮的 aria-pressed 由 selection-change 同步；
-//   3. data-sre-insert —— 水平线 / 表格 / 手风琴，点击后走各自的插入流程（见同名文件）。
-//
-// 键盘可达：所有按钮都是原生 <button type="button">，不设 tabindex="-1"（因此 Tab 能到、
-// Enter/Space 原生触发 click）；方向键在同一按钮组内移动焦点、Home/End 跳首尾，
-// 由本文件在工具条上委托实现（不依赖 Trix 内部的方向键逻辑，它只认它自己的两类属性）。
+// rich-editor/toolbar.js — 自定义工具条（行内格式/标题/对齐/列表缩进/扩展块/链接与全屏）。
 (function () {
     'use strict';
 
@@ -34,20 +17,36 @@
             '" title="' + title + '">' + label + '</button>';
     }
 
-    // toolbarHTML 生成整段工具条 HTML。
+    function safeHref(value: string): boolean {
+        var probe = value.replace(/[\u0000-\u0020\u007f\u180e\s]/g, '');
+        return /^(#|\/)/.test(probe) || /^(https?|ftps?|mailto|tel|callto|sms|cid|xmpp|matrix):/i.test(probe);
+    }
+
+    function escAttr(s: string): string {
+        return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function escText(s: string): string {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     function toolbarHTML(): string {
         var html: string[] = [];
         html.push('<div class="trix-button-row sre-toolbar-row">');
 
-        // 行内格式
+        // 1. 行内格式：粗体 / 斜体 / 下划线 / 删除线 / 行内代码 / 高亮 / 链接 / 清除格式
         html.push('<span class="trix-button-group" data-trix-button-group="text-tools">');
-        html.push(attrButton('bold', 'B', '加粗'));
-        html.push(attrButton('italic', 'I', '斜体'));
+        html.push(attrButton('bold', 'B', '加粗 (Ctrl+B)'));
+        html.push(attrButton('italic', 'I', '斜体 (Ctrl+I)'));
+        html.push(attrButton('underline', 'U', '下划线 (Ctrl+U)'));
         html.push(attrButton('strike', 'S', '删除线'));
-        html.push(attrButton('href', '链接', '插入或编辑链接'));
+        html.push(attrButton('inlineCode', '&lt;/&gt;', '行内代码'));
+        html.push(attrButton('highlight', '高亮', '荧光笔高亮'));
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-action="link" title="插入或编辑链接 (Ctrl+K)" aria-pressed="false">链接</button>');
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-action="clearFormat" title="清除格式">清除</button>');
         html.push('</span>');
 
-        // 块级格式：标题 1~5 与段落（互斥组，见 block-level.js）
+        // 2. 块级格式：H1~H5 与段落
         html.push('<span class="trix-button-group" data-trix-button-group="block-tools">');
         for (var i = 0; i < SRE.blocks!.LEVELS.length; i++) {
             var level = SRE.blocks!.LEVELS[i];
@@ -58,38 +57,43 @@
             ' title="普通段落" aria-pressed="true">段落</button>');
         html.push('</span>');
 
-        // 列表 / 引用 / 代码块（Trix 原生属性）
+        // 3. 段落对齐
+        html.push('<span class="trix-button-group trix-button-group--align-tools" data-trix-button-group="align-tools">');
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-align="left" title="左对齐" aria-pressed="true">左对齐</button>');
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-align="center" title="居中对齐" aria-pressed="false">居中</button>');
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-align="right" title="右对齐" aria-pressed="false">右对齐</button>');
+        html.push('</span>');
+
+        // 4. 列表 / 缩进 / 引用 / 代码块
         html.push('<span class="trix-button-group" data-trix-button-group="block-tools-extra">');
         html.push(attrButton('bullet', '• 列表', '无序列表'));
         html.push(attrButton('number', '1. 列表', '有序列表'));
+        html.push(actionButton('decreaseNestingLevel', '⇤ 缩进', '减少缩进'));
+        html.push(actionButton('increaseNestingLevel', '⇥ 缩进', '增加缩进'));
         html.push(attrButton('quote', '引用', '引用块'));
-        html.push(attrButton('code', '</> 代码', '代码块'));
+        html.push(attrButton('code', '代码块', '代码块'));
         html.push('</span>');
 
-        // 扩展块：水平线 / 表格 / 手风琴 / 附件
+        // 5. 扩展块与媒体
         html.push('<span class="trix-button-group" data-trix-button-group="ext-tools">');
         html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="rule" title="插入水平线">水平线</button>');
         html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="table" title="插入表格">表格</button>');
         html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="accordion" title="插入折叠块">折叠块</button>');
-        // 图片走媒体库选择器（rich-editor/image.js），不是 Trix 原生的附件上传：
-        // 原生那条走 Trix 自己的 /attachments 端点，本项目没有它。
-        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="image" title="插入图片">图片</button>');
-        // 附件也走统一分派（原来用 actionButton('attachFiles') 走 Trix 原生上传，
-        // 而本项目没有那个端点 —— 点了没反应）。行为见 rich-editor/attachment.js。
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="image" title="插入图片（插入后单击图片可调尺寸/Alt）">图片</button>');
         html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="attachment" title="插入附件">附件</button>');
         html.push('</span>');
 
-        // 撤销 / 重做
+        // 6. 撤销 / 重做 / 全屏
         html.push('<span class="trix-button-group" data-trix-button-group="history-tools">');
-        html.push(actionButton('undo', '撤销', '撤销'));
-        html.push(actionButton('redo', '重做', '重做'));
+        html.push(actionButton('undo', '撤销', '撤销 (Ctrl+Z)'));
+        html.push(actionButton('redo', '重做', '重做 (Ctrl+Shift+Z)'));
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-action="fullscreen" title="全屏专注编辑" aria-pressed="false">全屏</button>');
         html.push('</span>');
 
         html.push('</div>');
         return html.join('');
     }
 
-    // editorOfToolbar 由工具条元素反查它服务的编辑器（Trix 的 trix-toolbar 用 toolbar 属性关联）。
     function editorOfToolbar(toolbarEl: Element): RichTrixEditorElement | null {
         var editor = toolbarEl.closest<RichTrixEditorElement>('trix-editor');
         if (editor) {
@@ -104,7 +108,91 @@
         return null;
     }
 
-    // syncToolbar 按当前选区更新块按钮的 aria-pressed（标题与段落互斥，同一时刻只有一个为真）。
+    function currentHrefAtSelection(editorEl: RichTrixEditorElement): string {
+        var sel = window.getSelection();
+        if (!sel || !sel.anchorNode) return '';
+        var node: Node | null = sel.anchorNode;
+        var el = node.nodeType === 1 ? (node as Element) : node.parentElement;
+        if (!el || !editorEl.contains(el)) return '';
+        return el.closest('a[href]')?.getAttribute('href') || '';
+    }
+
+    function openLinkDialog(editorEl: RichTrixEditorElement): void {
+        var editor = editorEl.editor;
+        if (!editor || !SRE.dialog) return;
+        var range = editor.getSelectedRange();
+        var doc = editor.getDocument();
+        var selectedText = '';
+        if (doc && typeof doc.toString === 'function' && range[1] > range[0]) {
+            selectedText = doc.toString().slice(range[0], range[1]).trim();
+        }
+        var existingHref = currentHrefAtSelection(editorEl);
+        var hasSelection = range[1] > range[0];
+        var fields: RichDialogField[] = [
+            { name: 'url', label: '链接地址', value: existingHref, placeholder: 'https://example.com 或 /blog/article' }
+        ];
+        if (!hasSelection) {
+            fields.push({ name: 'label', label: '显示文字', value: '', placeholder: '留空则直接显示链接地址' });
+        }
+        var extra: RichDialogExtra[] = [];
+        if (editor.attributeIsActive('href') || existingHref) {
+            extra.push({
+                label: '取消链接',
+                onClick: function () {
+                    editorEl.focus();
+                    editor!.setSelectedRange(range);
+                    editor!.deactivateAttribute('href');
+                    document.querySelector('dialog.sre-dialog')?.remove();
+                    syncToolbar(editorEl);
+                }
+            });
+        }
+        SRE.dialog.open({
+            title: existingHref ? '编辑链接' : '插入链接',
+            fields: fields,
+            extra: extra,
+            submitLabel: '确定',
+            onSubmit: function (values) {
+                var url = String(values.url || '').trim();
+                if (!url) {
+                    if (editor!.attributeIsActive('href')) {
+                        editorEl.focus();
+                        editor!.setSelectedRange(range);
+                        editor!.deactivateAttribute('href');
+                        syncToolbar(editorEl);
+                    }
+                    return;
+                }
+                if (!safeHref(url)) {
+                    window.WBUI?.toast?.('链接仅支持站内路径（/、#）或 http(s)/mailto/tel 等安全协议', { type: 'error' });
+                    return;
+                }
+                editorEl.focus();
+                editor!.setSelectedRange(range);
+                if (hasSelection) {
+                    editor!.activateAttribute('href', url);
+                } else {
+                    var label = String(values.label || '').trim() || url;
+                    editor!.insertHTML('<a href="' + escAttr(url) + '">' + escText(label) + '</a>');
+                }
+                syncToolbar(editorEl);
+            }
+        });
+    }
+
+    function toggleFullscreen(editorEl: RichTrixEditorElement, btn: Element | null): void {
+        var host = editorEl.closest('.rich-editor-field') || editorEl.parentElement;
+        if (!host) return;
+        var next = !host.classList.contains('rich-editor-field--fullscreen');
+        host.classList.toggle('rich-editor-field--fullscreen', next);
+        if (btn) {
+            btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+            btn.classList.toggle('sre-toolbar-btn--active', next);
+            btn.textContent = next ? '退出全屏' : '全屏';
+        }
+        editorEl.focus();
+    }
+
     function syncToolbar(editorEl: RichTrixEditorElement | null | undefined): void {
         if (!editorEl || !editorEl.editor) {
             return;
@@ -120,18 +208,28 @@
             buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
             buttons[i].classList.toggle('sre-toolbar-btn--active', on);
         }
+        var align = SRE.blocks!.currentAlign(editorEl.editor);
+        var alignBtns = toolbarEl.querySelectorAll('[data-sre-align]');
+        for (var j = 0; j < alignBtns.length; j++) {
+            var aOn = alignBtns[j].getAttribute('data-sre-align') === align;
+            alignBtns[j].setAttribute('aria-pressed', aOn ? 'true' : 'false');
+            alignBtns[j].classList.toggle('sre-toolbar-btn--active', aOn);
+        }
+        var linkBtn = toolbarEl.querySelector('[data-sre-action="link"]');
+        if (linkBtn) {
+            var lOn = editorEl.editor.attributeIsActive('href');
+            linkBtn.setAttribute('aria-pressed', lOn ? 'true' : 'false');
+            linkBtn.classList.toggle('sre-toolbar-btn--active', lOn);
+        }
     }
 
-    // bindEvents 在 document 上做一次委托：工具条的点击、方向键与 mousedown 全部在这里处理。
     function bindEvents(): void {
         if (SRE.__toolbarBound) {
             return;
         }
         SRE.__toolbarBound = true;
 
-        // mousedown 阻止默认：点工具条不应该让编辑器失焦（失焦会丢选区）。
         document.addEventListener('mousedown', function (event) {
-            // 与原实现一致：事件目标按 Element 处理（document 级 mousedown 目标不会是 null）。
             var target = event.target as Element;
             if (target.closest && target.closest('trix-toolbar')) {
                 event.preventDefault();
@@ -161,6 +259,33 @@
                 return;
             }
 
+            var alignBtn = target.closest('[data-sre-align]');
+            if (alignBtn) {
+                event.preventDefault();
+                editorEl.focus();
+                var rawAlign = alignBtn.getAttribute('data-sre-align');
+                var align: 'left' | 'center' | 'right' = rawAlign === 'center' || rawAlign === 'right' ? rawAlign : 'left';
+                SRE.blocks!.setAlign(editorEl.editor, align);
+                syncToolbar(editorEl);
+                return;
+            }
+
+            var actionBtn = target.closest('[data-sre-action]');
+            if (actionBtn) {
+                event.preventDefault();
+                var act = actionBtn.getAttribute('data-sre-action');
+                if (act === 'link') {
+                    openLinkDialog(editorEl);
+                } else if (act === 'clearFormat') {
+                    editorEl.focus();
+                    SRE.blocks!.clearFormat(editorEl.editor);
+                    syncToolbar(editorEl);
+                } else if (act === 'fullscreen') {
+                    toggleFullscreen(editorEl, actionBtn);
+                }
+                return;
+            }
+
             var insertBtn = target.closest('[data-sre-insert]');
             if (insertBtn) {
                 event.preventDefault();
@@ -180,12 +305,45 @@
             }
         });
 
-        // 方向键在按钮组内移动焦点，Home/End 跳首尾。
+        // 编辑器内快捷键（Ctrl/Cmd+K 插入链接，Ctrl/Cmd+U 下划线，Esc 退出全屏）
         document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !document.querySelector('dialog.sre-dialog[open]')) {
+                var full = document.querySelectorAll('.rich-editor-field--fullscreen');
+                if (full.length > 0) {
+                    event.preventDefault();
+                    full.forEach(function (field) {
+                        var ed = field.querySelector<RichTrixEditorElement>('trix-editor');
+                        var btn = ed?.toolbarElement?.querySelector('[data-sre-action="fullscreen"]') || null;
+                        if (ed) toggleFullscreen(ed, btn);
+                        else field.classList.remove('rich-editor-field--fullscreen');
+                    });
+                    return;
+                }
+            }
             var target = event.target as Element | null;
             if (!target || !target.closest) {
                 return;
             }
+            var editorEl = target.closest<RichTrixEditorElement>('trix-editor');
+            if (editorEl && editorEl.editor && (event.ctrlKey || event.metaKey) && !event.altKey) {
+                var k = event.key.toLowerCase();
+                if (k === 'k') {
+                    event.preventDefault();
+                    openLinkDialog(editorEl);
+                    return;
+                }
+                if (k === 'u') {
+                    event.preventDefault();
+                    if (editorEl.editor.attributeIsActive('underline')) {
+                        editorEl.editor.deactivateAttribute('underline');
+                    } else {
+                        editorEl.editor.activateAttribute('underline');
+                    }
+                    syncToolbar(editorEl);
+                    return;
+                }
+            }
+
             var toolbarEl = target.closest('trix-toolbar');
             if (!toolbarEl || !target.matches || !target.matches('button')) {
                 return;

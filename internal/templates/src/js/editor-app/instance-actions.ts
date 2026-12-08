@@ -1,6 +1,6 @@
 // instance-actions.ts — 实例编辑模式的二级操作：「固化所有绑定为静态快照」与「恢复跟随云模板」。
 // 仅在独立/模板实例编辑页存在对应 DOM 时生效，非阻断主保存按钮。
-import type { EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
+import type { EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
 
 type RequestFn = (url: string, body: unknown) => Promise<Record<string, unknown>>;
 

@@ -30,7 +30,9 @@ import (
 )
 
 func (a *assembly) installContentCore(w *moduleWiring) {
-	w.masterdata = masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataDeps{Platform: w.platform})
+	w.masterdata = masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataDeps{
+		Platform: w.platform, Projects: w.projects.Service,
+	})
 	contentMod, err := contenthttp.NewContentModule(contenthttp.ContentDeps{
 		Platform: w.platform, Invalidator: a.fanout,
 		Projects: w.projects.Service,
@@ -43,8 +45,12 @@ func (a *assembly) installContentCore(w *moduleWiring) {
 		Platform: w.platform, Entities: contentMod.Entities,
 		Projects: w.projects.Service,
 	})
-	w.blocks = blockhttp.NewBlockModule(blockhttp.BlockDeps{Platform: w.platform})
-	w.navigation = navigationhttp.NewNavigationModule(navigationhttp.NavigationDeps{Platform: w.platform})
+	w.blocks = blockhttp.NewBlockModule(blockhttp.BlockDeps{
+		Platform: w.platform, Projects: w.projects.Service,
+	})
+	w.navigation = navigationhttp.NewNavigationModule(navigationhttp.NavigationDeps{
+		Platform: w.platform, Projects: w.projects.Service,
+	})
 }
 
 func (a *assembly) installPublishing(w *moduleWiring) {

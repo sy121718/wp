@@ -2,8 +2,6 @@ package aihttp
 
 import (
 	"context"
-
-	"go_wp/internal/middleware/builtin"
 	admincontract "go_wp/internal/module/admin/contract"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/pkg/logger"
@@ -42,7 +40,7 @@ func casbinAuthorizer(index *permIndex, userID int64, perm string) (bool, error)
 		if action == "" {
 			action = r.Method
 		}
-		ok, err := builtin.EnforceForUser(userID, object, action)
+		ok, err := mw.EnforceForUser(userID, object, action)
 		if err != nil {
 			return false, err
 		}

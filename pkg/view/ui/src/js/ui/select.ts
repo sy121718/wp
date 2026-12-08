@@ -87,9 +87,12 @@
             if (sel.parentNode) { sel.parentNode.insertBefore(root, sel); }
             root.appendChild(sel);
         }
-        sel.classList.add('wbs-native');
-        sel.setAttribute('tabindex', '-1');
-        sel.setAttribute('aria-hidden', 'true');
+        function keepNativeHidden() {
+            if (!sel.classList.contains('wbs-native')) { sel.classList.add('wbs-native'); }
+            if (sel.getAttribute('tabindex') !== '-1') { sel.setAttribute('tabindex', '-1'); }
+            if (sel.getAttribute('aria-hidden') !== 'true') { sel.setAttribute('aria-hidden', 'true'); }
+        }
+        keepNativeHidden();
 
         var trigger = document.createElement('button');
         trigger.type = 'button';
@@ -238,10 +241,22 @@
             applyFilter('');
             sync();
             closeAll(root);
-            menu.hidden = false;
+            if (WBUI.popover) {
+                WBUI.popover.open(trigger, menu, { matchWidth: true });
+            } else {
+                menu.hidden = false;
+            }
             root.classList.add(OPEN_CLASS);
+            root.setAttribute('data-state', 'open');
             trigger.setAttribute('aria-expanded', 'true');
             highlight(sel.selectedIndex < 0 ? 0 : sel.selectedIndex);
+            if (WBUI.layer) {
+                WBUI.layer.push(menu.id, {
+                    element: menu,
+                    trigger: trigger,
+                    onDismiss: function () { close(); }
+                });
+            }
             if (isSearchable()) {
                 try { searchInput.focus({ preventScroll: true }); } catch (_) { searchInput.focus(); }
             }
@@ -251,8 +266,14 @@
             query = '';
             searchInput.value = '';
             applyFilter('');
-            menu.hidden = true;
+            if (WBUI.layer) { WBUI.layer.pop(menu.id); }
+            if (WBUI.popover) {
+                WBUI.popover.close(menu);
+            } else {
+                menu.hidden = true;
+            }
             root.classList.remove(OPEN_CLASS);
+            root.setAttribute('data-state', 'closed');
             trigger.setAttribute('aria-expanded', 'false');
             trigger.removeAttribute('aria-activedescendant');
             if (openRoot === root) { openRoot = null; }
@@ -326,12 +347,21 @@
         function focusTrigger() { trigger.focus(); }
         sel.addEventListener('focus', focusTrigger);
         sel.addEventListener('change', sync);
-        // option 增删/禁用/隐藏后重建菜单（后台的「上级菜单候选过滤」就是这么改的）。
+        // option 增删/禁用/隐藏后重建菜单；若 HTMX settle 抹掉 wbs-native 等隐藏属性，立即补回。
         var observer: MutationObserver | null = null;
         if (window.MutationObserver) {
-            observer = new MutationObserver(function () { rebuild(); });
+            observer = new MutationObserver(function (records) {
+                keepNativeHidden();
+                var needRebuild = records.some(function (rec) {
+                    if (rec.target !== sel) { return true; }
+                    if (rec.type !== 'attributes') { return true; }
+                    var attr = rec.attributeName;
+                    return attr !== 'class' && attr !== 'tabindex' && attr !== 'aria-hidden';
+                });
+                if (needRebuild) { rebuild(); }
+            });
             observer.observe(sel, { childList: true, characterData: true, subtree: true, attributes: true,
-                attributeFilter: ['disabled', 'hidden', 'selected', 'label', 'value'] });
+                attributeFilter: ['disabled', 'hidden', 'selected', 'label', 'value', 'class', 'tabindex', 'aria-hidden'] });
         }
 
         sync();
@@ -394,27 +424,249 @@
         }
     };
 
+    // ── 多选搜索下拉（[data-ui-multiselect]，例如文章多分类选择器）────────────
+    var openMultiRoot: HTMLElement | null = null;
+    var multiInstances = new WeakMap<Element, { close(): void; sync(): void; destroy(): void }>();
+    var preservedMultiByHost = new WeakMap<Element, string[]>();
+
+    function closeMultiAll(except: HTMLElement | null) {
+        if (openMultiRoot && openMultiRoot !== except) {
+            var prev = multiInstances.get(openMultiRoot);
+            if (prev) { prev.close(); }
+            openMultiRoot = null;
+        }
+    }
+
+    function enhanceMulti(root: HTMLElement) {
+        var existing = multiInstances.get(root);
+        if (existing) { existing.sync(); return; }
+        var trigger = root.querySelector<HTMLButtonElement>('.wbms-trigger');
+        var chipsEl = root.querySelector<HTMLElement>('[data-wbms-chips]');
+        var panel = root.querySelector<HTMLElement>('[data-wbms-panel]');
+        var searchEl = root.querySelector<HTMLInputElement>('[data-wbms-search]');
+        var emptyEl = root.querySelector<HTMLElement>('[data-wbms-empty]');
+        if (!trigger || !chipsEl || !panel) { return; }
+
+        var options = Array.prototype.slice.call(root.querySelectorAll<HTMLElement>('[data-wbms-option]')) as HTMLElement[];
+        var boxes = Array.prototype.slice.call(root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) as HTMLInputElement[];
+        var placeholder = root.getAttribute('data-placeholder') || '未选择';
+
+        // 若刚刚经历了 HTMX 局部替换（例如就地新建分类后刷新列表），合并保留用户已勾选项。
+        var host = root.parentElement;
+        if (host && preservedMultiByHost.has(host)) {
+            var keep = preservedMultiByHost.get(host) || [];
+            preservedMultiByHost.delete(host);
+            boxes.forEach(function (box) {
+                if (keep.indexOf(box.value) >= 0) { box.checked = true; }
+            });
+        }
+
+        function sync() {
+            chipsEl!.innerHTML = '';
+            var count = 0;
+            boxes.forEach(function (box) {
+                if (!box.checked) { return; }
+                count++;
+                var row = box.closest('[data-wbms-option]');
+                var labelText = (row?.querySelector('.wbms-option-label')?.textContent || box.value || '').trim();
+                var chip = document.createElement('span');
+                chip.className = 'wbms-chip';
+                var txt = document.createElement('span');
+                txt.className = 'wbms-chip-text';
+                txt.textContent = labelText;
+                var rm = document.createElement('span');
+                rm.className = 'wbms-chip-remove';
+                rm.setAttribute('role', 'button');
+                rm.setAttribute('tabindex', '0');
+                rm.setAttribute('aria-label', '移除 ' + labelText);
+                rm.textContent = '×';
+                rm.dataset.wbmsValue = box.value;
+                chip.appendChild(txt);
+                chip.appendChild(rm);
+                chipsEl!.appendChild(chip);
+            });
+            if (count === 0) {
+                var ph = document.createElement('span');
+                ph.className = 'wbms-placeholder';
+                ph.textContent = placeholder;
+                chipsEl!.appendChild(ph);
+            }
+        }
+
+        function applyFilter() {
+            var q = searchEl ? (searchEl.value || '').trim().toLowerCase() : '';
+            var visible = 0;
+            options.forEach(function (opt) {
+                var hit = !q || (opt.textContent || '').toLowerCase().indexOf(q) >= 0;
+                opt.hidden = !hit;
+                if (hit) { visible++; }
+            });
+            if (emptyEl) { emptyEl.hidden = visible > 0; }
+        }
+
+        var multiLayerId = 'wbms-' + (++nextId);
+
+        function open() {
+            closeAll(null);
+            closeMultiAll(root);
+            if (WBUI.popover) {
+                WBUI.popover.open(trigger!, panel!, { matchWidth: true });
+            } else {
+                panel!.hidden = false;
+            }
+            root.classList.add(OPEN_CLASS);
+            root.setAttribute('data-state', 'open');
+            trigger!.setAttribute('aria-expanded', 'true');
+            openMultiRoot = root;
+            if (WBUI.layer) {
+                WBUI.layer.push(multiLayerId, {
+                    element: panel,
+                    trigger: trigger,
+                    onDismiss: function () { close(); }
+                });
+            }
+            if (searchEl) {
+                searchEl.value = '';
+                applyFilter();
+                searchEl.focus();
+            }
+        }
+
+        function close() {
+            if (!root.classList.contains(OPEN_CLASS) && panel!.hidden) { return; }
+            if (WBUI.layer) { WBUI.layer.pop(multiLayerId); }
+            if (WBUI.popover) {
+                WBUI.popover.close(panel!);
+            } else {
+                panel!.hidden = true;
+            }
+            root.classList.remove(OPEN_CLASS);
+            root.setAttribute('data-state', 'closed');
+            trigger!.setAttribute('aria-expanded', 'false');
+            if (openMultiRoot === root) { openMultiRoot = null; }
+        }
+
+        function onTriggerClick(e: Event) {
+            var t = e.target as Element | null;
+            var rm = t && t.closest ? t.closest<HTMLElement>('.wbms-chip-remove') : null;
+            if (rm) {
+                e.preventDefault();
+                e.stopPropagation();
+                var val = rm.dataset.wbmsValue || '';
+                boxes.forEach(function (box) {
+                    if (box.value === val) { box.checked = false; }
+                });
+                sync();
+                return;
+            }
+            if (root.classList.contains(OPEN_CLASS)) { close(); }
+            else { open(); }
+        }
+
+        function onBoxChange() { sync(); }
+        function onSearchInput() { applyFilter(); }
+        function onTriggerKeydown(e: KeyboardEvent) {
+            if (e.key !== 'Enter' && e.key !== ' ') { return; }
+            var t = e.target as Element | null;
+            var rm = t && t.closest ? t.closest<HTMLElement>('.wbms-chip-remove') : null;
+            if (!rm) { return; }
+            e.preventDefault();
+            e.stopPropagation();
+            var val = rm.dataset.wbmsValue || '';
+            boxes.forEach(function (box) {
+                if (box.value === val) { box.checked = false; }
+            });
+            sync();
+        }
+
+        trigger.addEventListener('click', onTriggerClick);
+        trigger.addEventListener('keydown', onTriggerKeydown);
+        boxes.forEach(function (box) { box.addEventListener('change', onBoxChange); });
+        if (searchEl) { searchEl.addEventListener('input', onSearchInput); }
+
+        sync();
+        applyFilter();
+        multiInstances.set(root, {
+            close: close,
+            sync: sync,
+            destroy: function () {
+                close();
+                trigger!.removeEventListener('click', onTriggerClick);
+                trigger!.removeEventListener('keydown', onTriggerKeydown);
+                boxes.forEach(function (box) { box.removeEventListener('change', onBoxChange); });
+                if (searchEl) { searchEl.removeEventListener('input', onSearchInput); }
+                multiInstances.delete(root);
+            }
+        });
+    }
+
     function eachSelect(scope: ParentNode, fn: (sel: HTMLSelectElement) => void) {
         if (scope instanceof Element && scope.matches('select')) { fn(scope as HTMLSelectElement); }
         WBUI.each(WBUI.$$<HTMLSelectElement>('select', scope), fn);
     }
 
+    function eachMultiSelect(scope: ParentNode, fn: (el: HTMLElement) => void) {
+        if (scope instanceof Element && scope.matches('[data-ui-multiselect]')) { fn(scope as HTMLElement); }
+        WBUI.each(WBUI.$$<HTMLElement>('[data-ui-multiselect]', scope), fn);
+    }
+
     // 扫描和销毁都包含子树根；直接插入或移除 select 与整个表单采用同一生命周期。
     WBUI.register(function (scope) {
         eachSelect(scope, enhance);
+        eachMultiSelect(scope, enhanceMulti);
     }, function (scope) {
         eachSelect(scope, function (sel) {
             var api = instances.get(sel);
             if (api) { api.destroy(); }
         });
+        eachMultiSelect(scope, function (el) {
+            var api = multiInstances.get(el);
+            if (api) { api.destroy(); }
+        });
+    });
+
+    document.addEventListener('htmx:before:swap', function (e) {
+        var detail = (e as CustomEvent<HTMXAfterSwapDetail>).detail;
+        var target = detail?.ctx?.target || (e.target instanceof Element ? e.target : null);
+        if (!target || !target.querySelector) { return; }
+        var cur = target.querySelector('[data-ui-multiselect]');
+        if (!cur) { return; }
+        var vals: string[] = [];
+        cur.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked').forEach(function (box) {
+            if (box.value) { vals.push(box.value); }
+        });
+        preservedMultiByHost.set(target, vals);
     });
 
     document.addEventListener('click', function (e) {
-        if (openRoot && !openRoot.contains(e.target instanceof Node ? e.target : null)) { closeAll(null); }
+        if (WBUI.layer) { return; }
+        var t = e.target instanceof Node ? e.target : null;
+        if (openRoot && !openRoot.contains(t)) { closeAll(null); }
+        if (openMultiRoot && !openMultiRoot.contains(t)) { closeMultiAll(null); }
     });
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') { closeAll(null); }
+        if (WBUI.layer) { return; }
+        if (e.key === 'Escape' && (openRoot || openMultiRoot)) {
+            e.preventDefault();
+            e.stopPropagation();
+            closeAll(null);
+            closeMultiAll(null);
+        }
     });
+    if (typeof global.addEventListener === 'function') {
+        global.addEventListener('resize', function () {
+            if (openRoot) { closeAll(null); }
+            if (openMultiRoot) { closeMultiAll(null); }
+        }, { passive: true });
+        global.addEventListener('scroll', function (e: Event) {
+            if (!openRoot && !openMultiRoot) { return; }
+            var t = e.target instanceof Node ? e.target : null;
+            if (openRoot && t && openRoot.contains(t)) { return; }
+            if (openMultiRoot && t && openMultiRoot.contains(t)) { return; }
+            closeAll(null);
+            closeMultiAll(null);
+        }, { passive: true, capture: true });
+    }
     document.addEventListener('reset', function (e) {
         var form = e.target instanceof HTMLFormElement ? e.target : null;
         setTimeout(function () {

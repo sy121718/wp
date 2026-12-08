@@ -14,7 +14,7 @@ const MaxRichLen = 30000
 var allowedRichTags = map[string]bool{
 	"p": true, "br": true,
 	"strong": true, "b": true, "em": true, "i": true,
-	"u": true, "s": true, "del": true,
+	"u": true, "s": true, "del": true, "mark": true,
 	"code": true, "pre": true,
 	"ul": true, "ol": true, "li": true,
 	"blockquote": true,
@@ -243,7 +243,7 @@ func renderAllowedAttrs(tok xhtml.Token) string {
 				}
 			}
 		case "br", "blockquote", "p", "ul", "ol", "li", "h1", "h2", "h3", "h4", "h5", "hr",
-			"strong", "b", "em", "i", "u", "s", "del", "code", "figure", "figcaption",
+			"strong", "b", "em", "i", "u", "s", "del", "mark", "code", "figure", "figcaption",
 			"table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "details", "summary",
 			"div":
 			// 块级元素允许一个受控的 style：只有 text-align 的三选一。

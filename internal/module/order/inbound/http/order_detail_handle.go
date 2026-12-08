@@ -85,13 +85,9 @@ func orderFilterQuery(projectID string, filter orderdto.OrderPageFilter) string 
 	set("keyword", filter.Keyword)
 	set("paymentMethod", filter.PaymentMethod)
 	set("createdVia", filter.CreatedVia)
-	set("fulfillment", filter.Fulfillment)
 	set("status", filter.Status)
 	set("from", filter.From)
 	set("to", filter.To)
-	if filter.Sales {
-		set("sales", "1")
-	}
 	return q.Encode()
 }
 
@@ -112,8 +108,7 @@ func orderDetailFilterOf(q *orderdto.OrderDetailPageQuery) orderdto.OrderPageFil
 	return orderdto.OrderPageFilter{
 		Status: strings.TrimSpace(q.Status), Keyword: strings.TrimSpace(q.Keyword),
 		PaymentMethod: strings.TrimSpace(q.PaymentMethod), CreatedVia: strings.TrimSpace(q.CreatedVia),
-		Fulfillment: strings.TrimSpace(q.Fulfillment), From: strings.TrimSpace(q.From),
-		To: strings.TrimSpace(q.To), Sales: strings.TrimSpace(q.Sales) == "1",
+		From: strings.TrimSpace(q.From), To: strings.TrimSpace(q.To),
 	}
 }
 
@@ -125,7 +120,6 @@ func (h *Handle) newDetailPageResp(c *web.Ctx, projectID string,
 		Title: orderenums.OrdersHeading, SelectedProject: projectID,
 		OrderStatusLabel: orderStatusLabelFunc(c),
 		CreatedViaFacts:  statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
-		FulfillmentFacts: statusLabelFacts(orderenums.FulfillmentStatuses, orderenums.FulfillmentLabel),
 		CountryLabel:     countryLabelFunc(c, h.dict),
 		ListQuery:        listQuery, ListHref: orderListHref(listQuery),
 	}

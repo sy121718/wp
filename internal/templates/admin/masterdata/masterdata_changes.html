@@ -69,15 +69,18 @@
                    本页字段名是 since / until（已发布 URL 的一部分），由调用方传入 ——
                    组件不猜名字：改成 from/to 会静默废掉书签与外部链接。
                    提交键与重置键由组件渲染，本页原来的 .filter-actions 同步删掉。 *}
-                {{include "../partials/date_filter.html" map(
+                <div class="filter-field">
+                    <span class="filter-axis-label">{{ t("mdColTime", "时间") }}</span>
+                    {{include "../partials/date_filter.html" map(
 
-                    "idPrefix", "md",
-                    "formAction", "",
-                    "fromName", "since", "toName", "until",
-                    "from", .FilterSince, "to", .FilterUntil,
-                    "presetName", "preset",
-                    "resetHref", "/admin/masterdata/changes?project=" + selectedProject,
-                    "hint", "")}}
+                        "idPrefix", "md",
+                        "formAction", "",
+                        "fromName", "since", "toName", "until",
+                        "from", .FilterSince, "to", .FilterUntil,
+                        "presetName", "preset",
+                        "resetHref", "/admin/masterdata/changes?project=" + selectedProject,
+                        "hint", "")}}
+                </div>
         </form>
     {{yield listFilterClose()}}
 

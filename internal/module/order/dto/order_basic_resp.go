@@ -7,9 +7,8 @@ type OrderBasic struct {
 	ID                uint64         `json:"id"`
 	ProjectID         string         `json:"projectId"`
 	OrderNo           string         `json:"orderNo"`
-	Status            string         `json:"status"`
-	FulfillmentStatus string         `json:"fulfillmentStatus"`
-	Currency          string         `json:"currency"`
+	Status        string         `json:"status"`
+	Currency      string         `json:"currency"`
 	Subtotal          int64          `json:"subtotal"`
 	Total             int64          `json:"total"`
 	BaseTotal         int64          `json:"baseTotal"`

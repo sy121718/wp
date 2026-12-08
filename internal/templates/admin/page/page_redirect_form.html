@@ -1,15 +1,12 @@
 {* admin/page/page_redirect_form.html — 重定向新建：单实体表单，工程上下文随页带入。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("redirCreateSend", "新增重定向")}}{{end}}
-{{block topbarTitle()}}{{t("redirTitle", "重定向管理")}}{{end}}
+{{block topbarTitle()}}{{t("redirCreateSend", "新增重定向")}}{{end}}
 {{block body()}}
 {{cancel := route("admin.page.redirects", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("redirCreateSend", "新增重定向"))}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>

@@ -15,18 +15,16 @@
 {{import "../partials/tabs_shell.html"}}
 {{import "../partials/modal_shell.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/alert_shell.html"}}
+{{import "../partials/stat_shell.html"}}
+{{import "../partials/data_list_shell.html"}}
+{{import "../partials/dropdown_menu_shell.html"}}
+{{import "../partials/popover_shell.html"}}
+{{import "../partials/skeleton.html"}}
 {{block pageTitle()}}{{ t("uiKitTitle", "组件陈列") }}{{end}}
 {{block topbarTitle()}}{{ t("uiKitTitle", "组件陈列") }}{{end}}
 {{block body()}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("uiKitTitle", "组件陈列") }}</h1>
-            </div>
-            <p class="muted">{{ t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。") }}</p>
-        </div>
-    </header>
 
     {* ===== 卡片壳三段插槽：header（标题之后）+ actions（标题行最右）+ footer（卡底）=====
        actions / footer 里是写在本文件里的本站按钮标记（不含用户输入），故走 slotRaw；
@@ -102,6 +100,55 @@
             <div class="progress-bar" data-sse-progress-fill style="width:0%"></div>
         </div>
         <p class="muted" data-sse-progress-label>{{ t("uiKitStreamHint", "收到进度帧时更新百分比与标签。") }}</p>
+    </div>
+    {{yield cardClose()}}
+
+    {{yield cardOpen(title=t("uiKitAlert", "语义提示"))}}
+    <div class="stack">
+        {{yield alertOpen(tone="info", title=t("uiKitAlert", "语义提示"))}}
+        <p>{{ t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。") }}</p>
+        {{slotRaw("actions", sprintf(`<a class="btn btn-sm" href="%s">%s</a>`, "/admin/dev/ui-kit", html(t("uiKitTitle", "组件陈列"))))}}
+        {{yield alertClose()}}
+        {{yield alertOpen(tone="success", title="OK", live="polite")}}
+        <p>info / success / warning / danger</p>
+        {{yield alertClose()}}
+    </div>
+    {{yield cardClose()}}
+
+    {{yield cardOpen(title=t("uiKitStat", "指标概览"))}}
+    {{yield statGridOpen(cols="three")}}
+        {{yield statCard(label=t("uiKitStat", "指标概览"), value="1,284", delta="+12.4%", deltaTone="up", note=t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。"))}}
+        {{yield statCard(label=t("uiKitParts", "插槽部件"), value="54", delta="0%", deltaTone="flat")}}
+        {{yield statCard(label=t("uiKitDataList", "详情键值"), value="99.9%", delta="-0.2%", deltaTone="down", href="/admin/dev/ui-kit")}}
+    {{yield statGridClose()}}
+    {{yield cardClose()}}
+
+    {{yield cardOpen(title=t("uiKitDataList", "详情键值"))}}
+    {{yield dataListOpen(density="compact", bordered=true)}}
+        {{yield dataListItem(label="stat_shell", value="statGridOpen / statCard")}}
+        {{yield dataListItemOpen(label="alert_shell")}}
+            {{badge("info", "info / success / warning / danger")}}
+        {{yield dataListItemClose()}}
+        {{yield dataListItem(label="data_list_shell", value="dataListOpen / dataListItem / dataListItemOpen", wide=true)}}
+    {{yield dataListClose()}}
+    {{yield cardClose()}}
+
+    {{yield cardOpen(title=t("uiKitDropdown", "操作菜单"))}}
+    <div class="form-row">
+        {{yield dropdownOpen(id="uikit-dropdown", label=t("uiKitDropdown", "操作菜单"))}}
+            {{yield dropdownItem(label=t("uiKitParts", "插槽部件"), href="/admin/dev/ui-kit")}}
+            {{yield dropdownSep()}}
+            {{yield dropdownItem(label=t("uiKitTitle", "组件陈列"), danger=true)}}
+        {{yield dropdownClose()}}
+        {{yield popoverOpen(id="uikit-popover", label=t("uiKitPopover", "轻量浮层"), title=t("uiKitPopover", "轻量浮层"))}}
+            <p>{{ t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。") }}</p>
+        {{yield popoverClose()}}
+    </div>
+    {{yield cardClose()}}
+
+    {{yield cardOpen(title=t("uiKitSkeleton", "加载骨架"))}}
+    <div class="stack">
+        {{yield skeletonCard(lines=3)}}
     </div>
     {{yield cardClose()}}
 </div>

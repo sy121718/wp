@@ -114,7 +114,7 @@ class El {
 
 function loadModule(tsFile) {
     const raw = fs.readFileSync(tsFile, 'utf8')
-        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
         .replace(/^export\s+function\s/gm, 'function ');
     const js = stripTypeScriptTypes(raw);

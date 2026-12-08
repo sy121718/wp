@@ -5,9 +5,9 @@ import { effective } from '../../geometry.js';
 // 一起发到浏览器；这里只负责按当前节点值求值。显隐就地翻转已有 DOM，不重新请求整份清单 ——
 // 否则每切换一次下拉都要等一次网络往返，而且面板重渲染会丢焦点。
 import { get } from './base.js';
-import type { ControlContext } from './base.js';
+import type { ControlContext } from './base.ts';
 import { componentSchemas } from '../../core.js';
-import type { ControlSchema, ShowIfCondition } from '../../contracts.generated.js';
+import type { ControlSchema, ShowIfCondition } from '../../contracts.generated.d.ts';
 
 // parseShowIf 解析表达式原文：组间「;」为且，组内「|」为或，冒号前是被引用字段。
 export function parseShowIf(expr: string): ShowIfCondition[] {

@@ -12,9 +12,10 @@
 #      在仓库系统数据里的每一个键都必须存在于现有库。
 #
 # 用法：
-#   bash scripts/schema-adopt.sh --db DBNAME                       # 只核验
-#   bash scripts/schema-adopt.sh --db DBNAME --apply               # 核验通过后写入水位
-#   bash scripts/schema-adopt.sh --db DBNAME --refresh --apply     # 结构不变、摘要更新后刷新水位
+#   bash scripts/schema-adopt.sh --db DBNAME                         # 只核验
+#   bash scripts/schema-adopt.sh --db DBNAME --apply                 # 核验通过后写入水位
+#   bash scripts/schema-adopt.sh --db DBNAME --refresh --apply       # 刷新水位（自动清理已退役的 0 行空表）
+#   bash scripts/schema-adopt.sh --db DBNAME --refresh --drop-extra --apply  # 强制清理所有多余表（含非空）后刷新水位
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -36,12 +37,14 @@ MONTH_PARTITION='*_[0-9][0-9][0-9][0-9]_[0-9][0-9]'
 TARGET_DB=""
 APPLY=0
 REFRESH=0
+DROP_EXTRA=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --db) TARGET_DB="$2"; shift 2 ;;
     --apply) APPLY=1; shift ;;
     --refresh) REFRESH=1; shift ;;
-    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+    --drop-extra) DROP_EXTRA=1; shift ;;
+    -h|--help) sed -n '2,23p' "$0"; exit 0 ;;
     *) echo "✗ 未知参数：$1" >&2; exit 2 ;;
   esac
 done
@@ -103,9 +106,37 @@ struct_dump "$REPLAY_DB" >"$TMP/replay.sql"
 struct_dump "$TARGET_DB" >"$TMP/live.sql"
 extra=$(comm -13 <(tables_of "$TMP/replay.sql") <(tables_of "$TMP/live.sql"))
 if [ -n "$extra" ]; then
-  echo "── 现有库多出的表（$(printf "%s\n" "$extra" | wc -l | tr -d " ") 张，非本仓结构产物）──" >&2
-  printf "%s\n" "$extra" | sed "s/^/  + /" >&2
-  fail "库 $TARGET_DB 混入其他项目的对象，不是本仓结构产物库，不能接入"
+  non_empty_extra=""
+  droppable_extra=""
+  while IFS= read -r tbl; do
+    [ -n "$tbl" ] || continue
+    cnt=$(db_psql -c "SELECT count(*) FROM public.\"$tbl\"" 2>/dev/null || echo "?")
+    if [ "$DROP_EXTRA" -eq 1 ] || { [ "$REFRESH" -eq 1 ] && [ "$APPLY" -eq 1 ] && [ "$cnt" = "0" ]; }; then
+      droppable_extra="${droppable_extra}${tbl} (${cnt} 行)"$'\n'
+    else
+      non_empty_extra="${non_empty_extra}  + ${tbl} (${cnt} 行)"$'\n'
+    fi
+  done <<< "$extra"
+
+  if [ -n "$non_empty_extra" ]; then
+    echo "── 现有库多出的表（非本仓当前结构产物）──" >&2
+    printf "%s" "$non_empty_extra" >&2
+    if [ "$APPLY" -ne 1 ]; then
+      fail "库 $TARGET_DB 存在多余表；0 行退役表可在 --refresh --apply 时自动清理，非空表确认无用后加 --drop-extra"
+    else
+      fail "库 $TARGET_DB 存在非空多余表，为防误删已拦截；确认无业务数据后加 --drop-extra 清理"
+    fi
+  fi
+
+  if [ -n "$droppable_extra" ]; then
+    while IFS= read -r tbl; do
+      [ -n "$tbl" ] || continue
+      cnt=$(db_psql -c "SELECT count(*) FROM public.\"$tbl\"" 2>/dev/null || echo "?")
+      echo "  · 清理多余/退役表：public.$tbl ($cnt 行)"
+      db_psql -c "DROP TABLE IF EXISTS public.\"$tbl\" CASCADE" >/dev/null
+    done <<< "$extra"
+    struct_dump "$TARGET_DB" >"$TMP/live.sql"
+  fi
 fi
 if ! diff -u "$TMP/replay.sql" "$TMP/live.sql" >"$TMP/struct.diff"; then
   echo "── 结构差异（前 60 行）──" >&2

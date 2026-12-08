@@ -6,12 +6,8 @@
 {{st := .Stats}}
 {{selectedProject := .SelectedProject}}
 <div class="stack">
+    {{if len(.Projects) > 1}}
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("ovWhTitle", "仓库概览"))}}
-            <p class="page-sub">{{ t("ovWhSub", "库存货值、各仓出库对比、SKU 出库排行与实时预警。") }}</p>
-        </div>
-        {{if len(.Projects) > 1}}
         <div class="page-actions">
             <form class="page-context form-inline" method="get" action="/admin/inventory/overview">
                 <select class="form-select" name="project" onchange="this.form.submit()">
@@ -21,8 +17,8 @@
                 </select>
             </form>
         </div>
-        {{end}}
     </header>
+    {{end}}
 
     <section class="grid-cards">
         <div class="card card-body">
@@ -31,7 +27,7 @@
         </div>
         <div class="card card-body">
             <p class="page-sub">{{ t("ovStockValue", "库存总货值") }}</p>
-            <p class="stat-value">{{ money(st.StockValue) }}</p>
+            <p class="stat-value">¥{{ fixed(st.StockValue, 2) }}</p>
         </div>
         <div class="card card-body">
             <p class="page-sub">{{ t("ovOnHand", "总在库 / 可售") }}</p>
@@ -74,7 +70,7 @@
                     <td data-label="{{ t("ovColSkuCount", "SKU 数") }}">{{ w.SKUCount }}</td>
                     <td data-label="{{ t("ovColOnHand", "在库") }}">{{ w.OnHand }}</td>
                     <td data-label="{{ t("ovColAvail", "可售") }}">{{ w.Available }}</td>
-                    <td data-label="{{ t("ovColValue", "货值") }}">{{ money(w.StockValue) }}</td>
+                    <td data-label="{{ t("ovColValue", "货值") }}">¥{{ fixed(w.StockValue, 2) }}</td>
                     <td data-label="{{ t("ovColPeriodOut", "周期出库") }}">{{ w.PeriodOut }}</td>
                     <td data-label="{{ t("ovColShare", "占比") }}">{{ fixed(w.OutSharePct, 1) }}%</td>
                 </tr>

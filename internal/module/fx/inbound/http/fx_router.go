@@ -2,8 +2,6 @@ package fxhttp
 
 import (
 	"net/http"
-
-	"go_wp/internal/middleware/builtin"
 	fxcontract "go_wp/internal/module/fx/contract"
 	fxtasks "go_wp/internal/module/fx/inbound/tasks"
 	fxservice "go_wp/internal/module/fx/service"
@@ -38,7 +36,7 @@ func NewFxModule(d FxDeps) *FxModule {
 		DB: d.Platform.DB, Projects: projects, SysConfig: d.SysConfig,
 		Providers: d.Providers,
 	})
-	return &FxModule{Service: svc, platform: d.Platform}
+	return &FxModule{Service: svc, platform: d.Platform, projects: d.Projects}
 }
 
 // Setup 挂 fx 的页面与写端点（「币种与汇率」设置页）。
@@ -55,11 +53,11 @@ func (m *FxModule) Setup() {
 	h := NewFxSettingsHandle(m.Service)
 	p.AdminPages.GET("/system/fx", mw.PageAuthz("/api/fx/settings/get"), h.FxSettingsPage)
 	p.AdminPages.Fragment().GET("/system/fx/rate-form",
-		builtin.CasbinMiddlewareForPathAs("/api/fx/rate/add", http.MethodPost),
+		mw.CasbinMiddlewareForPathAs("/api/fx/rate/add", http.MethodPost),
 		h.FxRateForm)
-	p.AdminPages.Fragment().POST("/system/fx/settings", builtin.CasbinMiddlewareForPath("/api/fx/settings/save"), h.SaveSettings)
-	p.AdminPages.Fragment().POST("/system/fx/rate", builtin.CasbinMiddlewareForPath("/api/fx/rate/add"), h.AddRate)
-	p.AdminPages.Fragment().POST("/system/fx/pending", builtin.CasbinMiddlewareForPath("/api/fx/pending/resolve"), h.ResolvePending)
+	p.AdminPages.Fragment().POST("/system/fx/settings", mw.CasbinMiddlewareForPath("/api/fx/settings/save"), h.SaveSettings)
+	p.AdminPages.Fragment().POST("/system/fx/rate", mw.CasbinMiddlewareForPath("/api/fx/rate/add"), h.AddRate)
+	p.AdminPages.Fragment().POST("/system/fx/pending", mw.CasbinMiddlewareForPath("/api/fx/pending/resolve"), h.ResolvePending)
 }
 
 // Tasks 交出汇率同步后台循环。

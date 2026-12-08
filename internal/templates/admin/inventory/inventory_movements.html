@@ -72,15 +72,18 @@
                 {* 区间走后台统一的时间筛选条（admin/partials/date_filter.html）。
                    字段名 timeFrom / timeTo 是已发布 URL 的一部分，由调用方传入：
                    改成 from/to 会静默废掉书签与外部链接。 *}
-                {{include "../partials/date_filter.html" map(
+                <div class="filter-field">
+                    <span class="filter-axis-label">{{t("invMoveColTime", "时间")}}</span>
+                    {{include "../partials/date_filter.html" map(
 
-                    "idPrefix", "mv",
-                    "formAction", "",
-                    "fromName", "timeFrom", "toName", "timeTo",
-                    "from", filterTimeFrom, "to", filterTimeTo,
-                    "presetName", "preset",
-                    "resetHref", "/admin/inventory/movements?project=" + selectedProject,
-                    "hint", "")}}
+                        "idPrefix", "mv",
+                        "formAction", "",
+                        "fromName", "timeFrom", "toName", "timeTo",
+                        "from", filterTimeFrom, "to", filterTimeTo,
+                        "presetName", "preset",
+                        "resetHref", "/admin/inventory/movements?project=" + selectedProject,
+                        "hint", "")}}
+                </div>
             </form>
     {{yield listFilterClose()}}
 

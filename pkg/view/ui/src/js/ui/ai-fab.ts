@@ -30,9 +30,9 @@
     }
 
     // 一轮流式答复里服务端下发的增量：kind 决定写到哪里。
-    type FabChunk = Required<import('./application-json.generated.js').FabStreamChunk>;
-    type FabHistoryItem = import('./browser-contracts.generated.js').DialogueTurn;
-    type FabHistory = import('./browser-contracts.generated.js').FabHistoryResp;
+    type FabChunk = Required<import('./application-json.generated.d.ts').FabStreamChunk>;
+    type FabHistoryItem = import('./browser-contracts.generated.d.ts').DialogueTurn;
+    type FabHistory = import('./browser-contracts.generated.d.ts').FabHistoryResp;
 
     // 宿主元素：闭包外的状态挂在节点上，避免两个悬浮球互相串数据。
     interface FabHost extends HTMLElement {

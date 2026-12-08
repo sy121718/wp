@@ -4,8 +4,6 @@ import (
 	"net/http"
 
 	"go_wp/pkg/web"
-
-	"go_wp/internal/middleware/builtin"
 	mediacontract "go_wp/internal/module/media/contract"
 	mediatasks "go_wp/internal/module/media/inbound/tasks"
 	mediaservice "go_wp/internal/module/media/service"
@@ -58,22 +56,22 @@ func setupMediaRoutes(g *web.Router, svc *mediaservice.Service) {
 		return
 	}
 	handle := NewHandle(svc)
-	group := g.Group("/media", builtin.SessionAuthMiddleware())
-	group.POST("/upload", builtin.AllowUploadBody, handle.Upload)
+	group := g.Group("/media", mw.SessionAuthMiddleware())
+	group.POST("/upload", mw.AllowUploadBody, handle.Upload)
 	group.GET("/list", handle.List)
 	group.GET("/detail", handle.Detail)
 	group.POST("/delete", handle.Delete)
 	group.POST("/update", handle.UpdateAttachment)
 
-	group.POST("/replace", builtin.AllowUploadBody, handle.Replace)
+	group.POST("/replace", mw.AllowUploadBody, handle.Replace)
 	group.GET("/references", handle.References)
 	group.GET("/category/tree", handle.CategoryTree)
 	group.POST("/category/create", handle.CategoryCreate)
 	group.POST("/category/update", handle.CategoryUpdate)
 	group.POST("/category/delete", handle.CategoryDelete)
 
-	group.GET("/download", builtin.NoWriteTimeout, handle.Download)
-	group.GET("/download/batch", builtin.NoWriteTimeout, handle.DownloadBatch)
+	group.GET("/download", mw.NoWriteTimeout, handle.Download)
+	group.GET("/download/batch", mw.NoWriteTimeout, handle.DownloadBatch)
 	group.POST("/variants/generate", handle.GenerateVariants)
 }
 
@@ -87,7 +85,7 @@ func setupMediaPages(adminPages *web.Router, svc mediacontract.MediaService) {
 		MediaPage).Name("admin.media.media")
 
 	adminPages.GET("/media/upload",
-		builtin.CasbinMiddlewareForPathAs("/api/media/upload", http.MethodPost),
+		mw.CasbinMiddlewareForPathAs("/api/media/upload", http.MethodPost),
 		MediaUploadPage).Name("admin.media.mediaUpload")
 
 	handle := NewHandle(svc)
@@ -96,7 +94,7 @@ func setupMediaPages(adminPages *web.Router, svc mediacontract.MediaService) {
 		handle.MediaEditPage).Name("admin.media.mediaEdit")
 
 	adminPages.Fragment().POST("/media/edit",
-		builtin.CasbinMiddlewareForPath("/api/media/update"),
+		mw.CasbinMiddlewareForPath("/api/media/update"),
 		handle.MediaEditSave).Name("admin.media.mediaEditSave")
 }
 

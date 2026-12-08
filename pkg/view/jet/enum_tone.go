@@ -14,22 +14,11 @@ func enumTone(kind, value any) string {
 		switch v {
 		case "pending":
 			return "warn"
-		case "paid", "shipped":
+		case "paid", "ready_to_ship", "partial_shipped", "shipped", "reshipping", "returned":
 			return "info"
 		case "completed":
 			return "ok"
-		case "refunded":
-			return "danger"
-		}
-	case "fulfillment":
-		switch v {
-		case "pending", "paid":
-			return "warn"
-		case "partial", "reship", "returned":
-			return "info"
-		case "shipped", "received", "return_done":
-			return "ok"
-		case "exception", "failed":
+		case "refunded", "failed":
 			return "danger"
 		}
 	case "returnStatus":

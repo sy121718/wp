@@ -32,6 +32,9 @@ func (s *Service) Create(ctx context.Context, req *contenttemplatedto.CreateReq)
 		return nil, err
 	}
 	draftDoc := req.DraftDocument
+	if len(draftDoc) == 0 && !req.FromFields {
+		draftDoc = json.RawMessage(defaultTemplateDocument(req.EntityType, req.TemplateRole))
+	}
 	if req.FromFields && s.registry != nil {
 		if fields := builder.InferSkeletonFields(req.EntityType, s.registry.FieldWhitelist(req.EntityType)); len(fields) > 0 {
 			if _, generated, gerr := builder.GenerateSkeleton(req.EntityType, fields); gerr == nil {

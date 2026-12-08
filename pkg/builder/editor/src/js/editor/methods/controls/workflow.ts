@@ -11,9 +11,9 @@
 //    fetchPreview，编译失败会整页重载成错误页 —— 作者正在拼一条半成品规则时
 //    不该被自己的画布踹出去。错误挂在面板顶部，改完立刻消失。
 import { get, set } from './base.js';
-import type { ControlContext } from './base.js';
+import type { ControlContext } from './base.ts';
 import { paletteItems } from '../../core.js';
-import type { ComponentNode } from '../../contracts.js';
+import type { ComponentNode } from '../../contracts.ts';
 
 /** 工作流在节点上的存放路径。 */
 const WF_PATH = 'props.advanced.workflow';

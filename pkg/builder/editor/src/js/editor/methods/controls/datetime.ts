@@ -6,8 +6,8 @@
 // 存储格式保持 "YYYY-MM-DD HH:MM:SS"：存量文档必须能继续解析，后端也认这个格式。
 
 import { commit, get } from './base.js';
-import type { ControlContext } from './base.js';
-import type { ControlSchema } from '../../contracts.generated.js';
+import type { ControlContext } from './base.ts';
+import type { ControlSchema } from '../../contracts.generated.d.ts';
 
 /** 存储值 → 选择器值：认 "YYYY-MM-DD HH:MM(:SS)" 与 ISO 的 "T" 分隔，认不出返回空串。 */
 var STORE_PATTERN = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})(?::(\d{2})(\.\d{1,3})?)?$/;

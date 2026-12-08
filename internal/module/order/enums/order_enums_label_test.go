@@ -12,11 +12,16 @@ func TestOrderStatusLabelKeyAndFallback(t *testing.T) {
 		status, key, fallbackOut string
 	}{
 		{"pending", "ordPending", "待付款"},
-		{"paid", "ordPaid", "已付款"},
+		{"paid", "ordProcessing", "待处理"},
+		{"ready_to_ship", "ordReadyShip", "待出库"},
+		{"partial_shipped", "ordPartShip", "部分发货"},
 		{"shipped", "ordSiteShipped", "已发货"},
-		{"completed", "ordCompleted", "已完成"},
-		{"cancelled", "ordCanceled", "已取消"},
-		{"refunded", "ordSiteRefund", "已退款"},
+		{"reshipping", "ordReshipping", "补发中"},
+		{"completed", "ordCompleted", "完结"},
+		{"returned", "ordReturned", "退货"},
+		{"refunded", "ordSiteRefund", "退款"},
+		{"cancelled", "ordCanceled", "取消"},
+		{"failed", "ordFailed", "失败"},
 
 		{"", "", "—"},
 
@@ -49,50 +54,6 @@ func TestReturnStatusLabelKeyAndFallback(t *testing.T) {
 		if key != tc.key || fallback != tc.fallbackOut {
 			t.Errorf("ReturnStatusLabel(%q) = (%q, %q)，期望 (%q, %q)",
 				tc.status, key, fallback, tc.key, tc.fallbackOut)
-		}
-	}
-}
-
-func TestFulfillmentLabelKeyAndFallback(t *testing.T) {
-	cases := []struct {
-		status, key, fallbackOut string
-	}{
-		{"pending", "ordFulPending", "待履约"},
-		{"paid", "ordFulPaid", "待发货"},
-		{"partial", "ordFulPartial", "部分发货"},
-		{"shipped", "ordFulShipped", "已发货"},
-		{"received", "ordFulReceived", "已收货"},
-		{"returned", "ordFulReturned", "已退货"},
-		{"return_done", "ordFulRetDone", "退货完成"},
-		{"reship", "ordFulReship", "换货补发"},
-		{"exception", "ordFulException", "履约异常"},
-		{"failed", "ordFulFailed", "履约失败"},
-		{"cancelled", "ordFulCancelled", "已取消"},
-		{"refunded", "ordFulRefunded", "已退款"},
-		{"", "", "—"},
-		{"zzbogus", "", "zzbogus"},
-	}
-	for _, tc := range cases {
-		key, fallback := FulfillmentLabel(tc.status)
-		if key != tc.key || fallback != tc.fallbackOut {
-			t.Errorf("FulfillmentLabel(%q) = (%q, %q)，期望 (%q, %q)",
-				tc.status, key, fallback, tc.key, tc.fallbackOut)
-		}
-	}
-}
-
-func TestFulfillmentStatusesMatchLabels(t *testing.T) {
-	if len(FulfillmentStatuses) != 12 {
-		t.Fatalf("履约状态应有 12 个，实际 %d 个：%v", len(FulfillmentStatuses), FulfillmentStatuses)
-	}
-	seen := make(map[string]bool, len(FulfillmentStatuses))
-	for _, v := range FulfillmentStatuses {
-		if seen[v] {
-			t.Errorf("履约状态 %q 在清单里重复了", v)
-		}
-		seen[v] = true
-		if key, _ := FulfillmentLabel(v); key == "" {
-			t.Errorf("履约状态 %q 在清单里，但 FulfillmentLabel 给不出 key", v)
 		}
 	}
 }
@@ -148,7 +109,7 @@ func TestLabelKeysAreDistinct(t *testing.T) {
 		}
 		seen[key] = label
 	}
-	for _, s := range []string{"pending", "paid", "shipped", "completed", "cancelled", "refunded"} {
+	for _, s := range []string{"pending", "paid", "ready_to_ship", "partial_shipped", "shipped", "reshipping", "completed", "returned", "cancelled", "refunded", "failed"} {
 		if k, _ := OrderStatusLabel(s); k != "" {
 			record("order:"+s, k)
 		}
@@ -187,8 +148,8 @@ func TestLabelKeysExistInSeeds(t *testing.T) {
 	}
 	all := blob.String()
 
-	keys := make([]string, 0, 20)
-	for _, s := range []string{"pending", "paid", "shipped", "completed", "cancelled", "refunded", ""} {
+	keys := make([]string, 0, 24)
+	for _, s := range []string{"pending", "paid", "ready_to_ship", "partial_shipped", "shipped", "reshipping", "completed", "returned", "cancelled", "refunded", "failed", ""} {
 		if k, _ := OrderStatusLabel(s); k != "" {
 			keys = append(keys, k)
 		}

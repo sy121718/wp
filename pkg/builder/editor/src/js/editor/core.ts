@@ -10,9 +10,9 @@ import type {
     EditorMeta,
     BlockSummary,
     ComponentNode,
-} from './contracts.js';
-import type { CanvasMeta } from './contracts.generated.js';
-import type { EditorInstance } from './instance.js';
+} from './contracts.ts';
+import type { CanvasMeta } from './contracts.generated.d.ts';
+import type { EditorInstance } from './instance.ts';
 
 function islandText(id: string): string | null | undefined {
     return typeof document === 'undefined' ? null : document.getElementById(id)?.textContent;

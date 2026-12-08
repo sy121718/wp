@@ -6,8 +6,8 @@
    取消任意 createNew 也会让后续行整体错位）。行边界只认 <tr>。 */
 (function (global: WBUITemplatesHost) {
     'use strict';
-    type Row = import('./application-json.generated.js').StockImportCommitRow;
-    type Req = import('./application-json.generated.js').StockImportCommitReq;
+    type Row = import('./application-json.generated.d.ts').StockImportCommitRow;
+    type Req = import('./application-json.generated.d.ts').StockImportCommitReq;
     var ui = global.WBUI as WBUIRuntime | undefined;
     if (!ui || !ui.writeBase || typeof ui.writeBase.registerPayloadBuilder !== 'function') { return; }
 

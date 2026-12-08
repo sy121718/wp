@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    type Category = import('./browser-contracts.generated.js').CategoryResp;
+    type Category = import('./browser-contracts.generated.d.ts').CategoryResp;
 
     // 一次搜索的在途状态：定时器与中止控制器。
     interface SearchState {

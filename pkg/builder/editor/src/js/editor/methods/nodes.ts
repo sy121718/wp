@@ -4,8 +4,8 @@ import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-ca
 import {
     alignKeyOf, alignIsPlain, alignFromChildren, MAX_NEST_DEPTH,
 } from '../core.js';
-import type { EditorInstance, DropPlacement, NodeLocation, SelectOptions } from '../instance.js';
-import type { ComponentNode } from '../contracts.js';
+import type { EditorInstance, DropPlacement, NodeLocation, SelectOptions } from '../instance.ts';
+import type { ComponentNode } from '../contracts.ts';
 
 /** 树遍历回调：叶子需要兄弟数组与下标来定位。 */
 type WalkCallback = (node: ComponentNode, parent: ComponentNode | null, siblings: ComponentNode[], index: number) => void | boolean;

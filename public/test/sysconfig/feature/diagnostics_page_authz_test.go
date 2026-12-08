@@ -67,13 +67,13 @@ func TestDiagnosticsPageAuthz(t *testing.T) {
 			api.GET("/captcha", captcha.HTTPServe)
 			adminAuthz := adminservice.NewService(db)
 			adminPages := engine.Group("/admin",
-				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
+				mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 				adminctx.PermContextMiddleware(adminAuthz))
 
 			p := &platform.Platform{
 				Router:     engine,
 				BaseAPI:    api,
-				API:        engine.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware()),
+				API:        engine.Group("", mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(), mw.CasbinMiddleware()),
 				AdminPages: adminPages,
 			}
 			adminhttp.SetupRoutes(p, adminAuthz, false)

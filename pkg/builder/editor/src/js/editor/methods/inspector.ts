@@ -8,13 +8,13 @@ import { fillInspectorSlots, renderInspectorExtras, sectionFor, pruneInspectorSe
 import { attachDynamicBindings } from './controls/dynamic-binding.js';
 import { inspectorTabOf } from '../experience.js';
 import { renderActionTargets, renderHeadingLink } from '../actions.js';
-import type { InspectorContext } from '../actions.js';
+import type { InspectorContext } from '../actions.ts';
 import { clearFieldError, fieldContract, fieldContractError, showFieldError } from './controls/base.js';
 import { get, set, unbindBoundProp } from './controls/base.js';
-import type { ControlContext } from './controls/base.js';
+import type { ControlContext } from './controls/base.ts';
 import { upgradeNativeSelects, renderFieldHints, refreshFieldHints } from './controls/selects.js';
-import type { ComponentNode } from '../contracts.js';
-import type { EditorInstance } from '../instance.js';
+import type { ComponentNode } from '../contracts.ts';
+import type { EditorInstance } from '../instance.ts';
 
 /** 宿主提供的检查器扩展：片段渲染与菜单项创建（EditorHost 索引签名下的实际形状）。 */
 interface NavigationItem {

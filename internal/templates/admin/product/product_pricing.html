@@ -15,11 +15,6 @@
 {{rules := .Rules}}
 <div class="stack pricing-page">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("prTitle", "定价工具") }}</h1>
-                            </div>
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.product.pricingHistory", "project", selectedProject) }}">{{ t("prHistTitle", "调价留痕") }}</a>
             {{if len(.Scope.Projects) > 1}}

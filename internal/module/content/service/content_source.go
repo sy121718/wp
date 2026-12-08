@@ -155,12 +155,24 @@ func (s *Service) entityDetailURLs(ctx context.Context, projectID, entityType st
 	return out, nil
 }
 
+var pluralContentFilterFields = map[string]string{
+	"categoryId":   "categoryIds",
+	"categorySlug": "categorySlugs",
+	"category":     "categories",
+}
+
 func matchFilter(data map[string]any, filter map[string]string) bool {
 	for k, want := range filter {
 		v, ok := data[k]
-		if !ok || !filterValueMatches(v, want) {
-			return false
+		if ok && filterValueMatches(v, want) {
+			continue
 		}
+		if plural := pluralContentFilterFields[k]; plural != "" {
+			if pv, pok := data[plural]; pok && filterValueMatches(pv, want) {
+				continue
+			}
+		}
+		return false
 	}
 	return true
 }

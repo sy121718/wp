@@ -11,7 +11,7 @@ CREATE TABLE public.contents (
     create_time timestamp with time zone DEFAULT now() CONSTRAINT contents_created_at_not_null NOT NULL,
     update_time timestamp with time zone DEFAULT now() CONSTRAINT contents_updated_at_not_null NOT NULL,
     title text GENERATED ALWAYS AS ((data ->> 'title'::text)) STORED,
-    CONSTRAINT contents_entity_type_check CHECK ((entity_type = 'article'::text))
+    CONSTRAINT contents_entity_type_check CHECK ((entity_type = ANY (ARRAY['article'::text, 'article_category'::text])))
 );
 
 ALTER TABLE public.contents FORCE ROW LEVEL SECURITY;

@@ -16,6 +16,7 @@ import (
 	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	"go_wp/internal/templates"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
@@ -37,10 +38,10 @@ func TestHTMLFailureBeforeSecurityMiddleware(t *testing.T) {
 		middleware web.Middleware
 		status     int
 	}{
-		{"auth", builtin.SessionAuthMiddleware(), http.StatusUnauthorized},
+		{"auth", mw.SessionAuthMiddleware(), http.StatusUnauthorized},
 		{"csrf", builtin.CSRFMiddleware(), http.StatusForbidden},
-		{"body", builtin.RequestBodyLimitMiddleware(2, 2), http.StatusRequestEntityTooLarge},
-		{"panic", builtin.Recovery(), http.StatusInternalServerError},
+		{"body", mw.RequestBodyLimitMiddleware(2, 2), http.StatusRequestEntityTooLarge},
+		{"panic", mw.Recovery(), http.StatusInternalServerError},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			engine := failureEngine()
@@ -78,7 +79,7 @@ func TestUnknownLengthBodyLimitFailureProtocol(t *testing.T) {
 			for _, oversized := range []bool{false, true} {
 				t.Run(fmt.Sprintf("%s/%s/oversized=%t", protocol, encoding, oversized), func(t *testing.T) {
 					engine := failureEngine()
-					engine.Use(builtin.RequestBodyLimitMiddleware(512, 512))
+					engine.Use(mw.RequestBodyLimitMiddleware(512, 512))
 					reached := false
 					group := engine.Group("")
 					switch protocol {
@@ -165,7 +166,7 @@ func TestUnknownLengthBodyLimitFailureProtocol(t *testing.T) {
 
 func TestHTMLFailureRateLimitAndPageProtocol(t *testing.T) {
 	engine := failureEngine()
-	engine.Use(builtin.RequestRateLimitMiddleware(1, time.Hour))
+	engine.Use(mw.RequestRateLimitMiddleware(1, time.Hour))
 	engine.Group("").Page().GET("/page", func(c *web.Ctx) { c.String(http.StatusOK, "ok") })
 	engine.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/page", nil))
 	rec := httptest.NewRecorder()

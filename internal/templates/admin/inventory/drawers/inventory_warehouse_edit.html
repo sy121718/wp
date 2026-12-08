@@ -4,6 +4,10 @@
 {{import "../../partials/drawer_shell.html"}}
 {{import "../../partials/form_field.html"}}
 {{w := .Row}}
+{{hasTP := false}}
+{{if w.Type == "third_party" && isset(w.ThirdParty)}}
+{{hasTP = w.ThirdParty.Provider != "" || w.ThirdParty.ExternalCode != "" || w.ThirdParty.Address != "" || w.ThirdParty.Contact != "" || w.ThirdParty.HasCredential || w.ThirdParty.SecretRef != "" || w.ThirdParty.AllowsShipping}}
+{{end}}
 {{updateAction := sprintf("/admin/inventory/warehouse/update?%s", .ListQuery)}}
 {{yield drawerOpen(id="warehouse-edit-form", action=updateAction)}}
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
@@ -28,25 +32,6 @@
             <option value="disabled" {{if w.Status == "disabled"}}selected{{end}}>{{ t("invStatusOff", "已停用") }}</option>
         </select>
         {{yield fieldClose()}}
-        {{yield fieldOpen(id="wh-edit-provider", label=t("whProvider", "对接方"))}}
-        <input class="form-input" id="wh-edit-provider" type="text" name="provider" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Provider}}{{end}}" autocomplete="off">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="wh-edit-external", label=t("whExternalCode", "外部仓代码"))}}
-        <input class="form-input" id="wh-edit-external" type="text" name="externalCode" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.ExternalCode}}{{end}}" autocomplete="off">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="wh-edit-address", label=t("whAddress", "仓库地址"))}}
-        <input class="form-input" id="wh-edit-address" type="text" name="address" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Address}}{{end}}" autocomplete="off">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="wh-edit-contact", label=t("whContact", "联系人"))}}
-        <input class="form-input" id="wh-edit-contact" type="text" name="contact" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Contact}}{{end}}" autocomplete="off">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="wh-edit-credential", label=t("whCredential", "API 凭据"))}}
-        <input class="form-input" id="wh-edit-credential" type="password" name="apiCredential" autocomplete="new-password"
-               placeholder="{{if isset(w.ThirdParty)}}{{if w.ThirdParty.HasCredential}}{{ t("whPhCredSet", "已配置（****）：留空表示不修改") }}{{else}}{{ t("whPhCredential", "留空表示不修改；填写后加密存储，页面只回显掩码") }}{{end}}{{end}}">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="wh-edit-secret", label=t("whSecretRef", "凭据引用名"))}}
-        <input class="form-input" id="wh-edit-secret" type="text" name="secretRef" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.SecretRef}}{{end}}" autocomplete="off">
-        {{yield fieldClose()}}
         {{yield fieldOpen(id="wh-edit-sort", label=t("invPhSort", "排序"))}}
         <input class="form-input" id="wh-edit-sort" type="number" name="sort" value="{{w.Sort}}" inputmode="numeric" step="1">
         {{yield fieldClose()}}
@@ -56,8 +41,32 @@
         <div class="form-field form-field--wide">
             <label class="checkbox"><input type="checkbox" name="sellable" value="1" {{if w.Sellable}}checked{{end}}> {{ t("whSellable", "参与销售（可售与预占只计入参与销售的仓）") }}</label>
         </div>
-        <div class="form-field">
-            <label class="checkbox"><input type="checkbox" name="allowsShipping" value="1" {{if isset(w.ThirdParty)}}{{if w.ThirdParty.AllowsShipping}}checked{{end}}{{end}}> {{ t("whAllowsShip", "允许发货") }}</label>
+        <div class="form-field form-field--wide" data-show-if-field="type" data-show-if-value="third_party"{{if w.Type != "third_party"}} hidden{{end}}>
+            <label class="checkbox"><input type="checkbox" data-show-if-key="thirdPartyConfig" value="1"{{if hasTP}} checked{{end}}> {{ t("whTpEnable", "配置第三方仓对接信息") }}</label>
+        </div>
+        <div class="form-grid form-field--wide" data-show-if-field="thirdPartyConfig" data-show-if-value="1"{{if !hasTP}} hidden{{end}}>
+            {{yield fieldOpen(id="wh-edit-provider", label=t("whProvider", "对接方"))}}
+            <input class="form-input" id="wh-edit-provider" type="text" name="provider" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Provider}}{{end}}" autocomplete="off">
+            {{yield fieldClose()}}
+            {{yield fieldOpen(id="wh-edit-external", label=t("whExternalCode", "外部仓代码"))}}
+            <input class="form-input" id="wh-edit-external" type="text" name="externalCode" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.ExternalCode}}{{end}}" autocomplete="off">
+            {{yield fieldClose()}}
+            {{yield fieldOpen(id="wh-edit-address", label=t("whAddress", "仓库地址"))}}
+            <input class="form-input" id="wh-edit-address" type="text" name="address" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Address}}{{end}}" autocomplete="off">
+            {{yield fieldClose()}}
+            {{yield fieldOpen(id="wh-edit-contact", label=t("whContact", "联系人"))}}
+            <input class="form-input" id="wh-edit-contact" type="text" name="contact" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Contact}}{{end}}" autocomplete="off">
+            {{yield fieldClose()}}
+            {{yield fieldOpen(id="wh-edit-credential", label=t("whCredential", "API 凭据"))}}
+            <input class="form-input" id="wh-edit-credential" type="password" name="apiCredential" autocomplete="new-password"
+                   placeholder="{{if isset(w.ThirdParty)}}{{if w.ThirdParty.HasCredential}}{{ t("whPhCredSet", "已配置（****）：留空表示不修改") }}{{else}}{{ t("whPhCredential", "留空表示不修改；填写后加密存储，页面只回显掩码") }}{{end}}{{end}}">
+            {{yield fieldClose()}}
+            {{yield fieldOpen(id="wh-edit-secret", label=t("whSecretRef", "凭据引用名"))}}
+            <input class="form-input" id="wh-edit-secret" type="text" name="secretRef" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.SecretRef}}{{end}}" autocomplete="off">
+            {{yield fieldClose()}}
+            <div class="form-field">
+                <label class="checkbox"><input type="checkbox" name="allowsShipping" value="1" {{if isset(w.ThirdParty)}}{{if w.ThirdParty.AllowsShipping}}checked{{end}}{{end}}> {{ t("whAllowsShip", "允许发货") }}</label>
+            </div>
         </div>
     </div>
 {{yield drawerClose(saveLabel=t("invListSave", "保存仓库"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["inventory.warehouse_update"]))}}

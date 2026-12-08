@@ -150,6 +150,10 @@ func BadRequest() error {
 // 没声明的 key 返回 0，调用方按冲突处理。
 func StatusOf(key string) int {
 	switch key {
+	// 参数/输入口径错：用户修正输入即可。
+	case ErrOldPasswordWrong, ErrPasswordMismatch, ErrPasswordSame:
+		return http.StatusBadRequest
+
 	// 查无此对象：用户下一步是改选，先说这个。
 	case ErrAdminNotFound, ErrRoleNotFound, ErrPermissionNotFound,
 		ErrMenuNotFound, ErrRuleNotFound:

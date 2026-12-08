@@ -308,7 +308,7 @@ func (h *Handle) ApproveReturn(c *web.Ctx) (web.Result, error) {
 	if _, err := h.svc.ApproveReturn(c.Request().Context(), req); err != nil {
 		return nil, err
 	}
-	return web.SuccessMessage("ordRetApproved", orderWriteFallback["ordRetApproved"]), nil
+	return web.SuccessMessage(orderenums.OkReturnApproved, "退货申请已通过。"), nil
 }
 
 func (h *Handle) RejectReturn(c *web.Ctx) (web.Result, error) {
@@ -328,7 +328,7 @@ func (h *Handle) RejectReturn(c *web.Ctx) (web.Result, error) {
 	if _, err := h.svc.RejectReturn(c.Request().Context(), req); err != nil {
 		return nil, err
 	}
-	return web.SuccessMessage("ordRetRejected", orderWriteFallback["ordRetRejected"]), nil
+	return web.SuccessMessage(orderenums.OkReturnRejected, "退货申请已拒绝。"), nil
 }
 
 func (h *Handle) ReceiveReturn(c *web.Ctx) (web.Result, error) {
@@ -340,7 +340,7 @@ func (h *Handle) ReceiveReturn(c *web.Ctx) (web.Result, error) {
 	if _, err := h.svc.ReceiveReturn(c.Request().Context(), &orderdto.ReturnReceiveReq{ReturnID: form.ReturnID, WarehouseID: form.WarehouseID, Remark: form.Remark, TransactionID: form.TransactionID, Original: form.Original, OperatorID: id, OperatorName: name, OperatorType: "admin"}); err != nil {
 		return nil, err
 	}
-	return web.SuccessMessage("ordRetReceived", orderWriteFallback["ordRetReceived"]), nil
+	return web.SuccessMessage(orderenums.OkReturnReceived, "退货已收货，库存与退款已处理。"), nil
 }
 
 func applyReturnOperator(c *web.Ctx, req *orderdto.ReturnReviewReq) {

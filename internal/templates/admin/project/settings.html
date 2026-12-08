@@ -7,6 +7,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../../ui/textarea.jet"}}
+{{block pageTitle()}}{{ t("cfgTitle", "站点设置") }}{{end}}
 {{block topbarTitle()}}{{ t("cfgTitle", "站点设置") }}{{end}}
 {{block body()}}
 
@@ -22,13 +23,8 @@
     </section>
     {{else}}
     {* 页头：标题 + 领域说明（含「待实现能力」清单）；工程切换是「当前操作对象」，不是表单字段。 *}
+    {{if isset(.Projects)}}{{if len(.Projects) > 1}}
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("cfgTitle", "站点设置") }}</h1>
-                            </div>
-        </div>
-        {{if isset(.Projects)}}{{if len(.Projects) > 1}}
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/settings">
                 <label class="sr-only" for="settings-project">{{ t("cfgFieldProject", "站点工程") }}</label>
@@ -39,8 +35,8 @@
                 </select>
             </form>
         </div>
-        {{end}}{{end}}
     </header>
+    {{end}}{{end}}
 
     {* 页面级**装载失败**提示：本页取数失败时由 handler 给**事实**（key + 中文兜底 + `%s` 参数），
        取词在本模板做（tf）—— 控制器不提前翻，语言由当前请求决定。
@@ -178,10 +174,11 @@
                         <tbody>
                         {{range _, p := .URLPatterns}}
                         <tr>
-                            <td>{{if p.Kind == "article"}}{{ t("urlKindArticle", "文章详情页") }}{{else if p.Kind == "product"}}{{ t("urlKindProduct", "商品详情页") }}{{else if p.Kind == "product_category"}}{{ t("urlKindCategory", "商品分类页") }}{{else if p.Kind == "product_brand"}}{{ t("urlKindBrand", "品牌页") }}{{else}}{{ t("urlKindTag", "标签页") }}{{end}}</td>
+                            <td>{{if p.Kind == "article"}}{{ t("urlKindArticle", "文章详情页") }}{{else if p.Kind == "article_category"}}{{ t("urlKindArtCat", "文章分类页") }}{{else if p.Kind == "product"}}{{ t("urlKindProduct", "商品详情页") }}{{else if p.Kind == "product_category"}}{{ t("urlKindCategory", "商品分类页") }}{{else if p.Kind == "product_brand"}}{{ t("urlKindBrand", "品牌页") }}{{else}}{{ t("urlKindTag", "标签页") }}{{end}}</td>
                             <td>
                                 {* 控件名必须是字面量：门禁与契约按精确 name 对账，动态拼键会退化成「未检查」。 *}
                                 {{if p.Kind == "article"}}<input type="text" class="form-input" name="urlPattern_article" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">
+                                {{else if p.Kind == "article_category"}}<input type="text" class="form-input" name="urlPattern_article_category" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">
                                 {{else if p.Kind == "product"}}<input type="text" class="form-input" name="urlPattern_product" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">
                                 {{else if p.Kind == "product_category"}}<input type="text" class="form-input" name="urlPattern_product_category" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">
                                 {{else if p.Kind == "product_brand"}}<input type="text" class="form-input" name="urlPattern_product_brand" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">

@@ -5,9 +5,9 @@ import { effective, effectiveWithSource } from '../../geometry.js';
 // 读时归一，写时把字符串就地迁移成对象，保证旧文档不必先迁移也能编辑。
 
 import { get, commit, segmentFriendly } from './base.js';
-import type { ControlContext } from './base.js';
-import type { Control } from '../../contracts.js';
-import type { Device } from '../../instance.js';
+import type { ControlContext } from './base.ts';
+import type { Control } from '../../contracts.ts';
+import type { Device } from '../../instance.ts';
 import { normalizeAssetURL } from '../../core.js';
 
 /** 当前编辑设备（顶栏设备与检查器共用同一个状态）。 */

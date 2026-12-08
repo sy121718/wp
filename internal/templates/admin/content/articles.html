@@ -8,6 +8,8 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
+{{block pageTitle()}}{{ t("artsHeading", "文章") }}{{end}}
+{{block topbarTitle()}}{{ t("artsHeading", "文章") }}{{end}}
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
@@ -27,8 +29,8 @@
        Err 是**事实**（key + 中文兜底），取词在这里发生 —— 控制器不取词，英文后台下
        这条提示才能真正跟着语言走。判空用 .Err.Key：articleErrMsgOfFact 的契约是
        「Key 为空即空事实」（见 content_page.go）。 *}
-    {{if isset(.Err) && .Err.Key != ""}}
-    <p class="badge badge-warning" role="alert">{{ t("artsLastError", "上一次操作未完成：") }}{{ t(.Err.Key, .Err.Fallback) }}</p>
+    {{if isset(.Err) && (.Err.Key != "" || .Err.Fallback != "")}}
+    <p class="badge badge-warning" role="alert">{{ t("artsLastError", "上一次操作未完成：") }}{{if .Err.Fallback != "" && .Err.Fallback != .Err.Key}}{{ t(.Err.Key, .Err.Fallback) }}{{else}}{{ t(.Err.Key, t("uiInternalErr", "系统内部错误，请稍后重试")) }}{{end}}</p>
     {{end}}
 
     {* 有 stale 时**什么都不渲染**：清单在抽屉里，列表卡头部徽章就是入口 ——
@@ -84,7 +86,7 @@
         {{end}}{{end}}{{end}}
         <a class="btn btn-sm" href="{{ route("admin.content.settings") }}">{{ t("aSetTitle", "文章设置") }}</a>
         {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="{{ route("admin.content.new") }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
+        <a class="btn btn-sm btn-primary" href="{{ queryURL(route("admin.content.new"), "projectId", projectID) }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
         {{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -144,9 +146,9 @@
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
                     </td>
-                    <td><a class="row-title-link" href="{{ safeURL((r.EditURL)) }}">{{r.Title}}</a></td>
-                    <td class="text-mono">{{r.Slug}}</td>
-                    <td>{{r.Excerpt}}</td>
+                    <td><a class="row-title-link" href="{{ safeURL((r.EditURL)) }}">{{if r.Title}}{{r.Title}}{{else}}—{{end}}</a></td>
+                    <td class="text-mono">{{if r.Slug}}{{r.Slug}}{{else}}—{{end}}</td>
+                    <td>{{if r.Excerpt}}{{r.Excerpt}}{{else}}—{{end}}</td>
                     <td>
                         {{if r.Published}}
                         {{badge("success", t(r.StateKey, r.StateFallback))}}

@@ -3,8 +3,7 @@ package buildhttp
 import (
 	"context"
 	"errors"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	buildcontract "go_wp/internal/module/build/contract"
 	buildtasks "go_wp/internal/module/build/inbound/tasks"
 	buildservice "go_wp/internal/module/build/service"
@@ -85,7 +84,7 @@ func (m *BuildModule) Setup() {
 		return
 	}
 	handle := NewHandle(m.Service)
-	build := m.platform.API.Group("/build", builtin.SessionAuthMiddleware())
+	build := m.platform.API.Group("/build", mw.SessionAuthMiddleware())
 	build.GET("/queue", handle.Queue)
 	build.GET("/jobs", handle.List)
 	build.POST("/retry", handle.Retry)

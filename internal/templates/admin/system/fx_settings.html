@@ -9,12 +9,8 @@
 {{quote := .QuoteCurrency}}
 {{st := .Settings}}
 <div class="stack">
+    {{if len(.Projects) > 1}}
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("fxTitle", "币种与汇率"))}}
-            <p class="page-sub">{{ t("fxSub", "汇率是追加式历史：新汇率只影响之后的单据，已冻结单据的汇率不变。") }}</p>
-        </div>
-        {{if len(.Projects) > 1}}
         <div class="page-actions">
             <form class="page-context form-inline" method="get" action="/admin/system/fx">
                 <select class="form-select" name="project" onchange="this.form.submit()">
@@ -24,8 +20,8 @@
                 </select>
             </form>
         </div>
-        {{end}}
     </header>
+    {{end}}
 
     {* 卡片 1：主币种与自动同步参数 *}
     <section class="card card-body">

@@ -75,12 +75,11 @@ func orderEntityToBasic(e *ordermodel.OrderEntity) *orderdto.OrderBasic {
 		return nil
 	}
 	return &orderdto.OrderBasic{
-		ID:                e.ID,
-		ProjectID:         e.ProjectID,
-		OrderNo:           e.OrderNo,
-		Status:            e.Status,
-		FulfillmentStatus: e.FulfillmentStatus,
-		Currency:          e.Currency,
+		ID:            e.ID,
+		ProjectID:     e.ProjectID,
+		OrderNo:       e.OrderNo,
+		Status:        e.Status,
+		Currency:      e.Currency,
 		Subtotal:          e.Subtotal,
 		Total:             e.Total,
 		BaseTotal:         e.BaseTotal,

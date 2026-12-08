@@ -316,6 +316,7 @@ func init() {
 		Fns:    []string{"initImageLightboxes"},
 		Feats:  []string{"data-sky-lightbox-open"},
 		Source: enhanceJS,
+		DeferViewport: true,
 	})
 }
 

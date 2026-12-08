@@ -299,7 +299,7 @@ func (p *cssSourceParser) run() error {
 		// @hover / @active 是样式桶专用指令；校验的是指令后的真实选择器，
 		// 不是带前缀的整串。
 		selForCheck := selector
-		for _, directive := range []string{"@hover ", "@active "} {
+		for _, directive := range []string{"@hover ", "@active ", "@starting-style "} {
 			if strings.HasPrefix(selForCheck, directive) {
 				selForCheck = strings.TrimSpace(strings.TrimPrefix(selForCheck, directive))
 				break
@@ -322,6 +322,9 @@ func (p *cssSourceParser) run() error {
 		case strings.HasPrefix(selector, "@active "):
 			scoped = replaceAmp(strings.TrimSpace(strings.TrimPrefix(selector, "@active")), p.scope)
 			p.buckets.AddActive(scoped, decls)
+		case strings.HasPrefix(selector, "@starting-style "):
+			scoped = replaceAmp(strings.TrimSpace(strings.TrimPrefix(selector, "@starting-style")), p.scope)
+			p.buckets.AddStartingStyle(scoped, decls)
 		default:
 			bp := p.mediaBP
 			if bp == "" {

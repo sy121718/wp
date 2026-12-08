@@ -1339,6 +1339,14 @@
       "remark": "admin.theme_settings.label.optWeightSemiBold"
     },
     {
+      "key": "urlKindArtCat",
+      "value": "Article category page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
       "key": "urlKindArticle",
       "value": "Article detail",
       "scope": "admin_ui",

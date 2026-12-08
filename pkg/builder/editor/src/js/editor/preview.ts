@@ -1,6 +1,6 @@
 // 模拟状态只活在编辑器内存与预览 query，保存/发布载荷不携带它。
-import type { EditorMethods } from './instance.js';
-import type { EditorInstance, PreviewState } from './instance.js';
+import type { EditorMethods } from './instance.ts';
+import type { EditorInstance, PreviewState } from './instance.ts';
 
 /** 预览 query 拼装：默认态不写参数，其余态写 previewState。 */
 export function previewRequestURL(path: string, state: PreviewState | null | undefined): string {

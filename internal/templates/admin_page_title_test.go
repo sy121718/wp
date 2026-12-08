@@ -58,13 +58,13 @@ var adminTitledPages = []adminTitledPage{
 	{template: "admin/system/menus.html", key: "MsgMenusTitle", zh: "菜单管理", en: "Menus"},
 	{template: "admin/system/permissions.html", key: "permTitle", zh: "权限资源", en: "Permissions"},
 	{template: "admin/system/datarules.html", key: "dataruleTitle", zh: "数据权限", en: "Data rules"},
-	{template: "admin/system/datarule_form.html", key: "dataruleTitle", zh: "数据权限", en: "Data rules", hasDetail: true},
+	{template: "admin/system/datarule_form.html", key: "ruleEditPageTtl", zh: "编辑数据规则 #", en: "Edit data rule #", hasDetail: true},
 	{template: "admin/system/i18n.html", key: "lngTitle", zh: "文案词条", en: "Text entries"},
 }
 
 var (
 	titleTagPattern    = regexp.MustCompile(`(?s)<title>(.*?)</title>`)
-	topbarTitlePattern = regexp.MustCompile(`(?s)<div class="topbar-title">(.*?)</div>`)
+	topbarTitlePattern = regexp.MustCompile(`(?s)<h1 class="topbar-title">(.*?)</h1>`)
 )
 
 // newAdminTitleSet 用真实磁盘模板搭一个 Jet 集：标题收口是模板层的事，
@@ -380,6 +380,48 @@ func TestAdminPageTitleBlocksComeAfterImports(t *testing.T) {
 				t.Fatalf("模板缺少 topbarTitle block（顶栏会退回 layout 的 .title 兜底）")
 			}
 		})
+	}
+}
+
+// TestAdminPagesDoNotRepeatHeadingInBody 守住「顶栏唯一页面标题」规则：
+// 所有继承 admin/layout.html 的后台整页模板，正文区不得再出现 page_title.html、
+// page-head-main、page-title-row 或 <h1>（全页唯一 <h1> 只在顶栏 .topbar-title）。
+func TestAdminPagesDoNotRepeatHeadingInBody(t *testing.T) {
+	commentRe := regexp.MustCompile(`(?s)\{\*.*?\*\}`)
+	extendsRe := regexp.MustCompile(`extends\s+"[^"]*layout\.html"`)
+	h1Re := regexp.MustCompile(`<h1[\s>]`)
+	checked := 0
+	err := filepath.WalkDir("admin", func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".html") {
+			return nil
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		src := commentRe.ReplaceAllString(string(raw), "")
+		if !extendsRe.MatchString(src) {
+			return nil
+		}
+		checked++
+		for _, forbidden := range []string{"page_title.html", "page-head-main", "page-title-row"} {
+			if strings.Contains(src, forbidden) {
+				t.Errorf("%s 正文不得再包含重复页头标记 %q（标题统一由顶栏 .topbar-title 提供）", path, forbidden)
+			}
+		}
+		if h1Re.MatchString(src) {
+			t.Errorf("%s 正文不得再出现 <h1>（全页唯一 <h1> 归 layout.html 的 .topbar-title）", path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("扫描 admin 模板失败: %v", err)
+	}
+	if checked == 0 {
+		t.Fatal("未扫描到任何继承 layout.html 的后台整页模板")
 	}
 }
 

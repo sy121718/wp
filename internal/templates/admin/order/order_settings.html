@@ -8,10 +8,6 @@
 {{st := .Settings}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("oeSetTitle", "订单设置"))}}
-            <p class="page-sub">{{ t("oeSetSub", "支付与售后时长、订单号规则；保存即生效并写设置审计。") }}</p>
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL((.CarrierHref)) }}">{{ t("oeSetCarriers", "承运商管理") }}</a>
             <a class="btn btn-ghost" href="{{ safeURL((.CouponHref)) }}">{{ t("oeSetCoupons", "优惠码") }}</a>

@@ -32,8 +32,8 @@
     }
 
     // 提交给 SaveModelsReq.models 的一行。
-    type ModelEntryDraft = import('./application-json.generated.js').ModelEntry;
-    type SaveModelsReq = import('./application-json.generated.js').SaveModelsReq;
+    type ModelEntryDraft = import('./application-json.generated.d.ts').ModelEntry;
+    type SaveModelsReq = import('./application-json.generated.d.ts').SaveModelsReq;
 
     function byId(id: string): HTMLElement | null { return document.getElementById(id); }
     function str(v: unknown): string { return v === undefined || v === null ? '' : String(v); }

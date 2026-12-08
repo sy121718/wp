@@ -61,6 +61,8 @@ type Props struct {
 
 	HoverLift bool `json:"hoverLift,omitempty" ct:"bool,sec=style,label=悬停上浮"`
 
+	Palette string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
+
 	BadgeColor string `json:"badgeColor,omitempty" ct:"color,maxlen=200,sec=style,label=角标颜色" l10n:"-"`
 
 	TitleColor string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色" l10n:"-"`
@@ -102,6 +104,9 @@ var Widget = core.Atom[Props]{
 }
 
 func validateExtra(p *Props, nodeID string) (err error) {
+	if err := core.ValidateColorPalette(p.Palette); err != nil {
+		return err
+	}
 	if p.ButtonLink != "" && !core.IsSafeURL(p.ButtonLink) {
 		return fmt.Errorf("按钮链接协议非法: %q", p.ButtonLink)
 	}
@@ -161,6 +166,10 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		horizDir = "row-reverse"
 	}
 	isHoriz := p.Layout == LayoutHorizontal || p.Layout == LayoutHorizontalReverse
+	accentDefault := "var(--sky-c-primary, #2563eb)"
+	if p.Palette != "" {
+		accentDefault = core.ResolvePaletteColor(p.Palette, "")
+	}
 
 	vars := map[string]string{
 		"card_bg":      orDefault(p.CardBg, "var(--sky-c-surface, #fff)"),
@@ -170,7 +179,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"shadow":       shadowVal,
 		"img_ratio":    imageRatios[p.ImageRatio],
 		"has_badge":    core.BoolVar(strings.TrimSpace(p.BadgeText) != ""),
-		"badge_color":  orDefault(p.BadgeColor, "var(--sky-c-primary, #2563eb)"),
+		"badge_color":  orDefault(p.BadgeColor, accentDefault),
 		"hover_lift":   core.BoolVar(p.HoverLift),
 		"layout_auto":  core.BoolVar(p.Layout == ""),
 		"layout_horiz": core.BoolVar(isHoriz),
@@ -178,7 +187,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"layout_over":  core.BoolVar(isOverlay),
 		"title":        orDefault(p.TitleColor, titleDefault),
 		"text":         orDefault(p.TextColor, textDefault),
-		"btn_bg":       orDefault(p.ButtonColor, "var(--sky-c-primary, #2563eb)"),
+		"btn_bg":       orDefault(p.ButtonColor, accentDefault),
 		"btn_text":     orDefault(p.ButtonTextColor, "var(--sky-c-on-primary, #fff)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, cardCSS, vars); err != nil {

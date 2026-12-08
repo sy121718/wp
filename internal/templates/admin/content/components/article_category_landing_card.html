@@ -1,0 +1,75 @@
+{* admin/content/components/article_category_landing_card.html — 文章分类「选模板做落地页 + 预览真前台 + 转可视化画布」卡片（静态写端点，符合字段门禁）。 *}
+{{l := .Landing}}
+{{pid := .ProjectID}}
+{{csrf := .CSRF}}
+{{if l.Available}}
+<section class="card card-body">
+    <h2 class="card-title mb-md">{{ t("taxLanding", "落地页模板与可视化画布") }}</h2>
+    <div class="taxonomy-landing-meta">
+        <span class="text-mute text-sm">{{ t("taxArchPath", "归档路径") }}：<code>{{l.ArchivePath}}</code></span>
+        {{if l.HasCustomLanding}}
+        {{badge("info", t("artCatModeVis", "可视化落地页"))}}
+        {{else}}
+        {{badge("mute", t("artCatModeArch", "默认归档筛选"))}}
+        {{end}}
+        {{if l.Published}}
+        {{badge("success", t("artStatePub", "已发布"))}}
+        {{else}}
+        {{badge("mute", t("artStateUnpub", "未发布"))}}
+        {{end}}
+    </div>
+
+    <form data-write hx-post="/admin/article-categories/apply-template" hx-target="find [data-write-result]"
+          hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline">
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{pid}}">
+        <input type="hidden" name="id" value="{{l.EntityID}}">
+        <div data-write-result></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        <label class="form-label" for="artcat-landing-tpl">{{ t("taxTplLabel", "落地页模板") }}</label>
+        <select class="form-select" id="artcat-landing-tpl" name="templateId">
+            <option value="">{{ t("taxTplDefault", "跟随类型默认归档模板") }}</option>
+            {{range _, opt := l.Templates}}
+            <option value="{{opt.ID}}"{{if opt.ID == l.TemplateID}} selected{{end}}>{{opt.Name}}{{if opt.ID == l.DefaultTemplateID}} · {{ t("tplBindCur", "默认") }}{{end}}</option>
+            {{end}}
+        </select>
+        <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("taxApplyTpl", "应用模板") }}</button>
+    </form>
+
+    <div class="taxonomy-landing-actions">
+        <a class="btn btn-sm" href="{{ safeURL((l.PreviewURL)) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
+        <form data-write hx-post="/admin/article-categories/visual" hx-target="find [data-write-result]"
+              hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-article-category-visual-link]" class="form-inline">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{pid}}">
+            <input type="hidden" name="id" value="{{l.EntityID}}">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("taxVisEdit", "转为可视化画布") }}</button>
+        </form>
+        <form data-write hx-post="/admin/article-categories/publish" hx-target="find [data-write-result]"
+              hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{pid}}">
+            <input type="hidden" name="id" value="{{l.EntityID}}">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <button type="submit" class="btn btn-sm" data-requires-js hidden disabled>{{ t("taxPubBtn", "发布静态页") }}</button>
+        </form>
+        {{if l.Published && l.PublicURL != ""}}
+        <a class="btn btn-sm btn-ghost" href="{{ safeURL((l.PublicURL)) }}" target="_blank" rel="noopener">{{ t("artsOnline", "线上") }}</a>
+        {{end}}
+        {{if l.HasCustomLanding}}
+        <form data-write hx-post="/admin/article-categories/reset-archive" hx-target="find [data-write-result]"
+              hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{pid}}">
+            <input type="hidden" name="id" value="{{l.EntityID}}">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <button type="submit" class="btn btn-sm btn-ghost" data-requires-js hidden disabled>{{ t("taxResetTpl", "恢复模板模式") }}</button>
+        </form>
+        {{end}}
+    </div>
+</section>
+{{end}}

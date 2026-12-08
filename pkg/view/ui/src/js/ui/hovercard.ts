@@ -43,6 +43,9 @@
     var current: HoverState | null = null;
     var hideTimer = 0;
 
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
+    var HOVER_LAYER_ID = 'wb-hovercard';
+
     function ensureLayer(): HTMLElement {
         if (layer && layer.parentNode) { return layer; }
         layer = document.createElement('div');
@@ -50,6 +53,10 @@
         layer.setAttribute('hidden', '');
         document.body.appendChild(layer);
         return layer;
+    }
+
+    function supportsPopover(el: HTMLElement): boolean {
+        return typeof (el as HTMLElement & { showPopover?: () => void }).showPopover === 'function';
     }
 
     function place(trigger: Element, panel: HTMLElement) {
@@ -61,20 +68,28 @@
         }
         if (left < EDGE) { left = EDGE; }
         var top = t.bottom + GAP;
+        var side = 'bottom';
         // 下方放不下就翻到上方；上方也放不下（触发器贴着视口边缘）时贴住视口下沿 ——
         // 宁可压住触发元素，也不能让卡片跑出视口（跑出去等于点了没反应）。
         if (top + p.height > global.innerHeight - EDGE) {
             top = t.top - GAP - p.height;
+            side = 'top';
             if (top < EDGE) { top = Math.max(EDGE, global.innerHeight - EDGE - p.height); }
         }
         panel.style.left = Math.round(left) + 'px';
         panel.style.top = Math.round(top) + 'px';
+        panel.setAttribute('data-side', side);
     }
 
     function close() {
         clearTimeout(hideTimer);
         if (!current) { return; }
+        if (WBUI.layer) { WBUI.layer.pop(HOVER_LAYER_ID); }
         current.host.removeAttribute('data-open');
+        current.host.setAttribute('data-state', 'closed');
+        if (supportsPopover(current.panel)) {
+            try { (current.panel as HTMLElement & { hidePopover: () => void }).hidePopover(); } catch (_) {}
+        }
         if (current.panel.parentNode) { current.panel.parentNode.removeChild(current.panel); }
         current = null;
         if (layer) { layer.setAttribute('hidden', ''); }
@@ -88,14 +103,30 @@
         var panel = document.createElement('div');
         panel.className = 'wb-hover-card';
         panel.setAttribute('role', 'tooltip');
+        panel.setAttribute('data-state', 'open');
         panel.appendChild(tpl.content.cloneNode(true));
         ensureLayer().appendChild(panel);
         // ensureLayer 一定返回了 layer。
         (layer as HTMLElement).removeAttribute('hidden');
-        // 先插入再量尺寸：面板必须在文档里才量得到真实宽高（决定要不要翻转）。
+        if (supportsPopover(panel)) {
+            panel.setAttribute('popover', 'manual');
+            try { (panel as HTMLElement & { showPopover: () => void }).showPopover(); } catch (_) {}
+        }
+        // 先插入（并进 Top-Layer）再量尺寸：面板必须在文档里才量得到真实宽高（决定要不要翻转）。
         place(trigger, panel);
         current = { host: host, panel: panel, trigger: trigger };
         host.setAttribute('data-open', '');
+        host.setAttribute('data-state', 'open');
+        if (WBUI.layer) {
+            WBUI.layer.push(HOVER_LAYER_ID, {
+                element: panel,
+                trigger: trigger,
+                closeOnOutside: false,
+                closeOnEscape: true,
+                restoreFocus: false,
+                onDismiss: function () { close(); }
+            });
+        }
     }
 
     function scheduleClose() {

@@ -16,7 +16,7 @@ import type {
     EditorDocument,
     EditorMeta,
     ComponentNode,
-} from './contracts.js';
+} from './contracts.ts';
 
 /** 画布设备预设。 */
 export type Device = 'desktop' | 'tablet' | 'mobile';

@@ -223,6 +223,42 @@ func filterOf(p *Props, ctx *core.RenderContext, source string) (map[string]stri
 			merged[key] = value
 		}
 	}
+	if ctx != nil {
+		if source == "content:article" {
+			if _, hasCatID := merged["categoryId"]; !hasCatID {
+				if _, hasCat := merged["category"]; !hasCat {
+					if archType, archID := ctx.ArchiveEntity(); archType == "article_category" && strings.TrimSpace(archID) != "" {
+						merged["categoryId"] = strings.TrimSpace(archID)
+					}
+				}
+			}
+		} else if source == "content:product" {
+			archType, archID := ctx.ArchiveEntity()
+			archID = strings.TrimSpace(archID)
+			if archID != "" {
+				switch archType {
+				case "product_category", "category":
+					if _, ok := merged["categoryId"]; !ok {
+						if _, ok2 := merged["categoryIds"]; !ok2 {
+							merged["categoryId"] = archID
+						}
+					}
+				case "product_brand", "brand":
+					if _, ok := merged["brandId"]; !ok {
+						if _, ok2 := merged["brandIds"]; !ok2 {
+							merged["brandId"] = archID
+						}
+					}
+				case "product_tag", "tag":
+					if _, ok := merged["tagId"]; !ok {
+						if _, ok2 := merged["tagIds"]; !ok2 {
+							merged["tagId"] = archID
+						}
+					}
+				}
+			}
+		}
+	}
 	if len(merged) == 0 {
 		return nil, ""
 	}

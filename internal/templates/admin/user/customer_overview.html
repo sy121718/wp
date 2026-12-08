@@ -3,15 +3,10 @@
 {* 本页不做任何自己的算术 —— 口径的解释权只在拥有 orders 表的那个模块（见 AGENTS.md「聚合口径（跨模块只读）」）。 *}
 {* Jet 方言：range 用 `range _, x := .List` 形式时 `.` 仍指向根作用域，元素走绑定变量。 *}
 {{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("custOvTitle", "客户概览") }}{{end}}
+{{block topbarTitle()}}{{ t("custOvTitle", "客户概览") }}{{end}}
 {{block body()}}
 <div class="stack customers-page">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("custOvTitle", "客户概览") }}</h1>
-                            </div>
-        </div>
-    </header>
 
     {* 时间筛选条走后台统一组件（admin/partials/date_filter.html）：快捷区间由模板声明、
        ui/daterange.js 负责算区间并填两个 date，档位字段恒为 custom；服务端

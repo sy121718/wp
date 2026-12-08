@@ -22,7 +22,7 @@ import { workspaceMethods } from './methods/workspace.js';
 import { panelsMethods } from './methods/panels.js';
 import { shortcutsMethods } from './methods/shortcuts.js';
 import { previewMethods } from './preview.js';
-import type { EditorInstance } from './instance.js';
+import type { EditorInstance } from './instance.ts';
 
 /**
  * 实例的初始状态与基础方法。

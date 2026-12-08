@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	adminenums "go_wp/internal/module/admin/enums"
 	adminmodel "go_wp/internal/module/admin/model"
 	i18nenums "go_wp/internal/module/i18n/enums"
@@ -59,9 +60,9 @@ func newI18nWriteFixture(t *testing.T) *i18nWriteFixture {
 
 			i18nAPI := api.Group("/i18n")
 			i18nAPI.Use(
-				builtin.SessionAuthMiddleware(),
+				mw.SessionAuthMiddleware(),
 				builtin.CSRFMiddleware(),
-				builtin.CasbinMiddleware(),
+				mw.CasbinMiddleware(),
 			)
 			i18nAPI.Group("").Fragment().POST("/save", i18nhttp.NewHandle().I18nEntryWrite)
 		},

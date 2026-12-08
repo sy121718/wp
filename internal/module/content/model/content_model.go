@@ -76,6 +76,19 @@ func (m *Model) GetBySlug(ctx context.Context, projectID, entityType, slug strin
 	return e, err
 }
 
+// ListDistinctCategories 返回工程下已有文章用过的去重分类列表（按字母/字典序）。
+func (m *Model) ListDistinctCategories(ctx context.Context, projectID string) ([]string, error) {
+	var cats []string
+	err := m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&Entity{}).
+			Where("project_id = ? AND entity_type = ? AND btrim(COALESCE(data->>'category', '')) <> ''", projectID, "article").
+			Distinct("btrim(data->>'category')").
+			Order("btrim(data->>'category') ASC").
+			Pluck("btrim(data->>'category')", &cats).Error
+	})
+	return cats, err
+}
+
 func contentListQuery(tx *gorm.DB, projectID, entityType, keyword string) *gorm.DB {
 	q := tx.Model(&Entity{}).Where("project_id = ?", projectID)
 	if entityType != "" {
@@ -237,6 +250,12 @@ func (m *Model) CountForCollection(ctx context.Context, projectID, entityType st
 	return total, err
 }
 
+var pluralFilterFields = map[string]string{
+	"categoryId":   "categoryIds",
+	"categorySlug": "categorySlugs",
+	"category":     "categories",
+}
+
 func collectionQuery(tx *gorm.DB, projectID, entityType string, filter map[string]string) *gorm.DB {
 	q := tx.Table(tableNameContents).Where("project_id = ?", projectID)
 	if entityType != "" {
@@ -249,8 +268,13 @@ func collectionQuery(tx *gorm.DB, projectID, entityType string, filter map[strin
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		// 标量按等值、数组按包含：与 service 的内存过滤同一语义，
-		// 将来 data 里存多分类数组时不用再改取数语句。
+		// 标量按等值、数组按包含；分类字段额外匹配对应的多选数组（categoryIds/categorySlugs/categories）。
+		if plural := pluralFilterFields[k]; plural != "" {
+			q = q.Where(
+				"((data ->> ?::text) = ?::text OR (jsonb_typeof(data -> ?::text) = 'array' AND (data -> ?::text) @> jsonb_build_array(?::text)) OR (jsonb_typeof(data -> ?::text) = 'array' AND (data -> ?::text) @> jsonb_build_array(?::text)))",
+				k, filter[k], k, k, filter[k], plural, plural, filter[k])
+			continue
+		}
 		q = q.Where(
 			"((data ->> ?::text) = ?::text OR (jsonb_typeof(data -> ?::text) = 'array' AND (data -> ?::text) @> jsonb_build_array(?::text)))",
 			k, filter[k], k, k, filter[k])

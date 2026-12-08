@@ -10,13 +10,8 @@
 {{selectedProject := .SelectedProject}}
 {{paths := .Paths}}
 <div class="stack">
+    {{if len(.Projects) > 1}}
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("seoTitle", "SEO 控制台") }}</h1>
-                            </div>
-        </div>
-        {{if len(.Projects) > 1}}
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/seo">
                 <label class="sr-only" for="seo-project">{{ t("seoLabelProject", "站点") }}</label>
@@ -27,8 +22,8 @@
                 </select>
             </form>
         </div>
-        {{end}}
     </header>
+    {{end}}
 
     {* ===== 主职能：产物 SEO 体检 ===== *}
     {* data-seo-audit-scope 是本页唯一的关联锚点：表单与结果区是兄弟节点，

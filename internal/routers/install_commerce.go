@@ -37,7 +37,9 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	inventories := w.inventories.Service
 
 	// overview 只读模块：只消费各域 contract，在有了 inventories 后构造。
-	w.membership = membershiphttp.NewMembershipModule(membershiphttp.MembershipDeps{Platform: w.platform})
+	w.membership = membershiphttp.NewMembershipModule(membershiphttp.MembershipDeps{
+		Platform: w.platform, Projects: w.projects.Service,
+	})
 	members := w.membership.Service
 
 	settings := w.sysconfig.Service

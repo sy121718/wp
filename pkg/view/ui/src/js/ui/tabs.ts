@@ -24,64 +24,130 @@
         if (!id) { return null; }
         var doc = group.ownerDocument;
         var panel = doc ? doc.getElementById(id) : null;
-        // 面板必须是本组的：aria-controls 写错时不能跨组点亮别人的面板。
+        // 面板必须是本组的：aria-controls 写错或嵌套 tabs 时不能跨组点亮别人的面板。
         return panel && group.contains(panel) ? (panel as HTMLElement) : null;
     }
 
-    function select(group: Element, tab: Element): void {
-        var tabs = WBUI.$$<HTMLElement>('[role="tab"]', group);
+    function ownTabs(group: Element): HTMLElement[] {
+        var out: HTMLElement[] = [];
+        WBUI.each(WBUI.$$<HTMLElement>('[role="tab"]', group), function (tab) {
+            if (tab.closest('[data-tabs]') === group) {
+                out.push(tab);
+            }
+        });
+        return out;
+    }
+
+    function syncIndicator(group: Element, tab: HTMLElement | null, animate: boolean): void {
+        if (!tab) { return; }
+        var tablist = tab.closest('[role="tablist"]') as HTMLElement | null;
+        if (!tablist || !group.contains(tablist)) { return; }
+        var w = tab.offsetWidth;
+        if (!w) { return; }
+        if (animate) {
+            tablist.setAttribute('data-tab-animated', '1');
+        }
+        tablist.style.setProperty('--tab-x', tab.offsetLeft + 'px');
+        tablist.style.setProperty('--tab-y', Math.max(0, tab.offsetTop + tab.offsetHeight - 2) + 'px');
+        tablist.style.setProperty('--tab-w', w + 'px');
+        tablist.setAttribute('data-tab-ready', '1');
+    }
+
+    function select(group: Element, tab: Element, animate?: boolean): void {
+        var tabs = ownTabs(group);
         for (var i = 0; i < tabs.length; i++) {
             var item = tabs[i];
             var active = item === tab;
             item.setAttribute('aria-selected', active ? 'true' : 'false');
             item.setAttribute('tabindex', active ? '0' : '-1');
+            item.setAttribute('data-state', active ? 'active' : 'inactive');
             if (active) {
                 item.setAttribute('data-tab-active', '1');
             } else {
                 item.removeAttribute('data-tab-active');
             }
             var panel = panelOf(group, item);
-            if (panel) { panel.hidden = !active; }
+            if (panel) {
+                panel.hidden = !active;
+                panel.setAttribute('data-state', active ? 'active' : 'inactive');
+            }
         }
+        syncIndicator(group, tab as HTMLElement, !!animate);
     }
 
     function activeTab(group: Element): HTMLElement | null {
-        return group.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+        var tabs = ownTabs(group);
+        for (var i = 0; i < tabs.length; i++) {
+            if (tabs[i].getAttribute('aria-selected') === 'true') { return tabs[i]; }
+        }
+        return null;
     }
 
-    function move(group: Element, current: Element, step: number): void {
-        var tabs = WBUI.$$<HTMLElement>('[role="tab"]', group);
-        if (!tabs.length) { return; }
+    function nextByStep(tabs: HTMLElement[], current: Element, key: string): HTMLElement | null {
+        if (!tabs.length) { return null; }
+        if (typeof WBUI.roving === 'function') {
+            return WBUI.roving(tabs, current, key, { orientation: 'horizontal', loop: true });
+        }
+        if (key === 'Home') { return tabs[0]; }
+        if (key === 'End') { return tabs[tabs.length - 1]; }
+        var step = key === 'ArrowRight' ? 1 : (key === 'ArrowLeft' ? -1 : 0);
+        if (step === 0) { return null; }
         var index = 0;
         for (var i = 0; i < tabs.length; i++) { if (tabs[i] === current) { index = i; break; } }
-        var next = (index + step + tabs.length) % tabs.length;
-        select(group, tabs[next]);
-        tabs[next].focus();
+        return tabs[(index + step + tabs.length) % tabs.length];
     }
 
     function init(root: ParentNode): void {
         WBUI.each(WBUI.$$<HTMLElement>('[data-tabs]', root), function (group) {
-            if (!WBUI.markOnce(group, 'Tabs')) { return; }
-            // 首次增强时校准一次：模板可能只标了 aria-selected，没有 tabindex/hidden。
-            var current = activeTab(group) || group.querySelector<HTMLElement>('[role="tab"]');
-            if (current) { select(group, current); }
+            var setup = function (signal?: AbortSignal) {
+                // 首次增强时校准一次：模板可能只标了 aria-selected，没有 tabindex/hidden。
+                var tabs = ownTabs(group);
+                var current = activeTab(group) || tabs[0] || null;
+                if (current) { select(group, current, false); }
 
-            group.addEventListener('click', function (ev) {
-                var tab = (ev.target as Element | null)?.closest('[role="tab"]');
-                if (!tab || !group.contains(tab)) { return; }
-                ev.preventDefault();
-                select(group, tab);
-            });
+                var onClick = function (ev: Event) {
+                    var tab = (ev.target as Element | null)?.closest('[role="tab"]');
+                    if (!tab || tab.closest('[data-tabs]') !== group) { return; }
+                    ev.preventDefault();
+                    select(group, tab, true);
+                };
 
-            group.addEventListener('keydown', function (ev) {
-                var tab = (ev.target as Element | null)?.closest('[role="tab"]');
-                if (!tab || !group.contains(tab)) { return; }
-                var key = (ev as KeyboardEvent).key;
-                if (key === 'ArrowRight') { ev.preventDefault(); move(group, tab, 1); }
-                else if (key === 'ArrowLeft') { ev.preventDefault(); move(group, tab, -1); }
-                else if (key === 'Home') { ev.preventDefault(); move(group, tab, -1 * WBUI.$$('[role="tab"]', group).length); }
-                else if (key === 'End') { ev.preventDefault(); move(group, tab, WBUI.$$('[role="tab"]', group).length); }
-            });
+                var onKeydown = function (ev: KeyboardEvent) {
+                    var tab = (ev.target as Element | null)?.closest('[role="tab"]');
+                    if (!tab || tab.closest('[data-tabs]') !== group) { return; }
+                    if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft' && ev.key !== 'Home' && ev.key !== 'End') { return; }
+                    ev.preventDefault();
+                    var next = nextByStep(ownTabs(group), tab, ev.key);
+                    if (next) {
+                        select(group, next, true);
+                        next.focus();
+                    }
+                };
+
+                var tablist = current ? current.closest('[role="tablist"]') : group.querySelector('[role="tablist"]');
+                var onResize = function () {
+                    syncIndicator(group, activeTab(group), false);
+                };
+                if (tablist && typeof global.ResizeObserver === 'function') {
+                    var ro = new global.ResizeObserver(onResize);
+                    ro.observe(tablist);
+                    if (signal) {
+                        signal.addEventListener('abort', function () { ro.disconnect(); }, { once: true });
+                    }
+                }
+                if (typeof global.addEventListener === 'function') {
+                    global.addEventListener('resize', onResize, signal ? { signal: signal } : undefined);
+                }
+
+                group.addEventListener('click', onClick, signal ? { signal: signal } : undefined);
+                group.addEventListener('keydown', onKeydown as EventListener, signal ? { signal: signal } : undefined);
+            };
+
+            if (typeof WBUI.mount === 'function') {
+                WBUI.mount(group, 'Tabs', setup);
+            } else if (WBUI.markOnce(group, 'Tabs')) {
+                setup();
+            }
         });
     }
 

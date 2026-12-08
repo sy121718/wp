@@ -2,16 +2,21 @@ package userhttp
 
 import (
 	"errors"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	userenums "go_wp/internal/module/user/enums"
+	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
 
@@ -50,7 +55,7 @@ func TestCustomerErrMsgCarriesFactThenTranslates(t *testing.T) {
 		t.Errorf("en-US 页面出口应给英文译文，实际 %q", got)
 	}
 
-	text := customerMsg{Fallback: "会员等级暂时读不出来"}
+	text := facing.Msg{Fallback: "会员等级暂时读不出来"}
 	if got := response.MsgText(customerFacingLangCtx(t, "en-US"), text); got != "会员等级暂时读不出来" {
 		t.Errorf("成品结论应原样输出，实际 %q", got)
 	}
@@ -84,21 +89,39 @@ func TestCustomerErrMsgFallsBackToInternalFact(t *testing.T) {
 }
 
 func TestCustomerNoticeResolvesEnumKeyByLanguage(t *testing.T) {
+	renderWrite := func(lang, key string) string {
+		e := web.New(nil)
+		e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+		e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+		e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+		e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+		e.Group("").Fragment().POST("/write", func(c *web.Ctx) {
+			customerWriteResult(c, key)
+		})
+		req := httptest.NewRequest(http.MethodPost, "/write", nil)
+		if lang != "" {
+			req.Header.Set("Accept-Language", lang)
+		}
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+		return rec.Body.String()
+	}
+
 	key := userenums.MsgCustomerEnabled
 	i18n.InjectForTest(map[string]map[string]string{
 		key: {"zh-CN": "账号已启用", "en-US": "EN-CUSTOMER-ENABLED"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	if got := customerNotice(customerFacingLangCtx(t, "zh-CN"), key); got != "账号已启用" {
+	if got := renderWrite("zh-CN", key); !strings.Contains(got, "账号已启用") {
 		t.Errorf("zh-CN 回执应给译文，实际 %q", got)
 	}
-	if got := customerNotice(customerFacingLangCtx(t, "en-US"), key); got != "EN-CUSTOMER-ENABLED" {
+	if got := renderWrite("en-US", key); !strings.Contains(got, "EN-CUSTOMER-ENABLED") {
 		t.Errorf("en-US 回执应给英文译文，实际 %q（裸 key 或恒中文说明少了取词那一层）", got)
 	}
 
-	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-	if got := customerNotice(customerFacingLangCtx(t, "en-US"), userenums.MsgCustomerDisabled); got != customerNoticeFallback[userenums.MsgCustomerDisabled] {
+	i18n.InjectForTest(nil, nil)
+	if got := renderWrite("en-US", userenums.MsgCustomerDisabled); !strings.Contains(got, "账号已停用") {
 		t.Errorf("词条缺失时应落中文兜底，实际 %q", got)
 	}
 }

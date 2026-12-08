@@ -27,8 +27,6 @@ import (
 const OrderNewPageTemplate = "admin/order/order_new.html"
 
 const (
-	orderCreatePageTitle = "代客建单"
-
 	orderCreateDefaultRows = 2
 
 	orderCreateMaxRows = 20
@@ -157,8 +155,6 @@ func (h *Handle) render(c *web.Ctx, form orderdto.OrderNewFormResp, fieldErrs ma
 	billCountries := countryOptionViews(tr, countries, form.Bill.Country)
 
 	view := &orderdto.OrderNewPageResp{
-		Title: orderCreatePageTitle,
-
 		Projects:        projects,
 		SelectedProject: selected,
 		LoadFailed:      loadFailed,

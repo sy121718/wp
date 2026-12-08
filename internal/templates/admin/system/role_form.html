@@ -2,7 +2,7 @@
    Role 为 nil 时是新建；编辑时角色编码不可改（更新接口不接收它）。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{if .Role}}{{ t("roleEditTitle", "编辑角色：") }}{{.Role.RoleName}}{{else}}{{ t("roleActCreate", "新建角色") }}{{end}}{{end}}
-{{block topbarTitle()}}{{ t("MsgRolesTitle", "角色管理") }}{{end}}
+{{block topbarTitle()}}{{if .Role}}{{ t("roleEditTitle", "编辑角色：") }}{{.Role.RoleName}}{{else}}{{ t("roleActCreate", "新建角色") }}{{end}}{{end}}
 {{block body()}}
 {{cancel := route("admin.system.roles")}}
 {{csrf := .["csrf_token"]}}
@@ -11,9 +11,6 @@
 {{if .Role}}{{formTitle = sprintf("%s%s", t("roleEditTitle", "编辑角色："), r.RoleName)}}{{end}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", formTitle)}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>

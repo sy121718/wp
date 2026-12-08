@@ -12,8 +12,8 @@ import {
   submitGeometryCommit,
   initializeGeometry,
 } from "./geometry-inspector.js";
-import type { EditorInstance, Device } from "./instance.js";
-import type { EditorDocument, ComponentNode } from "./contracts.js";
+import type { EditorInstance, Device } from "./instance.ts";
+import type { EditorDocument, ComponentNode } from "./contracts.ts";
 import {
   effective,
   override,
@@ -24,7 +24,7 @@ import {
   round,
   toLocal,
 } from "./geometry.js";
-import type { Rect, Point, Handle, Guide, Limits } from "./geometry.js";
+import type { Rect, Point, Handle, Guide, Limits } from "./geometry.ts";
 import { commitGeometry, prepareGeometry } from "./geometry-transaction.js";
 import { alignKeyOf } from "./catalog.js";
 interface Controller {

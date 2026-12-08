@@ -21,6 +21,8 @@ func TestValidateExtra(t *testing.T) {
 		{"max 缺省默认 100 且 value=100 合法", &Props{Value: 100}, false},
 		{"max 缺省时 value=101 拒绝", &Props{Value: 101}, true},
 		{"max 为负拒绝", &Props{Max: -1}, true},
+		{"语义色板合法", &Props{Value: 40, Palette: core.PaletteWarning}, false},
+		{"非法语义色板拒绝", &Props{Value: 40, Palette: "neon"}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -76,6 +78,8 @@ func TestCompileCSS(t *testing.T) {
 	}{
 		{"缺省主色半程", &Props{Value: 50}, []string{"width: 50%", "background: var(--sky-c-primary, #2563eb)", ".sky-progress-track"}},
 		{"自定义色与比例", &Props{Value: 25, Max: 200, Color: "#0af"}, []string{"width: 12%", "background: #0af"}},
+		{"语义色板映射", &Props{Value: 40, Palette: core.PaletteSuccess}, []string{"width: 40%", "background: var(--sky-c-success, #16a34a)"}},
+		{"Color 覆盖语义色板", &Props{Value: 40, Palette: core.PaletteSuccess, Color: "#f60"}, []string{"background: #f60"}},
 		{"满值", &Props{Value: 100}, []string{"width: 100%"}},
 	}
 	for _, tt := range tests {

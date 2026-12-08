@@ -12,8 +12,7 @@ import (
 
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
-
-	builtin "go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/casbin"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -137,7 +136,7 @@ func TestMailPageDeclaredBorrowPolicyAuthorizesPagePost(t *testing.T) {
 	})
 	for i, b := range borrows {
 		obj, act := b.Obj, b.Act
-		group.POST("/probe"+strconv.Itoa(i), builtin.CasbinMiddlewareForPathAs(obj, act), func(c *web.Ctx) {
+		group.POST("/probe"+strconv.Itoa(i), mw.CasbinMiddlewareForPathAs(obj, act), func(c *web.Ctx) {
 			hits[obj]++
 			c.WriteHeader(http.StatusNoContent)
 		})

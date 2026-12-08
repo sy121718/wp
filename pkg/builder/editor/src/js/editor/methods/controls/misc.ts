@@ -1,11 +1,11 @@
 // editor/methods/controls/misc.js — schema 字段分发、手写面板编排与 slot 填充（从 methods/inspector.js 提取）。
 
 import { componentSchemas, controlLabel, optionLabel, getHost, getHostExtras, paletteItems, buildInsertNode } from '../../core.js';
-import type { EditorHost } from '../../core.js';
+import type { EditorHost } from '../../core.ts';
 import { get, set, commit, heading, field, checkbox, segmentedField } from './base.js';
-import type { ControlContext, AfterCommit } from './base.js';
-import type { ControlSchema } from '../../contracts.generated.js';
-import type { Device } from '../../instance.js';
+import type { ControlContext, AfterCommit } from './base.ts';
+import type { ControlSchema } from '../../contracts.generated.d.ts';
+import type { Device } from '../../instance.ts';
 import { colorControl } from './color.js';
 import { datetimeControl } from './datetime.js';
 import { cornersControl } from './corners.js';
@@ -27,8 +27,8 @@ import { isNodeSticky, renderStickyGuard } from './sticky-guard.js';
 import { listPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel, treemenuPanel } from './repeater.js';
 import { tablePanel, formPanel, checkoutFormPanel } from './structured.js';
 import { slideRowsOf, slideRowIndexOf, duplicateInsertIndex } from '../../slide-list.js';
-import type { SlideRow } from '../../slide-list.js';
-import type { ComponentNode } from '../../contracts.js';
+import type { SlideRow } from '../../slide-list.ts';
+import type { ComponentNode } from '../../contracts.ts';
 
 /** 集合目录条目（/api/content/collections 返回的 data.collections 元素）。 */
 interface CollectionSchema {

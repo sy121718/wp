@@ -3,21 +3,21 @@ import type {
   BusinessPreset,
   EditorDocument,
   EditorMeta,
-} from "../../../../../pkg/builder/editor/src/js/editor/contracts.js";
-import type { TargetSaveBody } from "../../../../../pkg/builder/editor/src/js/editor/contracts.generated.js";
-import type { EditorInstance } from "../../../../../pkg/builder/editor/src/js/editor/instance.js";
+} from "../../../../../pkg/builder/editor/src/js/editor/contracts.ts";
+import type { TargetSaveBody } from "../../../../../pkg/builder/editor/src/js/editor/contracts.generated.d.ts";
+import type { EditorInstance } from "../../../../../pkg/builder/editor/src/js/editor/instance.ts";
 import type {
   ArticleOption,
   ArticleSearchQuery,
   EditorHost,
   ProductOption,
   ProductSearchQuery,
-} from "../../../../../pkg/builder/editor/src/js/editor/core.js";
+} from "../../../../../pkg/builder/editor/src/js/editor/core.ts";
 import type {
   CloneReq,
   BuildReq,
   PublishReq,
-} from "../ui/application-json.generated.js";
+} from "../ui/application-json.generated.d.ts";
 import type {
   ArticleSearchItem,
   CloneResp,
@@ -25,7 +25,7 @@ import type {
   InstanceResp,
   NavigationCreateResp,
   PageResp,
-} from "../ui/browser-contracts.generated.js";
+} from "../ui/browser-contracts.generated.d.ts";
 
 /** 宿主依赖：应用在启动时显式传入，工具不猜。 */
 export interface EditorHostDeps {

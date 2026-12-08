@@ -3,6 +3,7 @@ package presentationservice
 import (
 	"context"
 	"slices"
+	"strings"
 
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
@@ -17,6 +18,9 @@ import (
 func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormInboxQuery) (*presentationcontract.SiteFormInbox, error) {
 	if req == nil {
 		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	if strings.TrimSpace(req.PageID) == "" {
+		return s.emptyFormInbox(ctx, req.Locale)
 	}
 	projectID, err := s.actionPages.ProjectOfPage(ctx, req.PageID)
 	if err != nil {
@@ -76,4 +80,25 @@ func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormIn
 		inbox.Rows = append(inbox.Rows, receipt)
 	}
 	return inbox, nil
+}
+
+func (s *Service) emptyFormInbox(ctx context.Context, locale string) (*presentationcontract.SiteFormInbox, error) {
+	projects, err := s.project.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	pid := projectcontract.PickSelected("", projects)
+	pname := ""
+	for _, p := range projects {
+		if p.ID == pid {
+			pname = p.Name
+			break
+		}
+	}
+	if locale == "" && pid != "" {
+		locale, _ = s.project.DefaultLocale(ctx, pid)
+	}
+	return &presentationcontract.SiteFormInbox{
+		ProjectID: pid, ProjectName: pname, Path: "—", Locale: locale,
+	}, nil
 }

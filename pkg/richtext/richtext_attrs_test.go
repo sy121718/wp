@@ -264,3 +264,26 @@ func TestRichTextAlignStyle(t *testing.T) {
 		})
 	}
 }
+
+// 富文本行内扩展标签与块级对齐属性：安全保留、危险属性剥除且幂等。
+func TestRichTextInlineFormatTags(t *testing.T) {
+	cases := []struct{ name, in, want string }{
+		{"下划线保留", `<p><u>重点</u></p>`, `<p><u>重点</u></p>`},
+		{"行内代码保留", `<p><code>go test</code></p>`, `<p><code>go test</code></p>`},
+		{"高亮 mark 保留", `<p><mark>关键结论</mark></p>`, `<p><mark>关键结论</mark></p>`},
+		{"mark 上的恶意属性剥除", `<mark onclick="alert(1)" style="color:red">关键词</mark>`, `<mark>关键词</mark>`},
+		{"标题对齐保留", `<h2 style="text-align: right">右对齐标题</h2>`, `<h2 style="text-align: right">右对齐标题</h2>`},
+		{"引用居中对齐保留", `<blockquote style="text-align: center">引用内容</blockquote>`, `<blockquote style="text-align: center">引用内容</blockquote>`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := SanitizeRichHTML(tc.in)
+			if got != tc.want {
+				t.Errorf("SanitizeRichHTML(%q) = %q，预期 %q", tc.in, got, tc.want)
+			}
+			if again := SanitizeRichHTML(got); again != got {
+				t.Errorf("非幂等: %q -> %q", got, again)
+			}
+		})
+	}
+}

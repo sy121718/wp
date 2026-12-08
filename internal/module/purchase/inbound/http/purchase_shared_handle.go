@@ -6,8 +6,7 @@ import (
 
 	"strconv"
 	"strings"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
@@ -173,7 +172,7 @@ func isHXRequest(c *web.Ctx) bool {
 }
 
 func operatorFromContext(c *web.Ctx) (id string) {
-	if name := strings.TrimSpace(builtin.GetUsername(c)); name != "" {
+	if name := strings.TrimSpace(mw.GetUsername(c)); name != "" {
 		return name
 	}
 	value, exists := c.Get("user_id")

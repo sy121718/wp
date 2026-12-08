@@ -351,12 +351,16 @@ func buildTranspiledTS(root string) ([]generated, map[string][]byte, error) {
 				return fmt.Errorf("读取 %s: %w", p, rerr)
 			}
 			res := api.Transform(string(raw), api.TransformOptions{
-				Loader:     api.LoaderTS,
-				Format:     api.FormatESModule,
-				Target:     api.ES2022,
-				Charset:    api.CharsetUTF8,
-				Sourcemap:  api.SourceMapNone,
-				Sourcefile: filepath.ToSlash(filepath.Join(tree.Key, rel)),
+				Loader:            api.LoaderTS,
+				Format:            api.FormatESModule,
+				Target:            api.ES2022,
+				Charset:           api.CharsetUTF8,
+				Sourcemap:         api.SourceMapNone,
+				Sourcefile:        filepath.ToSlash(filepath.Join(tree.Key, rel)),
+				MinifyWhitespace: true,
+				MinifySyntax:     true,
+				// 单文件转译不启用 MinifyIdentifiers：控件 vm 测试按导出/局部原名取符号，
+				// 且保留符号名有助于浏览器报错堆栈排查；editor-app bundle 仍启用全套压缩。
 				// 浏览器直接加载这份产物：不允许注释/调试信息混进来。
 				LegalComments: api.LegalCommentsNone,
 			})

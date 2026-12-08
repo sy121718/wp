@@ -1,5 +1,5 @@
-import type { EditorDocument } from "./contracts.js";
-import type { EditorInstance } from "./instance.js";
+import type { EditorDocument } from "./contracts.ts";
+import type { EditorInstance } from "./instance.ts";
 export type GeometryOperation = (doc: EditorDocument) => EditorDocument | null;
 export interface JournalHooks {
   validate(

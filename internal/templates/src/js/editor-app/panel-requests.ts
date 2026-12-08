@@ -6,8 +6,8 @@
  * 面板输入是整份编辑器文档与主题对象 —— 复杂编辑器只提供结构化对象，
  * 不把 JSON stringify 进普通表单字段（internal/templates/CLAUDE.md「写操作」）。
  */
-import type { EditorDocument, EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
-import type { SettingsPanelReq, SeoScorePanelReq, DiagnosticsReq, GlobalPanelReq } from '../ui/application-json.generated.js';
+import type { EditorDocument, EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
+import type { SettingsPanelReq, SeoScorePanelReq, DiagnosticsReq, GlobalPanelReq } from '../ui/application-json.generated.d.ts';
 
 /** metaOf 消费的元数据子集：只读面板真正使用的字段。 */
 type PanelMetaView = Pick<EditorMeta, 'draftPath' | 'themeId' | 'themeSettings' | 'projectId' | 'entityType' | 'saveBase'>;

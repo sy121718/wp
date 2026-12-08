@@ -3,7 +3,7 @@ package feature
 import (
 	"bytes"
 	"context"
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/platform"
 	"mime/multipart"
@@ -47,7 +47,7 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	}
 	cartGroup := router.Group("/api/site/cart",
 		userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
-	cartGroup.Use(builtin.RequestRateLimitMiddleware(90, time.Minute))
+	cartGroup.Use(mw.RequestRateLimitMiddleware(90, time.Minute))
 	cartHandle := carthttp.NewCartPublicHandle(f.cart)
 	cartGroup.GET("", cartHandle.View)
 	cartGroup.POST("/add", cartHandle.Add)

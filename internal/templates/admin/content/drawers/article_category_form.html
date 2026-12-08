@@ -1,0 +1,57 @@
+{* admin/content/drawers/article_category_form.html — 文章分类新建 / 编辑抽屉片段 *}
+{{import "../../partials/drawer_shell.html"}}
+{{import "../../partials/media_field.html"}}
+{{form := .Form}}
+{{formAction := "/admin/article-categories/update"}}
+{{if .IsNew}}{{formAction = "/admin/article-categories/create"}}{{end}}
+{{inlineSelect := isset(.InlineSelect) && .InlineSelect}}
+{{drawerReload := true}}
+{{drawerTarget := "find [data-write-result]"}}
+{{if inlineSelect}}
+    {{drawerReload = false}}
+    {{drawerTarget = "#article-category-select-wrap"}}
+{{end}}
+{{yield drawerOpen(
+    id="article-category-form",
+    action=formAction,
+    reload=drawerReload,
+    target=drawerTarget
+)}}
+    <input type="hidden" name="projectId" value="{{form.ProjectID}}">
+    {{if inlineSelect}}<input type="hidden" name="mode" value="inline">{{end}}
+    {{if !.IsNew}}<input type="hidden" name="id" value="{{form.ID}}">{{end}}
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label req" for="artcat-title">{{ t("artCatColName", "分类名称") }}</label>
+            <input class="form-input" id="artcat-title" type="text" name="title" value="{{form.Title}}" maxlength="100" required>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="artcat-slug">{{ t("artSlugLabel", "路径（slug）") }}</label>
+            {{if .IsNew}}
+            <input class="form-input" id="artcat-slug" type="text" name="slug" value="{{form.Slug}}" maxlength="120" placeholder="{{ t("artSlugAutoHint", "留空默认按标题生成") }}">
+            {{else}}
+            <input class="form-input" id="artcat-slug" type="text" value="{{form.Slug}}" readonly>
+            {{end}}
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="artcat-sort">{{ t("artCatSortLbl", "排序") }}</label>
+            <input class="form-input" id="artcat-sort" type="number" name="sortOrder" value="{{form.SortOrder}}">
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label" for="artcat-desc">{{ t("artCatDescLbl", "分类简介") }}</label>
+            <textarea class="form-input" id="artcat-desc" name="description" rows="2" maxlength="500">{{form.Description}}</textarea>
+        </div>
+        <div class="form-field form-field--wide" data-media-with-alt>
+            <label class="form-label">{{ t("artCoverLabel", "封面图") }}</label>
+            {{yield mediaField(field="featuredImage", key="artcat", value=form.FeaturedImage,
+                pickLabel=t("uiPickMedia", "媒体库"),
+                clearLabel=t("uiClearMedia", "清除"))}}
+            <label class="form-label" for="artcat-cover-alt">{{ t("artCoverAlt", "封面替代文字") }}</label>
+            <input class="form-input" id="artcat-cover-alt" name="featuredImageAlt" type="text" maxlength="500" value="{{form.FeaturedImageAlt}}" data-media-alt>
+        </div>
+    </div>
+{{yield drawerClose(
+    saveLabel=t("artSave", "保存"),
+    cancelLabel=t("uiActionCancel", "取消"),
+    allowed=true
+)}}

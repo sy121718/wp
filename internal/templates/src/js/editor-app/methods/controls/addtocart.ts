@@ -1,7 +1,7 @@
 // 加购归属由当前商品固定，作者只调整文案、数量显隐和样式。
 import { commit } from '../../../editor/methods/controls/base.js';
-import type { InspectorContext } from '../../../editor/actions.js';
-import type { ComponentNode } from '../../../../../../../pkg/builder/editor/src/js/editor/contracts.js';
+import type { InspectorContext } from '../../../editor/actions.ts';
+import type { ComponentNode } from '../../../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
 
 /** 已停用的加购选品字段：转换时从 props 里删掉。 */
 export const retiredCartFields = ['productSource', 'productId', 'variantId', 'source', 'optionsField', 'variantsField', 'currency', 'variantMode', 'action', 'target', 'cartTarget'];

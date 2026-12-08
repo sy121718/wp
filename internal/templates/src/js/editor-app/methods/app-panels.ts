@@ -1,8 +1,8 @@
 // editor-app/methods/app-panels.ts — 应用业务面板：页面设置、全局主题与修订历史。
 // 端点、评分服务与主题保存属于应用；通用检查器面板在 pkg/builder/editor。
 import { meta, clone, wbColorPicker } from '../../editor/core.js';
-import type { ComponentNode } from '../../../../../../pkg/builder/editor/src/js/editor/contracts.js';
-import type { EditorInstance } from '../../../../../../pkg/builder/editor/src/js/editor/instance.js';
+import type { ComponentNode } from '../../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
+import type { EditorInstance } from '../../../../../../pkg/builder/editor/src/js/editor/instance.ts';
 
 /**
  * 应用业务面板在通用实例上追加的方法。

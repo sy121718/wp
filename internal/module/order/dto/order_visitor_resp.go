@@ -6,7 +6,6 @@ type VisitorOrderResp struct {
 	ID                 uint64          `json:"id,string"`
 	OrderNo            string          `json:"orderNo"`
 	Status             string          `json:"status"`
-	FulfillmentStatus  string          `json:"fulfillmentStatus"`
 	Currency           string          `json:"currency"`
 	Subtotal           int64           `json:"subtotal"`
 	DiscountTotal      int64           `json:"discountTotal"`

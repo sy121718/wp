@@ -27,9 +27,12 @@ const (
 )
 
 var returnableOrderStatuses = map[string]bool{
-	ordermodel.OrderStatusPaid:      true,
-	ordermodel.OrderStatusShipped:   true,
-	ordermodel.OrderStatusCompleted: true,
+	ordermodel.OrderStatusPaid:           true,
+	ordermodel.OrderStatusReadyToShip:    true,
+	ordermodel.OrderStatusPartialShipped: true,
+	ordermodel.OrderStatusShipped:        true,
+	ordermodel.OrderStatusReshipping:     true,
+	ordermodel.OrderStatusCompleted:      true,
 }
 
 func (s *Service) RequestReturn(ctx context.Context, req *orderdto.ReturnRequestReq) (res *orderdto.VisitorReturnResp, err error) {
@@ -817,11 +820,10 @@ func (s *Service) ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceive
 			return uerr
 		}
 
-		fields = map[string]any{"fulfillment_status": ordermodel.FulfillmentReturnDone}
 		if req.Original {
-			fields["original_refund_ref"] = ""
+			return s.orders.UpdateFieldsTx(ctx, tx, e.ProjectID, e.OrderID, map[string]any{"original_refund_ref": ""})
 		}
-		return s.orders.UpdateFieldsTx(ctx, tx, e.ProjectID, e.OrderID, fields)
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -943,11 +945,6 @@ func (s *Service) admitReceive(ctx context.Context, projectID string, returnID u
 				}
 			}
 
-			if uerr := s.orders.UpdateFieldsTx(ctx, tx, order.ProjectID, order.ID, map[string]any{
-				"fulfillment_status": ordermodel.FulfillmentReturned,
-			}); uerr != nil {
-				return uerr
-			}
 			return nil
 		case ordermodel.ReturnStatusReceived, ordermodel.ReturnStatusCompleted:
 

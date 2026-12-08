@@ -7,14 +7,6 @@
 {{block topbarTitle()}}{{ t("diagTitle", "运行诊断") }}{{end}}
 {{block body()}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("diagTitle", "运行诊断") }}</h1>
-            </div>
-            <p class="muted">{{ t("diagHint", "只读指标快照，不提供在线改配置或终止任务的操作。") }}</p>
-        </div>
-    </header>
 
     {{if len(.Sections) == 0}}
     {{ emptyState(t("diagEmpty", "暂无指标")) }}

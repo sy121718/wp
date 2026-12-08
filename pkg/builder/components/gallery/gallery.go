@@ -360,12 +360,14 @@ func init() {
 		Fns:    []string{"initCarousels"},
 		Feats:  []string{"data-carousel"},
 		Source: enhanceCarouselJS,
+		DeferViewport: true,
 	})
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initLightboxes"},
 		Feats:  []string{"data-lightbox"},
 		Source: enhanceLightboxJS,
+		DeferViewport: true,
 	})
 }
 

@@ -323,6 +323,14 @@
       "remark": "admin/system/diagnostics.html：页面标题"
     },
     {
+      "key": "uiKitAlert",
+      "value": "语义提示",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
       "key": "uiKitChecked",
       "value": "已选 {n} 项",
       "scope": "admin_ui",
@@ -355,8 +363,24 @@
       "remark": "internal/templates/admin/system/ui_kit.html"
     },
     {
+      "key": "uiKitDataList",
+      "value": "详情键值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
       "key": "uiKitDirty",
       "value": "未保存改动守卫",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitDropdown",
+      "value": "操作菜单",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -389,6 +413,30 @@
     {
       "key": "uiKitPartsHint",
       "value": "cardShell / tabsShell / modalShell",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitPopover",
+      "value": "轻量浮层",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitSkeleton",
+      "value": "加载骨架",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitStat",
+      "value": "指标概览",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",

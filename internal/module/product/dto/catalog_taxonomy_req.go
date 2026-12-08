@@ -9,6 +9,7 @@ type CatalogTaxonomyReq struct {
 	ProjectID string `form:"project"`
 	Keyword   string `form:"keyword"`
 	Variation string `form:"variation"`
+	EditID    string `form:"edit"`
 	Page      int    `form:"page"`
 	Size      int    `form:"size"`
 }
@@ -20,6 +21,7 @@ func (q *CatalogTaxonomyReq) BindQuery(values url.Values) error {
 	}
 	q.Keyword = strings.TrimSpace(q.Keyword)
 	q.Variation = strings.TrimSpace(q.Variation)
+	q.EditID = strings.TrimSpace(q.EditID)
 	if q.Variation != "1" && q.Variation != "0" {
 		q.Variation = ""
 	}

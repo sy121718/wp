@@ -23,9 +23,9 @@ const TEXT_JS = path.join(__dirname, '..', '..', '..', '..', '..',
 
 function loadText() {
     const source = fs.readFileSync(TEXT_JS, 'utf8')
-        .replace(/^import[\s\S]*?;\n/gm, '')
-        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
-        .replace(/^export\s+/gm, '');
+        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*["'][^"']+["']\s*;?/g, '')
+        .replace(/\bexport\s*\{[\s\S]*?\}\s*;?/g, '')
+        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
     const context = vm.createContext({
         console,
         setTimeout,

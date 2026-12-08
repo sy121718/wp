@@ -2,8 +2,6 @@ package inventoryhttp
 
 import (
 	"net/http"
-
-	"go_wp/internal/middleware/builtin"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
 
@@ -54,7 +52,7 @@ func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryServic
 	g.JSON().POST("/reason/create", handle.CreateReason)
 	g.JSON().POST("/reason/update", handle.UpdateReason)
 
-	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project})
+	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project, Transfers: svc.(inventoryTransferContract)})
 	tg := api.Group("/inventory/transfer")
 	tg.JSON().GET("/list", transferPages.InventoryTransferListJSON)
 	tg.JSON().GET("/get", transferPages.InventoryTransferDetail)
@@ -192,25 +190,25 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 		mw.PageAuthzAs("/api/inventory/stock/change", "POST"),
 		inventoryPages.InventoryStockImportPreview).Name("admin.inventory.skusBatchImportPreview")
 	pages.Fragment().POST("/inventory/skus/batch-import/commit",
-		builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"),
+		mw.CasbinMiddlewareForPath("/api/inventory/stock/change"),
 		inventoryPages.InventoryStockImportCommit).Name("admin.inventory.skusBatchImportCommit")
 
-	pages.Fragment().POST("/inventory/warehouse/create", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/create"), inventoryPages.InventoryWarehouseCreate).Name("admin.inventory.warehouseCreate")
-	pages.Fragment().POST("/inventory/warehouse/update", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), inventoryPages.InventoryWarehouseUpdate).Name("admin.inventory.warehouseUpdate")
-	pages.Fragment().POST("/inventory/warehouse/default", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), inventoryPages.InventoryWarehouseDefault).Name("admin.inventory.warehouseDefault")
-	pages.Fragment().POST("/inventory/warehouse/delete", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/delete"), inventoryPages.InventoryWarehouseDelete).Name("admin.inventory.warehouseDelete")
-	pages.Fragment().POST("/inventory/warehouses/bulk-delete", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/delete"), inventoryPages.InventoryWarehousesBulkDelete).Name("admin.inventory.warehousesBulkDelete")
+	pages.Fragment().POST("/inventory/warehouse/create", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/create"), inventoryPages.InventoryWarehouseCreate).Name("admin.inventory.warehouseCreate")
+	pages.Fragment().POST("/inventory/warehouse/update", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), inventoryPages.InventoryWarehouseUpdate).Name("admin.inventory.warehouseUpdate")
+	pages.Fragment().POST("/inventory/warehouse/default", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), inventoryPages.InventoryWarehouseDefault).Name("admin.inventory.warehouseDefault")
+	pages.Fragment().POST("/inventory/warehouse/delete", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/delete"), inventoryPages.InventoryWarehouseDelete).Name("admin.inventory.warehouseDelete")
+	pages.Fragment().POST("/inventory/warehouses/bulk-delete", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/delete"), inventoryPages.InventoryWarehousesBulkDelete).Name("admin.inventory.warehousesBulkDelete")
 
-	pages.Fragment().POST("/inventory/stock/change", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockChange).Name("admin.inventory.stockChange")
-	pages.Fragment().POST("/inventory/external-sku", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryExternalSKUUpdate).Name("admin.inventory.externalSku")
-	pages.Fragment().POST("/inventory/stock/tracking", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockTrackingUpdate).Name("admin.inventory.stockTracking")
-	pages.Fragment().POST("/inventory/stock/create", builtin.CasbinMiddlewareForPath("/api/inventory/stock/ensure"), inventoryPages.InventoryStockCreate).Name("admin.inventory.stockCreate")
-	pages.Fragment().POST("/inventory/stock/update", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockUpdate).Name("admin.inventory.stockUpdate")
-	pages.Fragment().POST("/inventory/stock/status", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockStatus).Name("admin.inventory.stockStatus")
+	pages.Fragment().POST("/inventory/stock/change", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockChange).Name("admin.inventory.stockChange")
+	pages.Fragment().POST("/inventory/external-sku", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryExternalSKUUpdate).Name("admin.inventory.externalSku")
+	pages.Fragment().POST("/inventory/stock/tracking", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockTrackingUpdate).Name("admin.inventory.stockTracking")
+	pages.Fragment().POST("/inventory/stock/create", mw.CasbinMiddlewareForPath("/api/inventory/stock/ensure"), inventoryPages.InventoryStockCreate).Name("admin.inventory.stockCreate")
+	pages.Fragment().POST("/inventory/stock/update", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockUpdate).Name("admin.inventory.stockUpdate")
+	pages.Fragment().POST("/inventory/stock/status", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockStatus).Name("admin.inventory.stockStatus")
 
-	pages.Fragment().POST("/inventory/reason/create", builtin.CasbinMiddlewareForPath("/api/inventory/reason/create"), inventoryPages.InventoryReasonCreate).Name("admin.inventory.reasonCreate")
-	pages.Fragment().POST("/inventory/reason/update", builtin.CasbinMiddlewareForPath("/api/inventory/reason/update"), inventoryPages.InventoryReasonUpdate).Name("admin.inventory.reasonUpdate")
-	pages.Fragment().POST("/inventory/reasons/bulk-status", builtin.CasbinMiddlewareForPath("/api/inventory/reason/update"), inventoryPages.InventoryReasonsBulkStatus).Name("admin.inventory.reasonsBulkStatus")
+	pages.Fragment().POST("/inventory/reason/create", mw.CasbinMiddlewareForPath("/api/inventory/reason/create"), inventoryPages.InventoryReasonCreate).Name("admin.inventory.reasonCreate")
+	pages.Fragment().POST("/inventory/reason/update", mw.CasbinMiddlewareForPath("/api/inventory/reason/update"), inventoryPages.InventoryReasonUpdate).Name("admin.inventory.reasonUpdate")
+	pages.Fragment().POST("/inventory/reasons/bulk-status", mw.CasbinMiddlewareForPath("/api/inventory/reason/update"), inventoryPages.InventoryReasonsBulkStatus).Name("admin.inventory.reasonsBulkStatus")
 
 	setupInventoryTransferPages(pages, svc, project, inventoryPages)
 }
@@ -223,28 +221,28 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	skuPages := &skuCatalogHandle{svc: svc, projects: project}
 	pages.Page().GET("/inventory/skus-catalog", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventorySKUCatalogPage).Name("admin.inventory.skusCatalog")
 	pages.Page().GET("/inventory/skus-catalog/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), skuPages.SKUCatalogNew).Name("admin.inventory.skusCatalogNew")
-	pages.Fragment().POST("/inventory/skus-catalog/create", builtin.CasbinMiddlewareForPath("/api/inventory/stock/ensure"), skuPages.SKUCatalogCreate).Name("admin.inventory.skusCatalogCreate")
+	pages.Fragment().POST("/inventory/skus-catalog/create", mw.CasbinMiddlewareForPath("/api/inventory/stock/ensure"), skuPages.SKUCatalogCreate).Name("admin.inventory.skusCatalogCreate")
 	pages.Page().GET("/inventory/skus-catalog/edit", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.SKUCatalogEdit).Name("admin.inventory.skusCatalogEdit")
-	pages.Fragment().POST("/inventory/skus-catalog/update", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.SKUCatalogUpdate).Name("admin.inventory.skusCatalogUpdate")
+	pages.Fragment().POST("/inventory/skus-catalog/update", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.SKUCatalogUpdate).Name("admin.inventory.skusCatalogUpdate")
 	pages.Page().GET("/inventory/cost-reval/new", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.CostRevalForm).Name("admin.inventory.costRevalNew")
-	pages.Fragment().POST("/inventory/cost-reval", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.CostRevalSubmit).Name("admin.inventory.costReval")
+	pages.Fragment().POST("/inventory/cost-reval", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.CostRevalSubmit).Name("admin.inventory.costReval")
 	pages.Page().GET("/inventory/alerts", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventoryAlertsPage).Name("admin.inventory.alerts")
 	pages.Page().GET("/inventory/settings", mw.PageAuthz("/api/inventory/warehouse/list"), skuPages.InventorySettingsPage).Name("admin.inventory.settings")
-	pages.Fragment().POST("/inventory/settings/save", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), skuPages.InventorySettingsSave).Name("admin.inventory.settingsSave")
+	pages.Fragment().POST("/inventory/settings/save", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), skuPages.InventorySettingsSave).Name("admin.inventory.settingsSave")
 
 	outboundPages := &inventoryOutboundHandle{svc: svc, projects: project}
 	pages.Page().GET("/inventory/outbound", mw.PageAuthz("/admin/inventory/outbound"), outboundPages.PendingOutboundPage).Name("admin.inventory.outbound")
 	pages.Page().GET("/inventory/return-inbound", mw.PageAuthz("/admin/inventory/return-inbound"), outboundPages.ReturnInboundPage).Name("admin.inventory.returnInbound")
 	pages.Fragment().GET("/inventory/outbound/ship-form", mw.PageAuthzAs("/api/inventory/outbound/ship", "POST"), outboundPages.OutboundShipForm).Name("admin.inventory.outboundShipForm")
-	pages.Fragment().POST("/inventory/outbound/ship", builtin.CasbinMiddlewareForPath("/api/inventory/outbound/ship"), outboundPages.ShipOutbound).Name("admin.inventory.outboundShip")
+	pages.Fragment().POST("/inventory/outbound/ship", mw.CasbinMiddlewareForPath("/api/inventory/outbound/ship"), outboundPages.ShipOutbound).Name("admin.inventory.outboundShip")
 	pages.Fragment().GET("/inventory/return-inbound/receive-form", mw.PageAuthzAs("/api/inventory/return-inbound/receive", "POST"), outboundPages.ReturnInboundReceiveForm).Name("admin.inventory.returnInboundReceiveForm")
-	pages.Fragment().POST("/inventory/return-inbound/receive", builtin.CasbinMiddlewareForPath("/api/inventory/return-inbound/receive"), outboundPages.ReceiveReturnInbound).Name("admin.inventory.returnInboundReceive")
+	pages.Fragment().POST("/inventory/return-inbound/receive", mw.CasbinMiddlewareForPath("/api/inventory/return-inbound/receive"), outboundPages.ReceiveReturnInbound).Name("admin.inventory.returnInboundReceive")
 
 	pages.Page().GET("/inventory/transfers", mw.PageAuthz("/api/inventory/transfer/list"), transferPages.InventoryTransfersPage).Name("admin.inventory.transfers")
 	pages.Page().GET("/inventory/transfers/detail", mw.PageAuthz("/api/inventory/transfer/get"), transferPages.InventoryTransferDetailPage).Name("admin.inventory.transfersDetail")
 	pages.Fragment().GET("/inventory/transfers/new", mw.PageAuthzAs("/api/inventory/transfer/create", "POST"), transferPages.InventoryTransferNewPage).Name("admin.inventory.transfersNew")
 	pages.Page().GET("/inventory/transfers/action/:action",
-		builtin.CasbinMiddlewareForPathAs("/api/inventory/transfer/get", http.MethodGet),
+		mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/get", http.MethodGet),
 		transferPages.InventoryTransferActionPage).Name("admin.inventory.transfersActionAction")
 }
 

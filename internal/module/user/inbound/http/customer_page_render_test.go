@@ -19,17 +19,13 @@ import (
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/internal/templates"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/web"
-)
-
-const (
-	customerTestPageTitle   = "客户管理"
-	customerTestDetailTitle = "客户详情"
 )
 
 func customerTestLayoutData(anyView any) map[string]any {
@@ -226,9 +222,9 @@ func customerFormBody(_ *testing.T, form url.Values) string {
 }
 
 func TestCustomersListTemplateRenders(t *testing.T) {
-	data := customerListPageData(customerTestPageTitle, customerListSample(), userdto.CustomerFilter{
-		Keyword: "alice", Status: customerStatusAll,
-	}, 1, 20, customerMsg{}, false)
+	data := customerListPageData(customerListSample(), userdto.CustomerFilter{
+		Keyword: "alice", Status: userenums.StatusAll,
+	}, 1, 20, facing.Msg{}, false)
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(data))
 
 	for _, want := range []string{
@@ -261,7 +257,7 @@ func TestCustomersListTemplateHidesStatusActionForPending(t *testing.T) {
 		Counters: userdto.CustomerCounters{Total: 1, Pending: 1, Unverified: 1}}
 
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(customerTestPageTitle, list, userdto.CustomerFilter{Status: customerStatusAll}, 1, 20, customerMsg{}, false)))
+		customerListPageData(list, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false)))
 
 	if strings.Contains(body, "/api/customer/status") {
 		t.Errorf("待激活账号不应渲染停用按钮")
@@ -286,7 +282,7 @@ func TestCustomersListTemplateRendersUnlockForLocked(t *testing.T) {
 		Counters: userdto.CustomerCounters{Total: 1, Active: 1, Locked: 1}}
 
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(customerTestPageTitle, list, userdto.CustomerFilter{Status: customerStatusAll}, 1, 20, customerMsg{}, false)))
+		customerListPageData(list, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false)))
 
 	for _, want := range []string{"/api/customer/unlock", "已锁定", "2026-09-20 09:00"} {
 		if !strings.Contains(body, want) {
@@ -297,13 +293,13 @@ func TestCustomersListTemplateRendersUnlockForLocked(t *testing.T) {
 
 func TestCustomersListTemplateEmptyState(t *testing.T) {
 	plain := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(customerTestPageTitle, nil, userdto.CustomerFilter{Status: customerStatusAll}, 1, 20, customerMsg{}, false)))
+		customerListPageData(nil, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false)))
 	if !strings.Contains(plain, "还没有客户") {
 		t.Errorf("无筛选的空列表应当说明「还没有客户」")
 	}
 
 	filtered := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(customerTestPageTitle, nil, userdto.CustomerFilter{Status: customerStatusDisabled}, 1, 20, customerMsg{}, false)))
+		customerListPageData(nil, userdto.CustomerFilter{Status: userenums.StatusDisabled}, 1, 20, facing.Msg{}, false)))
 	if !strings.Contains(filtered, "该筛选条件下暂时没有账号") {
 		t.Errorf("带筛选的空列表应当说明「该筛选条件下暂时没有账号」")
 	}
@@ -311,7 +307,7 @@ func TestCustomersListTemplateEmptyState(t *testing.T) {
 
 func TestCustomersListTemplateCapabilityMissing(t *testing.T) {
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(customerTestPageTitle, nil, userdto.CustomerFilter{Status: customerStatusAll}, 1, 20,
+		customerListPageData(nil, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20,
 			customerUnavailableLabel.msg(), true)))
 	for _, want := range []string{customerUnavailableLabel.fallback, "装配问题"} {
 		if !strings.Contains(body, want) {
@@ -375,7 +371,7 @@ func TestCustomersPageHandlerFiltersAreParsed(t *testing.T) {
 	if fake.lastListRe == nil {
 		t.Fatal("列表请求没有到达 service")
 	}
-	if fake.lastListRe.Status != customerStatusAll {
+	if fake.lastListRe.Status != userenums.StatusAll {
 		t.Errorf("空 status 应解析为「全部」，实际 %d", fake.lastListRe.Status)
 	}
 	if fake.lastListRe.EmailVerified != userdto.EmailVerifiedNo {
@@ -405,7 +401,7 @@ func TestCustomersStatusSaveRendersJumpAndKeepsFilters(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("写操作应渲染结果片段（200），实际 %d", rec.Code)
 	}
-	if fake.statusReq == nil || fake.statusReq.Status != customerStatusDisabled {
+	if fake.statusReq == nil || fake.statusReq.Status != userenums.StatusDisabled {
 		t.Fatalf("目标状态没有从表单解析出来：%+v", fake.statusReq)
 	}
 	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
@@ -563,8 +559,8 @@ func TestCustomersBulkUnlockDistinguishesNoop(t *testing.T) {
 }
 
 func TestCustomersCounterTabsAreClickableFilters(t *testing.T) {
-	data := customerListPageData(customerTestPageTitle, customerListSample(),
-		userdto.CustomerFilter{Status: customerStatusActive}, 1, 20, customerMsg{}, false)
+	data := customerListPageData(customerListSample(),
+		userdto.CustomerFilter{Status: userenums.StatusActive}, 1, 20, facing.Msg{}, false)
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(data))
 
 	for _, want := range []string{"aria-current=\"true\"", "✓"} {
@@ -644,12 +640,12 @@ func TestCustomersLabelsGoThroughI18n(t *testing.T) {
 	i18n.InjectForTest(map[string]map[string]string{
 		userenums.LabelKeyStatusActive: {"zh-CN": "Active"},
 		userenums.LabelKeyVerified:     {"zh-CN": "Email verified"},
-		"ordPaid":                      {"zh-CN": "Paid"},
+		"ordProcessing":                {"zh-CN": "Processing"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	listData := customerTestLayoutData(customerListPageData(customerTestPageTitle, customerListSample(),
-		userdto.CustomerFilter{Status: customerStatusAll}, 1, 20, customerMsg{}, false))
+	listData := customerTestLayoutData(customerListPageData(customerListSample(),
+		userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false))
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", listData)
 	for _, want := range []string{"Active", "Email verified"} {
 		if !strings.Contains(body, want) {
@@ -660,10 +656,10 @@ func TestCustomersLabelsGoThroughI18n(t *testing.T) {
 		t.Errorf("计数徽章与行内状态标签应共用同一份 key（各出现一次），实际 %d 次", n)
 	}
 
-	detailData := customerTestLayoutData(customerDetailPageData(customerTestDetailTitle, customerListPath, customerSample(), detailProjects(),
-		"p1", detailSummary(), false, false, customerMsg{}))
+	detailData := customerTestLayoutData(customerDetailPageData(customerListPath, customerSample(), detailProjects(),
+		"p1", detailSummary(), false, false, facing.Msg{}))
 	body = renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", detailData)
-	for _, want := range []string{"Active", "Email verified", "Paid"} {
+	for _, want := range []string{"Active", "Email verified", "Processing"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("详情页应经取词渲染出 %q", want)
 		}

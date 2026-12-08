@@ -20,7 +20,11 @@ import (
 func TestPaymentPagesRender(t *testing.T) {
 	loader := multi.NewLoader(jet.NewOSFileSystemLoader("../../../../pkg/view/ui/templates"), jet.NewOSFileSystemLoader("../../../../internal/templates"))
 	set := viewjet.NewJetSetFromLoader(loader, false, []string{"", ".html", ".jet"})
-	data := &paymentservice.AdminData{Query: &paymentdto.AdminQuery{ProjectID: "project-1"}, Selected: paymentservice.ChannelView{Code: "ext_checkout", Driver: "external_app", Fields: []paymentservice.ChannelField{{ConfigField: outbound.ConfigField{Key: "shared_secret", LabelKey: "sharedsecret", Secret: true}, Value: "********"}}}}
+	data := &paymentservice.AdminData{
+		Query:    &paymentdto.AdminQuery{ProjectID: "project-1"},
+		Channels: []paymentservice.ChannelView{{Code: "cod", Title: "Cash on delivery", Mode: "live", Enabled: true}},
+		Selected: paymentservice.ChannelView{Code: "ext_checkout", Driver: "external_app", Fields: []paymentservice.ChannelField{{ConfigField: outbound.ConfigField{Key: "shared_secret", LabelKey: "sharedsecret", Secret: true}, Value: "********"}}},
+	}
 	for _, tc := range []struct {
 		name, marker string
 		bare         bool

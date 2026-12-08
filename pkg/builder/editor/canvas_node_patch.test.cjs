@@ -15,9 +15,9 @@ const EDITOR_JS = path.join(__dirname, 'assets/js/editor');
 function canvasSource() {
   return fs
     .readFileSync(path.join(EDITOR_JS, 'methods/canvas.js'), 'utf8')
-    .replace(/^import .*;$/gm, '')
+    .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
     .replace(/^export\s*\{[\s\S]*?\};?$/gm, '')
-    .replace(/^export\s+const\s+/gm, 'const ');
+    .replace(/\bexport\s+const\s+/g, 'const ');
 }
 
 // 预览响应：h1 有节点样式，h2 没有；h3 不存在（模拟节点已被删）。

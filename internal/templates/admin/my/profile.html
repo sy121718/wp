@@ -6,11 +6,6 @@
 {{p := .Profile}}
 {{canSave := isset(.Buttons["myProfileSave"])}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("myProfile", "我的资料"))}}
-        </div>
-    </header>
 
     <section class="card card-body">
         <form data-write id="my-profile-form" hx-post="/admin/my/profile/update"

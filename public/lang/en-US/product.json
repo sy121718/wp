@@ -1803,6 +1803,14 @@
       "remark": "stage-d5"
     },
     {
+      "key": "pInUse",
+      "value": "This product is referenced by pricing adjustments or stock movements and cannot be deleted; archive it instead",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "product delete guard"
+    },
+    {
       "key": "pListEmpty",
       "value": "No products yet. Create one with the form above and the system will generate its first variant automatically.",
       "scope": "admin_ui",

@@ -9,7 +9,7 @@
 // 本文件额外导出 carouselItemPanel，给 core.infoboxcarousel 复用同一副骨架 ——
 // 两个轮播的差异只在「格子里画什么」和「详情里编辑哪些字段」。
 import { commit, get, set, heading } from './base.js';
-import type { ControlContext } from './base.js';
+import type { ControlContext } from './base.ts';
 import { normalizeAssetURL } from '../../core.js';
 
 /** 一个格子里要画的东西：主文字、可选次文字、可选缩略图、附加语义类。 */

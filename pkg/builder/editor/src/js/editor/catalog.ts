@@ -7,8 +7,8 @@
 // 本文件保留自动化不了的通用部分：排序、默认子树实例化、内容数组 ↔ children 对齐。
 // 默认子树只放通用结构型组件；应用扩展通过 extendDefaultContent 追加。
 
-import type { ComponentNode, DraftNode, EditorMeta } from './contracts.js';
-import type { AlignedRepeaterSpec, PaletteSpec } from './contracts.generated.js';
+import type { ComponentNode, DraftNode, EditorMeta } from './contracts.ts';
+import type { AlignedRepeaterSpec, PaletteSpec } from './contracts.generated.d.ts';
 
 /** 组件目录启用后表本身非空，按未声明类型查找仍可能没有条目。 */
 export interface CatalogContracts {
@@ -52,7 +52,8 @@ export const paletteTypeOrder = [
     'core.languages', 'core.tabs', 'core.accordion', 'core.marquee', 'core.counter',
     'core.table', 'core.card', 'core.faq', 'core.quote',
     'core.countdown', 'core.icon', 'core.badge', 'core.breadcrumb', 'core.progress',
-    'core.rating', 'core.stepper', 'core.timeline', 'core.dockmenu', 'core.filterchips', 'core.flowmenu', 'core.hamburger', 'core.pricingtoggle', 'core.sidebarcollapse', 'core.treemenu', 'core.multicard', 'core.bottomsheet', 'core.fabmenu', 'core.form', 'core.entityExtraSlot'
+    'core.rating', 'core.stepper', 'core.timeline', 'core.statcard', 'core.datalist', 'core.barlist',
+    'core.dockmenu', 'core.filterchips', 'core.flowmenu', 'core.hamburger', 'core.pricingtoggle', 'core.sidebarcollapse', 'core.treemenu', 'core.multicard', 'core.bottomsheet', 'core.fabmenu', 'core.form', 'core.entityExtraSlot'
 ];
 
 export let paletteItems: PaletteItem[] = [];

@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"go_wp/internal/builder/extensions/presets"
-	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	blockmcp "go_wp/internal/module/block/inbound/mcp"
 	blockservice "go_wp/internal/module/block/service"
@@ -24,7 +23,7 @@ func setupBlockRoutes(api *web.Router, svc blockcontract.BlockService) {
 		return
 	}
 	h := &Handle{svc: svc}
-	g := api.Group("/block", builtin.SessionAuthMiddleware())
+	g := api.Group("/block", mw.SessionAuthMiddleware())
 	g.GET("/list", h.List)
 	g.GET("/detail", h.Detail)
 	g.POST("/create", h.Create)
@@ -48,19 +47,19 @@ func setupBlockPages(adminPages *web.Router, blocks blockcontract.BlockService,
 		h.BlocksList).Name("admin.block.blocks")
 
 	adminPages.GET("/blocks/new",
-		builtin.CasbinMiddlewareForPathAs("/api/block/create", http.MethodPost),
+		mw.CasbinMiddlewareForPathAs("/api/block/create", http.MethodPost),
 		h.BlocksNewPage).Name("admin.block.blocksNew")
 
 	adminPages.GET("/blocks/edit", mw.PageAuthz("/api/block/list"), h.BlocksEditPage).Name("admin.block.blocksEdit")
 
-	adminPages.Fragment().POST("/blocks/edit", builtin.CasbinMiddlewareForPath("/api/block/update"),
+	adminPages.Fragment().POST("/blocks/edit", mw.CasbinMiddlewareForPath("/api/block/update"),
 		h.BlockEditSave).Name("admin.block.blocksEditSave")
 
 	adminPages.GET("/blocks/stale/drawer",
-		builtin.CasbinMiddlewareForPath("/api/block/list"),
+		mw.CasbinMiddlewareForPath("/api/block/list"),
 		h.BlocksStaleDrawer).Name("admin.block.blocksStaleDrawer")
 
-	adminPages.POST("/blocks/save-content", builtin.CasbinMiddlewareForPath("/api/block/update"), h.SaveBlockContent).Name("admin.block.blocksSaveContent")
+	adminPages.POST("/blocks/save-content", mw.CasbinMiddlewareForPath("/api/block/update"), h.SaveBlockContent).Name("admin.block.blocksSaveContent")
 }
 
 // RegisterBlockTools 注册全局块工具（读 + 写）。

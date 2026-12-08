@@ -5,7 +5,7 @@
 // 1) 组件的校验规则（空表头会被编译拒绝）必须和画布手势保持同一套判据，
 //    不能让画布允许清空表头、再让编译期报错；
 // 2) 纯函数便于单测，画布方法只负责脏标记与重绘。
-import type { ComponentNode } from './contracts.js';
+import type { ComponentNode } from './contracts.ts';
 
 /** 字段文本上限：与表格组件控件声明/validateExtra 对齐（标题 100，表头与单元格 500）。 */
 const CAPTION_MAX = 100;

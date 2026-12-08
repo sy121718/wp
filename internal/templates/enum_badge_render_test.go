@@ -37,9 +37,9 @@ func TestEnumBadgePartialDecidesTone(t *testing.T) {
 		in   ui.EnumBadgeProps
 		want string
 	}{
-		{"订单已完成取 ok", ui.NewEnumBadge("orderStatus", "completed", "已完成"), "badge-ok"},
+		{"订单完结取 ok", ui.NewEnumBadge("orderStatus", "completed", "完结"), "badge-ok"},
 		{"订单待付款取 warn", ui.NewEnumBadge("orderStatus", "pending", "待付款"), "badge-warn"},
-		{"履约异常取 danger", ui.NewEnumBadge("fulfillment", "exception", "履约异常"), "badge-danger"},
+		{"订单失败取 danger", ui.NewEnumBadge("orderStatus", "failed", "失败"), "badge-danger"},
 		{"退货待审核取 warn", ui.NewEnumBadge("returnStatus", "requested", "待审核"), "badge-warn"},
 		{"优惠券已过期取 danger", ui.NewEnumBadge("couponState", "expired", "已过期"), "badge-danger"},
 		{"未知枚举落 mute", ui.NewEnumBadge("unknownKind", "whatever", "未知"), "badge-mute"},

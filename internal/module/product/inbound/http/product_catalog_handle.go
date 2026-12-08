@@ -475,7 +475,8 @@ func (h *ProductHandle) ProductCategoriesPage(c *web.Ctx) (web.Result, error) {
 	}
 	return c.View(ProductCategoriesPageTemplate, web.Data{
 		"Scope": scope, "Query": req,
-		"Result": result, "Categories": categories}), nil
+		"Result": result, "Categories": categories,
+		"EditItem": h.taxonomyEditCategory(ctx, scope.ProjectID, req.EditID)}), nil
 }
 
 // ProductCategoryNewPage 渲染独立的分类新建页。
@@ -520,7 +521,8 @@ func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) 
 	return c.View(ProductCategoryEditPageTemplate, web.Data{
 		"Scope":      scope,
 		"Category":   category,
-		"Categories": categories}), nil
+		"Categories": categories,
+		"Landing":    h.taxonomyLandingView(ctx, scope.ProjectID, "category", category.ID, category.Slug)}), nil
 }
 
 // ---- 品牌页面 ----
@@ -542,7 +544,8 @@ func (h *ProductHandle) ProductBrandsPage(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	return c.View(ProductBrandsPageTemplate, web.Data{
-		"Scope": scope, "Query": req, "Result": result}), nil
+		"Scope": scope, "Query": req, "Result": result,
+		"EditItem": h.taxonomyEditBrand(ctx, scope.ProjectID, req.EditID)}), nil
 }
 
 // ProductBrandNewPage 渲染独立的品牌新建页。
@@ -575,8 +578,9 @@ func (h *ProductHandle) ProductBrandEditPage(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	return c.View(ProductBrandEditPageTemplate, web.Data{
-		"Scope": scope,
-		"Brand": brand}), nil
+		"Scope":   scope,
+		"Brand":   brand,
+		"Landing": h.taxonomyLandingView(ctx, scope.ProjectID, "brand", brand.ID, brand.Slug)}), nil
 }
 
 // ---- 属性页面 ----
@@ -598,7 +602,8 @@ func (h *ProductHandle) ProductAttributesPage(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	return c.View(ProductAttributesPageTemplate, web.Data{
-		"Scope": scope, "Query": req, "Result": result}), nil
+		"Scope": scope, "Query": req, "Result": result,
+		"EditItem": h.taxonomyEditAttribute(ctx, scope.ProjectID, req.EditID)}), nil
 }
 
 // ProductAttributeNewPage 渲染独立的属性组新建页。
@@ -655,7 +660,8 @@ func (h *ProductHandle) ProductTagsPage(c *web.Ctx) (web.Result, error) {
 	}
 	return c.View(ProductTagsPageTemplate, web.Data{
 		"Scope": scope, "Query": req,
-		"Result": result, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}), nil
+		"Result": result, "RuleTypes": h.svc.ListTagRuleTypes(ctx),
+		"EditItem": h.taxonomyEditTag(ctx, scope.ProjectID, req.EditID)}), nil
 }
 
 // ProductTagNewPage 渲染独立的标签新建页。
@@ -692,7 +698,8 @@ func (h *ProductHandle) ProductTagEditPage(c *web.Ctx) (web.Result, error) {
 	return c.View(ProductTagEditPageTemplate, web.Data{
 		"Scope":     scope,
 		"Tag":       tag,
-		"RuleTypes": h.svc.ListTagRuleTypes(ctx)}), nil
+		"RuleTypes": h.svc.ListTagRuleTypes(ctx),
+		"Landing":   h.taxonomyLandingView(ctx, scope.ProjectID, "tag", tag.ID, tag.Slug)}), nil
 }
 
 // ---- 定价页面 ----

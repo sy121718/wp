@@ -2,15 +2,14 @@
    上传与浏览各自独立，编辑页不再塞入列表或其它附件表单。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{.FileName}}{{end}}
-{{block topbarTitle()}}{{t("medDetailTitle", "附件详情")}}{{end}}
+{{block topbarTitle()}}{{if .FileName != ""}}{{.FileName}}{{else}}{{t("medDetailTitle", "附件详情")}}{{end}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedCategory := .CategoryID}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", .FileName)}}
-            <p class="page-sub">{{.FileType}}{{if .MimeType}} · {{.MimeType}}{{end}} · {{.CreateTime}}</p>
+        <div class="page-head-nav">
+            <span class="page-sub">{{.FileType}}{{if .MimeType}} · {{.MimeType}}{{end}} · {{.CreateTime}}</span>
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.media.media") }}">{{t("medHeading", "媒体库")}}</a>

@@ -24,6 +24,7 @@ func init() {
 		Fns:    []string{"initCounters"},
 		Feats:  []string{"data-counter"},
 		Source: enhanceJS,
+		DeferViewport: true,
 	})
 }
 

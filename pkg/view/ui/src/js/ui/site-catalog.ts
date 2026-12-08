@@ -1,8 +1,8 @@
 /* 列表和搜索只消费JSON；作者模板、交互状态与展示格式留在前端。 */
 
-type CatalogItem = import('./browser-contracts.generated.js').PublicCatalogItemResp;
-type CatalogData = import('./browser-contracts.generated.js').PublicCatalogResp;
-type SearchData = import('./browser-contracts.generated.js').PublicSearchData;
+type CatalogItem = import('./browser-contracts.generated.d.ts').PublicCatalogItemResp;
+type CatalogData = import('./browser-contracts.generated.d.ts').PublicCatalogResp;
+type SearchData = import('./browser-contracts.generated.d.ts').PublicSearchData;
 
 // 一次链接动作：作者默认值与链接自带的查询串。
 interface CatalogAction {

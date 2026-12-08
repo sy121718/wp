@@ -53,7 +53,6 @@ type NavigationPanelBlockOption struct {
 
 // NavigationsPageResp 是导航菜单整页的渲染数据。
 type NavigationsPageResp struct {
-	Title           string
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	Kind            string
@@ -70,8 +69,6 @@ type NavigationsPageResp struct {
 
 // NavigationsNewPageResp 是新建菜单项整页的渲染数据。
 type NavigationsNewPageResp struct {
-	Title string `view:"title"`
-
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	Kind            string
@@ -82,8 +79,6 @@ type NavigationsNewPageResp struct {
 
 // NavigationEditPageResp 是编辑菜单项整页的渲染数据。
 type NavigationEditPageResp struct {
-	Title string `view:"title"`
-
 	Projects []projectcontract.ProjectResp
 
 	Echo NavigationEditEcho

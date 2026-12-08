@@ -71,6 +71,10 @@ type PurchaseDetailPageResp struct {
 	// Match 是三单对照（订购 / 到货 / 账单）；未取到时为 nil。
 	Match *ThreeWayMatchView
 
+	// Bills 与 Payments 是关联本采购单的账单与付款明细。
+	Bills    []OrderBillView
+	Payments []OrderPaymentView
+
 	// Frozen 为真时单据已完结冻结，只允许走更正。
 	Frozen bool
 	// CorrectionFields 是当前可更正的字段（白名单内、带现值），冻结态才下发。
@@ -95,6 +99,28 @@ type CorrectionVersionView struct {
 	OperatorName string
 	Reason       string
 	Diff         string
+}
+
+// OrderBillView 是采购单详情页展示的一条关联账单。
+type OrderBillView struct {
+	BillNo     string
+	Currency   string
+	Amount     string
+	BaseAmount string
+	BookedAt   string
+	DueAt      string
+	Remark     string
+}
+
+// OrderPaymentView 是采购单详情页展示的一条关联付款。
+type OrderPaymentView struct {
+	PaymentNo  string
+	Method     string
+	Currency   string
+	Amount     string
+	BaseAmount string
+	PaidAt     string
+	Remark     string
 }
 
 // ApplyCapabilities 按单据状态填充可用动作。

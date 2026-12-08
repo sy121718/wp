@@ -5,7 +5,7 @@ import {
 } from '../core.js';
 import { requestTextPanelFocus } from './inspector.js';
 import { unbindBoundProp } from './controls/base.js';
-import type { EditorInstance, EditorMethods } from '../instance.js';
+import type { EditorInstance, EditorMethods } from '../instance.ts';
 
 /** 插入目标：接口里声明为 string | null，运行时实际是 { id, placement }。 */
 interface PendingInsertTarget {

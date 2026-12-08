@@ -1,7 +1,7 @@
 package pubhttp
 
 import (
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/pkg/platform"
 )
@@ -28,10 +28,10 @@ func (m *PublicationModule) Setup() {
 	if m == nil || m.Service == nil || m.platform == nil || m.platform.API == nil {
 		return
 	}
-	group := m.platform.API.Group("/publication", builtin.SessionAuthMiddleware())
+	group := m.platform.API.Group("/publication", mw.SessionAuthMiddleware())
 	group.GET("/receipts/pending", PublicationPendingReceipts(m.Service))
 
 	// 真实入口是 POST /api/publication/seo-audit，鉴权按复用的 /api/seo/audit 策略对象校验。
-	group.Fragment().POST("/seo-audit", builtin.CasbinMiddlewareForPath("/api/seo/audit"),
+	group.Fragment().POST("/seo-audit", mw.CasbinMiddlewareForPath("/api/seo/audit"),
 		NewSeoAuditHandle(m.Service.RunSEOAudit).SeoAudit)
 }

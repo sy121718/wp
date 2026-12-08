@@ -60,6 +60,9 @@ func (s *Service) detailOf(ctx context.Context, head *ordermodel.OrderEntity) (r
 			Remark: lg.Remark, CreateTime: utils.NewJSONTime(lg.CreateTime),
 		})
 	}
+	if err := s.hydrateOrderStatusFacts(ctx, head.ProjectID, []*orderdto.OrderResp{res.Head}); err != nil {
+		return nil, err
+	}
 	return res, nil
 }
 
@@ -85,14 +88,9 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 	if err != nil {
 		return nil, err
 	}
-	// 已成交口径只在没有显式状态时生效：概览默认看已付款 / 已发货 / 已完成，
-	// 列表要能跳到同一批订单；用户点具体状态时以具体状态为准。
+	// 状态多选：显式状态用逗号/空格分隔时按多值筛选。
 	var statuses []string
 	statusRaw := strings.TrimSpace(req.Status)
-	if req.SalesOnly && statusRaw == "" {
-		statuses = ordermodel.DefaultSalesStatuses
-	}
-	// 状态多选：显式状态用逗号/空格分隔时按多值筛选（列表页多选徽章）。
 	singleStatus := statusRaw
 	if strings.ContainsAny(statusRaw, ",， ") {
 		singleStatus = ""
@@ -111,19 +109,18 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 	}
 	limit, offset := resolveListOffset(req.Page, req.Offset, req.Limit, 20)
 	filter := ordermodel.OrderFilter{
-		ProjectID:         req.ProjectID,
-		Status:            singleStatus,
-		Statuses:          statuses,
-		UserID:            req.UserID,
-		Keyword:           req.Keyword,
-		PaymentMethod:     req.PaymentMethod,
-		CreatedVia:        req.CreatedVia,
-		FulfillmentStatus: req.FulfillmentStatus,
-		CreatedFrom:       from,
-		CreatedTo:         to,
-		IDs:               req.IDs,
-		Offset:            offset,
-		Limit:             limit,
+		ProjectID:     req.ProjectID,
+		Status:        singleStatus,
+		Statuses:      statuses,
+		UserID:        req.UserID,
+		Keyword:       req.Keyword,
+		PaymentMethod: req.PaymentMethod,
+		CreatedVia:    req.CreatedVia,
+		CreatedFrom:   from,
+		CreatedTo:     to,
+		IDs:           req.IDs,
+		Offset:        offset,
+		Limit:         limit,
 	}
 	list, total, err := s.orders.List(ctx, filter)
 	if err != nil {
@@ -141,19 +138,15 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 			}
 		}
 	}
-	counts, err := s.orders.CountByStatus(ctx, req.ProjectID, req.IDs)
-	if err != nil {
-		return nil, err
-	}
-	fulfillmentCounts, err := s.orders.CountByFulfillment(ctx, req.ProjectID, req.IDs)
+	countsAll, counts, err := s.orders.CountStatusBuckets(ctx, req.ProjectID, req.IDs)
 	if err != nil {
 		return nil, err
 	}
 	res = &orderdto.OrderListResp{
-		List:              make([]*orderdto.OrderResp, 0, len(list)),
-		Total:             total,
-		Counts:            counts,
-		FulfillmentCounts: fulfillmentCounts,
+		List:      make([]*orderdto.OrderResp, 0, len(list)),
+		Total:     total,
+		Counts:    counts,
+		CountsAll: countsAll,
 	}
 	if req.Page > 0 {
 		res.Page, res.Limit = page, limit
@@ -166,6 +159,9 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 	}
 	for _, e := range list {
 		res.List = append(res.List, toOrderResp(e))
+	}
+	if err := s.hydrateOrderStatusFacts(ctx, req.ProjectID, res.List); err != nil {
+		return nil, err
 	}
 	return res, nil
 }
@@ -277,10 +273,8 @@ func (s *Service) GetVisitorOrder(ctx context.Context, req *orderdto.VisitorOrde
 func toOrderResp(e *ordermodel.OrderEntity) *orderdto.OrderResp {
 	r := &orderdto.OrderResp{
 		ID: e.ID, ProjectID: e.ProjectID, OrderNo: e.OrderNo, Status: e.Status,
-		StatusTone:        orderenums.OrderStatusTone(e.Status),
-		FulfillmentStatus: e.FulfillmentStatus,
-		FulfillmentTone:   orderenums.FulfillmentTone(e.FulfillmentStatus),
-		UserID:            e.UserID, CustomerEmail: e.CustomerEmail, CustomerName: e.CustomerName,
+		StatusTone:    orderenums.OrderStatusTone(e.Status),
+		UserID:        e.UserID, CustomerEmail: e.CustomerEmail, CustomerName: e.CustomerName,
 		CustomerPhone: e.CustomerPhone, Currency: e.Currency,
 		Subtotal: e.Subtotal, DiscountTotal: e.DiscountTotal,
 		ShippingTotal: e.ShippingTotal, TaxTotal: e.TaxTotal, Total: e.Total,
@@ -369,8 +363,44 @@ func (s *Service) GetOrderDetailByNo(ctx context.Context, req *orderdto.GetOrder
 	return s.detailOf(ctx, head)
 }
 
+func (s *Service) hydrateOrderStatusFacts(ctx context.Context, projectID string, orders []*orderdto.OrderResp) error {
+	if len(orders) == 0 || strings.TrimSpace(projectID) == "" {
+		return nil
+	}
+	ids := make([]uint64, 0, len(orders))
+	for _, o := range orders {
+		if o != nil && o.ID > 0 {
+			ids = append(ids, o.ID)
+		}
+	}
+	facts, err := s.orders.StatusFactsByOrderIDs(ctx, projectID, ids)
+	if err != nil {
+		return err
+	}
+	for _, o := range orders {
+		if o == nil {
+			continue
+		}
+		f := facts[o.ID]
+		o.ItemQty = f.ItemQty
+		o.ShippedQty = f.ShippedQty
+		o.PackageCount = f.PackageCount
+		o.ShippedPackageCount = f.ShippedPackageCount
+		o.ReturnedQty = f.ReturnedQty
+		refunded := o.RefundTotal
+		if f.ReturnRefundAmount > refunded {
+			refunded = f.ReturnRefundAmount
+		}
+		if o.Status == ordermodel.OrderStatusRefunded && refunded == 0 {
+			refunded = o.Total
+		}
+		o.RefundedAmount = refunded
+	}
+	return nil
+}
+
 func toVisitorOrderResp(e *ordermodel.OrderEntity) *orderdto.VisitorOrderResp {
-	return &orderdto.VisitorOrderResp{ID: e.ID, OrderNo: e.OrderNo, Status: e.Status, FulfillmentStatus: e.FulfillmentStatus, Currency: e.Currency,
+	return &orderdto.VisitorOrderResp{ID: e.ID, OrderNo: e.OrderNo, Status: e.Status, Currency: e.Currency,
 		Subtotal: e.Subtotal, DiscountTotal: e.DiscountTotal, ShippingTotal: e.ShippingTotal, TaxTotal: e.TaxTotal, Total: e.Total,
 		ShipName: e.ShipName, ShipPhone: e.ShipPhone, ShipProvince: e.ShipProvince, ShipCity: e.ShipCity, ShipDistrict: e.ShipDistrict, ShipAddress: e.ShipAddress, ShipZip: e.ShipZip, ShipCountry: e.ShipCountry,
 		PaymentMethod: e.PaymentMethod, PaymentMethodTitle: e.PaymentMethodTitle, PaidAt: utils.NewJSONTimePtr(e.PaidAt), CompletedAt: utils.NewJSONTimePtr(e.CompletedAt), Remark: e.Remark, CancelReason: e.CancelReason, CreateTime: utils.NewJSONTime(e.CreateTime)}
@@ -387,8 +417,11 @@ func derefString(p *string) string {
 // isOrderStatus 判定是否为订单状态值（多状态筛选的输入白名单）。
 func isOrderStatus(v string) bool {
 	switch v {
-	case ordermodel.OrderStatusPending, ordermodel.OrderStatusPaid, ordermodel.OrderStatusShipped,
-		ordermodel.OrderStatusCompleted, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded:
+	case ordermodel.OrderStatusPending, ordermodel.OrderStatusPaid,
+		ordermodel.OrderStatusReadyToShip, ordermodel.OrderStatusPartialShipped,
+		ordermodel.OrderStatusShipped, ordermodel.OrderStatusReshipping,
+		ordermodel.OrderStatusCompleted, ordermodel.OrderStatusCancelled,
+		ordermodel.OrderStatusRefunded, ordermodel.OrderStatusFailed:
 		return true
 	default:
 		return false

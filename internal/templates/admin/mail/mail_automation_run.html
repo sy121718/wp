@@ -11,12 +11,11 @@
 {{d := .D}}
 <div class="stack">
   <header class="page-head">
-    <div class="page-head-main">
-      <div class="page-title-row">
-        <h1>{{ t("mlRunUIHeading", "实例排障") }}</h1>
-              </div>
-      {{if d.Explain != ""}}<p class="page-sub"><strong>{{d.Explain}}</strong></p>{{end}}
+    {{if d.Explain != ""}}
+    <div class="page-head-nav">
+      <span class="page-sub"><strong>{{d.Explain}}</strong></span>
     </div>
+    {{end}}
     <div class="page-actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automation") }}">← {{ t("mlRunUIBack", "返回列表") }}</a>
     </div>

@@ -9,9 +9,9 @@ function loadUnbindBoundProp() {
       __dirname + '/../../../../../pkg/builder/editor/assets/js/editor/methods/controls/base.js',
       'utf8',
     )
-    .replace(/^import[\s\S]*?;\n/gm, '')
-    .replace(/^export\s+function\s+/gm, 'function ')
-    .replace(/^export\s+\{[\s\S]*?\};?\s*$/gm, '');
+    .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
+    .replace(/\bexport\s+function\s+/g, 'function ')
+    .replace(/\bexport\s*\{[\s\S]*?\}\s*;?/g, '');
   const context = vm.createContext({ console, Object, String });
   vm.runInContext(source + '\nglobalThis.__unbindBoundProp = unbindBoundProp;', context);
   return context.__unbindBoundProp;

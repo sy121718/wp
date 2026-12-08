@@ -800,6 +800,31 @@ export const paletteSpec = {
                 "variant": "solid"
             }
         },
+        "core.barlist": {
+            "type": "core.barlist",
+            "displayName": "条形分布图",
+            "hint": "水平条形排行或分段占比条",
+            "category": "basic",
+            "defaultProps": {
+                "items": [
+                    {
+                        "label": "自然搜索",
+                        "value": 540
+                    },
+                    {
+                        "label": "直接访问",
+                        "value": 280
+                    },
+                    {
+                        "label": "外部推荐",
+                        "value": 180
+                    }
+                ],
+                "mode": "bars",
+                "showPercent": true,
+                "title": "访问来源分布"
+            }
+        },
         "core.bottomsheet": {
             "type": "core.bottomsheet",
             "displayName": "底部弹出",
@@ -1050,6 +1075,32 @@ export const paletteSpec = {
                 "end": 100,
                 "start": 0,
                 "suffix": "+"
+            }
+        },
+        "core.datalist": {
+            "type": "core.datalist",
+            "displayName": "详情键值表",
+            "hint": "参数规格与结构化键值清单",
+            "category": "basic",
+            "defaultProps": {
+                "dividers": true,
+                "items": [
+                    {
+                        "label": "主体材质",
+                        "text": "航空级铝合金"
+                    },
+                    {
+                        "label": "防护等级",
+                        "text": "IP68"
+                    },
+                    {
+                        "highlight": true,
+                        "label": "质保周期",
+                        "text": "3 年质保"
+                    }
+                ],
+                "layout": "horizontal",
+                "title": "产品参数"
             }
         },
         "core.dialog": {
@@ -2016,6 +2067,21 @@ export const paletteSpec = {
                         "desktop": "32px"
                     }
                 }
+            }
+        },
+        "core.statcard": {
+            "type": "core.statcard",
+            "displayName": "指标卡",
+            "hint": "关键指标与迷你趋势线",
+            "category": "basic",
+            "defaultProps": {
+                "delta": "+12.4%",
+                "deltaTone": "up",
+                "helpText": "较上月同期",
+                "label": "月度活跃用户",
+                "sparkline": "14,18,16,22,25,24,31",
+                "value": "24,800",
+                "variant": "card"
             }
         },
         "core.stepper": {

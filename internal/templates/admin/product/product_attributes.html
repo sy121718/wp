@@ -1,4 +1,4 @@
-{* admin/product/product_attributes.html — 属性组列表；新建 / 编辑在独立路由，列表不放表单。 *}
+{* admin/product/product_attributes.html — 属性组双栏工作区：左快速新增/编辑 + 右搜索与列表（完整编辑维护属性值）。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
@@ -7,149 +7,193 @@
 {{block topbarTitle()}}{{ t("attrTitle", "商品属性") }}{{end}}
 {{block body()}}
 
+{{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
 {{fKeyword := .Query.Keyword}}
 {{fVariation := .Query.Variation}}
 {{canCreate := isset(.Buttons["product.attribute_create"])}}
 {{canUpdate := isset(.Buttons["product.attribute_update"])}}
 {{canDelete := isset(.Buttons["product.attribute_delete"])}}
-<div class="stack">
-    {{yield listFilterOpen()}}
-    <form method="get" action="/admin/product-attributes" class="filter-fields">
-                <input type="hidden" name="project" value="{{selectedProject}}">
-                <div class="filter-field">
-                    <label for="attributes-filter-keyword">{{ t("uiFieldKw", "关键词") }}</label>
-                    <input type="text" class="form-input filter-search" id="attributes-filter-keyword" name="keyword" value="{{fKeyword}}"
-                           placeholder="{{ t("attrFltKw", "名称 / 标识") }}" autocomplete="off">
-                </div>
-                <div class="filter-field">
-                    <label for="attributes-filter-variation">{{ t("attrVar", "变体") }}</label>
-                    <select class="form-select" id="attributes-filter-variation" name="variation">
-                        <option value="">{{ t("uiFltOptAll", "（全部）") }}</option>
-                        <option value="1" {{if fVariation == "1"}}selected{{end}}>{{ t("attrIsVar", "参与变体") }}</option>
-                        <option value="0" {{if fVariation == "0"}}selected{{end}}>{{ t("attrNoVar", "不参与变体") }}</option>
-                    </select>
-                </div>
-                <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{ t("uiFltSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.attributes", "project", selectedProject) }}">{{ t("uiFltReset", "重置") }}</a>
-                </div>
-            </form>
-    {{yield listFilterClose()}}
+{{editItem := .["EditItem"]}}
+{{isEdit := isset(.EditItem) && .EditItem != nil}}
+{{formAllowed := isEdit ? canUpdate : canCreate}}
+{{baseHref := route("admin.product.attributes", "project", selectedProject)}}
 
-    {{yield listCardOpen(title=t("attrTitle", "商品属性"))}}
-        {{if len(.Scope.Projects) > 1}}
-        <form class="page-context form-inline" method="get" action="/admin/product-attributes">
-            <label class="sr-only" for="attributes-project">{{ t("uiFieldProj", "站点工程") }}</label>
-            <select class="form-select" id="attributes-project" name="project" onchange="this.form.submit()">
-                {{range _, p := .Scope.Projects}}
-                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                {{end}}
-            </select>
-        </form>
-        {{end}}
-        {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="{{ route("admin.product.attributesNew", "project", selectedProject) }}">＋ {{ t("attrNewSubmit", "新建属性组") }}</a>
-        {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
-
-        <form data-write hx-post="/api/product/attribute/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
+<div class="taxonomy-split">
+    <section class="card card-body taxonomy-split-form">
+        <div class="taxonomy-form-head">
+            <h2 class="card-title">{{if isEdit}}{{ t("taxQuickEdit", "快速编辑") }}{{else}}{{ t("attrNewSubmit", "新建属性组") }}{{end}}</h2>
+            {{if isEdit}}
+            <div class="taxonomy-form-links">
+                <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.attributesEdit", "project", selectedProject, "id", editItem.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
+                <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("taxSwitchNew", "切换为新增") }}</a>
+            </div>
+            {{end}}
+        </div>
+        <form data-write id="attribute-quick-form"
+              hx-post="/api/product/attribute/{{if isEdit}}update{{else}}create{{end}}"
+              hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+              data-write-builder="product-attribute-group" data-write-next="{{ safeURL((baseHref)) }}" class="form-stack">
             <div data-write-result></div>
-            <p class="form-hint" data-bulk-none="{{t("attrBulkNoneSel", "没有勾选任何属性组，列表未改动。")}}" role="status" hidden></p>
             <p class="form-hint" data-write-status role="status" hidden></p>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            {{if isEdit}}<input type="hidden" name="id" value="{{editItem.ID}}">{{end}}
 
-            {{if canDelete}}{{if len(.Result.Items) > 0}}
-            {{yield bulkBarOpen(count=t("uiBulkSel", "已选 {n} 项"))}}
-                <button type="submit"
-                        hx-confirm="{{t("attrBulkConfirm", "删除选中的属性组及其全部属性值？被商品引用的会被拒绝，其余照常删除。")}}"
-                        class="btn btn-sm btn-danger" data-requires-js hidden>{{t("uiBulkDel", "批量删除")}}</button>
-            {{yield bulkBarClose()}}
-            {{end}}{{end}}
-
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("attrListTitle", "属性组列表") }}">
-                <table class="data-table">
-                    <thead>
-                    <tr>
-                        <th class="col-check">
-                            <input type="checkbox" data-check-all aria-label="{{ t("uiBulkSelectAll", "全选") }}">
-                        </th>
-                        <th>{{ t("attrName", "属性组") }}</th>
-                        <th>{{ t("attrKeyCol", "标识") }}</th>
-                        <th>{{ t("attrVar", "变体") }}</th>
-                        <th>{{ t("attrValuesCol", "属性值") }}</th>
-                        <th class="col-actions">{{ t("attrActions", "操作") }}</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {{if len(.Result.Items) == 0}}
-                    <tr><td colspan="6" class="cell-wrap">
-                        {{yield emptyStateOpen()}}
-                            {{if .Query.Keyword != "" || .Query.Variation != ""}}
-                            <p class="empty-title">{{ t("attrNoMatches", "没有匹配的属性组") }}</p>
-                            <div class="empty-actions">
-                                <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.attributes", "project", selectedProject) }}">{{ t("uiFltReset", "重置") }}</a>
-                            </div>
-                            {{else}}
-                            <p class="empty-title">{{ t("attrEmptyTitle", "还没有属性组") }}</p>
-                            {{if canCreate}}
-                            <div class="empty-actions">
-                                <a class="btn btn-primary" href="{{ route("admin.product.attributesNew", "project", selectedProject) }}">＋ {{ t("attrNewSubmit", "新建属性组") }}</a>
-                            </div>
-                            {{end}}
-                            {{end}}
-                        {{yield emptyStateClose()}}
-                    </td></tr>
-                    {{else}}
-                    {{range _, a := .Result.Items}}
-                    <tr>
-                        <td class="col-check">
-                            <input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
-                        </td>
-                        <td>
-                            {{if canUpdate}}<a class="row-title-link" href="{{ route("admin.product.attributesEdit", "project", selectedProject, "id", a.ID) }}"><strong>{{a.Name}}</strong></a>{{else}}<strong>{{a.Name}}</strong>{{end}}
-                        </td>
-                        <td>{{if a.Key != ""}}<code>{{a.Key}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
-                        <td>
-                            {{if a.IsVariation}}
-                            {{badge("info", t("attrIsVar", "参与变体"))}}
-                            {{else}}
-                            {{badge("mute", t("attrNoVar", "不参与变体"))}}
-                            {{end}}
-                        </td>
-                        <td>{{a.ValueCount}}</td>
-                        <td class="col-actions">
-                            {{if canUpdate}}
-                            <a class="btn btn-sm" href="{{ route("admin.product.attributesEdit", "project", selectedProject, "id", a.ID) }}">{{ t("uiActEdit", "编辑") }}</a>
-                            {{end}}
-                            {{if canDelete}}
-                            <button data-requires-js hidden type="submit" form="attr-del-{{a.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
-                            {{end}}
-                        </td>
-                    </tr>
-                    {{end}}
-                    {{end}}
-                    </tbody>
-                </table>
+            <div class="form-field">
+                <label class="form-label req" for="attr-q-name">{{t("attrGroupName", "属性组名称")}}</label>
+                <input type="text" class="form-input" id="attr-q-name" name="name" value="{{if isEdit}}{{editItem.Name}}{{end}}" placeholder="{{t("attrGroupNameEg", "属性组名称（如 颜色）")}}" required>
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="attr-q-key">{{t("attrKeyPh", "标识")}}</label>
+                <input type="text" class="form-input" id="attr-q-key" name="key" value="{{if isEdit}}{{editItem.Key}}{{end}}" placeholder="{{t("attrKeyEg", "标识（留空自动生成，如 color）")}}" autocomplete="off">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="attr-q-sort">{{t("attrSort", "排序")}}</label>
+                <input type="number" class="form-input" id="attr-q-sort" name="sort" value="{{if isEdit}}{{editItem.Sort}}{{else}}0{{end}}" inputmode="numeric" step="1">
+            </div>
+            <div class="form-field">
+                {{isVar := true}}{{if isEdit}}{{isVar = editItem.IsVariation}}{{end}}
+                <label class="checkbox"><input type="checkbox" name="isVariation" value="1"{{if isVar}} checked{{end}}> {{t("attrIsVar", "参与变体")}}</label>
+            </div>
+            <div class="form-actions">
+                <button data-requires-js hidden type="submit" class="btn btn-primary"{{if !formAllowed}} disabled{{end}}>{{ t("uiActionSave", "保存") }}</button>
             </div>
         </form>
+    </section>
 
-        <p class="form-hint" data-write-status role="status" hidden></p>
+    <div class="taxonomy-split-list">
+        {{yield listFilterOpen()}}
+        <form method="get" action="/admin/product-attributes" class="filter-fields">
+            <input type="hidden" name="project" value="{{selectedProject}}">
+            <div class="filter-field">
+                <label for="attributes-filter-keyword">{{ t("uiFieldKw", "关键词") }}</label>
+                <input type="text" class="form-input filter-search" id="attributes-filter-keyword" name="keyword" value="{{fKeyword}}"
+                       placeholder="{{ t("attrFltKw", "名称 / 标识") }}" autocomplete="off">
+            </div>
+            <div class="filter-field">
+                <label for="attributes-filter-variation">{{ t("attrVar", "变体") }}</label>
+                <select class="form-select" id="attributes-filter-variation" name="variation">
+                    <option value="">{{ t("uiFltOptAll", "（全部）") }}</option>
+                    <option value="1" {{if fVariation == "1"}}selected{{end}}>{{ t("attrIsVar", "参与变体") }}</option>
+                    <option value="0" {{if fVariation == "0"}}selected{{end}}>{{ t("attrNoVar", "不参与变体") }}</option>
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-sm">{{ t("uiFltSubmit", "筛选") }}</button>
+                <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("uiFltReset", "重置") }}</a>
+            </div>
+        </form>
+        {{yield listFilterClose()}}
 
-        {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
-    {{yield listCardClose()}}
+        {{yield listCardOpen(title=t("attrTitle", "商品属性"))}}
+            {{if len(.Scope.Projects) > 1}}
+            <form class="page-context form-inline" method="get" action="/admin/product-attributes">
+                <label class="sr-only" for="attributes-project">{{ t("uiFieldProj", "站点工程") }}</label>
+                <select class="form-select" id="attributes-project" name="project" onchange="this.form.submit()">
+                    {{range _, p := .Scope.Projects}}
+                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+            </form>
+            {{end}}
+            {{if canCreate}}
+            <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.attributesNew", "project", selectedProject) }}">＋ {{ t("attrNewSubmit", "新建属性组") }}</a>
+            {{end}}
+            {{yield listCardTools()}}
+        {{yield listCardHeadClose()}}
 
-    {{range _, a := .Result.Items}}
-    {{if canDelete}}
-    <form data-write hx-post="/api/product/attribute/delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload id="attr-del-{{a.ID}}" class="hidden-form"
-          data-msg-ok="{{ t("attrListDeleted", "属性组已删除。") }}"
-          data-msg-failed="{{ t("uiInternalErr", "系统内部错误，请稍后重试") }}"
-          data-confirm="{{ t("attrDelConfirm", "删除该属性组及其全部属性值？被商品引用时会拒绝删除。") }}" data-confirm-danger>
-        <input type="hidden" name="id" value="{{a.ID}}">
-    </form>
-    {{end}}
-    {{end}}
+            <form data-write hx-post="/api/product/attribute/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <div data-write-result></div>
+                <p class="form-hint" data-bulk-none="{{t("attrBulkNoneSel", "没有勾选任何属性组，列表未改动。")}}" role="status" hidden></p>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+
+                {{if canDelete}}{{if len(.Result.Items) > 0}}
+                {{yield bulkBarOpen(count=t("uiBulkSel", "已选 {n} 项"))}}
+                    <button type="submit"
+                            hx-confirm="{{t("attrBulkConfirm", "删除选中的属性组及其全部属性值？被商品引用的会被拒绝，其余照常删除。")}}"
+                            class="btn btn-sm btn-danger" data-requires-js hidden>{{t("uiBulkDel", "批量删除")}}</button>
+                {{yield bulkBarClose()}}
+                {{end}}{{end}}
+
+                <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("attrListTitle", "属性组列表") }}">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th class="col-check">
+                                <input type="checkbox" data-check-all aria-label="{{ t("uiBulkSelectAll", "全选") }}">
+                            </th>
+                            <th>{{ t("attrName", "属性组") }}</th>
+                            <th>{{ t("attrKeyCol", "标识") }}</th>
+                            <th>{{ t("attrVar", "变体") }}</th>
+                            <th>{{ t("attrValuesCol", "属性值") }}</th>
+                            <th class="col-actions">{{ t("attrActions", "操作") }}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {{if len(.Result.Items) == 0}}
+                        <tr><td colspan="6" class="cell-wrap">
+                            {{yield emptyStateOpen()}}
+                                {{if .Query.Keyword != "" || .Query.Variation != ""}}
+                                <p class="empty-title">{{ t("attrNoMatches", "没有匹配的属性组") }}</p>
+                                <div class="empty-actions">
+                                    <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("uiFltReset", "重置") }}</a>
+                                </div>
+                                {{else}}
+                                <p class="empty-title">{{ t("attrEmptyTitle", "还没有属性组") }}</p>
+                                {{end}}
+                            {{yield emptyStateClose()}}
+                        </td></tr>
+                        {{else}}
+                        {{range _, a := .Result.Items}}
+                        <tr{{if isEdit && editItem.ID == a.ID}} class="taxonomy-row-active"{{end}}>
+                            <td class="col-check">
+                                <input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
+                            </td>
+                            <td>
+                                {{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-attributes", "project", selectedProject, "edit", a.ID) }}"><strong>{{a.Name}}</strong></a>{{else}}<strong>{{a.Name}}</strong>{{end}}
+                            </td>
+                            <td>{{if a.Key != ""}}<code>{{a.Key}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
+                            <td>
+                                {{if a.IsVariation}}
+                                {{badge("info", t("attrIsVar", "参与变体"))}}
+                                {{else}}
+                                {{badge("mute", t("attrNoVar", "不参与变体"))}}
+                                {{end}}
+                            </td>
+                            <td>{{a.ValueCount}}</td>
+                            <td class="col-actions">
+                                {{if canUpdate}}
+                                <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/product-attributes", "project", selectedProject, "edit", a.ID) }}">{{ t("taxQuickEdit", "快速编辑") }}</a>
+                                <a class="btn btn-sm" href="{{ route("admin.product.attributesEdit", "project", selectedProject, "id", a.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
+                                {{end}}
+                                {{if canDelete}}
+                                <button data-requires-js hidden type="submit" form="attr-del-{{a.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
+                                {{end}}
+                            </td>
+                        </tr>
+                        {{end}}
+                        {{end}}
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+
+            {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
+        {{yield listCardClose()}}
+
+        {{range _, a := .Result.Items}}
+        {{if canDelete}}
+        <form data-write hx-post="/api/product/attribute/delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload id="attr-del-{{a.ID}}" class="hidden-form"
+              data-msg-ok="{{ t("attrListDeleted", "属性组已删除。") }}"
+              data-msg-failed="{{ t("uiInternalErr", "系统内部错误，请稍后重试") }}"
+              data-confirm="{{ t("attrDelConfirm", "删除该属性组及其全部属性值？被商品引用时会拒绝删除。") }}" data-confirm-danger>
+            <input type="hidden" name="id" value="{{a.ID}}">
+        </form>
+        {{end}}
+        {{end}}
+    </div>
 </div>
-
 {{end}}

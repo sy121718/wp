@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	correctioncontract "go_wp/internal/module/correction/contract"
 	correctiondto "go_wp/internal/module/correction/dto"
 	correctionservice "go_wp/internal/module/correction/service"
@@ -42,7 +43,7 @@ func (m *CorrectionModule) Setup() {
 	}
 	h := &correctionHandle{svc: m.Service}
 	p.AdminPages.Fragment().POST("/corrections/apply",
-		builtin.CasbinMiddlewareForPath("/admin/corrections/apply"),
+		mw.CasbinMiddlewareForPath("/admin/corrections/apply"),
 		h.Apply)
 }
 

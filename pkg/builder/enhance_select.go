@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"go_wp/pkg/builder/core"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 )
 
@@ -28,7 +29,18 @@ func enhanceScriptFor(attrs htmlFeatures, src string) string {
 		}
 		out.WriteString("\n;\n")
 		out.WriteString(block.Source)
-		initializers = append(initializers, block.Fns...)
+		if block.DeferViewport {
+			selParts := make([]string, len(block.Feats))
+			for i, f := range block.Feats {
+				selParts[i] = "[" + f + "]"
+			}
+			selJSON, _ := json.Marshal(strings.Join(selParts, ","))
+			for _, fn := range block.Fns {
+				initializers = append(initializers, "["+fn+","+string(selJSON)+"]")
+			}
+		} else {
+			initializers = append(initializers, block.Fns...)
+		}
 	}
 	if len(initializers) == 0 {
 		return ""

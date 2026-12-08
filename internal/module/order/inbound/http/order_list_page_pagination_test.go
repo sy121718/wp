@@ -27,18 +27,23 @@ type orderPaginationService struct {
 	err                               error
 	project, status, keyword, payment string
 	from, to                          string
-	salesOnly                         bool
 	orderID                           uint64
 	page, limit, calls                int
+	list                              []*orderdto.OrderResp
+	counts                            map[string]int64
+	countsAll                         int64
 }
 
 func (s *orderPaginationService) ListOrders(_ context.Context, req *orderdto.ListOrderReq) (*orderdto.OrderListResp, error) {
 	s.project, s.status, s.keyword, s.payment = req.ProjectID, req.Status, req.Keyword, req.PaymentMethod
-	s.from, s.to, s.salesOnly = req.From, req.To, req.SalesOnly
+	s.from, s.to = req.From, req.To
 	s.page, s.limit = req.Page, req.Limit
 	s.calls++
 	// 真实服务会回执收敛后的区间；桩原样回带，验证页面链接使用回执值。
-	return &orderdto.OrderListResp{Total: s.total, From: req.From, To: req.To, Page: req.Page, Limit: req.Limit}, s.err
+	return &orderdto.OrderListResp{
+		List: s.list, Total: s.total, Counts: s.counts, CountsAll: s.countsAll,
+		From: req.From, To: req.To, Page: req.Page, Limit: req.Limit,
+	}, s.err
 }
 
 func (s *orderPaginationService) ListCoupons(_ context.Context, req *orderdto.CouponListReq) (*orderdto.CouponListResp, error) {
@@ -212,33 +217,75 @@ func orderListPageRaw(t *testing.T, query string, svc *orderPaginationService, p
 	return rec.Body.String()
 }
 
-func TestOrderListPageCarriesDateAndSalesScope(t *testing.T) {
+func TestOrderListPageCarriesDateAndUnifiedStatusScope(t *testing.T) {
 	svc := &orderPaginationService{total: 45}
-	body := orderListPageRaw(t, "?project=p-1&from=2026-10-01&to=2026-10-05&sales=1&status=&page=1&limit=20",
+	body := orderListPageRaw(t, "?project=p-1&from=2026-10-01&to=2026-10-05&status=returned&page=1&limit=20",
 		svc, orderPaginationProjects{})
 
-	if svc.from != "2026-10-01" || svc.to != "2026-10-05" || !svc.salesOnly {
-		t.Fatalf("筛选没有传到服务：from=%q to=%q salesOnly=%v", svc.from, svc.to, svc.salesOnly)
+	if svc.from != "2026-10-01" || svc.to != "2026-10-05" || svc.status != "returned" {
+		t.Fatalf("筛选没有传到服务：from=%q to=%q status=%q", svc.from, svc.to, svc.status)
 	}
 	for _, want := range []string{
 		`name="from"`, `value="2026-10-01"`,
 		`name="to"`, `value="2026-10-05"`,
-		`name="sales" value="1"`,
-		"已成交", "sales=1",
+		`name="status" value="returned"`,
+		"待处理", "完结", "退货", "退款", "失败",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("页面缺少 %q", want)
 		}
 	}
-	// 翻页必须沿用同一时间窗与已成交口径，否则第二页会回到全量订单。
+	for _, retired := range []string{"sales=1", "fulfillment=", "已成交", "履约"} {
+		if strings.Contains(body, retired) {
+			t.Errorf("页面仍残留已退役字段 %q", retired)
+		}
+	}
+	// 翻页必须沿用同一时间窗与状态口径，否则第二页会回到全量订单。
 	next := regexp.MustCompile(`href="([^"]*page=2[^"]*)"`).FindStringSubmatch(body)
 	if next == nil {
 		t.Fatalf("找不到第二页链接：%s", body)
 	}
-	for _, want := range []string{"from=2026-10-01", "to=2026-10-05", "sales=1"} {
+	for _, want := range []string{"from=2026-10-01", "to=2026-10-05", "status=returned"} {
 		if !strings.Contains(next[1], want) {
 			t.Errorf("第二页链接缺少 %q：%s", want, next[1])
 		}
+	}
+}
+
+func TestOrderListPageRendersUnifiedStatusDetails(t *testing.T) {
+	svc := &orderPaginationService{
+		total:     1,
+		countsAll: 1,
+		counts:    map[string]int64{"shipped": 1, "returned": 1, "refunded": 1},
+		list: []*orderdto.OrderResp{
+			{
+				ID:                  101,
+				OrderNo:             "ORD-DETAIL-1",
+				Status:              "partial_shipped",
+				Currency:            "CNY",
+				Total:               10000,
+				PackageCount:        2,
+				ShippedPackageCount: 1,
+				ItemQty:             4,
+				ShippedQty:          2,
+				ReturnedQty:         1,
+				RefundedAmount:      5000,
+			},
+		},
+	}
+	body := orderListPageRaw(t, "?project=p-1", svc, orderPaginationProjects{})
+	for _, want := range []string{
+		"全部 1",
+		"部分发货", "1/2包", "2/4件",
+		"部分退货", "1/4件",
+		"部分退款", "50.00",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("列表页缺少状态明细 %q", want)
+		}
+	}
+	if strings.Contains(body, "履约") {
+		t.Errorf("列表页不应再包含履约字样")
 	}
 }
 

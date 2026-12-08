@@ -13,7 +13,6 @@ import (
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/safepath"
 )
 
 const (
@@ -198,16 +197,8 @@ func redirectErrKey(err error) string {
 	}
 }
 
-var redirectBackKeys = []string{"project"}
-
-func redirectBack(c *web.Ctx) string {
-	return safepath.FromRequest(c.Request().URL.Query(), redirectPagePath, "/admin", "page", redirectBackKeys...)
-}
-
-var redirectBackMsg = pageMsg{Key: pageenums.RedirectTitle, Fallback: "重定向管理"}
-
 func redirectJump(c *web.Ctx, ok bool, msg pageMsg) {
-	pageJump(c, ok, msg, redirectBack(c), redirectBackMsg)
+	pageJump(c, ok, msg)
 }
 
 func redirectOkMsg(code string) pageMsg {

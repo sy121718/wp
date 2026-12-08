@@ -7,17 +7,24 @@ import (
 )
 
 var documentedEdges = map[string][]string{
-	ordermodel.OrderStatusPending:   {ordermodel.OrderStatusPaid, ordermodel.OrderStatusCancelled},
-	ordermodel.OrderStatusPaid:      {ordermodel.OrderStatusShipped, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded},
-	ordermodel.OrderStatusShipped:   {ordermodel.OrderStatusCompleted, ordermodel.OrderStatusRefunded},
-	ordermodel.OrderStatusCompleted: {ordermodel.OrderStatusRefunded},
-	ordermodel.OrderStatusCancelled: {},
-	ordermodel.OrderStatusRefunded:  {},
+	ordermodel.OrderStatusPending:        {ordermodel.OrderStatusPaid, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusFailed},
+	ordermodel.OrderStatusPaid:           {ordermodel.OrderStatusShipped, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded, ordermodel.OrderStatusFailed},
+	ordermodel.OrderStatusReadyToShip:    {ordermodel.OrderStatusPartialShipped, ordermodel.OrderStatusShipped, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded},
+	ordermodel.OrderStatusPartialShipped: {ordermodel.OrderStatusShipped, ordermodel.OrderStatusRefunded},
+	ordermodel.OrderStatusReshipping:     {ordermodel.OrderStatusShipped, ordermodel.OrderStatusRefunded},
+	ordermodel.OrderStatusShipped:        {ordermodel.OrderStatusCompleted, ordermodel.OrderStatusRefunded},
+	ordermodel.OrderStatusCompleted:      {ordermodel.OrderStatusRefunded},
+	ordermodel.OrderStatusCancelled:      {},
+	ordermodel.OrderStatusRefunded:       {},
+	ordermodel.OrderStatusFailed:         {},
 }
 
 var allStatuses = []string{
-	ordermodel.OrderStatusPending, ordermodel.OrderStatusPaid, ordermodel.OrderStatusShipped,
-	ordermodel.OrderStatusCompleted, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded,
+	ordermodel.OrderStatusPending, ordermodel.OrderStatusPaid,
+	ordermodel.OrderStatusReadyToShip, ordermodel.OrderStatusPartialShipped,
+	ordermodel.OrderStatusShipped, ordermodel.OrderStatusReshipping,
+	ordermodel.OrderStatusCompleted, ordermodel.OrderStatusCancelled,
+	ordermodel.OrderStatusRefunded, ordermodel.OrderStatusFailed,
 }
 
 func TestTransitionTableMatchesDocumentedEdges(t *testing.T) {
@@ -40,7 +47,7 @@ func TestTransitionTableMatchesDocumentedEdges(t *testing.T) {
 }
 
 func TestTerminalStatesHaveNoOutgoingEdges(t *testing.T) {
-	for _, terminal := range []string{ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded} {
+	for _, terminal := range []string{ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded, ordermodel.OrderStatusFailed} {
 		edges, ok := allowedTransitions[terminal]
 		if !ok {
 			t.Fatalf("终态 %s 必须显式出现在表里（空出边），缺条目与「不允许任何流转」看起来一样但含义不同", terminal)

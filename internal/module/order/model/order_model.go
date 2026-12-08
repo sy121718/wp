@@ -26,6 +26,7 @@ const (
 	OrderStatusReadyToShip    = "ready_to_ship"
 	OrderStatusPartialShipped = "partial_shipped"
 	OrderStatusReshipping     = "reshipping"
+	OrderStatusFailed         = "failed"
 )
 
 const (
@@ -117,49 +118,9 @@ type OrderEntity struct {
 	CarrierName string     `gorm:"column:carrier_name"`
 	TrackingNo  string     `gorm:"column:tracking_no"`
 	ShippedAt   *time.Time `gorm:"column:shipped_at"`
-
-	FulfillmentStatus string `gorm:"column:fulfillment_status"`
 }
 
 func (OrderEntity) TableName() string { return "orders" }
-
-const (
-	FulfillmentPending    = "pending"
-	FulfillmentPaid       = "paid"
-	FulfillmentShipped    = "shipped"
-	FulfillmentPartial    = "partial"
-	FulfillmentReceived   = "received"
-	FulfillmentException  = "exception"
-	FulfillmentCancelled  = "cancelled"
-	FulfillmentReship     = "reship"
-	FulfillmentReturned   = "returned"
-	FulfillmentReturnDone = "return_done"
-	FulfillmentRefunded   = "refunded"
-	FulfillmentFailed     = "failed"
-)
-
-func FulfillmentOfStatus(status string) string {
-	switch status {
-	case OrderStatusPending:
-		return FulfillmentPending
-	case OrderStatusPaid:
-		return FulfillmentPaid
-	case OrderStatusShipped:
-		return FulfillmentShipped
-	case OrderStatusCompleted:
-		return FulfillmentReceived
-	case OrderStatusCancelled:
-		return FulfillmentCancelled
-	case OrderStatusRefunded:
-		return FulfillmentRefunded
-	case OrderStatusReadyToShip, OrderStatusPartialShipped:
-		return FulfillmentPartial
-	case OrderStatusReshipping:
-		return FulfillmentReship
-	default:
-		return FulfillmentPending
-	}
-}
 
 type OrderFilter struct {
 	ProjectID     string
@@ -168,8 +129,7 @@ type OrderFilter struct {
 	Keyword       string
 	PaymentMethod string
 
-	CreatedVia        string
-	FulfillmentStatus string
+	CreatedVia string
 	// Statuses 非空时按多状态筛选（如已成交口径）；与单值 Status 互斥，优先。
 	Statuses    []string
 	CreatedFrom *time.Time
@@ -193,20 +153,12 @@ func (m *OrderModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error
 }
 
 func (m *OrderModel) Create(ctx context.Context, e *OrderEntity) (err error) {
-	fillFulfillment(e)
 	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
 		return tx.Model(&OrderEntity{}).Create(e).Error
 	})
 }
 
-func fillFulfillment(e *OrderEntity) {
-	if e != nil && strings.TrimSpace(e.FulfillmentStatus) == "" {
-		e.FulfillmentStatus = FulfillmentOfStatus(e.Status)
-	}
-}
-
 func (m *OrderModel) CreateTx(ctx context.Context, tx *gorm.DB, e *OrderEntity) (err error) {
-	fillFulfillment(e)
 	if err = rls.ScopeTx(tx, e.ProjectID); err != nil {
 		return err
 	}
@@ -304,6 +256,11 @@ func (m *OrderModel) List(ctx context.Context, f OrderFilter) (list []*OrderEnti
 	return list, total, err
 }
 
+const (
+	orderReturnedWhereSQL = "EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = orders.id AND r.project_id = orders.project_id AND r.status NOT IN ('cancelled', 'rejected') AND r.service_type IN ('return_refund', 'exchange'))"
+	orderRefundedWhereSQL = "(orders.status = 'refunded' OR orders.refund_total > 0 OR EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = orders.id AND r.project_id = orders.project_id AND r.status IN ('received', 'completed') AND r.refund_amount > 0))"
+)
+
 func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, list *[]*OrderEntity, total *int64) error {
 	q := tx.Model(&OrderEntity{}).Where("project_id = ?", f.ProjectID)
 	if f.IDs != nil {
@@ -315,7 +272,18 @@ func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, list *[]*OrderEntity
 	if len(f.Statuses) > 0 {
 		q = q.Where("status IN ?", f.Statuses)
 	} else if f.Status != "" {
-		q = q.Where("status = ?", f.Status)
+		switch f.Status {
+		case OrderStatusPaid:
+			q = q.Where("status IN ?", []string{OrderStatusPaid, OrderStatusReadyToShip})
+		case OrderStatusShipped:
+			q = q.Where("status IN ?", []string{OrderStatusShipped, OrderStatusPartialShipped, OrderStatusReshipping})
+		case "returned":
+			q = q.Where(orderReturnedWhereSQL)
+		case OrderStatusRefunded:
+			q = q.Where(orderRefundedWhereSQL)
+		default:
+			q = q.Where("status = ?", f.Status)
+		}
 	}
 	if f.UserID != nil {
 		q = q.Where("user_id = ?", *f.UserID)
@@ -325,9 +293,6 @@ func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, list *[]*OrderEntity
 	}
 	if f.CreatedVia != "" {
 		q = q.Where("created_via = ?", f.CreatedVia)
-	}
-	if f.FulfillmentStatus != "" {
-		q = q.Where("fulfillment_status = ?", f.FulfillmentStatus)
 	}
 	if f.CreatedFrom != nil {
 		q = q.Where("create_time >= ?", *f.CreatedFrom)
@@ -399,7 +364,7 @@ type PendingShipFilter struct {
 func (m *OrderModel) ListPendingShipPage(ctx context.Context, f PendingShipFilter) (list []*OrderEntity, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&OrderEntity{}).
-			Where("project_id = ? AND status = ?", f.ProjectID, OrderStatusPaid)
+			Where("project_id = ? AND status IN ?", f.ProjectID, []string{OrderStatusPaid, OrderStatusPartialShipped})
 		if kw := strings.TrimSpace(f.Keyword); kw != "" {
 			like := "%" + kw + "%"
 			q = q.Where("(order_no ILIKE ? OR customer_name ILIKE ?)", like, like)
@@ -446,33 +411,59 @@ func (m *OrderModel) CountByStatus(ctx context.Context, projectID string, ids []
 	return counts, nil
 }
 
-func (m *OrderModel) CountByFulfillment(ctx context.Context, projectID string, ids []uint64) (counts map[string]int64, err error) {
-	var rows []struct {
-		FulfillmentStatus string `gorm:"column:fulfillment_status"`
-		N                 int64  `gorm:"column:n"`
+// CountStatusBuckets 统计统一状态筛选条各桶计数，以及独立的总订单数。
+// returned/refunded 与 shipped/completed 允许重叠，因此 totalAll 单独按 COUNT(*) 计算。
+func (m *OrderModel) CountStatusBuckets(ctx context.Context, projectID string, ids []uint64) (totalAll int64, counts map[string]int64, err error) {
+	counts = make(map[string]int64, 8)
+	if ids != nil && len(ids) == 0 {
+		return 0, counts, nil
 	}
+	var row struct {
+		TotalAll  int64 `gorm:"column:total_all"`
+		Pending   int64 `gorm:"column:pending"`
+		Paid      int64 `gorm:"column:paid"`
+		Shipped   int64 `gorm:"column:shipped"`
+		Completed int64 `gorm:"column:completed"`
+		Returned  int64 `gorm:"column:returned"`
+		Refunded  int64 `gorm:"column:refunded"`
+		Cancelled int64 `gorm:"column:cancelled"`
+		Failed    int64 `gorm:"column:failed"`
+	}
+	selectSQL := "COUNT(*) AS total_all, " +
+		"COUNT(*) FILTER (WHERE orders.status = 'pending') AS pending, " +
+		"COUNT(*) FILTER (WHERE orders.status IN ('paid', 'ready_to_ship')) AS paid, " +
+		"COUNT(*) FILTER (WHERE orders.status IN ('shipped', 'partial_shipped', 'reshipping')) AS shipped, " +
+		"COUNT(*) FILTER (WHERE orders.status = 'completed') AS completed, " +
+		"COUNT(*) FILTER (WHERE " + orderReturnedWhereSQL + ") AS returned, " +
+		"COUNT(*) FILTER (WHERE " + orderRefundedWhereSQL + ") AS refunded, " +
+		"COUNT(*) FILTER (WHERE orders.status = 'cancelled') AS cancelled, " +
+		"COUNT(*) FILTER (WHERE orders.status = 'failed') AS failed"
 	if err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.Model(&OrderEntity{}).Select("fulfillment_status, COUNT(*) AS n").Where("project_id = ?", projectID)
+		q := tx.Model(&OrderEntity{}).Select(selectSQL).Where("orders.project_id = ?", projectID)
 		if ids != nil {
-			if len(ids) == 0 {
-				return nil
-			}
-			q = q.Where("id IN ?", ids)
+			q = q.Where("orders.id IN ?", ids)
 		}
-		return q.Group("fulfillment_status").Scan(&rows).Error
+		return q.Scan(&row).Error
 	}); err != nil {
-		return nil, err
+		return 0, nil, err
 	}
-	counts = make(map[string]int64, len(rows))
-	for _, r := range rows {
-		counts[r.FulfillmentStatus] = r.N
-	}
-	return counts, nil
+	counts[OrderStatusPending] = row.Pending
+	counts[OrderStatusPaid] = row.Paid
+	counts[OrderStatusShipped] = row.Shipped
+	counts[OrderStatusCompleted] = row.Completed
+	counts["returned"] = row.Returned
+	counts[OrderStatusRefunded] = row.Refunded
+	counts[OrderStatusCancelled] = row.Cancelled
+	counts[OrderStatusFailed] = row.Failed
+	return row.TotalAll, counts, nil
 }
 
 // DefaultSalesStatuses 是「已成交」口径：销售额、客户增长、日报等所有
 // 按成交统计的查询共用这一份，不许各自写一份。
-var DefaultSalesStatuses = []string{OrderStatusPaid, OrderStatusShipped, OrderStatusCompleted}
+var DefaultSalesStatuses = []string{
+	OrderStatusPaid, OrderStatusReadyToShip, OrderStatusPartialShipped,
+	OrderStatusShipped, OrderStatusReshipping, OrderStatusCompleted,
+}
 
 type CustomerOrderSummaryRow struct {
 	OrderCount      int64      `gorm:"column:order_count"`

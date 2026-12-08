@@ -11,6 +11,7 @@ import (
 	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
@@ -211,7 +212,7 @@ func (h *Handle) PurchaseCreate(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	req := form.CreateReq(builtin.GetUsername(c))
+	req := form.CreateReq(mw.GetUsername(c))
 	if _, err := h.svc.CreatePurchaseOrder(c.Request().Context(), req); err != nil {
 		purchaseFail(c, err)
 		return
@@ -226,7 +227,7 @@ func (h *Handle) PurchaseUpdate(c *web.Ctx) {
 		return
 	}
 
-	req := form.CreateReq(builtin.GetUsername(c))
+	req := form.CreateReq(mw.GetUsername(c))
 	if _, err := h.svc.UpdatePurchaseOrder(c.Request().Context(), &purchasedto.UpdatePurchaseOrderReq{
 		ID:           strings.TrimSpace(form.ID),
 		ProjectID:    req.ProjectID,
@@ -249,7 +250,7 @@ func (h *Handle) PurchaseReceipt(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	if _, err := h.svc.RegisterReceipt(c.Request().Context(), form.RegisterReq(builtin.GetUsername(c))); err != nil {
+	if _, err := h.svc.RegisterReceipt(c.Request().Context(), form.RegisterReq(mw.GetUsername(c))); err != nil {
 		purchaseFail(c, err)
 		return
 	}
@@ -262,7 +263,7 @@ func (h *Handle) PurchaseProduction(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	if _, err := h.svc.RegisterProductionInbound(c.Request().Context(), form.ProductionReq(builtin.GetUsername(c))); err != nil {
+	if _, err := h.svc.RegisterProductionInbound(c.Request().Context(), form.ProductionReq(mw.GetUsername(c))); err != nil {
 		purchaseFail(c, err)
 		return
 	}

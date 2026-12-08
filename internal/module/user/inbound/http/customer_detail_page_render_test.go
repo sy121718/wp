@@ -9,6 +9,7 @@ import (
 
 	ordercontract "go_wp/internal/module/order/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
 )
 
@@ -27,8 +28,8 @@ func detailProjects() []projectcontract.ProjectResp {
 }
 
 func TestCustomerDetailTemplateRenders(t *testing.T) {
-	data := customerDetailPageData(customerTestDetailTitle, customerListPath, customerSample(), detailProjects(), "p1", detailSummary(),
-		false, false, customerMsg{})
+	data := customerDetailPageData(customerListPath, customerSample(), detailProjects(), "p1", detailSummary(),
+		false, false, facing.Msg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
 	for _, want := range []string{
@@ -48,8 +49,8 @@ func TestCustomerDetailTemplateRenders(t *testing.T) {
 
 func TestCustomerDetailTemplateNoOrders(t *testing.T) {
 	summary := &ordercontract.CustomerOrderSummaryResp{UserID: 42, ProjectID: "p1"}
-	data := customerDetailPageData(customerTestDetailTitle, customerListPath, customerSample(), detailProjects(), "p1", summary,
-		false, false, customerMsg{})
+	data := customerDetailPageData(customerListPath, customerSample(), detailProjects(), "p1", summary,
+		false, false, facing.Msg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
 	if !strings.Contains(body, "还没有下过单") {
@@ -61,7 +62,7 @@ func TestCustomerDetailTemplateNoOrders(t *testing.T) {
 }
 
 func TestCustomerDetailTemplateNoProjects(t *testing.T) {
-	data := customerDetailPageData(customerTestDetailTitle, customerListPath, customerSample(), nil, "", nil, false, false, customerMsg{})
+	data := customerDetailPageData(customerListPath, customerSample(), nil, "", nil, false, false, facing.Msg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
 	if !strings.Contains(body, "还没有站点工程") {
@@ -73,8 +74,8 @@ func TestCustomerDetailTemplateNoProjects(t *testing.T) {
 }
 
 func TestCustomerDetailTemplateSummaryFailed(t *testing.T) {
-	data := customerDetailPageData(customerTestDetailTitle, customerListPath, customerSample(), detailProjects(), "p1", nil,
-		false, true, customerMsg{})
+	data := customerDetailPageData(customerListPath, customerSample(), detailProjects(), "p1", nil,
+		false, true, facing.Msg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
 	if !strings.Contains(body, "订单摘要暂时读不出来") {
@@ -88,7 +89,7 @@ func TestCustomerDetailTemplateSummaryFailed(t *testing.T) {
 func TestCustomerDetailTemplatePendingHasNoStatusAction(t *testing.T) {
 	item := customerSample()
 	item.Status = 2
-	data := customerDetailPageData(customerTestDetailTitle, customerListPath, item, nil, "", nil, false, false, customerMsg{})
+	data := customerDetailPageData(customerListPath, item, nil, "", nil, false, false, facing.Msg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
 	if strings.Contains(body, "/api/customer/status") {

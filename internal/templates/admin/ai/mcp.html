@@ -19,11 +19,6 @@
 
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{if isset(.MineOnly) && .MineOnly}}{{t("myAiTokens", "我的访问令牌")}}{{else}}{{t("aiMcpTitle", "MCP 与外部访问")}}{{end}}</h1>
-            </div>
-        </div>
         <div class="page-actions">
             {{if !isset(.MineOnly) || !.MineOnly}}
             <button type="button" class="btn" data-drawer-open="#tpl-mcp-endpoint"

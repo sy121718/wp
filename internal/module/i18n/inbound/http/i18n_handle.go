@@ -65,18 +65,20 @@ func (h *Handle) I18nEntriesPage(c *web.Ctx) {
 		view.FailStatus(c, http.StatusBadRequest, i18nErrScene, err)
 		return
 	}
-	langs := h.langCodes(c.Request().Context())
+	ctx := c.Request().Context()
+	opts := h.langOptions(ctx)
+	langs := h.langCodes(ctx, opts)
 	// 聚合结果与两个筛选维度同源：维度读失败按整页失败处理，不渲染成「词库空了」。
-	facts, err := i18n.ListKeyPageFacts(c.Request().Context(), req.KeyFilter(i18nEntryPageSize), langs)
+	facts, err := i18n.ListKeyPageFacts(ctx, req.KeyFilter(i18nEntryPageSize), langs)
 	if err != nil {
 		view.FailStatus(c, http.StatusInternalServerError, i18nErrScene, err)
 		return
 	}
-	view.RenderPage(c, I18nPageTemplate, i18ndto.BuildListView(req, facts, langs, h.langOptions(c)))
+	view.RenderPage(c, I18nPageTemplate, i18ndto.BuildListView(req, facts, langs, opts))
 }
 
-// langCodes 决定对照视图的语言列顺序：出厂两种语言在前，其后按语言字典顺序补齐。
-func (h *Handle) langCodes(ctx context.Context) []string {
+// langCodes 决定对照视图的语言列顺序：出厂两种语言在前，再补齐 UI 已启用及词库中实际存在译文的语种。
+func (h *Handle) langCodes(ctx context.Context, opts []sysconfigcontract.DictOption) []string {
 	out := make([]string, 0, 4)
 	seen := make(map[string]bool, 4)
 	add := func(code string) {
@@ -89,8 +91,15 @@ func (h *Handle) langCodes(ctx context.Context) []string {
 	}
 	add(i18n.LangZhCN)
 	add(i18n.LangEnUS)
-	for _, o := range h.langOptions(ctx) {
-		add(o.Code)
+	for _, o := range opts {
+		if o.UIAvailable {
+			add(o.Code)
+		}
+	}
+	if existing, err := i18n.ActiveLangs(ctx); err == nil {
+		for _, code := range existing {
+			add(code)
+		}
 	}
 	return out
 }

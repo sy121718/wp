@@ -13,9 +13,9 @@ test.before(async () => { geometryEpoch = await import('./geometry-epoch.js'); }
 
 function loadNodes() {
     const source = fs.readFileSync(__dirname + '/methods/nodes.js', 'utf8')
-        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
-        .replace(/^const\s+nodesMethods\s*=/gm, 'var nodesMethods =');
+        .replace(/\bconst\s+nodesMethods\s*=/g, 'var nodesMethods =');
     const ctx = vm.createContext({
         console, JSON,
         document: { getElementById() { return null; } },
@@ -26,7 +26,7 @@ function loadNodes() {
     });
     // 同一 VM 加载真实取消/刷新实现，文档桩仅表示当前没有挂载画布。
     const canvas = fs.readFileSync(__dirname + '/geometry-canvas.js', 'utf8')
-        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '');
     vm.runInContext(canvas, ctx, { filename: 'geometry-canvas.js' });
     vm.runInContext(source, ctx, { filename: 'methods/nodes.js' });

@@ -8,8 +8,7 @@ import (
 	"os/exec"
 	"testing"
 	"time"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/i18n"
@@ -26,7 +25,7 @@ func TestAdminI18nRealBrowser(t *testing.T) {
 	if _, err := pkgcasbin.GetEnforcer().AddPolicy(fix.userID, "/api/i18n/list", http.MethodGet, "i18n:view"); err != nil {
 		t.Fatal(err)
 	}
-	pages := fix.engine.Group("/admin", builtin.SessionAuthMiddleware(), func(c *web.Ctx) {
+	pages := fix.engine.Group("/admin", mw.SessionAuthMiddleware(), func(c *web.Ctx) {
 		c.Set("button_set", map[string]bool{"i18n.manage": true})
 		c.Next()
 	})

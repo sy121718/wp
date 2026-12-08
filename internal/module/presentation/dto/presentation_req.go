@@ -118,8 +118,9 @@ type UpdateURLReq struct {
 }
 
 type GetByEntityReq struct {
-	EntityType string `form:"entityType" binding:"required"`
-	EntityID   string `form:"entityId" binding:"required"`
+	EntityType   string `form:"entityType" binding:"required"`
+	EntityID     string `form:"entityId" binding:"required"`
+	InstanceRole string `form:"instanceRole" json:"instanceRole"`
 
 	ProjectID string `form:"projectId" json:"projectId"`
 }

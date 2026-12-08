@@ -1,7 +1,7 @@
 // 检查器的原生字段和复杂字段都使用公共 UI Kit 下拉。
 // 本模块只把字段路径转成通用状态键，并将初始化错误交给面板显示。
 import { wbFieldHints } from '../../core.js';
-import type { ControlContext } from './base.js';
+import type { ControlContext } from './base.ts';
 import { refreshConditionalFields } from './condition.js';
 
 export function upgradeNativeSelects(ctx: ControlContext): void {

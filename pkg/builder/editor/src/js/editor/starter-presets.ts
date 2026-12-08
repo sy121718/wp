@@ -1,6 +1,6 @@
 // 组合区块只生成基础节点，插入后没有额外组件边界，结构最多四层。
 
-import type { ComponentNode, LocalPreset } from './contracts.js';
+import type { ComponentNode, LocalPreset } from './contracts.ts';
 
 /** 本地起始节点有明确 props，插入时重新分配 id。 */
 type PresetNode = ComponentNode & { props: Record<string, unknown>; children?: PresetNode[] };

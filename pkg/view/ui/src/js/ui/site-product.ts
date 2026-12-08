@@ -3,7 +3,7 @@
     'use strict';
 
     // 变体事实：服务端交的 known/enabled/price/available 只用于展示。
-    type VariantFact = import('./browser-contracts.generated.js').PublicVariantResp;
+    type VariantFact = import('./browser-contracts.generated.d.ts').PublicVariantResp;
 
     var pickers = '[data-variant-picker]', hosts = pickers + ', [data-add-to-cart][data-site-cart]';
     function all(root: Element, selector: string): HTMLElement[] { return Array.from(root.querySelectorAll<HTMLElement>(selector)); }

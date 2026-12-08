@@ -2,16 +2,12 @@
    勾选「这批人已同意」才会置为已订阅并记来源；同意声明与批量标签同屏完成。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mlImportHeading", "导入联系人") }}{{end}}
-{{block topbarTitle()}}{{ t("mlMktCtHeading", "联系人") }}{{end}}
+{{block topbarTitle()}}{{ t("mlImportHeading", "导入联系人") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.mail.contacts")}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
   <header class="page-head">
-    <div class="page-head-main">
-      {{include "../partials/page_title.html" map(
-          "title", t("mlImportHeading", "导入联系人"))}}
-    </div>
     <div class="page-actions">
       <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
     </div>

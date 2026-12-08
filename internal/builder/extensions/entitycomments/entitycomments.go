@@ -143,5 +143,6 @@ func init() {
 		Fns:    []string{"initEntityComments"},
 		Feats:  []string{"data-entity-comments"},
 		Source: enhanceJS,
+		DeferViewport: true,
 	})
 }

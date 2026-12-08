@@ -84,7 +84,7 @@ func (s *Service) shipOnce(ctx context.Context, args *shipOnceArgs, out **orderm
 			return orderenums.Err(orderenums.ErrOrderNotFound)
 		}
 
-		if e.Status != ordermodel.OrderStatusPaid {
+		if e.Status != ordermodel.OrderStatusPaid && e.Status != ordermodel.OrderStatusPartialShipped {
 			return orderenums.Err(orderenums.ErrOrderNotShippable)
 		}
 
@@ -129,21 +129,16 @@ func (s *Service) shipOnce(ctx context.Context, args *shipOnceArgs, out **orderm
 
 		nextStatus := ordermodel.OrderStatusShipped
 		if planHasRemaining(items, shippedSoFar, plan) {
-			nextStatus = ordermodel.OrderStatusPaid
+			nextStatus = ordermodel.OrderStatusPartialShipped
 		}
 
-		nextFulfillment := ordermodel.FulfillmentShipped
-		if nextStatus == ordermodel.OrderStatusPaid {
-			nextFulfillment = ordermodel.FulfillmentPartial
-		}
 		fields := map[string]any{
-			"status":             nextStatus,
-			"fulfillment_status": nextFulfillment,
-			"carrier_name":       shipment.CarrierName,
-			"tracking_no":        shipment.TrackingNo,
-			"shipped_at":         now,
-			"completed_at":       nil,
-			"update_time":        now,
+			"status":       nextStatus,
+			"carrier_name": shipment.CarrierName,
+			"tracking_no":  shipment.TrackingNo,
+			"shipped_at":   now,
+			"completed_at": nil,
+			"update_time":  now,
 		}
 		if shipment.CarrierID != nil {
 			fields["carrier_id"] = *shipment.CarrierID

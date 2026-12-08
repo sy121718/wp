@@ -1,16 +1,13 @@
 {* admin/block/block_new.html — 新建全局块整页：单一表单，成功后导航到该块的工作台编辑入口。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("blkCreate", "新建并编辑")}}{{end}}
-{{block topbarTitle()}}{{t("blkHeading", "全局块")}}{{end}}
+{{block topbarTitle()}}{{t("blkCreate", "新建并编辑")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{backURL := "/admin/blocks?project=" + selectedProject}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("blkCreate", "新建并编辑"))}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.block.blocks", "project", selectedProject) }}">{{t("blkHeading", "全局块")}}</a>
         </div>

@@ -9,13 +9,12 @@
 {{listURL := .ListURL}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", form.Title)}}
-            <p class="page-sub">{{t("artVersionPre", "版本 v")}}{{form.Revision}}{{t("artVerMiddle", "，最近更新 ")}}{{form.UpdatedAt}} · <code>{{form.Slug}}</code></p>
+        <div class="page-head-nav">
+            <span class="page-sub">{{t("artVersionPre", "版本 v")}}{{form.Revision}}{{t("artVerMiddle", "，最近更新 ")}}{{form.UpdatedAt}} · <code>{{form.Slug}}</code></span>
         </div>
         <div class="page-actions">
             <a class="btn" href="{{ safeURL((listURL)) }}">{{t("artBackToList", "← 返回列表")}}</a>
-            <a class="btn" href="{{ queryURL("/admin/articles/edit", "id", form.ID) }}">{{t("artsEdit", "编辑")}}</a>
+            <a class="btn" href="{{ queryURL("/admin/articles/edit", "projectId", .ProjectID, "id", form.ID) }}">{{t("artsEdit", "编辑")}}</a>
             {{if .["Published"]}}
             <a class="btn" href="#article-publication">{{t("artViewOnline", "查看线上")}}</a>
             {{end}}

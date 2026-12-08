@@ -1,7 +1,7 @@
 // 独立规格展示器的选品入口；加购按钮不使用作者选品。
 import { meta } from '../../../editor/core.js';
 import { set, commit } from '../../../editor/methods/controls/base.js';
-import type { InspectorContext } from '../../../editor/actions.js';
+import type { InspectorContext } from '../../../editor/actions.ts';
 
 /** 已发布商品目录的一行：只读 id 与名称。 */
 interface CatalogProduct {
@@ -10,8 +10,8 @@ interface CatalogProduct {
 }
 
 /** 商品规格接口的回执：商品名与规格行数（只用到这两项）。 */
-type ProductOptions = import('../../../ui/browser-contracts.generated.js').PublicProductOptionsResp;
-type PublicCatalog = import('../../../ui/browser-contracts.generated.js').PublicCatalogResp;
+type ProductOptions = import('../../../ui/browser-contracts.generated.d.ts').PublicProductOptionsResp;
+type PublicCatalog = import('../../../ui/browser-contracts.generated.d.ts').PublicCatalogResp;
 
 /** 把任意值收成按字符串键读取的对象视图；不是对象时返回 null。 */
 function recordOf(value: unknown): Record<string, unknown> | null {

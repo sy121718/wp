@@ -1,6 +1,7 @@
 package builtin
 
 import (
+	mw "go_wp/pkg/middleware"
 	"net/http"
 
 	"go_wp/pkg/web"
@@ -14,7 +15,7 @@ func PageCasbinMiddleware(obj string, reject PageRejectFunc) web.Middleware {
 
 func PageCasbinMiddlewareAs(obj, act string, reject PageRejectFunc) web.Middleware {
 	return func(c *web.Ctx) {
-		status, key := CasbinDecide(c, obj, act)
+		status, key := mw.CasbinDecide(c, obj, act)
 		if status == 0 {
 			c.Next()
 			return

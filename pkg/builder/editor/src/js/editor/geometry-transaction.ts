@@ -1,5 +1,5 @@
-import type { ComponentNode, EditorDocument } from "./contracts.js";
-import type { Device, EditorInstance } from "./instance.js";
+import type { ComponentNode, EditorDocument } from "./contracts.ts";
+import type { Device, EditorInstance } from "./instance.ts";
 import { alignKeyOf, alignFromChildren } from "./catalog.js";
 import { override } from "./geometry.js";
 export interface GeometryCommit {

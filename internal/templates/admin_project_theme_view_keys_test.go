@@ -191,7 +191,7 @@ func TestThemeManagePageRendersWithStructViewKeys(t *testing.T) {
 		t.Fatalf("主题管理页渲染失败（data 键名与模板引用对不上）: %v", err)
 	}
 	for _, want := range []string{
-		`<h1>主题管理</h1>`,
+		`<h1 class="topbar-title">主题管理</h1>`,
 		`class="data-table"`,
 		`<strong>默认主题</strong>`,
 		`href="/admin/themes/settings?id=t-1"`,

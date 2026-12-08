@@ -1803,6 +1803,14 @@
       "remark": "stage-d5"
     },
     {
+      "key": "pInUse",
+      "value": "商品已有调价记录或库存流水等业务关联，不能直接删除，请改为归档",
+      "scope": "enum",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "product delete guard"
+    },
+    {
       "key": "pListEmpty",
       "value": "还没有商品。用上面的表单新建一个，系统会自动生成它的第一个变体。",
       "scope": "admin_ui",

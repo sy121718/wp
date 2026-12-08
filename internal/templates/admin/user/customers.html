@@ -9,6 +9,8 @@
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{import "components/customer_badges.html"}}
+{{block pageTitle()}}{{ t("custHeading", "客户管理") }}{{end}}
+{{block topbarTitle()}}{{ t("custHeading", "客户管理") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 
@@ -105,7 +107,7 @@
                     </select>
                 </div>
                 <div class="filter-field">
-                    <span class="text-mute text-sm filter-axis-label">{{ t("custOrderWindow", "下单时间") }}</span>
+                    <span class="filter-axis-label">{{ t("custOrderWindow", "下单时间") }}</span>
                     {{include "../partials/date_filter.html" map(
 
                         "idPrefix", "seg",
@@ -117,7 +119,7 @@
                         "showActions", "0")}}
                 </div>
                 <div class="filter-field">
-                    <span class="text-mute text-sm filter-axis-label">{{ t("custRegWindow", "注册时间") }}</span>
+                    <span class="filter-axis-label">{{ t("custRegWindow", "注册时间") }}</span>
                     {{include "../partials/date_filter.html" map(
 
                         "idPrefix", "reg",

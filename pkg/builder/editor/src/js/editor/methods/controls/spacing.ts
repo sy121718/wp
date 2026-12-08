@@ -2,10 +2,10 @@ import { effective } from '../../geometry.js';
 // editor/methods/controls/spacing.js — 间距/尺寸/响应式数值控件（从 methods/inspector.js 提取）。
 
 import { wbColorPicker } from '../../core.js';
-import type { ColorPickerOptions } from '../../core.js';
+import type { ColorPickerOptions } from '../../core.ts';
 import { commit, get, iconInto } from './base.js';
-import type { ControlContext } from './base.js';
-import type { Control } from '../../contracts.js';
+import type { ControlContext } from './base.ts';
+import type { Control } from '../../contracts.ts';
 import { buildSizeField, currentDevice, deviceSwitcher, fieldHead, readResponsive, writeResponsive } from './responsive.js';
 
 // 单位值输入：解析 "16px" -> 值+单位；紧凑一行。

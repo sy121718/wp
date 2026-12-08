@@ -26,7 +26,7 @@
     ].join('');
 
     // 源仓可选的货品行（接口原样返回的字段）。
-    type StockOption = import('./browser-contracts.generated.js').TransferStockOptionResp;
+    type StockOption = import('./browser-contracts.generated.d.ts').TransferStockOptionResp;
 
     // 控件根：候选缓存在根节点上，删行重绘时直接复用。
     type TransferRoot = Element & { _options?: StockOption[] };

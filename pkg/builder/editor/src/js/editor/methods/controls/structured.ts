@@ -1,7 +1,7 @@
 // 表格和通用表单的结构化内容编辑；直接维护现有 props，不引入第二份文档形状。
 import { clone } from '../../core.js';
 import { commit, heading } from './base.js';
-import type { ControlContext } from './base.js';
+import type { ControlContext } from './base.ts';
 import { mountTableModalTrigger } from './table-modal.js';
 
 /** 表格组件的 props：表头 + 行。 */

@@ -1,0 +1,21 @@
+{* admin/partials/skeleton.html — 骨架屏占位（HTMX 延迟区 / 抽屉加载过渡用）。
+
+   统一带 aria-hidden="true" 与 data-slot="skeleton"，不进入屏幕阅读器导航树。
+
+   用法：
+     {{import "../partials/skeleton.html"}}
+     {{yield skeletonCard(lines=3)}}
+     {{yield skeletonLine(width="md")}}
+     {{yield skeletonBlock(height="lg")}} *}
+{{block skeletonLine(width="full")}}{{- if width != "sm" && width != "md" && width != "lg" && width != "full" }}{{ width = "full" }}{{- end -}}
+<span class="ui-skeleton ui-skeleton-line ui-skeleton-line--{{width}}" data-slot="skeleton" aria-hidden="true"></span>{{end}}
+
+{{block skeletonBlock(height="md")}}{{- if height != "sm" && height != "md" && height != "lg" }}{{ height = "md" }}{{- end -}}
+<div class="ui-skeleton ui-skeleton-block ui-skeleton-block--{{height}}" data-slot="skeleton" aria-hidden="true"></div>{{end}}
+
+{{block skeletonCard(lines=3)}}<div class="ui-skeleton-card" data-slot="skeleton" aria-hidden="true">
+    <span class="ui-skeleton ui-skeleton-line ui-skeleton-line--md"></span>{{if lines >= 2}}
+    <span class="ui-skeleton ui-skeleton-line ui-skeleton-line--full"></span>{{end}}{{if lines >= 3}}
+    <span class="ui-skeleton ui-skeleton-line ui-skeleton-line--lg"></span>{{end}}{{if lines >= 4}}
+    <span class="ui-skeleton ui-skeleton-line ui-skeleton-line--sm"></span>{{end}}
+</div>{{end}}

@@ -27,7 +27,6 @@ import (
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	bulkids "go_wp/pkg/web/bulkids"
-	"go_wp/pkg/web/safepath"
 )
 
 const (
@@ -49,16 +48,6 @@ const (
 	// PageHistoryListTemplate 是工作台修订历史片段模板。
 	PageHistoryListTemplate = "fragments/history_list"
 )
-
-var pageListBackKeys = []string{"project"}
-
-const pageListPath = "/admin/pages"
-
-func pageListBack(c *web.Ctx) string {
-	return safepath.FromRequest(c.Request().URL.Query(), pageListPath, "/admin", "page", pageListBackKeys...)
-}
-
-var pageListBackMsg = pageMsg{Key: pageenums.MsgPagesTitle, Fallback: "页面管理"}
 
 // pageMsg 是页面侧的归口消息事实：key + 兜底文案，由模板或共享出口取词。
 type pageMsg = facing.Msg
@@ -134,7 +123,7 @@ func pageDetailText(c *web.Ctx, tail string) string {
 
 // pageJump 只交结果事实：成功走统一提示组件，失败走共享失败出口。
 // 回跳由发起页面声明，本层不再构造整页跳转提示。
-func pageJump(c *web.Ctx, ok bool, msg pageMsg, _ string, _ pageMsg) {
+func pageJump(c *web.Ctx, ok bool, msg pageMsg) {
 	if ok {
 		pageview.SuccessWith(c, pageview.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
 		return
@@ -143,7 +132,7 @@ func pageJump(c *web.Ctx, ok bool, msg pageMsg, _ string, _ pageMsg) {
 }
 
 func pageListJump(c *web.Ctx, ok bool, msg pageMsg) {
-	pageJump(c, ok, msg, pageListBack(c), pageListBackMsg)
+	pageJump(c, ok, msg)
 }
 
 func outcomeMsg(o pageenums.Outcome) pageMsg {
@@ -238,28 +227,53 @@ func (h *pagesAdminHandle) ProjectNewPage(c *web.Ctx) {
 
 // PageDetailPage 渲染页面只读详情：事实与关联只读列表，编辑走独立入口。
 func (h *pagesAdminHandle) PageDetailPage(c *web.Ctx) {
-	req, err := binding.ParseQuery[pagedto.DetailReq](c)
+	req, err := binding.ParseQuery[pagedto.PageDetailPageQueryReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
 		return
 	}
 	ctx := c.Request().Context()
-	page, err := h.pages.Detail(ctx, &pagedto.DetailReq{ProjectID: req.ProjectID, ID: req.ID})
+	projectID, err := h.resolvePageDetailProjectID(ctx, req)
+	if err != nil {
+		pageview.FailScene(c, "project", err)
+		return
+	}
+	page, err := h.pages.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: req.ID})
 	if err != nil {
 		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	view := &pagedto.PageDetailPageResp{
 		Title: pageenums.MsgPagesTitle, ID: page.ID, ProjectID: page.ProjectID, Kind: page.Kind,
-		DraftPath: page.DraftPath,
-		Active:    page.ActiveArtifactID != nil, Staged: page.StagedArtifactID != nil,
-		Stale: page.Stale, Version: page.DraftVersion, UpdatedAt: page.UpdatedAt,
-		Publications: page.Publications,
+		DraftPath: page.DraftPath, Active: page.ActiveArtifactID != nil, Staged: page.StagedArtifactID != nil,
+		Stale: page.Stale, Version: page.DraftVersion, UpdatedAt: page.UpdatedAt, Publications: page.Publications,
 	}
+	h.fillPageDetailMeta(ctx, page, view)
+	pageview.RenderPage(c, PageDetailPageTemplate, view)
+}
+
+func (h *pagesAdminHandle) resolvePageDetailProjectID(ctx context.Context, req *pagedto.PageDetailPageQueryReq) (string, error) {
+	if id := strings.TrimSpace(req.Project); id != "" {
+		return id, nil
+	}
+	if id := strings.TrimSpace(req.ProjectID); id != "" {
+		return id, nil
+	}
+	if h.projects == nil {
+		return "", nil
+	}
+	projects, err := h.projects.List(ctx)
+	if err != nil {
+		return "", err
+	}
+	return projectcontract.PickSelected("", projects), nil
+}
+
+func (h *pagesAdminHandle) fillPageDetailMeta(ctx context.Context, page *pagedto.PageResp, view *pagedto.PageDetailPageResp) {
 	if page.ActivePath != nil {
 		view.ActivePath = *page.ActivePath
 	}
-	if projects, perr := h.projects.List(ctx); perr == nil {
+	if projects, err := h.projects.List(ctx); err == nil {
 		for _, p := range projects {
 			if p.ID == page.ProjectID {
 				view.ProjectName = p.Name
@@ -267,23 +281,25 @@ func (h *pagesAdminHandle) PageDetailPage(c *web.Ctx) {
 			}
 		}
 	}
-	states, lerr := h.pages.PageLangStates(ctx, page.ID)
-	if lerr != nil {
-		logger.Scene("page").With("pageId", page.ID).Error(lerr, "读取页面语言产出状态失败")
-	} else {
-		for _, st := range states {
-			row := pagedto.PageLangResp{
-				Lang: st.Lang, IsDefault: st.IsDefault, Excluded: st.Excluded, Published: st.Published,
-			}
-			row.StatusKey, row.StatusFallback = pageenums.LangStatusLabel(
-				pageenums.LangStatusOf(st.Excluded, st.Published))
-			if st.IsDefault {
-				row.NoteKey, row.NoteFallback = pageenums.LangNoteDefault, "站点默认语言，始终产出"
-			}
-			view.LangStates = append(view.LangStates, row)
-		}
+	states, err := h.pages.PageLangStates(ctx, page.ID)
+	if err != nil {
+		logger.Scene("page").With("pageId", page.ID).Error(err, "读取页面语言产出状态失败")
+		return
 	}
-	pageview.RenderPage(c, PageDetailPageTemplate, view)
+	for _, st := range states {
+		view.LangStates = append(view.LangStates, pageDetailLangRow(st))
+	}
+}
+
+func pageDetailLangRow(st pagedto.PageLangStateResp) pagedto.PageLangResp {
+	row := pagedto.PageLangResp{
+		Lang: st.Lang, IsDefault: st.IsDefault, Excluded: st.Excluded, Published: st.Published,
+	}
+	row.StatusKey, row.StatusFallback = pageenums.LangStatusLabel(pageenums.LangStatusOf(st.Excluded, st.Published))
+	if st.IsDefault {
+		row.NoteKey, row.NoteFallback = pageenums.LangNoteDefault, "站点默认语言，始终产出"
+	}
+	return row
 }
 
 // PagesStalePage 渲染全站待重建清单整页：列表页只保留入口，清单本身在这里。

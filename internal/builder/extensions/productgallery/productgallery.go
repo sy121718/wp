@@ -182,5 +182,6 @@ func init() {
 		Fns:    []string{"initProductGalleries"},
 		Feats:  []string{"data-product-gallery"},
 		Source: enhanceJS,
+		DeferViewport: true,
 	})
 }

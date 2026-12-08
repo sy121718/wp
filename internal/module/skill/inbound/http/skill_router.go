@@ -2,8 +2,6 @@ package skillhttp
 
 import (
 	"context"
-
-	"go_wp/internal/middleware/builtin"
 	knowledgecontract "go_wp/internal/module/knowledge/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	skillservice "go_wp/internal/module/skill/service"
@@ -45,6 +43,6 @@ func (m *SkillModule) Setup() {
 	}
 	h := NewSkillHandle(m.Service)
 	p.AdminPages.GET("/ai/skills", mw.PageAuthz("/admin/ai/skills"), h.Page)
-	p.AdminPages.Group("").Fragment().POST("/ai/skills/toggle", builtin.CasbinMiddlewareForPath("/admin/ai/skills/toggle"), h.Toggle)
-	p.AdminPages.Group("").Fragment().POST("/ai/skills/run", builtin.CasbinMiddlewareForPath("/admin/ai/skills/run"), h.Run)
+	p.AdminPages.Group("").Fragment().POST("/ai/skills/toggle", mw.CasbinMiddlewareForPath("/admin/ai/skills/toggle"), h.Toggle)
+	p.AdminPages.Group("").Fragment().POST("/ai/skills/run", mw.CasbinMiddlewareForPath("/admin/ai/skills/run"), h.Run)
 }

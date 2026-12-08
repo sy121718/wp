@@ -10,8 +10,7 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 
@@ -32,7 +31,7 @@ func TestRepeaterBrowserFixture(t *testing.T) {
 		t.Skip("启用方式：GOWP_REPEATER_BROWSER=1 go test ./internal/module/workbench/inbound/http -run ^TestRepeaterBrowserFixture$ -count=1 -v")
 	}
 	router := newInspectorRouter(t)
-	router.Use(builtin.StaticCacheMiddleware())
+	router.Use(mw.StaticCacheMiddleware())
 	router.Static("/static", "../../../../templates/static")
 	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(http.StatusNoContent) })
 

@@ -1,11 +1,11 @@
 /* 订单服务提供事实；此脚本只回填静态外壳和管理本实例的阅读/申请步骤。 */
 
-type SiteOrderDetail = import('./browser-contracts.generated.js').VisitorOrderDetailResp;
-type SiteOrderList = import('./browser-contracts.generated.js').VisitorOrderListResp;
-type SiteOrderReturnable = import('./browser-contracts.generated.js').ReturnableResp;
-type SiteOrderReturnableItem = import('./browser-contracts.generated.js').ReturnableItem;
-type SiteOrderReturns = import('./browser-contracts.generated.js').VisitorReturnListResp;
-type SiteOrderSession = import('./browser-contracts.generated.js').SiteSessionResp;
+type SiteOrderDetail = import('./browser-contracts.generated.d.ts').VisitorOrderDetailResp;
+type SiteOrderList = import('./browser-contracts.generated.d.ts').VisitorOrderListResp;
+type SiteOrderReturnable = import('./browser-contracts.generated.d.ts').ReturnableResp;
+type SiteOrderReturnableItem = import('./browser-contracts.generated.d.ts').ReturnableItem;
+type SiteOrderReturns = import('./browser-contracts.generated.d.ts').VisitorReturnListResp;
+type SiteOrderSession = import('./browser-contracts.generated.d.ts').SiteSessionResp;
 
 /** 订单外壳元素：承载本脚本在本实例上的阅读/申请状态。 */
 interface SiteOrdersRoot extends HTMLElement {
@@ -277,7 +277,7 @@ interface SiteOrderReadHost extends HTMLElement {
     });
     // 预览基座是可选能力：只有确实提供了 registerPreview 才挂预览。
     if (typeof siteData!.registerPreview === 'function') {
-        var head: NonNullable<SiteOrderDetail['head']> = {id:'1001',orderNo:'PREVIEW-20261029',status:'paid',fulfillmentStatus:'',currency:'CNY',subtotal:5800,total:5800,discountTotal:0,shippingTotal:0,taxTotal:0,
+        var head: NonNullable<SiteOrderDetail['head']> = {id:'1001',orderNo:'PREVIEW-20261029',status:'paid',currency:'CNY',subtotal:5800,total:5800,discountTotal:0,shippingTotal:0,taxTotal:0,
             createTime:1793232000000,shipName:'示例收件人',shipAddress:'预览地址',shipPhone:'',shipProvince:'',shipCity:'',shipDistrict:'',shipZip:'',shipCountry:'',paymentMethod:'',paymentMethodTitle:'',paidAt:null,completedAt:null,remark:'',cancelReason:''};
         var sample: SiteOrderDetail = {head,items:[{id:'101',productName:'示例商品',variantLabel:'默认规格',sku:'',unitPrice:2900,quantity:2,lineTotal:5800}],logs:[{fromStatus:'',toStatus:'paid',createTime:1793232000000}]};
         var returnable: SiteOrderReturnable = {canRequest:true,items:[{orderItemId:'101',returnable:2,quantity:2}],returnableTotal:2};

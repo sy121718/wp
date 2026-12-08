@@ -2,19 +2,18 @@
    写动作由各阶段的抽屉承接。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("ordDtlHeading", "订单详情")}}{{end}}
-{{block topbarTitle()}}{{t("ordHeading", "订单管理")}}{{end}}
+{{block topbarTitle()}}{{t("ordDtlHeading", "订单详情")}}{{if .Order}} · {{.Order.Head.OrderNo}}{{end}}{{end}}
 {{block body()}}
 
 {{statusLabel := .OrderStatusLabel}}
 {{listHref := .ListHref}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{t("ordDtlHeading", "订单详情")}}{{if .Order}} <code>{{.Order.Head.OrderNo}}</code>{{end}}</h1>
-                {{if .Order}}{{enumBadge("orderStatus", .Order.Head.Status, statusLabel(.Order.Head.Status))}}{{end}}
-            </div>
+        {{if .Order}}
+        <div class="page-head-nav">
+            {{h := .Order.Head}}{{enumBadge("orderStatus", h.Status, statusLabel(h.Status))}}{{if h.PackageCount > 0 && (h.Status == "ready_to_ship" || h.Status == "partial_shipped" || h.Status == "reshipping" || (h.Status == "shipped" && h.PackageCount > 1))}} <span class="hint">{{h.ShippedPackageCount}}/{{h.PackageCount}}{{t("ordUnitPkg", "包")}}{{if h.Status == "partial_shipped" && h.ItemQty > 0}} · {{h.ShippedQty}}/{{h.ItemQty}}{{t("ordUnitItem", "件")}}{{end}}</span>{{else if h.Status == "partial_shipped" && h.ItemQty > 0}} <span class="hint">{{h.ShippedQty}}/{{h.ItemQty}}{{t("ordUnitItem", "件")}}</span>{{end}}{{if h.ReturnedQty > 0}} {{if h.ItemQty > 0 && h.ReturnedQty < h.ItemQty}}{{badge("info", t("ordPartReturn", "部分退货"))}} <span class="hint">{{h.ReturnedQty}}/{{h.ItemQty}}{{t("ordUnitItem", "件")}}</span>{{else}}{{badge("info", t("ordReturned", "退货"))}}{{if h.ItemQty > 0}} <span class="hint">{{h.ReturnedQty}}/{{h.ItemQty}}{{t("ordUnitItem", "件")}}</span>{{end}}{{end}}{{end}}{{if h.Status == "refunded" && h.RefundedAmount > 0}} <span class="hint">{{money(h.RefundedAmount, currencyPrefix(h.Currency))}}</span>{{else if h.RefundedAmount > 0}} {{if h.Total > 0 && h.RefundedAmount < h.Total}}{{badge("warn", t("ordPartRefund", "部分退款"))}} <span class="hint">{{money(h.RefundedAmount, currencyPrefix(h.Currency))}}</span>{{else}}{{badge("danger", t("ordFullRefund", "全额退款"))}} <span class="hint">{{money(h.RefundedAmount, currencyPrefix(h.Currency))}}</span>{{end}}{{end}}
         </div>
+        {{end}}
         <div class="page-actions">
             {{if .Origin == "pending"}}<a class="btn btn-ghost" href="{{ route("admin.order.pending", "project", .SelectedProject) }}">{{t("owBack", "返回列表")}}</a>
             {{else if .Origin == "completed"}}<a class="btn btn-ghost" href="{{ route("admin.order.completed", "project", .SelectedProject) }}">{{t("owBack", "返回列表")}}</a>

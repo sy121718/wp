@@ -79,7 +79,15 @@ func TestProductEditFormFieldsMatchUpdateReq(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(page, `<script defer src="/static/js/ui/product-edit.js"></script>`) {
-		t.Error("主体编辑应按页加载结构化对象提供器")
+	if strings.Contains(page, `<script defer src="/static/js/ui/product-edit.js"></script>`) {
+		t.Error("主体编辑已改为按 data-write-builder 懒加载，不应再在模板手写重复 script 标签")
+	}
+	lazyRaw, err := os.ReadFile("../../../../../pkg/view/ui/src/js/ui/lazy-controls.ts")
+	if err != nil {
+		t.Fatalf("读懒加载登记表失败: %v", err)
+	}
+	lazy := string(lazyRaw)
+	if !strings.Contains(lazy, `'/static/js/ui/product-edit.js'`) || !strings.Contains(lazy, `data-write-builder="product-edit"`) {
+		t.Error("lazy-controls.ts 应登记 data-write-builder=\"product-edit\" 对 product-edit.js 的按需懒加载")
 	}
 }

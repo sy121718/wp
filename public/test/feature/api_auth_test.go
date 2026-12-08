@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
@@ -84,11 +85,11 @@ func newAuthFeatureEngine(t *testing.T) (*web.Router, *support.AdminSession) {
 			api := engine.Group("/api")
 			api.GET("/captcha", captcha.HTTPServe)
 
-			authorizedGroup := api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware())
+			authorizedGroup := api.Group("", mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(), mw.CasbinMiddleware())
 			authorizedAPI := authorizedGroup
 
 			adminPages := engine.Group("/admin",
-				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware())
+				mw.SessionAuthMiddleware(), builtin.CSRFMiddleware())
 			p := &platform.Platform{Router: engine, BaseAPI: api, API: authorizedAPI,
 				AdminPages: adminPages}
 			adminhttp.SetupRoutes(p, adminservice.NewService(db), false)

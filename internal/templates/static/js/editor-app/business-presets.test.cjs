@@ -141,7 +141,7 @@ test('组件库读取真实宿主的业务预设，起始模板仍可拖放', as
     const host = createEditorHost({meta:e.meta, openBusinessPreset:(wb,preset)=>e.sandbox.openBusinessPreset(wb,preset,e.meta)});
     const starter = {id:'starter',label:'起始模板',document:[]};
     Object.assign(e.sandbox,{meta:e.meta,getHost:()=>host,paletteUnavailableReason:()=>'',starterPresets:[starter],libraryCategories:[{key:'other',title:'其他'},{key:'presets',title:'预设'}],paletteItems:[{type:'core.text',label:'文本',hint:'p'}],categoryOf:()=> 'other',elementAppearance:()=>['text','p']});
-    const source=fs.readFileSync(__dirname + '/../../../../../pkg/builder/editor/assets/js/editor/methods/canvas.js','utf8').replace(/^import[\s\S]*?;\n/gm,'').replace(/export\s*\{[\s\S]*?\}\s*;?/g,'').replace(/^const\s+canvasMethods\s*=/gm,'var canvasMethods =');
+    const source=fs.readFileSync(__dirname + '/../../../../../pkg/builder/editor/assets/js/editor/methods/canvas.js','utf8').replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g,'').replace(/export\s*\{[\s\S]*?\}\s*;?/g,'').replace(/\bconst\s+canvasMethods\s*=/g,'var canvasMethods =');
     vm.runInContext(source,e.sandbox);
     const self={...e.self,...e.sandbox.canvasMethods,libraryCategory:'all',libraryFilter:'',paletteOpen:{}};
     self.renderPaletteComponents();

@@ -161,8 +161,8 @@ func navigationFact(err error) (facing.Fact, bool) {
 
 	if fact.Fallback == "" || fact.Fallback == fact.Key {
 		key, _, _ := strings.Cut(fact.Key, "|")
-		if text := navigationReasonFallback(key); text != "" {
-			fact.Fallback = text
+		if key == navigationenums.NoPublicPath {
+			fact.Fallback = "（暂无公开路径，先发布后再添加）"
 		}
 	}
 	return fact, true
@@ -216,20 +216,10 @@ func navigationFactMsg(c *web.Ctx, fact facing.Fact) facing.Msg {
 	return facing.Msg{Key: fact.Key, Fallback: fact.Fallback}
 }
 
-var navigationReasonFallbacks = map[string]string{
-	navigationenums.NoPublicPath: "（暂无公开路径，先发布后再添加）",
-}
-
-func navigationReasonFallback(key string) string {
-	return navigationReasonFallbacks[key]
-}
-
 func navTr(c *web.Ctx) func(key, fallback string) string {
 	return func(key, fallback string) string { return response.ArgsText(c, key, fallback, nil) }
 }
 
-var navNoticeItemMissing = navText{Key: navigationenums.MsgNavMissing, Fallback: "菜单项不存在"}
+var navNoticeItemMissing = facing.Msg{Key: navigationenums.MsgNavMissing, Fallback: "菜单项不存在"}
 
-var navInvalidParamMsg = navText{Key: navigationenums.MsgNavBadParam, Fallback: "参数错误"}
-
-type navText = facing.Msg
+var navInvalidParamMsg = facing.Msg{Key: navigationenums.MsgNavBadParam, Fallback: "参数错误"}

@@ -3,9 +3,9 @@
 // 工具（/static/js/editor/）只持通用机制；本文件提供端点、权限、业务面板与
 // 保存/发布/冲突确认、媒体库、业务预设、商品选品。完整组件目录（palette /
 // alignedRepeaters）由应用侧 generated-contracts.js 的唯一生成物注入。
-import type { BusinessPreset } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
-import type { InspectorContext } from '../../../../../pkg/builder/editor/src/js/editor/actions.js';
-import type { EditorInstance } from '../../../../../pkg/builder/editor/src/js/editor/instance.js';
+import type { BusinessPreset } from '../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
+import type { InspectorContext } from '../../../../../pkg/builder/editor/src/js/editor/actions.ts';
+import type { EditorInstance } from '../../../../../pkg/builder/editor/src/js/editor/instance.ts';
 import { configureHost, configureHostExtras, configureCatalog, initialDoc, meta } from '../editor/core.js';
 import { configureExperience } from '../editor/experience.js';
 import { mount } from '../editor/index.js';

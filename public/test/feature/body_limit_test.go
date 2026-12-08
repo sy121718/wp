@@ -7,8 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	"go_wp/public/test/support"
 
@@ -20,7 +19,7 @@ func TestRequestBodyLimitRejectsLargeJSONBody(t *testing.T) {
 		UseDefaultRoute: false,
 		InitComponents:  false,
 		RouteRegistrar: func(engine *web.Router) {
-			engine.POST("/limited", builtin.RequestBodyLimitMiddleware(10, 100), func(c *web.Ctx) {
+			engine.POST("/limited", mw.RequestBodyLimitMiddleware(10, 100), func(c *web.Ctx) {
 				response.Success(c, map[string]any{"reached": true})
 			})
 		},
@@ -60,7 +59,7 @@ func TestRequestBodyLimitUsesUploadLimitForUploadRoute(t *testing.T) {
 		UseDefaultRoute: false,
 		InitComponents:  false,
 		RouteRegistrar: func(engine *web.Router) {
-			engine.POST("/upload/file", builtin.RequestBodyLimitMiddleware(10, 100), func(c *web.Ctx) {
+			engine.POST("/upload/file", mw.RequestBodyLimitMiddleware(10, 100), func(c *web.Ctx) {
 				response.Success(c, map[string]any{"reached": true})
 			})
 		},
@@ -90,7 +89,7 @@ func TestRequestBodyLimitUsesUploadLimitForUploadRoute(t *testing.T) {
 
 func TestRequestRateLimitBlocksRepeatedRequests(t *testing.T) {
 	engine := web.New(nil)
-	engine.GET("/limited-rate", builtin.RequestRateLimitMiddleware(2, time.Minute), func(c *web.Ctx) {
+	engine.GET("/limited-rate", mw.RequestRateLimitMiddleware(2, time.Minute), func(c *web.Ctx) {
 		response.Success(c, map[string]any{"reached": true})
 	})
 
@@ -128,7 +127,7 @@ func TestRequestRateLimitBlocksRepeatedRequests(t *testing.T) {
 
 func TestRequestBodyLimitRejectsChunkedBodyOverLimit(t *testing.T) {
 	engine := web.New(nil)
-	engine.POST("/limited", builtin.RequestBodyLimitMiddleware(10, 100), func(c *web.Ctx) {
+	engine.POST("/limited", mw.RequestBodyLimitMiddleware(10, 100), func(c *web.Ctx) {
 		_, err := io.ReadAll(c.Request().Body)
 		if err != nil {
 			c.String(http.StatusRequestEntityTooLarge, "body too large")
@@ -150,7 +149,7 @@ func TestRequestBodyLimitRejectsChunkedBodyOverLimit(t *testing.T) {
 
 func TestRequestBodyLimitAcceptsChunkedBodyWithinLimit(t *testing.T) {
 	engine := web.New(nil)
-	engine.POST("/limited", builtin.RequestBodyLimitMiddleware(10, 100), func(c *web.Ctx) {
+	engine.POST("/limited", mw.RequestBodyLimitMiddleware(10, 100), func(c *web.Ctx) {
 		body, err := io.ReadAll(c.Request().Body)
 		if err != nil {
 			c.String(http.StatusBadRequest, err.Error())

@@ -43,7 +43,7 @@ func (h *pagesAdminHandle) PageLangRepublish(c *web.Ctx) {
 	if !errMsg.Empty() {
 		msg = errMsg
 	}
-	pageJump(c, errMsg.Empty(), msg, h.translationCenterFor(c, pageID, lang), translationBackMsg)
+	pageJump(c, errMsg.Empty(), msg)
 }
 
 func (h *pagesAdminHandle) republishLang(ctx context.Context, pageID, lang string) error {
@@ -80,7 +80,7 @@ func (h *pagesAdminHandle) applyPageLangChange(c *web.Ctx, restore bool) {
 	if !errMsg.Empty() {
 		msg = errMsg
 	}
-	pageJump(c, errMsg.Empty(), msg, h.translationCenterFor(c, pageID, lang), translationBackMsg)
+	pageJump(c, errMsg.Empty(), msg)
 }
 
 func (h *pagesAdminHandle) pageLangStatesOf(ctx context.Context, pageID string) ([]pagedto.PageLangResp, pageMsg) {
@@ -108,13 +108,4 @@ func (h *pagesAdminHandle) pageLangStatesOf(ctx context.Context, pageID string) 
 		rows = append(rows, row)
 	}
 	return rows, pageMsg{}
-}
-
-// translationCenterFor 指向统一翻译中心里该页面该语种的编辑入口；工程从页面归属读，不走查询串。
-func (h *pagesAdminHandle) translationCenterFor(c *web.Ctx, pageID, lang string) string {
-	projectID, err := h.pages.ProjectOfPage(c.Request().Context(), pageID)
-	if err != nil {
-		projectID = ""
-	}
-	return pageTranslationsBack(projectID, pageID, lang)
 }

@@ -227,6 +227,8 @@ test('tabs 点击切换 aria-selected / tabindex / 面板 hidden', () => {
   let clicked = null;
   group.addEventListener = (type, fn) => { group['_' + type] = fn; };
   group._owns = [first, second, panel1, panel2];
+  first._closest = { '[data-tabs]': group };
+  second._closest = { '[data-tabs]': group };
   group._queries = {
     '[role="tab"]': [first, second],
     '[role="tab"][aria-selected="true"]': first,
@@ -258,6 +260,8 @@ test('tabs 方向键在组内循环切换并移动焦点', () => {
   const group = element({ 'data-tabs': '' });
   group.addEventListener = (type, fn) => { group['_' + type] = fn; };
   group._owns = [first, second, panel1, panel2];
+  first._closest = { '[data-tabs]': group };
+  second._closest = { '[data-tabs]': group };
   group._queries = { '[role="tab"]': [first, second], '[role="tab"][aria-selected="true"]': first };
   const s = sandbox('tabs', { root: { querySelectorAll: () => [group] } });
   group.ownerDocument = { getElementById: id => (id === 'p1' ? panel1 : id === 'p2' ? panel2 : null) };

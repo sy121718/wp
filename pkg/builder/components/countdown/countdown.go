@@ -133,6 +133,7 @@ func init() {
 		Fns:    []string{"initCountdowns"},
 		Feats:  []string{"data-countdown"},
 		Source: enhanceJS,
+		DeferViewport: true,
 	})
 }
 

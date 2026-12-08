@@ -3,7 +3,7 @@
     'use strict';
 
     // 接口返回的分页数据（计数与行数据同一口径）。
-    type TagData = import('./browser-contracts.generated.js').TagProductsListResp;
+    type TagData = import('./browser-contracts.generated.d.ts').TagProductsListResp;
 
     // 当前请求状态：分页参数、请求代数与中止器。
     interface TagState {

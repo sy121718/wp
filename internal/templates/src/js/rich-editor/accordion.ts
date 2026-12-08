@@ -17,6 +17,23 @@
     // 标题一侧的空白修剪（summary 文本可能带换行缩进）。
     var TRIM_SPACE_RE = /^\s+|\s+$/g;
 
+    function contentFor(title: string, body: string): string {
+        var preview = document.createElement('div');
+        preview.className = 'sre-accordion-preview';
+        preview.dataset.srePayload = SRE.util!.encodePayload({
+            type: 'accordion',
+            title: title,
+            body: body
+        });
+        preview.innerHTML =
+            '<div class="sre-accordion-head">' +
+                '<span class="sre-accordion-title">▸ ' + SRE.util!.escapeHTML(title) + '</span>' +
+                '<span class="sre-block-hint">折叠块 · 双击编辑</span>' +
+            '</div>' +
+            (body ? '<div class="sre-accordion-body">' + SRE.util!.plainTextToHTML(body) + '</div>' : '');
+        return preview.outerHTML;
+    }
+
     function attachmentFor(payload: RichEditorPayload | null | undefined): RichTrixAttachment | null {
         // Trix 可能晚于本模块加载，按调用时读取（与原脚本一致）。
         var Trix = window.Trix as RichTrixApi | undefined;
@@ -24,13 +41,10 @@
             return null;
         }
         var title = String((payload && payload.title) || '折叠块');
+        var body = String((payload && payload.body) || '');
         return new Trix.Attachment({
             contentType: SRE.MIME!.ACCORDION,
-            content: SRE.util!.encodePayload({
-                type: 'accordion',
-                title: title,
-                body: String((payload && payload.body) || '')
-            }),
+            content: contentFor(title, body),
             filename: title
         });
     }
@@ -82,14 +96,15 @@
         }
         var body = SRE.util!.toPlainText(clone.innerHTML);
         var figure = document.createElement('figure');
+        var content = contentFor(title, body);
         figure.setAttribute('data-trix-attachment', JSON.stringify({
             contentType: SRE.MIME!.ACCORDION,
-            content: SRE.util!.encodePayload({ type: 'accordion', title: title, body: body }),
+            content: content,
             filename: title
         }));
         figure.setAttribute('data-trix-content-type', SRE.MIME!.ACCORDION);
         figure.className = 'attachment attachment--preview sre-attachment';
-        figure.innerHTML = '<span class="sre-attachment__badge">折叠块：' + SRE.util!.escapeHTML(title) + '</span>';
+        figure.innerHTML = content;
         return figure;
     }
 

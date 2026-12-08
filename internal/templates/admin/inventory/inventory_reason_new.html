@@ -3,17 +3,12 @@
 {{import "../partials/form_shell.html"}}
 {{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{ t("invWhyCreate", "新建自定义原因") }}{{end}}
-{{block topbarTitle()}}{{ t("invWhyTitle", "变动原因字典") }}{{end}}
+{{block topbarTitle()}}{{ t("invWhyCreate", "新建自定义原因") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{cancelHref := queryURL("/admin/inventory/reasons", "project", selectedProject)}}
 {{createAction := sprintf("/admin/inventory/reason/create?%s", .ListQuery)}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("invWhyCreate", "新建自定义原因"))}}
-        </div>
-    </header>
 
     {{yield formOpen(id="reason-new-form", action=createAction, next=cancelHref)}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">

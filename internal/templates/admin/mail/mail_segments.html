@@ -5,11 +5,6 @@
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
-  <header class="page-head">
-    <div class="page-head-main">
-      {{include "../partials/page_title.html" map("title", t("mailSegHead", "联系人分群"))}}
-    </div>
-  </header>
   {{if isset(.Err)}}{{if .Err.Key != ""}}
   <p class="badge badge-warning" role="alert">{{t("mlMktErrPrefix", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}{{end}}

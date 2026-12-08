@@ -91,6 +91,7 @@ func (s *Service) CreatePurchaseOrder(ctx context.Context, req *purchasedto.Crea
 	if orderCurrency == "" {
 		orderCurrency = "CNY"
 	}
+	fxRate, fxID, baseTotal := s.computeOrderBase(ctx, projectID, orderCurrency, shippingFee, taxFee, otherFee, lines)
 	order := &purchasemodel.PurchaseOrderEntity{
 		ID: orderID, ProjectID: projectID, Code: code,
 		SourceID: source.ID, WarehouseID: wh.ID,
@@ -101,6 +102,9 @@ func (s *Service) CreatePurchaseOrder(ctx context.Context, req *purchasedto.Crea
 		ShippingFee: shippingFee, TaxFee: taxFee, OtherFee: otherFee,
 		// 阶段 C：币种/汇率/付款状态与设置快照（建单时固化，后续改设置不回溯）。
 		Currency:                  orderCurrency,
+		FXRate:                    fxRate,
+		FXRateID:                  fxID,
+		BaseTotal:                 baseTotal,
 		PaymentStatus:             purchaseenums.PaymentStatusUnpaid,
 		PaymentTermDaysSnapshot:   snapshot.DefaultTermDays,
 		AllocMethodSnapshot:       snapshot.AllocMethod,
@@ -212,6 +216,8 @@ func (s *Service) UpdatePurchaseOrder(ctx context.Context, req *purchasedto.Upda
 		}
 
 		order.Status = statusAfterDerive(order.Status, derivePurchaseStatus(lines))
+		order.FXRate, order.FXRateID, order.BaseTotal = s.computeOrderBase(
+			ctx, projectID, order.Currency, order.ShippingFee, order.TaxFee, order.OtherFee, lines)
 		order.UpdatedAt = now
 		return s.m.UpdatePurchaseOrderTx(ctx, tx, order)
 	}); err != nil {
@@ -1346,8 +1352,83 @@ func (s *Service) PurchaseDetailPage(ctx context.Context, req *purchasedto.GetPu
 	if m, merr := s.ThreeWayCompare(ctx, projectID, req.ID); merr == nil {
 		d.Match = m
 	}
+	d.Bills, d.Payments = s.orderFinanceRecords(ctx, projectID, req.ID)
 	s.fillCorrectionView(ctx, d, order)
 	return d, nil
+}
+
+func (s *Service) computeOrderBase(ctx context.Context, projectID, currency string,
+	shippingFee, taxFee, otherFee float64, lines []*purchasemodel.PurchaseLineEntity) (*float64, *int64, float64) {
+	total := shippingFee + taxFee + otherFee
+	for _, l := range lines {
+		if l != nil {
+			total += float64(l.Quantity) * l.UnitPrice
+		}
+	}
+	if total <= 0 {
+		return nil, nil, 0
+	}
+	if fxRate, fxID, base, err := s.freezeFX(ctx, projectID, currency, total); err == nil {
+		return fxRate, fxID, base
+	}
+	return nil, nil, total
+}
+
+func (s *Service) orderBaseTotalOf(ctx context.Context, projectID string, o *purchasemodel.PurchaseOrderEntity) float64 {
+	if o == nil {
+		return 0
+	}
+	if o.BaseTotal > 0 {
+		return o.BaseTotal
+	}
+	lines, err := s.m.ListPurchaseLines(ctx, o.ID, projectID)
+	if err != nil {
+		return 0
+	}
+	total := o.ShippingFee + o.TaxFee + o.OtherFee
+	for _, l := range lines {
+		if l != nil {
+			total += float64(l.Quantity) * l.UnitPrice
+		}
+	}
+	if o.FXRate != nil && *o.FXRate > 0 {
+		return total * *o.FXRate
+	}
+	return total
+}
+
+func (s *Service) orderFinanceRecords(ctx context.Context, projectID, orderID string) ([]purchasedto.OrderBillView, []purchasedto.OrderPaymentView) {
+	var billsOut []purchasedto.OrderBillView
+	if bills, err := s.m.ListBills(ctx, projectID, 500, 0); err == nil {
+		for _, b := range bills {
+			if b == nil || b.IsReversal || !containsID(b.OrderIDs, orderID) {
+				continue
+			}
+			dueAt := ""
+			if b.DueAt != nil {
+				dueAt = b.DueAt.Format("2006-01-02")
+			}
+			billsOut = append(billsOut, purchasedto.OrderBillView{
+				BillNo: b.BillNo, Currency: b.Currency,
+				Amount: purchasedto.FormatMoney(b.Amount), BaseAmount: purchasedto.FormatMoney(b.BaseAmount),
+				BookedAt: b.BookedAt.Format("2006-01-02"), DueAt: dueAt, Remark: b.Remark,
+			})
+		}
+	}
+	var paysOut []purchasedto.OrderPaymentView
+	if pays, err := s.m.ListPayments(ctx, projectID, 500, 0); err == nil {
+		for _, p := range pays {
+			if p == nil || p.IsReversal || !containsID(p.OrderIDs, orderID) {
+				continue
+			}
+			paysOut = append(paysOut, purchasedto.OrderPaymentView{
+				PaymentNo: p.PaymentNo, Method: p.Method, Currency: p.Currency,
+				Amount: purchasedto.FormatMoney(p.Amount), BaseAmount: purchasedto.FormatMoney(p.BaseAmount),
+				PaidAt: p.PaidAt.Format("2006-01-02"), Remark: p.Remark,
+			})
+		}
+	}
+	return billsOut, paysOut
 }
 
 // fillCorrectionView 在冻结态下补更正字段白名单与版本历史；未冻结不下发（走常规编辑）。

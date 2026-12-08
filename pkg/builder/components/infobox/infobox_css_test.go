@@ -78,3 +78,14 @@ func TestInfoboxCSSSwitches(t *testing.T) {
 		}
 	}
 }
+
+func TestInfoboxCSSSemanticPalette(t *testing.T) {
+	css := infoCSSFor(&Props{Palette: core.PaletteSuccess, Icon: "check"})
+	if !strings.Contains(css, "var(--sky-c-success, #16a34a)") {
+		t.Errorf("infobox 未应用 success 语义色板:\n%s", css)
+	}
+	overridden := infoCSSFor(&Props{Palette: core.PaletteSuccess, IconColor: "#900", Icon: "check"})
+	if !strings.Contains(overridden, "#900") {
+		t.Errorf("infobox 显式 IconColor 应覆盖语义色板:\n%s", overridden)
+	}
+}

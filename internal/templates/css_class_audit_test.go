@@ -274,6 +274,21 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 		values: []string{"before", "after", "inside"},
 		note:   "取值见 canvas.js:544-545 的 remove 列表",
 	},
+	"auto-palette-btn--": {
+		site:   "admin/mail/mail_automation_canvas.html:58 `auto-palette-btn--{{nodeType.Value}}`",
+		values: []string{"trigger", "delay", "email", "filter", "list_status_branch", "tag", "ab_test", "webhook", "end"},
+		note:   "自动化流程画布节点库按钮的节点类型色条，取值域与自动化节点类型枚举及 automation.css 一一对应",
+	},
+	"auto-node--": {
+		site:   "js/automation/render.js:113 `'auto-node auto-node--' + n.type`",
+		values: []string{"trigger", "delay", "email", "filter", "list_status_branch", "tag", "ab_test", "webhook", "end"},
+		note:   "自动化流程画布节点卡片类型变体，取值域与 automation.css 定义的 9 类节点一一对应",
+	},
+	"auto-port--": {
+		site:   "js/automation/render.js:187 `'auto-port auto-port--' + outlet`",
+		values: []string{"yes", "no"},
+		note:   "条件分支节点输出端口（yes/no 两条分支），对应 automation.css 的 .auto-port--yes / .auto-port--no",
+	},
 
 	"badge-": {
 		site: "admin/ai/mcp.html `badge-{{if .McpEnabled}}ok{{else}}mute{{end}}`（模板按开关事实选档）；" +
@@ -282,7 +297,7 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 			"原先 Go 侧的 mcpSwitchTone / providerStatusTone / sessionEventTone 已删 —— 颜色分支归模板）；" +
 			"admin/purchase/drawers/purchase_receipt.html:44 `badge-{{l.OutstandingTone}}`；" +
 			"admin/mail/mail_campaign.html:126 `badge-{{p.StatusTone}}`；" +
-			"admin/order/orders.html:48/68 `badge-{{enumTone(\"orderStatus\"/\"fulfillment\", ...)}}`、admin/order/returns.html:44 `badge-{{enumTone(\"returnStatus\", ...)}}`" +
+			"admin/order/orders.html:41 `classList(sprintf(\"badge badge-%s\", enumTone(\"orderStatus\", sv)), ...)`、admin/order/returns.html:44 `badge-{{enumTone(\"returnStatus\", ...)}}`" +
 			"（业务 enums 不再产出档位，规则只有一份：pkg/view/jet/enum_tone.go 的 enumTone，模板按枚举类与取值现算）；" +
 			"admin/page/page_redirects.html:86/87 `badge-{{tone}}`（按计数事实在模板里选档：MultiHopCount > 0 → warn、LoopCount > 0 → danger，否则中性；计数为负同样中性）；" +
 			"admin/page/page_translations.html:154 `badge-{{engineTone}}`（按 r.Engine 事实选档：== ai → info，其余走中性；空 engine 不渲染徽标而是中性破折号）；" +
@@ -299,7 +314,7 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 		note: "取值域 = 各产出点返回值的并集（语义档，见 AGENTS.md §语义 vs 外观）：" +
 			"Go 侧 —— noticeTone{ok,warn}、" +
 			"recipientStatusTone{warn,mute}、i18n.ContentEngineTone{info,mute}（product 的译文来源档，internal/module/product/inbound/http/product_translations.go 产出）、pricingLineTone（internal/module/product/service/product_pricing_page.go）/tagKindTone/variationTone{info,mute}、" +
-			"enumTone{ok,warn,info,danger,mute}（pkg/view/jet/enum_tone.go：orderStatus/fulfillment/returnStatus/couponState 四类枚举的状态档，原 orderenums 的四个 Tone 函数已删）、" +
+			"enumTone{ok,warn,info,danger,mute}（pkg/view/jet/enum_tone.go：orderStatus/returnStatus/couponState 三类枚举的状态档，原 orderenums 的四个 Tone 函数已删）、" +
 			"outstandingTone{warn,ok}、" +
 			"sessionEventTone{info,ok,warn}；" +
 			"模板侧（按事实在模板里选档）—— admin/user/components/customer_badges.html 一份片段供三页共用：" +
@@ -851,4 +866,7 @@ var cssUnusedAllowed = map[string]string{
 	"sky-image-missing":   "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的（同族实例见 internal/builder/components/socialbuttons/socialbuttons.jet 渲染的 .sky-social-fallback），**不是死样式，勿删**",
 	"sky-social-fallback": "站点产物侧：由构建期组件 internal/builder/components/socialbuttons/socialbuttons.jet:1 渲染（`<span class=\"sky-social-fallback\">`），消费者在前台产物里，本仓模板/JS 零命中是正常的，**不是死样式，勿删**",
 	"sky-video-missing":   "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的，**不是死样式，勿删**",
+	"ui-skeleton-block--sm": "公共骨架部件：由 pkg/view/ui/templates/admin/partials/skeleton.html:14 `ui-skeleton-block--{{height}}` 动态拼接，消费者模板位于 pkg/view/ui/ 公共库内",
+	"ui-skeleton-block--md": "公共骨架部件：由 pkg/view/ui/templates/admin/partials/skeleton.html:14 `ui-skeleton-block--{{height}}` 动态拼接，消费者模板位于 pkg/view/ui/ 公共库内",
+	"ui-skeleton-block--lg": "公共骨架部件：由 pkg/view/ui/templates/admin/partials/skeleton.html:14 `ui-skeleton-block--{{height}}` 动态拼接，消费者模板位于 pkg/view/ui/ 公共库内",
 }

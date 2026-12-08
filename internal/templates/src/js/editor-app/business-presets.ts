@@ -1,5 +1,5 @@
-import type { BlockSummary, BusinessPreset, EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
-import type { EditorInstance, DropPlacement } from '../../../../../pkg/builder/editor/src/js/editor/instance.js';
+import type { BlockSummary, BusinessPreset, EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
+import type { EditorInstance, DropPlacement } from '../../../../../pkg/builder/editor/src/js/editor/instance.ts';
 
 /** 待插入位置：来自编辑器画布的拖放落点。 */
 interface PendingInsertTarget {

@@ -34,7 +34,7 @@ func (h *paymentHandle) render(c *web.Ctx, kind string) {
 		return
 	}
 	if kind == "form" {
-		view.RenderBare(c, "admin/payment/drawers/channel_config_form.html", data)
+		view.RenderFragment(c, "admin/payment/drawers/channel_config_form.html", data)
 		return
 	}
 	view.RenderPage(c, "admin/payment/"+kind+".html", data)

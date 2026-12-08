@@ -3,6 +3,7 @@
 {{ if .V.Empty }}<p class="sky-ac-empty">{{ t("acempty", "暂无文章正文") }}</p>
 {{ else }}
 {{ if .V.ShowReadingBar }}<div class="sky-ac-bar" aria-hidden="true"><span class="sky-ac-bar-fill" data-ac-bar-fill></span></div>{{ end }}
-<div class="sky-ac-prose" data-ac-prose>{{ unsafe(.V.BodyHTML) }}</div>
+{{ if .V.IsVisualBlock }}<div class="sky-ac-prose" data-ac-prose>{{ range _, child := .Children }}{{ include "_nodewrap" child }}{{ end }}</div>
+{{ else }}<div class="sky-ac-prose" data-ac-prose>{{ unsafe(.V.BodyHTML) }}</div>{{ end }}
 {{ end }}
 </div>

@@ -1,0 +1,114 @@
+/* core.datalist 详情键值表样式（零 JS · 语义 <dl>/<dt>/<dd> · 响应式栅格）。 */
+& {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sky-space-4, 8px);
+  min-width: 0;
+  max-width: 100%;
+  container-type: inline-size;
+}
+
+& .sky-datalist-title {
+  margin: 0;
+  padding-bottom: var(--sky-space-3, 6px);
+  border-bottom: 2px solid {{accent}};
+  font-size: var(--sky-fs-lg, 16px);
+  font-weight: 600;
+  color: var(--sky-c-heading, #000);
+}
+
+& .sky-datalist-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+& .sky-datalist-item {
+  display: flex;
+  min-width: 0;
+  padding: var(--sky-space-4, 8px) var(--sky-space-5, 10px);
+  border-radius: var(--sky-radius-sm, 4px);
+}
+
+@if layoutHorizontal
+& .sky-datalist-item {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sky-space-6, 12px);
+}
+& .sky-datalist-term {
+  flex: 0 0 auto;
+  max-width: 42%;
+}
+& .sky-datalist-val {
+  text-align: end;
+}
+@endif
+
+@if layoutStacked
+& .sky-datalist-item {
+  flex-direction: column;
+  gap: var(--sky-space-1, 2px);
+}
+@endif
+
+@if layoutGrid
+& .sky-datalist-dl {
+  display: grid;
+  grid-template-columns: repeat({{columns}}, minmax(0, 1fr));
+  gap: var(--sky-space-4, 8px);
+}
+& .sky-datalist-item {
+  flex-direction: column;
+  gap: var(--sky-space-1, 2px);
+  background: var(--sky-c-surface, #fff);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-md, 6px);
+}
+@container (width < 560px) & .sky-datalist-dl {
+  grid-template-columns: 1fr;
+}
+@endif
+
+@if dividers
+& .sky-datalist-item + .sky-datalist-item {
+  border-top: 1px solid var(--sky-c-border, #e5e7eb);
+}
+@endif
+
+@if striped
+& .sky-datalist-item:nth-child(even) {
+  background: var(--sky-c-surface-muted, #f3f4f6);
+}
+@endif
+
+& .sky-datalist-term {
+  margin: 0;
+  font-size: var(--sky-fs-sm, 12px);
+  font-weight: 500;
+  color: var(--sky-c-text-mute, #6b7280);
+  overflow-wrap: anywhere;
+}
+
+& .sky-datalist-val {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--sky-fs-md, 14px);
+  font-weight: 500;
+  color: var(--sky-c-text, #111827);
+  overflow-wrap: anywhere;
+}
+
+& .sky-datalist-item.is-highlight .sky-datalist-val {
+  color: {{accent}};
+  font-weight: 700;
+}
+
+& .sky-datalist-note {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--sky-fs-xs, 11px);
+  font-weight: 400;
+  color: var(--sky-c-text-mute, #6b7280);
+}

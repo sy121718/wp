@@ -2,7 +2,7 @@
 // 通过居中模态框提供宽敞的多列网格编辑、行列增删与列顺序移动，保存统一走 commit。
 import { clone } from '../../core.js';
 import { commit } from './base.js';
-import type { ControlContext } from './base.js';
+import type { ControlContext } from './base.ts';
 
 /** 与 structured.ts 中 tablePanel 保持完全一致的表格 props 结构。 */
 export interface TableModalProps {

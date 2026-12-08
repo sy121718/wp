@@ -39,32 +39,37 @@
         <div class="form-field">
             <label class="checkbox"><input type="checkbox" name="isDefault" value="1"> {{ t("invSetDefault", "设为默认仓") }}</label>
         </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-new-provider">{{ t("whProvider", "对接方") }}</label>
-            <input class="form-input" id="wh-new-provider" type="text" name="provider" placeholder="{{ t("whPhProvider", "第三方服务商名称，如 菜鸟仓配") }}" autocomplete="off">
+        <div class="form-field form-field--wide" data-show-if-field="type" data-show-if-value="third_party" hidden>
+            <label class="checkbox"><input type="checkbox" data-show-if-key="thirdPartyConfig" value="1"> {{ t("whTpEnable", "配置第三方仓对接信息") }}</label>
         </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-new-external">{{ t("whExternalCode", "外部仓代码") }}</label>
-            <input class="form-input" id="wh-new-external" type="text" name="externalCode" placeholder="{{ t("whPhExtCode", "对方系统里的仓库代码") }}" autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-new-address">{{ t("whAddress", "仓库地址") }}</label>
-            <input class="form-input" id="wh-new-address" type="text" name="address" autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-new-contact">{{ t("whContact", "联系人") }}</label>
-            <input class="form-input" id="wh-new-contact" type="text" name="contact" autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-new-credential">{{ t("whCredential", "API 凭据") }}</label>
-            <input class="form-input" id="wh-new-credential" type="password" name="apiCredential" autocomplete="new-password" placeholder="{{ t("whPhCredential", "留空表示不修改；填写后加密存储，页面只回显掩码") }}">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="wh-new-secret">{{ t("whSecretRef", "凭据引用名") }}</label>
-            <input class="form-input" id="wh-new-secret" type="text" name="secretRef" placeholder="{{ t("whPhSecretRef", "如 kms://warehouse/nanjing，值由部署侧配置") }}" autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="checkbox"><input type="checkbox" name="allowsShipping" value="1"> {{ t("whAllowsShip", "允许发货") }}</label>
+        <div class="form-grid form-field--wide" data-show-if-field="thirdPartyConfig" data-show-if-value="1" hidden>
+            <div class="form-field">
+                <label class="form-label" for="wh-new-provider">{{ t("whProvider", "对接方") }}</label>
+                <input class="form-input" id="wh-new-provider" type="text" name="provider" placeholder="{{ t("whPhProvider", "第三方服务商名称，如 菜鸟仓配") }}" autocomplete="off">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="wh-new-external">{{ t("whExternalCode", "外部仓代码") }}</label>
+                <input class="form-input" id="wh-new-external" type="text" name="externalCode" placeholder="{{ t("whPhExtCode", "对方系统里的仓库代码") }}" autocomplete="off">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="wh-new-address">{{ t("whAddress", "仓库地址") }}</label>
+                <input class="form-input" id="wh-new-address" type="text" name="address" autocomplete="off">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="wh-new-contact">{{ t("whContact", "联系人") }}</label>
+                <input class="form-input" id="wh-new-contact" type="text" name="contact" autocomplete="off">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="wh-new-credential">{{ t("whCredential", "API 凭据") }}</label>
+                <input class="form-input" id="wh-new-credential" type="password" name="apiCredential" autocomplete="new-password" placeholder="{{ t("whPhCredential", "留空表示不修改；填写后加密存储，页面只回显掩码") }}">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="wh-new-secret">{{ t("whSecretRef", "凭据引用名") }}</label>
+                <input class="form-input" id="wh-new-secret" type="text" name="secretRef" placeholder="{{ t("whPhSecretRef", "如 kms://warehouse/nanjing，值由部署侧配置") }}" autocomplete="off">
+            </div>
+            <div class="form-field">
+                <label class="checkbox"><input type="checkbox" name="allowsShipping" value="1"> {{ t("whAllowsShip", "允许发货") }}</label>
+            </div>
         </div>
     </div>
     <div class="form-actions">

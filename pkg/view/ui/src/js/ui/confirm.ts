@@ -95,7 +95,12 @@
             e.stopPropagation();
             close(false);
         });
+        dialog.addEventListener('cancel', function (e) {
+            e.preventDefault();
+            close(false);
+        });
         dialog.addEventListener('close', function () {
+            if (WBUI.motion) { WBUI.motion.cancel(dialog); }
             // Esc 关闭时 returnValue 为空串，等同于取消。
             if (dialog.returnValue === 'ok') { resolvePending(); return; }
             pending = null;
@@ -114,6 +119,7 @@
     function openDialog(o: ConfirmRequest) {
         build();
         if (!dlg || !titleEl || !msgEl || !okBtn || !cancelBtn) { return; }
+        if (WBUI.motion) { WBUI.motion.cancel(dlg); }
         pending = o.onOk || null;
         // is-alert：只留「确定」，取消按钮靠 CSS 隐去（不依赖 [hidden]，ui.css 不引别的样式表）。
         dlg.classList.toggle('is-alert', !!o.alertOnly);
@@ -141,8 +147,14 @@
 
     function close(confirmed: boolean) {
         if (!dlg) { return; }
-        dlg.returnValue = confirmed ? 'ok' : 'cancel';
-        dlg.close();
+        var target = dlg;
+        target.returnValue = confirmed ? 'ok' : 'cancel';
+        var doClose = function () { target.close(); };
+        if (WBUI.motion) {
+            WBUI.motion.close(target, doClose, { topLayer: true });
+            return;
+        }
+        doClose();
     }
 
     // 提交表单前的确认。

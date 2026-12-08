@@ -42,12 +42,14 @@
   background: var(--c-surface);
   transition: background var(--motion-fast, 150ms) ease, border-color var(--motion-fast, 150ms) ease;
 }
+@media (hover: hover) {
 .auto-back:hover {
   background: var(--c-bg-hover);
   border-color: var(--c-border-strong);
 }
+}
 .auto-name-input {
-  width: 210px;
+  width: min(100%, 210px);
   font-weight: 600;
 }
 .auto-field {
@@ -124,14 +126,16 @@
   line-height: 1;
   transition: background var(--motion-fast, 150ms) ease, color var(--motion-fast, 150ms) ease;
 }
+@media (hover: hover) {
 .auto-icon-btn:hover {
   background: var(--c-bg-hover);
   color: var(--c-text);
 }
+}
 
 /* ── 左侧节点库（可折叠） ── */
 .auto-palette {
-  width: 188px;
+  width: min(100%, 188px);
   flex: 0 0 188px;
   background: var(--c-surface);
   border-right: 1px solid var(--c-border);
@@ -171,9 +175,11 @@
   cursor: pointer;
   transition: border-color var(--motion-fast, 150ms) ease, background var(--motion-fast, 150ms) ease;
 }
+@media (hover: hover) {
 .auto-palette-btn:hover:not([disabled]) {
   border-color: var(--c-border-strong);
   background: var(--c-bg-hover);
+}
 }
 .auto-palette-btn:active:not([disabled]) {
   background: var(--c-bg-active);
@@ -185,6 +191,13 @@
   border-radius: 50%;
   flex: 0 0 8px;
   background: var(--c-primary-soft);
+}
+.auto-palette-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 节点类型语义点（小圆点与卡片顶部细条，保持轻语义区分） */
@@ -218,6 +231,7 @@
   background-image: radial-gradient(var(--c-border-strong) 1px, transparent 1px);
   background-size: 20px 20px;
   outline: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 .auto-canvas[data-panning="1"] { cursor: grabbing; }
@@ -282,10 +296,12 @@
   cursor: grab;
   transition: box-shadow var(--motion-fast, 150ms) ease, border-color var(--motion-fast, 150ms) ease, background var(--motion-fast, 150ms) ease;
 }
+@media (hover: hover) {
 .auto-node:hover {
   border-color: var(--c-border-strong);
   background: var(--c-bg-hover);
   box-shadow: var(--shadow-md);
+}
 }
 .auto-node[data-dragging="1"] {
   cursor: grabbing;
@@ -384,11 +400,13 @@
   background: var(--c-danger-bg);
   color: var(--c-danger);
 }
+@media (hover: hover) {
 .auto-port:hover {
   border-color: var(--c-primary);
   color: var(--c-text);
   background: var(--c-bg-hover);
   transform: translateX(-50%) scale(1.05);
+}
 }
 
 /* ── SVG 连线与分支标签 ── */
@@ -430,7 +448,7 @@
   right: 12px;
   bottom: 12px;
   z-index: 5;
-  width: 160px;
+  width: min(100%, 160px);
   height: 100px;
   cursor: pointer;
   border: 1px solid var(--c-border);
@@ -474,9 +492,11 @@
   transition: background var(--motion-fast, 150ms) ease, border-color var(--motion-fast, 150ms) ease;
 }
 .auto-edge-tab[hidden] { display: none; }
+@media (hover: hover) {
 .auto-edge-tab:hover {
   background: var(--c-bg-hover);
   border-color: var(--c-primary);
+}
 }
 .auto-edge-tab--left {
   left: 0;
@@ -491,7 +511,7 @@
 
 /* ── 右侧可收起详情面板（与左侧节点库对称，不遮挡画布节点） ── */
 .auto-side {
-  width: 340px;
+  width: min(100%, 340px);
   flex: 0 0 340px;
   background: var(--c-surface);
   border-left: 1px solid var(--c-border);
@@ -571,10 +591,12 @@
   cursor: pointer;
   transition: background var(--motion-fast, 150ms) ease, border-color var(--motion-fast, 150ms) ease, color var(--motion-fast, 150ms) ease;
 }
+@media (hover: hover) {
 .auto-tag-chip:hover {
   border-color: var(--c-border-strong);
   color: var(--c-text);
   background: var(--c-bg-hover);
+}
 }
 
 /* ── 可视化条件树构建器（T68-B） ── */
@@ -613,9 +635,11 @@
   cursor: pointer;
   transition: background var(--motion-fast, 150ms) ease, color var(--motion-fast, 150ms) ease;
 }
+@media (hover: hover) {
 .auto-cond-op button:hover:not([data-active="1"]) {
   background: var(--c-bg-hover);
   color: var(--c-text);
+}
 }
 .auto-cond-op button[data-active="1"] {
   background: var(--c-primary);
@@ -671,10 +695,12 @@
   cursor: pointer;
   transition: border-color var(--motion-fast, 150ms) ease, background var(--motion-fast, 150ms) ease, color var(--motion-fast, 150ms) ease;
 }
+@media (hover: hover) {
 .auto-multi-pill:hover:not([disabled]) {
   border-color: var(--c-border-strong);
   background: var(--c-bg-hover);
   color: var(--c-text);
+}
 }
 .auto-multi-pill[data-active="1"] {
   border-color: var(--c-primary);
@@ -698,7 +724,9 @@
   padding: 2px 5px;
   border-radius: var(--radius-sm, 4px);
 }
+@media (hover: hover) {
 .auto-cond-del:hover { color: var(--c-danger); background: var(--c-danger-bg); }
+}
 
 /* 高级信息折叠区 */
 .auto-adv {
@@ -734,7 +762,7 @@
 /* ── 浮层菜单（palette 与边菜单） ── */
 .auto-palette-pop, .auto-edge-pop {
   z-index: 60;
-  min-width: 196px;
+  min-width: min(100%, 196px);
   padding: 6px;
   border: 1px solid var(--c-border);
   border-radius: var(--radius-xl, 12px);
@@ -762,7 +790,9 @@
   color: var(--c-text);
   transition: background var(--motion-fast, 150ms) ease;
 }
+@media (hover: hover) {
 .auto-palette-item:hover:not([disabled]) { background: var(--c-bg-hover); }
+}
 .auto-palette-item[disabled] { opacity: .45; cursor: not-allowed; }
 .auto-palette-label { display: block; font-weight: 600; }
 .auto-palette-hint { display: block; font-size: var(--text-xs, 11px); color: var(--c-text-mute); }
@@ -782,6 +812,7 @@
   color: var(--c-text-secondary);
   transition: border-color var(--motion-fast, 150ms) ease, background var(--motion-fast, 150ms) ease, color var(--motion-fast, 150ms) ease;
 }
+@media (hover: hover) {
 .auto-edge-btn:hover {
   border-color: var(--c-border-strong);
   background: var(--c-bg-hover);
@@ -792,12 +823,13 @@
   background: var(--c-danger-bg);
   color: var(--c-danger);
 }
+}
 
 /* ── 画布右键快捷菜单（与邮件模板编辑器统一全局主题风格） ── */
 .auto-ctx-menu {
   position: fixed;
   z-index: 80;
-  min-width: 210px;
+  min-width: min(100%, 210px);
   padding: 6px;
   border-radius: var(--radius-xl, 12px);
   border: 1px solid var(--c-border);
@@ -830,9 +862,11 @@
   text-align: left;
   cursor: pointer;
 }
-.auto-ctx-item:hover { background: var(--c-bg-hover); }
 .auto-ctx-item--danger { color: var(--c-danger); }
+@media (hover: hover) {
+.auto-ctx-item:hover { background: var(--c-bg-hover); }
 .auto-ctx-item--danger:hover { background: var(--c-danger-bg); }
+}
 .auto-ctx-sep {
   height: 1px;
   margin: 4px 2px;

@@ -3,8 +3,8 @@ import { geometryField, commitGeometryEdit } from '../../geometry-inspector.js';
 // 约定：所有函数首参为 ctx = { panel, node, self }；ctx.panel 可被临时改写（slot 填充 / 分组挂载）。
 
 import { wbColorPicker, optionLabel } from '../../core.js';
-import type { ComponentNode, ControlOption } from '../../contracts.js';
-import type { EditorInstance } from '../../instance.js';
+import type { ComponentNode, ControlOption } from '../../contracts.ts';
+import type { EditorInstance } from '../../instance.ts';
 import { createMediaField } from './media-field.js';
 
 /** 控件构建上下文：面板根、当前节点与编辑器实例。 */

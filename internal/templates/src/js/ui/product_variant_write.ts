@@ -14,11 +14,11 @@
  * 脚本里不写死文案。清单全页唯一（一页只编辑一个商品），查询都用 document 作用域。
  */
 
-type VariantWriteRowReq = import('./application-json.generated.js').VariantWriteRowReq;
-type VariantPreviewRow = import('./browser-contracts.generated.js').VariantPreviewResp;
+type VariantWriteRowReq = import('./application-json.generated.d.ts').VariantWriteRowReq;
+type VariantPreviewRow = import('./browser-contracts.generated.d.ts').VariantPreviewResp;
 
 /** 预览接口的 JSON 回执（只读取本表消费的字段）。 */
-type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.js').PreviewVariantResp>;
+type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').PreviewVariantResp>;
 
 (function (global: WBUITemplatesHost) {
     'use strict';
@@ -164,6 +164,6 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.js').Prev
             projectId: String(fields.get('projectId') || ''),
             productId: String(fields.get('productId') || ''),
             rows: variantRows()
-        } satisfies Pick<import('./application-json.generated.js').SaveVariantListReq, 'projectId' | 'productId' | 'rows'>;
+        } satisfies Pick<import('./application-json.generated.d.ts').SaveVariantListReq, 'projectId' | 'productId' | 'rows'>;
     });
 })(window as WBUITemplatesHost);

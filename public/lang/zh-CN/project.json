@@ -540,7 +540,7 @@
     },
     {
       "key": "thmAccentColor",
-      "value": "成功色",
+      "value": "点缀色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -548,7 +548,7 @@
     },
     {
       "key": "thmAltColor",
-      "value": "点缀色",
+      "value": "次色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -556,7 +556,7 @@
     },
     {
       "key": "thmBodyColor",
-      "value": "标题色",
+      "value": "正文色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -564,7 +564,7 @@
     },
     {
       "key": "thmBodySize",
-      "value": "行高",
+      "value": "字号",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -572,7 +572,7 @@
     },
     {
       "key": "thmBorderColor",
-      "value": "字重",
+      "value": "边框色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -580,7 +580,7 @@
     },
     {
       "key": "thmBorderDash",
-      "value": "点线",
+      "value": "虚线",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -588,7 +588,7 @@
     },
     {
       "key": "thmBorderDot",
-      "value": "双线",
+      "value": "点线",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -596,7 +596,7 @@
     },
     {
       "key": "thmBorderDouble",
-      "value": "无边框",
+      "value": "双线",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -604,7 +604,7 @@
     },
     {
       "key": "thmBorderNone",
-      "value": "悬停时",
+      "value": "无边框",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -612,7 +612,7 @@
     },
     {
       "key": "thmBorderSolid",
-      "value": "虚线",
+      "value": "实线",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -620,7 +620,7 @@
     },
     {
       "key": "thmBorderStyle",
-      "value": "阴影",
+      "value": "边框样式",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -628,7 +628,7 @@
     },
     {
       "key": "thmBorderWidth",
-      "value": "边框样式",
+      "value": "边框宽",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -636,7 +636,7 @@
     },
     {
       "key": "thmButton",
-      "value": "表面",
+      "value": "按钮",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -644,7 +644,7 @@
     },
     {
       "key": "thmButtonBg",
-      "value": "文字色",
+      "value": "背景",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -652,7 +652,7 @@
     },
     {
       "key": "thmCardSurface",
-      "value": "边框色",
+      "value": "卡片底色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -660,7 +660,7 @@
     },
     {
       "key": "thmColor",
-      "value": "圆角",
+      "value": "文字色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -668,7 +668,7 @@
     },
     {
       "key": "thmColors",
-      "value": "排版 · 标题",
+      "value": "颜色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -684,7 +684,7 @@
     },
     {
       "key": "thmDangerColor",
-      "value": "正文色",
+      "value": "危险色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -692,7 +692,7 @@
     },
     {
       "key": "thmDefShadow",
-      "value": "懒加载默认",
+      "value": "默认阴影",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -708,7 +708,7 @@
     },
     {
       "key": "thmEasing",
-      "value": "默认入场",
+      "value": "缓动",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -732,7 +732,7 @@
     },
     {
       "key": "thmFontBody",
-      "value": "排版 · 链接",
+      "value": "排版 · 正文",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -740,7 +740,7 @@
     },
     {
       "key": "thmFontDefault",
-      "value": "Inter / 现代无衬线",
+      "value": "默认（跟随主题）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -748,7 +748,7 @@
     },
     {
       "key": "thmFontFamily",
-      "value": "字号",
+      "value": "字体",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -756,7 +756,7 @@
     },
     {
       "key": "thmFontGeorgia",
-      "value": "衬线体",
+      "value": "Georgia（衬线）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -764,7 +764,7 @@
     },
     {
       "key": "thmFontHeading",
-      "value": "排版 · 正文",
+      "value": "排版 · 标题",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -772,7 +772,7 @@
     },
     {
       "key": "thmFontLink",
-      "value": "按钮",
+      "value": "排版 · 链接",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -780,7 +780,7 @@
     },
     {
       "key": "thmFontSysRec",
-      "value": "默认（跟随主题）",
+      "value": "系统默认（推荐）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -788,7 +788,7 @@
     },
     {
       "key": "thmFontWeight",
-      "value": "基准字号",
+      "value": "字重",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -804,7 +804,7 @@
     },
     {
       "key": "thmGlobalRadius",
-      "value": "默认阴影",
+      "value": "全局圆角",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -812,7 +812,7 @@
     },
     {
       "key": "thmHeadSpacing",
-      "value": "字体",
+      "value": "标题下间距",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -820,7 +820,7 @@
     },
     {
       "key": "thmHeadingColor",
-      "value": "页面背景",
+      "value": "标题色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -828,7 +828,7 @@
     },
     {
       "key": "thmHeadingSize",
-      "value": "标题下间距",
+      "value": "基准字号",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -836,7 +836,7 @@
     },
     {
       "key": "thmHoverBg",
-      "value": "悬停文字色",
+      "value": "悬停背景",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -844,7 +844,7 @@
     },
     {
       "key": "thmHoverColor",
-      "value": "边框宽",
+      "value": "悬停文字色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -852,7 +852,7 @@
     },
     {
       "key": "thmImages",
-      "value": "动效",
+      "value": "图片",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -860,7 +860,7 @@
     },
     {
       "key": "thmLazyDefault",
-      "value": "懒加载骨架屏",
+      "value": "懒加载默认",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -868,7 +868,7 @@
     },
     {
       "key": "thmLazySkeleton",
-      "value": "过渡时长",
+      "value": "懒加载骨架屏",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -876,7 +876,7 @@
     },
     {
       "key": "thmLine14Tight",
-      "value": "1.6（常用）",
+      "value": "1.4（紧凑）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -884,7 +884,7 @@
     },
     {
       "key": "thmLine16Normal",
-      "value": "1.7（推荐）",
+      "value": "1.6（常用）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -892,7 +892,7 @@
     },
     {
       "key": "thmLine17Rec",
-      "value": "1.8（宽松）",
+      "value": "1.7（推荐）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -900,7 +900,7 @@
     },
     {
       "key": "thmLine18Loose",
-      "value": "系统默认（推荐）",
+      "value": "1.8（宽松）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -908,7 +908,7 @@
     },
     {
       "key": "thmLineHeight",
-      "value": "悬停色",
+      "value": "行高",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -916,7 +916,7 @@
     },
     {
       "key": "thmLinkHover",
-      "value": "下划线",
+      "value": "悬停色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -964,7 +964,7 @@
     },
     {
       "key": "thmOptDefault",
-      "value": "无",
+      "value": "默认",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -972,7 +972,7 @@
     },
     {
       "key": "thmOptDur200Rec",
-      "value": "1.4（紧凑）",
+      "value": "200ms（推荐）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -980,7 +980,7 @@
     },
     {
       "key": "thmOptDurNone",
-      "value": "8px（推荐）",
+      "value": "无（瞬时）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -988,7 +988,7 @@
     },
     {
       "key": "thmOptFadeIn",
-      "value": "淡入·上",
+      "value": "淡入",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -996,7 +996,7 @@
     },
     {
       "key": "thmOptFadeUp",
-      "value": "上滑",
+      "value": "淡入·上",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1004,7 +1004,7 @@
     },
     {
       "key": "thmOptFontInter",
-      "value": "Georgia（衬线）",
+      "value": "Inter / 现代无衬线",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1012,7 +1012,7 @@
     },
     {
       "key": "thmOptFontMono",
-      "value": "中文无衬线",
+      "value": "等宽体",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1020,7 +1020,7 @@
     },
     {
       "key": "thmOptFontSerif",
-      "value": "等宽体",
+      "value": "衬线体",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1028,7 +1028,7 @@
     },
     {
       "key": "thmOptLarge",
-      "value": "特大",
+      "value": "大",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1036,7 +1036,7 @@
     },
     {
       "key": "thmOptMedium",
-      "value": "大",
+      "value": "中",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1044,7 +1044,7 @@
     },
     {
       "key": "thmOptNone",
-      "value": "小",
+      "value": "无",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1052,7 +1052,7 @@
     },
     {
       "key": "thmOptOff",
-      "value": "开启（推荐）",
+      "value": "关闭",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1060,7 +1060,7 @@
     },
     {
       "key": "thmOptOn",
-      "value": "关闭",
+      "value": "开启",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1068,7 +1068,7 @@
     },
     {
       "key": "thmOptOnRec",
-      "value": "常规",
+      "value": "开启（推荐）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1076,7 +1076,7 @@
     },
     {
       "key": "thmOptRad10Rec",
-      "value": "12px（推荐）",
+      "value": "10px（推荐）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1084,7 +1084,7 @@
     },
     {
       "key": "thmOptRad12Rec",
-      "value": "16px（推荐）",
+      "value": "12px（推荐）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1092,7 +1092,7 @@
     },
     {
       "key": "thmOptRad8Rec",
-      "value": "10px（推荐）",
+      "value": "8px（推荐）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1100,7 +1100,7 @@
     },
     {
       "key": "thmOptRadNone",
-      "value": "胶囊",
+      "value": "直角",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1108,7 +1108,7 @@
     },
     {
       "key": "thmOptRadPill",
-      "value": "实线",
+      "value": "胶囊",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1116,7 +1116,7 @@
     },
     {
       "key": "thmOptSize16Rec",
-      "value": "20px（推荐）",
+      "value": "16px（推荐）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1124,7 +1124,7 @@
     },
     {
       "key": "thmOptSize20Rec",
-      "value": "32px（推荐）",
+      "value": "20px（推荐）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1132,7 +1132,7 @@
     },
     {
       "key": "thmOptSize32Rec",
-      "value": "200ms（推荐）",
+      "value": "32px（推荐）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1140,7 +1140,7 @@
     },
     {
       "key": "thmOptSlideUp",
-      "value": "缩放",
+      "value": "上滑",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1148,7 +1148,7 @@
     },
     {
       "key": "thmOptSmall",
-      "value": "中",
+      "value": "小",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1156,7 +1156,7 @@
     },
     {
       "key": "thmOptULAlways",
-      "value": "开启",
+      "value": "始终",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1164,7 +1164,7 @@
     },
     {
       "key": "thmOptULHover",
-      "value": "始终",
+      "value": "悬停时",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1172,7 +1172,7 @@
     },
     {
       "key": "thmOptWtBold",
-      "value": "淡入",
+      "value": "粗体",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1180,7 +1180,7 @@
     },
     {
       "key": "thmOptWtMedium",
-      "value": "半粗",
+      "value": "中等",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1188,7 +1188,7 @@
     },
     {
       "key": "thmOptWtRegular",
-      "value": "中等",
+      "value": "常规",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1196,7 +1196,7 @@
     },
     {
       "key": "thmOptXLarge",
-      "value": "直角",
+      "value": "特大",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1204,7 +1204,7 @@
     },
     {
       "key": "thmOptZoomIn",
-      "value": "无（瞬时）",
+      "value": "缩放",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1212,7 +1212,7 @@
     },
     {
       "key": "thmPaddingX",
-      "value": "悬停背景",
+      "value": "横向内边距",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1220,7 +1220,7 @@
     },
     {
       "key": "thmPaddingY",
-      "value": "横向内边距",
+      "value": "纵向内边距",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1228,7 +1228,7 @@
     },
     {
       "key": "thmPgBackground",
-      "value": "卡片底色",
+      "value": "页面背景",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1236,7 +1236,7 @@
     },
     {
       "key": "thmPrimaryColor",
-      "value": "次色",
+      "value": "主色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1244,7 +1244,7 @@
     },
     {
       "key": "thmRadius",
-      "value": "纵向内边距",
+      "value": "圆角",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1252,7 +1252,7 @@
     },
     {
       "key": "thmShadow",
-      "value": "全局圆角",
+      "value": "阴影",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1260,7 +1260,7 @@
     },
     {
       "key": "thmSuccessColor",
-      "value": "警告色",
+      "value": "成功色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1268,7 +1268,7 @@
     },
     {
       "key": "thmSurface",
-      "value": "图片",
+      "value": "表面",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1276,7 +1276,7 @@
     },
     {
       "key": "thmTransDur",
-      "value": "缓动",
+      "value": "过渡时长",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1284,7 +1284,7 @@
     },
     {
       "key": "thmUnderline",
-      "value": "背景",
+      "value": "下划线",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1292,7 +1292,7 @@
     },
     {
       "key": "thmWarningColor",
-      "value": "危险色",
+      "value": "警告色",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1300,11 +1300,19 @@
     },
     {
       "key": "thmWtSemiBold",
-      "value": "粗体",
+      "value": "半粗",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.optWeightSemiBold"
+    },
+    {
+      "key": "urlKindArtCat",
+      "value": "文章分类页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/settings.html"
     },
     {
       "key": "urlKindArticle",

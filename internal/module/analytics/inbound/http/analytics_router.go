@@ -3,8 +3,6 @@ package analyticshttp
 import (
 	"net/http"
 	"time"
-
-	"go_wp/internal/middleware/builtin"
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsmcp "go_wp/internal/module/analytics/inbound/mcp"
 	analyticstasks "go_wp/internal/module/analytics/inbound/tasks"
@@ -70,7 +68,7 @@ func setupAnalyticsRoutes(engine *web.Router, api *web.Router, adminPages *web.R
 
 	if engine != nil {
 		engine.POST("/analytics/collect",
-			builtin.RequestRateLimitMiddleware(analyticsCollectRateLimit, analyticsCollectRateWindow),
+			mw.RequestRateLimitMiddleware(analyticsCollectRateLimit, analyticsCollectRateWindow),
 			handle.Collect)
 	}
 

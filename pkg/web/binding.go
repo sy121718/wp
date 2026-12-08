@@ -198,6 +198,9 @@ func setField(fv reflect.Value, raw []string) error {
 		fv.SetString(raw[0])
 		return nil
 	case reflect.Bool:
+		if strings.TrimSpace(raw[0]) == "" {
+			return nil
+		}
 		v, err := strconv.ParseBool(raw[0])
 		if err != nil {
 			return fmt.Errorf("不是合法布尔值：%q", raw[0])
@@ -205,6 +208,9 @@ func setField(fv reflect.Value, raw []string) error {
 		fv.SetBool(v)
 		return nil
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		if strings.TrimSpace(raw[0]) == "" {
+			return nil
+		}
 		v, err := strconv.ParseInt(raw[0], 10, fv.Type().Bits())
 		if err != nil {
 			return fmt.Errorf("不是合法整数：%q", raw[0])
@@ -212,6 +218,9 @@ func setField(fv reflect.Value, raw []string) error {
 		fv.SetInt(v)
 		return nil
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		if strings.TrimSpace(raw[0]) == "" {
+			return nil
+		}
 		v, err := strconv.ParseUint(raw[0], 10, fv.Type().Bits())
 		if err != nil {
 			return fmt.Errorf("不是合法无符号整数：%q", raw[0])
@@ -219,6 +228,9 @@ func setField(fv reflect.Value, raw []string) error {
 		fv.SetUint(v)
 		return nil
 	case reflect.Float32, reflect.Float64:
+		if strings.TrimSpace(raw[0]) == "" {
+			return nil
+		}
 		v, err := strconv.ParseFloat(raw[0], fv.Type().Bits())
 		if err != nil {
 			return fmt.Errorf("不是合法小数：%q", raw[0])

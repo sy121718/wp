@@ -1,17 +1,12 @@
 {* 货源新建页：单实体表单。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("srcNewTitle", "新建货源") }}{{end}}
-{{block topbarTitle()}}{{ t("srcTitle", "货源管理") }}{{end}}
+{{block topbarTitle()}}{{ t("srcNewTitle", "新建货源") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.purchase.sources", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 <div class="stack source-page">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("srcNewTitle", "新建货源"))}}
-        </div>
-    </header>
 
     <section class="card card-body">
         <form data-write id="source-new-form" method="post" class="form-stack"

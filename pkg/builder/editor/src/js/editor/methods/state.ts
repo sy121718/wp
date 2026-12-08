@@ -5,8 +5,8 @@ import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-ca
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import { meta, paletteItems, paletteGroups } from '../core.js';
 import { alignKeyOf, alignIsPlain } from '../catalog.js';
-import type { EditorInstance, EditorMethods, Device } from '../instance.js';
-import type { EditorDocument, ComponentNode } from '../contracts.js';
+import type { EditorInstance, EditorMethods, Device } from '../instance.ts';
+import type { EditorDocument, ComponentNode } from '../contracts.ts';
 
 /** 插件组件声明：应用注入的 `meta.plugins` 条目只用到 type。 */
 interface PluginItem {

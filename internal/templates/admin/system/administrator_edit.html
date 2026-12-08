@@ -2,16 +2,13 @@
    角色与菜单分配是独立的授权区块，仍按需读取 Jet 片段，不在这里展开成整棵树。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("admEditTitle", "编辑管理员：") }}{{if .Account}}{{.Account.Username}}{{end}}{{end}}
-{{block topbarTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
+{{block topbarTitle()}}{{ t("admEditTitle", "编辑管理员：") }}{{if .Account}}{{.Account.Username}}{{end}}{{end}}
 {{block body()}}
 {{cancel := route("admin.system.administrators")}}
 {{csrf := .["csrf_token"]}}
 {{a := .Account}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", sprintf("%s%s", t("admEditTitle", "编辑管理员："), a.Username))}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>

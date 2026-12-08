@@ -1,7 +1,7 @@
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // 工作区交互只控制面板与画布状态，文档仍由既有节点方法维护。
-import type { EditorInstance } from '../instance.js';
-import type { ComponentNode } from '../contracts.js';
+import type { EditorInstance } from '../instance.ts';
+import type { ComponentNode } from '../contracts.ts';
 
 /** 画布状态上报的一条节点事实。 */
 interface CanvasNodeState {

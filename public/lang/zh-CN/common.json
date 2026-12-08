@@ -1700,7 +1700,7 @@
     },
     {
       "key": "ordCanceled",
-      "value": "已取消",
+      "value": "取消",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -1708,7 +1708,7 @@
     },
     {
       "key": "ordCompleted",
-      "value": "已完成",
+      "value": "完结",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -1732,7 +1732,7 @@
     },
     {
       "key": "ordSiteRefund",
-      "value": "已退款",
+      "value": "退款",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -2569,6 +2569,118 @@
       "httpCode": 413,
       "category": "error",
       "remark": "pkg/enums/errors.go: ErrRequestEntityTooLarge"
+    },
+    {
+      "key": "taxApplyTpl",
+      "value": "应用模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy landing apply template button"
+    },
+    {
+      "key": "taxArchPath",
+      "value": "归档路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy landing archive path label"
+    },
+    {
+      "key": "taxFullEdit",
+      "value": "完整编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy link to full edit page"
+    },
+    {
+      "key": "taxLanding",
+      "value": "落地页模板与可视化画布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy landing section title"
+    },
+    {
+      "key": "taxOpenVis",
+      "value": "打开可视化画布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy createdLink open visual canvas"
+    },
+    {
+      "key": "taxPreview",
+      "value": "预览前台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy live storefront preview link"
+    },
+    {
+      "key": "taxPubBtn",
+      "value": "发布静态页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy publish static page button"
+    },
+    {
+      "key": "taxQuickEdit",
+      "value": "快速编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy quick edit card title"
+    },
+    {
+      "key": "taxResetTpl",
+      "value": "恢复模板模式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy reset to template mode button"
+    },
+    {
+      "key": "taxSwitchNew",
+      "value": "切换为新增",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy switch quick edit back to create"
+    },
+    {
+      "key": "taxTplDefault",
+      "value": "跟随类型默认归档模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy default archive template option"
+    },
+    {
+      "key": "taxTplLabel",
+      "value": "落地页模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy template select label"
+    },
+    {
+      "key": "taxVisEdit",
+      "value": "转为可视化画布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy convert to visual canvas button"
+    },
+    {
+      "key": "taxVisReady",
+      "value": "可视化落地页已就绪",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy createdLink visual page ready"
     },
     {
       "key": "uacEmailNotify",

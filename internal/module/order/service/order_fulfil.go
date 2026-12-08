@@ -114,7 +114,6 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 		}
 		fields := map[string]any{
 			"status": next, "update_time": now,
-			"fulfillment_status": ordermodel.FulfillmentOfStatus(next),
 		}
 		if uerr := s.orders.UpdateFieldsTx(ctx, tx, pid, e.ID, fields); uerr != nil {
 			return uerr
@@ -194,7 +193,7 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 		}
 		now := time.Now().UTC()
 		fields := map[string]any{
-			"status": next, "update_time": now, "fulfillment_status": ordermodel.FulfillmentOfStatus(next),
+			"status": next, "update_time": now,
 		}
 		if next == ordermodel.OrderStatusShipped {
 			fields["shipped_at"] = now
@@ -299,7 +298,6 @@ func (s *Service) Reship(ctx context.Context, req *orderdto.ReshipReq) error {
 		}
 		fields := map[string]any{
 			"status": orderStatusReshipping, "update_time": now,
-			"fulfillment_status": ordermodel.FulfillmentReship,
 		}
 		if uerr := s.orders.UpdateFieldsTx(ctx, tx, pid, e.ID, fields); uerr != nil {
 			return uerr

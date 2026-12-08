@@ -6,6 +6,7 @@ import (
 	"go_wp/config"
 	"go_wp/internal/middleware/builtin"
 	"go_wp/pkg/logger"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
 
 	"go_wp/pkg/web"
@@ -22,20 +23,20 @@ func Setup(engine *web.Router) {
 		snap = nil
 	}
 
-	engine.Use(builtin.RequestIDMiddleware())
+	engine.Use(mw.RequestIDMiddleware())
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
-	engine.Use(builtin.Recovery())
+	engine.Use(mw.Recovery())
 	engine.Use(builtin.CORS())
-	engine.Use(builtin.SecurityHeadersMiddleware())
+	engine.Use(mw.SecurityHeadersMiddleware())
 	engine.Use(buildBodyLimit(snap))
 	if writeTimeout := resolveWriteTimeout(snap); writeTimeout > 0 {
-		engine.Use(builtin.RouteWriteDeadlineMiddleware(writeTimeout))
+		engine.Use(mw.RouteWriteDeadlineMiddleware(writeTimeout))
 	}
 	if isRateLimitEnabled(snap) {
-		engine.Use(builtin.RequestRateLimitMiddleware(getRateLimit(snap)))
+		engine.Use(mw.RequestRateLimitMiddleware(getRateLimit(snap)))
 	}
 	if isLogCaptureEnabled(snap) {
-		engine.Use(builtin.RequestLogCaptureMiddleware(true))
+		engine.Use(mw.RequestLogCaptureMiddleware(true))
 	}
 }
 
@@ -52,7 +53,7 @@ func buildBodyLimit(snap *config.Config) web.Middleware {
 		}
 	}
 
-	return builtin.RequestBodyLimitMiddleware(requestLimit, uploadLimit)
+	return mw.RequestBodyLimitMiddleware(requestLimit, uploadLimit)
 }
 
 func resolveWriteTimeout(snap *config.Config) time.Duration {

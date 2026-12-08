@@ -392,7 +392,7 @@ INSERT INTO public.sys_menus VALUES
 	(273, 'inventory:purchase_overview', '采购概览', 2, 2, '/admin/inventory/purchases/overview', '', '', 'chart-line', 1, 0, 0, 1, 7, '本期采购额 / 账龄 / 供应商占比 / 汇兑差异', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'poOvTitle'),
 	(274, 'inventory:payables', '应付账龄', 2, 2, '/admin/inventory/payables', '', '', 'receipt', 1, 0, 0, 1, 8, '应付账款四档账龄与三单对照', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'payTitle'),
 	(275, 'inventory:purchase_settings', '采购设置', 2, 2, '/admin/inventory/purchases/settings', '', '', 'settings', 1, 0, 0, 1, 10, '默认币种 / 账期 / 到岸分摊方法 / 三单容差', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'purSetTitle'),
-	(292, 'product:settings', '商品设置', 36, 2, '/admin/products/settings', 'view.products.settings', '', '', 1, 0, 0, 1, 9, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'pSetTitle')
+	(292, 'product:settings', '商品设置', 95, 2, '/admin/products/settings', 'view.products.settings', '', '', 1, 0, 0, 1, 9, NULL, 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'pSetTitle')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
@@ -429,6 +429,10 @@ INSERT INTO public.sys_menus VALUES
 	(310, 'l10n:view', '多语言内容', 0, 2, '/admin/translations', '', '', 'languages', 1, 0, 0, 1, 16, '统一翻译中心：按实体列出槽位完成度并就地编辑译文', 0, '2026-12-05 00:10:00+00', 0, '2026-12-05 00:10:00+00', NULL, 'l10nCenter'),
 	(311, 'l10n:manage', '编辑译文', 310, 3, '', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-12-05 00:10:00+00', 0, '2026-12-05 00:10:00+00', NULL, 'l10n.manage'),
 	(312, 'l10n:view', '导出译文', 310, 3, '', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-12-05 00:10:00+00', 0, '2026-12-05 00:10:00+00', NULL, 'l10n.export')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menus VALUES
+	(313, 'content:list', '文章分类', 5, 2, '/admin/article-categories', 'view.article_categories', '', '', 1, 0, 0, 1, 2, '文章分类管理与分类归档/可视化落地页入口', 0, '2026-12-07 00:00:00+00', 0, '2026-12-07 00:00:00+00', NULL, 'artCatMenu')
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_menus_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menus), true);

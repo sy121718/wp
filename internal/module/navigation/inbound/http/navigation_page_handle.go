@@ -16,6 +16,7 @@ import (
 	navigationenums "go_wp/internal/module/navigation/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web/safepath"
@@ -55,10 +56,6 @@ func (h *Handle) navEditOwnedRow(c *web.Ctx, echo navigationdto.NavigationEditEc
 }
 
 const (
-	navigationsPageTitle = "MsgNavTitle"
-)
-
-const (
 	navKindHeader       = "header"
 	navKindHeaderMobile = "header_mobile"
 	navKindFooter       = "footer"
@@ -96,7 +93,7 @@ func (h *Handle) NavigationNewPage(c *web.Ctx) {
 		return
 	}
 	pageview.RenderPage(c, NavigationsNewPageTemplate, &navigationdto.NavigationsNewPageResp{
-		Title: navigationsPageTitle, Projects: data.Projects, SelectedProject: data.SelectedProject, Kind: data.Kind,
+		Projects: data.Projects, SelectedProject: data.SelectedProject, Kind: data.Kind,
 		ParentOptions: data.ParentOptions, SourceGroups: data.SourceGroups,
 	})
 }
@@ -148,7 +145,7 @@ func (h *Handle) NavigationEditPage(c *web.Ctx) {
 	}
 	projects, _ := h.projects.List(c.Request().Context())
 	pageview.RenderPage(c, NavigationEditPageTemplate, &navigationdto.NavigationEditPageResp{
-		Title: navigationsPageTitle, Projects: projects,
+		Projects: projects,
 		Echo: navigationdto.NavigationEditEcho{
 			ID: item.ID, ProjectID: projectID, Kind: kind, Title: item.Title,
 			Path: item.Path, Target: item.Target, UpdatedAt: item.UpdatedAt,
@@ -201,7 +198,7 @@ func (h *Handle) buildNavigationsData(c *web.Ctx, query *navigationdto.Navigatio
 		}
 	}
 	return &navigationdto.NavigationsPageResp{
-		Title: navigationsPageTitle, Projects: projects, SelectedProject: selected, Kind: kind,
+		Projects: projects, SelectedProject: selected, Kind: kind,
 		Rows: rows, ParentOptions: parents, SourceGroups: sourceGroups,
 
 		MenuID: normalizeMenuFocus(query.Menu),
@@ -451,11 +448,11 @@ func navListBackMenu(c *web.Ctx) string {
 	return safepath.FromRequest(c.Request().URL.Query(), navigationListPath, "/admin", "navigation", "project", "kind", "menu")
 }
 
-var navDoneNotice = navText{Key: navigationenums.ActionDone, Fallback: "操作已完成"}
+var navDoneNotice = facing.Msg{Key: navigationenums.ActionDone, Fallback: "操作已完成"}
 
 // navNotify 只交成功/失败事实：成功走共享提示，失败走共享失败出口。
 // 页面跳转由发起模板声明，后端不再携带回跳地址或标题。
-func navNotify(c *web.Ctx, ok bool, msg navText) {
+func navNotify(c *web.Ctx, ok bool, msg facing.Msg) {
 	if ok {
 		pageview.SuccessWith(c, pageview.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
 		return

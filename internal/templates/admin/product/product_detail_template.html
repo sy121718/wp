@@ -1,7 +1,7 @@
 {* 商品发布设置：只读发布事实 + 首次发布 / 切换模板 / 改 URL。命名模板的列表与新建在内容模板页。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
-{{block topbarTitle()}}{{ t("tplTitle", "商品详情页模板") }}{{end}}
+{{block topbarTitle()}}{{ t("tplTitle", "商品详情页模板") }}{{if .Product && .Product.Name != ""}}：{{.Product.Name}}{{end}}{{end}}
 {{block body()}}
 
 {{selectedProject := .Scope.ProjectID}}
@@ -26,11 +26,8 @@
 {{end}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("tplTitle", "商品详情页模板") }}：{{.Product.Name}}</h1>
-                {{if boundExists}}{{if boundStatus == "active" || boundStatus == "published"}}{{badge("success", t("pPubActive", "已上线"))}}{{else}}{{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}{{else}}{{badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
-            </div>
+        <div class="page-head-nav">
+            {{if boundExists}}{{if boundStatus == "active" || boundStatus == "published"}}{{badge("success", t("pPubActive", "已上线"))}}{{else}}{{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}{{else}}{{badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>

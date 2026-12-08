@@ -140,5 +140,6 @@ func init() {
 		Fns:    []string{"initProductHotspots"},
 		Feats:  []string{"data-product-hotspot"},
 		Source: enhanceJS,
+		DeferViewport: true,
 	})
 }

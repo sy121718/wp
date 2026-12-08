@@ -7,6 +7,7 @@
    文案走 t(key, 中文兜底)：range 内取词先用块顶变量 tr，避免依赖 range 的上下文行为。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
+{{block pageTitle()}}{{ t("themeHeading", "主题管理") }}{{end}}
 {{block topbarTitle()}}{{ t("themeHeading", "主题管理") }}{{end}}
 {{block body()}}
 
@@ -18,12 +19,8 @@
        页头依赖的 Projects / SelectedProject 由 handler 的 struct 视图恒定给齐；
        SelectedProject 这个键名由 themeManageData.SelectedProjectID 的 view tag 对齐
        （adminui.ViewMap 默认取字段名，只有带 view tag 才换名）。 *}
+    {{if len(.Projects) > 1 || (len(.Projects) > 0 && isset(.Buttons["project.theme_create"]))}}
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("themeHeading", "主题管理") }}</h1>
-                            </div>
-        </div>
         <div class="page-actions">
             {{if len(.Projects) > 1}}
             <form class="page-context" method="get" action="/admin/themes">
@@ -44,6 +41,7 @@
             {{end}}{{end}}
         </div>
     </header>
+    {{end}}
 
     {* 「还没有工程」空态由 handler 算好的 NoProjectEmpty 决定（= 工程列表为空 **且** 本次没有装载失败）。
        为什么不在这里写 `len(.Projects) == 0 && .Err.Empty()`：模板是磁盘热读文件，而 Go 侧改动要等

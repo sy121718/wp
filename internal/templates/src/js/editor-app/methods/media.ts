@@ -2,11 +2,11 @@
 // 方法以 `this` 互调，由 index.ts 用 Object.assign 合并为同一个 workbench 实例。
 import { meta, csrfHeaders } from '../../editor/core.js';
 import { normalizeMediaURL } from '../../editor/media-url.js';
-import type { EditorInstance } from '../../../../../../pkg/builder/editor/src/js/editor/instance.js';
+import type { EditorInstance } from '../../../../../../pkg/builder/editor/src/js/editor/instance.ts';
 
-export type MediaAsset = import('../../ui/browser-contracts.generated.js').AttachmentResp;
-export type MediaTreeNode = import('../../ui/browser-contracts.generated.js').CategoryTreeNode;
-type MediaList = import('../../ui/browser-contracts.generated.js').MediaListResp;
+export type MediaAsset = import('../../ui/browser-contracts.generated.d.ts').AttachmentResp;
+export type MediaTreeNode = import('../../ui/browser-contracts.generated.d.ts').CategoryTreeNode;
+type MediaList = import('../../ui/browser-contracts.generated.d.ts').MediaListResp;
 
 /** 媒体库公共渲染（window.MediaLib，由 media-lib.js 注册）。 */
 interface MediaLibApi {

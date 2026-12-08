@@ -42,6 +42,11 @@ func NewHandle(svc inventorycontract.InventoryService, pages ...InventoryPagePor
 		h.transfers = pages[0].Transfers
 		h.warehouses = pages[0].Warehouses
 	}
+	if h.transfers == nil {
+		if t, ok := svc.(inventoryTransferContract); ok {
+			h.transfers = t
+		}
+	}
 	return h
 }
 

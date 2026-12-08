@@ -1,15 +1,12 @@
 {* admin/block/block_edit.html — 编辑全局块整页：主表单只改名字 / 类型 / 复用方式，正文归工作台。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{.Name}}{{end}}
-{{block topbarTitle()}}{{t("blkHeading", "全局块")}}{{end}}
+{{block topbarTitle()}}{{if .Name != ""}}{{.Name}}{{else}}{{t("blkHeading", "全局块")}}{{end}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{backURL := "/admin/blocks?project=" + .ProjectID}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", .Name)}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL((backURL)) }}">{{t("blkHeading", "全局块")}}</a>
             <a class="btn" href="{{ safeURL(sprintf("/workbench?block=%s", (.ID))) }}">{{t("blkActionEdit", "编辑")}}</a>

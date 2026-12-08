@@ -478,6 +478,7 @@ func init() {
 		Fns:    []string{"initImageCarousels"},
 		Feats:  []string{"data-imgcarousel"},
 		Source: enhanceJS,
+		DeferViewport: true,
 	})
 }
 

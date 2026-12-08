@@ -32,8 +32,12 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 
 	w.projects = projecthttp.NewProjectModule(projecthttp.ProjectDeps{Platform: w.platform})
 
-	w.knowledge = knowledgehttp.NewKnowledgeModule(knowledgehttp.KnowledgeDeps{Platform: w.platform})
-	w.skill = skillhttp.NewSkillModule(skillhttp.SkillDeps{Platform: w.platform, Knowledge: w.knowledge.Service})
+	w.knowledge = knowledgehttp.NewKnowledgeModule(knowledgehttp.KnowledgeDeps{
+		Platform: w.platform, Projects: w.projects.Service,
+	})
+	w.skill = skillhttp.NewSkillModule(skillhttp.SkillDeps{
+		Platform: w.platform, Knowledge: w.knowledge.Service, Projects: w.projects.Service,
+	})
 	w.artifacts = artifacthttp.NewArtifactModule(artifacthttp.ArtifactDeps{Platform: w.platform})
 	w.publications = publicationhttp.NewPublicationModule(publicationhttp.PublicationDeps{Platform: w.platform})
 	w.media = mediahttp.NewMediaModule(mediahttp.MediaDeps{Platform: w.platform})

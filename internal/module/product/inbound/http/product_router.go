@@ -3,8 +3,6 @@ package producthttp
 import (
 	"net/http"
 	"time"
-
-	"go_wp/internal/middleware/builtin"
 	commentcontract "go_wp/internal/module/comment/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -165,9 +163,9 @@ func registerProductPublicRoutes(router *web.Router, svc productcontract.Product
 	}
 	public := NewProductPublicHandle(svc, svc, svc)
 	g := router.Group("").JSON()
-	g.GET("/api/site/product/variants", builtin.RequestRateLimitMiddleware(90, time.Minute), public.Variants)
-	g.GET("/api/site/product/catalog", builtin.RequestRateLimitMiddleware(90, time.Minute), public.List)
-	g.GET("/api/site/product/options", builtin.RequestRateLimitMiddleware(90, time.Minute), public.Get)
+	g.GET("/api/site/product/variants", mw.RequestRateLimitMiddleware(90, time.Minute), public.Variants)
+	g.GET("/api/site/product/catalog", mw.RequestRateLimitMiddleware(90, time.Minute), public.List)
+	g.GET("/api/site/product/options", mw.RequestRateLimitMiddleware(90, time.Minute), public.Get)
 }
 
 // registerProductPages 挂商品后台页面与页面读入口。
@@ -192,10 +190,10 @@ func registerProductListPages(pages *web.Router, h *ProductHandle) {
 	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), h.MyProductsPage).Name("admin.product.mine")
 	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), h.ProductEditPage).Name("admin.product.edit")
 	pages.GET("/products/assign-form",
-		builtin.CasbinMiddlewareForPathAs("/admin/products/assign", http.MethodPost),
+		mw.CasbinMiddlewareForPathAs("/admin/products/assign", http.MethodPost),
 		h.ProductAssignForm).Name("admin.product.assignForm")
 	pages.POST("/products/assign",
-		builtin.CasbinMiddlewareForPath("/admin/products/assign"),
+		mw.CasbinMiddlewareForPath("/admin/products/assign"),
 		h.ProductAssignSave).Name("admin.product.assign")
 	pages.GET("/products/seo", mw.PageAuthzAs("/api/product/seo-score", http.MethodPost), h.ProductSEOPage).Name("admin.product.seo")
 	pages.GET("/products/rating", mw.PageAuthz("/api/product/get"), h.ProductRatingPage).Name("admin.product.rating")
@@ -205,7 +203,7 @@ func registerProductListPages(pages *web.Router, h *ProductHandle) {
 func registerProductTemplatePages(pages *web.Router, h *ProductHandle) {
 	pages.GET("/products/template", mw.PageAuthz("/api/product/get"), h.ProductDetailTemplatePage).Name("admin.product.template")
 	pages.GET("/products/templates/new", mw.PageAuthzAs("/api/product/detail-template/create", http.MethodPost), h.ProductDetailTemplateNewPage).Name("admin.product.templatesNew")
-	pages.POST("/products/template/preview", builtin.CasbinMiddlewareForPath("/api/presentation/preview"), h.ProductDetailTemplatePreview).Name("admin.product.templatePreview")
+	pages.POST("/products/template/preview", mw.CasbinMiddlewareForPath("/api/presentation/preview"), h.ProductDetailTemplatePreview).Name("admin.product.templatePreview")
 }
 
 func registerProductAttributePages(pages *web.Router, h *ProductHandle) {
@@ -227,6 +225,16 @@ func registerProductTaxonomyPages(pages *web.Router, h *ProductHandle) {
 		mw.PageAuthzAs("/api/product/brand/create", http.MethodPost), h.ProductBrandNewPage).Name("admin.product.brandsNew")
 	pages.GET("/product-brands/edit",
 		mw.PageAuthzAs("/api/product/brand/update", http.MethodPost), h.ProductBrandEditPage).Name("admin.product.brandsEdit")
+	pages.GET("/product-taxonomy/preview",
+		mw.PageAuthzAs("/api/presentation/preview", http.MethodPost), h.TaxonomyLandingPreview).Name("admin.product.taxonomyPreview")
+	pages.Fragment().POST("/product-taxonomy/apply-template",
+		mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.TaxonomyLandingApplyTemplate).Name("admin.product.taxonomyApply")
+	pages.Fragment().POST("/product-taxonomy/publish",
+		mw.CasbinMiddlewareForPath("/api/presentation/create"), h.TaxonomyLandingPublish).Name("admin.product.taxonomyPublish")
+	pages.Fragment().POST("/product-taxonomy/visual",
+		mw.CasbinMiddlewareForPath("/api/presentation/create"), h.TaxonomyLandingVisualOpen).Name("admin.product.taxonomyVisual")
+	pages.Fragment().POST("/product-taxonomy/reset",
+		mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.TaxonomyLandingReset).Name("admin.product.taxonomyReset")
 }
 
 func registerProductTagPages(pages *web.Router, h *ProductHandle) {
@@ -245,18 +253,18 @@ func registerProductPricingPages(pages *web.Router, h *ProductHandle) {
 // registerProductSettingsPages 挂商品设置页与三条设置写入口：它们与工程无关，必须无条件注册。
 func registerProductSettingsPages(pages *web.Router, h *ProductHandle) {
 	pages.GET("/products/settings", mw.PageAuthz("/api/product/list"), h.ProductSettingsPage).Name("admin.product.settings")
-	pages.POST("/products/settings/save",
-		builtin.CasbinMiddlewareForPath("/api/product/update"), h.ProductSettingsSave).Name("admin.product.settingsSave")
-	pages.POST("/products/variants/bulk-price",
-		builtin.CasbinMiddlewareForPath("/api/product/update"), h.BulkVariantPrice).Name("admin.product.variantsBulkPrice")
-	pages.POST("/products/bundle/config",
-		builtin.CasbinMiddlewareForPath("/api/product/update"), h.SaveBundleConfig).Name("admin.product.bundleConfig")
-	pages.POST("/products/bundle/save",
-		builtin.CasbinMiddlewareForPath("/api/product/update"), h.SaveBundle).Name("admin.product.bundleSave")
-	pages.POST("/products/variants/synthesize",
-		builtin.CasbinMiddlewareForPath("/api/product/update"), h.SynthesizeVariants).Name("admin.product.variantsSynthesize")
-	pages.POST("/products/settings/template-bind",
-		builtin.CasbinMiddlewareForPath("/api/product/update"), h.ProductSettingsTemplateBind).Name("admin.product.settingsTemplateBind")
+	pages.Fragment().POST("/products/settings/save",
+		mw.CasbinMiddlewareForPath("/api/product/update"), h.ProductSettingsSave).Name("admin.product.settingsSave")
+	pages.Fragment().POST("/products/variants/bulk-price",
+		mw.CasbinMiddlewareForPath("/api/product/update"), h.BulkVariantPrice).Name("admin.product.variantsBulkPrice")
+	pages.Fragment().POST("/products/bundle/config",
+		mw.CasbinMiddlewareForPath("/api/product/update"), h.SaveBundleConfig).Name("admin.product.bundleConfig")
+	pages.Fragment().POST("/products/bundle/save",
+		mw.CasbinMiddlewareForPath("/api/product/update"), h.SaveBundle).Name("admin.product.bundleSave")
+	pages.Fragment().POST("/products/variants/synthesize",
+		mw.CasbinMiddlewareForPath("/api/product/update"), h.SynthesizeVariants).Name("admin.product.variantsSynthesize")
+	pages.Fragment().POST("/products/settings/template-bind",
+		mw.CasbinMiddlewareForPath("/api/product/update"), h.ProductSettingsTemplateBind).Name("admin.product.settingsTemplateBind")
 }
 
 // RegisterProductSources 登记构建期实体源与集合源：

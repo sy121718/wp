@@ -1,7 +1,6 @@
 package membershiphttp
 
 import (
-	"go_wp/internal/middleware/builtin"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipmcp "go_wp/internal/module/membership/inbound/mcp"
 	membershiptasks "go_wp/internal/module/membership/inbound/tasks"
@@ -60,7 +59,7 @@ func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipSe
 		handle.MembershipTierNewPage).Name("admin.membership.tiersNew")
 
 	pages.Fragment().POST("/membership/tiers/create",
-		builtin.CasbinMiddlewareForPath("/api/membership/tier/create"),
+		mw.CasbinMiddlewareForPath("/api/membership/tier/create"),
 		handle.MembershipTierCreatePage).Name("admin.membership.tiersCreate")
 
 	pages.Page().GET("/membership/tiers/edit",

@@ -2,8 +2,6 @@ package paymenthttp
 
 import (
 	"time"
-
-	"go_wp/internal/middleware/builtin"
 	ordercontract "go_wp/internal/module/order/contract"
 	"go_wp/internal/module/payment/outbound/drivers"
 	"go_wp/internal/module/payment/service"
@@ -52,6 +50,6 @@ func setupAdmin(group *web.Router, h *paymentHandle) {
 	group.Group("").Fragment().GET("/payments/settings/form", mw.PageAuthz("/admin/payments/settings"), h.page("form"))
 	group.GET("/payments/transactions", mw.PageAuthz("/admin/payments/transactions"), h.page("transactions"))
 	group.GET("/payments/webhooks", mw.PageAuthz("/admin/payments/webhooks"), h.page("webhooks"))
-	group.Group("").Fragment().POST("/payments/settings/save", builtin.CasbinMiddlewareForPath("/admin/payments/settings/save"), h.Save)
-	group.Group("").Fragment().POST("/payments/settings/test", builtin.CasbinMiddlewareForPath("/admin/payments/settings/test"), h.Test)
+	group.Group("").Fragment().POST("/payments/settings/save", mw.CasbinMiddlewareForPath("/admin/payments/settings/save"), h.Save)
+	group.Group("").Fragment().POST("/payments/settings/test", mw.CasbinMiddlewareForPath("/admin/payments/settings/test"), h.Test)
 }

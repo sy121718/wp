@@ -8,15 +8,12 @@
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "components/customer_badges.html"}}
+{{block pageTitle()}}{{ t("custDtlHeading", "客户详情") }}{{end}}
+{{block topbarTitle()}}{{ t("custDtlHeading", "客户详情") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 <div class="stack customer-detail-page">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("custDtlHeading", "客户详情") }}</h1>
-                            </div>
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL((.ListURL)) }}">← {{ t("custDtlBack", "返回客户列表") }}</a>
         </div>

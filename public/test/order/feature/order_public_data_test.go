@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/platform"
 	"mime/multipart"
@@ -46,7 +46,7 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	}
 	orderGroup := p.BaseAPI.Group("/api/site/orders",
 		userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
-	orderGroup.Use(builtin.RequestRateLimitMiddleware(90, time.Minute), orderhttp.RequireVisitorOrderUser())
+	orderGroup.Use(mw.RequestRateLimitMiddleware(90, time.Minute), orderhttp.RequireVisitorOrderUser())
 	orderHandle := orderhttp.NewPublicHandle(f.orders)
 	orderGroup.GET("", orderHandle.VisitorList)
 	orderGroup.GET("/detail", orderHandle.VisitorDetail)

@@ -32,15 +32,15 @@
 
     <div class="auto-bar-right">
       <button type="button" id="autoTogglePalette" class="btn btn-sm" aria-pressed="true" title="{{ t("mlPaletteHead", "添加节点") }}">{{ t("mlPaletteHead", "节点库") }}</button>
-      <button type="button" id="autoToggleSide" class="btn btn-sm" aria-pressed="false" title="展开或收起右侧节点详情">详情</button>
+      <button type="button" id="autoToggleSide" class="btn btn-sm" aria-pressed="false" title="{{ t("mlAutoTogSide", "展开或收起右侧节点详情") }}">{{ t("mlAutoDetail", "详情") }}</button>
       <span class="auto-sep" aria-hidden="true"></span>
       <button type="button" id="autoUndo" class="btn btn-sm" title="{{ t("mlCanvasUndo", "撤销（Ctrl+Z）") }}">↶</button>
       <button type="button" id="autoRedo" class="btn btn-sm" title="{{ t("mlCanvasRedo", "重做（Ctrl+Shift+Z）") }}">↷</button>
       <span class="auto-sep" aria-hidden="true"></span>
-      <div class="auto-zoom-group" role="group" aria-label="缩放">
-        <button type="button" id="autoZoomOut" class="btn btn-sm" title="缩小">−</button>
-        <button type="button" id="autoZoomReset" class="btn btn-sm auto-zoom-label" title="重置缩放">100%</button>
-        <button type="button" id="autoZoomIn" class="btn btn-sm" title="放大">+</button>
+      <div class="auto-zoom-group" role="group" aria-label="{{ t("mlZoom", "缩放") }}">
+        <button type="button" id="autoZoomOut" class="btn btn-sm" title="{{ t("mlZoomOut", "缩小") }}">−</button>
+        <button type="button" id="autoZoomReset" class="btn btn-sm auto-zoom-label" title="{{ t("mlZoomReset", "重置缩放") }}">100%</button>
+        <button type="button" id="autoZoomIn" class="btn btn-sm" title="{{ t("mlZoomIn", "放大") }}">+</button>
       </div>
       <button type="button" id="autoFit" class="btn btn-sm" title="{{ t("mlCanvasFit", "自动整理树状布局并居中") }}">{{ t("mlCanvasFitText", "自动整理") }}</button>
       <button type="button" id="autoSave" class="btn btn-primary btn-sm">{{ t("mlCanvasSave", "保存") }}</button>
@@ -51,7 +51,7 @@
     <aside class="auto-palette" id="autoPalette" aria-label="{{ t("mlPaletteAria", "可添加的节点") }}">
       <div class="auto-panel-head">
         <span>{{ t("mlPaletteHead", "添加节点") }}</span>
-        <button type="button" id="autoClosePalette" class="auto-icon-btn" title="收起节点库" aria-label="收起节点库">‹</button>
+        <button type="button" id="autoClosePalette" class="auto-icon-btn" title="{{ t("mlAutoHidePal", "收起节点库") }}" aria-label="{{ t("mlAutoHidePal", "收起节点库") }}">‹</button>
       </div>
       <div class="auto-palette-list">
         {{range _, nodeType := .NodeTypes}}
@@ -76,31 +76,31 @@
       <div class="auto-mini" id="autoMiniMap" title="{{ t("mlMiniMapTitle", "缩略图：点一下把视口移过去") }}"></div>
     </div>
 
-    <button type="button" id="autoExpandPaletteTab" class="auto-edge-tab auto-edge-tab--left" hidden title="展开节点库" aria-label="展开节点库">› 节点库</button>
-    <button type="button" id="autoExpandSideTab" class="auto-edge-tab auto-edge-tab--right" title="展开节点详情" aria-label="展开节点详情">‹ 详情</button>
+    <button type="button" id="autoExpandPaletteTab" class="auto-edge-tab auto-edge-tab--left" hidden title="{{ t("mlAutoShowPal", "展开节点库") }}" aria-label="{{ t("mlAutoShowPal", "展开节点库") }}">{{ t("mlAutoPalBtn", "› 节点库") }}</button>
+    <button type="button" id="autoExpandSideTab" class="auto-edge-tab auto-edge-tab--right" title="{{ t("mlAutoShowSide", "展开节点详情") }}" aria-label="{{ t("mlAutoShowSide", "展开节点详情") }}">{{ t("mlAutoSideBtn", "‹ 详情") }}</button>
 
-    <aside class="auto-side" id="autoSide" data-collapsed="1" aria-label="节点详情">
+    <aside class="auto-side" id="autoSide" data-collapsed="1" aria-label="{{ t("mlAutoDetHead", "节点详情") }}">
       <div class="auto-panel-head">
-        <span id="autoSideTitle">节点详情</span>
-        <button type="button" id="autoCloseSide" class="auto-icon-btn" title="收起详情面板" aria-label="收起详情面板">›</button>
+        <span id="autoSideTitle">{{ t("mlAutoDetHead", "节点详情") }}</span>
+        <button type="button" id="autoCloseSide" class="auto-icon-btn" title="{{ t("mlAutoHideSide", "收起详情面板") }}" aria-label="{{ t("mlAutoHideSide", "收起详情面板") }}">›</button>
       </div>
       <div id="autoSideEmpty" class="auto-side-empty">
-        在画布中点击任意节点，即可在此查看和编辑该功能的详细配置。
+        {{ t("mlAutoEmptySide", "在画布中点击任意节点，即可在此查看和编辑该功能的详细配置。") }}
       </div>
       <form id="autoNodeForm" class="auto-form" hidden>
         <p class="auto-hint" id="fParamHint"></p>
         <div id="autoStructuredParam" class="auto-structured"></div>
 
         <details class="auto-adv">
-          <summary>高级信息（节点标识与手动连线）</summary>
+          <summary>{{ t("mlAutoAdvSum", "高级信息（节点标识与手动连线）") }}</summary>
           <div class="auto-adv-body">
             <label class="auto-adv-field">
               <span>{{ t("mlCanvasKey", "节点标识") }}</span>
-              <input type="text" id="fKey" class="form-input form-input-sm" readonly>
+              <input type="text" id="fKey" class="form-input" readonly>
             </label>
             <label class="auto-adv-field">
               <span>{{ t("mlCanvasType", "类型") }}</span>
-              <input type="text" id="fType" class="form-input form-input-sm" readonly>
+              <input type="text" id="fType" class="form-input" readonly>
             </label>
             <div id="fOutlets"></div>
           </div>

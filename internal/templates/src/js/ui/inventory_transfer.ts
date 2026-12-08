@@ -3,8 +3,8 @@
    这里把它们收成明确的 lines 数组后按 JSON 提交。 */
 (function (global: WBUITemplatesHost) {
     'use strict';
-    type TransferLine = import('./application-json.generated.js').TransferLineReq;
-    type TransferReq = import('./application-json.generated.js').CreateTransferReq;
+    type TransferLine = import('./application-json.generated.d.ts').TransferLineReq;
+    type TransferReq = import('./application-json.generated.d.ts').CreateTransferReq;
     var ui = global.WBUI as WBUIRuntime | undefined;
     if (!ui || !ui.writeBase || typeof ui.writeBase.registerPayloadBuilder !== 'function') { return; }
 

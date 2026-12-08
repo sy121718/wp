@@ -2,7 +2,7 @@
    主表单只建单个菜单项；「从已有内容添加」是独立表单，两者都与列表分开。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("navAddHeading", "添加菜单项")}}{{end}}
-{{block topbarTitle()}}{{t("navHeading", "导航菜单")}}{{end}}
+{{block topbarTitle()}}{{t("navAddHeading", "添加菜单项")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
@@ -10,9 +10,6 @@
 {{backURL := "/admin/navigations?project=" + selectedProject + "&kind=" + kind}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("navAddHeading", "添加菜单项"))}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL((backURL)) }}">{{t("navHeading", "导航菜单")}}</a>
         </div>

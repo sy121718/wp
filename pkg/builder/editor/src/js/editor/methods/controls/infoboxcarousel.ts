@@ -9,12 +9,12 @@
 //      联动靠 redraw()（重绘本面板）而不是隐藏 DOM：切换后字段是「不存在」，
 //      不会出现隐藏字段仍被 Tab 聚焦、仍参与表单读值的半吊子状态。
 import { heading } from './base.js';
-import type { ControlContext } from './base.js';
+import type { ControlContext } from './base.ts';
 import {
     carouselItemPanel, detailInput, detailSelect, detailTextarea, detailRange,
     detailInputWithButton, pickOneImage, detailRow,
 } from './imagecarousel.js';
-import type { ItemDetailApi } from './imagecarousel.js';
+import type { ItemDetailApi } from './imagecarousel.ts';
 
 interface InfoboxItem {
     visualType?: string;

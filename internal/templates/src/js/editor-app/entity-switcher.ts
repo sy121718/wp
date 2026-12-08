@@ -1,4 +1,4 @@
-import type { EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
+import type { EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
 
 interface EntityHit {
     id: string;

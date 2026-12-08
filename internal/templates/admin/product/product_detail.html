@@ -1,7 +1,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
-{{block topbarTitle()}}{{ t("pdTitle", "商品详情") }}{{end}}
+{{block topbarTitle()}}{{if .Product && .Product.Name != ""}}{{.Product.Name}}{{else}}{{ t("pdTitle", "商品详情") }}{{end}}{{end}}
 {{block body()}}
 
 {{p := .Product}}
@@ -30,11 +30,8 @@
 {{range _, tag := p.Tags}}{{if tag.Kind == "manual"}}{{manualTags = manualTags + 1}}{{else if tag.Kind == "rule"}}{{ruleTags = ruleTags + 1}}{{end}}{{end}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{p.Name}}</h1>
-                {{badge(statusTone, statusLabel)}}
-            </div>
+        <div class="page-head-nav">
+            {{badge(statusTone, statusLabel)}}
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>

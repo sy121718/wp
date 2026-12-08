@@ -71,7 +71,7 @@ func TestCompileCSS(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("n1", parseProps(t, `{"title":"x","overlay":true,"overlayColor":"#00000080","width":"400px"}`), &b)
 	css := b.String()
-	for _, want := range []string{".sky-c-n1", ".sky-dlg::backdrop", "background: #00000080", "width: 400px", "sky-dlg-in", ".sky-dlg-body"} {
+	for _, want := range []string{".sky-c-n1", ".sky-dlg::backdrop", "background: #00000080", "width: 400px", "@starting-style", "transition-behavior: allow-discrete", ".sky-dlg-body"} {
 		if !strings.Contains(css, want) {
 			t.Errorf("CSS 缺少 %q: %s", want, css)
 		}

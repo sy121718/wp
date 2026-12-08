@@ -1612,7 +1612,7 @@
     },
     {
       "key": "ordCompleted",
-      "value": "Completed",
+      "value": "Closed",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -2473,6 +2473,118 @@
       "httpCode": 413,
       "category": "error",
       "remark": "pkg/enums/errors.go: ErrRequestEntityTooLarge"
+    },
+    {
+      "key": "taxApplyTpl",
+      "value": "Apply template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy landing apply template button"
+    },
+    {
+      "key": "taxArchPath",
+      "value": "Archive path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy landing archive path label"
+    },
+    {
+      "key": "taxFullEdit",
+      "value": "Full edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy link to full edit page"
+    },
+    {
+      "key": "taxLanding",
+      "value": "Landing template & visual canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy landing section title"
+    },
+    {
+      "key": "taxOpenVis",
+      "value": "Open visual canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy createdLink open visual canvas"
+    },
+    {
+      "key": "taxPreview",
+      "value": "Preview storefront",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy live storefront preview link"
+    },
+    {
+      "key": "taxPubBtn",
+      "value": "Publish static page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy publish static page button"
+    },
+    {
+      "key": "taxQuickEdit",
+      "value": "Quick edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy quick edit card title"
+    },
+    {
+      "key": "taxResetTpl",
+      "value": "Reset to template mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy reset to template mode button"
+    },
+    {
+      "key": "taxSwitchNew",
+      "value": "Switch to create",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy switch quick edit back to create"
+    },
+    {
+      "key": "taxTplDefault",
+      "value": "Follow entity type default archive template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy default archive template option"
+    },
+    {
+      "key": "taxTplLabel",
+      "value": "Landing template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy template select label"
+    },
+    {
+      "key": "taxVisEdit",
+      "value": "Convert to visual canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy convert to visual canvas button"
+    },
+    {
+      "key": "taxVisReady",
+      "value": "Visual landing page ready",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy createdLink visual page ready"
     },
     {
       "key": "uacEmailNotify",

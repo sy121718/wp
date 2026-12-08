@@ -8,21 +8,21 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	contentdto "go_wp/internal/module/content/dto"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	"go_wp/internal/templates"
+	"go_wp/pkg/facing"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
 
 func articleNewPageData() map[string]any {
 	return map[string]any{
-		"title": articleNewTitle,
-		"menu":  "articles",
+		"menu":       "articles",
+		"Categories": []string{"教程", "公告"},
 		"Form": map[string]any{
-			"ID": "", "Slug": "", "Title": "", "Body": "",
+			"ProjectID": "p1", "ID": "", "Slug": "", "Title": "", "Category": "", "Body": "",
 			"Excerpt": "", "FeaturedImage": "", "FeaturedImageAlt": "",
 			"Revision": int64(0), "UpdatedAt": "",
 		},
@@ -51,7 +51,7 @@ func TestArticleNewTemplateRenders(t *testing.T) {
 
 func TestArticlesListHasNoCreateDrawer(t *testing.T) {
 	list := []*contentdto.ContentResp{}
-	data := articleListPageData(list, map[string]string{}, articleMsg{}, "", nil)
+	data := articleListPageData(list, map[string]string{}, facing.Msg{}, "", nil)
 	body := renderAdminTemplate(t, "admin/content/articles.html", articleLayoutData(data))
 
 	if !strings.Contains(body, "/admin/articles/new") {
@@ -67,7 +67,7 @@ func TestArticlesListHasNoCreateDrawer(t *testing.T) {
 func TestArticleEditLinksToDetailInsteadOfEmbeddingPreview(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello-world", Revision: 1,
 		Data: map[string]any{"title": "第一篇", "body": "<p>正文</p>"}}
-	data := articleEditPageData(context.Background(), &Handle{}, item, "a1", articleMsg{}, "zh-CN", "", l10ncontract.EditFacts{})
+	data := articleEditPageData(context.Background(), &Handle{}, item, "a1", facing.Msg{}, "zh-CN", "", l10ncontract.EditFacts{})
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 
 	for _, want := range []string{
@@ -109,7 +109,7 @@ func TestArticleNewPageHandler(t *testing.T) {
 	}
 
 	guarded := newEngine()
-	guarded.GET("/admin/articles/new", builtin.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost), h.ArticleNewPage)
+	guarded.GET("/admin/articles/new", mw.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost), h.ArticleNewPage)
 	rec2 := httptest.NewRecorder()
 	guarded.ServeHTTP(rec2, httptest.NewRequest(http.MethodGet, "/admin/articles/new", nil))
 	if rec2.Code != http.StatusUnauthorized {
@@ -125,7 +125,7 @@ func TestArticleNewPageCasbinForPathAsValidatesAction(t *testing.T) {
 				t.Errorf("%s：非法动词 %q 应 panic，实际没有", name, act)
 			}
 		}()
-		builtin.CasbinMiddlewareForPathAs("/api/content/create", act)
+		mw.CasbinMiddlewareForPathAs("/api/content/create", act)
 	}
 
 	assertPanics(t, "小写 post", "post")
@@ -138,14 +138,14 @@ func TestArticleNewPageCasbinForPathAsValidatesAction(t *testing.T) {
 					t.Errorf("合法动词 %q 不应 panic，实际 %v", act, r)
 				}
 			}()
-			builtin.CasbinMiddlewareForPathAs("/api/content/create", act)
+			mw.CasbinMiddlewareForPathAs("/api/content/create", act)
 		}()
 	}
 }
 
 func assertArticleFieldOrder(t *testing.T, body string) {
 	t.Helper()
-	order := []string{`id="article-title"`, `id="article-slug"`, `id="article-excerpt"`, "封面图", `data-rich-editor="body"`}
+	order := []string{`id="article-title"`, `id="article-slug"`, `id="article-category"`, "封面图", `id="article-excerpt"`, `data-rich-editor="body"`}
 	last := -1
 	for _, marker := range order {
 		at := strings.Index(body, marker)
@@ -156,5 +156,23 @@ func assertArticleFieldOrder(t *testing.T, body string) {
 			t.Fatalf("文章表单顺序错误：%q 不在上一字段之后", marker)
 		}
 		last = at
+	}
+}
+
+func TestArticleDefaultSlugFromTitle(t *testing.T) {
+	cases := []struct {
+		title string
+		want  string
+	}{
+		{"测试文章-1", "测试文章-1"},
+		{"  Hello World / Guide  ", "hello-world-guide"},
+		{"///", "article"},
+	}
+	for _, tc := range cases {
+		req := contentdto.ArticleFormReq{Title: tc.title, Slug: ""}
+		req.Normalize()
+		if req.Slug != tc.want {
+			t.Errorf("DefaultSlugFromTitle(%q) = %q, want %q", tc.title, req.Slug, tc.want)
+		}
 	}
 }

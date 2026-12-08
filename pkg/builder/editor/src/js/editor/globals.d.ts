@@ -73,9 +73,9 @@ interface Window {
     Trix?: TrixGlobal;
 
     /** 当前编辑器实例（mount 时挂上，重复 mount 直接返回它）。 */
-    __wb?: import('./instance.js').EditorInstance;
+    __wb?: import('./instance.ts').EditorInstance;
     /** 实例工厂（调试用）。 */
-    workbench?: (extraMethods?: Record<string, unknown>) => import('./instance.js').EditorInstance;
+    workbench?: (extraMethods?: Record<string, unknown>) => import('./instance.ts').EditorInstance;
 
     /** EyeDropper API（Chrome 95+，Safari 未支持）。 */
     EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> };

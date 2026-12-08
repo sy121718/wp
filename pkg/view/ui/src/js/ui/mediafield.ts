@@ -44,8 +44,8 @@
     type MediaPickFn = (first: string | string[], second?: WBMediaItem | WBMediaItem[] | null) => void;
 
     // 分类树节点（只读用到的字段）。
-    type MediaCategoryNode = import('./browser-contracts.generated.js').CategoryTreeNode;
-    type MediaListResult = import('./browser-contracts.generated.js').MediaListResp;
+    type MediaCategoryNode = import('./browser-contracts.generated.d.ts').CategoryTreeNode;
+    type MediaListResult = import('./browser-contracts.generated.d.ts').MediaListResp;
 
     // 弹窗共享状态（字段在 openModal 里按需填写）。
     interface MediaPickerState {
@@ -141,6 +141,9 @@
             '<div class="media-pick-panel">',
             '  <header class="media-pick-head">',
             '    <input type="search" class="form-input media-pick-search" data-pick-search placeholder="搜索媒体" aria-label="搜索媒体">',
+            '    <input type="file" data-pick-file multiple hidden>',
+            '    <button type="button" class="btn btn-sm btn-primary" data-pick-upload>上传</button>',
+            '    <button type="button" class="btn btn-sm btn-ghost" data-pick-refresh title="刷新">刷新</button>',
             '    <button type="button" class="btn btn-sm" data-pick-close aria-label="关闭">×</button>',
             '  </header>',
             '  <div class="media-pick-body" data-pick-body>',
@@ -190,6 +193,21 @@
 
         wrap.addEventListener('click', function (e) { if (e.target === wrap) { closeModal(); } });
         wrap.querySelector('[data-pick-close]')!.addEventListener('click', closeModal);
+        wrap.querySelector('[data-pick-refresh]')!.addEventListener('click', function () {
+            loadTree();
+            loadGrid();
+        });
+        var fileInput = wrap.querySelector<HTMLInputElement>('[data-pick-file]')!;
+        var uploadBtn = wrap.querySelector<HTMLButtonElement>('[data-pick-upload]')!;
+        uploadBtn.addEventListener('click', function () {
+            fileInput.value = '';
+            fileInput.click();
+        });
+        fileInput.addEventListener('change', function () {
+            if (fileInput.files && fileInput.files.length) {
+                uploadPickedFiles(fileInput.files);
+            }
+        });
         wrap.querySelector('[data-pick-prev]')!.addEventListener('click', function () {
             if (state.page > 1) { state.page -= 1; loadGrid(); }
         });
@@ -229,10 +247,103 @@
         state.page = 1;
         var search = modal.querySelector<HTMLInputElement>('[data-pick-search]');
         if (search) { search.value = ''; state.search = ''; }
+        var fileInput = modal.querySelector<HTMLInputElement>('[data-pick-file]');
+        if (fileInput) {
+            fileInput.accept = state.fileType === 'all' ? '' : 'image/*';
+        }
+        showTreePanel();
         syncMultiBar();
         renderDetail(null);
         loadTree();
         loadGrid();
+    }
+
+    function readCSRFToken(): string {
+        var meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]');
+        if (meta && meta.content) { return meta.content; }
+        var hidden = document.querySelector<HTMLInputElement>('input[name="csrf_token"]');
+        return hidden && hidden.value ? hidden.value : '';
+    }
+
+    function uploadPickedFiles(files: FileList): void {
+        if (!modal || !files || !files.length) { return; }
+        var btn = modal.querySelector<HTMLButtonElement>('[data-pick-upload]');
+        var origText = btn ? btn.textContent : '上传';
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = '上传中…';
+        }
+        var token = readCSRFToken();
+        var list = Array.prototype.slice.call(files) as File[];
+        var uploaded: WBMediaItem[] = [];
+        var failed = 0;
+
+        var chain: Promise<void> = Promise.resolve();
+        list.forEach(function (file) {
+            chain = chain.then(function () {
+                var form = new FormData();
+                form.append('file', file);
+                if (state.categoryId) {
+                    form.append('category_id', String(state.categoryId));
+                }
+                var headers: Record<string, string> = {};
+                if (token) { headers['X-CSRF-Token'] = token; }
+                return fetch('/api/media/upload', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: headers,
+                    body: form
+                })
+                    .then(function (r) {
+                        return r.json().then(function (body: WPHTTP<WBMediaItem> | null) {
+                            if (!r.ok || !body || body.code >= 400 || !body.data || !body.data.url) {
+                                failed += 1;
+                                var msg = (body && body.message) || '上传失败';
+                                if (typeof WBUI.toast === 'function') {
+                                    WBUI.toast(file.name + '：' + msg, { type: 'error' });
+                                }
+                                return;
+                            }
+                            uploaded.push(body.data);
+                        });
+                    })
+                    .catch(function () {
+                        failed += 1;
+                        if (typeof WBUI.toast === 'function') {
+                            WBUI.toast(file.name + '：网络错误，上传失败', { type: 'error' });
+                        }
+                    });
+            });
+        });
+
+        chain.then(function () {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = origText || '上传';
+            }
+            if (uploaded.length) {
+                state.page = 1;
+                if (state.multi) {
+                    uploaded.forEach(function (it) {
+                        if (state.picked!.indexOf(it.url) < 0) {
+                            state.picked!.push(it.url);
+                        }
+                        pickedItems[it.url] = it;
+                    });
+                } else {
+                    var first = uploaded[0];
+                    state.picked = [first.url];
+                    pickedItems = {};
+                    pickedItems[first.url] = first;
+                }
+                syncMultiBar();
+                renderDetail(uploaded[0]);
+                loadGrid();
+                if (typeof WBUI.toast === 'function') {
+                    WBUI.toast('已上传 ' + uploaded.length + ' 个文件' + (failed ? '，失败 ' + failed + ' 个' : ''), { type: 'success' });
+                }
+            }
+        });
     }
 
     // syncMultiBar 刷新多选状态条（单选模式下整条隐藏）。
@@ -275,7 +386,21 @@
                 state.total = j?.data?.total || 0;
                 grid.innerHTML = '';
                 if (!list.length) {
-                    grid.innerHTML = '<p class="media-pick-empty">没有匹配的图片</p>';
+                    var emptyWrap = document.createElement('div');
+                    emptyWrap.className = 'media-pick-empty';
+                    var emptyText = document.createElement('p');
+                    emptyText.textContent = state.search ? '没有匹配的媒体' : '媒体库还是空的，先上传一张吧';
+                    var emptyBtn = document.createElement('button');
+                    emptyBtn.type = 'button';
+                    emptyBtn.className = 'btn btn-sm btn-primary';
+                    emptyBtn.textContent = '上传媒体';
+                    emptyBtn.addEventListener('click', function () {
+                        var fi = modal && modal.querySelector<HTMLInputElement>('[data-pick-file]');
+                        if (fi) { fi.value = ''; fi.click(); }
+                    });
+                    emptyWrap.appendChild(emptyText);
+                    emptyWrap.appendChild(emptyBtn);
+                    grid.appendChild(emptyWrap);
                 }
                 list.forEach(function (item) {
                     var cell = document.createElement('button');
@@ -353,10 +478,7 @@
             .then(function (j: WPHTTP<MediaCategoryNode[]> | null) {
                 var nodes = Array.isArray(j?.data) ? j.data : [];
                 tree = nodes;
-                if (!nodes.length) {
-                    hideTreePanel();
-                    return;
-                }
+                showTreePanel();
                 try {
                     renderTreeBox();
                 } catch (err) {
@@ -372,7 +494,19 @@
             });
     }
 
-    // hideTreePanel 隐去左栏（三栏变两栏）。
+    function showTreePanel(): void {
+        if (!modal) { return; }
+        var panel = modal.querySelector<HTMLElement>('[data-pick-tree-panel]');
+        if (panel) {
+            panel.hidden = false;
+        }
+        var body = modal.querySelector<HTMLElement>('[data-pick-body]');
+        if (body) {
+            body.classList.remove('is-no-tree');
+        }
+    }
+
+    // hideTreePanel 隐去左栏（三栏变两栏，仅在无分类树权限或接口失败时调用）。
     function hideTreePanel(): void {
         if (!modal) { return; }
         var panel = modal.querySelector<HTMLElement>('[data-pick-tree-panel]');
@@ -402,16 +536,33 @@
         all.addEventListener('click', function () { selectCategory(0); });
         boxEl.appendChild(all);
 
-        (tree || []).forEach(function (node) {
-            var name = node.category_name;
-            if (kw && name.toLowerCase().indexOf(kw) < 0) { return; }
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'media-pick-tree-node' + (state.categoryId === node.id ? ' is-selected' : '');
-            btn.textContent = name;
-            btn.addEventListener('click', function () { selectCategory(node.id); });
-            boxEl.appendChild(btn);
-        });
+        var rendered = 0;
+        function appendNodes(nodes: MediaCategoryNode[], depth: number): void {
+            (nodes || []).forEach(function (node) {
+                var name = node.category_name || '';
+                var matched = !kw || name.toLowerCase().indexOf(kw) >= 0;
+                if (matched) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'media-pick-tree-node' + (state.categoryId === node.id ? ' is-selected' : '');
+                    btn.textContent = (depth > 0 ? '  '.repeat(depth) + '└ ' : '') + name;
+                    btn.addEventListener('click', function () { selectCategory(node.id); });
+                    boxEl.appendChild(btn);
+                    rendered += 1;
+                }
+                if (Array.isArray(node.children) && node.children.length) {
+                    appendNodes(node.children, depth + 1);
+                }
+            });
+        }
+        appendNodes(tree || [], 0);
+
+        if (!rendered && !(tree && tree.length)) {
+            var hint = document.createElement('p');
+            hint.className = 'text-mute text-sm';
+            hint.textContent = '暂无分类';
+            boxEl.appendChild(hint);
+        }
     }
 
     function selectCategory(id?: number): void {

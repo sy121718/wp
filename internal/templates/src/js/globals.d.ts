@@ -35,20 +35,55 @@ interface RichTrixBlockAttribute {
     terminal?: boolean;
     breakOnReturn?: boolean;
     group?: string | false;
+    htmlAttributes?: string[];
     [key: string]: unknown;
+}
+
+/** Trix 行内文本属性配置。 */
+interface RichTrixTextAttribute {
+    tagName?: string;
+    inheritable?: boolean;
+    parser?: (el: HTMLElement) => unknown;
+    [key: string]: unknown;
+}
+
+/** Trix 文档块模型（窄形状）。 */
+interface RichTrixBlock {
+    getAttributes(): string[];
+    htmlAttributes?: Record<string, string>;
+    getLength?(): number;
+}
+
+/** Trix 文档位置。 */
+interface RichTrixLocation {
+    blockIndex: number;
+    offset: number;
+}
+
+/** Trix 文档模型（窄形状）。 */
+interface RichTrixDocument {
+    toString(): string;
+    getLength?(): number;
+    getBlockAtPosition?(pos: number): RichTrixBlock | null;
+    getBlockCount?(): number;
+    getBlockAtIndex?(i: number): RichTrixBlock | null;
+    getLocationFromPosition?(pos: number): RichTrixLocation | null;
+    getPositionFromLocation?(loc: RichTrixLocation): number;
 }
 
 /** Trix 编辑器控制器（Trix.EditorController 的窄形状）。 */
 interface RichTrixEditorController {
     insertHTML(html: string): void;
     insertAttachment(attachment: RichTrixAttachment): void;
-    activateAttribute(name: string): void;
+    activateAttribute(name: string, value?: unknown): void;
     deactivateAttribute(name: string): void;
     attributeIsActive(name: string): boolean;
+    setHTMLAtributeAtPosition?(position: number, name: string, value: string): void;
+    recordUndoEntry?(description: string): void;
     getSelectedRange(): [number, number];
     setSelectedRange(range: [number, number]): void;
     loadHTML(html: string): void;
-    getDocument(): { toString(): string };
+    getDocument(): RichTrixDocument;
 }
 
 /** Trix 运行时（在编辑器宿主窄声明之上补附件与配置）。 */
@@ -56,6 +91,7 @@ interface RichTrixApi extends TrixGlobal {
     Attachment: new (options: RichTrixAttachmentOptions) => RichTrixAttachment;
     config: {
         blockAttributes: Record<string, RichTrixBlockAttribute>;
+        textAttributes?: Record<string, RichTrixTextAttribute>;
         toolbar: { getDefaultHTML?: string | (() => string) };
         [key: string]: unknown;
     };
@@ -77,6 +113,7 @@ interface RichEditorMime {
     TABLE: string;
     ACCORDION: string;
     RULE: string;
+    IMAGE?: string;
 }
 
 /** 附件 payload（base64 解码后的 JSON 对象）。 */
@@ -168,6 +205,7 @@ interface RichRuleApi {
 interface RichImageApi {
     mime: string;
     insert(editor: RichTrixEditorController): void;
+    edit(editor: RichTrixEditorController, range: [number, number], payload: RichEditorPayload | null): void;
     hydrate(image: HTMLImageElement): HTMLElement;
     toDocumentHTML(payload: RichEditorPayload | null): string | null;
 }
@@ -190,6 +228,9 @@ interface RichBlocksApi {
     ATTRS: string[];
     switchBlock(editor: RichTrixEditorController | undefined, name: string | null): void;
     currentBlock(editor: RichTrixEditorController | undefined): string;
+    setAlign(editor: RichTrixEditorController | undefined, align: 'left' | 'center' | 'right'): void;
+    currentAlign(editor: RichTrixEditorController | undefined): 'left' | 'center' | 'right';
+    clearFormat(editor: RichTrixEditorController | undefined): void;
 }
 
 /** 工具条扩展。 */
@@ -261,12 +302,12 @@ interface Window {
 declare var WBUI: WBUIRuntime;
 
 /** HTTP 成功数据的类型由各端点提供；错误和开放端点保留 unknown。 */
-type WPHTTP<T = unknown> = Omit<import('./ui/browser-contracts.generated.js').JSONResponse, 'data'> & { data?: T };
+type WPHTTP<T = unknown> = Omit<import('./ui/browser-contracts.generated.d.ts').JSONResponse, 'data'> & { data?: T };
 
 /* ===== 媒体库（media-lib.js 注册的 window.MediaLib 完整形状） ===== */
 
-type MediaCategoryNode = import('./ui/browser-contracts.generated.js').CategoryTreeNode;
-type MediaAttachment = import('./ui/browser-contracts.generated.js').AttachmentResp;
+type MediaCategoryNode = import('./ui/browser-contracts.generated.d.ts').CategoryTreeNode;
+type MediaAttachment = import('./ui/browser-contracts.generated.d.ts').AttachmentResp;
 
 /** ExtraInfo JSON 解析结果。 */
 interface MediaExtraInfo {
@@ -307,7 +348,7 @@ interface MediaListOptions {
 }
 
 /** 列表加载结果。 */
-type MediaListResult = import('./ui/browser-contracts.generated.js').MediaListResp;
+type MediaListResult = import('./ui/browser-contracts.generated.d.ts').MediaListResp;
 
 /** 统一请求参数。 */
 interface MediaApiOptions {

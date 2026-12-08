@@ -1,7 +1,7 @@
 // editor/methods/controls/dynamic-binding.ts — 检查器节点级「⚡ 动态字段」行内切换面板。
 import { componentSchemas, getHost, meta } from '../../core.js';
-import type { ControlSchema, PropBinding } from '../../contracts.generated.js';
-import type { ControlContext } from './base.js';
+import type { ControlSchema, PropBinding } from '../../contracts.generated.d.ts';
+import type { ControlContext } from './base.ts';
 
 interface DynFieldChoice {
     value: string;

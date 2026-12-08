@@ -1,7 +1,7 @@
 // editor/methods/panels.js — 左侧面板切换与结构槽位面板（通用编辑器区域）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个编辑器实例。
 import { controlLabel, getHost, normalizeAssetURL } from '../core.js';
-import type { EditorInstance } from '../instance.js';
+import type { EditorInstance } from '../instance.ts';
 
 /** 槽位运行态：与 nodes.ts 的 SlotState 同形（选中槽位时面板据此渲染）。 */
 interface SlotState {

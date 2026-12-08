@@ -175,7 +175,6 @@ type CustomerListRowResp struct {
 
 // CustomersListPageResp 是客户列表页的渲染数据。
 type CustomersListPageResp struct {
-	Title    string
 	Rows     []CustomerListRowResp
 	Total    int64
 	Page     int
@@ -212,8 +211,6 @@ type CustomersListPageResp struct {
 
 // CustomerDetailPageResp 是客户详情页的渲染数据。
 type CustomerDetailPageResp struct {
-	Title string `view:"title"`
-
 	ErrKey      string
 	ErrFallback string
 	HasErr      bool

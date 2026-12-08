@@ -1,7 +1,7 @@
 /* 购物车只读视图消费服务端快照；写操作由 HTMX 提交，成功必须有本表单刚交换的 Jet 回执。 */
 
-type CartItem = import('./browser-contracts.generated.js').CartItem;
-type CartSnapshot = import('./browser-contracts.generated.js').CartSnapshot;
+type CartItem = import('./browser-contracts.generated.d.ts').CartItem;
+type CartSnapshot = import('./browser-contracts.generated.d.ts').CartSnapshot;
 
 /** 数量输入框的额外标记：用户本次改过、以及上次提交时的值。 */
 interface CartQuantityInput extends HTMLInputElement {

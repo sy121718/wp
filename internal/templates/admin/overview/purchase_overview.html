@@ -6,12 +6,6 @@
 {{st := .Stats}}
 {{selectedProject := .SelectedProject}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("poOvTitle", "采购概览"))}}
-            <p class="page-sub">{{ t("poOvSub", "本期采购额、应付余额与账龄、供应商占比、汇兑差异与同 SKU 价格波动。") }}</p>
-        </div>
-    </header>
     {{if st}}
     <section class="grid-cards">
         <div class="card card-body">

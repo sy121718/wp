@@ -3,7 +3,7 @@
 {{import "../partials/form_shell.html"}}
 {{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{ t(.Row.Name, .Row.Code) }}{{end}}
-{{block topbarTitle()}}{{ t("invWhyTitle", "变动原因字典") }}{{end}}
+{{block topbarTitle()}}{{ t(.Row.Name, .Row.Code) }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{cancelHref := queryURL("/admin/inventory/reasons", "project", selectedProject)}}
@@ -11,9 +11,8 @@
 {{r := .Row}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t(r.Name, r.Code))}}
-            <p class="page-sub"><code>{{r.Code}}</code></p>
+        <div class="page-head-nav">
+            <span class="page-sub"><code>{{r.Code}}</code></span>
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL((cancelHref)) }}">← {{ t("pdBack", "返回列表") }}</a>

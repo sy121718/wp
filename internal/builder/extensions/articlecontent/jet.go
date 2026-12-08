@@ -6,7 +6,9 @@ import (
 	"strconv"
 	"strings"
 
+	"go_wp/pkg/builder/components/globalref"
 	"go_wp/pkg/builder/core"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/richtext"
 )
 
@@ -14,6 +16,7 @@ type View struct {
 	Empty          bool
 	ShowReadingBar bool
 	BodyHTML       string
+	IsVisualBlock  bool
 }
 
 func BuildView(p *Props, content core.ContentResolver) (View, error) {
@@ -78,5 +81,38 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+	if effectiveMode(&p) == ModeCurrent && ctx != nil && ctx.Content != nil {
+		mode, _ := ctx.Content.ResolveString("article.bodyMode")
+		blockID, _ := ctx.Content.ResolveString("article.bodyBlockId")
+		blockID = strings.TrimSpace(blockID)
+		if strings.TrimSpace(mode) == "visual" && blockID != "" {
+			ctx.UseBlock(blockID)
+			proxyProps, merr := json.Marshal(struct {
+				BlockID string `json:"blockId"`
+			}{BlockID: blockID})
+			if merr != nil {
+				return nil, fmt.Errorf("节点 %s: %w", node.ID, merr)
+			}
+			proxyNode := &core.Node{ID: node.ID, Type: node.Type, Props: proxyProps}
+			frame, ferr := globalref.BuildReferenceView(proxyNode, topLevel, ctx, "article_content", blockID, nil)
+			if ferr != nil {
+				return nil, ferr
+			}
+			gv, _ := frame.V.(globalref.View)
+			if !gv.IsPlaceholder {
+				frame.Classes = strings.Join(core.AdvancedClasses[Props](node, &p, ctx, CompileCSS), " ")
+				frame.V = View{
+					Empty:          false,
+					ShowReadingBar: p.ShowReadingBar,
+					IsVisualBlock:  true,
+				}
+				return frame, nil
+			}
+		}
+	}
 	return core.ContentAtomViewOf(node, topLevel, ctx, Type, "article_content", CompileCSS, BuildView)
 }

@@ -24,8 +24,8 @@ func TestCollectionSchemasArticleCategoryFilter(t *testing.T) {
 	}
 	article := schemas[idx]
 
-	if len(article.Filters) != 1 || article.Filters[0].Key != "category" {
-		t.Fatalf("文章集合应声明 category 过滤: %+v", article.Filters)
+	if len(article.Filters) != 3 || article.Filters[0].Key != "category" || article.Filters[1].Key != "categoryId" || article.Filters[2].Key != "categorySlug" {
+		t.Fatalf("文章集合应声明 category / categoryId / categorySlug 过滤: %+v", article.Filters)
 	}
 	if len(article.OrderBy) != 2 || article.OrderBy[0] != "newest" || article.OrderBy[1] != "oldest" {
 		t.Fatalf("文章集合排序应为 newest/oldest: %+v", article.OrderBy)
@@ -60,6 +60,29 @@ func TestFilterValueMatchesScalarAndArray(t *testing.T) {
 	}
 	if filterValueMatches([]any{}, "评测") {
 		t.Fatal("空数组不应命中")
+	}
+}
+
+func TestMatchFilterMultiCategory(t *testing.T) {
+	data := map[string]any{
+		"categoryId":    "cat-1",
+		"category":      "新闻",
+		"categorySlug":  "news",
+		"categoryIds":   []any{"cat-1", "cat-2"},
+		"categories":    []any{"新闻", "教程"},
+		"categorySlugs": []any{"news", "guides"},
+	}
+	if !matchFilter(data, map[string]string{"categoryId": "cat-2"}) {
+		t.Fatal("categoryId 应命中多分类 categoryIds 中的第二个分类")
+	}
+	if !matchFilter(data, map[string]string{"categorySlug": "guides"}) {
+		t.Fatal("categorySlug 应命中多分类 categorySlugs 中的第二个 slug")
+	}
+	if !matchFilter(data, map[string]string{"category": "教程"}) {
+		t.Fatal("category 应命中多分类 categories 中的第二个名称")
+	}
+	if matchFilter(data, map[string]string{"categoryId": "cat-3"}) {
+		t.Fatal("不属于文章的分类不应命中")
 	}
 }
 

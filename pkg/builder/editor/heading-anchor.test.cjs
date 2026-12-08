@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 function methods() {
- const source = fs.readFileSync(__dirname + '/assets/js/editor/methods/canvas.js','utf8').replace(/^import .*;$/gm,'').replace(/export\s*\{[\s\S]*?\};?/g,'');
+ const source = fs.readFileSync(__dirname + '/assets/js/editor/methods/canvas.js','utf8').replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g,'').replace(/export\s*\{[\s\S]*?\};?/g,'');
  const context = vm.createContext({clone:structuredClone,componentSchemas:{},console});
  vm.runInContext(source + '\nglobalThis.methods=canvasMethods;',context);
  return context.methods;

@@ -1,6 +1,7 @@
 package builtin
 
 import (
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web/webtest"
 	"math"
 	"net/http/httptest"
@@ -37,7 +38,7 @@ func TestCurrentUserIdentity(t *testing.T) {
 			if tt.set {
 				c.Set("user_id", tt.value)
 			}
-			if got := GetUserID(c); got != tt.wantRaw {
+			if got := mw.GetUserID(c); got != tt.wantRaw {
 				t.Errorf("GetUserID() = %d, want %d", got, tt.wantRaw)
 			}
 			if got := CurrentUserID(c); got != tt.wantID {
@@ -56,7 +57,7 @@ func TestCurrentUserIdentityNilContext(t *testing.T) {
 		name string
 		read func(*web.Ctx)
 	}{
-		{name: "GetUserID", read: func(c *web.Ctx) { GetUserID(c) }},
+		{name: "GetUserID", read: func(c *web.Ctx) { mw.GetUserID(c) }},
 		{name: "CurrentUserID", read: func(c *web.Ctx) { CurrentUserID(c) }},
 		{name: "CurrentUserIDText", read: func(c *web.Ctx) { CurrentUserIDText(c) }},
 	} {

@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	userdto "go_wp/internal/module/user/dto"
+	userenums "go_wp/internal/module/user/enums"
+	"go_wp/pkg/facing"
 )
 
 func TestCustomerRowCarriesFactsNotPresentation(t *testing.T) {
@@ -46,7 +48,7 @@ func TestCustomerRowCarriesFactsNotPresentation(t *testing.T) {
 	}
 
 	pending := customerSample()
-	pending.Status = customerStatusPending
+	pending.Status = userenums.StatusPending
 	if customerRow(pending).PendingHintKey == "" {
 		t.Error("待激活状态的行应带 PendingHintKey（详情页的说明靠它取词）")
 	}
@@ -63,7 +65,7 @@ func TestCustomerRowCarriesFactsNotPresentation(t *testing.T) {
 
 func TestCustomerCounterTabsCarryNoTone(t *testing.T) {
 	tabs := customerCounterTabs(userdto.CustomerCounters{Total: 3, Active: 1, Disabled: 1, Pending: 1},
-		userdto.CustomerFilter{Status: customerStatusAll, EmailVerified: userdto.EmailVerifiedAll})
+		userdto.CustomerFilter{Status: userenums.StatusAll, EmailVerified: userdto.EmailVerifiedAll})
 	if len(tabs) != 7 {
 		t.Fatalf("计数徽章应有 7 个，实得 %d", len(tabs))
 	}
@@ -111,9 +113,9 @@ func TestCustomerListStatusToneComesFromTemplate(t *testing.T) {
 			item := customerSample()
 			item.Status = tc.status
 			body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-				customerListPageData(customerTestPageTitle, &userdto.CustomerListResp{
+				customerListPageData(&userdto.CustomerListResp{
 					List: []*userdto.CustomerResp{item}, Total: 1,
-				}, userdto.CustomerFilter{Status: customerStatusAll}, 1, 20, customerMsg{}, false)))
+				}, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false)))
 
 			want := `<span class="badge ` + tc.want + `">` + tc.label
 			if !strings.Contains(body, want) {
@@ -125,7 +127,7 @@ func TestCustomerListStatusToneComesFromTemplate(t *testing.T) {
 
 func TestCustomerCounterToneComesFromTemplate(t *testing.T) {
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(customerTestPageTitle, customerListSample(), userdto.CustomerFilter{Status: customerStatusAll}, 1, 20, customerMsg{}, false)))
+		customerListPageData(customerListSample(), userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false)))
 
 	cases := []struct{ url, tone string }{
 		{"/admin/customers", "mute"},
@@ -160,7 +162,7 @@ func TestCustomerDetailToneComesFromTemplate(t *testing.T) {
 			item := customerSample()
 			item.Status = tc.status
 			body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(
-				customerDetailPageData(customerTestDetailTitle, customerListPath, item, detailProjects(), "p1", detailSummary(), false, false, customerMsg{})))
+				customerDetailPageData(customerListPath, item, detailProjects(), "p1", detailSummary(), false, false, facing.Msg{})))
 
 			if want := `<span class="badge ` + tc.want + `</span></h2>`; !strings.Contains(body, want) {
 				t.Errorf("详情页状态徽章应为 %q", want)
@@ -180,7 +182,7 @@ func TestCustomerDetailToneComesFromTemplate(t *testing.T) {
 			item := customerSample()
 			item.EmailVerified = tc.verified
 			body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(
-				customerDetailPageData(customerTestDetailTitle, customerListPath, item, detailProjects(), "p1", detailSummary(), false, false, customerMsg{})))
+				customerDetailPageData(customerListPath, item, detailProjects(), "p1", detailSummary(), false, false, facing.Msg{})))
 
 			if want := `<span class="badge ` + tc.want + `</span>`; !strings.Contains(body, want) {
 				t.Errorf("详情页邮箱验证徽章应为 %q", want)
@@ -209,15 +211,15 @@ func TestCustomerDisplayNameFallbackIsRenderedByTemplate(t *testing.T) {
 			item.DisplayName, item.Nickname, item.Username = tc.display, tc.nickname, tc.username
 
 			listBody := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-				customerListPageData(customerTestPageTitle, &userdto.CustomerListResp{
+				customerListPageData(&userdto.CustomerListResp{
 					List: []*userdto.CustomerResp{item}, Total: 1,
-				}, userdto.CustomerFilter{Status: customerStatusAll}, 1, 20, customerMsg{}, false)))
+				}, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false)))
 			if want := `class="row-title-link" href="/admin/customers/detail?id=42">` + tc.want + `</a>`; !strings.Contains(listBody, want) {
 				t.Errorf("列表页的展示名应为 %q（三级回退在模板里）", tc.want)
 			}
 
 			detailBody := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(
-				customerDetailPageData(customerTestDetailTitle, customerListPath, item, nil, "", nil, false, false, customerMsg{})))
+				customerDetailPageData(customerListPath, item, nil, "", nil, false, false, facing.Msg{})))
 			if want := `<h2>` + tc.want + ` <span class="badge`; !strings.Contains(detailBody, want) {
 				t.Errorf("详情页的展示名应为 %q（三级回退在模板里）", tc.want)
 			}
@@ -230,7 +232,7 @@ func TestCustomerDetailEmptyTimesRenderPlaceholder(t *testing.T) {
 	item.RegisteredAt = nil
 	item.LastLoginTime = nil
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(
-		customerDetailPageData(customerTestDetailTitle, customerListPath, item, nil, "", nil, false, false, customerMsg{})))
+		customerDetailPageData(customerListPath, item, nil, "", nil, false, false, facing.Msg{})))
 
 	for _, want := range []string{
 		"<dt>注册时间</dt><dd>—</dd>",

@@ -7,6 +7,7 @@ import (
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
@@ -16,9 +17,9 @@ import (
 	"time"
 )
 
-func (h *CustomerHandle) rfmSegmentIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
+func (h *CustomerHandle) rfmSegmentIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, facing.Msg) {
 	if f.RfmSegment == "" {
-		return nil, customerMsg{}
+		return nil, facing.Msg{}
 	}
 
 	if h.rfm == nil || h.projects == nil {
@@ -30,7 +31,7 @@ func (h *CustomerHandle) rfmSegmentIDs(ctx context.Context, f userdto.CustomerFi
 	}
 	if len(list) == 0 {
 
-		return []int64{}, customerMsg{}
+		return []int64{}, facing.Msg{}
 	}
 	from, to := customerSegmentWindow(f, time.Now())
 	res, err := h.rfm.CustomerRfmSegmentIDsByRange(ctx, &orderdto.CustomerRfmSegmentIDsReq{
@@ -48,7 +49,7 @@ func (h *CustomerHandle) rfmSegmentIDs(ctx context.Context, f userdto.CustomerFi
 	if ids == nil {
 		ids = []int64{}
 	}
-	return ids, customerMsg{}
+	return ids, facing.Msg{}
 }
 
 func intersectCustomerIDs(a, b []int64) []int64 {
@@ -84,9 +85,9 @@ var membershipFilterTruncatedLabel = userLabel{
 	"该会员等级的人数超过筛选上限，无法作为筛选项使用。请配合其它条件一起筛。",
 }
 
-func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
+func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, facing.Msg) {
 	if f.TierID <= 0 {
-		return nil, customerMsg{}
+		return nil, facing.Msg{}
 	}
 	if h.membershipAdmin == nil || h.projects == nil {
 		return nil, membershipFilterUnavailableLabel.msg()
@@ -97,7 +98,7 @@ func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, f userdto.Customer
 	}
 	if len(list) == 0 {
 
-		return []int64{}, customerMsg{}
+		return []int64{}, facing.Msg{}
 	}
 	ids := make([]int64, 0, membershipFilterPageSize)
 	for page := 1; page <= membershipFilterMaxPages; page++ {
@@ -114,7 +115,7 @@ func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, f userdto.Customer
 			ids = append(ids, int64(row.UserID))
 		}
 		if len(rows) < membershipFilterPageSize {
-			return ids, customerMsg{}
+			return ids, facing.Msg{}
 		}
 	}
 
@@ -152,7 +153,7 @@ var customerRfmTitleLabel = userLabel{userenums.KeyCustomerRfmTitle, "RFM 分析
 
 func customerRfmPageData(title string, rng userdto.CustomerOverviewRangeResp,
 	res *orderdto.CustomerRfmResp, rows []userdto.CustomerRfmRowResp,
-	segment string, page, limit int, total int64, errMsg customerMsg) *userdto.CustomerRfmPageResp {
+	segment string, page, limit int, total int64, errMsg facing.Msg) *userdto.CustomerRfmPageResp {
 	view := &userdto.CustomerRfmPageResp{
 		Title:       title,
 		Path:        customerRfmPath,
@@ -227,7 +228,7 @@ func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) {
 	}
 
 	var res *orderdto.CustomerRfmResp
-	var errMsg customerMsg
+	var errMsg facing.Msg
 	switch {
 	case h.rfm == nil:
 		errMsg = customerRfmUnavailableLabel.msg()
@@ -241,7 +242,7 @@ func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) {
 		}
 		if len(list) == 0 {
 
-			errMsg = customerMsg{}
+			errMsg = facing.Msg{}
 			break
 		}
 		out, rerr := h.rfm.CustomerRfmByRange(ctx, &orderdto.CustomerRfmReq{

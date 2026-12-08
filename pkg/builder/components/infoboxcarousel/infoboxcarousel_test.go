@@ -468,7 +468,7 @@ func TestEnhanceScriptInjectedOnce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RenderDocument: %v", err)
 	}
-	if !strings.Contains(out, "runSiteEnhancements([initSliders])") {
+	if !strings.Contains(out, `runSiteEnhancements([[initSliders,"[data-slider]"]])`) {
 		t.Fatalf("增强脚本没有初始化 initSliders —— 轮播在产物里是死结构")
 	}
 	if got := strings.Count(out, "function initSliders"); got != 1 {

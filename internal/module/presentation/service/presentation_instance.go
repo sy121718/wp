@@ -113,7 +113,7 @@ func (s *Service) GetByEntity(ctx context.Context, req *presentationdto.GetByEnt
 	if err != nil {
 		return nil, err
 	}
-	inst, err := s.m.GetInstanceByEntity(ctx, projectID, req.EntityType, req.EntityID)
+	inst, err := s.m.GetInstanceByEntityRole(ctx, projectID, req.EntityType, req.EntityID, req.InstanceRole)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, presentationenums.Err(presentationenums.ErrNotFound)
@@ -344,8 +344,12 @@ func (s *Service) toResp(ctx context.Context, e *presentationmodel.InstanceEntit
 }
 
 func ArchivePathFor(entityType, slug string) string {
-	return "/" + strings.Trim(strings.TrimSpace(entityType), "/") + "/" +
-		strings.Trim(strings.TrimSpace(slug), "/")
+	et := strings.Trim(strings.TrimSpace(entityType), "/")
+	s := strings.Trim(strings.TrimSpace(slug), "/")
+	if et == "article_category" {
+		return "/blog/" + s
+	}
+	return "/" + et + "/" + s
 }
 
 func (s *Service) EnsureArchiveInstance(ctx context.Context, req *presentationdto.EnsureArchiveReq) (res *presentationdto.EnsureArchiveResp, err error) {

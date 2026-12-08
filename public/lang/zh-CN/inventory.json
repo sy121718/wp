@@ -3363,6 +3363,14 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "whTpEnable",
+      "value": "配置第三方仓对接信息",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory*.html"
+    },
+    {
       "key": "whTypeSelf",
       "value": "自营仓",
       "scope": "admin_ui",

@@ -3,8 +3,7 @@ package contenthttp
 import (
 	"net/http"
 	"time"
-
-	"go_wp/internal/middleware/builtin"
+	blockcontract "go_wp/internal/module/block/contract"
 	commentcontract "go_wp/internal/module/comment/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentenums "go_wp/internal/module/content/enums"
@@ -33,6 +32,7 @@ type ContentDeps struct {
 	Translator        l10n.SourceTranslator
 	Templates         contenttemplatecontract.ContentTemplateService
 	Pages             ArticlePagePort
+	Blocks            blockcontract.BlockService
 	Instances         presentationcontract.PresentationService
 	SearchEntities    contentcontract.EntitySearchSource
 	PublishedEntities presentationcontract.PublishedEntityIndex
@@ -52,6 +52,7 @@ type ContentModule struct {
 	projects          projectcontract.ProjectReader
 	templates         contenttemplatecontract.ContentTemplateService
 	pages             ArticlePagePort
+	blocks            blockcontract.BlockService
 	instances         presentationcontract.PresentationService
 	searchEntities    contentcontract.EntitySearchSource
 	publishedEntities presentationcontract.PublishedEntityIndex
@@ -104,6 +105,9 @@ func (m *ContentModule) Link(d ContentDeps) {
 	if d.Pages != nil {
 		m.pages = d.Pages
 	}
+	if d.Blocks != nil {
+		m.blocks = d.Blocks
+	}
 	if d.Instances != nil {
 		m.instances = d.Instances
 	}
@@ -125,7 +129,7 @@ func (m *ContentModule) Setup() {
 	}
 	p := m.platform
 	registerContentAPI(p.API, m.Service, m.Collections)
-	registerContentPages(p.AdminPages, m.Service, m.projects, m.templates, m.pages, m.instances, m.l10n)
+	registerContentPages(p.AdminPages, m.Service, m.projects, m.templates, m.pages, m.blocks, m.instances, m.l10n)
 	setupContentPublicRoutes(p.Router,
 		contentservice.NewPublicSearchService(m.Service, m.searchEntities, m.publishedEntities))
 	if p.Tools != nil {
@@ -155,7 +159,8 @@ func registerContentAPI(api *web.Router, svc contentcontract.ContentService,
 // registerContentPages 挂后台页面组；跨模块端口与本地化读口都是入参，只由 Setup 调用。
 func registerContentPages(pages *web.Router, contents contentcontract.ContentService,
 	projects ArticleProjectPort, templates contenttemplatecontract.ContentTemplateService,
-	pageSvc ArticlePagePort, instances presentationcontract.PresentationService,
+	pageSvc ArticlePagePort, blocks blockcontract.BlockService,
+	instances presentationcontract.PresentationService,
 	l10nEditor l10ncontract.EditReader) {
 	if pages == nil {
 		return
@@ -163,18 +168,18 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 
 	articlePages := NewHandle(contents, nil, ArticlePagePorts{
 		Projects: projects, Templates: templates, PublishInstances: instances,
-		Pages: pageSvc, L10n: l10nEditor,
+		Pages: pageSvc, Blocks: blocks, L10n: l10nEditor,
 	})
 
 	pages.GET("/articles",
 		mw.PageAuthz("/api/content/list"),
 		articlePages.ArticlesPage).Name("admin.content.index")
 
-	pages.GET("/articles/stale/drawer", builtin.CasbinMiddlewareForPath("/api/content/list"),
+	pages.GET("/articles/stale/drawer", mw.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticleStaleDrawer).Name("admin.content.staleDrawer")
 
 	pages.GET("/articles/new",
-		builtin.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost),
+		mw.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost),
 		articlePages.ArticleNewPage).Name("admin.content.new")
 
 	pages.GET("/articles/edit",
@@ -185,13 +190,27 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		mw.PageAuthz("/api/content/list"),
 		articlePages.ArticleDetailPage).Name("admin.content.detail")
 
-	pages.Fragment().POST("/articles/create", builtin.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCreate).Name("admin.content.create")
+	pages.Fragment().POST("/articles/create", mw.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCreate).Name("admin.content.create")
 
-	pages.Fragment().POST("/articles/update", builtin.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleUpdate).Name("admin.content.update")
+	pages.Fragment().POST("/articles/update", mw.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleUpdate).Name("admin.content.update")
 
-	pages.POST("/articles/delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleDelete).Name("admin.content.delete")
+	pages.POST("/articles/delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleDelete).Name("admin.content.delete")
 
-	pages.POST("/articles/bulk-delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticlesBulkDelete).Name("admin.content.bulkDelete")
+	pages.POST("/articles/bulk-delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticlesBulkDelete).Name("admin.content.bulkDelete")
+
+	// 文章分类管理（CRUD + 默认归档发布 + 可视化落地页接管 + 重置为默认归档）。
+	pages.GET("/article-categories", mw.PageAuthz("/api/content/list"), articlePages.ArticleCategoriesPage).Name("admin.content.categories")
+	pages.GET("/article-categories/detail", mw.PageAuthzAs("/api/content/update", http.MethodPost), articlePages.ArticleCategoryEditPage).Name("admin.content.categoryDetail")
+	pages.GET("/article-categories/preview", mw.PageAuthz("/api/content/list"), articlePages.ArticleCategoryPreview).Name("admin.content.categoryPreview")
+	pages.GET("/article-categories/new", mw.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost), articlePages.ArticleCategoryNewDrawer).Name("admin.content.categoryNew")
+	pages.GET("/article-categories/edit", mw.CasbinMiddlewareForPathAs("/api/content/update", http.MethodPost), articlePages.ArticleCategoryEditDrawer).Name("admin.content.categoryEdit")
+	pages.Fragment().POST("/article-categories/create", mw.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCategoryCreate).Name("admin.content.categoryCreate")
+	pages.Fragment().POST("/article-categories/update", mw.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleCategoryUpdate).Name("admin.content.categoryUpdate")
+	pages.Fragment().POST("/article-categories/delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleCategoryDelete).Name("admin.content.categoryDelete")
+	pages.Fragment().POST("/article-categories/publish", mw.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticleCategoryPublish).Name("admin.content.categoryPublish")
+	pages.Fragment().POST("/article-categories/visual", mw.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticleCategoryVisualOpen).Name("admin.content.categoryVisual")
+	pages.Fragment().POST("/article-categories/apply-template", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleCategoryApplyTemplate).Name("admin.content.categoryApplyTemplate")
+	pages.Fragment().POST("/article-categories/reset-archive", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleCategoryResetArchive).Name("admin.content.categoryReset")
 
 	// 文章设置：文章类云模板的前端绑定入口（详情/列表各一个角色）。
 	pages.GET("/articles/settings",
@@ -199,38 +218,42 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		articlePages.ArticleSettingsPage).Name("admin.content.settings")
 
 	pages.Fragment().POST("/articles/settings/bind",
-		builtin.CasbinMiddlewareForPath("/api/content/update"),
+		mw.CasbinMiddlewareForPath("/api/content/update"),
 		articlePages.ArticleSettingsTemplateBind).Name("admin.content.settingsSave")
 
 	pages.POST("/articles/score",
-		builtin.CasbinMiddlewareForPath("/api/content/list"),
+		mw.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticleScorePanel).Name("admin.content.score")
 
-	pages.GET("/articles/seo/drawer", builtin.CasbinMiddlewareForPath("/api/content/list"),
+	pages.GET("/articles/seo/drawer", mw.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticleSeoDrawer).Name("admin.content.seoDrawer")
 
-	pages.GET("/articles/preview-frame", builtin.CasbinMiddlewareForPath("/api/content/list"),
+	pages.GET("/articles/preview-frame", mw.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticlePreviewFrame).Name("admin.content.previewFrame")
 
 	pages.POST("/articles/link-suggestions",
-		builtin.CasbinMiddlewareForPath("/api/content/list"),
+		mw.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticleLinkSuggestions).Name("admin.content.linkSuggestions")
 
 	// 转换预览只读取保存的文章；使用已登记的 GET 读策略，创建页面仍单独检查写权限。
 	pages.Fragment().POST("/articles/import-preview",
-		builtin.CasbinMiddlewareForPathAs("/api/content/list", http.MethodGet),
+		mw.CasbinMiddlewareForPathAs("/api/content/list", http.MethodGet),
 		articlePages.ArticleImportPreview).Name("admin.content.importPreview")
 
-	pages.Fragment().POST("/articles/import-page", builtin.CasbinMiddlewareForPath("/api/page/create"), articlePages.ArticleImportCreate).Name("admin.content.importPage")
+	pages.Fragment().POST("/articles/import-page", mw.CasbinMiddlewareForPath("/api/page/create"), articlePages.ArticleImportCreate).Name("admin.content.importPage")
 
-	pages.Fragment().POST("/articles/publish", builtin.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlePublish).Name("admin.content.publish")
+	// 文章正文双模式：一键将富文本等比转为可视化区块进入工作台，以及在富文本与可视化模式间切换。
+	pages.Fragment().POST("/articles/visual-body", mw.CasbinMiddlewareForPath("/api/block/create"), articlePages.ArticleVisualBodyOpen).Name("admin.content.visualBody")
+	pages.Fragment().POST("/articles/body-mode", mw.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleBodyModeSwitch).Name("admin.content.bodyMode")
 
-	pages.Fragment().POST("/articles/rebuild", builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleRebuild).Name("admin.content.rebuild")
+	pages.Fragment().POST("/articles/publish", mw.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlePublish).Name("admin.content.publish")
 
-	pages.Fragment().POST("/articles/url", builtin.CasbinMiddlewareForPath("/api/presentation/update-url"), articlePages.ArticleUpdateURL).Name("admin.content.url")
+	pages.Fragment().POST("/articles/rebuild", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleRebuild).Name("admin.content.rebuild")
+
+	pages.Fragment().POST("/articles/url", mw.CasbinMiddlewareForPath("/api/presentation/update-url"), articlePages.ArticleUpdateURL).Name("admin.content.url")
 
 	// 切换详情模板与切回跟随默认模板共用：templateId 空 = 跟随绑定默认。
-	pages.Fragment().POST("/articles/switch-template", builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleSwitchTemplate).Name("admin.content.switchTemplate")
+	pages.Fragment().POST("/articles/switch-template", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleSwitchTemplate).Name("admin.content.switchTemplate")
 }
 
 // setupContentPublicRoutes 挂访客检索入口；只由 Setup 调用。
@@ -239,7 +262,7 @@ func setupContentPublicRoutes(engine *web.Router, reader contentcontract.PublicS
 		return
 	}
 	engine.Page().GET("/api/site/search",
-		builtin.RequestRateLimitMiddleware(contentSearchRateLimit, time.Minute),
+		mw.RequestRateLimitMiddleware(contentSearchRateLimit, time.Minute),
 		NewContentPublicHandle(reader).Search)
 }
 

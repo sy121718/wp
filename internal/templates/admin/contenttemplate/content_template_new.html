@@ -1,13 +1,12 @@
 {* admin/contenttemplate/content_template_new.html — 新建模板（独立页）。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("tplNewTitle", "新建内容模板")}}{{end}}
-{{block topbarTitle()}}{{t("tplHeading", "内容模板")}}{{end}}
+{{block topbarTitle()}}{{t("tplNewTitle", "新建内容模板")}}{{end}}
 {{block body()}}
 {{cancel := route("admin.contenttemplate.contentTemplates", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">{{include "../partials/page_title.html" map("title", t("tplNewTitle", "新建内容模板"))}}</div>
         <div class="page-actions"><a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{t("tplBackToList", "返回列表")}}</a></div>
     </header>
 

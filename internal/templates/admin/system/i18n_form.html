@@ -1,7 +1,7 @@
 {* admin/system/i18n_form.html — 词条新建 / 编辑：单条 key+lang 的独立页面。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{if .Entry}}{{ t("lngActionEdit", "编辑") }} {{.Entry.Key}}{{else}}{{ t("lngTitle", "文案词条") }}{{end}}{{end}}
-{{block topbarTitle()}}{{ t("lngTitle", "文案词条") }}{{end}}
+{{block topbarTitle()}}{{if .Entry}}{{ t("lngActionEdit", "编辑") }} {{.Entry.Key}}{{else}}{{ t("lngTitle", "文案词条") }}{{end}}{{end}}
 {{block body()}}
 {{cancel := "/admin/i18n"}}
 {{csrf := .["csrf_token"]}}
@@ -10,9 +10,6 @@
 {{if .Entry}}{{formTitle = sprintf("%s %s", t("lngActionEdit", "编辑"), e.Key)}}{{end}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", formTitle)}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>

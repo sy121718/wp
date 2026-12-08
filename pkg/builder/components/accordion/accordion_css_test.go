@@ -94,3 +94,14 @@ func TestAccordionCSSInstanceBoundary(t *testing.T) {
 		}
 	}
 }
+
+func TestAccordionCSSSemanticPalette(t *testing.T) {
+	css := accordionCSSFor(&Props{Palette: core.PaletteWarning})
+	if !strings.Contains(css, "var(--sky-c-warning, #f59e0b)") {
+		t.Errorf("accordion 未应用 warning 语义色板:\n%s", css)
+	}
+	overridden := accordionCSSFor(&Props{Palette: core.PaletteWarning, ActiveColor: "#333"})
+	if !strings.Contains(overridden, "#333") {
+		t.Errorf("accordion 显式 ActiveColor 应覆盖语义色板:\n%s", overridden)
+	}
+}

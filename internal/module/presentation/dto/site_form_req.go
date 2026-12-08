@@ -21,7 +21,7 @@ type SiteFormSubmitForm struct {
 
 // SiteFormInboxQuery 只选择页面、产物语言和表单；工程身份不接受客户端绑定。
 type SiteFormInboxQuery struct {
-	PageID   string `form:"pageId" binding:"required,uuid"`
+	PageID   string `form:"pageId" binding:"omitempty,uuid"`
 	Locale   string `form:"locale" binding:"max=35"`
 	Instance string `form:"instance" binding:"max=500"`
 	Page     int    `form:"page"`

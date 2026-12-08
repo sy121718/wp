@@ -1,7 +1,7 @@
 {* admin/order/order_carrier_form.html — 承运商新建 / 编辑：单实体表单。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{if .Carrier}}{{t("uiActionEdit", "编辑")}} {{.Carrier.Name}}{{else}}{{t("carrierCreate", "新建承运商")}}{{end}}{{end}}
-{{block topbarTitle()}}{{t("carrierTitle", "承运商")}}{{end}}
+{{block topbarTitle()}}{{if .Carrier}}{{t("uiActionEdit", "编辑")}} {{.Carrier.Name}}{{else}}{{t("carrierCreate", "新建承运商")}}{{end}}{{end}}
 {{block body()}}
 {{cancel := route("admin.order.carriers", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
@@ -10,9 +10,6 @@
 {{if .Carrier}}{{formTitle = sprintf("%s %s", t("uiActionEdit", "编辑"), c.Name)}}{{end}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", formTitle)}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>

@@ -23,11 +23,8 @@
 {{uaClasses := .UAClasses}}
 {{langs := .Langs}}
 <div class="stack">
+    {{if sel != ""}}
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row"><h1>{{t("trfTitle", "流量总览")}}</h1></div>
-        </div>
-        {{if sel != ""}}
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/traffic">
                 <input type="hidden" name="view" value="{{viewMode}}" data-view-input>
@@ -64,8 +61,8 @@
             <a class="btn" href="{{ route("admin.seo.systemGoogle") }}">{{t("trfCfgGoogle", "配置 Google 数据源")}}</a>
             {{end}}
         </div>
-        {{end}}
     </header>
+    {{end}}
 
     {{if len(.Projects) == 0}}
     <section class="card card-body">

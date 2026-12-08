@@ -2,7 +2,7 @@
    审核、拒绝、收货、补退款各是独立动作页，本页只给入口。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("retDtlHeading", "退货单详情")}}{{end}}
-{{block topbarTitle()}}{{t("retHeading", "退货入库")}}{{end}}
+{{block topbarTitle()}}{{t("retDtlHeading", "退货单详情")}}{{if .Detail}} · {{.Detail.Return.ReturnNo}}{{end}}{{end}}
 {{block body()}}
 
 {{returnLabels := .ReturnStatusLabels}}
@@ -10,12 +10,11 @@
 {{listHref := .ListHref}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{t("retDtlHeading", "退货单详情")}}{{if .Detail}} <code>{{.Detail.Return.ReturnNo}}</code>{{end}}</h1>
-                {{if .Detail}}{{label := returnLabels[.Detail.Return.Status]}}{{enumBadge("returnStatus", .Detail.Return.Status, t(label.Key, label.Fallback))}}{{end}}
-            </div>
+        {{if .Detail}}
+        <div class="page-head-nav">
+            {{label := returnLabels[.Detail.Return.Status]}}{{enumBadge("returnStatus", .Detail.Return.Status, t(label.Key, label.Fallback))}}
         </div>
+        {{end}}
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL((listHref)) }}">{{t("retActionBack", "返回列表")}}</a>
             {{if .Detail}}{{if .Detail.Order}}

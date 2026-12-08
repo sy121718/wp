@@ -298,7 +298,7 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 	}
 
 	archiveOpts := []builder.CompileOption{}
-	if entityType == "product" || (tpl != nil && strings.TrimSpace(tpl.TemplateRole) == contenttemplatecontract.TemplateRoleArchive) {
+	if entityType == "product" || entityType == "article" || (tpl != nil && strings.TrimSpace(tpl.TemplateRole) == contenttemplatecontract.TemplateRoleArchive) {
 		archiveOpts = append(archiveOpts, builder.WithArchiveEntity(entityType, entityID))
 	}
 	compileOpts := []builder.CompileOption{

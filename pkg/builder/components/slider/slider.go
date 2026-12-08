@@ -21,6 +21,7 @@ func init() {
 		Fns:    []string{"initSliders"},
 		Feats:  []string{"data-slider"},
 		Source: enhanceJS,
+		DeferViewport: true,
 	})
 }
 

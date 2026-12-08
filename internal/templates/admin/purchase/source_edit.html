@@ -1,7 +1,7 @@
 {* 货源编辑页：单实体表单，服务端带出当前事实。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ .Row.Name }}{{end}}
-{{block topbarTitle()}}{{ t("srcTitle", "货源管理") }}{{end}}
+{{block topbarTitle()}}{{if .Row.Name != ""}}{{ .Row.Name }}{{else}}{{ t("srcTitle", "货源管理") }}{{end}}{{end}}
 {{block body()}}
 {{cancel := route("admin.purchase.sources", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
@@ -9,10 +9,11 @@
 {{s := .Row}}
 <div class="stack source-page">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", s.Name)}}
-            <p class="page-sub"><code>{{s.Code}}</code></p>
+        {{if s.Code != ""}}
+        <div class="page-head-nav">
+            <span class="page-sub"><code>{{s.Code}}</code></span>
         </div>
+        {{end}}
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.purchase.sources", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>

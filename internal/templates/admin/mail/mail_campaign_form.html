@@ -1,15 +1,12 @@
 {* admin/mail/mail_campaign_form.html — 邮件活动新建：单实体表单。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mlCampNewHead", "新建活动") }}{{end}}
-{{block topbarTitle()}}{{ t("mlCampsHeading", "群发活动") }}{{end}}
+{{block topbarTitle()}}{{ t("mlCampNewHead", "新建活动") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.mail.campaigns")}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("mlCampNewHead", "新建活动"))}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>

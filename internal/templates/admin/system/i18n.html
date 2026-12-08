@@ -83,7 +83,7 @@
         <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table">
                 <thead>
-                    <tr><th><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>key</th><th>{{ t("lngLblScope", "作用域") }}</th><th>{{ t("lngLblCategory", "分类") }}</th>{{range _, l := langs}}<th>{{l}}</th>{{end}}<th>{{ t("lngLblUpdatedAt", "更新时间") }}</th></tr>
+                    <tr><th><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"> key</th><th>{{ t("lngLblScope", "作用域") }}</th><th>{{ t("lngLblCategory", "分类") }}</th>{{range _, l := langs}}<th>{{l}}</th>{{end}}<th>{{ t("lngLblUpdatedAt", "更新时间") }}</th></tr>
                 </thead>
                 <tbody>
                     {{if len(rows) == 0}}

@@ -9,6 +9,7 @@ import (
 
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
@@ -138,7 +139,7 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 			adminAuthzSvc := adminservice.NewService(db)
 			adminPages := engine.Group("/admin",
 
-				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
+				mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 				adminctx.PermContextMiddleware(adminAuthzSvc)).Page()
 			p := &platform.Platform{
 				Router: engine, BaseAPI: api, AdminPages: adminPages,

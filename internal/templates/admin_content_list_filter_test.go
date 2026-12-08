@@ -87,7 +87,7 @@ func TestContentListFilterBarIsWired(t *testing.T) {
 
 func TestArticlesListFilterBarServerSide(t *testing.T) {
 	data := map[string]any{
-		"Rows": []any{}, "Total": 0, "Empty": true, "BlogBase": "/blog",
+		"Rows": []any{}, "Total": 0, "Empty": true,
 		"Projects": []any{map[string]any{"ID": "p1", "Name": "官网"}}, "ProjectID": "p1",
 		"Keyword": "摘要甲", "Limit": 20, "ClearFilterURL": "/admin/articles?limit=20",
 	}
@@ -107,7 +107,7 @@ func TestContentListFilterBarSurvivesEmptyData(t *testing.T) {
 		name string
 		data map[string]any
 	}{
-		{"admin/content/articles", map[string]any{"Rows": []any{}, "Total": 0, "Empty": true, "BlogBase": "/blog",
+		{"admin/content/articles", map[string]any{"Rows": []any{}, "Total": 0, "Empty": true,
 			"Projects": []any{map[string]any{"ID": "p1", "Name": "官网"}}, "ProjectID": "p1"}},
 		{"admin/block/blocks", map[string]any{
 			"Headers": []any{}, "Footers": []any{}, "Blocks": []any{},

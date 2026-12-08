@@ -170,11 +170,12 @@
             });
         }
 
-        // Esc 关闭侧栏（键盘习惯）。抽屉打开时优先关抽屉，不连带收侧栏；固定时不关。
+        // Esc 关闭侧栏（键盘习惯）。抽屉或浮层打开时优先关顶层，不连带收侧栏；固定时不关。
         document.addEventListener('keydown', function (e) {
             if (e.key !== 'Escape') return;
             if (mobileNav.matches) return;   // 窄屏由 initNavDrawer 接管（它先捕获并停止冒泡）
             if (pinned) return;
+            if (window.WBUI && window.WBUI.layer && window.WBUI.layer.size() > 0) return;
             // 用 drawer-open class 判断（关闭时立即移除）；hidden 属性有 220ms 过渡延迟，
             // 用它会在这段窗口内误判「抽屉仍开着」而漏关侧栏。
             if (document.body.classList.contains('drawer-open')) return;
@@ -237,7 +238,19 @@
 
         function setOpen(open: boolean) {
             pop.hidden = !open;
+            rootEl.setAttribute('data-state', open ? 'open' : 'closed');
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (window.WBUI && window.WBUI.layer) {
+                if (open) {
+                    window.WBUI.layer.push('admin-user-menu', {
+                        element: pop,
+                        trigger: toggle,
+                        onDismiss: function () { setOpen(false); }
+                    });
+                } else {
+                    window.WBUI.layer.pop('admin-user-menu');
+                }
+            }
         }
 
         toggle.addEventListener('click', function (e) {
@@ -245,9 +258,11 @@
             setOpen(pop.hidden === true);
         });
         document.addEventListener('click', function (e) {
+            if (window.WBUI && window.WBUI.layer) return;
             if (!rootEl.contains(e.target as Node)) setOpen(false);
         });
         document.addEventListener('keydown', function (e) {
+            if (window.WBUI && window.WBUI.layer) return;
             if (e.key !== 'Escape' || pop.hidden) return;
             setOpen(false);
             toggle.focus();
@@ -289,6 +304,7 @@
         // 表现为一次按键关掉两层（抽屉没了、桌面侧栏也被收起）。
         document.addEventListener('keydown', function (e) {
             if (e.key !== 'Escape' || !isOpen()) return;
+            if (window.WBUI && window.WBUI.layer && window.WBUI.layer.size() > 0) return;
             e.stopPropagation();
             setOpen(false);
             toggle.focus();

@@ -751,6 +751,7 @@ func (s *Service) assertExternalSKUProductScope(ctx context.Context, projectID, 
 
 func toWarehouseSKUResp(r *inventorymodel.WarehouseSKURow) *inventorydto.WarehouseSKUResp {
 	return &inventorydto.WarehouseSKUResp{
+		ID:          r.ID,
 		WarehouseID: r.WarehouseID, WarehouseCode: r.WarehouseCode, WarehouseName: r.WarehouseName,
 		IsDefault: r.IsDefault, SKUCode: r.SKUCode, ExternalSKU: r.ExternalSKU,
 		ProductID: inventorymodel.PtrString(r.ProductID), VariantID: inventorymodel.PtrString(r.VariantID),

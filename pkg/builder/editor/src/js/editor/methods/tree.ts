@@ -1,7 +1,7 @@
 // editor/methods/tree.js — 结构树（含 HTMX 路径）（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import { controlLabel, getHost } from '../core.js';
-import type { EditorInstance, EditorMethods } from '../instance.js';
+import type { EditorInstance, EditorMethods } from '../instance.ts';
 
 /** 宿主提供的大纲端点：工具只认请求/返回文本。 */
 type OutlineHost = {

@@ -20,6 +20,7 @@ func init() {
 	for _, p := range []string{
 		// 布局与盒模型
 		"display", "position", "top", "right", "bottom", "left", "inset",
+		"block-size", "inline-size", "interpolate-size",
 		"flex", "flex-direction", "flex-wrap", "flex-grow", "flex-shrink", "flex-basis",
 		"align-items", "align-content", "align-self", "justify-content", "justify-items",
 		"justify-self", "order", "gap", "row-gap", "column-gap",
@@ -62,7 +63,8 @@ func init() {
 		// 动效、变换与交互
 		"transform", "transform-origin", "translate", "scale",
 		"transition", "transition-property", "transition-duration",
-		"transition-timing-function", "transition-delay",
+		"transition-timing-function", "transition-delay", "transition-behavior",
+		"overlay",
 		"animation", "animation-name", "animation-duration", "animation-delay",
 		"animation-timing-function", "animation-iteration-count", "animation-direction",
 		"animation-fill-mode", "animation-play-state", "animation-range", "animation-timeline",

@@ -48,7 +48,7 @@
 {* listCardOpen：列表卡外壳 + 标题行左半边（右侧动作区里先落 actions 插槽）。 *}
 {{block listCardOpen(title)}}<section class="card list-card">
     <header class="card-header list-card-head">
-        <h1 class="card-title">{{title}}</h1>
+        <h2 class="card-title">{{title}}</h2>
         <div class="list-card-actions">{{if hasSlot("actions")}}{{yieldSlot("actions")}}{{end}}{{end}}
 
 {* listCardTools：额外工具项（toolbar 插槽）+ 统一工具栏（视图切换 / 字段显示 / 刷新）。由脚本接管行为。 *}

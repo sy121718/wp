@@ -181,6 +181,28 @@ func (b *CSSBuckets) Add(breakpoint, selector string, decls []string) {
 	}
 }
 
+// AddStartingStyle 添加顶层 @starting-style 规则，用于承载 display:none / Top-Layer 元素首帧进场样式。
+func (b *CSSBuckets) AddStartingStyle(sel string, decls []string) {
+	if b.discardCSS() {
+		return
+	}
+	filtered := make([]string, 0, len(decls))
+	for _, d := range decls {
+		if d != "" {
+			filtered = append(filtered, d)
+		}
+	}
+	if len(filtered) == 0 {
+		return
+	}
+	rule := sel + " {\n" + indentDecl(filtered) + "}"
+	wrapped := "@starting-style {\n" + rule + "\n}"
+	if b.seenRule(BreakpointDesktop, wrapped) {
+		return
+	}
+	b.desktop = append(b.desktop, wrapped)
+}
+
 func (b *CSSBuckets) AddHover(sel string, decls []string) {
 	if b.discardCSS() {
 		return

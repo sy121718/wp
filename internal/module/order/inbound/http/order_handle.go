@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
@@ -77,7 +78,7 @@ func NewHandle(svc ordercontract.OrderService, pages ...OrderPagePorts) *Handle 
 }
 
 func operatorFromContext(c *web.Ctx) (id uint64, name string) {
-	name = strings.TrimSpace(builtin.GetUsername(c))
+	name = strings.TrimSpace(mw.GetUsername(c))
 	if v, exists := c.Get("user_id"); exists {
 		switch t := v.(type) {
 		case uint64:
@@ -174,7 +175,7 @@ func (h *Handle) ChangeStatus(c *web.Ctx) (web.Result, error) {
 	if err := h.svc.ChangeStatus(c.Request().Context(), req); err != nil {
 		return nil, err
 	}
-	return web.SuccessMessage("ordStChanged", orderWriteFallback["ordStChanged"]), nil
+	return web.SuccessMessage(orderenums.OkStatusChanged, "订单状态已流转。"), nil
 }
 
 func (h *Handle) CancelOrder(c *web.Ctx) (web.Result, error) {
@@ -195,7 +196,7 @@ func (h *Handle) CancelOrder(c *web.Ctx) (web.Result, error) {
 	if _, err := h.svc.CancelOrder(c.Request().Context(), req); err != nil {
 		return nil, err
 	}
-	return web.SuccessMessage("ordCancelled", orderWriteFallback["ordCancelled"]), nil
+	return web.SuccessMessage(orderenums.OkCancelled, "订单已取消，未发货部分库存已归还。"), nil
 }
 
 func (h *Handle) RefundOrder(c *web.Ctx) (web.Result, error) {
@@ -207,7 +208,7 @@ func (h *Handle) RefundOrder(c *web.Ctx) (web.Result, error) {
 	if err := h.svc.RefundOrder(c.Request().Context(), &orderdto.RefundOrderReq{OrderID: form.OrderID, Reason: form.Reason, TransactionID: form.TransactionID, Original: form.Original, OperatorID: id, OperatorName: name, OperatorType: "admin"}); err != nil {
 		return nil, err
 	}
-	return web.SuccessMessage("ordRefunded", orderWriteFallback["ordRefunded"]), nil
+	return web.SuccessMessage(orderenums.OkRefunded, "订单已退款。"), nil
 }
 
 func (h *Handle) ListItems(c *web.Ctx) {
@@ -268,13 +269,13 @@ func (h *Handle) UpdateOrderNote(c *web.Ctx) {
 		orderWriteFail(c, err)
 		return
 	}
-	orderWriteOK(c, "ordNoteSaved")
+	pageview.SuccessMessage(c, orderenums.OkNoteSaved, "后台备注已保存。")
 }
 
 // ---------------------------------------------------------------- 订单列表页
 
 var orderStatusValues = []string{
-	"", "pending", "paid", "shipped", "completed", "cancelled", "refunded",
+	"", "pending", "paid", "shipped", "completed", "returned", "refunded", "cancelled", "failed",
 }
 
 // OrdersPage 渲染订单列表页。
@@ -351,28 +352,22 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 
 		StatusTabs: orderStatusTabs(),
 
-		CountsAll: countsAll(data.Counts),
+		CountsAll: data.CountsAll,
 
 		OrderStatusLabel: orderStatusLabelFunc(c),
 		FilterStatus:     filter.Status,
 
-		FulfillmentTabs:   fulfillmentTabs(),
-		FulfillmentLabels: fulfillmentPageFacts(filter.Fulfillment, orders),
-		FilterFulfillment: filter.Fulfillment,
-		CreatedViaValues:  createdViaValues,
-		FilterCreatedVia:  filter.CreatedVia,
-		CreatedViaLabels:  statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
+		CreatedViaValues: createdViaValues,
+		FilterCreatedVia: filter.CreatedVia,
+		CreatedViaLabels: statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
 
 		MineOnly: mineOnly,
 		BasePath: orderBasePath(mineOnly),
 
-		FilterKeyword:     filter.Keyword,
-		FilterPayment:     filter.PaymentMethod,
-		FilterFrom:        filter.From,
-		FilterTo:          filter.To,
-		FilterSales:       filter.Sales,
-		SalesCount:        data.Counts["paid"] + data.Counts["shipped"] + data.Counts["completed"],
-		FulfillmentCounts: data.FulfillmentCounts,
+		FilterKeyword: filter.Keyword,
+		FilterPayment: filter.PaymentMethod,
+		FilterFrom:    filter.From,
+		FilterTo:      filter.To,
 
 		LoadErr: data.LoadErr,
 
@@ -388,8 +383,7 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 		Base: safepath.WithParams("/admin/orders", map[string]string{
 			"project": selected, "status": filter.Status, "keyword": filter.Keyword,
 			"paymentMethod": filter.PaymentMethod, "createdVia": filter.CreatedVia,
-			"fulfillment": filter.Fulfillment, "from": filter.From, "to": filter.To,
-			"sales": boolQuery(filter.Sales),
+			"from": filter.From, "to": filter.To,
 		}),
 	}
 	if !mineOnly {
@@ -437,10 +431,8 @@ func orderFilterOf(query *orderdto.OrderListPageQuery) orderdto.OrderPageFilter 
 		Keyword:       strings.TrimSpace(query.Keyword),
 		PaymentMethod: strings.TrimSpace(query.PaymentMethod),
 		CreatedVia:    strings.TrimSpace(query.CreatedVia),
-		Fulfillment:   strings.TrimSpace(query.Fulfillment),
 		From:          strings.TrimSpace(query.From),
 		To:            strings.TrimSpace(query.To),
-		Sales:         strings.TrimSpace(query.Sales) == "1",
 	}
 }
 
@@ -449,29 +441,25 @@ func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.Ord
 	ctx := c.Request().Context()
 
 	out := &orderdto.OrderListPageResp{
-		LoadErr:           loadErrText,
-		Counts:            countsFilled(nil, orderStatusValues),
-		FulfillmentCounts: countsFilled(nil, orderenums.FulfillmentStatuses),
-		FilterFrom:        filter.From,
-		FilterTo:          filter.To,
-		FilterSales:       filter.Sales,
+		LoadErr:    loadErrText,
+		Counts:     countsFilled(nil, orderStatusValues),
+		FilterFrom: filter.From,
+		FilterTo:   filter.To,
 	}
 	if selected == "" {
 		return out
 	}
 	list, lerr := h.svc.ListOrders(ctx, &orderdto.ListOrderReq{
-		ProjectID:         selected,
-		Status:            filter.Status,
-		Keyword:           filter.Keyword,
-		PaymentMethod:     filter.PaymentMethod,
-		CreatedVia:        filter.CreatedVia,
-		FulfillmentStatus: filter.Fulfillment,
-		From:              filter.From,
-		To:                filter.To,
-		SalesOnly:         filter.Sales,
-		IDs:               ids,
-		Page:              page,
-		Limit:             limit,
+		ProjectID:     selected,
+		Status:        filter.Status,
+		Keyword:       filter.Keyword,
+		PaymentMethod: filter.PaymentMethod,
+		CreatedVia:    filter.CreatedVia,
+		From:          filter.From,
+		To:            filter.To,
+		IDs:           ids,
+		Page:          page,
+		Limit:         limit,
 	})
 	if lerr != nil {
 		out.LoadErr = firstNonEmpty(out.LoadErr, orderFacingError(c, lerr))
@@ -483,7 +471,7 @@ func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.Ord
 	out.Orders, out.Total = list.List, list.Total
 	out.Page, out.Limit = list.Page, list.Limit
 	out.Counts = countsFilled(list.Counts, orderStatusValues)
-	out.FulfillmentCounts = countsFilled(list.FulfillmentCounts, orderenums.FulfillmentStatuses)
+	out.CountsAll = list.CountsAll
 	return out
 }
 
@@ -507,13 +495,6 @@ func orderListQuery(projectID string, filter orderdto.OrderPageFilter, page, lim
 		set("limit", strconv.Itoa(limit))
 	}
 	return q.Encode()
-}
-
-func boolQuery(v bool) string {
-	if v {
-		return "1"
-	}
-	return ""
 }
 
 func countryLabelFunc(c *web.Ctx, dict sysconfigcontract.DictReader) func(string) string {
@@ -548,21 +529,6 @@ func orderStatusTabs() []orderdto.StatusTabResp { return statusTabValues(orderSt
 func returnStatusTabs() []orderdto.StatusTabResp { return statusTabValues(returnStatusValues) }
 
 var createdViaValues = []string{"", "checkout", "admin", "api"}
-
-func fulfillmentTabs() []orderdto.StatusTabResp {
-	return statusTabValues(orderenums.FulfillmentStatuses)
-}
-
-func fulfillmentPageFacts(filterValue string, orders []*orderdto.OrderResp) map[string]orderdto.StatusLabelFact {
-	list := append([]string(nil), orderenums.FulfillmentStatuses...)
-	list = append(list, filterValue)
-	for _, o := range orders {
-		if o != nil {
-			list = append(list, o.FulfillmentStatus)
-		}
-	}
-	return statusLabelFacts(list, orderenums.FulfillmentLabel)
-}
 
 type translate = func(key, fallback string) string
 
@@ -681,25 +647,6 @@ func firstNonEmpty(values ...string) string {
 }
 
 // ---------------------------------------------------------------- 写出口
-
-var orderWriteFallback = map[string]string{
-	"ordSaved":        "已保存。",
-	"ordStChanged":    "订单状态已流转。",
-	"ordCancelled":    "订单已取消，未发货部分库存已归还。",
-	"ordRefunded":     "订单已退款。",
-	"ordNoteSaved":    "后台备注已保存。",
-	"ordCpDeleted":    "优惠码已删除。",
-	"ordShipped":      "已发货，库存已按明细扣减。",
-	"ordCarrierSaved": "承运商已保存。",
-	"ordRetApproved":  "退货申请已通过。",
-	"ordRetRejected":  "退货申请已拒绝。",
-	"ordRetReceived":  "退货已收货，库存与退款已处理。",
-}
-
-// orderWriteOK 输出纯成功消息：只有一句结论，走共享成功出口。
-func orderWriteOK(c *web.Ctx, key string) {
-	pageview.SuccessMessage(c, key, orderWriteFallback[key])
-}
 
 // orderWriteResultNav 渲染带实体链接的结论片段。
 func orderWriteResultNav(c *web.Ctx, key, href string) {

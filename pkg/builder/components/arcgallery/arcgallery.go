@@ -379,5 +379,6 @@ func init() {
 		Fns:    []string{"initArcGalleries"},
 		Feats:  []string{"data-arcgallery"},
 		Source: enhanceJS,
+		DeferViewport: true,
 	})
 }

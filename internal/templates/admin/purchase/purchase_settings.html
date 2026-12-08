@@ -7,12 +7,6 @@
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("poSetTitle", "采购设置"))}}
-            <p class="page-sub">{{ t("poSetSub", "默认币种、账期、三单对照容差与凭证要求；保存写设置审计。") }}</p>
-        </div>
-    </header>
     <form data-write method="post" action="/admin/inventory/purchases/settings/save"
           hx-post="/admin/inventory/purchases/settings/save" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>

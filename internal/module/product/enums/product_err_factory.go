@@ -45,6 +45,7 @@ const (
 	ErrBundleItemBad             = "pBdlItem"
 	ErrBundleQtyBad              = "pBdlQty"
 	ErrProductInBundle           = "pInBundle"
+	ErrProductInUse              = "pInUse"
 	ErrAttrNameRequired          = "pAttrNameReq"
 	ErrAttrKeyRequired           = "pAttrKeyReq"
 	ErrAttrKeyTaken              = "pAttrKeyTaken"

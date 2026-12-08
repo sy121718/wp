@@ -160,7 +160,7 @@
                         {{if openPath != "" && canReadInbox}}
                         <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", (p.ID), (selectedLang))) }}">{{t("formInbox", "表单收件")}}</a>
                         {{end}}
-                        <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/pages/translations?pageId=%s", (p.ID))) }}">{{t("pgListActionTrs", "多语言")}}</a>
+                        <a class="btn btn-sm btn-ghost" href="{{ route("admin.l10n.translationsEdit", "projectId", p.ProjectID, "type", "page", "entityId", p.ID) }}">{{t("pgListActionTrs", "多语言")}}</a>
                         {{if canDelete}}
                         <button type="submit" form="page-del-{{p.ID}}" class="btn btn-sm btn-danger">{{t("uiActionDelete", "删除")}}</button>
                         {{end}}

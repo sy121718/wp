@@ -1,0 +1,144 @@
+/* core.barlist 条形分布图与分段占比条样式（零 JS · @each 生成精确百分比）。 */
+& {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sky-space-4, 8px);
+  min-width: 0;
+  max-width: 100%;
+}
+
+& .sky-barlist-title {
+  margin: 0;
+  font-size: var(--sky-fs-lg, 16px);
+  font-weight: 600;
+  color: var(--sky-c-heading, #000);
+}
+
+& .sky-barlist-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+& .sky-barlist-val {
+  flex: none;
+  font-size: var(--sky-fs-sm, 12px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--sky-c-text, #111827);
+  white-space: nowrap;
+}
+
+& .sky-barlist-pct {
+  font-weight: 400;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+@if modeBars
+& .sky-barlist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sky-space-3, 6px);
+}
+
+& .sky-barlist-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sky-space-5, 10px);
+  min-width: 0;
+}
+
+& .sky-barlist-bar {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: {{barHeight}};
+  display: flex;
+  align-items: center;
+  padding: 4px var(--sky-space-5, 10px);
+  border-radius: var(--sky-radius-md, 6px);
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  overflow: hidden;
+}
+
+& .sky-barlist-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: color-mix(in srgb, {{accent}} 18%, transparent);
+  border-inline-start: 3px solid {{accent}};
+  border-radius: var(--sky-radius-md, 6px);
+  pointer-events: none;
+}
+
+& .sky-barlist-name {
+  position: relative;
+  z-index: 1;
+  font-size: var(--sky-fs-base, 13px);
+  font-weight: 500;
+  color: var(--sky-c-text, #111827);
+  overflow-wrap: anywhere;
+}
+
+@each item in items
+& .sky-barlist-row[data-idx="{{item.idx}}"] .sky-barlist-fill {
+  width: {{item.pct}};
+}
+@endfor
+@endif
+
+@if modeSegment
+& .sky-barlist-track {
+  display: flex;
+  width: 100%;
+  height: {{barHeight}};
+  border-radius: var(--sky-radius-pill, 9999px);
+  overflow: hidden;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  gap: 2px;
+}
+
+& .sky-barlist-seg {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+& .sky-barlist-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sky-space-3, 6px) var(--sky-space-7, 16px);
+}
+
+& .sky-barlist-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sky-space-2, 4px);
+  font-size: var(--sky-fs-sm, 12px);
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-barlist-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+@each item in items
+& .sky-barlist-seg[data-idx="{{item.idx}}"] {
+  width: {{item.pct}};
+  background: {{item.color}};
+}
+& .sky-barlist-legend-item[data-idx="{{item.idx}}"] .sky-barlist-swatch {
+  background: {{item.color}};
+}
+@endfor
+@endif

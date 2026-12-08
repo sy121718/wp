@@ -11,15 +11,12 @@
        回答独占这一页，卡片与图表让开；不是把提问框压到页面底部（那会留下卡片
        与回答抢地方）。「收起回答」按钮把这一页交还给数据。 *}
 {{extends "layout.html"}}
+{{block pageTitle()}}{{ t("dashTitle", "仪表盘") }}{{end}}
+{{block topbarTitle()}}{{ t("dashTitle", "仪表盘") }}{{end}}
 {{block body()}}
 
 <div class="stack dash-page">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("dashTitle", "仪表盘") }}</h1>
-                            </div>
-        </div>
         <div class="page-actions">
             <a class="btn" href="{{ route("admin.order.index") }}">{{ t("dashActOrders", "订单管理") }}</a>
             <a class="btn" href="{{ route("admin.page.index") }}">{{ t("dashActionPages", "页面管理") }}</a>

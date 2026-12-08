@@ -9,13 +9,21 @@ import (
 	"go_wp/pkg/publish"
 )
 
+const EntityTypeArticleCategory = "article_category"
+
 var fieldWhitelist = map[string][]string{
 
 	"article": {
-		"id", "slug", "title", "body", "excerpt", "featuredImage", "featuredImageAlt",
-		"seoTitle", "seoDescription", "focusKeyword", "category",
+		"id", "slug", "title", "body", "bodyMode", "bodyBlockId", "excerpt", "featuredImage", "featuredImageAlt",
+		"seoTitle", "seoDescription", "focusKeyword",
+		"category", "categoryId", "categorySlug",
+		"categories", "categoryIds", "categorySlugs",
 		"tags", "author", "authorAvatar", "authorBio",
 		"publishedAt", "updatedAt", "readingMinutes", "wordCount", "toc",
+	},
+	"article_category": {
+		"id", "slug", "title", "description", "featuredImage", "featuredImageAlt",
+		"sortOrder", "seoTitle", "seoDescription",
 	},
 }
 
@@ -26,6 +34,11 @@ var translatableFields = map[string]map[string]bool{
 		"excerpt":          true,
 		"featuredImageAlt": true,
 		"authorBio":        true,
+	},
+	"article_category": {
+		"title":            true,
+		"description":      true,
+		"featuredImageAlt": true,
 	},
 }
 
@@ -109,13 +122,15 @@ func FieldWhitelist(entityType string) []string {
 
 // collectionFilters 是集合源可用的过滤键：按 data 字段等值匹配（数组值按包含判断）。
 var collectionFilters = map[string][]source.CollectionFilter{
-	EntityTypeArticle: {{Key: "category"}},
+	EntityTypeArticle:         {{Key: "category"}, {Key: "categoryId"}, {Key: "categorySlug"}},
+	EntityTypeArticleCategory: {},
 }
 
 // collectionOrderBy 是集合目录声明的排序键；实际取数顺序固定为 update_time DESC，
 // 这里只告诉编辑器有哪些可选顺序（与 CollectionQuery 不带排序字段的现状一致）。
 var collectionOrderBy = map[string][]string{
-	EntityTypeArticle: {"newest", "oldest"},
+	EntityTypeArticle:         {"newest", "oldest"},
+	EntityTypeArticleCategory: {"newest", "oldest"},
 }
 
 // CollectionFilters 返回该内容类型的过滤键拷贝，调用方篡改不影响定义。

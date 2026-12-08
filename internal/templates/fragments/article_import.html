@@ -8,8 +8,8 @@
    `%s`（换占位符要改写已 seed 的词条），且中英语序不同、拆前后缀会让英文那半落到空串上。 *}
 
 
-{{if .Err.Fallback != ""}}
-<p class="badge badge-warning">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
+{{if .Err.Key != "" || .Err.Fallback != ""}}
+<p class="badge badge-warning">{{if .Err.Fallback != "" && .Err.Fallback != .Err.Key}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}{{else}}{{t(.Err.Key, t("uiInternalErr", "系统内部错误，请稍后重试"), .Err.Args)}}{{end}}</p>
 {{else if .Preview.OK}}
 <p class="hint">{{.Preview.CountText}}</p>
 <div class="action-row">

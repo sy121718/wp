@@ -5,8 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
@@ -46,7 +45,7 @@ func TestNavigationEditUsesPostUpdatePermission(t *testing.T) {
 	pages := r.Group("/admin", func(c *web.Ctx) { c.Set("user_id", int64(987654321)) })
 	handle := navigationhttp.NewHandle(svc, projectcontract.ProjectService(nil), nil)
 	pages.GET("/navigations/edit",
-		builtin.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
+		mw.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
 		handle.NavigationEditPage)
 
 	request := func() int {

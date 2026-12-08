@@ -323,6 +323,14 @@
       "remark": "admin/system/diagnostics.html"
     },
     {
+      "key": "uiKitAlert",
+      "value": "Semantic alerts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
       "key": "uiKitChecked",
       "value": "{n} selected",
       "scope": "admin_ui",
@@ -355,8 +363,24 @@
       "remark": "internal/templates/admin/system/ui_kit.html"
     },
     {
+      "key": "uiKitDataList",
+      "value": "Data list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
       "key": "uiKitDirty",
       "value": "Unsaved-change guard",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitDropdown",
+      "value": "Dropdown menu",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -389,6 +413,30 @@
     {
       "key": "uiKitPartsHint",
       "value": "cardShell / tabsShell / modalShell",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitPopover",
+      "value": "Popover",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitSkeleton",
+      "value": "Skeleton",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/ui_kit.html"
+    },
+    {
+      "key": "uiKitStat",
+      "value": "Stat cards",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",

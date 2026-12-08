@@ -2,7 +2,7 @@
 
    调用点：{{ enumBadge("orderStatus", o.Status, label) }}
 
-   · Kind 是枚举族（orderStatus / fulfillment / returnStatus / couponState），
+   · Kind 是枚举族（orderStatus / returnStatus / couponState），
      由模板按事实选择；Value 是数据库里的原始取值。
    · Label 是已取好词的文本：本片段不取词，只交给 badge 片段渲染。
    · 配色是视图的决定：同一枚举换主题或换档位只改 enumTone 与 ui.css。 *}{{- "" -}}

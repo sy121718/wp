@@ -118,12 +118,16 @@ func (s *Service) ThreeWayCompare(ctx context.Context, projectID, orderID string
 			billedBase += b.BaseAmount
 		}
 	}
-	if out.OrderedQty > 0 && order.BaseTotal > 0 {
-		out.BilledQty = int(float64(out.OrderedQty) * billedBase / order.BaseTotal)
+	orderBase := order.BaseTotal
+	if orderBase <= 0 {
+		orderBase = s.orderBaseTotalOf(ctx, pid, order)
+	}
+	if out.OrderedQty > 0 && orderBase > 0 {
+		out.BilledQty = int(float64(out.OrderedQty) * billedBase / orderBase)
 	}
 	_ = purchasemodel.BillEntity{}
-	if out.OrderedQty > 0 && billedBase > 0 && order.BaseTotal > 0 {
-		diffPct := abs64((billedBase - order.BaseTotal) / order.BaseTotal * 100)
+	if out.OrderedQty > 0 && billedBase > 0 && orderBase > 0 {
+		diffPct := abs64((billedBase - orderBase) / orderBase * 100)
 		out.OverTolerance = diffPct > float64(tolerance)
 	}
 	return out, nil

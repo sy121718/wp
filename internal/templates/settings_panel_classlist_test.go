@@ -311,8 +311,7 @@ func TestT61AdminTemplatesUseClassList(t *testing.T) {
 			"admin/order/orders.html",
 			`class="badge badge-success{{if`,
 			[]string{
-				`class="{{ classList("badge badge-success", "is-active", .FilterSales) }}"`,
-				`class="{{ classList("badge badge-mute", "is-active", .FilterFulfillment == "") }}"`,
+				`class="{{ classList(sprintf("badge badge-%s", enumTone("orderStatus", sv)), "is-active", sv == .FilterStatus) }}"`,
 			},
 		},
 	} {

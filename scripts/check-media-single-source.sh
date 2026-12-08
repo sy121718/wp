@@ -58,6 +58,7 @@ WHITELIST = [
     (r'^internal/templates/admin/media/media_upload\.html$', '媒体库页：文件选择入口'),
     (r'^internal/templates/static/js/ui/media_upload\.js$', '媒体库页脚本：调上传端点'),
     (r'^internal/templates/src/js/editor-app/methods/media\.ts$', '编辑器内嵌媒体库：唯一的选图/上传实现'),
+    (r'^pkg/view/ui/src/js/ui/mediafield\.ts$', '后台通用媒体选择弹窗：唯一选图控件内嵌就地上传，调用 /api/media/upload 统一入口'),
     (r'^internal/templates/src/js/editor-app/host\.ts$', '宿主装配：声明 uploadURL 常量，由 methods/media.ts 使用'),
     (r'^internal/templates/workbench/layout\.html$', '媒体库面板的隐藏 file 输入（单处，由 methods/media.ts 驱动）'),
     (r'^internal/templates/partials/ai_fab\.html$', '聊天会话的临时附件，不是媒体资源：图片在前端读成 data URI 随提问直发模型，不产生可复用的媒体 id 或存储地址，按设计不入库（用户在 2026-11-27 明确这条边界）'),

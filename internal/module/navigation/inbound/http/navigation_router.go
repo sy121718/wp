@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"go_wp/internal/builder/publish"
-	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	buildcontract "go_wp/internal/module/build/contract"
 	contentcontract "go_wp/internal/module/content/contract"
@@ -135,23 +134,23 @@ func setupNavigationPages(adminPages *web.Router, navigations navigationcontract
 		pageHandle.NavigationsPage).Name("admin.navigation.navigations")
 
 	adminPages.Page().GET("/navigations/new",
-		builtin.CasbinMiddlewareForPathAs("/api/navigation/create", http.MethodPost),
+		mw.CasbinMiddlewareForPathAs("/api/navigation/create", http.MethodPost),
 		pageHandle.NavigationNewPage).Name("admin.navigation.navigationsNew")
 
 	adminPages.Page().GET("/navigations/edit",
-		builtin.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
+		mw.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
 		pageHandle.NavigationEditPage).Name("admin.navigation.navigationsEdit")
 
 	// 这三个是抽屉内的局部写：失败只进宿主声明的错误区（HTML 片段），
 	// 不整页跳转、不返回 JSON，状态码保留真实语义。
 	adminPages.Fragment().POST("/navigations/panel",
-		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageHandle.PanelSet).Name("admin.navigation.navigationsPanel")
+		mw.CasbinMiddlewareForPath("/api/navigation/update"), pageHandle.PanelSet).Name("admin.navigation.navigationsPanel")
 
 	adminPages.Fragment().POST("/navigations/panel/create",
-		builtin.CasbinMiddlewareForPath("/api/block/create"), pageHandle.PanelCreate).Name("admin.navigation.navigationsPanelCreate")
+		mw.CasbinMiddlewareForPath("/api/block/create"), pageHandle.PanelCreate).Name("admin.navigation.navigationsPanelCreate")
 
 	adminPages.Fragment().POST("/navigations/update",
-		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageHandle.NavigationUpdate).Name("admin.navigation.navigationsUpdate")
+		mw.CasbinMiddlewareForPath("/api/navigation/update"), pageHandle.NavigationUpdate).Name("admin.navigation.navigationsUpdate")
 
 }
 

@@ -13,6 +13,8 @@ export interface AutomationCanvasMeta {
     isNew: boolean;
     structureEditable: boolean;
     nodeTypes: Array<AutomationNodeType> | null;
+    templates?: Array<AutomationTemplateOption>;
+    knownTags?: Array<string>;
 }
 
 export interface AutomationNodeItem {
@@ -263,6 +265,11 @@ export interface AutomationNodeType {
     outlets: Array<string> | null;
     disabled?: boolean;
     disabledReason?: string;
+}
+
+export interface AutomationTemplateOption {
+    key: string;
+    name: string;
 }
 
 export interface AutomationPosition {

@@ -2,17 +2,12 @@
    列表在 /admin/membership，本页只编辑一个等级。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("tierEditTitle", "编辑等级") }}{{end}}
-{{block topbarTitle()}}{{ t("mbrTtl", "会员等级与权益") }}{{end}}
+{{block topbarTitle()}}{{ t("tierEditTitle", "编辑等级") }}{{if .Tier}}{{if .Tier.Name != ""}}：{{ .Tier.Name }}{{end}}{{end}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("tierEditTitle", "编辑等级") }}：{{ .Tier.Name }}</h1>
-            </div>
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL((.ListHref)) }}">← {{ t("uiActionBack", "返回列表") }}</a>
         </div>

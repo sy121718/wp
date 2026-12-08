@@ -41,17 +41,6 @@ type OrderListPageResp struct {
 	FilterPayment string
 	FilterFrom    string
 	FilterTo      string
-	// FilterSales 为真表示按已成交口径筛选；SalesCount 是这组状态的合计，
-	// 供「已成交」快捷筛选显示数量。
-	FilterSales bool
-	SalesCount  int64
-
-	FulfillmentTabs []StatusTabResp
-
-	FulfillmentCounts map[string]int64
-
-	FulfillmentLabels map[string]StatusLabelFact
-	FilterFulfillment string
 
 	CreatedViaValues []string
 	FilterCreatedVia string
@@ -81,7 +70,6 @@ type OrderDetailPageResp struct {
 
 	OrderStatusLabel func(string) string
 	CreatedViaFacts  map[string]StatusLabelFact
-	FulfillmentFacts map[string]StatusLabelFact
 
 	CountryLabel func(string) string
 
@@ -103,8 +91,6 @@ type OrderDetailPageResp struct {
 
 // OrderNewPageResp 是代客建单页的渲染数据。
 type OrderNewPageResp struct {
-	Title string `view:"title"`
-
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 

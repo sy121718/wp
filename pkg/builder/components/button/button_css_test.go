@@ -275,3 +275,35 @@ func TestButtonCSSLongTextBoundaries(t *testing.T) {
 		})
 	}
 }
+
+func TestButtonCSSPaletteAndSoftVariant(t *testing.T) {
+	soft := buttonCSSFor(&Props{Variant: VariantSoft, Palette: core.PaletteSuccess, Text: "保存"})
+	for _, want := range []string{
+		"background: color-mix(in srgb, var(--sky-c-success, #16a34a) 12%, transparent);",
+		"color: var(--sky-c-success, #16a34a);",
+		"background: color-mix(in srgb, var(--sky-c-success, #16a34a) 20%, transparent);",
+	} {
+		if !strings.Contains(soft, want) {
+			t.Errorf("soft 变体缺少 %q:\n%s", want, soft)
+		}
+	}
+
+	solidDanger := buttonCSSFor(&Props{Variant: VariantSolid, Palette: core.PaletteDanger, Text: "删除"})
+	if !strings.Contains(solidDanger, "background: var(--sky-c-danger, #dc2626);") {
+		t.Errorf("solid + danger 色板应使用 --sky-c-danger:\n%s", solidDanger)
+	}
+
+	outlineAccent := buttonCSSFor(&Props{Variant: VariantOutline, Palette: core.PaletteAccent, Text: "详情"})
+	for _, want := range []string{
+		"border: 1px solid var(--sky-c-accent, #38bdf8);",
+		"color: var(--sky-c-accent, #38bdf8);",
+	} {
+		if !strings.Contains(outlineAccent, want) {
+			t.Errorf("outline + accent 色板缺少 %q:\n%s", want, outlineAccent)
+		}
+	}
+
+	if err := validateExtra(&Props{Text: "x", Action: ActionInternal, Value: "/", Palette: "neon"}, "n1"); err == nil {
+		t.Error("非法语义色板应被 validateExtra 拒绝")
+	}
+}

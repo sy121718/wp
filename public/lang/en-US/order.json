@@ -2403,14 +2403,6 @@
       "remark": "admin/orders.html"
     },
     {
-      "key": "ordColFul",
-      "value": "Fulfilment",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "B6/B7 订单与退货页新增列与提示"
-    },
-    {
       "key": "ordColLineSub",
       "value": "Line subtotal",
       "scope": "admin_ui",
@@ -2675,6 +2667,14 @@
       "remark": "admin/orders.html"
     },
     {
+      "key": "ordFailed",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
+    },
+    {
       "key": "ordFieldProject",
       "value": "Site project",
       "scope": "admin_ui",
@@ -2691,14 +2691,6 @@
       "remark": "admin/orders.html"
     },
     {
-      "key": "ordFilterSales",
-      "value": "Completed sales",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "order",
-      "remark": "internal/templates/admin/order/orders.html"
-    },
-    {
       "key": "ordFilterSubmit",
       "value": "Filter",
       "scope": "admin_ui",
@@ -2707,100 +2699,12 @@
       "remark": "admin/orders.html"
     },
     {
-      "key": "ordFulCancelled",
-      "value": "Cancelled",
-      "scope": "enum",
+      "key": "ordFullRefund",
+      "value": "Full refund",
+      "scope": "admin_ui",
       "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
-    },
-    {
-      "key": "ordFulException",
-      "value": "Fulfilment exception",
-      "scope": "enum",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
-    },
-    {
-      "key": "ordFulFailed",
-      "value": "Fulfilment failed",
-      "scope": "enum",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
-    },
-    {
-      "key": "ordFulPaid",
-      "value": "Awaiting shipment",
-      "scope": "enum",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
-    },
-    {
-      "key": "ordFulPartial",
-      "value": "Partially shipped",
-      "scope": "enum",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
-    },
-    {
-      "key": "ordFulPending",
-      "value": "Pending fulfilment",
-      "scope": "enum",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
-    },
-    {
-      "key": "ordFulReceived",
-      "value": "Received",
-      "scope": "enum",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
-    },
-    {
-      "key": "ordFulRefunded",
-      "value": "Refunded",
-      "scope": "enum",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
-    },
-    {
-      "key": "ordFulReship",
-      "value": "Replacement shipped",
-      "scope": "enum",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
-    },
-    {
-      "key": "ordFulRetDone",
-      "value": "Return closed",
-      "scope": "enum",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
-    },
-    {
-      "key": "ordFulReturned",
-      "value": "Returned",
-      "scope": "enum",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
-    },
-    {
-      "key": "ordFulShipped",
-      "value": "Shipped",
-      "scope": "enum",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/module/order/enums/order_enums.go · FulfillmentLabel"
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
     },
     {
       "key": "ordHeading",
@@ -3379,6 +3283,30 @@
       "remark": "order page operator type label: system"
     },
     {
+      "key": "ordPartRefund",
+      "value": "Partially refunded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
+    },
+    {
+      "key": "ordPartReturn",
+      "value": "Partially returned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
+    },
+    {
+      "key": "ordPartShip",
+      "value": "Partially shipped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
+    },
+    {
       "key": "ordPayWayPh",
       "value": "e.g. paypal",
       "scope": "admin_ui",
@@ -3459,12 +3387,36 @@
       "remark": "admin/order/order_new.html: 候选检索提交按钮"
     },
     {
+      "key": "ordProcessing",
+      "value": "Processing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
+    },
+    {
+      "key": "ordReadyShip",
+      "value": "Ready to ship",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
+    },
+    {
       "key": "ordRefunded",
       "value": "Order refunded.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
       "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordReshipping",
+      "value": "Reshipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
     },
     {
       "key": "ordRetApproved",
@@ -3489,6 +3441,14 @@
       "httpCode": 200,
       "category": "order",
       "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordReturned",
+      "value": "Returned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
     },
     {
       "key": "ordSalesBack",
@@ -3545,6 +3505,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordUnitItem",
+      "value": "pcs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
+    },
+    {
+      "key": "ordUnitPkg",
+      "value": "pkg",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
     },
     {
       "key": "ordVerbApproved",

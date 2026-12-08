@@ -23,7 +23,6 @@ type LocaleRowResp struct {
 
 // SiteSettingsPageResp 是站点设置页的渲染数据。
 type SiteSettingsPageResp struct {
-	Title        string
 	Projects     []ProjectResp
 	Selected     string
 	Name         string

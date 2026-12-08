@@ -373,7 +373,6 @@ export interface VisitorOrderResp {
     id: string;
     orderNo: string;
     status: string;
-    fulfillmentStatus: string;
     currency: string;
     subtotal: number;
     discountTotal: number;

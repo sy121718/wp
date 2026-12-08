@@ -483,3 +483,41 @@ func TestComponentCSSBucketQueryInsideMedia(t *testing.T) {
 		t.Errorf("容器查询写在 @media 内应当报错\n产物:\n%s", b.String())
 	}
 }
+
+func TestApplyComponentCSSStartingStyleAndModernMotionProps(t *testing.T) {
+	const src = "& .sky-dlg {\n" +
+		"  opacity: 0;\n" +
+		"  interpolate-size: allow-keywords;\n" +
+		"  transition: opacity .18s ease-out, display .18s, overlay .18s;\n" +
+		"  transition-behavior: allow-discrete;\n" +
+		"}\n" +
+		"& .sky-dlg[open] {\n" +
+		"  opacity: 1;\n" +
+		"}\n" +
+		"@starting-style & .sky-dlg[open] {\n" +
+		"  opacity: 0;\n" +
+		"  transform: scale(0.95);\n" +
+		"}\n"
+	var b CSSBuckets
+	mark := b.Mark()
+	if err := ApplyComponentCSS(&b, ".sky-c-n1", src); err != nil {
+		t.Fatalf("解析失败: %v", err)
+	}
+	out := b.String()
+	for _, want := range []string{
+		"interpolate-size: allow-keywords;",
+		"transition-behavior: allow-discrete;",
+		"@starting-style {\n.sky-c-n1 .sky-dlg[open] {\n  opacity: 0;\n  transform: scale(0.95);\n}\n}",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("产物缺少 %q\n%s", want, out)
+		}
+	}
+	var replayed CSSBuckets
+	for _, rule := range b.RulesSince(mark) {
+		replayed.AddRule(rule)
+	}
+	if replayed.String() != out {
+		t.Errorf("CSSBuckets 回放字节不一致:\ngot:\n%s\nwant:\n%s", replayed.String(), out)
+	}
+}

@@ -216,11 +216,11 @@ function loadToolApi(getHost, flushGeometryEdits = async () => true) {
   );
   const src = fs
     .readFileSync(file, "utf8")
-    .replace(/^import[\s\S]*?;\n/gm, "")
+    .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, "")
     // 产物导出形态是 `export { apiMethods };` 块（不是 `export const`）；
     // 剥掉后剩下 `const apiMethods`，vm 的顶层 const 不挂到 context，改成 var 取回。
     .replace(/export\s*\{[\s\S]*?\}\s*;?/g, "")
-    .replace(/^const\s+apiMethods\s*=/gm, "var apiMethods =");
+    .replace(/\bconst\s+apiMethods\s*=/g, "var apiMethods =");
   const ctx = vm.createContext({
     getHost,
     flushGeometryEdits,

@@ -2,7 +2,7 @@
 (function (global: WBUIGlobalHost) {
     'use strict';
 
-    type JSONResponse = import('./browser-contracts.generated.js').JSONResponse;
+    type JSONResponse = import('./browser-contracts.generated.d.ts').JSONResponse;
 
     // 视图注册表：视图名 → 渲染函数 / 预处理 / 预览渲染。
     type ViewRender = (root: Element, data: unknown) => void;

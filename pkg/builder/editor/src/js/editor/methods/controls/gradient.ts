@@ -4,9 +4,9 @@
 // 让作者用滑块和取色器直接调，而不是手写 CSS；识别不了的复杂值回退到文本输入。
 
 import { wbColorPicker } from '../../core.js';
-import type { ColorPickerOptions } from '../../core.js';
-import type { ControlContext } from './base.js';
-import type { Device } from '../../instance.js';
+import type { ColorPickerOptions } from '../../core.ts';
+import type { ControlContext } from './base.ts';
+import type { Device } from '../../instance.ts';
 import { currentDevice, deviceSwitcher, fieldHead, readResponsive, writeResponsive } from './responsive.js';
 
 interface GradientStop {

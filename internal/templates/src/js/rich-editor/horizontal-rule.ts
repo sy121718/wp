@@ -16,6 +16,14 @@
     }
     SRE.ruleInstalled = true;
 
+    function contentFor(): string {
+        var preview = document.createElement('div');
+        preview.className = 'sre-rule-preview';
+        preview.dataset.srePayload = SRE.util!.encodePayload({ type: 'rule' });
+        preview.innerHTML = '<hr class="sre-rule-line">';
+        return preview.outerHTML;
+    }
+
     function attachmentFor(): RichTrixAttachment | null {
         var Trix = window.Trix as RichTrixApi | undefined;
         if (!Trix) {
@@ -23,7 +31,7 @@
         }
         return new Trix.Attachment({
             contentType: SRE.MIME!.RULE,
-            content: SRE.util!.encodePayload({ type: 'rule' }),
+            content: contentFor(),
             filename: '分隔线'
         });
     }
@@ -41,14 +49,15 @@
     function hydrate(node: Element): HTMLElement {
         var Trix = window.Trix;
         var figure = document.createElement('figure');
+        var content = contentFor();
         figure.setAttribute('data-trix-attachment', JSON.stringify({
             contentType: SRE.MIME!.RULE,
-            content: SRE.util!.encodePayload({ type: 'rule' }),
+            content: content,
             filename: '分隔线'
         }));
         figure.setAttribute('data-trix-content-type', SRE.MIME!.RULE);
         figure.className = 'attachment attachment--preview sre-attachment';
-        figure.innerHTML = '<span class="sre-attachment__badge">分隔线</span>';
+        figure.innerHTML = content;
         void Trix;
         void node;
         return figure;

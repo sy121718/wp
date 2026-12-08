@@ -57,6 +57,7 @@
     WBUI.lazy({ url: '/static/js/ui/ai-trend.js', selector: '[data-trend-svg]' });
     WBUI.lazy({ url: '/static/js/ui/ai-models.js', selector: '[data-ai-models-host], [data-write-builder="ai-provider-models"]' });
     WBUI.lazy({ url: '/static/js/ui/product-attribute-values.js', selector: '[data-attribute-value-list], [data-write-builder="product-attribute-values"], [data-write-builder="product-attribute-group"]' });
+    WBUI.lazy({ url: '/static/js/ui/product-edit.js', selector: '[data-write-builder="product-edit"], [data-write-builder="product-category"], [data-write-builder="product-tag"], [data-write-builder="product-bulk-pricing"]' });
     WBUI.lazy({ url: '/static/js/ui/transfer_lines.js', selector: '[data-transfer-lines], [data-transfer-line-add]' });
     WBUI.lazy({ url: '/static/js/ui/inventory_transfer.js', selector: '[data-write-builder="inventory-transfer"]' });
 })(window as WBUIGlobalHost);

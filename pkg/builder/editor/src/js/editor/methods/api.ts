@@ -2,7 +2,7 @@ import { flushGeometryEdits } from '../geometry-inspector.js';
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // 编辑器写操作：保存与发布只经宿主适配器；工具不认识具体应用的端点或回执形状。
 import { getHost } from '../core.js';
-import type { EditorInstance, EditorMethods } from '../instance.js';
+import type { EditorInstance, EditorMethods } from '../instance.ts';
 
 /** 宿主回执：保存后拿到的版本号等事实。字段全部可缺省 —— 不同宿主回的东西不一样。 */
 export interface SaveResult {

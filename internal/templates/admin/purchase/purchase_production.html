@@ -2,17 +2,13 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("purProdTitle", "生产入库（自家工厂）") }}{{end}}
-{{block topbarTitle()}}{{ t("purTitle", "采购入库") }}{{end}}
+{{block topbarTitle()}}{{ t("purProdTitle", "生产入库（自家工厂）") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.purchase.purchases", "project", .SelectedProject)}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 <div class="stack purchase-page">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map(
-                "title", t("purProdTitle", "生产入库（自家工厂）"))}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.purchase.purchases", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>

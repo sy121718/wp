@@ -25,8 +25,7 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/casbin"
 	text "go_wp/pkg/view/jet"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 
 	"go_wp/public/test/support"
@@ -97,7 +96,7 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 	handle := workbenchhttp.New(svc, pages, projects, noopCollections{}, noopPresentations{}, noopBlueprints{})
 	handle.SetInstanceOverrideDeps(noopPresentations{})
 	group.POST("/workbench/block/preview",
-		builtin.CasbinMiddlewareForPath("/api/block/update"), workbenchhttp.PreviewContext, handle.BlockPreviewDraft)
+		mw.CasbinMiddlewareForPath("/api/block/update"), workbenchhttp.PreviewContext, handle.BlockPreviewDraft)
 	writes := 0
 	for name, register := range map[string]func(string, func(*gorm.DB)) error{
 		"create": db.Callback().Create().Before("gorm:create").Register,

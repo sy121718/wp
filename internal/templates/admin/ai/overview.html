@@ -8,9 +8,6 @@
 {{sessionsHref := queryURL("/admin/ai/sessions", "from", .Trend.From, "to", .Trend.To)}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            <h1>{{t("aiOverviewTitle", "AI 用量概览")}}</h1>
-        </div>
         <div class="page-actions">
             <a class="btn btn-sm" href="{{ safeURL((sessionsHref)) }}">{{t("aiSessListTitle", "会话列表")}}</a>
         </div>

@@ -1,0 +1,87 @@
+package builder
+
+import (
+	"os/exec"
+	"strings"
+	"testing"
+
+	_ "go_wp/pkg/builder/components/cookiebanner"
+	_ "go_wp/pkg/builder/components/timeline"
+	"go_wp/internal/templates"
+)
+
+func TestEnhanceDeferViewportOutputAndRuntime(t *testing.T) {
+	src, err := templates.StaticJS("enhance.js")
+	if err != nil {
+		t.Fatalf("读取 enhance.js 失败: %v", err)
+	}
+
+	out := enhanceScriptFor(htmlFeatures{
+		"data-timeline":      {},
+		"data-cookie-banner": {},
+	}, src)
+
+	if !strings.Contains(out, `[initTimelines,"[data-timeline]"]`) {
+		t.Fatalf("视口延迟组件应输出 [fn, selector] 形态，实际输出缺少预期条目:\n%s", out[max(0, len(out)-300):])
+	}
+	if strings.Contains(out, `[initCookieBanners,"`) || !strings.Contains(out, "initCookieBanners") {
+		t.Fatalf("首屏即用组件（cookiebanner）应保持立即执行形态:\n%s", out[max(0, len(out)-300):])
+	}
+
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("缺少 node，跳过 enhance.js 运行时验证")
+	}
+
+	script := `
+const vm = require('node:vm'), assert = require('node:assert/strict');
+const enhanceSrc = process.argv[1];
+
+let observed = [], ioCallback = null, disconnected = 0;
+class FakeIO {
+  constructor(cb, opts) { ioCallback = cb; this.opts = opts; }
+  observe(el) { observed.push(el); }
+  disconnect() { disconnected++; }
+}
+
+const belowFold = { getBoundingClientRect: () => ({ top: 2400, bottom: 2800 }) };
+const aboveFold = { getBoundingClientRect: () => ({ top: 100, bottom: 400 }) };
+const nodesBySel = { '[data-below]': [belowFold], '[data-above]': [aboveFold] };
+
+const called = [];
+const context = vm.createContext({
+  window: { innerHeight: 900, IntersectionObserver: FakeIO },
+  document: {
+    readyState: 'complete',
+    querySelectorAll: sel => nodesBySel[sel] || [],
+    addEventListener: () => {},
+  },
+  called,
+});
+
+vm.runInContext(enhanceSrc + ` + "`" + `
+runSiteEnhancements([
+  function () { called.push('immediate'); },
+  [function () { called.push('above'); }, '[data-above]'],
+  [function () { called.push('below'); }, '[data-below]'],
+]);
+` + "`" + `, context);
+
+assert.deepEqual(called, ['immediate', 'above'], '首屏只应立即执行普通项与首屏附近项');
+assert.equal(observed.length, 1, '首屏外组件应挂入 IntersectionObserver');
+assert.equal(observed[0], belowFold);
+
+ioCallback([{ isIntersecting: false }]);
+assert.deepEqual(called, ['immediate', 'above'], '未进入视口前不得触发');
+
+ioCallback([{ isIntersecting: true }]);
+assert.deepEqual(called, ['immediate', 'above', 'below'], '滚近视口后应触发初始化');
+assert.equal(disconnected, 1, '触发后应断开观察器');
+
+context.window.__WB_REINIT_ENHANCE__();
+assert.equal(called.filter(x => x === 'below').length, 2, '画布局部刷新重扫应同步执行全部项');
+`
+	if res, err := exec.Command(node, "--eval", script, src).CombinedOutput(); err != nil {
+		t.Fatalf("enhance.js 视口延迟运行时验证失败: %v\n%s", err, res)
+	}
+}

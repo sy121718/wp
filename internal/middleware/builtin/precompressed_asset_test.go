@@ -80,7 +80,7 @@ func precompressedAssetRouter() *web.Router {
 	r.Group("/site",
 		SiteCacheMiddleware(),
 		PrecompressedAssetMiddleware("/site"),
-		StaticGzipMiddleware(),
+		mw.StaticGzipMiddleware(),
 	).StaticFS("/", NoDirListFS(publish.ActiveRoot()))
 	return r
 }

@@ -14,64 +14,10 @@ import (
 	presentationenums "go_wp/internal/module/presentation/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
-
-const (
-	articlePublishedText      = contentenums.PublishOkPublished
-	articleRebuiltText        = contentenums.PublishOkRebuilt
-	articleURLUpdatedText     = contentenums.PublishOkURLUpdated
-	articleSwitchedText       = contentenums.PublishOkSwitched
-	articleNoProjectText      = contentenums.PublishErrNoProject
-	articleNoURLPathText      = contentenums.PublishErrNoURLPath
-	articleNoTemplatePickText = contentenums.PublishErrNoTemplatePick
-
-	articleNoTemplateHint = contentenums.PublishHintNoTemplate
-
-	articlePublishUnavailableText = contentenums.PublishErrUnavailable
-
-	articlePublishDepsMissingText = contentenums.PublishErrDepsMissing
-
-	articleNewPathRequiredText = contentenums.PublishErrNewPathRequired
-
-	articleSaveFirstHint = contentenums.PublishHintSaveFirst
-)
-
-func articlePublishTextMsg(key string) articleMsg {
-	return articleMsg{Key: key, Fallback: articlePublishFallbacks[key]}
-}
-
-func articlePublishHintMsg(key string) articleMsg {
-	return articlePublishTextMsg(key)
-}
-
-var articlePublishFallbacks = map[string]string{
-	presentationenums.ErrInvalidParam:         "发布参数不完整，请检查工程、路径与模板。",
-	presentationenums.ErrNotFound:             "这篇文章还没有详情页实例，先发布一次。",
-	presentationenums.ErrNoTemplate:           "该类型没有可用的内容模板，先建一套文章详情模板。",
-	presentationenums.ErrEntityMissing:        "文章不存在，可能已被删除。",
-	presentationenums.ErrBuildFailed:          "构建失败，请检查模板与文章正文后重试。",
-	presentationenums.ErrProjectRequired:      "站点里有多个工程，请显式选择这篇所属的工程。",
-	presentationenums.ErrProjectNotFound:      "选择的站点工程不存在，请刷新后重试。",
-	presentationenums.ErrRegistryMissing:      "实体类型注册表未装配（装配缺陷），请联系管理员。",
-	presentationenums.ErrTemplateTypeMismatch: "这套模板不是文章类型的，换一套再试。",
-	presentationenums.ErrInvalidPath:          "访问路径不合法：必须以 / 开头，且不含空格、引号与 .. 路径段。",
-	presentationenums.ErrSamePath:             "新路径与当前路径相同，没有需要修改的地方。",
-	presentationenums.ErrPathOccupied:         "这个路径已被其他页面或详情页占用，换一个再试。",
-	articlePublishedText:                      "已发布。文章详情页已上线，访问面立即可见。",
-	articleRebuiltText:                        "已重新发布。原路径的产物已更新。",
-	articleURLUpdatedText:                     "已改 URL。新路径已上线，旧路径按你的选择处理（301 跳转或直接失效）。",
-	articleSwitchedText:                       "已切换详情模板并重新发布，线上产物已更新。",
-	articleNoProjectText:                      "请先选择这篇文章属于哪个站点工程。",
-	articleNoURLPathText:                      "请填写文章详情页的访问路径。",
-	articleNoTemplatePickText:                 "请选择一套文章详情模板。",
-	articleNoTemplateHint:                     "这个站还没有「文章详情模板」（entityType=article 的内容模板），所以现在没有东西可以渲染这篇文章。模板的建立与内容编辑链路目前没有后台入口，需要先建一套 article 类型的内容模板，再回来发布。",
-	articlePublishUnavailableText:             "发布能力未装配，请联系管理员。",
-	articlePublishDepsMissingText:             "发布能力未装配（装配缺陷），本页只显示文章内容。",
-	articleNewPathRequiredText:                "请填写新的访问路径。",
-	articleSaveFirstHint:                      "先保存这篇文章，再回来看发布状态。",
-}
 
 func (h *Handle) ArticlePublish(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticlePublishReq](c)
@@ -82,11 +28,11 @@ func (h *Handle) ArticlePublish(c *web.Ctx) {
 	id, projectID, urlPath, templateID := form.ID, form.ProjectID, articleURLPath(form.URLPath), form.TemplateID
 
 	if h.publishInstances == nil {
-		articleEditJump(c, false, id, articlePublishTextMsg(articlePublishUnavailableText))
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.PublishErrUnavailable))
 		return
 	}
-	if text, missing := articlePublishMissing(projectID, urlPath); missing {
-		articleEditJump(c, false, id, articlePublishTextMsg(text))
+	if key, missing := articlePublishMissing(projectID, urlPath); missing {
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(key))
 		return
 	}
 	inst, err := h.publishInstances.CreateInstance(c.Request().Context(), &presentationdto.CreateInstanceReq{
@@ -94,14 +40,14 @@ func (h *Handle) ArticlePublish(c *web.Ctx) {
 		URLPath: urlPath, ProjectID: projectID, TemplateID: templateID,
 	})
 	if err != nil {
-		articleEditJump(c, false, id, articlePublishErrMsg(c, err))
+		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
 	if len(articleActivePaths(c.Request().Context(), h.publishInstances, inst)) == 0 {
 		pageview.FailScene(c, articleErrScene, presentationenums.Err(presentationenums.ErrBuildFailed))
 		return
 	}
-	articleEditJump(c, true, id, articlePublishTextMsg(articlePublishedText))
+	pageview.SuccessMessage(c, contentenums.PublishOkPublished, "已发布。")
 }
 
 // articleURLPath 把发布路径归一为站点绝对路径；空串保持空串交由必填校验。
@@ -112,13 +58,13 @@ func articleURLPath(p string) string {
 	return p
 }
 
-// articlePublishMissing 按发布表单的必填顺序给第一条缺项文案；两者都不缺时 missing=false。
-func articlePublishMissing(projectID, urlPath string) (text string, missing bool) {
+// articlePublishMissing 按发布表单的必填顺序给第一条缺项 key；两者都不缺时 missing=false。
+func articlePublishMissing(projectID, urlPath string) (key string, missing bool) {
 	if projectID == "" {
-		return articleNoProjectText, true
+		return contentenums.PublishErrNoProject, true
 	}
 	if urlPath == "" {
-		return articleNoURLPathText, true
+		return contentenums.PublishErrNoURLPath, true
 	}
 	return "", false
 }
@@ -129,20 +75,18 @@ func (h *Handle) ArticleRebuild(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
-	id := form.ID
 	if h.publishInstances == nil {
-		articleEditJump(c, false, id, articlePublishTextMsg(articlePublishUnavailableText))
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.PublishErrUnavailable))
 		return
 	}
-	if _, err := h.publishInstances.Rebuild(c.Request().Context(), &presentationdto.RebuildReq{EntityID: id, ProjectID: form.ProjectID}); err != nil {
-		articleEditJump(c, false, id, articlePublishErrMsg(c, err))
+	if _, err := h.publishInstances.Rebuild(c.Request().Context(), &presentationdto.RebuildReq{EntityID: form.ID, ProjectID: form.ProjectID}); err != nil {
+		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
-	articleEditJump(c, true, id, articlePublishTextMsg(articleRebuiltText))
+	pageview.SuccessMessage(c, contentenums.PublishOkRebuilt, "已重新发布。")
 }
 
 // ArticleSwitchTemplate 切换文章详情模板并重新发布；templateId 为空表示回到绑定默认模板。
-// 控制器只做「绑定 → 调业务 → 出口」三件事，失败文案的选源在 articleSwitchTemplate 里。
 func (h *Handle) ArticleSwitchTemplate(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticleSwitchTemplateReq](c)
 	if err != nil {
@@ -150,32 +94,28 @@ func (h *Handle) ArticleSwitchTemplate(c *web.Ctx) {
 		return
 	}
 	if h.publishInstances == nil {
-		articleEditJump(c, false, form.ID, articlePublishTextMsg(articlePublishUnavailableText))
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.PublishErrUnavailable))
 		return
 	}
-	if msg, failed := articleSwitchTemplate(c, h, form); failed {
-		articleEditJump(c, false, form.ID, msg)
+	if err := articleSwitchTemplate(c.Request().Context(), h, form); err != nil {
+		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
-	articleEditJump(c, true, form.ID, articlePublishTextMsg(articleSwitchedText))
+	pageview.SuccessMessage(c, contentenums.PublishOkSwitched, "已切换详情模板并重新发布。")
 }
 
 // articleSwitchTemplate 找到文章详情实例并按所选模板重新发布。
-// 三个入参（c / h / form）不构成控制器形态，编排判据只数单 web.Ctx 形参的函数。
-func articleSwitchTemplate(c *web.Ctx, h *Handle, form *contentdto.ArticleSwitchTemplateReq) (articleMsg, bool) {
-	ctx := c.Request().Context()
+func articleSwitchTemplate(ctx context.Context, h *Handle, form *contentdto.ArticleSwitchTemplateReq) error {
 	inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
 		EntityType: articleEntityType, EntityID: form.ID, ProjectID: form.ProjectID,
 	})
 	if err != nil || inst == nil {
-		return articlePublishTextMsg(presentationenums.ErrNotFound), true
+		return presentationenums.Err(presentationenums.ErrNotFound)
 	}
-	if _, err := h.publishInstances.ReapplyPreset(ctx, &presentationdto.ReapplyPresetReq{
+	_, err = h.publishInstances.ReapplyPreset(ctx, &presentationdto.ReapplyPresetReq{
 		InstanceID: inst.ID, ProjectID: form.ProjectID, TemplateID: strings.TrimSpace(form.TemplateID),
-	}); err != nil {
-		return articlePublishErrMsg(c, err), true
-	}
-	return articleMsg{}, false
+	})
+	return err
 }
 
 func (h *Handle) ArticleUpdateURL(c *web.Ctx) {
@@ -184,34 +124,33 @@ func (h *Handle) ArticleUpdateURL(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
-	id := form.ID
 	if h.publishInstances == nil {
-		articleEditJump(c, false, id, articlePublishTextMsg(articlePublishUnavailableText))
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.PublishErrUnavailable))
 		return
 	}
 	if form.NewPath == "" {
-		articleEditJump(c, false, id, articlePublishTextMsg(articleNewPathRequiredText))
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.PublishErrNewPathRequired))
 		return
 	}
 	if _, err := h.publishInstances.UpdateURL(c.Request().Context(), &presentationdto.UpdateURLReq{
 		EntityType:   articleEntityType,
-		EntityID:     id,
+		EntityID:     form.ID,
 		ProjectID:    form.ProjectID,
 		NewPath:      form.NewPath,
 		WithRedirect: form.WithRedirect,
 	}); err != nil {
-		articleEditJump(c, false, id, articlePublishErrMsg(c, err))
+		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
-	articleEditJump(c, true, id, articlePublishTextMsg(articleURLUpdatedText))
+	pageview.SuccessMessage(c, contentenums.PublishOkURLUpdated, "已改 URL。")
 }
 
 func articlePublishView(ctx context.Context, h *Handle, id, slug, projectID string, projectOptions []contentdto.OptionResp) contentdto.ArticlePublishBlockResp {
 	if strings.TrimSpace(id) == "" {
-		return articlePublishUnavailable(articlePublishHintMsg(articleSaveFirstHint))
+		return articlePublishUnavailable(facing.Msg{Key: contentenums.PublishHintSaveFirst, Fallback: "先保存这篇文章，再回来看发布状态。"})
 	}
 	if h.publishInstances == nil {
-		return articlePublishUnavailable(articlePublishHintMsg(articlePublishDepsMissingText))
+		return articlePublishUnavailable(facing.Msg{Key: contentenums.PublishErrDepsMissing, Fallback: "发布能力未装配（装配缺陷），本页只显示文章内容。"})
 	}
 
 	out := contentdto.ArticlePublishBlockResp{PublishConfigured: true, Projects: projectOptions}
@@ -238,20 +177,16 @@ func articlePublishView(ctx context.Context, h *Handle, id, slug, projectID stri
 		out.HasTemplates = len(templates) > 0
 		return out
 	}
-	out.DefaultURLPath = articleDetailDefaultPath(ctx, h, out.ProjectID, slug, id)
+	out.DefaultURLPath = articleDetailDefaultPathForItem(ctx, h, out.ProjectID, slug, id)
 	templates := articleTemplateOptions(ctx, h, out.ProjectID)
 	out.Templates = templates
 	out.HasTemplates = len(templates) > 0
-	out.NoTemplateHint = articlePublishHintMsg(articleNoTemplateHint)
 	return out
 }
 
-func articlePublishUnavailable(hint articleMsg) contentdto.ArticlePublishBlockResp {
-
+func articlePublishUnavailable(hint facing.Msg) contentdto.ArticlePublishBlockResp {
 	return contentdto.ArticlePublishBlockResp{
 		PublishHint: hint,
-
-		NoTemplateHint: articlePublishHintMsg(""),
 	}
 }
 
@@ -271,6 +206,18 @@ func articleActivePaths(ctx context.Context, port articlePublishPort, inst *pres
 		}
 	}
 	return paths
+}
+
+func articleDetailDefaultPathForItem(ctx context.Context, h *Handle, projectID, slug, id string) string {
+	if h != nil && h.svc != nil && id != "" && projectID != "" {
+		if got, err := h.svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: id}); err == nil && got != nil {
+			catSlug := strings.Trim(articleStr(got.Data, "categorySlug"), "/")
+			if catSlug != "" && slug != "" {
+				return articleImportPathPrefix + catSlug + "/" + strings.Trim(slug, "/")
+			}
+		}
+	}
+	return articleDetailDefaultPath(ctx, h, projectID, slug, id)
 }
 
 func articleDetailDefaultPath(ctx context.Context, h *Handle, projectID, slug, id string) string {
@@ -302,14 +249,3 @@ func articleTemplateOptions(ctx context.Context, h *Handle, projectID string) []
 	}
 	return out
 }
-
-func articlePublishErrMsg(c *web.Ctx, err error) articleMsg {
-	return articleErrMsgOf(c, articlePublishFallbacks, err)
-}
-
-const (
-	articlePublishPath  = "/admin/articles/publish"
-	articleRebuildPath  = "/admin/articles/rebuild"
-	articleListPath     = "/admin/articles"
-	articleEditPagePath = "/admin/articles/edit"
-)

@@ -169,60 +169,60 @@ func (s *Service) assignReserveWarehousesWith(ctx context.Context, projectID str
 	lines []inventorydto.ReserveStockLine, sign int) (out []inventorydto.ReserveStockLine, err error) {
 	hasPending := false
 	variantIDs := make([]string, 0, len(lines))
-	seen := make(map[string]bool, len(lines))
+	skuCodes := make([]string, 0, len(lines))
+	seenVar := make(map[string]bool, len(lines))
+	seenSKU := make(map[string]bool, len(lines))
 	for i := range lines {
 		if strings.TrimSpace(lines[i].WarehouseID) != "" {
 			continue
 		}
 		hasPending = true
 		v := strings.TrimSpace(lines[i].VariantID)
-		if v != "" && !seen[v] {
-			seen[v] = true
+		if v != "" && !seenVar[v] {
+			seenVar[v] = true
 			variantIDs = append(variantIDs, v)
+		}
+		sku := strings.ToUpper(strings.TrimSpace(lines[i].SKUCode))
+		if sku != "" && !seenSKU[sku] {
+			seenSKU[sku] = true
+			skuCodes = append(skuCodes, sku)
 		}
 	}
 	if !hasPending {
 		return lines, nil
 	}
-	candidates, err := s.deductCandidatesOf(ctx, projectID, variantIDs)
+	candidates, err := s.deductCandidatesOf(ctx, projectID, variantIDs, skuCodes)
 	if err != nil {
 		return nil, err
 	}
-	avail := make(map[string][]deductCandidate, len(variantIDs))
-	for _, c := range candidates {
-		if c == nil || c.variantID == "" || !c.trackQuantity {
-			continue
-		}
-		entry := *c
-		if sign < 0 {
-			// 释放：按每仓已预占的量摊回（可用量已扣掉预占，不能按可用量摊）。
-			entry.available = c.reserved
-		}
-		avail[c.variantID] = append(avail[c.variantID], entry)
-	}
+	byVar, bySKU := indexDeductCandidates(candidates, sign)
 	out = make([]inventorydto.ReserveStockLine, len(lines))
 	copy(out, lines)
 
-	cursor := make(map[string]int, len(variantIDs))
+	cursor := make(map[string]int, len(lines))
 	for i := range lines {
 		if strings.TrimSpace(lines[i].WarehouseID) != "" {
 			continue
 		}
 		line := lines[i]
-		v := strings.TrimSpace(line.VariantID)
-		pieces, aerr := allocatePieces(avail[v], cursor[v], line.Quantity)
+		cands, ckey := pickDeductCandidates(line.VariantID, line.SKUCode, byVar, bySKU)
+		pieces, aerr := allocatePieces(cands, cursor[ckey], line.Quantity)
 		if aerr != nil {
 			return nil, aerr
 		}
-		cursor[v] += line.Quantity
+		cursor[ckey] += line.Quantity
 
 		out[i].WarehouseID = pieces[0].warehouseID
-		out[i].SKUCode = pieces[0].skuCode
+		if pieces[0].skuCode != "" {
+			out[i].SKUCode = pieces[0].skuCode
+		}
 		out[i].Quantity = pieces[0].take
 		for _, p := range pieces[1:] {
 			extra := line
 			extra.WarehouseID = p.warehouseID
-			extra.SKUCode = p.skuCode
+			if p.skuCode != "" {
+				extra.SKUCode = p.skuCode
+			}
 			extra.Quantity = p.take
 			out = append(out, extra)
 		}

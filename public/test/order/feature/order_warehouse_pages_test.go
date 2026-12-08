@@ -76,7 +76,7 @@ func TestReturnPageShowsWarehouseFacts(t *testing.T) {
 	_ = userID
 }
 
-func TestFulfillmentAxisFollowsShipment(t *testing.T) {
+func TestUnifiedStatusFollowsShipment(t *testing.T) {
 	f := newOrderFixture(t)
 	if f == nil {
 		return
@@ -90,17 +90,17 @@ func TestFulfillmentAxisFollowsShipment(t *testing.T) {
 	f.payOrder(t, created.ID)
 	itemIDs := f.orderItemIDs(t, created.ID)
 
-	fulfillmentOf := func() (status, fulfillment string) {
+	headOf := func() *orderdto.OrderResp {
 		t.Helper()
 		detail, derr := f.orders.GetOrder(ctx, &orderdto.GetOrderReq{ProjectID: f.projectID, OrderID: created.ID})
 		if derr != nil || detail.Head == nil {
 			t.Fatalf("读订单详情失败: %v", derr)
 		}
-		return detail.Head.Status, detail.Head.FulfillmentStatus
+		return detail.Head
 	}
 
-	if _, fulfillment := fulfillmentOf(); fulfillment != ordermodel.FulfillmentPaid {
-		t.Fatalf("已付款未发货时履约应是 paid，实际 %q", fulfillment)
+	if head := headOf(); head.Status != ordermodel.OrderStatusPaid {
+		t.Fatalf("已付款未发货时状态应是 paid，实际 %q", head.Status)
 	}
 
 	if _, serr := f.orders.ShipOrder(ctx, &orderdto.ShipOrderReq{
@@ -109,19 +109,19 @@ func TestFulfillmentAxisFollowsShipment(t *testing.T) {
 	}); serr != nil {
 		t.Fatalf("部分发货失败: %v", serr)
 	}
-	status, fulfillment := fulfillmentOf()
-	if status != ordermodel.OrderStatusPaid {
-		t.Fatalf("部分发货后订单状态应仍是 paid，实际 %s", status)
+	head := headOf()
+	if head.Status != ordermodel.OrderStatusPartialShipped {
+		t.Fatalf("部分发货后订单状态应是 partial_shipped，实际 %s", head.Status)
 	}
-	if fulfillment != ordermodel.FulfillmentPartial {
-		t.Fatalf("部分发货后履约应是 partial，实际 %q", fulfillment)
+	if head.ItemQty != 4 || head.ShippedQty != 2 {
+		t.Fatalf("部分发货后件数事实应为 ItemQty=4, ShippedQty=2，实际 %d/%d", head.ItemQty, head.ShippedQty)
 	}
 
 	list, lerr := f.orders.ListOrders(ctx, &orderdto.ListOrderReq{
-		ProjectID: f.projectID, FulfillmentStatus: ordermodel.FulfillmentPartial,
+		ProjectID: f.projectID, Status: ordermodel.OrderStatusShipped,
 	})
 	if lerr != nil {
-		t.Fatalf("按履约筛选失败: %v", lerr)
+		t.Fatalf("按已发货筛选失败: %v", lerr)
 	}
 	found := false
 	for _, o := range list.List {
@@ -130,10 +130,10 @@ func TestFulfillmentAxisFollowsShipment(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Fatalf("按 partial 筛选应回这张部分发货的单")
+		t.Fatalf("按 shipped 筛选应包含 partial_shipped 的单")
 	}
-	if list.FulfillmentCounts[ordermodel.FulfillmentPartial] != 1 {
-		t.Fatalf("履约计数应记 1 张 partial，实际 %d", list.FulfillmentCounts[ordermodel.FulfillmentPartial])
+	if list.Counts[ordermodel.OrderStatusShipped] != 1 {
+		t.Fatalf("已发货桶计数应记 1 张，实际 %d", list.Counts[ordermodel.OrderStatusShipped])
 	}
 
 	if _, serr := f.orders.ShipOrder(ctx, &orderdto.ShipOrderReq{
@@ -142,12 +142,12 @@ func TestFulfillmentAxisFollowsShipment(t *testing.T) {
 	}); serr != nil {
 		t.Fatalf("剩余发货失败: %v", serr)
 	}
-	status, fulfillment = fulfillmentOf()
-	if status != ordermodel.OrderStatusShipped {
-		t.Fatalf("全部发完后订单状态应是 shipped，实际 %s", status)
+	head = headOf()
+	if head.Status != ordermodel.OrderStatusShipped {
+		t.Fatalf("全部发完后订单状态应是 shipped，实际 %s", head.Status)
 	}
-	if fulfillment != ordermodel.FulfillmentShipped {
-		t.Fatalf("全部发完后履约应是 shipped，实际 %q", fulfillment)
+	if head.ItemQty != 4 || head.ShippedQty != 4 {
+		t.Fatalf("全部发完后件数事实应为 ItemQty=4, ShippedQty=4，实际 %d/%d", head.ItemQty, head.ShippedQty)
 	}
 }
 

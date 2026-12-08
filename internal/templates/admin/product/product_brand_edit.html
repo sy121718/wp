@@ -1,7 +1,7 @@
 {* admin/product/product_brand_edit.html — 编辑品牌页：主表单 + SEO 评分（独立只读区域）。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ .Brand.Name }}{{end}}
-{{block topbarTitle()}}{{ t("brandTitle", "商品品牌") }}{{end}}
+{{block topbarTitle()}}{{if .Brand && .Brand.Name != ""}}{{ .Brand.Name }}{{else}}{{ t("brandTitle", "商品品牌") }}{{end}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{b := .Brand}}
@@ -12,11 +12,15 @@
 <link rel="stylesheet" href="/static/css/rich-editor.css">
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", b.Name)}}
-            {{if b.Slug != ""}}<p class="page-sub"><code>{{b.Slug}}</code></p>{{end}}
+        {{if b.Slug != ""}}
+        <div class="page-head-nav">
+            <span class="page-sub"><code>{{b.Slug}}</code></span>
         </div>
+        {{end}}
         <div class="page-actions">
+            {{if b.ID != ""}}
+            <a class="btn btn-ghost" href="{{ safeURL(queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "brand", "id", b.ID)) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
+            {{end}}
             <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>
@@ -43,6 +47,10 @@
         <h2 class="card-title mb-lg">{{ t("pRowSeoScore", "SEO 评分") }}</h2>
         {{include "components/product_seo_form.html" map("Kind", "brand", "ProjectID", selectedProject, "ID", b.ID, "CSRF", csrf)}}
     </section>
+    {{end}}
+
+    {{if isset(.Landing)}}
+    {{include "components/taxonomy_landing_card.html" map("Landing", .Landing, "ProjectID", selectedProject, "CSRF", csrf)}}
     {{end}}
 </div>
 <script src="/static/vendor/trix/trix.umd.min.js"></script>

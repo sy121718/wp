@@ -2,7 +2,9 @@ package contentdto
 
 import (
 	"strings"
+	"unicode"
 
+	contentenums "go_wp/internal/module/content/enums"
 	"go_wp/pkg/richtext"
 	"go_wp/pkg/seo"
 )
@@ -19,8 +21,16 @@ type ArticleFormReq struct {
 	ID               string `form:"id"`
 	Slug             string `form:"slug"`
 	Title            string `form:"title"`
-	Category         string `form:"category" binding:"max=100"`
+	Category         string   `form:"category" binding:"max=100"`
+	CategoryID       string   `form:"categoryId"`
+	CategoryIDs      []string `form:"categoryIds"`
+	CategorySlug     string   `form:"categorySlug"`
+	Categories       []string `form:"-"`
+	CategorySlugs    []string `form:"-"`
 	Body             string `form:"body"`
+	BodyMode         string `form:"bodyMode"`
+	BodyBlockID      string `form:"bodyBlockId"`
+	OpenVisual       string `form:"openVisual"`
 	Excerpt          string `form:"excerpt"`
 	FeaturedImage    string `form:"featuredImage"`
 	FeaturedImageAlt string `form:"featuredImageAlt" binding:"max=500"`
@@ -29,27 +39,98 @@ type ArticleFormReq struct {
 	URL string `form:"url"`
 }
 
-// Normalize 统一清洗正文并去掉其余字段的首尾空白。
+// DefaultSlugFromTitle 把文章标题归一为默认路径（slug）：去首尾空白与斜杠，
+// 空白与标点折叠为连字符，保留 Unicode 字母数字（含中文）。
+func DefaultSlugFromTitle(title string) string {
+	s := strings.TrimSpace(title)
+	if s == "" {
+		return ""
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	lastDash := true
+	for _, r := range s {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			b.WriteRune(unicode.ToLower(r))
+			lastDash = false
+		case r == '-' || r == '_' || unicode.IsSpace(r) || r == '/':
+			if !lastDash {
+				b.WriteByte('-')
+				lastDash = true
+			}
+		}
+	}
+	out := strings.Trim(b.String(), "-")
+	if out == "" {
+		return "article"
+	}
+	return out
+}
+
+// Normalize 统一清洗正文并去掉其余字段的首尾空白；路径留空时默认按标题生成。
 //
 // 显式方法而不是 pkg/binding 的 FormBinder 钩子：普通表单走 Gin 原生 FormPost 绑定，
 // 清洗由控制器在绑定成功后显式调用，绑定层不再承担第二次解析。
 func (r *ArticleFormReq) Normalize() {
+	r.ProjectID = strings.TrimSpace(r.ProjectID)
 	r.ID = strings.TrimSpace(r.ID)
-	r.Slug = strings.TrimSpace(r.Slug)
 	r.Title = strings.TrimSpace(r.Title)
+	r.Slug = strings.Trim(strings.TrimSpace(r.Slug), "/")
+	if r.Slug == "" && r.Title != "" {
+		r.Slug = DefaultSlugFromTitle(r.Title)
+	}
 	r.Category = strings.TrimSpace(r.Category)
+	r.CategoryID = strings.TrimSpace(r.CategoryID)
+	r.CategorySlug = strings.TrimSpace(r.CategorySlug)
+	r.CategoryIDs = uniqueTrimmedIDs(r.CategoryIDs)
+	if len(r.CategoryIDs) == 0 && r.CategoryID != "" {
+		r.CategoryIDs = []string{r.CategoryID}
+	}
 	r.Body = richtext.SanitizeRichHTML(r.Body)
+	if strings.TrimSpace(r.BodyMode) == "visual" {
+		r.BodyMode = "visual"
+	} else {
+		r.BodyMode = "rich"
+	}
+	r.BodyBlockID = strings.TrimSpace(r.BodyBlockID)
+	r.OpenVisual = strings.TrimSpace(r.OpenVisual)
 	r.Excerpt = strings.TrimSpace(r.Excerpt)
 	r.FeaturedImage = strings.TrimSpace(r.FeaturedImage)
 	r.FeaturedImageAlt = strings.TrimSpace(r.FeaturedImageAlt)
 	r.URL = strings.TrimSpace(r.URL)
 }
 
+func uniqueTrimmedIDs(raw []string) []string {
+	if len(raw) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(raw))
+	out := make([]string, 0, len(raw))
+	for _, s := range raw {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
+		if _, ok := seen[s]; ok {
+			continue
+		}
+		seen[s] = struct{}{}
+		out = append(out, s)
+	}
+	return out
+}
+
 // Data 把表单投影成内容实体的数据字段。
 func (r *ArticleFormReq) Data() map[string]any {
-	return map[string]any{
+	out := map[string]any{
 		"title":            r.Title,
 		"category":         r.Category,
+		"categoryId":       r.CategoryID,
+		"categorySlug":     r.CategorySlug,
+		"categories":       r.Categories,
+		"categoryIds":      r.CategoryIDs,
+		"categorySlugs":    r.CategorySlugs,
 		"body":             r.Body,
 		"excerpt":          r.Excerpt,
 		"featuredImage":    r.FeaturedImage,
@@ -58,6 +139,47 @@ func (r *ArticleFormReq) Data() map[string]any {
 		"seoDescription":   r.Excerpt,
 		"focusKeyword":     seo.AutoFocusKeyword(r.Title, r.Body),
 	}
+	if r.BodyMode != "" {
+		out["bodyMode"] = r.BodyMode
+	}
+	if r.BodyBlockID != "" {
+		out["bodyBlockId"] = r.BodyBlockID
+	}
+	return out
+}
+
+// ArticleVisualBodyReq 是「用可视化编辑本文正文」的表单。
+type ArticleVisualBodyReq struct {
+	ID        string `form:"id"`
+	ProjectID string `form:"projectId"`
+}
+
+// Validate 修剪并校验必填标识。
+func (r *ArticleVisualBodyReq) Validate() error {
+	r.ID = strings.TrimSpace(r.ID)
+	r.ProjectID = strings.TrimSpace(r.ProjectID)
+	if r.ID == "" || r.ProjectID == "" {
+		return contentenums.Err(contentenums.ErrMissingID)
+	}
+	return nil
+}
+
+// ArticleBodyModeReq 是切换文章正文编辑模式（rich / visual）的表单。
+type ArticleBodyModeReq struct {
+	ID        string `form:"id"`
+	ProjectID string `form:"projectId"`
+	BodyMode  string `form:"bodyMode"`
+}
+
+// Validate 修剪并校验必填标识与合法模式值。
+func (r *ArticleBodyModeReq) Validate() error {
+	r.ID = strings.TrimSpace(r.ID)
+	r.ProjectID = strings.TrimSpace(r.ProjectID)
+	r.BodyMode = strings.TrimSpace(r.BodyMode)
+	if r.ID == "" || r.ProjectID == "" || (r.BodyMode != "rich" && r.BodyMode != "visual") {
+		return contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	return nil
 }
 
 // ArticleRebuildReq 在指定工程重新发布文章，不改变其他工程的副本。

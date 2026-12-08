@@ -49,19 +49,34 @@ func (m *Model) ListStockCandidatesByIDs(ctx context.Context, projectID string, 
 	return list, err
 }
 
-func (m *Model) ListDeductCandidates(ctx context.Context, projectID string, variantIDs []string) (list []*StockCandidatesRow, err error) {
-	if len(variantIDs) == 0 {
+func (m *Model) ListDeductCandidates(ctx context.Context, projectID string, variantIDs, skuCodes []string) (list []*StockCandidatesRow, err error) {
+	if len(variantIDs) == 0 && len(skuCodes) == 0 {
 		return nil, nil
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Table("inventory_stocks AS s").
+		q := tx.WithContext(ctx).Table("inventory_stocks AS s").
 			Select("s.id, s.variant_id, s.warehouse_id, s.quantity, s.reserved_quantity, "+
-				"s.track_quantity, w.code AS warehouse_code, w.deduct_priority AS deduct_priority").
+				"s.track_quantity, s.sku_code, w.code AS warehouse_code, w.deduct_priority AS deduct_priority").
 			Joins("JOIN inventory_warehouses AS w ON w.id = s.warehouse_id").
-			Where("w.status = ?", "active").
-			Where("s.variant_id IN ?", variantIDs).
-			Order("w.deduct_priority ASC, w.code ASC, w.id ASC, s.id ASC").
+			Where("w.status = ? AND w.sellable = ? AND s.status = ?", "active", true, "active")
+		switch {
+		case len(variantIDs) > 0 && len(skuCodes) > 0:
+			q = q.Where("(s.variant_id IN ? OR UPPER(s.sku_code) IN ?)", variantIDs, skuCodes)
+		case len(variantIDs) > 0:
+			q = q.Where("s.variant_id IN ?", variantIDs)
+		default:
+			q = q.Where("UPPER(s.sku_code) IN ?", skuCodes)
+		}
+		return q.Order("w.deduct_priority ASC, w.code ASC, w.id ASC, s.sku_code ASC, s.id ASC").
 			Scan(&list).Error
+	})
+	return list, err
+}
+
+func (m *Model) ListStocksByWarehouse(ctx context.Context, projectID, warehouseID string) (list []*StockEntity, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		list, err = m.ListStocksByWarehouseTx(ctx, tx, projectID, warehouseID)
+		return err
 	})
 	return list, err
 }

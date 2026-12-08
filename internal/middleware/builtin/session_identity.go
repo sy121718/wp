@@ -1,6 +1,7 @@
 package builtin
 
 import (
+	mw "go_wp/pkg/middleware"
 	"strconv"
 	"strings"
 
@@ -8,7 +9,7 @@ import (
 )
 
 func CurrentUserID(c *web.Ctx) uint64 {
-	if id := GetUserID(c); id > 0 {
+	if id := mw.GetUserID(c); id > 0 {
 		return uint64(id)
 	}
 	return 0
@@ -23,7 +24,7 @@ func CurrentUserIDText(c *web.Ctx) string {
 }
 
 func OperatorName(c *web.Ctx) string {
-	if name := strings.TrimSpace(GetUsername(c)); name != "" {
+	if name := strings.TrimSpace(mw.GetUsername(c)); name != "" {
 		return name
 	}
 	value, exists := c.Get("user_id")

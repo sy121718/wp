@@ -10,25 +10,27 @@ import (
 // 站点公开详情页的固定种类。种类是编译期常量：新增实体类型时同步加一行，
 // 与实体注册表的对账由 public/test/architecture/url_kinds_contract_test.go 守着。
 const (
-	KindArticle  = "article"
-	KindProduct  = "product"
-	KindCategory = "product_category"
-	KindBrand    = "product_brand"
-	KindTag      = "product_tag"
+	KindArticle         = "article"
+	KindArticleCategory = "article_category"
+	KindProduct         = "product"
+	KindCategory        = "product_category"
+	KindBrand           = "product_brand"
+	KindTag             = "product_tag"
 )
 
 // DefaultURLPatterns 是各种类的默认详情页路径模式。
 var DefaultURLPatterns = map[string]string{
-	KindArticle:  "/blog/" + pathkit.PlaceholderSlug,
-	KindProduct:  "/products/" + pathkit.PlaceholderSlug,
-	KindCategory: "/category/" + pathkit.PlaceholderSlug,
-	KindBrand:    "/brand/" + pathkit.PlaceholderSlug,
-	KindTag:      "/tag/" + pathkit.PlaceholderSlug,
+	KindArticle:         "/blog/" + pathkit.PlaceholderSlug,
+	KindArticleCategory: "/blog/" + pathkit.PlaceholderSlug,
+	KindProduct:         "/products/" + pathkit.PlaceholderSlug,
+	KindCategory:        "/category/" + pathkit.PlaceholderSlug,
+	KindBrand:           "/brand/" + pathkit.PlaceholderSlug,
+	KindTag:             "/tag/" + pathkit.PlaceholderSlug,
 }
 
 // KnownURLKinds 是站点设置里可配置的 URL 规则种类，顺序即后台展示顺序。
 // 展示名不在这里：界面文案归 Jet 模板按 Kind 取词。
-var KnownURLKinds = []string{KindArticle, KindProduct, KindCategory, KindBrand, KindTag}
+var KnownURLKinds = []string{KindArticle, KindArticleCategory, KindProduct, KindCategory, KindBrand, KindTag}
 
 // URLPatternOf 取某种类的生效路径模式：工程配置优先，缺省回退默认模式。
 func URLPatternOf(kind string, patterns map[string]string) string {

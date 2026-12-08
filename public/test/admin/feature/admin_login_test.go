@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminmodel "go_wp/internal/module/admin/model"
 	adminservice "go_wp/internal/module/admin/service"
@@ -170,7 +171,7 @@ func TestAdminLoginSuccessReturnsCSRFToken(t *testing.T) {
 	engine.POST("/api/admin/login", handle.AdminLogin)
 
 	engine.POST("/api/admin/logout",
-		builtin.SessionAuthMiddleware(),
+		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		handle.AdminLogout,
 	)

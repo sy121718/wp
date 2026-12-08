@@ -539,6 +539,29 @@ func (m *Model) DeleteTx(ctx context.Context, tx *gorm.DB, id string) (err error
 	return tx.WithContext(ctx).Model(&ProductEntity{}).Where("id = ?", id).Delete(&ProductEntity{}).Error
 }
 
+// HasPriceAdjustmentItemsTx 检查商品或其变体是否被调价历史明细引用（外键 RESTRICT）。
+func (m *Model) HasPriceAdjustmentItemsTx(ctx context.Context, tx *gorm.DB, productIDs []string) (bool, error) {
+	if len(productIDs) == 0 {
+		return false, nil
+	}
+	var count int64
+	if err := tx.WithContext(ctx).Table("product_price_adjustment_items").
+		Where("product_id IN ?", productIDs).
+		Limit(1).Count(&count).Error; err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+// DeleteRatingsByProductsTx 清理待删商品的评分明细，避免残留孤儿评分。
+func (m *Model) DeleteRatingsByProductsTx(ctx context.Context, tx *gorm.DB, productIDs []string) error {
+	if len(productIDs) == 0 {
+		return nil
+	}
+	return tx.WithContext(ctx).Table("product_ratings").
+		Where("product_id IN ?", productIDs).Delete(nil).Error
+}
+
 func (m *Model) ListVariants(ctx context.Context, productID string) (list []*VariantEntity, err error) {
 	err = m.VariantDB(ctx).Where("product_id = ?", productID).
 		Order("sort ASC, create_time ASC, id ASC").Find(&list).Error

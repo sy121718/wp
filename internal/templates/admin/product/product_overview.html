@@ -13,11 +13,6 @@
 {{base := "/admin/products/overview"}}
 <div class="stack sales-page">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1 class="page-title">{{ t("prdOvTitle", "商品概览") }}</h1>
-            </div>
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.order.overview", "project", selectedProject) }}">{{ t("oeOvTitle", "订单概览") }}</a>
             <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">{{ t("pListTitle", "商品列表") }}</a>
@@ -42,14 +37,17 @@
             {{else}}
             <input type="hidden" name="project" value="{{selectedProject}}">
             {{end}}
-            {{include "../partials/date_filter.html" map(
-                "idPrefix", "poOv",
-                "formAction", "",
-                "fromName", "from", "toName", "to",
-                "from", .From, "to", .To,
-                "presetName", "preset",
-                "resetHref", base + "?project=" + selectedProject,
-                "hint", "")}}
+            <div class="filter-field">
+                <span class="filter-axis-label">{{ t("pRatingsTime", "时间") }}</span>
+                {{include "../partials/date_filter.html" map(
+                    "idPrefix", "poOv",
+                    "formAction", "",
+                    "fromName", "from", "toName", "to",
+                    "from", .From, "to", .To,
+                    "presetName", "preset",
+                    "resetHref", base + "?project=" + selectedProject,
+                    "hint", "")}}
+            </div>
         </form>
     </section>
 

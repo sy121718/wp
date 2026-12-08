@@ -10,6 +10,7 @@ import (
 
 	"go_wp/config"
 	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	publish "go_wp/pkg/publish"
@@ -77,7 +78,7 @@ func (a *assembly) installModules() error {
 func setupStaticFace(router *web.Router) {
 	root := publish.ActiveRoot()
 
-	router.POST(accessUnlockPath, builtin.RequestRateLimitMiddleware(10, time.Minute),
+	router.POST(accessUnlockPath, mw.RequestRateLimitMiddleware(10, time.Minute),
 		builtin.AccessUnlockHandler())
 
 	router.Group(siteFacePath, siteFaceChain(siteFacePath)...).StaticFS("/", builtin.NoDirListFS(root))
@@ -95,7 +96,7 @@ func siteFaceChain(prefix string) []web.Middleware {
 		builtin.AccessGuardMiddleware(prefix),
 		builtin.SiteCacheMiddleware(),
 		builtin.PrecompressedAssetMiddleware(prefix),
-		builtin.StaticGzipMiddleware(),
+		mw.StaticGzipMiddleware(),
 		siteDirIndexServeMiddleware(prefix),
 	}
 }

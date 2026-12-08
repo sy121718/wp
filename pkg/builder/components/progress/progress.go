@@ -21,6 +21,8 @@ type Props struct {
 
 	ShowPercent bool `json:"showPercent,omitempty" ct:"bool,sec=content,label=显示百分比"`
 
+	Palette string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
+
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=颜色" l10n:"-"`
 
 	TrackColor string `json:"trackColor,omitempty" ct:"color,maxlen=200,sec=style,label=轨道颜色" l10n:"-"`
@@ -50,6 +52,9 @@ var Widget = core.Atom[Props]{
 }
 
 func validateExtra(p *Props, nodeID string) (err error) {
+	if err := core.ValidateColorPalette(p.Palette); err != nil {
+		return err
+	}
 	if p.Max < 0 {
 		return fmt.Errorf("进度上限不能为负: %d", p.Max)
 	}
@@ -103,10 +108,7 @@ func orDefault(v, fallback string) string {
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	color := p.Color
-	if color == "" {
-		color = "var(--sky-c-primary, #2563eb)"
-	}
+	color := core.ResolvePaletteColor(p.Palette, p.Color)
 	vars := map[string]string{
 		"width":        fmt.Sprintf("%d%%", percent(p)),
 		"color":        color,

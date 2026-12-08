@@ -1,9 +1,9 @@
 // editor/methods/controls/media.js — 媒体选择与图片列表控件（从 methods/inspector.js 提取）。
 
 import { commit, get, set } from './base.js';
-import type { ControlContext } from './base.js';
+import type { ControlContext } from './base.ts';
 import { normalizeAssetURL } from '../../core.js';
-import type { Control } from '../../contracts.js';
+import type { Control } from '../../contracts.ts';
 import { createMediaField } from './media-field.js';
 import { currentDevice, readResponsive, responsiveMediaField } from './responsive.js';
 

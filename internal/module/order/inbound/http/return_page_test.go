@@ -291,7 +291,7 @@ func TestStatusLabelFactHasNoFunctionField(t *testing.T) {
 func TestReturnsPageRendersStatusLabelsFromFacts(t *testing.T) {
 	i18n.InjectForTest(map[string]map[string]string{
 		orderenums.ReturnStatusKeyRequested: {"en-US": "Awaiting review", "zh-CN": "待审核"},
-		"ordPaid":                           {"en-US": "Paid", "zh-CN": "已付款"},
+		"ordProcessing":                     {"en-US": "Processing", "zh-CN": "待处理"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
@@ -310,8 +310,8 @@ func TestReturnsPageRendersStatusLabelsFromFacts(t *testing.T) {
 		wantRequested string
 		wantOrderPaid string
 	}{
-		{"zh-CN", "待审核", "已付款"},
-		{"en-US", "Awaiting review", "Paid"},
+		{"zh-CN", "待审核", "待处理"},
+		{"en-US", "Awaiting review", "Processing"},
 	} {
 		t.Run(tc.lang, func(t *testing.T) {
 			detailBody := renderReturnDetailPage(t, "?project=p-1&returnId=7&lang="+tc.lang, svc())

@@ -69,14 +69,16 @@
         var fields = new Map<string, ShowIfField>();
         WBUI.each(Array.from(form.elements), function (el) {
             var control = controlOf(el);
-            if (!control || !control.name) { return; }
+            if (!control) { return; }
+            var key = control.name || el.getAttribute('data-show-if-key') || '';
+            if (!key) { return; }
             // 禁用控件不能作为条件来源（锁标记是 showif 自己临时禁用的，仍要参与）。
             // 判据对所有控件类型一致：曾经只对 input 判，select/textarea 会被误收。
             if (control.disabled && el.getAttribute('data-showif-lock') !== '0') { return; }
-            var field = fields.get(control.name);
+            var field = fields.get(key);
             if (!field) {
                 field = { value: '', box: el.closest<HTMLElement>('[data-show-if-field]') };
-                fields.set(control.name, field);
+                fields.set(key, field);
             }
             if ((control.type !== 'radio' && control.type !== 'checkbox') || control.checked) {
                 field.value = control.value;

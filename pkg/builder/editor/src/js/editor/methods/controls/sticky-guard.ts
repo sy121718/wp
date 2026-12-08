@@ -1,5 +1,5 @@
-import type { ComponentNode } from '../../contracts.js';
-import type { ControlContext } from './base.js';
+import type { ComponentNode } from '../../contracts.ts';
+import type { ControlContext } from './base.ts';
 
 export interface StickyBlocker {
     node: ComponentNode;

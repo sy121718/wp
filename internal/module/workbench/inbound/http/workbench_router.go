@@ -3,8 +3,7 @@ package workbenchhttp
 import (
 	"context"
 	"net/http"
-
-	"go_wp/internal/middleware/builtin"
+	mw "go_wp/pkg/middleware"
 	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	contentcontract "go_wp/internal/module/content/contract"
@@ -63,40 +62,40 @@ func setupWorkbenchRoutes(g *web.Router, h *Handle) {
 	registerWorkbenchShellPages(g, h)
 
 	// 预览在新标签或画布 iframe 中打开；成功直接写编译文档，失败也是独立文档。
-	g.Group("").Page().GET("/workbench/preview", builtin.CasbinMiddlewareForPathAs("/api/page/draft/save", http.MethodPost), PreviewContext, h.Preview)
+	g.Group("").Page().GET("/workbench/preview", mw.CasbinMiddlewareForPathAs("/api/page/draft/save", http.MethodPost), PreviewContext, h.Preview)
 
-	g.Group("").Page().POST("/workbench/preview", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), PreviewContext, h.PreviewDraft)
+	g.Group("").Page().POST("/workbench/preview", mw.CasbinMiddlewareForPath("/api/page/draft/save"), PreviewContext, h.PreviewDraft)
 
-	g.Group("").Fragment().POST("/workbench/inspector", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
+	g.Group("").Fragment().POST("/workbench/inspector", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
 		h.InspectorPanel)
 
-	g.Group("").Fragment().POST("/workbench/outline", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
+	g.Group("").Fragment().POST("/workbench/outline", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
 		h.OutlineTree)
 
 	// 只读诊断清单：读的是编辑器当前文档，守卫与保存同权；不写库、不建第二套文档格式。
-	g.Group("").Fragment().POST("/workbench/diagnostics", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
+	g.Group("").Fragment().POST("/workbench/diagnostics", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
 		h.Diagnostics)
 
-	g.POST("/workbench/seo-score", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), h.SEOScore)
+	g.POST("/workbench/seo-score", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.SEOScore)
 
-	g.Group("").Page().GET("/workbench/block/preview", builtin.CasbinMiddlewareForPathAs("/api/block/update", http.MethodPost), PreviewContext, h.BlockPreview)
+	g.Group("").Page().GET("/workbench/block/preview", mw.CasbinMiddlewareForPathAs("/api/block/update", http.MethodPost), PreviewContext, h.BlockPreview)
 
-	g.Group("").Page().POST("/workbench/block/preview", builtin.CasbinMiddlewareForPath("/api/block/update"), PreviewContext, h.BlockPreviewDraft)
+	g.Group("").Page().POST("/workbench/block/preview", mw.CasbinMiddlewareForPath("/api/block/update"), PreviewContext, h.BlockPreviewDraft)
 
-	g.Group("").Page().GET("/workbench/template/preview", builtin.CasbinMiddlewareForPathAs("/api/contenttemplate/update", http.MethodPost), PreviewContext, h.TemplatePreview)
+	g.Group("").Page().GET("/workbench/template/preview", mw.CasbinMiddlewareForPathAs("/api/contenttemplate/update", http.MethodPost), PreviewContext, h.TemplatePreview)
 
-	g.Group("").Page().POST("/workbench/template/preview", builtin.CasbinMiddlewareForPath("/api/contenttemplate/update"), PreviewContext, h.TemplatePreviewDraft)
+	g.Group("").Page().POST("/workbench/template/preview", mw.CasbinMiddlewareForPath("/api/contenttemplate/update"), PreviewContext, h.TemplatePreviewDraft)
 
-	g.POST("/workbench/instance/save", builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceSave)
-	g.Group("").Scene(workbenchErrScene).JSON().POST("/workbench/instance/reapply", builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceReapply)
+	g.POST("/workbench/instance/save", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceSave)
+	g.Group("").Scene(workbenchErrScene).JSON().POST("/workbench/instance/reapply", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceReapply)
 
-	g.POST("/workbench/navigation/create", builtin.CasbinMiddlewareForPath("/api/navigation/create"), h.InspectorNavigationCreate)
+	g.POST("/workbench/navigation/create", mw.CasbinMiddlewareForPath("/api/navigation/create"), h.InspectorNavigationCreate)
 
 	// 检查器「指定文章」选择器的标题搜索：只读文章标题，守卫与保存同权。
-	g.POST("/workbench/article-search", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), h.ArticleSearch)
+	g.POST("/workbench/article-search", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.ArticleSearch)
 
 	// 检查器动态绑定与预览切换器的商品搜索：只读商品基础信息，守卫与保存同权。
-	g.POST("/workbench/product-search", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), h.ProductSearch)
+	g.POST("/workbench/product-search", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.ProductSearch)
 }
 
 // registerWorkbenchShellPages 注册首页与工作台两个后台页面 GET。
@@ -110,7 +109,7 @@ func registerWorkbenchShellPages(g *web.Router, h *Handle) {
 		{"/workbench", h.Workbench},
 	}
 	for _, page := range shell {
-		g.Group("").Page().GET(page.path, builtin.CasbinMiddlewareForPath("/api/page/list"), page.handler)
+		g.Group("").Page().GET(page.path, mw.CasbinMiddlewareForPath("/api/page/list"), page.handler)
 	}
 }
 

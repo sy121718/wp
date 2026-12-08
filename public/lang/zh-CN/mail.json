@@ -1715,6 +1715,14 @@
       "remark": "admin/mail_automation.html"
     },
     {
+      "key": "mlAutoAdvSum",
+      "value": "高级信息（节点标识与手动连线）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
       "key": "mlAutoAskDelete",
       "value": "删除流程？进行中的实例会先停止。",
       "scope": "admin_ui",
@@ -1811,6 +1819,22 @@
       "remark": "admin/mail_automation.html"
     },
     {
+      "key": "mlAutoDetHead",
+      "value": "节点详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlAutoDetail",
+      "value": "详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
       "key": "mlAutoEditNone",
       "value": "（不用这行）",
       "scope": "admin_ui",
@@ -1825,6 +1849,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlAutoEmptySide",
+      "value": "在画布中点击任意节点，即可在此查看和编辑该功能的详细配置。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
     },
     {
       "key": "mlAutoFilter",
@@ -1849,6 +1881,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoHidePal",
+      "value": "收起节点库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlAutoHideSide",
+      "value": "收起详情面板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
     },
     {
       "key": "mlAutoListHead",
@@ -1915,6 +1963,14 @@
       "remark": "admin/mail_automation.html"
     },
     {
+      "key": "mlAutoPalBtn",
+      "value": "› 节点库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
       "key": "mlAutoPause",
       "value": "暂停",
       "scope": "admin_ui",
@@ -1945,6 +2001,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoShowPal",
+      "value": "展开节点库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlAutoShowSide",
+      "value": "展开节点详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlAutoSideBtn",
+      "value": "‹ 详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
     },
     {
       "key": "mlAutoStActive",
@@ -1993,6 +2073,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail_automation.html"
+    },
+    {
+      "key": "mlAutoTogSide",
+      "value": "展开或收起右侧节点详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
     },
     {
       "key": "mlAutoTotalLead",
@@ -3923,12 +4011,28 @@
       "remark": "mail test send failed: unclassified"
     },
     {
+      "key": "mlTplAddHint",
+      "value": "点击即可添加到当前位置（自动补齐区块与列）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
       "key": "mlTplAskDelete",
       "value": "删除该模板？用到它的邮件会发不出去。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlTplAttrs",
+      "value": "属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
     },
     {
       "key": "mlTplAttrsPane",
@@ -3939,12 +4043,28 @@
       "remark": "admin.mail.template_editor.pane.attrs"
     },
     {
+      "key": "mlTplBlocks",
+      "value": "组件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
       "key": "mlTplBulkDelAsk",
       "value": "删除选中的邮件模板？用到它们的邮件会发不出去。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail/mail.html: 邮件模板批量条删除确认"
+    },
+    {
+      "key": "mlTplCanvas",
+      "value": "邮件可视化画布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
     },
     {
       "key": "mlTplCanvasAria",
@@ -4001,6 +4121,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplDesk",
+      "value": "桌面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplDeskTit",
+      "value": "桌面 600px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
     },
     {
       "key": "mlTplEdBack",
@@ -4139,12 +4275,84 @@
       "remark": "admin/mail.html"
     },
     {
+      "key": "mlTplHideLeft",
+      "value": "收起左栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplHideRight",
+      "value": "收起属性栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplKeyPh",
+      "value": "例如 cart_abandoned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplLeftAria",
+      "value": "组件与结构",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplLeftBtn",
+      "value": "› 组件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
       "key": "mlTplLocaleCom",
       "value": "通用",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplMob",
+      "value": "手机",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplMobTit",
+      "value": "手机 375px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplModeEdit",
+      "value": "可视化编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplModePrev",
+      "value": "发信预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
     },
     {
       "key": "mlTplPrevHead",
@@ -4171,12 +4379,140 @@
       "remark": "admin.mail.template_editor.preview.text"
     },
     {
+      "key": "mlTplRightAria",
+      "value": "组件属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplRightBtn",
+      "value": "‹ 属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplSet",
+      "value": "设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplShowLeft",
+      "value": "展开组件库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplShowRight",
+      "value": "展开属性栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplSubjPh",
+      "value": "输入邮件主题，右侧可插入动态字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplSubjVarBtn",
+      "value": "+ 动态字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplSubjVarTit",
+      "value": "在邮件主题中插入动态字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplTabBlks",
+      "value": "组件库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplTabTree",
+      "value": "结构",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplTogLeft",
+      "value": "展开或收起组件库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplTogRight",
+      "value": "展开或收起属性栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplTogSet",
+      "value": "模板标识、语言与动态变量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
       "key": "mlTplVariables",
       "value": "变量",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlTplVarsPh",
+      "value": "插入动态字段后自动同步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplViewMode",
+      "value": "视图模式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
+    },
+    {
+      "key": "mlTplWidth",
+      "value": "画布宽度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_template_editor.html"
     },
     {
       "key": "mlTrigCtCreated",
@@ -4241,6 +4577,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.mail.automation_node.webhook.label"
+    },
+    {
+      "key": "mlZoom",
+      "value": "缩放",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlZoomIn",
+      "value": "放大",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlZoomOut",
+      "value": "缩小",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
+    },
+    {
+      "key": "mlZoomReset",
+      "value": "重置缩放",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "internal/templates/admin/mail/mail_automation_canvas.html"
     }
   ]
 }

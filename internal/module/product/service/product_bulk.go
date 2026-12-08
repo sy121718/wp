@@ -93,7 +93,17 @@ func (s *Service) BulkDeleteProducts(ctx context.Context, req *productdto.BulkDe
 			if perr != nil {
 				return perr
 			}
+			if bundles, berr := s.m.BundlesReferencingProductTx(ctx, tx, projectID, e.ID); berr != nil {
+				return berr
+			} else if len(bundles) > 0 {
+				return productenums.Err(productenums.ErrProductInBundle)
+			}
 			lockedProducts = append(lockedProducts, e)
+		}
+		if hasAdj, herr := s.m.HasPriceAdjustmentItemsTx(ctx, tx, locked); herr != nil {
+			return herr
+		} else if hasAdj {
+			return productenums.Err(productenums.ErrProductInUse)
 		}
 		lockedVariants := make([]*productmodel.VariantEntity, 0, len(locked))
 		for _, id := range locked {
@@ -123,8 +133,14 @@ func (s *Service) BulkDeleteProducts(ctx context.Context, req *productdto.BulkDe
 		if cerr := s.cleanRelatedRefsTx(ctx, tx, projectID, locked, ""); cerr != nil {
 			return cerr
 		}
+		if rerr := s.m.DeleteRatingsByProductsTx(ctx, tx, locked); rerr != nil {
+			return rerr
+		}
 		n, derr := s.m.DeleteProductsTx(ctx, tx, locked)
 		if derr != nil {
+			if isProductDeleteConflict(derr) {
+				return productenums.Err(productenums.ErrProductInUse)
+			}
 			return derr
 		}
 		if int(n) != len(locked) {

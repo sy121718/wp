@@ -42,11 +42,11 @@ func assertContainsAll(t *testing.T, name, html string, wants []string) {
 func TestCardShellRendersStructure(t *testing.T) {
 	html := renderShell(t, "admin/partials/card_shell.html", `{{import "shell.html"}}{{yield cardOpen(title="概览", hint="近 7 天")}}<p>内容</p>{{yield cardClose()}}`)
 	assertContainsAll(t, "card_shell", html, []string{
-		`<section class="card">`,
-		`<header class="card-header">`,
-		`<h2 class="card-title">概览</h2>`,
+		`<section class="card" data-slot="card">`,
+		`<header class="card-header" data-slot="card-header">`,
+		`<h2 class="card-title" data-slot="card-title">概览</h2>`,
 		`<p class="form-hint">近 7 天</p>`,
-		`<div class="card-body">`,
+		`<div class="card-body" data-slot="card-body">`,
 		`<p>内容</p>`,
 		`</section>`,
 	})
@@ -73,11 +73,11 @@ func TestTabsShellWiresAriaAndHidden(t *testing.T) {
 		`{{yield tabsClose()}}`
 	html := renderShell(t, "admin/partials/tabs_shell.html", caller)
 	assertContainsAll(t, "tabs_shell", html, []string{
-		`<div class="tabs" data-tabs id="dash-tabs">`,
-		`<div class="tab-list" role="tablist">`,
+		`<div class="tabs" data-tabs data-slot="tabs" id="dash-tabs">`,
+		`<div class="tab-list" role="tablist" data-slot="tabs-list">`,
 		`id="panel-a-tab" aria-controls="panel-a" aria-selected="true"`,
 		`id="panel-b-tab" aria-controls="panel-b" aria-selected="false" tabindex="-1"`,
-		`<div class="tab-panel" id="panel-a" role="tabpanel" aria-labelledby="panel-a-tab">`,
+		`<div class="tab-panel" data-slot="tabs-content" id="panel-a" role="tabpanel" aria-labelledby="panel-a-tab">`,
 	})
 	// 非激活面板必须带 hidden：否则两个面板同时显示，切换就成了纯装饰。
 	if !strings.Contains(html, `aria-labelledby="panel-b-tab" hidden>`) {
@@ -90,13 +90,13 @@ func TestModalShellMatchesControlContract(t *testing.T) {
 		`<p>表单</p>{{yield modalFoot()}}<button type="submit">保存</button>{{yield modalClose()}}`
 	html := renderShell(t, "admin/partials/modal_shell.html", caller)
 	assertContainsAll(t, "modal_shell", html, []string{
-		`<dialog class="wb-modal" id="ml-cat" data-modal data-modal-static>`,
-		`<div class="wb-modal-inner">`,
-		`<header class="wb-modal-head">`,
+		`<dialog class="wb-modal" id="ml-cat" data-modal data-slot="dialog" data-modal-static>`,
+		`<div class="wb-modal-inner" data-slot="dialog-content">`,
+		`<header class="wb-modal-head" data-slot="dialog-header">`,
 		`<button type="button" class="wb-modal-x" data-modal-close`,
-		`<div class="wb-modal-body">`,
+		`<div class="wb-modal-body" data-slot="dialog-body">`,
 		`<p>表单</p>`,
-		`<footer class="wb-modal-foot">`,
+		`<footer class="wb-modal-foot" data-slot="dialog-footer">`,
 		`<button type="submit">保存</button>`,
 		`</dialog>`,
 	})
@@ -148,11 +148,11 @@ func TestCardShellSlotsComposeHeaderActionsFooter(t *testing.T) {
 		`{{yield cardClose()}}`
 	html := renderShell(t, "admin/partials/card_shell.html", caller)
 	assertContainsAll(t, "card_shell 插槽", html, []string{
-		`<h2 class="card-title">概览</h2>`,
+		`<h2 class="card-title" data-slot="card-title">概览</h2>`,
 		`<div class="action-row">&lt;b&gt;转义检查&lt;/b&gt;</div>`,
 		`<a class="btn btn-sm" href="/x">动作</a>`,
 		`<p>内容</p>`,
-		`<footer class="action-row"><button type="button" class="btn">页脚动作</button></footer>`,
+		`<footer class="action-row" data-slot="card-footer"><button type="button" class="btn">页脚动作</button></footer>`,
 		`</section>`,
 	})
 	// slot() 必须转义，slotRaw() 必须原样透传：两条路不能混。
@@ -161,8 +161,8 @@ func TestCardShellSlotsComposeHeaderActionsFooter(t *testing.T) {
 	}
 	header := strings.Index(html, `转义检查`)
 	actions := strings.Index(html, `href="/x"`)
-	body := strings.Index(html, `<div class="card-body">`)
-	footer := strings.Index(html, `<footer class="action-row">`)
+	body := strings.Index(html, `<div class="card-body" data-slot="card-body">`)
+	footer := strings.Index(html, `<footer class="action-row" data-slot="card-footer">`)
 	if !(header < actions && actions < body && body < footer) {
 		t.Errorf("插槽落点顺序不对（header=%d actions=%d body=%d footer=%d）：%s", header, actions, body, footer, html)
 	}
@@ -175,7 +175,7 @@ func TestCardShellWithoutSlotsAddsNoEmptyContainer(t *testing.T) {
 			t.Errorf("未传插槽时不应输出 %s，实际：%s", forbidden, html)
 		}
 	}
-	if !strings.Contains(html, `<header class="card-header">`) {
+	if !strings.Contains(html, `<header class="card-header" data-slot="card-header">`) {
 		t.Errorf("有标题时既有 header 不该消失，实际：%s", html)
 	}
 	t.Logf("无插槽渲染产物：%s", html)
@@ -232,16 +232,16 @@ func TestModalShellSlotsComposeHeaderFooter(t *testing.T) {
 		`{{yield modalFoot()}}<button type="submit">保存</button>{{yield modalClose()}}`
 	html := renderShell(t, "admin/partials/modal_shell.html", caller)
 	assertContainsAll(t, "modal_shell 插槽", html, []string{
-		`<header class="wb-modal-head">`,
+		`<header class="wb-modal-head" data-slot="dialog-header">`,
 		`<strong>新建分类</strong>`,
 		`<div class="action-row">分类说明</div>`,
-		`<footer class="wb-modal-foot">`,
+		`<footer class="wb-modal-foot" data-slot="dialog-footer">`,
 		`<span class="form-hint">页脚说明</span>`,
 		`<button type="submit">保存</button>`,
 	})
-	head := strings.Index(html, `<header class="wb-modal-head">`)
+	head := strings.Index(html, `<header class="wb-modal-head" data-slot="dialog-header">`)
 	header := strings.Index(html, `分类说明`)
-	foot := strings.Index(html, `<footer class="wb-modal-foot">`)
+	foot := strings.Index(html, `<footer class="wb-modal-foot" data-slot="dialog-footer">`)
 	slotFoot := strings.Index(html, `<span class="form-hint">页脚说明</span>`)
 	save := strings.Index(html, `<button type="submit">保存</button>`)
 	if !(head < header && foot < slotFoot && slotFoot < save) {
@@ -319,7 +319,7 @@ func TestShellSlotsDoNotLeakAcrossNestedBlocks(t *testing.T) {
 			t.Errorf("%s 出现 %d 次，应为 1", name, got)
 		}
 	}
-	childStart := strings.Index(html, `<h2 class="card-title">子</h2>`)
+	childStart := strings.Index(html, `<h2 class="card-title" data-slot="card-title">子</h2>`)
 	childEnd := strings.Index(html, `父内容`)
 	if childStart < 0 || childEnd < 0 || childEnd < childStart {
 		t.Fatalf("子卡区间缺失：%s", html)
@@ -355,9 +355,9 @@ func TestShellSlotsIsolateAcrossRecursiveBlocks(t *testing.T) {
 		t.Errorf("应出现 3 个层头，实际 %d：%s", got, html)
 	}
 	order := []string{
-		`<h2 class="card-title">R</h2>`, "头-R",
-		`<h2 class="card-title">C1</h2>`, "头-C1",
-		`<h2 class="card-title">C2</h2>`, "头-C2",
+		`<h2 class="card-title" data-slot="card-title">R</h2>`, "头-R",
+		`<h2 class="card-title" data-slot="card-title">C1</h2>`, "头-C1",
+		`<h2 class="card-title" data-slot="card-title">C2</h2>`, "头-C2",
 	}
 	prev := -1
 	for _, token := range order {
@@ -386,7 +386,7 @@ func TestUIKitPageRendersSlotDemos(t *testing.T) {
 	assertContainsAll(t, "ui-kit 插槽示范", out, []string{
 		// cardShell：actions 落在标题行内，footer 落在卡底
 		`<div class="action-row"><a class="btn btn-sm btn-ghost" href="/admin/dev/ui-kit">`,
-		`<footer class="action-row"><button type="button" class="btn btn-sm" data-modal-open="uikit-modal">`,
+		`<footer class="action-row" data-slot="card-footer"><button type="button" class="btn btn-sm" data-modal-open="uikit-modal">`,
 		// listShell：actions 落在动作区，toolbar 落在统一工具栏之前，footer 落在卡底
 		`<div class="list-card-actions"><a class="btn btn-sm" href="/admin/dev/ui-kit">`,
 		`<div class="action-row"><button type="button" class="list-tool-btn" data-toggle-target="#uikit-detail"`,
@@ -498,4 +498,121 @@ func TestSlotRawDictionaryTextIsEscaped(t *testing.T) {
 			t.Logf("动作区实际产物：%s", seg[:j+6])
 		}
 	}
+}
+
+func TestAlertShellRendersTonesAndLiveRegion(t *testing.T) {
+	caller := `{{import "shell.html"}}` +
+		`{{yield alertOpen(tone="warning", title="注意", live="assertive")}}<p>风险提示</p>` +
+		`{{slotRaw("actions", "<a class=\"btn btn-sm\" href=\"/fix\">处理</a>")}}{{yield alertClose()}}` +
+		`{{yield alertOpen(tone="unknown", live="polite")}}<p>兜底</p>{{yield alertClose()}}` +
+		`{{yield alertOpen(tone="danger", title="<b>转义</b>")}}内容{{yield alertClose()}}`
+	html := renderShell(t, "admin/partials/alert_shell.html", caller)
+	assertContainsAll(t, "alert_shell", html, []string{
+		`<div class="ui-alert ui-alert-warning" data-slot="alert" role="alert">`,
+		`<strong class="ui-alert-title" data-slot="alert-title">注意</strong>`,
+		`<div class="ui-alert-actions action-row" data-slot="alert-actions"><a class="btn btn-sm" href="/fix">处理</a></div>`,
+		`<div class="ui-alert ui-alert-info" data-slot="alert" role="status">`,
+		`<div class="ui-alert ui-alert-danger" data-slot="alert">`,
+		`<strong class="ui-alert-title" data-slot="alert-title">&lt;b&gt;转义&lt;/b&gt;</strong>`,
+	})
+	if strings.Contains(html, `<b>转义</b>`) {
+		t.Errorf("alert_shell title 未转义：%s", html)
+	}
+}
+
+func TestStatShellRendersGridDeltaLinkAndSlots(t *testing.T) {
+	caller := `{{import "shell.html"}}` +
+		`{{yield statGridOpen(cols="three")}}` +
+		`{{slot("header", "实时")}}` +
+		`{{slotRaw("footer", "<span>近 7 天</span>")}}` +
+		`{{yield statCard(label="订单", value="128", delta="+12%", deltaTone="up", note="较昨日")}}` +
+		`{{yield statCard(label="异常", value="3", delta="-2%", deltaTone="down", href="/admin/orders")}}` +
+		`{{yield statCard(label="恶意链接", value="0", href="javascript:alert(1)")}}` +
+		`{{yield statGridClose()}}`
+	html := renderShell(t, "admin/partials/stat_shell.html", caller)
+	assertContainsAll(t, "stat_shell", html, []string{
+		`<div class="stat-grid stat-grid-three">`,
+		`<div class="card stat-card">`,
+		`<div class="stat-label"><span>订单</span>实时</div>`,
+		`<div class="stat-value">128</div>`,
+		`<span class="stat-delta stat-delta-up">+12%</span>`,
+		`<div class="stat-note">较昨日</div>`,
+		`<div class="stat-footer"><span>近 7 天</span></div>`,
+		`<a class="card stat-card stat-card-link" href="/admin/orders">`,
+		`<span class="stat-delta stat-delta-down">-2%</span>`,
+	})
+	if strings.Contains(html, `javascript:alert`) {
+		t.Errorf("stat_shell href 未过 safeURL 过滤：%s", html)
+	}
+}
+
+func TestDataListShellRendersSemanticDLAndRichItem(t *testing.T) {
+	caller := `{{import "shell.html"}}` +
+		`{{yield dataListOpen(density="compact", bordered=true)}}` +
+		`{{yield dataListItem(label="订单号", value="ORD-1001")}}` +
+		`{{yield dataListItemOpen(label="状态", wide=true)}}{{badge("success", "已付款")}}{{yield dataListItemClose()}}` +
+		`{{yield dataListClose()}}`
+	html := renderShellFiles(t, "admin/partials/data_list_shell.html", caller, map[string]any{}, map[string]string{
+		"admin/partials/badge.html": layeredTemplateSource(t, "admin/partials/badge.html"),
+	})
+	assertContainsAll(t, "data_list_shell", html, []string{
+		`<dl class="kv kv--compact kv--bordered">`,
+		`<div class="kv-item">`,
+		`<dt>订单号</dt>`,
+		`<dd>ORD-1001</dd>`,
+		`<div class="kv-item kv-item--wide">`,
+		`<dt>状态</dt>`,
+		`<span class="badge badge-success">已付款</span>`,
+		`</dl>`,
+	})
+}
+
+func TestDropdownMenuShellRendersMenuAndSafeURL(t *testing.T) {
+	caller := `{{import "shell.html"}}` +
+		`{{yield dropdownOpen(id="row-menu", label="更多")}}` +
+		`{{yield dropdownItem(label="编辑", href="/admin/edit/1")}}` +
+		`{{yield dropdownItem(label="恶意", href="javascript:alert(1)")}}` +
+		`{{yield dropdownSep()}}` +
+		`{{yield dropdownItem(label="删除", danger=true)}}` +
+		`{{yield dropdownClose()}}`
+	html := renderShell(t, "admin/partials/dropdown_menu_shell.html", caller)
+	assertContainsAll(t, "dropdown_menu_shell", html, []string{
+		`data-dropdown data-slot="dropdown" data-state="closed" data-align="end"`,
+		`aria-haspopup="menu" aria-expanded="false" aria-controls="row-menu"`,
+		`id="row-menu" class="wb-menu-panel" role="menu" data-dropdown-panel data-slot="dropdown-content"`,
+		`<a class="wb-menu-item" role="menuitem" data-slot="dropdown-item" href="/admin/edit/1">编辑</a>`,
+		`<div class="wb-menu-sep" role="separator" data-slot="dropdown-separator"></div>`,
+		`<button type="button" class="wb-menu-item is-danger" role="menuitem" data-slot="dropdown-item">删除</button>`,
+	})
+	if strings.Contains(html, `javascript:alert`) {
+		t.Errorf("dropdown_menu_shell href 未过 safeURL 过滤：%s", html)
+	}
+}
+
+func TestPopoverShellRendersSlotsAndAria(t *testing.T) {
+	caller := `{{import "shell.html"}}` +
+		`{{yield popoverOpen(id="kpi-pop", label="说明", title="口径")}}<p>已支付订单</p>{{yield popoverClose()}}`
+	html := renderShell(t, "admin/partials/popover_shell.html", caller)
+	assertContainsAll(t, "popover_shell", html, []string{
+		`data-popover data-slot="popover" data-state="closed" data-align="start"`,
+		`aria-expanded="false" aria-controls="kpi-pop"`,
+		`id="kpi-pop" class="wb-popover-panel" data-popover-panel data-slot="popover-content"`,
+		`<strong class="wb-popover-title">口径</strong>`,
+		`data-popover-close`,
+		`<p>已支付订单</p>`,
+	})
+}
+
+func TestSkeletonRendersAriaHiddenBlocks(t *testing.T) {
+	caller := `{{import "shell.html"}}` +
+		`{{yield skeletonLine(width="md")}}` +
+		`{{yield skeletonBlock(height="lg")}}` +
+		`{{yield skeletonCard(lines=4)}}`
+	html := renderShell(t, "admin/partials/skeleton.html", caller)
+	assertContainsAll(t, "skeleton", html, []string{
+		`class="ui-skeleton ui-skeleton-line ui-skeleton-line--md" data-slot="skeleton" aria-hidden="true"`,
+		`class="ui-skeleton ui-skeleton-block ui-skeleton-block--lg" data-slot="skeleton" aria-hidden="true"`,
+		`class="ui-skeleton-card" data-slot="skeleton" aria-hidden="true"`,
+		`ui-skeleton-line--sm`,
+	})
 }

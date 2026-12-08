@@ -1,15 +1,12 @@
 {* admin/mail/mail_contact_new.html — 新建联系人：单实体表单。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mlCtFormNew", "新建联系人") }}{{end}}
-{{block topbarTitle()}}{{ t("mlMktCtHeading", "联系人") }}{{end}}
+{{block topbarTitle()}}{{ t("mlCtFormNew", "新建联系人") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.mail.contacts")}}
 {{csrf := .["csrf_token"]}}
 <div class="stack">
   <header class="page-head">
-    <div class="page-head-main">
-      {{include "../partials/page_title.html" map("title", t("mlCtFormNew", "新建联系人"))}}
-    </div>
     <div class="page-actions">
       <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
     </div>

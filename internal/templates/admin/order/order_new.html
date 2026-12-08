@@ -22,6 +22,8 @@
        字段名只出现在模板里。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
+{{block pageTitle()}}{{ t("ordNewHeading", "代客建单") }}{{end}}
+{{block topbarTitle()}}{{ t("ordNewHeading", "代客建单") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 
@@ -33,11 +35,6 @@
     {* 页头：标题 + 悬浮说明；右侧工程上下文与「返回订单列表」（主行动在表单底部，
        本页没有列表，所以页头不放「新建」这类动作）。 *}
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("ordNewHeading", "代客建单") }}</h1>
-                            </div>
-        </div>
         <div class="page-actions">
             {{if len(.Projects) > 1}}
             <form class="page-context" method="get" action="/admin/orders/new">

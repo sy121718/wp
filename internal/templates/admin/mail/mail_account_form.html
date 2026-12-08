@@ -1,7 +1,7 @@
 {* admin/mail/mail_account_form.html — 发信账号新建 / 编辑：单实体表单。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{if .Account}}{{t("mlAccEditFull", "编辑发信账号：")}}{{.Account.Name}}{{else}}{{t("mlAccFormNew", "新建发信账号")}}{{end}}{{end}}
-{{block topbarTitle()}}{{t("mlHeading", "邮箱设置")}}{{end}}
+{{block topbarTitle()}}{{if .Account}}{{t("mlAccEditFull", "编辑发信账号：")}}{{.Account.Name}}{{else}}{{t("mlAccFormNew", "新建发信账号")}}{{end}}{{end}}
 {{block body()}}
 {{cancel := route("admin.mail.index")}}
 {{csrf := .["csrf_token"]}}
@@ -10,9 +10,6 @@
 {{if .Account}}{{formTitle = sprintf("%s%s", t("mlAccEditFull", "编辑发信账号："), a.Name)}}{{end}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", formTitle)}}
-        </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
         </div>

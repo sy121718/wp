@@ -3,18 +3,17 @@
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{block pageTitle()}}{{t("cpnUseHeading", "核销记录")}}{{end}}
-{{block topbarTitle()}}{{t("cpnHeading", "优惠码")}}{{end}}
+{{block topbarTitle()}}{{t("cpnUseHeading", "核销记录")}}{{if .Coupon}} · {{.Coupon.Code}}{{end}}{{end}}
 {{block body()}}
 
 {{listHref := .ListHref}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{t("cpnUseHeading", "核销记录")}}{{if .Coupon}} <code>{{.Coupon.Code}}</code>{{end}}</h1>
-                {{if .Coupon}}{{if .Coupon.State}}{{f := .StateLabels[.Coupon.State]}}{{enumBadge("couponState", .Coupon.State, t(f.Key, f.Fallback))}}{{else}}{{badge("mute", "—")}}{{end}}{{end}}
-            </div>
+        {{if .Coupon}}
+        <div class="page-head-nav">
+            {{if .Coupon.State}}{{f := .StateLabels[.Coupon.State]}}{{enumBadge("couponState", .Coupon.State, t(f.Key, f.Fallback))}}{{else}}{{badge("mute", "—")}}{{end}}
         </div>
+        {{end}}
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL((listHref)) }}">{{t("cpnActionBack", "返回列表")}}</a>
             {{if .Coupon}}{{if isset(.Buttons["order.coupon_assign"])}}

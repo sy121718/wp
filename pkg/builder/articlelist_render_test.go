@@ -141,7 +141,7 @@ func TestArticleListCarouselPublishDeclaresCarouselContract(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(doc, "runSiteEnhancements([initImageCarousels])") || !strings.Contains(doc, "function initImageCarousels(") {
+			if !strings.Contains(doc, `runSiteEnhancements([[initImageCarousels,"[data-imgcarousel]"]])`) || !strings.Contains(doc, "function initImageCarousels(") {
 				t.Fatalf("轮播产物必须注入 imagecarousel 的既有增强脚本")
 			}
 		})

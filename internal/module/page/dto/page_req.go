@@ -46,6 +46,13 @@ type DetailReq struct {
 	ID        string `form:"id" json:"id" binding:"required"`
 }
 
+// PageDetailPageQueryReq 是后台页面详情页查询参数，兼容 project 与 projectId 两种参数名。
+type PageDetailPageQueryReq struct {
+	Project   string `form:"project"`
+	ProjectID string `form:"projectId"`
+	ID        string `form:"id" binding:"required"`
+}
+
 type RevisionReq struct {
 	PageID string `form:"pageId" json:"pageId" binding:"required"`
 }

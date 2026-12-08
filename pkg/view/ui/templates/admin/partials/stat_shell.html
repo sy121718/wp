@@ -1,0 +1,28 @@
+{* admin/partials/stat_shell.html — 后台指标网格与 KPI 卡片骨架。
+
+   复用 theme.css 的 .stat-grid / .card.stat-card / .stat-label / .stat-value /
+   .stat-note，并补充趋势变化徽标（.stat-delta）与卡片链接态（safeURL 过滤）。
+
+   用法（import + yield）：
+     {{import "../partials/stat_shell.html"}}
+     {{yield statGridOpen(cols="three")}}
+         {{yield statCard(label=t("kpiOrders", "今日订单"), value="128", delta="+12%", deltaTone="up", note=t("kpiNote", "较昨日"))}}
+     {{yield statGridClose()}}
+
+   · cols 支持 ""（自适应）/ "three"（三列）/ "six"（六列）；
+   · deltaTone 支持 up / down / flat（默认与未知值兜底 flat）；
+   · 具名插槽 header（落在 label 旁）与 footer（落在卡底），须写在 {{yield statCard(...)}} 紧邻之前。 *}
+{{block statGridOpen(cols="")}}<div class="{{classList("stat-grid", "stat-grid-three", cols == "three", "stat-grid-six", cols == "six")}}">{{end}}
+
+{{block statGridClose()}}</div>{{end}}
+
+{{block statCard(label, value, note="", delta="", deltaTone="flat", href="")}}{{- if deltaTone != "up" && deltaTone != "down" && deltaTone != "flat" }}{{ deltaTone = "flat" }}{{- end -}}
+{{if href != ""}}<a class="card stat-card stat-card-link" href="{{safeURL(href)}}">{{else}}<div class="card stat-card">{{end}}
+    <div class="stat-label"><span>{{label}}</span>{{if hasSlot("header")}}{{yieldSlot("header")}}{{end}}</div>
+    <div class="stat-value-row">
+        <div class="stat-value">{{value}}</div>{{if delta != ""}}
+        <span class="{{classList("stat-delta", "stat-delta-up", deltaTone == "up", "stat-delta-down", deltaTone == "down", "stat-delta-flat", deltaTone == "flat")}}">{{delta}}</span>{{end}}
+    </div>{{if note != ""}}
+    <div class="stat-note">{{note}}</div>{{end}}{{if hasSlot("footer")}}
+    <div class="stat-footer">{{yieldSlot("footer")}}</div>{{end}}
+{{if href != ""}}</a>{{else}}</div>{{end}}{{end}}

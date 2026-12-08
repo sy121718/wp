@@ -120,9 +120,9 @@ interface WBWriteBaseApi {
 }
 
 /** 媒体选择器也接受只保存了 URL 的旧编辑值；服务端字段从真实附件类型派生。 */
-type WBMediaItem = Partial<Pick<import('./browser-contracts.generated.js').AttachmentResp, 'file_name' | 'file_size' | 'mime_type' | 'extra_info'>> & {
+type WBMediaItem = Partial<Pick<import('./browser-contracts.generated.d.ts').AttachmentResp, 'file_name' | 'file_size' | 'mime_type' | 'extra_info'>> & {
     url: string;
-    id?: string | import('./browser-contracts.generated.js').AttachmentResp['id'];
+    id?: string | import('./browser-contracts.generated.d.ts').AttachmentResp['id'];
     name?: string;
     type?: string;
     size?: number;
@@ -312,6 +312,80 @@ interface WBHtmxApi {
     };
 }
 
+/** 叠层栈条目（WBUI.layer）：统一管理 Escape 与外部点击关闭顺序。 */
+interface WBUILayerEntry {
+    id?: string;
+    element?: Element | null;
+    trigger?: Element | null;
+    onDismiss: (reason: 'escape' | 'outside' | 'program') => void;
+    closeOnEscape?: boolean;
+    closeOnOutside?: boolean;
+    restoreFocus?: boolean;
+}
+
+/** 叠层栈管理 API（WBUI.layer）。 */
+interface WBUILayerApi {
+    push(id: string, entry: WBUILayerEntry): void;
+    pop(id: string): void;
+    top(): (WBUILayerEntry & { id: string }) | null;
+    isTop(id: string): boolean;
+    size(): number;
+}
+
+/** Top-Layer 浮层定位参数（WBUI.popover）。 */
+interface WBUIPopoverOptions {
+    gap?: number;
+    edge?: number;
+    align?: 'start' | 'end';
+    matchWidth?: boolean;
+}
+
+/** 原生 Top-Layer 浮层与视口自适应定位 API（WBUI.popover）。 */
+interface WBUIPopoverApi {
+    open(trigger: Element, panel: HTMLElement, opts?: WBUIPopoverOptions): void;
+    close(panel: HTMLElement): void;
+    reposition(trigger: Element, panel: HTMLElement, opts?: WBUIPopoverOptions): void;
+}
+
+/** 键盘漫游选项（WBUI.roving）。 */
+interface WBUIRovingOptions {
+    orientation?: 'horizontal' | 'vertical' | 'both';
+    loop?: boolean;
+}
+
+/** 优雅退场选项（WBUI.motion.close）。 */
+interface WBUIMotionCloseOptions {
+    /** 跳过退场过渡并立即执行 finish（如写成功同步跳转）。 */
+    immediate?: boolean;
+    /** 目标为原生 Top-Layer（<dialog> / [popover]）；若浏览器支持 overlay + allow-discrete 则直接交给原生退出。 */
+    topLayer?: boolean;
+    /** 最长等待兜底毫秒数（默认 600）。 */
+    timeout?: number;
+}
+
+/** 物理动效与跨浏览器退场原语（WBUI.motion）。 */
+interface WBUIMotionApi {
+    prefersReduced(): boolean;
+    canTransitionDisplay(): boolean;
+    supportsTopLayerExit(): boolean;
+    cancel(el: Element | null | undefined): void;
+    close(el: HTMLElement | null | undefined, finish: () => void, opts?: WBUIMotionCloseOptions): void;
+}
+
+/** 控件懒加载条目：按 DOM 出现或交互事件按需动态 import 模块。 */
+interface WBUILazySpec {
+    /** 模块静态 URL（例如 '/static/js/ui/daterange.js'）。 */
+    url: string;
+    /** 命中选择器：无 events 时 DOM 出现即加载；有 events 时作为事件委托目标选择器。 */
+    selector: string;
+    /** 交互级触发事件名（例如 ['click', 'focusin']）；省略则退化为 DOM 出现即加载。 */
+    events?: string[];
+    /** 满足条件时绕过懒加载立即加载（例如跨页续聊标记或内嵌面板）。 */
+    eagerWhen?: () => boolean;
+    /** 模块加载并完成扫描后的回调（可用于重放首次点击动作）。 */
+    onLoaded?: (target: Element | null, event?: Event) => void;
+}
+
 /** 公共控件树挂到 window.WBUI 上的成员（全部脚本加载完之后完整）。 */
 interface WBUIRuntime {
     /** 文档就绪后回调；已就绪则同步执行。 */
@@ -328,8 +402,22 @@ interface WBUIRuntime {
     controls: Array<WBControlInit>;
     /** 对给定范围跑一遍全部控件，返回发生的错误。 */
     scan(scope?: ParentNode | null): unknown[];
+    /** 按需动态加载 JS 模块（并发共享同一 Promise，失败清除缓存允许重试，完成后自动重扫）。 */
+    loadModule(url: string): Promise<void>;
+    /** 登记懒加载控件：按 DOM 出现或交互事件动态加载模块。 */
+    lazy(spec: WBUILazySpec): void;
     /** 对给定范围跑一遍全部销毁回调，返回发生的错误。 */
     dispose(scope: ParentNode): unknown[];
+    /** 挂载带 AbortSignal 的对称生命周期控件；同一 flag 不重复挂载，DOM 移除时自动 abort。 */
+    mount?(el: HTMLElement | null, flag: string, setup: (signal: AbortSignal) => void): boolean;
+    /** 统一叠层栈管理（Esc 与点外关闭永远只作用于栈顶）。 */
+    layer?: WBUILayerApi;
+    /** 原生 Top-Layer 浮层开合与视口边界自动翻转定位。 */
+    popover?: WBUIPopoverApi;
+    /** 键盘方向键 / Home / End 漫游工具（自动跳过禁用与隐藏项）。 */
+    roving?(items: ArrayLike<HTMLElement>, current: Element | null, key: string, opts?: WBUIRovingOptions): HTMLElement | null;
+    /** 跨浏览器退场过渡协调与减动效探测。 */
+    motion?: WBUIMotionApi;
     /** 读取实际 CSS 过渡时长（毫秒）。 */
     transitionTime(el: Element): number;
     /** 按钮忙碌态包装；返回收尾函数。 */
@@ -425,6 +513,14 @@ interface WBUIGlobalHost {
     clearTimeout(id?: number): void;
     /** 计算样式。 */
     getComputedStyle(el: Element): CSSStyleDeclaration;
+    /** 媒体查询。 */
+    matchMedia?(query: string): MediaQueryList;
+    /** CSS 特性检测对象。 */
+    CSS?: {
+        supports?(property: string, value?: string): boolean;
+    };
+    /** 尺寸观察器。 */
+    ResizeObserver?: typeof ResizeObserver;
     /** fetch。 */
     fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
     /** 会话存储。 */

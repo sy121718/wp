@@ -1,7 +1,7 @@
 import { getHost, wbAnchorIDOf } from './core.js';
-import type { ComponentNode, EditorMeta } from './contracts.js';
-import type { EditorActionSpec } from './contracts.generated.js';
-import type { EditorInstance } from './instance.js';
+import type { ComponentNode, EditorMeta } from './contracts.ts';
+import type { EditorActionSpec } from './contracts.generated.d.ts';
+import type { EditorInstance } from './instance.ts';
 
 /** 标题节点：绑定文本优先取真实画布渲染结果，取不到才回退 props.text。 */
 interface HeadingTarget {

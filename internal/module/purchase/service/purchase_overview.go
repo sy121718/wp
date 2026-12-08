@@ -35,8 +35,9 @@ func (s *Service) PurchaseOverview(ctx context.Context, projectID, from, to stri
 	}
 	supplierAmount := map[string]float64{}
 	for _, o := range orders {
-		out.PeriodPurchaseBase += o.BaseTotal
-		supplierAmount[o.SourceID] += o.BaseTotal
+		amt := s.orderBaseTotalOf(ctx, pid, o)
+		out.PeriodPurchaseBase += amt
+		supplierAmount[o.SourceID] += amt
 	}
 	names, _ := s.m.SourceNames(ctx, pid)
 	for sid, amt := range supplierAmount {

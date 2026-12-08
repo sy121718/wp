@@ -12,6 +12,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
+	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
@@ -448,11 +449,16 @@ func (s *Service) Delete(ctx context.Context, req *productdto.DeleteReq) (err er
 
 			return mapNotFound(lerr)
 		}
-		// 被套装引用时拒删（防裸 PG 外键报错），给出明确业务错误。
+		// 被套装引用或已有调价历史时拒删（防裸 PG 外键报错），给出明确业务错误。
 		if bundles, berr := s.m.BundlesReferencingProductTx(ctx, tx, e.ProjectID, e.ID); berr != nil {
 			return berr
 		} else if len(bundles) > 0 {
 			return productenums.Err(productenums.ErrProductInBundle)
+		}
+		if hasAdj, herr := s.m.HasPriceAdjustmentItemsTx(ctx, tx, []string{e.ID}); herr != nil {
+			return herr
+		} else if hasAdj {
+			return productenums.Err(productenums.ErrProductInUse)
 		}
 		variants, verr := s.m.ListVariantsForUpdateTx(ctx, tx, e.ID)
 		if verr != nil {
@@ -469,7 +475,13 @@ func (s *Service) Delete(ctx context.Context, req *productdto.DeleteReq) (err er
 		if cerr := s.cleanRelatedRefsTx(ctx, tx, e.ProjectID, []string{e.ID}, req.OperatorID); cerr != nil {
 			return cerr
 		}
+		if rerr := s.m.DeleteRatingsByProductsTx(ctx, tx, []string{e.ID}); rerr != nil {
+			return rerr
+		}
 		if derr := s.m.DeleteTx(ctx, tx, req.ID); derr != nil {
+			if isProductDeleteConflict(derr) {
+				return productenums.Err(productenums.ErrProductInUse)
+			}
 			return derr
 		}
 
@@ -482,6 +494,17 @@ func (s *Service) Delete(ctx context.Context, req *productdto.DeleteReq) (err er
 	}
 
 	return nil
+}
+
+func isProductDeleteConflict(err error) bool {
+	if database.IsForeignKeyViolation(err) {
+		return true
+	}
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "append-only") || strings.Contains(msg, "append_only")
 }
 
 func (s *Service) cleanRelatedRefsTx(ctx context.Context, tx *gorm.DB, projectID string, deletedIDs []string, operatorID string) error {

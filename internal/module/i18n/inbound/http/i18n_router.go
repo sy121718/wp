@@ -34,9 +34,9 @@ func setupRoutes(p *platform.Platform, h *Handle) {
 	}
 	api := p.BaseAPI.Group("/i18n")
 	api.Use(
-		builtin.SessionAuthMiddleware(),
+		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
-		builtin.CasbinMiddleware(),
+		mw.CasbinMiddleware(),
 	)
 	api.Group("").Fragment().POST("/save", h.I18nEntryWrite)
 

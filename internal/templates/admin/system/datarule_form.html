@@ -1,16 +1,11 @@
 {* admin/system/datarule_form.html — 数据规则新建 / 编辑：单实体表单。
    新建不交付配置编辑器（创建接口只收基础字段，配置由编辑页补齐）；编辑时随页交付 schema。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ t("dataruleTitle", "数据权限") }}{{end}}
-{{block topbarTitle()}}{{ t("dataruleTitle", "数据权限") }}{{end}}
+{{block pageTitle()}}{{if .Detail.ID == 0}}{{ t("ruleActCreate", "新建数据规则") }}{{else}}{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{.Detail.ID}}{{end}}{{end}}
+{{block topbarTitle()}}{{if .Detail.ID == 0}}{{ t("ruleActCreate", "新建数据规则") }}{{else}}{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{.Detail.ID}}{{end}}{{end}}
 {{block body()}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{if .Detail.ID == 0}}{{ t("ruleActCreate", "新建数据规则") }}{{else}}{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{.Detail.ID}}{{end}}</h1>
-            </div>
-        </div>
         <div class="page-actions">
             <a class="btn" href="{{ route("admin.system.datarules") }}">{{ t("ruleActionBack", "返回列表") }}</a>
         </div>

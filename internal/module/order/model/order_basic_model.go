@@ -16,7 +16,7 @@ const (
 	orderBasicMaxLimitCap = 5000
 )
 
-const orderBasicColumns = "id, project_id, order_no, status, fulfillment_status, currency, subtotal, total, base_total, user_id, customer_email, customer_name, create_time"
+const orderBasicColumns = "id, project_id, order_no, status, currency, subtotal, total, base_total, user_id, customer_email, customer_name, create_time"
 
 // CreateBatchTx 在调用方事务内分批写入多条订单。
 func (m *OrderModel) CreateBatchTx(ctx context.Context, tx *gorm.DB, projectID string, rows []*OrderEntity) error {
@@ -25,9 +25,6 @@ func (m *OrderModel) CreateBatchTx(ctx context.Context, tx *gorm.DB, projectID s
 	}
 	if serr := rls.ScopeTx(tx, projectID); serr != nil {
 		return serr
-	}
-	for _, r := range rows {
-		fillFulfillment(r)
 	}
 	return tx.WithContext(ctx).Model(&OrderEntity{}).CreateInBatches(rows, 100).Error
 }
@@ -51,7 +48,6 @@ func (m *OrderModel) ReplaceTx(ctx context.Context, tx *gorm.DB, e *OrderEntity)
 	if serr := rls.ScopeTx(tx, e.ProjectID); serr != nil {
 		return serr
 	}
-	fillFulfillment(e)
 	return tx.WithContext(ctx).Model(&OrderEntity{}).
 		Where("id = ? AND project_id = ?", e.ID, e.ProjectID).
 		Save(e).Error

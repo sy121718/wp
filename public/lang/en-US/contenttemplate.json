@@ -27,6 +27,14 @@
       "remark": "internal/module/contenttemplate/enums/contenttemplate_enums.go: ErrTemplateInUse had no i18n entry in any language"
     },
     {
+      "key": "ctEntArtCat",
+      "value": "Article category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "contenttemplate.entityType.articleCategory"
+    },
+    {
       "key": "ctplDeleteDone",
       "value": "Deleted {done}, skipped {skipped}.",
       "scope": "admin_ui",

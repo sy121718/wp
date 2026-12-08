@@ -1,7 +1,7 @@
 // 检查器媒体字段共用视图；数据写入由调用方提交。
 import { mediaPreviewKind } from '../../media-url.js';
 import { normalizeAssetURL } from '../../core.js';
-import type { ControlContext } from './base.js';
+import type { ControlContext } from './base.ts';
 
 // mediaControl 用固定缩略图与文件信息，保留完整地址和键盘可用的媒体选择。
 export function createMediaField(

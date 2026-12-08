@@ -275,6 +275,14 @@
       "remark": "admin/content/article_settings.html"
     },
     {
+      "key": "artBackRichBtn",
+      "value": "切回普通富文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.body.backRichBtn"
+    },
+    {
       "key": "artBackToList",
       "value": "← 返回列表",
       "scope": "admin_ui",
@@ -297,6 +305,174 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artCatColCount",
+      "value": "文章数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.col.count"
+    },
+    {
+      "key": "artCatColMode",
+      "value": "落地页形态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.col.mode"
+    },
+    {
+      "key": "artCatColName",
+      "value": "分类名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.col.name"
+    },
+    {
+      "key": "artCatColPath",
+      "value": "归档路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.col.path"
+    },
+    {
+      "key": "artCatDelAsk",
+      "value": "确定删除该文章分类？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.deleteConfirm"
+    },
+    {
+      "key": "artCatDescLbl",
+      "value": "分类简介",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.label.description"
+    },
+    {
+      "key": "artCatEditTtl",
+      "value": "编辑分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.editTitle"
+    },
+    {
+      "key": "artCatEmpty",
+      "value": "还没有文章分类，点击右上角新建一个。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.empty"
+    },
+    {
+      "key": "artCatHeading",
+      "value": "文章分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.heading"
+    },
+    {
+      "key": "artCatManage",
+      "value": "管理分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.category.manage"
+    },
+    {
+      "key": "artCatMenu",
+      "value": "文章分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.menu.articleCategories"
+    },
+    {
+      "key": "artCatModeArch",
+      "value": "默认归档筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.mode.archive"
+    },
+    {
+      "key": "artCatModeVis",
+      "value": "可视化落地页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.mode.visual"
+    },
+    {
+      "key": "artCatNewBtn",
+      "value": "新建分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.newBtn"
+    },
+    {
+      "key": "artCatNone",
+      "value": "未分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.category.none"
+    },
+    {
+      "key": "artCatPickHint",
+      "value": "选择已有分类或输入新分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.category.pickHint"
+    },
+    {
+      "key": "artCatPubBtn",
+      "value": "发布归档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.action.publish"
+    },
+    {
+      "key": "artCatResetBtn",
+      "value": "恢复默认归档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.action.reset"
+    },
+    {
+      "key": "artCatSortLbl",
+      "value": "排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.label.sortOrder"
+    },
+    {
+      "key": "artCatVisBtn",
+      "value": "可视化设计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.action.visual"
+    },
+    {
+      "key": "artCatVisReady",
+      "value": "分类落地页已就绪",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.visualReady"
     },
     {
       "key": "artContentLabel",
@@ -593,6 +769,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/article_new.html: 标题输入框占位符"
+    },
+    {
+      "key": "artNewVisualBtn",
+      "value": "保存并用可视化编辑正文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.new.visualBtn"
     },
     {
       "key": "artNoDetail",
@@ -987,6 +1171,14 @@
       "remark": "切换工程查看发布状态"
     },
     {
+      "key": "artSlugAutoHint",
+      "value": "留空默认按标题生成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.slug.autoHint"
+    },
+    {
       "key": "artSlugLabel",
       "value": "路径（slug）",
       "scope": "admin_ui",
@@ -1331,6 +1523,14 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artVisualBtn",
+      "value": "用可视化编辑正文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.body.visualBtn"
+    },
+    {
       "key": "artVisualCreate",
       "value": "创建页面并进入可视化编辑",
       "scope": "admin_ui",
@@ -1339,12 +1539,36 @@
       "remark": "admin/content/article_edit.html: 可视化编辑卡主按钮"
     },
     {
+      "key": "artVisualEdit",
+      "value": "打开可视化编辑器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.body.visualEdit"
+    },
+    {
+      "key": "artVisualHint",
+      "value": "当前文章正文已启用可视化区块排版，保留原富文本用于 SEO 与检索。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.body.visualHint"
+    },
+    {
       "key": "artVisualOpen",
       "value": "打开可视化编辑器",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/article_imported.html: 导入后续链接"
+    },
+    {
+      "key": "artVisualReady",
+      "value": "可视化正文已就绪",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.body.visualReady"
     },
     {
       "key": "artsAllClose",

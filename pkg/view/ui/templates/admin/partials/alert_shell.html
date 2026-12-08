@@ -1,0 +1,25 @@
+{* admin/partials/alert_shell.html — 内联语义提示条（页面常驻说明、配置提示、风险告警）。
+
+   区别于写提交反馈的 write_success.html；本片段只管结构与无障碍角色，
+   文案由调用点取好词传入。
+
+   用法（import + yield 成对块）：
+     {{import "../partials/alert_shell.html"}}
+     {{yield alertOpen(tone="warning", title=t("alertTitle", "注意"))}}
+         <p>提示正文。</p>
+     {{slotRaw("actions", `<a class="btn btn-sm" href="/x">处理</a>`)}}
+     {{yield alertClose()}}
+
+   · tone 支持 info / success / warning / danger（默认与未知值兜底 info）；
+   · live 支持 ""（静态）/ "polite"（role="status"）/ "assertive"（role="alert"）；
+   · actions 具名插槽写在 {{yield alertClose()}} 之前，不传则不占位。 *}
+{{block alertOpen(tone="info", title="", live="")}}{{- if tone != "info" && tone != "success" && tone != "warning" && tone != "danger" }}{{ tone = "info" }}{{- end -}}
+<div class="{{classList("ui-alert", "ui-alert-info", tone == "info", "ui-alert-success", tone == "success", "ui-alert-warning", tone == "warning", "ui-alert-danger", tone == "danger")}}" data-slot="alert"{{if live == "polite"}} role="status"{{else if live == "assertive"}} role="alert"{{end}}>
+    <div class="ui-alert-main">{{if title != ""}}
+        <strong class="ui-alert-title" data-slot="alert-title">{{title}}</strong>{{end}}
+        <div class="ui-alert-body" data-slot="alert-body">{{end}}
+
+{{block alertClose()}}</div>
+    </div>{{if hasSlot("actions")}}
+    <div class="ui-alert-actions action-row" data-slot="alert-actions">{{yieldSlot("actions")}}</div>{{end}}
+</div>{{end}}

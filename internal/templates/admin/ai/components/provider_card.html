@@ -12,7 +12,8 @@
 {{canSave := isset(.Buttons["ai.provider_save"])}}
 {{canToggle := isset(.Buttons["ai.provider_status"])}}
 {{canDelete := isset(.Buttons["ai.provider_delete"])}}
-<details class="card ai-provider" id="ai-provider-{{p.ID}}" data-ai-provider="{{p.ID}}">
+<div id="ai-provider-{{p.ID}}" data-ai-provider="{{p.ID}}">
+<details class="card ai-provider">
     <summary class="card-header ai-provider-head">
         {{yield badgeOpen(tone=(p.Status == 1) ? "ok" : "warn")}}{{if p.Status == 1}}{{t("aiStatusEnabled", "启用")}}{{else}}{{t("aiStDisabled", "停用")}}{{end}}{{yield badgeClose()}}
         <span class="card-title">{{p.DisplayName}}</span>
@@ -107,3 +108,4 @@
     <input type="hidden" name="id" value="{{p.ID}}">
 </form>
 {{end}}
+</div>
