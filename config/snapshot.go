@@ -1,10 +1,15 @@
 package config
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
+	"reflect"
+	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"go.yaml.in/yaml/v3"
@@ -131,10 +136,22 @@ type rawConfigFile struct {
 }
 
 // LoadBytes 从 YAML 字节解析并应用 GOWP_* 环境变量覆写，一次性收集所有校验错误。
+//
+// 解析使用 yaml 的严格模式（KnownFields）：未知键在加载时直接报错并指出键名，
+// 不再静默忽略——写错键名在旧实现里会让整段配置静默失效。空输入视为「空配置」，
+// 与历史行为一致（得到零值 raw，不报错）。
 func LoadBytes(data []byte) (*Config, error) {
 	var raw rawConfigFile
 	if len(data) > 0 {
-		if err := yaml.Unmarshal(data, &raw); err != nil {
+		decoder := yaml.NewDecoder(bytes.NewReader(data))
+		decoder.KnownFields(true)
+		if err := decoder.Decode(&raw); err != nil && !errors.Is(err, io.EOF) {
+			// yaml 的 TypeError 只给「field prot not found in type struct {...}」，
+			// 键名在但层级丢失（且把匿名结构体整段打出来）；这里补一层「配置路径」，
+			// 原始错误仍用 %w 透传。
+			if unknown := unknownConfigKeyPaths(data); len(unknown) > 0 {
+				return nil, fmt.Errorf("解析 YAML 配置失败: 未知配置键 %s: %w", strings.Join(unknown, ", "), err)
+			}
 			return nil, fmt.Errorf("解析 YAML 配置失败: %w", err)
 		}
 	}
@@ -233,75 +250,262 @@ func LoadBytes(data []byte) (*Config, error) {
 	}, nil
 }
 
+// unknownConfigKeyPaths 按 rawConfigFile 的 yaml tag 结构遍历 YAML 文档，
+// 返回所有在结构体里找不到对应字段的键路径（点分，如 server.prot）。
+//
+// 只在严格解码报错之后调用：它不参与解析成败判定，只负责把「哪个键写错了」讲清楚。
+// 结构体以外的类型（map / 标量 / 切片元素非结构体）不再下钻——那里的键本来就自由。
+func unknownConfigKeyPaths(data []byte) []string {
+	var doc yaml.Node
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		return nil
+	}
+	var out []string
+	collectUnknownKeys(&doc, reflect.TypeOf(rawConfigFile{}), "", &out)
+	sort.Strings(out)
+	return out
+}
+
+func collectUnknownKeys(node *yaml.Node, t reflect.Type, prefix string, out *[]string) {
+	if node == nil {
+		return
+	}
+	for t.Kind() == reflect.Ptr {
+		t = t.Elem()
+	}
+	switch node.Kind {
+	case yaml.DocumentNode:
+		for _, child := range node.Content {
+			collectUnknownKeys(child, t, prefix, out)
+		}
+	case yaml.AliasNode:
+		collectUnknownKeys(node.Alias, t, prefix, out)
+	case yaml.SequenceNode:
+		if t.Kind() != reflect.Slice && t.Kind() != reflect.Array {
+			return
+		}
+		for _, child := range node.Content {
+			collectUnknownKeys(child, t.Elem(), prefix, out)
+		}
+	case yaml.MappingNode:
+		if t.Kind() == reflect.Map {
+			return
+		}
+		if t.Kind() != reflect.Struct || t == timeType {
+			return
+		}
+		fields := yamlStructFields(t)
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			key := node.Content[i].Value
+			// YAML 合并键的语义交给 yaml 自己判定，这里不把它当未知键。
+			if key == "<<" {
+				continue
+			}
+			fieldType, ok := fields[key]
+			if !ok {
+				path := key
+				if prefix != "" {
+					path = prefix + "." + key
+				}
+				*out = append(*out, path)
+				continue
+			}
+			childPrefix := key
+			if prefix != "" {
+				childPrefix = prefix + "." + key
+			}
+			collectUnknownKeys(node.Content[i+1], fieldType, childPrefix, out)
+		}
+	}
+}
+
+// yamlStructFields 返回结构体上 yaml tag 名到字段类型的映射；
+// 无 tag 的字段按 yaml.v3 的默认规则用小写字段名（tag 为 "-" 的字段不参与）。
+func yamlStructFields(t reflect.Type) map[string]reflect.Type {
+	fields := make(map[string]reflect.Type, t.NumField())
+	for i := 0; i < t.NumField(); i++ {
+		field := t.Field(i)
+		if field.PkgPath != "" {
+			continue
+		}
+		name := strings.ToLower(field.Name)
+		if tag, ok := field.Tag.Lookup("yaml"); ok {
+			tagName := strings.Split(tag, ",")[0]
+			if tagName == "-" {
+				continue
+			}
+			if tagName != "" {
+				name = tagName
+			}
+		}
+		fields[name] = field.Type
+	}
+	return fields
+}
+
+// envBinding 描述 rawConfigFile 中一个可被 GOWP_* 环境变量覆盖的叶子字段。
+type envBinding struct {
+	// envKey 是去掉 GOWP_ 前缀后的键名：配置路径各段大写并以 _ 连接。
+	envKey string
+	// path 是从 rawConfigFile 起的字段索引路径，用于定位可写字段。
+	path []int
+}
+
+var (
+	envBindingsOnce sync.Once
+	envBindings     []envBinding
+	envBindingNames []string
+
+	timeType     = reflect.TypeOf(time.Time{})
+	durationType = reflect.TypeOf(time.Duration(0))
+)
+
+// envOverrideBindings 返回全部环境变量覆盖点，首次调用时反射遍历并缓存。
+func envOverrideBindings() []envBinding {
+	envBindingsOnce.Do(func() {
+		envBindings = collectEnvBindings(reflect.TypeOf(rawConfigFile{}), nil, nil)
+		envBindingNames = make([]string, len(envBindings))
+		for i, binding := range envBindings {
+			envBindingNames[i] = binding.envKey
+		}
+	})
+	return envBindings
+}
+
+// envOverrideKeys 返回与 envOverrideBindings 一一对应的键名（大写下划线，不含 GOWP_ 前缀）。
+func envOverrideKeys() []string {
+	envOverrideBindings()
+	return envBindingNames
+}
+
+// collectEnvBindings 按 yaml tag 递归收集可覆盖字段：无 yaml tag 或 tag 为 "-" 的字段不参与，
+// 嵌套 struct 继续下钻，受支持的叶子类型生成一个覆盖点，map / time 等类型直接跳过。
+func collectEnvBindings(t reflect.Type, path []int, segments []string) []envBinding {
+	bindings := make([]envBinding, 0, t.NumField())
+	for i := 0; i < t.NumField(); i++ {
+		field := t.Field(i)
+		name, ok := envYAMLFieldName(field)
+		if !ok {
+			continue
+		}
+
+		fieldPath := make([]int, len(path)+1)
+		copy(fieldPath, path)
+		fieldPath[len(path)] = i
+
+		fieldSegments := make([]string, len(segments)+1)
+		copy(fieldSegments, segments)
+		fieldSegments[len(segments)] = name
+
+		if field.Type.Kind() == reflect.Struct && field.Type != timeType {
+			bindings = append(bindings, collectEnvBindings(field.Type, fieldPath, fieldSegments)...)
+			continue
+		}
+		if !envFieldBindable(field.Type) {
+			continue
+		}
+		bindings = append(bindings, envBinding{
+			envKey: strings.ToUpper(strings.Join(fieldSegments, "_")),
+			path:   fieldPath,
+		})
+	}
+	return bindings
+}
+
+func envYAMLFieldName(field reflect.StructField) (string, bool) {
+	tag, ok := field.Tag.Lookup("yaml")
+	if !ok {
+		return "", false
+	}
+	name := strings.Split(tag, ",")[0]
+	if name == "" || name == "-" {
+		return "", false
+	}
+	return name, true
+}
+
+// envFieldBindable 判断字段类型能否从字符串解析（指针按指向类型判断）。
+func envFieldBindable(t reflect.Type) bool {
+	if t == durationType || t == timeType {
+		return false
+	}
+	switch t.Kind() {
+	case reflect.Ptr:
+		return envFieldBindable(t.Elem())
+	case reflect.String, reflect.Bool,
+		reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
+		reflect.Float32, reflect.Float64:
+		return true
+	case reflect.Slice:
+		return t.Elem().Kind() == reflect.String
+	}
+	return false
+}
+
+// applyEnvOverridesToRaw 按缓存的字段清单把 GOWP_* 环境变量写回原始配置，
+// 空值保持配置文件原值，解析失败逐个收集错误而不提前返回。
 func applyEnvOverridesToRaw(raw *rawConfigFile, problems *[]error) {
-	if v, ok := lookupNonEmptyEnv("GOWP_SERVER_MODE"); ok {
-		raw.Server.Mode = v
-	}
-	if v, ok := lookupNonEmptyEnv("GOWP_DATABASE_REQUIRE_RLS_ROLE"); ok {
-		b, err := strconv.ParseBool(strings.TrimSpace(v))
-		if err != nil {
-			*problems = append(*problems, fmt.Errorf("解析环境变量 GOWP_DATABASE_REQUIRE_RLS_ROLE 失败: %w", err))
-		} else {
-			raw.Database.RequireRLSRole = b
+	root := reflect.ValueOf(raw).Elem()
+	for _, binding := range envOverrideBindings() {
+		value, ok := lookupNonEmptyEnv("GOWP_" + binding.envKey)
+		if !ok {
+			continue
+		}
+		if err := setEnvFieldValue(root.FieldByIndex(binding.path), value); err != nil {
+			*problems = append(*problems, fmt.Errorf("解析环境变量 GOWP_%s 失败: 原始值 %q 非法: %w", binding.envKey, value, err))
 		}
 	}
-	if v, ok := lookupNonEmptyEnv("GOWP_DATABASE_HOST"); ok {
-		raw.Database.Host = v
-	}
-	if v, ok := lookupNonEmptyEnv("GOWP_DATABASE_PORT"); ok {
-		p, err := strconv.Atoi(strings.TrimSpace(v))
-		if err != nil {
-			*problems = append(*problems, fmt.Errorf("解析环境变量 GOWP_DATABASE_PORT 失败: %w", err))
-		} else {
-			raw.Database.Port = p
+}
+
+// setEnvFieldValue 按字段类型解析环境变量值；指针字段先分配再赋值，[]string 按逗号切分并丢弃空项。
+func setEnvFieldValue(field reflect.Value, raw string) error {
+	if field.Kind() == reflect.Ptr {
+		elem := reflect.New(field.Type().Elem())
+		if err := setEnvFieldValue(elem.Elem(), raw); err != nil {
+			return err
 		}
+		field.Set(elem)
+		return nil
 	}
-	if v, ok := lookupNonEmptyEnv("GOWP_DATABASE_USER"); ok {
-		raw.Database.User = v
-	}
-	if v, ok := lookupNonEmptyEnv("GOWP_DATABASE_PASSWORD"); ok {
-		raw.Database.Password = v
-	}
-	if v, ok := lookupNonEmptyEnv("GOWP_DATABASE_DBNAME"); ok {
-		raw.Database.DBName = v
-	}
-	if v, ok := lookupNonEmptyEnv("GOWP_REDIS_HOST"); ok {
-		raw.Redis.Host = v
-	}
-	if v, ok := lookupNonEmptyEnv("GOWP_REDIS_PORT"); ok {
-		p, err := strconv.Atoi(strings.TrimSpace(v))
+
+	switch field.Kind() {
+	case reflect.String:
+		field.SetString(raw)
+	case reflect.Bool:
+		parsed, err := strconv.ParseBool(strings.TrimSpace(raw))
 		if err != nil {
-			*problems = append(*problems, fmt.Errorf("解析环境变量 GOWP_REDIS_PORT 失败: %w", err))
-		} else {
-			raw.Redis.Port = p
+			return err
 		}
-	}
-	if v, ok := lookupNonEmptyEnv("GOWP_REDIS_PASSWORD"); ok {
-		raw.Redis.Password = v
-	}
-	if v, ok := lookupNonEmptyEnv("GOWP_REDIS_DB"); ok {
-		db, err := strconv.Atoi(strings.TrimSpace(v))
+		field.SetBool(parsed)
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		parsed, err := strconv.ParseInt(strings.TrimSpace(raw), 10, field.Type().Bits())
 		if err != nil {
-			*problems = append(*problems, fmt.Errorf("解析环境变量 GOWP_REDIS_DB 失败: %w", err))
-		} else {
-			raw.Redis.DB = db
+			return err
 		}
+		field.SetInt(parsed)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		parsed, err := strconv.ParseUint(strings.TrimSpace(raw), 10, field.Type().Bits())
+		if err != nil {
+			return err
+		}
+		field.SetUint(parsed)
+	case reflect.Float32, reflect.Float64:
+		parsed, err := strconv.ParseFloat(strings.TrimSpace(raw), field.Type().Bits())
+		if err != nil {
+			return err
+		}
+		field.SetFloat(parsed)
+	case reflect.Slice:
+		items := make([]string, 0, strings.Count(raw, ",")+1)
+		for _, part := range strings.Split(raw, ",") {
+			if item := strings.TrimSpace(part); item != "" {
+				items = append(items, item)
+			}
+		}
+		field.Set(reflect.ValueOf(items).Convert(field.Type()))
 	}
-	if v, ok := lookupNonEmptyEnv("GOWP_AUTH_SESSION_SECRET"); ok {
-		raw.Auth.SessionSecret = v
-	}
-	if v, ok := lookupNonEmptyEnv("GOWP_APP_SECRET"); ok {
-		raw.App.Secret = v
-	}
-	if v, ok := lookupNonEmptyEnv("GOWP_ANALYTICS_PEPPER"); ok {
-		raw.Analytics.Pepper = v
-	}
-	if v, ok := lookupNonEmptyEnv("GOWP_CART_COOKIE_SECRET"); ok {
-		raw.Cart.CookieSecret = v
-	}
-	if v, ok := lookupNonEmptyEnv("GOWP_CART_PAYMENT_CALLBACK_SECRET"); ok {
-		raw.Cart.PaymentCallbackSecret = v
-	}
+	return nil
 }
 
 func parseDiagnosticsFromRaw(raw *rawConfigFile, problems *[]error) DiagnosticsConfig {

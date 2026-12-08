@@ -39,28 +39,12 @@ type ServerConfig struct {
 	DebugAllowPublic   bool
 }
 
-// envBindableKeys 保留环境变量覆盖键清单（供测试隔离与文档对账）。
-var envBindableKeys = []string{
-	"server.mode",
-
-	"database.require_rls_role",
-	"database.host",
-	"database.port",
-	"database.user",
-	"database.password",
-	"database.dbname",
-
-	"redis.host",
-	"redis.port",
-	"redis.password",
-	"redis.db",
-
-	"auth.session_secret",
-	"app.secret",
-	"analytics.pepper",
-
-	"cart.cookie_secret",
-	"cart.payment_callback_secret",
+// envBindableKeys 返回全部可被 GOWP_* 环境变量覆盖的键名（大写下划线形式，不含 GOWP_ 前缀）。
+//
+// 清单由 rawConfigFile 的 yaml tag 反射遍历生成并缓存一次（见 snapshot.go 的 envOverrideKeys），
+// 新增配置字段自动获得环境变量覆盖能力，不再手工维护键表。
+func envBindableKeys() []string {
+	return envOverrideKeys()
 }
 
 func lookupNonEmptyEnv(name string) (string, bool) {
