@@ -5003,6 +5003,27 @@
       "remark": "internal/templates/admin/role_permissions.html"
     },
     {
+      "key": "rolePermGrpAll",
+      "value": "Select group",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "rolePermGrpCnt",
+      "value": "{sel}/{total} selected",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "rolePermGrpNone",
+      "value": "Clear group",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "rolePermIntro",
       "value": "Tick the directories, menus and buttons this role may use. Ticking a child also ticks its parent menu and directory (otherwise the role can call the API but has no sidebar entry); unticking a parent untickes its whole subtree. Saving replaces the entire permission set with the current selection.",
       "scope": "admin_ui",

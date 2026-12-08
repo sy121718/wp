@@ -82,6 +82,7 @@
                     }
                 });
                 refreshCount();
+                refreshGroupCounts();
             }
 
             var collapsed: Record<string, boolean> = Object.create(null);
@@ -98,6 +99,31 @@
                 boxes.forEach(function (box) { if (box.checked && !box.disabled) { n++; } });
                 var tpl = countEl.getAttribute('data-selected-template') || '已选 {n} 项';
                 countEl.textContent = tpl.replace('{n}', String(n));
+            }
+
+            /* 分组（顶层模块目录）计数与组全选：分组卡片是模板加的，
+               这里只补两件 JS 才能做的事 —— 数字（随勾选变化）与一次性勾完一组。
+               组内计数与全局计数同口径：只数「没被 disabled 的勾选框」。 */
+            var groupSections = Array.prototype.slice.call(tree.querySelectorAll<HTMLElement>('[data-perm-group]'));
+            var groupTemplate = tree.getAttribute('data-perm-group-count-template') || '{sel}/{total}';
+
+            function boxesIn(group: HTMLElement): HTMLInputElement[] {
+                return Array.prototype.slice.call(group.querySelectorAll<HTMLInputElement>('[data-perm-node]'));
+            }
+
+            function refreshGroupCounts() {
+                groupSections.forEach(function (group) {
+                    var el = group.querySelector('[data-perm-group-count]');
+                    if (!el) { return; }
+                    var total = 0;
+                    var sel = 0;
+                    boxesIn(group).forEach(function (box) {
+                        if (box.disabled) { return; }
+                        total++;
+                        if (box.checked) { sel++; }
+                    });
+                    el.textContent = groupTemplate.replace('{sel}', String(sel)).replace('{total}', String(total));
+                });
             }
 
             /* 折叠与搜索都靠「DFS 展平后同一父级的子树连续」这一性质：折叠 = 隐藏本行之后
@@ -135,6 +161,23 @@
                     if (box.checked) { checkAncestors(box); } else { uncheckSubtree(box); }
                     refreshPartial();
                 });
+            });
+
+            // 组全选 / 组清空走同一套联动入口：全选后仍补祖先（组内目录已经是祖先，跨组不会漏），
+            // 清空直接整组置 false 再 refreshPartial —— 不逐个走 uncheckSubtree，避免 O(n²)。
+            tree.addEventListener('click', function (e) {
+                var target = e.target instanceof Element ? e.target : null;
+                var btn = target && target.closest ? target.closest('[data-perm-group-all], [data-perm-group-none]') : null;
+                if (!btn) { return; }
+                var group = btn.closest('[data-perm-group]');
+                if (!group) { return; }
+                var check = btn.hasAttribute('data-perm-group-all');
+                boxesIn(group as HTMLElement).forEach(function (box) {
+                    if (box.disabled) { return; }
+                    box.checked = check;
+                    if (check) { checkAncestors(box); }
+                });
+                refreshPartial();
             });
 
             // elementOf 事件目标收窄：只有 Element 才有 closest。

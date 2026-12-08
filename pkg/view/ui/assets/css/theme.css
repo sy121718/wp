@@ -1781,6 +1781,20 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
 .perm-toolbar .form-input { flex: 1 1 200px; min-width: 0; width: auto; }
 .perm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .perm-tree { padding: 4px 0 10px; }
+/* 分组卡片：顶层模块一组，组头给计数与「本组全选 / 清空」。
+   分组是为了回答「有哪几类权限」，不是为了视觉花活 —— 所以只加一条描边和一层浅底，
+   不再套阴影，免得百来个节点堆出十层浮起。 */
+.perm-group { border: 1px solid var(--sky-c-border, #e3e6ea); border-radius: 8px; margin: 0 0 10px; }
+.perm-group-head {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 6px 10px;
+    background: var(--sky-c-bg-soft, #f7f8fa);
+    border-bottom: 1px solid var(--sky-c-border, #e3e6ea);
+    border-radius: 8px 8px 0 0;
+}
+.perm-group-title { font-weight: 600; }
+.perm-group-count { font-size: var(--ui-fs-2xs, 11px); }
+.perm-group > .perm-node:last-child { padding-bottom: 6px; }
 .perm-node {
     display: flex; align-items: center; gap: 4px;
     padding: 3px 12px 3px 0; border-radius: 6px;

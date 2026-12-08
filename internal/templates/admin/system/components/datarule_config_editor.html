@@ -1,7 +1,8 @@
 {* 页面内复用模板：结构与取词只在前端，schema 仅交字段与操作符事实。 *}
 <div class="datarule-editor" id="datarule-config-editor" data-datarule-editor data-loading="{{t("ruleEdLoading", "正在加载字段，请稍候")}}" data-domain-conflict="{{t("ruleEdDomClash", "新数据域与当前条件或屏蔽字段不匹配，请先调整配置")}}" data-load-error="{{t("ruleEdLoadFail", "字段加载失败，请重试")}}">
     <div class="form-group">
-        <label class="form-label">{{t("ruleOmitFields", "屏蔽字段（查询结果中不返回这些列）")}}</label>
+        {* 这里不是单控件的 label：下面是一组复选，写成 <span> 免得读屏把它当成某个输入的名字。 *}
+        <span class="form-label">{{t("ruleOmitFields", "屏蔽字段（查询结果中不返回这些列）")}}</span>
         <div class="checkbox-grid" data-datarule-fields>
         {{if .Editor}}
         {{range _, f := .Editor.Fields}}
@@ -15,7 +16,7 @@
         </div>
     </div>
     <div class="form-group">
-        <label class="form-label">{{t("ruleConditions", "过滤条件（条件组之间为 AND，组内按所选逻辑组合）")}}</label>
+        <span class="form-label">{{t("ruleConditions", "过滤条件（条件组之间为 AND，组内按所选逻辑组合）")}}</span>
         <div data-datarule-groups>
         {{range gi, g := .Detail.Config.ConditionGroups}}
             <fieldset class="datarule-group" data-datarule-group>

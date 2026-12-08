@@ -4987,6 +4987,27 @@
       "remark": "internal/templates/admin/role_permissions.html"
     },
     {
+      "key": "rolePermGrpAll",
+      "value": "本组全选",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "rolePermGrpCnt",
+      "value": "已选 {sel}/{total}",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "rolePermGrpNone",
+      "value": "本组清空",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "rolePermIntro",
       "value": "勾选该角色可用的目录、菜单与按钮。勾选子项会自动补齐它所属的菜单与目录（不补齐会出现「接口能调、侧栏却没有入口」的分裂授权）；取消父项会同时取消其下全部子项。保存按整棵树的当前勾选做全量替换。",
       "scope": "admin_ui",

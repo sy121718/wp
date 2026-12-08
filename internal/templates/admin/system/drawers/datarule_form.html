@@ -5,13 +5,13 @@
         {{if .Detail.ID != 0}}<input type="hidden" name="id" value="{{.Detail.ID}}">{{end}}
         <div class="form-row">
             <div class="form-group">
-                <label class="form-label req">{{ t("ruleFieldName", "规则名称") }}</label>
-                <input type="text" name="rule_name" class="form-input" required maxlength="100" value="{{.Detail.RuleName}}">
+                <label class="form-label req" for="datarule-name">{{ t("ruleFieldName", "规则名称") }}</label>
+                <input id="datarule-name" type="text" name="rule_name" class="form-input" required maxlength="100" value="{{.Detail.RuleName}}">
             </div>
             <div class="form-group">
-                <label class="form-label req">{{ t("ruleFieldDomain", "数据域") }}</label>
+                <label class="form-label req" for="datarule-domain">{{ t("ruleFieldDomain", "数据域") }}</label>
                 {* 换域时从 schema JSON 接口读取字段事实，本地模板更新选项。 *}
-                <select name="domain" class="form-select"
+                <select id="datarule-domain" name="domain" class="form-select"
                         data-datarule-domain data-current-domain="{{.Detail.Domain}}">
                     {{range _, dm := .Domains}}
                     <option value="{{dm.Domain}}"{{if .Detail.Domain == dm.Domain}} selected{{end}}>{{dm.DomainLabel}}{{t("ruleParenOpen", "（")}}{{dm.Domain}}{{t("ruleParenClose", "）")}}</option>
@@ -19,15 +19,15 @@
                 </select>
             </div>
             <div class="form-group">
-                <label class="form-label">{{ t("ruleFieldStatus", "状态") }}</label>
-                <select name="status" class="form-select">
+                <label class="form-label" for="datarule-status">{{ t("ruleFieldStatus", "状态") }}</label>
+                <select id="datarule-status" name="status" class="form-select">
                     <option value="1"{{if .Detail.Status == 1}} selected{{end}}>{{ t("ruleStatusOn", "启用") }}</option>
                     <option value="0"{{if .Detail.Status == 0}} selected{{end}}>{{ t("ruleStatusOff", "禁用") }}</option>
                 </select>
             </div>
             <div class="form-group">
-                <label class="form-label">{{ t("ruleFieldRemark", "备注") }}</label>
-                <input type="text" name="remark" class="form-input" maxlength="200" value="{{if .Detail.Remark}}{{.Detail.Remark}}{{end}}">
+                <label class="form-label" for="datarule-remark">{{ t("ruleFieldRemark", "备注") }}</label>
+                <input id="datarule-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Detail.Remark}}{{.Detail.Remark}}{{end}}">
             </div>
         </div>
         {{if .Detail.ID != 0}}

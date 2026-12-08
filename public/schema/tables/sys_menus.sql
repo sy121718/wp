@@ -145,7 +145,6 @@ INSERT INTO public.sys_menus VALUES
 	(114, 'mail:automation_list', '自动化任务', 122, 2, '/admin/mail/automation', '', '', 'workflow', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:56.003241+08', NULL, 'navAutomation'),
 	(123, 'mail:contact_list', '联系人', 122, 2, '/admin/mail/contacts', '', '', 'users', 1, 0, 0, 1, 1, '联系人名单：筛选 / 改状态 / 导入', 0, '2026-11-15 20:36:56.003241+08', 0, '2026-11-15 20:36:56.003241+08', NULL, 'navContacts'),
 	(124, 'mail:template_list', '邮件模板', 122, 2, '/admin/mail/templates', '', '', 'mail', 1, 0, 0, 1, 3, '邮件模板：标识 / 语言 / 主题 / 变量', 0, '2026-11-15 20:36:56.003241+08', 0, '2026-11-15 20:36:56.003241+08', NULL, 'navMailTpls'),
-	(121, 'ai:session_list', 'AI 会话', 97, 2, '/admin/ai/sessions', '', '', 'chat', 1, 0, 0, 1, 10, NULL, 0, '2026-11-15 20:36:55.996319+08', 0, '2026-11-15 20:36:56.033054+08', '2026-11-15 20:36:56.033054+08', NULL),
 	(120, NULL, '大模型', 94, 1, '', '', '', 'sparkles', 1, 0, 0, 1, 9, NULL, 0, '2026-11-15 20:36:55.996319+08', 0, '2026-11-15 20:36:56.033054+08', NULL, 'navAiRoot'),
 	(128, 'ai:token_list', 'MCP 与外部访问', 120, 2, '/admin/ai/mcp', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:56.048414+08', 0, '2026-11-15 20:36:56.048414+08', NULL, 'navAiMcp'),
 	(130, 'user:customer_list', '客户列表', 129, 2, '/admin/customers', '', '', 'users', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:56.077078+08', 0, '2026-11-15 20:36:56.077078+08', NULL, 'navCustList'),
@@ -414,7 +413,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_menus VALUES
 	(304, 'order:pending_list', '待处理订单', 96, 2, '/admin/orders/pending', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'owPending'),
 	(305, 'order:completed_list', '已完结订单', 96, 2, '/admin/orders/completed', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'owCompleted'),
-	(306, 'order:profit_view', '查看订单利润', 89, 3, '', '', 'order.profit_view', '', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'owProfitView')
+	(306, 'order:profit_view', '查看订单利润', 89, 3, '', '', '', '', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'owProfitView')
 ON CONFLICT DO NOTHING;
 
 

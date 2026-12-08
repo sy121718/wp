@@ -20,8 +20,25 @@
     <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.menus") }}">{{t("rolePermNilAct", "去菜单管理")}}</a></div>
 {{yield emptyStateClose()}}
 {{else}}
-<div class="perm-tree" data-perm-tree>
+{* 按顶层模块分组：扁平的百来行缩进列表看不出「有哪几类权限」，
+   分组卡片 + 组内计数 + 组全选让「我只想给内容模块的编辑权」变成一次点击。
+   分组边界由 DFS 展平的 depth 决定：depth 等于最小 depth 的行就是一组目录。 *}
+{{topDepth := 99}}
+{{range _, n := .Rows}}{{if n.Depth < topDepth}}{{topDepth = n.Depth}}{{end}}{{end}}
+<div class="perm-tree" data-perm-tree data-perm-group-count-template="{{t("rolePermGrpCnt", "已选 {sel}/{total}")}}">
+    {{curGroup := 0}}
     {{range _, n := .Rows}}
+    {{if n.Depth == topDepth}}
+    {{if curGroup != 0}}</div></section>{{end}}
+    {{curGroup = n.ID}}
+    <section class="perm-group" data-perm-group="{{n.ID}}">
+        <header class="perm-group-head">
+            <span class="perm-group-title">{{n.Title}}</span>
+            <span class="perm-group-count text-mute" data-perm-group-count aria-live="polite"></span>
+            <button type="button" class="btn btn-sm btn-ghost" data-perm-group-all>{{t("rolePermGrpAll", "本组全选")}}</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-perm-group-none>{{t("rolePermGrpNone", "本组清空")}}</button>
+        </header>
+    {{end}}
     <div class="perm-node{{if n.Type == 3}} is-button{{end}}" data-perm-row="{{n.ID}}" data-depth="{{n.Depth}}" data-parent="{{n.ParentID}}" style="--perm-depth:{{n.Depth}}">
         {{if n.HasChildren}}<button type="button" class="perm-toggle" data-perm-toggle aria-expanded="true" aria-label="{{t("rolePermToggle", "展开 / 收起子项")}}"><span class="caret"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}
         <label class="perm-label">
@@ -33,5 +50,6 @@
         </label>
     </div>
     {{end}}
+    {{if curGroup != 0}}</div></section>{{end}}
 </div>
 {{end}}
