@@ -9,6 +9,8 @@
    handler 只给业务事实（门槛的分、折扣的原始数字、原始枚举值），不产出任何展示串。 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_shell.html"}}
+{{block pageTitle()}}{{ t("mbrTtl", "会员等级与权益") }}{{end}}
+{{block topbarTitle()}}{{ t("mbrTtl", "会员等级与权益") }}{{end}}
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
@@ -25,7 +27,10 @@
     {{yield listCardOpen(title=listTitle)}}
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.assignments", "project", selectedProject) }}">{{ t("mbrAssignLink", "会员归属") }}</a>
         {{if isset(.Buttons["membership.tier_create"])}}
-        <a class="btn btn-sm btn-primary" href="{{ route("admin.membership.tiersNew", "project", selectedProject) }}">＋ {{ t("tierCreate", "新建等级") }}</a>
+        <button type="button" class="btn btn-sm btn-primary" data-drawer-open
+                hx-get="{{ safeURL(route("admin.membership.tiersNew", "project", selectedProject)) }}&drawer=1"
+                hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop"
+                data-drawer-title="{{ t("tierCreate", "新建等级") }}">＋ {{ t("tierCreate", "新建等级") }}</button>
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/membership">
@@ -67,13 +72,36 @@
                     {{if r.HasDiscount}}{{ t("mbrEntPctOff", "折扣") }} {{percent(r.DiscountPercent, 0)}}{{end}}
                 </td>
                 <td class="col-actions">
-                    <a class="btn btn-sm" href="{{ route("admin.membership.tiersEdit", "project", selectedProject, "edit", r.ID) }}">{{ t("uiActionEdit", "编辑") }}</a>
+                    <button type="button" class="btn btn-sm" data-drawer-open
+                            hx-get="{{ safeURL(route("admin.membership.tiersEdit", "project", selectedProject, "edit", r.ID)) }}&drawer=1"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop"
+                            data-drawer-title="{{ t("tierEditTitle", "编辑等级") }}">{{ t("uiActionEdit", "编辑") }}</button>
+                    {{if !r.IsDefault}}
+                    {{if isset(.Buttons["membership.tier_delete"])}}
+                    {* 删除是独立端点：按钮挂 form 属性投递，表单本身藏在行外（HTML 不允许 form 嵌套）。 *}
+                    <button type="submit" class="btn btn-sm btn-danger" form="tier-del-{{r.ID}}">{{ t("uiActionDelete", "删除") }}</button>
+                    {{end}}
+                    {{end}}
                 </td>
             </tr>
             {{end}}
             </tbody>
         </table>
         </div>
+        {{if isset(.Buttons["membership.tier_delete"])}}
+        {{range _, r := .Tiers}}
+        {{if !r.IsDefault}}
+        <form id="tier-del-{{r.ID}}" data-write hx-post="/api/membership/tier/delete"
+              hx-target="#tier-del-result" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+              hx-confirm="{{ t("tierDelConfirm", "删除这个等级？等级上还挂着会员归属时无法删除。") }}">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="tierId" value="{{r.ID}}">
+        </form>
+        {{end}}
+        {{end}}
+        <div id="tier-del-result" data-write-result></div>
+        {{end}}
     {{yield listCardClose()}}
 </div>
 

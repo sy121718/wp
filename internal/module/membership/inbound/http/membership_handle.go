@@ -11,6 +11,7 @@ import (
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
 	projectcontract "go_wp/internal/module/project/contract"
+	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
@@ -152,95 +153,58 @@ func (h *Handle) MembershipPage(c *web.Ctx) {
 	})
 }
 
-// MembershipTierEditPageTemplate 是会员等级编辑独立页模板。
-const MembershipTierEditPageTemplate = "admin/membership/membership_tier_edit.html"
+// MembershipTierFormDrawerTemplate 是会员等级新建/编辑右抽屉模板（无整页壳）。
+const MembershipTierFormDrawerTemplate = "admin/membership/drawers/membership_tier_form.html"
 
-// MembershipTierFormPageTemplate 是会员等级新建页模板。
-const MembershipTierFormPageTemplate = "admin/membership/membership_tier_form.html"
+// MembershipTierNewDrawer 渲染新建等级抽屉。
+func (h *Handle) MembershipTierNewDrawer(c *web.Ctx) {
+	h.renderTierDrawer(c, 0)
+}
 
-// MembershipTierNewPage 渲染会员等级新建页：工程上下文来自列表筛选。
-func (h *Handle) MembershipTierNewPage(c *web.Ctx) {
+// MembershipTierEditDrawer 渲染编辑等级抽屉；tierId 来自列表行的编辑按钮。
+func (h *Handle) MembershipTierEditDrawer(c *web.Ctx) {
 	query, err := binding.ParseQuery[membershipdto.TiersPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
 		return
 	}
-	projects, err := h.listProjects(c.Request().Context())
-	if err != nil {
-		pageview.FailScene(c, membershipErrScene, err)
-		return
-	}
-	selected := h.pickProject(query.Project, projects)
-	if selected == "" {
-		c.Redirect(http.StatusFound, "/admin/membership")
-		return
-	}
-	pageview.RenderPage(c, MembershipTierFormPageTemplate, &membershipdto.MembershipTierFormPageResp{
-		Title:                 membershipenums.PageTiersTitle,
-		SelectedProject:       selected,
-		KindFreeShippingValue: membershipenums.KindFreeShipping,
-		KindDiscountValue:     membershipenums.KindDiscount,
-	})
+	h.renderTierDrawer(c, formInt64(query.Edit, 0))
 }
 
-// MembershipTierCreatePage 是会员等级新建页的写入口。
-func (h *Handle) MembershipTierCreatePage(c *web.Ctx) {
-	c.SetHeader("Cache-Control", "no-store")
-	form, err := binding.ParseForm[membershipdto.TierFormReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, membershipErrScene, membershipenums.Err(membershipenums.ErrInvalidParam))
-		return
-	}
-	req, err := form.CreateReq()
-	if err != nil {
-		membershipFail(c, err)
-		return
-	}
-	if _, err := h.svc.CreateTier(c.Request().Context(), req); err != nil {
-		membershipFail(c, err)
-		return
-	}
-	pageview.Success(c)
-}
-
-// MembershipTierEditPage 渲染单个等级的编辑页。
-func (h *Handle) MembershipTierEditPage(c *web.Ctx) {
+// renderTierDrawer 是新建与编辑抽屉的共同渲染：tierID 为 0 时是新建。
+func (h *Handle) renderTierDrawer(c *web.Ctx, tierID int64) {
 	query, err := binding.ParseQuery[membershipdto.TiersPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, membershipErrScene)
 		return
 	}
 	ctx := c.Request().Context()
-	projects, loadErr := h.listProjects(ctx)
-	if loadErr != nil {
-		pageview.FailScene(c, membershipErrScene, loadErr)
+	projects, err := h.listProjects(ctx)
+	if err != nil {
+		pageview.FailScene(c, membershipErrScene, err)
 		return
 	}
 	selected := h.pickProject(query.Project, projects)
-	tierID := formInt64(query.Edit, 0)
-	if selected == "" || tierID <= 0 {
+	if selected == "" {
 		pageview.FailParam(c, membershipErrScene)
 		return
 	}
-	list, lerr := h.svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: selected})
-	if lerr != nil {
-		pageview.FailScene(c, membershipErrScene, lerr)
-		return
+	data := &membershipdto.MembershipTierFormDrawerResp{SelectedProject: selected}
+	if tierID > 0 {
+		list, lerr := h.svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: selected})
+		if lerr != nil {
+			pageview.FailScene(c, membershipErrScene, lerr)
+			return
+		}
+		tier := membershipTierEditOf(list, tierID)
+		if tier == nil {
+			pageview.FailStatus(c, http.StatusNotFound, membershipErrScene,
+				membershipenums.Err(membershipenums.ErrNotFound))
+			return
+		}
+		data.Tier, data.IsEdit = tier, true
 	}
-	tier := membershipTierEditOf(list, tierID)
-	if tier == nil {
-		pageview.FailStatus(c, http.StatusNotFound, membershipErrScene,
-			membershipenums.Err(membershipenums.ErrNotFound))
-		return
-	}
-	pageview.RenderPage(c, MembershipTierEditPageTemplate, &membershipdto.MembershipTierEditPageResp{
-		Title:                 membershipenums.PageTiersTitle,
-		SelectedProject:       selected,
-		Tier:                  tier,
-		KindFreeShippingValue: membershipenums.KindFreeShipping,
-		KindDiscountValue:     membershipenums.KindDiscount,
-		ListHref:              "/admin/membership?" + membershipListQuery(map[string]string{"project": selected}),
-	})
+	pageview.RenderFragment(c, MembershipTierFormDrawerTemplate, data)
 }
 
 // MembershipAssignmentsPage 渲染会员归属页。
@@ -298,17 +262,8 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) {
 			}
 		} else {
 			total, page, limit = res.Total, res.Page, res.Size
-			for _, item := range res.Items {
-				rows = append(rows, membershipAssignRowOf(item))
-			}
-			p := pagination.Page{Total: total, Page: page, Limit: limit}
-			p.Base = reqparams.FilterBaseURL(membershipAssignmentsPath, map[string]string{
-				"project": selected,
-				"tierId":  itoa64(filterTier),
-				"source":  filterSource,
-				"userId":  itoaU64(filterUser),
-			})
-			pg = p
+			rows = h.assignRows(ctx, res.Items)
+			pg = membershipAssignPagination(total, page, limit, selected, filterTier, filterSource, filterUser)
 		}
 	}
 
@@ -320,6 +275,7 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) {
 		SourceOptions:   membershipSourceOptions(filterSource),
 		FilterTier:      filterTier,
 		FilterSource:    filterSource,
+		SourceManual:    membershipenums.SourceManual,
 		FilterUser:      filterUser,
 		Rows:            rows,
 		Total:           total,
@@ -358,6 +314,47 @@ func membershipTierRowOf(tier *membershipdto.TierResp) membershipdto.MembershipT
 		}
 	}
 	return row
+}
+
+// assignRows 把 service 的归属行投影成页面行，并把 userId 批量换成可读客户名。
+func (h *Handle) assignRows(ctx context.Context, items []*membershipdto.AssignmentResp) []membershipdto.MembershipAssignRow {
+	rows := make([]membershipdto.MembershipAssignRow, 0, len(items))
+	for _, item := range items {
+		rows = append(rows, membershipAssignRowOf(item))
+	}
+	names := h.customerNames(ctx, rows)
+	for i := range rows {
+		basic, ok := names[rows[i].UserID]
+		if !ok || basic == nil {
+			continue
+		}
+		rows[i].CustomerName = membershipCustomerLabel(basic)
+		rows[i].CustomerEmail = basic.Email
+	}
+	return rows
+}
+
+// membershipAssignPagination 装配分页条：Base 里带上当前筛选，翻页不丢条件。
+func membershipAssignPagination(total int64, page, limit int, projectID string, tierID int64,
+	source string, userID uint64) pagination.Page {
+	p := pagination.Page{Total: total, Page: page, Limit: limit}
+	p.Base = reqparams.FilterBaseURL(membershipAssignmentsPath, map[string]string{
+		"project": projectID,
+		"tierId":  itoa64(tierID),
+		"source":  source,
+		"userId":  itoaU64(userID),
+	})
+	return p
+}
+
+// membershipCustomerLabel 取一个可读的客户名：姓名 → 昵称 → 用户名依次回落。
+func membershipCustomerLabel(basic *usercontract.CustomerBasic) string {
+	for _, v := range []string{basic.DisplayName, basic.Nickname, basic.Username} {
+		if strings.TrimSpace(v) != "" {
+			return strings.TrimSpace(v)
+		}
+	}
+	return ""
 }
 
 func membershipAssignRowOf(item *membershipdto.AssignmentResp) membershipdto.MembershipAssignRow {
@@ -537,11 +534,48 @@ func membershipDetailSep(lang string) string {
 type Handle struct {
 	svc      membershipcontract.MembershipService
 	projects projectcontract.ProjectLister
+
+	// customers 只读客户账号的轻量投影，用来把归属行上的 userId 显示成可读的客户；
+	// 会员模块不 import user 的 service/model，读写都走对方的 contract 端口。
+	customers usercontract.BasicCustomerReader
 }
 
 // NewHandle 构造会员控制器：projects 只服务后台页面的工程筛选。
 func NewHandle(svc membershipcontract.MembershipService, projects projectcontract.ProjectLister) *Handle {
 	return &Handle{svc: svc, projects: projects}
+}
+
+// WithCustomers 回接客户读口（可选）：没接时归属行只显示 userId。
+func (h *Handle) WithCustomers(customers usercontract.BasicCustomerReader) *Handle {
+	h.customers = customers
+	return h
+}
+
+// customerNames 一次性取回本页归属行涉及的客户名与邮箱；失败时返回空 map（页面照常渲染 userId）。
+func (h *Handle) customerNames(ctx context.Context, rows []membershipdto.MembershipAssignRow) map[uint64]*usercontract.CustomerBasic {
+	if h.customers == nil || len(rows) == 0 {
+		return nil
+	}
+	ids := make([]uint64, 0, len(rows))
+	seen := make(map[uint64]struct{}, len(rows))
+	for _, row := range rows {
+		if row.UserID == 0 {
+			continue
+		}
+		if _, ok := seen[row.UserID]; ok {
+			continue
+		}
+		seen[row.UserID] = struct{}{}
+		ids = append(ids, row.UserID)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	got, err := h.customers.ByIDs(ctx, ids)
+	if err != nil {
+		return nil
+	}
+	return got
 }
 
 func (h *Handle) ListTiers(c *web.Ctx) {

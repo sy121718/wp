@@ -251,6 +251,30 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
+      "key": "mbrAsnPickEmpty",
+      "value": "No matching customer",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.membership",
+      "remark": "admin/membership/membership_assignments.html"
+    },
+    {
+      "key": "mbrAsnPickHint",
+      "value": "Find the person first: type a name or email, then pick from the results.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.membership",
+      "remark": "admin/membership/membership_assignments.html"
+    },
+    {
+      "key": "mbrAsnPickPh",
+      "value": "Search by name or email",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.membership",
+      "remark": "admin/membership/membership_assignments.html"
+    },
+    {
       "key": "mbrAsnRecalcNA",
       "value": "Automatic upgrades are not enabled yet: the order-side spend aggregate is not wired up, so the daily run does not execute and assignments can only be maintained by hand.",
       "scope": "admin_ui",
@@ -523,6 +547,14 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
+      "key": "tierDefHint",
+      "value": "Fallback for new members with no better match; a project keeps exactly one default tier.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.membership",
+      "remark": "admin/membership"
+    },
+    {
       "key": "tierDelConfirm",
       "value": "Delete this tier? It cannot be deleted while members are still assigned to it.",
       "scope": "admin_ui",
@@ -609,6 +641,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierSortHint",
+      "value": "Higher numbers rank above lower ones.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.membership",
+      "remark": "admin/membership"
     }
   ]
 }

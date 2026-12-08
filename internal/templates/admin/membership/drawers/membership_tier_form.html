@@ -1,0 +1,71 @@
+{* admin/membership/drawers/membership_tier_form.html — 会员等级新建/编辑右抽屉。
+
+   一张表单保存全部字段：基本信息 + 权益 + 默认等级开关。
+   写入统一走 /api/membership/tier/{create,update}，保存后整页刷新回列表。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{isEdit := isset(.IsEdit) && .IsEdit}}
+{{tier := .Tier}}
+{{yield drawerOpen(
+    id="membership-tier-form",
+    action=sprintf("/api/membership/tier/%s", isEdit ? "update" : "create"),
+    close="[data-drawer]"
+)}}
+    {{if isEdit}}<input type="hidden" name="tierId" value="{{tier.ID}}">{{end}}
+    <input type="hidden" name="projectId" value="{{.SelectedProject}}">
+
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label req" for="tier-name">{{ t("tierFieldName", "等级名称") }}</label>
+            <input class="form-input" type="text" id="tier-name" name="name" maxlength="60" required autocomplete="off"
+                   value="{{if isEdit}}{{tier.Name}}{{end}}" placeholder="{{ t("tierPhName", "如 白银会员") }}">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="tier-threshold">{{ t("tierFieldLimit", "升级门槛（元）") }}</label>
+            <input class="form-input" type="text" id="tier-threshold" name="thresholdYuan" inputmode="decimal" autocomplete="off"
+                   value="{{if isEdit}}{{money(tier.ThresholdAmount, "")}}{{else}}0{{end}}">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="tier-sort">{{ t("tierFieldSort", "等级高低") }}</label>
+            <input class="form-input" type="number" id="tier-sort" name="sortOrder" step="1" inputmode="numeric"
+                   value="{{if isEdit}}{{tier.SortOrder}}{{else}}0{{end}}">
+            <p class="hint">{{ t("tierSortHint", "数字越大等级越高。") }}</p>
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label" for="tier-remark">{{ t("tierFieldRemark", "备注") }}</label>
+            <input class="form-input" type="text" id="tier-remark" name="remark" maxlength="200" autocomplete="off"
+                   value="{{if isEdit}}{{tier.Remark}}{{end}}">
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="checkbox">
+                {{if isEdit}}{{if tier.IsDefault}}
+                {* 默认等级是工程必须保留的那一个：勾选态只读，不给「取消默认」的入口。 *}
+                <input type="checkbox" checked disabled>
+                {{ t("tierDefBadge", "默认等级") }}
+                {{else}}
+                <input type="checkbox" name="isDefault" value="1">
+                {{ t("tierFieldIsDef", "设为默认等级") }}
+                {{end}}{{end}}
+            </label>
+            <p class="hint">{{ t("tierDefHint", "新会员没有更合适的等级时的兜底；同一工程只能有一个默认等级。") }}</p>
+        </div>
+    </div>
+
+    <div class="card card-body stack">
+        <span class="card-title">{{ t("mbrEntTitle", "权益") }}</span>
+        <label class="checkbox">
+            <input type="checkbox" name="freeShipping" value="1" {{if isEdit}}{{if tier.FreeShipping}}checked{{end}}{{end}}>
+            {{ t("mbrFreeShipOn", "该等级结算时免运费") }}
+        </label>
+        <div class="form-field">
+            <label class="form-label" for="tier-discount">{{ t("mbrEntPercent", "折扣（%）") }}</label>
+            {* 没有折扣权益时留空（取值域 1..100，回填 0 会被当成越界）。 *}
+            <input class="form-input" type="number" id="tier-discount" name="discountPercent" min="1" max="100" step="1" inputmode="numeric"
+                   value="{{if isEdit}}{{if tier.HasDiscount}}{{tier.DiscountPercent}}{{end}}{{end}}"
+                   placeholder="{{ t("mbrPctShortHint", "留空 = 不设折扣") }}">
+        </div>
+    </div>
+{{yield drawerClose(
+    saveLabel=isEdit ? t("uiActionSave", "保存") : t("tierCreate", "新建等级"),
+    cancelLabel=t("uiActionCancel", "取消"),
+    allowed=true
+)}}

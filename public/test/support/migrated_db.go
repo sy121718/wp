@@ -1,6 +1,7 @@
 package support
 
 import (
+	"fmt"
 	"testing"
 
 	"gorm.io/gorm"
@@ -57,19 +58,42 @@ func StripSeededDefaultProject(t *testing.T, db *gorm.DB) {
 	if db == nil {
 		return
 	}
-	const defaultSite = `'00000000-0000-0000-0000-000000000001'::uuid`
-	// 默认站点在 defaults.sql 里连默认内容模板一起播种，删工程前先按外键顺序清子表。
-	stmts := []string{
-		`DELETE FROM content_template_component_pins WHERE template_id IN (SELECT id FROM content_templates WHERE project_id = ` + defaultSite + `)`,
-		`DELETE FROM content_template_versions WHERE template_id IN (SELECT id FROM content_templates WHERE project_id = ` + defaultSite + `)`,
-		`DELETE FROM content_templates WHERE project_id = ` + defaultSite,
-		`DELETE FROM projects WHERE id = ` + defaultSite,
+	if err := stripSeededDefaultProject(db); err != nil {
+		t.Fatalf("清理默认站点工程失败：%v", err)
 	}
-	for _, stmt := range stmts {
-		if err := db.Exec(stmt).Error; err != nil {
-			t.Fatalf("清理默认站点工程失败：%v", err)
+}
+
+// stripSeededDefaultProject 按外键依赖把默认站点工程连根删干净。
+//
+// 依赖表是**从系统目录现查**的，不写死表名：defaults.sql 播什么（内容模板、版本、组件钉、
+// 演示门面…）由 schema 演进决定，写死清单会在下一次新增外键时静默失效（表现为模板库建不起来）。
+func stripSeededDefaultProject(db *gorm.DB) error {
+	const defaultSite = `'00000000-0000-0000-0000-000000000001'::uuid`
+	type fk struct {
+		Table  string
+		Column string
+	}
+	var fks []fk
+	if err := db.Raw(`
+		SELECT tc.table_name AS table, kcu.column_name AS column
+		FROM information_schema.table_constraints tc
+		JOIN information_schema.key_column_usage kcu
+		  ON kcu.constraint_name = tc.constraint_name AND kcu.table_schema = tc.table_schema
+		JOIN information_schema.constraint_column_usage ccu
+		  ON ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema
+		WHERE tc.constraint_type = 'FOREIGN KEY' AND ccu.table_name = 'projects'`).Scan(&fks).Error; err != nil {
+		return err
+	}
+	// 两轮：第一轮清直接子表，第二轮清挂在子表上的孙表（如版本 → 组件钉）。
+	for round := 0; round < 2; round++ {
+		for _, f := range fks {
+			stmt := fmt.Sprintf("DELETE FROM %s WHERE %s = %s", f.Table, f.Column, defaultSite)
+			if err := db.Exec(stmt).Error; err != nil {
+				return err
+			}
 		}
 	}
+	return db.Exec("DELETE FROM projects WHERE id = " + defaultSite).Error
 }
 
 // BoolPtr 给需要区分「没传」与「显式 false」的请求字段取地址。

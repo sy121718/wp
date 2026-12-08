@@ -18,6 +18,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -63,6 +64,41 @@ func renderMembershipPage(t *testing.T, tpl string, over map[string]any) string 
 	return body
 }
 
+// renderMembershipFragment 渲染右抽屉片段：抽屉没有整页壳，不能用整页断言。
+func renderMembershipFragment(t *testing.T, tpl string, over map[string]any) string {
+	t.Helper()
+	data := membershipRenderData("zh-CN")
+	for k, v := range over {
+		data[k] = v
+	}
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	engine.Use(func(c *web.Ctx) {
+		text.AttachScope(c)
+		c.Next()
+		for _, err := range c.Errors() {
+			t.Fatalf("抽屉渲染产生错误: %v", err)
+		}
+	})
+	// 抽屉是片段协议：路由必须显式声明 Fragment()，否则框架按 JSON 空响应处理（204）。
+	engine.Group("").Fragment().GET("/admin/membership/drawer", func(c *web.Ctx) {
+		pageview.RenderFragment(c, tpl, data)
+	})
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/membership/drawer", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("抽屉片段渲染失败，状态 %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, "</html>") {
+		t.Fatalf("抽屉片段不该带整页壳，长度 %d", len(body))
+	}
+	if !strings.Contains(body, "data-drawer-fragment") {
+		t.Fatalf("抽屉片段缺少 data-drawer-fragment 根，长度 %d", len(body))
+	}
+	return body
+}
+
 func tiersPageFixture(over map[string]any) map[string]any {
 	data := map[string]any{
 		"title": "mbrTtl", "menu": "membership",
@@ -86,9 +122,9 @@ func tiersPageFixture(over map[string]any) map[string]any {
 func tierEditFixture(over map[string]any) map[string]any {
 	data := map[string]any{
 		"title": "mbrTtl", "menu": "membership",
-		"SelectedProject":       "p-1",
-		"KindFreeShippingValue": "free_shipping", "KindDiscountValue": "discount",
-		"ListHref": "/admin/membership?project=p-1",
+		"SelectedProject": "p-1",
+		// 新建时 Tier 为 nil：抽屉靠 isEdit 判分支，但键必须存在（模板读 map 缺键即渲染失败）。
+		"Tier": nil, "IsEdit": false,
 	}
 	for k, v := range over {
 		data[k] = v
@@ -107,7 +143,7 @@ func TestMembershipTiersPageRenders(t *testing.T) {
 
 		"免运费", "5%",
 
-		`href="/admin/membership/tiers/new?project=p-1"`,
+		`hx-get="/admin/membership/tiers/new?project=p-1&drawer=1"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("渲染结果缺少 %q", want)
@@ -131,18 +167,19 @@ func TestMembershipTiersPageConvertsCentsInTemplate(t *testing.T) {
 }
 
 func TestMembershipTiersPageEditRegionRenders(t *testing.T) {
-	body := renderMembershipPage(t, "admin/membership/membership_tier_edit.html", tierEditFixture(map[string]any{
+	body := renderMembershipFragment(t, "admin/membership/drawers/membership_tier_form.html", tierEditFixture(map[string]any{
+		"IsEdit": true,
 		"Tier": &membershipdto.MembershipTierEdit{
 			ID: 2, Name: "白银会员", SortOrder: 1, ThresholdAmount: 100000,
 			Remark: "满千升级", FreeShipping: true, HasDiscount: true, DiscountPercent: 5,
 		},
 	}))
 	for _, want := range []string{
-		"编辑等级", "白银会员", "满千升级",
+		"白银会员", "满千升级",
 
-		`name="thresholdYuan" value="1000.00"`,
+		`name="thresholdYuan"`, `value="1000.00"`,
 
-		`name="discountPercent" value="5"`,
+		`name="discountPercent"`, `value="5"`,
 
 		"设为默认等级",
 	} {
@@ -153,10 +190,12 @@ func TestMembershipTiersPageEditRegionRenders(t *testing.T) {
 }
 
 func TestMembershipTiersPageEditLeavesDiscountEmptyWithoutEntitlement(t *testing.T) {
-	body := renderMembershipPage(t, "admin/membership/membership_tier_edit.html", tierEditFixture(map[string]any{
-		"Tier": &membershipdto.MembershipTierEdit{ID: 1, Name: "普通会员", ThresholdAmount: 0, IsDefault: true},
+	body := renderMembershipFragment(t, "admin/membership/drawers/membership_tier_form.html", tierEditFixture(map[string]any{
+		"IsEdit": true,
+		"Tier":   &membershipdto.MembershipTierEdit{ID: 1, Name: "普通会员", ThresholdAmount: 0, IsDefault: true},
 	}))
-	if !strings.Contains(body, `name="discountPercent" value=""`) {
+	if !strings.Contains(body, `name="discountPercent"`) || strings.Contains(body, `name="discountPercent" min="1" max="100" step="1" inputmode="numeric"
+                   value="0"`) {
 		t.Errorf("没有折扣权益时应留空回填（不能是 0）")
 	}
 }
@@ -169,8 +208,8 @@ func TestMembershipTiersPageEmptyAndLoadFailed(t *testing.T) {
 		t.Errorf("空态文案缺失")
 	}
 
-	if strings.Contains(empty, "危险操作") {
-		t.Errorf("没有 ?edit= 时不该渲染编辑区")
+	if strings.Contains(empty, "/api/membership/tier/delete") {
+		t.Errorf("没有等级（或没有删除权限）时不该渲染删除表单")
 	}
 
 	fallback := renderMembershipPage(t, "admin/membership/membership.html", tiersPageFixture(map[string]any{
@@ -366,5 +405,79 @@ func TestMembershipErrStatusMapsBusinessKeys(t *testing.T) {
 		if got := membershipErrStatus(fact); got != tc.want {
 			t.Errorf("%v → %d，期望 %d", tc.err, got, tc.want)
 		}
+	}
+}
+
+// 归属页三处连环问题的回归：来源下拉的选项不该把「全部」显示成「手工指定」、
+// 不该出现两个「自动重算」，行上的「解除锁定」也不能消失 —— 三者同源于
+// handler 没把 SourceManual 交给模板（空串让 manual 判据恒真）。
+func TestMembershipAssignmentsSourceFilterAndUnlock(t *testing.T) {
+	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(nil))
+
+	// 只看来源下拉本身：行上的来源列也会出现「手工指定」，那是另一处。
+	start := strings.Index(body, `name="source"`)
+	if start < 0 {
+		t.Fatal("来源下拉缺失")
+	}
+	selectEnd := strings.Index(body[start:], "</select>")
+	if selectEnd < 0 {
+		t.Fatal("来源下拉没有闭合")
+	}
+	options := body[start : start+selectEnd]
+	if strings.Count(options, "自动重算") != 1 {
+		t.Errorf("来源下拉应只有一个「自动重算」，实际 %d 个", strings.Count(options, "自动重算"))
+	}
+	if strings.Count(options, "手工指定") != 1 {
+		t.Errorf("来源下拉应只有一个「手工指定」，实际 %d 个", strings.Count(options, "手工指定"))
+	}
+	if !strings.Contains(options, "全部") {
+		t.Error("来源下拉缺「全部」选项")
+	}
+	if !strings.Contains(body, "解除锁定") {
+		t.Error("手工指定的归属行必须能解除锁定（模板拿不到 SourceManual 时这个按钮会整片消失）")
+	}
+}
+
+// 手工指定与筛选都不再要求运营知道内部 userId：可见控件是搜索框，id 走隐藏域。
+func TestMembershipAssignmentsUsesCustomerPicker(t *testing.T) {
+	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(nil))
+
+	if strings.Count(body, "data-customer-pick") != 2 {
+		t.Errorf("筛选与手工指定各要一个客户选择器，实际 %d 个", strings.Count(body, "data-customer-pick"))
+	}
+	if strings.Count(body, `inputmode="numeric"`) != 0 {
+		t.Error("不该再让运营手填数字 id")
+	}
+	if !strings.Contains(body, `data-customer-search`) || !strings.Contains(body, `data-customer-value`) {
+		t.Error("客户选择器缺搜索框或隐藏 id 域")
+	}
+	if !strings.Contains(body, `name="userId"`) {
+		t.Error("隐藏域仍必须叫 userId：服务端契约不变")
+	}
+}
+
+// 归属行首列显示可读客户名/邮箱，取不到时回落 userId。
+func TestMembershipAssignmentRowShowsCustomerName(t *testing.T) {
+	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(map[string]any{
+		"Rows": []membershipdto.MembershipAssignRow{
+			{ID: 9, UserID: 1024, TierID: 2, TierName: "白银会员",
+				Source: membershipmodel.SourceManual, AssignedAt: membershipAssignTestTime(),
+				CustomerName: "李雷", CustomerEmail: "lilei@example.com"},
+		},
+	}))
+	for _, want := range []string{"李雷", "lilei@example.com", "#1024"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("归属行缺少 %q", want)
+		}
+	}
+
+	anonymous := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(map[string]any{
+		"Rows": []membershipdto.MembershipAssignRow{
+			{ID: 10, UserID: 2048, TierID: 2, TierName: "白银会员",
+				Source: membershipmodel.SourceManual, AssignedAt: membershipAssignTestTime()},
+		},
+	}))
+	if !strings.Contains(anonymous, "#2048") {
+		t.Error("查不到客户姓名时应回落到 userId，而不是留空")
 	}
 }

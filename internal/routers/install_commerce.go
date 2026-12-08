@@ -39,6 +39,8 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	// overview 只读模块：只消费各域 contract，在有了 inventories 后构造。
 	w.membership = membershiphttp.NewMembershipModule(membershiphttp.MembershipDeps{
 		Platform: w.platform, Projects: w.projects.Service,
+		// 会员归属页把 userId 显示成可读客户：跨模块只读走 user 的 contract 端口。
+		Customers: w.users.Service,
 	})
 	members := w.membership.Service
 

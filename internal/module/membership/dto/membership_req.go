@@ -61,6 +61,10 @@ type UpdateTierReq struct {
 	ThresholdAmount *int64  `json:"thresholdAmount" form:"thresholdAmount"`
 	IsDefault       *bool   `json:"isDefault" form:"isDefault"`
 	Remark          *string `json:"remark" form:"remark"`
+
+	// Entitlements 是权益整表：nil = 本次不动权益；非 nil（含空切片）= 按提交值整表替换。
+	// 等级编辑抽屉把基本信息与权益放在同一张表单里，因此两者必须同一个事务落库。
+	Entitlements []EntitlementReq `json:"entitlements" form:"entitlements"`
 }
 
 type DeleteTierReq struct {
@@ -231,7 +235,26 @@ func (f *TierFormReq) UpdateReq() (*UpdateTierReq, error) {
 		isDefault := true
 		req.IsDefault = &isDefault
 	}
+	// 抽屉是单表单：权益与基本信息一起提交，因此这里始终整表替换。
+	req.Entitlements = f.Entitlements()
 	return req, nil
+}
+
+// Entitlements 把「免运费勾选 + 折扣数字」投影成权益清单。
+// 空折扣 = 该等级没有折扣权益（整表替换时即清空）；非数字交给 service 的统一校验拒绝。
+func (f *TierFormReq) Entitlements() []EntitlementReq {
+	items := make([]EntitlementReq, 0, 2)
+	if strings.TrimSpace(f.FreeShipping) != "" {
+		items = append(items, EntitlementReq{Kind: membershipenums.KindFreeShipping, ValueInt: 1})
+	}
+	if strings.TrimSpace(f.DiscountPercent) != "" {
+		value, err := strconv.ParseInt(strings.TrimSpace(f.DiscountPercent), 10, 64)
+		if err != nil {
+			value = -1
+		}
+		items = append(items, EntitlementReq{Kind: membershipenums.KindDiscount, ValueInt: value})
+	}
+	return items
 }
 
 // CreateTierReq 把表单投影成 service 入参。
@@ -246,17 +269,6 @@ func (f *TierFormReq) CreateReq() (*CreateTierReq, error) {
 			return nil, err
 		}
 	}
-	items := make([]EntitlementReq, 0, 2)
-	if strings.TrimSpace(f.FreeShipping) != "" {
-		items = append(items, EntitlementReq{Kind: membershipenums.KindFreeShipping, ValueInt: 1})
-	}
-	if strings.TrimSpace(f.DiscountPercent) != "" {
-		value, perr := strconv.ParseInt(strings.TrimSpace(f.DiscountPercent), 10, 64)
-		if perr != nil {
-			value = -1
-		}
-		items = append(items, EntitlementReq{Kind: membershipenums.KindDiscount, ValueInt: value})
-	}
 	return &CreateTierReq{
 		ProjectID:       f.ProjectID,
 		Name:            f.Name,
@@ -264,7 +276,7 @@ func (f *TierFormReq) CreateReq() (*CreateTierReq, error) {
 		ThresholdAmount: threshold,
 		IsDefault:       strings.TrimSpace(f.IsDefault) != "",
 		Remark:          f.Remark,
-		Entitlements:    items,
+		Entitlements:    f.Entitlements(),
 	}, nil
 }
 

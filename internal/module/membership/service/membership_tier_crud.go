@@ -215,6 +215,15 @@ func (s *Service) UpdateTier(ctx context.Context, req *membershipdto.UpdateTierR
 		if n == 0 {
 			return tierNotFound(req.TierID)
 		}
+		if req.Entitlements != nil {
+			ents, eerr := normalizeEntitlements(req.Entitlements)
+			if eerr != nil {
+				return eerr
+			}
+			if rerr := s.model.ReplaceForTierTx(ctx, tx, req.TierID, ents); rerr != nil {
+				return rerr
+			}
+		}
 		var rerr error
 		res, rerr = s.tierRespTx(ctx, tx, req.ProjectID, req.TierID)
 		return rerr
@@ -247,15 +256,10 @@ func (s *Service) DeleteTier(ctx context.Context, req *membershipdto.DeleteTierR
 			return membershipenums.ErrDetail(membershipenums.ErrTierInUse,
 				fmt.Sprintf("%s×%d", current.Name, n))
 		}
+		// 默认等级是工程必须保留的那一个：删掉它，新会员就没有兜底等级可落。
+		// 要让位请先把另一个等级设为默认，因此这里不看「还剩几个等级」——有别的等级也一样拒。
 		if current.IsDefault {
-
-			others, lerr := s.model.ListTiersTx(ctx, tx, req.ProjectID)
-			if lerr != nil {
-				return lerr
-			}
-			if len(others) > 1 {
-				return membershipenums.Err(membershipenums.ErrDefaultTierRequired)
-			}
+			return membershipenums.Err(membershipenums.ErrDefaultTierRequired)
 		}
 		if _, derr := s.model.SoftDeleteTierTx(ctx, tx, req.ProjectID, req.TierID); derr != nil {
 			return derr

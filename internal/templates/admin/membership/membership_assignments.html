@@ -6,6 +6,7 @@
    手工指定过的归属不会被日结按消费额覆盖，直到有人在这里解除锁定。 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_shell.html"}}
+{{block pageTitle()}}{{ t("mbrAsnTitle", "会员归属") }}{{end}}
 {{block topbarTitle()}}{{ t("mbrAsnTitle", "会员归属") }}{{end}}
 {{block body()}}
 
@@ -46,8 +47,15 @@
                 </select>
             </div>
             <div class="filter-field">
-                <label class="sr-only" for="ma-f-user">{{ t("mbrAsnFltUser", "按访客 ID 查") }}</label>
-                <input type="text" class="form-input" id="ma-f-user" name="userId" value="{{if .FilterUser > 0}}{{.FilterUser}}{{end}}" inputmode="numeric" placeholder="{{ t("mbrAsnFltUser", "按访客 ID 查") }}">
+                <label class="text-mute text-sm filter-axis-label" for="ma-f-user">{{ t("mbrAsnColUser", "访客账号") }}</label>
+                <div class="customer-pick" data-customer-pick data-customer-empty="{{ t("mbrAsnPickEmpty", "没有匹配的客户") }}">
+                    <input type="hidden" data-customer-value name="userId" value="{{if .FilterUser > 0}}{{.FilterUser}}{{end}}">
+                    <input type="text" class="form-input" id="ma-f-user" data-customer-search autocomplete="off"
+                           role="combobox" aria-autocomplete="list" aria-expanded="false"
+                           value="{{if .FilterUser > 0}}#{{.FilterUser}}{{end}}"
+                           placeholder="{{ t("mbrAsnPickPh", "按姓名 / 邮箱搜索客户") }}">
+                    <div class="customer-pick-results wbs-menu" data-customer-results role="listbox" hidden></div>
+                </div>
             </div>
             <div class="filter-actions">
                 <button type="submit" class="btn">{{ t("uiFilterSubmit", "筛选") }}</button>
@@ -91,7 +99,15 @@
             {{end}}
             {{range _, r := .Rows}}
             <tr>
-                <td>{{r.UserID}}</td>
+                <td>
+                    {{if r.CustomerName || r.CustomerEmail}}
+                    <span>{{if r.CustomerName}}{{r.CustomerName}}{{else}}{{r.CustomerEmail}}{{end}}</span>
+                    {{if r.CustomerName && r.CustomerEmail}}<br><span class="form-hint">{{r.CustomerEmail}}</span>{{end}}
+                    <br><span class="form-hint">#{{r.UserID}}</span>
+                    {{else}}
+                    <span>#{{r.UserID}}</span>
+                    {{end}}
+                </td>
                 <td>{{r.TierName}}</td>
                 <td>{{if r.Source == sourceManual}}{{ t("mbrAsnSrcManual", "手工指定") }}{{else}}{{ t("mbrAsnSrcAuto", "自动重算") }}{{end}}</td>
                 <td>{{dateTime(r.AssignedAt)}}</td>
@@ -133,8 +149,15 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div class="form-group">
-            <label class="form-label req" for="ma-user">{{ t("mbrAsnFieldUser", "访客账号 ID") }}</label>
-            <input type="text" class="form-input" id="ma-user" name="userId" inputmode="numeric" required autocomplete="off" placeholder="{{ t("mbrAsnUserPh", "如 1024") }}">
+            <label class="form-label req" for="ma-user">{{ t("mbrAsnColUser", "访客账号") }}</label>
+            <div class="customer-pick" data-customer-pick data-customer-empty="{{ t("mbrAsnPickEmpty", "没有匹配的客户") }}">
+                <input type="hidden" data-customer-value name="userId" required>
+                <input type="text" class="form-input" id="ma-user" data-customer-search autocomplete="off"
+                       role="combobox" aria-autocomplete="list" aria-expanded="false"
+                       placeholder="{{ t("mbrAsnPickPh", "按姓名 / 邮箱搜索客户") }}">
+                <div class="customer-pick-results wbs-menu" data-customer-results role="listbox" hidden></div>
+            </div>
+            <p class="hint">{{ t("mbrAsnPickHint", "先搜到人再指定等级：输入姓名或邮箱，从结果里选一个。") }}</p>
         </div>
         <div class="form-group">
             <label class="form-label req" for="ma-tier">{{ t("mbrAsnFieldTier", "等级") }}</label>

@@ -6,6 +6,7 @@ import (
 	membershiptasks "go_wp/internal/module/membership/inbound/tasks"
 	membershipservice "go_wp/internal/module/membership/service"
 	projectcontract "go_wp/internal/module/project/contract"
+	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
@@ -17,7 +18,8 @@ import (
 //
 // 消费额来源（订单模块）是构造型依赖、日结循环由启动层统一登记、MCP 工具由启动层注册。
 func setupMembershipRoutes(api *web.Router, adminPages *web.Router,
-	member membershipcontract.MembershipService, projects projectcontract.ProjectLister) {
+	member membershipcontract.MembershipService, projects projectcontract.ProjectLister,
+	customers usercontract.BasicCustomerReader) {
 	if api == nil {
 		return
 	}
@@ -40,31 +42,28 @@ func setupMembershipRoutes(api *web.Router, adminPages *web.Router,
 
 	g.Fragment().POST("/recalc", handle.Recalc)
 
-	setupMembershipPages(adminPages, member, projects)
+	setupMembershipPages(adminPages, member, projects, customers)
 }
 
 // setupMembershipPages 挂载会员后台页面；它只由 setupMembershipRoutes 调用。
 func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipService,
-	projects projectcontract.ProjectLister) {
+	projects projectcontract.ProjectLister, customers usercontract.BasicCustomerReader) {
 	if pages == nil {
 		return
 	}
-	handle := NewHandle(svc, projects)
+	handle := NewHandle(svc, projects).WithCustomers(customers)
 	pages.Page().GET("/membership",
 		mw.PageAuthz("/api/membership/tier/list"),
 		handle.MembershipPage).Name("admin.membership.index")
 
-	pages.Page().GET("/membership/tiers/new",
+	// 新建/编辑都是右抽屉：渲染片段，写入走 /api/membership/tier/{create,update}。
+	pages.Fragment().GET("/membership/tiers/new",
 		mw.PageAuthzAs("/api/membership/tier/create", "POST"),
-		handle.MembershipTierNewPage).Name("admin.membership.tiersNew")
+		handle.MembershipTierNewDrawer).Name("admin.membership.tiersNew")
 
-	pages.Fragment().POST("/membership/tiers/create",
-		mw.CasbinMiddlewareForPath("/api/membership/tier/create"),
-		handle.MembershipTierCreatePage).Name("admin.membership.tiersCreate")
-
-	pages.Page().GET("/membership/tiers/edit",
+	pages.Fragment().GET("/membership/tiers/edit",
 		mw.PageAuthzAs("/api/membership/tier/update", "POST"),
-		handle.MembershipTierEditPage).Name("admin.membership.tiersEdit")
+		handle.MembershipTierEditDrawer).Name("admin.membership.tiersEdit")
 
 	pages.Page().GET("/membership/assignments",
 		mw.PageAuthz("/api/membership/assign/list"),
@@ -76,24 +75,31 @@ func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipSe
 type MembershipDeps struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
+
+	// Customers 是客户账号的只读读口：会员归属页要把 userId 显示成可读的客户。
+	// 未接时页面照常渲染，只是行上只有 id。
+	Customers usercontract.BasicCustomerReader
 }
 
 // MembershipModule 是 membership 模块的装配结果：Service 供其他模块共享。
 type MembershipModule struct {
 	Service *membershipservice.Service
 
-	platform *platform.Platform
-	projects projectcontract.ProjectReader
-	tasks    []lifecycle.BackgroundTask
+	platform  *platform.Platform
+	projects  projectcontract.ProjectReader
+	customers usercontract.BasicCustomerReader
+	tasks     []lifecycle.BackgroundTask
 }
 
 // NewMembershipModule 构造 membership 服务；消费额来源由 order 模块入口回接。
 func NewMembershipModule(d MembershipDeps) *MembershipModule {
 	svc := membershipservice.NewService(d.Platform.DB, d.Projects)
 	return &MembershipModule{
-		Service:  svc,
-		platform: d.Platform, projects: d.Projects,
-		tasks: membershiptasks.Tasks(svc),
+		Service:   svc,
+		platform:  d.Platform,
+		projects:  d.Projects,
+		customers: d.Customers,
+		tasks:     membershiptasks.Tasks(svc),
 	}
 }
 
@@ -110,7 +116,7 @@ func (m *MembershipModule) Setup() {
 		return
 	}
 	p := m.platform
-	setupMembershipRoutes(p.API, p.AdminPages, m.Service, m.projects)
+	setupMembershipRoutes(p.API, p.AdminPages, m.Service, m.projects, m.customers)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
 			panic("membership 工具注册失败: " + err.Error())

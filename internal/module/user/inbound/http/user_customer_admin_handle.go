@@ -140,8 +140,13 @@ func (h *CustomerHandle) CreateCustomer(c *web.Ctx) {
 		pageview.FailScene(c, userCustomerErrScene, err)
 		return
 	}
-	// 口令只回传到界面一次，且只在「服务端生成」时才回显：
-	// 运营自填的口令他自己知道，回显等于把它再抄进 HTML 与日志里。
+	customerCreateReceipt(c, res)
+}
+
+// customerCreateReceipt 渲染创建回执。
+// 口令只回传到界面一次，且只在「服务端生成」时才回显：
+// 运营自填的口令他自己知道，回显等于把它再抄进 HTML 与日志里。
+func customerCreateReceipt(c *web.Ctx, res *userdto.CustomerCreateResp) {
 	password := ""
 	if res.Generated {
 		password = res.Password

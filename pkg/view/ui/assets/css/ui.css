@@ -1933,3 +1933,49 @@ details[open] > summary::after { transform: rotate(0deg); }
     content: "└ ";
     color: var(--sky-c-text-mute, #6b7280);
 }
+
+/* ── 客户搜索选择器（ui/customer_pick.js） ────────────────────────────────
+   真值在隐藏域里，可见输入只是 id 的视图；结果列表是本地下拉，不是 popover：
+   它必须紧贴输入框、跟随页面滚动，交给 popover 会被顶到视口边缘。 */
+.customer-pick {
+    position: relative;
+    display: block;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.customer-pick-results {
+    position: absolute;
+    z-index: 30;
+    inset-inline: 0;
+    top: calc(100% + 4px);
+    max-height: min(260px, 50vh);
+    overflow: auto;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--sky-c-bg-elev, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-sm, 8px);
+    box-shadow: var(--ui-shadow-md, 0 8px 24px rgba(15, 23, 42, .12));
+}
+
+.customer-pick-results .wbs-option {
+    display: block;
+    width: 100%;
+    text-align: start;
+    padding: 6px 10px;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ui-r-xs, 6px);
+    color: var(--sky-c-text, #111827);
+    font-size: var(--ui-fs-sm, 13px);
+    cursor: pointer;
+}
+
+.customer-pick-results .wbs-option:hover,
+.customer-pick-results .wbs-option[aria-selected="true"] {
+    background: var(--sky-c-bg-hover, #f3f4f6);
+    color: var(--sky-c-text, #111827);
+}

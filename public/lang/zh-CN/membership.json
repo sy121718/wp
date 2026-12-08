@@ -251,6 +251,30 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
+      "key": "mbrAsnPickEmpty",
+      "value": "没有匹配的客户",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.membership",
+      "remark": "admin/membership/membership_assignments.html"
+    },
+    {
+      "key": "mbrAsnPickHint",
+      "value": "先搜到人再指定等级：输入姓名或邮箱，从结果里选一个。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.membership",
+      "remark": "admin/membership/membership_assignments.html"
+    },
+    {
+      "key": "mbrAsnPickPh",
+      "value": "按姓名 / 邮箱搜索客户",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.membership",
+      "remark": "admin/membership/membership_assignments.html"
+    },
+    {
       "key": "mbrAsnRecalcNA",
       "value": "自动升级尚未启用：消费额数据源（订单侧的批量聚合）还没接入，日结不会运行；这里的归属只能手工维护。",
       "scope": "admin_ui",
@@ -523,6 +547,14 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
+      "key": "tierDefHint",
+      "value": "新会员没有更合适的等级时的兜底；同一工程只能有一个默认等级。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.membership",
+      "remark": "admin/membership"
+    },
+    {
       "key": "tierDelConfirm",
       "value": "删除这个等级？等级上还挂着会员归属时无法删除。",
       "scope": "admin_ui",
@@ -609,6 +641,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "tierSortHint",
+      "value": "数字越大等级越高。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.membership",
+      "remark": "admin/membership"
     }
   ]
 }

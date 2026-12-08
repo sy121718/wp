@@ -39,8 +39,12 @@ type MembershipTierEdit struct {
 
 // MembershipAssignRow 是会员归属列表的一行事实。
 type MembershipAssignRow struct {
-	ID         int64
-	UserID     uint64
+	ID       int64
+	UserID   uint64
+	// CustomerName/CustomerEmail 由客户读口一次性批量取回；取不到时为空，
+	// 模板回落到 userId（不隐藏行，避免把「查不到名字」误读成「没有归属」）。
+	CustomerName  string
+	CustomerEmail string
 	TierID     int64
 	TierName   string
 	Source     string
@@ -66,24 +70,12 @@ type MembershipTiersPageResp struct {
 	LoadFailed bool
 }
 
-// MembershipTierEditPageResp 是会员等级编辑独立页的渲染数据。
-type MembershipTierEditPageResp struct {
-	Title                 string `view:"title"`
-	SelectedProject       string
-	Tier                  *MembershipTierEdit
-	KindFreeShippingValue string
-	KindDiscountValue     string
-	ListHref              string
-	LoadErr               string
-}
-
-// MembershipTierFormPageResp 是会员等级新建页的渲染数据。
-type MembershipTierFormPageResp struct {
-	Title                 string `view:"title"`
-	SelectedProject       string
-	KindFreeShippingValue string
-	KindDiscountValue     string
-	CancelHref            string
+// MembershipTierFormDrawerResp 是会员等级新建/编辑抽屉的渲染数据。
+// Tier 为 nil 表示新建；非 nil 表示编辑该等级。
+type MembershipTierFormDrawerResp struct {
+	SelectedProject string
+	Tier            *MembershipTierEdit
+	IsEdit          bool
 }
 
 // MembershipAssignmentsPageResp 是会员归属整页的渲染数据。

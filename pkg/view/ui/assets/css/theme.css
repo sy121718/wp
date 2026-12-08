@@ -217,6 +217,8 @@
     --sky-c-bg-active: var(--c-bg-active, #e4e4e4);
     --sky-c-bg-hover: var(--c-bg-hover, #f4f5f7);
     --sky-c-surface: var(--c-surface, #fff);
+    /* 抬升面（下拉、结果列表、浮层）：与卡片面区分一档，暗色主题下同样走变量。 */
+    --sky-c-bg-elev: var(--c-bg-elev, #fff);
     --sky-c-text: var(--c-text, #1a1d21);
     --sky-c-text-secondary: var(--c-text-secondary, #4b5563);
     --sky-c-text-mute: var(--c-text-mute, #6b7280);

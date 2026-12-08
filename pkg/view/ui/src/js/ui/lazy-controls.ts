@@ -62,4 +62,5 @@
     WBUI.lazy({ url: '/static/js/ui/inventory_transfer.js', selector: '[data-write-builder="inventory-transfer"]' });
     WBUI.lazy({ url: '/static/js/ui/purchase_lines.js', selector: '[data-purchase-lines]' });
     WBUI.lazy({ url: '/static/js/ui/order_lines.js', selector: '[data-order-lines], [data-order-line-add]' });
+    WBUI.lazy({ url: '/static/js/ui/customer_pick.js', selector: '[data-customer-pick]' });
 })(window as WBUIGlobalHost);
