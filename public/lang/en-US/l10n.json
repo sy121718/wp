@@ -109,6 +109,14 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nAskClear",
+      "value": "Restore the source text for this slot?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.clearConfirm"
+    },
+    {
       "key": "l10nAutoAI",
       "value": "Pre-translate missing or stale slots on save/publish",
       "scope": "admin_ui",
@@ -213,6 +221,22 @@
       "remark": "l10n/enums"
     },
     {
+      "key": "l10nCopyAll",
+      "value": "Copy all sources",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.copyAll"
+    },
+    {
+      "key": "l10nCopySource",
+      "value": "Copy source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.copySource"
+    },
+    {
       "key": "l10nDraftAI",
       "value": "AI draft",
       "scope": "admin_ui",
@@ -243,6 +267,54 @@
       "httpCode": 500,
       "category": "admin",
       "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nEntArtCat",
+      "value": "Article category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.entity.articleCategory"
+    },
+    {
+      "key": "l10nEntArticle",
+      "value": "Article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.entity.article"
+    },
+    {
+      "key": "l10nEntBlock",
+      "value": "Block",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.entity.block"
+    },
+    {
+      "key": "l10nEntCollect",
+      "value": "Collection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.entity.collection"
+    },
+    {
+      "key": "l10nEntPage",
+      "value": "Page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.entity.page"
+    },
+    {
+      "key": "l10nEntProduct",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.entity.product"
     },
     {
       "key": "l10nExpCsv",
@@ -542,6 +614,22 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nSaveAll",
+      "value": "Save and approve all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.saveAll"
+    },
+    {
+      "key": "l10nSaveAllDft",
+      "value": "Save all drafts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.saveAllDraft"
+    },
+    {
       "key": "l10nSaveDraft",
       "value": "Save draft",
       "scope": "admin_ui",
@@ -668,6 +756,134 @@
       "httpCode": 500,
       "category": "admin",
       "remark": "l10n/enums"
+    },
+    {
+      "key": "slotBody",
+      "value": "Body",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.body"
+    },
+    {
+      "key": "slotDesc",
+      "value": "Description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.description"
+    },
+    {
+      "key": "slotExcerpt",
+      "value": "Excerpt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.excerpt"
+    },
+    {
+      "key": "slotKindHtml",
+      "value": "Rich text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.kind.html"
+    },
+    {
+      "key": "slotKindMedia",
+      "value": "Media",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.kind.media"
+    },
+    {
+      "key": "slotKindPlain",
+      "value": "Plain text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.kind.plain"
+    },
+    {
+      "key": "slotKindSlug",
+      "value": "Slug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.kind.slug"
+    },
+    {
+      "key": "slotKindText",
+      "value": "Long text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.kind.text"
+    },
+    {
+      "key": "slotKindUrl",
+      "value": "URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.kind.url"
+    },
+    {
+      "key": "slotName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.name"
+    },
+    {
+      "key": "slotSeoDesc",
+      "value": "SEO description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.seoDescription"
+    },
+    {
+      "key": "slotSeoImg",
+      "value": "Share image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.seoOgImage"
+    },
+    {
+      "key": "slotSeoTitle",
+      "value": "SEO title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.seoTitle"
+    },
+    {
+      "key": "slotSlug",
+      "value": "Slug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.slug"
+    },
+    {
+      "key": "slotSubtitle",
+      "value": "Subtitle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.subtitle"
+    },
+    {
+      "key": "slotTitle",
+      "value": "Title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.title"
     },
     {
       "key": "wbLangLabel",

@@ -148,12 +148,42 @@ func (s *Service) EntityDetailOf(ctx context.Context, projectID, entityType, ent
 		}
 		sort.Slice(views, func(i, j int) bool { return views[i].Path < views[j].Path })
 		detail.Slots = views
+		detail.Title, detail.Path = entityTitleAndPath(views)
 		return detail, nil
 	})
 	if err != nil {
 		return EntityDetail{}, err
 	}
 	return detail, nil
+}
+
+// entityTitleAndPath 用主语言原文给出实体的可读标题与路径。
+//
+// 翻译中心不该让编辑面对裸 UUID：标题优先取 title / name / subtitle 槽位原文，
+// 路径取 slug 槽位并补前导斜杠；两者都没有时留空，由调用方退回 id。
+func entityTitleAndPath(slots []SlotView) (title, path string) {
+	for _, want := range []string{"title", "name", "subtitle"} {
+		for _, slot := range slots {
+			if slot.Path == want && strings.TrimSpace(slot.Source) != "" {
+				title = strings.TrimSpace(slot.Source)
+				break
+			}
+		}
+		if title != "" {
+			break
+		}
+	}
+	for _, slot := range slots {
+		if slot.Path != "slug" {
+			continue
+		}
+		slug := strings.Trim(strings.TrimSpace(slot.Source), "/")
+		if slug != "" {
+			path = "/" + slug
+		}
+		break
+	}
+	return title, path
 }
 
 // ApplyTranslationMemory 把最匹配的已审译文写进草稿（不直接生效）。

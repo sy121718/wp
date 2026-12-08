@@ -109,6 +109,14 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nAskClear",
+      "value": "回退该槽位为主语言原文？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.clearConfirm"
+    },
+    {
       "key": "l10nAutoAI",
       "value": "保存或发布时自动预译缺译/过期槽位",
       "scope": "admin_ui",
@@ -213,6 +221,22 @@
       "remark": "l10n/enums"
     },
     {
+      "key": "l10nCopyAll",
+      "value": "一键复制原文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.copyAll"
+    },
+    {
+      "key": "l10nCopySource",
+      "value": "复制原文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.copySource"
+    },
+    {
       "key": "l10nDraftAI",
       "value": "AI 草稿",
       "scope": "admin_ui",
@@ -243,6 +267,54 @@
       "httpCode": 500,
       "category": "admin",
       "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nEntArtCat",
+      "value": "文章分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.entity.articleCategory"
+    },
+    {
+      "key": "l10nEntArticle",
+      "value": "文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.entity.article"
+    },
+    {
+      "key": "l10nEntBlock",
+      "value": "区块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.entity.block"
+    },
+    {
+      "key": "l10nEntCollect",
+      "value": "集合",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.entity.collection"
+    },
+    {
+      "key": "l10nEntPage",
+      "value": "页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.entity.page"
+    },
+    {
+      "key": "l10nEntProduct",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.entity.product"
     },
     {
       "key": "l10nExpCsv",
@@ -542,6 +614,22 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nSaveAll",
+      "value": "全部保存并生效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.saveAll"
+    },
+    {
+      "key": "l10nSaveAllDft",
+      "value": "保存全部草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.saveAllDraft"
+    },
+    {
       "key": "l10nSaveDraft",
       "value": "存草稿",
       "scope": "admin_ui",
@@ -668,6 +756,134 @@
       "httpCode": 500,
       "category": "admin",
       "remark": "l10n/enums"
+    },
+    {
+      "key": "slotBody",
+      "value": "正文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.body"
+    },
+    {
+      "key": "slotDesc",
+      "value": "描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.description"
+    },
+    {
+      "key": "slotExcerpt",
+      "value": "摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.excerpt"
+    },
+    {
+      "key": "slotKindHtml",
+      "value": "富文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.kind.html"
+    },
+    {
+      "key": "slotKindMedia",
+      "value": "媒体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.kind.media"
+    },
+    {
+      "key": "slotKindPlain",
+      "value": "单行文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.kind.plain"
+    },
+    {
+      "key": "slotKindSlug",
+      "value": "路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.kind.slug"
+    },
+    {
+      "key": "slotKindText",
+      "value": "多行文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.kind.text"
+    },
+    {
+      "key": "slotKindUrl",
+      "value": "链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.kind.url"
+    },
+    {
+      "key": "slotName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.name"
+    },
+    {
+      "key": "slotSeoDesc",
+      "value": "SEO 描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.seoDescription"
+    },
+    {
+      "key": "slotSeoImg",
+      "value": "分享图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.seoOgImage"
+    },
+    {
+      "key": "slotSeoTitle",
+      "value": "SEO 标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.seoTitle"
+    },
+    {
+      "key": "slotSlug",
+      "value": "路径片段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.slug"
+    },
+    {
+      "key": "slotSubtitle",
+      "value": "副标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.subtitle"
+    },
+    {
+      "key": "slotTitle",
+      "value": "标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.l10n.slot.title"
     },
     {
       "key": "wbLangLabel",

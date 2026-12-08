@@ -40,6 +40,43 @@ type ApproveInput struct {
 	ExpectedSourceHash string
 }
 
+// 批量落定的两种目标：只存草稿 / 存草稿并生效。
+const (
+	BatchModeDraft   = "draft"
+	BatchModeApprove = "approve"
+)
+
+// BatchInput 是一整屏槽位的批量写入输入：三组平行数组按槽位对齐。
+//
+// 平行数组而不是结构体数组，是为了让表单能用重复字段（paths / texts /
+// expectedVersions）直接提交，中间不再造一层 JSON。
+type BatchInput struct {
+	ProjectID        string
+	EntityType       string
+	EntityID         string
+	Lang             string
+	Mode             string
+	Paths            []string
+	Texts            []string
+	ExpectedVersions []int64
+}
+
+// TextAt 交第 i 个槽位的译文；缺项按空串处理。
+func (b BatchInput) TextAt(i int) string {
+	if i < 0 || i >= len(b.Texts) {
+		return ""
+	}
+	return b.Texts[i]
+}
+
+// VersionAt 交第 i 个槽位的期望版本；缺项按 0（新槽位）处理。
+func (b BatchInput) VersionAt(i int) int64 {
+	if i < 0 || i >= len(b.ExpectedVersions) {
+		return 0
+	}
+	return b.ExpectedVersions[i]
+}
+
 // SaveDraft 在同一 RLS 事务内校验实体归属与槽位白名单后写入草稿。
 // 主语言原文永远取自 Provider，不采信调用方传入的源文本。
 func (s *Service) SaveDraft(ctx context.Context, in DraftInput) (l10n.Row, error) {
@@ -71,6 +108,57 @@ func (s *Service) SaveDrafts(ctx context.Context, ins []DraftInput) (int, error)
 	})
 	if err != nil {
 		return 0, err
+	}
+	return written, nil
+}
+
+// SaveBatch 在一个 RLS 事务内落定一整屏槽位：draft 只写草稿，approve 写草稿并生效。
+//
+// 空文本且库内既无草稿也无生效译文的槽位直接跳过（不清空、不报错）：
+// 「没填的槽位」不是「要求清空」的指令，批量保存不该顺手删掉别人已审的译文。
+// 任一条失败整批回滚，错误里带可定位槽位与条号。
+func (s *Service) SaveBatch(ctx context.Context, in BatchInput) (int, error) {
+	if len(in.Paths) == 0 {
+		return 0, nil
+	}
+	written, err := rls.InProjectScopeTx(ctx, s.db, in.ProjectID, func(tx *gorm.DB) (int, error) {
+		done := 0
+		for i, path := range in.Paths {
+			text := in.TextAt(i)
+			version := in.VersionAt(i)
+			existing, gerr := s.model.Store().GetTx(ctx, tx, in.ProjectID, l10n.Slot{
+				EntityType: in.EntityType, EntityID: in.EntityID,
+				Lang: in.Lang, SlotPath: path,
+			})
+			hasText := strings.TrimSpace(text) != ""
+			hasStored := gerr == nil && (existing.DraftText != nil || existing.ApprovedText != nil)
+			if !hasText && !hasStored {
+				continue
+			}
+			draft, derr := s.saveDraftTx(ctx, tx, DraftInput{
+				ProjectID: in.ProjectID, EntityType: in.EntityType, EntityID: in.EntityID,
+				SlotPath: path, Lang: in.Lang, Text: text, ExpectedVersion: version,
+			})
+			if derr != nil {
+				return 0, fmt.Errorf("第 %d 条（%s/%s）: %w", i+1, path, in.Lang, derr)
+			}
+			if in.Mode == BatchModeApprove {
+				if _, aerr := s.approveDraftTx(ctx, tx, ApproveInput{
+					ProjectID: in.ProjectID, EntityType: in.EntityType, EntityID: in.EntityID,
+					SlotPath: path, Lang: in.Lang, ExpectedVersion: draft.Version,
+				}); aerr != nil {
+					return 0, fmt.Errorf("第 %d 条（%s/%s）: %w", i+1, path, in.Lang, aerr)
+				}
+			}
+			done++
+		}
+		return done, nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	if in.Mode == BatchModeApprove {
+		s.invalidateEntity(ctx, in.EntityType, in.EntityID)
 	}
 	return written, nil
 }
@@ -135,6 +223,13 @@ func (s *Service) ApproveDraft(ctx context.Context, in ApproveInput) (l10n.Row, 
 
 func (s *Service) approveDraft(ctx context.Context, in ApproveInput) (l10n.Row, error) {
 	return rls.InProjectScopeTx(ctx, s.db, in.ProjectID, func(tx *gorm.DB) (l10n.Row, error) {
+		return s.approveDraftTx(ctx, tx, in)
+	})
+}
+
+// approveDraftTx 是 approveDraft 与 SaveBatch 共用的事务内生效体：事务由调用方开。
+func (s *Service) approveDraftTx(ctx context.Context, tx *gorm.DB, in ApproveInput) (l10n.Row, error) {
+	{
 		slot, sourceText, err := s.resolveSlotTx(ctx, tx, in.ProjectID, in.EntityType, in.EntityID, in.SlotPath, in.Lang)
 		if err != nil {
 			return l10n.Row{}, err
@@ -165,7 +260,7 @@ func (s *Service) approveDraft(ctx context.Context, in ApproveInput) (l10n.Row, 
 		// 生效值变了：提交后失效该槽位的读缓存（读路径只看 approved 侧）。
 		s.invalidateSourceCacheAfterCommit(txCtxOf(tx, ctx), in.ProjectID, slot.Lang, in.SlotPath, sourceText)
 		return row, nil
-	})
+	}
 }
 
 // ErrInvalidSlug 表示本地化 slug 不合规（保留前缀、语言短码、非法字符等）。

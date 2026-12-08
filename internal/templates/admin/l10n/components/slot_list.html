@@ -1,4 +1,7 @@
-{* admin/l10n/components/slot_list.html — 槽位对照卡片列表（局部片段）。 *}
+{* admin/l10n/components/slot_list.html — 槽位对照列表（局部片段）。
+   整块只有一个 <form>：单槽位动作一律走独立按钮 + hx-vals，绝不嵌套表单。
+   批量保存共用同一份字段命名：paths / texts / expectedVersions 三组按槽位对齐。 *}
+{{import "../../partials/rich_editor.html"}}
 {{pid := .ProjectID}}
 {{etype := .EntityType}}
 {{eid := .EntityID}}
@@ -6,81 +9,87 @@
 {{if len(.Rows) == 0}}
 <div class="card"><p class="empty-state">{{ t("l10nNoSlot", "该实体没有可翻译槽位") }}</p></div>
 {{end}}
-<div class="stack">
-{{range _, r := .Rows}}
-{{val := r.Approved}}
-{{if val == ""}}{{val = r.Draft}}{{end}}
-{{draftEngine := r.DraftEngine}}
-<section class="card">
-    <header class="card-header">
-        <h2 class="card-title">{{r.Path}}</h2>
-        <div class="list-card-actions">
-            <span class="badge">{{r.Kind}}</span>
-            {{if r.Missing}}{{badge("warning", t("l10nStateMiss", "缺译"))}}{{end}}
-            {{if r.Stale}}{{badge("danger", t("l10nStateStale", "原文已改"))}}{{end}}
-            {{if r.Synced}}{{badge("success", t("l10nStateSynced", "已同步"))}}{{end}}
-            {{if r.Draft}}{{if draftEngine == "ai"}}{{badge("info", t("l10nDraftAI", "AI 草稿"))}}{{else}}{{badge("info", t("l10nStateDraft", "有草稿"))}}{{end}}{{end}}
-            {{if r.DraftStale}}{{badge("warning", t("l10nOptDraftSt", "草稿过期"))}}{{end}}
-            <form hx-post="/api/translations/ai" hx-target="#l10n-slots" hx-swap="innerHTML" hx-sync="this:drop">
-                {{csrfField()}}
-                <input type="hidden" name="projectId" value="{{pid}}">
-                <input type="hidden" name="entityType" value="{{etype}}">
-                <input type="hidden" name="entityId" value="{{eid}}">
-                <input type="hidden" name="slotPath" value="{{r.Path}}">
-                <input type="hidden" name="lang" value="{{lang}}">
-                <input type="hidden" name="mode" value="manual">
-                <button type="submit" name="action" value="enqueue" class="btn btn-sm btn-ghost">{{ t("l10nAITranslate", "AI 翻译") }}</button>
-                <button type="submit" name="action" value="cancel" class="btn btn-sm btn-ghost">{{ t("l10nAICancel", "取消") }}</button>
-            </form>
-        </div>
-    </header>
-    <div class="grid" style="grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--ui-sp-sm, 12px)">
-        <div>
-            <label class="form-label">{{ t("l10nColSource", "主语言原文") }}</label>
-            <div class="form-static cell-wrap">{{r.Source}}</div>
-            {{if r.ApprovedSource}}
-            <div class="form-hint">{{ t("l10nColApproved", "生效译文对应原文") }}：{{r.ApprovedSource}}</div>
-            {{end}}
-        </div>
-        <div>
-            <form hx-post="/api/translations/save" hx-target="#l10n-slots" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write="form">
-                {{csrfField()}}
-                <input type="hidden" name="projectId" value="{{pid}}">
-                <input type="hidden" name="entityType" value="{{etype}}">
-                <input type="hidden" name="entityId" value="{{eid}}">
-                <input type="hidden" name="slotPath" value="{{r.Path}}">
-                <input type="hidden" name="lang" value="{{lang}}">
-                <input type="hidden" name="expectedVersion" value="{{r.Version}}">
-                <label class="form-label">{{ t("l10nColTarget", "译文") }}</label>
-                {{if r.Kind == "text"}}
-                <textarea class="form-input" name="text" rows="4">{{val}}</textarea>
-                {{else if r.Kind == "html"}}
-                <textarea class="form-input" name="text" rows="6">{{val}}</textarea>
-                {{else if r.Kind == "media"}}
-                <input type="text" class="form-input" name="text" value="{{val}}" placeholder="{{ t("l10nMediaHint", "媒体地址 URL") }}">
-                {{else if r.Kind == "url"}}
-                <input type="url" class="form-input" name="text" value="{{val}}" placeholder="{{ t("l10nUrlHint", "链接地址") }}">
-                {{else if r.Kind == "slug"}}
-                <input type="text" class="form-input" name="text" value="{{val}}" placeholder="{{ t("l10nSlugHint", "本地化路径片段") }}">
-                {{else}}
-                <input type="text" class="form-input" name="text" value="{{val}}">
-                {{end}}
-                <div class="form-hint" data-write-status role="status"></div>
-                <div class="form-actions">
-                    <button type="submit" name="mode" value="draft" class="btn btn-sm">{{ t("l10nSaveDraft", "存草稿") }}</button>
-                    <button type="submit" name="mode" value="approve" class="btn btn-sm btn-primary">{{ t("l10nActApprove", "保存并生效") }}</button>
-                    <button type="submit" name="action" value="clear" class="btn btn-sm btn-ghost">{{ t("l10nActClear", "回退主语言") }}</button>
-                    {{if len(r.Suggestions) > 0}}
-                    <button type="submit" name="action" value="tm" class="btn btn-sm btn-ghost">{{ t("l10nActTM", "套用记忆") }}</button>
-                    {{end}}
-                </div>
-            </form>
-            {{if len(r.Suggestions) > 0}}
-            <div class="form-hint">{{ t("l10nTmHint", "翻译记忆建议") }}：{{r.Suggestions[0].Text}}</div>
-            {{end}}
+<form id="l10n-batch-form" data-write hx-post="/api/translations/save-batch"
+      hx-target="#l10n-slots" hx-swap="innerHTML"
+      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+    {{csrfField()}}
+    <input type="hidden" name="projectId" value="{{pid}}">
+    <input type="hidden" name="entityType" value="{{etype}}">
+    <input type="hidden" name="entityId" value="{{eid}}">
+    <input type="hidden" name="lang" value="{{lang}}">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+
+    <div class="card card-body">
+        <div class="form-actions">
+            <button type="button" class="btn btn-sm" data-l10n-copy-all>{{ t("l10nCopyAll", "一键复制原文") }}</button>
+            <button type="submit" name="mode" value="draft" class="btn btn-sm">{{ t("l10nSaveAllDft", "保存全部草稿") }}</button>
+            <button type="submit" name="mode" value="approve" class="btn btn-sm btn-primary">{{ t("l10nSaveAll", "全部保存并生效") }}</button>
         </div>
     </div>
-</section>
-{{end}}
-</div>
+
+    <div class="stack">
+    {{range i, r := .Rows}}
+    {{val := r.Approved}}
+    {{if val == ""}}{{val = r.Draft}}{{end}}
+    {{draftEngine := r.DraftEngine}}
+    <section class="card">
+        <header class="card-header">
+            <h2 class="card-title">{{lbl := slotKey(r.Path)}}{{if lbl}}{{t(lbl, r.Path)}}{{else}}{{r.Path}}{{end}}<span class="form-hint"> · {{r.Path}}</span></h2>
+            <div class="list-card-actions">
+                {{kindLbl := slotKindKey(r.Kind)}}<span class="badge">{{if kindLbl}}{{t(kindLbl, r.Kind)}}{{else}}{{r.Kind}}{{end}}</span>
+                {{if r.Missing}}{{badge("warning", t("l10nStateMiss", "缺译"))}}{{end}}
+                {{if r.Stale}}{{badge("danger", t("l10nStateStale", "原文已改"))}}{{end}}
+                {{if r.Synced}}{{badge("success", t("l10nStateSynced", "已同步"))}}{{end}}
+                {{if r.Draft}}{{if draftEngine == "ai"}}{{badge("info", t("l10nDraftAI", "AI 草稿"))}}{{else}}{{badge("info", t("l10nStateDraft", "有草稿"))}}{{end}}{{end}}
+                {{if r.DraftStale}}{{badge("warning", t("l10nOptDraftSt", "草稿过期"))}}{{end}}
+                <button type="button" class="btn btn-sm btn-ghost" data-l10n-copy-slot="{{i}}">{{ t("l10nCopySource", "复制原文") }}</button>
+                {{if len(r.Suggestions) > 0}}
+                <button type="button" class="btn btn-sm btn-ghost" data-l10n-tm-slot="{{i}}"
+                        data-l10n-tm-text="{{r.Suggestions[0].Text}}">{{ t("l10nActTM", "套用记忆") }}</button>
+                {{end}}
+                <button type="button" class="btn btn-sm btn-ghost"
+                        hx-post="/api/translations/ai" hx-target="#l10n-slots" hx-swap="innerHTML" hx-sync="this:drop"
+                        hx-vals='{"projectId":"{{pid}}","entityType":"{{etype}}","entityId":"{{eid}}","lang":"{{lang}}","slotPath":"{{r.Path}}","mode":"manual"}'>{{
+                        t("l10nAITranslate", "AI 翻译")}}</button>
+                <button type="button" class="btn btn-sm btn-ghost"
+                        hx-post="/api/translations/clear" hx-target="#l10n-slots" hx-swap="innerHTML" hx-sync="this:drop"
+                        hx-confirm="{{ t("l10nAskClear", "回退该槽位为主语言原文？") }}"
+                        hx-vals='{"projectId":"{{pid}}","entityType":"{{etype}}","entityId":"{{eid}}","lang":"{{lang}}","slotPath":"{{r.Path}}","action":"clear"}'>{{
+                        t("l10nActClear", "回退主语言")}}</button>
+            </div>
+        </header>
+        <div class="grid" style="grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--ui-sp-sm, 12px)">
+            <div>
+                <label class="form-label">{{ t("l10nColSource", "主语言原文") }}</label>
+                <div class="form-static cell-wrap" data-l10n-source="{{i}}">{{r.Source}}</div>
+                {{if r.ApprovedSource}}
+                <div class="form-hint">{{ t("l10nColApproved", "生效译文对应原文") }}：{{r.ApprovedSource}}</div>
+                {{end}}
+            </div>
+            <div>
+                <input type="hidden" name="paths" value="{{r.Path}}">
+                <input type="hidden" name="expectedVersions" value="{{r.Version}}">
+                <label class="form-label" for="l10n-slot-{{i}}">{{ t("l10nColTarget", "译文") }}</label>
+                {{if r.Kind == "html"}}
+                {{yield richEditor(field="texts", key=sprintf("slot-%d", i), value=val)}}
+                {{else if r.Kind == "text"}}
+                <textarea class="form-input" id="l10n-slot-{{i}}" data-l10n-target="{{i}}" name="texts" rows="4">{{val}}</textarea>
+                {{else if r.Kind == "media"}}
+                <input type="text" class="form-input" id="l10n-slot-{{i}}" data-l10n-target="{{i}}" name="texts" value="{{val}}" placeholder="{{ t("l10nMediaHint", "媒体地址 URL") }}">
+                {{else if r.Kind == "url"}}
+                <input type="url" class="form-input" id="l10n-slot-{{i}}" data-l10n-target="{{i}}" name="texts" value="{{val}}" placeholder="{{ t("l10nUrlHint", "链接地址") }}">
+                {{else if r.Kind == "slug"}}
+                <input type="text" class="form-input" id="l10n-slot-{{i}}" data-l10n-target="{{i}}" name="texts" value="{{val}}" placeholder="{{ t("l10nSlugHint", "本地化路径片段") }}">
+                {{else}}
+                <input type="text" class="form-input" id="l10n-slot-{{i}}" data-l10n-target="{{i}}" name="texts" value="{{val}}">
+                {{end}}
+                {{if len(r.Suggestions) > 0}}
+                <div class="form-hint">{{ t("l10nTmHint", "翻译记忆建议") }}：{{r.Suggestions[0].Text}}</div>
+                {{end}}
+            </div>
+        </div>
+    </section>
+    {{end}}
+    </div>
+</form>

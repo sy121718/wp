@@ -93,8 +93,9 @@ type OpResult struct {
 
 // EditorRow 是工作台一行槽位（模板按 Kind 选控件）。
 type EditorRow struct {
-	Path           string
-	Kind           string
+	Path string
+	Kind string
+
 	Source         string
 	Approved       string
 	ApprovedSource string
@@ -113,6 +114,9 @@ type EditorPageView struct {
 	ProjectID  string
 	EntityType string
 	EntityID   string
+	// TypeKey / TypeFallb 是实体类型的中文名（key + 中文兜底），模板取词即可。
+	TypeKey    string
+	TypeFallb  string
 	Title      string
 	Path       string
 	Lang       string

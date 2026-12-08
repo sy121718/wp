@@ -111,6 +111,91 @@ func (h *Handle) TranslationsWrite(c *web.Ctx) {
 	h.writeSlot(c, *req)
 }
 
+// slotLabelOf 把槽位路径翻成人类可读名：常见槽位给专用词条，其余退回路径本身。
+func slotLabelOf(path string) (key, fallback string) {
+	switch path {
+	case "title":
+		return "slotTitle", "标题"
+	case "name":
+		return "slotName", "名称"
+	case "slug":
+		return "slotSlug", "路径片段"
+	case "excerpt":
+		return "slotExcerpt", "摘要"
+	case "body":
+		return "slotBody", "正文"
+	case "description":
+		return "slotDesc", "描述"
+	case "subtitle":
+		return "slotSubtitle", "副标题"
+	case "seo/title":
+		return "slotSeoTitle", "SEO 标题"
+	case "seo/description":
+		return "slotSeoDesc", "SEO 描述"
+	case "seo/ogImage":
+		return "slotSeoImg", "分享图"
+	default:
+		return "", path
+	}
+}
+
+// slotKindLabelOf 把字段类型翻成人类可读名。
+func slotKindLabelOf(kind string) (key, fallback string) {
+	switch kind {
+	case "plain":
+		return "slotKindPlain", "单行文本"
+	case "text":
+		return "slotKindText", "多行文本"
+	case "html":
+		return "slotKindHtml", "富文本"
+	case "media":
+		return "slotKindMedia", "媒体"
+	case "url":
+		return "slotKindUrl", "链接"
+	case "slug":
+		return "slotKindSlug", "路径"
+	default:
+		return "", kind
+	}
+}
+
+// TranslationsBatchWrite 是一整屏槽位的批量落定入口：mode=draft 只存草稿，
+// mode=approve 存草稿并生效；成功后重渲染整块槽位区。
+func (h *Handle) TranslationsBatchWrite(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
+	req, err := binding.ParseForm[l10ndto.BatchSaveReq](c)
+	if err != nil {
+		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
+		return
+	}
+	if err := h.writeBatch(c, *req); err != nil {
+		h.fail(c, err)
+		return
+	}
+}
+
+// writeBatch 落整屏槽位并回刷槽位区：业务聚合在 service，控制器只做接线。
+func (h *Handle) writeBatch(c *web.Ctx, req l10ndto.BatchSaveReq) error {
+	req.Normalize()
+	ctx := c.Request().Context()
+	if _, err := h.svc.SaveBatch(ctx, l10nservice.BatchInput{
+		ProjectID: req.ProjectID, EntityType: req.EntityType, EntityID: req.EntityID,
+		Lang: req.Lang, Mode: req.Mode,
+		Paths: req.Paths, Texts: req.Texts, ExpectedVersions: req.ExpectedVersions,
+	}); err != nil {
+		return err
+	}
+	data, err := h.editorData(c, l10ndto.ListReq{
+		ProjectID: req.ProjectID, EntityType: req.EntityType, EntityID: req.EntityID,
+		Lang: req.Lang, Limit: 200,
+	})
+	if err != nil {
+		return err
+	}
+	view.RenderFragment(c, TranslationsSlotsTemplate, data)
+	return nil
+}
+
 // writeSlot 落一次槽位写入并回刷整块槽位区。
 func (h *Handle) writeSlot(c *web.Ctx, req l10ndto.SlotReq) {
 	if err := h.applySlot(c, req); err != nil {
@@ -356,6 +441,9 @@ func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorPage
 	}
 	out.EntityID = detail.EntityID
 	out.Lang = detail.Lang
+	out.Title = firstNonEmptyStr(detail.Title, detail.EntityID)
+	out.TypeKey, out.TypeFallb = entityTypeLabelOf(req.EntityType)
+	out.Path = detail.Path
 	rows := make([]l10ndto.EditorRow, 0, len(detail.Slots))
 	for _, slot := range detail.Slots {
 		row := l10ndto.EditorRow{
@@ -377,6 +465,36 @@ func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorPage
 	return out, nil
 }
 
+// entityTypeLabelOf 把实体类型翻成中文名：编辑页标题不该出现 article_category 这种机器名。
+func entityTypeLabelOf(entityType string) (key, fallback string) {
+	switch entityType {
+	case "article":
+		return "l10nEntArticle", "文章"
+	case "article_category":
+		return "l10nEntArtCat", "文章分类"
+	case "product":
+		return "l10nEntProduct", "商品"
+	case "page":
+		return "l10nEntPage", "页面"
+	case "block":
+		return "l10nEntBlock", "区块"
+	case "collection":
+		return "l10nEntCollect", "集合"
+	default:
+		return "", entityType
+	}
+}
+
+// firstNonEmptyStr 交第一个非空串，用于标题兜底。
+func firstNonEmptyStr(values ...string) string {
+	for _, v := range values {
+		if strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
+}
+
 func (h *Handle) projectOptions(ctx context.Context) ([]l10ncontract.ProjectOption, error) {
 	if h.projects == nil {
 		return nil, nil
@@ -385,16 +503,38 @@ func (h *Handle) projectOptions(ctx context.Context) ([]l10ncontract.ProjectOpti
 }
 
 func (h *Handle) langOptions(ctx context.Context, projectID string) ([]string, error) {
-	out := []string{i18n.GetDefaultLang()}
+	defaultLang := i18n.GetDefaultLang()
+	// 默认语言先进 seen，否则合并工程语言时会把同一个 zh-CN 再放一遍。
+	seen := map[string]bool{defaultLang: true}
+	out := []string{defaultLang}
+	appendLang := func(lang string) {
+		lang = strings.TrimSpace(lang)
+		if lang == "" || seen[lang] {
+			return
+		}
+		seen[lang] = true
+		out = append(out, lang)
+	}
 	if h.langs == nil || strings.TrimSpace(projectID) == "" {
-		return out, nil
+		return withAvailableLangs(out, seen), nil
 	}
 	langs, err := h.langs(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	seen := map[string]bool{}
 	for _, lang := range langs {
+		appendLang(lang)
+	}
+	return withAvailableLangs(out, seen), nil
+}
+
+// withAvailableLangs 在工程只配出一种语言（或完全没配）时补上系统可用语言，
+// 保证翻译中心始终有第二个语种可切 —— 只有默认语言时这一页没有任何可译目标。
+func withAvailableLangs(out []string, seen map[string]bool) []string {
+	if len(out) > 1 {
+		return out
+	}
+	for _, lang := range i18n.AvailableLangs() {
 		lang = strings.TrimSpace(lang)
 		if lang == "" || seen[lang] {
 			continue
@@ -402,7 +542,7 @@ func (h *Handle) langOptions(ctx context.Context, projectID string) ([]string, e
 		seen[lang] = true
 		out = append(out, lang)
 	}
-	return out, nil
+	return out
 }
 
 func (h *Handle) availableTypes() []string {

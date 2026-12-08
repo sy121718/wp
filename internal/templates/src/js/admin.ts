@@ -1299,3 +1299,59 @@
     if (document.readyState === 'complete') window.setTimeout(autoOpen, 0);
     else window.addEventListener('load', function () { window.setTimeout(autoOpen, 0); });
 })();
+
+/* 翻译工作台：一键复制原文 / 单卡复制 / 套用记忆。
+   三者都只改前端控件值，保存仍由 #l10n-batch-form 的 HTMX 提交完成 ——
+   这里不发起任何写请求，也不碰 CSRF。html 槽位挂的是 Trix，值要经 editor API 灌入。 */
+(function () {
+    function targetOf(index: string): HTMLInputElement | HTMLTextAreaElement | null {
+        return document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+            '[data-l10n-target="' + index + '"]');
+    }
+
+    function trixOf(el: Element | null): { editor?: { loadHTML: (html: string) => void } } | null {
+        if (!el || !el.id) return null;
+        return document.querySelector('trix-editor[input="' + el.id + '"]') as unknown as
+            { editor?: { loadHTML: (html: string) => void } } | null;
+    }
+
+    function fillSlot(index: string, text: string) {
+        var target = targetOf(index);
+        var trix = trixOf(target);
+        if (trix && trix.editor) {
+            trix.editor.loadHTML(text);
+            return;
+        }
+        if (target) target.value = text;
+    }
+
+    function sourceTextOf(index: string): string {
+        var source = document.querySelector('[data-l10n-source="' + index + '"]');
+        return source ? (source.textContent || '') : '';
+    }
+
+    document.addEventListener('click', function (e) {
+        var el = e.target as HTMLElement;
+        var one = el.closest<HTMLElement>('[data-l10n-copy-slot]');
+        if (one) {
+            var idx = one.getAttribute('data-l10n-copy-slot') || '';
+            fillSlot(idx, sourceTextOf(idx));
+            return;
+        }
+        var tm = el.closest<HTMLElement>('[data-l10n-tm-slot]');
+        if (tm) {
+            var tmIdx = tm.getAttribute('data-l10n-tm-slot') || '';
+            fillSlot(tmIdx, tm.getAttribute('data-l10n-tm-text') || '');
+            return;
+        }
+        var all = el.closest<HTMLElement>('[data-l10n-copy-all]');
+        if (all) {
+            Array.prototype.forEach.call(
+                document.querySelectorAll<HTMLElement>('[data-l10n-source]'),
+                function (node: HTMLElement) {
+                    var i = node.getAttribute('data-l10n-source') || '';
+                    fillSlot(i, node.textContent || '');
+                });
+        }
+    });
+})();

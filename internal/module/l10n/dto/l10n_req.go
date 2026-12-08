@@ -1,5 +1,7 @@
 package l10ndto
 
+import "strings"
+
 // AIProgressReq 只承载工程号：工程隔离由 ResolveProjectID 的 Exists 校验与
 // 下游 rls.InProjectScopeTx 承担，与后台其它页面同一口径。
 type AIProgressReq struct {
@@ -45,6 +47,30 @@ type ImportReq struct {
 	Lang       string `form:"lang" validate:"required"`
 	Format     string `form:"format"`
 	Payload    string `form:"payload" validate:"required"`
+}
+
+// BatchSaveReq 是一整屏槽位的批量保存请求：三组字段按槽位对齐。
+type BatchSaveReq struct {
+	ProjectID        string   `form:"projectId" validate:"required"`
+	EntityType       string   `form:"entityType" validate:"required"`
+	EntityID         string   `form:"entityId" validate:"required"`
+	Lang             string   `form:"lang" validate:"required"`
+	Mode             string   `form:"mode"`
+	Paths            []string `form:"paths"`
+	Texts            []string `form:"texts"`
+	ExpectedVersions []int64  `form:"expectedVersions"`
+}
+
+// Normalize 去空白并把缺省的 mode 收窄成 draft。
+func (r *BatchSaveReq) Normalize() {
+	r.ProjectID = strings.TrimSpace(r.ProjectID)
+	r.EntityType = strings.TrimSpace(r.EntityType)
+	r.EntityID = strings.TrimSpace(r.EntityID)
+	r.Lang = strings.TrimSpace(r.Lang)
+	r.Mode = strings.TrimSpace(r.Mode)
+	if r.Mode == "" {
+		r.Mode = "draft"
+	}
 }
 
 // AIReq 是 AI 预译动作请求：action=enqueue 派发（有 slotPath 即单条）、approve 批量审核、cancel 取消。

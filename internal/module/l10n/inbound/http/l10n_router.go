@@ -62,6 +62,7 @@ func (m *Module) Setup() {
 	api.GET("/list", h.TranslationsListJSON)
 	api.GET("/export", h.TranslationsExport)
 	api.Group("").Fragment().POST("/save", h.TranslationsWrite)
+	api.Group("").Fragment().POST("/save-batch", h.TranslationsBatchWrite)
 	api.Group("").Fragment().POST("/import", h.TranslationsImport)
 	api.Group("").Fragment().POST("/ai", h.TranslationsAI)
 	api.Group("").Fragment().POST("/settings", h.TranslationsSettings)

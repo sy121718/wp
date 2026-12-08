@@ -1,6 +1,7 @@
 {* admin/l10n/translation_editor.html — 某实体某语种的槽位对照工作台。 *}
 {* 左原文右译文；保存/审核/清空/套用记忆都走同一份 l10n 写入服务。 *}
 {{extends "../layout.html"}}
+{{import "../partials/rich_editor.html"}}
 {{block pageTitle()}}{{ t("l10nEditorTitle", "译文编辑") }}{{end}}
 {{block topbarTitle()}}{{ t("l10nEditorTitle", "译文编辑") }}{{end}}
 {{block body()}}
@@ -12,7 +13,7 @@
 <div class="stack">
     <section class="card">
         <header class="card-header">
-            <h2 class="card-title">{{etype}} · {{eid}}</h2>
+            <h2 class="card-title">{{ t(.TypeKey, .TypeFallb) }} · {{.Title}}{{if .Path}} <span class="form-hint">{{.Path}}</span>{{end}}</h2>
             <div class="list-card-actions">
                 <a class="btn btn-ghost btn-sm" href="{{ route("admin.l10n.translations", "projectId", pid, "type", etype, "lang", lang) }}">{{ t("l10nBackList", "返回列表") }}</a>
             </div>
@@ -46,4 +47,8 @@
         <div id="l10n-import-result"></div>
     </section>
 </div>
+<link rel="stylesheet" href="/static/vendor/trix/trix.css">
+<link rel="stylesheet" href="/static/css/rich-editor.css">
+<script src="/static/vendor/trix/trix.umd.min.js"></script>
+<script src="/static/js/rich-editor/index.js"></script>
 {{end}}

@@ -55,6 +55,8 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("emptyState", emptyStateGlobal(set))
 	set.AddGlobal("pagerBar", pagerBarGlobal(set))
 	set.AddGlobal("csrfField", csrfFieldGlobal(set))
+	set.AddGlobal("slotKey", slotKey)
+	set.AddGlobal("slotKindKey", slotKindKey)
 	set.AddGlobal("createdLink", createdLinkGlobal(set))
 	set.AddGlobal("paginationProps", paginationPropsGlobal())
 	set.AddGlobal("catalogPaginationProps", catalogPaginationPropsGlobal())
@@ -626,4 +628,55 @@ func legacyWindowNumbers(page, pages, win int) []int {
 	}
 	out = append(out, pages)
 	return out
+}
+
+// slotKey 把 l10n 槽位路径映射成词条 key：模板再用 t(key, fallback) 取词。
+//
+// 只做「显示名」这一件事，不含业务语义：未知路径原样返回空 key，
+// 模板退回显示路径本身。
+func slotKey(path string) string {
+	switch path {
+	case "title":
+		return "slotTitle"
+	case "name":
+		return "slotName"
+	case "slug":
+		return "slotSlug"
+	case "excerpt":
+		return "slotExcerpt"
+	case "body":
+		return "slotBody"
+	case "description":
+		return "slotDesc"
+	case "subtitle":
+		return "slotSubtitle"
+	case "seo/title":
+		return "slotSeoTitle"
+	case "seo/description":
+		return "slotSeoDesc"
+	case "seo/ogImage":
+		return "slotSeoImg"
+	default:
+		return ""
+	}
+}
+
+// slotKindKey 把槽位字段类型映射成词条 key，未知类型同样返回空 key。
+func slotKindKey(kind string) string {
+	switch kind {
+	case "plain":
+		return "slotKindPlain"
+	case "text":
+		return "slotKindText"
+	case "html":
+		return "slotKindHtml"
+	case "media":
+		return "slotKindMedia"
+	case "url":
+		return "slotKindUrl"
+	case "slug":
+		return "slotKindSlug"
+	default:
+		return ""
+	}
 }
