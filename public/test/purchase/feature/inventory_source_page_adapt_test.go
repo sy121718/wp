@@ -36,7 +36,7 @@ func TestSourcePageMultiDeviceContract(t *testing.T) {
 	if strings.Contains(string(tplRaw), "<script") {
 		t.Fatalf("货源页模板不应引入自定义 JS（交互由原生表单完成）")
 	}
-	// 新建 / 编辑在独立页，列表只保留行内删除与批量删除。
+	// 新建 / 编辑走右侧抽屉片段（路由仍是页面级的 /new 与 /edit），列表保留行内删除与批量删除。
 	for _, want := range []string{
 		`/admin/inventory/sources/new?`,
 		`/admin/inventory/sources/edit?`,
@@ -46,8 +46,18 @@ func TestSourcePageMultiDeviceContract(t *testing.T) {
 			t.Fatalf("页面缺少入口 %s", want)
 		}
 	}
-	if strings.Contains(body, "data-drawer-open") {
-		t.Fatalf("货源列表不该再挂抽屉")
+	// 抽屉化是任务书 1.1 的要求：列表页按钮以 data-drawer-open + hx-get 拉片段，
+	// 页面本身不再有左侧常驻表单。
+	for _, want := range []string{
+		`data-drawer-open`,
+		`hx-target="#admin-drawer-body"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("货源列表缺少抽屉入口标记 %s", want)
+		}
+	}
+	if strings.Contains(body, "taxonomy-split") {
+		t.Fatalf("货源列表不该再有左侧常驻表单")
 	}
 
 	for _, want := range []string{"<input", "<select", "<textarea", "<button"} {

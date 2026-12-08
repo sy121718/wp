@@ -1,0 +1,48 @@
+package templates
+
+import (
+	"strings"
+	"testing"
+)
+
+// 采购概览改 tabs_shell 后必须能带着最小事实渲染：概览统计 + 未结账单 + 直达付款抽屉。
+func TestPurchaseOverviewRendersUnpaidBillsTab(t *testing.T) {
+	data := map[string]any{
+		"SelectedProject": "proj-1",
+		"Stats": map[string]any{
+			"PeriodPurchaseBase": 1000.0, "PayableTotal": 800.0, "DueSoon": 200.0,
+			"Overdue": 300.0, "PayableOver30": 100.0, "PayableOver60": 100.0,
+			"PayableOver90": 100.0, "FXDiffTotal": 1.5,
+			"SupplierShares": []any{map[string]any{"SupplierName": "供应商A", "Amount": 500.0, "SharePct": 50.0}},
+			"SKUPriceSpread": []any{map[string]any{"SKUCode": "SKU-1", "MinPrice": 9.0, "MaxPrice": 12.0, "LastPrice": 10.0}},
+			"UnpaidBills": []any{map[string]any{
+				"ID": "bill-1", "BillNo": "B-1", "SourceID": "src-1", "SourceName": "供应商A",
+				"OrderID": "order-1", "Currency": "CNY", "Amount": 500.0, "PaidAmount": 100.0,
+				"UnpaidAmount": 400.0, "BookedAt": "2026-01-02", "DueAt": "2026-02-01",
+				"OverdueDays": 5, "Status": "overdue",
+			}},
+		},
+	}
+	out, err := render(t, groupDSet(t), "admin/overview/purchase_overview.html", data, groupDRenderScope())
+	if err != nil {
+		t.Fatalf("渲染采购概览失败: %v", err)
+	}
+	for _, want := range []string{
+		"data-tabs",
+		"未结与逾期账单",
+		"B-1",
+		"400.00",
+		"登记付款",
+		"/admin/inventory/purchases/payment-form",
+		"billId=bill-1",
+		"逾期",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("采购概览缺少 %q", want)
+		}
+	}
+	// 概览页签里不该再出现出库语义词条（曾错用 ovNoOut）。
+	if strings.Contains(out, "本周期还没有出库记录") {
+		t.Fatal("采购概览不该复用出库空态文案")
+	}
+}
