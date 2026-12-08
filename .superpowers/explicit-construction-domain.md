@@ -92,7 +92,7 @@ func SetupAIPages(adminPages *gin.RouterGroup, svc aicontract.AIService,
 ```
 
 启动层职责（ai，按依赖顺序）：
-1. `secret := viper.GetString("app.secret")`；`calls := aiservice.NewCallLogPort(db)`（一个 db 拿到读+写端口）；
+1. `cfg, err := config.Current()`；`secret := cfg.App.Secret`（配置是 yaml.v3 解析出的强类型快照，启动层读字段）；`calls := aiservice.NewCallLogPort(db)`（一个 db 拿到读+写端口）；
    `svc := aiservice.NewService(db, secret, calls)`。启动层不 import `aimodel`。
 2. 权限索引：`perms := aihttp.PermIndexFromPolicy()`（读数据库 Casbin 策略；失败返回空索引并 Warn）。
 3. `authorize := aihttp.RouteAuthorizer(perms)`；`toolCalls := aiservice.NewToolCallLogPort(db)`；
@@ -135,7 +135,7 @@ func SetupAnalyticsPages(pages *gin.RouterGroup, analytics analyticscontract.Ana
 func RegisterTrafficTools(reg *mcp.Registry, reader analyticscontract.TrafficReader) error
 ```
 启动层：
-1. 盐：`configured := viper.GetString("analytics.pepper")`，`salt, indep := analyticsservice.ResolveAnonSalt(configured, auth.SessionSecret())`，
+1. 盐：`cfg, err := config.Current()`；`configured := cfg.Analytics.Pepper`（读强类型配置快照的字段），`salt, indep := analyticsservice.ResolveAnonSalt(configured, auth.SessionSecret())`，
    按 `indep`/`WeakAnonSalt` 打 Warn（文案与原来一致，逻辑留在 service 包：`func SaltWarnings(configured, salt string, independent bool)` 返回待打印的 warn 文本，启动层只负责 logger）。
 2. 任务：`tasks = append(tasks, analyticsservice.BackgroundTasks(svc)...)`。
 3. 工具：`analyticsmcp.RegisterTrafficTools(tools, svc)`（svc 同时满足 `TrafficReader`）。
@@ -390,7 +390,7 @@ page 与 presentation 两处（`pagehttp.RegisterPageBacklog` / `presentationhtt
 | `SetupUserRoutes` 内部初始化访客 Cookie 存储 | 启动层，且必须早于任何访客路由 | `userhttp.SetupVisitorSessionStore() error` |
 | `SetupUserRoutes` 内部设置 AccessGuard 登录探针 | 启动层，构造 service 后 | `userhttp.SetVisitorLoginProbe(svc usercontract.UserService)` |
 | analytics 路由内部读 `analytics.pepper` 并 Warn | 启动层算盐 + 打印；文案仍归 service 包 | `analyticsservice.ResolveAnonSalt(independent, sessionSecret string) (salt string, independentSalt bool)`、`analyticsservice.SaltWarnings(configured, salt string, independent bool) []string` |
-| ai 路由内部读 `app.secret` | 启动层读 viper，作 `NewService` 第 2 参 | `aiservice.NewService(db, cipherSecret string, calls CallLogWriter)` |
+| ai 路由内部读 `app.secret` | 启动层读配置快照 `cfg.App.Secret`（`config.Current()`），作 `NewService` 第 2 参 | `aiservice.NewService(db, cipherSecret string, calls CallLogWriter)` |
 | ai 路由内部填充权限索引槽 | 启动层收尾读库策略 | `aihttp.PermIndexFromPolicy() *mw.PermIndex` |
 
 ### 11.6 跨模块 setter → 构造参数

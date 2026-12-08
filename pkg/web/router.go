@@ -553,6 +553,39 @@ func (r *Router) Routes() []RouteInfo {
 }
 
 // ServeHTTP 实现 http.Handler：O(1) 静态查表 + 段级前缀树匹配、方法分发、协议感知的 404/405。
+//
+// # 路由匹配优先级
+//
+// 索引由两部分组成：纯静态路径的 O(1) 哈希表（routeIndex.static），含参数的路径的段级
+// 前缀树（routeIndex.root）。请求先查静态表，再走前缀树；两者都没有对应方法时按
+// 「路径是否命中」区分 405 与 404。
+//
+// 前缀树按段逐级下降，每一步依次尝试三条优先级（实现见 route_tree.go 的 matchTree）：
+//
+//	优先级 1 静态子节点（如 /files/special 的 special）
+//	优先级 2 单段参数子节点 `{id}`（只匹配非空段）
+//	优先级 3 末尾通配子节点 `{path...}`（吞掉剩余整串，允许匹配空剩余段）
+//
+// 高优先级分支下降后若整条路径都拿不到当前方法的处理器，会回退到下一优先级继续尝试，
+// 因此「优先级高」不等于「一路到底」：它只决定同一层里先试哪一支。
+//
+// 由此产生与「先注册先匹配」的差异：**注册顺序不决定优先级**。先注册
+// /files/{path...}、后注册 /files/special，请求 /files/special 仍然命中静态处理器。
+// 注册顺序唯一还起作用的地方是同一层同一方法重复注册：注册期不报错、前者保留、后者
+// 被遮蔽（routeIndex.add 只在 handler 不存在时写入）。
+//
+// 同层多个参数名：一层只对应一个参数子节点，参数名不是共享的——每条路由按自己的
+// paramNames 组装 Params。因此同一层位置的 GET /x/{a} 与 POST /x/{b} 各自可达、
+// 各自捕获到自己的名字；而 GET /x/{a} 与 GET /x/{b} 属同方法重复注册，后者被遮蔽。
+//
+// 静态表与动态树之间也有一条回退：静态路径存在但方法不匹配（如只注册了
+// POST /users/new，而请求是 GET /users/new）时不直接判 405，而是继续在前缀树里找
+// 当前方法（如 GET /users/{id}），两侧都没有才汇总 Allow 头返回 405。
+//
+// HEAD 与 GET：没有显式注册 HEAD 时，HEAD 请求复用同一路径的 GET 处理器（静态表快路径
+// 与前缀树两条路径都如此，见 matchResult.headRoute 与 dispatch 的 useHead 参数），
+// 状态码与响应头由 GET 处理器决定；显式注册的 HEAD 优先。真机上 net/http 仍会按 HEAD
+// 语义丢弃正文，路由层不额外处理正文。
 func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	rawPath := req.URL.Path
 	cleaned := rawPath

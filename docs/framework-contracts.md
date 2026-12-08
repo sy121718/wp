@@ -22,6 +22,23 @@
   - 文件上传显式使用 `ginbinding.FormMultipart`。
 - **响应协议**：后台页面 GET 与局部 HTMX 更新返回真实 Jet 模板 + 业务事实；数据消费者（API/MCP/编辑器 JSON）返回 `{code, message, data}` + 真实 HTTP 状态码。
 
+### 3.1 路由匹配优先级（`pkg/web`）
+
+`pkg/web` 的索引分两部分：纯静态路径走 O(1) 哈希表，含参数的路径走段级前缀树。前缀树按段逐级下降，每一步依次尝试三条优先级（实现：`pkg/web/route_tree.go` 的 `matchTree`，规则注释在 `pkg/web/router.go` 的 `ServeHTTP`）：
+
+| 优先级 | 段类型 | 例 |
+|---|---|---|
+| 1 | 静态子节点 | `/files/special` 的 `special` |
+| 2 | 单段参数 `{id}` | 只匹配非空段 |
+| 3 | 末尾通配 `{path...}` | 吞掉剩余整串，允许匹配空剩余段（`/files` 命中 `/files/{path...}`，参数为空串） |
+
+- **与「先注册先匹配」的差异**：注册顺序不再决定优先级。先注册 `/files/{path...}`、后注册 `/files/special`，请求 `/files/special` 仍命中静态处理器。注册顺序唯一还起作用的地方是**同层同方法重复注册**：注册期不报错，前者保留、后者被遮蔽。
+- **高优先级不是一路到底**：高优先级分支下降后若整条路径都拿不到当前方法的处理器，会回退到下一优先级继续尝试；它只决定同一层里先试哪一支。
+- **静态表与动态树之间也有回退**：静态路径存在但方法不匹配（如只注册 `POST /users/new`，请求 `GET /users/new`）时不直接判 405，而是继续在前缀树里找当前方法（如 `GET /users/{id}`）；两侧都没有才汇总 `Allow` 头返回 405。
+- **同层多个参数名不共享**：一层只对应一个参数子节点，参数名归各路由自己（`rt.paramNames`）。所以 `GET /x/{a}` 与 `POST /x/{b}` 各自可达、各自捕获自己的名字；`GET /x/{a}` 与 `GET /x/{b}` 属同方法重复注册，后者被遮蔽。
+- **HEAD 与 GET**：没有显式注册 HEAD 时，HEAD 复用同一路径的 GET 处理器（状态码与响应头由 GET 处理器决定），显式注册的 HEAD 优先；`net/http` 在真机上仍按 HEAD 语义丢弃正文，路由层不额外处理正文。
+- 回归测试：`pkg/web/router_priority_test.go`（`go test ./pkg/web/ -run 'TestRoutePriority'`）。
+
 ## 4. 模块装配与后台任务
 
 - **显式组合根**：`internal/routers/` 按域拆分为 `install_foundation.go`、`install_content.go`、`install_commerce.go`、`install_wiring.go` 与 `routes.go`。

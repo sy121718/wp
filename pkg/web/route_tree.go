@@ -12,6 +12,9 @@ const maxInlineParams = 16
 // routeIndex 是全路由树共享的加速索引（由 Router 与所有 Group/With/Route 共享指针）：
 //   - static：无参数/通配的纯静态路由走 O(1) 哈希直达（零分配）；
 //   - root：含 `{id}` 或 `{path...}` 的动态路由走段级前缀树（优先级：静态段 > 单段参数 > 末尾通配）。
+//
+// 该优先级与注册顺序无关，完整规则（含同层重复注册、参数名归属、HEAD 复用 GET）见
+// Router.ServeHTTP 的「路由匹配优先级」注释。
 type routeIndex struct {
 	static map[string]map[string]*route
 	root   *routeNode
@@ -263,6 +266,10 @@ func trimSlashes(p string) string {
 
 // matchTree 在前缀树上做深度优先匹配（静态段 > 单段参数 > 末尾通配）。
 // 返回 true 表示已找到当前 method 的精确匹配，调用栈可立即提前终止。
+//
+// 三条优先级是「同一层的尝试顺序」而非硬性路由归属：高优先级分支下降后若整条路径都拿不到
+// 当前方法的处理器，会回退到下一优先级继续尝试。参数名归各路由自己（rt.paramNames），
+// 同层参数子节点只共享位置、不共享名字。
 func (idx *routeIndex) matchTree(
 	node *routeNode,
 	rest string,
