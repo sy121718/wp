@@ -40,11 +40,12 @@ func publishRecordBodyWithButtons(t *testing.T, buttons map[string]bool) string 
 func TestProductPublishRecordHistoryButtonAndTemplate(t *testing.T) {
 	body := publishRecordBodyWithButtons(t, map[string]bool{"product.publish_attempts": true})
 
+	// 发布历史改走右抽屉：目标固定是 #admin-drawer-body，片段根必须带 data-drawer-fragment。
 	for _, want := range []string{
-		"/api/product/publish-attempts?project=p1&amp;productId=prod-1&amp;page=1",
+		"/api/product/publish-attempts?project=p1&amp;productId=prod-1&amp;page=1&amp;drawer=1",
 		`hx-get="/api/product/publish-attempts`,
-		`hx-target="#ph-box-prod-1"`,
-		`id="ph-box-prod-1"`,
+		`hx-target="#admin-drawer-body"`,
+		`data-drawer-open`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("页面缺少 %q", want)
@@ -54,6 +55,20 @@ func TestProductPublishRecordHistoryButtonAndTemplate(t *testing.T) {
 		if strings.Contains(body, gone) {
 			t.Fatalf("页面仍残留 JSON→DOM 解释器声明 %q", gone)
 		}
+	}
+}
+
+// 抽屉片段必须单根带 data-drawer-fragment，否则前端会判成「无效抽屉片段」。
+func TestPublishAttemptDrawerFragmentRoot(t *testing.T) {
+	body, err := os.ReadFile("../../../../templates/admin/product/components/publish_attempt_drawer.html")
+	if err != nil {
+		t.Fatalf("读抽屉模板失败: %v", err)
+	}
+	if !strings.Contains(string(body), "data-drawer-fragment") {
+		t.Fatal("抽屉片段根缺少 data-drawer-fragment")
+	}
+	if !strings.Contains(string(body), "publish_attempt_rows.html") {
+		t.Fatal("抽屉片段应复用行模板，不另写一份行结构")
 	}
 }
 
@@ -82,7 +97,7 @@ func TestProductPublishRecordHistoryHiddenWithoutButton(t *testing.T) {
 	if strings.Contains(body, "/api/product/publish-attempts") {
 		t.Fatal("没有 product.publish_attempts 按钮授权时不该渲染发布历史入口")
 	}
-	if strings.Contains(body, `id="ph-box-prod-1"`) {
-		t.Fatal("没有按钮时行容器也不该渲染（没人能打开它）")
+	if strings.Contains(body, `data-drawer-open`) {
+		t.Fatal("没有 product.publish_attempts 授权时不该渲染抽屉入口")
 	}
 }

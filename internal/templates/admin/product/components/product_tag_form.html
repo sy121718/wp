@@ -2,7 +2,7 @@
 {{tfCreate := !isset(.Entity)}}
 {{entity := map("ID", "", "Name", "", "Slug", "", "Kind", "manual", "Sort", 0, "RuleType", "")}}{{if !tfCreate}}{{entity = .Entity}}{{end}}
 {{kind := entity.Kind}}
-<form data-write id="tag-form" hx-post="/api/product/tag/{{if tfCreate}}create{{else}}update{{end}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-builder="product-tag" class="form-stack">
+<form data-write id="tag-form" hx-post="/api/product/tag/{{if tfCreate}}create{{else}}update{{end}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{if isset(.Drawer)}} data-write-close="[data-drawer]" data-write-reload {{end}} data-write-builder="product-tag" class="form-stack">
     <div data-write-result></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
     {{csrfValue := ""}}{{if isset(.CSRF)}}{{csrfValue = .CSRF}}{{end}}
@@ -32,6 +32,7 @@
         </div>
     </div>
 
+    {{if kind != "manual"}}
     <div class="form-grid tag-rule-fields">
         <div class="form-field">
             <label class="form-label" for="tag-rule-type">{{t("tagRuleLabel", "规则")}}</label>
@@ -45,14 +46,15 @@
             <input class="form-input" id="tag-days" type="number" name="days" value="{{if !tfCreate}}{{if entity.RuleValues.HasDays}}{{entity.RuleValues.Days}}{{end}}{{end}}" inputmode="numeric" min="1" max="365" step="1">
         </div>
         <div class="form-field">
-            <label class="form-label" for="tag-min-price">minPrice</label>
+            <label class="form-label" for="tag-min-price">{{t("tagMinPrice", "最低价")}}</label>
             <input class="form-input" id="tag-min-price" type="text" name="minPrice" value="{{if !tfCreate}}{{if entity.RuleValues.HasMinPrice}}{{entity.RuleValues.MinPrice}}{{end}}{{end}}" inputmode="decimal" autocomplete="off">
         </div>
         <div class="form-field">
-            <label class="form-label" for="tag-max-price">maxPrice</label>
+            <label class="form-label" for="tag-max-price">{{t("tagMaxPrice", "最高价")}}</label>
             <input class="form-input" id="tag-max-price" type="text" name="maxPrice" value="{{if !tfCreate}}{{if entity.RuleValues.HasMaxPrice}}{{entity.RuleValues.MaxPrice}}{{end}}{{end}}" inputmode="decimal" autocomplete="off">
         </div>
     </div>
+    {{end}}
 
     {{include "../../partials/form_actions.html" map(
         "form", "tag-form",

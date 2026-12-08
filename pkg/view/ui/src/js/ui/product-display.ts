@@ -103,6 +103,9 @@
       if (editor) {
         var trix = (editor as Element & { editor?: { loadHTML(html: string): void } }).editor;
         if (trix) trix.loadHTML(html);
+        // loadHTML 不会派发 trix-change，字数统计会停在「0 字」直到用户敲一个字。
+        // 这里补一次事件，让扩展的统计栏按真实内容刷新。
+        editor.dispatchEvent(new CustomEvent("trix-change", { bubbles: true }));
       }
     }
     var variants = new Map(variantsOf(product.variants).map(function (variant): [string, DisplayVariant] {

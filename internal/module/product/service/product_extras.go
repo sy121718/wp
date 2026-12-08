@@ -378,7 +378,7 @@ func (s *Service) BundleCandidates(ctx context.Context, projectID, excludeProduc
 	if err != nil {
 		return nil, err
 	}
-	rows, lerr := s.m.List(ctx, pid, "", "", nil, 0, 0)
+	rows, lerr := s.m.List(ctx, productmodel.ProductListFilter{ProjectID: pid}, 0, 0)
 	if lerr != nil {
 		return nil, lerr
 	}

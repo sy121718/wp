@@ -1,0 +1,6 @@
+{* admin/product/drawers/product_category_form.html — 分类新增/编辑右抽屉：字段复用分类表单组件。 *}
+<div data-drawer-fragment data-write-host>
+    {{include "../components/product_category_form.html" map(
+        "Entity", .["Category"], "CSRF", .["csrf_token"],
+        "Project", .ProjectID, "Categories", .Categories, "Drawer", true)}}
+</div>

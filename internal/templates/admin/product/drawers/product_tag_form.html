@@ -1,0 +1,6 @@
+{* admin/product/drawers/product_tag_form.html — 标签新增/编辑右抽屉：字段复用标签表单组件。 *}
+<div data-drawer-fragment data-write-host>
+    {{include "../components/product_tag_form.html" map(
+        "Entity", .["Tag"], "CSRF", .["csrf_token"],
+        "Project", .ProjectID, "Drawer", true)}}
+</div>

@@ -427,6 +427,54 @@
       "remark": "admin/masterdata_changes.html: 汇总视图空态标题"
     },
     {
+      "key": "mdOriginPricing",
+      "value": "Pricing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.origin.Pricing"
+    },
+    {
+      "key": "mdOriginProduct",
+      "value": "Product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.origin.Product"
+    },
+    {
+      "key": "mdOriginReceipt",
+      "value": "Receipt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.origin.Receipt"
+    },
+    {
+      "key": "mdOriginSource",
+      "value": "Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.origin.Source"
+    },
+    {
+      "key": "mdOriginVarGen",
+      "value": "Variant generated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.origin.VarGen"
+    },
+    {
+      "key": "mdOriginVariant",
+      "value": "Variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.origin.Variant"
+    },
+    {
       "key": "mdPartialError",
       "value": "Some data could not be loaded: ",
       "scope": "admin_ui",

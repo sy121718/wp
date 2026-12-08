@@ -1,5 +1,6 @@
-{* admin/product/drawers/product_assign_form.html — 商品可见分配抽屉：表单外壳 + 公共字段片段。 *}
-<div data-write-host>
+{* admin/product/drawers/product_assign_form.html — 商品可见分配抽屉：表单外壳 + 公共字段片段。
+   根节点必须同时是 drawer 片段根（data-drawer-fragment），否则前端会把正常 HTML 判成「无效抽屉片段」。 *}
+<div data-write-host data-drawer-fragment data-drawer-readonly>
     <p class="form-hint" data-write-status role="status" hidden></p>
     <form data-write hx-post="/admin/products/assign" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"

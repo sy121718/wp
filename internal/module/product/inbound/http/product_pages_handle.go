@@ -2,9 +2,12 @@ package producthttp
 
 import (
 	"context"
+	"net/url"
+	"strings"
 
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	productdto "go_wp/internal/module/product/dto"
+	productenums "go_wp/internal/module/product/enums"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/l10n"
@@ -14,6 +17,8 @@ import (
 const (
 	ProductPublishRecordPageTemplate = "admin/product/product_publish_records.html"
 	publishAttemptRowsTemplate       = "admin/product/components/publish_attempt_rows.html"
+	publishAttemptDrawerTemplate     = "admin/product/components/publish_attempt_drawer.html"
+	productPriceHistoryLimit         = 20
 )
 
 // ProductsPage 渲染商品列表页。
@@ -43,7 +48,14 @@ func (h *ProductHandle) productsPage(c *web.Ctx, mineOnly bool) (web.Result, err
 			return nil, err
 		}
 	}
-	result, err := h.svc.QueryProducts(ctx, &productdto.ListReq{ProjectID: scope.ProjectID, Keyword: req.Keyword, Status: req.Status, Page: req.Page, Size: 20, IDs: ids})
+	listReq := &productdto.ListReq{ProjectID: scope.ProjectID, Keyword: req.Keyword, Status: req.Status,
+		CategoryID: req.CategoryID, BrandID: req.BrandID, TagID: req.TagID, Page: req.Page, Size: 20, IDs: ids}
+	result, err := h.svc.QueryProducts(ctx, listReq)
+	if err != nil {
+		return nil, err
+	}
+	// 状态 Tab 的角标口径与列表一致：同一筛选条件下按状态聚合，"" 键是不限状态的总数。
+	statusCounts, err := h.svc.ProductStatusCounts(ctx, listReq)
 	if err != nil {
 		return nil, err
 	}
@@ -66,9 +78,40 @@ func (h *ProductHandle) productsPage(c *web.Ctx, mineOnly bool) (web.Result, err
 	return c.View(ProductListPageTemplate, web.Data{"Scope": scope, "Query": req,
 		"Result": result, "Categories": categories, "Brands": brands,
 		"Tags": tags, "WarehouseOptions": warehouses,
+		"StatusTabs": productStatusTabs(req, statusCounts),
 		"Rules":     h.svc.ListPricingRuleTypes(ctx),
 		"Roundings": h.svc.ListPricingRoundingOptions(ctx),
 		"MineOnly":  mineOnly}), nil
+}
+
+// productStatusTabs 组列表页状态 Tab：计数来自同一份筛选事实，「全部」把状态条件清掉。
+func productStatusTabs(req *productdto.ProductListPageReq, counts map[string]int64) []productdto.ProductStatusTabResp {
+	tabs := []productdto.ProductStatusTabResp{
+		{Value: ""},
+		{Value: productenums.StatusDraft},
+		{Value: productenums.StatusPublished},
+		{Value: productenums.StatusArchived},
+	}
+	for i := range tabs {
+		tabs[i].Count = counts[tabs[i].Value]
+		tabs[i].Active = tabs[i].Value == strings.TrimSpace(req.Status)
+		tabs[i].Query = productListQueryString(req, tabs[i].Value)
+	}
+	return tabs
+}
+
+// productListQueryString 组切 Tab / 翻页用的查询串：空值不入串，其余筛选原样带走。
+func productListQueryString(req *productdto.ProductListPageReq, status string) string {
+	values := url.Values{}
+	for key, value := range map[string]string{
+		"project": req.ProjectID, "keyword": req.Keyword, "status": status,
+		"categoryId": req.CategoryID, "brandId": req.BrandID, "tagId": req.TagID,
+	} {
+		if value = strings.TrimSpace(value); value != "" {
+			values.Set(key, value)
+		}
+	}
+	return values.Encode()
 }
 
 // ProductNewPage 渲染新建商品页。
@@ -163,10 +206,20 @@ func (h *ProductHandle) ProductDetailPage(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	detailPath := h.reader.ProductDetailPath(ctx, scope.ProjectID, product)
+	// 调价历史只给最近一批：详情页是概览，完整历史在定价工具的记录页。
 	return c.View(ProductDetailPageTemplate, web.Data{
 		"Scope": scope, "Product": product, "TplPanel": panel,
 		"Templates": candidates, "DefaultTemplateID": defaultTemplateID,
-		"DetailPath": detailPath}), nil
+		"DetailPath": detailPath, "PriceAdjustments": h.productPriceAdjustments(ctx, scope.ProjectID, product.ID)}), nil
+}
+
+// productPriceAdjustments 取详情页「调价历史」Tab 的数据；读取失败不阻断详情页（其余事实仍可看）。
+func (h *ProductHandle) productPriceAdjustments(ctx context.Context, projectID, productID string) []*productdto.ProductPriceAdjustmentRowResp {
+	rows, err := h.svc.ProductPriceAdjustments(ctx, projectID, productID, productPriceHistoryLimit)
+	if err != nil {
+		return nil
+	}
+	return rows
 }
 
 // ProductSEOPage 渲染商品的独立 SEO 检查页（编辑页只保留单实体主表单）。
@@ -313,6 +366,12 @@ func (h *ProductHandle) ProductPublishAttempts(c *web.Ctx) (web.Result, error) {
 	res, err := h.reader.ProductPublishAttempts(ctx, req)
 	if err != nil {
 		return nil, err
+	}
+	// 抽屉模式套一层 drawer 片段根：右抽屉只认带 data-drawer-fragment 的单根片段。
+	if c.QueryValue("drawer") == "1" {
+		return c.Fragment(publishAttemptDrawerTemplate, web.Data{
+			"Attempts": res, "ProjectID": req.ProjectID,
+			"ProductID": req.ProductID, "NextPage": req.Page + 1}), nil
 	}
 	return c.Fragment(publishAttemptRowsTemplate, web.Data{
 		"Attempts": res, "ProjectID": req.ProjectID,

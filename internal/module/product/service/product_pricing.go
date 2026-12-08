@@ -385,7 +385,9 @@ func adjustmentItemResps(rows []*productmodel.PriceAdjustmentItemEntity, names m
 		out = append(out, &productdto.PriceAdjustmentItemResp{
 			ID: r.ID, ProductID: r.ProductID, ProductName: names[r.ProductID],
 			VariantID: r.VariantID, SKUCode: r.SKUCode,
-			OldPrice: r.OldPrice, NewPrice: r.NewPrice, Diff: r.NewPrice - r.OldPrice,
+			// 差额按「分」相减再折回元：88.9 - 100 直接相减会得到 -11.099999999999994。
+			OldPrice: r.OldPrice, NewPrice: r.NewPrice,
+			Diff: float64(pricingCentsOf(r.NewPrice)-pricingCentsOf(r.OldPrice)) / 100,
 			CreatedAt: utils.NewJSONTime(r.CreatedAt),
 		})
 	}
@@ -614,6 +616,32 @@ func (s *Service) computePricingLines(ctx context.Context, pr *pricingRequest, t
 func setPricingLineStatus(line *productdto.PricingLineResp, status, reason string) {
 	line.Status = status
 	line.Reason = reason
+}
+
+// ProductPriceAdjustments 给出某个商品的调价历史（详情页 Tab 用）。
+func (s *Service) ProductPriceAdjustments(ctx context.Context, projectID, productID string, limit int) ([]*productdto.ProductPriceAdjustmentRowResp, error) {
+	rows, err := s.m.ListProductAdjustmentItems(ctx, projectID, productID, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*productdto.ProductPriceAdjustmentRowResp, 0, len(rows))
+	for _, r := range rows {
+		if r == nil {
+			continue
+		}
+		out = append(out, &productdto.ProductPriceAdjustmentRowResp{
+			AdjustmentID: r.AdjustmentID,
+			RuleType:     r.RuleType,
+			Note:         r.Note,
+			OperatorID:   r.OperatorID,
+			CreatedAt:    utils.NewJSONTime(r.CreatedAt),
+			SKUCode:      r.SKUCode,
+			OldPrice:     r.OldPrice,
+			NewPrice:     r.NewPrice,
+			Diff:         float64(pricingCentsOf(r.NewPrice)-pricingCentsOf(r.OldPrice)) / 100,
+		})
+	}
+	return out, nil
 }
 
 func pricingCentsOf(amount float64) int64 { return pricingCentsRound(amount) }

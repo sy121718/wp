@@ -5,6 +5,8 @@ import (
 	json "go_wp/pkg/jsonx"
 	"time"
 
+	"strings"
+
 	"gorm.io/gorm"
 
 	"go_wp/pkg/rls"
@@ -79,6 +81,40 @@ func (m *Model) GetAdjustment(ctx context.Context, id, projectID string) (e *Pri
 		return tx.WithContext(ctx).Model(&PriceAdjustmentEntity{}).Where("id = ?", id).First(e).Error
 	})
 	return e, err
+}
+
+// ProductAdjustmentRow 是「某个商品的调价记录」一行：明细 + 所属调整单的规则与备注。
+type ProductAdjustmentRow struct {
+	AdjustmentID string    `gorm:"column:adjustment_id"`
+	RuleType     string    `gorm:"column:rule_type"`
+	Rounding     string    `gorm:"column:rounding"`
+	Note         string    `gorm:"column:note"`
+	OperatorID   string    `gorm:"column:operator_id"`
+	CreatedAt    time.Time `gorm:"column:create_time"`
+	SKUCode      string    `gorm:"column:sku_code"`
+	OldPrice     float64   `gorm:"column:old_price"`
+	NewPrice     float64   `gorm:"column:new_price"`
+}
+
+// ListProductAdjustmentItems 按商品查调价明细：明细表在本模块内，直接 JOIN 调整单取规则与备注，
+// 避免先按工程捞全部调整单再本地过滤（大表会随调价历史线性变慢）。
+func (m *Model) ListProductAdjustmentItems(ctx context.Context, projectID, productID string, limit int) (list []*ProductAdjustmentRow, err error) {
+	if strings.TrimSpace(productID) == "" {
+		return nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.WithContext(ctx).Table("product_price_adjustment_items AS i").
+			Select("i.adjustment_id, a.rule_type, a.rounding, a.note, a.operator_id, a.create_time, i.sku_code, i.old_price, i.new_price").
+			Joins("JOIN product_price_adjustments AS a ON a.id = i.adjustment_id").
+			Where("a.project_id = ?", projectID).
+			Where("i.product_id = ?", productID).
+			Order("a.create_time DESC, i.sku_code ASC")
+		if limit > 0 {
+			q = q.Limit(limit)
+		}
+		return q.Find(&list).Error
+	})
+	return list, err
 }
 
 func (m *Model) ListAdjustments(ctx context.Context, projectID string, limit int) (list []*PriceAdjustmentEntity, err error) {

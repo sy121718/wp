@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 
@@ -195,11 +196,20 @@ func (s *taxonomyEditPageStub) GetBrand(_ context.Context, req *productdto.GetBr
 	return nil, errors.New("not found")
 }
 
-func TestTaxonomySplitLayoutAndQuickEdit(t *testing.T) {
+func TestTaxonomyPagesUseDrawerEntries(t *testing.T) {
+	// 四个分类学页面统一「列表 + 右抽屉」：左侧常驻内联表单已移除，新增/编辑都由抽屉入口发起。
 	for _, p := range taxonomyPages {
-		t.Run(p.name+"_双栏入口", func(t *testing.T) {
-			rec := productPageRequestFor(t, taxonomyHandle(p.success()), p.route, p.path)
-			assertContainsAll(t, rec.Body.String(), []string{"taxonomy-split", "预览前台"})
+		t.Run(p.name+"_抽屉入口", func(t *testing.T) {
+			rec := taxonomyJSONWriteRequest(t, taxonomyHandle(p.success()), p.route, p.path, taxonomyAllButtons())
+			body := rec.Body.String()
+			assertContainsAll(t, body, []string{
+				"预览前台",
+				"data-drawer-open",
+				`hx-target="#admin-drawer-body"`,
+			})
+			if strings.Contains(body, "taxonomy-split") {
+				t.Fatal("列表页不该再保留左侧常驻内联表单（taxonomy-split）")
+			}
 		})
 	}
 	for _, route := range []string{"/admin/product-categories", "/admin/product-brands", "/admin/product-tags"} {
@@ -208,24 +218,45 @@ func TestTaxonomySplitLayoutAndQuickEdit(t *testing.T) {
 			brands:     []*productdto.BrandResp{{ID: "b1", ProjectID: "p1", Name: "品牌一"}},
 			tags:       []*productdto.TagResp{{ID: "t1", ProjectID: "p1", Name: "手工标签", Kind: "manual"}},
 		}), route, route+"?project=p1", taxonomyAllButtons())
-		assertContainsAll(t, rec.Body.String(), []string{"taxonomy-split", "预览前台", "完整编辑"})
+		assertContainsAll(t, rec.Body.String(), []string{"data-drawer-open", "预览前台", "完整编辑"})
 	}
+}
 
+// 抽屉片段必须单根带 data-drawer-fragment，否则前端会把正常 HTML 判成「无效抽屉片段」。
+func TestTaxonomyDrawerFragmentsHaveRoot(t *testing.T) {
+	for _, name := range []string{
+		"product_attribute_form.html", "product_category_form.html",
+		"product_brand_form.html", "product_tag_form.html",
+	} {
+		raw, err := os.ReadFile("../../../../templates/admin/product/drawers/" + name)
+		if err != nil {
+			t.Fatalf("读抽屉模板 %s 失败: %v", name, err)
+		}
+		if !strings.Contains(string(raw), "data-drawer-fragment") {
+			t.Fatalf("%s 根节点缺少 data-drawer-fragment", name)
+		}
+	}
+}
+
+// 编辑态抽屉：GET 带 drawer=1 时返回片段而非整页。
+func TestTaxonomyEditDrawerReturnsFragment(t *testing.T) {
 	h := &ProductHandle{svc: &taxonomyEditPageStub{
 		productPageReaderStub: &productPageReaderStub{
 			brands: []*productdto.BrandResp{{ID: "b1", ProjectID: "p1", Name: "品牌一", Slug: "brand-one"}},
 		},
 	}}
-	rec := taxonomyJSONWriteRequest(t, h, "/admin/product-brands", "/admin/product-brands?project=p1&edit=b1", taxonomyAllButtons())
+	rec := taxonomyJSONWriteRequest(t, h, "/admin/product-brands/edit", "/admin/product-brands/edit?project=p1&id=b1&drawer=1", taxonomyAllButtons())
 	if rec.Code != http.StatusOK {
-		t.Fatalf("品牌双栏快速编辑 GET = %d, want 200", rec.Code)
+		t.Fatalf("品牌编辑抽屉 = %d, want 200", rec.Code)
 	}
-	assertContainsAll(t, rec.Body.String(), []string{
-		"快速编辑",
-		"切换为新增",
-		"完整编辑",
+	body := rec.Body.String()
+	assertContainsAll(t, body, []string{
+		"data-drawer-fragment",
 		`hx-post="/api/product/brand/update"`,
 		`value="b1"`,
 		`value="品牌一"`,
 	})
+	if strings.Contains(body, "</html>") {
+		t.Fatal("抽屉片段不该渲染整页壳")
+	}
 }

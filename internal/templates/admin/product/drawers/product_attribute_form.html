@@ -1,0 +1,8 @@
+{* admin/product/drawers/product_attribute_form.html — 属性组新增/编辑右抽屉。
+   字段与校验复用 components/product_attribute_group_form.html，不在抽屉里另写一份。
+   根节点必须带 data-drawer-fragment，否则前端判成「无效抽屉片段」。 *}
+<div data-drawer-fragment data-write-host>
+    {{include "../components/product_attribute_group_form.html" map(
+        "Entity", .["Attribute"], "CSRF", .["csrf_token"],
+        "Project", .ProjectID, "Drawer", true)}}
+</div>

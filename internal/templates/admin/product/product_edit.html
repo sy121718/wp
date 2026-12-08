@@ -100,7 +100,6 @@
             <div class="form-field">
                 <label class="form-label" for="product-edit-status">{{ t("pStatus", "状态") }}</label>
                 <select class="form-select" id="product-edit-status" name="status">
-                    <option value="" {{if p.Status == ""}}selected{{end}}>{{t("pStatusAll", "全部状态")}}</option>
                     <option value="draft" {{if p.Status == "draft"}}selected{{end}}>{{t("pStatusDraft", "草稿")}}</option>
                     <option value="published" {{if p.Status == "published"}}selected{{end}}>{{t("pStatusLive", "已上架")}}</option>
                     <option value="archived" {{if p.Status == "archived"}}selected{{end}}>{{t("pStatusArchived", "已下架")}}</option>
@@ -120,9 +119,17 @@
                 <input type="number" step="any" class="form-input" id="product-edit-weight" name="weight" value="{{if isset(p.Weight)}}{{p.Weight}}{{end}}"
                        inputmode="decimal" placeholder="{{ t("pEditWeight", "留空即不设置") }}" autocomplete="off">
             </div>
+            <div class="form-field">
+                <label class="form-label" for="product-edit-seo-title">{{ t("pSEOTitleF", "SEO 标题") }}</label>
+                <input type="text" class="form-input" id="product-edit-seo-title" name="seoTitle" value="{{p.SEOTitle}}" maxlength="200" autocomplete="off">
+            </div>
+            <div class="form-field form-field--wide">
+                <label class="form-label" for="product-edit-seo-desc">{{ t("pSEODescF", "SEO 描述") }}</label>
+                <textarea class="form-input" id="product-edit-seo-desc" name="seoDescription" rows="3" maxlength="400">{{p.SEODescription}}</textarea>
+            </div>
             <div class="form-field form-field--wide">
                 <label class="form-label">{{ t("pDesc", "商品描述") }}</label>
-                {{yield richEditor(field="descriptionHtml", key="product", value="")}}
+                {{yield richEditor(field="descriptionHtml", key="product", value=richText(p.Description))}}
             </div>
         </div>
 
@@ -242,7 +249,7 @@
             <input type="hidden" name="productId" value="{{p.ID}}">
             <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pVarsAria", "商品变体") }}">
                 <table class="data-table data-table-wide">
-                    <thead><tr><th>SKU</th><th>{{ t("pSpec", "规格") }}</th><th>{{ t("pPrice", "价格") }}</th><th>{{ t("pComparePrice", "对比价") }}</th><th>{{ t("pCostPrice", "成本价") }}</th><th>{{ t("pOn", "启用") }}</th><th>{{ t("pStock", "库存") }}</th><th class="col-actions">{{ t("pActions", "操作") }}</th></tr></thead>
+                    <thead><tr><th>SKU</th><th>{{ t("pSpec", "规格") }}</th><th>{{ t("pPrice", "价格") }}</th><th>{{ t("pComparePrice", "对比价") }}</th><th>{{ t("pSkuBasis", "SKU 构成") }}</th><th>{{ t("pOn", "启用") }}</th><th>{{ t("pStock", "库存") }}</th><th class="col-actions">{{ t("pActions", "操作") }}</th></tr></thead>
                     <tbody data-variant-list>
                     {{if len(p.Variants) == 0}}
                     <tr data-variant-empty><td colspan="8" class="text-mute text-sm">{{ t("pVarsEmpty", "这个商品还没有变体。") }}</td></tr>

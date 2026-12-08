@@ -280,25 +280,80 @@ func (m *Model) SKUCodeExists(ctx context.Context, projectID, skuCode, excludeID
 	return exists, err
 }
 
-func (m *Model) List(ctx context.Context, projectID, keyword, status string, ids []string, limit, offset int) (list []*ProductEntity, err error) {
+// ProductListFilter 收敛商品列表的过滤条件：关键词、状态、分类、品牌、标签与可见范围。
+//
+// 列表页、状态 Tab 计数与我的商品共用同一份条件构造，避免各写一遍 WHERE 之后
+// 出现「列表里有、计数里没有」的口径分叉。
+type ProductListFilter struct {
+	ProjectID  string
+	Keyword    string
+	Status     string
+	CategoryID string
+	BrandID    string
+	TagID      string
+	IDs        []string
+}
 
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+// apply 把过滤条件落到查询上；IDs 为 nil 表示不限范围，非 nil 的空切片表示范围为空。
+func (f ProductListFilter) apply(q *gorm.DB) *gorm.DB {
+	q = productKeywordFilter(q, f.Keyword)
+	if f.Status != "" {
+		q = q.Where("status = ?", f.Status)
+	}
+	if f.CategoryID != "" {
+		q = q.Where("category_ids @> ?::jsonb", string(mustJSONList(f.CategoryID)))
+	}
+	if f.TagID != "" {
+		q = q.Where("tag_ids @> ?::jsonb", string(mustJSONList(f.TagID)))
+	}
+	if f.BrandID != "" {
+		q = q.Where("brand_id = ?", f.BrandID)
+	}
+	if f.IDs != nil {
+		q = q.Where("id IN ?", f.IDs)
+	}
+	return q
+}
+
+// mustJSONList 产出单元素 JSON 数组字面量；分类/标签列存 jsonb 数组，用 @> 命中包含关系。
+func mustJSONList(id string) []byte {
+	out, err := json.Marshal([]string{id})
+	if err != nil {
+		return []byte("[]")
+	}
+	return out
+}
+
+func (m *Model) List(ctx context.Context, f ProductListFilter, limit, offset int) (list []*ProductEntity, err error) {
+	if f.IDs != nil && len(f.IDs) == 0 {
+		return nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&ProductEntity{}).
 			Select("id, project_id, name, slug, sku_code, status, images, images_alt, attribute_ids, category_ids, primary_category_id, brand_id, tag_ids, sort, default_image, default_price, create_time, update_time")
-		q = productKeywordFilter(q, keyword)
-		if status != "" {
-			q = q.Where("status = ?", status)
-		}
-		if ids != nil {
-			if len(ids) == 0 {
-				return nil
-			}
-			q = q.Where("id IN ?", ids)
-		}
-
-		return q.Order("sort ASC, create_time DESC, id ASC").Limit(limit).Offset(offset).Find(&list).Error
+		return f.apply(q).Order("sort ASC, create_time DESC, id ASC").Limit(limit).Offset(offset).Find(&list).Error
 	})
 	return list, err
+}
+
+// CountByStatus 按状态聚合同一筛选条件下的商品数：状态 Tab 的角标数据源。
+func (m *Model) CountByStatus(ctx context.Context, f ProductListFilter) (counts map[string]int64, err error) {
+	counts = map[string]int64{}
+	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
+		var rows []struct {
+			Status string
+			Total  int64
+		}
+		q := tx.WithContext(ctx).Model(&ProductEntity{}).Select("status, count(*) AS total")
+		if err := f.apply(q).Group("status").Scan(&rows).Error; err != nil {
+			return err
+		}
+		for _, r := range rows {
+			counts[r.Status] = r.Total
+		}
+		return nil
+	})
+	return counts, err
 }
 
 const idBatchSize = 500
@@ -502,19 +557,12 @@ func literalKeywordPattern(keyword string) string {
 	return "%" + database.EscapeLikePattern(keyword) + "%"
 }
 
-func (m *Model) Count(ctx context.Context, projectID, keyword, status string, ids []string) (n int64, err error) {
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := productKeywordFilter(tx.WithContext(ctx).Model(&ProductEntity{}), keyword)
-		if status != "" {
-			q = q.Where("status = ?", status)
-		}
-		if ids != nil {
-			if len(ids) == 0 {
-				return nil
-			}
-			q = q.Where("id IN ?", ids)
-		}
-		return q.Count(&n).Error
+func (m *Model) Count(ctx context.Context, f ProductListFilter) (n int64, err error) {
+	if f.IDs != nil && len(f.IDs) == 0 {
+		return 0, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
+		return f.apply(tx.WithContext(ctx).Model(&ProductEntity{})).Count(&n).Error
 	})
 	return n, err
 }

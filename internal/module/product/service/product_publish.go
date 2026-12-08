@@ -368,6 +368,7 @@ func (s *Service) ProductPublishAttempts(ctx context.Context, req *productdto.Pu
 			ArtifactHash:    r.ArtifactHash,
 			OperatorName:    r.OperatorName,
 			DurationMs:      r.DurationMs,
+			ErrorText:       r.ErrorText,
 		})
 	}
 	res.Rows = rows

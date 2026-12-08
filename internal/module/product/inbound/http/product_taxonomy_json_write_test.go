@@ -33,6 +33,12 @@ func taxonomyJSONWriteRequest(t *testing.T, h *ProductHandle, route, target stri
 		engine.Group("").Scene("product").Page().GET(route, h.ProductBrandsPage)
 	case "/admin/product-tags":
 		engine.Group("").Scene("product").Page().GET(route, h.ProductTagsPage)
+	case "/admin/product-brands/edit":
+		engine.Group("").Scene("product").Page().GET(route, h.ProductBrandEditPage)
+	case "/admin/product-categories/edit":
+		engine.Group("").Scene("product").Page().GET(route, h.ProductCategoryEditPage)
+	case "/admin/product-tags/edit":
+		engine.Group("").Scene("product").Page().GET(route, h.ProductTagEditPage)
 	}
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))

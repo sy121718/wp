@@ -579,6 +579,14 @@
       "remark": "admin/product/product_attribute_rows.html: 表头「显示名」列"
     },
     {
+      "key": "attrValues",
+      "value": "Manage values",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.attribute.manageValues"
+    },
+    {
       "key": "brandActions",
       "value": "Actions",
       "scope": "admin_ui",
@@ -1275,6 +1283,14 @@
       "remark": "internal/module/product/enums"
     },
     {
+      "key": "pBrandAll",
+      "value": "All brands",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.filter.brandAll"
+    },
+    {
       "key": "pBrandInUse",
       "value": "This brand is still used by products and cannot be deleted.",
       "scope": "enum",
@@ -1339,6 +1355,22 @@
       "remark": "stage-d2"
     },
     {
+      "key": "pBulkArch",
+      "value": "Archive selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.archive"
+    },
+    {
+      "key": "pBulkArchAsk",
+      "value": "Archive the selected products?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.archiveAsk"
+    },
+    {
       "key": "pBulkAttrDone",
       "value": "Deleted %s attribute group(s) (with all of their values)",
       "scope": "admin_ui",
@@ -1355,6 +1387,30 @@
       "remark": "internal/module/product/inbound/http/product_err.go"
     },
     {
+      "key": "pBulkCat",
+      "value": "Change category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.category"
+    },
+    {
+      "key": "pBulkCatAsk",
+      "value": "Move the selected products into the category chosen above?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.categoryAsk"
+    },
+    {
+      "key": "pBulkCatClear",
+      "value": "Clear categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.categoryClear"
+    },
+    {
       "key": "pBulkCatDone",
       "value": "Deleted %s category(ies)",
       "scope": "admin_ui",
@@ -1369,6 +1425,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkCatTarget",
+      "value": "Target category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.categoryTarget"
     },
     {
       "key": "pBulkDelConfirm",
@@ -1401,6 +1465,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkPub",
+      "value": "Publish selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.publish"
+    },
+    {
+      "key": "pBulkPubAsk",
+      "value": "Publish the selected products? Products without SKU lines will be rejected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.publishAsk"
     },
     {
       "key": "pBulkReject",
@@ -1513,6 +1593,14 @@
       "httpCode": 200,
       "category": "product",
       "remark": "stage-d4"
+    },
+    {
+      "key": "pCatAll",
+      "value": "All categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.filter.categoryAll"
     },
     {
       "key": "pCatCycle",
@@ -2195,6 +2283,22 @@
       "remark": "internal/templates/admin/product/product_publish_records.html"
     },
     {
+      "key": "pPubCopy",
+      "value": "Copy",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.publish.copy"
+    },
+    {
+      "key": "pPubCopyHash",
+      "value": "Copy full hash",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.publish.copyHash"
+    },
+    {
       "key": "pPubEmptyDesc",
       "value": "No products match the current filter. Try another status or clear the keyword; products themselves are maintained on the product list page.",
       "scope": "admin_ui",
@@ -2619,6 +2723,22 @@
       "remark": "internal/module/product/service/product_comment_policy.go"
     },
     {
+      "key": "pRowArch",
+      "value": "Archive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.row.archive"
+    },
+    {
+      "key": "pRowArchAsk",
+      "value": "Archive this product?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.row.archiveAsk"
+    },
+    {
       "key": "pRowDelConfirm",
       "value": "Delete this product and all of its variants?",
       "scope": "admin_ui",
@@ -2643,6 +2763,22 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pRowPub",
+      "value": "Publish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.row.publish"
+    },
+    {
+      "key": "pRowPubAsk",
+      "value": "Publish this product? Products without SKU lines will be rejected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.row.publishAsk"
+    },
+    {
       "key": "pRowSeoScore",
       "value": "SEO score",
       "scope": "admin_ui",
@@ -2657,6 +2793,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/products.html"
+    },
+    {
+      "key": "pSEODescF",
+      "value": "SEO description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.edit.seoDescription"
+    },
+    {
+      "key": "pSEOTitleF",
+      "value": "SEO title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.edit.seoTitle"
     },
     {
       "key": "pSetBasics",
@@ -2825,6 +2977,14 @@
       "httpCode": 200,
       "category": "product",
       "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pSkuBasis",
+      "value": "SKU lines",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.edit.skuBasis"
     },
     {
       "key": "pSkuBoxMissing",
@@ -3075,6 +3235,22 @@
       "remark": "stage-d4"
     },
     {
+      "key": "pTabAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.tab.all"
+    },
+    {
+      "key": "pTabAria",
+      "value": "Filter by status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.tab.aria"
+    },
+    {
       "key": "pTabAttrs",
       "value": "Attributes",
       "scope": "admin_ui",
@@ -3097,6 +3273,14 @@
       "httpCode": 200,
       "category": "product",
       "remark": "stage-d4"
+    },
+    {
+      "key": "pTagAll",
+      "value": "All tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.filter.tagAll"
     },
     {
       "key": "pTagArgBounds",
@@ -3651,6 +3835,14 @@
       "remark": "internal/templates/admin/products.html"
     },
     {
+      "key": "pdColDiff",
+      "value": "Change",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.detail.colDiff"
+    },
+    {
       "key": "pdCurTplBound",
       "value": "Current template: bound to the instance",
       "scope": "admin_ui",
@@ -3683,12 +3875,52 @@
       "remark": "商品界面完整句"
     },
     {
+      "key": "pdPriceEmpty",
+      "value": "No price change recorded for this product yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.detail.priceHistEmpty"
+    },
+    {
+      "key": "pdPriceHistAll",
+      "value": "All price changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.detail.priceHistAll"
+    },
+    {
+      "key": "pdPriceHistTab",
+      "value": "Price history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.detail.priceHistTab"
+    },
+    {
+      "key": "pdPriceTitle",
+      "value": "Price history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.detail.priceHistTitle"
+    },
+    {
       "key": "pdPublishURLPh",
       "value": "Publish URL (leave blank to derive it from the product slug: {path})",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "product",
       "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdSeoEdit",
+      "value": "Edit SEO meta in the editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.detail.seoEdit"
     },
     {
       "key": "pdSkuScope",
@@ -3723,12 +3955,44 @@
       "remark": "admin/product_pricing.html"
     },
     {
+      "key": "prApplyBrand",
+      "value": "Brand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.filter.Brand"
+    },
+    {
+      "key": "prApplyBrandAll",
+      "value": "(brand: all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.filter.BrandAll"
+    },
+    {
       "key": "prApplyBrandId",
       "value": "Brand id",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyCat",
+      "value": "Category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.filter.Cat"
+    },
+    {
+      "key": "prApplyCatAll",
+      "value": "(category: all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.filter.CatAll"
     },
     {
       "key": "prApplyCatId",
@@ -3851,6 +4115,22 @@
       "remark": "admin/product_pricing.html"
     },
     {
+      "key": "prApplyTag",
+      "value": "Tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.filter.Tag"
+    },
+    {
+      "key": "prApplyTagAll",
+      "value": "(tag: all)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.filter.TagAll"
+    },
+    {
       "key": "prApplyTagId",
       "value": "Tag id",
       "scope": "admin_ui",
@@ -3881,6 +4161,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prColNote",
+      "value": "Note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.col.note"
+    },
+    {
+      "key": "prColRule",
+      "value": "Rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.col.rule"
+    },
+    {
+      "key": "prColTime",
+      "value": "Time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.col.time"
     },
     {
       "key": "prCostPrice",
@@ -4145,6 +4449,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRuleFixed",
+      "value": "Fixed price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.rule.fixed"
+    },
+    {
+      "key": "prRuleMargin",
+      "value": "Target margin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.rule.margin"
+    },
+    {
+      "key": "prRuleMarkup",
+      "value": "Cost markup",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.rule.markup"
+    },
+    {
+      "key": "prRuleMultiple",
+      "value": "Cost multiple",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.rule.multiple"
     },
     {
       "key": "prRulesAria",
@@ -4425,6 +4761,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagMaxPrice",
+      "value": "Max price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.tag.maxPrice"
+    },
+    {
+      "key": "tagMinPrice",
+      "value": "Min price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.tag.minPrice"
     },
     {
       "key": "tagNameLabel",

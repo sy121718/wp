@@ -28,7 +28,18 @@ type ProductService interface {
 	List(ctx context.Context, req *productdto.ListReq) (list []*productdto.ProductResp, err error)
 
 	CountProducts(ctx context.Context, req *productdto.ListReq) (n int64, err error)
+	// ProductStatusCounts 按状态聚合列表页当前筛选下的商品数（"" 键为不限状态的总数）。
+	ProductStatusCounts(ctx context.Context, req *productdto.ListReq) (map[string]int64, error)
 	Delete(ctx context.Context, req *productdto.DeleteReq) (err error)
+
+	// UpdateStatus 是行内快捷上下架 / 归档；上架同样过可发布校验。
+	UpdateStatus(ctx context.Context, req *productdto.ProductStatusReq) (err error)
+	// BulkUpdateStatus 批量上下架；BulkUpdateCategory 批量改分类（空列表即清空）。
+	BulkUpdateStatus(ctx context.Context, req *productdto.BulkProductStatusReq) (res *productdto.BulkResultResp, err error)
+	BulkUpdateCategory(ctx context.Context, req *productdto.BulkProductCategoryReq) (res *productdto.BulkResultResp, err error)
+
+	// ProductPriceAdjustments 是商品详情「调价历史」Tab 的数据源。
+	ProductPriceAdjustments(ctx context.Context, projectID, productID string, limit int) ([]*productdto.ProductPriceAdjustmentRowResp, error)
 
 	BulkDeleteProducts(ctx context.Context, req *productdto.BulkDeleteReq) (res *productdto.BulkResultResp, err error)
 	BulkDeleteProductCategories(ctx context.Context, req *productdto.BulkDeleteReq) (res *productdto.BulkResultResp, err error)

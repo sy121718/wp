@@ -65,9 +65,18 @@
                 <label class="form-label" for="pricing-filter-status">{{ t("prApplyFlt", "筛选集") }}</label>
                 <input type="text" class="form-input" id="pricing-filter-status" name="status" placeholder="{{ t("prApplyStatus", "status（draft / published / archived）") }}" autocomplete="off">
                 <input type="text" class="form-input" name="keyword" placeholder="{{ t("prApplyKw", "关键词（商品名）") }}" autocomplete="off">
-                <input type="text" class="form-input" name="categoryId" placeholder="{{ t("prApplyCatId", "分类 id") }}" autocomplete="off">
-                <input type="text" class="form-input" name="brandId" placeholder="{{ t("prApplyBrandId", "品牌 id") }}" autocomplete="off">
-                <input type="text" class="form-input" name="tagId" placeholder="{{ t("prApplyTagId", "标签 id") }}" autocomplete="off">
+                <select class="form-select" name="categoryId" aria-label="{{ t("prApplyCat", "分类") }}">
+                    <option value="">{{ t("prApplyCatAll", "（分类：全部）") }}</option>
+                    {{if isset(.Categories)}}{{range _, c := .Categories}}<option value="{{c.ID}}">{{c.Name}}</option>{{end}}{{end}}
+                </select>
+                <select class="form-select" name="brandId" aria-label="{{ t("prApplyBrand", "品牌") }}">
+                    <option value="">{{ t("prApplyBrandAll", "（品牌：全部）") }}</option>
+                    {{if isset(.Brands)}}{{range _, b := .Brands}}<option value="{{b.ID}}">{{b.Name}}</option>{{end}}{{end}}
+                </select>
+                <select class="form-select" name="tagId" aria-label="{{ t("prApplyTag", "标签") }}">
+                    <option value="">{{ t("prApplyTagAll", "（标签：全部）") }}</option>
+                    {{if isset(.Tags)}}{{range _, tg := .Tags}}<option value="{{tg.ID}}">{{tg.Name}}</option>{{end}}{{end}}
+                </select>
             </div>
             <div class="form-inline">
                 <input type="text" class="form-input" name="note" placeholder="{{ t("prApplyNote", "备注（写进留痕台账，如「国庆前提价」）") }}" autocomplete="off">
@@ -82,32 +91,6 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
 
-        <section data-pricing-preview hidden aria-live="polite" tabindex="-1">
-            <h3>{{t("prPrevTitle", "试算预览（未落库）")}}</h3>
-            <div class="form-inline">
-                {{yield badgeOpen(tone="mute")}}{{t("prPrevSumRule", "规则：")}}<span data-preview-rule></span>{{yield badgeClose()}}
-                {{yield badgeOpen(tone="mute")}}{{t("prPrevSumRound", "尾数：")}}<span data-preview-rounding></span>{{yield badgeClose()}}
-                {{yield badgeOpen(tone="mute")}}{{t("prPrevSumScope", "范围：")}}<span data-preview-scope></span>{{yield badgeClose()}}
-                <span class="badge">{{t("prTargetSummary", "参与 ")}}<span data-preview-count="targetCount"></span>{{t("prPrevSumChange", " 个变体（改价 ")}}<span data-preview-count="changedCount"></span>{{t("prPrevSumSame", " / 价格不变 ")}}<span data-preview-count="unchangedCount"></span>{{t("prSkipSummary", " / 跳过 ")}}<span data-preview-count="skippedCount"></span>{{t("prPrevSumClose", "）")}}</span>
-            </div>
-            <div class="pricing-table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("prPrevTableAria", "试算明细（可横向滚动查看）")}}">
-                <table class="data-table data-table-wide pricing-page-table">
-                    <thead><tr><th>{{t("prProd", "商品")}}</th><th>SKU</th><th>{{t("prCostPrice", "成本价")}}</th><th>{{t("prOldPrice", "原价")}}</th><th>{{t("prNewPrice", "新价")}}</th><th>{{t("prDiff", "差值")}}</th><th>{{t("prResult", "结果")}}</th></tr></thead>
-                    <tbody data-preview-lines></tbody>
-                </table>
-            </div>
-            <template data-preview-row><tr>
-                <td data-value="productName"></td><td><code data-value="skuCode"></code></td>
-                <td data-money="costPrice"></td><td data-money="oldPrice"></td><td><strong data-money="newPrice"></strong></td><td data-money="diff"></td>
-                <td><span data-preview-status class="badge"></span> <span data-preview-reason class="hint"></span></td>
-            </tr></template>
-            <template data-preview-empty><tr><td colspan="7" class="cell-wrap">{{include "../partials/empty_state.html" map("title", t("prPreviewEmpty", "没有可试算的变体"))}}</td></tr></template>
-            <span hidden data-preview-status-label="changed">{{t("prLineChange", "改价")}}</span>
-            <span hidden data-preview-status-label="unchanged">{{t("prLineSame", "价格不变")}}</span>
-            <span hidden data-preview-status-label="skipped">{{t("prLineSkipped", "跳过")}}</span>
-            <span hidden data-preview-reason-label="MsgSkipNoCost">{{t("prSkipCostMiss", "未填成本价，按成本类规则无法计算")}}</span>
-            <span hidden data-preview-reason-label="MsgSkipBadRange">{{t("prSkipOutRange", "计算结果为负或超过 9999999999.99")}}</span>
-        </section>
     </section>
 
     {* ===== 只读参考：规则与参数清单（要查的时候才看） ===== *}

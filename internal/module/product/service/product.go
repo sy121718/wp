@@ -385,7 +385,7 @@ func (s *Service) Get(ctx context.Context, req *productdto.GetReq) (res *product
 
 func (s *Service) List(ctx context.Context, req *productdto.ListReq) (list []*productdto.ProductResp, err error) {
 	paging := pageArgs(req)
-	rows, err := s.m.List(ctx, req.ProjectID, strings.TrimSpace(req.Keyword), req.Status, req.IDs, paging.Size, paging.Offset)
+	rows, err := s.m.List(ctx, productListFilterOf(req), paging.Size, paging.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -419,11 +419,51 @@ func (s *Service) List(ctx context.Context, req *productdto.ListReq) (list []*pr
 	return list, nil
 }
 
+// productListFilterOf 把列表请求收敛成 model 的过滤条件；关键词与状态在这里统一去空白。
+func productListFilterOf(req *productdto.ListReq) productmodel.ProductListFilter {
+	if req == nil {
+		return productmodel.ProductListFilter{}
+	}
+	return productmodel.ProductListFilter{
+		ProjectID:  req.ProjectID,
+		Keyword:    strings.TrimSpace(req.Keyword),
+		Status:     strings.TrimSpace(req.Status),
+		CategoryID: strings.TrimSpace(req.CategoryID),
+		BrandID:    strings.TrimSpace(req.BrandID),
+		TagID:      strings.TrimSpace(req.TagID),
+		IDs:        req.IDs,
+	}
+}
+
 func (s *Service) CountProducts(ctx context.Context, req *productdto.ListReq) (n int64, err error) {
 	if req == nil {
 		return 0, productenums.Err(productenums.ErrInvalidParam)
 	}
-	return s.m.Count(ctx, req.ProjectID, strings.TrimSpace(req.Keyword), req.Status, req.IDs)
+	return s.m.Count(ctx, productListFilterOf(req))
+}
+
+// ProductStatusCounts 按状态聚合当前筛选下的商品数，供列表页状态 Tab 角标使用。
+// 「全部」不限状态：同一份条件里只把 Status 清掉，分类/品牌/标签/关键词照旧。
+func (s *Service) ProductStatusCounts(ctx context.Context, req *productdto.ListReq) (map[string]int64, error) {
+	if req == nil {
+		return map[string]int64{}, nil
+	}
+	filter := productListFilterOf(req)
+	if filter.ProjectID == "" {
+		// 与 QueryProducts 一致：没有工程上下文时不给聚合，直接返回空计数。
+		return map[string]int64{"": 0}, nil
+	}
+	filter.Status = ""
+	counts, err := s.m.CountByStatus(ctx, filter)
+	if err != nil {
+		return nil, err
+	}
+	var total int64
+	for _, n := range counts {
+		total += n
+	}
+	counts[""] = total
+	return counts, nil
 }
 
 func (s *Service) Delete(ctx context.Context, req *productdto.DeleteReq) (err error) {
@@ -924,6 +964,21 @@ func (s *Service) fillProductStock(ctx context.Context, projectID string, resps 
 			resp.StockTotal = total
 		}
 		resp.StockWarehouses = warehouseStockRows(items)
+		// 详情页变体表的「成本价」按 SKU 的库存成本回填：库存在库存模块，商品侧只知道 SKU。
+		costBySKU := make(map[string]*float64, len(items))
+		for _, item := range items {
+			if item.CostPrice != nil && costBySKU[item.SKUCode] == nil {
+				costBySKU[item.SKUCode] = item.CostPrice
+			}
+		}
+		for _, v := range resp.Variants {
+			if v == nil || v.CostPrice != nil {
+				continue
+			}
+			if cost, ok := costBySKU[v.SKUCode]; ok {
+				v.CostPrice = cost
+			}
+		}
 	}
 }
 

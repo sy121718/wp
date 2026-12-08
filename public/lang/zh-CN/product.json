@@ -579,6 +579,14 @@
       "remark": "admin/product/product_attribute_rows.html: 表头「显示名」列"
     },
     {
+      "key": "attrValues",
+      "value": "属性值管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.attribute.manageValues"
+    },
+    {
       "key": "brandActions",
       "value": "操作",
       "scope": "admin_ui",
@@ -1275,6 +1283,14 @@
       "remark": "internal/module/product/enums"
     },
     {
+      "key": "pBrandAll",
+      "value": "全部品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.filter.brandAll"
+    },
+    {
       "key": "pBrandInUse",
       "value": "品牌已被商品引用，不能删除",
       "scope": "enum",
@@ -1339,6 +1355,22 @@
       "remark": "stage-d2"
     },
     {
+      "key": "pBulkArch",
+      "value": "批量下架",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.archive"
+    },
+    {
+      "key": "pBulkArchAsk",
+      "value": "下架选中的商品？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.archiveAsk"
+    },
+    {
       "key": "pBulkAttrDone",
       "value": "已删除 %s 个属性组（连同其全部属性值）",
       "scope": "admin_ui",
@@ -1355,6 +1387,30 @@
       "remark": "internal/module/product/inbound/http/product_err.go"
     },
     {
+      "key": "pBulkCat",
+      "value": "批量改分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.category"
+    },
+    {
+      "key": "pBulkCatAsk",
+      "value": "把选中的商品改成上面选中的分类？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.categoryAsk"
+    },
+    {
+      "key": "pBulkCatClear",
+      "value": "清空分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.categoryClear"
+    },
+    {
       "key": "pBulkCatDone",
       "value": "已删除 %s 个分类",
       "scope": "admin_ui",
@@ -1369,6 +1425,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkCatTarget",
+      "value": "目标分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.categoryTarget"
     },
     {
       "key": "pBulkDelConfirm",
@@ -1401,6 +1465,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/module/product/inbound/http/product_err.go"
+    },
+    {
+      "key": "pBulkPub",
+      "value": "批量上架",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.publish"
+    },
+    {
+      "key": "pBulkPubAsk",
+      "value": "上架选中的商品？未配置 SKU 的会被拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.bulk.publishAsk"
     },
     {
       "key": "pBulkReject",
@@ -1513,6 +1593,14 @@
       "httpCode": 200,
       "category": "product",
       "remark": "stage-d4"
+    },
+    {
+      "key": "pCatAll",
+      "value": "全部分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.filter.categoryAll"
     },
     {
       "key": "pCatCycle",
@@ -2195,6 +2283,22 @@
       "remark": "internal/templates/admin/product/product_publish_records.html"
     },
     {
+      "key": "pPubCopy",
+      "value": "复制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.publish.copy"
+    },
+    {
+      "key": "pPubCopyHash",
+      "value": "复制完整哈希",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.publish.copyHash"
+    },
+    {
       "key": "pPubEmptyDesc",
       "value": "当前筛选下没有商品。换个状态或清空关键词再试；商品本身在商品列表页维护。",
       "scope": "admin_ui",
@@ -2619,6 +2723,22 @@
       "remark": "internal/module/product/service/product_comment_policy.go"
     },
     {
+      "key": "pRowArch",
+      "value": "下架",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.row.archive"
+    },
+    {
+      "key": "pRowArchAsk",
+      "value": "下架该商品？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.row.archiveAsk"
+    },
+    {
       "key": "pRowDelConfirm",
       "value": "删除该商品及其全部变体？",
       "scope": "admin_ui",
@@ -2643,6 +2763,22 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pRowPub",
+      "value": "上架",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.row.publish"
+    },
+    {
+      "key": "pRowPubAsk",
+      "value": "上架该商品？未配置 SKU 的会被拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.row.publishAsk"
+    },
+    {
       "key": "pRowSeoScore",
       "value": "SEO 评分",
       "scope": "admin_ui",
@@ -2657,6 +2793,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/products.html"
+    },
+    {
+      "key": "pSEODescF",
+      "value": "SEO 描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.edit.seoDescription"
+    },
+    {
+      "key": "pSEOTitleF",
+      "value": "SEO 标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.edit.seoTitle"
     },
     {
       "key": "pSetBasics",
@@ -2825,6 +2977,14 @@
       "httpCode": 200,
       "category": "product",
       "remark": "internal/module/product/enums"
+    },
+    {
+      "key": "pSkuBasis",
+      "value": "SKU 构成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.edit.skuBasis"
     },
     {
       "key": "pSkuBoxMissing",
@@ -3075,6 +3235,22 @@
       "remark": "stage-d4"
     },
     {
+      "key": "pTabAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.tab.all"
+    },
+    {
+      "key": "pTabAria",
+      "value": "商品状态筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.tab.aria"
+    },
+    {
       "key": "pTabAttrs",
       "value": "属性",
       "scope": "admin_ui",
@@ -3097,6 +3273,14 @@
       "httpCode": 200,
       "category": "product",
       "remark": "stage-d4"
+    },
+    {
+      "key": "pTagAll",
+      "value": "全部标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.filter.tagAll"
     },
     {
       "key": "pTagArgBounds",
@@ -3651,6 +3835,14 @@
       "remark": "internal/templates/admin/products.html"
     },
     {
+      "key": "pdColDiff",
+      "value": "差额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.detail.colDiff"
+    },
+    {
       "key": "pdCurTplBound",
       "value": "当前模板：随实例绑定",
       "scope": "admin_ui",
@@ -3683,12 +3875,52 @@
       "remark": "商品界面完整句"
     },
     {
+      "key": "pdPriceEmpty",
+      "value": "这个商品还没有调价记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.detail.priceHistEmpty"
+    },
+    {
+      "key": "pdPriceHistAll",
+      "value": "查看全部调价记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.detail.priceHistAll"
+    },
+    {
+      "key": "pdPriceHistTab",
+      "value": "调价历史",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.detail.priceHistTab"
+    },
+    {
+      "key": "pdPriceTitle",
+      "value": "调价历史",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.detail.priceHistTitle"
+    },
+    {
       "key": "pdPublishURLPh",
       "value": "发布 URL（留空按商品 slug 生成 {path}）",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "product",
       "remark": "商品界面完整句"
+    },
+    {
+      "key": "pdSeoEdit",
+      "value": "在编辑页修改 SEO 元信息",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.detail.seoEdit"
     },
     {
       "key": "pdSkuScope",
@@ -3723,12 +3955,44 @@
       "remark": "admin/product_pricing.html"
     },
     {
+      "key": "prApplyBrand",
+      "value": "品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.filter.Brand"
+    },
+    {
+      "key": "prApplyBrandAll",
+      "value": "（品牌：全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.filter.BrandAll"
+    },
+    {
       "key": "prApplyBrandId",
       "value": "品牌 id",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prApplyCat",
+      "value": "分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.filter.Cat"
+    },
+    {
+      "key": "prApplyCatAll",
+      "value": "（分类：全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.filter.CatAll"
     },
     {
       "key": "prApplyCatId",
@@ -3851,6 +4115,22 @@
       "remark": "admin/product_pricing.html"
     },
     {
+      "key": "prApplyTag",
+      "value": "标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.filter.Tag"
+    },
+    {
+      "key": "prApplyTagAll",
+      "value": "（标签：全部）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.filter.TagAll"
+    },
+    {
       "key": "prApplyTagId",
       "value": "标签 id",
       "scope": "admin_ui",
@@ -3881,6 +4161,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prColNote",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.col.note"
+    },
+    {
+      "key": "prColRule",
+      "value": "规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.col.rule"
+    },
+    {
+      "key": "prColTime",
+      "value": "时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.col.time"
     },
     {
       "key": "prCostPrice",
@@ -4145,6 +4449,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prRuleFixed",
+      "value": "统一售价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.rule.fixed"
+    },
+    {
+      "key": "prRuleMargin",
+      "value": "目标毛利",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.rule.margin"
+    },
+    {
+      "key": "prRuleMarkup",
+      "value": "成本加价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.rule.markup"
+    },
+    {
+      "key": "prRuleMultiple",
+      "value": "成本倍数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.pricing.rule.multiple"
     },
     {
       "key": "prRulesAria",
@@ -4425,6 +4761,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product_tags.html"
+    },
+    {
+      "key": "tagMaxPrice",
+      "value": "最高价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.tag.maxPrice"
+    },
+    {
+      "key": "tagMinPrice",
+      "value": "最低价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.product.tag.minPrice"
     },
     {
       "key": "tagNameLabel",

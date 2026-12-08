@@ -60,10 +60,13 @@ type ProductNewPageReq struct {
 }
 
 type ProductListPageReq struct {
-	ProjectID string `form:"project"`
-	Keyword   string `form:"keyword"`
-	Status    string `form:"status"`
-	Page      int    `form:"page"`
+	ProjectID  string `form:"project"`
+	Keyword    string `form:"keyword"`
+	Status     string `form:"status"`
+	CategoryID string `form:"categoryId"`
+	BrandID    string `form:"brandId"`
+	TagID      string `form:"tagId"`
+	Page       int    `form:"page"`
 }
 
 type ProductDetailPageReq struct {

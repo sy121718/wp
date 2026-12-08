@@ -11,6 +11,9 @@
 {{warehouseOptions := .WarehouseOptions}}
 {{fKeyword := .Query.Keyword}}
 {{fStatus := .Query.Status}}
+{{fCategory := .Query.CategoryID}}
+{{fBrand := .Query.BrandID}}
+{{fTag := .Query.TagID}}
 {{canCreate := isset(.Buttons["product.create"])}}
 {{canDelete := isset(.Buttons["product.delete"])}}
 {{canUpdate := isset(.Buttons["product.update"])}}
@@ -32,12 +35,52 @@
                         <option value="archived"{{if fStatus == "archived"}} selected{{end}}>{{t("pStatusArchived", "已下架")}}</option>
                     </select>
                 </div>
+                <div class="filter-field">
+                    <label for="products-filter-category">{{ t("pCats", "分类") }}</label>
+                    <select class="form-select" id="products-filter-category" name="categoryId">
+                        <option value="">{{ t("pCatAll", "全部分类") }}</option>
+                        {{range _, c := .Categories}}
+                        <option value="{{c.ID}}"{{if fCategory == c.ID}} selected{{end}}>{{c.Name}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="products-filter-brand">{{ t("pBrand", "品牌") }}</label>
+                    <select class="form-select" id="products-filter-brand" name="brandId">
+                        <option value="">{{ t("pBrandAll", "全部品牌") }}</option>
+                        {{range _, b := .Brands}}
+                        <option value="{{b.ID}}"{{if fBrand == b.ID}} selected{{end}}>{{b.Name}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="products-filter-tag">{{ t("pTagsTitle", "标签") }}</label>
+                    <select class="form-select" id="products-filter-tag" name="tagId">
+                        <option value="">{{ t("pTagAll", "全部标签") }}</option>
+                        {{range _, g := .Tags}}
+                        <option value="{{g.ID}}"{{if fTag == g.ID}} selected{{end}}>{{g.Name}}</option>
+                        {{end}}
+                    </select>
+                </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{ t("pFltSubmit", "筛选") }}</button>
                     <a class="btn btn-sm btn-ghost" href="{{ safeURL((reset)) }}">{{ t("pFltReset", "重置") }}</a>
                 </div>
             </form>
     {{yield listFilterClose()}}
+
+    {* 状态 Tab：计数由服务端按同一份筛选聚合，「全部」把状态条件清掉后统计。 *}
+    {{if isset(.StatusTabs) && len(.StatusTabs) > 0}}
+    <section class="card card-body">
+        <div class="filter-actions" role="group" aria-label="{{ t("pTabAria", "商品状态筛选") }}">
+            {{range _, tab := .StatusTabs}}
+            <a class="btn btn-sm {{if tab.Active}}btn-primary{{end}}"
+               {{if tab.Active}}aria-current="page"{{end}}
+               href="{{ safeURL(sprintf("%s?%s", base, tab.Query)) }}">{{if tab.Value == ""}}{{ t("pTabAll", "全部") }}{{else if tab.Value == "draft"}}{{ t("pStatusDraft", "草稿") }}{{else if tab.Value == "published"}}{{ t("pStatusLive", "已上架") }}{{else}}{{ t("pStatusArchived", "已下架") }}{{end}}（{{ tab.Count }}）</a>
+            {{end}}
+        </div>
+    </section>
+    {{end}}
 
     {{yield listCardOpen(title=t("pListTitle", "商品列表"))}}
         {{if len(.Scope.Projects) > 1}}
@@ -56,18 +99,50 @@
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 
-        <form data-write hx-post="/api/product/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload
-              hx-confirm="{{t("pBulkDelConfirm", "删除选中的商品及其全部变体？")}}">
+        {* 勾选框与批量条在同一个列表表单里；各批量动作另有字段承载表单，按钮用 hx-include
+           把勾选行一起带上（与优惠码批量启停同一套做法）。 *}
+        <form method="post" id="products-ids" data-list-bulk>
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div data-write-result></div>
-
-            {{if canDelete}}{{if len(.Result.Items) > 0}}
+            {{if len(.Result.Items) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSel", "已选 {n} 项"))}}
-                {{yield bulkBtn(label=t("uiBulkDel", "批量删除"))}}
+                {{if canUpdate}}
+                <select class="form-select" name="categoryIds" form="products-bulk-cat" aria-label="{{ t("pBulkCatTarget", "目标分类") }}">
+                    <option value="">{{ t("pBulkCatClear", "清空分类") }}</option>
+                    {{range _, c := .Categories}}
+                    <option value="{{c.ID}}">{{c.Name}}</option>
+                    {{end}}
+                </select>
+                <button type="submit" class="btn btn-sm" data-requires-js hidden
+                        form="products-bulk-up"
+                        hx-post="/admin/products/bulk-status" hx-include="#products-ids, #products-bulk-up"
+                        hx-target="#products-bulk-result" hx-swap="innerHTML"
+                        hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+                        hx-confirm="{{ t("pBulkPubAsk", "上架选中的商品？未配置 SKU 的会被拒绝。") }}">{{ t("pBulkPub", "批量上架") }}</button>
+                <button type="submit" class="btn btn-sm" data-requires-js hidden
+                        form="products-bulk-down"
+                        hx-post="/admin/products/bulk-status" hx-include="#products-ids, #products-bulk-down"
+                        hx-target="#products-bulk-result" hx-swap="innerHTML"
+                        hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+                        hx-confirm="{{ t("pBulkArchAsk", "下架选中的商品？") }}">{{ t("pBulkArch", "批量下架") }}</button>
+                <button type="submit" class="btn btn-sm" data-requires-js hidden
+                        form="products-bulk-cat"
+                        hx-post="/admin/products/bulk-category" hx-include="#products-ids, #products-bulk-cat"
+                        hx-target="#products-bulk-result" hx-swap="innerHTML"
+                        hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+                        hx-confirm="{{ t("pBulkCatAsk", "把选中的商品改成上面选中的分类？") }}">{{ t("pBulkCat", "批量改分类") }}</button>
+                {{end}}
+                {{if canDelete}}
+                <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
+                        form="products-bulk-del"
+                        hx-post="/api/product/bulk-delete" hx-include="#products-ids, #products-bulk-del"
+                        hx-target="#products-bulk-result" hx-swap="innerHTML"
+                        hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+                        hx-confirm="{{t("pBulkDelConfirm", "删除选中的商品及其全部变体？")}}">{{ t("uiBulkDel", "批量删除") }}</button>
+                {{end}}
             {{yield bulkBarClose()}}
-            {{end}}{{end}}
+            {{end}}
+            <div id="products-bulk-result" class="form-hint" data-write-status role="status" hidden></div>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pListTitle", "商品列表") }}">
             <table class="data-table data-table-wide">
                 <thead>
@@ -93,11 +168,8 @@
                 {{if len(.Result.Items) == 0}}
                 <tr><td colspan="13" class="cell-wrap">
                     {{yield emptyStateOpen()}}
-                        {{if fKeyword != "" || fStatus != ""}}
+                        {{if fKeyword != "" || fStatus != "" || fCategory != "" || fBrand != "" || fTag != ""}}
                         <p class="empty-title">{{ t("pNoMatchesTitle", "没有符合条件的商品") }}</p>
-                        <div class="empty-actions">
-                            <a class="btn" href="{{ safeURL((reset)) }}">{{ t("pFltReset", "重置") }}</a>
-                        </div>
                         {{else}}
                         <p class="empty-title">{{ t("pListEmptyTitle", "还没有商品") }}</p>
                         {{if canCreate}}
@@ -164,6 +236,17 @@
                         <a class="btn btn-sm" href="{{ route("admin.product.detail", "project", selectedProject, "product", p.ID) }}">{{ t("pRowView", "查看") }}</a>
                         {{if canUpdate}}
                         <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}">{{ t("pRowEdit", "编辑") }}</a>
+                        {{if p.Status == "published"}}
+                        <button type="submit" form="product-st-{{p.ID}}" class="btn btn-sm btn-ghost"
+                                hx-post="/admin/products/status" hx-include="#product-st-{{p.ID}}"
+                                hx-target="#products-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
+                                hx-confirm="{{ t("pRowArchAsk", "下架该商品？") }}">{{ t("pRowArch", "下架") }}</button>
+                        {{else}}
+                        <button type="submit" form="product-st-{{p.ID}}" class="btn btn-sm btn-ghost"
+                                hx-post="/admin/products/status" hx-include="#product-st-{{p.ID}}"
+                                hx-target="#products-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
+                                hx-confirm="{{ t("pRowPubAsk", "上架该商品？未配置 SKU 的会被拒绝。") }}">{{ t("pRowPub", "上架") }}</button>
+                        {{end}}
                         {{end}}
                         <details>
                             <summary>{{ t("pRowMore", "更多") }}</summary>
@@ -171,8 +254,7 @@
                                 <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.template", "project", selectedProject, "product", p.ID) }}">{{ t("pRowDetailTpl", "详情页模板") }}</a>
                                 <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", p.Slug) }}">{{ t("pPubTitle", "发布记录") }}</a>
                                 {{if canDelete}}
-                                <button type="submit" form="product-del-{{p.ID}}" class="btn btn-sm btn-danger"
-                                        hx-confirm="{{t("pRowDelConfirm", "删除该商品及其全部变体？")}}">{{ t("uiActDel", "删除") }}</button>
+                                <button type="submit" form="product-del-{{p.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
                                 {{end}}
                             </div>
                         </details>
@@ -184,23 +266,43 @@
             </table>
         </div>
         </form>
+        {* 批量动作的字段承载表单：隐藏，靠 form 属性被按钮驱动、靠 hx-include 带上勾选行。 *}
+        <form id="products-bulk-up" hidden>{{csrfField()}}<input type="hidden" name="status" value="published"></form>
+        <form id="products-bulk-down" hidden>{{csrfField()}}<input type="hidden" name="status" value="archived"></form>
+        <form id="products-bulk-cat" hidden>{{csrfField()}}<input type="hidden" name="projectId" value="{{selectedProject}}"></form>
+        <form id="products-bulk-del" hidden>{{csrfField()}}<input type="hidden" name="projectId" value="{{selectedProject}}"></form>
         {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
     {{yield listCardClose()}}
 
-    {{if canDelete}}
     {{range _, p := .Result.Items}}
-    {* 行内删除表单放表格外（同一 form 内不能再嵌 form），按钮用 form="<id>" 关联。 *}
+    {* 行内动作表单放表格外（表单不能嵌套），按钮用 form="<id>" 关联；
+       hx-confirm 挂在表单本体上 —— 挂在按钮上时表单提交不经过按钮，确认框不会出现。 *}
     <div data-write-host>
         <p class="form-hint" data-write-status role="status" hidden></p>
+        {{if canUpdate}}
+        <form id="product-st-{{p.ID}}" class="hidden-form">
+            {{csrfField()}}
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="id" value="{{p.ID}}">
+            {{if p.Status == "published"}}
+            <input type="hidden" name="status" value="archived">
+            {{else}}
+            <input type="hidden" name="status" value="published">
+            {{end}}
+        </form>
+        {{end}}
+        {{if canDelete}}
         <form id="product-del-{{p.ID}}" data-write class="hidden-form" hx-post="/api/product/delete"
               hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
+              hx-confirm="{{t("pRowDelConfirm", "删除该商品及其全部变体？")}}"
               hx-disable="[form='product-del-{{p.ID}}']:not(:disabled)">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{p.ID}}">
             <div data-write-result></div>
         </form>
+        {{end}}
     </div>
-    {{end}}
     {{end}}
 </div>
 {{end}}

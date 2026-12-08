@@ -3019,95 +3019,7 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
     .ui-skeleton { animation: none; background: var(--sky-c-bg-soft, #f4f5f6); }
 }
 
-/* ── 16. 分类/属性/标签/品牌双栏工作区与落地页卡片 ─────────────────────────── */
-.taxonomy-split {
-    display: grid;
-    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-    gap: var(--ui-sp-md);
-    align-items: start;
-}
-.taxonomy-split-form {
-    position: sticky;
-    top: 12px;
-    max-height: calc(100vh - 84px);
-    overflow-y: auto;
-    min-width: 0;
-}
-.taxonomy-split-form.card-body {
-    padding: 14px 16px;
-}
-.taxonomy-split-form .taxonomy-form-head {
-    margin-bottom: 10px;
-}
-.taxonomy-split-form .form-stack {
-    gap: 10px;
-}
-.taxonomy-split-form .form-field {
-    margin: 0;
-    gap: 4px;
-}
-.taxonomy-split-form .form-label {
-    font-size: 12.5px;
-    line-height: 1.3;
-}
-.taxonomy-split-form .form-input,
-.taxonomy-split-form .form-select {
-    min-height: 34px;
-    padding: 6px 10px;
-    font-size: 13px;
-}
-.taxonomy-split-form textarea.form-input {
-    min-height: 54px;
-    padding: 6px 10px;
-}
-.taxonomy-split-form .media-field {
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-}
-.taxonomy-split-form .media-field-box {
-    width: 60px;
-    height: 60px;
-    flex: 0 0 60px;
-    aspect-ratio: 1 / 1;
-}
-.taxonomy-split-form .media-field-foot {
-    margin-top: 0;
-    width: auto;
-    flex: 1 1 auto;
-    min-width: 0;
-}
-.taxonomy-split-form .form-actions {
-    margin-top: 4px;
-    padding-top: 0;
-    border-top: 0;
-}
-.taxonomy-split-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ui-sp-md);
-    min-width: 0;
-}
-.taxonomy-form-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ui-sp-xs);
-    margin-bottom: var(--ui-sp-md);
-}
-.taxonomy-form-head .card-title {
-    margin: 0;
-}
-.taxonomy-form-links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--ui-sp-xs);
-}
-.taxonomy-row-active {
-    background: var(--sky-c-primary-soft, #f0f6ff);
-}
+/* ── 16. 分类/属性/标签/品牌落地页卡片 ──────────────────────────────────────── */
 .taxonomy-landing-meta {
     display: flex;
     flex-wrap: wrap;
@@ -3121,14 +3033,4 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
     align-items: center;
     gap: var(--ui-sp-xs);
     margin-top: var(--ui-sp-md);
-}
-@media (max-width: 1024px) {
-    .taxonomy-split {
-        grid-template-columns: minmax(0, 1fr);
-    }
-    .taxonomy-split-form {
-        position: static;
-        max-height: none;
-        overflow-y: visible;
-    }
 }

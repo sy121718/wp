@@ -90,13 +90,15 @@ func TestProductP2AttributeValueCountIsNumber(t *testing.T) {
 
 func TestProductP2SEOFieldsHaveCounters(t *testing.T) {
 	cases := []struct {
-		name string
-		data map[string]any
-		want int
+		name     string
+		data     map[string]any
+		want     int
+		counters bool
 	}{
 
-		{"product_edit", productEditPageData(), 0},
-		{"product_brands", taxonomyBrands(&productdto.BrandResp{ID: "b1", Name: "山野", Slug: "outdoor", Sort: 1, SEOTitle: "标题", SEODescription: "描述"}), 0},
+		// 编辑页从 P2 起直接维护 SEO 元信息（brief M4-A 2.4）：字段存在，但走 maxlength 而非字数建议计数器。
+		{"product_edit", productEditPageData(), 2, false},
+		{"product_brands", taxonomyBrands(&productdto.BrandResp{ID: "b1", Name: "山野", Slug: "outdoor", Sort: 1, SEOTitle: "标题", SEODescription: "描述"}), 0, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -107,6 +109,9 @@ func TestProductP2SEOFieldsHaveCounters(t *testing.T) {
 			})
 			if len(fields) != tc.want {
 				t.Fatalf("SEO 字段应有 %d 个，实际 %d", tc.want, len(fields))
+			}
+			if !tc.counters {
+				return
 			}
 			for _, field := range fields {
 				id, limit := peAttr(field, "id"), "60"

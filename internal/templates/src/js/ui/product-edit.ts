@@ -1,7 +1,7 @@
 /* 商品主体编辑只收集复杂业务对象；请求和 HTML 交换由 HTMX 执行。 */
 
 type ProductUpdateReq = import('./application-json.generated.d.ts').ProductUpdateReq;
-type ProductEditPayload = Pick<ProductUpdateReq, 'id' | 'projectId' | 'name' | 'subtitle' | 'status' | 'unit' | 'defaultImage' | 'brandId' | 'extraBlockId' | 'primaryCategoryId' | 'description' | 'attributeIds' | 'categoryIds' | 'tagIds'>
+type ProductEditPayload = Pick<ProductUpdateReq, 'id' | 'projectId' | 'name' | 'subtitle' | 'status' | 'unit' | 'defaultImage' | 'brandId' | 'extraBlockId' | 'primaryCategoryId' | 'description' | 'attributeIds' | 'categoryIds' | 'tagIds' | 'seoTitle' | 'seoDescription'>
     & Partial<Pick<ProductUpdateReq, 'sku' | 'slug' | 'clearDefaultPrice' | 'defaultPrice' | 'clearWeight' | 'weight'>>
     & { images: NonNullable<ProductUpdateReq['images']>; imageAlts: NonNullable<ProductUpdateReq['imageAlts']> };
 type CreateTagReq = import('./application-json.generated.d.ts').CreateTagReq;
@@ -35,6 +35,9 @@ function productFormText(fields: FormData, key: string): string | null {
             extraBlockId: productFormText(fields, 'extraBlockId'),
             primaryCategoryId: productFormText(fields, 'primaryCategoryId'),
             description: { html: productFormText(fields, 'descriptionHtml') || '' },
+            // SEO Meta 可在编辑页直接改：留空即清空，不是「不修改」。
+            seoTitle: productFormText(fields, 'seoTitle') || '',
+            seoDescription: productFormText(fields, 'seoDescription') || '',
             attributeIds: fields.getAll('attributeIds').filter(function (v): v is string { return typeof v === 'string'; }),
             categoryIds: fields.getAll('categoryIds').filter(function (v): v is string { return typeof v === 'string'; }),
             tagIds: fields.getAll('tagIds').filter(function (v): v is string { return typeof v === 'string'; }),

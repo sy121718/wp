@@ -106,6 +106,8 @@ type BulkVariantPriceReq struct {
 	Price        float64  `json:"price" form:"price"`
 	ComparePrice *float64 `json:"comparePrice" form:"comparePrice"`
 	ClearCompare bool     `json:"clearCompare" form:"clearCompare"`
+	Note         string   `json:"-" form:"note"`
+	OperatorID   string   `json:"-" form:"-"`
 }
 
 // BulkVariantPriceFormReq 是变量区批量设价表单（勾选变量）。

@@ -20,6 +20,7 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
+	pageview "go_wp/pkg/view"
 
 	"go_wp/public/test/support"
 )
@@ -35,6 +36,8 @@ func newBrandPagingEnv(t *testing.T) (*web.Router, *gorm.DB, *projectservice.Ser
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
+	// 渲染基线：页面出口依赖 view 的成功/失败接线（pageview 装配），漏了会在渲染期报未安装。
+	pageview.InstallOnRouter(engine)
 
 	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{

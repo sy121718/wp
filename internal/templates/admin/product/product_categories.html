@@ -1,4 +1,4 @@
-{* admin/product/product_categories.html — 分类双栏工作区：左快速新增/编辑 + 右搜索与分类树（含预览与完整编辑跳转）。 *}
+{* admin/product/product_categories.html — 分类树列表：新增/编辑走右抽屉，预览与落地页仍走完整编辑页。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
@@ -8,77 +8,15 @@
 {{block topbarTitle()}}{{ t("catTitle", "商品分类") }}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
 {{fKeyword := .Query.Keyword}}
 {{canCreate := isset(.Buttons["product.category_create"])}}
 {{canUpdate := isset(.Buttons["product.category_update"])}}
 {{canDelete := isset(.Buttons["product.category_delete"])}}
-{{editItem := .["EditItem"]}}
-{{isEdit := isset(.EditItem) && .EditItem != nil}}
-{{formAllowed := isEdit ? canUpdate : canCreate}}
 {{baseHref := route("admin.product.categories", "project", selectedProject)}}
 
-<div class="taxonomy-split">
-    <section class="card card-body taxonomy-split-form">
-        <div class="taxonomy-form-head">
-            <h2 class="card-title">{{if isEdit}}{{ t("taxQuickEdit", "快速编辑") }}{{else}}{{ t("catNewTitle", "新建分类") }}{{end}}</h2>
-            {{if isEdit}}
-            <div class="taxonomy-form-links">
-                <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.categoriesEdit", "project", selectedProject, "id", editItem.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
-                <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("taxSwitchNew", "切换为新增") }}</a>
-            </div>
-            {{end}}
-        </div>
-        <form data-write id="category-quick-form"
-              hx-post="/api/product/category/{{if isEdit}}update{{else}}create{{end}}"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-              data-write-builder="product-category" data-write-next="{{ safeURL((baseHref)) }}" class="form-stack">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            {{if isEdit}}<input type="hidden" name="id" value="{{editItem.ID}}">{{end}}
-
-            <div class="form-field">
-                <label class="form-label req" for="cat-q-name">{{t("catNameLabel", "分类名称")}}</label>
-                <input class="form-input" id="cat-q-name" type="text" name="name" value="{{if isEdit}}{{editItem.Name}}{{end}}" placeholder="{{t("catNameLabel", "分类名称")}}" required>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="cat-q-slug">{{t("catSlugLabel", "URL 段")}}</label>
-                <input class="form-input" id="cat-q-slug" type="text" name="slug" value="{{if isEdit}}{{editItem.Slug}}{{end}}" placeholder="{{t("catSlugLabel", "URL 段")}}" autocomplete="off">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="cat-q-parent">{{t("catParent", "父级分类")}}</label>
-                {{qParent := ""}}{{qEditID := ""}}{{if isEdit}}{{qParent = editItem.ParentID}}{{qEditID = editItem.ID}}{{end}}
-                <select class="form-select" id="cat-q-parent" name="parentId">
-                    <option value="" {{if qParent == ""}}selected{{end}}>{{t("catOptTopLevel", "（顶级分类）")}}</option>
-                    {{range _, o := .Categories}}{{if o.ID != qEditID}}<option value="{{o.ID}}" {{if o.ID == qParent}}selected{{end}}>{{repeat("　", o.Depth)}}{{o.Name}}</option>{{end}}{{end}}
-                </select>
-            </div>
-            <div class="form-field">
-                <label class="form-label">{{t("prdCatLabelImg", "分类图")}}</label>
-                {{catImg := ""}}{{if isEdit}}{{catImg = editItem.Image}}{{end}}
-                {{yield mediaField(field="image", key="cat-quick", value=catImg,
-                    pickLabel=t("uiMediaPick", "媒体库"),
-                    clearLabel=t("uiMediaClear", "清除"))}}
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="cat-q-desc">{{t("catDesc", "分类描述")}}</label>
-                <textarea class="form-input" id="cat-q-desc" name="description" rows="2">{{if isEdit}}{{editItem.Description}}{{end}}</textarea>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="cat-q-sort">{{t("catSortPh", "排序")}}</label>
-                <input class="form-input" id="cat-q-sort" type="number" name="sort" value="{{if isEdit}}{{editItem.Sort}}{{else}}0{{end}}" inputmode="numeric" step="1">
-            </div>
-            <div class="form-actions">
-                <button data-requires-js hidden type="submit" class="btn btn-primary"{{if !formAllowed}} disabled{{end}}>{{ t("uiActionSave", "保存") }}</button>
-            </div>
-        </form>
-    </section>
-
-    <div class="taxonomy-split-list">
+<div class="stack">
+    <div class="stack">
         {{yield listFilterOpen()}}
         <form method="get" action="/admin/product-categories" class="filter-fields">
             <input type="hidden" name="project" value="{{selectedProject}}">
@@ -106,7 +44,11 @@
             </form>
             {{end}}
             {{if canCreate}}
-            <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.categoriesNew", "project", selectedProject) }}">＋ {{ t("catNewTitle", "新建分类") }}</a>
+            <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
+                    data-drawer-title="{{ t("catNewTitle", "新建分类") }}"
+                    hx-get="{{ safeURL(route("admin.product.categoriesNew", "project", selectedProject)) }}&drawer=1"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    hx-sync="this:drop">＋ {{ t("catNewTitle", "新建分类") }}</button>
             {{end}}
             {{yield listCardTools()}}
         {{yield listCardHeadClose()}}
@@ -156,7 +98,7 @@
                         {{else}}
                         {{range _, row := .Result.Items}}
                         {{rowDepth := 0}}{{if isset(row.Depth)}}{{rowDepth = row.Depth}}{{end}}
-                        <tr data-category-row data-category-id="{{row.ID}}" data-category-parent="{{row.ParentID}}" aria-level="{{rowDepth + 1}}" {{if isEdit && editItem.ID == row.ID}}class="taxonomy-row-active" {{end}}{{if .Query.Keyword != ""}}{{if row.Matched}}data-category-match{{else}}data-category-ancestor{{end}}{{end}}>
+                        <tr data-category-row data-category-id="{{row.ID}}" data-category-parent="{{row.ParentID}}" aria-level="{{rowDepth + 1}}" {{if .Query.Keyword != ""}}{{if row.Matched}}data-category-match{{else}}data-category-ancestor{{end}}{{end}}>
                             <td class="col-check">
                                 <input type="checkbox" name="ids" value="{{row.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                             </td>
@@ -168,7 +110,11 @@
                             <td class="col-actions">
                                 <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "category", "id", row.ID) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
                                 {{if canUpdate}}
-                                <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/product-categories", "project", selectedProject, "edit", row.ID) }}">{{ t("taxQuickEdit", "快速编辑") }}</a>
+                                <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
+                                        data-drawer-title="{{row.Name}}"
+                                        hx-get="{{ safeURL(route("admin.product.categoriesEdit", "project", selectedProject, "id", row.ID)) }}&drawer=1"
+                                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                                        hx-sync="this:drop">{{ t("uiActEdit", "编辑") }}</button>
                                 <a class="btn btn-sm" href="{{ route("admin.product.categoriesEdit", "project", selectedProject, "id", row.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
                                 {{end}}
                                 {{if canDelete}}

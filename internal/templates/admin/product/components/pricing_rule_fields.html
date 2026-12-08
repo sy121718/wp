@@ -24,9 +24,11 @@
         <option value="{{r.Type}}">{{include "pricing_rule_name.html" map("rt", r.Type, "kind", "name")}}</option>
         {{end}}
     </select>
-    <input type="text" class="form-input" name="multiplier" placeholder="{{ t("prApplyMult", "multiplier（成本乘倍数）") }}" inputmode="decimal" autocomplete="off">
-    <input type="text" class="form-input" name="amount" placeholder="{{ t("prApplyAmount", "amount（成本加价 / 统一售价）") }}" inputmode="decimal" autocomplete="off">
-    <input type="text" class="form-input" name="margin" placeholder="{{ t("prApplyMargin", "margin（目标毛利率，0.3 = 30%）") }}" inputmode="decimal" autocomplete="off">
+    {* 参数按规则类型动态显隐：data-rule-param 由 pricing-page 脚本按当前规则切换，
+       被隐藏的输入会同时置 disabled，避免把别的规则的参数一起提交成「参数不合法」。 *}
+    <input type="text" class="form-input" name="multiplier" data-rule-param="cost_multiple" placeholder="{{ t("prApplyMult", "倍数（成本 × 倍数）") }}" inputmode="decimal" autocomplete="off">
+    <input type="text" class="form-input" name="amount" data-rule-param="cost_markup fixed_price" placeholder="{{ t("prApplyAmount", "金额（成本加价 / 统一售价）") }}" inputmode="decimal" autocomplete="off">
+    <input type="text" class="form-input" name="margin" data-rule-param="target_margin" placeholder="{{ t("prApplyMargin", "目标毛利率（0.3 = 30%）") }}" inputmode="decimal" autocomplete="off">
 </div>
 <div class="form-inline">
     <label class="form-label" for="pricing-rounding">{{ t("prApplyRound", "尾数") }}</label>

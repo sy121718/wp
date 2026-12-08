@@ -427,6 +427,54 @@
       "remark": "admin/masterdata_changes.html: 汇总视图空态标题"
     },
     {
+      "key": "mdOriginPricing",
+      "value": "调价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.origin.Pricing"
+    },
+    {
+      "key": "mdOriginProduct",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.origin.Product"
+    },
+    {
+      "key": "mdOriginReceipt",
+      "value": "入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.origin.Receipt"
+    },
+    {
+      "key": "mdOriginSource",
+      "value": "货源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.origin.Source"
+    },
+    {
+      "key": "mdOriginVarGen",
+      "value": "变体生成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.origin.VarGen"
+    },
+    {
+      "key": "mdOriginVariant",
+      "value": "变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.origin.Variant"
+    },
+    {
       "key": "mdPartialError",
       "value": "部分数据未取到：",
       "scope": "admin_ui",

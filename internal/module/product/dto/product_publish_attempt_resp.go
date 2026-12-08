@@ -21,6 +21,9 @@ type PublishAttemptRowResp struct {
 	ArtifactVersion int64          `json:"artifactVersion"`
 	ArtifactHash    string         `json:"artifactHash"`
 	OperatorName    string         `json:"operatorName"`
+	// ErrorText 是发布失败的可读原因，只给后台 Jet 片段渲染用；
+	// JSON 消费者不拿内部异常原文（product_port_inlining_test 守这条）。
+	ErrorText string `json:"-"`
 	DurationMs      int64          `json:"durationMs"`
 }
 

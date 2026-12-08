@@ -441,6 +441,11 @@ const (
 
 	ProductAttributesPageTemplate    = "admin/product/product_attributes.html"
 	ProductAttributeNewPageTemplate  = "admin/product/product_attribute_new.html"
+	ProductCategoryFormDrawer        = "admin/product/drawers/product_category_form.html"
+	ProductBrandFormDrawer           = "admin/product/drawers/product_brand_form.html"
+	ProductTagFormDrawer             = "admin/product/drawers/product_tag_form.html"
+	// ProductAttributeFormDrawerTemplate 是属性组新增/编辑抽屉（列表页入口），与完整编辑页并存。
+	ProductAttributeFormDrawerTemplate = "admin/product/drawers/product_attribute_form.html"
 	ProductAttributeEditPageTemplate = "admin/product/product_attribute_edit.html"
 
 	ProductTagsPageTemplate    = "admin/product/product_tags.html"
@@ -494,6 +499,10 @@ func (h *ProductHandle) ProductCategoryNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	if c.QueryValue("drawer") == "1" {
+		return c.Fragment(ProductCategoryFormDrawer, web.Data{
+			"Scope": scope, "ProjectID": scope.ProjectID, "Categories": categories}), nil
+	}
 	return c.View(ProductCategoryNewPageTemplate, web.Data{
 		"Scope":      scope,
 		"Categories": categories}), nil
@@ -517,6 +526,11 @@ func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) 
 	categories, err := h.svc.CategoryNodes(ctx, scope.ProjectID)
 	if err != nil {
 		return nil, err
+	}
+	if c.QueryValue("drawer") == "1" {
+		return c.Fragment(ProductCategoryFormDrawer, web.Data{
+			"Scope": scope, "ProjectID": scope.ProjectID,
+			"Category": category, "Categories": categories}), nil
 	}
 	return c.View(ProductCategoryEditPageTemplate, web.Data{
 		"Scope":      scope,
@@ -559,6 +573,10 @@ func (h *ProductHandle) ProductBrandNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	if c.QueryValue("drawer") == "1" {
+		return c.Fragment(ProductBrandFormDrawer, web.Data{
+			"Scope": scope, "ProjectID": scope.ProjectID, "FormAllowed": true}), nil
+	}
 	return c.View(ProductBrandNewPageTemplate, web.Data{"Scope": scope}), nil
 }
 
@@ -576,6 +594,11 @@ func (h *ProductHandle) ProductBrandEditPage(c *web.Ctx) (web.Result, error) {
 	brand, err := h.svc.GetBrand(ctx, &productdto.GetBrandReq{ID: req.ID, ProjectID: scope.ProjectID})
 	if err != nil {
 		return nil, err
+	}
+	if c.QueryValue("drawer") == "1" {
+		return c.Fragment(ProductBrandFormDrawer, web.Data{
+			"Scope": scope, "ProjectID": scope.ProjectID,
+			"Brand": brand, "FormAllowed": true}), nil
 	}
 	return c.View(ProductBrandEditPageTemplate, web.Data{
 		"Scope":   scope,
@@ -617,6 +640,11 @@ func (h *ProductHandle) ProductAttributeNewPage(c *web.Ctx) (web.Result, error) 
 	if err != nil {
 		return nil, err
 	}
+	if c.QueryValue("drawer") == "1" {
+		// 列表页「新建」走右抽屉：同一路由按 drawer 参数给片段，页面形态保持可用。
+		return c.Fragment(ProductAttributeFormDrawerTemplate, web.Data{
+			"Scope": scope, "ProjectID": scope.ProjectID}), nil
+	}
 	return c.View(ProductAttributeNewPageTemplate, web.Data{"Scope": scope}), nil
 }
 
@@ -634,6 +662,12 @@ func (h *ProductHandle) ProductAttributeEditPage(c *web.Ctx) (web.Result, error)
 	attr, err := h.svc.GetAttribute(ctx, &productdto.GetAttributeReq{ID: req.ID, ProjectID: scope.ProjectID})
 	if err != nil {
 		return nil, err
+	}
+	if c.QueryValue("drawer") == "1" {
+		return c.Fragment(ProductAttributeFormDrawerTemplate, web.Data{
+			"Scope":     scope,
+			"ProjectID": scope.ProjectID,
+			"Attribute": attr}), nil
 	}
 	return c.View(ProductAttributeEditPageTemplate, web.Data{
 		"Scope":     scope,
@@ -675,6 +709,11 @@ func (h *ProductHandle) ProductTagNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	if c.QueryValue("drawer") == "1" {
+		return c.Fragment(ProductTagFormDrawer, web.Data{
+			"Scope": scope, "ProjectID": scope.ProjectID,
+			"RuleTypes": h.svc.ListTagRuleTypes(ctx)}), nil
+	}
 	return c.View(ProductTagNewPageTemplate, web.Data{
 		"Scope":     scope,
 		"RuleTypes": h.svc.ListTagRuleTypes(ctx)}), nil
@@ -694,6 +733,11 @@ func (h *ProductHandle) ProductTagEditPage(c *web.Ctx) (web.Result, error) {
 	tag, err := h.svc.GetTag(ctx, &productdto.GetTagReq{ID: req.ID, ProjectID: scope.ProjectID})
 	if err != nil {
 		return nil, err
+	}
+	if c.QueryValue("drawer") == "1" {
+		return c.Fragment(ProductTagFormDrawer, web.Data{
+			"Scope": scope, "ProjectID": scope.ProjectID,
+			"Tag": tag, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}), nil
 	}
 	return c.View(ProductTagEditPageTemplate, web.Data{
 		"Scope":     scope,
@@ -715,10 +759,42 @@ func (h *ProductHandle) ProductPricingPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	// 筛选集的三类条件用下拉而不是裸 id 输入：分页取一页够用的量（500）即可覆盖后台规模。
+	filterQuery := &productdto.CatalogTaxonomyReq{ProjectID: scope.ProjectID, Page: 1, Size: pricingFilterOptionLimit}
 	return c.View(ProductPricingPageTemplate, web.Data{
-		"Scope":     scope,
-		"Rules":     h.svc.ListPricingRuleTypes(ctx),
-		"Roundings": h.svc.ListPricingRoundingOptions(ctx)}), nil
+		"Scope":      scope,
+		"Rules":      h.svc.ListPricingRuleTypes(ctx),
+		"Roundings":  h.svc.ListPricingRoundingOptions(ctx),
+		"Categories": pricingCategoryItems(ctx, h, filterQuery),
+		"Brands":     pricingBrandItems(ctx, h, filterQuery),
+		"Tags":       pricingTagItems(ctx, h, filterQuery)}), nil
+}
+
+// pricingFilterOptionLimit 是定价页筛选下拉一次取回的候选上限：后台分类学量级远小于它。
+const pricingFilterOptionLimit = 500
+
+func pricingCategoryItems(ctx context.Context, h *ProductHandle, q *productdto.CatalogTaxonomyReq) []*productdto.CategoryResp {
+	res, err := h.svc.QueryCategories(ctx, q)
+	if err != nil || res == nil {
+		return nil
+	}
+	return res.Items
+}
+
+func pricingBrandItems(ctx context.Context, h *ProductHandle, q *productdto.CatalogTaxonomyReq) []*productdto.BrandResp {
+	res, err := h.svc.QueryBrands(ctx, q)
+	if err != nil || res == nil {
+		return nil
+	}
+	return res.Items
+}
+
+func pricingTagItems(ctx context.Context, h *ProductHandle, q *productdto.CatalogTaxonomyReq) []*productdto.TagResp {
+	res, err := h.svc.QueryTags(ctx, q)
+	if err != nil || res == nil {
+		return nil
+	}
+	return res.Items
 }
 
 // ProductPricingHistoryPage 渲染只读的调价留痕页：改价表单在 /admin/product-pricing。

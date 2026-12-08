@@ -43,8 +43,9 @@ func TestPricingPreviewUsesHTMXForm(t *testing.T) {
 			t.Fatalf("保留了已退役的旧协议：%s", old)
 		}
 	}
-	if !strings.Contains(out, "data-preview-lines") {
-		t.Fatal("预览结果表体缺失")
+	// 预览结果由服务端片段渲染进表单的错误区槽位，页面本身不再持有 JSON→DOM 表体。
+	if !strings.Contains(out, "data-write-result") {
+		t.Fatal("预览结果槽位缺失")
 	}
 	if strings.Contains(out, "product-pricing.js") {
 		t.Fatal("预览结果已由 Jet 片段渲染，不应再加载 JSON→DOM 脚本")

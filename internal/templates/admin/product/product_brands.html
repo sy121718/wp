@@ -1,4 +1,4 @@
-{* admin/product/product_brands.html — 品牌双栏工作区：左快速新增/编辑 + 右搜索与列表（含预览与完整编辑跳转）。 *}
+{* admin/product/product_brands.html — 品牌列表：新增/编辑走右抽屉，预览与落地页走完整编辑页。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
@@ -8,49 +8,15 @@
 {{block topbarTitle()}}{{ t("brandTitle", "商品品牌") }}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
 {{fKeyword := .Query.Keyword}}
 {{canCreate := isset(.Buttons["product.brand_create"])}}
 {{canUpdate := isset(.Buttons["product.brand_update"])}}
 {{canDelete := isset(.Buttons["product.brand_delete"])}}
-{{editItem := .["EditItem"]}}
-{{isEdit := isset(.EditItem) && .EditItem != nil}}
-{{formAllowed := isEdit ? canUpdate : canCreate}}
 {{baseHref := route("admin.product.brands", "project", selectedProject)}}
 
-<div class="taxonomy-split">
-    <section class="card card-body taxonomy-split-form">
-        <div class="taxonomy-form-head">
-            <h2 class="card-title">{{if isEdit}}{{ t("taxQuickEdit", "快速编辑") }}{{else}}{{ t("brandNewTitle", "新建品牌") }}{{end}}</h2>
-            {{if isEdit}}
-            <div class="taxonomy-form-links">
-                <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.brandsEdit", "project", selectedProject, "id", editItem.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
-                <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("taxSwitchNew", "切换为新增") }}</a>
-            </div>
-            {{end}}
-        </div>
-        {{if isEdit}}
-        <form data-write id="brand-quick-form"
-              hx-post="/api/product/brand/update"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-              data-write-next="{{ safeURL((baseHref)) }}" class="form-stack">
-            <input type="hidden" name="id" value="{{editItem.ID}}">
-            {{include "components/product_brand_quick_fields.html" map("IsEdit", true, "Item", editItem, "CSRF", csrf, "Project", selectedProject, "Allowed", formAllowed)}}
-        </form>
-        {{else}}
-        <form data-write id="brand-quick-form"
-              hx-post="/api/product/brand/create"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-              data-write-next="{{ safeURL((baseHref)) }}" class="form-stack">
-            {{include "components/product_brand_quick_fields.html" map("IsEdit", false, "CSRF", csrf, "Project", selectedProject, "Allowed", formAllowed)}}
-        </form>
-        {{end}}
-    </section>
-
-    <div class="taxonomy-split-list">
+<div class="stack">
+    <div class="stack">
         {{yield listFilterOpen()}}
         <form method="get" action="/admin/product-brands" class="filter-fields">
             <input type="hidden" name="project" value="{{selectedProject}}">
@@ -78,7 +44,11 @@
             </form>
             {{end}}
             {{if canCreate}}
-            <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.brandsNew", "project", selectedProject) }}">＋ {{ t("brandNewTitle", "新建品牌") }}</a>
+            <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
+                    data-drawer-title="{{ t("brandNewTitle", "新建品牌") }}"
+                    hx-get="{{ safeURL(route("admin.product.brandsNew", "project", selectedProject)) }}&drawer=1"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    hx-sync="this:drop">＋ {{ t("brandNewTitle", "新建品牌") }}</button>
             {{end}}
             {{yield listCardTools()}}
         {{yield listCardHeadClose()}}
@@ -126,7 +96,7 @@
                         </td></tr>
                         {{else}}
                         {{range _, b := .Result.Items}}
-                        <tr{{if isEdit && editItem.ID == b.ID}} class="taxonomy-row-active"{{end}}>
+                        <tr>
                             <td class="col-check">
                                 <input type="checkbox" name="ids" value="{{b.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                             </td>
@@ -140,7 +110,11 @@
                             <td class="col-actions">
                                 <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "brand", "id", b.ID) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
                                 {{if canUpdate}}
-                                <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/product-brands", "project", selectedProject, "edit", b.ID) }}">{{ t("taxQuickEdit", "快速编辑") }}</a>
+                                <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
+                                        data-drawer-title="{{b.Name}}"
+                                        hx-get="{{ safeURL(route("admin.product.brandsEdit", "project", selectedProject, "id", b.ID)) }}&drawer=1"
+                                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                                        hx-sync="this:drop">{{ t("uiActEdit", "编辑") }}</button>
                                 <a class="btn btn-sm" href="{{ route("admin.product.brandsEdit", "project", selectedProject, "id", b.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
                                 {{end}}
                                 {{if canDelete}}

@@ -91,7 +91,7 @@
             <tr>
                 <td data-label="{{t("pPubProd", "商品")}}">
                     <div class="cell-stack">
-                        <a class="cell-title" href="{{ route("admin.product.edit", "project", selectedProject, "id", r.ProductID) }}">{{r.ProductName}}</a>
+                        <a class="cell-title" href="{{ route("admin.product.edit", "project", selectedProject, "product", r.ProductID) }}">{{r.ProductName}}</a>
                         <code>{{r.ProductSlug}}</code>
                     </div>
                 </td>
@@ -127,7 +127,8 @@
                 <td data-label="{{t("pPubArtifact", "产物版本")}}">
                     <div class="cell-stack">
                     {{if r.ArtifactVersion}}<span>v{{r.ArtifactVersion}}</span>{{else}}—{{end}}
-                    {{if r.ArtifactHash}}<code class="move-meta">{{r.ArtifactHash}}</code>{{end}}
+                    {{if r.ArtifactHash}}<code class="move-meta">{{truncateWidth(r.ArtifactHash, 10)}}</code>
+                    <button type="button" class="btn btn-sm btn-ghost" data-copy="{{r.ArtifactHash}}" aria-label="{{t("pPubCopyHash", "复制完整哈希")}}">{{t("pPubCopy", "复制")}}</button>{{end}}
                     </div>
                 </td>
                 <td class="col-actions" data-label="{{t("uiActions", "操作")}}">
@@ -145,13 +146,15 @@
                     {* 发布历史：本行展开，按页返回 Jet 片段；共用同一份行模板。
                        可见性由菜单按钮 product.publish_attempts 决定（迁移 673c）。 *}
                     {{if canHistory}}
+                    {* 发布历史进右抽屉：留在操作列里会把 11% 的操作列撑宽并压扁其它列。 *}
                     <button type="button" class="btn btn-sm btn-ghost"
-                            hx-get="/api/product/publish-attempts?project={{selectedProject}}&amp;productId={{r.ProductID}}&amp;page=1"
-                            hx-target="#ph-box-{{r.ProductID}}" hx-swap="innerHTML"
-                            hx-sync="this:drop" onclick="document.getElementById('ph-box-{{r.ProductID}}').hidden=false">{{t("pPubHistTitle", "发布历史")}}</button>
-                    <div class="ph-box" id="ph-box-{{r.ProductID}}" hidden></div>
+                            data-drawer-open data-drawer-size="wide"
+                            data-drawer-title="{{t("pPubHistTitle", "发布历史")}}"
+                            hx-get="/api/product/publish-attempts?project={{selectedProject}}&amp;productId={{r.ProductID}}&amp;page=1&amp;drawer=1"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                            hx-sync="this:drop">{{t("pPubHistTitle", "发布历史")}}</button>
                     {{end}}
-                    <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "id", r.ProductID) }}">{{t("pRowEdit", "编辑")}}</a>
+                    <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", r.ProductID) }}">{{t("pRowEdit", "编辑")}}</a>
                 </td>
             </tr>
             {{end}}

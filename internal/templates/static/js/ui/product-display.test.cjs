@@ -9,22 +9,28 @@ const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui'
 // vm 沙箱没有浏览器全局。脚本用 instanceof 收窄输入框，浏览器里恒真；
 // 桩必须是同名构造函数的实例，否则处理器一进来就 ReferenceError。
 class HTMLInputElement {}
+// 字数统计刷新靠派发 trix-change，沙箱里没有 CustomEvent 构造器。
+class CustomEvent { constructor(type, init) { this.type = type; this.detail = init && init.detail; } }
 
 function load(product, ratings = []) {
   let init, loadedHTML;
+  const dispatched = [];
   const source = product ? {textContent: JSON.stringify(product)} : null;
   const ratingNodes = ratings.map(score => ({dataset: {productRating: String(score)}, textContent: ''}));
   const input = Object.assign(Object.create(HTMLInputElement.prototype), {id: 'rich-descriptionHtml-product', value: ''});
   const spec = {dataset: {productSpec: 'v1'}, textContent: ''};
   const document = {
     getElementById: id => id === 'product-display-data' ? source : input,
-    querySelector: () => ({editor: {loadHTML: html => { loadedHTML = html; }}}),
+    querySelector: () => ({
+      editor: {loadHTML: html => { loadedHTML = html; }},
+      dispatchEvent: event => { dispatched.push(event.type); },
+    }),
     querySelectorAll: selector => selector === '[data-product-rating]' ? ratingNodes : [spec],
   };
   const window = {document, WBUI: {register: callback => {init = callback;}, markOnce: () => true}};
-  vm.runInNewContext(fs.readFileSync(path.join(UI_SRC, 'product-display.js'), 'utf8'), {window, HTMLInputElement});
+  vm.runInNewContext(fs.readFileSync(path.join(UI_SRC, 'product-display.js'), 'utf8'), {window, HTMLInputElement, CustomEvent});
   init();
-  return {api: window.WBProductDisplay, input, spec, loadedHTML, ratingNodes};
+  return {api: window.WBProductDisplay, input, spec, loadedHTML, ratingNodes, dispatched, assert};
 }
 
 test('编辑页从原始描述对象恢复富文本并保留规格名称为纯文本', () => {
@@ -34,6 +40,7 @@ test('编辑页从原始描述对象恢复富文本并保留规格名称为纯�
   assert.equal(state.input.value, '<p>原始描述</p>');
   assert.equal(state.loadedHTML, state.input.value);
   assert.equal(state.spec.textContent, '颜色 <红色>');
+  assert.deepEqual(state.dispatched, ['trix-change']);
 });
 
 test('无描述和已删除属性值保留可编辑状态与可识别的规格键', () => {

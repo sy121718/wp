@@ -107,3 +107,17 @@ type PriceAdjustmentResp struct {
 
 	Items []*PriceAdjustmentItemResp `json:"items,omitempty"`
 }
+
+// ProductPriceAdjustmentRowResp 是商品详情「调价历史」Tab 的一行：
+// 只给事实（规则、SKU、新旧价与时间），文案与金额显示归模板。
+type ProductPriceAdjustmentRowResp struct {
+	AdjustmentID string         `json:"adjustmentId"`
+	RuleType     string         `json:"ruleType"`
+	Note         string         `json:"note"`
+	OperatorID   string         `json:"operatorId"`
+	CreatedAt    utils.JSONTime `json:"createdAt"`
+	SKUCode      string         `json:"skuCode"`
+	OldPrice     float64        `json:"oldPrice"`
+	NewPrice     float64        `json:"newPrice"`
+	Diff         float64        `json:"diff"`
+}

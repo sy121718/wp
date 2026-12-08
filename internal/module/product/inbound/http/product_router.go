@@ -181,6 +181,13 @@ func registerProductPages(pages *web.Router, handle *ProductHandle) {
 	registerProductPricingPages(pages, handle)
 	registerProductSettingsPages(pages, handle)
 	pages.GET("/products/publish-records", mw.PageAuthz("/api/product/list"), handle.ProductPublishRecordPage).Name("admin.product.publishRecords")
+	// 列表行内 / 批量写碎片：沿用 /api/product/update 的既有权限码，不另造新权限。
+	pages.Fragment().POST("/products/status",
+		mw.CasbinMiddlewareForPath("/api/product/update"), handle.ProductStatusUpdate).Name("admin.product.status")
+	pages.Fragment().POST("/products/bulk-status",
+		mw.CasbinMiddlewareForPath("/api/product/update"), handle.BulkProductStatus).Name("admin.product.bulkStatus")
+	pages.Fragment().POST("/products/bulk-category",
+		mw.CasbinMiddlewareForPath("/api/product/update"), handle.BulkProductCategory).Name("admin.product.bulkCategory")
 }
 
 func registerProductListPages(pages *web.Router, h *ProductHandle) {

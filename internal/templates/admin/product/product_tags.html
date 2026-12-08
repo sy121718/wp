@@ -8,7 +8,6 @@
 {{block topbarTitle()}}{{ t("tagTitle", "商品标签") }}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
 {{ruleTypes := .RuleTypes}}
 {{fKeyword := .Query.Keyword}}
@@ -16,9 +15,6 @@
 {{canUpdate := isset(.Buttons["product.tag_update"])}}
 {{canDelete := isset(.Buttons["product.tag_delete"])}}
 {{canRecalc := isset(.Buttons["product.tag_recalc"])}}
-{{editItem := .["EditItem"]}}
-{{isEdit := isset(.EditItem) && .EditItem != nil}}
-{{formAllowed := isEdit ? canUpdate : canCreate}}
 {{baseHref := route("admin.product.tags", "project", selectedProject)}}
 
 <div class="stack">
@@ -29,63 +25,8 @@
     </form>
     {{end}}
 
-    <div class="taxonomy-split">
-        <section class="card card-body taxonomy-split-form">
-            <div class="taxonomy-form-head">
-                <h2 class="card-title">{{if isEdit}}{{ t("taxQuickEdit", "快速编辑") }}{{else}}{{ t("tagNewTitle", "新建标签") }}{{end}}</h2>
-                {{if isEdit}}
-                <div class="taxonomy-form-links">
-                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", editItem.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
-                    <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("taxSwitchNew", "切换为新增") }}</a>
-                </div>
-                {{end}}
-            </div>
-            <form data-write id="tag-quick-form"
-                  hx-post="/api/product/tag/{{if isEdit}}update{{else}}create{{end}}"
-                  hx-target="find [data-write-result]" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                  data-write-builder="product-tag" data-write-next="{{ safeURL((baseHref)) }}" class="form-stack">
-                <div data-write-result></div>
-                <p class="form-hint" data-write-status role="status" hidden></p>
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                {{if isEdit}}<input type="hidden" name="id" value="{{editItem.ID}}">{{end}}
-
-                <div class="form-field">
-                    <label class="form-label req" for="tag-q-name">{{t("tagNameLabel", "标签名称")}}</label>
-                    <input class="form-input" id="tag-q-name" type="text" name="name" value="{{if isEdit}}{{editItem.Name}}{{end}}" placeholder="{{t("tagNameLabel", "标签名称")}}" required>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="tag-q-slug">{{t("tagSlugLabel", "URL 段")}}</label>
-                    <input class="form-input" id="tag-q-slug" type="text" name="slug" value="{{if isEdit}}{{editItem.Slug}}{{end}}" placeholder="{{t("tagSlugLabel", "URL 段")}}" autocomplete="off">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="tag-q-kind">{{t("tagKindLabel", "类型")}}</label>
-                    {{qKind := "manual"}}{{if isEdit}}{{qKind = editItem.Kind}}{{end}}
-                    <select class="form-select" id="tag-q-kind" name="kind">
-                        <option value="manual" {{if qKind == "manual"}}selected{{end}}>{{t("tagManualLabel", "手工标签")}}</option>
-                        <option value="rule" {{if qKind == "rule"}}selected{{end}}>{{t("tagRuleKindText", "自动标签（按规则）")}}</option>
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="tag-q-sort">{{t("tagSort", "排序")}}</label>
-                    <input class="form-input" id="tag-q-sort" type="number" name="sort" value="{{if isEdit}}{{editItem.Sort}}{{else}}0{{end}}" inputmode="numeric" step="1">
-                </div>
-                {{if isEdit}}
-                <input type="hidden" name="ruleType" value="{{editItem.RuleType}}">
-                {{if editItem.RuleValues.HasDays}}<input type="hidden" name="days" value="{{editItem.RuleValues.Days}}">{{end}}
-                {{if editItem.RuleValues.HasMinPrice}}<input type="hidden" name="minPrice" value="{{editItem.RuleValues.MinPrice}}">{{end}}
-                {{if editItem.RuleValues.HasMaxPrice}}<input type="hidden" name="maxPrice" value="{{editItem.RuleValues.MaxPrice}}">{{end}}
-                {{else}}
-                <input type="hidden" name="ruleType" value="">
-                {{end}}
-                <div class="form-actions">
-                    <button data-requires-js hidden type="submit" class="btn btn-primary"{{if !formAllowed}} disabled{{end}}>{{ t("uiActionSave", "保存") }}</button>
-                </div>
-            </form>
-        </section>
-
-        <div class="taxonomy-split-list">
+    <div class="stack">
+    <div class="stack">
             {{yield listFilterOpen()}}
             <form method="get" action="/admin/product-tags" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
@@ -116,7 +57,11 @@
                 <button data-requires-js hidden type="submit" form="tag-recalc-all" class="btn btn-sm">{{ t("tagRecalcAll", "重算本工程全部自动标签") }}</button>
                 {{end}}
                 {{if canCreate}}
-                <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.tagsNew", "project", selectedProject) }}">＋ {{ t("tagNewTitle", "新建标签") }}</a>
+                <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
+                        data-drawer-title="{{ t("tagNewTitle", "新建标签") }}"
+                        hx-get="{{ safeURL(route("admin.product.tagsNew", "project", selectedProject)) }}&drawer=1"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        hx-sync="this:drop">＋ {{ t("tagNewTitle", "新建标签") }}</button>
                 {{end}}
                 {{yield listCardTools()}}
             {{yield listCardHeadClose()}}
@@ -166,7 +111,7 @@
                             </td></tr>
                             {{else}}
                             {{range _, tag := .Result.Items}}
-                            <tr{{if isEdit && editItem.ID == tag.ID}} class="taxonomy-row-active"{{end}}>
+                            <tr>
                                 <td class="col-check">
                                     <input type="checkbox" name="ids" value="{{tag.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                                 </td>
@@ -184,7 +129,11 @@
                                 <td class="col-actions">
                                     <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "tag", "id", tag.ID) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
                                     {{if canUpdate}}
-                                    <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/product-tags", "project", selectedProject, "edit", tag.ID) }}">{{ t("taxQuickEdit", "快速编辑") }}</a>
+                                    <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
+                                            data-drawer-title="{{tag.Name}}"
+                                            hx-get="{{ safeURL(route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID)) }}&drawer=1"
+                                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                                            hx-sync="this:drop">{{ t("uiActEdit", "编辑") }}</button>
                                     <a class="btn btn-sm" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
                                     {{end}}
                                     {{if tag.Kind == "rule"}}

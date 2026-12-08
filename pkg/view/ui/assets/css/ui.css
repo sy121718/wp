@@ -1078,6 +1078,8 @@ button.row-title-link {
 }
 .data-table thead th.col-actions {
     position: sticky; right: 0; z-index: 3;
+    /* 空表时旁边若有 .col-fill 吃满宽度，操作列表头会被压成「操 / 作」两行。 */
+    white-space: nowrap;
     background: var(--sky-c-bg-soft, #f4f5f6);
     box-shadow: inset 1px 0 0 var(--sky-c-border, #e5e7eb),
                 -8px 0 16px -8px rgba(16, 20, 26, .08);

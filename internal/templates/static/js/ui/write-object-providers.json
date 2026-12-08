@@ -3,7 +3,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateReq",
     "provider": "product-edit",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "15ea00b2e577b618",
+    "sourceHash": "d9eb30cce628ae52",
     "fields": [
       "id",
       "projectId",
@@ -50,6 +50,8 @@
           "extraBlockId",
           "primaryCategoryId",
           "description",
+          "seoTitle",
+          "seoDescription",
           "attributeIds",
           "categoryIds",
           "tagIds",
@@ -74,6 +76,8 @@
           "extraBlockId",
           "primaryCategoryId",
           "description",
+          "seoTitle",
+          "seoDescription",
           "attributeIds",
           "categoryIds",
           "tagIds",
@@ -100,6 +104,8 @@
           "extraBlockId",
           "primaryCategoryId",
           "description",
+          "seoTitle",
+          "seoDescription",
           "attributeIds",
           "categoryIds",
           "tagIds",
@@ -111,7 +117,7 @@
         "endpoint": "POST /api/product/update"
       }
     ],
-    "caseShape": "c13fc51bada201c5",
+    "caseShape": "8e7500247eb79e0c",
     "driver": "scripts/write-object-keys.js",
     "driverHash": "d4d428fbdf23083f",
     "keys": [
@@ -130,6 +136,8 @@
       "name",
       "primaryCategoryId",
       "projectId",
+      "seoDescription",
+      "seoTitle",
       "sku",
       "slug",
       "status",
@@ -143,7 +151,7 @@
     "dto": "go_wp/internal/module/product/dto.CreateTagReq",
     "provider": "product-tag",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "15ea00b2e577b618",
+    "sourceHash": "d9eb30cce628ae52",
     "fields": [
       "projectId",
       "name",
@@ -186,7 +194,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateTagReq",
     "provider": "product-tag",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "15ea00b2e577b618",
+    "sourceHash": "d9eb30cce628ae52",
     "fields": [
       "id",
       "projectId",
@@ -232,7 +240,7 @@
     "dto": "go_wp/internal/module/product/dto.CreateCategoryReq",
     "provider": "product-category",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "15ea00b2e577b618",
+    "sourceHash": "d9eb30cce628ae52",
     "fields": [
       "projectId",
       "parentId",
@@ -277,7 +285,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateCategoryReq",
     "provider": "product-category",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "15ea00b2e577b618",
+    "sourceHash": "d9eb30cce628ae52",
     "fields": [
       "id",
       "projectId",
@@ -325,7 +333,7 @@
     "dto": "go_wp/internal/module/product/dto.BulkPricingJSONReq",
     "provider": "product-bulk-pricing",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "15ea00b2e577b618",
+    "sourceHash": "d9eb30cce628ae52",
     "fields": [
       "ids",
       "projectId",

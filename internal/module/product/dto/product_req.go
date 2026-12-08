@@ -93,11 +93,14 @@ type GetReq struct {
 }
 
 type ListReq struct {
-	ProjectID string `form:"projectId"`
-	Keyword   string `form:"keyword"`
-	Status    string `form:"status"`
-	Page      int    `form:"page"`
-	Size      int    `form:"size"`
+	ProjectID  string `form:"projectId"`
+	Keyword    string `form:"keyword"`
+	Status     string `form:"status"`
+	CategoryID string `form:"categoryId"`
+	BrandID    string `form:"brandId"`
+	TagID      string `form:"tagId"`
+	Page       int    `form:"page"`
+	Size       int    `form:"size"`
 	// IDs 是页面可见范围过滤，只由服务端填充。
 	IDs []string `form:"-" json:"-"`
 }

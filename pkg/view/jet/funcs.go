@@ -12,6 +12,7 @@ import (
 	jet "go_wp/pkg/view/engine"
 
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
@@ -32,6 +33,7 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("formValue", formValue)
 	set.AddGlobal("formChecked", formChecked)
 	set.AddGlobal("joinNonEmpty", joinNonEmpty)
+	set.AddGlobal("richText", richText)
 	set.AddGlobal("has", has)
 	set.AddGlobal("currencyPrefix", currencyPrefix)
 	set.AddGlobal("percentChange", percentChange)
@@ -534,6 +536,36 @@ func sprintf(pattern string, args ...any) string {
 	return out
 }
 
+// richText 从存储的富文本对象里取出可编辑正文：商品/内容把正文存成
+// {"html": "..."}，模板需要的是里面的 HTML 原文，不是一个 JSON 字面量。
+// 不是对象形态时按纯字符串处理，空值给空串（编辑器就当空文档）。
+func richText(raw any) string {
+	switch v := raw.(type) {
+	case nil:
+		return ""
+	case string:
+		return v
+	case []byte:
+		return richText(string(v))
+	}
+	switch v := reflect.ValueOf(raw); v.Kind() {
+	case reflect.String:
+		return v.String()
+	case reflect.Slice:
+		if v.Type().Elem().Kind() == reflect.Uint8 {
+			return richText(v.Bytes())
+		}
+	}
+	out := map[string]any{}
+	if b, err := jsonx.Marshal(raw); err == nil {
+		_ = jsonx.Unmarshal(b, &out)
+	}
+	if value, ok := out["html"].(string); ok {
+		return value
+	}
+	return ""
+}
+
 func queryURL(base string, kv ...any) string {
 	return safeURL(pagination.QueryURL(base, kv...))
 }
@@ -561,14 +593,29 @@ func formatTime(raw any) string {
 			return ""
 		}
 		return v.Local().Format("2006-01-02 15:04")
+	case utils.JSONTime:
+		// JSONTime 内部就是 time.Time：先走类型分支，才不会退到字符串兜底再被按 UTC 解析一次。
+		if v.IsZero() {
+			return ""
+		}
+		return v.Time().Local().Format("2006-01-02 15:04")
+	case *utils.JSONTime:
+		if v == nil || v.IsZero() {
+			return ""
+		}
+		return v.Time().Local().Format("2006-01-02 15:04")
 	}
 	s := strings.TrimSpace(stringify(raw))
 	if s == "" {
 		return ""
 	}
-	for _, layout := range []string{time.RFC3339, "2006-01-02 15:04:05", "2006-01-02T15:04:05"} {
-		if t, err := time.Parse(layout, s); err == nil {
-			return t.Local().Format("2006-01-02 15:04")
+	if t, err := time.Parse(time.RFC3339, s); err == nil {
+		return t.Local().Format("2006-01-02 15:04")
+	}
+	// 不带时区的字面量按本地时区解释：time.Parse 会当成 UTC，再 Local() 就多加了 8 小时。
+	for _, layout := range []string{"2006-01-02 15:04:05", "2006-01-02T15:04:05", "2006-01-02 15:04", "2006-01-02"} {
+		if t, err := time.ParseInLocation(layout, s, time.Local); err == nil {
+			return t.Format("2006-01-02 15:04")
 		}
 	}
 	return s

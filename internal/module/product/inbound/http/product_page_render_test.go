@@ -110,6 +110,20 @@ func (s *productPageReaderStub) QueryProducts(_ context.Context, req *productdto
 	}
 	return &productdto.ProductListResp{Items: []*productdto.ProductResp{}, Page: 1, Size: 20}, nil
 }
+// ProductPriceAdjustments 桩给空历史：详情页要能渲染出空的「调价历史」Tab。
+func (s *productPageReaderStub) ProductPriceAdjustments(_ context.Context, _, _ string, _ int) ([]*productdto.ProductPriceAdjustmentRowResp, error) {
+	return nil, nil
+}
+
+// ProductStatusCounts 桩只给「全部」一个总数：模板只要有 counts 就能渲染状态 Tab。
+func (s *productPageReaderStub) ProductStatusCounts(_ context.Context, _ *productdto.ListReq) (map[string]int64, error) {
+	var total int64
+	if s.result != nil {
+		total = s.result.Total
+	}
+	return map[string]int64{"": total}, nil
+}
+
 func (s *productPageReaderStub) Get(_ context.Context, req *productdto.GetReq) (*productdto.ProductResp, error) {
 	if s.detailErr != nil {
 		return nil, s.detailErr

@@ -406,16 +406,44 @@ func (s *Service) BulkUpdateVariantPrices(ctx context.Context, req *productdto.B
 		if serr := s.productWriteScopeTx(ctx, tx, pid); serr != nil {
 			return serr
 		}
+		now := time.Now()
+		items := make([]*productmodel.PriceAdjustmentItemEntity, 0, len(req.VariantIDs))
 		for _, vid := range req.VariantIDs {
 			vid = strings.TrimSpace(vid)
 			if vid == "" {
 				continue
 			}
+			before, gerr := s.m.GetVariant(ctx, vid)
+			if gerr != nil {
+				return gerr
+			}
 			if uerr := s.m.UpdateVariantPriceTx(ctx, tx, vid, req.Price, req.ComparePrice, req.ClearCompare); uerr != nil {
 				return uerr
 			}
+			// 手工批量设价同样进调价台账：价格变了就要有留痕，不能只有规则调价才记账。
+			if before != nil && before.Price != req.Price {
+				items = append(items, &productmodel.PriceAdjustmentItemEntity{
+					ID: uuid.NewString(), ProductID: before.ProductID, VariantID: vid,
+					SKUCode: before.SKUCode, OldPrice: before.Price, NewPrice: req.Price,
+					CreatedAt: now,
+				})
+			}
 		}
-		return nil
+		if len(items) == 0 {
+			return nil
+		}
+		adj := &productmodel.PriceAdjustmentEntity{
+			ID: uuid.NewString(), ProjectID: pid,
+			RuleType: productenums.PricingRuleFixedPrice, RuleParams: json.RawMessage(`{"amount":0}`),
+			Rounding: "none", Scope: "variant", Filter: json.RawMessage(`{}`),
+			VariantCount: len(items), ChangedCount: len(items),
+			Note: strings.TrimSpace(req.Note), OperatorID: strings.TrimSpace(req.OperatorID),
+			CreatedAt: now,
+		}
+		for _, it := range items {
+			it.AdjustmentID = adj.ID
+		}
+		return s.m.CreateAdjustmentWithItemsTx(tx, adj, items)
 	})
 }
 
@@ -473,7 +501,7 @@ func (s *Service) ListVariantOptions(ctx context.Context, req *productdto.ListVa
 	if perr != nil {
 		return nil, perr
 	}
-	products, lerr := s.m.List(ctx, projectID, strings.TrimSpace(req.Keyword), "", nil, maxPageSize, 0)
+	products, lerr := s.m.List(ctx, productmodel.ProductListFilter{ProjectID: projectID, Keyword: strings.TrimSpace(req.Keyword)}, maxPageSize, 0)
 	if lerr != nil {
 		return nil, lerr
 	}

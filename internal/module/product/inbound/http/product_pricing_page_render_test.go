@@ -43,6 +43,18 @@ func (s *pricingCatalogStub) ListPricingRuleTypes(context.Context) []*productdto
 func (s *pricingCatalogStub) ListPricingRoundingOptions(context.Context) []*productdto.PricingRoundingOptionResp {
 	return []*productdto.PricingRoundingOptionResp{{Value: "none"}}
 }
+func (s *pricingCatalogStub) QueryCategories(context.Context, *productdto.CatalogTaxonomyReq) (*productdto.CategorySearchResp, error) {
+	return &productdto.CategorySearchResp{}, nil
+}
+
+func (s *pricingCatalogStub) QueryBrands(context.Context, *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.BrandResp], error) {
+	return &productdto.TaxonomyListResp[*productdto.BrandResp]{}, nil
+}
+
+func (s *pricingCatalogStub) QueryTags(context.Context, *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.TagResp], error) {
+	return &productdto.TaxonomyListResp[*productdto.TagResp]{}, nil
+}
+
 func (s *pricingCatalogStub) ListPriceAdjustments(_ context.Context, req *productdto.ListPriceAdjustmentReq) ([]*productdto.PriceAdjustmentResp, error) {
 	s.historyReq = req
 	return []*productdto.PriceAdjustmentResp{}, s.historyErr
@@ -66,7 +78,7 @@ func TestProductPricingPageUsesBusinessObjectsAndHTMLWrites(t *testing.T) {
 		t.Fatalf("页面应成功：%d %s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"</html>", "定价工具", "统一售价", "调价留痕", "data-pricing-preview", "data-write-status", "hx-post=\"/api/product/pricing/preview\"", "hx-post=\"/api/product/pricing/apply\""} {
+	for _, want := range []string{"</html>", "定价工具", "统一售价", "调价留痕", "data-write-status", "data-rule-param", "hx-post=\"/api/product/pricing/preview\"", "hx-post=\"/api/product/pricing/apply\""} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("页面缺少 %q：%s", want, body)
 		}

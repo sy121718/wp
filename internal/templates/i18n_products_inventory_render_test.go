@@ -299,7 +299,7 @@ func TestGroupDPricingPageRenders(t *testing.T) {
 		}},
 	})
 	assertGroupDPage(t, "product_pricing", data,
-		"定价工具", "应用调价（落库）", "试算预览（未落库）")
+		"定价工具", "应用调价（落库）", "data-rule-param")
 	assertGroupDPage(t, "product_pricing_history", data,
 		"调价留痕", "备注：国庆前提价")
 }
