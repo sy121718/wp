@@ -86,7 +86,7 @@ func (h *Handle) settingsData(ctx context.Context, project string) (*orderdto.Or
 			Title:       orderenums.OrderSettingsTitle,
 			Projects:    list,
 			Settings:    &orderdto.OrderSettingsReq{},
-			CarrierHref: "/admin/carriers",
+			CarrierHref: "/admin/order-carriers",
 			CouponHref:  "/admin/coupons",
 		}, nil
 	}

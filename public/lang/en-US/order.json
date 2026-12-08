@@ -1691,6 +1691,14 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeEstEmpty",
+      "value": "No unsettled estimated orders in this window.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
       "key": "oeFeeEmpty",
       "value": "No fee records yet.",
       "scope": "admin_ui",
@@ -2153,6 +2161,46 @@
       "httpCode": 200,
       "category": "order",
       "remark": "stage-e"
+    },
+    {
+      "key": "oeSlowEmpty",
+      "value": "No products with sales in this window.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
+      "key": "oeTabPeriod",
+      "value": "Period settlement",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
+      "key": "oeTabRisk",
+      "value": "Estimates & exceptions",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
+      "key": "oeTabSlow",
+      "value": "Slow movers",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
+      "key": "oeTabWf",
+      "value": "Waterfall & sources",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
     },
     {
       "key": "ordActionCancel",
@@ -4409,6 +4457,30 @@
       "httpCode": 200,
       "category": "order",
       "remark": ""
+    },
+    {
+      "key": "owTabOrders",
+      "value": "Order lines",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
+      "key": "owTabPeriod",
+      "value": "Period summary",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
+      "key": "owTabProducts",
+      "value": "Products sold",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
     },
     {
       "key": "owToAftersale",

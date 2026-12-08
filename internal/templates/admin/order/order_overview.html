@@ -6,6 +6,7 @@
      · 更正差额与完结后调整单单列，不回写原订单利润（见订单详情）。
    整页只读：筛选是普通 GET 表单，趋势是服务端 SVG。 *}
 {{extends "../layout.html"}}
+{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("oeOvTitle", "订单概览") }}{{end}}
 {{block topbarTitle()}}{{ t("oeOvTitle", "订单概览") }}{{end}}
 {{block body()}}
@@ -49,7 +50,17 @@
         </div>
     </section>
 
-    {* ===== 利润瀑布（已结算口径） ===== *}
+    {* 四块分析面按用途切 Tab：读者一次只看一类，避免 7 块纵向平铺。 *}
+    {{yield tabsOpen()}}
+    {{yield tabListOpen()}}
+        {{yield tabButton(panel="oe-wf", label=t("oeTabWf", "瀑布与来源"), active=true)}}
+        {{yield tabButton(panel="oe-period", label=t("oeTabPeriod", "周期结算"))}}
+        {{yield tabButton(panel="oe-risk", label=t("oeTabRisk", "预估与异常"))}}
+        {{yield tabButton(panel="oe-slow", label=t("oeTabSlow", "滞销商品"))}}
+    {{yield tabListClose()}}
+
+    {{yield tabPanelOpen(panel="oe-wf", active=true)}}
+    <div class="stack">
     <section class="card card-body">
         <h2 class="card-title">{{ t("oeOvWf", "利润瀑布（已结算）") }}</h2>
         <div class="table-wrap table-scroll" tabindex="0">
@@ -97,15 +108,24 @@
         </section>
     </div>
 
-    {* ===== 共轴趋势（服务端 SVG，与商品概览同一时间窗） ===== *}
+    </div>
+    {{yield tabPanelClose()}}
+
+    {* ===== 周期结算：共轴趋势（服务端 SVG，与商品概览同一时间窗） ===== *}
+    {{yield tabPanelOpen(panel="oe-period")}}
+    <div class="stack">
     {{include "components/order_settlement_metrics.html" .Settlement}}
     {{include "components/order_settlement_periods.html" .Settlement}}
+    </div>
+    {{yield tabPanelClose()}}
 
-    {* ===== 清单：预估利润低者 / 亏损（双列并排） ===== *}
+    {* ===== 预估与异常：清单「预估利润低者 / 亏损」 ===== *}
+    {{yield tabPanelOpen(panel="oe-risk")}}
+    <div class="stack">
     <div class="grid-split">
         <section class="card card-body">
             <h2 class="card-title">{{ t("oeOvEstList", "预估利润（未完结）") }}</h2>
-            {{if len(.EstimatedOrders) == 0}}<p class="hint">{{ t("oeOvEmpty", "这段时间没有已结算订单。") }}</p>{{else}}
+            {{if len(.EstimatedOrders) == 0}}<p class="hint">{{ t("oeEstEmpty", "这段时间没有未完结的预估订单。") }}</p>{{else}}
             <table class="data-table">
                 <thead><tr><th>{{ t("oeOvOrderNo", "订单号") }}</th><th>{{ t("oeOvProfit", "利润") }}</th><th></th></tr></thead>
                 <tbody>
@@ -139,9 +159,14 @@
         </section>
     </div>
 
+    </div>
+    {{yield tabPanelClose()}}
+
+    {* ===== 滞销：销量最低的商品 ===== *}
+    {{yield tabPanelOpen(panel="oe-slow")}}
     <section class="card card-body">
         <h2 class="card-title">{{ t("oeOvSlow", "滞销榜（销量最低）") }}</h2>
-        {{if len(.SlowProducts) == 0}}<p class="hint">{{ t("oeOvEmpty", "这段时间没有已结算订单。") }}</p>{{else}}
+        {{if len(.SlowProducts) == 0}}<p class="hint">{{ t("oeSlowEmpty", "这段时间没有可统计销量的商品。") }}</p>{{else}}
         <table class="data-table">
             <thead><tr><th>{{ t("oeOvProduct", "商品") }}</th><th>{{ t("oeOvUnits", "销量") }}</th></tr></thead>
             <tbody>
@@ -152,5 +177,7 @@
         </table>
         {{end}}
     </section>
+    {{yield tabPanelClose()}}
+    {{yield tabsClose()}}
 </div>
 {{end}}

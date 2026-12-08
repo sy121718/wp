@@ -1691,6 +1691,14 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeEstEmpty",
+      "value": "这段时间没有未完结的预估订单。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
       "key": "oeFeeEmpty",
       "value": "这一单还没有费用记录。",
       "scope": "admin_ui",
@@ -2153,6 +2161,46 @@
       "httpCode": 200,
       "category": "order",
       "remark": "stage-e"
+    },
+    {
+      "key": "oeSlowEmpty",
+      "value": "这段时间没有可统计销量的商品。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
+      "key": "oeTabPeriod",
+      "value": "周期结算",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
+      "key": "oeTabRisk",
+      "value": "预估与异常",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
+      "key": "oeTabSlow",
+      "value": "滞销商品",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
+      "key": "oeTabWf",
+      "value": "瀑布与来源",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
     },
     {
       "key": "ordActionCancel",
@@ -4409,6 +4457,30 @@
       "httpCode": 200,
       "category": "order",
       "remark": ""
+    },
+    {
+      "key": "owTabOrders",
+      "value": "订单明细",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
+      "key": "owTabPeriod",
+      "value": "周期汇总",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
+    },
+    {
+      "key": "owTabProducts",
+      "value": "商品销量",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_overview.html|order_completed.html"
     },
     {
       "key": "owToAftersale",

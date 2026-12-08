@@ -1,0 +1,106 @@
+package orderhttp
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+
+	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web/webtest"
+)
+
+// orderEmptyProjects 是没有工程的站点列表：用于「未选工程」分支（该分支不碰服务）。
+type orderEmptyProjects struct {
+	projectcontract.ProjectService
+}
+
+func (orderEmptyProjects) List(context.Context) ([]projectcontract.ProjectResp, error) {
+	return nil, nil
+}
+
+// 概览与已完结页都把多块表切进了 tabs_shell：断言面板 id、按钮、以及
+// 空态文案不再串用（预估 / 滞销 各有各的句子）。
+func TestOrderReportPagesUseTabsShell(t *testing.T) {
+	cases := []struct {
+		file   string
+		panels []string
+		keys   []string
+	}{
+		{
+			file:   "../../../../templates/admin/order/order_overview.html",
+			panels: []string{"oe-wf", "oe-period", "oe-risk", "oe-slow"},
+			keys:   []string{"oeTabWf", "oeTabPeriod", "oeTabRisk", "oeTabSlow", "oeEstEmpty", "oeSlowEmpty"},
+		},
+		{
+			file:   "../../../../templates/admin/order/order_completed.html",
+			panels: []string{"ow-period", "ow-products", "ow-orders"},
+			keys:   []string{"owTabPeriod", "owTabProducts", "owTabOrders"},
+		},
+	}
+	for _, tc := range cases {
+		raw, err := os.ReadFile(tc.file)
+		if err != nil {
+			t.Fatalf("read %s: %v", tc.file, err)
+		}
+		body := string(raw)
+		if !strings.Contains(body, `{{import "../partials/tabs_shell.html"}}`) {
+			t.Fatalf("%s 未接入 tabs_shell", tc.file)
+		}
+		for _, panel := range tc.panels {
+			if !strings.Contains(body, `panel="`+panel+`"`) {
+				t.Fatalf("%s 缺面板 %q", tc.file, panel)
+			}
+		}
+		for _, key := range tc.keys {
+			if !strings.Contains(body, `"`+key+`"`) {
+				t.Fatalf("%s 缺词条 %q", tc.file, key)
+			}
+		}
+	}
+}
+
+// 预估利润与滞销榜不能再借用「已结算订单」的空态句。
+func TestOrderOverviewEmptyStatesAreSpecific(t *testing.T) {
+	raw, err := os.ReadFile("../../../../templates/admin/order/order_overview.html")
+	if err != nil {
+		t.Fatalf("read overview: %v", err)
+	}
+	body := string(raw)
+	estStart := strings.Index(body, `t("oeOvEstList"`)
+	slowStart := strings.Index(body, `t("oeOvSlow"`)
+	if estStart < 0 || slowStart < 0 || slowStart < estStart {
+		t.Fatalf("未找到预估利润 / 滞销榜标题")
+	}
+	for _, section := range []string{body[estStart:slowStart], body[slowStart:]} {
+		if strings.Contains(section, `t("oeOvEmpty"`) {
+			t.Fatal("预估利润或滞销榜仍在用「已结算订单」的空态文案")
+		}
+	}
+}
+
+// 未选工程时的承运商入口必须是真实路由，不能指向不存在的 /admin/carriers。
+func TestOrderSettingsCarrierHrefExists(t *testing.T) {
+	rec := httptest.NewRecorder()
+	c := webtest.Context(nil, rec)
+	renderer := &orderPaginationRender{delegate: templates.NewJetHTMLRender("../../../../templates", true)}
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/orders/settings", nil))
+	c.SetRenderer(renderer)
+	text.AttachScope(c)
+	NewHandle(nil, OrderPagePorts{Projects: orderEmptyProjects{}}).OrderSettingsPage(c)
+	c.WriteHeader(0)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, `"/admin/carriers`) {
+		t.Fatal("承运商入口仍指向不存在的 /admin/carriers")
+	}
+	if !strings.Contains(body, "/admin/order-carriers") {
+		t.Fatalf("未渲染真实承运商入口，body = %s", body)
+	}
+}
