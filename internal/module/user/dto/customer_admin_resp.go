@@ -66,3 +66,14 @@ type CustomerUnlockResp struct {
 	// MsgKey 是本次操作对应的消息事实 key；控制器只把它交给共享成功出口。
 	MsgKey string `json:"-"`
 }
+
+// CustomerCreateResp 是「新建客户」的回执事实。
+// Password 只在服务端生成时非空，且只回给这一次的界面回执 —— 不写日志、不入库明文。
+type CustomerCreateResp struct {
+	CustomerID uint64 `json:"customerId"`
+	Username   string `json:"username"`
+	Email      string `json:"email"`
+	Password   string `json:"-"`
+	// Generated 表示密码由服务端生成（界面要把它显示出来让运营转交）。
+	Generated bool `json:"-"`
+}

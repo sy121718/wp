@@ -28,6 +28,7 @@
 {{fRfm := .FilterRfm}}
 {{fTier := .FilterTier}}
 {{tiers := .TierOptions}}
+{{advanced := fMinOrders != "" || fRfm != "" || fSegmentFrom != "" || fSegmentTo != "" || fFrom != "" || fTo != ""}}
 {{fPage := .Page}}
 {{fLimit := .Limit}}
 <div class="stack customers-page" data-write-host>
@@ -79,25 +80,6 @@
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="customers-filter-minOrders">{{ t("custMinOrders", "复购次数") }}</label>
-                    <select class="form-select" id="customers-filter-minOrders" name="minOrders">
-                        <option value=""{{if fMinOrders == ""}} selected{{end}}>{{ t("custMinOrdAny", "不限次数") }}</option>
-                        <option value="2"{{if fMinOrders == "2"}} selected{{end}}>{{ t("custMinOrders2", "下过 ≥2 单") }}</option>
-                        <option value="3"{{if fMinOrders == "3"}} selected{{end}}>{{ t("custMinOrders3", "下过 ≥3 单") }}</option>
-                        <option value="5"{{if fMinOrders == "5"}} selected{{end}}>{{ t("custMinOrders5", "下过 ≥5 单") }}</option>
-                        <option value="10"{{if fMinOrders == "10"}} selected{{end}}>{{ t("custMinOrders10", "下过 ≥10 单") }}</option>
-                    </select>
-                </div>
-                <div class="filter-field">
-                    <label for="customers-filter-rfm">{{ t("custFieldRfm", "RFM 分段") }}</label>
-                    <select class="form-select" id="customers-filter-rfm" name="rfm">
-                        <option value=""{{if fRfm == ""}} selected{{end}}>{{ t("custRfmAll", "不限分段") }}</option>
-                        <option value="vip"{{if fRfm == "vip"}} selected{{end}}>{{ t("custRfmVip", "高价值") }}</option>
-                        <option value="potential"{{if fRfm == "potential"}} selected{{end}}>{{ t("custRfmPromis", "潜力") }}</option>
-                        <option value="low_value"{{if fRfm == "low_value"}} selected{{end}}>{{ t("custRfmLow", "一般") }}</option>
-                    </select>
-                </div>
-                <div class="filter-field">
                     <label for="customers-filter-tier">{{ t("custFieldTier", "会员等级") }}</label>
                     <select class="form-select" id="customers-filter-tier" name="tier">
                         <option value=""{{if fTier == ""}} selected{{end}}>{{ t("custTierNone", "不限等级") }}</option>
@@ -106,35 +88,67 @@
                         {{end}}
                     </select>
                 </div>
-                <div class="filter-field">
-                    <span class="filter-axis-label">{{ t("custOrderWindow", "下单时间") }}</span>
-                    {{include "../partials/date_filter.html" map(
-
-                        "idPrefix", "seg",
-                        "formAction", "",
-                        "fromName", "segmentFrom", "toName", "segmentTo",
-                        "from", fSegmentFrom, "to", fSegmentTo,
-                        "presetName", "segPreset",
-                        "resetHref", "", "hint", "",
-                        "showActions", "0")}}
+                <div class="filter-actions">
+                    <button class="btn btn-sm btn-primary" type="submit">{{ t("custFilterRun", "查询") }}</button>
+                    <a class="btn btn-sm" href="/admin/customers">{{ t("custFilterReset", "重置") }}</a>
                 </div>
-                <div class="filter-field">
-                    <span class="filter-axis-label">{{ t("custRegWindow", "注册时间") }}</span>
-                    {{include "../partials/date_filter.html" map(
 
-                        "idPrefix", "reg",
-                        "formAction", "",
-                        "fromName", "registeredFrom", "toName", "registeredTo",
-                        "from", fFrom, "to", fTo,
-                        "presetName", "regPreset",
-                        "resetHref", "/admin/customers",
-                        "hint", "")}}
-                </div>
+                {* 高级筛选折叠：低频维度（复购次数 / RFM / 下单时间 / 注册时间）默认收起。
+                   折叠块里的控件仍属于同一个 GET 表单 —— 收起不等于不提交：
+                   只要值还在，提交时照样带上，避免「筛选条件看起来没了但列表还是筛过的」。 *}
+                <details class="disclosure filter-disclosure"{{if advanced}} open{{end}}>
+                    <summary class="card-header">{{ t("custFilterMore", "高级筛选") }}</summary>
+                    <div class="filter-fields">
+                        <div class="filter-field">
+                            <label for="customers-filter-minOrders">{{ t("custMinOrders", "复购次数") }}</label>
+                            <select class="form-select" id="customers-filter-minOrders" name="minOrders">
+                                <option value=""{{if fMinOrders == ""}} selected{{end}}>{{ t("custMinOrdAny", "不限次数") }}</option>
+                                <option value="2"{{if fMinOrders == "2"}} selected{{end}}>{{ t("custMinOrders2", "下过 ≥2 单") }}</option>
+                                <option value="3"{{if fMinOrders == "3"}} selected{{end}}>{{ t("custMinOrders3", "下过 ≥3 单") }}</option>
+                                <option value="5"{{if fMinOrders == "5"}} selected{{end}}>{{ t("custMinOrders5", "下过 ≥5 单") }}</option>
+                                <option value="10"{{if fMinOrders == "10"}} selected{{end}}>{{ t("custMinOrders10", "下过 ≥10 单") }}</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label for="customers-filter-rfm">{{ t("custFieldRfm", "RFM 分段") }}</label>
+                            <select class="form-select" id="customers-filter-rfm" name="rfm">
+                                <option value=""{{if fRfm == ""}} selected{{end}}>{{ t("custRfmAll", "不限分段") }}</option>
+                                <option value="vip"{{if fRfm == "vip"}} selected{{end}}>{{ t("custRfmVip", "高价值") }}</option>
+                                <option value="potential"{{if fRfm == "potential"}} selected{{end}}>{{ t("custRfmPromis", "潜力") }}</option>
+                                <option value="low_value"{{if fRfm == "low_value"}} selected{{end}}>{{ t("custRfmLow", "一般") }}</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <span class="filter-axis-label">{{ t("custOrderWindow", "下单时间") }}</span>
+                            {{include "../partials/date_filter.html" map(
+                                "idPrefix", "seg",
+                                "formAction", "",
+                                "fromName", "segmentFrom", "toName", "segmentTo",
+                                "from", fSegmentFrom, "to", fSegmentTo,
+                                "presetName", "segPreset",
+                                "resetHref", "", "hint", "",
+                                "showActions", "0")}}
+                        </div>
+                        <div class="filter-field">
+                            <span class="filter-axis-label">{{ t("custRegWindow", "注册时间") }}</span>
+                            {{include "../partials/date_filter.html" map(
+                                "idPrefix", "reg",
+                                "formAction", "",
+                                "fromName", "registeredFrom", "toName", "registeredTo",
+                                "from", fFrom, "to", fTo,
+                                "presetName", "regPreset",
+                                "resetHref", "", "hint", "")}}
+                        </div>
+                    </div>
+                </details>
             </form>
     {{yield listFilterClose()}}
 
     {{yield listCardOpen(title=t("custHeading", "客户管理"))}}
  <p data-write-status role="status" aria-live="polite"></p>
+        <button class="btn btn-sm btn-primary" type="button" data-drawer-open data-drawer-size="wide"
+                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                hx-get="/admin/customers/new" data-drawer-title="{{t("custCreate", "新建客户")}}">＋ {{t("custCreate", "新建客户")}}</button>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 

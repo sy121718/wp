@@ -354,7 +354,8 @@ INSERT INTO public.sys_menu_permission VALUES
 	(290, 310, 'l10n:view', '2026-12-08 00:00:00+00', '2026-12-08 00:00:00+00'),
 	(291, 311, 'l10n:manage', '2026-12-08 00:00:00+00', '2026-12-08 00:00:00+00'),
 	(292, 312, 'l10n:view', '2026-12-08 00:00:00+00', '2026-12-08 00:00:00+00'),
-	(293, 318, 'inventory:reason_delete', '2026-12-08 14:20:00+00', '2026-12-08 14:20:00+00')
+	(293, 318, 'inventory:reason_delete', '2026-12-08 14:20:00+00', '2026-12-08 14:20:00+00'),
+	(294, 319, 'user:customer_create', '2026-12-09 00:00:00+00', '2026-12-09 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menu_permission), true);

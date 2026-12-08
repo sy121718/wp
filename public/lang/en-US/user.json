@@ -635,6 +635,30 @@
       "remark": "admin/customers.html"
     },
     {
+      "key": "custCreate",
+      "value": "New customer",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
+      "key": "custCreateDone",
+      "value": "Customer created: {name}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
+      "key": "custCreateSave",
+      "value": "Create customer",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
       "key": "custDtlActsHead",
       "value": "Actions",
       "scope": "admin_ui",
@@ -867,6 +891,14 @@
       "remark": "Customer list: membership tier dimension failed (user_page.go)"
     },
     {
+      "key": "custFilterMore",
+      "value": "Advanced filters",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/customers.html"
+    },
+    {
       "key": "custFilterNone",
       "value": "Nothing here under the current filters",
       "scope": "admin_ui",
@@ -881,6 +913,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/customers.html"
+    },
+    {
+      "key": "custFilterRun",
+      "value": "Search",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/customers.html"
     },
     {
       "key": "custFormBadId",
@@ -969,6 +1009,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/customers.html"
+    },
+    {
+      "key": "custMailHint",
+      "value": "The email is the unique account identifier and the sign-in name.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
     },
     {
       "key": "custMbrBenefits",
@@ -1267,6 +1315,30 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "custPwdHint",
+      "value": "Leave empty to generate a 16-character password shown once after creation.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
+      "key": "custPwdLabel",
+      "value": "Initial password",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
+      "key": "custPwdOnce",
+      "value": "This password is shown only once — hand it to the customer now.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
       "key": "custRebuyRtNote",
       "value": "Repeat buyers / ordering customers",
       "scope": "admin_ui",
@@ -1561,6 +1633,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/customers.html"
+    },
+    {
+      "key": "custUserHint",
+      "value": "Leave empty to derive it from the email prefix; duplicates get a numeric suffix.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
     },
     {
       "key": "custWriteNoJs",

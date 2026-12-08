@@ -48,6 +48,7 @@ func setupCustomerAdminRoutes(rg *web.Router, svc usercontract.CustomerAdminPort
 	g := rg.Group("/customer")
 	g.GET("/list", h.ListCustomers)
 	g.GET("/get", h.GetCustomer)
+	g.Fragment().POST("/create", h.CreateCustomer)
 	g.Fragment().POST("/status", h.SetCustomerStatus)
 	g.Fragment().POST("/unlock", h.UnlockCustomer)
 	g.Fragment().POST("/bulk-status", h.BulkCustomerStatus)
@@ -311,6 +312,11 @@ func setupCustomerPages(pages *web.Router,
 	pages.GET("/customers/detail",
 		mw.PageAuthz("/api/customer/list"),
 		h.CustomerDetailPage).Name("admin.user.customersDetail")
+
+	// 新建客户抽屉：只读片段，与列表页同一个鉴权对象。
+	pages.Group("").Fragment().GET("/customers/new",
+		mw.PageAuthz("/api/customer/list"),
+		h.CustomerNewDrawer).Name("admin.user.customersNew")
 }
 
 // RegisterTools 把 user 的 MCP 工具注册到应用工具表。

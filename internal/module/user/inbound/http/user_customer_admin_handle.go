@@ -49,6 +49,11 @@ type CustomerPageWiring struct {
 }
 
 // NewCustomerHandle 构造客户控制器。
+const (
+	userCustomerCreateDrawerTemplate = "admin/user/drawers/customer_form.html"
+	userCustomerCreateResultTemplate = "admin/user/components/customer_created.html"
+)
+
 func NewCustomerHandle(svc usercontract.CustomerAdminPort, pages ...CustomerPageWiring) *CustomerHandle {
 	h := &CustomerHandle{svc: svc}
 	if len(pages) > 0 {
@@ -111,6 +116,39 @@ func (h *CustomerHandle) GetCustomer(c *web.Ctx) {
 		return
 	}
 	response.Success(c, res)
+}
+
+// CustomerNewDrawer 渲染「新建客户」右抽屉：只有表单字段，不带整页壳。
+func (h *CustomerHandle) CustomerNewDrawer(c *web.Ctx) {
+	pageview.RenderFragment(c, userCustomerCreateDrawerTemplate, web.Data{})
+}
+
+// CreateCustomer 接收抽屉的标准表单；成功回执里带一次性口令（仅生成时）。
+func (h *CustomerHandle) CreateCustomer(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
+	form, err := binding.ParseForm[userdto.CustomerCreateForm](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, userenums.Err(userenums.ErrInvalidParam))
+		return
+	}
+	form.Normalize()
+	res, err := h.svc.CreateCustomer(c.Request().Context(), &userdto.CustomerCreateReq{
+		Email: form.Email, Username: form.Username, DisplayName: form.DisplayName,
+		Phone: form.Phone, Password: form.Password, Remark: form.Remark,
+	})
+	if err != nil {
+		pageview.FailScene(c, userCustomerErrScene, err)
+		return
+	}
+	// 口令只回传到界面一次，且只在「服务端生成」时才回显：
+	// 运营自填的口令他自己知道，回显等于把它再抄进 HTML 与日志里。
+	password := ""
+	if res.Generated {
+		password = res.Password
+	}
+	pageview.RenderFragment(c, userCustomerCreateResultTemplate, web.Data{
+		"Username": res.Username, "Email": res.Email, "Password": password,
+	})
 }
 
 // SetCustomerStatus 接收标准表单：客户与目标状态都来自页面控件，结果由 Jet 返回。

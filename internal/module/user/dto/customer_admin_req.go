@@ -3,6 +3,7 @@ package userdto
 import (
 	"bytes"
 	"strconv"
+	"strings"
 
 	userenums "go_wp/internal/module/user/enums"
 	json "go_wp/pkg/jsonx"
@@ -188,4 +189,33 @@ func normalizeCustomerBulkIDs(input []uint64) ([]uint64, error) {
 		ids[i], _ = strconv.ParseUint(id, 10, 64)
 	}
 	return ids, nil
+}
+
+// CustomerCreateForm 是后台「新建客户」抽屉的提交表单。
+// 密码留空表示由服务端生成：生成值只在创建回执里出现一次，不落日志、不回读。
+type CustomerCreateReq struct {
+	Email       string
+	Username    string
+	DisplayName string
+	Phone       string
+	Password    string
+	Remark      string
+}
+
+type CustomerCreateForm struct {
+	Email       string `form:"email" binding:"required,email,max=100"`
+	Username    string `form:"username" binding:"max=60"`
+	DisplayName string `form:"displayName" binding:"max=250"`
+	Phone       string `form:"phone" binding:"max=40"`
+	Password    string `form:"password" binding:"max=72"`
+	Remark      string `form:"remark" binding:"max=500"`
+}
+
+// Normalize 统一去空白：邮箱/用户名/手机号两端空格会让唯一性判断出错。
+func (f *CustomerCreateForm) Normalize() {
+	f.Email = strings.TrimSpace(f.Email)
+	f.Username = strings.TrimSpace(f.Username)
+	f.DisplayName = strings.TrimSpace(f.DisplayName)
+	f.Phone = strings.TrimSpace(f.Phone)
+	f.Remark = strings.TrimSpace(f.Remark)
 }

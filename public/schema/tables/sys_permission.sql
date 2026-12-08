@@ -575,7 +575,8 @@ INSERT INTO public.sys_permission VALUES
 	(754, 'dev:uikit', '查看组件陈列页', 'system', '/admin/dev/ui-kit', 'GET', 1, NULL, 0, '2026-12-05 09:10:00+00', 0, '2026-12-05 09:10:00+00'),
 	(755, 'dev:uikitsse', '组件陈列页 SSE 演示流', 'system', '/admin/dev/ui-kit/stream', 'GET', 1, NULL, 0, '2026-12-05 09:10:00+00', 0, '2026-12-05 09:10:00+00'),
 	(756, 'l10n:batch', '多语言批量写入', 'l10n', '/api/translations/save-batch', 'POST', 1, NULL, 0, '2026-12-08 07:40:00+00', 0, '2026-12-08 07:40:00+00'),
-	(757, 'inventory:reason_delete', '删除变动原因', 'inventory', '/api/inventory/reason/delete', 'POST', 1, NULL, 0, '2026-12-08 14:20:00+00', 0, '2026-12-08 14:20:00+00')
+	(757, 'inventory:reason_delete', '删除变动原因', 'inventory', '/api/inventory/reason/delete', 'POST', 1, NULL, 0, '2026-12-08 14:20:00+00', 0, '2026-12-08 14:20:00+00'),
+	(758, 'user:customer_create', '新建客户', 'user', '/api/customer/create', 'POST', 1, NULL, 0, '2026-12-09 00:00:00+00', 0, '2026-12-09 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_permission_id_seq', (SELECT MAX(id) FROM public.sys_permission), true);

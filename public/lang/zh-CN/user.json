@@ -635,6 +635,30 @@
       "remark": "admin/customers.html"
     },
     {
+      "key": "custCreate",
+      "value": "新建客户",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
+      "key": "custCreateDone",
+      "value": "客户已创建：{name}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
+      "key": "custCreateSave",
+      "value": "创建客户",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
       "key": "custDtlActsHead",
       "value": "操作",
       "scope": "admin_ui",
@@ -867,6 +891,14 @@
       "remark": "客户列表会员等级维度整维失败（user_page.go）"
     },
     {
+      "key": "custFilterMore",
+      "value": "高级筛选",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/customers.html"
+    },
+    {
       "key": "custFilterNone",
       "value": "该筛选条件下暂时没有账号",
       "scope": "admin_ui",
@@ -881,6 +913,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/customers.html"
+    },
+    {
+      "key": "custFilterRun",
+      "value": "查询",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/customers.html"
     },
     {
       "key": "custFormBadId",
@@ -969,6 +1009,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/customers.html"
+    },
+    {
+      "key": "custMailHint",
+      "value": "邮箱是账号的唯一标识，也是客户登录用的账号。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
     },
     {
       "key": "custMbrBenefits",
@@ -1267,6 +1315,30 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "custPwdHint",
+      "value": "留空由系统生成 16 位口令，创建结果显示一次。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
+      "key": "custPwdLabel",
+      "value": "初始密码",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
+      "key": "custPwdOnce",
+      "value": "这串口令只显示这一次，请立即转交给客户。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
       "key": "custRebuyRtNote",
       "value": "复购人数 ÷ 区间下单客户",
       "scope": "admin_ui",
@@ -1561,6 +1633,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/customers.html"
+    },
+    {
+      "key": "custUserHint",
+      "value": "留空则按邮箱前缀生成；重名会自动加序号。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.user",
+      "remark": "admin/user/drawers/customer_form.html"
     },
     {
       "key": "custWriteNoJs",

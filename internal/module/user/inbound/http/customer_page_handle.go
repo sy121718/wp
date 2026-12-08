@@ -602,11 +602,19 @@ func customerCounterTabs(counters userdto.CustomerCounters, filter userdto.Custo
 	return out
 }
 
+// customerFilterActive 判定「当前列表是否处在筛选态」。
+// 口径必须覆盖页面上所有可见筛选项：漏一个就会出现「筛过了但空态仍说没有客户」。
 func customerFilterActive(filter userdto.CustomerFilter) bool {
 	return strings.TrimSpace(filter.Keyword) != "" ||
 		filter.Status != userenums.StatusAll ||
 		filter.EmailVerified != userdto.EmailVerifiedAll ||
 		filter.Locked ||
+		strings.TrimSpace(filter.Segment) != "" ||
+		strings.TrimSpace(filter.SegmentFrom) != "" ||
+		strings.TrimSpace(filter.SegmentTo) != "" ||
+		filter.MinOrders > 0 ||
+		strings.TrimSpace(filter.RfmSegment) != "" ||
+		filter.TierID != 0 ||
 		strings.TrimSpace(filter.RegisteredFrom) != "" ||
 		strings.TrimSpace(filter.RegisteredTo) != ""
 }

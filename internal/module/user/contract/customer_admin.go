@@ -25,6 +25,9 @@ type CustomerAdminPort interface {
 
 	GetCustomer(ctx context.Context, customerID uint64) (res *userdto.CustomerResp, err error)
 
+	// CreateCustomer 由运营在后台建站内客户账号；密码留空时由服务端生成一次性口令。
+	CreateCustomer(ctx context.Context, req *userdto.CustomerCreateReq) (res *userdto.CustomerCreateResp, err error)
+
 	SetCustomerStatus(ctx context.Context, req *userdto.CustomerStatusReq) (res *userdto.CustomerStatusResp, err error)
 
 	UnlockCustomer(ctx context.Context, req *userdto.CustomerUnlockReq) (res *userdto.CustomerUnlockResp, err error)

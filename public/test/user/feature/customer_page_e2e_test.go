@@ -67,6 +67,7 @@ func newCustomerE2EEnv(t *testing.T) *customerE2EEnv {
 	page := userhttp.NewCustomerHandle(users, userhttp.CustomerPageWiring{Orders: orders, Projects: projects, Ports: userhttp.CustomerPagePorts{}})
 	engine.GET("/admin/customers", pageview.Slot(userhttp.CustomersListPageTemplate, pageview.RenderPage), page.CustomersPage)
 	engine.GET("/admin/customers/detail", pageview.Slot(userhttp.CustomerDetailPageTemplate, pageview.RenderPage), page.CustomerDetailPage)
+	engine.Group("").Fragment().POST("/api/customer/create", userhttp.NewCustomerHandle(users).CreateCustomer)
 	engine.Group("").Fragment().POST("/api/customer/status", userhttp.NewCustomerHandle(users).SetCustomerStatus)
 	engine.Group("").Fragment().POST("/api/customer/unlock", userhttp.NewCustomerHandle(users).UnlockCustomer)
 

@@ -64,6 +64,7 @@ type fakeCustomerAdmin struct {
 	unlockByID map[uint64]*userdto.CustomerUnlockResp
 	statusReq  *userdto.CustomerStatusReq
 
+	createReq  *userdto.CustomerCreateReq
 	statusIDs  []uint64
 	unlockRes  *userdto.CustomerUnlockResp
 	lastListRe *userdto.CustomerListReq
@@ -103,6 +104,14 @@ func (f *fakeCustomerAdmin) BulkUnlockCustomers(_ context.Context, req *userdto.
 		}
 	}
 	return nil
+}
+
+func (f *fakeCustomerAdmin) CreateCustomer(_ context.Context, req *userdto.CustomerCreateReq) (*userdto.CustomerCreateResp, error) {
+	f.createReq = req
+	if f.err != nil {
+		return nil, f.err
+	}
+	return &userdto.CustomerCreateResp{CustomerID: 7, Username: req.Username, Email: req.Email}, nil
 }
 
 func (f *fakeCustomerAdmin) SetCustomerStatus(_ context.Context, req *userdto.CustomerStatusReq) (*userdto.CustomerStatusResp, error) {
