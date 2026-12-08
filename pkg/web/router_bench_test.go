@@ -37,6 +37,32 @@ func buildBenchRouter() *Router {
 	return r
 }
 
+func buildSmallBenchRouter() *Router {
+	r := New(nil)
+	noopMW := func(c *Ctx) { c.Next() }
+	r.Use(noopMW, noopMW)
+	okHandler := func(c *Ctx) Result {
+		c.Writer().WriteHeader(http.StatusOK)
+		return nil
+	}
+	for i := 0; i < 10; i++ {
+		r.GET(fmt.Sprintf("/r%02d/items", i), okHandler)
+	}
+	return r
+}
+
+func BenchmarkRouter_Small10_HitMid(b *testing.B) {
+	r := buildSmallBenchRouter()
+	req := httptest.NewRequest(http.MethodGet, "/r04/items", nil)
+	w := httptest.NewRecorder()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		w.Code = 0
+		r.ServeHTTP(w, req)
+	}
+}
+
 func BenchmarkRouter_StaticHit(b *testing.B) {
 	r := buildBenchRouter()
 	req := httptest.NewRequest(http.MethodGet, "/admin/mod25/items", nil)

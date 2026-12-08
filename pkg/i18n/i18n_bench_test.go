@@ -64,6 +64,30 @@ func BenchmarkParallelHarnessFloor(b *testing.B) {
 	})
 }
 
+// BenchmarkGetTextEmptyLang 测传入空语言（""）走默认语言回落的完整取词成本：
+// 相比 BenchmarkGetText，这条路径每次都会调 GetDefaultLang()，直接反映无锁化对常见调用形态的收益。
+func BenchmarkGetTextEmptyLang(b *testing.B) {
+	InjectForTest(buildLangData(256), map[string]int{})
+	b.Cleanup(func() { InjectForTest(nil, nil) })
+
+	keys := make([]string, 256)
+	for i := range keys {
+		keys[i] = "key" + strconv.Itoa(i)
+	}
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	b.RunParallel(func(pb *testing.PB) {
+		var got string
+		i := 0
+		for pb.Next() {
+			got = GetText(keys[i&255], "")
+			i++
+		}
+		_ = got
+	})
+}
+
 // BenchmarkGetTextFallback 测回退链：请求语言 ja-JP 在词库里不存在，
 // 走 fallbackChain 落到默认语言 zh-CN。多语言站点上这是常态路径，成本高于直取。
 func BenchmarkGetTextFallback(b *testing.B) {
