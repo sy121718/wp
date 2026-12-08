@@ -323,6 +323,14 @@
       "remark": "system"
     },
     {
+      "key": "payFilterReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
       "key": "payFixed",
       "value": "固定手续费",
       "scope": "admin_ui",

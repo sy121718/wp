@@ -24,6 +24,7 @@
     </div>
     <div class="filter-actions">
         <button class="btn btn-sm btn-primary" type="submit">{{t("payFilter", "筛选")}}</button>
+        <a class="btn btn-sm" href="{{ safeURL(queryURL("/admin/payments/transactions", "project", .Query.ProjectID)) }}">{{t("payFilterReset", "重置")}}</a>
     </div>
 </form>
 {{yield listFilterClose()}}

@@ -323,6 +323,14 @@
       "remark": "system"
     },
     {
+      "key": "payFilterReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
       "key": "payFixed",
       "value": "Fixed fee",
       "scope": "admin_ui",
