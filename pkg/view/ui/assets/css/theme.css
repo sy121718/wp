@@ -1780,6 +1780,19 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
 .perm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .perm-toolbar .form-input { flex: 1 1 200px; min-width: 0; width: auto; }
 .perm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* 卡片头部右侧动作组：标题在左、按钮在右，窄屏自动换行到下一行。 */
+.card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+
+/* 输入框 + 旁边的小动作按钮（密码明文切换之类）：输入占满，按钮不参与拉伸。 */
+.input-with-action { display: flex; align-items: center; gap: 6px; }
+.input-with-action .form-input { flex: 1 1 auto; min-width: 0; }
+.rule-list { margin: 0 0 4px; padding-left: 18px; font-size: var(--ui-fs-xs, 12px); color: var(--sky-c-text-mute, #6b7280); }
+.rule-list li { line-height: 1.7; }
+
+/* 头像只读预览：无保存权限时展示当前图与地址（地址是核对用的，不是让人来改的）。 */
+.avatar-preview { display: flex; align-items: center; gap: 10px; }
+.avatar-preview img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 1px solid var(--sky-c-border, #e3e6ea); }
+.avatar-preview code { font-size: var(--ui-fs-2xs, 11px); color: var(--sky-c-text-mute, #6b7280); word-break: break-all; }
 .perm-tree { padding: 4px 0 10px; }
 /* 分组卡片：顶层模块一组，组头给计数与「本组全选 / 清空」。
    分组是为了回答「有哪几类权限」，不是为了视觉花活 —— 所以只加一条描边和一层浅底，
@@ -2833,20 +2846,6 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
 /* AI 访问令牌：权限点默认折叠并按模块网格排列，避免一屏铺满上百个勾选框。 */
 .scope-picker { margin: 2px 0 12px; }
 .scope-picker > summary { cursor: pointer; font-size: 0.8125rem; font-weight: 600; }
-.scope-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 6px 14px;
-    max-height: 260px;
-    overflow: auto;
-    margin-top: 8px;
-    padding: 10px;
-    border: 1px solid var(--sky-c-border, #e5e7eb);
-    border-radius: 8px;
-    background: var(--sky-c-bg-soft, #f4f5f6);
-}
-.scope-option { display: flex; align-items: flex-start; gap: 6px; font-size: 0.75rem; line-height: 1.5; }
-.scope-option input { margin-top: 3px; }
 
 /* 列表行内的删除键默认只描边，悬停才填充红色：整屏红按钮会把正常的编辑操作淹掉。 */
 .data-table .col-actions .btn-danger {

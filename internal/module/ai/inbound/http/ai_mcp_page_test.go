@@ -49,6 +49,7 @@ func pageDataFor(tokens []aidto.TokenRow, tools []aidto.ToolRow) map[string]any 
 		"Tokens":       tokens,
 		"Tools":        tools,
 		"ScopeOptions": []aidto.ScopeOption{{Code: "order:list", Label: "订单查看（order:list）"}},
+		"ScopeGroups":  []aidto.ScopeGroup{{Module: "order", Items: []aidto.ScopeOption{{Code: "order:list", Label: "订单查看（order:list）"}}}},
 
 		"McpEnabled": false,
 		"MineOnly":   false,

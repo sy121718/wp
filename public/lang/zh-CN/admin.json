@@ -2663,6 +2663,13 @@
       "remark": "我的 AI 页面"
     },
     {
+      "key": "myAvatarNone",
+      "value": "还没有设置头像。",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "myCampaigns",
       "value": "我的邮件活动",
       "scope": "admin_ui",
@@ -2751,6 +2758,13 @@
       "remark": "internal/templates/admin/my/password.html"
     },
     {
+      "key": "myPwdHide",
+      "value": "隐藏",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "myPwdNew",
       "value": "新密码",
       "scope": "admin_ui",
@@ -2765,6 +2779,41 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/my/password.html"
+    },
+    {
+      "key": "myPwdRuleDiff",
+      "value": "不能与当前密码相同",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "myPwdRuleLen",
+      "value": "至少 6 位",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "myPwdRuleSame",
+      "value": "两次输入必须一致",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "myPwdRules",
+      "value": "密码 6–72 字节；不能与当前密码相同；两次输入必须一致。",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "myPwdShow",
+      "value": "显示",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
     },
     {
       "key": "myTplsTitle",

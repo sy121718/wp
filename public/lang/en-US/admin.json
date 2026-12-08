@@ -2679,6 +2679,13 @@
       "remark": "我的 AI 页面"
     },
     {
+      "key": "myAvatarNone",
+      "value": "No avatar set yet.",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "myCampaigns",
       "value": "My campaigns",
       "scope": "admin_ui",
@@ -2767,6 +2774,13 @@
       "remark": "internal/templates/admin/my/password.html"
     },
     {
+      "key": "myPwdHide",
+      "value": "Hide",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "myPwdNew",
       "value": "New password",
       "scope": "admin_ui",
@@ -2781,6 +2795,41 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/my/password.html"
+    },
+    {
+      "key": "myPwdRuleDiff",
+      "value": "Must differ from the current password",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "myPwdRuleLen",
+      "value": "At least 6 characters",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "myPwdRuleSame",
+      "value": "Both entries must match",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "myPwdRules",
+      "value": "6–72 bytes; must differ from the current password; both entries must match.",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "myPwdShow",
+      "value": "Show",
+      "scope": "admin_ui",
+      "category": "admin",
+      "remark": ""
     },
     {
       "key": "myTplsTitle",

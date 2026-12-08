@@ -403,6 +403,21 @@ func (s *AccessTokenService) Revoke(ctx context.Context, id int64, ownerID int64
 // 为什么回读不翻列表：List(limit) 有上限，被撤销的那把可能排在 limit 之外，
 // 于是页面拿到空 item 却以为撤销成功。按 id 取一次就没有这个悬空。
 // 并发两次撤销时后一次 UPDATE 命中 0 行，仍然按「不存在」打回。
+// PurgeRevoked 清理已撤销令牌：非超管只能清自己的，超管可清全站。
+// 返回实际删除行数，调用方据此给一句「已清理 N 把」。
+func (s *AccessTokenService) PurgeRevoked(ctx context.Context, req *aidto.TokenPurgeReq) (int64, error) {
+	if req == nil {
+		return 0, aienums.Err(aienums.ErrUserRequired)
+	}
+	owner := req.UserID
+	if req.All {
+		owner = 0
+	} else if owner <= 0 {
+		return 0, aienums.Err(aienums.ErrUserRequired)
+	}
+	return s.tokens.PurgeRevoked(ctx, owner)
+}
+
 func (s *AccessTokenService) RevokeWithFact(ctx context.Context, id int64, ownerID int64) (aidto.TokenItem, error) {
 	if id <= 0 {
 		return aidto.TokenItem{}, aienums.Err(aienums.ErrTokenNotFound)

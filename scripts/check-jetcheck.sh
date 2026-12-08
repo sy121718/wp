@@ -16,7 +16,7 @@ cd "$ROOT" || exit 1
 
 # internal/templates 现存的已知问题条数（2026-12-05 T55-B 接入时实测）。
 # 全部是占位符漂移：模板兜底与词条参数个数不一致，集中在 analytics / comment / product。
-BASELINE=12
+BASELINE=0
 STATUS=0
 
 # URL 与页面字段是独立硬门禁，既有词条计数不得抵消这两类新缺陷。

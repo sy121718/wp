@@ -320,7 +320,8 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(300, 'p', '1', '/api/ai/session/send', 'POST', 'ai:session_send', NULL, NULL),
 	(301, 'p', '1', '/api/ai/token/create', 'POST', 'ai:token_create', NULL, NULL),
 	(302, 'p', '1', '/api/ai/token/list', 'GET', 'ai:token_list', NULL, NULL),
-	(303, 'p', '1', '/api/ai/token/revoke', 'POST', 'ai:token_revoke', NULL, NULL) ON CONFLICT DO NOTHING;
+	(303, 'p', '1', '/api/ai/token/revoke', 'POST', 'ai:token_revoke', NULL, NULL),
+	(8439, 'p', '1', '/api/ai/token/purge-revoked', 'POST', 'ai:token_revoke', NULL, NULL) ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_casbin_rule VALUES
 	(304, 'p', '1', '/api/ai/token/toggle', 'POST', 'ai:token_toggle', NULL, NULL),
 	(305, 'p', '1', '/api/comment/list', 'GET', 'comment:list', NULL, NULL),

@@ -146,6 +146,18 @@ func (m *AccessTokenModel) Revoke(ctx context.Context, id int64) (int64, error) 
 	return res.RowsAffected, res.Error
 }
 
+// PurgeRevoked 物理删除已撤销的令牌：撤销行留着的唯一用途是「可审计」，
+// 但它们在列表里只是噪声（永远不可用），所以给一个显式清理动作而不是自动清。
+// userID > 0 时只清该用户的；0 表示全站（仅超管入口会这么传）。
+func (m *AccessTokenModel) PurgeRevoked(ctx context.Context, userID int64) (int64, error) {
+	q := m.tokens(ctx).Where("status = ?", tokenStatusRevoked)
+	if userID > 0 {
+		q = q.Where("user_id = ?", userID)
+	}
+	res := q.Delete(&AIAccessTokenEntity{})
+	return res.RowsAffected, res.Error
+}
+
 func (m *AccessTokenModel) TouchUsed(ctx context.Context, id int64) error {
 	if id <= 0 {
 		return nil

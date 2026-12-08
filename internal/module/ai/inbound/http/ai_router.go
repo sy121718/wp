@@ -134,6 +134,8 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	g.GET("/token/list", tokenHandle.List)
 	frag.POST("/token/create", tokenHandle.Create)
 	frag.POST("/token/revoke", tokenHandle.Revoke)
+	// 清理已撤销令牌复用 revoke 的策略：能撤销就能收拾自己撤销出来的行，不需要新权限码。
+	frag.POST("/token/purge-revoked", tokenHandle.PurgeRevoked)
 
 	// 对外接入点开关有自己的权限点：它不改令牌，改的是「本站数据要不要对外开口」。
 	frag.POST("/token/toggle", tokenHandle.SetMcpEnabled)

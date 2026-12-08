@@ -6,10 +6,36 @@
    上下文：Tokens（tokenRow 列表）/ csrf_token / oob（可选）。 *}
 
 {{csrf := .csrf_token}}
+{* 已撤销行是否存在由这一份模板自己数：调用方只需给 Tokens，少传一个键就整块渲染失败。 *}
+{{hasRevoked := false}}
+{{range _, tok := .Tokens}}{{if tok.Status == 0}}{{hasRevoked = true}}{{end}}{{end}}
 <section id="mcp-token-panel" class="card"{{if isset(.oob)}}{{if .oob}} hx-swap-oob="outerHTML"{{end}}{{end}}>
-    <div class="card-header"><h2 class="card-title">{{t("aiTokSection", "访问令牌")}}</h2></div>
+    <div class="card-header">
+        <h2 class="card-title">{{t("aiTokSection", "访问令牌")}}</h2>
+        {{if hasRevoked}}
+        <div class="card-actions">
+            {* 隐藏只影响当前视图（加 ?hideRevoked=1 重取），清理是真的删行 ——
+               两件事分开放，免得「我不想看见」变成「我删了」。 *}
+            <button type="button" class="btn btn-sm btn-ghost"
+                    hx-get="{{ if isset(.PanelURL) }}{{ safeURL(.PanelURL) }}{{else}}/admin/ai/mcp{{end}}{{if isset(.HideRevoked)}}{{if .HideRevoked}}?hideRevoked=0{{else}}?hideRevoked=1{{end}}{{else}}?hideRevoked=1{{end}}"
+                    hx-target="#mcp-token-panel" hx-swap="outerHTML" hx-sync="this:drop">
+                {{if isset(.HideRevoked)}}{{if .HideRevoked}}{{t("aiTokShowRev", "显示已撤销")}}{{else}}{{t("aiTokHideRev", "隐藏已撤销")}}{{end}}{{else}}{{t("aiTokHideRev", "隐藏已撤销")}}{{end}}
+            </button>
+            {* 参数走隐藏域而不是 hx-vals：hx-vals 要写 JSON 花括号，Jet 会把 {{ 当表达式起点。 *}
+            <form data-write hx-post="/api/ai/token/purge-revoked" hx-target="#mcp-token-panel"
+                  hx-swap="outerHTML" hx-sync="this:drop"
+                  hx-confirm="{{t("aiTokPurgeAsk", "确认删除所有已撤销令牌？此操作不可恢复。")}}">
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="all" value="{{if isset(.MineOnly)}}{{if .MineOnly}}0{{else}}1{{end}}{{else}}1{{end}}">
+                <input type="hidden" name="hideRevoked" value="{{if isset(.HideRevoked)}}{{if .HideRevoked}}1{{else}}0{{end}}{{else}}0{{end}}">
+                <button type="submit" class="btn btn-sm btn-danger">{{t("aiTokPurgeRev", "清理已撤销")}}</button>
+            </form>
+        </div>
+        {{end}}
+    </div>
 
     <div class="card-body">
+        {{if hasRevoked}}<p class="form-hint">{{t("aiTokPanelHint", "撤销的令牌仍会列出来供审计；不想看时可以隐藏，确认无用后一次清掉。")}}</p>{{end}}
         <p class="form-hint" id="mcp-token-empty"{{if .Tokens}} hidden{{end}}>{{t("aiTokEmpty", "还没有令牌。")}}</p>
 
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiTokSection", "访问令牌")}}" id="mcp-token-table"{{if not .Tokens}} hidden{{end}}>

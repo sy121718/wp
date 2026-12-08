@@ -2251,12 +2251,33 @@
       "remark": "admin/ai/mcp.html: 令牌表头（状态）"
     },
     {
+      "key": "aiTokCopied",
+      "value": "Copied",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
+      "key": "aiTokCopy",
+      "value": "Copy token",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
       "key": "aiTokEmpty",
       "value": "No tokens yet. Create one above; revoke it from this table later.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/mcp.html: 令牌空态"
+    },
+    {
+      "key": "aiTokHideRev",
+      "value": "Hide revoked",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
     },
     {
       "key": "aiTokLastUsed",
@@ -2355,6 +2376,34 @@
       "remark": "admin/ai/mcp.html: 一次性明文提示标题"
     },
     {
+      "key": "aiTokOnlyActive",
+      "value": "Active tokens only",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
+      "key": "aiTokPanelHint",
+      "value": "Revoked tokens stay listed for audit; hide them when they are noise, purge them once they are useless.",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
+      "key": "aiTokPurgeAsk",
+      "value": "Delete every revoked token? This cannot be undone.",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
+      "key": "aiTokPurgeRev",
+      "value": "Purge revoked",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
       "key": "aiTokRevoke",
       "value": "Revoke",
       "scope": "admin_ui",
@@ -2379,12 +2428,26 @@
       "remark": "ai/mcp.html: 撤销成功回执"
     },
     {
+      "key": "aiTokScopeFind",
+      "value": "Search scope code or name",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
       "key": "aiTokSection",
       "value": "Access tokens",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/mcp.html: 令牌小节标题"
+    },
+    {
+      "key": "aiTokShowRev",
+      "value": "Show revoked",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
     },
     {
       "key": "aiTokStRevoked",

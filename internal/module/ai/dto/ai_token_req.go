@@ -19,6 +19,12 @@ type McpToggleReq struct {
 	Enabled string `form:"enabled"`
 }
 
+// TokenPurgeReq 清理已撤销令牌：All 为真时清全站（仅超管入口会传）。
+type TokenPurgeReq struct {
+	All    bool  `json:"all" form:"all"`
+	UserID int64 `json:"-" form:"-"`
+}
+
 type TokenListReq struct {
 	All    bool  `json:"all" form:"all"`
 	Limit  int   `json:"limit" form:"limit"`

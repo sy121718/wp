@@ -2251,12 +2251,33 @@
       "remark": "admin/ai/mcp.html: 令牌表头（状态）"
     },
     {
+      "key": "aiTokCopied",
+      "value": "已复制",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
+      "key": "aiTokCopy",
+      "value": "复制令牌",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
       "key": "aiTokEmpty",
       "value": "还没有令牌。上面生成一把，之后在这张表里撤销。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/mcp.html: 令牌空态"
+    },
+    {
+      "key": "aiTokHideRev",
+      "value": "隐藏已撤销",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
     },
     {
       "key": "aiTokLastUsed",
@@ -2355,6 +2376,34 @@
       "remark": "admin/ai/mcp.html: 一次性明文提示标题"
     },
     {
+      "key": "aiTokOnlyActive",
+      "value": "只看有效令牌",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
+      "key": "aiTokPanelHint",
+      "value": "撤销的令牌仍会列出来供审计；不想看时可以隐藏，确认无用后一次清掉。",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
+      "key": "aiTokPurgeAsk",
+      "value": "确认删除所有已撤销令牌？此操作不可恢复。",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
+      "key": "aiTokPurgeRev",
+      "value": "清理已撤销",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
       "key": "aiTokRevoke",
       "value": "撤销",
       "scope": "admin_ui",
@@ -2379,12 +2428,26 @@
       "remark": "ai/mcp.html: 撤销成功回执"
     },
     {
+      "key": "aiTokScopeFind",
+      "value": "搜索权限码或权限名",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
+    },
+    {
       "key": "aiTokSection",
       "value": "访问令牌",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/mcp.html: 令牌小节标题"
+    },
+    {
+      "key": "aiTokShowRev",
+      "value": "显示已撤销",
+      "scope": "admin_ui",
+      "category": "ai",
+      "remark": ""
     },
     {
       "key": "aiTokStRevoked",

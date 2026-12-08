@@ -30,7 +30,11 @@
     </header>
 
     {* 令牌行只有 mcp_tokens.html 一处渲染；生成与撤销的写回也复用同一份 Jet。 *}
-    {{include "components/mcp_tokens.html"}}
+    {* 面板自己判断「有没有已撤销行」：它同时被生成/清理/隐藏三处复用，
+       由调用方逐个传 HasRevoked 迟早漏一个（漏了就是渲染失败）。 *}
+    {{include "components/mcp_tokens.html" map(
+        "Tokens", .Tokens, "csrf_token", .["csrf_token"], "oob", false,
+        "MineOnly", .MineOnly)}}
 </div>
 
 {{if !isset(.MineOnly) || !.MineOnly}}
@@ -95,7 +99,7 @@
    生成成功回的是「一次性明文 + 整块令牌列表」Jet 片段：明文留在抽屉里供复制，
    列表由 OOB 换回页面。 *}
 <template id="tpl-mcp-token-create">
-    <form data-write hx-post="/api/ai/token/create"
+    <form data-write hx-post="/api/ai/token/create{{if .MineOnly}}?mine=1{{end}}"
           hx-target="#mcp-token-create-result" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
@@ -105,13 +109,15 @@
         </div>
         <div class="form-group">
             {{if .ScopeOptions}}
-            <details class="scope-picker">
+            {* 候选近 300 条：逐条平铺是找不到的，复用菜单模块的复选清单（分组 + 搜索 + 清空 + 计数），
+               只把提交字段名换成 scopes。 *}
+            <details class="scope-picker" open>
                 <summary>{{t("aiTokNewScopes", "选择权限点")}}（{{len(.ScopeOptions)}}）</summary>
-                <div class="scope-grid">
-                    {{range .ScopeOptions}}
-                    <label class="scope-option"><input type="checkbox" name="scopes" value="{{.Code}}"> <span>{{.Label}}</span></label>
-                    {{end}}
-                </div>
+                {{include "../system/components/menu_perm_field.html" map(
+                    "Groups", .ScopeGroups,
+                    "Field", "scopes",
+                    "PickerLabel", t("aiTokNewScopes", "选择权限点"),
+                    "SearchPh", t("aiTokScopeFind", "搜索权限码或权限名"))}}
             </details>
             {{else}}
             <p class="form-hint">{{t("aiTokNoScopes", "当前没有注册任何工具，因此没有可勾选的权限点。")}}</p>

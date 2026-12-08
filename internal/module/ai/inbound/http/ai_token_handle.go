@@ -20,6 +20,8 @@ const (
 	aiTokenCreatedTemplate = "admin/ai/components/mcp_token_created.html"
 	aiTokenRowTemplate     = "admin/ai/components/mcp_token_row.html"
 	aiMcpSwitchTemplate    = "admin/ai/components/mcp_switch_result.html"
+	// aiTokenPanelTemplate 是整块令牌面板：清理已撤销后按同一个片段换回，行数与提示自然同步。
+	aiTokenPanelTemplate = "admin/ai/components/mcp_tokens.html"
 )
 
 // TokenHandle 是访问令牌与对外接入点开关的读写入口。
@@ -66,24 +68,31 @@ func (h *TokenHandle) Create(c *web.Ctx) {
 		return
 	}
 	body.UserID = userID(c)
-	res, rows, err := h.createWithRows(c, body)
+	mineOnly := c.QueryValue("mine") == "1"
+	res, rows, err := h.createWithRows(c, body, mineOnly)
 	if err != nil {
 		aiWriteFail(c, err)
 		return
 	}
 	pageview.RenderFragment(c, aiTokenCreatedTemplate, map[string]any{
-		"Token":  res.Token,
-		"Tokens": tokenRows(rows),
+		"Token":       res.Token,
+		"Tokens":      tokenRows(rows),
+		"MineOnly":    mineOnly,
+		"PanelURL":    c.Request().URL.Path,
+		"HasRevoked":  hasRevokedToken(rows),
+		"HideRevoked": false,
 	})
 }
 
 // createWithRows 签发令牌后立刻回读列表，让片段里的一次性明文与行事实同源。
-func (h *TokenHandle) createWithRows(c *web.Ctx, body *aidto.TokenCreateReq) (*aidto.TokenCreateResp, []aidto.TokenItem, error) {
+// mineOnly 来自发起表单的 ?mine=1：在「我的令牌」页生成后要留在本人视图，
+// 否则片段会把全站令牌列表换回来，看起来像是权限被放开了。
+func (h *TokenHandle) createWithRows(c *web.Ctx, body *aidto.TokenCreateReq, mineOnly bool) (*aidto.TokenCreateResp, []aidto.TokenItem, error) {
 	res, err := h.svc.Create(c.Request().Context(), body)
 	if err != nil {
 		return nil, nil, err
 	}
-	rows, err := h.svc.List(c.Request().Context(), &aidto.TokenListReq{All: true, UserID: userID(c)})
+	rows, err := h.svc.List(c.Request().Context(), &aidto.TokenListReq{All: !mineOnly, UserID: userID(c)})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -121,6 +130,61 @@ func (h *TokenHandle) revokeWithOwner(c *web.Ctx, ownerID int64) {
 	pageview.RenderFragment(c, aiTokenRowTemplate, map[string]any{
 		"Token": tokenRows([]aidto.TokenItem{item})[0],
 	})
+}
+
+// PurgeRevoked 物理清理已撤销令牌并把整块令牌面板换回来。
+// 权限复用 revoke 策略：能撤销就能清理自己撤销出来的垃圾行，不需要新权限码。
+func (h *TokenHandle) PurgeRevoked(c *web.Ctx) {
+	if h.svc == nil {
+		aiErrExit(c, aienums.Err(aienums.ErrInternal))
+		return
+	}
+	c.SetHeader("Cache-Control", "no-store")
+	body, err := binding.ParseForm[aidto.TokenPurgeReq](c)
+	if err != nil {
+		aiWriteBadInput(c)
+		return
+	}
+	body.UserID = int64(userID(c))
+	// 只有超管能清全站：普通管理员进来时 All 一律按 false 处理。
+	if body.All && builtin.CurrentUserID(c) == 0 {
+		body.All = false
+	}
+	if _, err := h.svc.PurgeRevoked(c.Request().Context(), body); err != nil {
+		aiWriteFail(c, err)
+		return
+	}
+	rows, err := h.svc.List(c.Request().Context(), &aidto.TokenListReq{All: body.All, UserID: userID(c)})
+	if err != nil {
+		aiWriteFail(c, err)
+		return
+	}
+	pageview.RenderFragment(c, aiTokenPanelTemplate, map[string]any{
+		"Tokens":      tokenRows(rows),
+		"oob":         false,
+		"HasRevoked":  hasRevokedToken(rows),
+		"HideRevoked": c.QueryValue("hideRevoked") == "1",
+		"MineOnly":    !body.All,
+		"PanelURL":    panelPath(c, body.All),
+	})
+}
+
+// hasRevokedToken 判断列表里还有没有已撤销行：没有就不必渲染「隐藏 / 清理」两个动作。
+func hasRevokedToken(rows []aidto.TokenItem) bool {
+	for _, r := range rows {
+		if r.Status == 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// panelPath 是面板自身地址：本人视图回自己的页，全站视图回接入页。
+func panelPath(c *web.Ctx, all bool) string {
+	if all {
+		return "/admin/ai/mcp"
+	}
+	return "/admin/my/ai-tokens"
 }
 
 // SetMcpEnabled 开关对外接入点，并把开关后的状态回成片段。

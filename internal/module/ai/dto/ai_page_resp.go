@@ -11,10 +11,18 @@ type McpPageResp struct {
 	Tokens       []any
 	Tools        []any
 	ScopeOptions []any
+	// ScopeGroups 与 ScopeOptions 同源，只是按模块前缀分好组，供复选清单分组显示。
+	ScopeGroups []any
 	McpEnabled   bool
 
 	// MineOnly 为真时只显示当前登录人的令牌，且不提供全站接入开关与工具清单。
 	MineOnly bool
+	// HasRevoked 表示列表里有已撤销行 —— 有才需要在面板上给「隐藏 / 清理」两个动作。
+	HasRevoked bool
+	// HideRevoked 表示当前视图已把已撤销行过滤掉（同一份数据，只是显示口径不同）。
+	HideRevoked bool
+	// PanelURL 是面板自身地址：隐藏开关按它重取整块面板。
+	PanelURL string
 }
 
 // ToolRow 是 MCP 接入页工具清单里的一行。
@@ -28,7 +36,19 @@ type ToolRow struct {
 type ScopeOption struct {
 	Code  string
 	Label string
+	// Name / Checked 只是为了让「菜单绑权限点」那份复选清单部件能直接吃这组候选：
+	// 它按 Code + Name 渲染行、按 Checked 出初始勾选。Label 保留给既有 JSON 消费者。
+	Name    string
+	Checked bool
 }
+
+// ScopeGroup 是权限点候选按模块归组后的形状（分组只服务清单的可读性，不改变提交值）。
+type ScopeGroup struct {
+	Module string
+	Items  []ScopeOption
+}
+
+// Name 让分组也能被同一份清单部件读取（部件的行文本是 Code + Name）。
 
 // PickerResp 是「获取可用模型」回给前端的事实：提供者（含 version，提交时要带回来）、
 // 候选 id 列表、以及已在目录里的 id 集合（前端据此置灰并标「已在目录」）。

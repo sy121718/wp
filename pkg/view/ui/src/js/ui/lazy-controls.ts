@@ -33,7 +33,8 @@
     if (!WBUI.openMediaPickerMulti) { WBUI.openMediaPickerMulti = openMediaPickerMultiStub; }
 
     // 1. 交互级懒加载：全局 AI 悬浮球（平时零请求，点击按钮时才加载并展开）。
-    WBUI.lazy({
+    WBUI.lazy({ url: '/static/js/ui/password-toggle.js', selector: '[data-password-toggle]' });
+WBUI.lazy({
         url: '/static/js/ui/ai-fab.js',
         selector: '[data-ai-fab-toggle], [data-ai-fab-resume]',
         events: ['click'],

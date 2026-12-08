@@ -75,7 +75,7 @@
                 {{if boundExists}}{{if boundURL}}<a href="{{ safeURL((boundURL)) }}" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>{{else}}<span class="text-mute">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}{{else}}<span class="text-mute">—</span>{{end}}
             </dd></div>
             <div class="kv-item"><dt>{{ t("pdTplNow", "当前模板") }}</dt><dd>
-                {{if boundName != ""}}{{boundName}}{{else if boundExists}}<span class="text-mute">—</span>{{else if defaultName != ""}}{{t("pdCurTplDefault", "{name}（类型默认）", map("name", defaultName))}}{{else}}<span class="text-mute">—</span>{{end}}
+                {{if boundName != ""}}{{boundName}}{{else if boundExists}}<span class="text-mute">—</span>{{else if defaultName != ""}}{{t("pdCurTplDefault", "类型默认模板")}}{{else}}<span class="text-mute">—</span>{{end}}
             </dd></div>
             <div class="kv-item"><dt>{{ t("pdRenderMode", "渲染方式") }}</dt><dd>
                 {{if boundExists}}{{if boundMode == "document"}}{{badge("info", t("pdDocumentMode", "独立文档"))}}{{else}}{{badge("mute", t("pdTplModeTpl", "跟随模板"))}}{{end}}{{else}}<span class="text-mute">—</span>{{end}}

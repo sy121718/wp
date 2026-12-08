@@ -3,7 +3,7 @@
 {{if result.Scanned == 0}}
 <div data-seo-audit-state="empty">{{emptyState(t("seoNoArtifacts", "当前站点还没有可检查的产物。"))}}</div>
 {{else if result.Count == 0}}
-<div data-seo-audit-state="clean">{{emptyState(t("seoClean", "已扫描 {scanned} 个产物，未发现 SEO 问题。", map("scanned", result.Scanned)))}}</div>
+<div data-seo-audit-state="clean">{{emptyState(t("seoClean", "未发现 SEO 问题。"))}}</div>
 {{else}}
 <div data-seo-audit-state="issues">
     <p role="status">{{t("seoIssues", "已扫描 {scanned} 个产物，发现 {count} 个问题。", map("scanned", result.Scanned, "count", result.Count))}}</p>

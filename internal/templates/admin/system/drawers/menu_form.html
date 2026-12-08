@@ -40,7 +40,11 @@
                 <input id="menu-path" type="text" name="path" class="form-input" maxlength="100" value="{{if .Menu}}{{m.Path}}{{end}}" placeholder="{{ t("menuFieldPathPh", "如：/admin/menus") }}" autocomplete="off">
             </div>
         </div>
-        {{include "../components/menu_perm_field.html"}}
+        {{include "../components/menu_perm_field.html" map(
+            "Field", "permission_codes",
+            "Groups", .PermChoices,
+            "PickerLabel", t("menuFieldPerms", "权限点"),
+            "SearchPh", t("menuPermsSearch", "搜索权限码或权限名"))}}
         <div class="form-group">
             <label class="form-label">{{ t("menuFieldIcon", "图标") }}</label>
             <div data-icon-field></div>

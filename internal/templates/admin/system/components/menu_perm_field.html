@@ -11,25 +11,27 @@
    为什么目录 / iframe / 外链也照常能勾：那份限制由服务端拒绝（ErrCodeNotBind，文案已说清规则），
    前端隐藏整块会让「目录为什么没有权限点」变成一个只能靠猜的新问题；而多勾一下的代价只是一句报错。 *}
 
+{* 调用方必须给齐四个键：Field（复选项的 name）/ Groups（按模块分组的候选）/
+   PickerLabel（这一块的标题）/ SearchPh（搜索框占位）。菜单绑定权限点与令牌签发
+   选 scope 共用同一份结构，只有字段名与措辞不同。 *}
 <div class="form-group">
-    <label class="form-label">{{t("menuFieldPerms", "权限点")}}</label>
+    <label class="form-label">{{.PickerLabel}}</label>
     <div class="perm-picker" data-perm-picker>
         <div class="perm-picker-tools">
             <input type="search" class="form-input" data-perm-picker-search autocomplete="off"
-                   placeholder="{{t("menuPermsSearch", "搜索权限码或权限名")}}"
-                   aria-label="{{t("menuPermsSearch", "搜索权限码或权限名")}}">
+                   placeholder="{{.SearchPh}}" aria-label="{{.SearchPh}}">
             <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-none>{{t("rolePermActNone", "清空")}}</button>
             {* 计数复用批量条的通用词条（不新增 key）：新增未 seed 的词条会让中英成对判据变红。 *}
             {{yield badgeSelectionCount(label=t("uiBulkSelected", "已选 {n} 项"))}}
         </div>
-        {{if isset(.PermChoices)}}
+        {{if len(.Groups) > 0}}
         <div class="perm-picker-list">
-            {{range _, g := .PermChoices}}
+            {{range _, g := .Groups}}
             <div class="perm-picker-group" data-perm-picker-group>
                 <p class="perm-picker-group-title">{{g.Module}}</p>
                 {{range _, it := g.Items}}
                 <label class="perm-picker-row" data-perm-picker-row data-perm-picker-text="{{it.Code}} {{it.Name}}">
-                    <input type="checkbox" data-perm-picker-item name="permission_codes" value="{{it.Code}}"{{if it.Checked}} checked{{end}}>
+                    <input type="checkbox" data-perm-picker-item name="{{.Field}}" value="{{it.Code}}"{{if it.Checked}} checked{{end}}>
                     <code class="perm-code">{{it.Code}}</code>
                     <span class="perm-picker-name">{{it.Name}}</span>
                 </label>
