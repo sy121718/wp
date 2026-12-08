@@ -259,6 +259,20 @@ func (h *Handle) UpdateReason(c *web.Ctx) {
 	response.SuccessWithMessage(c, inventoryenums.MsgUpdateSuccess, res)
 }
 
+// DeleteReason 删除自定义变动原因（JSON 出口）。
+func (h *Handle) DeleteReason(c *web.Ctx) {
+	req, err := binding.ParseJSON[inventorydto.DeleteReasonReq](c)
+	if err != nil {
+		pageview.FailParam(c, "inventory")
+		return
+	}
+	if derr := h.svc.DeleteReason(c.Request().Context(), req); derr != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, "inventory", derr)
+		return
+	}
+	response.SuccessWithMessage(c, inventoryenums.MsgDeleteSuccess, web.Data{"id": req.ID})
+}
+
 var (
 	inventoryStockBackKeys     = []string{"project", "sku", "variantId", "warehouseId", "direction", "reasonCode", "timeFrom", "timeTo", "page", "limit"}
 	inventoryWarehouseBackKeys = []string{"project"}

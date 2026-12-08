@@ -1947,6 +1947,14 @@
       "remark": "admin/inventory_sources.html"
     },
     {
+      "key": "srcPhConfigHint",
+      "value": "留空表示不单独配置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "purchase.ui.srcPhConfigHint"
+    },
+    {
       "key": "srcPhName",
       "value": "货源名称（如 苏州通达电子）",
       "scope": "admin_ui",

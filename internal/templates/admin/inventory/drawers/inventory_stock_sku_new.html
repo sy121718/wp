@@ -4,7 +4,7 @@
       hx-post="/admin/inventory/stock/create?{{ .ListQuery }}" hx-target="find [data-write-result]"
       hx-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload hx-sync="this:drop"
       hx-disable="findAll button:not(:disabled)">
-    <div data-write-result hidden></div>
+    <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -58,18 +58,6 @@
         <div class="form-field">
             <label class="form-label" for="sku-new-freight">{{ t("skuColFreight", "运费") }}</label>
             <input class="form-input" id="sku-new-freight" type="text" name="freightPrice" inputmode="decimal" autocomplete="off" placeholder="70">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="sku-new-currency">{{ t("skuCostCurrency", "成本币种") }}</label>
-            <input class="form-input" id="sku-new-currency" type="text" name="costCurrency" autocomplete="off" placeholder="CNY" maxlength="8">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="sku-new-base">{{ t("skuCostBaseCurr", "基准币种") }}</label>
-            <input class="form-input" id="sku-new-base" type="text" name="costBaseCurrency" autocomplete="off" placeholder="{{ t("skuBaseCurrPh", "留空 = 与成本币种相同") }}" maxlength="8">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="sku-new-fx">{{ t("skuFxRate", "汇率") }}</label>
-            <input class="form-input" id="sku-new-fx" type="text" name="costFxRate" inputmode="decimal" autocomplete="off" placeholder="{{ t("skuFxRatePh", "两币不同才需要；留空 = 未固化，不要填 0") }}">
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-new-status">{{ t("invColStatus", "状态") }}</label>

@@ -179,6 +179,9 @@ type CreateStockReq struct {
 	Status       string   `json:"status" form:"status"`
 	FreightPrice *float64 `json:"freightPrice" form:"freightPrice"`
 
+	// AlertThreshold 是低库存预警阈值，落 SKU 主档（0 = 不按阈值预警）。
+	AlertThreshold int `json:"alertThreshold" form:"alertThreshold"`
+
 	// OperatorID / OperatorName 由控制器注入（身份只从会话取），用于初始数量入库流水的操作人留痕。
 	OperatorID   string `json:"-" form:"-"`
 	OperatorName string `json:"-" form:"-"`
@@ -192,6 +195,12 @@ type UpdateStockReq struct {
 	Remark       string   `json:"remark" form:"remark"`
 	Status       string   `json:"status" form:"status"`
 	FreightPrice *float64 `json:"freightPrice" form:"freightPrice"`
+
+	// 展示字段与预警阈值同步进 SKU 主档；阈值用指针区分「没提交」与「清成 0」。
+	Name           string `json:"name" form:"name"`
+	ImageURL       string `json:"imageUrl" form:"imageUrl"`
+	Barcode        string `json:"barcode" form:"barcode"`
+	AlertThreshold *int   `json:"alertThreshold" form:"alertThreshold"`
 }
 
 type UpdateStockStatusReq struct {
@@ -311,6 +320,12 @@ type UpdateReasonReq struct {
 	Status *string `json:"status" form:"status"`
 	Sort   *int    `json:"sort" form:"sort"`
 
+	ProjectID string `json:"projectId" form:"projectId"`
+}
+
+// DeleteReasonReq 删除一条自定义变动原因（内置于已引用的由 service 拦截）。
+type DeleteReasonReq struct {
+	ID        string `json:"id" form:"id" binding:"required"`
 	ProjectID string `json:"projectId" form:"projectId"`
 }
 

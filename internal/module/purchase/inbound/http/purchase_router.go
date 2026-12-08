@@ -320,8 +320,8 @@ func setupPurchasePages(pages *web.Router, svc purchasecontract.PurchaseService,
 // setupSourceRoutes 挂采购来源的页面与写入口。
 func setupSourceRoutes(pages *web.Router, h *Handle) {
 	pages.Page().GET("/inventory/sources", mw.PageAuthz("/api/inventory/source/list"), h.SourcesPage).Name("admin.purchase.sources")
-	pages.Page().GET("/inventory/sources/new", mw.PageAuthzAs("/api/inventory/source/create", "POST"), h.SourceNewPage).Name("admin.purchase.sourcesNew")
-	pages.Page().GET("/inventory/sources/edit", mw.PageAuthzAs("/api/inventory/source/update", "POST"), h.SourceEditPage).Name("admin.purchase.sourcesEdit")
+	pages.Fragment().GET("/inventory/sources/new", mw.PageAuthzAs("/api/inventory/source/create", "POST"), h.SourceNewPage).Name("admin.purchase.sourcesNew")
+	pages.Fragment().GET("/inventory/sources/edit", mw.PageAuthzAs("/api/inventory/source/update", "POST"), h.SourceEditPage).Name("admin.purchase.sourcesEdit")
 	pages.Fragment().POST("/inventory/sources/create", mw.CasbinMiddlewareForPath("/api/inventory/source/create"), h.SourceCreate).Name("admin.purchase.sourcesCreate")
 	pages.Fragment().POST("/inventory/sources/update", mw.CasbinMiddlewareForPath("/api/inventory/source/update"), h.SourceUpdate).Name("admin.purchase.sourcesUpdate")
 	pages.Fragment().POST("/inventory/sources/delete", mw.CasbinMiddlewareForPath("/api/inventory/source/delete"), h.SourceDelete).Name("admin.purchase.sourcesDelete")

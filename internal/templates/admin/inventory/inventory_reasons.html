@@ -11,8 +11,8 @@
 {{selectedProject := .SelectedProject}}
 {{loadError := .["LoadError"]}}
 {{listTitle := t("invWhyTitle", "变动原因字典")}}{{if len(.Reasons) > 0}}{{listTitle = sprintf("%s%s%s", t("invWhyTitleLead", "变动原因字典（"), len(.Reasons), t("invWhyTitleTail", "）"))}}{{end}}
-{{emptyHref := ""}}{{emptyLabel := ""}}
-{{if isset(.Buttons["inventory.reason_create"])}}{{emptyHref = queryURL("/admin/inventory/reasons/new", "project", selectedProject)}}{{emptyLabel = "＋ " + t("invWhyCreate", "新建自定义原因")}}{{end}}
+{{emptyLabel := ""}}
+{{if isset(.Buttons["inventory.reason_create"])}}{{emptyLabel = "＋ " + t("invWhyCreate", "新建自定义原因")}}{{end}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -23,7 +23,10 @@
 
     {{yield listCardOpen(title=listTitle)}}
                 {{if isset(.Buttons["inventory.reason_create"])}}
-                <a class="btn btn-sm btn-primary" href="{{ route("admin.inventory.reasonsNew", "project", selectedProject) }}">＋ {{ t("invWhyCreate", "新建自定义原因") }}</a>
+                <button type="button" class="btn btn-sm btn-primary" data-drawer-open
+                        data-drawer-title="{{ t("invWhyCreate", "新建自定义原因") }}"
+                        hx-get="{{ safeURL(route("admin.inventory.reasonsNew", "project", selectedProject)) }}&drawer=1"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML">＋ {{ t("invWhyCreate", "新建自定义原因") }}</button>
                 {{end}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/reasons">
@@ -51,7 +54,7 @@
             <tbody>
             {{if len(.Reasons) == 0}}
             <tr><td colspan="8" class="cell-wrap">
-                {{emptyState(t("invWhyEmptyHead", "还没有变动原因"), emptyHref, emptyLabel)}}
+                {{include "../partials/empty_state.html" map("title", t("invWhyEmptyHead", "还没有变动原因"))}}
             </td></tr>
             {{else}}
             {{range _, r := .Reasons}}
@@ -65,13 +68,19 @@
                 <td>{{r.Sort}}</td>
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                     {{if isset(.Buttons["inventory.reason_update"])}}
-                    <a class="btn btn-sm" href="{{ route("admin.inventory.reasonsEdit", "project", selectedProject, "id", r.ID) }}">{{ t("uiActionEdit", "编辑") }}</a>
+                    <button type="button" class="btn btn-sm" data-drawer-open
+                            data-drawer-title="{{ t(r.Name, r.Code) }}"
+                            hx-get="{{ safeURL(route("admin.inventory.reasonsEdit", "project", selectedProject, "id", r.ID)) }}&drawer=1"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("uiActionEdit", "编辑") }}</button>
                     {{if r.Status == "active"}}
                     <button data-requires-js hidden type="submit" form="reason-status-{{r.ID}}" class="btn btn-sm">{{ t("invWhyDisable", "停用") }}</button>
                     {{else}}
                     <button data-requires-js hidden type="submit" form="reason-status-{{r.ID}}" class="btn btn-sm">{{ t("invWhyEnable", "启用") }}</button>
                     {{end}}
                     {{end}}
+                    {{if isset(.Buttons["inventory.reason_delete"])}}{{if !r.IsBuiltin}}
+                    <button data-requires-js hidden type="submit" form="reason-del-{{r.ID}}" class="btn btn-sm btn-danger">{{ t("invActionDelete", "删除") }}</button>
+                    {{end}}{{end}}
                 </td>
             </tr>
             {{end}}
@@ -80,6 +89,19 @@
         </table>
         </div>
         </form>
+        {{if isset(.Buttons["inventory.reason_delete"])}}
+        {{range _, r := .Reasons}}
+        {{if !r.IsBuiltin}}
+        <form data-write id="reason-del-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/reason/delete?%s", (.ListQuery))) }}" class="hidden-form" hx-post="/admin/inventory/reason/delete?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
+              data-confirm="{{ t("invWhyDelAsk", "删除该变动原因？已被库存流水引用的原因会被拒绝。") }}" data-confirm-danger>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="id" value="{{r.ID}}">
+            <div data-write-result></div>
+        </form>
+        {{end}}
+        {{end}}
+        {{end}}
         {{if isset(.Buttons["inventory.reason_update"])}}
         {{range _, r := .Reasons}}
         <form data-write id="reason-status-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/reason/update?%s", (.ListQuery))) }}" hidden hx-post="/admin/inventory/reason/update?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>

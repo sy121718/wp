@@ -32,10 +32,10 @@ const (
 
 	// SourcesPageTemplate 是采购来源列表整页模板。
 	SourcesPageTemplate = "admin/purchase/sources.html"
-	// SourceNewPageTemplate 是货源新建整页模板。
-	SourceNewPageTemplate = "admin/purchase/source_new.html"
-	// SourceEditPageTemplate 是货源编辑整页模板。
-	SourceEditPageTemplate = "admin/purchase/source_edit.html"
+	// SourceNewPageTemplate 是货源新建抽屉模板。
+	SourceNewPageTemplate = "admin/purchase/drawers/source_new.html"
+	// SourceEditPageTemplate 是货源编辑抽屉模板。
+	SourceEditPageTemplate = "admin/purchase/drawers/source_edit.html"
 )
 
 func fillSourceOptions(d *purchasedto.SourcesPageResp, c *web.Ctx) *purchasedto.SourcesPageResp {
@@ -89,7 +89,7 @@ func (h *Handle) SourceNewPage(c *web.Ctx) {
 	if d == nil {
 		return
 	}
-	pageview.RenderPage(c, SourceNewPageTemplate, d)
+	pageview.RenderFragment(c, SourceNewPageTemplate, d)
 }
 
 // SourceEditPage 渲染货源编辑页：货源事实由 service 读取，只交业务字段。
@@ -113,7 +113,7 @@ func (h *Handle) SourceEditPage(c *web.Ctx) {
 	d.Row = sourceRow(src)
 	d.HasRow = true
 	d.SelectedProject = src.ProjectID
-	pageview.RenderPage(c, SourceEditPageTemplate, d)
+	pageview.RenderFragment(c, SourceEditPageTemplate, d)
 }
 
 func (h *Handle) sourcesPageFacts(c *web.Ctx, q *purchasedto.SourceListQueryReq) *purchasedto.SourcesPageResp {

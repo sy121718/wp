@@ -1723,6 +1723,14 @@
       "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
     },
     {
+      "key": "invWhyDelAsk",
+      "value": "删除该变动原因？已被库存流水引用的原因会被拒绝。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "inventory.ui.invWhyDelAsk"
+    },
+    {
       "key": "invWhyDisable",
       "value": "停用",
       "scope": "admin_ui",
@@ -1785,6 +1793,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyPurRet",
+      "value": "采购退货出库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.change_reason.purchase_return"
     },
     {
       "key": "invWhyReturn",

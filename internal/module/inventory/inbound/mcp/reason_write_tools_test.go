@@ -19,6 +19,9 @@ type stubReasonWriter struct {
 	updateReq *inventorydto.UpdateReasonReq
 	updateRes *inventorydto.ReasonResp
 	updateErr error
+
+	deleteReq *inventorydto.DeleteReasonReq
+	deleteErr error
 }
 
 func (s *stubReasonWriter) CreateReason(_ context.Context, req *inventorydto.CreateReasonReq) (*inventorydto.ReasonResp, error) {
@@ -29,6 +32,11 @@ func (s *stubReasonWriter) CreateReason(_ context.Context, req *inventorydto.Cre
 func (s *stubReasonWriter) UpdateReason(_ context.Context, req *inventorydto.UpdateReasonReq) (*inventorydto.ReasonResp, error) {
 	s.updateReq = req
 	return s.updateRes, s.updateErr
+}
+
+func (s *stubReasonWriter) DeleteReason(_ context.Context, req *inventorydto.DeleteReasonReq) error {
+	s.deleteReq = req
+	return s.deleteErr
 }
 
 type reasonStore struct{ m map[string]mcp.Result }

@@ -260,10 +260,37 @@ func (m *Model) GetStockScopedTx(ctx context.Context, tx *gorm.DB, id, projectID
 	return e, nil
 }
 
-func (m *Model) UpdateStockFieldsTx(ctx context.Context, tx *gorm.DB, id, projectID string, fields map[string]any) (err error) {
+// StockPatch 是库存行的语义化补丁：nil 表示本次不改该列。
+type StockPatch struct {
+	ExternalSKU  *string
+	Remark       *string
+	Status       *string
+	FreightPrice *float64
+}
+
+func (p StockPatch) columns() map[string]any {
+	out := map[string]any{}
+	if p.ExternalSKU != nil {
+		out["external_sku"] = *p.ExternalSKU
+	}
+	if p.Remark != nil {
+		out["remark"] = *p.Remark
+	}
+	if p.Status != nil {
+		out["status"] = *p.Status
+	}
+	if p.FreightPrice != nil {
+		out["freight_price"] = *p.FreightPrice
+	}
+	return out
+}
+
+func (m *Model) UpdateStockFieldsTx(ctx context.Context, tx *gorm.DB, id, projectID string, patch StockPatch) (err error) {
+	fields := patch.columns()
 	if len(fields) == 0 {
 		return nil
 	}
+	fields["update_time"] = time.Now().UTC()
 	if serr := rls.ScopeTx(tx, projectID); serr != nil {
 		return serr
 	}

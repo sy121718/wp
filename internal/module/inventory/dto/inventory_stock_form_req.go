@@ -42,7 +42,7 @@ func (r *StockChangeFormReq) Validate() error {
 	return nil
 }
 
-func (r *StockChangeFormReq) ChangeReq(operatorID string) *ChangeStockReq {
+func (r *StockChangeFormReq) ChangeReq(operatorID, operatorName string) *ChangeStockReq {
 	return &ChangeStockReq{
 		ProjectID:     strings.TrimSpace(r.ProjectID),
 		WarehouseID:   strings.TrimSpace(r.WarehouseID),
@@ -52,6 +52,7 @@ func (r *StockChangeFormReq) ChangeReq(operatorID string) *ChangeStockReq {
 		SourceRef:     strings.TrimSpace(r.SourceRef),
 		Remark:        strings.TrimSpace(r.Remark),
 		OperatorID:    operatorID,
+		OperatorName:  strings.TrimSpace(operatorName),
 		AttachmentIDs: r.AttachmentIDs,
 		Lines: []StockChangeLineReq{{
 			VariantID: strings.TrimSpace(r.VariantID),

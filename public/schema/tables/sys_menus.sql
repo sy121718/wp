@@ -439,7 +439,8 @@ INSERT INTO public.sys_menus VALUES
 	(314, 'page:form_inbox', '表单收件', 97, 2, '/admin/pages/form-inbox', '', '', 'inbox', 1, 0, 0, 1, 7, '访客表单收集收件箱', 0, '2026-12-08 00:00:00+00', 0, '2026-12-08 00:00:00+00', NULL, 'navFormInbox'),
 	(315, 'mail:segment_list', '联系人分群', 122, 2, '/admin/mail/segments', '', '', 'users', 1, 0, 0, 1, 6, '营销联系人分群条件', 0, '2026-12-08 00:00:00+00', 0, '2026-12-08 00:00:00+00', NULL, 'navSegments'),
 	(316, 'content:update', '内容更新', 92, 3, '', '', '', '', 1, 0, 0, 1, 12, NULL, 0, '2026-12-08 00:00:00+00', 0, '2026-12-08 00:00:00+00', NULL, 'content.update'),
-	(317, 'content:delete', '内容删除', 92, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-12-08 00:00:00+00', 0, '2026-12-08 00:00:00+00', NULL, 'content.delete')
+	(317, 'content:delete', '内容删除', 92, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-12-08 00:00:00+00', 0, '2026-12-08 00:00:00+00', NULL, 'content.delete'),
+	(318, 'inventory:reason_delete', '删除变动原因', 4, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-12-08 14:20:00+00', 0, '2026-12-08 14:20:00+00', NULL, 'inventory.reason_delete')
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_menus_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menus), true);

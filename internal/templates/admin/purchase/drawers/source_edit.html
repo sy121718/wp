@@ -1,0 +1,60 @@
+{* admin/purchase/drawers/source_edit.html — 货源编辑抽屉（drawer_shell + form_field）。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{import "../../partials/form_field.html"}}
+{{selectedProject := .SelectedProject}}
+{{s := .Row}}
+{{yield drawerOpen(id="source-edit-form", action=sprintf("/admin/inventory/sources/update?%s", .ListQuery))}}
+    <input type="hidden" name="projectId" value="{{selectedProject}}">
+    <input type="hidden" name="id" value="{{s.ID}}">
+    {{if s.Code != ""}}<p class="page-sub"><code>{{s.Code}}</code></p>{{end}}
+    <div class="form-grid">
+        {{yield fieldOpen(id="src-edit-name", label=t("srcLabelName", "货源名称"), required=true)}}
+        <input class="form-input" id="src-edit-name" type="text" name="name" value="{{s.Name}}" required>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-edit-code", label=t("srcLabelCode", "货源编码"), required=true)}}
+        <input class="form-input" id="src-edit-code" type="text" name="code" value="{{s.Code}}" required autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-edit-type", label=t("srcStatsColType", "类型"))}}
+        <select class="form-select" id="src-edit-type" name="type">
+            {{range _, typeOpt := .TypeOptions}}
+            <option value="{{typeOpt.Value}}" {{if typeOpt.Value == s.Type}}selected{{end}}>{{if typeOpt.Value == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if typeOpt.Value == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{typeOpt.Value}}{{end}}</option>
+            {{end}}
+        </select>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-edit-related", label=t("srcStatsRelated", "关联方"))}}
+        <select class="form-select" id="src-edit-related" name="relatedParty">
+            <option value="">{{ t("srcEditOptKeep", "（不改 / 按类型默认）") }}</option>
+            <option value="true" {{if s.RelatedParty}}selected{{end}}>{{ t("srcHasRelation", "关联方") }}</option>
+            <option value="false" {{if not s.RelatedParty}}selected{{end}}>{{ t("srcNoRelation", "非关联方") }}</option>
+        </select>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-edit-status", label=t("srcColStatus", "状态"))}}
+        <select class="form-select" id="src-edit-status" name="status">
+            {{range _, st := .StatusOptions}}
+            <option value="{{st.Value}}" {{if st.Value == s.Status}}selected{{end}}>{{if st.Value == "active"}}{{ t("srcStatusActive", "启用中") }}{{else if st.Value == "disabled"}}{{ t("srcStatusOff", "已停用") }}{{else}}{{st.Value}}{{end}}</option>
+            {{end}}
+        </select>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-edit-price", label=t("srcEditSettlePh", "内部结算价（留空 = 无）"))}}
+        <input class="form-input" id="src-edit-price" type="number" name="settlePrice" value="{{if s.HasSettlePrice}}{{s.SettlePrice}}{{end}}" inputmode="decimal" step="0.01" min="0">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-edit-term", label=t("srcTerm", "默认账期（天）"))}}
+        <input class="form-input" id="src-edit-term" type="number" name="paymentTermDays" value="{{s.PaymentTermDays}}" min="0">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-edit-cur", label=t("srcCurrency", "默认币种"))}}
+        <input class="form-input" id="src-edit-cur" type="text" name="defaultCurrency" value="{{s.DefaultCurrency}}" maxlength="8" autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-edit-contact", label=t("srcContact", "联系人"))}}
+        <input class="form-input" id="src-edit-contact" type="text" name="contactName" value="{{s.ContactName}}" maxlength="64" autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-edit-phone", label=t("srcPhone", "联系电话"))}}
+        <input class="form-input" id="src-edit-phone" type="text" name="contactPhone" value="{{s.ContactPhone}}" maxlength="32" autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-edit-sort", label=t("invPhSort", "排序"))}}
+        <input class="form-input" id="src-edit-sort" type="number" name="sort" value="{{s.Sort}}" inputmode="numeric" step="1">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-edit-config", label=t("srcEditPhConfig", "对接配置（JSON 对象）"), wide=true)}}
+        <textarea class="form-textarea" id="src-edit-config" name="config" rows="3">{{s.Config}}</textarea>
+        {{yield fieldClose()}}
+    </div>
+{{yield drawerClose(saveLabel=t("srcListSave", "保存货源"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["inventory.source_update"]))}}

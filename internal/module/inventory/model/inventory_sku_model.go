@@ -125,7 +125,66 @@ func (m *Model) CreateSKU(ctx context.Context, e *SKUEntity) error {
 	return m.db.WithContext(ctx).Create(e).Error
 }
 
-func (m *Model) UpdateSKU(ctx context.Context, projectID, skuCode string, updates map[string]any) error {
+// SKUPatch 是 SKU 主档的语义化补丁：nil 表示本次不改该列。
+// 用结构体而不是列名 map，调用方不再把数据库列名写进 service。
+type SKUPatch struct {
+	Name                *string
+	ImageURL            *string
+	Barcode             *string
+	SpecValue           *string
+	Unit                *string
+	AlertFixedThreshold *int
+	AlertLeadDays       *int
+	AlertSafetyDays     *int
+	AlertDisabled       *bool
+	Remark              *string
+	Status              *string
+}
+
+func (p SKUPatch) columns() map[string]any {
+	out := map[string]any{}
+	setString := func(col, val string) { out[col] = val }
+	if p.Name != nil {
+		setString("name", *p.Name)
+	}
+	if p.ImageURL != nil {
+		setString("image_url", *p.ImageURL)
+	}
+	if p.Barcode != nil {
+		setString("barcode", *p.Barcode)
+	}
+	if p.SpecValue != nil {
+		setString("spec_value", *p.SpecValue)
+	}
+	if p.Unit != nil {
+		setString("unit", *p.Unit)
+	}
+	if p.AlertFixedThreshold != nil {
+		out["alert_fixed_threshold"] = *p.AlertFixedThreshold
+	}
+	if p.AlertLeadDays != nil {
+		out["alert_lead_days"] = *p.AlertLeadDays
+	}
+	if p.AlertSafetyDays != nil {
+		out["alert_safety_days"] = *p.AlertSafetyDays
+	}
+	if p.AlertDisabled != nil {
+		out["alert_disabled"] = *p.AlertDisabled
+	}
+	if p.Remark != nil {
+		setString("remark", *p.Remark)
+	}
+	if p.Status != nil {
+		setString("status", *p.Status)
+	}
+	return out
+}
+
+func (m *Model) UpdateSKU(ctx context.Context, projectID, skuCode string, patch SKUPatch) error {
+	updates := patch.columns()
+	if len(updates) == 0 {
+		return nil
+	}
 	updates["update_time"] = time.Now().UTC()
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&SKUEntity{}).
@@ -351,7 +410,11 @@ func (m *Model) CreateSKUTx(ctx context.Context, tx *gorm.DB, e *SKUEntity) erro
 	return tx.WithContext(ctx).Create(e).Error
 }
 
-func (m *Model) UpdateSKUPatchTx(ctx context.Context, tx *gorm.DB, projectID, skuCode string, updates map[string]any) error {
+func (m *Model) UpdateSKUPatchTx(ctx context.Context, tx *gorm.DB, projectID, skuCode string, patch SKUPatch) error {
+	updates := patch.columns()
+	if len(updates) == 0 {
+		return nil
+	}
 	updates["update_time"] = time.Now().UTC()
 	return tx.WithContext(ctx).Model(&SKUEntity{}).
 		Where("project_id = ? AND sku_code = ?", projectID, skuCode).Updates(updates).Error

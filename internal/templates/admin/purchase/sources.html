@@ -63,7 +63,10 @@
 
     {{yield listCardOpen(title=t("srcTitle", "货源管理"))}}
         {{if isset(.Buttons["inventory.source_create"])}}
-        <a class="btn btn-sm btn-primary" href="{{ route("admin.purchase.sourcesNew", "project", selectedProject) }}">＋ {{ t("srcNewTitle", "新建货源") }}</a>
+        <button type="button" class="btn btn-sm btn-primary" data-drawer-open
+                data-drawer-title="{{ t("srcNewTitle", "新建货源") }}"
+                hx-get="{{ safeURL(route("admin.purchase.sourcesNew", "project", selectedProject)) }}&drawer=1"
+                hx-target="#admin-drawer-body" hx-swap="innerHTML">＋ {{ t("srcNewTitle", "新建货源") }}</button>
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/inventory/sources">
@@ -118,7 +121,10 @@
                     <p class="empty-title">{{ t("srcListEmptyTtl", "还没有货源") }}</p>
                     {{if isset(.Buttons["inventory.source_create"])}}
                     <div class="empty-actions">
-                        <a class="btn btn-primary" href="{{ route("admin.purchase.sourcesNew", "project", selectedProject) }}">＋ {{ t("srcNewTitle", "新建货源") }}</a>
+                        <button type="button" class="btn btn-primary" data-drawer-open
+                                data-drawer-title="{{ t("srcNewTitle", "新建货源") }}"
+                                hx-get="{{ safeURL(route("admin.purchase.sourcesNew", "project", selectedProject)) }}&drawer=1"
+                                hx-target="#admin-drawer-body" hx-swap="innerHTML">＋ {{ t("srcNewTitle", "新建货源") }}</button>
                     </div>
                     {{end}}
                     {{end}}
@@ -144,7 +150,10 @@
                 <td data-label="{{ t("srcSettlePrice", "结算价") }}">{{if s.HasSettlePrice}}{{s.SettlePrice}}{{else}}—{{end}}</td>
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
                     {{if isset(.Buttons["inventory.source_update"])}}
-                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.purchase.sourcesEdit", "project", selectedProject, "id", s.ID) }}">{{ t("uiActionEdit", "编辑") }}</a>
+                    <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
+                            data-drawer-title="{{s.Name}}"
+                            hx-get="{{ safeURL(route("admin.purchase.sourcesEdit", "project", selectedProject, "id", s.ID)) }}&drawer=1"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("uiActionEdit", "编辑") }}</button>
                     {{end}}
                     {{if isset(.Buttons["inventory.source_delete"])}}
                     <button data-requires-js hidden type="submit" form="src-del-{{s.ID}}" class="btn btn-sm btn-danger"

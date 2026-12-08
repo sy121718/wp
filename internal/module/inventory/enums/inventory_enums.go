@@ -83,6 +83,7 @@ const (
 	ErrReasonDirectionInvalid  = "ErrReasonDirBad"
 	ErrReasonBuiltin           = "ErrWhyBuiltin"
 	ErrReasonStatusInvalid     = "ErrWhyStatusBad"
+	ErrReasonInUse             = "ErrWhyInUse"
 
 	ErrTransferNotFound         = "ErrTransferMiss"
 	ErrTransferLinesRequired    = "ErrTrfLinesNeed"
@@ -218,6 +219,7 @@ var errStatuses = map[string]int{
 	ErrStockInsufficient:           http.StatusConflict,
 	ErrReasonCodeTaken:             http.StatusConflict,
 	ErrReasonBuiltin:               http.StatusConflict,
+	ErrReasonInUse:                 http.StatusConflict,
 	ErrTransferNotFound:            http.StatusNotFound,
 	ErrTransferSameWarehouse:       http.StatusConflict,
 	ErrItemNotInSourceWarehouse:    http.StatusConflict,

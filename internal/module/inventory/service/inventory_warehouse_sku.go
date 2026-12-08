@@ -4,7 +4,6 @@ import (
 	"context"
 	"strconv"
 	"strings"
-	"time"
 
 	"gorm.io/gorm"
 
@@ -60,17 +59,25 @@ func (s *Service) UpdateStock(ctx context.Context, req *inventorydto.UpdateStock
 			return aerr
 		}
 		// 成本不可手改：只能走「成本重估单」；这里只维护仓维度的外部编码、备注、运费与状态。
-		patch := map[string]any{
-			"remark":        remark,
-			"external_sku":  externalSKU,
-			"freight_price": freightPriceOr(row.FreightPrice, freight),
-			"update_time":   time.Now().UTC(),
+		freightOut := freightPriceOr(row.FreightPrice, freight)
+		patch := inventorymodel.StockPatch{
+			ExternalSKU: &externalSKU, Remark: &remark, FreightPrice: freightOut,
 		}
 		if status != "" {
-			patch["status"] = status
+			patch.Status = &status
 		}
 		if uerr := s.m.UpdateStockFieldsTx(ctx, tx, req.ID, projectID, patch); uerr != nil {
 			return uerr
+		}
+		// 名称 / 图片 / 条码与预警阈值属于 SKU 主档：编辑库存行时一并落库，
+		// 否则「编辑里能填、列表里不变」。
+		if kerr := s.upsertSKUMasterTx(ctx, tx, projectID, row.SKUCode, skuMasterWrite{
+			Name:           strings.TrimSpace(req.Name),
+			ImageURL:       strings.TrimSpace(req.ImageURL),
+			Barcode:        strings.TrimSpace(req.Barcode),
+			AlertThreshold: req.AlertThreshold,
+		}); kerr != nil {
+			return kerr
 		}
 		row2, gerr := s.m.GetStockScopedTx(ctx, tx, req.ID, projectID)
 		if gerr != nil {
@@ -99,10 +106,8 @@ func (s *Service) UpdateStockStatus(ctx context.Context, req *inventorydto.Updat
 	}
 	var out *inventorymodel.StockEntity
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if uerr := s.m.UpdateStockFieldsTx(ctx, tx, req.ID, projectID, map[string]any{
-			"status":      status,
-			"update_time": time.Now().UTC(),
-		}); uerr != nil {
+		if uerr := s.m.UpdateStockFieldsTx(ctx, tx, req.ID, projectID,
+			inventorymodel.StockPatch{Status: &status}); uerr != nil {
 			return uerr
 		}
 		row, gerr := s.m.GetStockScopedTx(ctx, tx, req.ID, projectID)

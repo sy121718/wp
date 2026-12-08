@@ -51,6 +51,7 @@ func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryServic
 	g.JSON().GET("/reason/list", handle.ListReasons)
 	g.JSON().POST("/reason/create", handle.CreateReason)
 	g.JSON().POST("/reason/update", handle.UpdateReason)
+	g.JSON().POST("/reason/delete", handle.DeleteReason)
 
 	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project, Transfers: svc.(inventoryTransferContract)})
 	tg := api.Group("/inventory/transfer")
@@ -170,8 +171,8 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 	pages.Fragment().GET("/inventory/warehouses/edit", mw.PageAuthzAs("/api/inventory/warehouse/update", "POST"), inventoryPages.InventoryWarehouseEditPage).Name("admin.inventory.warehousesEdit")
 
 	pages.Page().GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), inventoryPages.InventoryReasonsPage).Name("admin.inventory.reasons")
-	pages.Page().GET("/inventory/reasons/new", mw.PageAuthzAs("/api/inventory/reason/create", "POST"), inventoryPages.InventoryReasonNewPage).Name("admin.inventory.reasonsNew")
-	pages.Page().GET("/inventory/reasons/edit", mw.PageAuthzAs("/api/inventory/reason/update", "POST"), inventoryPages.InventoryReasonEditPage).Name("admin.inventory.reasonsEdit")
+	pages.Fragment().GET("/inventory/reasons/new", mw.PageAuthzAs("/api/inventory/reason/create", "POST"), inventoryPages.InventoryReasonNewPage).Name("admin.inventory.reasonsNew")
+	pages.Fragment().GET("/inventory/reasons/edit", mw.PageAuthzAs("/api/inventory/reason/update", "POST"), inventoryPages.InventoryReasonEditPage).Name("admin.inventory.reasonsEdit")
 
 	pages.Page().GET("/inventory/skus", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryStockSKUsPage).Name("admin.inventory.skus")
 	pages.Fragment().GET("/inventory/skus/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), inventoryPages.InventoryStockSKUNewPage).Name("admin.inventory.skusNew")
@@ -208,6 +209,7 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 
 	pages.Fragment().POST("/inventory/reason/create", mw.CasbinMiddlewareForPath("/api/inventory/reason/create"), inventoryPages.InventoryReasonCreate).Name("admin.inventory.reasonCreate")
 	pages.Fragment().POST("/inventory/reason/update", mw.CasbinMiddlewareForPath("/api/inventory/reason/update"), inventoryPages.InventoryReasonUpdate).Name("admin.inventory.reasonUpdate")
+	pages.Fragment().POST("/inventory/reason/delete", mw.CasbinMiddlewareForPath("/api/inventory/reason/delete"), inventoryPages.InventoryReasonDelete).Name("admin.inventory.reasonDelete")
 	pages.Fragment().POST("/inventory/reasons/bulk-status", mw.CasbinMiddlewareForPath("/api/inventory/reason/update"), inventoryPages.InventoryReasonsBulkStatus).Name("admin.inventory.reasonsBulkStatus")
 
 	setupInventoryTransferPages(pages, svc, project, inventoryPages)
@@ -220,11 +222,11 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project, Transfers: svc.(inventoryTransferContract), Warehouses: inventoryPages.listWarehouses})
 	skuPages := &skuCatalogHandle{svc: svc, projects: project}
 	pages.Page().GET("/inventory/skus-catalog", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventorySKUCatalogPage).Name("admin.inventory.skusCatalog")
-	pages.Page().GET("/inventory/skus-catalog/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), skuPages.SKUCatalogNew).Name("admin.inventory.skusCatalogNew")
+	pages.Fragment().GET("/inventory/skus-catalog/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), skuPages.SKUCatalogNew).Name("admin.inventory.skusCatalogNew")
 	pages.Fragment().POST("/inventory/skus-catalog/create", mw.CasbinMiddlewareForPath("/api/inventory/stock/ensure"), skuPages.SKUCatalogCreate).Name("admin.inventory.skusCatalogCreate")
-	pages.Page().GET("/inventory/skus-catalog/edit", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.SKUCatalogEdit).Name("admin.inventory.skusCatalogEdit")
+	pages.Fragment().GET("/inventory/skus-catalog/edit", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.SKUCatalogEdit).Name("admin.inventory.skusCatalogEdit")
 	pages.Fragment().POST("/inventory/skus-catalog/update", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.SKUCatalogUpdate).Name("admin.inventory.skusCatalogUpdate")
-	pages.Page().GET("/inventory/cost-reval/new", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.CostRevalForm).Name("admin.inventory.costRevalNew")
+	pages.Fragment().GET("/inventory/cost-reval/new", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.CostRevalForm).Name("admin.inventory.costRevalNew")
 	pages.Fragment().POST("/inventory/cost-reval", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.CostRevalSubmit).Name("admin.inventory.costReval")
 	pages.Page().GET("/inventory/alerts", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventoryAlertsPage).Name("admin.inventory.alerts")
 	pages.Page().GET("/inventory/settings", mw.PageAuthz("/api/inventory/warehouse/list"), skuPages.InventorySettingsPage).Name("admin.inventory.settings")
@@ -241,7 +243,7 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	pages.Page().GET("/inventory/transfers", mw.PageAuthz("/api/inventory/transfer/list"), transferPages.InventoryTransfersPage).Name("admin.inventory.transfers")
 	pages.Page().GET("/inventory/transfers/detail", mw.PageAuthz("/api/inventory/transfer/get"), transferPages.InventoryTransferDetailPage).Name("admin.inventory.transfersDetail")
 	pages.Fragment().GET("/inventory/transfers/new", mw.PageAuthzAs("/api/inventory/transfer/create", "POST"), transferPages.InventoryTransferNewPage).Name("admin.inventory.transfersNew")
-	pages.Page().GET("/inventory/transfers/action/:action",
+	pages.Fragment().GET("/inventory/transfers/action/:action",
 		mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/get", http.MethodGet),
 		transferPages.InventoryTransferActionPage).Name("admin.inventory.transfersActionAction")
 }

@@ -13,6 +13,7 @@ const (
 	InventoryPurchaseReceipt    = "inventory:purchase_receipt"
 	InventoryPurchaseUpdate     = "inventory:purchase_update"
 	InventoryReasonCreate       = "inventory:reason_create"
+	InventoryReasonDelete       = "inventory:reason_delete"
 	InventoryReasonList         = "inventory:reason_list"
 	InventoryReasonUpdate       = "inventory:reason_update"
 	InventorySourceCreate       = "inventory:source_create"

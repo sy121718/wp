@@ -348,7 +348,7 @@ func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.Transfe
 		if ierr != nil {
 			return ierr
 		}
-		if lerr := s.transferInTx(ctx, tx, e, items); lerr != nil {
+		if lerr := s.transferInTx(ctx, tx, e, items, ids); lerr != nil {
 			return lerr
 		}
 		e.Status = TransferStatusCompleted
@@ -377,7 +377,7 @@ func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.Transfe
 }
 
 func (s *Service) transferInTx(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity,
-	items []*inventorymodel.TransferItemEntity) error {
+	items []*inventorymodel.TransferItemEntity, attachmentIDs []int64) error {
 	toWarehouseID := derefWarehouseID(e.ToWarehouseID)
 	if toWarehouseID == "" {
 		return inventoryenums.Err(inventoryenums.ErrTransferToWarehouseRequired)
@@ -435,13 +435,13 @@ func (s *Service) transferInTx(ctx context.Context, tx *gorm.DB, e *inventorymod
 	}
 	// 成本合并 + 流水：源仓出库单位成本随调拨带到目标仓，按移动加权平均合并。
 	// 流水必须留痕（入库记正、出库记负），否则这次移库在账上不存在。
-	return s.recordTransferMovementsTx(ctx, tx, e, items, now)
+	return s.recordTransferMovementsTx(ctx, tx, e, items, attachmentIDs, now)
 }
 
 // recordTransferMovementsTx 为调拨签收补写源仓出库与目标仓入库流水，
 // 并把源仓成本按移动加权平均合并进目标仓库存行。
 func (s *Service) recordTransferMovementsTx(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity,
-	items []*inventorymodel.TransferItemEntity, now time.Time) error {
+	items []*inventorymodel.TransferItemEntity, attachmentIDs []int64, now time.Time) error {
 	toWarehouseID := derefWarehouseID(e.ToWarehouseID)
 	srcRows, serr := s.m.ListStocksByWarehouseTx(ctx, tx, e.ProjectID, e.FromWarehouseID)
 	if serr != nil {
@@ -476,18 +476,8 @@ func (s *Service) recordTransferMovementsTx(ctx context.Context, tx *gorm.DB, e 
 				}
 			}
 		}
-		// 源仓出库流水（负）
-		movements = append(movements, &inventorymodel.MovementEntity{
-			ID: utils.NewTimeOrderedID(), ProjectID: e.ProjectID, WarehouseID: e.FromWarehouseID,
-			VariantID: src.VariantID, SKUCode: it.SKUCode,
-			Direction: "out", Quantity: it.Quantity, Delta: -it.Quantity,
-			QuantityBefore: src.Quantity + it.Quantity, QuantityAfter: src.Quantity,
-			StockID: &src.ID, StockName: skuNames[it.SKUCode], StockImageURL: skuImages[it.SKUCode],
-			ReasonCode: "transfer_in", SourceType: inventoryenums.MovementSourceTransfer, SourceRef: e.TransferNo,
-			OperatorID: strconv.FormatInt(e.ReceivedBy, 10), BatchID: batchID, CreatedAt: now,
-			UnitCost: unitCost, TotalCost: costOf(unitCost, it.Quantity),
-			AttachmentIDs: json.RawMessage("[]"),
-		})
+		// 源仓出库流水在发货（ShipTransfer）时已按 transfer_out 记过一条；
+		// 签收这里只补目标仓入库，重复记会让源仓账上出两次。
 		// 目标仓入库流水（正）
 		if dst := dstByKey[it.SKUCode]; dst != nil {
 			movements = append(movements, &inventorymodel.MovementEntity{
@@ -499,7 +489,7 @@ func (s *Service) recordTransferMovementsTx(ctx context.Context, tx *gorm.DB, e 
 				ReasonCode: "transfer_in", SourceType: inventoryenums.MovementSourceTransfer, SourceRef: e.TransferNo,
 				OperatorID: strconv.FormatInt(e.ReceivedBy, 10), BatchID: batchID, CreatedAt: now,
 				UnitCost: unitCost, TotalCost: costOf(unitCost, it.Quantity),
-				AttachmentIDs: json.RawMessage("[]"),
+				AttachmentIDs: attachmentIDsJSON(attachmentIDs),
 			})
 		}
 	}

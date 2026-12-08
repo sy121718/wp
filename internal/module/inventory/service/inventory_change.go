@@ -1051,14 +1051,24 @@ func customReasonKey(projectID, code string) string {
 
 const reasonTextCategory = "inventory"
 
+// customReasonLangs 是自定义原因名称写入的语言集合。
+// 原因名称是运营输入的业务事实，不是界面词条：中英两种后台语言都要能读到同一份名称，
+// 否则英文后台会退化成原因 code。
+var customReasonLangs = []string{"zh-CN", "en-US"}
+
 func saveReasonText(ctx context.Context, key, text string) (err error) {
-	return i18n.SaveEntry(ctx, i18n.Entry{
-		Key:      key,
-		Lang:     "zh-CN",
-		Value:    text,
-		Category: reasonTextCategory,
-		Remark:   "internal/module/inventory/service/inventory_change.go",
-	})
+	for _, lang := range customReasonLangs {
+		if serr := i18n.SaveEntry(ctx, i18n.Entry{
+			Key:      key,
+			Lang:     lang,
+			Value:    text,
+			Category: reasonTextCategory,
+			Remark:   "internal/module/inventory/service/inventory_change.go",
+		}); serr != nil {
+			return serr
+		}
+	}
+	return nil
 }
 
 func writeReasonText(ctx context.Context, key, text string) (ok bool) {
@@ -1179,6 +1189,41 @@ func (s *Service) UpdateReason(ctx context.Context, req *inventorydto.UpdateReas
 		return nil, err
 	}
 	return toReasonResp(e), nil
+}
+
+// DeleteReason 删除自定义变动原因：内置原因与已被流水引用的原因都拒绝，避免流水失去原因溯源。
+func (s *Service) DeleteReason(ctx context.Context, req *inventorydto.DeleteReasonReq) (err error) {
+	if req == nil || strings.TrimSpace(req.ID) == "" {
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	rid, perr := strconv.ParseInt(strings.TrimSpace(req.ID), 10, 64)
+	if perr != nil {
+		return inventoryenums.Err(inventoryenums.ErrReasonNotFound)
+	}
+	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
+	if err != nil {
+		return err
+	}
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := rls.ScopeTx(tx, projectID); serr != nil {
+			return serr
+		}
+		e, gerr := s.m.GetReasonTx(ctx, tx, rid, projectID)
+		if gerr != nil {
+			return mapReasonNotFound(gerr)
+		}
+		if e.IsBuiltin {
+			return inventoryenums.Err(inventoryenums.ErrReasonBuiltin)
+		}
+		used, cerr := s.m.CountMovementsByReasonTx(ctx, tx, projectID, rid)
+		if cerr != nil {
+			return cerr
+		}
+		if used > 0 {
+			return inventoryenums.Err(inventoryenums.ErrReasonInUse)
+		}
+		return s.m.DeleteReasonTx(ctx, tx, rid, projectID)
+	})
 }
 
 func (s *Service) resolveReason(ctx context.Context, projectID, code, direction string) (r *inventorymodel.ReasonEntity, err error) {

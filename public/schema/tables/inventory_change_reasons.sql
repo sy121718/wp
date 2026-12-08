@@ -60,6 +60,6 @@ INSERT INTO public.inventory_change_reasons VALUES
 	(NULL, 'manual_adjust', 'invWhyManual', 'adjust', true, 'active', 20, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 7),
 	(NULL, 'stocktake_adjust', 'invWhyStocktake', 'adjust', true, 'active', 10, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 8),
 	(NULL, 'sale_out', 'invWhySale', 'out', true, 'active', 10, '2026-11-15 20:36:55.220276+08', '2026-11-15 20:36:55.584112+08', 9),
-	(NULL, 'purchase_return', 'inventory.reason.purchase_return', 'out', true, 'active', 15, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 10) ON CONFLICT DO NOTHING;
+	(NULL, 'purchase_return', 'invWhyPurRet', 'out', true, 'active', 15, '2026-12-02 00:00:00+00', '2026-12-02 00:00:00+00', 10) ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.inventory_change_reasons_id_new_seq', 10, true);

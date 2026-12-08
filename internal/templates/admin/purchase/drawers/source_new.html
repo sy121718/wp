@@ -1,0 +1,50 @@
+{* admin/purchase/drawers/source_new.html — 货源新建抽屉（drawer_shell + form_field）。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{import "../../partials/form_field.html"}}
+{{selectedProject := .SelectedProject}}
+{{yield drawerOpen(id="source-new-form", action=sprintf("/admin/inventory/sources/create?%s", .ListQuery))}}
+    <input type="hidden" name="projectId" value="{{selectedProject}}">
+    <div class="form-grid">
+        {{yield fieldOpen(id="src-new-code", label=t("srcLabelCode", "货源编码"), required=true)}}
+        <input class="form-input" id="src-new-code" type="text" name="code" placeholder="{{ t("srcPhCode", "如 SZ_SUPPLIER") }}" required autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-new-name", label=t("srcLabelName", "货源名称"), required=true)}}
+        <input class="form-input" id="src-new-name" type="text" name="name" placeholder="{{ t("srcPhName", "如 苏州通达电子") }}" required>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-new-type", label=t("srcStatsColType", "类型"))}}
+        <select class="form-select" id="src-new-type" name="type">
+            {{range _, typeOpt := .TypeOptions}}
+            <option value="{{typeOpt.Value}}">{{if typeOpt.Value == "internal"}}{{t("srcTypeInternal", "内部（集团内 / 自家工厂）")}}{{else if typeOpt.Value == "external"}}{{t("srcStatsExt", "外部供应商")}}{{else}}{{typeOpt.Value}}{{end}}</option>
+            {{end}}
+        </select>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-new-related", label=t("srcStatsRelated", "关联方"))}}
+        <select class="form-select" id="src-new-related" name="relatedParty">
+            {{range _, r := .RelatedOptions}}
+            <option value="{{r.Value}}">{{if r.Value == ""}}{{t("srcRelatedDef", "按类型默认 / 不改")}}{{else if r.Value == "true"}}{{t("srcHasRelation", "关联方")}}{{else if r.Value == "false"}}{{t("srcNoRelation", "非关联方")}}{{else}}{{r.Value}}{{end}}</option>
+            {{end}}
+        </select>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-new-price", label=t("srcSettleHint", "内部结算价（仅内部货源）"))}}
+        <input class="form-input" id="src-new-price" type="number" name="settlePrice" inputmode="decimal" step="0.01" min="0">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-new-term", label=t("srcTerm", "默认账期（天）"))}}
+        <input class="form-input" id="src-new-term" type="number" name="paymentTermDays" value="0" min="0">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-new-cur", label=t("srcCurrency", "默认币种"))}}
+        <input class="form-input" id="src-new-cur" type="text" name="defaultCurrency" maxlength="8" autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-new-contact", label=t("srcContact", "联系人"))}}
+        <input class="form-input" id="src-new-contact" type="text" name="contactName" maxlength="64" autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-new-phone", label=t("srcPhone", "联系电话"))}}
+        <input class="form-input" id="src-new-phone" type="text" name="contactPhone" maxlength="32" autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-new-sort", label=t("invPhSort", "排序"))}}
+        <input class="form-input" id="src-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="src-new-config", label=t("srcPhConfig", "对接配置（JSON 对象）"), wide=true)}}
+        <textarea class="form-textarea" id="src-new-config" name="config" rows="3" placeholder="{{ t("srcPhConfigHint", "留空表示不单独配置") }}"></textarea>
+        {{yield fieldClose()}}
+    </div>
+{{yield drawerClose(saveLabel=t("srcNewSubmit", "新建货源"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["inventory.source_create"]))}}

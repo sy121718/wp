@@ -215,6 +215,7 @@ func movementRowsQuery(ctx context.Context, db *gorm.DB) *gorm.DB {
 			"mv.direction, mv.quantity, mv.delta, mv.quantity_before, mv.quantity_after, " +
 			"mv.reason_id, mv.reason_code, mv.parent_variant_id, mv.source_type, mv.source_ref, " +
 			"mv.remark, mv.operator_id, mv.operator_name, mv.unit_cost, mv.batch_id, mv.create_time, " +
+			"mv.attachment_ids, " +
 			"w.code AS warehouse_code, w.name AS warehouse_name, " +
 			"COALESCE(r.name, '') AS reason_name").
 		Joins("JOIN inventory_warehouses AS w ON w.id = mv.warehouse_id").
@@ -391,6 +392,19 @@ func (m *Model) CreateReason(ctx context.Context, e *ReasonEntity) (err error) {
 	return rls.InProjectScope(ctx, m.db, *e.ProjectID, func(tx *gorm.DB) error {
 		return tx.Model(&ReasonEntity{}).Create(e).Error
 	})
+}
+
+// CountMovementsByReasonTx 数一条变动原因被多少条库存流水引用（删除前的守卫）。
+func (m *Model) CountMovementsByReasonTx(ctx context.Context, tx *gorm.DB, projectID string, reasonID int64) (total int64, err error) {
+	err = tx.WithContext(ctx).Model(&MovementEntity{}).
+		Where("reason_id = ?", reasonID).
+		Count(&total).Error
+	return total, err
+}
+
+// DeleteReasonTx 在调用方事务里删除一条变动原因（内置与已被引用的由 service 先拦）。
+func (m *Model) DeleteReasonTx(ctx context.Context, tx *gorm.DB, id int64, projectID string) error {
+	return tx.WithContext(ctx).Model(&ReasonEntity{}).Where("id = ?", id).Delete(&ReasonEntity{}).Error
 }
 
 func (m *Model) UpdateReason(ctx context.Context, e *ReasonEntity) (err error) {

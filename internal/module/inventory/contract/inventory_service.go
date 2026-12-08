@@ -111,6 +111,9 @@ type InventoryService interface {
 	CreateReason(ctx context.Context, req *inventorydto.CreateReasonReq) (res *inventorydto.ReasonResp, err error)
 	UpdateReason(ctx context.Context, req *inventorydto.UpdateReasonReq) (res *inventorydto.ReasonResp, err error)
 
+	// DeleteReason 删除自定义变动原因：内置或已被流水引用的由实现返回明确错误。
+	DeleteReason(ctx context.Context, req *inventorydto.DeleteReasonReq) error
+
 	// BulkUpdateReasonStatus 在一个事务里批量改原因启停：任一失败整批回滚。
 	BulkUpdateReasonStatus(ctx context.Context, req *inventorydto.BulkReasonStatusReq) error
 
@@ -162,6 +165,8 @@ type ReasonWriter interface {
 	CreateReason(ctx context.Context, req *inventorydto.CreateReasonReq) (res *inventorydto.ReasonResp, err error)
 
 	UpdateReason(ctx context.Context, req *inventorydto.UpdateReasonReq) (res *inventorydto.ReasonResp, err error)
+
+	DeleteReason(ctx context.Context, req *inventorydto.DeleteReasonReq) error
 }
 
 type TransferService interface {

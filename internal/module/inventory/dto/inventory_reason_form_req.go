@@ -21,6 +21,17 @@ type ReasonFormReq struct {
 	submitted map[string]bool
 }
 
+// ReasonDeleteFormReq 是列表页删除自定义原因的表单入参。
+type ReasonDeleteFormReq struct {
+	ProjectID string `form:"projectId"`
+	ID        string `form:"id" binding:"required"`
+}
+
+// DeleteReq 收敛成 service 入参：工程范围由表单带入，缺失时由 service 解析。
+func (r ReasonDeleteFormReq) DeleteReq() *DeleteReasonReq {
+	return &DeleteReasonReq{ID: r.ID, ProjectID: r.ProjectID}
+}
+
 var reasonFormKeys = []string{"code", "name", "direction", "status", "sort"}
 
 func (r *ReasonFormReq) BindForm(values url.Values) error {

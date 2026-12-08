@@ -448,7 +448,7 @@ func TestGroupDSourcesPageRenders(t *testing.T) {
 		`hx-post="/admin/inventory/sources/bulk-delete?`,
 		`name="ids"`, "data-check-all", "data-check-item", "data-bulk-bar",
 		`form="src-del-s1"`, `id="src-del-s1"`,
-		`href="/admin/inventory/sources/edit?`,
+		`hx-get="/admin/inventory/sources/edit?`, "data-drawer-open",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("货源管理页缺少 %q", want)

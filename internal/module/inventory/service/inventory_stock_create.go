@@ -86,8 +86,13 @@ func (s *Service) CreateStock(ctx context.Context, req *inventorydto.CreateStock
 	}
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		// 展示字段同步进 SKU 主档（不存在则建，存在则补空字段）；库存行不再重复存这些。
-		if kerr := s.upsertSKUMasterTx(ctx, tx, projectID, skuCode,
-			strings.TrimSpace(req.Name), strings.TrimSpace(req.ImageURL), strings.TrimSpace(req.Barcode)); kerr != nil {
+		threshold := req.AlertThreshold
+		if kerr := s.upsertSKUMasterTx(ctx, tx, projectID, skuCode, skuMasterWrite{
+			Name:           strings.TrimSpace(req.Name),
+			ImageURL:       strings.TrimSpace(req.ImageURL),
+			Barcode:        strings.TrimSpace(req.Barcode),
+			AlertThreshold: &threshold,
+		}); kerr != nil {
 			return kerr
 		}
 		if cerr := s.m.CreateStockRowTx(ctx, tx, row); cerr != nil {

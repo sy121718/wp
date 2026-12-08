@@ -56,6 +56,28 @@ func (s *Service) CreateSKU(ctx context.Context, req *inventorydto.CreateSKUReq)
 }
 
 // UpdateSKU 改 SKU 主档；编码被引用后禁改（这里编码本身不在可改字段里）。
+// skuPatchOf 把 SKU 主档更新入参收成语义化补丁（列名只出现在 model）。
+func skuPatchOf(req *inventorydto.UpdateSKUReq) inventorymodel.SKUPatch {
+	name := strings.TrimSpace(req.Name)
+	imageURL := strings.TrimSpace(req.ImageURL)
+	barcode := strings.TrimSpace(req.Barcode)
+	specValue := strings.TrimSpace(req.SpecValue)
+	unit := strings.TrimSpace(req.Unit)
+	remark := strings.TrimSpace(req.Remark)
+	patch := inventorymodel.SKUPatch{
+		Name: &name, ImageURL: &imageURL, Barcode: &barcode,
+		SpecValue: &specValue, Unit: &unit, Remark: &remark,
+		AlertFixedThreshold: &req.AlertFixedThreshold,
+		AlertLeadDays:       &req.AlertLeadDays,
+		AlertSafetyDays:     &req.AlertSafetyDays,
+		AlertDisabled:       &req.AlertDisabled,
+	}
+	if st := strings.TrimSpace(req.Status); st != "" {
+		patch.Status = &st
+	}
+	return patch
+}
+
 func (s *Service) UpdateSKU(ctx context.Context, req *inventorydto.UpdateSKUReq) (*inventorydto.SKUResp, error) {
 	if req == nil {
 		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
@@ -71,22 +93,8 @@ func (s *Service) UpdateSKU(ctx context.Context, req *inventorydto.UpdateSKUReq)
 	if req.AlertFixedThreshold < 0 || req.AlertLeadDays < 0 || req.AlertSafetyDays < 0 {
 		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
-	updates := map[string]any{
-		"name":                  strings.TrimSpace(req.Name),
-		"image_url":             strings.TrimSpace(req.ImageURL),
-		"barcode":               strings.TrimSpace(req.Barcode),
-		"spec_value":            strings.TrimSpace(req.SpecValue),
-		"unit":                  strings.TrimSpace(req.Unit),
-		"alert_fixed_threshold": req.AlertFixedThreshold,
-		"alert_lead_days":       req.AlertLeadDays,
-		"alert_safety_days":     req.AlertSafetyDays,
-		"alert_disabled":        req.AlertDisabled,
-		"remark":                strings.TrimSpace(req.Remark),
-	}
-	if st := strings.TrimSpace(req.Status); st != "" {
-		updates["status"] = st
-	}
-	if uerr := s.m.UpdateSKU(ctx, projectID, code, updates); uerr != nil {
+	patch := skuPatchOf(req)
+	if uerr := s.m.UpdateSKU(ctx, projectID, code, patch); uerr != nil {
 		return nil, uerr
 	}
 	got, gerr := s.m.GetSKU(ctx, projectID, code)
@@ -280,33 +288,47 @@ func (s *Service) SaveInventorySettings(ctx context.Context, projectID string, i
 }
 
 // upsertSKUMasterTx 在建仓 SKU 时同步 SKU 主档：不存在则建，存在则只补空字段（不覆盖已有主档值）。
-func (s *Service) upsertSKUMasterTx(ctx context.Context, tx *gorm.DB, projectID, skuCode,
-	name, imageURL, barcode string) error {
+// skuMasterWrite 是「库存行带出 SKU 主档」的一组字段：展示字段 + 低库存预警阈值。
+type skuMasterWrite struct {
+	Name     string
+	ImageURL string
+	Barcode  string
+	// AlertThreshold 为 nil 表示本次不提交阈值；非 nil 时落 alert_fixed_threshold。
+	AlertThreshold *int
+}
+
+func (s *Service) upsertSKUMasterTx(ctx context.Context, tx *gorm.DB, projectID, skuCode string,
+	w skuMasterWrite) error {
 	existing, err := s.m.GetSKUTx(ctx, tx, projectID, skuCode)
 	if err == nil && existing != nil {
-		updates := map[string]any{}
-		if existing.Name == "" && name != "" {
-			updates["name"] = name
+		var patch inventorymodel.SKUPatch
+		if existing.Name == "" && w.Name != "" {
+			patch.Name = &w.Name
 		}
-		if existing.ImageURL == "" && imageURL != "" {
-			updates["image_url"] = imageURL
+		if existing.ImageURL == "" && w.ImageURL != "" {
+			patch.ImageURL = &w.ImageURL
 		}
-		if existing.Barcode == "" && barcode != "" {
-			updates["barcode"] = barcode
+		if existing.Barcode == "" && w.Barcode != "" {
+			patch.Barcode = &w.Barcode
 		}
-		if len(updates) == 0 {
-			return nil
+		if w.AlertThreshold != nil && *w.AlertThreshold != existing.AlertFixedThreshold {
+			patch.AlertFixedThreshold = w.AlertThreshold
 		}
-		return s.m.UpdateSKUPatchTx(ctx, tx, projectID, skuCode, updates)
+		return s.m.UpdateSKUPatchTx(ctx, tx, projectID, skuCode, patch)
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return err
 	}
+	threshold := 0
+	if w.AlertThreshold != nil {
+		threshold = *w.AlertThreshold
+	}
 	now := time.Now().UTC()
 	return s.m.CreateSKUTx(ctx, tx, &inventorymodel.SKUEntity{
 		ID: uuid.NewString(), ProjectID: projectID, SKUCode: skuCode,
-		Name: name, ImageURL: imageURL, Barcode: barcode,
-		Status: inventoryenums.StatusActive, CreateTime: now, UpdateTime: now,
+		Name: w.Name, ImageURL: w.ImageURL, Barcode: w.Barcode,
+		AlertFixedThreshold: threshold,
+		Status:              inventoryenums.StatusActive, CreateTime: now, UpdateTime: now,
 	})
 }
 

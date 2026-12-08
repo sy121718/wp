@@ -65,7 +65,7 @@
                     <select class="form-select" id="mv-reason" name="reasonCode">
                         <option value="">{{t("invAllReasons", "（全部）")}}</option>
                         {{range _, r := reasons}}
-                        <option value="{{r.Code}}" {{if r.Code == filterReason}}selected{{end}}>{{r.Name}}</option>
+                        <option value="{{r.Code}}" {{if r.Code == filterReason}}selected{{end}}>{{ t(r.Name, r.Code) }}</option>
                         {{end}}
                     </select>
                 </div>
@@ -150,7 +150,7 @@
                     {{if m.SourceRef}}{{m.SourceRef}}{{else}}—{{end}}
                     {{if m.SourceType}}<span class="move-meta">{{m.SourceType}}</span>{{end}}
                     <span class="move-meta">{{if m.OperatorName}}{{m.OperatorName}}{{else if m.OperatorID}}{{m.OperatorID}}{{else}}—{{end}}</span>
-                    {{if m.AttachmentIDs}}<span class="move-meta">{{ t("mvVoucher", "凭证") }} {{ len(m.AttachmentIDs) }}</span>{{end}}
+                    {{if isset(m.AttachmentIDs) && len(m.AttachmentIDs) > 0}}<span class="move-meta">{{ t("mvVoucher", "凭证") }} {{ len(m.AttachmentIDs) }}</span>{{end}}
                     {{if m.Remark}}<span class="move-meta">{{m.Remark}}</span>{{end}}
                 </td>
             </tr>

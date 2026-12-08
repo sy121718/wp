@@ -1947,6 +1947,14 @@
       "remark": "admin/inventory_sources.html"
     },
     {
+      "key": "srcPhConfigHint",
+      "value": "Leave empty to skip per-source config",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "purchase.ui.srcPhConfigHint"
+    },
+    {
       "key": "srcPhName",
       "value": "Source name (e.g. Suzhou Tongda Electronics)",
       "scope": "admin_ui",

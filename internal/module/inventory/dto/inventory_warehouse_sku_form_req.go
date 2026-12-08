@@ -59,8 +59,9 @@ func (r *WarehouseSKUFormReq) CreateReq() *CreateStockReq {
 		Status:        r.StatusValue(),
 		Quantity:      formInt(r.Quantity, 0),
 		TrackQuantity: formBool(r.TrackQuantity),
-		CostPrice:     formFloatPtr(r.CostPrice),
-		FreightPrice:  formFloatPtr(r.FreightPrice),
+		CostPrice:      formFloatPtr(r.CostPrice),
+		FreightPrice:   formFloatPtr(r.FreightPrice),
+		AlertThreshold: formInt(r.AlertThreshold, 0),
 	}
 }
 
@@ -70,8 +71,12 @@ func (r *WarehouseSKUFormReq) UpdateReq() *UpdateStockReq {
 		ID:           strings.TrimSpace(r.ID),
 		ExternalSKU:  strings.TrimSpace(r.ExternalSKU),
 		Remark:       strings.TrimSpace(r.Remark),
-		Status:       r.StatusValue(),
-		FreightPrice: formFloatPtr(r.FreightPrice),
+		Status:         r.StatusValue(),
+		FreightPrice:   formFloatPtr(r.FreightPrice),
+		Name:           strings.TrimSpace(r.Name),
+		ImageURL:       strings.TrimSpace(r.ImageURL),
+		Barcode:        strings.TrimSpace(r.Barcode),
+		AlertThreshold: formIntPtr(r.AlertThreshold),
 	}
 }
 

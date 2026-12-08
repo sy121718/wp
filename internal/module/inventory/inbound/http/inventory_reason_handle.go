@@ -15,11 +15,11 @@ import (
 // InventoryReasonsPageTemplate 是变动原因字典列表页模板。
 const InventoryReasonsPageTemplate = "admin/inventory/inventory_reasons.html"
 
-// InventoryReasonNewPageTemplate 是变动原因新建页模板。
-const InventoryReasonNewPageTemplate = "admin/inventory/inventory_reason_new.html"
+// InventoryReasonNewPageTemplate 是变动原因新建抽屉模板。
+const InventoryReasonNewPageTemplate = "admin/inventory/drawers/inventory_reason_new.html"
 
-// InventoryReasonEditPageTemplate 是变动原因编辑页模板。
-const InventoryReasonEditPageTemplate = "admin/inventory/inventory_reason_edit.html"
+// InventoryReasonEditPageTemplate 是变动原因编辑抽屉模板。
+const InventoryReasonEditPageTemplate = "admin/inventory/drawers/inventory_reason_edit.html"
 
 // InventoryReasonsPage 渲染变动原因字典页。
 func (h *Handle) InventoryReasonsPage(c *web.Ctx) {
@@ -77,7 +77,7 @@ func (h *Handle) InventoryReasonNewPage(c *web.Ctx) {
 	if d == nil {
 		return
 	}
-	pageview.RenderPage(c, InventoryReasonNewPageTemplate, d)
+	pageview.RenderFragment(c, InventoryReasonNewPageTemplate, d)
 }
 
 // InventoryReasonEditPage 渲染变动原因编辑页：原因行由列表事实里挑出。
@@ -100,7 +100,7 @@ func (h *Handle) InventoryReasonEditPage(c *web.Ctx) {
 			d.IsEdit = true
 			d.HasRow = true
 			d.Row = r
-			pageview.RenderPage(c, InventoryReasonEditPageTemplate, d)
+			pageview.RenderFragment(c, InventoryReasonEditPageTemplate, d)
 			return
 		}
 	}
@@ -130,6 +130,20 @@ func (h *Handle) InventoryReasonUpdate(c *web.Ctx) {
 
 	if _, err := h.svc.UpdateReason(c.Request().Context(), form.UpdateReq()); err != nil {
 		h.reasonEditFormFail(c, err)
+		return
+	}
+	inventoryWriteOK(c)
+}
+
+// InventoryReasonDelete 删除自定义变动原因（列表页隐藏表单提交，成功后整页刷新）。
+func (h *Handle) InventoryReasonDelete(c *web.Ctx) {
+	form, err := binding.ParseForm[inventorydto.ReasonDeleteFormReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
+		return
+	}
+	if err := h.svc.DeleteReason(c.Request().Context(), form.DeleteReq()); err != nil {
+		inventoryFail(c, err)
 		return
 	}
 	inventoryWriteOK(c)

@@ -2,7 +2,7 @@
 {{selectedVariant := .SelectedVariant}}
 {{selectedWarehouse := .SelectedWarehouse}}
 {{selectedDirection := .SelectedDirection}}
-<form data-drawer-fragment class="perm-drawer" id="inventory-adjust-form" data-write method="post"
+<form data-drawer-fragment id="inventory-adjust-form" data-write method="post"
       action="{{ safeURL(sprintf("/admin/inventory/stock/change?%s", (.ListQuery))) }}" class="form-stack"
       hx-post="/admin/inventory/stock/change?{{ .ListQuery }}" hx-target="find [data-write-result]"
       hx-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload hx-sync="this:drop"

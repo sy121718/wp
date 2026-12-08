@@ -1723,6 +1723,14 @@
       "remark": "迁移整合前导入（242_inventory_reason_i18n.sql）"
     },
     {
+      "key": "invWhyDelAsk",
+      "value": "Delete this reason? Reasons already used by stock movements are rejected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "inventory.ui.invWhyDelAsk"
+    },
+    {
       "key": "invWhyDisable",
       "value": "Disable",
       "scope": "admin_ui",
@@ -1785,6 +1793,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyPurRet",
+      "value": "Purchase return out",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "inventory.change_reason.purchase_return"
     },
     {
       "key": "invWhyReturn",

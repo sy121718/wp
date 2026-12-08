@@ -2,6 +2,7 @@ package inventoryhttp
 
 import (
 	"context"
+	builtin "go_wp/internal/middleware/builtin"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
@@ -23,7 +24,7 @@ func (h *Handle) InventoryStockChange(c *web.Ctx) {
 		if err := form.Validate(); err != nil {
 			return err
 		}
-		_, err := h.svc.ChangeStock(c.Request().Context(), form.ChangeReq(mw.GetUsername(c)))
+		_, err := h.svc.ChangeStock(c.Request().Context(), form.ChangeReq(mw.GetUsername(c), builtin.OperatorName(c)))
 		return err
 	})
 }
