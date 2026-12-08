@@ -116,43 +116,48 @@ func TestArticlePreviewURLByCategorySlug(t *testing.T) {
 	}
 }
 
-func TestArticleCategorySplitQuickEditAndFullEditTemplates(t *testing.T) {
-	splitEdit := renderAdminTemplate(t, ArticleCategoriesPageTemplate, articleLayoutData(&contentdto.ArticleCategoryListPageResp{
+func TestArticleCategoryOnePageListWithDrawers(t *testing.T) {
+	listPage := renderAdminTemplate(t, ArticleCategoriesPageTemplate, articleLayoutData(&contentdto.ArticleCategoryListPageResp{
 		ProjectID:      "proj-1",
 		ClearFilterURL: "/admin/article-categories?projectId=proj-1",
-		EditItem: &contentdto.ArticleCategoryDrawerForm{
-			ProjectID:   "proj-1",
-			ID:          "cat-1",
-			Title:       "行业资讯",
-			Slug:        "news",
-			Description: "行业快讯",
-			SortOrder:   2,
-		},
 		Rows: []contentdto.ArticleCategoryRowResp{
 			{
 				ID:          "cat-1",
 				ProjectID:   "proj-1",
 				Title:       "行业资讯",
 				Slug:        "news",
-				ArchivePath: "/blog/news",
+				ArchivePath: "/blog/category/news",
 				PreviewURL:  "/admin/article-categories/preview?projectId=proj-1&id=cat-1",
 				EditPageURL: "/admin/article-categories/detail?projectId=proj-1&id=cat-1",
 			},
+			{
+				ID:          "cat-2",
+				ProjectID:   "proj-1",
+				Title:       "厂商动态",
+				Slug:        "vendors",
+				ArchivePath: "/blog/category/vendors",
+				ParentID:    "cat-1",
+				ParentTitle: "行业资讯",
+				Depth:       1,
+			},
 		},
-		Total: 1,
+		Total: 2,
 	}))
 	for _, want := range []string{
-		"taxonomy-split",
-		"快速编辑",
-		"完整编辑",
-		"切换为新增",
-		"/admin/article-categories/update",
-		"预览前台",
+		"data-drawer-open",
+		`hx-get="/admin/article-categories/new?projectId=proj-1"`,
+		`hx-get="/admin/article-categories/form?projectId=proj-1&amp;id=cat-1"`,
+		"上级分类",
+		"行业资讯",
+		"/blog/category/news",
 		"/admin/article-categories/detail?projectId=proj-1&amp;id=cat-1",
 	} {
-		if !strings.Contains(splitEdit, want) {
-			t.Errorf("文章分类双栏快速编辑态缺少 %q", want)
+		if !strings.Contains(listPage, want) {
+			t.Errorf("文章分类一页式列表缺少 %q", want)
 		}
+	}
+	if strings.Contains(listPage, "taxonomy-split") {
+		t.Errorf("文章分类页不应再保留左侧内联表单（taxonomy-split）")
 	}
 
 	fullEdit := renderAdminTemplate(t, ArticleCategoryEditPageTemplate, articleLayoutData(&contentdto.ArticleCategoryEditPageResp{

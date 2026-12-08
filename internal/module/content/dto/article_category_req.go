@@ -11,7 +11,6 @@ import (
 type ArticleCategoryListQuery struct {
 	ProjectID string `form:"projectId"`
 	Keyword   string `form:"keyword"`
-	EditID    string `form:"edit"`
 }
 
 func (q *ArticleCategoryListQuery) Normalize() {
@@ -20,7 +19,6 @@ func (q *ArticleCategoryListQuery) Normalize() {
 	}
 	q.ProjectID = strings.TrimSpace(q.ProjectID)
 	q.Keyword = strings.TrimSpace(q.Keyword)
-	q.EditID = strings.TrimSpace(q.EditID)
 }
 
 // ArticleCategoryIDQuery 是打开分类编辑抽屉时的定位查询。
@@ -50,6 +48,13 @@ type ArticleCategoryFormReq struct {
 	FeaturedImage    string `form:"featuredImage"`
 	FeaturedImageAlt string `form:"featuredImageAlt" binding:"max=500"`
 	SortOrder        string `form:"sortOrder"`
+
+	// ParentID 是上级分类 id：空串表示顶级分类，非空由 service 校验存在性与防环。
+	ParentID string `form:"parentId"`
+
+	// SEO 两字段留空时回退标题与简介，与文章表单同一套兜底。
+	SEOTitle       string `form:"seoTitle" binding:"max=200"`
+	SEODescription string `form:"seoDescription" binding:"max=500"`
 }
 
 func (r *ArticleCategoryFormReq) Normalize() {
@@ -65,6 +70,9 @@ func (r *ArticleCategoryFormReq) Normalize() {
 	r.FeaturedImage = strings.TrimSpace(r.FeaturedImage)
 	r.FeaturedImageAlt = strings.TrimSpace(r.FeaturedImageAlt)
 	r.SortOrder = strings.TrimSpace(r.SortOrder)
+	r.ParentID = strings.TrimSpace(r.ParentID)
+	r.SEOTitle = strings.TrimSpace(r.SEOTitle)
+	r.SEODescription = strings.TrimSpace(r.SEODescription)
 }
 
 // Validate 归一化表单字段并校验必填标题。
@@ -90,8 +98,9 @@ func (r *ArticleCategoryFormReq) Data() map[string]any {
 		"featuredImage":    r.FeaturedImage,
 		"featuredImageAlt": r.FeaturedImageAlt,
 		"sortOrder":        order,
-		"seoTitle":         r.Title,
-		"seoDescription":   r.Description,
+		"parentId":         r.ParentID,
+		"seoTitle":         firstNonEmpty(r.SEOTitle, r.Title),
+		"seoDescription":   firstNonEmpty(r.SEODescription, r.Description),
 	}
 }
 

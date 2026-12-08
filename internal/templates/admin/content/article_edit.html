@@ -22,6 +22,7 @@
         <div class="page-actions">
             {{if !.IsNew}}
             <a class="btn" href="{{ queryURL("/admin/articles/detail", "projectId", form.ProjectID, "id", form.ID) }}">{{t("pRowDetail", "详情")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(queryURL("/admin/comments", "project", form.ProjectID, "entityType", "article", "entityId", form.ID)) }}">{{t("artsComments", "评论")}}</a>
             <button type="button" class="btn" data-drawer-open="#tpl-article-visual" data-drawer-title="{{t("artToVisual", "转为可视化")}}">{{t("artToVisual", "转为可视化")}}</button>
             {{end}}
             {{if !.IsNew && !.EditUnavailable}}
@@ -83,7 +84,8 @@
                         {{if .IsNew}}
                         <input class="form-input" id="article-slug" type="text" name="slug" value="{{form.Slug}}" placeholder="{{t("artSlugAutoHint", "留空默认按标题生成")}}">
                         {{else}}
-                        <input class="form-input" id="article-slug" type="text" value="{{form.Slug}}" readonly>
+                        <input class="form-input" id="article-slug" type="text" name="slug" value="{{form.Slug}}"
+                               placeholder="{{t("artSlugEditHint", "改动后线上地址随之变化")}}">
                         {{end}}
                     </div>
                     <div class="form-field">
@@ -130,7 +132,26 @@
         </section>
 
         {{bodyMode := "rich"}}{{if isset(form.BodyMode)}}{{bodyMode = form.BodyMode}}{{end}}
-        {{bodyBlockID := ""}}{{if isset(form.BodyBlockID)}}{{bodyBlockID = form.BodyBlockID}}{{end}}
+        <section class="card card-body">
+            <div class="article-body-head">
+                <h2>{{t("artSeoLabel", "SEO 设置")}}</h2>
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="article-seo-title">{{t("artSeoTitle", "SEO 标题")}}</label>
+                <input class="form-input" id="article-seo-title" type="text" name="seoTitle" maxlength="200"
+                       value="{{form.SEOTitle}}" placeholder="{{t("artSeoTitleHint", "留空沿用文章标题")}}">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="article-seo-desc">{{t("artSeoDesc", "Meta 描述")}}</label>
+                <textarea class="form-input" id="article-seo-desc" name="seoDescription" rows="2" maxlength="500"
+                          placeholder="{{t("artSeoDescHint", "留空沿用摘要")}}">{{form.SEODescription}}</textarea>
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="article-seo-keyword">{{t("artSeoKeyword", "核心关键词")}}</label>
+                <input class="form-input" id="article-seo-keyword" type="text" name="focusKeyword" maxlength="100"
+                       value="{{form.FocusKeyword}}" placeholder="{{t("artSeoKwHint", "留空按标题与正文自动推导")}}">
+            </div>
+        </section>        {{bodyBlockID := ""}}{{if isset(form.BodyBlockID)}}{{bodyBlockID = form.BodyBlockID}}{{end}}
         {{visAvail := isset(.VisualBodyAvailable) && .VisualBodyAvailable}}
         <section class="card card-body">
             <div class="article-body-head">

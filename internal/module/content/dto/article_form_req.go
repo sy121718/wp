@@ -35,6 +35,12 @@ type ArticleFormReq struct {
 	FeaturedImage    string `form:"featuredImage"`
 	FeaturedImageAlt string `form:"featuredImageAlt" binding:"max=500"`
 
+	// SEO 三项是编辑者显式填写的搜索展示字段：留空才回退标题 / 摘要 / 自动关键词，
+	// 不再把标题与摘要当作「SEO 字段」重复写死。
+	SEOTitle       string `form:"seoTitle" binding:"max=200"`
+	SEODescription string `form:"seoDescription" binding:"max=500"`
+	FocusKeyword   string `form:"focusKeyword" binding:"max=100"`
+
 	// URL 只被 SEO 评分端点读取（评分看的是「文章挂在哪个路径」）。
 	URL string `form:"url"`
 }
@@ -98,7 +104,20 @@ func (r *ArticleFormReq) Normalize() {
 	r.Excerpt = strings.TrimSpace(r.Excerpt)
 	r.FeaturedImage = strings.TrimSpace(r.FeaturedImage)
 	r.FeaturedImageAlt = strings.TrimSpace(r.FeaturedImageAlt)
+	r.SEOTitle = strings.TrimSpace(r.SEOTitle)
+	r.SEODescription = strings.TrimSpace(r.SEODescription)
+	r.FocusKeyword = strings.TrimSpace(r.FocusKeyword)
 	r.URL = strings.TrimSpace(r.URL)
+}
+
+// firstNonEmpty 取第一个非空值：SEO 字段留空时回退到业务默认。
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 func uniqueTrimmedIDs(raw []string) []string {
@@ -135,9 +154,9 @@ func (r *ArticleFormReq) Data() map[string]any {
 		"excerpt":          r.Excerpt,
 		"featuredImage":    r.FeaturedImage,
 		"featuredImageAlt": r.FeaturedImageAlt,
-		"seoTitle":         r.Title,
-		"seoDescription":   r.Excerpt,
-		"focusKeyword":     seo.AutoFocusKeyword(r.Title, r.Body),
+		"seoTitle":         firstNonEmpty(r.SEOTitle, r.Title),
+		"seoDescription":   firstNonEmpty(r.SEODescription, r.Excerpt),
+		"focusKeyword":     firstNonEmpty(r.FocusKeyword, seo.AutoFocusKeyword(r.Title, r.Body)),
 	}
 	if r.BodyMode != "" {
 		out["bodyMode"] = r.BodyMode

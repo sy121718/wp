@@ -93,6 +93,27 @@
 
         <section class="card card-body">
             <div class="article-body-head">
+                <h2>{{t("artSeoLabel", "SEO 设置")}}</h2>
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="article-seo-title">{{t("artSeoTitle", "SEO 标题")}}</label>
+                <input class="form-input" id="article-seo-title" type="text" name="seoTitle" maxlength="200"
+                       value="{{form.SEOTitle}}" placeholder="{{t("artSeoTitleHint", "留空沿用文章标题")}}">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="article-seo-desc">{{t("artSeoDesc", "Meta 描述")}}</label>
+                <textarea class="form-input" id="article-seo-desc" name="seoDescription" rows="2" maxlength="500"
+                          placeholder="{{t("artSeoDescHint", "留空沿用摘要")}}">{{form.SEODescription}}</textarea>
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="article-seo-keyword">{{t("artSeoKeyword", "核心关键词")}}</label>
+                <input class="form-input" id="article-seo-keyword" type="text" name="focusKeyword" maxlength="100"
+                       value="{{form.FocusKeyword}}" placeholder="{{t("artSeoKwHint", "留空按标题与正文自动推导")}}">
+            </div>
+        </section>
+
+        <section class="card card-body">
+            <div class="article-body-head">
                 <h2>{{t("artContentLabel", "内容")}}</h2>
             </div>
             <label class="sr-only" for="rich-body-article-new">{{t("artContentLabel", "内容")}}</label>

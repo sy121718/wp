@@ -34,12 +34,31 @@
             {{end}}
         </div>
         <div class="form-field">
+            <label class="form-label" for="artcat-parent">{{ t("artCatParentLbl", "上级分类") }}</label>
+            <select class="form-select" id="artcat-parent" name="parentId">
+                <option value="">{{ t("artCatTop", "顶级分类") }}</option>
+                {{if isset(.ParentOptions)}}
+                {{range _, p := .ParentOptions}}
+                <option value="{{p.ID}}"{{if p.ID == form.ParentID}} selected{{end}}>{{p.Prefix}}{{if p.Depth > 0}}└ {{end}}{{p.Title}}</option>
+                {{end}}
+                {{end}}
+            </select>
+        </div>
+        <div class="form-field">
             <label class="form-label" for="artcat-sort">{{ t("artCatSortLbl", "排序") }}</label>
             <input class="form-input" id="artcat-sort" type="number" name="sortOrder" value="{{form.SortOrder}}">
         </div>
         <div class="form-field form-field--wide">
             <label class="form-label" for="artcat-desc">{{ t("artCatDescLbl", "分类简介") }}</label>
             <textarea class="form-input" id="artcat-desc" name="description" rows="2" maxlength="500">{{form.Description}}</textarea>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="artcat-seo-title">{{ t("artSeoTitle", "SEO 标题") }}</label>
+            <input class="form-input" id="artcat-seo-title" type="text" name="seoTitle" value="{{form.SEOTitle}}" maxlength="200" placeholder="{{ t("artSeoTitleHint", "留空则用分类名称") }}">
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label" for="artcat-seo-desc">{{ t("artSeoDesc", "SEO 描述") }}</label>
+            <textarea class="form-input" id="artcat-seo-desc" name="seoDescription" rows="2" maxlength="500" placeholder="{{ t("artSeoDescHint", "留空则用分类简介") }}">{{form.SEODescription}}</textarea>
         </div>
         <div class="form-field form-field--wide" data-media-with-alt>
             <label class="form-label">{{ t("artCoverLabel", "封面图") }}</label>

@@ -58,7 +58,7 @@ func TestArticlesListTemplateRenders(t *testing.T) {
 		{ID: "a2", Slug: "second-post", Revision: 1, UpdatedAt: "2026-09-12 09:00",
 			Data: map[string]any{"title": "第二篇"}},
 	}
-	data := articleListPageData(list, map[string]string{"a1": "/blog/hello-world"}, facing.Msg{}, "", nil)
+	data := articleListPageData(list, map[string]string{"a1": "/blog/hello-world"}, facing.Msg{}, "", nil, nil)
 	body := renderAdminTemplate(t, "admin/content/articles.html", articleLayoutData(data))
 
 	for _, want := range []string{
@@ -77,6 +77,14 @@ type articleSearchContentStub struct {
 	contentcontract.ContentService
 	listPageReq contentdto.ListPageReq
 	total       int64
+}
+
+// CountPage 供发布态 Tab 角标使用；桩只知道总数，未发布按 0 计。
+func (s *articleSearchContentStub) CountPage(_ context.Context, req *contentdto.ListPageReq) (int64, error) {
+	if req != nil && req.Status == contentdto.ArticleStatusPublished {
+		return 0, nil
+	}
+	return s.total, nil
 }
 
 func (s *articleSearchContentStub) ListPage(_ context.Context, req *contentdto.ListPageReq) (*contentdto.ListPageResp, error) {
@@ -181,9 +189,10 @@ func TestArticleEditTemplateRendersAutoSEOResultEntry(t *testing.T) {
 		}
 	}
 
-	for _, gone := range []string{`name="seoTitle"`, `name="seoDescription"`, `name="focusKeyword"`, "SEO 标题", "SEO 描述", "主关键词"} {
-		if strings.Contains(body, gone) {
-			t.Errorf("SEO 已改为自动检测，编辑页不该再出现手工字段 %q", gone)
+	// SEO 三字段是可手填项：留空由服务端按标题/摘要/正文自动兜底（brief 1.2）。
+	for _, want := range []string{`name="seoTitle"`, `name="seoDescription"`, `name="focusKeyword"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("编辑页缺少可手填的 SEO 字段 %q", want)
 		}
 	}
 

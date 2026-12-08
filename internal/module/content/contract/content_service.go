@@ -24,6 +24,8 @@ var fieldWhitelist = map[string][]string{
 	"article_category": {
 		"id", "slug", "title", "description", "featuredImage", "featuredImageAlt",
 		"sortOrder", "seoTitle", "seoDescription",
+		// parentId 是分类层级：空串表示顶级分类，非空必须指向同工程的另一条分类。
+		"parentId",
 	},
 }
 
@@ -193,6 +195,18 @@ type ContentService interface {
 	List(ctx context.Context, req *contentdto.ListReq) (list []*contentdto.ContentResp, err error)
 
 	ListPage(ctx context.Context, req *contentdto.ListPageReq) (res *contentdto.ListPageResp, err error)
+
+	// CountPage 与 ListPage 共用同一套筛选事实，供发布态 Tab 的角标使用。
+	CountPage(ctx context.Context, req *contentdto.ListPageReq) (n int64, err error)
+
+	// ArticleCategoryTreeOrder 交分类的父子树序与层级；ArticleCategoryCounts 交每类文章数。
+	ArticleCategoryTreeOrder(ctx context.Context, projectID, keyword string) ([]contentdto.ArticleCategoryNode, error)
+	ArticleCategoryCounts(ctx context.Context, projectID string) (map[string]int, error)
+
+	// ListAllArticleCategories 交全部分类行（不被列表页每页条数截断）；
+	// ArticleCategoryParentOptions 交「上级分类」候选（已排除自身与后代）。
+	ListAllArticleCategories(ctx context.Context, projectID string) ([]*contentdto.ContentResp, error)
+	ArticleCategoryParentOptions(ctx context.Context, projectID, excludeID string) ([]contentdto.ArticleCategoryParentOption, error)
 
 	Count(ctx context.Context, req *contentdto.ListReq) (n int64, err error)
 

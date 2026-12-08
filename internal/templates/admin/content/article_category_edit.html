@@ -59,8 +59,27 @@
                 <textarea class="form-input" id="artcat-edit-desc" name="description" rows="4" maxlength="500">{{f.Description}}</textarea>
             </div>
             <div class="form-field">
+                <label class="form-label" for="artcat-edit-parent">{{ t("artCatParentLbl", "上级分类") }}</label>
+                <select class="form-select" id="artcat-edit-parent" name="parentId">
+                    <option value="">{{ t("artCatTop", "顶级分类") }}</option>
+                    {{if isset(.ParentOptions)}}
+                    {{range _, p := .ParentOptions}}
+                    <option value="{{p.ID}}"{{if p.ID == f.ParentID}} selected{{end}}>{{p.Prefix}}{{if p.Depth > 0}}└ {{end}}{{p.Title}}</option>
+                    {{end}}
+                    {{end}}
+                </select>
+            </div>
+            <div class="form-field">
                 <label class="form-label" for="artcat-edit-sort">{{ t("artCatSortLbl", "排序") }}</label>
                 <input class="form-input" id="artcat-edit-sort" type="number" name="sortOrder" value="{{f.SortOrder}}">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="artcat-edit-seo-title">{{ t("artSeoTitle", "SEO 标题") }}</label>
+                <input class="form-input" id="artcat-edit-seo-title" type="text" name="seoTitle" value="{{f.SEOTitle}}" maxlength="200" placeholder="{{ t("artSeoTitleHint", "留空则用分类名称") }}">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="artcat-edit-seo-desc">{{ t("artSeoDesc", "SEO 描述") }}</label>
+                <textarea class="form-input" id="artcat-edit-seo-desc" name="seoDescription" rows="2" maxlength="500" placeholder="{{ t("artSeoDescHint", "留空则用分类简介") }}">{{f.SEODescription}}</textarea>
             </div>
 
             {{include "../partials/form_actions.html" map(

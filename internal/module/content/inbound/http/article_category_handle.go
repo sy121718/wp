@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"net/url"
-	"sort"
 	"strings"
 
 	contentcontract "go_wp/internal/module/content/contract"
@@ -33,9 +32,9 @@ const (
 func articleCategoryArchivePath(slug string) string {
 	s := strings.Trim(strings.TrimSpace(slug), "/")
 	if s == "" {
-		return "/blog"
+		return "/blog/category"
 	}
-	return "/blog/" + s
+	return "/blog/category/" + s
 }
 
 func articleCategoryPreviewURL(projectID, catID string) string {
@@ -134,36 +133,10 @@ func (h *Handle) createArticleCategoryArchiveInstance(ctx context.Context, proje
 	return err
 }
 
-func (h *Handle) countArticlesByCategory(ctx context.Context, projectID string) map[string]int {
-	counts := map[string]int{}
-	articles, err := h.svc.List(ctx, &contentdto.ListReq{ProjectID: projectID, EntityType: articleEntityType})
-	if err != nil {
-		return counts
-	}
-	for _, a := range articles {
-		if a == nil {
-			continue
-		}
-		if cids := articleStrSlice(a.Data, "categoryIds"); len(cids) > 0 {
-			seen := make(map[string]struct{}, len(cids))
-			for _, cid := range cids {
-				if _, dup := seen[cid]; !dup {
-					seen[cid] = struct{}{}
-					counts[cid]++
-				}
-			}
-			continue
-		}
-		if cid := articleStr(a.Data, "categoryId"); cid != "" {
-			counts[cid]++
-		} else if cname := articleStr(a.Data, "category"); cname != "" {
-			counts["name:"+cname]++
-		}
-	}
-	return counts
-}
 
-func (h *Handle) buildArticleCategoryRow(ctx context.Context, projectID string, cat *contentdto.ContentResp, counts map[string]int) contentdto.ArticleCategoryRowResp {
+// buildArticleCategoryRow 把一条分类事实投影成列表行；depth/parentTitle 来自树序。
+func (h *Handle) buildArticleCategoryRow(ctx context.Context, projectID string, cat *contentdto.ContentResp,
+	counts map[string]int, parentTitle string, depth int) contentdto.ArticleCategoryRowResp {
 	title := articleStr(cat.Data, "title")
 	row := contentdto.ArticleCategoryRowResp{
 		ID:            cat.ID,
@@ -177,6 +150,9 @@ func (h *Handle) buildArticleCategoryRow(ctx context.Context, projectID string, 
 		ArticleCount:  counts[cat.ID] + counts["name:"+title],
 		PreviewURL:    articleCategoryPreviewURL(projectID, cat.ID),
 		EditPageURL:   articleCategoryEditPageURL(projectID, cat.ID),
+		ParentID:      articleStr(cat.Data, "parentId"),
+		ParentTitle:   parentTitle,
+		Depth:         depth,
 	}
 	if h.publishInstances == nil {
 		return row
@@ -203,37 +179,39 @@ func (h *Handle) buildArticleCategoriesPageResp(c *web.Ctx, q *contentdto.Articl
 	projects := articleProjectOptions(ctx, h)
 	projectID := articleProjectOrDefault(q.ProjectID, projects)
 	var pageErr facing.Msg
-	cats, err := h.svc.List(ctx, &contentdto.ListReq{
-		ProjectID: projectID, EntityType: contentcontract.EntityTypeArticleCategory, Keyword: q.Keyword,
-	})
+	// 分类页是树：全量取行 + 服务端树序，两者都不受列表页每页 20 条影响。
+	cats, err := h.svc.ListAllArticleCategories(ctx, projectID)
 	if err != nil {
 		pageErr = articlePageErr(c, err)
 	}
-	counts := h.countArticlesByCategory(ctx, projectID)
-	rows := make([]contentdto.ArticleCategoryRowResp, 0, len(cats))
+	counts, cerr := h.svc.ArticleCategoryCounts(ctx, projectID)
+	if cerr != nil {
+		pageErr = firstNonEmptyMsg(pageErr, articlePageErr(c, cerr))
+	}
+	tree, terr := h.svc.ArticleCategoryTreeOrder(ctx, projectID, q.Keyword)
+	if terr != nil {
+		pageErr = firstNonEmptyMsg(pageErr, articlePageErr(c, terr))
+	}
+	byID := make(map[string]*contentdto.ContentResp, len(cats))
+	titles := make(map[string]string, len(cats))
 	for _, cat := range cats {
 		if cat != nil {
-			rows = append(rows, h.buildArticleCategoryRow(ctx, projectID, cat, counts))
+			byID[cat.ID] = cat
+			titles[cat.ID] = articleStr(cat.Data, "title")
 		}
 	}
-	sort.Slice(rows, func(i, j int) bool {
-		if rows[i].SortOrder != rows[j].SortOrder {
-			return rows[i].SortOrder < rows[j].SortOrder
+	rows := make([]contentdto.ArticleCategoryRowResp, 0, len(tree))
+	for _, node := range tree {
+		cat := byID[node.ID]
+		if cat == nil {
+			continue
 		}
-		return rows[i].Title < rows[j].Title
-	})
-	var editItem *contentdto.ArticleCategoryDrawerForm
-	if q.EditID != "" {
-		if drawerResp, derr := h.loadArticleCategoryEditDrawer(ctx, &contentdto.ArticleCategoryIDQuery{ProjectID: projectID, ID: q.EditID}); derr == nil && drawerResp != nil {
-			f := drawerResp.Form
-			editItem = &f
-		}
+		rows = append(rows, h.buildArticleCategoryRow(ctx, projectID, cat, counts, titles[node.ParentID], node.Depth))
 	}
 	return &contentdto.ArticleCategoryListPageResp{
 		ProjectID: projectID, Projects: projects, Keyword: q.Keyword, Rows: rows, Total: len(rows), Empty: len(rows) == 0,
 		Err: pageErr, PublishAvailable: h.publishInstances != nil && h.tpl != nil,
 		ClearFilterURL: reqparams.FilterBaseURL("/admin/article-categories", map[string]string{"projectId": projectID}),
-		EditItem:       editItem,
 	}
 }
 
@@ -247,6 +225,10 @@ func (h *Handle) loadArticleCategoryEditDrawer(ctx context.Context, q *contentdt
 	if err != nil {
 		return nil, err
 	}
+	parents, perr := h.svc.ArticleCategoryParentOptions(ctx, projectID, got.ID)
+	if perr != nil {
+		parents = nil
+	}
 	return &contentdto.ArticleCategoryDrawerResp{
 		IsNew: false,
 		Form: contentdto.ArticleCategoryDrawerForm{
@@ -258,7 +240,11 @@ func (h *Handle) loadArticleCategoryEditDrawer(ctx context.Context, q *contentdt
 			FeaturedImage:    articleStr(got.Data, "featuredImage"),
 			FeaturedImageAlt: articleStr(got.Data, "featuredImageAlt"),
 			SortOrder:        articleInt(got.Data, "sortOrder"),
+			ParentID:         articleStr(got.Data, "parentId"),
+			SEOTitle:         articleStr(got.Data, "seoTitle"),
+			SEODescription:   articleStr(got.Data, "seoDescription"),
 		},
+		ParentOptions: parents,
 	}, nil
 }
 
@@ -426,10 +412,11 @@ func (h *Handle) loadArticleCategoryEditPage(ctx context.Context, q *contentdto.
 	}
 	form := drawerResp.Form
 	return &contentdto.ArticleCategoryEditPageResp{
-		ProjectID:  form.ProjectID,
-		Form:       form,
-		Landing:    h.buildArticleCategoryLanding(ctx, form.ProjectID, form.ID, form.Slug),
-		CancelHref: reqparams.FilterBaseURL("/admin/article-categories", map[string]string{"projectId": form.ProjectID}),
+		ProjectID:     form.ProjectID,
+		Form:          form,
+		Landing:       h.buildArticleCategoryLanding(ctx, form.ProjectID, form.ID, form.Slug),
+		CancelHref:    reqparams.FilterBaseURL("/admin/article-categories", map[string]string{"projectId": form.ProjectID}),
+		ParentOptions: drawerResp.ParentOptions,
 	}, nil
 }
 
@@ -469,11 +456,17 @@ func (h *Handle) ArticleCategoryNewDrawer(c *web.Ctx) {
 		return
 	}
 	q.Normalize()
-	projectID := articleProjectOrDefault(q.ProjectID, articleProjectOptions(c.Request().Context(), h))
+	ctx := c.Request().Context()
+	projectID := articleProjectOrDefault(q.ProjectID, articleProjectOptions(ctx, h))
+	parents, err := h.svc.ArticleCategoryParentOptions(ctx, projectID, "")
+	if err != nil {
+		parents = nil
+	}
 	pageview.RenderFragment(c, ArticleCategoryDrawerTemplate, &contentdto.ArticleCategoryDrawerResp{
-		IsNew:        true,
-		InlineSelect: q.Mode == "inline",
-		Form:         contentdto.ArticleCategoryDrawerForm{ProjectID: projectID},
+		IsNew:         true,
+		InlineSelect:  q.Mode == "inline",
+		Form:          contentdto.ArticleCategoryDrawerForm{ProjectID: projectID},
+		ParentOptions: parents,
 	})
 }
 

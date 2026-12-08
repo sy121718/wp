@@ -129,7 +129,8 @@ func (m *ContentModule) Setup() {
 	}
 	p := m.platform
 	registerContentAPI(p.API, m.Service, m.Collections)
-	registerContentPages(p.AdminPages, m.Service, m.projects, m.templates, m.pages, m.blocks, m.instances, m.l10n)
+	registerContentPages(p.AdminPages, m.Service, m.projects, m.templates, m.pages, m.blocks,
+		m.instances, m.l10n, m.publishedEntities)
 	setupContentPublicRoutes(p.Router,
 		contentservice.NewPublicSearchService(m.Service, m.searchEntities, m.publishedEntities))
 	if p.Tools != nil {
@@ -161,7 +162,8 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 	projects ArticleProjectPort, templates contenttemplatecontract.ContentTemplateService,
 	pageSvc ArticlePagePort, blocks blockcontract.BlockService,
 	instances presentationcontract.PresentationService,
-	l10nEditor l10ncontract.EditReader) {
+	l10nEditor l10ncontract.EditReader,
+	publishedEntities presentationcontract.PublishedEntityIndex) {
 	if pages == nil {
 		return
 	}
@@ -169,6 +171,7 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 	articlePages := NewHandle(contents, nil, ArticlePagePorts{
 		Projects: projects, Templates: templates, PublishInstances: instances,
 		Pages: pageSvc, Blocks: blocks, L10n: l10nEditor,
+		PublishedEntities: publishedEntities,
 	})
 
 	pages.GET("/articles",
@@ -203,7 +206,7 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 	pages.GET("/article-categories/detail", mw.PageAuthzAs("/api/content/update", http.MethodPost), articlePages.ArticleCategoryEditPage).Name("admin.content.categoryDetail")
 	pages.GET("/article-categories/preview", mw.PageAuthz("/api/content/list"), articlePages.ArticleCategoryPreview).Name("admin.content.categoryPreview")
 	pages.GET("/article-categories/new", mw.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost), articlePages.ArticleCategoryNewDrawer).Name("admin.content.categoryNew")
-	pages.GET("/article-categories/edit", mw.CasbinMiddlewareForPathAs("/api/content/update", http.MethodPost), articlePages.ArticleCategoryEditDrawer).Name("admin.content.categoryEdit")
+	pages.GET("/article-categories/form", mw.CasbinMiddlewareForPathAs("/api/content/update", http.MethodPost), articlePages.ArticleCategoryEditDrawer).Name("admin.content.categoryEdit")
 	pages.Fragment().POST("/article-categories/create", mw.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCategoryCreate).Name("admin.content.categoryCreate")
 	pages.Fragment().POST("/article-categories/update", mw.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleCategoryUpdate).Name("admin.content.categoryUpdate")
 	pages.Fragment().POST("/article-categories/delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleCategoryDelete).Name("admin.content.categoryDelete")

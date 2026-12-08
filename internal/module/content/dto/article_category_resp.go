@@ -12,6 +12,8 @@ type ArticleCategoryRowResp struct {
 	Description      string
 	FeaturedImage    string
 	SortOrder        int
+	SEOTitle         string
+	SEODescription   string
 	ArticleCount     int
 	Published        bool
 	PublicURL        string
@@ -20,6 +22,11 @@ type ArticleCategoryRowResp struct {
 	HasCustomLanding bool
 	InstanceID       string
 	WorkbenchURL     string
+
+	// 层级事实：ParentID 空表示顶级；Depth 是缩进层数（顶级为 0）。
+	ParentID    string
+	ParentTitle string
+	Depth       int
 }
 
 // ArticleCategoryListPageResp 是文章分类管理整页视图数据。
@@ -34,7 +41,6 @@ type ArticleCategoryListPageResp struct {
 	Err              any
 	PublishAvailable bool
 	ClearFilterURL   string
-	EditItem         *ArticleCategoryDrawerForm
 }
 
 // ArticleCategoryTemplateOption 是文章分类可选的落地页模板项。
@@ -69,10 +75,11 @@ type ArticleCategoryLandingView struct {
 
 // ArticleCategoryEditPageResp 是文章分类完整编辑页渲染数据。
 type ArticleCategoryEditPageResp struct {
-	ProjectID  string
-	Form       ArticleCategoryDrawerForm
-	Landing    ArticleCategoryLandingView
-	CancelHref string
+	ProjectID     string
+	Form          ArticleCategoryDrawerForm
+	Landing       ArticleCategoryLandingView
+	CancelHref    string
+	ParentOptions []ArticleCategoryParentOption
 }
 
 // ArticleCategoryDrawerForm 是文章分类抽屉表单初值。
@@ -85,6 +92,9 @@ type ArticleCategoryDrawerForm struct {
 	FeaturedImage    string
 	FeaturedImageAlt string
 	SortOrder        int
+	SEOTitle         string
+	SEODescription   string
+	ParentID         string
 }
 
 // ArticleCategoryDrawerResp 是文章分类新建/编辑抽屉渲染数据。
@@ -92,6 +102,25 @@ type ArticleCategoryDrawerResp struct {
 	IsNew        bool
 	InlineSelect bool
 	Form         ArticleCategoryDrawerForm
+
+	// ParentOptions 是「上级分类」下拉的候选：已排除自身与自身后代，选项按层级缩进。
+	ParentOptions []ArticleCategoryParentOption
+}
+
+// ArticleCategoryParentOption 是上级分类下拉项；Depth 供模板缩进。
+type ArticleCategoryParentOption struct {
+	ID    string
+	Title string
+	Depth int
+	// Prefix 是下拉项的缩进前缀，由服务的树层级直接转成显示用空白。
+	Prefix string
+}
+
+// ArticleCategoryNode 是分类树的顺序节点：父在前、子紧随，Depth 供列表缩进。
+type ArticleCategoryNode struct {
+	ID       string
+	ParentID string
+	Depth    int
 }
 
 // ArticleCategorySelectResp 是文章表单内就地新建分类后返回的局部下拉框数据。

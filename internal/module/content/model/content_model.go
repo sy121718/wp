@@ -51,6 +51,20 @@ func (m *Model) Create(ctx context.Context, e *Entity) error {
 	})
 }
 
+// ListAllByType 返回工程内某类型的全部内容行。
+//
+// 分类树与批量场景需要全量：走 List 的话空 Limit 会被收敛成 20 条，
+// 「第 21 个分类」与它的父指向都会凭空消失。
+func (m *Model) ListAllByType(ctx context.Context, projectID, entityType string) (list []*Entity, err error) {
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&Entity{}).
+			Where("project_id = ? AND entity_type = ?", projectID, entityType).
+			Order("create_time ASC, id ASC").
+			Find(&list).Error
+	})
+	return list, err
+}
+
 func (m *Model) Get(ctx context.Context, projectID, id string) (e *Entity, err error) {
 	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
 		var row Entity
@@ -89,21 +103,65 @@ func (m *Model) ListDistinctCategories(ctx context.Context, projectID string) ([
 	return cats, err
 }
 
-func contentListQuery(tx *gorm.DB, projectID, entityType, keyword string) *gorm.DB {
+// ArticleListFilter 是文章（及同构内容类型）列表的筛选事实。
+//
+// 发布时间 / 分类都属于「内容以外的判定依据」：分类来自 data 内的 id 数组，
+// 发布态来自发布侧算好的 id 集合 —— 这里只做包含 / 排除，不在本模块推导发布语义。
+type ArticleListFilter struct {
+	Keyword string
+
+	// CategoryID 非空时按 data 的 categoryId / categoryIds 任一命中筛选。
+	CategoryID string
+
+	// Status 是 published / unpublished；PublishedIDs 是当前工程已发布的实体 id。
+	// 值非法或为空即不筛。
+	Status       string
+	PublishedIDs []string
+
+	// CreatedFrom / CreatedTo 是创建时间区间，零值表示该端不限；CreatedTo 含当日。
+	CreatedFrom time.Time
+	CreatedTo   time.Time
+}
+
+func contentListQuery(tx *gorm.DB, projectID, entityType string, f ArticleListFilter) *gorm.DB {
 	q := tx.Model(&Entity{}).Where("project_id = ?", projectID)
 	if entityType != "" {
 		q = q.Where("entity_type = ?", entityType)
 	}
-	if keyword != "" {
-		pattern := "%" + database.EscapeLikePattern(keyword) + "%"
+	if f.Keyword != "" {
+		pattern := "%" + database.EscapeLikePattern(f.Keyword) + "%"
 		q = q.Where("(title ILIKE ? ESCAPE '\\' OR slug ILIKE ? ESCAPE '\\')", pattern, pattern)
+	}
+	if f.CategoryID != "" {
+		q = q.Where(
+			"((data ->> 'categoryId') = ?::text OR (jsonb_typeof(data -> 'categoryId') = 'array' AND (data -> 'categoryId') @> jsonb_build_array(?::text)) OR (jsonb_typeof(data -> 'categoryIds') = 'array' AND (data -> 'categoryIds') @> jsonb_build_array(?::text)))",
+			f.CategoryID, f.CategoryID, f.CategoryID)
+	}
+	if !f.CreatedFrom.IsZero() {
+		q = q.Where("create_time >= ?", f.CreatedFrom)
+	}
+	if !f.CreatedTo.IsZero() {
+		q = q.Where("create_time < ?", f.CreatedTo)
+	}
+	// 发布态只按发布侧给出的 id 集合裁剪；集合为空时两种筛选都要给出确定结果，
+	// 不能退化成「不筛」—— 那会让「已发布」Tab 显示全部草稿。
+	switch f.Status {
+	case "published":
+		if len(f.PublishedIDs) == 0 {
+			return q.Where("1 = 0")
+		}
+		q = q.Where("id IN ?", f.PublishedIDs)
+	case "unpublished":
+		if len(f.PublishedIDs) > 0 {
+			q = q.Where("id NOT IN ?", f.PublishedIDs)
+		}
 	}
 	return q
 }
 
-func (m *Model) List(ctx context.Context, projectID, entityType, keyword string, limit, offset int) (list []*Entity, err error) {
+func (m *Model) List(ctx context.Context, projectID, entityType string, filter ArticleListFilter, limit, offset int) (list []*Entity, err error) {
 	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
-		q := contentListQuery(tx, projectID, entityType, keyword).Order("update_time DESC, id DESC")
+		q := contentListQuery(tx, projectID, entityType, filter).Order("update_time DESC, id DESC")
 		if limit > 0 {
 			q = q.Limit(limit).Offset(offset)
 		}
@@ -112,9 +170,9 @@ func (m *Model) List(ctx context.Context, projectID, entityType, keyword string,
 	return list, err
 }
 
-func (m *Model) Count(ctx context.Context, projectID, entityType, keyword string) (n int64, err error) {
+func (m *Model) Count(ctx context.Context, projectID, entityType string, filter ArticleListFilter) (n int64, err error) {
 	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
-		return contentListQuery(tx, projectID, entityType, keyword).Count(&n).Error
+		return contentListQuery(tx, projectID, entityType, filter).Count(&n).Error
 	})
 	return n, err
 }
@@ -316,20 +374,26 @@ func (m *Model) DeleteTx(ctx context.Context, tx *gorm.DB, projectID, id string)
 
 // UpdateDataTx 在一个事务里锁定目标行、原子递增 revision 并写入新数据。
 //
-// 读-改-写必须在行锁内完成：先读 revision 再 Save 会让两个并发更新写入同一个
+// 读-改-写在行锁内完成：先读 revision 再 Save 会让两个并发更新写入同一个
 // revision，后提交者静默覆盖前者。「递增」由数据库表达式完成，不依赖读到的值。
-func (m *Model) UpdateDataTx(ctx context.Context, projectID, id string, data json.RawMessage, updatedAt time.Time) (revision int64, rows int64, err error) {
+// slug 为空表示不改路径，只改 data。
+func (m *Model) UpdateDataTx(ctx context.Context, projectID, id string, data json.RawMessage,
+	slug string, updatedAt time.Time) (revision int64, rows int64, err error) {
 	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
 		var row Entity
 		if lerr := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; lerr != nil {
 			return lerr
 		}
-		res := tx.Model(&Entity{}).Where("id = ? AND project_id = ?", id, projectID).Updates(map[string]any{
+		patch := map[string]any{
 			"revision":    gorm.Expr("revision + 1"),
 			"data":        data,
 			"update_time": updatedAt,
-		})
+		}
+		if slug = strings.TrimSpace(slug); slug != "" {
+			patch["slug"] = slug
+		}
+		res := tx.Model(&Entity{}).Where("id = ? AND project_id = ?", id, projectID).Updates(patch)
 		if res.Error != nil {
 			return res.Error
 		}

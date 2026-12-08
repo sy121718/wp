@@ -51,7 +51,7 @@ func TestArticleNewTemplateRenders(t *testing.T) {
 
 func TestArticlesListHasNoCreateDrawer(t *testing.T) {
 	list := []*contentdto.ContentResp{}
-	data := articleListPageData(list, map[string]string{}, facing.Msg{}, "", nil)
+	data := articleListPageData(list, map[string]string{}, facing.Msg{}, "", nil, nil)
 	body := renderAdminTemplate(t, "admin/content/articles.html", articleLayoutData(data))
 
 	if !strings.Contains(body, "/admin/articles/new") {

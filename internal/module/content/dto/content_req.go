@@ -6,14 +6,29 @@ import "strings"
 type ArticleListQuery struct {
 	ProjectID string `form:"projectId"`
 	Keyword   string `form:"keyword"`
-	Page      int    `form:"page"`
-	Limit     int    `form:"limit"`
+
+	// CategoryID 按文章的分类 id 筛选：contents.data 的 categoryId / categoryIds 任一命中即算。
+	CategoryID string `form:"categoryId"`
+
+	// Status 是发布态筛选：published / draft；空值即不筛。
+	Status string `form:"status"`
+
+	// DateFrom / DateTo 是更新时间的日期区间（含端点），格式 YYYY-MM-DD。
+	DateFrom string `form:"dateFrom"`
+	DateTo   string `form:"dateTo"`
+
+	Page  int `form:"page"`
+	Limit int `form:"limit"`
 }
 
-// Normalize 去掉关键词首尾空白，并按页面约定收敛页码与每页条数。
+// Normalize 去掉筛选项首尾空白，并按页面约定收敛页码与每页条数。
 func (q *ArticleListQuery) Normalize() {
 	q.ProjectID = strings.TrimSpace(q.ProjectID)
 	q.Keyword = strings.TrimSpace(q.Keyword)
+	q.CategoryID = strings.TrimSpace(q.CategoryID)
+	q.Status = NormalizeArticleStatus(q.Status)
+	q.DateFrom = strings.TrimSpace(q.DateFrom)
+	q.DateTo = strings.TrimSpace(q.DateTo)
 	if q.Page < 1 {
 		q.Page = 1
 	}
@@ -22,6 +37,26 @@ func (q *ArticleListQuery) Normalize() {
 	}
 	if q.Limit > 100 {
 		q.Limit = 100
+	}
+}
+
+// 文章发布态筛选值：列表页 Tab 与 service 层用同一对常量，避免字面量漂移。
+// 三个取值之外一律按「不筛」处理，空串与 all 等价。
+const (
+	ArticleStatusAll         = "all"
+	ArticleStatusPublished   = "published"
+	ArticleStatusUnpublished = "unpublished"
+)
+
+// NormalizeArticleStatus 把发布态筛选值归一到合法值；未知输入按「不筛」返回空串。
+func NormalizeArticleStatus(v string) string {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case ArticleStatusPublished:
+		return ArticleStatusPublished
+	case ArticleStatusUnpublished:
+		return ArticleStatusUnpublished
+	default:
+		return ""
 	}
 }
 
@@ -74,9 +109,12 @@ type CreateReq struct {
 }
 
 type UpdateReq struct {
-	ProjectID string         `json:"projectId" form:"projectId" binding:"required,uuid"`
-	ID        string         `json:"id" form:"id" binding:"required"`
-	Data      map[string]any `json:"data" form:"data"`
+	ProjectID string `json:"projectId" form:"projectId" binding:"required,uuid"`
+	ID        string `json:"id" form:"id" binding:"required"`
+	// Data 只由服务端按表单事实重建，JSON 出口才需要它，表单入口不绑定。
+	Data map[string]any `json:"data" form:"-"`
+	// Slug 非空且与旧值不同时改路径；空串表示「只改 data」，既有调用方不受影响。
+	Slug string `json:"slug" form:"slug"`
 }
 
 type GetReq struct {
@@ -97,8 +135,21 @@ type ListPageReq struct {
 	ProjectID  string
 	EntityType string
 	Keyword    string
-	Page       int
-	Limit      int
+
+	// CategoryID 按分类 id 匹配（data 的 categoryId / categoryIds 任一命中）。
+	CategoryID string
+	// Status 是发布态筛选（published / draft），PublishedIDs 是判定依据。
+	Status string
+	// PublishedIDs 是「在当前工程已有生效公开路径」的实体 id 集合；
+	// 发布态属于发布侧事实，内容模块只按这份事实做包含 / 排除，不自己推导。
+	PublishedIDs []string
+
+	// DateFrom / DateTo 是更新时间日期区间（含端点，YYYY-MM-DD）。
+	DateFrom string
+	DateTo   string
+
+	Page  int
+	Limit int
 }
 
 type DeleteReq struct {

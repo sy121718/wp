@@ -92,51 +92,138 @@ func (h *Handle) articleListPage(c *web.Ctx, q *contentdto.ArticleListQuery) *co
 	ctx := c.Request().Context()
 	pageErr := facing.Msg{}
 	q.Normalize()
-	page, limit := q.Page, q.Limit
-	keyword := q.Keyword
 	projects := articleProjectOptions(ctx, h)
 	projectID := articleProjectOrDefault(q.ProjectID, projects)
-	var (
-		list  []*contentdto.ContentResp
-		total int64
-	)
-	res, err := h.svc.ListPage(ctx, &contentdto.ListPageReq{
-		ProjectID:  projectID,
-		EntityType: articleEntityType,
-		Keyword:    keyword,
-		Page:       page,
-		Limit:      limit,
-	})
-	if err != nil {
-		pageErr = firstNonEmptyMsg(pageErr, articlePageErr(c, err))
-	} else if res != nil {
-		list = res.Items
-		total = res.Total
-		page = res.Page
-		limit = res.Limit
+
+	// 发布态是发布侧事实：一次取全工程已发布文章，既供行内状态，也供 Tab 计数与筛选裁剪。
+	published := articlePublishedPathsOf(ctx, h, projectID)
+	publishedIDs := sortedPathIDs(published)
+
+	req := &contentdto.ListPageReq{
+		ProjectID:    projectID,
+		EntityType:   articleEntityType,
+		Keyword:      q.Keyword,
+		CategoryID:   q.CategoryID,
+		Status:       q.Status,
+		PublishedIDs: publishedIDs,
+		DateFrom:     q.DateFrom,
+		DateTo:       q.DateTo,
+		Page:         q.Page,
+		Limit:        q.Limit,
 	}
-	data := articleListPageData(list, articlesPublished(ctx, h, list), pageErr, projectID, projects)
-	data.Keyword = keyword
+	list, total, page, limit, pageErr := h.articleListRows(c, req, pageErr)
+
+	data := articleListPageData(list, published, pageErr, projectID, projects,
+		articleCategoryOptionsOf(ctx, h, projectID))
+	data.Projects = projects
+	h.fillArticleListFacts(ctx, data, q, req, total, page, limit)
+	return data
+}
+
+// fillArticleListFacts 把筛选回显、Tab 计数、分页基址与失效提示写进页面数据。
+func (h *Handle) fillArticleListFacts(ctx context.Context, data *contentdto.ArticleListPageResp,
+	q *contentdto.ArticleListQuery, req *contentdto.ListPageReq, total int64, page, limit int) {
+	projectID := req.ProjectID
+	data.Keyword = q.Keyword
+	data.CategoryID = req.CategoryID
+	data.DateFrom = req.DateFrom
+	data.DateTo = req.DateTo
+	data.Status = req.Status
 	data.Limit = limit
 	data.ProjectID = projectID
-	data.Projects = projects
+	data.StatusTabs = h.articleStatusTabs(ctx, req, q, total)
 	data.ClearFilterURL = reqparams.FilterBaseURL("/admin/articles", map[string]string{
 		"limit": strconv.Itoa(limit), "projectId": projectID,
 	})
 	// 筛选串不含问号：模板里写 ?{{...}}，端点路径本身保持静态 ——
 	// 写端点的字段契约按 METHOD+PATH 对账，动态 action 等于没有契约。
-	filter := url.Values{"keyword": {keyword}, "limit": {strconv.Itoa(limit)}}
-	if projectID != "" {
-		filter.Set("projectId", projectID)
+	filter := url.Values{"limit": {strconv.Itoa(limit)}}
+	for key, value := range map[string]string{
+		"keyword": q.Keyword, "projectId": projectID, "categoryId": req.CategoryID,
+		"status": req.Status, "dateFrom": req.DateFrom, "dateTo": req.DateTo,
+	} {
+		if value != "" {
+			filter.Set(key, value)
+		}
 	}
 	data.FilterQuery = filter.Encode()
-	if err == nil {
-		data.Total = int(total)
+	data.Total = int(total)
+	// 分页链接带走同一份筛选串：翻页不该丢分类 / 状态 / 日期条件。
+	// limit 不进 Base —— 分页组件自己追加 limit，重复带上只会出现两个 limit=。
+	pageFilter := url.Values{}
+	for key, values := range filter {
+		if key == "limit" {
+			continue
+		}
+		pageFilter[key] = values
 	}
-	data.Pagination = pagination.Page{Total: total, Page: page, Limit: limit,
-		Base: reqparams.FilterBaseURL("/admin/articles", map[string]string{"keyword": keyword, "projectId": projectID})}
+	base := "/admin/articles?"
+	if encoded := pageFilter.Encode(); encoded != "" {
+		base += encoded
+	}
+	data.Pagination = pagination.Page{Total: total, Page: page, Limit: limit, Base: base}
 	data.StaleImpact = articleStaleImpact(ctx, h)
-	return data
+}
+
+// articleListRows 取本页文章并把读取失败收敛成页面错误事实。
+func (h *Handle) articleListRows(c *web.Ctx, req *contentdto.ListPageReq, pageErr facing.Msg,
+) (list []*contentdto.ContentResp, total int64, page, limit int, out facing.Msg) {
+	out = pageErr
+	page, limit = req.Page, req.Limit
+	res, err := h.svc.ListPage(c.Request().Context(), req)
+	if err != nil {
+		return nil, 0, page, limit, firstNonEmptyMsg(out, articlePageErr(c, err))
+	}
+	if res == nil {
+		return nil, 0, page, limit, out
+	}
+	return res.Items, res.Total, res.Page, res.Limit, out
+}
+
+// articleStatusTabs 算出「全部 / 已发布 / 未发布」三个 Tab 的条数。
+// 已发布按同一套筛选条件直接统计；未发布用总数相减，避免再造一份反向条件。
+func (h *Handle) articleStatusTabs(ctx context.Context, req *contentdto.ListPageReq,
+	q *contentdto.ArticleListQuery, total int64) []contentdto.ArticleStatusTabResp {
+	all := total
+	if q.Status != "" {
+		if n, err := h.svc.CountPage(ctx, req); err == nil {
+			all = n
+		}
+	}
+	publishedReq := *req
+	publishedReq.Status = contentdto.ArticleStatusPublished
+	var publishedCount int64
+	if n, err := h.svc.CountPage(ctx, &publishedReq); err == nil {
+		publishedCount = n
+	}
+	unpublished := all - publishedCount
+	if unpublished < 0 {
+		unpublished = 0
+	}
+	tabs := []contentdto.ArticleStatusTabResp{
+		{Value: "", LabelKey: "artTabAll", LabelFallback: "全部", Count: all},
+		{Value: contentdto.ArticleStatusPublished, LabelKey: "artTabPub", LabelFallback: "已发布", Count: publishedCount},
+		{Value: contentdto.ArticleStatusUnpublished, LabelKey: "artTabUnpub", LabelFallback: "未发布", Count: unpublished},
+	}
+	for i := range tabs {
+		tabs[i].Active = tabs[i].Value == q.Status
+		tabs[i].Query = articleListQueryString(q, tabs[i].Value, req.Limit)
+	}
+	return tabs
+}
+
+// articleListQueryString 组切 Tab 用的查询串：空值不入串，limit 恒带。
+func articleListQueryString(q *contentdto.ArticleListQuery, status string, limit int) string {
+	values := url.Values{"limit": {strconv.Itoa(limit)}}
+	for key, value := range map[string]string{
+		"keyword": q.Keyword, "projectId": q.ProjectID, "categoryId": q.CategoryID,
+		"status": status, "dateFrom": q.DateFrom, "dateTo": q.DateTo,
+	} {
+		if value != "" {
+			values.Set(key, value)
+		}
+	}
+	return values.Encode()
 }
 
 func (h *Handle) ArticleEditPage(c *web.Ctx) {
@@ -296,7 +383,7 @@ func (h *Handle) ArticleUpdate(c *web.Ctx) {
 	ctx := c.Request().Context()
 	articleApplyCategorySelection(ctx, h, form)
 	if _, err := h.svc.Update(ctx, &contentdto.UpdateReq{
-		ProjectID: form.ProjectID, ID: form.ID, Data: form.Data(),
+		ProjectID: form.ProjectID, ID: form.ID, Slug: form.Slug, Data: form.Data(),
 	}); err != nil {
 		pageview.FailScene(c, articleErrScene, err)
 		return
@@ -430,10 +517,11 @@ func (h *Handle) ArticleNewPage(c *web.Ctx) {
 }
 
 func articleListPageData(list []*contentdto.ContentResp, published map[string]string, pageErr facing.Msg,
-	projectID string, projects []contentdto.OptionResp) *contentdto.ArticleListPageResp {
+	projectID string, projects []contentdto.OptionResp,
+	cats []contentdto.ArticleCategoryOptionResp) *contentdto.ArticleListPageResp {
 	rows := make([]contentdto.ArticleListRowResp, 0, len(list))
 	for _, it := range list {
-		rows = append(rows, articleListRow(it, published[it.ID], projectID))
+		rows = append(rows, articleListRow(it, published[it.ID], projectID, cats))
 	}
 	return &contentdto.ArticleListPageResp{
 		Rows:           rows,
@@ -451,7 +539,8 @@ func articleListPageData(list []*contentdto.ContentResp, published map[string]st
 	}
 }
 
-func articleListRow(it *contentdto.ContentResp, urlPath, projectID string) contentdto.ArticleListRowResp {
+func articleListRow(it *contentdto.ContentResp, urlPath, projectID string,
+	cats []contentdto.ArticleCategoryOptionResp) contentdto.ArticleListRowResp {
 	published := strings.TrimSpace(urlPath) != ""
 	stateKey, stateFallback := articleStateLabel(published)
 	return contentdto.ArticleListRowResp{
@@ -467,9 +556,63 @@ func articleListRow(it *contentdto.ContentResp, urlPath, projectID string) conte
 		PublicURL: urlPath,
 		EditURL:   articleEditURL(it.ID, projectID),
 
+		CategoryName: articleCategoryNamesOf(it.Data, cats),
+
 		StateKey:      stateKey,
 		StateFallback: stateFallback,
 	}
+}
+
+// articleCategoryNamesOf 把文章的分类 id 翻成显示名；多分类用顿号连接，未知 id 直接跳过。
+func articleCategoryNamesOf(data map[string]any, cats []contentdto.ArticleCategoryOptionResp) string {
+	ids := articleStrSlice(data, "categoryIds")
+	if len(ids) == 0 {
+		if id := articleStr(data, "categoryId"); id != "" {
+			ids = []string{id}
+		}
+	}
+	if len(ids) == 0 || len(cats) == 0 {
+		return ""
+	}
+	byID := make(map[string]string, len(cats))
+	for _, c := range cats {
+		byID[c.ID] = c.Title
+	}
+	names := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if name := strings.TrimSpace(byID[id]); name != "" {
+			names = append(names, name)
+		}
+	}
+	return strings.Join(names, "、")
+}
+
+// articlePublishedPathsOf 取本工程已发布文章的 id→路径索引：一次查询覆盖整页状态、
+// Tab 计数与筛选裁剪，避免逐行再问一次发布实例。
+func articlePublishedPathsOf(ctx context.Context, h *Handle, projectID string) map[string]string {
+	if h == nil || h.publishedEntities == nil || projectID == "" {
+		return nil
+	}
+	paths, err := h.publishedEntities.PublishedEntityIndex(ctx, projectID, articleEntityType, "")
+	if err != nil {
+		return nil
+	}
+	return paths
+}
+
+// sortedPathIDs 把索引的 key 收成有序 id 清单：SQL 的 IN 清单需要稳定顺序。
+func sortedPathIDs(paths map[string]string) []string {
+	if len(paths) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(paths))
+	for id := range paths {
+		if strings.TrimSpace(id) != "" {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	return ids
 }
 
 // editFactsOf 取该文章在当前语种下的本地化槽位事实；未装配或读取失败时给空事实。
@@ -558,6 +701,9 @@ func articleEditPageData(ctx context.Context, h *Handle, item *contentdto.Conten
 		Body: articleStr(data, "body"), BodyMode: bodyMode, BodyBlockID: bodyBlockID,
 		Excerpt: articleStr(data, "excerpt"), FeaturedImage: articleStr(data, "featuredImage"),
 		FeaturedImageAlt: articleStr(data, "featuredImageAlt"),
+		SEOTitle:         articleStr(data, "seoTitle"),
+		SEODescription:   articleStr(data, "seoDescription"),
+		FocusKeyword:     articleStr(data, "focusKeyword"),
 		Revision:         articleRevisionOf(item), UpdatedAt: articleUpdatedAtOf(item),
 	}
 	out := &contentdto.ArticleEditPageResp{
@@ -592,6 +738,9 @@ func articleDetailPageData(ctx context.Context, h *Handle, item *contentdto.Cont
 			Excerpt:          articleStr(data, "excerpt"),
 			FeaturedImage:    articleStr(data, "featuredImage"),
 			FeaturedImageAlt: articleStr(data, "featuredImageAlt"),
+			SEOTitle:         articleStr(data, "seoTitle"),
+			SEODescription:   articleStr(data, "seoDescription"),
+			FocusKeyword:     articleStr(data, "focusKeyword"),
 			Revision:         articleRevisionOf(item),
 			UpdatedAt:        articleUpdatedAtOf(item),
 		},
@@ -817,35 +966,6 @@ func articlePreviewURLOf(categorySlug, slug string) string {
 	return "/blog/" + slug
 }
 
-func articlesPublished(ctx context.Context, h *Handle, list []*contentdto.ContentResp) map[string]string {
-	out := map[string]string{}
-	if h.linkLocator == nil || len(list) == 0 {
-		return out
-	}
-	ids := make([]string, 0, len(list))
-	for _, item := range list {
-		ids = append(ids, item.ID)
-	}
-	for _, p := range articleProjectOptions(ctx, h) {
-		candidates, err := h.linkLocator.PublishedEntityPaths(ctx, p.ID, articleEntityType, "", ids)
-		if err != nil {
-			continue
-		}
-		for id := range candidates {
-			if out[id] != "" {
-				continue
-			}
-			inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{ProjectID: p.ID, EntityType: articleEntityType, EntityID: id})
-			if err != nil {
-				continue
-			}
-			if paths := articleActivePaths(ctx, h.publishInstances, inst); len(paths) > 0 {
-				out[id] = paths[0].Path
-			}
-		}
-	}
-	return out
-}
 
 func requestScoreLang(c *web.Ctx) string {
 	return response.RequestLanguage(c)

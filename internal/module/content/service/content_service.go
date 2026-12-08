@@ -6,6 +6,7 @@ import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
+	"sort"
 	"strings"
 	"time"
 
@@ -129,6 +130,11 @@ func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *c
 	if err != nil {
 		return nil, err
 	}
+	if req.EntityType == contentcontract.EntityTypeArticleCategory {
+		if cerr := s.validateCategoryParent(ctx, req.ProjectID, "", categoryParentOfData(data)); cerr != nil {
+			return nil, cerr
+		}
+	}
 	raw, _ := json.Marshal(data)
 	now := time.Now().UTC()
 	e := &contentmodel.Entity{
@@ -167,11 +173,27 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 	if err != nil {
 		return nil, err
 	}
+	if e.EntityType == contentcontract.EntityTypeArticleCategory {
+		if cerr := s.validateCategoryParent(ctx, req.ProjectID, e.ID, categoryParentOfData(data)); cerr != nil {
+			return nil, cerr
+		}
+	}
+	// 路径可改：只有传入非空且与旧值不同才动 slug 列，且必须在同工程同类型下唯一。
+	slug := strings.Trim(strings.TrimSpace(req.Slug), "/")
+	if slug != "" && slug != e.Slug {
+		existing, gerr := s.m.GetBySlug(ctx, req.ProjectID, e.EntityType, slug)
+		switch {
+		case gerr == nil && existing.ID != e.ID:
+			return nil, contentenums.Err(contentenums.ErrSlugTaken)
+		case gerr != nil && !errors.Is(gerr, gorm.ErrRecordNotFound):
+			return nil, gerr
+		}
+	}
 	raw, _ := json.Marshal(data)
 	now := time.Now().UTC()
 	// 锁内读改写在 model 里一次完成：并发的两次更新各自拿到递增后的 revision，
 	// 不会出现「读到同一个 revision、后提交者静默覆盖」。
-	revision, rows, uerr := s.m.UpdateDataTx(ctx, req.ProjectID, e.ID, raw, now)
+	revision, rows, uerr := s.m.UpdateDataTx(ctx, req.ProjectID, e.ID, raw, slug, now)
 	if uerr != nil {
 		if errors.Is(uerr, gorm.ErrRecordNotFound) {
 			return nil, contentenums.Err(contentenums.ErrNotFound)
@@ -184,6 +206,9 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 	e.Data = raw
 	e.Revision = revision
 	e.UpdatedAt = now
+	if slug != "" {
+		e.Slug = slug
+	}
 	s.notifyContentChanged(ctx, e)
 	s.enqueueAutoL10n(ctx, e.ProjectID, e.ID)
 	return toResp(e, data), nil
@@ -231,7 +256,8 @@ func (s *Service) List(ctx context.Context, req *contentdto.ListReq) (list []*co
 	if req.Limit <= 0 || req.Limit > 100 {
 		req.Limit = 20
 	}
-	rows, err := s.m.List(ctx, req.ProjectID, entityType, keyword, req.Limit, req.Offset)
+	rows, err := s.m.List(ctx, req.ProjectID, entityType,
+		contentmodel.ArticleListFilter{Keyword: keyword}, req.Limit, req.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -250,11 +276,15 @@ func (s *Service) ListPage(ctx context.Context, req *contentdto.ListPageReq) (*c
 	if err != nil {
 		return nil, err
 	}
+	filter, ferr := articleListFilterOf(req, keyword)
+	if ferr != nil {
+		return nil, ferr
+	}
 	limit := req.Limit
 	if limit <= 0 || limit > 100 {
 		limit = 20
 	}
-	total, err := s.m.Count(ctx, req.ProjectID, entityType, keyword)
+	total, err := s.m.Count(ctx, req.ProjectID, entityType, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -267,7 +297,7 @@ func (s *Service) ListPage(ctx context.Context, req *contentdto.ListPageReq) (*c
 			Limit: limit,
 		}, nil
 	}
-	rows, err := s.m.List(ctx, req.ProjectID, entityType, keyword, limit, pagination.PageOffset(page, limit))
+	rows, err := s.m.List(ctx, req.ProjectID, entityType, filter, limit, pagination.PageOffset(page, limit))
 	if err != nil {
 		return nil, err
 	}
@@ -279,6 +309,64 @@ func (s *Service) ListPage(ctx context.Context, req *contentdto.ListPageReq) (*c
 	}, nil
 }
 
+// CountPage 按列表页的同一套筛选条件统计条数：发布态 Tab 的角标与列表 total 必须
+// 出自同一份筛选事实，否则「已发布 3 篇」和点进去看到的两行会对不上。
+func (s *Service) CountPage(ctx context.Context, req *contentdto.ListPageReq) (int64, error) {
+	if req == nil || uuid.Validate(req.ProjectID) != nil {
+		return 0, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	entityType, keyword, err := normalizeListFilter(&contentdto.ListReq{
+		ProjectID: req.ProjectID, EntityType: req.EntityType, Keyword: req.Keyword,
+	})
+	if err != nil {
+		return 0, err
+	}
+	filter, ferr := articleListFilterOf(req, keyword)
+	if ferr != nil {
+		return 0, ferr
+	}
+	return s.m.Count(ctx, req.ProjectID, entityType, filter)
+}
+
+// articleListFilterOf 把列表页请求投影成 model 筛选事实。
+//
+// 日期区间在服务层解析并按自然日展开：To 含当日，所以右端取次日零点做开区间，
+// 免得「选到 10-31」漏掉 10-31 下午写入的文章。
+func articleListFilterOf(req *contentdto.ListPageReq, keyword string) (contentmodel.ArticleListFilter, error) {
+	filter := contentmodel.ArticleListFilter{
+		Keyword:      keyword,
+		CategoryID:   strings.TrimSpace(req.CategoryID),
+		Status:       contentdto.NormalizeArticleStatus(req.Status),
+		PublishedIDs: req.PublishedIDs,
+	}
+	from, ferr := parseFilterDay(req.DateFrom)
+	if ferr != nil {
+		return filter, ferr
+	}
+	to, terr := parseFilterDay(req.DateTo)
+	if terr != nil {
+		return filter, terr
+	}
+	filter.CreatedFrom = from
+	if !to.IsZero() {
+		filter.CreatedTo = to.AddDate(0, 0, 1)
+	}
+	return filter, nil
+}
+
+// parseFilterDay 解析 YYYY-MM-DD；空串返回零值（该端不限），非法值按参数错处理。
+func parseFilterDay(raw string) (time.Time, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return time.Time{}, nil
+	}
+	day, err := time.ParseInLocation("2006-01-02", raw, time.Local)
+	if err != nil {
+		return time.Time{}, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	return day, nil
+}
+
 func (s *Service) Count(ctx context.Context, req *contentdto.ListReq) (n int64, err error) {
 	entityType, keyword, err := normalizeListFilter(req)
 	if err != nil {
@@ -287,7 +375,7 @@ func (s *Service) Count(ctx context.Context, req *contentdto.ListReq) (n int64, 
 	if req == nil || uuid.Validate(req.ProjectID) != nil {
 		return 0, contentenums.Err(contentenums.ErrInvalidParam)
 	}
-	return s.m.Count(ctx, req.ProjectID, entityType, keyword)
+	return s.m.Count(ctx, req.ProjectID, entityType, contentmodel.ArticleListFilter{Keyword: keyword})
 }
 
 func normalizeListFilter(req *contentdto.ListReq) (entityType, keyword string, err error) {
@@ -311,6 +399,12 @@ func (s *Service) Delete(ctx context.Context, req *contentdto.DeleteReq) (err er
 		}
 		return err
 	}
+	if e.EntityType == contentcontract.EntityTypeArticleCategory {
+		// 含子分类的分类不能直接删：子分类会变成悬空的 parentId，层级从此无法还原。
+		if cerr := s.ensureNoChildCategories(ctx, req.ProjectID, req.ID); cerr != nil {
+			return cerr
+		}
+	}
 	if err = s.m.Delete(ctx, req.ProjectID, req.ID); err != nil {
 		return err
 	}
@@ -319,8 +413,262 @@ func (s *Service) Delete(ctx context.Context, req *contentdto.DeleteReq) (err er
 	return nil
 }
 
-var normalizableMediaFields = map[string]map[string]bool{
-	"article":          {"featuredImage": true},
+// ArticleCategoryTreeOrder 返回当前工程分类的树序；keyword 非空时只保留标题命中的分类。
+//
+// 树序是「谁在谁下面」的事实，不该由页面自己按字符串排；深度由父链推出，
+// 存量数据若有断链（父已被删），断链节点按顶级输出而不是消失。
+func (s *Service) ArticleCategoryTreeOrder(ctx context.Context, projectID, keyword string) ([]contentdto.ArticleCategoryNode, error) {
+	rows, err := s.m.ListAllByType(ctx, projectID, contentcontract.EntityTypeArticleCategory)
+	if err != nil {
+		return nil, err
+	}
+	type node struct {
+		id, parent, title string
+		order             int
+	}
+	items := make([]node, 0, len(rows))
+	byParent := map[string][]int{}
+	exists := map[string]bool{}
+	for _, r := range rows {
+		data := map[string]any{}
+		_ = json.Unmarshal(r.Data, &data)
+		title, _ := data["title"].(string)
+		order, _ := data["sortOrder"].(float64)
+		items = append(items, node{id: r.ID, parent: categoryParentOfData(data), title: title, order: int(order)})
+		exists[r.ID] = true
+	}
+	for i := range items {
+		if items[i].parent != "" && exists[items[i].parent] {
+			byParent[items[i].parent] = append(byParent[items[i].parent], i)
+		}
+	}
+	keyword = strings.TrimSpace(keyword)
+	matches := func(n node) bool {
+		return keyword == "" || strings.Contains(strings.ToLower(n.title), strings.ToLower(keyword))
+	}
+	sortSiblings := func(idx []int) {
+		sort.SliceStable(idx, func(a, b int) bool {
+			ia, ib := items[idx[a]], items[idx[b]]
+			if ia.order != ib.order {
+				return ia.order < ib.order
+			}
+			return ia.title < ib.title
+		})
+	}
+	out := make([]contentdto.ArticleCategoryNode, 0, len(items))
+	visited := make(map[int]bool, len(items))
+	var walk func(parent string, depth int)
+	walk = func(parent string, depth int) {
+		idx := byParent[parent]
+		if parent == "" {
+			// 顶级：没有父、或父已不存在的断链节点。
+			idx = idx[:0]
+			for i := range items {
+				if items[i].parent == "" || !exists[items[i].parent] {
+					idx = append(idx, i)
+				}
+			}
+		}
+		sortSiblings(idx)
+		for _, i := range idx {
+			if visited[i] {
+				continue
+			}
+			visited[i] = true
+			if matches(items[i]) {
+				out = append(out, contentdto.ArticleCategoryNode{ID: items[i].id, ParentID: items[i].parent, Depth: depth})
+			}
+			walk(items[i].id, depth+1)
+		}
+	}
+	walk("", 0)
+	// 环里的节点不会被 walk 走到：按顶级补出来，至少不丢数据。
+	for i := range items {
+		if !visited[i] && matches(items[i]) {
+			out = append(out, contentdto.ArticleCategoryNode{ID: items[i].id, Depth: 0})
+		}
+	}
+	return out, nil
+}
+
+// ArticleCategoryCounts 统计每个分类下的文章数。
+//
+// 文章侧历过三种写法（categoryIds 数组 / categoryId 单值 / category 名称），
+// 三种都要算进去；按名称计数时 key 加 "name:" 前缀，避免与分类 id 撞车。
+func (s *Service) ArticleCategoryCounts(ctx context.Context, projectID string) (map[string]int, error) {
+	rows, err := s.m.ListAllByType(ctx, projectID, contentcontract.EntityTypeArticle)
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[string]int, len(rows))
+	for _, r := range rows {
+		data := map[string]any{}
+		if len(r.Data) > 0 {
+			_ = json.Unmarshal(r.Data, &data)
+		}
+		ids, _ := data["categoryIds"].([]any)
+		seen := make(map[string]struct{}, len(ids))
+		for _, raw := range ids {
+			id, _ := raw.(string)
+			id = strings.TrimSpace(id)
+			if id == "" {
+				continue
+			}
+			if _, dup := seen[id]; dup {
+				continue
+			}
+			seen[id] = struct{}{}
+			counts[id]++
+		}
+		if len(seen) > 0 {
+			continue
+		}
+		if id, _ := data["categoryId"].(string); strings.TrimSpace(id) != "" {
+			counts[strings.TrimSpace(id)]++
+			continue
+		}
+		if name, _ := data["category"].(string); strings.TrimSpace(name) != "" {
+			counts["name:"+strings.TrimSpace(name)]++
+		}
+	}
+	return counts, nil
+}
+
+// ArticleCategoryParentOptions 交「上级分类」下拉的候选：按树序输出并排除自身与全部后代。
+//
+// 排除后代是防环的前置条件：下拉里根本不该出现会成环的选项，
+// 但 service 侧仍然保留一次校验（validateCategoryParent），因为表单可以被直接构造。
+func (s *Service) ArticleCategoryParentOptions(ctx context.Context, projectID, excludeID string) ([]contentdto.ArticleCategoryParentOption, error) {
+	rows, err := s.m.ListAllByType(ctx, projectID, contentcontract.EntityTypeArticleCategory)
+	if err != nil {
+		return nil, err
+	}
+	parentOf := make(map[string]string, len(rows))
+	titles := make(map[string]string, len(rows))
+	for _, r := range rows {
+		data := map[string]any{}
+		_ = json.Unmarshal(r.Data, &data)
+		parentOf[r.ID] = categoryParentOfData(data)
+		title, _ := data["title"].(string)
+		titles[r.ID] = title
+	}
+	banned := map[string]bool{}
+	if excludeID != "" {
+		banned[excludeID] = true
+		for changed := true; changed; {
+			changed = false
+			for id, parent := range parentOf {
+				if parent != "" && banned[parent] && !banned[id] {
+					banned[id] = true
+					changed = true
+				}
+			}
+		}
+	}
+	tree, err := s.ArticleCategoryTreeOrder(ctx, projectID, "")
+	if err != nil {
+		return nil, err
+	}
+	out := make([]contentdto.ArticleCategoryParentOption, 0, len(tree))
+	for _, n := range tree {
+		if banned[n.ID] {
+			continue
+		}
+		out = append(out, contentdto.ArticleCategoryParentOption{
+			ID: n.ID, Title: titles[n.ID], Depth: n.Depth,
+			Prefix: strings.Repeat("　", n.Depth),
+		})
+	}
+	return out, nil
+}
+
+// ListAllArticleCategories 返回工程内全部分类：分类数量不该被列表页每页 20 条截断。
+func (s *Service) ListAllArticleCategories(ctx context.Context, projectID string) ([]*contentdto.ContentResp, error) {
+	if uuid.Validate(projectID) != nil {
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	rows, err := s.m.ListAllByType(ctx, projectID, contentcontract.EntityTypeArticleCategory)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*contentdto.ContentResp, 0, len(rows))
+	for _, r := range rows {
+		data := map[string]any{}
+		if len(r.Data) > 0 {
+			_ = json.Unmarshal(r.Data, &data)
+		}
+		out = append(out, toResp(r, data))
+	}
+	return out, nil
+}
+
+// categoryParentOfData 取分类数据里的上级 id；空串表示顶级分类。
+func categoryParentOfData(data map[string]any) string {
+	if data == nil {
+		return ""
+	}
+	s, _ := data["parentId"].(string)
+	return strings.TrimSpace(s)
+}
+
+// categoryParentOfEntity 从存储行里读上级 id（data 是 JSON 列）。
+func categoryParentOfEntity(e *contentmodel.Entity) string {
+	if e == nil || len(e.Data) == 0 {
+		return ""
+	}
+	var data map[string]any
+	if err := json.Unmarshal(e.Data, &data); err != nil {
+		return ""
+	}
+	return categoryParentOfData(data)
+}
+
+// validateCategoryParent 校验分类层级：上级必须已存在，且不能指回自身或自身后代。
+//
+// 环检查沿上级链上溯，步数以分类总数封顶：存量数据若已经有环，这里也不会无限循环。
+func (s *Service) validateCategoryParent(ctx context.Context, projectID, selfID, parentID string) error {
+	parentID = strings.TrimSpace(parentID)
+	if parentID == "" {
+		return nil
+	}
+	if selfID != "" && parentID == selfID {
+		return contentenums.Err(contentenums.ErrCatCycle)
+	}
+	rows, err := s.m.ListAllByType(ctx, projectID, contentcontract.EntityTypeArticleCategory)
+	if err != nil {
+		return err
+	}
+	parentOf := make(map[string]string, len(rows))
+	for _, r := range rows {
+		parentOf[r.ID] = categoryParentOfEntity(r)
+	}
+	if _, ok := parentOf[parentID]; !ok {
+		return contentenums.Err(contentenums.ErrCatParent)
+	}
+	for cur, steps := parentID, 0; cur != "" && steps <= len(parentOf); steps++ {
+		if selfID != "" && cur == selfID {
+			return contentenums.Err(contentenums.ErrCatCycle)
+		}
+		cur = parentOf[cur]
+	}
+	return nil
+}
+
+// ensureNoChildCategories 拦住「还有子分类」的删除。
+func (s *Service) ensureNoChildCategories(ctx context.Context, projectID, id string) error {
+	rows, err := s.m.ListAllByType(ctx, projectID, contentcontract.EntityTypeArticleCategory)
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		if r.ID != id && categoryParentOfEntity(r) == id {
+			return contentenums.Err(contentenums.ErrCatChild)
+		}
+	}
+	return nil
+}
+
+var normalizableMediaFields = map[string]map[string]bool{	"article":          {"featuredImage": true},
 	"article_category": {"featuredImage": true},
 }
 

@@ -331,6 +331,14 @@
       "remark": "admin.articleCategory.col.name"
     },
     {
+      "key": "artCatColParent",
+      "value": "上级分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.parent"
+    },
+    {
       "key": "artCatColPath",
       "value": "归档路径",
       "scope": "admin_ui",
@@ -427,6 +435,14 @@
       "remark": "admin.article.category.none"
     },
     {
+      "key": "artCatParentLbl",
+      "value": "上级分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.parentField"
+    },
+    {
       "key": "artCatPickHint",
       "value": "选择已有分类或输入新分类",
       "scope": "admin_ui",
@@ -457,6 +473,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.articleCategory.label.sortOrder"
+    },
+    {
+      "key": "artCatTop",
+      "value": "顶级分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.parentTop"
     },
     {
       "key": "artCatVisBtn",
@@ -1091,12 +1115,52 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artSeoDesc",
+      "value": "SEO 描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.description"
+    },
+    {
+      "key": "artSeoDescHint",
+      "value": "留空则用摘要（建议 120–160 字）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.descriptionHint"
+    },
+    {
+      "key": "artSeoKeyword",
+      "value": "重点关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.focusKeyword"
+    },
+    {
+      "key": "artSeoKwHint",
+      "value": "留空则按标题与正文自动提取",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.focusKeywordHint"
+    },
+    {
       "key": "artSeoKwTail",
       "value": "（密度/出现位置）、",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoLabel",
+      "value": "SEO 设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.section"
     },
     {
       "key": "artSeoLinks",
@@ -1147,6 +1211,22 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artSeoTitle",
+      "value": "SEO 标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.title"
+    },
+    {
+      "key": "artSeoTitleHint",
+      "value": "留空则用文章标题（建议不超过 60 字）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.titleHint"
+    },
+    {
       "key": "artSerpNoDesc",
       "value": "（未填写摘要 / SEO 描述）",
       "scope": "admin_ui",
@@ -1177,6 +1257,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.article.slug.autoHint"
+    },
+    {
+      "key": "artSlugEditHint",
+      "value": "改动后文章访问地址随之变化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.slugEditHint"
     },
     {
       "key": "artSlugLabel",
@@ -1249,6 +1337,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artTabAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.tabAll"
+    },
+    {
+      "key": "artTabPub",
+      "value": "已发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.tabPublished"
+    },
+    {
+      "key": "artTabUnpub",
+      "value": "未发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.tabUnpublished"
     },
     {
       "key": "artTemplateLbl",
@@ -1595,12 +1707,28 @@
       "remark": "admin/content/articles.html: 批量条删除确认"
     },
     {
+      "key": "artsCatAll",
+      "value": "全部分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.categoryAll"
+    },
+    {
       "key": "artsColActions",
       "value": "操作",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsColCategory",
+      "value": "分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.colCategory"
     },
     {
       "key": "artsColExcerpt",
@@ -1641,6 +1769,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsComments",
+      "value": "评论",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.comments"
     },
     {
       "key": "artsCreateSend",
@@ -1691,6 +1827,14 @@
       "remark": "admin/articles.html: 客户端筛选无结果提示（data-filter-empty）"
     },
     {
+      "key": "artsFilterFrom",
+      "value": "开始日期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.filterFrom"
+    },
+    {
       "key": "artsFilterHint",
       "value": "标题 / 路径 / 摘要 / 状态",
       "scope": "admin_ui",
@@ -1705,6 +1849,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/articles.html: 客户端筛选栏标签"
+    },
+    {
+      "key": "artsFilterTo",
+      "value": "结束日期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.filterTo"
     },
     {
       "key": "artsHeading",
@@ -1769,6 +1921,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/articles.html: 截断清单说明 ②（拼接段，中英均以空格开头）"
+    },
+    {
+      "key": "artsTabAria",
+      "value": "按发布状态筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.statusTabs"
     },
     {
       "key": "artsTableAria",

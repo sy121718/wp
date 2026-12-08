@@ -32,17 +32,22 @@ type Handle struct {
 	blocks           blockcontract.BlockService
 	linkLocator      presentationcontract.PublishedEntityLocator
 	l10n             l10ncontract.EditReader
+
+	// publishedEntities 是「本工程某类型的全部已发布实体」索引：列表页的发布态
+	// 与 Tab 计数一次取全，不再逐行问一次发布实例。
+	publishedEntities presentationcontract.PublishedEntityIndex
 }
 
 // ArticlePagePorts 是文章后台页面所需的读口；只在装配页面路由时传。
 type ArticlePagePorts struct {
-	Projects         ArticleProjectPort
-	Templates        contenttemplatecontract.ContentTemplateService
-	PublishInstances articlePublishPort
-	Pages            ArticlePagePort
-	Blocks           blockcontract.BlockService
-	LinkLocator      presentationcontract.PublishedEntityLocator
-	L10n             l10ncontract.EditReader
+	Projects          ArticleProjectPort
+	Templates         contenttemplatecontract.ContentTemplateService
+	PublishInstances  articlePublishPort
+	Pages             ArticlePagePort
+	Blocks            blockcontract.BlockService
+	LinkLocator       presentationcontract.PublishedEntityLocator
+	L10n              l10ncontract.EditReader
+	PublishedEntities presentationcontract.PublishedEntityIndex
 }
 
 // NewHandle 构造内容 Handle：集合 schema 提供方是构造型依赖（collections 接口要用它出选项）。
@@ -53,6 +58,7 @@ func NewHandle(svc contentcontract.ContentService, collections core.CollectionSc
 		d := pages[0]
 		h.projects, h.tpl, h.publishInstances = d.Projects, d.Templates, d.PublishInstances
 		h.pages, h.blocks, h.linkLocator, h.l10n = d.Pages, d.Blocks, d.LinkLocator, d.L10n
+		h.publishedEntities = d.PublishedEntities
 	}
 	return h
 }

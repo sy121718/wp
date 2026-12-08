@@ -18,6 +18,12 @@
 {{projectID := ""}}{{if isset(.ProjectID)}}{{projectID = .ProjectID}}{{end}}
 {{projects := .Projects}}
 {{limit := 20}}{{if isset(.Limit)}}{{limit = .Limit}}{{end}}
+{{catID := ""}}{{if isset(.CategoryID)}}{{catID = .CategoryID}}{{end}}
+{{dateFrom := ""}}{{if isset(.DateFrom)}}{{dateFrom = .DateFrom}}{{end}}
+{{dateTo := ""}}{{if isset(.DateTo)}}{{dateTo = .DateTo}}{{end}}
+{{status := ""}}{{if isset(.Status)}}{{status = .Status}}{{end}}
+{{statusTabs := .["StatusTabs"]}}
+{{catOptions := .["CategoryOptions"]}}
 {{clearFilterURL := route("admin.content.index")}}{{if isset(.ClearFilterURL)}}{{clearFilterURL = .ClearFilterURL}}{{end}}
 {{canCreate := isset(.Buttons["content.create"])}}
 <div class="stack articles-page" data-write-host>
@@ -50,10 +56,24 @@
     {{end}}
     {{end}}
 
+    {* 发布态 Tab：三个计数来自服务端同一份筛选事实；切换只改 status，其余筛选随链接带走。 *}
+    {{if isset(.StatusTabs) && len(statusTabs) > 0}}
+    <section class="card card-body">
+        <div class="filter-actions" role="group" aria-label="{{ t("artsTabAria", "发布状态筛选") }}">
+            {{range _, tab := statusTabs}}
+            <a class="btn btn-sm {{if tab.Active}}btn-primary{{end}}"
+               {{if tab.Active}}aria-current="page"{{end}}
+               href="/admin/articles?{{ safeURL(tab.Query) }}">{{ t(tab.LabelKey, tab.LabelFallback) }}（{{ tab.Count }}）</a>
+            {{end}}
+        </div>
+    </section>
+    {{end}}
+
     {* 关键词由服务端先筛选再分页；清除只移除关键词，保留每页条数。 *}
     {{yield listFilterOpen()}}
     <form class="filter-fields" method="get" action="/admin/articles">
         <input type="hidden" name="limit" value="{{limit}}">
+        <input type="hidden" name="status" value="{{status}}">
         {{if len(projects) > 1}}
         <div class="filter-field">
             <label for="article-filter-project">{{ t("artsProject", "工程") }}</label>
@@ -70,6 +90,25 @@
             <label for="article-filter-keyword">{{ t("artsFilterLabel", "关键词") }}</label>
             <input type="search" class="form-input filter-search" id="article-filter-keyword" name="keyword" value="{{keyword}}"
                    placeholder="{{ t("artsFilterHint", "文章标题 / 路径") }}" autocomplete="off">
+        </div>
+        <div class="filter-field">
+            <label for="article-filter-category">{{ t("artsColCategory", "分类") }}</label>
+            <select class="form-select" id="article-filter-category" name="categoryId">
+                <option value="">{{ t("artsCatAll", "全部分类") }}</option>
+                {{if isset(.CategoryOptions)}}
+                {{range _, c := catOptions}}
+                <option value="{{c.ID}}" {{if c.ID == catID}}selected{{end}}>{{c.Title}}</option>
+                {{end}}
+                {{end}}
+            </select>
+        </div>
+        <div class="filter-field">
+            <label for="article-filter-from">{{ t("artsFilterFrom", "起始日期") }}</label>
+            <input type="date" class="form-input" id="article-filter-from" name="dateFrom" value="{{dateFrom}}">
+        </div>
+        <div class="filter-field">
+            <label for="article-filter-to">{{ t("artsFilterTo", "截止日期") }}</label>
+            <input type="date" class="form-input" id="article-filter-to" name="dateTo" value="{{dateTo}}">
         </div>
         <div class="filter-actions">
             <button type="submit" class="btn btn-primary">{{t("uiFilterSubmit", "筛选")}}</button>
@@ -117,6 +156,7 @@
                     </th>
                     <th>{{ t("artsColTitle", "标题") }}</th>
                     <th>{{ t("artsColSlug", "路径") }}</th>
+                    <th>{{ t("artsColCategory", "分类") }}</th>
                     <th>{{ t("artsColExcerpt", "摘要") }}</th>
                     <th>{{ t("artsColState", "状态") }}</th>
                     <th>{{ t("artsColRevision", "版本") }}</th>
@@ -126,8 +166,8 @@
                 </thead>
                 <tbody>
                 {{if .Empty}}
-                {* 空态整行：colspan = 8 列（勾选 / 标题 / 路径 / 摘要 / 状态 / 版本 / 更新时间 / 操作）。 *}
-                <tr><td colspan="8" class="cell-wrap">
+                {* 空态整行：colspan = 9 列（勾选 / 标题 / 路径 / 分类 / 摘要 / 状态 / 版本 / 更新时间 / 操作）。 *}
+                <tr><td colspan="9" class="cell-wrap">
                     {{yield emptyStateOpen()}}
                         {{if keyword != ""}}
                         <p class="empty-title">{{ t("artsFilterEmpty", "没有匹配的文章。换一个关键词，或清空关键词看全部。") }}</p>
@@ -150,6 +190,7 @@
                     </td>
                     <td><a class="row-title-link" href="{{ safeURL((r.EditURL)) }}">{{if r.Title}}{{r.Title}}{{else}}—{{end}}</a></td>
                     <td class="text-mono">{{if r.Slug}}{{r.Slug}}{{else}}—{{end}}</td>
+                    <td>{{if r.CategoryName}}{{r.CategoryName}}{{else}}—{{end}}</td>
                     <td>{{if r.Excerpt}}{{r.Excerpt}}{{else}}—{{end}}</td>
                     <td>
                         {{if r.Published}}
@@ -163,6 +204,7 @@
                     <td class="col-actions">
                         <a class="btn btn-sm" href="{{ route("admin.content.detail", "id", r.ID) }}">{{ t("pRowDetail", "详情") }}</a>
                         <a class="btn btn-sm btn-ghost" href="{{ safeURL((r.EditURL)) }}">{{ t("artsEdit", "编辑") }}</a>
+                        <a class="btn btn-sm btn-ghost" href="{{ safeURL(queryURL("/admin/comments", "project", projectID, "entityType", "article", "entityId", r.ID)) }}">{{ t("artsComments", "评论") }}</a>
                         {{if r.Published}}
                         <a class="btn btn-sm btn-ghost" href="{{ safeURL((r.PublicURL)) }}" target="_blank" rel="noopener">{{ t("artsOnline", "线上") }}</a>
                         {{end}}

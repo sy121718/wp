@@ -331,6 +331,14 @@
       "remark": "admin.articleCategory.col.name"
     },
     {
+      "key": "artCatColParent",
+      "value": "Parent category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.parent"
+    },
+    {
       "key": "artCatColPath",
       "value": "Archive path",
       "scope": "admin_ui",
@@ -427,6 +435,14 @@
       "remark": "admin.article.category.none"
     },
     {
+      "key": "artCatParentLbl",
+      "value": "Parent category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.parentField"
+    },
+    {
       "key": "artCatPickHint",
       "value": "Select or enter a category",
       "scope": "admin_ui",
@@ -457,6 +473,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.articleCategory.label.sortOrder"
+    },
+    {
+      "key": "artCatTop",
+      "value": "Top level",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articleCategory.parentTop"
     },
     {
       "key": "artCatVisBtn",
@@ -1091,12 +1115,52 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artSeoDesc",
+      "value": "SEO description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.description"
+    },
+    {
+      "key": "artSeoDescHint",
+      "value": "Empty falls back to the excerpt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.descriptionHint"
+    },
+    {
+      "key": "artSeoKeyword",
+      "value": "Focus keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.focusKeyword"
+    },
+    {
+      "key": "artSeoKwHint",
+      "value": "Empty auto-extracts from title and body",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.focusKeywordHint"
+    },
+    {
       "key": "artSeoKwTail",
       "value": " (density / placement), ",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artSeoLabel",
+      "value": "SEO settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.section"
     },
     {
       "key": "artSeoLinks",
@@ -1147,6 +1211,22 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artSeoTitle",
+      "value": "SEO title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.title"
+    },
+    {
+      "key": "artSeoTitleHint",
+      "value": "Empty falls back to the article title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.seo.titleHint"
+    },
+    {
       "key": "artSerpNoDesc",
       "value": "(no excerpt / SEO description)",
       "scope": "admin_ui",
@@ -1177,6 +1257,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.article.slug.autoHint"
+    },
+    {
+      "key": "artSlugEditHint",
+      "value": "Changing it moves the article URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.slugEditHint"
     },
     {
       "key": "artSlugLabel",
@@ -1249,6 +1337,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artTabAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.tabAll"
+    },
+    {
+      "key": "artTabPub",
+      "value": "Published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.tabPublished"
+    },
+    {
+      "key": "artTabUnpub",
+      "value": "Unpublished",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.tabUnpublished"
     },
     {
       "key": "artTemplateLbl",
@@ -1595,12 +1707,28 @@
       "remark": "admin/content/articles.html: 批量条删除确认"
     },
     {
+      "key": "artsCatAll",
+      "value": "All categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.categoryAll"
+    },
+    {
       "key": "artsColActions",
       "value": "Actions",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsColCategory",
+      "value": "Category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.colCategory"
     },
     {
       "key": "artsColExcerpt",
@@ -1641,6 +1769,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/articles.html"
+    },
+    {
+      "key": "artsComments",
+      "value": "Comments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.comments"
     },
     {
       "key": "artsCreateSend",
@@ -1691,6 +1827,14 @@
       "remark": "admin/articles.html: 客户端筛选无结果提示（data-filter-empty）"
     },
     {
+      "key": "artsFilterFrom",
+      "value": "From date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.filterFrom"
+    },
+    {
       "key": "artsFilterHint",
       "value": "Title / slug / excerpt / state",
       "scope": "admin_ui",
@@ -1705,6 +1849,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/articles.html: 客户端筛选栏标签"
+    },
+    {
+      "key": "artsFilterTo",
+      "value": "To date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.filterTo"
     },
     {
       "key": "artsHeading",
@@ -1769,6 +1921,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/articles.html: 截断清单说明 ②（拼接段，中英均以空格开头）"
+    },
+    {
+      "key": "artsTabAria",
+      "value": "Filter by publish status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.articles.statusTabs"
     },
     {
       "key": "artsTableAria",

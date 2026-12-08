@@ -83,6 +83,9 @@ type ArticleFormResp struct {
 	Excerpt          string
 	FeaturedImage    string
 	FeaturedImageAlt string
+	SEOTitle         string
+	SEODescription   string
+	FocusKeyword     string
 	Revision         int64
 	UpdatedAt        string
 }
@@ -109,8 +112,22 @@ type ArticleListRowResp struct {
 	PublicURL string
 	EditURL   string
 
+	// CategoryName 是本文所属分类的显示名（多分类用顿号连接）；空表示未分类。
+	CategoryName string
+
 	StateKey      string
 	StateFallback string
+}
+
+// ArticleStatusTabResp 是列表顶部发布态 Tab 的渲染数据。
+type ArticleStatusTabResp struct {
+	Value         string
+	LabelKey      string
+	LabelFallback string
+	Count         int64
+	Active        bool
+	// Query 是切到这个 Tab 的查询串（不含路径与问号）；空值参数不入串。
+	Query string
 }
 
 // ArticleListPageResp 是文章列表页的渲染数据。
@@ -121,6 +138,18 @@ type ArticleListPageResp struct {
 	Err   any
 
 	Keyword string
+
+	// CategoryID / DateFrom / DateTo / Status 是筛选卡的当前取值：回填控件并随分页链接带走。
+	CategoryID string
+	DateFrom   string
+	DateTo     string
+	Status     string
+
+	// StatusTabs 是「全部 / 已发布 / 未发布」三个 Tab 的计数事实。
+	StatusTabs []ArticleStatusTabResp
+
+	// CategoryOptions 是分类筛选下拉的候选。
+	CategoryOptions []ArticleCategoryOptionResp
 
 	ClearFilterURL string
 	Limit          int
@@ -153,6 +182,9 @@ type ArticleEditFormResp struct {
 	Excerpt          string
 	FeaturedImage    string
 	FeaturedImageAlt string
+	SEOTitle         string
+	SEODescription   string
+	FocusKeyword     string
 	Revision         int64
 	UpdatedAt        string
 }
