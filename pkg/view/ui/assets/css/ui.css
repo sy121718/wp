@@ -1029,17 +1029,17 @@ button.row-title-link {
    表头同样吸顶，所以表头的操作列要压在普通表头之上（z-index 更高）。
    必须给不透明背景，否则横向滚动时下面的单元格会从它背后透出来。
 
-   width: 15% 是固定的列占比：多按钮操作列不再横向排成一整条把表格撑宽，
-   15% 以内的按钮按自然顺序换行（white-space: normal），单个 .btn 自己保持
+   width: 11% 是固定的列占比：多按钮操作列不再横向排成一整条把表格撑宽，
+   11% 以内的按钮按自然顺序换行（white-space: normal），单个 .btn 自己保持
    nowrap（见 .btn 规则），所以按钮内的汉字不会被拆成竖排。列内若直接放
    <form>（行内动作表单），也用 inline-block 参与同一行换行，避免每个表单
    独占一行把行高撑高。
 
    注意不要把 td.col-actions 设成 display:flex：表格是 border-collapse: collapse，
    单元格一旦变成 flex 容器，行高与边框渲染都会失真；换行交给文本流完成即可。 */
-.data-table .col-actions { text-align: center; white-space: normal; width: 15%; }
+.data-table .col-actions { text-align: center; white-space: normal; width: 11%; }
 .data-table .col-actions form:not(.hidden-form) { display: inline-block; margin: 0; }
-.data-table .col-actions > * { vertical-align: middle; }
+.data-table .col-actions > * { vertical-align: middle; margin-block: 2px; }
 
 /* .col-fill —— 显式声明「这一列吸收表格的富余宽度」。
  *

@@ -46,7 +46,7 @@ description: 写 go_wp 后台页面与局部界面时使用：list_shell/form_sh
 
 - **全局主题令牌统一**：自定义后台/画布 CSS 一律消费 `theme.css` 的 `--c-*` / `--sky-c-*` / `--shadow-*` / `--motion-*`（原生适配亮/暗双主题），禁止硬编码浅色背景与独立悬浮色。
 - **全站表格与布局百分比优先**：表格列宽、面板分栏与容器尺寸优先使用百分比（`%`）、弹性比例（`fr`）及流体函数（`clamp()` / `minmax()`），避免写死固定 `px` 宽度，便于全站统一调整并满足 `check-multidevice-css.sh` 的 `fixed-px-width` 门禁。
-- **表格操作列（`.data-table .col-actions`）15% 固定占比 + 自动换行**：后台列表操作列固定占表格总宽的 **`15%`**（`width: 15%`），单元格内允许操作按钮自动排序换行（`white-space: normal`，单个按钮保持 `white-space: nowrap` 与紧凑间距），杜绝多操作按钮横向排成一整长条撑破视口或强迫横向滚动。
+- **表格操作列（`.data-table .col-actions`）11% 固定占比 + 自动换行**：后台列表操作列固定占表格总宽的 **`11%`**（`width: 11%`），单元格内允许操作按钮自动排序换行（`white-space: normal`，单个按钮保持 `white-space: nowrap` 与紧凑间距），杜绝多操作按钮横向排成一整长条撑破视口或强迫横向滚动。
 - **防闪烁（FOUC/CLS）**：`ui.css` 已全局兜底 `[hidden] { display: none !important; }`；卡片视图首绘直接匹配 `table.data-table`；`layout.html` 已全局启用跨文档 `@view-transition` 与 `<link rel="expect" href="#adminMainContent" blocking="render">`。
 - **Jet 定义界面**：Go 不拼 HTML/属性/界面 URL；模板直接 `t(key, 兜底)`。
 - 不引入 SPA；不写 JSON→DOM 解释器；不恢复 v2 属性或驼峰事件。
