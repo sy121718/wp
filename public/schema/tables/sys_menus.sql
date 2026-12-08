@@ -440,7 +440,11 @@ INSERT INTO public.sys_menus VALUES
 	(316, 'content:update', '内容更新', 92, 3, '', '', '', '', 1, 0, 0, 1, 12, NULL, 0, '2026-12-08 00:00:00+00', 0, '2026-12-08 00:00:00+00', NULL, 'content.update'),
 	(317, 'content:delete', '内容删除', 92, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-12-08 00:00:00+00', 0, '2026-12-08 00:00:00+00', NULL, 'content.delete'),
 	(318, 'inventory:reason_delete', '删除变动原因', 4, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-12-08 14:20:00+00', 0, '2026-12-08 14:20:00+00', NULL, 'inventory.reason_delete'),
-	(319, 'user:customer_create', '新建客户', 130, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-12-09 00:00:00+00', 0, '2026-12-09 00:00:00+00', NULL, 'custCreate')
+	(319, 'user:customer_create', '新建客户', 130, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-12-09 00:00:00+00', 0, '2026-12-09 00:00:00+00', NULL, 'custCreate'),
+	(320, 'mail:segment_save', '保存分群', 315, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-12-09 01:00:00+00', 0, '2026-12-09 01:00:00+00', NULL, 'mail.segment_save'),
+	(321, 'mail:segment_delete', '删除分群', 315, 3, '', '', '', '', 1, 0, 0, 1, 14, NULL, 0, '2026-12-09 01:00:00+00', 0, '2026-12-09 01:00:00+00', NULL, 'mail.segment_delete'),
+	(322, 'traffic:index_import', '导入收录快照', 248, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-12-09 01:00:00+00', 0, '2026-12-09 01:00:00+00', NULL, 'traffic.index_import'),
+	(323, 'traffic:crawl', '抓取诊断', 248, 3, '', '', '', '', 1, 0, 0, 1, 14, NULL, 0, '2026-12-09 01:00:00+00', 0, '2026-12-09 01:00:00+00', NULL, 'traffic.crawl')
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_menus_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menus), true);

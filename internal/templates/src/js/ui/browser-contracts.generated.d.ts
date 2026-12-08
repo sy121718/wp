@@ -349,6 +349,7 @@ export interface TemplateItem {
     status: number;
     version: number;
     updateTime: string;
+    isSystem: boolean;
 }
 
 export interface FabHistoryResp {

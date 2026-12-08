@@ -13,8 +13,8 @@ type AccountsPageResp struct {
 	Accounts []any
 	Err      facing.Msg
 
-	// SecretConfigured 是 app.secret 的配置事实（false 时页面顶部引导先配置密钥）。
-	SecretConfigured bool
+	// HasCipherSecret 是 app.secret 的配置事实（false 时页面顶部引导先配置密钥）。
+	HasCipherSecret bool
 
 	Pagination pagination.Page
 }

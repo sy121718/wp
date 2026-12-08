@@ -34,7 +34,7 @@
   {{end}}
 
   {* app.secret 未配置时账号密钥无法加密落库：直接在页面上引导，而不是等点保存才报错。 *}
-  {{if isset(.SecretConfigured) && !.SecretConfigured}}
+  {{if isset(.HasCipherSecret) && !.HasCipherSecret}}
   {{yield alertOpen(tone="warning", title=t("mlSecretTitle", "还没有配置应用密钥"), live="polite")}}
       <p>{{ t("mlSecretBody", "发信账号的 SMTP 口令与 SES 密钥都要用应用密钥加密后落库（配置项 app.secret，也可用环境变量 GOWP_APP_SECRET 注入）。没有它，新建与改密都会失败——请先补上配置并重启服务。") }}</p>
       {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="/admin/system">` + t("mlSecretGo", "查看系统状态") + `</a>`)}}

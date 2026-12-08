@@ -55,14 +55,15 @@ func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
 			t.Errorf("页面渲染错误: %v", c.Errors())
 		}
 	})
-	engine.GET("/admin/datarules/edit", pageview.Slot(adminhttp.DataruleFormPageTemplate, pageview.RenderPage), h.DatarulesEditPage)
+	// 表单已迁入右抽屉：渲染的是片段，走 Fragment 出口（仍是同一份模板与同一套字段）。
+	engine.GET("/admin/datarules/edit", pageview.Slot(adminhttp.DataruleFormDrawerTemplate, pageview.RenderFragment), h.DatarulesEditDrawer)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/datarules/edit?id="+strconv.FormatUint(rule.ID, 10), nil))
 	if rec.Code != 200 {
 		t.Fatalf("页面状态=%d body=%s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"data-datarule-editor", "data-rule-group-template", "data-rule-row-template", "data-initial-field=\"username\"", "data-initial-op=\"LIKE\"", "value=\"alice\"", "name=\"omit_fields\" value=\"username\" checked", "/static/js/ui/datarule-editor.js", "请选择字段"} {
+	for _, want := range []string{"data-datarule-editor", "data-rule-group-template", "data-rule-row-template", "data-initial-field=\"username\"", "data-initial-op=\"LIKE\"", "value=\"alice\"", "name=\"omit_fields\" value=\"username\" checked", "请选择字段"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("首屏缺少真实配置或模板 %q", want)
 		}
