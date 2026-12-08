@@ -1,0 +1,60 @@
+/* ui/order_lines.js — 代客建单的动态明细行：克隆模板行、删除行、保底保留一行。
+ *
+ * 只为交互存在：变体选项全部由 Jet 渲染进 <template data-order-line-template>，
+ * 这里不拼 option、不算金额、不做校验（金额与校验都在后端）。
+ * 每行必须同时提交 variantId 与 quantity：删行 = 整行移出 DOM，
+ * 不能给行内控件加 disabled（否则两列数组错位，数量会跑到别的商品上）。
+ */
+(function (global: WBUIGlobalHost) {
+    'use strict';
+
+    var WBUI = global.WBUI as WBUIRuntime | undefined;
+    if (!WBUI) { return; }
+
+    function lineEls(root: HTMLElement): HTMLElement[] {
+        return Array.prototype.slice.call(WBUI!.$$('[data-order-line]', root)) as HTMLElement[];
+    }
+
+    function resetLine(row: HTMLElement): void {
+        var inputs = row.querySelectorAll<HTMLInputElement>('input');
+        for (var i = 0; i < inputs.length; i++) { inputs[i].value = ''; }
+        var select = row.querySelector<HTMLSelectElement>('select');
+        if (select) { select.selectedIndex = 0; }
+    }
+
+    function addLine(root: HTMLElement): void {
+        var tpl = document.querySelector<HTMLTemplateElement>('[data-order-line-template]');
+        if (!tpl || !tpl.content) { return; }
+        root.appendChild(tpl.content.cloneNode(true) as DocumentFragment);
+        // 新行里的 <select> 需要 select.js 重新接管（自绘控件）。
+        WBUI!.scan(root);
+    }
+
+    WBUI.register(function (scope) {
+        WBUI!.$$('[data-order-lines]', scope).forEach(function (node) {
+            var root = node as HTMLElement;
+            if (!WBUI!.markOnce(root, 'OrderLines')) { return; }
+            var host = (root.closest('form') || root) as HTMLElement;
+            host.addEventListener('click', function (e) {
+                var target = e.target as HTMLElement | null;
+                if (!target) { return; }
+                if (target.closest('[data-order-line-add]')) {
+                    e.preventDefault();
+                    addLine(root);
+                    return;
+                }
+                var rm = target.closest('[data-order-line-remove]');
+                if (!rm) { return; }
+                e.preventDefault();
+                var row = rm.closest('[data-order-line]') as HTMLElement | null;
+                if (!row) { return; }
+                // 至少留一行：全删光后提交只会换来一条「明细为空」的参数错误。
+                if (lineEls(root).length <= 1) {
+                    resetLine(row);
+                    return;
+                }
+                row.remove();
+            });
+        });
+    });
+})(window as WBUIGlobalHost);

@@ -2,7 +2,6 @@ package orderhttp
 
 import (
 	"fmt"
-	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -43,9 +42,12 @@ func (h *Handle) OrderCreatePage(c *web.Ctx) {
 		CandidateKeyword: strings.TrimSpace(query.Keyword),
 
 		RequestID: utils.NewTimeOrderedID(),
+		// 账单地址默认同收货地址（绝大多数代客单只有一套地址）；
+		// 取消勾选才展开账单地址表单，由 ui/showif.js 按 sameBilling 求值。
+		SameBilling: true,
 	}
 	form.Items = make([]orderdto.OrderNewItemRow, orderCreateRowCount(query.Rows))
-	h.render(c, form, nil, "")
+	h.render(c, form, "")
 }
 
 // orderCreatedBackURL 按实体事实生成建单后的回列表链接（保留工程与订单上下文）。
@@ -102,7 +104,7 @@ func createFormFieldError(fieldErrs map[string]string) error {
 	return &orderBulkRejectedError{items: items}
 }
 
-func (h *Handle) render(c *web.Ctx, form orderdto.OrderNewFormResp, fieldErrs map[string]string, pageErr string) {
+func (h *Handle) render(c *web.Ctx, form orderdto.OrderNewFormResp, pageErr string) {
 	ctx := c.Request().Context()
 
 	projects, loadErr := h.projects.List(ctx)
@@ -132,22 +134,10 @@ func (h *Handle) render(c *web.Ctx, form orderdto.OrderNewFormResp, fieldErrs ma
 		}
 	}
 
-	fieldText := make(map[string]string, len(fieldErrs))
-	for name, msg := range fieldErrs {
-		fieldText[name] = msg
-	}
-
 	if len(form.Items) == 0 {
 
 		form.Items = []orderdto.OrderNewItemRow{{}}
 	}
-
-	rowAdd := url.Values{}
-	rowAdd.Set("project", selected)
-	if form.CandidateKeyword != "" {
-		rowAdd.Set("keyword", form.CandidateKeyword)
-	}
-	rowAdd.Set("rows", strconv.Itoa(len(form.Items)+1))
 
 	tr := orderTr(c)
 	countries := h.countryList(c)
@@ -172,12 +162,8 @@ func (h *Handle) render(c *web.Ctx, form orderdto.OrderNewFormResp, fieldErrs ma
 		BillCountries: billCountries,
 
 		CurrencyOptions: currencyOptionViews(tr, h.currencyList(c), form.Currency),
-		RowAddURL:       "/admin/orders/new?" + rowAdd.Encode(),
 
 		Err: pageErr,
-
-		FieldErrors:   fieldText,
-		HasFieldError: len(fieldErrs) > 0,
 
 		Form: form,
 		Echo: couponEcho(c),
@@ -334,7 +320,10 @@ func orderCreateReqFromForm(c *web.Ctx, form *orderdto.AdminOrderCreateFormReq) 
 		fieldErrs["items"] = tr(orderenums.ErrItemsRequired, orderenums.ErrItemsRequired)
 	}
 
-	shippingTotal, _ := strconv.ParseInt(form.ShippingTotal, 10, 64)
+	shippingTotal, shipErr := orderdto.ParseYuanCents(form.ShippingTotal)
+	if shipErr != nil {
+		fieldErrs["shippingTotal"] = tr(orderenums.OrderNewFieldShipTotalInvalid, orderenums.OrderNewFieldShipTotalInvalid)
+	}
 
 	billing := form.Billing
 	if form.CopyShippingToBilling() {

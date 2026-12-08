@@ -475,6 +475,14 @@
       "remark": "internal/module/order/enums"
     },
     {
+      "key": "ErrShipYuan",
+      "value": "Shipping is not a valid amount: enter yuan with at most two decimals.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin.order",
+      "remark": "admin/order/order_new.html"
+    },
+    {
       "key": "ErrTransition",
       "value": "The current order status does not allow this action",
       "scope": "response",
@@ -2755,6 +2763,14 @@
       "remark": "admin/order/order_new.html: 明细行上限提示 ②（拼接段，中英均以空格开头）"
     },
     {
+      "key": "ordLineRemove",
+      "value": "Remove this line",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_new.html"
+    },
+    {
       "key": "ordLinesAddRow",
       "value": "Add item row",
       "scope": "admin_ui",
@@ -3011,14 +3027,6 @@
       "remark": "admin/order/order_new.html: 提交失败时页顶错误前缀"
     },
     {
-      "key": "ordNewErrorHint",
-      "value": "Fix the fields marked in red and submit again — everything else has been kept.",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/order/order_new.html: 提交失败时字段级错误提示"
-    },
-    {
       "key": "ordNewHeading",
       "value": "Create order on behalf",
       "scope": "admin_ui",
@@ -3115,14 +3123,6 @@
       "remark": "admin/order/order_new.html: 客户备注输入框占位符"
     },
     {
-      "key": "ordNewPhShipSum",
-      "value": "e.g. 1500 means 15.00; empty counts as 0",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/order/order_new.html: 运费输入框占位符"
-    },
-    {
       "key": "ordNewProvince",
       "value": "Province",
       "scope": "admin_ui",
@@ -3163,12 +3163,12 @@
       "remark": "admin/order/order_new.html: 收货人电话字段标签"
     },
     {
-      "key": "ordNewShipTotal",
-      "value": "Shipping fee (in cents)",
+      "key": "ordNewShipYuan",
+      "value": "Shipping (yuan)",
       "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/order/order_new.html: 运费字段标签"
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_new.html"
     },
     {
       "key": "ordNewShipping",
@@ -3339,52 +3339,20 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
-      "key": "ordPickHeading",
-      "value": "Candidate SKU search",
+      "key": "ordPhShipYuan",
+      "value": "e.g. 15 or 15.50; empty means 0",
       "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/order/order_new.html: 候选检索区标题"
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_new.html"
     },
     {
-      "key": "ordPickKeyword",
-      "value": "Keyword (product name)",
+      "key": "ordPickSearch",
+      "value": "The variant dropdown is searchable: open it and type a product name or SKU to filter.",
       "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/order/order_new.html: 候选检索关键词字段标签"
-    },
-    {
-      "key": "ordPickNumLead",
-      "value": "Candidates: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/order/order_new.html: 候选计数 ①（拼接段，中英均以空格结尾）"
-    },
-    {
-      "key": "ordPickNumTail",
-      "value": " variants",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/order/order_new.html: 候选计数 ②（拼接段，中英均以空格开头）"
-    },
-    {
-      "key": "ordPickPh",
-      "value": "empty = every enabled variant in this project",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/order/order_new.html: 候选检索关键词输入框占位符"
-    },
-    {
-      "key": "ordPickSubmit",
-      "value": "Search candidates",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/order/order_new.html: 候选检索提交按钮"
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_new.html"
     },
     {
       "key": "ordProcessing",
@@ -3473,6 +3441,14 @@
       "httpCode": 200,
       "category": "order",
       "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordShipYuanHint",
+      "value": "Enter yuan with at most two decimals; the server converts to cents in decimal, never through floats.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.order",
+      "remark": "admin/order/order_new.html"
     },
     {
       "key": "ordShipped",

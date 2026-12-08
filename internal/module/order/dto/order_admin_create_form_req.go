@@ -1,6 +1,7 @@
 package orderdto
 
 import (
+	"errors"
 	"strconv"
 	"strings"
 )
@@ -74,6 +75,44 @@ func (r *AdminOrderCreateFormReq) ProvisionAccount() bool {
 func (r *AdminOrderCreateFormReq) CopyShippingToBilling() bool {
 	return r.SameBilling != ""
 }
+
+// ParseYuanCents 把「元」的字符串按十进制语法精确换算成分。
+// 不走浮点：金额一旦经过 float64 就会在边界上漂移（与 membershipdto.ParseYuan 同一判据）。
+func ParseYuanCents(text string) (int64, error) {
+	raw := strings.ReplaceAll(strings.TrimSpace(text), ",", "")
+	if raw == "" {
+		return 0, nil
+	}
+	if strings.HasPrefix(raw, "-") {
+		return 0, errYuanInvalid
+	}
+	whole, frac, hasFrac := strings.Cut(raw, ".")
+	if hasFrac && len(frac) == 0 {
+		return 0, errYuanInvalid
+	}
+	if len(frac) > 2 {
+		return 0, errYuanInvalid
+	}
+	for _, r := range whole + frac {
+		if r < '0' || r > '9' {
+			return 0, errYuanInvalid
+		}
+	}
+	if whole == "" {
+		whole = "0"
+	}
+	for len(frac) < 2 {
+		frac += "0"
+	}
+	cents, err := strconv.ParseInt(whole+frac, 10, 64)
+	if err != nil {
+		return 0, errYuanInvalid
+	}
+	return cents, nil
+}
+
+// errYuanInvalid 只用于把解析失败折成「运费格式不对」，文案归控制器的词条。
+var errYuanInvalid = errors.New("yuan amount invalid")
 
 // adminOrderCreateParseLimit 与原来的逐字段读取保持同一上限：
 // 超过即视为「明细过多」，由控制器按 ErrItemLimitExceeded 取词。

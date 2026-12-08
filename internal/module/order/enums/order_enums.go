@@ -393,5 +393,7 @@ const (
 
 	OrderNewFieldCurrency    = "ordNewCurrency"
 	OrderNewFieldCurrencyUse = "ordNewCurrDef"
+	// OrderNewFieldShipTotalInvalid 是运费不是合法金额时的字段级失败词条。
+	OrderNewFieldShipTotalInvalid = "ErrShipYuan"
 	OrderNewHintCurrency     = "ordNewHintCurr"
 )

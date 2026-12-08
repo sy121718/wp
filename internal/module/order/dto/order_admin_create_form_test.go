@@ -104,3 +104,40 @@ func TestAdminOrderCreateFormCheckboxMeansKeyPresent(t *testing.T) {
 		t.Fatalf("缺键应判为假: %+v", empty)
 	}
 }
+
+// 运费按「元」录入、按「分」落库：十进制换算，不经浮点，也不接受负号。
+func TestParseYuanCents(t *testing.T) {
+	cases := []struct {
+		in    string
+		cents int64
+		bad   bool
+	}{
+		{"", 0, false},
+		{"  15 ", 1500, false},
+		{"15.5", 1550, false},
+		{"15.50", 1550, false},
+		{"0.07", 7, false},
+		{"1,234.56", 123456, false},
+		{".5", 50, false},
+		{"15.", 0, true},
+		{"15.555", 0, true},
+		{"-1", 0, true},
+		{"abc", 0, true},
+		{"1.2.3", 0, true},
+	}
+	for _, tc := range cases {
+		got, err := ParseYuanCents(tc.in)
+		if tc.bad {
+			if err == nil {
+				t.Fatalf("ParseYuanCents(%q) = %d, want error", tc.in, got)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatalf("ParseYuanCents(%q) error: %v", tc.in, err)
+		}
+		if got != tc.cents {
+			t.Fatalf("ParseYuanCents(%q) = %d, want %d", tc.in, got, tc.cents)
+		}
+	}
+}

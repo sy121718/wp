@@ -111,12 +111,9 @@ type OrderNewPageResp struct {
 
 	CurrencyOptions []CountryOptionResp
 
-	RowAddURL string
 
 	Err string
 
-	FieldErrors   map[string]string
-	HasFieldError bool
 
 	Form any
 	Echo any
