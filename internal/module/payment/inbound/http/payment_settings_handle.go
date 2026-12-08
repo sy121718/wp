@@ -48,6 +48,24 @@ func (h *paymentHandle) pageData(ctx context.Context, q *paymentdto.AdminQuery, 
 	return h.service.Admin(ctx, q, projects, kind)
 }
 
+// detail 渲染单条流水 / 回调日志的只读详情抽屉。
+// 两种记录共用一份 detail 模板数据（service.AdminDetail），模板按 Kind 分支取字段。
+func (h *paymentHandle) detail(kind string) web.Middleware {
+	return func(c *web.Ctx) {
+		q, err := binding.ParseQuery[paymentdto.DetailQuery](c)
+		if err != nil {
+			view.FailParam(c, "payment")
+			return
+		}
+		data, err := h.service.Detail(c.Request().Context(), q.ProjectID, kind, q.ID)
+		if err != nil {
+			view.FailScene(c, "payment", err)
+			return
+		}
+		view.RenderFragment(c, "admin/payment/drawers/"+kind+"_detail.html", data)
+	}
+}
+
 func (h *paymentHandle) Save(c *web.Ctx) (web.Result, error) {
 	in, err := binding.Form[paymentdto.ChannelWriteReq](c)
 	if err != nil {

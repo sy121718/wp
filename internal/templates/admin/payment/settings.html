@@ -1,29 +1,100 @@
+{* admin/payment/settings.html — 支付设置：渠道卡片网格 + 可用驱动入口。
+
+   一张卡 = 一个已保存的渠道（或一个尚未配置的驱动）：
+     · 标题走词条 `t(ch.LabelKey, ch.Title)`：Wintopay 的**卡支付**与**跳转支付**
+       共用 driver 前缀，只有 label key 能区分（payment.json 的 wtpcard / wtpredir）；
+     · 卡面只放**运营判断需要的摘要**：启用状态、模式、支持币种数、费率与固定手续费、
+       金额区间；密钥一律不出现（ChannelView 已是脱敏投影，密钥只显示掩码）。
+     · 配置进右抽屉（GET /admin/payments/settings/form），测试连接是卡内的独立写表单。 *}
 {{extends "../layout.html"}}
+{{import "../partials/badge_shell.html"}}
+{{import "../partials/empty_state_shell.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("paySet", "支付设置")}}{{end}}
 {{block topbarTitle()}}{{t("paySet", "支付设置")}}{{end}}
 {{block body()}}
-<form method="get" class="filter-form" id="payment-filters">
-<label>{{t("payProject", "工程")}}<select class="form-select" name="project">{{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == .Query.ProjectID}}selected{{end}}>{{p.Name}}</option>{{end}}</select></label>
+{{selectedProject := .Query.ProjectID}}
+<div class="stack">
+    {{yield listFilterOpen()}}
+    <form method="get" action="/admin/payments/settings" class="filter-fields">
+        <div class="filter-field">
+            <label for="payment-settings-project">{{t("payProject", "工程")}}</label>
+            <select class="form-select" id="payment-settings-project" name="project">
+                {{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>{{end}}
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button class="btn btn-sm" type="submit">{{t("payFilter", "筛选")}}</button>
+        </div>
+    </form>
+    {{yield listFilterClose()}}
 
-<button class="btn" type="submit">{{t("payFilter", "筛选")}}</button>
-</form>
-{{if .Query.ProjectID}}
-<section class="card">
-{{range _, ch := .Channels}}
-<div><strong>{{ch.Title}}</strong> {{ch.Code}} {{ch.Mode}} {{if ch.Enabled}}{{t("payEnabled", "已启用")}}{{end}}
-<button class="btn" type="button" data-drawer-open data-drawer-size="wide" hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/payments/settings/form?project={{.Query.ProjectID}}&code={{ch.Code}}" data-drawer-title="{{t("paySet", "支付设置")}}">{{t("payConfigure", "配置")}}</button>
-<form method="post" action="/admin/payments/settings/test" hx-post="/admin/payments/settings/test" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write>
-{{csrfField()}}
-<input type="hidden" name="projectId" value="{{.Query.ProjectID}}">
-<input type="hidden" name="code" value="{{ch.Code}}">
-<button class="btn" type="submit">{{t("payTest", "测试连接")}}</button>
-<div data-write-result></div>
-</form>
+    {{if selectedProject}}
+    {{yield listCardOpen(title=t("paySet", "支付设置"))}}
+    {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
+    {{if len(.Channels) == 0}}
+    <div class="stat-grid payment-channel-grid">
+        {{include "../partials/empty_state.html" map("title", t("payNilChannels", "这个工程还没有启用任何支付渠道"))}}
+    </div>
+    {{else}}
+    <div class="stat-grid payment-channel-grid">
+        {{range _, ch := .Channels}}
+        <article class="card stat-card payment-channel-card" data-channel="{{ch.Code}}">
+            <header class="payment-channel-head">
+                <span class="payment-channel-icon" aria-hidden="true">
+                    {{if ch.IconURL}}<img src="{{ safeURL(ch.IconURL) }}" alt="" width="28" height="28">{{else}}{{t("payIconFallback", "卡")}}{{end}}
+                </span>
+                <span class="payment-channel-name">{{t(ch.LabelKey, ch.Title)}}</span>
+                {{if ch.Enabled}}{{badge("success", t("payEnabled", "已启用"))}}{{else}}{{badge("mute", t("payDisabled", "未启用"))}}{{end}}
+            </header>
+            <p class="payment-channel-code"><code>{{ch.Code}}</code> · {{if ch.Mode == "live"}}{{t("payModeLive", "生产")}}{{else}}{{t("payModeSandbox", "沙箱")}}{{end}}</p>
+            <dl class="payment-channel-facts">
+                <div><dt>{{t("payCurrencies", "支持币种")}}</dt><dd>{{if len(ch.Currencies) > 0}}{{joinNonEmpty(ch.Currencies, ", ")}}{{else}}{{t("payCurrAll", "全部（币种未限制）")}}{{end}}</dd></div>
+                <div><dt>{{t("payBps", "费率（万分比）")}}</dt><dd>{{ch.FeeRateBPS}}</dd></div>
+                <div><dt>{{t("payFixed", "固定手续费")}}</dt><dd>{{money(ch.FeeFixedCents, "")}}</dd></div>
+                <div><dt>{{t("payLimits", "金额区间")}}</dt><dd>{{money(ch.MinAmount, "")}} ~ {{if ch.MaxAmount > 0}}{{money(ch.MaxAmount, "")}}{{else}}{{t("payNoLimit", "不限")}}{{end}}</dd></div>
+            </dl>
+            <div class="payment-channel-actions">
+                <button class="btn btn-sm btn-primary" type="button" data-drawer-open data-drawer-size="wide"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        hx-get="{{ safeURL(sprintf("/admin/payments/settings/form?project=%s&code=%s", selectedProject, ch.Code)) }}"
+                        data-drawer-title="{{t(ch.LabelKey, ch.Title)}}">{{t("payConfigure", "配置")}}</button>
+                <form method="post" action="/admin/payments/settings/test" data-write
+                      hx-post="/admin/payments/settings/test" hx-target="find [data-write-result]" hx-swap="innerHTML"
+                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                    {{csrfField()}}
+                    <input type="hidden" name="projectId" value="{{selectedProject}}">
+                    <input type="hidden" name="code" value="{{ch.Code}}">
+                    <button class="btn btn-sm" type="submit">{{t("payTest", "测试连接")}}</button>
+                    <div data-write-result role="status"></div>
+                </form>
+            </div>
+        </article>
+        {{end}}
+    </div>
+    {{end}}
+    {{yield listCardClose()}}
+
+    {{if len(.Drivers) > 0}}
+    <section class="card card-body">
+        <h2 class="card-title">{{t("payAddDriver", "可接入的支付方式")}}</h2>
+        <div class="stat-grid payment-driver-grid">
+            {{range _, driver := .Drivers}}
+            <article class="card stat-card payment-driver-card">
+                <header class="payment-channel-head">
+                    <span class="payment-channel-name">{{t(driver.LabelKey, driver.Title)}}</span>
+                    <code class="payment-channel-code">{{driver.Driver}}</code>
+                </header>
+                <button class="btn btn-sm" type="button" data-drawer-open data-drawer-size="wide"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                        hx-get="{{ safeURL(sprintf("/admin/payments/settings/form?project=%s&driver=%s", selectedProject, driver.Driver)) }}"
+                        data-drawer-title="{{t(driver.LabelKey, driver.Title)}}">{{t("payConfigure", "配置")}}</button>
+            </article>
+            {{end}}
+        </div>
+    </section>
+    {{end}}
+    {{end}}
 </div>
-{{end}}
-{{range _, driver := .Drivers}}
-<button class="btn" type="button" data-drawer-open data-drawer-size="wide" hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/payments/settings/form?project={{.Query.ProjectID}}&driver={{driver.Driver}}" data-drawer-title="{{t("paySet", "支付设置")}}">{{t("payConfigure", "配置")}} {{driver.Title}}</button>
-{{end}}
-</section>
-{{end}}
 {{end}}

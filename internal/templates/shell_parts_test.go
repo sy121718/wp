@@ -429,8 +429,9 @@ func TestTransactionsFooterSlotCarriesPagerButtons(t *testing.T) {
 	data := adminTitleData(TranslateFunc("zh-CN"), "zh-CN")
 	data["Projects"] = []map[string]any{{"ID": "p1", "Name": "官网"}}
 	data["Transactions"] = []map[string]any{{
-		"OrderNo": "A-1", "ChannelCode": "wechat", "Kind": "payment", "Status": "paid",
-		"AmountMinor": "1999", "Currency": "CNY",
+		"OrderNo": "A-1", "ChannelCode": "wechat", "Driver": "wechat", "Kind": "payment", "Status": "paid",
+		// 金额走 money(cents, symbol)：必须是整数分，字符串会被模板函数拒绝。
+		"AmountMinor": int64(1999), "Currency": "CNY", "CreateTime": "2026-01-02 03:04:05",
 	}}
 	data["Query"] = map[string]any{"ProjectID": "p1", "OrderNo": "", "Code": "", "Status": ""}
 	data["Previous"], data["Next"] = 2, 4

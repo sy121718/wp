@@ -139,6 +139,14 @@
       "remark": "system"
     },
     {
+      "key": "payAddDriver",
+      "value": "可接入的支付方式",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
       "key": "payAmount",
       "value": "金额",
       "scope": "admin_ui",
@@ -187,6 +195,14 @@
       "remark": "system"
     },
     {
+      "key": "payCodeHint",
+      "value": "通道代号在工程内唯一，回调地址里也会用到它。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
+    },
+    {
       "key": "payConfigure",
       "value": "配置",
       "scope": "admin_ui",
@@ -211,6 +227,22 @@
       "remark": "system"
     },
     {
+      "key": "payCurrAll",
+      "value": "全部（币种未限制）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
+      "key": "payCurrHint",
+      "value": "留空表示不限币种；多个币种用空格或逗号分隔。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
+    },
+    {
       "key": "payCurrencies",
       "value": "支持币种",
       "scope": "admin_ui",
@@ -227,12 +259,60 @@
       "remark": "system"
     },
     {
+      "key": "payDetail",
+      "value": "详情",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payDirection",
+      "value": "方向",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payDisabled",
+      "value": "未启用",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
       "key": "payEnabled",
       "value": "已启用",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payEnabledHint",
+      "value": "启用后结账页才会出现这个渠道。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
+    },
+    {
+      "key": "payError",
+      "value": "错误",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payFee",
+      "value": "手续费",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
     },
     {
       "key": "payFilter",
@@ -251,12 +331,36 @@
       "remark": "system"
     },
     {
+      "key": "payHeaders",
+      "value": "请求头",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
       "key": "payIcon",
       "value": "图标地址",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payIconFallback",
+      "value": "卡",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
+      "key": "payIdemKey",
+      "value": "幂等键",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
     },
     {
       "key": "payInstructions",
@@ -273,6 +377,30 @@
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payKind",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payLatency",
+      "value": "耗时（毫秒）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payLimits",
+      "value": "金额区间",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
     },
     {
       "key": "payLogs",
@@ -323,6 +451,22 @@
       "remark": "system"
     },
     {
+      "key": "payModeLive",
+      "value": "生产",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
+      "key": "payModeSandbox",
+      "value": "沙箱",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
       "key": "payName",
       "value": "名称",
       "scope": "admin_ui",
@@ -339,12 +483,44 @@
       "remark": "system"
     },
     {
+      "key": "payNilChannels",
+      "value": "这个工程还没有配置任何支付渠道",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
+      "key": "payNoLimit",
+      "value": "不限",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
+      "key": "payNoLogs",
+      "value": "这个工程还没有回调日志",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
       "key": "payNoRefund",
       "value": "通道不支持原路退款",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payNoTx",
+      "value": "这个工程还没有支付流水",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
     },
     {
       "key": "payOrder",
@@ -361,6 +537,14 @@
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payPaidAt",
+      "value": "支付完成",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
     },
     {
       "key": "payPayload",
@@ -419,6 +603,14 @@
       "remark": "system"
     },
     {
+      "key": "paySecretHint",
+      "value": "已设置时占位显示为掩码；留空表示保持原值不变。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
+    },
+    {
       "key": "paySet",
       "value": "支付设置",
       "scope": "admin_ui",
@@ -451,12 +643,28 @@
       "remark": "system"
     },
     {
+      "key": "payTime",
+      "value": "时间",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
       "key": "payTimeout",
       "value": "超时（秒）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payTradeNo",
+      "value": "网关交易号",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
     },
     {
       "key": "payTx",
@@ -481,6 +689,22 @@
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payWebhook",
+      "value": "回调地址",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
+    },
+    {
+      "key": "payWebhookHint",
+      "value": "把这个地址填到网关后台；工程代号与通道代号都在路径里。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
     },
     {
       "key": "paypal",

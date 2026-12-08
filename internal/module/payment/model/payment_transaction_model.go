@@ -82,6 +82,13 @@ func (s *Store) ListTransactionsTx(tx *gorm.DB, project, order, channel, status 
 	return rows, total, err
 }
 
+// TransactionByIDTx 按工程读单条支付流水（后台只读详情用）。
+func (s *Store) TransactionByIDTx(tx *gorm.DB, project, id string) (Transaction, error) {
+	var row Transaction
+	err := tx.Where("project_id = ? AND id = ?", project, id).Take(&row).Error
+	return row, err
+}
+
 // ReturnTransactionTx 将回跳令牌限制在原发起工程与通道。
 func (s *Store) ReturnTransactionTx(tx *gorm.DB, project, code, ref string) (Transaction, error) {
 	var row Transaction

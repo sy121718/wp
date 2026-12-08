@@ -139,6 +139,14 @@
       "remark": "system"
     },
     {
+      "key": "payAddDriver",
+      "value": "Available payment methods",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
       "key": "payAmount",
       "value": "Amount",
       "scope": "admin_ui",
@@ -187,6 +195,14 @@
       "remark": "system"
     },
     {
+      "key": "payCodeHint",
+      "value": "The channel code is unique per project and appears in the webhook URL.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
+    },
+    {
       "key": "payConfigure",
       "value": "Configure",
       "scope": "admin_ui",
@@ -211,6 +227,22 @@
       "remark": "system"
     },
     {
+      "key": "payCurrAll",
+      "value": "All (no currency restriction)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
+      "key": "payCurrHint",
+      "value": "Leave empty for no restriction; separate multiple currencies with spaces or commas.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
+    },
+    {
       "key": "payCurrencies",
       "value": "Supported currencies",
       "scope": "admin_ui",
@@ -227,12 +259,60 @@
       "remark": "system"
     },
     {
+      "key": "payDetail",
+      "value": "Details",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payDirection",
+      "value": "Direction",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payDisabled",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
       "key": "payEnabled",
       "value": "Enabled",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payEnabledHint",
+      "value": "Only enabled channels show up on checkout.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
+    },
+    {
+      "key": "payError",
+      "value": "Error",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payFee",
+      "value": "Fee",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
     },
     {
       "key": "payFilter",
@@ -251,12 +331,36 @@
       "remark": "system"
     },
     {
+      "key": "payHeaders",
+      "value": "Headers",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
       "key": "payIcon",
       "value": "Icon URL",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payIconFallback",
+      "value": "Pay",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
+      "key": "payIdemKey",
+      "value": "Idempotency key",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
     },
     {
       "key": "payInstructions",
@@ -273,6 +377,30 @@
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payKind",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payLatency",
+      "value": "Latency (ms)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payLimits",
+      "value": "Amount range",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
     },
     {
       "key": "payLogs",
@@ -323,6 +451,22 @@
       "remark": "system"
     },
     {
+      "key": "payModeLive",
+      "value": "Live",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
+      "key": "payModeSandbox",
+      "value": "Sandbox",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
       "key": "payName",
       "value": "Name",
       "scope": "admin_ui",
@@ -339,12 +483,44 @@
       "remark": "system"
     },
     {
+      "key": "payNilChannels",
+      "value": "No payment channel configured for this project yet",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
+      "key": "payNoLimit",
+      "value": "No limit",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
+      "key": "payNoLogs",
+      "value": "No webhook log in this project yet",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
       "key": "payNoRefund",
       "value": "Channel does not support original payment refunds",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payNoTx",
+      "value": "No payment transaction in this project yet",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
     },
     {
       "key": "payOrder",
@@ -361,6 +537,14 @@
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payPaidAt",
+      "value": "Paid at",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
     },
     {
       "key": "payPayload",
@@ -419,6 +603,14 @@
       "remark": "system"
     },
     {
+      "key": "paySecretHint",
+      "value": "When already set the placeholder shows a mask; leave empty to keep the current value.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
+    },
+    {
       "key": "paySet",
       "value": "Payment settings",
       "scope": "admin_ui",
@@ -451,12 +643,28 @@
       "remark": "system"
     },
     {
+      "key": "payTime",
+      "value": "Time",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
       "key": "payTimeout",
       "value": "Timeout (seconds)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payTradeNo",
+      "value": "Gateway trade no.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/{transactions,webhooks}.html"
     },
     {
       "key": "payTx",
@@ -481,6 +689,22 @@
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payWebhook",
+      "value": "Webhook URL",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
+    },
+    {
+      "key": "payWebhookHint",
+      "value": "Paste this URL into the gateway console; the project and channel code are in the path.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
     },
     {
       "key": "paypal",

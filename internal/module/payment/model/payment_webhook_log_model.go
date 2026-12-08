@@ -23,6 +23,13 @@ func (WebhookLog) TableName() string { return "payment_webhook_logs" }
 // AppendWebhookTx 追加脱敏日志。
 func (s *Store) AppendWebhookTx(tx *gorm.DB, row *WebhookLog) error { return tx.Create(row).Error }
 
+// WebhookLogByIDTx 按工程读单条回调日志（后台只读详情用）。
+func (s *Store) WebhookLogByIDTx(tx *gorm.DB, project, id string) (WebhookLog, error) {
+	var row WebhookLog
+	err := tx.Where("project_id = ? AND id = ?", project, id).Take(&row).Error
+	return row, err
+}
+
 // ListWebhookLogsTx 读取工程内的脱敏回调日志。
 func (s *Store) ListWebhookLogsTx(tx *gorm.DB, project, order, driver string, offset, limit int) ([]WebhookLog, int64, error) {
 	var rows []WebhookLog

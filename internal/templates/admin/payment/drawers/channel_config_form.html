@@ -1,27 +1,109 @@
+{* admin/payment/drawers/channel_config_form.html — 支付渠道配置右抽屉。
+
+   数据来源是 `service.ChannelView`（**脱敏投影**）：密钥字段的 Value 只可能是空串或
+   `********` —— 真的密文不出 service，抽屉只负责把它渲染成「已设置」的占位。
+
+   表单用 `.form-grid` + `.form-field`（每字段一个 label + 控件 + 可选 help），
+   动态字段仍走字段串：`fieldKey` / `fieldValue` 是平行数组，按 DOM 顺序对齐；
+   给某一个动态字段加 disabled 会让后面的值错位一格（与明细行同样的坑）。 *}
 {{import "../../partials/drawer_shell.html"}}
-{{yield drawerOpen(id="payment-channel-form", action="/admin/payments/settings/save")}}
-<input type="hidden" name="projectId" value="{{.Query.ProjectID}}">
-<input type="hidden" name="driver" value="{{.Selected.Driver}}">
-<label>{{t("payChannel", "通道")}}<input class="form-input" name="code" value="{{.Selected.Code}}" required {{if .Query.Code}}readonly{{end}}></label>
-<label>{{t("payName", "名称")}}<input class="form-input" name="title" value="{{.Selected.Title}}" required></label>
-<label>{{t("payDesc", "描述")}}<input class="form-input" name="description" value="{{.Selected.Description}}"></label>
-<label>{{t("payIcon", "图标地址")}}<input class="form-input" name="iconUrl" value="{{.Selected.IconURL}}"></label>
-<label>{{t("payEnabled", "已启用")}}<input type="checkbox" name="enabled" value="true" {{if .Selected.Enabled}}checked{{end}}></label>
-<label>{{t("payMode", "模式")}}<select class="form-select" name="mode"><option value="sandbox">Sandbox</option><option value="live" {{if .Selected.Mode == "live"}}selected{{end}}>Live</option></select></label>
-<label>{{t("paySort", "排序")}}<input class="form-input" type="number" name="sort" value="{{.Selected.Sort}}"></label>
-<label>{{t("payMin", "最低金额")}}<input class="form-input" type="number" name="minAmount" min="0" value="{{.Selected.MinAmount}}"></label>
-<label>{{t("payMax", "最高金额")}}<input class="form-input" type="number" name="maxAmount" min="0" value="{{.Selected.MaxAmount}}"></label>
-<label>{{t("payCurrencies", "支持币种")}}<input class="form-input" name="currencyList" value="{{range _, currency := .Selected.Currencies}}{{currency}} {{end}}"></label>
-<label>{{t("payBps", "费率（万分比）")}}<input class="form-input" type="number" name="feeRateBps" min="0" max="10000" value="{{.Selected.FeeRateBPS}}"></label>
-<label>{{t("payFixed", "固定手续费")}}<input class="form-input" type="number" name="feeFixedCents" min="0" value="{{.Selected.FeeFixedCents}}"></label>
-{{range _, field := .Selected.Fields}}
-<input type="hidden" name="fieldKey" value="{{field.Key}}">
-<label>{{t(field.LabelKey, field.Key)}}
-{{if field.Secret}}<input class="form-input" type="password" name="fieldValue" placeholder="{{field.Value}}" autocomplete="new-password">
-{{else if field.Kind == "textarea"}}<textarea class="form-textarea" name="fieldValue">{{field.Value}}</textarea>
-{{else if field.Kind == "select"}}<select class="form-select" name="fieldValue">{{range _, option := field.Options}}<option value="{{option}}" {{if option == field.Value}}selected{{end}}>{{option}}</option>{{end}}</select>
-{{else}}<input class="form-input" name="fieldValue" value="{{field.Value}}">{{end}}
-</label>
-{{end}}
-{{if .Selected.Code}}<label>Webhook<input class="form-input" readonly value="/api/site/payments/webhook/{{.Query.ProjectID}}/{{.Selected.Code}}"></label>{{end}}
-{{yield drawerClose(saveLabel=t("paySave", "保存"), cancelLabel=t("payCancel", "取消"), allowed=true)}}
+{{selectedProject := .Query.ProjectID}}
+{{ch := .Selected}}
+{{yield drawerOpen(
+    id="payment-channel-form",
+    action="/admin/payments/settings/save",
+    close="[data-drawer]"
+)}}
+    <input type="hidden" name="projectId" value="{{selectedProject}}">
+    <input type="hidden" name="driver" value="{{ch.Driver}}">
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label req" for="pay-ch-code">{{t("payChannel", "通道代号")}}</label>
+            <input class="form-input" id="pay-ch-code" name="code" value="{{ch.Code}}" required maxlength="40" {{if .Query.Code}}readonly{{end}}>
+            <p class="hint">{{t("payCodeHint", "通道代号在工程内唯一；回调地址里也会用到它。")}}</p>
+        </div>
+        <div class="form-field">
+            <label class="form-label req" for="pay-ch-title">{{t("payName", "名称")}}</label>
+            <input class="form-input" id="pay-ch-title" name="title" value="{{ch.Title}}" required maxlength="80">
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label" for="pay-ch-desc">{{t("payDesc", "描述")}}</label>
+            <input class="form-input" id="pay-ch-desc" name="description" value="{{ch.Description}}" maxlength="300">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="pay-ch-icon">{{t("payIcon", "图标地址")}}</label>
+            <input class="form-input" id="pay-ch-icon" name="iconUrl" value="{{ch.IconURL}}" maxlength="255">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="pay-ch-mode">{{t("payMode", "模式")}}</label>
+            <select class="form-select" id="pay-ch-mode" name="mode">
+                <option value="sandbox" {{if ch.Mode != "live"}}selected{{end}}>{{t("payModeSandbox", "沙箱")}}</option>
+                <option value="live" {{if ch.Mode == "live"}}selected{{end}}>{{t("payModeLive", "生产")}}</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <span class="form-label">{{t("payEnabled", "已启用")}}</span>
+            <label class="checkbox" for="pay-ch-enabled">
+                <input type="checkbox" id="pay-ch-enabled" name="enabled" value="true" {{if ch.Enabled}}checked{{end}}>
+                <span>{{t("payEnabledHint", "启用后结账页才会出现这个渠道")}}</span>
+            </label>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="pay-ch-sort">{{t("paySort", "排序")}}</label>
+            <input class="form-input" id="pay-ch-sort" type="number" name="sort" value="{{ch.Sort}}" inputmode="numeric" step="1">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="pay-ch-min">{{t("payMin", "最低金额（分）")}}</label>
+            <input class="form-input" id="pay-ch-min" type="number" name="minAmount" min="0" value="{{ch.MinAmount}}" inputmode="numeric" step="1">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="pay-ch-max">{{t("payMax", "最高金额（分，0 = 不限）")}}</label>
+            <input class="form-input" id="pay-ch-max" type="number" name="maxAmount" min="0" value="{{ch.MaxAmount}}" inputmode="numeric" step="1">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="pay-ch-bps">{{t("payBps", "费率（万分比）")}}</label>
+            <input class="form-input" id="pay-ch-bps" type="number" name="feeRateBps" min="0" max="10000" value="{{ch.FeeRateBPS}}" inputmode="numeric" step="1">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="pay-ch-fixed">{{t("payFixed", "固定手续费（分）")}}</label>
+            <input class="form-input" id="pay-ch-fixed" type="number" name="feeFixedCents" min="0" value="{{ch.FeeFixedCents}}" inputmode="numeric" step="1">
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label" for="pay-ch-currencies">{{t("payCurrencies", "支持币种")}}</label>
+            <input class="form-input" id="pay-ch-currencies" name="currencyList" value="{{range _, currency := ch.Currencies}}{{currency}} {{end}}" maxlength="400">
+            <p class="hint">{{t("payCurrHint", "留空 = 不限币种；多个币种用空格或逗号分隔。")}}</p>
+        </div>
+
+        {{range _, field := ch.Fields}}
+        <div class="form-field{{if field.Secret || field.Kind == "textarea"}} form-field--wide{{end}}">
+            <label class="form-label{{if field.Required}} req{{end}}" for="pay-ch-field-{{field.Key}}">{{t(field.LabelKey, field.Key)}}</label>
+            <input type="hidden" name="fieldKey" value="{{field.Key}}">
+            {{if field.Secret}}
+            <input class="form-input" type="password" id="pay-ch-field-{{field.Key}}" name="fieldValue" value="" placeholder="{{field.Value}}" autocomplete="new-password">
+            <p class="hint">{{t("paySecretHint", "已设置时占位显示为掩码；留空表示保持原值不变。")}}</p>
+            {{else if field.Kind == "textarea"}}
+            <textarea class="form-input" id="pay-ch-field-{{field.Key}}" name="fieldValue" rows="4">{{field.Value}}</textarea>
+            {{else if field.Kind == "select"}}
+            <select class="form-select" id="pay-ch-field-{{field.Key}}" name="fieldValue">
+                {{range _, option := field.Options}}<option value="{{option}}" {{if option == field.Value}}selected{{end}}>{{option}}</option>{{end}}
+            </select>
+            {{else}}
+            <input class="form-input" id="pay-ch-field-{{field.Key}}" name="fieldValue" value="{{field.Value}}" maxlength="16000">
+            {{end}}
+            {{if field.Help}}<p class="hint">{{t(field.Help, field.Help)}}</p>{{end}}
+        </div>
+        {{end}}
+
+        {{if ch.Code}}
+        <div class="form-field form-field--wide">
+            <label class="form-label" for="pay-ch-webhook">{{t("payWebhook", "回调地址")}}</label>
+            <input class="form-input" id="pay-ch-webhook" readonly value="/api/site/payments/webhook/{{selectedProject}}/{{ch.Code}}">
+            <p class="hint">{{t("payWebhookHint", "把这一地址填到网关后台；工程与通道代号都在路径里。")}}</p>
+        </div>
+        {{end}}
+    </div>
+{{yield drawerClose(
+    saveLabel=t("paySave", "保存"),
+    cancelLabel=t("payCancel", "取消"),
+    allowed=true
+)}}

@@ -1,0 +1,28 @@
+{* admin/payment/drawers/webhook_detail.html — 单条回调日志的只读详情抽屉。
+   回调报文是**外部原文**，只在这一处落地展示；列表页不铺原文，避免整页被大段 JSON 撑开。 *}
+<div data-drawer-fragment data-drawer-readonly class="stack">
+    {{log := .Webhook}}
+    <dl class="kv">
+        <div class="kv-item"><dt>{{t("payOrder", "订单号")}}</dt><dd><code>{{log.OrderNo}}</code></dd></div>
+        <div class="kv-item"><dt>{{t("payChannel", "通道")}}</dt><dd>{{log.Driver}}</dd></div>
+        <div class="kv-item"><dt>{{t("payDirection", "方向")}}</dt><dd>{{log.Direction}}</dd></div>
+        <div class="kv-item"><dt>{{t("payStatus", "状态")}}</dt><dd>{{if log.Verified}}{{badge("success", t("payVerified", "验签通过"))}}{{else}}{{badge("danger", t("payBadSignature", "验签失败"))}}{{end}} HTTP {{log.HTTPStatus}}</dd></div>
+        <div class="kv-item"><dt>{{t("payLatency", "耗时（毫秒）")}}</dt><dd>{{log.LatencyMS}}</dd></div>
+        <div class="kv-item"><dt>{{t("payTime", "时间")}}</dt><dd>{{formatTime(log.CreateTime)}}</dd></div>
+        {{if log.ErrorMessage}}<div class="kv-item"><dt>{{t("payError", "错误")}}</dt><dd>{{log.ErrorMessage}}</dd></div>{{end}}
+    </dl>
+    {{if len(log.HeadersJSON) > 0}}
+    <section>
+        <h3 class="card-title">{{t("payHeaders", "请求头")}}</h3>
+        <dl class="kv">
+            {{range k, v := log.HeadersJSON}}
+            <div class="kv-item"><dt><code>{{k}}</code></dt><dd>{{v}}</dd></div>
+            {{end}}
+        </dl>
+    </section>
+    {{end}}
+    <section>
+        <h3 class="card-title">{{t("payPayload", "报文")}}</h3>
+        <pre class="payload-pre">{{log.PayloadText}}</pre>
+    </section>
+</div>

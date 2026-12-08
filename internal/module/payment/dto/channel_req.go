@@ -40,6 +40,12 @@ type AdminQuery struct {
 	Page      int    `form:"page" binding:"min=0,max=100000"`
 }
 
+// DetailQuery 定位单条流水 / 回调日志的只读详情。
+type DetailQuery struct {
+	ProjectID string `form:"project" binding:"required,uuid"`
+	ID        string `form:"id" binding:"required,max=64"`
+}
+
 // ChannelTestReq 定位要检查的已保存通道。
 type ChannelTestReq struct {
 	ProjectID string `form:"projectId" binding:"required,uuid"`

@@ -24,13 +24,26 @@ type AdminData struct {
 	Selected       ChannelView
 	Transactions   []model.Transaction
 	Logs           []model.WebhookLog
+	// Detail 是单条只读详情（流水 / 回调日志），由 Detail 分支填充。
+	Detail *AdminDetail
 	Total          int64
 	Previous, Next int
+}
+
+// AdminDetail 是单条流水的只读详情：两种记录共用一份形状，
+// 模板按 Kind 分支决定显示哪些行，Go 侧不再各造一套。
+type AdminDetail struct {
+	// Kind 取 transaction | webhook。
+	Kind        string
+	Transaction model.Transaction
+	Webhook     model.WebhookLog
 }
 
 // ChannelView 只公开配置值和已经设置的密钥掩码。
 type ChannelView struct {
 	Code, Driver, Title, Mode, Description, IconURL string
+	// LabelKey 是该渠道标题的词条 key（模板用 t(LabelKey, Title) 取词，缺词回落 Title）。
+	LabelKey string
 	Enabled                                         bool
 	Sort, FeeRateBPS                                int
 	MinAmount, MaxAmount, FeeFixedCents             int64
@@ -91,6 +104,34 @@ func (s *Service) Admin(ctx context.Context, q *paymentdto.AdminQuery, projects 
 	return out, err
 }
 
+// Detail 读单条流水 / 回调日志（后台只读详情抽屉）。
+// 工程作用域由事务内的 RLS 与显式 project_id 条件双重限定，id 不跨工程可见。
+func (s *Service) Detail(ctx context.Context, projectID, kind, id string) (*AdminDetail, error) {
+	if strings.TrimSpace(projectID) == "" || strings.TrimSpace(id) == "" {
+		return nil, paymentenums.Err(paymentenums.Invalid)
+	}
+	out := &AdminDetail{Kind: kind}
+	err := s.store.Transaction(ctx, projectID, func(tx *gorm.DB) error {
+		var err error
+		switch kind {
+		case "transaction":
+			out.Transaction, err = s.store.TransactionByIDTx(tx, projectID, id)
+		case "webhook":
+			out.Webhook, err = s.store.WebhookLogByIDTx(tx, projectID, id)
+		default:
+			return paymentenums.Err(paymentenums.Invalid)
+		}
+		return err
+	})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, paymentenums.Err(paymentenums.Missing)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (s *Service) adminSettings(ctx context.Context, out *AdminData, form bool) (*AdminData, error) {
 	for _, g := range s.gateways {
 		out.Drivers = append(out.Drivers, g.Spec())
@@ -101,7 +142,13 @@ func (s *Service) adminSettings(ctx context.Context, out *AdminData, form bool) 
 		return nil, err
 	}
 	for _, row := range rows {
-		out.Channels = append(out.Channels, channelView(row, nil, nil))
+		view := channelView(row, nil, nil)
+		// 渠道标题走词条：Wintopay 的卡支付与跳转支付共用一个 driver 前缀，
+		// 只有 label key 能把它们说清（见 payment.json 的 wtpcard / wtpredir）。
+		if g := s.gateways[row.Driver]; g != nil {
+			view.LabelKey = g.Spec().LabelKey
+		}
+		out.Channels = append(out.Channels, view)
 		if form && row.Code == out.Query.Code {
 			g := s.gateways[row.Driver]
 			if g == nil {

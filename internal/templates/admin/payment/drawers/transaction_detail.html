@@ -1,0 +1,31 @@
+{* admin/payment/drawers/transaction_detail.html — 单条支付流水的只读详情抽屉。
+   数据是 `service.AdminDetail`（Kind=transaction，含 Transaction 实体）。
+   只读：没有写表单，根节点带 data-drawer-readonly，抽屉壳据此不渲染底栏。 *}
+<div data-drawer-fragment data-drawer-readonly class="stack">
+    {{tx := .Transaction}}
+    <dl class="kv">
+        <div class="kv-item"><dt>{{t("payOrder", "订单号")}}</dt><dd><code>{{tx.OrderNo}}</code></dd></div>
+        <div class="kv-item"><dt>{{t("payChannel", "通道")}}</dt><dd>{{tx.ChannelCode}} <span class="hint">{{tx.Driver}}</span></dd></div>
+        <div class="kv-item"><dt>{{t("payKind", "类型")}}</dt><dd>{{tx.Kind}}</dd></div>
+        <div class="kv-item"><dt>{{t("payStatus", "状态")}}</dt><dd>{{tx.Status}}</dd></div>
+        <div class="kv-item"><dt>{{t("payAmount", "金额")}}</dt><dd>{{money(tx.AmountMinor, tx.Currency)}}</dd></div>
+        <div class="kv-item"><dt>{{t("payFee", "手续费")}}</dt><dd>{{money(tx.FeeFixedCents, tx.Currency)}} · {{tx.FeeRateBPS}} ‱</dd></div>
+        <div class="kv-item"><dt>{{t("payTradeNo", "网关交易号")}}</dt><dd>{{if tx.ProviderTradeNo}}<code>{{tx.ProviderTradeNo}}</code>{{else}}—{{end}}</dd></div>
+        <div class="kv-item"><dt>{{t("payIdemKey", "幂等键")}}</dt><dd>{{if tx.IdempotencyKey}}<code>{{tx.IdempotencyKey}}</code>{{else}}—{{end}}</dd></div>
+        <div class="kv-item"><dt>{{t("payTime", "时间")}}</dt><dd>{{formatTime(tx.CreateTime)}}</dd></div>
+        <div class="kv-item"><dt>{{t("payPaidAt", "支付完成")}}</dt><dd>{{if tx.PaidAt}}{{formatTime(tx.PaidAt)}}{{else}}—{{end}}</dd></div>
+        {{if tx.ErrorCode || tx.ErrorMessage}}
+        <div class="kv-item"><dt>{{t("payError", "错误")}}</dt><dd>{{tx.ErrorCode}} {{tx.ErrorMessage}}</dd></div>
+        {{end}}
+    </dl>
+    {{if len(tx.ActionPayload) > 0}}
+    <section>
+        <h3 class="card-title">{{t("payPayload", "报文")}}</h3>
+        <dl class="kv">
+            {{range k, v := tx.ActionPayload}}
+            <div class="kv-item"><dt><code>{{k}}</code></dt><dd>{{sprintf("%v", v)}}</dd></div>
+            {{end}}
+        </dl>
+    </section>
+    {{end}}
+</div>
