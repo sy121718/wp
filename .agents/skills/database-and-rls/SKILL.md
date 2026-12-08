@@ -52,6 +52,8 @@ description: 改 go_wp 数据库结构、RLS 工程作用域、事务与分页�
 - 裸 SQL（`Raw/Exec`）只减不增；JSON 只经 `pkg/jsonx`。
 - 跨模块不读别人的表；聚合口径在多语句间必须一致。
 - 金额求和、库存合计、数据库筛选/count 归 service；页码窗口/金额显示归模板。
+- 禁止 `service` 拼裸列名 `map[string]any`（如 `map[string]any{"status": ...}`）调用 `model` 泛 `Update(map)`；固定列更新一律下沉为 `model` 语义写原语（如 `MarkVariantFailedTx`、`MarkVariantReadyTx`、`UpdateAttachmentStatusTx`），并随之收缩或删除泛 `Update(map)`（`content`/`project`/`skill` 明确设计的动态 JSONB 业务字段除外）。
+- `model` 与 `service` 写原语收敛后必须跑 `bash scripts/check-service-db-boundary.sh`。
 
 ## 验收
 

@@ -35,7 +35,12 @@ description: 为 go_wp 改动补测试或排查 public/test/architecture 与 scr
 ## 常用命令
 
 ```bash
+# 按批验证节奏：模块代码一次改完 → 统一改测试 → go build ./internal/module/<mod>/... → 模块单测 → feature -run 定向 → 收尾该模块 feature 整包一次
+# 日常不顺手跑全量 go test ./...；涉及 model/service 边界改动补跑 bash scripts/check-service-db-boundary.sh
+# 本地低并发执行重型命令可加 GOMAXPROCS=2 nice -n 15（多包测试加 -p 1）
+
 # 开发期：只跑相关包/用例
+go build ./internal/module/<mod>/...
 go test ./internal/module/<mod>/...
 go test ./public/test/<mod>/feature -run 'TestA|TestB'
 go test ./public/test/architecture -run 'TestContractStructsAliasDTO'

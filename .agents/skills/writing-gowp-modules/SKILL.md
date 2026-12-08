@@ -63,10 +63,24 @@ description: 新增或扩展 go_wp 业务模块时使用：目录六件套、单
 - model 基础写原语按语义分开（`CreateTx`/`CreateBatchTx`/`PatchTx`/`DeleteTx`/`DeleteBatchTx`），统一轻量 `Basic` 投影与重分页/统计聚合分离。
 - 黄金粒度 5k–20k 行；超过按职责拆子域。
 
+## DTO 与 Service 类型收敛
+
+- **同形状直接复用 `dto`**：`service → dto` 依赖方向合法（参考 `admin`/`order`）。请求参数、列表行、选项结构与 `dto` 字段同形状时，`service` 直接接收/返回 `<mod>dto.*`（如 `pagination.Result[<mod>dto.Row]`、`*<mod>dto.BatchSaveReq`），禁止在 `service` 复制镜像结构体并在 `inbound/http` 写 `toXxx` / `xxxViews` 逐字段搬运包装。
+- **对外 JSON 载荷归 `dto`**：webhook 事件、外部回调等对外输出 JSON 对象定义在 `dto/*_resp.go`（如 `order/dto/order_event_resp.go`），`service` 构造 dto 后派发，不把对外 JSON 载荷留在 `service`。
+- **切换后即删死类型**：改用 `dto` 后立即清理 `service` 侧零引用旧类型（如 `mail/service.DomainAuthResult`）。
+- **明确不合并的例外（有真实语义/字段差异）**：
+  - 同源但多角色职责与字段真实不同（如 `l10n.SlotView` 相对 `contract.EditorSlot` / `dto.EditorRow`）；
+  - 转换含实质业务加工：操作人注入、时间解析、密钥掩码等（如 `purchase.BillReq/PaymentReq`、`payment.ChannelView`）；
+  - 外部导入文本专用解码结构（tag/用途不同，如 `seo.indexURLInput`）；
+  - 带领域行为方法的存储/图结构（如 `mail.AutomationNode`）；
+  - 明确设计的动态 JSONB 业务字段 `map[string]any`（`content`/`project`/`skill`）；
+  - 单流程业务中间态（`orderDraft`、`shipOnceArgs`、`couponTarget`）。
+- **按模块分批收敛节奏**：每批内聚到同一模块，执行「模块代码一次改完 → 统一改测试 → `go build ./internal/module/<mod>/...` → 模块单测 → `feature -run` 定向 → 收尾该模块 feature 整包一次」，日常不跑全量 `go test ./...`。
+
 ## 验收
 
 ```bash
-go build ./...
+go build ./internal/module/<mod>/...   # 优先按模块构建，按需再全仓 go build ./...
 go test ./internal/module/<mod>/...
 go test ./public/test/<mod>/feature -run <Case>
 go test ./public/test/architecture -run 'TestContractStructsAliasDTO|TestModule|TestCrossModuleOutbound|TestServiceDownstreamContractFieldCap'
