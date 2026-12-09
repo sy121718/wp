@@ -361,6 +361,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/product-tag-hits.js
 /pkg/view/ui/assets/js/ui/purchase_lines.js
 /pkg/view/ui/assets/js/ui/requires_js.js
+/pkg/view/ui/assets/js/ui/rich-editor-boot.js
 /pkg/view/ui/assets/js/ui/segment_builder.js
 /pkg/view/ui/assets/js/ui/segment_builder.js.gz
 /pkg/view/ui/assets/js/ui/select.js

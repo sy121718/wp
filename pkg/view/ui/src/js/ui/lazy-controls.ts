@@ -66,4 +66,6 @@ WBUI.lazy({
     WBUI.lazy({ url: '/static/js/ui/segment_builder.js', selector: '[data-seg-builder]' });
     WBUI.lazy({ url: '/static/js/ui/order_lines.js', selector: '[data-order-lines], [data-order-line-add]' });
     WBUI.lazy({ url: '/static/js/ui/customer_pick.js', selector: '[data-customer-pick]' });
+    // 富文本：rich_editor.html 只出结构，资源（trix 样式/vendor/扩展入口）由 boot 装配。
+    WBUI.lazy({ url: '/static/js/ui/rich-editor-boot.js', selector: '[data-rich-editor]' });
 })(window as WBUIGlobalHost);
