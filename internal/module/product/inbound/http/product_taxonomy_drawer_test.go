@@ -1,0 +1,241 @@
+package producthttp
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	productcontract "go_wp/internal/module/product/contract"
+	productdto "go_wp/internal/module/product/dto"
+	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
+)
+
+// 分类学右抽屉（属性组 / 分类 / 标签）曾因 include 参数里塞了空 Entity 而把新建当编辑：
+// 抽屉拿不到片段（前端报「接口未返回有效抽屉片段」），编辑时实体字段又读空。
+// 这里按新建 / 编辑两种真实数据形状各渲染一次，锁住「根节点是抽屉片段 + 有表单 + 有保存按钮」。
+
+// taxonomyDrawerStub 只实现抽屉渲染用到的读口；内嵌接口让其余方法保留 nil，被误调用即 panic。
+type taxonomyDrawerStub struct {
+	productcontract.ProductService
+
+	attribute *productdto.AttributeResp
+	category  *productdto.CategoryResp
+	tag       *productdto.TagResp
+}
+
+func (s *taxonomyDrawerStub) ResolveCatalogScope(_ context.Context, _ string) (*productcontract.CatalogScope, error) {
+	return &productcontract.CatalogScope{ProjectID: "p1"}, nil
+}
+
+func (s *taxonomyDrawerStub) CategoryNodes(context.Context, string) ([]*productdto.CategoryResp, error) {
+	return []*productdto.CategoryResp{}, nil
+}
+
+func (s *taxonomyDrawerStub) ListTagRuleTypes(context.Context) []*productdto.TagRuleTypeResp {
+	return []*productdto.TagRuleTypeResp{
+		{Type: "new_arrival", ParamKeys: []string{"days"}},
+		{Type: "price_range", ParamKeys: []string{"minPrice", "maxPrice"}},
+	}
+}
+
+func (s *taxonomyDrawerStub) GetAttribute(context.Context, *productdto.GetAttributeReq) (*productdto.AttributeResp, error) {
+	return s.attribute, nil
+}
+
+func (s *taxonomyDrawerStub) GetCategory(context.Context, *productdto.GetCategoryReq) (*productdto.CategoryResp, error) {
+	return s.category, nil
+}
+
+func (s *taxonomyDrawerStub) GetTag(context.Context, *productdto.GetTagReq) (*productdto.TagResp, error) {
+	return s.tag, nil
+}
+
+// drawerRenderProbe 记录本次渲染选中的模板与首次 Jet 渲染错误，再交给真实渲染器。
+// 只留第一次错误：失败出口会用同一渲染器再渲错误模板，覆盖掉真正的原因。
+type drawerRenderProbe struct {
+	delegate web.Renderer
+	template string
+	err      error
+}
+
+func (p *drawerRenderProbe) View(w http.ResponseWriter, req *http.Request, status int, template string, data any) error {
+	p.template = template
+	err := p.delegate.View(w, req, status, template, data)
+	if err != nil && p.err == nil {
+		p.err = err
+	}
+	return err
+}
+
+// taxonomyDrawerEngine 装配六个抽屉入口：三段页面共用 /admin 页面组与真实请求事实注入。
+func taxonomyDrawerEngine(t *testing.T, stub *taxonomyDrawerStub) (*web.Router, *drawerRenderProbe) {
+	t.Helper()
+	h := &ProductHandle{svc: stub}
+	engine := web.New(nil)
+	probe := &drawerRenderProbe{delegate: templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)}
+	engine.SetRenderer(probe)
+	pageview.InstallOnRouter(engine)
+	engine.Use(func(c *web.Ctx) {
+		text.AttachScope(c)
+		c.Set("button_set", map[string]bool{
+			"product.attribute_create": true, "product.attribute_update": true,
+			"product.category_create": true, "product.category_update": true,
+			"product.tag_create": true, "product.tag_update": true,
+		})
+		c.Next()
+	})
+	admin := engine.Group("/admin").Scene("product").Page()
+	admin.GET("/product-attributes/new", h.ProductAttributeNewPage)
+	admin.GET("/product-attributes/edit", h.ProductAttributeEditPage)
+	admin.GET("/product-categories/new", h.ProductCategoryNewPage)
+	admin.GET("/product-categories/edit", h.ProductCategoryEditPage)
+	admin.GET("/product-tags/new", h.ProductTagNewPage)
+	admin.GET("/product-tags/edit", h.ProductTagEditPage)
+	return engine, probe
+}
+
+// taxonomyDrawerBody 跑一次真实请求，失败时把响应体一起打出来（Jet 报错在体里最可读）。
+func taxonomyDrawerBody(t *testing.T, stub *taxonomyDrawerStub, target string) (string, *drawerRenderProbe) {
+	t.Helper()
+	engine, probe := taxonomyDrawerEngine(t, stub)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+	if rec.Code != http.StatusOK || probe.err != nil {
+		t.Fatalf("%s 状态码 = %d，渲染错误 = %v，响应体 = %s", target, rec.Code, probe.err, rec.Body.String())
+	}
+	return rec.Body.String(), probe
+}
+
+// assertTaxonomyDrawerFragment 断言片段根、表单与保存按钮文案都在。
+func assertTaxonomyDrawerFragment(t *testing.T, body, saveLabel string) {
+	t.Helper()
+	for _, want := range []string{"data-drawer-fragment", "<form", saveLabel} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("抽屉片段缺少 %q，完整响应 = %s", want, body)
+		}
+	}
+}
+
+// 新建形状：handler 不带实体键，抽屉必须仍渲染出可提交的新建表单。
+func TestProductTaxonomyDrawersNewShape(t *testing.T) {
+	cases := []struct {
+		name   string
+		target string
+		tpl    string
+		save   string
+	}{
+		{"attribute", "/admin/product-attributes/new?project=p1&drawer=1", ProductAttributeFormDrawerTemplate, "新建属性组"},
+		{"category", "/admin/product-categories/new?project=p1&drawer=1", ProductCategoryFormDrawer, "新建分类"},
+		{"tag", "/admin/product-tags/new?project=p1&drawer=1", ProductTagFormDrawer, "新建标签"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			body, probe := taxonomyDrawerBody(t, &taxonomyDrawerStub{}, tc.target)
+			if probe.template != tc.tpl {
+				t.Fatalf("模板 = %q，期望 %q", probe.template, tc.tpl)
+			}
+			assertTaxonomyDrawerFragment(t, body, tc.save)
+			// 新建表单不能带 id：带上就是被当成编辑了。
+			if strings.Contains(body, `name="id"`) {
+				t.Fatal("新建抽屉仍渲染了编辑用的 id 字段")
+			}
+		})
+	}
+}
+
+// 编辑形状：handler 传实体，抽屉要用实体回填字段并走 update 端点。
+func TestProductTaxonomyDrawersEditShape(t *testing.T) {
+	cases := []struct {
+		name   string
+		target string
+		tpl    string
+		save   string
+		entity string
+		action string
+		stub   *taxonomyDrawerStub
+	}{
+		{
+			name: "attribute", target: "/admin/product-attributes/edit?project=p1&id=a1&drawer=1",
+			tpl: ProductAttributeFormDrawerTemplate, save: "保存属性组", entity: "颜色组合",
+			action: "/api/product/attribute/update",
+			stub: &taxonomyDrawerStub{attribute: &productdto.AttributeResp{
+				ID: "a1", ProjectID: "p1", Key: "color", Name: "颜色组合", Sort: 2, IsVariation: true}},
+		},
+		{
+			name: "category", target: "/admin/product-categories/edit?project=p1&id=c1&drawer=1",
+			tpl: ProductCategoryFormDrawer, save: "保存分类", entity: "服装分类",
+			action: "/api/product/category/update",
+			stub: &taxonomyDrawerStub{category: &productdto.CategoryResp{
+				ID: "c1", ProjectID: "p1", Name: "服装分类", Slug: "cloth", Sort: 1}},
+		},
+		{
+			name: "tag", target: "/admin/product-tags/edit?project=p1&id=t1&drawer=1",
+			tpl: ProductTagFormDrawer, save: "保存标签", entity: "秋季新品",
+			action: "/api/product/tag/update",
+			stub: &taxonomyDrawerStub{tag: &productdto.TagResp{
+				ID: "t1", ProjectID: "p1", Name: "秋季新品", Slug: "autumn", Kind: "rule",
+				RuleType: "new_arrival", RuleValues: productdto.RuleValuesResp{Days: 7, HasDays: true}}},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			body, probe := taxonomyDrawerBody(t, tc.stub, tc.target)
+			if probe.template != tc.tpl {
+				t.Fatalf("模板 = %q，期望 %q", probe.template, tc.tpl)
+			}
+			assertTaxonomyDrawerFragment(t, body, tc.save)
+			for _, want := range []string{tc.entity, `name="id"`, tc.action} {
+				if !strings.Contains(body, want) {
+					t.Fatalf("编辑抽屉缺少 %q，完整响应 = %s", want, body)
+				}
+			}
+		})
+	}
+}
+
+// 手工标签：规则字段不能被服务端裁掉，只能收起来（hidden + showif 声明）。
+func TestProductTagDrawerManualKeepsRuleFields(t *testing.T) {
+	stub := &taxonomyDrawerStub{tag: &productdto.TagResp{
+		ID: "t2", ProjectID: "p1", Name: "手工精选", Slug: "picked", Kind: "manual"}}
+	body, _ := taxonomyDrawerBody(t, stub, "/admin/product-tags/edit?project=p1&id=t2&drawer=1")
+
+	const ruleBox = `<div class="form-grid tag-rule-fields" data-show-if-field="kind" data-show-if-value="rule" hidden>`
+	if !strings.Contains(body, ruleBox) {
+		t.Fatalf("手工标签的规则字段未渲染成「默认隐藏」，完整响应 = %s", body)
+	}
+	for _, want := range []string{`name="ruleType"`, `name="days"`, `name="minPrice"`, `name="maxPrice"`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("规则输入 %q 被服务端裁掉了", want)
+		}
+	}
+}
+
+// 自动标签：同一份 DOM 不能带隐藏标记，切到「自动」时规则字段立刻可用。
+func TestProductTagDrawerRuleShapeShowsRuleFields(t *testing.T) {
+	stub := &taxonomyDrawerStub{tag: &productdto.TagResp{
+		ID: "t3", ProjectID: "p1", Name: "价格带", Slug: "band", Kind: "rule",
+		RuleType: "price_range",
+		RuleValues: productdto.RuleValuesResp{
+			MinPrice: 10, HasMinPrice: true, MaxPrice: 99, HasMaxPrice: true}}}
+	body, _ := taxonomyDrawerBody(t, stub, "/admin/product-tags/edit?project=p1&id=t3&drawer=1")
+
+	const ruleBoxOpen = `<div class="form-grid tag-rule-fields" data-show-if-field="kind" data-show-if-value="rule">`
+	if !strings.Contains(body, ruleBoxOpen) {
+		t.Fatalf("自动标签的规则字段未展开，完整响应 = %s", body)
+	}
+	if strings.Contains(body, ruleBoxOpen[:len(ruleBoxOpen)-1]+` hidden>`) {
+		t.Fatal("自动标签的规则字段仍带 hidden")
+	}
+	// 规则候选来自 handler 的 RuleTypes，缺了它下拉只剩空项。
+	for _, want := range []string{`value="new_arrival"`, `value="price_range"`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("规则下拉缺少候选 %q", want)
+		}
+	}
+}

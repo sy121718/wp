@@ -32,8 +32,10 @@
         </div>
     </div>
 
-    {{if kind != "manual"}}
-    <div class="form-grid tag-rule-fields">
+    {* 规则字段始终渲染：手工标签时由 showif 控件按 kind 收起（hidden + disabled），
+       服务端不裁 DOM —— 否则抽屉里切到「自动」会拿不到规则输入。 *}
+    {{ruleHidden := kind == "manual"}}
+    <div class="form-grid tag-rule-fields" data-show-if-field="kind" data-show-if-value="rule"{{if ruleHidden}} hidden{{end}}>
         <div class="form-field">
             <label class="form-label" for="tag-rule-type">{{t("tagRuleLabel", "规则")}}</label>
             <select class="form-select" id="tag-rule-type" name="ruleType">
@@ -54,7 +56,6 @@
             <input class="form-input" id="tag-max-price" type="text" name="maxPrice" value="{{if !tfCreate}}{{if entity.RuleValues.HasMaxPrice}}{{entity.RuleValues.MaxPrice}}{{end}}{{end}}" inputmode="decimal" autocomplete="off">
         </div>
     </div>
-    {{end}}
 
     {{include "../../partials/form_actions.html" map(
         "form", "tag-form",

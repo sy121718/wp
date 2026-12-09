@@ -54,7 +54,7 @@
             {{if canCreate}}
             <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                     data-drawer-title="{{ t("attrNewSubmit", "新建属性组") }}"
-                    hx-get="{{ safeURL(route("admin.product.attributesNew", "project", selectedProject)) }}&drawer=1"
+                    hx-get="{{ route("admin.product.attributesNew", "project", selectedProject, "drawer", "1") }}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     hx-sync="this:drop">＋ {{ t("attrNewSubmit", "新建属性组") }}</button>
             {{end}}
@@ -123,7 +123,7 @@
                                 {{if canUpdate}}
                                 <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                                         data-drawer-title="{{a.Name}}"
-                                        hx-get="{{ safeURL(route("admin.product.attributesEdit", "project", selectedProject, "id", a.ID)) }}&drawer=1"
+                                        hx-get="{{ route("admin.product.attributesEdit", "project", selectedProject, "id", a.ID, "drawer", "1") }}"
                                         hx-target="#admin-drawer-body" hx-swap="innerHTML"
                                         hx-sync="this:drop">{{ t("uiActEdit", "编辑") }}</button>
                                 <a class="btn btn-sm" href="{{ route("admin.product.attributesEdit", "project", selectedProject, "id", a.ID) }}">{{ t("attrValues", "属性值管理") }}</a>

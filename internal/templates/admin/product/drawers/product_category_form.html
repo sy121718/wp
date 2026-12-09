@@ -1,6 +1,17 @@
-{* admin/product/drawers/product_category_form.html — 分类新增/编辑右抽屉：字段复用分类表单组件。 *}
+{* admin/product/drawers/product_category_form.html — 分类新增/编辑右抽屉：字段复用分类表单组件。
+   新建分支的 handler 不带 Category 键：只有它真的存在时才往 include 参数里放 Entity，
+   否则 isset(.Entity) 在组件里为真，会把新建当成编辑去读空实体。
+   父级候选 Categories 两个分支都要带，否则编辑时的下拉会丢掉当前父级。 *}
 <div data-drawer-fragment data-write-host>
+    {{if isset(.Category) && .Category != nil}}
     {{include "../components/product_category_form.html" map(
-        "Entity", .["Category"], "CSRF", .["csrf_token"],
-        "Project", .ProjectID, "Categories", .Categories, "Drawer", true)}}
+        "Entity", .Category, "CSRF", .["csrf_token"], "Project", .ProjectID,
+        "Categories", .Categories, "Drawer", true,
+        "Allowed", isset(.Buttons["product.category_update"]))}}
+    {{else}}
+    {{include "../components/product_category_form.html" map(
+        "CSRF", .["csrf_token"], "Project", .ProjectID,
+        "Categories", .Categories, "Drawer", true,
+        "Allowed", isset(.Buttons["product.category_create"]))}}
+    {{end}}
 </div>

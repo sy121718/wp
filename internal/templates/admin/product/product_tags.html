@@ -59,7 +59,7 @@
                 {{if canCreate}}
                 <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                         data-drawer-title="{{ t("tagNewTitle", "新建标签") }}"
-                        hx-get="{{ safeURL(route("admin.product.tagsNew", "project", selectedProject)) }}&drawer=1"
+                        hx-get="{{ route("admin.product.tagsNew", "project", selectedProject, "drawer", "1") }}"
                         hx-target="#admin-drawer-body" hx-swap="innerHTML"
                         hx-sync="this:drop">＋ {{ t("tagNewTitle", "新建标签") }}</button>
                 {{end}}
@@ -131,7 +131,7 @@
                                     {{if canUpdate}}
                                     <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                                             data-drawer-title="{{tag.Name}}"
-                                            hx-get="{{ safeURL(route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID)) }}&drawer=1"
+                                            hx-get="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID, "drawer", "1") }}"
                                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                                             hx-sync="this:drop">{{ t("uiActEdit", "编辑") }}</button>
                                     <a class="btn btn-sm" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
