@@ -4636,7 +4636,7 @@
     },
     {
       "key": "tagDaysShort",
-      "value": "days（1~365）",
+      "value": "天数（1~365）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
