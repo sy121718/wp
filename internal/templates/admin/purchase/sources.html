@@ -65,7 +65,7 @@
         {{if isset(.Buttons["inventory.source_create"])}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                 data-drawer-title="{{ t("srcNewTitle", "新建货源") }}"
-                hx-get="{{ safeURL(route("admin.purchase.sourcesNew", "project", selectedProject)) }}&drawer=1"
+                hx-get="{{ route("admin.purchase.sourcesNew", "project", selectedProject, "drawer", "1") }}"
                 hx-target="#admin-drawer-body" hx-swap="innerHTML">＋ {{ t("srcNewTitle", "新建货源") }}</button>
         {{end}}
         {{if len(.Projects) > 1}}
@@ -123,7 +123,7 @@
                     <div class="empty-actions">
                         <button type="button" class="btn btn-primary" data-drawer-open
                                 data-drawer-title="{{ t("srcNewTitle", "新建货源") }}"
-                                hx-get="{{ safeURL(route("admin.purchase.sourcesNew", "project", selectedProject)) }}&drawer=1"
+                                hx-get="{{ route("admin.purchase.sourcesNew", "project", selectedProject, "drawer", "1") }}"
                                 hx-target="#admin-drawer-body" hx-swap="innerHTML">＋ {{ t("srcNewTitle", "新建货源") }}</button>
                     </div>
                     {{end}}
@@ -152,7 +152,7 @@
                     {{if isset(.Buttons["inventory.source_update"])}}
                     <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                             data-drawer-title="{{s.Name}}"
-                            hx-get="{{ safeURL(route("admin.purchase.sourcesEdit", "project", selectedProject, "id", s.ID)) }}&drawer=1"
+                            hx-get="{{ route("admin.purchase.sourcesEdit", "project", selectedProject, "id", s.ID, "drawer", "1") }}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("uiActionEdit", "编辑") }}</button>
                     {{end}}
                     {{if isset(.Buttons["inventory.source_delete"])}}

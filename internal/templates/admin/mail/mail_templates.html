@@ -30,7 +30,7 @@
   {{end}}
 
   {{yield listFilterOpen()}}
-    <form method="get" action="{{ safeURL(route("admin.mail.templates")) }}" class="filter-grid">
+    <form method="get" action="{{ route("admin.mail.templates") }}" class="filter-grid">
       <div class="form-field">
         <label class="form-label" for="tpl-kw">{{ t("mlTplFilterKw", "关键词") }}</label>
         <input class="form-input" id="tpl-kw" type="search" name="keyword" value="{{.Keyword}}"
@@ -48,7 +48,7 @@
       <div class="form-actions">
         <button type="submit" class="btn btn-primary">{{ t("mlFilterApply", "筛选") }}</button>
         {{if .Keyword != "" || .Locale != ""}}
-        <a class="btn btn-ghost" href="{{ safeURL(route("admin.mail.templates")) }}">{{ t("mlFilterClear", "清空") }}</a>
+        <a class="btn btn-ghost" href="{{ route("admin.mail.templates") }}">{{ t("mlFilterClear", "清空") }}</a>
         {{end}}
       </div>
     </form>

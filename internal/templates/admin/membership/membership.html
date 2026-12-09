@@ -28,7 +28,7 @@
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.assignments", "project", selectedProject) }}">{{ t("mbrAssignLink", "会员归属") }}</a>
         {{if isset(.Buttons["membership.tier_create"])}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-                hx-get="{{ safeURL(route("admin.membership.tiersNew", "project", selectedProject)) }}&drawer=1"
+                hx-get="{{ route("admin.membership.tiersNew", "project", selectedProject, "drawer", "1") }}"
                 hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop"
                 data-drawer-title="{{ t("tierCreate", "新建等级") }}">＋ {{ t("tierCreate", "新建等级") }}</button>
         {{end}}
@@ -73,7 +73,7 @@
                 </td>
                 <td class="col-actions">
                     <button type="button" class="btn btn-sm" data-drawer-open
-                            hx-get="{{ safeURL(route("admin.membership.tiersEdit", "project", selectedProject, "edit", r.ID)) }}&drawer=1"
+                            hx-get="{{ route("admin.membership.tiersEdit", "project", selectedProject, "edit", r.ID, "drawer", "1") }}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop"
                             data-drawer-title="{{ t("tierEditTitle", "编辑等级") }}">{{ t("uiActionEdit", "编辑") }}</button>
                     {{if !r.IsDefault}}

@@ -41,7 +41,7 @@
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(t("odRetTitle", "退货入库"))}}
+    {{yield listCardOpen(title=t("odRetTitle", "退货入库"))}}
     {{yield listCardTools()}}
     {{if len(.List) == 0}}
     {{include "../partials/empty_state.html" map("title", t("odRetEmpty", "没有待退货入库单。"))}}
