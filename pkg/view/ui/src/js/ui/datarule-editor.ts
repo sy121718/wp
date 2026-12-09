@@ -14,9 +14,30 @@
     type RuleSchema = import('./browser-contracts.generated.d.ts').RuleDomainDetail;
     type SchemaResponse = WPHTTP<RuleSchema | null>;
 
-    // clone 克隆命中的模板内容（模板缺失时与原实现一致，会在取 content 处抛错）。
+    /* 原型的存放位置：抽屉片段禁止 <template>（wp-htmx 的 drawerFragmentOf 会把整份片段判为
+       无效），所以原型是一组隐藏在 [data-datarule-prototypes] 里的普通节点。
+       它们放在编辑器根之外：根内 querySelectorAll('[data-datarule-group]') 之类会把原型里的
+       行与组当成真实数据。 */
+    function prototypes(root: Element): DocumentFragment | null {
+        var own = root.querySelector('[data-datarule-prototypes]');
+        if (own) { return own as unknown as DocumentFragment; }
+        var host = root.parentElement ? root.parentElement.querySelector('[data-datarule-prototypes]') : null;
+        if (host) { return host as unknown as DocumentFragment; }
+        return document.querySelector('[data-datarule-prototypes]') as unknown as DocumentFragment | null;
+    }
+
+    // clone 克隆命中原型的子节点（原型缺失时抛错，与原实现取 content 失败的表现一致）。
     function clone(root: ParentNode, selector: string): DocumentFragment {
-        return (root.querySelector(selector) as HTMLTemplateElement).content.cloneNode(true) as DocumentFragment;
+        var scope = root instanceof Element && root.hasAttribute('data-datarule-editor')
+            ? prototypes(root) || root
+            : root;
+        var host = (scope as ParentNode).querySelector(selector) as Element | null;
+        if (!host) { throw new Error('datarule 原型缺失: ' + selector); }
+        var fragment = document.createDocumentFragment();
+        Array.prototype.slice.call(host.childNodes).forEach(function (node: Node) {
+            fragment.appendChild(node.cloneNode(true));
+        });
+        return fragment;
     }
 
     // fields 当前可配置字段（每个字段是一个带 checkbox 的 label）。
@@ -37,7 +58,7 @@
         target.replaceChildren();
         var source = fields(root).find(function (item) { return (item.querySelector('input') as HTMLInputElement).value === field; });
         if (source) {
-            (source.querySelector('[data-field-operators]') as HTMLTemplateElement).content.querySelectorAll('option').forEach(function (op) { target.appendChild(op.cloneNode(true)); });
+            (source.querySelector('[data-field-operators]') as Element).querySelectorAll('option').forEach(function (op) { target.appendChild(op.cloneNode(true)); });
             if (Array.from(target.options).some(function (op) { return op.value === selected; })) target.value = selected;
         } else target.appendChild(clone(root, '[data-rule-op-placeholder]'));
     }
@@ -72,7 +93,9 @@
                 if (groupNode) (groupNode as HTMLInputElement).value = String(gi);
             });
         });
-        (root.querySelector('[data-datarule-empty]') as HTMLElement).hidden = fields(root).length > 0;
+        // 空态标记是可选的：模板没给就不要在初始化中途抛错（抛了整块编辑器都不接线）。
+        var emptyMark = root.querySelector('[data-datarule-empty]') as HTMLElement | null;
+        if (emptyMark) emptyMark.hidden = fields(root).length > 0;
     }
     function addRow(root: ParentNode, group: Element): Element {
         var fragment = clone(root, '[data-rule-row-template]');
@@ -113,7 +136,7 @@
             (label.querySelector('[data-schema-label]') as HTMLElement).textContent = field.label;
             (label.querySelector('[data-schema-field]') as HTMLElement).textContent = field.field;
             item.querySelector('[data-field-label]')!.appendChild(label);
-            (field.operators || []).forEach(function (op) { (item.querySelector('[data-field-operators]') as HTMLTemplateElement).content.appendChild(option(root, op, op)); });
+            (field.operators || []).forEach(function (op) { (item.querySelector('[data-field-operators]') as Element).appendChild(option(root, op, op)); });
             fragment.appendChild(item);
         });
         (root.querySelector('[data-datarule-fields]') as Element).replaceChildren(fragment);

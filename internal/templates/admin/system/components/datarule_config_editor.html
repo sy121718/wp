@@ -9,7 +9,7 @@
             <label class="checkbox-item" data-datarule-field>
                 <input type="checkbox" name="omit_fields" value="{{f.Field}}"{{range _, omitted := .Detail.Config.OmitFields}}{{if omitted == f.Field}} checked{{end}}{{end}}>
                 <span data-field-label>{{f.Label}}{{t("ruleParenOpen", "（")}}{{f.Field}}{{t("ruleParenClose", "）")}}</span>
-                <template data-field-operators>{{range _, op := f.Operators}}<option value="{{op}}">{{op}}</option>{{end}}</template>
+                <span data-field-operators hidden>{{range _, op := f.Operators}}<option value="{{op}}">{{op}}</option>{{end}}</span>
             </label>
         {{end}}
         {{end}}
@@ -46,12 +46,18 @@
         <button type="button" class="btn btn-sm" data-rule-action="add-group">{{t("ruleEdAddGroup", "+ 添加条件组")}}</button>
     </div>
     <p role="status" data-rule-status></p>
-    <template data-rule-field-placeholder><option value="">{{t("ruleEdFieldHint", "请选择字段")}}</option></template>
-    <template data-rule-op-placeholder><option value="">{{t("ruleEdFieldNeed", "请先选择字段")}}</option></template>
-    <template data-rule-field-template><label class="checkbox-item" data-datarule-field><input type="checkbox" name="omit_fields"><span data-field-label></span><template data-field-operators></template></label></template>
-    <template data-rule-option-template><option></option></template>
-    <template data-rule-label-template><span data-schema-label></span>{{t("ruleParenOpen", "（")}}<span data-schema-field></span>{{t("ruleParenClose", "）")}}</template>
-    <template data-rule-row-template>
+</div>
+{* 新建字段/行/组的 DOM 原型：必须是隐藏的普通节点，不能是 <template> ——
+   抽屉片段里出现 <template> 会被 wp-htmx 的 drawerFragmentOf 判为无效片段，整份抽屉打不开。
+   原型放在编辑器根之外：根内 querySelectorAll('[data-datarule-group]') 之类会把原型里的
+   行与组当成真实数据（reindex 会给它们编号、校验会把它们的空值算进去）。 *}
+<div class="datarule-prototypes" data-datarule-prototypes hidden>
+    <div data-rule-field-placeholder><option value="">{{t("ruleEdFieldHint", "请选择字段")}}</option></div>
+    <div data-rule-op-placeholder><option value="">{{t("ruleEdFieldNeed", "请先选择字段")}}</option></div>
+    <div data-rule-field-template><label class="checkbox-item" data-datarule-field><input type="checkbox" name="omit_fields"><span data-field-label></span><span data-field-operators hidden></span></label></div>
+    <div data-rule-option-template><option></option></div>
+    <div data-rule-label-template><span data-schema-label></span>{{t("ruleParenOpen", "（")}}<span data-schema-field></span>{{t("ruleParenClose", "）")}}</div>
+    <div data-rule-row-template>
         <div class="datarule-row" data-datarule-row>
             <input type="hidden" name="condGroup" data-cond-group>
             <select class="form-select" data-row-field></select>
@@ -59,8 +65,8 @@
             <input type="text" class="form-input" data-row-value placeholder="{{t("ruleEdValueHint", "条件值")}}" autocomplete="off">
             <button type="button" class="btn btn-sm" data-rule-action="del-row">{{t("ruleEdDelRow", "删除")}}</button>
         </div>
-    </template>
-    <template data-rule-group-template>
+    </div>
+    <div data-rule-group-template>
         <fieldset class="datarule-group" data-datarule-group>
             <div class="datarule-group-head">
                 <span class="datarule-group-title">{{t("ruleEdGroup", "条件组")}} <span data-group-index></span></span>
@@ -70,5 +76,5 @@
             <div data-group-rows></div>
             <button type="button" class="btn btn-sm" data-rule-action="add-row">{{t("ruleEdAddRow", "+ 添加条件")}}</button>
         </fieldset>
-    </template>
+    </div>
 </div>
