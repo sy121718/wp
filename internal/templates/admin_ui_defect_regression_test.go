@@ -286,6 +286,71 @@ func TestTemplatesDoNotUseNumericVerbsInSprintf(t *testing.T) {
 	}
 }
 
+// 抽屉片段由 wp-htmx 的 drawerFragmentOf 校验：片段里出现 script/template/style/svg 之类
+// 的节点就整份判为无效，前端只显示「接口未返回有效抽屉片段」——Go 侧渲染完全正常，
+// 单测也全绿，只有浏览器里点开抽屉才看得见。所以这里按 include 闭包静态判定。
+func TestDrawerFragmentsCarryNoForbiddenTags(t *testing.T) {
+	// 与 wp-htmx.ts 的 drawerFragmentOf 逐条对齐：标签表 + 内联事件属性 + srcdoc/formaction/is。
+	forbidden := regexp.MustCompile(`(?i)<\s*(script|style|link|meta|base|iframe|object|embed|svg|math|template|noscript)\b`)
+	inlineHandler := regexp.MustCompile(`(?i)\son[a-z]+\s*=`)
+	specialAttr := regexp.MustCompile(`(?i)\s(srcdoc|formaction|is)\s*=`)
+	includeRe := regexp.MustCompile(`\{\{\s*(?:include|includeIf|includeFirst|import)\s+"([^"]+)"`)
+	commentRe := regexp.MustCompile(`\{\*[\s\S]*?\*\}`)
+
+	var files []string
+	err := filepath.WalkDir("admin", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(path) != ".html" {
+			return err
+		}
+		if filepath.Base(filepath.Dir(path)) == "drawers" {
+			files = append(files, path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("遍历抽屉目录失败: %v", err)
+	}
+	if len(files) == 0 {
+		t.Fatal("没有找到任何抽屉模板，遍历口径已失效")
+	}
+
+	var bad []string
+	seen := map[string]bool{}
+	var walk func(path string)
+	walk = func(path string) {
+		if seen[path] {
+			return
+		}
+		seen[path] = true
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return
+		}
+		text := commentRe.ReplaceAllString(string(raw), "")
+		for i, line := range strings.Split(text, "\n") {
+			if m := forbidden.FindString(line); m != "" {
+				bad = append(bad, fmt.Sprintf("%s:%d: 禁止标签 %s（抽屉片段里有它，整份片段会被判无效）", path, i+1, m))
+			}
+			if m := inlineHandler.FindString(line); m != "" {
+				bad = append(bad, fmt.Sprintf("%s:%d: 内联事件属性 %s（抽屉片段禁止 on* 属性）", path, i+1, strings.TrimSpace(m)))
+			}
+			if m := specialAttr.FindString(line); m != "" {
+				bad = append(bad, fmt.Sprintf("%s:%d: 受限属性 %s（抽屉片段禁止 srcdoc/formaction/is）", path, i+1, strings.TrimSpace(m)))
+			}
+		}
+		for _, m := range includeRe.FindAllStringSubmatch(text, -1) {
+			walk(filepath.Join(filepath.Dir(path), m[1]))
+		}
+	}
+	for _, f := range files {
+		walk(f)
+	}
+	if len(bad) > 0 {
+		t.Errorf("抽屉片段（含 include 闭包）出现 %d 处被 wp-htmx 拒绝的标签：\n%s",
+			len(bad), strings.Join(bad, "\n"))
+	}
+}
+
 // 条件构建器按 root.querySelector 取 tree / json / submit 三个节点，缺一个就整块
 // 静默跳过（点击没反应、条件树永远为空）。提交载体必须落在构建器根内。
 func TestSegmentBuilderSubmitInsideRoot(t *testing.T) {

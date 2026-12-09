@@ -12,15 +12,15 @@
 </div>
 {{end}}{{end}}
 </div>
-<template data-attribute-prototype>
-<div class="attr-value-row" data-attribute-value-row>
+<div data-attribute-prototype hidden>
+<div class="attr-value-row" data-attribute-prototype-row>
 <input data-attribute-field="id" type="hidden" value="">
 <input data-attribute-field="key" class="form-input" value="" aria-label="{{t("attrKeyCol", "标识")}}">
-<input data-attribute-field="label" class="form-input" value="" required aria-label="{{t("attrValueLabel", "显示名")}}">
+<input data-attribute-field="label" class="form-input" value="" aria-label="{{t("attrValueLabel", "显示名")}}">
 <input data-attribute-field="sort" class="form-input" type="number" value="0" aria-label="{{t("attrValsSort", "排序")}}">
 <label><input data-attribute-field="enabled" type="checkbox" checked> {{t("attrValsOn", "启用")}}</label>
 <button type="button" class="btn btn-sm" data-attribute-remove>{{t("uiActDel", "删除")}}</button>
 </div>
-</template>
+</div>
 <button type="button" class="btn btn-sm" data-attribute-add>+ {{t("attrValsAdd", "添加值")}}</button>
 </div>

@@ -20,10 +20,19 @@
         if (add) {
             // 标记只落在 [data-attribute-values] 卡片上。
             var host = add.closest('[data-attribute-values]') as Element;
-            var fragment = (host.querySelector('[data-attribute-prototype]') as HTMLTemplateElement).content.cloneNode(true);
             var list = host.querySelector('[data-attribute-value-list]') as Element;
-            list.appendChild(fragment);
-            (list.lastElementChild as Element).querySelector<HTMLElement>('[data-attribute-field="label"]')!.focus();
+            // 原型是隐藏的普通节点（不是 <template>）：抽屉片段禁止 <template>，
+            // wp-htmx 的 drawerFragmentOf 会把整份片段判为无效。
+            var proto = host.querySelector('[data-attribute-prototype]') as Element | null;
+            var row = proto && proto.firstElementChild ? proto.firstElementChild.cloneNode(true) as Element : null;
+            if (!row) { return; }
+            // 原型行不带 data-attribute-value-row：否则提交时会把模板本身当成一行值提交。
+            row.setAttribute('data-attribute-value-row', '');
+            var label = row.querySelector<HTMLInputElement>('[data-attribute-field="label"]');
+            // 原型行不能带 required：隐藏控件无法聚焦，浏览器会静默拦住整张表单的提交。
+            if (label) { label.required = true; }
+            list.appendChild(row);
+            if (label) { label.focus(); }
             return;
         }
         var remove = target.closest('[data-attribute-remove]');

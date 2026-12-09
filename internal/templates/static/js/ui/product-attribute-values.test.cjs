@@ -44,6 +44,9 @@ function setup() {
                 const m = /\[data-attribute-field="([^"]+)"\]/.exec(selector);
                 return m ? items.find(f => f.name === m[1]) || null : null;
             },
+            attrs: {},
+            setAttribute(name, value) { this.attrs[name] = String(value); },
+            getAttribute(name) { return name in this.attrs ? this.attrs[name] : null; },
             remove() {
                 const at = rows.indexOf(this);
                 if (at >= 0) rows.splice(at, 1);
@@ -61,19 +64,17 @@ function setup() {
     };
     const valueList = {
         lastElementChild: null,
-        appendChild(fragment) {
-            const created = fragment.querySelector();
-            rows.push(created);
-            this.lastElementChild = created;
+        appendChild(row) {
+            rows.push(row);
+            this.lastElementChild = row;
         },
     };
+    // 原型是隐藏在 [data-attribute-prototype] 里的普通节点（不是 <template>：抽屉片段禁止它），
+    // 控件克隆它的 firstElementChild，并给克隆出来的 label 补 required、聚焦。
     const host = {
         querySelector(selector) {
             if (selector === '[data-attribute-prototype]') {
-                return {content: {cloneNode() {
-                    const created = prototypeRow();
-                    return {querySelector() { return created; }};
-                }}};
+                return {firstElementChild: {cloneNode() { return prototypeRow(); }}};
             }
             if (selector === '[data-attribute-value-list]') return valueList;
             return null;
@@ -135,6 +136,8 @@ test('增删行后仍按顺序提交，新增行默认启用', () => {
     assert.equal(body.values[0].id, 'v2');
     assert.equal(body.values[1].label, '');
     assert.equal(body.values[1].enabled, true);
+    // 克隆出来的行必须补上 data-attribute-value-row，否则提交时会被当成模板行丢掉。
+    assert.equal(s.rows[1].attrs['data-attribute-value-row'], '');
 });
 
 test('删光属性值后提交空数组，不省略字段', () => {

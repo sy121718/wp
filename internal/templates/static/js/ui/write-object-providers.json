@@ -529,7 +529,7 @@
     "dto": "go_wp/internal/module/product/dto.SetAttributeValuesReq",
     "provider": "product-attribute-values",
     "source": "pkg/view/ui/assets/js/ui/product-attribute-values.js",
-    "sourceHash": "3573716a37820997",
+    "sourceHash": "9b46158894c48472",
     "fields": [
       "id",
       "projectId",
@@ -569,7 +569,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateAttributeReq",
     "provider": "product-attribute-group",
     "source": "pkg/view/ui/assets/js/ui/product-attribute-values.js",
-    "sourceHash": "3573716a37820997",
+    "sourceHash": "9b46158894c48472",
     "fields": [
       "id",
       "projectId",
@@ -609,7 +609,7 @@
     "dto": "go_wp/internal/module/product/dto.CreateAttributeReq",
     "provider": "product-attribute-group",
     "source": "pkg/view/ui/assets/js/ui/product-attribute-values.js",
-    "sourceHash": "3573716a37820997",
+    "sourceHash": "9b46158894c48472",
     "fields": [
       "projectId",
       "key",
