@@ -34,7 +34,7 @@ func (h *Handle) renderMcp(c *web.Ctx, mineOnly bool) {
 	// ?panel=1 只回令牌面板：隐藏已撤销是「同一份数据的显示口径」，不需要整页重载。
 	if c.QueryValue("panel") == "1" {
 		pageview.RenderFragment(c, aiTokenPanelTemplate, map[string]any{
-			"Tokens":       utils.AnySlice(data.Tokens),
+			"Tokens":       data.Tokens,
 			"HasRevoked":   data.HasRevoked,
 			"HideRevoked":  data.HideRevoked,
 			"MineOnly":     data.MineOnly,
@@ -59,22 +59,22 @@ func (h *Handle) pageData(c *web.Ctx, mineOnly bool) *aidto.McpPageResp {
 	opts := h.scopeOptions(ctx)
 	// 已撤销行留下列表供审计，但可以只按「有效」看：同一份数据，两个显示口径。
 	hideRevoked := c.QueryValue("hideRevoked") == "1"
-	hasRevoked := false
 	visible := make([]aidto.TokenItem, 0, len(tokens))
 	for _, t := range tokens {
-		if t.Status == 0 {
-			hasRevoked = true
-			if hideRevoked {
-				continue
-			}
+		if t.Status == 0 && hideRevoked {
+			continue
 		}
 		visible = append(visible, t)
 	}
+	// 模板读的是 TokenRow（Prefix / Revoked / LastUsed / ExpiresAt）：service 交的
+	// TokenItem 没有这些字段，直接塞进 Tokens 会让 Jet 在渲染行的第一列就中断（整页 500）。
+	// 与写回复（撤销行、清理面板）走同一个转换，两条路径的行形状不出现第二份。
+	rows := tokenRows(visible)
 	// 标题与导语不在这里：它们是界面文案，由模板用全局 t 取词。
 	return &aidto.McpPageResp{
 		Endpoint:     mcpEndpointURL(c),
-		Tokens:       utils.AnySlice(visible),
-		HasRevoked:   hasRevoked,
+		Tokens:       utils.AnySlice(rows),
+		HasRevoked:   hasRevokedToken(tokens),
 		HideRevoked:  hideRevoked,
 		PanelURL:     c.Request().URL.Path,
 		Tools:        utils.AnySlice(h.tools()),

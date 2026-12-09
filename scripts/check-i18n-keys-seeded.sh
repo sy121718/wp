@@ -140,6 +140,11 @@ for scan_root in scan_roots:
 seeded = {}
 lang_root = os.path.join(public, 'lang')
 lang_dirs = sorted(d for d in os.listdir(lang_root)) if os.path.isdir(lang_root) else []
+# MustLoad 的两条硬不变量（pkg/i18n/seed.go 的 ValidKey + 严格升序）过去只以 panic
+# 形式存在：谁把 key 插错位置，要等某次 go test 编到 embed 快照才炸，且现象与真实
+# 缺陷无关。这里把它们变成提交前的红灯，并且一次报出全部违规而不是第一条就停。
+lang_files = 0
+order_violations = 0
 for lang_dir in lang_dirs:
     dir_path = os.path.join(lang_root, lang_dir)
     if not os.path.isdir(dir_path):
@@ -148,17 +153,24 @@ for lang_dir in lang_dirs:
         if not fn.endswith('.json'):
             continue
         path = os.path.join(dir_path, fn)
+        relative = os.path.relpath(path, repo_root)
         try:
             payload = json.load(open(path, encoding='utf-8'))
         except (OSError, ValueError) as exc:
-            invalid.append(os.path.relpath(path, repo_root) + ": 词库文件不可解析 " + str(exc))
+            invalid.append(relative + ": 词库文件不可解析 " + str(exc))
             continue
+        lang_files += 1
         if payload.get('lang') != lang_dir:
-            invalid.append(os.path.relpath(path, repo_root) + ": lang 字段与目录不一致 " + repr(payload.get('lang')))
-        for entry in payload.get('entries') or []:
+            invalid.append(relative + ": lang 字段与目录不一致 " + repr(payload.get('lang')))
+        prev_key = None
+        for index, entry in enumerate(payload.get('entries') or [], 1):
             key = str(entry.get('key', ''))
             if not FLAT.fullmatch(key):
-                invalid.append(os.path.relpath(path, repo_root) + ": 非法种子 key " + repr(key))
+                invalid.append(relative + ": 非法种子 key " + repr(key))
+            if prev_key is not None and key <= prev_key:
+                order_violations += 1
+                invalid.append('%s:第 %d 条 key 未严格升序：%s -> %s' % (relative, index, prev_key, key))
+            prev_key = key
             seeded.setdefault(key, set()).add(lang_dir)
 
 missing = sorted(k for k in used if k not in seeded)
@@ -178,6 +190,8 @@ print(len(missing))
 print(len(unpaired))
 print(len(invalid))
 print(len(unresolved))
+print(lang_files)
+print(order_violations)
 PYEOF
 )
 
@@ -185,6 +199,8 @@ CURRENT=$(printf '%s\n' "$COUNTS" | sed -n '1p')
 UNPAIRED=$(printf '%s\n' "$COUNTS" | sed -n '2p')
 STRICT=$(printf '%s\n' "$COUNTS" | sed -n '3p')
 UNRESOLVED=$(printf '%s\n' "$COUNTS" | sed -n '4p')
+LANG_FILES=$(printf '%s\n' "$COUNTS" | sed -n '5p')
+ORDER_BAD=$(printf '%s\n' "$COUNTS" | sed -n '6p')
 if [ "$UNRESOLVED" -gt 0 ]; then
   echo "另有 $UNRESOLVED 处动态事实取词无法静态确定，待核对清单：$LIST_FILE.unresolved"
 fi
@@ -192,8 +208,12 @@ echo "被引用但未 seed 的 i18n key 数：$CURRENT"
 if [ "$UNPAIRED" -gt 0 ]; then
   echo "缺少基础语言的 i18n key 数：$UNPAIRED（清单：$UNPAIRED_FILE）" >&2
 fi
-if [ "$STRICT" -gt 0 ] || [ "$CURRENT" -gt 0 ] || [ "$UNPAIRED" -gt 0 ]; then
-  echo "短词条校验失败：非法取词或种子 $STRICT 处，缺词 $CURRENT 个，缺基础语言 $UNPAIRED 个" >&2
+if [ "$ORDER_BAD" -gt 0 ]; then
+  # 与 MustLoad 同一条不变量：key 不合法或未严格升序时词库加载会 panic。
+  echo "词库顺序/合法性违规 $ORDER_BAD 处（见上方逐条输出；判据同 pkg/i18n/seed.go ValidKey + 严格升序）" >&2
+fi
+if [ "$STRICT" -gt 0 ] || [ "$CURRENT" -gt 0 ] || [ "$UNPAIRED" -gt 0 ] || [ "$ORDER_BAD" -gt 0 ]; then
+  echo "短词条校验失败：非法取词或种子 $STRICT 处，缺词 $CURRENT 个，缺基础语言 $UNPAIRED 个，顺序/合法性 $ORDER_BAD 处" >&2
   exit 1
 fi
-echo "短词条校验通过（非法、缺词、缺基础语言均为 0）"
+echo "短词条校验通过（非法、缺词、缺基础语言均为 0）；顺序与 key 合法性 ✓（$LANG_FILES 文件）"

@@ -117,3 +117,90 @@ func TestSystemFormDrawersRender(t *testing.T) {
 		})
 	}
 }
+
+// 「测试连通性」原先是裸 <button type="button" hx-post>：既不在表单里，也没有 CSRF
+// 载荷，写基座拿不到令牌 → 服务端 CSRF 直接 403。这里锁定真实形态：写表单独占
+// CSRF 载荷与失败区，按钮是 submit，端点只出现一次（列在表单上）。
+func TestSeoConnTestIsWriteForm(t *testing.T) {
+	cases := []struct {
+		tpl    string
+		data   map[string]any
+		action string
+		target string
+	}{
+		{
+			tpl: "admin/system/dataforseo",
+			data: systemFormData(map[string]any{
+				"Login": "", "HasSecret": false, "Configured": false, "Status": "",
+			}),
+			action: "/admin/system/dataforseo/test", target: "#seo-dfs-test-result",
+		},
+		{
+			tpl: "admin/system/google",
+			data: systemFormData(map[string]any{
+				"Projects":   []any{map[string]any{"ID": "pr1", "Name": "官网"}},
+				"Selected":   "",
+				"Bindings":   map[string]any{},
+				"ClientID":   "", "CallbackURI": "https://example.test/cb",
+				"HasSecret": false, "Configured": false, "Connected": false, "Status": "",
+			}),
+			action: "/admin/system/google/test", target: "#seo-google-test-result",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.tpl, func(t *testing.T) {
+			out := renderAdminEmptyProbe(t, tc.tpl, tc.data)
+			for _, want := range []string{
+				`<form data-write hx-post="` + tc.action + `"`,
+				`hx-target="` + tc.target + `"`,
+				`name="csrf_token"`,
+			} {
+				if !strings.Contains(out, want) {
+					t.Errorf("%s 缺少 %q（连通性测试必须是带 CSRF 的写表单）", tc.tpl, want)
+				}
+			}
+			if got := strings.Count(out, `hx-post="`+tc.action+`"`); got != 1 {
+				t.Errorf("%s：测试端点应只声明在表单上，实际出现 %d 次", tc.tpl, got)
+			}
+			// 反向：写端点不得挂在 <button> 上（那正是 403 的成因）。
+			at := strings.Index(out, `hx-post="`+tc.action+`"`)
+			open := strings.LastIndex(out[:at], "<")
+			if open < 0 || !strings.HasPrefix(out[open:], "<form") {
+				t.Errorf("%s：测试端点没有挂在 <form> 上，裸写按钮会让请求缺 CSRF", tc.tpl)
+			}
+			if !strings.Contains(out, `type="submit"`) {
+				t.Errorf("%s：测试按钮应是 submit（表单内提交），不再自带 hx-post", tc.tpl)
+			}
+		})
+	}
+}
+
+// 没有可选角色时，角色区块曾经整块消失：用户会读成「这个系统不分角色」，
+// 而不是「还没建角色」。现在区块常驻、给一句可执行提示，账号照样能建。
+func TestAdministratorNewKeepsRoleBlockWithoutRoles(t *testing.T) {
+	data := systemFormData(map[string]any{
+		"Roles":   []any{},
+		"Buttons": map[string]any{"admin.create": true},
+	})
+	out := renderAdminEmptyProbe(t, "admin/system/drawers/administrator_new.html", data)
+
+	if !strings.Contains(out, "<fieldset") || !strings.Contains(out, `legend class="form-label">角色`) {
+		t.Error("无角色时角色区块整块消失了（应常驻，且标签仍是「角色」）")
+	}
+	if !strings.Contains(out, "还没有可分配的角色") {
+		t.Error("无角色时缺少提示句（用户不知道是「没建角色」还是「不分角色」）")
+	}
+	if strings.Contains(out, `name="role_codes"`) || strings.Contains(out, `checkbox-grid`) {
+		t.Error("无角色时不该渲染勾选清单")
+	}
+	if !strings.Contains(out, `name="username"`) {
+		t.Error("无角色时账号字段仍应可填（先建账号后补角色）")
+	}
+
+	langs := seedLangPairs(t)
+	pair := langs["adminNoRoleHint"]
+	if pair == nil || !pair["zh-CN"] || !pair["en-US"] {
+		t.Fatalf("词条 adminNoRoleHint 中英不成对：%v", pair)
+	}
+}

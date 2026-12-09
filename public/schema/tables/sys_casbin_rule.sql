@@ -546,9 +546,7 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8425, 'p', '1', '/api/translations/import', 'POST', 'l10n:import', NULL, NULL),
 	(8426, 'p', '1', '/api/translations/ai', 'POST', 'l10n:ai', NULL, NULL),
 	(8427, 'p', '1', '/api/translations/settings', 'POST', 'l10n:settings', NULL, NULL),
-	(8428, 'p', '1', '/admin/system/diagnostics', 'GET', 'system:diagnostics', NULL, NULL),
-	(8429, 'p', '1', '/admin/dev/ui-kit', 'GET', 'dev:uikit', NULL, NULL),
-	(8430, 'p', '1', '/admin/dev/ui-kit/stream', 'GET', 'dev:uikitsse', NULL, NULL)
+	(8428, 'p', '1', '/admin/system/diagnostics', 'GET', 'system:diagnostics', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
 

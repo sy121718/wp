@@ -32,13 +32,17 @@
         </form>
 
         {* 自检只读：拿库里已保存的凭据打零成本接口（v3/appendix/user_data），不产生费用。
-           想试新凭据就先保存再测 —— 「测通了但没保存」是最容易骗过自己的通过。 *}
+           想试新凭据就先保存再测 —— 「测通了但没保存」是最容易骗过自己的通过。
+           它是一次 POST，因此必须是标准写表单：data-write 宿主 + CSRF 载荷，
+           裸 button hx-post 会被写协议层拒绝（既没有令牌也没有失败区）。 *}
         <div class="conn-test">
-            <button type="button" class="btn btn-sm" hx-post="/admin/system/dataforseo/test"
-                    hx-target="#seo-dfs-test-result" hx-swap="innerHTML" hx-sync="this:drop"
-                    hx-disable="this">
-                {{t("seoConnTest", "测试连通性")}}
-            </button>
+            <form data-write hx-post="/admin/system/dataforseo/test"
+                  hx-target="#seo-dfs-test-result" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                {{csrfField()}}
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <button type="submit" class="btn btn-sm">{{t("seoConnTest", "测试连通性")}}</button>
+            </form>
             <div id="seo-dfs-test-result" role="region" aria-live="polite"></div>
         </div>
     </section>

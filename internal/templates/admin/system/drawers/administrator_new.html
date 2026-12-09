@@ -29,9 +29,12 @@
                 <input id="admin-new-remark" type="text" name="remark" class="form-input" maxlength="200" autocomplete="off">
             </div>
         </div>
-        {{if isset(.Roles)}}{{if len(.Roles) > 0}}
+        {* 角色区块常驻：没有可选角色时整块消失，会让人以为「这个系统不分角色」，
+           而不是「还没建角色」。空态给一句可执行的提示，账号照样可以先建出来。 *}
+        {{if isset(.Roles)}}
         <fieldset class="form-field form-field--wide">
             <legend class="form-label">{{ t("admFieldRoles", "角色") }}</legend>
+            {{if len(.Roles) > 0}}
             <p class="hint">{{ t("admRolesHint", "现在勾上的角色会与账号一起创建；之后也能在「分配角色」里改。") }}</p>
             <div class="checkbox-grid">
                 {{range _, role := .Roles}}
@@ -41,7 +44,10 @@
                 </label>
                 {{end}}
             </div>
+            {{else}}
+            <p class="hint">{{ t("adminNoRoleHint", "还没有可分配的角色：先建账号，之后在「分配角色」里补上。") }}</p>
+            {{end}}
         </fieldset>
-        {{end}}{{end}}
+        {{end}}
 {{yield drawerClose(saveLabel=t("admCreateSubmit", "创建管理员"), cancelLabel=t("uiActionCancel", "取消"),
     allowed=isset(.Buttons["admin.create"]))}}

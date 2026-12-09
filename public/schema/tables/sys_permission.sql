@@ -572,8 +572,6 @@ INSERT INTO public.sys_permission VALUES
 	(751, 'l10n:ai', 'AI 预译与批量审核', 'l10n', '/api/translations/ai', 'POST', 1, NULL, 0, '2026-12-05 02:40:00+00', 0, '2026-12-05 02:40:00+00'),
 	(752, 'l10n:settings', 'AI 预译设置', 'l10n', '/api/translations/settings', 'POST', 1, NULL, 0, '2026-12-05 02:40:00+00', 0, '2026-12-05 02:40:00+00'),
 	(753, 'system:diagnostics', '查看运行诊断', 'system', '/admin/system/diagnostics', 'GET', 1, NULL, 0, '2026-12-05 04:30:00+00', 0, '2026-12-05 04:30:00+00'),
-	(754, 'dev:uikit', '查看组件陈列页', 'system', '/admin/dev/ui-kit', 'GET', 1, NULL, 0, '2026-12-05 09:10:00+00', 0, '2026-12-05 09:10:00+00'),
-	(755, 'dev:uikitsse', '组件陈列页 SSE 演示流', 'system', '/admin/dev/ui-kit/stream', 'GET', 1, NULL, 0, '2026-12-05 09:10:00+00', 0, '2026-12-05 09:10:00+00'),
 	(756, 'l10n:batch', '多语言批量写入', 'l10n', '/api/translations/save-batch', 'POST', 1, NULL, 0, '2026-12-08 07:40:00+00', 0, '2026-12-08 07:40:00+00'),
 	(757, 'inventory:reason_delete', '删除变动原因', 'inventory', '/api/inventory/reason/delete', 'POST', 1, NULL, 0, '2026-12-08 14:20:00+00', 0, '2026-12-08 14:20:00+00'),
 	(758, 'user:customer_create', '新建客户', 'user', '/api/customer/create', 'POST', 1, NULL, 0, '2026-12-09 00:00:00+00', 0, '2026-12-09 00:00:00+00')

@@ -951,6 +951,14 @@
       "remark": "admin/administrators.html"
     },
     {
+      "key": "adminNoRoleHint",
+      "value": "还没有可分配的角色：先建账号，之后在「分配角色」里补上。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/drawers/administrator_new.html: 无角色时的空态提示"
+    },
+    {
       "key": "aiFabEmpty",
       "value": "没有拿到回答。可以到「全部会话」里看这一轮的详情。",
       "scope": "admin_ui",

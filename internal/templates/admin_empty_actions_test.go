@@ -43,6 +43,21 @@ func countEmptyActions(out string) int {
 	return strings.Count(out, `class="empty-actions"`)
 }
 
+// emptyActionsRegion 取出空态动作区的 HTML 片段（从 .empty-actions 到它自己的 </div>），
+// 让断言只作用于「空态那颗入口」，不会被同页列表卡头部的主行动误判。
+func emptyActionsRegion(t *testing.T, label, out string) string {
+	t.Helper()
+	start := strings.Index(out, `class="empty-actions"`)
+	if start < 0 {
+		t.Fatalf("%s：没有空态动作区", label)
+	}
+	end := strings.Index(out[start:], "</div>")
+	if end < 0 {
+		t.Fatalf("%s：空态动作区未闭合", label)
+	}
+	return out[start : start+end]
+}
+
 func assertEmptyActions(t *testing.T, label, out string, n int, wantHref string) {
 	t.Helper()
 	if got := countEmptyActions(out); got != n {
@@ -94,12 +109,40 @@ func marketingProbeData(over map[string]any) map[string]any {
 }
 
 func TestAdminEmptyStateHasActions(t *testing.T) {
-	t.Run("menus/有新建权限→新建菜单按钮", func(t *testing.T) {
+	t.Run("menus/有新建权限→空态抽屉新建入口", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{
 			"Rows": []any{}, "Parents": []any{}, "Buttons": map[string]any{"menu.create": true},
 		})
 		assertEmptyKeepsTableHead(t, "menus", out, "8", []string{"还没有菜单"})
-		assertEmptyActions(t, "menus", out, 1, `href="/admin/menus/new"`)
+		assertEmptyActions(t, "menus", out, 1, "")
+		// 新建入口是抽屉（GET 片段进 #admin-drawer-body），不再是整页跳转的 <a href>：
+		// 空态里必须有一颗能用的抽屉按钮。
+		for _, want := range []string{"data-drawer-open", `hx-get="/admin/menus/new"`, `hx-target="#admin-drawer-body"`} {
+			if !strings.Contains(emptyActionsRegion(t, "menus", out), want) {
+				t.Errorf("menus：空态动作缺少 %q", want)
+			}
+		}
+		// 列表卡头部的主行动与空态那颗是同一份抽屉按钮：两处入口都不能缺席。
+		if got := strings.Count(out, `hx-get="/admin/menus/new"`); got != 2 {
+			t.Errorf("menus：列表卡头部 + 空态应各有一颗新建入口，实际 %d 处", got)
+		}
+		// 反向：形态回退成整页链接时判失败。
+		if strings.Contains(out, `href="/admin/menus/new"`) {
+			t.Error("menus：新建入口又变回整页跳转（应为抽屉按钮）")
+		}
+	})
+
+	t.Run("menus/无新建权限→空态没有新建入口", func(t *testing.T) {
+		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{
+			"Rows": []any{}, "Parents": []any{}, "Buttons": map[string]any{},
+		})
+		assertEmptyKeepsTableHead(t, "menus", out, "8", []string{"还没有菜单"})
+		if got := countEmptyActions(out); got != 0 {
+			t.Errorf("menus：无菜单权限时空态不该有动作区，实际 %d 处", got)
+		}
+		if strings.Contains(out, `hx-get="/admin/menus/new"`) {
+			t.Error("menus：无菜单权限时仍渲染了新建入口")
+		}
 	})
 
 	// 权限抽屉改为按需加载的片段（GET /admin/roles/permissions/drawer），

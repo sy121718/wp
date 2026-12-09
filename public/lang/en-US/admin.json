@@ -967,6 +967,14 @@
       "remark": "admin/administrators.html"
     },
     {
+      "key": "adminNoRoleHint",
+      "value": "No roles to assign yet: create the account now and add roles later under Assign roles.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/drawers/administrator_new.html: 无角色时的空态提示"
+    },
+    {
       "key": "aiFabEmpty",
       "value": "No answer came back. Open All sessions for this turn's details.",
       "scope": "admin_ui",

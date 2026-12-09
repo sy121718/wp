@@ -20,11 +20,15 @@ import (
 	"go_wp/pkg/mcp"
 	"go_wp/pkg/utils"
 	text "go_wp/pkg/view/jet"
+
+	"github.com/stretchr/testify/require"
 )
 
 func trStub(_, fallback string) string { return fallback }
 
-func renderPage(t *testing.T, instance string, data map[string]any) string {
+// renderPart 与 renderPage 同源，但把渲染错误交回调用方：
+// 「这份数据不会让 Jet 中断」本身就是某些用例要断言的事实。
+func renderPart(t *testing.T, instance string, data map[string]any) (string, error) {
 	t.Helper()
 	data["t"] = trStub
 	data["csrf_token"] = "test-csrf"
@@ -34,11 +38,18 @@ func renderPage(t *testing.T, instance string, data map[string]any) string {
 	c := webtest.Context(nil, rec)
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/", nil))
 	text.AttachScope(c)
-	if err := templates.NewJetHTMLRender("../../../../templates", true).
-		View(c.Writer(), c.Request(), 0, instance, data); err != nil {
+	err := templates.NewJetHTMLRender("../../../../templates", true).
+		View(c.Writer(), c.Request(), 0, instance, data)
+	return rec.Body.String(), err
+}
+
+func renderPage(t *testing.T, instance string, data map[string]any) string {
+	t.Helper()
+	body, err := renderPart(t, instance, data)
+	if err != nil {
 		t.Fatalf("渲染 %s 失败: %v", instance, err)
 	}
-	return rec.Body.String()
+	return body
 }
 
 func pageDataFor(tokens []aidto.TokenRow, tools []aidto.ToolRow) map[string]any {
@@ -154,6 +165,49 @@ func TestTokenRowsFormatsEmptyTimes(t *testing.T) {
 	if rows[1].LastUsed != nil || rows[1].ExpiresAt != nil {
 		t.Errorf("nil 时刻应保持 nil（由模板决定显示什么）: %v / %v", rows[1].LastUsed, rows[1].ExpiresAt)
 	}
+}
+
+// 令牌面板与撤销行读的是 aidto.TokenRow（Prefix / Revoked / LastUsed / ExpiresAt），
+// service 交的却是 aidto.TokenItem：两者之间必须经 tokenRows 转换。直接把 TokenItem
+// 塞进 Tokens，Jet 会在 `{{r.Prefix}}` 处中断 —— 整页与 ?panel=1 片段一起变成 500。
+func TestMcpTokenPanelRendersRowFactsFromTokenItems(t *testing.T) {
+	items := []aidto.TokenItem{
+		{
+			ID: 9, Name: "dsh 本地客户端", TokenPrefix: "wp_pat_9zz9",
+			Scopes: []string{"order:list"}, Status: int16(aienums.TokenStatusActive),
+		},
+		{ID: 10, Name: "旧令牌", TokenPrefix: "wp_pat_old0", Status: int16(aienums.TokenStatusRevoked)},
+	}
+
+	rows := tokenRows(items)
+	require.Len(t, rows, 2)
+	require.Equal(t, "wp_pat_9zz9", rows[0].Prefix)
+	require.True(t, rows[1].Revoked)
+
+	panel := map[string]any{
+		"Tokens":      utils.AnySlice(rows),
+		"HasRevoked":  hasRevokedToken(items),
+		"HideRevoked": false,
+		"MineOnly":    false,
+		"PanelURL":    "/admin/ai/mcp",
+	}
+	body, err := renderPart(t, aiTokenPanelTemplate, panel)
+	require.NoError(t, err, "令牌面板：TokenItem 经 tokenRows 转换后必须能渲染")
+	require.Contains(t, body, "wp_pat_9zz9")
+	require.Contains(t, body, "已撤销")
+
+	row, err := renderPart(t, aiTokenRowTemplate, map[string]any{"Token": rows[0]})
+	require.NoError(t, err, "令牌行：TokenRow 的字段必须全部命中模板")
+	require.Contains(t, row, "wp_pat_9zz9…")
+
+	// 整页也要过一遍：500 就是在整页渲染时发生的（?panel=1 与 /admin/my/ai-tokens 同源）。
+	page := pageDataFor(nil, nil)
+	page["Tokens"] = utils.AnySlice(rows)
+	pageBody, err := renderPart(t, "admin/ai/mcp", page)
+	require.NoError(t, err, "整页：TokenItem 经 tokenRows 后必须能渲染完")
+	require.Contains(t, pageBody, "wp_pat_9zz9")
+	require.True(t, strings.HasSuffix(strings.TrimSpace(pageBody), "</html>"),
+		"整页没有渲染到 </html>：模板在某一行中断了")
 }
 
 func TestMcpEndpointURLUsesForwardedProto(t *testing.T) {

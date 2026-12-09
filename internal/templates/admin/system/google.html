@@ -70,11 +70,13 @@
         </form>
 
         <div class="conn-test">
-            <button type="button" class="btn btn-sm" hx-post="/admin/system/google/test"
-                    hx-target="#seo-google-test-result" hx-swap="innerHTML" hx-sync="this:drop"
-                    hx-disable="this">
-                {{t("seoConnTest", "测试连通性")}}
-            </button>
+            <form data-write hx-post="/admin/system/google/test"
+                  hx-target="#seo-google-test-result" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                {{csrfField()}}
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <button type="submit" class="btn btn-sm">{{t("seoConnTest", "测试连通性")}}</button>
+            </form>
             <div id="seo-google-test-result" role="region" aria-live="polite"></div>
         </div>
     </section>
