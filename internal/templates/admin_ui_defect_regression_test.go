@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -252,6 +253,35 @@ func TestTemplatesDoNotDoubleWrapRouteWithSafeURL(t *testing.T) {
 	}
 	if len(bad) > 0 {
 		t.Errorf("发现 %d 处对 route() 重复包裹 safeURL（route 已返回 safeURL(href)，直接取用即可）：\n%s",
+			len(bad), strings.Join(bad, "\n"))
+	}
+}
+
+// 模板侧的 sprintf 把每个实参都 stringify 后再交给 fmt，所以 %d / %f 永远拿不到数字，
+// 页面上会直接印出 %!d(string=3)。数字格式统一由 fixed() 或 %s 承担。
+func TestTemplatesDoNotUseNumericVerbsInSprintf(t *testing.T) {
+	verb := regexp.MustCompile(`sprintf\([^)]*%[-+ 0-9.#]*[dfxeEgG]`)
+	var bad []string
+	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(path) != ".html" {
+			return err
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for i, line := range strings.Split(string(raw), "\n") {
+			if verb.MatchString(line) {
+				bad = append(bad, fmt.Sprintf("%s:%d: %s", path, i+1, strings.TrimSpace(line)))
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("遍历模板目录失败: %v", err)
+	}
+	if len(bad) > 0 {
+		t.Errorf("发现 %d 处 sprintf 使用数字占位符（实参已被 stringify，数字占位拿不到数字；请改用字符串占位或 fixed()）：\n%s",
 			len(bad), strings.Join(bad, "\n"))
 	}
 }
