@@ -1,4 +1,4 @@
-{* admin/product/product_tags.html — 标签双栏工作区：左快速新增/编辑 + 右搜索与列表（含预览与完整编辑跳转）。 *}
+{* admin/product/product_tags.html — 商品标签列表：顶栏新建走右抽屉，行内编辑直达完整编辑页（含落地页与规则配置）。 *}
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/empty_state_shell.html"}}
@@ -127,14 +127,8 @@
                                 </td>
                                 <td>{{if tag.RecalcAt.TimeOrZero()}}{{formatTime(tag.RecalcAt)}}{{else}}{{t("tagRecalcNone", "未按规则重算过")}}{{end}}</td>
                                 <td class="col-actions">
-                                    <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "tag", "id", tag.ID) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
                                     {{if canUpdate}}
-                                    <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                                            data-drawer-title="{{tag.Name}}"
-                                            hx-get="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID, "drawer", "1") }}"
-                                            hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                                            hx-sync="this:drop">{{ t("uiActEdit", "编辑") }}</button>
-                                    <a class="btn btn-sm" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
+                                    <a class="btn btn-sm" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}">{{ t("uiActEdit", "编辑") }}</a>
                                     {{end}}
                                     {{if tag.Kind == "rule"}}
                                     <button data-requires-js hidden type="submit" form="tag-recalc-{{tag.ID}}" class="btn btn-sm">{{ t("tagListRecalc", "重算") }}</button>

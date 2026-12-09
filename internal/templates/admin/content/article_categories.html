@@ -1,5 +1,4 @@
-{* admin/content/article_categories.html — 文章分类一页式工作区：列表按父子树排序，新建/编辑走抽屉。
-   编辑入口用抽屉控件已实现的 URL 协议：?drawer-url=<抽屉片段地址>，刷新后抽屉自动恢复。 *}
+{* admin/content/article_categories.html — 文章分类列表页：顶栏新建走右抽屉，行内编辑直达完整编辑页（含落地页模板、可视化画布与发布）。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/list_shell.html"}}
@@ -13,7 +12,6 @@
 {{projects := .Projects}}
 {{keyword := .Keyword}}
 {{clearFilterURL := .ClearFilterURL}}
-{{publishAvailable := .PublishAvailable}}
 {{canCreate := isset(.Buttons["content.create"])}}
 {{canUpdate := isset(.Buttons["content.update"])}}
 {{canDelete := isset(.Buttons["content.delete"])}}
@@ -106,28 +104,11 @@
                         {{end}}
                     </td>
                     <td class="col-actions">
-                        <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/article-categories/preview", "projectId", r.ProjectID, "id", r.ID) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
                         {{if canUpdate}}
-                        <button type="button" class="btn btn-sm btn-ghost"
-                                data-drawer-open
-                                hx-get="{{ queryURL("/admin/article-categories/form", "projectId", r.ProjectID, "id", r.ID) }}"
-                                hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                                data-drawer-title="{{ r.Title }}">{{ t("taxQuickEdit", "编辑") }}</button>
-                        <a class="btn btn-sm" href="{{ queryURL("/admin/article-categories/detail", "projectId", r.ProjectID, "id", r.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
-                        {{end}}
-                        {{if publishAvailable}}
-                        <button type="submit" form="artcat-vis-{{r.ID}}" class="btn btn-sm btn-primary">{{ t("artCatVisBtn", "可视化设计") }}</button>
-                        <button type="submit" form="artcat-pub-{{r.ID}}" class="btn btn-sm">{{ t("artCatPubBtn", "发布归档") }}</button>
-                        {{if r.HasCustomLanding}}
-                        <button type="submit" form="artcat-reset-{{r.ID}}" class="btn btn-sm btn-ghost">{{ t("artCatResetBtn", "恢复默认归档") }}</button>
-                        {{end}}
-                        {{end}}
-                        {{if r.Published && r.PublicURL != ""}}
-                        <a class="btn btn-sm btn-ghost" href="{{ safeURL((r.PublicURL)) }}" target="_blank" rel="noopener">{{ t("artsOnline", "线上") }}</a>
+                        <a class="btn btn-sm" href="{{ queryURL("/admin/article-categories/detail", "projectId", r.ProjectID, "id", r.ID) }}">{{ t("artsEdit", "编辑") }}</a>
                         {{end}}
                         {{if canDelete}}
-                        <button type="submit" form="artcat-del-{{r.ID}}" class="btn btn-sm btn-danger"
-                                hx-confirm="{{ t("artCatDelAsk", "确定删除该文章分类？") }}">{{ t("artsDelete", "删除") }}</button>
+                        <button type="submit" form="artcat-del-{{r.ID}}" class="btn btn-sm btn-danger">{{ t("artsDelete", "删除") }}</button>
                         {{end}}
                     </td>
                 </tr>
@@ -139,43 +120,18 @@
     {{yield listCardClose()}}
 
     {{if !.Empty}}
+    {{if canDelete}}
     {{range _, r := rows}}
-    {{if publishAvailable}}
-    <form id="artcat-vis-{{r.ID}}" class="hidden-form" method="post" action="/admin/article-categories/visual"
-          data-write hx-post="/admin/article-categories/visual" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-nav="[data-article-category-visual-link]">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <input type="hidden" name="projectId" value="{{r.ProjectID}}">
-        <input type="hidden" name="id" value="{{r.ID}}">
-        <div data-write-result></div>
-    </form>
-    <form id="artcat-pub-{{r.ID}}" class="hidden-form" method="post" action="/admin/article-categories/publish"
-          data-write hx-post="/admin/article-categories/publish" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <input type="hidden" name="projectId" value="{{r.ProjectID}}">
-        <input type="hidden" name="id" value="{{r.ID}}">
-        <div data-write-result></div>
-    </form>
-    {{if r.HasCustomLanding}}
-    <form id="artcat-reset-{{r.ID}}" class="hidden-form" method="post" action="/admin/article-categories/reset-archive"
-          data-write hx-post="/admin/article-categories/reset-archive" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <input type="hidden" name="projectId" value="{{r.ProjectID}}">
-        <input type="hidden" name="id" value="{{r.ID}}">
-        <div data-write-result></div>
-    </form>
-    {{end}}
-    {{end}}
     <form id="artcat-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/article-categories/delete"
           data-write hx-post="/admin/article-categories/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+          hx-confirm="{{ t("artCatDelAsk", "确定删除该文章分类？") }}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{r.ProjectID}}">
         <input type="hidden" name="id" value="{{r.ID}}">
         <div data-write-result></div>
     </form>
+    {{end}}
     {{end}}
     {{end}}
 </div>

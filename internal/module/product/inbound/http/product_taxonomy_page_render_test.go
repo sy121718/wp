@@ -197,18 +197,19 @@ func (s *taxonomyEditPageStub) GetBrand(_ context.Context, req *productdto.GetBr
 }
 
 func TestTaxonomyPagesUseDrawerEntries(t *testing.T) {
-	// 四个分类学页面统一「列表 + 右抽屉」：左侧常驻内联表单已移除，新增/编辑都由抽屉入口发起。
+	// 四个分类学页面统一「顶栏新建走右抽屉 + 行内精简为编辑/删除」：左侧常驻内联表单与冗余预览/双编辑入口均已移除。
 	for _, p := range taxonomyPages {
 		t.Run(p.name+"_抽屉入口", func(t *testing.T) {
 			rec := taxonomyJSONWriteRequest(t, taxonomyHandle(p.success()), p.route, p.path, taxonomyAllButtons())
 			body := rec.Body.String()
 			assertContainsAll(t, body, []string{
-				"预览前台",
 				"data-drawer-open",
 				`hx-target="#admin-drawer-body"`,
 			})
-			if strings.Contains(body, "taxonomy-split") {
-				t.Fatal("列表页不该再保留左侧常驻内联表单（taxonomy-split）")
+			for _, unwanted := range []string{"taxonomy-split", "预览前台", "完整编辑"} {
+				if strings.Contains(body, unwanted) {
+					t.Fatalf("列表页不该再包含 %q", unwanted)
+				}
 			}
 		})
 	}
@@ -218,7 +219,13 @@ func TestTaxonomyPagesUseDrawerEntries(t *testing.T) {
 			brands:     []*productdto.BrandResp{{ID: "b1", ProjectID: "p1", Name: "品牌一"}},
 			tags:       []*productdto.TagResp{{ID: "t1", ProjectID: "p1", Name: "手工标签", Kind: "manual"}},
 		}), route, route+"?project=p1", taxonomyAllButtons())
-		assertContainsAll(t, rec.Body.String(), []string{"data-drawer-open", "预览前台", "完整编辑"})
+		body := rec.Body.String()
+		assertContainsAll(t, body, []string{"data-drawer-open", "编辑", "删除"})
+		for _, unwanted := range []string{"预览前台", "完整编辑"} {
+			if strings.Contains(body, unwanted) {
+				t.Fatalf("%s 列表行操作列不该再包含 %q", route, unwanted)
+			}
+		}
 	}
 }
 

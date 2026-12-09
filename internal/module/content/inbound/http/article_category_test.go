@@ -34,10 +34,16 @@ func TestArticleCategoryTemplatesRender(t *testing.T) {
 	}
 	for _, want := range []string{
 		"文章分类（1）", "行业资讯", "/blog/new", "默认归档筛选",
-		"/admin/article-categories/visual", "/admin/article-categories/publish",
+		"/admin/article-categories/detail?projectId=proj-1&amp;id=cat-1",
+		"/admin/article-categories/delete",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("文章分类列表页缺少 %q", want)
+		}
+	}
+	for _, unwanted := range []string{"/admin/article-categories/visual", "/admin/article-categories/publish"} {
+		if strings.Contains(body, unwanted) {
+			t.Errorf("文章分类列表页不应再包含 %q", unwanted)
 		}
 	}
 
@@ -146,7 +152,6 @@ func TestArticleCategoryOnePageListWithDrawers(t *testing.T) {
 	for _, want := range []string{
 		"data-drawer-open",
 		`hx-get="/admin/article-categories/new?projectId=proj-1"`,
-		`hx-get="/admin/article-categories/form?projectId=proj-1&amp;id=cat-1"`,
 		"上级分类",
 		"行业资讯",
 		"/blog/category/news",
@@ -156,8 +161,10 @@ func TestArticleCategoryOnePageListWithDrawers(t *testing.T) {
 			t.Errorf("文章分类一页式列表缺少 %q", want)
 		}
 	}
-	if strings.Contains(listPage, "taxonomy-split") {
-		t.Errorf("文章分类页不应再保留左侧内联表单（taxonomy-split）")
+	for _, unwanted := range []string{"taxonomy-split", "预览前台", "可视化设计", "发布归档"} {
+		if strings.Contains(listPage, unwanted) {
+			t.Errorf("文章分类列表页不应再包含 %q", unwanted)
+		}
 	}
 
 	fullEdit := renderAdminTemplate(t, ArticleCategoryEditPageTemplate, articleLayoutData(&contentdto.ArticleCategoryEditPageResp{

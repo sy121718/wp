@@ -1,4 +1,4 @@
-{* admin/product/product_categories.html — 分类树列表：新增/编辑走右抽屉，预览与落地页仍走完整编辑页。 *}
+{* admin/product/product_categories.html — 分类树列表：顶栏新建走右抽屉，行内编辑直达完整编辑页（含 SEO 与落地页设置）。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
@@ -108,14 +108,8 @@
                             <td>{{if row.Slug != ""}}<code>{{row.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
                             <td>{{row.Sort}}</td>
                             <td class="col-actions">
-                                <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "category", "id", row.ID) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
                                 {{if canUpdate}}
-                                <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
-                                        data-drawer-title="{{row.Name}}"
-                                        hx-get="{{ route("admin.product.categoriesEdit", "project", selectedProject, "id", row.ID, "drawer", "1") }}"
-                                        hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                                        hx-sync="this:drop">{{ t("uiActEdit", "编辑") }}</button>
-                                <a class="btn btn-sm" href="{{ route("admin.product.categoriesEdit", "project", selectedProject, "id", row.ID) }}">{{ t("taxFullEdit", "完整编辑") }}</a>
+                                <a class="btn btn-sm" href="{{ route("admin.product.categoriesEdit", "project", selectedProject, "id", row.ID) }}">{{ t("uiActEdit", "编辑") }}</a>
                                 {{end}}
                                 {{if canDelete}}
                                 <button data-requires-js hidden type="submit" form="category-del-{{row.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
