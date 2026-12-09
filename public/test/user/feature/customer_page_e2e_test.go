@@ -25,7 +25,6 @@ import (
 	usermodel "go_wp/internal/module/user/model"
 	userservice "go_wp/internal/module/user/service"
 	text "go_wp/pkg/view/jet"
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
 
@@ -40,12 +39,10 @@ type customerE2EEnv struct {
 func newCustomerE2EEnv(t *testing.T) *customerE2EEnv {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败: %v", err)
-	}
 	if db == nil {
 		return nil
 	}
+	support.ApplySchema(t, db)
 
 	ctx := context.Background()
 	projects := projectservice.NewService(db)
@@ -155,13 +152,17 @@ func TestCustomerPageE2EListDetailAndWrites(t *testing.T) {
 	})
 
 	t.Run("详情页的订单摘要走订单模块的只读聚合", func(t *testing.T) {
-		rec := env.get(t, "/admin/customers/detail?id="+strconv.FormatUint(customer.ID, 10))
+		// 详情页的工程上下文由查询串显式带上：夹具只建了一个工程，
+		// 但「取第一个工程」是回退路径，不该用来代表正常导航（模板给自己的下拉也带 project）。
+		rec := env.get(t, "/admin/customers/detail?id="+strconv.FormatUint(customer.ID, 10)+"&project="+env.project)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("详情页返回 %d", rec.Code)
 		}
 		body := rec.Body.String()
+		// 断言落在 customer_detail.html 的真实片段上：三个徽标（订单数 / 计入消费 / 累计消费）
+		// 与最近一单的直达链接。
 		for _, want := range []string{
-			"zoe@example.com", "订单数 2", "¥120.00", "E-2",
+			"zoe@example.com", "订单数 2", "计入消费 1 单", "¥120.00", "<code>E-2</code>",
 		} {
 			if !strings.Contains(body, want) {
 				t.Errorf("详情页缺少 %q", want)

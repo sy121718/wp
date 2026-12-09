@@ -19,7 +19,7 @@ import (
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
-	"go_wp/public/schema"
+	"go_wp/public/test/support"
 
 	"go_wp/pkg/web"
 )
@@ -348,9 +348,8 @@ func TestPurchasePermissionsAndMenuSeeded(t *testing.T) {
 	if f == nil {
 		return
 	}
-	if err := schema.Apply(f.db); err != nil {
-		t.Fatalf("载入 schema 失败: %v", err)
-	}
+	// 夹具已 Apply（并清掉默认站点）：这里不再重复 Apply，否则又会播回默认站点。
+	support.ApplySchema(t, f.db)
 	codes := []string{
 		"inventory:purchase_list", "inventory:purchase_get", "inventory:purchase_create",
 		"inventory:purchase_update", "inventory:purchase_receipt",

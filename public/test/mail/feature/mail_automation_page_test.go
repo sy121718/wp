@@ -180,7 +180,9 @@ func TestMailAutomationCanvasPageRenders(t *testing.T) {
 
 		"@keyframes sky-fade-in-up",
 		"/static/js/automation/index.js", "/static/css/automation.css",
-		"画布页流程", "保存位置",
+		// 保存按钮的文案已收口到词条 mlCanvasSave，结构判据落在按钮 id 上
+		// （internal/templates/admin/mail/mail_automation_canvas.html:46）。
+		"画布页流程", `id="autoSave"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("画布页缺少 %q；前 600 字：\n%s", want, firstN(body, 600))

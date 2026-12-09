@@ -25,7 +25,6 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	"go_wp/public/schema"
 	projectservice "go_wp/internal/module/project/service"
 	purchaseservice "go_wp/internal/module/purchase/service"
 
@@ -451,9 +450,7 @@ func TestInventoryPermissionsAndMenusSeeded(t *testing.T) {
 	if f == nil {
 		return
 	}
-	if err := schema.Apply(f.db); err != nil {
-		t.Fatalf("载入 schema 失败: %v", err)
-	}
+	// 夹具已 Apply（并清掉默认站点），这里只读权限点，不再重复 Apply。
 	var n int64
 	if err := f.db.Raw("SELECT COUNT(*) FROM sys_permission WHERE module = 'inventory'").Scan(&n).Error; err != nil {
 		t.Fatalf("查询权限点失败: %v", err)

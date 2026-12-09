@@ -25,16 +25,27 @@ func TestPaymentPagesRender(t *testing.T) {
 		Channels: []paymentservice.ChannelView{{Code: "cod", Title: "Cash on delivery", Mode: "live", Enabled: true}},
 		Selected: paymentservice.ChannelView{Code: "ext_checkout", Driver: "external_app", Fields: []paymentservice.ChannelField{{ConfigField: outbound.ConfigField{Key: "shared_secret", LabelKey: "sharedsecret", Secret: true}, Value: "********"}}},
 	}
+	// 断言落在模板现状上：设置页是「工程筛选 + 渠道卡片网格」，配置表单是 `.form-grid` 抽屉
+	// （internal/templates/admin/payment/settings.html:22/41、drawers/channel_config_form.html:19/80-82）。
 	for _, tc := range []struct {
-		name, marker string
-		bare         bool
-		value        any
+		name    string
+		markers []string
+		bare    bool
+		value   any
 	}{
-		{"admin/payment/settings.html", `<select class="form-select" name="project">`, false, data},
-		{"admin/payment/transactions.html", "<th>订单号</th>", false, data},
-		{"admin/payment/webhooks.html", "<th>订单号</th>", false, data},
-		{"admin/payment/drawers/channel_config_form.html", "type=\"password\" name=\"fieldValue\"", true, data},
-		{"fragments/site_payment_return.html", "ORDER-42", true, &paymentdto.ReturnReceipt{OrderNo: "ORDER-42", Status: "pending"}},
+		{"admin/payment/settings.html", []string{
+			`id="payment-settings-project" name="project"`,
+			`class="stat-grid payment-channel-grid"`,
+			`data-channel="cod"`,
+		}, false, data},
+		{"admin/payment/transactions.html", []string{"<th>订单号</th>"}, false, data},
+		{"admin/payment/webhooks.html", []string{"<th>订单号</th>"}, false, data},
+		{"admin/payment/drawers/channel_config_form.html", []string{
+			`class="form-grid"`,
+			`name="fieldKey"`,
+			`id="pay-ch-field-shared_secret" name="fieldValue"`,
+		}, true, data},
+		{"fragments/site_payment_return.html", []string{"ORDER-42"}, true, &paymentdto.ReturnReceipt{OrderNo: "ORDER-42", Status: "pending"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -47,8 +58,11 @@ func TestPaymentPagesRender(t *testing.T) {
 			} else {
 				view.RenderPage(c, tc.name, tc.value)
 			}
-			if len(c.Errors()) != 0 || rec.Code != 200 || !strings.Contains(rec.Body.String(), tc.marker) {
-				t.Fatalf("渲染 %s: %d %v; 缺少 %q", tc.name, rec.Code, c.Errors(), tc.marker)
+			body := rec.Body.String()
+			for _, marker := range tc.markers {
+				if len(c.Errors()) != 0 || rec.Code != 200 || !strings.Contains(body, marker) {
+					t.Fatalf("渲染 %s: %d %v; 缺少 %q", tc.name, rec.Code, c.Errors(), marker)
+				}
 			}
 		})
 	}

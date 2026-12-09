@@ -25,7 +25,6 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
 
@@ -45,9 +44,8 @@ func newVariantListFixture(t *testing.T) *variantListFixture {
 		return nil
 	}
 
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败：%v", err)
-	}
+	// 夹具按「工程唯一」组织：ApplySchema 顺带清掉 defaults.sql 播的默认站点。
+	support.ApplySchema(t, db)
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "变体清单测试工程"})
 	if err != nil {

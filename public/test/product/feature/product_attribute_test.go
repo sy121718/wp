@@ -20,7 +20,6 @@ import (
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	"go_wp/pkg/i18n"
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
 
@@ -65,9 +64,8 @@ func newAttrFixture(t *testing.T) *attrFixture {
 		return nil
 	}
 	// 迁移只建表，seed 得单独跑：sys_i18n 的词条就是 seed 写进去的。
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败：%v", err)
-	}
+	// 走 ApplySchema 而不是 schema.Apply：夹具按「工程唯一」组织，不能让默认站点留下。
+	support.ApplySchema(t, db)
 	loadFeatureWords(t, db)
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "属性测试工程"})

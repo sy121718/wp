@@ -3,7 +3,7 @@ package feature
 import (
 	"testing"
 
-	"go_wp/public/schema"
+	"go_wp/public/test/support"
 )
 
 var miscPageErrI18nKeys = []string{
@@ -61,8 +61,7 @@ func TestMiscPageErrI18nSeededAndIdempotent(t *testing.T) {
 
 	assertSeeded(t, "首次执行 schema.Apply 后")
 
-	if err := schema.Apply(f.db); err != nil {
-		t.Fatalf("重复载入 schema 失败（408 不幂等）: %v", err)
-	}
+	// 再 Apply 一次是幂等性判据；走 ApplySchema 顺带清掉 defaults.sql 会补回的默认站点。
+	support.ApplySchema(t, f.db)
 	assertSeeded(t, "重复执行 schema.Apply 后")
 }

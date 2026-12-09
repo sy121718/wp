@@ -29,7 +29,6 @@ import (
 	purchaseservice "go_wp/internal/module/purchase/service"
 
 	"go_wp/pkg/i18n"
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
 
@@ -48,12 +47,10 @@ type mdFixture struct {
 func newMDFixture(t *testing.T) *mdFixture {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败: %v", err)
-	}
 	if db == nil {
 		return nil
 	}
+	support.ApplySchema(t, db)
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "变更记录测试工程"})
 	if err != nil {

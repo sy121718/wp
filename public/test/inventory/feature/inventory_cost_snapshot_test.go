@@ -9,7 +9,7 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	productdto "go_wp/internal/module/product/dto"
 
-	"go_wp/public/schema"
+	"go_wp/public/test/support"
 )
 
 func movementUnitCostOfBatch(t *testing.T, f *invFixture, batchID string) *float64 {
@@ -144,9 +144,8 @@ func TestCostSnapshotMigrationAppliesIdempotently(t *testing.T) {
 		return
 	}
 
-	if err := schema.Apply(f.db); err != nil {
-		t.Fatalf("载入 schema 失败（幂等性被破坏）: %v", err)
-	}
+	// 夹具已 Apply 过一次：这里再 Apply 一次就是「幂等」判据本身。
+	support.ApplySchema(t, f.db)
 	// 阶段 E：order_items 不再存成本（成本经仓库出库单单位成本快照承载），
 	// 这里改为断言该列已下线、且出库单明细保留冻结单位成本快照列。
 	var orderCostColumns int
