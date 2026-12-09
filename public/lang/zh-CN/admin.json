@@ -4388,6 +4388,22 @@
       "remark": "admin/permissions.html"
     },
     {
+      "key": "permGroupAll",
+      "value": "本组全选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "role 权限点 / AI scope 选择器：分组折叠后的组级操作"
+    },
+    {
+      "key": "permGroupNone",
+      "value": "本组清空",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "role 权限点 / AI scope 选择器：分组折叠后的组级操作"
+    },
+    {
       "key": "permListClose",
       "value": "）",
       "scope": "admin_ui",

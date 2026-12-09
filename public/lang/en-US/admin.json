@@ -4404,6 +4404,22 @@
       "remark": "admin/permissions.html"
     },
     {
+      "key": "permGroupAll",
+      "value": "Select all in group",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "role permission picker / AI scope picker: per-group actions"
+    },
+    {
+      "key": "permGroupNone",
+      "value": "Clear group",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "role permission picker / AI scope picker: per-group actions"
+    },
+    {
       "key": "permListClose",
       "value": ")",
       "scope": "admin_ui",

@@ -14,6 +14,9 @@
  *
  * 搜索只影响显示、不影响提交：保存始终提交**全部勾选**（清单里没搜到但勾着的项照常提交），
  * 与角色权限抽屉的搜索同一约定 —— 否则「搜完点保存」会被误当成「只保存搜到的那些」。
+ *
+ * 分组可折叠 + 组全选/组清空：候选近 300 条铺开时，管理员要么逐个勾、要么被长度劝退。
+ * 折叠只改显示（body[hidden]），组全选只动本组的勾选框，两者都要走 refreshCount 同步计数。
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
@@ -83,6 +86,30 @@
                     refreshCount();
                 });
             }
+
+            /* 分组操作走事件委托：抽屉每次都重建 DOM，逐个绑定会随打开次数泄漏监听。
+               注意组清空用的是 data-perm-picker-group-none，与顶部全局清空的
+               data-perm-picker-none 是两个不同的属性名（不能被同一个 selector 命中）。 */
+            picker.addEventListener('click', function (event) {
+                var target = event.target instanceof Element ? event.target : null;
+                if (!target) { return; }
+                var group = target.closest<HTMLElement>('[data-perm-picker-group]');
+                if (!group) { return; }
+                if (target.closest('[data-perm-picker-toggle]')) {
+                    var body = group.querySelector<HTMLElement>('[data-perm-picker-group-body]');
+                    if (!body) { return; }
+                    body.hidden = !body.hidden;
+                    var toggle = target.closest('[data-perm-picker-toggle]');
+                    if (toggle) { toggle.setAttribute('aria-expanded', body.hidden ? 'false' : 'true'); }
+                    return;
+                }
+                var all = target.closest('[data-perm-picker-group-all]');
+                var none = target.closest('[data-perm-picker-group-none]');
+                if (!all && !none) { return; }
+                var groupBoxes = group.querySelectorAll<HTMLInputElement>('[data-perm-picker-item]');
+                for (var i = 0; i < groupBoxes.length; i++) { groupBoxes[i].checked = !!all; }
+                refreshCount();
+            });
 
             if (searchEl) { searchEl.addEventListener('input', applyFilter); }
 

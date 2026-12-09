@@ -18,7 +18,16 @@
         <div class="perm-picker-list">
             {{range _, g := .Groups}}
             <div class="perm-picker-group" data-perm-picker-group>
-                <p class="perm-picker-group-title">{{g.Module}}</p>
+                <div class="perm-picker-group-head">
+                    <button type="button" class="perm-picker-group-title" data-perm-picker-toggle aria-expanded="true">
+                        <span class="perm-picker-caret" aria-hidden="true">▾</span>{{g.Module}}
+                    </button>
+                    <span class="perm-picker-group-acts">
+                        <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-group-all>{{t("permGroupAll", "本组全选")}}</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-group-none>{{t("permGroupNone", "本组清空")}}</button>
+                    </span>
+                </div>
+                <div class="perm-picker-group-body" data-perm-picker-group-body>
                 {{range _, it := g.Items}}
                 <label class="perm-picker-row" data-perm-picker-row data-perm-picker-text="{{it.Code}} {{it.Name}}">
                     <input type="checkbox" data-perm-picker-item name="scopes" value="{{it.Code}}"{{if it.Checked}} checked{{end}}>
@@ -26,6 +35,7 @@
                     <span class="perm-picker-name">{{it.Name}}</span>
                 </label>
                 {{end}}
+                </div>
             </div>
             {{end}}
         </div>
