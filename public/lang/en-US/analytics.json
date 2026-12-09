@@ -1410,6 +1410,14 @@
       "remark": ""
     },
     {
+      "key": "seoConnNetFail",
+      "value": "Could not reach the upstream service. Check the network and credentials.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "analytics/seo_conn_test.go"
+    },
+    {
       "key": "seoConnOK",
       "value": "Connection OK",
       "scope": "admin_ui",

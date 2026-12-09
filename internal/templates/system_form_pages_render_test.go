@@ -1,6 +1,7 @@
 package templates
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
@@ -202,5 +203,52 @@ func TestAdministratorNewKeepsRoleBlockWithoutRoles(t *testing.T) {
 	pair := langs["adminNoRoleHint"]
 	if pair == nil || !pair["zh-CN"] || !pair["en-US"] {
 		t.Fatalf("词条 adminNoRoleHint 中英不成对：%v", pair)
+	}
+}
+
+// 连通性自检失败时片段只拿「错误 key」，由模板自己 t() 取词：把裸 key（seoConnBad）
+// 印在页面上等于把内部标识交给管理员。这条锁两件事：结构上必须走 t(.ErrKey, …)，
+// 行为上渲染结果里不出现裸 key；非业务错误（没有 key）落到归口文案。
+func TestSeoConnTestResultTranslatesErrorKey(t *testing.T) {
+	source, err := os.ReadFile("../templates/admin/system/components/conn_test_result.html")
+	if err != nil {
+		t.Fatalf("读取结果片段失败: %v", err)
+	}
+	if !strings.Contains(string(source), "t(.ErrKey") {
+		t.Error("conn_test_result.html 必须对错误 key 取词（t(.ErrKey, …)），不能直接输出 .Err")
+	}
+	if strings.Contains(string(source), "{{ .Err }}") || strings.Contains(string(source), "{{.Err}}") {
+		t.Error("conn_test_result.html 仍在直接输出错误事实")
+	}
+
+	cases := []struct {
+		name string
+		data map[string]any
+		want string
+	}{
+		{
+			name: "业务错误 key 不泄漏",
+			data: map[string]any{"Result": nil, "Failed": true, "ErrKey": "seoConnBad"},
+			want: "连接失败",
+		},
+		{
+			name: "无 key 落到归口文案",
+			data: map[string]any{"Result": nil, "Failed": true, "ErrKey": ""},
+			want: "没有连上上游服务",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			out, err := render(t, groupDSet(t), "admin/system/components/conn_test_result", tc.data, groupDRenderScope())
+			if err != nil {
+				t.Fatalf("渲染结果片段失败: %v", err)
+			}
+			if !strings.Contains(out, tc.want) {
+				t.Errorf("结果片段缺少 %q，实际输出：%s", tc.want, out)
+			}
+			if strings.Contains(out, "seoConnBad") {
+				t.Errorf("结果片段泄漏了裸错误 key：%s", out)
+			}
+		})
 	}
 }

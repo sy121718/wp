@@ -1,13 +1,16 @@
 {* admin/system/components/conn_test_result.html — 连通性自检的结果片段（Google 与 DataForSEO 共用）。
 
    只回答三件事：通不通、看到几个资源、能不能继续用。上游的响应原文不进页面
-   （里面可能有账号名与项目编号），失败一律落到同一句归口文案 + 词条。 *}
+   （里面可能有账号名与项目编号），失败一律落到同一句归口文案 + 词条。
+   失败原因由 handler 交来的是**错误 key**，页面自己取词 —— 裸 key（seoConnBad 之类）
+   直接印在页面上就是内部标识泄漏给管理员。 *}
 {{import "../../partials/badge_shell.html"}}
 {{r := .Result}}
-{{if .Err}}
+{{failLabel := t("seoConnFail", "连接失败")}}
+{{if isset(.Failed) && .Failed}}
 <p class="conn-test-result" role="status">
-    {{badge("danger", t("seoConnFail", "连接失败"))}}
-    <span class="text-mute">{{ .Err }}</span>
+    {{badge("danger", failLabel)}}
+    <span class="text-mute">{{if isset(.ErrKey) && .ErrKey != ""}}{{ t(.ErrKey, failLabel) }}{{else}}{{ t("seoConnNetFail", "没有连上上游服务，请检查网络与凭据。") }}{{end}}</span>
 </p>
 {{else}}
 <p class="conn-test-result" role="status">

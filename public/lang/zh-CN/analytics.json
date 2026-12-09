@@ -1394,6 +1394,14 @@
       "remark": ""
     },
     {
+      "key": "seoConnNetFail",
+      "value": "没有连上上游服务，请检查网络与凭据。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "analytics/seo_conn_test.go"
+    },
+    {
       "key": "seoConnOK",
       "value": "连接正常",
       "scope": "admin_ui",

@@ -8,6 +8,7 @@ import (
 	seoenums "go_wp/internal/module/seo/enums"
 	seoservice "go_wp/internal/module/seo/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -61,19 +62,32 @@ func (h *SettingsHandle) GoogleSave(c *web.Ctx) {
 	view.Success(c)
 }
 
+// connTestData 把自检结果与失败事实交给片段：页面只拿「成没成 + 错误 key」，
+// 错误 key 由模板用 t() 取词 —— 裸 key 直接印在页面上等于把内部标识交给管理员。
+// 非业务错误（网络、序列化）没有 key，模板落到「没连上上游」的归口文案。
+func connTestData(res *seodto.ConnTestResp, err error) map[string]any {
+	data := map[string]any{"Result": res, "Failed": err != nil, "ErrKey": ""}
+	if err != nil {
+		if fact, ok := facing.FactOf(err); ok {
+			data["ErrKey"] = fact.Key
+		}
+	}
+	return data
+}
+
 // DataForSEOTest 用已保存的凭据做零成本探活，把结论交回片段。
 //
 // 为什么不用表单里刚填的值：自检回答的是「现在这套配置能不能用」；
 // 要试新凭据，先保存再测 —— 否则「测通了但没保存」是最容易骗过自己的那种通过。
 func (h *SettingsHandle) DataForSEOTest(c *web.Ctx) {
 	res, err := h.svc.TestDataForSEOWithSaved(c.Request().Context())
-	view.RenderFragment(c, connTestTemplate, map[string]any{"Result": res, "Err": err})
+	view.RenderFragment(c, connTestTemplate, connTestData(res, err))
 }
 
 // GoogleTest 探活 GSC / GA4 并回报各自可见的资源数。
 func (h *SettingsHandle) GoogleTest(c *web.Ctx) {
 	res, err := h.svc.TestGoogleConnection(c.Request().Context())
-	view.RenderFragment(c, connTestTemplate, map[string]any{"Result": res, "Err": err})
+	view.RenderFragment(c, connTestTemplate, connTestData(res, err))
 }
 
 // DataForSEOPage 渲染 DataForSEO 凭据配置。
