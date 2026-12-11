@@ -150,22 +150,23 @@
             }
         });
 
-        // 点菜单项：未固定时先收起再让浏览器导航（收起只作用于当前页，新页面默认展开）
-        if (subnav) subnav.addEventListener('click', function (e) {
-            var link = (e.target as Element).closest('a.tree-link, a.subnav-overview');
-            if (!link) return;
-            if (pinned) return;
-            setCollapsed(true);   // 不 preventDefault：浏览器照常跳转
-        });
+        // 点菜单项不再预先收起侧栏：收起态不跨页保存，新页面服务端渲染时又默认展开，
+        // 先收再放会让内容区在换页瞬间来回变宽，观感很跳（2026-12 实测）。换页过渡
+        // 交给 theme.css 的跨文档 View Transition。
 
-        // 点击内容区（右侧主区域）自动收起侧栏——补全「只能点一级图标关闭」的缺口。
+        // 点击内容区「空白处」收起侧栏——补全「只能点一级图标关闭」的缺口。
         // 已固定（pin）时不关；抽屉遮罩层点击由抽屉自身处理，不在此列。
+        // 只认空白：控件、链接、卡片、表格上的点击不收起（固定按钮的提示语本来写的就是
+        // 「点击空白处收起」）。此前任意点击都会收，点「新建」开抽屉时会先把侧栏抽走，
+        // 内容区瞬间变宽（实测 CLS 0.03~1.33，动画里能看到 flex-basis）。
         var mainArea = document.querySelector('.admin-main');
         if (mainArea) {
-            mainArea.addEventListener('click', function () {
+            mainArea.addEventListener('click', function (e) {
                 if (mobileNav.matches) return;
                 if (pinned) return;
                 if (document.body.classList.contains('sidebar-collapsed')) return;
+                var t = e.target as Element | null;
+                if (t && t.closest && t.closest('a, button, input, select, textarea, label, summary, form, dialog, table, .card, [role="button"], [role="tab"], [role="menuitem"], [contenteditable="true"]')) return;
                 setCollapsed(true);
             });
         }

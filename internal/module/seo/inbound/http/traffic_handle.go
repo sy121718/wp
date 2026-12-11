@@ -85,7 +85,7 @@ func (h *TrafficHandle) SearchPage(c *web.Ctx) {
 		view.FailParam(c, "seo")
 		return
 	}
-	data, err := h.svc.TrafficSearchPage(c.Request().Context(), query.Project, query.Days)
+	data, err := h.svc.TrafficSearchDashboard(c.Request().Context(), query.Project, query.Days)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return

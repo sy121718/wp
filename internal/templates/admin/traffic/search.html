@@ -29,24 +29,14 @@
         </div>
     </header>
 
-    {* 四个维度各自一张卡：两列网格比纵向四连铺更省视线，窄屏会自然堆成一列。 *}
+    {* 四个维度各自一张卡：两列网格比纵向四连铺更省视线，窄屏会自然堆成一列。
+       排行数据随页面一次渲染（原先四个懒加载卡片，占位 → 内容把网格撑开，CLS 0.0416）；
+       片段接口保留供独立刷新。数据根可能是 map：先 isset 再判值。 *}
     <div class="grid-split" data-search-grid>
-    <section class="card card-body" hx-get="/admin/traffic/search/queries?project={{sel}}&days={{days}}"
-             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-        <p class="form-hint">…</p>
-    </section>
-    <section class="card card-body" hx-get="/admin/traffic/search/pages?project={{sel}}&days={{days}}"
-             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-        <p class="form-hint">…</p>
-    </section>
-    <section class="card card-body" hx-get="/admin/traffic/search/countries?project={{sel}}&days={{days}}"
-             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-        <p class="form-hint">…</p>
-    </section>
-    <section class="card card-body" hx-get="/admin/traffic/search/devices?project={{sel}}&days={{days}}"
-             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-        <p class="form-hint">…</p>
-    </section>
+    {{if isset(.TopByQuery)}}{{if .TopByQuery}}<section class="card card-body">{{include "components/top.html" .TopByQuery}}</section>{{end}}{{end}}
+    {{if isset(.TopByPage)}}{{if .TopByPage}}<section class="card card-body">{{include "components/top.html" .TopByPage}}</section>{{end}}{{end}}
+    {{if isset(.TopByCountry)}}{{if .TopByCountry}}<section class="card card-body">{{include "components/top.html" .TopByCountry}}</section>{{end}}{{end}}
+    {{if isset(.TopByDevice)}}{{if .TopByDevice}}<section class="card card-body">{{include "components/top.html" .TopByDevice}}</section>{{end}}{{end}}
     </div>
 </div>
 {{end}}

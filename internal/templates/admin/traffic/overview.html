@@ -74,22 +74,13 @@
     {{end}}
 
     {{if sel != ""}}
-    <section class="card card-body" hx-get="/admin/traffic/kpis?project={{sel}}&days={{days}}"
-             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-        <p class="form-hint">…</p>
-    </section>
-
-    <section class="card card-body" hx-get="/admin/traffic/trend?project={{sel}}&days={{days}}"
-             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-        <p class="form-hint">…</p>
-    </section>
-
-    {{if googleBound}}
-    <section class="card card-body" hx-get="/admin/traffic/pages-compare?project={{sel}}&days={{days}}"
-             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-        <p class="form-hint">…</p>
-    </section>
-    {{end}}
+    {* 首屏区块随页面一起渲染（此前 hx-trigger=load + 「…」占位，内容到达后
+       把下方列表整体推下 ~300px，实测 CLS 0.1134）。片段接口保留供独立刷新。 *}
+    {* 数据根既可能是 struct（真实响应）也可能是 map（测试/片段拼装）：先 isset 判键，
+       再判值非空，两种根都不会在缺键时报 Jet 求值错误。 *}
+    {{if isset(.KPI)}}{{if .KPI}}<section class="card card-body">{{include "components/kpis.html" .KPI}}</section>{{end}}{{end}}
+    {{if isset(.Trend)}}{{if .Trend}}<section class="card card-body">{{include "components/trend.html" .Trend}}</section>{{end}}{{end}}
+    {{if googleBound}}{{if isset(.PagesCompare)}}{{if .PagesCompare}}<section class="card card-body">{{include "components/pages_compare.html" .PagesCompare}}</section>{{end}}{{end}}{{end}}
 
     {{rankEmptyTitle := t("trfEmpty", "暂无数据")}}
     {{if isset(.BreakdownUnavailable) && .BreakdownUnavailable}}

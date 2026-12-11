@@ -7,13 +7,13 @@ type GoogleSettingsPageResp struct {
 	ClientID string
 	// CallbackURI 是需要在 Google 控制台登记的回调地址（由 handler 按当前请求拼好后注入）。
 	CallbackURI string
-	HasSecret  bool
-	Status     string
-	Configured bool
-	Connected  bool
-	Projects   []ProjectOption
-	Selected   string
-	Bindings   TrafficBindingsFacts
+	HasSecret   bool
+	Status      string
+	Configured  bool
+	Connected   bool
+	Projects    []ProjectOption
+	Selected    string
+	Bindings    TrafficBindingsFacts
 }
 
 // DataForSEOSettingsPageResp 是「DataForSEO」页的视图事实。
@@ -97,6 +97,17 @@ type TrafficPageResp struct {
 	BreakdownUnavailable bool
 	Pagination           pagination.Page
 	TopQueries           []TrafficTopRow
+	// 首屏区块随页面一起渲染：此前走 hx-trigger=load，占位高度与内容高度差
+	// 把下方列表整体推下去（实测 CLS 0.1134）。片段接口保留，供独立刷新与测试使用。
+	KPI          *TrafficKPIResp
+	Trend        *TrafficTrendResp
+	PagesCompare *TrafficPageCompareResp
+	// 搜索表现页的四个维度排行同样随页面渲染（原先四个 hx-trigger=load 卡片，
+	// 占位→内容的高度差把下方网格撑开，实测 CLS 0.0416）。
+	TopByQuery   *TrafficTopResp
+	TopByPage    *TrafficTopResp
+	TopByCountry *TrafficTopResp
+	TopByDevice  *TrafficTopResp
 }
 
 // Paging 返回路径分页事实。
@@ -286,6 +297,10 @@ type IndexingPageResp struct {
 	Projects []ProjectOption
 	Selected string
 	Run      int64
+	// 概览页签的摘要与原因分布随页面一起渲染：原先两个 hx-trigger=load 区块晚到，
+	// 把下方内容整体推走（实测 CLS 0.039）。Sitemap 是栈内最后一块，继续懒加载不产生位移。
+	Summary *IndexSummaryResp
+	Reasons *IndexReasonsResp
 }
 
 // IndexSummaryResp 是最近一份收录快照的摘要；没有快照时 HasSnapshot=false，

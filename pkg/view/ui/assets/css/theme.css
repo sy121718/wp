@@ -279,6 +279,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .admin-main { flex: 1; min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
 
+/* 跨文档视图过渡：后台菜单是普通 <a href> 整页导航，新文档首帧直接画最终布局，
+   换页时内容区（以及有无二级栏造成的宽度差）是硬切。View Transition 让浏览器把
+   旧页/新页快照交叉淡入，观感上只在内容区变化；不支持的浏览器保持原来的直切。
+   这里只放时长/缓动：@view-transition 的 opt-in 必须内联在 admin/layout.html 的
+   <head> 里 —— 放外链样式表时 Chrome 在 pagereveal 时刻还看不到规则，会跳过过渡
+   （chromium 573866980）。
+   减少动效偏好由侧栏段的 prefers-reduced-motion 分支把时长归零。 */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(root) {
+    animation-duration: var(--ui-duration-base, 200ms);
+    animation-timing-function: var(--ui-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
 /* 旧侧栏样式（.admin-sidebar/.sidebar-*）已由 partials/sidebar.html + 下方 .rail/.subnav 体系取代 */
 
 /* ===== 顶栏 ===== */
@@ -364,6 +378,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
     overflow-y: auto;
     overflow-x: hidden;
 }
+
+/* 多语言内容的 AI 预译进度事实区：空容器在 hx-trigger=load 后才填内容（约 5.75rem），
+   不预留高度会把下方列表整体推下去（实测 CLS 0.0278）。有更多状态行/失败原因时会自然
+   撑高 —— 那时页面本身就是在看作业详情，可接受。 */
+#l10n-ai-progress { min-height: 5.75rem; }
 
 /* ===== 库存变动 / 流水 / 原因字典（admin/inventory.html，issue #16） =====
    多端适配（硬规则）：
@@ -740,6 +759,13 @@ body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; padding-inline: 0; bor
     .tree-toggle .caret,
     .nav-source-summary::before {
         transition: none;
+    }
+    /* 换页 View Transition 同归零（ui.css 的 reduce 段已把 --ui-duration-base 置 0，
+       这里显式再写一条，避免伪元素不继承自定义属性时仍有 200ms 过渡）。 */
+    ::view-transition-old(root),
+    ::view-transition-new(root),
+    ::view-transition-group(root) {
+        animation-duration: 0ms;
     }
 }
 
@@ -1625,7 +1651,7 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
     text-align: start;
 }
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions::before { content: none; }
-/* 空态 / 分组行（colspan）整行占满，不套卡片外观。 */
+/* 空态行（colspan）整行占满，不套卡片外观。 */
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody tr:has(> td[colspan]) {
     display: block; grid-column: 1 / -1;
     padding: 0;
@@ -1652,15 +1678,9 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
     }
 }
 
-/* ── 14. 表格里的父实体分组行 ──────────────────────────────────────────
-   一张表按父实体分段时（如「变体」表按商品分组、明细表按单据分组），
-   段首行是合并整行的标题行。选择器用 td[colspan] —— 分组行必须合并整行，
-   常规数据行不会用到 colspan；空态行同样合并整行，样式上兼容。 */
-.data-table tbody tr > td[colspan] {
-    background: var(--sky-c-bg-soft, #f4f5f6);
-    font-weight: 600;
-    color: var(--sky-c-text, #1a1d21);
-}
+/* 合并整行的空态行（td[colspan]）与数据行同底（.table-wrap 的 surface）：
+   空表不该整块发灰、和有数据的表变成两种底色。colspan 只表示「这一行合并了列」，
+   不承载「段首分组」语义；将来真需要分组行时用显式的行类表达，不要按 colspan 猜。 */
 
 /* 极窄屏：每个条件独占一行，控件拉到满宽（触摸目标不缩小）。
    filter-search 那条要与其它控件同优先级列出，否则它上面那档更具体的规则（`.form-input.filter-search`）

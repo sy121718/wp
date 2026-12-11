@@ -87,6 +87,31 @@ func (s *Service) TrafficSearchPage(ctx context.Context, projectID string, days 
 	}, nil
 }
 
+// TrafficSearchDashboard 汇总搜索表现页：工程/天数壳 + 四个维度排行，随页面一次渲染，
+// 避免四个懒加载卡片在首绘后把网格撑开（CLS）。
+func (s *Service) TrafficSearchDashboard(ctx context.Context, projectID string, days int) (*seodto.TrafficPageResp, error) {
+	resp, err := s.TrafficSearchPage(ctx, projectID, days)
+	if err != nil || resp.Selected == "" {
+		return resp, err
+	}
+	for _, item := range []struct {
+		kind string
+		dst  **seodto.TrafficTopResp
+	}{
+		{"query", &resp.TopByQuery},
+		{"page", &resp.TopByPage},
+		{"country", &resp.TopByCountry},
+		{"device", &resp.TopByDevice},
+	} {
+		rows, terr := s.TrafficTop(ctx, resp.Selected, item.kind, 10)
+		if terr != nil {
+			return nil, terr
+		}
+		*item.dst = &seodto.TrafficTopResp{Kind: item.kind, Rows: rows}
+	}
+	return resp, nil
+}
+
 // TrafficPage 汇总流量总览页壳及底部细分维度面板（搜索热词 + 本站路径/来源/设备/语言）。
 func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*seodto.TrafficPageResp, error) {
 	var rawProject, rawView, rawPage, rawLimit string
@@ -121,6 +146,25 @@ func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*s
 		}
 	}
 	resp.GoogleBound = resp.GSCBound || resp.GA4Bound
+
+	// 首屏三个区块随页面一起算好，避免子片段晚到把下方列表推下去（CLS）。
+	kpi, err := s.TrafficKPI(ctx, resp.Selected, resp.Days)
+	if err != nil {
+		return nil, err
+	}
+	resp.KPI = kpi
+	trend, err := s.TrafficTrend(ctx, resp.Selected, resp.Days)
+	if err != nil {
+		return nil, err
+	}
+	resp.Trend = trend
+	if resp.GoogleBound {
+		cmp, cerr := s.TrafficPagesCompare(ctx, resp.Selected, resp.Days, 20)
+		if cerr != nil {
+			return nil, cerr
+		}
+		resp.PagesCompare = cmp
+	}
 
 	topQueries, _ := s.TrafficTop(ctx, resp.Selected, "query", 20)
 	resp.TopQueries = topQueries

@@ -31,12 +31,28 @@
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="project" value="{{sel}}">
             <p class="form-hint" data-write-status role="status" hidden></p>
-            {* 同理：动作目录声明自己需要关键词 / 目标 / 设备，模板只拼 id 列表。 *}
+            {* 同理：动作目录声明自己需要关键词 / 目标 / 设备，模板只拼 id 列表。
+               初始可见性按「默认选中的动作」在服务端算好：不然首绘时条件字段全在，
+               showif 接管后再收起，表单高度 223→143px、下面的列表卡上移 80px
+               （实测 CLS 0.161）。这里只加 hidden，不加 disabled —— showif 恢复时
+               只解除自己加的 disabled，服务端写死的 disabled 会被永久锁住。 *}
             {{kwIDs := ""}}{{targetIDs := ""}}{{deviceIDs := ""}}
+            {{firstAction := ""}}
             {{range _, a := .Actions}}
+            {{if firstAction == ""}}{{firstAction = a.ID}}{{end}}
             {{if a.NeedsKeywords}}{{kwIDs = kwIDs + a.ID + ","}}{{end}}
             {{if a.NeedsTarget}}{{targetIDs = targetIDs + a.ID + ","}}{{end}}
             {{if a.NeedsDevice}}{{deviceIDs = deviceIDs + a.ID + ","}}{{end}}
+            {{end}}
+            {* 与 showif 的求值口径一致：默认动作不需要的字段首帧即 hidden；
+               没有动作时 select 值为空，空期望值算命中，保持可见。 *}
+            {{kwHidden := ""}}{{targetHidden := ""}}{{deviceHidden := ""}}
+            {{range _, a := .Actions}}
+            {{if a.ID == firstAction}}
+            {{if !a.NeedsKeywords}}{{kwHidden = "hidden"}}{{end}}
+            {{if !a.NeedsTarget}}{{targetHidden = "hidden"}}{{end}}
+            {{if !a.NeedsDevice}}{{deviceHidden = "hidden"}}{{end}}
+            {{end}}
             {{end}}
             {{if !.DataForSEOReady}}
             {{yield alertOpen(tone="warning", title=t("kwNoCredT", "还没有配置 DataForSEO"), live="polite")}}
@@ -61,7 +77,7 @@
                     <label class="form-label" for="kw-language">{{t("kwLanguage", "语言")}}</label>
                     <input class="form-input" id="kw-language" name="language" value="{{.Language}}" maxlength="20">
                 </div>
-                <div class="form-field" data-show-if-field="action" data-show-if-value="{{deviceIDs}}">
+                <div class="form-field" data-show-if-field="action" data-show-if-value="{{deviceIDs}}"{{if deviceHidden != ""}} hidden{{end}}>
                     <label class="form-label" for="kw-device">{{t("kwDevice", "设备")}}</label>
                     <select class="form-input" id="kw-device" name="device">
                         <option value="desktop">desktop</option>
@@ -72,12 +88,12 @@
                     <label class="form-label" for="kw-limit">{{t("kwLimit", "返回条数")}}</label>
                     <input class="form-input" type="number" id="kw-limit" name="limit" min="1" max="100" step="1" value="{{.Limit}}">
                 </div>
-                <div class="form-field" data-show-if-field="action" data-show-if-value="{{targetIDs}}">
+                <div class="form-field" data-show-if-field="action" data-show-if-value="{{targetIDs}}"{{if targetHidden != ""}} hidden{{end}}>
                     <label class="form-label" for="kw-target">{{t("kwTarget", "目标域名/URL")}}</label>
                     <input class="form-input" id="kw-target" name="target" maxlength="2000" placeholder="example.com">
                 </div>
             </div>
-            <div class="form-field" data-show-if-field="action" data-show-if-value="{{kwIDs}}">
+            <div class="form-field" data-show-if-field="action" data-show-if-value="{{kwIDs}}"{{if kwHidden != ""}} hidden{{end}}>
                 <label class="form-label" for="kw-keywords">{{t("kwKeywords", "关键词")}}</label>
                 <textarea class="form-textarea" id="kw-keywords" name="keywords" rows="4" maxlength="4000" placeholder="{{t("kwKeywordsPh", "每行一个关键词，SERP 最多 5 个")}}"></textarea>
             </div>

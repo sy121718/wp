@@ -42,15 +42,9 @@
 
     {{yield tabPanelOpen(panel="ix-overview", active=true)}}
     <div class="stack">
-      <section class="card card-body" hx-get="/admin/traffic/index/summary?project={{sel}}"
-               hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-          <p class="form-hint">…</p>
-      </section>
-
-      <section class="card card-body" hx-get="/admin/traffic/index/reasons?project={{sel}}"
-               hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-          <p class="form-hint">…</p>
-      </section>
+      {* 摘要与原因分布随页面一次渲染；sitemap 是栈内最后一块，懒加载不推动其它元素。 *}
+      {{if isset(.Summary)}}{{if .Summary}}<section class="card card-body">{{include "components/index_summary.html" .Summary}}</section>{{end}}{{end}}
+      {{if isset(.Reasons)}}{{if .Reasons}}<section class="card card-body">{{include "components/index_reasons.html" .Reasons}}</section>{{end}}{{end}}
 
       <section class="card card-body" hx-get="/admin/traffic/index/sitemap?project={{sel}}"
                hx-trigger="load" hx-target="this" hx-swap="innerHTML">

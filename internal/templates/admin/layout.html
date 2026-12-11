@@ -5,6 +5,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {* 跨文档换页过渡：@view-transition 的 opt-in 必须内联，而且必须排在任何内联脚本
+       之前 —— Chrome 在 pagereveal 时刻读 opt-in，若首帧早于规则解析就会整次跳过
+       （chromium 573866980：外链样式表 0/N 生效；实测规则放在主题脚本之后也不稳定）。
+       时长/缓动伪元素样式在 theme.css。 *}
+    <style>@view-transition { navigation: auto; }</style>
 {* CSRF token 暴露给页面 JS：与 workbench/layout 对齐。
    后台页面此前只把 token 放在 body[hx-headers]（HTMX 用）与登录页写入的 sessionStorage 里，
    而 media-lib.js / media-admin.js 这类脚本找的是 <meta name="csrf-token">（workbench 有、

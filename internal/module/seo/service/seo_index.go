@@ -40,7 +40,21 @@ func (s *Service) IndexingPage(ctx context.Context, projectID string, runID int6
 		return nil, err
 	}
 	selected := pickProjectOption(projectID, projects)
-	return &seodto.IndexingPageResp{Projects: projects, Selected: selected, Run: runID}, nil
+	resp := &seodto.IndexingPageResp{Projects: projects, Selected: selected, Run: runID}
+	if selected == "" {
+		return resp, nil
+	}
+	summary, err := s.IndexSummary(ctx, selected)
+	if err != nil {
+		return nil, err
+	}
+	resp.Summary = summary
+	reasons, err := s.IndexReasons(ctx, selected)
+	if err != nil {
+		return nil, err
+	}
+	resp.Reasons = reasons
+	return resp, nil
 }
 
 // ImportIndexSnapshot 校验守恒关系后覆盖同报表日的快照。

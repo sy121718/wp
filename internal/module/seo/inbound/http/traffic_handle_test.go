@@ -130,11 +130,16 @@ func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
 			GoogleBound: true,
 			GSCBound:    true,
 			ViewMode:    "queries",
+			KPI:         &seodto.TrafficKPIResp{Metrics: seodto.TrafficKPI{HasSite: true, SiteViews: 120}},
+			Trend:       &seodto.TrafficTrendResp{HasSite: true},
+			PagesCompare: &seodto.TrafficPageCompareResp{
+				GSCBound: true,
+			},
 		})
 		for _, want := range []string{
 			`id="traffic-project"`,
 			`hx-post="/admin/traffic/sync"`,
-			`/admin/traffic/pages-compare?project=p-1&days=7`,
+			`页面流量对照`,
 			`id="trf-tab-queries"`,
 		} {
 			if !strings.Contains(body, want) {
