@@ -77,7 +77,7 @@ func runSuite(ctx context.Context, base string, settle time.Duration) error {
 			continue
 		}
 		results = append(results, readStep(ctx, "页面切换", "起始页", g.Title, before))
-		results = append(results, testOverlays(ctx, g.Title)...)
+		results = append(results, testInteractions(ctx, g.Title)...)
 	}
 
 	// 目录页：从直达页点一级目录 → 组首页；再逐个点组内二级链接。
@@ -91,7 +91,7 @@ func runSuite(ctx context.Context, base string, settle time.Duration) error {
 			continue
 		}
 		results = append(results, readStep(ctx, "页面切换", "一级目录", g.Title, 0))
-		results = append(results, testOverlays(ctx, g.Title)...)
+		results = append(results, testInteractions(ctx, g.Title)...)
 
 		var links []navLink
 		linkExpr := `JSON.stringify(Array.from(document.querySelectorAll('#subnav a.tree-link, #subnav a.subnav-overview')).map(function(a){
@@ -112,7 +112,7 @@ func runSuite(ctx context.Context, base string, settle time.Duration) error {
 				continue
 			}
 			results = append(results, readStep(ctx, "页面切换", g.Title, l.Text, before))
-			results = append(results, testOverlays(ctx, l.Text)...)
+			results = append(results, testInteractions(ctx, l.Text)...)
 		}
 		// 回直达页，下一组的一级点击才会走「跳转到组首」分支。
 		if err := chromedp.Do(ctx, chromedp.Navigate(strings.TrimRight(base, "/")+"/admin"), chromedp.WaitReady(chromedp.CSS("body")), chromedp.Sleep(500*time.Millisecond)); err != nil {
@@ -120,6 +120,7 @@ func runSuite(ctx context.Context, base string, settle time.Duration) error {
 		}
 	}
 
+	results = append(results, testShell(ctx, base)...)
 	printSuite(results, settle.String())
 	return nil
 }
@@ -198,6 +199,147 @@ func testOverlays(ctx context.Context, pageName string) []stepResult {
 	return out
 }
 
+// testInteractions 在当前页依次测试页签、视图切换、日期/下拉浮层、批量选择，再测抽屉与弹窗。
+func testInteractions(ctx context.Context, pageName string) []stepResult {
+	var out []stepResult
+	out = append(out, testTabs(ctx, pageName)...)
+	out = append(out, testViewToggle(ctx, pageName)...)
+	out = append(out, testPickers(ctx, pageName)...)
+	out = append(out, testBulk(ctx, pageName)...)
+	out = append(out, testOverlays(ctx, pageName)...)
+	return out
+}
+
+// clickAndMeasure 执行一次点击、等待，再汇总动作之后的偏移；check 用于判定目标是否真的出现。
+func clickAndMeasure(ctx context.Context, kind, pageName, target, clickExpr string, wait time.Duration, check string) stepResult {
+	animFrom := len(snapshotAnims())
+	shiftFrom := currentShiftCount(ctx)
+	res, err := chromedp.Run(ctx, chromedp.Evaluate[string](clickExpr))
+	if err != nil || res != "clicked" {
+		return stepResult{Kind: kind, From: pageName, Target: target, Err: "触发器不可用"}
+	}
+	_ = do(ctx, chromedp.Sleep(wait))
+	r := readStepSince(ctx, kind, pageName, target, animFrom, shiftFrom)
+	if check != "" {
+		opened, _ := chromedp.Run(ctx, chromedp.Evaluate[bool](check))
+		r.Opened = opened
+	}
+	return r
+}
+
+// testTabs 逐页签点击，确认目标面板可见并测偏移。
+func testTabs(ctx context.Context, pageName string) []stepResult {
+	var out []stepResult
+	const listExpr = `JSON.stringify(Array.from(document.querySelectorAll('[role="tab"]')).filter(function(t){
+	  if (t.getClientRects().length === 0) return false;
+	  // 带 href 的“页签”其实是导航链接（如 analytics 的 tab 化入口），点了会离开页面。
+	  if (t.tagName === 'A' && t.getAttribute('href')) return false;
+	  return true;
+	}).map(function(t){ return {label: t.textContent.trim(), controls: t.getAttribute('aria-controls') || ''}; }))`
+	var tabs []struct {
+		Label    string `json:"label"`
+		Controls string `json:"controls"`
+	}
+	if err := evalJSON(ctx, listExpr, &tabs); err != nil || len(tabs) < 2 {
+		return out
+	}
+	for i, tab := range tabs {
+		if i >= 6 || tab.Controls == "" {
+			continue
+		}
+		clickExpr := fmt.Sprintf(`(function(){var t=document.querySelector('[role="tab"][aria-controls=%s]'); if(!t) return 'not-found'; t.click(); return 'clicked';})()`, jsString(tab.Controls))
+		check := fmt.Sprintf(`(function(){var p=document.getElementById(%s); return !!p && !p.hidden && getComputedStyle(p).display !== 'none';})()`, jsString(tab.Controls))
+		out = append(out, clickAndMeasure(ctx, "页签", pageName, tab.Label, clickExpr, 350*time.Millisecond, check))
+	}
+	return out
+}
+
+// testViewToggle 切换一次列表/卡片视图（再切回，避免影响后续页）。
+func testViewToggle(ctx context.Context, pageName string) []stepResult {
+	var out []stepResult
+	const probeExpr = `(function(){var b=document.querySelector('[data-list-view-toggle]'); return b && b.getClientRects().length ? 'ok' : 'skip';})()`
+	if res, err := chromedp.Run(ctx, chromedp.Evaluate[string](probeExpr)); err != nil || res != "ok" {
+		return out
+	}
+	const clickExpr = `(function(){var b=document.querySelector('[data-list-view-toggle]'); if(!b) return 'not-found'; b.click(); return 'clicked';})()`
+	out = append(out, clickAndMeasure(ctx, "视图", pageName, "列表/卡片", clickExpr, 500*time.Millisecond, ""))
+	// 切回列表态。
+	_, _ = chromedp.Run(ctx, chromedp.Evaluate[string](clickExpr))
+	_ = do(ctx, chromedp.Sleep(200*time.Millisecond))
+	return out
+}
+
+// testPickers 打开日期区间与自绘下拉（内容区内的第一个），确认浮层出现后 Esc 关闭。
+func testPickers(ctx context.Context, pageName string) []stepResult {
+	var out []stepResult
+	type picker struct {
+		target string
+		probe  string
+		click  string
+		check  string
+	}
+	pickers := []picker{
+		{"日期区间", `(function(){var t=document.querySelector('.wbd-trigger'); return t && t.getClientRects().length ? 'ok':'skip';})()`,
+			`(function(){var t=document.querySelector('.wbd-trigger'); if(!t) return 'not-found'; t.click(); return 'clicked';})()`,
+			`!!document.querySelector('.wbd-pop:not([hidden])')`},
+		{"下拉", `(function(){var t=document.querySelector('#adminMainContent .wbs-trigger'); return t && t.getClientRects().length ? 'ok':'skip';})()`,
+			`(function(){var t=document.querySelector('#adminMainContent .wbs-trigger'); if(!t) return 'not-found'; t.click(); return 'clicked';})()`,
+			`!!document.querySelector('.wbs-menu:not([hidden])')`},
+	}
+	for _, p := range pickers {
+		if res, err := chromedp.Run(ctx, chromedp.Evaluate[string](p.probe)); err != nil || res != "ok" {
+			continue
+		}
+		out = append(out, clickAndMeasure(ctx, "浮层", pageName, p.target, p.click, 350*time.Millisecond, p.check))
+		_ = do(ctx, chromedp.KeyEvent("Escape"), chromedp.Sleep(250*time.Millisecond))
+	}
+	return out
+}
+
+// testBulk 勾选全选，确认批量条出现后取消（不清空选择会污染后续页）。
+func testBulk(ctx context.Context, pageName string) []stepResult {
+	var out []stepResult
+	const probeExpr = `(function(){
+	  var b=document.querySelector('[data-check-all]');
+	  var rows=document.querySelectorAll('tbody [data-check-item]').length;
+	  return b && rows > 0 && b.getClientRects().length ? 'ok' : 'skip';
+	})()`
+	if res, err := chromedp.Run(ctx, chromedp.Evaluate[string](probeExpr)); err != nil || res != "ok" {
+		return out
+	}
+	const clickExpr = `(function(){var b=document.querySelector('[data-check-all]'); if(!b) return 'not-found'; b.click(); return 'clicked';})()`
+	out = append(out, clickAndMeasure(ctx, "批量", pageName, "全选", clickExpr, 350*time.Millisecond, `!!document.querySelector('[data-bulk-bar]:not([hidden])')`))
+	_, _ = chromedp.Run(ctx, chromedp.Evaluate[string](clickExpr))
+	_ = do(ctx, chromedp.Sleep(200*time.Millisecond))
+	return out
+}
+
+// testShell 测一次外壳交互：主题切换与侧栏固定（各切回原状态）。
+func testShell(ctx context.Context, base string) []stepResult {
+	var out []stepResult
+	const readTheme = `(function(){return document.documentElement.getAttribute('data-theme') || '';})()`
+	before, _ := chromedp.Run(ctx, chromedp.Evaluate[string](readTheme))
+	r := clickAndMeasure(ctx, "外壳", "品牌栏", "切换主题", `(function(){var b=document.querySelector('[data-theme-toggle]'); if(!b) return 'not-found'; b.click(); return 'clicked';})()`, 200*time.Millisecond, "")
+	after, _ := chromedp.Run(ctx, chromedp.Evaluate[string](readTheme))
+	r.Opened = before != "" && after != before
+	out = append(out, r)
+	_, _ = chromedp.Run(ctx, chromedp.Evaluate[string](`(function(){var b=document.querySelector('[data-theme-toggle]'); b&&b.click();})()`))
+	_ = do(ctx, chromedp.Sleep(150*time.Millisecond))
+
+	// 固定按钮只在有二级栏的页面存在；直达页（仪表盘）先跳到一个组首页。
+	if res, _ := chromedp.Run(ctx, chromedp.Evaluate[string](`document.getElementById('pinBtn')?'ok':'skip'`)); res != "ok" {
+		if url, err := chromedp.Run(ctx, chromedp.Evaluate[string](`(function(){var b=document.querySelector('.rail-btn[data-first-url]'); return b?b.getAttribute('data-first-url'):'';})()`)); err == nil && url != "" {
+			_ = chromedp.Do(ctx, chromedp.Navigate(strings.TrimRight(base, "/")+url), chromedp.WaitReady(chromedp.CSS("body")), chromedp.Sleep(400*time.Millisecond))
+		}
+	}
+	pin := clickAndMeasure(ctx, "外壳", "品牌栏", "固定侧栏", `(function(){var b=document.getElementById('pinBtn'); if(!b) return 'not-found'; b.click(); return 'clicked';})()`, 300*time.Millisecond,
+		`document.body.classList.contains('sidebar-pinned')`)
+	out = append(out, pin)
+	_, _ = chromedp.Run(ctx, chromedp.Evaluate[string](`(function(){var b=document.getElementById('pinBtn'); b&&b.click();})()`))
+	_ = do(ctx, chromedp.Sleep(150*time.Millisecond))
+	return out
+}
+
 // checkOpened 判断抽屉 / 弹窗是否真的出现在页面上。
 func checkOpened(ctx context.Context, kind string) (bool, error) {
 	expr := `(function(){
@@ -209,11 +351,19 @@ func checkOpened(ctx context.Context, kind string) (bool, error) {
 
 // readStep 汇总当前文档的观察结果与本次新增动画。
 func readStep(ctx context.Context, kind, from, target string, animFrom int) stepResult {
+	return readStepSince(ctx, kind, from, target, animFrom, 0)
+}
+
+// readStepSince 只统计 shiftFrom 之后新增的布局偏移，用于「动作本身」的归因。
+func readStepSince(ctx context.Context, kind, from, target string, animFrom, shiftFrom int) stepResult {
 	r := stepResult{Kind: kind, From: from, Target: target, VT: "unset"}
 	doc, err := readProbeDoc(ctx)
 	if err == nil {
 		r.VT = doc.VT
-		for _, s := range doc.Shifts {
+		for i, s := range doc.Shifts {
+			if i < shiftFrom {
+				continue
+			}
 			r.CLS += s.Value
 			for _, src := range s.Sources {
 				r.Sources = append(r.Sources, src.Node)
@@ -251,7 +401,7 @@ func printSuite(results []stepResult, settleArg string) {
 		fmt.Printf("%-12s %-18s %-8s %-9.4f %s\n", r.From, truncate(r.Target, 18), r.VT, r.CLS, note)
 	}
 
-	fmt.Printf("\n==== 抽屉 / 弹窗 ====\n%-14s %-6s %-16s %-6s %-9s %s\n", "页面", "类型", "触发器", "打开", "CLS", "动画")
+	fmt.Printf("\n==== 覆盖层 / 交互 ====\n%-14s %-6s %-16s %-6s %-9s %s\n", "页面", "类型", "目标", "打开", "CLS", "动画")
 	for _, r := range overlays {
 		fmt.Printf("%-14s %-6s %-16s %-6v %-9.4f %s\n", truncate(r.From, 14), r.Kind, truncate(r.Target, 16), r.Opened, r.CLS, strings.Join(uniq(r.Anims), ","))
 	}
@@ -268,7 +418,7 @@ func printSuite(results []stepResult, settleArg string) {
 	if shown == 0 {
 		fmt.Println("  无")
 	}
-	fmt.Printf("\n共 %d 次页面切换、%d 次抽屉/弹窗，settle=%s\n", len(switches), len(overlays), settleArg)
+	fmt.Printf("\n共 %d 次页面切换、%d 次覆盖层/交互，settle=%s\n", len(switches), len(overlays), settleArg)
 }
 
 func truncate(s string, n int) string {
