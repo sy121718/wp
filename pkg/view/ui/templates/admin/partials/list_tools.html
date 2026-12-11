@@ -1,0 +1,22 @@
+{* admin/partials/list_tools.html — 列表工具栏（视图切换 / 字段显示 / 刷新）。
+
+   admin.js 只在卡片的表数据就绪后**动态补一套**：如果卡片没有 .card-header /
+   .list-toolbar，它会在表格前插入一条 .list-card-head，高度 54px —— 首绘之后再插入
+   会把表格和下方内容整体推下去（实测数据库扩展页 CLS 0.0115）。
+
+   需要在首绘就占好这一行的页面，在 .list-card 里直接渲染本片段：
+
+     <section class="card list-card">
+         <div class="list-card-head"> include "../partials/list_tools.html" </div>
+         <div class="card-body">…</div>
+     </section>
+
+   admin.js 的 hasTools() 认 [data-list-view-toggle]，看到已有工具就跳过注入；
+   点击委托在 document 上，服务端渲染的按钮无需再绑定。 *}
+<div class="list-card-tools">
+    <button type="button" class="list-tool-btn" data-list-view-toggle><span class="list-tool-label"></span></button>
+    <button type="button" class="list-tool-btn" data-list-columns-toggle
+            aria-label="{{ t("uiViewColumns", "字段显示") }}" title="{{ t("uiViewColumns", "字段显示") }}">▤</button>
+    <button type="button" class="list-tool-btn" data-list-refresh
+            aria-label="{{ t("uiViewRefresh", "刷新") }}" title="{{ t("uiViewRefresh", "刷新") }}">↻</button>
+</div>

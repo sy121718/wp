@@ -5,6 +5,8 @@
 <div class="stack">
 
     <section class="card list-card">
+        {* 工具栏首绘就占好位置：admin.js 看到已有工具会跳过动态注入，表格不再被推下 54px。 *}
+        <div class="list-card-head">{{include "../partials/list_tools.html"}}</div>
         <div class="card-body">
             <p class="form-hint">{{t("seoExtProfile", "检索档位")}}：{{if .Enhanced}}{{t("seoExtEnhanced", "增强档")}}{{else}}{{t("seoExtStandard", "标准档")}}{{end}}</p>
             <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("seoDbExt", "数据库扩展")}}">
