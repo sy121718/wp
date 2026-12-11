@@ -6,11 +6,13 @@ on:
   pull_request:
     branches: [main]
 
-# 两个 job 的分工：
+# job 的分工：
 #   unit        —— 无外部服务、秒级反馈：静态检查 + 除 public/test 外的全部包。
 #                  需要 PG/Redis 的用例按测试基建的既有约定自行 t.Skip。
 #   integration —— 起真的 PostgreSQL 16 + Redis 7，跑全量（含 public/test）。
 #                  这一层是门禁：**没有 continue-on-error**，红了就是红。
+#   uitest      —— 起同一套 PG/Redis + 应用（debug 模式）+ Chrome，跑 public/test/ui
+#                  的真实浏览器门禁：换页过渡、布局偏移、覆盖层可用性与页面故障。
 jobs:
   unit:
     runs-on: ubuntu-latest
@@ -190,4 +192,88 @@ jobs:
           if grep -qE '本地 PostgreSQL 不可用|本地 Redis 不可用|Redis 不可用' /tmp/integration.log; then
             echo "::error::GOWP_REQUIRE_PG/REDIS 已开启，仍有用例因环境不可用被跳过"
             exit 1
+          fi
+
+  # 真实浏览器门禁：应用以 debug 模式起在同一套 PG/Redis 上，用 pkg/test 驱动 Chrome
+  # 遍历全部菜单页，验证换页过渡、布局偏移、覆盖层可用性与页面故障。
+  # 门禁逻辑与阈值在 public/test/ui/interaction_suite_test.go；本 job 只负责环境。
+  uitest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: wp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U root -d wp"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      # 与应用/集成层同一组注入：密码与密钥只走环境变量，不改进仓库里的配置样例。
+      GOWP_DATABASE_PASSWORD: root
+      GOWP_AUTH_SESSION_SECRET: ci-session-secret-not-for-production-use
+      GOWP_APP_SECRET: 9f2c1a7b4e6d8f0a1b3c5d7e9f0a2b4c6d8e0f1a3b5c7d9e0f2a4b6c8d0e1f3a
+      # runner 比开发机慢：换页后的稳定窗口放宽到 1.5s，减少首跑抖动。
+      GOWP_TEST_SETTLE: "1500ms"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify Chrome
+        # ubuntu-latest 自带 google-chrome；pkg/test 通过 chromedp 自动查找它。
+        run: google-chrome --version
+      - name: Build frontend assets
+        run: go run ./cmd/assetbuild
+      - name: Prepare config
+        # 样例配置本身是 debug 模式，dev-login 才有出口；数据库/缓存指向服务容器。
+        run: cp config.yaml.example config.yaml
+      - name: Migrate schema and seeds
+        # 种子包含超管与菜单：dev-login 需要一个可用的超管账号。
+        run: go run ./cmd -migrate-only
+      - name: Build app
+        run: go build -o "$RUNNER_TEMP/gowp" ./cmd
+      - name: Start app and wait ready
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/gowp" > "$RUNNER_TEMP/app.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/app.pid"
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/readyz >/dev/null 2>&1; then
+              echo "服务已就绪"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::服务启动超时"
+          tail -200 "$RUNNER_TEMP/app.log" || true
+          exit 1
+      - name: UI interaction gate
+        run: scripts/ui-gate.sh
+      - name: Stop app and dump log on failure
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/app.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/app.pid")" 2>/dev/null || true
+          fi
+          if [ "${{ job.status }}" != "success" ] && [ -f "$RUNNER_TEMP/app.log" ]; then
+            tail -200 "$RUNNER_TEMP/app.log" || true
           fi
