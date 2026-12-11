@@ -97,6 +97,10 @@ func run() error {
 	settle := flag.Duration("settle", 1500*time.Millisecond, "每次操作后等待稳定时长")
 	timeout := flag.Duration("timeout", 45*time.Second, "整次探针超时（套餐模式自动放宽到 15m）")
 	suite := flag.String("suite", "", "套餐模式：pages=遍历全部页面切换并试开抽屉/弹窗；空=单次切换")
+	gate := flag.Bool("gate", false, "门禁模式：套餐结果超过阈值时以退出码 1 结束（供测试脚本/CI 调用）")
+	maxSwitchCLS := flag.Float64("max-switch-cls", 0.02, "门禁：单次换页允许的最大累计 CLS")
+	maxInteractionCLS := flag.Float64("max-interaction-cls", 0.02, "门禁：单次交互（抽屉/浮层/批量/外壳）允许的最大累计 CLS（富文本挂载约 0.011）")
+	allowVTSkip := flag.Bool("allow-vt-skip", false, "门禁：允许换页未走 View Transition（默认不允许）")
 	flag.Parse()
 
 	if *suite == "" && strings.TrimSpace(*toText) == "" {
@@ -210,7 +214,12 @@ func run() error {
 
 	// 套餐模式：遍历所有页面与覆盖层，不走单次抓帧路径。
 	if *suite != "" {
-		return runSuite(ctx, *base, *settle)
+		return runSuite(ctx, *base, *settle, gateConfig{
+			Enabled:           *gate,
+			MaxSwitchCLS:      *maxSwitchCLS,
+			MaxInteractionCLS: *maxInteractionCLS,
+			AllowVTSkip:       *allowVTSkip,
+		})
 	}
 
 	// 先开录再点，避免漏掉第一帧。

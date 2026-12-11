@@ -45,7 +45,15 @@ type stepResult struct {
 
 // runSuite 遍历一级目录与二级页面，并在每页尝试打开抽屉与弹窗，汇总报告。
 // 套餐模式忽略 -frames：逐帧落盘只服务单次切换。
-func runSuite(ctx context.Context, base string, settle time.Duration) error {
+// gateConfig 是门禁阈值；Enabled=false 时只出报告，不改变退出码。
+type gateConfig struct {
+	Enabled           bool
+	MaxSwitchCLS      float64
+	MaxInteractionCLS float64
+	AllowVTSkip       bool
+}
+
+func runSuite(ctx context.Context, base string, settle time.Duration, gate gateConfig) error {
 	var results []stepResult
 
 	railExpr := `JSON.stringify(Array.from(document.querySelectorAll('.rail-btn')).map(function(b){
@@ -122,6 +130,62 @@ func runSuite(ctx context.Context, base string, settle time.Duration) error {
 
 	results = append(results, testShell(ctx, base)...)
 	printSuite(results, settle.String())
+	if gate.Enabled {
+		return checkGate(results, gate)
+	}
+	return nil
+}
+
+// checkGate 按阈值汇总违规项；有任何一项即返回错误（main 以退出码 1 结束）。
+//
+// 阈值语义（经验线，不是浏览器标准）：单次换页累计 CLS > MaxSwitchCLS、
+// 单次交互 > MaxInteractionCLS、换页未走 View Transition、交互目标未打开，均判失败。
+// 视图切换（列表⇄卡片）是用户主动改变布局，只记录不设门禁。
+func checkGate(results []stepResult, g gateConfig) error {
+	var violations []string
+	for _, r := range results {
+		switch r.Kind {
+		case "页面切换":
+			if r.Err != "" {
+				violations = append(violations, fmt.Sprintf("换页 %s → %s：%s", r.From, r.Target, r.Err))
+				continue
+			}
+			if !g.AllowVTSkip && r.VT != "active" {
+				violations = append(violations, fmt.Sprintf("换页 %s → %s：VT=%s（期望 active）", r.From, r.Target, r.VT))
+			}
+			if r.CLS > g.MaxSwitchCLS {
+				violations = append(violations, fmt.Sprintf("换页 %s → %s：CLS %.4f > %.4f（%s）", r.From, r.Target, r.CLS, g.MaxSwitchCLS, strings.Join(uniq(r.Sources), ", ")))
+			}
+		case "视图":
+			// 用户主动重排，不设门禁。
+		default:
+			if r.Err != "" {
+				violations = append(violations, fmt.Sprintf("%s %s：%s", r.Kind, r.From, r.Err))
+				continue
+			}
+			if !r.Opened {
+				violations = append(violations, fmt.Sprintf("%s %s · %s：目标未打开", r.Kind, r.From, r.Target))
+			}
+			if r.CLS > g.MaxInteractionCLS {
+				violations = append(violations, fmt.Sprintf("%s %s · %s：CLS %.4f > %.4f（%s）", r.Kind, r.From, r.Target, r.CLS, g.MaxInteractionCLS, strings.Join(uniq(r.Sources), ", ")))
+			}
+		}
+	}
+	if len(violations) > 0 {
+		fmt.Printf("\n==== 门禁：未通过（%d 项）====\n", len(violations))
+		limit := len(violations)
+		if limit > 20 {
+			limit = 20
+		}
+		for _, v := range violations[:limit] {
+			fmt.Println("  ✗ " + v)
+		}
+		if len(violations) > limit {
+			fmt.Printf("  … 其余 %d 项省略\n", len(violations)-limit)
+		}
+		return fmt.Errorf("交互门禁未通过：%d 项违规", len(violations))
+	}
+	fmt.Println("\n==== 门禁：通过 ====")
 	return nil
 }
 
