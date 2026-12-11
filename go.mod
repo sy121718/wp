@@ -123,3 +123,10 @@ require (
 )
 
 tool github.com/microsoft/typescript-go/cmd/tsgo
+
+// 浏览器测试驱动的本地副本：源码可自由修改（MIT），上游版本分别在各自 go.mod 里。
+// 嵌套模块使 ./... / go vet 不会把上游测试卷进本仓的单元测试；升级时整目录替换再 diff。
+replace (
+	github.com/chromedp/cdproto => ./third_party/cdproto
+	github.com/chromedp/chromedp => ./third_party/chromedp
+)

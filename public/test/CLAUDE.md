@@ -2,6 +2,7 @@
 
 ## 结构
 - 一个模块一个目录：`<mod>/feature/*_test.go`；跨模块链路放 `feature/`；基建放 `support/`。
+- 真实浏览器交互放 `ui/`（`//go:build uitest`，需要 debug 模式服务与本机 Chrome），基座是 `pkg/test`；`scripts/ui-gate.sh` 是它的门禁入口。
 - `architecture/` 是纯静态架构门禁（Controller 形状、分层边界、SQL/JSON/模板判据）；`viewtest/` 是真实 Jet 渲染作用域与失败出口的集成测试。
 - 用例名说清「谁在什么条件下应当怎样」；一个函数一个断言主题。
 
