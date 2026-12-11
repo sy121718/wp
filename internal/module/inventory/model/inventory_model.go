@@ -397,6 +397,20 @@ func (m *Model) ListAllStockIDs(ctx context.Context, projectID string) (ids []st
 	return ids, err
 }
 
+// ListStocksByIDsTx 在事务内按库存行 ID 集合读取本工程库存行。
+func (m *Model) ListStocksByIDsTx(ctx context.Context, tx *gorm.DB, projectID string, stockIDs []string) ([]*StockEntity, error) {
+	if len(stockIDs) == 0 {
+		return nil, nil
+	}
+	var out []*StockEntity
+	if err := tx.WithContext(ctx).Model(&StockEntity{}).
+		Where("project_id = ? AND id IN ?", projectID, stockIDs).
+		Find(&out).Error; err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 type StockFactRow struct {
 	ID               string   `gorm:"column:id"`
 	WarehouseID      string   `gorm:"column:warehouse_id"`

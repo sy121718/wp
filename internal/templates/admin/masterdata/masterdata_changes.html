@@ -84,7 +84,7 @@
         </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("mdTitle", "变更记录"))}}
+    {{yield listCardOpen()}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/masterdata/changes">
             <label class="sr-only" for="md-project">{{ t("uiFieldProject", "站点工程") }}</label>

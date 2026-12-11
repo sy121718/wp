@@ -7,6 +7,7 @@ import (
 	contentenums "go_wp/internal/module/content/enums"
 	"go_wp/pkg/richtext"
 	"go_wp/pkg/seo"
+	"go_wp/pkg/web/bulkids"
 )
 
 // ArticleFormReq 是文章新建 / 更新的表单；主关键词由标题与正文自动推导。
@@ -217,6 +218,18 @@ type ArticleDeleteReq struct {
 type ArticleBulkDeleteReq struct {
 	ProjectID string   `form:"projectId"`
 	IDs       []string `form:"ids"`
+}
+
+// NormalizeIDs 校验并归一化待批量处理的文章 ID 列表。
+func (r *ArticleBulkDeleteReq) NormalizeIDs() ([]string, error) {
+	return bulkids.Normalize(r.IDs)
+}
+
+// ArticleBulkCategoryReq 是文章批量改分类表单（categoryId 为空表示清空分类）。
+type ArticleBulkCategoryReq struct {
+	ProjectID  string   `form:"projectId"`
+	IDs        []string `form:"ids"`
+	CategoryID string   `form:"categoryId"`
 }
 
 // ArticleImportReq 是「正文导入画布」的表单：预览取 id，创建取工程与新页面路径。

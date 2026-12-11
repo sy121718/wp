@@ -10,12 +10,17 @@ import (
 
 // SettingsEntity 是 product_settings 的一行。
 type SettingsEntity struct {
-	ID                  string    `gorm:"column:id;primaryKey"`
-	ProjectID           string    `gorm:"column:project_id;not null"`
-	WarnBelowCost       bool      `gorm:"column:warn_below_cost;not null"`
-	DefaultBundleLayout string    `gorm:"column:default_bundle_layout;not null"`
-	CreatedAt           time.Time `gorm:"column:create_time;not null"`
-	UpdatedAt           time.Time `gorm:"column:update_time;not null"`
+	ID                      string    `gorm:"column:id;primaryKey"`
+	ProjectID               string    `gorm:"column:project_id;not null"`
+	WarnBelowCost           bool      `gorm:"column:warn_below_cost;not null"`
+	DefaultBundleLayout     string    `gorm:"column:default_bundle_layout;not null"`
+	CatalogPageSize         int       `gorm:"column:catalog_page_size;not null"`
+	DefaultProductStatus    string    `gorm:"column:default_product_status;not null"`
+	CommentPurchaseRequired bool      `gorm:"column:comment_purchase_required;not null"`
+	CatalogMode             bool      `gorm:"column:catalog_mode;not null"`
+	NewBadgeDays            int       `gorm:"column:new_badge_days;not null"`
+	CreatedAt               time.Time `gorm:"column:create_time;not null"`
+	UpdatedAt               time.Time `gorm:"column:update_time;not null"`
 }
 
 func (SettingsEntity) TableName() string { return "product_settings" }
@@ -39,8 +44,13 @@ func (m *Model) UpsertProductSettingsTx(ctx context.Context, tx *gorm.DB, e *Set
 	}
 	return tx.WithContext(ctx).Model(&SettingsEntity{}).Where("project_id = ?", e.ProjectID).
 		Updates(map[string]any{
-			"warn_below_cost":       e.WarnBelowCost,
-			"default_bundle_layout": e.DefaultBundleLayout,
-			"update_time":           time.Now().UTC(),
+			"warn_below_cost":           e.WarnBelowCost,
+			"default_bundle_layout":     e.DefaultBundleLayout,
+			"catalog_page_size":         e.CatalogPageSize,
+			"default_product_status":    e.DefaultProductStatus,
+			"comment_purchase_required": e.CommentPurchaseRequired,
+			"catalog_mode":              e.CatalogMode,
+			"new_badge_days":            e.NewBadgeDays,
+			"update_time":               time.Now().UTC(),
 		}).Error
 }

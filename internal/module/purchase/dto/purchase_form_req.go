@@ -202,3 +202,10 @@ func formInt(v string, fallback int) int {
 	}
 	return n
 }
+
+// PurchaseBulkCancelReq 是采购单批量取消表单与服务复用结构。
+type PurchaseBulkCancelReq struct {
+	ProjectID string   `form:"projectId" json:"projectId"`
+	IDs       []string `form:"ids" json:"ids"`
+	Remark    string   `form:"remark" json:"remark"`
+}

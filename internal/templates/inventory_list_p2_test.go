@@ -32,10 +32,10 @@ func templateDOM(t *testing.T, template string, data map[string]any) *html.Node 
 
 func TestInventoryListTitleOmitsZeroCount(t *testing.T) {
 	for _, tc := range []struct {
-		name, template, title, populatedTitle, listKey string
+		name, template, listKey string
 	}{
-		{"仓库", "inventory_warehouses", "仓库列表（0）", "仓库列表（1）", "Warehouses"},
-		{"原因", "inventory_reasons", "变动原因字典", "变动原因字典（1）", "Reasons"},
+		{"仓库", "inventory_warehouses", "Warehouses"},
+		{"原因", "inventory_reasons", "Reasons"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data := map[string]any{
@@ -53,15 +53,8 @@ func TestInventoryListTitleOmitsZeroCount(t *testing.T) {
 				data[tc.listKey] = rows
 				root := inventoryListDOM(t, tc.template, data)
 				titles := peAll(root, func(n *html.Node) bool { return peClass(n, "card-title") })
-				if len(titles) != 1 {
-					t.Fatalf("%d 行时卡片标题数 = %d", count, len(titles))
-				}
-				want := tc.title
-				if count > 0 {
-					want = tc.populatedTitle
-				}
-				if got := strings.TrimSpace(peText(titles[0])); got != want {
-					t.Errorf("%d 行时标题 = %q，期望 %q", count, got, want)
+				if len(titles) != 0 {
+					t.Fatalf("%d 行时单列表卡头不应重复渲染 .card-title，实际 %d 个", count, len(titles))
 				}
 			}
 		})
@@ -69,60 +62,17 @@ func TestInventoryListTitleOmitsZeroCount(t *testing.T) {
 }
 
 func TestInventoryMovementTitleOmitsZeroCount(t *testing.T) {
-	for _, tc := range []struct {
-		name, lang, zeroTitle, populatedTitle string
-		translations                          map[string]string
-	}{
-		{"中文词条", "zh-CN", "库存流水", "库存流水（本页 1）", map[string]string{
-			"moveTitle":      "库存流水",
-			"moveListLead":   "库存流水（本页 ",
-			"invListTtlTail": "）",
-		}},
-		{"英文词条", "en-US", "Stock ledger", "Stock ledger (this page 1)", map[string]string{
-			"moveTitle":      "Stock ledger",
-			"moveListLead":   "Stock ledger (this page ",
-			"invListTtlTail": ")",
-		}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			data := map[string]any{
-				"Err": "", "Ok": "", "SelectedProject": "pr1", "SelectedVariant": "", "SelectedSKU": "",
-				"Projects": groupDProjects(), "Warehouses": []map[string]any{},
-				"Reasons": []map[string]any{}, "Directions": []map[string]any{},
-				"VariantOptions": []map[string]any{}, "StockRows": []map[string]any{},
-			}
-			for _, count := range []int{0, 1} {
-				movements := []map[string]any{}
-				if count > 0 {
-					movements = append(movements, map[string]any{
-						"CreatedAt": "2026-01-01", "SKUCode": "SKU1", "WarehouseName": "仓一", "WarehouseCode": "W1",
-						"Direction": "in", "DirectionLabel": "入库", "Delta": 1, "Quantity": 1, "QuantityBefore": 0,
-						"QuantityAfter": 1, "ReasonName": "采购入库", "ReasonCode": "purchase_in",
-						"SourceRef": "PO-1", "SourceType": "purchase", "OperatorID": "u1",
-					})
-				}
-				data["Movements"] = movements
-				data["t"] = func(key, fallback string) string {
-					if value, ok := tc.translations[key]; ok {
-						return value
-					}
-					return fallback
-				}
-				data["lang"] = tc.lang
-				root := inventoryListDOM(t, "inventory_movements", data)
-				titles := peAll(root, func(n *html.Node) bool { return peClass(n, "card-title") })
-				if len(titles) != 1 {
-					t.Fatalf("%d 行时卡片标题数 = %d", count, len(titles))
-				}
-				want := tc.zeroTitle
-				if count > 0 {
-					want = tc.populatedTitle
-				}
-				if got := strings.TrimSpace(peText(titles[0])); got != want {
-					t.Errorf("%d 行时标题 = %q，期望 %q", count, got, want)
-				}
-			}
-		})
+	data := map[string]any{
+		"Err": "", "Ok": "", "SelectedProject": "pr1", "SelectedVariant": "", "SelectedSKU": "",
+		"Projects": groupDProjects(), "Warehouses": []map[string]any{},
+		"Reasons": []map[string]any{}, "Directions": []map[string]any{},
+		"VariantOptions": []map[string]any{}, "StockRows": []map[string]any{},
+		"Movements": []map[string]any{},
+	}
+	root := inventoryListDOM(t, "inventory_movements", data)
+	titles := peAll(root, func(n *html.Node) bool { return peClass(n, "card-title") })
+	if len(titles) != 0 {
+		t.Fatalf("单列表页库存流水不应重复渲染 .card-title，实际 %d 个", len(titles))
 	}
 }
 
@@ -154,7 +104,7 @@ func TestPurchaseListColumnsAlign(t *testing.T) {
 				t.Fatalf("采购表数量 = %d", len(tables))
 			}
 			headers := peAll(tables[0], func(n *html.Node) bool { return peEl(n, "th") })
-			if len(headers) != 8 || strings.TrimSpace(peText(headers[1])) != "货源" || strings.TrimSpace(peText(headers[2])) != "类型" {
+			if len(headers) != 9 || strings.TrimSpace(peText(headers[2])) != "货源" || strings.TrimSpace(peText(headers[3])) != "类型" {
 				t.Fatalf("表头列结构不正确：共 %d 列", len(headers))
 			}
 			body := peAll(tables[0], func(n *html.Node) bool { return peEl(n, "tbody") })
@@ -164,15 +114,15 @@ func TestPurchaseListColumnsAlign(t *testing.T) {
 			}
 			cells := peAll(rows[0], func(n *html.Node) bool { return peEl(n, "td") })
 			if len(tc.orders) == 0 {
-				if len(cells) != 1 || peAttr(cells[0], "colspan") != "8" {
-					t.Fatalf("空态应跨 8 列，实际 %d 个单元格，colspan=%q", len(cells), peAttr(cells[0], "colspan"))
+				if len(cells) != 1 || peAttr(cells[0], "colspan") != "9" {
+					t.Fatalf("空态应跨 9 列，实际 %d 个单元格，colspan=%q", len(cells), peAttr(cells[0], "colspan"))
 				}
 				return
 			}
-			if len(cells) != len(headers) || strings.TrimSpace(peText(cells[1])) != "货源甲" || strings.TrimSpace(peText(cells[2])) != "外部供应商" {
-				t.Fatalf("采购行应有 8 列且货源、类型分列，实际 %d 列", len(cells))
+			if len(cells) != len(headers) || strings.TrimSpace(peText(cells[2])) != "货源甲" || strings.TrimSpace(peText(cells[3])) != "外部供应商" {
+				t.Fatalf("采购行应有 9 列且货源、类型分列，实际 %d 列", len(cells))
 			}
-			if peAttr(cells[2], "data-label") != strings.TrimSpace(peText(headers[2])) {
+			if peAttr(cells[3], "data-label") != strings.TrimSpace(peText(headers[3])) {
 				t.Errorf("类型单元格的移动端标签与表头不一致")
 			}
 		})

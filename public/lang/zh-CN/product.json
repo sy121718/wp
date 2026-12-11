@@ -387,6 +387,14 @@
       "remark": "internal/module/product/enums/product_enums.go: PricingSkipCostMissing 此前无 zh-CN / en-US 词条"
     },
     {
+      "key": "addcartcatalog",
+      "value": "本店目前仅展示商品，暂不开放在线购买。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
       "key": "adjDirectionAdj",
       "value": "盘点（填目标绝对量）",
       "scope": "admin_ui",
@@ -585,6 +593,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.product.attribute.manageValues"
+    },
+    {
+      "key": "bindNoCur",
+      "value": "还没有设置默认模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "bindNoPrev",
+      "value": "选中后可预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
     },
     {
       "key": "brandActions",
@@ -1267,6 +1291,14 @@
       "remark": "stage-d5"
     },
     {
+      "key": "pBelowCostBadge",
+      "value": "低于成本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
       "key": "pBoxSkuInvalid",
       "value": "主体 SKU 不合法：必须是非空字符串",
       "scope": "enum",
@@ -1937,6 +1969,14 @@
       "httpCode": 200,
       "category": "product",
       "remark": "internal/templates/admin"
+    },
+    {
+      "key": "pNewLabel",
+      "value": "新品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
     },
     {
       "key": "pNewSetDefPrice",
@@ -2835,12 +2875,44 @@
       "remark": "stage-d"
     },
     {
+      "key": "pSetCatalogMode",
+      "value": "目录模式：前台隐藏加购与价格，整站降级为纯展示目录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "pSetCatalogSub",
+      "value": "前台商品列表的展示与分页口径；保存即生效并写设置审计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "pSetDefStatus",
+      "value": "新建商品默认状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
       "key": "pSetLayoutGrid",
       "value": "网格",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "product",
       "remark": "stage-d"
+    },
+    {
+      "key": "pSetLayoutHint",
+      "value": "新建套装时的默认展示样式，套装详情页仍可单独改。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
     },
     {
       "key": "pSetLayoutList",
@@ -2857,6 +2929,38 @@
       "httpCode": 200,
       "category": "product",
       "remark": "stage-d"
+    },
+    {
+      "key": "pSetNewBadge",
+      "value": "新品标天数（0 关闭）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "pSetPageSize",
+      "value": "每页条数（1–60）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "pSetPurchaseReq",
+      "value": "评论要求已购买该商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "pSetScopeHint",
+      "value": "下列设置按站点工程分别保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
     },
     {
       "key": "pSetSub",
@@ -4603,6 +4707,94 @@
       "remark": "商品概览标题"
     },
     {
+      "key": "setBadgeHint",
+      "value": "上架 N 天内前台显示新品标。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setBehHint",
+      "value": "商品行为开关；保存即生效并写设置审计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setBuyHint",
+      "value": "关闭后登录用户即可评论，评论仍需审核。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setCatTitle",
+      "value": "前台目录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setDefDraft",
+      "value": "草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setDefPub",
+      "value": "直接发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setDefPubHint",
+      "value": "直接发布只保证结构完整；库存未到位时由购物车按可售量拦截。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setPageHint",
+      "value": "前台商品目录未显式指定每页条数时使用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setPrevFail",
+      "value": "预览渲染失败（模板可能还不能编译）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setPrevMiss",
+      "value": "缺少预览参数：先保存模板绑定再预览。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setPrevNone",
+      "value": "工程内还没有商品可供预览。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
       "key": "tagArgs",
       "value": "参数",
       "scope": "admin_ui",
@@ -4969,6 +5161,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplBindNoSample",
+      "value": "工程内还没有可预览的商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "tplBindOverflow",
+      "value": "其余 {n} 套模板只在勾选后可设为默认（预览按需生成）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "tplBindPick",
+      "value": "选择模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "tplBindPreview",
+      "value": "当前生效模板预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
     },
     {
       "key": "tplCopyFrom",

@@ -82,7 +82,7 @@
     </section>
     {{end}}
 
-    {{yield listCardOpen(title=t("pListTitle", "商品列表"))}}
+    {{yield listCardOpen()}}
         {{if len(.Scope.Projects) > 1}}
         <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="products-project">{{ t("uiFieldProj", "站点工程") }}</label>

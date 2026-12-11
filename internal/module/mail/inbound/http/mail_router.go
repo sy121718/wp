@@ -314,6 +314,7 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	pages.Fragment().GET("/mail/segments/new", mw.PageAuthzAs("/api/mail/segment/save", http.MethodPost), mailPage.MailSegmentNewDrawer).Name("admin.mail.segmentsNew")
 	pages.Fragment().GET("/mail/segments/form", mw.PageAuthzAs("/api/mail/segment/save", http.MethodPost), mailPage.MailSegmentEditDrawer).Name("admin.mail.segmentsForm")
 	pages.Fragment().POST("/mail/segment/delete", mw.CasbinMiddlewareForPath("/api/mail/segment/delete"), mailPage.MailSegmentDelete).Name("admin.mail.segmentDelete")
+	pages.Fragment().POST("/mail/segments/bulk-delete", mw.CasbinMiddlewareForPath("/api/mail/segment/delete"), mailPage.MailSegmentsBulkDelete).Name("admin.mail.segmentsBulkDelete")
 
 	pages.Page().GET("/mail/automation",
 		mw.PageAuthz("/api/mail/automation/list"),

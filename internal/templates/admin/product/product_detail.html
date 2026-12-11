@@ -135,7 +135,7 @@
                 <tr>
                     <td><code>{{v.SKUCode}}</code></td>
                     <td><span data-product-spec="{{v.ID}}"></span></td>
-                    <td>{{amount(v.Price)}}</td>
+                    <td>{{amount(v.Price)}}{{if v.BelowCost}} {{badge("warning", t("pBelowCostBadge", "低于成本"))}}{{end}}</td>
                     <td>{{amountDash(v.ComparePrice)}}</td>
                     <td>{{amountDash(v.CostPrice)}}</td>
                     <td>{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>

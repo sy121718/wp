@@ -73,7 +73,7 @@ func TestMailContactsPageRenders(t *testing.T) {
 	}
 	body := recorder.Body.String()
 	for _, want := range []string{
-		`class="card-title">联系人`, "sub@example.com", "pend@example.com",
+		"联系人", "sub@example.com", "pend@example.com",
 		`<span class="badge badge-success">已订阅</span>`,
 		`<span class="badge badge-mute">待确认</span>`,
 		`href="/admin/mail/contacts/import`,
@@ -108,7 +108,7 @@ func TestMailCampaignsPageRenders(t *testing.T) {
 	}
 	body := recorder.Body.String()
 	for _, want := range []string{
-		`class="card-title">群发活动`, "九月活动", "全部已订阅",
+		"群发活动", "九月活动", "全部已订阅",
 		// 定时输入已收进抽屉：列表里现在给的是抽屉入口，不再是行内 datetime-local。
 		"设定时间 / 立即发送", "/admin/mail/campaign/plan-form?id=",
 	} {

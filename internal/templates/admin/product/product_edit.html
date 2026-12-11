@@ -356,10 +356,11 @@
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="bdl-layout">{{ t("pSetBdlLayout", "展示样式") }}</label>
+                    {{defLayout := "list"}}{{if isset(.BundleLayout) && .BundleLayout != ""}}{{defLayout = .BundleLayout}}{{end}}
                     <select class="form-select" id="bdl-layout" name="layout">
-                        <option value="list">{{ t("pSetLayoutList", "列表") }}</option>
-                        <option value="table">{{ t("pSetLayoutTable", "表格") }}</option>
-                        <option value="grid">{{ t("pSetLayoutGrid", "网格") }}</option>
+                        <option value="list"{{if defLayout == "list"}} selected{{end}}>{{ t("pSetLayoutList", "列表") }}</option>
+                        <option value="table"{{if defLayout == "table"}} selected{{end}}>{{ t("pSetLayoutTable", "表格") }}</option>
+                        <option value="grid"{{if defLayout == "grid"}} selected{{end}}>{{ t("pSetLayoutGrid", "网格") }}</option>
                     </select>
                 </div>
                 <div class="form-field form-field--wide">

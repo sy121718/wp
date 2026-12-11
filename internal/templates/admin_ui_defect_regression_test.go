@@ -75,33 +75,20 @@ func TestInventoryTabCountsRenderNumbers(t *testing.T) {
 	}
 }
 
-// listCardOpen 的签名是 block listCardOpen(title)；位置参数不会绑到 title，
-// 标题会渲染成 false。
+// listCardOpen 支持无标题纯净列表模式（title="" 不渲染 .card-title），且绝不渲染成 "false"。
 func TestListCardTitlesRenderText(t *testing.T) {
 	for _, tc := range []struct {
-		name, template, title string
-		page                  any
+		name, template string
+		page           any
 	}{
-		{"待出库", "admin/inventory/inventory_outbound.html", "待出库", &inventorydto.OutboundOrderPageResp{SelectedProject: "pr1"}},
-		{"退货入库", "admin/inventory/inventory_return_inbound.html", "退货入库", &inventorydto.OutboundOrderPageResp{SelectedProject: "pr1"}},
+		{"待出库", "admin/inventory/inventory_outbound.html", &inventorydto.OutboundOrderPageResp{SelectedProject: "pr1"}},
+		{"退货入库", "admin/inventory/inventory_return_inbound.html", &inventorydto.OutboundOrderPageResp{SelectedProject: "pr1"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := defectDOM(t, tc.template, defectPageData(tc.page))
 			titles := defectTexts(root, "card-title")
-			if len(titles) == 0 {
-				t.Fatalf("%s：没有卡片标题（模板中途中断）", tc.template)
-			}
-			found := false
-			for _, title := range titles {
-				if title == "false" {
-					t.Fatalf("%s：列表卡标题渲染成 false —— listCardOpen 的 title 用了位置参数", tc.template)
-				}
-				if title == tc.title {
-					found = true
-				}
-			}
-			if !found {
-				t.Fatalf("%s：卡片标题里没有 %q，实际 %v", tc.template, tc.title, titles)
+			if len(titles) != 0 {
+				t.Fatalf("%s：单列表页不应重复渲染 .card-title，实际 %v", tc.template, titles)
 			}
 		})
 	}

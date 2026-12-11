@@ -131,6 +131,16 @@
 & .sky-cart-add-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 & .sky-cart-add-btn[hidden] { display: none; }
 
+/* 目录模式：整块只剩一句说明，不出现按钮与数量控件。 */
+& .sky-cart-catalog-note {
+  margin: 0;
+  padding: var(--sky-space-4, 8px) var(--sky-space-5, 10px);
+  border: 1px dashed var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-lg, 8px);
+  color: var(--sky-c-text-mute, #6b7280);
+  font-size: .9rem;
+}
+
 /* 按压与悬停反馈：hover 只在鼠标环境输出；active 用于触屏按压。 */
 @hover & .sky-cart-add-btn:hover {
   filter: brightness(1.08);

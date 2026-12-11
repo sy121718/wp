@@ -1,15 +1,17 @@
 {* admin/inventory/inventory_transfers.html — 调拨单列表：发起与状态动作开远程抽屉，明细在独立详情路由。 *}
 {{extends "../layout.html"}}
+{{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("invTrTitle", "调拨单") }}{{end}}
 {{block topbarTitle()}}{{ t("invTrTitle", "调拨单") }}{{end}}
 {{block body()}}
+{{csrf := .["csrf_token"]}}
 
 {{selectedProject := .SelectedProject}}
 {{rows := .Rows}}
 {{filterStatus := .FilterStatus}}
 {{loadError := .["LoadError"]}}
-{{listTitle := t("invTrTitle", "调拨单")}}{{if len(rows) > 0}}{{listTitle = sprintf("%s%s%s", t("invTrListLead", "调拨单（"), len(rows), t("invListTtlTail", "）"))}}{{end}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -40,7 +42,7 @@
             </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=listTitle)}}
+    {{yield listCardOpen()}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
                         hx-get="/admin/inventory/transfers/new?project={{selectedProject}}"
@@ -58,11 +60,20 @@
                 {{end}}
                 {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
+        <form id="transfers-bulk-form" data-write method="post" action="/admin/inventory/transfers/bulk-approve"
+              hx-post="/admin/inventory/transfers/bulk-approve"
+              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+              hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        {{if len(rows) > 0}}
+        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">{{ t("invTrBulkApp", "批量审批通过") }}</button>
+            <button data-requires-js hidden type="submit" form="transfers-bulk-cancel" class="btn btn-sm btn-danger">{{ t("invTrBulkCan", "批量取消") }}</button>
+        {{yield bulkBarClose()}}
+        {{end}}
 
-        <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide">
-            <thead>
-            <tr>
+        {{yield tableOpen(cls="data-table data-table-wide", selectable=true)}}
                 <th>{{t("invTrColNo", "单号")}}</th>
                 <th>{{t("invTrColRoute", "仓库")}}</th>
                 <th>{{t("invTrColStatus", "状态")}}</th>
@@ -71,16 +82,13 @@
                 <th>{{t("invTrCreatedAt", "创建时间")}}</th>
                 <th>{{t("invTrColReject", "驳回原因")}}</th>
                 <th class="col-actions">{{t("uiColActions", "操作")}}</th>
-            </tr>
-            </thead>
-            <tbody>
+        {{yield tableHeadClose()}}
             {{if len(rows) == 0}}
-            <tr><td colspan="8" class="cell-wrap">
-                {{include "../partials/empty_state.html" map("title", t("invTrNilHeading", "还没有调拨单"))}}
-            </td></tr>
+            {{yield tableEmptyRow(cols=8, title=t("invTrNilHeading", "还没有调拨单"), selectable=true)}}
             {{else}}
             {{range _, r := rows}}
             <tr>
+                {{yield tableRowCheck(value=r.ID, selectable=true)}}
                 <td data-label="{{t("invTrColNo", "单号")}}"><a href="{{ route("admin.inventory.transfersDetail", "project", selectedProject, "id", r.ID) }}"><code>{{r.TransferNo}}</code></a></td>
                 <td data-label="{{t("invTrColRoute", "仓库")}}">
                     <code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code>
@@ -130,9 +138,19 @@
             </tr>
             {{end}}
             {{end}}
-            </tbody>
-        </table>
-        </div>
+        {{yield tableClose()}}
+        <div data-write-result hidden></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        </form>
+        <form id="transfers-bulk-cancel" class="hidden-form" data-write method="post" action="/admin/inventory/transfers/bulk-cancel"
+              hx-post="/admin/inventory/transfers/bulk-cancel" hx-include="#transfers-bulk-form"
+              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+              hx-disable="findAll button:not(:disabled)"
+              hx-confirm="{{ t("invTrBulkCanCf", "确认批量取消所选调拨单？不满足取消状态的单据将自动跳过。") }}"
+              data-write-reload>
+            <div data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+        </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     {{yield listCardClose()}}
     {{end}}

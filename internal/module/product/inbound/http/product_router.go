@@ -272,6 +272,9 @@ func registerProductSettingsPages(pages *web.Router, h *ProductHandle) {
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.SynthesizeVariants).Name("admin.product.variantsSynthesize")
 	pages.Fragment().POST("/products/settings/template-bind",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.ProductSettingsTemplateBind).Name("admin.product.settingsTemplateBind")
+	pages.GET("/products/settings/template-preview",
+		mw.PageAuthzAs("/api/presentation/preview", http.MethodPost),
+		h.ProductTemplatePreviewFrame).Name("admin.product.settingsTemplatePreview")
 }
 
 // RegisterProductSources 登记构建期实体源与集合源：

@@ -108,6 +108,13 @@ type ProductPreviewFrameReq struct {
 	ProductID string `form:"productId"`
 }
 
+// ProductTemplatePreviewReq 是「前端模板绑定」预览帧的查询参数。
+type ProductTemplatePreviewReq struct {
+	Project  string `form:"project"`
+	Role     string `form:"role"`
+	Template string `form:"template"`
+}
+
 func (r *VariantPreviewFormReq) ServiceReq() *PreviewVariantReq {
 	req := &PreviewVariantReq{
 		ProductID:   r.ProductID,

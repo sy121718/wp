@@ -63,7 +63,7 @@
             </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("retHeading", "退货入库"))}}
+    {{yield listCardOpen()}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/returns">
             <label class="sr-only" for="returns-project">{{t("uiFieldProject", "站点工程")}}</label>

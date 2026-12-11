@@ -522,7 +522,6 @@
       "category": "site",
       "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
     },
-
     {
       "key": "ecempty",
       "value": "No comments yet. Be the first to comment.",
@@ -1482,6 +1481,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+    },
+    {
+      "key": "sitePrdsNew",
+      "value": "New",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "builder",
+      "remark": "product-settings-preview"
     },
     {
       "key": "sitePrdsNext",

@@ -105,6 +105,7 @@ type compileConfig struct {
 	collection core.CollectionResolver
 
 	product     core.ProductDataSource
+	commerce    core.CommerceSettings
 	navigation  core.NavigationResolver
 	projectID   string
 	currentPath string
@@ -232,6 +233,11 @@ func WithComponentSet(set *jet.Set) CompileOption {
 
 func WithProductDataSource(ds core.ProductDataSource) CompileOption {
 	return func(c *compileConfig) { c.product = ds }
+}
+
+// WithCommerceSettings 注入本次编译的商品展示口径（目录模式 / 新品标天数）。
+func WithCommerceSettings(s core.CommerceSettings) CompileOption {
+	return func(c *compileConfig) { c.commerce = s }
 }
 
 func WithCollectionResolver(r core.CollectionResolver) CompileOption {
@@ -556,6 +562,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		AllowIncomplete: cfg.mode != CompileModePublish,
 		Collection:      cfg.collection,
 		Product:         cfg.product,
+		Commerce:        cfg.commerce,
 		Navigation:      cfg.navigation, ProjectID: cfg.projectID, CurrentPath: cfg.currentPath,
 		Lang: lang, Translate: translate, Locales: cfg.locales,
 

@@ -1,17 +1,19 @@
 {* admin/purchase/purchases.html — 采购单列表：只做筛选与浏览，详情与动作在独立路由。 *}
 {{extends "../layout.html"}}
+{{import "../partials/bulk_bar.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block body()}}
+{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{base := "/admin/inventory/purchases"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{orders := .Orders}}
 {{filterStatus := .FilterStatus}}
 {{filterSource := .FilterSource}}
 {{filterKeyword := .FilterKeyword}}
-{{listTitle := t("purTitle", "采购入库")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myPurchaseTitle", "我的采购")}}{{end}}
 <div class="stack purchase-page">
     {{if isset(.Err) && .Err != ""}}
     <p class="badge badge-warning" role="alert">{{ t("purLastError", "上一次操作未完成：") }}{{.Err}}</p>
@@ -49,7 +51,7 @@
             </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=listTitle)}}
+    {{yield listCardOpen()}}
         {{if isset(.Buttons["inventory.purchase_create"])}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.purchase.purchasesNew", "project", selectedProject) }}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
         {{end}}
@@ -69,10 +71,21 @@
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
 
-        <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide purchase-page-table">
-            <thead>
-            <tr>
+        <form data-write method="post" action="/admin/inventory/purchases/bulk-cancel"
+              hx-post="/admin/inventory/purchases/bulk-cancel"
+              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+              hx-disable="findAll button:not(:disabled)"
+              hx-confirm="{{ t("purBulkCanCf", "确认批量取消所选采购单？已冻结或已收货的单据将自动跳过。") }}"
+              data-write-reload>
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        {{if len(orders) > 0}}
+        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{ t("purBulkCan", "批量取消") }}</button>
+        {{yield bulkBarClose()}}
+        {{end}}
+
+        {{yield tableOpen(cls="data-table data-table-wide purchase-page-table", selectable=true)}}
                 <th>{{ t("purColCode", "采购单号") }}</th>
                 <th>{{ t("purColSource", "货源") }}</th>
                 <th>{{ t("srcStatsColType", "类型") }}</th>
@@ -81,11 +94,9 @@
                 <th>{{ t("purColProgress", "收货进度") }}</th>
                 <th>{{ t("purColOrderedAt", "下单时间") }}</th>
                 <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
-            </tr>
-            </thead>
-            <tbody>
+        {{yield tableHeadClose()}}
             {{if len(.Sources) == 0}}
-            <tr><td colspan="8" class="cell-wrap">
+            {{yield tableEmptyOpen(cols=8, selectable=true)}}
                 {{yield emptyStateOpen()}}
                     {{if isset(.LoadFailed) && .LoadFailed}}
                     <p class="empty-title">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
@@ -94,9 +105,9 @@
                     <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.purchase.sources", "project", selectedProject) }}">{{ t("purNoSrcsLink", "货源管理") }}</a></div>
                     {{end}}
                 {{yield emptyStateClose()}}
-            </td></tr>
+            {{yield tableEmptyClose()}}
             {{else if len(orders) == 0}}
-            <tr><td colspan="8" class="cell-wrap">
+            {{yield tableEmptyOpen(cols=8, selectable=true)}}
                 {{yield emptyStateOpen()}}
                     <p class="empty-title">{{ t("purEmptyHeading", "没有符合条件的采购单") }}</p>
                     {{if isset(.Buttons["inventory.purchase_create"])}}
@@ -105,10 +116,11 @@
                     </div>
                     {{end}}
                 {{yield emptyStateClose()}}
-            </td></tr>
+            {{yield tableEmptyClose()}}
             {{else}}
             {{range _, o := .Orders}}
             <tr>
+                {{yield tableRowCheck(value=o.ID, selectable=true)}}
                 <td data-label="{{ t("purColCode", "采购单号") }}"><code>{{o.Code}}</code></td>
                 <td data-label="{{ t("purColSource", "货源") }}">{{o.SourceName}}</td>
                 <td data-label="{{ t("srcStatsColType", "类型") }}">{{if o.SourceType == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if o.SourceType == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{o.SourceType}}{{end}}</td>
@@ -135,9 +147,10 @@
             </tr>
             {{end}}
             {{end}}
-            </tbody>
-        </table>
-        </div>
+        {{yield tableClose()}}
+        <div data-write-result hidden></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     {{yield listCardClose()}}
 </div>

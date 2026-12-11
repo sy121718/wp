@@ -34,7 +34,7 @@
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=sprintf("%s%s%s%s", t("menuHeading", "菜单管理"), t("menuCountPrefix", "（共 "), (isset(.Total) ? .Total : len(.Rows)), t("menuCountSuffix", "）")))}}
+    {{yield listCardOpen()}}
         {* 标题行右侧的「新建菜单」：与空态里那颗是同一份抽屉按钮。
            动作区在 listCardOpen 之后仍未闭合，所以按钮就写在这里；不再为插槽拼 HTML 字符串。 *}
         {{if isset(.Buttons["menu.create"])}}

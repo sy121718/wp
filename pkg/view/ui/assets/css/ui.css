@@ -920,8 +920,10 @@ body.drawer-open { overflow: hidden; }
     padding: var(--ui-sp-lg) var(--ui-sp-xl);
     border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: var(--ui-sp-sm) var(--ui-sp-md);
 }
 .card-title { font-size: 16px; font-weight: 400; }
 .card-body { padding: var(--ui-sp-xl); }
@@ -1580,7 +1582,8 @@ details[open] > summary::after { transform: rotate(0deg); }
 
    选择器用 [role="tab"] 而不是只认类名：role 是 tabs 模式的必需属性，模板不会漏写。
    曾经只写 .tab 而模板漏了类名，样式整段落空，页签退化成浏览器默认的描边方块按钮。 */
-.tabs { display: flex; flex-direction: column; min-width: 0; }
+.tabs { display: flex; flex-direction: column; gap: var(--ui-sp-md); min-width: 0; }
+.list-card > .tabs { gap: 0; }
 .tab-list {
     position: relative;
     display: flex; flex-wrap: wrap; gap: var(--ui-sp-xxs);
@@ -1632,10 +1635,10 @@ details[open] > summary::after { transform: rotate(0deg); }
         animation: wb-content-settle var(--ui-motion-fast);
     }
 }
-/* 内边距容器里的页签组：左右缩进交给容器（.card-body / .drawer-body 都是 --ui-sp-xl），
-   页签与面板内容同轴。不归零会出现「页签在 24+16=40px、面板内容在 24px」的错位。
-   容器自身无内边距时不命中这条 —— 如 analytics.html 的 .card.list-card，
-   面板里是表格、该满宽，仍保留 .tab-list 自带的缩进。 */
+/* 内边距容器与页面堆叠容器里的页签组：左右缩进交给容器（或直接与卡片左缘对齐），
+   不归零会出现页签与下方卡片/面板内容错位。
+   仅 .card.list-card（无内边距且面板内嵌满宽表格）不命中这条，保留 .tab-list 自带缩进。 */
+.stack > .tabs > .tab-list,
 .card-body > .tabs > .tab-list,
 .drawer-body > .tabs > .tab-list { padding-inline: 0; }
 

@@ -215,6 +215,12 @@ type ContentService interface {
 	// BulkDeleteArticles 在一个事务里删除多篇文章：任一失败整批回滚。
 	BulkDeleteArticles(ctx context.Context, projectID string, ids []string) error
 
+	// BulkUpdateArticleCategory 在一个事务里批量改文章分类（categoryID 为空表示清空分类）。
+	BulkUpdateArticleCategory(ctx context.Context, projectID string, ids []string, categoryID string) error
+
+	// BulkDeleteArticleCategories 批量删除文章分类：同选父子时按深度自底向上删干净；仍有未选中子分类的跳过。
+	BulkDeleteArticleCategories(ctx context.Context, projectID string, ids []string) (deleted, skipped int, err error)
+
 	ResolverFor(ctx context.Context, entityType, entityID string) (r source.ContentResolver, err error)
 
 	RegisterEntityTypes(reg source.EntitySourceRegistry) error

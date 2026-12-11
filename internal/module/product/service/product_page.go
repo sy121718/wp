@@ -18,6 +18,7 @@ import (
 	productmodel "go_wp/internal/module/product/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/seo"
 	"gorm.io/gorm"
@@ -220,8 +221,34 @@ func (s *Service) ProductEditPageResp(ctx context.Context, projectID, productID 
 			return nil, err
 		}
 		facts.BundleRows = mergeBundleRows(facts.BundleCandidates, facts.BundleItems)
+		facts.BundleLayout = s.bundleLayoutOf(ctx, projectID, product)
 	}
 	return facts, nil
+}
+
+// bundleLayoutOf 返回套装配置表单的展示样式初值：商品自身已存的 layout 优先，
+// 否则取工程设置里的套装默认样式；都读不到时回空（界面回退 list）。
+func (s *Service) bundleLayoutOf(ctx context.Context, projectID string, product *productdto.ProductResp) string {
+	if product != nil && len(product.BundleConfig) > 0 {
+		var cfg struct {
+			Layout string `json:"layout"`
+		}
+		if err := json.Unmarshal(product.BundleConfig, &cfg); err == nil {
+			switch layout := strings.TrimSpace(cfg.Layout); layout {
+			case "list", "table", "grid":
+				return layout
+			}
+		}
+	}
+	settings, err := s.GetProductSettings(ctx, projectID)
+	if err != nil || settings == nil {
+		return ""
+	}
+	switch layout := strings.TrimSpace(settings.DefaultBundleLayout); layout {
+	case "list", "table", "grid":
+		return layout
+	}
+	return ""
 }
 
 // mergeBundleRows 把候选商品与现有明细合并成编辑表的行（已选行带出数量）。

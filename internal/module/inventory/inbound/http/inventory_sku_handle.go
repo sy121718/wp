@@ -168,6 +168,20 @@ func (h *skuCatalogHandle) SKUCatalogUpdate(c *web.Ctx) {
 	pageview.Success(c)
 }
 
+// SKUCatalogBulkDelete 批量删除未被引用的 SKU 主档。
+func (h *skuCatalogHandle) SKUCatalogBulkDelete(c *web.Ctx) {
+	form, err := binding.ParseForm[inventorydto.BulkDeleteSKUReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
+		return
+	}
+	if _, _, serr := h.svc.BulkDeleteSKUs(c.Request().Context(), form); serr != nil {
+		pageview.FailScene(c, inventoryErrScene, serr)
+		return
+	}
+	pageview.Success(c)
+}
+
 // InventoryAlertsPage 渲染库存预警三 Tab 清单页。
 func (h *skuCatalogHandle) InventoryAlertsPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[inventorydto.ListSKUReq](c)
@@ -256,6 +270,7 @@ type inventoryContractSvc interface {
 	GetSKU(ctx context.Context, projectID, skuCode string) (*inventorydto.SKUResp, error)
 	CreateSKU(ctx context.Context, req *inventorydto.CreateSKUReq) (*inventorydto.SKUResp, error)
 	UpdateSKU(ctx context.Context, req *inventorydto.UpdateSKUReq) (*inventorydto.SKUResp, error)
+	BulkDeleteSKUs(ctx context.Context, req *inventorydto.BulkDeleteSKUReq) (deleted, skipped int, err error)
 	StockAlerts(ctx context.Context, projectID string) ([]*inventorydto.StockAlertRow, error)
 	AlertsByLevel(ctx context.Context, projectID string) (out, low, over []*inventorydto.StockAlertRow, err error)
 	GetInventorySettings(ctx context.Context, projectID string) (*inventorycontract.InventorySettings, error)

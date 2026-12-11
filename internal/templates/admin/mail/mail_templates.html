@@ -54,7 +54,7 @@
     </form>
   {{yield listFilterClose()}}
 
-  {{yield listCardOpen(title=t("mlTplHeading", "邮件模板"))}}
+  {{yield listCardOpen()}}
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.index") }}">{{ t("mlAccHeading", "发信账号") }}</a>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">{{ t("mlCampsHeading", "群发活动") }}</a>
       {{if canSaveTemplate}}

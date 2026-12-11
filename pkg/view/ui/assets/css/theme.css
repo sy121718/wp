@@ -456,7 +456,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .source-stat-label { font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
 .source-meta { color: var(--sky-c-text-mute, #6b7280); font-size: 12px; }
 .source-page-table { table-layout: fixed; }
-.source-page-table th, .source-page-table td { word-break: break-word; overflow-wrap: anywhere; }
+.source-page .source-page-table tbody td,
+.source-page .source-page-table thead th { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
 /* 手机：交叉表改堆叠块（同 .tag-rule-table 的既有手法）—— 三列挤在窄屏里读不出来。 */
 @media (max-width: 720px) {
     .source-page-table thead { display: none; }
@@ -482,7 +483,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .purchase-page .form-inline select,
 .purchase-page .form-inline .wbs { width: min(100%, 220px); }
 .purchase-page-table { table-layout: fixed; }
-.purchase-page-table th, .purchase-page-table td { word-break: break-word; overflow-wrap: anywhere; }
+.purchase-page .purchase-page-table tbody td,
+.purchase-page .purchase-page-table thead th { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
 .purchase-page .card-header { flex-wrap: wrap; gap: 4px 8px; }
 .purchase-page .card-header > * { min-width: 0; }
 /* 手机：表格改堆叠块，列名用 data-label 回显；输入与按钮占满整行。 */
@@ -1219,7 +1221,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
    勾选在最左、操作在最右：两个高频热区不打架，中间留给数据。
    批量动作与勾选框同属一个 form（<form> 包 <table> 是合法的），
    所以这里只负责视觉与计数，提交路径不需要注入隐藏域（见 admin.js 同段逻辑）。 */
-.data-table .col-check { width: 1%; padding-left: var(--ui-sp-lg); padding-right: 0; }
+.data-table .col-check { width: 2.5rem; min-width: 2.5rem; padding-left: var(--ui-sp-lg); padding-right: var(--ui-sp-xs); }
 .data-table .col-check input[type="checkbox"] {
     display: block; width: 16px; height: 16px; margin: 0;
     cursor: pointer; accent-color: var(--sky-c-primary, #3d444f);
@@ -1245,6 +1247,9 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 }
 .bulk-bar[hidden] { display: none; }
 .bulk-bar .bulk-count { font-size: 13px; font-weight: 500; color: var(--sky-c-text-secondary, #4b5563); }
+.bulk-bar .form-select,
+.bulk-bar .form-input,
+.bulk-bar .wbs { width: min(100%, 180px); }
 
 /* ── 11. 概览统计卡：一行 N 个数字，窄屏自动落行 ────────────────────────
    数字是给人扫的，不是给人读的：标签小、数值大、口径说明一行小字。
@@ -1484,6 +1489,18 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .list-card-actions {
     display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-sp-sm);
     margin-left: auto;
+}
+.list-card-head:not(:has(.card-title)) {
+    padding: var(--ui-sp-md) var(--ui-sp-xl);
+}
+.list-card-head:not(:has(.card-title)) .list-card-actions {
+    flex: 1 1 auto;
+    margin-left: 0;
+}
+.list-card-head:not(:has(.card-title)) .list-card-tools {
+    margin-left: auto;
+    border-left: 0;
+    padding-left: 0;
 }
 .list-card-tools {
     position: relative;
@@ -2058,6 +2075,7 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
    原生 <dialog> + showModal()：遮罩走 ::backdrop，模态与焦点陷阱由浏览器负责。
    内层 iframe 与右栏缩略同一套缩放模型（1440 视口 + transform scale）。 */
 .preview-thumb.is-zoomable { cursor: zoom-in; }
+.preview-thumb.is-zoomable > iframe { pointer-events: none; }
 .preview-zoom {
     position: fixed; inset: 0; margin: auto;
     /* 自身也带遮罩色：没有 showModal 的旧基线用 open 属性显示同一套覆盖层，
@@ -2126,9 +2144,8 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
     border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
 }
 
-/* AI 管理主页的两个标签（templates/admin/ai/sessions.html）：会话看板 + 模型配置。
-   标签本体走基座 .tabs，这里只补面板与标签条之间的间距 ——
-   .tab-panel 在基座里只有 min-width: 0，没有内边距。 */
+/* AI 管理主页的两个标签（templates/admin/ai/sessions.html）：会话看板 + 模型配置，
+   页签与面板间距已由基座 .tabs 承担。 */
 /* 标签内的工具行（标题 + 主行动）。刻意不用 .card-header：这里没有卡片边框，
    借 .card-header 会白白多出 16/24 的内边距和一条悬空的分隔线。 */
 .ai-tab-toolbar {
@@ -2818,12 +2835,8 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
    svg 才会跟着长高。`[hidden]` 那条必须补 —— display:flex 会盖掉浏览器默认的
    [hidden]{display:none}，切到「页面浏览」时两张图会同时显示。 */
 .stack.dash-page .grid-split .tabs { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-/* 标签条与面板之间要有间距：基座的 .tab-panel 只有 min-width: 0，而这条作用域里
-   .card-body 的上下内边距被收成 `0 15px 12px`（padding-top = 0，图表卡不需要）——
-   于是 tab 里的第一行内容（空态文案 / 表格首行）会紧贴标签条的下边框，
-   实测 gapListToContent = 0。间距补在 .tab-panel 上而不是 .card-body 上，
-   这样图表卡（tab 里放 svg）与榜单卡（tab 里放表格 / 空态）走同一条规则。 */
-.stack.dash-page .grid-split .tab-panel { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding-top: var(--sp-md); }
+/* 标签条与面板之间的间距已由基座 .tabs 的 gap 承担；这里只保留纵向撑满布局。 */
+.stack.dash-page .grid-split .tab-panel { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .stack.dash-page .grid-split .tab-panel[hidden] { display: none; }
 /* 趋势图的 svg 按宽度等比缩放（viewBox 490×160）：七成宽的图表卡里它会自然长到
    290px 上下，正好把卡片填满。这里的上限只用来兜住极端宽屏，不要压到 200px ——
@@ -3150,3 +3163,68 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
     white-space: pre-wrap;
     word-break: break-all;
 }
+
+/* ── 前端模板绑定双栏预览与选卡墙（partials/template_binding.html） ─────────── */
+.template-bind-slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: var(--ui-sp-xl);
+    align-items: start;
+}
+.template-bind-slot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-sp-md);
+    padding: var(--ui-sp-lg);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-md, 8px);
+    background: var(--sky-c-bg-soft, #f9fafb);
+    min-width: 0;
+}
+.template-bind-slot > .card-title { margin: 0; }
+.template-bind-grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+    gap: var(--ui-sp-md);
+}
+.template-bind-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-sp-sm);
+    padding: var(--ui-sp-sm);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-sm, 6px);
+    background: var(--sky-c-surface, #fff);
+    transition: border-color var(--ui-motion-fast), background-color var(--ui-motion-fast);
+    min-width: 0;
+}
+@media (hover: hover) {
+    .template-bind-card:hover { border-color: var(--sky-c-primary, #3d444f); }
+}
+.template-bind-card:has(input:checked) {
+    border-color: var(--sky-c-primary, #3d444f);
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    box-shadow: 0 0 0 1px var(--sky-c-primary, #3d444f);
+}
+@media (prefers-reduced-motion: reduce) {
+    .template-bind-card { transition: none; }
+}
+.template-bind-card-main {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ui-sp-xs);
+    cursor: pointer;
+    font-size: var(--ui-fs-sm, 13px);
+    font-weight: 500;
+    min-width: 0;
+}
+.template-bind-card-main input[type="radio"] {
+    flex: 0 0 auto;
+    margin-top: 3px;
+    accent-color: var(--sky-c-primary, #3d444f);
+}
+.template-bind-radio-text { min-width: 0; overflow-wrap: anywhere; }
+.template-bind-thumb { width: 100%; }

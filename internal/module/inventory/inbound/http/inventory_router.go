@@ -222,11 +222,13 @@ func setupInventoryWritePages(pages *web.Router, inventoryPages *Handle) {
 	pages.Fragment().POST("/inventory/stock/create", mw.CasbinMiddlewareForPath("/api/inventory/stock/ensure"), inventoryPages.InventoryStockCreate).Name("admin.inventory.stockCreate")
 	pages.Fragment().POST("/inventory/stock/update", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockUpdate).Name("admin.inventory.stockUpdate")
 	pages.Fragment().POST("/inventory/stock/status", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockStatus).Name("admin.inventory.stockStatus")
+	pages.Fragment().POST("/inventory/skus/bulk-alert-threshold", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockBulkAlertThreshold).Name("admin.inventory.skusBulkAlertThreshold")
 
 	pages.Fragment().POST("/inventory/reason/create", mw.CasbinMiddlewareForPath("/api/inventory/reason/create"), inventoryPages.InventoryReasonCreate).Name("admin.inventory.reasonCreate")
 	pages.Fragment().POST("/inventory/reason/update", mw.CasbinMiddlewareForPath("/api/inventory/reason/update"), inventoryPages.InventoryReasonUpdate).Name("admin.inventory.reasonUpdate")
 	pages.Fragment().POST("/inventory/reason/delete", mw.CasbinMiddlewareForPath("/api/inventory/reason/delete"), inventoryPages.InventoryReasonDelete).Name("admin.inventory.reasonDelete")
 	pages.Fragment().POST("/inventory/reasons/bulk-status", mw.CasbinMiddlewareForPath("/api/inventory/reason/update"), inventoryPages.InventoryReasonsBulkStatus).Name("admin.inventory.reasonsBulkStatus")
+	pages.Fragment().POST("/inventory/reasons/bulk-delete", mw.CasbinMiddlewareForPath("/api/inventory/reason/delete"), inventoryPages.InventoryReasonsBulkDelete).Name("admin.inventory.reasonsBulkDelete")
 }
 
 // setupInventoryTransferPages 挂调拨与批量导入页面。
@@ -240,6 +242,7 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	pages.Fragment().POST("/inventory/skus-catalog/create", mw.CasbinMiddlewareForPath("/api/inventory/stock/ensure"), skuPages.SKUCatalogCreate).Name("admin.inventory.skusCatalogCreate")
 	pages.Fragment().GET("/inventory/skus-catalog/edit", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.SKUCatalogEdit).Name("admin.inventory.skusCatalogEdit")
 	pages.Fragment().POST("/inventory/skus-catalog/update", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.SKUCatalogUpdate).Name("admin.inventory.skusCatalogUpdate")
+	pages.Fragment().POST("/inventory/skus-catalog/bulk-delete", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.SKUCatalogBulkDelete).Name("admin.inventory.skusCatalogBulkDelete")
 	pages.Fragment().GET("/inventory/cost-reval/new", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.CostRevalForm).Name("admin.inventory.costRevalNew")
 	pages.Fragment().POST("/inventory/cost-reval", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.CostRevalSubmit).Name("admin.inventory.costReval")
 	pages.Page().GET("/inventory/alerts", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventoryAlertsPage).Name("admin.inventory.alerts")
@@ -263,6 +266,8 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	pages.Fragment().GET("/inventory/transfers/action/:action",
 		mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/get", http.MethodGet),
 		transferPages.InventoryTransferActionPage).Name("admin.inventory.transfersActionAction")
+	pages.Fragment().POST("/inventory/transfers/bulk-approve", mw.CasbinMiddlewareForPath("/api/inventory/transfer/approve"), transferPages.InventoryTransfersBulkApprove).Name("admin.inventory.transfersBulkApprove")
+	pages.Fragment().POST("/inventory/transfers/bulk-cancel", mw.CasbinMiddlewareForPath("/api/inventory/transfer/cancel"), transferPages.InventoryTransfersBulkCancel).Name("admin.inventory.transfersBulkCancel")
 }
 
 // Tasks 交出仓库的后台循环（夜间 SKU 出库汇总）。

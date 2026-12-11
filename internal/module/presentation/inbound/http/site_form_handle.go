@@ -81,6 +81,34 @@ func (h *Handle) FormInboxUpdateStatus(c *web.Ctx) {
 	pageview.SuccessWith(c, pageview.SuccessFact{Key: "formStUpdated", Fallback: "收件状态已更新"})
 }
 
+// FormInboxBulkStatus 批量更新站点表单收件处理状态。
+func (h *Handle) FormInboxBulkStatus(c *web.Ctx) {
+	req, err := binding.ParseForm[presentationdto.SiteFormInboxBulkStatusFormReq](c)
+	if err != nil {
+		pageview.FailParam(c, "presentation")
+		return
+	}
+	if err := h.svc.BulkUpdateFormSubmissionStatus(c.Request().Context(), req); err != nil {
+		pageview.FailScene(c, "presentation", err)
+		return
+	}
+	pageview.SuccessWith(c, pageview.SuccessFact{Key: "formStUpdated", Fallback: "收件状态已更新"})
+}
+
+// FormInboxBulkDelete 批量删除站点表单收件。
+func (h *Handle) FormInboxBulkDelete(c *web.Ctx) {
+	req, err := binding.ParseForm[presentationdto.SiteFormInboxBulkDeleteFormReq](c)
+	if err != nil {
+		pageview.FailParam(c, "presentation")
+		return
+	}
+	if err := h.svc.BulkDeleteFormSubmissions(c.Request().Context(), req); err != nil {
+		pageview.FailScene(c, "presentation", err)
+		return
+	}
+	pageview.SuccessWith(c, pageview.SuccessFact{Key: "MsgDeleteOk", Fallback: "已删除"})
+}
+
 // parseSubmit 保留表单编码的动态正文，只剥离协议键，不混入查询串。
 func (h *SiteFormHandle) parseSubmit(c *web.Ctx) (*presentationdto.SiteFormSubmitReq, error) {
 	head, err := binding.ParseForm[presentationdto.SiteFormSubmitForm](c)

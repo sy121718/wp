@@ -41,7 +41,7 @@
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("odOutTitle", "待出库"))}}
+    {{yield listCardOpen()}}
     {{yield listCardTools()}}
     {{if len(.List) == 0}}
     {{include "../partials/empty_state.html" map("title", t("odOutEmpty", "没有待出库单。"))}}

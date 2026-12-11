@@ -2,8 +2,8 @@
 <template data-catalog-card><li class="sky-product-list-item">
 {{ if .V.ImageField }}<a class="sky-product-list-media" data-catalog-link tabindex="-1" aria-hidden="true"><img data-catalog-image="{{ .V.ImageField }}" data-catalog-alt="{{ .V.ImageAltField }}" loading="lazy" decoding="async"></a>{{ end }}
 <div class="sky-product-list-body">{{ if .V.TitleField }}<{{ .V.TitleTag }} class="sky-product-list-title"><a data-catalog-link data-catalog-value="{{ .V.TitleField }}"></a></{{ .V.TitleTag }}>{{ end }}
-{{ if .V.PriceField }}<div class="sky-product-list-price-row"><span class="sky-product-list-price" data-catalog-price="{{ .V.PriceField }}"></span>{{ if .V.ComparePriceField }}<span class="sky-product-list-compare" data-catalog-price="{{ .V.ComparePriceField }}"></span>{{ end }}</div>{{ end }}
-{{ if .V.TagsField }}<ul class="sky-product-list-tags" data-catalog-tags="{{ .V.TagsField }}"></ul>{{ end }}</div>
+{{ if .V.PriceField && !.V.CatalogMode }}<div class="sky-product-list-price-row"><span class="sky-product-list-price" data-catalog-price="{{ .V.PriceField }}"></span>{{ if .V.ComparePriceField }}<span class="sky-product-list-compare" data-catalog-price="{{ .V.ComparePriceField }}"></span>{{ end }}</div>{{ end }}
+{{ if .V.TagsField }}<ul class="sky-product-list-tags" data-catalog-tags="{{ .V.TagsField }}"></ul>{{ end }}<span class="sky-product-list-new" data-catalog-new hidden>{{ .V.Labels.New }}</span></div>
 </li></template>
 <p data-site-status role="status" aria-live="polite"></p>
 <div class="sky-product-list-layout">
@@ -35,8 +35,8 @@
 <div class="sky-product-list-body">
 {{ if card.HasBrand }}<span class="sky-product-list-brand">{{ card.Brand }}</span>{{ end }}
 {{ if card.HasTitle }}<{{ card.TitleTag }} class="sky-product-list-title">{{ if card.Href }}<a href="{{ safeURL((card.Href)) }}">{{ card.Title }}</a>{{ else }}{{ card.Title }}{{ end }}</{{ card.TitleTag }}>{{ end }}
-{{ if card.HasPrice }}<div class="sky-product-list-price-row"><span class="sky-product-list-price">{{ card.Price }}</span>{{ if card.HasComparePrice }}<span class="sky-product-list-compare">{{ card.ComparePrice }}</span>{{ end }}</div>{{ end }}
-{{ if len(card.Tags) > 0 }}<ul class="sky-product-list-tags">{{ range _, tag := card.Tags }}<li class="sky-product-list-tag">{{ tag }}</li>{{ end }}</ul>{{ end }}
+{{ if card.HasPrice && !.V.CatalogMode }}<div class="sky-product-list-price-row"><span class="sky-product-list-price">{{ card.Price }}</span>{{ if card.HasComparePrice }}<span class="sky-product-list-compare">{{ card.ComparePrice }}</span>{{ end }}</div>{{ end }}
+{{ if len(card.Tags) > 0 }}<ul class="sky-product-list-tags">{{ range _, tag := card.Tags }}<li class="sky-product-list-tag">{{ tag }}</li>{{ end }}</ul>{{ end }}{{ if card.IsNew }}<span class="sky-product-list-new">{{ .V.Labels.New }}</span>{{ end }}
 </div>
 </li>{{ end }}
 </ul>

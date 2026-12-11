@@ -67,7 +67,7 @@
         </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("redirListTitle", "当前重定向"))}}
+    {{yield listCardOpen()}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                 hx-get="/admin/page-redirects/form?project={{selectedProject}}"
                 hx-target="#admin-drawer-body" hx-swap="innerHTML"

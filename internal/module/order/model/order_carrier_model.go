@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+
+	"go_wp/pkg/rls"
 )
 
 type OrderCarrierEntity struct {
@@ -77,4 +79,61 @@ func (m *OrderCarrierModel) CountShipmentsByCarrier(ctx context.Context, project
 func (m *OrderCarrierModel) Delete(ctx context.Context, id, projectID string) error {
 	return m.db.WithContext(ctx).Where("id = ? AND project_id = ?", id, projectID).
 		Delete(&OrderCarrierEntity{}).Error
+}
+
+func (m *OrderCarrierModel) InTx(ctx context.Context, projectID string, fn func(tx *gorm.DB) error) error {
+	return rls.InProjectScope(ctx, m.db, projectID, fn)
+}
+
+func (m *OrderCarrierModel) ListByIDsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) ([]*OrderCarrierEntity, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var list []*OrderCarrierEntity
+	if err := tx.WithContext(ctx).Model(&OrderCarrierEntity{}).
+		Where("project_id = ? AND id IN ?", projectID, ids).Find(&list).Error; err != nil {
+		return nil, err
+	}
+	return list, nil
+}
+
+func (m *OrderCarrierModel) UpdateStatusBatchTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string, status string, updatedAt time.Time) (int64, error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	res := tx.WithContext(ctx).Model(&OrderCarrierEntity{}).
+		Where("project_id = ? AND id IN ?", projectID, ids).
+		Updates(map[string]any{"status": status, "update_time": updatedAt})
+	return res.RowsAffected, res.Error
+}
+
+func (m *OrderCarrierModel) CountShipmentsByCarriersTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (map[string]int64, error) {
+	counts := make(map[string]int64, len(ids))
+	if len(ids) == 0 {
+		return counts, nil
+	}
+	type row struct {
+		CarrierID string `gorm:"column:carrier_id"`
+		N         int64  `gorm:"column:n"`
+	}
+	var rows []row
+	if err := tx.WithContext(ctx).Model(&OrderShipmentEntity{}).
+		Select("carrier_id, COUNT(*) AS n").
+		Where("project_id = ? AND carrier_id IN ?", projectID, ids).
+		Group("carrier_id").Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		counts[r.CarrierID] = r.N
+	}
+	return counts, nil
+}
+
+func (m *OrderCarrierModel) DeleteBatchTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (int64, error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	res := tx.WithContext(ctx).Where("project_id = ? AND id IN ?", projectID, ids).
+		Delete(&OrderCarrierEntity{})
+	return res.RowsAffected, res.Error
 }

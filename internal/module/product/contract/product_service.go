@@ -129,6 +129,9 @@ type ProductService interface {
 	GetProductSettings(ctx context.Context, projectID string) (*productdto.ProductSettingsResp, error)
 	SaveProductSettings(ctx context.Context, projectID string, in *productdto.ProductSettingsResp, operatorID, operatorName string) error
 	BelowCostWarning(ctx context.Context, projectID string, variants []*productdto.VariantResp) []string
+
+	// SampleProductID 返回模板预览用的样例商品（优先已发布）；工程内没有商品时返空串。
+	SampleProductID(ctx context.Context, projectID string) (string, error)
 	RecordSettingAudit(ctx context.Context, projectID, settingKey, operatorID, operatorName string) error
 	SynthesizeVariantsFromSKUs(ctx context.Context, req *productdto.SynthesizeVariantsReq) (*productdto.SaveVariantListResp, error)
 	BundleCandidates(ctx context.Context, projectID, excludeProductID string) ([]*productdto.BundleCandidateResp, error)

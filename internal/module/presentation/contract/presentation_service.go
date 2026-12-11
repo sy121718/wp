@@ -56,6 +56,10 @@ type PresentationService interface {
 	FormInbox(ctx context.Context, req *presentationdto.SiteFormInboxQuery) (*SiteFormInbox, error)
 
 	UpdateFormSubmissionStatus(ctx context.Context, req *presentationdto.SiteFormInboxStatusFormReq) error
+
+	BulkUpdateFormSubmissionStatus(ctx context.Context, req *presentationdto.SiteFormInboxBulkStatusFormReq) error
+
+	BulkDeleteFormSubmissions(ctx context.Context, req *presentationdto.SiteFormInboxBulkDeleteFormReq) error
 }
 
 // SiteFormProjectOption 是表单收件箱工程筛选可选项。

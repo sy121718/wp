@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/google/uuid"
+
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -48,6 +50,117 @@ func (h *Handle) ArticlePublish(c *web.Ctx) {
 		return
 	}
 	pageview.SuccessMessage(c, contentenums.PublishOkPublished, "已发布。")
+}
+
+func (h *Handle) ArticlesBulkPublish(c *web.Ctx) {
+	req, err := binding.ParseForm[contentdto.ArticleBulkDeleteReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
+		return
+	}
+	if err := h.execBulkPublish(c.Request().Context(), req); err != nil {
+		pageview.FailScene(c, articleErrScene, err)
+		return
+	}
+	pageview.SuccessMessage(c, contentenums.PublishOkPublished, "已发布。")
+}
+
+func (h *Handle) execBulkPublish(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) error {
+	ids, err := h.prepareBulkArticlePublishIDs(req)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if perr := h.publishOneArticle(ctx, req.ProjectID, id); perr != nil {
+			return perr
+		}
+	}
+	return nil
+}
+
+func (h *Handle) publishOneArticle(ctx context.Context, projectID, id string) error {
+	var slug string
+	if h.svc != nil {
+		got, gerr := h.svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: id})
+		if gerr != nil {
+			return gerr
+		}
+		if got != nil {
+			slug = got.Slug
+		}
+	}
+	inst, gerr := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
+		EntityType: articleEntityType, EntityID: id, ProjectID: projectID,
+	})
+	if gerr == nil && inst != nil && inst.ID != "" {
+		_, rerr := h.publishInstances.Rebuild(ctx, &presentationdto.RebuildReq{
+			EntityID: id, ProjectID: projectID,
+		})
+		return rerr
+	}
+	urlPath := articleDetailDefaultPathForItem(ctx, h, projectID, slug, id)
+	if urlPath == "" {
+		return contentenums.Err(contentenums.PublishErrNoURLPath)
+	}
+	_, cerr := h.publishInstances.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
+		EntityType: articleEntityType, EntityID: id, URLPath: urlPath, ProjectID: projectID,
+	})
+	return cerr
+}
+
+func (h *Handle) ArticlesBulkUnpublish(c *web.Ctx) {
+	req, err := binding.ParseForm[contentdto.ArticleBulkDeleteReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
+		return
+	}
+	if err := h.execBulkUnpublish(c.Request().Context(), req); err != nil {
+		pageview.FailScene(c, articleErrScene, err)
+		return
+	}
+	pageview.SuccessMessage(c, contentenums.PublishOkUnpublished, "已转为草稿并下线。")
+}
+
+func (h *Handle) execBulkUnpublish(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) error {
+	ids, err := h.prepareBulkArticlePublishIDs(req)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if h.svc != nil {
+			if _, gerr := h.svc.Get(ctx, &contentdto.GetReq{ProjectID: req.ProjectID, ID: id}); gerr != nil {
+				return gerr
+			}
+		}
+		inst, gerr := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
+			EntityType: articleEntityType, EntityID: id, ProjectID: req.ProjectID,
+		})
+		if gerr == nil && inst != nil && inst.ID != "" {
+			if derr := h.publishInstances.Delete(ctx, &presentationdto.DeleteReq{
+				ID: inst.ID, ProjectID: req.ProjectID,
+			}); derr != nil {
+				return derr
+			}
+		}
+	}
+	return nil
+}
+
+func (h *Handle) prepareBulkArticlePublishIDs(req *contentdto.ArticleBulkDeleteReq) ([]string, error) {
+	if h.publishInstances == nil {
+		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
+	}
+	if uuid.Validate(req.ProjectID) != nil {
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	ids, err := req.NormalizeIDs()
+	if err != nil {
+		return nil, err
+	}
+	if len(ids) == 0 {
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	return ids, nil
 }
 
 // articleURLPath 把发布路径归一为站点绝对路径；空串保持空串交由必填校验。

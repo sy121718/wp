@@ -33,13 +33,16 @@ func TestArticleCategoryTemplatesRender(t *testing.T) {
 		t.Errorf("文章分类列表页存在格式化占位符乱码: %s", body)
 	}
 	for _, want := range []string{
-		"文章分类（1）", "行业资讯", "/blog/new", "默认归档筛选",
+		"行业资讯", "/blog/new", "默认归档筛选",
 		"/admin/article-categories/detail?projectId=proj-1&amp;id=cat-1",
 		"/admin/article-categories/delete",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("文章分类列表页缺少 %q", want)
 		}
+	}
+	if strings.Contains(body, `class="card-title"`) {
+		t.Error("文章分类单列表页不应重复输出 .card-title")
 	}
 	for _, unwanted := range []string{"/admin/article-categories/visual", "/admin/article-categories/publish"} {
 		if strings.Contains(body, unwanted) {
@@ -152,6 +155,9 @@ func TestArticleCategoryOnePageListWithDrawers(t *testing.T) {
 	for _, want := range []string{
 		"data-drawer-open",
 		`hx-get="/admin/article-categories/new?projectId=proj-1"`,
+		`hx-post="/admin/article-categories/bulk-delete"`,
+		`data-check-all`,
+		"批量删除",
 		"上级分类",
 		"行业资讯",
 		"/blog/category/news",

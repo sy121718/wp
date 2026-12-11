@@ -796,3 +796,167 @@ func (s *Service) BulkDeleteArticles(ctx context.Context, projectID string, rawI
 	}
 	return nil
 }
+
+// BulkUpdateArticleCategory 在一个事务里批量修改多篇文章的分类（categoryID 为空表示清空分类）。
+func (s *Service) BulkUpdateArticleCategory(ctx context.Context, projectID string, rawIDs []string, categoryID string) error {
+	if uuid.Validate(projectID) != nil {
+		return contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	ids, err := bulkids.Normalize(rawIDs)
+	if err != nil {
+		return err
+	}
+	if len(ids) == 0 {
+		return contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	categoryID = strings.TrimSpace(categoryID)
+	now := time.Now().UTC()
+	updated := make([]*contentmodel.Entity, 0, len(ids))
+	if err := s.m.Transaction(ctx, projectID, func(tx *gorm.DB) error {
+		var catTitle, catSlug, catID string
+		if categoryID != "" {
+			cat, cerr := s.m.GetTx(ctx, tx, projectID, categoryID)
+			if cerr != nil {
+				if errors.Is(cerr, gorm.ErrRecordNotFound) {
+					return contentenums.Err(contentenums.ErrNotFound)
+				}
+				return cerr
+			}
+			if cat.EntityType != contentcontract.EntityTypeArticleCategory {
+				return contentenums.Err(contentenums.ErrNotFound)
+			}
+			catData := map[string]any{}
+			_ = json.Unmarshal(cat.Data, &catData)
+			catTitle, _ = catData["title"].(string)
+			catSlug = cat.Slug
+			catID = cat.ID
+		}
+		for _, id := range ids {
+			e, gerr := s.m.GetTx(ctx, tx, projectID, id)
+			if gerr != nil {
+				if errors.Is(gerr, gorm.ErrRecordNotFound) {
+					return contentenums.Err(contentenums.ErrNotFound)
+				}
+				return gerr
+			}
+			if e.EntityType != contentcontract.EntityTypeArticle {
+				return contentenums.Err(contentenums.ErrNotFound)
+			}
+			data := map[string]any{}
+			if len(e.Data) > 0 {
+				if uerr := json.Unmarshal(e.Data, &data); uerr != nil {
+					return uerr
+				}
+			}
+			if catID == "" {
+				data["category"] = ""
+				data["categoryId"] = ""
+				data["categorySlug"] = ""
+				data["categories"] = []string(nil)
+				data["categoryIds"] = []string(nil)
+				data["categorySlugs"] = []string(nil)
+			} else {
+				data["category"] = catTitle
+				data["categoryId"] = catID
+				data["categorySlug"] = catSlug
+				data["categories"] = []string{catTitle}
+				data["categoryIds"] = []string{catID}
+				data["categorySlugs"] = []string{catSlug}
+			}
+			raw, merr := json.Marshal(data)
+			if merr != nil {
+				return merr
+			}
+			if _, _, uerr := s.m.UpdateDataInTx(ctx, tx, projectID, e.ID, raw, "", now); uerr != nil {
+				return uerr
+			}
+			e.Data = raw
+			updated = append(updated, e)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	for _, e := range updated {
+		s.notifyContentChanged(ctx, e)
+	}
+	return nil
+}
+
+// BulkDeleteArticleCategories 批量删除文章分类：同选父子时按深度自底向上删干净；仍有未选中子分类的跳过。
+func (s *Service) BulkDeleteArticleCategories(ctx context.Context, projectID string, rawIDs []string) (deleted, skipped int, err error) {
+	if uuid.Validate(projectID) != nil {
+		return 0, 0, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	ids, err := bulkids.Normalize(rawIDs)
+	if err != nil {
+		return 0, 0, err
+	}
+	if len(ids) == 0 {
+		return 0, 0, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	rows, err := s.m.ListAllByType(ctx, projectID, contentcontract.EntityTypeArticleCategory)
+	if err != nil {
+		return 0, 0, err
+	}
+	byID := make(map[string]*contentmodel.Entity, len(rows))
+	parentOf := make(map[string]string, len(rows))
+	for _, r := range rows {
+		byID[r.ID] = r
+		parentOf[r.ID] = categoryParentOfEntity(r)
+	}
+	selected := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if byID[id] == nil {
+			return 0, 0, contentenums.Err(contentenums.ErrNotFound)
+		}
+		selected[id] = true
+	}
+	blocked := make(map[string]bool)
+	for _, r := range rows {
+		if selected[r.ID] {
+			continue
+		}
+		for cur, steps := parentOf[r.ID], 0; cur != "" && steps <= len(rows); steps++ {
+			blocked[cur] = true
+			cur = parentOf[cur]
+		}
+	}
+	type itemDepth struct {
+		entity *contentmodel.Entity
+		depth  int
+	}
+	toDelete := make([]itemDepth, 0, len(ids))
+	for _, id := range ids {
+		if blocked[id] {
+			skipped++
+			continue
+		}
+		depth := 0
+		for cur, steps := parentOf[id], 0; cur != "" && steps <= len(rows); steps++ {
+			depth++
+			cur = parentOf[cur]
+		}
+		toDelete = append(toDelete, itemDepth{entity: byID[id], depth: depth})
+	}
+	if len(toDelete) == 0 && skipped > 0 {
+		return 0, skipped, contentenums.Err(contentenums.ErrCatChild)
+	}
+	sort.SliceStable(toDelete, func(i, j int) bool {
+		return toDelete[i].depth > toDelete[j].depth
+	})
+	if err := s.m.Transaction(ctx, projectID, func(tx *gorm.DB) error {
+		for _, item := range toDelete {
+			if derr := s.m.DeleteTx(ctx, tx, projectID, item.entity.ID); derr != nil {
+				return derr
+			}
+		}
+		return nil
+	}); err != nil {
+		return 0, 0, err
+	}
+	for _, item := range toDelete {
+		s.notifyContentChanged(ctx, item.entity)
+	}
+	return len(toDelete), skipped, nil
+}

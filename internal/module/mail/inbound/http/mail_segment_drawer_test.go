@@ -54,9 +54,14 @@ func TestSegmentListUsesDrawersAndTableOutsideForms(t *testing.T) {
 	if strings.Contains(src, `id="mail-seg-form"`) {
 		t.Error("页面内不该再有常驻新建表单")
 	}
-	tbody := src[strings.Index(src, "<tbody>"):strings.Index(src, "</tbody>")]
+	start := strings.Index(src, "tableHeadClose()")
+	end := strings.Index(src, "tableClose()")
+	if start < 0 || end < 0 || end <= start {
+		t.Fatal("分群列表应使用 tableHeadClose / tableClose 声明表格区")
+	}
+	tbody := src[start:end]
 	if strings.Contains(tbody, "<form") {
-		t.Error("表单不能出现在 tbody 里：解析器会提前闭合表格")
+		t.Error("表单不能出现在表格行区间里：解析器会提前闭合表格")
 	}
 	if !strings.Contains(src, `form="seg-del-{{sg.ID}}"`) {
 		t.Error("删除按钮要用 form=<id> 关联表外的隐藏表单")

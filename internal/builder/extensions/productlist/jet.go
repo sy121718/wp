@@ -45,6 +45,9 @@ type CardView struct {
 	DiscountPercent string
 
 	Tags []string
+
+	// IsNew 为真表示新品标命中（由集合输出的 isNew 字段给出，服务端按工程设置计算）。
+	IsNew bool
 }
 
 type View struct {
@@ -73,6 +76,9 @@ type View struct {
 	ShowPageSize   bool
 	ShowColumns    bool
 	ShowOnSale     bool
+
+	// CatalogMode 为真时不渲染价格（目录模式整站只展示商品）。
+	CatalogMode bool
 
 	HasRatingSection bool
 	RatingOptions    []ControlOption
@@ -404,6 +410,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	view.DataURL = catalogPath + "?" + lc.instanceQuery
 	view.Currency, view.TitleTag = effectiveCurrency(p), effectiveTitleTag(p)
 	view.CategorySingle = p.CategoryMulti == "off"
+	view.CatalogMode = ctx.Commerce.CatalogMode
 	view.ImageField, view.ImageAltField, view.TitleField = p.ImageField, p.ImageAltField, p.TitleField
 	view.PriceField, view.ComparePriceField, view.TagsField = p.PriceField, p.ComparePriceField, p.TagsField
 	view.LinkField, view.LinkPrefix = p.LinkField, productkit.LocalizePrefix(p.LinkPrefix, ctx.ResolveSiteLink)
@@ -504,6 +511,9 @@ func buildStaticView(node *core.Node, p *Props, ctx *core.RenderContext) (View, 
 		view.Cards = append(view.Cards, cardViewOf(p, item, siteLink))
 	}
 	view.LinkPrefix = productkit.LocalizePrefix(p.LinkPrefix, siteLink)
+	if ctx != nil {
+		view.CatalogMode = ctx.Commerce.CatalogMode
+	}
 	if node != nil {
 		if _, configured := node.Actions["list"]; configured && ctx != nil {
 			action, err := ctx.ResolveAction(node, "list")
@@ -593,6 +603,8 @@ func cardViewOf(p *Props, item map[string]any, siteLink func(string) string) Car
 	if percent := productkit.DiscountPercent(rawPrice, rawCompare); percent > 0 {
 		view.HasDiscount, view.DiscountPercent = true, "-"+strconv.Itoa(percent)+"%"
 	}
+	// 新品标：服务端按工程设置（新品标天数）在集合输出里写好 isNew=1，这里只读事实。
+	view.IsNew = strings.TrimSpace(itemField(item, "isNew")) == "1"
 	return view
 }
 

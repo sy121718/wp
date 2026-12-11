@@ -379,6 +379,12 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 
 	if s.productDS != nil {
 		compileOpts = append(compileOpts, builder.WithProductDataSource(s.productDS))
+		// 商品展示口径（目录模式 / 新品标）是可选能力：数据源不实现时保持零值（旧行为）。
+		if provider, ok := s.productDS.(core.CommerceSettingsProvider); ok && provider != nil {
+			if commerce, cerr := provider.CommerceSettings(ctx, projectID); cerr == nil {
+				compileOpts = append(compileOpts, builder.WithCommerceSettings(commerce))
+			}
+		}
 	}
 	if s.registry != nil {
 		compileOpts = append(compileOpts, builder.WithEntitySourceRegistry(s.registry))

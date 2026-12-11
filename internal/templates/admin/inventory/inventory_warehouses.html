@@ -9,7 +9,6 @@
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{loadError := .["LoadError"]}}
-{{listTitle := sprintf("%s%s%s", t("invListTtlLead", "仓库列表（"), len(.Warehouses), t("invListTtlTail", "）"))}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -18,7 +17,7 @@
     </section>
     {{else}}
 
-    {{yield listCardOpen(title=listTitle)}}
+    {{yield listCardOpen()}}
                 {{if isset(.Buttons["inventory.warehouse_create"])}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"

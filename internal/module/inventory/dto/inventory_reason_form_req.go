@@ -90,3 +90,18 @@ func (r *ReasonBulkFormReq) BulkStatusRequest() (*BulkReasonStatusReq, error) {
 	}
 	return &BulkReasonStatusReq{IDs: ids, ProjectID: r.ProjectID, Status: r.StatusValue()}, nil
 }
+
+// ReasonBulkDeleteFormReq 是变动原因批量删除表单。
+type ReasonBulkDeleteFormReq struct {
+	ProjectID string   `form:"projectId"`
+	IDs       []string `form:"ids"`
+}
+
+// BulkDeleteRequest 核对批量选择并构造删除请求。
+func (r *ReasonBulkDeleteFormReq) BulkDeleteRequest() (*DeleteReasonsReq, error) {
+	ids, err := bulkids.Normalize(r.IDs)
+	if err != nil {
+		return nil, err
+	}
+	return &DeleteReasonsReq{IDs: ids, ProjectID: r.ProjectID}, nil
+}

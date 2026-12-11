@@ -23,6 +23,9 @@ type PublicCatalogItemResp struct {
 	Tags         []string `json:"tags"`
 	Slug         string   `json:"slug"`
 	Unit         string   `json:"unit"`
+
+	// IsNew 是新品标命中事实（按工程设置的新品标天数计算），前端据此渲染徽标。
+	IsNew bool `json:"isNew"`
 }
 
 type PublicCatalogResp struct {

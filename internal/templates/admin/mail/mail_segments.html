@@ -1,5 +1,8 @@
 {* admin/mail/mail_segments.html — 联系人分群管理：列表 + 条件构建器 *}
 {{extends "../layout.html"}}
+{{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
+{{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("mailSegHead", "联系人分群") }}{{end}}
 {{block topbarTitle()}}{{ t("mailSegHead", "联系人分群") }}{{end}}
 {{block body()}}
@@ -10,25 +13,38 @@
   {{end}}{{end}}
   {{canSegSave := isset(.Buttons["mail.segment_save"])}}
   {{canSegDelete := isset(.Buttons["mail.segment_delete"])}}
-  <section class="card list-card">
-    <div class="card-header">
-      <span class="card-title">{{ t("mailSegHead", "联系人分群") }}</span>
-      {{if canSegSave}}
-      <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-              data-drawer-title="{{ t("mailSegNew", "新建分群") }}"
-              hx-get="{{ route("admin.mail.segmentsNew") }}" hx-target="#admin-drawer-body"
-              hx-swap="innerHTML" hx-sync="this:drop">＋ {{ t("mailSegNew", "新建分群") }}</button>
+  {{yield listCardOpen()}}
+    {{if canSegSave}}
+    <button type="button" class="btn btn-sm btn-primary" data-drawer-open
+            data-drawer-title="{{ t("mailSegNew", "新建分群") }}"
+            hx-get="{{ route("admin.mail.segmentsNew") }}" hx-target="#admin-drawer-body"
+            hx-swap="innerHTML" hx-sync="this:drop">＋ {{ t("mailSegNew", "新建分群") }}</button>
+    {{end}}
+    {{yield listCardTools()}}
+  {{yield listCardHeadClose()}}
+    {{if canSegDelete}}
+    <form data-write method="post" action="/admin/mail/segments/bulk-delete"
+          hx-post="/admin/mail/segments/bulk-delete"
+          hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+          hx-disable="findAll button:not(:disabled)"
+          hx-confirm="{{ t("mlSegBulkDelCf", "确认批量删除所选分群？已发出与进行中的群发活动仍按发送时名单走，不受影响。") }}"
+          data-write-reload>
+      <input type="hidden" name="csrf_token" value="{{csrf}}">
+      {{if len(.Segments) > 0}}
+      {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+        <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{ t("uiBulkDel", "批量删除") }}</button>
+      {{yield bulkBarClose()}}
       {{end}}
-    </div>
-    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mailSegHead", "联系人分群") }}">
-      <table class="data-table">
-      <thead><tr><th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th><th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th></tr></thead>
-      <tbody>
+    {{end}}
+    {{yield tableOpen(cls="data-table", selectable=canSegDelete, ariaLabel=t("mailSegHead", "联系人分群"))}}
+      <th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th><th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th>
+    {{yield tableHeadClose()}}
       {{if len(.Segments) == 0}}
-      <tr><td colspan="3" class="cell-wrap">{{include "../partials/empty_state.html" map("title", t("mailSegEmpty", "还没有分群"))}}</td></tr>
+      {{yield tableEmptyRow(cols=3, title=t("mailSegEmpty", "还没有分群"), selectable=canSegDelete)}}
       {{else}}
       {{range _, sg := .Segments}}
       <tr>
+        {{yield tableRowCheck(value=sg.ID, selectable=canSegDelete)}}
         <td>{{sg.Name}}</td>
         <td>{{sg.MemberCount}}</td>
         <td class="col-actions">
@@ -45,9 +61,12 @@
       </tr>
       {{end}}
       {{end}}
-      </tbody>
-      </table>
-    </div>
+    {{yield tableClose()}}
+    {{if canSegDelete}}
+      <div data-write-result hidden></div>
+      <p class="form-hint" data-write-status role="status" hidden></p>
+    </form>
+    {{end}}
     {* 行内表单移到表格外（HTML 不允许 form 嵌套，塞进 td 会被解析器提前闭合表格）：
        按钮用 form=<id> 关联到这里的隐藏表单。 *}
     {{if canSegDelete}}
@@ -62,6 +81,6 @@
     {{end}}
     <p class="form-hint" id="seg-write-result" data-write-status role="status" hidden></p>
     {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
-  </section>
+  {{yield listCardClose()}}
 </div>
 {{end}}

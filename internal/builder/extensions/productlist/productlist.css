@@ -342,6 +342,20 @@
   color: var(--sky-c-text-mute, #6b7280);
 }
 
+/* 新品标：命中工程设置的新品天数时由卡片模板渲染，沿用主色以示"上架不久"。 */
+& .sky-product-list-new {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: .72rem;
+  line-height: 1.6;
+  padding: 0 var(--sky-space-4, 8px);
+  border-radius: var(--sky-radius-pill, 999px);
+  background: var(--sky-c-primary, #2563eb);
+  color: var(--sky-c-surface, #fff);
+}
+
+& .sky-product-list-new[hidden] { display: none; }
+
 & .sky-product-list-empty {
   margin: 0;
   padding: var(--sky-space-8, 24px) 0;

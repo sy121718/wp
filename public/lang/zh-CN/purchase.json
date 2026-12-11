@@ -1243,6 +1243,22 @@
       "remark": "internal/templates/admin/purchase/purchase_receipt.html"
     },
     {
+      "key": "purBulkCan",
+      "value": "批量取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "admin/purchase/purchases.html"
+    },
+    {
+      "key": "purBulkCanCf",
+      "value": "确认批量取消所选采购单？已冻结或已收货的单据将自动跳过。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "admin/purchase/purchases.html"
+    },
+    {
       "key": "purColCode",
       "value": "采购单号",
       "scope": "admin_ui",

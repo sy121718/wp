@@ -13,7 +13,7 @@
         <p class="page-sub">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
     </section>
     {{else}}
-    {{yield listCardOpen(title=sprintf("%s（%s）", t("invOverviewList", "仓库列表"), len(.Warehouses)))}}
+    {{yield listCardOpen()}}
         {{if len(.Projects) > 1}}
         <form class="page-context form-inline" method="get" action="/admin/inventory">
             <label class="sr-only" for="inv-project">{{ t("invFieldProject", "站点工程") }}</label>

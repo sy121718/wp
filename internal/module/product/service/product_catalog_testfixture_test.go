@@ -27,6 +27,18 @@ func (s catalogProjectStub) DefaultLocale(context.Context, string) (string, erro
 	return s.defaultLang, nil
 }
 
+// ResolveProjectID 复刻真实工程解析的「显式 id 原样返回」分支：
+// 公开目录在 pageSize 缺省时会读工程设置，解析工程是它的必经步骤。
+func (s catalogProjectStub) ResolveProjectID(_ context.Context, id string) (string, error) {
+	if id != "" {
+		return id, nil
+	}
+	if len(s.rows) > 0 {
+		return s.rows[0].ID, nil
+	}
+	return "", nil
+}
+
 func newCatalogProjectStub(projectID, defaultLang string) catalogProjectStub {
 	return catalogProjectStub{
 		rows:        []projectdto.ProjectResp{{ID: projectID, Name: "目录工程"}},

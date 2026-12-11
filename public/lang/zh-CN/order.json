@@ -603,12 +603,52 @@
       "remark": ""
     },
     {
+      "key": "carBulkDelAsk",
+      "value": "删除选中的承运商？有历史发货单引用的会被保留。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_carriers.html"
+    },
+    {
+      "key": "carBulkOffAsk",
+      "value": "停用选中的承运商？停用后不会删除历史记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_carriers.html"
+    },
+    {
+      "key": "carBulkOnAsk",
+      "value": "启用选中的承运商？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_carriers.html"
+    },
+    {
       "key": "carrierActive",
       "value": "启用中",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierBulkOff",
+      "value": "批量停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierBulkOn",
+      "value": "批量启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_carriers.html"
     },
     {
       "key": "carrierCodePh",

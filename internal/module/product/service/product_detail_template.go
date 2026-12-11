@@ -14,6 +14,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 )
 
 type DetailTemplateInstancePort interface {
@@ -169,6 +170,40 @@ func PreviewDetailTemplate(ctx context.Context, instances DetailTemplateInstance
 		EntityID: entityID, TemplateID: templateID,
 	})
 	return previewResult(res, err)
+}
+
+// SampleProductReader 为设置页模板预览提供样例商品 ID。
+type SampleProductReader interface {
+	SampleProductID(ctx context.Context, projectID string) (string, error)
+}
+
+// CompileSettingsTemplatePreview 编译「前端模板绑定」的实时预览 HTML；缺参、缺样例或编译失败时返回归口提示 key。
+func CompileSettingsTemplatePreview(ctx context.Context, samples SampleProductReader, instances DetailTemplateInstancePort,
+	projectID, templateID string) (html, noticeKey, noticeFallback string) {
+	projectID, templateID = strings.TrimSpace(projectID), strings.TrimSpace(templateID)
+	if projectID == "" || templateID == "" {
+		return "", "setPrevMiss", "缺少预览参数：先保存模板绑定再预览。"
+	}
+	if samples == nil {
+		return "", "setPrevNone", "工程内还没有商品可供预览。"
+	}
+	sampleID, err := samples.SampleProductID(ctx, projectID)
+	if err != nil {
+		logger.Scene("product").With("project", projectID).Error(err, "模板预览样例商品读取失败")
+		return "", "setPrevFail", "预览渲染失败（读取样例商品出错）。"
+	}
+	if sampleID == "" {
+		return "", "setPrevNone", "工程内还没有商品可供预览。"
+	}
+	res, err := PreviewDetailTemplate(ctx, instances, projectID, sampleID, templateID)
+	if err != nil || res == nil || strings.TrimSpace(res.HTML) == "" {
+		if err != nil {
+			logger.Scene("product").With("project", projectID).With("template", templateID).
+				Error(err, "模板预览编译失败")
+		}
+		return "", "setPrevFail", "预览渲染失败（模板可能还不能编译）。"
+	}
+	return res.HTML, "", ""
 }
 
 type ProductPreviewBindingReader interface {

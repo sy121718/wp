@@ -23,6 +23,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/web/bulkids"
 )
 
 const (
@@ -246,6 +247,36 @@ func (s *Service) FinishPurchaseOrder(ctx context.Context, req *purchasedto.Purc
 
 func (s *Service) CancelPurchaseOrder(ctx context.Context, req *purchasedto.PurchaseStatusReq) (res *purchasedto.PurchaseOrderResp, err error) {
 	return s.settlePurchaseStatus(ctx, req, purchaseenums.PurchaseStatusCancelled)
+}
+
+// BulkCancelPurchaseOrders 批量取消采购单（复用单据冻结保护与状态流转规则；不合条件自动跳过）。
+func (s *Service) BulkCancelPurchaseOrders(ctx context.Context, req *purchasedto.PurchaseBulkCancelReq) (done, skipped int, err error) {
+	if req == nil {
+		return 0, 0, purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	}
+	ids, nerr := bulkids.Normalize(req.IDs)
+	if nerr != nil || len(ids) == 0 {
+		return 0, 0, purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	}
+	var firstErr error
+	for _, id := range ids {
+		if _, cerr := s.CancelPurchaseOrder(ctx, &purchasedto.PurchaseStatusReq{
+			ProjectID: req.ProjectID,
+			ID:        id,
+			Remark:    req.Remark,
+		}); cerr != nil {
+			skipped++
+			if firstErr == nil {
+				firstErr = cerr
+			}
+			continue
+		}
+		done++
+	}
+	if done == 0 && firstErr != nil {
+		return 0, skipped, firstErr
+	}
+	return done, skipped, nil
 }
 
 func (s *Service) settlePurchaseStatus(ctx context.Context, req *purchasedto.PurchaseStatusReq,

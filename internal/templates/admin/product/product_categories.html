@@ -32,7 +32,7 @@
         </form>
         {{yield listFilterClose()}}
 
-        {{yield listCardOpen(title=t("catTitle", "商品分类"))}}
+        {{yield listCardOpen()}}
             {{if len(.Scope.Projects) > 1}}
             <form class="page-context form-inline" method="get" action="/admin/product-categories">
                 <label class="sr-only" for="categories-project">{{ t("uiFieldProj", "站点工程") }}</label>

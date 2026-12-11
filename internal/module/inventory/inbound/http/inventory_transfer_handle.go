@@ -318,6 +318,35 @@ func (h *Handle) CancelTransfer(c *web.Ctx) (web.Result, error) {
 	return web.Success(), nil
 }
 
+// InventoryTransfersBulkApprove 批量审批通过调拨单。
+func (h *Handle) InventoryTransfersBulkApprove(c *web.Ctx) {
+	form, err := binding.ParseForm[inventorydto.TransferBulkReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
+		return
+	}
+	form.OperatorID, form.OperatorName = transferOperatorOf(c)
+	if _, _, err := h.transfers.BulkApproveTransfers(c.Request().Context(), form); err != nil {
+		inventoryFail(c, err)
+		return
+	}
+	inventoryWriteOK(c)
+}
+
+// InventoryTransfersBulkCancel 批量取消调拨单。
+func (h *Handle) InventoryTransfersBulkCancel(c *web.Ctx) {
+	form, err := binding.ParseForm[inventorydto.TransferBulkReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
+		return
+	}
+	if _, _, err := h.transfers.BulkCancelTransfers(c.Request().Context(), form); err != nil {
+		inventoryFail(c, err)
+		return
+	}
+	inventoryWriteOK(c)
+}
+
 func transferOperatorOf(c *web.Ctx) (int64, string) {
 	return int64(builtin.CurrentUserID(c)), builtin.OperatorName(c)
 }
@@ -363,6 +392,8 @@ type inventoryTransferContract interface {
 	ShipTransfer(ctx context.Context, req *inventorydto.TransferShipReq) (*inventorydto.TransferResp, error)
 	ReceiveTransfer(ctx context.Context, req *inventorydto.TransferReceiveReq) (*inventorydto.TransferResp, error)
 	CancelTransfer(ctx context.Context, req *inventorydto.TransferCancelReq) (*inventorydto.TransferResp, error)
+	BulkApproveTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) (done, skipped int, err error)
+	BulkCancelTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) (done, skipped int, err error)
 }
 
 func (h *Handle) InventoryTransferListJSON(c *web.Ctx) {

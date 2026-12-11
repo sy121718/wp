@@ -23,6 +23,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/web/bulkids"
 )
 
 const (
@@ -1321,6 +1322,75 @@ func (s *Service) BulkUpdateReasonStatus(ctx context.Context, req *inventorydto.
 		}
 		return nil
 	})
+}
+
+// BulkDeleteReasons 批量删除自定义变动原因（内置或已被流水引用的原因跳过；全部跳过时返回对应业务错）。
+func (s *Service) BulkDeleteReasons(ctx context.Context, req *inventorydto.DeleteReasonsReq) (deleted, skipped int, err error) {
+	if req == nil {
+		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	ids, nerr := bulkids.Normalize(req.IDs)
+	if nerr != nil || len(ids) == 0 {
+		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	projectID, perr := s.resolveProjectID(ctx, req.ProjectID)
+	if perr != nil {
+		return 0, 0, perr
+	}
+	var firstErr error
+	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := rls.ScopeTx(tx, projectID); serr != nil {
+			return serr
+		}
+		for _, raw := range ids {
+			rid, rerr := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+			if rerr != nil {
+				skipped++
+				if firstErr == nil {
+					firstErr = inventoryenums.Err(inventoryenums.ErrReasonNotFound)
+				}
+				continue
+			}
+			e, gerr := s.m.GetReasonTx(ctx, tx, rid, projectID)
+			if gerr != nil {
+				skipped++
+				if firstErr == nil {
+					firstErr = mapReasonNotFound(gerr)
+				}
+				continue
+			}
+			if e.IsBuiltin {
+				skipped++
+				if firstErr == nil {
+					firstErr = inventoryenums.Err(inventoryenums.ErrReasonBuiltin)
+				}
+				continue
+			}
+			used, cerr := s.m.CountMovementsByReasonTx(ctx, tx, projectID, rid)
+			if cerr != nil {
+				return cerr
+			}
+			if used > 0 {
+				skipped++
+				if firstErr == nil {
+					firstErr = inventoryenums.Err(inventoryenums.ErrReasonInUse)
+				}
+				continue
+			}
+			if derr := s.m.DeleteReasonTx(ctx, tx, rid, projectID); derr != nil {
+				return derr
+			}
+			deleted++
+		}
+		if deleted == 0 && firstErr != nil {
+			return firstErr
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, skipped, err
+	}
+	return deleted, skipped, nil
 }
 
 func distinctLineSKUs(items []changeItem) []string {

@@ -99,6 +99,13 @@ type TransferCancelReq struct {
 	Remark    string `form:"remark" json:"remark"`
 }
 
+type TransferBulkReq struct {
+	ProjectID    string   `form:"projectId" json:"projectId"`
+	IDs          []string `form:"ids" json:"ids"`
+	OperatorID   int64    `form:"-" json:"-"`
+	OperatorName string   `form:"-" json:"-"`
+}
+
 type TransferStockOptionReq struct {
 	ProjectID   string `form:"projectId" json:"projectId"`
 	WarehouseID string `form:"warehouseId" json:"warehouseId" binding:"required"`

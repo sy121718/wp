@@ -528,6 +528,24 @@ func (h *Handle) ArticleCategoryDelete(c *web.Ctx) {
 	pageview.SuccessMessage(c, contentenums.OkDeleted, "已删除。")
 }
 
+func (h *Handle) ArticleCategoriesBulkDelete(c *web.Ctx) {
+	req, err := binding.ParseForm[contentdto.ArticleCategoryBulkDeleteReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
+		return
+	}
+	_, skipped, err := h.svc.BulkDeleteArticleCategories(c.Request().Context(), req.ProjectID, req.IDs)
+	if err != nil {
+		pageview.FailScene(c, articleErrScene, err)
+		return
+	}
+	if skipped > 0 {
+		pageview.SuccessMessage(c, contentenums.OkCatBulkPartial, "已删除选中的可用分类；仍含未选中子分类的项已跳过。")
+		return
+	}
+	pageview.SuccessMessage(c, contentenums.OkDeleted, "已删除。")
+}
+
 func (h *Handle) ArticleCategoryPublish(c *web.Ctx) {
 	req, err := binding.ParseForm[contentdto.ArticleCategoryActionReq](c)
 	if err != nil {

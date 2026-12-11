@@ -26,7 +26,6 @@
 {{filterReason := ""}}{{if isset(.FilterReason)}}{{filterReason = .FilterReason}}{{end}}
 {{filterTimeFrom := ""}}{{if isset(.FilterTimeFrom)}}{{filterTimeFrom = .FilterTimeFrom}}{{end}}
 {{filterTimeTo := ""}}{{if isset(.FilterTimeTo)}}{{filterTimeTo = .FilterTimeTo}}{{end}}
-{{listTitle := t("moveTitle", "库存流水")}}{{if len(rows) > 0}}{{listTitle = sprintf("%s%s%s", t("moveListLead", "库存流水（本页 "), len(rows), t("invListTtlTail", "）"))}}{{end}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -87,7 +86,7 @@
             </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=listTitle)}}
+    {{yield listCardOpen()}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/movements">
                     <label class="sr-only" for="mv-project">{{t("invFieldProject", "站点工程")}}</label>

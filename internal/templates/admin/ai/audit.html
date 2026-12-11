@@ -45,7 +45,7 @@
             </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=listTitle)}}
+    {{yield listCardOpen()}}
         {{badge("mute", t("auditTotal", "共") + " " + .TotalText)}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}

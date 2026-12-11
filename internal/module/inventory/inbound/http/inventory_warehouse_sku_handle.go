@@ -203,6 +203,20 @@ func (h *Handle) InventoryStockStatus(c *web.Ctx) {
 	inventoryWriteOK(c)
 }
 
+// InventoryStockBulkAlertThreshold 批量设置选中仓库库存行对应 SKU 的低库存预警阈值。
+func (h *Handle) InventoryStockBulkAlertThreshold(c *web.Ctx) {
+	form, err := binding.ParseForm[inventorydto.BulkStockAlertThresholdReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
+		return
+	}
+	if _, err := h.svc.BulkUpdateStockAlertThreshold(c.Request().Context(), form); err != nil {
+		inventoryFail(c, err)
+		return
+	}
+	inventoryWriteOK(c)
+}
+
 // stockStatusOptions 只交值与顺序；标签由模板按请求语言取词。
 func stockStatusOptions() []inventorydto.OptionResp {
 	return []inventorydto.OptionResp{

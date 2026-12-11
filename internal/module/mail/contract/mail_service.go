@@ -71,6 +71,7 @@ type MailService interface {
 	ListSegmentsPage(ctx context.Context, status string, page, size int) (*maildto.SegmentListResp, error)
 	GetSegment(ctx context.Context, id uint64) (*maildto.SegmentItem, error)
 	DeleteSegment(ctx context.Context, id uint64) error
+	DeleteSegments(ctx context.Context, req *maildto.DeleteIDsReq) (deleted int64, err error)
 	PreviewSegment(ctx context.Context, req *maildto.SegmentPreviewReq) (*maildto.SegmentPreviewResp, error)
 
 	SaveList(ctx context.Context, req *maildto.SaveListReq) (*maildto.ListItem, error)

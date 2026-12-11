@@ -61,7 +61,7 @@
             </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("srcTitle", "货源管理"))}}
+    {{yield listCardOpen()}}
         {{if isset(.Buttons["inventory.source_create"])}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                 data-drawer-title="{{ t("srcNewTitle", "新建货源") }}"

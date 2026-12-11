@@ -29,7 +29,7 @@
     {{yield listFilterClose()}}
     {{end}}
 
-    {{yield listCardOpen(title=t("pgMissTitle", "内容缺译报告"))}}
+    {{yield listCardOpen()}}
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", projectID) }}">{{t("pgMissBack", "返回页面列表")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}

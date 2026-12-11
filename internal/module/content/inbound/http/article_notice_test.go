@@ -14,6 +14,7 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
+	presentationdto "go_wp/internal/module/presentation/dto"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
@@ -24,7 +25,18 @@ import (
 
 type articleBulkDeleteStub struct {
 	contentcontract.ContentService
-	failIDs map[string]bool
+	failIDs         map[string]bool
+	lastCategoryID  string
+	lastCategoryIDs []string
+	bulkDeleted     int
+	bulkSkipped     int
+}
+
+func (s *articleBulkDeleteStub) Get(_ context.Context, req *contentdto.GetReq) (*contentdto.ContentResp, error) {
+	if s.failIDs[req.ID] {
+		return nil, contentenums.Err(contentenums.ErrNotFound)
+	}
+	return &contentdto.ContentResp{ID: req.ID, Slug: "post-" + req.ID}, nil
 }
 
 func (s *articleBulkDeleteStub) Delete(_ context.Context, req *contentdto.DeleteReq) error {
@@ -32,6 +44,25 @@ func (s *articleBulkDeleteStub) Delete(_ context.Context, req *contentdto.Delete
 		return errors.New(contentenums.ErrNotFound)
 	}
 	return nil
+}
+
+func (s *articleBulkDeleteStub) BulkUpdateArticleCategory(_ context.Context, _ string, ids []string, categoryID string) error {
+	if len(ids) == 0 {
+		return contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	s.lastCategoryID = categoryID
+	s.lastCategoryIDs = append([]string(nil), ids...)
+	return nil
+}
+
+func (s *articleBulkDeleteStub) BulkDeleteArticleCategories(_ context.Context, _ string, ids []string) (int, int, error) {
+	if len(ids) == 0 {
+		return 0, 0, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	if s.bulkDeleted == 0 && s.bulkSkipped > 0 {
+		return 0, s.bulkSkipped, contentenums.Err(contentenums.ErrCatChild)
+	}
+	return s.bulkDeleted, s.bulkSkipped, nil
 }
 
 // BulkDeleteArticles 复刻真实语义：先归一（去重 / 上限），任一失败整批拒绝。
@@ -186,5 +217,98 @@ func TestArticleDeleteRendersJumpPageWithBusinessText(t *testing.T) {
 	}
 	if !strings.Contains(body, `data-ui-error`) {
 		t.Errorf("业务失败应是受控错误区：%s", body[:min(len(body), 400)])
+	}
+}
+
+type articleBulkPublishStub struct {
+	instances map[string]*presentationdto.InstanceResp
+	rebuilt   []string
+	created   []string
+	deleted   []string
+}
+
+func (p *articleBulkPublishStub) GetByEntity(_ context.Context, req *presentationdto.GetByEntityReq) (*presentationdto.InstanceResp, error) {
+	if p.instances != nil {
+		if inst := p.instances[req.EntityID]; inst != nil {
+			return inst, nil
+		}
+	}
+	return nil, errors.New("not found")
+}
+
+func (p *articleBulkPublishStub) CreateInstance(_ context.Context, req *presentationdto.CreateInstanceReq) (*presentationdto.InstanceResp, error) {
+	p.created = append(p.created, req.EntityID)
+	return &presentationdto.InstanceResp{ID: "inst-" + req.EntityID, ProjectID: req.ProjectID}, nil
+}
+
+func (p *articleBulkPublishStub) Rebuild(_ context.Context, req *presentationdto.RebuildReq) (*presentationdto.InstanceResp, error) {
+	p.rebuilt = append(p.rebuilt, req.EntityID)
+	return &presentationdto.InstanceResp{ID: "inst-" + req.EntityID, ProjectID: req.ProjectID}, nil
+}
+
+func (p *articleBulkPublishStub) UpdateURL(context.Context, *presentationdto.UpdateURLReq) (*presentationdto.InstanceResp, error) {
+	return nil, nil
+}
+
+func (p *articleBulkPublishStub) PreviewInstance(context.Context, *presentationdto.PreviewInstanceReq) (*presentationdto.PreviewInstanceResp, error) {
+	return nil, nil
+}
+
+func (p *articleBulkPublishStub) ReapplyPreset(context.Context, *presentationdto.ReapplyPresetReq) (*presentationdto.InstanceResp, error) {
+	return nil, nil
+}
+
+func (p *articleBulkPublishStub) Delete(_ context.Context, req *presentationdto.DeleteReq) error {
+	p.deleted = append(p.deleted, req.ID)
+	return nil
+}
+
+func TestArticlesBulkCategoryPublishUnpublishAndCategoryDelete(t *testing.T) {
+	e := web.New(nil)
+	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+
+	svc := &articleBulkDeleteStub{bulkDeleted: 2, bulkSkipped: 1}
+	pub := &articleBulkPublishStub{
+		instances: map[string]*presentationdto.InstanceResp{
+			"a1": {ID: "inst-a1", ProjectID: "11111111-1111-1111-1111-111111111111"},
+		},
+	}
+	h := &Handle{svc: svc, publishInstances: pub}
+	g := e.Group("").Fragment()
+	g.POST("/admin/articles/bulk-category", h.ArticlesBulkCategory)
+	g.POST("/admin/articles/bulk-publish", h.ArticlesBulkPublish)
+	g.POST("/admin/articles/bulk-unpublish", h.ArticlesBulkUnpublish)
+	g.POST("/admin/article-categories/bulk-delete", h.ArticleCategoriesBulkDelete)
+
+	proj := "11111111-1111-1111-1111-111111111111"
+	post := func(path string, form url.Values) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+		return rec
+	}
+
+	recCat := post("/admin/articles/bulk-category", url.Values{"projectId": {proj}, "ids": {"a1", "a2"}, "categoryId": {"cat-9"}})
+	if recCat.Code != http.StatusOK || svc.lastCategoryID != "cat-9" || len(svc.lastCategoryIDs) != 2 {
+		t.Fatalf("批量改分类失败: code=%d cat=%q ids=%v body=%s", recCat.Code, svc.lastCategoryID, svc.lastCategoryIDs, recCat.Body.String())
+	}
+
+	recPub := post("/admin/articles/bulk-publish", url.Values{"projectId": {proj}, "ids": {"a1", "a2"}})
+	if recPub.Code != http.StatusOK || len(pub.rebuilt) != 1 || pub.rebuilt[0] != "a1" || len(pub.created) != 1 || pub.created[0] != "a2" {
+		t.Fatalf("批量发布行为不对: code=%d rebuilt=%v created=%v body=%s", recPub.Code, pub.rebuilt, pub.created, recPub.Body.String())
+	}
+
+	recUnpub := post("/admin/articles/bulk-unpublish", url.Values{"projectId": {proj}, "ids": {"a1", "a2"}})
+	if recUnpub.Code != http.StatusOK || len(pub.deleted) != 1 || pub.deleted[0] != "inst-a1" {
+		t.Fatalf("批量转草稿行为不对: code=%d deleted=%v body=%s", recUnpub.Code, pub.deleted, recUnpub.Body.String())
+	}
+
+	recCatDel := post("/admin/article-categories/bulk-delete", url.Values{"projectId": {proj}, "ids": {"c1", "c2", "c3"}})
+	if recCatDel.Code != http.StatusOK || !strings.Contains(recCatDel.Body.String(), "已跳过") {
+		t.Fatalf("文章分类批量删除部分跳过提示异常: code=%d body=%s", recCatDel.Code, recCatDel.Body.String())
 	}
 }

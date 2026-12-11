@@ -13,6 +13,8 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
+	"go_wp/pkg/rls"
+	"go_wp/pkg/web/bulkids"
 )
 
 // CreateSKU 建 SKU 主档（编码工程内唯一）。
@@ -197,6 +199,69 @@ func (s *Service) DeleteSKU(ctx context.Context, projectID, skuCode string) erro
 		return inventoryenums.Err(inventoryenums.ErrSKUInUse)
 	}
 	return s.m.DeleteSKURow(ctx, pid, code)
+}
+
+// BulkDeleteSKUs 批量删除未被引用的 SKU 主档；被引用的自动跳过，全部跳过则返回 ErrSKUInUse。
+func (s *Service) BulkDeleteSKUs(ctx context.Context, req *inventorydto.BulkDeleteSKUReq) (deleted, skipped int, err error) {
+	if req == nil {
+		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	rawCodes, nerr := bulkids.Normalize(req.IDs)
+	if nerr != nil || len(rawCodes) == 0 {
+		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	pid, perr := s.resolveProjectID(ctx, req.ProjectID)
+	if perr != nil {
+		return 0, 0, perr
+	}
+	seen := make(map[string]bool, len(rawCodes))
+	codes := make([]string, 0, len(rawCodes))
+	for _, raw := range rawCodes {
+		c := strings.ToUpper(strings.TrimSpace(raw))
+		if c != "" && !seen[c] {
+			seen[c] = true
+			codes = append(codes, c)
+		}
+	}
+	if len(codes) == 0 {
+		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	err = rls.InProjectScope(ctx, s.m.DB(ctx), pid, func(tx *gorm.DB) error {
+		existing, lerr := s.m.ListSKUsByCodesTx(ctx, tx, pid, codes)
+		if lerr != nil {
+			return lerr
+		}
+		if len(existing) == 0 {
+			return inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		}
+		used, rerr := s.m.ReferencedSKUCodesTx(ctx, tx, pid, codes)
+		if rerr != nil {
+			return rerr
+		}
+		deletable := make([]string, 0, len(existing))
+		for _, item := range existing {
+			c := strings.ToUpper(strings.TrimSpace(item.SKUCode))
+			if used[c] {
+				skipped++
+				continue
+			}
+			deletable = append(deletable, item.SKUCode)
+		}
+		skipped += len(codes) - len(existing)
+		if len(deletable) == 0 {
+			return inventoryenums.Err(inventoryenums.ErrSKUInUse)
+		}
+		affected, derr := s.m.DeleteSKUsByCodesTx(ctx, tx, pid, deletable)
+		if derr != nil {
+			return derr
+		}
+		deleted = int(affected)
+		return nil
+	})
+	if err != nil {
+		return 0, skipped, err
+	}
+	return deleted, skipped, nil
 }
 
 func statusOrDefault(status string) string {

@@ -43,7 +43,7 @@
             </div>
         </div>
     {{yield listFilterClose()}}
-    {{yield listCardOpen(title=t("medHeading", "媒体库"))}}
+    {{yield listCardOpen()}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.media.mediaUpload") }}">{{ t("medActionUpload", "上传文件") }}</a>
         {* 媒体库的网格 / 列表切换就是本页唯一的视图开关：标记 data-list-custom-view，
            admin.js 不再补一份通用「卡片」切换，只补字段显示与刷新。 *}

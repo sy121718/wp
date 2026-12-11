@@ -22,6 +22,7 @@ const (
 	TextKeyPrev         = "sitePrdsPrev"
 	TextKeyNext         = "sitePrdsNext"
 	TextKeyPageCurrent  = "sitePrdsCurPage"
+	TextKeyNew          = "sitePrdsNew"
 )
 
 const (
@@ -42,6 +43,7 @@ const (
 	fallbackNext         = "下一页"
 
 	fallbackPageCurrent = "第 %s 页"
+	fallbackNew         = "新品"
 )
 
 type ListLabels struct {
@@ -61,6 +63,7 @@ type ListLabels struct {
 	Prev         string
 	Next         string
 	PageCurrent  string
+	New          string
 }
 
 func defaultListLabels() ListLabels {
@@ -81,6 +84,7 @@ func defaultListLabels() ListLabels {
 		Prev:         fallbackPrev,
 		Next:         fallbackNext,
 		PageCurrent:  fallbackPageCurrent,
+		New:          fallbackNew,
 	}
 }
 
@@ -111,6 +115,7 @@ func (v *View) ApplyI18n(text func(key, fallback string) string) {
 		Prev:         text(TextKeyPrev, base.Prev),
 		Next:         text(TextKeyNext, base.Next),
 		PageCurrent:  text(TextKeyPageCurrent, base.PageCurrent),
+		New:          text(TextKeyNew, base.New),
 	}
 	v.PageText = fmt.Sprintf(v.Labels.PageCurrent, strconv.Itoa(v.Page))
 }

@@ -296,6 +296,20 @@ func (h *Handle) PurchaseCancel(c *web.Ctx) {
 	pageview.Success(c)
 }
 
+// PurchaseBulkCancel 批量取消采购单（列表页批量栏提交）。
+func (h *Handle) PurchaseBulkCancel(c *web.Ctx) {
+	form, err := binding.ParseForm[purchasedto.PurchaseBulkCancelReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
+		return
+	}
+	if _, _, err := h.svc.BulkCancelPurchaseOrders(c.Request().Context(), form); err != nil {
+		purchaseFail(c, err)
+		return
+	}
+	pageview.Success(c)
+}
+
 func (h *Handle) PurchasePlace(c *web.Ctx) {
 	form, err := binding.ParseForm[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {

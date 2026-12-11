@@ -380,28 +380,39 @@ func (m *Model) DeleteTx(ctx context.Context, tx *gorm.DB, projectID, id string)
 func (m *Model) UpdateDataTx(ctx context.Context, projectID, id string, data json.RawMessage,
 	slug string, updatedAt time.Time) (revision int64, rows int64, err error) {
 	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
-		var row Entity
-		if lerr := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; lerr != nil {
-			return lerr
-		}
-		patch := map[string]any{
-			"revision":    gorm.Expr("revision + 1"),
-			"data":        data,
-			"update_time": updatedAt,
-		}
-		if slug = strings.TrimSpace(slug); slug != "" {
-			patch["slug"] = slug
-		}
-		res := tx.Model(&Entity{}).Where("id = ? AND project_id = ?", id, projectID).Updates(patch)
-		if res.Error != nil {
-			return res.Error
-		}
-		rows = res.RowsAffected
-		return tx.Model(&Entity{}).Where("id = ? AND project_id = ?", id, projectID).
-			Pluck("revision", &revision).Error
+		var uerr error
+		revision, rows, uerr = m.UpdateDataInTx(ctx, tx, projectID, id, data, slug, updatedAt)
+		return uerr
 	})
 	return revision, rows, err
+}
+
+// UpdateDataInTx 在调用方的工程作用域事务内锁定目标行、原子递增 revision 并写入新数据。
+func (m *Model) UpdateDataInTx(ctx context.Context, tx *gorm.DB, projectID, id string, data json.RawMessage,
+	slug string, updatedAt time.Time) (revision int64, rows int64, err error) {
+	var row Entity
+	if lerr := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; lerr != nil {
+		return 0, 0, lerr
+	}
+	patch := map[string]any{
+		"revision":    gorm.Expr("revision + 1"),
+		"data":        data,
+		"update_time": updatedAt,
+	}
+	if slug = strings.TrimSpace(slug); slug != "" {
+		patch["slug"] = slug
+	}
+	res := tx.WithContext(ctx).Model(&Entity{}).Where("id = ? AND project_id = ?", id, projectID).Updates(patch)
+	if res.Error != nil {
+		return 0, 0, res.Error
+	}
+	rows = res.RowsAffected
+	if err = tx.WithContext(ctx).Model(&Entity{}).Where("id = ? AND project_id = ?", id, projectID).
+		Pluck("revision", &revision).Error; err != nil {
+		return 0, 0, err
+	}
+	return revision, rows, nil
 }
 
 // FindNeighbors 按 create_time 与 id 顺序查紧邻的上一篇/下一篇同类型内容。

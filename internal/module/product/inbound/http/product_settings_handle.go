@@ -34,14 +34,28 @@ func (h *ProductHandle) ProductSettingsSave(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	in := &productdto.ProductSettingsResp{
-		WarnBelowCost:       form.WarnBelowCost == "1",
-		DefaultBundleLayout: strings.TrimSpace(form.DefaultBundleLayout),
+		WarnBelowCost:           form.WarnBelowCost == "1",
+		DefaultBundleLayout:     strings.TrimSpace(form.DefaultBundleLayout),
+		CatalogPageSize:         formInt(form.CatalogPageSize),
+		DefaultProductStatus:    strings.TrimSpace(form.DefaultProductStatus),
+		CommentPurchaseRequired: form.CommentPurchaseRequired == "1",
+		CatalogMode:             form.CatalogMode == "1",
+		NewBadgeDays:            formInt(form.NewBadgeDays),
 	}
 	if err := h.svc.SaveProductSettings(c.Request().Context(), strings.TrimSpace(form.ProjectID), in,
 		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); err != nil {
 		return nil, err
 	}
 	return web.Success(), nil
+}
+
+// formInt 解析设置表单里的可选数字字段：空串或非法值归零（范围收敛归 service）。
+func formInt(raw string) int {
+	v, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil {
+		return 0
+	}
+	return v
 }
 
 // ProductSettingsTemplateBind 设默认商品详情/列表模板并写设置审计。

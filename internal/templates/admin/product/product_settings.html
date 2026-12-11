@@ -1,4 +1,5 @@
-{* admin/product/product_settings.html — 商品设置：低于成本提醒 + 套装默认样式 + 基础资料入口。 *}
+{* admin/product/product_settings.html — 商品设置：前端模板绑定（含实时预览）/ 商品行为开关 / 前台目录。
+   设置按工程保存；多站点时页顶切换工程，单站点静默透传。 *}
 {{extends "../layout.html"}}
 {{import "../partials/template_binding.html"}}
 {{block pageTitle()}}{{ t("pSetTitle", "商品设置") }}{{end}}
@@ -8,9 +9,32 @@
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
 <div class="stack">
+    {{if len(.Projects) > 1}}
+    <form class="page-context" method="get" action="{{ route("admin.product.settings") }}">
+        <label class="sr-only" for="set-project">{{ t("uiFieldProj", "站点工程") }}</label>
+        <select class="form-select" id="set-project" name="project" onchange="this.form.submit()">
+            {{range _, p := .Projects}}
+            <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+            {{end}}
+        </select>
+    </form>
+    {{end}}
+
+    {{b := .Binding}}
+    {{detailLabel := t("pSetTplDetail", "默认商品详情模板")}}
+    {{archiveLabel := t("pSetTplArchive", "默认商品列表模板")}}
+    {{previewURL := route("admin.product.settingsTemplatePreview")}}
+    {{yield templateBinding(detailLabel=detailLabel, archiveLabel=archiveLabel,
+        detailOptions=b.DetailOptions, detailDefault=b.DetailDefault,
+        archiveOptions=b.ArchiveOptions, archiveDefault=b.ArchiveDefault,
+        bindURL=route("admin.product.settingsTemplateBind"),
+        dispatchURL=route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "product"),
+        projectID=selectedProject, previewURL=previewURL)}}
+
     <form data-write method="post" action="/admin/products/settings/save"
           hx-post="/admin/products/settings/save" hx-target="find [data-write-result]"
-          hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+          hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+          class="stack">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div data-write-result></div>
@@ -18,6 +42,7 @@
 
         <section class="card card-body">
             <h2 class="card-title">{{ t("pSetBehavior", "商品行为") }}</h2>
+            <p class="page-sub">{{ t("setBehHint", "商品行为开关；保存即生效并写设置审计。") }}</p>
             <div class="form-grid">
                 <div class="form-field form-field--wide">
                     <label class="checkbox"><input type="checkbox" name="warnBelowCost" value="1" {{if st.WarnBelowCost}}checked{{end}}> {{ t("pSetWarnCost", "售价低于 SKU 构成成本合计时提示（仅提示不拦截）") }}</label>
@@ -29,34 +54,45 @@
                         <option value="table"{{if st.DefaultBundleLayout == "table"}} selected{{end}}>{{ t("pSetLayoutTable", "表格") }}</option>
                         <option value="grid"{{if st.DefaultBundleLayout == "grid"}} selected{{end}}>{{ t("pSetLayoutGrid", "网格") }}</option>
                     </select>
+                    <p class="hint">{{ t("pSetLayoutHint", "新建套装时的默认展示样式，套装详情页仍可单独改。") }}</p>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="set-def-status">{{ t("pSetDefStatus", "新建商品默认状态") }}</label>
+                    <select class="form-select" id="set-def-status" name="defaultProductStatus">
+                        <option value="draft"{{if st.DefaultProductStatus == "draft"}} selected{{end}}>{{ t("setDefDraft", "草稿") }}</option>
+                        <option value="published"{{if st.DefaultProductStatus == "published"}} selected{{end}}>{{ t("setDefPub", "直接发布") }}</option>
+                    </select>
+                    <p class="hint">{{ t("setDefPubHint", "直接发布只保证结构完整；库存未到位时由购物车按可售量拦截。") }}</p>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="set-new-badge">{{ t("pSetNewBadge", "新品标天数（0 关闭）") }}</label>
+                    <input class="form-input" id="set-new-badge" type="number" name="newBadgeDays" min="0" max="365" value="{{st.NewBadgeDays}}">
+                    <p class="hint">{{ t("setBadgeHint", "上架 N 天内前台显示新品标。") }}</p>
+                </div>
+                <div class="form-field form-field--wide">
+                    <label class="checkbox"><input type="checkbox" name="commentPurchaseRequired" value="1" {{if st.CommentPurchaseRequired}}checked{{end}}> {{ t("pSetPurchaseReq", "评论要求已购买该商品") }}</label>
+                    <p class="hint">{{ t("setBuyHint", "关闭后登录用户即可评论，评论仍需审核。") }}</p>
+                </div>
+                <div class="form-field form-field--wide">
+                    <label class="checkbox"><input type="checkbox" name="catalogMode" value="1" {{if st.CatalogMode}}checked{{end}}> {{ t("pSetCatalogMode", "目录模式：前台隐藏加购与价格，整站降级为纯展示目录") }}</label>
                 </div>
             </div>
         </section>
 
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
-        </div>
+        <section class="card card-body">
+            <h2 class="card-title">{{ t("setCatTitle", "前台目录") }}</h2>
+            <p class="page-sub">{{ t("pSetCatalogSub", "前台商品列表的展示与分页口径；保存即生效并写设置审计。") }}</p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label" for="set-page-size">{{ t("pSetPageSize", "每页条数（1–60）") }}</label>
+                    <input class="form-input" id="set-page-size" type="number" name="catalogPageSize" min="1" max="60" value="{{st.CatalogPageSize}}">
+                    <p class="hint">{{ t("setPageHint", "前台商品目录未显式指定每页条数时使用。") }}</p>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            </div>
+        </section>
     </form>
-
-    {{b := .Binding}}
-    {{detailLabel := t("pSetTplDetail", "默认商品详情模板")}}
-    {{archiveLabel := t("pSetTplArchive", "默认商品列表模板")}}
-    {{yield templateBinding(detailLabel=detailLabel, archiveLabel=archiveLabel,
-        detailOptions=b.DetailOptions, detailDefault=b.DetailDefault,
-        archiveOptions=b.ArchiveOptions, archiveDefault=b.ArchiveDefault,
-        bindURL=route("admin.product.settingsTemplateBind"),
-        dispatchURL=route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "product"),
-        projectID=selectedProject)}}
-
-    <section class="card card-body">
-        <h2 class="card-title">{{ t("pSetBasics", "基础资料") }}</h2>
-        <div class="form-actions">
-            <a class="btn btn-sm" href="{{ route("admin.product.attributes") }}">{{ t("pAttrTitle", "商品属性") }}</a>
-            <a class="btn btn-sm" href="{{ route("admin.product.categories") }}">{{ t("pCatTitle", "商品分类") }}</a>
-            <a class="btn btn-sm" href="{{ route("admin.product.brands") }}">{{ t("pBrandTitle", "商品品牌") }}</a>
-            <a class="btn btn-sm" href="{{ route("admin.product.tags") }}">{{ t("pTagTitle", "商品标签") }}</a>
-            <a class="btn btn-sm" href="{{ route("admin.product.pricing") }}">{{ t("pPriceTitle", "定价工具") }}</a>
-        </div>
-    </section>
 </div>
 {{end}}

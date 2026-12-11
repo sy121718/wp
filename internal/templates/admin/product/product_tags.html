@@ -42,7 +42,7 @@
             </form>
             {{yield listFilterClose()}}
 
-            {{yield listCardOpen(title=t("tagTitle", "商品标签"))}}
+            {{yield listCardOpen()}}
                 {{if len(.Scope.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/product-tags">
                     <label class="sr-only" for="tags-project">{{ t("tagProjAria", "站点工程") }}</label>

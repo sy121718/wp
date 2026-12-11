@@ -201,7 +201,7 @@ func TestGroupFRangeTranslatePath(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"管理员列表（共", "admin", "editor01",
+		"管理员", "新建管理员", "admin", "editor01",
 		"启用", "封禁", "确认删除？",
 	} {
 		if !strings.Contains(out, want) {

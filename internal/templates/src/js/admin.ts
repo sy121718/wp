@@ -479,43 +479,74 @@
     });
 })();
 
-/* 列表批量选择（评审规则 admin-ui-logic §7）：全选联动 + 选中计数 + 批量条显隐 + 行选中态。
-   勾选框本身就是批量表单的字段（name="ids"），所以这里只做视觉与计数 ——
-   提交时浏览器直接带上所有勾中的 ids，不需要在提交前注入隐藏域。
-   作用域取勾选框所在的 form：一个页面可以有多个列表，互不干扰。 */
+/* 列表批量选择（评审规则 admin-ui-logic §7 + 通用 table_shell 开关）：
+   全文档事件委托：无论初始渲染、HTMX 局部交换还是无限滚动追加行均开箱即用；
+   支持 <form> 包 <table>、外部 form="id" 归属以及纯 .list-card / table[data-selectable]。
+   筛选隐藏行（tr.hidden）与 disabled 勾选框不参与全选与计数。 */
 (function () {
-    var boxes = document.querySelectorAll<HTMLInputElement>('[data-check-all]');
-    if (!boxes.length) return;
+    function formOf(el: Element): HTMLElement | null {
+        var f = (el as HTMLInputElement).form;
+        if (f) return f;
+        return el.closest ? el.closest<HTMLElement>('form') : null;
+    }
 
     function scopeOf(el: Element): Element | Document {
-        return (el.closest && el.closest('form')) || document;
+        return formOf(el)
+            || (el.closest && (el.closest('.list-card') || el.closest('table[data-selectable]') || el.closest('table')))
+            || document;
+    }
+
+    function isFormScope(scope: Element | Document): scope is HTMLFormElement {
+        return !!scope && (scope as Element).tagName === 'FORM';
+    }
+
+    function itemsOf(scope: Element | Document): HTMLInputElement[] {
+        var out: HTMLInputElement[] = Array.prototype.slice.call(scope.querySelectorAll<HTMLInputElement>('[data-check-item]'));
+        if (isFormScope(scope) && scope.id) {
+            Array.prototype.forEach.call(document.querySelectorAll<HTMLInputElement>('[data-check-item][form]'), function (it: HTMLInputElement) {
+                if (formOf(it) === scope && out.indexOf(it) < 0) out.push(it);
+            });
+        }
+        return out;
+    }
+
+    function checkAllOf(scope: Element | Document): HTMLInputElement | null {
+        var box = scope.querySelector<HTMLInputElement>('[data-check-all]');
+        if (box) return box;
+        if (isFormScope(scope) && scope.id) {
+            var found: HTMLInputElement | null = null;
+            Array.prototype.forEach.call(document.querySelectorAll<HTMLInputElement>('[data-check-all][form]'), function (b: HTMLInputElement) {
+                if (!found && formOf(b) === scope) found = b;
+            });
+            return found;
+        }
+        return null;
     }
 
     /* 行是否被客户端筛选藏起来了（applyFilter 把 hidden 设在 <tr> 上）。
        批量选择的作用域是**用户此刻看得见的那批行** —— 隐藏行必须排除在「全选」与
-       「全选态判定」之外。hidden 只影响显示，浏览器照样提交隐藏表格行里的 checkbox，
-       所以不过滤的后果是：筛出 17 行 → 点全选 → 勾中 117 行、批量表单带上 117 个 id，
-       用户以为在删 17 行。静默越界，不报错。 */
+       「全选态判定」之外。 */
     function isFilteredOut(el: Element | null): boolean {
         var tr = el && el.closest ? el.closest<HTMLElement>('tr') : null;
         return !!(tr && tr.hidden);
     }
 
     function refresh(scope: Element | Document) {
-        var items = scope.querySelectorAll<HTMLInputElement>('[data-check-item]');
-        var visible = 0;   // 可见（未被筛选隐藏）的行数 —— 全选态的分母
+        var items = itemsOf(scope);
+        var visible = 0;   // 可见且可选的行数 —— 全选态的分母
         var checked = 0;
-        Array.prototype.forEach.call(items, function (it: HTMLInputElement) {
+        items.forEach(function (it: HTMLInputElement) {
+            var active = !it.disabled && !isFilteredOut(it);
             var tr = it.closest ? it.closest<HTMLElement>('tr') : null;
-            if (tr) tr.classList.toggle('is-selected', !!it.checked);
-            if (isFilteredOut(it)) return;
+            if (tr) tr.classList.toggle('is-selected', !!(it.checked && !it.disabled));
+            if (!active) return;
             visible++;
             if (it.checked) checked++;
         });
-        var box = scope.querySelector<HTMLInputElement>('[data-check-all]');
+        var box = checkAllOf(scope);
         if (box) {
-            // 分母只算可见行：用 items.length 的话，过滤状态下 17/117 会显示成「已全选」。
-            box.checked = checked > 0 && checked === visible;
+            // 分母只算可见可选行：避免过滤状态下显示误导性全选态。
+            box.checked = visible > 0 && checked === visible;
             box.indeterminate = checked > 0 && checked < visible;
         }
         var bar = scope.querySelector<HTMLElement>('[data-bulk-bar]');
@@ -527,37 +558,50 @@
         }
     }
 
-    Array.prototype.forEach.call(boxes, function (box: HTMLInputElement) {
-        box.addEventListener('change', function () {
-            var scope = scopeOf(box);
-            Array.prototype.forEach.call(scope.querySelectorAll<HTMLInputElement>('[data-check-item]'), function (it: HTMLInputElement) {
-                // 只勾选**当前可见**的行：被筛选隐藏的行不参与本次全选（见 isFilteredOut）。
-                // 不过滤等于「用户选了 17 行、提交 117 个 id」—— 删除/改状态类批量动作会
-                // 静默改到用户从未看到的记录。没有过滤时不存在 hidden 行，行为完全不变。
-                if (isFilteredOut(it)) return;
-                it.checked = box.checked;
+    function refreshAll(root?: Element | Document) {
+        var ctx = root || document;
+        Array.prototype.forEach.call(ctx.querySelectorAll<HTMLInputElement>('[data-check-all]'), function (b: HTMLInputElement) {
+            refresh(scopeOf(b));
+        });
+    }
+
+    document.addEventListener('change', function (e) {
+        var t = e.target as HTMLInputElement | null;
+        if (!t || !t.hasAttribute) return;
+        if (t.hasAttribute('data-check-all')) {
+            var checkedAll = !!t.checked;
+            var scope = scopeOf(t);
+            itemsOf(scope).forEach(function (it: HTMLInputElement) {
+                if (it.disabled || isFilteredOut(it)) return;
+                it.checked = checkedAll;
             });
             refresh(scope);
-        });
+            return;
+        }
+        if (t.hasAttribute('data-check-item')) {
+            refresh(scopeOf(t));
+        }
     });
 
-    // 行首勾选框没有属性值，getAttribute('data-check-item') 返回空串（falsy），
-    // 必须用 hasAttribute 判断是否存在 —— 否则单行勾选静默失效（全选仍正常，极易漏测）。
-    document.addEventListener('change', function (e) {
-        var t = e.target as Element | null;
-        if (!t || !t.hasAttribute || !t.hasAttribute('data-check-item')) return;
-        refresh(scopeOf(t));
-    });
-
-    // 筛选一变，可见行数（全选态的分母）就变了，必须重算 —— 否则残留这条错乱：
-    // 筛出 17 行 → 点全选（17/17，全选框显示已勾）→ 清空筛选框 → 全选框仍然显示已勾，
-    // 而实际只有 17/117 被勾中。此时用户点它想「补全到 117」，浏览器翻转成"取消"，
-    // 结果一个都不剩 —— 按钮做了与标签相反的事。监听器注册在筛选模块之后，
-    // 执行时行上的 hidden 已经更新完毕。
     document.addEventListener('input', function (e) {
         var t = e.target as Element | null;
         if (!t || !t.hasAttribute || !t.hasAttribute('data-filter-input')) return;
-        Array.prototype.forEach.call(boxes, function (b: HTMLInputElement) { refresh(scopeOf(b)); });
+        refreshAll(document);
+    });
+
+    document.addEventListener('wb:rescan', function (e) {
+        var detail = (e as CustomEvent).detail;
+        var el = detail && detail.el ? detail.el as Element | Document : document;
+        if (el && 'closest' in el && typeof el.closest === 'function') {
+            var scope = el.closest('form') || el.closest('.list-card') || el.closest('table');
+            if (scope) { refresh(scope); return; }
+        }
+        refreshAll(el);
+    });
+
+    document.addEventListener('htmx:after:swap', function (e) {
+        var target = (e as CustomEvent).detail && (e as CustomEvent).detail.target as Element | undefined;
+        refreshAll(target || document);
     });
 })();
 

@@ -603,12 +603,52 @@
       "remark": ""
     },
     {
+      "key": "carBulkDelAsk",
+      "value": "Delete selected carriers? Carriers referenced by historical shipments will be kept.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_carriers.html"
+    },
+    {
+      "key": "carBulkOffAsk",
+      "value": "Disable selected carriers? Historical records will not be removed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_carriers.html"
+    },
+    {
+      "key": "carBulkOnAsk",
+      "value": "Enable selected carriers?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_carriers.html"
+    },
+    {
       "key": "carrierActive",
       "value": "Active",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierBulkOff",
+      "value": "Bulk Disable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_carriers.html"
+    },
+    {
+      "key": "carrierBulkOn",
+      "value": "Bulk Enable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "admin/order/order_carriers.html"
     },
     {
       "key": "carrierCodePh",

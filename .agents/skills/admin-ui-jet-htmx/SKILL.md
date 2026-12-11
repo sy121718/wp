@@ -20,7 +20,7 @@ description: 写 go_wp 后台页面与局部界面时使用：list_shell/form_sh
 ## 操作清单
 
 1. 整页：`{{extends "../layout.html"}}`，覆盖 `pageTitle` / `topbarTitle` / `head` / `body`。
-2. 列表：`import "../partials/list_shell.html"` → `listFilterOpen/Close`、`listCardOpen(title)`、`listCardTools`、`listCardHeadClose`、`listCardClose`。
+2. 列表：`import "../partials/list_shell.html"` → `listFilterOpen/Close`、`listCardOpen()`（单列表页不传 `title`，仅多卡/分区页传分段子标题）、`listCardTools`、`listCardHeadClose`、`listCardClose`；列表表格复用 `import "../partials/table_shell.html"`（`tableOpen(..., selectable=...)` / `tableHeadClose` / `tableRowCheck` / `tableEmptyRow` / `tableClose`），多选通过 `selectable` 开关按需启用，`cols` 只传业务列数。
 3. 表单：`form_shell.html` + `form_field.html`（词条 key 为 1–15 字符扁平 ASCII，不写点分路径）
    ```jet
    {{yield formOpen(id="reason-new-form", action=sprintf("/admin/inventory/reason/create?%s", .ListQuery), next=cancelHref)}}

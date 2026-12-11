@@ -121,3 +121,9 @@ func (r *ArticleCategoryActionReq) Validate() error {
 	}
 	return nil
 }
+
+// ArticleCategoryBulkDeleteReq 是文章分类批量删除表单。
+type ArticleCategoryBulkDeleteReq struct {
+	ProjectID string   `form:"projectId"`
+	IDs       []string `form:"ids"`
+}

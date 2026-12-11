@@ -45,6 +45,7 @@ type InventoryService interface {
 	CreateSKU(ctx context.Context, req *inventorydto.CreateSKUReq) (*inventorydto.SKUResp, error)
 	UpdateSKU(ctx context.Context, req *inventorydto.UpdateSKUReq) (*inventorydto.SKUResp, error)
 	DeleteSKU(ctx context.Context, projectID, skuCode string) error
+	BulkDeleteSKUs(ctx context.Context, req *inventorydto.BulkDeleteSKUReq) (deleted, skipped int, err error)
 
 	// 库存预警
 	StockAlerts(ctx context.Context, projectID string) ([]*inventorydto.StockAlertRow, error)
@@ -117,6 +118,12 @@ type InventoryService interface {
 	// BulkUpdateReasonStatus 在一个事务里批量改原因启停：任一失败整批回滚。
 	BulkUpdateReasonStatus(ctx context.Context, req *inventorydto.BulkReasonStatusReq) error
 
+	// BulkDeleteReasons 批量删除变动原因（跳过系统内置与已被流水引用的原因）。
+	BulkDeleteReasons(ctx context.Context, req *inventorydto.DeleteReasonsReq) (deleted, skipped int, err error)
+
+	// BulkUpdateStockAlertThreshold 批量按选中库存行对应的 SKU 更新安全库存预警阈值。
+	BulkUpdateStockAlertThreshold(ctx context.Context, req *inventorydto.BulkStockAlertThresholdReq) (int64, error)
+
 	ResolveVariantWarehouseCosts(ctx context.Context, projectID string, refs []inventorydto.VariantWarehouseCostRef) (out []inventorydto.VariantWarehouseCost, err error)
 
 	VariantHasStockMovement(ctx context.Context, projectID, variantID string) (exists bool, err error)
@@ -181,6 +188,9 @@ type TransferService interface {
 	ReceiveTransfer(ctx context.Context, req *inventorydto.TransferReceiveReq) (res *inventorydto.TransferResp, err error)
 
 	CancelTransfer(ctx context.Context, req *inventorydto.TransferCancelReq) (res *inventorydto.TransferResp, err error)
+
+	BulkApproveTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) (done, skipped int, err error)
+	BulkCancelTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) (done, skipped int, err error)
 
 	ListTransferStockOptions(ctx context.Context, req *inventorydto.TransferStockOptionReq) (list []*inventorydto.TransferStockOptionResp, err error)
 

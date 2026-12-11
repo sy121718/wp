@@ -491,6 +491,46 @@
       "remark": "新建工程后进入第一页表单"
     },
     {
+      "key": "formBulkDelAsk",
+      "value": "Delete selected form submissions? This action cannot be undone.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formBulkDone",
+      "value": "Mark Handled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formBulkDoneAsk",
+      "value": "Mark selected form submissions as handled?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formBulkRead",
+      "value": "Mark Read",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formBulkReadAsk",
+      "value": "Mark selected form submissions as read?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
       "key": "formColAct",
       "value": "Actions",
       "scope": "admin_ui",

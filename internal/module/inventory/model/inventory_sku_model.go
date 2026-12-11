@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	"go_wp/pkg/rls"
@@ -236,6 +237,114 @@ func (m *Model) DeleteSKURow(ctx context.Context, projectID, skuCode string) err
 		return tx.WithContext(ctx).Where("project_id = ? AND sku_code = ?", projectID, skuCode).
 			Delete(&SKUEntity{}).Error
 	})
+}
+
+// ListSKUsByCodesTx 按编码集合读取 SKU 主档。
+func (m *Model) ListSKUsByCodesTx(ctx context.Context, tx *gorm.DB, projectID string, codes []string) ([]*SKUEntity, error) {
+	if len(codes) == 0 {
+		return nil, nil
+	}
+	var out []*SKUEntity
+	err := tx.WithContext(ctx).Where("project_id = ? AND sku_code IN ?", projectID, codes).Find(&out).Error
+	return out, err
+}
+
+// ReferencedSKUCodesTx 查询在库存及业务单据中被引用过的 SKU 编码集合。
+func (m *Model) ReferencedSKUCodesTx(ctx context.Context, tx *gorm.DB, projectID string, codes []string) (map[string]bool, error) {
+	used := make(map[string]bool)
+	if len(codes) == 0 {
+		return used, nil
+	}
+	tables := []string{
+		"inventory_stocks",
+		"inventory_stock_movements",
+		"inventory_outbound_order_items",
+		"inventory_return_inbound_items",
+	}
+	for _, table := range tables {
+		var hit []string
+		err := tx.WithContext(ctx).Table(table).
+			Select("DISTINCT sku_code").
+			Where("project_id = ? AND sku_code IN ?", projectID, codes).
+			Pluck("sku_code", &hit).Error
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range hit {
+			used[strings.ToUpper(strings.TrimSpace(c))] = true
+		}
+	}
+	// inventory_transfer_items 不含 project_id 列，需 JOIN inventory_transfers 过滤工程归属。
+	var transferHit []string
+	if err := tx.WithContext(ctx).Table("inventory_transfer_items AS ti").
+		Joins("JOIN inventory_transfers AS t ON t.id = ti.transfer_id").
+		Select("DISTINCT ti.sku_code").
+		Where("t.project_id = ? AND ti.sku_code IN ?", projectID, codes).
+		Pluck("ti.sku_code", &transferHit).Error; err != nil {
+		return nil, err
+	}
+	for _, c := range transferHit {
+		used[strings.ToUpper(strings.TrimSpace(c))] = true
+	}
+	return used, nil
+}
+
+// DeleteSKUsByCodesTx 批量物理删除未被引用的 SKU 主档。
+func (m *Model) DeleteSKUsByCodesTx(ctx context.Context, tx *gorm.DB, projectID string, codes []string) (int64, error) {
+	if len(codes) == 0 {
+		return 0, nil
+	}
+	res := tx.WithContext(ctx).Where("project_id = ? AND sku_code IN ?", projectID, codes).Delete(&SKUEntity{})
+	return res.RowsAffected, res.Error
+}
+
+// UpsertAlertThresholdBatchTx 批量设置 SKU 安全库存预警阈值；缺失主档时补齐默认主档。
+func (m *Model) UpsertAlertThresholdBatchTx(ctx context.Context, tx *gorm.DB, projectID string, codes []string, threshold int, now time.Time) (int64, error) {
+	if len(codes) == 0 {
+		return 0, nil
+	}
+	existing, err := m.ListSKUsByCodesTx(ctx, tx, projectID, codes)
+	if err != nil {
+		return 0, err
+	}
+	byCode := make(map[string]*SKUEntity, len(existing))
+	for _, e := range existing {
+		if e != nil {
+			byCode[strings.ToUpper(strings.TrimSpace(e.SKUCode))] = e
+		}
+	}
+	var updated int64
+	for _, raw := range codes {
+		code := strings.ToUpper(strings.TrimSpace(raw))
+		if code == "" {
+			continue
+		}
+		if cur, ok := byCode[code]; ok {
+			res := tx.WithContext(ctx).Model(&SKUEntity{}).
+				Where("id = ? AND project_id = ?", cur.ID, projectID).
+				Select("alert_fixed_threshold", "update_time").
+				Updates(&SKUEntity{AlertFixedThreshold: threshold, UpdateTime: now})
+			if res.Error != nil {
+				return updated, res.Error
+			}
+			updated += res.RowsAffected
+			continue
+		}
+		row := &SKUEntity{
+			ID:                  uuid.NewString(),
+			ProjectID:           projectID,
+			SKUCode:             code,
+			AlertFixedThreshold: threshold,
+			Status:              "active",
+			CreateTime:          now,
+			UpdateTime:          now,
+		}
+		if err := m.CreateSKUTx(ctx, tx, row); err != nil {
+			return updated, err
+		}
+		updated++
+	}
+	return updated, nil
 }
 
 // InventorySettingsEntity 是 inventory_settings 的一行。

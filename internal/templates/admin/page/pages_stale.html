@@ -48,7 +48,7 @@
 
     {* actions 插槽：标题行右侧的「页面列表」入口。 *}
     {{slotRaw("actions", sprintf(`<a class="btn btn-sm btn-ghost" href="%s">%s</a>`, route("admin.page.index"), html(t("pgListListHead", "页面列表"))))}}
-    {{yield listCardOpen(title=sprintf("%s（%s）", t("pgImpactHeading", "全站待重建"), .Total))}}
+    {{yield listCardOpen()}}
         {{if canPublish && .Available && .Total > 0}}
         <button type="submit" form="stale-rebuild-all" class="btn btn-sm btn-primary" data-requires-js hidden
                 hx-confirm="{{t("pgStaleAllAsk", "立即重建当前筛选范围内全部待重建页面？")}}">{{t("pgStaleAllBtn", "全部重建")}}</button>

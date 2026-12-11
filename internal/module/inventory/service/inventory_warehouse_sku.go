@@ -4,6 +4,7 @@ import (
 	"context"
 	"strconv"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -12,7 +13,9 @@ import (
 	inventorymodel "go_wp/internal/module/inventory/model"
 	i18n "go_wp/pkg/i18n"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/rls"
 	"go_wp/pkg/utils/money"
+	"go_wp/pkg/web/bulkids"
 )
 
 const (
@@ -90,6 +93,51 @@ func (s *Service) UpdateStock(ctx context.Context, req *inventorydto.UpdateStock
 		return nil, err
 	}
 	return s.toStockResp(ctx, out), nil
+}
+
+// BulkUpdateStockAlertThreshold 按选中仓库库存行对应的 SKU 批量更新低库存预警阈值。
+func (s *Service) BulkUpdateStockAlertThreshold(ctx context.Context, req *inventorydto.BulkStockAlertThresholdReq) (int64, error) {
+	if req == nil || req.AlertThreshold < 0 {
+		return 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	ids, nerr := bulkids.Normalize(req.IDs)
+	if nerr != nil || len(ids) == 0 {
+		return 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	projectID, perr := s.resolveProjectID(ctx, req.ProjectID)
+	if perr != nil {
+		return 0, perr
+	}
+	var updated int64
+	now := time.Now().UTC()
+	err := rls.InProjectScope(ctx, s.m.DB(ctx), projectID, func(tx *gorm.DB) error {
+		stocks, lerr := s.m.ListStocksByIDsTx(ctx, tx, projectID, ids)
+		if lerr != nil {
+			return lerr
+		}
+		seen := make(map[string]bool, len(stocks))
+		codes := make([]string, 0, len(stocks))
+		for _, st := range stocks {
+			if st == nil {
+				continue
+			}
+			c := strings.ToUpper(strings.TrimSpace(st.SKUCode))
+			if c != "" && !seen[c] {
+				seen[c] = true
+				codes = append(codes, c)
+			}
+		}
+		if len(codes) == 0 {
+			return inventoryenums.Err(inventoryenums.ErrStockNotFound)
+		}
+		cnt, uerr := s.m.UpsertAlertThresholdBatchTx(ctx, tx, projectID, codes, req.AlertThreshold, now)
+		if uerr != nil {
+			return uerr
+		}
+		updated = cnt
+		return nil
+	})
+	return updated, err
 }
 
 func (s *Service) UpdateStockStatus(ctx context.Context, req *inventorydto.UpdateStockStatusReq) (res *inventorydto.StockResp, err error) {

@@ -39,7 +39,7 @@
 | 块 | 参数 | 职责 |
 |---|---|---|
 | `listFilterOpen()` / `listFilterClose()` | — | 筛选卡外壳；无筛选整块省略 |
-| `listCardOpen(title)` | `title` 已取词 | 列表卡 + 标题行左半边 |
+| `listCardOpen(title="")` | `title` 可选（已取词） | 列表卡 + 标题行；**单列表页不传 `title`**（避免与顶栏重复），多卡/分区页传分段子标题 |
 | `listCardTools()` | — | 视图切换 / 字段显示 / 刷新（脚本接管） |
 | `listCardHeadClose()` | — | 关闭标题行 |
 | `listCardClose()` | — | 关闭列表卡 |
@@ -52,11 +52,11 @@
         <button class="btn" type="submit">{{ t("admin.admins.action.filter", "筛选") }}</button>
     </form>
 {{yield listFilterClose()}}
-{{yield listCardOpen(title=t("admin.masterdata.title", "变更记录"))}}
+{{yield listCardOpen()}}
     <a class="btn btn-sm btn-primary" href="/admin/x/new">＋ {{ t("admin.common.action.create", "新建") }}</a>
     {{yield listCardTools()}}
 {{yield listCardHeadClose()}}
-    <div class="table-wrap"><table class="data-table">…</table></div>
+    {{yield tableOpen(cls="data-table")}}…{{yield tableClose()}}
     {{pagerBar(.Pagination, .["req_path"])}}
 {{yield listCardClose()}}
 ```
@@ -72,6 +72,42 @@
     <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="active">{{ t("admin.inventory.reasons.enable", "启用") }}</button>
     {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.menus.confirm_delete", "确认删除？"), danger=true)}}
 {{yield bulkBarClose()}}
+```
+
+### 1.3.1 表格骨架 `table_shell.html`（声明式多选开关）
+
+`table_shell.html` 将横向滚动容器、`<table>`、`<thead>` 与首列多选框收敛成统一声明式部件，默认**关闭**多选（`selectable=false`），由使用表格的页面按需传 `selectable=true`（或权限布尔变量如 `canDelete`）启用。
+
+| 块 | 参数（默认值） | 说明 |
+|---|---|---|
+| `tableOpen` | `cls="data-table data-table-wide"`, `wrapCls="table-wrap table-scroll"`, `selectable=false`, `key=""`, `ariaLabel=""` | 输出滚动容器、`<table ...>`、`<thead><tr>`；`selectable=true` 时自动加上 `data-selectable` 与首列全选框 `<th class="col-check"><input type="checkbox" data-check-all></th>` |
+| `tableHeadClose` | — | 闭合 `</tr></thead>` 并进入 `<tbody>` |
+| `tableRowCheck` | `value`, `selectable=false` | `selectable=true` 时输出 `<td class="col-check"><input type="checkbox" name="ids" value="{{value}}" data-check-item></td>` |
+| `tableRowCheckFor` | `value`, `form`, `selectable=true` | 勾选框位于表单外部时，显式绑定 `form="<form-id>"` |
+| `tableEmptyOpen` / `tableEmptyClose` | `cols`, `selectable=false` | 自定义空态单元格外壳，`cols` 只传**业务列数**，开启 `selectable` 时自动 `colspan+1` |
+| `tableEmptyRow` | `cols`, `title`, `selectable=false` | 单行标准空态快捷块（内置 `empty_state.html`，`cols` 只传业务列数） |
+| `tableClose` | — | 闭合 `</tbody></table></div>` |
+
+```jet
+{{import "../partials/table_shell.html"}}
+{{yield tableOpen(cls="data-table", selectable=canDelete, ariaLabel=t("mailSegHead", "联系人分群"))}}
+    <th>{{ t("mailSegName", "名称") }}</th>
+    <th>{{ t("mailSegCount", "人数") }}</th>
+    <th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th>
+{{yield tableHeadClose()}}
+{{if len(.Segments) == 0}}
+{{yield tableEmptyRow(cols=3, title=t("mailSegEmpty", "还没有分群"), selectable=canSegDelete)}}
+{{else}}
+{{range _, sg := .Segments}}
+<tr>
+    {{yield tableRowCheck(value=sg.ID, selectable=canSegDelete)}}
+    <td>{{sg.Name}}</td>
+    <td>{{sg.MemberCount}}</td>
+    <td class="col-actions">…</td>
+</tr>
+{{end}}
+{{end}}
+{{yield tableClose()}}
 ```
 
 ### 1.4 空态 / 分页（全局短标签）

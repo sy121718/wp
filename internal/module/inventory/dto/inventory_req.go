@@ -92,6 +92,25 @@ type BulkReasonStatusReq struct {
 	Status string `json:"status" form:"status" binding:"required"`
 }
 
+// DeleteReasonsReq 批量删除自定义变动原因。
+type DeleteReasonsReq struct {
+	ProjectID string   `json:"projectId" form:"projectId"`
+	IDs       []string `json:"ids" form:"ids"`
+}
+
+// BulkDeleteSKUReq 批量删除未被引用的 SKU 主档（ids 传 SKU 编码列表）。
+type BulkDeleteSKUReq struct {
+	ProjectID string   `json:"projectId" form:"projectId"`
+	IDs       []string `json:"ids" form:"ids"`
+}
+
+// BulkStockAlertThresholdReq 按选中仓库库存行批量设置对应 SKU 的低库存预警阈值。
+type BulkStockAlertThresholdReq struct {
+	ProjectID      string   `json:"projectId" form:"projectId"`
+	IDs            []string `json:"ids" form:"ids"`
+	AlertThreshold int      `json:"alertThreshold" form:"alertThreshold"`
+}
+
 type EnsureStockReq struct {
 	ProjectID   string `json:"projectId" form:"projectId"`
 	ProductID   string `json:"productId" form:"productId"`

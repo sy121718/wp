@@ -3,6 +3,7 @@ package presentationservice
 import (
 	"context"
 	"slices"
+	"strconv"
 	"strings"
 
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -13,6 +14,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/publish"
+	"go_wp/pkg/web/bulkids"
 )
 
 func normalizeFormInboxStatus(raw string, allowEmpty bool) (string, bool) {
@@ -174,6 +176,73 @@ func (s *Service) UpdateFormSubmissionStatus(ctx context.Context, req *presentat
 		return err
 	}
 	if !updated {
+		return presentationenums.Err(presentationenums.ErrNotFound)
+	}
+	return nil
+}
+
+func parseFormInboxBulkIDs(raw []string) ([]int64, error) {
+	norm, err := bulkids.Normalize(raw)
+	if err != nil {
+		return nil, err
+	}
+	if len(norm) == 0 {
+		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	out := make([]int64, 0, len(norm))
+	for _, s := range norm {
+		id, perr := strconv.ParseInt(s, 10, 64)
+		if perr != nil || id <= 0 {
+			return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+		}
+		out = append(out, id)
+	}
+	return out, nil
+}
+
+// BulkUpdateFormSubmissionStatus 批量更新站点表单收件的处理状态。
+func (s *Service) BulkUpdateFormSubmissionStatus(ctx context.Context, req *presentationdto.SiteFormInboxBulkStatusFormReq) error {
+	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
+		return presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	status, ok := normalizeFormInboxStatus(req.Status, false)
+	if !ok {
+		return presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	ids, err := parseFormInboxBulkIDs(req.IDs)
+	if err != nil {
+		return err
+	}
+	if _, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: req.ProjectID}); err != nil {
+		return err
+	}
+	affected, err := s.m.BulkUpdateSubmissionStatus(ctx, req.ProjectID, ids, status)
+	if err != nil {
+		return err
+	}
+	if affected == 0 {
+		return presentationenums.Err(presentationenums.ErrNotFound)
+	}
+	return nil
+}
+
+// BulkDeleteFormSubmissions 批量删除站点表单收件。
+func (s *Service) BulkDeleteFormSubmissions(ctx context.Context, req *presentationdto.SiteFormInboxBulkDeleteFormReq) error {
+	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
+		return presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	ids, err := parseFormInboxBulkIDs(req.IDs)
+	if err != nil {
+		return err
+	}
+	if _, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: req.ProjectID}); err != nil {
+		return err
+	}
+	affected, err := s.m.BulkDeleteSubmissions(ctx, req.ProjectID, ids)
+	if err != nil {
+		return err
+	}
+	if affected == 0 {
 		return presentationenums.Err(presentationenums.ErrNotFound)
 	}
 	return nil

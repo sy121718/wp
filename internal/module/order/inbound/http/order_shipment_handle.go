@@ -356,6 +356,36 @@ func (h *Handle) OrderCarrierDeletePage(c *web.Ctx) {
 	pageview.Success(c)
 }
 
+// OrderCarriersBulkStatus 批量启用/停用承运商。
+func (h *Handle) OrderCarriersBulkStatus(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
+	req, err := binding.ParseForm[orderdto.CarrierBulkStatusReq](c)
+	if err != nil {
+		orderWriteBadInput(c, orderenums.ErrInvalidParam)
+		return
+	}
+	if _, err := h.svc.BulkUpdateCarrierStatus(c.Request().Context(), req); err != nil {
+		orderWriteFail(c, err)
+		return
+	}
+	pageview.SuccessMessage(c, orderenums.OkCarrierSaved, "承运商已保存。")
+}
+
+// OrderCarriersBulkDelete 批量删除未被历史发货单引用的承运商（有引用的自动跳过）。
+func (h *Handle) OrderCarriersBulkDelete(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
+	req, err := binding.ParseForm[orderdto.CarrierBulkDeleteReq](c)
+	if err != nil {
+		orderWriteBadInput(c, orderenums.ErrInvalidParam)
+		return
+	}
+	if _, _, err := h.svc.BulkDeleteCarriers(c.Request().Context(), req); err != nil {
+		orderWriteFail(c, err)
+		return
+	}
+	pageview.Success(c)
+}
+
 // csrfOf 取当前请求的 CSRF token，缺 token 时返回空串交给模板处理。
 func csrfOf(c *web.Ctx) string {
 	tok, err := builtin.EnsureCSRFToken(c)

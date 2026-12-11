@@ -30,7 +30,7 @@
         <button form="pending-filters" type="submit" name="status" value="shipped" class="{{ classList("btn btn-sm", "btn-primary", .Status == "shipped") }}" aria-pressed="{{.Status == "shipped"}}">{{t("owAwaitFinish", "已发待完结")}}</button>
     </div>
     {{yield listFilterClose()}}
-    {{yield listCardOpen(title=t("owPending", "待处理订单"))}}
+    {{yield listCardOpen()}}
     {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
     <form data-write method="post" action="/admin/orders/bulk-finish" hx-post="/admin/orders/bulk-finish"

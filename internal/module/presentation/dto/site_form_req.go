@@ -36,3 +36,16 @@ type SiteFormInboxStatusFormReq struct {
 	ProjectID string `form:"projectId" binding:"required,uuid"`
 	Status    string `form:"status" binding:"required,max=20"`
 }
+
+// SiteFormInboxBulkStatusFormReq 是站点表单收件批量改状态提交参数。
+type SiteFormInboxBulkStatusFormReq struct {
+	ProjectID string   `form:"projectId" binding:"required,uuid"`
+	IDs       []string `form:"ids"`
+	Status    string   `form:"status" binding:"required,max=20"`
+}
+
+// SiteFormInboxBulkDeleteFormReq 是站点表单收件批量删除提交参数。
+type SiteFormInboxBulkDeleteFormReq struct {
+	ProjectID string   `form:"projectId" binding:"required,uuid"`
+	IDs       []string `form:"ids"`
+}

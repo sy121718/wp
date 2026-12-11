@@ -106,10 +106,41 @@ func (s *Service) GetSegment(ctx context.Context, id uint64) (*maildto.SegmentIt
 
 // DeleteSegment 删分群；引用了它的活动不级联删除（发送时找不到分群会明确报错）。
 func (s *Service) DeleteSegment(ctx context.Context, id uint64) error {
-	if _, err := s.m.GetSegment(ctx, id); err != nil {
-		return mailenums.Err(mailenums.ErrSegmentNotFound)
+	_, err := s.DeleteSegments(ctx, &maildto.DeleteIDsReq{IDs: []uint64{id}})
+	return err
+}
+
+// DeleteSegments 整批原子删除分群；任一条不存在则整批拒绝。
+func (s *Service) DeleteSegments(ctx context.Context, req *maildto.DeleteIDsReq) (deleted int64, err error) {
+	if req == nil || len(req.IDs) == 0 {
+		return 0, mailenums.Err(mailenums.ErrInvalidParam)
 	}
-	return s.m.DeleteSegment(ctx, id)
+	ids, ok := dedupIDs(req.IDs)
+	if !ok || len(ids) == 0 {
+		return 0, mailenums.Err(mailenums.ErrInvalidParam)
+	}
+	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		rows, lerr := s.m.SegmentsByIDsTx(ctx, tx, ids)
+		if lerr != nil {
+			return lerr
+		}
+		if missing := missingIDs(ids, rows, func(sg *mailmodel.MailSegmentEntity) uint64 { return sg.ID }); len(missing) > 0 {
+			return rejectBatch(len(ids), blockedIDs(missing, mailenums.ErrSegmentNotFound))
+		}
+		var derr error
+		deleted, derr = s.m.DeleteSegmentsByIDsTx(ctx, tx, ids)
+		if derr != nil {
+			return derr
+		}
+		if deleted != int64(len(ids)) {
+			return rejectBatch(len(ids), blockedIDs(ids, mailenums.ErrSegmentNotFound))
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return deleted, nil
 }
 
 // PreviewSegment 编译条件并统计人数；可传已保存的分群 id 或临时条件树。

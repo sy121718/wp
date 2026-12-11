@@ -39,7 +39,7 @@
     </div>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("navStructHead", "菜单结构"))}}
+    {{yield listCardOpen()}}
         {{if canUpdate}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.navigation.navigationsNew", "project", selectedProject, "kind", kind) }}">＋ {{t("navAddHeading", "添加菜单项")}}</a>
         {{end}}

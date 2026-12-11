@@ -832,7 +832,9 @@ def is_generic_form_shell(rel, url):
         return False
     return url in (
         JET_TAG.sub(mask_jet, '{{action}}'),
+        JET_TAG.sub(mask_jet, '{{ action }}'),
         JET_TAG.sub(mask_jet, '{{bindURL}}'),
+        JET_TAG.sub(mask_jet, '{{ bindURL }}'),
         JET_TAG.sub(mask_jet, '{{ safeURL(bindURL) }}'),
     )
 

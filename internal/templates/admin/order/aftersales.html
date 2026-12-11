@@ -50,7 +50,7 @@
         {{end}}
     </div>
     {{yield listFilterClose()}}
-    {{yield listCardOpen(title=t("owAftersale", "售后单"))}}
+    {{yield listCardOpen()}}
     {{if p}}<button type="button" class="btn btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/returns/new?project={{p}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("owCreateAs", "新建售后单")}}">{{t("owCreateAs", "新建售后单")}}</button>{{end}}
     {{yield listCardTools()}}
     {{yield listCardHeadClose()}}

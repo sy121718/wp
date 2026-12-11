@@ -92,16 +92,20 @@ func (m *Model) ListFormSubmissions(ctx context.Context, src FormSubmissionSourc
 	return list, pg, err
 }
 
+func submissionStatusUpdates(status string) map[string]any {
+	updates := map[string]any{"status": status}
+	if status == "read" || status == "handled" {
+		updates["read_at"] = gorm.Expr("COALESCE(read_at, NOW())")
+	} else if status == "unread" {
+		updates["read_at"] = nil
+	}
+	return updates
+}
+
 // UpdateSubmissionStatus 更新站点表单收件的处理状态。
 func (m *Model) UpdateSubmissionStatus(ctx context.Context, projectID string, id int64, status string) (updated bool, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		updates := map[string]any{"status": status}
-		if status == "read" || status == "handled" {
-			updates["read_at"] = gorm.Expr("COALESCE(read_at, NOW())")
-		} else if status == "unread" {
-			updates["read_at"] = nil
-		}
-		res := tx.Model(&FormSubmissionEntity{}).Where("project_id = ? AND id = ?", projectID, id).Updates(updates)
+		res := tx.Model(&FormSubmissionEntity{}).Where("project_id = ? AND id = ?", projectID, id).Updates(submissionStatusUpdates(status))
 		if res.Error != nil {
 			return res.Error
 		}
@@ -109,4 +113,38 @@ func (m *Model) UpdateSubmissionStatus(ctx context.Context, projectID string, id
 		return nil
 	})
 	return updated, err
+}
+
+// BulkUpdateSubmissionStatus 在工程作用域内批量更新站点表单收件的处理状态。
+func (m *Model) BulkUpdateSubmissionStatus(ctx context.Context, projectID string, ids []int64, status string) (int64, error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	var affected int64
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		res := tx.Model(&FormSubmissionEntity{}).Where("project_id = ? AND id IN ?", projectID, ids).Updates(submissionStatusUpdates(status))
+		if res.Error != nil {
+			return res.Error
+		}
+		affected = res.RowsAffected
+		return nil
+	})
+	return affected, err
+}
+
+// BulkDeleteSubmissions 在工程作用域内批量删除站点表单收件。
+func (m *Model) BulkDeleteSubmissions(ctx context.Context, projectID string, ids []int64) (int64, error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	var affected int64
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		res := tx.Where("project_id = ? AND id IN ?", projectID, ids).Delete(&FormSubmissionEntity{})
+		if res.Error != nil {
+			return res.Error
+		}
+		affected = res.RowsAffected
+		return nil
+	})
+	return affected, err
 }

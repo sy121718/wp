@@ -20,6 +20,7 @@ import (
 	mediadto "go_wp/internal/module/media/dto"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/web/bulkids"
 )
 
 const (
@@ -680,6 +681,59 @@ func (s *Service) CancelTransfer(ctx context.Context, req *inventorydto.Transfer
 		return nil, err
 	}
 	return s.transferRespTx(ctx, nil, projectID, req.ID)
+}
+
+// BulkApproveTransfers 批量审批调拨单（逐单复用锁定与源仓可用库存校验；部分不合状态时跳过）。
+func (s *Service) BulkApproveTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) (done, skipped int, err error) {
+	return s.runBulkTransfers(ctx, req, func(id, projectID string) error {
+		_, aerr := s.ApproveTransfer(ctx, &inventorydto.TransferApproveReq{
+			ProjectID:    projectID,
+			ID:           id,
+			OperatorID:   req.OperatorID,
+			OperatorName: req.OperatorName,
+		})
+		return aerr
+	})
+}
+
+// BulkCancelTransfers 批量取消调拨单（逐单复用状态校验；部分不合状态时跳过）。
+func (s *Service) BulkCancelTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) (done, skipped int, err error) {
+	return s.runBulkTransfers(ctx, req, func(id, projectID string) error {
+		_, cerr := s.CancelTransfer(ctx, &inventorydto.TransferCancelReq{
+			ProjectID: projectID,
+			ID:        id,
+		})
+		return cerr
+	})
+}
+
+func (s *Service) runBulkTransfers(ctx context.Context, req *inventorydto.TransferBulkReq, fn func(id, projectID string) error) (done, skipped int, err error) {
+	if req == nil {
+		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	ids, nerr := bulkids.Normalize(req.IDs)
+	if nerr != nil || len(ids) == 0 {
+		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	projectID, perr := s.resolveProjectID(ctx, req.ProjectID)
+	if perr != nil {
+		return 0, 0, perr
+	}
+	var firstErr error
+	for _, id := range ids {
+		if rerr := fn(id, projectID); rerr != nil {
+			skipped++
+			if firstErr == nil {
+				firstErr = rerr
+			}
+			continue
+		}
+		done++
+	}
+	if done == 0 && firstErr != nil {
+		return 0, skipped, firstErr
+	}
+	return done, skipped, nil
 }
 
 func (s *Service) ListTransferStockOptions(ctx context.Context, req *inventorydto.TransferStockOptionReq) (

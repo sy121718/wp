@@ -1,6 +1,8 @@
 {* admin/inventory/inventory_stock_skus.html — 仓库商品 SKU 工作台；新建 / 编辑 / 入库 / 出库 / 盘点调整 / 发起调拨都开远程抽屉。 *}
 {{extends "../layout.html"}}
+{{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("skuTtl", "仓库商品 SKU") }}{{end}}
 {{block topbarTitle()}}{{ t("skuTtl", "仓库商品 SKU") }}{{end}}
 {{block body()}}
@@ -11,7 +13,6 @@
 {{filterWarehouse := .FilterWarehouse}}
 {{filterKeyword := .FilterKeyword}}
 {{filterStatus := .FilterStatus}}
-{{listTitle := sprintf("%s%s%s", t("skuListLead", "仓库 SKU（"), len(rows), t("invListTtlTail", "）"))}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -52,7 +53,7 @@
             </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=listTitle)}}
+    {{yield listCardOpen()}}
                 {{if isset(.Buttons["inventory.stock_create"])}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
@@ -103,11 +104,24 @@
                 {{end}}
                 {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
+        {{canStockUpdate := isset(.Buttons["inventory.stock_update"])}}
+        {{if canStockUpdate}}
+        <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/skus/bulk-alert-threshold?%s", (.ListQuery))) }}"
+              hx-post="/admin/inventory/skus/bulk-alert-threshold?{{ .ListQuery }}"
+              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+              hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        {{if len(rows) > 0}}
+        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            <label class="sr-only" for="sk-bulk-alert">{{ t("invColAlert", "预警阈值") }}</label>
+            <input id="sk-bulk-alert" type="number" class="form-input" name="alertThreshold" min="0" step="1" value="0" aria-label="{{ t("invColAlert", "预警阈值") }}">
+            <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">{{ t("skuBulkAlert", "批量设置预警") }}</button>
+        {{yield bulkBarClose()}}
+        {{end}}
+        {{end}}
 
-        <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide">
-            <thead>
-            <tr>
+        {{yield tableOpen(cls="data-table data-table-wide", selectable=canStockUpdate)}}
                 <th>{{ t("skuColItem", "货品") }}</th>
                 <th>{{ t("skuColWarehouse", "仓库") }}</th>
                 <th>{{ t("skuColQty", "在库·可售·预占") }}</th>
@@ -116,16 +130,13 @@
                 <th>{{ t("skuColVariants", "被商品引用") }}</th>
                 <th>{{ t("invColStatus", "状态") }}</th>
                 <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
-            </tr>
-            </thead>
-            <tbody>
+        {{yield tableHeadClose()}}
             {{if len(rows) == 0}}
-            <tr><td colspan="8" class="cell-wrap">
-                {{include "../partials/empty_state.html" map("title", t("skuEmptyHeading", "这个仓里还没有货"))}}
-            </td></tr>
+            {{yield tableEmptyRow(cols=8, title=t("skuEmptyHeading", "这个仓里还没有货"), selectable=canStockUpdate)}}
             {{else}}
             {{range _, r := rows}}
             <tr>
+                {{yield tableRowCheck(value=r.ID, selectable=canStockUpdate)}}
                 <td data-label="{{ t("skuColItem", "货品") }}">
                     <div class="cell-stack">
                         {{if r.ImageURL}}<img class="cell-thumb" src="{{ safeURL((r.ImageURL)) }}" alt="" loading="lazy">{{end}}
@@ -186,9 +197,12 @@
             </tr>
             {{end}}
             {{end}}
-            </tbody>
-        </table>
-        </div>
+        {{yield tableClose()}}
+        {{if canStockUpdate}}
+        <div data-write-result hidden></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        </form>
+        {{end}}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
 
         {{if isset(.Buttons["inventory.stock_update"])}}

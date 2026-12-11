@@ -60,9 +60,11 @@ const (
 	TranslationsErrListFailed         = "ErrListFailed"
 
 	PublishOkPublished        = "artPublishOkPub"
+	PublishOkUnpublished      = "artDraftOk"
 	PublishOkRebuilt          = "artPubOkRebuilt"
 	PublishOkURLUpdated       = "artPubURLDone"
 	PublishOkSwitched         = "artSwitched"
+	OkCatBulkPartial          = "artCatPartDel"
 	PublishErrNoProject       = "ErrNoProj"
 	PublishErrNoURLPath       = "ErrNoURLPath"
 	PublishErrNoTemplatePick  = "ErrNoTplPick"

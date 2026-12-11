@@ -101,6 +101,10 @@ type VariantResp struct {
 	StockTotal   int                  `json:"stockTotal"`
 	CreatedAt    utils.JSONTime       `json:"createdAt"`
 	UpdatedAt    utils.JSONTime       `json:"updatedAt"`
+
+	// BelowCost 是「售价低于 SKU 构成当前成本合计」的事实，
+	// 只在工程开启成本提醒且该变体命中时由 service 标记，界面据此提示。
+	BelowCost bool `json:"belowCost"`
 }
 
 type GenerateVariantsResp struct {

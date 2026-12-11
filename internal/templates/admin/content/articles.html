@@ -8,6 +8,7 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("artsHeading", "文章") }}{{end}}
 {{block topbarTitle()}}{{ t("artsHeading", "文章") }}{{end}}
 {{block body()}}
@@ -26,6 +27,8 @@
 {{catOptions := .["CategoryOptions"]}}
 {{clearFilterURL := route("admin.content.index")}}{{if isset(.ClearFilterURL)}}{{clearFilterURL = .ClearFilterURL}}{{end}}
 {{canCreate := isset(.Buttons["content.create"])}}
+{{canUpdate := isset(.Buttons["content.update"])}}
+{{canDelete := isset(.Buttons["content.delete"])}}
 <div class="stack articles-page" data-write-host>
     <div data-write-status role="alert" hidden></div>
     {* 可选键一律 isset 包裹：直接渲染模板的单测不带 Err，缺失键会让整页
@@ -117,7 +120,7 @@
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=sprintf("%s%s%s", t("artsAllHeading", "全部文章（"), .Total, t("artsAllClose", "）")))}}
+    {{yield listCardOpen()}}
         {* 待重建影响面（02-L P1-10）：有 stale 时只留可点的徽章，清单在抽屉里。 *}
         {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
         <button type="button" class="badge badge-warning badge-btn"
@@ -137,23 +140,37 @@
            action 上带本次筛选（FilterQuery 是 Go 预编码的 query 串，不含问号）：问号留在模板里，
            路径本身是静态的（写端点与字段契约才能按 METHOD+PATH 对账）；回跳由 shell.BackPath
            从这次请求的 query 读回，翻页与筛选不会丢。 *}
-        <form data-write method="post" hx-post="/admin/articles/bulk-delete?{{ .["FilterQuery"] }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+        <form data-write id="articles-bulk-ids" method="post" hx-post="/admin/articles/bulk-delete?{{ .["FilterQuery"] }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{projectID}}">
         <div data-write-result hidden></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if !.Empty}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            {{if canUpdate}}
+            <select class="form-select" name="categoryId" form="articles-bulk-cat" aria-label="{{ t("pBulkCatTarget", "目标分类") }}">
+                <option value="">{{ t("pBulkCatClear", "清空分类") }}</option>
+                {{if isset(.CategoryOptions)}}
+                {{range _, c := catOptions}}
+                <option value="{{c.ID}}">{{c.Title}}</option>
+                {{end}}
+                {{end}}
+            </select>
+            <button type="submit" form="articles-bulk-cat" class="btn btn-sm" data-requires-js hidden>{{ t("pBulkCat", "批量改分类") }}</button>
+            <button type="submit" class="btn btn-sm" data-requires-js hidden
+                    hx-post="/admin/articles/bulk-publish"
+                    hx-confirm="{{ t("artBulkPubAsk", "发布选中的文章？已发布的会重新构建上线。") }}">{{ t("artBulkPub", "批量发布") }}</button>
+            <button type="submit" class="btn btn-sm" data-requires-js hidden
+                    hx-post="/admin/articles/bulk-unpublish"
+                    hx-confirm="{{ t("artBulkDraftAsk", "将选中的文章转为草稿并下线其已发布页面？") }}">{{ t("artBulkDraft", "批量转草稿") }}</button>
+            {{end}}
+            {{if canDelete}}
             {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("artsBulkDelAsk", "删除选中的文章？引用它们的页面会在下次构建时失去内容。"), danger=true)}}
+            {{end}}
         {{yield bulkBarClose()}}
         {{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("artsTableAria", "文章列表") }}">
-            <table class="data-table">
-                <thead>
-                <tr>
-                    <th class="col-check">
-                        <input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}">
-                    </th>
+        {{yield tableOpen(cls="data-table", selectable=true, ariaLabel=t("artsTableAria", "文章列表"))}}
                     <th>{{ t("artsColTitle", "标题") }}</th>
                     <th>{{ t("artsColSlug", "路径") }}</th>
                     <th>{{ t("artsColCategory", "分类") }}</th>
@@ -162,12 +179,10 @@
                     <th>{{ t("artsColRevision", "版本") }}</th>
                     <th>{{ t("artsUpdatedAt", "更新时间") }}</th>
                     <th class="col-actions">{{ t("artsColActions", "操作") }}</th>
-                </tr>
-                </thead>
-                <tbody>
+        {{yield tableHeadClose()}}
                 {{if .Empty}}
-                {* 空态整行：colspan = 9 列（勾选 / 标题 / 路径 / 分类 / 摘要 / 状态 / 版本 / 更新时间 / 操作）。 *}
-                <tr><td colspan="9" class="cell-wrap">
+                {* 空态整行：8 个业务列 + selectable=true 自动扩展勾选列。 *}
+                {{yield tableEmptyOpen(cols=8, selectable=true)}}
                     {{yield emptyStateOpen()}}
                         {{if keyword != ""}}
                         <p class="empty-title">{{ t("artsFilterEmpty", "没有匹配的文章。换一个关键词，或清空关键词看全部。") }}</p>
@@ -181,13 +196,11 @@
                         {{end}}
                         {{end}}
                     {{yield emptyStateClose()}}
-                </td></tr>
+                {{yield tableEmptyClose()}}
                 {{else}}
                 {{range _, r := rows}}
                 <tr>
-                    <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
-                    </td>
+                    {{yield tableRowCheck(value=r.ID, selectable=true)}}
                     <td><a class="row-title-link" href="{{ safeURL((r.EditURL)) }}">{{if r.Title}}{{r.Title}}{{else}}—{{end}}</a></td>
                     <td class="text-mono">{{if r.Slug}}{{r.Slug}}{{else}}—{{end}}</td>
                     <td>{{if r.CategoryName}}{{r.CategoryName}}{{else}}—{{end}}</td>
@@ -213,9 +226,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+        {{yield tableClose()}}
         </form>
 
         {* 分页条（审计 02-L P1-14）：服务端分页，总数来自内容契约的 Count（真源），
@@ -226,6 +237,19 @@
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
 
     {{yield listCardClose()}}
+
+    {{if !.Empty && canUpdate}}
+    <form data-write id="articles-bulk-cat" class="hidden-form" method="post"
+          hx-post="/admin/articles/bulk-category?{{ .["FilterQuery"] }}"
+          hx-target="find [data-write-result]" hx-swap="innerHTML"
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+          hx-include="#articles-bulk-ids" data-write-reload
+          hx-confirm="{{ t("artBulkCatAsk", "把选中的文章改为所选分类？") }}">
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{projectID}}">
+        <div data-write-result></div>
+    </form>
+    {{end}}
 
     {* 行内删除表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。
        action 同样带本次筛选，回跳时由 shell.BackPath 读回。 *}

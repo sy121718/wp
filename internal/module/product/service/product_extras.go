@@ -13,6 +13,7 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
@@ -218,6 +219,10 @@ func (s *Service) AllowComment(ctx context.Context, req *commentcontract.PolicyR
 	if req == nil || strings.TrimSpace(req.EntityType) != productcontract.EntityTypeProduct {
 		return nil, nil
 	}
+	// 设置关闭购买门槛时，登录即可评论（仍进审核队列）。
+	if !s.CommentPurchaseRequired(ctx, req.ProjectID) {
+		return nil, nil
+	}
 	if s.purchases == nil {
 
 		return nil, nil
@@ -399,6 +404,45 @@ func maxQtyOf(p *int) int {
 	return *p
 }
 
+// defaultProductSettings 返回每个工程的设置默认值（无行时与归一兜底共用）。
+func defaultProductSettings() *productdto.ProductSettingsResp {
+	return &productdto.ProductSettingsResp{
+		WarnBelowCost:           true,
+		DefaultBundleLayout:     "list",
+		CatalogPageSize:         12,
+		DefaultProductStatus:    productenums.StatusDraft,
+		CommentPurchaseRequired: true,
+		CatalogMode:             false,
+		NewBadgeDays:            0,
+	}
+}
+
+// normalizeCatalogPageSize 收敛前台目录每页条数到 1–60；非法值回默认。
+func normalizeCatalogPageSize(v int) int {
+	if v < 1 || v > 60 {
+		return 12
+	}
+	return v
+}
+
+// normalizeDefaultProductStatus 收敛新建商品默认状态；未知值回草稿。
+func normalizeDefaultProductStatus(v string) string {
+	switch strings.TrimSpace(v) {
+	case productenums.StatusPublished:
+		return productenums.StatusPublished
+	default:
+		return productenums.StatusDraft
+	}
+}
+
+// normalizeNewBadgeDays 收敛新品标天数到 0–365；越界归零（关闭）。
+func normalizeNewBadgeDays(v int) int {
+	if v < 0 || v > 365 {
+		return 0
+	}
+	return v
+}
+
 // GetProductSettings 读商品设置；无行时给默认值。
 func (s *Service) GetProductSettings(ctx context.Context, projectID string) (*productdto.ProductSettingsResp, error) {
 	pid, err := s.resolveProjectID(ctx, projectID)
@@ -408,11 +452,19 @@ func (s *Service) GetProductSettings(ctx context.Context, projectID string) (*pr
 	row, gerr := s.m.GetProductSettings(ctx, pid)
 	if gerr != nil {
 		if errors.Is(gerr, gorm.ErrRecordNotFound) {
-			return &productdto.ProductSettingsResp{WarnBelowCost: true, DefaultBundleLayout: "list"}, nil
+			return defaultProductSettings(), nil
 		}
 		return nil, gerr
 	}
-	return &productdto.ProductSettingsResp{WarnBelowCost: row.WarnBelowCost, DefaultBundleLayout: row.DefaultBundleLayout}, nil
+	return &productdto.ProductSettingsResp{
+		WarnBelowCost:           row.WarnBelowCost,
+		DefaultBundleLayout:     row.DefaultBundleLayout,
+		CatalogPageSize:         normalizeCatalogPageSize(row.CatalogPageSize),
+		DefaultProductStatus:    normalizeDefaultProductStatus(row.DefaultProductStatus),
+		CommentPurchaseRequired: row.CommentPurchaseRequired,
+		CatalogMode:             row.CatalogMode,
+		NewBadgeDays:            normalizeNewBadgeDays(row.NewBadgeDays),
+	}, nil
 }
 
 // SaveProductSettings 保存商品设置并写设置审计。
@@ -434,8 +486,14 @@ func (s *Service) SaveProductSettings(ctx context.Context, projectID string, in 
 	now := time.Now().UTC()
 	row := &productmodel.SettingsEntity{
 		ID: uuid.NewString(), ProjectID: pid,
-		WarnBelowCost: in.WarnBelowCost, DefaultBundleLayout: layout,
-		CreatedAt: now, UpdatedAt: now,
+		WarnBelowCost:           in.WarnBelowCost,
+		DefaultBundleLayout:     layout,
+		CatalogPageSize:         normalizeCatalogPageSize(in.CatalogPageSize),
+		DefaultProductStatus:    normalizeDefaultProductStatus(in.DefaultProductStatus),
+		CommentPurchaseRequired: in.CommentPurchaseRequired,
+		CatalogMode:             in.CatalogMode,
+		NewBadgeDays:            normalizeNewBadgeDays(in.NewBadgeDays),
+		CreatedAt:               now, UpdatedAt: now,
 	}
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if uerr := s.m.UpsertProductSettingsTx(ctx, tx, row); uerr != nil {
@@ -447,6 +505,73 @@ func (s *Service) SaveProductSettings(ctx context.Context, projectID string, in 
 			NewValue: "saved", OperatorID: operatorID, OperatorName: operatorName, CreateTime: now,
 		})
 	})
+}
+
+// CatalogPageSize 返回前台商品目录默认每页条数；读设置失败时回退 12，不阻断访客请求。
+func (s *Service) CatalogPageSize(ctx context.Context, projectID string) int {
+	settings, err := s.GetProductSettings(ctx, projectID)
+	if err != nil || settings == nil {
+		return 12
+	}
+	return normalizeCatalogPageSize(settings.CatalogPageSize)
+}
+
+// DefaultProductStatus 返回新建商品的默认状态；读设置失败时回退草稿。
+func (s *Service) DefaultProductStatus(ctx context.Context, projectID string) string {
+	settings, err := s.GetProductSettings(ctx, projectID)
+	if err != nil || settings == nil {
+		return productenums.StatusDraft
+	}
+	return normalizeDefaultProductStatus(settings.DefaultProductStatus)
+}
+
+// CommentPurchaseRequired 返回商品评论是否要求已购买；读设置失败时按要求已购处理（更严格）。
+func (s *Service) CommentPurchaseRequired(ctx context.Context, projectID string) bool {
+	settings, err := s.GetProductSettings(ctx, projectID)
+	if err != nil || settings == nil {
+		return true
+	}
+	return settings.CommentPurchaseRequired
+}
+
+// CommerceSettings 实现 pkg/builder/core 的可选编译期口径端口：
+// 让前台渲染拿到目录模式与新品标天数。读设置失败时交零值（旧行为），不阻断编译。
+func (s *Service) CommerceSettings(ctx context.Context, projectID string) (core.CommerceSettings, error) {
+	settings, err := s.GetProductSettings(ctx, projectID)
+	if err != nil || settings == nil {
+		return core.CommerceSettings{}, nil
+	}
+	return core.CommerceSettings{
+		CatalogMode:  settings.CatalogMode,
+		NewBadgeDays: normalizeNewBadgeDays(settings.NewBadgeDays),
+	}, nil
+}
+
+// SampleProductID 返回可用于模板预览的样例商品：优先已发布，其次任意商品；
+// 工程内没有商品时返回空串（调用方据此渲染"无样例"空态）。
+func (s *Service) SampleProductID(ctx context.Context, projectID string) (string, error) {
+	if s == nil || s.m == nil {
+		return "", nil
+	}
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return "", err
+	}
+	rows, err := s.m.List(ctx, productmodel.ProductListFilter{ProjectID: pid, Status: productenums.StatusPublished}, 1, 0)
+	if err != nil {
+		return "", err
+	}
+	if len(rows) > 0 && rows[0] != nil {
+		return rows[0].ID, nil
+	}
+	rows, err = s.m.List(ctx, productmodel.ProductListFilter{ProjectID: pid}, 1, 0)
+	if err != nil {
+		return "", err
+	}
+	if len(rows) > 0 && rows[0] != nil {
+		return rows[0].ID, nil
+	}
+	return "", nil
 }
 
 // BelowCostWarning 在开启提醒时，返回售价低于其 SKU 构成当前成本合计的变体 SKU 列表（仅提示不拦截）。

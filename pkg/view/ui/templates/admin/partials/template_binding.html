@@ -1,7 +1,8 @@
 {* admin/partials/template_binding.html — 前端模板绑定（默认详情 / 默认列表）。
 
-   商品设置页与文章设置页共用这一处：同一套「勾选 + 设为默认 + 编辑该模板 + 条件分发入口」，
-   差别只有两个 slot 的标题和写端点。新增业务只要传 entityType 与 bindURL，就拥有同一套 UI。
+   商品设置页与文章设置页共用这一处：同一套「当前生效预览 + 候选模板卡片 + 设为默认 + 条件分发入口」，
+   差别只有两个 slot 的标题、写端点与是否提供预览地址。新增业务只要传 bindURL / previewURL，
+   就拥有同一套 UI。
 
    参数（map，由调用方组装；文案里的业务名词归调用方，因为「商品详情」和「文章详情」不是同一句话）：
      detailLabel / archiveLabel    两个 slot 的标题
@@ -10,61 +11,149 @@
      bindURL       写端点（命名路由生成）：表单 POST 到这里，role 由本组件按 slot 传
      dispatchURL   条件分发页链接
      projectID     工程 id，写端点的隐藏字段
+     previewURL    预览帧端点（命名路由生成，可选）：为空时本组件不渲染任何预览区，
+                   文章设置页当前走这条；提供时每个槽位渲染「当前生效大图 + 候选卡片缩略」。
    通用文案（标题 / 副标题 / 当前 / 设为默认 / 编辑该模板 / 全部模板 / 空态）由本组件取词。
 
    不写 hx-disable="findAll button:not(:disabled)"：HTMX 4 收尾会把 disabled 直接置 false，
-   原有的禁用态回不来（internal/templates/CLAUDE.md 已记这条）。防重复用 hx-sync drop。 *}
+   原有的禁用态回不来（internal/templates/CLAUDE.md 已记这条）。防重复用 hx-sync drop。
 
-{{block templateBinding(detailLabel, archiveLabel, detailOptions, detailDefault, archiveOptions, archiveDefault, bindURL, dispatchURL, projectID)}}
+   候选超过 8 套时，第 9 套起不再给 iframe（只给名称卡）：预览按需编译，卡片再多也不该把请求数堆到后端。
+
+   预览缩略的宽高比在服务端就写进 style="--preview-aspect: 视口宽 / 内容高"：preview-thumb.js
+   在首绘之后才接管，只靠它设置会让缩略图从 CSS 兜底比例跳到真实比例，把下方内容推走
+   （商品设置页实测 CLS 0.013）。JS 仍负责按容器宽算 --preview-scale（resize 时重算）。
+
+   两个槽位直写、不抽嵌套 block：写端点门禁按 block 调用点的字面量还原真实地址，
+   多一层 block 传参会让 hx-post 退化成 {{ bindURL }} 而无法静态对账。 *}
+
+{{block templateBinding(detailLabel, archiveLabel, detailOptions, detailDefault, archiveOptions, archiveDefault, bindURL, dispatchURL, projectID, previewURL="")}}
 <section class="card card-body">
     <h2 class="card-title">{{ t("tplBindTitle", "前端模板绑定") }}</h2>
     <p class="page-sub">{{ t("tplBindSub", "设默认详情与列表模板；切换即生效并写设置审计。") }}</p>
-    <div class="form-grid">
-        <div class="form-field">
-            <label class="form-label" for="tpl-bind-detail">{{detailLabel}}</label>
+    <div class="template-bind-slots">
+        <div class="template-bind-slot">
+            <h3 class="card-title">{{detailLabel}}</h3>
+            {{if previewURL}}
+            <div class="form-field">
+                <span class="form-label">{{ t("tplBindPreview", "当前生效模板预览") }}</span>
+                {{if detailDefault}}
+                <div class="preview-thumb" data-preview-thumb data-preview-height="1600" style="--preview-aspect: 1440 / 1600"
+                     data-preview-zoom="{{detailLabel}}" role="button" tabindex="0">
+                    <iframe src="{{ safeURL(sprintf("%s?project=%s&role=detail&template=%s", previewURL, projectID, detailDefault.ID)) }}"
+                            title="{{detailLabel}}" loading="lazy" sandbox="allow-same-origin"></iframe>
+                </div>
+                <p class="hint">{{detailDefault.Name}}</p>
+                {{else}}
+                <p class="empty-title">{{ t("bindNoCur", "还没有设置默认模板") }}</p>
+                {{end}}
+            </div>
+            {{end}}
             <form data-write method="post" action="{{ safeURL(bindURL) }}"
                   hx-post="{{ safeURL(bindURL) }}" hx-target="find [data-write-result]"
                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-                  class="form-inline">
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                  class="form-stack">
+                <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
                 <input type="hidden" name="projectId" value="{{projectID}}">
                 <input type="hidden" name="role" value="detail">
                 <div data-write-result></div>
                 <p class="form-hint" data-write-status role="status" hidden></p>
-                <select class="form-select" id="tpl-bind-detail" name="templateId">
-                    {{if len(detailOptions) == 0}}
-                    <option value="">{{ t("tplBindEmpty", "暂无模板") }}</option>
+                {{if len(detailOptions) == 0}}
+                <p class="empty-title">{{ t("tplBindEmpty", "暂无模板") }}</p>
+                {{else}}
+                <span class="form-label">{{ t("tplBindPick", "选择模板") }}</span>
+                <ul class="template-bind-grid">
+                    {{range i, opt := detailOptions}}
+                    <li class="template-bind-card">
+                        <label class="template-bind-card-main">
+                            <input type="radio" name="templateId" value="{{opt.ID}}"{{if opt.IsDefault}} checked{{end}}>
+                            <span class="template-bind-radio-text">{{opt.Name}}{{if opt.IsDefault}} · {{ t("tplBindCur", "当前") }}{{end}}</span>
+                        </label>
+                        {{if previewURL}}
+                            {{if i < 8}}
+                            <div class="preview-thumb template-bind-thumb" data-preview-thumb data-preview-height="1600" style="--preview-aspect: 1440 / 1600"
+                                 data-preview-zoom="{{opt.Name}}" role="button" tabindex="0">
+                                <iframe src="{{ safeURL(sprintf("%s?project=%s&role=detail&template=%s", previewURL, projectID, opt.ID)) }}"
+                                        title="{{opt.Name}}" loading="lazy" sandbox="allow-same-origin"></iframe>
+                            </div>
+                            {{else}}
+                            <p class="hint">{{ t("bindNoPrev", "选中后可预览") }}</p>
+                            {{end}}
+                        {{end}}
+                    </li>
                     {{end}}
-                    {{range _, opt := detailOptions}}
-                    <option value="{{ opt.ID }}"{{if opt.IsDefault}} selected{{end}}>{{ opt.Name }}{{if opt.IsDefault}} · {{ t("tplBindCur", "当前") }}{{end}}</option>
-                    {{end}}
-                </select>
-                <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("tplBindSet", "设为默认") }}</button>
+                </ul>
+                {{if previewURL}}{{if len(detailOptions) > 8}}
+                <p class="hint">{{ t("tplBindOverflow", "其余 {n} 套模板只在勾选后可设为默认（预览按需生成）。", map("n", len(detailOptions) - 8)) }}</p>
+                {{end}}{{end}}
+                {{end}}
+                <div class="action-row">
+                    <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("tplBindSet", "设为默认") }}</button>
+                    {{if detailDefault}}<a class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", detailDefault.ID) }}">{{ t("tplBindEdit", "编辑该模板") }}</a>{{end}}
+                </div>
             </form>
-            {{if detailDefault}}<p class="hint"><a href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", detailDefault.ID) }}">{{ t("tplBindEdit", "编辑该模板") }}</a></p>{{end}}
         </div>
-        <div class="form-field">
-            <label class="form-label" for="tpl-bind-archive">{{archiveLabel}}</label>
+
+        <div class="template-bind-slot">
+            <h3 class="card-title">{{archiveLabel}}</h3>
+            {{if previewURL}}
+            <div class="form-field">
+                <span class="form-label">{{ t("tplBindPreview", "当前生效模板预览") }}</span>
+                {{if archiveDefault}}
+                <div class="preview-thumb" data-preview-thumb data-preview-height="1600" style="--preview-aspect: 1440 / 1600"
+                     data-preview-zoom="{{archiveLabel}}" role="button" tabindex="0">
+                    <iframe src="{{ safeURL(sprintf("%s?project=%s&role=archive&template=%s", previewURL, projectID, archiveDefault.ID)) }}"
+                            title="{{archiveLabel}}" loading="lazy" sandbox="allow-same-origin"></iframe>
+                </div>
+                <p class="hint">{{archiveDefault.Name}}</p>
+                {{else}}
+                <p class="empty-title">{{ t("bindNoCur", "还没有设置默认模板") }}</p>
+                {{end}}
+            </div>
+            {{end}}
             <form data-write method="post" action="{{ safeURL(bindURL) }}"
                   hx-post="{{ safeURL(bindURL) }}" hx-target="find [data-write-result]"
                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-                  class="form-inline">
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                  class="form-stack">
+                <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
                 <input type="hidden" name="projectId" value="{{projectID}}">
                 <input type="hidden" name="role" value="archive">
                 <div data-write-result></div>
                 <p class="form-hint" data-write-status role="status" hidden></p>
-                <select class="form-select" id="tpl-bind-archive" name="templateId">
-                    {{if len(archiveOptions) == 0}}
-                    <option value="">{{ t("tplBindEmpty", "暂无模板") }}</option>
+                {{if len(archiveOptions) == 0}}
+                <p class="empty-title">{{ t("tplBindEmpty", "暂无模板") }}</p>
+                {{else}}
+                <span class="form-label">{{ t("tplBindPick", "选择模板") }}</span>
+                <ul class="template-bind-grid">
+                    {{range i, opt := archiveOptions}}
+                    <li class="template-bind-card">
+                        <label class="template-bind-card-main">
+                            <input type="radio" name="templateId" value="{{opt.ID}}"{{if opt.IsDefault}} checked{{end}}>
+                            <span class="template-bind-radio-text">{{opt.Name}}{{if opt.IsDefault}} · {{ t("tplBindCur", "当前") }}{{end}}</span>
+                        </label>
+                        {{if previewURL}}
+                            {{if i < 8}}
+                            <div class="preview-thumb template-bind-thumb" data-preview-thumb data-preview-height="1600" style="--preview-aspect: 1440 / 1600"
+                                 data-preview-zoom="{{opt.Name}}" role="button" tabindex="0">
+                                <iframe src="{{ safeURL(sprintf("%s?project=%s&role=archive&template=%s", previewURL, projectID, opt.ID)) }}"
+                                        title="{{opt.Name}}" loading="lazy" sandbox="allow-same-origin"></iframe>
+                            </div>
+                            {{else}}
+                            <p class="hint">{{ t("bindNoPrev", "选中后可预览") }}</p>
+                            {{end}}
+                        {{end}}
+                    </li>
                     {{end}}
-                    {{range _, opt := archiveOptions}}
-                    <option value="{{ opt.ID }}"{{if opt.IsDefault}} selected{{end}}>{{ opt.Name }}{{if opt.IsDefault}} · {{ t("tplBindCur", "当前") }}{{end}}</option>
-                    {{end}}
-                </select>
-                <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("tplBindSet", "设为默认") }}</button>
+                </ul>
+                {{if previewURL}}{{if len(archiveOptions) > 8}}
+                <p class="hint">{{ t("tplBindOverflow", "其余 {n} 套模板只在勾选后可设为默认（预览按需生成）。", map("n", len(archiveOptions) - 8)) }}</p>
+                {{end}}{{end}}
+                {{end}}
+                <div class="action-row">
+                    <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("tplBindSet", "设为默认") }}</button>
+                    {{if archiveDefault}}<a class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", archiveDefault.ID) }}">{{ t("tplBindEdit", "编辑该模板") }}</a>{{end}}
+                </div>
             </form>
-            {{if archiveDefault}}<p class="hint"><a href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", archiveDefault.ID) }}">{{ t("tplBindEdit", "编辑该模板") }}</a></p>{{end}}
         </div>
     </div>
     <div class="form-actions">

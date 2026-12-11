@@ -17,6 +17,7 @@ import (
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/web/bulkids"
 )
 
 func (s *Service) carrierProject(ctx context.Context, explicit string) (string, error) {
@@ -179,6 +180,87 @@ func (s *Service) DeleteCarrier(ctx context.Context, req *orderdto.CarrierDelete
 		return orderenums.Err(orderenums.ErrCarrierInUse)
 	}
 	return s.carriers.Delete(ctx, id, projectID)
+}
+
+// BulkUpdateCarrierStatus 批量启用/停用承运商（单事务校验全量存在后更新）。
+func (s *Service) BulkUpdateCarrierStatus(ctx context.Context, req *orderdto.CarrierBulkStatusReq) (int64, error) {
+	if s.carriers == nil || req == nil {
+		return 0, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	status := strings.TrimSpace(req.Status)
+	if status != "active" && status != "disabled" {
+		return 0, orderenums.Err(orderenums.ErrCarrierStatusInvalid)
+	}
+	ids, err := bulkids.Normalize(req.IDs)
+	if err != nil {
+		return 0, err
+	}
+	if len(ids) == 0 {
+		return 0, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	projectID, err := s.carrierProject(ctx, req.ProjectID)
+	if err != nil {
+		return 0, err
+	}
+	var updated int64
+	err = s.carriers.InTx(ctx, projectID, func(tx *gorm.DB) error {
+		found, lerr := s.carriers.ListByIDsTx(ctx, tx, projectID, ids)
+		if lerr != nil {
+			return lerr
+		}
+		if len(found) != len(ids) {
+			return orderenums.Err(orderenums.ErrCarrierNotFound)
+		}
+		updated, lerr = s.carriers.UpdateStatusBatchTx(ctx, tx, projectID, ids, status, time.Now().UTC())
+		return lerr
+	})
+	return updated, err
+}
+
+// BulkDeleteCarriers 批量删除未被历史发货单引用的承运商（有引用的跳过，全部被跳过返回 ErrCarrierInUse）。
+func (s *Service) BulkDeleteCarriers(ctx context.Context, req *orderdto.CarrierBulkDeleteReq) (deleted, skipped int, err error) {
+	if s.carriers == nil || req == nil {
+		return 0, 0, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	ids, err := bulkids.Normalize(req.IDs)
+	if err != nil {
+		return 0, 0, err
+	}
+	if len(ids) == 0 {
+		return 0, 0, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	projectID, err := s.carrierProject(ctx, req.ProjectID)
+	if err != nil {
+		return 0, 0, err
+	}
+	err = s.carriers.InTx(ctx, projectID, func(tx *gorm.DB) error {
+		found, lerr := s.carriers.ListByIDsTx(ctx, tx, projectID, ids)
+		if lerr != nil {
+			return lerr
+		}
+		if len(found) != len(ids) {
+			return orderenums.Err(orderenums.ErrCarrierNotFound)
+		}
+		usedMap, cerr := s.carriers.CountShipmentsByCarriersTx(ctx, tx, projectID, ids)
+		if cerr != nil {
+			return cerr
+		}
+		toDelete := make([]string, 0, len(ids))
+		for _, id := range ids {
+			if usedMap[id] > 0 {
+				skipped++
+				continue
+			}
+			toDelete = append(toDelete, id)
+		}
+		if len(toDelete) == 0 && skipped > 0 {
+			return orderenums.Err(orderenums.ErrCarrierInUse)
+		}
+		n, derr := s.carriers.DeleteBatchTx(ctx, tx, projectID, toDelete)
+		deleted = int(n)
+		return derr
+	})
+	return deleted, skipped, err
 }
 
 func normalizeTrackingTemplate(raw string) (string, error) {

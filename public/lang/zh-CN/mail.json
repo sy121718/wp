@@ -4136,6 +4136,14 @@
       "remark": ""
     },
     {
+      "key": "mlSegBulkDelCf",
+      "value": "确认批量删除所选分群？已发出与进行中的群发活动仍按发送时名单走，不受影响。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_segments.html"
+    },
+    {
       "key": "mlSesAkPh",
       "value": "AKIA…",
       "scope": "admin_ui",

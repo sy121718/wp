@@ -75,7 +75,7 @@
             </form>
             {{yield listFilterClose()}}
 
-            {{yield listCardOpen(title=t("aiSessListTitle", "会话列表"))}}
+            {{yield listCardOpen()}}
                 <span class="badge">{{t("aiSessListTotal", "共")}} {{.Total}}</span>
                 {{if !isset(.MineOnly) || !.MineOnly}}
                 <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/ai/overview", "from", f.From, "to", f.To) }}">{{t("aiOverviewLink", "用量概览")}}</a>

@@ -475,6 +475,46 @@
       "remark": "新建工程后进入第一页表单"
     },
     {
+      "key": "formBulkDelAsk",
+      "value": "删除选中的表单提交记录？此操作不可恢复。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formBulkDone",
+      "value": "标记已处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formBulkDoneAsk",
+      "value": "把选中的表单收件标记为已处理？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formBulkRead",
+      "value": "标记已读",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formBulkReadAsk",
+      "value": "把选中的表单收件标记为已读？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/form_inbox.html"
+    },
+    {
       "key": "formColAct",
       "value": "操作",
       "scope": "admin_ui",

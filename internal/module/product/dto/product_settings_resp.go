@@ -8,6 +8,21 @@ import contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 type ProductSettingsResp struct {
 	WarnBelowCost       bool
 	DefaultBundleLayout string
+
+	// CatalogPageSize 是前台商品目录默认每页条数（1–60）。
+	CatalogPageSize int
+
+	// DefaultProductStatus 是新建商品的默认状态：draft / published。
+	DefaultProductStatus string
+
+	// CommentPurchaseRequired 为真时商品评论要求已购买该商品。
+	CommentPurchaseRequired bool
+
+	// CatalogMode 为真时前台隐藏加购与价格，整站降级为展示目录。
+	CatalogMode bool
+
+	// NewBadgeDays 是新品标天数（0 = 关闭）。
+	NewBadgeDays int
 }
 
 // ProductSettingsQuery 是商品设置页的查询参数。
@@ -20,6 +35,12 @@ type ProductSettingsFormReq struct {
 	ProjectID           string `form:"projectId"`
 	WarnBelowCost       string `form:"warnBelowCost"`
 	DefaultBundleLayout string `form:"defaultBundleLayout"`
+
+	CatalogPageSize         string `form:"catalogPageSize"`
+	DefaultProductStatus    string `form:"defaultProductStatus"`
+	CommentPurchaseRequired string `form:"commentPurchaseRequired"`
+	CatalogMode             string `form:"catalogMode"`
+	NewBadgeDays            string `form:"newBadgeDays"`
 }
 
 // ProductTemplateBindForm 是「前端模板绑定」切换表单。

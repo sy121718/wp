@@ -387,6 +387,14 @@
       "remark": "internal/module/product/enums/product_enums.go: PricingSkipCostMissing had no i18n entry in any language"
     },
     {
+      "key": "addcartcatalog",
+      "value": "This store currently showcases products only; online purchase is not available.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
       "key": "adjDirectionAdj",
       "value": "Stocktake (enter the target absolute quantity)",
       "scope": "admin_ui",
@@ -585,6 +593,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.product.attribute.manageValues"
+    },
+    {
+      "key": "bindNoCur",
+      "value": "No default template set yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "bindNoPrev",
+      "value": "Select to preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
     },
     {
       "key": "brandActions",
@@ -1267,6 +1291,14 @@
       "remark": "stage-d5"
     },
     {
+      "key": "pBelowCostBadge",
+      "value": "Below cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
       "key": "pBoxSkuInvalid",
       "value": "Invalid container SKU: it must be a non-empty string",
       "scope": "enum",
@@ -1937,6 +1969,14 @@
       "httpCode": 200,
       "category": "product",
       "remark": "internal/templates/admin"
+    },
+    {
+      "key": "pNewLabel",
+      "value": "New",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
     },
     {
       "key": "pNewSetDefPrice",
@@ -2835,12 +2875,44 @@
       "remark": "stage-d"
     },
     {
+      "key": "pSetCatalogMode",
+      "value": "Catalog mode: hide add-to-cart and prices on the storefront, turning the site into a display-only catalog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "pSetCatalogSub",
+      "value": "Storefront catalog display and paging; saves take effect immediately and are audited.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "pSetDefStatus",
+      "value": "Default status for new products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
       "key": "pSetLayoutGrid",
       "value": "Grid",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "product",
       "remark": "stage-d"
+    },
+    {
+      "key": "pSetLayoutHint",
+      "value": "Default bundle layout for new bundles; each bundle page can still override it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
     },
     {
       "key": "pSetLayoutList",
@@ -2857,6 +2929,38 @@
       "httpCode": 200,
       "category": "product",
       "remark": "stage-d"
+    },
+    {
+      "key": "pSetNewBadge",
+      "value": "New badge days (0 = off)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "pSetPageSize",
+      "value": "Items per page (1–60)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "pSetPurchaseReq",
+      "value": "Require purchase before commenting",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "pSetScopeHint",
+      "value": "The settings below are stored per site project.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
     },
     {
       "key": "pSetSub",
@@ -4603,6 +4707,94 @@
       "remark": "商品概览标题"
     },
     {
+      "key": "setBadgeHint",
+      "value": "Show a New badge for N days after listing.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setBehHint",
+      "value": "Product behavior switches; saves take effect immediately and are audited.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setBuyHint",
+      "value": "When off, any signed-in user can comment; comments are still moderated.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setCatTitle",
+      "value": "Storefront catalog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setDefDraft",
+      "value": "Draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setDefPub",
+      "value": "Publish immediately",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setDefPubHint",
+      "value": "Publishing only guarantees structural completeness; the cart blocks sales when stock is unavailable.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setPageHint",
+      "value": "Used when the storefront catalog does not specify a page size.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setPrevFail",
+      "value": "Preview failed to render (the template may not compile yet).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setPrevMiss",
+      "value": "Missing preview parameters; save the template binding before previewing.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "setPrevNone",
+      "value": "No product is available for preview in this project.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
       "key": "tagArgs",
       "value": "Parameters",
       "scope": "admin_ui",
@@ -4969,6 +5161,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product_detail_template.html"
+    },
+    {
+      "key": "tplBindNoSample",
+      "value": "No product available for preview in this project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "tplBindOverflow",
+      "value": "{n} more templates can be set as default after selecting (previews render on demand).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "tplBindPick",
+      "value": "Choose a template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
+    },
+    {
+      "key": "tplBindPreview",
+      "value": "Live template preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-settings-preview"
     },
     {
       "key": "tplCopyFrom",

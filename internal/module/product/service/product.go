@@ -128,6 +128,14 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 		e.BundleConfig = json.Or(req.BundleConfig, "{}")
 	}
 
+	// 新建商品默认状态归设置。发布态在创建时只做结构保证（商品总有默认变体），
+	// 不跑「SKU 已在库存主档启用」的上架校验：新商品的库存通常后补，先上架、
+	// 缺货由购物车按可售量拦截（cart 的 ErrOutOfStock），与「先有库存再发布」并不冲突。
+	if s.DefaultProductStatus(ctx, projectID) == productenums.StatusPublished {
+		e.Status = productenums.StatusPublished
+		e.PublishedAt = &now
+	}
+
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if serr := s.productWriteScopeTx(ctx, tx, projectID); serr != nil {
 			return serr

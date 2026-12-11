@@ -26,7 +26,6 @@
 {{canHistory := isset(.Buttons["product.publish_attempts"])}}
 {{fKeyword := .Query.Keyword}}
 {{fStatus := .Query.Status}}
-{{listTitle := t("pPubTitle", "发布记录")}}{{if siteName}}{{listTitle = listTitle + " · " + siteName}}{{end}}
 <div class="stack">
     {{yield listFilterOpen()}}
             <form method="get" action="/admin/products/publish-records" class="filter-fields">
@@ -52,7 +51,7 @@
             </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=listTitle)}}
+    {{yield listCardOpen()}}
         {{badge("mute", sprintf(t("pPubTotalNote", "共 %s 个商品"), total))}}
         {{if len(.Scope.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/products/publish-records">

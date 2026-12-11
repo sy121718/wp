@@ -128,3 +128,22 @@ func (h *Handle) MailSegmentDelete(c *web.Ctx) {
 	}
 	pageview.Success(c)
 }
+
+// MailSegmentsBulkDelete 批量删除分群（HTML 片段出口）。
+func (h *Handle) MailSegmentsBulkDelete(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
+	form, err := binding.ParseForm[maildto.MailIDsForm](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
+		return
+	}
+	ids, ok := mailBatchIDsOrFail(c, form.IDs)
+	if !ok {
+		return
+	}
+	if _, err := h.svc.DeleteSegments(c.Request().Context(), &maildto.DeleteIDsReq{IDs: ids}); err != nil {
+		pageview.FailScene(c, mailErrScene, err)
+		return
+	}
+	pageview.Success(c)
+}

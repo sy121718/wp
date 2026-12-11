@@ -125,6 +125,19 @@ type CarrierDeleteReq struct {
 	ProjectID string `form:"projectId"`
 }
 
+// CarrierBulkStatusReq 是承运商批量启用/停用表单。
+type CarrierBulkStatusReq struct {
+	ProjectID string   `form:"projectId"`
+	IDs       []string `form:"ids"`
+	Status    string   `form:"status" binding:"required"`
+}
+
+// CarrierBulkDeleteReq 是承运商批量删除表单。
+type CarrierBulkDeleteReq struct {
+	ProjectID string   `form:"projectId"`
+	IDs       []string `form:"ids"`
+}
+
 type ListCarrierReq struct {
 	ProjectID string `form:"projectId" json:"projectId"`
 

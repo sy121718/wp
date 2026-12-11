@@ -236,6 +236,10 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
                 tags.forEach(function(value){var tag=global.document.createElement('li');tag.className='sky-product-list-tag';tag.textContent=String(value);node.appendChild(tag);});
                 if(!tags.length) node.remove();
             });
+            // 新品标：服务端按工程设置写好 isNew=1，这里只按事实切换显隐。
+            row.querySelectorAll<HTMLElement>('[data-catalog-new]').forEach(function(node){
+                if((item as CatalogItem).isNew===true) node.hidden=false; else node.remove();
+            });
             list.appendChild(row);
         });
         host.replaceChildren(list);
@@ -293,8 +297,8 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
         prepareCatalog(root);if(previewBlocked(root,state,'[data-catalog-results]')) return;
         var q=current(root), min=Number(q.get('minPrice')||0), max=q.get('maxPrice');
         var leaves=Array.from(root.querySelectorAll('[data-catalog-category]'),node=>node.getAttribute('data-catalog-category') as string).filter(ids=>!ids.includes(','));
-        var items: PreviewItem[]=[{id:'preview-book',name:'模拟商品：笔记本',subtitle:'模拟文具',slug:'preview-book',url:'#',images:[],imageAlt:'',unit:'',comparePrice:null,price:1900,maxPrice:1900,tags:['模拟样品'],category:leaves[0],onSale:true},
-            {id:'preview-lamp',name:'模拟商品：台灯',subtitle:'模拟照明',slug:'preview-lamp',url:'#',images:[],imageAlt:'',unit:'',comparePrice:null,price:12900,maxPrice:12900,tags:['模拟样品'],category:leaves[1]}];
+        var items: PreviewItem[]=[{id:'preview-book',name:'模拟商品：笔记本',subtitle:'模拟文具',slug:'preview-book',url:'#',images:[],imageAlt:'',unit:'',comparePrice:null,price:1900,maxPrice:1900,tags:['模拟样品'],category:leaves[0],onSale:true,isNew:false},
+            {id:'preview-lamp',name:'模拟商品：台灯',subtitle:'模拟照明',slug:'preview-lamp',url:'#',images:[],imageAlt:'',unit:'',comparePrice:null,price:12900,maxPrice:12900,tags:['模拟样品'],category:leaves[1],isNew:false}];
         items=state==='empty'?[]:items.filter(item=>{
             if(item.price/100<min || (max && item.price/100>Number(max)) || (q.get('onSale')==='true' && !item.onSale)) return false;
             if(q.get('q') && !item.name.includes(q.get('q') as string)) return false;

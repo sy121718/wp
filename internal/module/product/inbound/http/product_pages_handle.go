@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	l10ncontract "go_wp/internal/module/l10n/contract"
+	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productservice "go_wp/internal/module/product/service"
@@ -166,7 +167,8 @@ func (h *ProductHandle) ProductEditPage(c *web.Ctx) (web.Result, error) {
 		"Brands": facts.Brands, "Tags": facts.Tags, "Attributes": facts.Attributes,
 		"WarehouseOptions": facts.WarehouseOptions, "WarehouseSKUOptions": facts.WarehouseSKUOptions, "TplPanel": facts.TplPanel,
 		"BundleItems": facts.BundleItems, "BundleCandidates": facts.BundleCandidates,
-		"SKUCatalog": facts.SKUCatalog, "BundleRows": facts.BundleRows}), nil
+		"SKUCatalog": facts.SKUCatalog, "BundleRows": facts.BundleRows,
+		"BundleLayout": facts.BundleLayout}), nil
 }
 
 // editFactsOf 取该商品在当前语种下的本地化槽位事实；未装配或读取失败时给空事实。
@@ -205,12 +207,37 @@ func (h *ProductHandle) ProductDetailPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	return c.View(ProductDetailPageTemplate,
+		h.detailPageViewData(ctx, scope, product, panel, candidates, defaultTemplateID)), nil
+}
+
+func (h *ProductHandle) detailPageViewData(ctx context.Context, scope *productcontract.CatalogScope,
+	product *productdto.ProductResp, panel any, candidates any, defaultTemplateID string) web.Data {
 	detailPath := h.reader.ProductDetailPath(ctx, scope.ProjectID, product)
+	// 低于成本提醒：开启时把命中变体标在业务对象上，模板只按事实显示徽标。
+	markBelowCostVariants(h.svc.BelowCostWarning(ctx, scope.ProjectID, product.Variants), product)
 	// 调价历史只给最近一批：详情页是概览，完整历史在定价工具的记录页。
-	return c.View(ProductDetailPageTemplate, web.Data{
+	return web.Data{
 		"Scope": scope, "Product": product, "TplPanel": panel,
 		"Templates": candidates, "DefaultTemplateID": defaultTemplateID,
-		"DetailPath": detailPath, "PriceAdjustments": h.productPriceAdjustments(ctx, scope.ProjectID, product.ID)}), nil
+		"DetailPath": detailPath, "PriceAdjustments": h.productPriceAdjustments(ctx, scope.ProjectID, product.ID),
+	}
+}
+
+// markBelowCostVariants 把低于成本的 SKU 命中事实写回变体对象，供模板显示提示。
+func markBelowCostVariants(hits []string, product *productdto.ProductResp) {
+	if product == nil || len(hits) == 0 {
+		return
+	}
+	hit := make(map[string]bool, len(hits))
+	for _, code := range hits {
+		hit[code] = true
+	}
+	for _, v := range product.Variants {
+		if v != nil && hit[v.SKUCode] {
+			v.BelowCost = true
+		}
+	}
 }
 
 // productPriceAdjustments 取详情页「调价历史」Tab 的数据；读取失败不阻断详情页（其余事实仍可看）。

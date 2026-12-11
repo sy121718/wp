@@ -26,7 +26,7 @@
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=sprintf("%s %s%s", t("ruleListHeading", "数据权限规则（共"), .Total, t("ruleListClose", "）")))}}
+    {{yield listCardOpen()}}
         {{if isset(.Buttons["datarule.create"])}}<button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("ruleActCreate", "新建数据规则") }}"
                     hx-get="{{ route("admin.system.datarulesNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     hx-sync="this:drop">＋ {{ t("ruleCreateShort", "新建规则") }}</button>{{end}}

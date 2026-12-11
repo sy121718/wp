@@ -4136,6 +4136,14 @@
       "remark": ""
     },
     {
+      "key": "mlSegBulkDelCf",
+      "value": "Delete selected segments? Sent or active campaigns will keep their snapshots.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_segments.html"
+    },
+    {
       "key": "mlSesAkPh",
       "value": "AKIA…",
       "scope": "admin_ui",

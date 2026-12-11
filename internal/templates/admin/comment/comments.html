@@ -21,7 +21,6 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
-{{listTitle := t("cmtMenu", "评论审核")}}{{if .Total > 0}}{{listTitle = sprintf("%s（%s）", listTitle, .Total)}}{{end}}
 <div class="stack">
     {* 审核结论显示在 JSON 写表单的结果槽，此处仅显示读取失败。 *}
     {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{ t("cmtLoadFailed", "评论列表暂时读不出来 —— 稍后重试。") }}{{.LoadErr}}</p>{{end}}
@@ -68,7 +67,7 @@
     {{yield listFilterClose()}}
 
     {* ===== 列表 ===== *}
-    {{yield listCardOpen(title=listTitle)}}
+    {{yield listCardOpen()}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/comments">
             <label for="cm-project">{{ t("uiFieldProject", "站点工程") }}</label>

@@ -44,7 +44,7 @@
     </div>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("blkHeading", "全局块"))}}
+    {{yield listCardOpen()}}
         {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
         <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{.StaleImpact.Total}}{{t("blkImpactTail", " 个页面有更新未发布")}}</a>
         {{end}}{{end}}{{end}}

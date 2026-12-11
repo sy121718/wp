@@ -13,6 +13,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/seo"
 	"strings"
+	"time"
 )
 
 func (s *Service) PublicVariants(ctx context.Context, req *productdto.PublicVariantsReq) ([]productdto.PublicVariantResp, error) {
@@ -163,7 +164,8 @@ func (s *Service) PublicCatalog(ctx context.Context, req *productdto.PublicCatal
 		page = 1
 	}
 	if size == 0 {
-		size = publicCatalogDefaultPageSize
+		// 未显式给 pageSize 时用工程设置（1–60），读设置失败回退内置默认。
+		size = s.CatalogPageSize(ctx, req.ProjectID)
 	}
 	out := &productdto.PublicCatalogResp{Items: []productdto.PublicCatalogItemResp{}, Page: page, PageSize: size}
 	f.ProjectID, f.Order, f.Keyword = req.ProjectID, order, strings.TrimSpace(req.Query)
@@ -206,9 +208,22 @@ func (s *Service) PublicCatalog(ctx context.Context, req *productdto.PublicCatal
 	for _, v := range variants {
 		byProduct[v.ProductID] = append(byProduct[v.ProductID], v)
 	}
+	// 新品标：与集合源同一口径（工程设置天数 + 上架时间）。
+	newBadgeDays := 0
+	if commerce, cerr := s.CommerceSettings(ctx, req.ProjectID); cerr == nil {
+		newBadgeDays = commerce.NewBadgeDays
+	}
+	newSince := time.Now().UTC().AddDate(0, 0, -newBadgeDays)
 	for i, row := range rows {
 		// 候选资格与路径都由 SQL 保证（工程、状态、发布产物、非空路径），这里直接构造，不做二次过滤。
 		item := productdto.PublicCatalogItemResp{ID: row.ID, Name: values[i]["name"], Subtitle: values[i]["subtitle"], URL: seo.AbsoluteSiteURL(paths[row.ID]), Images: imageURLs(row), Slug: row.Slug, Unit: row.Unit, Tags: []string{}}
+		if newBadgeDays > 0 {
+			listed := row.CreatedAt
+			if row.PublishedAt != nil {
+				listed = *row.PublishedAt
+			}
+			item.IsNew = !listed.Before(newSince)
+		}
 		var alts []string
 		_ = json.Unmarshal(row.ImageAlts, &alts)
 		if len(alts) > 0 {

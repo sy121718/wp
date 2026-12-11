@@ -100,6 +100,11 @@ func (s *productPageReaderStub) ResolveCatalogScope(_ context.Context, id string
 	}
 	return &productcontract.CatalogScope{ProjectID: "p1", Projects: []projectdto.ProjectResp{{ID: "p1", Name: "工程一"}}}, nil
 }
+// BelowCostWarning 测试桩：详情页渲染会询问低于成本的变体，默认没有命中。
+func (s *productPageReaderStub) BelowCostWarning(context.Context, string, []*productdto.VariantResp) []string {
+	return nil
+}
+
 func (s *productPageReaderStub) QueryProducts(_ context.Context, req *productdto.ListReq) (*productdto.ProductListResp, error) {
 	s.listReqs = append(s.listReqs, req)
 	if s.listErr != nil {

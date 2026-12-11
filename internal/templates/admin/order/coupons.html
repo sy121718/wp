@@ -33,7 +33,6 @@
 {{unlimited := t("cpnNoLimitBold", "不限")}}
 {{canCreate := isset(.Buttons["order.coupon_create"])}}
 {{canUpdate := isset(.Buttons["order.coupon_update"])}}
-{{listTitle := t("cpnListHeading", "优惠码")}}{{if .Total > 0}}{{listTitle = sprintf("%s%s%s%s", listTitle, t("cpnListSumLead", "（共 "), .Total, t("cpnListSumTail", " 张）"))}}{{end}}
 <div class="stack coupons-page">
     {* 这一次没读出来的原因：与「还没有优惠码」严格分开 —— 后者会让人去建券 / 改筛选，
        而真正的原因就在这一条里。 *}
@@ -73,7 +72,7 @@
     {{yield listFilterClose()}}
     {{end}}
 
-    {{yield listCardOpen(title=listTitle)}}
+    {{yield listCardOpen()}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="coupons-project">{{t("uiFieldProject", "站点工程")}}</label>

@@ -98,6 +98,26 @@ func (m *MailModel) DeleteSegment(ctx context.Context, id uint64) error {
 	return m.tx(ctx).Where("id = ?", id).Delete(&MailSegmentEntity{}).Error
 }
 
+func (m *MailModel) SegmentsByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64) (list []*MailSegmentEntity, err error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	err = m.txOr(ctx, tx).Model(&MailSegmentEntity{}).
+		Where("id IN ?", ids).
+		Order("id ASC").
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Find(&list).Error
+	return list, err
+}
+
+func (m *MailModel) DeleteSegmentsByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64) (deleted int64, err error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	res := m.txOr(ctx, tx).Where("id IN ?", ids).Delete(&MailSegmentEntity{})
+	return res.RowsAffected, res.Error
+}
+
 // CountContactsByCondition 统计满足编译条件的联系人（只读 mail_contacts 单表 + 半连接）。
 func (m *MailModel) CountContactsByCondition(ctx context.Context, cond string, args []any, subscribedOnly bool) (count int64, err error) {
 	q := m.tx(ctx).Model(&MailContactEntity{})

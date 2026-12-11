@@ -60,7 +60,7 @@
     </form>
   {{yield listFilterClose()}}
 
-  {{yield listCardOpen(title=t("mlCampsHeading", "群发活动"))}}
+  {{yield listCardOpen()}}
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contacts") }}">{{ t("mlMktCtHeading", "联系人") }}</a>
       {{if canSaveCampaign}}
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.campaignsNew") }}">＋ {{ t("mlCampNewHead", "新建活动") }}</a>

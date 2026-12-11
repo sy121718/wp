@@ -65,6 +65,8 @@ type articlePublishPort interface {
 
 	// ReapplyPreset 按指定模板（空串则按绑定默认）重新发布，切换模板与切回跟随模板共用。
 	ReapplyPreset(ctx context.Context, req *presentationdto.ReapplyPresetReq) (res *presentationdto.InstanceResp, err error)
+
+	Delete(ctx context.Context, req *presentationdto.DeleteReq) error
 }
 
 // ArticlePagePort 是文章后台页面所需的最小页面端口。
@@ -428,6 +430,19 @@ func (h *Handle) ArticlesBulkDelete(c *web.Ctx) {
 	pageview.Success(c)
 }
 
+func (h *Handle) ArticlesBulkCategory(c *web.Ctx) {
+	req, err := binding.ParseForm[contentdto.ArticleBulkCategoryReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
+		return
+	}
+	if err := h.svc.BulkUpdateArticleCategory(c.Request().Context(), req.ProjectID, req.IDs, req.CategoryID); err != nil {
+		pageview.FailScene(c, articleErrScene, err)
+		return
+	}
+	pageview.SuccessMessage(c, contentenums.OkSaved, "已保存。")
+}
+
 type articleCategoryReader interface {
 	ListArticleCategories(ctx context.Context, projectID string) ([]string, error)
 }
@@ -451,10 +466,7 @@ func articleCategoryOptionsOf(ctx context.Context, h *Handle, projectID string) 
 	if h == nil || h.svc == nil || strings.TrimSpace(projectID) == "" {
 		return nil
 	}
-	list, err := h.svc.List(ctx, &contentdto.ListReq{
-		ProjectID:  projectID,
-		EntityType: contentcontract.EntityTypeArticleCategory,
-	})
+	list, err := h.svc.ListAllArticleCategories(ctx, projectID)
 	if err != nil || len(list) == 0 {
 		return nil
 	}
@@ -528,13 +540,14 @@ func articleListPageData(list []*contentdto.ContentResp, published map[string]st
 		rows = append(rows, articleListRow(it, published[it.ID], projectID, cats))
 	}
 	return &contentdto.ArticleListPageResp{
-		Rows:           rows,
-		Total:          len(rows),
-		Empty:          len(rows) == 0,
-		Err:            pageErr,
-		Keyword:        "",
-		ClearFilterURL: "/admin/articles",
-		Limit:          articleListPageSize,
+		Rows:            rows,
+		Total:           len(rows),
+		Empty:           len(rows) == 0,
+		Err:             pageErr,
+		Keyword:         "",
+		ClearFilterURL:  "/admin/articles",
+		Limit:           articleListPageSize,
+		CategoryOptions: cats,
 
 		FilterQuery: "",
 

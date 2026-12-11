@@ -31,6 +31,9 @@ type View struct {
 	Rows []Row
 
 	ChooseVariant bool
+
+	// CatalogMode 为真时前台只展示"暂不开放购买"，不渲染购物车表单。
+	CatalogMode bool
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
@@ -111,6 +114,8 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
+	// 目录模式：前台只展示商品，不渲染购物车表单（访客看到的是一句"暂不开放购买"）。
+	view.CatalogMode = ctx.Commerce.CatalogMode
 	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{
 		Type:     Type,

@@ -315,6 +315,46 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artBulkCatAsk",
+      "value": "Move selected articles to the chosen category?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html"
+    },
+    {
+      "key": "artBulkDraft",
+      "value": "Set Draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html"
+    },
+    {
+      "key": "artBulkDraftAsk",
+      "value": "Convert selected articles to draft and unpublish their live pages?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html"
+    },
+    {
+      "key": "artBulkPub",
+      "value": "Bulk Publish",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html"
+    },
+    {
+      "key": "artBulkPubAsk",
+      "value": "Publish selected articles? Already published items will be rebuilt.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html"
+    },
+    {
       "key": "artCanonStrong",
       "value": "canonical and structured data are not yours to fill in",
       "scope": "admin_ui",
@@ -377,6 +417,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.articleCategory.deleteConfirm"
+    },
+    {
+      "key": "artCatDelCf",
+      "value": "Delete selected article categories? Parents with unselected subcategories will be kept.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_categories.html"
     },
     {
       "key": "artCatDescLbl",
@@ -465,6 +513,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.articleCategory.parentField"
+    },
+    {
+      "key": "artCatPartDel",
+      "value": "Deleted eligible categories; categories with unselected subcategories were skipped.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content.article.category.bulkPartialDelete"
     },
     {
       "key": "artCatPickHint",
@@ -601,6 +657,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artDraftOk",
+      "value": "Unpublished and saved as draft.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.ok.unpublished"
     },
     {
       "key": "artEditTemplate",

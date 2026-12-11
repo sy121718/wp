@@ -111,7 +111,7 @@
 
         var frame = document.createElement('iframe');
         frame.className = 'preview-zoom-frame';
-        frame.setAttribute('sandbox', srcdoc ? 'allow-scripts' : '');
+        frame.setAttribute('sandbox', srcdoc ? 'allow-scripts' : 'allow-same-origin');
         if (srcdoc) frame.srcdoc = srcdoc; else frame.src = src as string;
 
         box.appendChild(bar);

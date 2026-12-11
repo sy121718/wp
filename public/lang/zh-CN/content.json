@@ -315,6 +315,46 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artBulkCatAsk",
+      "value": "把选中的文章改为所选分类？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html"
+    },
+    {
+      "key": "artBulkDraft",
+      "value": "批量转草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html"
+    },
+    {
+      "key": "artBulkDraftAsk",
+      "value": "将选中的文章转为草稿并下线其已发布页面？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html"
+    },
+    {
+      "key": "artBulkPub",
+      "value": "批量发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html"
+    },
+    {
+      "key": "artBulkPubAsk",
+      "value": "发布选中的文章？已发布的会重新构建上线。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/articles.html"
+    },
+    {
       "key": "artCanonStrong",
       "value": "canonical 与结构化数据不由你填",
       "scope": "admin_ui",
@@ -377,6 +417,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.articleCategory.deleteConfirm"
+    },
+    {
+      "key": "artCatDelCf",
+      "value": "删除选中的文章分类？未同时选中的下级分类不会受影响，其上级分类会被保留。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/article_categories.html"
     },
     {
       "key": "artCatDescLbl",
@@ -465,6 +513,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.articleCategory.parentField"
+    },
+    {
+      "key": "artCatPartDel",
+      "value": "已删除所选可删分类，存在未选子分类的分类已自动跳过。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "content.article.category.bulkPartialDelete"
     },
     {
       "key": "artCatPickHint",
@@ -601,6 +657,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artDraftOk",
+      "value": "已转为草稿并下线。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.article.publish.ok.unpublished"
     },
     {
       "key": "artEditTemplate",

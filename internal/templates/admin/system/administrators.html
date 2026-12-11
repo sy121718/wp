@@ -21,7 +21,7 @@
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=sprintf("%s %s%s", t("admListHeading", "管理员列表（共"), .Total, t("admListClose", "）")))}}
+    {{yield listCardOpen()}}
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("admActionCreate", "新建管理员") }}"
                 hx-get="{{ route("admin.system.administratorsNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"

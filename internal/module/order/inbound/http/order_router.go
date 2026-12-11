@@ -332,6 +332,10 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	// 删除复用 carrier/update 的权限码（同属承运商维护）：没有历史发货单引用才允许删。
 	pages.Fragment().POST("/order-carriers/delete", mw.CasbinMiddlewareForPath("/api/order/carrier/update"),
 		shipPages.OrderCarrierDeletePage).Name("admin.order.carriersDelete")
+	pages.Fragment().POST("/order-carriers/bulk-status", mw.CasbinMiddlewareForPath("/api/order/carrier/update"),
+		shipPages.OrderCarriersBulkStatus).Name("admin.order.carriersBulkStatus")
+	pages.Fragment().POST("/order-carriers/bulk-delete", mw.CasbinMiddlewareForPath("/api/order/carrier/update"),
+		shipPages.OrderCarriersBulkDelete).Name("admin.order.carriersBulkDelete")
 
 	couponPages := NewHandle(svc, OrderPagePorts{CouponProjects: projects,
 		Assignments: store, Assignables: assignables})

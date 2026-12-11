@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -116,10 +117,29 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 			return nil, 0, err
 		}
 	}
+	// 新品标：按工程设置的天数，用上架时间（缺省创建时间）判命中，写进集合事实。
+	// 一次读设置，逐行比较；关闭时不写键，前端据此不渲染徽标。
+	newBadgeDays := 0
+	if commerce, cerr := s.CommerceSettings(ctx, f.ProjectID); cerr == nil {
+		newBadgeDays = commerce.NewBadgeDays
+	}
+	newSince := time.Now().UTC()
+	if newBadgeDays > 0 {
+		newSince = newSince.AddDate(0, 0, -newBadgeDays)
+	}
 	var patterns map[string]string
 	patternsLoaded := false
 	for i, r := range rows {
 		item := collectionItem(r, valueBatches[i])
+		if newBadgeDays > 0 {
+			listed := r.CreatedAt
+			if r.PublishedAt != nil {
+				listed = *r.PublishedAt
+			}
+			if !listed.Before(newSince) {
+				item["isNew"] = "1"
+			}
+		}
 		if p := publishedPaths[r.ID]; p != "" {
 			item["url"] = seo.AbsoluteSiteURL(p)
 		} else {
@@ -1116,6 +1136,16 @@ func (s *Service) ResolverFor(ctx context.Context, entityType, entityID string) 
 		return nil, lerr
 	}
 	values := productFieldValues(e, variants, attrs, loc)
+	// 实体源（详情页）同样交新品事实，卡片/绑定字段可直接读。
+	if commerce, cerr := s.CommerceSettings(ctx, e.ProjectID); cerr == nil && commerce.NewBadgeDays > 0 {
+		listed := e.CreatedAt
+		if e.PublishedAt != nil {
+			listed = *e.PublishedAt
+		}
+		if !listed.Before(time.Now().UTC().AddDate(0, 0, -commerce.NewBadgeDays)) {
+			values["isNew"] = "1"
+		}
+	}
 	if prev, next, nerr := s.m.FindNeighbors(ctx, e.ProjectID, e.ID, e.CreatedAt); nerr == nil {
 		if prev != nil {
 			values["prevProduct"] = buildProductNeighborJSON(prev)

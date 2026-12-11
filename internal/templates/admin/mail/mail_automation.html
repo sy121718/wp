@@ -30,7 +30,7 @@
   <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
-  {{yield listCardOpen(title=sprintf("%s%s%s%s", t("mlAutoListHead", "流程"), t("mlAutoTotalLead", "（共 "), .AutoTotal, t("mlAutoTotalTail", " 条）")))}}
+  {{yield listCardOpen()}}
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automationRuns") }}">{{ t("mlAutoRunsHead", "运行实例（排障）") }}</a>
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.automationCanvas") }}">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
       {{yield listCardTools()}}

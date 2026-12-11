@@ -41,6 +41,9 @@ type RenderContext struct {
 
 	Product ProductDataSource
 
+	// Commerce 是本次编译的商品展示口径（目录模式 / 新品标天数），零值即旧行为。
+	Commerce CommerceSettings
+
 	Navigation NavigationResolver
 
 	ProjectID string
@@ -516,6 +519,19 @@ type ProductDataSource interface {
 	src.CollectionResolver
 	src.CollectionSchemaProvider
 	src.CollectionFilterOptionsProvider
+}
+
+// CommerceSettings 是编译期需要的商品展示口径：目录模式与新品标。
+// 它来自工程设置，由商品模块实现，presentation 在已注入的商品数据源上探测；
+// 探测不到时为零值（目录模式关、无新品标），与旧行为一致。
+type CommerceSettings struct {
+	CatalogMode   bool
+	NewBadgeDays  int
+}
+
+// CommerceSettingsProvider 由能提供商品展示口径的数据源实现（可选能力）。
+type CommerceSettingsProvider interface {
+	CommerceSettings(ctx context.Context, projectID string) (CommerceSettings, error)
 }
 
 // AssetVariant 是资产探测的中立结果：展示只需要 URL 与宽度。

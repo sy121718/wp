@@ -41,7 +41,7 @@
   {{yield alertClose()}}
   {{end}}
 
-  {{yield listCardOpen(title=t("mlAccHeading", "发信账号"))}}
+  {{yield listCardOpen()}}
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.templates") }}">{{ t("mlTplHeading", "邮件模板") }}</a>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automation") }}">{{ t("mlRelAutomation", "自动化流程") }}</a>
       {{if canSaveAccount}}

@@ -1,4 +1,8 @@
-{{ if .V.Unavailable }}
+{{ if .V.CatalogMode }}
+<div class="{{ .Classes }}" data-component-instance="{{ .NodeID }}" data-add-to-cart data-catalog-mode>
+<p class="sky-cart-catalog-note" role="status">{{ t("addcartcatalog", "本店目前仅展示商品，暂不开放在线购买。") }}</p>
+</div>
+{{ else if .V.Unavailable }}
 <div class="{{ .Classes }}" data-component-instance="{{ .NodeID }}" data-add-to-cart>
 <button class="sky-cart-add-btn" type="button" disabled>{{ if .V.Label }}{{ .V.Label }}{{ else }}{{ t("addcartbtn", "加入购物车") }}{{ end }}</button><p role="status">{{ t("addcartunavail", "当前商品暂不可购买") }}</p>
 </div>

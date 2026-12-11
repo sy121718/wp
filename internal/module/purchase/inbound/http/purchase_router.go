@@ -363,6 +363,7 @@ func setupPurchaseActionRoutes(pages *web.Router, h *Handle) {
 	pages.Fragment().POST("/inventory/purchases/production", mw.CasbinMiddlewareForPath("/api/inventory/purchase/production"), h.PurchaseProduction).Name("admin.purchase.purchasesProductionSave")
 	pages.Fragment().POST("/inventory/purchases/finish", mw.CasbinMiddlewareForPath("/api/inventory/purchase/update"), h.PurchaseFinish).Name("admin.purchase.purchasesFinish")
 	pages.Fragment().POST("/inventory/purchases/cancel", mw.CasbinMiddlewareForPath("/api/inventory/purchase/update"), h.PurchaseCancel).Name("admin.purchase.purchasesCancel")
+	pages.Fragment().POST("/inventory/purchases/bulk-cancel", mw.CasbinMiddlewareForPath("/api/inventory/purchase/update"), h.PurchaseBulkCancel).Name("admin.purchase.purchasesBulkCancel")
 	pages.Fragment().POST("/inventory/purchases/place", mw.CasbinMiddlewareForPath("/api/inventory/purchase/update"), h.PurchasePlace).Name("admin.purchase.purchasesPlace")
 	pages.Fragment().POST("/inventory/purchases/exception", mw.CasbinMiddlewareForPath("/api/inventory/purchase/update"), h.PurchaseException).Name("admin.purchase.purchasesException")
 	pages.Fragment().POST("/inventory/purchases/resume", mw.CasbinMiddlewareForPath("/api/inventory/purchase/update"), h.PurchaseResume).Name("admin.purchase.purchasesResume")

@@ -16,7 +16,6 @@
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{listQuery := .ListQuery}}
-{{listTitle := t("mbrTtl", "会员等级与权益")}}{{if .HasTiers}}{{listTitle = sprintf("%s（%s）", listTitle, len(.Tiers))}}{{end}}
 <div class="stack">
     <noscript><p class="form-hint">{{t("mbrWriteNoJs", "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。")}}</p></noscript>
 
@@ -24,7 +23,7 @@
     {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{.LoadErr}}</p>{{end}}
 
     {* ===== 列表 ===== *}
-    {{yield listCardOpen(title=listTitle)}}
+    {{yield listCardOpen()}}
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.assignments", "project", selectedProject) }}">{{ t("mbrAssignLink", "会员归属") }}</a>
         {{if isset(.Buttons["membership.tier_create"])}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open

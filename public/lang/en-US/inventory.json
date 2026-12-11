@@ -1403,6 +1403,30 @@
       "remark": "internal/templates/admin/inventory/inventory_transfers.html"
     },
     {
+      "key": "invTrBulkApp",
+      "value": "Bulk Approve",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrBulkCan",
+      "value": "Bulk Cancel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrBulkCanCf",
+      "value": "Cancel selected transfer orders? Orders not eligible for cancellation will be skipped.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/inventory/inventory_transfers.html"
+    },
+    {
       "key": "invTrCancelled",
       "value": "Cancelled",
       "scope": "admin_ui",
@@ -1681,6 +1705,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invWhyBulkDelCf",
+      "value": "Delete selected movement reasons? Built-in or referenced reasons will be skipped.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/inventory/inventory_reasons.html"
     },
     {
       "key": "invWhyColDir",
@@ -2705,6 +2737,22 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuBulkAlert",
+      "value": "Set Alert Threshold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuBulkDelCf",
+      "value": "Delete selected SKU masters? Referenced SKUs will be skipped.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/inventory/inventory_sku_catalog.html"
     },
     {
       "key": "skuCatEmpty",

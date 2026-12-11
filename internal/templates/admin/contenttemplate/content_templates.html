@@ -12,7 +12,6 @@
 {{selectedProject := .SelectedProject}}
 {{base := "/admin/content-templates"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{csrf := .["csrf_token"]}}
-{{listTitle := sprintf("%s%s%s", t("tplListHeading", "模板列表（"), .TemplateCount, t("tplHeadingClose", "）"))}}
 <div class="stack">
     {{if isset(.Err)}}{{if !.Err.Empty()}}
     <p class="badge badge-warning" role="alert">{{t("tplErrorLead", "提示：")}}{{if len(.Err.Args) > 0}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}{{else}}{{t(.Err.Key, .Err.Fallback)}}{{end}}</p>
@@ -82,7 +81,7 @@
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=listTitle)}}
+    {{yield listCardOpen()}}
         {{if .Ready}}{{if selectedProject}}{{if isset(.Buttons["contenttemplate.create"])}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.contenttemplate.contentTemplatesNew", "project", selectedProject) }}">＋ {{t("tplNewBtn", "新建模板")}}</a>
         {{end}}{{end}}{{end}}

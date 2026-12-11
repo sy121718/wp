@@ -27,7 +27,7 @@
     </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=sprintf("%s %s%s", t("roleListHeading", "角色管理（共"), .Total, t("roleListClose", "）")))}}
+    {{yield listCardOpen()}}
         {{if isset(.Buttons["role.create"])}}<button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("roleActCreate", "新建角色") }}"
                     hx-get="{{ route("admin.system.rolesNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     hx-sync="this:drop">＋ {{ t("roleActCreate", "新建角色") }}</button>{{end}}

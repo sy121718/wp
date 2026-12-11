@@ -1243,6 +1243,22 @@
       "remark": "internal/templates/admin/purchase/purchase_receipt.html"
     },
     {
+      "key": "purBulkCan",
+      "value": "Bulk Cancel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "admin/purchase/purchases.html"
+    },
+    {
+      "key": "purBulkCanCf",
+      "value": "Cancel selected purchase orders? Frozen or received orders will be skipped.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "admin/purchase/purchases.html"
+    },
+    {
       "key": "purColCode",
       "value": "Purchase order no.",
       "scope": "admin_ui",

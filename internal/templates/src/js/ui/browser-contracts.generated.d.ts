@@ -447,6 +447,7 @@ export interface PublicCatalogItemResp {
     tags: Array<string> | null;
     slug: string;
     unit: string;
+    isNew: boolean;
 }
 
 export interface PublicProductOptionResp {
@@ -520,6 +521,7 @@ export interface VariantResp {
     stockTotal: number;
     createdAt: number | null;
     updatedAt: number | null;
+    belowCost: boolean;
 }
 
 export interface AttributeResp {

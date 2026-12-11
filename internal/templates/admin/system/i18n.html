@@ -59,7 +59,7 @@
             </form>
     {{yield listFilterClose()}}
 
-    {{yield listCardOpen(title=t("lngTitle", "文案词条"))}}
+    {{yield listCardOpen()}}
         {{if canManage}}<a class="btn btn-sm btn-primary" href="/admin/i18n/new">{{ t("uiActionCreate", "新建") }}</a>{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}

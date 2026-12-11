@@ -176,6 +176,29 @@ func (h *Handle) InventoryReasonsBulkStatus(c *web.Ctx) {
 	inventoryWriteOK(c)
 }
 
+// InventoryReasonsBulkDelete 批量删除变动原因（列表页勾选栏删除入口）。
+func (h *Handle) InventoryReasonsBulkDelete(c *web.Ctx) {
+	form, err := binding.ParseForm[inventorydto.ReasonBulkDeleteFormReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, err)
+		return
+	}
+	req, err := form.BulkDeleteRequest()
+	if err != nil {
+		inventoryFailMsg(c, inventoryBulkIDsMsg(c, err))
+		return
+	}
+	if len(req.IDs) == 0 {
+		inventoryFailMsg(c, inventoryBulkReasonNoneSelected)
+		return
+	}
+	if _, _, err := h.svc.BulkDeleteReasons(c.Request().Context(), req); err != nil {
+		inventoryFail(c, err)
+		return
+	}
+	inventoryWriteOK(c)
+}
+
 func (h *Handle) listReasons(c *web.Ctx, projectID string) (out []inventorydto.ReasonRowResp, err error) {
 	ctx := c.Request().Context()
 	out = []inventorydto.ReasonRowResp{}

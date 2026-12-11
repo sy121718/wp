@@ -100,7 +100,7 @@
         {{yield listFilterClose()}}
         {{end}}
 
-        {{yield listCardOpen(title=t("pgListListHead", "页面列表"))}}
+        {{yield listCardOpen()}}
             {{if len(.Projects) > 0}}
             {{if canCreatePage}}
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open hx-get="/admin/pages/new-drawer?project={{selectedProject}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("pgCreateHeading", "新建页面")}}">＋ {{t("pgCreateHeading", "新建页面")}}</button>
