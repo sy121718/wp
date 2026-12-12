@@ -127,6 +127,7 @@ export { panelsMethods } from './src/js/editor/methods/panels.ts';
 export { mediaControl, galleryItemsPanel } from './src/js/editor/methods/controls/media.ts';
 export { createMediaField } from './src/js/editor/methods/controls/media-field.ts';
 export { rtextControl } from './src/js/editor/methods/controls/spacing.ts';
+export { typographyPanel } from './src/js/editor/methods/controls/text.ts';
 export { checkoutFormPanel } from './src/js/editor/methods/controls/structured.ts';
 `
 	res := api.Build(api.BuildOptions{
@@ -570,6 +571,7 @@ const {
   galleryItemsPanel,
   createMediaField,
   rtextControl,
+  typographyPanel,
   checkoutFormPanel,
 } = bundle;
 
@@ -1053,6 +1055,49 @@ function createEditHarness(id, type, props) {
 
     const emailReq = panel.querySelector('[aria-label="邮箱必填"]');
     assert.strictEqual(emailReq.disabled, true, '契约强制必填项的必填复选框应锁定不可取消');
+  }
+
+  // =========================================================================
+  // 7. 排版面板三端联动：与工作台全局设备双向同步、展示继承占位、支持「继承」重置
+  // =========================================================================
+  {
+    body.replaceChildren();
+    const panel = makeElement('DIV');
+    body.appendChild(panel);
+    const typoWb = createEditHarness('h1', 'core.heading', {
+      typography: { desktop: { fontSize: '40px', textAlign: 'center' } },
+    });
+    typoWb.device = 'mobile';
+    typoWb.setDevice = function(dev) { this.device = dev; this.syncInspector(); };
+    typoWb.syncInspector = function() {
+      panel.replaceChildren();
+      typographyPanel({ panel, node: this.findNode('h1'), self: this }, 'props.typography');
+    };
+    typoWb.syncInspector();
+
+    const mobileBtn = panel.querySelector('.wb-dev-btn[data-dev="mobile"]');
+    const desktopBtn = panel.querySelector('.wb-dev-btn[data-dev="desktop"]');
+    assert.ok(mobileBtn && mobileBtn.classList.contains('is-active'), '初始设备为 mobile 时排版面板应激活手机端');
+    assert.ok(desktopBtn && desktopBtn.classList.contains('has-val'), '桌面端已有字号时应带 .has-val 指示');
+    const fsInput = panel.querySelector('.wb-unit-value');
+    assert.strictEqual(fsInput.placeholder, '40px', '手机端未覆盖字号时应提示桌面继承值 40px');
+    const inhAlignBtn = panel.querySelector('.wb-seg-btn.is-inherited');
+    assert.ok(inhAlignBtn && inhAlignBtn.textContent === '中', '手机端未覆盖对齐时应提示继承自桌面的居中对齐');
+
+    fsInput.value = '26';
+    fsInput.dispatchEvent(new Event('change'));
+    assert.strictEqual(typoWb.findNode('h1').props.typography.mobile.fontSize, '26px', '修改字号应写入 mobile 分支');
+    assert.ok(mobileBtn.classList.contains('has-val'), '写入后手机端按钮应点亮 .has-val');
+    const resetBtn = panel.querySelector('.wb-device-reset');
+    assert.ok(resetBtn && !resetBtn.hidden, '有覆盖时应展示「继承」重置按钮');
+
+    panel.querySelector('.wb-dev-btn[data-dev="tablet"]').click();
+    assert.strictEqual(typoWb.device, 'tablet', '点击排版面板的设备切换按钮应同步调用 setDevice');
+
+    typoWb.setDevice('mobile');
+    panel.querySelector('.wb-device-reset').click();
+    assert.strictEqual(typoWb.findNode('h1').props.typography.mobile, undefined, '点击「继承」应清除手机端排版覆盖');
+    assert.strictEqual(typoWb.findNode('h1').props.typography.desktop.fontSize, '40px', '清除手机端覆盖不得伤及桌面端');
   }
 })().catch(err => {
   console.error(err);

@@ -1,9 +1,12 @@
 // editor/methods/controls/text.js — 富文本/排版/图标/类名控件（从 methods/inspector.js 提取）。
 
-import { commit, get, iconInto, set } from './base.js';
+import { commit, get, set } from './base.js';
 import type { ControlContext } from './base.ts';
+import { currentDevice } from './responsive.js';
+import { effectiveWithSource } from '../../geometry.js';
 import { unitInput } from './spacing.js';
 import type { Control } from '../../contracts.ts';
+import type { Device } from '../../instance.ts';
 
 // 富文本编辑器（Trix 2.x，本地 vendor 资源 /static/vendor/trix/）：
 // 工具条与构建期白名单对齐（加粗/斜体/删除线/列表/引用/代码/链接），
@@ -351,22 +354,70 @@ function markAlignButtons(toolbar: Element, side: string): void {
 // image 样式：固定高度三端（结构字段 schema 管不到）。
 // 图片高度、标题对齐/宽度、副标题排版均已由 schema 驱动（ct tag / rtext 控件）渲染。
 export function typographyPanel(ctx: ControlContext, typoPath: string): void {
-    var device = 'desktop';
-    // [设备键, 图标名, 加载间隙的回退字]
-    var devices: Array<[string, string, string]> = [['desktop', 'monitor', '桌'], ['tablet', 'tablet', '平'], ['mobile', 'smartphone', '手']];
+    var device: Device = currentDevice(ctx);
+    var devices: Array<[Device, string, string]> = [['desktop', '桌面', '桌'], ['tablet', '平板 768px', '平'], ['mobile', '手机 375px', '手']];
+    var devLabel: Record<Device, string> = { desktop: '桌面', tablet: '平板', mobile: '手机' };
     var devRow = document.createElement('div'); devRow.className = 'wb-device-row';
     var devBtns: HTMLButtonElement[] = [];
+
+    function devHasVal(d: Device): boolean {
+        var branch = get(ctx, typoPath + '.' + d);
+        if (!branch || typeof branch !== 'object') return false;
+        var map = branch as Record<string, unknown>;
+        return ['fontSize', 'lineHeight', 'textAlign'].some(function (k) {
+            return map[k] != null && String(map[k]).trim() !== '';
+        });
+    }
+    function inheritedField(field: 'fontSize' | 'lineHeight' | 'textAlign'): { value: string; source: Device | '' } {
+        if (device === 'desktop') return { value: '', source: '' };
+        var own = get(ctx, typoPath + '.' + device + '.' + field);
+        if (own != null && String(own).trim() !== '') return { value: '', source: '' };
+        var inf = effectiveWithSource({
+            desktop: String(get(ctx, typoPath + '.desktop.' + field) || '').trim(),
+            tablet: String(get(ctx, typoPath + '.tablet.' + field) || '').trim(),
+            mobile: String(get(ctx, typoPath + '.mobile.' + field) || '').trim(),
+        }, device);
+        return inf.source && inf.source !== device ? inf : { value: '', source: '' };
+    }
+
+    var resetBtn = document.createElement('button');
+    resetBtn.type = 'button'; resetBtn.className = 'wb-device-reset';
+    resetBtn.textContent = '继承'; resetBtn.setAttribute('aria-label', '恢复继承值');
+    resetBtn.hidden = true;
+    resetBtn.addEventListener('click', function () {
+        if (device === 'desktop') return;
+        var curTypo = (get(ctx, typoPath) as Record<string, unknown> | undefined) || {};
+        var nextTypo: Record<string, unknown> = {};
+        Object.keys(curTypo).forEach(function (k) { if (k !== device) nextTypo[k] = curTypo[k]; });
+        commit(ctx, typoPath, nextTypo, function () { rebuild(); });
+    });
+
+    function syncBadges(): void {
+        devBtns.forEach(function (x) {
+            var xd = x.dataset.dev as Device;
+            x.classList.toggle('is-active', xd === device);
+            x.setAttribute('aria-pressed', xd === device ? 'true' : 'false');
+            x.classList.toggle('has-val', devHasVal(xd));
+        });
+        resetBtn.hidden = !(device !== 'desktop' && devHasVal(device));
+    }
+
     devices.forEach(function (d) {
         var b = document.createElement('button');
-        b.type = 'button'; b.className = 'wb-dev-btn'; b.title = d[0]; b.dataset.dev = d[0];
-        var ico = document.createElement('span'); iconInto(ico, d[1], d[2]); b.appendChild(ico);
+        b.type = 'button'; b.className = 'wb-dev-btn'; b.title = d[1]; b.setAttribute('aria-label', d[1]); b.dataset.dev = d[0];
+        var ico = document.createElement('span'); ico.className = 'wb-device-icon'; ico.textContent = d[2]; b.appendChild(ico);
         b.addEventListener('click', function () {
-            device = d[0];
-            devBtns.forEach(function (x) { x.classList.toggle('is-active', x.dataset.dev === device); });
-            rebuild();
+            if (ctx.self && typeof ctx.self.setDevice === 'function') {
+                ctx.self.setDevice(d[0]);
+            } else {
+                device = d[0];
+                rebuild();
+            }
         });
         devBtns.push(b); devRow.appendChild(b);
     });
+    devRow.appendChild(resetBtn);
+
     var host = document.createElement('div');
     var wrapAll = document.createElement('div'); wrapAll.className = 'wb-field wb-typo-group';
     var head = document.createElement('div'); head.className = 'wb-typo-head';
@@ -378,22 +429,46 @@ export function typographyPanel(ctx: ControlContext, typoPath: string): void {
     function base() { return typoPath + '.' + device; }
     function rebuild() {
         host.innerHTML = '';
-        devBtns.forEach(function (x) { x.classList.toggle('is-active', x.dataset.dev === device); });
+        syncBadges();
         var save = ctx.panel;
         ctx.panel = host;
-        unitInput(ctx, '字号', base() + '.fontSize', ['px', 'rem', 'em', 'vw']);
-        unitInput(ctx, '行高', base() + '.lineHeight', ['', 'px', 'rem']);
+        var fsInh = inheritedField('fontSize');
+        unitInput(ctx, '字号', base() + '.fontSize', ['px', 'rem', 'em', 'vw'], {
+            placeholder: fsInh.value,
+            inherited: !!fsInh.value,
+            hint: fsInh.source ? '继承自' + devLabel[fsInh.source] + '：' + fsInh.value : '',
+            onChange: syncBadges,
+        });
+        var lhInh = inheritedField('lineHeight');
+        unitInput(ctx, '行高', base() + '.lineHeight', ['', 'px', 'rem'], {
+            placeholder: lhInh.value,
+            inherited: !!lhInh.value,
+            hint: lhInh.source ? '继承自' + devLabel[lhInh.source] + '：' + lhInh.value : '',
+            onChange: syncBadges,
+        });
         var alignSeg = document.createElement('div'); alignSeg.className = 'wb-seg';
         var aligns = [['left', '左'], ['center', '中'], ['right', '右'], ['justify', '两端']];
-        var cur = get(ctx, base() + '.textAlign') || '';
+        var cur = String(get(ctx, base() + '.textAlign') || '');
+        var alignInh = cur ? { value: '', source: '' as Device | '' } : inheritedField('textAlign');
         var btns: HTMLButtonElement[] = [];
         aligns.forEach(function (a) {
             var b = document.createElement('button');
             b.type = 'button'; b.className = 'wb-seg-btn'; b.textContent = a[1];
             if (cur === a[0]) b.classList.add('is-active');
+            else if (!cur && alignInh.value === a[0]) {
+                b.classList.add('is-inherited');
+                if (alignInh.source) b.title = '继承自' + devLabel[alignInh.source];
+            }
             b.addEventListener('click', function () {
-                commit(ctx, base() + '.textAlign', a[0]);
-                btns.forEach(function (x) { x.classList.toggle('is-active', x === b); });
+                var nextAlign = cur === a[0] ? '' : a[0];
+                cur = nextAlign;
+                commit(ctx, base() + '.textAlign', nextAlign);
+                var nextInh = cur ? { value: '', source: '' as Device | '' } : inheritedField('textAlign');
+                btns.forEach(function (x, idx) {
+                    x.classList.toggle('is-active', cur === aligns[idx][0]);
+                    x.classList.toggle('is-inherited', !cur && nextInh.value === aligns[idx][0]);
+                });
+                syncBadges();
             });
             btns.push(b); alignSeg.appendChild(b);
         });

@@ -271,6 +271,14 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                     var button = document.getElementById(id);
                     if (button) button.addEventListener('click', controls[id]);
                 });
+                document.querySelectorAll<HTMLElement>('[data-wb-set-device]').forEach(function (pill) {
+                    pill.addEventListener('click', function () {
+                        var dev = pill.dataset.wbSetDevice;
+                        if (dev === 'desktop' || dev === 'tablet' || dev === 'mobile') {
+                            self.setDevice(dev);
+                        }
+                    });
+                });
                 // 画布加载后重新绑定拖放，并同步大纲树高亮。
                 var frame = document.getElementById('wb-canvas');
                 if (frame instanceof HTMLIFrameElement) {

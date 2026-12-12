@@ -68,6 +68,13 @@ export const stateMethods: EditorMethods<
                 button.setAttribute('aria-pressed', k === d ? 'true' : 'false');
             }
         });
+        if (typeof document.querySelectorAll === 'function') {
+            document.querySelectorAll<HTMLElement>('[data-wb-set-device]').forEach(function (pill) {
+                var match = pill.dataset.wbSetDevice === d;
+                pill.classList.toggle('is-active', match);
+                pill.setAttribute('aria-pressed', match ? 'true' : 'false');
+            });
+        }
         var label = document.getElementById('wb-device-label');
         if (label) label.textContent = { desktop: '响应式', tablet: '平板 · 768 px', mobile: '手机 · 375 px' }[d] || '响应式';
         // 顶栏切换设备时检查器就地重渲染，响应式控件按新端重读值。

@@ -78,7 +78,7 @@ type CanvasPageResp struct {
 	RenderModeLabel string `view:"renderModeLabel"`
 
 	// 顶栏语种切换器的事实：工程启用语种、主语言与当前编辑语种。
-	Langs       []string `view:"langs"`
+	Langs       []string `view:"projectLangs"`
 	DefaultLang string   `view:"defaultLang"`
 	CurrentLang string   `view:"lang"`
 }

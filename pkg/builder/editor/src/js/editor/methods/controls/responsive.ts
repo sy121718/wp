@@ -61,24 +61,20 @@ export function writeResponsiveNumber(ctx: ControlContext, path: string, device:
 }
 
 /** 设备图标名（与现有 Lucide 图标目录一致）。 */
-var DEVICE_ICON: Record<Device, string> = { desktop: 'monitor', tablet: 'tablet', mobile: 'smartphone' };
 var DEVICE_TEXT: Record<Device, string> = { desktop: '桌', tablet: '平', mobile: '手' };
-var DEVICE_LABEL: Record<Device, string> = { desktop: '桌面', tablet: '平板', mobile: '手机' };
+var DEVICE_LABEL: Record<Device, string> = { desktop: '桌面', tablet: '平板 768px', mobile: '手机 375px' };
 
-/** 画一枚设备图标；图标库未就绪时回退到单字，避免按钮空白。 */
+/** 画一枚紧凑设备徽标（桌 / 平 / 手）：始终清晰可辨，不依赖图标字体或缩小 SVG 框。 */
 function deviceIcon(d: Device): HTMLElement {
     var span = document.createElement('span');
     span.className = 'wb-device-icon';
-    if (window.WPIcons && typeof window.WPIcons.svg === 'function') {
-        try { span.innerHTML = window.WPIcons.svg(DEVICE_ICON[d]); } catch (e) { /* 回退文字 */ }
-    }
-    if (!span.firstChild) span.textContent = DEVICE_TEXT[d];
+    span.textContent = DEVICE_TEXT[d];
     return span;
 }
 
 /**
- * deviceSwitcher 紧凑设备切换器：静止只显示当前端，hover / 聚焦时展开三端。
- * 点击切换的是全局设备（顶栏同源）；带值时按钮加深，非桌面端可「继承」回桌面值。
+ * deviceSwitcher 紧凑三端设备切换器：三端胶囊常显，当前端高亮、已覆盖端带指示点。
+ * 点击切换的是全局设备（顶栏同源）；非桌面端有覆盖时可「继承」回桌面/平板值。
  */
 export function deviceSwitcher(
     ctx: ControlContext,

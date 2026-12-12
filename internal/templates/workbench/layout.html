@@ -79,12 +79,12 @@
 
         {* 语种切换器：列当前工程启用语种，切语种后整页按 lang 重新进入，
            画布与检查器都以该语种为准（非主语言时画布走 Overlay）。 *}
-        {{if isset(.langs) && len(.langs) > 0}}
+        {{if isset(.projectLangs) && len(.projectLangs) > 0}}
         {{curLang := .lang}}
         <div class="wb-topbar-lang" role="group" aria-label="{{t("wbLangLabel", "编辑语种")}}">
             <label class="wb-lang-label" for="wb-lang">{{t("wbLangLabel", "编辑语种")}}</label>
             <select id="wb-lang" class="wb-lang-select" data-wb-default-lang="{{.defaultLang}}">
-                {{range _, code := .langs}}<option value="{{code}}"{{if code == curLang}} selected{{end}}>{{code}}</option>{{end}}
+                {{range _, code := .projectLangs}}<option value="{{code}}"{{if code == curLang}} selected{{end}}>{{code}}</option>{{end}}
             </select>
         </div>
         {{end}}
@@ -94,7 +94,7 @@
             <button type="button" class="wb-icon-btn" id="wb-redo" disabled aria-label="{{t("wbBottomRedo", "重做")}}" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true"></span></button>
             <button type="button" class="wb-icon-btn" id="wb-ruler-toggle" aria-pressed="true" aria-label="刻度线" title="隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true"></span></button>
             <label class="wb-grid-step" id="wb-ruler-step-wrap" title="网格吸附步长（px）">网格 <input id="wb-ruler-step" type="number" min="1" max="200" step="1" value="10" inputmode="numeric" aria-label="网格吸附步长"></label>
-            {{if isset(.instanceMode)}}
+            {{if isset(.instanceMode) && .instanceMode}}
             {* 双轨状态条（迁移 282）：编辑者必须随时知道改的是共享模板还是这一个商品。
                renderModeLabel 由 Go 侧按请求语言取词（workbench_instance.go），这里只输出成品文案。 *}
             <span class="wb-status" id="wb-instance-mode" title="{{.renderModeLabel}}">{{.renderModeLabel}}</span>
