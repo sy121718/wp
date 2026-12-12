@@ -25,7 +25,8 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--sky-c-text-mute, #6b7280);
+  /* 轨道底色是淡灰，弱化灰在此只有 4.33:1，改用次文字色保证 12px 可读。 */
+  color: var(--sky-c-text-secondary, #4b5563);
   font-size: var(--sky-fs-sm, 12px);
   font-weight: 500;
   cursor: pointer;

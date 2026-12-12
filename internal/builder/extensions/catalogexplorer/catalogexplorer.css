@@ -81,7 +81,8 @@
   color: var(--sky-c-on-primary, #fff);
 }
 
-@hover & .sky-ce-col-btn:hover {
+/* 当前选中项是主色底 + 白字；悬停若再染主色会变成同色不可读。 */
+@hover & .sky-ce-col-btn:not(.is-active):hover {
   color: {{accentColor}};
 }
 

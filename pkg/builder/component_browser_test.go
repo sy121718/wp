@@ -98,6 +98,7 @@ func TestBuilderComponentBrowser(t *testing.T) {
 		Width      int64
 		Interacted bool
 		Audit      browser.QualityReport
+		Contrast   struct{ Measured, Unchecked, Probed int }
 	}
 	if err := json.Unmarshal(out, &samples); err != nil {
 		t.Fatal(err)
@@ -111,6 +112,7 @@ func TestBuilderComponentBrowser(t *testing.T) {
 		}
 	}
 	interactions := map[string]int{}
+	contrastMeasured, contrastUnchecked, contrastProbed := 0, 0, 0
 	for _, s := range samples {
 		name := fmt.Sprintf("%s-%s-%d", s.Type, s.Mode, s.Width)
 		if !want[name] || s.Audit.Coverage["space"] == 0 {
@@ -119,6 +121,11 @@ func TestBuilderComponentBrowser(t *testing.T) {
 		delete(want, name)
 		if s.Mode == "publish" && s.Interacted {
 			interactions[s.Type]++
+		}
+		if s.Mode == "publish" {
+			contrastMeasured += s.Contrast.Measured
+			contrastUnchecked += s.Contrast.Unchecked
+			contrastProbed += s.Contrast.Probed
 		}
 		s.Audit.LogQuality(t, s.Type, s.Width, s.Mode, "builder/"+name+".png")
 	}
@@ -131,7 +138,12 @@ func TestBuilderComponentBrowser(t *testing.T) {
 			t.Errorf("%s 未完成三个视口的发布交互", name)
 		}
 	}
-	stats, err := json.Marshal(map[string]any{"types": len(types), "samples": len(samples), "interactions": interactions})
+	// 对比度只对带文字的交互控件测量；图标按钮的可访问名由 a11y 审计负责。
+	if contrastMeasured < 80 || contrastProbed < 40 {
+		t.Fatalf("交互文字对比度覆盖面不足：测量 %d、控件 %d、需复核 %d", contrastMeasured, contrastProbed, contrastUnchecked)
+	}
+	stats, err := json.Marshal(map[string]any{"types": len(types), "samples": len(samples), "interactions": interactions,
+		"contrast": map[string]int{"measured": contrastMeasured, "probed": contrastProbed, "unchecked": contrastUnchecked}})
 	if err != nil {
 		t.Fatal(err)
 	}

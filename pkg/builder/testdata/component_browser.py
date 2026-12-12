@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import sys
 from urllib.parse import urlsplit
 
@@ -11,6 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 root = Path(sys.argv[1])
 repo = Path(__file__).resolve().parents[3]
 quality = (repo / 'pkg/test/browser/quality.js').read_text(encoding='utf-8')
+visual = (repo / 'pkg/test/browser/visual.js').read_text(encoding='utf-8')
 evidence = os.getenv('GOWP_TEST_EVIDENCE')
 files = {'/' + path.name: path for path in root.glob('*.html')}
 media = {f'/static/img/{path.name}': path for path in (repo / 'internal/templates/static/img').glob('*.svg')}
@@ -144,6 +146,43 @@ def exercise(page, name):
     return True
 
 
+def contrast(page, box, name, width):
+    """交互文字在默认与悬停态都要可读；纯图标按钮只查可访问名，由无障碍用例负责。"""
+    page.mouse.move(0, 0)
+    targets = box.locator(':is(a,button,summary,input[type=submit],input[type=button],label)').filter(has_text=re.compile(r'\S'))
+    measured = unchecked = probed = 0
+    for i in range(min(targets.count(), 6)):
+        el = targets.nth(i)
+        if not el.is_visible():
+            continue
+        el.scroll_into_view_if_needed()
+        el.evaluate("el => el.setAttribute('data-audit-contrast', '')")
+        base = page.evaluate('((' + visual + ')("[data-audit-contrast]", "label", false))')
+        # 悬停才展开的下拉/子菜单在指针移开时本就隐藏，不算可测样本。
+        if any('不可见' in err for err in base['errors']):
+            el.evaluate("el => el.removeAttribute('data-audit-contrast')")
+            unchecked += 1
+            continue
+        states = [('默认', base)]
+        try:
+            el.hover(timeout=1500)
+            page.wait_for_timeout(40)
+            states.append(('悬停', page.evaluate('((' + visual + ')("[data-audit-contrast]", "label", false))')))
+        except Exception:
+            pass
+        finally:
+            el.evaluate("el => el.removeAttribute('data-audit-contrast')")
+        page.mouse.move(0, 0)
+        probed += 1
+        for state, result in states:
+            if result['errors']:
+                raise AssertionError(f'{name} {width}px 交互文字{state}态不可读：{result["errors"][:2]}')
+            if not result['measured'] and result['review']:
+                unchecked += 1
+            measured += result['measured']
+    return dict(measured=measured, unchecked=unchecked, probed=probed)
+
+
 def inspect(page, typ, mode, width):
     selector = '.sky-c-n1-b-block-heading' if typ == 'core.layoutSlot' else '.sky-c-n1'
     page.goto(f'https://builder.test/{typ}-{mode}.html')
@@ -183,8 +222,11 @@ def inspect(page, typ, mode, width):
     assert audit['coverage']['space'] == 1, '组件不可见'
     if evidence:
         page.screenshot(path=Path(evidence) / 'current/builder' / f'{typ}-{mode}-{width}.png')
-    interacted = mode == 'publish' and exercise(page, name)
-    return dict(type=typ, mode=mode, width=width, audit=audit, interacted=interacted)
+    report = dict(type=typ, mode=mode, width=width, audit=audit)
+    if mode == 'publish':
+        report['contrast'] = contrast(page, box, name, width)
+        report['interacted'] = exercise(page, name)
+    return report
 
 
 samples, errors = [], []

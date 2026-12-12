@@ -98,7 +98,8 @@
   border: 0;
   border-radius: 999px;
   background: var(--sky-c-surface-muted, #f3f4f6);
-  color: var(--sky-c-text-mute, #6b7280);
+  /* 灰底上的弱化灰只有 4.39:1，关闭符号改用次文字色。 */
+  color: var(--sky-c-text-secondary, #4b5563);
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
