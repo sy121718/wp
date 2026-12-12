@@ -1,6 +1,6 @@
 {* admin/order/drawers/order_replace_form.html — 凭证换品宽抽屉：释放旧预占、预占新 SKU、追加留痕，保留原购记录。 *}
 {{o := .Order}}
-<form data-write method="post" action="/admin/orders/replace-item"
+<form data-drawer-fragment data-write method="post" action="/admin/orders/replace-item"
       hx-post="/admin/orders/replace-item" hx-target="find [data-write-result]"
       hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload
       class="form-stack">

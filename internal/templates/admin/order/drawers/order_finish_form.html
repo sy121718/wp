@@ -1,6 +1,6 @@
 {* admin/order/drawers/order_finish_form.html — 人工完结宽抽屉：前置全包裹已发、无进行中售后；计算利润并冻结。 *}
 {{o := .Order}}{{statusLabel := .OrderStatusLabel}}
-<form data-write method="post" action="/admin/orders/finish"
+<form data-drawer-fragment data-write method="post" action="/admin/orders/finish"
       hx-post="/admin/orders/finish" hx-target="find [data-write-result]"
       hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload
       class="form-stack">

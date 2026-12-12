@@ -1,6 +1,6 @@
 {* admin/order/drawers/order_dispatch_form.html — 分包推单宽抽屉：给每行订单项指定包裹序号与件数，订单转待出库，不扣库存。 *}
 {{o := .Order}}
-<form data-write method="post" action="/admin/orders/dispatch"
+<form data-drawer-fragment data-write method="post" action="/admin/orders/dispatch"
       hx-post="/admin/orders/dispatch" hx-target="find [data-write-result]"
       hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload
       class="form-stack">

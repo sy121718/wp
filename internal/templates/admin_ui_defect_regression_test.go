@@ -382,3 +382,38 @@ func TestSegmentBuilderSubmitInsideRoot(t *testing.T) {
 		}
 	}
 }
+
+// 抽屉片段必须声明 data-drawer-fragment（直接写或在 drawer_shell 的 drawerOpen 内），
+// 否则 wp-htmx.ts 的 drawerFragmentOf 会把 200 HTML 静默拒收并让抽屉一直空白。
+func TestDrawerFragmentsHaveRootMarker(t *testing.T) {
+	var files []string
+	err := filepath.WalkDir("admin", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(path) != ".html" {
+			return err
+		}
+		if filepath.Base(filepath.Dir(path)) == "drawers" {
+			files = append(files, path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("遍历抽屉目录失败: %v", err)
+	}
+	if len(files) == 0 {
+		t.Fatal("没有找到任何抽屉模板")
+	}
+	var bad []string
+	for _, f := range files {
+		raw, rerr := os.ReadFile(f)
+		if rerr != nil {
+			t.Fatalf("读取 %s 失败: %v", f, rerr)
+		}
+		txt := string(raw)
+		if !strings.Contains(txt, "data-drawer-fragment") && !strings.Contains(txt, "drawerOpen(") {
+			bad = append(bad, f)
+		}
+	}
+	if len(bad) > 0 {
+		t.Errorf("以下抽屉模板缺少 data-drawer-fragment（或 drawerOpen），点击后抽屉将为空白：\n%s", strings.Join(bad, "\n"))
+	}
+}
