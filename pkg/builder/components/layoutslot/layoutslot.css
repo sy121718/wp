@@ -1,6 +1,6 @@
 &[data-header-overlap="1"] {
   position: relative;
-  z-index: 40;
+  z-index: calc(var(--sky-z-sticky, 30) + 10);
   margin-bottom: calc(-1 * var(--sky-hdr-height, 72px));
   transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
 }
@@ -8,15 +8,25 @@
 &[data-header-sticky="stick"], &[data-header-sticky="smart"] {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: calc(var(--sky-z-sticky, 30) + 10);
   transition: transform .25s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease;
 }
 
 &[data-header-overlap="1"][data-header-sticky="stick"], &[data-header-overlap="1"][data-header-sticky="smart"] {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: calc(var(--sky-z-sticky, 30) + 10);
   margin-bottom: calc(-1 * var(--sky-hdr-height, 72px));
+}
+
+/* 页眉自身是粘性/定位层叠上下文时，内部抽屉或全屏浮层开启必须抬升页眉宿主层级，
+   避免页面下方高 z-index 区块压住或裁切页眉里的购物车抽屉与搜索模态层。 */
+&:has(.sky-cart-icon-details[open], .sky-nav-toggle:checked) {
+  z-index: var(--sky-z-drawer, 60);
+}
+
+&:has(.sky-hb-full[open], .sky-search-modal:not([hidden])) {
+  z-index: var(--sky-z-modal, 900);
 }
 
 &.is-scrolled, &.is-menu-open {

@@ -16,8 +16,9 @@ var componentTokenFallbacks = map[string][]string{
 	"--sky-c-surface":       {"#fff"},
 	"--sky-c-surface-muted": {"#f3f4f6"},
 	"--sky-c-surface-alt":   {"rgba(0,0,0,0.03)", "rgba(0,0,0,0.05)"},
-	"--sky-c-text":          {"#111827"},
-	"--sky-c-text-muted":    {"#6b7280"},
+	"--sky-c-text":           {"#111827"},
+	"--sky-c-text-secondary": {"#4b5563"},
+	"--sky-c-text-muted":     {"#6b7280"},
 	"--sky-c-text-mute":     {"#6b7280"},
 	"--sky-c-muted":         {"#6b7280"},
 	"--sky-c-heading":       {"#000"},
@@ -55,6 +56,12 @@ var componentTokenFallbacks = map[string][]string{
 	"--sky-fs-xs":        {"11px"}, "--sky-fs-sm": {"12px"}, "--sky-fs-base": {"13px"},
 	"--sky-fs-md": {"14px"}, "--sky-fs-lg": {"16px"}, "--sky-fs-xl": {"20px"},
 	"--sky-fs-2xl": {"24px"},
+
+	"--sky-z-float":    {"25"},
+	"--sky-z-sticky":   {"30"},
+	"--sky-z-dropdown": {"50"},
+	"--sky-z-drawer":   {"60"},
+	"--sky-z-modal":    {"900"},
 }
 
 // 孤儿令牌判据只抓「本该是 --sky-c-* 却漏了 -c- 段」的旧名。
@@ -69,13 +76,13 @@ var orphanColorNames = map[string]bool{
 }
 
 var componentTokenRefRe = regexp.MustCompile(
-	`var\(\s*(--sky-(?:c|space|radius|fs|border-width|shadow)-[a-z0-9-]+)\s*,\s*([^()]*(?:\([^()]*\)[^()]*)*)\)`)
+	`var\(\s*(--sky-(?:c|space|radius|fs|border-width|shadow|z)-[a-z0-9-]+)\s*,\s*([^()]*(?:\([^()]*\)[^()]*)*)\)`)
 
 var componentBareTokenRefRe = regexp.MustCompile(
-	`var\(\s*(--sky-(?:c|space|radius|fs)-[a-z0-9-]+)\s*\)`)
+	`var\(\s*(--sky-(?:c|space|radius|fs|z)-[a-z0-9-]+)\s*\)`)
 
 func tokenNeedsFallback(token string) bool {
-	for _, prefix := range []string{"--sky-c-", "--sky-space-", "--sky-radius-", "--sky-fs-"} {
+	for _, prefix := range []string{"--sky-c-", "--sky-space-", "--sky-radius-", "--sky-fs-", "--sky-z-"} {
 		if strings.HasPrefix(token, prefix) {
 			return true
 		}

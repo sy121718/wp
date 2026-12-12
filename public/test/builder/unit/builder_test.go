@@ -7,7 +7,7 @@ import (
 	"go_wp/pkg/builder"
 )
 
-const validPageJSON = `{"settings":{"layout":{"mode":"boxed","maxWidth":"1200px","safePadding":{"desktop":"16px","tablet":"12px","mobile":"8px"}},"base":{"backgroundColor":"#ffffff","backgroundImage":"/img/bg.jpg","backgroundFixed":true},"seo":{"title":"测试页","description":"页面描述"},"bodyClasses":["custom-theme"]},"root":[{"id":"hero","type":"core.container","props":{"tag":"section","layout":{"engine":"grid","grid":{"columns":{"desktop":4,"tablet":2,"mobile":1},"columnGap":"16px","rowGap":"8px"}},"box":{"overflow":"hidden"},"visual":{"bgGradient":"linear-gradient(to right, #fff, #000)","borderWidth":"1px","borderStyle":"solid","borderColor":"#ddd","radius":"8px","shadow":"md"},"interaction":{"hoverLift":true,"entrance":"fade-in"},"advanced":{"padding":{"desktop":{"top":"40px","right":"24px","bottom":"40px","left":"24px"},"tablet":{"top":"24px","right":"16px","bottom":"24px","left":"16px"},"mobile":{"top":"16px","right":"16px","bottom":"16px","left":"16px"}},"minHeight":{"desktop":"200px"}}},"children":[{"id":"nav-bar","type":"core.container","props":{"tag":"nav","layout":{"engine":"flex","flex":{"direction":"row","justify":"between","align":"center","wrap":true,"gap":"12px"}},"interaction":{"sticky":true,"stickyTop":"8px"}}}]}]}`
+const validPageJSON = `{"settings":{"layout":{"mode":"boxed","maxWidth":"1200px","safePadding":{"desktop":"16px","tablet":"12px","mobile":"8px"}},"base":{"backgroundColor":"#ffffff","backgroundImage":"/img/bg.jpg","backgroundFixed":true},"seo":{"title":"测试页","description":"页面描述"},"bodyClasses":["custom-theme"]},"root":[{"id":"hero","type":"core.container","props":{"tag":"section","layout":{"engine":"grid","grid":{"columns":{"desktop":4,"tablet":2,"mobile":1},"columnGap":"16px","rowGap":"8px"}},"box":{"overflow":"hidden"},"visual":{"bgGradient":"linear-gradient(to right, #fff, #000)","borderWidth":"1px","borderStyle":"solid","borderColor":"#ddd","radius":"8px","shadow":"md"},"advanced":{"interaction":{"hoverLift":true,"entrance":"fade-in"},"padding":{"desktop":{"top":"40px","right":"24px","bottom":"40px","left":"24px"},"tablet":{"top":"24px","right":"16px","bottom":"24px","left":"16px"},"mobile":{"top":"16px","right":"16px","bottom":"16px","left":"16px"}},"minHeight":{"desktop":"200px"}}},"children":[{"id":"nav-bar","type":"core.container","props":{"tag":"nav","layout":{"engine":"flex","flex":{"direction":"row","justify":"between","align":"center","wrap":true,"gap":"12px"}},"advanced":{"interaction":{"sticky":true,"stickyTop":"8px"}}}}]}]}`
 
 func parse(t *testing.T, jsonStr string) *builder.Page {
 	t.Helper()
@@ -81,9 +81,9 @@ func TestContainerFlexAndGrid(t *testing.T) {
 	}
 	for _, want := range []string{
 
-		"grid-template-columns: repeat(4, 1fr)",
-		"repeat(2, 1fr)",
-		"repeat(1, 1fr)",
+		"grid-template-columns: repeat(4, minmax(0, 1fr))",
+		"repeat(2, minmax(0, 1fr))",
+		"repeat(1, minmax(0, 1fr))",
 		"column-gap: 16px",
 		"row-gap: 8px",
 
@@ -197,7 +197,7 @@ func TestValidateErrors(t *testing.T) {
 		{"栅格列数越界", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"a","type":"core.container","props":{"tag":"div","layout":{"engine":"grid","grid":{"columns":{"desktop":13}}}}}]}`, "1~12"},
 
 		{"非法阴影级别", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"a","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{}},"visual":{"shadow":"xxl"}}}]}`, "无效的阴影级别"},
-		{"非法入场动效", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"a","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{}},"interaction":{"entrance":"spin"}}}]}`, "无效的入场动效"},
+		{"非法入场动效", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"a","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{}},"advanced":{"interaction":{"entrance":"spin"}}}}]}`, "无效的入场动效"},
 		{"节点ID重复", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"a","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{}}},"children":[{"id":"a","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{}}}}]}]}`, "ID 重复"},
 		{"未知组件类型", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"a","type":"core.weather","props":{}}]}`, "不支持的组件类型"},
 		{"非法body class", `{"settings":{"layout":{"mode":"full"},"bodyClasses":["a b"]},"root":[]}`, "无效的 body 自定义 class"},

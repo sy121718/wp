@@ -283,7 +283,7 @@ func TestSafeAreaDecls(t *testing.T) {
 func TestStickyAutoZIndex(t *testing.T) {
 	b := &CSSBuckets{}
 	CompileAdvanced("n1", &AdvancedProps{Interaction: InteractionProps{Sticky: true}}, b)
-	if !strings.Contains(b.String(), "z-index: 10") {
+	if !strings.Contains(b.String(), "z-index: var(--sky-z-sticky, 30)") {
 		t.Errorf("吸顶未自动抬升层叠\n%s", b.String())
 	}
 
@@ -293,7 +293,7 @@ func TestStickyAutoZIndex(t *testing.T) {
 	if !strings.Contains(css2, "z-index: 50") {
 		t.Errorf("用户 ZIndex 未生效\n%s", css2)
 	}
-	if strings.Contains(css2, "z-index: 10") {
+	if strings.Contains(css2, "z-index: var(--sky-z-sticky, 30)") {
 		t.Errorf("用户 ZIndex 不应被吸顶缺省覆盖\n%s", css2)
 	}
 }

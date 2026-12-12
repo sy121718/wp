@@ -40,8 +40,6 @@ function readResponsivePosition(pos: unknown, device: string): string {
 export function isNodeSticky(node: ComponentNode, device = 'desktop'): boolean {
     if (!node || !node.props) return false;
     const props = node.props as Record<string, unknown>;
-    const containerIA = props.interaction as Record<string, unknown> | undefined;
-    if (containerIA && containerIA.sticky === true) return true;
     const adv = props.advanced as Record<string, unknown> | undefined;
     if (!adv) return false;
     const advIA = adv.interaction as Record<string, unknown> | undefined;

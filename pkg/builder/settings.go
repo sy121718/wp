@@ -309,16 +309,16 @@ func compileSettingsCSS(s *PageSettings, b *core.CSSBuckets) {
 	//     与「全宽铺满视口」的意图冲突。Safari 15 只认前缀写法，两条都写。
 	//   - body 默认 margin: 8px。全宽模式下 compileSettingsCSS 不输出任何
 	//     max-width/padding，这 8px 就是用户看到的「所有组件离边缘有细小空白」。
-	b.Add(core.BreakpointDesktop, "html", []string{
+	b.AddReset(core.BreakpointDesktop, "html", []string{
 		"-webkit-text-size-adjust: 100%",
 		"text-size-adjust: 100%",
 	})
 
 	// 全站统一 border-box：组件把 padding/border 算进自己声明的宽度和高度，
 	// 否则 width:100% + padding 会向外溢出容器（输入框、按钮、更多链接都踩过）。
-	// 放在 sky-base 层（最低优先级）：组件自己在更高层声明的 box-sizing 仍然覆盖它，
-	// 因此不存在「全局规则改掉组件既定行为」的情况。
-	b.Add(core.BreakpointDesktop, "*, *::before, *::after", []string{"box-sizing: border-box"})
+	// 放在 sky-reset 层（最低优先级）：组件自己在更高层声明的规则仍然覆盖它，
+	// 不会出现 body.sky-boxed .sky-section (0,2,1) 反向压过节点显式配置的情况。
+	b.AddReset(core.BreakpointDesktop, "*, *::before, *::after", []string{"box-sizing: border-box"})
 
 	const defaultSansFontFamily = `var(--sky-font-body, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif)`
 	var themeBodyFont string
@@ -343,9 +343,9 @@ func compileSettingsCSS(s *PageSettings, b *core.CSSBuckets) {
 	}
 
 	body = append(body, "container-name: sky-theme")
-	b.Add(core.BreakpointDesktop, "body", body)
+	b.AddReset(core.BreakpointDesktop, "body", body)
 
-	b.Add(core.BreakpointDesktop, "."+core.SROnlyClass, []string{
+	b.AddReset(core.BreakpointDesktop, "."+core.SROnlyClass, []string{
 		"position: absolute",
 		"width: 1px",
 		"height: 1px",
@@ -372,15 +372,15 @@ func compileSettingsCSS(s *PageSettings, b *core.CSSBuckets) {
 		sec = append(sec, "padding-left: "+v)
 		sec = append(sec, "padding-right: "+v)
 	}
-	b.Add(core.BreakpointDesktop, "body."+bodyClassBoxed+" ."+core.SectionClass, sec)
+	b.AddReset(core.BreakpointDesktop, "body."+bodyClassBoxed+" ."+core.SectionClass, sec)
 
 	if v := s.Layout.SafePadding.Tablet; v != "" {
-		b.Add(core.BreakpointTablet, "body."+bodyClassBoxed+" ."+core.SectionClass, []string{
+		b.AddReset(core.BreakpointTablet, "body."+bodyClassBoxed+" ."+core.SectionClass, []string{
 			"padding-left: " + v, "padding-right: " + v,
 		})
 	}
 	if v := s.Layout.SafePadding.Mobile; v != "" {
-		b.Add(core.BreakpointMobile, "body."+bodyClassBoxed+" ."+core.SectionClass, []string{
+		b.AddReset(core.BreakpointMobile, "body."+bodyClassBoxed+" ."+core.SectionClass, []string{
 			"padding-left: " + v, "padding-right: " + v,
 		})
 	}

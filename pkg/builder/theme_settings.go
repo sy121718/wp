@@ -308,6 +308,9 @@ func themeVars(t *ThemeSettings) []string {
 	if shade, ok := surfaceShade(c.Surface, c.Text, 94); ok {
 		add("c-surface-alt", shade)
 	}
+	if sec, ok := surfaceShade(c.Text, c.Surface, 75); ok {
+		add("c-text-secondary", sec)
+	}
 	add("c-border", c.Border)
 
 	h := t.Typography.Heading
@@ -364,6 +367,16 @@ func themeVars(t *ThemeSettings) []string {
 	// 站点选了哪一档只决定「默认」，其余档位仍要可用（组件可以各自配不同档）。
 	for _, level := range []string{"sm", "md", "lg", "xl"} {
 		add("shadow-"+level, shadowLevelValues[level])
+	}
+	// 全站五档层级尺度：漂浮挂件 / 吸顶区块 / 下拉菜单 / 侧滑抽屉 / 阻塞模态层。
+	for _, z := range []struct{ name, val string }{
+		{"z-float", "25"},
+		{"z-sticky", "30"},
+		{"z-dropdown", "50"},
+		{"z-drawer", "60"},
+		{"z-modal", "900"},
+	} {
+		add(z.name, z.val)
 	}
 
 	m := t.Motion
@@ -468,11 +481,12 @@ func ThemeVarsCSS(t *ThemeSettings) string {
 	}
 	out := ":root{\n  " + strings.Join(vars, ";\n  ") + ";\n}"
 
+	var elemRules []string
 	if strings.TrimSpace(t.Typography.Heading.FontFamily) != "" {
-		out += "\nh1,h2,h3,h4,h5,h6{font-family:var(--sky-heading-font,inherit)}"
+		elemRules = append(elemRules, "h1,h2,h3,h4,h5,h6{font-family:var(--sky-heading-font,inherit)}")
 	}
 	if strings.TrimSpace(t.Typography.Body.FontFamily) != "" {
-		out += "\nbody{font-family:var(--sky-body-font,inherit)}"
+		elemRules = append(elemRules, "body{font-family:var(--sky-body-font,inherit)}")
 	}
 
 	// 正文字号与行高此前只产出变量、无人消费，后台改主题不会生效。
@@ -484,15 +498,20 @@ func ThemeVarsCSS(t *ThemeSettings) string {
 		bodyType = append(bodyType, "line-height:var(--sky-body-line,inherit)")
 	}
 	if len(bodyType) > 0 {
-		out += "\nbody{" + strings.Join(bodyType, ";") + "}"
+		elemRules = append(elemRules, "body{"+strings.Join(bodyType, ";")+"}")
 	}
 
 	if strings.TrimSpace(t.Typography.Body.Color) != "" {
-		out += "\nbody{color:var(--sky-body-color,inherit)}"
+		elemRules = append(elemRules, "body{color:var(--sky-body-color,inherit)}")
 	}
 
 	if strings.TrimSpace(t.Colors.Background) != "" {
-		out += "\nbody{background-color:var(--sky-c-bg,transparent)}"
+		elemRules = append(elemRules, "body{background-color:var(--sky-c-bg,transparent)}")
+	}
+	if len(elemRules) > 0 {
+		// 在任何 @layer 块打开前锁定整站层序，保证主题基准元素规则落在最低层 @layer sky-reset，
+		// 不压过页面级背景覆写（后声明的 compileSettingsCSS）或高层组件/节点样式。
+		out += "\n" + core.LayerOrderDecl + "\n@layer sky-reset {\n" + strings.Join(elemRules, "\n") + "\n}"
 	}
 	return out
 }

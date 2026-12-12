@@ -6,6 +6,7 @@
    颜色全部走 {{变量}} 或带兜底的 --sky-* 令牌：无主题页面里兜底即真实生效值。 */
 
 & {
+  isolation: isolate;
   display: block;
   width: 100%;
 }

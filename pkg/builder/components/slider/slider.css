@@ -16,6 +16,7 @@
    滚动容器只能是 viewport，绝不能是根节点。 */
 
 & {
+  isolation: isolate;
   position: relative;
   display: block;
   overflow: visible;

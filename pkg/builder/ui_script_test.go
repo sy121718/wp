@@ -28,6 +28,7 @@ func uiSrcForTest() map[string]string {
 		"htmx.min.js":     "/* htmx */ var htmx=function(){};",
 		"select.js":       "/* select */ WBUI.register(function(){});",
 		"modal.js":        "/* modal */ WBUI.register(function(){});",
+		"drawer.js":       "/* drawer */ WBUI.register(function(){});",
 		"index.js":        "/* index */ WBUI.scan(document);",
 	}
 }

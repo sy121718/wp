@@ -2,6 +2,7 @@
    变量：{{radius}}, {{gap}}, {{thumbSize}}, {{accentColor}}, {{ratio}}, @if thumbLeft */
 
 & {
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: {{gap}};
@@ -93,7 +94,7 @@
 
 & .sky-pg-thumb {
   flex: 0 0 auto;
-  width: {{thumbSize}};
+  width: min(100%, {{thumbSize}});
   height: {{thumbSize}};
   padding: 0;
   overflow: hidden;

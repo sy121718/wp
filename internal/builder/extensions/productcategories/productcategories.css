@@ -161,7 +161,7 @@
 }
 
 &.is-circle .sky-pcat-media {
-  width: 104px;
+  width: min(100%, 104px);
   height: 104px;
   border-radius: 999px;
   border: var(--sky-border-width, 1px) solid {{borderColor}};

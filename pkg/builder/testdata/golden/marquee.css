@@ -1,11 +1,6 @@
-@layer sky-base, sky-plugin, sky-auto, sky-theme, sky-local;
+@layer sky-reset, sky-base, sky-plugin, sky-auto, sky-theme, sky-local;
 
-@layer sky-base {
-@keyframes sky-marquee-mq1 {
-  from { transform: translateX(-100%) }
-  to { transform: translateX(0) }
-}
-
+@layer sky-reset {
 .sky-render-failed {
   min-height: 72px;
   width: 100%;
@@ -46,6 +41,13 @@ body {
   clip-path: inset(50%);
   overflow: hidden;
   white-space: nowrap;
+}
+}
+
+@layer sky-base {
+@keyframes sky-marquee-mq1 {
+  from { transform: translateX(-100%) }
+  to { transform: translateX(0) }
 }
 
 .sky-s-e2d28f {

@@ -52,7 +52,7 @@ var hero = container('创作首屏', { layout: { engine: 'grid', grid: { columns
         button('开始创造', true),
         text('首屏注释', '为每一种灵感，留一点自由。', '12px', '#888888')
     ]),
-    container('留白作品', { tag: 'div', box: { minHeight: { desktop: '440px' }, padding: { desktop: '36px', mobile: '28px' }, overflow: 'hidden' }, layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, justify: { desktop: 'space-between' }, align: { desktop: 'center' }, gap: { desktop: '24px' } } }, visual: { bgGradient: 'linear-gradient(135deg, #fafafa, #ededed, #f7f7f7, #ffffff)', radius: '32px' }, interaction: { entrance: 'fade-in-up', entranceDuration: 'slow' } }, [
+    container('留白作品', { tag: 'div', box: { minHeight: { desktop: '440px' }, padding: { desktop: '36px', mobile: '28px' }, overflow: 'hidden' }, layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, justify: { desktop: 'space-between' }, align: { desktop: 'center' }, gap: { desktop: '24px' } } }, visual: { bgGradient: 'linear-gradient(135deg, #fafafa, #ededed, #f7f7f7, #ffffff)', radius: '32px' }, advanced: { interaction: { entrance: 'fade-in-up', entranceDuration: 'slow' } } }, [
         text('作品标记', 'EXPLORATIONS / 001', '11px', '#666666'),
         node('heading', '漂浮符号', { tag: 'div', text: '✳', color: '#171717', weight: '400', typography: { desktop: { fontSize: '208px', lineHeight: '1' }, mobile: { fontSize: '170px' } }, advanced: { interaction: { loopEffect: 'float' } } }),
         text('作品说明', 'Less structure. More possibility.', '13px', '#666666')
@@ -66,7 +66,7 @@ var features = container('内容网格', { layout: { engine: 'grid', grid: { col
     ['02', '让细节发生', '调整留白与节奏，给元素一点动效，让页面在呼吸间鲜活起来。', '#f5f5f5'],
     ['03', '自由，属于每个人', '所有工具都向你敞开。无需解锁，专注于创造本身。', '#f5f5f5']
 ].map(function (item) {
-    return container(item[1], { tag: 'article', box: { padding: { desktop: '30px', mobile: '26px' }, minHeight: { desktop: '240px' } }, visual: { bgColor: item[3], radius: '20px' }, interaction: { hoverEffect: 'lift', entrance: 'fade-in-up', scrollReveal: 'reveal' } }, [text('卡片序号', item[0], '12px'), heading('卡片标题', item[1], '22px', '', 'h3'), text('卡片描述', item[2], '14px')]);
+    return container(item[1], { tag: 'article', box: { padding: { desktop: '30px', mobile: '26px' }, minHeight: { desktop: '240px' } }, visual: { bgColor: item[3], radius: '20px' }, advanced: { interaction: { hoverEffect: 'lift', entrance: 'fade-in-up', scrollReveal: 'reveal' } } }, [text('卡片序号', item[0], '12px'), heading('卡片标题', item[1], '22px', '', 'h3'), text('卡片描述', item[2], '14px')]);
 }));
 var footer = container('页尾', { tag: 'footer', box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '28px 48px 40px', mobile: '24px 20px' } }, layout: { engine: 'flex', flex: { direction: { desktop: 'row' }, justify: { desktop: 'space-between' }, wrap: { desktop: 'wrap' }, gap: { desktop: '16px' } } } }, [text('页尾品牌', 'form & field', '14px', '#343434'), text('页尾说明', 'Built with curiosity. Open by design.', '12px')]);
 var stickyStory = container('左定右滚叙事', {
@@ -87,8 +87,7 @@ var stickyStory = container('左定右滚叙事', {
     container('吸顶解说栏', {
         tag: 'div',
         layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '20px' } } },
-        interaction: { sticky: true, stickyTop: '96px' },
-        advanced: { alignSelf: 'start', padding: { desktop: { top: '0px', right: '0px', bottom: '0px', left: '0px' } } }
+        advanced: { alignSelf: 'start', interaction: { sticky: true, stickyTop: '96px' }, padding: { desktop: { top: '0px', right: '0px', bottom: '0px', left: '0px' } } }
     }, [
         text('章节标记', '02 / STICKY STORY', '12px', '#e11d48'),
         heading('吸顶标题', '左侧固定，右侧逐屏展开。', '48px', '#18181b', 'h2'),
@@ -108,8 +107,8 @@ var stickyStory = container('左定右滚叙事', {
         return container(item[1], {
             tag: 'article',
             visual: { bgColor: '#ffffff', radius: '24px' },
-            interaction: { entrance: 'fade-in-up', scrollReveal: 'reveal', hoverEffect: 'lift' },
             advanced: {
+                interaction: { entrance: 'fade-in-up', scrollReveal: 'reveal', hoverEffect: 'lift' },
                 minHeight: { desktop: '300px' },
                 padding: { desktop: { top: '36px', right: '32px', bottom: '36px', left: '32px' } }
             }
@@ -204,7 +203,7 @@ var statsBand = container('核心数据指标带', {
         tag: 'div',
         box: { padding: { desktop: '24px 16px', mobile: '20px 12px' } },
         visual: { bgColor: '#f9fafb', radius: '20px', border: '1px solid #e5e7eb' },
-        interaction: { hoverEffect: 'lift' }
+        advanced: { interaction: { hoverEffect: 'lift' } }
     }, [
         node('counter', m.label + '数字', { start: m.start, end: m.end, decimals: m.decimals, duration: 1.4, suffix: m.suffix, label: m.label, sublabel: m.sub, color: '#111827', labelColor: '#4b5563', align: 'center' })
     ]);
@@ -264,7 +263,7 @@ var bentoGrid = container('便当盒特性网格', {
             box: { padding: { desktop: '32px', mobile: '24px' }, minHeight: { desktop: '220px' } },
             layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, justify: { desktop: 'space-between' }, gap: { desktop: '12px' } } },
             visual: { bgColor: c.bg, radius: '24px' },
-            interaction: { entrance: 'fade-in-up', scrollReveal: 'reveal', hoverEffect: 'lift' }
+            advanced: { interaction: { entrance: 'fade-in-up', scrollReveal: 'reveal', hoverEffect: 'lift' } }
         }, [
             text('卡片眉标', c.tag, '11px', c.sub),
             heading('卡片标题', c.title, '24px', c.fg, 'h3'),
@@ -318,7 +317,7 @@ var pricingThreeCol = container('三档价格方案', {
             box: { padding: { desktop: '32px', mobile: '24px' } },
             layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '14px' } } },
             visual: { bgColor: bg, radius: '24px', border: plan.dark ? '1px solid #27272a' : '1px solid #e5e7eb' },
-            interaction: { hoverEffect: 'lift' }
+            advanced: { interaction: { hoverEffect: 'lift' } }
         }, children);
     }))
 ]);

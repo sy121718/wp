@@ -202,6 +202,10 @@ func TestTemplatesDoNotConcatRawQuery(t *testing.T) {
 				if start >= 0 && strings.Contains(line[start:pos], "?") {
 					continue
 				}
+				// 非 &amp; 的 HTML 命名实体（如 }}&nbsp;）是正文分隔符，不是查询串拼接。
+				if isNonAmpHTMLEntity(line[pos+2:]) {
+					continue
+				}
 				bad = append(bad, fmt.Sprintf("%s:%d: %s", path, i+1, strings.TrimSpace(line)))
 			}
 		}
@@ -214,6 +218,27 @@ func TestTemplatesDoNotConcatRawQuery(t *testing.T) {
 		t.Errorf("发现 %d 处模板表达式后手拼查询串（route 已返回 safeURL(href)，查询串要作为 route 参数传）：\n%s",
 			len(bad), strings.Join(bad, "\n"))
 	}
+}
+
+func isNonAmpHTMLEntity(s string) bool {
+	if !strings.HasPrefix(s, "&") {
+		return false
+	}
+	semi := strings.IndexByte(s[1:], ';')
+	if semi <= 0 || semi > 12 {
+		return false
+	}
+	name := s[1 : 1+semi]
+	if name == "amp" {
+		return false
+	}
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '#') {
+			return false
+		}
+	}
+	return true
 }
 
 // route() 出口已经是 safeURL(href)（pkg/view/jet/route_port.go:66），外面再包一层

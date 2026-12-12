@@ -197,21 +197,33 @@ func TestContainerCSSInteractionSitsBetweenMainAndPosition(t *testing.T) {
 	p := &Props{Tag: "div"}
 	p.Layout.Engine = EngineFlex
 	p.Layout.Flex = &FlexProps{}
-	p.Interaction.HoverEffect = "lift"
+	p.Advanced.Interaction.HoverEffect = "lift"
 	p.Drawer.Enabled = true
 	p.Drawer.Side = "left"
 	p.StyleEx.Order = 2
-	out := containerCSSFor(p)
 
-	main := strings.Index(out, ".sky-c-t {\n  display: flex;\n}")
-	inter := strings.Index(out, "transition: transform 0.25s ease, box-shadow 0.25s ease;")
-	pos := strings.Index(out, ".sky-container-dialog")
-	order := strings.Index(out, "order: 2;")
-	if main < 0 || inter < 0 || pos < 0 || order < 0 {
-		t.Fatalf("段落缺失（main=%d inter=%d pos=%d order=%d）:\n%s", main, inter, pos, order, out)
+	var b core.CSSBuckets
+	compileCSS("t", p, &b)
+	core.CompileAdvanced("t", &p.Advanced, &b)
+	layered := b.LayeredCSS()
+
+	baseAt := strings.Index(layered, "@layer sky-base {")
+	localAt := strings.Index(layered, "@layer sky-local {")
+	if baseAt < 0 || localAt < 0 || localAt <= baseAt {
+		t.Fatalf("分层缺失或顺序错位（base=%d local=%d）:\n%s", baseAt, localAt, layered)
 	}
-	if !(main < inter && inter < pos && pos < order) {
-		t.Errorf("段落顺序错位（main=%d inter=%d pos=%d order=%d）:\n%s", main, inter, pos, order, out)
+	basePart := layered[baseAt:localAt]
+	main := strings.Index(basePart, ".sky-c-t {\n  display: flex;\n}")
+	pos := strings.Index(basePart, ".sky-container-dialog")
+	order := strings.Index(basePart, "order: 2;")
+	if main < 0 || pos < 0 || order < 0 {
+		t.Fatalf("base 层段落缺失（main=%d pos=%d order=%d）:\n%s", main, pos, order, basePart)
+	}
+	if !(main < pos && pos < order) {
+		t.Errorf("base 层段落顺序错位（main=%d pos=%d order=%d）:\n%s", main, pos, order, basePart)
+	}
+	if !strings.Contains(layered[localAt:], "transition: transform 0.25s ease, box-shadow 0.25s ease;") {
+		t.Errorf("交互规则应落入更高优先级的 @layer sky-local:\n%s", layered[localAt:])
 	}
 }
 
@@ -490,20 +502,19 @@ func TestContainerHideOnScrollAttribute(t *testing.T) {
 
 func TestContainerStickyDefaultZIndex(t *testing.T) {
 	out := containerCSSFor(&Props{
-		Tag:         "header",
-		Interaction: core.InteractionProps{Sticky: true},
+		Tag:      "header",
+		Advanced: core.AdvancedProps{Interaction: core.InteractionProps{Sticky: true}},
 	})
-	if !strings.Contains(out, "position: sticky;") || !strings.Contains(out, "z-index: 30;") {
-		t.Fatalf("吸顶容器未自动补齐默认 z-index: 30:\n%s", out)
+	if !strings.Contains(out, "position: sticky;") || !strings.Contains(out, "z-index: var(--sky-z-sticky, 30);") {
+		t.Fatalf("吸顶容器未自动补齐默认 z-index: var(--sky-z-sticky, 30):\n%s", out)
 	}
 
 	custom := containerCSSFor(&Props{
-		Tag:         "header",
-		Interaction: core.InteractionProps{Sticky: true},
-		Advanced:    core.AdvancedProps{ZIndex: 45},
+		Tag:      "header",
+		Advanced: core.AdvancedProps{ZIndex: 45, Interaction: core.InteractionProps{Sticky: true}},
 	})
-	if strings.Contains(custom, "z-index: 30;") {
-		t.Fatalf("用户已显式填 ZIndex 时不应再输出默认 z-index: 30:\n%s", custom)
+	if strings.Contains(custom, "z-index: var(--sky-z-sticky, 30);") {
+		t.Fatalf("用户已显式填 ZIndex 时不应再输出默认吸顶 z-index:\n%s", custom)
 	}
 }
 
@@ -547,8 +558,8 @@ func TestContainerOverflowClip(t *testing.T) {
 
 func TestContainerCursorText(t *testing.T) {
 	v := BuildView(&Props{
-		Tag:         "div",
-		Interaction: core.InteractionProps{CursorText: "Play"},
+		Tag:      "div",
+		Advanced: core.AdvancedProps{Interaction: core.InteractionProps{CursorText: "Play"}},
 	})
 	if !strings.Contains(v.Attrs, `data-cursor-text="Play"`) {
 		t.Fatalf("Attrs 应包含 data-cursor-text，实际: %s", v.Attrs)
@@ -564,13 +575,5 @@ func TestContainerCursorText(t *testing.T) {
 	}
 	if err := core.ValidateInteraction(core.InteractionProps{CursorText: "<script>"}); err == nil {
 		t.Fatal("含尖括号的 CursorText 应校验失败")
-	}
-
-	vAdv := BuildView(&Props{
-		Tag:      "div",
-		Advanced: core.AdvancedProps{Interaction: core.InteractionProps{CursorText: "Swipe"}},
-	})
-	if !strings.Contains(vAdv.Attrs, `data-cursor-text="Swipe"`) {
-		t.Fatalf("Advanced.Interaction.CursorText 也应产出 data-cursor-text，实际: %s", vAdv.Attrs)
 	}
 }

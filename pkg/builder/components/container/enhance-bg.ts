@@ -28,25 +28,41 @@ function initBgLayers() {
         var interval = Math.max(1, parseInt(layer.getAttribute('data-bg-interval') || '6', 10)) * 1000;
         var next = 1;
         var timer: ReturnType<typeof setInterval> | null = null;
+        function stopTimer(): void {
+            if (timer) { clearInterval(timer); timer = null; }
+        }
+        function cleanup(): void {
+            stopTimer();
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+        }
         function loadNext(): void {
-            if (!layer.isConnected) {
-                if (timer) { clearInterval(timer); timer = null; }
-                return;
-            }
+            if (!layer.isConnected) { cleanup(); return; }
             if (document.hidden) return;
             var el = slides[next];
-            if (!el) {
-                if (timer) { clearInterval(timer); timer = null; }
-                return;
-            }
+            if (!el) { cleanup(); return; }
             next++;
             var url = el.getAttribute('data-bg');
-            if (!url) return;
-            el.style.backgroundImage = 'url("' + url + '")';
-            el.removeAttribute('data-bg');
+            if (url) {
+                el.style.backgroundImage = 'url("' + url + '")';
+                el.removeAttribute('data-bg');
+            }
+            if (next >= slides.length) cleanup();
         }
+        function startTimer(): void {
+            if (timer || next >= slides.length || document.hidden || !layer.isConnected) return;
+            timer = setInterval(loadNext, interval);
+        }
+        function onVisibilityChange(): void {
+            if (document.hidden) {
+                stopTimer();
+                return;
+            }
+            loadNext();
+            startTimer();
+        }
+        document.addEventListener('visibilitychange', onVisibilityChange);
         loadNext();
-        timer = setInterval(loadNext, interval);
+        startTimer();
     }
 
     // 视频：可见且允许动效时才挂 src 并播放；离开视口暂停。

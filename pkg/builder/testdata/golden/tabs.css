@@ -1,11 +1,6 @@
-@layer sky-base, sky-plugin, sky-auto, sky-theme, sky-local;
+@layer sky-reset, sky-base, sky-plugin, sky-auto, sky-theme, sky-local;
 
-@layer sky-base {
-@keyframes sky-tabs-fade {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
-}
-
+@layer sky-reset {
 .sky-render-failed {
   min-height: 72px;
   width: 100%;
@@ -46,6 +41,13 @@ body {
   clip-path: inset(50%);
   overflow: hidden;
   white-space: nowrap;
+}
+}
+
+@layer sky-base {
+@keyframes sky-tabs-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }
 
 .sky-s-530f50 {

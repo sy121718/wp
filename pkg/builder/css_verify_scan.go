@@ -38,9 +38,30 @@ type CSSGuardReport struct {
 func (r CSSGuardReport) HasViolations() bool { return len(r.Violations) > 0 }
 
 var (
-	reHoverDirective = regexp.MustCompile("@hover[[:space:]]")
-	reActiveDirectiv = regexp.MustCompile("@active[[:space:]]")
-	reGoSelector     = regexp.MustCompile("[.]([a-zA-Z0-9_-]+)[ ]*[{]")
+	reHoverDirective  = regexp.MustCompile("@hover[[:space:]]")
+	reActiveDirectiv  = regexp.MustCompile("@active[[:space:]]")
+	reGoSelector      = regexp.MustCompile("[.]([a-zA-Z0-9_-]+)[ ]*[{]")
+	reStaticHighZDecl = regexp.MustCompile(`(?m)(?:^|[;{\s])z-index\s*:\s*([0-9]+)\b`)
+	reIsolationDecl   = regexp.MustCompile(`(?m)(?:^|[;{\s])isolation\s*:\s*isolate\b`)
+
+	// overlayChromeHosts 允许自身渲染固定浮层、下拉面板、抽屉或通栏粘性壳的组件不强制根节点隔离，
+	// 以免把子组件内部的 position: fixed 浮层锁死在局部层叠上下文内。
+	overlayChromeHosts = map[string]bool{
+		"articlecontent": true,
+		"bottomsheet":    true,
+		"carticon":       true,
+		"container":      true,
+		"cookiebanner":   true,
+		"dialog":         true,
+		"dockmenu":       true,
+		"fabmenu":        true,
+		"hamburger":      true,
+		"image":          true,
+		"languages":      true,
+		"layoutslot":     true,
+		"nav":            true,
+		"searchresults":  true,
+	}
 
 	reGoDecl       = regexp.MustCompile("([a-zA-Z-]+)[ ]*:[ ]*([0-9]+([.][0-9]+)?)px")
 	reGoClampLower = regexp.MustCompile("clamp[(][ ]*([0-9]+([.][0-9]+)?)px")
@@ -103,6 +124,8 @@ func scanComponentDir(root, dir, comp string) (violations []CSSViolation, notes 
 	}
 	hasHover, hasHoverNone, hasActive := false, false, false
 	firstHoverFile, firstHoverLine, firstHoverSel := "", 0, ""
+	hasIsolate := false
+	highZFile, highZLine, highZVal := "", 0, 0
 	markHover := func(file string, line int, sel string) {
 		hasHover = true
 		if firstHoverFile == "" {
@@ -125,6 +148,14 @@ func scanComponentDir(root, dir, comp string) (violations []CSSViolation, notes 
 			rel := relSlash(root, path)
 			violations = append(violations, analyzeCSS(string(content), comp, rel, true)...)
 			masked := maskCSSNonCode(string(content))
+			if reIsolationDecl.MatchString(masked) {
+				hasIsolate = true
+			}
+			if highZLine == 0 {
+				if lineNo, zv := firstHighStaticZIndex(masked); lineNo > 0 {
+					highZFile, highZLine, highZVal = rel, lineNo, zv
+				}
+			}
 			if hasHoverNone != true && strings.Contains(masked, "@hovernone") {
 				hasHoverNone = true
 			}
@@ -166,7 +197,26 @@ func scanComponentDir(root, dir, comp string) (violations []CSSViolation, notes 
 			"%s：有 hover 桶 + 按压反馈但无触屏等价形态（@hovernone）—— 触屏仍有按压反馈，不计违规；"+
 				"若该 hover 承载信息或功能形态，整改时补常驻形态", comp))
 	}
+	if highZLine > 0 && !hasIsolate && !overlayChromeHosts[comp] {
+		violations = append(violations, CSSViolation{
+			Rule: ruleUnisolatedHighZIndex, Scope: comp, File: highZFile, Line: highZLine,
+			Selector: "&",
+			Detail: fmt.Sprintf("内容组件内部抬升了 z-index: %d 却未在根节点 `&` 声明 `isolation: isolate`，跨组件堆叠时会与外部吸顶页眉或相邻区块错层穿模",
+				highZVal),
+		})
+	}
 	return violations, notes, files, nil
+}
+
+func firstHighStaticZIndex(masked string) (lineNo int, val int) {
+	for i, line := range strings.Split(masked, "\n") {
+		if m := reStaticHighZDecl.FindStringSubmatch(line); m != nil {
+			if n, err := strconv.Atoi(m[1]); err == nil && n >= 10 {
+				return i + 1, n
+			}
+		}
+	}
+	return 0, 0
 }
 
 func firstHoverDirectiveLine(src string) int {
@@ -338,7 +388,7 @@ func FormatCSSGuardReport(r CSSGuardReport) string {
 		compViol = append(compViol, v)
 	}
 
-	rules := []string{ruleBareHover, ruleHoverMissingPseudo, ruleActiveMissingPseudo, ruleFixedWidth, ruleHoverNoFallback, ruleClampLower}
+	rules := []string{ruleBareHover, ruleHoverMissingPseudo, ruleActiveMissingPseudo, ruleFixedWidth, ruleHoverNoFallback, ruleClampLower, ruleChromeBackdropTrap, ruleUnisolatedHighZIndex}
 	sb.WriteString("\n规则命中（组件源 / 后台静态）：\n")
 	for _, rule := range rules {
 		fmt.Fprintf(&sb, "  %-32s %d / %d\n", rule, countRule(compViol, rule), countRule(adminViol, rule))

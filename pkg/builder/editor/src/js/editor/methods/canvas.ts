@@ -291,12 +291,12 @@ export const canvasMethods = {
                     case 'move-up': this.moveNodeOrder(id, -1); break;
                     case 'move-down': this.moveNodeOrder(id, 1); break;
                     case 'entrance':
-                        // 入场动画快捷项：写 props.advanced.interaction.entrance。
+                        // 入场动画快捷项：全组件统一写 props.advanced.interaction.entrance。
                         var n = this.findNode(id);
                         if (n) {
                             this.snapshot();
                             n.props = n.props || {};
-                            var owner = (n.type === 'core.container' ? n.props : (n.props.advanced = n.props.advanced || {})) as Record<string, unknown>;
+                            var owner = (n.props.advanced = n.props.advanced || {}) as Record<string, unknown>;
                             owner.interaction = owner.interaction || {};
                             // 切换：同值再点取消。
                             var interaction = owner.interaction as Record<string, unknown>;
@@ -310,7 +310,7 @@ export const canvasMethods = {
                         if (n2) {
                             this.snapshot();
                             n2.props = n2.props || {};
-                            var owner2 = (n2.type === 'core.container' ? n2.props : (n2.props.advanced = n2.props.advanced || {})) as Record<string, unknown>;
+                            var owner2 = (n2.props.advanced = n2.props.advanced || {}) as Record<string, unknown>;
                             owner2.interaction = owner2.interaction || {};
                             var interaction2 = owner2.interaction as Record<string, unknown>;
                             interaction2.hoverEffect = interaction2.hoverEffect === value ? '' : value;
@@ -1146,7 +1146,7 @@ export const canvasMethods = {
                 if (!node || !styleClipboard) { this.setNotice('请先复制一个元素的样式'); return; }
                 if (node.locked) { this.setNotice('元素已锁定，先解锁再套用样式'); return; }
                 var paths: string[] = node.type === 'core.container'
-                    ? ['layout', 'box', 'visual', 'position', 'styleEx', 'interaction'] : ['advanced', 'typography'];
+                    ? ['layout', 'box', 'visual', 'position', 'styleEx', 'advanced'] : ['advanced', 'typography'];
                 if (styleClipboard.type === node.type) {
                     (componentSchemas[node.type] || []).forEach(function (control) {
                         if (control.section && control.section !== 'content' && control.key !== 'anchorId') paths.push(control.key);

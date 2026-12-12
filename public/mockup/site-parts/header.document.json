@@ -27,11 +27,11 @@
           "borderStyle": "solid",
           "borderColor": "#e8e8e8"
         },
-        "interaction": {
-          "sticky": true,
-          "stickyTop": "0"
-        },
         "advanced": {
+          "interaction": {
+            "sticky": true,
+            "stickyTop": "0"
+          },
           "padding": {
             "desktop": {
               "top": "0",

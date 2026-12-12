@@ -58,13 +58,27 @@ func CSSDecl(prop string, values ...string) string {
 	return prop + ": " + strings.Join(parts, " ")
 }
 
-type CSSBuckets struct {
-	discard bool
+// LayerOrderDecl 声明全站统一的 CSS 级联层序（由低到高）。
+const LayerOrderDecl = "@layer sky-reset, sky-base, sky-plugin, sky-auto, sky-theme, sky-local;"
+
+type layerBuckets struct {
 	desktop []string
 	tablet  []string
 	mobile  []string
 	hover   []string
 	active  []string
+}
+
+func (lb *layerBuckets) isEmpty() bool {
+	return len(lb.desktop) == 0 && len(lb.tablet) == 0 && len(lb.mobile) == 0 &&
+		len(lb.hover) == 0 && len(lb.active) == 0
+}
+
+type CSSBuckets struct {
+	discard bool
+	reset   layerBuckets
+	base    layerBuckets
+	local   layerBuckets
 
 	containersAuto  []string
 	containersTheme []string
@@ -88,7 +102,7 @@ func DiscardCSS() *CSSBuckets {
 }
 
 func (b *CSSBuckets) discardCSS() bool {
-	return b != nil && b.discard
+	return b == nil || b.discard
 }
 
 func (b *CSSBuckets) AddKeyframes(name, css string) {
@@ -149,36 +163,59 @@ func (b *CSSBuckets) Add(breakpoint, selector string, decls []string) {
 	if b.discardCSS() {
 		return
 	}
+	b.addToLayer(&b.base, "", breakpoint, selector, decls)
+}
+
+// AddReset 把全站基础重置规则写进最低优先级的 @layer sky-reset。
+func (b *CSSBuckets) AddReset(breakpoint, selector string, decls []string) {
+	if b.discardCSS() {
+		return
+	}
+	b.addToLayer(&b.reset, "reset\x00", breakpoint, selector, decls)
+}
+
+// AddLocal 把节点级显式覆写规则写进最高优先级的 @layer sky-local。
+func (b *CSSBuckets) AddLocal(breakpoint, selector string, decls []string) {
+	if b.discardCSS() {
+		return
+	}
+	b.addToLayer(&b.local, "local\x00", breakpoint, selector, decls)
+}
+
+func (b *CSSBuckets) addToLayer(lb *layerBuckets, prefix, breakpoint, selector string, decls []string) {
+	if b.discardCSS() {
+		return
+	}
 
 	if breakpoint != BreakpointDesktop && strings.HasPrefix(selector, "@keyframes ") {
 		panic("core: @keyframes 只能加入桌面桶: " + selector)
 	}
+	filtered := filterNonEmpty(decls)
+	if len(filtered) == 0 {
+		return
+	}
+	rule := selector + " {\n" + indentDecl(filtered) + "}"
+	if b.seenRule(prefix+breakpoint, rule) {
+		return
+	}
+	switch breakpoint {
+	case BreakpointDesktop:
+		lb.desktop = append(lb.desktop, rule)
+	case BreakpointTablet:
+		lb.tablet = append(lb.tablet, rule)
+	case BreakpointMobile:
+		lb.mobile = append(lb.mobile, rule)
+	}
+}
+
+func filterNonEmpty(decls []string) []string {
 	filtered := make([]string, 0, len(decls))
 	for _, d := range decls {
 		if d != "" {
 			filtered = append(filtered, d)
 		}
 	}
-	if len(filtered) == 0 {
-		return
-	}
-	rule := selector + " {\n" + indentDecl(filtered) + "}"
-	if b.seen == nil {
-		b.seen = map[string]bool{}
-	}
-	key := breakpoint + "\x00" + rule
-	if b.seen[key] {
-		return
-	}
-	b.seen[key] = true
-	switch breakpoint {
-	case BreakpointDesktop:
-		b.desktop = append(b.desktop, rule)
-	case BreakpointTablet:
-		b.tablet = append(b.tablet, rule)
-	case BreakpointMobile:
-		b.mobile = append(b.mobile, rule)
-	}
+	return filtered
 }
 
 // AddStartingStyle 添加顶层 @starting-style 规则，用于承载 display:none / Top-Layer 元素首帧进场样式。
@@ -186,59 +223,75 @@ func (b *CSSBuckets) AddStartingStyle(sel string, decls []string) {
 	if b.discardCSS() {
 		return
 	}
-	filtered := make([]string, 0, len(decls))
-	for _, d := range decls {
-		if d != "" {
-			filtered = append(filtered, d)
-		}
+	b.addStartingStyleToLayer(&b.base, "", sel, decls)
+}
+
+// AddLocalStartingStyle 把节点级 @starting-style 覆写写进 @layer sky-local。
+func (b *CSSBuckets) AddLocalStartingStyle(sel string, decls []string) {
+	if b.discardCSS() {
+		return
 	}
+	b.addStartingStyleToLayer(&b.local, "local\x00", sel, decls)
+}
+
+func (b *CSSBuckets) addStartingStyleToLayer(lb *layerBuckets, prefix, sel string, decls []string) {
+	filtered := filterNonEmpty(decls)
 	if len(filtered) == 0 {
 		return
 	}
 	rule := sel + " {\n" + indentDecl(filtered) + "}"
 	wrapped := "@starting-style {\n" + rule + "\n}"
-	if b.seenRule(BreakpointDesktop, wrapped) {
+	if b.seenRule(prefix+BreakpointDesktop, wrapped) {
 		return
 	}
-	b.desktop = append(b.desktop, wrapped)
+	lb.desktop = append(lb.desktop, wrapped)
 }
 
 func (b *CSSBuckets) AddHover(sel string, decls []string) {
 	if b.discardCSS() {
 		return
 	}
-	filtered := make([]string, 0, len(decls))
-	for _, d := range decls {
-		if d != "" {
-			filtered = append(filtered, d)
-		}
+	b.addHoverToLayer(&b.base, "", sel, decls)
+}
+
+// AddLocalHover 把节点级悬停覆写写进 @layer sky-local。
+func (b *CSSBuckets) AddLocalHover(sel string, decls []string) {
+	if b.discardCSS() {
+		return
 	}
+	b.addHoverToLayer(&b.local, "local\x00", sel, decls)
+}
+
+func (b *CSSBuckets) addHoverToLayer(lb *layerBuckets, prefix, sel string, decls []string) {
+	filtered := filterNonEmpty(decls)
 	if len(filtered) == 0 {
 		return
 	}
 	rule := sel + " {\n" + indentDecl(filtered) + "\n}"
 	wrapped := "@media (hover: hover) {\n  " + rule + "\n}"
-	if b.seen == nil {
-		b.seen = map[string]bool{}
-	}
-	key := "hover\x00" + wrapped
-	if b.seen[key] {
+	if b.seenRule(prefix+"hover", wrapped) {
 		return
 	}
-	b.seen[key] = true
-	b.hover = append(b.hover, wrapped)
+	lb.hover = append(lb.hover, wrapped)
 }
 
 func (b *CSSBuckets) AddHoverNone(sel string, decls []string) {
 	if b.discardCSS() {
 		return
 	}
-	filtered := make([]string, 0, len(decls))
-	for _, d := range decls {
-		if d != "" {
-			filtered = append(filtered, d)
-		}
+	b.addHoverNoneToLayer(&b.base, "", sel, decls)
+}
+
+// AddLocalHoverNone 把节点级触屏无悬停等价规则写进 @layer sky-local。
+func (b *CSSBuckets) AddLocalHoverNone(sel string, decls []string) {
+	if b.discardCSS() {
+		return
 	}
+	b.addHoverNoneToLayer(&b.local, "local\x00", sel, decls)
+}
+
+func (b *CSSBuckets) addHoverNoneToLayer(lb *layerBuckets, prefix, sel string, decls []string) {
+	filtered := filterNonEmpty(decls)
 	if len(filtered) == 0 {
 		return
 	}
@@ -247,37 +300,39 @@ func (b *CSSBuckets) AddHoverNone(sel string, decls []string) {
 	if b.seen == nil {
 		b.seen = map[string]bool{}
 	}
-	key := "hovernone" + wrapped
+	key := prefix + "hovernone" + wrapped
 	if b.seen[key] {
 		return
 	}
 	b.seen[key] = true
-	b.hover = append(b.hover, wrapped)
+	lb.hover = append(lb.hover, wrapped)
 }
 
 func (b *CSSBuckets) AddActive(sel string, decls []string) {
 	if b.discardCSS() {
 		return
 	}
-	filtered := make([]string, 0, len(decls))
-	for _, d := range decls {
-		if d != "" {
-			filtered = append(filtered, d)
-		}
+	b.addActiveToLayer(&b.base, "", sel, decls)
+}
+
+// AddLocalActive 把节点级按压覆写写进 @layer sky-local。
+func (b *CSSBuckets) AddLocalActive(sel string, decls []string) {
+	if b.discardCSS() {
+		return
 	}
+	b.addActiveToLayer(&b.local, "local\x00", sel, decls)
+}
+
+func (b *CSSBuckets) addActiveToLayer(lb *layerBuckets, prefix, sel string, decls []string) {
+	filtered := filterNonEmpty(decls)
 	if len(filtered) == 0 {
 		return
 	}
 	rule := sel + " {\n" + indentDecl(filtered) + "\n}"
-	if b.seen == nil {
-		b.seen = map[string]bool{}
-	}
-	key := "active\x00" + rule
-	if b.seen[key] {
+	if b.seenRule(prefix+"active", rule) {
 		return
 	}
-	b.seen[key] = true
-	b.active = append(b.active, rule)
+	lb.active = append(lb.active, rule)
 }
 
 func (b *CSSBuckets) AddContainer(condition, sel string, decls []string) {
@@ -307,6 +362,9 @@ func (b *CSSBuckets) AddContainer(condition, sel string, decls []string) {
 }
 
 func (b *CSSBuckets) AddThemeQuery(containerName, prop, value, sel string, decls []string) {
+	if b.discardCSS() {
+		return
+	}
 	b.addQuery(&b.containersTheme, containerName, prop, value, sel, decls)
 }
 
@@ -370,6 +428,9 @@ func (b *CSSBuckets) TopLevelCSS() string {
 }
 
 func (b *CSSBuckets) AddStyleQuery(containerName, prop, value, sel string, decls []string) {
+	if b.discardCSS() {
+		return
+	}
 	b.addQuery(&b.containersLocal, containerName, prop, value, sel, decls)
 }
 
@@ -383,36 +444,96 @@ func (b *CSSBuckets) NeedKeyframes(name string) {
 	b.keyframes[name] = true
 }
 
+func renderLayerBuckets(keyframes []string, lb layerBuckets) string {
+	parts := make([]string, 0, len(keyframes)+len(lb.desktop)+len(lb.tablet)+len(lb.mobile)+2)
+	parts = append(parts, keyframes...)
+	parts = append(parts, mergeScopeSiblings(lb.desktop)...)
+	if len(lb.tablet) > 0 {
+		parts = append(parts, fmt.Sprintf("%s {\n%s\n}", breakpointMedia[BreakpointTablet], strings.Join(mergeScopeSiblings(lb.tablet), "\n")))
+	}
+	if len(lb.mobile) > 0 {
+		parts = append(parts, fmt.Sprintf("%s {\n%s\n}", breakpointMedia[BreakpointMobile], strings.Join(mergeScopeSiblings(lb.mobile), "\n")))
+	}
+	if len(lb.hover) > 0 {
+		parts = append(parts, strings.Join(mergeScopeSiblings(lb.hover), "\n"))
+	}
+	if len(lb.active) > 0 {
+		parts = append(parts, strings.Join(mergeScopeSiblings(lb.active), "\n"))
+	}
+	return strings.Join(parts, "\n\n")
+}
+
+func (b *CSSBuckets) baseKeyframes() []string {
+	var out []string
+	for _, k := range keyframesCatalog {
+		if b.keyframes[k.Name] {
+			out = append(out, k.CSS)
+		}
+	}
+	for _, name := range b.customOrder {
+		out = append(out, b.customKeyframes[name])
+	}
+	return out
+}
+
+// ResetCSS 输出 sky-reset 层的规则体（不含 @layer 包壳）。
+func (b *CSSBuckets) ResetCSS() string {
+	if b.discardCSS() {
+		return ""
+	}
+	return renderLayerBuckets(nil, b.reset)
+}
+
+// BaseCSS 输出组件基础规则体（含关键帧，不含 @layer 包壳）。
+func (b *CSSBuckets) BaseCSS() string {
+	if b.discardCSS() {
+		return ""
+	}
+	return renderLayerBuckets(b.baseKeyframes(), b.base)
+}
+
+// LocalCSS 输出节点级覆写规则体（不含 @layer 包壳）。
+func (b *CSSBuckets) LocalCSS() string {
+	if b.discardCSS() {
+		return ""
+	}
+	return renderLayerBuckets(nil, b.local)
+}
+
 func (b *CSSBuckets) String() string {
 	if b.discardCSS() {
 		return ""
 	}
-	parts := make([]string, 0, len(b.desktop)+len(b.tablet)+len(b.mobile)+2)
-	for _, k := range keyframesCatalog {
-		if b.keyframes[k.Name] {
-			parts = append(parts, k.CSS)
+	var parts []string
+	for _, s := range []string{b.ResetCSS(), b.BaseCSS(), b.LocalCSS()} {
+		if s != "" {
+			parts = append(parts, s)
 		}
 	}
-	for _, name := range b.customOrder {
-		parts = append(parts, b.customKeyframes[name])
-	}
+	return strings.Join(parts, "\n\n")
+}
 
-	parts = append(parts, mergeScopeSiblings(b.desktop)...)
-	if len(b.tablet) > 0 {
-		parts = append(parts, fmt.Sprintf("%s {\n%s\n}", breakpointMedia[BreakpointTablet], strings.Join(mergeScopeSiblings(b.tablet), "\n")))
+// LayeredCSS 输出完整分层样式表（供整页编译产出与多端守卫使用）。
+func (b *CSSBuckets) LayeredCSS() string {
+	if b.discardCSS() {
+		return ""
 	}
-	if len(b.mobile) > 0 {
-		parts = append(parts, fmt.Sprintf("%s {\n%s\n}", breakpointMedia[BreakpointMobile], strings.Join(mergeScopeSiblings(b.mobile), "\n")))
+	parts := []string{LayerOrderDecl}
+	if reset := b.ResetCSS(); reset != "" {
+		parts = append(parts, "@layer sky-reset {\n"+reset+"\n}")
 	}
-
-	if len(b.hover) > 0 {
-		parts = append(parts, strings.Join(mergeScopeSiblings(b.hover), "\n"))
+	if base := b.BaseCSS(); base != "" {
+		parts = append(parts, "@layer sky-base {\n"+base+"\n}")
 	}
-
-	if len(b.active) > 0 {
-		parts = append(parts, strings.Join(mergeScopeSiblings(b.active), "\n"))
+	if cq := b.ContainerQueryCSS(); cq != "" {
+		parts = append(parts, cq)
 	}
-
+	if local := b.LocalCSS(); local != "" {
+		parts = append(parts, "@layer sky-local {\n"+local+"\n}")
+	}
+	if tl := b.TopLevelCSS(); tl != "" {
+		parts = append(parts, tl)
+	}
 	return strings.Join(parts, "\n\n")
 }
 
@@ -430,12 +551,16 @@ func indentDecl(decls []string) string {
 	return sb.String()
 }
 
+type layerMark struct {
+	desktop, tablet, mobile, hover, active int
+}
+
 // CSSMark 是 CSSBuckets 的插入位置（节点级副作用截取的起点）。
 type CSSMark struct {
-	desktop, tablet, mobile, hover, active int
-	contAuto, contTheme, contLocal         int
-	topLevel                               int
-	custom                                 int
+	reset, base, local             layerMark
+	contAuto, contTheme, contLocal int
+	topLevel                       int
+	custom                         int
 }
 
 // CSSRule 是一条可回放的样式事实。
@@ -450,11 +575,19 @@ type CSSRule struct {
 
 // CSS 规则种类（回放时按它选择目标桶）。
 const (
+	CSSKindResetDesktop   = "reset-desktop"
+	CSSKindResetTablet    = "reset-tablet"
+	CSSKindResetMobile    = "reset-mobile"
 	CSSKindDesktop        = "desktop"
 	CSSKindTablet         = "tablet"
 	CSSKindMobile         = "mobile"
 	CSSKindHover          = "hover"
 	CSSKindActive         = "active"
+	CSSKindLocalDesktop   = "local-desktop"
+	CSSKindLocalTablet    = "local-tablet"
+	CSSKindLocalMobile    = "local-mobile"
+	CSSKindLocalHover     = "local-hover"
+	CSSKindLocalActive    = "local-active"
 	CSSKindContainerAuto  = "container-auto"
 	CSSKindContainerTheme = "container-theme"
 	CSSKindContainerLocal = "container-local"
@@ -462,14 +595,20 @@ const (
 	CSSKindKeyframes      = "keyframes"
 )
 
+func markLayer(lb layerBuckets) layerMark {
+	return layerMark{
+		desktop: len(lb.desktop), tablet: len(lb.tablet), mobile: len(lb.mobile),
+		hover: len(lb.hover), active: len(lb.active),
+	}
+}
+
 // Mark 返回当前插入位置。
 func (b *CSSBuckets) Mark() CSSMark {
 	if b == nil {
 		return CSSMark{}
 	}
 	return CSSMark{
-		desktop: len(b.desktop), tablet: len(b.tablet), mobile: len(b.mobile),
-		hover: len(b.hover), active: len(b.active),
+		reset: markLayer(b.reset), base: markLayer(b.base), local: markLayer(b.local),
 		contAuto: len(b.containersAuto), contTheme: len(b.containersTheme), contLocal: len(b.containersLocal),
 		topLevel: len(b.topLevel), custom: len(b.customOrder),
 	}
@@ -489,11 +628,19 @@ func (b *CSSBuckets) RulesSince(mark CSSMark) []CSSRule {
 			out = append(out, CSSRule{Kind: kind, Rule: rule})
 		}
 	}
-	appendRules(CSSKindDesktop, b.desktop, mark.desktop)
-	appendRules(CSSKindTablet, b.tablet, mark.tablet)
-	appendRules(CSSKindMobile, b.mobile, mark.mobile)
-	appendRules(CSSKindHover, b.hover, mark.hover)
-	appendRules(CSSKindActive, b.active, mark.active)
+	appendRules(CSSKindResetDesktop, b.reset.desktop, mark.reset.desktop)
+	appendRules(CSSKindResetTablet, b.reset.tablet, mark.reset.tablet)
+	appendRules(CSSKindResetMobile, b.reset.mobile, mark.reset.mobile)
+	appendRules(CSSKindDesktop, b.base.desktop, mark.base.desktop)
+	appendRules(CSSKindTablet, b.base.tablet, mark.base.tablet)
+	appendRules(CSSKindMobile, b.base.mobile, mark.base.mobile)
+	appendRules(CSSKindHover, b.base.hover, mark.base.hover)
+	appendRules(CSSKindActive, b.base.active, mark.base.active)
+	appendRules(CSSKindLocalDesktop, b.local.desktop, mark.local.desktop)
+	appendRules(CSSKindLocalTablet, b.local.tablet, mark.local.tablet)
+	appendRules(CSSKindLocalMobile, b.local.mobile, mark.local.mobile)
+	appendRules(CSSKindLocalHover, b.local.hover, mark.local.hover)
+	appendRules(CSSKindLocalActive, b.local.active, mark.local.active)
 	appendRules(CSSKindContainerAuto, b.containersAuto, mark.contAuto)
 	appendRules(CSSKindContainerTheme, b.containersTheme, mark.contTheme)
 	appendRules(CSSKindContainerLocal, b.containersLocal, mark.contLocal)
@@ -513,6 +660,13 @@ func (b *CSSBuckets) RulesSince(mark CSSMark) []CSSRule {
 func (b *CSSBuckets) AddRule(rule CSSRule) bool {
 	if b.discardCSS() || rule.Rule == "" {
 		return false
+	}
+	appendUnique := func(dst *[]string, keys ...string) bool {
+		if b.seenAny(keys...) {
+			return false
+		}
+		*dst = append(*dst, rule.Rule)
+		return true
 	}
 	switch rule.Kind {
 	case CSSKindTopLevel:
@@ -536,54 +690,38 @@ func (b *CSSBuckets) AddRule(rule CSSRule) bool {
 		b.customKeyframes[rule.Name] = rule.Rule
 		b.customOrder = append(b.customOrder, rule.Name)
 		return true
+	case CSSKindResetDesktop:
+		return appendUnique(&b.reset.desktop, "reset\x00"+BreakpointDesktop+"\x00"+rule.Rule)
+	case CSSKindResetTablet:
+		return appendUnique(&b.reset.tablet, "reset\x00"+BreakpointTablet+"\x00"+rule.Rule)
+	case CSSKindResetMobile:
+		return appendUnique(&b.reset.mobile, "reset\x00"+BreakpointMobile+"\x00"+rule.Rule)
 	case CSSKindHover:
-		if b.seenAny("hover\x00"+rule.Rule, "hovernone"+rule.Rule) {
-			return false
-		}
-		b.hover = append(b.hover, rule.Rule)
-		return true
+		return appendUnique(&b.base.hover, "hover\x00"+rule.Rule, "hovernone"+rule.Rule)
 	case CSSKindActive:
-		if b.seenRule(CSSKindActive, rule.Rule) {
-			return false
-		}
-		b.active = append(b.active, rule.Rule)
-		return true
+		return appendUnique(&b.base.active, "active\x00"+rule.Rule)
+	case CSSKindLocalHover:
+		return appendUnique(&b.local.hover, "local\x00hover\x00"+rule.Rule, "local\x00hovernone"+rule.Rule)
+	case CSSKindLocalActive:
+		return appendUnique(&b.local.active, "local\x00active\x00"+rule.Rule)
+	case CSSKindLocalTablet:
+		return appendUnique(&b.local.tablet, "local\x00"+BreakpointTablet+"\x00"+rule.Rule)
+	case CSSKindLocalMobile:
+		return appendUnique(&b.local.mobile, "local\x00"+BreakpointMobile+"\x00"+rule.Rule)
+	case CSSKindLocalDesktop:
+		return appendUnique(&b.local.desktop, "local\x00"+BreakpointDesktop+"\x00"+rule.Rule)
 	case CSSKindContainerAuto:
-		if b.seenAny("container\x00" + rule.Rule) {
-			return false
-		}
-		b.containersAuto = append(b.containersAuto, rule.Rule)
-		return true
+		return appendUnique(&b.containersAuto, "container\x00"+rule.Rule)
 	case CSSKindContainerTheme:
-		if b.seenAny("container\x00" + rule.Rule) {
-			return false
-		}
-		b.containersTheme = append(b.containersTheme, rule.Rule)
-		return true
+		return appendUnique(&b.containersTheme, "container\x00"+rule.Rule)
 	case CSSKindContainerLocal:
-		if b.seenAny("container\x00" + rule.Rule) {
-			return false
-		}
-		b.containersLocal = append(b.containersLocal, rule.Rule)
-		return true
+		return appendUnique(&b.containersLocal, "container\x00"+rule.Rule)
 	case CSSKindTablet:
-		if b.seenRule(BreakpointTablet, rule.Rule) {
-			return false
-		}
-		b.tablet = append(b.tablet, rule.Rule)
-		return true
+		return appendUnique(&b.base.tablet, BreakpointTablet+"\x00"+rule.Rule)
 	case CSSKindMobile:
-		if b.seenRule(BreakpointMobile, rule.Rule) {
-			return false
-		}
-		b.mobile = append(b.mobile, rule.Rule)
-		return true
+		return appendUnique(&b.base.mobile, BreakpointMobile+"\x00"+rule.Rule)
 	default:
-		if b.seenRule(BreakpointDesktop, rule.Rule) {
-			return false
-		}
-		b.desktop = append(b.desktop, rule.Rule)
-		return true
+		return appendUnique(&b.base.desktop, BreakpointDesktop+"\x00"+rule.Rule)
 	}
 }
 
@@ -620,31 +758,47 @@ func (b *CSSBuckets) seenAny(keys ...string) bool {
 	return false
 }
 
-// RenderRules 把一组 CSSRule 还原成 CSS 文本（画布节点级样式用）。
+// RenderRules 把一组 CSSRule 还原成带 @layer 语义的 CSS 文本（画布节点级样式用）。
 //
-// 与 CSSBuckets.String/ContainerQueryCSS/TopLevelCSS 的分组口径保持一致：
-// 断点规则各自包一层媒体查询、hover/active 平铺、容器规则回到 @layer、
-// 关键帧按 Name 查目录（Rule 已是完整 @keyframes 文本）。
+// 与 CSSBuckets.LayeredCSS 的分层与分组口径保持一致：reset / base / local 各回
+// 对应 @layer、容器规则回到 @supports + @layer、@property 回顶层，保证编辑器
+// 画布局部样式与发布态拥有完全相同的级联优先级。
 func RenderRules(rules []CSSRule) string {
 	if len(rules) == 0 {
 		return ""
 	}
-	var desktop, tablet, mobile, hover, active []string
+	var reset, base, local layerBuckets
 	var keyframes []string
 	containers := map[string][]string{}
 	var topLevel []string
 	for _, rule := range rules {
 		switch rule.Kind {
+		case CSSKindResetDesktop:
+			reset.desktop = append(reset.desktop, rule.Rule)
+		case CSSKindResetTablet:
+			reset.tablet = append(reset.tablet, rule.Rule)
+		case CSSKindResetMobile:
+			reset.mobile = append(reset.mobile, rule.Rule)
 		case CSSKindDesktop:
-			desktop = append(desktop, rule.Rule)
+			base.desktop = append(base.desktop, rule.Rule)
 		case CSSKindTablet:
-			tablet = append(tablet, rule.Rule)
+			base.tablet = append(base.tablet, rule.Rule)
 		case CSSKindMobile:
-			mobile = append(mobile, rule.Rule)
+			base.mobile = append(base.mobile, rule.Rule)
 		case CSSKindHover:
-			hover = append(hover, rule.Rule)
+			base.hover = append(base.hover, rule.Rule)
 		case CSSKindActive:
-			active = append(active, rule.Rule)
+			base.active = append(base.active, rule.Rule)
+		case CSSKindLocalDesktop:
+			local.desktop = append(local.desktop, rule.Rule)
+		case CSSKindLocalTablet:
+			local.tablet = append(local.tablet, rule.Rule)
+		case CSSKindLocalMobile:
+			local.mobile = append(local.mobile, rule.Rule)
+		case CSSKindLocalHover:
+			local.hover = append(local.hover, rule.Rule)
+		case CSSKindLocalActive:
+			local.active = append(local.active, rule.Rule)
 		case CSSKindContainerAuto, CSSKindContainerTheme, CSSKindContainerLocal:
 			containers[rule.Kind] = append(containers[rule.Kind], rule.Rule)
 		case CSSKindTopLevel:
@@ -652,25 +806,24 @@ func RenderRules(rules []CSSRule) string {
 		case CSSKindKeyframes:
 			keyframes = append(keyframes, rule.Rule)
 		default:
-			desktop = append(desktop, rule.Rule)
+			base.desktop = append(base.desktop, rule.Rule)
 		}
 	}
 
-	parts := make([]string, 0, len(desktop)+len(tablet)+len(mobile)+4)
-	parts = append(parts, keyframes...)
-	parts = append(parts, mergeScopeSiblings(desktop)...)
-	if len(tablet) > 0 {
-		parts = append(parts, fmt.Sprintf("%s {\n%s\n}", breakpointMedia[BreakpointTablet], strings.Join(mergeScopeSiblings(tablet), "\n")))
+	parts := make([]string, 0, 5)
+	if !reset.isEmpty() {
+		parts = append(parts, "@layer sky-reset {\n"+renderLayerBuckets(nil, reset)+"\n}")
 	}
-	if len(mobile) > 0 {
-		parts = append(parts, fmt.Sprintf("%s {\n%s\n}", breakpointMedia[BreakpointMobile], strings.Join(mergeScopeSiblings(mobile), "\n")))
+	if len(keyframes) > 0 || !base.isEmpty() {
+		parts = append(parts, "@layer sky-base {\n"+renderLayerBuckets(keyframes, base)+"\n}")
 	}
-	parts = append(parts, mergeScopeSiblings(hover)...)
-	parts = append(parts, mergeScopeSiblings(active)...)
-	parts = append(parts, topLevel...)
 	if layerCSS := renderContainerLayers(containers); layerCSS != "" {
 		parts = append(parts, layerCSS)
 	}
+	if !local.isEmpty() {
+		parts = append(parts, "@layer sky-local {\n"+renderLayerBuckets(nil, local)+"\n}")
+	}
+	parts = append(parts, topLevel...)
 	return strings.Join(parts, "\n\n")
 }
 

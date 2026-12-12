@@ -26,12 +26,16 @@
   color: {{link_color}};
   @if link_color
   text-decoration: var(--sky-link-underline, underline);
+  transition: color .18s ease, opacity .18s ease;
   @endif
 }
 
 @if link_color
 @hover & a:hover {
   color: var(--sky-link-hover, var(--sky-link-color, currentColor));
+}
+@active & a:active {
+  opacity: .78;
 }
 @endif
 

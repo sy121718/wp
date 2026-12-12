@@ -1,15 +1,10 @@
 /* 容器是子组件几何坐标的包含块；公共定位可显式覆盖。 */
 :where(&) { position: relative; }
 
-/* core.container 容器样式（样式源）。
+/* core.container 容器样式（样式源，单次统一落入 @layer sky-base）。
 
-   顺序即产物：文件里规则与声明的先后，就是迁移前 compileCSS 里 b.Add 的调用顺序。
-   背景轮播的骨架规则先于主规则进桶，主规则之后依次是定位系统与样式扩展。
-
-   交互/动效段（入场 / 循环 / 悬浮 / 吸顶）走 core.CompileInteraction —— 它按 Props 的
-   动效词汇表产出多条规则到多个桶，不是声明能表达的形态，所以文件在 @interaction-point
-   处切开：前半段应用完、交互管线落桶之后，再应用后半段，产物字节与迁移前一致。
-   两段各自做变量双向校验（提供的变量必须被本段消费）。 */
+   顺序即产物：背景图层先于主规则进桶，主规则之后依次是定位系统与样式扩展；
+   节点级交互与高级属性统一由 core.CompileAdvanced 编译进 @layer sky-local。 */
 
 /* ===== 背景图层：每端一层，媒体查询只显示当前端 ===== */
 
@@ -292,8 +287,25 @@
 }
 @endif
 
-/* 交互/动效段由 Go 侧插在此处（core.CompileInteraction）。 */
-/* @interaction-point */
+/* 容器开启滚动吸顶且未手填 ZIndex 时自动抬升层级，避免被后续带 position: relative 的正文盖住；
+   内部子菜单、抽屉或搜索模态打开时进一步抬高容器层叠上下文，防止后续区块盖住导航或抽屉。 */
+@if stickyDefaultZ
+& {
+  z-index: var(--sky-z-sticky, 30);
+}
+@hover &:has(.sky-nav-item:hover) {
+  z-index: var(--sky-z-dropdown, 50);
+}
+&:has(.sky-nav-item:focus-within, .sky-nav-sub-toggle:checked, .sky-lang-dd[open], .sky-hb[open]) {
+  z-index: var(--sky-z-dropdown, 50);
+}
+&:has(.sky-cart-icon-details[open], .sky-nav-toggle:checked) {
+  z-index: var(--sky-z-drawer, 60);
+}
+&:has(.sky-hb-full[open], .sky-search-modal:not([hidden])) {
+  z-index: var(--sky-z-modal, 900);
+}
+@endif
 
 /* ===== 定位系统 ===== */
 

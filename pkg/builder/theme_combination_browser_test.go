@@ -72,7 +72,7 @@ type themeStyles struct {
 
 // TestBuilderThemeCombinationBrowser 对照主题与无主题两套发布页，确认主题值真正落在页面和组件上。
 func TestBuilderThemeCombinationBrowser(t *testing.T) {
-	doc := ParseDocumentForTest(t, themeCombinationDoc())
+	doc := parseTestDocument(t, themeCombinationDoc())
 	common := []CompileOption{WithComponentSet(frontendComponentSet(t)), WithUISources(realUISources(t)),
 		WithUIStyle(templates.UICSS()), WithEnhanceSource(crosscheckEnhanceSource(t))}
 	pages := map[string][]byte{}

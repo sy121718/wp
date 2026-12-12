@@ -708,8 +708,7 @@ export function hydrateThemeInheritOptions(panel: Element | null): void {
 // 悬浮与循环此前只暴露 5 种，后端已有能力用户在编辑器里选不到；这里补齐。
 // 图片类悬浮项只在节点有图时生效（编译期 .img 选择器无匹配即无效果），列出供选用。
 export function interactionPanel(ctx: ControlContext): void {
-    // 路径适配：原子组件用 advanced.interaction，容器用自己的 interaction（无 Advanced 层）。
-    var IA = (ctx.node.type === 'core.container') ? 'props.interaction' : 'props.advanced.interaction';
+    var IA = 'props.advanced.interaction';
     var ts = themeSettingsObj();
     var motion = ts.motion || {};
     var revealOn = !!motion.scrollRevealDefault;

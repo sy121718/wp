@@ -10,6 +10,7 @@
    响应式断点也只在这里覆盖，样式与脚本不会算出两个数。 */
 
 & {
+  isolation: isolate;
   /* 压在图片/主色底上的前景色：取表面色令牌，无主题产物兜底 #fff。 */
   --sky-ifc-fg: var(--sky-c-surface, #fff);
   --sky-ifc-pv: {{pvDesktop}};

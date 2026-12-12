@@ -115,7 +115,7 @@
 & .sky-search-modal {
 	position: fixed;
 	inset: 0;
-	z-index: 70;
+	z-index: var(--sky-z-modal, 900);
 	display: flex;
 	align-items: flex-start;
 	justify-content: center;

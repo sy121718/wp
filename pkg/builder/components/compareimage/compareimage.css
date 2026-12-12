@@ -2,6 +2,7 @@
    两张图叠放：处理后图在上层按 --sky-ci-pos 从左侧裁掉，露出下层处理前图；
    分隔线与圆形把手按同一变量定位。range 覆盖全幅且透明，是拖动与键盘的基座。 */
 & {
+  isolation: isolate;
   position: relative;
   display: block;
   width: {{width}};

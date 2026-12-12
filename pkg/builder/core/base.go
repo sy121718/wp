@@ -462,13 +462,11 @@ func ValidateAdvanced(a *AdvancedProps, nodeID string, ids map[string]bool) (err
 	return nil
 }
 
-// CompileAdvanced 把高级属性编成 CSS。
-// 不再返回额外类名 / 自定义 ID —— 那两个字段（CSS 类 / CSS ID）已删除，
-// 它们是给外部样式表做接入钩子的，而本系统没有那个外部入口。
+// CompileAdvanced 把高级属性编成节点级覆写 CSS（进入最高优先级层 @layer sky-local）。
+// 组件基底（sky-base）、共享控件（sky-plugin）及自动/主题容器查询（sky-auto / sky-theme）
+// 均位于更低层级，作者在检查器调的外距、内距、边框、层级与自定义 CSS 因此恒定胜出。
+// 不再返回额外类名 / 自定义 ID —— 那两个字段（CSS 类 / CSS ID）已删除。
 func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
-	// 顺序由调用方保证：组件基底（CompileCSS）先、本函数后，见 AdvancedClasses。
-	// 两者同为单类名选择器，同特异度下后写者胜——组件里的 `padding: 0` 这类
-	// 重置因此不会吃掉作者在「布局」页签里设的外距 / 内距。
 	sel := "." + NodeClass(nodeID)
 
 	var desktop, tablet, mobile []string
@@ -527,7 +525,7 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 		if v == "" || !isSafeColorValue(v) {
 			continue
 		}
-		b.Add(bp, sel+"::before", []string{
+		b.AddLocal(bp, sel+"::before", []string{
 			"content: \"\"", "position: absolute", "inset: 0",
 			"background: " + v, "pointer-events: none", "z-index: 0",
 		})
@@ -648,7 +646,7 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 		if a.Position.Desktop == "" {
 			desktop = append(desktop, "position: relative")
 		}
-		b.Add(BreakpointDesktop, sel+"::after", GradientBorderDecls(a.Border.Width, a.Border.Gradient, a.Border.Flow))
+		b.AddLocal(BreakpointDesktop, sel+"::after", GradientBorderDecls(a.Border.Width, a.Border.Gradient, a.Border.Flow))
 		if a.Border.Flow {
 			b.NeedKeyframes("sky-border-flow")
 			b.AddKeyframes("sky-border-flow-angle", BorderFlowAngleProperty)
@@ -674,8 +672,9 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 	if a.ZIndex != 0 {
 		desktop = append(desktop, fmt.Sprintf("z-index: %d", a.ZIndex))
 	} else if a.Interaction.Sticky {
-
-		desktop = append(desktop, "z-index: 10")
+		// 隐式吸顶兜底留在 @layer sky-base，既给组件补上默认值 30，又让容器内部浮层开启时的
+		// `:has(...)` 层级抬升规则（同层更高特异度）与作者显式 ZIndex（sky-local）能干净胜出。
+		b.Add(BreakpointDesktop, sel, []string{"z-index: var(--sky-z-sticky, 30)"})
 	}
 
 	tablet = append(tablet, parseResponsiveDecls(a.TabletCSS)...)
@@ -687,20 +686,20 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 		desktop = append(desktop, parseResponsiveDecls(a.CustomCSS)...)
 	}
 
-	// 交互定位是基底，显式公共几何（含端级覆盖）具有最终定位权威。
+	// 交互定位是基底，显式公共几何（含端级覆盖）具有最终定位权威，统落 @layer sky-local。
 	CompileInteraction(sel, a.Interaction, b)
-	b.Add(BreakpointDesktop, sel, desktop)
-	b.Add(BreakpointTablet, sel, tablet)
-	b.Add(BreakpointMobile, sel, mobile)
+	b.AddLocal(BreakpointDesktop, sel, desktop)
+	b.AddLocal(BreakpointTablet, sel, tablet)
+	b.AddLocal(BreakpointMobile, sel, mobile)
 
 	if a.HideOn.Desktop {
-		b.Add(BreakpointDesktop, sel, []string{"display: none"})
+		b.AddLocal(BreakpointDesktop, sel, []string{"display: none"})
 	}
 	if a.HideOn.Tablet {
-		b.Add(BreakpointTablet, sel, []string{"display: none"})
+		b.AddLocal(BreakpointTablet, sel, []string{"display: none"})
 	}
 	if a.HideOn.Mobile {
-		b.Add(BreakpointMobile, sel, []string{"display: none"})
+		b.AddLocal(BreakpointMobile, sel, []string{"display: none"})
 	}
 
 }

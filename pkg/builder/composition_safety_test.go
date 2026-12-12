@@ -12,15 +12,10 @@ import (
 // 组合类问题的存量清单：多浮层各自记 body overflow，后开的会覆盖前一个的恢复值；
 // 后台标签页仍被 setInterval 推进。新代码必须用共享计数与 visibilitychange，
 // 存量修复后条目自然不再命中，留着不影响通过，删除即可。
-var overlayLockBaseline = map[string]string{
-	"pkg/builder/components/gallery/enhance-lightbox.ts": "旧实现各自记录 previousOverflow",
-	"pkg/builder/components/image/enhance.ts":            "旧实现各自记录 previousOverflow",
-	"pkg/view/ui/src/js/ui/preview-zoom.ts":              "旧实现直接改写 body overflow",
-}
+var overlayLockBaseline = map[string]string{}
 
 var backgroundTimerBaseline = map[string]string{
 	"pkg/builder/components/arcgallery/enhance.ts":       "定时器未响应标签页隐藏",
-	"pkg/builder/components/container/enhance-bg.ts":     "轮播定时器未响应标签页隐藏",
 	"pkg/builder/components/countdown/enhance.ts":        "倒计时未响应标签页隐藏",
 	"pkg/builder/components/gallery/enhance-carousel.ts": "轮播定时器未响应标签页隐藏",
 	"pkg/builder/components/imagecarousel/enhance.ts":    "轮播定时器未响应标签页隐藏",

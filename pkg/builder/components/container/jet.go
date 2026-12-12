@@ -45,7 +45,7 @@ func BuildView(p *Props) View {
 	if p.HideOnScroll {
 		attrs.WriteString(` data-header-hide-scroll="1"`)
 	}
-	if ct := firstNonEmpty(p.Interaction.CursorText, p.Advanced.Interaction.CursorText); ct != "" {
+	if ct := strings.TrimSpace(p.Advanced.Interaction.CursorText); ct != "" {
 		attrs.WriteString(` data-cursor-text="`)
 		attrs.WriteString(html.EscapeString(ct))
 		attrs.WriteString(`"`)
@@ -104,7 +104,7 @@ func BuildView(p *Props) View {
 	if p.StyleEx.GroupParent {
 		v.FeatureAttrs = append(v.FeatureAttrs, "data-sky-group")
 	}
-	if firstNonEmpty(p.Interaction.CursorText, p.Advanced.Interaction.CursorText) != "" {
+	if strings.TrimSpace(p.Advanced.Interaction.CursorText) != "" {
 		v.FeatureAttrs = append(v.FeatureAttrs, "data-cursor-text")
 	}
 	if v.NeedsBgInit {
@@ -139,15 +139,6 @@ func featureAttrKeys(kvs []AttributeKV) []string {
 	return out
 }
 
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if s := strings.TrimSpace(v); s != "" {
-			return s
-		}
-	}
-	return ""
-}
-
 func (v View) DeclareFeatures() (attrs, classes []string) {
 	return v.FeatureAttrs, nil
 }
@@ -159,13 +150,22 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	}
 
 	isChrome := p.Tag == "header" || p.Tag == "footer" || p.Drawer.Enabled || containsOverlayOrChrome(node.Children)
+	effective := p.Advanced.Interaction
 	if !isChrome {
-		ctx.ApplyScrollReveal(&p.Interaction)
+		ctx.ApplyScrollReveal(&effective)
 	}
+	hasSelfReveal := effective.Entrance != "" || effective.ScrollReveal != "" || effective.ScrollStory != ""
+
+	// Chrome 容器阻断自身主题默认揭示，避免页眉/页脚整体隐身或闪屏。
+	prevInheritForAdv := ctx.RevealInherit
+	if isChrome {
+		ctx.RevealInherit = "off"
+	}
+	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
+	ctx.RevealInherit = prevInheritForAdv
 
 	// 容器已有入场/滚动动效且未显式要求子节点强制继承时，阻断向子孙递归套娃
 	// （避免父×子×孙多层 opacity 相乘与数百条并发 view() 合成层爆炸）。
-	hasSelfReveal := p.Interaction.Entrance != "" || p.Interaction.ScrollReveal != "" || p.Interaction.ScrollStory != ""
 	switch p.StyleEx.Reveal {
 	case "on":
 		old := ctx.RevealInherit
@@ -182,14 +182,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 			defer func() { ctx.RevealInherit = old }()
 		}
 	}
-
-	// 阻止 AdvancedClasses 对 p.Advanced.Interaction 再套一次主题默认揭示（防止后写覆盖 p.Interaction 的自定义动效）。
-	prevInheritForAdv := ctx.RevealInherit
-	if hasSelfReveal || isChrome {
-		ctx.RevealInherit = "off"
-	}
-	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
-	ctx.RevealInherit = prevInheritForAdv
 	cls := strings.Join(classes, " ")
 	if topLevel {
 		cls += " " + core.SectionClass

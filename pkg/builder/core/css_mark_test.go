@@ -31,6 +31,16 @@ func TestCSSRulesSinceReplaysByteEqual(t *testing.T) {
 			},
 		},
 		{
+			name: "重置与节点覆写三层回放",
+			add: func(b *CSSBuckets) {
+				b.AddReset(BreakpointDesktop, "body", []string{"margin: 0"})
+				b.Add(BreakpointDesktop, ".d", []string{"padding: 0"})
+				b.AddLocal(BreakpointDesktop, ".d", []string{"padding: 16px"})
+				b.AddLocalHover(".d:hover", []string{"opacity: 0.9"})
+				b.AddLocalActive(".d:active", []string{"transform: scale(0.98)"})
+			},
+		},
+		{
 			name: "重复规则只入桶一次",
 			add: func(b *CSSBuckets) {
 				b.Add(BreakpointDesktop, ".c", []string{"color: red"})
@@ -57,6 +67,9 @@ func TestCSSRulesSinceReplaysByteEqual(t *testing.T) {
 			}
 			if got, want := replay.String(), src.String(); got != want {
 				t.Fatalf("回放后 CSS 不一致：\n原=%q\n回放=%q", want, got)
+			}
+			if got, want := replay.LayeredCSS(), src.LayeredCSS(); got != want {
+				t.Fatalf("回放后 LayeredCSS 不一致：\n原=%q\n回放=%q", want, got)
 			}
 			if got, want := replay.ContainerQueryCSS(), src.ContainerQueryCSS(); got != want {
 				t.Fatalf("回放后容器查询不一致：\n原=%q\n回放=%q", want, got)

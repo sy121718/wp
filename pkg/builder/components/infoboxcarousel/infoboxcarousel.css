@@ -10,6 +10,7 @@
  */
 
 & {
+  isolation: isolate;
   position: relative;
   /* 根节点只是定位基准：用它做 flex 容器会把圆点挤成同行右侧的兄弟项；
      用它做滚动容器则会让 absolute 的箭头随内容一起位移（滚到第 2 屏就消失）。

@@ -1,5 +1,6 @@
 /* core.timeline 多形态叙事时间线（树状交替 / 环状罗盘 / 横向轨道 / 左轴右画 / 3D 光环隧道）。 */
 & {
+  isolation: isolate;
   position: relative;
   width: 100%;
   max-width: 100%;

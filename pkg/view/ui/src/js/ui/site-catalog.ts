@@ -91,7 +91,7 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
     }
     // 同一页有多张动态目录时，一组地址栏参数无法表达各自的分页与筛选；只更新本实例。
     function urlSynced(): boolean {
-        return global.document.querySelectorAll('[data-site-catalog][data-site-read]').length === 1;
+        return global.document.querySelectorAll('[data-site-catalog][data-site-read]').length <= 1;
     }
     // 多目录页仍接受地址栏的筛选与排序（用户意图一致），但页码和每页条数各实例自理。
     function locationQueryOf(root: CatalogRoot) {

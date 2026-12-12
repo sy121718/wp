@@ -1,6 +1,6 @@
-@layer sky-base, sky-plugin, sky-auto, sky-theme, sky-local;
+@layer sky-reset, sky-base, sky-plugin, sky-auto, sky-theme, sky-local;
 
-@layer sky-base {
+@layer sky-reset {
 .sky-render-failed {
   min-height: 72px;
   width: 100%;
@@ -42,7 +42,9 @@ body {
   overflow: hidden;
   white-space: nowrap;
 }
+}
 
+@layer sky-base {
 .sky-c-img1 {
   --sky-image-fit: cover;
   object-fit: cover;
@@ -57,7 +59,7 @@ body {
   position: fixed;
   inset: 0;
   background: rgba(0,0,0,0.85);
-  z-index: 1000;
+  z-index: calc(var(--sky-z-modal, 900) + 100);
   align-items: center;
   justify-content: center;
 }
@@ -119,11 +121,6 @@ body {
   grid-row: 2;
 }
 
-.sky-c-img1 {
-  width: 100%;
-  box-sizing: border-box;
-}
-
 .sky-c-img2 {
   --sky-image-fit: cover;
   object-fit: cover;
@@ -159,11 +156,6 @@ body {
 
 .sky-c-img2 > figure > figcaption {
   grid-row: 2;
-}
-
-.sky-c-img2 {
-  width: 100%;
-  box-sizing: border-box;
 }
 
 .sky-c-img3 {
@@ -202,8 +194,10 @@ body {
 .sky-c-img3 > figure > figcaption {
   grid-row: 2;
 }
+}
 
-.sky-c-img3 {
+@layer sky-local {
+.sky-s-434b2a {
   width: 100%;
   box-sizing: border-box;
 }

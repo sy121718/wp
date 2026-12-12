@@ -360,8 +360,7 @@ type Props struct {
 
 	Box BoxProps `json:"box" ct:"group"`
 
-	Visual      VisualProps           `json:"visual" ct:"group"`
-	Interaction core.InteractionProps `json:"interaction"`
+	Visual VisualProps `json:"visual" ct:"group"`
 
 	Drawer DrawerProps `json:"drawer,omitempty" ct:"group"`
 
@@ -605,24 +604,9 @@ func (c Container) ValidateSelf(node *core.Node, ids map[string]bool) (err error
 //go:embed container.css
 var containerCSS string
 
-const cssInteractionPoint = "/* @interaction-point */"
-
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	head, tail, ok := strings.Cut(containerCSS, cssInteractionPoint)
-	if !ok {
-		panic("container.css 缺少分段标记 " + cssInteractionPoint)
-	}
-	if err := core.ApplyComponentCSSTmplLists(b, sel, head, cssVarsHead(p), cssLists(p)); err != nil {
-		panic(fmt.Sprintf("container 组件样式解析失败: %v", err))
-	}
-
-	core.CompileInteraction(sel, p.Interaction, b)
-	if p.Interaction.Sticky && p.Advanced.ZIndex == 0 {
-		// 容器开启滚动吸顶且未手填 ZIndex 时自动抬升层级，避免被后续带 position: relative 的正文盖住。
-		b.Add(core.BreakpointDesktop, sel, []string{"z-index: 30"})
-	}
-	if err := core.ApplyComponentCSSTmpl(b, sel, tail, cssVarsTail(p)); err != nil {
+	if err := core.ApplyComponentCSSTmplLists(b, sel, containerCSS, cssVars(p), cssLists(p)); err != nil {
 		panic(fmt.Sprintf("container 组件样式解析失败: %v", err))
 	}
 }
@@ -874,7 +858,14 @@ func cssVarsHead(p *Props) map[string]string {
 		vars["shadowLevel"] = core.BoolVar(true)
 		vars["shadowLevelDecl"] = "var(--sky-shadow-" + p.Visual.Shadow + ", " + shadowLevels[p.Visual.Shadow] + ")"
 	}
+	for k, v := range cssVarsTail(p) {
+		vars[k] = v
+	}
 	return vars
+}
+
+func cssVars(p *Props) map[string]string {
+	return cssVarsHead(p)
 }
 
 func cssLists(p *Props) map[string][]map[string]string {
@@ -939,6 +930,7 @@ func cssVarsTail(p *Props) map[string]string {
 		"shapePos":             shapePos,
 		"shapeColor":           shapeColor(p),
 		"hasLink":              core.BoolVar(strings.TrimSpace(p.LinkURL) != ""),
+		"stickyDefaultZ":       core.BoolVar(p.Advanced.Interaction.Sticky && p.Advanced.ZIndex == 0),
 	}
 }
 
@@ -1201,11 +1193,8 @@ func validateProps(p *Props) (err error) {
 			return fmt.Errorf("无效的阴影级别: %q", p.Visual.Shadow)
 		}
 	}
-	if err := core.ValidateInteraction(p.Interaction); err != nil {
-		return err
-	}
 
-	if p.StyleEx.ContentVisibility && p.Interaction.Sticky {
+	if p.StyleEx.ContentVisibility && p.Advanced.Interaction.Sticky {
 		return fmt.Errorf("视口外跳过渲染与滚动吸顶不可同时开启")
 	}
 

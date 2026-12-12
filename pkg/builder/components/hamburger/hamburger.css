@@ -40,7 +40,7 @@
   border-radius: var(--sky-radius-md, 6px);
   background: {{bg}};
   box-shadow: 0 10px 28px rgba(0,0,0,.14);
-  z-index: 30;
+  z-index: var(--sky-z-dropdown, 50);
   animation: sky-hb-in 200ms cubic-bezier(.16,1,.3,1);
 }
 & .sky-hb-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
@@ -62,7 +62,7 @@
 /* 全屏大字展开模式：全屏幕布裁切揭开、虚线分隔、模糊对焦错峰入场、整行反色悬停。 */
 &.sky-hb-full[open] .sky-hb-btn {
   position: relative;
-  z-index: 910;
+  z-index: calc(var(--sky-z-modal, 900) + 10);
 }
 &.sky-hb-full .sky-hb-panel {
   position: fixed;
@@ -76,7 +76,7 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  z-index: 900;
+  z-index: var(--sky-z-modal, 900);
   display: flex;
   flex-direction: column;
   justify-content: center;

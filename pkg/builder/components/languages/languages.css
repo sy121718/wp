@@ -106,7 +106,7 @@
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 50;
+  z-index: var(--sky-z-dropdown, 50);
   min-width: min(100%, 140px);
   margin: 0;
   padding: 6px;

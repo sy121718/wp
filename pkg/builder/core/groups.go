@@ -800,7 +800,7 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 		decls = append(decls, "transition: transform 0.25s ease, box-shadow 0.25s ease")
 	}
 	if len(decls) > 0 {
-		b.Add(BreakpointDesktop, sel, decls)
+		b.AddLocal(BreakpointDesktop, sel, decls)
 	}
 
 	// 逐条轨道在预设规则之后落地：同选择器同特异度时后写者胜，
@@ -831,81 +831,81 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 	if len(trackAnims) > 0 {
 		trackRule := animLists(trackAnims)
 		trackRule = append(trackRule, "animation-delay: "+strings.Join(trackDelays, ", "))
-		b.Add(BreakpointDesktop, sel, trackRule)
+		b.AddLocal(BreakpointDesktop, sel, trackRule)
 	}
 
 	if hover != "" {
 
 		switch hover {
 		case "img-zoom":
-			b.Add(BreakpointDesktop, sel+" img", []string{"transition: transform .3s ease"})
-			b.AddHover(sel+":hover img", []string{"transform: scale(1.06)"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: transform .3s ease"})
+			b.AddLocalHover(sel+":hover img", []string{"transform: scale(1.06)"})
 		case "img-gray":
-			b.Add(BreakpointDesktop, sel+" img", []string{"filter: grayscale(1)", "transition: filter .4s ease"})
-			b.AddHover(sel+":hover img", []string{"filter: grayscale(0)"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"filter: grayscale(1)", "transition: filter .4s ease"})
+			b.AddLocalHover(sel+":hover img", []string{"filter: grayscale(0)"})
 		case "img-zoom-out":
-			b.Add(BreakpointDesktop, sel+" img", []string{"transform: scale(1.1)", "transition: transform .35s ease"})
-			b.AddHover(sel+":hover img", []string{"transform: scale(1)"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transform: scale(1.1)", "transition: transform .35s ease"})
+			b.AddLocalHover(sel+":hover img", []string{"transform: scale(1)"})
 		case "img-blur":
-			b.Add(BreakpointDesktop, sel+" img", []string{"filter: blur(3px)", "transition: filter .35s ease"})
-			b.AddHover(sel+":hover img", []string{"filter: blur(0)"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"filter: blur(3px)", "transition: filter .35s ease"})
+			b.AddLocalHover(sel+":hover img", []string{"filter: blur(0)"})
 		case "img-bright":
-			b.Add(BreakpointDesktop, sel+" img", []string{"transition: filter .35s ease"})
-			b.AddHover(sel+":hover img", []string{"filter: brightness(1.15) saturate(1.08)"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: filter .35s ease"})
+			b.AddLocalHover(sel+":hover img", []string{"filter: brightness(1.15) saturate(1.08)"})
 		case "img-sepia":
-			b.Add(BreakpointDesktop, sel+" img", []string{"filter: sepia(.75)", "transition: filter .4s ease"})
-			b.AddHover(sel+":hover img", []string{"filter: none"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"filter: sepia(.75)", "transition: filter .4s ease"})
+			b.AddLocalHover(sel+":hover img", []string{"filter: none"})
 		case "img-hue":
 
-			b.Add(BreakpointDesktop, sel+" img", []string{"transition: filter .5s ease"})
-			b.AddHover(sel+":hover img", []string{"filter: hue-rotate(120deg)"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: filter .5s ease"})
+			b.AddLocalHover(sel+":hover img", []string{"filter: hue-rotate(120deg)"})
 		case "img-rotate":
-			b.Add(BreakpointDesktop, sel+" img", []string{"transition: transform .35s ease"})
-			b.AddHover(sel+":hover img", []string{"transform: scale(1.08) rotate(3deg)"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: transform .35s ease"})
+			b.AddLocalHover(sel+":hover img", []string{"transform: scale(1.08) rotate(3deg)"})
 		case "img-flip":
-			b.Add(BreakpointDesktop, sel+" img", []string{"transition: transform .5s ease"})
-			b.AddHover(sel+":hover img", []string{"transform: perspective(600px) rotateY(180deg)"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: transform .5s ease"})
+			b.AddLocalHover(sel+":hover img", []string{"transform: perspective(600px) rotateY(180deg)"})
 		case "shine":
 
-			b.Add(BreakpointDesktop, sel, []string{"position: relative", "overflow: clip"})
-			b.Add(BreakpointDesktop, sel+"::after", []string{
+			b.AddLocal(BreakpointDesktop, sel, []string{"position: relative", "overflow: clip"})
+			b.AddLocal(BreakpointDesktop, sel+"::after", []string{
 				"content: ''", "position: absolute", "top: 0", "left: -75%",
 				"width: 50%", "height: 100%",
 				"background: linear-gradient(120deg, transparent, rgba(255,255,255,.55), transparent)",
 				"transform: skewX(-20deg)", "transition: left .6s ease",
 			})
-			b.AddHover(sel+":hover::after", []string{"left: 125%"})
+			b.AddLocalHover(sel+":hover::after", []string{"left: 125%"})
 		case "wipe-up":
 			// 底部向上擦除填充（参考 dala.craftedbygc.com 按钮 hover）。
-			b.Add(BreakpointDesktop, sel, []string{
+			b.AddLocal(BreakpointDesktop, sel, []string{
 				"background-image: linear-gradient(to top, color-mix(in srgb, var(--sky-c-primary, #3b82f6) 22%, transparent) 50%, transparent 50%)",
 				"background-size: 100% 200%",
 				"background-position: 0 0%",
 				"transition: background-position .35s cubic-bezier(.22, 1, .36, 1), transform .25s ease",
 			})
-			b.AddHover(sel+":hover", []string{
+			b.AddLocalHover(sel+":hover", []string{
 				"background-position: 0 100%",
 				"transform: translateY(-2px)",
 			})
 		}
 		hoverDecls := hoverTriggerDecls(hover)
 		if len(hoverDecls) > 0 {
-			b.AddHover(sel+":hover", hoverDecls)
+			b.AddLocalHover(sel+":hover", hoverDecls)
 		}
 
 		if hover == "underline" {
-			b.Add(BreakpointDesktop, sel+"::after", []string{
+			b.AddLocal(BreakpointDesktop, sel+"::after", []string{
 				"content: ''", "display: block", "height: 2px",
 				"width: 0", "background: currentColor",
 				"transition: width 0.3s ease",
 			})
-			b.AddHover(sel+":hover::after", []string{"width: 100%"})
+			b.AddLocalHover(sel+":hover::after", []string{"width: 100%"})
 		}
 	}
 
 	if fx := p.ActiveEffect; fx != "" {
 		if decls := activeTriggerDecls(fx); len(decls) > 0 {
-			b.AddActive(sel+":active", decls)
+			b.AddLocalActive(sel+":active", decls)
 		}
 	}
 }

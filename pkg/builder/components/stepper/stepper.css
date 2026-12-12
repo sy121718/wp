@@ -2,6 +2,7 @@
    已完成蓝圆对勾、当前蓝圆、未到达白底灰边、连线按进度点亮。
    颜色全部走 --sky-* 令牌并带兜底：无主题页面（纯静态产物）里兜底就是真实生效值。 */
 & {
+  isolation: isolate;
   --sky-step-dot: {{dot_size}};
   --sky-step-done: {{done_color}};
   --sky-step-active: {{active_color}};

@@ -1,6 +1,6 @@
-@layer sky-base, sky-plugin, sky-auto, sky-theme, sky-local;
+@layer sky-reset, sky-base, sky-plugin, sky-auto, sky-theme, sky-local;
 
-@layer sky-base {
+@layer sky-reset {
 .sky-render-failed {
   min-height: 72px;
   width: 100%;
@@ -42,7 +42,9 @@ body {
   overflow: hidden;
   white-space: nowrap;
 }
+}
 
+@layer sky-base {
 .sky-s-560ea1 {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -51,6 +53,7 @@ body {
 .sky-c-t2 a {
   color: var(--sky-link-color, revert);
   text-decoration: var(--sky-link-underline, underline);
+  transition: color .18s ease, opacity .18s ease;
 }
 
 .sky-c-t2 p, .sky-c-t2 ul, .sky-c-t2 ol, .sky-c-t2 blockquote {
@@ -173,6 +176,11 @@ body {
   color: var(--sky-link-hover, var(--sky-link-color, currentColor));
 
 }
+}
+
+.sky-c-t2 a:active {
+  opacity: .78;
+
 }
 }
 

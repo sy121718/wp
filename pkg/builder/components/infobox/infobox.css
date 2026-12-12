@@ -4,6 +4,7 @@
    多条规则成对出现（如按钮与按钮悬停）的才用规则级 @if。 */
 
 & {
+  isolation: isolate;
   display: flex;
   min-width: 0;
   max-width: 100%;

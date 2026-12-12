@@ -11,11 +11,11 @@ async function loadStickyGuard() {
 test('isNodeSticky 识别容器/原子开关与 position:sticky', async () => {
     const { isNodeSticky } = await loadStickyGuard();
 
-    assert.equal(isNodeSticky({ id: 'n1', type: 'core.container', props: { interaction: { sticky: true } } }), true);
+    assert.equal(isNodeSticky({ id: 'n1', type: 'core.container', props: { advanced: { interaction: { sticky: true } } } }), true);
     assert.equal(isNodeSticky({ id: 'n2', type: 'core.heading', props: { advanced: { interaction: { sticky: true } } } }), true);
     assert.equal(isNodeSticky({ id: 'n3', type: 'core.heading', props: { advanced: { position: { desktop: 'sticky' } } } }), true);
     assert.equal(isNodeSticky({ id: 'n4', type: 'core.heading', props: { advanced: { position: { tablet: 'sticky' } } } }, 'tablet'), true);
-    assert.equal(isNodeSticky({ id: 'n5', type: 'core.container', props: { interaction: { sticky: false } } }), false);
+    assert.equal(isNodeSticky({ id: 'n5', type: 'core.container', props: { advanced: { interaction: { sticky: false } } } }), false);
     assert.equal(isNodeSticky({ id: 'n6', type: 'core.text', props: {} }), false);
 });
 
@@ -27,7 +27,7 @@ test('findStickyBlockingAncestors 与 fixStickyBlockingAncestors 仅拦阻断溢
         grid: { id: 'grid', name: '安全裁剪网格', type: 'core.container', props: { box: { overflow: 'clip' } } },
         scrollBox: { id: 'scrollBox', name: '内层滚动箱', type: 'core.container', props: { box: { overflow: 'auto' } } },
         visibleBox: { id: 'visibleBox', name: '可见包装', type: 'core.container', props: { box: { overflow: 'visible' } } },
-        stickyCol: { id: 'stickyCol', name: '左栏吸顶', type: 'core.container', props: { interaction: { sticky: true } } },
+        stickyCol: { id: 'stickyCol', name: '左栏吸顶', type: 'core.container', props: { advanced: { interaction: { sticky: true } } } },
     };
     const parents = {
         stickyCol: tree.visibleBox,

@@ -14,12 +14,14 @@ import (
 )
 
 const (
-	ruleBareHover           = "bare-hover"
-	ruleHoverMissingPseudo  = "hover-bucket-missing-pseudo"
-	ruleActiveMissingPseudo = "active-bucket-missing-pseudo"
-	ruleFixedWidth          = "fixed-px-width"
-	ruleHoverNoFallback     = "hover-without-touch-fallback"
-	ruleClampLower          = "clamp-lower-than-viewport"
+	ruleBareHover            = "bare-hover"
+	ruleHoverMissingPseudo   = "hover-bucket-missing-pseudo"
+	ruleActiveMissingPseudo  = "active-bucket-missing-pseudo"
+	ruleFixedWidth           = "fixed-px-width"
+	ruleHoverNoFallback      = "hover-without-touch-fallback"
+	ruleClampLower           = "clamp-lower-than-viewport"
+	ruleChromeBackdropTrap   = "chrome-backdrop-filter-trap"
+	ruleUnisolatedHighZIndex = "unisolated-internal-zindex"
 )
 
 const (
@@ -402,6 +404,17 @@ func (s *cssScanner) walkDecls(blocks []cssRuleBlock, out *[]CSSViolation) {
 							d.prop, d.value, lower, cssGuardNarrowestViewportPx, d.value),
 					})
 				}
+			}
+			if (d.prop == "backdrop-filter" || d.prop == "-webkit-backdrop-filter") &&
+				(strings.Contains(selector, "data-header-") || s.scope == "layoutslot") &&
+				!strings.Contains(selector, "::before") &&
+				!strings.Contains(selector, "::after") &&
+				!strings.Contains(selector, "::backdrop") {
+				*out = append(*out, CSSViolation{
+					Rule: ruleChromeBackdropTrap, Scope: s.scope, File: s.file, Line: d.line,
+					Selector: selector,
+					Detail:   d.prop + " 直接挂在页眉/容器宿主上会创建包含块，把内部 position: fixed 抽屉与导航裁切在页眉高度内；请挂在 ::before 伪元素上",
+				})
 			}
 		}
 		if len(blk.children) > 0 {

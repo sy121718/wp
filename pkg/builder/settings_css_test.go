@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder/core"
 )
 
 // compileSettingsCSSWith 编译一个只含单个标题的最小页面，返回产物 CSS。
@@ -93,17 +94,58 @@ func TestCompiledCSSUsesBorderBox(t *testing.T) {
 		t.Fatalf("%q 的第一条规则块缺少 box-sizing: border-box（重置必须排在所有同名规则之前）\n%s", selector, block)
 	}
 
+	resetAt := strings.Index(css, "@layer sky-reset {")
 	baseAt := strings.Index(css, "@layer sky-base {")
 	boxAt := strings.Index(css, selector+" {")
-	if baseAt < 0 || boxAt < 0 {
-		t.Fatalf("产物结构变了：baseAt=%d boxAt=%d", baseAt, boxAt)
+	if resetAt < 0 || baseAt < 0 || boxAt < 0 {
+		t.Fatalf("产物结构变了：resetAt=%d baseAt=%d boxAt=%d", resetAt, baseAt, boxAt)
 	}
-	if boxAt < baseAt {
-		t.Fatal("border-box 规则掉到了 @layer sky-base 之外：层优先级会变，组件覆盖关系失效")
+	if boxAt < resetAt || boxAt > baseAt {
+		t.Fatal("border-box 规则应落在 @layer sky-reset 内（最低层，不抢组件层）")
 	}
-	// 必须排在第一条组件规则之前：base 层是兜底，不能被组件层的内容挤到后面。
+	// 必须排在第一条组件规则之前：reset 层是兜底，不能被组件层的内容挤到后面。
 	if firstComp := strings.Index(css, ".sky-c-"); firstComp >= 0 && boxAt > firstComp {
-		t.Fatalf("border-box 规则出现在组件规则之后（boxAt=%d firstComp=%d）：base 层兜底失效", boxAt, firstComp)
+		t.Fatalf("border-box 规则出现在组件规则之后（boxAt=%d firstComp=%d）：reset 层兜底失效", boxAt, firstComp)
+	}
+}
+
+// TestCompiledCSSCascadeLayerParity 守全局 @layer 级联与画布局部样式一致：
+// ThemeVarsCSS 元素规则、compileSettingsCSS 均落 sky-reset，节点高级覆写落 sky-local，
+// 且预览态 <style data-node-style> 与整页输出同层结构，不再因未分层而颠倒优先级。
+func TestCompiledCSSCascadeLayerParity(t *testing.T) {
+	set, err := templates.NewComponentSet("../../internal/templates/components")
+	if err != nil {
+		t.Fatalf("NewComponentSet: %v", err)
+	}
+	doc := `{
+		"settings":{"layout":{"mode":"boxed","maxWidth":"1200px"},"base":{"backgroundColor":"#fafafa"}},
+		"root":[{"id":"h1","type":"core.heading","props":{
+			"text":"分层标题","tag":"h2",
+			"advanced":{"margin":{"desktop":{"top":"12px","right":"0px","bottom":"12px","left":"0px"}}}
+		}}]
+	}`
+	page, err := ParsePage([]byte(doc))
+	if err != nil {
+		t.Fatalf("ParsePage: %v", err)
+	}
+	theme := &ThemeSettings{Colors: ThemeColors{Background: "#ffffff"}}
+	compiled, err := Compile(page, WithComponentSet(set), WithThemeSettings(theme), WithNodeStyles())
+	if err != nil {
+		t.Fatalf("Compile: %v", err)
+	}
+	if !strings.HasPrefix(compiled.CSS, core.LayerOrderDecl) {
+		t.Fatalf("产物缺少顶部层序声明 %q:\n%s", core.LayerOrderDecl, compiled.CSS)
+	}
+	if !strings.Contains(compiled.ThemeVarsCSS, "@layer sky-reset {") || !strings.Contains(compiled.ThemeVarsCSS, core.LayerOrderDecl) {
+		t.Fatalf("ThemeVarsCSS 的元素基准规则必须先锁定层序并落 @layer sky-reset:\n%s", compiled.ThemeVarsCSS)
+	}
+	localIdx := strings.Index(compiled.CSS, "@layer sky-local {")
+	if localIdx < 0 || !strings.Contains(compiled.CSS[localIdx:], "margin: 12px 0px 12px 0px;") {
+		t.Fatalf("节点级 Advanced 规则应落入 @layer sky-local:\n%s", compiled.CSS)
+	}
+	nodeCSS := compiled.NodeStyles["h1"]
+	if !strings.Contains(nodeCSS, "@layer sky-base {") || !strings.Contains(nodeCSS, "@layer sky-local {") {
+		t.Fatalf("画布节点样式应保留 @layer sky-base / sky-local 分层（与发布态同口径）:\n%s", nodeCSS)
 	}
 }
 

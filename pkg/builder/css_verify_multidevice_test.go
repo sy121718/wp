@@ -262,6 +262,36 @@ func TestCSSGuardBucketMissingPseudo(t *testing.T) {
 	}
 }
 
+func TestCSSGuardPhysicalBoundaries(t *testing.T) {
+	badHostBlur := guardViolations(`&[data-header-sticky="stick"] { backdrop-filter: blur(12px); }`, "layoutslot", ruleChromeBackdropTrap, true)
+	if len(badHostBlur) != 1 {
+		t.Fatalf("页眉宿主直接挂 backdrop-filter 应报错，实际 %v", badHostBlur)
+	}
+	goodPseudoBlur := guardViolations(`&[data-header-blur="1"]::before { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }`, "layoutslot", ruleChromeBackdropTrap, true)
+	if len(goodPseudoBlur) != 0 {
+		t.Fatalf("伪元素挂载 backdrop-filter 不应报错，实际 %v", goodPseudoBlur)
+	}
+
+	tmp := t.TempDir()
+	writeTestComponent(t, tmp, "demo", "& .item { position: relative; z-index: 25; }\n")
+	rep, err := ScanMultiDeviceCSS(tmp)
+	if err != nil {
+		t.Fatalf("ScanMultiDeviceCSS(demo): %v", err)
+	}
+	if countRule(rep.Violations, ruleUnisolatedHighZIndex) != 1 {
+		t.Fatalf("未隔离高 z-index 内容组件应被拦截，实际 %+v", rep.Violations)
+	}
+
+	writeTestComponent(t, tmp, "demo", "& { isolation: isolate; }\n& .item { position: relative; z-index: 25; }\n")
+	rep2, err := ScanMultiDeviceCSS(tmp)
+	if err != nil {
+		t.Fatalf("ScanMultiDeviceCSS(demo fixed): %v", err)
+	}
+	if countRule(rep2.Violations, ruleUnisolatedHighZIndex) != 0 {
+		t.Fatalf("补齐 isolation: isolate 后不应报错，实际 %+v", rep2.Violations)
+	}
+}
+
 func TestCSSGuardScansRealComponents(t *testing.T) {
 	t.Setenv(CSSGuardModeEnv, CSSGuardModeWarn)
 	root := testRepoRoot(t)

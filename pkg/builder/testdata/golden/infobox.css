@@ -1,6 +1,6 @@
-@layer sky-base, sky-plugin, sky-auto, sky-theme, sky-local;
+@layer sky-reset, sky-base, sky-plugin, sky-auto, sky-theme, sky-local;
 
-@layer sky-base {
+@layer sky-reset {
 .sky-render-failed {
   min-height: 72px;
   width: 100%;
@@ -42,8 +42,11 @@ body {
   overflow: hidden;
   white-space: nowrap;
 }
+}
 
-.sky-s-2e78fd {
+@layer sky-base {
+.sky-s-50eb13 {
+  isolation: isolate;
   display: flex;
   min-width: 0;
   max-width: 100%;

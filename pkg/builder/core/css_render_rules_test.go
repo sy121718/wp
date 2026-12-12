@@ -35,11 +35,12 @@ func TestRenderRulesMatchesBucketsOutput(t *testing.T) {
 	b2.Add(BreakpointDesktop, ".sky-c-b", []string{"margin: 0"})
 	b2.Add(BreakpointTablet, ".sky-c-b", []string{"margin: 1px"})
 	b2.AddHover(".sky-c-b:hover", []string{"opacity: .9"})
+	b2.AddLocal(BreakpointDesktop, ".sky-c-b", []string{"z-index: 42"})
 	b2.AddKeyframes("rise", "@keyframes rise{from{transform:none}to{transform:translateY(-4px)}}")
 	rules := b2.RulesSince(m2)
 	got := RenderRules(rules)
 
-	for _, want := range []string{".sky-c-b", "margin: 0", "@media", "@keyframes rise", "translateY(-4px)", "opacity: .9"} {
+	for _, want := range []string{"@layer sky-base {", "@layer sky-local {", ".sky-c-b", "margin: 0", "z-index: 42", "@media", "@keyframes rise", "translateY(-4px)", "opacity: .9"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("节点样式缺少 %q:\n%s", want, got)
 		}

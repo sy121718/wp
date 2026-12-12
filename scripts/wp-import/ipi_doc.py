@@ -167,7 +167,7 @@ def row(children: list, *, gap: str = "24px", align: str = "center",
     }
     inter = interaction(hover=hover_effect, entrance=entrance, delay=delay)
     if inter:
-        props["interaction"] = inter
+        props["advanced"] = {"interaction": inter}
     return node("core.container", props, children)
 
 
@@ -202,12 +202,11 @@ def col(children: list, *, gap: str = "16px", align: str = "flex-start",
         props["styleEx"] = {"flex": flex}
     if align_self:
         props["box"]["margin"] = {"desktop": "0", "tablet": "0", "mobile": "0"}
-    # container 的动效是 props 顶层 interaction（container.go:107），不是 advanced.interaction ——
-    # 写到 advanced 里会被静默丢弃，卡片的上浮/漂浮/入场全不生效。
+    # 容器与原子组件统一使用 props.advanced.interaction。
     inter = interaction(hover=hover_effect, loop=loop, entrance=entrance,
                         delay=delay, scroll_story=scroll_story)
     if inter:
-        props["interaction"] = inter
+        props["advanced"] = {"interaction": inter}
     return node("core.container", props, children)
 
 

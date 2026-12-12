@@ -12,7 +12,7 @@
  * 不写死像素 —— 大卡片 + 窄屏的极端组合下不能横向溢出。
  */
 
-& { display: block; }
+& { display: block; isolation: isolate; }
 
 /* 列模板由模板内联的 --sky-al-cols 给出（Go 侧算好，CSS 不重复判断列数）。
    桌面优先：基础规则就是多列，窄视口在下面的 max-width 查询里压成单列 ——

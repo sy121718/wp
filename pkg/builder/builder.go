@@ -538,8 +538,8 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 
 	var b core.CSSBuckets
 	if cfg.mode != CompileModePublish {
-		// 预览才会渲染失败占位；规则提前加入，避免插在组件规则之间破坏相邻合并。
-		b.Add(core.BreakpointDesktop, ".sky-render-failed", []string{
+		// 预览才会渲染失败占位；落到最低层 @layer sky-reset，避免插在组件规则之间破坏相邻合并。
+		b.AddReset(core.BreakpointDesktop, ".sky-render-failed", []string{
 			"min-height: 72px", "width: 100%", "box-sizing: border-box",
 			"display: flex", "align-items: center", "justify-content: center",
 			"padding: 16px", "border: 1px dashed var(--sky-c-border, #e5e7eb)",
@@ -690,14 +690,14 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		// 增强脚本由 data-* 特征触发；工作流没有组件身份，这条特征只能编译端补。
 		features.UseAttr("data-wb-wf")
 		// 作者常把容器/卡片设为 display:flex/grid，原生 [hidden] 的 UA 声明会被类选择器盖掉；
-		// 用 !important 确保 hide/toggle/load 对任意布局组件都真能隐藏。
-		b.Add(core.BreakpointDesktop, "[data-wb-wf-target][hidden]", []string{"display: none !important"})
+		// 放进最高层 @layer sky-local + !important 确保对任意层组件都真能隐藏。
+		b.AddLocal(core.BreakpointDesktop, "[data-wb-wf-target][hidden]", []string{"display: none !important"})
 	}
 
 	if lazyTargets := core.WorkflowLazyTargets(rootNodes); len(lazyTargets) > 0 && cfg.mode == CompileModePublish {
-		// load 目标在脚本接管前必须不可见：放在样式表里才不会先闪一下内容。
+		// load 目标在脚本接管前必须不可见：放在最高层样式表里才不会先闪一下内容。
 		// 关闭 JS 时由页尾 noscript 用 display:revert!important 撤回这条规则。
-		b.Add(core.BreakpointDesktop, "[data-wb-wf-lazy]", []string{"display: none !important"})
+		b.AddLocal(core.BreakpointDesktop, "[data-wb-wf-lazy]", []string{"display: none !important"})
 	}
 
 	classes := []string{bodyClassPage}
@@ -724,17 +724,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	seo.OGImage = l10nValue(cfg, lang, SEOOGImageSlot, seo.OGImage)
 	seoHead := BuildSEOHeadWithSite(seo, seoPageURL, seoTitle, seoDescription, breadcrumbHome, cfg.alternates, cfg.siteName, lang)
 
-	var cssParts []string
-	cssParts = append(cssParts, "@layer sky-base, sky-plugin, sky-auto, sky-theme, sky-local;")
-	cssParts = append(cssParts, "@layer sky-base {\n"+b.String()+"\n}")
-	if cq := b.ContainerQueryCSS(); cq != "" {
-		cssParts = append(cssParts, cq)
-	}
-
-	if tl := b.TopLevelCSS(); tl != "" {
-		cssParts = append(cssParts, tl)
-	}
-	css := strings.Join(cssParts, "\n\n")
+	css := b.LayeredCSS()
 
 	// PERF-016：把同族规则的选择器列表折叠成内容寻址的共享类。
 	// 列表里的成员本来就共用同一份声明与同一个位置，换成单个类不改变层叠结果，
@@ -819,6 +809,20 @@ func RenderDocument(c *CompiledPage) (string, error) {
 		tracking = ""
 		ga4Head = ""
 	}
+	fullCSS := c.CSS
+	if uiCSS != "" {
+		if !strings.Contains(fullCSS, "@layer ") {
+			if fullCSS != "" {
+				fullCSS = core.LayerOrderDecl + "\n\n" + fullCSS
+			} else {
+				fullCSS = core.LayerOrderDecl
+			}
+		}
+		if fullCSS != "" {
+			fullCSS += "\n\n"
+		}
+		fullCSS += "@layer sky-plugin {\n" + uiCSS + "\n}"
+	}
 	v := documentView{
 		PreviewNotice:     c.PreviewNotice,
 		PreviewReadOnly:   c.PreviewReadOnly,
@@ -835,7 +839,7 @@ func RenderDocument(c *CompiledPage) (string, error) {
 		BodyScripts:  c.BodyScripts,
 		BodyClass:    strings.Join(c.BodyClasses, " "),
 		HTML:         c.HTML,
-		CSS:          c.CSS + uiCSS,
+		CSS:          fullCSS,
 		ThemeVarsCSS: c.ThemeVarsCSS,
 
 		EnhanceScript: tracking + enhanceScriptFor(scan.attrs, c.EnhanceSource) + uiScript,

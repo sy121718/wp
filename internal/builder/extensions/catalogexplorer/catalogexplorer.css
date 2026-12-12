@@ -241,7 +241,7 @@
 }
 
 & .sky-ce-price-row input {
-  width: 78px;
+  width: min(100%, 78px);
   padding: 5px 8px;
   border: var(--sky-border-width, 1px) solid {{borderColor}};
   border-radius: var(--sky-radius-lg, 8px);

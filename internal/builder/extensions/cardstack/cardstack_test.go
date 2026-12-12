@@ -656,7 +656,7 @@ func TestZoomCSS(t *testing.T) {
 		"margin: auto",
 		"translate: none",
 		"scale: 1",
-		"z-index: 1001",
+		"z-index: calc(var(--sky-z-modal, 900) + 1)",
 		".sky-cardstack-scrim",
 		".sky-cardstack-close-btn",
 		"display: block",
