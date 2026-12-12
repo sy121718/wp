@@ -1252,7 +1252,7 @@
     },
     {
       "key": "purBulkCanCf",
-      "value": "确认批量取消所选采购单？已冻结或已收货的单据将自动跳过。",
+      "value": "确认批量取消所选采购单？任一单据不可取消时，整批保留原状态。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "purchase",

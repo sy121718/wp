@@ -175,7 +175,7 @@ func (h *skuCatalogHandle) SKUCatalogBulkDelete(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
 		return
 	}
-	if _, _, serr := h.svc.BulkDeleteSKUs(c.Request().Context(), form); serr != nil {
+	if serr := h.svc.BulkDeleteSKUs(c.Request().Context(), form); serr != nil {
 		pageview.FailScene(c, inventoryErrScene, serr)
 		return
 	}
@@ -270,7 +270,7 @@ type inventoryContractSvc interface {
 	GetSKU(ctx context.Context, projectID, skuCode string) (*inventorydto.SKUResp, error)
 	CreateSKU(ctx context.Context, req *inventorydto.CreateSKUReq) (*inventorydto.SKUResp, error)
 	UpdateSKU(ctx context.Context, req *inventorydto.UpdateSKUReq) (*inventorydto.SKUResp, error)
-	BulkDeleteSKUs(ctx context.Context, req *inventorydto.BulkDeleteSKUReq) (deleted, skipped int, err error)
+	BulkDeleteSKUs(ctx context.Context, req *inventorydto.BulkDeleteSKUReq) error
 	StockAlerts(ctx context.Context, projectID string) ([]*inventorydto.StockAlertRow, error)
 	AlertsByLevel(ctx context.Context, projectID string) (out, low, over []*inventorydto.StockAlertRow, err error)
 	GetInventorySettings(ctx context.Context, projectID string) (*inventorycontract.InventorySettings, error)

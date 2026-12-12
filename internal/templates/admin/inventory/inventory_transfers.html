@@ -146,7 +146,7 @@
               hx-post="/admin/inventory/transfers/bulk-cancel" hx-include="#transfers-bulk-form"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
               hx-disable="findAll button:not(:disabled)"
-              hx-confirm="{{ t("invTrBulkCanCf", "确认批量取消所选调拨单？不满足取消状态的单据将自动跳过。") }}"
+              hx-confirm="{{ t("invTrBulkCanCf", "确认批量取消所选调拨单？任一单据不可取消时，整批保留原状态。") }}"
               data-write-reload>
             <div data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>

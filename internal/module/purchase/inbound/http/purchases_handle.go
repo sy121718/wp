@@ -11,12 +11,12 @@ import (
 	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
-	mw "go_wp/pkg/middleware"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	"go_wp/pkg/binding"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/pagination"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web/reqparams"
@@ -303,7 +303,7 @@ func (h *Handle) PurchaseBulkCancel(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
 		return
 	}
-	if _, _, err := h.svc.BulkCancelPurchaseOrders(c.Request().Context(), form); err != nil {
+	if err := h.svc.BulkCancelPurchaseOrders(c.Request().Context(), form); err != nil {
 		purchaseFail(c, err)
 		return
 	}

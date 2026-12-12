@@ -30,10 +30,10 @@ func (p orderCarrierProjectStub) List(context.Context) ([]projectcontract.Projec
 
 type orderCarrierBulkStub struct {
 	ordercontract.OrderService
-	carriers       []*orderdto.CarrierResp
-	lastStatusReq  *orderdto.CarrierBulkStatusReq
-	lastDeleteReq  *orderdto.CarrierBulkDeleteReq
-	bulkDeleteErr  error
+	carriers      []*orderdto.CarrierResp
+	lastStatusReq *orderdto.CarrierBulkStatusReq
+	lastDeleteReq *orderdto.CarrierBulkDeleteReq
+	bulkDeleteErr error
 }
 
 func (s *orderCarrierBulkStub) ListCarriers(context.Context, *orderdto.ListCarrierReq) ([]*orderdto.CarrierResp, error) {
@@ -48,15 +48,15 @@ func (s *orderCarrierBulkStub) BulkUpdateCarrierStatus(_ context.Context, req *o
 	return int64(len(req.IDs)), nil
 }
 
-func (s *orderCarrierBulkStub) BulkDeleteCarriers(_ context.Context, req *orderdto.CarrierBulkDeleteReq) (int, int, error) {
+func (s *orderCarrierBulkStub) BulkDeleteCarriers(_ context.Context, req *orderdto.CarrierBulkDeleteReq) error {
 	if s.bulkDeleteErr != nil {
-		return 0, len(req.IDs), s.bulkDeleteErr
+		return s.bulkDeleteErr
 	}
 	if len(req.IDs) == 0 {
-		return 0, 0, orderenums.Err(orderenums.ErrInvalidParam)
+		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	s.lastDeleteReq = req
-	return len(req.IDs), 0, nil
+	return nil
 }
 
 func TestOrderCarriersBulkHandlersAndTemplate(t *testing.T) {

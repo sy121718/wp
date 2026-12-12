@@ -333,7 +333,7 @@ func (m *Model) GetReason(ctx context.Context, id int64, projectID string) (e *R
 func (m *Model) GetReasonTx(ctx context.Context, tx *gorm.DB, id int64, projectID string) (e *ReasonEntity, err error) {
 	e = &ReasonEntity{}
 	err = tx.WithContext(ctx).Model(&ReasonEntity{}).
-		Where("id = ? AND project_id = ?", id, projectID).First(e).Error
+		Where("id = ? AND project_id = ?", id, projectID).Clauses(clause.Locking{Strength: "UPDATE"}).First(e).Error
 	return e, err
 }
 
@@ -404,7 +404,11 @@ func (m *Model) CountMovementsByReasonTx(ctx context.Context, tx *gorm.DB, proje
 
 // DeleteReasonTx 在调用方事务里删除一条变动原因（内置与已被引用的由 service 先拦）。
 func (m *Model) DeleteReasonTx(ctx context.Context, tx *gorm.DB, id int64, projectID string) error {
-	return tx.WithContext(ctx).Model(&ReasonEntity{}).Where("id = ?", id).Delete(&ReasonEntity{}).Error
+	res := tx.WithContext(ctx).Where("id = ? AND project_id = ?", id, projectID).Delete(&ReasonEntity{})
+	if res.Error == nil && res.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return res.Error
 }
 
 func (m *Model) UpdateReason(ctx context.Context, e *ReasonEntity) (err error) {

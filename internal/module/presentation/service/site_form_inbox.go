@@ -2,15 +2,19 @@ package presentationservice
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
+
+	"gorm.io/gorm"
 
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/publish"
@@ -216,14 +220,9 @@ func (s *Service) BulkUpdateFormSubmissionStatus(ctx context.Context, req *prese
 	if _, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: req.ProjectID}); err != nil {
 		return err
 	}
-	affected, err := s.m.BulkUpdateSubmissionStatus(ctx, req.ProjectID, ids, status)
-	if err != nil {
-		return err
-	}
-	if affected == 0 {
-		return presentationenums.Err(presentationenums.ErrNotFound)
-	}
-	return nil
+	return s.writeFormSubmissions(ctx, req.ProjectID, ids, func(tx *gorm.DB) (int64, error) {
+		return s.m.UpdateSubmissionStatusesTx(tx, req.ProjectID, ids, status)
+	})
 }
 
 // BulkDeleteFormSubmissions 批量删除站点表单收件。
@@ -238,12 +237,37 @@ func (s *Service) BulkDeleteFormSubmissions(ctx context.Context, req *presentati
 	if _, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: req.ProjectID}); err != nil {
 		return err
 	}
-	affected, err := s.m.BulkDeleteSubmissions(ctx, req.ProjectID, ids)
-	if err != nil {
-		return err
-	}
-	if affected == 0 {
-		return presentationenums.Err(presentationenums.ErrNotFound)
-	}
-	return nil
+	return s.writeFormSubmissions(ctx, req.ProjectID, ids, func(tx *gorm.DB) (int64, error) {
+		return s.m.DeleteSubmissionsTx(tx, req.ProjectID, ids)
+	})
+}
+
+func (s *Service) writeFormSubmissions(ctx context.Context, projectID string, ids []int64, write func(*gorm.DB) (int64, error)) error {
+	return s.m.FormSubmissionsTx(ctx, projectID, func(tx *gorm.DB) error {
+		found, err := s.m.LockSubmissionIDsTx(tx, projectID, ids)
+		if err != nil {
+			return err
+		}
+		if len(found) != len(ids) {
+			present := make(map[int64]bool, len(found))
+			for _, id := range found {
+				present[id] = true
+			}
+			var blocked []facing.BlockedItem
+			for _, id := range ids {
+				if !present[id] {
+					blocked = append(blocked, facing.BlockedItem{ID: strconv.FormatInt(id, 10), ReasonKey: presentationenums.ErrNotFound})
+				}
+			}
+			return facing.WithBlockedItems(presentationenums.Err(presentationenums.ErrNotFound), blocked)
+		}
+		affected, err := write(tx)
+		if err != nil {
+			return err
+		}
+		if affected != int64(len(ids)) {
+			return fmt.Errorf("收件批量写入行数异常：预期 %d，实际 %d", len(ids), affected)
+		}
+		return nil
+	})
 }

@@ -2,10 +2,14 @@ package feature
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"testing"
+	"time"
 
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
+	"go_wp/pkg/facing"
 )
 
 func createDraftOrder(t *testing.T, f *purchaseFixture, code, sourceID, warehouseID string,
@@ -211,4 +215,83 @@ func TestPurchaseFinishRequiresReceived(t *testing.T) {
 
 	_, err = statusAction(t, f, order.ID, f.purchase.ResumePurchaseOrder)
 	purchaseErr(t, err, purchaseenums.ErrPurchaseStatusNotResumable)
+}
+
+// 混选正常、冻结和不存在的单据时，任何单据都不能被取消。
+func TestPurchaseBulkCancelIsAtomic(t *testing.T) {
+	f := newPurchaseFixture(t)
+	if f == nil {
+		return
+	}
+	warehouse := f.createWarehouse(t, "SZ", "苏州仓", true)
+	source := mustPurchaseSource(t, f, "EXT_A", "外部货源 A", purchaseenums.SourceTypeExternal)
+	product := mustProduct(t, f, "Tee")
+	variant := f.firstVariant(t, product.ID)
+	lines := []purchasedto.PurchaseLineReq{purchaseLine(product, variant, 1, 1)}
+	first := mustPurchaseOrder(t, f, "PO-BULK-1", source.ID, warehouse.ID, lines)
+	second := mustPurchaseOrder(t, f, "PO-BULK-2", source.ID, warehouse.ID, lines)
+	frozen := mustPurchaseOrder(t, f, "PO-BULK-3", source.ID, warehouse.ID, lines)
+	mustReceiveLine(t, f, frozen.ID, frozen.Lines[0].ID, 1, "BULK-FREEZE")
+	missing := "00000000-0000-0000-0000-000000000099"
+	cancel := func(ids ...string) error {
+		return f.purchase.BulkCancelPurchaseOrders(t.Context(), &purchasedto.PurchaseBulkCancelReq{
+			ProjectID: f.projectID, IDs: ids, Remark: "采购取消测试",
+		})
+	}
+	err := cancel(first.ID, frozen.ID, missing)
+	var blocked facing.BlockedError
+	if status, _ := facing.StatusOf(err); status != http.StatusConflict || !errors.As(err, &blocked) {
+		t.Fatalf("期望整批冲突并返回拒绝项，实际 status=%d err=%v", status, err)
+	}
+	items := make(map[string]facing.BlockedItem)
+	for _, item := range blocked.BlockedItems() {
+		items[item.ID] = item
+	}
+	if len(items) != 2 || items[frozen.ID].Name != frozen.Code || items[frozen.ID].ReasonKey != purchaseenums.ErrPurchaseOrderFrozen || items[missing].ReasonKey != purchaseenums.ErrPurchaseOrderNotFound {
+		t.Fatalf("拒绝明细不匹配：%+v", items)
+	}
+	if got := purchaseStatusIn(t, f, first.ID); got != purchaseenums.PurchaseStatusOrdered {
+		t.Fatalf("混合批次改动了有效单：%s", got)
+	}
+	if err := cancel(second.ID, first.ID, first.ID); err != nil {
+		t.Fatalf("有效批次应全部取消：%v", err)
+	}
+	for _, id := range []string{first.ID, second.ID} {
+		if got := purchaseStatusIn(t, f, id); got != purchaseenums.PurchaseStatusCancelled {
+			t.Errorf("采购单 %s 未取消：%s", id, got)
+		}
+	}
+
+	t.Run("反序提交保持一致", func(t *testing.T) {
+		third := mustPurchaseOrder(t, f, "PO-BULK-4", source.ID, warehouse.ID, lines)
+		fourth := mustPurchaseOrder(t, f, "PO-BULK-5", source.ID, warehouse.ID, lines)
+		ctx, stop := context.WithTimeout(t.Context(), 5*time.Second)
+		defer stop()
+		start := make(chan struct{})
+		results := make(chan error, 2)
+		for _, ids := range [][]string{{third.ID, fourth.ID}, {fourth.ID, third.ID}} {
+			go func() {
+				<-start
+				results <- f.purchase.BulkCancelPurchaseOrders(ctx, &purchasedto.PurchaseBulkCancelReq{ProjectID: f.projectID, IDs: ids})
+			}()
+		}
+		close(start)
+		var succeeded, rejected int
+		for range 2 {
+			err := <-results
+			status, _ := facing.StatusOf(err)
+			switch {
+			case err == nil:
+				succeeded++
+			case status == http.StatusConflict:
+				rejected++
+			default:
+				t.Errorf("反序批次应成功或返回业务冲突，实际 %v", err)
+			}
+		}
+		if succeeded != 1 || rejected != 1 {
+			t.Fatalf("应只有一个批次成功，实际成功 %d、冲突 %d", succeeded, rejected)
+		}
+	})
+
 }

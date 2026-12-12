@@ -326,7 +326,7 @@ func (h *Handle) InventoryTransfersBulkApprove(c *web.Ctx) {
 		return
 	}
 	form.OperatorID, form.OperatorName = transferOperatorOf(c)
-	if _, _, err := h.transfers.BulkApproveTransfers(c.Request().Context(), form); err != nil {
+	if err := h.transfers.BulkApproveTransfers(c.Request().Context(), form); err != nil {
 		inventoryFail(c, err)
 		return
 	}
@@ -340,7 +340,7 @@ func (h *Handle) InventoryTransfersBulkCancel(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
 		return
 	}
-	if _, _, err := h.transfers.BulkCancelTransfers(c.Request().Context(), form); err != nil {
+	if err := h.transfers.BulkCancelTransfers(c.Request().Context(), form); err != nil {
 		inventoryFail(c, err)
 		return
 	}
@@ -392,8 +392,8 @@ type inventoryTransferContract interface {
 	ShipTransfer(ctx context.Context, req *inventorydto.TransferShipReq) (*inventorydto.TransferResp, error)
 	ReceiveTransfer(ctx context.Context, req *inventorydto.TransferReceiveReq) (*inventorydto.TransferResp, error)
 	CancelTransfer(ctx context.Context, req *inventorydto.TransferCancelReq) (*inventorydto.TransferResp, error)
-	BulkApproveTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) (done, skipped int, err error)
-	BulkCancelTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) (done, skipped int, err error)
+	BulkApproveTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) error
+	BulkCancelTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) error
 }
 
 func (h *Handle) InventoryTransferListJSON(c *web.Ctx) {

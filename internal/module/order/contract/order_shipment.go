@@ -28,5 +28,5 @@ type ShipmentService interface {
 	BulkUpdateCarrierStatus(ctx context.Context, req *orderdto.CarrierBulkStatusReq) (int64, error)
 
 	// BulkDeleteCarriers 批量删除未被历史发货单引用的承运商，有引用的自动跳过。
-	BulkDeleteCarriers(ctx context.Context, req *orderdto.CarrierBulkDeleteReq) (deleted, skipped int, err error)
+	BulkDeleteCarriers(ctx context.Context, req *orderdto.CarrierBulkDeleteReq) error
 }

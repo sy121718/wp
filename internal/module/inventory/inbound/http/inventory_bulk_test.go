@@ -24,20 +24,20 @@ type inventoryBulkSpy struct {
 	err            error
 }
 
-func (s *inventoryBulkSpy) BulkDeleteReasons(_ context.Context, req *inventorydto.DeleteReasonsReq) (int, int, error) {
+func (s *inventoryBulkSpy) BulkDeleteReasons(_ context.Context, req *inventorydto.DeleteReasonsReq) error {
 	s.delReasonsReq = req
 	if s.err != nil {
-		return 0, 0, s.err
+		return s.err
 	}
-	return len(req.IDs), 0, nil
+	return nil
 }
 
-func (s *inventoryBulkSpy) BulkDeleteSKUs(_ context.Context, req *inventorydto.BulkDeleteSKUReq) (int, int, error) {
+func (s *inventoryBulkSpy) BulkDeleteSKUs(_ context.Context, req *inventorydto.BulkDeleteSKUReq) error {
 	s.delSKUsReq = req
 	if s.err != nil {
-		return 0, 0, s.err
+		return s.err
 	}
-	return len(req.IDs), 0, nil
+	return nil
 }
 
 func (s *inventoryBulkSpy) BulkUpdateStockAlertThreshold(_ context.Context, req *inventorydto.BulkStockAlertThresholdReq) (int64, error) {
@@ -51,20 +51,20 @@ func (s *inventoryBulkSpy) BulkUpdateStockAlertThreshold(_ context.Context, req 
 	return int64(len(req.IDs)), nil
 }
 
-func (s *inventoryBulkSpy) BulkApproveTransfers(_ context.Context, req *inventorydto.TransferBulkReq) (int, int, error) {
+func (s *inventoryBulkSpy) BulkApproveTransfers(_ context.Context, req *inventorydto.TransferBulkReq) error {
 	s.approveBulkReq = req
 	if s.err != nil {
-		return 0, 0, s.err
+		return s.err
 	}
-	return len(req.IDs), 0, nil
+	return nil
 }
 
-func (s *inventoryBulkSpy) BulkCancelTransfers(_ context.Context, req *inventorydto.TransferBulkReq) (int, int, error) {
+func (s *inventoryBulkSpy) BulkCancelTransfers(_ context.Context, req *inventorydto.TransferBulkReq) error {
 	s.cancelBulkReq = req
 	if s.err != nil {
-		return 0, 0, s.err
+		return s.err
 	}
-	return len(req.IDs), 0, nil
+	return nil
 }
 
 func (s *inventoryBulkSpy) ListSKUs(_ context.Context, _ *inventorydto.ListSKUReq) (*inventorydto.SKUPageResp, error) {

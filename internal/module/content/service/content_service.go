@@ -21,6 +21,7 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
@@ -668,7 +669,7 @@ func (s *Service) ensureNoChildCategories(ctx context.Context, projectID, id str
 	return nil
 }
 
-var normalizableMediaFields = map[string]map[string]bool{	"article":          {"featuredImage": true},
+var normalizableMediaFields = map[string]map[string]bool{"article": {"featuredImage": true},
 	"article_category": {"featuredImage": true},
 }
 
@@ -809,12 +810,21 @@ func (s *Service) BulkUpdateArticleCategory(ctx context.Context, projectID strin
 	if len(ids) == 0 {
 		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
+	sort.Strings(ids)
 	categoryID = strings.TrimSpace(categoryID)
+	for _, id := range ids {
+		if uuid.Validate(id) != nil {
+			return facing.WithBlockedItems(contentenums.Err(contentenums.ErrInvalidParam), []facing.BlockedItem{{ID: id, ReasonKey: contentenums.ErrInvalidParam}})
+		}
+	}
 	now := time.Now().UTC()
 	updated := make([]*contentmodel.Entity, 0, len(ids))
 	if err := s.m.Transaction(ctx, projectID, func(tx *gorm.DB) error {
 		var catTitle, catSlug, catID string
 		if categoryID != "" {
+			if uuid.Validate(categoryID) != nil {
+				return contentenums.Err(contentenums.ErrInvalidParam)
+			}
 			cat, cerr := s.m.GetTx(ctx, tx, projectID, categoryID)
 			if cerr != nil {
 				if errors.Is(cerr, gorm.ErrRecordNotFound) {
@@ -835,12 +845,12 @@ func (s *Service) BulkUpdateArticleCategory(ctx context.Context, projectID strin
 			e, gerr := s.m.GetTx(ctx, tx, projectID, id)
 			if gerr != nil {
 				if errors.Is(gerr, gorm.ErrRecordNotFound) {
-					return contentenums.Err(contentenums.ErrNotFound)
+					return facing.WithBlockedItems(contentenums.Err(contentenums.ErrNotFound), []facing.BlockedItem{{ID: id, ReasonKey: contentenums.ErrNotFound}})
 				}
 				return gerr
 			}
 			if e.EntityType != contentcontract.EntityTypeArticle {
-				return contentenums.Err(contentenums.ErrNotFound)
+				return facing.WithBlockedItems(contentenums.Err(contentenums.ErrNotFound), []facing.BlockedItem{{ID: id, ReasonKey: contentenums.ErrNotFound}})
 			}
 			data := map[string]any{}
 			if len(e.Data) > 0 {
@@ -883,80 +893,83 @@ func (s *Service) BulkUpdateArticleCategory(ctx context.Context, projectID strin
 	return nil
 }
 
-// BulkDeleteArticleCategories 批量删除文章分类：同选父子时按深度自底向上删干净；仍有未选中子分类的跳过。
-func (s *Service) BulkDeleteArticleCategories(ctx context.Context, projectID string, rawIDs []string) (deleted, skipped int, err error) {
+// BulkDeleteArticleCategories 批量删除文章分类：同选父子时按深度自底向上删干净，含未选中子分类则整批拒绝。
+func (s *Service) BulkDeleteArticleCategories(ctx context.Context, projectID string, rawIDs []string) error {
 	if uuid.Validate(projectID) != nil {
-		return 0, 0, contentenums.Err(contentenums.ErrInvalidParam)
+		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	ids, err := bulkids.Normalize(rawIDs)
 	if err != nil {
-		return 0, 0, err
+		return err
 	}
 	if len(ids) == 0 {
-		return 0, 0, contentenums.Err(contentenums.ErrInvalidParam)
+		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
-	rows, err := s.m.ListAllByType(ctx, projectID, contentcontract.EntityTypeArticleCategory)
-	if err != nil {
-		return 0, 0, err
-	}
-	byID := make(map[string]*contentmodel.Entity, len(rows))
-	parentOf := make(map[string]string, len(rows))
-	for _, r := range rows {
-		byID[r.ID] = r
-		parentOf[r.ID] = categoryParentOfEntity(r)
-	}
-	selected := make(map[string]bool, len(ids))
-	for _, id := range ids {
-		if byID[id] == nil {
-			return 0, 0, contentenums.Err(contentenums.ErrNotFound)
-		}
-		selected[id] = true
-	}
-	blocked := make(map[string]bool)
-	for _, r := range rows {
-		if selected[r.ID] {
-			continue
-		}
-		for cur, steps := parentOf[r.ID], 0; cur != "" && steps <= len(rows); steps++ {
-			blocked[cur] = true
-			cur = parentOf[cur]
-		}
-	}
-	type itemDepth struct {
-		entity *contentmodel.Entity
-		depth  int
-	}
-	toDelete := make([]itemDepth, 0, len(ids))
-	for _, id := range ids {
-		if blocked[id] {
-			skipped++
-			continue
-		}
-		depth := 0
-		for cur, steps := parentOf[id], 0; cur != "" && steps <= len(rows); steps++ {
-			depth++
-			cur = parentOf[cur]
-		}
-		toDelete = append(toDelete, itemDepth{entity: byID[id], depth: depth})
-	}
-	if len(toDelete) == 0 && skipped > 0 {
-		return 0, skipped, contentenums.Err(contentenums.ErrCatChild)
-	}
-	sort.SliceStable(toDelete, func(i, j int) bool {
-		return toDelete[i].depth > toDelete[j].depth
-	})
+	var deleted []*contentmodel.Entity
 	if err := s.m.Transaction(ctx, projectID, func(tx *gorm.DB) error {
+		rows, err := s.m.LockArticleCategoriesTx(ctx, tx, projectID, contentcontract.EntityTypeArticleCategory)
+		if err != nil {
+			return err
+		}
+		byID := make(map[string]*contentmodel.Entity, len(rows))
+		parentOf := make(map[string]string, len(rows))
+		for _, r := range rows {
+			byID[r.ID] = r
+			parentOf[r.ID] = categoryParentOfEntity(r)
+		}
+		selected := make(map[string]bool, len(ids))
+		for _, id := range ids {
+			if byID[id] == nil {
+				return facing.WithBlockedItems(contentenums.Err(contentenums.ErrNotFound), []facing.BlockedItem{{ID: id, ReasonKey: contentenums.ErrNotFound}})
+			}
+			selected[id] = true
+		}
+		blocked := make(map[string]bool)
+		for _, r := range rows {
+			if selected[r.ID] {
+				continue
+			}
+			for cur, steps := parentOf[r.ID], 0; cur != "" && steps <= len(rows); steps++ {
+				blocked[cur] = true
+				cur = parentOf[cur]
+			}
+		}
+		type itemDepth struct {
+			entity *contentmodel.Entity
+			depth  int
+		}
+		toDelete := make([]itemDepth, 0, len(ids))
+		var refused []facing.BlockedItem
+		for _, id := range ids {
+			if blocked[id] {
+				refused = append(refused, facing.BlockedItem{ID: id, Name: byID[id].Slug, ReasonKey: contentenums.ErrCatChild})
+				continue
+			}
+			depth := 0
+			for cur, steps := parentOf[id], 0; cur != "" && steps <= len(rows); steps++ {
+				depth++
+				cur = parentOf[cur]
+			}
+			toDelete = append(toDelete, itemDepth{entity: byID[id], depth: depth})
+		}
+		if len(refused) != 0 {
+			return facing.WithBlockedItems(contentenums.Err(contentenums.ErrCatChild), refused)
+		}
+		sort.SliceStable(toDelete, func(i, j int) bool {
+			return toDelete[i].depth > toDelete[j].depth
+		})
 		for _, item := range toDelete {
 			if derr := s.m.DeleteTx(ctx, tx, projectID, item.entity.ID); derr != nil {
 				return derr
 			}
+			deleted = append(deleted, item.entity)
 		}
 		return nil
 	}); err != nil {
-		return 0, 0, err
+		return err
 	}
-	for _, item := range toDelete {
-		s.notifyContentChanged(ctx, item.entity)
+	for _, entity := range deleted {
+		s.notifyContentChanged(ctx, entity)
 	}
-	return len(toDelete), skipped, nil
+	return nil
 }

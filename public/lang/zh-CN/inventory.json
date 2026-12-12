@@ -1420,7 +1420,7 @@
     },
     {
       "key": "invTrBulkCanCf",
-      "value": "确认批量取消所选调拨单？不满足取消状态的单据将自动跳过。",
+      "value": "确认批量取消所选调拨单？任一单据不可取消时，整批保留原状态。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
@@ -1708,7 +1708,7 @@
     },
     {
       "key": "invWhyBulkDelCf",
-      "value": "确认批量删除所选变动原因？系统内置或已被库存流水引用的原因将自动跳过。",
+      "value": "确认批量删除所选变动原因？若包含系统内置或已被引用的原因，整批不会删除。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
@@ -2748,7 +2748,7 @@
     },
     {
       "key": "skuBulkDelCf",
-      "value": "确认批量删除所选 SKU 主档？已被库存、调拨或出入库引用的 SKU 将自动跳过。",
+      "value": "确认批量删除所选 SKU 主档？若包含已被引用的 SKU，整批不会删除。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",

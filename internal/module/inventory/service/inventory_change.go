@@ -19,6 +19,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
@@ -1324,73 +1325,80 @@ func (s *Service) BulkUpdateReasonStatus(ctx context.Context, req *inventorydto.
 	})
 }
 
-// BulkDeleteReasons 批量删除自定义变动原因（内置或已被流水引用的原因跳过；全部跳过时返回对应业务错）。
-func (s *Service) BulkDeleteReasons(ctx context.Context, req *inventorydto.DeleteReasonsReq) (deleted, skipped int, err error) {
+// BulkDeleteReasons 整批删除可用的自定义变动原因。
+func (s *Service) BulkDeleteReasons(ctx context.Context, req *inventorydto.DeleteReasonsReq) error {
 	if req == nil {
-		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
-	ids, nerr := bulkids.Normalize(req.IDs)
-	if nerr != nil || len(ids) == 0 {
-		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	ids, err := bulkids.Normalize(req.IDs)
+	if err != nil {
+		return err
 	}
-	projectID, perr := s.resolveProjectID(ctx, req.ProjectID)
-	if perr != nil {
-		return 0, 0, perr
+	if len(ids) == 0 {
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
-	var firstErr error
-	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if serr := rls.ScopeTx(tx, projectID); serr != nil {
-			return serr
+	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
+	if err != nil {
+		return err
+	}
+	// 同一数字的不同写法必须取得相同的行锁顺序。
+	for i, raw := range ids {
+		if id, err := strconv.ParseInt(raw, 10, 64); err == nil && id > 0 {
+			ids[i] = strconv.FormatInt(id, 10)
 		}
+	}
+	slices.Sort(ids)
+	ids = slices.Compact(ids)
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if err := rls.ScopeTx(tx, projectID); err != nil {
+			return err
+		}
+		var blocked []facing.BlockedItem
+		var rejected error
+		deletable := make([]int64, 0, len(ids))
 		for _, raw := range ids {
-			rid, rerr := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
-			if rerr != nil {
-				skipped++
-				if firstErr == nil {
-					firstErr = inventoryenums.Err(inventoryenums.ErrReasonNotFound)
+			id, err := strconv.ParseInt(raw, 10, 64)
+			item := facing.BlockedItem{ID: raw}
+			if err != nil || id <= 0 {
+				item.ReasonKey = inventoryenums.ErrInvalidParam
+			} else {
+				row, err := s.m.GetReasonTx(ctx, tx, id, projectID)
+				switch {
+				case errors.Is(err, gorm.ErrRecordNotFound):
+					item.ReasonKey = inventoryenums.ErrReasonNotFound
+				case err != nil:
+					return err
+				case row.IsBuiltin:
+					item.Name, item.ReasonKey = row.Code, inventoryenums.ErrReasonBuiltin
+				default:
+					used, err := s.m.CountMovementsByReasonTx(ctx, tx, projectID, id)
+					if err != nil {
+						return err
+					}
+					if used > 0 {
+						item.Name, item.ReasonKey = row.Code, inventoryenums.ErrReasonInUse
+					} else {
+						deletable = append(deletable, id)
+					}
 				}
-				continue
 			}
-			e, gerr := s.m.GetReasonTx(ctx, tx, rid, projectID)
-			if gerr != nil {
-				skipped++
-				if firstErr == nil {
-					firstErr = mapReasonNotFound(gerr)
+			if item.ReasonKey != "" {
+				blocked = append(blocked, item)
+				if rejected == nil {
+					rejected = inventoryenums.Err(item.ReasonKey)
 				}
-				continue
 			}
-			if e.IsBuiltin {
-				skipped++
-				if firstErr == nil {
-					firstErr = inventoryenums.Err(inventoryenums.ErrReasonBuiltin)
-				}
-				continue
-			}
-			used, cerr := s.m.CountMovementsByReasonTx(ctx, tx, projectID, rid)
-			if cerr != nil {
-				return cerr
-			}
-			if used > 0 {
-				skipped++
-				if firstErr == nil {
-					firstErr = inventoryenums.Err(inventoryenums.ErrReasonInUse)
-				}
-				continue
-			}
-			if derr := s.m.DeleteReasonTx(ctx, tx, rid, projectID); derr != nil {
-				return derr
-			}
-			deleted++
 		}
-		if deleted == 0 && firstErr != nil {
-			return firstErr
+		if rejected != nil {
+			return facing.WithBlockedItems(rejected, blocked)
+		}
+		for _, id := range deletable {
+			if err := s.m.DeleteReasonTx(ctx, tx, id, projectID); err != nil {
+				return err
+			}
 		}
 		return nil
 	})
-	if err != nil {
-		return 0, skipped, err
-	}
-	return deleted, skipped, nil
 }
 
 func distinctLineSKUs(items []changeItem) []string {

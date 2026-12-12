@@ -22,7 +22,7 @@
               hx-post="/admin/inventory/skus-catalog/bulk-delete"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
               hx-disable="findAll button:not(:disabled)"
-              hx-confirm="{{ t("skuBulkDelCf", "确认批量删除所选 SKU 主档？已被库存、调拨或出入库引用的 SKU 将自动跳过。") }}"
+              hx-confirm="{{ t("skuBulkDelCf", "确认批量删除所选 SKU 主档？若包含已被引用的 SKU，整批不会删除。") }}"
               data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{selectedProject}}">

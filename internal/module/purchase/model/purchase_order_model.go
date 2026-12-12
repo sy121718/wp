@@ -124,7 +124,7 @@ func (m *Model) LockPurchaseOrderTx(ctx context.Context, tx *gorm.DB, id, projec
 	e = &PurchaseOrderEntity{}
 	err = tx.WithContext(ctx).Model(&PurchaseOrderEntity{}).
 		Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where("id = ?", id).First(e).Error
+		Where("id = ? AND project_id = ?", id, projectID).First(e).Error
 	return e, err
 }
 

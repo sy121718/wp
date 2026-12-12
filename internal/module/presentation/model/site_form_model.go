@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
@@ -115,36 +116,27 @@ func (m *Model) UpdateSubmissionStatus(ctx context.Context, projectID string, id
 	return updated, err
 }
 
-// BulkUpdateSubmissionStatus 在工程作用域内批量更新站点表单收件的处理状态。
-func (m *Model) BulkUpdateSubmissionStatus(ctx context.Context, projectID string, ids []int64, status string) (int64, error) {
-	if len(ids) == 0 {
-		return 0, nil
-	}
-	var affected int64
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		res := tx.Model(&FormSubmissionEntity{}).Where("project_id = ? AND id IN ?", projectID, ids).Updates(submissionStatusUpdates(status))
-		if res.Error != nil {
-			return res.Error
-		}
-		affected = res.RowsAffected
-		return nil
-	})
-	return affected, err
+// FormSubmissionsTx 在指定工程的事务中执行收件操作。
+func (m *Model) FormSubmissionsTx(ctx context.Context, projectID string, fn func(*gorm.DB) error) error {
+	return rls.InProjectScope(ctx, m.db, projectID, fn)
 }
 
-// BulkDeleteSubmissions 在工程作用域内批量删除站点表单收件。
-func (m *Model) BulkDeleteSubmissions(ctx context.Context, projectID string, ids []int64) (int64, error) {
-	if len(ids) == 0 {
-		return 0, nil
-	}
-	var affected int64
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		res := tx.Where("project_id = ? AND id IN ?", projectID, ids).Delete(&FormSubmissionEntity{})
-		if res.Error != nil {
-			return res.Error
-		}
-		affected = res.RowsAffected
-		return nil
-	})
-	return affected, err
+// LockSubmissionIDsTx 按固定顺序锁定已存在的目标收件。
+func (m *Model) LockSubmissionIDsTx(tx *gorm.DB, projectID string, ids []int64) ([]int64, error) {
+	var found []int64
+	err := tx.Model(&FormSubmissionEntity{}).Where("project_id = ? AND id IN ?", projectID, ids).
+		Order("id").Clauses(clause.Locking{Strength: "UPDATE"}).Pluck("id", &found).Error
+	return found, err
+}
+
+// UpdateSubmissionStatusesTx 在已有事务内更新已锁定收件的状态。
+func (m *Model) UpdateSubmissionStatusesTx(tx *gorm.DB, projectID string, ids []int64, status string) (int64, error) {
+	res := tx.Model(&FormSubmissionEntity{}).Where("project_id = ? AND id IN ?", projectID, ids).Updates(submissionStatusUpdates(status))
+	return res.RowsAffected, res.Error
+}
+
+// DeleteSubmissionsTx 在已有事务内删除已锁定收件。
+func (m *Model) DeleteSubmissionsTx(tx *gorm.DB, projectID string, ids []int64) (int64, error) {
+	res := tx.Where("project_id = ? AND id IN ?", projectID, ids).Delete(&FormSubmissionEntity{})
+	return res.RowsAffected, res.Error
 }

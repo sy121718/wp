@@ -1252,7 +1252,7 @@
     },
     {
       "key": "purBulkCanCf",
-      "value": "Cancel selected purchase orders? Frozen or received orders will be skipped.",
+      "value": "Cancel selected purchase orders? If any order cannot be cancelled, all orders keep their current status.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "purchase",

@@ -1420,7 +1420,7 @@
     },
     {
       "key": "invTrBulkCanCf",
-      "value": "Cancel selected transfer orders? Orders not eligible for cancellation will be skipped.",
+      "value": "Cancel selected transfer orders? If any transfer cannot be cancelled, all transfers keep their current status.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
@@ -1708,7 +1708,7 @@
     },
     {
       "key": "invWhyBulkDelCf",
-      "value": "Delete selected movement reasons? Built-in or referenced reasons will be skipped.",
+      "value": "Delete selected movement reasons? If any reason is built-in or referenced, none will be deleted.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
@@ -2748,7 +2748,7 @@
     },
     {
       "key": "skuBulkDelCf",
-      "value": "Delete selected SKU masters? Referenced SKUs will be skipped.",
+      "value": "Delete selected SKU masters? If any SKU is referenced, none will be deleted.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",

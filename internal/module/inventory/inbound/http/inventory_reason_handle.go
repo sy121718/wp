@@ -192,7 +192,7 @@ func (h *Handle) InventoryReasonsBulkDelete(c *web.Ctx) {
 		inventoryFailMsg(c, inventoryBulkReasonNoneSelected)
 		return
 	}
-	if _, _, err := h.svc.BulkDeleteReasons(c.Request().Context(), req); err != nil {
+	if err := h.svc.BulkDeleteReasons(c.Request().Context(), req); err != nil {
 		inventoryFail(c, err)
 		return
 	}

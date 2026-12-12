@@ -515,14 +515,6 @@
       "remark": "admin.articleCategory.parentField"
     },
     {
-      "key": "artCatPartDel",
-      "value": "Deleted eligible categories; categories with unselected subcategories were skipped.",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "content.article.category.bulkPartialDelete"
-    },
-    {
       "key": "artCatPickHint",
       "value": "Select or enter a category",
       "scope": "admin_ui",

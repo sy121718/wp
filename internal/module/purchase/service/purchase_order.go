@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"slices"
+	"sort"
 	"strings"
 	"time"
 
@@ -19,6 +22,7 @@ import (
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasemodel "go_wp/internal/module/purchase/model"
 	"go_wp/pkg/database"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
@@ -249,34 +253,68 @@ func (s *Service) CancelPurchaseOrder(ctx context.Context, req *purchasedto.Purc
 	return s.settlePurchaseStatus(ctx, req, purchaseenums.PurchaseStatusCancelled)
 }
 
-// BulkCancelPurchaseOrders 批量取消采购单（复用单据冻结保护与状态流转规则；不合条件自动跳过）。
-func (s *Service) BulkCancelPurchaseOrders(ctx context.Context, req *purchasedto.PurchaseBulkCancelReq) (done, skipped int, err error) {
+// BulkCancelPurchaseOrders 锁定并核对整批采购单，在一个事务内取消。
+func (s *Service) BulkCancelPurchaseOrders(ctx context.Context, req *purchasedto.PurchaseBulkCancelReq) error {
 	if req == nil {
-		return 0, 0, purchaseenums.Err(purchaseenums.ErrInvalidParam)
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
-	ids, nerr := bulkids.Normalize(req.IDs)
-	if nerr != nil || len(ids) == 0 {
-		return 0, 0, purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	ids, err := bulkids.Normalize(req.IDs)
+	if err != nil {
+		return err
 	}
-	var firstErr error
-	for _, id := range ids {
-		if _, cerr := s.CancelPurchaseOrder(ctx, &purchasedto.PurchaseStatusReq{
-			ProjectID: req.ProjectID,
-			ID:        id,
-			Remark:    req.Remark,
-		}); cerr != nil {
-			skipped++
-			if firstErr == nil {
-				firstErr = cerr
-			}
-			continue
+	if len(ids) == 0 {
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	}
+	for i, id := range ids {
+		parsed, err := uuid.Parse(id)
+		if err != nil {
+			return facing.WithBlockedItems(purchaseenums.Err(purchaseenums.ErrInvalidParam), []facing.BlockedItem{{ID: id, ReasonKey: purchaseenums.ErrInvalidParam}})
 		}
-		done++
+		ids[i] = parsed.String()
 	}
-	if done == 0 && firstErr != nil {
-		return 0, skipped, firstErr
+	sort.Strings(ids)
+	ids = slices.Compact(ids)
+	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
+	if err != nil {
+		return err
 	}
-	return done, skipped, nil
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		orders := make([]*purchasemodel.PurchaseOrderEntity, 0, len(ids))
+		var blocked []facing.BlockedItem
+		status := http.StatusNotFound
+		for _, id := range ids {
+			order, err := s.m.LockPurchaseOrderTx(ctx, tx, id, projectID)
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				blocked = append(blocked, facing.BlockedItem{ID: id, ReasonKey: purchaseenums.ErrPurchaseOrderNotFound})
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if err := assertPurchaseStatusAction(order, purchaseenums.PurchaseStatusCancelled); err != nil {
+				fact, _ := facing.FactOf(err)
+				blocked = append(blocked, facing.BlockedItem{ID: id, Name: order.Code, ReasonKey: fact.Key})
+				status = http.StatusConflict
+				continue
+			}
+			orders = append(orders, order)
+		}
+		if len(blocked) != 0 {
+			key := "ErrBulkRejected"
+			if len(ids) == 1 {
+				key = blocked[0].ReasonKey
+			}
+			return facing.WithBlockedItems(facing.WithStatus(facing.New(key), status), blocked)
+		}
+		remark, now := strings.TrimSpace(req.Remark), time.Now().UTC()
+		for _, order := range orders {
+			applyPurchaseStatus(order, purchaseenums.PurchaseStatusCancelled, remark, now)
+			if err := s.m.UpdatePurchaseOrderTx(ctx, tx, order); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (s *Service) settlePurchaseStatus(ctx context.Context, req *purchasedto.PurchaseStatusReq,
@@ -299,17 +337,14 @@ func (s *Service) settlePurchaseStatus(ctx context.Context, req *purchasedto.Pur
 		}
 		// 阶段 C：收齐即自动完结并冻结。对已冻结的单，只有「再次结案」按幂等成功处理，
 		// 其余状态动作一律拒绝（录错走更正，质量退回走采购退货）。
-		if locked.FrozenAt != nil {
-			if target == purchaseenums.PurchaseStatusFinished && locked.Status == purchaseenums.PurchaseStatusReceived {
-				order = locked
-				if list, qerr := s.m.ListPurchaseLinesTx(ctx, tx, locked.ID, projectID); qerr == nil {
-					lines = list
-				}
-				return nil
+		if locked.FrozenAt != nil && target == purchaseenums.PurchaseStatusFinished && locked.Status == purchaseenums.PurchaseStatusReceived {
+			order = locked
+			if list, qerr := s.m.ListPurchaseLinesTx(ctx, tx, locked.ID, projectID); qerr == nil {
+				lines = list
 			}
-			return purchaseenums.Err(purchaseenums.ErrPurchaseOrderFrozen)
+			return nil
 		}
-		if perr := assertPurchaseTransition(locked.Status, target); perr != nil {
+		if perr := assertPurchaseStatusAction(locked, target); perr != nil {
 			return perr
 		}
 		list, qerr := s.m.ListPurchaseLinesTx(ctx, tx, locked.ID, projectID)
@@ -322,11 +357,7 @@ func (s *Service) settlePurchaseStatus(ctx context.Context, req *purchasedto.Pur
 			next = derivePurchaseStatus(list)
 		}
 
-		if remark != "" {
-			locked.Remark = orJoinRemark(locked.Remark, remark)
-		}
-		locked.Status = next
-		locked.UpdatedAt = now
+		applyPurchaseStatus(locked, next, remark, now)
 		if uerr := s.m.UpdatePurchaseOrderTx(ctx, tx, locked); uerr != nil {
 			return uerr
 		}
@@ -344,6 +375,21 @@ func (s *Service) settlePurchaseStatus(ctx context.Context, req *purchasedto.Pur
 		return nil, err
 	}
 	return s.purchaseOrderResp(ctx, order, lines, nil, nil), nil
+}
+
+func assertPurchaseStatusAction(order *purchasemodel.PurchaseOrderEntity, target string) error {
+	if order.FrozenAt != nil {
+		return purchaseenums.Err(purchaseenums.ErrPurchaseOrderFrozen)
+	}
+	return assertPurchaseTransition(order.Status, target)
+}
+
+func applyPurchaseStatus(order *purchasemodel.PurchaseOrderEntity, status, remark string, now time.Time) {
+	if remark != "" {
+		order.Remark = orJoinRemark(order.Remark, remark)
+	}
+	order.Status = status
+	order.UpdatedAt = now
 }
 
 func assertPurchaseEditable(current string) error {

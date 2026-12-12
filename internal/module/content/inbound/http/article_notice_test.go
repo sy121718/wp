@@ -55,14 +55,14 @@ func (s *articleBulkDeleteStub) BulkUpdateArticleCategory(_ context.Context, _ s
 	return nil
 }
 
-func (s *articleBulkDeleteStub) BulkDeleteArticleCategories(_ context.Context, _ string, ids []string) (int, int, error) {
+func (s *articleBulkDeleteStub) BulkDeleteArticleCategories(_ context.Context, _ string, ids []string) error {
 	if len(ids) == 0 {
-		return 0, 0, contentenums.Err(contentenums.ErrInvalidParam)
+		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
-	if s.bulkDeleted == 0 && s.bulkSkipped > 0 {
-		return 0, s.bulkSkipped, contentenums.Err(contentenums.ErrCatChild)
+	if s.bulkSkipped > 0 {
+		return contentenums.Err(contentenums.ErrCatChild)
 	}
-	return s.bulkDeleted, s.bulkSkipped, nil
+	return nil
 }
 
 // BulkDeleteArticles 复刻真实语义：先归一（去重 / 上限），任一失败整批拒绝。
@@ -308,7 +308,7 @@ func TestArticlesBulkCategoryPublishUnpublishAndCategoryDelete(t *testing.T) {
 	}
 
 	recCatDel := post("/admin/article-categories/bulk-delete", url.Values{"projectId": {proj}, "ids": {"c1", "c2", "c3"}})
-	if recCatDel.Code != http.StatusOK || !strings.Contains(recCatDel.Body.String(), "已跳过") {
-		t.Fatalf("文章分类批量删除部分跳过提示异常: code=%d body=%s", recCatDel.Code, recCatDel.Body.String())
+	if recCatDel.Code < 400 || !strings.Contains(recCatDel.Body.String(), `role="alert"`) {
+		t.Fatalf("文章分类批量删除应返回错误片段: code=%d body=%s", recCatDel.Code, recCatDel.Body.String())
 	}
 }

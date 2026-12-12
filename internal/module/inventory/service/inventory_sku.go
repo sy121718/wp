@@ -3,6 +3,7 @@ package inventoryservice
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/web/bulkids"
 )
@@ -201,18 +203,21 @@ func (s *Service) DeleteSKU(ctx context.Context, projectID, skuCode string) erro
 	return s.m.DeleteSKURow(ctx, pid, code)
 }
 
-// BulkDeleteSKUs 批量删除未被引用的 SKU 主档；被引用的自动跳过，全部跳过则返回 ErrSKUInUse。
-func (s *Service) BulkDeleteSKUs(ctx context.Context, req *inventorydto.BulkDeleteSKUReq) (deleted, skipped int, err error) {
+// BulkDeleteSKUs 批量删除未被引用的 SKU 主档，存在缺失或引用时整批拒绝。
+func (s *Service) BulkDeleteSKUs(ctx context.Context, req *inventorydto.BulkDeleteSKUReq) error {
 	if req == nil {
-		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 	rawCodes, nerr := bulkids.Normalize(req.IDs)
-	if nerr != nil || len(rawCodes) == 0 {
-		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	if nerr != nil {
+		return nerr
+	}
+	if len(rawCodes) == 0 {
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 	pid, perr := s.resolveProjectID(ctx, req.ProjectID)
 	if perr != nil {
-		return 0, 0, perr
+		return perr
 	}
 	seen := make(map[string]bool, len(rawCodes))
 	codes := make([]string, 0, len(rawCodes))
@@ -224,44 +229,53 @@ func (s *Service) BulkDeleteSKUs(ctx context.Context, req *inventorydto.BulkDele
 		}
 	}
 	if len(codes) == 0 {
-		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
-	err = rls.InProjectScope(ctx, s.m.DB(ctx), pid, func(tx *gorm.DB) error {
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if err := rls.ScopeTx(tx, pid); err != nil {
+			return err
+		}
 		existing, lerr := s.m.ListSKUsByCodesTx(ctx, tx, pid, codes)
 		if lerr != nil {
 			return lerr
 		}
-		if len(existing) == 0 {
-			return inventoryenums.Err(inventoryenums.ErrInvalidParam)
-		}
+
 		used, rerr := s.m.ReferencedSKUCodesTx(ctx, tx, pid, codes)
 		if rerr != nil {
 			return rerr
 		}
-		deletable := make([]string, 0, len(existing))
+		present := make(map[string]*inventorymodel.SKUEntity, len(existing))
 		for _, item := range existing {
-			c := strings.ToUpper(strings.TrimSpace(item.SKUCode))
-			if used[c] {
-				skipped++
-				continue
+			present[strings.ToUpper(item.SKUCode)] = item
+		}
+		var blocked []facing.BlockedItem
+		var reject error
+		for _, code := range codes {
+			item := present[code]
+			if item == nil {
+				key := inventoryenums.ErrInvalidParam
+				if reject == nil {
+					reject = inventoryenums.Err(key)
+				}
+				blocked = append(blocked, facing.BlockedItem{ID: code, ReasonKey: key})
+			} else if used[code] {
+				key := inventoryenums.ErrSKUInUse
+				reject = inventoryenums.Err(key)
+				blocked = append(blocked, facing.BlockedItem{ID: code, Name: item.Name, ReasonKey: key})
 			}
-			deletable = append(deletable, item.SKUCode)
 		}
-		skipped += len(codes) - len(existing)
-		if len(deletable) == 0 {
-			return inventoryenums.Err(inventoryenums.ErrSKUInUse)
+		if reject != nil {
+			return facing.WithBlockedItems(reject, blocked)
 		}
-		affected, derr := s.m.DeleteSKUsByCodesTx(ctx, tx, pid, deletable)
-		if derr != nil {
-			return derr
+		affected, err := s.m.DeleteSKUsByCodesTx(ctx, tx, pid, codes)
+		if err != nil {
+			return err
 		}
-		deleted = int(affected)
+		if affected != int64(len(codes)) {
+			return fmt.Errorf("SKU 批量删除行数异常：预期 %d，实际 %d", len(codes), affected)
+		}
 		return nil
 	})
-	if err != nil {
-		return 0, skipped, err
-	}
-	return deleted, skipped, nil
 }
 
 func statusOrDefault(status string) string {

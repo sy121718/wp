@@ -65,6 +65,14 @@ func (m *Model) ListAllByType(ctx context.Context, projectID, entityType string)
 	return list, err
 }
 
+// LockArticleCategoriesTx 在当前工程锁定分类树的现有节点。
+func (m *Model) LockArticleCategoriesTx(ctx context.Context, tx *gorm.DB, projectID, entityType string) ([]*Entity, error) {
+	var rows []*Entity
+	err := tx.WithContext(ctx).Model(&Entity{}).Where("project_id = ? AND entity_type = ?", projectID, entityType).
+		Order("id").Clauses(clause.Locking{Strength: "UPDATE"}).Find(&rows).Error
+	return rows, err
+}
+
 func (m *Model) Get(ctx context.Context, projectID, id string) (e *Entity, err error) {
 	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
 		var row Entity

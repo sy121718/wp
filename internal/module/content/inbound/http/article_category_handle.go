@@ -74,11 +74,11 @@ func (h *Handle) ensureArticleCategoryArchiveTemplate(ctx context.Context, proje
 		return nil
 	}
 	created, err := h.tpl.Create(ctx, &contenttemplatedto.CreateReq{
-		ProjectID:     projectID,
-		EntityType:    contentcontract.EntityTypeArticleCategory,
-		Name:          articleCategoryArchiveTplTitle,
-		TemplateRole:  contenttemplatecontract.TemplateRoleArchive,
-		FromFields:    false,
+		ProjectID:    projectID,
+		EntityType:   contentcontract.EntityTypeArticleCategory,
+		Name:         articleCategoryArchiveTplTitle,
+		TemplateRole: contenttemplatecontract.TemplateRoleArchive,
+		FromFields:   false,
 	})
 	if err != nil {
 		return err
@@ -132,7 +132,6 @@ func (h *Handle) createArticleCategoryArchiveInstance(ctx context.Context, proje
 	})
 	return err
 }
-
 
 // buildArticleCategoryRow 把一条分类事实投影成列表行；depth/parentTitle 来自树序。
 func (h *Handle) buildArticleCategoryRow(ctx context.Context, projectID string, cat *contentdto.ContentResp,
@@ -534,13 +533,8 @@ func (h *Handle) ArticleCategoriesBulkDelete(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
-	_, skipped, err := h.svc.BulkDeleteArticleCategories(c.Request().Context(), req.ProjectID, req.IDs)
-	if err != nil {
+	if err := h.svc.BulkDeleteArticleCategories(c.Request().Context(), req.ProjectID, req.IDs); err != nil {
 		pageview.FailScene(c, articleErrScene, err)
-		return
-	}
-	if skipped > 0 {
-		pageview.SuccessMessage(c, contentenums.OkCatBulkPartial, "已删除选中的可用分类；仍含未选中子分类的项已跳过。")
 		return
 	}
 	pageview.SuccessMessage(c, contentenums.OkDeleted, "已删除。")

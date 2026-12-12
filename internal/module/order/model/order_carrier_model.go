@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -91,7 +92,7 @@ func (m *OrderCarrierModel) ListByIDsTx(ctx context.Context, tx *gorm.DB, projec
 	}
 	var list []*OrderCarrierEntity
 	if err := tx.WithContext(ctx).Model(&OrderCarrierEntity{}).
-		Where("project_id = ? AND id IN ?", projectID, ids).Find(&list).Error; err != nil {
+		Where("project_id = ? AND id IN ?", projectID, ids).Order("id").Clauses(clause.Locking{Strength: "UPDATE"}).Find(&list).Error; err != nil {
 		return nil, err
 	}
 	return list, nil

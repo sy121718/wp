@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"go_wp/pkg/utils"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -18,6 +19,7 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
 	mediadto "go_wp/internal/module/media/dto"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/web/bulkids"
@@ -288,7 +290,7 @@ func (s *Service) transferOutTx(ctx context.Context, tx *gorm.DB, e *inventorymo
 	return s.DeductStockTx(ctx, tx, &inventorydto.DeductStockReq{
 		ProjectID: e.ProjectID, ReasonCode: "transfer_out",
 		SourceType: "transfer", SourceRef: e.TransferNo,
-		Remark: "调拨出库 → " + derefWarehouseID(e.ToWarehouseID),
+		Remark:       "调拨出库 → " + derefWarehouseID(e.ToWarehouseID),
 		OperatorID:   strconv.FormatInt(e.ShippedBy, 10),
 		OperatorName: operatorName,
 		Lines:        claimLines,
@@ -545,48 +547,52 @@ func (s *Service) ApproveTransfer(ctx context.Context, req *inventorydto.Transfe
 	}
 	now := time.Now().UTC()
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		e, lerr := s.m.LockTransferTx(ctx, tx, projectID, strings.TrimSpace(req.ID))
-		if lerr != nil {
-			return mapTransferNotFound(lerr)
-		}
-		if e.Status != TransferStatusRequested {
-			return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
-		}
-		items, ierr := s.m.ListTransferItemsTx(ctx, tx, projectID, e.ID)
-		if ierr != nil {
-			return ierr
-		}
-		if lerr := s.assertTransferAvailableTx(ctx, tx, e, items); lerr != nil {
-			return lerr
-		}
-		currentTo := ""
-		if e.ToWarehouseID != nil {
-			currentTo = *e.ToWarehouseID
-		}
-		if toID := strings.TrimSpace(req.ToWarehouseID); toID != "" && toID != currentTo {
-			toWh, werr := s.resolveWarehouse(ctx, projectID, toID)
-			if werr != nil {
-				return werr
-			}
-			if toWh.ID == e.FromWarehouseID {
-				return inventoryenums.Err(inventoryenums.ErrTransferSameWarehouse)
-			}
-			e.ToWarehouseID = &toWh.ID
-		}
-		e.Status = TransferStatusPending
-		e.ApprovedBy = req.OperatorID
-		e.ApprovedName = strings.TrimSpace(req.OperatorName)
-		e.ApprovedAt = &now
-		e.UpdateTime = now
-		if note := strings.TrimSpace(req.Remark); note != "" {
-			e.Remark = orJoinRemark(e.Remark, note)
-		}
-		return s.m.UpdateTransferTx(ctx, tx, e)
+		return s.approveTransferTx(ctx, tx, projectID, strings.TrimSpace(req.ID), req, now)
 	})
 	if err != nil {
 		return nil, err
 	}
 	return s.transferRespTx(ctx, nil, projectID, req.ID)
+}
+
+func (s *Service) approveTransferTx(ctx context.Context, tx *gorm.DB, projectID, id string, req *inventorydto.TransferApproveReq, now time.Time) error {
+	e, lerr := s.m.LockTransferTx(ctx, tx, projectID, id)
+	if lerr != nil {
+		return mapTransferNotFound(lerr)
+	}
+	if e.Status != TransferStatusRequested {
+		return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
+	}
+	items, ierr := s.m.ListTransferItemsTx(ctx, tx, projectID, e.ID)
+	if ierr != nil {
+		return ierr
+	}
+	if lerr := s.assertTransferAvailableTx(ctx, tx, e, items); lerr != nil {
+		return lerr
+	}
+	currentTo := ""
+	if e.ToWarehouseID != nil {
+		currentTo = *e.ToWarehouseID
+	}
+	if toID := strings.TrimSpace(req.ToWarehouseID); toID != "" && toID != currentTo {
+		toWh, werr := s.resolveWarehouse(ctx, projectID, toID)
+		if werr != nil {
+			return werr
+		}
+		if toWh.ID == e.FromWarehouseID {
+			return inventoryenums.Err(inventoryenums.ErrTransferSameWarehouse)
+		}
+		e.ToWarehouseID = &toWh.ID
+	}
+	e.Status = TransferStatusPending
+	e.ApprovedBy = req.OperatorID
+	e.ApprovedName = strings.TrimSpace(req.OperatorName)
+	e.ApprovedAt = &now
+	e.UpdateTime = now
+	if note := strings.TrimSpace(req.Remark); note != "" {
+		e.Remark = orJoinRemark(e.Remark, note)
+	}
+	return s.m.UpdateTransferTx(ctx, tx, e)
 }
 
 func (s *Service) RejectTransfer(ctx context.Context, req *inventorydto.TransferRejectReq) (
@@ -662,20 +668,7 @@ func (s *Service) CancelTransfer(ctx context.Context, req *inventorydto.Transfer
 	}
 	now := time.Now().UTC()
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		e, lerr := s.m.LockTransferTx(ctx, tx, projectID, strings.TrimSpace(req.ID))
-		if lerr != nil {
-			return mapTransferNotFound(lerr)
-		}
-
-		if e.Status != TransferStatusPending && e.Status != TransferStatusRequested {
-			return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
-		}
-		e.Status = TransferStatusCancelled
-		e.UpdateTime = now
-		if note := strings.TrimSpace(req.Remark); note != "" {
-			e.Remark = orJoinRemark(e.Remark, note)
-		}
-		return s.m.UpdateTransferTx(ctx, tx, e)
+		return s.cancelTransferTx(ctx, tx, projectID, strings.TrimSpace(req.ID), req, now)
 	})
 	if err != nil {
 		return nil, err
@@ -683,57 +676,76 @@ func (s *Service) CancelTransfer(ctx context.Context, req *inventorydto.Transfer
 	return s.transferRespTx(ctx, nil, projectID, req.ID)
 }
 
-// BulkApproveTransfers 批量审批调拨单（逐单复用锁定与源仓可用库存校验；部分不合状态时跳过）。
-func (s *Service) BulkApproveTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) (done, skipped int, err error) {
-	return s.runBulkTransfers(ctx, req, func(id, projectID string) error {
-		_, aerr := s.ApproveTransfer(ctx, &inventorydto.TransferApproveReq{
-			ProjectID:    projectID,
-			ID:           id,
-			OperatorID:   req.OperatorID,
-			OperatorName: req.OperatorName,
-		})
-		return aerr
+func (s *Service) cancelTransferTx(ctx context.Context, tx *gorm.DB, projectID, id string, req *inventorydto.TransferCancelReq, now time.Time) error {
+	e, lerr := s.m.LockTransferTx(ctx, tx, projectID, id)
+	if lerr != nil {
+		return mapTransferNotFound(lerr)
+	}
+
+	if e.Status != TransferStatusPending && e.Status != TransferStatusRequested {
+		return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
+	}
+	e.Status = TransferStatusCancelled
+	e.UpdateTime = now
+	if note := strings.TrimSpace(req.Remark); note != "" {
+		e.Remark = orJoinRemark(e.Remark, note)
+	}
+	return s.m.UpdateTransferTx(ctx, tx, e)
+}
+
+// BulkApproveTransfers 批量审核调拨单，任一单失败即回滚整批。
+func (s *Service) BulkApproveTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) error {
+	return s.runBulkTransfers(ctx, req, func(tx *gorm.DB, id, projectID string, now time.Time) error {
+		return s.approveTransferTx(ctx, tx, projectID, id, &inventorydto.TransferApproveReq{
+			OperatorID: req.OperatorID, OperatorName: req.OperatorName,
+		}, now)
 	})
 }
 
-// BulkCancelTransfers 批量取消调拨单（逐单复用状态校验；部分不合状态时跳过）。
-func (s *Service) BulkCancelTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) (done, skipped int, err error) {
-	return s.runBulkTransfers(ctx, req, func(id, projectID string) error {
-		_, cerr := s.CancelTransfer(ctx, &inventorydto.TransferCancelReq{
-			ProjectID: projectID,
-			ID:        id,
-		})
-		return cerr
+// BulkCancelTransfers 批量取消调拨单，任一单失败即回滚整批。
+func (s *Service) BulkCancelTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) error {
+	return s.runBulkTransfers(ctx, req, func(tx *gorm.DB, id, projectID string, now time.Time) error {
+		return s.cancelTransferTx(ctx, tx, projectID, id, &inventorydto.TransferCancelReq{}, now)
 	})
 }
 
-func (s *Service) runBulkTransfers(ctx context.Context, req *inventorydto.TransferBulkReq, fn func(id, projectID string) error) (done, skipped int, err error) {
+func (s *Service) runBulkTransfers(ctx context.Context, req *inventorydto.TransferBulkReq, fn func(*gorm.DB, string, string, time.Time) error) error {
 	if req == nil {
-		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
-	ids, nerr := bulkids.Normalize(req.IDs)
-	if nerr != nil || len(ids) == 0 {
-		return 0, 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	ids, err := bulkids.Normalize(req.IDs)
+	if err != nil {
+		return err
 	}
-	projectID, perr := s.resolveProjectID(ctx, req.ProjectID)
-	if perr != nil {
-		return 0, 0, perr
+	if len(ids) == 0 {
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
-	var firstErr error
-	for _, id := range ids {
-		if rerr := fn(id, projectID); rerr != nil {
-			skipped++
-			if firstErr == nil {
-				firstErr = rerr
-			}
-			continue
+	for i, id := range ids {
+		parsed, err := uuid.Parse(id)
+		if err != nil {
+			key := inventoryenums.ErrInvalidParam
+			return facing.WithBlockedItems(inventoryenums.Err(key), []facing.BlockedItem{{ID: id, ReasonKey: key}})
 		}
-		done++
+		ids[i] = parsed.String()
 	}
-	if done == 0 && firstErr != nil {
-		return 0, skipped, firstErr
+	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
+	if err != nil {
+		return err
 	}
-	return done, skipped, nil
+	sort.Strings(ids)
+	ids = slices.Compact(ids)
+	now := time.Now().UTC()
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		for _, id := range ids {
+			if err := fn(tx, id, projectID, now); err != nil {
+				if fact, ok := facing.FactOf(err); ok && fact.Business {
+					return facing.WithBlockedItems(err, []facing.BlockedItem{{ID: id, ReasonKey: fact.Key}})
+				}
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (s *Service) ListTransferStockOptions(ctx context.Context, req *inventorydto.TransferStockOptionReq) (

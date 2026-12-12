@@ -515,14 +515,6 @@
       "remark": "admin.articleCategory.parentField"
     },
     {
-      "key": "artCatPartDel",
-      "value": "已删除所选可删分类，存在未选子分类的分类已自动跳过。",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "content.article.category.bulkPartialDelete"
-    },
-    {
       "key": "artCatPickHint",
       "value": "选择已有分类或输入新分类",
       "scope": "admin_ui",

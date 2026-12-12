@@ -2,6 +2,7 @@ package inventoryservice
 
 import (
 	"context"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -11,6 +12,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
+	"go_wp/pkg/facing"
 	i18n "go_wp/pkg/i18n"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
@@ -101,7 +103,10 @@ func (s *Service) BulkUpdateStockAlertThreshold(ctx context.Context, req *invent
 		return 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 	ids, nerr := bulkids.Normalize(req.IDs)
-	if nerr != nil || len(ids) == 0 {
+	if nerr != nil {
+		return 0, nerr
+	}
+	if len(ids) == 0 {
 		return 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 	projectID, perr := s.resolveProjectID(ctx, req.ProjectID)
@@ -110,10 +115,26 @@ func (s *Service) BulkUpdateStockAlertThreshold(ctx context.Context, req *invent
 	}
 	var updated int64
 	now := time.Now().UTC()
-	err := rls.InProjectScope(ctx, s.m.DB(ctx), projectID, func(tx *gorm.DB) error {
+	err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if err := rls.ScopeTx(tx, projectID); err != nil {
+			return err
+		}
 		stocks, lerr := s.m.ListStocksByIDsTx(ctx, tx, projectID, ids)
 		if lerr != nil {
 			return lerr
+		}
+		if len(stocks) != len(ids) {
+			present := make(map[string]bool, len(stocks))
+			for _, stock := range stocks {
+				present[stock.ID] = true
+			}
+			var blocked []facing.BlockedItem
+			for _, id := range ids {
+				if !present[id] {
+					blocked = append(blocked, facing.BlockedItem{ID: id, ReasonKey: inventoryenums.ErrStockNotFound})
+				}
+			}
+			return facing.WithBlockedItems(inventoryenums.Err(inventoryenums.ErrStockNotFound), blocked)
 		}
 		seen := make(map[string]bool, len(stocks))
 		codes := make([]string, 0, len(stocks))
@@ -130,6 +151,7 @@ func (s *Service) BulkUpdateStockAlertThreshold(ctx context.Context, req *invent
 		if len(codes) == 0 {
 			return inventoryenums.Err(inventoryenums.ErrStockNotFound)
 		}
+		sort.Strings(codes)
 		cnt, uerr := s.m.UpsertAlertThresholdBatchTx(ctx, tx, projectID, codes, req.AlertThreshold, now)
 		if uerr != nil {
 			return uerr

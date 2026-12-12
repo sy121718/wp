@@ -101,7 +101,7 @@
               hx-post="/admin/inventory/reasons/bulk-delete?{{ .ListQuery }}" hx-include="#reasons-bulk-form"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
               hx-disable="findAll button:not(:disabled)"
-              hx-confirm="{{ t("invWhyBulkDelCf", "确认批量删除所选变动原因？系统内置或已被库存流水引用的原因将自动跳过。") }}"
+              hx-confirm="{{ t("invWhyBulkDelCf", "确认批量删除所选变动原因？若包含系统内置或已被引用的原因，整批不会删除。") }}"
               data-write-reload>
             <div data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>

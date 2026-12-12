@@ -404,7 +404,7 @@ func (m *Model) ListStocksByIDsTx(ctx context.Context, tx *gorm.DB, projectID st
 	}
 	var out []*StockEntity
 	if err := tx.WithContext(ctx).Model(&StockEntity{}).
-		Where("project_id = ? AND id IN ?", projectID, stockIDs).
+		Where("project_id = ? AND id IN ?", projectID, stockIDs).Order("id").Clauses(clause.Locking{Strength: "UPDATE"}).
 		Find(&out).Error; err != nil {
 		return nil, err
 	}

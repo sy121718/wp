@@ -9,6 +9,7 @@ import (
 	contentenums "go_wp/internal/module/content/enums"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/facing"
 	"go_wp/public/test/support"
 )
 
@@ -26,7 +27,7 @@ func TestArticleCategoryHierarchyGuards(t *testing.T) {
 	create := func(slug, title, parentID string) *contentdto.ContentResp {
 		t.Helper()
 		res, err := svc.Create(ctx, &contentdto.CreateReq{
-			ProjectID: projectID,
+			ProjectID:  projectID,
 			EntityType: "article_category",
 			Slug:       slug,
 			Data: map[string]any{
@@ -88,6 +89,19 @@ func TestArticleCategoryHierarchyGuards(t *testing.T) {
 	// 还有子分类时不能删。
 	if err := svc.Delete(ctx, &contentdto.DeleteReq{ProjectID: projectID, ID: child.ID}); !errors.Is(err, contentenums.Err(contentenums.ErrCatChild)) {
 		t.Fatalf("含子分类的分类删除必须被拦住，实际 %v", err)
+	}
+
+	independent := create("cat-separate", "独立分类", "")
+	err = svc.BulkDeleteArticleCategories(ctx, projectID, []string{independent.ID, child.ID})
+	var blocked facing.BlockedError
+	if !errors.As(err, &blocked) || len(blocked.BlockedItems()) != 1 || blocked.BlockedItems()[0].ID != child.ID {
+		t.Fatalf("混合删除应拒绝并定位仍有子分类的目标：%v", err)
+	}
+	if _, err := svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: independent.ID}); err != nil {
+		t.Fatalf("独立分类不应被混合批次删除：%v", err)
+	}
+	if err := svc.BulkDeleteArticleCategories(ctx, projectID, []string{independent.ID}); err != nil {
+		t.Fatalf("合法分类批次应可删除：%v", err)
 	}
 
 	// 叶子可以删。

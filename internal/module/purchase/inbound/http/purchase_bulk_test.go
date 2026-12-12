@@ -27,12 +27,9 @@ type purchaseBulkSpy struct {
 	err     error
 }
 
-func (s *purchaseBulkSpy) BulkCancelPurchaseOrders(_ context.Context, req *purchasedto.PurchaseBulkCancelReq) (int, int, error) {
+func (s *purchaseBulkSpy) BulkCancelPurchaseOrders(_ context.Context, req *purchasedto.PurchaseBulkCancelReq) error {
 	s.bulkReq = req
-	if s.err != nil {
-		return 0, 0, s.err
-	}
-	return len(req.IDs), 0, nil
+	return s.err
 }
 
 func (s *purchaseBulkSpy) ListSources(_ context.Context, _ *purchasedto.ListSourceReq) ([]*purchasedto.SourceResp, error) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/web/bulkids"
@@ -191,12 +193,9 @@ func (s *Service) BulkUpdateCarrierStatus(ctx context.Context, req *orderdto.Car
 	if status != "active" && status != "disabled" {
 		return 0, orderenums.Err(orderenums.ErrCarrierStatusInvalid)
 	}
-	ids, err := bulkids.Normalize(req.IDs)
+	ids, err := carrierBatchIDs(req.IDs)
 	if err != nil {
 		return 0, err
-	}
-	if len(ids) == 0 {
-		return 0, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	projectID, err := s.carrierProject(ctx, req.ProjectID)
 	if err != nil {
@@ -209,58 +208,96 @@ func (s *Service) BulkUpdateCarrierStatus(ctx context.Context, req *orderdto.Car
 			return lerr
 		}
 		if len(found) != len(ids) {
-			return orderenums.Err(orderenums.ErrCarrierNotFound)
+			present := make(map[string]bool, len(found))
+			for _, carrier := range found {
+				present[carrier.ID] = true
+			}
+			var blocked []facing.BlockedItem
+			for _, id := range ids {
+				if !present[id] {
+					blocked = append(blocked, facing.BlockedItem{ID: id, ReasonKey: orderenums.ErrCarrierNotFound})
+				}
+			}
+			return facing.WithBlockedItems(orderenums.Err(orderenums.ErrCarrierNotFound), blocked)
 		}
 		updated, lerr = s.carriers.UpdateStatusBatchTx(ctx, tx, projectID, ids, status, time.Now().UTC())
+		if lerr == nil && updated != int64(len(ids)) {
+			return orderenums.Err(orderenums.ErrCarrierNotFound)
+		}
 		return lerr
 	})
-	return updated, err
+	if err != nil {
+		return 0, err
+	}
+	return updated, nil
 }
 
-// BulkDeleteCarriers 批量删除未被历史发货单引用的承运商（有引用的跳过，全部被跳过返回 ErrCarrierInUse）。
-func (s *Service) BulkDeleteCarriers(ctx context.Context, req *orderdto.CarrierBulkDeleteReq) (deleted, skipped int, err error) {
-	if s.carriers == nil || req == nil {
-		return 0, 0, orderenums.Err(orderenums.ErrInvalidParam)
-	}
-	ids, err := bulkids.Normalize(req.IDs)
+func carrierBatchIDs(raw []string) ([]string, error) {
+	ids, err := bulkids.Normalize(raw)
 	if err != nil {
-		return 0, 0, err
+		return nil, err
 	}
 	if len(ids) == 0 {
-		return 0, 0, orderenums.Err(orderenums.ErrInvalidParam)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	for i, id := range ids {
+		parsed, err := uuid.Parse(id)
+		if err != nil {
+			key := orderenums.ErrInvalidParam
+			return nil, facing.WithBlockedItems(orderenums.Err(key), []facing.BlockedItem{{ID: id, ReasonKey: key}})
+		}
+		ids[i] = parsed.String()
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids), nil
+}
+
+// BulkDeleteCarriers 批量删除未被历史发货单引用的承运商，任一目标缺失或被引用即拒绝整批。
+func (s *Service) BulkDeleteCarriers(ctx context.Context, req *orderdto.CarrierBulkDeleteReq) error {
+	if s.carriers == nil || req == nil {
+		return orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	ids, err := carrierBatchIDs(req.IDs)
+	if err != nil {
+		return err
 	}
 	projectID, err := s.carrierProject(ctx, req.ProjectID)
 	if err != nil {
-		return 0, 0, err
+		return err
 	}
-	err = s.carriers.InTx(ctx, projectID, func(tx *gorm.DB) error {
+	return s.carriers.InTx(ctx, projectID, func(tx *gorm.DB) error {
 		found, lerr := s.carriers.ListByIDsTx(ctx, tx, projectID, ids)
 		if lerr != nil {
 			return lerr
 		}
-		if len(found) != len(ids) {
+		usedMap, err := s.carriers.CountShipmentsByCarriersTx(ctx, tx, projectID, ids)
+		if err != nil {
+			return err
+		}
+		present := make(map[string]string, len(found))
+		for _, row := range found {
+			present[row.ID] = row.Name
+		}
+		var blocked []facing.BlockedItem
+		reject := orderenums.Err(orderenums.ErrCarrierNotFound)
+		for _, id := range ids {
+			name, ok := present[id]
+			if !ok {
+				blocked = append(blocked, facing.BlockedItem{ID: id, ReasonKey: orderenums.ErrCarrierNotFound})
+			} else if usedMap[id] > 0 {
+				reject = orderenums.Err(orderenums.ErrCarrierInUse)
+				blocked = append(blocked, facing.BlockedItem{ID: id, Name: name, ReasonKey: orderenums.ErrCarrierInUse})
+			}
+		}
+		if len(blocked) != 0 {
+			return facing.WithBlockedItems(reject, blocked)
+		}
+		deleted, err := s.carriers.DeleteBatchTx(ctx, tx, projectID, ids)
+		if err == nil && deleted != int64(len(ids)) {
 			return orderenums.Err(orderenums.ErrCarrierNotFound)
 		}
-		usedMap, cerr := s.carriers.CountShipmentsByCarriersTx(ctx, tx, projectID, ids)
-		if cerr != nil {
-			return cerr
-		}
-		toDelete := make([]string, 0, len(ids))
-		for _, id := range ids {
-			if usedMap[id] > 0 {
-				skipped++
-				continue
-			}
-			toDelete = append(toDelete, id)
-		}
-		if len(toDelete) == 0 && skipped > 0 {
-			return orderenums.Err(orderenums.ErrCarrierInUse)
-		}
-		n, derr := s.carriers.DeleteBatchTx(ctx, tx, projectID, toDelete)
-		deleted = int(n)
-		return derr
+		return err
 	})
-	return deleted, skipped, err
 }
 
 func normalizeTrackingTemplate(raw string) (string, error) {

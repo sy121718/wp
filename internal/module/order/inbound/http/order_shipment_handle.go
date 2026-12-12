@@ -379,7 +379,7 @@ func (h *Handle) OrderCarriersBulkDelete(c *web.Ctx) {
 		orderWriteBadInput(c, orderenums.ErrInvalidParam)
 		return
 	}
-	if _, _, err := h.svc.BulkDeleteCarriers(c.Request().Context(), req); err != nil {
+	if err := h.svc.BulkDeleteCarriers(c.Request().Context(), req); err != nil {
 		orderWriteFail(c, err)
 		return
 	}

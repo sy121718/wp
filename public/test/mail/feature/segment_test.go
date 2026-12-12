@@ -2,10 +2,12 @@ package feature
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/facing"
 )
 
 func seedSegmentContacts(t *testing.T, f *fixture) {
@@ -145,5 +147,30 @@ func TestCampaignUsesSegmentAudience(t *testing.T) {
 	}
 	if start.Total != 2 {
 		t.Fatalf("分群已订阅人数应为 2，实际 %d", start.Total)
+	}
+}
+
+func TestMailSegmentBatchRejectsMissingWithoutDeletion(t *testing.T) {
+	f := newAccountFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := t.Context()
+	segment, err := f.svc.SaveSegment(ctx, &maildto.SaveSegmentReq{
+		Name: "批量测试", ConditionJSON: []byte(`{"field":"tags","cmp":"contains","value":"vip"}`),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.svc.DeleteSegments(ctx, &maildto.DeleteIDsReq{IDs: []uint64{segment.ID, 999999}})
+	var blocked facing.BlockedError
+	if !errors.As(err, &blocked) || len(blocked.BlockedItems()) != 1 || blocked.BlockedItems()[0].ID != "999999" {
+		t.Fatalf("混合批次应定位不存在的分群：%v", err)
+	}
+	if _, err := f.svc.GetSegment(ctx, segment.ID); err != nil {
+		t.Fatalf("有效分群不应被删除：%v", err)
+	}
+	if n, err := f.svc.DeleteSegments(ctx, &maildto.DeleteIDsReq{IDs: []uint64{segment.ID}}); err != nil || n != 1 {
+		t.Fatalf("合法批次应删除一条分群：%d，%v", n, err)
 	}
 }

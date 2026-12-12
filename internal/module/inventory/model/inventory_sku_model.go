@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -245,7 +246,7 @@ func (m *Model) ListSKUsByCodesTx(ctx context.Context, tx *gorm.DB, projectID st
 		return nil, nil
 	}
 	var out []*SKUEntity
-	err := tx.WithContext(ctx).Where("project_id = ? AND sku_code IN ?", projectID, codes).Find(&out).Error
+	err := tx.WithContext(ctx).Where("project_id = ? AND sku_code IN ?", projectID, codes).Order("sku_code").Clauses(clause.Locking{Strength: "UPDATE"}).Find(&out).Error
 	return out, err
 }
 
