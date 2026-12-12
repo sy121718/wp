@@ -965,6 +965,8 @@ export function installGeometry(
     self.renderUI();
   }
   function refresh(): void {
+    // 预览导航完成到新控制器接管之间，旧文档已失去窗口，不能再测量。
+    if (signal.aborted || !doc.defaultView || frame.contentDocument !== doc) return;
     // 给画布底部留出可拖空间：绝对定位元素不会撑开文档，这里按 flowHeight
     // 补 body 最小高度，元素拖到下方后画布仍可滚动、可继续往下放。
     // 只在目标值变化时写 style，避免重排触发下一轮 refresh。

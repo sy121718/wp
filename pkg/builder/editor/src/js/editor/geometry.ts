@@ -199,11 +199,10 @@ export function solveGeometry(start: Rect, delta: Point, handle: Handle, limits:
  const west=handle.includes('w'),north=handle.includes('n');
  const constrained={...limits};
  if(handle!=='move'){
- // 高度不受画布可视边界限制：存量元素可能本来就高于视口，
- // 缩小后必须还能拖回原尺寸。宽度仍收在画布左右边界内，
- // 避免横向拉出画布后内容不可见。
+ // 画布可向下扩展以恢复高于视口的元素，但不能向上拉出可见范围。
+ // bounds 已包含存量越界部分，允许逐步拖回而不强制跳到原点。
  constrained.maxWidth=Math.min(limits.maxWidth,west?start.x+start.width-bounds.x:right-start.x);
- constrained.maxHeight=limits.maxHeight;
+ if(north)constrained.maxHeight=Math.min(limits.maxHeight,start.y+start.height-bounds.y);
  if(constrained.maxWidth<limits.minWidth||constrained.maxHeight<limits.minHeight)return {rect:{...start},lines:[]};
  }
  let rect=resize(start,delta,handle,constrained,ratio);

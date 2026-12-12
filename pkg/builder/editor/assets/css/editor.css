@@ -148,6 +148,9 @@
     .wb-brand-caption, .wb-canvas-hint, #wb-selection-label { display: none; }
     .wb-status { max-width: 96px; }
     .wb-document-name { max-width: 110px; }
+    /* 平板工具栏空间不足时让整组操作换行，避免发布按钮被挤出视口。 */
+    .wb-topbar { height: auto; min-height: 60px; flex-wrap: wrap; padding-block: 8px; }
+    .wb-topbar-right { flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 }
 .wb-canvas-tools .wb-mobile-library { display: none; }
 @media (max-width: 760px) {

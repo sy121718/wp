@@ -17,6 +17,75 @@ const MODES = {
 
 const WRITE_PATH = /draft\/save|blocks\/save-content|contenttemplate\/update|\/workbench\/instance\/save|page\/build|page\/publish/;
 
+// 反复撤销同一笔修改，不累计撤销历史；回到同一文档和设备后再比较存活资源。
+async function checkEditorRetention(page, writes) {
+    const client = await page.createCDPSession();
+    await client.send('Performance.enable');
+    const initial = await page.evaluate(() => JSON.stringify(window.__wb.doc));
+    const start = writes.length;
+    const samples = [];
+    try {
+        for (let round = 1; round <= 75; round++) {
+            if (round <= 45) {
+                await page.click('#wb-undo');
+                await page.waitForFunction(() => window.__wb.doc.root[0].props.text === '你好');
+                await page.click('#wb-redo');
+            } else {
+                // 每次真实复制再删除副本，覆盖组件树、检查器、预览 iframe 的反复装卸。
+                await page.evaluate(() => window.__wb.select('n1'));
+                await page.keyboard.down('Control');
+                await page.keyboard.press('KeyD');
+                await page.keyboard.up('Control');
+                await page.waitForFunction(() => window.__wb.doc.root.length === 2 && window.__wb.selectedId === window.__wb.doc.root[1].id);
+                // 设备按钮持有焦点时 Delete 按设计不删除画布节点。
+                await page.evaluate(() => document.activeElement.blur());
+                await page.keyboard.press('Delete');
+            }
+            await page.waitForFunction(expected => JSON.stringify(window.__wb.doc) === expected, {}, initial);
+            if (round > 45) await page.evaluate(() => window.__wb.select('n1'));
+            if (round % 5 !== 0) continue;
+            await page.waitForNetworkIdle({idleTime: 300});
+            for (const device of ['mobile', 'tablet', 'desktop']) {
+                await page.click('#wb-device-' + device);
+                const state = await page.$eval('#wb-device-' + device, el => {
+                    const r = el.getBoundingClientRect();
+                    return {pressed: el.getAttribute('aria-pressed'), device: window.__wb.device,
+                        hit: document.elementFromPoint(r.x + r.width/2, r.y + r.height/2)?.closest('button')?.id};
+                });
+                if (state.pressed !== 'true' || state.device !== device) throw new Error(`第 ${round} 轮切换 ${device} 失败：${JSON.stringify(state)}`);
+            }
+            await page.waitForNetworkIdle({idleTime: 500});
+            await client.send('HeapProfiler.collectGarbage');
+            const {metrics} = await client.send('Performance.getMetrics');
+            const values = Object.fromEntries(metrics.map(m => [m.name, m.value]));
+            const sample = {round};
+            for (const key of ['JSHeapUsedSize','Nodes','Documents','JSEventListeners']) {
+                if (!Number.isFinite(values[key])) throw new Error(`缺少资源指标 ${key}`);
+                sample[key] = values[key];
+            }
+            const {result} = await client.send('Runtime.evaluate', {expression: `document.querySelector('#inspector-panel')`});
+            try {
+                const {listeners} = await client.send('DOMDebugger.getEventListeners', {objectId: result.objectId, depth: 0});
+                const errors = listeners.filter(l => l.type === 'error' && l.useCapture);
+                if (errors.length !== 1) throw new Error(`第 ${round} 轮检查器图片错误监听器应为 1 个，实际 ${errors.length}`);
+            } finally {
+                await client.send('Runtime.releaseObject', {objectId: result.objectId});
+            }
+            samples.push(sample);
+        }
+    } finally {
+        await client.detach();
+    }
+    // 每条指标独立输出，避免 go test 将长 JSON 拆成多个事件。
+    for (const sample of samples) console.log('EDITOR-RETENTION ' + JSON.stringify(sample));
+    // 首轮五次预热；允许浏览器保留一个替换中的画布文档，不允许随每次重绘持续积累。
+    const limits = {JSHeapUsedSize: 2 * 1024 * 1024, Nodes: 200, Documents: 1, JSEventListeners: 20};
+    for (const [key, limit] of Object.entries(limits)) {
+        if (samples.at(-1)[key] - samples[0][key] > limit) throw new Error(`工作台 ${key} 留存超过 ${limit}`);
+    }
+    if (writes.slice(start).some(req => WRITE_PATH.test(req.url))) throw new Error('撤销重做意外触发持久化');
+}
+
 (async () => {
     const browser = await launch({
         headless: true,
@@ -53,7 +122,12 @@ const WRITE_PATH = /draft\/save|blocks\/save-content|contenttemplate\/update|\/w
 
                 // 三视口都必须无横向溢出。
                 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-                if (overflow > 1) throw new Error(`${label} 横向溢出 ${overflow}px`);
+                if (overflow > 1) {
+                    const boxes = await page.evaluate(() => Array.from(document.body.querySelectorAll('*'))
+                        .filter(n => n.getBoundingClientRect().right > innerWidth + 1 && n.checkVisibility())
+                        .slice(0, 12).map(n => [n.id || n.className, n.getBoundingClientRect().right]));
+                    throw new Error(`${label} 横向溢出 ${overflow}px：${JSON.stringify(boxes)}`);
+                }
 
                 // 组件库与结构树：工具契约数据（由应用 generated-contracts 注入）必须出现。
                 await page.waitForSelector('#wb-palette .wb-palette-item');
@@ -115,6 +189,7 @@ const WRITE_PATH = /draft\/save|blocks\/save-content|contenttemplate\/update|\/w
 
                 // 预览不允许写：刷新画布会提交预览表单，但除本宿主预览端点外不得出现任何写请求，
                 // 也不得改变文档版本。
+                if (modeName === 'page' && width === 1440) await checkEditorRetention(page, writes);
                 const versionBeforePreview = await page.evaluate(() => window.__wb.draftVersion);
                 const beforePreview = writes.length;
                 const currentText = await page.evaluate(() => window.__wb.doc.root[0].props.text);

@@ -92,12 +92,27 @@ test("三端继承清空及单位", () => {
     { x: 58, y: 57 },
   );
 });
-test("画布统一求解保持四边和比例",()=>{
+test("画布可向下扩展，向上缩放不能把顶部拖出可见范围", () => {
+  const bounds = { x: 0, y: 0, width: 300, height: 200 };
+  const start = { x: 20, y: 20, width: 100, height: 50 };
+  const drag = (rect, handle, y) =>
+    g.solveGeometry(rect, { x: 0, y }, handle, limits, bounds, [], 6).rect;
+  const tall = drag(start, "s", 400);
+  assert.deepEqual(tall, { ...start, height: 450 });
+  assert.deepEqual(drag(drag(tall, "s", -400), "s", 400), tall);
+  assert.deepEqual(drag(start, "n", -1000), { ...start, y: 0, height: 70 });
+  const above = { ...start, y: -30 };
+  assert.deepEqual(drag(above, "n", -1000), above);
+});
+
+test("画布统一求解保持左右、顶部和比例，移动不越底",()=>{
 const start={x:20,y:20,width:100,height:50},bounds={x:0,y:0,width:300,height:200};
 for(const handle of ["move","nw","ne","se","sw"])for(const delta of [{x:-1000,y:-1000},{x:1000,y:1000}]){
 const result=g.solveGeometry(start,delta,handle,limits,bounds,[],6,handle==="move"?0:2);
 assert.ok(result.rect.x>=0&&result.rect.y>=0);
-assert.ok(result.rect.x+result.rect.width<=300.001&&result.rect.y+result.rect.height<=200.001);
+assert.ok(result.rect.x+result.rect.width<=300.001);
+if(handle==="move")assert.ok(result.rect.y+result.rect.height<=200.001);
+else assert.ok(result.rect.height<=limits.maxHeight);
 if(handle!=="move")assert.equal(result.rect.width/result.rect.height,2);
 }
 assert.deepEqual(g.solveGeometry(start,{x:1,y:0},"move",limits,bounds,[{id:"near",axis:"x",position:25}],6,0,false).rect,{...start,x:21});
@@ -108,7 +123,10 @@ for(const start of [{x:-20,y:20,width:100,height:50},{x:250,y:20,width:100,heigh
 const overflow=r=>[Math.max(0,-r.x),Math.max(0,-r.y),Math.max(0,r.x+r.width-300),Math.max(0,r.y+r.height-200)];
 for(const h of ["move","e","w","nw","se"])for(const d of [{x:1,y:0},{x:-10,y:-10},{x:1000,y:1000}]){
  const r=g.solveGeometry(start,d,h,limits,b,[],6,0,false).rect;
- overflow(r).forEach((v,i)=>assert.ok(v<=overflow(start)[i]+.001));
+ overflow(r).forEach((v,i)=>{
+   if (i===3 && h!=="move") assert.ok(r.height<=limits.maxHeight);
+   else assert.ok(v<=overflow(start)[i]+.001);
+ });
 }
 }
 assert.equal(g.solveGeometry({x:-20,y:20,width:100,height:50},{x:1,y:0},"move",limits,b,[],6,0,false).rect.x,-19);

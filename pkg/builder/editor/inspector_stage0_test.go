@@ -342,8 +342,12 @@ class FakeElement {
   reportValidity() { return !this._customValidity; }
   addEventListener(type, fn) {
     const list = this._listeners.get(type) || [];
-    list.push(fn);
+    if (!list.includes(fn)) list.push(fn);
     this._listeners.set(type, list);
+  }
+  removeEventListener(type, fn) {
+    const list = this._listeners.get(type) || [];
+    this._listeners.set(type, list.filter(listener => listener !== fn));
   }
   dispatchEvent(ev) {
     ev.target = ev.target || this;
@@ -651,6 +655,8 @@ function createEditHarness(id, type, props) {
 
     const wb = createEditHarness('mc1', 'core.multicard', { visibleCount: 3 });
     inspectorMethods.bindInspectorHtmx.call(wb);
+    inspectorMethods.bindInspectorHtmx.call(wb);
+    assert.strictEqual(panel._listeners.get('error').length, 1, '重复绑定不得积累图片错误监听器');
 
     // 1a. 整型下拉选 "2" -> 写入 number 2；选 "" -> 写入 number 0
     const selMobile = panel.querySelector('#sel-mobile');

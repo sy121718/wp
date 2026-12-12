@@ -36,9 +36,16 @@ type InspectorPanel = HTMLElement & {
     onfocusout: ((this: GlobalEventHandlers, ev: FocusEvent) => void) | null;
     oncompositionstart: ((this: GlobalEventHandlers, ev: CompositionEvent) => void) | null;
     oncompositionend: ((this: GlobalEventHandlers, ev: CompositionEvent) => void) | null;
-    /** 远程图加载失败时在缩略图上给出可见降级，不用整页错误替换面板。 */
-    onerror: ((this: GlobalEventHandlers, ev: Event) => void) | null;
 };
+
+// 图片 error 不冒泡。复用同一捕获监听器，面板重绘后不重复注册，也能在失效时解绑。
+function markInspectorImageError(e: Event): void {
+    const img = e.target;
+    if (img instanceof HTMLImageElement && img.isConnected) {
+        img.classList.add('is-empty');
+        img.title = '图片加载失败，请检查地址或稍后重试';
+    }
+}
 
 /** 被提交的字段元素：表单控件成员与带 data-wb-path 的包裹元素共用的并集形状。 */
 interface FieldElement extends HTMLElement {
@@ -99,7 +106,7 @@ export const inspectorMethods = {
                 panel.oncompositionstart = null;
                 panel.oncompositionend = null;
                 panel.onclick = null;
-                panel.onerror = null;
+                panel.removeEventListener('error', markInspectorImageError, true);
                 panel.replaceChildren();
                 this._inspectorNode = null;
             },
@@ -472,15 +479,7 @@ export const inspectorMethods = {
                         say((error && error.message) || '新建失败，请稍后重试。');
                     });
                 }
-                // 图片 error 不冒泡，用捕获委托：远程 URL 超时/失败时给缩略图打标与 title，
-                // 不留静默空白；不替换面板 DOM，焦点与输入保持。
-                panel.addEventListener('error', function (e: Event) {
-                    var img = e.target;
-                    if (img instanceof HTMLImageElement && img.isConnected) {
-                        img.classList.add('is-empty');
-                        img.title = '图片加载失败，请检查地址或稍后重试';
-                    }
-                }, true);
+                panel.addEventListener('error', markInspectorImageError, true);
                 panel.onclick = function (e) {
                     var target = e.target as Element | null;
                     // 分段单选（短枚举平铺）：按钮自己不是 data-wb-path 元素，
