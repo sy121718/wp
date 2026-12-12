@@ -95,9 +95,34 @@
                 var el = e.target instanceof Element ? e.target : null;
                 if (!el) return;
                 var nav = el.closest<HTMLElement>('.sky-nav');
-                if (nav && el.closest('.sky-nav-list a[href]')) {
+                var link = nav ? el.closest<HTMLAnchorElement>('.sky-nav-list a[href]') : null;
+                if (nav && link) {
                     var inp = nav.querySelector<HTMLInputElement>('.sky-nav-toggle:checked');
-                    if (inp) closeNav(inp, false);
+                    if (inp) {
+                        var rawHref = link.getAttribute('href') || '';
+                        if (rawHref.indexOf('#') === 0 && rawHref.length > 1) {
+                            var targetEl = document.getElementById(decodeURIComponent(rawHref.slice(1)));
+                            if (targetEl) {
+                                e.preventDefault();
+                                closeNav(inp, false);
+                                var scrollToAnchor = function () {
+                                    var syncFn = (window as unknown as { skySyncStickyScrollPadding?: () => void }).skySyncStickyScrollPadding;
+                                    if (typeof syncFn === 'function') syncFn();
+                                    targetEl!.scrollIntoView({ block: 'start' });
+                                };
+                                if (window.history && window.history.replaceState) {
+                                    window.history.replaceState(null, '', rawHref);
+                                }
+                                if (typeof window.requestAnimationFrame === 'function') {
+                                    window.requestAnimationFrame(scrollToAnchor);
+                                } else {
+                                    window.setTimeout(scrollToAnchor, 0);
+                                }
+                                return;
+                            }
+                        }
+                        closeNav(inp, false);
+                    }
                     return;
                 }
                 if (!nav) {

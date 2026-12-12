@@ -122,7 +122,8 @@ function runSiteEnhancements(entries: SiteEnhanceEntry[]): void {
     // 把初始化入口留给桥接（__WB_REINIT_ENHANCE__）并在真实浏览器中监听 htmx:after:swap / wb:content-ready
     // 微任务合并重跑。各增强函数都带 data-*-bound 幂等守卫，重跑安全无副作用。
     if (typeof window !== 'undefined') {
-        (window as unknown as { __WB_REINIT_ENHANCE__?: () => void }).__WB_REINIT_ENHANCE__ = runAllImmediate;
+        (window as unknown as { __WB_REINIT_ENHANCE__?: () => void; skySyncStickyScrollPadding?: () => void }).__WB_REINIT_ENHANCE__ = runAllImmediate;
+        (window as unknown as { skySyncStickyScrollPadding?: () => void }).skySyncStickyScrollPadding = skySyncStickyScrollPadding;
         if (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.skyEnhanceSwapBound !== '1') {
             document.documentElement.dataset.skyEnhanceSwapBound = '1';
             let swapScheduled = false;
