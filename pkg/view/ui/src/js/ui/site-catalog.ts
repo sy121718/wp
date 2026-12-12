@@ -21,6 +21,7 @@ interface CatalogChoice {
 interface CatalogRoot extends HTMLElement {
     _catalogBase?: string;
     _catalogPreviewQuery?: URLSearchParams;
+    _catalogQuery?: URLSearchParams;
     _catalogPublished?: Map<string | null, Element>;
     _searchReady?: boolean;
 }
@@ -88,8 +89,12 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
         ['category','brand','tag'].forEach(function(key){if(!q.has(key+'Ids') && q.has(key+'Id')) q.set(key+'Ids',q.get(key+'Id') as string);});
         return q;
     }
+    // 同一页有多张动态目录时，一组地址栏参数无法表达各自的分页与筛选；只更新本实例。
+    function urlSynced(): boolean {
+        return global.document.querySelectorAll('[data-site-catalog][data-site-read]').length === 1;
+    }
     function current(root: CatalogRoot) {
-        var q=defaults(root), locationQuery=root._catalogPreviewQuery || new URLSearchParams(global.location.search);
+        var q=defaults(root), locationQuery=root._catalogQuery || root._catalogPreviewQuery || (urlSynced() ? new URLSearchParams(global.location.search) : new URLSearchParams());
         locationQuery.forEach(function(value,key) {
             if (filterKey(key) || ['q','page','pageSize','orderBy','layout','columns'].indexOf(key)>=0) q.set(key,value);
         });
@@ -187,9 +192,11 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
     }
     function navigate(root: CatalogRoot, q: URLSearchParams, push: boolean) {
         if(global.WPSitePreview?.active) {root._catalogPreviewQuery=q;return global.WPSiteData!.refresh(root);}
+        // 多目录页把查询留在各自实例上，单目录页仍用地址栏表达可分享的分页状态。
+        if(urlSynced()) {root._catalogQuery=undefined;} else {root._catalogQuery=q;}
         var u=new URL(global.location.href);
         q.forEach(function(value,key){u.searchParams.set(key,value);});
-        if(push) global.history.pushState(null,'',u.pathname+u.search+u.hash);
+        if(push && urlSynced()) global.history.pushState(null,'',u.pathname+u.search+u.hash);
         return global.WPSiteData!.refresh(root);
     }
     function publicField(item: CatalogItem, binding: string | null) {

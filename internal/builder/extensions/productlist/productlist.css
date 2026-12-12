@@ -64,6 +64,12 @@
 & .sky-product-list-main {
   flex: 1 1 auto;
   min-width: 0;
+  container-type: inline-size;
+}
+
+/* 侧栏或筛选区会压缩主区。使用作者配置的窄屏列数，避免动态目录的桌面列数挤掉价格。 */
+@container (width < 26rem) & .sky-product-list-items {
+  grid-template-columns: {{colsMobile}};
 }
 
 & .sky-product-list-filter-title {
@@ -257,7 +263,7 @@
   line-height: 1;
 }
 
-/* 列表布局独有: 卡片横排 + 图片固定列. 两条规则整块随 isList 存废. */
+/* 横排图片最多占四成，为标题和完整金额留出空间。 */
 @if isList
 & .sky-product-list-item {
   flex-direction: row;
@@ -267,7 +273,7 @@
 
 & .sky-product-list-media {
   flex: 0 0 auto;
-  width: min(100%, 12rem);
+  width: min(40%, 12rem);
 }
 @endif
 

@@ -71,7 +71,7 @@ def report(files, required):
                                 raise ValueError(f'{name} 视觉问题分类无效')
                             samples[name]['findings'].append(issue)
                         continue
-                    for label in ('EDITOR-RETENTION ', 'JOURNEY-COST ', 'LAYOUT-REVIEW ', 'LAYOUT-SWEEP ', 'BUILDER-SWEEP '):
+                    for label in ('EDITOR-RETENTION ', 'JOURNEY-COST ', 'LAYOUT-REVIEW ', 'LAYOUT-SWEEP ', 'BUILDER-SWEEP ', 'COMBO-SWEEP '):
                         if label in text:
                             data = json.loads(text.split(label, 1)[1])
                             metrics.append(dict(test=test, metric=label.strip(), value=data))
