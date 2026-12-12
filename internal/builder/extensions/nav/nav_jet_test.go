@@ -149,3 +149,26 @@ func TestNavJetMobileCollapseUntouched(t *testing.T) {
 		t.Errorf("未启用移动端折叠时不该声明 data-nav-collapse: %v", a)
 	}
 }
+
+func TestNavJetDrawerBackdropAndClosePresent(t *testing.T) {
+	v := BuildView(&Props{
+		MobileCollapse: true,
+		MobileMode:     "drawer",
+		Items:          []Item{{Label: "首页", URL: "/"}},
+	})
+	html := renderNavHTML(t, v)
+	for _, want := range []string{
+		`class="sky-nav-backdrop" for="sky-nav-toggle-n1"`,
+		`class="sky-nav-drawer-head"`,
+		`class="sky-nav-drawer-close" for="sky-nav-toggle-n1"`,
+		`aria-label="关闭菜单"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("抽屉导航缺少 %q\nHTML=%s", want, html)
+		}
+	}
+	vert := BuildView(&Props{Orientation: "vertical", MobileCollapse: true, Items: []Item{{Label: "首页", URL: "/"}}})
+	if vert.MobileCollapse {
+		t.Errorf("竖向菜单 BuildView 不应开启 MobileCollapse")
+	}
+}

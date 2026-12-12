@@ -198,6 +198,11 @@
   & .sky-pg-wall.is-grid2, & .sky-pg-wall.is-combined {
     grid-template-columns: 1fr;
   }
+
+  & .sky-pg-zoom-btn {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 & .sky-pg-wall {

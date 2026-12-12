@@ -86,3 +86,8 @@
 & .sky-dlg-close:focus-visible, & .sky-dlg-trigger:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 @hover & .sky-dlg-close:hover { filter: brightness(.94); }
 @active & .sky-dlg-close:active { filter: brightness(.88); transform: scale(.97); }
+@media (max-width: 767px) {
+  & .sky-dlg { padding: 18px; }
+  & .sky-dlg-trigger { min-height: 44px; }
+  & .sky-dlg-close { min-height: 44px; }
+}

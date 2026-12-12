@@ -6,6 +6,8 @@
 & {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
 }
 
 /* radio 视觉隐藏但**保留可聚焦**（sr-only）：display:none 会把页签从键盘序列里彻底移除，
@@ -283,3 +285,10 @@
   grid-column: 1 / -1;
 }
 @endif
+@media (max-width: 767px) {
+  & > .sky-tabs-nav > label {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}

@@ -69,8 +69,8 @@ func init() {
 		"animation-timing-function", "animation-iteration-count", "animation-direction",
 		"animation-fill-mode", "animation-play-state", "animation-range", "animation-timeline",
 		"cursor", "visibility", "pointer-events", "user-select", "touch-action", "resize",
-		"z-index", "isolation", "scroll-behavior", "scroll-snap-align", "scroll-snap-stop",
-		"scroll-snap-type", "scrollbar-width",
+		"z-index", "isolation", "scroll-behavior", "scroll-margin-top", "scroll-snap-align", "scroll-snap-stop",
+		"scroll-snap-type", "scrollbar-width", "overscroll-behavior",
 	} {
 		safeDeclProps[p] = true
 	}

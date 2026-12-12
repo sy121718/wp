@@ -97,6 +97,27 @@
   color: {{hoverColor}};
 }
 
+& .sky-nav-backdrop, & .sky-nav-drawer-head {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  & {
+    max-width: 100%;
+    min-width: 0;
+  }
+  & .sky-nav-list {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  & .sky-nav-item > a {
+    white-space: normal;
+  }
+  & .sky-nav-panel {
+    max-width: calc(100vw - 32px);
+  }
+}
+
 @if mobileCollapse
 /* 折叠开关：checkbox 必须**可聚焦**，所以用 sr-only 而不是模板里的 hidden 属性 ——
    hidden 的元素不进键盘序列，键盘用户无法展开移动端菜单（触屏之外全废）。
@@ -112,6 +133,10 @@
 
 & .sky-nav-burger {
   display: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   cursor: pointer;
   line-height: 1;
   padding: var(--sky-space-4, 8px) var(--sky-space-6, 12px);
@@ -137,14 +162,15 @@
   white-space: nowrap;
 }
 
-@media (max-width: 767px) {
+@media (max-width: {{collapse_px}}px) {
   & .sky-nav-burger {
-    display: block;
+    display: inline-flex;
   }
 
   & .sky-nav-list {
     display: none;
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
     gap: 0;
     width: 100%;
@@ -156,6 +182,7 @@
   }
 
   & .sky-nav-item > a {
+    min-height: 44px;
     padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
     width: 100%;
   }
@@ -175,6 +202,85 @@
     display: none;
   }
 
+  & .sky-nav-item.has-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: center;
+  }
+
+  & .sky-nav-item.has-panel > a {
+    grid-column: 1;
+  }
+
+  & .sky-nav-item.has-panel > .sky-nav-panel-chevron {
+    grid-column: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  & .sky-nav-panel-toggle:checked ~ .sky-nav-panel {
+    display: block;
+  }
+
+  & .sky-nav-panel-toggle:checked ~ .sky-nav-panel-chevron {
+    transform: rotate(180deg);
+  }
+
+  & .sky-nav-panel, & .sky-nav-panel-full {
+    grid-column: 1 / -1;
+    position: static;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    left: auto;
+    transform: none;
+    border-radius: 0;
+    box-shadow: none;
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+    padding: 10px 8px;
+  }
+
+  & .sky-nav-panel::before {
+    display: none;
+  }
+
+  & .sky-nav-panel .sky-nav-burger, & .sky-nav-panel .sky-nav-drawer-head, & .sky-nav-panel .sky-nav-backdrop {
+    display: none;
+  }
+
+  & .sky-nav-panel .sky-nav-list {
+    display: flex;
+    position: static;
+    width: 100%;
+    padding: 2px 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    max-height: none;
+    overflow: visible;
+    align-items: flex-start;
+  }
+
+  & .sky-nav-panel .sky-section, & .sky-nav-panel [class*="sky-c-"] {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    max-width: 100%;
+    align-items: stretch;
+    justify-items: stretch;
+    text-align: left;
+  }
+
+  & .sky-nav-panel .sky-nav-item > a {
+    padding: 6px 0;
+    min-height: 36px;
+    width: auto;
+  }
+
   @if mobileFloating
   & {
     position: relative;
@@ -185,8 +291,11 @@
     right: calc(0px - var(--sky-nav-shift, 0px));
     z-index: var(--sky-z-dropdown, 50);
     width: max-content;
-    min-width: min(240px, calc(100vw - 32px));
+    min-width: min(260px, calc(100vw - 32px));
     max-width: calc(100vw - 32px);
+    max-height: 75dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: var(--sky-space-4, 8px);
     background: var(--sky-c-surface, #fff);
     border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
@@ -196,15 +305,54 @@
   @endif
 
   @if mobileDrawer
+  & .sky-nav-toggle:checked ~ .sky-nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: var(--sky-z-drawer, 60);
+    background: rgba(15, 23, 42, .45);
+    cursor: pointer;
+  }
+  & .sky-nav-drawer-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 4px;
+    margin: 0 0 6px;
+    background: var(--sky-c-surface, #fff);
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+  }
+  & .sky-nav-drawer-title {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--sky-c-text, #111827);
+  }
+  & .sky-nav-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--sky-radius-md, 6px);
+    font-size: 22px;
+    line-height: 1;
+    color: var(--sky-c-text, #111827);
+    cursor: pointer;
+  }
   & .sky-nav-list {
     position: fixed;
     top: 0;
     right: 0;
     bottom: 0;
-    z-index: var(--sky-z-drawer, 60);
-    width: min(300px, 84vw);
-    padding: 24px 16px;
+    z-index: calc(var(--sky-z-drawer, 60) + 1);
+    width: min(320px, 86vw);
+    padding: 0 16px 28px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--sky-c-surface, #fff);
     box-shadow: -12px 0 36px rgba(0,0,0,.18);
   }
@@ -244,7 +392,28 @@
    做法与折叠开关同源（label + checkbox，零 JS）：
    收起时 label 铺满父项整行，点哪里都是展开；展开后覆盖层撤掉，
    父链接恢复可点（否则触屏用户永远进不去父页面），右侧箭头保留为收起按钮。
-   这一段不放在 @if mobileCollapse 里：折叠开关没开时，小屏触屏同样需要它。 */
+   这一段不放在 & .sky-nav-backdrop, & .sky-nav-drawer-head {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  & {
+    max-width: 100%;
+    min-width: 0;
+  }
+  & .sky-nav-list {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  & .sky-nav-item > a {
+    white-space: normal;
+  }
+  & .sky-nav-panel {
+    max-width: calc(100vw - 32px);
+  }
+}
+
+@if mobileCollapse 里：折叠开关没开时，小屏触屏同样需要它。 */
 & .sky-nav-sub-toggle {
   display: none;
 }
@@ -413,12 +582,16 @@
   display: block;
 }
 
+@if noCollapseMob
 @media (max-width: 767px) {
   & .sky-nav-item.has-panel {
-    display: block;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: center;
   }
   /* 窄视口：绝对定位会溢出视口；面板转为全宽内联块，显隐仍由 checkbox 控制。 */
   & .sky-nav-panel {
+    grid-column: 1 / -1;
     position: static;
     width: 100%;
     min-width: 0;
@@ -432,6 +605,7 @@
   }
 
   & .sky-nav-panel-full {
+    grid-column: 1 / -1;
     position: static;
     width: 100%;
     min-width: 0;
@@ -440,3 +614,4 @@
     border-radius: 0;
   }
 }
+@endif

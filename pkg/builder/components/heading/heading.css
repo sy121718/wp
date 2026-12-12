@@ -63,7 +63,7 @@
 & {
   margin: 0;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 & .sky-heading-sub {
   min-width: 0;

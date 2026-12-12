@@ -38,6 +38,8 @@ type View struct {
 
 	SubmenuToggleLabel string
 
+	CloseLabel string
+
 	ToggleIcon string
 
 	ChevronIcon string
@@ -68,10 +70,10 @@ func BuildView(p *Props) View {
 		label = "菜单"
 	}
 	view := View{
-		Items:          itemViews(p.Items),
-		MobileCollapse: p.MobileCollapse,
-		ToggleLabel:    label,
-
+		Items:              itemViews(p.Items),
+		MobileCollapse:     p.MobileCollapse && p.Orientation != "vertical",
+		ToggleLabel:        label,
+		CloseLabel:         "关闭菜单",
 		SubmenuToggleLabel: "子菜单",
 	}
 	if svg, ok := core.IconSVGClass("menu", "sky-nav-burger-icon"); ok {

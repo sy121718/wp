@@ -42,6 +42,7 @@
   width: min(100%, 560px);
   max-width: 100vw;
   max-height: 85vh;
+  max-height: 85dvh;
   margin: auto auto 0;
   padding: 0;
   border: 0;
@@ -65,7 +66,9 @@
 }
 & .sky-bs-sheet {
   max-height: 85vh;
+  max-height: 85dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   box-sizing: border-box;
   padding: 20px 20px 32px;
   border-radius: var(--sky-radius-lg, 8px) var(--sky-radius-lg, 8px) 0 0;
@@ -91,3 +94,7 @@
 @hover & .sky-bs-close:hover { filter: brightness(.94); }
 @active & .sky-bs-close:active { transform: scale(.97); }
 & .sky-bs-close:focus-visible, & .sky-bs-trigger:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
+@media (max-width: 767px) {
+  & .sky-bs-trigger { min-height: 44px; }
+  & .sky-bs-close { min-height: 44px; }
+}

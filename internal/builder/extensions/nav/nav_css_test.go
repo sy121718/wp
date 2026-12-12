@@ -191,3 +191,27 @@ func TestNavCSSSubmenuHoverUnchanged(t *testing.T) {
 		t.Errorf("覆盖层依赖的定位上下文（position: relative）不该被改动:\n%s", out)
 	}
 }
+
+func TestNavCSSTabletCollapseAndTouchTargets(t *testing.T) {
+	tab := navCSSFor(&Props{MobileCollapse: true, CollapseAt: "tablet", MobileMode: "drawer"})
+	for _, want := range []string{
+		"@media (max-width: 1024px) {",
+		"min-width: 44px;",
+		"min-height: 44px;",
+		".sky-c-t .sky-nav-toggle:checked ~ .sky-nav-backdrop {",
+		".sky-c-t .sky-nav-drawer-head {",
+		".sky-c-t .sky-nav-item.has-panel {",
+	} {
+		if !strings.Contains(tab, want) {
+			t.Errorf("平板折叠/触控样式缺少 %q\n%s", want, tab)
+		}
+	}
+	def := navCSSFor(&Props{MobileCollapse: true})
+	if !strings.Contains(def, "flex-wrap: wrap;") || !strings.Contains(def, "@media (max-width: 767px) {") {
+		t.Errorf("默认仅手机折叠时，平板应允许安全换行且手机端保持 767px 折叠:\n%s", def)
+	}
+	vert := navCSSFor(&Props{Orientation: "vertical", MobileCollapse: true})
+	if strings.Contains(vert, "sky-nav-toggle") {
+		t.Errorf("竖向菜单即使设置 MobileCollapse 也不应折叠成汉堡开关:\n%s", vert)
+	}
+}

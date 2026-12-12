@@ -379,6 +379,8 @@
 /* 容器查询上下文：内部组件的尺寸查询与样式查询都以本容器为最近锚点。 */
 @if containerQuery
 & {
+  width: 100%;
+  min-width: 0;
   container-type: inline-size;
   container-name: sky-theme;
 }

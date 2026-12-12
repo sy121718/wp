@@ -110,7 +110,7 @@ func TestHeadingCSSHighlightSuppressesAnim(t *testing.T) {
 func TestHeadingCSSTextWrapAlways(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("t", &Props{Text: "标题"}, &b)
-	for _, want := range []string{"text-wrap: balance", "overflow-wrap: anywhere", "min-width: 0", "grid-template-columns: repeat(3, minmax(0, 1fr))"} {
+	for _, want := range []string{"text-wrap: balance", "overflow-wrap: break-word", "min-width: 0", "grid-template-columns: repeat(3, minmax(0, 1fr))"} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("长词完整断行缺少 %q:\n%s", want, b.String())
 		}

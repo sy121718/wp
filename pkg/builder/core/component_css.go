@@ -205,11 +205,15 @@ func (p *cssSourceParser) run() error {
 		}
 
 		if strings.HasPrefix(line, "@media") {
-			body, next, err := collectBlock(lines, i, line, strings.Index(line, "{"))
+			body, next, err := collectBlock(lines, i, line, blockBraceAt(line))
 			if err != nil {
 				return cssApplyError(i+1, "%v", err)
 			}
-			bp, err := mediaBreakpointOf(line)
+			expandedLine, _, err := p.expandVars(line)
+			if err != nil {
+				return cssApplyError(i+1, "%v", err)
+			}
+			bp, err := mediaBreakpointOf(expandedLine)
 			if err != nil {
 				return cssApplyError(i+1, "%v", err)
 			}

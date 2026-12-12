@@ -9,6 +9,8 @@
 
 & {
   isolation: isolate;
+  width: 100%;
+  min-width: 0;
 }
 
 & .sky-product-list-items {

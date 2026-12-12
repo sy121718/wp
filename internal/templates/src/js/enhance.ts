@@ -7,6 +7,34 @@
  */
 type SiteEnhanceEntry = (() => void) | [() => void, string];
 
+function skySyncStickyScrollPadding(): void {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const root = document.documentElement;
+    if (!root) return;
+    const vh = window.innerHeight || 900;
+    let maxBottom = 0;
+    const nodes = document.querySelectorAll<HTMLElement>('[data-sky-header], header, nav, .sky-section, .sky-c-site-header');
+    for (let i = 0; i < nodes.length; i++) {
+        const el = nodes[i];
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        if (cs.position !== 'sticky' && cs.position !== 'fixed') continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.height <= 0 || rect.height > vh * 0.45) continue;
+        if (rect.top <= 48 && rect.bottom > maxBottom) {
+            maxBottom = rect.bottom;
+        }
+    }
+    if (maxBottom > 0) {
+        const pad = Math.ceil(maxBottom + 12) + 'px';
+        root.style.scrollPaddingTop = pad;
+        root.style.setProperty('--sky-sticky-offset', pad);
+    } else {
+        root.style.removeProperty('scroll-padding-top');
+        root.style.removeProperty('--sky-sticky-offset');
+    }
+}
+
 function runSiteEnhancements(entries: SiteEnhanceEntry[]): void {
     function invoke(fn: () => void): void {
         try {
@@ -28,12 +56,30 @@ function runSiteEnhancements(entries: SiteEnhanceEntry[]): void {
     }
 
     function runAllImmediate(): void {
+        skySyncStickyScrollPadding();
         for (const entry of entries) {
             invoke(typeof entry === 'function' ? entry : entry[0]);
         }
     }
 
     function run(): void {
+        skySyncStickyScrollPadding();
+        if (typeof window !== 'undefined' && document.documentElement && document.documentElement.dataset && document.documentElement.dataset.skyStickyPadBound !== '1') {
+            document.documentElement.dataset.skyStickyPadBound = '1';
+            let padRaf = 0;
+            const schedulePad = function () {
+                if (padRaf) return;
+                padRaf = window.requestAnimationFrame(function () {
+                    padRaf = 0;
+                    skySyncStickyScrollPadding();
+                });
+            };
+            window.addEventListener('resize', schedulePad, { passive: true });
+            document.addEventListener('click', function (e: MouseEvent) {
+                const t = e.target instanceof Element ? e.target.closest('a[href^="#"]') : null;
+                if (t) skySyncStickyScrollPadding();
+            }, { capture: true });
+        }
         const IO = typeof window !== 'undefined' ? window.IntersectionObserver : undefined;
         const margin = 250;
         for (const entry of entries) {

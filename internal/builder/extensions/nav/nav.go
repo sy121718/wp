@@ -114,6 +114,7 @@ type Props struct {
 	SubmenuWidth string `json:"submenuWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=子菜单最小宽度" l10n:"-"`
 
 	MobileCollapse bool   `json:"mobileCollapse,omitempty" ct:"bool,sec=style,label=移动端折叠为汉堡菜单"`
+	CollapseAt     string `json:"collapseAt,omitempty" ct:"select,mobile=仅手机 (≤767px),tablet=平板与手机 (≤1024px),default=mobile,sec=style,label=折叠断点,showif=mobileCollapse:true" l10n:"-"`
 	MobileMode     string `json:"mobileMode,omitempty" ct:"select,inline=原地内联展开,floating=悬浮下拉菜单,drawer=右侧全高抽屉,default=floating,sec=style,label=移动端展开形态,showif=mobileCollapse:true" l10n:"-"`
 	ToggleLabel    string `json:"toggleLabel,omitempty" ct:"safe,maxlen=20,sec=style,label=折叠按钮文字" l10n:"-"`
 
@@ -186,6 +187,11 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if ctaBg == "" {
 		ctaBg = "var(--sky-c-primary, #2563eb)"
 	}
+	collapsePx := "767"
+	if p.CollapseAt == "tablet" {
+		collapsePx = "1024"
+	}
+	mobileCollapse := p.MobileCollapse && p.Orientation != "vertical"
 	vars := map[string]string{
 		"vertical":       core.BoolVar(p.Orientation == "vertical"),
 		"gap":            p.Gap,
@@ -198,14 +204,26 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"activeColor":    p.ActiveColor,
 		"submenuBg":      submenuBg,
 		"submenuWidth":   p.SubmenuWidth,
-		"mobileCollapse": core.BoolVar(p.MobileCollapse),
-		"mobileFloating": core.BoolVar(p.MobileCollapse && p.MobileMode == "floating"),
-		"mobileDrawer":   core.BoolVar(p.MobileCollapse && p.MobileMode == "drawer"),
+		"collapse_px":    collapsePx,
+		"mobileCollapse": core.BoolVar(mobileCollapse),
+		"noCollapseMob":  core.BoolVar(!mobileCollapse),
+		"mobileFloating": core.BoolVar(mobileCollapse && p.MobileMode == "floating"),
+		"mobileDrawer":   core.BoolVar(mobileCollapse && p.MobileMode == "drawer"),
 		"ctaLast":        core.BoolVar(p.CtaLastItem),
 		"ctaBg":          ctaBg,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, navCSS, vars); err != nil {
 		panic(fmt.Sprintf("nav 组件样式解析失败: %v", err))
+	}
+	if mobileCollapse {
+		bp := core.BreakpointMobile
+		if collapsePx == "1024" {
+			bp = core.BreakpointTablet
+		}
+		b.AddLocal(bp, sel+" .sky-nav-panel .sky-section", []string{
+			"padding-left: 0", "padding-right: 0", "padding-top: 6px", "padding-bottom: 6px",
+			"max-width: 100%", "min-width: 0",
+		})
 	}
 }
 
