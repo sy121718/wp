@@ -286,6 +286,29 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		clamp = strconv.Itoa(p.LineClamp)
 	}
 
+	// 未显式设置排版时跟随站点主题；作者值仍由 typo_desktop/weight 覆盖。
+	// 带副标题的标题会把字体继承给内部标题节点，因此默认值必须落在根包装元素上。
+	// 主题只提供一个标题基准字号；各级标题按浏览器默认比例缩放，保住 h1..h6 的层级。
+	tagRatio := map[string]float64{"h1": 1, "h2": .75, "h3": .585, "h4": .5, "h5": .415, "h6": .335}
+	base := "var(--sky-heading-size, 2em)"
+	fontSize := base
+	weightDefault := "700"
+	if ratio, ok := tagRatio[p.Tag]; ok {
+		if ratio != 1 {
+			fontSize = fmt.Sprintf("calc(%s * %g)", base, ratio)
+		}
+	} else {
+		fontSize, weightDefault = "var(--sky-heading-size, 1em)", "inherit"
+	}
+	fontFamily := "var(--sky-heading-font, inherit)"
+	fontWeight := "var(--sky-heading-weight, " + weightDefault + ")"
+	if weight != "" {
+		fontWeight = weight
+	}
+	textColor := "var(--sky-heading-color, inherit)"
+	if p.Color != "" {
+		textColor = p.Color
+	}
 	// 说明：这里曾导出 "scope" 供 CSS 用 :has(+ {{scope}}) 反向选中副标题。
 	// 副标题改成容器内元素后不再需要，变量表里删掉了它 ——
 	// 样式模板会对「导出了但没用到」的变量报错。
@@ -293,11 +316,13 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"typo_desktop":    typoDecls(p, core.BreakpointDesktop),
 		"typo_tablet":     typoDecls(p, core.BreakpointTablet),
 		"typo_mobile":     typoDecls(p, core.BreakpointMobile),
-		"weight":          weight,
+		"font_family":     fontFamily,
+		"font_size":       fontSize,
+		"font_weight":     fontWeight,
 		"letter_spacing":  p.LetterSpacing,
 		"transform":       transform,
 		"decoration":      decoration,
-		"color":           p.Color,
+		"text_color":      textColor,
 		"text_shadow":     textShadow,
 		"stroke":          stroke,
 		"align_desktop":   alignOf(p.Align.Desktop),

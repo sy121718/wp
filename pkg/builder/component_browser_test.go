@@ -287,7 +287,7 @@ func TestBuilderComponentBrowser(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
 	defer cancel()
-	s, err := browser.Open(ctx, browser.Options{Base: serverURL, Headless: true})
+	s, err := browser.Open(ctx, browser.Options{Base: serverURL, Headless: true, Hover: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -495,7 +495,8 @@ func auditContrast(t *testing.T, s *browser.Session, label, rootSelector string)
 			_ = s.MoveMouse(0, 0)
 			continue
 		}
-		_ = s.Sleep(60 * time.Millisecond)
+		// 悬停过渡（背景色/文字色）结束后再测；中途取样会把插值色当成最终对比度。
+		_ = s.WaitFor(`!document.getAnimations().some(a=>a.timeline===document.timeline && a.playState==='running' && a.effect.getTiming().iterations!==Infinity)`, 2*time.Second)
 		hover, err := s.InspectVisual("[data-audit-contrast]", "label", false)
 		clear()
 		_ = s.MoveMouse(0, 0)

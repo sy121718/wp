@@ -152,6 +152,11 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if strings.TrimSpace(p.Text) != "" || p.Binding != nil {
 		hasContent = "1"
 	}
+	// 富文本才可能包含链接；纯文本与空组件不产出链接规则。
+	linkColor := p.LinkColor
+	if linkColor == "" && isRichText(p) {
+		linkColor = "var(--sky-link-color, revert)"
+	}
 	vars := map[string]string{
 		"has_content":   hasContent,
 		"typo_desktop":  typoDecls(p, core.BreakpointDesktop),
@@ -161,7 +166,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"align_tablet":  alignOf(p.Align.Tablet),
 		"align_mobile":  alignOf(p.Align.Mobile),
 		"color":         p.Color,
-		"link_color":    p.LinkColor,
+		"link_color":    linkColor,
 		"para_spacing":  effectiveParagraphSpacing(p),
 		"clamp":         clamp,
 	}

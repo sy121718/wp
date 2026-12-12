@@ -475,6 +475,18 @@ func ThemeVarsCSS(t *ThemeSettings) string {
 		out += "\nbody{font-family:var(--sky-body-font,inherit)}"
 	}
 
+	// 正文字号与行高此前只产出变量、无人消费，后台改主题不会生效。
+	var bodyType []string
+	if strings.TrimSpace(t.Typography.Body.FontSize) != "" {
+		bodyType = append(bodyType, "font-size:var(--sky-body-size,inherit)")
+	}
+	if strings.TrimSpace(t.Typography.Body.LineHeight) != "" {
+		bodyType = append(bodyType, "line-height:var(--sky-body-line,inherit)")
+	}
+	if len(bodyType) > 0 {
+		out += "\nbody{" + strings.Join(bodyType, ";") + "}"
+	}
+
 	if strings.TrimSpace(t.Typography.Body.Color) != "" {
 		out += "\nbody{color:var(--sky-body-color,inherit)}"
 	}

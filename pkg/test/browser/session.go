@@ -75,6 +75,9 @@ func Open(parent context.Context, o Options) (*Session, error) {
 	if o.UserDataDir != "" {
 		opts = append(opts, chromedp.Flag("user-data-dir", o.UserDataDir))
 	}
+	if o.Hover {
+		opts = append(opts, chromedp.Flag("blink-settings", "primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4"))
+	}
 	if !o.Headless {
 		opts = append(opts, chromedp.VisibleWindow)
 	}

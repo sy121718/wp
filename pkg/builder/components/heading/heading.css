@@ -125,12 +125,14 @@
 /* 标题主体（桌面端）：排版组 + 字重/间距/转换/装饰/颜色/阴影/描边 + 对齐 + 宽度。
  * text-wrap: balance 是无条件的（现代 CSS 的平衡换行，不支持的浏览器忽略）。 */
 & {
+  font-family: {{font_family}};
+  font-size: {{font_size}};
   {{typo_desktop}};
-  font-weight: {{weight}};
+  font-weight: {{font_weight}};
   letter-spacing: {{letter_spacing}};
   text-transform: {{transform}};
   {{decoration}};
-  color: {{color}};
+  color: {{text_color}};
   text-shadow: {{text_shadow}};
   text-wrap: balance;
   {{stroke}};

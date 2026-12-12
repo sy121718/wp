@@ -93,8 +93,18 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
     function urlSynced(): boolean {
         return global.document.querySelectorAll('[data-site-catalog][data-site-read]').length === 1;
     }
+    // 多目录页仍接受地址栏的筛选与排序（用户意图一致），但页码和每页条数各实例自理。
+    function locationQueryOf(root: CatalogRoot) {
+        var location = new URLSearchParams(global.location.search);
+        if (urlSynced()) return location;
+        var shared = new URLSearchParams();
+        location.forEach(function(value, key) {
+            if (filterKey(key) || ['q','orderBy','layout','columns'].indexOf(key) >= 0) shared.set(key, value);
+        });
+        return shared;
+    }
     function current(root: CatalogRoot) {
-        var q=defaults(root), locationQuery=root._catalogQuery || root._catalogPreviewQuery || (urlSynced() ? new URLSearchParams(global.location.search) : new URLSearchParams());
+        var q=defaults(root), locationQuery=root._catalogQuery || root._catalogPreviewQuery || locationQueryOf(root);
         locationQuery.forEach(function(value,key) {
             if (filterKey(key) || ['q','page','pageSize','orderBy','layout','columns'].indexOf(key)>=0) q.set(key,value);
         });

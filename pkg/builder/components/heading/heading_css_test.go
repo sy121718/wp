@@ -132,3 +132,52 @@ func TestHeadingCSSSubtitleSpacingUsesRowGap(t *testing.T) {
 		t.Errorf("间距不能写成副标题的 margin-bottom（grid item 上无效）:\n%s", out)
 	}
 }
+
+// 未显式排版时遵循站点主题变量；各标题级别用浏览器默认字号兜底，作者值优先。
+func TestHeadingCSSFollowsThemeTypography(t *testing.T) {
+	for _, tc := range []struct{ tag, size string }{
+		{"h1", "var(--sky-heading-size, 2em)"},
+		{"h2", "calc(var(--sky-heading-size, 2em) * 0.75)"},
+		{"h3", "calc(var(--sky-heading-size, 2em) * 0.585)"},
+		{"div", "var(--sky-heading-size, 1em)"},
+	} {
+		var b core.CSSBuckets
+		compileCSS("t", &Props{Text: "标题", Tag: tc.tag}, &b)
+		out := b.String()
+		for _, want := range []string{
+			"font-family: var(--sky-heading-font, inherit)",
+			"font-size: " + tc.size,
+			"color: var(--sky-heading-color, inherit)",
+		} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s 缺少主题排版回落 %q:\n%s", tc.tag, want, out)
+			}
+		}
+		wantWeight := "var(--sky-heading-weight, 700)"
+		if tc.tag == "div" {
+			wantWeight = "var(--sky-heading-weight, inherit)"
+		}
+		if !strings.Contains(out, "font-weight: "+wantWeight) {
+			t.Errorf("%s 字重回落错误:\n%s", tc.tag, out)
+		}
+	}
+}
+
+func TestHeadingCSSAuthorTypographyWins(t *testing.T) {
+	var b core.CSSBuckets
+	compileCSS("t", &Props{
+		Text: "标题", Tag: "h2", Weight: "400", Color: "#ff0000", LetterSpacing: "2px",
+		Typography: core.TextStyle{Desktop: core.TextStyleValue{FontSize: "22px"}},
+	}, &b)
+	out := b.String()
+	fallback := strings.Index(out, "font-size: calc(var(--sky-heading-size, 2em) * 0.75)")
+	author := strings.Index(out, "font-size: 22px")
+	if fallback < 0 || author < 0 || author < fallback {
+		t.Fatalf("作者字号必须在主题回落之后覆盖:\n%s", out)
+	}
+	for _, want := range []string{"font-weight: 400", "color: #ff0000", "letter-spacing: 2px"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("作者排版被主题覆盖，缺少 %q:\n%s", want, out)
+		}
+	}
+}

@@ -47,7 +47,8 @@ def components(open_page, origin, records, layout, quality, evidence):
         for query, rows in [('', records), ('?q=TS003', records[2:3]), ('?q=TS999', [])]:
             with page.expect_response(lambda r: urlsplit(r.url).path == '/api/site/product/catalog') as reply:
                 page.goto(origin + '/shop' + query)
-            assert reply.value.json()['data']['total'] == len(rows)
+            data = reply.value.json()['data']
+            assert data['total'] == len(rows), ('目录总数不符', query, data.get('total'), len(rows), data.get('page'), data.get('pageSize'))
             expect(page.locator('[data-site-catalog]:not([aria-busy]):not([data-site-error])')).to_have_count(9)
             expect(page.locator(CARDS)).to_have_count(9 * len(rows))
             wait_for_catalog(page)

@@ -24,7 +24,16 @@
    后者覆盖前者，结果是「配了链接色 → 正文颜色被改掉，而链接本身没变色」。 */
 & a {
   color: {{link_color}};
+  @if link_color
+  text-decoration: var(--sky-link-underline, underline);
+  @endif
 }
+
+@if link_color
+@hover & a:hover {
+  color: var(--sky-link-hover, var(--sky-link-color, currentColor));
+}
+@endif
 
 /* 排版组：平板 / 手机。 */
 @media (max-width: 1024px) {

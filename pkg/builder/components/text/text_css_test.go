@@ -42,3 +42,25 @@ func TestTextCSSOptionalDecls(t *testing.T) {
 		}
 	}
 }
+
+// 有正文时链接颜色跟随站点主题；作者显式颜色优先，无内容组件仍不产出规则。
+func TestTextCSSLinkFollowsTheme(t *testing.T) {
+	var b core.CSSBuckets
+	compileCSS("t", &Props{Text: "<p>正文 <a href=\"/x\">链接</a></p>"}, &b)
+	out := b.String()
+	for _, want := range []string{
+		"color: var(--sky-link-color, revert)",
+		"text-decoration: var(--sky-link-underline, underline)",
+		"var(--sky-link-hover, var(--sky-link-color, currentColor))",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("链接主题回落缺少 %q:\n%s", want, out)
+		}
+	}
+
+	var author core.CSSBuckets
+	compileCSS("t", &Props{Text: "正文", LinkColor: "#ff0000"}, &author)
+	if got := author.String(); !strings.Contains(got, "color: #ff0000") || strings.Contains(got, "color: var(--sky-link-color, revert)") {
+		t.Errorf("作者链接色必须优先且不再回落:\n%s", got)
+	}
+}

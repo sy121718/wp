@@ -13,6 +13,9 @@ type Options struct {
 	UserDataDir string
 	// Attach 非空时连接已有浏览器（浏览器级 WebSocket 调试地址），不再自行启动。
 	Attach string
+	// Hover 让无头浏览器具备鼠标悬停能力（hover:hover / pointer:fine）。
+	// 无头 Chrome 默认 hover:none，@media (hover: hover) 里的样式不会生效。
+	Hover bool
 }
 
 // Anim 是 Animation 域里一条动画事件的摘要。
