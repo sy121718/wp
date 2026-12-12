@@ -317,10 +317,18 @@ func (p *cssSourceParser) run() error {
 		switch {
 
 		case strings.HasPrefix(selector, "@hover "):
-			scoped = replaceAmp(strings.TrimSpace(strings.TrimPrefix(selector, "@hover")), p.scope)
+			rawSel := strings.TrimSpace(strings.TrimPrefix(selector, "@hover"))
+			if err := requireBucketPseudo(rawSel, "@hover", ":hover", ":focus"); err != nil {
+				return cssApplyError(i+1, "%v", err)
+			}
+			scoped = replaceAmp(rawSel, p.scope)
 			p.buckets.AddHover(scoped, decls)
 		case strings.HasPrefix(selector, "@active "):
-			scoped = replaceAmp(strings.TrimSpace(strings.TrimPrefix(selector, "@active")), p.scope)
+			rawSel := strings.TrimSpace(strings.TrimPrefix(selector, "@active"))
+			if err := requireBucketPseudo(rawSel, "@active", ":active"); err != nil {
+				return cssApplyError(i+1, "%v", err)
+			}
+			scoped = replaceAmp(rawSel, p.scope)
 			p.buckets.AddActive(scoped, decls)
 		case strings.HasPrefix(selector, "@starting-style "):
 			scoped = replaceAmp(strings.TrimSpace(strings.TrimPrefix(selector, "@starting-style")), p.scope)
@@ -342,6 +350,52 @@ func blockBraceAt(line string) int {
 		return len(line) - 1
 	}
 	return strings.Index(line, "{")
+}
+
+// requireBucketPseudo 确保 @hover / @active 桶的每个顶层逗号分支都显式携带对应的伪类，
+// 防止漏写 :hover / :active 导致悬停或按压样式变成常驻样式。
+func requireBucketPseudo(sel, bucket string, pseudos ...string) error {
+	for _, part := range splitTopLevelCommas(sel) {
+		matched := false
+		for _, pseudo := range pseudos {
+			if strings.Contains(part, pseudo) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			return fmt.Errorf("%s 选择器缺少 %s 伪类（%s 只决定输出桶，不会自动补伪类）：%q",
+				bucket, strings.Join(pseudos, "/"), bucket, part)
+		}
+	}
+	return nil
+}
+
+func splitTopLevelCommas(s string) []string {
+	var out []string
+	depth := 0
+	start := 0
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '(':
+			depth++
+		case ')':
+			if depth > 0 {
+				depth--
+			}
+		case ',':
+			if depth == 0 {
+				if part := strings.TrimSpace(s[start:i]); part != "" {
+					out = append(out, part)
+				}
+				start = i + 1
+			}
+		}
+	}
+	if tail := strings.TrimSpace(s[start:]); tail != "" {
+		out = append(out, tail)
+	}
+	return out
 }
 
 func mediaBreakpointOf(header string) (string, error) {

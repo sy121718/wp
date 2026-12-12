@@ -43,7 +43,15 @@
         if (current.parentNode) {
             current.parentNode.removeChild(current);
         }
-        document.body.style.overflow = prevOverflow;
+        var rootEl = document.documentElement;
+        var nextLock = Math.max(0, (parseInt(rootEl.dataset.skyScrollLock || '0', 10) || 0) - 1);
+        if (nextLock === 0) {
+            document.body.style.overflow = rootEl.dataset.skyPrevOverflow != null ? rootEl.dataset.skyPrevOverflow : prevOverflow;
+            delete rootEl.dataset.skyScrollLock;
+            delete rootEl.dataset.skyPrevOverflow;
+        } else {
+            rootEl.dataset.skyScrollLock = String(nextLock);
+        }
         prevOverflow = '';
         if (returnFocus && returnFocus.isConnected && returnFocus.focus) {
             returnFocus.focus();
@@ -154,8 +162,14 @@
         document.body.appendChild(dlg);
         dialog = dlg;
 
-        // 模态期间锁住页面滚动；关闭时恢复原值，不假设原来是空串。
+        // 模态期间按全局引用计数锁住页面滚动，避免多层弹层错序关闭后锁死。
         prevOverflow = document.body.style.overflow;
+        var lockRoot = document.documentElement;
+        var curLock = parseInt(lockRoot.dataset.skyScrollLock || '0', 10) || 0;
+        if (curLock === 0) {
+            lockRoot.dataset.skyPrevOverflow = prevOverflow;
+        }
+        lockRoot.dataset.skyScrollLock = String(curLock + 1);
         document.body.style.overflow = 'hidden';
 
         if (typeof dlg.showModal === 'function') {

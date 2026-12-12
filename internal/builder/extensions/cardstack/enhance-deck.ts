@@ -7,6 +7,8 @@
         var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         var ioSupported = typeof IntersectionObserver !== 'undefined';
         roots.forEach(function (root) {
+            if (root.dataset.deckBound === '1') return;
+            root.dataset.deckBound = '1';
             var cards: HTMLElement[] = [].slice.call(root.querySelectorAll<HTMLElement>('.sky-cardstack-card'));
             if (cards.length < 2) return;
             var total = cards.length;

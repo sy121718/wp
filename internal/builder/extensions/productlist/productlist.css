@@ -162,6 +162,7 @@
   border-radius: var(--sky-radius-lg, 8px);
   text-decoration: none;
   color: inherit;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.18s ease;
 }
 
 & .sky-product-list-page-current {
@@ -223,10 +224,22 @@
   overflow: hidden;
   height: 100%;
   min-width: 0;
+  border-radius: var(--sky-radius-md, 14px);
   /* 源站的卡片是**无边框、浅灰图区**的形态：图片坐在浅灰底上，
      卡片本身不加边框与描边 —— 一屏几十张卡时，描边会把版面割碎。 */
   background: var(--sky-c-surface, #fff);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: sky-fade-in-up 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  @need-keyframes sky-fade-in-up;
 }
+
+& .sky-product-list-item:nth-child(2) { animation-delay: 45ms; }
+& .sky-product-list-item:nth-child(3) { animation-delay: 90ms; }
+& .sky-product-list-item:nth-child(4) { animation-delay: 135ms; }
+& .sky-product-list-item:nth-child(5) { animation-delay: 180ms; }
+& .sky-product-list-item:nth-child(6) { animation-delay: 225ms; }
+& .sky-product-list-item:nth-child(7) { animation-delay: 270ms; }
+& .sky-product-list-item:nth-child(8) { animation-delay: 315ms; }
 
 /* 图区：浅灰底 + 折扣角标定位基准。 */
 & .sky-product-list-thumb {
@@ -243,6 +256,7 @@
   height: auto;
   aspect-ratio: 1 / 1;
   object-fit: contain;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* 折扣角标：蓝色胶囊压在图左上角（白字 / 12px / 圆角 5px）。 */
@@ -290,6 +304,7 @@
   height: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 & .sky-product-list-body {
@@ -311,6 +326,7 @@
 & .sky-product-list-title a {
   color: inherit;
   text-decoration: none;
+  transition: color 0.2s ease;
 }
 
 & .sky-product-list-price-row {
@@ -393,21 +409,34 @@
   text-decoration: none;
 }
 
-/* 悬停抬升只在支持 hover 的设备上输出 (触屏等价形态用按压反馈).
-   UI-006 判定：列表项**不补触屏等价形态** —— 列表项 <li> 自身不是点击目标
-   (可点的是它内部的标题/图片链接, 自身有形), 桌面上的抬升只是"整块可扫"的
-   阅读线索; 触屏没有悬停态本就不期待这层效果, 且现有测试
-   TestProductListCSSTouchGovernance 已把触屏等价反馈钉在 @active 上. */
-@hover & .sky-product-list-item {
-  box-shadow: 0 6px 18px rgba(0,0,0,.08);
+/* 悬停微抬升 + 主图轻缩放 + 标题联动变色，只在支持 hover 的设备上输出；
+   触屏等价形态走 @active 按压反馈。 */
+@hover & .sky-product-list-item:hover .sky-product-list-media img, & .sky-product-list-item:hover .sky-product-list-thumb img {
+  transform: scale(1.06);
 }
 
-@active & .sky-product-list-item {
+@hover & .sky-product-list-item:hover .sky-product-list-title a {
+  color: var(--sky-link-hover, var(--sky-c-primary, #2563eb));
+}
+
+@hover & .sky-product-list-page:hover {
+  background: var(--sky-c-primary, #0b0c0f);
+  border-color: var(--sky-c-primary, #0b0c0f);
+  color: var(--sky-c-surface, #fff);
+}
+
+@hover & .sky-product-list-item:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 32px rgba(0,0,0,.09);
+}
+
+@active & .sky-product-list-item:active {
+  transform: translateY(-1px) scale(0.99);
   box-shadow: none;
 }
 
-@active & .sky-product-list-node-label {
-  opacity: .72;
+@active & .sky-product-list-page:active {
+  transform: scale(0.97);
 }
 
 /* ===== 分类树（filter tree）=====
@@ -528,7 +557,7 @@
 }
 
 /* 按压反馈（不包媒体查询，触屏按下同样触发）。 */
-@active & .sky-product-list-node-label {
+@active & .sky-product-list-node-label:active {
   opacity: .72;
 }
 

@@ -52,7 +52,7 @@ func TestContainerGridPresetLinkAndAnchor(t *testing.T) {
 		"grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr)",
 		"align-items: center",
 		"justify-items: stretch",
-		"grid-template-columns: repeat(1, 1fr)",
+		"grid-template-columns: repeat(1, minmax(0, 1fr))",
 		".sky-container-link",
 	} {
 		if !strings.Contains(css, want) {

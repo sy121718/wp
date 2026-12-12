@@ -243,6 +243,25 @@ func TestCSSGuardExemptionsCarryReasons(t *testing.T) {
 	}
 }
 
+func TestCSSGuardBucketMissingPseudo(t *testing.T) {
+	badHover := guardViolations(`@hover & .card { box-shadow: 0 4px 12px rgba(0,0,0,.1); }`, "t", ruleHoverMissingPseudo, true)
+	if len(badHover) != 1 {
+		t.Fatalf("漏写 :hover 应检出 1 条违规，实际 %v", badHover)
+	}
+	goodHover := guardViolations(`@hover & .card:hover, & .card:focus-within { box-shadow: 0 4px 12px rgba(0,0,0,.1); }`, "t", ruleHoverMissingPseudo, true)
+	if len(goodHover) != 0 {
+		t.Fatalf("合法 :hover/:focus-within 不应报错，实际 %v", goodHover)
+	}
+	badActive := guardViolations(`@active & .btn { opacity: .7; }`, "t", ruleActiveMissingPseudo, true)
+	if len(badActive) != 1 {
+		t.Fatalf("漏写 :active 应检出 1 条违规，实际 %v", badActive)
+	}
+	goodActive := guardViolations(`@active & .btn:active { opacity: .7; }`, "t", ruleActiveMissingPseudo, true)
+	if len(goodActive) != 0 {
+		t.Fatalf("合法 :active 不应报错，实际 %v", goodActive)
+	}
+}
+
 func TestCSSGuardScansRealComponents(t *testing.T) {
 	t.Setenv(CSSGuardModeEnv, CSSGuardModeWarn)
 	root := testRepoRoot(t)

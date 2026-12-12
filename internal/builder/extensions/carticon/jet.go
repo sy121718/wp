@@ -14,6 +14,9 @@ type View struct {
 	CheckoutAction    core.ResolvedAction
 	HasCheckoutAction bool
 	Inline            bool
+	Summary           bool
+	ShowPanelHead     bool
+	DisableAutoOpen   bool
 
 	Mode string
 
@@ -47,8 +50,11 @@ func BuildView(p *Props, projectID, lang string) View {
 		Label:      effectiveLabel(p),
 		ShowLabel:  p.ShowLabel,
 		ShowCount:  p.ShowCount,
-		UseDetails: mode != ModeHover && mode != ModeInline,
-		Inline:     mode == ModeInline,
+		UseDetails:      mode != ModeHover && mode != ModeInline && mode != ModeSummary,
+		Inline:          mode == ModeInline || mode == ModeSummary,
+		Summary:         mode == ModeSummary,
+		ShowPanelHead:   mode == ModeDrawer || mode == ModeModal,
+		DisableAutoOpen: p.DisableAutoOpen,
 	}
 	if strings.TrimSpace(projectID) == "" {
 		view.Unavailable = true

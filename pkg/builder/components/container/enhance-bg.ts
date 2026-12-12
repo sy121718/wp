@@ -29,6 +29,11 @@ function initBgLayers() {
         var next = 1;
         var timer: ReturnType<typeof setInterval> | null = null;
         function loadNext(): void {
+            if (!layer.isConnected) {
+                if (timer) { clearInterval(timer); timer = null; }
+                return;
+            }
+            if (document.hidden) return;
             var el = slides[next];
             if (!el) {
                 if (timer) { clearInterval(timer); timer = null; }

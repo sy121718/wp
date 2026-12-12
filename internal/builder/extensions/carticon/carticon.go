@@ -13,6 +13,8 @@ const Type = "core.cartIcon"
 const (
 	ModeInline = "inline"
 
+	ModeSummary = "summary"
+
 	ModeDropdown = "dropdown"
 
 	ModeDrawer = "drawer"
@@ -35,7 +37,7 @@ const (
 )
 
 type Props struct {
-	Mode string `json:"mode,omitempty" ct:"select,inline=页面内完整购物车,dropdown=下拉浮层,drawer=侧边抽屉,modal=居中弹窗,hover=悬停浮层,default=dropdown,sec=content,label=展示形态" l10n:"-"`
+	Mode string `json:"mode,omitempty" ct:"select,inline=页面内完整购物车,summary=结算只读摘要,dropdown=下拉浮层,drawer=侧边抽屉,modal=居中弹窗,hover=悬停浮层,default=dropdown,sec=content,label=展示形态" l10n:"-"`
 
 	Align string `json:"align,omitempty" ct:"select,right=右对齐,left=左对齐,default=right,sec=style,label=浮层对齐" l10n:"-"`
 
@@ -56,6 +58,8 @@ type Props struct {
 	BadgeColor string `json:"badgeColor,omitempty" ct:"color,maxlen=200,sec=style,label=角标文字色" l10n:"-"`
 
 	DrawerAccent string `json:"drawerAccent,omitempty" ct:"color,maxlen=200,sec=style,label=抽屉结算按钮色" l10n:"-"`
+
+	DisableAutoOpen bool `json:"disableAutoOpen,omitempty" ct:"bool,sec=content,label=加购时不自动弹开"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -90,7 +94,7 @@ var Widget = &Component{Atom: core.Atom[Props]{
 
 func effectiveMode(p *Props) string {
 	switch p.Mode {
-	case ModeInline, ModeDrawer, ModeModal, ModeHover:
+	case ModeInline, ModeSummary, ModeDrawer, ModeModal, ModeHover:
 		return p.Mode
 	default:
 		return ModeDropdown
@@ -161,10 +165,14 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"modal":        "",
 		"hover":        "",
 		"inline":       "",
+		"summary":      "",
 		"drawerLeft":   drawerLeft,
 		"alignLeft":    alignLeft,
 	}
 	vars[mode] = "1"
+	if mode == ModeSummary {
+		vars["inline"] = "1"
+	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, cartIconCSS, vars); err != nil {
 
 		panic(fmt.Sprintf("cartIcon 组件样式解析失败: %v", err))

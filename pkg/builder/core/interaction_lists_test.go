@@ -67,7 +67,7 @@ func TestAnimationListsAlignWithThreeEffects(t *testing.T) {
 		"sky-fade-in-up 0.6s ease backwards, sky-loop-float 2.4s ease-in-out infinite")
 	mustDecl(t, css, ".t", "animation-timing-function", SpringStandardCurve+", ease-in-out")
 	mustDecl(t, css, ".t", "animation-timeline", "view(), auto")
-	mustDecl(t, css, ".t", "animation-range", "entry 0% entry 60%, normal")
+	mustDecl(t, css, ".t", "animation-range", "entry 0% cover 22%, normal")
 
 	for _, kf := range []string{"@keyframes sky-fade-in-up", "@keyframes sky-loop-float"} {
 		if !strings.Contains(css, kf) {
@@ -95,7 +95,7 @@ func TestAnimationListsAlignWithEasingOverride(t *testing.T) {
 			css := b.String()
 			mustDecl(t, css, ".t", "animation-timing-function", tc.curve+", ease-in-out")
 			mustDecl(t, css, ".t", "animation-timeline", "view(), auto")
-			mustDecl(t, css, ".t", "animation-range", "entry 0% entry 60%, normal")
+			mustDecl(t, css, ".t", "animation-range", "entry 0% cover 22%, normal")
 		})
 	}
 }
@@ -120,7 +120,7 @@ func TestAnimationListsEntranceOnlyHasSingleTimelineItem(t *testing.T) {
 
 	mustDecl(t, css, ".t", "animation", "sky-fade-in-up 0.6s ease backwards")
 	mustDecl(t, css, ".t", "animation-timeline", "view()")
-	mustDecl(t, css, ".t", "animation-range", "entry 0% entry 60%")
+	mustDecl(t, css, ".t", "animation-range", "entry 0% cover 22%")
 	mustDecl(t, css, ".t", "animation-timing-function", SpringStandardCurve)
 }
 
@@ -147,7 +147,7 @@ func TestAnimationListsClassicEasingEmitsNoTimingList(t *testing.T) {
 
 	mustNoDecl(t, css, ".t", "animation-timing-function")
 	mustDecl(t, css, ".t", "animation-timeline", "view(), auto")
-	mustDecl(t, css, ".t", "animation-range", "entry 0% entry 60%, normal")
+	mustDecl(t, css, ".t", "animation-range", "entry 0% cover 22%, normal")
 }
 
 // 滚动叙事：单条动画，保持 view() + entry..exit，且循环/入场项不会混进来。
@@ -179,5 +179,5 @@ func TestAnimationListsEntranceDelayKeepsAlignment(t *testing.T) {
 	mustDecl(t, css, ".t", "animation",
 		"sky-fade-in-up 0.6s ease 0.3s backwards, sky-loop-float 2.4s ease-in-out infinite")
 	mustDecl(t, css, ".t", "animation-timeline", "view(), auto")
-	mustDecl(t, css, ".t", "animation-range", "entry 0% entry 60%, normal")
+	mustDecl(t, css, ".t", "animation-range", "entry 0% cover 22%, normal")
 }

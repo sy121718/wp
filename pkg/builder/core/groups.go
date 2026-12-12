@@ -758,9 +758,10 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 			entry.override = SpringStandardCurve
 		}
 		// 滚动显现只驱动入场动画。循环动画在下面单独占一项，那个位置的时间线必须是 auto。
+		// 用 entry 0% cover 22%（按视口高度 22% 收口），避免大区块用 entry 60% 滚大半屏才显形。
 		if p.ScrollReveal == "reveal" {
 			entry.timeline = "view()"
-			entry.rangeVal = "entry 0% entry 60%"
+			entry.rangeVal = "entry 0% cover 22%"
 		}
 		anims = append(anims, entry)
 		b.NeedKeyframes(kf)

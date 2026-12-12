@@ -4,9 +4,9 @@ declare namespace initCartIconPanels {
   let ready: boolean;
 }
 function initCartIconPanels() {
-  if (initCartIconPanels.ready) return;
-  initCartIconPanels.ready = true;
-  var roots = document.querySelectorAll<HTMLElement>('[data-cart-icon]');
+  function getRoots() {
+    return document.querySelectorAll<HTMLElement>('[data-cart-icon]');
+  }
   function place(root: HTMLElement) {
     var mode = root.getAttribute('data-cart-icon');
     if (mode !== 'dropdown' && mode !== 'hover') return;
@@ -49,7 +49,9 @@ function initCartIconPanels() {
       if (root.getAttribute('data-cart-icon') === 'hover') root.setAttribute('data-cart-panel-dismissed', '');
     }
   }
-  roots.forEach(function(root: HTMLElement) {
+  getRoots().forEach(function(root: HTMLElement) {
+    if (root.dataset.cartIconBound === '1') return;
+    root.dataset.cartIconBound = '1';
     // const 保留判空窄化：toggle 回调里仍读同一个 details。
     const details = root.querySelector<HTMLDetailsElement>('details[data-cart-icon-panel]');
     if (details) details.addEventListener('toggle', function() { if (details.open) place(root); });
@@ -57,23 +59,52 @@ function initCartIconPanels() {
     root.addEventListener('focusin', function() { root.removeAttribute('data-cart-panel-dismissed'); place(root); });
     root.addEventListener('change', function() { place(root); });
   });
+  if (initCartIconPanels.ready) return;
+  initCartIconPanels.ready = true;
   document.addEventListener('click', function(event: MouseEvent){
-    roots.forEach(function(root: HTMLElement) { if (open(root) && !root.contains(event.target as Node | null)) close(root, false); });
+    var target = event.target as HTMLElement | null;
+    var closeBtn = target && target.closest ? target.closest<HTMLElement>('[data-cart-close]') : null;
+    if (closeBtn) {
+      getRoots().forEach(function(root: HTMLElement) { if (root.contains(closeBtn)) close(root, true); });
+      return;
+    }
+    getRoots().forEach(function(root: HTMLElement) { if (open(root) && !root.contains(target)) close(root, false); });
+  });
+  // 加购成功后自动弹开购物车抽屉/浮层（除非节点显式配置 data-cart-auto-open="false"）。
+  document.addEventListener('write:success', function(event: Event) {
+    var form = event.target as HTMLElement | null;
+    if (!form || typeof form.matches !== 'function' || !form.matches('form[data-cart-operation="add"]')) return;
+    if (!form.querySelector('[data-cart-receipt="add"]')) return;
+    var chosen: HTMLElement | null = null;
+    getRoots().forEach(function(root: HTMLElement) {
+      if (chosen || root.getAttribute('data-cart-auto-open') === 'false') return;
+      var mode = root.getAttribute('data-cart-icon');
+      if (mode === 'drawer' || mode === 'modal' || mode === 'dropdown') chosen = root;
+    });
+    if (!chosen) return;
+    var targetRoot = chosen as HTMLElement;
+    var details = targetRoot.querySelector<HTMLDetailsElement>('details[data-cart-icon-panel]');
+    if (details && !details.hasAttribute('open')) {
+      details.setAttribute('open', '');
+      place(targetRoot);
+    }
   });
   // 页面内的结算动作不会导航；跟随已解析的目标收起发起面板，不抢回结算焦点。
   document.addEventListener('site:action', function(event: Event) {
     // site:action 由站点动作执行器以 CustomEvent 派发，载荷在 detail 上。
     var detail = (event as CustomEvent<{ key?: string; sourceInstanceId?: string }>).detail;
     if (!detail || detail.key !== 'checkout') return;
-    roots.forEach(function(root: HTMLElement) {
+    getRoots().forEach(function(root: HTMLElement) {
       if (root.getAttribute('data-component-instance') === detail.sourceInstanceId) close(root, false);
     });
   });
   document.addEventListener('keydown', function(event: KeyboardEvent){
     if (event.key !== 'Escape' && event.key !== 'Esc') return;
-    roots.forEach(function(root: HTMLElement) { if (open(root)) close(root, root.contains(document.activeElement)); });
+    // 顶层存在原生 <dialog open> 或灯箱时，由更上层弹层优先消费 Escape，不串杀底层抽屉。
+    if (document.querySelector('dialog[open], [data-lightbox-dialog]')) return;
+    getRoots().forEach(function(root: HTMLElement) { if (open(root)) close(root, root.contains(document.activeElement)); });
   });
-  window.addEventListener('resize', function() { roots.forEach(function(root: HTMLElement) { if (open(root)) place(root); }); });
+  window.addEventListener('resize', function() { getRoots().forEach(function(root: HTMLElement) { if (open(root)) place(root); }); });
 
   // 角标：`data-site-view="cartCount"` 的写入由 site-commerce.js 完成；这里只负责
   // 不把初始的 0 当成真实数量，并在读取失败时给出可见/可访问的状态提示。

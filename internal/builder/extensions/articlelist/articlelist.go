@@ -526,6 +526,10 @@ func effectiveGap(p *Props) string {
 			return t
 		}
 	}
+	_, _, _, maxPV := resolvePerView(p)
+	if maxPV <= 1 {
+		return "0px"
+	}
 	return defaultGap
 }
 

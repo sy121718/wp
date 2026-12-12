@@ -3,18 +3,42 @@ function initImageLightboxes() {
     if (!links.length) return;
     var active: HTMLElement | null = null;
     var opener: HTMLAnchorElement | null = null;
-    var previousOverflow = '';
+    var scrollLocked = false;
     var previousURL = location.href;
     if (Array.from(links).some(function(a) { return a.getAttribute('href') === location.hash; })) {
         previousURL = location.href.slice(0, location.href.indexOf('#'));
     }
     var previousState: unknown = history.state;
 
+    function lockBodyScroll() {
+        if (scrollLocked) return;
+        scrollLocked = true;
+        var rootEl = document.documentElement;
+        var count = parseInt(rootEl.dataset.skyScrollLock || '0', 10) || 0;
+        if (count === 0) rootEl.dataset.skyPrevOverflow = document.body.style.overflow;
+        rootEl.dataset.skyScrollLock = String(count + 1);
+        document.body.style.overflow = 'hidden';
+    }
+
+    function unlockBodyScroll() {
+        if (!scrollLocked) return;
+        scrollLocked = false;
+        var rootEl = document.documentElement;
+        var next = Math.max(0, (parseInt(rootEl.dataset.skyScrollLock || '0', 10) || 0) - 1);
+        if (next === 0) {
+            document.body.style.overflow = rootEl.dataset.skyPrevOverflow || '';
+            delete rootEl.dataset.skyScrollLock;
+            delete rootEl.dataset.skyPrevOverflow;
+        } else {
+            rootEl.dataset.skyScrollLock = String(next);
+        }
+    }
+
     function release() {
         if (!active) return;
         active = null;
         document.removeEventListener('keydown', onKey);
-        document.body.style.overflow = previousOverflow;
+        unlockBodyScroll();
         if (opener) opener.focus();
         opener = null;
     }
@@ -45,9 +69,8 @@ function initImageLightboxes() {
         if (active !== target) {
             release();
             opener = a;
-            previousOverflow = document.body.style.overflow;
             active = target;
-            document.body.style.overflow = 'hidden';
+            lockBodyScroll();
             document.addEventListener('keydown', onKey);
         }
         var closeButton = target.querySelector<HTMLElement>('[data-sky-lightbox-close]');
@@ -85,7 +108,10 @@ function initImageLightboxes() {
             activate(a, target!);
         });
     });
-    window.addEventListener('popstate', syncHash);
-    window.addEventListener('hashchange', syncHash);
+    if (document.documentElement.dataset.skyImgLightboxDocBound !== '1') {
+        document.documentElement.dataset.skyImgLightboxDocBound = '1';
+        window.addEventListener('popstate', syncHash);
+        window.addEventListener('hashchange', syncHash);
+    }
     syncHash();
 }

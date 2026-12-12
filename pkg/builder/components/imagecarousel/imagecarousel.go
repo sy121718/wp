@@ -279,7 +279,6 @@ var Widget = core.Atom[Props]{
 			"autoplay":       0,
 			"showArrows":     true,
 			"showDots":       true,
-			"gap":            "16px",
 			"aspectRatio":    "16:9",
 			"objectFit":      "cover",
 			"captionMode":    CaptionOverlay,

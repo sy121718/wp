@@ -1,5 +1,5 @@
 {* product_gallery.jet — core.productGallery 单品画廊（支持缩略图切换、悬停放大、灯箱与变体联动） *}
-<div class="{{ .Classes }} sky-pg"{{ if .V.HasImages }} data-product-gallery data-thumb-pos="{{ .V.ThumbPos }}"{{ end }}>
+<div class="{{ .Classes }} sky-pg"{{ if .V.HasImages }} data-product-gallery data-thumb-pos="{{ .V.ThumbPos }}"{{ if .V.ProductID }} data-product-id="{{ .V.ProductID }}"{{ end }}{{ end }}>
 {{ if .V.Empty }}<div class="sky-pg-empty"><p>{{ t("pgempty", "暂无商品图片") }}</p></div>
 {{ else if .V.ThumbPos == "grid2" || .V.ThumbPos == "combined" }}
 <div class="sky-pg-wall is-{{ .V.ThumbPos }}">

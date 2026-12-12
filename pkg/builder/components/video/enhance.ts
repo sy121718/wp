@@ -41,6 +41,7 @@
                 var title = trigger.dataset.videoTitle || '视频';
 
                 var overlay = document.createElement('div');
+                overlay.setAttribute('data-sky-video-overlay', '');
                 overlay.setAttribute('role', 'dialog');
                 overlay.setAttribute('aria-modal', 'true');
                 overlay.setAttribute('aria-label', title);
@@ -88,7 +89,17 @@
                     overlay.remove();
                 }
                 function onKey(ev: KeyboardEvent) {
-                    if (ev.key === 'Escape') close();
+                    if (ev.key !== 'Escape' && ev.key !== 'Esc') return;
+                    if (!overlay.isConnected) {
+                        document.removeEventListener('keydown', onKey);
+                        return;
+                    }
+                    // 原生弹窗与图集/图片灯箱在更上层，由它们优先消费 Esc。
+                    if (document.querySelector('dialog[open], [data-lightbox-dialog], .sky-lightbox[aria-modal="true"]')) return;
+                    // 同一组件叠开多个灯箱时，一次 Esc 只关最上面一层。
+                    var overlays = document.querySelectorAll('[data-sky-video-overlay]');
+                    if (overlays.length && overlays[overlays.length - 1] !== overlay) return;
+                    close();
                 }
                 document.addEventListener('keydown', onKey);
                 closeBtn.addEventListener('click', close);

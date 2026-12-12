@@ -42,6 +42,8 @@ def respond(route):
                 return route.fulfill(json=dict(code=200, data=reads[url.path]), headers={'X-CSRF-Token': 'fixture'})
         if url.netloc == 'example.test' and route.request.resource_type == 'image':
             return route.fulfill(body=photo, content_type='image/svg+xml')
+        if url.netloc == 'example.test' and route.request.resource_type == 'media':
+            return route.fulfill(body=b'', content_type='video/mp4')
     errors.append(f'{current}: 未登记请求 {route.request.method} {url.path}')
     route.abort()
 
@@ -183,6 +185,22 @@ def contrast(page, box, name, width):
     return dict(measured=measured, unchecked=unchecked, probed=probed)
 
 
+def composition(page):
+    """同一页多个浮层：重扫不重复绑定，Esc 只关最上层。"""
+    page.goto('https://builder.test/_composition.html')
+    page.wait_for_function("document.fonts.status === 'loaded' && document.querySelectorAll('[data-video-lightbox]').length === 2")
+    page.evaluate("for (let i = 0; i < 2; i++) window.WBUI && window.WBUI.scan && window.WBUI.scan(document)")
+    facades = page.locator('[data-video-lightbox]')
+    facades.nth(0).evaluate('el => el.click()')
+    page.wait_for_function("document.querySelectorAll('[data-sky-video-overlay]').length === 1")
+    facades.nth(1).evaluate('el => el.click()')
+    page.wait_for_function("document.querySelectorAll('[data-sky-video-overlay]').length === 2")
+    page.keyboard.press('Escape')
+    page.wait_for_function("document.querySelectorAll('[data-sky-video-overlay]').length === 1")
+    page.keyboard.press('Escape')
+    page.wait_for_function("document.querySelectorAll('[data-sky-video-overlay]').length === 0")
+
+
 def inspect(page, typ, mode, width):
     selector = '.sky-c-n1-b-block-heading' if typ == 'core.layoutSlot' else '.sky-c-n1'
     page.goto(f'https://builder.test/{typ}-{mode}.html')
@@ -251,6 +269,11 @@ with sync_playwright() as pw:
                     errors.append(f'{current}: {str(exc)[:180]}')
                     if evidence:
                         page.screenshot(path=Path(evidence) / 'current/builder' / f'{current}.png')
+            if mode == 'publish' and width == 1440:
+                try:
+                    composition(page)
+                except Exception as exc:
+                    errors.append(f'composition-{width}: {str(exc)[:200]}')
             ctx.close()
     browser.close()
 if errors:

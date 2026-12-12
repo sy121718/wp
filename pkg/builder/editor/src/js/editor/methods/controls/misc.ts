@@ -1,6 +1,6 @@
 // editor/methods/controls/misc.js — schema 字段分发、手写面板编排与 slot 填充（从 methods/inspector.js 提取）。
 
-import { componentSchemas, controlLabel, optionLabel, getHost, getHostExtras, paletteItems, buildInsertNode } from '../../core.js';
+import { componentSchemas, controlLabel, optionLabel, getHost, getHostExtras, paletteItems, buildInsertNode, meta, themePrimary } from '../../core.js';
 import type { EditorHost } from '../../core.ts';
 import { get, set, commit, heading, field, checkbox, segmentedField } from './base.js';
 import type { ControlContext, AfterCommit } from './base.ts';
@@ -650,6 +650,59 @@ function removeSlide(ctx: ControlContext, host: ComponentNode, slide: ComponentN
     afterSlidesChanged(ctx, '已删除第 ' + (index + 1) + ' 屏');
 }
 
+var ENTRANCE_OPTIONS: [string, string][] = [
+    ['fade-in', '淡入'], ['fade-in-up', '淡入·上'], ['fade-in-down', '淡入·下'],
+    ['fade-in-left', '淡入·右移'], ['fade-in-right', '淡入·左移'],
+    ['zoom-in', '缩放进入'], ['zoom-in-out', '缩放退出'],
+    ['slide-in-up', '上滑'], ['slide-in-down', '下滑'],
+    ['slide-in-left', '右滑'], ['slide-in-right', '左滑'],
+    ['flip-in-x', '翻转 X'], ['flip-in-y', '翻转 Y'],
+    ['blur-in', '模糊入场'], ['bounce-in', '弹跳入场'], ['rotate-in', '旋转入场'],
+    ['mask-in', '遮罩揭示'], ['pop-in', '弹性弹入'],
+    ['anticipate-in', '预备动作'], ['glitch-in', '故障干扰']
+];
+
+function themeSettingsObj(): Record<string, Record<string, unknown>> {
+    var raw = meta && meta.themeSettings;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    return raw as Record<string, Record<string, unknown>>;
+}
+
+function entranceLabelOf(code: string): string {
+    for (var i = 0; i < ENTRANCE_OPTIONS.length; i++) {
+        if (ENTRANCE_OPTIONS[i][0] === code) return ENTRANCE_OPTIONS[i][1];
+    }
+    return code || '淡入·上';
+}
+
+/**
+ * hydrateThemeInheritOptions 把属性面板里抽象的「默认（继承主题）」「跟随主题主色」
+ * 动态映射为当前主题真实生效的值（底层仍存空串，保留主题联动能力）。
+ */
+export function hydrateThemeInheritOptions(panel: Element | null): void {
+    if (!panel) return;
+    var ts = themeSettingsObj();
+    var motion = ts.motion || {};
+    var images = ts.images || {};
+    var revealOn = !!motion.scrollRevealDefault;
+    var lazyVal = String(images.lazyLoad || 'on') === 'off' ? '关闭懒加载' : '开启懒加载';
+    var primary = themePrimary();
+    var selects = panel.querySelectorAll('select');
+    Array.prototype.forEach.call(selects, function (sel: HTMLSelectElement) {
+        var opt = sel.querySelector<HTMLOptionElement>('option[value=""]');
+        if (!opt) return;
+        var text = (opt.textContent || '').trim();
+        var path = sel.getAttribute('data-wb-path') || sel.getAttribute('name') || '';
+        if (text.indexOf('默认（继承主题）') === 0 || /(^|\.)loading$/.test(path)) {
+            opt.textContent = '跟随主题（当前：' + lazyVal + '）';
+        } else if (text.indexOf('跟随主题主色') === 0 || /(^|\.)palette$/.test(path)) {
+            opt.textContent = '跟随主题主色（当前：' + primary + '）';
+        } else if (/(^|\.)reveal$/.test(path)) {
+            opt.textContent = '跟随主题（当前：' + (revealOn ? '开启' : '关闭') + '）';
+        }
+    });
+}
+
 // interactionPanel 动效分组（效果基本库，全组件：AdvancedProps.Interaction）。
 // 面板选项与 core/groups.go 的白名单逐项对齐：入场 17 / 悬浮 21 / 循环 17 / 按压 4。
 // 悬浮与循环此前只暴露 5 种，后端已有能力用户在编辑器里选不到；这里补齐。
@@ -657,24 +710,19 @@ function removeSlide(ctx: ControlContext, host: ComponentNode, slide: ComponentN
 export function interactionPanel(ctx: ControlContext): void {
     // 路径适配：原子组件用 advanced.interaction，容器用自己的 interaction（无 Advanced 层）。
     var IA = (ctx.node.type === 'core.container') ? 'props.interaction' : 'props.advanced.interaction';
-    field(ctx, '入场动画', IA + '.entrance', 'select', [
-        ['', '无'],
-        ['fade-in', '淡入'], ['fade-in-up', '淡入·上'], ['fade-in-down', '淡入·下'],
-        ['fade-in-left', '淡入·右移'], ['fade-in-right', '淡入·左移'],
-        ['zoom-in', '缩放进入'], ['zoom-in-out', '缩放退出'],
-        ['slide-in-up', '上滑'], ['slide-in-down', '下滑'],
-        ['slide-in-left', '右滑'], ['slide-in-right', '左滑'],
-        ['flip-in-x', '翻转 X'], ['flip-in-y', '翻转 Y'],
-        ['blur-in', '模糊入场'], ['bounce-in', '弹跳入场'], ['rotate-in', '旋转入场'],
-        ['mask-in', '遮罩揭示'], ['pop-in', '弹性弹入'],
-        ['anticipate-in', '预备动作'], ['glitch-in', '故障干扰']
-    ]);
+    var ts = themeSettingsObj();
+    var motion = ts.motion || {};
+    var revealOn = !!motion.scrollRevealDefault;
+    var defaultEnt = entranceLabelOf(String(motion.defaultEntrance || 'fade-in-up'));
+    var entranceFollow = revealOn ? ('跟随主题（当前：' + defaultEnt + '）') : '跟随主题（当前：无）';
+    var revealFollow = revealOn ? '跟随主题（当前：滚动到视口时）' : '跟随主题（当前：加载即播）';
+    field(ctx, '入场动画', IA + '.entrance', 'select', ([['', entranceFollow]] as [string, string][]).concat(ENTRANCE_OPTIONS));
     field(ctx, '时长', IA + '.entranceDuration', 'select', [
         ['', '标准 0.6s'], ['fast', '快 0.3s'], ['slow', '慢 1s']
     ]);
     field(ctx, '延迟(s)', IA + '.entranceDelay', 'number');
     field(ctx, '滚动触发', IA + '.scrollReveal', 'select', [
-        ['', '加载即播'], ['reveal', '滚动到视口时']
+        ['', revealFollow], ['reveal', '滚动到视口时']
     ]);
     // 滚动叙事：随滚动进度连续的形态变化，与上面「进入视口才播放」的触发是两件事。
     field(ctx, '滚动叙事', IA + '.scrollStory', 'select', [
@@ -719,6 +767,7 @@ export function interactionPanel(ctx: ControlContext): void {
 // 说明：这些函数曾被误删（与旧渲染主流程同段），缺失时 slot 不填充、
 // 手写面板不出现，且异常被 fetch 的 catch 吞成「面板加载失败」。
 export function fillInspectorSlots(ctx: ControlContext): void {
+    hydrateThemeInheritOptions(ctx.panel);
     var slots = ctx.panel.querySelectorAll('[data-wb-slot]');
     if (!slots.length) return;
     var list = componentSchemas[ctx.node.type] || [];

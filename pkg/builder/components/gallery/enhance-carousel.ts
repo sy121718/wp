@@ -14,6 +14,8 @@
         var roots = document.querySelectorAll<HTMLElement>('[data-carousel]');
         if (!roots.length) return;
         roots.forEach(function (root) {
+            if (root.dataset.carouselBound === '1') return;
+            root.dataset.carouselBound = '1';
             // const 保留判空窄化：下方 go 与滚动回调仍读同一个 track。
             const track = root.querySelector<HTMLElement>('.gallery-track');
             if (!track) return;
@@ -54,21 +56,28 @@
                     }
                 });
             }
-            // 自动播放（可选悬停暂停）。
+            // 自动播放（悬停或后台标签页暂停）。
             if (cfg.autoplay) {
                 var interval = parseInt(String(cfg.interval || 4000), 10);
                 var timer: ReturnType<typeof setInterval> | null = null;
+                var hovered = false;
                 function play() {
+                    if (timer || hovered || document.hidden) return;
                     timer = setInterval(function () {
+                        if (!root.isConnected) { stop(); return; }
                         if (idx >= maxIdx()) { go(0); } else { go(idx + 1); }
                     }, interval);
                 }
                 function stop() { if (timer) { clearInterval(timer); timer = null; } }
                 play();
                 if (cfg.pauseOnHover) {
-                    root.addEventListener('mouseenter', stop);
-                    root.addEventListener('mouseleave', function () { if (!timer) play(); });
+                    root.addEventListener('mouseenter', function () { hovered = true; stop(); });
+                    root.addEventListener('mouseleave', function () { hovered = false; play(); });
                 }
+                document.addEventListener('visibilitychange', function () {
+                    if (!root.isConnected) { stop(); return; }
+                    if (document.hidden) stop(); else play();
+                });
             }
         });
     }

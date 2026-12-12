@@ -220,10 +220,10 @@ func TestContainerCSSGridBreakpoints(t *testing.T) {
 	p.Layout.Engine = EngineGrid
 	p.Layout.Grid = &GridProps{Columns: ResponsiveInt{Desktop: 3, Mobile: 1}, ColumnGap: Responsive{Desktop: "20px"}}
 	out := containerCSSFor(p)
-	if !strings.Contains(out, "grid-template-columns: repeat(3, 1fr);") {
+	if !strings.Contains(out, "grid-template-columns: repeat(3, minmax(0, 1fr));") {
 		t.Errorf("桌面列数缺失:\n%s", out)
 	}
-	if !strings.Contains(out, "@media (max-width: 767px) {\n.sky-c-t {\n  grid-template-columns: repeat(1, 1fr);\n}\n}") {
+	if !strings.Contains(out, "@media (max-width: 767px) {\n.sky-c-t {\n  grid-template-columns: repeat(1, minmax(0, 1fr));\n}\n}") {
 		t.Errorf("手机列数未进媒体查询:\n%s", out)
 	}
 	if strings.Contains(out, "max-width: 1024px") {
@@ -485,6 +485,25 @@ func TestContainerHideOnScrollAttribute(t *testing.T) {
 	topBar := BuildView(&Props{Tag: "div", HideOnScroll: true})
 	if !strings.Contains(topBar.Attrs, `data-header-hide-scroll="1"`) {
 		t.Fatalf("开启 HideOnScroll 应输出 data-header-hide-scroll=1: %s", topBar.Attrs)
+	}
+}
+
+func TestContainerStickyDefaultZIndex(t *testing.T) {
+	out := containerCSSFor(&Props{
+		Tag:         "header",
+		Interaction: core.InteractionProps{Sticky: true},
+	})
+	if !strings.Contains(out, "position: sticky;") || !strings.Contains(out, "z-index: 30;") {
+		t.Fatalf("吸顶容器未自动补齐默认 z-index: 30:\n%s", out)
+	}
+
+	custom := containerCSSFor(&Props{
+		Tag:         "header",
+		Interaction: core.InteractionProps{Sticky: true},
+		Advanced:    core.AdvancedProps{ZIndex: 45},
+	})
+	if strings.Contains(custom, "z-index: 30;") {
+		t.Fatalf("用户已显式填 ZIndex 时不应再输出默认 z-index: 30:\n%s", custom)
 	}
 }
 

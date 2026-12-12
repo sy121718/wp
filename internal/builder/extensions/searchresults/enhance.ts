@@ -26,10 +26,18 @@
                 btn.addEventListener('click', close);
             });
 
-            document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape' && !dialog!.hasAttribute('hidden')) {
-                    close();
-                }
-            });
+            (host as HTMLElement & { __skySearchClose?: () => void }).__skySearchClose = close;
         });
+
+        if (document.documentElement.dataset.skySearchDocBound !== '1') {
+            document.documentElement.dataset.skySearchDocBound = '1';
+            document.addEventListener('keydown', function (e: KeyboardEvent) {
+                if (e.key !== 'Escape') return;
+                if (document.querySelector('dialog[open], [data-lightbox-dialog]')) return;
+                document.querySelectorAll<HTMLElement>('[data-search-modal]').forEach(function (host) {
+                    var fn = (host as HTMLElement & { __skySearchClose?: () => void }).__skySearchClose;
+                    if (fn) fn();
+                });
+            });
+        }
     }

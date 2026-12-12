@@ -71,12 +71,7 @@ var Widget = &Component{Atom: core.Atom[Props]{
 			"dataMode":  ModeStatic,
 			"layout":    LayoutTable,
 			"emptyText": "暂无规格参数",
-			"specs": []any{
-				map[string]any{"group": "基本参数", "name": "驱动单元", "value": "40mm 定制动圈"},
-				map[string]any{"group": "基本参数", "name": "频响范围", "value": "10Hz - 40kHz"},
-				map[string]any{"group": "续航与连接", "name": "蓝牙协议", "value": "Bluetooth 5.3 / LDAC"},
-				map[string]any{"group": "续航与连接", "name": "续航时间", "value": "约 48 小时（开启降噪）"},
-			},
+			"specs":     []any{},
 		},
 	},
 }}

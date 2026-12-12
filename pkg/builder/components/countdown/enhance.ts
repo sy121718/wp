@@ -25,7 +25,13 @@
                 var sec = s % 60;
                 return showDays ? [d, h, m, sec] : [d * 24 + h, m, sec];
             }
+            var cdTimer: ReturnType<typeof setInterval> | null = null;
             function tick() {
+                if (!el.isConnected) {
+                    if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+                    return;
+                }
+                if (document.hidden) return;
                 var diff = target - Date.now();
                 var u = units(diff);
                 for (var i = 0; i < nums.length && i < u.length; i++) {
@@ -38,7 +44,14 @@
             }
             tick();
             el.setAttribute('data-cd-ready', '1');
-            setInterval(tick, 1000);
+            cdTimer = setInterval(tick, 1000);
+            document.addEventListener('visibilitychange', function () {
+                if (!el.isConnected) {
+                    if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+                    return;
+                }
+                if (!document.hidden) tick();
+            });
         });
     }
 

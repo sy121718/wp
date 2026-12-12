@@ -1,7 +1,7 @@
 /* cookiebanner.css — Cookie 同意浮层。四种停靠位置由编译期布尔变量选择。 */
 & {
   position: fixed;
-  z-index: 55;
+  z-index: 25;
   display: flex;
   align-items: center;
   gap: 16px;

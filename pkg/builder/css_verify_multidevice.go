@@ -14,10 +14,12 @@ import (
 )
 
 const (
-	ruleBareHover       = "bare-hover"
-	ruleFixedWidth      = "fixed-px-width"
-	ruleHoverNoFallback = "hover-without-touch-fallback"
-	ruleClampLower      = "clamp-lower-than-viewport"
+	ruleBareHover           = "bare-hover"
+	ruleHoverMissingPseudo  = "hover-bucket-missing-pseudo"
+	ruleActiveMissingPseudo = "active-bucket-missing-pseudo"
+	ruleFixedWidth          = "fixed-px-width"
+	ruleHoverNoFallback     = "hover-without-touch-fallback"
+	ruleClampLower          = "clamp-lower-than-viewport"
 )
 
 const (
@@ -285,6 +287,41 @@ func flattenSelector(sel string) string {
 	return strings.Join(strings.Fields(sel), " ")
 }
 
+func selectorBranchesContainAny(sel string, pseudos ...string) bool {
+	depth := 0
+	start := 0
+	checkBranch := func(part string) bool {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			return true
+		}
+		for _, pseudo := range pseudos {
+			if strings.Contains(part, pseudo) {
+				return true
+			}
+		}
+		return false
+	}
+	for i := 0; i < len(sel); i++ {
+		switch sel[i] {
+		case '(':
+			depth++
+		case ')':
+			if depth > 0 {
+				depth--
+			}
+		case ',':
+			if depth == 0 {
+				if !checkBranch(sel[start:i]) {
+					return false
+				}
+				start = i + 1
+			}
+		}
+	}
+	return checkBranch(sel[start:])
+}
+
 func (s *cssScanner) walkHover(blocks []cssRuleBlock, inBucket bool, out *[]CSSViolation) {
 	for _, blk := range blocks {
 		kind, sel := classifyPrelude(blk.prelude)
@@ -293,7 +330,27 @@ func (s *cssScanner) walkHover(blocks []cssRuleBlock, inBucket bool, out *[]CSSV
 
 			s.walkHover(blk.children, inBucket, out)
 			continue
-		case kindHoverBucket, kindNoHoverMedia, kindActiveBucket:
+		case kindHoverBucket:
+			if sel != "" && !selectorBranchesContainAny(sel, ":hover", ":focus") {
+				*out = append(*out, CSSViolation{
+					Rule: ruleHoverMissingPseudo, Scope: s.scope, File: s.file, Line: blk.line,
+					Selector: flattenSelector(sel),
+					Detail:   "@hover 桶选择器缺少 :hover / :focus* 伪类（悬停样式会常驻生效且悬停无变化）",
+				})
+			}
+			s.walkHover(blk.children, true, out)
+			continue
+		case kindActiveBucket:
+			if sel != "" && !selectorBranchesContainAny(sel, ":active") {
+				*out = append(*out, CSSViolation{
+					Rule: ruleActiveMissingPseudo, Scope: s.scope, File: s.file, Line: blk.line,
+					Selector: flattenSelector(sel),
+					Detail:   "@active 桶选择器缺少 :active 伪类（按压样式会常驻生效）",
+				})
+			}
+			s.walkHover(blk.children, true, out)
+			continue
+		case kindNoHoverMedia:
 
 			s.walkHover(blk.children, true, out)
 			continue

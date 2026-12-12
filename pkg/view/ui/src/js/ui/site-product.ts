@@ -107,7 +107,7 @@
                 if (input) { input.value = value; }
             });
             // 通知同页画廊与摘要组件同步切换当前规格主图、SKU 与价格展示
-            var detail: Record<string, string> = { variantId: value, image: '', imageAlt: '', sku: '', price: '', priceRaw: '', comparePrice: '', comparePriceRaw: '' };
+            var detail: Record<string, string> = { variantId: value, productId: source.getAttribute('data-product-id') || '', image: '', imageAlt: '', sku: '', price: '', priceRaw: '', comparePrice: '', comparePriceRaw: '' };
             if (value !== '') {
                 for (var i = 0; i < group.length; i++) {
                     if (kind(group[i]) === 'buy') { continue; }

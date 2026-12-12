@@ -158,8 +158,14 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, err
 	}
 
-	ctx.ApplyScrollReveal(&p.Interaction)
+	isChrome := p.Tag == "header" || p.Tag == "footer" || p.Drawer.Enabled || containsOverlayOrChrome(node.Children)
+	if !isChrome {
+		ctx.ApplyScrollReveal(&p.Interaction)
+	}
 
+	// 容器已有入场/滚动动效且未显式要求子节点强制继承时，阻断向子孙递归套娃
+	// （避免父×子×孙多层 opacity 相乘与数百条并发 view() 合成层爆炸）。
+	hasSelfReveal := p.Interaction.Entrance != "" || p.Interaction.ScrollReveal != "" || p.Interaction.ScrollStory != ""
 	switch p.StyleEx.Reveal {
 	case "on":
 		old := ctx.RevealInherit
@@ -169,9 +175,21 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		old := ctx.RevealInherit
 		ctx.RevealInherit = "off"
 		defer func() { ctx.RevealInherit = old }()
+	default:
+		if hasSelfReveal || isChrome {
+			old := ctx.RevealInherit
+			ctx.RevealInherit = "off"
+			defer func() { ctx.RevealInherit = old }()
+		}
 	}
 
+	// 阻止 AdvancedClasses 对 p.Advanced.Interaction 再套一次主题默认揭示（防止后写覆盖 p.Interaction 的自定义动效）。
+	prevInheritForAdv := ctx.RevealInherit
+	if hasSelfReveal || isChrome {
+		ctx.RevealInherit = "off"
+	}
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
+	ctx.RevealInherit = prevInheritForAdv
 	cls := strings.Join(classes, " ")
 	if topLevel {
 		cls += " " + core.SectionClass
@@ -220,4 +238,37 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		BgLayers:    view.BgLayers,
 		V:           view,
 	}, nil
+}
+
+// containsOverlayOrChrome 判断容器子树中是否含页眉/页脚/导航/浮层/固定定位组件。
+// 这些节点内含 position: fixed 抽屉/弹层或全宽下拉面板，若外层容器自动套用
+// animation-timeline: view()（transform/opacity），会创建新的层叠上下文并截断 fixed 定位导致穿模。
+func containsOverlayOrChrome(nodes []*core.Node) bool {
+	for _, n := range nodes {
+		if n == nil {
+			continue
+		}
+		switch n.Type {
+		case "core.cartIcon", "core.nav", "core.searchResults", "core.hamburger",
+			"core.languages", "core.fabMenu", "core.dockMenu", "core.cookieBanner",
+			"core.dialog", "core.bottomSheet":
+			return true
+		case "core.image":
+			if img, err := core.DecodeProps[struct {
+				Lightbox bool `json:"lightbox"`
+			}](n.Props); err == nil && img.Lightbox {
+				return true
+			}
+		case Type:
+			if cp, err := core.DecodeProps[Props](n.Props); err == nil {
+				if cp.Tag == "header" || cp.Tag == "footer" || cp.Drawer.Enabled {
+					return true
+				}
+			}
+		}
+		if containsOverlayOrChrome(n.Children) {
+			return true
+		}
+	}
+	return false
 }

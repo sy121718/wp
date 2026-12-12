@@ -286,6 +286,12 @@
   }
 }
 
+@if gridEngine
+& > * {
+  min-width: 0;
+}
+@endif
+
 /* 交互/动效段由 Go 侧插在此处（core.CompileInteraction）。 */
 /* @interaction-point */
 

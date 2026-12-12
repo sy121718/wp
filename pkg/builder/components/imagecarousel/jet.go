@@ -19,14 +19,19 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 
-	gap := p.Gap
-	if gap == "" {
-		gap = "16px"
-	}
-
 	// 每屏张数只作为 CSS 变量输出：脚本按同一个变量算页数，
 	// 响应式断点也只在 CSS 里覆盖一处，两边不会算出两个数。
-	desktop, tablet, mobile, _ := resolvePerView(p)
+	desktop, tablet, mobile, maxPV := resolvePerView(p)
+
+	gap := p.Gap
+	if gap == "" {
+		// 单张全幅轮播（各端每屏 1 张）未显式设间距时贴边不留白；多图同屏默认保留 16px 卡片间距。
+		if maxPV <= 1 {
+			gap = "0px"
+		} else {
+			gap = "16px"
+		}
+	}
 
 	objectFit := p.ObjectFit
 	if objectFit == "" {

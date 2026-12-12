@@ -97,6 +97,7 @@
             // 捕获在轨道上（监听器所在元素）：捕获到根节点会把 move 事件截走，
             // 轨道的 pointermove 就再也收不到了。
             if (track.setPointerCapture) track.setPointerCapture(e.pointerId);
+            document.addEventListener('pointerup', endDrag);
         }
 
         function onPointerMove(e: PointerEvent) {
@@ -115,6 +116,7 @@
 
         function endDrag(e: PointerEvent) {
             if (pointerId === null || e.pointerId !== pointerId) return;
+            document.removeEventListener('pointerup', endDrag);
             if (track.hasPointerCapture && track.hasPointerCapture(e.pointerId)) track.releasePointerCapture(e.pointerId);
             pointerId = null;
             delete root.dataset.agDrag;
@@ -162,25 +164,27 @@
         track.addEventListener('pointermove', onPointerMove);
         track.addEventListener('pointerup', endDrag);
         track.addEventListener('pointercancel', endDrag);
-        // 指针在窗口外松开时 pointerup 可能落在 document 上。
-        document.addEventListener('pointerup', endDrag);
 
         // 断点切换会改变卡片宽度（pitch 的换算基准）：重渲染一次落位。
         var resizeTimer: ReturnType<typeof setTimeout> | undefined;
         window.addEventListener('resize', function () {
+            if (!root.isConnected) return;
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(function () { render(); }, 150);
+            resizeTimer = setTimeout(function () { if (root.isConnected) render(); }, 150);
         });
 
-        // 自动播放（悬停或聚焦时暂停；堆叠未展开或减少动效时整体关闭）。
+        // 自动播放（悬停、聚焦或切后台标签页时暂停；堆叠未展开或减少动效时整体关闭）。
         var autoplay = parseFloat(root.dataset.agAutoplay || '0');
         var timer: ReturnType<typeof setInterval> | null = null;
         var hovered = false;
         var focused = false;
         var io: IntersectionObserver | null = null;
         function play() {
-            if (!(autoplay > 0) || timer || hovered || focused || reduce || stacked) return;
-            timer = setInterval(function () { goTo(current >= total - 1 ? 0 : current + 1); }, autoplay * 1000);
+            if (!(autoplay > 0) || timer || hovered || focused || reduce || stacked || document.hidden) return;
+            timer = setInterval(function () {
+                if (!root.isConnected) { stop(); return; }
+                goTo(current >= total - 1 ? 0 : current + 1);
+            }, autoplay * 1000);
         }
         function stop() { if (timer) { clearInterval(timer); timer = null; } }
         function unfold() {
@@ -204,6 +208,10 @@
                 if (nextTarget && root.contains(nextTarget)) return;
                 focused = false;
                 play();
+            });
+            document.addEventListener('visibilitychange', function () {
+                if (!root.isConnected) { stop(); return; }
+                if (document.hidden) stop(); else play();
             });
         }
 

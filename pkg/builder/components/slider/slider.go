@@ -42,7 +42,6 @@ func (c *Component) Palette() core.PaletteMeta {
 			"autoplay":   0,
 			"showArrows": true,
 			"showDots":   true,
-			"gap":        "16px",
 		},
 		DisplayName: "轮播",
 		Hint:        "多屏滑动（可嵌套）",
@@ -249,17 +248,22 @@ func dotStyleOf(v string) string {
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 
-	gap := p.Gap
-	if gap == "" {
-		gap = "16px"
-	}
-
 	perView := p.PerView.Desktop
 	if perView <= 0 {
 		perView = 1
 	}
 	if perView > 6 {
 		perView = 6
+	}
+	maxPV := max(perView, max(p.PerView.Tablet, p.PerView.Mobile))
+	gap := p.Gap
+	if gap == "" {
+		// 单张全幅轮播未显式设间距时贴边不留白；多图同屏保留默认 16px 间距。
+		if maxPV <= 1 {
+			gap = "0px"
+		} else {
+			gap = "16px"
+		}
 	}
 	peek := p.Peek
 	slideW := func(n int, allowPeek bool) string {

@@ -91,12 +91,31 @@
                 });
             }
 
-            // 监听同页规格选择器发出的 sky:variant-change，实时切图
-            document.addEventListener('sky:variant-change', function (e: Event) {
-                var ce = e as CustomEvent<{ image?: string }>;
-                if (ce.detail && ce.detail.image) {
-                    setImage(ce.detail.image, mainImg!.alt);
-                }
-            });
+            // 暴露给同页规格联动（由下方单例事件按 productId / 最近公共区块定向调用）
+            (host as HTMLElement & { __skyPgSetImage?: (src: string, alt: string) => void }).__skyPgSetImage = function (src: string, alt: string) {
+                setImage(src, alt || mainImg!.alt);
+            };
         });
+
+        if (document.documentElement.dataset.skyPgVariantBound !== '1') {
+            document.documentElement.dataset.skyPgVariantBound = '1';
+            document.addEventListener('sky:variant-change', function (e: Event) {
+                var ce = e as CustomEvent<{ image?: string; imageAlt?: string; productId?: string }>;
+                if (!ce.detail || !ce.detail.image) return;
+                var srcEl = e.target instanceof Element ? e.target : null;
+                var srcScope = srcEl ? srcEl.closest('.sky-cardstack-card, .sky-marquee-track, .sky-section, main') : null;
+                var all = document.querySelectorAll<HTMLElement>('[data-product-gallery]');
+                all.forEach(function (host) {
+                    var fn = (host as HTMLElement & { __skyPgSetImage?: (src: string, alt: string) => void }).__skyPgSetImage;
+                    if (!fn) return;
+                    var hostPid = host.dataset.productId || '';
+                    if (ce.detail.productId && hostPid && ce.detail.productId !== hostPid) return;
+                    if (all.length > 1 && srcScope && (!ce.detail.productId || !hostPid)) {
+                        var hostScope = host.closest('.sky-cardstack-card, .sky-marquee-track, .sky-section, main');
+                        if (hostScope && hostScope !== srcScope) return;
+                    }
+                    fn(ce.detail.image!, ce.detail.imageAlt || '');
+                });
+            });
+        }
     }

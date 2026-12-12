@@ -113,7 +113,11 @@ function initTimelines() {
             var paused = false;
             var start = function () {
                 if (timer !== null || paused) return;
-                timer = window.setInterval(function () { setActive(active + 1); }, interval);
+                timer = window.setInterval(function () {
+                    if (!root.isConnected) { stop(); return; }
+                    if (document.hidden) { return; }
+                    setActive(active + 1);
+                }, interval);
             };
             var stop = function () {
                 if (timer !== null) {
@@ -130,6 +134,16 @@ function initTimelines() {
                 paused = false;
                 start();
             });
+            // 标签页在后台时不推进自动轮播，回到前台再继续。
+            var onVisibility = function () {
+                if (!root.isConnected) {
+                    document.removeEventListener('visibilitychange', onVisibility);
+                    stop();
+                    return;
+                }
+                if (document.hidden) { stop(); } else { start(); }
+            };
+            document.addEventListener('visibilitychange', onVisibility);
             start();
         }
     });

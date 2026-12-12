@@ -1405,7 +1405,6 @@ export const paletteSpec = {
                 "captionAlign": "left",
                 "captionMode": "overlay",
                 "effect": "slide",
-                "gap": "16px",
                 "items": [
                     {
                         "alt": "轮播图 1",
@@ -1875,28 +1874,7 @@ export const paletteSpec = {
                 "dataMode": "static",
                 "emptyText": "暂无规格参数",
                 "layout": "table",
-                "specs": [
-                    {
-                        "group": "基本参数",
-                        "name": "驱动单元",
-                        "value": "40mm 定制动圈"
-                    },
-                    {
-                        "group": "基本参数",
-                        "name": "频响范围",
-                        "value": "10Hz - 40kHz"
-                    },
-                    {
-                        "group": "续航与连接",
-                        "name": "蓝牙协议",
-                        "value": "Bluetooth 5.3 / LDAC"
-                    },
-                    {
-                        "group": "续航与连接",
-                        "name": "续航时间",
-                        "value": "约 48 小时（开启降噪）"
-                    }
-                ]
+                "specs": []
             }
         },
         "core.productTabs": {
@@ -2021,7 +1999,6 @@ export const paletteSpec = {
             "category": "basic",
             "defaultProps": {
                 "autoplay": 0,
-                "gap": "16px",
                 "perView": {
                     "desktop": 1
                 },

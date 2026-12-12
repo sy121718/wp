@@ -348,13 +348,24 @@
   position: absolute;
   top: 100%;
   left: 0;
-  z-index: 30;
+  z-index: 50;
   display: none;
   padding: var(--sky-space-7, 16px);
   border-radius: var(--sky-radius-lg, 8px);
   box-shadow: 0 8px 24px rgba(0,0,0,.12);
   background: {{submenuBg}};
   min-width: min(100%, {{submenuWidth}});
+}
+
+/* 悬停桥：通栏面板相对页眉容器 top:100% 定位，与垂直居中的菜单文字间存在间隙；
+   向上延展透明伪元素填平间隙，避免鼠标往下移进超级菜单时丢失 :hover 瞬间收起。 */
+& .sky-nav-panel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 44px;
 }
 
 & .sky-nav-panel-full {
@@ -414,6 +425,10 @@
     left: auto;
     transform: none;
     border-radius: 0;
+  }
+
+  & .sky-nav-panel::before {
+    display: none;
   }
 
   & .sky-nav-panel-full {

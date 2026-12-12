@@ -10,6 +10,7 @@ import (
 )
 
 type View struct {
+	ProductID      string
 	HasImages      bool
 	Empty          bool
 	ThumbPos       string
@@ -36,6 +37,8 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 		if content == nil {
 			return View{}, fmt.Errorf("%w: 请将商品画廊放在商品详情模板中，或切换为静态示例模式", core.ErrIncompleteNode)
 		}
+		productID, _ := content.ResolveString("product.id")
+		view.ProductID = strings.TrimSpace(productID)
 		productName, _ := content.ResolveString("product.name")
 		defaultImg, _ := content.ResolveString("product.defaultImage")
 		galleryRaw, err := content.ResolveString("product.images")

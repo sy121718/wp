@@ -32,6 +32,7 @@
 & .sky-cart-qty-wrap {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
   border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
   border-radius: {{radius}};
   background: var(--sky-c-surface, #fff);
@@ -63,10 +64,11 @@
 }
 
 & .sky-cart-add-qty {
-  /* 多端硬规则（审计 UI-015）：不写死绝对宽度，窄视口按容器收口。 */
-  width: min(100%, 72px);
+  /* inline-flex 内避免 % 宽度触发浏览器按默认 input 宽度撑大父容器。 */
+  width: 3rem;
+  min-width: 0;
   min-height: 44px;
-  padding: var(--sky-space-3, 6px) var(--sky-space-4, 8px);
+  padding: var(--sky-space-3, 6px) var(--sky-space-2, 4px);
   border: 0;
   border-left: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-right: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
@@ -74,14 +76,22 @@
   color: inherit;
   font: inherit;
   text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+& .sky-cart-add-qty::-webkit-inner-spin-button, & .sky-cart-add-qty::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 & .sky-cart-add-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 1 1 auto;
   min-height: 44px;
-  padding: var(--sky-space-5, 10px) 18px;
+  padding: var(--sky-space-5, 10px) 20px;
   border: 0;
   border-radius: {{radius}};
   background: {{color}};
@@ -89,6 +99,7 @@
   font: inherit;
   font-weight: 600;
   line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -96,8 +107,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 1 1 auto;
   min-height: 44px;
-  padding: var(--sky-space-5, 10px) 18px;
+  padding: var(--sky-space-5, 10px) 20px;
   border: 0;
   border-radius: {{radius}};
   background: {{buyNowBg}};
@@ -105,6 +117,7 @@
   font: inherit;
   font-weight: 600;
   line-height: 1.2;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
 }

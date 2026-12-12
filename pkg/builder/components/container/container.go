@@ -618,6 +618,10 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 
 	core.CompileInteraction(sel, p.Interaction, b)
+	if p.Interaction.Sticky && p.Advanced.ZIndex == 0 {
+		// 容器开启滚动吸顶且未手填 ZIndex 时自动抬升层级，避免被后续带 position: relative 的正文盖住。
+		b.Add(core.BreakpointDesktop, sel, []string{"z-index: 30"})
+	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, tail, cssVarsTail(p)); err != nil {
 		panic(fmt.Sprintf("container 组件样式解析失败: %v", err))
 	}
@@ -701,7 +705,7 @@ func cssVarsHead(p *Props) map[string]string {
 				return t
 			}
 			if cols > 0 {
-				return "repeat(" + strconv.Itoa(cols) + ", 1fr)"
+				return "repeat(" + strconv.Itoa(cols) + ", minmax(0, 1fr))"
 			}
 			return ""
 		}
@@ -709,7 +713,7 @@ func cssVarsHead(p *Props) map[string]string {
 		vars["gridTrackTablet"] = gridTrack(g.Preset.Tablet, g.Columns.Tablet)
 		vars["gridTrackMobile"] = gridTrack(g.Preset.Mobile, g.Columns.Mobile)
 		if vars["gridTrackMobile"] == "" && (g.Preset.Desktop != "" || g.Preset.Tablet != "") && g.Preset.Desktop != "auto-fit" && g.Preset.Desktop != "header-3col" {
-			vars["gridTrackMobile"] = "repeat(1, 1fr)"
+			vars["gridTrackMobile"] = "repeat(1, minmax(0, 1fr))"
 		}
 		setRespMapped(vars, "gridAlign", g.Align, alignMap)
 		setRespMapped(vars, "gridJustify", g.Justify, gridJustifyMap)

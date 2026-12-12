@@ -69,7 +69,7 @@
   bottom: max(16px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   width: auto;
-  z-index: 60;
+  z-index: 26;
 }
 & .sky-dock-list {
   background: var(--sky-c-surface, #fff);

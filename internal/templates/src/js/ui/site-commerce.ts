@@ -124,6 +124,14 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         fieldset.prepend(card);
         const country = form.querySelector<HTMLSelectElement>('[name="country"]');
         let version = 0;
+        let inflight: AbortController | null = null;
+        function showCheckoutError(msg: string): void {
+            const status = form!.querySelector<HTMLElement>('[data-write-status]');
+            if (status) {
+                status.textContent = msg;
+                status.hidden = false;
+            }
+        }
         async function renderCard(): Promise<void> {
             card.replaceChildren();
             const channel = checkoutChannels.get(form!)?.find((item) => item.code === select.value);
@@ -136,25 +144,41 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         }
         async function refresh(): Promise<void> {
             const current = ++version;
+            if (inflight) inflight.abort();
+            inflight = typeof AbortController === 'function' ? new AbortController() : null;
             const query = new URLSearchParams({project: root.getAttribute('data-project-id') || '', currency: data.currency, amount: String(data.total), country: country?.value || ''});
-            const response = await global.fetch('/api/site/checkout/payment-methods?' + query, {cache: 'no-store'});
-            if (!response.ok || current !== version) return;
+            const init: RequestInit = inflight ? { cache: 'no-store', signal: inflight.signal } : { cache: 'no-store' };
+            const response = await global.fetch('/api/site/checkout/payment-methods?' + query, init);
+            if (current !== version) return;
+            if (!response.ok) {
+                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付方式加载失败，请稍后重试。' : 'Failed to load payment methods. Please try again.');
+                return;
+            }
             const {data: channels} = await response.json() as {data: CheckoutChannel[]};
             if (current !== version || !Array.isArray(channels)) return;
             checkoutChannels.set(form!, channels);
             select.replaceChildren(...channels.map((channel) => new Option(channel.title, channel.code)));
             await renderCard();
         }
-        const refreshSelection = () => { void refresh().catch(() => undefined); };
+        const refreshSelection = () => {
+            void refresh().catch((err) => {
+                if (err && typeof err === 'object' && 'name' in err && (err as { name?: string }).name === 'AbortError') return;
+                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '网络异常，无法更新支付方式，请重试。' : 'Network error while updating payment methods.');
+            });
+        };
         paymentFields.set(form, (snapshot) => {
             const changed = snapshot.currency !== data.currency || snapshot.total !== data.total || snapshot.empty !== data.empty;
             data = snapshot;
             wrapper.hidden = select.disabled = snapshot.empty || snapshot.total === 0;
-            if (select.disabled) { ++version; card.replaceChildren(); }
+            if (select.disabled) { ++version; if (inflight) { inflight.abort(); inflight = null; } card.replaceChildren(); }
             else if (changed) refreshSelection();
         });
         country?.addEventListener('change', refreshSelection);
-        select.addEventListener('change', () => { void renderCard().catch(() => undefined); });
+        select.addEventListener('change', () => {
+            void renderCard().catch(() => {
+                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付组件加载失败，请刷新页面或切换支付方式。' : 'Payment component unavailable. Please refresh or choose another method.');
+            });
+        });
         form.addEventListener('submit', (event) => {
             if (approvedCard.delete(form)) return;
             const channel = checkoutChannels.get(form)?.find((item) => item.code === select.value);
@@ -162,7 +186,10 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             event.preventDefault();
             event.stopImmediatePropagation();
             const sdk = cardSDK();
-            if (!sdk) return;
+            if (!sdk) {
+                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付组件尚未就绪，请稍候重试。' : 'Payment SDK is not ready yet. Please try again.');
+                return;
+            }
             void sdk.confirmPay().then((result) => {
                 if (!result.token || channel.code !== select.value) return;
                 setCheckoutField(form, 'paymentToken', result.token);
@@ -170,7 +197,10 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
                 setCheckoutField(form, 'paymentSession', shield?.getSessionId() || '');
                 approvedCard.add(form);
                 form.requestSubmit();
-            }).catch(() => undefined);
+            }).catch((err) => {
+                const detail = err instanceof Error && err.message ? err.message : (global.document.documentElement.lang.startsWith('zh') ? '银行卡校验失败，请检查卡信息后重试。' : 'Card verification failed. Please check your card details.');
+                showCheckoutError(detail);
+            });
         }, true);
         refreshSelection();
     }

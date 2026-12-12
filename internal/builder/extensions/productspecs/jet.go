@@ -29,7 +29,8 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 		EmptyText: strings.TrimSpace(p.EmptyText),
 	}
 	var rows []SpecRow
-	if effectiveMode(p) == ModeCurrent {
+	useCurrent := effectiveMode(p) == ModeCurrent || (strings.TrimSpace(p.DataMode) == "" && content != nil && len(p.Specs) == 0)
+	if useCurrent {
 		if content == nil {
 			return View{}, fmt.Errorf("%w: 请将商品规格参数表放在商品详情模板中，或切换为静态示例模式", core.ErrIncompleteNode)
 		}

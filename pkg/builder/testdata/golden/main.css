@@ -131,10 +131,14 @@ body {
 
 .sky-c-inner {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 16px;
   row-gap: 16px;
   border: 1px solid #e0e0e0;
+}
+
+.sky-c-inner > * {
+  min-width: 0;
 }
 
 .sky-c-inner .sky-shape {
@@ -204,7 +208,7 @@ body {
   padding-left: 24px;
 }
 .sky-c-inner {
-  grid-template-columns: repeat(1, 1fr);
+  grid-template-columns: repeat(1, minmax(0, 1fr));
 }
 }
 

@@ -80,16 +80,17 @@
   grid-column: 1 / -1;
 }
 
-/* 控件通用外观（:is() 合并同声明选择器，与仓库既有表单口径一致）。 */
+/* 控件通用外观（:is() 合并同声明选择器，与仓库既有表单口径一致）。
+   用 min({{radius}}, 12px) 限制输入框圆角，避免按钮使用 999px 胶囊主题时把输入框拉成椭圆。 */
 & :is(input[type=text],input[type=email],input[type=tel],select) {
   width: 100%;
   box-sizing: border-box;
   min-height: 44px;
   padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   border: var(--sky-border-width, 1px) solid {{borderColor}};
-  border-radius: {{radius}};
+  border-radius: min({{radius}}, 12px);
   background: {{inputBg}};
   color: var(--sky-c-text, #111827);
   @focus-transition;
@@ -99,9 +100,9 @@
   box-sizing: border-box;
   padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   border: var(--sky-border-width, 1px) solid {{borderColor}};
-  border-radius: {{radius}};
+  border-radius: min({{radius}}, 12px);
   background: {{inputBg}};
   color: var(--sky-c-text, #111827);
   @focus-transition;
@@ -126,11 +127,12 @@
 
 /* 提交按钮。 */
 & .sky-checkout-submit {
-  align-self: flex-start;
+  width: 100%;
   max-width: 100%;
+  min-height: 48px;
   padding: var(--sky-space-6, 12px) 28px;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   color: {{btnColor}};
   background: {{btnBg}};
   border: none;

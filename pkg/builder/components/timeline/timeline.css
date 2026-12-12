@@ -443,7 +443,7 @@
 & .sky-tl-tunnel-stage {
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100dvh;
   min-height: 520px;
   max-height: 920px;
   overflow: hidden;

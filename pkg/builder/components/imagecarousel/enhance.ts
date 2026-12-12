@@ -188,13 +188,20 @@
             }, 150);
         });
 
-        // 自动播放（悬停或聚焦时暂停）。
+        // 自动播放（悬停、聚焦或后台标签页暂停）。
         var autoplay = parseFloat(root.dataset.autoplay || '0');
         var timer: ReturnType<typeof setInterval> | null = null;
         var hovered = false;
         var focused = root.contains(document.activeElement);
-        function syncPaused() { root.classList.toggle('is-paused', hovered || focused); }
-        function play() { syncPaused(); if (!(autoplay > 0) || timer || hovered || focused || reduce) return; timer = setInterval(next, autoplay * 1000); }
+        function syncPaused() { root.classList.toggle('is-paused', hovered || focused || document.hidden); }
+        function play() {
+            syncPaused();
+            if (!(autoplay > 0) || timer || hovered || focused || reduce || document.hidden) return;
+            timer = setInterval(function () {
+                if (!root.isConnected) { stop(); return; }
+                next();
+            }, autoplay * 1000);
+        }
         function stop() { syncPaused(); if (timer) { clearInterval(timer); timer = null; } }
         function resetAutoplay() {
             if (!(autoplay > 0)) return;
@@ -218,6 +225,10 @@
                 if (nextTarget && root.contains(nextTarget)) return;
                 focused = false;
                 play();
+            });
+            document.addEventListener('visibilitychange', function () {
+                if (!root.isConnected) { stop(); return; }
+                if (document.hidden) stop(); else play();
             });
         }
 

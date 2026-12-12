@@ -136,7 +136,7 @@ func TestComponentCSSOrphanEndif(t *testing.T) {
 func TestComponentCSSVarsInsideMedia(t *testing.T) {
 	const src = "& { height: {{h_desktop}}; }\n" +
 		"@media (max-width: 1024px) {\n  & {\n    height: {{h_tablet}};\n    @if tablet_extra\n    color: red;\n    @endif\n  }\n}\n" +
-		"@hover & { color: {{hover_color}}; }"
+		"@hover &:hover { color: {{hover_color}}; }"
 	var b CSSBuckets
 	vars := map[string]string{"h_desktop": "80px", "h_tablet": "", "tablet_extra": "1", "hover_color": "#0f0"}
 	if err := ApplyComponentCSSTmpl(&b, ".x", src, vars); err != nil {
@@ -156,6 +156,19 @@ func TestComponentCSSVarsInsideMedia(t *testing.T) {
 
 	if !strings.Contains(out, "color: red") {
 		t.Errorf("断点块内的条件段未生效:\n%s", out)
+	}
+}
+
+func TestComponentCSSRejectsMissingHoverOrActivePseudo(t *testing.T) {
+	var b CSSBuckets
+	if err := ApplyComponentCSS(&b, ".x", "@hover & .card { opacity: .8; }"); err == nil {
+		t.Fatal("@hover 漏写 :hover 应直接报错")
+	}
+	if err := ApplyComponentCSS(&b, ".x", "@active & .btn { opacity: .7; }"); err == nil {
+		t.Fatal("@active 漏写 :active 应直接报错")
+	}
+	if err := ApplyComponentCSS(&b, ".x", "@hover & .card:hover, & .card:focus-within { opacity: .8; }\n@active & .btn:active { opacity: .7; }"); err != nil {
+		t.Fatalf("合法伪类应通过编译: %v", err)
 	}
 }
 

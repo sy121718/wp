@@ -84,6 +84,17 @@ func TestBuilderComponentBrowser(t *testing.T) {
 	if t.Failed() {
 		return
 	}
+	// 组合场景：同一页叠开两个视频灯箱，验证增强脚本重入与 Esc 只关最上层。
+	compose := `[{"id":"clip-a","type":"core.video","props":{"url":"https://example.test/v1.mp4","poster":"https://example.test/p.jpg","lightbox":true}},
+		{"id":"clip-b","type":"core.video","props":{"url":"https://example.test/v2.mp4","poster":"https://example.test/p2.jpg","lightbox":true}}]`
+	composed, err := Compile(frontendPage(t, compose),
+		append(append([]CompileOption{}, common...), WithCompileMode(CompileModePublish), WithContext(t.Context()))...)
+	if err != nil {
+		t.Fatalf("组合页编译失败: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "_composition.html"), []byte(renderOrFatal(t, composed)), 0600); err != nil {
+		t.Fatal(err)
+	}
 	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "python3", "testdata/component_browser.py", dir)

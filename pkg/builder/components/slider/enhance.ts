@@ -91,8 +91,11 @@
                 if (timer !== null) { clearInterval(timer); timer = null; }
             }
             function play() {
-                if (autoplay > 0 && timer === null && !hovered && !focused && !reducedMotion.matches) {
-                    timer = setInterval(next, autoplay * 1000);
+                if (autoplay > 0 && timer === null && !hovered && !focused && !reducedMotion.matches && !document.hidden) {
+                    timer = setInterval(function () {
+                        if (!root.isConnected) { stop(); return; }
+                        next();
+                    }, autoplay * 1000);
                 }
             }
             root.addEventListener('mouseenter', function () { hovered = true; stop(); });
@@ -103,6 +106,10 @@
                 if (!focused) play();
             });
             reducedMotion.addEventListener('change', function () { stop(); play(); });
+            document.addEventListener('visibilitychange', function () {
+                if (!root.isConnected) { stop(); return; }
+                if (document.hidden) stop(); else play();
+            });
             var previousLast = lastIndex();
             var resizeObserver = new ResizeObserver(function () {
                 var end = idx >= previousLast;

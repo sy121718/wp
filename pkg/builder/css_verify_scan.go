@@ -338,7 +338,7 @@ func FormatCSSGuardReport(r CSSGuardReport) string {
 		compViol = append(compViol, v)
 	}
 
-	rules := []string{ruleBareHover, ruleFixedWidth, ruleHoverNoFallback, ruleClampLower}
+	rules := []string{ruleBareHover, ruleHoverMissingPseudo, ruleActiveMissingPseudo, ruleFixedWidth, ruleHoverNoFallback, ruleClampLower}
 	sb.WriteString("\n规则命中（组件源 / 后台静态）：\n")
 	for _, rule := range rules {
 		fmt.Fprintf(&sb, "  %-32s %d / %d\n", rule, countRule(compViol, rule), countRule(adminViol, rule))

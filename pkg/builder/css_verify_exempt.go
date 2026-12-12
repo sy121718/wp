@@ -106,7 +106,7 @@ func cssGuardExemptionReason(v CSSViolation) (string, bool) {
 
 func validateCSSGuardExemptions() error {
 	known := map[string]bool{
-		ruleBareHover: true, ruleFixedWidth: true,
+		ruleBareHover: true, ruleHoverMissingPseudo: true, ruleActiveMissingPseudo: true, ruleFixedWidth: true,
 		ruleHoverNoFallback: true, ruleClampLower: true,
 	}
 	placeholders := []string{"todo", "fixme", "n/a", "na", "先这样", "暂时", "历史原因", "以后再说", "无"}

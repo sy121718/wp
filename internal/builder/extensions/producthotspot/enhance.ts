@@ -49,11 +49,25 @@
                 }
             });
 
+            (host as HTMLElement & { __skyPhCloseAll?: () => void }).__skyPhCloseAll = function () { closeAll(); };
+        });
+
+        if (document.documentElement.dataset.skyPhDocBound !== '1') {
+            document.documentElement.dataset.skyPhDocBound = '1';
             document.addEventListener('click', function (e: Event) {
-                if (!host.contains(e.target as Node)) closeAll();
+                var target = e.target as Node | null;
+                document.querySelectorAll<HTMLElement>('[data-product-hotspot]').forEach(function (host) {
+                    var fn = (host as HTMLElement & { __skyPhCloseAll?: () => void }).__skyPhCloseAll;
+                    if (fn && (!target || !host.contains(target))) fn();
+                });
             });
             document.addEventListener('keydown', function (e: KeyboardEvent) {
-                if (e.key === 'Escape') closeAll();
+                if (e.key !== 'Escape') return;
+                if (document.querySelector('dialog[open], [data-lightbox-dialog]')) return;
+                document.querySelectorAll<HTMLElement>('[data-product-hotspot]').forEach(function (host) {
+                    var fn = (host as HTMLElement & { __skyPhCloseAll?: () => void }).__skyPhCloseAll;
+                    if (fn) fn();
+                });
             });
-        });
+        }
     }

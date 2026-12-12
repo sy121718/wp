@@ -1,5 +1,5 @@
 /* fabmenu.css — 浮动按钮展开菜单（语料 #1-017）。子操作逐个错峰弹出。 */
-& { position: fixed; z-index: 60; }
+& { position: fixed; z-index: 28; }
 @if br
 & { right: 24px; bottom: 24px; }
 @endif
@@ -86,7 +86,7 @@
 & .sky-fab-qr {
   position: fixed;
   inset: 0;
-  z-index: 70;
+  z-index: 29;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -7,6 +7,8 @@
         var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         var ioSupported = typeof IntersectionObserver !== 'undefined';
         roots.forEach(function (root) {
+            if (root.dataset.dragBound === '1') return;
+            root.dataset.dragBound = '1';
             // const 保留判空窄化：下方 apply 等嵌套函数仍读同一个 track。
             const track = root.querySelector<HTMLElement>('[data-cardstack-track]');
             if (!track) return;

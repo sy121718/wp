@@ -5,14 +5,38 @@
 
         var overlay: HTMLDivElement | null = null;
         var opener: HTMLAnchorElement | null = null;
-        var previousOverflow = "";
+        var scrollLocked = false;
+
+        function lockBodyScroll() {
+            if (scrollLocked) return;
+            scrollLocked = true;
+            var rootEl = document.documentElement;
+            var count = parseInt(rootEl.dataset.skyScrollLock || '0', 10) || 0;
+            if (count === 0) rootEl.dataset.skyPrevOverflow = document.body.style.overflow;
+            rootEl.dataset.skyScrollLock = String(count + 1);
+            document.body.style.overflow = "hidden";
+        }
+
+        function unlockBodyScroll() {
+            if (!scrollLocked) return;
+            scrollLocked = false;
+            var rootEl = document.documentElement;
+            var next = Math.max(0, (parseInt(rootEl.dataset.skyScrollLock || '0', 10) || 0) - 1);
+            if (next === 0) {
+                document.body.style.overflow = rootEl.dataset.skyPrevOverflow || "";
+                delete rootEl.dataset.skyScrollLock;
+                delete rootEl.dataset.skyPrevOverflow;
+            } else {
+                rootEl.dataset.skyScrollLock = String(next);
+            }
+        }
 
         function close() {
             if (!overlay) return;
             var current = overlay;
             overlay = null;
             document.removeEventListener("keydown", onKey);
-            document.body.style.overflow = previousOverflow;
+            unlockBodyScroll();
             if (current.parentNode) current.parentNode.removeChild(current);
             if (opener) {
                 opener.focus();
@@ -44,7 +68,6 @@
         function open(a: HTMLAnchorElement, href: string) {
             if (overlay) close();
             opener = a;
-            previousOverflow = document.body.style.overflow;
             overlay = document.createElement("div");
             overlay.setAttribute("role", "dialog");
             overlay.setAttribute("aria-modal", "true");
@@ -78,12 +101,14 @@
                 if (e.target === overlay) close();
             });
             document.body.appendChild(overlay);
-            document.body.style.overflow = "hidden";
+            lockBodyScroll();
             document.addEventListener("keydown", onKey);
             closeButton.focus();
         }
 
         links.forEach(function(a: HTMLAnchorElement) {
+            if (a.dataset.lightboxBound === "1") return;
+            a.dataset.lightboxBound = "1";
             a.addEventListener("click", function(e: MouseEvent) {
                 var href = a.getAttribute("href");
                 if (!href) return;

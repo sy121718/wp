@@ -126,7 +126,7 @@
   border-color: var(--sky-c-primary, #2563eb);
   color: var(--sky-c-on-primary, #fff);
 }
-@hover & .sky-article-list-page:not(.is-active) { border-color: var(--sky-c-primary, #2563eb); color: var(--sky-c-primary, #2563eb); }
+@hover & .sky-article-list-page:not(.is-active):hover { border-color: var(--sky-c-primary, #2563eb); color: var(--sky-c-primary, #2563eb); }
 @hovernone & .sky-article-list-page:not(.is-active) { border-color: var(--sky-c-border, #e5e7eb); color: var(--sky-c-text, #111827); }
 
 /* 列表布局：左图右文，图片定宽但用 min(100%, …) 封顶。 */
@@ -155,8 +155,8 @@
 @if skinHover
 & .sky-article-list-card { transition: box-shadow .28s ease, transform .28s ease; }
 & .sky-article-list-media img { transition: transform .45s ease; }
-@hover & .sky-article-list-card { box-shadow: 0 14px 34px rgb(15 23 42 / .12); transform: translateY(-2px); }
-@hover & .sky-article-list-media img { transform: scale(1.05); }
+@hover & .sky-article-list-card:hover { box-shadow: 0 14px 34px rgb(15 23 42 / .12); transform: translateY(-2px); }
+@hover & .sky-article-list-card:hover .sky-article-list-media img { transform: scale(1.05); }
 @hovernone & .sky-article-list-card { box-shadow: none; transform: none; }
 @hovernone & .sky-article-list-media img { transform: none; }
 @endif
@@ -203,7 +203,7 @@
 & .sky-article-list-body { padding: 1rem 0 0; gap: .625rem; }
 & .sky-article-list-title { font-size: 1.15rem; }
 & .sky-article-list-title a { transition: color .2s ease; }
-@hover & .sky-article-list-title a { color: var(--sky-c-primary, #2563eb); }
+@hover & .sky-article-list-title a:hover { color: var(--sky-c-primary, #2563eb); }
 @hovernone & .sky-article-list-title a { color: inherit; }
 @endif
 

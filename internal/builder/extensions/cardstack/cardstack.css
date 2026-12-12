@@ -6,6 +6,7 @@
 /* 容器:相对定位,同时是悬停模式绝对定位卡片的包含块. */
 & {
   position: relative;
+  isolation: isolate;
   width: 100%;
   /* 触屏点按的高亮块会盖在卡片上,统一去掉(卡片自身已有按压态). */
   -webkit-tap-highlight-color: transparent;
@@ -402,7 +403,7 @@
   position: fixed;
   inset: 0;
   z-index: 30;
-  width: 100vw;
+  width: 100%;
   @if slideScreenDvh
   height: {{slideScreenFallback}};
   @endif
@@ -744,6 +745,10 @@
   cursor: zoom-out;
 }
 
+&:has(.sky-cardstack-toggle:checked) {
+  z-index: 1000;
+}
+
 &:has(.sky-cardstack-toggle:checked) .sky-cardstack-scrim {
   display: block;
 }
@@ -851,11 +856,11 @@
 /* UI-006 判定：more-link 的悬停边框色**不补触屏等价形态** —— 它是一个常显的
    描边按钮（基础态已有 1px 边框 + 主色文字 + min-height 44px），触屏上「可点」
    已经表达清楚，悬停只是把边框加深一档；按压反馈另有 @active。 */
-@hover & .sky-cardstack-more-link {
+@hover & .sky-cardstack-more-link:hover {
   border-color: var(--sky-c-primary, #2563eb);
 }
 
-@active & .sky-cardstack-more-link {
+@active & .sky-cardstack-more-link:active {
   transform: translateY(1px);
 }
 

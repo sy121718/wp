@@ -439,7 +439,7 @@ func TestSlideFitViewport(t *testing.T) {
 	for _, want := range []string{
 		"position: fixed",
 		"inset: 0",
-		"width: 100vw",
+		"width: 100%",
 		"height: 100dvh",
 		"height: 100vh",
 	} {

@@ -78,14 +78,14 @@ func TestProductListCSSListOnlyRules(t *testing.T) {
 	grid := listCSSFor(&Props{Layout: LayoutGrid, Columns: ColumnsAuto})
 	list := listCSSFor(&Props{Layout: LayoutList})
 
-	if strings.Contains(grid, "flex-direction: row") || strings.Contains(grid, "min(100%, 12rem)") {
+	if strings.Contains(grid, "flex-direction: row") || strings.Contains(grid, "min(40%, 12rem)") {
 		t.Errorf("网格模式不该产出列表布局的规则:\n%s", grid)
 	}
 	if strings.Count(list, "flex-direction: row") != 1 {
 		t.Errorf("列表模式应有且仅有一条横排声明:\n%s", list)
 	}
-	if strings.Count(list, "width: min(100%, 12rem)") != 1 {
-		t.Errorf("列表模式的图片固定列缺失或重复:\n%s", list)
+	if strings.Count(list, "width: min(40%, 12rem)") != 1 {
+		t.Errorf("列表模式的图片占宽上限缺失或重复:\n%s", list)
 	}
 
 	base := listRuleText(t, grid, ".sky-c-t .sky-product-list-item {")
@@ -143,11 +143,30 @@ func TestProductListCSSMobileSingleColumn(t *testing.T) {
 
 func TestProductListCSSTouchGovernance(t *testing.T) {
 	out := listCSSFor(&Props{})
-	hover := listRuleText(t, out, "@media (hover: hover) {")
-	if !strings.Contains(hover, ".sky-c-t .sky-product-list-item {") || !strings.Contains(hover, "box-shadow: 0 6px 18px rgba(0,0,0,.08)") {
-		t.Errorf("卡片悬停抬升未进 (hover: hover) 桶:\n%s", hover)
+	if !strings.Contains(out, "@media (hover: hover) {\n  .sky-c-t .sky-product-list-item:hover {") || !strings.Contains(out, "box-shadow: 0 14px 32px rgba(0,0,0,.09)") {
+		t.Errorf("卡片悬停抬升未进 (hover: hover) 桶:\n%s", out)
 	}
-	rest := out[strings.LastIndex(out, hover)+len(hover):]
+	lastHover := strings.LastIndex(out, "@media (hover: hover) {")
+	if lastHover < 0 {
+		t.Fatalf("缺少 (hover: hover) 媒体查询:\n%s", out)
+	}
+	depth := 0
+	end := -1
+	for i := lastHover; i < len(out); i++ {
+		if out[i] == '{' {
+			depth++
+		} else if out[i] == '}' {
+			depth--
+			if depth == 0 {
+				end = i + 1
+				break
+			}
+		}
+	}
+	if end < 0 {
+		t.Fatalf("未找到闭合括号:\n%s", out[lastHover:])
+	}
+	rest := out[end:]
 	if !strings.Contains(rest, "box-shadow: none;") {
 		t.Errorf("按压反馈缺失 (触屏上卡片会一直保持抬升态):\n%s", rest)
 	}
