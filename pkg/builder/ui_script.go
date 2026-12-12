@@ -50,7 +50,8 @@ var uiBlocks = []uiBlock{
 	{file: "site-catalog.js", attrs: []string{"data-site-catalog", "data-site-search"}, noStyle: true},
 	{file: "site-product.js", attrs: []string{"data-site-product"}, noStyle: true},
 	{file: "site-variant.js", attrs: []string{"data-sky-variant-field"}, noStyle: true},
-	{file: "wp-htmx.js", attrs: []string{"data-write", "data-drawer", "data-modal"}, prefixes: []string{"hx-"}, noStyle: true},
+	// 写入扩展必须与 HTMX 本体成对选取，纯客户端弹窗和抽屉不需要传输层。
+	{file: "wp-htmx.js", attrs: []string{"data-write"}, prefixes: []string{"hx-"}, noStyle: true},
 	{file: "site-user.js", attrs: []string{"data-user-form"}, noStyle: true},
 	{file: "site-commerce.js", attrs: []string{"data-site-cart"}, noStyle: true},
 	{file: "site-orders.js", attrs: []string{"data-site-orders"}, noStyle: true},

@@ -83,6 +83,7 @@ def check(browser, mode, variant, touch):
                     form.locator('label').filter(has_text='联系渠道').click()
                     expect(control).to_be_focused()
                     control.press('Enter')
+                    expect(control).to_have_attribute('aria-expanded', 'true')
                     control.press('End' if phone else 'Home')
                     control.press('Enter')
                 expect(control).to_have_attribute('aria-expanded', 'false')

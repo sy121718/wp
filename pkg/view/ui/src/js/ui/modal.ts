@@ -82,6 +82,16 @@
         // 静态定位容器由作者指定开关 ID；接入与 data-modal-open 相同的打开路径。
         var triggerID = dlg.getAttribute('data-modal-trigger-id');
         var trigger = triggerID ? document.getElementById(triggerID) : null;
+        // Builder 锚点按钮输出 href="#开关ID"，并不自带 id。只认当前页面未占用的抽屉锚点。
+        if (triggerID && !trigger && dlg.hasAttribute('data-drawer-side')) {
+            const page = dlg.closest('.sky-page');
+            const link = page && Array.from(page.querySelectorAll<HTMLAnchorElement>('a[href]:not([id]):not([data-modal-open])'))
+                .find(a => a.getAttribute('href') === '#' + triggerID);
+            if (link) {
+                link.id = triggerID;
+                trigger = link;
+            }
+        }
         if (trigger) {
             trigger.setAttribute('data-modal-open', dlg.id);
             trigger.setAttribute('aria-controls', dlg.id);

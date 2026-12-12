@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 )
 
@@ -36,10 +35,7 @@ func TestComponentColorsFollowTheme(t *testing.T) {
 			t.Logf("白名单跳过 %s：%s", typeName, reason)
 			continue
 		}
-		css, ok := compileComponentCSS(t, typeName)
-		if !ok {
-			continue
-		}
+		css := compileAuditComponent(t, typeName).CSS
 		audited++
 		for _, line := range strings.Split(css, "\n") {
 			if !colorDeclRe.MatchString(strings.TrimSpace(line)) {
@@ -70,27 +66,4 @@ func TestComponentColorsFollowTheme(t *testing.T) {
 		t.Errorf("硬编码颜色（应写成 var(--sky-*, fallback) 才能继承主题）：%s", v)
 	}
 	t.Logf("已审计 %d 个组件的颜色声明", audited)
-}
-
-func compileComponentCSS(t *testing.T, typeName string) (string, bool) {
-	t.Helper()
-	props := a11yProps[typeName]
-	if props == "" {
-		props = "{}"
-	}
-	var children []string
-	for i := 0; i < a11yChildCount[typeName]; i++ {
-		children = append(children, a11yChild(i))
-	}
-	doc := fmt.Sprintf(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"n1","type":%q,"props":%s,"children":[%s]}]}`,
-		typeName, props, strings.Join(children, ","))
-	page, err := builder.ParsePage([]byte(doc))
-	if err != nil {
-		return "", false
-	}
-	compiled, err := compile(t, page, builder.WithCollectionResolver(galleryCollection{}))
-	if err != nil {
-		return "", false
-	}
-	return compiled.CSS, true
 }

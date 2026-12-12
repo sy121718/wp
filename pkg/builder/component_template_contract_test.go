@@ -479,7 +479,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "timeline-ring", typ: "core.timeline", props: `{"mode":"ring","activeIndex":2,"items":[{"tag":"01","title":"第一步"},{"tag":"02","title":"第二步"},{"tag":"03","title":"第三步"}]}`, want: []string{"sky-timeline", "sky-tl-ring", "sky-tl-orbit", "sky-tl-stage", "第二步"}},
 	{name: "icon", typ: "core.icon", props: `{"iconName":"heart","size":"20px"}`, want: []string{"sky-icon", "<svg"}},
 	{name: "social-buttons", typ: "core.social_buttons", props: `{"items":[{"platform":"github","url":"https://github.com/x"},{"platform":"x","url":"https://x.com/x"}]}`, want: []string{"sky-social", "sky-social-btn", `href="https://github.com/x"`, `aria-label="GitHub"`, `data-platform="github"`}, counts: []templateFieldCount{{sub: `class="sky-social-btn"`, n: 2}}},
-	{name: "spacer", typ: "core.spacer", props: `{"height":{"desktop":"40px"}}`, want: []string{"sky-c-n1"}},
+	{name: "spacer", typ: "core.spacer", props: `{"advanced":{"height":{"desktop":"80px","tablet":"48px","mobile":"24px"}}}`, want: []string{"sky-c-n1"}},
 	{name: "rating", typ: "core.rating", props: `{}`},
 	{name: "rating-empty", typ: "core.rating", props: `{"value":0,"max":3}`, want: []string{"sky-star", "评分 0 / 3"}, reject: []string{"sky-star-half"}, counts: []templateFieldCount{{sub: `class="sky-star"`, n: 3}}},
 	{name: "shapedivider", typ: "core.shapedivider", props: `{}`},

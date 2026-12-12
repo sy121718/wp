@@ -1,4 +1,4 @@
-function inspectQuality({root, items, primary, required = []}) {
+function inspectQuality({root, items, primary, required = [], geometryOnly = false}) {
     // 只报告元素序号、样式和尺寸，不把正文、表单值或媒体地址带入质量报告。
     const coverage = {space: 0, hierarchy: 0, consistency: 0, content: 0, balance: 0};
     const findings = [];
@@ -8,6 +8,11 @@ function inspectQuality({root, items, primary, required = []}) {
         el.getBoundingClientRect().width > 1 && el.getBoundingClientRect().height > 1;
     if (!visible(host)) throw new Error(`视觉采样区域不可见: ${root}`);
     const blocks = Array.from(host.querySelectorAll(items)).filter(visible);
+    // 纯间隔组件只测几何尺寸，不能宣称已检查文字或视觉层级。
+    if (geometryOnly) {
+        coverage.space = blocks.length;
+        return {coverage, findings};
+    }
     const issue = (category, rule, target, detail, level = 'review') => {
         findings.push({category, rule, target, detail, level});
     };
@@ -20,7 +25,27 @@ function inspectQuality({root, items, primary, required = []}) {
         // 分配给实际所属区块，不能拿相邻列或浮层替空白卡片填充。
         for (let p = el; p && p !== host; p = p.parentElement) blockInk.get(p)?.push(box);
     }
-    const media = 'img,svg,canvas,video,iframe,input,textarea,select,button';
+    // 字段自身不一定溢出：例如金额被更外层的卡片截断。允许在表格等局部滚动区查看全文。
+    function clippedText(field) {
+        const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+            if (!text.data.trim()) continue;
+            range.selectNodeContents(text);
+            const lines = Array.from(range.getClientRects()).filter(r => r.width > 1 && r.height > 1);
+            for (let p = text.parentElement; p && p !== host.parentElement; p = p.parentElement) {
+                const style = getComputedStyle(p);
+                if (style.display === 'inline') continue;
+                if (['auto', 'scroll'].includes(style.overflowX) && p.scrollWidth > p.clientWidth) break;
+                if (!['hidden', 'clip'].includes(style.overflowX) || !p.offsetWidth) continue;
+                const box = p.getBoundingClientRect();
+                const scale = box.width / p.offsetWidth;
+                const left = box.left + p.clientLeft * scale, right = left + p.clientWidth * scale;
+                if (lines.some(line => line.left < left - 1 || line.right > right + 1)) return true;
+            }
+        }
+        return false;
+    }
+    const media = 'img,svg,canvas,video,iframe,input,textarea,select,button,summary';
     const titles = 'h1,h2,h3,h4,[role=heading],.card-title';
     const actions = 'button,a[role=button],a.btn';
     const candidates = [host, ...host.querySelectorAll('*')];
@@ -68,7 +93,8 @@ function inspectQuality({root, items, primary, required = []}) {
     const bounds = host.getBoundingClientRect();
     const top = Math.max(0, bounds.top), bottom = Math.min(innerHeight, bounds.bottom);
     const screen = ink.filter(r => r.bottom > top && r.top < bottom && r.right > 0 && r.left < innerWidth);
-    if (top < bottom && ink.length && scrollY === 0 && host.scrollTop === 0) {
+    // 固定定位的底栏与浮动按钮不代表正文的首屏起点。
+    if (top < bottom && ink.length && scrollY === 0 && host.scrollTop === 0 && getComputedStyle(host).position !== 'fixed') {
         coverage.balance++;
         const start = Math.min(innerHeight, ...screen.map(r => r.top));
         if (start > innerHeight * .45 && !host.querySelector('[role=progressbar],[aria-busy=true]')) {
@@ -88,7 +114,7 @@ function inspectQuality({root, items, primary, required = []}) {
         const id = `${block.localName}[${i}]`, box = block.getBoundingClientRect();
         coverage.space++;
         coverage.content++;
-        if (!block.innerText?.trim() && !Array.from(block.querySelectorAll(media)).some(visible) &&
+        if (!block.innerText?.trim() && !block.matches(media) && !Array.from(block.querySelectorAll(media)).some(visible) &&
             !block.matches('[aria-busy=true]') && getComputedStyle(block).backgroundImage === 'none') {
             issue('content', 'empty-block', id, '区块没有可见内容，核对绑定、空态或隐藏条件');
         }
@@ -96,6 +122,8 @@ function inspectQuality({root, items, primary, required = []}) {
             const field = block.querySelector(selector);
             if (!visible(field) || !field.innerText.trim() || /^(?:undefined|NaN|\[object Object\]|\{\{.*\}\})$/.test(field.innerText.trim())) {
                 issue('content', 'required-field', id, `必需字段 ${selector} 缺失或未渲染`, 'error');
+            } else if (clippedText(field)) {
+                issue('content', 'clipped-field', id, `必需字段 ${selector} 的文字超出裁剪边界，检查容器列宽和换行`, 'error');
             }
         }
         if (box.height > innerHeight * .4 && !block.matches('table') && getComputedStyle(block).backgroundImage === 'none') {

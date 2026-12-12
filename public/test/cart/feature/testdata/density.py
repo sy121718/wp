@@ -1,4 +1,5 @@
 """同一工程逐档核对正式目录和后台列表，分页靠真实链接推进，不注入 DOM 或接口响应。"""
+from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
 from playwright.sync_api import expect
@@ -14,6 +15,89 @@ FIELDS = {'products': '.row-title-link strong', 'orders': '.row-title-link code,
 
 def amount(row):
     return f"{row['Cents'] // 100}.{row['Cents'] % 100:02d}"
+
+
+def wait_for_catalog(page):
+    # 触发真实懒加载，不能将尚未进入视口的图片当成解码成功。
+    for image in page.locator(CARDS + ' img').all():
+        if not image.evaluate('img => img.complete'):
+            image.scroll_into_view_if_needed()
+    # 卡片错峰入场时坐标不同；按动画的真实终态测量，不能将位移途中的同一行判为两行。
+    page.wait_for_function('''() => document.fonts.status === 'loaded' &&
+        Array.from(document.querySelectorAll('.sky-product-list-item img')).every(i => i.complete) &&
+        Array.from(document.querySelectorAll('.sky-product-list-item')).every(el =>
+            !el.getAnimations().some(a => a.timeline === document.timeline && a.playState === 'running' &&
+                a.effect.getTiming().iterations !== Infinity))''')
+
+
+def card_values(cards, horizontal=False):
+    return cards.evaluate_all('''(cards, horizontal) => cards.map(card => {
+        const link = card.querySelector('.sky-product-list-title a');
+        const img = card.querySelector('img[data-catalog-image]');
+        const loaded = img && img.naturalWidth > 0 && img.width >= (horizontal ? 64 : card.clientWidth * .5);
+        return [link.innerText, link.href, card.querySelector('.sky-product-list-price').innerText,
+            img?.src || '', loaded];
+    })''', horizontal)
+
+
+def components(open_page, origin, records, layout, quality, evidence):
+    samples = []
+    for width in (1440, 768, 375):
+        page = open_page(width)
+        for query, rows in [('', records), ('?q=TS003', records[2:3]), ('?q=TS999', [])]:
+            with page.expect_response(lambda r: urlsplit(r.url).path == '/api/site/product/catalog') as reply:
+                page.goto(origin + '/shop' + query)
+            assert reply.value.json()['data']['total'] == len(rows)
+            expect(page.locator('[data-site-catalog]:not([aria-busy]):not([data-site-error])')).to_have_count(9)
+            expect(page.locator(CARDS)).to_have_count(9 * len(rows))
+            wait_for_catalog(page)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+            for limit in (320, 560, 960):
+                for mode in ('grid', 'auto', 'list'):
+                    root = f'.sky-c-box-{mode}-{limit}'
+                    box = page.locator(root)
+                    state = f'components/{mode}-{limit}-rows-{len(rows)}'
+                    actual = box.evaluate('el => el.clientWidth')
+                    assert abs(actual - min(limit, width)) <= 1, (state, width, actual)
+                    cards = box.locator(CARDS)
+                    expect(cards).to_have_count(len(rows))
+                    if not rows:
+                        expect(box.locator('.sky-product-list-empty')).to_have_text('暂无商品')
+                    expected = {origin + r['Path']: r for r in rows}
+                    for name, href, price, src, loaded in card_values(cards, mode == 'list'):
+                        row = expected.pop(href)
+                        assert (name, ''.join(price.split()), src) == (row['Name'], '¥' + amount(row), row['Image'])
+                        assert not src or loaded, (state, width, '主图未加载或过窄')
+                    assert not expected
+                    items = CARDS if rows else '.sky-product-list-empty'
+                    fields = ['.sky-product-list-title', '.sky-product-list-price'] if rows else []
+                    # 每次先定位当前容器，不能把上一个样本的内容算成它的首屏留白。
+                    box.evaluate("el => el.scrollIntoView({block:'start',behavior:'instant'})")
+                    audit = page.evaluate(quality, dict(root=root, items=items, required=fields))
+                    # 容器本身有响应式内边距，列数要用可用内容宽度，而不是 maxWidth。
+                    available, gap, rem = box.evaluate('''el => {
+                        const style = getComputedStyle(el);
+                        const grid = el.querySelector('.sky-product-list-items');
+                        return [el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+                            grid ? parseFloat(getComputedStyle(grid).columnGap) : 0,
+                            parseFloat(getComputedStyle(document.documentElement).fontSize)];
+                    }''')
+                    columns = 1
+                    if mode == 'grid':
+                        # 320 侧栏应收为单列；560 的手机双列是作者显式选择。
+                        if width == 375:
+                            columns = 2 if limit == 560 else 1
+                        else:
+                            columns = 1 if limit == 320 else 3
+                    elif rows and width >= 768 and mode == 'auto':
+                        columns = max(1, (available + gap) // (15 * rem + gap))
+                    report = page.evaluate(layout, dict(root=root, items=items, columns=columns if rows else 0))
+                    assert report['measured'] == max(1, len(rows)) and not report['errors'], (state, width, report)
+                    if evidence:
+                        box.screenshot(path=Path(evidence) / f'{state}-{width}.png')
+                    samples.append(dict(page='/shop', state=state, theme='site', width=width, audit=audit))
+        page.context.close()
+    return samples
 
 
 def catalog(page, origin, records, sample, keyword=''):
@@ -37,17 +121,8 @@ def catalog(page, origin, records, sample, keyword=''):
         assert len(payload['items']) == count
         if not records:
             expect(page.locator('.sky-product-list-empty')).to_have_text('暂无商品')
-        # 触发真实懒加载，不能将尚未进入视口的图片当成解码成功。
-        for image in page.locator(CARDS + ' img').all():
-            if not image.evaluate('img => img.complete'):
-                image.scroll_into_view_if_needed()
-        page.wait_for_function("Array.from(document.querySelectorAll('.sky-product-list-item img')).every(i => i.complete)")
-        actual = cards.evaluate_all('''cards => cards.map(card => {
-            const link = card.querySelector('.sky-product-list-title a');
-            const img = card.querySelector('img[data-catalog-image]');
-            return [link.innerText, link.href, card.querySelector('.sky-product-list-price').innerText,
-                img?.src || '', img && img.naturalWidth > 0 && img.width >= card.clientWidth * .5];
-        })''')
+        wait_for_catalog(page)
+        actual = card_values(cards)
         missing = []
         for i, (item, values) in enumerate(zip(payload['items'], actual, strict=True)):
             key = item['id']

@@ -56,7 +56,7 @@ func (f *storefront) densityProduct(t *testing.T, n int) densityRow {
 // TestStorefrontDataVisual 在同一个已发布的空目录上逐批增加商品和订单，检查真实分页、筛选与排版。
 func TestStorefrontDataVisual(t *testing.T) {
 	f := newEmptyStorefront(t)
-	pres := f.publish(t)
+	pres := f.publish(t, nil)
 	rows := make([]densityRow, 0, 100)
 	for _, count := range []int{0, 1, 10, 100} {
 		var targets []presentationcontract.DetailTarget
@@ -68,17 +68,64 @@ func TestStorefrontDataVisual(t *testing.T) {
 		if len(targets) > 0 {
 			shopCheck(t, pres.PublishDetails(t.Context(), f.projectID, "product", targets))
 		}
-		t.Run(fmt.Sprintf("rows-%d", count), func(t *testing.T) { f.checkDensity(t, rows) })
+		t.Run(fmt.Sprintf("rows-%d", count), func(t *testing.T) {
+			want := map[string]int{"site": 1, "light": 4, "dark": 4}
+			if count == 100 {
+				// 商品中心 9 页，三张后台表各 5 页，主档整页；有筛选的列表再各测命中和空结果。
+				want = map[string]int{"site": 9 + 2, "light": 3*(5+2) + 1, "dark": 3*(5+2) + 1}
+			}
+			f.checkSamples(t, "density", rows, want)
+		})
 	}
 }
 
-func (f *storefront) checkDensity(t *testing.T, rows []densityRow) {
+// TestStorefrontComponentVisual 将相同的动态来源放进不同宽度的正式容器，不用浏览器注入样式模拟排版。
+func TestStorefrontComponentVisual(t *testing.T) {
+	f := newEmptyStorefront(t)
+	var sections []json.RawMessage
+	for _, width := range []int{320, 560, 960} {
+		for _, mode := range []string{"grid", "auto", "list"} {
+			layout, columns, mobile := "grid", "auto", "1"
+			if mode == "grid" {
+				columns = "3"
+				if width == 560 {
+					mobile = "2"
+				}
+			} else if mode == "list" {
+				layout = "list"
+			}
+			id := fmt.Sprintf("%s-%d", mode, width)
+			sections = append(sections, json.RawMessage(fmt.Sprintf(`{
+				"id":"box-%[1]s","type":"core.container","props":{"tag":"section",
+				"advanced":{"width":{"desktop":"100%%"},"maxWidth":{"desktop":"%[2]dpx"}}},
+				"children":[{"id":"items-%[1]s","type":"core.productList","props":{
+				"dataMode":"collection","collectionSource":"content:product","filterStatus":"published",
+				"layout":"%[3]s","columns":"%[4]s","columnsMobile":"%[5]s","titleField":"item.name","imageField":"item.images",
+				"priceField":"item.priceRange","linkField":"item.url"}}]}`, id, width, layout, columns, mobile)))
+		}
+	}
+	doc, err := json.Marshal(map[string]any{"settings": map[string]any{"layout": map[string]string{"mode": "full"}}, "root": sections})
+	shopCheck(t, err)
+	pres := f.publish(t, doc)
+	var rows []densityRow
+	var targets []presentationcontract.DetailTarget
+	for n := 1; n <= 5; n++ {
+		row := f.densityProduct(t, n)
+		rows = append(rows, row)
+		targets = append(targets, presentationcontract.DetailTarget{EntityID: row.ID, DefaultPath: row.Path})
+	}
+	shopCheck(t, pres.PublishDetails(t.Context(), f.projectID, "product", targets))
+	// 每种布局和容器都检查空结果、单件大金额及五件混合内容。
+	f.checkSamples(t, "components", rows, map[string]int{"site": len(sections) * 3})
+}
+
+func (f *storefront) checkSamples(t *testing.T, scenario string, rows []densityRow, want map[string]int) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
 	input, err := json.Marshal(rows)
 	shopCheck(t, err)
-	cmd := exec.CommandContext(ctx, "python3", "-B", f.script, f.url, f.projectID, "density")
+	cmd := exec.CommandContext(ctx, "python3", "-B", f.script, f.url, f.projectID, scenario)
 	cmd.Stdin = bytes.NewReader(input)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -95,11 +142,6 @@ func (f *storefront) checkDensity(t *testing.T, rows []densityRow) {
 	}
 	shopCheck(t, json.Unmarshal(out, &result))
 	// 每种视口分别检查访客页和两套后台主题，不用总数替代某个缺失的视口。
-	want := map[string]int{"site": 1, "light": 4, "dark": 4}
-	if len(rows) == 100 {
-		// 商品中心 9 页，三张后台表各 5 页，主档整页；有筛选的列表再各测命中和空结果。
-		want = map[string]int{"site": 9 + 2, "light": 3*(5+2) + 1, "dark": 3*(5+2) + 1}
-	}
 	seen := make(map[string]bool)
 	counts := make(map[int64]map[string]int)
 	for _, s := range result.Samples {

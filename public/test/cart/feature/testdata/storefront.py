@@ -69,7 +69,8 @@ def buy(width):
     catalog = page.locator('[data-site-catalog]')
     link = catalog.locator('a[href$="/products/item-1"]').filter(has_text='棉质口袋短袖').first
     expect(link).to_be_visible()
-    page.wait_for_function("Array.from(document.querySelectorAll('[data-site-catalog] img')).every(img => img.complete)")
+    from density import wait_for_catalog
+    wait_for_catalog(page)
     check(page, 'catalog')
     check_grid(page, 'catalog', '.sky-c-catalog-section', '.sky-product-list-item',
                {375: 1, 768: 2, 1440: 3}[width], 'img[data-catalog-image]')
@@ -156,7 +157,10 @@ def admin(width):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get('GOWP_CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox', '--disable-background-networking'])
     try:
-        if sku == 'density':
+        if sku == 'components':
+            from density import components
+            samples.extend(components(open_page, origin, json.load(sys.stdin), layout, quality, evidence))
+        elif sku == 'density':
             from density import sweep
             samples.extend(sweep(open_page, origin, project, json.load(sys.stdin), probes, check))
         elif paid:

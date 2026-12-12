@@ -17,32 +17,64 @@ func a11yChild(i int) string {
 }
 
 var a11yProps = map[string]string{
-	"core.accordion": `{"items":[{"title":"问题一"}]}`,
-	"core.badge":     `{"text":"新"}`,
-	"core.barlist":   `{"title":"来源","items":[{"label":"搜索","value":60},{"label":"直接","value":40}]}`,
-	"core.button":    `{"action":"external","text":"按钮","value":"https://example.com/x"}`,
-	"core.card":      `{"title":"标题","text":"正文"}`,
-	"core.container": `{"tag":"section","layout":{"engine":"flex","flex":{"direction":"column"}}}`,
-	"core.countdown": `{"targetDate":"2030-01-01 00:00:00"}`,
-	"core.datalist":  `{"title":"参数","items":[{"label":"材质","text":"铝合金"}]}`,
-	"core.faq":       `{"items":[{"question":"问题一","answer":"答案一"}]}`,
-	"core.form":      `{"submitLabel":"提交","fields":[{"type":"text","label":"姓名","name":"name"},{"type":"email","label":"邮箱","name":"email"},{"type":"textarea","label":"留言","name":"msg"},{"type":"select","label":"城市","name":"city","options":["北京"]},{"type":"checkbox","label":"同意","name":"agree"}]}`,
-	"core.gallery":   `{"items":[{"url":"/a.jpg","alt":"示例图"}]}`,
-	"core.heading":   `{"text":"标题","tag":"h2"}`,
-	"core.image":     `{"src":"/a.jpg","alt":"示例图"}`,
-	"core.list":      `{"items":[{"text":"条目一"}]}`,
-	"core.nav":       `{"items":[{"label":"首页","url":"/"},{"label":"关于","url":"/about"}]}`,
-	"core.progress":  `{"value":60}`,
-	"core.quote":     `{"text":"引用内容","author":"作者"}`,
-	"core.rating":    `{"value":4}`,
-	"core.statcard":  `{"label":"月活","value":"24,800","delta":"+12%","sparkline":"10,14,20"}`,
-	"core.tabs":      `{"tabs":[{"label":"一"},{"label":"二"}]}`,
-	"core.text":      `{"text":"正文"}`,
-	"core.video":     `{"url":"/a.mp4"}`,
+	"core.accordion":  `{"items":[{"title":"问题一"}]}`,
+	"core.badge":      `{"text":"新"}`,
+	"core.barlist":    `{"title":"来源","items":[{"label":"搜索","value":60},{"label":"直接","value":40}]}`,
+	"core.button":     `{"action":"external","text":"按钮","value":"https://example.com/x"}`,
+	"core.card":       `{"title":"标题","text":"正文"}`,
+	"core.container":  `{"tag":"section","layout":{"engine":"flex","flex":{"direction":"column"}}}`,
+	"core.countdown":  `{"targetDate":"2030-01-01 00:00:00"}`,
+	"core.datalist":   `{"title":"参数","items":[{"label":"材质","text":"铝合金"}]}`,
+	"core.faq":        `{"items":[{"question":"问题一","answer":"答案一"}]}`,
+	"core.form":       `{"submitLabel":"提交","fields":[{"type":"text","label":"姓名","name":"name"},{"type":"email","label":"邮箱","name":"email"},{"type":"textarea","label":"留言","name":"msg"},{"type":"select","label":"城市","name":"city","options":["北京"]},{"type":"checkbox","label":"同意","name":"agree"}]}`,
+	"core.gallery":    `{"items":[{"url":"https://media.example.test/a.jpg","alt":"示例图"}]}`,
+	"core.heading":    `{"text":"标题","tag":"h2"}`,
+	"core.image":      `{"src":"https://media.example.test/a.jpg","alt":"示例图"}`,
+	"core.list":       `{"items":[{"text":"条目一"}]}`,
+	"core.nav":        `{"items":[{"label":"首页","url":"/"},{"label":"关于","url":"/about"}]}`,
+	"core.progress":   `{"value":60}`,
+	"core.quote":      `{"text":"引用内容","author":"作者"}`,
+	"core.rating":     `{"value":4}`,
+	"core.statcard":   `{"label":"月活","value":"24,800","delta":"+12%","sparkline":"10,14,20"}`,
+	"core.tabs":       `{"tabs":[{"label":"一"},{"label":"二"}]}`,
+	"core.text":       `{"text":"正文"}`,
+	"core.video":      `{"url":"https://media.example.test/a.mp4"}`,
+	"core.globalref":  `{"blockId":"shared"}`,
+	"core.layoutSlot": `{"slot":"header","blockId":"shared"}`,
 }
 
 var a11yChildCount = map[string]int{
 	"core.accordion": 1, "core.container": 1, "core.marquee": 1, "core.slider": 1, "core.tabs": 2,
+}
+
+type auditBlocks struct{}
+
+// ResolveBlockRoot 为引用类组件提供实际可审计的子树。
+func (auditBlocks) ResolveBlockRoot(id string) ([]*core.Node, error) {
+	if id != "shared" {
+		return nil, fmt.Errorf("未知区块 %q", id)
+	}
+	return []*core.Node{{ID: "section-title", Type: "core.heading", Props: []byte(`{"tag":"h2","text":"配送与退换"}`)}}, nil
+}
+
+// 两项审计共用装配。新组件不能靠编译失败绕过检查。
+func compileAuditComponent(t *testing.T, typeName string) *builder.CompiledPage {
+	t.Helper()
+	props := a11yProps[typeName]
+	if props == "" {
+		props = "{}"
+	}
+	var children []string
+	for i := 0; i < a11yChildCount[typeName]; i++ {
+		children = append(children, a11yChild(i))
+	}
+	doc := fmt.Sprintf(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"n1","type":%q,"props":%s,"children":[%s]}]}`,
+		typeName, props, strings.Join(children, ","))
+	compiled, err := compile(t, mustParse(t, doc), builder.WithCollectionResolver(galleryCollection{}), builder.WithBlockResolver(auditBlocks{}))
+	if err != nil {
+		t.Fatalf("%s 无法编译审计样本：%v", typeName, err)
+	}
+	return compiled
 }
 
 func TestComponentA11yAudit(t *testing.T) {
@@ -51,32 +83,8 @@ func TestComponentA11yAudit(t *testing.T) {
 		t.Fatal("组件类型列表为空")
 	}
 	violations := map[string][]string{}
-	var audited, skipped []string
-
 	for _, typeName := range types {
-		props := a11yProps[typeName]
-		if props == "" {
-			props = "{}"
-		}
-		var children []string
-		for i := 0; i < a11yChildCount[typeName]; i++ {
-			children = append(children, a11yChild(i))
-		}
-		doc := fmt.Sprintf(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"n1","type":%q,"props":%s,"children":[%s]}]}`,
-			typeName, props, strings.Join(children, ","))
-		page, err := builder.ParsePage([]byte(doc))
-		if err != nil {
-			t.Errorf("%s 文档解析失败: %v", typeName, err)
-			continue
-		}
-
-		compiled, err := compile(t, page, builder.WithCollectionResolver(galleryCollection{}))
-		if err != nil {
-
-			skipped = append(skipped, typeName+" → "+err.Error())
-			continue
-		}
-		audited = append(audited, typeName)
+		compiled := compileAuditComponent(t, typeName)
 		for _, v := range auditHTML(compiled.HTML) {
 			violations[typeName] = append(violations[typeName], v)
 		}
@@ -90,11 +98,7 @@ func TestComponentA11yAudit(t *testing.T) {
 	for _, k := range keys {
 		t.Errorf("%s：%s", k, strings.Join(violations[k], "；"))
 	}
-	if len(skipped) > 0 {
-		sort.Strings(skipped)
-		t.Logf("跳过的组件（参数不足或需特殊装配，需人工确认 a11y）：%s", strings.Join(skipped, " | "))
-	}
-	t.Logf("已审计组件 %d / %d", len(audited), len(types))
+	t.Logf("已审计组件 %d 个", len(types))
 }
 
 func auditHTML(htmlText string) []string {

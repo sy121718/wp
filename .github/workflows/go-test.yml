@@ -342,6 +342,7 @@ jobs:
              "TestVisualQualityControls/正常页面", "TestVisualQualityControls/空间利用率", "TestVisualQualityControls/视觉层级",
              "TestVisualQualityControls/设计一致性", "TestVisualQualityControls/内容完整性", "TestVisualQualityControls/视觉平衡",
              "TestVisualQualityControls/内容区滚动后不再计入首屏",
+             "TestVisualQualityControls/祖先裁剪必需金额", "TestVisualQualityControls/局部可滚动金额",
              "TestLayoutControls/窄屏单列缩成内容宽度", "TestLayoutControls/第二张主图缺失", "TestLayoutControls/末行未满",
              "TestVisitorGuideBrowser", "TestVisitorGuideBrowser/320", "TestVisitorGuideBrowser/375",
              "TestVisitorGuideBrowser/768", "TestVisitorGuideBrowser/1440"] as $required |
@@ -363,6 +364,17 @@ jobs:
             dpkg-deb -x redis-server_*.deb journey-redis
             echo "$RUNNER_TEMP/journey-redis/usr/bin" >> "$GITHUB_PATH"
           fi
+      - name: Builder component registry, rendering and interaction
+        env:
+          GOWP_TEST_EVIDENCE: ${{ runner.temp }}/ui-evidence
+          GOWP_FORM_BROWSER: "1"
+          GOWP_JET_BROWSER: "1"
+        run: |
+          set -euo pipefail
+          go test -tags uitest -count=1 -timeout 7m -json \
+            -run '^(TestBuilderComponentBrowser|TestComponentRegistryComplete|TestComponentTemplateFieldContract|TestComponentA11yAudit|TestComponentColorsFollowTheme|TestPublishedWidgetIdentityBrowser|TestCoreFormRealBrowser)$' \
+            ./pkg/builder ./public/test/builder/unit \
+            | jq -c 'select(.Action != "output" or ((.Output // "") | test("_test.go:[0-9]+: |core\\.[A-Za-z_]+-(publish|preview)-")))' | tee "$RUNNER_TEMP/builder.jsonl"
       - name: First site and published form journeys
         env:
           GOWP_OWNER_BROWSER: "1"
@@ -384,17 +396,19 @@ jobs:
           mkdir -p "$GOWP_TEST_EVIDENCE"
           # 只跑确定性业务反例，10/50/100 并发容量测试由本机显式运行。
           go test -tags uitest -json -p 2 -count=1 -timeout 9m \
-            -run '^Test(Storefront(Publication|Browser|DataVisual|PaidReceipt|WithdrawnProduct|ConcurrentReplay|DelayedPayment|BundleLastUnit)|ProductCatalog(WaitsForActivation|CommitRecovery)|PagePublishAllReportsPartialFailure|OrderCheckoutRechecksSaleFacts|Analytics(StorefrontTrails|TrailIsolation)|ConcurrentCancelAndPayKeepSingleOutcome)$' \
+            -run '^Test(Storefront(Publication|Browser|DataVisual|ComponentVisual|PaidReceipt|WithdrawnProduct|ConcurrentReplay|DelayedPayment|BundleLastUnit)|ProductCatalog(WaitsForActivation|CommitRecovery)|PagePublishAllReportsPartialFailure|OrderCheckoutRechecksSaleFacts|Analytics(StorefrontTrails|TrailIsolation)|ConcurrentCancelAndPayKeepSingleOutcome)$' \
             ./public/test/{cart,order,product,page,analytics}/feature \
             | jq -c 'select(.Action != "output" or ((.Output // "") | test("_test.go:[0-9]+: |AssertionError|TimeoutError")))' | tee "$RUNNER_TEMP/storefront.jsonl"
       - name: Collect browser quality report
         if: always()
         run: |
-          python3 scripts/quality-report.py "$RUNNER_TEMP/ui-writes.jsonl" "$RUNNER_TEMP/journeys.jsonl" "$RUNNER_TEMP/storefront.jsonl" \
+          python3 scripts/quality-report.py "$RUNNER_TEMP/ui-writes.jsonl" "$RUNNER_TEMP/builder.jsonl" "$RUNNER_TEMP/journeys.jsonl" "$RUNNER_TEMP/storefront.jsonl" \
             --require TestAdminVisualSweep TestAdminVisualSweep/light/admin/pages/375 TestAdminVisualSweep/dark/admin/pages/1440 \
+            TestBuilderComponentBrowser TestComponentRegistryComplete TestComponentTemplateFieldContract TestComponentA11yAudit TestComponentColorsFollowTheme \
+            TestPublishedWidgetIdentityBrowser TestCoreFormRealBrowser \
             TestAdminWrites TestVisitorGuideBrowser TestVisualControls TestLayoutControls TestVisualQualityControls TestFirstSiteBrowser TestPublishedFormInboxBrowser \
             TestStorefrontPublication TestStorefrontBrowser TestStorefrontPaidReceipt TestStorefrontWithdrawnProduct \
-            TestStorefrontDataVisual TestStorefrontDataVisual/rows-{0,1,10,100} \
+            TestStorefrontComponentVisual TestStorefrontDataVisual TestStorefrontDataVisual/rows-{0,1,10,100} \
             TestStorefrontConcurrentReplay TestStorefrontDelayedPayment TestStorefrontBundleLastUnit TestOrderCheckoutRechecksSaleFacts \
             TestProductCatalogWaitsForActivation TestProductCatalogCommitRecovery TestPagePublishAllReportsPartialFailure \
             TestAnalyticsStorefrontTrails TestAnalyticsTrailIsolation TestConcurrentCancelAndPayKeepSingleOutcome \
@@ -402,7 +416,13 @@ jobs:
           # 三视口，访客单主题、后台双主题；百条档含所有分页与筛选。另有指南 4 个、商城 9 个样本。
           jq -e '([.metrics[] | select(.metric == "LAYOUT-SWEEP").value.samples] | first) as $admin |
             [.tests[] | select(.test | startswith("TestStorefrontDataVisual/rows-")) | .visualSamples] as $density |
-            ($density == [27,27,27,165]) and $admin > 0 and (.visual.samples == $admin + 13 + ($density | add)) and
+            [.tests[] | select(.test == "TestStorefrontComponentVisual") | .visualSamples] as $components |
+            ([.metrics[] | select(.metric == "BUILDER-SWEEP").value] | first) as $builder |
+            [.tests[] | select(.test | startswith("TestBuilderComponentBrowser/"))] as $types |
+            ($builder.types > 0) and ($builder.types == ($types | length)) and ($builder.samples == $builder.types * 6) and
+            ([.tests[] | select(.test == "TestBuilderComponentBrowser") | .visualSamples] == [$builder.samples]) and
+            ($density == [27,27,27,165]) and ($components == [81]) and $admin > 0 and
+            (.visual.samples == $admin + 13 + ($density | add) + $components[0] + $builder.samples) and
             all(.visual.coverage[]; .measured > 0)' "$RUNNER_TEMP/browser-report.json"
       - uses: actions/upload-artifact@v4
         if: always()

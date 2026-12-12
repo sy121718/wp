@@ -345,6 +345,9 @@
         searchInput.addEventListener('keydown', searchOnKeydown);
         // label[for] 点击会把焦点交给被隐藏的原生 select，转给可见触发器。
         function focusTrigger() { trigger.focus(); }
+        // 标签还会转发 click。阻止隐藏的原生菜单抢走键盘输入，保留焦点转移。
+        function preventNativePicker(e: Event) { e.preventDefault(); }
+        sel.addEventListener('click', preventNativePicker);
         sel.addEventListener('focus', focusTrigger);
         sel.addEventListener('change', sync);
         // option 增删/禁用/隐藏后重建菜单；若 HTMX settle 抹掉 wbs-native 等隐藏属性，立即补回。
@@ -379,6 +382,7 @@
                 searchInput.removeEventListener('input', searchOnInput);
                 searchInput.removeEventListener('click', searchOnClick);
                 searchInput.removeEventListener('keydown', searchOnKeydown);
+                sel.removeEventListener('click', preventNativePicker);
                 sel.removeEventListener('focus', focusTrigger);
                 sel.removeEventListener('change', sync);
                 instances.delete(sel);

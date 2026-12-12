@@ -176,6 +176,20 @@ func TestVisualQualityControls(t *testing.T) {
 			t.Fatalf("未识别 %s：%+v", tc.rule, r)
 		})
 	}
+	t.Run("图标与底栏不是正文空白", func(t *testing.T) {
+		if err := s.Navigate(server.URL); err != nil {
+			t.Fatal(err)
+		}
+		r, err := Eval[QualityReport](s, `(() => {
+			const main = document.querySelector('main');
+			main.style.cssText = 'position:fixed;bottom:0';
+			main.innerHTML = '<svg width="24" height="24"><circle cx="12" cy="12" r="10"/></svg>';
+			return (`+inspectQuality+`)({root:'main',items:'svg'});
+		})()`)
+		if err != nil || len(r.Findings) != 0 || r.Coverage["space"] != 1 || r.Coverage["balance"] != 0 {
+			t.Fatalf("固定图标误报：%+v %v", r, err)
+		}
+	})
 	t.Run("内容区滚动后不再计入首屏", func(t *testing.T) {
 		if err := s.Navigate(server.URL); err != nil {
 			t.Fatal(err)
@@ -194,6 +208,32 @@ func TestVisualQualityControls(t *testing.T) {
 			t.Fatalf("续载后仍应测量卡片，但不能重复计算首屏：%+v %v", r, err)
 		}
 	})
+	for _, tc := range []struct{ name, overflow string }{
+		{"祖先裁剪必需金额", "hidden"}, {"局部可滚动金额", "auto"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := s.Navigate(server.URL); err != nil {
+				t.Fatal(err)
+			}
+			// 字段自身有足够宽度；只有检查外层裁剪边界才能发现数字丢失。
+			r, err := Eval[QualityReport](s, `(() => {
+				const field = document.querySelector('article p');
+				field.style.cssText = 'width:48px;overflow-x:`+tc.overflow+`';
+				field.innerHTML = '<strong style="white-space:nowrap">¥ 9876543.21</strong>';
+				return (`+inspectQuality+`)({root:'main',items:'article:first-child',required:['strong']});
+			})()`)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.overflow == "hidden" {
+				if len(r.Findings) != 1 || r.Findings[0].Rule != "clipped-field" || r.Findings[0].Level != "error" {
+					t.Fatalf("未识别祖先裁剪：%+v", r)
+				}
+			} else if len(r.Findings) != 0 {
+				t.Fatalf("正常滚动被误报：%+v", r)
+			}
+		})
+	}
 	t.Run("必需字段缺失", func(t *testing.T) {
 		if err := s.Navigate(server.URL); err != nil {
 			t.Fatal(err)

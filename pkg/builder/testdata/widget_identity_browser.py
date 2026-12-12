@@ -51,7 +51,7 @@ with sync_playwright() as pw:
             assert page.locator('.sky-c-tabs').evaluate_all('ns => ns.map(n => n.dataset.skyId)') == ['tabs', 'tabs']
 
         page.goto('http://shop.test/lightbox#author-photo')
-        page.locator(':target').click()
+        page.locator(':target [data-sky-lightbox-open]').click()
         assert page.locator('.sky-lightbox:target').is_visible()
         page.get_by_role('link', name='关闭').click()
         assert page.locator(':target').get_attribute('id') == 'author-photo'

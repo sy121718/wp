@@ -153,11 +153,11 @@ func newStorefront(t *testing.T) *storefront {
 		_, err := f.products.Update(t.Context(), &productdto.UpdateReq{ProjectID: f.projectID, ID: id, Images: []string{f.url + image}})
 		shopCheck(t, err)
 	}
-	f.publish(t, f.first.id, f.second.id)
+	f.publish(t, nil, f.first.id, f.second.id)
 	return f
 }
 
-func (f *storefront) publish(t *testing.T, ids ...string) *presentationservice.Service {
+func (f *storefront) publish(t *testing.T, catalog json.RawMessage, ids ...string) *presentationservice.Service {
 	ctx := t.Context()
 	registry, collections := core.NewEntitySourceRegistry(), core.NewCollectionRegistry()
 	producthttp.RegisterProductSources(registry, collections, f.products)
@@ -195,7 +195,10 @@ func (f *storefront) publish(t *testing.T, ids ...string) *presentationservice.S
 	}
 	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), routes, f.projects, blocks, collections, nil, nil)
 	pages.Link(pageservice.PageLinkDeps{Products: f.products, Entities: registry, CheckoutCountries: countries, Presentation: pres})
-	page, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: f.projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/shop", DraftDocument: preset("product-center")})
+	if catalog == nil {
+		catalog = preset("product-center")
+	}
+	page, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: f.projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/shop", DraftDocument: catalog})
 	shopCheck(t, err)
 	_, err = pages.Build(ctx, &pagedto.BuildReq{ID: page.ID})
 	shopCheck(t, err)
@@ -318,7 +321,7 @@ func (f *storefront) browser(t *testing.T, paid []string) []string {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "python3", append([]string{f.script, f.url, f.projectID, f.first.blue}, paid...)...)
+	cmd := exec.CommandContext(ctx, "python3", append([]string{"-B", f.script, f.url, f.projectID, f.first.blue}, paid...)...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

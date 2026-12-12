@@ -276,6 +276,16 @@ func TestRenderDocumentUIUsesAttributesOnly(t *testing.T) {
 	}
 }
 
+// TestLocalOverlayAssetsWithoutHtmx 防止纯客户端浮层在初始化前因写入扩展缺少依赖而中断。
+func TestLocalOverlayAssetsWithoutHtmx(t *testing.T) {
+	for _, attr := range []string{"data-modal", "data-drawer"} {
+		script := uiScriptForTest(t, `<dialog `+attr+`></dialog>`, uiSrcForTest())
+		if script == "" || strings.Contains(script, "/* htmx */") || strings.Contains(script, "/* wp-htmx */") {
+			t.Errorf("%s 应保留浮层脚本且不引入写入链路：%s", attr, script)
+		}
+	}
+}
+
 func TestWriteAssetsRequireHTMLBaseAndHtmxInOrder(t *testing.T) {
 	content := `<form data-write hx-post="/products/create" hx-target="#result" hx-swap="innerHTML"></form>`
 	script := uiScriptForTest(t, content, uiSrcForTest())

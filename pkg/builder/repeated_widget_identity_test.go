@@ -26,8 +26,9 @@ func (repeatedWidgetRows) ResolveCollection(context.Context, string, map[string]
 
 func repeatedTabsPage(t *testing.T, container string) *Page {
 	t.Helper()
-	tabs := withChildren("tabs", "core.tabs", `{"advanced":{"customId":"tabs-anchor"},"tabs":[{"label":"甲"},{"label":"乙"}]}`,
-		probeNode("first", "core.text", `{"text":"甲行","advanced":{"customId":"first-anchor"}}`),
+	// 使用正式标题锚点，重复副本只保留一个可寻址目标。
+	tabs := withChildren("tabs", "core.tabs", `{"tabs":[{"label":"甲"},{"label":"乙"}]}`,
+		probeNode("first", "core.heading", `{"text":"甲行","tag":"h3","anchorId":"tabs-anchor"}`),
 		probeNode("second", "core.text", `{"text":"乙行"}`))
 	rating := probeNode("stars", "core.rating", `{"value":2.5,"max":5}`)
 	outer := withChildren("stack", "core.cardstack", `{"collectionSource":"content:article","cardTitleField":"title"}`, tabs, rating)
@@ -154,17 +155,18 @@ func TestPublishedWidgetIdentityBrowser(t *testing.T) {
 		t.Skip("设置 GOWP_JET_BROWSER=1，使用本机 Playwright 与 Chromium 离线验收")
 	}
 	pages := map[string]*Page{"collection": repeatedTabsPage(t, "collection"), "marquee": repeatedTabsPage(t, "marquee")}
-	pages["lightbox"] = frontendPage(t, `[{"id":"photo","type":"core.image","props":{"src":"http://shop.test/photo.svg","alt":"示例图","clickAction":"lightbox","advanced":{"customId":"author-photo"}}}]`)
+	pages["lightbox"] = frontendPage(t, `[{"id":"album","type":"core.container","props":{"anchorId":"author-photo"},"children":[
+		{"id":"photo","type":"core.image","props":{"src":"http://shop.test/photo.svg","alt":"示例图","clickAction":"lightbox"}}]}]`)
 	pages["drawer"] = frontendPage(t, `[
-		{"id":"trigger","type":"core.button","props":{"text":"开启抽屉","value":"drawer-trigger","action":"anchor","advanced":{"customId":"drawer-trigger"}}},
+		{"id":"trigger","type":"core.button","props":{"text":"开启抽屉","value":"drawer-trigger","action":"anchor"}},
 		{"id":"panel","type":"core.container","props":{"tag":"div","drawer":{"enabled":true,"side":"right","triggerId":"drawer-trigger","overlay":true}},"children":[{"id":"txt","type":"core.text","props":{"text":"面板内容"}}]},
-		{"id":"trigger2","type":"core.button","props":{"text":"第二抽屉","value":"side-button","action":"anchor","advanced":{"customId":"side-button"}}},
+		{"id":"trigger2","type":"core.button","props":{"text":"第二抽屉","value":"side-button","action":"anchor"}},
 		{"id":"other","type":"core.container","props":{"tag":"div","drawer":{"enabled":true,"side":"left","triggerId":"side-button"}},"children":[{"id":"other-text","type":"core.text","props":{"text":"第二面板"}}]}
 	]`)
 	dir := t.TempDir()
 	set, src := frontendComponentSet(t), realUISources(t)
 	for name, page := range pages {
-		cp, err := Compile(page, WithComponentSet(set), WithCompileMode(CompileModePublish), WithCollectionResolver(repeatedWidgetRows{}), WithUIStyle(templates.UICSS()), WithUISources(src))
+		cp, err := Compile(page, WithComponentSet(set), WithCompileMode(CompileModePublish), WithCollectionResolver(repeatedWidgetRows{}), WithUIStyle(templates.UICSS()), WithUISources(src), WithEnhanceSource(crosscheckEnhanceSource(t)))
 		if err != nil {
 			t.Fatal(err)
 		}
