@@ -138,8 +138,15 @@ func (s *Service) Summary(ctx context.Context, req *analyticsdto.SummaryReq) (re
 		})
 	}
 	paths := make([]analyticsdto.PathCount, 0, len(pathRows))
+	var maxPathViews int64
 	for _, row := range pathRows {
+		if row.Views > maxPathViews {
+			maxPathViews = row.Views
+		}
 		paths = append(paths, analyticsdto.PathCount{Path: row.Path, Views: row.Views, Visitors: row.Visitors})
+	}
+	for i := range paths {
+		paths[i].SharePct = utils.ShareBarWidth(float64(paths[i].Views), float64(maxPathViews))
 	}
 
 	var nextViews int64
