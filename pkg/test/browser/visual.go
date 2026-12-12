@@ -64,7 +64,20 @@ var inspectQuality string
 
 // InspectQuality 检查内容分布、视觉层级、同类样式、内容完整性和首屏平衡。
 func (s *Session) InspectQuality(root, items, primary string) (QualityReport, error) {
-	expr := fmt.Sprintf("(%s)({root:%s,items:%s,primary:%s})", inspectQuality, jsString(root), jsString(items), jsString(primary))
+	return s.InspectQualityWith(root, items, primary, nil, false)
+}
+
+// InspectQualityWith 追加业务必需字段，并可只测几何（纯间隔组件不冒充内容检查）。
+func (s *Session) InspectQualityWith(root, items, primary string, required []string, geometryOnly bool) (QualityReport, error) {
+	if required == nil {
+		required = []string{}
+	}
+	req, err := json.Marshal(required)
+	if err != nil {
+		return QualityReport{}, err
+	}
+	expr := fmt.Sprintf("(%s)({root:%s,items:%s,primary:%s,required:%s,geometryOnly:%t})",
+		inspectQuality, jsString(root), jsString(items), jsString(primary), req, geometryOnly)
 	return Eval[QualityReport](s, expr)
 }
 

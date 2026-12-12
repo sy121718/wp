@@ -287,6 +287,33 @@ func (s *Session) ConfirmClick(selector string, timeout time.Duration) error {
 	}
 }
 
+// Hover 把真实指针移到元素中心，用于测量悬停态。元素需已可见。
+func (s *Session) Hover(selector string, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(s.ctx, timeout)
+	defer cancel()
+	expr := fmt.Sprintf(`(() => {
+		const el = document.querySelector(%s);
+		if (!el) return null;
+		el.scrollIntoView({block:'center', inline:'center'});
+		const r = el.getBoundingClientRect();
+		if (r.width < 1 || r.height < 1) return null;
+		return [r.x + r.width / 2, r.y + r.height / 2];
+	})()`, jsString(selector))
+	center, err := chromedp.Run(ctx, chromedp.Evaluate[[]float64](expr))
+	if err != nil {
+		return err
+	}
+	if len(center) != 2 {
+		return fmt.Errorf("悬停目标 %s 不可见", selector)
+	}
+	return chromedp.Do(ctx, chromedp.MouseEvent(chromedp.MouseMoved, center[0], center[1]))
+}
+
+// MoveMouse 把指针移到视口坐标，用于清除悬停态。
+func (s *Session) MoveMouse(x, y float64) error {
+	return chromedp.Do(s.ctx, chromedp.MouseEvent(chromedp.MouseMoved, x, y))
+}
+
 // ClickExpr 执行点击表达式，返回表达式结果（"clicked"/"not-found" 等）。
 func (s *Session) ClickExpr(expr string) (string, error) {
 	return Eval[string](s, expr)

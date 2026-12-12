@@ -1,4 +1,6 @@
 function inspectQuality({root, items, primary, required = [], geometryOnly = false}) {
+    // 调用方可能显式传 null；默认参数只覆盖 undefined。
+    required = required || [];
     // 只报告元素序号、样式和尺寸，不把正文、表单值或媒体地址带入质量报告。
     const coverage = {space: 0, hierarchy: 0, consistency: 0, content: 0, balance: 0};
     const findings = [];
