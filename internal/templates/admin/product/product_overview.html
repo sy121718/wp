@@ -56,28 +56,34 @@
         <section class="card card-body">
             <h2 class="card-title">{{ t("poOvByUnits", "销量排行") }}</h2>
             {{if len(.ByUnits) == 0}}<p class="hint">{{ t("poOvEmpty", "这段时间没有计入消费的商品。") }}</p>{{else}}
-            <table class="data-table">
-                <thead><tr><th>{{ t("poOvProduct", "商品") }}</th><th>{{ t("poOvUnits", "销量") }}</th></tr></thead>
-                <tbody>{{range _, r := .ByUnits}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td data-label="{{ t("poOvUnits", "销量") }}"><span class="hbar-cell">{{if isset(r.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{r.Value}}</span></span></td></tr>{{end}}</tbody>
-            </table>
+            <div class="table-wrap table-scroll" tabindex="0">
+                <table class="data-table">
+                    <thead><tr><th>{{ t("poOvProduct", "商品") }}</th><th>{{ t("poOvUnits", "销量") }}</th></tr></thead>
+                    <tbody>{{range _, r := .ByUnits}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td data-label="{{ t("poOvUnits", "销量") }}"><span class="hbar-cell">{{if isset(r.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{r.Value}}</span></span></td></tr>{{end}}</tbody>
+                </table>
+            </div>
             {{end}}
         </section>
         <section class="card card-body">
             <h2 class="card-title">{{ t("poOvBySales", "净销售额排行") }}</h2>
             {{if len(.BySales) == 0}}<p class="hint">{{ t("poOvEmpty", "这段时间没有计入消费的商品。") }}</p>{{else}}
-            <table class="data-table">
-                <thead><tr><th>{{ t("poOvProduct", "商品") }}</th><th>{{ t("oeOvSales", "销售额") }}</th></tr></thead>
-                <tbody>{{range _, r := .BySales}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td data-label="{{ t("oeOvSales", "销售额") }}"><span class="hbar-cell">{{if isset(r.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{ money(r.Value, cur) }}</span></span></td></tr>{{end}}</tbody>
-            </table>
+            <div class="table-wrap table-scroll" tabindex="0">
+                <table class="data-table">
+                    <thead><tr><th>{{ t("poOvProduct", "商品") }}</th><th>{{ t("oeOvSales", "销售额") }}</th></tr></thead>
+                    <tbody>{{range _, r := .BySales}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td data-label="{{ t("oeOvSales", "销售额") }}"><span class="hbar-cell">{{if isset(r.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{ money(r.Value, cur) }}</span></span></td></tr>{{end}}</tbody>
+                </table>
+            </div>
             {{end}}
         </section>
         <section class="card card-body">
             <h2 class="card-title">{{ t("poOvByProfit", "毛利排行") }}</h2>
             {{if len(.ByProfit) == 0}}<p class="hint">{{ t("poOvProfitHint", "毛利按订单出库成本快照分摊，未完结订单不计入。") }}</p>{{else}}
-            <table class="data-table">
-                <thead><tr><th>{{ t("poOvProduct", "商品") }}</th><th>{{ t("oeOvProfit", "利润") }}</th></tr></thead>
-                <tbody>{{range _, r := .ByProfit}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td data-label="{{ t("oeOvProfit", "利润") }}"><span class="hbar-cell">{{if isset(r.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill hbar-fill--ok" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{ money(r.Value, cur) }}</span></span></td></tr>{{end}}</tbody>
-            </table>
+            <div class="table-wrap table-scroll" tabindex="0">
+                <table class="data-table">
+                    <thead><tr><th>{{ t("poOvProduct", "商品") }}</th><th>{{ t("oeOvProfit", "利润") }}</th></tr></thead>
+                    <tbody>{{range _, r := .ByProfit}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td data-label="{{ t("oeOvProfit", "利润") }}"><span class="hbar-cell">{{if isset(r.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill hbar-fill--ok" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{ money(r.Value, cur) }}</span></span></td></tr>{{end}}</tbody>
+                </table>
+            </div>
             {{end}}
         </section>
     </div>

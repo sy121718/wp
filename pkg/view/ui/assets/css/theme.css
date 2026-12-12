@@ -1341,7 +1341,16 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .stacked-dot--warn { background: var(--sky-c-warning, #8a6d3b); }
 .stacked-dot--danger { background: var(--sky-c-danger, #b34a4a); }
 .stacked-dot--mute { background: var(--sky-c-border-strong, #d1d5db); }
-.rank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--ui-sp-md); align-items: start; }
+.rank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--ui-sp-md); align-items: start; }
+.rank-grid > * { min-width: 0; }
+.rank-grid .table-wrap { overflow-x: auto; }
+.rank-grid .data-table { width: 100%; table-layout: fixed; }
+.rank-grid .data-table thead th:last-child,
+.rank-grid .data-table tbody td:last-child { width: 136px; text-align: right; white-space: nowrap; }
+.rank-grid .data-table thead th:first-child,
+.rank-grid .data-table tbody td:first-child { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
+.rank-grid .hbar-cell { min-width: 0; justify-content: flex-end; gap: 6px; }
+.rank-grid .hbar-svg { width: 52px; }
 .cohort-heat-1 { background: color-mix(in srgb, var(--sky-c-primary, #3d444f) 8%, transparent); }
 .cohort-heat-2 { background: color-mix(in srgb, var(--sky-c-primary, #3d444f) 16%, transparent); }
 .cohort-heat-3 { background: color-mix(in srgb, var(--sky-c-primary, #3d444f) 26%, transparent); }

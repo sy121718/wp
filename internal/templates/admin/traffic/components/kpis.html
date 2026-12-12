@@ -46,7 +46,7 @@
     {{end}}
 
     <h2>{{t("trfSecSite", "本站检测访问")}}</h2>
-    <div class="form-grid">
+    <div class="stat-grid">
         <div class="card card-body">
             <p class="form-hint">{{t("trfSitePV", "总浏览数")}}</p>
             <p><strong>{{m.SiteViews}}</strong>{{if m.SiteViewsDelta.Valid}} <span class="form-hint">({{percentChange(m.SiteViewsDelta.Value, 1)}})</span>{{end}}</p>
@@ -70,7 +70,7 @@
     {{if googleBound}}
     <h2>{{t("trfSecGoogle", "Google 搜索与统计")}}</h2>
     {{if m.HasGSC || m.HasGA4}}
-    <div class="form-grid">
+    <div class="stat-grid">
         {{if m.HasGSC}}
         <div class="card card-body">
             <p class="form-hint">GSC {{t("trfClicks", "点击")}}</p>
