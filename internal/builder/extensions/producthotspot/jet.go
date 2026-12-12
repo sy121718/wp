@@ -8,17 +8,18 @@ import (
 )
 
 type SpotView struct {
-	ID       string
-	Title    string
-	X        string
-	Y        string
-	Price    string
-	Badge    string
-	Image    string
-	Href     string
-	FlipLeft bool
-	FlipUp   bool
-	Initial  bool
+	ID        string
+	Title     string
+	X         string
+	Y         string
+	Price     string
+	Badge     string
+	Image     string
+	Href      string
+	FlipLeft  bool
+	CenterMob bool
+	FlipUp    bool
+	Initial   bool
 }
 
 type View struct {
@@ -74,9 +75,10 @@ func BuildView(p *Props) View {
 			Badge:    strings.TrimSpace(sp.Badge),
 			Image:    strings.TrimSpace(sp.Image),
 			Href:     href,
-			FlipLeft: x > 62,
-			FlipUp:   y > 65,
-			Initial:  p.OpenFirst && len(view.Spots) == 0,
+			FlipLeft:  x > 62,
+			CenterMob: x >= 32 && x <= 68,
+			FlipUp:    y > 65,
+			Initial:   p.OpenFirst && len(view.Spots) == 0,
 		})
 	}
 	return view

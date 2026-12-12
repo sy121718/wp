@@ -12,9 +12,17 @@ import (
 
 const Type = "core.nav"
 
+//go:embed assets/enhance.js
+var navEnhanceJS string
+
 func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("nav", navTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initNavMenus"},
+		Feats:  []string{"data-nav-collapse"},
+		Source: navEnhanceJS,
+	})
 }
 
 type Component struct{}

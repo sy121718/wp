@@ -64,6 +64,8 @@
   top: 38px;
   left: 0;
   width: min(72vw, 236px);
+  max-width: calc(100vw - 24px);
+  transform: translateX(var(--sky-ph-shift, 0px));
   display: flex;
   align-items: center;
   gap: 10px;
@@ -83,6 +85,17 @@
 & .sky-ph-pop.is-up {
   top: auto;
   bottom: 38px;
+}
+
+@media (max-width: 767px) {
+  & .sky-ph-pop {
+    width: min(56vw, 220px);
+  }
+  & .sky-ph-pop.is-mid {
+    left: 50%;
+    right: auto;
+    transform: translateX(calc(-50% + var(--sky-ph-shift, 0px)));
+  }
 }
 
 & .sky-ph-pop[hidden] {

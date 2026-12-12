@@ -156,18 +156,20 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		drawerAccent = v
 	}
 	vars := map[string]string{
-		"color":        color,
-		"badgeBg":      badgeBg,
-		"badgeColor":   badgeColor,
-		"drawerAccent": drawerAccent,
-		"dropdown":     "",
-		"drawer":       "",
-		"modal":        "",
-		"hover":        "",
-		"inline":       "",
-		"summary":      "",
-		"drawerLeft":   drawerLeft,
-		"alignLeft":    alignLeft,
+		"color":         color,
+		"badgeBg":       badgeBg,
+		"badgeColor":    badgeColor,
+		"drawerAccent":  drawerAccent,
+		"dropdown":      "",
+		"drawer":        "",
+		"modal":         "",
+		"hover":         "",
+		"inline":        "",
+		"summary":       "",
+		"floatingPanel": core.BoolVar(mode != ModeInline && mode != ModeSummary),
+		"cardPanel":     core.BoolVar(mode == ModeDropdown || mode == ModeModal || mode == ModeHover),
+		"drawerLeft":    drawerLeft,
+		"alignLeft":     alignLeft,
 	}
 	vars[mode] = "1"
 	if mode == ModeSummary {

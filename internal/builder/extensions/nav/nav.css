@@ -182,7 +182,7 @@
   & .sky-nav-list {
     position: absolute;
     top: calc(100% + 8px);
-    right: 0;
+    right: calc(0px - var(--sky-nav-shift, 0px));
     z-index: var(--sky-z-dropdown, 50);
     width: max-content;
     min-width: min(240px, calc(100vw - 32px));

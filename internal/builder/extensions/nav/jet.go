@@ -143,6 +143,13 @@ func itemViews(items []Item) []ItemView {
 	return out
 }
 
+func (v View) DeclareFeatures() (attrs, classes []string) {
+	if !v.MobileCollapse {
+		return nil, nil
+	}
+	return []string{"data-nav-collapse"}, nil
+}
+
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
 	var p Props
 	if len(node.Props) > 0 {
@@ -163,6 +170,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(&p)
 	core.ApplyI18n(&view, ctx)
+	core.DeclareViewFeatures(view, ctx)
 	return &core.NodeView{
 		Type:     Type,
 		Template: "nav",

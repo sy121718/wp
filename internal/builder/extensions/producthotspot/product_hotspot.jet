@@ -7,7 +7,7 @@
 {{ range idx, sp := .V.Spots }}
 <div class="sky-ph-spot{{ if sp.Initial }} is-open{{ end }}" style="left:{{ sp.X }}%;top:{{ sp.Y }}%;" data-ph-spot>
 <button type="button" class="sky-ph-dot" data-ph-dot aria-expanded="{{ if sp.Initial }}true{{ else }}false{{ end }}" aria-controls="ph-pop-{{ .NodeID }}-{{ sp.ID }}" aria-label="{{ sp.Title }}">+</button>
-<div class="sky-ph-pop{{ if sp.FlipLeft }} is-left{{ end }}{{ if sp.FlipUp }} is-up{{ end }}" id="ph-pop-{{ .NodeID }}-{{ sp.ID }}" data-ph-pop{{ if !sp.Initial }} hidden{{ end }}>
+<div class="sky-ph-pop{{ if sp.FlipLeft }} is-left{{ end }}{{ if sp.CenterMob }} is-mid{{ end }}{{ if sp.FlipUp }} is-up{{ end }}" id="ph-pop-{{ .NodeID }}-{{ sp.ID }}" data-ph-pop{{ if !sp.Initial }} hidden{{ end }}>
 <button type="button" class="sky-ph-close" data-ph-close aria-label="{{ t("phclose", "关闭商品浮窗") }}">×</button>
 {{ if sp.Image }}<img class="sky-ph-thumb" src="{{ safeURL((sp.Image)) }}" alt="{{ sp.Title }}" loading="lazy" decoding="async">{{ end }}
 <div class="sky-ph-info">

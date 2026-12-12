@@ -132,11 +132,20 @@ func TestNavJetMobileCollapseUntouched(t *testing.T) {
 	html := renderNavHTML(t, v)
 
 	for _, want := range []string{
+		`data-nav-collapse`,
 		`class="sky-nav-toggle sky-sr-only" id="sky-nav-toggle-n1"`,
 		`class="sky-nav-burger" for="sky-nav-toggle-n1"`,
 	} {
 		if !strings.Contains(html, want) {
-			t.Errorf("移动端折叠开关被改动了，缺少 %q\nHTML=%s", want, html)
+			t.Errorf("移动端折叠开关缺少 %q\nHTML=%s", want, html)
 		}
+	}
+	attrs, _ := v.DeclareFeatures()
+	if len(attrs) != 1 || attrs[0] != "data-nav-collapse" {
+		t.Errorf("启用移动端折叠后应声明 data-nav-collapse 特征: %v", attrs)
+	}
+	plain := BuildView(&Props{Items: []Item{{Label: "首页", URL: "/"}}})
+	if a, _ := plain.DeclareFeatures(); len(a) != 0 {
+		t.Errorf("未启用移动端折叠时不该声明 data-nav-collapse: %v", a)
 	}
 }
