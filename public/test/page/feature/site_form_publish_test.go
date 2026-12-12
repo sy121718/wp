@@ -186,6 +186,25 @@ func TestFormInboxFollowsPageIdentityWhenPublishedPathIsReused(t *testing.T) {
 	if len(box.Rows) != 0 || box.Pagination.Total != 0 {
 		t.Fatal("新页面沿用同一报名网址和表单节点，不应收到旧活动报名")
 	}
+
+	homeDoc := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"homeform","type":"core.form","props":{"fields":[{"name":"email","type":"email","label":"邮箱"}]}}]}`)
+	homePage, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: project, Kind: "home", ContentTargetType: "none", DraftPath: "/", DraftDocument: homeDoc})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pages.Build(ctx, &pagedto.BuildReq{ID: homePage.ID, Lang: "zh-CN"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pages.Publish(ctx, &pagedto.PublishReq{ID: homePage.ID, Lang: "zh-CN"}); err != nil {
+		t.Fatal(err)
+	}
+	homeBox, err := forms.FormInbox(ctx, &presentationdto.SiteFormInboxQuery{PageID: homePage.ID})
+	if err != nil {
+		t.Fatalf("首页 / 经归一化路径 /index 打开表单收件箱失败: %v", err)
+	}
+	if len(homeBox.Forms) != 1 || homeBox.Locale != "zh-CN" {
+		t.Fatalf("首页表单收件箱元信息不符合预期: %+v", homeBox)
+	}
 }
 
 func TestPageFormHTTPUsesPublishedGuardAndReloadMessage(t *testing.T) {

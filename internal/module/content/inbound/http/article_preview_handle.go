@@ -21,6 +21,7 @@ import (
 	seoscore "go_wp/pkg/seo"
 	"go_wp/pkg/seo/scoreview"
 	"go_wp/pkg/seo/scoring"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -114,7 +115,7 @@ func (h *Handle) ArticlePreviewFrame(c *web.Ctx) {
 		return
 	}
 
-	c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(res.HTML))
+	c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(utils.StripHTMLRuntimeTags(res.HTML)))
 }
 
 // previewPlaceholderResp 只交词条事实；模板按请求语言取词（见 admin/preview_notice.html）。

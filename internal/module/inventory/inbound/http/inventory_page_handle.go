@@ -123,7 +123,12 @@ func (h *Handle) InventoryStockDetailPage(c *web.Ctx) {
 	selected := projectcontract.PickSelected(query.Project, projects)
 	sku := strings.TrimSpace(query.SKUCode)
 	if sku == "" {
-		pageview.FailParam(c, inventoryErrScene)
+		pageview.RenderPage(c, InventoryStockDetailPageTemplate, &inventorydto.InventoryPageResp{
+			Projects:        projectOptions(projects),
+			SelectedProject: selected,
+			StockRows:       []inventorydto.StockByWarehouseRowResp{},
+			ListQuery:       binding.ListQuery(c, inventoryStockBackKeys...),
+		})
 		return
 	}
 	warehouses, err := h.listWarehouses(c, selected)

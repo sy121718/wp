@@ -21,6 +21,15 @@ import (
 	"go_wp/pkg/web/bulkids"
 )
 
+func samePublishedPath(a, b string) bool {
+	if a == b {
+		return true
+	}
+	na, errA := publish.NormalizeURL(a)
+	nb, errB := publish.NormalizeURL(b)
+	return errA == nil && errB == nil && na == nb
+}
+
 func normalizeFormInboxStatus(raw string, allowEmpty bool) (string, bool) {
 	s := strings.ToLower(strings.TrimSpace(raw))
 	switch s {
@@ -73,7 +82,7 @@ func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormIn
 	}
 	if art == nil || art.Manifest.SourceType != publish.SourceTypePage || art.Manifest.SourceID != req.PageID ||
 		art.Manifest.References == nil || art.Manifest.References.ProjectID != projectID ||
-		art.Manifest.CanonicalPath != path || art.Manifest.Lang != locale {
+		!samePublishedPath(art.Manifest.CanonicalPath, path) || art.Manifest.Lang != locale {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
 	inbox := &presentationcontract.SiteFormInbox{

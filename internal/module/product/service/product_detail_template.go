@@ -15,6 +15,7 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/utils"
 )
 
 type DetailTemplateInstancePort interface {
@@ -203,7 +204,7 @@ func CompileSettingsTemplatePreview(ctx context.Context, samples SampleProductRe
 		}
 		return "", "setPrevFail", "预览渲染失败（模板可能还不能编译）。"
 	}
-	return res.HTML, "", ""
+	return utils.StripHTMLRuntimeTags(res.HTML), "", ""
 }
 
 type ProductPreviewBindingReader interface {
