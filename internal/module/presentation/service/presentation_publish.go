@@ -171,18 +171,27 @@ func (s *Service) freezePublish(ctx context.Context, inst *presentationmodel.Ins
 		inputPersisted = true
 	}
 
+	frozen, err = s.freezeDetailInputs(ctx, inst, intent)
+	if err == nil {
+		frozen.inputPersisted = inputPersisted
+	}
+	return frozen, timing, err
+}
+
+// 单篇与批次共用编译输入；批次中的新实例在此阶段仅存在于内存中。
+func (s *Service) freezeDetailInputs(ctx context.Context, inst *presentationmodel.InstanceEntity, intent publishIntent) (*publishFreeze, error) {
 	langs, lerr := s.publishLangsOf(ctx, inst.ProjectID)
 	if lerr != nil {
-		return nil, timing, fmt.Errorf("站点语言清单不可读，多语言整批发布中止: %w", lerr)
+		return nil, fmt.Errorf("站点语言清单不可读，多语言整批发布中止: %w", lerr)
 	}
 	tpl, terr := intent.resolveDoc(ctx, inst)
 	if terr != nil {
 
-		return nil, timing, &publishInputError{err: terr}
+		return nil, &publishInputError{err: terr}
 	}
 	references, refErr := s.freezeReferences(ctx, inst.ProjectID, tpl.Document)
 	if refErr != nil {
-		return nil, timing, refErr
+		return nil, refErr
 	}
 	logicalPath := pipeline.LogicalPathOf(ctx, s.project, inst.ProjectID, intent.logicalPath)
 	if logicalPath == "" {
@@ -207,10 +216,9 @@ func (s *Service) freezePublish(ctx context.Context, inst *presentationmodel.Ins
 		tpl:         tpl,
 		mode:        intent.mode,
 
-		inputVersion:   fresh.InputVersion,
-		fingerprint:    fingerprintOfInstance(fresh),
-		inputPersisted: inputPersisted,
-	}, timing, nil
+		inputVersion: inst.InputVersion,
+		fingerprint:  fingerprintOfInstance(inst),
+	}, nil
 }
 
 func (s *Service) compileLangs(ctx context.Context, inst *presentationmodel.InstanceEntity,
@@ -355,7 +363,7 @@ func (s *Service) commitPublish(ctx context.Context, inst *presentationmodel.Ins
 
 		for i := range results {
 			b := &results[i]
-			if aerr := s.activate(b.accessPath, b.built); aerr != nil {
+			if aerr := s.activate(inst, b.accessPath, b.built); aerr != nil {
 				return aerr
 			}
 			if rerr := s.registerRouteTx(ctx, tx, inst, b.accessPath, b.artifactID); rerr != nil {

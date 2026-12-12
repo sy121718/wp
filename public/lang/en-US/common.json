@@ -283,6 +283,14 @@
       "remark": "internal/module/presentation/enums/presentation_enums.go"
     },
     {
+      "key": "ErrPresPending",
+      "value": "The batch was committed. Some public paths are not yet in sync and will be retried automatically.",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
       "key": "ErrPresSnapDiff",
       "value": "That version does not belong to this product and cannot be used to roll back.",
       "scope": "response",

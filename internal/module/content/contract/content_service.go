@@ -212,6 +212,9 @@ type ContentService interface {
 
 	Delete(ctx context.Context, req *contentdto.DeleteReq) (err error)
 
+	// ArticlePublishInputs 一次取齐发布、下线所需文章，拒绝缺失和非文章实体。
+	ArticlePublishInputs(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) ([]*contentdto.ContentResp, error)
+
 	// BulkDeleteArticles 在一个事务里删除多篇文章：任一失败整批回滚。
 	BulkDeleteArticles(ctx context.Context, projectID string, ids []string) error
 

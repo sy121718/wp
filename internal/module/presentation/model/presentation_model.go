@@ -150,8 +150,23 @@ func (m *Model) InTransaction(ctx context.Context, fn func(tx *gorm.DB) error) (
 
 func (m *Model) CreateInstance(ctx context.Context, e *InstanceEntity) error {
 	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
-		return tx.Model(&InstanceEntity{}).Create(e).Error
+		return m.CreateInstanceTx(tx, e)
 	})
+}
+
+// CreateInstanceTx 在调用方已限定工程的事务内创建实例，不接管并发创建的实例。
+func (m *Model) CreateInstanceTx(tx *gorm.DB, e *InstanceEntity) error {
+	return tx.Model(&InstanceEntity{}).Create(e).Error
+}
+
+// DetailInstances 一次读取同工程、同类型的详情绑定，按实体稳定排序。
+func (m *Model) DetailInstances(ctx context.Context, projectID, entityType string, ids []string) ([]*InstanceEntity, error) {
+	var rows []*InstanceEntity
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Where("project_id = ? AND entity_type = ? AND entity_id IN ? AND instance_role = ?", projectID, entityType, ids, InstanceRoleDetail).
+			Order("entity_id").Find(&rows).Error
+	})
+	return rows, err
 }
 
 func (m *Model) GetInstance(ctx context.Context, projectID, id string) (e *InstanceEntity, err error) {
@@ -325,7 +340,11 @@ func (m *Model) deleteInstanceRows(tx *gorm.DB, projectID, id string) error {
 	if err := tx.Where("presentation_instance_id = ?", id).Delete(&SnapshotEntity{}).Error; err != nil {
 		return err
 	}
-	return tx.Where("id = ? AND project_id = ?", id, projectID).Delete(&InstanceEntity{}).Error
+	res := tx.Where("id = ? AND project_id = ?", id, projectID).Delete(&InstanceEntity{})
+	if res.Error == nil && res.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return res.Error
 }
 
 func (m *Model) GetSnapshot(ctx context.Context, id string) (e *SnapshotEntity, err error) {

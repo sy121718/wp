@@ -17,6 +17,7 @@ import (
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	pageenums "go_wp/internal/module/page/enums"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
@@ -66,7 +67,7 @@ type articlePublishPort interface {
 	// ReapplyPreset 按指定模板（空串则按绑定默认）重新发布，切换模板与切回跟随模板共用。
 	ReapplyPreset(ctx context.Context, req *presentationdto.ReapplyPresetReq) (res *presentationdto.InstanceResp, err error)
 
-	Delete(ctx context.Context, req *presentationdto.DeleteReq) error
+	presentationcontract.DetailBatchPort
 }
 
 // ArticlePagePort 是文章后台页面所需的最小页面端口。
@@ -982,7 +983,6 @@ func articlePreviewURLOf(categorySlug, slug string) string {
 	}
 	return "/blog/" + slug
 }
-
 
 func requestScoreLang(c *web.Ctx) string {
 	return response.RequestLanguage(c)

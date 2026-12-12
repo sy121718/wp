@@ -658,15 +658,16 @@ func TestOldPathDisposalRefusesForeignFSTarget(t *testing.T) {
 		pubcontract.ReceiptActionUpdateURL, f.instance).Error; err != nil {
 		t.Fatalf("重置回执失败: %v", err)
 	}
-	var otherArtifact string
-	if err := f.db.Raw(`SELECT id::text FROM presentation_artifacts WHERE presentation_id <> ?
-		LIMIT 1`, f.instance).Scan(&otherArtifact).Error; err != nil || otherArtifact == "" {
-		t.Skip("环境里没有第二个实体可用的产物（跳过外来链接场景）")
+	// 使用邻工程真实落盘的产物；数据库行 ID 不是内容寻址哈希。
+	other := newMenuFenceProject(t, f)
+	entry, err := f.model.GetPublication(ctx, other, "zh-CN")
+	if err != nil {
+		t.Fatal(err)
 	}
-
+	foreign := publish.ArtifactLocator(entry.ArtifactHash)
 	store := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
-	if err := store.Activate(row.OldPath, publish.Locator{Provider: "local", Key: "artifacts/" + otherArtifact}); err != nil {
-		t.Skipf("无法构造外来链接现场（跳过）：%v", err)
+	if err := store.Activate(row.OldPath, foreign); err != nil {
+		t.Fatalf("无法构造外来链接现场：%v", err)
 	}
 
 	if _, cerr := f.pres.ConvergePendingReceipts(ctx); cerr != nil {
@@ -675,8 +676,8 @@ func TestOldPathDisposalRefusesForeignFSTarget(t *testing.T) {
 	}
 	if st, ierr := store.Inspect(row.OldPath); ierr != nil {
 		t.Fatalf("复核旧路径状态失败: %v", ierr)
-	} else if st.Kind == publish.PublicationNone {
-		t.Fatalf("旧路径的链接属于别的产物，旧路径处置不得删除它（实际已被下线）")
+	} else if st.Kind != publish.PublicationPage || st.Locator == nil || *st.Locator != foreign {
+		t.Fatalf("处置旧路径不得删除或覆盖邻工程产物：%+v", st)
 	}
 }
 

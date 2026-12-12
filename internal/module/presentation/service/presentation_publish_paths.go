@@ -110,7 +110,8 @@ func (s *Service) reverifyOldPathOwnershipTx(ctx context.Context, tx *gorm.DB,
 			}
 		}
 	}
-	return nil
+	_, err := s.inspectOwnedPath(inst.ProjectID, inst.ID, oldPath)
+	return err
 }
 
 func (s *Service) disposeOldPathTx(ctx context.Context, tx *gorm.DB,
@@ -132,9 +133,6 @@ func (s *Service) disposeOldPathTx(ctx context.Context, tx *gorm.DB,
 				return derr
 			}
 		}
-		if oerr := s.oldPathFSTargetAllowsRedirect(oldPath, newPath); oerr != nil {
-			return oerr
-		}
 		if aerr := s.publication.Activate(oldPath, loc); aerr != nil {
 			return aerr
 		}
@@ -147,53 +145,33 @@ func (s *Service) disposeOldPathTx(ctx context.Context, tx *gorm.DB,
 			return derr
 		}
 	}
-	if oerr := s.oldPathFSTargetAllowsDeactivate(oldPath); oerr != nil {
-		return oerr
-	}
 	return s.publication.Deactivate(oldPath)
 }
 
 var errOldPathFSTargetForeign = errors.New("旧路径的访问面链接已被其他产物接管")
 
-func (s *Service) oldPathFSTargetAllowsDeactivate(oldPath string) error {
-	if s.publication == nil {
-		return nil
+// 各工程路由按工程隔离，但本地访问面共享目录。页面归属必须取自实际产物，
+// 不能把“本工程没有别的路由”或登记时看到的链接当成归属证明。
+func (s *Service) inspectOwnedPath(projectID, instanceID, path string) (*publish.PublicationState, error) {
+	st, err := s.publication.Inspect(path)
+	if err != nil {
+		return nil, err
 	}
-	st, ierr := s.publication.Inspect(oldPath)
-	if ierr != nil {
-
-		return ierr
+	if st == nil || st.Kind == publish.PublicationNone || st.Kind == publish.PublicationRedirect {
+		return st, nil
 	}
-	if st == nil || st.Kind == publish.PublicationNone {
-		return nil
+	if st.Kind != publish.PublicationPage || st.Locator == nil {
+		return nil, errOldPathFSTargetForeign
 	}
-
-	if st.Kind == publish.PublicationPage || st.Kind == publish.PublicationRedirect {
-		return nil
+	art, err := s.store.GetArtifact(*st.Locator)
+	if err != nil {
+		return nil, err
 	}
-	logger.Scene("publication").With("oldPath", oldPath).With("kind", st.Kind).
-		Warn("旧路径的访问面占位无法归属本实例，跳过下线（保留 pending 重放）")
-	return errOldPathFSTargetForeign
-}
-
-func (s *Service) oldPathFSTargetAllowsRedirect(oldPath, newPath string) error {
-	if s.publication == nil {
-		return nil
+	if art == nil || art.Manifest.SourceType != publish.SourceTypePresentation || art.Manifest.SourceID != instanceID ||
+		art.Manifest.References == nil || art.Manifest.References.ProjectID != projectID {
+		return nil, fmt.Errorf("%w: %s", errOldPathFSTargetForeign, path)
 	}
-	st, ierr := s.publication.Inspect(oldPath)
-	if ierr != nil {
-		return ierr
-	}
-	if st == nil || st.Kind == publish.PublicationNone {
-		return nil
-	}
-
-	if st.Kind != publish.PublicationRedirect {
-		return nil
-	}
-	// DB 归属复核已确认 oldPath 归本实例；若它之前就是本实例的 301 重定向（如多次改 URL 或切回后再改），
-	// 允许覆盖指向新地址，避免拦截多跳压平与历史路径复用。
-	return nil
+	return st, nil
 }
 
 // flattenRedirectChainTx 把同一实例此前指向 oldPath 的所有 301 重定向直接压平指向 newPath，
@@ -355,13 +333,17 @@ type deactivationIntent struct {
 
 func (s *Service) pathIdentities(ctx context.Context, inst *presentationmodel.InstanceEntity,
 	paths []string) map[string]pubcontract.ReceiptPathIdentity {
-	out := make(map[string]pubcontract.ReceiptPathIdentity, len(paths))
 	pubs, perr := s.m.ListPublicationsForInstance(ctx, inst.ID)
 	if perr != nil {
 		logger.Scene("build").With("instanceId", inst.ID).
 			Warn("读取实例语言账本失败，下线意图的路径归属按链接事实记录: " + perr.Error())
 		pubs = nil
 	}
+	return s.identitiesForPaths(pubs, paths)
+}
+
+func (s *Service) identitiesForPaths(pubs []presentationmodel.PublicationEntity, paths []string) map[string]pubcontract.ReceiptPathIdentity {
+	out := make(map[string]pubcontract.ReceiptPathIdentity, len(paths))
 	for _, p := range paths {
 		key := strings.TrimSpace(p)
 		if key == "" {
@@ -514,16 +496,15 @@ func (s *Service) verifyDeactivatedPathOwner(ctx context.Context, tx *gorm.DB, p
 			}
 		}
 	}
-	if s.publication == nil || registered.Locator == "" {
-		return nil
-	}
-	st, ierr := s.publication.Inspect(path)
+	st, ierr := s.inspectOwnedPath(projectID, instanceID, path)
 	if ierr != nil {
 		return ierr
 	}
-	if st == nil || st.Kind == publish.PublicationNone || st.Locator == nil {
-
+	if st == nil || st.Kind == publish.PublicationNone {
 		return nil
+	}
+	if st.Locator == nil || registered.Locator == "" {
+		return errOldPathFSTargetForeign
 	}
 	if current := strings.TrimSpace(st.Locator.Provider + ":" + st.Locator.Key); current != registered.Locator {
 		return fmt.Errorf("%w: 路径 %s 的访问面链接已指向别的产物", errOldPathFSTargetForeign, path)

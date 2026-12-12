@@ -165,6 +165,18 @@ func receiptOwnerOf(req *pubdto.BeginPublishReceiptReq) (routeOwner, error) {
 }
 
 func (s *Service) BeginPublishReceipt(ctx context.Context, req *pubdto.BeginPublishReceiptReq) (receiptID string, err error) {
+	return s.beginReceipt(ctx, nil, req)
+}
+
+// BeginPublishReceiptTx 将待执行回执与业务账本放在同一事务，回滚时不留下孤立意图。
+func (s *Service) BeginPublishReceiptTx(ctx context.Context, tx *gorm.DB, req *pubdto.BeginPublishReceiptReq) (string, error) {
+	if tx == nil {
+		return "", errTxRequired
+	}
+	return s.beginReceipt(ctx, tx, req)
+}
+
+func (s *Service) beginReceipt(ctx context.Context, tx *gorm.DB, req *pubdto.BeginPublishReceiptReq) (string, error) {
 	if req == nil || strings.TrimSpace(req.Path) == "" {
 		return "", pubenums.Err(pubenums.ErrInvalidParam)
 	}
@@ -212,7 +224,13 @@ func (s *Service) BeginPublishReceipt(ctx context.Context, req *pubdto.BeginPubl
 	if id := strings.TrimSpace(req.FromArtifactID); id != "" {
 		entity.FromArtifact = &id
 	}
-	if err = s.model.CreateReceipt(ctx, entity); err != nil {
+	var err error
+	if tx != nil {
+		err = s.model.CreateReceiptTx(ctx, tx, entity)
+	} else {
+		err = s.model.CreateReceipt(ctx, entity)
+	}
+	if err != nil {
 		return "", err
 	}
 	return strconv.FormatInt(entity.ID, 10), nil

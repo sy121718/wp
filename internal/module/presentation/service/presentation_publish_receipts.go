@@ -37,6 +37,7 @@ const (
 var presentationReceiptActions = []string{
 
 	presentationReceiptAction,
+	activateCommittedDetail,
 	pubcontract.ReceiptActionRollback,
 
 	pubcontract.ReceiptActionDeactivate,
@@ -124,6 +125,8 @@ func (s *Service) convergePendingReceipts(ctx context.Context, maxBatches int) (
 			var done bool
 			var rerr error
 			switch item.Action {
+			case activateCommittedDetail:
+				done, rerr = s.applyCommittedDetail(ctx, item)
 			case pubcontract.ReceiptActionUpdateURL:
 				done, rerr = s.replayOldPathReceipt(ctx, item)
 			case pubcontract.ReceiptActionDeactivate:
@@ -141,7 +144,7 @@ func (s *Service) convergePendingReceipts(ctx context.Context, maxBatches int) (
 				continue
 			}
 			// 单语言回滚已经按前驱补账；不能把恢复的历史版本当成未完成的多语言构建。
-			if item.Action != pubcontract.ReceiptActionRollback {
+			if item.Action != pubcontract.ReceiptActionRollback && item.Action != activateCommittedDetail {
 				touched[item.SourceID] = item.ProjectID
 			}
 			if done {

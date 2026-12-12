@@ -44,6 +44,11 @@ func TestArticleCategoryHierarchyGuards(t *testing.T) {
 	child := create("cat-child", "子分类", root.ID)
 	grandchild := create("cat-grand", "孙分类", child.ID)
 
+	// 分类与文章共享内容表，但分类 ID 不能进入详情批量发布或下线。
+	if _, err := svc.ArticlePublishInputs(ctx, &contentdto.ArticleBulkDeleteReq{ProjectID: projectID, IDs: []string{root.ID}}); !errors.Is(err, contentenums.Err(contentenums.ErrNotFound)) {
+		t.Fatalf("分类不应被识别为文章：%v", err)
+	}
+
 	// 树序：孙 → 子 → 根，深度由父链推出。
 	nodes, err := svc.ArticleCategoryTreeOrder(ctx, projectID, "")
 	if err != nil {

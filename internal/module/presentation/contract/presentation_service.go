@@ -13,7 +13,21 @@ import (
 	"go_wp/pkg/publish"
 )
 
+// DetailTarget 标识工程内的详情实体。仅新建实例使用默认路径，重建沿用既有绑定。
+type DetailTarget struct {
+	EntityID    string
+	DefaultPath string
+}
+
+// DetailBatchPort 统一处理详情实例的整批发布与下线。
+type DetailBatchPort interface {
+	PublishDetails(ctx context.Context, projectID, entityType string, targets []DetailTarget) error
+	UnpublishDetails(ctx context.Context, projectID, entityType string, ids []string) error
+}
+
 type PresentationService interface {
+	DetailBatchPort
+
 	CreateInstance(ctx context.Context, req *presentationdto.CreateInstanceReq) (res *presentationdto.InstanceResp, err error)
 
 	Rebuild(ctx context.Context, req *presentationdto.RebuildReq) (res *presentationdto.InstanceResp, err error)

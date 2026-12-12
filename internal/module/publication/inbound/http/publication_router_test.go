@@ -2,10 +2,10 @@ package pubhttp_test
 
 import (
 	"context"
-	mw "go_wp/pkg/middleware"
 	pubhttp "go_wp/internal/module/publication/inbound/http"
 	"go_wp/pkg/auth"
 	pkgcasbin "go_wp/pkg/casbin"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -15,6 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"go_wp/internal/templates"
+	"go_wp/pkg/view"
+	"go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
 
@@ -70,6 +73,10 @@ func TestSEOAuditRequiresBothExistingPermissions(t *testing.T) {
 		t.Fatal("测试会话 Cookie 创建失败")
 	}
 	r := web.New(nil)
+	// 真实端点返回 HTML 片段，缺少渲染器会把正常的拒绝响应变成 500。
+	r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	r.Use(view.FailureMiddleware(view.RenderFailure))
+	r.Use(func(c *web.Ctx) { jet.AttachScope(c); c.Next() })
 	api := r.Group("/api", func(c *web.Ctx) {
 		c.Set("user_id", int64(987654321))
 	}, mw.CasbinMiddleware())

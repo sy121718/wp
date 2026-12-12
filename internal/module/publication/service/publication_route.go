@@ -176,6 +176,17 @@ func (s *Service) ListActivePathsByPresentation(ctx context.Context, req *pubdto
 	return paths, nil
 }
 
+// ListActivePathsByPresentationTx 在业务事务内读取完整的待下线路径。
+func (s *Service) ListActivePathsByPresentationTx(ctx context.Context, tx *gorm.DB, req *pubdto.ListActivePathsByPresentationReq) ([]string, error) {
+	if tx == nil {
+		return nil, errTxRequired
+	}
+	if req == nil {
+		return nil, pubenums.Err(pubenums.ErrInvalidParam)
+	}
+	return s.model.ListRoutePathsByPresentationTx(ctx, tx, req.ProjectID, req.PresentationID)
+}
+
 func (s *Service) ListRedirectPathsTx(ctx context.Context, tx *gorm.DB, req *pubdto.ListRedirectPathsReq) (paths []string, err error) {
 	if tx == nil {
 		return nil, errTxRequired

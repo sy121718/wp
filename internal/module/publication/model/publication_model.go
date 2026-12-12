@@ -168,18 +168,24 @@ func (m *Model) ListRoutePathsByPage(ctx context.Context, projectID, pageID stri
 }
 
 func (m *Model) ListRoutePathsByPresentation(ctx context.Context, projectID, presentationID string) (paths []string, err error) {
-	paths = []string{}
-
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&RouteEntity{}).
-			Where("project_id = ? AND presentation_id = ? AND route_kind IN ?",
-				projectID, presentationID, []string{RouteActive, RouteRedirect}).
-			Pluck("path", &paths).Error
+		var readErr error
+		paths, readErr = m.ListRoutePathsByPresentationTx(ctx, tx, projectID, presentationID)
+		return readErr
 	})
 	if err != nil {
 		return nil, err
 	}
 	return paths, nil
+}
+
+// ListRoutePathsByPresentationTx 在实例锁保护下读取要撤销的入口和重定向。
+func (m *Model) ListRoutePathsByPresentationTx(ctx context.Context, tx *gorm.DB, projectID, presentationID string) ([]string, error) {
+	paths := []string{}
+	err := tx.WithContext(ctx).Model(&RouteEntity{}).
+		Where("project_id = ? AND presentation_id = ? AND route_kind IN ?", projectID, presentationID, []string{RouteActive, RouteRedirect}).
+		Pluck("path", &paths).Error
+	return paths, err
 }
 
 func (m *Model) DeleteRoutesByPresentation(ctx context.Context, projectID, presentationID string) error {

@@ -758,6 +758,53 @@ func (s *Service) translateData(ctx context.Context, lang, entityType string, da
 	return out
 }
 
+// ArticlePublishInputs 对照同工程文章，避免逐篇重复读取和把分类当成文章发布。
+func (s *Service) ArticlePublishInputs(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) ([]*contentdto.ContentResp, error) {
+	if req == nil || uuid.Validate(req.ProjectID) != nil {
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	ids, err := req.NormalizeIDs()
+	if err != nil {
+		return nil, err
+	}
+	if len(ids) == 0 {
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	for i, raw := range ids {
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			return nil, facing.WithBlockedItems(contentenums.Err(contentenums.ErrInvalidParam), []facing.BlockedItem{{ID: raw, ReasonKey: contentenums.ErrInvalidParam}})
+		}
+		ids[i] = id.String()
+	}
+	var rows []*contentmodel.Entity
+	if err := s.m.Transaction(ctx, req.ProjectID, func(tx *gorm.DB) error {
+		var readErr error
+		rows, readErr = s.m.ListByIDsTx(ctx, tx, req.ProjectID, ids)
+		return readErr
+	}); err != nil {
+		return nil, err
+	}
+	articles := make(map[string]bool, len(rows))
+	for _, row := range rows {
+		articles[row.ID] = row.EntityType == contentcontract.EntityTypeArticle
+	}
+	var blocked []facing.BlockedItem
+	for _, id := range ids {
+		if !articles[id] {
+			blocked = append(blocked, facing.BlockedItem{ID: id, ReasonKey: contentenums.ErrNotFound})
+		}
+	}
+	if len(blocked) > 0 {
+		return nil, facing.WithBlockedItems(contentenums.Err(contentenums.ErrNotFound), blocked)
+	}
+	out := decodeContentRows(rows)
+	if len(out) != len(rows) {
+		return nil, contentenums.Err(contentenums.ErrDataInvalid)
+	}
+	return out, nil
+}
+
 // BulkDeleteArticles 在一个事务里删除多篇文章：任一失败整批回滚。
 //
 // 失效通知在提交后统一发出：回滚不应留下「已通知失效、库里却没有变化」的偏差。

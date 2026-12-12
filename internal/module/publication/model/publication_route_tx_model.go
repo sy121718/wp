@@ -47,6 +47,9 @@ func (m *Model) ListRedirectPathsByOwnerTx(ctx context.Context, tx *gorm.DB, pro
 }
 
 func (m *Model) CreateReceiptTx(ctx context.Context, tx *gorm.DB, r *ReceiptEntity) error {
+	if err := requireRealTx(tx); err != nil {
+		return err
+	}
 	return tx.WithContext(ctx).Create(r).Error
 }
 

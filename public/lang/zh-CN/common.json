@@ -283,6 +283,14 @@
       "remark": "internal/module/presentation/enums/presentation_enums.go"
     },
     {
+      "key": "ErrPresPending",
+      "value": "本批变更已提交，部分访问路径尚未同步，系统将自动重试",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
       "key": "ErrPresSnapDiff",
       "value": "该版本不属于这个商品，不能用来回滚",
       "scope": "response",

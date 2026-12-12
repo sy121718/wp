@@ -411,8 +411,11 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 	return []byte(doc), nil
 }
 
-func (s *Service) activate(urlPath string, built builtArtifact) error {
+func (s *Service) activate(inst *presentationmodel.InstanceEntity, urlPath string, built builtArtifact) error {
 	if err := s.withPath(urlPath, func() error {
+		if _, err := s.inspectOwnedPath(inst.ProjectID, inst.ID, urlPath); err != nil {
+			return err
+		}
 		return s.publication.Activate(urlPath, built.Loc)
 	}); err != nil {
 		return fmt.Errorf("激活 %s 失败: %w", urlPath, err)

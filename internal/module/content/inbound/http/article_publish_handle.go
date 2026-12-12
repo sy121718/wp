@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/google/uuid"
-
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -66,46 +64,17 @@ func (h *Handle) ArticlesBulkPublish(c *web.Ctx) {
 }
 
 func (h *Handle) execBulkPublish(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) error {
-	ids, err := h.prepareBulkArticlePublishIDs(req)
+	articles, err := h.bulkArticleInputs(ctx, req)
 	if err != nil {
 		return err
 	}
-	for _, id := range ids {
-		if perr := h.publishOneArticle(ctx, req.ProjectID, id); perr != nil {
-			return perr
-		}
+	patterns := projectcontract.URLPatternsOf(ctx, h.projects, req.ProjectID)
+	targets := make([]presentationcontract.DetailTarget, 0, len(articles))
+	for _, article := range articles {
+		path := articleDetailPath(patterns, article.Slug, article.ID, articleStr(article.Data, "categorySlug"))
+		targets = append(targets, presentationcontract.DetailTarget{EntityID: article.ID, DefaultPath: path})
 	}
-	return nil
-}
-
-func (h *Handle) publishOneArticle(ctx context.Context, projectID, id string) error {
-	var slug string
-	if h.svc != nil {
-		got, gerr := h.svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: id})
-		if gerr != nil {
-			return gerr
-		}
-		if got != nil {
-			slug = got.Slug
-		}
-	}
-	inst, gerr := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
-		EntityType: articleEntityType, EntityID: id, ProjectID: projectID,
-	})
-	if gerr == nil && inst != nil && inst.ID != "" {
-		_, rerr := h.publishInstances.Rebuild(ctx, &presentationdto.RebuildReq{
-			EntityID: id, ProjectID: projectID,
-		})
-		return rerr
-	}
-	urlPath := articleDetailDefaultPathForItem(ctx, h, projectID, slug, id)
-	if urlPath == "" {
-		return contentenums.Err(contentenums.PublishErrNoURLPath)
-	}
-	_, cerr := h.publishInstances.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		EntityType: articleEntityType, EntityID: id, URLPath: urlPath, ProjectID: projectID,
-	})
-	return cerr
+	return h.publishInstances.PublishDetails(ctx, req.ProjectID, articleEntityType, targets)
 }
 
 func (h *Handle) ArticlesBulkUnpublish(c *web.Ctx) {
@@ -122,45 +91,22 @@ func (h *Handle) ArticlesBulkUnpublish(c *web.Ctx) {
 }
 
 func (h *Handle) execBulkUnpublish(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) error {
-	ids, err := h.prepareBulkArticlePublishIDs(req)
+	articles, err := h.bulkArticleInputs(ctx, req)
 	if err != nil {
 		return err
 	}
-	for _, id := range ids {
-		if h.svc != nil {
-			if _, gerr := h.svc.Get(ctx, &contentdto.GetReq{ProjectID: req.ProjectID, ID: id}); gerr != nil {
-				return gerr
-			}
-		}
-		inst, gerr := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
-			EntityType: articleEntityType, EntityID: id, ProjectID: req.ProjectID,
-		})
-		if gerr == nil && inst != nil && inst.ID != "" {
-			if derr := h.publishInstances.Delete(ctx, &presentationdto.DeleteReq{
-				ID: inst.ID, ProjectID: req.ProjectID,
-			}); derr != nil {
-				return derr
-			}
-		}
+	ids := make([]string, 0, len(articles))
+	for _, article := range articles {
+		ids = append(ids, article.ID)
 	}
-	return nil
+	return h.publishInstances.UnpublishDetails(ctx, req.ProjectID, articleEntityType, ids)
 }
 
-func (h *Handle) prepareBulkArticlePublishIDs(req *contentdto.ArticleBulkDeleteReq) ([]string, error) {
-	if h.publishInstances == nil {
+func (h *Handle) bulkArticleInputs(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) ([]*contentdto.ContentResp, error) {
+	if h.svc == nil || h.publishInstances == nil {
 		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
 	}
-	if uuid.Validate(req.ProjectID) != nil {
-		return nil, contentenums.Err(contentenums.ErrInvalidParam)
-	}
-	ids, err := req.NormalizeIDs()
-	if err != nil {
-		return nil, err
-	}
-	if len(ids) == 0 {
-		return nil, contentenums.Err(contentenums.ErrInvalidParam)
-	}
-	return ids, nil
+	return h.svc.ArticlePublishInputs(ctx, req)
 }
 
 // articleURLPath 把发布路径归一为站点绝对路径；空串保持空串交由必填校验。
@@ -324,17 +270,21 @@ func articleActivePaths(ctx context.Context, port articlePublishPort, inst *pres
 func articleDetailDefaultPathForItem(ctx context.Context, h *Handle, projectID, slug, id string) string {
 	if h != nil && h.svc != nil && id != "" && projectID != "" {
 		if got, err := h.svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: id}); err == nil && got != nil {
-			catSlug := strings.Trim(articleStr(got.Data, "categorySlug"), "/")
-			if catSlug != "" && slug != "" {
-				return articleImportPathPrefix + catSlug + "/" + strings.Trim(slug, "/")
-			}
+			return articleDetailPath(projectcontract.URLPatternsOf(ctx, h.projects, projectID), slug, id, articleStr(got.Data, "categorySlug"))
 		}
 	}
 	return articleDetailDefaultPath(ctx, h, projectID, slug, id)
 }
 
 func articleDetailDefaultPath(ctx context.Context, h *Handle, projectID, slug, id string) string {
-	if p := projectcontract.DetailPathForProject(ctx, h.projects, projectID, projectcontract.KindArticle, slug, id); p != "" {
+	return articleDetailPath(projectcontract.URLPatternsOf(ctx, h.projects, projectID), slug, id, "")
+}
+
+func articleDetailPath(patterns map[string]string, slug, id, category string) string {
+	if catSlug := strings.Trim(category, "/"); catSlug != "" && slug != "" {
+		return articleImportPathPrefix + catSlug + "/" + strings.Trim(slug, "/")
+	}
+	if p := projectcontract.DetailPath(projectcontract.KindArticle, slug, id, patterns); p != "" {
 		return p
 	}
 	if slug == "" {

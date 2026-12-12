@@ -55,6 +55,8 @@ const (
 	ErrSnapshotMismatch = "ErrPresSnapDiff"
 
 	ErrInputMoved = "ErrPresMoved"
+
+	ErrAccessPending = "ErrPresPending"
 )
 
 func Err(key string) error {

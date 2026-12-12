@@ -14,7 +14,9 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
+	presentationenums "go_wp/internal/module/presentation/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
@@ -37,6 +39,18 @@ func (s *articleBulkDeleteStub) Get(_ context.Context, req *contentdto.GetReq) (
 		return nil, contentenums.Err(contentenums.ErrNotFound)
 	}
 	return &contentdto.ContentResp{ID: req.ID, Slug: "post-" + req.ID}, nil
+}
+
+func (s *articleBulkDeleteStub) ArticlePublishInputs(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) ([]*contentdto.ContentResp, error) {
+	var out []*contentdto.ContentResp
+	for _, id := range req.IDs {
+		row, err := s.Get(ctx, &contentdto.GetReq{ProjectID: req.ProjectID, ID: id})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+	}
+	return out, nil
 }
 
 func (s *articleBulkDeleteStub) Delete(_ context.Context, req *contentdto.DeleteReq) error {
@@ -93,7 +107,11 @@ func articleBulkTestEngine(s *articleBulkDeleteStub) *web.Router {
 }
 
 func articleBulkPost(e *web.Router, form url.Values) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(http.MethodPost, "/admin/articles/bulk-delete", strings.NewReader(form.Encode()))
+	return articleBulkPostPath(e, "/admin/articles/bulk-delete", form)
+}
+
+func articleBulkPostPath(e *web.Router, path string, form url.Values) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
@@ -225,6 +243,9 @@ type articleBulkPublishStub struct {
 	rebuilt   []string
 	created   []string
 	deleted   []string
+	failBatch bool
+	batches   [][]presentationcontract.DetailTarget
+	down      [][]string
 }
 
 func (p *articleBulkPublishStub) GetByEntity(_ context.Context, req *presentationdto.GetByEntityReq) (*presentationdto.InstanceResp, error) {
@@ -233,7 +254,7 @@ func (p *articleBulkPublishStub) GetByEntity(_ context.Context, req *presentatio
 			return inst, nil
 		}
 	}
-	return nil, errors.New("not found")
+	return nil, presentationenums.Err(presentationenums.ErrNotFound)
 }
 
 func (p *articleBulkPublishStub) CreateInstance(_ context.Context, req *presentationdto.CreateInstanceReq) (*presentationdto.InstanceResp, error) {
@@ -261,6 +282,72 @@ func (p *articleBulkPublishStub) ReapplyPreset(context.Context, *presentationdto
 func (p *articleBulkPublishStub) Delete(_ context.Context, req *presentationdto.DeleteReq) error {
 	p.deleted = append(p.deleted, req.ID)
 	return nil
+}
+
+func (p *articleBulkPublishStub) PublishDetails(_ context.Context, _, typ string, targets []presentationcontract.DetailTarget) error {
+	p.batches = append(p.batches, targets)
+	if p.failBatch || typ != "article" {
+		return errors.New("批次构建失败")
+	}
+	return nil
+}
+
+func (p *articleBulkPublishStub) UnpublishDetails(_ context.Context, _, typ string, ids []string) error {
+	if typ != "article" {
+		return errors.New("实体类型不符")
+	}
+	p.down = append(p.down, ids)
+	return nil
+}
+
+func articleBulkPublishTestEngine(svc *articleBulkDeleteStub, pub *articleBulkPublishStub) *web.Router {
+	e := web.New(nil)
+	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	h := &Handle{svc: svc, publishInstances: pub}
+	e.Group("").Fragment().POST("/admin/articles/bulk-publish", h.ArticlesBulkPublish)
+	e.Group("").Fragment().POST("/admin/articles/bulk-unpublish", h.ArticlesBulkUnpublish)
+	return e
+}
+
+func TestArticlesBulkPublishPreflightsAllArticles(t *testing.T) {
+	pub := &articleBulkPublishStub{}
+	e := articleBulkPublishTestEngine(&articleBulkDeleteStub{failIDs: map[string]bool{"a2": true}}, pub)
+	rec := articleBulkPostPath(e, "/admin/articles/bulk-publish", url.Values{"projectId": {"11111111-1111-1111-1111-111111111111"}, "ids": {"a1", "a2"}})
+	if rec.Code < 400 {
+		t.Fatalf("第二篇预检失败时应拒绝整批，实际 %d", rec.Code)
+	}
+	if len(pub.batches) != 0 || len(pub.created) != 0 || len(pub.rebuilt) != 0 {
+		t.Fatalf("预检失败前不应执行任何发布动作：created=%v rebuilt=%v", pub.created, pub.rebuilt)
+	}
+}
+
+func TestArticlesBulkUnpublishPreflightsAllArticles(t *testing.T) {
+	pub := &articleBulkPublishStub{instances: map[string]*presentationdto.InstanceResp{
+		"a1": {ID: "inst-a1", ProjectID: "11111111-1111-1111-1111-111111111111"},
+	}}
+	e := articleBulkPublishTestEngine(&articleBulkDeleteStub{failIDs: map[string]bool{"a2": true}}, pub)
+	rec := articleBulkPostPath(e, "/admin/articles/bulk-unpublish", url.Values{"projectId": {"11111111-1111-1111-1111-111111111111"}, "ids": {"a1", "a2"}})
+	if rec.Code < 400 {
+		t.Fatalf("第二篇预检失败时应拒绝整批下线，实际 %d", rec.Code)
+	}
+	if len(pub.down) != 0 || len(pub.deleted) != 0 {
+		t.Fatalf("预检失败前不应删除任何实例：deleted=%v", pub.deleted)
+	}
+}
+
+func TestArticlesBulkPublishNeverDeletesOnBatchFailure(t *testing.T) {
+	pub := &articleBulkPublishStub{failBatch: true}
+	e := articleBulkPublishTestEngine(&articleBulkDeleteStub{}, pub)
+	rec := articleBulkPostPath(e, "/admin/articles/bulk-publish", url.Values{"projectId": {"11111111-1111-1111-1111-111111111111"}, "ids": {"a1", "a2"}})
+	if rec.Code < 400 {
+		t.Fatalf("第二篇执行失败时应返回错误，实际 %d", rec.Code)
+	}
+	if len(pub.batches) != 1 || len(pub.batches[0]) != 2 || len(pub.created)+len(pub.deleted)+len(pub.rebuilt) != 0 {
+		t.Fatalf("控制器应只提交一次整批请求，不能逐条写入或猜测实例归属后补偿删除：%+v", pub)
+	}
 }
 
 func TestArticlesBulkCategoryPublishUnpublishAndCategoryDelete(t *testing.T) {
@@ -298,12 +385,12 @@ func TestArticlesBulkCategoryPublishUnpublishAndCategoryDelete(t *testing.T) {
 	}
 
 	recPub := post("/admin/articles/bulk-publish", url.Values{"projectId": {proj}, "ids": {"a1", "a2"}})
-	if recPub.Code != http.StatusOK || len(pub.rebuilt) != 1 || pub.rebuilt[0] != "a1" || len(pub.created) != 1 || pub.created[0] != "a2" {
+	if recPub.Code != http.StatusOK || len(pub.batches) != 1 || len(pub.batches[0]) != 2 || pub.batches[0][0].EntityID != "a1" || pub.batches[0][1].EntityID != "a2" || !strings.HasSuffix(pub.batches[0][1].DefaultPath, "/post-a2") {
 		t.Fatalf("批量发布行为不对: code=%d rebuilt=%v created=%v body=%s", recPub.Code, pub.rebuilt, pub.created, recPub.Body.String())
 	}
 
 	recUnpub := post("/admin/articles/bulk-unpublish", url.Values{"projectId": {proj}, "ids": {"a1", "a2"}})
-	if recUnpub.Code != http.StatusOK || len(pub.deleted) != 1 || pub.deleted[0] != "inst-a1" {
+	if recUnpub.Code != http.StatusOK || len(pub.down) != 1 || strings.Join(pub.down[0], ",") != "a1,a2" {
 		t.Fatalf("批量转草稿行为不对: code=%d deleted=%v body=%s", recUnpub.Code, pub.deleted, recUnpub.Body.String())
 	}
 
