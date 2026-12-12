@@ -10,9 +10,9 @@ import (
 
 	"go_wp/config"
 	"go_wp/internal/middleware/builtin"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
+	mw "go_wp/pkg/middleware"
 	publish "go_wp/pkg/publish"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -76,14 +76,12 @@ func (a *assembly) installModules() error {
 }
 
 func setupStaticFace(router *web.Router) {
-	root := publish.ActiveRoot()
-
 	router.POST(accessUnlockPath, mw.RequestRateLimitMiddleware(10, time.Minute),
 		builtin.AccessUnlockHandler())
 
-	router.Group(siteFacePath, siteFaceChain(siteFacePath)...).StaticFS("/", builtin.NoDirListFS(root))
+	router.Group(siteFacePath, siteFaceChain(siteFacePath)...).HandleWithProtocol(http.MethodGet, "/{path...}", web.ProtocolStream, func(c *web.Ctx) { c.AbortWithStatus(http.StatusNotFound) })
 
-	chain := append(siteFaceChain(siteFaceRootPath), siteFileServeMiddleware(root))
+	chain := siteFaceChain(siteFaceRootPath)
 	router.NoRoute(web.Chain(chain, notFoundHandler())...)
 }
 
@@ -97,7 +95,7 @@ func siteFaceChain(prefix string) []web.Middleware {
 		builtin.SiteCacheMiddleware(),
 		builtin.PrecompressedAssetMiddleware(prefix),
 		mw.StaticGzipMiddleware(),
-		siteDirIndexServeMiddleware(prefix),
+		siteFileServeMiddleware(prefix),
 	}
 }
 
@@ -113,43 +111,31 @@ func allowVisitorPaymentSDK(c *web.Ctx) {
 	c.Next()
 }
 
-func activeEntryFile(root, rel string) (string, bool) {
-	entry, ok := publish.ResolveActiveEntry(root, rel)
-	if !ok {
-		return "", false
-	}
-	file := filepath.ToSlash(filepath.Join(filepath.FromSlash(entry), "index.html"))
-	return file, true
-}
-
-func siteFileServeMiddleware(root string) web.Middleware {
+func siteFileServeMiddleware(prefix string) web.Middleware {
 	return func(c *web.Ctx) {
 		if c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead {
 			c.Next()
 			return
 		}
-		rel, ok := cleanSiteRel(c.Request().URL.Path)
-		if !ok {
+		file, index := builtin.SiteResponseFile(c, prefix)
+		if file == "" {
 			c.Next()
 			return
 		}
-
-		if file, hit := activeEntryFile(root, rel); hit {
-			serveArtifactFile(c, filepath.Join(root, filepath.FromSlash(file)))
+		// 保持 /site 下目录和显式 index.html 的规范地址行为。
+		u := *c.Request().URL
+		if prefix != "" && (index && !strings.HasSuffix(u.Path, "/") || strings.HasSuffix(u.Path, "/index.html")) {
+			if index {
+				u.Path += "/"
+			} else {
+				u.Path = strings.TrimSuffix(u.Path, "index.html")
+			}
+			c.Redirect(http.StatusMovedPermanently, u.RequestURI())
+			c.Abort()
 			return
 		}
-
-		target := filepath.Join(root, filepath.FromSlash(rel))
-		if st, err := os.Stat(target); err == nil && !st.IsDir() {
-			serveArtifactFile(c, target)
-			return
-		}
-		c.Next()
+		serveArtifactFile(c, file)
 	}
-}
-
-func cleanSiteRel(reqPath string) (string, bool) {
-	return publish.CleanSiteRel(reqPath)
 }
 
 func serveArtifactFile(c *web.Ctx, path string) {
@@ -168,47 +154,6 @@ func serveArtifactFile(c *web.Ctx, path string) {
 	c.SetHeader("Content-Type", publish.AssetContentType(path))
 	http.ServeContent(c.Writer(), c.Request(), filepath.Base(path), st.ModTime(), f)
 	c.Abort()
-}
-
-func siteDirIndexServeMiddleware(prefix string) web.Middleware {
-	return func(c *web.Ctx) {
-		if c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead {
-			c.Next()
-			return
-		}
-		reqPath := c.Request().URL.Path
-		if !strings.HasSuffix(reqPath, "/") {
-			c.Next()
-			return
-		}
-		rel, inFace := builtin.SiteFaceRel(prefix, reqPath)
-		if !inFace {
-			c.Next()
-			return
-		}
-		rel = strings.Trim(rel, "/")
-		if rel != "" {
-
-			clean, ok := publish.CleanSiteRel(rel)
-			if !ok {
-				c.Next()
-				return
-			}
-			rel = clean
-		}
-		file, ok := activeEntryFile(publish.ActiveRoot(), rel)
-		if !ok {
-			c.Next()
-			return
-		}
-		body, err := os.ReadFile(filepath.Join(publish.ActiveRoot(), filepath.FromSlash(file)))
-		if err != nil {
-			c.Next()
-			return
-		}
-		c.Bytes(http.StatusOK, "text/html; charset=utf-8", body)
-		c.Abort()
-	}
 }
 
 const siteFacePath = "/site"

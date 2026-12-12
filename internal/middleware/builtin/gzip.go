@@ -36,8 +36,8 @@ func servePrecompressed(c *web.Ctx, prefix string) bool {
 	if c.Request().Header.Get("Range") != "" {
 		return false
 	}
-	file, ok := siteAssetFile(prefix, c.Request().URL.Path)
-	if !ok {
+	file, _ := SiteResponseFile(c, prefix)
+	if file == "" {
 		return false
 	}
 	f, err := os.Open(file + publish.PrecompressedSuffix)
@@ -62,26 +62,4 @@ func servePrecompressed(c *web.Ctx, prefix string) bool {
 	http.ServeContent(newSendfileWriter(c.Writer()), c.Request(), filepath.Base(file), st.ModTime(), f)
 	c.Abort()
 	return true
-}
-
-func siteAssetFile(prefix, urlPath string) (string, bool) {
-	rel, inFace := SiteFaceRel(prefix, urlPath)
-	if !inFace {
-		return "", false
-	}
-	clean, ok := publish.CleanSiteRel(rel)
-	if !ok {
-		return "", false
-	}
-	root := publish.ActiveRoot()
-
-	if entry, hit := publish.ResolveActiveEntry(root, clean); hit {
-		return filepath.Join(root, filepath.FromSlash(entry), "index.html"), true
-	}
-
-	target := filepath.Join(root, filepath.FromSlash(clean))
-	if st, err := os.Stat(target); err == nil && !st.IsDir() {
-		return target, true
-	}
-	return "", false
 }

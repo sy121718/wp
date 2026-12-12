@@ -211,9 +211,13 @@ jobs:
           set -euo pipefail
           python3 scripts/tests/test_quality_report.py
           log="$RUNNER_TEMP/business.jsonl"
-          go test -json -count=1 -timeout 4m ./pkg/test ./public/test/{order,purchase,inventory,presentation}/feature \
-            -run '^(TestHTTPResourcePlateau|TestShrinkSequence|TestReceiptReplaySequence|TestReservationSequence|TestPaidReturnPartitions|TestArticleDetailBatch.*|TestOldPathDisposalRefusesForeignFSTarget|TestConcurrentPayOrderLandsOnce|TestArtifactRollback.*|TestUpdateURLOldPathReceiptIsReplayable|TestPendingLinkedReceiptKeepsOldPathIntentRetryable)$' | tee "$log"
+          go test -json -count=1 -timeout 4m ./pkg/test ./pkg/publish ./internal/routers ./internal/middleware/builtin \
+            ./public/test/{order,purchase,inventory,presentation}/feature \
+            -run '^(TestHTTPResourcePlateau|TestShrinkSequence|TestReceiptReplaySequence|TestReservationSequence|TestPaidReturnPartitions|TestArticleDetailBatch.*|TestOldPathDisposalRefusesForeignFSTarget|TestConcurrentPayOrderLandsOnce|TestArtifactRollback.*|TestUpdateURLOldPathReceiptIsReplayable|TestPendingLinkedReceiptKeepsOldPathIntentRetryable|TestAtomicDirectorySwitch|TestAtomicSwitch.*|TestSiteRequestPinsArtifact|TestSiteSwitchGuardAndGzip|TestPrecompressedAssetDoesNotMaterializeFile)$' | tee "$log"
           python3 scripts/quality-report.py "$log" --require TestReceiptReplaySequence TestReservationSequence \
+            TestAtomicDirectorySwitch TestAtomicSwitchSerializesWriters TestAtomicSwitchAcrossProcesses \
+            TestSiteRequestPinsArtifact TestSiteSwitchGuardAndGzip TestPrecompressedAssetDoesNotMaterializeFile \
+            TestArticleDetailBatchBeyondClaimPage TestArticleDetailBatchFinishFailure \
             TestArticleDetailBatchCommitFailure TestArticleDetailBatchAccessReplay TestArticleDetailBatchPartialActivation \
             TestArticleDetailBatchForeignTarget TestOldPathDisposalRefusesForeignFSTarget \
             TestPaidReturnPartitions TestConcurrentPayOrderLandsOnce TestArtifactRollbackRecoversAfterCommitFailure \

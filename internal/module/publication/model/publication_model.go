@@ -438,14 +438,14 @@ func requireRealTx(tx *gorm.DB) error {
 
 func (m *Model) RollbackPendingReceipts(ctx context.Context, now time.Time) (int64, error) {
 	result := m.ReceiptDB(ctx).
-		Where("receipt_state = ?", ReceiptPending).
+		Where("receipt_state = ? AND receipt_data->>'batchId' IS NULL", ReceiptPending).
 		Updates(map[string]any{"receipt_state": ReceiptRolledBack, "completed_at": now})
 	return result.RowsAffected, result.Error
 }
 
 func (m *Model) FinishPendingReceipt(ctx context.Context, id int64, state string, now time.Time) error {
 	return m.ReceiptDB(ctx).
-		Where("id = ? AND receipt_state = ?", id, ReceiptPending).
+		Where("id = ? AND receipt_state = ? AND receipt_data->>'batchId' IS NULL", id, ReceiptPending).
 		Updates(map[string]any{"receipt_state": state, "completed_at": now}).Error
 }
 
@@ -454,4 +454,35 @@ func (m *Model) ListReferencedArtifactIDs(ctx context.Context) (ids []string, er
 	err = m.RouteDB(ctx).Where("artifact_id IS NOT NULL").
 		Distinct().Pluck("artifact_id", &ids).Error
 	return ids, err
+}
+
+// LockReceiptBatchTx 同一事务内按主键顺序锁定所有成员，不使用领取页的 LIMIT 或 SKIP LOCKED。
+func (m *Model) LockReceiptBatchTx(ctx context.Context, tx *gorm.DB, batchID string) ([]ReceiptEntity, error) {
+	if err := requireRealTx(tx); err != nil {
+		return nil, err
+	}
+	var rows []ReceiptEntity
+	err := tx.WithContext(ctx).Where("receipt_state = ? AND receipt_data->>'batchId' = ?", ReceiptPending, batchID).
+		Clauses(clause.Locking{Strength: "UPDATE"}).Order("id").Find(&rows).Error
+	return rows, err
+}
+
+// FinishReceiptBatchTx 一条更新处理整组，数量不符由调用方回滚事务。
+func (m *Model) FinishReceiptBatchTx(ctx context.Context, tx *gorm.DB, batchID string, size int, replaced []string, now time.Time) error {
+	if err := requireRealTx(tx); err != nil {
+		return err
+	}
+	updates := map[string]any{"receipt_state": ReceiptCommitted, "completed_at": now}
+	if len(replaced) > 0 {
+		updates["receipt_state"] = gorm.Expr("CASE WHEN id IN ? THEN ? ELSE ? END", replaced, ReceiptRolledBack, ReceiptCommitted)
+	}
+	result := tx.WithContext(ctx).Model(&ReceiptEntity{}).
+		Where("receipt_state = ? AND receipt_data->>'batchId' = ?", ReceiptPending, batchID).Updates(updates)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != int64(size) {
+		return ErrReceiptNotPending
+	}
+	return nil
 }

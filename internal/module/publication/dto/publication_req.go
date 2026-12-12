@@ -94,6 +94,9 @@ const (
 )
 
 type BeginPublishReceiptReq struct {
+	BatchID   string `json:"batchId,omitempty" form:"-"`
+	BatchSize int    `json:"batchSize,omitempty" form:"-"`
+
 	ProjectID string `json:"projectId" form:"projectId" binding:"required"`
 	Path      string `json:"path" form:"path" binding:"required"`
 

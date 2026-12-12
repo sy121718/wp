@@ -28,7 +28,7 @@ func (s *Service) refreshFeed(ctx context.Context, projectID, baseURL, dir strin
 	}
 	if !seo.FeedEnabled() {
 
-		return seo.RemoveFeed(dir)
+		return publish.WithRootWrite(dir, func() error { return seo.RemoveFeed(dir) })
 	}
 	routes, err := s.model.ListActiveRoutes(ctx, projectID)
 	if err != nil {
@@ -36,7 +36,7 @@ func (s *Service) refreshFeed(ctx context.Context, projectID, baseURL, dir strin
 	}
 	items := feedItems(dir, baseURL, routes, langs, defaultLang, siteLangMode)
 	channel := feedChannel(dir, baseURL, routes, langs, defaultLang, siteLangMode)
-	return seo.WriteFeed(dir, channel, items, seo.FeedLimit())
+	return publish.WithRootWrite(dir, func() error { return seo.WriteFeed(dir, channel, items, seo.FeedLimit()) })
 }
 
 func siteLangRule(langs []string, defaultLang, siteLangMode string) (rule publish.LangURLRule, ok bool) {
@@ -286,28 +286,27 @@ func (s *Service) RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir 
 		return nil
 	}
 
-	if nerr := publish.SyncNotFoundPage(dir, notFoundHTML); nerr != nil {
-		logger.Scene("publication").With("dir", dir).Error(nerr, "自定义 404 页刷新失败")
-		return nerr
-	}
 	routes, err := s.model.ListActiveRoutes(ctx, projectID)
 	if err != nil {
 		return err
 	}
 	entries := sitemapEntriesWithRoutes(baseURL, routes, langs, defaultLang, siteLangMode)
+	writeMap := func() error { return seo.WriteSiteFiles(dir, baseURL, entries) }
 	if sitemapMode == sitemapModeSplit {
 		groups, gerr := s.groupSitemapEntries(ctx, projectID, baseURL, routes, entries)
 		if gerr != nil {
 			logger.Scene("publication").With("project", projectID).
 				Error(gerr, "sitemap 分组失败，回退默认 sitemap")
-			err = seo.WriteSiteFiles(dir, baseURL, entries)
 		} else {
-			err = seo.WriteSiteFilesGrouped(dir, baseURL, groups)
+			writeMap = func() error { return seo.WriteSiteFilesGrouped(dir, baseURL, groups) }
 		}
-	} else {
-		err = seo.WriteSiteFiles(dir, baseURL, entries)
 	}
-	if err != nil {
+	if err := publish.WithRootWrite(dir, func() error {
+		if err := publish.SyncNotFoundPage(dir, notFoundHTML); err != nil {
+			return err
+		}
+		return writeMap()
+	}); err != nil {
 		return err
 	}
 

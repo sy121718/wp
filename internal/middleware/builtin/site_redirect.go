@@ -31,7 +31,7 @@ func SiteRedirectMiddleware(prefix string) web.Middleware {
 			c.Abort()
 			return
 		}
-		target, code, ok := redirectTargetOf(prefix, c.Request().URL.Path)
+		target, code, ok := redirectTargetOf(requestTarget(c, prefix))
 		if !ok {
 			c.Next()
 			return
@@ -60,24 +60,11 @@ func indexAliasRedirectOf(prefix, fullPath string) (target string, ok bool) {
 	return seo.CanonicalPublicPath(sitePath), true
 }
 
-func redirectTargetOf(prefix, fullPath string) (target string, code int, ok bool) {
-	rel, inFace := SiteFaceRel(prefix, fullPath)
-	if !inFace {
+func redirectTargetOf(targetFile siteTarget) (target string, code int, ok bool) {
+	if !targetFile.index || targetFile.dir == "" {
 		return "", 0, false
 	}
-
-	rel = filepath.Clean(strings.TrimPrefix(rel, "/"))
-	if rel == "." || rel == "" || filepath.IsAbs(rel) ||
-		rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", 0, false
-	}
-	link := filepath.Join(publish.ActiveRoot(), rel)
-
-	linkTarget, err := os.Readlink(link)
-	if err != nil {
-		return "", 0, false
-	}
-	dir := filepath.Clean(filepath.Join(filepath.Dir(link), linkTarget))
+	dir := targetFile.dir
 	data, err := os.ReadFile(filepath.Join(dir, "redirect.json"))
 	if err != nil {
 		return "", 0, false

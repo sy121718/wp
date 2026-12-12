@@ -122,29 +122,14 @@ func AccessGuardMiddleware(prefix string) web.Middleware {
 		}
 
 		clean = stripContentEncodingSuffix(clean)
-		root := publish.ActiveRoot()
-
-		entry, isEntry := publish.ResolveActiveEntry(root, clean)
-		if !isEntry {
-
-			if folded, okFold := resolveEntryFolded(root, clean); okFold {
-				entry, isEntry = folded, true
-			}
-		}
-		if !isEntry {
-
-			if isInternalArtifactRequest(clean) {
-
-				c.SetHeader("Cache-Control", "private, no-store")
-				c.AbortWithStatus(accessWrongPasswordStatus)
-				return
-			}
-			c.Next()
+		if isInternalArtifactRequest(clean) {
+			c.SetHeader("Cache-Control", "private, no-store")
+			c.AbortWithStatus(accessWrongPasswordStatus)
 			return
 		}
-		dir, hasDir := activeEntryDir(entry)
-		if !hasDir {
-
+		target := requestTarget(c, prefix)
+		entry, dir := target.entry, target.dir
+		if dir == "" {
 			c.Next()
 			return
 		}

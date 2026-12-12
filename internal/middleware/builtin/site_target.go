@@ -1,0 +1,82 @@
+package builtin
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+
+	"go_wp/pkg/publish"
+	"go_wp/pkg/web"
+)
+
+// siteTarget 只保存本次请求命中的不可变目录。未命中也要缓存，不能在响应末尾重新穿过 active。
+type siteTarget struct {
+	entry, dir, file string
+	index            bool
+}
+
+const siteTargetKey = "site.publication.target"
+
+func requestTarget(c *web.Ctx, prefix string) siteTarget {
+	if v, ok := c.Get(siteTargetKey); ok {
+		return v.(siteTarget)
+	}
+	var target siteTarget
+	if rel, ok := SiteFaceRel(prefix, c.Request().URL.Path); ok {
+		if clean, ok := publish.CleanSiteRel(rel); ok {
+			target = resolveTarget(clean)
+			// 大小写别名和显式压缩后缀只参与访问判定，不改写已固定的响应文件。
+			if target.dir == "" && target.file == "" {
+				if entry, found := resolveEntryFolded(publish.ActiveRoot(), stripContentEncodingSuffix(clean)); found {
+					target.entry = entry
+					target.dir, _ = activeEntryDir(entry)
+				}
+			}
+		}
+	}
+	c.Set(siteTargetKey, target)
+	return target
+}
+
+func resolveTarget(clean string) siteTarget {
+	root := publish.ActiveRoot()
+	if clean == "" {
+		clean = "index"
+	}
+	// 只解析一次入口软链。后续正文、压缩文件和元数据都从同一内容寻址目录读取。
+	for entry := clean; entry != "."; entry = filepath.Dir(entry) {
+		dir, ok := activeEntryDir(entry)
+		if !ok {
+			continue
+		}
+		if !strings.HasPrefix(dir, filepath.Join(publish.DefaultArtifactRoot(), "artifacts")+string(filepath.Separator)) {
+			return siteTarget{}
+		}
+		rest := strings.TrimPrefix(strings.TrimPrefix(clean, entry), "/")
+		index := rest == ""
+		if index {
+			rest = "index.html"
+		}
+		file := filepath.Join(dir, rest)
+		if info, err := os.Stat(file); err != nil || !info.Mode().IsRegular() {
+			// 仍保留目录供重定向和页面访问判定；不能仅凭残留的 .gz 推断正文存在。
+			file = ""
+		}
+		return siteTarget{entry: entry, dir: dir, file: file, index: index}
+	}
+	// 只有根文件能直接提供；嵌套路径不能在换代后绕过入口的访问判定。
+	if strings.Contains(clean, "/") {
+		return siteTarget{}
+	}
+	file := filepath.Join(root, clean)
+	if info, err := os.Lstat(file); err == nil && info.Mode().IsRegular() {
+		return siteTarget{file: file}
+	}
+	return siteTarget{}
+}
+
+// SiteResponseFile 返回固定的响应文件及其是否为目录首页。
+func SiteResponseFile(c *web.Ctx, prefix string) (string, bool) {
+	t := requestTarget(c, prefix)
+	return t.file, t.index
+}

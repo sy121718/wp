@@ -43,6 +43,10 @@ type LocalPublicationStore struct {
 }
 
 func (s *LocalPublicationStore) Activate(path string, loc Locator) error {
+	return WithRootWrite(s.ActiveRoot, func() error { return s.activate(path, loc) })
+}
+
+func (s *LocalPublicationStore) activate(path string, loc Locator) error {
 	p, err := NormalizeURL(path)
 	if err != nil {
 		return err
@@ -115,6 +119,10 @@ func (s *LocalPublicationStore) ensureAncestorsAreDirs(rel string) error {
 }
 
 func (s *LocalPublicationStore) Deactivate(path string) error {
+	return WithRootWrite(s.ActiveRoot, func() error { return s.deactivate(path) })
+}
+
+func (s *LocalPublicationStore) deactivate(path string) error {
 	p, err := NormalizeURL(path)
 	if err != nil {
 		return err

@@ -342,6 +342,23 @@ func (s *Service) pathIdentities(ctx context.Context, inst *presentationmodel.In
 	return s.identitiesForPaths(pubs, paths)
 }
 
+func publicationIdentity(pubs []presentationmodel.PublicationEntity, key string) pubcontract.ReceiptPathIdentity {
+	var id pubcontract.ReceiptPathIdentity
+	for _, pub := range pubs {
+		if strings.TrimSpace(pub.ActivePath) != key {
+			continue
+		}
+		if pub.ArtifactID != nil {
+			id.ArtifactID = strings.TrimSpace(*pub.ArtifactID)
+		}
+		if pub.ReceiptID != nil {
+			id.ReceiptID = strings.TrimSpace(*pub.ReceiptID)
+		}
+		break
+	}
+	return id
+}
+
 func (s *Service) identitiesForPaths(pubs []presentationmodel.PublicationEntity, paths []string) map[string]pubcontract.ReceiptPathIdentity {
 	out := make(map[string]pubcontract.ReceiptPathIdentity, len(paths))
 	for _, p := range paths {
@@ -349,19 +366,7 @@ func (s *Service) identitiesForPaths(pubs []presentationmodel.PublicationEntity,
 		if key == "" {
 			continue
 		}
-		var id pubcontract.ReceiptPathIdentity
-		for _, pub := range pubs {
-			if strings.TrimSpace(pub.ActivePath) != key {
-				continue
-			}
-			if pub.ArtifactID != nil {
-				id.ArtifactID = strings.TrimSpace(*pub.ArtifactID)
-			}
-			if pub.ReceiptID != nil {
-				id.ReceiptID = strings.TrimSpace(*pub.ReceiptID)
-			}
-			break
-		}
+		id := publicationIdentity(pubs, key)
 		if s.publication != nil {
 			if st, ierr := s.publication.Inspect(key); ierr == nil && st != nil && st.Locator != nil {
 				id.Locator = strings.TrimSpace(st.Locator.Provider + ":" + st.Locator.Key)
@@ -496,6 +501,10 @@ func (s *Service) verifyDeactivatedPathOwner(ctx context.Context, tx *gorm.DB, p
 			}
 		}
 	}
+	return s.verifyDeactivatedTarget(projectID, instanceID, path, registered)
+}
+
+func (s *Service) verifyDeactivatedTarget(projectID, instanceID, path string, registered pubcontract.ReceiptPathIdentity) error {
 	st, ierr := s.inspectOwnedPath(projectID, instanceID, path)
 	if ierr != nil {
 		return ierr

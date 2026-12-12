@@ -3,7 +3,7 @@ package builtin
 import (
 	"path/filepath"
 
-	publish "go_wp/pkg/publish"
+	"go_wp/pkg/publish"
 	"go_wp/pkg/web"
 )
 
@@ -38,43 +38,18 @@ func SiteCacheMiddleware() web.Middleware {
 			return
 		}
 
-		rel, inFace := SiteFaceRel("", c.Request().URL.Path)
-		if !inFace {
-			c.Next()
-			return
+		// 单独挂载缓存中间件时不知道站点前缀，不能替后续静态处理器固定错误的入口。
+		v, pinned := c.Get(siteTargetKey)
+		target, _ := v.(siteTarget)
+		if !pinned {
+			if clean, ok := publish.CleanSiteRel(c.Request().URL.Path); ok {
+				target = resolveTarget(clean)
+			}
 		}
-		clean, ok := publish.CleanSiteRel(rel)
-		if !ok {
-			c.Next()
-			return
-		}
-
-		if etag := siteETagOf(clean); etag != "" {
-			c.SetHeader("ETag", etag)
+		if target.dir != "" && (target.index || filepath.Base(target.file) == "index.html") {
+			c.SetHeader("ETag", `"`+filepath.Base(target.dir)+`"`)
 		}
 		c.SetHeader("Cache-Control", siteCacheControl)
 		c.Next()
 	}
-}
-
-// siteETagOf 由「这次请求命中的产物目录名」生成强 ETag。
-//
-// 目录名就是内容哈希：产物一旦生成不再改写，因此 ETag 可以长期稳定。
-// 没有命中任何产物（404 / 非页面资源）时返回空串，调用方不加 ETag。
-func siteETagOf(clean string) string {
-	root := publish.ActiveRoot()
-	entry, ok := publish.ResolveActiveEntry(root, clean)
-	if !ok {
-		return ""
-	}
-	dir, ok := activeEntryDir(entry)
-	if !ok {
-		return ""
-	}
-	// 产物目录名就是内容哈希：不必再读文件，也不会随 mtime 漂移。
-	hash := filepath.Base(dir)
-	if hash == "" || hash == "." || hash == string(filepath.Separator) {
-		return ""
-	}
-	return `"` + hash + `"`
 }

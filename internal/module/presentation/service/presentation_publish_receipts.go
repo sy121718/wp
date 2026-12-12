@@ -116,6 +116,7 @@ func (s *Service) convergePendingReceipts(ctx context.Context, maxBatches int) (
 		res.claimed += len(items)
 		res.batches++
 		handled, failed := 0, 0
+		seen := make(map[string]bool)
 		for _, item := range items {
 
 			if item.SourceType != pubcontract.ReceiptSourcePresentation || !isPresentationReceiptAction(item.Action) {
@@ -124,17 +125,31 @@ func (s *Service) convergePendingReceipts(ctx context.Context, maxBatches int) (
 			handled++
 			var done bool
 			var rerr error
-			switch item.Action {
-			case activateCommittedDetail:
-				done, rerr = s.applyCommittedDetail(ctx, item)
-			case pubcontract.ReceiptActionUpdateURL:
-				done, rerr = s.replayOldPathReceipt(ctx, item)
-			case pubcontract.ReceiptActionDeactivate:
-				done, rerr = s.recoverDeactivateReceipt(ctx, item)
-			case pubcontract.ReceiptActionRollback:
-				done, rerr = s.recoverArtifactRollback(ctx, item)
-			default:
-				done, rerr = s.recoverOneReceipt(ctx, item)
+			if item.BatchID != "" || item.BatchSize != 0 {
+				if seen[item.BatchID] {
+					continue
+				}
+				seen[item.BatchID] = true
+				completed, replaced, err := s.applyDetailBatch(ctx, item.BatchID)
+				if err == nil {
+					res.completed += completed
+					res.rolledBack += replaced
+					continue
+				}
+				rerr = err
+			} else {
+				switch item.Action {
+				case activateCommittedDetail:
+					done, rerr = s.applyCommittedDetail(ctx, item)
+				case pubcontract.ReceiptActionUpdateURL:
+					done, rerr = s.replayOldPathReceipt(ctx, item)
+				case pubcontract.ReceiptActionDeactivate:
+					done, rerr = s.recoverDeactivateReceipt(ctx, item)
+				case pubcontract.ReceiptActionRollback:
+					done, rerr = s.recoverArtifactRollback(ctx, item)
+				default:
+					done, rerr = s.recoverOneReceipt(ctx, item)
+				}
 			}
 			if rerr != nil {
 				failed++

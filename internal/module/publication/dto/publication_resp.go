@@ -44,6 +44,9 @@ const (
 )
 
 type PendingReceiptResp struct {
+	BatchID   string `json:"batchId,omitempty"`
+	BatchSize int    `json:"batchSize,omitempty"`
+
 	ID         string `json:"id"`
 	SourceType string `json:"sourceType"`
 	SourceID   string `json:"sourceId"`

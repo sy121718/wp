@@ -33,6 +33,9 @@ type receiptPayload struct {
 const publishReceiptAction = "switch_active"
 
 type publishReceiptData struct {
+	BatchID   string `json:"batchId,omitempty"`
+	BatchSize int    `json:"batchSize,omitempty"`
+
 	ProjectID string `json:"projectId,omitempty"`
 	Lang      string `json:"lang,omitempty"`
 	OldPath   string `json:"oldPath,omitempty"`
@@ -195,7 +198,11 @@ func (s *Service) beginReceipt(ctx context.Context, tx *gorm.DB, req *pubdto.Beg
 	if captured < 0 {
 		captured = 0
 	}
+	if (req.BatchID != "" || req.BatchSize != 0) && (tx == nil || req.BatchID == "" || req.BatchSize < 1) {
+		return "", pubenums.Err(pubenums.ErrInvalidParam)
+	}
 	data, merr := json.Marshal(publishReceiptData{
+		BatchID: req.BatchID, BatchSize: req.BatchSize,
 		ProjectID:            strings.TrimSpace(req.ProjectID),
 		Lang:                 strings.TrimSpace(req.Lang),
 		OldPath:              strings.TrimSpace(req.OldPath),
@@ -330,6 +337,7 @@ func pendingReceiptRespOf(row pubmodel.ReceiptEntity) pubdto.PendingReceiptResp 
 		_ = json.Unmarshal(row.ReceiptData, &data)
 	}
 	item := pubdto.PendingReceiptResp{
+		BatchID: data.BatchID, BatchSize: data.BatchSize,
 		ID: strconv.FormatInt(row.ID, 10), SourceType: row.SourceType, SourceID: row.SourceID,
 		ProjectID: data.ProjectID, Lang: data.Lang, Path: row.Path, Action: row.Action,
 		OldPath: data.OldPath, OldPaths: data.OldPaths, Redirect: data.Redirect,
@@ -348,4 +356,30 @@ func pendingReceiptRespOf(row pubmodel.ReceiptEntity) pubdto.PendingReceiptResp 
 		item.ToArtifactID = *row.ToArtifact
 	}
 	return item
+}
+
+// LockReceiptBatchTx 在实际处理的事务内重新锁定整批，领取页只用于发现批次。
+func (s *Service) LockReceiptBatchTx(ctx context.Context, tx *gorm.DB, batchID string) ([]pubdto.PendingReceiptResp, error) {
+	if batchID == "" {
+		return nil, pubenums.Err(pubenums.ErrInvalidParam)
+	}
+	rows, err := s.model.LockReceiptBatchTx(ctx, tx, batchID)
+	if err != nil {
+		return nil, err
+	}
+	items := pendingReceiptResps(rows)
+	for _, item := range items {
+		if item.BatchID != batchID || item.BatchSize != len(items) {
+			return nil, pubmodel.ErrReceiptNotPending
+		}
+	}
+	return items, nil
+}
+
+// FinishReceiptBatchTx 将仍有效的成员结案，已被新账本替代的成员同时退回。
+func (s *Service) FinishReceiptBatchTx(ctx context.Context, tx *gorm.DB, batchID string, size int, replaced []string) error {
+	if batchID == "" || size < 1 {
+		return pubenums.Err(pubenums.ErrInvalidParam)
+	}
+	return s.model.FinishReceiptBatchTx(ctx, tx, batchID, size, replaced, time.Now().UTC())
 }

@@ -72,6 +72,10 @@ type PublicationService interface {
 	// BeginPublishReceiptTx 与业务变更同事务登记，提交后恢复任务才能看见。
 	BeginPublishReceiptTx(ctx context.Context, tx *gorm.DB, req *pubdto.BeginPublishReceiptReq) (string, error)
 
+	LockReceiptBatchTx(ctx context.Context, tx *gorm.DB, batchID string) ([]pubdto.PendingReceiptResp, error)
+
+	FinishReceiptBatchTx(ctx context.Context, tx *gorm.DB, batchID string, size int, replaced []string) error
+
 	CompletePublishReceipt(ctx context.Context, receiptID string) (err error)
 
 	AbortPublishReceipt(ctx context.Context, receiptID string) (err error)

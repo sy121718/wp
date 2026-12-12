@@ -3,9 +3,11 @@ package feature
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 
@@ -31,10 +33,10 @@ type interruptedDetailSwitch struct {
 	calls  int
 }
 
-func (l *interruptedDetailSwitch) WithPaths(_ []string, fn func() error) error {
+func (l *interruptedDetailSwitch) WithPaths(paths []string, fn func() error) error {
 	l.calls++
-	if l.calls == 1 {
-		l.cancel()
+	l.cancel()
+	if len(paths) == 1 && l.calls == 1 {
 		return fn()
 	}
 	return errors.New("第二种语言切换失败")
@@ -72,33 +74,52 @@ func TestArticleDetailBatchForeignTarget(t *testing.T) {
 	}
 }
 
-// TestArticleDetailBatchPartialActivation 验证请求取消不会打断已提交的首条激活，剩余语种可单独重放。
+// TestArticleDetailBatchPartialActivation 在第二个入口处中断，任何语言都不应提前生效。
 func TestArticleDetailBatchPartialActivation(t *testing.T) {
 	f := newMenuFenceFixture(t)
-	if err := f.db.Exec(`INSERT INTO project_locales (project_id, lang, sort_order, is_default, enabled, create_time, update_time)
-		VALUES (?, 'zh-CN', 0, true, true, now(), now()), (?, 'en-US', 1, false, true, now(), now()) ON CONFLICT (project_id,lang) DO NOTHING`, f.projectID, f.projectID).Error; err != nil {
+	enableDetailLocales(t, f)
+	article, err := contentservice.NewService(f.db, nil, nil).Create(t.Context(), &contentdto.CreateReq{
+		ProjectID: f.projectID, EntityType: "article", Slug: "atomic", Data: map[string]any{"title": "原子切换"},
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	locker := &interruptedDetailSwitch{cancel: cancel}
 	f.pres.Link(presentationservice.PresentationLinkDeps{PathLocker: locker})
-	err := f.pres.PublishDetails(ctx, f.projectID, "article", []presentationcontract.DetailTarget{{EntityID: f.entity}})
-	if fact, ok := facing.FactOf(err); !ok || fact.Key != presentationenums.ErrAccessPending || locker.calls != 2 || ctx.Err() == nil {
-		t.Fatalf("应在第二次切换留下回执：%v，切换次数=%d", err, locker.calls)
+	err = f.pres.PublishDetails(ctx, f.projectID, "article", []presentationcontract.DetailTarget{{EntityID: article.ID, DefaultPath: "/atomic"}})
+	if fact, ok := facing.FactOf(err); !ok || fact.Key != presentationenums.ErrAccessPending || ctx.Err() == nil {
+		t.Fatalf("应留下整批待同步回执：%v", err)
 	}
-	f.pres.Link(presentationservice.PresentationLinkDeps{PathLocker: publish.NewProcessPathLocker()})
-	if n, err := f.pres.ConvergePendingReceipts(t.Context()); err != nil || n != 1 {
-		t.Fatalf("仅第二种语言需要重放：%d %v", n, err)
+	inst, err := f.model.GetInstanceByEntity(t.Context(), f.projectID, "article", article.ID)
+	if err != nil {
+		t.Fatal(err)
 	}
 	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	rows, err := f.model.ListPublications(t.Context(), inst.ID)
+	if err != nil || len(rows) != 2 {
+		t.Fatalf("语言账本缺失：%v %v", rows, err)
+	}
+	for _, row := range rows {
+		if state, err := fs.Inspect(row.ActivePath); err != nil || state.Kind != publish.PublicationNone {
+			t.Fatalf("整批切换失败却提前暴露 %s：%+v %v", row.Lang, state, err)
+		}
+	}
+	if locker.calls != 1 {
+		t.Fatalf("整批只应取得一次路径锁，实际 %d 次", locker.calls)
+	}
+	f.pres.Link(presentationservice.PresentationLinkDeps{PathLocker: publish.NewProcessPathLocker()})
+	if n, err := f.pres.ConvergePendingReceipts(t.Context()); err != nil || n != 2 {
+		t.Fatalf("两个语种需要整批重放：%d %v", n, err)
+	}
 	for _, lang := range []string{"zh-CN", "en-US"} {
-		row, err := f.model.GetPublication(t.Context(), f.instance, lang)
+		row, err := f.model.GetPublication(t.Context(), inst.ID, lang)
 		if err != nil {
 			t.Fatal(err)
 		}
 		art, _, err := fs.ActiveArtifact(&publish.LocalStore{Root: publish.DefaultArtifactRoot()}, row.ActivePath)
-		if err != nil || art == nil || art.Hash != row.ArtifactHash || art.Manifest.Lang != lang || art.Manifest.SourceID != f.instance {
+		if err != nil || art == nil || art.Hash != row.ArtifactHash || art.Manifest.Lang != lang || art.Manifest.SourceID != inst.ID {
 			t.Fatalf("%s 访问面未收敛：%v", lang, err)
 		}
 	}
@@ -152,10 +173,10 @@ func TestArticleDetailBatchAccessReplay(t *testing.T) {
 		t.Fatalf("重放后访客产物与账本不符：%v", err)
 	}
 	// 旧回执到达前又发布一次，恢复不能把后来成功的独立文档换回旧版。
-	pending(f.pres.PublishDetails(ctx, f.projectID, "article", targets[:1]))
+	pending(f.pres.PublishDetails(ctx, f.projectID, "article", targets))
 	f.pres.Link(presentationservice.PresentationLinkDeps{PathLocker: publish.NewProcessPathLocker()})
 	later := publishRollbackVersion(t, f, "更新版本")
-	replay(1)
+	replay(2)
 	assertRollbackState(t, f, later, *later.ReceiptID, later.ArtifactHash)
 	f.pres.Link(presentationservice.PresentationLinkDeps{ClearPathLocker: true})
 	pending(f.pres.UnpublishDetails(ctx, f.projectID, "article", []string{second.ID, f.entity}))
@@ -254,5 +275,222 @@ func TestArticleDetailBatchCommitFailure(t *testing.T) {
 		if state, err := fs.Inspect(path); err != nil || state.Locator != nil {
 			t.Fatalf("下线后仍可访问：%s %+v %v", path, state, err)
 		}
+	}
+}
+
+type detailBarrier func([]string, func() error) error
+
+func (b detailBarrier) WithPaths(paths []string, fn func() error) error { return b(paths, fn) }
+
+// TestArticleDetailBatchBeyondClaimPage 在交换前后固定观察窗口，22 条回执不能按领取页拆开。
+func TestArticleDetailBatchBeyondClaimPage(t *testing.T) {
+	f := newMenuFenceFixture(t)
+	enableDetailLocales(t, f)
+	ctx := t.Context()
+	content := contentservice.NewService(f.db, nil, nil)
+	var targets []presentationcontract.DetailTarget
+	var ids []string
+	for i := range 11 {
+		slug := fmt.Sprintf("batch-switch-%d", i)
+		row, err := content.Create(ctx, &contentdto.CreateReq{ProjectID: f.projectID, EntityType: "article", Slug: slug, Data: map[string]any{"title": slug}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		targets = append(targets, presentationcontract.DetailTarget{EntityID: row.ID, DefaultPath: "/" + slug})
+		ids = append(ids, row.ID)
+	}
+	pending := func(err error) {
+		t.Helper()
+		if fact, ok := facing.FactOf(err); !ok || fact.Key != presentationenums.ErrAccessPending {
+			t.Fatalf("未保留整批待处理状态：%v", err)
+		}
+	}
+	conflict := append([]presentationcontract.DetailTarget(nil), targets[:2]...)
+	conflict[1].DefaultPath = conflict[0].DefaultPath + "/child"
+	if err := f.pres.PublishDetails(ctx, f.projectID, "article", conflict); err == nil {
+		t.Fatal("同批父子路径冲突必须在账本提交前拒绝")
+	}
+	for _, target := range conflict {
+		if _, err := f.model.GetInstanceByEntity(ctx, f.projectID, "article", target.EntityID); !errors.Is(err, gorm.ErrRecordNotFound) {
+			t.Fatalf("冲突批次不应创建实例：%v", err)
+		}
+	}
+	f.pres.Link(presentationservice.PresentationLinkDeps{ClearPathLocker: true})
+	pending(f.pres.PublishDetails(ctx, f.projectID, "article", targets))
+	want := map[string]string{}
+	for _, id := range ids {
+		inst, err := f.model.GetInstanceByEntity(ctx, f.projectID, "article", id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, lang := range []string{"zh-CN", "en-US"} {
+			row, err := f.model.GetPublication(ctx, inst.ID, lang)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want[row.ActivePath] = row.ArtifactHash
+		}
+	}
+	if len(want) != 22 {
+		t.Fatalf("预期 22 个独立入口，得到 %d", len(want))
+	}
+	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	store := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
+	check := func(live bool) {
+		t.Helper()
+		for path, hash := range want {
+			state, err := fs.Inspect(path)
+			if err != nil || (!live && state.Kind != publish.PublicationNone) {
+				t.Fatalf("%s 存在未预期的入口：%+v %v", path, state, err)
+			}
+			if live {
+				art, _, err := fs.ActiveArtifact(store, path)
+				if err != nil || art == nil || art.Hash != hash || len(art.Entries["index.html"]) == 0 {
+					t.Fatalf("%s 未提供账本对应的正文：%v", path, err)
+				}
+			}
+		}
+	}
+	check(false)
+	// 模拟部分回执异常结案；宁可保留整批待重试，也不能切换剩余的 21 条。
+	var id int64
+	if err := f.db.Raw(`SELECT min(id) FROM publication_receipts WHERE receipt_data->>'batchId' IS NOT NULL`).Scan(&id).Error; err != nil || id == 0 {
+		t.Fatalf("未持久化批次身份：%d %v", id, err)
+	}
+	setState := func(state string) {
+		t.Helper()
+		if err := f.db.Exec(`UPDATE publication_receipts SET receipt_state=? WHERE id=?`, state, id).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	setState("committed")
+	svc := presentationservice.NewService(f.db, nil, nil, nil, nil, pubservice.NewService(f.db))
+	if n, err := svc.ConvergePendingReceipts(ctx); err == nil || n != 0 {
+		t.Fatalf("不完整的批次不应生效：%d %v", n, err)
+	}
+	check(false)
+	setState("pending")
+	for _, live := range []bool{true, false} {
+		if !live {
+			pending(f.pres.UnpublishDetails(ctx, f.projectID, "article", ids))
+		}
+		calls := 0
+		barrier := detailBarrier(func(paths []string, fn func() error) error {
+			calls++
+			if len(paths) != len(want) {
+				t.Fatalf("交换被拆成 %d 个入口", len(paths))
+			}
+			check(!live)
+			if err := fn(); err != nil {
+				return err
+			}
+			check(live)
+			return nil
+		})
+		svc.Link(presentationservice.PresentationLinkDeps{PathLocker: barrier})
+		n, rolled, err := svc.RecoverPendingPublications(ctx)
+		count := len(ids)
+		if live {
+			count = len(want)
+		}
+		if err != nil || calls != 1 || n != count || rolled != 0 {
+			t.Fatalf("冷启动应一次切换 %d 条回执，实际 %d 次、%d 条、退回 %d：%v", count, calls, n, rolled, err)
+		}
+		check(live)
+	}
+}
+
+// TestArticleDetailBatchFinishFailure 文件已交换而数据库结案失败，两个新服务竞争重放也只能结案一次。
+func TestArticleDetailBatchFinishFailure(t *testing.T) {
+	f := newMenuFenceFixture(t)
+	enableDetailLocales(t, f)
+	ctx := t.Context()
+	if err := f.db.Exec(`CREATE FUNCTION fail_finish() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN RAISE EXCEPTION 'injected finish failure'; END $$;
+		CREATE CONSTRAINT TRIGGER fail_finish AFTER UPDATE ON publication_receipts DEFERRABLE INITIALLY DEFERRED
+		FOR EACH ROW WHEN (NEW.receipt_state = 'committed' AND NEW.receipt_data->>'batchId' IS NOT NULL) EXECUTE FUNCTION fail_finish()`).Error; err != nil {
+		t.Fatal(err)
+	}
+	err := f.pres.PublishDetails(ctx, f.projectID, "article", []presentationcontract.DetailTarget{{EntityID: f.entity}})
+	if fact, ok := facing.FactOf(err); !ok || fact.Key != presentationenums.ErrAccessPending {
+		t.Fatalf("预期交换后结案失败：%v", err)
+	}
+	rows, err := f.model.ListPublications(ctx, f.instance)
+	if err != nil || len(rows) != 2 {
+		t.Fatalf("语言账本不完整：%v %v", rows, err)
+	}
+	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	for _, row := range rows {
+		art, _, err := fs.ActiveArtifact(&publish.LocalStore{Root: publish.DefaultArtifactRoot()}, row.ActivePath)
+		if err != nil || art == nil || art.Hash != row.ArtifactHash || len(art.Entries["index.html"]) == 0 {
+			t.Fatalf("结案失败不应撤回已交换的正文：%s %v", row.ActivePath, err)
+		}
+	}
+	before, err := os.Stat(fs.ActiveRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.db.Exec(`DROP TRIGGER fail_finish ON publication_receipts`).Error; err != nil {
+		t.Fatal(err)
+	}
+	type result struct {
+		n   int
+		err error
+	}
+	done := make(chan result, 2)
+	start := make(chan struct{})
+	for range 2 {
+		svc := presentationservice.NewService(f.db, nil, nil, nil, nil, pubservice.NewService(f.db))
+		go func() {
+			<-start
+			n, err := svc.ConvergePendingReceipts(ctx)
+			done <- result{n, err}
+		}()
+	}
+	close(start)
+	a, b := <-done, <-done
+	if a.err != nil || b.err != nil || a.n+b.n != 2 || a.n*b.n != 0 {
+		t.Fatalf("并发重放必须由一方完成整批：%+v %+v", a, b)
+	}
+	if after, err := os.Stat(fs.ActiveRoot); err != nil || !os.SameFile(before, after) {
+		t.Fatalf("已生效的批次不应再次交换：%v", err)
+	}
+
+	// 下线也可能已交换未结案。若原地址已重新发布，旧批次只能确认旧目标已撤销。
+	if err := f.db.Exec(`CREATE CONSTRAINT TRIGGER fail_finish AFTER UPDATE ON publication_receipts DEFERRABLE INITIALLY DEFERRED
+		FOR EACH ROW WHEN (NEW.receipt_state = 'committed' AND NEW.receipt_data->>'batchId' IS NOT NULL) EXECUTE FUNCTION fail_finish()`).Error; err != nil {
+		t.Fatal(err)
+	}
+	err = f.pres.UnpublishDetails(ctx, f.projectID, "article", []string{f.entity})
+	if fact, ok := facing.FactOf(err); !ok || fact.Key != presentationenums.ErrAccessPending {
+		t.Fatalf("预期下线交换后结案失败：%v", err)
+	}
+	for _, row := range rows {
+		if st, err := fs.Inspect(row.ActivePath); err != nil || st.Kind != publish.PublicationNone {
+			t.Fatalf("下线结案失败不应恢复旧入口：%s %v", row.ActivePath, err)
+		}
+	}
+	if err := f.db.Exec(`DROP TRIGGER fail_finish ON publication_receipts`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.pres.PublishDetails(ctx, f.projectID, "article", []presentationcontract.DetailTarget{{EntityID: f.entity, DefaultPath: "/menu-fence"}}); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := f.pres.ConvergePendingReceipts(ctx); n != 1 || err != nil {
+		t.Fatalf("旧下线应识别已重新发布的入口：%d %v", n, err)
+	}
+	for _, row := range rows {
+		art, _, err := fs.ActiveArtifact(&publish.LocalStore{Root: publish.DefaultArtifactRoot()}, row.ActivePath)
+		if err != nil || art == nil || art.Manifest.SourceID == f.instance || art.Manifest.Lang != row.Lang {
+			t.Fatalf("旧下线回执影响了新实例：%s %v", row.ActivePath, err)
+		}
+	}
+}
+
+func enableDetailLocales(t *testing.T, f *menuFenceFixture) {
+	t.Helper()
+	if err := f.db.Exec(`INSERT INTO project_locales (project_id, lang, sort_order, is_default, enabled, create_time, update_time)
+		VALUES (?, 'zh-CN', 0, true, true, now(), now()), (?, 'en-US', 1, false, true, now(), now()) ON CONFLICT (project_id,lang) DO NOTHING`, f.projectID, f.projectID).Error; err != nil {
+		t.Fatal(err)
 	}
 }

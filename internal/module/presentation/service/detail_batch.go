@@ -74,7 +74,7 @@ func (s *Service) PublishDetails(ctx context.Context, projectID, entityType stri
 				derefString(b.inst.ActiveArtifactID), resultErr, duration)
 		}
 	}()
-	claimed := make(map[string]bool)
+	var claimed []string
 	for _, id := range ids {
 		inst := existing[id]
 		create := inst == nil
@@ -108,27 +108,29 @@ func (s *Service) PublishDetails(ctx context.Context, projectID, entityType stri
 			return err
 		}
 		for _, result := range results {
-			if claimed[result.accessPath] {
-				return presentationenums.Err(presentationenums.ErrPathOccupied)
-			}
-			if _, err := s.inspectOwnedPath(projectID, inst.ID, result.accessPath); err != nil {
+			state, err := s.inspectOwnedPath(projectID, inst.ID, result.accessPath)
+			if err != nil {
 				return err
 			}
-			claimed[result.accessPath] = true
+			if state.Kind == publish.PublicationRedirect {
+				return errOldPathFSTargetForeign
+			}
+			claimed = append(claimed, result.accessPath)
 		}
 		builds = append(builds, detailBuild{inst, create, frozen, results})
 	}
-	var pending []pubcontract.PendingReceiptResp
+	if err := s.publication.ValidateSwitchPaths(claimed); err != nil {
+		return presentationenums.Err(presentationenums.ErrPathOccupied)
+	}
+	batchID := uuid.NewString()
 	_, uncertain, err := s.m.InTransaction(ctx, func(tx *gorm.DB) error {
 		if err := rls.ScopeTx(tx, projectID); err != nil {
 			return err
 		}
 		for _, b := range builds {
-			items, err := s.commitDetailTx(ctx, tx, b)
-			if err != nil {
+			if err := s.commitDetailTx(ctx, tx, b, batchID, len(claimed)); err != nil {
 				return err
 			}
-			pending = append(pending, items...)
 		}
 		return nil
 	})
@@ -141,15 +143,12 @@ func (s *Service) PublishDetails(ctx context.Context, projectID, entityType stri
 	// 请求取消也不能撤销已提交的批次。未完成的切换由同一个回执处理器继续执行。
 	finish, cancel := context.WithTimeout(context.WithoutCancel(ctx), pendingReceiptConvergeTimeout)
 	defer cancel()
-	for _, item := range pending {
-		applied, err := s.applyCommittedDetail(finish, item)
-		if err != nil {
-			return s.detailAccessPending(item.ID, err)
-		}
-		if !applied {
-			s.NotifyPendingReceipt()
-			return errPublishStateMoved
-		}
+	_, replaced, err := s.applyDetailBatch(finish, batchID)
+	if err != nil {
+		return s.detailAccessPending(batchID, err)
+	}
+	if replaced > 0 {
+		return errPublishStateMoved
 	}
 	for _, b := range builds {
 		var active []string
@@ -161,49 +160,46 @@ func (s *Service) PublishDetails(ctx context.Context, projectID, entityType stri
 	return nil
 }
 
-func (s *Service) commitDetailTx(ctx context.Context, tx *gorm.DB, b detailBuild) ([]pubcontract.PendingReceiptResp, error) {
+func (s *Service) commitDetailTx(ctx context.Context, tx *gorm.DB, b detailBuild, batchID string, size int) error {
 	inst, frozen := b.inst, b.frozen
 	if b.create {
 		// 唯一约束仲裁并发新建。绝不把竞争者的实例作为本批新建项删除或覆盖。
 		if err := s.m.CreateInstanceTx(tx, inst); err != nil {
-			return nil, err
+			return err
 		}
 	} else {
 		locked, err := s.m.LockInstanceForActivationTx(ctx, tx, inst.ProjectID, inst.ID)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if locked.InputVersion != frozen.inputVersion || !frozen.fingerprint.equal(fingerprintOfInstance(locked)) {
-			return nil, errPublishStateMoved
+			return errPublishStateMoved
 		}
 	}
 	now := time.Now().UTC()
 	primary, snap, err := s.persistMultiLangArtifactsTx(ctx, tx, inst, frozen.tpl, b.results, now, frozen.logicalPath, frozen.defaultLang, nil)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	var pending []pubcontract.PendingReceiptResp
 	for _, r := range b.results {
 		if err := s.registerRouteTx(ctx, tx, inst, r.accessPath, r.artifactID); err != nil {
-			return nil, err
+			return err
 		}
 		id, err := s.routes.BeginPublishReceiptTx(ctx, tx, &pubcontract.BeginPublishReceiptReq{
-			ProjectID: inst.ProjectID, PresentationID: inst.ID, Action: activateCommittedDetail,
+			BatchID: batchID, BatchSize: size, ProjectID: inst.ProjectID, PresentationID: inst.ID, Action: activateCommittedDetail,
 			Lang: r.lang, Path: r.accessPath, ToArtifactID: r.artifactID, CapturedInputVersion: frozen.inputVersion,
 		})
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if err := s.m.MarkPublishedLangTx(tx, presentationmodel.PublicationRecord{
 			PresentationID: inst.ID, Lang: r.lang, ActivePath: r.accessPath, ArtifactID: r.artifactID,
 			ArtifactHash: r.built.Hash, ReceiptID: id, PublishedAt: now,
 		}); err != nil {
-			return nil, err
+			return err
 		}
-		pending = append(pending, pubcontract.PendingReceiptResp{ID: id, ProjectID: inst.ProjectID, SourceID: inst.ID,
-			Lang: r.lang, Path: r.accessPath, ToArtifactID: r.artifactID})
 	}
-	return pending, s.finalizeMultiLangBatchTx(ctx, tx, inst, snap, primary, now, frozen.inputVersion)
+	return s.finalizeMultiLangBatchTx(ctx, tx, inst, snap, primary, now, frozen.inputVersion)
 }
 
 // 行锁下复核回执身份而非仅对比哈希，避免迟到的重放覆盖更新的发布或下线。
@@ -227,36 +223,17 @@ func (s *Service) applyCommittedDetail(ctx context.Context, item pubcontract.Pen
 			superseded = true
 			return nil
 		}
-		if p.ActivePath != item.Path || derefString(p.ArtifactID) != item.ToArtifactID {
-			return errPublishStateMoved
-		}
-		loc := publish.ArtifactLocator(p.ArtifactHash)
-		artifact, err := s.store.GetArtifact(loc)
-		if err != nil {
-			return err
-		}
-		if !rollbackTargetMatches(artifact, item.ProjectID, item.SourceID, item.Lang) || artifact.CanonicalPath != item.Path || artifact.Hash != p.ArtifactHash {
-			return errPublishStateMoved
-		}
+		// 历史无批次回执保留单入口协议，复用同一归属校验。
 		return s.withPath(item.Path, func() error {
-			owner, err := s.routes.RouteOwnerTx(ctx, tx, item.ProjectID, item.Path)
-			if err != nil {
+			change, err := s.detailActivationTx(ctx, tx, item, p)
+			if err != nil || change.Before == change.After {
 				return err
 			}
-			if owner == nil || derefString(owner.PresentationID) != item.SourceID || derefString(owner.ArtifactID) != item.ToArtifactID {
-				return errPublishStateMoved
-			}
-			state, err := s.inspectOwnedPath(item.ProjectID, item.SourceID, item.Path)
-			if err != nil {
+			if err := s.publication.Activate(item.Path, change.After); err != nil {
 				return err
 			}
-			if state == nil || state.Locator == nil || *state.Locator != loc {
-				if err := s.publication.Activate(item.Path, loc); err != nil {
-					return err
-				}
-				if s.activeArtifactHash(item.Path) != p.ArtifactHash {
-					return fmt.Errorf("访问面未指向回执 %s 的产物", item.ID)
-				}
+			if s.activeArtifactHash(item.Path) != p.ArtifactHash {
+				return fmt.Errorf("访问面未指向回执 %s 的产物", item.ID)
 			}
 			return nil
 		})
@@ -288,7 +265,10 @@ func (s *Service) UnpublishDetails(ctx context.Context, projectID, entityType st
 			return err
 		}
 	}
-	intents := make([]*deactivationIntent, 0, len(rows))
+	if len(rows) == 0 {
+		return nil
+	}
+	batchID := uuid.NewString()
 	_, uncertain, err := s.m.InTransaction(ctx, func(tx *gorm.DB) error {
 		if err := rls.ScopeTx(tx, projectID); err != nil {
 			return err
@@ -316,14 +296,30 @@ func (s *Service) UnpublishDetails(ctx context.Context, projectID, entityType st
 				paths = append(paths, p.ActivePath)
 			}
 			paths = dedupePaths(paths)
+			owners := make(map[string]pubcontract.ReceiptPathIdentity, len(paths))
 			for _, path := range paths {
-				if _, err := s.inspectOwnedPath(projectID, row.ID, path); err != nil {
+				st, err := s.inspectOwnedPath(projectID, row.ID, path)
+				if err != nil {
 					return err
 				}
+				if st.Kind == publish.PublicationRedirect {
+					owner, err := s.routes.RouteOwnerTx(ctx, tx, projectID, path)
+					if err != nil {
+						return err
+					}
+					if owner == nil || owner.RouteKind != "redirect" || derefString(owner.PresentationID) != row.ID {
+						return errOldPathFSTargetForeign
+					}
+				}
+				// 记录刚才核实的目标，不再二次读取可能已经换代的入口。
+				id := publicationIdentity(pubs, path)
+				if st.Locator != nil {
+					id.Locator = st.Locator.Provider + ":" + st.Locator.Key
+				}
+				owners[path] = id
 			}
-			owners := s.identitiesForPaths(pubs, paths)
 			id, err := s.routes.BeginPublishReceiptTx(ctx, tx, &pubcontract.BeginPublishReceiptReq{ProjectID: projectID,
-				PresentationID: row.ID, Action: pubcontract.ReceiptActionDeactivate, Path: row.URLPath,
+				BatchID: batchID, BatchSize: len(rows), PresentationID: row.ID, Action: pubcontract.ReceiptActionDeactivate, Path: row.URLPath,
 				OldPaths: paths, OldPath: firstPath(paths), PathArtifacts: owners})
 			if err != nil {
 				return err
@@ -338,7 +334,6 @@ func (s *Service) UnpublishDetails(ctx context.Context, projectID, entityType st
 			if err := s.m.DeleteInstanceTx(tx, projectID, row.ID); err != nil {
 				return err
 			}
-			intents = append(intents, &deactivationIntent{ReceiptID: id, Paths: paths})
 		}
 		return nil
 	})
@@ -350,16 +345,14 @@ func (s *Service) UnpublishDetails(ctx context.Context, projectID, entityType st
 	}
 	finish, cancel := context.WithTimeout(context.WithoutCancel(ctx), pendingReceiptConvergeTimeout)
 	defer cancel()
-	for i, intent := range intents {
-		if err := s.completeDeactivationIntent(finish, rows[i], intent); err != nil {
-			return s.detailAccessPending(intent.ReceiptID, err)
-		}
+	if _, _, err := s.applyDetailBatch(finish, batchID); err != nil {
+		return s.detailAccessPending(batchID, err)
 	}
 	return nil
 }
 
-func (s *Service) detailAccessPending(id string, err error) error {
-	logger.Scene("publication").With("receiptId", id).Error(err, "详情批次已提交，访问路径待重放")
+func (s *Service) detailAccessPending(batchID string, err error) error {
+	logger.Scene("publication").With("batchId", batchID).Error(err, "详情批次已提交，访问路径待重放")
 	s.NotifyPendingReceipt()
 	return facing.WithStatus(presentationenums.Err(presentationenums.ErrAccessPending), http.StatusServiceUnavailable)
 }
