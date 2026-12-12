@@ -32,7 +32,7 @@
 
 /* 标签高亮。 */
 & > .sky-tabs-nav > input:checked + label {
-  color: var(--sky-c-surface, #fff);
+  color: var(--sky-c-on-primary, #fff);
   background: var(--sky-c-primary, #2563eb);
 }
 
@@ -45,12 +45,6 @@
   border-bottom: 1px solid {{borderColor}};
   padding: 0 var(--sky-space-2, 4px);
 }
-
-@if activeColor
-& > .sky-tabs-nav > input:checked + label {
-  background: {{activeColor}};
-}
-@endif
 
 & > .sky-tabs-nav > label {
   padding: 9px 18px;
@@ -130,12 +124,14 @@
   font-weight: 600;
   box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
 }
-@if activeColor
+@endif
+
+/* 经典、分段和胶囊使用实色底；下划线和舞台使用自己的前景或边框。 */
+@if filledActiveColor
 & > .sky-tabs-nav > input:checked + label {
   background: {{activeColor}};
   color: {{activeTextColor}};
 }
-@endif
 @endif
 
 @if stylePills

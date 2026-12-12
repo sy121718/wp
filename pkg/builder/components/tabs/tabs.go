@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"math"
 	"strconv"
 	"strings"
 
@@ -159,26 +160,22 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		navJustify = "flex-end"
 	}
 
-	activeTextColor := "var(--sky-c-on-primary, #fff)"
-	if isLightHexColor(p.ActiveColor) {
-		activeTextColor = "#111827"
-	}
-
 	vars := map[string]string{
-		"navJustify":      navJustify,
-		"borderColor":     borderColor,
-		"activeColor":     p.ActiveColor,
-		"activeTextColor": activeTextColor,
-		"inactiveColor":   p.InactiveColor,
-		"panelBg":         p.PanelBg,
-		"panelPadding":    p.PanelPadding,
-		"panelRadius":     p.PanelRadius,
-		"hasIcon":         core.BoolVar(hasIcon),
-		"styleUnderline":  core.BoolVar(p.NavStyle == "underline"),
-		"styleSegmented":  core.BoolVar(p.NavStyle == "segmented"),
-		"stylePills":      core.BoolVar(p.NavStyle == "pills"),
-		"styleStage":      core.BoolVar(p.NavStyle == "stage"),
-		"vertical":        core.BoolVar(p.Vertical),
+		"navJustify":        navJustify,
+		"borderColor":       borderColor,
+		"activeColor":       p.ActiveColor,
+		"filledActiveColor": core.BoolVar(p.ActiveColor != "" && p.NavStyle != "underline" && p.NavStyle != "stage"),
+		"activeTextColor":   activeTextColor(p.ActiveColor),
+		"inactiveColor":     p.InactiveColor,
+		"panelBg":           p.PanelBg,
+		"panelPadding":      p.PanelPadding,
+		"panelRadius":       p.PanelRadius,
+		"hasIcon":           core.BoolVar(hasIcon),
+		"styleUnderline":    core.BoolVar(p.NavStyle == "underline"),
+		"styleSegmented":    core.BoolVar(p.NavStyle == "segmented"),
+		"stylePills":        core.BoolVar(p.NavStyle == "pills"),
+		"styleStage":        core.BoolVar(p.NavStyle == "stage"),
+		"vertical":          core.BoolVar(p.Vertical),
 	}
 	lists := map[string][]map[string]string{"tabs": tabs}
 	if err := core.ApplyComponentCSSTmplLists(b, sel, tabsCSS, vars, lists); err != nil {
@@ -189,20 +186,37 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 //go:embed tabs.jet
 var tabsTemplate string
 
-func isLightHexColor(raw string) bool {
-	s := strings.TrimPrefix(strings.TrimSpace(raw), "#")
+// activeTextColor 对可解析的实色按 WCAG 相对亮度选字色；动态背景交给主题配对。
+func activeTextColor(raw string) string {
+	const theme = "var(--sky-c-on-primary, #fff)"
+	s := strings.TrimSpace(raw)
+	if !strings.HasPrefix(s, "#") {
+		return theme
+	}
+	s = s[1:]
 	if len(s) == 3 {
 		s = string([]byte{s[0], s[0], s[1], s[1], s[2], s[2]})
 	}
-	if len(s) != 6 {
-		return false
+	rgb, err := strconv.ParseUint(s, 16, 24)
+	if len(s) != 6 || err != nil {
+		return theme
 	}
-	r, err1 := strconv.ParseUint(s[0:2], 16, 8)
-	g, err2 := strconv.ParseUint(s[2:4], 16, 8)
-	b, err3 := strconv.ParseUint(s[4:6], 16, 8)
-	if err1 != nil || err2 != nil || err3 != nil {
-		return false
+	linear := func(channel byte) float64 {
+		v := float64(channel) / 255
+		if v <= .04045 {
+			return v / 12.92
+		}
+		return math.Pow((v+.055)/1.055, 2.4)
 	}
-	// YIQ 感知亮度超过阈值则判定为浅底，需切深色文字保可读性。
-	return (r*299+g*587+b*114)/1000 >= 165
+	lum := func(c uint64) float64 {
+		return .2126*linear(byte(c>>16)) + .7152*linear(byte(c>>8)) + .0722*linear(byte(c))
+	}
+	bg := lum(rgb) + .05
+	if 1.05/bg >= 4.5 {
+		return "#fff"
+	}
+	if bg/(lum(0x111827)+.05) >= 4.5 {
+		return "#111827"
+	}
+	return "#000"
 }
