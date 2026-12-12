@@ -6,10 +6,33 @@ import re
 import sys
 
 
+DIMENSIONS = ('space', 'hierarchy', 'consistency', 'content', 'balance')
+
+
+def visual_summary(samples):
+    coverage = {key: dict(measured=0, unchecked=[]) for key in DIMENSIONS}
+    findings = []
+    for name, sample in samples.items():
+        if sample['count'] != len(sample['findings']):
+            raise ValueError(f'{name} 视觉问题明细不完整')
+        for dim, stats in coverage.items():
+            if sample['coverage'][dim] > 0:
+                stats['measured'] += 1
+            else:
+                stats['unchecked'].append(name)
+        for issue in sample['findings']:
+            findings.append(dict(page=sample['page'], width=sample['width'], theme=sample['theme'],
+                                 screenshot=name, **issue))
+    findings.sort(key=lambda f: (f['level'] != 'error', f['page'], f['rule'], f['width'], f['theme']))
+    return dict(samples=len(samples), coverage=coverage, findings=findings)
+
+
 def report(files, required):
     tests, packages, metrics = [], [], []
+    samples = {}
     for path in files:
         running = set()
+        sample_counts = {}
         results = []
         with path.open(encoding='utf-8') as stream:
             for line in stream:
@@ -26,12 +49,29 @@ def report(files, required):
                     running.remove(key)
                     row = dict(package=package, status=action, seconds=round(event.get('Elapsed', 0), 3))
                     if test:
+                        if key in sample_counts:
+                            row['visualSamples'] = sample_counts.pop(key)
                         results.append(dict(row, test=test))
                     else:
                         packages.append(row)
                 elif action == 'output':
                     text = event.get('Output', '').strip()
-                    for label in ('EDITOR-RETENTION ', 'JOURNEY-COST '):
+                    visual = re.match(r'^\S+_test\.go:\d+: VISUAL-(SAMPLE|FINDING) (.+)$', text)
+                    if visual and key in running and test:
+                        data = json.loads(visual[2])
+                        name = data['sample']
+                        if visual[1] == 'SAMPLE':
+                            if name in samples:
+                                raise ValueError(f'{name} 视觉样本重复')
+                            samples[name] = dict(data, findings=[])
+                            sample_counts[key] = sample_counts.get(key, 0) + 1
+                        else:
+                            issue = data['finding']
+                            if issue['category'] not in DIMENSIONS or issue['level'] not in ('review', 'error'):
+                                raise ValueError(f'{name} 视觉问题分类无效')
+                            samples[name]['findings'].append(issue)
+                        continue
+                    for label in ('EDITOR-RETENTION ', 'JOURNEY-COST ', 'LAYOUT-REVIEW ', 'LAYOUT-SWEEP '):
                         if label in text:
                             data = json.loads(text.split(label, 1)[1])
                             metrics.append(dict(test=test, metric=label.strip(), value=data))
@@ -44,7 +84,12 @@ def report(files, required):
     passed = {t['test'] for t in tests if t['status'] == 'pass'}
     missing = sorted(set(required) - passed)
     ok = not missing and bool(packages) and all(r['status'] == 'pass' for r in tests + packages)
-    return dict(ok=ok, missing=missing, packages=packages, metrics=metrics, tests=tests)
+    result = dict(ok=ok, missing=missing, packages=packages, metrics=metrics, tests=tests)
+    if samples:
+        result['visual'] = visual_summary(samples)
+        if any(f['level'] == 'error' for f in result['visual']['findings']):
+            result['ok'] = False
+    return result
 
 
 def main():

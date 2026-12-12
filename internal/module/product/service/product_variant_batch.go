@@ -381,9 +381,11 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 	}
 	nameOf := make(map[string]string, len(products))
 	projectOf := make(map[string]string, len(products))
+	published := make(map[string]bool, len(products))
 	for _, p := range products {
 		nameOf[p.ID] = p.Name
 		projectOf[p.ID] = p.ProjectID
+		published[p.ID] = p.Status == productenums.StatusPublished
 	}
 	facts := s.productSnapshotFacts(ctx, projectID, productIDs)
 
@@ -411,6 +413,7 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 			Price:        yuanToCents(v.Price),
 			CostPrice:    costOf(costs, v.ID),
 			Enabled:      v.Enabled,
+			Published:    published[v.ProductID],
 		}
 		if f != nil {
 			snapshot.ProductType = f.ProductType
@@ -419,13 +422,7 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 			snapshot.BrandSnapshot = f.BrandSnapshot
 			snapshot.CategorySnapshot = f.CategorySnapshot
 		}
-		lines := productmodel.DecodeSKULines(v.SKULines)
-		for _, l := range lines {
-			snapshot.SKULines = append(snapshot.SKULines, productcontract.SKUVariantLine{SKUCode: l.SKUCode, Qty: l.Qty})
-		}
-		if len(snapshot.SKULines) == 0 && v.SKUCode != "" {
-			snapshot.SKULines = []productcontract.SKUVariantLine{{SKUCode: v.SKUCode, Qty: 1}}
-		}
+		snapshot.SKULines = snapshotLines(v)
 		list = append(list, snapshot)
 	}
 	return list, nil
@@ -581,9 +578,11 @@ func (s *Service) VariantSnapshotsInWarehouse(ctx context.Context, refs []produc
 	}
 	nameOf := make(map[string]string, len(products))
 	projectOf := make(map[string]string, len(products))
+	published := make(map[string]bool, len(products))
 	for _, p := range products {
 		nameOf[p.ID] = p.Name
 		projectOf[p.ID] = p.ProjectID
+		published[p.ID] = p.Status == productenums.StatusPublished
 	}
 	facts := s.productSnapshotFacts(ctx, projectID, productIDs)
 
@@ -623,6 +622,7 @@ func (s *Service) VariantSnapshotsInWarehouse(ctx context.Context, refs []produc
 			Price:        yuanToCents(v.Price),
 			CostPrice:    costOf(costByKey, costKey),
 			Enabled:      v.Enabled,
+			Published:    published[v.ProductID],
 		}
 		if f := facts[v.ProductID]; f != nil {
 			snapshot.ProductType = f.ProductType
@@ -631,12 +631,7 @@ func (s *Service) VariantSnapshotsInWarehouse(ctx context.Context, refs []produc
 			snapshot.BrandSnapshot = f.BrandSnapshot
 			snapshot.CategorySnapshot = f.CategorySnapshot
 		}
-		for _, l := range productmodel.DecodeSKULines(v.SKULines) {
-			snapshot.SKULines = append(snapshot.SKULines, productcontract.SKUVariantLine{SKUCode: l.SKUCode, Qty: l.Qty})
-		}
-		if len(snapshot.SKULines) == 0 && v.SKUCode != "" {
-			snapshot.SKULines = []productcontract.SKUVariantLine{{SKUCode: v.SKUCode, Qty: 1}}
-		}
+		snapshot.SKULines = snapshotLines(v)
 		list = append(list, snapshot)
 	}
 	return list, nil
@@ -708,4 +703,30 @@ func ptrOrEmpty(p *string) string {
 		return ""
 	}
 	return *p
+}
+
+func snapshotLines(v *productmodel.VariantEntity) []productcontract.SKUVariantLine {
+	var out []productcontract.SKUVariantLine
+	lines := productmodel.DecodeSKULines(v.SKULines)
+	for _, l := range lines {
+		out = append(out, productcontract.SKUVariantLine{SKUCode: l.SKUCode, Qty: l.Qty})
+	}
+	if len(out) == 0 && v.SKUCode != "" {
+		out = []productcontract.SKUVariantLine{{SKUCode: v.SKUCode, Qty: 1}}
+	}
+	return out
+}
+
+// CheckoutSnapshotsTx 仅返回指定工程内仍在售的商品规格，不读取价格以外的成本和展示数据。
+func (s *Service) CheckoutSnapshotsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (map[string]*productcontract.VariantSnapshot, error) {
+	rows, err := s.m.CheckoutVariantsTx(ctx, tx, projectID, productenums.StatusPublished, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]*productcontract.VariantSnapshot, len(rows))
+	for i := range rows {
+		v := &rows[i]
+		out[v.ID] = &productcontract.VariantSnapshot{VariantID: v.ID, ProductID: v.ProductID, SKU: v.SKUCode, Price: yuanToCents(v.Price), SKULines: snapshotLines(v)}
+	}
+	return out, nil
 }

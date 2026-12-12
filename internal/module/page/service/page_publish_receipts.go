@@ -103,6 +103,9 @@ func (s *Service) recoverSwitchActiveReceipt(ctx context.Context, item pubcontra
 			return nil
 		}
 
+		if err := s.activatePageRouteTx(ctx, tx, page, item.OldPath, item.Path, item.ToArtifactID); err != nil {
+			return err
+		}
 		converged = true
 		return nil
 	})
@@ -128,7 +131,7 @@ func (s *Service) recoverSwitchActiveReceipt(ctx context.Context, item pubcontra
 		return false, nil
 	}
 
-	if derr := s.settleOldPathLocked(ctx, page.ID, page.ProjectID, item.Path, item.OldPath, false); derr != nil && !errors.Is(derr, errOldPathTaken) {
+	if derr := s.settleOldPathLocked(ctx, page.ID, page.ProjectID, item.Path, item.OldPath, item.Redirect); derr != nil && !errors.Is(derr, errOldPathTaken) {
 		s.keepPublishReceiptPending(item.ID, "旧路径访问面处置失败")
 		logger.Scene("publication").With("receiptId", item.ID).With("oldPath", item.OldPath).
 			Error(derr, "收敛补齐后旧路径处置失败（回执留 pending 重放）")

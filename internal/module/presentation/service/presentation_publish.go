@@ -14,6 +14,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
@@ -37,6 +38,9 @@ func (e *publishInputError) Error() string { return e.err.Error() }
 func (e *publishInputError) Unwrap() error { return e.err }
 
 func publishFailedErr(err error) error {
+	if fact, ok := facing.FactOf(err); ok && fact.Key == presentationenums.ErrAccessPending {
+		return err
+	}
 	var inputErr *publishInputError
 	if errors.As(err, &inputErr) {
 		return inputErr.err
@@ -138,6 +142,10 @@ func (s *Service) freezePublish(ctx context.Context, inst *presentationmodel.Ins
 	defer lock.Unlock()
 	defer func() { timing.work = time.Since(workStart) }()
 
+	if inst.EntityType == entityTypeProduct && intent.trigger == presentationmodel.PublishTriggerCreate {
+		frozen, err = s.freezeDetailInputs(ctx, inst, intent)
+		return frozen, timing, err
+	}
 	fresh, gerr := s.m.GetInstance(ctx, inst.ProjectID, inst.ID)
 	if gerr != nil {
 		if errors.Is(gerr, gorm.ErrRecordNotFound) {

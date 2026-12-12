@@ -18,3 +18,11 @@ func (m *Model) ListAttributesByIDsForShareTx(ctx context.Context, tx *gorm.DB, 
 	err = tx.WithContext(ctx).Where("project_id = ? AND id IN ?", projectID, ids).Order("id ASC").Clauses(clause.Locking{Strength: "SHARE"}).Find(&rows).Error
 	return rows, err
 }
+
+// CheckoutVariantsTx 共享锁允许同一商品并发结算，但阻止下架、改价或更换 SKU 穿过本次建单。
+func (m *Model) CheckoutVariantsTx(ctx context.Context, tx *gorm.DB, projectID, status string, ids []string) (rows []VariantEntity, err error) {
+	err = tx.WithContext(ctx).Table("product_variants AS v").Select("v.id,v.product_id,v.price,v.sku_code,v.sku_lines").
+		Joins("JOIN products AS p ON p.id=v.product_id").Where("p.project_id=? AND p.status=? AND v.id IN ? AND v.enabled", projectID, status, ids).
+		Order("p.id,v.id").Clauses(clause.Locking{Strength: "SHARE"}).Find(&rows).Error
+	return rows, err
+}

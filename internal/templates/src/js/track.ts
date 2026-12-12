@@ -192,8 +192,10 @@
     sess.p = String(pages);
     if (!sess.d) sess.d = deviceType();
     sess.sc = screen.width + 'x' + screen.height;
+    // 同秒打开的不同浏览器也应有独立标识，回访计数不能参与访客去重。
+    if (!sess.id) sess.id = window.crypto?.randomUUID?.();
     // 不传 days 即会话 cookie（关掉浏览器就重新开始一次会话）。
-    writeCookie(C_SESS, buildKV({ e: sess.e, p: sess.p, st: sess.st, d: sess.d, sc: sess.sc }), 0);
+    writeCookie(C_SESS, buildKV({ id: sess.id, e: sess.e, p: sess.p, st: sess.st, d: sess.d, sc: sess.sc }), 0);
 
     // 访客计数跨会话持久（会话 cookie 数不清「第几次来」）。
     var vis = parseKV(readCookie(C_VIS));
@@ -201,7 +203,8 @@
     if (isNaN(visits) || visits < 0) visits = 0;
     if (!hasSession) visits += 1;
     if (!vis.f) vis.f = String(nowSec());
-    writeCookie(C_VIS, buildKV({ n: String(visits), f: vis.f }), VISITOR_DAYS);
+    if (!vis.id) vis.id = window.crypto?.randomUUID?.();
+    writeCookie(C_VIS, buildKV({ id: vis.id, n: String(visits), f: vis.f }), VISITOR_DAYS);
 
     var det = detect();
     if (det) {
@@ -265,7 +268,7 @@
   // Go 根本不在访客请求路径上 —— 服务端数不出任何一次访问。
   //
   // 两条纪律：
-  //   1. 只发**匿名派生标识**（会话开始时间戳、访客序号与首访时间），不发原始 cookie 值；
+  //   1. 只发**匿名派生标识**（随机会话与访客 ID），不发原始 cookie 值；
   //      服务端还会再 hash 一次，库里最终只有不可逆的 hash（与 IP 同一口径）。
   //   2. 静默失败：sendBeacon 返回 false、端点 500、网络断了都不影响页面 ——
   //      统计是增强能力，绝不能因为一次打点失败而影响访客看到的内容。
@@ -281,13 +284,18 @@
     body.set('lang', cfg.lang || '');
     // 只发 referrer 的域名（不发完整 URL：外部链接里可能带查询串与个人信息）。
     body.set('referrer', document.referrer ? hostOf(document.referrer) : '');
-    body.set('session', sess.st ? 's' + sess.st : '');
-    body.set('visitor', vis.f ? 'v' + vis.f + '-' + (vis.n || '') : '');
+    body.set('session', sess.id || '');
+    body.set('visitor', vis.id || '');
     // 表单编码（不是 JSON）：sendBeacon 只发简单请求，JSON Content-Type 会触发
     // 预检而 sendBeacon 不做预检 —— 那种失败是静默的（浏览器控制台才看得见）。
     navigator.sendBeacon(COLLECT_URL, body);
   }
 
   try { touch(); } catch (e) { /* 采集永不影响页面本身 */ }
+  // 从前进后退缓存恢复时不会再执行初始化脚本。
+  window.addEventListener('pageshow', function (event) {
+    if (!event.persisted) return;
+    try { touch(); report(); } catch (e) { /* 不阻断恢复 */ }
+  });
   try { report(); } catch (e) { /* 打点失败同样静默 */ }
 })();

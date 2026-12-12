@@ -15,6 +15,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	"go_wp/pkg/database"
 	"go_wp/pkg/rls"
 )
 
@@ -76,6 +77,7 @@ func (s *Service) shipOnce(ctx context.Context, args *shipOnceArgs, out **orderm
 			return serr
 		}
 
+		ctx := database.WithTxCtx(ctx, tx, projectID)
 		e, lerr := s.orders.LockByIDTx(ctx, tx, projectID, req.OrderID)
 		if lerr != nil {
 			return lerr
@@ -119,7 +121,7 @@ func (s *Service) shipOnce(ctx context.Context, args *shipOnceArgs, out **orderm
 		shipItems := make([]*ordermodel.OrderShipmentItemEntity, 0, len(plan))
 		for _, p := range plan {
 			shipItems = append(shipItems, &ordermodel.OrderShipmentItemEntity{
-				OrderItemID: p.orderItemID, WarehouseID: p.warehouseID,
+				OrderItemID: p.item.ID, WarehouseID: p.warehouseID,
 				StockID: p.stockID, Quantity: p.quantity,
 			})
 		}
@@ -180,7 +182,7 @@ func planHasRemaining(items []*ordermodel.OrderItemEntity, shippedSoFar map[uint
 	plan []shipPlanLine) bool {
 	sent := make(map[uint64]int, len(plan))
 	for _, p := range plan {
-		sent[p.orderItemID] += p.quantity
+		sent[p.item.ID] += p.quantity
 	}
 	for _, it := range items {
 		if it.Quantity-shippedSoFar[it.ID]-sent[it.ID] > 0 {
@@ -191,12 +193,9 @@ func planHasRemaining(items []*ordermodel.OrderItemEntity, shippedSoFar map[uint
 }
 
 type shipPlanLine struct {
-	orderItemID uint64
+	item        *ordermodel.OrderItemEntity
 	warehouseID string
 	stockID     *string
-	variantID   string
-	productID   string
-	skuCode     string
 	quantity    int
 }
 
@@ -250,19 +249,17 @@ func (s *Service) planShipment(ctx context.Context, tx *gorm.DB, projectID strin
 			existing.quantity += line.Quantity
 		} else {
 
-			snapStockID, serr := s.stockRowID(ctx, projectID, item.VariantID, whID)
-			if serr != nil {
-				return nil, nil, serr
-			}
-			var stockPtr *string
-			if snapStockID != "" {
-				stockPtr = &snapStockID
-			}
-			entry := &shipPlanLine{
-				orderItemID: item.ID, warehouseID: whID,
-				stockID:   stockPtr,
-				variantID: item.VariantID, productID: item.ProductID,
-				skuCode: item.SKU, quantity: line.Quantity,
+			entry := &shipPlanLine{item: item, warehouseID: whID, quantity: line.Quantity}
+			// 组合商品对应多行实物，不能把父变体库存行当作整套的唯一快照。
+			parts := skuLinesToOutbound(item, 1)
+			if len(parts) == 1 && strings.EqualFold(parts[0].SKUCode, item.SKU) {
+				stockID, err := s.stockRowID(ctx, projectID, item.VariantID, whID)
+				if err != nil {
+					return nil, nil, err
+				}
+				if stockID != "" {
+					entry.stockID = &stockID
+				}
 			}
 			merged[k] = entry
 			order = append(order, k)
@@ -270,7 +267,7 @@ func (s *Service) planShipment(ctx context.Context, tx *gorm.DB, projectID strin
 	}
 	for _, k := range order {
 		entry := merged[k]
-		item := byID[entry.orderItemID]
+		item := entry.item
 		if shipped[item.ID]+entry.quantity > item.Quantity {
 			return nil, nil, orderenums.Err(orderenums.ErrShipQuantityExceeded)
 		}
@@ -312,10 +309,14 @@ func (s *Service) shipStockTx(ctx context.Context, tx *gorm.DB, e *ordermodel.Or
 	}
 	lines := make([]inventorycontract.StockChangeLineReq, 0, len(plan))
 	for _, p := range plan {
-		lines = append(lines, inventorycontract.StockChangeLineReq{
-			ProductID: p.productID, VariantID: p.variantID, SKUCode: p.skuCode,
-			Quantity: p.quantity, WarehouseID: p.warehouseID,
-		})
+		// 发货明细按购买件数记，实物出库按下单时冻结的 SKU 构成展开，与预占同口径。
+		for _, part := range skuLinesToOutbound(p.item, p.quantity) {
+			line := inventorycontract.StockChangeLineReq{SKUCode: part.SKUCode, Quantity: part.Quantity, WarehouseID: p.warehouseID}
+			if strings.EqualFold(part.SKUCode, p.item.SKU) {
+				line.ProductID, line.VariantID = p.item.ProductID, p.item.VariantID
+			}
+			lines = append(lines, line)
+		}
 	}
 	derr := s.inventory.DeductStockTx(ctx, tx, &inventorycontract.DeductStockReq{
 		ProjectID:  e.ProjectID,

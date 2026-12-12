@@ -294,3 +294,54 @@ func TestAnalyticsPageRejectsMalformedProjectInSummary(t *testing.T) {
 		t.Errorf("参数错误应映射 400，实际 %d", got)
 	}
 }
+
+// TestAnalyticsStorefrontTrails 刷新计浏览量但不能重复轨迹，回访不增加访客，标识不出后台。
+func TestAnalyticsStorefrontTrails(t *testing.T) {
+	f := newAnalyticsFixture(t)
+	for _, step := range [][3]string{{"v1", "a", "/shop?token=hidden"}, {"v1", "a", "/shop"}, {"v2", "a", "/other"}, {"v1", "a", "/product"}, {"v1", "b", "/shop"}} {
+		if r := f.postCollect(t, url.Values{"projectId": {f.projectID}, "visitor": {step[0]}, "session": {step[1]}, "path": {step[2]}}, testUA); r.Code != 204 {
+			t.Fatal(r.Code)
+		}
+	}
+	res, err := f.svc.Summary(t.Context(), &analyticscontract.SummaryReq{ProjectID: f.projectID, IncludeTrails: true})
+	if err != nil || res.Total != 5 || res.Visitors != 2 || len(res.Paths) != 3 || res.Paths[0].Path != "/shop" || res.Paths[0].Views != 3 || res.Paths[0].Visitors != 1 || len(res.Trails) != 3 {
+		t.Fatalf("汇总异常：%+v %v", res, err)
+	}
+	for i, want := range []string{"/shop", "/shop,/product", "/other"} {
+		if got := strings.Join(res.Trails[i].Paths, ","); got != want {
+			t.Fatalf("轨迹 %d: %q，预期 %q", i, got, want)
+		}
+	}
+	raw, err := json.Marshal(res)
+	if err != nil || strings.Contains(string(raw), "Trails") || strings.Contains(string(raw), "hidden") {
+		t.Fatal("明细不应穿透公开汇总")
+	}
+}
+
+// TestAnalyticsTrailIsolation 同一标识在不同工程不能关联；无标识请求只计 PV。
+func TestAnalyticsTrailIsolation(t *testing.T) {
+	f := newAnalyticsFixture(t)
+	other, err := projectservice.NewService(f.db).Create(t.Context(), &projectdto.CreateReq{Name: "另一站点"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pid := range []string{f.projectID, other.ID} {
+		if r := f.postCollect(t, url.Values{"projectId": {pid}, "visitor": {"same"}, "session": {"same-session"}, "path": {"/shop#secret"}}, testUA); r.Code != 204 {
+			t.Fatal(r.Code)
+		}
+	}
+	if r := f.postCollect(t, url.Values{"projectId": {f.projectID}, "path": {"/private"}}, testUA); r.Code != 204 {
+		t.Fatal(r.Code)
+	}
+	first := f.rows(t)
+	second := *f
+	second.projectID = other.ID
+	rows := second.rows(t)
+	if len(first) != 2 || len(rows) != 1 || first[0].VisitorHash == rows[0].VisitorHash || first[0].SessionID == rows[0].SessionID || first[1].VisitorHash != "" || first[1].SessionID != "" {
+		t.Fatal("匿名标识串站或无 Cookie 访问被合并")
+	}
+	res, err := f.svc.Summary(t.Context(), &analyticscontract.SummaryReq{ProjectID: f.projectID, IncludeTrails: true})
+	if err != nil || res.Total != 2 || res.Visitors != 1 || len(res.Trails) != 1 || strings.Join(res.Trails[0].Paths, ",") != "/shop" {
+		t.Fatalf("工程轨迹隔离失败：%+v %v", res, err)
+	}
+}

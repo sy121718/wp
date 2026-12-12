@@ -13,6 +13,7 @@
 {{viewMode := "paths"}}
 {{if isset(.ViewMode) && .ViewMode != ""}}{{viewMode = .ViewMode}}{{end}}
 {{if viewMode == "queries" && !showQueriesTab}}{{viewMode = "paths"}}{{end}}
+{{isTrails := viewMode == "trails"}}
 {{isPaths := viewMode == "paths"}}
 {{isReferrers := viewMode == "referrers"}}
 {{isUA := viewMode == "ua"}}
@@ -93,6 +94,8 @@
             <div class="tab-list" role="tablist" aria-label="{{t("trfDimTitle", "搜索词与访问维度明细")}}">
                 <button type="button" class="tab" role="tab" id="trf-tab-paths" aria-controls="trf-panel-paths"
                         aria-selected="{{if isPaths}}true{{else}}false{{end}}" tabindex="{{if isPaths}}0{{else}}-1{{end}}">{{t("trfTabPaths", "全部路径")}}</button>
+                <button type="button" class="tab" role="tab" id="trf-tab-trails" aria-controls="trf-panel-trails"
+                        aria-selected="{{if isTrails}}true{{else}}false{{end}}" tabindex="{{if isTrails}}0{{else}}-1{{end}}">{{t("trfTabTrails", "最近浏览轨迹")}}</button>
                 <button type="button" class="tab" role="tab" id="trf-tab-referrers" aria-controls="trf-panel-referrers"
                         aria-selected="{{if isReferrers}}true{{else}}false{{end}}" tabindex="{{if isReferrers}}0{{else}}-1{{end}}">{{t("trfTabRef", "来源域")}}</button>
                 <button type="button" class="tab" role="tab" id="trf-tab-ua" aria-controls="trf-panel-ua"
@@ -134,6 +137,22 @@
                 {{end}}
             </div>
 
+            <div class="tab-panel" role="tabpanel" id="trf-panel-trails" aria-labelledby="trf-tab-trails" {{if !isTrails}}hidden{{end}}>
+                <div class="table-wrap table-scroll" tabindex="0">
+                    <table class="data-table">
+                        <thead><tr><th>{{t("trfTrailLast", "最后浏览时间")}}</th><th>{{t("trfTrailPages", "浏览顺序（最近 8 页）")}}</th></tr></thead>
+                        <tbody>
+                        {{if !isset(.Trails) || len(.Trails) == 0}}
+                            <tr><td colspan="2" class="cell-wrap">{{include "../partials/empty_state.html" map("title", rankEmptyTitle)}}</td></tr>
+                        {{else}}
+                            {{range _, trail := .Trails}}
+                            <tr><td>{{dateTimeSecond(trail.LastView)}}</td><td class="cell-wrap">{{range i, path := trail.Paths}}{{if i > 0}}&nbsp; {{end}}<code>{{i + 1}}. {{path}}</code>{{end}}</td></tr>
+                            {{end}}
+                        {{end}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
             <div class="tab-panel" role="tabpanel" id="trf-panel-referrers" aria-labelledby="trf-tab-referrers" {{if !isReferrers}}hidden{{end}}>
                 <div class="table-wrap table-scroll" tabindex="0">
                     <table class="data-table">

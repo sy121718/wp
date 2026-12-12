@@ -31,6 +31,32 @@ class QualityReportTest(unittest.TestCase):
                 self.assertEqual(json.loads(run.stdout)['ok'], expected)
                 self.assertNotIn('private fixture information', run.stdout)
 
+    def test_visual(self):
+        sample = dict(page='/shop', width=375, theme='site', sample='shop.png', count=1,
+                      coverage=dict(space=2, hierarchy=0, consistency=1, content=6, balance=1))
+        for level in ('review', 'error', 'truncated'):
+            with self.subTest(level), tempfile.TemporaryDirectory() as d:
+                events = [dict(Action='start'), dict(Action='run', Test='TestDemo')]
+                def emit(label, data):
+                    events.append(dict(Action='output', Test='TestDemo',
+                                       Output=f'demo_test.go:2: VISUAL-{label} {json.dumps(data)}'))
+                emit('SAMPLE', sample)
+                if level != 'truncated':
+                    emit('FINDING', dict(sample='shop.png', finding=dict(category='space', rule='empty-card',
+                          level=level, target='article[0]', detail='内容稀疏')))
+                events.extend([dict(Action='pass', Test='TestDemo'), dict(Action='pass')])
+                path = Path(d) / 'visual.jsonl'
+                path.write_text(''.join(json.dumps(dict(Package='demo', **r)) + '\n' for r in events), encoding='utf-8')
+                run = subprocess.run([sys.executable, str(SCRIPT), str(path)], capture_output=True, text=True, timeout=10)
+                self.assertEqual(run.returncode, 0 if level == 'review' else 1, run.stderr)
+                if level == 'review':
+                    report = json.loads(run.stdout)
+                    self.assertEqual(report['tests'][0]['visualSamples'], 1)
+                    data = report['visual']
+                    self.assertEqual(data['coverage']['hierarchy']['unchecked'], ['shop.png'])
+                    self.assertEqual(data['coverage']['content']['measured'], 1)
+                    self.assertEqual(data['findings'][0]['screenshot'], 'shop.png')
+
 
 if __name__ == '__main__':
     unittest.main()

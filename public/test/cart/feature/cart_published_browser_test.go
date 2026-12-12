@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"go_wp/pkg/web"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,7 +13,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-	"go_wp/pkg/web"
 
 	"go_wp/internal/builder/publish"
 	carthttp "go_wp/internal/module/cart/inbound/http"
@@ -53,7 +53,7 @@ func TestPublishedCartBrowser(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newCartFixtureWithGateway(t, tc.pay)
-			current, other := cartBrowserProducts(t, f)
+			current, other := cartBrowserProducts(t, f, "浏览器购物车商品", "对照商品")
 			engine := web.New(nil)
 			engine.SetRenderer(templates.NewJetHTMLRender("", false))
 			engine.Use(view.FailureMiddleware(view.RenderFailure), templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }), func(c *web.Ctx) { view.AttachScope(c); c.Next() })
@@ -119,7 +119,7 @@ func TestPublishedCartBrowser(t *testing.T) {
 type browserProduct struct{ id, blue, red string }
 
 // 两款商品共用维度键与文案，但真实 SKU ID 不同；蓝 M/红 L 都不存在。
-func cartBrowserProducts(t *testing.T, f *cartFixture) (browserProduct, browserProduct) {
+func cartBrowserProducts(t *testing.T, f *cartFixture, first, second string) (browserProduct, browserProduct) {
 	t.Helper()
 	ctx := t.Context()
 	var attrs []string
@@ -134,9 +134,6 @@ func cartBrowserProducts(t *testing.T, f *cartFixture) (browserProduct, browserP
 		attrs = append(attrs, group.ID)
 	}
 	makeProduct := func(name string) browserProduct {
-		if _, err := f.inventory.CreateSKU(ctx, &inventorydto.CreateSKUReq{ProjectID: f.projectID, SKUCode: "SKU-" + name, Name: name}); err != nil {
-			t.Fatal(err)
-		}
 		id, blue := f.addProduct(t, name, 12.34, 10)
 		published := productenums.StatusPublished
 		if _, err := f.products.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: id, AttributeIDs: attrs, Status: &published}); err != nil {
@@ -159,7 +156,7 @@ func cartBrowserProducts(t *testing.T, f *cartFixture) (browserProduct, browserP
 		}
 		return browserProduct{id: id, blue: blue, red: red.ID}
 	}
-	return makeProduct("浏览器购物车商品"), makeProduct("对照商品")
+	return makeProduct(first), makeProduct(second)
 }
 
 func publishCartBrowserPage(t *testing.T, f *cartFixture, product, other string, engine *web.Router) {

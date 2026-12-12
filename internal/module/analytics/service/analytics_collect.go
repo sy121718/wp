@@ -50,12 +50,19 @@ func (s *Service) buildEntity(req *analyticsdto.CollectReq) (e *analyticsmodel.P
 	if !langPattern.MatchString(lang) {
 		lang = ""
 	}
+	// 同一浏览器访问不同工程时，不产生可串联的访客标识。
+	anon := func(raw string) string {
+		if strings.TrimSpace(raw) == "" {
+			return ""
+		}
+		return s.hashAnon(projectID + ":" + raw)
+	}
 	return &analyticsmodel.PageViewEntity{
 		ProjectID:    projectID,
 		Path:         path,
 		Lang:         lang,
-		SessionID:    s.hashAnon(req.Session),
-		VisitorHash:  s.hashAnon(req.Visitor),
+		SessionID:    anon(req.Session),
+		VisitorHash:  anon(req.Visitor),
 		ReferrerHost: normalizeReferrer(req.Referrer),
 		UAClass:      uaClass(req.UserAgent),
 		IPHash:       s.hashAnon(req.IP),

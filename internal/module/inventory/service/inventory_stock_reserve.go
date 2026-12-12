@@ -10,6 +10,8 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/pkg/database"
+
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
@@ -58,6 +60,10 @@ func (s *Service) reserveStockOn(ctx context.Context, tx *gorm.DB,
 	}
 	if len(req.Lines) > maxBatchLines {
 		return nil, inventoryenums.Err(inventoryenums.ErrStockLinesTooMany)
+	}
+	// 已持有订单事务时，工程校验、选仓和 SKU 定位不能另借连接，否则池满后会互相等待。
+	if tx != nil && !database.InTx(ctx) {
+		ctx = database.WithTxCtx(ctx, tx, "")
 	}
 	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {

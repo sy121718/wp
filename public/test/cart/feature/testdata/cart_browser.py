@@ -37,7 +37,8 @@ with sync_playwright() as pw:
     assert reads[:1] == ['/api/site/user/session'] and reads.count('/api/site/user/session') == 1, reads
     assert reads.count('/api/site/cart') == 1, reads
     assert '/api/site/product/variants' in reads
-    spec, detail = page.locator('.sky-c-spec'), page.locator('.sky-c-detail')
+    spec = page.locator('.sky-c-spec')
+    expect(page.locator('.sky-c-detail')).to_contain_text('浏览器购物车商品')
     copy, copy_buy = page.locator('.sky-c-copy-spec'), page.locator('.sky-c-copy-buy [name=variantId]')
     other_spec = page.locator('.sky-c-other-spec')
     selected = add.locator('[name=variantId]')
@@ -66,7 +67,7 @@ with sync_playwright() as pw:
     def choose_variant():
         pick(spec, 'blue', 'l')
         expect(selected).to_have_value(variant)
-        expect(detail.locator('[data-variant-row]:visible')).to_have_attribute('data-variant-row', variant)
+        expect(spec.locator('[data-variant-row]:visible')).to_have_attribute('data-variant-row', variant)
 
     def buy(qty):
         if header.locator('details').evaluate('(el) => el.open'):

@@ -439,3 +439,45 @@ func TestLocalizedSlugDrivesSwitcherAndHreflang(t *testing.T) {
 		}
 	}
 }
+
+// TestPagePublishAllReportsPartialFailure 普通页面按语言结案，失败语言由回执恢复，不能把部分成功报成整批成功。
+func TestPagePublishAllReportsPartialFailure(t *testing.T) {
+	db, svc, _, projectID := localizedRouteEnv(t)
+	seedLocalizedLocales(t, db, projectID)
+	ctx := t.Context()
+	page, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/shop", DraftDocument: json.RawMessage(docV2)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	svc.SetPostSwitchFault(func() error {
+		calls++
+		if calls == 2 {
+			return errors.New("注入第二语言写库失败")
+		}
+		return nil
+	})
+	out, err := svc.PublishAllLanguages(ctx, &pagedto.PublishReq{ID: page.ID})
+	svc.SetPostSwitchFault(nil)
+	if err != nil || calls != 2 || out.Published != 1 || len(out.Results) != 2 || out.Results[0].Status != "ok" || out.Results[1].Status != "failed" {
+		t.Fatalf("分语言结果错误：%+v %v", out, err)
+	}
+	kind := routeKindOf(pageRoutesOf(t, db, projectID, page.ID))
+	if kind["/shop"] != "active" || kind["/en/shop"] != "reserved" {
+		t.Fatalf("事务失败时的路由：%v", kind)
+	}
+	if n, err := svc.ConvergePendingReceipts(ctx); err != nil || n != 1 {
+		t.Fatalf("恢复数量 %d: %v", n, err)
+	}
+	kind = routeKindOf(pageRoutesOf(t, db, projectID, page.ID))
+	if len(kind) != 2 || kind["/shop"] != "active" || kind["/en/shop"] != "active" {
+		t.Fatalf("恢复后未补齐激活路由：%v", kind)
+	}
+	store := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	for _, path := range []string{"/shop", "/en/shop"} {
+		st, err := store.Inspect(path)
+		if err != nil || (st.Kind == publish.PublicationPage) != (kind[path] == "active") {
+			t.Fatalf("%s 与路由账本不符：%+v %v", path, st, err)
+		}
+	}
+}

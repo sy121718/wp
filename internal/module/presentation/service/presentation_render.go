@@ -681,10 +681,11 @@ func seoDescriptionText(v string) string {
 }
 
 type langBuildResult struct {
-	lang       string
-	accessPath string
-	built      builtArtifact
-	artifactID string
+	lang        string
+	accessPath  string
+	built       builtArtifact
+	artifactID  string
+	pathPending bool
 }
 
 func (s *Service) instanceLogicalPath(ctx context.Context, inst *presentationmodel.InstanceEntity) string {
@@ -754,7 +755,20 @@ func (s *Service) publishAllLangs(ctx context.Context, inst *presentationmodel.I
 		}
 
 		var commitTiming phaseTiming
-		primaryArtifactID, commitTiming, moved = s.commitPublish(ctx, inst, frozen, results, intent.oldPaths)
+		// 地址迁移有独立的旧路径处置回执，不能按普通重建丢掉重定向计划。
+		if inst.EntityType == entityTypeProduct && len(intent.oldPaths) == 0 && !frozen.inputPersisted {
+			start := time.Now()
+			create := intent.trigger == presentationmodel.PublishTriggerCreate
+			moved = s.commitDetailBatch(ctx, inst.ProjectID, []detailBuild{{inst, create, frozen, results}})
+			commitTiming.work = time.Since(start)
+			if moved == nil {
+				primaryArtifactID = derefString(inst.ActiveArtifactID)
+			} else if create {
+				return "", moved
+			}
+		} else {
+			primaryArtifactID, commitTiming, moved = s.commitPublish(ctx, inst, frozen, results, intent.oldPaths)
+		}
 		metrics.lockWaitCommit += commitTiming.lockWait
 		metrics.commit += commitTiming.work
 		if moved == nil {

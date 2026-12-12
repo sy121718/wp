@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"go_wp/pkg/web"
 	fxcontract "go_wp/internal/module/fx/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
@@ -26,6 +25,7 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 // setupOrderRoutes 挂订单后台 API，只由 Setup 调用：服务由应用启动层构造，
@@ -176,11 +176,11 @@ type OrderDeps struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
 
-	Product      productcontract.VariantSnapshotPort
-	Inventory    inventorycontract.InventoryService
-	Guest        usercontract.GuestAccountProvisioner
-	Webhooks     webhookcontract.Dispatcher
-	Membership   membershipcontract.Reader
+	Product    productcontract.CheckoutSnapshotPort
+	Inventory  inventorycontract.InventoryService
+	Guest      usercontract.GuestAccountProvisioner
+	Webhooks   webhookcontract.Dispatcher
+	Membership membershipcontract.Reader
 
 	// LinkMembership 是 membership ↔ order 真环的回边，必填。
 	LinkMembership membershipcontract.PurchaseSourceLink
@@ -215,12 +215,12 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 		DB:         d.Platform.DB,
 		Product:    d.Product,
 		Inventory:  d.Inventory,
-		Guest:        d.Guest,
-		Webhooks:     d.Webhooks,
-		Projects:     d.Projects,
-		Dict:         d.Dict,
-		Membership:   d.Membership,
-		FX:           d.FX,
+		Guest:      d.Guest,
+		Webhooks:   d.Webhooks,
+		Projects:   d.Projects,
+		Dict:       d.Dict,
+		Membership: d.Membership,
+		FX:         d.FX,
 	})
 	svc.Link(orderservice.OrderLinkDeps{Corrections: d.Corrections})
 	d.LinkMembership(svc)

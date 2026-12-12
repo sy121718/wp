@@ -49,7 +49,7 @@ func (m *Model) ListActiveURLPaths(ctx context.Context, projectID, entityType, l
 			COALESCE(pp.active_path, i.url_path) AS active_path`).
 				Joins(`LEFT JOIN `+tableNamePresentationPublications+` AS pp
 			ON pp.presentation_id = i.id AND pp.lang = ?`, lang).
-				Where("i.project_id = ? AND i.entity_type = ? AND i.active_artifact_id IS NOT NULL AND i.entity_id IN ?",
+				Where("i.project_id = ? AND i.entity_type = ? AND pp.path_pending IS NOT TRUE AND i.active_artifact_id IS NOT NULL AND i.entity_id IN ?",
 					projectID, entityType, ids[start:end]).
 				Find(&rows).Error; qerr != nil {
 				return qerr

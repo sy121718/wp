@@ -74,7 +74,6 @@ func (s *Service) PublishDetails(ctx context.Context, projectID, entityType stri
 				derefString(b.inst.ActiveArtifactID), resultErr, duration)
 		}
 	}()
-	var claimed []string
 	for _, id := range ids {
 		inst := existing[id]
 		create := inst == nil
@@ -107,17 +106,27 @@ func (s *Service) PublishDetails(ctx context.Context, projectID, entityType stri
 		if err != nil {
 			return err
 		}
-		for _, result := range results {
-			state, err := s.inspectOwnedPath(projectID, inst.ID, result.accessPath)
+		builds = append(builds, detailBuild{inst, create, frozen, results})
+	}
+	return s.commitDetailBatch(ctx, projectID, builds)
+}
+
+func (s *Service) commitDetailBatch(ctx context.Context, projectID string, builds []detailBuild) error {
+	var claimed []string
+	for _, b := range builds {
+		for i := range b.results {
+			result := &b.results[i]
+			state, err := s.inspectOwnedPath(projectID, b.inst.ID, result.accessPath)
 			if err != nil {
 				return err
 			}
 			if state.Kind == publish.PublicationRedirect {
 				return errOldPathFSTargetForeign
 			}
+			// 同址重建期间仍可访问上一版；首次出现的路径要等交换成功才可被目录引用。
+			result.pathPending = state.Kind != publish.PublicationPage
 			claimed = append(claimed, result.accessPath)
 		}
-		builds = append(builds, detailBuild{inst, create, frozen, results})
 	}
 	if err := s.publication.ValidateSwitchPaths(claimed); err != nil {
 		return presentationenums.Err(presentationenums.ErrPathOccupied)
@@ -177,7 +186,7 @@ func (s *Service) commitDetailTx(ctx context.Context, tx *gorm.DB, b detailBuild
 		}
 	}
 	now := time.Now().UTC()
-	primary, snap, err := s.persistMultiLangArtifactsTx(ctx, tx, inst, frozen.tpl, b.results, now, frozen.logicalPath, frozen.defaultLang, nil)
+	primary, snap, err := s.persistMultiLangArtifactsTx(ctx, tx, inst, frozen.tpl, b.results, now, frozen.logicalPath, frozen.defaultLang, frozen.mode)
 	if err != nil {
 		return err
 	}
@@ -193,7 +202,7 @@ func (s *Service) commitDetailTx(ctx context.Context, tx *gorm.DB, b detailBuild
 			return err
 		}
 		if err := s.m.MarkPublishedLangTx(tx, presentationmodel.PublicationRecord{
-			PresentationID: inst.ID, Lang: r.lang, ActivePath: r.accessPath, ArtifactID: r.artifactID,
+			PresentationID: inst.ID, Lang: r.lang, ActivePath: r.accessPath, PathPending: r.pathPending, ArtifactID: r.artifactID,
 			ArtifactHash: r.built.Hash, ReceiptID: id, PublishedAt: now,
 		}); err != nil {
 			return err
@@ -260,6 +269,10 @@ func (s *Service) UnpublishDetails(ctx context.Context, projectID, entityType st
 	if err != nil {
 		return err
 	}
+	return s.unpublishInstances(ctx, projectID, rows)
+}
+
+func (s *Service) unpublishInstances(ctx context.Context, projectID string, rows []*presentationmodel.InstanceEntity) error {
 	for _, row := range rows {
 		if err := s.ensureActionTargetUnused(ctx, projectID, row.ID); err != nil {
 			return err

@@ -20,7 +20,7 @@ func (m *Model) ListPublicEntityPaths(ctx context.Context, projectID, entityType
 		if err := tx.Table(tableNamePresentationInstances+" AS i").
 			Select("i.entity_id, pp.active_path").
 			Joins("JOIN "+tableNamePresentationPublications+" AS pp ON pp.presentation_id = i.id").
-			Where("i.project_id = ? AND i.entity_type = ? AND pp.lang = ? AND pp.artifact_id IS NOT NULL AND pp.active_path <> ''", projectID, entityType, lang).
+			Where("i.project_id = ? AND i.entity_type = ? AND pp.lang = ? AND pp.artifact_id IS NOT NULL AND NOT pp.path_pending AND pp.active_path <> ''", projectID, entityType, lang).
 			Find(&rows).Error; err != nil {
 			return err
 		}

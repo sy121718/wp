@@ -150,6 +150,15 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 		res.PaymentError = cartenums.ErrPaymentFailed
 		return res, nil
 	}
+	// 无跳转既可能是线下待付，也可能是回调已先于结算响应到达。只认订单实际入账时间。
+	if action != nil && action.Type == "none" {
+		current, err := s.orders.GetOrderByNo(ctx, &ordercontract.GetOrderByNoReq{ProjectID: projectID, OrderNo: created.OrderNo})
+		if err != nil || current == nil {
+			res.PaymentError = cartenums.ErrPaymentFailed
+			return res, nil
+		}
+		res.Status, res.Paid = current.Status, current.PaidAt != nil
+	}
 	res.Action, res.Cookie = action, s.emptyCookie()
 	return res, nil
 }

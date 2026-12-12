@@ -24,7 +24,7 @@ func (m *Model) publicCatalogQuery(tx *gorm.DB, ctx context.Context, f Collectio
 		Select("i.entity_id, MIN(pp.active_path) AS active_path").
 		Joins("JOIN presentation_publications AS pp ON pp.presentation_id = i.id").
 		Where("i.project_id = ? AND i.entity_type = ?", f.ProjectID, productcontract.EntityTypeProduct).
-		Where("pp.lang = ? AND pp.artifact_id IS NOT NULL", lang).
+		Where("pp.lang = ? AND pp.artifact_id IS NOT NULL AND NOT pp.path_pending", lang).
 		Where("btrim(pp.active_path, ?) <> ''", publicCatalogPathTrimSet).
 		Group("i.entity_id")
 	return m.collectionQuery(tx, ctx, f).

@@ -2627,6 +2627,14 @@
       "remark": "internal/templates/admin/traffic/overview.html"
     },
     {
+      "key": "trfTabTrails",
+      "value": "Recent journeys",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
       "key": "trfTabUA",
       "value": "Device classes",
       "scope": "admin_ui",
@@ -2681,6 +2689,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/top.html"
+    },
+    {
+      "key": "trfTrailLast",
+      "value": "Last view",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfTrailPages",
+      "value": "Browsing order (last 8 pages)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
     },
     {
       "key": "trfTrend",

@@ -2,6 +2,7 @@ package projectmodel
 
 import (
 	"context"
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 	"time"
 
@@ -59,7 +60,7 @@ func (m *Model) ListAll(ctx context.Context) (list []ProjectEntity, err error) {
 
 func (m *Model) GetByID(ctx context.Context, id string) (e *ProjectEntity, err error) {
 	e = &ProjectEntity{}
-	if err = m.DB(ctx).Where("id = ?", id).First(e).Error; err != nil {
+	if err = database.DB(ctx, m.db).Where("id = ?", id).First(e).Error; err != nil {
 		return nil, err
 	}
 	return e, nil

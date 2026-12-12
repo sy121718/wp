@@ -2,6 +2,7 @@ package analyticsservice
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -146,7 +147,16 @@ func (s *Service) Summary(ctx context.Context, req *analyticsdto.SummaryReq) (re
 	if n := len(paths); n > 0 {
 		nextViews, nextPath = paths[n-1].Views, paths[n-1].Path
 	}
+	var trails []analyticsdto.SessionTrail
+	if req.IncludeTrails {
+		rows, err := s.m.RecentViews(ctx, projectID, from, to, 500)
+		if err != nil {
+			return nil, err
+		}
+		trails = recentTrails(rows)
+	}
 	return &analyticsdto.SummaryResp{
+		Trails:    trails,
 		ProjectID: projectID,
 		From:      from.Format(dateLayout),
 
@@ -170,6 +180,32 @@ func (s *Service) Summary(ctx context.Context, req *analyticsdto.SummaryReq) (re
 		PathNextAfterViews: nextViews,
 		PathNextAfter:      nextPath,
 	}, nil
+}
+
+// 明细按时间倒排。刷新计入 PV，但连续重复路径在轨迹只显示一次。
+func recentTrails(rows []analyticsmodel.PageViewEntity) []analyticsdto.SessionTrail {
+	var trails []analyticsdto.SessionTrail
+	seen := make(map[[2]string]int)
+	for _, r := range rows {
+		key := [2]string{r.VisitorHash, r.SessionID}
+		i, ok := seen[key]
+		if !ok {
+			if len(trails) >= 20 {
+				continue
+			}
+			i = len(trails)
+			seen[key] = i
+			trails = append(trails, analyticsdto.SessionTrail{LastView: r.ViewedAt})
+		}
+		paths := trails[i].Paths
+		if len(paths) < 8 && (len(paths) == 0 || paths[len(paths)-1] != r.Path) {
+			trails[i].Paths = append(paths, r.Path)
+		}
+	}
+	for _, trail := range trails {
+		slices.Reverse(trail.Paths)
+	}
+	return trails
 }
 
 func (s *Service) normalizeWindow(rawFrom, rawTo string) (from, to time.Time, err error) {

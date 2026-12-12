@@ -268,7 +268,7 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 	receiptID, rerr := s.beginPublishReceipt(ctx, publishReceiptInput{
 		Action:    pubcontract.ReceiptActionSwitchActive,
 		ProjectID: page.ProjectID, PageID: page.ID, Path: path, Lang: lang,
-		FromArtifactID: fromArtifactID, ToArtifactID: stagedArt.ID, OldPath: oldPath,
+		FromArtifactID: fromArtifactID, ToArtifactID: stagedArt.ID, OldPath: oldPath, Redirect: plannedRedirect(plan, oldPath, path),
 		CapturedInputVersion: page.InputVersion,
 		FromReceiptID:        s.capturedFromReceiptID(ctx, page.ProjectID, page.ID, lang),
 	})
@@ -335,24 +335,9 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 				return perr
 			}
 		}
-		if s.routes == nil {
-			return nil
+		if err := s.activatePageRouteTx(ctx, tx, page, oldPath, path, stagedArt.ID); err != nil {
+			return err
 		}
-		if oldPath != "" && oldPath != path {
-
-			if derr := s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
-				ProjectID: page.ProjectID, Path: oldPath, PageID: page.ID,
-			}); derr != nil {
-				return derr
-			}
-		}
-
-		if _, aerr := s.routes.ActivateTx(ctx, tx, &pubcontract.ActivateReq{
-			ProjectID: page.ProjectID, Path: path, PageID: page.ID, ArtifactID: stagedArt.ID,
-		}); aerr != nil {
-			return fmt.Errorf("访问面已切换但路径归属复验失败（另一实体已接管该路径）: %w", aerr)
-		}
-
 		if ferr := s.postSwitchFaultHit(); ferr != nil {
 			return ferr
 		}
@@ -425,6 +410,29 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 		PageID: page.ID, Status: publish.StatePublished, ActiveHash: hash,
 		DraftPath: page.DraftPath, PublishedAt: now.Format(time.RFC3339),
 	}, nil
+}
+
+// 正常发布和回执前滚必须在写语言账本的同一事务里把路径占位转为激活。
+func (s *Service) activatePageRouteTx(ctx context.Context, tx *gorm.DB, page *pagemodel.PageEntity, oldPath, path, artifactID string) error {
+	if s.routes == nil {
+		return nil
+	}
+	if oldPath != "" && oldPath != path {
+
+		if derr := s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
+			ProjectID: page.ProjectID, Path: oldPath, PageID: page.ID,
+		}); derr != nil {
+			return derr
+		}
+	}
+
+	if _, aerr := s.routes.ActivateTx(ctx, tx, &pubcontract.ActivateReq{
+		ProjectID: page.ProjectID, Path: path, PageID: page.ID, ArtifactID: artifactID,
+	}); aerr != nil {
+		return fmt.Errorf("访问面已切换但路径归属复验失败（另一实体已接管该路径）: %w", aerr)
+	}
+
+	return nil
 }
 
 func (s *Service) siteSettingsOf(ctx context.Context, projectID string) projectcontract.SiteSettings {

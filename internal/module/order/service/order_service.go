@@ -29,7 +29,7 @@ type Service struct {
 	logs      *ordermodel.OrderStatusLogModel
 	coupons   *ordermodel.CouponModel
 	returns   *ordermodel.ReturnModel
-	product   productcontract.VariantSnapshotPort
+	product   productcontract.CheckoutSnapshotPort
 	inventory inventorycontract.InventoryService
 
 	guest usercontract.GuestAccountProvisioner
@@ -79,7 +79,7 @@ func (s *Service) Link(d OrderLinkDeps) {
 // ServiceDeps 是构造订单服务所需的全部依赖。
 type ServiceDeps struct {
 	DB        *gorm.DB
-	Product   productcontract.VariantSnapshotPort
+	Product   productcontract.CheckoutSnapshotPort
 	Inventory inventorycontract.InventoryService
 	Guest     usercontract.GuestAccountProvisioner
 	Webhooks  webhookcontract.Dispatcher

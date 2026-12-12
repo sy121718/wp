@@ -1,6 +1,7 @@
 package orderservice
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -73,6 +74,11 @@ func (s *Service) createOrder(ctx context.Context, req *orderdto.CreateOrderReq,
 
 	var pendingMail *usercontract.GuestAccountMail
 	if err = s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+		// 访客开号后的会员重算和库存预占都必须复用这条连接。
+		if err := rls.ScopeTx(tx, projectID); err != nil {
+			return err
+		}
+		ctx := database.WithTxCtx(ctx, tx, projectID)
 		userID, mail, perr := s.provisionGuestAccountTx(ctx, tx, req)
 		if perr != nil {
 			return perr
@@ -83,6 +89,20 @@ func (s *Service) createOrder(ctx context.Context, req *orderdto.CreateOrderReq,
 			s.applyLineMoney(ctx, draft, userID)
 		}
 		pendingMail = mail
+		if createdVia == ordermodel.CreatedViaCheckout {
+			// 草稿在事务外生成；成交前再按共享锁下的状态核对，不能让旧购物车按旧价或已下架规格成交。
+			current, err := s.product.CheckoutSnapshotsTx(ctx, tx, projectID, variantIDsOf(req))
+			if err != nil {
+				return err
+			}
+			for _, line := range draft.items {
+				v := current[line.VariantID]
+				if v == nil || v.ProductID != line.ProductID || v.SKU != line.SKU ||
+					v.Price != line.UnitPrice || !bytes.Equal(line.SKULines, encodeSnapshotSKULines(v.SKULines)) {
+					return orderenums.Err(orderenums.ErrVariantNotFound)
+				}
+			}
+		}
 		return s.persistOrderTx(ctx, tx, draft)
 	}); err != nil {
 

@@ -42,7 +42,7 @@ type GetSKUQuery struct {
 
 // ListSKUReq 列 SKU 主档。
 type ListSKUReq struct {
-	ProjectID string `form:"projectId" json:"projectId"`
+	ProjectID string `form:"project" json:"projectId"`
 	Keyword   string `form:"keyword" json:"keyword"`
 	Status    string `form:"status" json:"status"`
 	Page      int    `form:"page" json:"page"`

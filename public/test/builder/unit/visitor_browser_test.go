@@ -82,6 +82,12 @@ func TestVisitorGuideBrowser(t *testing.T) {
 					if preview != layout {
 						t.Errorf("预览和发布差异：%s / %s", preview, layout)
 					}
+					quality, err := s.InspectQuality("body", ".sky-tabs-tab, #sky-tabs-panel-steps-0", "")
+					must(err)
+					if quality.Coverage["space"] < 3 {
+						t.Fatal("访客指南缺少页签或正文样本")
+					}
+					quality.LogQuality(t, "/guide", width, "site", name+".png")
 					browser.CheckPixels(t, name, pixels, shot)
 					if dir := os.Getenv("GOWP_VISUAL_BASELINE"); dir != "" {
 						base, err := os.ReadFile(filepath.Join(dir, name+".png"))

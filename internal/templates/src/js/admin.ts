@@ -780,6 +780,8 @@
         loading: document.body.getAttribute('data-list-view-loading') || '加载中'
     };
     var states: ListViewState[] = [];
+    // 后台外壳固定为视口高度，卡片续载必须监听并测量实际滚动的内容区。
+    var scrollRoot = document.getElementById('adminMainContent');
     var scrollBound = false;
 
     function isCardMode(): boolean {
@@ -1106,8 +1108,8 @@
 
     function checkScroll() {
         if (!isCardMode() || !mobileQuery.matches) { return; }
-        var height = document.documentElement.scrollHeight;
-        var progress = (window.scrollY + window.innerHeight) / Math.max(height, 1);
+        var scroller = scrollRoot || document.documentElement;
+        var progress = (scroller.scrollTop + scroller.clientHeight) / Math.max(scroller.scrollHeight, 1);
         if (progress < 0.8) { return; }
         states.forEach(function (st) {
             if (st.active && !st.loading && !st.finished && st.next) { loadNext(st); }
@@ -1121,7 +1123,7 @@
     function bindScroll() {
         if (scrollBound) { return; }
         scrollBound = true;
-        window.addEventListener('scroll', scheduleScrollCheck, { passive: true });
+        (scrollRoot || window).addEventListener('scroll', scheduleScrollCheck, { passive: true });
         window.addEventListener('resize', scheduleScrollCheck, { passive: true });
     }
 

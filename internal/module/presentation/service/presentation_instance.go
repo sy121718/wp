@@ -84,6 +84,10 @@ func (s *Service) CreateInstance(ctx context.Context, req *presentationdto.Creat
 			EntityID: req.EntityID, InstanceRole: role, URLPath: logicalPath, TemplateID: tpl.TemplateID,
 			Stale: true, CreatedAt: now, UpdatedAt: now,
 		}
+		if inst.EntityType == entityTypeProduct {
+			// 首发在编译完成后与语言账本一起入库。
+			return nil
+		}
 		return s.m.CreateInstance(ctx, inst)
 	}(); err != nil {
 		return nil, err
@@ -196,6 +200,9 @@ func (s *Service) Delete(ctx context.Context, req *presentationdto.DeleteReq) (e
 			return presentationenums.Err(presentationenums.ErrNotFound)
 		}
 		return err
+	}
+	if inst.EntityType == entityTypeProduct {
+		return s.unpublishInstances(ctx, projectID, []*presentationmodel.InstanceEntity{inst})
 	}
 	if err = s.ensureActionTargetUnused(ctx, inst.ProjectID, inst.ID); err != nil {
 		return err

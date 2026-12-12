@@ -16,6 +16,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	orderservice "go_wp/internal/module/order/service"
+	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
@@ -152,19 +153,25 @@ func (f *orderFixture) addProduct(t *testing.T, name string, price float64, stoc
 	t.Helper()
 	ctx := context.Background()
 	// 阶段 D 起商品只认 SKU 构成：播种时给简单商品配一条构成，可售才能按 SKU 聚合。
+	code := "SKU-" + name
+	if _, err := f.inventory.CreateSKU(ctx, &inventorydto.CreateSKUReq{ProjectID: f.projectID, SKUCode: code, Name: name}); err != nil {
+		t.Fatal(err)
+	}
 	p, err := f.products.Create(ctx, &productdto.CreateReq{
-		ProjectID: f.projectID, Name: name, ProductType: "simple",
-		SimpleSKULines: []productdto.SKULineReq{{SKUCode: "SKU-" + name, Qty: 1}},
+		ProjectID: f.projectID, Name: name, ProductType: "simple", DefaultPrice: &price,
+		SimpleSKULines: []productdto.SKULineReq{{SKUCode: code, Qty: 1}},
 	})
 	if err != nil {
 		t.Fatalf("建商品失败: %v", err)
 	}
-	v, err := f.products.CreateVariant(ctx, &productdto.CreateVariantReq{
-		ProjectID: f.projectID, ProductID: p.ID, Price: &price,
-		SKUCode: "SKU-" + name,
-	})
+	// 使用正式创建的默认变体，避免额外留下可下单的零价规格。
+	detail, err := f.products.Get(ctx, &productdto.GetReq{ProjectID: f.projectID, ID: p.ID})
+	if err != nil || len(detail.Variants) != 1 {
+		t.Fatalf("新建商品默认变体: %v %+v", err, detail)
+	}
+	v, err := f.products.UpdateVariant(ctx, &productdto.UpdateVariantReq{ProjectID: f.projectID, ID: detail.Variants[0].ID, SKUCode: &code})
 	if err != nil {
-		t.Fatalf("建变体失败: %v", err)
+		t.Fatal(err)
 	}
 	if stock > 0 {
 		if _, err := f.inventory.ChangeStock(ctx, &inventorydto.ChangeStockReq{
@@ -176,6 +183,10 @@ func (f *orderFixture) addProduct(t *testing.T, name string, price float64, stoc
 		}); err != nil {
 			t.Fatalf("补库存失败: %v", err)
 		}
+	}
+	// 下单夹具必须是已上架商品；库存与变体仍由正式服务生成。
+	if err := f.products.UpdateStatus(ctx, &productdto.ProductStatusReq{ProjectID: f.projectID, ID: p.ID, Status: "published"}); err != nil {
+		t.Fatal(err)
 	}
 	return p.ID, v.ID
 }
@@ -622,5 +633,49 @@ func TestOrderListFiltersByStatusAndKeyword(t *testing.T) {
 	}
 	if byKeyword.Total != 2 {
 		t.Fatalf("按邮箱应命中 2 单，实际 %d", byKeyword.Total)
+	}
+}
+
+// 在事务外快照返回前提交运营改动，确定性复现读完旧价、尚未锁定成交条件的窗口。
+type afterDraftRead struct {
+	productcontract.CheckoutSnapshotPort
+	change func() error
+}
+
+func (p afterDraftRead) VariantSnapshots(ctx context.Context, ids []string, project string) ([]*productcontract.VariantSnapshot, error) {
+	rows, err := p.CheckoutSnapshotPort.VariantSnapshots(ctx, ids, project)
+	if err != nil {
+		return nil, err
+	}
+	return rows, p.change()
+}
+
+// TestOrderCheckoutRechecksSaleFacts 已读取的旧快照不得绕过并发下架、改价或构成变更。
+func TestOrderCheckoutRechecksSaleFacts(t *testing.T) {
+	f := newOrderFixture(t)
+	ctx := t.Context()
+	id, vid := f.addProduct(t, "限量短袖", 12.34, 10)
+	for _, op := range []string{"改价", "更换构成", "下架"} {
+		t.Run(op, func(t *testing.T) {
+			port := afterDraftRead{f.products, func() error {
+				if op == "下架" {
+					return f.products.UpdateStatus(ctx, &productdto.ProductStatusReq{ProjectID: f.projectID, ID: id, Status: "draft"})
+				}
+				req := &productdto.UpdateVariantReq{ProjectID: f.projectID, ID: vid}
+				if op == "改价" {
+					price := 18.52
+					req.Price = &price
+				} else {
+					req.SKULines = []productdto.SKULineReq{{SKUCode: "SKU-限量短袖", Qty: 2}}
+				}
+				_, err := f.products.UpdateVariant(ctx, req)
+				return err
+			}}
+			svc := orderservice.NewService(orderservice.ServiceDeps{DB: f.db, Product: port, Inventory: f.inventory, Projects: f.projects, Guest: f.users})
+			_, err := svc.CreateOrder(ctx, f.createBaseReq(vid, 1))
+			if err == nil || err.Error() != orderenums.ErrVariantNotFound || f.tableCount(t, "orders") != 0 || f.reservedOf(t, vid) != 0 {
+				t.Fatalf("旧快照成交或遗留预占：%v", err)
+			}
+		})
 	}
 }

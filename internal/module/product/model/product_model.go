@@ -165,7 +165,7 @@ func (m *Model) ListByIDs(ctx context.Context, ids []string, projectID string) (
 
 const productStatusFactColumns = "id, project_id, status"
 
-const productNameFactColumns = "id, project_id, name"
+const productNameFactColumns = "id, project_id, name, status"
 
 const productPublicOptionColumns = "id, project_id, name, status, attribute_ids"
 

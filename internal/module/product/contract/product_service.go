@@ -20,7 +20,7 @@ type ProductService interface {
 
 	ProductDataSource
 
-	VariantSnapshotPort
+	CheckoutSnapshotPort
 
 	Create(ctx context.Context, req *productdto.CreateReq) (res *productdto.ProductResp, err error)
 	Update(ctx context.Context, req *productdto.UpdateReq) (res *productdto.ProductResp, err error)

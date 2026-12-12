@@ -2611,6 +2611,14 @@
       "remark": "internal/templates/admin/traffic/overview.html"
     },
     {
+      "key": "trfTabTrails",
+      "value": "最近浏览轨迹",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
       "key": "trfTabUA",
       "value": "设备分类",
       "scope": "admin_ui",
@@ -2665,6 +2673,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/top.html"
+    },
+    {
+      "key": "trfTrailLast",
+      "value": "最后浏览时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfTrailPages",
+      "value": "浏览顺序（最近 8 页）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/overview.html"
     },
     {
       "key": "trfTrend",

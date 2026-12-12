@@ -331,7 +331,7 @@ jobs:
           set -euo pipefail
           log="$RUNNER_TEMP/ui-writes.jsonl"
           go test -tags uitest -count=1 -timeout 9m -json \
-            -run '^(TestAdminVisualSweep|TestAdminRetention|TestAdminWrites|TestDrawerRequiresLoadedContent|TestVisualControls|TestVisitorGuideBrowser|TestVisitorGuideSearchEssentials)$' \
+            -run '^(TestAdminVisualSweep|TestAdminRetention|TestAdminWrites|TestDrawerRequiresLoadedContent|TestVisualControls|TestLayoutControls|TestVisualQualityControls|TestVisitorGuideBrowser|TestVisitorGuideSearchEssentials)$' \
             ./pkg/test/browser ./public/test/builder/unit ./public/test/ui | tee "$log"
           jq -se '
             [.[] | select(.Action == "pass" and .Test) | .Test] as $passed |
@@ -339,6 +339,10 @@ jobs:
              "TestAdminWrites/主题切换后主标题和操作按钮可读", "TestAdminWrites/弹窗组件打开和关闭",
              "TestAdminWrites/库存原因批量停用", "TestAdminWrites/采购混合批次拒绝并保留有效单",
              "TestVisualControls", "TestVisualControls/普通文字", "TestVisualControls/遮挡", "TestVisualControls/排版建议",
+             "TestVisualQualityControls/正常页面", "TestVisualQualityControls/空间利用率", "TestVisualQualityControls/视觉层级",
+             "TestVisualQualityControls/设计一致性", "TestVisualQualityControls/内容完整性", "TestVisualQualityControls/视觉平衡",
+             "TestVisualQualityControls/内容区滚动后不再计入首屏",
+             "TestLayoutControls/窄屏单列缩成内容宽度", "TestLayoutControls/第二张主图缺失", "TestLayoutControls/末行未满",
              "TestVisitorGuideBrowser", "TestVisitorGuideBrowser/320", "TestVisitorGuideBrowser/375",
              "TestVisitorGuideBrowser/768", "TestVisitorGuideBrowser/1440"] as $required |
             if ($required - $passed | length) > 0 then error("未通过必测场景：\($required - $passed)")
@@ -372,13 +376,34 @@ jobs:
             (["TestFirstSiteBrowser", "TestFirstSiteBrowser/1366", "TestFirstSiteBrowser/360",
               "TestFirstSiteBrowser/375", "TestPublishedFormInboxBrowser"] - $passed == []) and
             all(.[]; .Action != "skip")' "$log"
+      - name: Storefront publication, checkout, fulfilment and traffic
+        env:
+          GOWP_TEST_EVIDENCE: ${{ runner.temp }}/ui-evidence/current/storefront
+        run: |
+          set -euo pipefail
+          mkdir -p "$GOWP_TEST_EVIDENCE"
+          # 只跑确定性业务反例，10/50/100 并发容量测试由本机显式运行。
+          go test -tags uitest -json -p 2 -count=1 -timeout 9m \
+            -run '^Test(Storefront(Publication|Browser|DataVisual|PaidReceipt|WithdrawnProduct|ConcurrentReplay|DelayedPayment|BundleLastUnit)|ProductCatalog(WaitsForActivation|CommitRecovery)|PagePublishAllReportsPartialFailure|OrderCheckoutRechecksSaleFacts|Analytics(StorefrontTrails|TrailIsolation)|ConcurrentCancelAndPayKeepSingleOutcome)$' \
+            ./public/test/{cart,order,product,page,analytics}/feature \
+            | jq -c 'select(.Action != "output" or ((.Output // "") | test("_test.go:[0-9]+: |AssertionError|TimeoutError")))' | tee "$RUNNER_TEMP/storefront.jsonl"
       - name: Collect browser quality report
         if: always()
         run: |
-          python3 scripts/quality-report.py "$RUNNER_TEMP/ui-writes.jsonl" "$RUNNER_TEMP/journeys.jsonl" \
+          python3 scripts/quality-report.py "$RUNNER_TEMP/ui-writes.jsonl" "$RUNNER_TEMP/journeys.jsonl" "$RUNNER_TEMP/storefront.jsonl" \
             --require TestAdminVisualSweep TestAdminVisualSweep/light/admin/pages/375 TestAdminVisualSweep/dark/admin/pages/1440 \
-            TestAdminWrites TestVisitorGuideBrowser TestVisualControls TestFirstSiteBrowser TestPublishedFormInboxBrowser \
+            TestAdminWrites TestVisitorGuideBrowser TestVisualControls TestLayoutControls TestVisualQualityControls TestFirstSiteBrowser TestPublishedFormInboxBrowser \
+            TestStorefrontPublication TestStorefrontBrowser TestStorefrontPaidReceipt TestStorefrontWithdrawnProduct \
+            TestStorefrontDataVisual TestStorefrontDataVisual/rows-{0,1,10,100} \
+            TestStorefrontConcurrentReplay TestStorefrontDelayedPayment TestStorefrontBundleLastUnit TestOrderCheckoutRechecksSaleFacts \
+            TestProductCatalogWaitsForActivation TestProductCatalogCommitRecovery TestPagePublishAllReportsPartialFailure \
+            TestAnalyticsStorefrontTrails TestAnalyticsTrailIsolation TestConcurrentCancelAndPayKeepSingleOutcome \
             > "$RUNNER_TEMP/browser-report.json"
+          # 三视口，访客单主题、后台双主题；百条档含所有分页与筛选。另有指南 4 个、商城 9 个样本。
+          jq -e '([.metrics[] | select(.metric == "LAYOUT-SWEEP").value.samples] | first) as $admin |
+            [.tests[] | select(.test | startswith("TestStorefrontDataVisual/rows-")) | .visualSamples] as $density |
+            ($density == [27,27,27,165]) and $admin > 0 and (.visual.samples == $admin + 13 + ($density | add)) and
+            all(.visual.coverage[]; .measured > 0)' "$RUNNER_TEMP/browser-report.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

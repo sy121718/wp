@@ -32,6 +32,9 @@ const (
 	PresetKindTemplate = "template"
 )
 
+//go:embed commerce-product-center.v1.json
+var commerceProductCenterV1 []byte
+
 //go:embed commerce-cart-checkout.v1.json
 var commerceCartCheckoutV1 []byte
 
@@ -68,6 +71,10 @@ type businessPresetEntry struct {
 }
 
 var businessPresetEntries = []businessPresetEntry{{
+	meta: BusinessPreset{PresetKey: "commerce.product-center", PresetVersion: 1,
+		Label: "商品中心", Description: "按当前站点的已发布商品展示分页目录并链接到详情。", Category: "commerce", Kind: PresetKindBlock},
+	document: commerceProductCenterV1,
+}, {
 	meta: BusinessPreset{PresetKey: "commerce.cart-checkout", PresetVersion: 1,
 		Label: "购物车与结算", Description: "完整的商品确认、收货信息与订单结果流程。", Category: "commerce", Kind: "block"},
 	document: commerceCartCheckoutV1,

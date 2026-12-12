@@ -128,3 +128,13 @@ func (m *Model) CountByPath(ctx context.Context, projectID string, from, to time
 	})
 	return rows, err
 }
+
+// RecentViews 只取时间窗口内最近一段明细，避免总览请求扫描全部会话历史。
+func (m *Model) RecentViews(ctx context.Context, projectID string, from, to time.Time, limit int) (rows []PageViewEntity, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&PageViewEntity{}).Select("session_id, visitor_hash, path, viewed_at").
+			Where("project_id = ? AND viewed_at >= ? AND viewed_at < ? AND session_id <> '' AND visitor_hash <> ''", projectID, from, to).
+			Order("viewed_at DESC, id DESC").Limit(limit).Find(&rows).Error
+	})
+	return rows, err
+}

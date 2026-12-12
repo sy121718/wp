@@ -18,6 +18,7 @@ type PublicationEntity struct {
 	PresentationID string  `gorm:"column:presentation_id;primaryKey"`
 	Lang           string  `gorm:"column:lang;primaryKey"`
 	ActivePath     string  `gorm:"column:active_path;not null"`
+	PathPending    bool    `gorm:"column:path_pending"`
 	ArtifactID     *string `gorm:"column:artifact_id"`
 	ArtifactHash   string  `gorm:"column:artifact_hash;not null"`
 
@@ -32,6 +33,7 @@ type PublicationRecord struct {
 	PresentationID string
 	Lang           string
 	ActivePath     string
+	PathPending    bool
 	ArtifactID     string
 	ArtifactHash   string
 
@@ -105,27 +107,7 @@ func (m *Model) PublishedReceiptID(ctx context.Context, presentationID, lang str
 }
 
 func (m *Model) MarkPublishedLang(ctx context.Context, rec PublicationRecord) error {
-	if rec.PresentationID == "" || rec.Lang == "" || rec.ActivePath == "" {
-		return errors.New("激活记录缺少 presentation_id/lang/active_path")
-	}
-	row := &PublicationEntity{
-		PresentationID: rec.PresentationID, Lang: rec.Lang, ActivePath: rec.ActivePath,
-		ArtifactHash: rec.ArtifactHash, PublishedAt: rec.PublishedAt, UpdatedAt: rec.PublishedAt,
-	}
-	if rec.ArtifactID != "" {
-		id := rec.ArtifactID
-		row.ArtifactID = &id
-	}
-	if rec.ReceiptID != "" {
-		id := rec.ReceiptID
-		row.ReceiptID = &id
-	}
-	return m.db.WithContext(ctx).Clauses(clause.OnConflict{
-		Columns: []clause.Column{{Name: "presentation_id"}, {Name: "lang"}},
-		DoUpdates: clause.AssignmentColumns([]string{
-			"active_path", "artifact_id", "artifact_hash", "receipt_id", "published_at", "update_time",
-		}),
-	}).Create(row).Error
+	return m.MarkPublishedLangTx(m.db.WithContext(ctx), rec)
 }
 
 func (m *Model) MarkPublishedLangTx(tx *gorm.DB, rec PublicationRecord) error {
@@ -133,7 +115,7 @@ func (m *Model) MarkPublishedLangTx(tx *gorm.DB, rec PublicationRecord) error {
 		return errors.New("激活记录缺少 presentation_id/lang/active_path")
 	}
 	row := &PublicationEntity{
-		PresentationID: rec.PresentationID, Lang: rec.Lang, ActivePath: rec.ActivePath,
+		PresentationID: rec.PresentationID, Lang: rec.Lang, ActivePath: rec.ActivePath, PathPending: rec.PathPending,
 		ArtifactHash: rec.ArtifactHash, PublishedAt: rec.PublishedAt, UpdatedAt: rec.PublishedAt,
 	}
 	if rec.ArtifactID != "" {
@@ -147,9 +129,14 @@ func (m *Model) MarkPublishedLangTx(tx *gorm.DB, rec PublicationRecord) error {
 	return tx.Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "presentation_id"}, {Name: "lang"}},
 		DoUpdates: clause.AssignmentColumns([]string{
-			"active_path", "artifact_id", "artifact_hash", "receipt_id", "published_at", "update_time",
+			"active_path", "path_pending", "artifact_id", "artifact_hash", "receipt_id", "published_at", "update_time",
 		}),
 	}).Create(row).Error
+}
+
+// ConfirmPathsTx 仅确认本次实际交换的回执，不推进已被新批次取代的路径。
+func (m *Model) ConfirmPathsTx(tx *gorm.DB, receipts []string) error {
+	return tx.Model(&PublicationEntity{}).Where("receipt_id IN ? AND path_pending", receipts).Update("path_pending", false).Error
 }
 
 func (m *Model) FindInstanceByActivePath(ctx context.Context, projectID, path, excludeInstanceID string) (e *InstanceEntity, err error) {

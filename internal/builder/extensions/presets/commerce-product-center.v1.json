@@ -1,0 +1,16 @@
+{
+  "settings": {"layout": {"mode": "full"}},
+  "root": [{
+    "id": "catalog-section", "type": "core.container",
+    "props": {"tag": "section", "layout": {"engine": "flex", "flex": {"direction": "column", "gap": "2rem"}}},
+    "style": {"padding": "2rem"},
+    "children": [
+      {"id": "catalog-title", "type": "core.heading", "props": {"text": "商品中心", "tag": "h1"}},
+      {"id": "catalog-grid", "type": "core.productList", "props": {
+        "dataMode": "collection", "collectionSource": "content:product", "filterStatus": "published",
+        "layout": "pagedGrid", "columns": "3", "columnsTablet": "2", "columnsMobile": "1", "pageSize": 12,
+        "titleField": "item.name", "imageField": "item.images", "priceField": "item.priceRange", "linkField": "item.url"
+      }}
+    ]
+  }]
+}

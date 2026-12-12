@@ -31,7 +31,7 @@ func (s *Service) applyDetailBatch(ctx context.Context, batchID string) (complet
 			return err
 		}
 		var changes []publish.PathChange
-		var superseded []string
+		var superseded, pending []string
 		// 回执按主键递增，与登记时实体 ID 的锁序相同。同一实例的各语言共用一次加锁读取。
 		var sourceID string
 		var ledger []presentationmodel.PublicationEntity
@@ -79,6 +79,9 @@ func (s *Service) applyDetailBatch(ctx context.Context, batchID string) (complet
 				return err
 			}
 			changes = append(changes, change)
+			if p.PathPending {
+				pending = append(pending, item.ID)
+			}
 		}
 		if len(changes) > 0 {
 			paths := make([]string, len(changes))
@@ -86,6 +89,11 @@ func (s *Service) applyDetailBatch(ctx context.Context, batchID string) (complet
 				paths[i] = change.Path
 			}
 			if err := s.withPaths(paths, func() error { return s.publication.Switch(ctx, changes) }); err != nil {
+				return err
+			}
+		}
+		if len(pending) > 0 {
+			if err := s.m.ConfirmPathsTx(tx, pending); err != nil {
 				return err
 			}
 		}

@@ -148,7 +148,7 @@ func (s *Service) fetchVariant(ctx context.Context, projectID, variantID string)
 			continue
 		}
 
-		if !sn.Enabled || (sn.ProjectID != "" && sn.ProjectID != projectID) {
+		if !sn.Enabled || !sn.Published || (sn.ProjectID != "" && sn.ProjectID != projectID) {
 			return nil, cartenums.Err(cartenums.ErrVariantNotFound)
 		}
 		return sn, nil
@@ -217,7 +217,7 @@ func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayloa
 			MaxQuantity: maxLineQuantity,
 		}
 		sn := byID[l.VariantID]
-		if sn == nil || !sn.Enabled || (sn.ProjectID != "" && sn.ProjectID != projectID) {
+		if sn == nil || !sn.Enabled || !sn.Published || (sn.ProjectID != "" && sn.ProjectID != projectID) {
 
 			item.Missing = true
 			item.MaxQuantity = 0

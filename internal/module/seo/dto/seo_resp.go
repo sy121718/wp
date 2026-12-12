@@ -1,6 +1,9 @@
 package seodto
 
-import "go_wp/pkg/pagination"
+import (
+	analyticscontract "go_wp/internal/module/analytics/contract"
+	"go_wp/pkg/pagination"
+)
 
 // GoogleSettingsPageResp 是「Google 授权」页的视图事实；密钥只回是否已配置。
 type GoogleSettingsPageResp struct {
@@ -90,6 +93,7 @@ type TrafficPageResp struct {
 	SiteVisitors         int64
 	PathTotal            int64
 	Paths                []SitePathRow
+	Trails               []analyticscontract.SessionTrail
 	Referrers            []SiteRankRow
 	UAClasses            []SiteRankRow
 	Langs                []SiteRankRow

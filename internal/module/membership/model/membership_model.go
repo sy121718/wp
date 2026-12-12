@@ -23,10 +23,5 @@ func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) err
 }
 
 func (m *Model) TransactionScoped(ctx context.Context, projectID string, fn func(tx *gorm.DB) error) error {
-	return m.Transaction(ctx, func(tx *gorm.DB) error {
-		if err := rls.ScopeTx(tx, projectID); err != nil {
-			return err
-		}
-		return fn(tx)
-	})
+	return rls.InProjectScope(ctx, m.db, projectID, fn)
 }

@@ -17,10 +17,10 @@ func TestMembershipTemplatesDeclareHTMXWriteAPIs(t *testing.T) {
 		"Tier":   &membershipdto.MembershipTierEdit{ID: 2, Name: "Silver", ThresholdAmount: 100005, SortOrder: -1},
 	}))
 	assign := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(nil))
-	if !strings.Contains(tier, `hx-get="/admin/membership/tiers/new?project=p-1&drawer=1"`) {
+	if !strings.Contains(tier, `hx-get="/admin/membership/tiers/new?drawer=1&amp;project=p-1"`) {
 		t.Error("等级列表缺少新建抽屉入口")
 	}
-	if !strings.Contains(tier, `/admin/membership/tiers/edit?`) || !strings.Contains(tier, `&drawer=1`) {
+	if !strings.Contains(tier, `hx-get="/admin/membership/tiers/edit?drawer=1&amp;edit=2&amp;project=p-1"`) {
 		t.Error("等级列表缺少行内编辑抽屉入口")
 	}
 	for _, tc := range []struct {

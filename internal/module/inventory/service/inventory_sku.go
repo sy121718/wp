@@ -417,18 +417,19 @@ func (s *Service) ActiveSKUCodes(ctx context.Context, projectID string, skuCodes
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[string]bool, len(skuCodes))
-	for _, code := range skuCodes {
-		code = strings.TrimSpace(code)
-		if code == "" {
-			continue
-		}
-		row, gerr := s.m.GetSKU(ctx, pid, code)
-		if gerr != nil || row == nil {
-			continue
-		}
+	// 主档按大写编码入库，商品构成允许保留原始大小写。
+	codes := make([]string, len(skuCodes))
+	for i, code := range skuCodes {
+		codes[i] = strings.ToUpper(strings.TrimSpace(code))
+	}
+	rows, err := s.m.ListSKUsByCodes(ctx, pid, codes)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]bool, len(rows))
+	for code, row := range rows {
 		if row.Status == "active" {
-			out[strings.ToUpper(code)] = true
+			out[code] = true
 		}
 	}
 	return out, nil

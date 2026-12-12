@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	json "go_wp/pkg/jsonx"
+	"sync"
 	"testing"
 
 	"gorm.io/gorm"
@@ -13,6 +14,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	mailcontract "go_wp/internal/module/mail/contract"
+	membershipservice "go_wp/internal/module/membership/service"
 	orderdto "go_wp/internal/module/order/dto"
 	orderservice "go_wp/internal/module/order/service"
 	paymentcontract "go_wp/internal/module/payment/contract"
@@ -32,15 +34,20 @@ const cartTestSecret = "cart-feature-test-secret"
 type fakeMail struct {
 	// 容器按 MailService 取用邮件能力，测试只走事务发送。
 	mailcontract.MailService
+	mu    sync.Mutex
 	calls []*mailcontract.SendInput
 }
 
 func (f *fakeMail) SendTransactional(_ context.Context, in *mailcontract.SendInput) (*mailcontract.SendOutcome, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.calls = append(f.calls, in)
 	return &mailcontract.SendOutcome{Queued: true}, nil
 }
 
 func (f *fakeMail) findTemplate(key string) *mailcontract.SendInput {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	for _, c := range f.calls {
 		if c.TemplateKey == key {
 			return c
@@ -88,7 +95,12 @@ func newCartFixtureWithGateway(t *testing.T, gateway paymentcontract.CheckoutPor
 	if db == nil {
 		return nil
 	}
-	ctx := context.Background()
+	return cartFixtureOnDB(t, db, gateway)
+}
+
+func cartFixtureOnDB(t *testing.T, db *gorm.DB, gateway paymentcontract.CheckoutPort) *cartFixture {
+	t.Helper()
+	ctx := t.Context()
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "购物车测试工程"})
 	if err != nil {
@@ -112,11 +124,12 @@ func newCartFixtureWithGateway(t *testing.T, gateway paymentcontract.CheckoutPor
 		mail, "测试站",
 	)
 	orders := orderservice.NewService(orderservice.ServiceDeps{
-		DB:        db,
-		Product:   products,
-		Inventory: inv,
-		Guest:     users,
-		Projects:  projects,
+		DB:         db,
+		Product:    products,
+		Inventory:  inv,
+		Guest:      users,
+		Membership: membershipservice.NewService(db, projects),
+		Projects:   projects,
 	})
 	cart := cartservice.NewService(orders, products, gateway, cartTestSecret, nil, projects)
 
@@ -150,19 +163,25 @@ func (f *cartFixture) setShippingPolicy(t *testing.T, baseCents, thresholdCents 
 func (f *cartFixture) addProduct(t *testing.T, name string, price float64, stock int) (productID, variantID string) {
 	t.Helper()
 	ctx := context.Background()
+	code := "SKU-" + name
+	if _, err := f.inventory.CreateSKU(ctx, &inventorydto.CreateSKUReq{ProjectID: f.projectID, SKUCode: code, Name: name}); err != nil {
+		t.Fatal(err)
+	}
 	p, err := f.products.Create(ctx, &productdto.CreateReq{
-		ProjectID: f.projectID, Name: name, ProductType: "simple",
-		SimpleSKULines: []productdto.SKULineReq{{SKUCode: "SKU-" + name, Qty: 1}},
+		ProjectID: f.projectID, Name: name, ProductType: "simple", DefaultPrice: &price,
+		SimpleSKULines: []productdto.SKULineReq{{SKUCode: code, Qty: 1}},
 	})
 	if err != nil {
 		t.Fatalf("建商品失败: %v", err)
 	}
-	v, err := f.products.CreateVariant(ctx, &productdto.CreateVariantReq{
-		ProductID: p.ID, Price: &price, SKUCode: "SKU-" + name,
-		SKULines: []productdto.SKULineReq{{SKUCode: "SKU-" + name, Qty: 1}},
-	})
+	// 使用正式创建的默认变体，避免额外留下可下单的零价规格。
+	detail, err := f.products.Get(ctx, &productdto.GetReq{ProjectID: f.projectID, ID: p.ID})
+	if err != nil || len(detail.Variants) != 1 {
+		t.Fatalf("新建商品默认变体: %v %+v", err, detail)
+	}
+	v, err := f.products.UpdateVariant(ctx, &productdto.UpdateVariantReq{ProjectID: f.projectID, ID: detail.Variants[0].ID, SKUCode: &code})
 	if err != nil {
-		t.Fatalf("建变体失败: %v", err)
+		t.Fatal(err)
 	}
 	if stock > 0 {
 		if _, err := f.inventory.ChangeStock(ctx, &inventorydto.ChangeStockReq{
@@ -175,13 +194,17 @@ func (f *cartFixture) addProduct(t *testing.T, name string, price float64, stock
 			t.Fatalf("补库存失败: %v", err)
 		}
 	}
+	// 下单夹具必须是已上架商品；库存与变体仍由正式服务生成。
+	if err := f.products.UpdateStatus(ctx, &productdto.ProductStatusReq{ProjectID: f.projectID, ID: p.ID, Status: "published"}); err != nil {
+		t.Fatal(err)
+	}
 	return p.ID, v.ID
 }
 
 func (f *cartFixture) stockOf(t *testing.T, variantID string) int {
 	t.Helper()
 	st, err := f.inventory.GetStock(context.Background(), &inventorydto.GetStockReq{
-		VariantID: variantID, WarehouseID: f.warehouse,
+		ProjectID: f.projectID, VariantID: variantID, WarehouseID: f.warehouse,
 	})
 	if err != nil {
 		t.Fatalf("读库存失败: %v", err)
@@ -192,7 +215,7 @@ func (f *cartFixture) stockOf(t *testing.T, variantID string) int {
 func (f *cartFixture) reservedOf(t *testing.T, variantID string) int {
 	t.Helper()
 	st, err := f.inventory.GetStock(context.Background(), &inventorydto.GetStockReq{
-		VariantID: variantID, WarehouseID: f.warehouse,
+		ProjectID: f.projectID, VariantID: variantID, WarehouseID: f.warehouse,
 	})
 	if err != nil {
 		t.Fatalf("读库存失败: %v", err)

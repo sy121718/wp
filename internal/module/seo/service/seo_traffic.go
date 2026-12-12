@@ -16,6 +16,7 @@ import (
 )
 
 const (
+	trafficViewTrails    = "trails"
 	trafficViewQueries   = "queries"
 	trafficViewPaths     = "paths"
 	trafficViewReferrers = "referrers"
@@ -25,6 +26,8 @@ const (
 
 func resolveTrafficViewMode(raw string) string {
 	switch strings.TrimSpace(raw) {
+	case trafficViewTrails:
+		return trafficViewTrails
 	case trafficViewQueries:
 		return trafficViewQueries
 	case trafficViewPaths:
@@ -176,11 +179,12 @@ func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*s
 		toDay := dateOnly(s.now().UTC())
 		fromDay := toDay.AddDate(0, 0, -(resp.Days - 1))
 		sum, serr := s.analytics.Summary(ctx, &analyticscontract.SummaryReq{
-			ProjectID: resp.Selected,
-			From:      fromDay.Format("2006-01-02"),
-			To:        toDay.Format("2006-01-02"),
-			PathPage:  page,
-			PathLimit: limit,
+			ProjectID:     resp.Selected,
+			From:          fromDay.Format("2006-01-02"),
+			To:            toDay.Format("2006-01-02"),
+			IncludeTrails: true,
+			PathPage:      page,
+			PathLimit:     limit,
 		})
 		if serr != nil {
 			return nil, serr
@@ -193,6 +197,7 @@ func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*s
 			resp.PathTotal = sum.PathTotal
 			resp.RankLimit = sum.RankLimit
 			resp.Paths = toSitePaths(sum.Paths)
+			resp.Trails = sum.Trails
 			resp.Referrers = toSiteRanks(sum.Referrers)
 			resp.UAClasses = toSiteRanks(sum.UAClasses)
 			resp.Langs = toSiteRanks(sum.Langs)

@@ -24,7 +24,9 @@ type CollectReq struct {
 }
 
 type SummaryReq struct {
-	ProjectID string `form:"projectId" json:"projectId"`
+	// 仅流量总览需要最近会话，不向外部查询参数开放。
+	IncludeTrails bool   `form:"-" json:"-"`
+	ProjectID     string `form:"projectId" json:"projectId"`
 
 	From string `form:"from" json:"from"`
 

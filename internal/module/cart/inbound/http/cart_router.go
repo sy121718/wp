@@ -73,11 +73,12 @@ func (m *CartModule) Setup() {
 	h := NewCartPublicHandle(m.Service)
 	const requestsPerMinute = 90
 	g.Group("").Fragment().GET("", mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)
-	ui := g.Group("/ui")
+	ui := g.Group("/ui").Fragment()
+	data := g.JSON()
 	// 同一操作的两种响应共用原有每 IP 限额，不因增加界面路径而另开桶。
 	post := func(path string, handler any) {
 		limit := mw.OperationRateLimitMiddleware(requestsPerMinute, time.Minute)
-		g.POST(path, limit, handler)
+		data.POST(path, limit, handler)
 		ui.POST(path, limit, handler)
 	}
 	post("/add", h.Add)

@@ -1,12 +1,14 @@
 package productcontract
 
 import (
+	"context"
+
+	"gorm.io/gorm"
+
 	productdto "go_wp/internal/module/product/dto"
 
 	json "go_wp/pkg/jsonx"
 )
-
-import "context"
 
 type VariantSnapshot struct {
 	VariantID    string
@@ -19,6 +21,7 @@ type VariantSnapshot struct {
 
 	CostPrice *int64
 	Enabled   bool
+	Published bool
 
 	// 下单快照用：商品类型、图片、分类与品牌快照、冻结的 SKU 构成（sku_code × qty）。
 	ProductType      string
@@ -35,6 +38,12 @@ type SKUVariantLine = productdto.SKULineReq
 type VariantSnapshotPort interface {
 	VariantSnapshots(ctx context.Context, variantIDs []string, projectID string) (list []*VariantSnapshot, err error)
 	VariantSKUCodes(ctx context.Context, projectID string, variantIDs []string) (byVariant map[string]string, err error)
+}
+
+// CheckoutSnapshotPort 在结算事务内锁住商品和变体，返回仍可售的价格与 SKU 构成。
+type CheckoutSnapshotPort interface {
+	VariantSnapshotPort
+	CheckoutSnapshotsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (map[string]*VariantSnapshot, error)
 }
 
 type VariantSnapshotByWarehousePort interface {

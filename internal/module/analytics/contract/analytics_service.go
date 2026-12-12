@@ -7,12 +7,13 @@ import (
 )
 
 type (
-	CollectReq  = analyticsdto.CollectReq
-	SummaryReq  = analyticsdto.SummaryReq
-	SummaryResp = analyticsdto.SummaryResp
-	DailyCount  = analyticsdto.DailyCount
-	PathCount   = analyticsdto.PathCount
-	RankCount   = analyticsdto.RankCount
+	SessionTrail = analyticsdto.SessionTrail
+	CollectReq   = analyticsdto.CollectReq
+	SummaryReq   = analyticsdto.SummaryReq
+	SummaryResp  = analyticsdto.SummaryResp
+	DailyCount   = analyticsdto.DailyCount
+	PathCount    = analyticsdto.PathCount
+	RankCount    = analyticsdto.RankCount
 )
 
 type AnalyticsService interface {

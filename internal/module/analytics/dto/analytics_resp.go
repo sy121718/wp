@@ -1,5 +1,7 @@
 package analyticsdto
 
+import "time"
+
 const (
 	SourceDetail = "detail"
 
@@ -26,8 +28,15 @@ type RankCount struct {
 	Visitors int64  `json:"visitors"`
 }
 
+// SessionTrail 保留一个匿名会话最近的页面顺序，不输出任何访客标识。
+type SessionTrail struct {
+	LastView time.Time
+	Paths    []string
+}
+
 type SummaryResp struct {
-	ProjectID string `json:"projectId"`
+	Trails    []SessionTrail `json:"-"`
+	ProjectID string         `json:"projectId"`
 
 	From string `json:"from"`
 	To   string `json:"to"`
