@@ -1,6 +1,9 @@
 package orderdto
 
-import projectcontract "go_wp/internal/module/project/contract"
+import (
+	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/utils"
+)
 
 // 阶段 E：订单详情页的业务区块、订单设置页、订单/商品概览页的渲染数据。
 
@@ -188,6 +191,7 @@ type OverviewRankRow struct {
 	Value int64
 	// ValueText 是已格式化的展示值（金额或数量）。
 	ValueText string
+	SharePct  float64
 	// OrderID 仅亏损 / 待完结清单使用，供点入详情。
 	OrderID uint64
 }
@@ -232,6 +236,7 @@ type OrderOverviewPageResp struct {
 	BySource  []*OverviewDimensionRow
 
 	TrendPoints []*OverviewTrendPoint
+	TrendBars   []utils.BarChartPoint
 
 	// LossOrders 是亏损/低毛利清单；SlowProducts 是滞销榜。
 	LossOrders   []*OverviewRankRow

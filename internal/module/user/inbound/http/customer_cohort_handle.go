@@ -213,6 +213,11 @@ func customerOverviewPageData(title string, rng userdto.CustomerOverviewRangeRes
 	view.Repurchasers = growth.Repurchasers
 	view.NewRepurchasers = growth.NewRepurchasers
 	view.RepurchaseRateLabel = growth.RepurchaseRateLabel
+	sw, sx := utils.StackedSegmentLayout([]float64{float64(growth.NewCustomers), float64(growth.ReturningCustomers)})
+	view.NewPct, view.ReturningPct = sw[0], sw[1]
+	view.ReturningX = sx[1]
+	view.RepurchasePct = utils.ClampPct(float64(growth.Repurchasers), float64(growth.OrderingCustomers))
+	view.NewRepurchasePct = utils.ClampPct(float64(growth.NewRepurchasers), float64(growth.Repurchasers))
 	return view
 }
 

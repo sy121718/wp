@@ -2,6 +2,7 @@ package orderdto
 
 import (
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 	"time"
 
 	projectcontract "go_wp/internal/module/project/contract"
@@ -29,6 +30,7 @@ type SettlementSummary struct {
 	From, To, Grain, Currency string
 	Total                     SettlementPeriod
 	Periods                   []SettlementPeriod
+	PeriodBars                []utils.BarChartPoint
 }
 
 // SettlementOrder 是已完结列表的一行。

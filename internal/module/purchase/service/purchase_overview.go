@@ -8,6 +8,7 @@ import (
 
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasemodel "go_wp/internal/module/purchase/model"
+	"go_wp/pkg/utils"
 )
 
 var _ purchasecontract.OverviewStatsReader = (*Service)(nil)
@@ -27,6 +28,9 @@ func (s *Service) PurchaseOverview(ctx context.Context, projectID, from, to stri
 		out.PayableTotal, out.PayableNotDue = aging.Total, aging.NotDue
 		out.PayableOver30, out.PayableOver60, out.PayableOver90 = aging.Over30, aging.Over60, aging.Over90
 		out.DueSoon, out.Overdue = aging.DueSoon, aging.Overdue
+		aw, ax := utils.StackedSegmentLayout([]float64{out.PayableOver30, out.PayableOver60, out.PayableOver90})
+		out.Over30Width, out.Over60Width, out.Over90Width = aw[0], aw[1], aw[2]
+		out.Over60X, out.Over90X = ax[1], ax[2]
 	}
 
 	// 本期采购额与供应商占比（按采购单主币种金额）。

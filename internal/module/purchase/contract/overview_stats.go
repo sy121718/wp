@@ -10,6 +10,11 @@ type PurchaseOverviewStats struct {
 	PayableOver30      float64
 	PayableOver60      float64
 	PayableOver90      float64
+	Over30Width        float64
+	Over60Width        float64
+	Over90Width        float64
+	Over60X            float64
+	Over90X            float64
 	DueSoon            float64
 	Overdue            float64
 	FXDiffTotal        float64

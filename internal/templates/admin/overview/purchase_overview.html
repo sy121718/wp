@@ -15,7 +15,7 @@
     {{yield tabListClose()}}
 
     {{yield tabPanelOpen(panel="po-ov-stats", active=true)}}
-    <section class="grid-cards">
+    <section class="stat-grid">
         <div class="card card-body">
             <p class="page-sub">{{ t("poOvSpend", "本期采购额（主币种）") }}</p>
             <p class="stat-value">{{ fixed(st.PeriodPurchaseBase, 2) }}</p>
@@ -35,7 +35,18 @@
     </section>
     <section class="card card-body">
         <h2 class="card-title">{{ t("payableBuckets", "逾期分档") }}</h2>
-        <p>{{ t("payableB30", "逾期 1–30 天") }}：{{ fixed(st.PayableOver30, 2) }} · {{ t("payableB60", "逾期 31–60 天") }}：{{ fixed(st.PayableOver60, 2) }} · {{ t("payableB90", "逾期 60 天以上") }}：{{ fixed(st.PayableOver90, 2) }}</p>
+        {{if isset(st.Over30Width) && (st.Over30Width + st.Over60Width + st.Over90Width > 0)}}
+        <svg class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label="{{ t("payableBuckets", "逾期分档") }}">
+            {{if st.Over30Width > 0}}<rect class="stacked-seg-3" x="0" y="0" width="{{ fixed(st.Over30Width, 1) }}" height="14" rx="2"/>{{end}}
+            {{if st.Over60Width > 0}}<rect class="stacked-seg-1" x="{{ fixed(st.Over60X, 1) }}" y="0" width="{{ fixed(st.Over60Width, 1) }}" height="14" rx="2"/>{{end}}
+            {{if st.Over90Width > 0}}<rect class="stacked-seg-4" x="{{ fixed(st.Over90X, 1) }}" y="0" width="{{ fixed(st.Over90Width, 1) }}" height="14" rx="2"/>{{end}}
+        </svg>
+        {{end}}
+        <div class="stacked-legend">
+            <span><span class="stacked-dot stacked-dot--warn"></span>{{ t("payableB30", "逾期 1–30 天") }}：{{ fixed(st.PayableOver30, 2) }}</span>
+            <span><span class="stacked-dot"></span>{{ t("payableB60", "逾期 31–60 天") }}：{{ fixed(st.PayableOver60, 2) }}</span>
+            <span><span class="stacked-dot stacked-dot--danger"></span>{{ t("payableB90", "逾期 60 天以上") }}：{{ fixed(st.PayableOver90, 2) }}</span>
+        </div>
         <p class="page-sub">{{ t("poOvFx", "汇兑差异合计") }}：{{ fixed(st.FXDiffTotal, 2) }}</p>
     </section>
     <section class="card card-body">
@@ -51,7 +62,7 @@
                 <tr>
                     <td data-label="{{ t("supplier", "供应商") }}">{{ s.SupplierName }}</td>
                     <td data-label="{{ t("billAmount", "金额") }}">{{ fixed(s.Amount, 2) }}</td>
-                    <td data-label="{{ t("ovColShare", "占比") }}">{{ fixed(s.SharePct, 1) }}%</td>
+                    <td data-label="{{ t("ovColShare", "占比") }}"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(s.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ fixed(s.SharePct, 1) }}%</span></span></td>
                 </tr>
                 {{end}}
                 {{end}}

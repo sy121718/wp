@@ -9,6 +9,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 )
 
 // SettlementSummary 计算共享的冻结结算与独立售后流水报表。
@@ -33,7 +34,26 @@ func (s *Service) SettlementSummary(ctx context.Context, projectID, fromRaw, toR
 		return nil, err
 	}
 	out.Periods, out.Total = settlementPeriods(settled, adjustments)
+	out.PeriodBars = buildSettlementPeriodBars(out.Periods)
 	return out, nil
+}
+
+func buildSettlementPeriodBars(periods []orderdto.SettlementPeriod) []utils.BarChartPoint {
+	bars := make([]utils.BarChartPoint, 0, len(periods))
+	for _, p := range periods {
+		np := p.NetProfit
+		if np < 0 {
+			np = 0
+		}
+		bars = append(bars, utils.BarChartPoint{
+			Label:         p.Bucket.Format("2006-01-02"),
+			Value:         float64(p.Revenue),
+			ValueText:     centsText(p.Revenue),
+			Secondary:     float64(np),
+			SecondaryText: centsText(p.NetProfit),
+		})
+	}
+	return utils.LayoutBarChart(bars)
 }
 
 func settlementPeriods(settled, adjustments []ordermodel.SettlementBucketRow) ([]orderdto.SettlementPeriod, orderdto.SettlementPeriod) {

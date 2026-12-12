@@ -81,6 +81,7 @@ func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw, 
 	out.BySource = breakdownBy(settled, func(r *ordermodel.OrderOverviewRow) string { return r.CreatedVia }, "oeSourceAll")
 	out.EstimatedOrders = rankByProfit(open, 10)
 	out.TrendPoints = trendPoints(settled, from, to)
+	out.TrendBars = buildOrderTrendBars(out.TrendPoints)
 	out.LossOrders = lossOrders(settled)
 	out.SlowProducts = s.slowProducts(ctx, pid, from, to)
 	return out, nil
@@ -207,11 +208,40 @@ func settlementWaterfall(total orderdto.SettlementPeriod) []*orderdto.OverviewRa
 		{"oeWfFee", "手续费及其他", -total.Fees},
 		{"oeWfProfit", "利润", total.Profit},
 	}
+	var maxAbs int64
+	for _, it := range items {
+		v := it.value
+		if v < 0 {
+			v = -v
+		}
+		if v > maxAbs {
+			maxAbs = v
+		}
+	}
 	out := make([]*orderdto.OverviewRankRow, 0, len(items))
 	for _, it := range items {
-		out = append(out, &orderdto.OverviewRankRow{Label: it.label, Sub: it.sub, Value: it.value, ValueText: centsText(it.value)})
+		v := it.value
+		if v < 0 {
+			v = -v
+		}
+		out = append(out, &orderdto.OverviewRankRow{
+			Label: it.label, Sub: it.sub, Value: it.value, ValueText: centsText(it.value),
+			SharePct: utils.ShareBarWidth(float64(v), float64(maxAbs)),
+		})
 	}
 	return out
+}
+
+func buildOrderTrendBars(points []*orderdto.OverviewTrendPoint) []utils.BarChartPoint {
+	bars := make([]utils.BarChartPoint, 0, len(points))
+	for _, p := range points {
+		bars = append(bars, utils.BarChartPoint{
+			Label:     p.Key,
+			Value:     float64(p.Value),
+			ValueText: centsText(p.Value),
+		})
+	}
+	return utils.LayoutBarChart(bars)
 }
 
 // breakdownBy 按维度拆解销售额与占比。
@@ -330,13 +360,23 @@ func rankRows(stats []*orderdto.OverviewProductStats, value func(*orderdto.Overv
 	if len(sorted) > 10 {
 		sorted = sorted[:10]
 	}
+	var maxVal int64
+	for _, p := range sorted {
+		if v := value(p); v > maxVal {
+			maxVal = v
+		}
+	}
 	out := make([]*orderdto.OverviewRankRow, 0, len(sorted))
 	for _, p := range sorted {
-		text := itoa(value(p))
+		v := value(p)
+		text := itoa(v)
 		if cents {
-			text = centsText(value(p))
+			text = centsText(v)
 		}
-		out = append(out, &orderdto.OverviewRankRow{Label: p.ProductName, Sub: p.ProductID, Value: value(p), ValueText: text})
+		out = append(out, &orderdto.OverviewRankRow{
+			Label: p.ProductName, Sub: p.ProductID, Value: v, ValueText: text,
+			SharePct: utils.ShareBarWidth(float64(v), float64(maxVal)),
+		})
 	}
 	return out
 }

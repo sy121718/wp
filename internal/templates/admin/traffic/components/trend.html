@@ -3,6 +3,31 @@
 {{cols := 3}}
 {{if showGSC && showGA4}}{{cols = 7}}{{else if showGSC || showGA4}}{{cols = 5}}{{end}}
 <h2>{{t("trfTrend", "每日趋势")}}</h2>
+{{if isset(.TrendBars) && len(.TrendBars) > 0}}
+<svg class="trend-chart" viewBox="0 0 900 180" preserveAspectRatio="none" role="img"
+     aria-label="{{t("trfTrend", "每日趋势")}}">
+    {{range _, b := .TrendBars}}
+    <rect class="{{ classList("trend-bar", "is-zero", b.HeightPct == 0) }}"
+          x="{{b.X}}" y="{{b.BarY}}" width="{{b.BarWidth}}" height="{{b.BarHeight}}" rx="3">
+        <title>{{b.Label}} · {{t("trfSitePV", "总浏览数")}} {{b.ValueText}}</title>
+    </rect>
+    {{if b.SecWidth > 0}}
+    <rect class="{{ classList("trend-bar-secondary", "is-zero", b.SecondaryPct == 0) }}"
+          x="{{b.SecX}}" y="{{b.SecY}}" width="{{b.SecWidth}}" height="{{b.SecHeight}}" rx="3">
+        <title>{{b.Label}} · {{t("trfSiteUV", "独立访客")}} {{b.SecondaryText}}</title>
+    </rect>
+    {{end}}
+    {{if b.ShowLabel}}
+    <text class="trend-day" x="{{b.LabelX}}" y="157" text-anchor="{{b.LabelAnchor}}">{{b.AxisLabel}}</text>
+    {{end}}
+    {{end}}
+    <line class="trend-axis" x1="0" y1="135" x2="900" y2="135"></line>
+</svg>
+<div class="trend-legend">
+    <span class="trend-legend-item"><span class="trend-swatch"></span>{{t("trfSitePV", "总浏览数")}}</span>
+    <span class="trend-legend-item"><span class="trend-swatch trend-swatch--sec"></span>{{t("trfSiteUV", "独立访客")}}</span>
+</div>
+{{end}}
 {* 28 / 90 天逐日明细是「要不要深看」的数据，不是首屏结论：折叠起来，
    头部只留区间摘要；想看每天数字时再展开（表格结构不变，测试仍按行断言）。 *}
 {{if len(.Points) > 7}}

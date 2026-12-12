@@ -5,6 +5,7 @@ import (
 	"math"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	seoenums "go_wp/internal/module/seo/enums"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 )
 
 const (
@@ -458,11 +460,26 @@ func (s *Service) TrafficTrend(ctx context.Context, projectID string, days int) 
 		})
 	}
 	return &seodto.TrafficTrendResp{
-		Points:   points,
-		HasSite:  hasSite,
-		GSCBound: gscBound,
-		GA4Bound: ga4Bound,
+		Points:    points,
+		TrendBars: buildTrafficTrendBars(points),
+		HasSite:   hasSite,
+		GSCBound:  gscBound,
+		GA4Bound:  ga4Bound,
 	}, nil
+}
+
+func buildTrafficTrendBars(points []seodto.TrafficTrendPoint) []utils.BarChartPoint {
+	bars := make([]utils.BarChartPoint, 0, len(points))
+	for _, p := range points {
+		bars = append(bars, utils.BarChartPoint{
+			Label:         p.Day,
+			Value:         float64(p.SiteViews),
+			ValueText:     strconv.FormatInt(p.SiteViews, 10),
+			Secondary:     float64(p.SiteVisitors),
+			SecondaryText: strconv.FormatInt(p.SiteVisitors, 10),
+		})
+	}
+	return utils.LayoutBarChart(bars)
 }
 
 // TrafficPagesCompare 合并本站路径访问、GSC 页面表现与 GA4 落地页会话，按归一化路径同表对比。

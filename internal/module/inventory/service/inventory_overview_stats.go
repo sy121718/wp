@@ -6,6 +6,7 @@ import (
 	"time"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
+	"go_wp/pkg/utils"
 )
 
 var _ inventorycontract.OverviewStatsReader = (*Service)(nil)
@@ -55,6 +56,18 @@ func (s *Service) WarehouseOverview(ctx context.Context, projectID, from, to str
 	out.StockValue = sumValue
 	out.PeriodOutQty = outTotal
 
+	var maxSKUOut int
+	for _, k := range out.TopSkus {
+		if k.PeriodOut > maxSKUOut {
+			maxSKUOut = k.PeriodOut
+		}
+	}
+	if maxSKUOut > 0 {
+		for i := range out.TopSkus {
+			out.TopSkus[i].SharePct = utils.ShareBarWidth(float64(out.TopSkus[i].PeriodOut), float64(maxSKUOut))
+		}
+	}
+
 	alerts, err := s.StockAlerts(ctx, pid)
 	if err == nil {
 		for _, a := range alerts {
@@ -68,6 +81,9 @@ func (s *Service) WarehouseOverview(ctx context.Context, projectID, from, to str
 			}
 		}
 	}
+	aw, ax := utils.StackedSegmentLayout([]float64{float64(out.OutAlertCount), float64(out.LowAlertCount), float64(out.OverAlertCount)})
+	out.OutAlertWidth, out.LowAlertWidth, out.OverAlertWidth = aw[0], aw[1], aw[2]
+	out.LowAlertX, out.OverAlertX = ax[1], ax[2]
 	return out, nil
 }
 

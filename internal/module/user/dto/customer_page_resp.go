@@ -25,6 +25,7 @@ type CustomerRfmRowResp struct {
 	FScore        int
 	MScore        int
 	TotalScore    int
+	ScorePct      float64
 	Segment       string
 }
 
@@ -76,6 +77,11 @@ type CustomerCohortPageResp struct {
 	Repurchasers        int64
 	NewRepurchasers     int64
 	RepurchaseRateLabel string
+	NewPct              float64
+	ReturningPct        float64
+	ReturningX          float64
+	RepurchasePct       float64
+	NewRepurchasePct    float64
 
 	Pagination pagination.Page
 }
@@ -122,10 +128,15 @@ type CustomerRfmPageResp struct {
 
 	SegmentTabs []RfmSegmentTabResp
 
-	Customers int64
-	Vip       int64
-	Potential int64
-	LowValue  int64
+	Customers      int64
+	Vip            int64
+	Potential      int64
+	LowValue       int64
+	VipWidth       float64
+	PotentialWidth float64
+	LowValueWidth  float64
+	PotentialX     float64
+	LowValueX      float64
 
 	Pagination pagination.Page
 }

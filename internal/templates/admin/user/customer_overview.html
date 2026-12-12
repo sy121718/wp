@@ -57,6 +57,42 @@
             <div class="stat-note">{{ t("custRebuyRtNote", "复购人数 ÷ 区间下单客户") }}</div>
         </div>
     </div>
+    <div class="grid-split">
+        <section class="card card-body">
+            <h2 class="card-title">{{ t("custOvNew", "新客") }} / {{ t("custOvReturning", "回头客") }}</h2>
+            {{if .NewPct + .ReturningPct > 0}}
+            <svg class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label="{{ t("custOvNew", "新客") }} / {{ t("custOvReturning", "回头客") }}">
+                {{if .NewPct > 0}}<rect class="stacked-seg-2" x="0" y="0" width="{{ fixed(.NewPct, 1) }}" height="14" rx="2"/>{{end}}
+                {{if .ReturningPct > 0}}<rect class="stacked-seg-1" x="{{ fixed(.ReturningX, 1) }}" y="0" width="{{ fixed(.ReturningPct, 1) }}" height="14" rx="2"/>{{end}}
+            </svg>
+            <div class="stacked-legend">
+                <span><span class="stacked-dot stacked-dot--ok"></span>{{ t("custOvNew", "新客") }}：{{.NewCustomers}}（{{ fixed(.NewPct, 1) }}%）</span>
+                <span><span class="stacked-dot"></span>{{ t("custOvReturning", "回头客") }}：{{.ReturningCustomers}}（{{ fixed(.ReturningPct, 1) }}%）</span>
+            </div>
+            {{else}}
+            <p class="hint">{{ t("custOvEmpty", "这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</p>
+            {{end}}
+        </section>
+        <section class="card card-body">
+            <h2 class="card-title">{{ t("custOvRebuyRate", "复购率") }} · {{.RepurchaseRateLabel}}</h2>
+            <div class="stack">
+                <div>
+                    <p class="form-hint">{{ t("custOvRebuyers", "复购客户") }}：{{.Repurchasers}} / {{.OrderingCustomers}}（{{ fixed(.RepurchasePct, 1) }}%）</p>
+                    <svg class="stacked-svg" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-label="{{ t("custOvRebuyRate", "复购率") }}">
+                        <rect class="hbar-track" x="0" y="0" width="100" height="12" rx="4"/>
+                        <rect class="hbar-fill hbar-fill--ok" x="0" y="0" width="{{ fixed(.RepurchasePct, 1) }}" height="12" rx="4"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="form-hint">{{ t("custRebuyersTip", "其中新客：") }}{{.NewRepurchasers}}（{{ fixed(.NewRepurchasePct, 1) }}%）</p>
+                    <svg class="stacked-svg" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-label="{{ t("custRebuyersTip", "其中新客：") }}">
+                        <rect class="hbar-track" x="0" y="0" width="100" height="12" rx="4"/>
+                        <rect class="hbar-fill" x="0" y="0" width="{{ fixed(.NewRepurchasePct, 1) }}" height="12" rx="4"/>
+                    </svg>
+                </div>
+            </div>
+        </section>
+    </div>
     {{end}}
 </div>
 {{end}}

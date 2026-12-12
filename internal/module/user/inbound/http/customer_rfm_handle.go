@@ -178,6 +178,9 @@ func customerRfmPageData(title string, rng userdto.CustomerOverviewRangeResp,
 	view.Vip = res.Vip
 	view.Potential = res.Potential
 	view.LowValue = res.LowValue
+	rw, rx := utils.StackedSegmentLayout([]float64{float64(res.Vip), float64(res.Potential), float64(res.LowValue)})
+	view.VipWidth, view.PotentialWidth, view.LowValueWidth = rw[0], rw[1], rw[2]
+	view.PotentialX, view.LowValueX = rx[1], rx[2]
 	view.SegmentTabs = customerRfmSegmentTabs(res, segment, rng)
 	return view
 }
@@ -314,6 +317,7 @@ func (h *CustomerHandle) customerRfmRows(ctx context.Context, res *orderdto.Cust
 			FScore:        it.FScore,
 			MScore:        it.MScore,
 			TotalScore:    it.TotalScore,
+			ScorePct:      utils.ShareBarWidth(float64(it.TotalScore), 15),
 			Segment:       it.Segment,
 		}
 		if info, ok := names[it.UserID]; ok {

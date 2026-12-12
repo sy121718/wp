@@ -50,6 +50,25 @@
         </div>
     </section>
 
+    {{if isset(.TrendBars) && len(.TrendBars) > 0}}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("oeOvTrend", "已结算收入趋势") }}</h2>
+        <svg class="trend-chart" viewBox="0 0 900 180" preserveAspectRatio="none" role="img"
+             aria-label="{{ t("oeOvTrend", "已结算收入趋势") }}">
+            {{range _, p := .TrendBars}}
+            <rect class="{{ classList("trend-bar", "is-zero", p.HeightPct == 0) }}"
+                  x="{{p.X}}" y="{{p.BarY}}" width="{{p.BarWidth}}" height="{{p.BarHeight}}" rx="4">
+                <title>{{p.Label}} · {{p.ValueText}}</title>
+            </rect>
+            {{if p.ShowLabel}}
+            <text class="trend-day" x="{{p.LabelX}}" y="157" text-anchor="{{p.LabelAnchor}}">{{p.AxisLabel}}</text>
+            {{end}}
+            {{end}}
+            <line class="trend-axis" x1="0" y1="135" x2="900" y2="135"></line>
+        </svg>
+    </section>
+    {{end}}
+
     {* 四块分析面按用途切 Tab：读者一次只看一类，避免 7 块纵向平铺。 *}
     {{yield tabsOpen()}}
     {{yield tabListOpen()}}
@@ -70,7 +89,7 @@
                 {{range _, it := .ProfitWaterfall}}
                 <tr>
                     <td data-label="{{ t("oeOvItem", "项目") }}">{{ t(it.Label, it.Sub) }}</td>
-                    <td data-label="{{ t("oeOvValue", "金额") }}">{{ money(it.Value, cur) }}</td>
+                    <td data-label="{{ t("oeOvValue", "金额") }}"><span class="hbar-cell">{{if isset(it.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="{{ classList("hbar-fill", "hbar-fill--danger", it.Value < 0, "hbar-fill--ok", it.Label == "oeWfProfit" && it.Value > 0) }}" x="0" y="0" width="{{ fixed(it.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{ money(it.Value, cur) }}</span></span></td>
                 </tr>
                 {{end}}
                 </tbody>
@@ -87,7 +106,7 @@
                 <thead><tr><th>{{ t("oeOvPay", "支付方式") }}</th><th>{{ t("oeOvOrders", "订单数") }}</th><th>{{ t("oeOvSales", "销售额") }}</th></tr></thead>
                 <tbody>
                 {{range _, r := .ByPayment}}
-                <tr><td data-label="{{ t("oeOvPay", "支付方式") }}">{{r.Label}}</td><td data-label="{{ t("oeOvOrders", "订单数") }}">{{r.Orders}}</td><td data-label="{{ t("oeOvSales", "销售额") }}">{{ money(r.Sales, cur) }}</td></tr>
+                <tr><td data-label="{{ t("oeOvPay", "支付方式") }}">{{r.Label}}</td><td data-label="{{ t("oeOvOrders", "订单数") }}">{{r.Orders}}</td><td data-label="{{ t("oeOvSales", "销售额") }}"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ money(r.Sales, cur) }}</span></span></td></tr>
                 {{end}}
                 </tbody>
             </table>
@@ -100,7 +119,7 @@
                 <thead><tr><th>{{ t("oeOvSource", "来源") }}</th><th>{{ t("oeOvOrders", "订单数") }}</th><th>{{ t("oeOvSales", "销售额") }}</th></tr></thead>
                 <tbody>
                 {{range _, r := .BySource}}
-                <tr><td data-label="{{ t("oeOvSource", "来源") }}">{{if r.Key == "checkout"}}{{ t("ordViaCheckout", "访客结算") }}{{else if r.Key == "admin"}}{{ t("ordViaAdmin", "后台自建") }}{{else if r.Key == "api"}}{{ t("ordViaApi", "接口") }}{{else}}{{r.Label}}{{end}}</td><td data-label="{{ t("oeOvOrders", "订单数") }}">{{r.Orders}}</td><td data-label="{{ t("oeOvSales", "销售额") }}">{{ money(r.Sales, cur) }}</td></tr>
+                <tr><td data-label="{{ t("oeOvSource", "来源") }}">{{if r.Key == "checkout"}}{{ t("ordViaCheckout", "访客结算") }}{{else if r.Key == "admin"}}{{ t("ordViaAdmin", "后台自建") }}{{else if r.Key == "api"}}{{ t("ordViaApi", "接口") }}{{else}}{{r.Label}}{{end}}</td><td data-label="{{ t("oeOvOrders", "订单数") }}">{{r.Orders}}</td><td data-label="{{ t("oeOvSales", "销售额") }}"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ money(r.Sales, cur) }}</span></span></td></tr>
                 {{end}}
                 </tbody>
             </table>

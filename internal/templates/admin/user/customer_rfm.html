@@ -36,6 +36,21 @@
         </div>
     {{yield listFilterClose()}}
 
+    {{if .RfmReady && (.VipWidth + .PotentialWidth + .LowValueWidth > 0)}}
+    <section class="card card-body">
+        <svg class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label="{{ t("custRfmColSeg", "分段") }}">
+            {{if .VipWidth > 0}}<rect class="stacked-seg-2" x="0" y="0" width="{{ fixed(.VipWidth, 1) }}" height="14" rx="2"/>{{end}}
+            {{if .PotentialWidth > 0}}<rect class="stacked-seg-1" x="{{ fixed(.PotentialX, 1) }}" y="0" width="{{ fixed(.PotentialWidth, 1) }}" height="14" rx="2"/>{{end}}
+            {{if .LowValueWidth > 0}}<rect class="stacked-seg-0" x="{{ fixed(.LowValueX, 1) }}" y="0" width="{{ fixed(.LowValueWidth, 1) }}" height="14" rx="2"/>{{end}}
+        </svg>
+        <div class="stacked-legend">
+            <span><span class="stacked-dot stacked-dot--ok"></span>{{ t("custRfmSegVip", "高价值") }}：{{.Vip}}（{{ fixed(.VipWidth, 1) }}%）</span>
+            <span><span class="stacked-dot"></span>{{ t("custRfmPossible", "潜力") }}：{{.Potential}}（{{ fixed(.PotentialWidth, 1) }}%）</span>
+            <span><span class="stacked-dot stacked-dot--mute"></span>{{ t("custRfmLowValue", "一般") }}：{{.LowValue}}（{{ fixed(.LowValueWidth, 1) }}%）</span>
+        </div>
+    </section>
+    {{end}}
+
     {{yield listCardOpen()}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -65,7 +80,7 @@
                         <td class="col-num">{{r.Frequency}}</td>
                         <td class="col-num">{{r.MonetaryLabel}}</td>
                         <td class="col-num">{{r.RScore}} / {{r.FScore}} / {{r.MScore}}</td>
-                        <td class="col-num">{{r.TotalScore}}</td>
+                        <td class="col-num"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.ScorePct, 1) }}" height="8" rx="4"/></svg><span>{{r.TotalScore}}</span></span></td>
                         {* 分段展示名在模板里选（服务端只给分段键）：认不出的取值**原样显示**，
                            不渲染成空白 —— 口径变了而模板没跟上时，一个陌生的英文词
                            比一个空单元格更容易被发现。 *}

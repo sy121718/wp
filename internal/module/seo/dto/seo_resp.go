@@ -3,6 +3,7 @@ package seodto
 import (
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 )
 
 // GoogleSettingsPageResp 是「Google 授权」页的视图事实；密钥只回是否已配置。
@@ -225,10 +226,11 @@ type TrafficTrendPoint struct {
 
 // TrafficTrendResp 是趋势区块数据。
 type TrafficTrendResp struct {
-	Points   []TrafficTrendPoint
-	HasSite  bool
-	GSCBound bool
-	GA4Bound bool
+	Points    []TrafficTrendPoint
+	TrendBars []utils.BarChartPoint
+	HasSite   bool
+	GSCBound  bool
+	GA4Bound  bool
 }
 
 // TrafficTopRow 是查询/页面排行的一行。

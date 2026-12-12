@@ -5,6 +5,7 @@ import (
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -47,8 +48,19 @@ func (h *Handle) SEOPage(c *web.Ctx) {
 			return
 		}
 		if summary != nil {
-			view.Paths = summary.Paths
-			view.HasPaths = len(summary.Paths) > 0
+			paths := make([]analyticsdto.PathCount, len(summary.Paths))
+			copy(paths, summary.Paths)
+			var maxViews int64
+			for _, p := range paths {
+				if p.Views > maxViews {
+					maxViews = p.Views
+				}
+			}
+			for i := range paths {
+				paths[i].SharePct = utils.ShareBarWidth(float64(paths[i].Views), float64(maxViews))
+			}
+			view.Paths = paths
+			view.HasPaths = len(paths) > 0
 		}
 	}
 

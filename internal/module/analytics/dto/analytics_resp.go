@@ -17,9 +17,10 @@ type DailyCount struct {
 }
 
 type PathCount struct {
-	Path     string `json:"path"`
-	Views    int64  `json:"views"`
-	Visitors int64  `json:"visitors"`
+	Path     string  `json:"path"`
+	Views    int64   `json:"views"`
+	Visitors int64   `json:"visitors"`
+	SharePct float64 `json:"sharePct,omitempty"`
 }
 
 type RankCount struct {

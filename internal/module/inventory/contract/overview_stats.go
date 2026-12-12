@@ -14,6 +14,11 @@ type WarehouseOverviewStats struct {
 	OutAlertCount     int
 	LowAlertCount     int
 	OverAlertCount    int
+	OutAlertWidth     float64
+	LowAlertWidth     float64
+	OverAlertWidth    float64
+	LowAlertX         float64
+	OverAlertX        float64
 	Warehouses        []WarehouseOutStats
 	TopSkus           []SKUOutStats
 }
@@ -42,6 +47,7 @@ type SKUOutStats struct {
 	DailyAvg  float64
 	Available int
 	DOS       float64
+	SharePct  float64
 }
 
 // OverviewStatsReader 是仓库域对外提供的只读统计口（overview 模块经它取数）。
