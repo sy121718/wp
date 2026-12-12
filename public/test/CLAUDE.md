@@ -2,7 +2,7 @@
 
 ## 结构
 - 一个模块一个目录：`<mod>/feature/*_test.go`；跨模块链路放 `feature/`；基建放 `support/`。
-- 真实浏览器交互放 `ui/`（`//go:build uitest`，需要 debug 模式服务与本机 Chrome），基座是 `pkg/test`；`scripts/ui-gate.sh` 是它的门禁入口。
+- 真实浏览器交互放 `ui/`（`//go:build uitest`，需要 debug 模式服务与本机 Chrome），基座是 `pkg/test/browser`；`scripts/ui-gate.sh` 是它的门禁入口。
 - `architecture/` 是纯静态架构门禁（Controller 形状、分层边界、SQL/JSON/模板判据）；`viewtest/` 是真实 Jet 渲染作用域与失败出口的集成测试。
 - 用例名说清「谁在什么条件下应当怎样」；一个函数一个断言主题。
 
@@ -17,10 +17,10 @@
 | 场景 | 用 | 理由 |
 |---|---|---|
 | 需要真实 `public/schema` 表、真实模块 service/model 接线 | `support.NewMigratedPGTestDB(t)` | 夹具就是生产 schema 的克隆，判据不受替身影响 |
-| 需要假时钟推进、内存队列出队、内存缓存命中/失效、内存存储读写、HTTP 断言客户端 | `testkit.New(t)` | 这些替身已在 `pkg/testkit` 封好，自建一份必然与生产接口漂移 |
-| 两者都要 | 先 `support.NewMigratedPGTestDB(t)` 拿库，再把 `*gorm.DB` 交给业务构造；不要为了拿假时钟去起整套 harness | harness 自带的库是内存库，不含 `public/schema` |
+| 需要假时钟推进、内存队列出队、内存缓存命中/失效、内存存储读写、HTTP 断言客户端 | `test.New(t)` | 这些替身已在 `pkg/test` 封好，自建一份必然与生产接口漂移 |
+| 两者都要 | 先 `support.NewMigratedPGTestDB(t)` 拿库，再把 `*gorm.DB` 交给业务构造；不要为了拿假时钟去起整套 harness | harness 的数据库由调用方显式注入 |
 
-- `pkg/testkit` 只供测试使用，生产代码禁止 import（`public/test/architecture/testkit_boundary_test.go` 守死）。
+- `pkg/test` 只供测试使用，生产代码禁止 import（`public/test/architecture/testkit_boundary_test.go` 守死）。
 - **存量不批量迁移**：现有 139 个文件用 `support.NewMigratedPGTestDB`，它们要的正是真 schema，改成 harness 只会降低覆盖。只在「本来就要改某个测试、且它确实需要假时钟或内存队列」时顺手换，不单独开迁移批次。
 
 ## 断言判据
