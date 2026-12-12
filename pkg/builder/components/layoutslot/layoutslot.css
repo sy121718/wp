@@ -32,7 +32,14 @@
   color: var(--sky-hdr-sticky-color);
 }
 
-&.is-scrolled[data-header-blur="1"], &.is-menu-open[data-header-blur="1"] {
+/* 毛玻璃挂在 ::before 伪元素而不是页眉本体，避免 backdrop-filter 把 <header> 变成
+   position: fixed 包含块、把页眉内的购物车抽屉/全屏导航压扁到页眉高度。 */
+&.is-scrolled[data-header-blur="1"]::before, &.is-menu-open[data-header-blur="1"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }

@@ -867,7 +867,7 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 			b.AddHover(sel+":hover img", []string{"transform: perspective(600px) rotateY(180deg)"})
 		case "shine":
 
-			b.Add(BreakpointDesktop, sel, []string{"position: relative", "overflow: hidden"})
+			b.Add(BreakpointDesktop, sel, []string{"position: relative", "overflow: clip"})
 			b.Add(BreakpointDesktop, sel+"::after", []string{
 				"content: ''", "position: absolute", "top: 0", "left: -75%",
 				"width: 50%", "height: 100%",

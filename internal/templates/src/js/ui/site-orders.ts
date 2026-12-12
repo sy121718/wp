@@ -46,7 +46,9 @@ interface SiteOrderReadHost extends HTMLElement {
     function canApply(root: SiteOrdersRoot): boolean | undefined { return !!root._ordersReady && !!root._ordersDetail && !!root._ordersReturnable?.canRequest; }
     function enableFields(root: Element): void {
         // 订单读取已确认本人归属、服务允许申请且访客令牌就绪后才放行；预览始终只读。
-        var fields = formOf(root)!.querySelector<HTMLFieldSetElement>('[data-orders-fields]')!;
+        var form = formOf(root);
+        var fields = form && form.querySelector<HTMLFieldSetElement>('[data-orders-fields]');
+        if (!fields) return;
         fields.disabled = root.getAttribute('data-orders-active') !== 'return' ||
             !canApply(root as SiteOrdersRoot) || !global.WPSiteSession?.csrfToken || !global.WBUI?.writeBase || !!global.WPSitePreview?.active;
     }
@@ -81,22 +83,28 @@ interface SiteOrderReadHost extends HTMLElement {
         host.setAttribute('data-site-read', url.pathname + url.search); refresh(host as SiteOrdersRoot);
     }
     function renderList(root: SiteOrdersRoot, data: SiteOrderList): void {
-        var list = root.querySelector('[data-orders-list]')!, template = root.querySelector<HTMLTemplateElement>('template[data-orders-row]')!;
+        var list = root.querySelector('[data-orders-list]'), template = root.querySelector<HTMLTemplateElement>('template[data-orders-row]');
+        if (!list || !template || !template.content.firstElementChild) return;
         if ((!root._ordersAuthenticated && !global.WPSitePreview?.active) || root._ordersChecking || !Array.isArray(data?.list)) return;
         root._ordersReady = true;
         list.replaceChildren();
         var items = data && data.list || [];
         items.forEach(function (item) {
             if (!item) return;
-            var row = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+            var row = template!.content.firstElementChild!.cloneNode(true) as HTMLElement;
             text(row, '[data-order-number]', item.orderNo); text(row, '[data-order-time]', time(item.createTime));
             text(row, '[data-order-status]', status(root, item.status)); text(row, '[data-order-total]', money(item.total, item.currency));
-            row.querySelector('[data-order-open]')!.setAttribute('data-order-id', item.id); list.appendChild(row);
+            var openBtn = row.querySelector('[data-order-open]');
+            if (openBtn) openBtn.setAttribute('data-order-id', item.id);
+            list!.appendChild(row);
         });
         var url = new URL(root.getAttribute('data-site-read') || '', document.baseURI || global.location.href), offset = Number(url.searchParams.get('offset') || 0), limit = Number(url.searchParams.get('limit') || 10);
-        root.querySelector<HTMLElement>('[data-orders-empty]')!.hidden = items.length !== 0;
-        root.querySelector<HTMLButtonElement>('[data-orders-prev]')!.disabled = offset === 0;
-        root.querySelector<HTMLButtonElement>('[data-orders-next]')!.disabled = offset + items.length >= Number(data && data.total || 0);
+        var emptyEl = root.querySelector<HTMLElement>('[data-orders-empty]');
+        if (emptyEl) emptyEl.hidden = items.length !== 0;
+        var prevBtn = root.querySelector<HTMLButtonElement>('[data-orders-prev]');
+        if (prevBtn) prevBtn.disabled = offset === 0;
+        var nextBtn = root.querySelector<HTMLButtonElement>('[data-orders-next]');
+        if (nextBtn) nextBtn.disabled = offset + items.length >= Number(data && data.total || 0);
         text(root, '[data-orders-count]', data && data.total || 0);
         var wasGuest = !root.querySelector<HTMLElement>('[data-orders-guest]')!.hidden;
         root.querySelector<HTMLElement>('[data-orders-guest]')!.hidden = true; clearStatus(root);

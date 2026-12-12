@@ -600,7 +600,8 @@
     });
 
     document.addEventListener('htmx:after:swap', function (e) {
-        var target = (e as CustomEvent).detail && (e as CustomEvent).detail.target as Element | undefined;
+        var detail = (e as CustomEvent).detail as { ctx?: { target?: Element }; target?: Element } | undefined;
+        var target = (detail && detail.ctx && detail.ctx.target) || (detail && detail.target) || (e.target instanceof Element ? e.target : undefined);
         refreshAll(target || document);
     });
 })();
@@ -1310,7 +1311,7 @@
         close.addEventListener('click', closeDrawer);
         scrim.addEventListener('click', closeDrawer);
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && !drawer.hidden) { closeDrawer(); }
+            if (e.key === 'Escape' && !drawer.hidden && !document.body.classList.contains('drawer-open')) { closeDrawer(); }
         });
         mobileQuery.addEventListener('change', function () {
             if (!mobileQuery.matches) { closeDrawer(); }
@@ -1329,6 +1330,8 @@
     } else {
         initAll();
     }
+    document.addEventListener('htmx:after:swap', initAll);
+    document.addEventListener('wb:rescan', initAll);
 })();
 
 /* 菜单页回跳（?menu=<id>）：自动打开对应菜单项的编辑抽屉。

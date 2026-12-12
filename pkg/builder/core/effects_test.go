@@ -108,7 +108,7 @@ func TestHoverShine(t *testing.T) {
 	CompileInteraction(".t", InteractionProps{HoverEffect: "shine"}, b)
 	css := b.String()
 	for _, want := range []string{
-		"overflow: hidden",
+		"overflow: clip",
 		".t::after {",
 		"linear-gradient(120deg, transparent, rgba(255,255,255,.55), transparent)",
 		".t:hover::after {",
