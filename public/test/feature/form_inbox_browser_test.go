@@ -89,8 +89,13 @@ func TestPublishedFormInboxBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 		var ids []uint64
-		if err := db.Model(&adminmodel.MenuEntity{}).Where("permission_code IN ?", perms).Pluck("id", &ids).Error; err != nil || len(ids) != len(perms) {
-			t.Fatalf("授权菜单不完整：%v", err)
+		// 同一权限可能同时对应菜单与行操作，只授予有独立入口的菜单。
+		for _, code := range perms {
+			var matches []uint64
+			if err := db.Model(&adminmodel.MenuEntity{}).Where("permission_code = ? AND path <> ''", code).Pluck("id", &matches).Error; err != nil || len(matches) != 1 {
+				t.Fatalf("权限 %s 应对应一个页面入口，实际 %v：%v", code, matches, err)
+			}
+			ids = append(ids, matches[0])
 		}
 		if _, err := adminservice.NewService(db).AdminMenuSave(t.Context(), &admindto.AdminMenuSaveReq{OperatorID: 1, UserID: user.ID, MenuIDs: ids}); err != nil {
 			t.Fatal(err)

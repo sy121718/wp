@@ -88,6 +88,30 @@ jobs:
           GOWP_FORM_OPTIONS_BROWSER: "1"
           GOWP_REQUIRE_NODE: "1"
         run: go test ./pkg/builder/editor -run '^TestFormOptionsRealBrowser$' -count=1 -v
+      - name: Browser lifecycle and focus regressions (no skips)
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          for name in drawer-long-session drawer-reduced-motion preview-zoom; do
+            log="$RUNNER_TEMP/$name.tap"
+            node --test --test-reporter=tap "pkg/view/ui/assets/js/ui/$name-browser.test.cjs" | tee "$log"
+            grep -Eq '^# pass [1-9][0-9]*$' "$log"
+            grep -qx '# skipped 0' "$log"
+            grep -qx '# todo 0' "$log"
+          done
+
+      - name: Editor layout and retention
+        env:
+          GOWP_EDITOR_BROWSER: "1"
+        run: |
+          set -euo pipefail
+          go run ./cmd/assetbuild
+          go test -json -count=1 -timeout 4m -run '^TestEditorHostBrowserFixture$' ./internal/module/workbench/inbound/http | tee "$RUNNER_TEMP/editor.jsonl"
+          python3 scripts/quality-report.py "$RUNNER_TEMP/editor.jsonl" --require TestEditorHostBrowserFixture > "$RUNNER_TEMP/editor-report.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editor-quality
+          path: ${{ runner.temp }}/editor-report.json
 
   integration:
     runs-on: ubuntu-latest
@@ -182,6 +206,26 @@ jobs:
             any(.[]; .Action == "pass" and .Test == $name) and
             any(.[]; .Action == "pass" and ((.Test // "") | startswith($name + "/"))) and
             all(.[]; .Action != "skip")' "$log"
+      - name: Business replay and recovery gates
+        run: |
+          set -euo pipefail
+          python3 scripts/tests/test_quality_report.py
+          log="$RUNNER_TEMP/business.jsonl"
+          go test -json -count=1 -timeout 4m ./pkg/test ./public/test/{order,purchase,inventory,presentation}/feature \
+            -run '^(TestHTTPResourcePlateau|TestShrinkSequence|TestReceiptReplaySequence|TestReservationSequence|TestPaidReturnPartitions|TestArticleDetailBatch.*|TestOldPathDisposalRefusesForeignFSTarget|TestConcurrentPayOrderLandsOnce|TestArtifactRollback.*|TestUpdateURLOldPathReceiptIsReplayable|TestPendingLinkedReceiptKeepsOldPathIntentRetryable)$' | tee "$log"
+          python3 scripts/quality-report.py "$log" --require TestReceiptReplaySequence TestReservationSequence \
+            TestArticleDetailBatchCommitFailure TestArticleDetailBatchAccessReplay TestArticleDetailBatchPartialActivation \
+            TestArticleDetailBatchForeignTarget TestOldPathDisposalRefusesForeignFSTarget \
+            TestPaidReturnPartitions TestConcurrentPayOrderLandsOnce TestArtifactRollbackRecoversAfterCommitFailure \
+            TestUpdateURLOldPathReceiptIsReplayable TestPendingLinkedReceiptKeepsOldPathIntentRetryable \
+            TestHTTPResourcePlateau TestShrinkSequence > "$RUNNER_TEMP/business-report.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: business-quality
+          path: ${{ runner.temp }}/business-report.json
+      - name: Test sensitivity (isolated compile overlays)
+        if: github.event_name == 'push'
+        run: python3 scripts/check-test-mutations.py
       - name: Full suite (real PostgreSQL + Redis)
         # -p 4：runner 核数少，保守取值。本地 16 核实测 -p 16 约 65s。
         # 顺带守「跳过 ≠ 通过」：GOWP_REQUIRE_PG/REDIS=1 之下，任何用例因环境不可用被跳过
@@ -230,6 +274,9 @@ jobs:
       GOWP_APP_SECRET: 9f2c1a7b4e6d8f0a1b3c5d7e9f0a2b4c6d8e0f1a3b5c7d9e0f2a4b6c8d0e1f3a
       # runner 比开发机慢：换页后的稳定窗口放宽到 1.5s，减少首跑抖动。
       GOWP_TEST_SETTLE: "1500ms"
+      GOWP_REQUIRE_PG: "1"
+      GOWP_REQUIRE_REDIS: "1"
+      TEST_REDIS_ADDR: 127.0.0.1:6379
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -245,7 +292,10 @@ jobs:
         run: go run ./cmd/assetbuild
       - name: Prepare config
         # 样例配置本身是 debug 模式，dev-login 才有出口；数据库/缓存指向服务容器。
-        run: cp config.yaml.example config.yaml
+        run: |
+          cp config.yaml.example config.yaml
+          PGPASSWORD=root psql -h 127.0.0.1 -U root -d postgres -v ON_ERROR_STOP=1 \
+            -c 'CREATE DATABASE wp_test'
       - name: Migrate schema and seeds
         # 种子包含超管与菜单：dev-login 需要一个可用的超管账号。
         run: go run ./cmd -migrate-only
@@ -267,7 +317,83 @@ jobs:
           tail -200 "$RUNNER_TEMP/app.log" || true
           exit 1
       - name: UI interaction gate
-        run: scripts/ui-gate.sh
+        run: |
+          set -o pipefail
+          scripts/ui-gate.sh 2>&1 | tee "$RUNNER_TEMP/ui-interaction.log"
+      - name: Isolated browser writes, visual controls and visitor rendering
+        env:
+          GOWP_TEST_EVIDENCE: ${{ runner.temp }}/ui-evidence
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/ui-writes.jsonl"
+          go test -tags uitest -count=1 -timeout 9m -json \
+            -run '^(TestAdminVisualSweep|TestAdminRetention|TestAdminWrites|TestDrawerRequiresLoadedContent|TestVisualControls|TestVisitorGuideBrowser|TestVisitorGuideSearchEssentials)$' \
+            ./pkg/test/browser ./public/test/builder/unit ./public/test/ui | tee "$log"
+          jq -se '
+            [.[] | select(.Action == "pass" and .Test) | .Test] as $passed |
+            ["TestAdminRetention/抽屉", "TestAdminRetention/弹窗", "TestAdminWrites", "TestDrawerRequiresLoadedContent", "TestVisitorGuideSearchEssentials",
+             "TestAdminWrites/主题切换后主标题和操作按钮可读", "TestAdminWrites/弹窗组件打开和关闭",
+             "TestAdminWrites/库存原因批量停用", "TestAdminWrites/采购混合批次拒绝并保留有效单",
+             "TestVisualControls", "TestVisualControls/普通文字", "TestVisualControls/遮挡", "TestVisualControls/排版建议",
+             "TestVisitorGuideBrowser", "TestVisitorGuideBrowser/320", "TestVisitorGuideBrowser/375",
+             "TestVisitorGuideBrowser/768", "TestVisitorGuideBrowser/1440"] as $required |
+            if ($required - $passed | length) > 0 then error("未通过必测场景：\($required - $passed)")
+            else all(.[]; .Action != "skip") end' "$log"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare isolated journey dependencies
+        run: |
+          set -euo pipefail
+          python3 -m pip install playwright==1.62.0
+          # 夹具各自起 Unix socket，不启动占用服务容器端口的系统守护进程。
+          if ! command -v redis-server >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y redis-tools
+            cd "$RUNNER_TEMP"
+            apt-get download redis-server
+            dpkg-deb -x redis-server_*.deb journey-redis
+            echo "$RUNNER_TEMP/journey-redis/usr/bin" >> "$GITHUB_PATH"
+          fi
+      - name: First site and published form journeys
+        env:
+          GOWP_OWNER_BROWSER: "1"
+          GOWP_FORM_INBOX_BROWSER: "1"
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/journeys.jsonl"
+          go test -json -count=1 -timeout 5m -run '^(TestFirstSiteBrowser|TestPublishedFormInboxBrowser)$' ./public/test/feature \
+            | jq -c 'select(.Action != "output" or ((.Output // "") | test("_browser_test.go:[0-9]+: |AssertionError|TimeoutError")))' | tee "$log"
+          jq -se '[.[] | select(.Action == "pass" and .Test) | .Test] as $passed |
+            (["TestFirstSiteBrowser", "TestFirstSiteBrowser/1366", "TestFirstSiteBrowser/360",
+              "TestFirstSiteBrowser/375", "TestPublishedFormInboxBrowser"] - $passed == []) and
+            all(.[]; .Action != "skip")' "$log"
+      - name: Collect browser quality report
+        if: always()
+        run: |
+          python3 scripts/quality-report.py "$RUNNER_TEMP/ui-writes.jsonl" "$RUNNER_TEMP/journeys.jsonl" \
+            --require TestAdminVisualSweep TestAdminVisualSweep/light/admin/pages/375 TestAdminVisualSweep/dark/admin/pages/1440 \
+            TestAdminWrites TestVisitorGuideBrowser TestVisualControls TestFirstSiteBrowser TestPublishedFormInboxBrowser \
+            > "$RUNNER_TEMP/browser-report.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-quality
+          path: |
+            ${{ runner.temp }}/browser-report.json
+            ${{ runner.temp }}/ui-evidence/current/
+      - name: Keep browser failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-failure
+          path: |
+            ${{ runner.temp }}/ui-interaction.log
+            ${{ runner.temp }}/ui-writes.jsonl
+            ${{ runner.temp }}/ui-evidence/
+            ${{ runner.temp }}/journeys.jsonl
+            ${{ runner.temp }}/app.log
+          if-no-files-found: ignore
       - name: Stop app and dump log on failure
         if: always()
         run: |

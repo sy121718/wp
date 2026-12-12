@@ -20,8 +20,20 @@ with sync_playwright() as pw:
         key, value = cfg['cookie'].split('=',1)
         ctx.add_cookies([{'name':key,'value':value,'url':origin,'httpOnly':True}])
         return ctx
+    cost = {'clicks': 0, 'inputs': 0, 'writes': 0, 'documents': 0}
+    def count_request(req):
+        if req.method == 'POST' and urlsplit(req.url).path in ('/admin/projects/create', '/admin/pages/create'):
+            cost['writes'] += 1
+    def count_document(response):
+        # 抽屉开关也会改历史记录，不能把同文档的地址变更当作整页加载。
+        if response.request.resource_type == 'document' and response.frame == page.main_frame:
+            cost['documents'] += 1
     def click(el):
+        cost['clicks'] += 1
         (el.tap if mobile else el.click)()
+    def fill(el, value):
+        cost['inputs'] += 1
+        el.fill(value)
     def submit(form, endpoint, status):
         with page.expect_response(lambda r: urlsplit(r.url).path == endpoint and r.request.method == 'POST') as pending:
             click(form.locator('[type=submit]'))
@@ -30,34 +42,35 @@ with sync_playwright() as pw:
         assert response.headers['content-type'].startswith('text/html') and response.request.headers.get('hx-request') == 'true'
         assert not {'location','hx-redirect','hx-location','hx-refresh'} & response.headers.keys()
     ctx = session(); page = ctx.new_page(); page.set_default_timeout(5000)
+    page.on('request', count_request)
+    page.on('response', count_document)
     resp = page.goto('/admin/pages')
     assert resp.ok, ('页面管理', resp.status)
     if cfg['phase'] == 'create':
         expect(page.get_by_role('alert').filter(has_text='上一次操作未完成')).to_have_count(0)
         expect(page.get_by_text('请求参数无效', exact=False)).to_have_count(0)
-        expect(page.locator('.empty-desc')).to_contain_text('先创建一个站点工程')
-        click(page.locator('button[data-drawer-open="#tpl-project-create"]').first)
-        drawer = page.locator('[data-drawer-body]'); form = drawer.locator('form')
-        form.locator('[name=name]').fill('   ')
+        click(page.locator('main .empty-actions').get_by_role('link', name='创建工程'))
+        form = page.locator('#project-new-form')
+        fill(form.locator('[name=name]'), '   ')
         submit(form, '/admin/projects/create', 400)
         expect(form.locator('[data-write-status] [role=alert]')).to_contain_text('名称')
         expect(form.locator('[name=name]')).to_have_value('   ')
-        form.locator('[name=name]').fill(name)
+        fill(form.locator('[name=name]'), name)
         submit(form, '/admin/projects/create', 200)
-        expect(drawer).to_contain_text(name)
-        first = drawer.get_by_role('link', name='创建第一页')
+        expect(form.locator('[data-write-result]')).to_contain_text(name)
+        first = form.get_by_role('link', name='创建第一页')
         project_id = parse_qs(urlsplit(first.get_attribute('href')).query)['project'][0]
         click(first)
+        form = page.locator('#page-new-form')
         expect(form.locator('[name=projectId]')).to_have_value(project_id)
-        expect(form.locator('option:checked').first).to_have_text(name)
-        form.locator('[name=draftPath]').fill('   ')
+        fill(form.locator('[name=draftPath]'), '   ')
         submit(form, '/admin/pages/create', 400)
         expect(form.locator('[data-write-status] [role=alert]')).to_contain_text('路径')
         expect(form.locator('[name=draftPath]')).to_have_value('   ')
-        form.locator('[name=draftPath]').fill(path)
+        fill(form.locator('[name=draftPath]'), path)
         submit(form, '/admin/pages/create', 200)
-        expect(drawer).to_contain_text(path)
-        edit = drawer.get_by_role('link', name='编辑刚建的页面')
+        expect(form.locator('[data-write-result]')).to_contain_text(path)
+        edit = form.get_by_role('link', name='编辑刚建的页面')
         page_id = parse_qs(urlsplit(edit.get_attribute('href')).query)['id'][0]
         click(edit)
         expect(page.locator('.wb-document-name')).to_contain_text(path)
@@ -75,9 +88,9 @@ with sync_playwright() as pw:
         page_id, project_id = cfg['pageID'], cfg['projectID']
         row = page.get_by_role('row').filter(has_text=path)
         expect(row).to_have_count(1)
-        click(page.locator('button[data-drawer-open="#tpl-page-create"]').first)
-        duplicate = page.locator('[data-drawer-body] form')
-        duplicate.locator('[name=draftPath]').fill(path)
+        click(page.locator('button[data-drawer-open][hx-get^="/admin/pages/new-drawer"]'))
+        duplicate = page.locator('#page-new-drawer-form')
+        fill(duplicate.locator('[name=draftPath]'), path)
         submit(duplicate, '/admin/pages/create', 409)
         expect(duplicate.locator('[data-write-status] [role=alert]')).to_contain_text('已被占用')
         expect(duplicate.locator('[name=draftPath]')).to_have_value(path)
@@ -85,4 +98,11 @@ with sync_playwright() as pw:
         click(row.get_by_role('link', name='编辑', exact=True))
         restored = json.loads(page.locator('#wb-meta').text_content())
         assert restored['pageId'] == page_id and restored['projectId'] == project_id
+    # 包含主动触发的两次参数错误和一次重名冲突。统计原标签页导航，不计预览新窗口。
+    create = cfg['phase'] == 'create'
+    print('JOURNEY-COST ' + json.dumps(dict(phase=cfg['phase'], width=width, **cost)), file=sys.stderr)
+    assert cost['writes'] == (4 if create else 1), cost
+    assert 0 < cost['clicks'] <= (8 if create else 4), cost
+    assert 0 < cost['inputs'] <= (4 if create else 1), cost
+    assert 0 < cost['documents'] <= (4 if create else 2), cost
     browser.close()

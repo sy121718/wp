@@ -17,7 +17,9 @@ def new_page(browser, cookie=None):
     if cookie:
         key, value = cookie.split('=', 1)
         ctx.add_cookies([{'name': key, 'value': value, 'url': origin, 'httpOnly': True}])
-    return ctx.new_page()
+    page = ctx.new_page()
+    page.set_default_timeout(6000)
+    return page
 
 def submit(page, path, button, person, address):
     assert page.goto(origin + path).status == 200
@@ -43,7 +45,8 @@ def inbox(page, project_name, path):
     row = page.get_by_role('row').filter(has=page.get_by_text(path, exact=True))
     row.get_by_role('link', name='表单收件').click()
     expect(page.get_by_role('heading', name='表单收件')).to_be_visible()
-    assert page.locator('header.page-head').inner_text().count(project_name) == 1
+    expect(page.locator('main code').filter(has_text=path)).to_be_visible()
+    assert page.locator('main').inner_text().count(project_name) == 1
 
 def record(page, value, address, excluded):
     rows = page.locator('table tbody tr')

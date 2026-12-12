@@ -62,6 +62,8 @@ func TestFirstSiteBrowser(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			// 只移除临时克隆库内的出厂站点，保留空站断言以捕获意外数据。
+			support.StripSeededDefaultProject(t, db)
 			for _, model := range []any{&projectmodel.ProjectEntity{}, &pagemodel.PageEntity{}} {
 				var n int64
 				if err := db.Model(model).Count(&n).Error; err != nil || n != 0 {
@@ -93,6 +95,7 @@ func TestFirstSiteBrowser(t *testing.T) {
 				if err := cmd.Run(); err != nil {
 					t.Fatalf("浏览器未走完 %s：%v\n%s", phase, err, stderr.String())
 				}
+				t.Log(stderr.String())
 				return out.Bytes()
 			}
 			var got struct{ ProjectID, ProjectName, PageID, Path string }
