@@ -1,10 +1,9 @@
-package test
+package browser
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"net/url"
+	json "go_wp/pkg/jsonx"
 	"strings"
 	"sync"
 	"time"
@@ -40,7 +39,7 @@ const observer = `(function(){
     var c = n.className;
     if(c && typeof c !== 'string') c = (c.baseVal || '');
     c = String(c || '').trim().replace(/\s+/g,'.');
-    return n.tagName.toLowerCase() + (n.id ? '#'+n.id : '') + (c ? '.'+c : '');
+    return (n.tagName || n.nodeName).toLowerCase() + (n.id ? '#'+n.id : '') + (c ? '.'+c : '');
   }
   function rect(r){ return r ? [Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)] : null; }
   try{
@@ -55,6 +54,7 @@ const observer = `(function(){
         });
       });
     }).observe({type:'layout-shift',buffered:true});
+    window.__uiProbeObserveShifts = PerformanceObserver.supportedEntryTypes.includes('layout-shift');
   }catch(_){}
   try{
     addEventListener('pagereveal',function(e){
@@ -205,14 +205,8 @@ func (s *Session) onEvent(ev any) {
 	}
 }
 
-// Login 通过开发一键登录进入指定页面（服务需 debug 模式）。
-func (s *Session) Login(to string) error {
-	u := s.base + "/admin/dev-login?to=" + url.QueryEscape(to)
-	return chromedp.Do(s.ctx,
-		chromedp.Navigate(u),
-		chromedp.WaitReady(chromedp.CSS("body")),
-	)
-}
+// BaseURL 返回会话配置的站点根地址。
+func (s *Session) BaseURL() string { return s.base }
 
 // Eval 在当前文档执行 JS 并把结果解成 T。
 func Eval[T any](s *Session, expr string) (T, error) {
@@ -229,6 +223,21 @@ func (s *Session) Sleep(d time.Duration) error {
 	return chromedp.Do(s.ctx, chromedp.Sleep(d))
 }
 
+// WaitFor 等待浏览器中的断言成立，超时与求值错误由调用方处理。
+func (s *Session) WaitFor(expr string, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(s.ctx, timeout)
+	defer cancel()
+	for {
+		ok, err := chromedp.Run(ctx, chromedp.Evaluate[bool](expr))
+		if err != nil || ok {
+			return err
+		}
+		if err := chromedp.Do(ctx, chromedp.Sleep(40*time.Millisecond)); err != nil {
+			return fmt.Errorf("等待页面状态 %s：%w", expr, err)
+		}
+	}
+}
+
 // WaitBody 等 body 就绪。
 func (s *Session) WaitBody() error {
 	return chromedp.Do(s.ctx, chromedp.WaitReady(chromedp.CSS("body")))
@@ -237,6 +246,45 @@ func (s *Session) WaitBody() error {
 // Navigate 直接跳转（不产生换页过渡）并等加载完成。
 func (s *Session) Navigate(u string) error {
 	return chromedp.Do(s.ctx, chromedp.Navigate(u), chromedp.WaitReady(chromedp.CSS("body")))
+}
+
+// Click 用真实指针点击 CSS 选择器对应的元素。
+func (s *Session) Click(selector string, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(s.ctx, timeout)
+	defer cancel()
+	return chromedp.Do(ctx, chromedp.Click(chromedp.CSS(selector)))
+}
+
+// ConfirmClick 点击并确认一次预期的原生确认框，缺少确认框时返回错误。
+func (s *Session) ConfirmClick(selector string, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(s.ctx, timeout)
+	defer cancel()
+	done := make(chan error, 1)
+	dialogs := chromedp.Events(ctx, page.JavascriptDialogOpening)
+	go func() {
+		for event, err := range dialogs {
+			if err != nil {
+				done <- err
+				return
+			}
+			if event.Type != page.DialogTypeConfirm {
+				done <- fmt.Errorf("预期确认框，实际收到 %s", event.Type)
+				return
+			}
+			_, err = chromedp.Call(ctx, page.HandleJavaScriptDialog, page.HandleJavaScriptDialogParams{Accept: true})
+			done <- err
+			return
+		}
+	}()
+	if err := chromedp.Do(ctx, chromedp.Click(chromedp.CSS(selector))); err != nil {
+		return err
+	}
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		return fmt.Errorf("未观察到确认框：%w", ctx.Err())
+	}
 }
 
 // ClickExpr 执行点击表达式，返回表达式结果（"clicked"/"not-found" 等）。
@@ -293,6 +341,7 @@ func (s *Session) ClickAndWait(expr, what string, settle time.Duration) error {
 func (s *Session) ReadDoc() (Doc, error) {
 	const readExpr = `JSON.stringify({
   vt: window.__uiProbeVT || 'unset',
+  observingShifts: window.__uiProbeObserveShifts === true,
   shifts: window.__uiProbeShifts || [],
   anims: (document.getAnimations ? document.getAnimations({subtree:true}) : []).map(function(a){
     return {name: a.animationName || 'CSSTransition', type: a.constructor.name, state: a.playState};
@@ -303,8 +352,13 @@ func (s *Session) ReadDoc() (Doc, error) {
 	if err != nil {
 		return doc, err
 	}
-	err = json.Unmarshal([]byte(raw), &doc)
-	return doc, err
+	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
+		return doc, err
+	}
+	if !doc.ObservingShifts {
+		return doc, fmt.Errorf("当前文档未成功启用布局偏移观察器")
+	}
+	return doc, nil
 }
 
 // ShiftCount 返回当前文档已记录的 layout-shift 条数。

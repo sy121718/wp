@@ -1,4 +1,4 @@
-package test
+package browser
 
 import (
 	"fmt"
@@ -9,9 +9,21 @@ import (
 //
 // 阈值语义（经验线，不是浏览器标准）：单次换页累计 CLS > MaxSwitchCLS、
 // 单次交互 > MaxInteractionCLS、换页未走 View Transition、交互目标未打开、
-// 页面存在未捕获异常或失败请求，均判失败。视图切换是用户主动改变布局，不设门禁。
+// 页面存在未捕获异常或失败请求，均判失败。视图切换只判断是否成功，不限制偏移。
 func CheckGate(results []StepResult, issues []Issue, g GateConfig) error {
 	var violations []string
+	if len(results) == 0 {
+		violations = append(violations, "没有执行任何场景")
+	}
+	seen := make(map[string]bool)
+	for _, step := range results {
+		seen[step.Kind] = true
+	}
+	for _, kind := range g.RequiredKinds {
+		if !seen[kind] {
+			violations = append(violations, fmt.Sprintf("必测场景未执行：%s", kind))
+		}
+	}
 	for _, issue := range issues {
 		violations = append(violations, fmt.Sprintf("页面故障 %s：%s（%s）", issue.Kind, issue.URL, issue.Detail))
 	}
@@ -26,10 +38,12 @@ func CheckGate(results []StepResult, issues []Issue, g GateConfig) error {
 				violations = append(violations, fmt.Sprintf("换页 %s → %s：VT=%s（期望 active）", r.From, r.Target, r.VT))
 			}
 			if r.CLS > g.MaxSwitchCLS {
-				violations = append(violations, fmt.Sprintf("换页 %s → %s：CLS %.4f > %.4f（%s）", r.From, r.Target, r.CLS, g.MaxSwitchCLS, strings.Join(uniq(r.Sources), ", ")))
+				violations = append(violations, fmt.Sprintf("换页 %s → %s：CLS %.4f > %.4f（%s）", r.From, r.Target, r.CLS, g.MaxSwitchCLS, strings.Join(r.Sources, ", ")))
 			}
 		case "视图":
-			// 用户主动重排，不设门禁。
+			if r.Err != "" || !r.Opened {
+				violations = append(violations, fmt.Sprintf("视图 %s：未完成切换（%s）", r.From, r.Err))
+			}
 		default:
 			if r.Err != "" {
 				violations = append(violations, fmt.Sprintf("%s %s：%s", r.Kind, r.From, r.Err))
@@ -39,7 +53,7 @@ func CheckGate(results []StepResult, issues []Issue, g GateConfig) error {
 				violations = append(violations, fmt.Sprintf("%s %s · %s：目标未打开", r.Kind, r.From, r.Target))
 			}
 			if r.CLS > g.MaxInteractionCLS {
-				violations = append(violations, fmt.Sprintf("%s %s · %s：CLS %.4f > %.4f（%s）", r.Kind, r.From, r.Target, r.CLS, g.MaxInteractionCLS, strings.Join(uniq(r.Sources), ", ")))
+				violations = append(violations, fmt.Sprintf("%s %s · %s：CLS %.4f > %.4f（%s）", r.Kind, r.From, r.Target, r.CLS, g.MaxInteractionCLS, strings.Join(r.Sources, ", ")))
 			}
 		}
 	}

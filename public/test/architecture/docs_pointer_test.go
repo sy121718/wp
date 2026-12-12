@@ -25,7 +25,8 @@ func TestNoDanglingDocsPointers(t *testing.T) {
 			return nil
 		}
 		if d.IsDir() {
-			if path != root && (skipDirs[d.Name()] || skipArchScanDir(d.Name())) {
+			// 本地驱动是独立模块，docs/ 指向各自的上游仓库，不属于本站文档。
+			if path == filepath.Join(root, "third_party") || path != root && (skipDirs[d.Name()] || skipArchScanDir(d.Name())) {
 				return filepath.SkipDir
 			}
 			return nil

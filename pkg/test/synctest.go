@@ -1,11 +1,25 @@
-package testkit
+package test
 
 import (
 	"net/url"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"go.uber.org/goleak"
 )
+
+// CheckGoroutines 在后续注册的清理全部结束后检查新增协程，并给出残留栈。
+// 必须先于夹具创建调用，只用于非并行测试，避免把其他用例的协程算入当前场景。
+func CheckGoroutines(t testing.TB) {
+	t.Helper()
+	before := goleak.IgnoreCurrent()
+	t.Cleanup(func() {
+		if err := goleak.Find(before); err != nil {
+			t.Errorf("场景清理后仍有协程：%v", err)
+		}
+	})
+}
 
 // Sync 在 synctest 虚拟时间气泡中运行 fn。
 //

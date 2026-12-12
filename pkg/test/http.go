@@ -1,9 +1,10 @@
-package testkit
+package test
 
 import (
 	"bytes"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 
 	json "go_wp/pkg/jsonx"
@@ -68,8 +69,9 @@ type RequestOption func(*requestSpec)
 
 type requestSpec struct {
 	header http.Header
-	query  [][2]string
+	query  url.Values
 	body   any
+	form   url.Values
 	raw    []byte
 }
 
@@ -80,7 +82,7 @@ func WithHeader(key, value string) RequestOption {
 
 // WithQuery 追加查询参数。
 func WithQuery(key, value string) RequestOption {
-	return func(s *requestSpec) { s.query = append(s.query, [2]string{key, value}) }
+	return func(s *requestSpec) { s.query.Add(key, value) }
 }
 
 // WithBody 以 JSON 编码请求体。
@@ -93,10 +95,18 @@ func WithRawBody(raw []byte) RequestOption {
 	return func(s *requestSpec) { s.raw = raw }
 }
 
+// WithForm 使用表单编码发送字段，可在同一字段名下传多个值。
+func WithForm(values url.Values) RequestOption {
+	return func(s *requestSpec) { s.form = values }
+}
+
 // Request 发送一次请求并返回完整响应。
 func (h *Harness) Request(method, path string, opts ...RequestOption) *Response {
 	h.tb.Helper()
-	spec := requestSpec{header: http.Header{}}
+	if h.client == nil {
+		h.tb.Fatalf("发送请求 %s %s 需要装配 HTTP handler", method, path)
+	}
+	spec := requestSpec{header: http.Header{}, query: make(url.Values)}
 	for _, opt := range opts {
 		if opt != nil {
 			opt(&spec)
@@ -107,6 +117,9 @@ func (h *Harness) Request(method, path string, opts ...RequestOption) *Response 
 	switch {
 	case spec.raw != nil:
 		body = bytes.NewReader(spec.raw)
+	case spec.form != nil:
+		body = strings.NewReader(spec.form.Encode())
+		spec.header.Set("Content-Type", "application/x-www-form-urlencoded")
 	case spec.body != nil:
 		encoded, err := json.Marshal(spec.body)
 		if err != nil {
@@ -116,16 +129,20 @@ func (h *Harness) Request(method, path string, opts ...RequestOption) *Response 
 		spec.header.Set("Content-Type", "application/json")
 	}
 
-	url := h.BaseURL() + normalizePath(path)
-	if len(spec.query) > 0 {
-		query := make([]string, 0, len(spec.query))
-		for _, kv := range spec.query {
-			query = append(query, kv[0]+"="+kv[1])
-		}
-		url += "?" + strings.Join(query, "&")
+	endpoint, err := url.Parse(h.BaseURL() + normalizePath(path))
+	if err != nil {
+		h.tb.Fatalf("解析请求地址：%v", err)
 	}
-
-	req, err := http.NewRequest(method, url, body)
+	if len(spec.query) != 0 {
+		query := endpoint.Query()
+		for key, values := range spec.query {
+			for _, value := range values {
+				query.Add(key, value)
+			}
+		}
+		endpoint.RawQuery = query.Encode()
+	}
+	req, err := http.NewRequestWithContext(h.tb.Context(), method, endpoint.String(), body)
 	if err != nil {
 		h.tb.Fatalf("构造请求: %v", err)
 	}

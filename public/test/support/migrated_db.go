@@ -1,6 +1,7 @@
 package support
 
 import (
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -8,6 +9,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/pkg/test/testenv"
 	"go_wp/public/schema"
 )
 
@@ -16,6 +18,9 @@ func NewMigratedPGTestDB(t *testing.T) *gorm.DB {
 
 	db, err := newTestDatabase(t, localPGEndpoint(), true, false)
 	if err != nil {
+		if !errors.Is(err, testenv.ErrPGUnavailable) {
+			t.Fatalf("构造迁移测试库失败：%v", err)
+		}
 		FailIfRequiredPG(t, err)
 		t.Skipf("本地 PostgreSQL 不可用，跳过测试：%v", err)
 		return nil
@@ -27,6 +32,9 @@ func NewMigratedPGTestDBTranslateError(t *testing.T) *gorm.DB {
 	t.Helper()
 	db, err := newTestDatabase(t, localPGEndpoint(), true, true)
 	if err != nil {
+		if !errors.Is(err, testenv.ErrPGUnavailable) {
+			t.Fatalf("构造迁移测试库失败：%v", err)
+		}
 		FailIfRequiredPG(t, err)
 		t.Skipf("本地 PostgreSQL 不可用，跳过测试：%v", err)
 		return nil

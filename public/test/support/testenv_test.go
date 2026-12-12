@@ -2,6 +2,7 @@ package support
 
 import (
 	"errors"
+	"go_wp/pkg/test/testenv"
 	"os"
 	"os/exec"
 	"strings"
@@ -17,7 +18,7 @@ func TestPGAppendParamsFormats(t *testing.T) {
 		dsn  string
 	}{
 
-		{"pgDSN 产物", pgDSN("127.0.0.1", "5432", "probe", "a b@x", "probe")},
+		{"pgDSN 产物", testenv.PostgresDSN("127.0.0.1", "5432", "probe", "a b@x", "probe")},
 		{"URL 无查询串", "postgres://probe:pass@127.0.0.1:5432/probe"},
 		{"URL 有查询串", "postgresql://probe:pass@127.0.0.1:5432/probe?application_name=probe"},
 		{"关键字格式", "host=127.0.0.1 port=5432 user=probe password='a b@x' dbname=probe"},
@@ -28,7 +29,7 @@ func TestPGAppendParamsFormats(t *testing.T) {
 			if err != nil {
 				t.Fatalf("原始 DSN 无法解析: %v", err)
 			}
-			after, err := pgconn.ParseConfig(pgAppendParams(tc.dsn, [2]string{"connect_timeout", "5"}))
+			after, err := pgconn.ParseConfig(testenv.AppendPostgresParams(tc.dsn, [2]string{"connect_timeout", "5"}))
 			if err != nil {
 				t.Fatalf("追加后 DSN 无法解析: %v", err)
 			}
@@ -41,12 +42,12 @@ func TestPGAppendParamsFormats(t *testing.T) {
 }
 
 func TestPGAppendParamsPreservesExisting(t *testing.T) {
-	dsn := pgDSN("127.0.0.1", "5432", "probe", "a b@x", "probe")
+	dsn := testenv.PostgresDSN("127.0.0.1", "5432", "probe", "a b@x", "probe")
 	before, err := pgconn.ParseConfig(dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
-	after, err := pgconn.ParseConfig(pgAppendParams(dsn, [2]string{"search_path", "public,ext_shared"}))
+	after, err := pgconn.ParseConfig(testenv.AppendPostgresParams(dsn, [2]string{"search_path", "public,ext_shared"}))
 	if err != nil {
 		t.Fatalf("追加 search_path 后无法解析: %v", err)
 	}
@@ -64,7 +65,7 @@ func TestPGAppendParamsEscapesSpacesAsPercent20(t *testing.T) {
 		"postgres://probe:pass@127.0.0.1:5432/probe",
 		"postgres://probe:pass@127.0.0.1:5432/probe?application_name=probe",
 	} {
-		cfg, err := pgconn.ParseConfig(pgAppendParams(dsn, [2]string{"options", "-c statement_timeout=5000"}))
+		cfg, err := pgconn.ParseConfig(testenv.AppendPostgresParams(dsn, [2]string{"options", "-c statement_timeout=5000"}))
 		if err != nil {
 			t.Fatalf("带空格的值把 DSN 弄坏了: %v", err)
 		}
@@ -75,7 +76,7 @@ func TestPGAppendParamsEscapesSpacesAsPercent20(t *testing.T) {
 }
 
 func TestPGAppendParamsIgnoresUnrelatedKeys(t *testing.T) {
-	dsn := pgAppendParams("host=127.0.0.1 port=5432 user=probe dbname=probe",
+	dsn := testenv.AppendPostgresParams("host=127.0.0.1 port=5432 user=probe dbname=probe",
 		[2]string{"application_name", "a b'c"})
 	cfg, err := pgconn.ParseConfig(dsn)
 	if err != nil {
@@ -130,7 +131,7 @@ func TestRequiredTestEnvAcceptsContainerFallback(t *testing.T) {
 		t.Setenv("PGPORT", "1")
 		t.Setenv("TEST_REDIS_ADDR", "127.0.0.1:1")
 		sharedPGOnce.Do(func() {
-			sharedPGEP = PGEndpoint{Host: "container-pg", Port: "5432", User: "probe", Database: "probe"}
+			sharedPGEP = testenv.PGEndpoint{Host: "container-pg", Port: "5432", User: "probe", Database: "probe"}
 		})
 		sharedRedisOnce.Do(func() { sharedRedisAddr = "container-redis:6379" })
 		TestRequiredTestEnv(t)
@@ -166,7 +167,7 @@ func TestRequiredTestEnv(t *testing.T) {
 }
 
 func TestPingPGReachesConnectionAttempt(t *testing.T) {
-	err := pingPG(PGEndpoint{Host: "127.0.0.1", Port: "1", User: "probe", Database: "probe"})
+	err := testenv.ProbePostgres(testenv.PGEndpoint{Host: "127.0.0.1", Port: "1", User: "probe", Database: "probe"})
 	if err == nil {
 		t.Fatal("关闭端口应连接失败")
 	}

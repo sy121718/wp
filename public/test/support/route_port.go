@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"sync"
 
-	"go_wp/pkg/testkit"
+	"go_wp/pkg/test"
 )
 
 var routePortOnce sync.Once
@@ -22,7 +22,7 @@ func init() {
 			return
 		}
 		glob := filepath.Join(root, "internal", "module", "*", "inbound", "http", "*_router.go")
-		_ = testkit.InstallNamedRoutePortForPackage("/admin", glob)
+		_ = test.InstallNamedRoutePortForPackage("/admin", glob)
 	})
 }
 

@@ -1,9 +1,10 @@
-package testkit_test
+package test_test
 
 import (
 	"context"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -11,15 +12,43 @@ import (
 	"testing"
 	"time"
 
-	"go_wp/pkg/testkit"
+	"go_wp/pkg/test"
 )
+
+// 反复启动真实 HTTP 服务与应用后台任务，验证每轮收尾而不只看最后一个实例。
+func TestHarnessLifecycle(t *testing.T) {
+	test.CheckGoroutines(t)
+	for i := range 12 {
+		t.Run(strconv.Itoa(i), func(t *testing.T) {
+			stopped := make(chan struct{})
+			t.Cleanup(func() {
+				select {
+				case <-stopped:
+				case <-time.After(time.Second):
+					t.Error("应用后台任务未退出")
+				}
+			})
+			h := test.New(t, test.WithAppFactory(func(testing.TB) (http.Handler, func()) {
+				ctx, cancel := context.WithCancel(context.Background())
+				go func() {
+					defer close(stopped)
+					<-ctx.Done()
+				}()
+				return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					w.WriteHeader(http.StatusNoContent)
+				}), cancel
+			}))
+			h.Get("/").ExpectStatus(http.StatusNoContent)
+		})
+	}
+}
 
 func TestHarnessIsolatesInstanceState(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	a := testkit.New(t)
-	b := testkit.New(t)
+	a := test.New(t)
+	b := test.New(t)
 
 	a.Cache().Set("shared", "a")
 	if _, ok := b.Cache().Get("shared"); ok {
@@ -53,7 +82,7 @@ func TestHarnessParallelIsolation(t *testing.T) {
 	const rounds = 200
 	ctx := context.Background()
 
-	write := func(h *testkit.Harness, tag string) {
+	write := func(h *test.Harness, tag string) {
 		for i := range rounds {
 			h.Cache().Set(tag+strconv.Itoa(i), tag)
 			if err := h.Queue().Enqueue("round", map[string]string{"tag": tag}); err != nil {
@@ -67,7 +96,7 @@ func TestHarnessParallelIsolation(t *testing.T) {
 		}
 	}
 
-	first, second := testkit.New(t), testkit.New(t)
+	first, second := test.New(t), test.New(t)
 	var wg sync.WaitGroup
 	wg.Add(2)
 	go func() { defer wg.Done(); write(first, "a") }()
@@ -107,7 +136,7 @@ func TestHarnessHTTPAssertions(t *testing.T) {
 		_, _ = w.Write([]byte(`{"code":403,"message":"forbidden"}`))
 	})
 
-	h := testkit.New(t, testkit.WithHandler(mux))
+	h := test.New(t, test.WithHandler(mux))
 
 	if h.BaseURL() == "" {
 		t.Fatal("挂了 handler 后应返回服务地址")
@@ -119,7 +148,7 @@ func TestHarnessHTTPAssertions(t *testing.T) {
 			Trace string `json:"trace"`
 		} `json:"data"`
 	}
-	h.Get("/hello", testkit.WithQuery("name", "wp"), testkit.WithHeader("X-Trace", "t-1")).
+	h.Get("/hello", test.WithQuery("name", "wp"), test.WithHeader("X-Trace", "t-1")).
 		ExpectStatus(http.StatusOK).
 		JSON(&hello)
 	if hello.Data.Name != "wp" || hello.Data.Trace != "t-1" {
@@ -136,7 +165,7 @@ func TestHarnessHTTPAssertions(t *testing.T) {
 func TestHarnessWithoutHandler(t *testing.T) {
 	t.Parallel()
 
-	h := testkit.New(t)
+	h := test.New(t)
 	if h.BaseURL() != "" || h.Server() != nil {
 		t.Fatal("未挂 handler 时不应启动测试服务")
 	}
@@ -150,13 +179,13 @@ func TestSyncUsesVirtualTime(t *testing.T) {
 
 	// 气泡内的 time.Now 也是虚拟时钟，只能在气泡外测量真实耗时。
 	start := time.Now()
-	testkit.Sync(t, func(t *testing.T) {
+	test.Sync(t, func(t *testing.T) {
 		done := make(chan struct{})
 		go func() {
 			time.Sleep(time.Hour)
 			close(done)
 		}()
-		testkit.Wait()
+		test.Wait()
 		<-done
 	})
 
@@ -173,5 +202,26 @@ func TestEventually(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 		flag.Store(true)
 	}()
-	testkit.Eventually(t, time.Second, flag.Load)
+	test.Eventually(t, time.Second, flag.Load)
+}
+
+func TestHarnessEncodesQueryAndRepeatedFormValues(t *testing.T) {
+	fixture := test.New(t, test.WithHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if r.URL.Query().Get("existing") != "1" || r.URL.Query().Get("keyword") != "A+B & 中文" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		values := r.PostForm["ids"]
+		if len(values) != 2 || values[0] != "A+B" || values[1] != "中文 & 1" {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})))
+	fixture.Request(http.MethodPost, "/submit?existing=1",
+		test.WithQuery("keyword", "A+B & 中文"), test.WithForm(url.Values{"ids": {"A+B", "中文 & 1"}})).ExpectStatus(http.StatusNoContent)
 }

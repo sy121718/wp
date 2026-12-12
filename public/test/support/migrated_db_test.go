@@ -118,3 +118,44 @@ func TestStripSeededDefaultProjectIsDeterministicAndIdempotent(t *testing.T) {
 		}
 	}
 }
+
+func TestStripSeededDefaultProjectPreservesOtherProject(t *testing.T) {
+	db := NewMigratedPGTestDB(t)
+	if db == nil {
+		return
+	}
+	if err := schema.Apply(db); err != nil {
+		t.Fatal(err)
+	}
+	const other = "00000000-0000-0000-0000-000000000098"
+	SeedProjectRow(t, db, other, "独立工程")
+	if err := schema.Apply(db); err != nil {
+		t.Fatal(err)
+	}
+	var before int64
+	if err := db.Table("content_templates").Where("project_id = ?", other).Count(&before).Error; err != nil || before == 0 {
+		t.Fatalf("独立工程应有自己的默认模板：%d，%v", before, err)
+	}
+	StripSeededDefaultProject(t, db)
+	var projects, after int64
+	if err := db.Table("projects").Where("id = ?", other).Count(&projects).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Table("content_templates").Where("project_id = ?", other).Count(&after).Error; err != nil {
+		t.Fatal(err)
+	}
+	if projects != 1 || before != after {
+		t.Fatalf("清理默认工程波及独立工程：工程数 %d，模板 %d → %d", projects, before, after)
+	}
+}
+
+func TestMigratedDatabaseClonesAreIndependent(t *testing.T) {
+	first := NewMigratedPGTestDB(t)
+	second := NewMigratedPGTestDB(t)
+	const project = "00000000-0000-0000-0000-000000000097"
+	SeedProjectRow(t, first, project, "只写第一个库")
+	var rows int64
+	if err := second.Table("projects").Where("id = ?", project).Count(&rows).Error; err != nil || rows != 0 {
+		t.Fatalf("另一个克隆不应看到本用例数据：%d，%v", rows, err)
+	}
+}

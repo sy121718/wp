@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	uitest "go_wp/pkg/test"
+	"go_wp/pkg/test/browser"
 )
 
 // envDuration 读取时长环境变量，缺省用 fallback。
@@ -46,30 +46,30 @@ func TestAdminInteractionSuite(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer cancel()
 
-	s, err := uitest.Open(ctx, uitest.Options{Base: baseURL(), Headless: true})
+	s, err := browser.Open(ctx, browser.Options{Base: baseURL(), Headless: true})
 	if err != nil {
 		t.Fatalf("浏览器不可用：%v", err)
 	}
 	defer s.Close()
-	if err := s.Login("/admin/coupons"); err != nil {
+	if err := loginAdmin(s, "/admin/coupons"); err != nil {
 		t.Fatalf("服务不可用或非 debug 模式（需要 /admin/dev-login）：%v", err)
 	}
 
-	gate := uitest.GateConfig{
-		Enabled:           true,
+	gate := browser.GateConfig{
+		RequiredKinds:     []string{"页面切换", "页签", "抽屉", "视图", "浮层", "外壳"},
 		MaxSwitchCLS:      envFloat("GOWP_TEST_MAX_SWITCH_CLS", 0.02),
 		MaxInteractionCLS: envFloat("GOWP_TEST_MAX_INTERACT_CLS", 0.02),
 		AllowVTSkip:       os.Getenv("GOWP_TEST_ALLOW_VT_SKIP") == "1",
 	}
 	settle := envDuration("GOWP_TEST_SETTLE", time.Second)
 
-	results, runErr := uitest.RunPages(s, settle, gate)
-	uitest.PrintSuite(results, settle.String())
-	uitest.PrintIssues(s.Issues())
+	results, runErr := runPages(s, settle)
+	printSuite(results, settle.String())
+	printIssues(s.Issues())
 	if runErr != nil {
 		t.Fatalf("套餐执行中断：%v", runErr)
 	}
-	if err := uitest.CheckGate(results, s.Issues(), gate); err != nil {
+	if err := browser.CheckGate(results, s.Issues(), gate); err != nil {
 		t.Fatal(err)
 	}
 }

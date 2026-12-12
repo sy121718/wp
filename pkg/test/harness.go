@@ -1,9 +1,9 @@
-// Package testkit 提供实例级隔离的全栈测试套件：假时钟、内存队列、内存缓存、
+// Package test 提供实例级隔离的全栈测试套件：假时钟、内存队列、内存缓存、
 // 内存存储与 HTTP 断言客户端。
 //
 // 边界：本包只供测试使用，生产代码禁止 import（由
 // public/test/architecture/testkit_boundary_test.go 守死）。
-package testkit
+package test
 
 import (
 	"net/http"
@@ -97,6 +97,11 @@ func New(tb testing.TB, opts ...Option) *Harness {
 	}
 	h.queue = queueprovider.NewMemoryProvider()
 	h.cache = cache.NewLocalCache[string, string](cache.LocalOptions[string, string]{Capacity: 256})
+	tb.Cleanup(func() {
+		if err := h.cache.Close(); err != nil {
+			tb.Errorf("关闭测试缓存：%v", err)
+		}
+	})
 	h.storage = storage.NewMemory()
 	h.db = cfg.db
 

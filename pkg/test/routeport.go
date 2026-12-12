@@ -1,4 +1,4 @@
-package testkit
+package test
 
 import (
 	"os"
@@ -32,8 +32,9 @@ func InstallNamedRoutePort(t testing.TB, router *web.Router, prefix string, file
 	if err := registerNamedRoutes(router, prefix, files...); err != nil {
 		t.Fatalf("解析路由源码失败：%v", err)
 	}
+	previous, strict := jet.RoutePort()
 	jet.SetRoutePort(router.URL, false)
-	t.Cleanup(func() { jet.SetRoutePort(nil, false) })
+	t.Cleanup(func() { jet.SetRoutePort(previous, strict) })
 }
 
 // InstallNamedRoutePortForPackage 供 TestMain 使用：装配包级模板 route() 端口。

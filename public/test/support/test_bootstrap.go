@@ -60,35 +60,18 @@ func SetupTestBootstrap(options BootstrapOptions) (*web.Router, func() error, er
 	componentsInited := false
 	if options.InitComponents {
 		if err := config.InitComponents(); err != nil {
+			config.ResetForTest()
 			return nil, nil, fmt.Errorf("初始化组件失败: %w", err)
 		}
 		componentsInited = true
 	}
 
-	engine := web.New(nil)
-	middleware.Setup(engine)
-
-	useDefaultRoute := options.UseDefaultRoute
-	if !useDefaultRoute && options.RouteRegistrar == nil {
-		useDefaultRoute = true
-	}
-
-	// 组合根装配会把进程级模板 route() 端口指向装配出的 router（debug 下开启严格模式）。
-	// 记下装配前的端口，收尾恢复：否则同包后续的页面渲染测试会按这份残缺路由表求值。
+	// 组合根改写进程级模板端口，失败与正常退出都要恢复原来的配置。
 	routeResolve, routeStrict := jet.RoutePort()
-
 	var assembly *routers.Assembly
-	if useDefaultRoute {
-		assembly = routers.StartAssembly(context.Background(), engine, config.ValidateReady)
-	}
-
-	if options.RouteRegistrar != nil {
-		options.RouteRegistrar(engine)
-	}
-
 	var once sync.Once
+	var closeErr error
 	cleanup := func() error {
-		var closeErr error
 		once.Do(func() {
 			if assembly != nil {
 				assembly.Stop()
@@ -101,6 +84,22 @@ func SetupTestBootstrap(options BootstrapOptions) (*web.Router, func() error, er
 		})
 		return closeErr
 	}
+	assembled := false
+	defer func() {
+		if !assembled {
+			_ = cleanup()
+		}
+	}()
+
+	engine := web.New(nil)
+	middleware.Setup(engine)
+	if options.UseDefaultRoute || options.RouteRegistrar == nil {
+		assembly = routers.StartAssembly(context.Background(), engine, config.ValidateReady)
+	}
+	if options.RouteRegistrar != nil {
+		options.RouteRegistrar(engine)
+	}
+	assembled = true
 
 	return engine, cleanup, nil
 }

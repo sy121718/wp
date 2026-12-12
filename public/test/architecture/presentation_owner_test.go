@@ -149,7 +149,7 @@ var allowedPkgDirs = map[string]struct{}{
 	"feature":    {}, // T52-A 工程与用户级特性开关
 	"storage":    {}, // T52-B 多磁盘文件存储抽象
 	"openapi":    {}, // T52-C 契约即文档：Go 类型驱动的 OpenAPI 生成
-	"testkit":    {}, // T53-A 实例级隔离测试套件（只服务测试，见 testkit_boundary_test.go）
+	"test":       {}, // 实例级隔离测试与浏览器基座（见 testkit_boundary_test.go）
 	"web":        {}, // T56 HTTP 底座（标准库 net/http，见 web_base_test.go）
 	"ratelimit":  {}, // T70 限流桶存储（无业务语义、无页面语义，从 pkg/middleware 下沉）
 }

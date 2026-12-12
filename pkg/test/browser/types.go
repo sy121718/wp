@@ -1,15 +1,11 @@
-// Package test 是本仓的 UI 测试基座：基于 CDP（chromedp）驱动 Chrome，把后台壳的
-// 导航、覆盖层与布局观察做成可直接调用的能力，供 public/test/ui 的场景测试使用。
-//
-// 它只依赖 chromedp/cdproto 与标准库，不 import internal；业务语义不在这里，
-// 后台壳的交互语义（菜单、抽屉、页签、浮层、批量条）按 CSS 契约表达。
-package test
+// Package browser 提供 CDP 浏览器会话、动作、故障采集和布局观测。
+package browser
 
 import "time"
 
 // Options 是浏览器会话的启动参数。
 type Options struct {
-	// Base 是服务根地址（如 http://127.0.0.1:8080）；Login 拼 dev-login 用。
+	// Base 是服务根地址（如 http://127.0.0.1:8080）。
 	Base string
 	// Headless 为 false 时打开可见窗口。
 	Headless bool
@@ -56,9 +52,10 @@ type Shift struct {
 
 // Doc 是从页面注入观察器读回的当前文档事实。
 type Doc struct {
-	VT     string  `json:"vt"`
-	Shifts []Shift `json:"shifts"`
-	Anims  []struct {
+	ObservingShifts bool    `json:"observingShifts"`
+	VT              string  `json:"vt"`
+	Shifts          []Shift `json:"shifts"`
+	Anims           []struct {
 		Name  string `json:"name"`
 		Type  string `json:"type"`
 		State string `json:"state"`
@@ -78,9 +75,9 @@ type StepResult struct {
 	Err     string
 }
 
-// GateConfig 是门禁阈值；Enabled=false 时只出报告，不改变退出码。
+// GateConfig 是门禁阈值与必测场景。
 type GateConfig struct {
-	Enabled           bool
+	RequiredKinds     []string
 	MaxSwitchCLS      float64
 	MaxInteractionCLS float64
 	AllowVTSkip       bool
@@ -94,18 +91,4 @@ type OnceOptions struct {
 	RecordFrames bool
 	OutDir       string
 	Settle       time.Duration
-}
-
-// NavGroup 是一级目录及其首个页面（套餐遍历用）。
-type NavGroup struct {
-	Group string `json:"group"`
-	First string `json:"first"`
-	Title string `json:"title"`
-}
-
-// NavLink 是二级栏里的一个页面链接。
-type NavLink struct {
-	Text    string `json:"text"`
-	Href    string `json:"href"`
-	Current bool   `json:"current"`
 }

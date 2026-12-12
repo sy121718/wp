@@ -3,6 +3,7 @@ package i18npage
 import (
 	"context"
 	"fmt"
+	"go_wp/pkg/test/testenv"
 	pageview "go_wp/pkg/view"
 	"math/rand"
 	"net/http"
@@ -14,14 +15,14 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailservice "go_wp/internal/module/mail/service"
+	"go_wp/internal/templates"
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 	"go_wp/public/lang"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
-	"go_wp/internal/templates"
-	"go_wp/pkg/web"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
@@ -158,7 +159,7 @@ func TestMailTemplatesPageRendersPaginationFromRealI18n(t *testing.T) {
 	}
 }
 
-func pgDSN(ep support.PGEndpoint, dbname string) string {
+func pgDSN(ep testenv.PGEndpoint, dbname string) string {
 	return fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
 		ep.Host, ep.Port, ep.User, ep.Password, dbname)
 }

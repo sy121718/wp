@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/pkg/test/testenv"
 	"net"
 	"os"
 	"strings"
@@ -11,12 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/redis/go-redis/v9"
 	"github.com/testcontainers/testcontainers-go"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 	tcredis "github.com/testcontainers/testcontainers-go/modules/redis"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
 )
 
 var (
@@ -27,7 +25,7 @@ var (
 var ErrEnvUnavailable = errors.New("测试环境不可用")
 
 type TestEnv struct {
-	PG          PGEndpoint
+	PG          testenv.PGEndpoint
 	PGSource    string
 	RedisAddr   string
 	RedisSource string
@@ -53,7 +51,7 @@ func AcquireTestEnv(t *testing.T) (*TestEnv, error) {
 	return env, nil
 }
 
-func AcquirePG(t *testing.T) (PGEndpoint, string, error) {
+func AcquirePG(t *testing.T) (testenv.PGEndpoint, string, error) {
 	t.Helper()
 	ep, source, err := acquirePG(t)
 	FailIfRequiredPG(t, err)
@@ -67,17 +65,17 @@ func AcquireRedis(t *testing.T) (string, string, error) {
 	return addr, source, err
 }
 
-func acquirePG(t *testing.T) (PGEndpoint, string, error) {
+func acquirePG(t *testing.T) (testenv.PGEndpoint, string, error) {
 	t.Helper()
 
 	localEP := localPGEndpoint()
-	localErr := pingPG(localEP)
+	localErr := testenv.ProbePostgres(localEP)
 	if localErr == nil {
 		return localEP, "local", nil
 	}
 	ep, containerErr := sharedPGContainerEndpoint()
 	if containerErr != nil {
-		return PGEndpoint{}, "", fmt.Errorf("%w: PG 本地不可用（%v），且容器回退失败（%v）",
+		return testenv.PGEndpoint{}, "", fmt.Errorf("%w: PG 本地不可用（%v），且容器回退失败（%v）",
 			ErrEnvUnavailable, localErr, containerErr)
 	}
 	return ep, "container", nil
@@ -90,7 +88,7 @@ func acquireRedis(t *testing.T) (string, string, error) {
 	if localAddr == "" {
 		localAddr = DefaultTestRedisAddr
 	}
-	localErr := pingRedis(localAddr)
+	localErr := testenv.ProbeRedis(localAddr)
 	if localErr == nil {
 		return localAddr, "local", nil
 	}
@@ -102,41 +100,12 @@ func acquireRedis(t *testing.T) (string, string, error) {
 	return addr, "container", nil
 }
 
-func pingPG(ep PGEndpoint) error {
-	dsn := pgAppendParams(pgDSN(ep.Host, ep.Port, ep.User, ep.Password, ep.Database), [2]string{"connect_timeout", "5"})
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-	if err != nil {
-		return err
-	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		return err
-	}
-	defer sqlDB.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	return sqlDB.PingContext(ctx)
-}
-
-func pingRedis(addr string) error {
-	client := redis.NewClient(&redis.Options{
-		Addr:         addr,
-		DialTimeout:  3 * time.Second,
-		ReadTimeout:  3 * time.Second,
-		WriteTimeout: 3 * time.Second,
-	})
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	defer client.Close()
-	return client.Ping(ctx).Err()
-}
-
 var (
 	envMu            sync.Mutex
 	dockerProbeOnce  sync.Once
 	dockerProbeErr   error
 	sharedPGOnce     sync.Once
-	sharedPGEP       PGEndpoint
+	sharedPGEP       testenv.PGEndpoint
 	sharedPGErr      error
 	sharedRedisOnce  sync.Once
 	sharedRedisAddr  string
@@ -145,7 +114,7 @@ var (
 	sharedShutdown   bool
 )
 
-func sharedPGContainerEndpoint() (PGEndpoint, error) {
+func sharedPGContainerEndpoint() (testenv.PGEndpoint, error) {
 	sharedPGOnce.Do(func() { sharedPGEP, sharedPGErr = startPGContainer() })
 	return sharedPGEP, sharedPGErr
 }
@@ -167,9 +136,9 @@ func probeDocker() error {
 	return dockerProbeErr
 }
 
-func startPGContainer() (PGEndpoint, error) {
+func startPGContainer() (testenv.PGEndpoint, error) {
 	if err := probeDocker(); err != nil {
-		return PGEndpoint{}, fmt.Errorf("Docker 不可用: %w", err)
+		return testenv.PGEndpoint{}, fmt.Errorf("Docker 不可用: %w", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
@@ -181,26 +150,26 @@ func startPGContainer() (PGEndpoint, error) {
 		tcpostgres.BasicWaitStrategies(),
 	)
 	if err != nil {
-		return PGEndpoint{}, fmt.Errorf("拉起 %s 容器失败: %w", testPGImage, err)
+		return testenv.PGEndpoint{}, fmt.Errorf("拉起 %s 容器失败: %w", testPGImage, err)
 	}
 	registerSharedContainer(c)
 
-	ep := PGEndpoint{
+	ep := testenv.PGEndpoint{
 		User:     DefaultPGUser,
 		Password: DefaultPGPassword,
 		Database: DefaultPGDatabase,
 	}
 	if ep.Host, err = c.Host(ctx); err != nil {
-		return PGEndpoint{}, fmt.Errorf("读取容器 Host 失败: %w", err)
+		return testenv.PGEndpoint{}, fmt.Errorf("读取容器 Host 失败: %w", err)
 	}
 	port, err := c.MappedPort(ctx, "5432/tcp")
 	if err != nil {
-		return PGEndpoint{}, fmt.Errorf("读取容器映射端口失败: %w", err)
+		return testenv.PGEndpoint{}, fmt.Errorf("读取容器映射端口失败: %w", err)
 	}
 	ep.Port = port.Port()
 
-	if err := pingPG(ep); err != nil {
-		return PGEndpoint{}, fmt.Errorf("容器端点连通性验证失败: %w", err)
+	if err := testenv.ProbePostgres(ep); err != nil {
+		return testenv.PGEndpoint{}, fmt.Errorf("容器端点连通性验证失败: %w", err)
 	}
 	return ep, nil
 }
@@ -227,7 +196,7 @@ func startRedisContainer() (string, error) {
 		return "", fmt.Errorf("读取容器映射端口失败: %w", err)
 	}
 	addr := net.JoinHostPort(host, port.Port())
-	if err := pingRedis(addr); err != nil {
+	if err := testenv.ProbeRedis(addr); err != nil {
 		return "", fmt.Errorf("容器端点连通性验证失败: %w", err)
 	}
 	return addr, nil

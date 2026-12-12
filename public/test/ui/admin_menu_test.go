@@ -9,11 +9,12 @@ package ui_test
 
 import (
 	"context"
+	"net/url"
 	"os"
 	"testing"
 	"time"
 
-	uitest "go_wp/pkg/test"
+	"go_wp/pkg/test/browser"
 )
 
 // baseURL 允许用 GOWP_TEST_BASE 指向别处；缺省是本机开发服务。
@@ -29,12 +30,12 @@ func TestAdminMenuSwitch(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	s, err := uitest.Open(ctx, uitest.Options{Base: baseURL(), Headless: true})
+	s, err := browser.Open(ctx, browser.Options{Base: baseURL(), Headless: true})
 	if err != nil {
 		t.Skipf("浏览器不可用：%v", err)
 	}
 	defer s.Close()
-	if err := s.Login("/admin/coupons"); err != nil {
+	if err := loginAdmin(s, "/admin/coupons"); err != nil {
 		t.Skipf("服务不可用或非 debug 模式：%v", err)
 	}
 
@@ -58,4 +59,8 @@ func TestAdminMenuSwitch(t *testing.T) {
 	if issues := s.Issues(); len(issues) > 0 {
 		t.Errorf("页面故障 %d 条，首条：%s %s（%s）", len(issues), issues[0].Kind, issues[0].URL, issues[0].Detail)
 	}
+}
+
+func loginAdmin(s *browser.Session, target string) error {
+	return s.Navigate(s.BaseURL() + "/admin/dev-login?to=" + url.QueryEscape(target))
 }
