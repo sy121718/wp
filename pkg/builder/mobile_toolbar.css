@@ -65,18 +65,10 @@
     opacity: 1;
     color: var(--sky-c-primary, #111827);
     font-weight: 600;
+    background: color-mix(in srgb, currentColor 6%, transparent);
   }
   .sky-mobile-bar.sky-mobile-bar--dark .sky-mb-item.is-active {
     color: var(--sky-c-accent, #d6ff3f);
-  }
-  .sky-mobile-bar .sky-mb-item.is-active::before {
-    content: "";
-    position: absolute;
-    inset-block-start: 0;
-    inline-size: 20px;
-    block-size: 2px;
-    border-radius: 999px;
-    background: currentColor;
   }
   .sky-mobile-bar .sky-mb-icon-wrap {
     position: relative;
