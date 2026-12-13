@@ -116,6 +116,12 @@ func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq) builder.ThemeS
 			ViewTransitionStyle: strings.TrimSpace(form.MotionViewTransitionStyle),
 			ViewTransitions:     strings.TrimSpace(form.MotionViewTransitionStyle) != "" && strings.TrimSpace(form.MotionViewTransitionStyle) != "off",
 		},
+		MobileToolbar: builder.ThemeMobileToolbar{
+			Enabled:    strings.TrimSpace(form.MobileToolbarEnabled),
+			Items:      strings.TrimSpace(form.MobileToolbarItems),
+			ShowLabels: strings.TrimSpace(form.MobileToolbarShowLabels),
+			Scheme:     strings.TrimSpace(form.MobileToolbarScheme),
+		},
 	}
 }
 

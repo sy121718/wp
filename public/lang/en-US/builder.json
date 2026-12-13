@@ -691,6 +691,70 @@
       "remark": "pkg/builder/components/liquidslider/liquidslider.jet"
     },
     {
+      "key": "mbNavAccount",
+      "value": "Account",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavAria",
+      "value": "Bottom navigation",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavBlog",
+      "value": "Blog",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavCart",
+      "value": "Cart",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavHome",
+      "value": "Home",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavOrders",
+      "value": "Orders",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavSearch",
+      "value": "Search",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavShop",
+      "value": "Shop",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
       "key": "nextslide",
       "value": "Next item",
       "scope": "site_ui",

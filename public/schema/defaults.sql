@@ -178,6 +178,22 @@ BEGIN
                     '00000000-0000-0000-0000-000000000000'::uuid, now());
         END IF;
 
+        -- 10b. 会员中心页模板
+        IF NOT EXISTS (SELECT 1 FROM public.content_templates
+                       WHERE project_id = p.id AND entity_type = 'commerce' AND template_role = 'account') THEN
+            v_tpl := gen_random_uuid();
+            v_ver := gen_random_uuid();
+            v_doc := '{"settings":{"layout":{"mode":"full"}},"root":[{"id":"acc-wrap","type":"core.container","props":{"tag":"section","layout":{"engine":"flex","flex":{"direction":"column","gap":"1.5rem"}}},"children":[{"id":"acc-title","type":"core.heading","props":{"text":"会员中心","tag":"h1"}},{"id":"acc-main","type":"core.userForms","props":{"mode":"account"}},{"id":"acc-orders","type":"core.orderList","props":{}}]}]}'::jsonb;
+            INSERT INTO public.content_templates
+                (id, project_id, name, entity_type, draft_document, draft_version, current_version_id,
+                 create_time, update_time, is_default, template_role)
+            VALUES (v_tpl, p.id, '会员中心页', 'commerce', v_doc, 1, v_ver, now(), now(), false, 'account');
+            INSERT INTO public.content_template_versions
+                (id, template_id, version, document, source_hash, created_by, create_time)
+            VALUES (v_ver, v_tpl, 1, v_doc, encode(sha256(v_doc::text::bytea), 'hex'),
+                    '00000000-0000-0000-0000-000000000000'::uuid, now());
+        END IF;
+
         -- 11. 404 系统页模板
         IF NOT EXISTS (SELECT 1 FROM public.content_templates
                        WHERE project_id = p.id AND entity_type = 'system' AND template_role = '404') THEN

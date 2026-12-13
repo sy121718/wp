@@ -939,6 +939,134 @@
       "remark": "admin.theme_settings.label.linkHoverColor"
     },
     {
+      "key": "thmMbBarCol",
+      "value": "底栏配色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbBarItems",
+      "value": "预设导航项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbBarLbl",
+      "value": "显示文字标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbBarShow",
+      "value": "显示断点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbColDef",
+      "value": "浅色（跟随表面）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbColDk",
+      "value": "深色底栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbColLt",
+      "value": "浅色表面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbLblDef",
+      "value": "显示（默认）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbLblIcon",
+      "value": "仅图标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbLblOn",
+      "value": "显示标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbP1",
+      "value": "首页 · 商店 · 购物车 · 我的（推荐）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbP2",
+      "value": "商店 · 购物车 · 我的",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbP3",
+      "value": "首页 · 商店 · 文章 · 购物车 · 我的",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbP4",
+      "value": "首页 · 商店 · 订单 · 购物车 · 我的",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbP5",
+      "value": "商店 · 文章 · 购物车 · 我的",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMobileBar",
+      "value": "移动端底部栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
       "key": "thmMotion",
       "value": "动效",
       "scope": "admin_ui",
@@ -1049,6 +1177,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.optLarge"
+    },
+    {
+      "key": "thmOptMbOff",
+      "value": "关闭（不显示）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmOptMbPhone",
+      "value": "开启 · 仅手机 (≤767px)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmOptMbTab",
+      "value": "开启 · 手机与平板 (≤1024px)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
     },
     {
       "key": "thmOptMedium",

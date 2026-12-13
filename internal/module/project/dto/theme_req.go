@@ -102,4 +102,9 @@ type ThemeSettingsFormReq struct {
 	MotionEasing              string `form:"motion.easing"`
 	MotionDefaultEntrance     string `form:"motion.entrance"`
 	MotionViewTransitionStyle string `form:"motion.viewTransitionStyle"`
+
+	MobileToolbarEnabled    string `form:"mobileToolbar.enabled"`
+	MobileToolbarItems      string `form:"mobileToolbar.items"`
+	MobileToolbarShowLabels string `form:"mobileToolbar.showLabels"`
+	MobileToolbarScheme     string `form:"mobileToolbar.scheme"`
 }

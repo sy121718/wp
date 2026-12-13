@@ -180,6 +180,22 @@ func (s *Service) RebuildStaleSync(ctx context.Context, projectID string) (rebui
 	return rebuilt, nil
 }
 
+// RebuildForThemeChange 在站点主题激活或主题设置更新后标脏工程内全部内容发布实例并触发重建。
+func (s *Service) RebuildForThemeChange(ctx context.Context, projectID string) error {
+	pid := strings.TrimSpace(projectID)
+	if pid == "" {
+		return nil
+	}
+	if _, err := s.m.MarkStaleForI18n(ctx, pid, time.Now().UTC()); err != nil {
+		return err
+	}
+	ids, err := s.m.ListStaleInstanceIDs(ctx, pid)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	return s.RebuildStale(ctx, ids)
+}
+
 func (s *Service) MarkInstanceMenuStaleTx(ctx context.Context, tx *gorm.DB,
 	projectID, kind string, at time.Time) (n int64, err error) {
 	if tx == nil {

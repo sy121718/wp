@@ -43,6 +43,7 @@ type ProjectDeps struct {
 	TemplateExistence  projectcontract.TemplateExistenceTxReader
 	LocaleRetire       projectcontract.LocaleRetirePort
 	Pages              ProjectPagePort
+	Presentations      PresentationThemePort
 	Blocks             blockcontract.BlockService
 	Dict               sysconfigcontract.DictReader
 }
@@ -51,20 +52,22 @@ type ProjectDeps struct {
 type ProjectModule struct {
 	Service *projectservice.Service
 
-	platform *platform.Platform
-	pages    ProjectPagePort
-	blocks   blockcontract.BlockService
-	dict     sysconfigcontract.DictReader
+	platform      *platform.Platform
+	pages         ProjectPagePort
+	presentations PresentationThemePort
+	blocks        blockcontract.BlockService
+	dict          sysconfigcontract.DictReader
 }
 
 // NewProjectModule 构造 project 服务。
 func NewProjectModule(d ProjectDeps) *ProjectModule {
 	return &ProjectModule{
-		Service:  projectservice.NewService(d.Platform.DB),
-		platform: d.Platform,
-		pages:    d.Pages,
-		blocks:   d.Blocks,
-		dict:     d.Dict,
+		Service:       projectservice.NewService(d.Platform.DB),
+		platform:      d.Platform,
+		pages:         d.Pages,
+		presentations: d.Presentations,
+		blocks:        d.Blocks,
+		dict:          d.Dict,
 	}
 }
 
@@ -72,6 +75,9 @@ func NewProjectModule(d ProjectDeps) *ProjectModule {
 func (m *ProjectModule) Link(d ProjectDeps) {
 	if d.Pages != nil {
 		m.pages = d.Pages
+	}
+	if d.Presentations != nil {
+		m.presentations = d.Presentations
 	}
 	if d.Blocks != nil {
 		m.blocks = d.Blocks
@@ -99,15 +105,15 @@ func (m *ProjectModule) Setup() {
 	}
 	p := m.platform
 	setupProjectAPI(p.API, m.Service)
-	setupProjectPages(p.AdminPages, p.WorkbenchPages, m.Service, m.pages, m.blocks, m.dict)
+	setupProjectPages(p.AdminPages, p.WorkbenchPages, m.Service, m.pages, m.presentations, m.blocks, m.dict)
 }
 
 // setupProjectPages 挂工程相关后台页与工作台面板；它只由 Setup 调用。
 func setupProjectPages(adminPages, workbenchPages *web.Router,
-	svc projectcontract.ProjectService, pages ProjectPagePort, blocks blockcontract.BlockService,
+	svc projectcontract.ProjectService, pages ProjectPagePort, presentations PresentationThemePort, blocks blockcontract.BlockService,
 	dict sysconfigcontract.DictReader) {
 	if adminPages != nil {
-		themes := &themeAdminHandle{projects: svc, pages: pages, blocks: blocks}
+		themes := &themeAdminHandle{projects: svc, pages: pages, presentations: presentations, blocks: blocks}
 		adminPages.Page().GET("/themes",
 			mw.PageAuthz("/api/theme/list"),
 			themes.ThemeManage).Name("admin.project.themes")

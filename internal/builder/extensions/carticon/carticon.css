@@ -257,6 +257,8 @@
 & .sky-cart-qty {
   order: 3;
   display: inline-flex;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
   align-items: center;
   gap: 6px;
   margin: 0;
@@ -283,6 +285,8 @@
   color: var(--sky-c-text, #111827);
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 

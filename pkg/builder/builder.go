@@ -739,6 +739,14 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		css = css + "\n\n" + vt
 	}
 
+	if mbHTML, mbCSS, mbBodyCls, mbErr := compileMobileToolbar(cfg, ctx, features); mbErr != nil {
+		return nil, mbErr
+	} else if mbHTML != "" {
+		pageHTML += "\n" + mbHTML
+		css = css + "\n\n" + mbCSS
+		classes = append(classes, mbBodyCls...)
+	}
+
 	if err := verifyAnimationRefs(css); err != nil {
 		return nil, err
 	}

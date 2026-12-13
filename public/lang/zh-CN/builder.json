@@ -691,6 +691,70 @@
       "remark": "pkg/builder/components/liquidslider/liquidslider.jet"
     },
     {
+      "key": "mbNavAccount",
+      "value": "我的",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavAria",
+      "value": "底部快捷导航",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavBlog",
+      "value": "文章",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavCart",
+      "value": "购物车",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavHome",
+      "value": "首页",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavOrders",
+      "value": "订单",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavSearch",
+      "value": "搜索",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mbNavShop",
+      "value": "商店",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
       "key": "nextslide",
       "value": "下一项",
       "scope": "site_ui",

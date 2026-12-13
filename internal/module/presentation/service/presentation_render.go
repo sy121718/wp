@@ -147,10 +147,24 @@ func withInstanceDocument(inst *presentationmodel.InstanceEntity,
 	return tpl
 }
 
+func (s *Service) effectiveDocument(ctx context.Context, projectID string, doc json.RawMessage) json.RawMessage {
+	if strings.TrimSpace(projectID) == "" || s.project == nil {
+		return doc
+	}
+	if merged, err := pipeline.MergeActiveThemeIntoDocument(ctx, s.project, projectID, doc); err == nil && len(merged) > 0 {
+		return merged
+	}
+	return doc
+}
+
 func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.InstanceEntity, urlPath, lang string,
 	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate) (built builtArtifact, err error) {
 	entityType, entityID, projectID := inst.EntityType, inst.EntityID, inst.ProjectID
-	references, err := s.freezeReferences(ctx, projectID, tpl.Document)
+	docBytes := s.effectiveDocument(ctx, projectID, tpl.Document)
+	effectiveTpl := *tpl
+	effectiveTpl.Document = docBytes
+
+	references, err := s.freezeReferences(ctx, projectID, docBytes)
 	if err != nil {
 		return built, err
 	}
@@ -159,7 +173,7 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 
 	diags := builder.NewDegradeCollector()
 
-	sourceHash := publish.SHA256(tpl.Document)
+	sourceHash := publish.SHA256(docBytes)
 	manifest := &publish.Manifest{
 		ManifestSchemaVersion: publish.ManifestSchemaVersion, PageDocumentSchemaVersion: 1,
 		SourceID: inst.ID, SourceType: publish.SourceTypePresentation,
@@ -167,7 +181,7 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 		References: references.Clone().Unwrap(),
 	}
 	routeRef := l10n.EntityRef{Type: l10n.EntityPresentation, ID: inst.ID}
-	html, err := s.renderHTML(ctx, entityType, entityID, routeRef, inst.URLPath, urlPath, projectID, lang, targetLangs, tpl, usage,
+	html, err := s.renderHTML(ctx, entityType, entityID, routeRef, inst.URLPath, urlPath, projectID, lang, targetLangs, &effectiveTpl, usage,
 		builder.CompileModePublish, diags, manifest.FormRecorder())
 	if err != nil {
 		return built, err
@@ -176,7 +190,7 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 	var slotDeps []publish.Dependency
 
 	var collectionSources []string
-	if pageDoc, perr := builder.ParsePage(tpl.Document); perr == nil {
+	if pageDoc, perr := builder.ParsePage(docBytes); perr == nil {
 		slotDeps = pipeline.StructureSlotDependencies(ctx, references, projectID, pageDoc.Settings.Structure)
 		collectionSources = core.CollectionSourcesOf(pageDoc.Root)
 	}
@@ -213,7 +227,8 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, routeRef l10n.EntityRef, entityPath, urlPath, projectID, lang string,
 	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate, usage *publish.CompileUsage,
 	mode builder.CompileMode, diags *builder.DegradeCollector, forms *publish.FormRecorder) (html []byte, err error) {
-	page, err := builder.ParsePage(tpl.Document)
+	docBytes := s.effectiveDocument(ctx, projectID, tpl.Document)
+	page, err := builder.ParsePage(docBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -287,7 +302,7 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 	if mode == builder.CompileModePublish {
 		frozen := pipeline.ReferenceSnapshotFromContext(ctx, projectID)
 		if frozen == nil {
-			frozen, err = s.freezeReferences(ctx, projectID, tpl.Document)
+			frozen, err = s.freezeReferences(ctx, projectID, docBytes)
 			if err != nil {
 				return nil, err
 			}

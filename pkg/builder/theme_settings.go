@@ -22,7 +22,16 @@ type ThemeSettings struct {
 
 	Images ThemeImages `json:"images,omitempty"`
 
+	MobileToolbar ThemeMobileToolbar `json:"mobileToolbar,omitempty"`
+
 	ThemeID string `json:"themeId,omitempty"`
+}
+
+type ThemeMobileToolbar struct {
+	Enabled    string `json:"enabled,omitempty"`
+	Items      string `json:"items,omitempty"`
+	ShowLabels string `json:"showLabels,omitempty"`
+	Scheme     string `json:"scheme,omitempty"`
 }
 
 type ThemeImages struct {
@@ -611,6 +620,9 @@ func ValidateThemeSettings(t *ThemeSettings) (err error) {
 		if err := check(k, v); err != nil {
 			return err
 		}
+	}
+	if err := validateMobileToolbar(t.MobileToolbar); err != nil {
+		return err
 	}
 	return nil
 }

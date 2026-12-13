@@ -971,6 +971,134 @@
       "remark": "admin.theme_settings.label.linkHoverColor"
     },
     {
+      "key": "thmMbBarCol",
+      "value": "Bar Color Scheme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbBarItems",
+      "value": "Navigation Items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbBarLbl",
+      "value": "Show Labels",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbBarShow",
+      "value": "Visibility Breakpoint",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbColDef",
+      "value": "Light (Surface)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbColDk",
+      "value": "Dark Toolbar",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbColLt",
+      "value": "Light Surface",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbLblDef",
+      "value": "Show (Default)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbLblIcon",
+      "value": "Icons only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbLblOn",
+      "value": "Show text labels",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbP1",
+      "value": "Home · Shop · Cart · Account (Recommended)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbP2",
+      "value": "Shop · Cart · Account",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbP3",
+      "value": "Home · Shop · Articles · Cart · Account",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbP4",
+      "value": "Home · Shop · Orders · Cart · Account",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbP5",
+      "value": "Shop · Articles · Cart · Account",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMobileBar",
+      "value": "Mobile Bottom Bar",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
       "key": "thmMotion",
       "value": "Motion",
       "scope": "admin_ui",
@@ -1081,6 +1209,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.optLarge"
+    },
+    {
+      "key": "thmOptMbOff",
+      "value": "Off (Hidden)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmOptMbPhone",
+      "value": "On · Mobile Only (≤767px)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmOptMbTab",
+      "value": "On · Mobile & Tablet (≤1024px)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "internal/templates/admin/project/theme_settings.html"
     },
     {
       "key": "thmOptMedium",

@@ -1,0 +1,152 @@
+@layer sky-local {
+  .sky-mobile-bar {
+    display: none;
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--sky-z-sticky, 30);
+    align-items: stretch;
+    justify-content: space-around;
+    gap: 4px;
+    padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    background: color-mix(in srgb, var(--sky-c-surface, #ffffff) 94%, transparent);
+    color: var(--sky-c-text, #1a1d21);
+    border-top: 1px solid var(--sky-c-border, rgba(17, 24, 39, 0.1));
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .sky-mobile-bar.sky-mobile-bar--dark {
+    background: #14161a;
+    color: #f4f4f5;
+    border-top-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.28);
+  }
+  .sky-mobile-bar .sky-mb-item {
+    position: relative;
+    flex: 1 1 0;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    border-radius: var(--sky-radius-sm, 8px);
+    color: inherit;
+    text-decoration: none;
+    opacity: 0.78;
+    transition: opacity 0.18s ease, color 0.18s ease, transform 0.16s ease, background-color 0.18s ease;
+  }
+  .sky-mobile-bar .sky-mb-item:active {
+    transform: scale(0.96);
+    opacity: 1;
+  }
+  .sky-mobile-bar .sky-mb-item:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #2563eb);
+    outline-offset: 2px;
+    opacity: 1;
+  }
+  .sky-mobile-bar .sky-mb-item.is-active {
+    opacity: 1;
+    color: var(--sky-c-primary, #111827);
+    font-weight: 600;
+  }
+  .sky-mobile-bar.sky-mobile-bar--dark .sky-mb-item.is-active {
+    color: var(--sky-c-accent, #d6ff3f);
+  }
+  .sky-mobile-bar .sky-mb-item.is-active::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inline-size: 20px;
+    block-size: 2px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  .sky-mobile-bar .sky-mb-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 22px;
+    block-size: 22px;
+  }
+  .sky-mobile-bar .sky-mb-icon {
+    inline-size: 20px;
+    block-size: 20px;
+    display: block;
+  }
+  .sky-mobile-bar .sky-mb-badge {
+    position: absolute;
+    inset-block-start: -5px;
+    inset-inline-end: -10px;
+    min-inline-size: 16px;
+    block-size: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    background: var(--sky-c-primary, #111827);
+    color: var(--sky-btn-color, #ffffff);
+    box-shadow: 0 0 0 1.5px var(--sky-c-surface, #ffffff);
+  }
+  .sky-mobile-bar.sky-mobile-bar--dark .sky-mb-badge {
+    background: var(--sky-c-accent, #d6ff3f);
+    color: #0b0c0f;
+    box-shadow: 0 0 0 1.5px #14161a;
+  }
+  .sky-mobile-bar .sky-mb-label {
+    font-size: 11px;
+    line-height: 1.2;
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @media (hover: hover) {
+    .sky-mobile-bar .sky-mb-item:hover {
+      opacity: 1;
+    }
+  }
+  @media (max-width: 767px) {
+    .sky-mobile-bar.sky-mobile-bar--mobile {
+      display: flex;
+    }
+    body.sky-has-mobile-bar {
+      padding-block-end: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+    html:has(body.sky-has-mobile-bar) {
+      scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+  @media (max-width: 1024px) {
+    .sky-mobile-bar.sky-mobile-bar--tablet {
+      display: flex;
+    }
+    body.sky-has-mobile-bar--tablet {
+      padding-block-end: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+    html:has(body.sky-has-mobile-bar--tablet) {
+      scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sky-mobile-bar .sky-mb-item {
+      transition: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .sky-mobile-bar {
+      border-top: 1px solid CanvasText;
+    }
+    .sky-mobile-bar .sky-mb-item.is-active {
+      outline: 2px solid Highlight;
+    }
+  }
+}

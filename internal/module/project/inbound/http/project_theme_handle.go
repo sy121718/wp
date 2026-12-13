@@ -3,6 +3,7 @@ package projecthttp
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	blockcontract "go_wp/internal/module/block/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -29,10 +30,16 @@ type PageThemePort interface {
 	RebuildStale(ctx context.Context, ids []string) error
 }
 
+// PresentationThemePort 是工程主题变更后触发自动发布实例重建的最小端口。
+type PresentationThemePort interface {
+	RebuildForThemeChange(ctx context.Context, projectID string) error
+}
+
 type themeAdminHandle struct {
-	projects projectcontract.ProjectService
-	pages    PageThemePort
-	blocks   blockcontract.BlockService
+	projects      projectcontract.ProjectService
+	pages         PageThemePort
+	presentations PresentationThemePort
+	blocks        blockcontract.BlockService
 }
 
 func (h *themeAdminHandle) renderThemeManage(c *web.Ctx, data *projectdto.ThemeManagePageResp) {
@@ -144,7 +151,20 @@ func (h *themeAdminHandle) ActivateTheme(c *web.Ctx) {
 		projectJump(c, false, projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err))
 		return
 	}
+	h.triggerPresentationThemeRebuild(theme.ProjectID)
 	projectJump(c, true, themeActivatedMsg)
+}
+
+func (h *themeAdminHandle) triggerPresentationThemeRebuild(projectID string) {
+	if h.presentations == nil || strings.TrimSpace(projectID) == "" {
+		return
+	}
+	go func() {
+		if err := h.presentations.RebuildForThemeChange(context.Background(), projectID); err != nil {
+			logger.Scene("theme").With("project_id", projectID).
+				Error(err, "主题变更后内容发布实例重建失败（实例保持待重建，等下次触发）")
+		}
+	}()
 }
 
 func (h *themeAdminHandle) refreshThemePages(c *web.Ctx, themeID string, settingsJSON json.RawMessage) int {
@@ -175,6 +195,11 @@ func (h *themeAdminHandle) refreshThemePages(c *web.Ctx, themeID string, setting
 					Error(err, "主题变更后的自动重建失败（页面保持待重建，等下次触发）")
 			}
 		}()
+	}
+	if h.presentations != nil {
+		if theme, gerr := h.projects.GetTheme(ctx, themeID); gerr == nil && theme != nil && theme.IsActive {
+			h.triggerPresentationThemeRebuild(theme.ProjectID)
+		}
 	}
 	return 0
 }

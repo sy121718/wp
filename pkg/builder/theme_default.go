@@ -49,6 +49,12 @@ func DefaultThemeSettings() *ThemeSettings {
 			BorderColor: "#e5e7eb",
 			Shadow:      "sm",
 		},
+		MobileToolbar: ThemeMobileToolbar{
+			Enabled:    "mobile",
+			Items:      "home,shop,cart,account",
+			ShowLabels: "on",
+			Scheme:     "light",
+		},
 	}
 }
 

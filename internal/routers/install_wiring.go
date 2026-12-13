@@ -188,6 +188,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		TemplateExistence:  templates,
 		LocaleRetire:       pageSvc,
 		Pages:              pageSvc,
+		Presentations:      instances,
 		Blocks:             blocks,
 		Dict:               w.sysconfig.Service,
 	})
