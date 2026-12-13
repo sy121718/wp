@@ -112,7 +112,7 @@
                                 <input type="checkbox" name="mobileToolbarBuiltin" value="{{it.Key}}"{{if it.Checked}} checked{{end}}>
                                 <span>{{t(it.LabelKey, it.LabelFallback)}}</span>
                                 <span class="text-mute text-sm">({{it.Path}})</span>
-                                {{if it.DefaultOn}}<span class="badge badge-mute">{{ t("thmMbDefBadge", "默认") }}</span>{{end}}
+                                {{if it.DefaultOn}}{{badge("mute", t("thmMbDefBadge", "默认"))}}{{end}}
                             </label>
                             {{end}}
                         </div>
