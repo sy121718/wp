@@ -346,7 +346,6 @@
   & .sky-nav-list {
     position: fixed;
     top: 0;
-    right: 0;
     bottom: 0;
     z-index: calc(var(--sky-z-drawer, 60) + 1);
     width: min(320px, 86vw);
@@ -354,7 +353,16 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--sky-c-surface, #fff);
+    @if mobileDrawerLeft
+    left: 0;
+    right: auto;
+    box-shadow: 12px 0 36px rgba(0,0,0,.18);
+    @endif
+    @if mobileDrawerRight
+    right: 0;
+    left: auto;
     box-shadow: -12px 0 36px rgba(0,0,0,.18);
+    @endif
   }
   @endif
 

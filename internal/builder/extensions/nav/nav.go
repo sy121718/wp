@@ -6,6 +6,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"html/template"
 	"strings"
+	"unicode/utf8"
 
 	"go_wp/pkg/builder/core"
 )
@@ -99,23 +100,23 @@ type Props struct {
 
 	Items []Item `json:"items,omitempty"`
 
-	Orientation string `json:"orientation,omitempty" ct:"select,horizontal=水平,vertical=垂直,sec=style,label=排列方向" l10n:"-"`
-	Gap         string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=项间距" l10n:"-"`
-	Align       string `json:"align,omitempty" ct:"select,left=靠左,center=居中,right=靠右,sec=style,label=整体对齐" l10n:"-"`
+	Orientation string                `json:"orientation,omitempty" ct:"select,horizontal=水平,vertical=垂直,sec=style,label=排列方向" l10n:"-"`
+	Gap         core.ResponsiveString `json:"gap,omitempty" ct:"rsize,maxlen=20,sec=style,label=项间距" l10n:"-"`
+	Align       core.ResponsiveString `json:"align,omitempty" ct:"rselect,=默认,left=靠左,center=居中,right=靠右,sec=style,label=整体对齐" l10n:"-"`
 
-	Color       string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=文字色" l10n:"-"`
-	HoverColor  string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停文字色" l10n:"-"`
-	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前项颜色" l10n:"-"`
-	FontSize    string `json:"fontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=字号" l10n:"-"`
-	FontWeight  string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,sec=style,label=字重" l10n:"-"`
-	ItemPadding string `json:"itemPadding,omitempty" ct:"dimension,maxlen=20,sec=style,label=项内距" l10n:"-"`
+	Color       string                `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=文字色" l10n:"-"`
+	HoverColor  string                `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停文字色" l10n:"-"`
+	ActiveColor string                `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前项颜色" l10n:"-"`
+	FontSize    core.ResponsiveString `json:"fontSize,omitempty" ct:"rsize,maxlen=20,sec=style,label=字号" l10n:"-"`
+	FontWeight  string                `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,sec=style,label=字重" l10n:"-"`
+	ItemPadding core.ResponsiveString `json:"itemPadding,omitempty" ct:"rsize,maxlen=20,sec=style,label=项内距" l10n:"-"`
 
 	SubmenuBg    string `json:"submenuBg,omitempty" ct:"color,maxlen=200,sec=style,label=子菜单底色" l10n:"-"`
 	SubmenuWidth string `json:"submenuWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=子菜单最小宽度" l10n:"-"`
 
 	MobileCollapse bool   `json:"mobileCollapse,omitempty" ct:"bool,sec=style,label=移动端折叠为汉堡菜单"`
 	CollapseAt     string `json:"collapseAt,omitempty" ct:"select,mobile=仅手机 (≤767px),tablet=平板与手机 (≤1024px),default=mobile,sec=style,label=折叠断点,showif=mobileCollapse:true" l10n:"-"`
-	MobileMode     string `json:"mobileMode,omitempty" ct:"select,inline=原地内联展开,floating=悬浮下拉菜单,drawer=右侧全高抽屉,default=floating,sec=style,label=移动端展开形态,showif=mobileCollapse:true" l10n:"-"`
+	MobileMode     string `json:"mobileMode,omitempty" ct:"select,inline=原地内联展开,floating=悬浮下拉菜单,drawer-left=左侧全高抽屉,drawer=右侧全高抽屉,default=floating,sec=style,label=移动端展开形态,showif=mobileCollapse:true" l10n:"-"`
 	ToggleLabel    string `json:"toggleLabel,omitempty" ct:"safe,maxlen=20,sec=style,label=折叠按钮文字" l10n:"-"`
 
 	CtaLastItem bool   `json:"ctaLastItem,omitempty" ct:"bool,sec=style,label=末项渲染为行动按钮"`
@@ -132,10 +133,44 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if err = validateItems(p.Items, node.ID, 0); err != nil {
 		return err
 	}
+	if err = validateResponsiveProps(&p, node.ID); err != nil {
+		return err
+	}
 	if err = core.ValidateAdvanced(core.AdvancedOf(&p), node.ID, ids); err != nil {
 		return err
 	}
 	return core.ValidateSpec(&p, node.ID)
+}
+
+func validateResponsiveProps(p *Props, nodeID string) error {
+	for _, item := range []struct {
+		name string
+		val  core.ResponsiveString
+	}{
+		{"gap", p.Gap},
+		{"fontSize", p.FontSize},
+		{"itemPadding", p.ItemPadding},
+	} {
+		for _, v := range item.val.Values() {
+			if v == "" {
+				continue
+			}
+			if utf8.RuneCountInString(v) > 20 {
+				return fmt.Errorf("节点 %s: 字段 %s 超长（上限 20 字符）", nodeID, item.name)
+			}
+			if !core.IsSafeCSSValue(v) {
+				return fmt.Errorf("节点 %s: 字段 %s 值非法: %q", nodeID, item.name, v)
+			}
+		}
+	}
+	for _, v := range p.Align.Values() {
+		switch v {
+		case "", "left", "center", "right":
+		default:
+			return fmt.Errorf("节点 %s: 字段 align 值 %q 不在选项内（有效值: left/center/right）", nodeID, v)
+		}
+	}
+	return nil
 }
 
 func validateItems(items []Item, nodeID string, depth int) (err error) {
@@ -174,6 +209,12 @@ func validateItems(items []Item, nodeID string, depth int) (err error) {
 //go:embed nav.css
 var navCSS string
 
+var alignJustifyMap = map[string]string{
+	"left":   "flex-start",
+	"center": "center",
+	"right":  "flex-end",
+}
+
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 
@@ -181,7 +222,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if submenuBg == "" {
 		submenuBg = "var(--sky-c-surface, #fff)"
 	}
-	justify := map[string]string{"left": "flex-start", "center": "center", "right": "flex-end"}[p.Align]
+	justify := alignJustifyMap[p.Align.Desktop]
 
 	ctaBg := p.CtaBg
 	if ctaBg == "" {
@@ -192,28 +233,60 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		collapsePx = "1024"
 	}
 	mobileCollapse := p.MobileCollapse && p.Orientation != "vertical"
+	isDrawerLeft := mobileCollapse && p.MobileMode == "drawer-left"
+	isDrawerRight := mobileCollapse && p.MobileMode == "drawer"
 	vars := map[string]string{
-		"vertical":       core.BoolVar(p.Orientation == "vertical"),
-		"gap":            p.Gap,
-		"justify":        justify,
-		"color":          p.Color,
-		"fontSize":       p.FontSize,
-		"fontWeight":     p.FontWeight,
-		"itemPadding":    p.ItemPadding,
-		"hoverColor":     p.HoverColor,
-		"activeColor":    p.ActiveColor,
-		"submenuBg":      submenuBg,
-		"submenuWidth":   p.SubmenuWidth,
-		"collapse_px":    collapsePx,
-		"mobileCollapse": core.BoolVar(mobileCollapse),
-		"noCollapseMob":  core.BoolVar(!mobileCollapse),
-		"mobileFloating": core.BoolVar(mobileCollapse && p.MobileMode == "floating"),
-		"mobileDrawer":   core.BoolVar(mobileCollapse && p.MobileMode == "drawer"),
-		"ctaLast":        core.BoolVar(p.CtaLastItem),
-		"ctaBg":          ctaBg,
+		"vertical":          core.BoolVar(p.Orientation == "vertical"),
+		"gap":               p.Gap.Desktop,
+		"justify":           justify,
+		"color":             p.Color,
+		"fontSize":          p.FontSize.Desktop,
+		"fontWeight":        p.FontWeight,
+		"itemPadding":       p.ItemPadding.Desktop,
+		"hoverColor":        p.HoverColor,
+		"activeColor":       p.ActiveColor,
+		"submenuBg":         submenuBg,
+		"submenuWidth":      p.SubmenuWidth,
+		"collapse_px":       collapsePx,
+		"mobileCollapse":    core.BoolVar(mobileCollapse),
+		"noCollapseMob":     core.BoolVar(!mobileCollapse),
+		"mobileFloating":    core.BoolVar(mobileCollapse && p.MobileMode == "floating"),
+		"mobileDrawer":      core.BoolVar(isDrawerLeft || isDrawerRight),
+		"mobileDrawerLeft":  core.BoolVar(isDrawerLeft),
+		"mobileDrawerRight": core.BoolVar(isDrawerRight),
+		"ctaLast":           core.BoolVar(p.CtaLastItem),
+		"ctaBg":             ctaBg,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, navCSS, vars); err != nil {
 		panic(fmt.Sprintf("nav 组件样式解析失败: %v", err))
+	}
+	for _, dev := range []struct {
+		bp string
+		fn func(core.ResponsiveString) string
+	}{
+		{core.BreakpointTablet, func(r core.ResponsiveString) string { return r.Tablet }},
+		{core.BreakpointMobile, func(r core.ResponsiveString) string { return r.Mobile }},
+	} {
+		var listDecls []string
+		if v := dev.fn(p.Gap); v != "" {
+			listDecls = append(listDecls, "gap: "+v)
+		}
+		if v := alignJustifyMap[dev.fn(p.Align)]; v != "" {
+			listDecls = append(listDecls, "justify-content: "+v)
+		}
+		if len(listDecls) > 0 {
+			b.AddLocal(dev.bp, sel+" .sky-nav-list", listDecls)
+		}
+		var linkDecls []string
+		if v := dev.fn(p.FontSize); v != "" {
+			linkDecls = append(linkDecls, "font-size: "+v)
+		}
+		if v := dev.fn(p.ItemPadding); v != "" {
+			linkDecls = append(linkDecls, "padding: "+v)
+		}
+		if len(linkDecls) > 0 {
+			b.AddLocal(dev.bp, sel+" .sky-nav-item > a", linkDecls)
+		}
 	}
 	if mobileCollapse {
 		bp := core.BreakpointMobile

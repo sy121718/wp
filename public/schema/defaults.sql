@@ -55,7 +55,7 @@ BEGIN
                        WHERE project_id = p.id AND entity_type = 'header' AND template_role = 'detail') THEN
             v_tpl := gen_random_uuid();
             v_ver := gen_random_uuid();
-            v_doc := '{"settings":{"layout":{"mode":"full"}},"root":[{"id":"hdr-wrap","type":"core.container","props":{"tag":"header","layout":{"engine":"flex","flex":{"direction":"row","align":"center","justify":"between","gap":"1rem"}}},"children":[{"id":"hdr-brand","type":"core.heading","props":{"text":"品牌官网","tag":"h3"}},{"id":"hdr-nav","type":"core.nav","props":{"orientation":"horizontal","items":[{"label":"首页","url":"/"},{"label":"商品","url":"/shop"},{"label":"文章","url":"/articles"}]}},{"id":"hdr-cart","type":"core.cartIcon","props":{"mode":"drawer","showCount":true}}]}]}'::jsonb;
+            v_doc := '{"settings":{"layout":{"mode":"full"}},"root":[{"id":"hdr-wrap","type":"core.container","props":{"tag":"header","layout":{"engine":"flex","flex":{"direction":"row","align":"center","justify":"between","gap":"1rem"}}},"children":[{"id":"hdr-brand","type":"core.heading","props":{"text":"品牌官网","tag":"h3"}},{"id":"hdr-nav","type":"core.nav","props":{"orientation":"horizontal","mobileCollapse":true,"collapseAt":"tablet","mobileMode":"drawer-left","advanced":{"order":{"tablet":"-1","mobile":"-1"}},"items":[{"label":"首页","url":"/"},{"label":"商品","url":"/shop"},{"label":"文章","url":"/articles"}]}},{"id":"hdr-cart","type":"core.cartIcon","props":{"mode":"drawer","showCount":true}}]}]}'::jsonb;
             INSERT INTO public.content_templates
                 (id, project_id, name, entity_type, draft_document, draft_version, current_version_id,
                  create_time, update_time, is_default, template_role)

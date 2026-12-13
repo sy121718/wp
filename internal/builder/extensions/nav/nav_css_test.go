@@ -29,10 +29,10 @@ func TestNavCSSAlign(t *testing.T) {
 	if strings.Contains(navCSSFor(&Props{}), "justify-content:") {
 		t.Errorf("未设对齐时不该产出 justify-content")
 	}
-	if !strings.Contains(navCSSFor(&Props{Align: "center"}), "justify-content: center;") {
+	if !strings.Contains(navCSSFor(&Props{Align: core.ResponsiveString{Desktop: "center"}}), "justify-content: center;") {
 		t.Errorf("居中对齐映射有误")
 	}
-	if !strings.Contains(navCSSFor(&Props{Align: "right"}), "justify-content: flex-end;") {
+	if !strings.Contains(navCSSFor(&Props{Align: core.ResponsiveString{Desktop: "right"}}), "justify-content: flex-end;") {
 		t.Errorf("右对齐映射有误")
 	}
 }
@@ -213,5 +213,58 @@ func TestNavCSSTabletCollapseAndTouchTargets(t *testing.T) {
 	vert := navCSSFor(&Props{Orientation: "vertical", MobileCollapse: true})
 	if strings.Contains(vert, "sky-nav-toggle") {
 		t.Errorf("竖向菜单即使设置 MobileCollapse 也不应折叠成汉堡开关:\n%s", vert)
+	}
+}
+
+func TestNavCSSDrawerLeftAndResponsiveProps(t *testing.T) {
+	leftCSS := navCSSFor(&Props{MobileCollapse: true, CollapseAt: "tablet", MobileMode: "drawer-left"})
+	for _, want := range []string{"left: 0;", "right: auto;", "box-shadow: 12px 0 36px rgba(0,0,0,.18);"} {
+		if !strings.Contains(leftCSS, want) {
+			t.Errorf("drawer-left 缺少 %q:\n%s", want, leftCSS)
+		}
+	}
+	if strings.Contains(leftCSS, "box-shadow: -12px 0 36px") {
+		t.Errorf("drawer-left 不应输出右侧阴影:\n%s", leftCSS)
+	}
+
+	rightCSS := navCSSFor(&Props{MobileCollapse: true, CollapseAt: "tablet", MobileMode: "drawer"})
+	if !strings.Contains(rightCSS, "right: 0;") {
+		t.Errorf("右侧抽屉应保留 right: 0;:\n%s", rightCSS)
+	}
+
+	respCSS := navCSSFor(&Props{
+		Gap:         core.ResponsiveString{Desktop: "24px", Tablet: "16px", Mobile: "12px"},
+		Align:       core.ResponsiveString{Desktop: "left", Tablet: "center", Mobile: "right"},
+		FontSize:    core.ResponsiveString{Desktop: "14px", Tablet: "13px", Mobile: "15px"},
+		ItemPadding: core.ResponsiveString{Desktop: "8px 12px", Tablet: "6px 10px", Mobile: "10px 4px"},
+	})
+	for _, want := range []string{
+		"gap: 24px;",
+		"justify-content: flex-start;",
+		"font-size: 14px;",
+		"padding: 8px 12px;",
+		"@media (max-width: 1024px) {",
+		"gap: 16px;",
+		"justify-content: center;",
+		"font-size: 13px;",
+		"padding: 6px 10px;",
+		"@media (max-width: 767px) {",
+		"gap: 12px;",
+		"justify-content: flex-end;",
+		"font-size: 15px;",
+		"padding: 10px 4px;",
+	} {
+		if !strings.Contains(respCSS, want) {
+			t.Errorf("三端响应式样式缺少 %q:\n%s", want, respCSS)
+		}
+	}
+
+	node := &core.Node{
+		ID:    "legacy-nav",
+		Type:  Type,
+		Props: []byte(`{"fontSize":"13px","gap":"24px","align":"center","itemPadding":"6px 10px"}`),
+	}
+	if err := (&Component{}).Validate(node, map[string]bool{}); err != nil {
+		t.Fatalf("存量单值字符串 JSON 应兼容校验通过: %v", err)
 	}
 }

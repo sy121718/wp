@@ -1,7 +1,9 @@
 package core
 
 import (
+	"bytes"
 	"fmt"
+	json "go_wp/pkg/jsonx"
 	"math"
 	"regexp"
 	"strconv"
@@ -13,6 +15,30 @@ type ResponsiveString struct {
 	Desktop string `json:"desktop,omitempty" l10n:"-"`
 	Tablet  string `json:"tablet,omitempty" l10n:"-"`
 	Mobile  string `json:"mobile,omitempty" l10n:"-"`
+}
+
+// UnmarshalJSON 兼容存量单值字符串写法（如 "13px" / "center"）与三端对象写法。
+func (r *ResponsiveString) UnmarshalJSON(data []byte) error {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		*r = ResponsiveString{}
+		return nil
+	}
+	if trimmed[0] == '"' {
+		var s string
+		if err := json.Unmarshal(trimmed, &s); err != nil {
+			return err
+		}
+		*r = ResponsiveString{Desktop: s}
+		return nil
+	}
+	type rawResponsiveString ResponsiveString
+	var raw rawResponsiveString
+	if err := json.Unmarshal(trimmed, &raw); err != nil {
+		return err
+	}
+	*r = ResponsiveString(raw)
+	return nil
 }
 
 func (r ResponsiveString) Values() []string { return []string{r.Desktop, r.Tablet, r.Mobile} }
