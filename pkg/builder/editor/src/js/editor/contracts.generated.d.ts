@@ -226,6 +226,7 @@ export interface ThemeSettings {
     surface?: ThemeSurface;
     motion: ThemeMotion;
     images: ThemeImages;
+    mobileToolbar?: ThemeMobileToolbar;
     themeId?: string;
 }
 
@@ -339,6 +340,13 @@ export interface ThemeMotion {
 export interface ThemeImages {
     lazyLoad?: string;
     skeleton: boolean;
+}
+
+export interface ThemeMobileToolbar {
+    enabled?: string;
+    items?: string;
+    showLabels?: string;
+    scheme?: string;
 }
 
 export interface ProductOfferLD {

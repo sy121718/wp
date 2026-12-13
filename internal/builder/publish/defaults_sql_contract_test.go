@@ -30,8 +30,8 @@ func TestDefaultsSQLDocumentsParseAndValidate(t *testing.T) {
 		t.Fatalf("读取 defaults.sql 失败: %v", err)
 	}
 	matches := defaultsDocRe.FindAllStringSubmatch(string(raw), -1)
-	if len(matches) != 12 {
-		t.Fatalf("期望 defaults.sql 包含 12 套开箱默认模板，实际 %d 套", len(matches))
+	if len(matches) != 13 {
+		t.Fatalf("期望 defaults.sql 包含 13 套开箱默认模板，实际 %d 套", len(matches))
 	}
 
 	seenTypes := map[string]bool{}
@@ -56,6 +56,7 @@ func TestDefaultsSQLDocumentsParseAndValidate(t *testing.T) {
 		"core.cartIcon",
 		"core.checkoutForm",
 		"core.orderList",
+		"core.userForms",
 		"core.searchResults",
 	} {
 		if !seenTypes[want] {
