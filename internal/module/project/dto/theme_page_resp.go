@@ -83,7 +83,35 @@ type ThemeSettingsPageResp struct {
 	AnnouncementTemplateOptions []StructureTemplateOptionResp
 	PopupTemplateOptions        []StructureTemplateOptionResp
 
+	MobileToolbarBuiltins    []MobileToolbarBuiltinOptionResp
+	MobileToolbarCustom      []MobileToolbarCustomItemResp
+	MobileToolbarIconOptions []MobileToolbarIconOptionResp
+
 	Err facing.Msg
+}
+
+// MobileToolbarBuiltinOptionResp 是主题设置页内置底栏菜单项的可勾选视图行。
+type MobileToolbarBuiltinOptionResp struct {
+	Key           string
+	Path          string
+	LabelKey      string
+	LabelFallback string
+	DefaultOn     bool
+	Checked       bool
+}
+
+// MobileToolbarCustomItemResp 是主题设置页自定义底栏按钮的视图行。
+type MobileToolbarCustomItemResp struct {
+	Label string
+	URL   string
+	Icon  string
+}
+
+// MobileToolbarIconOptionResp 是自定义底栏按钮图标选项。
+type MobileToolbarIconOptionResp struct {
+	Value         string
+	LabelKey      string
+	LabelFallback string
 }
 
 // ThemeRowResp 是主题管理页的主题行。

@@ -97,6 +97,95 @@
             </details>
             {{end}}
 
+            {{if isset(.MobileToolbarBuiltins)}}
+            <details class="section-fold" open>
+                <summary>
+                    <span class="fold-title">{{ t("thmMbMenuFold", "移动端底部栏菜单与自定义项") }}</span>
+                    <span class="fold-note">{{ t("thmMbFoldNote", "默认 4 项（首页/商店/购物车/我的）可分别开关，并支持追加自定义按钮") }}</span>
+                </summary>
+                <div class="fold-body stack">
+                    <div class="form-field">
+                        <p class="form-label">{{ t("thmMbBuiltinLbl", "内置菜单开关（勾选启用，默认 4 项可全部单独关闭）") }}</p>
+                        <div class="form-inline">
+                            {{range _, it := .MobileToolbarBuiltins}}
+                            <label class="checkbox">
+                                <input type="checkbox" name="mobileToolbarBuiltin" value="{{it.Key}}"{{if it.Checked}} checked{{end}}>
+                                <span>{{t(it.LabelKey, it.LabelFallback)}}</span>
+                                <span class="text-mute text-sm">({{it.Path}})</span>
+                                {{if it.DefaultOn}}<span class="badge badge-mute">{{ t("thmMbDefBadge", "默认") }}</span>{{end}}
+                            </label>
+                            {{end}}
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <div class="form-inline">
+                            <p class="form-label">{{ t("thmMbCustomLbl", "自定义补充按钮（最多 4 个；全栏显示上限 6 个）") }}</p>
+                            <button type="button" class="btn btn-sm btn-secondary" data-mb-custom-add>{{ t("thmMbCustomAdd", "+ 添加自定义菜单") }}</button>
+                        </div>
+                        <div class="stack" data-mb-custom-list>
+                            {{if isset(.MobileToolbarCustom)}}
+                            {{iconOpts := .MobileToolbarIconOptions}}
+                            {{range _, ci := .MobileToolbarCustom}}
+                            <div class="form-row" data-mb-custom-row>
+                                <div class="form-field">
+                                    <label class="form-label">{{ t("thmMbColLabel", "按钮名称") }}</label>
+                                    <input type="text" name="mobileToolbarCustomLabel" class="form-input" maxlength="20" value="{{ci.Label}}" placeholder="{{ t("thmMbLabelHint", "如：客服 / 活动") }}">
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label">{{ t("thmMbColURL", "跳转链接") }}</label>
+                                    <input type="text" name="mobileToolbarCustomURL" class="form-input" maxlength="256" value="{{ci.URL}}" placeholder="{{ t("thmMbUrlHint", "如：/deals 或 https://...") }}" spellcheck="false">
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label">{{ t("thmMbColIcon", "按钮图标") }}</label>
+                                    <select name="mobileToolbarCustomIcon" class="form-select">
+                                        {{if iconOpts}}
+                                        {{range _, ico := iconOpts}}
+                                        <option value="{{ico.Value}}"{{if ci.Icon == ico.Value}} selected{{end}}>{{t(ico.LabelKey, ico.LabelFallback)}}</option>
+                                        {{end}}
+                                        {{end}}
+                                    </select>
+                                </div>
+                                <div class="form-field">
+                                    <span class="form-label" aria-hidden="true">&nbsp;</span>
+                                    <button type="button" class="btn btn-sm btn-ghost" data-mb-custom-del>{{ t("thmMbCustomDel", "移除") }}</button>
+                                </div>
+                            </div>
+                            {{end}}
+                            {{end}}
+                        </div>
+                        <template data-mb-custom-tpl>
+                            <div class="form-row" data-mb-custom-row>
+                                <div class="form-field">
+                                    <label class="form-label">{{ t("thmMbColLabel", "按钮名称") }}</label>
+                                    <input type="text" name="mobileToolbarCustomLabel" class="form-input" maxlength="20" value="" placeholder="{{ t("thmMbLabelHint", "如：客服 / 活动") }}">
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label">{{ t("thmMbColURL", "跳转链接") }}</label>
+                                    <input type="text" name="mobileToolbarCustomURL" class="form-input" maxlength="256" value="" placeholder="{{ t("thmMbUrlHint", "如：/deals 或 https://...") }}" spellcheck="false">
+                                </div>
+                                <div class="form-field">
+                                    <label class="form-label">{{ t("thmMbColIcon", "按钮图标") }}</label>
+                                    <select name="mobileToolbarCustomIcon" class="form-select">
+                                        {{if isset(.MobileToolbarIconOptions)}}
+                                        {{range _, ico := .MobileToolbarIconOptions}}
+                                        <option value="{{ico.Value}}">{{t(ico.LabelKey, ico.LabelFallback)}}</option>
+                                        {{end}}
+                                        {{end}}
+                                    </select>
+                                </div>
+                                <div class="form-field">
+                                    <span class="form-label" aria-hidden="true">&nbsp;</span>
+                                    <button type="button" class="btn btn-sm btn-ghost" data-mb-custom-del>{{ t("thmMbCustomDel", "移除") }}</button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </details>
+            <input type="hidden" name="mobileToolbarFields" value="1">
+            {{end}}
+
             {* 结构模板（页眉 / 页脚 / 公告条）：全站外壳统一走结构模板，默认展开；
                每个槽位下带「自定义」入口，选中后直达 /workbench?template=<id>&entityType=<type>&projectId=<pid>。 *}
             <details class="section-fold" open>
@@ -294,6 +383,35 @@
             sel.addEventListener('change', function () { syncCustomize(this); });
         }
         for (var k = 0; k < slotSelects.length; k++) syncCustomize(slotSelects[k]);
+
+        var mbList = form.querySelector('[data-mb-custom-list]');
+        var mbTpl = form.querySelector('[data-mb-custom-tpl]');
+        var mbAddBtn = form.querySelector('[data-mb-custom-add]');
+        function syncMbAddBtn() {
+            if (!mbList || !mbAddBtn) return;
+            var count = mbList.querySelectorAll('[data-mb-custom-row]').length;
+            mbAddBtn.disabled = count >= 4;
+        }
+        if (mbList && mbTpl && mbAddBtn) {
+            syncMbAddBtn();
+            mbAddBtn.addEventListener('click', function () {
+                if (mbList.querySelectorAll('[data-mb-custom-row]').length >= 4) return;
+                var frag = mbTpl.content.cloneNode(true);
+                var row = frag.querySelector('[data-mb-custom-row]');
+                mbList.appendChild(frag);
+                if (row && window.WBUI && typeof window.WBUI.scan === 'function') {
+                    window.WBUI.scan(row);
+                }
+                syncMbAddBtn();
+            });
+            mbList.addEventListener('click', function (e) {
+                var btn = e.target instanceof Element ? e.target.closest('[data-mb-custom-del]') : null;
+                if (!btn) return;
+                var row = btn.closest('[data-mb-custom-row]');
+                if (row) row.remove();
+                syncMbAddBtn();
+            });
+        }
     })();
 </script>
 {{end}}

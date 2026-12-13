@@ -27,11 +27,21 @@ type ThemeSettings struct {
 	ThemeID string `json:"themeId,omitempty"`
 }
 
+// ThemeMobileToolbarItem 描述移动端底部栏的单个自定义入口。
+type ThemeMobileToolbarItem struct {
+	Label string `json:"label,omitempty"`
+	URL   string `json:"url,omitempty"`
+	Icon  string `json:"icon,omitempty"`
+}
+
+// ThemeMobileToolbar 配置移动端底部快捷导航栏。
 type ThemeMobileToolbar struct {
-	Enabled    string `json:"enabled,omitempty"`
-	Items      string `json:"items,omitempty"`
-	ShowLabels string `json:"showLabels,omitempty"`
-	Scheme     string `json:"scheme,omitempty"`
+	Enabled    string                   `json:"enabled,omitempty"`
+	Items      string                   `json:"items,omitempty"`
+	Custom     []ThemeMobileToolbarItem `json:"custom,omitempty"`
+	ShowLabels string                   `json:"showLabels,omitempty"`
+	Scheme     string                   `json:"scheme,omitempty"`
+	AutoHide   string                   `json:"autoHide,omitempty"`
 }
 
 type ThemeImages struct {

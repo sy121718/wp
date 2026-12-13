@@ -345,8 +345,10 @@ export interface ThemeImages {
 export interface ThemeMobileToolbar {
     enabled?: string;
     items?: string;
+    custom?: Array<ThemeMobileToolbarItem>;
     showLabels?: string;
     scheme?: string;
+    autoHide?: string;
 }
 
 export interface ProductOfferLD {
@@ -377,4 +379,10 @@ export interface ThemeLinkStyle {
     color?: string;
     hoverColor?: string;
     underline?: string;
+}
+
+export interface ThemeMobileToolbarItem {
+    label?: string;
+    url?: string;
+    icon?: string;
 }

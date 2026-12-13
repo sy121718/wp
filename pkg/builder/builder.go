@@ -75,6 +75,8 @@ type CompiledPage struct {
 
 	EnhanceSource string
 
+	MobileToolbarScript string
+
 	TrackSource string
 
 	TrackConfig string
@@ -739,9 +741,11 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		css = css + "\n\n" + vt
 	}
 
-	if mbHTML, mbCSS, mbBodyCls, mbErr := compileMobileToolbar(cfg, ctx, features); mbErr != nil {
+	mbHTML, mbCSS, mbJS, mbBodyCls, mbErr := compileMobileToolbar(cfg, ctx, features)
+	if mbErr != nil {
 		return nil, mbErr
-	} else if mbHTML != "" {
+	}
+	if mbHTML != "" {
 		pageHTML += "\n" + mbHTML
 		css = css + "\n\n" + mbCSS
 		classes = append(classes, mbBodyCls...)
@@ -758,28 +762,29 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	}
 
 	return &CompiledPage{
-		PreviewNotice:     ctx.Text("wbPrevReadonly", "模拟预览：不会提交真实数据，请在发布页面中操作。"),
-		PreviewReadOnly:   cfg.mode != CompileModePublish,
-		PreviewState:      source.PreviewStateFrom(cfg.ctx),
-		Lang:              lang,
-		Title:             seoTitle,
-		MetaDescription:   seoDescription,
-		SEOHead:           seoHead,
-		GA4Head:           buildGA4Head(cfg.ga4MeasurementID),
-		SearchConsoleHead: buildSearchConsoleHead(cfg.searchConsoleVerification),
-		HeadScripts:       buildHeadScripts(cfg.headScripts),
-		BodyScripts:       buildBodyScripts(cfg.bodyScripts),
-		TrackConfig:       buildTrackConfig(cfg.projectID, lang),
-		BodyClasses:       classes,
-		HTML:              pageHTML,
-		CSS:               css,
-		ThemeVarsCSS:      ThemeVarsCSS(cfg.theme),
-		EnhanceSource:     cfg.enhanceSource,
-		TrackSource:       cfg.trackSource,
-		UISources:         cfg.uiSources,
-		UIStyle:           cfg.uiStyle,
-		Features:          features,
-		NodeStyles:        nodeStyles,
+		PreviewNotice:       ctx.Text("wbPrevReadonly", "模拟预览：不会提交真实数据，请在发布页面中操作。"),
+		PreviewReadOnly:     cfg.mode != CompileModePublish,
+		PreviewState:        source.PreviewStateFrom(cfg.ctx),
+		Lang:                lang,
+		Title:               seoTitle,
+		MetaDescription:     seoDescription,
+		SEOHead:             seoHead,
+		GA4Head:             buildGA4Head(cfg.ga4MeasurementID),
+		SearchConsoleHead:   buildSearchConsoleHead(cfg.searchConsoleVerification),
+		HeadScripts:         buildHeadScripts(cfg.headScripts),
+		BodyScripts:         buildBodyScripts(cfg.bodyScripts),
+		TrackConfig:         buildTrackConfig(cfg.projectID, lang),
+		BodyClasses:         classes,
+		HTML:                pageHTML,
+		CSS:                 css,
+		ThemeVarsCSS:        ThemeVarsCSS(cfg.theme),
+		EnhanceSource:       cfg.enhanceSource,
+		MobileToolbarScript: mbJS,
+		TrackSource:         cfg.trackSource,
+		UISources:           cfg.uiSources,
+		UIStyle:             cfg.uiStyle,
+		Features:            features,
+		NodeStyles:          nodeStyles,
 	}, nil
 }
 
@@ -850,7 +855,7 @@ func RenderDocument(c *CompiledPage) (string, error) {
 		CSS:          fullCSS,
 		ThemeVarsCSS: c.ThemeVarsCSS,
 
-		EnhanceScript: tracking + enhanceScriptFor(scan.attrs, c.EnhanceSource) + uiScript,
+		EnhanceScript: tracking + enhanceScriptFor(scan.attrs, c.EnhanceSource) + c.MobileToolbarScript + uiScript,
 		NodeStyles:    nodeStyleViews(c.NodeStyles),
 	}
 	var sb strings.Builder

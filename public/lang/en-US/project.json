@@ -971,16 +971,36 @@
       "remark": "admin.theme_settings.label.linkHoverColor"
     },
     {
-      "key": "thmMbBarCol",
-      "value": "Bar Color Scheme",
+      "key": "thmMbAhDef",
+      "value": "Enabled (Auto-Hide, Default)",
       "scope": "admin_ui",
-      "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/admin/project/theme_settings.html"
+      "remark": "project: 主题设置移动端底部栏配置"
     },
     {
-      "key": "thmMbBarItems",
-      "value": "Navigation Items",
+      "key": "thmMbAhOff",
+      "value": "Off (Always Pinned)",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbAhOn",
+      "value": "On (Hide Down, Show Up)",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbAutoHide",
+      "value": "Hide on Scroll",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbBarCol",
+      "value": "Bar Color Scheme",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
@@ -1003,6 +1023,13 @@
       "remark": "internal/templates/admin/project/theme_settings.html"
     },
     {
+      "key": "thmMbBuiltinLbl",
+      "value": "Built-in Menu Items (uncheck any item to hide it)",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
       "key": "thmMbColDef",
       "value": "Light (Surface)",
       "scope": "admin_ui",
@@ -1019,12 +1046,173 @@
       "remark": "internal/templates/admin/project/theme_settings.html"
     },
     {
+      "key": "thmMbColIcon",
+      "value": "Icon",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbColLabel",
+      "value": "Button Label",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
       "key": "thmMbColLt",
       "value": "Light Surface",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
       "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmMbColURL",
+      "value": "Target URL",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbCustomAdd",
+      "value": "+ Add Custom Item",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbCustomDel",
+      "value": "Remove",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbCustomLbl",
+      "value": "Custom Shortcut Buttons (up to 4 extra items; 6 max total)",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbDefBadge",
+      "value": "Default",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbFoldNote",
+      "value": "Toggle built-in items and add up to 4 custom shortcuts (max 6 visible)",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoChat",
+      "value": "Chat / Support",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoComp",
+      "value": "Compass",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoFlame",
+      "value": "Hot / Flame",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoGift",
+      "value": "Gift",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoGlobe",
+      "value": "Globe",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoHeart",
+      "value": "Heart",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoLink",
+      "value": "Link",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoMark",
+      "value": "Bookmark",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoPhone",
+      "value": "Phone",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoShld",
+      "value": "Shield",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoSpark",
+      "value": "Sparkles",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoStar",
+      "value": "Star",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoTag",
+      "value": "Tag / Promo",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbIcoTruck",
+      "value": "Shipping",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbLabelHint",
+      "value": "e.g. Support / Deals",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
     },
     {
       "key": "thmMbLblDef",
@@ -1051,44 +1239,67 @@
       "remark": "internal/templates/admin/project/theme_settings.html"
     },
     {
-      "key": "thmMbP1",
-      "value": "Home · Shop · Cart · Account (Recommended)",
+      "key": "thmMbMenuFold",
+      "value": "Mobile Bottom Bar Items & Custom Links",
       "scope": "admin_ui",
-      "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/admin/project/theme_settings.html"
+      "remark": "project: 主题设置移动端底部栏配置"
     },
     {
-      "key": "thmMbP2",
-      "value": "Shop · Cart · Account",
+      "key": "thmMbOptAcc",
+      "value": "Account",
       "scope": "admin_ui",
-      "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/admin/project/theme_settings.html"
+      "remark": "project: 主题设置移动端底部栏配置"
     },
     {
-      "key": "thmMbP3",
-      "value": "Home · Shop · Articles · Cart · Account",
+      "key": "thmMbOptBlog",
+      "value": "Articles",
       "scope": "admin_ui",
-      "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/admin/project/theme_settings.html"
+      "remark": "project: 主题设置移动端底部栏配置"
     },
     {
-      "key": "thmMbP4",
-      "value": "Home · Shop · Orders · Cart · Account",
+      "key": "thmMbOptCart",
+      "value": "Cart",
       "scope": "admin_ui",
-      "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/admin/project/theme_settings.html"
+      "remark": "project: 主题设置移动端底部栏配置"
     },
     {
-      "key": "thmMbP5",
-      "value": "Shop · Articles · Cart · Account",
+      "key": "thmMbOptHome",
+      "value": "Home",
       "scope": "admin_ui",
-      "httpCode": 200,
       "category": "project",
-      "remark": "internal/templates/admin/project/theme_settings.html"
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbOptOrd",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbOptShop",
+      "value": "Shop",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbOptSrch",
+      "value": "Search",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
+    },
+    {
+      "key": "thmMbUrlHint",
+      "value": "/deals or https://...",
+      "scope": "admin_ui",
+      "category": "project",
+      "remark": "project: 主题设置移动端底部栏配置"
     },
     {
       "key": "thmMobileBar",

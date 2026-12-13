@@ -32,7 +32,10 @@ func SaveThemeForm(ctx context.Context, themes themeFormWriter, id string, form 
 	if theme == nil {
 		return nil, ErrThemeNotFound
 	}
-	var current builder.StructureBindings
+	var current struct {
+		builder.StructureBindings
+		MobileToolbar builder.ThemeMobileToolbar `json:"mobileToolbar"`
+	}
 	if len(theme.Settings) > 0 {
 		_ = json.Unmarshal(theme.Settings, &current)
 	}
@@ -43,10 +46,14 @@ func SaveThemeForm(ctx context.Context, themes themeFormWriter, id string, form 
 	sentinel := form.StructureTemplateFields
 	slots = applyNamedSlotTemplate(slots, "announcement", sentinel, form.AnnouncementTemplateID, current.SlotTemplates["announcement"])
 	slots = applyNamedSlotTemplate(slots, "popup", sentinel, form.PopupTemplateID, current.SlotTemplates["popup"])
+	ts, err := themeSettingsFromForm(form, current.MobileToolbar)
+	if err != nil {
+		return nil, &InvalidThemeForm{Err: err}
+	}
 	settings, err := json.Marshal(struct {
 		builder.ThemeSettings
 		builder.StructureBindings
-	}{themeSettingsFromForm(form), builder.StructureBindings{
+	}{ts, builder.StructureBindings{
 		HeaderTemplateID: StructureTemplateFormValue(sentinel, form.HeaderTemplateID, current.HeaderTemplateID),
 		FooterTemplateID: StructureTemplateFormValue(sentinel, form.FooterTemplateID, current.FooterTemplateID),
 		SlotTemplates:    slots,
@@ -62,7 +69,11 @@ func SaveThemeForm(ctx context.Context, themes themeFormWriter, id string, form 
 }
 
 // themeSettingsFromForm 保留主题设置表单的字段归一规则。
-func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq) builder.ThemeSettings {
+func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq, currentToolbar builder.ThemeMobileToolbar) (builder.ThemeSettings, error) {
+	mt, err := themeMobileToolbarFromForm(form, currentToolbar)
+	if err != nil {
+		return builder.ThemeSettings{}, err
+	}
 	return builder.ThemeSettings{
 
 		Images: builder.ThemeImages{
@@ -116,13 +127,71 @@ func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq) builder.ThemeS
 			ViewTransitionStyle: strings.TrimSpace(form.MotionViewTransitionStyle),
 			ViewTransitions:     strings.TrimSpace(form.MotionViewTransitionStyle) != "" && strings.TrimSpace(form.MotionViewTransitionStyle) != "off",
 		},
-		MobileToolbar: builder.ThemeMobileToolbar{
-			Enabled:    strings.TrimSpace(form.MobileToolbarEnabled),
-			Items:      strings.TrimSpace(form.MobileToolbarItems),
-			ShowLabels: strings.TrimSpace(form.MobileToolbarShowLabels),
-			Scheme:     strings.TrimSpace(form.MobileToolbarScheme),
-		},
+		MobileToolbar: mt,
+	}, nil
+}
+
+func themeMobileToolbarFromForm(form *projectdto.ThemeSettingsFormReq, current builder.ThemeMobileToolbar) (builder.ThemeMobileToolbar, error) {
+	out := builder.ThemeMobileToolbar{
+		Enabled:    strings.TrimSpace(form.MobileToolbarEnabled),
+		AutoHide:   strings.TrimSpace(form.MobileToolbarAutoHide),
+		ShowLabels: strings.TrimSpace(form.MobileToolbarShowLabels),
+		Scheme:     strings.TrimSpace(form.MobileToolbarScheme),
 	}
+	if strings.TrimSpace(form.MobileToolbarFields) != "1" {
+		out.Items = firstNonEmpty(strings.TrimSpace(form.MobileToolbarItems), current.Items)
+		out.Custom = current.Custom
+		return out, nil
+	}
+	out.Items = mobileToolbarBuiltinFormValue(form.MobileToolbarBuiltin)
+	custom, err := MobileToolbarCustomFormValues(form.MobileToolbarCustomLabel, form.MobileToolbarCustomURL, form.MobileToolbarCustomIcon)
+	if err != nil {
+		return out, err
+	}
+	out.Custom = custom
+	return out, nil
+}
+
+func mobileToolbarBuiltinFormValue(selected []string) string {
+	seen := make(map[string]bool, len(selected))
+	keys := make([]string, 0, len(selected))
+	for _, raw := range selected {
+		k := strings.TrimSpace(raw)
+		if k == "" || seen[k] {
+			continue
+		}
+		seen[k] = true
+		keys = append(keys, k)
+	}
+	if len(keys) == 0 {
+		return builder.MobileToolbarNoBuiltins
+	}
+	return strings.Join(keys, ",")
+}
+
+// MobileToolbarCustomFormValues 配对自定义底栏按钮的静态平行数组，跳过名称与链接均为空的占位行。
+func MobileToolbarCustomFormValues(labels, urls, icons []string) ([]builder.ThemeMobileToolbarItem, error) {
+	if len(labels) != len(urls) || (len(icons) > 0 && len(icons) != len(labels)) {
+		return nil, errors.New("theme mobile toolbar custom items are not pairable")
+	}
+	var out []builder.ThemeMobileToolbarItem
+	for i := range labels {
+		label := strings.TrimSpace(labels[i])
+		rawURL := strings.TrimSpace(urls[i])
+		var icon string
+		if i < len(icons) {
+			icon = strings.TrimSpace(icons[i])
+		}
+		if label == "" && rawURL == "" {
+			continue
+		}
+		out = append(out, builder.ThemeMobileToolbarItem{
+			Label: label,
+			URL:   rawURL,
+			Icon:  icon,
+		})
+	}
+	return out, nil
 }
 
 func themeButtonFromForm(form *projectdto.ThemeSettingsFormReq) builder.ThemeButton {

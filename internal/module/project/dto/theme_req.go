@@ -103,8 +103,14 @@ type ThemeSettingsFormReq struct {
 	MotionDefaultEntrance     string `form:"motion.entrance"`
 	MotionViewTransitionStyle string `form:"motion.viewTransitionStyle"`
 
-	MobileToolbarEnabled    string `form:"mobileToolbar.enabled"`
-	MobileToolbarItems      string `form:"mobileToolbar.items"`
-	MobileToolbarShowLabels string `form:"mobileToolbar.showLabels"`
-	MobileToolbarScheme     string `form:"mobileToolbar.scheme"`
+	MobileToolbarEnabled     string   `form:"mobileToolbar.enabled"`
+	MobileToolbarAutoHide    string   `form:"mobileToolbar.autoHide"`
+	MobileToolbarItems       string   `form:"mobileToolbar.items"`
+	MobileToolbarShowLabels  string   `form:"mobileToolbar.showLabels"`
+	MobileToolbarScheme      string   `form:"mobileToolbar.scheme"`
+	MobileToolbarFields      string   `form:"mobileToolbarFields"`
+	MobileToolbarBuiltin     []string `form:"mobileToolbarBuiltin"`
+	MobileToolbarCustomLabel []string `form:"mobileToolbarCustomLabel"`
+	MobileToolbarCustomURL   []string `form:"mobileToolbarCustomURL"`
+	MobileToolbarCustomIcon  []string `form:"mobileToolbarCustomIcon"`
 }

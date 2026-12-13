@@ -54,6 +54,7 @@ func DefaultThemeSettings() *ThemeSettings {
 			Items:      "home,shop,cart,account",
 			ShowLabels: "on",
 			Scheme:     "light",
+			AutoHide:   "on",
 		},
 	}
 }

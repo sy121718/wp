@@ -54,17 +54,15 @@ var themeLabelKeys = map[string]string{
 	"动效":      projectenums.ThemeSettingsLabelMotion,
 	"移动端底部栏":   projectenums.ThemeSettingsLabelMobileToolbar,
 	"显示断点":     projectenums.ThemeSettingsLabelMobBarBreak,
-	"预设导航项":    projectenums.ThemeSettingsLabelMobBarItems,
+	"下滑自动隐藏":   projectenums.ThemeSettingsLabelMobBarAutoHide,
 	"显示文字标签":   projectenums.ThemeSettingsLabelMobBarLabels,
 	"底栏配色":     projectenums.ThemeSettingsLabelMobBarScheme,
 	"关闭（不显示）":  projectenums.ThemeSettingsLabelOptMbOff,
 	"开启 · 仅手机 (≤767px)":     projectenums.ThemeSettingsLabelOptMbPhone,
 	"开启 · 手机与平板 (≤1024px)": projectenums.ThemeSettingsLabelOptMbTablet,
-	"首页 · 商店 · 购物车 · 我的（推荐）": projectenums.ThemeSettingsLabelOptMbPresetHome,
-	"商店 · 购物车 · 我的":          projectenums.ThemeSettingsLabelOptMbPresetCore,
-	"首页 · 商店 · 文章 · 购物车 · 我的": projectenums.ThemeSettingsLabelOptMbPresetBlog,
-	"首页 · 商店 · 订单 · 购物车 · 我的": projectenums.ThemeSettingsLabelOptMbPresetOrd,
-	"商店 · 文章 · 购物车 · 我的":      projectenums.ThemeSettingsLabelOptMbPresetCat,
+	"开启 · 下滑隐藏（默认）":         projectenums.ThemeSettingsLabelOptMbAhDef,
+	"开启 · 下滑隐藏，上滑恢复":       projectenums.ThemeSettingsLabelOptMbAhOn,
+	"关闭 · 始终固定在底部":        projectenums.ThemeSettingsLabelOptMbAhOff,
 	"显示（默认）":   projectenums.ThemeSettingsLabelOptMbLblDef,
 	"显示标签":     projectenums.ThemeSettingsLabelOptMbLblOn,
 	"仅图标":      projectenums.ThemeSettingsLabelOptMbLblIcon,
@@ -249,14 +247,8 @@ var themeFieldGroups = []themeFieldGroup{{Title: "颜色", Fields: []themeField{
 	{Title: "移动端底部栏", Fields: []themeField{
 		{Label: "显示断点", Path: "mobileToolbar.enabled", Name: "mobileToolbar.enabled", Kind: "select",
 			Options: optionsOf("", "关闭（不显示）", "mobile", "开启 · 仅手机 (≤767px)", "tablet", "开启 · 手机与平板 (≤1024px)", "off", "关闭")},
-		{Label: "预设导航项", Path: "mobileToolbar.items", Name: "mobileToolbar.items", Kind: "select",
-			Options: optionsOf(
-				"", "首页 · 商店 · 购物车 · 我的（推荐）",
-				"shop,cart,account", "商店 · 购物车 · 我的",
-				"home,shop,articles,cart,account", "首页 · 商店 · 文章 · 购物车 · 我的",
-				"home,shop,orders,cart,account", "首页 · 商店 · 订单 · 购物车 · 我的",
-				"shop,articles,cart,account", "商店 · 文章 · 购物车 · 我的",
-			)},
+		{Label: "下滑自动隐藏", Path: "mobileToolbar.autoHide", Name: "mobileToolbar.autoHide", Kind: "select",
+			Options: optionsOf("", "开启 · 下滑隐藏（默认）", "on", "开启 · 下滑隐藏，上滑恢复", "off", "关闭 · 始终固定在底部")},
 		{Label: "显示文字标签", Path: "mobileToolbar.showLabels", Name: "mobileToolbar.showLabels", Kind: "select",
 			Options: optionsOf("", "显示（默认）", "on", "显示标签", "off", "仅图标")},
 		{Label: "底栏配色", Path: "mobileToolbar.scheme", Name: "mobileToolbar.scheme", Kind: "select",
@@ -448,7 +440,116 @@ func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) *themeS
 		_ = json.Unmarshal(theme.Settings, &rawSettings)
 	}
 	data.Groups = buildThemeGroups(rawSettings)
+	data.MobileToolbarBuiltins = buildMobileToolbarBuiltins(ts.MobileToolbar.Items)
+	data.MobileToolbarCustom = buildMobileToolbarCustom(ts.MobileToolbar.Custom)
+	data.MobileToolbarIconOptions = buildMobileToolbarIconOptions()
 	return data
+}
+
+func mobileToolbarBuiltinFact(key, fallback string) (string, string) {
+	switch key {
+	case "home":
+		return projectenums.ThemeSettingsLabelMobOptHome, fallback
+	case "shop":
+		return projectenums.ThemeSettingsLabelMobOptShop, fallback
+	case "cart":
+		return projectenums.ThemeSettingsLabelMobOptCart, fallback
+	case "account":
+		return projectenums.ThemeSettingsLabelMobOptAccount, fallback
+	case "articles":
+		return projectenums.ThemeSettingsLabelMobOptArticles, fallback
+	case "orders":
+		return projectenums.ThemeSettingsLabelMobOptOrders, fallback
+	case "search":
+		return projectenums.ThemeSettingsLabelMobOptSearch, fallback
+	default:
+		return "", fallback
+	}
+}
+
+func buildMobileToolbarBuiltins(itemsRaw string) []projectdto.MobileToolbarBuiltinOptionResp {
+	checkedSet := make(map[string]bool)
+	for _, k := range builder.MobileToolbarItemKeys(itemsRaw) {
+		checkedSet[k] = true
+	}
+	defs := builder.MobileToolbarBuiltins()
+	out := make([]projectdto.MobileToolbarBuiltinOptionResp, 0, len(defs))
+	for _, d := range defs {
+		lblKey, lblFallback := mobileToolbarBuiltinFact(d.Key, d.Fallback)
+		out = append(out, projectdto.MobileToolbarBuiltinOptionResp{
+			Key:           d.Key,
+			Path:          d.Path,
+			LabelKey:      lblKey,
+			LabelFallback: lblFallback,
+			DefaultOn:     d.DefaultOn,
+			Checked:       checkedSet[d.Key],
+		})
+	}
+	return out
+}
+
+func buildMobileToolbarCustom(custom []builder.ThemeMobileToolbarItem) []projectdto.MobileToolbarCustomItemResp {
+	if len(custom) == 0 {
+		return nil
+	}
+	out := make([]projectdto.MobileToolbarCustomItemResp, 0, len(custom))
+	for _, it := range custom {
+		out = append(out, projectdto.MobileToolbarCustomItemResp{
+			Label: it.Label,
+			URL:   it.URL,
+			Icon:  it.Icon,
+		})
+	}
+	return out
+}
+
+func mobileToolbarIconFact(name string) (string, string) {
+	switch name {
+	case "star":
+		return projectenums.ThemeSettingsLabelMobIcoStar, "星标 (star)"
+	case "sparkles":
+		return projectenums.ThemeSettingsLabelMobIcoSpark, "精选 (sparkles)"
+	case "tag":
+		return projectenums.ThemeSettingsLabelMobIcoTag, "促销标签 (tag)"
+	case "gift":
+		return projectenums.ThemeSettingsLabelMobIcoGift, "礼遇 (gift)"
+	case "message-circle":
+		return projectenums.ThemeSettingsLabelMobIcoChat, "客服消息 (message-circle)"
+	case "phone":
+		return projectenums.ThemeSettingsLabelMobIcoPhone, "电话 (phone)"
+	case "compass":
+		return projectenums.ThemeSettingsLabelMobIcoComp, "探索 (compass)"
+	case "flame":
+		return projectenums.ThemeSettingsLabelMobIcoFlame, "热门 (flame)"
+	case "heart":
+		return projectenums.ThemeSettingsLabelMobIcoHeart, "收藏 (heart)"
+	case "bookmark":
+		return projectenums.ThemeSettingsLabelMobIcoMark, "书签 (bookmark)"
+	case "link":
+		return projectenums.ThemeSettingsLabelMobIcoLink, "链接 (link)"
+	case "globe":
+		return projectenums.ThemeSettingsLabelMobIcoGlobe, "官网 (globe)"
+	case "shield-check":
+		return projectenums.ThemeSettingsLabelMobIcoShield, "保障 (shield-check)"
+	case "truck":
+		return projectenums.ThemeSettingsLabelMobIcoTruck, "物流 (truck)"
+	default:
+		return "", name
+	}
+}
+
+func buildMobileToolbarIconOptions() []projectdto.MobileToolbarIconOptionResp {
+	icons := builder.MobileToolbarCustomIcons()
+	out := make([]projectdto.MobileToolbarIconOptionResp, 0, len(icons))
+	for _, name := range icons {
+		k, fb := mobileToolbarIconFact(name)
+		out = append(out, projectdto.MobileToolbarIconOptionResp{
+			Value:         name,
+			LabelKey:      k,
+			LabelFallback: fb,
+		})
+	}
+	return out
 }
 
 func (h *themeAdminHandle) SaveThemeSettings(c *web.Ctx) {
@@ -557,6 +658,24 @@ func themeSettingsEchoForm(c *web.Ctx, data *themeSettingsData) {
 			data.SlotTemplates[slot] = val
 		} else if strings.TrimSpace(sentinel) == "1" {
 			delete(data.SlotTemplates, slot)
+		}
+	}
+	if strings.TrimSpace(values.Get("mobileToolbarFields")) == "1" {
+		checked := make(map[string]bool)
+		for _, k := range values["mobileToolbarBuiltin"] {
+			if trimmed := strings.TrimSpace(k); trimmed != "" {
+				checked[trimmed] = true
+			}
+		}
+		for i := range data.MobileToolbarBuiltins {
+			data.MobileToolbarBuiltins[i].Checked = checked[data.MobileToolbarBuiltins[i].Key]
+		}
+		if items, err := projectservice.MobileToolbarCustomFormValues(
+			values["mobileToolbarCustomLabel"],
+			values["mobileToolbarCustomURL"],
+			values["mobileToolbarCustomIcon"],
+		); err == nil {
+			data.MobileToolbarCustom = buildMobileToolbarCustom(items)
 		}
 	}
 }
