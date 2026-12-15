@@ -254,6 +254,16 @@ func (m *Model) ListByPage(ctx context.Context, pageID string) (list []PageArtif
 	return list, err
 }
 
+// ListAllHashes 返回产物表中全部内容 hash（供跨模块孤儿文件对账保护）。
+func (m *Model) ListAllHashes(ctx context.Context) (hashes []string, err error) {
+	err = m.db.WithContext(ctx).Model(&PageArtifactEntity{}).
+		Distinct("artifact_hash").Pluck("artifact_hash", &hashes).Error
+	if err != nil {
+		return nil, err
+	}
+	return hashes, nil
+}
+
 func (m *Model) ListGCCandidates(ctx context.Context, before time.Time, excludeIDs []string) (list []GCCandidate, err error) {
 	if len(excludeIDs) == 0 {
 		return nil, nil

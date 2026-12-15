@@ -259,7 +259,11 @@ func (s *Service) Delete(ctx context.Context, req *presentationdto.DeleteReq) (e
 		return txErr
 	}
 
-	return s.completeDeactivationIntent(ctx, inst, intent)
+	if derr := s.completeDeactivationIntent(ctx, inst, intent); derr != nil {
+		return derr
+	}
+	s.scheduleSiteFilesRefresh(ctx, inst.ProjectID)
+	return nil
 }
 
 func (s *Service) instanceActivePaths(ctx context.Context, inst *presentationmodel.InstanceEntity) []string {

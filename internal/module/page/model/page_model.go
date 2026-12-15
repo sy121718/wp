@@ -330,19 +330,14 @@ func (m *Model) MarkStaleByIDs(ctx context.Context, projectID string, ids []stri
 
 const blockRefMatchCond = `jsonb_path_query_array(draft_document, '$.**.blockId') @> jsonb_build_array(?::text)`
 
-const blockStructureMatchCond = `(draft_document->'settings'->'structure'->>'headerBlockId' = ?::text
-			OR draft_document->'settings'->'structure'->>'footerBlockId' = ?::text
-			OR jsonb_path_query_array(draft_document, '$.settings.structure.slots.*') @> jsonb_build_array(?::text))`
-
 func (m *Model) CountBlockReference(ctx context.Context, projectID, blockID string) (count int64, err error) {
 	if strings.TrimSpace(projectID) == "" {
 		return 0, ErrProjectRequired
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Model(&PageEntity{}).
-			Where("project_id = ? AND deleted_at IS NULL AND ("+
-				blockRefMatchCond+" OR "+blockStructureMatchCond+")",
-				projectID, blockID, blockID, blockID, blockID,
+			Where("project_id = ? AND deleted_at IS NULL AND "+blockRefMatchCond,
+				projectID, blockID,
 			).Count(&count).Error
 	})
 	return count, err
@@ -362,10 +357,10 @@ func (m *Model) ListBlockSourceRefs(ctx context.Context, projectID, blockID stri
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 
 		return tx.Table(tableNamePages).
-			Select("id::text AS id, draft_path, ("+blockRefMatchCond+") AS in_document, ("+blockStructureMatchCond+") AS in_structure",
-				blockID, blockID, blockID, blockID).
-			Where("project_id = ? AND deleted_at IS NULL AND (("+blockRefMatchCond+") OR ("+blockStructureMatchCond+"))",
-				projectID, blockID, blockID, blockID, blockID).
+			Select("id::text AS id, draft_path, ("+blockRefMatchCond+") AS in_document, false AS in_structure",
+				blockID).
+			Where("project_id = ? AND deleted_at IS NULL AND ("+blockRefMatchCond+")",
+				projectID, blockID).
 			Order("draft_path ASC, id ASC").
 			Find(&rows).Error
 	})
@@ -394,17 +389,44 @@ func (m *Model) ListBlockRevisionRefs(ctx context.Context, projectID, blockID st
 	return rows, err
 }
 
+// MarkStaleForBlock 通过 page_dependencies 依赖闭包反查引用该全局块的页面：
+// 覆盖手工页面、页眉/页脚结构模板内嵌块与块嵌块（由调用方传入闭包后的块集合）。
 func (m *Model) MarkStaleForBlock(ctx context.Context, projectID, blockID string) (ids []string, err error) {
+	return m.MarkStaleByBlockDependencies(ctx, projectID, []string{blockID}, time.Now().UTC())
+}
+
+func (m *Model) MarkStaleByBlockDependencies(ctx context.Context, projectID string, blockIDs []string, at time.Time) (ids []string, err error) {
 	if strings.TrimSpace(projectID) == "" {
 		return nil, ErrProjectRequired
 	}
+	keys := make([]string, 0, len(blockIDs))
+	seen := map[string]bool{}
+	for _, id := range blockIDs {
+		id = strings.TrimSpace(id)
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		keys = append(keys, "block:"+id)
+	}
+	if len(keys) == 0 {
+		return nil, nil
+	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		affected := tx.WithContext(ctx).
+			Table(tableNamePageDependencies+" AS d").
+			Select("DISTINCT d.page_id").
+			Joins("JOIN "+tableNamePages+" p ON p.id = d.page_id").
+			Where("d.dependency_kind = ? AND d.dependency_key IN ?", "block", keys).
+			Where("p.project_id = ? AND p.deleted_at IS NULL", projectID).
+			Where("d.artifact_id IN (p.active_artifact_id, p.staged_artifact_id)" +
+				" OR d.artifact_id IN (SELECT artifact_id FROM " + tableNamePagePublications + " WHERE page_id = p.id)" +
+				" OR d.artifact_id IN (SELECT artifact_id FROM " + tableNamePageStagings + " WHERE page_id = p.id)")
 		var rows []PageEntity
-		if err := tx.Model(&rows).
-			Where("project_id = ? AND deleted_at IS NULL AND ("+blockRefMatchCond+" OR "+blockStructureMatchCond+")",
-				projectID, blockID, blockID, blockID, blockID).
+		if err := tx.WithContext(ctx).Model(&rows).
+			Where("project_id = ? AND deleted_at IS NULL AND id IN (?)", projectID, affected).
 			Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).
-			Updates(staleMarkUpdates(time.Now().UTC())).Error; err != nil {
+			Updates(staleMarkUpdates(at)).Error; err != nil {
 			return err
 		}
 		ids = pageIDsOf(rows)

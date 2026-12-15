@@ -441,6 +441,7 @@ func (s *Service) commitPublish(ctx context.Context, inst *presentationmodel.Ins
 		pinged = append(pinged, results[i].accessPath)
 	}
 	s.notifyIndexNow(ctx, inst, pinged...)
+	s.scheduleSiteFilesRefresh(ctx, inst.ProjectID)
 	return primaryArtifactID2, timing, nil
 }
 

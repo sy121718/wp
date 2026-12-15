@@ -2,6 +2,7 @@ package pagemodel
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	json "go_wp/pkg/jsonx"
 	"strings"
@@ -116,14 +117,14 @@ func (m *Model) MoveDraftPathTx(ctx context.Context, tx *gorm.DB, projectID, pag
 		Updates(mergeInputChange(map[string]any{"draft_path": newPath}, at)).Error
 }
 
-func (m *Model) MarkPublishedLangTx(ctx context.Context, tx *gorm.DB, projectID string, rec PublicationRecord) error {
+func (m *Model) MarkPublishedLangTx(ctx context.Context, tx *gorm.DB, projectID string, rec PublicationRecord, requiredLangs ...string) error {
 	if err := rls.ScopeTx(tx, projectID); err != nil {
 		return err
 	}
 	row := &PublicationEntity{
 		PageID: rec.PageID, Lang: rec.Lang, ActivePath: rec.ActivePath,
 		ArtifactHash: rec.ArtifactHash, PublishedAt: rec.PublishedAt, UpdatedAt: rec.PublishedAt,
-		ReceiptID: rec.receiptIDColumn(),
+		ReceiptID: rec.receiptIDColumn(), InputVersion: rec.InputVersion,
 	}
 	if rec.ArtifactID != "" {
 		id := rec.ArtifactID
@@ -132,19 +133,71 @@ func (m *Model) MarkPublishedLangTx(ctx context.Context, tx *gorm.DB, projectID 
 	if cerr := tx.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "page_id"}, {Name: "lang"}},
 		DoUpdates: clause.AssignmentColumns([]string{
-			"active_path", "artifact_id", "artifact_hash", "published_at", "update_time", "receipt_id",
+			"active_path", "artifact_id", "artifact_hash", "published_at", "update_time", "receipt_id", "input_version",
 		}),
 	}).Create(row).Error; cerr != nil {
 		return cerr
 	}
+	updates := map[string]any{
+		"active_artifact_id": rec.ArtifactID,
+		"active_path":        rec.ActivePath,
+		"published_at":       rec.PublishedAt,
+		"update_time":        rec.PublishedAt,
+	}
+	// requiredLangs 非空时按多语对齐口径决定是否清除 stale：
+	// 全部启用语种都已发布且对齐当前 input_version、且没有构建失败，才允许置 false。
+	if len(requiredLangs) > 0 {
+		uniq := make([]string, 0, len(requiredLangs))
+		seen := map[string]bool{}
+		for _, lang := range requiredLangs {
+			lang = strings.TrimSpace(lang)
+			if lang == "" || seen[lang] {
+				continue
+			}
+			seen[lang] = true
+			uniq = append(uniq, lang)
+		}
+		target := rec.InputVersion
+		if target <= 0 {
+			var page struct {
+				InputVersion  int64      `gorm:"column:input_version"`
+				RebuildFailed *time.Time `gorm:"column:rebuild_failed_at"`
+			}
+			if err := tx.WithContext(ctx).Model(&PageEntity{}).
+				Select("input_version, rebuild_failed_at").
+				Where("id = ? AND project_id = ? AND deleted_at IS NULL", rec.PageID, projectID).
+				Scan(&page).Error; err != nil {
+				return err
+			}
+			target = page.InputVersion
+		}
+		var aligned int64
+		if len(uniq) > 0 {
+			if err := tx.WithContext(ctx).Model(&PublicationEntity{}).
+				Where("page_id = ? AND lang IN ? AND input_version >= ?", rec.PageID, uniq, target).
+				Count(&aligned).Error; err != nil {
+				return err
+			}
+		}
+		var failed struct {
+			RebuildFailedAt sql.NullTime `gorm:"column:rebuild_failed_at"`
+		}
+		if err := tx.WithContext(ctx).Model(&PageEntity{}).
+			Select("rebuild_failed_at").
+			Where("id = ? AND project_id = ?", rec.PageID, projectID).
+			Scan(&failed).Error; err != nil {
+			return err
+		}
+		if len(uniq) > 0 && int(aligned) == len(uniq) && !failed.RebuildFailedAt.Valid {
+			updates["stale"] = false
+			updates["rebuild_failed_at"] = nil
+			updates["rebuild_failed_stage"] = nil
+		}
+	} else {
+		updates["stale"] = false
+	}
 	return tx.WithContext(ctx).Model(&PageEntity{}).Where("id = ? AND deleted_at IS NULL", rec.PageID).
-		Updates(map[string]any{
-			"active_artifact_id": rec.ArtifactID,
-			"active_path":        rec.ActivePath,
-			"published_at":       rec.PublishedAt,
-			"stale":              false,
-			"update_time":        rec.PublishedAt,
-		}).Error
+		Updates(updates).Error
 }
 
 func (m *Model) MarkStagedLangTx(ctx context.Context, tx *gorm.DB, projectID, pageID, lang, artifactID, artifactHash string, draftVersion int64, at time.Time) error {

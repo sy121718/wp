@@ -240,11 +240,45 @@ func (s *Service) enqueueStaleRebuilds(ctx context.Context, ids []string) error 
 		return nil
 	}
 	items := make([][2]string, 0, len(ids))
-	for _, id := range ids {
-		if ctx.Err() != nil {
-			break
+	if s.project == nil {
+		for _, id := range ids {
+			items = append(items, [2]string{id, ""})
 		}
-		items = append(items, [2]string{id, s.projectOfInstance(ctx, id)})
+	} else {
+		projects, perr := s.project.List(ctx)
+		if perr != nil {
+			logger.Scene("dependency").With("affected", len(ids)).
+				Error(perr, "自动重建批量入队失败（实例保持 stale）")
+			return nil
+		}
+		remaining := make(map[string]bool, len(ids))
+		for _, id := range ids {
+			if strings.TrimSpace(id) != "" {
+				remaining[id] = true
+			}
+		}
+		for _, p := range projects {
+			if ctx.Err() != nil || len(remaining) == 0 {
+				break
+			}
+			pending := make([]string, 0, len(remaining))
+			for id := range remaining {
+				pending = append(pending, id)
+			}
+			hit, herr := s.m.InstanceIDsInProject(ctx, p.ID, pending)
+			if herr != nil {
+				continue
+			}
+			for _, id := range hit {
+				if remaining[id] {
+					items = append(items, [2]string{id, p.ID})
+					delete(remaining, id)
+				}
+			}
+		}
+	}
+	if len(items) == 0 {
+		return nil
 	}
 	queued, err := s.buildQueue.EnqueuePresentationBuilds(ctx, items)
 	if err != nil {
@@ -357,7 +391,8 @@ func (s *Service) PreviewInstance(ctx context.Context, req *presentationdto.Prev
 		tpl = &override
 	}
 
-	html, err := s.renderHTML(ctx, req.EntityType, req.EntityID, l10n.EntityRef{}, "", "", projectID, "", nil, tpl, nil,
+	html, err := s.renderHTML(ctx, req.EntityType, req.EntityID,
+		l10n.EntityRef{Type: req.EntityType, ID: req.EntityID}, "", "", projectID, strings.TrimSpace(req.Lang), nil, tpl, nil,
 		builder.CompileModePreview, nil, nil)
 	if err != nil {
 		return nil, presentationenums.ErrDetail(presentationenums.ErrBuildFailed, err.Error())

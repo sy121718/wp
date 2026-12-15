@@ -12,6 +12,7 @@ import (
 	"go_wp/internal/builder/publish"
 	blockcontract "go_wp/internal/module/block/contract"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/logger"
 )
 
 func (s *Service) mergeActiveTheme(ctx context.Context, projectID string, doc json.RawMessage) (json.RawMessage, error) {
@@ -119,12 +120,14 @@ func (s *Service) MarkStaleForBlock(ctx context.Context, blockID string) (ids []
 	if err != nil {
 		return nil, err
 	}
+	blockIDs := s.blockDependencyClosure(ctx, blockID)
 	hit := &staleIDCollector{}
+	at := time.Now().UTC()
 	for _, projectID := range projectIDs {
 		if ctx.Err() != nil {
 			break
 		}
-		ids, merr := s.model.MarkStaleForBlock(ctx, projectID, blockID)
+		ids, merr := s.model.MarkStaleByBlockDependencies(ctx, projectID, blockIDs, at)
 		if merr != nil {
 			return nil, merr
 		}
@@ -133,6 +136,43 @@ func (s *Service) MarkStaleForBlock(ctx context.Context, blockID string) (ids []
 	affected := hit.list()
 	s.logStaleImpact(ctx, "block:"+blockID, affected)
 	return affected, nil
+}
+
+// blockDependencyClosure 沿「块文档引用块」的关系递归扩展变更块闭包；
+// 页面 page_dependencies 记录构建时实际命中的块集合（含结构模板内嵌块）。
+func (s *Service) blockDependencyClosure(ctx context.Context, blockID string) []string {
+	start := strings.TrimSpace(blockID)
+	if start == "" {
+		return nil
+	}
+	if s.blocks == nil {
+		return []string{start}
+	}
+	seen := map[string]bool{start: true}
+	queue := []string{start}
+	out := []string{start}
+	for len(queue) > 0 && len(out) < 256 {
+		cur := queue[0]
+		queue = queue[1:]
+		refs, err := s.blocks.ListBlockSourceRefs(ctx, cur)
+		if err != nil {
+			logger.Scene("block").With("block_id", cur).Error(err, "递归反查块引用失败（使用已收集闭包）")
+			break
+		}
+		for _, ref := range refs {
+			if ref.Kind != blockcontract.UsageKindBlockDocument {
+				continue
+			}
+			id := strings.TrimSpace(ref.EntityID)
+			if id == "" || seen[id] {
+				continue
+			}
+			seen[id] = true
+			queue = append(queue, id)
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 func (s *Service) CountBlockReference(ctx context.Context, blockID string) (int64, error) {

@@ -19,8 +19,7 @@ const oldBlockRefCond = `draft_document::text LIKE '%"blockId": "' || ?::text ||
 
 const newBlockRefCond = `jsonb_path_query_array(draft_document, '$.**.blockId') @> jsonb_build_array(?::text)`
 
-const blockRefTailCond = ` OR draft_document->'settings'->'structure'->>'headerBlockId' = ?::text
-	OR draft_document->'settings'->'structure'->>'footerBlockId' = ?::text`
+const blockRefTailCond = ``
 
 type blockRefDocCase struct {
 	name    string
@@ -131,8 +130,8 @@ func TestPageBlockReferenceJSONBEquivalence(t *testing.T) {
 
 	for _, blockID := range []string{target, other, "12345", "blk-target-0001-miss", ""} {
 		t.Run("blockID="+blockID, func(t *testing.T) {
-			oldIDs := queryIDs(t, db, oldBlockRefCond+blockRefTailCond, blockID, blockID, blockID)
-			newIDs := queryIDs(t, db, newBlockRefCond+blockRefTailCond, blockID, blockID, blockID)
+			oldIDs := queryIDs(t, db, oldBlockRefCond, blockID)
+			newIDs := queryIDs(t, db, newBlockRefCond, blockID)
 			if strings.Join(oldIDs, ",") != strings.Join(newIDs, ",") {
 				t.Fatalf("结果集不一致 | 旧(LIKE)=%v | 新(JSONB)=%v", oldIDs, newIDs)
 			}
@@ -148,52 +147,73 @@ func TestPageBlockReferenceJSONBEquivalence(t *testing.T) {
 	}
 }
 
-func TestPageMarkStaleForBlockJSONBEquivalence(t *testing.T) {
-	const target, other = "blk-target-0001", "blk-other-0002"
-	db, m := setupBlockRefPages(t, target, other)
+func TestPageMarkStaleForBlockUsesDependencies(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	support.SeedProjectRow(t, db, blockRefProjectID, "块依赖失效站点")
 	ctx := context.Background()
+	m := pagemodel.NewPageModel(db)
 
-	for _, blockID := range []string{target, other, "blk-target-0001-miss"} {
-		t.Run("blockID="+blockID, func(t *testing.T) {
-			expect := queryIDs(t, db, oldBlockRefCond+blockRefTailCond, blockID, blockID, blockID)
-			if err := db.Exec("UPDATE pages SET stale = false").Error; err != nil {
-				t.Fatalf("重置 stale 失败: %v", err)
-			}
-			if _, err := m.MarkStaleForBlock(ctx, blockRefProjectID, blockID); err != nil {
-				t.Fatalf("MarkStaleForBlock 失败: %v", err)
-			}
-			var got []string
-			if err := db.Raw("SELECT id::text FROM pages WHERE stale ORDER BY id::text").Scan(&got).Error; err != nil {
-				t.Fatalf("查询 stale 页面失败: %v", err)
-			}
-			if strings.Join(expect, ",") != strings.Join(got, ",") {
-				t.Fatalf("标记集合不一致 | 旧(LIKE)期望=%v | 实际标记=%v", expect, got)
-			}
-			t.Logf("blockID=%q 标记 %d 条，与旧查询命中集合一致", blockID, len(got))
-		})
+	const target = "blk-target-0001"
+	var pageA, pageB string
+	if err := db.Raw(`INSERT INTO pages (id, project_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
+		VALUES (gen_random_uuid(), $1::uuid, 'home', 'none', '/dep-a', '{"settings":{},"root":[]}', 1, false, now(), now()) RETURNING id::text`, blockRefProjectID).Scan(&pageA).Error; err != nil {
+		t.Fatalf("造页面 A 失败: %v", err)
+	}
+	if err := db.Raw(`INSERT INTO pages (id, project_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
+		VALUES (gen_random_uuid(), $1::uuid, 'home', 'none', '/dep-b', '{"settings":{},"root":[]}', 1, false, now(), now()) RETURNING id::text`, blockRefProjectID).Scan(&pageB).Error; err != nil {
+		t.Fatalf("造页面 B 失败: %v", err)
+	}
+	artifactA, artifactB := "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
+	for _, pair := range []struct{ artifact, page, hash string }{
+		{artifactA, pageA, "hash-a"}, {artifactB, pageB, "hash-b"},
+	} {
+		if err := db.Exec(`INSERT INTO page_artifacts
+			(id, page_id, version, source_document, page_document_schema_version, source_hash, build_input_hash,
+			 artifact_provider, artifact_key, artifact_hash, compiler_version, registry_version, manifest,
+			 created_by, create_time, lang)
+			VALUES ($1::uuid, $2::uuid, 1, '{}'::jsonb, 1, $3, $3, 'local', $3, $3, 'v1', 'r1', '{}'::jsonb,
+			 '00000000-0000-0000-0000-000000000000'::uuid, now(), 'zh-CN')`,
+			pair.artifact, pair.page, pair.hash).Error; err != nil {
+			t.Fatalf("造页面产物失败: %v", err)
+		}
+		if err := db.Exec(`UPDATE pages SET active_artifact_id = $1::uuid WHERE id = $2::uuid`, pair.artifact, pair.page).Error; err != nil {
+			t.Fatalf("绑定页面产物失败: %v", err)
+		}
+	}
+	if err := db.Exec(`INSERT INTO page_dependencies (page_id, artifact_id, dependency_kind, dependency_key, revision, last_checked)
+		VALUES ($1::uuid, $2::uuid, 'block', $3, NULL, now()),
+		       ($4::uuid, $5::uuid, 'block', 'block:blk-other', NULL, now())`,
+		pageA, artifactA, "block:"+target, pageB, artifactB).Error; err != nil {
+		t.Fatalf("写 page_dependencies 失败: %v", err)
+	}
+	ids, err := m.MarkStaleForBlock(ctx, blockRefProjectID, target)
+	if err != nil {
+		t.Fatalf("MarkStaleForBlock 失败: %v", err)
+	}
+	if len(ids) != 1 || ids[0] != pageA {
+		t.Fatalf("只应标记依赖 block:%s 的页面 A，实际 %v", target, ids)
+	}
+	var staleB bool
+	if err := db.Raw(`SELECT stale FROM pages WHERE id = $1::uuid`, pageB).Scan(&staleB).Error; err != nil {
+		t.Fatalf("读取页面 B stale 失败: %v", err)
+	}
+	if staleB {
+		t.Fatalf("未依赖目标块的页面 B 不应被标记 stale")
 	}
 }
 
 func TestPageBlockReferenceIndexUsed(t *testing.T) {
-	const target, other = "blk-target-0001", "blk-other-0002"
-	db, _ := setupBlockRefPages(t, target, other)
+	const target = "blk-target-0001"
+	db, _ := setupBlockRefPages(t, target, "blk-other-0002")
 
-	plan := explainBlockRef(t, db, newBlockRefCond+blockRefTailCond, target, target, target)
-	for _, idx := range []string{"idx_pages_blockref", "idx_pages_structure_header", "idx_pages_structure_footer"} {
-		if !strings.Contains(plan, idx) {
-			t.Fatalf("索引 %s 未被使用，索引与查询表达式可能已漂移 | EXPLAIN: %s", idx, plan)
-		}
+	plan := explainBlockRef(t, db, newBlockRefCond, target)
+	if !strings.Contains(plan, "idx_pages_blockref") {
+		t.Fatalf("JSONB 块引用查询应使用 idx_pages_blockref | EXPLAIN: %s", plan)
 	}
-	if !strings.Contains(plan, "BitmapOr") {
-		t.Fatalf("未走 BitmapOr 合并三个索引，OR 形态可能退化为全表扫 | EXPLAIN: %s", plan)
-	}
-	t.Logf("EXPLAIN（完整 OR 形态）: %s", plan)
-
-	oldPlan := explainBlockRef(t, db, oldBlockRefCond+blockRefTailCond, target, target, target)
+	oldPlan := explainBlockRef(t, db, oldBlockRefCond, target)
 	if strings.Contains(oldPlan, "idx_pages_blockref") {
 		t.Fatalf("旧 LIKE 写法不应命中块引用索引 | EXPLAIN: %s", oldPlan)
 	}
-	t.Logf("旧写法 EXPLAIN（无索引可用）: %s", oldPlan)
 }
 
 func explainBlockRef(t *testing.T, db *gorm.DB, cond string, args ...any) string {

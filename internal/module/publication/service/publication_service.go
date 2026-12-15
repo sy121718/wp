@@ -3,6 +3,7 @@ package pubservice
 import (
 	"context"
 	"strings"
+	"sync"
 
 	"gorm.io/gorm"
 
@@ -24,6 +25,9 @@ type PathKindLookup interface {
 type Service struct {
 	model     *pubmodel.Model
 	pageKinds PathKindLookup
+
+	siteFilesMu      sync.Mutex
+	siteFilesPending map[string]*siteFilesTimer
 }
 
 // NewService 接数据库句柄，在本模块内组合 Model。

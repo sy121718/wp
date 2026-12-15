@@ -799,3 +799,16 @@ func (m *Model) LockPresentationEntityAdvisoryTx(ctx context.Context, tx *gorm.D
 func lockPresentationKeyTx(ctx context.Context, tx *gorm.DB, key string) error {
 	return tx.WithContext(ctx).Exec("SELECT pg_advisory_xact_lock(hashtext(?))", key).Error
 }
+
+// InstanceIDsInProject 返回给定实例 id 集合中属于该工程的实例 id（一次查询，替代 N×P 反查）。
+func (m *Model) InstanceIDsInProject(ctx context.Context, projectID string, ids []string) (hit []string, err error) {
+	if strings.TrimSpace(projectID) == "" || len(ids) == 0 {
+		return nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&InstanceEntity{}).
+			Where("project_id = ? AND deleted_at IS NULL AND id IN ?", projectID, ids).
+			Pluck("id", &hit).Error
+	})
+	return hit, err
+}

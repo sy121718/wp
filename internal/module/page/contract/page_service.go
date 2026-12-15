@@ -252,3 +252,19 @@ type PageQueryReader interface {
 type ArticleCopyReader interface {
 	ListArticleCopies(ctx context.Context, req *pagedto.ArticleCopyListReq) (res []pagedto.ArticleCopyResp, err error)
 }
+
+type previewPageIDKey struct{}
+
+// WithPreviewPageID 让工作台预览携带真实页面 ID，加载该页已审译文快照。
+func WithPreviewPageID(ctx context.Context, pageID string) context.Context {
+	return context.WithValue(ctx, previewPageIDKey{}, pageID)
+}
+
+// PreviewPageID 读取工作台预览携带的页面 ID（缺失返回空串）。
+func PreviewPageID(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+	id, _ := ctx.Value(previewPageIDKey{}).(string)
+	return id
+}

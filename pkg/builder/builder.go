@@ -531,6 +531,13 @@ func buildComponentSchemas() (map[string]json.RawMessage, error) {
 	return out, nil
 }
 
+type rootView struct {
+	view *core.NodeView
+	tag  string
+
+	isSlot bool
+}
+
 func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	cfg := &compileConfig{}
 	for _, opt := range opts {
@@ -631,37 +638,49 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	// 主题组件模板覆盖链：只有声明了 ThemeID 才构造解析器，否则为 nil（不探测任何模板）。
 	ctx.SetComponentTemplateResolver(componentTemplateResolver(cfg.set, cfg.theme))
 
-	type rootView struct {
-		view *core.NodeView
-		tag  string
-
-		isSlot bool
-	}
-
 	rootNodes := expandStructureSlots(work.Root, cfg.structureSlots)
 	if err := configureActions(rootNodes, ctx, cfg.action); err != nil {
 		return nil, err
 	}
+	useNodeCache := cfg.nodeCache != nil && cfg.mode == CompileModePublish
+	themeDigest := ""
+	if useNodeCache {
+		themeDigest = themeDigestOf(cfg.theme)
+	}
 	roots := make([]rootView, 0, len(rootNodes))
+	renderedHTMLs := make([]string, 0, len(rootNodes))
 	var nodeStyles map[string]string
 	if cfg.nodeStyles {
 		nodeStyles = map[string]string{}
 	}
 	for _, n := range rootNodes {
-		// 组件 CSS 在构建视图时就写进 b（CompileCSS），所以节点样式必须在这里
-		// 一对一截取：等到渲染循环再取，b 已经混进了后面所有节点的规则。
 		styleMark := b.Mark()
-		v, verr := NodeViewOf(n, true, ctx)
-		if verr != nil {
-			return nil, verr
+		var rv rootView
+		var html string
+		var err error
+		if useNodeCache {
+			rv, html, _, _, err = renderRootCached(cfg, ctx, n, themeDigest, &b, features, cfg.lang)
+		} else {
+			v, verr := NodeViewOf(n, true, ctx)
+			if verr != nil {
+				return nil, verr
+			}
+			var buf strings.Builder
+			if verr := renderView(cfg.set, ctx, v, &buf); verr != nil {
+				return nil, verr
+			}
+			tag := strings.ToLower(strings.TrimSpace(v.Tag))
+			rv = rootView{view: v, tag: tag, isSlot: isLayoutSlotNode(n)}
+			html = buf.String()
 		}
-		roots = append(roots, rootView{
-			view: v, tag: strings.ToLower(strings.TrimSpace(v.Tag)),
-			isSlot: isLayoutSlotNode(n),
-		})
+		if err != nil {
+			return nil, err
+		}
+		roots = append(roots, rv)
+		renderedHTMLs = append(renderedHTMLs, html)
 		if nodeStyles != nil {
 			if css := core.RenderRules(b.RulesSince(styleMark)); css != "" {
-				nodeStyles[v.NodeID] = css
+				nodeStyles[n.ID] = css
 			}
 		}
 	}
@@ -676,30 +695,14 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 			mainEnd--
 		}
 	}
-	// 节点级缓存只在发布模式启用：预览模式还要往 IncompleteNodes 里累计
-	// 未完成子节点，命中缓存会丢这份事实；画布走单节点编译，不依赖整页缓存。
-	useNodeCache := cfg.nodeCache != nil && cfg.mode == CompileModePublish
-	themeDigest := ""
-	if useNodeCache {
-		themeDigest = themeDigestOf(cfg.theme)
-	}
-	for i, rv := range roots {
+	for i := range roots {
 		if i == mainStart {
 			htmlBuf.WriteString("<main id=\"main-content\">")
 		}
 		if i == mainEnd {
 			htmlBuf.WriteString("</main>")
 		}
-		if useNodeCache && core.CachePolicyOf(rv.view.Type).Cacheable {
-			if err := renderRootWithCache(cfg, ctx, rv.view, rootNodes[i], themeDigest, &b, features, &htmlBuf); err != nil {
-				return nil, err
-			}
-			continue
-		}
-		if verr := renderView(cfg.set, ctx, rv.view, &htmlBuf); verr != nil {
-			return nil, verr
-		}
-
+		htmlBuf.WriteString(renderedHTMLs[i])
 	}
 	if mainStart >= 0 && mainStart < mainEnd && mainEnd == len(roots) {
 		htmlBuf.WriteString("</main>")

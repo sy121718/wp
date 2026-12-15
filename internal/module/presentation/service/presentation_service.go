@@ -320,3 +320,40 @@ func normalizeLocatorIDs(ids []string) []string {
 	}
 	return out
 }
+
+// PurgePresentationGarbage 清理超期未引用的实例产物与文档快照（由页面 GC 周期调用）。
+func (s *Service) PurgePresentationGarbage(ctx context.Context, before time.Time, protectedHashes []string, dryRun bool) (deletedArtifacts, deletedSnapshots int, err error) {
+	if s == nil || s.m == nil || s.project == nil {
+		return 0, 0, nil
+	}
+	projects, err := s.project.List(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, p := range projects {
+		if ctx.Err() != nil {
+			return deletedArtifacts, deletedSnapshots, ctx.Err()
+		}
+		var rows []presentationmodel.OrphanPresentationArtifact
+		var snaps int64
+		terr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			var uerr error
+			rows, snaps, uerr = s.m.PurgePresentationGarbageTx(ctx, tx, p.ID, before, protectedHashes, dryRun)
+			return uerr
+		})
+		if terr != nil {
+			return deletedArtifacts, deletedSnapshots, terr
+		}
+		deletedSnapshots += int(snaps)
+		deletedArtifacts += len(rows)
+		if dryRun {
+			continue
+		}
+		for _, row := range rows {
+			if row.ArtifactHash != "" && s.store != nil {
+				_ = s.store.DeleteArtifact(publish.ArtifactLocator(row.ArtifactHash), row.ArtifactHash)
+			}
+		}
+	}
+	return deletedArtifacts, deletedSnapshots, nil
+}

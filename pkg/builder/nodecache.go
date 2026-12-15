@@ -10,6 +10,7 @@ import (
 
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/cache"
+	"go_wp/pkg/i18n"
 	jsonx "go_wp/pkg/jsonx"
 )
 
@@ -23,6 +24,8 @@ type CompiledNodeArtifact struct {
 	CSS      []core.CSSRule
 	Features []core.FeatureEntry
 	Usage    []NodeUsageFact
+	Tag      string
+	IsSlot   bool
 }
 
 // NodeUsageFact 是一条构建依赖事实（菜单 / 导航 / 区块 / 词条 / 内容槽位）。
@@ -106,7 +109,7 @@ func (c *localNodeCache) Stores() int64 { return c.stores.Load() }
 //
 // nodeID 必须进键：带唯一 DOM ID 的产物不能在两个节点之间共用。
 // themeDigest / lang / projectID 同样进键：换了主题、语言或工程就是另一份产物。
-func nodeArtifactKey(node *core.Node, cfg *compileConfig, lang, themeDigest, blockDigest string) string {
+func nodeArtifactKey(node *core.Node, cfg *compileConfig, lang, themeDigest, blockDigest, contextDigest string) string {
 	if node == nil {
 		return ""
 	}
@@ -117,7 +120,7 @@ func nodeArtifactKey(node *core.Node, cfg *compileConfig, lang, themeDigest, blo
 			h.Write([]byte{0})
 		}
 	}
-	write("v1", node.Type, node.ID, themeDigest, lang, cfg.projectID, blockDigest)
+	write("v2", node.Type, node.ID, themeDigest, lang, cfg.projectID, blockDigest, contextDigest)
 	write(strconv.FormatBool(cfg.mode == CompileModePublish))
 	write(string(node.Props))
 	if len(node.Actions) > 0 {
@@ -332,46 +335,117 @@ func (r *nodeUsageRecorder) Captured() []NodeUsageFact {
 	return r.facts
 }
 
-// renderRootWithCache 用节点级缓存渲染一个根节点：未命中则渲染并封存全部副作用，
-// 命中则回填 HTML 与 CSS/特征/依赖事实。
-func renderRootWithCache(
+// nodeCacheEligible 判断根节点是否可进节点级缓存：
+// 显式 Cacheable 组件，或纯静态（无绑定/动作、子树全部可缓存）的 container 子树。
+func nodeCacheEligible(node *core.Node) bool {
+	if node == nil || len(node.Bindings) > 0 || len(node.Actions) > 0 {
+		return false
+	}
+	if core.CachePolicyOf(node.Type).Cacheable {
+		return true
+	}
+	if node.Type != "core.container" {
+		return false
+	}
+	for _, child := range node.Children {
+		if !nodeCacheEligible(child) {
+			return false
+		}
+	}
+	return true
+}
+
+// nodeCacheContextDigest 把当前编译上下文里会影响节点结果的动态事实折进缓存键：
+// 已审译文快照摘要、系统词条版本，以及节点动态绑定字段解析出的真实值。
+func nodeCacheContextDigest(ctx *core.RenderContext, node *core.Node, cfg *compileConfig, lang string) string {
+	h := sha256.New()
+	write := func(v string) { h.Write([]byte(v)); h.Write([]byte{0}) }
+	if cfg != nil && cfg.l10n != nil {
+		write(cfg.l10n.Digest)
+	}
+	write(i18n.Revision())
+	write(lang)
+	if node != nil && len(node.Bindings) > 0 {
+		keys := make([]string, 0, len(node.Bindings))
+		for key := range node.Bindings {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		for _, key := range keys {
+			b := node.Bindings[key]
+			write(key)
+			write(b.Field)
+			write(b.EntityType)
+			write(b.EntityID)
+			if ctx != nil && ctx.Content != nil && strings.TrimSpace(b.Field) != "" {
+				if value, err := ctx.Content.ResolveString(b.Field); err == nil {
+					write(value)
+				} else {
+					write("\x00err:" + err.Error())
+				}
+			}
+		}
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// renderRootCached 在 NodeViewOf + CompileCSS + renderView 的完整截点上做节点级缓存：
+// 未命中采集全部副作用并封存；命中回填 HTML、CSS、特征、依赖事实与根标签。
+func renderRootCached(
 	cfg *compileConfig,
 	ctx *core.RenderContext,
-	view *core.NodeView,
 	node *core.Node,
 	themeDigest string,
 	buckets *core.CSSBuckets,
 	features *core.FeatureSet,
-	out *strings.Builder,
-) error {
-	// 全局区块内的节点沿用同一份 block document，nodeID 已经把它们区分开：
-	// 同一 blockID 的节点在两次编译里 ID 相同、props 相同，复用产物是安全的；
-	// 不同区块的节点 ID 不同，不会误共用带唯一 DOM ID 的产物。
-	key := nodeArtifactKey(node, cfg, cfg.lang, themeDigest, "")
-	if artifact, ok := cfg.nodeCache.Get(key); ok {
-		out.WriteString(artifact.HTML)
-		replayNodeArtifact(buckets, features, ctx, artifact)
-		return nil
+	lang string,
+) (rootView, string, *CompiledNodeArtifact, string, error) {
+	if node == nil {
+		return rootView{}, "", nil, "", nil
+	}
+	cacheable := cfg != nil && cfg.nodeCache != nil && nodeCacheEligible(node)
+	var key string
+	if cacheable {
+		key = nodeArtifactKey(node, cfg, lang, themeDigest, "", nodeCacheContextDigest(ctx, node, cfg, lang))
+		if artifact, ok := cfg.nodeCache.Get(key); ok && artifact != nil {
+			replayNodeArtifact(buckets, features, ctx, artifact)
+			rv := rootView{tag: artifact.Tag, isSlot: artifact.IsSlot}
+			return rv, artifact.HTML, artifact, key, nil
+		}
 	}
 
 	cssMark := buckets.Mark()
 	featureMark := features.Mark()
-	recorder := newNodeUsageRecorder(cfg.usage)
-	ctx.SetUsageRecorder(recorder)
-	var nodeBuf strings.Builder
-	renderErr := renderView(cfg.set, ctx, view, &nodeBuf)
-	ctx.SetUsageRecorder(cfg.usage)
+	var recorder *nodeUsageRecorder
+	if cacheable {
+		recorder = newNodeUsageRecorder(cfg.usage)
+		ctx.SetUsageRecorder(recorder)
+	}
+	view, err := NodeViewOf(node, true, ctx)
+	if err != nil {
+		if recorder != nil {
+			ctx.SetUsageRecorder(cfg.usage)
+		}
+		return rootView{}, "", nil, key, err
+	}
+	var buf strings.Builder
+	renderErr := renderView(cfg.set, ctx, view, &buf)
+	if recorder != nil {
+		ctx.SetUsageRecorder(cfg.usage)
+	}
 	if renderErr != nil {
-		return renderErr
+		return rootView{}, "", nil, key, renderErr
 	}
-
-	artifact := &CompiledNodeArtifact{
-		HTML:     nodeBuf.String(),
-		CSS:      buckets.RulesSince(cssMark),
-		Features: features.EntriesSince(featureMark),
-		Usage:    recorder.Captured(),
+	tag := strings.ToLower(strings.TrimSpace(view.Tag))
+	isSlot := isLayoutSlotNode(node)
+	html := buf.String()
+	var artifact *CompiledNodeArtifact
+	if cacheable {
+		artifact = &CompiledNodeArtifact{
+			HTML: html, CSS: buckets.RulesSince(cssMark), Features: features.EntriesSince(featureMark),
+			Usage: recorder.Captured(), Tag: tag, IsSlot: isSlot,
+		}
+		cfg.nodeCache.Put(key, artifact)
 	}
-	cfg.nodeCache.Put(key, artifact)
-	out.WriteString(artifact.HTML)
-	return nil
+	return rootView{view: view, tag: tag, isSlot: isSlot}, html, artifact, key, nil
 }

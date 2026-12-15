@@ -261,6 +261,11 @@ func toResp(e *artifactmodel.PageArtifactEntity) *artifactdto.ArtifactResp {
 	}
 }
 
+// ListAllHashes 返回全部产物内容 hash（页面跨模块 GC 对账用）。
+func (s *Service) ListAllHashes(ctx context.Context) ([]string, error) {
+	return s.model.ListAllHashes(ctx)
+}
+
 func (s *Service) ListGCCandidates(ctx context.Context, before time.Time, excludeIDs []string) (list []artifactdto.GCCandidateResp, err error) {
 	rows, err := s.model.ListGCCandidates(ctx, before, excludeIDs)
 	if err != nil {

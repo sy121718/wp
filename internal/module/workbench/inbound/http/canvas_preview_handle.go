@@ -141,6 +141,9 @@ func (h *Handle) renderInstancePreview(c *web.Ctx, instanceID, projectID string,
 }
 
 func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationdto.PreviewInstanceReq, withEditorBridge bool) {
+	if req != nil && strings.TrimSpace(req.Lang) == "" {
+		req.Lang = previewQueryLang(c)
+	}
 	if h.templatePreview == nil {
 		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrContentTemplatePreviewNotAssembled))
 		return

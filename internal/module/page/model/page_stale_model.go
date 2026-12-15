@@ -164,6 +164,7 @@ func (m *Model) MarkRebuildFailure(ctx context.Context, projectID, pageID, stage
 	return m.db.WithContext(ctx).Model(&PageEntity{}).
 		Where("id = ? AND project_id = ?", pageID, projectID).
 		Updates(map[string]any{
+			"stale":                true,
 			"rebuild_failed_at":    at.UTC(),
 			"rebuild_failed_stage": stage,
 		}).Error

@@ -44,9 +44,7 @@ ALTER TABLE ONLY public.pages
 -- @phase idx
 CREATE INDEX idx_pages_blockref ON public.pages USING gin (jsonb_path_query_array(draft_document, '$.**."blockId"'::jsonpath)) WHERE (deleted_at IS NULL);
 
-CREATE INDEX idx_pages_structure_footer ON public.pages USING btree (((((draft_document -> 'settings'::text) -> 'structure'::text) ->> 'footerBlockId'::text))) WHERE (deleted_at IS NULL);
 
-CREATE INDEX idx_pages_structure_header ON public.pages USING btree (((((draft_document -> 'settings'::text) -> 'structure'::text) ->> 'headerBlockId'::text))) WHERE (deleted_at IS NULL);
 
 CREATE INDEX idx_pages_source_article ON public.pages USING btree (project_id, source_article_id) WHERE ((source_article_id IS NOT NULL) AND (deleted_at IS NULL));
 
@@ -75,9 +73,7 @@ COMMENT ON COLUMN public.pages.input_version IS '页面编译输入代次：输�
 
 COMMENT ON INDEX public.idx_pages_blockref IS '块引用（core.globalref 的 blockId）表达式 GIN 索引，仅存活页面；表达式须与 page_model.go blockRefMatchCond 一致';
 
-COMMENT ON INDEX public.idx_pages_structure_footer IS 'settings.structure 页脚绑定（footerBlockId）表达式索引，仅存活页面';
 
-COMMENT ON INDEX public.idx_pages_structure_header IS 'settings.structure 页眉绑定（headerBlockId）表达式索引，仅存活页面';
 
 COMMENT ON COLUMN public.pages.source_article_id IS '只读出处：该页由哪篇文章复制而来（仅创建时写入，不参与绑定/版本/发布）；NULL = 非文章复制页';
 

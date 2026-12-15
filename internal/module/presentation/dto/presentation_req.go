@@ -135,6 +135,8 @@ type PreviewInstanceReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
 
 	DraftDocument json.RawMessage `json:"draftDocument" form:"draftDocument"`
+
+	Lang string `json:"lang" form:"lang"`
 }
 
 type GetReq struct {

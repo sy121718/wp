@@ -38,6 +38,9 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 	defer func() {
 		if err == nil {
 			s.invalidateActionTarget(ctx, page.ID)
+			if page != nil {
+				s.scheduleSiteFilesRefresh(ctx, page.ProjectID)
+			}
 		}
 	}()
 
@@ -429,8 +432,9 @@ func (s *Service) applyUpdateURL(ctx context.Context, tx *gorm.DB, in updateURLA
 		if merr := s.model.MarkPublishedLangTx(ctx, tx, in.Page.ProjectID, pagemodel.PublicationRecord{
 			PageID: in.Page.ID, Lang: in.Lang, ActivePath: in.KernelNewPath,
 			ArtifactID: in.ArtifactRowID, ArtifactHash: in.ArtifactHash, PublishedAt: now,
-			ReceiptID: in.ReceiptID,
-		}); merr != nil {
+			InputVersion: in.Page.InputVersion,
+			ReceiptID:    in.ReceiptID,
+		}, pageExcludedFiltered(in.RouteLangs, in.Page)...); merr != nil {
 			return merr
 		}
 
@@ -438,6 +442,9 @@ func (s *Service) applyUpdateURL(ctx context.Context, tx *gorm.DB, in updateURLA
 			if derr := s.persistDependenciesTx(ctx, tx, in.Page.ProjectID, in.Page.ID, in.ArtifactRowID, in.Deps); derr != nil {
 				return derr
 			}
+		}
+		if merr := s.migratePublishedLangPathsTx(ctx, tx, in); merr != nil {
+			return merr
 		}
 
 		if in.Plan != nil {

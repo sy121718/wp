@@ -27,14 +27,40 @@ func (s *Service) refreshFeed(ctx context.Context, projectID, baseURL, dir strin
 		return nil
 	}
 	if !seo.FeedEnabled() {
-
 		return publish.WithRootWrite(dir, func() error { return seo.RemoveFeed(dir) })
 	}
 	routes, err := s.model.ListActiveRoutes(ctx, projectID)
 	if err != nil {
 		return err
 	}
-	items := feedItems(dir, baseURL, routes, langs, defaultLang, siteLangMode)
+	return s.refreshFeedWithRoutes(ctx, projectID, baseURL, dir, langs, defaultLang, siteLangMode, routes)
+}
+
+// refreshFeedWithRoutes 复用已读路由表，避免重复 ListActiveRoutes；
+// 能通过页面类型判断文章时只解析文章产物，并在达到 FeedLimit 时立即停止。
+func (s *Service) refreshFeedWithRoutes(ctx context.Context, projectID, baseURL, dir string,
+	langs []string, defaultLang, siteLangMode string, routes []pubmodel.RouteEntity) error {
+	if projectID == "" || dir == "" {
+		return nil
+	}
+	if !seo.FeedEnabled() {
+		return publish.WithRootWrite(dir, func() error { return seo.RemoveFeed(dir) })
+	}
+	var kinds map[string]string
+	if s.pageKinds != nil {
+		paths := make([]string, 0, len(routes))
+		for _, rt := range routes {
+			if rt.PresentationID == nil {
+				paths = append(paths, rt.Path)
+			}
+		}
+		if len(paths) > 0 {
+			if resolved, err := s.pageKinds.KindsOfPaths(ctx, projectID, paths); err == nil {
+				kinds = resolved
+			}
+		}
+	}
+	items := feedItemsWithKinds(dir, baseURL, routes, langs, defaultLang, siteLangMode, kinds)
 	channel := feedChannel(dir, baseURL, routes, langs, defaultLang, siteLangMode)
 	return publish.WithRootWrite(dir, func() error { return seo.WriteFeed(dir, channel, items, seo.FeedLimit()) })
 }
@@ -48,6 +74,10 @@ func siteLangRule(langs []string, defaultLang, siteLangMode string) (rule publis
 }
 
 func feedItems(dir, baseURL string, routes []pubmodel.RouteEntity, langs []string, defaultLang, siteLangMode string) []seo.FeedItem {
+	return feedItemsWithKinds(dir, baseURL, routes, langs, defaultLang, siteLangMode, nil)
+}
+
+func feedItemsWithKinds(dir, baseURL string, routes []pubmodel.RouteEntity, langs []string, defaultLang, siteLangMode string, kinds map[string]string) []seo.FeedItem {
 	rule, separate := siteLangRule(langs, defaultLang, siteLangMode)
 
 	separate = separate && strings.TrimSpace(defaultLang) != ""
@@ -72,8 +102,20 @@ func feedItems(dir, baseURL string, routes []pubmodel.RouteEntity, langs []strin
 		return cmp.Compare(a.Path, b.Path)
 	})
 
-	items := make([]seo.FeedItem, 0, len(cands))
+	limit := seo.FeedLimit()
+	if limit <= 0 {
+		limit = len(cands)
+	}
+	items := make([]seo.FeedItem, 0, min(len(cands), limit))
 	for _, rt := range cands {
+		if len(items) >= limit {
+			break
+		}
+		if len(kinds) > 0 && rt.PresentationID == nil {
+			if kind := strings.TrimSpace(kinds[rt.Path]); kind != "" && !strings.EqualFold(kind, "article") {
+				continue
+			}
+		}
 		file, ok := activeHTMLFile(dir, rt.Path)
 		if !ok {
 			continue
@@ -310,7 +352,7 @@ func (s *Service) RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir 
 		return err
 	}
 
-	if ferr := s.refreshFeed(ctx, projectID, baseURL, dir, langs, defaultLang, siteLangMode); ferr != nil {
+	if ferr := s.refreshFeedWithRoutes(ctx, projectID, baseURL, dir, langs, defaultLang, siteLangMode, routes); ferr != nil {
 		logger.Scene("publication").With("dir", dir).Error(ferr, "feed.xml 刷新失败")
 		return ferr
 	}

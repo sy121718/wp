@@ -16,12 +16,12 @@ func RebuildAsync(scene string, rebuilder StaleRebuilder, ids []string) {
 	if len(batch) == 0 || rebuilder == nil {
 		return
 	}
-	go func() {
-		if err := rebuilder.RebuildStale(context.Background(), batch); err != nil {
-			logger.Scene(scene).With("count", len(batch)).
-				Error(err, "变更后的自动重建失败（相关内容保持待重建，等下次触发）")
-		}
-	}()
+	// 不再自行起裸 goroutine：调用方必须在任务宿主（build_jobs worker / task.Runner）
+	// 中调度；这里同步执行，由宿主决定并发与生命周期。
+	if err := rebuilder.RebuildStale(context.Background(), batch); err != nil {
+		logger.Scene(scene).With("count", len(batch)).
+			Error(err, "变更后的自动重建失败（相关内容保持待重建，等下次触发）")
+	}
 }
 
 func uniqueIDs(ids []string) []string {

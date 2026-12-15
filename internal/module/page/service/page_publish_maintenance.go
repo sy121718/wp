@@ -14,6 +14,8 @@ import (
 	"go_wp/pkg/seo"
 	"go_wp/pkg/seo/compliance"
 	"go_wp/pkg/utils"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -342,11 +344,6 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 		}
 		protected = append(protected, refs...)
 	}
-	if len(protected) == 0 {
-
-		return res, nil
-	}
-
 	cands, err := s.artifacts.ListGCCandidates(ctx, before, protected)
 	if err != nil {
 		return nil, err
@@ -418,9 +415,101 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 			res.Deleted += len(deletedIDs)
 		}
 	}
+	knownHashes := s.collectKnownArtifactHashes(ctx)
+	if gc, ok := s.blockStaleInstances.(interface {
+		PurgePresentationGarbage(ctx context.Context, before time.Time, protectedHashes []string, dryRun bool) (int, int, error)
+	}); ok && gc != nil {
+		artifactsDeleted, snapshotsDeleted, gerr := gc.PurgePresentationGarbage(ctx, before, knownHashes, dryRun)
+		if gerr != nil {
+			logger.Scene("artifact").Error(gerr, "回收实例产物与文档快照失败")
+		} else if artifactsDeleted > 0 || snapshotsDeleted > 0 {
+			logger.Scene("artifact").With("artifacts", artifactsDeleted).With("snapshots", snapshotsDeleted).
+				With("dryRun", dryRun).Info("实例产物与文档快照回收完成")
+		}
+	}
+	s.sweepOrphanArtifactDirs(ctx, before, knownHashes, dryRun)
 	logger.Scene("artifact").With("scanned", res.Scanned).With("deleted", res.Deleted).
 		With("skippedShared", res.SkippedShared).With("dryRun", dryRun).Info("产物回收完成")
 	return res, nil
+}
+
+// collectKnownArtifactHashes 汇总所有仍可能被引用的内容 hash，避免孤儿目录清扫误删。
+func (s *Service) collectKnownArtifactHashes(ctx context.Context) []string {
+	seen := map[string]bool{}
+	add := func(list []string) {
+		for _, h := range list {
+			if h = strings.TrimSpace(h); h != "" {
+				seen[h] = true
+			}
+		}
+	}
+	if lister, ok := s.artifacts.(interface {
+		ListAllHashes(ctx context.Context) ([]string, error)
+	}); ok && lister != nil {
+		if hashes, err := lister.ListAllHashes(ctx); err == nil {
+			add(hashes)
+		}
+	}
+	if lister, ok := s.blockStaleInstances.(interface {
+		ListArtifactHashes(ctx context.Context) ([]string, error)
+	}); ok && lister != nil {
+		if hashes, err := lister.ListArtifactHashes(ctx); err == nil {
+			add(hashes)
+		}
+	}
+	if s.routes != nil {
+		if refs, err := s.routes.ListReferencedArtifactIDs(ctx); err == nil {
+			for _, id := range refs {
+				if h, herr := s.pageArtifactHashByID(ctx, id); herr == nil && h != "" {
+					seen[h] = true
+				}
+			}
+		}
+	}
+	out := make([]string, 0, len(seen))
+	for h := range seen {
+		out = append(out, h)
+	}
+	return out
+}
+
+// sweepOrphanArtifactDirs 清理 artifacts/ 下超过宽限期且不在已知 hash 集合里的孤儿目录。
+func (s *Service) sweepOrphanArtifactDirs(ctx context.Context, before time.Time, knownHashes []string, dryRun bool) {
+	if s.store == nil || strings.TrimSpace(s.store.Root) == "" {
+		return
+	}
+	root := filepath.Join(s.store.Root, "artifacts")
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return
+	}
+	known := make(map[string]bool, len(knownHashes))
+	for _, h := range knownHashes {
+		known[h] = true
+	}
+	grace := time.Now().UTC().Add(-24 * time.Hour)
+	if before.After(grace) {
+		grace = before
+	}
+	for _, e := range entries {
+		if ctx.Err() != nil {
+			return
+		}
+		if !e.IsDir() || e.Name() == "redirects" || strings.Contains(e.Name(), ".tmp-") {
+			continue
+		}
+		info, ierr := e.Info()
+		if ierr != nil || info.ModTime().After(grace) || known[e.Name()] {
+			continue
+		}
+		if !dryRun {
+			if rerr := os.RemoveAll(filepath.Join(root, e.Name())); rerr != nil {
+				logger.Scene("artifact").With("hash", e.Name()).Error(rerr, "清理孤儿产物目录失败")
+				continue
+			}
+		}
+		logger.Scene("artifact").With("hash", e.Name()).With("dryRun", dryRun).Info("清理孤儿产物目录")
+	}
 }
 
 func (s *Service) collectOrphanContentObjects(ctx context.Context, retention int, dryRun bool) (res *artifactcontract.ContentObjectGCResp, err error) {

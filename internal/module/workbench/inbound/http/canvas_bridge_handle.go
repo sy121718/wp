@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	pagecontract "go_wp/internal/module/page/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
@@ -49,7 +50,7 @@ func (h *Handle) Preview(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrPageNotFound))
 		return
 	}
-	h.renderPreview(c, page.DraftDocument, page.ProjectID, page.DraftPath, req.Editor == "1", req.Lang, workbenchservice.PreviewDocPage)
+	h.renderPreviewPage(c, page.ID, page.DraftDocument, page.ProjectID, page.DraftPath, req.Editor == "1", req.Lang, workbenchservice.PreviewDocPage)
 }
 
 // BlockPreview 预览全局块。
@@ -95,7 +96,7 @@ func (h *Handle) PreviewDraft(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusConflict, "workbench", facing.New(workbenchenums.ErrDraftVersionStale))
 		return
 	}
-	h.renderPreview(c, document, page.ProjectID, page.DraftPath, true, previewLang(c, req.Lang), workbenchservice.PreviewDocPage)
+	h.renderPreviewPage(c, page.ID, document, page.ProjectID, page.DraftPath, true, previewLang(c, req.Lang), workbenchservice.PreviewDocPage)
 }
 
 // previewLang 取本次预览的语种：表单字段优先（草稿预览），其次查询串（GET 预览）。
@@ -113,6 +114,13 @@ func previewQueryLang(c *web.Ctx) string {
 		return ""
 	}
 	return req.Lang
+}
+
+// renderPreviewPage 在页面预览前把真实页面 ID 写入请求上下文，供译审快照加载使用。
+func (h *Handle) renderPreviewPage(c *web.Ctx, pageID string, document json.RawMessage, projectID, currentPath string,
+	withEditorBridge bool, lang string, kind workbenchservice.PreviewDocKind) {
+	c.SetRequest(c.Request().WithContext(pagecontract.WithPreviewPageID(c.Request().Context(), pageID)))
+	h.renderPreview(c, document, projectID, currentPath, withEditorBridge, lang, kind)
 }
 
 func (h *Handle) renderPreview(c *web.Ctx, document json.RawMessage, projectID, currentPath string,

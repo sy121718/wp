@@ -59,7 +59,6 @@ func (s *Service) Detail(ctx context.Context, req *blockdto.DetailReq) (res *blo
 		if lerr != nil {
 			return nil, lerr
 		}
-		s.enqueueAutoL10n(ctx, entity.ProjectID, entity.ID)
 		return blockRespPtr(entity), nil
 	}
 	if err = s.requireProject(ctx, req.ProjectID); err != nil {
@@ -72,7 +71,6 @@ func (s *Service) Detail(ctx context.Context, req *blockdto.DetailReq) (res *blo
 	if err != nil {
 		return nil, err
 	}
-	s.enqueueAutoL10n(ctx, entity.ProjectID, entity.ID)
 	return blockRespPtr(entity), nil
 }
 

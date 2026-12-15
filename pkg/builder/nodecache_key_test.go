@@ -116,3 +116,19 @@ func compileDoc(t *testing.T, set *jet.Set, doc string, opts ...CompileOption) *
 	}
 	return compiled
 }
+
+// TestNodeCacheCachesStaticContainerSubtree 校验纯静态无绑定/动作的 container 子树参与节点缓存。
+func TestNodeCacheCachesStaticContainerSubtree(t *testing.T) {
+	set := mustComponentSet(t)
+	cache := NewMemoryNodeCache(64)
+	doc := rootDoc(`[{"id":"c1","type":"core.container","props":{"tag":"section","layout":{"engine":"flex"}},"children":[{"id":"h1","type":"core.heading","props":{"text":"容器标题","tag":"h2"}}]}]`)
+	first := compileDoc(t, set, doc, WithNodeCache(cache))
+	second := compileDoc(t, set, doc, WithNodeCache(cache))
+	counters := cache.(NodeCacheCounters)
+	if counters.Hits() == 0 {
+		t.Fatalf("纯静态容器子树热缓存应命中，hits=%d stores=%d", counters.Hits(), counters.Stores())
+	}
+	if first.HTML != second.HTML || first.CSS != second.CSS {
+		t.Fatalf("容器缓存命中前后产物不一致")
+	}
+}

@@ -23,7 +23,8 @@ type PublicationEntity struct {
 	PublishedAt  time.Time `gorm:"column:published_at;not null"`
 	UpdatedAt    time.Time `gorm:"column:update_time;not null"`
 
-	ReceiptID *int64 `gorm:"column:receipt_id"`
+	ReceiptID    *int64 `gorm:"column:receipt_id"`
+	InputVersion int64  `gorm:"column:input_version"`
 }
 
 func (PublicationEntity) TableName() string { return tableNamePagePublications }
@@ -37,6 +38,8 @@ type PublicationRecord struct {
 	PublishedAt  time.Time
 
 	ReceiptID int64
+
+	InputVersion int64
 }
 
 func (r PublicationRecord) receiptIDColumn() *int64 {
@@ -122,7 +125,7 @@ func (m *Model) MarkPublishedLang(ctx context.Context, rec PublicationRecord) (e
 		row := &PublicationEntity{
 			PageID: rec.PageID, Lang: rec.Lang, ActivePath: rec.ActivePath,
 			ArtifactHash: rec.ArtifactHash, PublishedAt: rec.PublishedAt, UpdatedAt: rec.PublishedAt,
-			ReceiptID: rec.receiptIDColumn(),
+			ReceiptID: rec.receiptIDColumn(), InputVersion: rec.InputVersion,
 		}
 		if rec.ArtifactID != "" {
 			id := rec.ArtifactID
@@ -131,7 +134,7 @@ func (m *Model) MarkPublishedLang(ctx context.Context, rec PublicationRecord) (e
 		if cerr := tx.Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "page_id"}, {Name: "lang"}},
 			DoUpdates: clause.AssignmentColumns([]string{
-				"active_path", "artifact_id", "artifact_hash", "published_at", "update_time", "receipt_id",
+				"active_path", "artifact_id", "artifact_hash", "published_at", "update_time", "receipt_id", "input_version",
 			}),
 		}).Create(row).Error; cerr != nil {
 			return cerr

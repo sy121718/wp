@@ -119,6 +119,7 @@ func (s *Service) PublishAllLanguages(ctx context.Context, req *pagedto.PublishR
 		return nil, err
 	}
 	ctx = pipeline.WithReferenceSnapshot(ctx, references)
+	ctx = withTargetLangs(ctx, pageExcludedFiltered(langs, page))
 	res = &pagedto.PublishAllResp{
 		PageID:  page.ID,
 		Results: make([]pagedto.LangPublishResp, 0, len(langs)),
@@ -183,6 +184,7 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 	if err != nil {
 		return nil, err
 	}
+	requiredLangs := pageExcludedFiltered(plan.SiteLangs, page)
 	path, err := s.sitePathOfWithPlan(ctx, lang, page, &plan)
 	if err != nil {
 		return nil, err
@@ -323,9 +325,10 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 		if merr := s.model.MarkPublishedLangTx(ctx, tx, page.ProjectID, pagemodel.PublicationRecord{
 			PageID: page.ID, Lang: lang, ActivePath: path,
 			ArtifactID: stagedArt.ID, ArtifactHash: hash, PublishedAt: now,
+			InputVersion: page.InputVersion,
 
 			ReceiptID: receiptSeq,
-		}); merr != nil {
+		}, requiredLangs...); merr != nil {
 			return merr
 		}
 		if activationPlan != nil {
@@ -380,21 +383,7 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 	}
 	logger.Scene("publication").With("pageId", page.ID).With("hash", hash).Info("发布完成")
 
-	siteLangs, lerr := s.publishLangsOf(ctx, page.ProjectID)
-	if lerr != nil {
-		logger.Scene("publication").With("pageId", page.ID).
-			Error(lerr, "站点语言清单不可读，跳过 sitemap/robots 刷新（保留上一版站点文件）")
-	} else {
-		siteSettings := s.siteSettingsOf(ctx, page.ProjectID)
-		if rerr := s.routes.RefreshSiteFiles(ctx, page.ProjectID, siteBaseURL(), publish.ActiveRoot(),
-			siteLangs, s.defaultLocaleOf(ctx, page.ProjectID),
-
-			string(pipeline.SiteLangURLModeOf(ctx, s.project, page.ProjectID)),
-			siteSettings.SitemapMode,
-			siteSettings.NotFoundHTML); rerr != nil {
-			logger.Scene("publication").With("pageId", page.ID).Error(rerr, "sitemap/robots 刷新失败")
-		}
-	}
+	s.scheduleSiteFilesRefresh(ctx, page.ProjectID)
 	if oldPath != path {
 		s.invalidateActionTarget(ctx, page.ID)
 	}
@@ -1053,6 +1042,24 @@ func (s *Service) existingRedirectEdges(ctx context.Context, projectID string) [
 			continue
 		}
 		out = append(out, publish.RedirectEdge{From: p, To: to})
+	}
+	return out
+}
+
+// pageExcludedFiltered 返回页面实际启用（排除已排除语种）的语言集合，用于多语 stale 对齐判定。
+func pageExcludedFiltered(langs []string, page *pagemodel.PageEntity) []string {
+	if page == nil || len(page.ExcludedLangs) == 0 {
+		return langs
+	}
+	excluded := make(map[string]bool, len(page.ExcludedLangs))
+	for _, l := range page.ExcludedLangs {
+		excluded[strings.TrimSpace(l)] = true
+	}
+	out := make([]string, 0, len(langs))
+	for _, l := range langs {
+		if !excluded[l] {
+			out = append(out, l)
+		}
 	}
 	return out
 }

@@ -684,6 +684,11 @@ func (s *Service) Delete(ctx context.Context, req *pagedto.DeleteReq) (err error
 	if err != nil {
 		return mapPersistenceError(err)
 	}
+	defer func() {
+		if err == nil {
+			s.scheduleSiteFilesRefresh(ctx, page.ProjectID)
+		}
+	}()
 	if err = s.ensureActionTargetUnused(ctx, page.ProjectID, page.ID); err != nil {
 		return err
 	}
@@ -892,8 +897,9 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 		Ctx: ctx, ProjectID: projectID, Lang: lang, LogicalPath: currentPath,
 		CurrentPath: pipeline.CanonicalPath(plan, l10n.EntityRef{Type: l10n.EntityPage, ID: pageID}, lang,
 			pipeline.HighlightPathWithDefault(ctx, s.project, projectID, compileDefaultLang(ctx, s.project, projectID, plan), lang, currentPath)),
-		Plan:       plan,
-		L10nEntity: l10n.EntityRef{Type: l10n.EntityPage, ID: pageID},
+		Plan:        plan,
+		TargetLangs: targetLangsFromContext(ctx),
+		L10nEntity:  l10n.EntityRef{Type: l10n.EntityPage, ID: pageID},
 	})
 	if serr != nil {
 		return nil, fmt.Errorf("%w: %v", errCompileFailed, serr)
@@ -1146,7 +1152,8 @@ func (s *Service) CompilePreview(ctx context.Context, docJSON []byte, projectID,
 	// 局部替换与节点删除时才能只动属于自己的那一段。
 	extra = append(extra, builder.WithNodeStyles())
 	extra = append(extra, s.previewLocaleOptions(ctx, projectID, currentPath, lang)...)
-	html, err = s.compileDocument(ctx, page, projectID, currentPath, "", buildLang(lang), nil, false,
+	previewPageID := pagecontract.PreviewPageID(ctx)
+	html, err = s.compileDocument(ctx, page, projectID, currentPath, previewPageID, buildLang(lang), nil, false,
 		builder.CompileModePreview, nil, nil, extra...)
 	if err != nil {
 		if errors.Is(err, errCompileFailed) {
