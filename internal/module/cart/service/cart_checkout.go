@@ -22,6 +22,9 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 	if projectID == "" {
 		return nil, cartenums.Err(cartenums.ErrProjectRequired)
 	}
+	if s.isCatalogMode(ctx, projectID) {
+		return nil, cartenums.Err(cartenums.ErrInvalidParam)
+	}
 	email := strings.TrimSpace(req.Email)
 	if email == "" {
 		return nil, cartenums.Err(cartenums.ErrEmailRequired)

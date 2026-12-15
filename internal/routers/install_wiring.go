@@ -291,6 +291,7 @@ func (a *assembly) registerTasks(w *moduleWiring) {
 	a.tasks = append(a.tasks, w.presentations.Tasks()...)
 	a.tasks = append(a.tasks, w.inventories.Tasks()...)
 	a.tasks = append(a.tasks, w.orders.Tasks()...)
+	a.tasks = append(a.tasks, w.carts.Tasks()...)
 	a.tasks = append(a.tasks, w.fx.Tasks()...)
 	// product.outbox 消费依赖失效事件，排在其它任务之后启动。
 	a.tasks = append(a.tasks, w.products.Tasks()...)

@@ -18,9 +18,22 @@ import (
 	ordercontract "go_wp/internal/module/order/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 )
+
+func (s *Service) isCatalogMode(ctx context.Context, projectID string) bool {
+	if s == nil || s.product == nil {
+		return false
+	}
+	provider, ok := s.product.(core.CommerceSettingsProvider)
+	if !ok || provider == nil {
+		return false
+	}
+	commerce, err := provider.CommerceSettings(ctx, projectID)
+	return err == nil && commerce.CatalogMode
+}
 
 func cartCurrency() string {
 	return i18n.GetDefaultCurrency()
@@ -49,6 +62,9 @@ func (s *Service) Add(ctx context.Context, req *cartdto.CartAddReq) (res *cartdt
 	}
 	if req.Quantity <= 0 || req.Quantity > maxLineQuantity {
 		return nil, cartenums.Err(cartenums.ErrQuantityInvalid)
+	}
+	if s.isCatalogMode(ctx, projectID) {
+		return nil, cartenums.Err(cartenums.ErrInvalidParam)
 	}
 
 	if _, err = s.fetchVariant(ctx, projectID, variantID); err != nil {
@@ -92,6 +108,9 @@ func (s *Service) SetQuantity(ctx context.Context, req *cartdto.CartSetQuantityR
 	if quantity == 0 {
 		return s.applyChange(ctx, projectID, p.withLine(variantID, 0), req.VisitorKey, req.UserID)
 	}
+	if s.isCatalogMode(ctx, projectID) {
+		return nil, cartenums.Err(cartenums.ErrInvalidParam)
+	}
 	if _, err = s.fetchVariant(ctx, projectID, variantID); err != nil {
 		return nil, err
 	}
@@ -125,7 +144,7 @@ func (s *Service) applyChange(ctx context.Context, projectID string, p cartPaylo
 	}
 	snap, serr := s.snapshotOf(ctx, projectID, p, cookie, userID)
 	if serr == nil {
-		s.recordCartSnapshot(ctx, projectID, visitor, snap)
+		s.recordCartSnapshot(ctx, projectID, visitor, userID, snap)
 	}
 	return snap, serr
 }

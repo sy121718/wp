@@ -71,6 +71,12 @@ func (s *Service) freezeOrderTx(ctx context.Context, tx *gorm.DB, e *ordermodel.
 	refundTotal := fees["refund"]
 	feeTotal := fees["payment_fee"] + fees["return_shipping"] + fees["other"]
 	profit := orderBaseRevenue(e, s.orderBaseRate(e)) - refundTotal - costTotal - shipCost - feeTotal
+	returnWindow := e.ReturnWindowDaysSnapshot
+	if returnWindow == 0 {
+		if st, serr := s.GetOrderSettings(ctx, pid); serr == nil && st != nil && st.ReturnWindowDays > 0 {
+			returnWindow = st.ReturnWindowDays
+		}
+	}
 	fields := map[string]any{
 		"status":       ordermodel.OrderStatusCompleted,
 		"completed_at": now, "update_time": now,
@@ -81,7 +87,7 @@ func (s *Service) freezeOrderTx(ctx context.Context, tx *gorm.DB, e *ordermodel.
 		"profit_amount":               profit,
 		"profit_is_estimated":         false,
 		"frozen_at":                   now,
-		"return_window_days_snapshot": e.ReturnWindowDaysSnapshot,
+		"return_window_days_snapshot": returnWindow,
 	}
 	if note := strings.TrimSpace(req.Remark); note != "" {
 		fields["remark"] = orAppendRemark(e.Remark, note)

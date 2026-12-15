@@ -13,6 +13,7 @@ import (
 	"go_wp/internal/module/payment/model"
 	"go_wp/internal/module/payment/outbound"
 	"go_wp/internal/module/project/contract"
+	"go_wp/pkg/pagination"
 )
 
 // AdminData 提供工程选择、通道设置和运营列表事实。
@@ -25,8 +26,9 @@ type AdminData struct {
 	Transactions   []model.Transaction
 	Logs           []model.WebhookLog
 	// Detail 是单条只读详情（流水 / 回调日志），由 Detail 分支填充。
-	Detail *AdminDetail
+	Detail         *AdminDetail
 	Total          int64
+	Pagination     pagination.Page
 	Previous, Next int
 	// Start / End 是本页记录的序号区间（1 起）；Total 为 0 时两者都是 0。
 	Start, End int64
@@ -107,6 +109,7 @@ func (s *Service) Admin(ctx context.Context, q *paymentdto.AdminQuery, projects 
 		out.Start = int64(q.Page-1)*25 + 1
 		out.End = min(out.Total, int64(q.Page)*25)
 	}
+	out.Pagination = pagination.Page{Total: out.Total, Page: q.Page, Limit: 25}
 	return out, err
 }
 

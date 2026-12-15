@@ -81,7 +81,8 @@ func (s *Service) ShipOutbound(ctx context.Context, req *inventorydto.ShipOutbou
 	if err != nil {
 		return nil, err
 	}
-	if len(req.AttachmentIDs) == 0 {
+	settings, _ := s.GetInventorySettings(ctx, pid)
+	if (settings == nil || settings.RequireShipVoucher) && len(req.AttachmentIDs) == 0 {
 		return nil, inventoryenums.Err(inventoryenums.ErrOutboundVoucherRequired)
 	}
 	attIDs, aerr := s.resolveAttachmentIDs(ctx, pid, req.AttachmentIDs)
@@ -228,7 +229,8 @@ func (s *Service) ReceiveReturnInbound(ctx context.Context, req *inventorydto.Re
 	if err != nil {
 		return nil, err
 	}
-	if len(req.AttachmentIDs) == 0 {
+	settings, _ := s.GetInventorySettings(ctx, pid)
+	if (settings == nil || settings.RequireReturnVoucher) && len(req.AttachmentIDs) == 0 {
 		return nil, inventoryenums.Err(inventoryenums.ErrAttachmentRequired)
 	}
 	attIDs, aerr := s.resolveAttachmentIDs(ctx, pid, req.AttachmentIDs)

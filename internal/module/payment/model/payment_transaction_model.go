@@ -51,7 +51,7 @@ func (s *Store) ProviderTransactionTx(tx *gorm.DB, project, channel, kind, provi
 
 // UpdateTransactionTx 更新已锁定操作的可变字段。
 func (s *Store) UpdateTransactionTx(tx *gorm.DB, row *Transaction) error {
-	return tx.Model(row).Where("project_id = ?", row.ProjectID).Select("Status", "ProviderTradeNo", "ProviderRequestID", "ActionType", "ActionPayload", "ErrorCode", "ErrorMessage", "PaidAt", "UpdateTime").Updates(row).Error
+	return tx.Model(row).Where("project_id = ?", row.ProjectID).Select("ChannelID", "ChannelCode", "Driver", "FeeRateBPS", "FeeFixedCents", "Status", "ProviderTradeNo", "ProviderRequestID", "ActionType", "ActionPayload", "ErrorCode", "ErrorMessage", "PaidAt", "UpdateTime").Updates(row).Error
 }
 
 // ReservedRefundsTx 在原支付行加锁后汇总退款预留及已退金额。

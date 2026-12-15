@@ -20,9 +20,9 @@ func snapshotVisitorKey(raw string) string {
 	return key
 }
 
-// recordCartSnapshot 记录购物车快照：空车记 cleared，非空记 active。
+// recordCartSnapshot 记录购物车快照：空车记 cleared，非空记 active；已登录访客顺手同步邮箱供弃购召回。
 // 未接线、缺访客标识或写失败都不影响购物车主链。
-func (s *Service) recordCartSnapshot(ctx context.Context, projectID, visitor string, snap *cartdto.CartSnapshot) {
+func (s *Service) recordCartSnapshot(ctx context.Context, projectID, visitor string, userID *uint64, snap *cartdto.CartSnapshot) {
 	if s == nil || s.snapshots == nil || snap == nil {
 		return
 	}
@@ -47,6 +47,11 @@ func (s *Service) recordCartSnapshot(ctx context.Context, projectID, visitor str
 		LineCount: snap.LineCount, ItemCount: snap.ItemCount, Total: snap.Total, Currency: snap.Currency,
 		Status: status, LastActiveAt: now, CreateTime: now, UpdateTime: now,
 	})
+	if status == "active" && userID != nil && *userID > 0 && s.userEmail != nil {
+		if em, uerr := s.userEmail(ctx, *userID); uerr == nil && strings.TrimSpace(em) != "" {
+			s.rememberCartEmail(ctx, projectID, key, em)
+		}
+	}
 }
 
 // markCartSnapshot 把访客快照置为终态（completed / cleared）。

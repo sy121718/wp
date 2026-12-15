@@ -13,6 +13,7 @@ import (
 	"go_wp/internal/module/payment/dto"
 	"go_wp/internal/module/payment/outbound"
 	"go_wp/internal/module/payment/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/view"
 	viewjet "go_wp/pkg/view/jet"
 )
@@ -21,7 +22,11 @@ func TestPaymentPagesRender(t *testing.T) {
 	loader := multi.NewLoader(jet.NewOSFileSystemLoader("../../../../pkg/view/ui/templates"), jet.NewOSFileSystemLoader("../../../../internal/templates"))
 	set := viewjet.NewJetSetFromLoader(loader, false, []string{"", ".html", ".jet"})
 	data := &paymentservice.AdminData{
-		Query:    &paymentdto.AdminQuery{ProjectID: "project-1"},
+		Query: &paymentdto.AdminQuery{ProjectID: "project-1"},
+		Projects: []projectcontract.ProjectResp{
+			{ID: "project-1", Name: "工程一"},
+			{ID: "project-2", Name: "工程二"},
+		},
 		Channels: []paymentservice.ChannelView{{Code: "cod", Title: "Cash on delivery", Mode: "live", Enabled: true}},
 		Selected: paymentservice.ChannelView{Code: "ext_checkout", Driver: "external_app", Fields: []paymentservice.ChannelField{{ConfigField: outbound.ConfigField{Key: "shared_secret", LabelKey: "sharedsecret", Secret: true}, Value: "********"}}},
 	}

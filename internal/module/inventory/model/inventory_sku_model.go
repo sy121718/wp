@@ -435,21 +435,23 @@ func (m *Model) SKUStockSums(ctx context.Context, projectID string) (map[string]
 	return out, err
 }
 
-// SKUAvgDailyOut 返回窗口内各 SKU 的日均出库量与最近一次出库时间。
+// SKUAvgDailyOut 返回窗口内各 SKU 的日均出库量、窗口内最早出库时间与最近一次出库时间。
 func (m *Model) SKUAvgDailyOut(ctx context.Context, projectID string, since time.Time, days int) (
-	avg map[string]float64, last map[string]time.Time, err error) {
+	avg map[string]float64, first map[string]time.Time, last map[string]time.Time, err error) {
 	var rows []struct {
 		SKUCode string    `gorm:"column:sku_code"`
 		Total   int       `gorm:"column:total"`
+		FirstAt time.Time `gorm:"column:first_at"`
 		LastAt  time.Time `gorm:"column:last_at"`
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Table("inventory_stock_movements AS m").
-			Select("m.sku_code, SUM(ABS(m.delta)) AS total, MAX(m.create_time) AS last_at").
+			Select("m.sku_code, SUM(ABS(m.delta)) AS total, MIN(m.create_time) AS first_at, MAX(m.create_time) AS last_at").
 			Where("m.project_id = ? AND m.direction = 'out' AND m.create_time >= ?", projectID, since).
 			Group("m.sku_code").Scan(&rows).Error
 	})
 	avg = make(map[string]float64, len(rows))
+	first = make(map[string]time.Time, len(rows))
 	last = make(map[string]time.Time, len(rows))
 	if days < 1 {
 		days = 1
@@ -457,9 +459,10 @@ func (m *Model) SKUAvgDailyOut(ctx context.Context, projectID string, since time
 	for _, r := range rows {
 		key := strings.ToUpper(r.SKUCode)
 		avg[key] = float64(r.Total) / float64(days)
+		first[key] = r.FirstAt
 		last[key] = r.LastAt
 	}
-	return avg, last, err
+	return avg, first, last, err
 }
 
 // RebuildDailyOutTx 幂等重建某日 SKU 出库汇总：先删当日，再按流水聚合。

@@ -99,6 +99,10 @@ func (s *Service) RequestReturn(ctx context.Context, req *orderdto.ReturnRequest
 	if !returnableOrderStatuses[order.Status] {
 		return nil, orderenums.Err(orderenums.ErrReturnOrderNotReturnable)
 	}
+	if order.CompletedAt != nil && order.ReturnWindowDaysSnapshot > 0 &&
+		time.Now().After(order.CompletedAt.AddDate(0, 0, order.ReturnWindowDaysSnapshot)) {
+		return nil, orderenums.Err(orderenums.ErrReturnOrderNotReturnable)
+	}
 
 	orderItems, ierr := s.items.ListByOrderID(ctx, order.ID)
 	if ierr != nil {
@@ -792,6 +796,7 @@ func (s *Service) ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceive
 		req = &submitted
 	}
 	now := time.Now()
+	refundedFullOrder := false
 	err = s.returns.Transaction(ctx, func(tx *gorm.DB) error {
 		e, lerr := s.returns.LockByIDTx(ctx, tx, rt.ProjectID, rt.ID)
 		if lerr != nil {
@@ -805,6 +810,9 @@ func (s *Service) ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceive
 		}
 		if rerr := s.refundReturnTx(ctx, tx, e, req.TransactionID, req.OperatorType, req.OperatorID, req.OperatorName, req.Original); rerr != nil {
 			return rerr
+		}
+		if ord, oerr := s.orders.LockByIDTx(ctx, tx, e.ProjectID, e.OrderID); oerr == nil && ord != nil && ord.Status == ordermodel.OrderStatusRefunded {
+			refundedFullOrder = true
 		}
 		fields := map[string]any{
 			"status":      ordermodel.ReturnStatusCompleted,
@@ -828,6 +836,9 @@ func (s *Service) ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceive
 	})
 	if err != nil {
 		return nil, err
+	}
+	if refundedFullOrder {
+		s.notifyOrderStatusMail(ctx, rt.ProjectID, rt.OrderID, ordermodel.OrderStatusRefunded)
 	}
 	// 退货已收货：请求仓库生成退货入库单（待验货），形成「订单退货 → 仓库验货」闭环。
 	s.createReturnInboundForReturn(ctx, projectID, rt.ID)

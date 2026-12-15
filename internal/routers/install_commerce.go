@@ -133,6 +133,13 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		ModuleSettings: projects,
 		Projects:       projects,
 		Mail:           w.mail.Service,
+		UserEmail: func(ctx context.Context, userID uint64) (string, error) {
+			basic, err := users.GetBasic(ctx, userID)
+			if err != nil || basic == nil {
+				return "", err
+			}
+			return basic.Email, nil
+		},
 		PublicMiddleware: []web.Middleware{
 			userhttp.VisitorIdentityMiddleware(users),
 			userhttp.VisitorCSRFMiddleware(),

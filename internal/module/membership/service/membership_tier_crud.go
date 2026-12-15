@@ -175,7 +175,7 @@ func (s *Service) UpdateTier(ctx context.Context, req *membershipdto.UpdateTierR
 	}
 
 	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
-		current, gerr := s.model.GetTierTx(ctx, tx, req.ProjectID, req.TierID)
+		current, gerr := s.model.GetTierForUpdateTx(ctx, tx, req.ProjectID, req.TierID)
 		if gerr != nil {
 			return gerr
 		}
@@ -245,7 +245,7 @@ func (s *Service) DeleteTier(ctx context.Context, req *membershipdto.DeleteTierR
 		return err
 	}
 	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
-		current, gerr := s.model.GetTierTx(ctx, tx, req.ProjectID, req.TierID)
+		current, gerr := s.model.GetTierForUpdateTx(ctx, tx, req.ProjectID, req.TierID)
 		if gerr != nil {
 			return gerr
 		}

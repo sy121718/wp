@@ -127,6 +127,7 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 	}); err != nil {
 		return nil, err
 	}
+	s.notifyOrderStatusMail(ctx, pid, req.OrderID, orderStatusReadyToShip)
 	return &orderdto.DispatchPackagesResp{OrderID: req.OrderID, Status: orderStatusReadyToShip, PackageCount: len(req.Packages)}, nil
 }
 
@@ -251,7 +252,7 @@ func (s *Service) Reship(ctx context.Context, req *orderdto.ReshipReq) error {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	now := time.Now()
-	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+	if err := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		e, lerr := s.orders.LockByIDTx(ctx, tx, pid, req.OrderID)
 		if lerr != nil || e == nil {
 			return orderenums.Err(orderenums.ErrOrderNotFound)
@@ -324,7 +325,11 @@ func (s *Service) Reship(ctx context.Context, req *orderdto.ReshipReq) error {
 			OperatorType: ordermodel.OperatorTypeAdmin, OperatorID: req.OperatorID,
 			OperatorName: req.OperatorName, Remark: "补发第 " + fmt.Sprint(nextNo) + " 包", CreateTime: now,
 		})
-	})
+	}); err != nil {
+		return err
+	}
+	s.notifyOrderStatusMail(ctx, pid, req.OrderID, orderStatusReshipping)
+	return nil
 }
 
 // RefundNoReturn 退款不退货：金额 + 必填原因，记 order_fees(refund) 并追加备注，不动库存。

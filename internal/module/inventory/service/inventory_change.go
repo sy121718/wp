@@ -19,6 +19,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
+	"go_wp/pkg/database"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
@@ -159,6 +160,9 @@ func (s *Service) changeStockTrackingPolicyTx(ctx context.Context, tx *gorm.DB, 
 	if projectID, err = s.resolveProjectID(ctx, req.ProjectID); err != nil {
 		return nil, "", "", err
 	}
+	if tx != nil {
+		ctx = database.WithTxCtx(ctx, tx, projectID)
+	}
 
 	reason, err := s.resolveReason(ctx, projectID, req.ReasonCode, direction)
 	if err != nil {
@@ -203,6 +207,9 @@ func (s *Service) deductStockTx(ctx context.Context, tx *gorm.DB, req *inventory
 	}
 	if projectID, err = s.resolveProjectID(ctx, req.ProjectID); err != nil {
 		return nil, "", err
+	}
+	if tx != nil {
+		ctx = database.WithTxCtx(ctx, tx, projectID)
 	}
 	reason, err := s.resolveReason(ctx, projectID, req.ReasonCode, inventoryenums.DirectionOut)
 	if err != nil {

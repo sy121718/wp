@@ -78,7 +78,7 @@ func (s *Service) StockAlerts(ctx context.Context, projectID string) ([]*invento
 	if window <= 0 {
 		window = alertWindowDays
 	}
-	avgOut, lastOut, err := s.m.SKUAvgDailyOut(ctx, pid, time.Now().UTC().AddDate(0, 0, -window), window)
+	avgOut, firstOut, lastOut, err := s.m.SKUAvgDailyOut(ctx, pid, time.Now().UTC().AddDate(0, 0, -window), window)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +92,12 @@ func (s *Service) StockAlerts(ctx context.Context, projectID string) ([]*invento
 		if k.AlertDisabled {
 			continue
 		}
-		row, ok := s.evaluateAlert(k, sums[strings.ToUpper(k.SKUCode)], avgOut[k.SKUCode],
+		daily := avgOut[k.SKUCode]
+		if settings.MinHistoryDays > 0 && !firstOut[k.SKUCode].IsZero() &&
+			time.Since(firstOut[k.SKUCode]) < time.Duration(settings.MinHistoryDays)*24*time.Hour {
+			daily = 0
+		}
+		row, ok := s.evaluateAlert(k, sums[strings.ToUpper(k.SKUCode)], daily,
 			lastOut[k.SKUCode], inTransit[strings.ToUpper(k.SKUCode)], settings)
 		if ok {
 			out = append(out, row)

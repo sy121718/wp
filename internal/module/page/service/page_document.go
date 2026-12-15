@@ -922,6 +922,11 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 	if plan != nil && plan.L10n != nil {
 		opts = append(opts, builder.WithL10nSnapshot(plan.L10n))
 	}
+	if provider, ok := s.productDS.(core.CommerceSettingsProvider); ok && provider != nil {
+		if commerce, cerr := provider.CommerceSettings(ctx, projectID); cerr == nil {
+			opts = append(opts, builder.WithCommerceSettings(commerce))
+		}
+	}
 	opts = append(opts, pipeline.AnalyticsCompileOptions(ctx, s.project, projectID)...)
 	if len(slotList) > 0 {
 

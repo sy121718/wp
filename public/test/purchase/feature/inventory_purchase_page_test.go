@@ -283,9 +283,9 @@ func TestPurchasePageMultiDeviceContract(t *testing.T) {
 		}
 	}
 
-	// 写表单按页面分居：列表页零写表单；新建 1、收货 1、生产入库 1、详情动作 4。
+	// 写表单按页面分居：列表页仅保留批量取消写表单（1 处 csrf_token）；新建 1、收货 1、生产入库 1、详情动作 5。
 	for name, want := range map[string]int{
-		"purchases.html": 0, "purchase_new.html": 1, "drawers/purchase_receipt.html": 1,
+		"purchases.html": 1, "purchase_new.html": 1, "drawers/purchase_receipt.html": 1,
 		"purchase_production.html": 1, "purchase_detail.html": 5,
 	} {
 		raw, rerr := os.ReadFile(purchaseAdminTemplatePath(name))

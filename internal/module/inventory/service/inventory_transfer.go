@@ -181,7 +181,8 @@ func (s *Service) ShipTransfer(ctx context.Context, req *inventorydto.TransferSh
 		return nil, perr
 	}
 
-	if len(req.AttachmentIDs) == 0 {
+	settings, _ := s.GetInventorySettings(ctx, projectID)
+	if (settings == nil || settings.RequireTransferVoucher) && len(req.AttachmentIDs) == 0 {
 		return nil, inventoryenums.Err(inventoryenums.ErrAttachmentRequired)
 	}
 	ids, aerr := s.resolveAttachmentIDs(ctx, projectID, req.AttachmentIDs)
@@ -316,7 +317,8 @@ func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.Transfe
 	if perr != nil {
 		return nil, perr
 	}
-	if len(req.AttachmentIDs) == 0 {
+	settings, _ := s.GetInventorySettings(ctx, projectID)
+	if (settings == nil || settings.RequireTransferVoucher) && len(req.AttachmentIDs) == 0 {
 		return nil, inventoryenums.Err(inventoryenums.ErrAttachmentRequired)
 	}
 	ids, aerr := s.resolveAttachmentIDs(ctx, projectID, req.AttachmentIDs)

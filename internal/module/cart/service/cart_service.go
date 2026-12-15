@@ -1,6 +1,8 @@
 package cartservice
 
 import (
+	"context"
+
 	"gorm.io/gorm"
 
 	cartcontract "go_wp/internal/module/cart/contract"
@@ -28,7 +30,8 @@ type Service struct {
 
 	snapshots *cartmodel.Model
 
-	mail mailcontract.MailService
+	mail      mailcontract.MailService
+	userEmail func(ctx context.Context, userID uint64) (string, error)
 }
 
 func NewService(
@@ -63,6 +66,13 @@ func NewService(
 func (s *Service) LinkModuleSettings(port projectcontract.ModuleSettingsPort) {
 	if s != nil && port != nil {
 		s.moduleSettings = port
+	}
+}
+
+// LinkUserEmail 注入已登录访客邮箱查询函数（加购时同步快照邮箱以便弃购召回）。
+func (s *Service) LinkUserEmail(fn func(ctx context.Context, userID uint64) (string, error)) {
+	if s != nil && fn != nil {
+		s.userEmail = fn
 	}
 }
 

@@ -3,6 +3,7 @@ package membershipservice
 import (
 	"context"
 	"fmt"
+	"sort"
 	"sync"
 	"time"
 
@@ -246,8 +247,13 @@ func (s *Service) recalcProject(ctx context.Context, projectID string) (res *mem
 		return nil
 	}
 
-	for userID, spent := range totals {
-		tier := resolveSpendTier(tiers, defaultTier, spent)
+	userIDs := make([]uint64, 0, len(totals))
+	for userID := range totals {
+		userIDs = append(userIDs, userID)
+	}
+	sort.Slice(userIDs, func(i, j int) bool { return userIDs[i] < userIDs[j] })
+	for _, userID := range userIDs {
+		tier := resolveSpendTier(tiers, defaultTier, totals[userID])
 		batch = append(batch, recalcCandidate{userID: userID, tierID: tier.ID})
 		if len(batch) >= recalcBatchSize {
 			if ferr := flush(); ferr != nil {

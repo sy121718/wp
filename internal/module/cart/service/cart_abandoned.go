@@ -398,6 +398,42 @@ func (s *Service) SendRecoveryEmailFromForm(ctx context.Context, form *cartdto.C
 	return s.SendRecoveryEmail(ctx, projectID, strings.TrimSpace(form.SnapshotID), operatorID, siteName)
 }
 
+// RunAbandonedRecovery 扫描启用了弃购追踪与自动挽回邮件的工程，批量补发挽回券与挽回邮件。
+func (s *Service) RunAbandonedRecovery(ctx context.Context, projects []projectcontract.ProjectResp) int {
+	if s == nil || s.snapshots == nil || s.mail == nil || len(projects) == 0 {
+		return 0
+	}
+	now := time.Now().UTC()
+	sent := 0
+	for _, p := range projects {
+		st, err := s.GetCartSettings(ctx, p.ID)
+		if err != nil || st == nil || !st.TrackingEnabled || !st.RecoveryEnabled || !st.RecoveryEmailEnabled {
+			continue
+		}
+		cutoff := now.Add(-time.Duration(st.AbandonAfterMinutes) * time.Minute)
+		snaps, err := s.snapshots.ListPendingRecovery(ctx, p.ID, cutoff, 50)
+		if err != nil {
+			continue
+		}
+		siteName := p.Name
+		if ss := strings.TrimSpace(projectcontract.ParseSiteSettings(p.Settings).SiteName); ss != "" {
+			siteName = ss
+		}
+		for _, snap := range snaps {
+			if snap == nil {
+				continue
+			}
+			if st.RecoveryCouponEnabled && strings.TrimSpace(snap.RecoveryCouponCode) == "" && s.orders != nil {
+				_, _ = s.CreateRecoveryCoupon(ctx, p.ID, snap.ID, 0, "system")
+			}
+			if err := s.SendRecoveryEmail(ctx, p.ID, snap.ID, 0, siteName); err == nil {
+				sent++
+			}
+		}
+	}
+	return sent
+}
+
 // RecoveryTemplateOptions 交「可选作召回邮件的模板」清单（来自 mail 模板库，按 key 去重）。
 func (s *Service) RecoveryTemplateOptions(ctx context.Context) []*cartdto.RecoveryTemplateOption {
 	out := []*cartdto.RecoveryTemplateOption{}

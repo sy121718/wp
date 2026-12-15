@@ -892,6 +892,9 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 	if req.ReceivedAt != nil {
 		receivedAt = req.ReceivedAt.Time().UTC()
 	}
+	if ps, serr := s.m.GetPurchaseSettings(ctx, projectID); serr == nil && ps != nil && ps.RequireReceiptVoucher && len(req.AttachmentIDs) == 0 {
+		return nil, purchaseenums.Err(purchaseenums.ErrAttachmentRequired)
+	}
 	attachmentIDs, aerr := s.resolveReceiptAttachments(ctx, projectID, req.AttachmentIDs)
 	if aerr != nil {
 		return nil, aerr

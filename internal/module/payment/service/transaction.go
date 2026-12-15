@@ -30,6 +30,7 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 	var channel model.Channel
 	var row model.Transaction
 	inserted := false
+	isRetry := false
 	err := s.store.Transaction(ctx, in.ProjectID, func(tx *gorm.DB) error {
 		var err error
 		channel, err = s.store.ChannelTx(tx, in.ProjectID, in.ChannelCode, false)
@@ -52,7 +53,28 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 		if err != nil {
 			return err
 		}
-		if row.OrderID != in.OrderID || row.ChannelID != channel.ID || row.AmountMinor != in.AmountMinor || !strings.EqualFold(row.Currency, in.Currency) {
+		if row.OrderID != in.OrderID || row.AmountMinor != in.AmountMinor || !strings.EqualFold(row.Currency, in.Currency) {
+			return paymentenums.Err(paymentenums.Conflict)
+		}
+		if row.Status == "failed" || row.Status == "cancelled" {
+			row.ChannelID = channel.ID
+			row.ChannelCode = channel.Code
+			row.Driver = channel.Driver
+			row.Status = "pending"
+			row.ProviderTradeNo = ""
+			row.ProviderRequestID = ""
+			row.ActionType = ""
+			row.ActionPayload = map[string]any{}
+			row.ErrorCode = ""
+			row.ErrorMessage = ""
+			row.FeeRateBPS = channel.FeeRateBPS
+			row.FeeFixedCents = channel.FeeFixedCents
+			row.UpdateTime = now
+			inserted = true
+			isRetry = true
+			return s.store.UpdateTransactionTx(tx, &row)
+		}
+		if row.ChannelID != channel.ID {
 			return paymentenums.Err(paymentenums.Conflict)
 		}
 		if row.ActionType == "" && s.canRetryInitiate(channel.Driver, row, now) {
@@ -85,6 +107,9 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 	}
 	req := *in
 	req.IdempotencyKey = row.ID
+	if isRetry {
+		req.IdempotencyKey = uuid.NewString()
+	}
 	if channel.Driver == "external_app" && req.NotifyURL != "" {
 		target, err := url.Parse(req.NotifyURL)
 		if err != nil {

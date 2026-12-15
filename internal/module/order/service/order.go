@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"sort"
 	"strings"
 	"time"
 
@@ -116,6 +117,9 @@ func (s *Service) createOrder(ctx context.Context, req *orderdto.CreateOrderReq,
 
 	if pendingMail != nil && s.guest != nil && s.guest.SendGuestAccountMail(ctx, pendingMail) == nil {
 		draft.accountMailed = true
+	}
+	if draft.head != nil && draft.head.ID > 0 {
+		s.notifyOrderStatusMail(ctx, projectID, draft.head.ID, ordermodel.OrderStatusPending)
 	}
 
 	return draft.response(), nil
@@ -352,11 +356,16 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 	if err != nil {
 		return nil, err
 	}
+	returnWindowDays := 0
+	if st, serr := s.GetOrderSettings(ctx, projectID); serr == nil && st != nil && st.ReturnWindowDays > 0 {
+		returnWindowDays = st.ReturnWindowDays
+	}
 
 	head := &ordermodel.OrderEntity{
-		ProjectID: projectID,
-		OrderNo:   orderNo,
-		Status:    ordermodel.OrderStatusPending,
+		ProjectID:                projectID,
+		OrderNo:                  orderNo,
+		Status:                   ordermodel.OrderStatusPending,
+		ReturnWindowDaysSnapshot: returnWindowDays,
 
 		UserID:        userID,
 		CustomerEmail: email,
@@ -1201,9 +1210,25 @@ func (s *Service) ChangeStatusBatch(ctx context.Context, reqs []*orderdto.Change
 	if len(reqs) == 0 {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
+	sorted := append([]*orderdto.ChangeStatusReq(nil), reqs...)
+	sort.SliceStable(sorted, func(i, j int) bool {
+		if sorted[i] == nil {
+			return true
+		}
+		if sorted[j] == nil {
+			return false
+		}
+		return sorted[i].OrderID < sorted[j].OrderID
+	})
+	type mailNotice struct {
+		projectID string
+		orderID   uint64
+		status    string
+	}
+	notices := make([]mailNotice, 0, len(sorted))
 	now := time.Now()
-	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
-		for _, req := range reqs {
+	if terr := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+		for _, req := range sorted {
 			if req == nil || req.OrderID == 0 {
 				return orderenums.Err(orderenums.ErrInvalidParam)
 			}
@@ -1221,9 +1246,16 @@ func (s *Service) ChangeStatusBatch(ctx context.Context, reqs []*orderdto.Change
 			if terr := s.changeStatusTx(ctx, tx, projectID, req, now); terr != nil {
 				return terr
 			}
+			notices = append(notices, mailNotice{projectID: projectID, orderID: req.OrderID, status: to})
 		}
 		return nil
-	})
+	}); terr != nil {
+		return terr
+	}
+	for _, n := range notices {
+		s.notifyOrderStatusMail(ctx, n.projectID, n.orderID, n.status)
+	}
+	return nil
 }
 
 func (s *Service) CancelOrder(ctx context.Context, req *orderdto.CancelOrderReq) (res *orderdto.CancelOrderResp, err error) {
@@ -1303,9 +1335,24 @@ func (s *Service) CancelOrderBatch(ctx context.Context, reqs []*orderdto.CancelO
 	if len(reqs) == 0 {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
+	sorted := append([]*orderdto.CancelOrderReq(nil), reqs...)
+	sort.SliceStable(sorted, func(i, j int) bool {
+		if sorted[i] == nil {
+			return true
+		}
+		if sorted[j] == nil {
+			return false
+		}
+		return sorted[i].OrderID < sorted[j].OrderID
+	})
+	type mailNotice struct {
+		projectID string
+		orderID   uint64
+	}
+	notices := make([]mailNotice, 0, len(sorted))
 	now := time.Now()
-	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
-		for _, req := range reqs {
+	if terr := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+		for _, req := range sorted {
 			if req == nil || req.OrderID == 0 {
 				return orderenums.Err(orderenums.ErrInvalidParam)
 			}
@@ -1317,12 +1364,19 @@ func (s *Service) CancelOrderBatch(ctx context.Context, reqs []*orderdto.CancelO
 			if perr != nil {
 				return perr
 			}
-			if terr := s.cancelOrderTx(ctx, tx, scopeProjectID, req, reason, scopeProjectID, now); terr != nil {
-				return terr
+			if cerr := s.cancelOrderTx(ctx, tx, scopeProjectID, req, reason, scopeProjectID, now); cerr != nil {
+				return cerr
 			}
+			notices = append(notices, mailNotice{projectID: scopeProjectID, orderID: req.OrderID})
 		}
 		return nil
-	})
+	}); terr != nil {
+		return terr
+	}
+	for _, n := range notices {
+		s.notifyOrderStatusMail(ctx, n.projectID, n.orderID, ordermodel.OrderStatusCancelled)
+	}
+	return nil
 }
 
 func (s *Service) RefundOrder(ctx context.Context, req *orderdto.RefundOrderReq) (err error) {
@@ -1551,9 +1605,7 @@ const (
 )
 
 func (s *Service) ExpirePendingOrders(ctx context.Context, olderThan time.Duration, batchSize int) (expired int, err error) {
-	if olderThan <= 0 {
-		olderThan = pendingOrderTTL
-	}
+	useProjectSettings := olderThan <= 0
 	if batchSize <= 0 {
 		batchSize = pendingOrderExpiryBatch
 	}
@@ -1562,11 +1614,19 @@ func (s *Service) ExpirePendingOrders(ctx context.Context, olderThan time.Durati
 	if perr != nil {
 		return 0, perr
 	}
-	cutoff := time.Now().Add(-olderThan)
+	now := time.Now()
 	for _, projectID := range projectIDs {
 		if ctx.Err() != nil {
 			break
 		}
+		ttl := olderThan
+		if useProjectSettings {
+			ttl = pendingOrderTTL
+			if st, serr := s.GetOrderSettings(ctx, projectID); serr == nil && st != nil && st.UnpaidCancelMinutes > 0 {
+				ttl = time.Duration(st.UnpaidCancelMinutes) * time.Minute
+			}
+		}
+		cutoff := now.Add(-ttl)
 		list, lerr := s.orders.ListPendingCreatedBefore(ctx, projectID, cutoff, batchSize)
 		if lerr != nil {
 			return expired, lerr
@@ -1601,7 +1661,8 @@ func StartPendingOrderExpiryScheduler(ctx context.Context, svc *Service) func() 
 	}
 	return lifecycle.PeriodicTask{
 		Round: func(roundCtx context.Context) {
-			_, _ = svc.ExpirePendingOrders(roundCtx, pendingOrderTTL, pendingOrderExpiryBatch)
+			// olderThan 传 0 启用各工程 order_settings.unpaid_cancel_minutes 配置。
+			_, _ = svc.ExpirePendingOrders(roundCtx, 0, pendingOrderExpiryBatch)
 		},
 		Interval: pendingOrderExpiryInterval,
 		Timeout:  2 * time.Minute,

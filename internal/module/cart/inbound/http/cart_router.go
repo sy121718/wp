@@ -1,21 +1,24 @@
 package carthttp
 
 import (
+	"context"
 	"strings"
 	"time"
 
 	"go_wp/config"
 	cartservice "go_wp/internal/module/cart/service"
-	membershipcontract "go_wp/internal/module/membership/contract"
 	mailcontract "go_wp/internal/module/mail/contract"
+	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	paymentcontract "go_wp/internal/module/payment/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/auth"
+	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/utils"
 
 	"go_wp/pkg/web"
 )
@@ -45,6 +48,7 @@ type CartDeps struct {
 	ModuleSettings   projectcontract.ModuleSettingsPort
 	Projects         projectcontract.ProjectLister
 	Mail             mailcontract.MailService
+	UserEmail        func(ctx context.Context, userID uint64) (string, error)
 	PublicMiddleware []web.Middleware
 }
 
@@ -64,6 +68,7 @@ func NewCartModule(d CartDeps) *CartModule {
 		d.Platform.DB, d.Mail,
 	)
 	svc.LinkModuleSettings(d.ModuleSettings)
+	svc.LinkUserEmail(d.UserEmail)
 	return &CartModule{
 		Service: svc,
 		Deps:    d,
@@ -101,4 +106,31 @@ func (m *CartModule) Setup() {
 	post("/clear", h.Clear)
 	post("/checkout", h.Checkout)
 
+}
+
+// Tasks 交出购物车模块的后台定时任务（弃购自动挽回）。
+func (m *CartModule) Tasks() []lifecycle.BackgroundTask {
+	if m == nil || m.Service == nil || m.Deps.Projects == nil {
+		return nil
+	}
+	return []lifecycle.BackgroundTask{{
+		Name: "cart.abandoned_recovery",
+		Start: func(ctx context.Context) func() {
+			if utils.IsTestProcess() {
+				return func() {}
+			}
+			return lifecycle.PeriodicTask{
+				Interval: 10 * time.Minute,
+				Timeout:  2 * time.Minute,
+				Round: func(ctx context.Context) {
+					projects, err := m.Deps.Projects.List(ctx)
+					if err != nil {
+						logger.Scene("cart").Error(err, "弃购自动挽回：读取工程列表失败")
+						return
+					}
+					m.Service.RunAbandonedRecovery(ctx, projects)
+				},
+			}.Start(ctx)
+		},
+	}}
 }

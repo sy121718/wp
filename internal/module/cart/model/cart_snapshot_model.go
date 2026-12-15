@@ -188,3 +188,16 @@ func (m *Model) SetEmail(ctx context.Context, projectID, visitorKey, email strin
 			Updates(map[string]any{"email": email, "update_time": at}).Error
 	})
 }
+
+// ListPendingRecovery 查出已进入弃购区间、尚未发过挽回邮件且已留存邮箱的活跃快照（限 limit 条）。
+func (m *Model) ListPendingRecovery(ctx context.Context, projectID string, cutoff time.Time, limit int) (rows []*SnapshotEntity, err error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&SnapshotEntity{}).
+			Where("project_id = ? AND status = 'active' AND last_active_at < ? AND email <> '' AND recovery_email_sent_at IS NULL", projectID, cutoff).
+			Order("last_active_at ASC").Limit(limit).Find(&rows).Error
+	})
+	return rows, err
+}

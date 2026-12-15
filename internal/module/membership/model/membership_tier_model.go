@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type TierEntity struct {
@@ -53,6 +54,16 @@ func (m *Model) GetTier(ctx context.Context, projectID string, tierID int64) (e 
 func (m *Model) GetTierTx(ctx context.Context, tx *gorm.DB, projectID string, tierID int64) (e *TierEntity, err error) {
 	var row TierEntity
 	if err = tx.WithContext(ctx).Model(&TierEntity{}).
+		Where("id = ? AND project_id = ? AND deleted_at IS NULL", tierID, projectID).
+		First(&row).Error; err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (m *Model) GetTierForUpdateTx(ctx context.Context, tx *gorm.DB, projectID string, tierID int64) (e *TierEntity, err error) {
+	var row TierEntity
+	if err = tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Model(&TierEntity{}).
 		Where("id = ? AND project_id = ? AND deleted_at IS NULL", tierID, projectID).
 		First(&row).Error; err != nil {
 		return nil, err
