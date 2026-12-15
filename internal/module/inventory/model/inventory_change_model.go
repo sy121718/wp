@@ -104,16 +104,18 @@ type MovementRow struct {
 }
 
 type MovementFilter struct {
-	ProjectID   string
-	WarehouseID string
-	ProductID   string
-	VariantID   string
-	SKUCode     string
-	Direction   string
-	ReasonCode  string
-	SourceType  string
-	SourceRef   string
-	BatchID     string
+	ProjectID    string
+	WarehouseID  string
+	WarehouseIDs []string
+	ProductID    string
+	VariantID    string
+	SKUCode      string
+	Direction    string
+	ReasonCode   string
+	ReasonCodes  []string
+	SourceType   string
+	SourceRef    string
+	BatchID      string
 
 	StockID string
 
@@ -233,8 +235,10 @@ func applyMovementFilter(q *gorm.DB, f MovementFilter) *gorm.DB {
 	if f.ProjectID != "" {
 		q = q.Where("mv.project_id = ?", f.ProjectID)
 	}
-	if f.WarehouseID != "" {
-		q = q.Where("mv.warehouse_id = ?", f.WarehouseID)
+	if whs := mergeNonEmptyStrings(f.WarehouseID, f.WarehouseIDs); len(whs) == 1 {
+		q = q.Where("mv.warehouse_id = ?", whs[0])
+	} else if len(whs) > 1 {
+		q = q.Where("mv.warehouse_id IN ?", whs)
 	}
 	if f.ProductID != "" {
 		q = q.Where("mv.product_id = ?", f.ProductID)
@@ -248,8 +252,10 @@ func applyMovementFilter(q *gorm.DB, f MovementFilter) *gorm.DB {
 	if f.Direction != "" {
 		q = q.Where("mv.direction = ?", f.Direction)
 	}
-	if f.ReasonCode != "" {
-		q = q.Where("mv.reason_code = ?", f.ReasonCode)
+	if reasons := mergeNonEmptyStrings(f.ReasonCode, f.ReasonCodes); len(reasons) == 1 {
+		q = q.Where("mv.reason_code = ?", reasons[0])
+	} else if len(reasons) > 1 {
+		q = q.Where("mv.reason_code IN ?", reasons)
 	}
 	if f.SourceType != "" {
 		q = q.Where("mv.source_type = ?", f.SourceType)
@@ -431,4 +437,25 @@ func (m *Model) VariantHasStockMovement(ctx context.Context, projectID, variantI
 			Limit(1).Count(&count).Error
 	})
 	return count > 0, err
+}
+
+// MovementTotalsRow 是流水筛选结果的合计（按方向分列的件数绝对值 + 条数）。
+type MovementTotalsRow struct {
+	InQty     int64 `gorm:"column:in_qty"`
+	OutQty    int64 `gorm:"column:out_qty"`
+	AdjustQty int64 `gorm:"column:adjust_qty"`
+	RowCount  int64 `gorm:"column:row_count"`
+}
+
+// MovementTotals 按同一组过滤条件汇总入库 / 出库 / 调整件数与条数。
+func (m *Model) MovementTotals(ctx context.Context, f MovementFilter) (row MovementTotalsRow, err error) {
+	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
+		q := tx.WithContext(ctx).Table("inventory_stock_movements AS mv")
+		q = applyMovementFilter(q, f)
+		return q.Select("COALESCE(SUM(ABS(mv.delta)) FILTER (WHERE mv.direction = 'in'), 0) AS in_qty, " +
+			"COALESCE(SUM(ABS(mv.delta)) FILTER (WHERE mv.direction = 'out'), 0) AS out_qty, " +
+			"COALESCE(SUM(ABS(mv.delta)) FILTER (WHERE mv.direction NOT IN ('in', 'out')), 0) AS adjust_qty, " +
+			"COUNT(*) AS row_count").Scan(&row).Error
+	})
+	return row, err
 }

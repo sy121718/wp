@@ -547,7 +547,7 @@ func (s *Service) purchaseOrderFilter(ctx context.Context, req *purchasedto.List
 	if req == nil {
 		return filter, page, size, purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
-	status, serr := normalizePurchaseStatusFilter(req.Status)
+	statuses, serr := normalizePurchaseStatusFilters(req.Status, req.Statuses)
 	if serr != nil {
 		return filter, page, size, serr
 	}
@@ -555,10 +555,17 @@ func (s *Service) purchaseOrderFilter(ctx context.Context, req *purchasedto.List
 	if perr != nil {
 		return filter, page, size, perr
 	}
+	sourceIDs := mergePurchaseFilterValues(req.SourceID, req.SourceIDs, false)
 	filter = purchasemodel.PurchaseOrderFilter{
-		ProjectID: projectID, Status: status,
-		SourceID: strings.TrimSpace(req.SourceID), Keyword: strings.TrimSpace(req.Keyword),
+		ProjectID: projectID, Statuses: statuses,
+		SourceIDs: sourceIDs, Keyword: strings.TrimSpace(req.Keyword),
 		IDs: req.IDs,
+	}
+	if len(statuses) == 1 {
+		filter.Status = statuses[0]
+	}
+	if len(sourceIDs) == 1 {
+		filter.SourceID = sourceIDs[0]
 	}
 	page, size = purchasePageArgs(req.Page, req.Size)
 	return filter, page, size, nil
@@ -771,6 +778,48 @@ func normalizePurchaseStatusFilter(status string) (out string, err error) {
 		return "", purchaseenums.Err(purchaseenums.ErrPurchaseStatusInvalid)
 	}
 	return normalized, nil
+}
+
+func normalizePurchaseStatusFilters(single string, many []string) ([]string, error) {
+	raw := mergePurchaseFilterValues(single, many, true)
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	out := make([]string, 0, len(raw))
+	for _, s := range raw {
+		norm, err := normalizePurchaseStatusFilter(s)
+		if err != nil {
+			return nil, err
+		}
+		if norm != "" {
+			out = append(out, norm)
+		}
+	}
+	return out, nil
+}
+
+func mergePurchaseFilterValues(single string, many []string, lower bool) []string {
+	seen := make(map[string]struct{}, len(many)+1)
+	out := make([]string, 0, len(many)+1)
+	appendVal := func(v string) {
+		v = strings.TrimSpace(v)
+		if lower {
+			v = strings.ToLower(v)
+		}
+		if v == "" {
+			return
+		}
+		if _, ok := seen[v]; ok {
+			return
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	appendVal(single)
+	for _, v := range many {
+		appendVal(v)
+	}
+	return out
 }
 
 func purchasePageArgs(page, size int) (outPage, outSize int) {

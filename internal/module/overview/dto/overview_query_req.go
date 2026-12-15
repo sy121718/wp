@@ -26,5 +26,7 @@ type WarehouseOverviewPageResp struct {
 type PurchaseOverviewPageResp struct {
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
+	From            string
+	To              string
 	Stats           *purchasecontract.PurchaseOverviewStats
 }

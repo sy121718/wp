@@ -288,14 +288,16 @@ func (s *Service) movementFilter(ctx context.Context, req *inventorydto.ListMove
 		return filter, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 	filter = inventorymodel.MovementFilter{
-		WarehouseID: strings.TrimSpace(req.WarehouseID),
-		ProductID:   strings.TrimSpace(req.ProductID),
-		VariantID:   strings.TrimSpace(req.VariantID),
-		SKUCode:     strings.TrimSpace(req.SKUCode),
-		ReasonCode:  strings.TrimSpace(req.ReasonCode),
-		SourceType:  strings.TrimSpace(req.SourceType),
-		SourceRef:   strings.TrimSpace(req.SourceRef),
-		BatchID:     strings.TrimSpace(req.BatchID),
+		WarehouseID:  strings.TrimSpace(req.WarehouseID),
+		WarehouseIDs: mergeFilterStrings(req.WarehouseID, req.WarehouseIDs),
+		ProductID:    strings.TrimSpace(req.ProductID),
+		VariantID:    strings.TrimSpace(req.VariantID),
+		SKUCode:      strings.TrimSpace(req.SKUCode),
+		ReasonCode:   strings.TrimSpace(req.ReasonCode),
+		ReasonCodes:  mergeFilterStrings(req.ReasonCode, req.ReasonCodes),
+		SourceType:   strings.TrimSpace(req.SourceType),
+		SourceRef:    strings.TrimSpace(req.SourceRef),
+		BatchID:      strings.TrimSpace(req.BatchID),
 	}
 	if filter.Direction, err = normalizeDirectionOrEmpty(req.Direction); err != nil {
 		return filter, err
@@ -1413,4 +1415,19 @@ func distinctLineSKUs(items []changeItem) []string {
 		out = append(out, strings.ToUpper(v))
 	}
 	return out
+}
+
+// MovementTotals 按流水的同一组筛选条件汇总入库 / 出库 / 调整件数与条数。
+func (s *Service) MovementTotals(ctx context.Context, req *inventorydto.ListMovementReq) (*inventorydto.MovementTotalsResp, error) {
+	filter, err := s.movementFilter(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	row, err := s.m.MovementTotals(ctx, filter)
+	if err != nil {
+		return nil, err
+	}
+	return &inventorydto.MovementTotalsResp{
+		InQty: row.InQty, OutQty: row.OutQty, AdjustQty: row.AdjustQty, Count: row.RowCount,
+	}, nil
 }

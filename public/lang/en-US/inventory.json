@@ -1043,6 +1043,14 @@
       "remark": "admin/inventory.html"
     },
     {
+      "key": "invMoveCount",
+      "value": "Rows",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/inventory/inventory_movements.html"
+    },
+    {
       "key": "invMoveNilHead",
       "value": "No stock movements match the filters",
       "scope": "admin_ui",
@@ -1069,38 +1077,6 @@
     {
       "key": "invOverviewList",
       "value": "Warehouses",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "internal/templates/admin/inventory/inventory.html"
-    },
-    {
-      "key": "invOverviewTtl",
-      "value": "Inventory overview",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "internal/templates/admin/inventory/inventory.html"
-    },
-    {
-      "key": "invOvwSkuCount",
-      "value": "SKU count",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "internal/templates/admin/inventory/inventory.html"
-    },
-    {
-      "key": "invOvwTotalQty",
-      "value": "Total quantity",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "internal/templates/admin/inventory/inventory.html"
-    },
-    {
-      "key": "invOvwUnlimited",
-      "value": "Unlimited",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
@@ -1145,6 +1121,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invProdFilterOn",
+      "value": "Filtered by product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Inventory SKU list: product filter carried over from the product overview page"
     },
     {
       "key": "invPurchAssign",
@@ -2531,6 +2515,38 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "ovGrainDay",
+      "value": "Daily",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/overview/warehouse_overview.html"
+    },
+    {
+      "key": "ovGrainMonth",
+      "value": "Monthly",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/overview/warehouse_overview.html"
+    },
+    {
+      "key": "ovGrainWeek",
+      "value": "Weekly",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/overview/warehouse_overview.html"
+    },
+    {
+      "key": "ovInTransit",
+      "value": "In transit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/overview/warehouse_overview.html"
+    },
+    {
       "key": "ovNoOut",
       "value": "No outbound records this period",
       "scope": "admin_ui",
@@ -2561,6 +2577,22 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-b pages"
+    },
+    {
+      "key": "ovRangeLabel",
+      "value": "Period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/overview/warehouse_overview.html"
+    },
+    {
+      "key": "ovReserved",
+      "value": "Reserved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/overview/warehouse_overview.html"
     },
     {
       "key": "ovStockValue",
@@ -2609,6 +2641,22 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-b pages"
+    },
+    {
+      "key": "ovWhTrend",
+      "value": "Stock movement",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/overview/warehouse_overview.html"
+    },
+    {
+      "key": "ovWhTrendHint",
+      "value": "Only movements with direction in / out are counted (adjustments and transfers are excluded).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "admin/overview/warehouse_overview.html"
     },
     {
       "key": "purCancel",
@@ -2699,22 +2747,6 @@
       "remark": "stage-b rework"
     },
     {
-      "key": "skuAlertFixed",
-      "value": "Alert fixed threshold",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "stage-b pages"
-    },
-    {
-      "key": "skuAlertOff",
-      "value": "Exclude this SKU from alerts",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "stage-b pages"
-    },
-    {
       "key": "skuBarcode",
       "value": "Barcode",
       "scope": "admin_ui",
@@ -2747,22 +2779,6 @@
       "remark": "admin/inventory/inventory_stock_skus.html"
     },
     {
-      "key": "skuBulkDelCf",
-      "value": "Delete selected SKU masters? If any SKU is referenced, none will be deleted.",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "admin/inventory/inventory_sku_catalog.html"
-    },
-    {
-      "key": "skuCatEmpty",
-      "value": "No SKU master data yet",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "stage-b pages"
-    },
-    {
       "key": "skuCatList",
       "value": "SKU master data",
       "scope": "admin_ui",
@@ -2771,24 +2787,8 @@
       "remark": "stage-b pages"
     },
     {
-      "key": "skuCatNew",
-      "value": "New SKU",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "stage-b pages"
-    },
-    {
       "key": "skuCatSub",
       "value": "SKU master data: name / spec / barcode / alert overrides; stock and cost live under warehouse stock.",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "stage-b pages"
-    },
-    {
-      "key": "skuCatTitle",
-      "value": "SKU catalog",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
@@ -2809,14 +2809,6 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "internal/templates/admin/inventory/inventory.html"
-    },
-    {
-      "key": "skuColBarcode",
-      "value": "Barcode",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "stage-b pages"
     },
     {
       "key": "skuColCode",
@@ -2885,22 +2877,6 @@
     {
       "key": "skuColSpec",
       "value": "Spec",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "stage-b pages"
-    },
-    {
-      "key": "skuColStatus",
-      "value": "Status",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "stage-b pages"
-    },
-    {
-      "key": "skuColUnit",
-      "value": "Unit",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
@@ -3161,22 +3137,6 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
-    },
-    {
-      "key": "skuStatusOff",
-      "value": "Disabled",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "stage-b pages"
-    },
-    {
-      "key": "skuStatusOn",
-      "value": "Active",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "stage-b pages"
     },
     {
       "key": "skuTail",

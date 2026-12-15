@@ -368,7 +368,6 @@ func newTrackQuantityPageEngine(t *testing.T) (*web.Router, *invFixture) {
 		c.Set(adminctx.ButtonsKey, map[string]bool{"inventory.stock_change": true})
 	})
 	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
-	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), handle.InventoryPage)
 	engine.GET("/admin/inventory/stock", pageview.Slot(inventoryhttp.InventoryStockDetailPageTemplate, pageview.RenderPage), handle.InventoryStockDetailPage)
 	engine.Group("").Fragment().POST("/admin/inventory/stock/tracking", handle.InventoryStockTrackingUpdate)
 	return engine, f

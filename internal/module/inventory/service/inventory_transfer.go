@@ -820,8 +820,10 @@ func (s *Service) ListTransfers(ctx context.Context, req *inventorydto.ListTrans
 	}
 	page, size := transferPageArgs(req.Page, req.Size)
 	rows, err := s.m.ListTransfers(ctx, inventorymodel.TransferListFilter{
-		ProjectID: projectID, Status: strings.TrimSpace(req.Status),
-		Keyword: strings.TrimSpace(req.Keyword),
+		ProjectID: projectID,
+		Status:    strings.TrimSpace(req.Status),
+		Statuses:  mergeFilterStrings(req.Status, req.Statuses),
+		Keyword:   strings.TrimSpace(req.Keyword),
 	}, size, pagination.PageOffset(page, size))
 	if err != nil {
 		return nil, err
@@ -842,8 +844,10 @@ func (s *Service) CountTransfers(ctx context.Context, req *inventorydto.ListTran
 		return 0, perr
 	}
 	return s.m.CountTransfers(ctx, inventorymodel.TransferListFilter{
-		ProjectID: projectID, Status: strings.TrimSpace(req.Status),
-		Keyword: strings.TrimSpace(req.Keyword),
+		ProjectID: projectID,
+		Status:    strings.TrimSpace(req.Status),
+		Statuses:  mergeFilterStrings(req.Status, req.Statuses),
+		Keyword:   strings.TrimSpace(req.Keyword),
 	})
 }
 

@@ -69,7 +69,9 @@ func (PurchaseLineEntity) TableName() string { return "inventory_purchase_order_
 type PurchaseOrderFilter struct {
 	ProjectID string
 	Status    string
+	Statuses  []string
 	SourceID  string
+	SourceIDs []string
 	Keyword   string
 	// IDs 非 nil 时只查这些采购单；空切片表示没有可见项。
 	IDs []string
@@ -167,10 +169,14 @@ func applyPurchaseOrderFilter(q *gorm.DB, f PurchaseOrderFilter) *gorm.DB {
 	if f.ProjectID != "" {
 		q = q.Where("o.project_id = ?", f.ProjectID)
 	}
-	if f.Status != "" {
+	if len(f.Statuses) > 0 {
+		q = q.Where("o.status IN ?", f.Statuses)
+	} else if f.Status != "" {
 		q = q.Where("o.status = ?", f.Status)
 	}
-	if f.SourceID != "" {
+	if len(f.SourceIDs) > 0 {
+		q = q.Where("o.source_id IN ?", f.SourceIDs)
+	} else if f.SourceID != "" {
 		q = q.Where("o.source_id = ?", f.SourceID)
 	}
 	if f.Keyword != "" {

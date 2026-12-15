@@ -15,10 +15,12 @@ type PurchasesPageResp struct {
 	InternalSources []SourceOptionViewResp
 	Warehouses      []WarehouseOptionViewResp
 	VariantOptions  []VariantOptionViewResp
-	Orders          []PurchaseOrderViewResp
-	FilterStatus    string
-	FilterSource    string
-	FilterKeyword   string
+	Orders         []PurchaseOrderViewResp
+	FilterStatus   string
+	FilterStatuses []string
+	FilterSource   string
+	FilterSources  []string
+	FilterKeyword  string
 
 	Err string
 

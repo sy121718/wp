@@ -2,6 +2,8 @@ package overviewhttp
 
 import (
 	"net/http"
+	"strings"
+	"time"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	overviewdto "go_wp/internal/module/overview/dto"
@@ -64,6 +66,8 @@ func (h *overviewHandle) WarehouseOverviewPage(c *web.Ctx) {
 	if !ok {
 		return
 	}
+	// 缺省区间：最近 30 天（含今天）；页面回显与服务端统计用同一对日期。
+	q.From, q.To = overviewDefaultRange(q.From, q.To, time.Now())
 	stats, ok := h.readWarehouseStats(c, selected, q)
 	if !ok {
 		return
@@ -108,8 +112,10 @@ func (h *overviewHandle) PurchaseOverviewPage(c *web.Ctx) {
 	if !ok {
 		return
 	}
+	// 缺省区间：最近 30 天（含今天）；页面回显与服务端统计用同一对日期。
+	q.From, q.To = overviewDefaultRange(q.From, q.To, time.Now())
 	pageview.RenderPage(c, PurchaseOverviewPageTemplate, &overviewdto.PurchaseOverviewPageResp{
-		Projects: list, SelectedProject: selected, Stats: h.readPurchaseStats(c, selected, q),
+		Projects: list, SelectedProject: selected, From: q.From, To: q.To, Stats: h.readPurchaseStats(c, selected, q),
 	})
 }
 
@@ -120,4 +126,19 @@ func (h *overviewHandle) readPurchaseStats(c *web.Ctx, selected string, q *overv
 		}
 	}
 	return &purchasecontract.PurchaseOverviewStats{}
+}
+
+// overviewDefaultRange 补全缺省的 from/to：默认最近 30 天（含今天），返回 YYYY-MM-DD。
+func overviewDefaultRange(from, to string, now time.Time) (string, string) {
+	from, to = strings.TrimSpace(from), strings.TrimSpace(to)
+	u := now.UTC()
+	if to == "" {
+		to = u.Format("2006-01-02")
+	}
+	if from == "" {
+		if t, err := time.Parse("2006-01-02", to); err == nil {
+			from = t.AddDate(0, 0, -29).Format("2006-01-02")
+		}
+	}
+	return from, to
 }

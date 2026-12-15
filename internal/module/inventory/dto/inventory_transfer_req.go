@@ -115,11 +115,12 @@ type TransferStockOptionReq struct {
 }
 
 type ListTransferReq struct {
-	ProjectID string `form:"projectId" json:"projectId"`
-	Status    string `form:"status" json:"status"`
-	Keyword   string `form:"keyword" json:"keyword"`
-	Page      int    `form:"page" json:"page"`
-	Size      int    `form:"size" json:"size"`
+	ProjectID string   `form:"projectId" json:"projectId"`
+	Status    string   `form:"-" json:"status"`
+	Statuses  []string `form:"status" json:"statuses"`
+	Keyword   string   `form:"keyword" json:"keyword"`
+	Page      int      `form:"page" json:"page"`
+	Size      int      `form:"size" json:"size"`
 }
 
 type GetTransferReq struct {

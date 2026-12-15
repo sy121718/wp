@@ -46,13 +46,16 @@ type StockSKURowResp struct {
 }
 
 type StockSKUPageReq struct {
-	ProjectID   string `form:"project"`
-	ID          string `form:"id"`
-	WarehouseID string `form:"warehouseId"`
-	SKU         string `form:"sku"`
-	Keyword     string `form:"keyword"`
+	ProjectID    string   `form:"project"`
+	ID           string   `form:"id"`
+	WarehouseID  string   `form:"-"`
+	WarehouseIDs []string `form:"warehouseId"`
+	SKU          string   `form:"sku"`
+	Keyword      string   `form:"keyword"`
 
 	Status string `form:"status"`
+	// ProductID 按商品筛库存 SKU（来自商品概览页的带参跳转）。
+	ProductID string `form:"productId"`
 	Page   int    `form:"page"`
 	Limit  int    `form:"limit"`
 }

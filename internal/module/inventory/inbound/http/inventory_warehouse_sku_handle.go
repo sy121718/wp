@@ -2,6 +2,7 @@ package inventoryhttp
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -57,16 +58,18 @@ func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) 
 		return nil, err
 	}
 	page, limit := inventoryPageWindow(query.Page, query.Limit)
+	warehouseIDs := uniqueInventoryStrings(query.WarehouseID, query.WarehouseIDs)
 	rows := []inventorydto.StockSKURowResp{}
 	var total int64
 	if selected != "" {
 		res, serr := h.svc.ListStockSKURowsPage(ctx, &inventorydto.ListWarehouseSKUReq{
-			ProjectID:   selected,
-			WarehouseID: strings.TrimSpace(query.WarehouseID),
-			Keyword:     strings.TrimSpace(query.Keyword),
-			Status:      strings.TrimSpace(query.Status),
-			Page:        page,
-			Size:        limit,
+			ProjectID:    selected,
+			WarehouseIDs: warehouseIDs,
+			Keyword:      strings.TrimSpace(query.Keyword),
+			Status:       strings.TrimSpace(query.Status),
+			ProductID:    strings.TrimSpace(query.ProductID),
+			Page:         page,
+			Size:         limit,
 		})
 		if serr != nil {
 			return nil, serr
@@ -74,25 +77,44 @@ func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) 
 		rows, total, page, limit = res.Rows, res.Total, res.Page, res.Limit
 	}
 
-	pg := pagination.Page{Total: total, Page: page, Limit: limit}
-	pg.Base = reqparams.FilterBaseURL(inventorySKUsPath, map[string]string{
-		"project":     selected,
-		"warehouseId": query.WarehouseID,
-		"keyword":     query.Keyword,
-		"status":      query.Status,
-	})
+	pg := stockSKUsPagination(selected, query, warehouseIDs, total, page, limit)
 	return &inventorydto.StockSKUListPageResp{
-		Projects:        projectOptions(projects),
-		SelectedProject: selected,
-		Warehouses:      warehouses,
-		Rows:            rows,
-		FilterWarehouse: strings.TrimSpace(query.WarehouseID),
-		FilterKeyword:   strings.TrimSpace(query.Keyword),
-		FilterStatus:    strings.TrimSpace(query.Status),
-		StatusOptions:   stockStatusOptions(),
-		ListQuery:       binding.ListQuery(c, inventorySKUBackKeys...),
-		Pagination:      pg,
+		Projects:         projectOptions(projects),
+		SelectedProject:  selected,
+		Warehouses:       warehouses,
+		Rows:             rows,
+		FilterWarehouse:  singleInventoryString(warehouseIDs),
+		FilterWarehouses: warehouseIDs,
+		FilterKeyword:    strings.TrimSpace(query.Keyword),
+		FilterStatus:     strings.TrimSpace(query.Status),
+		FilterProductID:  strings.TrimSpace(query.ProductID),
+		StatusOptions:    stockStatusOptions(),
+		ListQuery:        binding.ListQuery(c, inventorySKUBackKeys...),
+		Pagination:       pg,
 	}, nil
+}
+
+func stockSKUsPagination(selected string, query *inventorydto.StockSKUPageReq, warehouseIDs []string, total int64, page, limit int) pagination.Page {
+	qVals := url.Values{}
+	if selected != "" {
+		qVals.Set("project", selected)
+	}
+	for _, wh := range warehouseIDs {
+		qVals.Add("warehouseId", wh)
+	}
+	if kw := strings.TrimSpace(query.Keyword); kw != "" {
+		qVals.Set("keyword", kw)
+	}
+	if st := strings.TrimSpace(query.Status); st != "" {
+		qVals.Set("status", st)
+	}
+	if pid := strings.TrimSpace(query.ProductID); pid != "" {
+		qVals.Set("productId", pid)
+	}
+	return pagination.Page{
+		Total: total, Page: page, Limit: limit,
+		Base: reqparams.FilterBaseURLValues(inventorySKUsPath, qVals),
+	}
 }
 
 // stockSKUFormPage 取工程、仓库上下文，供仓库 SKU 新建 / 编辑页共用。
@@ -113,13 +135,17 @@ func (h *Handle) stockSKUFormPage(c *web.Ctx) (*inventorydto.StockSKUFormPageRes
 		inventoryFail(c, err)
 		return nil, "", "", "", ""
 	}
+	whSingle := ""
+	if whs := uniqueInventoryStrings(query.WarehouseID, query.WarehouseIDs); len(whs) > 0 {
+		whSingle = whs[0]
+	}
 	return &inventorydto.StockSKUFormPageResp{
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
 		Warehouses:      warehouses,
 		StatusOptions:   stockStatusOptions(),
 		ListQuery:       binding.ListQuery(c, inventorySKUBackKeys...),
-	}, selected, strings.TrimSpace(query.ID), strings.TrimSpace(query.WarehouseID), strings.TrimSpace(query.SKU)
+	}, selected, strings.TrimSpace(query.ID), whSingle, strings.TrimSpace(query.SKU)
 }
 
 // InventoryStockSKUNewPage 渲染仓库 SKU 新建抽屉片段。

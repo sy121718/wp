@@ -425,11 +425,6 @@ func TestInventoryAdminPage(t *testing.T) {
 		t.Fatalf("页面应同时列出该 SKU 在两个仓的库存行：%s", body)
 	}
 
-	rec = httptestGet(engine, "/admin/inventory?project="+f.projectID)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("无 SKU 查询时页面应 200，实际 %d", rec.Code)
-	}
-
 	rec = postForm(engine, "/admin/inventory/warehouse/default", url.Values{
 		"projectId": {f.projectID}, "id": {shID},
 	})
@@ -485,8 +480,8 @@ func TestInventoryPermissionsAndMenusSeeded(t *testing.T) {
 	if err := f.db.Raw("SELECT COUNT(*) FROM sys_menus WHERE type = 2 AND title = '库存概览' AND deleted_at IS NULL").Scan(&n).Error; err != nil {
 		t.Fatalf("查询菜单失败: %v", err)
 	}
-	if n != 1 {
-		t.Fatalf("迁移 101 应 seed 「库存概览」后台菜单，实际 %d", n)
+	if n != 0 {
+		t.Fatalf("「库存概览」是已删除的遗留页，不该再有菜单，实际 %d", n)
 	}
 }
 
@@ -519,7 +514,6 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
-	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), handle.InventoryPage)
 	engine.GET("/admin/inventory/movements", pageview.Slot(inventoryhttp.InventoryMovementsPageTemplate, pageview.RenderPage), handle.InventoryMovementsPage)
 	engine.Group("").Fragment().GET("/admin/inventory/adjust", handle.InventoryAdjustPage)
 	engine.GET("/admin/inventory/stock", pageview.Slot(inventoryhttp.InventoryStockDetailPageTemplate, pageview.RenderPage), handle.InventoryStockDetailPage)

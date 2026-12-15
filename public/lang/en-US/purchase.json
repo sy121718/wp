@@ -403,14 +403,6 @@
       "remark": "stage-c-fix"
     },
     {
-      "key": "alertOverride",
-      "value": "Alert override",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "purchase",
-      "remark": "stage-c-fix"
-    },
-    {
       "key": "basisDyn",
       "value": "Dynamic reorder point",
       "scope": "admin_ui",
@@ -557,14 +549,6 @@
     {
       "key": "invSetWindow",
       "value": "Stats window (days)",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "purchase",
-      "remark": "stage-c-fix"
-    },
-    {
-      "key": "ovColReserved",
-      "value": "Reserved",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "purchase",
@@ -1949,22 +1933,6 @@
     {
       "key": "retTitle",
       "value": "Purchase return",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "purchase",
-      "remark": "stage-c-fix"
-    },
-    {
-      "key": "skuCatEdit",
-      "value": "Edit / alert override",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "purchase",
-      "remark": "stage-c-fix"
-    },
-    {
-      "key": "skuCatSave",
-      "value": "Save",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "purchase",

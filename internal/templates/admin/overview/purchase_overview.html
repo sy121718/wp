@@ -6,7 +6,34 @@
 {{block body()}}
 {{st := .Stats}}
 {{selectedProject := .SelectedProject}}
-<div class="stack">
+<div class="stack fill-page">
+    <section class="card card-body">
+        <form method="get" action="/admin/inventory/purchases/overview" class="filter-fields" data-auto-filter>
+            {{if len(.Projects) > 1}}
+            <div class="filter-field">
+                <label for="poov-project">{{ t("payProject", "工程") }}</label>
+                <select class="form-select" id="poov-project" name="project">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+            </div>
+            {{else}}
+            <input type="hidden" name="project" value="{{ selectedProject }}">
+            {{end}}
+            <div class="filter-field">
+                <span class="filter-axis-label">{{ t("ovRangeLabel", "统计区间") }}</span>
+                {{include "../partials/date_filter.html" map(
+                    "idPrefix", "poov",
+                    "formAction", "",
+                    "fromName", "from", "toName", "to",
+                    "from", .From, "to", .To,
+                    "presetName", "preset",
+                    "resetHref", "/admin/inventory/purchases/overview",
+                    "hint", "")}}
+            </div>
+        </form>
+    </section>
     {{if st}}
     {{yield tabsOpen()}}
     {{yield tabListOpen()}}

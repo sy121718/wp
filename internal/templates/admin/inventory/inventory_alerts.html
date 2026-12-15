@@ -6,6 +6,34 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 <div class="stack">
+    {{if (.OutCount + .LowCount + .OverCount) > 0}}
+    <section class="stat-grid">
+        <div class="card stat-card">
+            <div class="stat-label">{{ t("alertsOut", "缺货") }}</div>
+            <div class="stat-value">{{ .OutCount }}</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-label">{{ t("alertsLow", "低库存") }}</div>
+            <div class="stat-value">{{ .LowCount }}</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-label">{{ t("alertsOver", "积压") }}</div>
+            <div class="stat-value">{{ .OverCount }}</div>
+        </div>
+    </section>
+    <section class="card card-body">
+        <svg class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label="{{ t("alertsTitle", "库存预警") }}">
+            {{if .OutWidth > 0}}<rect class="stacked-seg-4" x="0" y="0" width="{{ fixed(.OutWidth, 1) }}" height="14" rx="2"/>{{end}}
+            {{if .LowWidth > 0}}<rect class="stacked-seg-3" x="{{ fixed(.LowX, 1) }}" y="0" width="{{ fixed(.LowWidth, 1) }}" height="14" rx="2"/>{{end}}
+            {{if .OverWidth > 0}}<rect class="stacked-seg-0" x="{{ fixed(.OverX, 1) }}" y="0" width="{{ fixed(.OverWidth, 1) }}" height="14" rx="2"/>{{end}}
+        </svg>
+        <div class="stacked-legend">
+            <span><span class="stacked-dot stacked-dot--danger"></span>{{ t("alertsOut", "缺货") }}：{{ .OutCount }}</span>
+            <span><span class="stacked-dot stacked-dot--warn"></span>{{ t("alertsLow", "低库存") }}：{{ .LowCount }}</span>
+            <span><span class="stacked-dot"></span>{{ t("alertsOver", "积压") }}：{{ .OverCount }}</span>
+        </div>
+    </section>
+    {{end}}
     <section class="card card-body">
         {{yield tabsOpen()}}
             {{yield tabListOpen()}}

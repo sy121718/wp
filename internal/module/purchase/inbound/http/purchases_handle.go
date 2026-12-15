@@ -2,10 +2,10 @@ package purchasehttp
 
 import (
 	"context"
+	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
-
-	"net/http"
 
 	"github.com/google/uuid"
 	"go_wp/pkg/web"
@@ -69,14 +69,18 @@ func (h *Handle) purchasesPage(c *web.Ctx, mineOnly bool) {
 		return
 	}
 	projects, selected, err := h.selectProject(c, q.ProjectID)
+	statuses := mergeTrimmedFilterValues(q.Status, q.Statuses)
+	sources := mergeTrimmedFilterValues(q.SourceID, q.SourceIDs)
 	d := &purchasedto.PurchasesPageResp{
 		Title:           purchaseenums.MsgInventoryPurchasesTitle,
 		Projects:        projects,
 		SelectedProject: selected,
 		Sources:         []purchasedto.SourceOptionViewResp{},
 		Orders:          []purchasedto.PurchaseOrderViewResp{},
-		FilterStatus:    strings.TrimSpace(q.Status),
-		FilterSource:    strings.TrimSpace(q.SourceID),
+		FilterStatus:    firstStringOrEmpty(statuses),
+		FilterStatuses:  statuses,
+		FilterSource:    firstStringOrEmpty(sources),
+		FilterSources:   sources,
 		FilterKeyword:   strings.TrimSpace(q.Keyword),
 		StatusOptions:   purchaseStatusOptions(),
 		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
@@ -105,19 +109,29 @@ func (h *Handle) purchasesPage(c *web.Ctx, mineOnly bool) {
 			ids = []string{}
 		}
 	}
-	orders, total, curPage := h.purchaseOrderRows(c, selected, d.FilterStatus, d.FilterSource, d.FilterKeyword,
+	orders, total, curPage := h.purchaseOrderRows(c, selected, d.FilterStatuses, d.FilterSources, d.FilterKeyword,
 		page, limit, ids, &d.Err)
 	d.Orders = orders
-	d.Pagination = pagination.Page{Total: total, Page: curPage, Limit: limit}
+	d.Pagination = pagination.Page{
+		Total: total, Page: curPage, Limit: limit,
+		Base: purchasesPaginationBase(purchaseListPath(mineOnly), selected, d.FilterStatuses, d.FilterSources, d.FilterKeyword),
+	}
 	d.MineOnly = mineOnly
 	d.BasePath = purchaseListPath(mineOnly)
-	d.Pagination.Base = reqparams.FilterBaseURL(purchaseListPath(mineOnly), map[string]string{
-		"project":  selected,
-		"status":   d.FilterStatus,
-		"sourceId": d.FilterSource,
-		"keyword":  d.FilterKeyword,
-	})
 	pageview.RenderPage(c, PurchasesPageTemplate, d)
+}
+
+func purchasesPaginationBase(path, selected string, statuses, sources []string, keyword string) string {
+	vals := url.Values{}
+	vals.Set("project", selected)
+	for _, s := range statuses {
+		vals.Add("status", s)
+	}
+	for _, s := range sources {
+		vals.Add("sourceId", s)
+	}
+	vals.Set("keyword", keyword)
+	return reqparams.FilterBaseURLValues(path, vals)
 }
 
 func (h *Handle) PurchaseNewPage(c *web.Ctx) {
@@ -349,7 +363,7 @@ func (h *Handle) PurchaseResume(c *web.Ctx) {
 	pageview.Success(c)
 }
 
-func (h *Handle) purchaseOrderRows(c *web.Ctx, projectID, status, sourceID, keyword string,
+func (h *Handle) purchaseOrderRows(c *web.Ctx, projectID string, statuses, sourceIDs []string, keyword string,
 	page, limit int, ids []string, pageErr *string) (out []purchasedto.PurchaseOrderViewResp, total int64, curPage int) {
 	ctx := c.Request().Context()
 	out = []purchasedto.PurchaseOrderViewResp{}
@@ -358,7 +372,7 @@ func (h *Handle) purchaseOrderRows(c *web.Ctx, projectID, status, sourceID, keyw
 	}
 
 	res, err := h.svc.ListPurchaseOrdersPage(ctx, &purchasedto.ListPurchaseOrderReq{
-		ProjectID: projectID, Status: status, SourceID: sourceID, Keyword: keyword, IDs: ids,
+		ProjectID: projectID, Statuses: statuses, SourceIDs: sourceIDs, Keyword: keyword, IDs: ids,
 		Page: page, Size: limit,
 	})
 	if err != nil {
@@ -490,4 +504,32 @@ func (h *Handle) PurchaseReturn(c *web.Ctx) {
 		return
 	}
 	pageview.Success(c)
+}
+
+func mergeTrimmedFilterValues(single string, many []string) []string {
+	seen := make(map[string]struct{}, len(many)+1)
+	out := make([]string, 0, len(many)+1)
+	appendVal := func(v string) {
+		v = strings.TrimSpace(v)
+		if v == "" {
+			return
+		}
+		if _, ok := seen[v]; ok {
+			return
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	appendVal(single)
+	for _, v := range many {
+		appendVal(v)
+	}
+	return out
+}
+
+func firstStringOrEmpty(vals []string) string {
+	if len(vals) > 0 {
+		return vals[0]
+	}
+	return ""
 }

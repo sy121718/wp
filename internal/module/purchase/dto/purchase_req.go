@@ -68,12 +68,14 @@ type GetPurchaseOrderReq struct {
 }
 
 type ListPurchaseOrderReq struct {
-	ProjectID string `form:"projectId"`
-	Status    string `form:"status"`
-	SourceID  string `form:"sourceId"`
-	Keyword   string `form:"keyword"`
-	Page      int    `form:"page"`
-	Size      int    `form:"size"`
+	ProjectID string   `form:"projectId"`
+	Status    string   `form:"-"`
+	Statuses  []string `form:"status"`
+	SourceID  string   `form:"-"`
+	SourceIDs []string `form:"sourceId"`
+	Keyword   string   `form:"keyword"`
+	Page      int      `form:"page"`
+	Size      int      `form:"size"`
 	// IDs 是页面可见范围过滤，只由服务端填充。
 	IDs []string `form:"-" json:"-"`
 }
@@ -131,12 +133,14 @@ type PurchaseStatusReq struct {
 }
 
 type PurchaseListQueryReq struct {
-	ProjectID string `form:"project"`
-	Status    string `form:"status"`
-	SourceID  string `form:"sourceId"`
-	Keyword   string `form:"keyword"`
-	Page      int    `form:"page"`
-	Limit     int    `form:"limit"`
+	ProjectID string   `form:"project"`
+	Status    string   `form:"-"`
+	Statuses  []string `form:"status"`
+	SourceID  string   `form:"-"`
+	SourceIDs []string `form:"sourceId"`
+	Keyword   string   `form:"keyword"`
+	Page      int      `form:"page"`
+	Limit     int      `form:"limit"`
 }
 
 // PurchaseNewQueryReq 是采购新建页的查询参数：从库存预警「去采购」带出首行预填。

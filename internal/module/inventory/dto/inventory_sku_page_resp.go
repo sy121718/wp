@@ -2,14 +2,6 @@ package inventorydto
 
 import projectcontract "go_wp/internal/module/project/contract"
 
-// SKUCatalogPageResp 是 SKU 目录页的渲染数据。
-type SKUCatalogPageResp struct {
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-	Result          *SKUPageResp
-	Keyword         string
-}
-
 // ProjectScopedPageResp 是仅需工程选择器的抽屉渲染数据。
 type ProjectScopedPageResp struct {
 	Projects        []projectcontract.ProjectResp
@@ -23,13 +15,6 @@ type CostRevalFormResp struct {
 	SKUCode         string
 }
 
-// SKUCatalogEditPageResp 是 SKU 主档编辑抽屉的渲染数据。
-type SKUCatalogEditPageResp struct {
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-	Row             *SKUResp
-}
-
 // InventoryAlertsPageResp 是三类库存预警分组的渲染数据。
 type InventoryAlertsPageResp struct {
 	Projects        []projectcontract.ProjectResp
@@ -37,6 +22,11 @@ type InventoryAlertsPageResp struct {
 	OutOfStock      []*StockAlertRow
 	Low             []*StockAlertRow
 	Over            []*StockAlertRow
+
+	// 三档预警的数量与占比条几何（宽度 / 起点），供页首汇总卡与堆叠条使用。
+	OutCount, LowCount, OverCount int
+	OutWidth, LowWidth, OverWidth float64
+	LowX, OverX                   float64
 }
 
 // InventorySettingsPageResp 是仓库设置页的渲染数据。

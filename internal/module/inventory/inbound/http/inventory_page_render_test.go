@@ -36,22 +36,12 @@ const (
 type inventoryPageRenderStub struct {
 	inventorycontract.InventoryService
 	warehousesErr error
-	summariesErr  error
 	reasonsErr    error
 	movementsErr  error
 	stocksErr     error
 	warehouses    []*inventorydto.WarehouseResp
-	summaries     []*inventorydto.WarehouseStockSummaryResp
 	reasons       []*inventorydto.ReasonResp
 	movements     []*inventorydto.MovementResp
-}
-
-func (s *inventoryPageRenderStub) ListWarehouseStockSummaries(context.Context,
-	*inventorydto.WarehouseStockSummaryReq) ([]*inventorydto.WarehouseStockSummaryResp, error) {
-	if s.summariesErr != nil {
-		return nil, s.summariesErr
-	}
-	return s.summaries, nil
 }
 
 func (s *inventoryPageRenderStub) ListWarehouses(context.Context, *inventorydto.ListWarehouseReq) ([]*inventorydto.WarehouseResp, error) {
@@ -185,7 +175,6 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 		products = catalog[0]
 	}
 	h := NewHandle(inv, InventoryPagePorts{Projects: projects, Products: products})
-	router.GET("/admin/inventory", h.InventoryPage)
 	router.GET("/admin/inventory/movements", h.InventoryMovementsPage)
 	router.GET("/admin/inventory/warehouses", h.InventoryWarehousesPage)
 	router.GET("/admin/inventory/reasons", h.InventoryReasonsPage)
@@ -244,7 +233,6 @@ func assertInventoryFailurePage(t *testing.T, rec *httptest.ResponseRecorder, ra
 func TestInventoryPagesLoadFailureRenderPage(t *testing.T) {
 
 	rawErr := errors.New(`pq: relation "inventory_stocks" does not exist`)
-	emptyOverview := `<p class="empty-title">还没有仓库</p>`
 	emptyMovements := `<p class="empty-title">没有符合条件的库存流水</p>`
 
 	for _, tc := range []struct {
@@ -256,21 +244,6 @@ func TestInventoryPagesLoadFailureRenderPage(t *testing.T) {
 		emptyText   string
 		htmlFailure bool
 	}{
-		{
-			name: "库存概览 / 工程列表没读到", path: "/admin/inventory",
-			inv:      &inventoryPageRenderStub{},
-			projects: &inventoryPageRenderProjects{listErr: rawErr}, emptyText: emptyOverview,
-		},
-		{
-			name: "库存概览 / 仓库列表没读到", path: "/admin/inventory",
-			inv:      &inventoryPageRenderStub{warehousesErr: rawErr},
-			projects: &inventoryPageRenderProjects{}, emptyText: emptyOverview,
-		},
-		{
-			name: "库存概览 / 库存汇总没读到", path: "/admin/inventory",
-			inv:      &inventoryPageRenderStub{summariesErr: rawErr},
-			projects: &inventoryPageRenderProjects{}, emptyText: emptyOverview,
-		},
 		{
 			name: "库存流水 / 工程列表没读到", path: "/admin/inventory/movements",
 			inv:      &inventoryPageRenderStub{},
@@ -362,7 +335,7 @@ func TestInventoryPageLoadFailureFollowsRequestLanguage(t *testing.T) {
 
 			router := newInventoryPageTestRouter(t,
 				&inventoryPageRenderStub{}, &inventoryPageRenderProjects{listErr: rawErr})
-			req := httptest.NewRequest(http.MethodGet, "/admin/inventory", nil)
+			req := httptest.NewRequest(http.MethodGet, "/admin/inventory/movements", nil)
 			req.Header.Set("Accept-Language", tc.acceptLang)
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)
@@ -389,7 +362,7 @@ func TestInventoryPageLoadFailureKeepsRawErrorInLog(t *testing.T) {
 	router := newInventoryPageTestRouter(t, &inventoryPageRenderStub{},
 		&inventoryPageRenderProjects{listErr: rawErr})
 	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/inventory", nil))
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/inventory/movements", nil))
 
 	body := rec.Body.String()
 	for _, leaked := range []string{rawErr.Error(), html.EscapeString(rawErr.Error())} {
@@ -459,7 +432,6 @@ func TestInventoryPagesRenderSuccessPaths(t *testing.T) {
 		path     string
 		wantText string
 	}{
-		{name: "库存概览 / 空仓库", path: "/admin/inventory?project=project-1", wantText: `<p class="empty-title">还没有仓库</p>`},
 		{name: "库存流水 / 空流水", path: "/admin/inventory/movements?project=project-1", wantText: `<p class="empty-title">没有符合条件的库存流水</p>`},
 		{name: "仓库管理 / 空仓库", path: "/admin/inventory/warehouses?project=project-1", wantText: `<p class="empty-title">还没有仓库</p>`},
 		{name: "变动原因字典 / 空原因", path: "/admin/inventory/reasons?project=project-1", wantText: `<p class="empty-title">还没有变动原因</p>`},
@@ -491,39 +463,6 @@ func TestInventoryPagesRenderSuccessPaths(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestInventoryOverviewRendersWarehouseTotalsAndDrilldownLink(t *testing.T) {
-	i18n.InjectForTest(nil, nil)
-	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-
-	inv := &inventoryPageRenderStub{
-		warehouses: []*inventorydto.WarehouseResp{
-			{ID: "warehouse-1", Code: "SZ", Name: "深圳主仓", Type: "self", Status: "active", IsDefault: true, Sort: 1},
-		},
-		summaries: []*inventorydto.WarehouseStockSummaryResp{
-			{WarehouseID: "warehouse-1", SKUCount: 3, Quantity: 12, ReservedQuantity: 2, AvailableQuantity: 10, UnlimitedCount: 1},
-		},
-	}
-	router := newInventoryPageTestRouter(t, inv, &inventoryPageRenderProjects{})
-	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/inventory?project=project-1", nil))
-
-	body := rec.Body.String()
-	if rec.Code != http.StatusOK {
-		t.Fatalf("正常装载应为 200，得到 %d：%s", rec.Code, body)
-	}
-	for _, want := range []string{
-		"库存概览", "深圳主仓", "默认仓", "总数量", "12", "SKU 数", "3", "可售", "10", "不限量 1",
-		`href="/admin/inventory/skus?project=project-1&amp;warehouseId=warehouse-1"`,
-	} {
-		if !strings.Contains(body, want) {
-			t.Errorf("库存概览应含 %q：%s", want, body)
-		}
-	}
-	if strings.Contains(body, `<p class="empty-title">还没有仓库</p>`) {
-		t.Errorf("有仓库时不该渲染空态：%s", body)
 	}
 }
 

@@ -537,12 +537,37 @@ type WarehouseSKURow struct {
 }
 
 type WarehouseSKUFilter struct {
-	ProjectID   string
-	WarehouseID string
+	ProjectID    string
+	WarehouseID  string
+	WarehouseIDs []string
 
 	Keyword string
 
 	Status string
+
+	// ProductID 非空时只取该商品的库存行。
+	ProductID string
+}
+
+func mergeNonEmptyStrings(single string, list []string) []string {
+	var out []string
+	seen := make(map[string]struct{}, len(list)+1)
+	if v := strings.TrimSpace(single); v != "" {
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	for _, raw := range list {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
 }
 
 func warehouseSKUsQuery(ctx context.Context, db *gorm.DB) *gorm.DB {
@@ -565,11 +590,16 @@ func applyWarehouseSKUFilter(q *gorm.DB, f WarehouseSKUFilter) *gorm.DB {
 	if f.ProjectID != "" {
 		q = q.Where("s.project_id = ?", f.ProjectID)
 	}
-	if f.WarehouseID != "" {
-		q = q.Where("s.warehouse_id = ?", f.WarehouseID)
+	if whs := mergeNonEmptyStrings(f.WarehouseID, f.WarehouseIDs); len(whs) == 1 {
+		q = q.Where("s.warehouse_id = ?", whs[0])
+	} else if len(whs) > 1 {
+		q = q.Where("s.warehouse_id IN ?", whs)
 	}
 	if f.Status != "" {
 		q = q.Where("s.status = ?", f.Status)
+	}
+	if pid := strings.TrimSpace(f.ProductID); pid != "" {
+		q = q.Where("s.product_id = ?", pid)
 	}
 	if kw := f.Keyword; kw != "" {
 		like := "%" + kw + "%"
@@ -577,34 +607,6 @@ func applyWarehouseSKUFilter(q *gorm.DB, f WarehouseSKUFilter) *gorm.DB {
 			like, like, like, kw)
 	}
 	return q
-}
-
-type WarehouseStockSummaryRow struct {
-	WarehouseID string `gorm:"column:warehouse_id"`
-
-	SKUCount          int64 `gorm:"column:sku_count"`
-	Quantity          int64 `gorm:"column:quantity"`
-	ReservedQuantity  int64 `gorm:"column:reserved_quantity"`
-	AvailableQuantity int64 `gorm:"column:available_quantity"`
-	UnlimitedCount    int64 `gorm:"column:unlimited_count"`
-}
-
-// WarehouseStockSummaries 按仓汇总库存真源。未跟踪数量的货行没有有限库存，
-// 只计入不限量条数，不参与总数量与可售的加总。
-func (m *Model) WarehouseStockSummaries(ctx context.Context, projectID string) (list []*WarehouseStockSummaryRow, err error) {
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&StockEntity{}).
-			Select("warehouse_id, "+
-				"COUNT(*) AS sku_count, "+
-				"COALESCE(SUM(CASE WHEN track_quantity THEN quantity ELSE 0 END), 0) AS quantity, "+
-				"COALESCE(SUM(CASE WHEN track_quantity THEN reserved_quantity ELSE 0 END), 0) AS reserved_quantity, "+
-				"COALESCE(SUM(CASE WHEN track_quantity THEN GREATEST(quantity - reserved_quantity, 0) ELSE 0 END), 0) AS available_quantity, "+
-				"COALESCE(SUM(CASE WHEN track_quantity THEN 0 ELSE 1 END), 0) AS unlimited_count").
-			Where("project_id = ?", projectID).
-			Group("warehouse_id").
-			Scan(&list).Error
-	})
-	return list, err
 }
 
 func (m *Model) CountWarehouseSKUs(ctx context.Context, f WarehouseSKUFilter) (total int64, err error) {

@@ -120,52 +120,15 @@ type WarehousesPageResp struct {
 	ListQuery string
 }
 
-// WarehouseStockSummaryResp 是仓库维度的库存汇总：只供库存概览合并到仓库行。
-type WarehouseStockSummaryResp struct {
-	WarehouseID string
-
-	SKUCount          int64
-	Quantity          int64
-	ReservedQuantity  int64
-	AvailableQuantity int64
-	UnlimitedCount    int64
-}
-
-// InventoryOverviewRowResp 是库存概览的一行：仓库事实 + 汇总数字。
-type InventoryOverviewRowResp struct {
-	ID        string
-	Code      string
-	Name      string
-	Type      string
-	Status    string
-	IsDefault bool
-	Sellable  bool
-	Sort      int
-
-	DeductPriority int
-
-	ThirdParty *WarehouseThirdPartyResp
-
-	SKUCount          int64
-	Quantity          int64
-	ReservedQuantity  int64
-	AvailableQuantity int64
-	UnlimitedCount    int64
-}
-
-// InventoryOverviewPageResp 是库存概览页的渲染数据：每张仓库卡点击进入该仓 SKU 列表。
-type InventoryOverviewPageResp struct {
-	Title string `view:"title"`
-
-	Projects        []ProjectOptionResp
-	SelectedProject string
-
-	Warehouses []InventoryOverviewRowResp
-
-	ListQuery string
-}
-
 // InventoryPageResp 是库存流水、SKU 明细与原因页共用的渲染数据。
+// MovementTotalsResp 是流水筛选结果的合计（按方向分列的件数绝对值 + 条数）。
+type MovementTotalsResp struct {
+	InQty     int64
+	OutQty    int64
+	AdjustQty int64
+	Count     int64
+}
+
 type InventoryPageResp struct {
 	Title string `view:"title"`
 
@@ -183,13 +146,17 @@ type InventoryPageResp struct {
 	AdjustDirections []OptionResp
 	Directions       []OptionResp
 	Movements        []MovementRowResp
+	// MovementTotals 是同一筛选条件下的入库 / 出库 / 调整件数合计；nil 表示端口未装配。
+	MovementTotals *MovementTotalsResp
 
-	FilterSKU       string
-	FilterWarehouse string
-	FilterDirection string
-	FilterReason    string
-	FilterTimeFrom  string
-	FilterTimeTo    string
+	FilterSKU        string
+	FilterWarehouse  string
+	FilterWarehouses []string
+	FilterDirection  string
+	FilterReason     string
+	FilterReasons    []string
+	FilterTimeFrom   string
+	FilterTimeTo     string
 
 	ListQuery string
 
@@ -206,10 +173,11 @@ type TransferListPageResp struct {
 	SelectedProject string
 	Warehouses      []WarehouseRowResp
 
-	Rows          []*TransferRowResp
-	FilterStatus  string
-	Keyword       string
-	StatusOptions []OptionResp
+	Rows           []*TransferRowResp
+	FilterStatus   string
+	FilterStatuses []string
+	Keyword        string
+	StatusOptions  []OptionResp
 
 	ListQuery  string
 	Pagination pagination.Page
@@ -223,11 +191,13 @@ type StockSKUListPageResp struct {
 	SelectedProject string
 	Warehouses      []WarehouseRowResp
 
-	Rows            []StockSKURowResp
-	FilterWarehouse string
-	FilterKeyword   string
-	FilterStatus    string
-	StatusOptions   []OptionResp
+	Rows             []StockSKURowResp
+	FilterWarehouse  string
+	FilterWarehouses []string
+	FilterKeyword    string
+	FilterStatus     string
+	FilterProductID  string
+	StatusOptions    []OptionResp
 
 	ListQuery  string
 	Pagination pagination.Page

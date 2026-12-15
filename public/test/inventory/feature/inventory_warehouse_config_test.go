@@ -217,20 +217,20 @@ func TestInventoryAdjustEntryOnPage(t *testing.T) {
 	v := f.firstVariant(t, p.ID)
 	changeIn(t, f, p, v, wh.ID, 6, "purchase_in")
 
-	listBody := httptestGet(engine, "/admin/inventory?project="+f.projectID).Body.String()
+	// 库存概览页已删（遗留）：调整入口改由仓库 SKU 列表页的三个方向按钮提供。
+	listBody := httptestGet(engine, "/admin/inventory/skus?project="+f.projectID).Body.String()
 	for _, want := range []string{
-		"库存概览", "库存调整（盘点 / 报损）", `hx-get="/admin/inventory/adjust?`,
-		"苏州仓", `href="/admin/inventory/skus?project=` + f.projectID + "&amp;warehouseId=" + wh.ID,
+		`hx-get="/admin/inventory/adjust?project=` + f.projectID, "盘点调整", "入库", "出库",
 	} {
 		if !strings.Contains(listBody, want) {
-			t.Fatalf("库存概览缺少 %q", want)
+			t.Fatalf("仓库 SKU 列表页缺少调整入口 %q", want)
 		}
 	}
 	if strings.Contains(listBody, "action=\"/admin/inventory/stock/change?") {
-		t.Fatalf("概览页不该内联调整表单（已拆到独立页）")
+		t.Fatalf("列表页不该内联调整表单（已拆到独立页）")
 	}
 	if strings.Contains(listBody, "action=\"/admin/inventory/production\"") {
-		t.Fatalf("库存概览不应再有内联的生产入库表单")
+		t.Fatalf("仓库 SKU 列表页不应有内联的生产入库表单")
 	}
 
 	movementsBody := httptestGet(engine, "/admin/inventory/movements?project="+f.projectID).Body.String()

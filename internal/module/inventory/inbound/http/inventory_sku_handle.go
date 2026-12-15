@@ -12,13 +12,12 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
 // InventorySKUCatalogPageTemplate 是 SKU 目录页。
-const InventorySKUCatalogPageTemplate = "admin/inventory/inventory_sku_catalog.html"
-
 const InventoryAlertsPageTemplate = "admin/inventory/inventory_alerts.html"
 
 // InventorySettingsPageTemplate 是仓库设置页。
@@ -37,29 +36,6 @@ func (h *skuCatalogHandle) skuCatalogProjects(c *web.Ctx, projectID string) (
 		return nil, "", err
 	}
 	return list, projectcontract.PickSelected(projectID, list), nil
-}
-
-// InventorySKUCatalogPage 渲染 SKU 目录页。
-func (h *skuCatalogHandle) InventorySKUCatalogPage(c *web.Ctx) {
-	q, err := binding.ParseQuery[inventorydto.ListSKUReq](c)
-	if err != nil {
-		pageview.FailParam(c, inventoryErrScene)
-		return
-	}
-	list, selected, perr := h.skuCatalogProjects(c, q.ProjectID)
-	if perr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, perr)
-		return
-	}
-	q.ProjectID = selected
-	res, serr := h.svc.ListSKUs(c.Request().Context(), q)
-	if serr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, serr)
-		return
-	}
-	pageview.RenderPage(c, InventorySKUCatalogPageTemplate, &inventorydto.SKUCatalogPageResp{
-		Projects: list, SelectedProject: selected, Result: res, Keyword: q.Keyword,
-	})
 }
 
 // InventoryCostRevalFormTemplate 是成本重估抽屉。
@@ -95,93 +71,6 @@ func (h *skuCatalogHandle) CostRevalSubmit(c *web.Ctx) {
 	pageview.Success(c)
 }
 
-// InventorySKUCatalogNewTemplate 是新建 SKU 抽屉。
-const InventorySKUCatalogNewTemplate = "admin/inventory/drawers/inventory_sku_catalog_new.html"
-
-// InventorySKUCatalogEditTemplate 是 SKU 编辑抽屉（主档 + 预警覆盖）。
-const InventorySKUCatalogEditTemplate = "admin/inventory/drawers/inventory_sku_catalog_edit.html"
-
-// SKUCatalogNew 渲染新建 SKU 抽屉。
-func (h *skuCatalogHandle) SKUCatalogNew(c *web.Ctx) {
-	q, err := binding.ParseQuery[inventorydto.ListSKUReq](c)
-	if err != nil {
-		pageview.FailParam(c, inventoryErrScene)
-		return
-	}
-	list, selected, perr := h.skuCatalogProjects(c, q.ProjectID)
-	if perr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, perr)
-		return
-	}
-	pageview.RenderFragment(c, InventorySKUCatalogNewTemplate, &inventorydto.ProjectScopedPageResp{
-		Projects: list, SelectedProject: selected,
-	})
-}
-
-// SKUCatalogCreate 建 SKU 主档（抽屉）。
-func (h *skuCatalogHandle) SKUCatalogCreate(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.CreateSKUReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
-		return
-	}
-	if _, serr := h.svc.CreateSKU(c.Request().Context(), form); serr != nil {
-		pageview.FailScene(c, inventoryErrScene, serr)
-		return
-	}
-	pageview.Success(c)
-}
-
-// SKUCatalogEdit 渲染 SKU 编辑抽屉（含预警覆盖字段）。
-func (h *skuCatalogHandle) SKUCatalogEdit(c *web.Ctx) {
-	q, err := binding.ParseQuery[inventorydto.GetSKUQuery](c)
-	if err != nil {
-		pageview.FailParam(c, inventoryErrScene)
-		return
-	}
-	list, selected, perr := h.skuCatalogProjects(c, q.ProjectID)
-	if perr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, perr)
-		return
-	}
-	row, serr := h.svc.GetSKU(c.Request().Context(), selected, q.SKUCode)
-	if serr != nil {
-		pageview.FailScene(c, inventoryErrScene, serr)
-		return
-	}
-	pageview.RenderFragment(c, InventorySKUCatalogEditTemplate, &inventorydto.SKUCatalogEditPageResp{
-		Projects: list, SelectedProject: selected, Row: row,
-	})
-}
-
-// SKUCatalogUpdate 改 SKU 主档（含预警覆盖）。
-func (h *skuCatalogHandle) SKUCatalogUpdate(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.UpdateSKUReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
-		return
-	}
-	if _, serr := h.svc.UpdateSKU(c.Request().Context(), form); serr != nil {
-		pageview.FailScene(c, inventoryErrScene, serr)
-		return
-	}
-	pageview.Success(c)
-}
-
-// SKUCatalogBulkDelete 批量删除未被引用的 SKU 主档。
-func (h *skuCatalogHandle) SKUCatalogBulkDelete(c *web.Ctx) {
-	form, err := binding.ParseForm[inventorydto.BulkDeleteSKUReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, inventoryErrScene, inventoryenums.Err(inventoryenums.ErrInvalidParam))
-		return
-	}
-	if serr := h.svc.BulkDeleteSKUs(c.Request().Context(), form); serr != nil {
-		pageview.FailScene(c, inventoryErrScene, serr)
-		return
-	}
-	pageview.Success(c)
-}
-
 // InventoryAlertsPage 渲染库存预警三 Tab 清单页。
 func (h *skuCatalogHandle) InventoryAlertsPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[inventorydto.ListSKUReq](c)
@@ -203,9 +92,18 @@ func (h *skuCatalogHandle) alertsData(c *web.Ctx, list []projectcontract.Project
 	if err != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, inventoryErrScene, err)
 	}
-	return &inventorydto.InventoryAlertsPageResp{
+	view := &inventorydto.InventoryAlertsPageResp{
 		Projects: list, SelectedProject: selected, OutOfStock: out, Low: low, Over: over,
+		OutCount: len(out), LowCount: len(low), OverCount: len(over),
 	}
+	if view.OutCount+view.LowCount+view.OverCount > 0 {
+		w, x := utils.StackedSegmentLayout([]float64{float64(view.OutCount), float64(view.LowCount), float64(view.OverCount)})
+		if len(w) == 3 {
+			view.OutWidth, view.LowWidth, view.OverWidth = w[0], w[1], w[2]
+			view.LowX, view.OverX = x[1], x[2]
+		}
+	}
+	return view
 }
 
 // InventorySettingsPage 渲染仓库设置页。

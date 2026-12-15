@@ -2,6 +2,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/empty_state_shell.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("srcTitle", "货源管理") }}{{end}}
@@ -21,7 +22,7 @@
     {{end}}
 
     {{yield listFilterOpen()}}
-            <form method="get" action="/admin/inventory/sources" class="filter-fields form-inline">
+            <form method="get" action="/admin/inventory/sources" class="filter-fields form-inline" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
                     <label for="src-type">{{ t("srcFltLabelType", "类型") }}</label>
@@ -32,14 +33,11 @@
                         {{end}}
                     </select>
                 </div>
-                <div class="filter-field">
-                    <label for="src-related">{{ t("srcRelated", "关联方") }}</label>
-                    <select class="form-select" id="src-related" name="relatedParty">
-                        <option value="">{{ t("srcRelAllOpt", "（全部）") }}</option>
-                        <option value="true" {{if filterRelated == "true"}}selected{{end}}>{{ t("srcOnlyRelated", "仅关联方") }}</option>
-                        <option value="false" {{if filterRelated == "false"}}selected{{end}}>{{ t("srcOnlyUnlinked", "仅非关联方") }}</option>
-                    </select>
-                </div>
+                {{yield segmentedOpen(label=t("srcRelated", "关联方"))}}
+                    {{yield segmentedOpt(name="relatedParty", value="", label=t("srcRelAllOpt", "（全部）"), checked=(filterRelated == ""))}}
+                    {{yield segmentedOpt(name="relatedParty", value="true", label=t("srcOnlyRelated", "仅关联方"), checked=(filterRelated == "true"))}}
+                    {{yield segmentedOpt(name="relatedParty", value="false", label=t("srcOnlyUnlinked", "仅非关联方"), checked=(filterRelated == "false"))}}
+                {{yield segmentedClose()}}
                 <div class="filter-field">
                     <label for="src-status">{{ t("srcFltLblStatus", "状态") }}</label>
                     <select class="form-select" id="src-status" name="status">
@@ -50,14 +48,8 @@
                         <option value="{{.FilterStatusAll}}" {{if filterStatus == .FilterStatusAll}}selected{{end}}>{{ t("srcAllWithOff", "全部（含停用）") }}</option>
                     </select>
                 </div>
-                <div class="filter-field">
-                    <label for="src-keyword">{{ t("srcFilterLblKw", "关键词") }}</label>
-                    <input type="text" class="form-input filter-search" id="src-keyword" name="keyword" value="{{filterKeyword}}" placeholder="{{ t("srcFltPhKeyword", "名称 / 编码") }}" autocomplete="off">
-                </div>
-                <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{ t("srcFilterSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.purchase.sources", "project", selectedProject) }}">{{ t("srcFilterReset", "重置") }}</a>
-                </div>
+                {{yield searchField(id="src-keyword", name="keyword", value=filterKeyword, placeholder=t("srcFltPhKeyword", "名称 / 编码"), label=t("srcFilterLblKw", "关键词"))}}
+                {{yield filterReset(href=route("admin.purchase.sources", "project", selectedProject), active=(filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != ""))}}
             </form>
     {{yield listFilterClose()}}
 

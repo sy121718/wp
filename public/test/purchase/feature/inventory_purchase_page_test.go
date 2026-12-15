@@ -58,7 +58,6 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	engine.Group("").Fragment().POST("/admin/inventory/purchases/production", handle.PurchaseProduction)
 
 	pageHandle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
-	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), pageHandle.InventoryPage)
 	engine.GET("/admin/inventory/movements", pageview.Slot(inventoryhttp.InventoryMovementsPageTemplate, pageview.RenderPage), pageHandle.InventoryMovementsPage)
 	return engine, f
 }
@@ -120,11 +119,6 @@ func TestPurchasePageRendersAndWrites(t *testing.T) {
 	}
 	if strings.Contains(body, "data-drawer-open") {
 		t.Fatalf("列表页不该再挂抽屉")
-	}
-
-	invBody := httptestGet(engine, "/admin/inventory?project="+f.projectID).Body.String()
-	if strings.Contains(invBody, "hx-post=\"/admin/inventory/production\"") {
-		t.Fatalf("库存管理页不应再有内联的生产入库表单")
 	}
 
 	newPage := httptestGet(engine, "/admin/inventory/purchases/new?project="+f.projectID)

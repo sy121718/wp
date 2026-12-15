@@ -193,47 +193,18 @@ func (s *Service) UpdateStockStatus(ctx context.Context, req *inventorydto.Updat
 	return s.toStockResp(ctx, out), nil
 }
 
-// ListWarehouseStockSummaries 按仓汇总当前库存，供库存概览页合并到仓库行。
-func (s *Service) ListWarehouseStockSummaries(ctx context.Context,
-	req *inventorydto.WarehouseStockSummaryReq) (list []*inventorydto.WarehouseStockSummaryResp, err error) {
-	projectID := ""
-	if req != nil {
-		projectID = strings.TrimSpace(req.ProjectID)
-	}
-	if projectID, err = s.resolveProjectID(ctx, projectID); err != nil {
-		return nil, err
-	}
-	rows, err := s.m.WarehouseStockSummaries(ctx, projectID)
-	if err != nil {
-		return nil, err
-	}
-	list = make([]*inventorydto.WarehouseStockSummaryResp, 0, len(rows))
-	for _, r := range rows {
-		if r == nil {
-			continue
-		}
-		list = append(list, &inventorydto.WarehouseStockSummaryResp{
-			WarehouseID:       r.WarehouseID,
-			SKUCount:          r.SKUCount,
-			Quantity:          r.Quantity,
-			ReservedQuantity:  r.ReservedQuantity,
-			AvailableQuantity: r.AvailableQuantity,
-			UnlimitedCount:    r.UnlimitedCount,
-		})
-	}
-	return list, nil
-}
-
 func (s *Service) CountWarehouseSKUsByFilter(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (total int64, err error) {
 	var projectID string
 	if projectID, err = s.resolveProjectID(ctx, listWarehouseSKUProjectID(req)); err != nil {
 		return 0, err
 	}
 	return s.m.CountWarehouseSKUs(ctx, inventorymodel.WarehouseSKUFilter{
-		ProjectID:   projectID,
-		WarehouseID: strings.TrimSpace(listWarehouseSKUWarehouseID(req)),
-		Keyword:     strings.TrimSpace(listWarehouseSKUKeyword(req)),
-		Status:      strings.TrimSpace(listWarehouseSKUStatus(req)),
+		ProjectID:    projectID,
+		WarehouseID:  strings.TrimSpace(listWarehouseSKUWarehouseID(req)),
+		WarehouseIDs: listWarehouseSKUWarehouseIDs(req),
+		Keyword:      strings.TrimSpace(listWarehouseSKUKeyword(req)),
+		Status:       strings.TrimSpace(listWarehouseSKUStatus(req)),
+		ProductID:    strings.TrimSpace(listWarehouseSKUProductID(req)),
 	})
 }
 
@@ -304,12 +275,14 @@ func (s *Service) ListStockSKURows(ctx context.Context, req *inventorydto.ListWa
 		return nil, err
 	}
 	scoped := inventorydto.ListWarehouseSKUReq{
-		ProjectID:   projectID,
-		WarehouseID: listWarehouseSKUWarehouseID(req),
-		Keyword:     listWarehouseSKUKeyword(req),
-		Status:      listWarehouseSKUStatus(req),
-		Page:        req.Page,
-		Size:        req.Size,
+		ProjectID:    projectID,
+		WarehouseID:  listWarehouseSKUWarehouseID(req),
+		WarehouseIDs: listWarehouseSKUWarehouseIDs(req),
+		Keyword:      listWarehouseSKUKeyword(req),
+		Status:       listWarehouseSKUStatus(req),
+		ProductID:    listWarehouseSKUProductID(req),
+		Page:         req.Page,
+		Size:         req.Size,
 	}
 	list, err := s.ListWarehouseSKUs(ctx, &scoped)
 	if err != nil {

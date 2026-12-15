@@ -327,25 +327,6 @@ func TestGroupDDetailTemplatePageRenders(t *testing.T) {
 	assertGroupDPage(t, "product_detail_template", detailTemplatePageData(false), "未建实例", "使用模板", "发布详情页", "新建命名模板")
 }
 
-func TestGroupDInventoryPageRenders(t *testing.T) {
-	data := groupDData(map[string]any{
-		"SelectedProject": "pr1", "Projects": groupDProjects(),
-		"Warehouses": []map[string]any{{
-			"ID": "w1", "Name": "苏州仓", "Code": "SZ", "IsDefault": true, "Type": "self", "Status": "active",
-			"Quantity": 12, "SKUCount": 3, "AvailableQuantity": 10, "UnlimitedCount": 1,
-		}},
-	})
-
-	out := assertGroupDPage(t, "inventory", data,
-		"库存概览", "苏州仓", "总数量", "SKU 数", "可售", "不限量", "查看 SKU")
-	if !strings.Contains(out, `href="/admin/inventory/skus?project=pr1&amp;warehouseId=w1"`) {
-		t.Fatalf("库存概览卡应链到该仓的 SKU 列表：%s", out)
-	}
-	if strings.Contains(out, "库存流水（最近 ") {
-		t.Fatalf("库存概览不应再渲染流水列表：%s", out)
-	}
-}
-
 func TestGroupDWarehousesPageRenders(t *testing.T) {
 	data := groupDData(map[string]any{
 		"Err": "", "Ok": "", "SelectedProject": "pr1", "Projects": groupDProjects(),
@@ -443,7 +424,7 @@ func TestGroupDSourcesPageRenders(t *testing.T) {
 	})
 
 	out := assertGroupDPage(t, "purchase/sources", data,
-		"货源管理", "货源总数", "新建货源", "筛选", "编辑", "删除", "批量删除")
+		"货源管理", "货源总数", "新建货源", "重置", "编辑", "删除", "批量删除")
 	for _, want := range []string{
 		`hx-post="/admin/inventory/sources/bulk-delete?`,
 		`name="ids"`, "data-check-all", "data-check-item", "data-bulk-bar",
@@ -532,7 +513,7 @@ func TestGroupDEnglishSwitch(t *testing.T) {
 
 	for _, want := range []string{
 		"EN[purTitle]", "EN[purCreateTitle]",
-		"EN[purNoSrcsHead]", "EN[purFilterSubmit]",
+		"EN[purNoSrcsHead]", "EN[uiFilterSubmit]",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("inventory_purchases 空数据渲染缺少 %q", want)

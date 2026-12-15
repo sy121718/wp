@@ -162,7 +162,6 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 
 	inventoryPages := NewHandle(svc, InventoryPagePorts{Projects: project, Products: products})
 
-	pages.Page().GET("/inventory", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryPage).Name("admin.inventory.index")
 	pages.Fragment().GET("/inventory/adjust", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), inventoryPages.InventoryAdjustPage).Name("admin.inventory.adjust")
 	pages.Page().GET("/inventory/stock", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), inventoryPages.InventoryStockDetailPage).Name("admin.inventory.stock")
 
@@ -237,12 +236,6 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	project projectcontract.ProjectLister, inventoryPages *Handle) {
 	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project, Transfers: svc.(inventoryTransferContract), Warehouses: inventoryPages.listWarehouses})
 	skuPages := &skuCatalogHandle{svc: svc, projects: project}
-	pages.Page().GET("/inventory/skus-catalog", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventorySKUCatalogPage).Name("admin.inventory.skusCatalog")
-	pages.Fragment().GET("/inventory/skus-catalog/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), skuPages.SKUCatalogNew).Name("admin.inventory.skusCatalogNew")
-	pages.Fragment().POST("/inventory/skus-catalog/create", mw.CasbinMiddlewareForPath("/api/inventory/stock/ensure"), skuPages.SKUCatalogCreate).Name("admin.inventory.skusCatalogCreate")
-	pages.Fragment().GET("/inventory/skus-catalog/edit", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.SKUCatalogEdit).Name("admin.inventory.skusCatalogEdit")
-	pages.Fragment().POST("/inventory/skus-catalog/update", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.SKUCatalogUpdate).Name("admin.inventory.skusCatalogUpdate")
-	pages.Fragment().POST("/inventory/skus-catalog/bulk-delete", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.SKUCatalogBulkDelete).Name("admin.inventory.skusCatalogBulkDelete")
 	pages.Fragment().GET("/inventory/cost-reval/new", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.CostRevalForm).Name("admin.inventory.costRevalNew")
 	pages.Fragment().POST("/inventory/cost-reval", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.CostRevalSubmit).Name("admin.inventory.costReval")
 	pages.Page().GET("/inventory/alerts", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventoryAlertsPage).Name("admin.inventory.alerts")

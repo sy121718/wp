@@ -34,11 +34,6 @@ type UpdateSKUReq struct {
 	Remark              string `form:"remark" json:"remark"`
 }
 
-// GetSKUQuery 读单个 SKU 主档（编辑抽屉）。
-type GetSKUQuery struct {
-	ProjectID string `form:"projectId"`
-	SKUCode   string `form:"skuCode" binding:"required"`
-}
 
 // ListSKUReq 列 SKU 主档。
 type ListSKUReq struct {

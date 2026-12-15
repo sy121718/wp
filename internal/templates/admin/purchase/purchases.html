@@ -2,6 +2,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/empty_state_shell.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
@@ -11,8 +12,6 @@
 {{selectedProject := .SelectedProject}}
 {{base := "/admin/inventory/purchases"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{orders := .Orders}}
-{{filterStatus := .FilterStatus}}
-{{filterSource := .FilterSource}}
 {{filterKeyword := .FilterKeyword}}
 <div class="stack purchase-page">
     {{if isset(.Err) && .Err != ""}}
@@ -20,34 +19,22 @@
     {{end}}
 
     {{yield listFilterOpen()}}
-            <form method="get" action="{{ safeURL((base)) }}" class="filter-fields form-inline">
+            <form method="get" action="{{ safeURL((base)) }}" class="filter-fields form-inline" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
-                <div class="filter-field">
-                    <label for="po-status">{{ t("purColStatus", "单据状态") }}</label>
-                    <select class="form-select" id="po-status" name="status">
-                        <option value="">{{ t("purOptionAll", "（全部）") }}</option>
-                        {{range _, s := .StatusOptions}}
-                        <option value="{{s.Value}}" {{if s.Value == filterStatus}}selected{{end}}>{{if s.Value == "draft"}}{{t("purStatDraft", "草稿")}}{{else if s.Value == "ordered"}}{{t("purStatOrdered", "已下单")}}{{else if s.Value == "partial"}}{{t("purStatPartial", "部分到货")}}{{else if s.Value == "received"}}{{t("purStatReceived", "已到货")}}{{else if s.Value == "exception"}}{{t("purHasException", "异常")}}{{else if s.Value == "finished"}}{{t("purStatFinished", "已完结")}}{{else if s.Value == "cancelled"}}{{t("purStatCanceled", "已取消")}}{{else}}{{s.Value}}{{end}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="filter-field">
-                    <label for="po-source">{{ t("purColSource", "货源") }}</label>
-                    <select class="form-select" id="po-source" name="sourceId">
-                        <option value="">{{ t("purFltOptSrcAll", "（全部）") }}</option>
-                        {{range _, s := .Sources}}
-                        <option value="{{s.ID}}" {{if s.ID == filterSource}}selected{{end}}>{{s.Name}}（{{s.Code}}）· {{if s.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{s.Type}}{{end}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="filter-field">
-                    <label for="po-keyword">{{ t("purFilterLblKw", "关键词") }}</label>
-                    <input type="text" class="form-input filter-search" id="po-keyword" name="keyword" value="{{filterKeyword}}" placeholder="{{ t("purFltPhKeyword", "单号 / 备注") }}" autocomplete="off">
-                </div>
-                <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{ t("purFilterSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{ t("purFilterReset", "重置") }}</a>
-                </div>
+                {{yield multiFilterOpen(id="po-status", label=t("purColStatus", "单据状态"), placeholder=t("purOptionAll", "（全部）"))}}
+                    {{range _, s := .StatusOptions}}
+                    {{statusLabel := s.Value}}{{if s.Value == "draft"}}{{statusLabel = t("purStatDraft", "草稿")}}{{else if s.Value == "ordered"}}{{statusLabel = t("purStatOrdered", "已下单")}}{{else if s.Value == "partial"}}{{statusLabel = t("purStatPartial", "部分到货")}}{{else if s.Value == "received"}}{{statusLabel = t("purStatReceived", "已到货")}}{{else if s.Value == "exception"}}{{statusLabel = t("purHasException", "异常")}}{{else if s.Value == "finished"}}{{statusLabel = t("purStatFinished", "已完结")}}{{else if s.Value == "cancelled"}}{{statusLabel = t("purStatCanceled", "已取消")}}{{end}}
+                    {{yield multiFilterOpt(name="status", value=s.Value, label=statusLabel, checked=(isset(.FilterStatuses) && has(.FilterStatuses, s.Value)))}}
+                    {{end}}
+                {{yield multiFilterClose()}}
+                {{yield multiFilterOpen(id="po-source", label=t("purColSource", "货源"), placeholder=t("purFltOptSrcAll", "（全部）"))}}
+                    {{range _, s := .Sources}}
+                    {{srcTypeLabel := s.Type}}{{if s.Type == "internal"}}{{srcTypeLabel = t("srcTypeInternal", "内部（集团内 / 自家工厂）")}}{{else if s.Type == "external"}}{{srcTypeLabel = t("srcStatsExt", "外部供应商")}}{{end}}
+                    {{yield multiFilterOpt(name="sourceId", value=s.ID, label=sprintf("%s（%s）· %s", s.Name, s.Code, srcTypeLabel), checked=(isset(.FilterSources) && has(.FilterSources, s.ID)))}}
+                    {{end}}
+                {{yield multiFilterClose()}}
+                {{yield searchField(id="po-keyword", name="keyword", value=filterKeyword, placeholder=t("purFltPhKeyword", "单号 / 备注"), label=t("purFilterLblKw", "关键词"))}}
+                {{yield filterReset(href=sprintf("%s?project=%s", (base), (selectedProject)), active=(isset(.FilterStatuses) && len(.FilterStatuses) > 0) || (isset(.FilterSources) && len(.FilterSources) > 0) || filterKeyword != "")}}
             </form>
     {{yield listFilterClose()}}
 

@@ -65,11 +65,6 @@ type ListWarehouseReq struct {
 	ProjectID string `form:"projectId"`
 }
 
-// WarehouseStockSummaryReq 是库存概览的仓库汇总读口参数。
-type WarehouseStockSummaryReq struct {
-	ProjectID string `form:"projectId"`
-}
-
 type DeleteWarehouseReq struct {
 	ID string `json:"id" form:"id" binding:"required"`
 
@@ -159,9 +154,12 @@ type ListStockReq struct {
 }
 
 type ListWarehouseSKUReq struct {
-	ProjectID   string `form:"projectId"`
-	WarehouseID string `form:"warehouseId"`
-	Keyword     string `form:"keyword"`
+	ProjectID    string   `form:"projectId"`
+	WarehouseID  string   `form:"-"`
+	WarehouseIDs []string `form:"warehouseId"`
+	Keyword      string   `form:"keyword"`
+	// ProductID 按商品筛库存 SKU（inventory_stocks.product_id）。
+	ProductID string `form:"productId"`
 
 	Status string `form:"status"`
 	Page   int    `form:"page"`
@@ -291,16 +289,18 @@ type DeductStockReq struct {
 }
 
 type ListMovementReq struct {
-	ProjectID   string `form:"projectId"`
-	WarehouseID string `form:"warehouseId"`
-	ProductID   string `form:"productId"`
-	VariantID   string `form:"variantId"`
-	SKUCode     string `form:"skuCode"`
-	Direction   string `form:"direction"`
-	ReasonCode  string `form:"reasonCode"`
-	SourceType  string `form:"sourceType"`
-	SourceRef   string `form:"sourceRef"`
-	BatchID     string `form:"batchId"`
+	ProjectID    string   `form:"projectId"`
+	WarehouseID  string   `form:"-"`
+	WarehouseIDs []string `form:"warehouseId"`
+	ProductID    string   `form:"productId"`
+	VariantID    string   `form:"variantId"`
+	SKUCode      string   `form:"skuCode"`
+	Direction    string   `form:"direction"`
+	ReasonCode   string   `form:"-"`
+	ReasonCodes  []string `form:"reasonCode"`
+	SourceType   string   `form:"sourceType"`
+	SourceRef    string   `form:"sourceRef"`
+	BatchID      string   `form:"batchId"`
 
 	TimeFrom string `form:"timeFrom"`
 	TimeTo   string `form:"timeTo"`
@@ -309,15 +309,17 @@ type ListMovementReq struct {
 }
 
 type MovementPageReq struct {
-	ProjectID   string `form:"project"`
-	SKUCode     string `form:"sku"`
-	WarehouseID string `form:"warehouseId"`
-	Direction   string `form:"direction"`
-	ReasonCode  string `form:"reasonCode"`
-	TimeFrom    string `form:"timeFrom"`
-	TimeTo      string `form:"timeTo"`
-	Page        int    `form:"page"`
-	Limit       int    `form:"limit"`
+	ProjectID    string   `form:"project"`
+	SKUCode      string   `form:"sku"`
+	WarehouseID  string   `form:"-"`
+	WarehouseIDs []string `form:"warehouseId"`
+	Direction    string   `form:"direction"`
+	ReasonCode   string   `form:"-"`
+	ReasonCodes  []string `form:"reasonCode"`
+	TimeFrom     string   `form:"timeFrom"`
+	TimeTo       string   `form:"timeTo"`
+	Page         int      `form:"page"`
+	Limit        int      `form:"limit"`
 }
 
 type ListReasonReq struct {

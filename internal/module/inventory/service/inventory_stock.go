@@ -609,10 +609,12 @@ func (s *Service) ListWarehouseSKUs(ctx context.Context, req *inventorydto.ListW
 		return nil, err
 	}
 	rows, err := s.m.ListWarehouseSKUs(ctx, inventorymodel.WarehouseSKUFilter{
-		ProjectID:   projectID,
-		WarehouseID: strings.TrimSpace(listWarehouseSKUWarehouseID(req)),
-		Keyword:     strings.TrimSpace(listWarehouseSKUKeyword(req)),
-		Status:      strings.TrimSpace(listWarehouseSKUStatus(req)),
+		ProjectID:    projectID,
+		WarehouseID:  strings.TrimSpace(listWarehouseSKUWarehouseID(req)),
+		WarehouseIDs: listWarehouseSKUWarehouseIDs(req),
+		Keyword:      strings.TrimSpace(listWarehouseSKUKeyword(req)),
+		Status:       strings.TrimSpace(listWarehouseSKUStatus(req)),
+		ProductID:    strings.TrimSpace(listWarehouseSKUProductID(req)),
 	}, size, pagination.PageOffset(page, size))
 	if err != nil {
 		return nil, err
@@ -818,6 +820,34 @@ func listWarehouseSKUWarehouseID(req *inventorydto.ListWarehouseSKUReq) string {
 	return req.WarehouseID
 }
 
+func listWarehouseSKUWarehouseIDs(req *inventorydto.ListWarehouseSKUReq) []string {
+	if req == nil {
+		return nil
+	}
+	return mergeFilterStrings(req.WarehouseID, req.WarehouseIDs)
+}
+
+func mergeFilterStrings(single string, list []string) []string {
+	var out []string
+	seen := make(map[string]struct{}, len(list)+1)
+	if v := strings.TrimSpace(single); v != "" {
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	for _, raw := range list {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
+}
+
 func listWarehouseSKUKeyword(req *inventorydto.ListWarehouseSKUReq) string {
 	if req == nil {
 		return ""
@@ -830,6 +860,13 @@ func listWarehouseSKUStatus(req *inventorydto.ListWarehouseSKUReq) string {
 		return ""
 	}
 	return req.Status
+}
+
+func listWarehouseSKUProductID(req *inventorydto.ListWarehouseSKUReq) string {
+	if req == nil {
+		return ""
+	}
+	return req.ProductID
 }
 
 func (s *Service) VariantDeletionFactsTx(ctx context.Context, tx *gorm.DB, projectID string, variantIDs, stockIDs []string) (*inventorycontract.VariantDeletionFacts, error) {

@@ -5,7 +5,7 @@
 {{block body()}}
 {{st := .Stats}}
 {{selectedProject := .SelectedProject}}
-<div class="stack">
+<div class="stack fill-page">
     {{if len(.Projects) > 1}}
     <header class="page-head">
         <div class="page-actions">
@@ -20,6 +20,23 @@
     </header>
     {{end}}
 
+    <section class="card card-body">
+        <form method="get" action="/admin/inventory/overview" class="filter-fields" data-auto-filter>
+            {{if len(.Projects) > 1}}<input type="hidden" name="project" value="{{ selectedProject }}">{{end}}
+            <div class="filter-field">
+                <span class="filter-axis-label">{{ t("ovRangeLabel", "统计区间") }}</span>
+                {{include "../partials/date_filter.html" map(
+                    "idPrefix", "whov",
+                    "formAction", "",
+                    "fromName", "from", "toName", "to",
+                    "from", .From, "to", .To,
+                    "presetName", "preset",
+                    "resetHref", "/admin/inventory/overview",
+                    "hint", "")}}
+            </div>
+        </form>
+    </section>
+
     <section class="stat-grid">
         <div class="card stat-card">
             <div class="stat-label">{{ t("ovWhCount", "启用仓") }}</div>
@@ -32,12 +49,51 @@
         <div class="card stat-card">
             <div class="stat-label">{{ t("ovOnHand", "总在库 / 可售") }}</div>
             <div class="stat-value">{{ st.TotalOnHand }} / {{ st.TotalAvailable }}</div>
+            <div class="stat-note">{{ t("ovReserved", "预留") }} {{ st.TotalReserved }} · {{ t("ovInTransit", "在途") }} {{ st.InTransit }}</div>
         </div>
         <div class="card stat-card">
             <div class="stat-label">{{ t("ovPeriodOut", "周期出库件数") }}</div>
             <div class="stat-value">{{ st.PeriodOutQty }}</div>
+            <div class="stat-note">{{ .From }} ~ {{ .To }}</div>
         </div>
     </section>
+
+
+    {{if isset(st.Trend) && len(st.Trend) > 0}}
+    <section class="card card-body">
+        <div class="page-actions">
+            <h2 class="card-title">{{ t("ovWhTrend", "出入库趋势") }}</h2>
+            <span class="hint">{{ if st.TrendGrain == "week" }}{{ t("ovGrainWeek", "按周") }}{{ else if st.TrendGrain == "month" }}{{ t("ovGrainMonth", "按月") }}{{ else }}{{ t("ovGrainDay", "按日") }}{{ end }}</span>
+        </div>
+        <div class="compare-chart" data-compare-chart data-compare-order="time" data-max-items="400"
+             data-label-sales="{{ t("invDirectionIn", "入库") }}"
+             data-label-profit="{{ t("invDirectionOut", "出库") }}"
+             data-label-margin="">
+            <div class="compare-chart-bar">
+                <div class="compare-chart-legend" role="group" aria-label="{{ t("ovWhTrend", "出入库趋势") }}">
+                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
+                        <span class="compare-chart-swatch compare-chart-swatch--sales" aria-hidden="true"></span>
+                        <span>{{ t("invDirectionIn", "入库") }}</span>
+                    </button>
+                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="profit" aria-pressed="true">
+                        <span class="compare-chart-swatch compare-chart-swatch--profit" aria-hidden="true"></span>
+                        <span>{{ t("invDirectionOut", "出库") }}</span>
+                    </button>
+                </div>
+            </div>
+            <div class="compare-chart-stage">
+                <svg class="compare-chart-svg" role="img" aria-label="{{ t("ovWhTrend", "出入库趋势") }}"></svg>
+                <div class="compare-chart-tooltip" hidden></div>
+            </div>
+            <ul class="sr-only" data-compare-chart-items>
+                {{range _, p := st.Trend}}
+                <li data-label="{{p.Label}}" data-sales="{{p.In}}" data-profit="{{p.Out}}" data-sales-text="{{p.In}}" data-profit-text="{{p.Out}}">{{p.Label}}</li>
+                {{end}}
+            </ul>
+        </div>
+        <p class="form-hint">{{ t("ovWhTrendHint", "只统计方向为入库 / 出库的流水（调整、调拨不计）。") }}</p>
+    </section>
+    {{end}}
 
     <section class="card card-body">
         <h2 class="card-title">{{ t("ovAlerts", "实时预警") }}</h2>

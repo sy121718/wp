@@ -102,34 +102,6 @@ func TestInventoryBulkHandlers(t *testing.T) {
 		}
 	})
 
-	t.Run("sku catalog bulk delete 200 and in-use 409/400", func(t *testing.T) {
-		spy := &inventoryBulkSpy{}
-		skuH := &skuCatalogHandle{svc: spy}
-		engine := inventoryFormEngine(skuH.SKUCatalogBulkDelete)
-
-		rec := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodPost, "/admin/inventory/form",
-			strings.NewReader(url.Values{"projectId": {"p1"}, "ids": {"SKU-A", "SKU-B"}}.Encode()))
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		engine.ServeHTTP(rec, req)
-		if rec.Code != http.StatusOK {
-			t.Fatalf("sku bulk delete 期望 200，实际 %d: %s", rec.Code, rec.Body.String())
-		}
-		if spy.delSKUsReq == nil || len(spy.delSKUsReq.IDs) != 2 {
-			t.Fatalf("期望传 2 个 SKU，实际 %+v", spy.delSKUsReq)
-		}
-
-		spy.err = inventoryenums.Err(inventoryenums.ErrSKUInUse)
-		recFail := httptest.NewRecorder()
-		reqFail := httptest.NewRequest(http.MethodPost, "/admin/inventory/form",
-			strings.NewReader(url.Values{"projectId": {"p1"}, "ids": {"SKU-A"}}.Encode()))
-		reqFail.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		engine.ServeHTTP(recFail, reqFail)
-		if recFail.Code < 400 {
-			t.Fatalf("被引用 SKU 应拒绝，实际 %d", recFail.Code)
-		}
-	})
-
 	t.Run("stock bulk alert threshold 200 and negative 400", func(t *testing.T) {
 		spy := &inventoryBulkSpy{}
 		engine := inventoryFormEngine((&Handle{svc: spy}).InventoryStockBulkAlertThreshold)
@@ -202,27 +174,6 @@ func TestInventoryBulkTemplatesRenderCheckboxesAndBar(t *testing.T) {
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("调拨列表模板缺少 %q", want)
-		}
-	}
-
-	skuStub := &inventoryBulkSpy{skuList: []*inventorydto.SKUResp{{SKUCode: "SKU-01", Name: "Sample", Status: "active"}}}
-	skuRouter := newInventoryPageTestRouter(t, &inventoryPageRenderStub{}, &inventoryPageRenderProjects{})
-	skuH := &skuCatalogHandle{svc: skuStub, projects: &inventoryPageRenderProjects{}}
-	skuRouter.GET("/admin/inventory/skus-catalog", skuH.InventorySKUCatalogPage)
-	recSKU := httptest.NewRecorder()
-	skuRouter.ServeHTTP(recSKU, httptest.NewRequest(http.MethodGet, "/admin/inventory/skus-catalog?project=project-1", nil))
-	if recSKU.Code != http.StatusOK {
-		t.Fatalf("SKU 目录页渲染失败：%d", recSKU.Code)
-	}
-	bodySKU := recSKU.Body.String()
-	for _, want := range []string{
-		`data-check-all`,
-		`data-bulk-bar`,
-		`hx-post="/admin/inventory/skus-catalog/bulk-delete"`,
-		`name="ids" value="SKU-01"`,
-	} {
-		if !strings.Contains(bodySKU, want) {
-			t.Errorf("SKU 目录模板缺少 %q", want)
 		}
 	}
 }

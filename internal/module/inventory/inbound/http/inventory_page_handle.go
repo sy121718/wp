@@ -21,9 +21,6 @@ import (
 	"go_wp/pkg/web/reqparams"
 )
 
-// InventoryListPageTemplate 是库存管理首页模板。
-const InventoryListPageTemplate = "admin/inventory/inventory.html"
-
 // InventoryAdjustPageTemplate 是库存调整（盘点 / 报损）独立页模板。
 const InventoryAdjustPageTemplate = "admin/inventory/drawers/inventory_adjust.html"
 
@@ -31,7 +28,6 @@ const InventoryAdjustPageTemplate = "admin/inventory/drawers/inventory_adjust.ht
 const InventoryStockDetailPageTemplate = "admin/inventory/inventory_stock_detail.html"
 
 const (
-	inventoryPagePath         = "/admin/inventory"
 	inventoryWarehousesPath   = "/admin/inventory/warehouses"
 	inventoryReasonsPath      = "/admin/inventory/reasons"
 	inventorySourcesPath      = "/admin/inventory/sources"
@@ -39,73 +35,6 @@ const (
 
 	inventoryMovementMaxPageSize = 200
 )
-
-// InventoryPage 渲染库存概览：仓库列表带库存汇总，点击进入该仓的 SKU 列表。
-func (h *Handle) InventoryPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
-	if err != nil {
-		pageview.FailParam(c, inventoryErrScene)
-		return
-	}
-	pageData, err := h.inventoryOverviewData(c, query.Project)
-	if err != nil {
-		inventoryFail(c, err)
-		return
-	}
-	pageview.RenderPage(c, InventoryListPageTemplate, pageData)
-}
-
-func (h *Handle) inventoryOverviewData(c *web.Ctx,
-	projectQuery string) (*inventorydto.InventoryOverviewPageResp, error) {
-	ctx := c.Request().Context()
-	projects, err := h.projects.List(ctx)
-	if err != nil {
-		return nil, err
-	}
-	selected := projectcontract.PickSelected(projectQuery, projects)
-	warehouses, err := h.listWarehouses(c, selected)
-	if err != nil {
-		return nil, err
-	}
-
-	summaries := []*inventorydto.WarehouseStockSummaryResp{}
-	if selected != "" {
-		summaries, err = h.svc.ListWarehouseStockSummaries(ctx,
-			&inventorydto.WarehouseStockSummaryReq{ProjectID: selected})
-		if err != nil {
-			return nil, err
-		}
-	}
-	byWarehouse := make(map[string]*inventorydto.WarehouseStockSummaryResp, len(summaries))
-	for _, s := range summaries {
-		if s != nil {
-			byWarehouse[s.WarehouseID] = s
-		}
-	}
-
-	rows := make([]inventorydto.InventoryOverviewRowResp, 0, len(warehouses))
-	for _, w := range warehouses {
-		row := inventorydto.InventoryOverviewRowResp{
-			ID: w.ID, Code: w.Code, Name: w.Name, Type: w.Type, Status: w.Status,
-			IsDefault: w.IsDefault, Sellable: w.Sellable, Sort: w.Sort, DeductPriority: w.DeductPriority,
-			ThirdParty: w.ThirdParty,
-		}
-		if s := byWarehouse[w.ID]; s != nil {
-			row.SKUCount = s.SKUCount
-			row.Quantity = s.Quantity
-			row.ReservedQuantity = s.ReservedQuantity
-			row.AvailableQuantity = s.AvailableQuantity
-			row.UnlimitedCount = s.UnlimitedCount
-		}
-		rows = append(rows, row)
-	}
-	return &inventorydto.InventoryOverviewPageResp{
-		Projects:        projectOptions(projects),
-		SelectedProject: selected,
-		Warehouses:      rows,
-		ListQuery:       binding.ListQuery(c, inventoryWarehouseBackKeys...),
-	}, nil
-}
 
 // InventoryStockDetailPage 渲染某 SKU 的各仓库存页：外部编码与跟踪开关按仓维护。
 func (h *Handle) InventoryStockDetailPage(c *web.Ctx) {
@@ -246,8 +175,8 @@ func (h *Handle) InventoryAdjustPage(c *web.Ctx) {
 	})
 }
 
-func (h *Handle) listMovements(c *web.Ctx, projectID, sku, warehouseID,
-	direction, reasonCode, timeFrom, timeTo string, page, limit int) (out []inventorydto.MovementRowResp, total int64, curPage int, err error) {
+func (h *Handle) listMovements(c *web.Ctx, projectID, sku string, warehouseIDs []string,
+	direction string, reasonCodes []string, timeFrom, timeTo string, page, limit int) (out []inventorydto.MovementRowResp, total int64, curPage int, err error) {
 	ctx := c.Request().Context()
 	out = []inventorydto.MovementRowResp{}
 	if projectID == "" {
@@ -255,8 +184,8 @@ func (h *Handle) listMovements(c *web.Ctx, projectID, sku, warehouseID,
 	}
 
 	res, err := h.svc.ListMovementsPage(ctx, &inventorydto.ListMovementReq{
-		ProjectID: projectID, SKUCode: sku, WarehouseID: warehouseID,
-		Direction: direction, ReasonCode: reasonCode,
+		ProjectID: projectID, SKUCode: sku, WarehouseIDs: warehouseIDs,
+		Direction: direction, ReasonCodes: reasonCodes,
 		TimeFrom: timeFrom, TimeTo: timeTo,
 		Page: page, Size: limit,
 	})
@@ -415,14 +344,17 @@ func inventoryPageErrorData(c *web.Ctx, meta inventoryPageMeta, err error) inven
 		"Movements":        []inventorydto.MovementRowResp{},
 
 		"Rows":            []inventorydto.StockSKURowResp{},
-		"FilterKeyword":   "",
-		"FilterStatus":    "",
-		"StatusOptions":   []inventorydto.OptionResp{},
-		"FilterWarehouse": "",
-		"FilterDirection": "",
-		"FilterReason":    "",
-		"FilterTimeFrom":  "",
-		"FilterTimeTo":    "",
+		"FilterKeyword":    "",
+		"FilterStatus":     "",
+		"FilterStatuses":   []string{},
+		"StatusOptions":    []inventorydto.OptionResp{},
+		"FilterWarehouse":  "",
+		"FilterWarehouses": []string{},
+		"FilterDirection":  "",
+		"FilterReason":     "",
+		"FilterReasons":    []string{},
+		"FilterTimeFrom":   "",
+		"FilterTimeTo":     "",
 
 		"ListQuery": "",
 

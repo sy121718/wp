@@ -12,6 +12,7 @@
    不是货行的当前值 —— 流水是审计，主档后来改名换图都不改写历史。 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{ t("moveTitle", "库存流水") }}{{end}}
 {{block topbarTitle()}}{{ t("moveTitle", "库存流水") }}{{end}}
 {{block body()}}
@@ -34,43 +35,11 @@
     </section>
     {{else}}
     {{yield listFilterOpen()}}
-            <form method="get" action="/admin/inventory/movements" class="filter-fields">
+            <form method="get" action="/admin/inventory/movements" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
-                <div class="filter-field">
-                    <label for="mv-sku">{{t("invChangeLblSku", "SKU")}}</label>
-                    <input type="text" class="form-input" id="mv-sku" name="sku" value="{{filterSKU}}"
-                           placeholder="{{t("invPhSku", "SKU 编码")}}" autocomplete="off">
-                </div>
-                <div class="filter-field">
-                    <label for="mv-warehouse">{{t("invChangeLblWh", "仓库")}}</label>
-                    <select class="form-select" id="mv-warehouse" name="warehouseId">
-                        <option value="">{{t("invAllWhs", "（全部）")}}</option>
-                        {{range _, w := .Warehouses}}
-                        <option value="{{w.ID}}" {{if w.ID == filterWarehouse}}selected{{end}}>{{w.Name}} ({{w.Code}})</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="filter-field">
-                    <label for="mv-direction">{{t("invMoveColDir", "方向")}}</label>
-                    <select class="form-select" id="mv-direction" name="direction">
-                        <option value="">{{t("invAllDirs", "（全部）")}}</option>
-                        {{range _, d := .Directions}}
-                        <option value="{{d.Value}}" {{if d.Value == filterDirection}}selected{{end}}>{{if d.Value == "in"}}{{t("invDirectionIn", "入库")}}{{else if d.Value == "out"}}{{t("invDirectionOut", "出库")}}{{else if d.Value == "adjust"}}{{t("invDirectionAdj", "调整")}}{{else}}{{d.Value}}{{end}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="filter-field">
-                    <label for="mv-reason">{{t("invChangeLblWhy", "变动原因")}}</label>
-                    <select class="form-select" id="mv-reason" name="reasonCode">
-                        <option value="">{{t("invAllReasons", "（全部）")}}</option>
-                        {{range _, r := reasons}}
-                        <option value="{{r.Code}}" {{if r.Code == filterReason}}selected{{end}}>{{ t(r.Name, r.Code) }}</option>
-                        {{end}}
-                    </select>
-                </div>
                 {* 区间走后台统一的时间筛选条（admin/partials/date_filter.html）。
                    字段名 timeFrom / timeTo 是已发布 URL 的一部分，由调用方传入：
-                   改成 from/to 会静默废掉书签与外部链接。 *}
+                   改成 from/to 会静默废掉书签与外部链接；showActions="0" 让提交/重置统一落在末尾。 *}
                 <div class="filter-field">
                     <span class="filter-axis-label">{{t("invMoveColTime", "时间")}}</span>
                     {{include "../partials/date_filter.html" map(
@@ -80,11 +49,53 @@
                         "fromName", "timeFrom", "toName", "timeTo",
                         "from", filterTimeFrom, "to", filterTimeTo,
                         "presetName", "preset",
-                        "resetHref", "/admin/inventory/movements?project=" + selectedProject,
-                        "hint", "")}}
+                        "resetHref", "",
+                        "hint", "",
+                        "showActions", "0")}}
                 </div>
+                {{yield searchField(id="mv-sku", name="sku", value=filterSKU, label=t("invChangeLblSku", "SKU"), placeholder=t("invPhSku", "SKU 编码"), ariaLabel=t("invChangeLblSku", "SKU"))}}
+                {{yield multiFilterOpen(id="mv-warehouse", label=t("invChangeLblWh", "仓库"), placeholder=t("invAllWhs", "（全部）"))}}
+                    {{range _, w := .Warehouses}}
+                    {{yield multiFilterOpt(name="warehouseId", value=w.ID, label=sprintf("%v (%v)", w.Name, w.Code), checked=(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID)))}}
+                    {{end}}
+                {{yield multiFilterClose()}}
+                {{yield segmentedOpen(label=t("invMoveColDir", "方向"), ariaLabel=t("invMoveColDir", "方向"))}}
+                    {{yield segmentedOpt(name="direction", value="", label=t("invAllDirs", "（全部）"), checked=filterDirection == "")}}
+                    {{range _, d := .Directions}}
+                    {{dirLabel := d.Value}}{{if d.Value == "in"}}{{dirLabel = t("invDirectionIn", "入库")}}{{else if d.Value == "out"}}{{dirLabel = t("invDirectionOut", "出库")}}{{else if d.Value == "adjust"}}{{dirLabel = t("invDirectionAdj", "调整")}}{{end}}
+                    {{yield segmentedOpt(name="direction", value=d.Value, label=dirLabel, checked=d.Value == filterDirection)}}
+                    {{end}}
+                {{yield segmentedClose()}}
+                {{yield multiFilterOpen(id="mv-reason", label=t("invChangeLblWhy", "变动原因"), placeholder=t("invAllReasons", "（全部）"))}}
+                    {{range _, r := reasons}}
+                    {{yield multiFilterOpt(name="reasonCode", value=r.Code, label=t(r.Name, r.Code), checked=(isset(.FilterReasons) && has(.FilterReasons, r.Code)))}}
+                    {{end}}
+                {{yield multiFilterClose()}}
+                {{hasFilter := filterTimeFrom != "" || filterTimeTo != "" || filterSKU != "" || (isset(.FilterWarehouses) && len(.FilterWarehouses) > 0) || filterDirection != "" || (isset(.FilterReasons) && len(.FilterReasons) > 0)}}
+                {{yield filterReset(href=("/admin/inventory/movements?project=" + selectedProject), active=hasFilter)}}
             </form>
     {{yield listFilterClose()}}
+
+    {{if isset(.MovementTotals)}}{{if .MovementTotals}}
+    <section class="stat-grid">
+        <div class="card stat-card">
+            <div class="stat-label">{{t("invDirectionIn", "入库")}}</div>
+            <div class="stat-value">{{ .MovementTotals.InQty }}</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-label">{{t("invDirectionOut", "出库")}}</div>
+            <div class="stat-value">{{ .MovementTotals.OutQty }}</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-label">{{t("invDirectionAdj", "调整")}}</div>
+            <div class="stat-value">{{ .MovementTotals.AdjustQty }}</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-label">{{t("invMoveCount", "流水条数")}}</div>
+            <div class="stat-value">{{ .MovementTotals.Count }}</div>
+        </div>
+    </section>
+    {{end}}{{end}}
 
     {{yield listCardOpen()}}
                 {{if len(.Projects) > 1}}

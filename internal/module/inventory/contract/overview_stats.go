@@ -21,6 +21,17 @@ type WarehouseOverviewStats struct {
 	OverAlertX        float64
 	Warehouses        []WarehouseOutStats
 	TopSkus           []SKUOutStats
+
+	// TrendGrain / Trend 是出入库趋势（按日 / 周 / 月，桶内取入库与出库件数）。
+	TrendGrain string
+	Trend      []StockMovePoint
+}
+
+// StockMovePoint 是出入库趋势的一个时间桶：入库件数与出库件数。
+type StockMovePoint struct {
+	Label string
+	In    int
+	Out   int
 }
 
 // WarehouseOutStats 是单仓的出库与库存对比。

@@ -3,6 +3,7 @@
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
+{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{ t("skuTtl", "仓库商品 SKU") }}{{end}}
 {{block topbarTitle()}}{{ t("skuTtl", "仓库商品 SKU") }}{{end}}
 {{block body()}}
@@ -13,6 +14,7 @@
 {{filterWarehouse := .FilterWarehouse}}
 {{filterKeyword := .FilterKeyword}}
 {{filterStatus := .FilterStatus}}
+{{filterProduct := .FilterProductID}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -21,36 +23,29 @@
     </section>
     {{else}}
     {{yield listFilterOpen()}}
-            <form method="get" action="/admin/inventory/skus" class="filter-fields">
+            <form method="get" action="/admin/inventory/skus" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
-                <div class="filter-field">
-                    <label for="sk-warehouse">{{ t("skuColWarehouse", "仓库") }}</label>
-                    <select class="form-select" id="sk-warehouse" name="warehouseId">
-                        <option value="">{{ t("invAllWhs", "（全部）") }}</option>
-                        {{range _, w := .Warehouses}}
-                        <option value="{{w.ID}}" {{if w.ID == filterWarehouse}}selected{{end}}>{{w.Name}} ({{w.Code}})</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="filter-field">
-                    <label for="sk-keyword">{{ t("uiFieldKeyword", "关键词") }}</label>
-                    <input type="text" class="form-input" id="sk-keyword" name="keyword" value="{{filterKeyword}}"
-                           placeholder="{{ t("skuKeywordPh", "SKU / 名称 / 条码 / 外部编码") }}" autocomplete="off">
-                </div>
-                <div class="filter-field">
-                    <label for="sk-status">{{ t("invColStatus", "状态") }}</label>
-                    <select class="form-select" id="sk-status" name="status">
-                        <option value="">{{ t("invFltAllStatus", "（全部）") }}</option>
-                        {{range _, o := .StatusOptions}}
-                        <option value="{{o.Value}}" {{if o.Value == filterStatus}}selected{{end}}>{{if o.Value == "active"}}{{t("invStatusActive", "启用中")}}{{else if o.Value == "disabled"}}{{t("invStatusOff", "已停用")}}{{else}}{{o.Value}}{{end}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{ t("uiFilterSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.inventory.skus", "project", selectedProject) }}">{{ t("uiFilterReset", "重置") }}</a>
-                </div>
+                {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
+                {{if filterProduct != ""}}<input type="hidden" name="productId" value="{{filterProduct}}">{{end}}
+                {{yield multiFilterOpen(id="sk-warehouse", label=t("skuColWarehouse", "仓库"), placeholder=t("invAllWhs", "（全部）"))}}
+                    {{range _, w := .Warehouses}}
+                    {{yield multiFilterOpt(name="warehouseId", value=w.ID, label=sprintf("%v (%v)", w.Name, w.Code), checked=(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID)))}}
+                    {{end}}
+                {{yield multiFilterClose()}}
+                {{yield searchField(id="sk-keyword", name="keyword", value=filterKeyword, label=t("uiFieldKeyword", "关键词"), placeholder=t("skuKeywordPh", "SKU / 名称 / 条码 / 外部编码"), ariaLabel=t("uiFieldKeyword", "关键词"))}}
+                {{yield segmentedOpen(label=t("invColStatus", "状态"), ariaLabel=t("invColStatus", "状态"))}}
+                    {{yield segmentedOpt(name="status", value="", label=t("invFltAllStatus", "（全部）"), checked=filterStatus == "")}}
+                    {{range _, o := .StatusOptions}}
+                    {{stLabel := o.Value}}{{if o.Value == "active"}}{{stLabel = t("invStatusActive", "启用中")}}{{else if o.Value == "disabled"}}{{stLabel = t("invStatusOff", "已停用")}}{{end}}
+                    {{yield segmentedOpt(name="status", value=o.Value, label=stLabel, checked=o.Value == filterStatus)}}
+                    {{end}}
+                {{yield segmentedClose()}}
+                {{hasFilter := (isset(.FilterWarehouses) && len(.FilterWarehouses) > 0) || filterKeyword != "" || filterStatus != "" || filterProduct != ""}}
+                {{yield filterReset(href=route("admin.inventory.skus", "project", selectedProject), active=hasFilter)}}
             </form>
+            {{if filterProduct != ""}}
+            <p class="hint">{{ t("invProdFilterOn", "已按商品筛选") }}：<code>{{filterProduct}}</code></p>
+            {{end}}
     {{yield listFilterClose()}}
 
     {{yield listCardOpen()}}

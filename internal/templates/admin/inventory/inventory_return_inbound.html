@@ -1,5 +1,6 @@
 {* admin/inventory/inventory_return_inbound.html — 退货入库：筛选 + 分页 + 宽抽屉逐行处置，办结后可回看只读详情。 *}
 {{extends "../layout.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {{import "../partials/pagination.html"}}
 {{block pageTitle()}}{{ t("odRetTitle", "退货入库") }}{{end}}
@@ -11,20 +12,15 @@
 {{filterWh := .WarehouseID}}
 <div class="stack">
     {{yield listFilterOpen()}}
-    <form class="filter-bar" method="get" action="/admin/inventory/return-inbound">
+    <form class="filter-fields" method="get" action="/admin/inventory/return-inbound" data-auto-filter>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
-        <div class="filter-field">
-            <label for="ri-kw">{{ t("odFilterKwRet", "入库单号 / 订单引用") }}</label>
-            <input class="form-input" id="ri-kw" type="search" name="keyword" value="{{filterKeyword}}">
-        </div>
-        <div class="filter-field">
-            <label for="ri-status">{{ t("odColStatus", "状态") }}</label>
-            <select class="form-select" id="ri-status" name="status">
-                {{range _, o := .StatusOptions}}
-                <option value="{{o.Value}}" {{if o.Value == filterStatus}}selected{{end}}>{{if o.Value == "received"}}{{ t("odStReceived", "已验收") }}{{else if o.Value == "pending"}}{{ t("odStatusPending", "待处理") }}{{else}}{{ t("invFilterAll", "（全部）") }}{{end}}</option>
-                {{end}}
-            </select>
-        </div>
+        {{yield searchField(id="ri-kw", name="keyword", value=filterKeyword, placeholder=t("odFilterKwRet", "入库单号 / 订单引用"), label=t("odFilterKwRet", "入库单号 / 订单引用"))}}
+        {{yield segmentedOpen(label=t("odColStatus", "状态"))}}
+            {{range _, o := .StatusOptions}}
+            {{sLabel := t("invFilterAll", "（全部）")}}{{if o.Value == "received"}}{{sLabel = t("odStReceived", "已验收")}}{{else if o.Value == "pending"}}{{sLabel = t("odStatusPending", "待处理")}}{{end}}
+            {{yield segmentedOpt(name="status", value=o.Value, label=sLabel, checked=(o.Value == filterStatus))}}
+            {{end}}
+        {{yield segmentedClose()}}
         <div class="filter-field">
             <label for="ri-wh">{{ t("invMoveColWh", "仓库") }}</label>
             <select class="form-select" id="ri-wh" name="warehouseId">
@@ -34,10 +30,7 @@
                 {{end}}
             </select>
         </div>
-        <div class="filter-actions">
-            <button type="submit" class="btn btn-sm btn-primary">{{ t("odFilterSearch", "筛选") }}</button>
-            <a class="btn btn-sm btn-ghost" href="{{safeURL(queryURL("/admin/inventory/return-inbound", "projectId", selectedProject))}}">{{ t("odFilterReset", "重置") }}</a>
-        </div>
+        {{yield filterReset(href=queryURL("/admin/inventory/return-inbound", "projectId", selectedProject), active=(filterKeyword != "" || filterStatus != "" || filterWh != ""))}}
     </form>
     {{yield listFilterClose()}}
 

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
+	inventorymodel "go_wp/internal/module/inventory/model"
 	"go_wp/pkg/utils"
 )
 
@@ -24,7 +25,7 @@ func (s *Service) WarehouseOverview(ctx context.Context, projectID, from, to str
 	}
 	out := &inventorycontract.WarehouseOverviewStats{}
 
-	whRows, err := s.m.WarehouseStockOverviewRows(ctx, pid)
+	whRows, err := s.m.WarehouseStockOverviewRows(ctx, pid, fromAt, toAt)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +85,77 @@ func (s *Service) WarehouseOverview(ctx context.Context, projectID, from, to str
 	aw, ax := utils.StackedSegmentLayout([]float64{float64(out.OutAlertCount), float64(out.LowAlertCount), float64(out.OverAlertCount)})
 	out.OutAlertWidth, out.LowAlertWidth, out.OverAlertWidth = aw[0], aw[1], aw[2]
 	out.LowAlertX, out.OverAlertX = ax[1], ax[2]
+
+	out.TrendGrain, out.Trend = s.stockMoveTrend(ctx, pid, fromAt, toAt)
 	return out, nil
+}
+
+// stockMoveTrendGrain 按区间长度选趋势粒度：31 天内按日、一年内按周、更长按月。
+func stockMoveTrendGrain(from, to time.Time) string {
+	switch days := int(to.Sub(from) / (24 * time.Hour)); {
+	case days <= 31:
+		return "day"
+	case days <= 366:
+		return "week"
+	default:
+		return "month"
+	}
+}
+
+func stockMoveBucketStart(t time.Time, grain string) time.Time {
+	u := t.UTC()
+	day := time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC)
+	switch grain {
+	case "week":
+		return day.AddDate(0, 0, -((int(u.Weekday()) + 6) % 7))
+	case "month":
+		return time.Date(u.Year(), u.Month(), 1, 0, 0, 0, 0, time.UTC)
+	default:
+		return day
+	}
+}
+
+func stockMoveNextBucket(t time.Time, grain string) time.Time {
+	switch grain {
+	case "week":
+		return t.AddDate(0, 0, 7)
+	case "month":
+		return t.AddDate(0, 1, 0)
+	default:
+		return t.AddDate(0, 0, 1)
+	}
+}
+
+func stockMoveBucketLabel(t time.Time, grain string) string {
+	if grain == "month" {
+		return t.Format("2006-01")
+	}
+	return t.Format("01-02")
+}
+
+// stockMoveTrend 组装出入库趋势：缺口补零、点按时间升序；区间内没有流水返回 nil。
+func (s *Service) stockMoveTrend(ctx context.Context, projectID string, from, to time.Time) (
+	string, []inventorycontract.StockMovePoint) {
+	grain := stockMoveTrendGrain(from, to)
+	rows, err := s.m.StockMovementTrendRows(ctx, projectID, grain, from, to)
+	if err != nil || len(rows) == 0 {
+		return grain, nil
+	}
+	byKey := make(map[string]*inventorymodel.StockMovementTrendRow, len(rows))
+	for _, r := range rows {
+		if r != nil {
+			byKey[r.Bucket.UTC().Format("2006-01-02")] = r
+		}
+	}
+	out := make([]inventorycontract.StockMovePoint, 0, 32)
+	for b := stockMoveBucketStart(from, grain); b.Before(to); b = stockMoveNextBucket(b, grain) {
+		pt := inventorycontract.StockMovePoint{Label: stockMoveBucketLabel(b, grain)}
+		if r, ok := byKey[b.Format("2006-01-02")]; ok {
+			pt.In, pt.Out = r.InQty, r.OutQty
+		}
+		out = append(out, pt)
+	}
+	return grain, out
 }
 
 func parseRange(from, to string) (time.Time, time.Time, error) {

@@ -21,9 +21,6 @@ type InventoryService interface {
 
 	ListWarehouses(ctx context.Context, req *inventorydto.ListWarehouseReq) (list []*inventorydto.WarehouseResp, err error)
 
-	// ListWarehouseStockSummaries 按仓汇总当前库存真源，供库存概览页使用。
-	ListWarehouseStockSummaries(ctx context.Context, req *inventorydto.WarehouseStockSummaryReq) (list []*inventorydto.WarehouseStockSummaryResp, err error)
-
 	DeleteWarehouse(ctx context.Context, req *inventorydto.DeleteWarehouseReq) (err error)
 
 	// BulkDeleteWarehouses 在一个事务里删除多个仓库：任一失败整批回滚。
