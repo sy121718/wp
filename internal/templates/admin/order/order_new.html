@@ -30,7 +30,7 @@
             {{if len(.Projects) > 1}}
             <form class="page-context" method="get" action="/admin/orders/new">
                 <label class="sr-only" for="order-new-project">{{ t("uiFieldProject", "站点工程") }}</label>
-                <select class="form-select" id="order-new-project" name="project" onchange="this.form.submit()">
+                <select class="form-select" id="order-new-project" name="project" data-auto-submit>
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                     {{end}}

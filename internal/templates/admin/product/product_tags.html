@@ -40,7 +40,7 @@
                 {{if len(.Scope.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/product-tags">
                     <label class="sr-only" for="tags-project">{{ t("tagProjAria", "站点工程") }}</label>
-                    <select class="form-select" id="tags-project" name="project" onchange="this.form.submit()">
+                    <select class="form-select" id="tags-project" name="project" data-auto-submit>
                         {{range _, p := .Scope.Projects}}
                         <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                         {{end}}

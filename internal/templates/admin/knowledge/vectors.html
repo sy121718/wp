@@ -11,7 +11,7 @@
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/knowledge/vectors">
                 <label class="sr-only" for="kb-vectors-project">{{t("trfProject", "工程")}}</label>
-                <select class="form-select" id="kb-vectors-project" name="project" onchange="this.form.submit()">
+                <select class="form-select" id="kb-vectors-project" name="project" data-auto-submit>
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}

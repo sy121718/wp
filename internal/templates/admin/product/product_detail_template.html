@@ -35,7 +35,7 @@
             <form class="page-context" method="get" action="/admin/products/template">
                 <input type="hidden" name="product" value="{{.Product.ID}}">
                 <label class="sr-only" for="detail-template-project">{{ t("uiFieldProj", "站点工程") }}</label>
-                <select class="form-select" id="detail-template-project" name="project" onchange="this.form.submit()">
+                <select class="form-select" id="detail-template-project" name="project" data-auto-submit>
                     {{range _, p := .Scope.Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                     {{end}}

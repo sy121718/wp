@@ -70,7 +70,7 @@
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="coupons-project">{{t("uiFieldProject", "站点工程")}}</label>
-            <select class="form-select" id="coupons-project" name="project" onchange="this.form.submit()">
+            <select class="form-select" id="coupons-project" name="project" data-auto-submit>
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                 {{end}}

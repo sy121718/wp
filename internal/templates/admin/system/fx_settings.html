@@ -14,7 +14,7 @@
     <header class="page-head">
         <div class="page-actions">
             <form class="page-context form-inline" method="get" action="/admin/system/fx">
-                <select class="form-select" name="project" onchange="this.form.submit()">
+                <select class="form-select" name="project" data-auto-submit>
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                     {{end}}

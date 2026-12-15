@@ -36,7 +36,7 @@
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/order-carriers">
             <label class="sr-only" for="carrier-project">{{t("uiFieldProject", "站点工程")}}</label>
-            <select class="form-select" id="carrier-project" name="project" onchange="this.form.submit()">
+            <select class="form-select" id="carrier-project" name="project" data-auto-submit>
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                 {{end}}

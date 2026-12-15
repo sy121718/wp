@@ -46,7 +46,7 @@
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/transfers">
                     <label class="sr-only" for="tr-project">{{ t("invFieldProject", "站点工程") }}</label>
-                    <select class="form-select" id="tr-project" name="project" onchange="this.form.submit()">
+                    <select class="form-select" id="tr-project" name="project" data-auto-submit>
                         {{range _, p := .Projects}}
                         <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                         {{end}}

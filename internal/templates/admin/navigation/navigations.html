@@ -46,14 +46,14 @@
         <form class="page-context" method="get" action="/admin/navigations">
             {{if len(.Projects) > 1}}
             <label class="sr-only" for="nav-project">{{t("uiFieldProject", "站点工程")}}</label>
-            <select class="form-select" id="nav-project" name="project" onchange="this.form.submit()">
+            <select class="form-select" id="nav-project" name="project" data-auto-submit>
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                 {{end}}
             </select>
             {{end}}
             <label class="sr-only" for="nav-kind">{{t("navColPosition", "导航位置")}}</label>
-            <select class="form-select" id="nav-kind" name="kind" onchange="this.form.submit()">
+            <select class="form-select" id="nav-kind" name="kind" data-auto-submit>
                 <option value="header" {{if kind == "header"}}selected{{end}}>{{t("navKindHeader", "页眉导航（桌面）")}}</option>
                 <option value="header_mobile" {{if kind == "header_mobile"}}selected{{end}}>{{t("navMobHeader", "页眉导航（移动端）")}}</option>
                 <option value="footer" {{if kind == "footer"}}selected{{end}}>{{t("navKindFooter", "页脚导航（桌面）")}}</option>

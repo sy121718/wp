@@ -35,7 +35,7 @@
             {{if hasSwitcher}}
             <form class="page-context" method="get" action="/admin/settings">
                 <label class="sr-only" for="settings-project">{{ t("cfgFieldProject", "站点工程") }}</label>
-                <select class="form-select" id="settings-project" name="project" onchange="this.form.submit()">
+                <select class="form-select" id="settings-project" name="project" data-auto-submit>
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == .Selected}}selected{{end}}>{{p.Name}}</option>
                     {{end}}
