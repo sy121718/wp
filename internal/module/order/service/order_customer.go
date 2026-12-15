@@ -203,6 +203,25 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 	if req.Page > 0 {
 		res.Page, res.Limit = page, limit
 	}
+	if rec, freq, mon, berr := s.orders.CustomerRfmScoreBuckets(ctx, req.ProjectID, from, to); berr == nil {
+		toBuckets := func(list []ordermodel.OrderCustomerRfmScoreRow, withMoney bool) []*orderdto.CustomerRfmBucket {
+			out := make([]*orderdto.CustomerRfmBucket, 0, len(list))
+			for _, b := range list {
+				item := &orderdto.CustomerRfmBucket{Score: b.Score, Customers: b.Customers}
+				if withMoney {
+					item.MinMonetary = b.MinMonetary
+					item.MinMonetaryLabel = centsToYuanLabel(b.MinMonetary)
+				}
+				out = append(out, item)
+			}
+			return out
+		}
+		res.Dimensions = []*orderdto.CustomerRfmDimension{
+			{Key: "recency", Buckets: toBuckets(rec, false)},
+			{Key: "frequency", Buckets: toBuckets(freq, false)},
+			{Key: "monetary", Buckets: toBuckets(mon, true)},
+		}
+	}
 	for _, r := range rows {
 		res.Items = append(res.Items, orderdto.CustomerRfmItem{
 			UserID:        r.UserID,
@@ -405,4 +424,67 @@ func retentionPct(active, size int64) float64 {
 
 func retentionLabel(pct float64) string {
 	return fmt.Sprintf("%.1f%%", pct)
+}
+
+// CustomerGrowthTrendByRange 按时间桶给出客户增长（下单客户 / 新客 / 回头客），
+// 并补齐上一周期同位置的值（等长紧邻区间、同一粒度）。
+func (s *Service) CustomerGrowthTrendByRange(ctx context.Context, req *orderdto.CustomerGrowthTrendReq) (*orderdto.CustomerGrowthTrendResp, error) {
+	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
+		return nil, orderenums.Err(orderenums.ErrProjectRequired)
+	}
+	from, to, err := normalizeRangeWindow(req.From, req.To, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	grain := strings.TrimSpace(req.Grain)
+	if grain != "day" && grain != "week" && grain != "month" {
+		grain = overviewTrendGrain(from, to)
+	}
+	out := &orderdto.CustomerGrowthTrendResp{
+		ProjectID: req.ProjectID,
+		From:      from.Format(utils.LayoutDay),
+		To:        to.AddDate(0, 0, -1).Format(utils.LayoutDay),
+		Grain:     grain,
+	}
+	points := s.customerGrowthPoints(ctx, req.ProjectID, grain, from, to)
+	if len(points) == 0 {
+		return out, nil
+	}
+	prevFrom, prevTo := from.Add(-to.Sub(from)), from
+	prev := s.customerGrowthPoints(ctx, req.ProjectID, grain, prevFrom, prevTo)
+	offset := len(points) - len(prev)
+	for i, p := range points {
+		j := i - offset
+		if j >= 0 && j < len(prev) && prev[j] != nil {
+			p.PrevOrderingCustomers = prev[j].OrderingCustomers
+			p.PrevNewCustomers = prev[j].NewCustomers
+			p.PrevReturningCustomers = prev[j].ReturningCustomers
+		}
+	}
+	out.Points = points
+	return out, nil
+}
+
+// customerGrowthPoints 组装客户增长趋势点：按粒度补零，点按时间升序。
+func (s *Service) customerGrowthPoints(ctx context.Context, projectID, grain string,
+	from, to time.Time) []*orderdto.CustomerGrowthTrendPoint {
+	rows, err := s.orders.CustomerGrowthTrendByRange(ctx, projectID, grain, from, to, nil)
+	if err != nil || len(rows) == 0 {
+		return nil
+	}
+	byKey := make(map[string]*ordermodel.CustomerGrowthTrendRow, len(rows))
+	for _, r := range rows {
+		if r != nil {
+			byKey[r.Bucket.UTC().Format("2006-01-02")] = r
+		}
+	}
+	out := make([]*orderdto.CustomerGrowthTrendPoint, 0, 32)
+	for b := trendBucketStart(from, grain); b.Before(to); b = trendNextBucket(b, grain) {
+		pt := &orderdto.CustomerGrowthTrendPoint{Label: trendBucketLabel(b, grain)}
+		if r, ok := byKey[b.Format("2006-01-02")]; ok {
+			pt.OrderingCustomers, pt.NewCustomers, pt.ReturningCustomers = r.OrderingCustomers, r.NewCustomers, r.ReturningCustomers
+		}
+		out = append(out, pt)
+	}
+	return out
 }

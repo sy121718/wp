@@ -130,6 +130,8 @@ type OrderFilter struct {
 	PaymentMethod string
 
 	CreatedVia string
+	// ProductID 非空时只取含该商品订单行的订单。
+	ProductID string
 	// Statuses 非空时按多状态筛选（如已成交口径）；与单值 Status 互斥，优先。
 	Statuses    []string
 	CreatedFrom *time.Time
@@ -293,6 +295,9 @@ func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, list *[]*OrderEntity
 	}
 	if f.CreatedVia != "" {
 		q = q.Where("created_via = ?", f.CreatedVia)
+	}
+	if pid := strings.TrimSpace(f.ProductID); pid != "" {
+		q = q.Where("EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = orders.id AND i.product_id = ?)", pid)
 	}
 	if f.CreatedFrom != nil {
 		q = q.Where("create_time >= ?", *f.CreatedFrom)

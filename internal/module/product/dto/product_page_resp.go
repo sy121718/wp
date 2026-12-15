@@ -73,12 +73,3 @@ type SKUCatalogEntryResp struct {
 	SpecValue string
 	Available int
 }
-
-// ProductStatusTabResp 是商品列表状态 Tab 的事实：状态值、计数与切换链接都来自服务端同一份筛选。
-// 标签文案归模板（按 Value 取词），dto 不带 LabelKey/LabelFallback 这类展示形状。
-type ProductStatusTabResp struct {
-	Value  string `json:"value"`
-	Count  int64  `json:"count"`
-	Query  string `json:"query"`
-	Active bool   `json:"active"`
-}

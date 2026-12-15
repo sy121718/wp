@@ -77,6 +77,8 @@ type ListOrderReq struct {
 	PaymentMethod string `form:"paymentMethod"`
 
 	CreatedVia string `form:"createdVia"`
+	// ProductID 按商品筛订单（订单里含该商品的订单行）。
+	ProductID string `form:"productId"`
 	// From / To 是下单日区间（ISO 日期，含首尾）；空串表示不按时间筛。
 	From   string  `form:"from"`
 	To     string  `form:"to"`

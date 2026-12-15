@@ -61,6 +61,7 @@ type ReturnListReq struct {
 	Status    string `form:"status" json:"status"`
 	Keyword   string `form:"keyword" json:"keyword"`
 	OrderID   uint64 `form:"orderId" json:"orderId"`
+	ProductID string `form:"productId" json:"productId"`
 	Page      int    `form:"page" json:"page"`
 	Offset    int    `form:"offset" json:"offset"`
 	Limit     int    `form:"limit" json:"limit"`

@@ -7,6 +7,8 @@ type OrderListPageQuery struct {
 	Keyword       string `form:"keyword"`
 	PaymentMethod string `form:"paymentMethod"`
 	CreatedVia    string `form:"createdVia"`
+	// ProductID 按商品筛选订单（来自商品概览页的带参跳转）。
+	ProductID string `form:"productId"`
 	// From / To 是下单日区间（ISO 日期，含首尾）；与销售概览的筛选同口径。
 	From string `form:"from"`
 	To   string `form:"to"`
@@ -26,6 +28,7 @@ type OrderDetailPageQuery struct {
 	Keyword       string `form:"keyword"`
 	PaymentMethod string `form:"paymentMethod"`
 	CreatedVia    string `form:"createdVia"`
+	ProductID     string `form:"productId"`
 	From          string `form:"dateFrom"`
 	To            string `form:"to"`
 }
@@ -39,6 +42,7 @@ type OrderActionPageQuery struct {
 	Keyword       string `form:"keyword"`
 	PaymentMethod string `form:"paymentMethod"`
 	CreatedVia    string `form:"createdVia"`
+	ProductID     string `form:"productId"`
 	From          string `form:"from"`
 	To            string `form:"to"`
 }
@@ -101,6 +105,8 @@ type ReturnPageQuery struct {
 	Project string `form:"project"`
 	Status  string `form:"status"`
 	Keyword string `form:"keyword"`
+	// ProductID 按商品筛选退货单（来自商品概览页的带参跳转）。
+	ProductID string `form:"productId"`
 	OrderID string `form:"orderId"`
 	// ReturnID 只用于把旧链接引导到独立详情页，列表本身不再加载详情。
 	ReturnID string `form:"returnId"`
@@ -116,6 +122,7 @@ type ReturnDetailPageQuery struct {
 	Status   string `form:"status"`
 	Keyword  string `form:"keyword"`
 	OrderID  string `form:"orderId"`
+	ProductID string `form:"productId"`
 }
 
 // ReturnActionPageQuery 是退货处置动作页的查询：退货单身份 + 列表上下文。
@@ -126,6 +133,7 @@ type ReturnActionPageQuery struct {
 	Status   string `form:"status"`
 	Keyword  string `form:"keyword"`
 	OrderID  string `form:"orderId"`
+	ProductID string `form:"productId"`
 }
 
 // ReturnGetQuery 是单条退货的查询。
@@ -142,6 +150,7 @@ type OrderPageFilter struct {
 	PaymentMethod string
 
 	CreatedVia string
+	ProductID  string
 
 	// From / To 是生效后的下单日区间（含首尾，ISO 日期）。
 	From string
@@ -162,4 +171,6 @@ type ReturnPageFilter struct {
 	Keyword string
 
 	OrderID uint64
+
+	ProductID string
 }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -385,38 +386,116 @@ func (s *Service) ListProducts(ctx context.Context, req *productdto.ListReq) ([]
 	return s.List(ctx, req)
 }
 
-// ProductOverviewFacts 按商品 ID 批量回读概览事实：当前可售聚合 + 未配置 SKU 体检。
-// 走与列表页同一套可售聚合（fillProductStock），口径不分叉。
-func (s *Service) ProductOverviewFacts(ctx context.Context, projectID string,
-	productIDs []string) (map[string]productcontract.ProductOverviewFact, error) {
-	ids := make([]string, 0, len(productIDs))
-	for _, id := range productIDs {
-		if v := strings.TrimSpace(id); v != "" {
-			ids = append(ids, v)
+// ProductInventoryTotals 交出概览页「商品与库存」KPI：在售数、总数、可售库存合计与缺货商品数。
+// 全量枚举有硬上限：最多 2000 个商品，超出部分忽略（概览只要量级事实，不是逐商品清单）。
+func (s *Service) ProductInventoryTotals(ctx context.Context, projectID string) (productcontract.ProductInventoryTotals, error) {
+	out := productcontract.ProductInventoryTotals{}
+	const pageSize, maxProducts = 200, 2000
+	for page := 1; ; page++ {
+		list, err := s.ListProducts(ctx, &productdto.ListReq{ProjectID: projectID, Page: page, Size: pageSize})
+		if err != nil {
+			return out, err
+		}
+		// List 只补库存状态；合计可售（按 SKU 构成聚合）在 fillProductListFacts 里，必须一并补。
+		if err := s.fillProductListFacts(ctx, projectID, list); err != nil {
+			return out, err
+		}
+		for _, p := range list {
+			if p == nil {
+				continue
+			}
+			out.Total++
+			out.StockTotal += int64(p.AvailableTotal)
+			if p.Status == productenums.StatusPublished {
+				out.Active++
+				if p.AvailableTotal <= 0 {
+					out.OutOfStock++
+				}
+			}
+		}
+		if len(list) < pageSize || out.Total >= maxProducts {
+			break
 		}
 	}
-	out := make(map[string]productcontract.ProductOverviewFact, len(ids))
-	if len(ids) == 0 {
+	return out, nil
+}
+
+// NewProductBadge 交出「新品标」口径：按商品设置的新品标天数，
+// 圈出上架（缺省创建时间）在 N 天内的在售商品；未启用（天数 0）时返回空集合。
+func (s *Service) NewProductBadge(ctx context.Context, projectID string) (productcontract.ProductNewBadge, error) {
+	out := productcontract.ProductNewBadge{IDs: map[string]bool{}}
+	commerce, err := s.CommerceSettings(ctx, projectID)
+	if err != nil || commerce.NewBadgeDays <= 0 {
 		return out, nil
 	}
-	size := len(ids)
-	if size > maxPageSize {
-		size = maxPageSize
-	}
-	list, err := s.List(ctx, &productdto.ListReq{ProjectID: projectID, IDs: ids, Size: size})
+	out.Days = commerce.NewBadgeDays
+	since := time.Now().UTC().AddDate(0, 0, -commerce.NewBadgeDays)
+	ids, err := s.m.PublishedSinceIDs(ctx, projectID, since)
 	if err != nil {
 		return out, err
 	}
-	// List 只补库存状态；合计可售（按 SKU 构成）在 fillProductListFacts 里，必须一并补。
-	if err := s.fillProductListFacts(ctx, projectID, list); err != nil {
+	for _, id := range ids {
+		out.IDs[id] = true
+	}
+	return out, nil
+}
+
+// ProductTagRefs 按商品 ID 回读标签（id + 名字；概览页标签维度用，一个商品可命中多个标签）。
+// 分页读取商品 tag_ids，再按标签 ID 批量取名字，避免逐商品回查。
+func (s *Service) ProductTagRefs(ctx context.Context, projectID string, productIDs []string) (map[string][]productcontract.ProductTagRef, error) {
+	out := map[string][]productcontract.ProductTagRef{}
+	ids := dedupeNonEmpty(productIDs)
+	if len(ids) == 0 {
+		return out, nil
+	}
+	tagIDs := map[string][]string{}
+	seen := map[string]bool{}
+	for start := 0; start < len(ids); start += maxPageSize {
+		end := min(start+maxPageSize, len(ids))
+		products, err := s.m.ListByIDs(ctx, ids[start:end], projectID)
+		if err != nil {
+			return out, err
+		}
+		for _, p := range products {
+			if p == nil {
+				continue
+			}
+			tags := dedupeNonEmpty(decodeStrings(p.TagIDs))
+			if len(tags) == 0 {
+				continue
+			}
+			tagIDs[p.ID] = tags
+			for _, id := range tags {
+				seen[id] = true
+			}
+		}
+	}
+	if len(seen) == 0 {
+		return out, nil
+	}
+	names := map[string]string{}
+	list := make([]string, 0, len(seen))
+	for id := range seen {
+		list = append(list, id)
+	}
+	tags, err := s.m.ListTagsByIDs(ctx, list, projectID)
+	if err != nil {
 		return out, err
 	}
-	for _, p := range list {
-		if p == nil {
-			continue
+	for _, tag := range tags {
+		if tag != nil {
+			names[tag.ID] = tag.Name
 		}
-		out[p.ID] = productcontract.ProductOverviewFact{
-			ID: p.ID, Name: p.Name, AvailableTotal: p.AvailableTotal, SKUUnconfigured: p.SKUUnconfigured,
+	}
+	for productID, tagIDsOfProduct := range tagIDs {
+		refs := make([]productcontract.ProductTagRef, 0, len(tagIDsOfProduct))
+		for _, id := range tagIDsOfProduct {
+			if name := names[id]; name != "" {
+				refs = append(refs, productcontract.ProductTagRef{ID: id, Name: name})
+			}
+		}
+		if len(refs) > 0 {
+			out[productID] = refs
 		}
 	}
 	return out, nil

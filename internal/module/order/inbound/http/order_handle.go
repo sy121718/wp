@@ -368,6 +368,7 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 		FilterPayment: filter.PaymentMethod,
 		FilterFrom:    filter.From,
 		FilterTo:      filter.To,
+		FilterProductID: filter.ProductID,
 
 		LoadErr: data.LoadErr,
 
@@ -383,11 +384,8 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 		Base: safepath.WithParams("/admin/orders", map[string]string{
 			"project": selected, "status": filter.Status, "keyword": filter.Keyword,
 			"paymentMethod": filter.PaymentMethod, "createdVia": filter.CreatedVia,
-			"from": filter.From, "to": filter.To,
+			"from": filter.From, "to": filter.To, "productId": filter.ProductID,
 		}),
-	}
-	if !mineOnly {
-		view.WorkbenchCards = h.workbenchCards(c, selected)
 	}
 	pageview.RenderPage(c, OrderListPageTemplate, view)
 }
@@ -431,6 +429,7 @@ func orderFilterOf(query *orderdto.OrderListPageQuery) orderdto.OrderPageFilter 
 		Keyword:       strings.TrimSpace(query.Keyword),
 		PaymentMethod: strings.TrimSpace(query.PaymentMethod),
 		CreatedVia:    strings.TrimSpace(query.CreatedVia),
+		ProductID:     strings.TrimSpace(query.ProductID),
 		From:          strings.TrimSpace(query.From),
 		To:            strings.TrimSpace(query.To),
 	}
@@ -455,6 +454,7 @@ func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.Ord
 		Keyword:       filter.Keyword,
 		PaymentMethod: filter.PaymentMethod,
 		CreatedVia:    filter.CreatedVia,
+		ProductID:     filter.ProductID,
 		From:          filter.From,
 		To:            filter.To,
 		IDs:           ids,
@@ -486,6 +486,7 @@ func orderListQuery(projectID string, filter orderdto.OrderPageFilter, page, lim
 	set("keyword", filter.Keyword)
 	set("paymentMethod", filter.PaymentMethod)
 	set("createdVia", filter.CreatedVia)
+	set("productId", filter.ProductID)
 	set("from", filter.From)
 	set("to", filter.To)
 	if page > 0 {

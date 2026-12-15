@@ -1,7 +1,9 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
 {{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
 {{block body()}}
@@ -10,77 +12,53 @@
 {{base := route("admin.product.index")}}{{reset := route("admin.product.index", "project", selectedProject)}}{{if isset(.MineOnly)}}{{if .MineOnly}}{{base = route("admin.product.mine")}}{{reset = route("admin.product.mine", "project", selectedProject)}}{{end}}{{end}}
 {{warehouseOptions := .WarehouseOptions}}
 {{fKeyword := .Query.Keyword}}
-{{fStatus := .Query.Status}}
-{{fCategory := .Query.CategoryID}}
-{{fBrand := .Query.BrandID}}
-{{fTag := .Query.TagID}}
+{{fStatuses := .Query.Statuses}}
+{{fCategories := .Query.CategoryIDs}}
+{{fBrands := .Query.BrandIDs}}
+{{fTags := .Query.TagIDs}}
+{{fAttrKey := .Query.AttrKey}}
+{{fAttrValue := .Query.AttrValue}}
+{{hasAttrFilter := (fAttrKey != "" && fAttrValue != "")}}
+{{hasActiveFilter := (fKeyword != "" || len(fStatuses) > 0 || len(fCategories) > 0 || len(fBrands) > 0 || len(fTags) > 0 || hasAttrFilter)}}
 {{canCreate := isset(.Buttons["product.create"])}}
 {{canDelete := isset(.Buttons["product.delete"])}}
 {{canUpdate := isset(.Buttons["product.update"])}}
 <div class="stack">
     {{yield listFilterOpen()}}
-    <form method="get" action="{{ safeURL((base)) }}" class="filter-fields">
-                <input type="hidden" name="project" value="{{selectedProject}}">
-                <div class="filter-field">
-                    <label for="products-filter-keyword">{{ t("uiFieldKw", "关键词") }}</label>
-                    <input type="text" class="form-input filter-search" id="products-filter-keyword" name="keyword" value="{{fKeyword}}"
-                           placeholder="{{ t("pKw", "商品名称") }}" autocomplete="off">
-                </div>
-                <div class="filter-field">
-                    <label for="products-filter-status">{{ t("pStatus", "状态") }}</label>
-                    <select class="form-select" id="products-filter-status" name="status">
-                        <option value=""{{if fStatus == ""}} selected{{end}}>{{t("pStatusAll", "全部状态")}}</option>
-                        <option value="draft"{{if fStatus == "draft"}} selected{{end}}>{{t("pStatusDraft", "草稿")}}</option>
-                        <option value="published"{{if fStatus == "published"}} selected{{end}}>{{t("pStatusLive", "已上架")}}</option>
-                        <option value="archived"{{if fStatus == "archived"}} selected{{end}}>{{t("pStatusArchived", "已下架")}}</option>
-                    </select>
-                </div>
-                <div class="filter-field">
-                    <label for="products-filter-category">{{ t("pCats", "分类") }}</label>
-                    <select class="form-select" id="products-filter-category" name="categoryId">
-                        <option value="">{{ t("pCatAll", "全部分类") }}</option>
-                        {{range _, c := .Categories}}
-                        <option value="{{c.ID}}"{{if fCategory == c.ID}} selected{{end}}>{{c.Name}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="filter-field">
-                    <label for="products-filter-brand">{{ t("pBrand", "品牌") }}</label>
-                    <select class="form-select" id="products-filter-brand" name="brandId">
-                        <option value="">{{ t("pBrandAll", "全部品牌") }}</option>
-                        {{range _, b := .Brands}}
-                        <option value="{{b.ID}}"{{if fBrand == b.ID}} selected{{end}}>{{b.Name}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="filter-field">
-                    <label for="products-filter-tag">{{ t("pTagsTitle", "标签") }}</label>
-                    <select class="form-select" id="products-filter-tag" name="tagId">
-                        <option value="">{{ t("pTagAll", "全部标签") }}</option>
-                        {{range _, g := .Tags}}
-                        <option value="{{g.ID}}"{{if fTag == g.ID}} selected{{end}}>{{g.Name}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{ t("pFltSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ safeURL((reset)) }}">{{ t("pFltReset", "重置") }}</a>
-                </div>
-            </form>
-    {{yield listFilterClose()}}
-
-    {* 状态 Tab：计数由服务端按同一份筛选聚合，「全部」把状态条件清掉后统计。 *}
-    {{if isset(.StatusTabs) && len(.StatusTabs) > 0}}
-    <section class="card card-body">
-        <div class="filter-actions" role="group" aria-label="{{ t("pTabAria", "商品状态筛选") }}">
-            {{range _, tab := .StatusTabs}}
-            <a class="btn btn-sm {{if tab.Active}}btn-primary{{end}}"
-               {{if tab.Active}}aria-current="page"{{end}}
-               href="{{ safeURL(sprintf("%s?%s", base, tab.Query)) }}">{{if tab.Value == ""}}{{ t("pTabAll", "全部") }}{{else if tab.Value == "draft"}}{{ t("pStatusDraft", "草稿") }}{{else if tab.Value == "published"}}{{ t("pStatusLive", "已上架") }}{{else}}{{ t("pStatusArchived", "已下架") }}{{end}}（{{ tab.Count }}）</a>
+    <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
+        <input type="hidden" name="project" value="{{selectedProject}}">
+        {* 属性筛选来自概览页的带参跳转：保留在其它筛选条件里，清除走筛选条的重置。 *}
+        {{if hasAttrFilter}}
+        <input type="hidden" name="attrKey" value="{{fAttrKey}}">
+        <input type="hidden" name="attrValue" value="{{fAttrValue}}">
+        {{end}}
+        {{yield searchField(id="products-filter-keyword", name="keyword", value=fKeyword, placeholder=t("pKw", "商品名称"), label=t("uiFieldKw", "关键词"))}}
+        {{yield multiFilterOpen(id="products-filter-status", label=t("pStatus", "状态"), placeholder=t("pStatusAll", "全部状态"))}}
+            {{yield multiFilterOpt(name="status", value="draft", label=t("pStatusDraft", "草稿"), checked=has(fStatuses, "draft"))}}
+            {{yield multiFilterOpt(name="status", value="published", label=t("pStatusLive", "已上架"), checked=has(fStatuses, "published"))}}
+            {{yield multiFilterOpt(name="status", value="archived", label=t("pStatusArchived", "已下架"), checked=has(fStatuses, "archived"))}}
+        {{yield multiFilterClose()}}
+        {{yield multiFilterOpen(id="products-filter-category", label=t("pCats", "分类"), placeholder=t("pCatAll", "全部分类"))}}
+            {{range _, c := .Categories}}
+            {{yield multiFilterOpt(name="categoryId", value=c.ID, label=c.Name, checked=has(fCategories, c.ID))}}
             {{end}}
-        </div>
-    </section>
+        {{yield multiFilterClose()}}
+        {{yield multiFilterOpen(id="products-filter-brand", label=t("pBrand", "品牌"), placeholder=t("pBrandAll", "全部品牌"))}}
+            {{range _, b := .Brands}}
+            {{yield multiFilterOpt(name="brandId", value=b.ID, label=b.Name, checked=has(fBrands, b.ID))}}
+            {{end}}
+        {{yield multiFilterClose()}}
+        {{yield multiFilterOpen(id="products-filter-tag", label=t("pTagsTitle", "标签"), placeholder=t("pTagAll", "全部标签"))}}
+            {{range _, g := .Tags}}
+            {{yield multiFilterOpt(name="tagId", value=g.ID, label=g.Name, checked=has(fTags, g.ID))}}
+            {{end}}
+        {{yield multiFilterClose()}}
+        {{yield filterReset(href=reset, active=hasActiveFilter)}}
+    </form>
+    {{if hasAttrFilter}}
+    <p class="hint">{{ t("pAttrFilterOn", "已按属性筛选") }}：<code>{{fAttrKey}}={{fAttrValue}}</code></p>
     {{end}}
+    {{yield listFilterClose()}}
 
     {{yield listCardOpen()}}
         {{if len(.Scope.Projects) > 1}}
@@ -168,7 +146,7 @@
                 {{if len(.Result.Items) == 0}}
                 <tr><td colspan="13" class="cell-wrap">
                     {{yield emptyStateOpen()}}
-                        {{if fKeyword != "" || fStatus != "" || fCategory != "" || fBrand != "" || fTag != ""}}
+                        {{if hasActiveFilter}}
                         <p class="empty-title">{{ t("pNoMatchesTitle", "没有符合条件的商品") }}</p>
                         {{else}}
                         <p class="empty-title">{{ t("pListEmptyTitle", "还没有商品") }}</p>
@@ -186,7 +164,15 @@
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                     </td>
-                    <td><a class="row-title-link" href="{{ route("admin.product.detail", "project", selectedProject, "product", p.ID) }}"><strong>{{p.Name}}</strong></a></td>
+                    {{pThumb := p.DefaultImage}}{{if pThumb == "" && len(p.Images) > 0}}{{pThumb = p.Images[0]}}{{end}}
+                    <td>
+                        <div class="list-row-media">
+                            {{yield tableThumb(src=pThumb, alt=p.Name)}}
+                            <div class="list-row-media-body">
+                                <a class="row-title-link" href="{{ route("admin.product.detail", "project", selectedProject, "product", p.ID) }}"><strong>{{p.Name}}</strong></a>
+                            </div>
+                        </div>
+                    </td>
                     <td>
                         {{statusTone := "mute"}}{{statusLabel := p.Status}}
                         {{if p.Status == "draft"}}{{statusTone = "warning"}}{{statusLabel = t("pStatusDraft", "草稿")}}

@@ -72,3 +72,49 @@ func (m *OrderModel) CustomerGrowthByRange(ctx context.Context, projectID string
 	})
 	return row, err
 }
+
+// CustomerGrowthTrendRow 是客户增长趋势的一个时间桶：下单客户 / 新客 / 回头客。
+type CustomerGrowthTrendRow struct {
+	Bucket             time.Time `gorm:"column:bucket"`
+	OrderingCustomers  int64     `gorm:"column:ordering"`
+	NewCustomers       int64     `gorm:"column:new"`
+	ReturningCustomers int64     `gorm:"column:returning"`
+}
+
+// CustomerGrowthTrendByRange 按时间桶统计客户：下单客户（桶内有单）/
+// 新客（首单落在桶内）/ 回头客（首单早于桶起点）。口径与 CustomerGrowthByRange 同源。
+func (m *OrderModel) CustomerGrowthTrendByRange(ctx context.Context, projectID, grain string,
+	from, to time.Time, statuses []string) ([]*CustomerGrowthTrendRow, error) {
+	if strings.TrimSpace(projectID) == "" {
+		return nil, ErrProjectRequired
+	}
+	if from.IsZero() || to.IsZero() {
+		return nil, ErrRangeRequired
+	}
+	out := make([]*CustomerGrowthTrendRow, 0, 16)
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		orders := OrderEntity{}.TableName() + " AS o"
+		statusesText := salesStatusesText(statuses)
+		ranged := tx.Table(orders).
+			Select("o.user_id, date_trunc(?, o.create_time AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS bucket", grain).
+			Where("o.project_id = ?", projectID).
+			Where("o.create_time >= ?", from).
+			Where("o.create_time < ?", to).
+			Where("o.status = ANY(string_to_array(?, ',')::text[])", statusesText).
+			Where("o.user_id IS NOT NULL").
+			Group("o.user_id, bucket")
+		firsts := tx.Table(orders).
+			Select("o.user_id, MIN(o.create_time) AS first_at").
+			Where("o.project_id = ?", projectID).
+			Where("o.status = ANY(string_to_array(?, ',')::text[])", statusesText).
+			Where("o.user_id IS NOT NULL").
+			Group("o.user_id")
+		return tx.Table("(?) AS r", ranged).
+			Joins("JOIN (?) AS f ON f.user_id = r.user_id", firsts).
+			Select("r.bucket AS bucket, COUNT(*) AS ordering, "+
+				"COUNT(*) FILTER (WHERE f.first_at >= r.bucket) AS new, "+
+				"COUNT(*) FILTER (WHERE f.first_at < r.bucket) AS returning").
+			Group("r.bucket").Order("r.bucket").Scan(&out).Error
+	})
+	return out, err
+}

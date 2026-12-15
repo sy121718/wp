@@ -73,6 +73,7 @@ func (h *Handle) ReturnsPage(c *web.Ctx) {
 		Status:  strings.TrimSpace(query.Status),
 		Keyword: strings.TrimSpace(query.Keyword),
 		OrderID: orderQueryID(query.OrderID),
+		ProductID: strings.TrimSpace(query.ProductID),
 	}
 
 	returns, counts, total, page, limit, loadErrText := h.loadReturnsPageData(
@@ -95,6 +96,7 @@ func (h *Handle) ReturnsPage(c *web.Ctx) {
 		OrderStatusLabels:  orderStatusPageFacts(orderStatusValues, nil),
 		FilterKeyword:      filter.Keyword,
 		FilterOrderID:      filter.OrderID,
+		FilterProductID:    filter.ProductID,
 
 		LoadErr: loadErrText,
 
@@ -109,6 +111,7 @@ func (h *Handle) ReturnsPage(c *web.Ctx) {
 		Total: total, Page: page, Limit: limit,
 		Base: safepath.WithParams("/admin/returns", map[string]string{
 			"project": selected, "status": filter.Status, "keyword": filter.Keyword,
+			"productId": filter.ProductID,
 		}),
 	}
 	pageview.RenderPage(c, ReturnListPageTemplate, view)
@@ -127,6 +130,7 @@ func (h *Handle) loadReturnsPageData(ctx context.Context, c *web.Ctx, selected s
 		Status:    filter.Status,
 		Keyword:   filter.Keyword,
 		OrderID:   filter.OrderID,
+		ProductID: filter.ProductID,
 		Page:      page,
 		Limit:     limit,
 	})
@@ -147,6 +151,7 @@ func returnFilterOf(query *orderdto.ReturnPageQuery) orderdto.ReturnPageFilter {
 		Status:  strings.TrimSpace(query.Status),
 		Keyword: strings.TrimSpace(query.Keyword),
 		OrderID: orderQueryID(query.OrderID),
+		ProductID: strings.TrimSpace(query.ProductID),
 	}
 }
 
@@ -163,6 +168,7 @@ func returnListQuery(projectID string, filter orderdto.ReturnPageFilter, page, l
 	if filter.OrderID > 0 {
 		set("orderId", strconv.FormatUint(filter.OrderID, 10))
 	}
+	set("productId", filter.ProductID)
 	if page > 0 {
 		set("page", strconv.Itoa(page))
 	}

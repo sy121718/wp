@@ -30,6 +30,9 @@ type VariantSnapshot struct {
 	BrandSnapshot    string
 	SKULines         []SKUVariantLine
 	IsBundle         bool
+
+	// OptionValues 是变体的选项值（属性 key → 属性值 key），概览的属性维度按它分组。
+	OptionValues map[string]string
 }
 
 // SKUVariantLine 是变量的 SKU 构成一项（下单冻结到订单行）；契约=dto 类型别名，结构只保留一份。

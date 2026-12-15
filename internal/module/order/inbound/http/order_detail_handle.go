@@ -86,6 +86,7 @@ func orderFilterQuery(projectID string, filter orderdto.OrderPageFilter) string 
 	set("paymentMethod", filter.PaymentMethod)
 	set("createdVia", filter.CreatedVia)
 	set("status", filter.Status)
+	set("productId", filter.ProductID)
 	set("from", filter.From)
 	set("to", filter.To)
 	return q.Encode()
@@ -108,6 +109,7 @@ func orderDetailFilterOf(q *orderdto.OrderDetailPageQuery) orderdto.OrderPageFil
 	return orderdto.OrderPageFilter{
 		Status: strings.TrimSpace(q.Status), Keyword: strings.TrimSpace(q.Keyword),
 		PaymentMethod: strings.TrimSpace(q.PaymentMethod), CreatedVia: strings.TrimSpace(q.CreatedVia),
+		ProductID: strings.TrimSpace(q.ProductID),
 		From: strings.TrimSpace(q.From), To: strings.TrimSpace(q.To),
 	}
 }

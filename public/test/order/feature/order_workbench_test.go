@@ -167,7 +167,7 @@ func TestWorkbenchCards(t *testing.T) {
 	user := int64(1)
 	e := workbenchEngine(t, f, &user)
 	pid := "project=" + f.projectID
-	all := workbenchGet(t, e, "/admin/orders?"+pid, 200)
+	all := workbenchGet(t, e, "/admin/orders/overview?"+pid, 200)
 	for _, path := range []string{"/admin/orders/pending?", "/admin/returns?", "/admin/orders/completed?"} {
 		if !strings.Contains(all, `href="`+path) {
 			t.Fatalf("未显示快捷卡 %s", path)
@@ -188,7 +188,7 @@ func TestWorkbenchCards(t *testing.T) {
 	if _, err := casbin.GetEnforcer().RemovePolicy("1", "/admin/orders/completed", "GET", "order:completed_list"); err != nil {
 		t.Fatal(err)
 	}
-	all = workbenchGet(t, e, "/admin/orders?"+pid, 200)
+	all = workbenchGet(t, e, "/admin/orders/overview?"+pid, 200)
 	if strings.Contains(all, `href="/admin/orders/completed?`) {
 		t.Fatal("无权限时仍显示已完结卡")
 	}

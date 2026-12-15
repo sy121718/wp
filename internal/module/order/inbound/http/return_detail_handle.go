@@ -50,6 +50,7 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 		Status:  strings.TrimSpace(query.Status),
 		Keyword: strings.TrimSpace(query.Keyword),
 		OrderID: orderQueryID(query.OrderID),
+		ProductID: strings.TrimSpace(query.ProductID),
 	}
 	listQuery := returnFilterQuery(projectID, filter)
 
@@ -119,6 +120,7 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 		Status:  strings.TrimSpace(query.Status),
 		Keyword: strings.TrimSpace(query.Keyword),
 		OrderID: orderQueryID(query.OrderID),
+		ProductID: strings.TrimSpace(query.ProductID),
 	}
 
 	det, loadErr := h.svc.GetReturn(c.Request().Context(), returnID)
@@ -158,6 +160,7 @@ func returnFilterQuery(projectID string, filter orderdto.ReturnPageFilter) strin
 	if filter.OrderID > 0 {
 		set("orderId", strconv.FormatUint(filter.OrderID, 10))
 	}
+	set("productId", filter.ProductID)
 	return q.Encode()
 }
 

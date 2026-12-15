@@ -423,9 +423,30 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 			snapshot.CategorySnapshot = f.CategorySnapshot
 		}
 		snapshot.SKULines = snapshotLines(v)
+		snapshot.OptionValues = optionValueMap(v.OptionValues)
 		list = append(list, snapshot)
 	}
 	return list, nil
+}
+
+// optionValueMap 把冻结的 option_values（属性 key → 属性值 key）解成 map，供概览按属性聚合。
+// 解不出内容时返回 nil，调用方据此跳过没有选项值的变体。
+func optionValueMap(raw json.RawMessage) map[string]string {
+	pairs := decodeOptionPairs(raw)
+	if len(pairs) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(pairs))
+	for _, p := range pairs {
+		if strings.TrimSpace(p.Key) == "" || strings.TrimSpace(p.Value) == "" {
+			continue
+		}
+		out[p.Key] = p.Value
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 func variantOptionLabel(raw json.RawMessage) string {

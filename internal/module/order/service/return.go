@@ -497,6 +497,7 @@ func (s *Service) ListReturns(ctx context.Context, req *orderdto.ReturnListReq) 
 		Status:    strings.TrimSpace(req.Status),
 		Keyword:   req.Keyword,
 		OrderID:   req.OrderID,
+		ProductID: strings.TrimSpace(req.ProductID),
 		Offset:    offset,
 		Limit:     limit,
 	}

@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	orderdto "go_wp/internal/module/order/dto"
+	productdto "go_wp/internal/module/product/dto"
+	json "go_wp/pkg/jsonx"
 )
 
 // 阶段 E：订单概览的已结算与预估两组口径绝不相加。
@@ -38,7 +40,7 @@ func TestOrderOverviewKeepsSettledAndEstimatedSeparate(t *testing.T) {
 	}
 	f.payOrder(t, open.ID)
 
-	view, verr := f.orders.OrderOverview(ctx, f.projectID, "", "", "day")
+	view, verr := f.orders.OrderOverview(ctx, f.projectID, "", "", "day", "", "")
 	if verr != nil {
 		t.Fatalf("读订单概览失败: %v", verr)
 	}
@@ -59,7 +61,7 @@ func TestOrderOverviewKeepsSettledAndEstimatedSeparate(t *testing.T) {
 	}
 }
 
-// 阶段 E：商品概览按订单行快照聚合销量与销售额。
+// 阶段 E：商品概览按订单行快照聚合；已结算与未完结两组不相加，四个维度各自出数据。
 func TestProductOverviewAggregatesBySnapshot(t *testing.T) {
 	f := newOrderFixture(t)
 	if f == nil {
@@ -67,23 +69,128 @@ func TestProductOverviewAggregatesBySnapshot(t *testing.T) {
 	}
 	ctx := context.Background()
 	pid, vid := f.addProduct(t, "概览统计商品", 120, 20)
+	// 分类 / 品牌 / 标签先挂到商品上，下单时 order_items 才会冻结对应快照。
+	cat, cerr := f.products.CreateCategory(ctx, &productdto.CreateCategoryReq{
+		ProjectID: f.projectID, Name: "概览分类", Slug: "overview-cat"})
+	if cerr != nil {
+		t.Fatalf("建分类失败: %v", cerr)
+	}
+	brand, berr := f.products.CreateBrand(ctx, &productdto.CreateBrandReq{
+		ProjectID: f.projectID, Name: "概览品牌", Slug: "overview-brand"})
+	if berr != nil {
+		t.Fatalf("建品牌失败: %v", berr)
+	}
+	tag, terr := f.products.CreateTag(ctx, &productdto.CreateTagReq{
+		ProjectID: f.projectID, Name: "概览标签", Slug: "overview-tag"})
+	if terr != nil {
+		t.Fatalf("建标签失败: %v", terr)
+	}
+	brandID := brand.ID
+	if _, uerr := f.products.Update(ctx, &productdto.UpdateReq{
+		ID: pid, ProjectID: f.projectID,
+		CategoryIDs: []string{cat.ID}, TagIDs: []string{tag.ID}, BrandID: &brandID,
+	}); uerr != nil {
+		t.Fatalf("给商品挂目录失败: %v", uerr)
+	}
 	created, err := f.orders.CreateOrder(ctx, f.createBaseReq(vid, 2))
 	if err != nil {
 		t.Fatalf("建单失败: %v", err)
 	}
 	f.payOrder(t, created.ID)
-	view, verr := f.orders.ProductOverview(ctx, f.projectID, "", "")
+	view, verr := f.orders.ProductOverview(ctx, f.projectID, "", "", "attr", false)
 	if verr != nil {
 		t.Fatalf("读商品概览失败: %v", verr)
 	}
-	if len(view.Stats) != 1 {
-		t.Fatalf("按商品聚合应 1 行，实际 %d", len(view.Stats))
+	// 商品概览是销量视角：刚付款的那张单（2 件）进销量与动销商品数。
+	if view.Units != 2 || view.SoldProducts != 1 {
+		t.Fatalf("销量口径不对: units=%d sold=%d 期望 2/1", view.Units, view.SoldProducts)
 	}
-	if view.Stats[0].ProductID != pid || view.Stats[0].Units != 2 {
-		t.Fatalf("商品快照聚合不对: %+v", view.Stats[0])
+	if len(view.TopProducts) != 1 || view.TopProducts[0].Sub != pid || view.TopProducts[0].Value != 2 {
+		t.Fatalf("商品排行应只含该商品 2 件: %+v", view.TopProducts)
 	}
-	if view.Stats[0].Sales != created.Total {
-		t.Fatalf("销售额应与订单合计一致: %d vs %d", view.Stats[0].Sales, created.Total)
+	// 分类 / 品牌 / 标签三个维度都能出数据，且带上目录 id 供带参跳转。
+	for _, dim := range []string{"category", "brand", "tag"} {
+		dimView, derr := f.orders.ProductOverview(ctx, f.projectID, "", "", dim, false)
+		if derr != nil {
+			t.Fatalf("%s 维度读概览失败: %v", dim, derr)
+		}
+		if len(dimView.DimGroups) != 1 || len(dimView.DimGroups[0].Rows) != 1 {
+			t.Fatalf("%s 维度应有 1 行，实际 %+v", dim, dimView.DimGroups)
+		}
+		row := dimView.DimGroups[0].Rows[0]
+		if row.Units != 2 {
+			t.Fatalf("%s 维度销量应与订单行一致: %+v", dim, row)
+		}
+		if row.ID == "" {
+			t.Fatalf("%s 维度应带目录 id 才能带参跳商品列表", dim)
+		}
+	}
+	// 属性维度需要变体选项值，simple 商品没有 → 空态。
+	if len(view.DimGroups) != 0 {
+		t.Fatalf("simple 商品没有变体选项，属性维度应为空: %+v", view.DimGroups)
+	}
+	// 商品与库存 KPI：只有这一个在售商品。
+	if view.ActiveProducts != 1 || view.TotalProducts != 1 {
+		t.Fatalf("商品与库存 KPI 不对: active=%d total=%d", view.ActiveProducts, view.TotalProducts)
+	}
+	// 销售趋势：默认区间（当月）按日聚合，点不为空（刚付的那单落在今天的桶里）。
+	if view.TrendGrain != "day" || len(view.TrendPoints) == 0 {
+		t.Fatalf("趋势应存在且按日聚合: grain=%s points=%d", view.TrendGrain, len(view.TrendPoints))
+	}
+}
+
+// 阶段 E：属性维度按变体选项值聚合（属性 key → 属性名、值 key → 值名、销量口径与排行一致）。
+func TestProductOverviewAttributeDimension(t *testing.T) {
+	f := newOrderFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	// 属性目录：key=color、值 key=black / label=黑；变体的 option_values 存属性 key → 值 key。
+	isVariation := true
+	attr, aerr := f.products.CreateAttribute(ctx, &productdto.CreateAttributeReq{
+		ProjectID: f.projectID, Key: "color", Name: "颜色", IsVariation: &isVariation,
+		Values: []productdto.AttributeValueReq{{Key: "black", Label: "黑"}},
+	})
+	if aerr != nil {
+		t.Fatalf("建属性失败: %v", aerr)
+	}
+	_, vid := f.addProduct(t, "属性维度商品", 80, 10)
+	if _, verr := f.products.UpdateVariant(ctx, &productdto.UpdateVariantReq{
+		ProjectID: f.projectID, ID: vid,
+		OptionValues: json.RawMessage(`{"color":"black"}`),
+	}); verr != nil {
+		t.Fatalf("给变体写选项值失败: %v", verr)
+	}
+	created, cerr := f.orders.CreateOrder(ctx, f.createBaseReq(vid, 3))
+	if cerr != nil {
+		t.Fatalf("建单失败: %v", cerr)
+	}
+	f.payOrder(t, created.ID)
+
+	view, oerr := f.orders.ProductOverview(ctx, f.projectID, "", "", "attr", false)
+	if oerr != nil {
+		t.Fatalf("读属性维度失败: %v", oerr)
+	}
+	if len(view.DimGroups) != 1 {
+		t.Fatalf("属性维度应只有 color 一组，实际 %d 组", len(view.DimGroups))
+	}
+	group := view.DimGroups[0]
+	if group.Key != attr.Key || group.Name != "颜色" {
+		t.Fatalf("属性组应是 color/颜色，实际 %q/%q", group.Key, group.Name)
+	}
+	if len(group.Rows) != 1 {
+		t.Fatalf("组内应只有 black 一行，实际 %d 行", len(group.Rows))
+	}
+	row := group.Rows[0]
+	if row.Label != "黑" || row.Key != "black" {
+		t.Fatalf("属性值应显示值名「黑」并保留值 key，实际 %q/%q", row.Label, row.Key)
+	}
+	if row.Units != 3 {
+		t.Fatalf("属性维度的销量应与订单行一致: units=%d 期望 3", row.Units)
+	}
+	if row.SharePct != 100 {
+		t.Fatalf("单行时占比应为 100，实际 %v", row.SharePct)
 	}
 }
 

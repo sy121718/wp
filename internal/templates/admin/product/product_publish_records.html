@@ -14,6 +14,7 @@
 
    只读页：本文件里唯一的写入口是那一行「重新发布」表单（data-write + data-write-reload）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("pPubTitle", "发布记录") }}{{end}}
 {{block topbarTitle()}}{{ t("pPubTitle", "发布记录") }}{{end}}
@@ -28,26 +29,16 @@
 {{fStatus := .Query.Status}}
 <div class="stack">
     {{yield listFilterOpen()}}
-            <form method="get" action="/admin/products/publish-records" class="filter-fields">
+            <form method="get" action="/admin/products/publish-records" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
-                <div class="filter-field">
-                    <label for="pub-keyword">{{t("uiFieldKw", "关键词")}}</label>
-                    <input type="text" class="form-input" id="pub-keyword" name="keyword" value="{{fKeyword}}"
-                           placeholder="{{t("pKw", "商品名称")}}" autocomplete="off">
-                </div>
-                <div class="filter-field">
-                    <label for="pub-status">{{t("pPubOnline", "状态")}}</label>
-                    <select class="form-select" id="pub-status" name="status">
-                        <option value="">{{t("pPubStatusAll", "全部状态")}}</option>
-                        <option value="active" {{if fStatus == "active"}}selected{{end}}>{{t("pPubActive", "已上线")}}</option>
-                        <option value="draft" {{if fStatus == "draft"}}selected{{end}}>{{t("pPubStatusDraft", "有实例未上线")}}</option>
-                        <option value="none" {{if fStatus == "none"}}selected{{end}}>{{t("pPubStatusNone", "未建实例")}}</option>
-                    </select>
-                </div>
-                <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{t("pFltSubmit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject) }}">{{t("pFltReset", "重置")}}</a>
-                </div>
+                {{yield searchField(id="pub-keyword", name="keyword", value=fKeyword, placeholder=t("pKw", "商品名称"), label=t("uiFieldKw", "关键词"))}}
+                {{yield segmentedOpen(label=t("pPubOnline", "状态"))}}
+                    {{yield segmentedOpt(name="status", value="", label=t("pPubStatusAll", "全部状态"), checked=(fStatus == ""))}}
+                    {{yield segmentedOpt(name="status", value="active", label=t("pPubActive", "已上线"), checked=(fStatus == "active"))}}
+                    {{yield segmentedOpt(name="status", value="draft", label=t("pPubStatusDraft", "有实例未上线"), checked=(fStatus == "draft"))}}
+                    {{yield segmentedOpt(name="status", value="none", label=t("pPubStatusNone", "未建实例"), checked=(fStatus == "none"))}}
+                {{yield segmentedClose()}}
+                {{yield filterReset(href=route("admin.product.publishRecords", "project", selectedProject), active=(fKeyword != "" || fStatus != ""))}}
             </form>
     {{yield listFilterClose()}}
 

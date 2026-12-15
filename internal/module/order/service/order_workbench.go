@@ -210,12 +210,20 @@ func (s *Service) AftersaleDrawerData(ctx context.Context, q *orderdto.Aftersale
 func (s *Service) AftersaleWorkbench(ctx context.Context, projectID string, query *orderdto.AftersaleWorkbenchQuery) (*orderdto.AftersaleWorkbenchView, error) {
 	const limit = 20
 	page := max(query.Page, 1)
+	serviceTypes := mergeOrderFilterStrings(query.ServiceType, query.ServiceTypes)
+	var singleType string
+	if len(serviceTypes) == 1 {
+		singleType = serviceTypes[0]
+	}
+	qCopy := *query
+	qCopy.ServiceType = singleType
+	qCopy.ServiceTypes = serviceTypes
 	if projectID == "" {
-		return &orderdto.AftersaleWorkbenchView{Query: *query, Page: pagination.Page{Page: 1, Limit: limit}, Counts: map[string]int64{
+		return &orderdto.AftersaleWorkbenchView{Query: qCopy, Page: pagination.Page{Page: 1, Limit: limit}, Counts: map[string]int64{
 			ordermodel.ReturnStatusRequested: 0, ordermodel.ReturnStatusApproved: 0, ordermodel.ReturnStatusReceived: 0,
 		}}, nil
 	}
-	filter := ordermodel.ReturnFilter{ProjectID: projectID, Status: query.Status, ServiceType: query.ServiceType, OrderStage: query.Stage, Keyword: query.Keyword, OrderID: query.OrderID, Limit: limit, Offset: pagination.PageOffset(page, limit)}
+	filter := ordermodel.ReturnFilter{ProjectID: projectID, Status: query.Status, ServiceType: singleType, ServiceTypes: serviceTypes, OrderStage: query.Stage, Keyword: query.Keyword, OrderID: query.OrderID, ProductID: strings.TrimSpace(query.ProductID), Limit: limit, Offset: pagination.PageOffset(page, limit)}
 	rows, total, err := s.returns.List(ctx, filter)
 	if err != nil {
 		return nil, err
@@ -227,7 +235,7 @@ func (s *Service) AftersaleWorkbench(ctx context.Context, projectID string, quer
 	for _, status := range []string{ordermodel.ReturnStatusRequested, ordermodel.ReturnStatusApproved, ordermodel.ReturnStatusReceived, ordermodel.ReturnStatusCompleted, ordermodel.ReturnStatusCancelled} {
 		counts[status] += 0
 	}
-	out := &orderdto.AftersaleWorkbenchView{SelectedProject: projectID, Query: *query, Counts: counts}
+	out := &orderdto.AftersaleWorkbenchView{SelectedProject: projectID, Query: qCopy, Counts: counts}
 	out.Page = pagination.Page{Total: total, Page: page, Limit: limit}
 	for _, r := range rows {
 		canCancel, canRefund, err := s.aftersaleActions(ctx, r)
@@ -241,6 +249,27 @@ func (s *Service) AftersaleWorkbench(ctx context.Context, projectID string, quer
 		})
 	}
 	return out, nil
+}
+
+func mergeOrderFilterStrings(single string, list []string) []string {
+	var out []string
+	seen := make(map[string]struct{}, len(list)+1)
+	if v := strings.TrimSpace(single); v != "" {
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	for _, raw := range list {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
 }
 
 // SaveShippingAddress 在订单锁内改收货地址并记录操作人。

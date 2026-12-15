@@ -1,8 +1,15 @@
 {* admin/product/product_overview.html — 商品概览（阶段 E 报表）。
 
-   数据全部来自订单行冻结快照（product_id 聚合），套装按自身统计；三维度排行
-   （销量 / 净销售额 / 毛利）与退货率、当前可售、滞销 / 未配置体检都只在 service 算，
-   模板只读结果。整页只读：筛选是普通 GET 表单。 *}
+   本页只回答三件事，一屏看完：哪些商品利润高、哪些卖得好、下一步该进什么货。
+   明细与报表下沉到商品列表页，这里只给 KPI + 商品排行 Top 10 + 维度表现。
+
+   口径纪律（与订单概览同一套，绝不相加）：
+     · 已结算 = 已完结且已冻结利润的订单；未完结 = 其余在途订单，两组分开显示；
+     · 销量 / 净销售额取 DefaultSalesStatuses 订单行（含未完结），
+       毛利只取已完结且冻结的订单按行销售额占比分摊；
+     · 商品排行与维度表现都按销量降序，占比以本组榜首为 100%。
+   每个区块标题行的「查看全部」都是菜单里已有页面的正向入口，不做反向高亮或联动。
+   整页只读：筛选、时间快捷、排行维度与维度切换都是普通 GET 表单/链接。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("prdOvTitle", "商品概览") }}{{end}}
 {{block topbarTitle()}}{{ t("prdOvTitle", "商品概览") }}{{end}}
@@ -11,20 +18,18 @@
 {{selectedProject := .SelectedProject}}
 {{cur := currencyPrefix(.Currency)}}
 {{base := "/admin/products/overview"}}
-<div class="stack sales-page">
-    <header class="page-head">
-        <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ route("admin.order.overview", "project", selectedProject) }}">{{ t("oeOvTitle", "订单概览") }}</a>
-            <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">{{ t("pListTitle", "商品列表") }}</a>
-        </div>
-    </header>
-
+{* 可选键在快速渲染（标题回归用的根 map）里可能缺席，先做存在性判断再取值。 *}
+{{dimKey := (isset(.Dim) ? (.Dim) : "")}}
+{{trendGrain := (isset(.TrendGrain) ? (.TrendGrain) : "")}}
+{{newKey := ""}}
+{{if isset(.NewOnly)}}{{if .NewOnly}}{{newKey = "1"}}{{end}}{{end}}
+<div class="stack fill-page sales-page">
     {{if .LoadErr != ""}}
     <p class="hint" role="alert">{{.LoadErr}}</p>
     {{end}}
 
     <section class="card card-body">
-        <form method="get" action="{{ safeURL((base)) }}" class="filter-fields">
+        <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
             {{if len(.Projects) > 1}}
             <div class="filter-field">
                 <label for="po-ov-project">{{ t("ordFieldProject", "站点工程") }}</label>
@@ -48,99 +53,94 @@
                     "resetHref", base + "?project=" + selectedProject,
                     "hint", "")}}
             </div>
+            {* 换时间窗时保留当前维度表现维度与「只看新品」状态。 *}
+            <input type="hidden" name="dim" value="{{dimKey}}">
+            <input type="hidden" name="new" value="{{newKey}}">
         </form>
     </section>
 
-    {* ===== 三维度排行：销量 / 净销售额 / 毛利 ===== *}
-    <div class="rank-grid">
-        <section class="card card-body">
-            <h2 class="card-title">{{ t("poOvByUnits", "销量排行") }}</h2>
-            {{if len(.ByUnits) == 0}}<p class="hint">{{ t("poOvEmpty", "这段时间没有计入消费的商品。") }}</p>{{else}}
-            <div class="table-wrap table-scroll" tabindex="0">
-                <table class="data-table">
-                    <thead><tr><th>{{ t("poOvProduct", "商品") }}</th><th>{{ t("poOvUnits", "销量") }}</th></tr></thead>
-                    <tbody>{{range _, r := .ByUnits}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td data-label="{{ t("poOvUnits", "销量") }}"><span class="hbar-cell">{{if isset(r.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{r.Value}}</span></span></td></tr>{{end}}</tbody>
-                </table>
+    {* ===== KPI：商品销量视角的四块数字卡（金额与利润在订单概览） ===== *}
+    <section class="stat-grid">
+        <div class="card stat-card">
+            <div class="stat-head">
+                <div class="stat-label">{{ t("poKpiUnits", "销量（件）") }}</div>
+                <a class="hint" href="{{ queryURL(route("admin.order.index", "project", selectedProject), "from", .From, "to", .To) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
             </div>
-            {{end}}
-        </section>
-        <section class="card card-body">
-            <h2 class="card-title">{{ t("poOvBySales", "净销售额排行") }}</h2>
-            {{if len(.BySales) == 0}}<p class="hint">{{ t("poOvEmpty", "这段时间没有计入消费的商品。") }}</p>{{else}}
-            <div class="table-wrap table-scroll" tabindex="0">
-                <table class="data-table">
-                    <thead><tr><th>{{ t("poOvProduct", "商品") }}</th><th>{{ t("oeOvSales", "销售额") }}</th></tr></thead>
-                    <tbody>{{range _, r := .BySales}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td data-label="{{ t("oeOvSales", "销售额") }}"><span class="hbar-cell">{{if isset(r.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{ money(r.Value, cur) }}</span></span></td></tr>{{end}}</tbody>
-                </table>
+            <div class="stat-value">{{ .Units }}{{ if .UnitsChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .UnitsChg.Pct >= 0, "is-down", .UnitsChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .UnitsChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.UnitsChg.Pct, 1) }}%</span>{{ end }}</div>
+            <div class="stat-inline-row">
+                <div class="stat-card-inline"><div class="stat-label">{{ t("poAvgDaily", "日均销量") }}</div><div class="stat-value-sm">{{ fixed(.AvgDailyUnits, 1) }}</div></div>
+                <div class="stat-card-inline"><div class="stat-label">{{ t("poOvReturned", "退货") }}</div><div class="stat-value-sm">{{ .ReturnedUnits }}</div></div>
             </div>
-            {{end}}
-        </section>
-        <section class="card card-body">
-            <h2 class="card-title">{{ t("poOvByProfit", "毛利排行") }}</h2>
-            {{if len(.ByProfit) == 0}}<p class="hint">{{ t("poOvProfitHint", "毛利按订单出库成本快照分摊，未完结订单不计入。") }}</p>{{else}}
-            <div class="table-wrap table-scroll" tabindex="0">
-                <table class="data-table">
-                    <thead><tr><th>{{ t("poOvProduct", "商品") }}</th><th>{{ t("oeOvProfit", "利润") }}</th></tr></thead>
-                    <tbody>{{range _, r := .ByProfit}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td data-label="{{ t("oeOvProfit", "利润") }}"><span class="hbar-cell">{{if isset(r.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill hbar-fill--ok" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{ money(r.Value, cur) }}</span></span></td></tr>{{end}}</tbody>
-                </table>
-            </div>
-            {{end}}
-        </section>
-    </div>
-
-    {* ===== 按商品统计：销量 / 销售额 / 退货率 / 当前可售 ===== *}
-    <section class="card card-body">
-        <h2 class="card-title">{{ t("poOvStats", "按商品统计") }}</h2>
-        {{if len(.Stats) == 0}}<p class="hint">{{ t("poOvEmpty", "这段时间没有计入消费的商品。") }}</p>{{else}}
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table data-table-wide">
-                <thead>
-                <tr>
-                    <th>{{ t("poOvProduct", "商品") }}</th>
-                    <th>{{ t("poOvUnits", "销量") }}</th>
-                    <th>{{ t("oeOvSales", "销售额") }}</th>
-                    <th>{{ t("poOvReturned", "退货件数") }}</th>
-                    <th>{{ t("poOvReturnRate", "退货率") }}</th>
-                    <th>{{ t("poOvAvailable", "当前可售") }}</th>
-                </tr>
-                </thead>
-                <tbody>
-                {{range _, s := .Stats}}
-                <tr>
-                    <td data-label="{{ t("poOvProduct", "商品") }}">{{s.ProductName}}</td>
-                    <td data-label="{{ t("poOvUnits", "销量") }}">{{s.Units}}</td>
-                    <td data-label="{{ t("oeOvSales", "销售额") }}">{{ money(s.Sales, cur) }}</td>
-                    <td data-label="{{ t("poOvReturned", "退货件数") }}">{{s.ReturnedUnits}}</td>
-                    <td data-label="{{ t("poOvReturnRate", "退货率") }}">{{s.ReturnRatePct}}</td>
-                    <td data-label="{{ t("poOvAvailable", "当前可售") }}">{{s.Available}}</td>
-                </tr>
-                {{end}}
-                </tbody>
-            </table>
         </div>
+        <div class="card stat-card">
+            <div class="stat-head">
+                <div class="stat-label">{{ t("poKpiSold", "动销商品") }}</div>
+                <a class="hint" href="{{ route("admin.product.index", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
+            </div>
+            <div class="stat-value">{{ .SoldProducts }}</div>
+            <div class="stat-inline-row">
+                <div class="stat-card-inline"><div class="stat-label">{{ t("poKpiSoldRate", "动销率") }}</div><div class="stat-value-sm">{{ fixed(.SoldRatePct, 1) }}%</div></div>
+                <div class="stat-card-inline"><div class="stat-label">{{ t("poKpiOnSale", "在售商品") }}</div><div class="stat-value-sm">{{ .ActiveProducts }}</div></div>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-head">
+                <div class="stat-label">{{ t("poKpiStock", "商品与库存") }}</div>
+                <a class="hint" href="{{ route("admin.inventory.skus", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
+            </div>
+            <div class="stat-value">{{ .ActiveProducts }} / {{ .TotalProducts }}</div>
+            <div class="stat-inline-row">
+                <div class="stat-card-inline"><div class="stat-label">{{ t("poStockTotal", "可售库存") }}</div><div class="stat-value-sm">{{ .StockTotal }}</div></div>
+                <div class="stat-card-inline"><div class="stat-label">{{ t("poOutOfStock", "缺货商品") }}</div><div class="stat-value-sm">{{ .OutOfStockCount }}</div></div>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-head">
+                <div class="stat-label">{{ t("poKpiReturn", "退货") }}</div>
+                <a class="hint" href="{{ route("admin.order.returns", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
+            </div>
+            <div class="stat-value">{{ .ReturnedUnits }}</div>
+            <div class="stat-inline-row">
+                <div class="stat-card-inline"><div class="stat-label">{{ t("poOvReturnRate", "退货率") }}</div><div class="stat-value-sm">{{ fixed(.ReturnRatePct, 1) }}%{{ if .ReturnRateChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .ReturnRateChg.Pct >= 0, "is-down", .ReturnRateChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .ReturnRateChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.ReturnRateChg.Pct, 1) }}pp</span>{{ end }}</div></div>
+            </div>
+        </div>
+    </section>
+    <p class="hint">{{ t("poCalNote", "这里只统计件数：销量取已付款及以上订单行（含未完结）；退货率 = 已收货退货件数 ÷ 销量。金额与利润看订单概览。") }}</p>
+
+    {* ===== 销量趋势折线图：按日 / 周 / 月聚合，只画销量一条线（含上期虚线） ===== *}
+    <section class="card card-body">
+        <div class="page-actions">
+            <h2 class="card-title">{{ t("poUnitTrend", "销量趋势") }}</h2>
+            <span class="hint">{{ if trendGrain == "week" }}{{ t("poGrainWeek", "按周") }}{{ else if trendGrain == "month" }}{{ t("poGrainMonth", "按月") }}{{ else }}{{ t("poGrainDay", "按日") }}{{ end }}</span>
+        </div>
+        {{if !isset(.TrendPoints) || len(.TrendPoints) == 0}}
+        <p class="hint">{{ t("poNoData", "这段时间还没有销量数据。") }}</p>
+        {{else}}
+        <div class="compare-chart" data-compare-chart data-compare-order="time" data-compare-prev="1" data-max-items="400"
+             data-currency="{{cur}}"
+             data-label-units="{{ t("poOvUnits", "销量") }}">
+            <div class="compare-chart-bar">
+                <div class="compare-chart-legend" role="group" aria-label="{{ t("poUnitTrend", "销量趋势") }}">
+                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
+                        <span class="compare-chart-swatch compare-chart-swatch--units compare-chart-swatch--dash" aria-hidden="true"></span>
+                        <span>{{ t("poOvUnits", "销量") }}</span>
+                    </button>
+                </div>
+            </div>
+            <div class="compare-chart-stage">
+                <svg class="compare-chart-svg" role="img" aria-label="{{ t("poUnitTrend", "销量趋势") }}"></svg>
+                <div class="compare-chart-tooltip" hidden></div>
+            </div>
+            <ul class="sr-only" data-compare-chart-items>
+                {{range _, p := .TrendPoints}}
+                <li data-label="{{p.Label}}" data-units="{{p.Units}}" data-prev-units="{{p.PrevUnits}}">{{p.Label}}</li>
+                {{end}}
+            </ul>
+        </div>
+        <p class="form-hint">{{ t("poPrevHint", "虚线为上一周期（等长紧邻区间）同位置的值。") }}</p>
         {{end}}
     </section>
 
-    {* ===== 体检：滞销 / 未配置 SKU ===== *}
-    <div class="stack">
-        <section class="card card-body">
-            <h2 class="card-title">{{ t("poOvSlow", "滞销榜（销量最低）") }}</h2>
-            {{if len(.SlowSellers) == 0}}<p class="hint">{{ t("poOvEmpty", "这段时间没有计入消费的商品。") }}</p>{{else}}
-            <table class="data-table">
-                <thead><tr><th>{{ t("poOvProduct", "商品") }}</th><th>{{ t("poOvUnits", "销量") }}</th></tr></thead>
-                <tbody>{{range _, r := .SlowSellers}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td data-label="{{ t("poOvUnits", "销量") }}">{{r.Value}}</td></tr>{{end}}</tbody>
-            </table>
-            {{end}}
-        </section>
-        <section class="card card-body">
-            <h2 class="card-title">{{ t("poOvUnconf", "未配置 SKU 体检") }}</h2>
-            {{if len(.Unconfigured) == 0}}<p class="hint">{{ t("poOvNoUnconf", "没有未配置 SKU 的商品。") }}</p>{{else}}
-            <table class="data-table">
-                <thead><tr><th>{{ t("poOvProduct", "商品") }}</th><th></th></tr></thead>
-                <tbody>{{range _, r := .Unconfigured}}<tr><td data-label="{{ t("poOvProduct", "商品") }}">{{r.Label}}</td><td class="col-actions"><a class="btn btn-sm btn-ghost" href="{{ route("admin.product.edit", "project", selectedProject, "id", r.Sub) }}">{{ t("oeOvOpen", "查看") }}</a></td></tr>{{end}}</tbody>
-            </table>
-            {{end}}
-        </section>
-    </div>
-</div>
+    {* ===== 商品排行 Top 10（左） + 维度表现（右）：一屏并排 ===== *}
+    {{include "components/product_overview_split.html" .}}</div>
 {{end}}

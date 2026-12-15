@@ -116,6 +116,7 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 		Keyword:       req.Keyword,
 		PaymentMethod: req.PaymentMethod,
 		CreatedVia:    req.CreatedVia,
+		ProductID:     strings.TrimSpace(req.ProductID),
 		CreatedFrom:   from,
 		CreatedTo:     to,
 		IDs:           req.IDs,

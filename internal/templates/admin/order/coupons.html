@@ -20,6 +20,7 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/csrf_field.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("cpnHeading", "优惠码")}}{{end}}
 {{block topbarTitle()}}{{t("cpnHeading", "优惠码")}}{{end}}
@@ -42,7 +43,7 @@
 
     {{if selectedProject}}
     {{yield listFilterOpen()}}
-            <form method="get" action="{{ safeURL((base)) }}" class="filter-fields">
+            <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
                     <label for="coupons-filter-status">{{t("cpnColStatus", "状态")}}</label>
@@ -59,15 +60,8 @@
                         {{end}}
                     </select>
                 </div>
-                <div class="filter-field">
-                    <label for="coupons-filter-keyword">{{t("uiFieldKeyword", "关键词")}}</label>
-                    <input type="text" class="form-input filter-search" id="coupons-filter-keyword" name="keyword" value="{{.FilterKeyword}}"
-                           placeholder="{{t("cpnPhKwShort", "券码 / 名称")}}" autocomplete="off">
-                </div>
-                <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{t("cpnFilterSubmit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{t("cpnFilterReset", "重置")}}</a>
-                </div>
+                {{yield searchField(id="coupons-filter-keyword", name="keyword", value=.FilterKeyword, placeholder=t("cpnPhKwShort", "券码 / 名称"), label=t("uiFieldKeyword", "关键词"))}}
+                {{yield filterReset(href=sprintf("%s?project=%s", (base), (selectedProject)), active=(.FilterStatus != "" || .FilterKeyword != ""))}}
             </form>
     {{yield listFilterClose()}}
     {{end}}

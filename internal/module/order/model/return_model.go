@@ -84,12 +84,15 @@ type ReturnItemEntity struct {
 func (ReturnItemEntity) TableName() string { return "order_return_items" }
 
 type ReturnFilter struct {
-	ProjectID   string
-	Status      string
-	Keyword     string
-	ServiceType string
-	OrderStage  string
-	OrderID     uint64
+	ProjectID    string
+	Status       string
+	Keyword      string
+	ServiceType  string
+	ServiceTypes []string
+	OrderStage   string
+	OrderID      uint64
+	// ProductID 非空时只取含该商品退货项的退货单。
+	ProductID string
 
 	UserID *uint64
 	Offset int
@@ -177,6 +180,27 @@ func (m *ReturnModel) GetByRequestID(ctx context.Context, projectID, requestID s
 	return e, nil
 }
 
+func mergeNonEmptyStrings(single string, list []string) []string {
+	var out []string
+	seen := make(map[string]struct{}, len(list)+1)
+	if v := strings.TrimSpace(single); v != "" {
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	for _, raw := range list {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
+}
+
 func (m *ReturnModel) List(ctx context.Context, f ReturnFilter) (list []*ReturnEntity, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
 		return m.listLocked(tx, f, &list, &total)
@@ -189,14 +213,19 @@ func (m *ReturnModel) listLocked(tx *gorm.DB, f ReturnFilter, list *[]*ReturnEnt
 	if f.Status != "" {
 		q = q.Where("status = ?", f.Status)
 	}
-	if f.ServiceType != "" {
-		q = q.Where("service_type = ?", f.ServiceType)
+	if types := mergeNonEmptyStrings(f.ServiceType, f.ServiceTypes); len(types) == 1 {
+		q = q.Where("service_type = ?", types[0])
+	} else if len(types) > 1 {
+		q = q.Where("service_type IN ?", types)
 	}
 	if f.OrderStage != "" {
 		q = q.Where("order_stage = ?", f.OrderStage)
 	}
 	if f.OrderID != 0 {
 		q = q.Where("order_id = ?", f.OrderID)
+	}
+	if pid := strings.TrimSpace(f.ProductID); pid != "" {
+		q = q.Where("EXISTS (SELECT 1 FROM order_return_items ri WHERE ri.return_id = order_returns.id AND ri.product_id = ?)", pid)
 	}
 	if f.UserID != nil {
 		q = q.Where("user_id = ?", *f.UserID)

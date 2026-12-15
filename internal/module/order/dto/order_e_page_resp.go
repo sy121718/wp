@@ -2,7 +2,6 @@ package orderdto
 
 import (
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/utils"
 )
 
 // 阶段 E：订单详情页的业务区块、订单设置页、订单/商品概览页的渲染数据。
@@ -13,7 +12,15 @@ type OverviewQuery struct {
 	From    string `form:"from"`
 	To      string `form:"to"`
 	Grain   string `form:"grain" binding:"omitempty,oneof=day week month"`
-	Page    int    `form:"page" binding:"omitempty,min=1"`
+	// Page 只服务已完结订单页（CompletedWorkbench）的分页，商品概览不使用。
+	Page int `form:"page" binding:"omitempty,min=1"`
+	// Dim 是「维度表现」的维度（走 GET 重新渲染）；商品排行固定按销量。
+	Dim string `form:"dim" binding:"omitempty,oneof=attr category brand tag"`
+	// New 为 "1" 时「商品排行」只看新品（上架在商品设置的新品标天数内）。
+	New string `form:"new" binding:"omitempty,oneof=0 1"`
+	// PaymentMethod / UTMSource 是订单概览的下钻条件（空 = 全部）。
+	PaymentMethod string `form:"paymentMethod"`
+	UTMSource     string `form:"utmSource"`
 }
 
 // OrderAmountBreakdown 是订单金额拆解（均以订单币种展示，主币种另给）。
@@ -178,17 +185,13 @@ type OverviewDimensionRow struct {
 	SharePct float64
 }
 
-// OverviewTrendPoint 是趋势折线的一个点。
-type OverviewTrendPoint struct {
-	Key   string
-	Value int64
-}
-
 // OverviewRankRow 是排行的一行（商品 / 亏损 / 待完结共用）。
 type OverviewRankRow struct {
 	Label string
 	Sub   string
 	Value int64
+	// Rank 是位次（从 1 开始），由服务端填；模板不再自己算下标。
+	Rank int
 	// ValueText 是已格式化的展示值（金额或数量）。
 	ValueText string
 	SharePct  float64
@@ -224,10 +227,21 @@ type OrderOverviewPageResp struct {
 	SettledOrderCount   int64
 	SettledRevenue      int64
 	SettledProfit       int64
+	// SettledUnits 是已结算订单的销量（件）；EstimatedUnits 是预估（未完结）的销量。
+	SettledUnits int64
+	// MarginPct 是已结算毛利率（利润 ÷ 收入 × 100）。
+	MarginPct           float64
 	EstimatedOrderCount int64
 	EstimatedRevenue    int64
 	EstimatedProfit     int64
+	EstimatedUnits      int64
 	EstimatedOrders     []*OverviewRankRow
+
+	// 环比：与当前区间等长且紧邻的上一周期比较（收入 / 利润 / 订单数）。
+	SettledRevenueChg    OverviewChange
+	SettledProfitChg     OverviewChange
+	SettledOrderCountChg OverviewChange
+	EstimatedRevenueChg  OverviewChange
 
 	// ProfitWaterfall 是利润瀑布：收入 → 退款 → 成本 → 运费 → 费用 → 利润。
 	ProfitWaterfall []*OverviewRankRow
@@ -235,8 +249,9 @@ type OrderOverviewPageResp struct {
 	ByPayment []*OverviewDimensionRow
 	BySource  []*OverviewDimensionRow
 
-	TrendPoints []*OverviewTrendPoint
-	TrendBars   []utils.BarChartPoint
+	// TrendPoints / TrendGrain 是销售趋势折线图（净销售额 / 毛利 / 销量，按区间长度自动选粒度）。
+	TrendPoints []*OverviewSalesTrendPoint
+	TrendGrain  string
 
 	// LossOrders 是亏损/低毛利清单；SlowProducts 是滞销榜。
 	LossOrders   []*OverviewRankRow
@@ -244,9 +259,62 @@ type OrderOverviewPageResp struct {
 
 	Currency string
 	LoadErr  string
+
+	// 下钻筛选：支付方式 / UTM 来源（空串 = 全部），Options 是下拉候选值。
+	FilterPayment  string
+	FilterSource   string
+	PaymentOptions []string
+	SourceOptions  []string
+
+	// WorkbenchCards 是工作台快捷卡（待处理订单 / 售后单 / 已完结订单），按账号权限给出。
+	WorkbenchCards *OrderWorkbenchCards
+}
+
+// OverviewDimRow 是「维度表现」里一个维度值的一行（属性值 / 分类名 / 品牌名 / 标签名）。
+type OverviewDimRow struct {
+	// ID 是维度值在商品目录里的 id（分类 / 品牌 / 标签），供跳商品列表带参筛选；
+	// 属性值与映射不到 id 的行留空，模板据此不生成筛选链接。
+	ID     string
+	Key    string
+	Label  string
+	Units  int64
+	// SharePct 是该行销量占本组最大行销量的百分比（最大行 = 100）——与商品排行同一规则。
+	SharePct float64
+}
+
+// OverviewDimGroup 是「维度表现」的一组：attr 维度每个属性一组，其余维度单组。
+type OverviewDimGroup struct {
+	Key  string
+	Name string
+	Rows []*OverviewDimRow
+}
+
+// OverviewSalesTrendPoint 是销售趋势折线图的一个时间桶（按日 / 周 / 月聚合）。
+type OverviewSalesTrendPoint struct {
+	// Label 是横轴标签：日 / 周桶是 MM-DD，月桶是 YYYY-MM。
+	Label  string
+	Units  int64
+	Sales  int64
+	Profit int64
+	// Prev* 是上一周期同一桶的值（等长紧邻区间），供趋势图叠加上一期虚线。
+	PrevUnits  int64
+	PrevSales  int64
+	PrevProfit int64
+}
+
+// OverviewChange 是一个指标相对上一周期（等长紧邻区间）的变化。
+type OverviewChange struct {
+	// HasPrev 为 false 表示上一周期没有可比基数（值为 0），模板不画环比。
+	HasPrev bool
+	// Pct 是百分比变化（金额 / 件数指标）；退货率的环比用百分点差（pp），含义见字段。
+	Pct float64
 }
 
 // ProductOverviewPageResp 是商品概览页的渲染数据。
+//
+// 口径：商品概览是**商品销量视角**——KPI、趋势、排行与维度表现都以「件数」为单位，
+// 金额 / 毛利 / 结算口径归订单概览。销量取已付款及以上订单行的件数；
+// 退货率 = 退货件数 ÷ 销量。
 type ProductOverviewPageResp struct {
 	Title string `view:"title"`
 
@@ -256,16 +324,44 @@ type ProductOverviewPageResp struct {
 	From string
 	To   string
 
-	// 三维度排行：销量 / 净销售额 / 毛利。
-	ByUnits  []*OverviewRankRow
-	BySales  []*OverviewRankRow
-	ByProfit []*OverviewRankRow
+	// TrendPoints / TrendGrain 是销量趋势折线图：按区间长度自动选粒度（day / week / month）。
+	TrendPoints []*OverviewSalesTrendPoint
+	TrendGrain  string
 
-	Stats []*OverviewProductStats
+	// Units 是区间销量（件）；SoldProducts 是有销量的商品数（动销商品），
+	// SoldRatePct 是动销率（动销商品 ÷ 在售商品 × 100）。
+	Units        int64
+	SoldProducts int64
+	SoldRatePct  float64
+	// AvgDailyUnits 是日均销量（件 / 天），分母是所选区间的天数。
+	AvgDailyUnits float64
 
-	// 滞销 / 零动销 / 未配置 SKU 体检。
-	SlowSellers  []*OverviewRankRow
-	Unconfigured []*OverviewRankRow
+	// 商品与库存：实时全量商品统计（在售 = published）。
+	ActiveProducts  int64
+	TotalProducts   int64
+	StockTotal      int64
+	OutOfStockCount int64
+
+	// 退货：已收货退货件数与退货率（退货件数 ÷ 销量）。
+	ReturnedUnits int64
+	ReturnRatePct float64
+
+	// 环比：与当前区间等长且紧邻的上一周期比较（库存是实时值，不做环比）。
+	UnitsChg OverviewChange
+	// 退货率环比是百分点差（pp），不是百分比变化。
+	ReturnRateChg OverviewChange
+
+	// 新品（商品设置「新品标天数」内上架）：NewDays 为 0 表示未启用新品标。
+	NewDays     int
+	NewCount    int64
+	NewUnits    int64
+	NewSharePct float64
+	NewOnly     bool
+
+	// Dim 是当前维度表现维度（模板用它做选中态）；商品排行固定按销量。
+	Dim         string
+	TopProducts []*OverviewRankRow
+	DimGroups   []*OverviewDimGroup
 
 	Currency string
 	LoadErr  string

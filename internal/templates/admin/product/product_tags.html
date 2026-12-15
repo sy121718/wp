@@ -3,6 +3,7 @@
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("tagTitle", "商品标签") }}{{end}}
 {{block topbarTitle()}}{{ t("tagTitle", "商品标签") }}{{end}}
@@ -28,17 +29,10 @@
     <div class="stack">
     <div class="stack">
             {{yield listFilterOpen()}}
-            <form method="get" action="/admin/product-tags" class="filter-fields">
+            <form method="get" action="/admin/product-tags" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
-                <div class="filter-field">
-                    <label for="tags-filter-keyword">{{ t("uiFieldKw", "关键词") }}</label>
-                    <input type="text" class="form-input filter-search" id="tags-filter-keyword" name="keyword" value="{{fKeyword}}"
-                           placeholder="{{ t("tagFltKw", "标签名 / URL 段") }}" autocomplete="off">
-                </div>
-                <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{ t("uiFltSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("uiFltReset", "重置") }}</a>
-                </div>
+                {{yield searchField(id="tags-filter-keyword", name="keyword", value=fKeyword, placeholder=t("tagFltKw", "标签名 / URL 段"), label=t("uiFieldKw", "关键词"))}}
+                {{yield filterReset(href=baseHref, active=(fKeyword != ""))}}
             </form>
             {{yield listFilterClose()}}
 

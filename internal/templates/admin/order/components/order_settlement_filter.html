@@ -1,5 +1,6 @@
+{{import "../../partials/filter_controls.html"}}
 <div class="card-body">
-<form method="get" action="{{ safeURL((.path)) }}" class="filter-fields">
+<form method="get" action="{{ safeURL((.path)) }}" class="filter-fields" data-auto-filter>
     {{if len(.projects) > 1}}
     <div class="filter-field">
         <label for="settlement-project">{{t("owProject", "站点工程")}}</label>
@@ -22,16 +23,31 @@
             "hint", "",
             "showActions", "0")}}
     </div>
+    {{yield segmentedOpen(label=t("owPeriod", "周期"), ariaLabel=t("owPeriod", "周期"))}}
+        {{yield segmentedOpt(name="grain", value="day", label=t("owByDay", "按日"), checked=.s.Grain == "day")}}
+        {{yield segmentedOpt(name="grain", value="week", label=t("owByWeek", "按周"), checked=.s.Grain == "week")}}
+        {{yield segmentedOpt(name="grain", value="month", label=t("owByMonth", "按月"), checked=.s.Grain == "month")}}
+    {{yield segmentedClose()}}
+    {{if isset(.payments)}}
     <div class="filter-field">
-        <label for="settlement-grain">{{t("owPeriod", "周期")}}</label>
-        <select id="settlement-grain" name="grain" class="form-select">
-            <option value="day" {{if .s.Grain == "day"}}selected{{end}}>{{t("owByDay", "按日")}}</option>
-            <option value="week" {{if .s.Grain == "week"}}selected{{end}}>{{t("owByWeek", "按周")}}</option>
-            <option value="month" {{if .s.Grain == "month"}}selected{{end}}>{{t("owByMonth", "按月")}}</option>
+        <label for="settlement-pay">{{t("oeOvPay", "支付方式")}}</label>
+        <select id="settlement-pay" name="paymentMethod" class="form-select">
+            <option value="">{{t("owAll", "全部")}}</option>
+            {{range _, p := .payments}}<option value="{{p}}" {{if p == .curPay}}selected{{end}}>{{p}}</option>{{end}}
         </select>
     </div>
+    {{end}}
+    {{if isset(.sources)}}
+    <div class="filter-field">
+        <label for="settlement-utm">{{t("oeOvUtmSrc", "UTM 来源")}}</label>
+        <select id="settlement-utm" name="utmSource" class="form-select">
+            <option value="">{{t("owAll", "全部")}}</option>
+            {{range _, src := .sources}}<option value="{{src}}" {{if src == .curSrc}}selected{{end}}>{{src}}</option>{{end}}
+        </select>
+    </div>
+    {{end}}
     <div class="filter-actions">
-        <button type="submit" class="btn btn-sm btn-primary">{{t("owFilter", "筛选")}}</button>
+        <noscript><button type="submit" class="btn btn-sm btn-primary">{{t("owFilter", "筛选")}}</button></noscript>
     </div>
 </form>
 </div>

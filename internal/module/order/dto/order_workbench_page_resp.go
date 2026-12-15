@@ -48,7 +48,7 @@ type BulkFinishResult struct {
 	Failed    []BulkFinishFailure
 }
 
-// OrderWorkbenchCards 是全量订单页按权限筛出的工作台汇总。
+// OrderWorkbenchCards 是订单概览页按权限筛出的工作台汇总（快捷卡）。
 type OrderWorkbenchCards struct {
 	Pending, Aftersale, Completed                               bool
 	PendingCount, UnshippedCount, AwaitingFinishCount           int64
@@ -59,13 +59,16 @@ type OrderWorkbenchCards struct {
 
 // AftersaleWorkbenchQuery 是售后列表查询。
 type AftersaleWorkbenchQuery struct {
-	Project     string `form:"project"`
-	OrderID     uint64 `form:"orderId"`
-	Status      string `form:"status"`
-	ServiceType string `form:"serviceType"`
-	Stage       string `form:"stage"`
-	Keyword     string `form:"keyword" binding:"max=100"`
-	Page        int    `form:"page" binding:"omitempty,min=1"`
+	Project      string   `form:"project"`
+	OrderID      uint64   `form:"orderId"`
+	Status       string   `form:"status"`
+	ServiceType  string   `form:"-"`
+	ServiceTypes []string `form:"serviceType"`
+	Stage        string   `form:"stage"`
+	Keyword      string   `form:"keyword" binding:"max=100"`
+	// ProductID 按商品筛售后单（来自商品概览页的带参跳转）。
+	ProductID string `form:"productId"`
+	Page         int      `form:"page" binding:"omitempty,min=1"`
 }
 
 // AftersaleWorkbenchView 是客服可见售后列表和分页数据。

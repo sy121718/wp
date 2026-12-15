@@ -2,13 +2,10 @@ package producthttp
 
 import (
 	"context"
-	"net/url"
-	"strings"
 
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
-	productenums "go_wp/internal/module/product/enums"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/l10n"
@@ -49,14 +46,10 @@ func (h *ProductHandle) productsPage(c *web.Ctx, mineOnly bool) (web.Result, err
 			return nil, err
 		}
 	}
-	listReq := &productdto.ListReq{ProjectID: scope.ProjectID, Keyword: req.Keyword, Status: req.Status,
-		CategoryID: req.CategoryID, BrandID: req.BrandID, TagID: req.TagID, Page: req.Page, Size: 20, IDs: ids}
+	listReq := &productdto.ListReq{ProjectID: scope.ProjectID, Keyword: req.Keyword, Statuses: req.Statuses,
+		CategoryIDs: req.CategoryIDs, BrandIDs: req.BrandIDs, TagIDs: req.TagIDs,
+		AttrKey: req.AttrKey, AttrValue: req.AttrValue, Page: req.Page, Size: 20, IDs: ids}
 	result, err := h.svc.QueryProducts(ctx, listReq)
-	if err != nil {
-		return nil, err
-	}
-	// 状态 Tab 的角标口径与列表一致：同一筛选条件下按状态聚合，"" 键是不限状态的总数。
-	statusCounts, err := h.svc.ProductStatusCounts(ctx, listReq)
 	if err != nil {
 		return nil, err
 	}
@@ -79,40 +72,9 @@ func (h *ProductHandle) productsPage(c *web.Ctx, mineOnly bool) (web.Result, err
 	return c.View(ProductListPageTemplate, web.Data{"Scope": scope, "Query": req,
 		"Result": result, "Categories": categories, "Brands": brands,
 		"Tags": tags, "WarehouseOptions": warehouses,
-		"StatusTabs": productStatusTabs(req, statusCounts),
 		"Rules":     h.svc.ListPricingRuleTypes(ctx),
 		"Roundings": h.svc.ListPricingRoundingOptions(ctx),
 		"MineOnly":  mineOnly}), nil
-}
-
-// productStatusTabs 组列表页状态 Tab：计数来自同一份筛选事实，「全部」把状态条件清掉。
-func productStatusTabs(req *productdto.ProductListPageReq, counts map[string]int64) []productdto.ProductStatusTabResp {
-	tabs := []productdto.ProductStatusTabResp{
-		{Value: ""},
-		{Value: productenums.StatusDraft},
-		{Value: productenums.StatusPublished},
-		{Value: productenums.StatusArchived},
-	}
-	for i := range tabs {
-		tabs[i].Count = counts[tabs[i].Value]
-		tabs[i].Active = tabs[i].Value == strings.TrimSpace(req.Status)
-		tabs[i].Query = productListQueryString(req, tabs[i].Value)
-	}
-	return tabs
-}
-
-// productListQueryString 组切 Tab / 翻页用的查询串：空值不入串，其余筛选原样带走。
-func productListQueryString(req *productdto.ProductListPageReq, status string) string {
-	values := url.Values{}
-	for key, value := range map[string]string{
-		"project": req.ProjectID, "keyword": req.Keyword, "status": status,
-		"categoryId": req.CategoryID, "brandId": req.BrandID, "tagId": req.TagID,
-	} {
-		if value = strings.TrimSpace(value); value != "" {
-			values.Set(key, value)
-		}
-	}
-	return values.Encode()
 }
 
 // ProductNewPage 渲染新建商品页。

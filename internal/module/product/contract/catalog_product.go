@@ -15,19 +15,39 @@ type CatalogProductQueries interface {
 	CatalogEntityTemplates(context.Context, string) (*productdto.EntityTemplateCatalogResp, error)
 }
 
-// ProductOverviewFact 是商品概览需要的最小商品事实（按商品 ID 回读）。
-type ProductOverviewFact struct {
-	ID             string
-	Name           string
-	AvailableTotal int
-	// SKUUnconfigured 表示该商品有启用变体但未配置 SKU 构成（体检项）。
-	SKUUnconfigured bool
+// ProductInventoryTotals 是「商品与库存」KPI 的实时事实。
+type ProductInventoryTotals struct {
+	// Active 是在售（published）商品数，Total 是商品总数。
+	Active int64
+	Total  int64
+	// StockTotal 是全部商品的可售库存合计；OutOfStock 是在售但可售为 0 的商品数。
+	StockTotal int64
+	OutOfStock int64
 }
 
-// ProductOverviewFactsPort 按商品 ID 批量回读概览事实（可售聚合 + 未配置体检）。
-type ProductOverviewFactsPort interface {
-	BasicProductReader
-	ProductOverviewFacts(ctx context.Context, projectID string, productIDs []string) (map[string]ProductOverviewFact, error)
-	// ListProducts 列出商品（概览页枚举全量商品用）。
-	ListProducts(ctx context.Context, req *productdto.ListReq) ([]*productdto.ProductResp, error)
+// ProductInventoryPort 交出概览页的商品与库存汇总（枚举全量商品的口径留在商品侧）。
+type ProductInventoryPort interface {
+	ProductInventoryTotals(ctx context.Context, projectID string) (ProductInventoryTotals, error)
+}
+
+// ProductTagRef 是概览「标签维度」一行需要的标签事实（ID 供跳商品列表带 tagId 筛选）。
+type ProductTagRef struct {
+	ID   string
+	Name string
+}
+
+// ProductTagRefsPort 按商品 ID 回读标签（概览页标签维度用；一个商品可命中多个标签）。
+type ProductTagRefsPort interface {
+	ProductTagRefs(ctx context.Context, projectID string, productIDs []string) (map[string][]ProductTagRef, error)
+}
+
+// ProductNewBadge 是「新品标」口径：Days 取自商品设置（0 = 未启用），IDs 是命中的在售商品。
+type ProductNewBadge struct {
+	Days int
+	IDs  map[string]bool
+}
+
+// ProductNewBadgePort 交出概览页「新品」口径（上架 N 天内的在售商品）。
+type ProductNewBadgePort interface {
+	NewProductBadge(ctx context.Context, projectID string) (ProductNewBadge, error)
 }

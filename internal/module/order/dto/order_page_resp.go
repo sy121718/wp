@@ -19,8 +19,7 @@ type StatusLabelFact struct {
 
 // OrderListPageResp 是订单列表页的渲染数据。
 type OrderListPageResp struct {
-	WorkbenchCards *OrderWorkbenchCards
-	Title          string `view:"title"`
+	Title string `view:"title"`
 
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
@@ -41,6 +40,7 @@ type OrderListPageResp struct {
 	FilterPayment string
 	FilterFrom    string
 	FilterTo      string
+	FilterProductID string
 
 	CreatedViaValues []string
 	FilterCreatedVia string
@@ -285,6 +285,7 @@ type ReturnListPageResp struct {
 	FilterStatus  string
 	FilterKeyword string
 	FilterOrderID uint64
+	FilterProductID string
 
 	LoadErr string
 

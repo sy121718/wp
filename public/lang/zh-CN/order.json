@@ -1931,6 +1931,14 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeOvMargin",
+      "value": "毛利率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
       "key": "oeOvNoLoss",
       "value": "没有亏损订单。",
       "scope": "admin_ui",
@@ -2037,6 +2045,14 @@
     {
       "key": "oeOvUnits",
       "value": "销量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvUtmSrc",
+      "value": "UTM 来源",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
@@ -3491,6 +3507,14 @@
       "remark": "internal/module/order/enums/order_enums.go"
     },
     {
+      "key": "ordProdFilterOn",
+      "value": "已按商品筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "订单列表：从商品概览页带参进入的商品筛选提示"
+    },
+    {
       "key": "ordReadyShip",
       "value": "待出库",
       "scope": "admin_ui",
@@ -4635,6 +4659,198 @@
       "remark": ""
     },
     {
+      "key": "poAvgDaily",
+      "value": "日均销量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poCalNote",
+      "value": "这里只统计件数：销量取已付款及以上订单行（含未完结）；退货率 = 已收货退货件数 ÷ 销量。金额与利润看订单概览。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDim",
+      "value": "维度表现",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimAttr",
+      "value": "属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimBrand",
+      "value": "品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimCat",
+      "value": "分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimEmpty",
+      "value": "这个维度在这段时间没有可统计的数据。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimMulti",
+      "value": "一个商品可属多个分类/标签，各值合计会大于总额。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimTag",
+      "value": "标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimValue",
+      "value": "值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poGrainDay",
+      "value": "按日",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poGrainMonth",
+      "value": "按月",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poGrainWeek",
+      "value": "按周",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poKpiOnSale",
+      "value": "在售商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poKpiReturn",
+      "value": "退货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poKpiSold",
+      "value": "动销商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poKpiSoldRate",
+      "value": "动销率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poKpiStock",
+      "value": "商品与库存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poKpiUnits",
+      "value": "销量（件）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poNewLine",
+      "value": "新品（上架 {days} 天内）{count} 款 · 销量 {units} 件 · 占比 {share}%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poNewOnly",
+      "value": "只看新品排行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poNoData",
+      "value": "这段时间还没有销量数据。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOrdersLink",
+      "value": "订单 →",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOutOfStock",
+      "value": "缺货商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
       "key": "poOvAvailable",
       "value": "当前可售",
       "scope": "admin_ui",
@@ -4661,6 +4877,14 @@
     {
       "key": "poOvByUnits",
       "value": "销量排行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvCompare",
+      "value": "商品表现对比（销量 / 净销售额 / 毛利）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
@@ -4731,6 +4955,14 @@
       "remark": "stage-e"
     },
     {
+      "key": "poOvStatsHint",
+      "value": "所选时间段内的逐商品经营明细（退货率 = 退货件数 ÷ 销量；当前可售为实时库存）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
       "key": "poOvUnconf",
       "value": "未配置 SKU 体检",
       "scope": "admin_ui",
@@ -4741,6 +4973,78 @@
     {
       "key": "poOvUnits",
       "value": "销量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poPrevHint",
+      "value": "虚线为上一周期（等长紧邻区间）同位置的值。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poRank",
+      "value": "商品排行 Top 10",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poSeeAll",
+      "value": "查看全部 →",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poShare",
+      "value": "占比",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poShowAllRank",
+      "value": "看全部排行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poStockTotal",
+      "value": "可售库存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poTrend",
+      "value": "销售趋势",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poUnitTrend",
+      "value": "销量趋势",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poVsPrev",
+      "value": "较上一周期",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",

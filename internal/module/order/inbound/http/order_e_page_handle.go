@@ -19,14 +19,15 @@ const (
 	orderSettingsPageTemplate = "admin/order/order_settings.html"
 	orderOverviewPageTemplate = "admin/order/order_overview.html"
 	productOverviewTemplate   = "admin/product/product_overview.html"
+	productOverviewSplitTmpl  = "admin/product/components/product_overview_split.html"
 )
 
 // orderEPageService 是本 handle 需要的报表 / 设置页读口与设置写口（依赖在构造时一次给齐）。
 type orderEPageService interface {
 	OrderSettingsPageData(ctx context.Context, projectID string) (*orderdto.OrderSettingsPageResp, error)
 	SaveOrderSettingsPage(ctx context.Context, form *orderdto.OrderSettingsFormReq, operatorID, operatorName string) error
-	OrderOverview(ctx context.Context, projectID, from, to, grain string) (*orderdto.OrderOverviewPageResp, error)
-	ProductOverview(ctx context.Context, projectID, from, to string) (*orderdto.ProductOverviewPageResp, error)
+	OrderOverview(ctx context.Context, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
+	ProductOverview(ctx context.Context, projectID, from, to, dim string, newOnly bool) (*orderdto.ProductOverviewPageResp, error)
 }
 
 // OrderSettingsPage 渲染订单设置页。
@@ -56,6 +57,9 @@ func (h *Handle) OrderOverviewPage(c *web.Ctx) {
 		pageview.FailScene(c, orderErrScene, verr)
 		return
 	}
+	if view.SelectedProject != "" {
+		view.WorkbenchCards = h.workbenchCards(c, view.SelectedProject)
+	}
 	pageview.RenderPage(c, orderOverviewPageTemplate, view)
 }
 
@@ -72,6 +76,21 @@ func (h *Handle) ProductOverviewPage(c *web.Ctx) {
 		return
 	}
 	pageview.RenderPage(c, productOverviewTemplate, view)
+}
+
+// ProductOverviewSplit 只渲染「商品排行 + 维度表现」两块，供页内排序 / 维度切换的局部刷新用。
+func (h *Handle) ProductOverviewSplit(c *web.Ctx) {
+	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
+	if err != nil {
+		pageview.FailParam(c, orderErrScene)
+		return
+	}
+	view, verr := h.productOverviewData(c.Request().Context(), q)
+	if verr != nil {
+		pageview.FailScene(c, orderErrScene, verr)
+		return
+	}
+	pageview.RenderFragment(c, productOverviewSplitTmpl, view)
 }
 
 // settingsData 装配设置页（工程列表 + 设置现值）。
@@ -136,7 +155,7 @@ func (h *Handle) overviewData(ctx context.Context, q *orderdto.OverviewQuery) (*
 			},
 		}, nil
 	}
-	view, verr := h.svc.OrderOverview(ctx, selected, from, to, grain)
+	view, verr := h.svc.OrderOverview(ctx, selected, from, to, grain, q.PaymentMethod, q.UTMSource)
 	if verr != nil {
 		return nil, verr
 	}
@@ -154,15 +173,21 @@ func (h *Handle) productOverviewData(ctx context.Context, q *orderdto.OverviewQu
 		return nil, lerr
 	}
 	selected := projectcontract.PickSelected(q.Project, list)
+	// 未给区间时默认本周（周一到今天），与日期控件里的「本周」快捷一致。
+	from, to := strings.TrimSpace(q.From), strings.TrimSpace(q.To)
+	if from == "" && to == "" {
+		from, to = defaultWeekRange(time.Now())
+	}
 	if selected == "" {
 		return &orderdto.ProductOverviewPageResp{
 			Title:    orderenums.ProductOverviewTitle,
 			Projects: list,
-			From:     q.From,
-			To:       q.To,
+			From:     from,
+			To:       to,
+			Dim:      q.Dim,
 		}, nil
 	}
-	view, verr := h.svc.ProductOverview(ctx, selected, q.From, q.To)
+	view, verr := h.svc.ProductOverview(ctx, selected, from, to, q.Dim, strings.TrimSpace(q.New) == "1")
 	if verr != nil {
 		return nil, verr
 	}

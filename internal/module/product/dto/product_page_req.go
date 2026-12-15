@@ -60,13 +60,16 @@ type ProductNewPageReq struct {
 }
 
 type ProductListPageReq struct {
-	ProjectID  string `form:"project"`
-	Keyword    string `form:"keyword"`
-	Status     string `form:"status"`
-	CategoryID string `form:"categoryId"`
-	BrandID    string `form:"brandId"`
-	TagID      string `form:"tagId"`
-	Page       int    `form:"page"`
+	ProjectID   string   `form:"project"`
+	Keyword     string   `form:"keyword"`
+	Statuses    []string `form:"status"`
+	CategoryIDs []string `form:"categoryId"`
+	BrandIDs    []string `form:"brandId"`
+	TagIDs      []string `form:"tagId"`
+	// AttrKey / AttrValue 是按变体选项筛商品（如 颜色=黑）：两者都给了才生效。
+	AttrKey   string `form:"attrKey"`
+	AttrValue string `form:"attrValue"`
+	Page        int      `form:"page"`
 }
 
 type ProductDetailPageReq struct {

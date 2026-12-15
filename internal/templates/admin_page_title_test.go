@@ -14,6 +14,12 @@ import (
 	jet "go_wp/pkg/view/engine"
 )
 
+// overviewChg 是标题回归里给商品概览 KPI 环比占位的零值形状（HasPrev=false 不渲染环比）。
+type overviewChg struct {
+	HasPrev bool
+	Pct     float64
+}
+
 // 本文件守一件事：八个 admin 页面（六个列表 + 数据规则编辑 + 文案词条）的标题
 // 在模板里取词，不是把词条 key 上屏。
 //
@@ -272,8 +278,19 @@ func TestOverviewTitlesUseDistinctBilingualSeeds(t *testing.T) {
 				data := adminTitleData(translate, lang)
 				data["SelectedProject"] = ""
 				data["LoadErr"], data["Currency"], data["From"], data["To"] = "", "USD", "", ""
-				for _, name := range []string{"Projects", "Stats", "ByUnits", "BySales", "ByProfit", "SlowSellers", "Unconfigured"} {
+				// 商品概览的必需键按新契约给齐（KPI 两组口径 + 排行 + 维度表现）。
+				for _, name := range []string{"Projects", "TopProducts", "DimGroups"} {
 					data[name] = []any{}
+				}
+				data["Dim"] = ""
+				data["ReturnRatePct"], data["SoldRatePct"], data["AvgDailyUnits"] = 0.0, 0.0, 0.0
+				for _, name := range []string{
+					"Units", "SoldProducts", "ActiveProducts", "TotalProducts", "StockTotal", "OutOfStockCount", "ReturnedUnits",
+				} {
+					data[name] = int64(0)
+				}
+				for _, name := range []string{"UnitsChg", "ReturnRateChg"} {
+					data[name] = overviewChg{}
 				}
 				if page.key == "poOvTitle" {
 					data["Stats"] = &purchasecontract.PurchaseOverviewStats{PeriodPurchaseBase: 1234.56}

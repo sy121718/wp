@@ -140,7 +140,7 @@ func TestCorrectionRecomputesFrozenProfit(t *testing.T) {
 		t.Fatalf("更正后利润应同步重算：前 %d 后 %d（运费差 %d）", profitBefore, profitAfter, newFee-feeBefore)
 	}
 	// 概览：已结算利润 == 利润瀑布终点。
-	view, verr := f.orders.OrderOverview(ctx, f.projectID, "", "", "day")
+	view, verr := f.orders.OrderOverview(ctx, f.projectID, "", "", "day", "", "")
 	if verr != nil {
 		t.Fatalf("读订单概览失败: %v", verr)
 	}
@@ -208,7 +208,7 @@ func TestReturnInboundAndFulfillmentSyncClosedLoop(t *testing.T) {
 	}
 }
 
-// 阶段 E 验收 4：商品概览三排行方向 + 滞销方向 + 毛利/可售/未配置有真实值。
+// 阶段 E 验收 4：商品概览的商品排行按销量降序（概览只留 Top 10，明细已下沉商品列表）。
 func TestProductOverviewRanksAndDirection(t *testing.T) {
 	f := newOrderFixture(t)
 	if f == nil {
@@ -228,56 +228,18 @@ func TestProductOverviewRanksAndDirection(t *testing.T) {
 	}
 	f.payOrder(t, cold.ID)
 
-	view, verr := f.orders.ProductOverview(ctx, f.projectID, "", "")
+	view, verr := f.orders.ProductOverview(ctx, f.projectID, "", "", "attr", false)
 	if verr != nil {
 		t.Fatalf("读商品概览失败: %v", verr)
 	}
-	if len(view.ByUnits) < 2 || len(view.SlowSellers) < 2 {
-		t.Fatalf("两个商品都应有排行：units=%d slow=%d", len(view.ByUnits), len(view.SlowSellers))
+	if len(view.TopProducts) < 2 {
+		t.Fatalf("两个商品都应在排行里，实际 %d 行", len(view.TopProducts))
 	}
-	if view.ByUnits[0].Label != "爆款商品" {
-		t.Fatalf("销量排行首位应是高销量商品，实际 %q", view.ByUnits[0].Label)
+	if view.TopProducts[0].Label != "爆款商品" {
+		t.Fatalf("销量排行首位应是高销量商品，实际 %q", view.TopProducts[0].Label)
 	}
-	if view.SlowSellers[0].Label != "冷门商品" {
-		t.Fatalf("滞销榜首位应是低销量商品，实际 %q", view.SlowSellers[0].Label)
-	}
-	if view.Unconfigured == nil {
-		t.Fatalf("未配置 SKU 体检应为空列表而非 nil")
-	}
-}
-
-// 阶段 E 收尾：商品概览毛利只取已完结冻结订单分摊，完结单商品毛利非零。
-func TestProductOverviewProfitFromCompletedOrders(t *testing.T) {
-	f := newOrderFixture(t)
-	if f == nil {
-		return
-	}
-	ctx := context.Background()
-	_, vid := f.addProduct(t, "毛利商品", 100, 10)
-	created, err := f.orders.CreateOrder(ctx, f.createBaseReq(vid, 1))
-	if err != nil {
-		t.Fatalf("建单失败: %v", err)
-	}
-	f.payOrder(t, created.ID)
-	if _, derr := f.orders.DispatchPackages(ctx, &orderdto.DispatchPackagesReq{
-		ProjectID: f.projectID, OrderID: created.ID,
-		Packages: []orderdto.PackagePlanReq{{PackageNo: 1, Lines: []orderdto.PackagePlanLine{{OrderItemID: f.orderItemIDs(t, created.ID)[0], Quantity: 1}}}},
-	}); derr != nil {
-		t.Fatalf("分包失败: %v", derr)
-	}
-	shipPackage(t, f, created)
-	if ferr := f.orders.FinishOrder(ctx, &orderdto.FinishOrderReq{ProjectID: f.projectID, OrderID: created.ID}); ferr != nil {
-		t.Fatalf("完结失败: %v", ferr)
-	}
-	view, verr := f.orders.ProductOverview(ctx, f.projectID, "", "")
-	if verr != nil {
-		t.Fatalf("读商品概览失败: %v", verr)
-	}
-	if len(view.Stats) != 1 || view.Stats[0].Profit <= 0 {
-		t.Fatalf("完结单商品毛利应非零（销售额 %d 高于成本，利润为正）: %+v", created.Total, view.Stats)
-	}
-	if len(view.ByProfit) == 0 || view.ByProfit[0].Value != view.Stats[0].Profit {
-		t.Fatalf("毛利排行应取自已完结分摊毛利: %+v", view.ByProfit)
+	if last := view.TopProducts[len(view.TopProducts)-1]; last.Label != "冷门商品" {
+		t.Fatalf("排行末位应是低销量商品，实际 %q", last.Label)
 	}
 }
 

@@ -2,8 +2,10 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {{import "../partials/media_field.html"}}
+{{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("brandTitle", "商品品牌") }}{{end}}
 {{block topbarTitle()}}{{ t("brandTitle", "商品品牌") }}{{end}}
 {{block body()}}
@@ -18,17 +20,10 @@
 <div class="stack">
     <div class="stack">
         {{yield listFilterOpen()}}
-        <form method="get" action="/admin/product-brands" class="filter-fields">
+        <form method="get" action="/admin/product-brands" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" value="{{selectedProject}}">
-            <div class="filter-field">
-                <label for="brands-filter-keyword">{{ t("uiFieldKw", "关键词") }}</label>
-                <input type="text" class="form-input filter-search" id="brands-filter-keyword" name="keyword" value="{{fKeyword}}"
-                       placeholder="{{ t("brandFltKw", "品牌名 / URL 段") }}" autocomplete="off">
-            </div>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-sm">{{ t("uiFltSubmit", "筛选") }}</button>
-                <a class="btn btn-sm btn-ghost" href="{{ safeURL((baseHref)) }}">{{ t("uiFltReset", "重置") }}</a>
-            </div>
+            {{yield searchField(id="brands-filter-keyword", name="keyword", value=fKeyword, placeholder=t("brandFltKw", "品牌名 / URL 段"), label=t("uiFieldKw", "关键词"))}}
+            {{yield filterReset(href=baseHref, active=(fKeyword != ""))}}
         </form>
         {{yield listFilterClose()}}
 
@@ -101,8 +96,12 @@
                                 <input type="checkbox" name="ids" value="{{b.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                             </td>
                             <td>
-                                {{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-brands", "project", selectedProject, "edit", b.ID) }}"><strong>{{b.Name}}</strong></a>{{else}}<strong>{{b.Name}}</strong>{{end}}
-                                {{if b.Logo != ""}}{{badge("mute", "logo")}}{{end}}
+                                <div class="list-row-media">
+                                    {{yield tableThumb(src=b.Logo, alt=b.Name, size="sm")}}
+                                    <div class="list-row-media-body">
+                                        {{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-brands", "project", selectedProject, "edit", b.ID) }}"><strong>{{b.Name}}</strong></a>{{else}}<strong>{{b.Name}}</strong>{{end}}
+                                    </div>
+                                </div>
                             </td>
                             <td>{{if b.Slug != ""}}<code>{{b.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
                             <td>{{b.Sort}}</td>

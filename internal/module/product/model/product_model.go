@@ -285,29 +285,48 @@ func (m *Model) SKUCodeExists(ctx context.Context, projectID, skuCode, excludeID
 // 列表页、状态 Tab 计数与我的商品共用同一份条件构造，避免各写一遍 WHERE 之后
 // 出现「列表里有、计数里没有」的口径分叉。
 type ProductListFilter struct {
-	ProjectID  string
-	Keyword    string
-	Status     string
-	CategoryID string
-	BrandID    string
-	TagID      string
-	IDs        []string
+	ProjectID   string
+	Keyword     string
+	Status      string
+	Statuses    []string
+	CategoryID  string
+	CategoryIDs []string
+	BrandID     string
+	BrandIDs    []string
+	TagID       string
+	TagIDs      []string
+	// AttrKey / AttrValue 按变体选项筛商品（product_variants.option_values 的 key → value）。
+	AttrKey   string
+	AttrValue string
+	IDs         []string
 }
 
 // apply 把过滤条件落到查询上；IDs 为 nil 表示不限范围，非 nil 的空切片表示范围为空。
 func (f ProductListFilter) apply(q *gorm.DB) *gorm.DB {
 	q = productKeywordFilter(q, f.Keyword)
-	if f.Status != "" {
+	if len(f.Statuses) > 0 {
+		q = q.Where("status IN ?", f.Statuses)
+	} else if f.Status != "" {
 		q = q.Where("status = ?", f.Status)
 	}
-	if f.CategoryID != "" {
+	if len(f.CategoryIDs) > 0 {
+		q = whereJsonbAnyOrAll(q, "category_ids", f.CategoryIDs, false)
+	} else if f.CategoryID != "" {
 		q = q.Where("category_ids @> ?::jsonb", string(mustJSONList(f.CategoryID)))
 	}
-	if f.TagID != "" {
+	if len(f.TagIDs) > 0 {
+		q = whereJsonbAnyOrAll(q, "tag_ids", f.TagIDs, false)
+	} else if f.TagID != "" {
 		q = q.Where("tag_ids @> ?::jsonb", string(mustJSONList(f.TagID)))
 	}
-	if f.BrandID != "" {
+	if len(f.BrandIDs) > 0 {
+		q = q.Where("brand_id IN ?", f.BrandIDs)
+	} else if f.BrandID != "" {
 		q = q.Where("brand_id = ?", f.BrandID)
+	}
+	if f.AttrKey != "" && f.AttrValue != "" {
+		q = q.Where("EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id AND v.option_values ->> ? = ?)",
+			f.AttrKey, f.AttrValue)
 	}
 	if f.IDs != nil {
 		q = q.Where("id IN ?", f.IDs)
@@ -334,6 +353,18 @@ func (m *Model) List(ctx context.Context, f ProductListFilter, limit, offset int
 		return f.apply(q).Order("sort ASC, create_time DESC, id ASC").Limit(limit).Offset(offset).Find(&list).Error
 	})
 	return list, err
+}
+
+// PublishedSinceIDs 返回上架时刻（缺省取创建时间）不早于 since 的在售商品 ID（新品标口径）。
+func (m *Model) PublishedSinceIDs(ctx context.Context, projectID string, since time.Time) ([]string, error) {
+	ids := make([]string, 0, 16)
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&ProductEntity{}).
+			Where("project_id = ? AND status = ? AND COALESCE(published_at, create_time) >= ?",
+				projectID, "published", since).
+			Pluck("id", &ids).Error
+	})
+	return ids, err
 }
 
 // CountByStatus 按状态聚合同一筛选条件下的商品数：状态 Tab 的角标数据源。

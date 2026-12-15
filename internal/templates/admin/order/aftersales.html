@@ -1,5 +1,6 @@
 {{extends "../layout.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{t("owAftersale", "售后单")}}{{end}}
 {{block topbarTitle()}}{{t("owAftersale", "售后单")}}{{end}}
 {{block body()}}
@@ -7,7 +8,7 @@
 {{q := .Query}}
 <div class="stack">
     {{yield listFilterOpen()}}
-    <form id="as-filters" method="get" action="/admin/returns" class="filter-fields">
+    <form id="as-filters" method="get" action="/admin/returns" class="filter-fields" data-auto-filter>
         {{if len(.Projects) > 1}}
         <div class="filter-field">
             <label for="as-project">{{t("owProject", "站点工程")}}</label>
@@ -16,29 +17,29 @@
         {{else}}
         <input type="hidden" name="project" value="{{p}}">
         {{end}}
-        <div class="filter-field">
-            <label for="as-filter-type">{{t("owAsType", "售后类型")}}</label>
-            <select id="as-filter-type" name="serviceType" class="form-select">
-                <option value="">{{t("owAll", "全部")}}</option><option value="return_refund" {{if q.ServiceType == "return_refund"}}selected{{end}}>{{t("owReturnRefund", "退货退款")}}</option>
-                <option value="refund_only" {{if q.ServiceType == "refund_only"}}selected{{end}}>{{t("owRefundOnly", "仅退款 / 补差价")}}</option>
-                <option value="exchange" {{if q.ServiceType == "exchange"}}selected{{end}}>{{t("owExchange", "换货")}}</option>
-                <option value="reship" {{if q.ServiceType == "reship"}}selected{{end}}>{{t("owReship", "补发")}}</option>
-                <option value="gift" {{if q.ServiceType == "gift"}}selected{{end}}>{{t("owGift", "赠送")}}</option>
-            </select>
-        </div>
-        <div class="filter-field">
-            <label for="as-stage">{{t("owAsStage", "来源阶段")}}</label>
-            <select id="as-stage" name="stage" class="form-select"><option value="">{{t("owAll", "全部")}}</option><option value="pre_complete" {{if q.Stage == "pre_complete"}}selected{{end}}>{{t("owBeforeFinish", "完结前")}}</option><option value="post_complete" {{if q.Stage == "post_complete"}}selected{{end}}>{{t("owAfterFinish", "完结后")}}</option></select>
-        </div>
-        <div class="filter-field">
-            <label for="as-keyword">{{t("owKeyword", "关键词")}}</label>
-            <input id="as-keyword" name="keyword" value="{{q.Keyword}}" class="form-input">
-        </div>
+        <input type="hidden" name="status" value="{{q.Status}}">
+        {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
+        {{if q.ProductID != ""}}<input type="hidden" name="productId" value="{{q.ProductID}}">{{end}}
+        {{yield multiFilterOpen(id="as-filter-type", label=t("owAsType", "售后类型"), placeholder=t("owAll", "全部"))}}
+            {{yield multiFilterOpt(name="serviceType", value="return_refund", label=t("owReturnRefund", "退货退款"), checked=(isset(q.ServiceTypes) && has(q.ServiceTypes, "return_refund")))}}
+            {{yield multiFilterOpt(name="serviceType", value="refund_only", label=t("owRefundOnly", "仅退款 / 补差价"), checked=(isset(q.ServiceTypes) && has(q.ServiceTypes, "refund_only")))}}
+            {{yield multiFilterOpt(name="serviceType", value="exchange", label=t("owExchange", "换货"), checked=(isset(q.ServiceTypes) && has(q.ServiceTypes, "exchange")))}}
+            {{yield multiFilterOpt(name="serviceType", value="reship", label=t("owReship", "补发"), checked=(isset(q.ServiceTypes) && has(q.ServiceTypes, "reship")))}}
+            {{yield multiFilterOpt(name="serviceType", value="gift", label=t("owGift", "赠送"), checked=(isset(q.ServiceTypes) && has(q.ServiceTypes, "gift")))}}
+        {{yield multiFilterClose()}}
+        {{yield segmentedOpen(label=t("owAsStage", "来源阶段"), ariaLabel=t("owAsStage", "来源阶段"))}}
+            {{yield segmentedOpt(name="stage", value="", label=t("owAll", "全部"), checked=q.Stage == "")}}
+            {{yield segmentedOpt(name="stage", value="pre_complete", label=t("owBeforeFinish", "完结前"), checked=q.Stage == "pre_complete")}}
+            {{yield segmentedOpt(name="stage", value="post_complete", label=t("owAfterFinish", "完结后"), checked=q.Stage == "post_complete")}}
+        {{yield segmentedClose()}}
+        {{yield searchField(id="as-keyword", name="keyword", value=q.Keyword, label=t("owKeyword", "关键词"), placeholder=t("owKeyword", "关键词"), ariaLabel=t("owKeyword", "关键词"))}}
         {{if q.OrderID}}<input type="hidden" name="orderId" value="{{q.OrderID}}">{{end}}
-        <div class="filter-actions">
-            <button type="submit" name="status" value="{{q.Status}}" class="btn btn-sm">{{t("owFilter", "筛选")}}</button>
-        </div>
+        {{hasFilter := q.Status != "" || (isset(q.ServiceTypes) && len(q.ServiceTypes) > 0) || q.Stage != "" || q.Keyword != "" || q.OrderID > 0 || q.ProductID != ""}}
+        {{yield filterReset(href=route("admin.order.returns", "project", p), active=hasFilter)}}
     </form>
+    {{if q.ProductID != ""}}
+    <p class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{q.ProductID}}</code></p>
+    {{end}}
     <div class="filter-row" role="group" aria-label="{{t("owStatus", "状态")}}">
         <button form="as-filters" type="submit" name="status" value="" class="{{ classList("btn btn-sm", "btn-primary", q.Status == "") }}" aria-pressed="{{q.Status == ""}}">{{t("owAll", "全部")}}</button>
         <button form="as-filters" type="submit" name="status" value="approved" class="{{ classList("btn btn-sm", "btn-primary", q.Status == "approved") }}" aria-pressed="{{q.Status == "approved"}}">{{t("owAwaitStock", "待仓库处理")}} ({{.Counts["approved"]}})</button>

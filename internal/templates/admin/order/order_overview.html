@@ -14,7 +14,7 @@
 {{selectedProject := .SelectedProject}}
 {{cur := currencyPrefix(.Currency)}}
 {{base := "/admin/orders/overview"}}
-<div class="stack sales-page">
+<div class="stack fill-page sales-page">
     <header class="page-head">
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ queryURL("/admin/orders", "project", selectedProject, "from", .From, "to", .To) }}">{{ t("ordSalesBack", "订单列表") }}</a>
@@ -27,58 +27,96 @@
     {{end}}
 
     <section class="card">
-        {{include "components/order_settlement_filter.html" map("path", "/admin/orders/overview", "project", .SelectedProject, "projects", .Projects, "s", .Settlement)}}
+        {{include "components/order_settlement_filter.html" map("path", "/admin/orders/overview", "project", .SelectedProject, "projects", .Projects, "s", .Settlement, "payments", .PaymentOptions, "sources", .SourceOptions, "curPay", .FilterPayment, "curSrc", .FilterSource)}}
     </section>
+
+    {* ===== 工作台快捷卡：待处理订单 / 售后单 / 已完结订单（原订单管理页，按账号权限给出） ===== *}
+    {{if isset(.WorkbenchCards)}}{{include "components/order_workbench_cards.html" .}}{{end}}
 
     {* ===== 两组口径：左右并排，中间有分隔，绝不相加 ===== *}
     <section class="stat-grid">
         <div class="card stat-card">
             <div class="stat-label">{{ t("oeOvSettled", "已结算（完结 · 冻结利润）") }}</div>
-            <div class="stat-value">{{ money(.SettledRevenue, cur) }}</div>
+            <div class="stat-value">{{ money(.SettledRevenue, cur) }}{{ if .SettledRevenueChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .SettledRevenueChg.Pct >= 0, "is-down", .SettledRevenueChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .SettledRevenueChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.SettledRevenueChg.Pct, 1) }}%</span>{{ end }}</div>
             <div class="stat-inline-row">
-                <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvOrders", "订单数") }}</div><div class="stat-value-sm">{{ .SettledOrderCount }}</div></div>
-                <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvProfit", "利润") }}</div><div class="stat-value-sm">{{ money(.SettledProfit, cur) }}</div></div>
+                <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvOrders", "订单数") }}</div><div class="stat-value-sm">{{ .SettledOrderCount }}{{ if .SettledOrderCountChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .SettledOrderCountChg.Pct >= 0, "is-down", .SettledOrderCountChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .SettledOrderCountChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.SettledOrderCountChg.Pct, 1) }}%</span>{{ end }}</div></div>
+                <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvProfit", "利润") }}</div><div class="stat-value-sm">{{ money(.SettledProfit, cur) }}{{ if .SettledProfitChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .SettledProfitChg.Pct >= 0, "is-down", .SettledProfitChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .SettledProfitChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.SettledProfitChg.Pct, 1) }}%</span>{{ end }}</div></div>
+                <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvMargin", "毛利率") }}</div><div class="stat-value-sm">{{ fixed(.MarginPct, 1) }}%</div></div>
+                <div class="stat-card-inline"><div class="stat-label">{{ t("poOvUnits", "销量") }}</div><div class="stat-value-sm">{{ .SettledUnits }}</div></div>
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label">{{ t("oeOvEstimated", "预估（未完结 · 不相加）") }}</div>
-            <div class="stat-value">{{ money(.EstimatedRevenue, cur) }}</div>
+            <div class="stat-value">{{ money(.EstimatedRevenue, cur) }}{{ if .EstimatedRevenueChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .EstimatedRevenueChg.Pct >= 0, "is-down", .EstimatedRevenueChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .EstimatedRevenueChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.EstimatedRevenueChg.Pct, 1) }}%</span>{{ end }}</div>
             <div class="stat-inline-row">
                 <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvOrders", "订单数") }}</div><div class="stat-value-sm">{{ .EstimatedOrderCount }}</div></div>
                 <div class="stat-card-inline"><div class="stat-label">{{ t("oeOvEstProfit", "预估利润") }}</div><div class="stat-value-sm">{{ money(.EstimatedProfit, cur) }}</div></div>
+                <div class="stat-card-inline"><div class="stat-label">{{ t("poOvUnits", "销量") }}</div><div class="stat-value-sm">{{ .EstimatedUnits }}</div></div>
             </div>
         </div>
     </section>
 
-    {{if isset(.TrendBars) && len(.TrendBars) > 0}}
+    {{if isset(.TrendPoints) && len(.TrendPoints) > 0}}
     <section class="card card-body">
-        <h2 class="card-title">{{ t("oeOvTrend", "已结算收入趋势") }}</h2>
-        <svg class="trend-chart" viewBox="0 0 900 180" preserveAspectRatio="none" role="img"
-             aria-label="{{ t("oeOvTrend", "已结算收入趋势") }}">
-            {{range _, p := .TrendBars}}
-            <rect class="{{ classList("trend-bar", "is-zero", p.HeightPct == 0) }}"
-                  x="{{p.X}}" y="{{p.BarY}}" width="{{p.BarWidth}}" height="{{p.BarHeight}}" rx="4">
-                <title>{{p.Label}} · {{p.ValueText}}</title>
-            </rect>
-            {{if p.ShowLabel}}
-            <text class="trend-day" x="{{p.LabelX}}" y="157" text-anchor="{{p.LabelAnchor}}">{{p.AxisLabel}}</text>
-            {{end}}
-            {{end}}
-            <line class="trend-axis" x1="0" y1="135" x2="900" y2="135"></line>
-        </svg>
+        <div class="page-actions">
+            <h2 class="card-title">{{ t("poTrend", "销售趋势") }}</h2>
+            <span class="hint">{{ if .TrendGrain == "week" }}{{ t("poGrainWeek", "按周") }}{{ else if .TrendGrain == "month" }}{{ t("poGrainMonth", "按月") }}{{ else }}{{ t("poGrainDay", "按日") }}{{ end }}</span>
+        </div>
+        <div class="compare-chart" data-compare-chart data-compare-order="time" data-compare-prev="1" data-max-items="400"
+             data-currency="{{cur}}"
+             data-label-sales="{{ t("owNetSales", "净销售额") }}"
+             data-label-profit="{{ t("oeOvProfit", "利润") }}"
+             data-label-units="{{ t("poOvUnits", "销量") }}">
+            <div class="compare-chart-bar">
+                <div class="compare-chart-legend" role="group" aria-label="{{ t("poTrend", "销售趋势") }}">
+                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
+                        <span class="compare-chart-swatch compare-chart-swatch--sales" aria-hidden="true"></span>
+                        <span>{{ t("owNetSales", "净销售额") }}</span>
+                    </button>
+                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="profit" aria-pressed="true">
+                        <span class="compare-chart-swatch compare-chart-swatch--profit" aria-hidden="true"></span>
+                        <span>{{ t("oeOvProfit", "利润") }}</span>
+                    </button>
+                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
+                        <span class="compare-chart-swatch compare-chart-swatch--units compare-chart-swatch--dash" aria-hidden="true"></span>
+                        <span>{{ t("poOvUnits", "销量") }}</span>
+                    </button>
+                </div>
+            </div>
+            <div class="compare-chart-stage">
+                <svg class="compare-chart-svg" role="img" aria-label="{{ t("poTrend", "销售趋势") }}"></svg>
+                <div class="compare-chart-tooltip" hidden></div>
+            </div>
+            <ul class="sr-only" data-compare-chart-items>
+                {{range _, p := .TrendPoints}}
+                <li data-label="{{p.Label}}" data-units="{{p.Units}}" data-sales="{{p.Sales}}" data-profit="{{p.Profit}}"
+                    data-prev-units="{{p.PrevUnits}}" data-prev-sales="{{p.PrevSales}}" data-prev-profit="{{p.PrevProfit}}"
+                    data-sales-text="{{ money(p.Sales, cur) }}" data-profit-text="{{ money(p.Profit, cur) }}">{{p.Label}}</li>
+                {{end}}
+            </ul>
+        </div>
+        <p class="form-hint">{{ t("poPrevHint", "虚线为上一周期（等长紧邻区间）同位置的值。") }}</p>
     </section>
     {{end}}
 
     {* 四块分析面按用途切 Tab：读者一次只看一类，避免 7 块纵向平铺。 *}
     {{yield tabsOpen()}}
     {{yield tabListOpen()}}
-        {{yield tabButton(panel="oe-wf", label=t("oeTabWf", "瀑布与来源"), active=true)}}
-        {{yield tabButton(panel="oe-period", label=t("oeTabPeriod", "周期结算"))}}
+        {{yield tabButton(panel="oe-period", label=t("oeTabPeriod", "周期结算"), active=true)}}
+        {{yield tabButton(panel="oe-wf", label=t("oeTabWf", "瀑布与来源"))}}
         {{yield tabButton(panel="oe-risk", label=t("oeTabRisk", "预估与异常"))}}
         {{yield tabButton(panel="oe-slow", label=t("oeTabSlow", "滞销商品"))}}
     {{yield tabListClose()}}
 
-    {{yield tabPanelOpen(panel="oe-wf", active=true)}}
+    {* ===== 周期结算：共轴趋势（服务端 SVG，与商品概览同一时间窗） ===== *}
+    {{yield tabPanelOpen(panel="oe-period", active=true)}}
+    <div class="stack">
+    {{include "components/order_settlement_metrics.html" .Settlement}}
+    {{include "components/order_settlement_periods.html" .Settlement}}
+    </div>
+    {{yield tabPanelClose()}}
+
+    {{yield tabPanelOpen(panel="oe-wf")}}
     <div class="stack">
     <section class="card card-body">
         <h2 class="card-title">{{ t("oeOvWf", "利润瀑布（已结算）") }}</h2>
@@ -130,13 +168,6 @@
     </div>
     {{yield tabPanelClose()}}
 
-    {* ===== 周期结算：共轴趋势（服务端 SVG，与商品概览同一时间窗） ===== *}
-    {{yield tabPanelOpen(panel="oe-period")}}
-    <div class="stack">
-    {{include "components/order_settlement_metrics.html" .Settlement}}
-    {{include "components/order_settlement_periods.html" .Settlement}}
-    </div>
-    {{yield tabPanelClose()}}
 
     {* ===== 预估与异常：清单「预估利润低者 / 亏损」 ===== *}
     {{yield tabPanelOpen(panel="oe-risk")}}

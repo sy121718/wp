@@ -427,19 +427,43 @@ func (s *Service) List(ctx context.Context, req *productdto.ListReq) (list []*pr
 	return list, nil
 }
 
-// productListFilterOf 把列表请求收敛成 model 的过滤条件；关键词与状态在这里统一去空白。
+// mergeFilterValues 合并单值兼容字段与多值筛选切片，去空白并去重。
+func mergeFilterValues(single string, many []string) []string {
+	out := make([]string, 0, len(many)+1)
+	seen := make(map[string]struct{}, len(many)+1)
+	add := func(raw string) {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			return
+		}
+		if _, ok := seen[v]; ok {
+			return
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	for _, v := range many {
+		add(v)
+	}
+	add(single)
+	return out
+}
+
+// productListFilterOf 把列表请求收敛成 model 的过滤条件；关键词与多值筛选项在这里统一去空白去重。
 func productListFilterOf(req *productdto.ListReq) productmodel.ProductListFilter {
 	if req == nil {
 		return productmodel.ProductListFilter{}
 	}
 	return productmodel.ProductListFilter{
-		ProjectID:  req.ProjectID,
-		Keyword:    strings.TrimSpace(req.Keyword),
-		Status:     strings.TrimSpace(req.Status),
-		CategoryID: strings.TrimSpace(req.CategoryID),
-		BrandID:    strings.TrimSpace(req.BrandID),
-		TagID:      strings.TrimSpace(req.TagID),
-		IDs:        req.IDs,
+		ProjectID:   req.ProjectID,
+		Keyword:     strings.TrimSpace(req.Keyword),
+		Statuses:    mergeFilterValues(req.Status, req.Statuses),
+		CategoryIDs: mergeFilterValues(req.CategoryID, req.CategoryIDs),
+		BrandIDs:    mergeFilterValues(req.BrandID, req.BrandIDs),
+		TagIDs:      mergeFilterValues(req.TagID, req.TagIDs),
+		AttrKey:     strings.TrimSpace(req.AttrKey),
+		AttrValue:   strings.TrimSpace(req.AttrValue),
+		IDs:         req.IDs,
 	}
 }
 
@@ -451,7 +475,7 @@ func (s *Service) CountProducts(ctx context.Context, req *productdto.ListReq) (n
 }
 
 // ProductStatusCounts 按状态聚合当前筛选下的商品数，供列表页状态 Tab 角标使用。
-// 「全部」不限状态：同一份条件里只把 Status 清掉，分类/品牌/标签/关键词照旧。
+// 「全部」不限状态：同一份条件里只把 Status / Statuses 清掉，分类/品牌/标签/关键词照旧。
 func (s *Service) ProductStatusCounts(ctx context.Context, req *productdto.ListReq) (map[string]int64, error) {
 	if req == nil {
 		return map[string]int64{}, nil
@@ -462,6 +486,7 @@ func (s *Service) ProductStatusCounts(ctx context.Context, req *productdto.ListR
 		return map[string]int64{"": 0}, nil
 	}
 	filter.Status = ""
+	filter.Statuses = nil
 	counts, err := s.m.CountByStatus(ctx, filter)
 	if err != nil {
 		return nil, err
@@ -1084,7 +1109,7 @@ func (s *Service) toListResp(e *productmodel.ProductEntity) *productdto.ProductR
 
 		SKUCode: e.SKUCode,
 
-		DefaultPrice: e.DefaultPrice, DefaultImage: e.DefaultImage,
+		DefaultPrice: e.DefaultPrice, DefaultImage: mediaURL(e.DefaultImage),
 		Status: e.Status, Sort: e.Sort, Images: mediaURLs(decodeStrings(e.Images)),
 		ImageAlts: decodeStrings(e.ImageAlts), AttributeIDs: decodeStrings(e.AttributeIDs),
 		CategoryIDs: decodeStrings(e.CategoryIDs), TagIDs: decodeStrings(e.TagIDs),

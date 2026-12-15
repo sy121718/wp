@@ -14,6 +14,12 @@ import (
 
 // SettlementSummary 计算共享的冻结结算与独立售后流水报表。
 func (s *Service) SettlementSummary(ctx context.Context, projectID, fromRaw, toRaw, grain string) (*orderdto.SettlementSummary, error) {
+	return s.settlementSummaryWith(ctx, projectID, fromRaw, toRaw, grain, ordermodel.OrderOverviewFilter{})
+}
+
+// settlementSummaryWith 在 SettlementSummary 的基础上带订单下钻条件（支付方式 / UTM 来源）。
+func (s *Service) settlementSummaryWith(ctx context.Context, projectID, fromRaw, toRaw, grain string,
+	f ordermodel.OrderOverviewFilter) (*orderdto.SettlementSummary, error) {
 	if grain == "" {
 		grain = "day"
 	}
@@ -29,7 +35,7 @@ func (s *Service) SettlementSummary(ctx context.Context, projectID, fromRaw, toR
 	if projectID == "" {
 		return out, nil
 	}
-	settled, adjustments, err := s.orders.SettlementBuckets(ctx, projectID, ordermodel.OrderStatusCompleted, grain, from, to)
+	settled, adjustments, err := s.orders.SettlementBuckets(ctx, projectID, ordermodel.OrderStatusCompleted, grain, from, to, f)
 	if err != nil {
 		return nil, err
 	}

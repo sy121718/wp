@@ -1931,6 +1931,14 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeOvMargin",
+      "value": "Gross margin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
       "key": "oeOvNoLoss",
       "value": "No loss orders.",
       "scope": "admin_ui",
@@ -2037,6 +2045,14 @@
     {
       "key": "oeOvUnits",
       "value": "Units",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "oeOvUtmSrc",
+      "value": "UTM source",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
@@ -3491,6 +3507,14 @@
       "remark": "internal/module/order/enums/order_enums.go"
     },
     {
+      "key": "ordProdFilterOn",
+      "value": "Filtered by product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "Order list: product filter carried over from the product overview page"
+    },
+    {
       "key": "ordReadyShip",
       "value": "Ready to ship",
       "scope": "admin_ui",
@@ -4635,6 +4659,198 @@
       "remark": ""
     },
     {
+      "key": "poAvgDaily",
+      "value": "Avg units/day",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poCalNote",
+      "value": "Counts only: units sold take paid-and-above order lines (including open orders); return rate = received returns ÷ units sold. Money and profit live on the order overview.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDim",
+      "value": "Dimension performance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimAttr",
+      "value": "Attributes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimBrand",
+      "value": "Brands",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimCat",
+      "value": "Categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimEmpty",
+      "value": "No data for this dimension in the selected range.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimMulti",
+      "value": "A product can belong to several categories/tags, so rows add up to more than the total.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimTag",
+      "value": "Tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poDimValue",
+      "value": "Value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poGrainDay",
+      "value": "Daily",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poGrainMonth",
+      "value": "Monthly",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poGrainWeek",
+      "value": "Weekly",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poKpiOnSale",
+      "value": "On sale",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poKpiReturn",
+      "value": "Returns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poKpiSold",
+      "value": "Products sold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poKpiSoldRate",
+      "value": "Sell-through rate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poKpiStock",
+      "value": "Products & stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poKpiUnits",
+      "value": "Units sold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poNewLine",
+      "value": "New in {days} days: {count} items · {units} sold · {share}% of units",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poNewOnly",
+      "value": "New arrivals only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poNoData",
+      "value": "No sales in this range yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOrdersLink",
+      "value": "Orders →",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOutOfStock",
+      "value": "Out of stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
       "key": "poOvAvailable",
       "value": "Available now",
       "scope": "admin_ui",
@@ -4661,6 +4877,14 @@
     {
       "key": "poOvByUnits",
       "value": "Units ranking",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poOvCompare",
+      "value": "Product performance comparison (Units / Net sales / Profit)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
@@ -4731,6 +4955,14 @@
       "remark": "stage-e"
     },
     {
+      "key": "poOvStatsHint",
+      "value": "Per-product breakdown for the selected period (return rate = returned ÷ units; Available is live stock).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
       "key": "poOvUnconf",
       "value": "Unconfigured SKU check",
       "scope": "admin_ui",
@@ -4741,6 +4973,78 @@
     {
       "key": "poOvUnits",
       "value": "Units",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poPrevHint",
+      "value": "Dashed lines show the same bucket one period earlier (same length).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poRank",
+      "value": "Top 10 products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poSeeAll",
+      "value": "View all →",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poShare",
+      "value": "Share",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poShowAllRank",
+      "value": "Show all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poStockTotal",
+      "value": "Sellable stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poTrend",
+      "value": "Sales trend",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poUnitTrend",
+      "value": "Units trend",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "stage-e"
+    },
+    {
+      "key": "poVsPrev",
+      "value": "vs. previous period",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",

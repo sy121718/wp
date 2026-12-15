@@ -24,13 +24,14 @@ type SettlementBucketRow struct {
 const settlementRevenue = "(CASE WHEN o.fx_rate > 0 THEN ROUND((o.total::numeric + o.customer_shipping_fee) * o.fx_rate) ELSE o.total::numeric + o.customer_shipping_fee END - o.refund_total)"
 
 // SettlementBuckets 按完成时刻统计冻结订单，按记账日独立统计售后调整。
-func (m *OrderModel) SettlementBuckets(ctx context.Context, projectID, status, grain string, from, to time.Time) ([]SettlementBucketRow, []SettlementBucketRow, error) {
+func (m *OrderModel) SettlementBuckets(ctx context.Context, projectID, status, grain string, from, to time.Time,
+	f OrderOverviewFilter) ([]SettlementBucketRow, []SettlementBucketRow, error) {
 	var settlements, adjustments []SettlementBucketRow
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		const fields = `date_trunc(?, o.completed_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS bucket, COUNT(*) AS orders,
 			SUM(` + settlementRevenue + `) AS revenue, SUM(o.cost_total) AS outbound_cost,
 			SUM(o.ship_cost_total) AS shipping_cost, SUM(o.fee_total) AS fees, SUM(o.profit_amount) AS profit`
-		if err := settledOrders(tx, projectID, status, from, to).Select(fields, grain).
+		if err := f.Apply(settledOrders(tx, projectID, status, from, to)).Select(fields, grain).
 			Group("bucket").Order("bucket").Scan(&settlements).Error; err != nil {
 			return err
 		}

@@ -183,3 +183,40 @@ func (m *OrderModel) CustomerRfmSegmentIDs(ctx context.Context, projectID string
 	}
 	return ids, total, nil
 }
+
+// OrderCustomerRfmScoreRow 是 R / F / M 某个分值上的客户数（M 另带该档最小金额，分）。
+type OrderCustomerRfmScoreRow struct {
+	Score       int   `gorm:"column:score"`
+	Customers   int64 `gorm:"column:customers"`
+	MinMonetary int64 `gorm:"column:min_monetary"`
+}
+
+// CustomerRfmScoreBuckets 返回 R / F / M 三个维度各自 1-5 分的客户数分布。
+// 分值用的就是 orderRfmScored 的 NTILE 五分位，与列表里的 r_score/f_score/m_score 同源。
+func (m *OrderModel) CustomerRfmScoreBuckets(ctx context.Context, projectID string, from, to time.Time) (
+	recency, frequency, monetary []OrderCustomerRfmScoreRow, err error) {
+	if strings.TrimSpace(projectID) == "" {
+		return nil, nil, nil, ErrProjectRequired
+	}
+	if from.IsZero() || to.IsZero() {
+		return nil, nil, nil, ErrRangeRequired
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		build := func() *gorm.DB {
+			scored := orderRfmScored(tx, projectID, from, to)
+			inner := tx.Table("(?) AS scored", scored).Select(rfmRowColumns)
+			return tx.Table("(?) AS s", inner)
+		}
+		if err := build().Select("s.r_score AS score, COUNT(*) AS customers").
+			Group("s.r_score").Order("s.r_score DESC").Scan(&recency).Error; err != nil {
+			return err
+		}
+		if err := build().Select("s.f_score AS score, COUNT(*) AS customers").
+			Group("s.f_score").Order("s.f_score DESC").Scan(&frequency).Error; err != nil {
+			return err
+		}
+		return build().Select("s.m_score AS score, COUNT(*) AS customers, MIN(s.monetary) AS min_monetary").
+			Group("s.m_score").Order("s.m_score DESC").Scan(&monetary).Error
+	})
+	return recency, frequency, monetary, err
+}

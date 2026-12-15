@@ -37,6 +37,9 @@ type CustomerRfmResp struct {
 	Page  int               `json:"page,omitempty"`
 	Limit int               `json:"limit,omitempty"`
 	Items []CustomerRfmItem `json:"items"`
+
+	// Dimensions 是 R / F / M 三个维度各自 1-5 分的客户数分布（与列表里的分数同源）。
+	Dimensions []*CustomerRfmDimension `json:"dimensions"`
 }
 
 type CustomerRfmSegmentIDsResp struct {
@@ -48,4 +51,19 @@ type CustomerRfmSegmentIDsResp struct {
 	UserIDs []int64 `json:"userIds"`
 
 	Total int64 `json:"total"`
+}
+
+// CustomerRfmBucket 是 R / F / M 某个分值上的客户数；M 档另带该档最小金额（分）。
+type CustomerRfmBucket struct {
+	Score       int   `json:"score"`
+	Customers   int64 `json:"customers"`
+	MinMonetary int64 `json:"minMonetary"`
+
+	MinMonetaryLabel string `json:"minMonetaryLabel"`
+}
+
+// CustomerRfmDimension 是一个维度的分段分布：key 是 recency / frequency / monetary。
+type CustomerRfmDimension struct {
+	Key     string               `json:"key"`
+	Buckets []*CustomerRfmBucket `json:"buckets"`
 }

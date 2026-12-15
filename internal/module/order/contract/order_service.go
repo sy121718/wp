@@ -22,6 +22,8 @@ type OrderService interface {
 
 	CustomerGrowthReader
 
+	CustomerActivityReader
+
 	CustomerSegmentReader
 
 	CustomerRfmReader
@@ -124,8 +126,16 @@ type CustomerOrderSummaryReader interface {
 	CustomerOrderSummaryOf(ctx context.Context, req *orderdto.CustomerOrderSummaryReq) (res *orderdto.CustomerOrderSummaryResp, err error)
 }
 
+type CustomerActivityReader interface {
+	CustomerActivityByRange(ctx context.Context, req *orderdto.CustomerActivityReq) (res *orderdto.CustomerActivityResp, err error)
+
+	CustomerActivityIDsByRange(ctx context.Context, req *orderdto.CustomerActivityIDsReq) (res *orderdto.CustomerActivityIDsResp, err error)
+}
+
 type CustomerGrowthReader interface {
 	CustomerGrowthByRange(ctx context.Context, req *orderdto.CustomerGrowthReq) (res *orderdto.CustomerGrowthResp, err error)
+
+	CustomerGrowthTrendByRange(ctx context.Context, req *orderdto.CustomerGrowthTrendReq) (res *orderdto.CustomerGrowthTrendResp, err error)
 }
 
 type CustomerSegmentReader interface {
@@ -156,8 +166,8 @@ type OrderEPageReader interface {
 	OrderDetailBlocks(ctx context.Context, projectID string, orderID uint64, finance bool) (*orderdto.OrderEBlockViews, error)
 	OrderSettingsPageData(ctx context.Context, projectID string) (*orderdto.OrderSettingsPageResp, error)
 	SaveOrderSettingsPage(ctx context.Context, form *orderdto.OrderSettingsFormReq, operatorID, operatorName string) error
-	OrderOverview(ctx context.Context, projectID, from, to, grain string) (*orderdto.OrderOverviewPageResp, error)
-	ProductOverview(ctx context.Context, projectID, from, to string) (*orderdto.ProductOverviewPageResp, error)
+	OrderOverview(ctx context.Context, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
+	ProductOverview(ctx context.Context, projectID, from, to, dim string, newOnly bool) (*orderdto.ProductOverviewPageResp, error)
 }
 
 type OrderOverviewReader interface {
