@@ -57,7 +57,7 @@
 | **Wave 2** | `W2-02` | 访客页 CWV / SEO / A11y / `@global` CSS 合并修复 | M (2d) | `W1-05` | B | ✅ 已完成 (f7feeeb4f) |
 | **Wave 2** | `W2-03` | 产物定时 GC、全局块精准失效、多语 `stale`、异步 Sitemap/Feed 与 `NodeCache` 前移 | M–L (2.5d) | `W1-04` | B | ✅ 已完成 (4c57b361d) |
 | **Wave 2** | `W2-04` | 数据库索引、`ListDrafts` 下推、页面 SQL 分页、访客未命中索引与打点批量写 | M (2d) | 无 | B | ✅ 已完成 (0bdddbbd7) |
-| **Wave 3** | `W3-01` | 81 组件契约统一 `Atom[P]`、Palette 元数据驱动、脚手架重写与轮播/灯箱合并 | L (3.5d) | `W1-05`,`W2-02` | C | 待执行 |
+| **Wave 3** | `W3-01` | 81 组件契约统一 `Atom[P]`、Palette 元数据驱动、脚手架重写与轮播/灯箱合并 | L (3.5d) | `W1-05`,`W2-02` | C | ✅ 已完成 (d25b3e962) |
 | **Wave 3** | `W3-02` | 全局块升级真组件（Variants / 类型化 Props / Slots）与 `collectionLoop` 自由卡片 | L (4d) | `W3-01` | D | 待执行 |
 | **Wave 3** | `W3-03` | 画布单节点编译、增量撤销栈、全实体乐观锁与离开未保存守卫 | M–L (3d) | `W1-06` | C | 待执行 |
 | **Wave 3** | `W3-04` | 画布多选对齐、`rAF` 手势、视口拉宽缩放、`inspector.go` 迁回 Jet 与 TS 取词 | L (3.5d) | `W3-03` | D | 待执行 |
