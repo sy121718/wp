@@ -55,7 +55,7 @@
 | **Wave 1** | `W1-07` | 后台与全局安全止血（批量改价越权 / mock 支付 / `dev-login` / 限流 / 可信代理 / MCP / SSRF） | M (1.5d) | 无 | A | ✅ 已完成 (7a6cfcfc0) |
 | **Wave 2** | `W2-01` | 访客页「HTML+CSS 内联 + 运行时 JS 内容寻址外链 `defer`」与 `/static` 缓存修复 | M (2d) | `W1-03`,`W1-04` | B | ✅ 已完成 (f390fa734) |
 | **Wave 2** | `W2-02` | 访客页 CWV / SEO / A11y / `@global` CSS 合并修复 | M (2d) | `W1-05` | B | ✅ 已完成 (f7feeeb4f) |
-| **Wave 2** | `W2-03` | 产物定时 GC、全局块精准失效、多语 `stale`、异步 Sitemap/Feed 与 `NodeCache` 前移 | M–L (2.5d) | `W1-04` | B | 待执行 |
+| **Wave 2** | `W2-03` | 产物定时 GC、全局块精准失效、多语 `stale`、异步 Sitemap/Feed 与 `NodeCache` 前移 | M–L (2.5d) | `W1-04` | B | ✅ 已完成 (4c57b361d) |
 | **Wave 2** | `W2-04` | 数据库索引、`ListDrafts` 下推、页面 SQL 分页、访客未命中索引与打点批量写 | M (2d) | 无 | B | 待执行 |
 | **Wave 3** | `W3-01` | 81 组件契约统一 `Atom[P]`、Palette 元数据驱动、脚手架重写与轮播/灯箱合并 | L (3.5d) | `W1-05`,`W2-02` | C | 待执行 |
 | **Wave 3** | `W3-02` | 全局块升级真组件（Variants / 类型化 Props / Slots）与 `collectionLoop` 自由卡片 | L (4d) | `W3-01` | D | 待执行 |
