@@ -69,10 +69,6 @@ const reducedMotionCSS = `@media (prefers-reduced-motion: reduce) {
   }
 }`
 
-func (t *ThemeSettings) ReducedMotionEnabled() bool {
-	return t != nil && t.Motion.ReducedMotion
-}
-
 func (t *ThemeSettings) ReducedMotionCSS() string {
 	return reducedMotionCSS
 }
@@ -246,8 +242,6 @@ type ThemeMotion struct {
 
 	DefaultEntrance string `json:"defaultEntrance,omitempty"`
 
-	ReducedMotion bool `json:"reducedMotion,omitempty"`
-
 	ViewTransitions bool `json:"viewTransitions,omitempty"`
 
 	ViewTransitionStyle string `json:"viewTransitionStyle,omitempty"`
@@ -295,7 +289,8 @@ func themeVars(t *ThemeSettings) []string {
 	}
 	var out []string
 	add := func(name, val string) {
-		if val != "" {
+		// 防御性兜底：任何绕过 ValidateThemeSettings 的脏数据都不得拼进 <style> 块。
+		if val != "" && isSafeCSS(val) {
 			out = append(out, fmt.Sprintf("--sky-%s: %s", name, val))
 		}
 	}
@@ -399,11 +394,25 @@ func themeVars(t *ThemeSettings) []string {
 	}
 
 	m := t.Motion
-	if m.TransitionDuration != "" {
-		add("tr-duration", m.TransitionDuration+"ms")
-	}
+	add("tr-duration", transitionDurationValue(m.TransitionDuration))
 	add("easing", m.Easing)
 	return out
+}
+
+// transitionDurationValue 把主题里的过渡时长规范成合法 CSS 时间值：
+// 已带 ms/s 单位的值原样保留，纯数字补 ms，其余交给 isSafeCSS 判定。
+func transitionDurationValue(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return ""
+	}
+	if strings.HasSuffix(v, "ms") || strings.HasSuffix(v, "s") {
+		return v
+	}
+	if _, err := strconv.ParseFloat(v, 64); err == nil {
+		return v + "ms"
+	}
+	return v
 }
 
 // themeVar 是一个「变量名 → 值」对，供分档派生使用。
@@ -607,6 +616,8 @@ func ValidateThemeSettings(t *ThemeSettings) (err error) {
 		"按钮背景": btn.Background, "按钮文字色": btn.Color, "按钮圆角": btn.Radius,
 		"按钮字重": btn.FontWeight, "按钮纵向内边距": btn.PaddingY, "按钮横向内边距": btn.PaddingX,
 		"按钮悬停背景": btn.HoverBackground, "按钮悬停文字色": btn.HoverColor,
+		"按钮边框宽": btn.BorderWidth, "按钮边框样式": btn.BorderStyle,
+		"按钮边框色": btn.BorderColor, "按钮阴影": btn.Shadow,
 	} {
 		if err := check(k, v); err != nil {
 			return err

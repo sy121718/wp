@@ -211,6 +211,11 @@ func validateSettings(s *PageSettings) (err error) {
 		return errors.New("页面描述过长（上限 500 字符）")
 	}
 
+	if s.Theme != nil {
+		if err := ValidateThemeSettings(s.Theme); err != nil {
+			return fmt.Errorf("页面主题非法: %w", err)
+		}
+	}
 	if s.ThemeOverride != nil {
 		if err := ValidateThemeSettings(s.ThemeOverride); err != nil {
 			return fmt.Errorf("页面主题覆盖非法: %w", err)
