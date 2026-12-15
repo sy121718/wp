@@ -17,7 +17,12 @@ type CustomerFilter struct {
 
 	MinOrders int
 
-	TierID int64
+	TierID  int64
+	TierIDs []int64
 
 	RfmSegment string
+
+	// Activity 取 active / inactive / monthly / nonmonthly；Churn 取 yellow / orange / red / black。
+	Activity string
+	Churn    string
 }

@@ -7,6 +7,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {{import "components/customer_badges.html"}}
 {{block pageTitle()}}{{ t("custHeading", "客户管理") }}{{end}}
@@ -26,6 +27,8 @@
 {{fSegmentTo := .FilterSegmentTo}}
 {{fMinOrders := .FilterMinOrders}}
 {{fRfm := .FilterRfm}}
+{{fActivity := .FilterActivity}}
+{{fChurn := .FilterChurn}}
 {{fTier := .FilterTier}}
 {{tiers := .TierOptions}}
 {{advanced := fMinOrders != "" || fRfm != "" || fSegmentFrom != "" || fSegmentTo != "" || fFrom != "" || fTo != ""}}
@@ -60,38 +63,24 @@
                 {{yield customerFilterTab(tab=tab)}}
                 {{end}}
                             </div>
-            <form method="get" action="/admin/customers" class="filter-fields">
-                <div class="filter-field">
-                    <label for="customers-filter-keyword">{{ t("uiFieldKeyword", "关键词") }}</label>
-                    <input type="text" class="form-input filter-search" id="customers-filter-keyword" name="keyword" value="{{fKeyword}}"
-                           placeholder="{{ t("custPhKeywShort", "邮箱 / 用户名 / 昵称 / 展示名") }}" autocomplete="off">
-                </div>
+            <form method="get" action="/admin/customers" class="filter-fields" data-auto-filter>
+                {{yield searchField(id="customers-filter-keyword", name="keyword", value=fKeyword, placeholder=t("custPhKeywShort", "邮箱 / 用户名 / 昵称 / 展示名"), label=t("uiFieldKeyword", "关键词"))}}
                 {* 状态 / 邮箱 / 锁定由上方徽章筛选，这里只用隐藏域带回，避免 GET 提交丢掉徽章维度。 *}
                 <input type="hidden" name="status" value="{{if fStatus >= 0}}{{fStatus}}{{end}}">
                 <input type="hidden" name="emailVerified" value="{{if fVerified > 0}}{{fVerified}}{{end}}">
                 <input type="hidden" name="locked" value="{{if .FilterLocked}}1{{end}}">
-                <div class="filter-field">
-                    <label for="customers-filter-segment">{{ t("custFieldSeg", "消费分段") }}</label>
-                    <select class="form-select" id="customers-filter-segment" name="segment">
-                        <option value=""{{if fSegment == ""}} selected{{end}}>{{ t("custSegmentAll", "全部客户") }}</option>
-                        <option value="new"{{if fSegment == "new"}} selected{{end}}>{{ t("custSegmentNew", "新客") }}</option>
-                        <option value="returning"{{if fSegment == "returning"}} selected{{end}}>{{ t("custSegReturn", "回头客") }}</option>
-                        <option value="repurchasing"{{if fSegment == "repurchasing"}} selected{{end}}>{{ t("custSegRebuy", "复购客户") }}</option>
-                    </select>
-                </div>
-                <div class="filter-field">
-                    <label for="customers-filter-tier">{{ t("custFieldTier", "会员等级") }}</label>
-                    <select class="form-select" id="customers-filter-tier" name="tier">
-                        <option value=""{{if fTier == ""}} selected{{end}}>{{ t("custTierNone", "不限等级") }}</option>
-                        {{range _, tier := tiers}}
-                        <option value="{{tier.ID}}"{{if fTier == tier.ID}} selected{{end}}>{{tier.Name}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="filter-actions">
-                    <button class="btn btn-sm btn-primary" type="submit">{{ t("custFilterRun", "查询") }}</button>
-                    <a class="btn btn-sm" href="/admin/customers">{{ t("custFilterReset", "重置") }}</a>
-                </div>
+                {{yield segmentedOpen(label=t("custFieldSeg", "消费分段"))}}
+                    {{yield segmentedOpt(name="segment", value="", label=t("custSegmentAll", "全部客户"), checked=(fSegment == ""))}}
+                    {{yield segmentedOpt(name="segment", value="new", label=t("custSegmentNew", "新客"), checked=(fSegment == "new"))}}
+                    {{yield segmentedOpt(name="segment", value="returning", label=t("custSegReturn", "回头客"), checked=(fSegment == "returning"))}}
+                    {{yield segmentedOpt(name="segment", value="repurchasing", label=t("custSegRebuy", "复购客户"), checked=(fSegment == "repurchasing"))}}
+                {{yield segmentedClose()}}
+                {{yield multiFilterOpen(id="customers-filter-tier", label=t("custFieldTier", "会员等级"), placeholder=t("custTierNone", "不限等级"))}}
+                    {{range _, tier := tiers}}
+                    {{yield multiFilterOpt(name="tier", value=tier.ID, label=tier.Name, checked=((isset(.FilterTiers) && has(.FilterTiers, tier.ID)) || fTier == tier.ID))}}
+                    {{end}}
+                {{yield multiFilterClose()}}
+                {{yield filterReset(href="/admin/customers", active=.FilterActive)}}
 
                 {* 高级筛选折叠：低频维度（复购次数 / RFM / 下单时间 / 注册时间）默认收起。
                    折叠块里的控件仍属于同一个 GET 表单 —— 收起不等于不提交：
@@ -109,15 +98,25 @@
                                 <option value="10"{{if fMinOrders == "10"}} selected{{end}}>{{ t("custMinOrders10", "下过 ≥10 单") }}</option>
                             </select>
                         </div>
-                        <div class="filter-field">
-                            <label for="customers-filter-rfm">{{ t("custFieldRfm", "RFM 分段") }}</label>
-                            <select class="form-select" id="customers-filter-rfm" name="rfm">
-                                <option value=""{{if fRfm == ""}} selected{{end}}>{{ t("custRfmAll", "不限分段") }}</option>
-                                <option value="vip"{{if fRfm == "vip"}} selected{{end}}>{{ t("custRfmVip", "高价值") }}</option>
-                                <option value="potential"{{if fRfm == "potential"}} selected{{end}}>{{ t("custRfmPromis", "潜力") }}</option>
-                                <option value="low_value"{{if fRfm == "low_value"}} selected{{end}}>{{ t("custRfmLow", "一般") }}</option>
-                            </select>
-                        </div>
+                        {{yield segmentedOpen(label=t("custFieldRfm", "RFM 分段"))}}
+                            {{yield segmentedOpt(name="rfm", value="", label=t("custRfmAll", "不限分段"), checked=(fRfm == ""))}}
+                            {{yield segmentedOpt(name="rfm", value="vip", label=t("custRfmVip", "高价值"), checked=(fRfm == "vip"))}}
+                            {{yield segmentedOpt(name="rfm", value="potential", label=t("custRfmPromis", "潜力"), checked=(fRfm == "potential"))}}
+                            {{yield segmentedOpt(name="rfm", value="low_value", label=t("custRfmLow", "一般"), checked=(fRfm == "low_value"))}}
+                        {{yield segmentedClose()}}
+                        {{yield segmentedOpen(label=t("custFieldAct", "活跃度"))}}
+                            {{yield segmentedOpt(name="activity", value="", label=t("custActAll", "不限"), checked=(fActivity == ""))}}
+                            {{yield segmentedOpt(name="activity", value="active", label=t("custActActive", "活跃客户"), checked=(fActivity == "active"))}}
+                            {{yield segmentedOpt(name="activity", value="inactive", label=t("custActInactive", "非活跃客户"), checked=(fActivity == "inactive"))}}
+                            {{yield segmentedOpt(name="activity", value="monthly", label=t("custActMonthly", "月度活跃"), checked=(fActivity == "monthly"))}}
+                        {{yield segmentedClose()}}
+                        {{yield segmentedOpen(label=t("custFieldChurn", "流失分层"))}}
+                            {{yield segmentedOpt(name="churn", value="", label=t("custActAll", "不限"), checked=(fChurn == ""))}}
+                            {{yield segmentedOpt(name="churn", value="yellow", label=t("custChurnYellow", "60 天 ~ 3 个月"), checked=(fChurn == "yellow"))}}
+                            {{yield segmentedOpt(name="churn", value="orange", label=t("custChurnOrange", "3 ~ 6 个月"), checked=(fChurn == "orange"))}}
+                            {{yield segmentedOpt(name="churn", value="red", label=t("custChurnRed", "6 ~ 9 个月"), checked=(fChurn == "red"))}}
+                            {{yield segmentedOpt(name="churn", value="black", label=t("custChurnBlack", "9 个月以上"), checked=(fChurn == "black"))}}
+                        {{yield segmentedClose()}}
                         <div class="filter-field">
                             <span class="filter-axis-label">{{ t("custOrderWindow", "下单时间") }}</span>
                             {{include "../partials/date_filter.html" map(
@@ -137,7 +136,8 @@
                                 "fromName", "registeredFrom", "toName", "registeredTo",
                                 "from", fFrom, "to", fTo,
                                 "presetName", "regPreset",
-                                "resetHref", "", "hint", "")}}
+                                "resetHref", "", "hint", "",
+                                "showActions", "0")}}
                         </div>
                     </div>
                 </details>

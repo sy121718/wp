@@ -68,10 +68,13 @@ type CustomersPageQuery struct {
 	SegmentFrom    string `form:"segmentFrom"`
 	SegmentTo      string `form:"segmentTo"`
 	MinOrders      string `form:"minOrders"`
-	Rfm            string `form:"rfm"`
-	Tier           string `form:"tier"`
-	Page           string `form:"page"`
-	Limit          string `form:"limit"`
+	Rfm   string   `form:"rfm"`
+	Activity string `form:"activity"`
+	Churn    string `form:"churn"`
+	Tier  string   `form:"-"`
+	Tiers []string `form:"tier"`
+	Page  string   `form:"page"`
+	Limit string   `form:"limit"`
 }
 
 // CustomerDetailPageQuery 是客户详情页的查询串输入：

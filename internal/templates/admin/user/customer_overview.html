@@ -1,20 +1,17 @@
-{* admin/user/customer_overview.html — 客户概览：区间的客户增长（新客 / 回头客 / 复购） *}
-{* 这一页只回答一个问题：这段时间客户是怎么变的。四个数全部由订单模块的一条聚合算好， *}
-{* 本页不做任何自己的算术 —— 口径的解释权只在拥有 orders 表的那个模块（见 AGENTS.md「聚合口径（跨模块只读）」）。 *}
+{* admin/user/customer_overview.html — 客户概览：客户增长（新老客户 / 留存 / RFM 分层） *}
+{* 四个数全部由订单模块的聚合算好，本页不做自己的算术 —— 口径解释权在拥有 orders 表的那个模块。 *}
 {* Jet 方言：range 用 `range _, x := .List` 形式时 `.` 仍指向根作用域，元素走绑定变量。 *}
 {{extends "../layout.html"}}
+{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("custOvTitle", "客户概览") }}{{end}}
 {{block topbarTitle()}}{{ t("custOvTitle", "客户概览") }}{{end}}
 {{block body()}}
-<div class="stack customers-page">
+<div class="stack fill-page customers-page">
 
     {* 时间筛选条走后台统一组件（admin/partials/date_filter.html）：快捷区间由模板声明、
        ui/daterange.js 负责算区间并填两个 date，档位字段恒为 custom；服务端
-       customerOverviewRangeOf 以 from/to 为先（?range= 只服务于老书签）。
-       原来那排 .range-bar 胶囊（服务端拼 URL）已随之删除。
-       注意 action 不带 project：本页原有胶囊也不带（点一下就丢工程上下文），本批不扩大范围。 *}
+       customerOverviewRangeOf 以 from/to 为先（?range= 只服务于老书签）。 *}
     {{include "../partials/date_filter.html" map(
-
         "idPrefix", "co",
         "formAction", "/admin/customers/overview",
         "fromName", "from", "toName", "to",
@@ -25,74 +22,158 @@
 
     {{if .HasErr}}
     <p class="badge badge-warning" role="alert">{{ t(.ErrKey, .ErrFallback) }}</p>
-    {{else if !.GrowthReady}}
-    {* 空态与错误分开：没有工程 / 区间内确实没人下单，都不是「出错了」。
-       但也有可能只是没接线 —— 上面那条 Err 已经覆盖了那种情况。 *}
+    {{end}}
+    {{if !.HasErr}}{{if !.GrowthReady}}
+    {* 空态与错误分开：没有工程 / 区间内确实没人下单，都不是「出错了」。 *}
     <p class="empty-state">{{ t("custOvEmpty", "这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</p>
-    {{else}}
-    <div class="stat-grid">
+    {{end}}{{end}}
+    {{if .GrowthReady}}
+    <section class="stat-grid">
         <div class="card stat-card">
             <div class="stat-label">{{ t("custOvOrdering", "区间下单客户") }}</div>
-            <div class="stat-value">{{.OrderingCustomers}}</div>
+            <div class="stat-value">{{.OrderingCustomers}}{{ if .OrderingChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .OrderingChg.Pct >= 0, "is-down", .OrderingChg.Pct < 0) }}" title="{{ t("custVsPrev", "较上一周期") }}">{{ if .OrderingChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.OrderingChg.Pct, 1) }}%</span>{{ end }}</div>
             <div class="stat-note">{{ t("custBuyersNote", "这段时间里有已付款订单的人数") }}</div>
         </div>
         <div class="card stat-card">
             <div class="stat-label">{{ t("custOvNew", "新客") }}</div>
-            <div class="stat-value">{{.NewCustomers}}</div>
-            <div class="stat-note">{{ t("custOvNewNote", "首次下单落在这段时间") }}</div>
+            <div class="stat-value">{{.NewCustomers}}{{ if .NewChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .NewChg.Pct >= 0, "is-down", .NewChg.Pct < 0) }}" title="{{ t("custVsPrev", "较上一周期") }}">{{ if .NewChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.NewChg.Pct, 1) }}%</span>{{ end }}</div>
+            <div class="stat-note">{{ t("custOvNewNote", "首次下单落在这段时间") }} · {{ fixed(.NewSharePct, 1) }}%</div>
         </div>
         <div class="card stat-card">
             <div class="stat-label">{{ t("custOvReturning", "回头客") }}</div>
-            <div class="stat-value">{{.ReturningCustomers}}</div>
-            <div class="stat-note">{{ t("custReturnNote", "首单在这段时间之前") }}</div>
+            <div class="stat-value">{{.ReturningCustomers}}{{ if .ReturningChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .ReturningChg.Pct >= 0, "is-down", .ReturningChg.Pct < 0) }}" title="{{ t("custVsPrev", "较上一周期") }}">{{ if .ReturningChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.ReturningChg.Pct, 1) }}%</span>{{ end }}</div>
+            <div class="stat-note">{{ t("custReturnNote", "首单在这段时间之前") }} · {{ fixed(.ReturningSharePct, 1) }}%</div>
         </div>
         <div class="card stat-card">
             <div class="stat-label">{{ t("custOvRebuyers", "复购客户") }}</div>
             <div class="stat-value">{{.Repurchasers}}</div>
-            <div class="stat-note">{{ t("custRebuyersTip", "其中新客：") }}{{.NewRepurchasers}}</div>
+            <div class="stat-note">{{ t("custRebuyersTip", "其中新客：") }}{{.NewRepurchasers}} · {{ t("custOvRebuyRate", "复购率") }} {{.RepurchaseRateLabel}}</div>
         </div>
-        <div class="card stat-card">
-            <div class="stat-label">{{ t("custOvRebuyRate", "复购率") }}</div>
-            <div class="stat-value">{{.RepurchaseRateLabel}}</div>
-            <div class="stat-note">{{ t("custRebuyRtNote", "复购人数 ÷ 区间下单客户") }}</div>
-        </div>
-    </div>
-    <div class="grid-split">
+    </section>
+    <p class="hint">{{ t("custCalNote", "口径：下单客户 = 区间内有已付款订单的人数；新客 = 首单落在这段区间；回头客 = 首单早于区间；复购客户 = 区间内下单 ≥ 2 单（复购率 =（新客中复购 + 回头客）÷ 下单客户）。") }}</p>
+
+    {{yield tabsOpen()}}
+    {{yield tabListOpen()}}
+        {{yield tabButton(panel="co-growth", label=t("custOvTabGrowth", "新老客户"), active=true)}}
+        {{yield tabButton(panel="co-rfm", label=t("custOvTabRfm", "RFM 分层"))}}
+    {{yield tabListClose()}}
+
+    {{yield tabPanelOpen(panel="co-growth", active=true)}}
+    <div class="stack">
+        {{if isset(.TrendPoints) && len(.TrendPoints) > 0}}
         <section class="card card-body">
-            <h2 class="card-title">{{ t("custOvNew", "新客") }} / {{ t("custOvReturning", "回头客") }}</h2>
-            {{if .NewPct + .ReturningPct > 0}}
-            <svg class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label="{{ t("custOvNew", "新客") }} / {{ t("custOvReturning", "回头客") }}">
-                {{if .NewPct > 0}}<rect class="stacked-seg-2" x="0" y="0" width="{{ fixed(.NewPct, 1) }}" height="14" rx="2"/>{{end}}
-                {{if .ReturningPct > 0}}<rect class="stacked-seg-1" x="{{ fixed(.ReturningX, 1) }}" y="0" width="{{ fixed(.ReturningPct, 1) }}" height="14" rx="2"/>{{end}}
+            <div class="page-actions">
+                <h2 class="card-title">{{ t("custOvTrend", "客户增长趋势") }}</h2>
+                <span class="hint">{{ if .TrendGrain == "week" }}{{ t("custGrainWeek", "按周") }}{{ else if .TrendGrain == "month" }}{{ t("custGrainMonth", "按月") }}{{ else }}{{ t("custGrainDay", "按日") }}{{ end }}</span>
+            </div>
+            <div class="compare-chart" data-compare-chart data-compare-order="time" data-compare-prev="1" data-max-items="400"
+                 data-label-sales="{{ t("custOvOrdering", "区间下单客户") }}"
+                 data-label-profit="{{ t("custOvNew", "新客") }}"
+                 data-label-units="{{ t("custOvReturning", "回头客") }}"
+                 data-label-margin="">
+                <div class="compare-chart-bar">
+                    <div class="compare-chart-legend" role="group" aria-label="{{ t("custOvTrend", "客户增长趋势") }}">
+                        <button type="button" class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
+                            <span class="compare-chart-swatch compare-chart-swatch--sales" aria-hidden="true"></span>
+                            <span>{{ t("custOvOrdering", "区间下单客户") }}</span>
+                        </button>
+                        <button type="button" class="compare-chart-legend-btn" data-compare-toggle="profit" aria-pressed="true">
+                            <span class="compare-chart-swatch compare-chart-swatch--profit" aria-hidden="true"></span>
+                            <span>{{ t("custOvNew", "新客") }}</span>
+                        </button>
+                        <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
+                            <span class="compare-chart-swatch compare-chart-swatch--units compare-chart-swatch--dash" aria-hidden="true"></span>
+                            <span>{{ t("custOvReturning", "回头客") }}</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="compare-chart-stage">
+                    <svg class="compare-chart-svg" role="img" aria-label="{{ t("custOvTrend", "客户增长趋势") }}"></svg>
+                    <div class="compare-chart-tooltip" hidden></div>
+                </div>
+                <ul class="sr-only" data-compare-chart-items>
+                    {{range _, p := .TrendPoints}}
+                    <li data-label="{{p.Label}}" data-sales="{{p.OrderingCustomers}}" data-profit="{{p.NewCustomers}}" data-units="{{p.ReturningCustomers}}"
+                        data-prev-sales="{{p.PrevOrderingCustomers}}" data-prev-profit="{{p.PrevNewCustomers}}" data-prev-units="{{p.PrevReturningCustomers}}"
+                        data-sales-text="{{p.OrderingCustomers}}" data-profit-text="{{p.NewCustomers}}">{{p.Label}}</li>
+                    {{end}}
+                </ul>
+            </div>
+            <p class="form-hint">{{ t("custPrevHint", "虚线为上一周期（等长紧邻区间）同位置的值；三条线都是「人数」。") }}</p>
+        </section>
+        {{end}}
+
+    </div>
+    {{yield tabPanelClose()}}
+
+    {{yield tabPanelOpen(panel="co-rfm")}}
+    <div class="stack">
+        <section class="card card-body">
+            <div class="page-actions">
+                <h2 class="card-title">{{ t("custOvTabRfm", "RFM 分层") }}</h2>
+                <a class="hint" style="margin-left:auto" href="{{ route("admin.user.customersRfm") }}">{{ t("custSeeAll", "查看全部 →") }}</a>
+            </div>
+            {{if !isset(.RfmReady) || !.RfmReady}}
+            <p class="hint">{{ t("custOvRfmEmpty", "这个区间没有可做 RFM 分层的客户。") }}</p>
+            {{else}}
+            <svg class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label="{{ t("custOvTabRfm", "RFM 分层") }}">
+                {{if .RfmVipW > 0}}<rect class="stacked-seg-2" x="0" y="0" width="{{ fixed(.RfmVipW, 1) }}" height="14" rx="2"/>{{end}}
+                {{if .RfmPotW > 0}}<rect class="stacked-seg-1" x="{{ fixed(.RfmPotX, 1) }}" y="0" width="{{ fixed(.RfmPotW, 1) }}" height="14" rx="2"/>{{end}}
+                {{if .RfmLowW > 0}}<rect class="stacked-seg-0" x="{{ fixed(.RfmLowX, 1) }}" y="0" width="{{ fixed(.RfmLowW, 1) }}" height="14" rx="2"/>{{end}}
             </svg>
             <div class="stacked-legend">
-                <span><span class="stacked-dot stacked-dot--ok"></span>{{ t("custOvNew", "新客") }}：{{.NewCustomers}}（{{ fixed(.NewPct, 1) }}%）</span>
-                <span><span class="stacked-dot"></span>{{ t("custOvReturning", "回头客") }}：{{.ReturningCustomers}}（{{ fixed(.ReturningPct, 1) }}%）</span>
+                {{range _, r := .RfmRows}}
+                <span><span class="stacked-dot"></span><a class="row-title-link" href="{{ queryURL(route("admin.user.customers"), "rfm", r.Key) }}">{{ t(r.Label, r.Label) }}</a>：{{ r.Count }}（{{ fixed(r.SharePct, 1) }}%）</span>
+                {{end}}
             </div>
-            {{else}}
-            <p class="hint">{{ t("custOvEmpty", "这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</p>
             {{end}}
         </section>
+
+        {{if isset(.RfmScoreSeries) && len(.RfmScoreSeries) > 0}}
         <section class="card card-body">
-            <h2 class="card-title">{{ t("custOvRebuyRate", "复购率") }} · {{.RepurchaseRateLabel}}</h2>
-            <div class="stack">
-                <div>
-                    <p class="form-hint">{{ t("custOvRebuyers", "复购客户") }}：{{.Repurchasers}} / {{.OrderingCustomers}}（{{ fixed(.RepurchasePct, 1) }}%）</p>
-                    <svg class="stacked-svg" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-label="{{ t("custOvRebuyRate", "复购率") }}">
-                        <rect class="hbar-track" x="0" y="0" width="100" height="12" rx="4"/>
-                        <rect class="hbar-fill hbar-fill--ok" x="0" y="0" width="{{ fixed(.RepurchasePct, 1) }}" height="12" rx="4"/>
-                    </svg>
-                </div>
-                <div>
-                    <p class="form-hint">{{ t("custRebuyersTip", "其中新客：") }}{{.NewRepurchasers}}（{{ fixed(.NewRepurchasePct, 1) }}%）</p>
-                    <svg class="stacked-svg" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-label="{{ t("custRebuyersTip", "其中新客：") }}">
-                        <rect class="hbar-track" x="0" y="0" width="100" height="12" rx="4"/>
-                        <rect class="hbar-fill" x="0" y="0" width="{{ fixed(.NewRepurchasePct, 1) }}" height="12" rx="4"/>
-                    </svg>
-                </div>
+            <div class="page-actions">
+                <h2 class="card-title">{{ t("custRfmDist", "R / F / M 分段分布") }}</h2>
+                <span class="hint">{{ t("custRfmDistAxis", "横轴是分值（1 低 → 5 高），三条线分别是最近下单 / 区间单数 / 消费金额的客户数。") }}</span>
             </div>
+            <div class="compare-chart" data-compare-chart data-compare-order="time" data-max-items="5"
+                 data-label-sales="{{ t("custRfmLastOrd", "最近下单") }}"
+                 data-label-profit="{{ t("custRfmColFreq", "区间单数") }}"
+                 data-label-units="{{ t("custRfmMon", "消费金额") }}"
+                 data-label-margin="">
+                <div class="compare-chart-bar">
+                    <div class="compare-chart-legend" role="group" aria-label="{{ t("custRfmDist", "R / F / M 分段分布") }}">
+                        <button type="button" class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
+                            <span class="compare-chart-swatch compare-chart-swatch--sales" aria-hidden="true"></span>
+                            <span>{{ t("custRfmLastOrd", "最近下单") }}（R）</span>
+                        </button>
+                        <button type="button" class="compare-chart-legend-btn" data-compare-toggle="profit" aria-pressed="true">
+                            <span class="compare-chart-swatch compare-chart-swatch--profit" aria-hidden="true"></span>
+                            <span>{{ t("custRfmColFreq", "区间单数") }}（F）</span>
+                        </button>
+                        <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
+                            <span class="compare-chart-swatch compare-chart-swatch--units compare-chart-swatch--dash" aria-hidden="true"></span>
+                            <span>{{ t("custRfmMon", "消费金额") }}（M）</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="compare-chart-stage">
+                    <svg class="compare-chart-svg" role="img" aria-label="{{ t("custRfmDist", "R / F / M 分段分布") }}"></svg>
+                    <div class="compare-chart-tooltip" hidden></div>
+                </div>
+                <ul class="sr-only" data-compare-chart-items>
+                    {{range _, p := .RfmScoreSeries}}
+                    <li data-label="{{p.Score}}" data-sales="{{p.Recency}}" data-profit="{{p.Frequency}}" data-units="{{p.Monetary}}"
+                        data-sales-text="{{p.Recency}}" data-profit-text="{{p.Frequency}}">{{p.Score}}</li>
+                    {{end}}
+                </ul>
+            </div>
+            <p class="form-hint">{{ t("custOvRfmNote", "RFM 按当期数据的五分位给 R / F / M 各打 1-5 分（5 最高）；总分 ≥12 高价值、≥8 潜力，其余一般。") }}</p>
         </section>
+        {{end}}
     </div>
+    {{yield tabPanelClose()}}
+
+    {{yield tabsClose()}}
     {{end}}
 </div>
 {{end}}

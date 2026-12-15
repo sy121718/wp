@@ -1,0 +1,130 @@
+{* admin/user/customer_activity.html — 客户活跃流失：观察点、活跃/非活跃、生命周期、流失分层 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("custActTitle", "活跃流失") }}{{end}}
+{{block topbarTitle()}}{{ t("custActTitle", "活跃流失") }}{{end}}
+{{block body()}}
+<div class="stack fill-page customers-page">
+
+    {{include "../partials/date_filter.html" map(
+        "idPrefix", "ca",
+        "formAction", "/admin/customers/activity",
+        "fromName", "from", "toName", "to",
+        "from", .Range.From, "to", .Range.To,
+        "presetName", "range",
+        "resetHref", "/admin/customers/activity",
+        "hint", .Range.From + " ~ " + .Range.To)}}
+
+    {{if .HasErr}}
+    <p class="badge badge-warning" role="alert">{{ t(.ErrKey, .ErrFallback) }}</p>
+    {{end}}
+    {{if !.HasErr}}{{if !.Ready}}
+    <p class="empty-state">{{ t("custActEmpty", "这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</p>
+    {{end}}{{end}}
+
+    {{if .Ready}}
+    <p class="hint">{{ t("custActObs", "观察点") }} {{ .ObservationDate }} · {{ t("custActBuyers", "区间下单客户") }} {{ .TotalBuyers }}</p>
+
+    <section class="stat-grid">
+        <div class="card stat-card">
+            <div class="stat-label">{{ t("custActActive", "活跃客户") }}</div>
+            <div class="stat-value">{{ .Active.Customers }}</div>
+            <div class="stat-note">{{ t("custActActPct", "占区间下单客户") }} {{ fixed(.ActivePct, 1) }}%</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-label">{{ t("custActMonthly", "月度活跃") }}</div>
+            <div class="stat-value">{{ .Active.Monthly }}</div>
+            <div class="stat-note">{{ t("custActMthNote", "观察当月与上一自然月都下过单") }}</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-label">{{ t("custActNm", "非月度活跃") }}</div>
+            <div class="stat-value">{{ .Active.NonMonthly }}</div>
+            <div class="stat-note">{{ t("custActNmNote", "60 天内有单，但不是连续两月") }}</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-label">{{ t("custActInactive", "非活跃客户") }}</div>
+            <div class="stat-value">{{ .Inactive.Customers }}</div>
+            <div class="stat-note">{{ t("custActInNote", "距末单超过 60 天") }}</div>
+        </div>
+    </section>
+
+    <div class="grid-split">
+        <section class="card card-body">
+            <h2 class="card-title">{{ t("custActLife", "生命周期分层") }}</h2>
+            <div class="table-wrap table-scroll" tabindex="0">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>{{ t("custActTier", "分层") }}</th>
+                        <th class="col-num">{{ t("custActActive", "活跃客户") }}</th>
+                        <th class="col-num">{{ t("custActMth", "月度") }}</th>
+                        <th class="col-num">{{ t("custActNmShort", "非月度") }}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {{range _, r := .LifeRows}}
+                    <tr>
+                        <td>{{ t(r.LabelKey, r.Key) }}</td>
+                        <td class="col-num">{{ r.Active }}</td>
+                        <td class="col-num">{{ r.Monthly }}</td>
+                        <td class="col-num">{{ r.NonMonthly }}</td>
+                    </tr>
+                    {{end}}
+                    </tbody>
+                </table>
+            </div>
+            <p class="form-hint">{{ t("custActLifeHint", "按首单至观察点的月数：<1 月 入门、1-5 月 白银、6-11 月 黄金、≥12 月 铂金。") }}</p>
+        </section>
+
+        <section class="card card-body">
+            <h2 class="card-title">{{ t("custActChurn", "流失分层") }}</h2>
+            <div class="table-wrap table-scroll" tabindex="0">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>{{ t("custChurnDays", "流失时长") }}</th>
+                        <th class="col-num">{{ t("custRfmColCust", "客户数") }}</th>
+                        <th>{{ t("custOvShare", "占比") }}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {{range _, r := .Churn}}
+                    <tr>
+                        <td>{{ t(r.LabelKey, r.Key) }}</td>
+                        <td class="col-num">{{ r.Customers }}</td>
+                        <td><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
+                    </tr>
+                    {{end}}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("custActDist", "非活跃客户的订单数分布") }}</h2>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th class="col-num">{{ t("custActOrdCnt", "订单数") }}</th>
+                    <th class="col-num">{{ t("custRfmColCust", "客户数") }}</th>
+                    <th>{{ t("custOvShare", "占比") }}</th>
+                </tr>
+                </thead>
+                <tbody>
+                {{range _, r := .OrderDist}}
+                <tr>
+                    <td class="col-num">{{ r.OrderCount }}</td>
+                    <td class="col-num">{{ r.Customers }}</td>
+                    <td><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
+                </tr>
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <p class="hint">{{ t("custActNote", "口径：观察点 = 区间末日；距末单 ≤60 天为活跃；月度活跃 = 观察当月与上一自然月都下过单；非活跃按距末单天数分四档（≤90 天 / ≤180 天 / ≤270 天 / 更长）。") }}</p>
+    {{end}}
+</div>
+{{end}}

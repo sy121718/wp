@@ -10,7 +10,7 @@
 {{block body()}}
 {{rows := .Rows}}
 
-<div class="stack customers-page">
+<div class="stack fill-page customers-page">
     {* 时间筛选条走后台统一组件（admin/partials/date_filter.html），与客户概览 / 群组同一份实现。
        原来那排 .range-bar 胶囊（服务端拼 URL）已删除。 *}
     {{yield listFilterOpen()}}
@@ -48,6 +48,37 @@
             <span><span class="stacked-dot"></span>{{ t("custRfmPossible", "潜力") }}：{{.Potential}}（{{ fixed(.PotentialWidth, 1) }}%）</span>
             <span><span class="stacked-dot stacked-dot--mute"></span>{{ t("custRfmLowValue", "一般") }}：{{.LowValue}}（{{ fixed(.LowValueWidth, 1) }}%）</span>
         </div>
+    </section>
+    {{end}}
+
+    {{if .RfmReady && isset(.ScoreRows) && len(.ScoreRows) > 0}}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("custRfmDist", "R / F / M 分段分布") }}</h2>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th class="col-num">{{ t("custRfmScore", "分值") }}</th>
+                    <th class="col-num">{{ t("custRfmLastOrd", "最近下单") }}（R）</th>
+                    <th class="col-num">{{ t("custRfmColFreq", "区间单数") }}（F）</th>
+                    <th class="col-num">{{ t("custRfmMon", "消费金额") }}（M）</th>
+                    <th class="col-num">{{ t("custRfmMFloor", "M 档门槛") }}</th>
+                </tr>
+                </thead>
+                <tbody>
+                {{range _, r := .ScoreRows}}
+                <tr>
+                    <td class="col-num">{{ r.Score }}</td>
+                    <td class="col-num">{{ r.Recency }}</td>
+                    <td class="col-num">{{ r.Frequency }}</td>
+                    <td class="col-num">{{ r.Monetary }}</td>
+                    <td class="col-num">{{ r.MonetaryMinLab }}</td>
+                </tr>
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+        <p class="form-hint">{{ t("custRfmDistHint", "5 分最高、1 分最低，按当期客户的五分位给分（越近 / 越多单 / 金额越大越高）；M 档门槛是该档客户里最小的消费金额。") }}</p>
     </section>
     {{end}}
 

@@ -86,7 +86,8 @@ var membershipFilterTruncatedLabel = userLabel{
 }
 
 func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, facing.Msg) {
-	if f.TierID <= 0 {
+	tierIDs := mergeCustomerTierIDs(f.TierID, f.TierIDs)
+	if len(tierIDs) == 0 {
 		return nil, facing.Msg{}
 	}
 	if h.membershipAdmin == nil || h.projects == nil {
@@ -102,12 +103,16 @@ func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, f userdto.Customer
 	}
 	ids := make([]int64, 0, membershipFilterPageSize)
 	for page := 1; page <= membershipFilterMaxPages; page++ {
-		rows, err := h.membershipAdmin.ListAssignments(ctx, &membershipdto.ListAssignmentsReq{
+		req := &membershipdto.ListAssignmentsReq{
 			ProjectID: list[0].ID,
-			TierID:    f.TierID,
+			TierIDs:   tierIDs,
 			Page:      page,
 			Size:      membershipFilterPageSize,
-		})
+		}
+		if len(tierIDs) == 1 {
+			req.TierID = tierIDs[0]
+		}
+		rows, err := h.membershipAdmin.ListAssignments(ctx, req)
 		if err != nil {
 			return nil, membershipFilterUnavailableLabel.msg()
 		}
@@ -120,6 +125,26 @@ func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, f userdto.Customer
 	}
 
 	return nil, membershipFilterTruncatedLabel.msg()
+}
+
+func mergeCustomerTierIDs(single int64, many []int64) []int64 {
+	seen := make(map[int64]struct{}, len(many)+1)
+	out := make([]int64, 0, len(many)+1)
+	appendID := func(id int64) {
+		if id <= 0 {
+			return
+		}
+		if _, ok := seen[id]; ok {
+			return
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	appendID(single)
+	for _, id := range many {
+		appendID(id)
+	}
+	return out
 }
 
 var membershipFilterUnavailableLabel = userLabel{
@@ -182,7 +207,51 @@ func customerRfmPageData(title string, rng userdto.CustomerOverviewRangeResp,
 	view.VipWidth, view.PotentialWidth, view.LowValueWidth = rw[0], rw[1], rw[2]
 	view.PotentialX, view.LowValueX = rx[1], rx[2]
 	view.SegmentTabs = customerRfmSegmentTabs(res, segment, rng)
+	view.ScoreRows = customerRfmScoreRows(res)
 	return view
+}
+
+// customerRfmScoreRows 把 R / F / M 三个维度的分值分布并成一行（5 → 1）。
+func customerRfmScoreRows(res *orderdto.CustomerRfmResp) []*userdto.RfmScoreRowResp {
+	if res == nil || len(res.Dimensions) == 0 {
+		return nil
+	}
+	byScore := map[int]*userdto.RfmScoreRowResp{}
+	get := func(score int) *userdto.RfmScoreRowResp {
+		if row, ok := byScore[score]; ok {
+			return row
+		}
+		row := &userdto.RfmScoreRowResp{Score: score}
+		byScore[score] = row
+		return row
+	}
+	for _, dim := range res.Dimensions {
+		if dim == nil {
+			continue
+		}
+		for _, b := range dim.Buckets {
+			if b == nil || b.Score <= 0 {
+				continue
+			}
+			row := get(b.Score)
+			switch dim.Key {
+			case "recency":
+				row.Recency = b.Customers
+			case "frequency":
+				row.Frequency = b.Customers
+			case "monetary":
+				row.Monetary = b.Customers
+				row.MonetaryMinLab = b.MinMonetaryLabel
+			}
+		}
+	}
+	out := make([]*userdto.RfmScoreRowResp, 0, len(byScore))
+	for score := 5; score >= 1; score-- {
+		if row, ok := byScore[score]; ok {
+			out = append(out, row)
+		}
+	}
+	return out
 }
 
 func customerRfmSegmentTabs(res *orderdto.CustomerRfmResp, active string, rng userdto.CustomerOverviewRangeResp) []userdto.RfmSegmentTabResp {

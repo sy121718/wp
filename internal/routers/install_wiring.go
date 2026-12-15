@@ -194,7 +194,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 	})
 	w.users.Link(userhttp.UserDeps{
 		Orders: orders, Growth: orders, Segments: orders,
-		Rfm: orders, Cohort: orders,
+		Rfm: orders, Cohort: orders, Activity: orders,
 		Membership:      w.membership.Service,
 		MembershipAdmin: w.membership.Service,
 		MembershipTiers: w.membership.Service,

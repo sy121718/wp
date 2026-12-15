@@ -83,6 +83,29 @@ type CustomerCohortPageResp struct {
 	RepurchasePct       float64
 	NewRepurchasePct    float64
 
+	// —— 客户概览（重构）：环比 / 客户趋势 / RFM 分层 ——
+	OrderingChg  CustomerChange
+	NewChg       CustomerChange
+	ReturningChg CustomerChange
+	// NewSharePct / ReturningSharePct 是新客 / 回头客占区间下单客户的百分比。
+	NewSharePct       float64
+	ReturningSharePct float64
+	// TrendGrain / TrendPoints 是客户增长趋势折线（新客 / 回头客 / 下单客户，按日周月）。
+	TrendGrain  string
+	TrendPoints []*CustomerTrendPoint
+	// RfmReady 为 false 表示 RFM 端口未接或数据没拿到；RfmRows 是 VIP / 潜力 / 低价值 三行。
+	RfmReady     bool
+	RfmCustomers int64
+	RfmRows      []*CustomerRfmSegRow
+	// RfmVipW / RfmPotW / RfmLowW（及起点 RfmPotX / RfmLowX）是分段堆叠条的宽度与偏移。
+	RfmVipW float64
+	RfmPotW float64
+	RfmLowW float64
+	RfmPotX float64
+	RfmLowX float64
+	// RfmScoreSeries 是 R / F / M 三维度按分值 1→5 的点（折线图用）。
+	RfmScoreSeries []*RfmScoreRowResp
+
 	Pagination pagination.Page
 }
 
@@ -139,6 +162,18 @@ type CustomerRfmPageResp struct {
 	LowValueX      float64
 
 	Pagination pagination.Page
+
+	// ScoreRows 是 R / F / M 分值分布（5 → 1），三个维度的客户数 + M 档门槛文本。
+	ScoreRows []*RfmScoreRowResp
+}
+
+// RfmScoreRowResp 是 R / F / M 分段分布的一行。
+type RfmScoreRowResp struct {
+	Score          int
+	Recency        int64
+	Frequency      int64
+	Monetary       int64
+	MonetaryMinLab string
 }
 
 // MembershipTierOptionResp 是会员等级筛选项。
@@ -201,9 +236,12 @@ type CustomersListPageResp struct {
 	FilterVerified    int
 	FilterLocked      bool
 	FilterTier        string
+	FilterTiers       []string
 	FilterMinOrders   string
 	FilterSegment     string
 	FilterRfm         string
+	FilterActivity    string
+	FilterChurn       string
 	FilterSegmentFrom string
 	FilterSegmentTo   string
 	FilterFrom        string
@@ -286,4 +324,93 @@ type CustomerDetailPageResp struct {
 	HasMembershipNotice       bool
 	MembershipNoticeKey       string
 	MembershipNoticeFallback  string
+}
+
+// CustomerChange 是客户概览 KPI 的环比（与等长紧邻的上一周期比较）。
+type CustomerChange struct {
+	// HasPrev 为 false 表示上一周期没有可比基数（值为 0），模板不画环比。
+	HasPrev bool
+	Pct     float64
+}
+
+// CustomerTrendPoint 是客户增长趋势的一个时间桶（下单客户 / 新客 / 回头客）。
+type CustomerTrendPoint struct {
+	Label string
+
+	OrderingCustomers  int64
+	NewCustomers       int64
+	ReturningCustomers int64
+
+	// Prev* 是上一周期同一桶的值，供趋势图叠加上一期虚线。
+	PrevOrderingCustomers  int64
+	PrevNewCustomers       int64
+	PrevReturningCustomers int64
+}
+
+// CustomerRfmSegRow 是客户概览「RFM 分层」的一行（vip / potential / low_value）。
+type CustomerRfmSegRow struct {
+	Key      string
+	Label    string
+	Count    int64
+	SharePct float64
+}
+
+// CustomerActivitySliceResp 是活跃度分层的一行（生命周期 tier / 流失档）。
+type CustomerActivitySliceResp struct {
+	Key       string
+	LabelKey  string
+	Customers int64
+	SharePct  float64
+}
+
+// CustomerActivityGroupResp 是活跃 / 非活跃一组的汇总与生命周期分层。
+type CustomerActivityGroupResp struct {
+	Customers  int64
+	Monthly    int64
+	NonMonthly int64
+
+	Lifecycle           []*CustomerActivitySliceResp
+	MonthlyLifecycle    []*CustomerActivitySliceResp
+	NonMonthlyLifecycle []*CustomerActivitySliceResp
+}
+
+// CustomerActivityLifeRow 是生命周期分层的一行（活跃 / 月度活跃 / 非月度活跃 三个数）。
+type CustomerActivityLifeRow struct {
+	Key       string
+	LabelKey  string
+	Active    int64
+	Monthly   int64
+	NonMonthly int64
+}
+
+// CustomerActivityDistResp 是非活跃客户的订单数分布一行。
+type CustomerActivityDistResp struct {
+	OrderCount int64
+	Customers  int64
+	SharePct   float64
+}
+
+// CustomerActivityPageResp 是「活跃流失」分析页的渲染数据。
+// 口径：观察点 = 区间末日；距末单 ≤60 天为活跃；月度活跃 = 观察当月与上一自然月都下过单。
+type CustomerActivityPageResp struct {
+	Title string
+	Path  string
+	Range CustomerOverviewRangeResp
+
+	ErrKey      string
+	ErrFallback string
+	HasErr      bool
+
+	Ready           bool
+	ObservationDate string
+	TotalBuyers     int64
+	ActivePct       float64
+
+	Active   CustomerActivityGroupResp
+	Inactive CustomerActivityGroupResp
+	// LifeRows 是生命周期四档 × (活跃 / 月度活跃 / 非月度活跃) 的并排一行。
+	LifeRows []*CustomerActivityLifeRow
+
+	Churn     []*CustomerActivitySliceResp
+	OrderDist []*CustomerActivityDistResp
 }

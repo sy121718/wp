@@ -200,6 +200,7 @@ type UserDeps struct {
 	Segments        ordercontract.CustomerSegmentReader
 	Rfm             ordercontract.CustomerRfmReader
 	Cohort          ordercontract.CustomerCohortReader
+	Activity        ordercontract.CustomerActivityReader
 	Membership      membershipcontract.Reader
 	MembershipAdmin membershipcontract.AssignmentAdminPort
 	MembershipTiers membershipcontract.TierAdminPort
@@ -236,6 +237,9 @@ func (m *UserModule) Link(d UserDeps) {
 	if d.Cohort != nil {
 		m.Deps.Cohort = d.Cohort
 	}
+	if d.Activity != nil {
+		m.Deps.Activity = d.Activity
+	}
 	if d.Membership != nil {
 		m.Deps.Membership = d.Membership
 	}
@@ -259,7 +263,7 @@ func (m *UserModule) Setup() error {
 	setupUserRoutes(p.Router, p.API, m.Service)
 	SetVisitorLoginProbe(m.Service)
 	setupCustomerPages(p.AdminPages, m.Service, m.Deps.Orders, m.Deps.Projects, m.Deps.Membership,
-		m.Deps.Growth, m.Deps.Segments, m.Deps.Rfm, m.Deps.Cohort, m.Deps.MembershipAdmin, m.Deps.MembershipTiers)
+		m.Deps.Growth, m.Deps.Segments, m.Deps.Rfm, m.Deps.Cohort, m.Deps.Activity, m.Deps.MembershipAdmin, m.Deps.MembershipTiers)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
 			return err
@@ -278,6 +282,7 @@ func setupCustomerPages(pages *web.Router,
 	segments ordercontract.CustomerSegmentReader,
 	rfm ordercontract.CustomerRfmReader,
 	cohort ordercontract.CustomerCohortReader,
+	activity ordercontract.CustomerActivityReader,
 	membershipAdmin membershipcontract.AssignmentAdminPort,
 	membershipTiers membershipcontract.TierAdminPort) {
 	if pages == nil {
@@ -288,7 +293,7 @@ func setupCustomerPages(pages *web.Router,
 		Orders: orders, Projects: projects,
 		Ports: CustomerPagePorts{
 			Membership: membership, Growth: growth, Segments: segments,
-			Rfm: rfm, Cohort: cohort,
+			Rfm: rfm, Cohort: cohort, Activity: activity,
 			MembershipAdmin: membershipAdmin, MembershipTiers: membershipTiers,
 		},
 	})
@@ -308,6 +313,10 @@ func setupCustomerPages(pages *web.Router,
 	pages.GET("/customers/cohort",
 		mw.PageAuthz("/api/customer/list"),
 		h.CustomerCohortPage).Name("admin.user.customersCohort")
+
+	pages.GET("/customers/activity",
+		mw.PageAuthz("/api/customer/list"),
+		h.CustomerActivityPage).Name("admin.user.customersActivity")
 
 	pages.GET("/customers/detail",
 		mw.PageAuthz("/api/customer/list"),

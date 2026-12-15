@@ -347,6 +347,214 @@
       "remark": "admin/customer_detail.html"
     },
     {
+      "key": "custActActPct",
+      "value": "占区间下单客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActActive",
+      "value": "活跃客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActAll",
+      "value": "不限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html"
+    },
+    {
+      "key": "custActBuyers",
+      "value": "区间下单客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActChurn",
+      "value": "流失分层",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActDist",
+      "value": "非活跃客户的订单数分布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActEmpty",
+      "value": "这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActGold",
+      "value": "黄金",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActInNote",
+      "value": "距末单超过 60 天",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActInactive",
+      "value": "非活跃客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActLife",
+      "value": "生命周期分层",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActLifeHint",
+      "value": "按首单至观察点的月数：<1 月 入门、1-5 月 白银、6-11 月 黄金、≥12 月 铂金。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActMonthly",
+      "value": "月度活跃",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActMth",
+      "value": "月度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActMthNote",
+      "value": "观察当月与上一自然月都下过单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActNm",
+      "value": "非月度活跃",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActNmNote",
+      "value": "60 天内有单，但不是连续两月",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActNmShort",
+      "value": "非月度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActNote",
+      "value": "口径：观察点 = 区间末日；距末单 ≤60 天为活跃；月度活跃 = 观察当月与上一自然月都下过单；非活跃按距末单天数分四档（≤90 天 / ≤180 天 / ≤270 天 / 更长）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActObs",
+      "value": "观察点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActOrdCnt",
+      "value": "订单数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActPlatinum",
+      "value": "铂金",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActSilver",
+      "value": "白银",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActStarter",
+      "value": "入门",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActTier",
+      "value": "分层",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActTitle",
+      "value": "活跃流失",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
       "key": "custActionAcc",
       "value": "这个账号",
       "scope": "admin_ui",
@@ -505,6 +713,54 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customer_overview.html: KPI 注释（区间下单客户）"
+    },
+    {
+      "key": "custCalNote",
+      "value": "口径：下单客户 = 区间内有已付款订单的人数；新客 = 首单落在这段区间；回头客 = 首单早于区间；复购客户 = 区间内下单 ≥ 2 单（复购率 =（新客中复购 + 回头客）÷ 下单客户）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custChurnBlack",
+      "value": "9 个月以上",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custChurnDays",
+      "value": "流失时长",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custChurnOrange",
+      "value": "3 ~ 6 个月",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custChurnRed",
+      "value": "6 ~ 9 个月",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custChurnYellow",
+      "value": "60 天 ~ 3 个月",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
     },
     {
       "key": "custCohColCoh",
@@ -811,6 +1067,22 @@
       "remark": "admin/customer_detail.html"
     },
     {
+      "key": "custFieldAct",
+      "value": "活跃度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html"
+    },
+    {
+      "key": "custFieldChurn",
+      "value": "流失分层",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html"
+    },
+    {
       "key": "custFieldRegAt",
       "value": "注册时间（起）",
       "scope": "admin_ui",
@@ -857,6 +1129,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/customers.html"
+    },
+    {
+      "key": "custFiltActNA",
+      "value": "按活跃度筛选暂时不可用（数据没接上），请先用其它条件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html"
     },
     {
       "key": "custFiltRfmNA",
@@ -929,6 +1209,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "customer page parameter-level notice"
+    },
+    {
+      "key": "custGrainDay",
+      "value": "按日",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custGrainMonth",
+      "value": "按月",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custGrainWeek",
+      "value": "按周",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
     },
     {
       "key": "custHeading",
@@ -1299,6 +1603,46 @@
       "remark": "admin/user/customer_overview.html: KPI 标签（回头客）"
     },
     {
+      "key": "custOvRfmEmpty",
+      "value": "这个区间没有可做 RFM 分层的客户。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custOvRfmNote",
+      "value": "RFM 按当期数据的五分位给 R / F / M 各打 1-5 分（5 最高）；总分 ≥12 高价值、≥8 潜力，其余一般。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custOvShare",
+      "value": "占比",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custOvTabGrowth",
+      "value": "新老客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custOvTabRfm",
+      "value": "RFM 分层",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
       "key": "custOvTitle",
       "value": "客户概览",
       "scope": "admin_ui",
@@ -1307,12 +1651,28 @@
       "remark": "admin/user/customer_overview.html: 页标题"
     },
     {
+      "key": "custOvTrend",
+      "value": "客户增长趋势",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
       "key": "custPhKeywShort",
       "value": "邮箱 / 用户名 / 昵称 / 展示名",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "custPrevHint",
+      "value": "虚线为上一周期（等长紧邻区间）同位置的值；三条线都是「人数」。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
     },
     {
       "key": "custPwdHint",
@@ -1419,6 +1779,30 @@
       "remark": "admin/user/customer_rfm.html: 距今天数后缀"
     },
     {
+      "key": "custRfmDist",
+      "value": "R / F / M 分段分布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html"
+    },
+    {
+      "key": "custRfmDistAxis",
+      "value": "横轴是分值（1 低 → 5 高），三条线分别是最近下单 / 区间单数 / 消费金额的客户数。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html"
+    },
+    {
+      "key": "custRfmDistHint",
+      "value": "5 分最高、1 分最低，按当期客户的五分位给分（越近 / 越多单 / 金额越大越高）；M 档门槛是该档客户里最小的消费金额。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html"
+    },
+    {
       "key": "custRfmEmpty",
       "value": "这段时间里没有可分析的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。",
       "scope": "admin_ui",
@@ -1449,6 +1833,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customer_rfm.html: 分段名（一般）"
+    },
+    {
+      "key": "custRfmMFloor",
+      "value": "M 档门槛",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html"
+    },
+    {
+      "key": "custRfmMon",
+      "value": "消费金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html"
     },
     {
       "key": "custRfmMonetary",
@@ -1497,6 +1897,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customer_rfm.html: 区间回显前缀"
+    },
+    {
+      "key": "custRfmScore",
+      "value": "分值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html"
     },
     {
       "key": "custRfmScores",
@@ -1553,6 +1961,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customers.html: RFM 选项（高价值）"
+    },
+    {
+      "key": "custSeeAll",
+      "value": "查看全部 →",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
     },
     {
       "key": "custSegRebuy",
@@ -1641,6 +2057,14 @@
       "httpCode": 0,
       "category": "admin.user",
       "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
+      "key": "custVsPrev",
+      "value": "较上一周期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
     },
     {
       "key": "custWriteNoJs",

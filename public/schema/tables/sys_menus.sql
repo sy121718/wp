@@ -94,9 +94,9 @@ INSERT INTO public.sys_menus VALUES
 	(54, 'product:tag_recalc', '重算商品标签', 50, 3, '', '', '', '', 1, 0, 0, 1, 43, NULL, 0, '2026-11-15 20:36:55.205987+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'product.tag_recalc'),
 	(56, 'product:pricing_preview', '预览定价', 55, 3, '', '', '', '', 1, 0, 0, 1, 50, NULL, 0, '2026-11-15 20:36:55.212196+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'product.pricing_preview'),
 	(57, 'product:pricing_apply', '应用定价', 55, 3, '', '', '', '', 1, 0, 0, 1, 51, NULL, 0, '2026-11-15 20:36:55.212196+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'product.pricing_apply'),
-	(59, 'inventory:warehouse_create', '新建仓库', 58, 3, '', '', '', '', 1, 0, 0, 1, 60, NULL, 0, '2026-11-15 20:36:55.218377+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'inventory.warehouse_create'),
-	(60, 'inventory:warehouse_update', '修改仓库', 58, 3, '', '', '', '', 1, 0, 0, 1, 61, NULL, 0, '2026-11-15 20:36:55.218377+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'inventory.warehouse_update'),
-	(61, 'inventory:warehouse_delete', '删除仓库', 58, 3, '', '', '', '', 1, 0, 0, 1, 62, NULL, 0, '2026-11-15 20:36:55.218377+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'inventory.warehouse_delete'),
+	(59, 'inventory:warehouse_create', '新建仓库', 3, 3, '', '', '', '', 1, 0, 0, 1, 60, NULL, 0, '2026-11-15 20:36:55.218377+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'inventory.warehouse_create'),
+	(60, 'inventory:warehouse_update', '修改仓库', 3, 3, '', '', '', '', 1, 0, 0, 1, 61, NULL, 0, '2026-11-15 20:36:55.218377+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'inventory.warehouse_update'),
+	(61, 'inventory:warehouse_delete', '删除仓库', 3, 3, '', '', '', '', 1, 0, 0, 1, 62, NULL, 0, '2026-11-15 20:36:55.218377+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'inventory.warehouse_delete'),
 	(63, 'inventory:source_create', '货源管理', 62, 3, '', '', '', '', 1, 0, 0, 1, 70, NULL, 0, '2026-11-15 20:36:55.227349+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'inventory.source_create'),
 	(64, 'inventory:source_update', '货源管理', 62, 3, '', '', '', '', 1, 0, 0, 1, 71, NULL, 0, '2026-11-15 20:36:55.227349+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'inventory.source_update'),
 	(65, 'inventory:source_delete', '货源管理', 62, 3, '', '', '', '', 1, 0, 0, 1, 72, NULL, 0, '2026-11-15 20:36:55.227349+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'inventory.source_delete'),
@@ -135,7 +135,6 @@ INSERT INTO public.sys_menus VALUES
 	(111, 'seo:audit', 'SEO 控制台', 238, 2, '/admin/seo', '', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, 'navSeo'),
 	(55, 'product:pricing_rules', '定价工具', 95, 2, '/admin/product-pricing', 'view.product.pricing', '', '', 1, 0, 0, 1, 6, NULL, 0, '2026-11-15 20:36:55.212196+08', 0, '2026-11-15 20:36:55.599084+08', NULL, 'navProdPricing'),
 	(112, 'mail:campaign_list', '群发活动', 122, 2, '/admin/mail/campaigns', '', '', 'send', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:56.003241+08', NULL, 'navCampaigns'),
-	(58, 'inventory:warehouse_list', '库存概览', 2, 2, '/admin/inventory', 'view.inventory', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.218377+08', 0, '2026-11-15 20:36:56.217957+08', NULL, 'navInvSum'),
 	(62, 'inventory:source_list', '货源管理', 2, 2, '/admin/inventory/sources', 'view.inventory.sources', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-11-15 20:36:55.227349+08', 0, '2026-11-15 20:36:56.217957+08', NULL, 'navInvSources'),
 	(66, 'inventory:purchase_list', '采购入库', 2, 2, '/admin/inventory/purchases', 'view.inventory.purchases', '', '', 1, 0, 0, 1, 6, NULL, 0, '2026-11-15 20:36:55.231493+08', 0, '2026-11-15 20:36:56.217957+08', NULL, 'navPurchases'),
 	(115, NULL, '仪表盘', 0, 2, '/admin', '', '', 'layout-dashboard', 1, 0, 1, 1, 0, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, 'navDashboard'),
@@ -276,7 +275,7 @@ INSERT INTO public.sys_menus VALUES
 	(214, 'order:note', '订单备注', 89, 3, '', '', '', '', 1, 0, 0, 1, 16, NULL, 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00', NULL, 'order.note'),
 	(215, 'order:return_approve', '同意退货', 108, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00', NULL, 'order.return_approve'),
 	(216, 'order:return_reject', '拒绝退货', 108, 3, '', '', '', '', 1, 0, 0, 1, 14, NULL, 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00', NULL, 'order.return_reject'),
-	(218, 'inventory:stock_change', '库存调整', 58, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00', NULL, 'inventory.stock_change'),
+	(218, 'inventory:stock_change', '库存调整', 3, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00', NULL, 'inventory.stock_change'),
 	(219, 'product:detail_template_create', '新建详情模板', 36, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00', NULL, 'product.detail_template_create'),
 	(220, 'product:detail_template_apply', '切换详情模板', 36, 3, '', '', '', '', 1, 0, 0, 1, 14, NULL, 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00', NULL, 'product.detail_template_apply'),
 	(221, 'product:detail_template_publish', '发布详情页', 36, 3, '', '', '', '', 1, 0, 0, 1, 15, NULL, 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00', NULL, 'product.detail_template_publish'),
@@ -382,7 +381,6 @@ INSERT INTO public.sys_menus VALUES
 
 INSERT INTO public.sys_menus VALUES
 	(269, 'inventory:overview', '仓库概览', 2, 2, '/admin/inventory/overview', '', '', 'chart-bar', 1, 0, 0, 1, 0, '库存货值 / 各仓出库对比 / SKU 排行 / 实时预警', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'ovWhTitle'),
-	(270, 'inventory:sku_catalog', 'SKU 目录', 2, 2, '/admin/inventory/skus-catalog', '', '', 'tag', 1, 0, 0, 1, 1, 'SKU 主档：名称 / 规格 / 条码 / 预警覆盖', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'skuCatTitle'),
 	(271, 'inventory:alerts', '库存预警', 2, 2, '/admin/inventory/alerts', '', '', 'alert-triangle', 1, 0, 0, 1, 5, '缺货 / 低库存 / 积压三级预警', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'alertsTitle'),
 	(272, 'inventory:settings', '仓库设置', 2, 2, '/admin/inventory/settings', '', '', 'settings', 1, 0, 0, 1, 9, '动态预警参数与凭证要求', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'invSetTitle'),
 	(273, 'inventory:purchase_overview', '采购概览', 2, 2, '/admin/inventory/purchases/overview', '', '', 'chart-line', 1, 0, 0, 1, 7, '本期采购额 / 账龄 / 供应商占比 / 汇兑差异', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'poOvTitle'),
@@ -442,6 +440,11 @@ INSERT INTO public.sys_menus VALUES
 	(321, 'mail:segment_delete', '删除分群', 315, 3, '', '', '', '', 1, 0, 0, 1, 14, NULL, 0, '2026-12-09 01:00:00+00', 0, '2026-12-09 01:00:00+00', NULL, 'mail.segment_delete'),
 	(322, 'traffic:index_import', '导入收录快照', 248, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-12-09 01:00:00+00', 0, '2026-12-09 01:00:00+00', NULL, 'traffic.index_import'),
 	(323, 'traffic:crawl', '抓取诊断', 248, 3, '', '', '', '', 1, 0, 0, 1, 14, NULL, 0, '2026-12-09 01:00:00+00', 0, '2026-12-09 01:00:00+00', NULL, 'traffic.crawl')
+ON CONFLICT DO NOTHING;
+
+
+INSERT INTO public.sys_menus VALUES
+	(324, 'user:customer_list', '活跃流失', 129, 2, '/admin/customers/activity', '', '', '', 1, 0, 0, 1, 5, '客户活跃度：活跃 / 流失分层与生命周期', 0, '2026-12-14 00:00:00+00', 0, '2026-12-14 00:00:00+00', NULL, 'navCustActivity')
 ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_menus_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menus), true);

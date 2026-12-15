@@ -24,6 +24,10 @@ func (f *fakeGrowthReader) CustomerGrowthByRange(_ context.Context, req *orderdt
 	return f.res, f.err
 }
 
+func (f *fakeGrowthReader) CustomerGrowthTrendByRange(_ context.Context, _ *orderdto.CustomerGrowthTrendReq) (*orderdto.CustomerGrowthTrendResp, error) {
+	return &orderdto.CustomerGrowthTrendResp{}, nil
+}
+
 func TestCustomerOverviewRangeOfPresets(t *testing.T) {
 
 	now := time.Date(2026, 10, 5, 12, 0, 0, 0, time.UTC)
@@ -133,7 +137,7 @@ func TestCustomerOverviewPageDataWithoutGrowth(t *testing.T) {
 	data := customerOverviewPageData(
 		"客户概览",
 		userdto.CustomerOverviewRangeResp{Key: "month", From: "2026-10-01", To: "2026-10-05"},
-		nil, facing.Msg{Key: customerUnavailableLabel.key, Fallback: customerUnavailableLabel.fallback})
+		nil, nil, nil, nil, facing.Msg{Key: customerUnavailableLabel.key, Fallback: customerUnavailableLabel.fallback})
 	if data.GrowthReady != false {
 		t.Error("没拿到数据时 GrowthReady 必须是 false（模板据此渲染空态而不是一片 0）")
 	}
@@ -151,7 +155,7 @@ func TestCustomerOverviewPageDataCarriesGrowth(t *testing.T) {
 		&orderdto.CustomerGrowthResp{
 			OrderingCustomers: 8, NewCustomers: 3, ReturningCustomers: 5,
 			Repurchasers: 4, NewRepurchasers: 1, RepurchaseRateLabel: "50.0%",
-		}, facing.Msg{})
+		}, nil, nil, nil, facing.Msg{})
 	if data.GrowthReady != true {
 		t.Fatal("拿到数据时 GrowthReady 应为 true")
 	}

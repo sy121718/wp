@@ -347,6 +347,214 @@
       "remark": "admin/customer_detail.html"
     },
     {
+      "key": "custActActPct",
+      "value": "of ordering customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActActive",
+      "value": "Active customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActAll",
+      "value": "Any",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html"
+    },
+    {
+      "key": "custActBuyers",
+      "value": "Ordering customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActChurn",
+      "value": "Churn tiers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActDist",
+      "value": "Order count of inactive customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActEmpty",
+      "value": "No customers to analyse in this range. Try another period.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActGold",
+      "value": "Gold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActInNote",
+      "value": "No order for more than 60 days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActInactive",
+      "value": "Inactive customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActLife",
+      "value": "Lifecycle tiers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActLifeHint",
+      "value": "Months from first order to the observation date: <1 starter, 1-5 silver, 6-11 gold, >=12 platinum.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActMonthly",
+      "value": "Monthly active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActMth",
+      "value": "Monthly",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActMthNote",
+      "value": "Ordered in the observation month and the previous one",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActNm",
+      "value": "Non-monthly active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActNmNote",
+      "value": "Ordered within 60 days, but not in two consecutive months",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActNmShort",
+      "value": "Non-monthly",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActNote",
+      "value": "Definitions: observation date = last day of the range; active = last order within 60 days; monthly active = ordered in both the observation month and the previous calendar month; inactive is split by days since last order (<=90 / <=180 / <=270 / longer).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActObs",
+      "value": "Observation date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActOrdCnt",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActPlatinum",
+      "value": "Platinum",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActSilver",
+      "value": "Silver",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActStarter",
+      "value": "Starter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActTier",
+      "value": "Tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custActTitle",
+      "value": "Activity & churn",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
       "key": "custActionAcc",
       "value": " this account",
       "scope": "admin_ui",
@@ -505,6 +713,54 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customer_overview.html: KPI 注释（区间下单客户）"
+    },
+    {
+      "key": "custCalNote",
+      "value": "Definitions: ordering customers = customers with paid orders in the range; new = first order inside the range; returning = first order before the range; repurchasers = 2+ orders in the range (repurchase rate = (new customers who repurchased + returning customers) / ordering customers).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custChurnBlack",
+      "value": "9+ months",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custChurnDays",
+      "value": "Days since last order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custChurnOrange",
+      "value": "3 ~ 6 months",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custChurnRed",
+      "value": "6 ~ 9 months",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custChurnYellow",
+      "value": "60 days ~ 3 months",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
     },
     {
       "key": "custCohColCoh",
@@ -811,6 +1067,22 @@
       "remark": "admin/customer_detail.html"
     },
     {
+      "key": "custFieldAct",
+      "value": "Activity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html"
+    },
+    {
+      "key": "custFieldChurn",
+      "value": "Churn tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html"
+    },
+    {
       "key": "custFieldRegAt",
       "value": "Registered from",
       "scope": "admin_ui",
@@ -857,6 +1129,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/customers.html"
+    },
+    {
+      "key": "custFiltActNA",
+      "value": "Activity filtering is not available right now (data not wired). Use other filters for now.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customers.html"
     },
     {
       "key": "custFiltRfmNA",
@@ -929,6 +1209,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "customer page parameter-level notice"
+    },
+    {
+      "key": "custGrainDay",
+      "value": "Daily",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custGrainMonth",
+      "value": "Monthly",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custGrainWeek",
+      "value": "Weekly",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
     },
     {
       "key": "custHeading",
@@ -1299,6 +1603,46 @@
       "remark": "admin/user/customer_overview.html: KPI 标签（回头客）"
     },
     {
+      "key": "custOvRfmEmpty",
+      "value": "No customers to score for RFM in this range.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custOvRfmNote",
+      "value": "R / F / M are each scored 1-5 by quintile of the current data (5 highest); total >= 12 is high value, >= 8 potential, otherwise low.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custOvShare",
+      "value": "Share",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custOvTabGrowth",
+      "value": "New vs returning",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
+      "key": "custOvTabRfm",
+      "value": "RFM segments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
       "key": "custOvTitle",
       "value": "Customer overview",
       "scope": "admin_ui",
@@ -1307,12 +1651,28 @@
       "remark": "admin/user/customer_overview.html: 页标题"
     },
     {
+      "key": "custOvTrend",
+      "value": "Customer growth trend",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
+    },
+    {
       "key": "custPhKeywShort",
       "value": "Email / username / nickname / display name",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "custPrevHint",
+      "value": "Dashed lines show the same bucket one period earlier; all three lines count people.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
     },
     {
       "key": "custPwdHint",
@@ -1419,6 +1779,30 @@
       "remark": "admin/user/customer_rfm.html: 距今天数后缀"
     },
     {
+      "key": "custRfmDist",
+      "value": "R / F / M distribution",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html"
+    },
+    {
+      "key": "custRfmDistAxis",
+      "value": "X axis is the score (1 low → 5 high); the three lines are customer counts by recency / order count / monetary.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html"
+    },
+    {
+      "key": "custRfmDistHint",
+      "value": "5 is highest and 1 lowest, scored by quintile of the current customers (more recent / more orders / higher spend score higher); the M floor is the smallest spend in that bucket.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html"
+    },
+    {
       "key": "custRfmEmpty",
       "value": "No customers to analyse in this range: either no site project exists yet, or there are no paid orders. Try another range.",
       "scope": "admin_ui",
@@ -1449,6 +1833,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customer_rfm.html: 分段名（一般）"
+    },
+    {
+      "key": "custRfmMFloor",
+      "value": "M floor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html"
+    },
+    {
+      "key": "custRfmMon",
+      "value": "Monetary",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html"
     },
     {
       "key": "custRfmMonetary",
@@ -1497,6 +1897,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customer_rfm.html: 区间回显前缀"
+    },
+    {
+      "key": "custRfmScore",
+      "value": "Score",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html"
     },
     {
       "key": "custRfmScores",
@@ -1553,6 +1961,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customers.html: RFM 选项（高价值）"
+    },
+    {
+      "key": "custSeeAll",
+      "value": "View all →",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
     },
     {
       "key": "custSegRebuy",
@@ -1641,6 +2057,14 @@
       "httpCode": 0,
       "category": "admin.user",
       "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
+      "key": "custVsPrev",
+      "value": "vs. previous period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer overview"
     },
     {
       "key": "custWriteNoJs",

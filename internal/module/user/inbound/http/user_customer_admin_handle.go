@@ -37,6 +37,7 @@ type CustomerHandle struct {
 	segments        ordercontract.CustomerSegmentReader
 	rfm             ordercontract.CustomerRfmReader
 	cohort          ordercontract.CustomerCohortReader
+	activity        ordercontract.CustomerActivityReader
 	membershipAdmin membershipcontract.AssignmentAdminPort
 	membershipTiers membershipcontract.TierAdminPort
 }
@@ -61,6 +62,7 @@ func NewCustomerHandle(svc usercontract.CustomerAdminPort, pages ...CustomerPage
 		h.orders, h.projects = d.Orders, d.Projects
 		h.membership, h.growth, h.segments = d.Ports.Membership, d.Ports.Growth, d.Ports.Segments
 		h.rfm, h.cohort = d.Ports.Rfm, d.Ports.Cohort
+		h.activity = d.Ports.Activity
 		h.membershipAdmin, h.membershipTiers = d.Ports.MembershipAdmin, d.Ports.MembershipTiers
 	}
 	return h

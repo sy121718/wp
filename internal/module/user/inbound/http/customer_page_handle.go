@@ -30,6 +30,7 @@ const (
 	CustomerOverviewPageTemplate = "admin/user/customer_overview"
 	CustomerCohortPageTemplate   = "admin/user/customer_cohort"
 	CustomerRfmPageTemplate      = "admin/user/customer_rfm"
+	CustomerActivityPageTemplate = "admin/user/customer_activity"
 )
 
 func customerErrMsg(c *web.Ctx, err error) facing.Msg {
@@ -97,6 +98,7 @@ type CustomerPagePorts struct {
 	Segments        ordercontract.CustomerSegmentReader
 	Rfm             ordercontract.CustomerRfmReader
 	Cohort          ordercontract.CustomerCohortReader
+	Activity        ordercontract.CustomerActivityReader
 	MembershipAdmin membershipcontract.AssignmentAdminPort
 	MembershipTiers membershipcontract.TierAdminPort
 }
@@ -119,6 +121,59 @@ var customerSegmentMinOrders = map[int]bool{2: true, 3: true, 5: true, 10: true}
 
 var customerRfmSegments = map[string]bool{"vip": true, "potential": true, "low_value": true}
 
+var customerPageActivities = map[string]bool{"active": true, "inactive": true, "monthly": true, "nonmonthly": true}
+
+var customerPageChurns = map[string]bool{"yellow": true, "orange": true, "red": true, "black": true}
+
+func customerPageActivity(v string) string {
+	t := strings.TrimSpace(v)
+	if customerPageActivities[t] {
+		return t
+	}
+	return ""
+}
+
+func customerPageChurn(v string) string {
+	t := strings.TrimSpace(v)
+	if customerPageChurns[t] {
+		return t
+	}
+	return ""
+}
+
+// activityCustomerIDs 把活跃度 / 流失筛选解析成 user_id 集合（走订单模块的活跃口径）。
+func (h *CustomerHandle) activityCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, facing.Msg) {
+	if f.Activity == "" && f.Churn == "" {
+		return nil, facing.Msg{}
+	}
+	if h.activity == nil || h.projects == nil {
+		return nil, customerActivityFilterUnavailableLabel.msg()
+	}
+	list, perr := h.projects.List(ctx)
+	if perr != nil {
+		return nil, customerActivityFilterUnavailableLabel.msg()
+	}
+	if len(list) == 0 {
+		return []int64{}, facing.Msg{}
+	}
+	from, to := customerSegmentWindow(f, time.Now())
+	res, err := h.activity.CustomerActivityIDsByRange(ctx, &orderdto.CustomerActivityIDsReq{
+		ProjectID: list[0].ID,
+		From:      from,
+		To:        to,
+		Activity:  f.Activity,
+		Churn:     f.Churn,
+		Limit:     customerSegmentFilterLimit,
+	})
+	if err != nil {
+		return nil, customerActivityFilterUnavailableLabel.msg()
+	}
+	if res == nil || res.UserIDs == nil {
+		return []int64{}, facing.Msg{}
+	}
+	return res.UserIDs, facing.Msg{}
+}
+
 func customerPageRfmSegment(v string) string {
 	trimmed := strings.TrimSpace(v)
 	if customerRfmSegments[trimmed] {
@@ -127,12 +182,25 @@ func customerPageRfmSegment(v string) string {
 	return ""
 }
 
-func customerPageTierID(v string) int64 {
-	n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
-	if err != nil || n <= 0 {
-		return 0
+func customerPageTierIDs(single string, many []string) []int64 {
+	seen := make(map[int64]struct{}, len(many)+1)
+	out := make([]int64, 0, len(many)+1)
+	appendRaw := func(raw string) {
+		n, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+		if err != nil || n <= 0 {
+			return
+		}
+		if _, ok := seen[n]; ok {
+			return
+		}
+		seen[n] = struct{}{}
+		out = append(out, n)
 	}
-	return n
+	appendRaw(single)
+	for _, raw := range many {
+		appendRaw(raw)
+	}
+	return out
 }
 
 func customerPageMinOrders(v string) int {
@@ -183,6 +251,11 @@ func (h *CustomerHandle) segmentCustomerIDs(ctx context.Context, f userdto.Custo
 
 const customerSegmentFilterLimit = 500
 
+var customerActivityFilterUnavailableLabel = userLabel{
+	userenums.KeyCustomerFilterActUnavailable,
+	"按活跃度筛选暂时不可用（数据没接上），请先用其它条件。",
+}
+
 var customerRfmSegmentUnavailableLabel = userLabel{
 	userenums.KeyCustomerFilterRfmUnavailable,
 	"按 RFM 分段筛选暂时不可用（数据没接上），请先用其它条件。",
@@ -219,20 +292,7 @@ func (h *CustomerHandle) CustomersPage(c *web.Ctx) {
 		return
 	}
 	page, limit := pagination.ParsePageParams(query.Page, query.Limit)
-	filter := userdto.CustomerFilter{
-		Keyword:        strings.TrimSpace(query.Keyword),
-		Status:         customerPageStatus(query.Status),
-		EmailVerified:  customerPageEmailVerified(query.EmailVerified),
-		Locked:         customerPageLocked(query.Locked),
-		RegisteredFrom: strings.TrimSpace(query.RegisteredFrom),
-		RegisteredTo:   strings.TrimSpace(query.RegisteredTo),
-		Segment:        customerPageSegment(query.Segment),
-		SegmentFrom:    strings.TrimSpace(query.SegmentFrom),
-		SegmentTo:      strings.TrimSpace(query.SegmentTo),
-		MinOrders:      customerPageMinOrders(query.MinOrders),
-		RfmSegment:     customerPageRfmSegment(query.Rfm),
-		TierID:         customerPageTierID(query.Tier),
-	}
+	filter := customerPageFilterOf(query)
 
 	var pageErr facing.Msg
 
@@ -241,8 +301,10 @@ func (h *CustomerHandle) CustomersPage(c *web.Ctx) {
 	rfmIDs, rfmErr := h.rfmSegmentIDs(ctx, filter)
 
 	tierIDs, tierErr := h.tierCustomerIDs(ctx, filter)
-	filterIDs := intersectCustomerIDs(intersectCustomerIDs(segIDs, rfmIDs), tierIDs)
-	pageErr = customerMsgFirst(segErr, rfmErr, tierErr)
+
+	activityIDs, activityErr := h.activityCustomerIDs(ctx, filter)
+	filterIDs := intersectCustomerIDs(intersectCustomerIDs(intersectCustomerIDs(segIDs, rfmIDs), tierIDs), activityIDs)
+	pageErr = customerMsgFirst(customerMsgFirst(segErr, rfmErr, customerMsgFirst(tierErr, activityErr)), facing.Msg{})
 
 	var list *userdto.CustomerListResp
 	switch {
@@ -283,7 +345,7 @@ func (h *CustomerHandle) CustomersPage(c *web.Ctx) {
 
 	view.Pagination = pagination.Page{
 		Total: customerTotal(list), Page: page, Limit: limit,
-		Base: reqparams.FilterBaseURL(customerListPath, customerFilterValues(filter)),
+		Base: reqparams.FilterBaseURLValues(customerListPath, customerFilterValues(filter)),
 	}
 	pageview.RenderPage(c, CustomersListPageTemplate, view)
 }
@@ -391,7 +453,10 @@ func customerListPageData(list *userdto.CustomerListResp, filter userdto.Custome
 		FilterSegmentTo:   filter.SegmentTo,
 		FilterMinOrders:   customerMinOrdersQueryValue(filter.MinOrders),
 		FilterRfm:         filter.RfmSegment,
+		FilterActivity:    filter.Activity,
+		FilterChurn:       filter.Churn,
 		FilterTier:        customerTierQueryValue(filter.TierID),
+		FilterTiers:       customerTierQueryValues(mergeCustomerTierIDs(filter.TierID, filter.TierIDs)),
 
 		TierOptions: []userdto.MembershipTierOptionResp{},
 		ErrKey:      pageErr.Key,
@@ -582,12 +647,7 @@ func customerCounterTabs(counters userdto.CustomerCounters, filter userdto.Custo
 	}
 	out := make([]userdto.CounterTabResp, 0, len(tabs))
 	for _, t := range tabs {
-		q := url.Values{}
-		for k, val := range customerFilterValues(filter) {
-			if val != "" {
-				q.Set(k, val)
-			}
-		}
+		q := customerFilterValues(filter)
 		t.Apply(q)
 		target := customerListPath
 		if len(q) > 0 {
@@ -614,27 +674,48 @@ func customerFilterActive(filter userdto.CustomerFilter) bool {
 		strings.TrimSpace(filter.SegmentTo) != "" ||
 		filter.MinOrders > 0 ||
 		strings.TrimSpace(filter.RfmSegment) != "" ||
-		filter.TierID != 0 ||
+		len(mergeCustomerTierIDs(filter.TierID, filter.TierIDs)) > 0 ||
 		strings.TrimSpace(filter.RegisteredFrom) != "" ||
 		strings.TrimSpace(filter.RegisteredTo) != ""
 }
 
-func customerFilterValues(filter userdto.CustomerFilter) map[string]string {
-	return map[string]string{
-		"keyword":        filter.Keyword,
-		"status":         customerStatusQueryValue(filter.Status),
-		"emailVerified":  customerVerifiedQueryValue(filter.EmailVerified),
-		"locked":         customerLockedQueryValue(filter.Locked),
-		"registeredFrom": filter.RegisteredFrom,
-		"registeredTo":   filter.RegisteredTo,
-
-		"segment":     filter.Segment,
-		"minOrders":   customerMinOrdersQueryValue(filter.MinOrders),
-		"rfm":         filter.RfmSegment,
-		"tier":        customerTierQueryValue(filter.TierID),
-		"segmentFrom": filter.SegmentFrom,
-		"segmentTo":   filter.SegmentTo,
+func customerFilterValues(filter userdto.CustomerFilter) url.Values {
+	q := url.Values{}
+	setIf := func(k, v string) {
+		if strings.TrimSpace(v) != "" {
+			q.Set(k, v)
+		}
 	}
+	setIf("keyword", filter.Keyword)
+	setIf("status", customerStatusQueryValue(filter.Status))
+	setIf("emailVerified", customerVerifiedQueryValue(filter.EmailVerified))
+	setIf("locked", customerLockedQueryValue(filter.Locked))
+	setIf("registeredFrom", filter.RegisteredFrom)
+	setIf("registeredTo", filter.RegisteredTo)
+	setIf("segment", filter.Segment)
+	setIf("minOrders", customerMinOrdersQueryValue(filter.MinOrders))
+	setIf("rfm", filter.RfmSegment)
+	setIf("activity", filter.Activity)
+	setIf("churn", filter.Churn)
+	for _, id := range customerTierQueryValues(mergeCustomerTierIDs(filter.TierID, filter.TierIDs)) {
+		q.Add("tier", id)
+	}
+	setIf("segmentFrom", filter.SegmentFrom)
+	setIf("segmentTo", filter.SegmentTo)
+	return q
+}
+
+func customerTierQueryValues(ids []int64) []string {
+	if len(ids) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if id > 0 {
+			out = append(out, strconv.FormatInt(id, 10))
+		}
+	}
+	return out
 }
 
 func customerTierQueryValue(id int64) string {
@@ -887,4 +968,30 @@ func (h *CustomerHandle) BulkCustomerUnlock(c *web.Ctx) {
 // customerBulkFail 把批量请求的失败事实交给共享 HTML 出口。
 func customerBulkFail(c *web.Ctx, err error) {
 	pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, err)
+}
+
+// customerPageFilterOf 把列表查询参数归一成筛选条件（含多选等级的主等级）。
+func customerPageFilterOf(query *userdto.CustomersPageQuery) userdto.CustomerFilter {
+	tierIDValues := customerPageTierIDs(query.Tier, query.Tiers)
+	var singleTierID int64
+	if len(tierIDValues) > 0 {
+		singleTierID = tierIDValues[0]
+	}
+	return userdto.CustomerFilter{
+		Keyword:        strings.TrimSpace(query.Keyword),
+		Status:         customerPageStatus(query.Status),
+		EmailVerified:  customerPageEmailVerified(query.EmailVerified),
+		Locked:         customerPageLocked(query.Locked),
+		RegisteredFrom: strings.TrimSpace(query.RegisteredFrom),
+		RegisteredTo:   strings.TrimSpace(query.RegisteredTo),
+		Segment:        customerPageSegment(query.Segment),
+		SegmentFrom:    strings.TrimSpace(query.SegmentFrom),
+		SegmentTo:      strings.TrimSpace(query.SegmentTo),
+		MinOrders:      customerPageMinOrders(query.MinOrders),
+		RfmSegment:     customerPageRfmSegment(query.Rfm),
+		Activity:       customerPageActivity(query.Activity),
+		Churn:          customerPageChurn(query.Churn),
+		TierID:         singleTierID,
+		TierIDs:        tierIDValues,
+	}
 }

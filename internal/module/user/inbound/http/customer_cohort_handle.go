@@ -62,7 +62,7 @@ func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) {
 		}
 	}
 
-	view := customerOverviewPageData(customerLabelText(c, customerCohortTitleLabel), rng, nil, errMsg)
+	view := customerOverviewPageData(customerLabelText(c, customerCohortTitleLabel), rng, nil, nil, nil, nil, errMsg)
 	view.Path = customerCohortPath
 	view.CohortReady = res != nil
 
@@ -191,7 +191,17 @@ func customerRangeQuery(rng userdto.CustomerOverviewRangeResp) string {
 	return "from=" + rng.From + "&to=" + rng.To
 }
 
-func customerOverviewPageData(title string, rng userdto.CustomerOverviewRangeResp, growth *orderdto.CustomerGrowthResp, errMsg facing.Msg) *userdto.CustomerCohortPageResp {
+// customerChangeOf 比较本期与上一周期：上一周期基数为 0 时不给环比。
+func customerChangeOf(cur, prev int64) userdto.CustomerChange {
+	if prev == 0 {
+		return userdto.CustomerChange{}
+	}
+	return userdto.CustomerChange{HasPrev: true, Pct: float64(cur-prev) * 100 / float64(prev)}
+}
+
+func customerOverviewPageData(title string, rng userdto.CustomerOverviewRangeResp, growth *orderdto.CustomerGrowthResp,
+	prev *orderdto.CustomerGrowthResp, trend *orderdto.CustomerGrowthTrendResp, rfm *orderdto.CustomerRfmResp,
+	errMsg facing.Msg) *userdto.CustomerCohortPageResp {
 
 	view := &userdto.CustomerCohortPageResp{
 		Title:       title,
@@ -204,9 +214,38 @@ func customerOverviewPageData(title string, rng userdto.CustomerOverviewRangeRes
 
 		Rows: []any{},
 	}
-	if growth == nil {
-		return view
+	customerOverviewFillRfm(view, rfm)
+	if growth != nil {
+		customerOverviewFillGrowth(view, growth, prev, trend)
 	}
+	return view
+}
+
+// customerOverviewFillRfm 填 RFM 三段占比条与分值折线序列。
+func customerOverviewFillRfm(view *userdto.CustomerCohortPageResp, rfm *orderdto.CustomerRfmResp) {
+	if rfm == nil {
+		return
+	}
+	view.RfmReady = true
+	view.RfmCustomers = rfm.Customers
+	view.RfmRows = []*userdto.CustomerRfmSegRow{
+		{Key: "vip", Label: "custRfmSegVip", Count: rfm.Vip},
+		{Key: "potential", Label: "custRfmPossible", Count: rfm.Potential},
+		{Key: "low_value", Label: "custRfmLowValue", Count: rfm.LowValue},
+	}
+	for _, row := range view.RfmRows {
+		row.SharePct = utils.ClampPct(float64(row.Count), float64(rfm.Customers))
+	}
+	if w, x := utils.StackedSegmentLayout([]float64{float64(rfm.Vip), float64(rfm.Potential), float64(rfm.LowValue)}); len(w) == 3 {
+		view.RfmVipW, view.RfmPotW, view.RfmLowW = w[0], w[1], w[2]
+		view.RfmPotX, view.RfmLowX = x[1], x[2]
+	}
+	view.RfmScoreSeries = customerRfmScoreSeries(rfm)
+}
+
+// customerOverviewFillGrowth 填客户增长四卡、环比与趋势点。
+func customerOverviewFillGrowth(view *userdto.CustomerCohortPageResp, growth *orderdto.CustomerGrowthResp,
+	prev *orderdto.CustomerGrowthResp, trend *orderdto.CustomerGrowthTrendResp) {
 	view.OrderingCustomers = growth.OrderingCustomers
 	view.NewCustomers = growth.NewCustomers
 	view.ReturningCustomers = growth.ReturningCustomers
@@ -218,46 +257,119 @@ func customerOverviewPageData(title string, rng userdto.CustomerOverviewRangeRes
 	view.ReturningX = sx[1]
 	view.RepurchasePct = utils.ClampPct(float64(growth.Repurchasers), float64(growth.OrderingCustomers))
 	view.NewRepurchasePct = utils.ClampPct(float64(growth.NewRepurchasers), float64(growth.Repurchasers))
-	return view
+	view.NewSharePct = utils.ClampPct(float64(growth.NewCustomers), float64(growth.OrderingCustomers))
+	view.ReturningSharePct = utils.ClampPct(float64(growth.ReturningCustomers), float64(growth.OrderingCustomers))
+	if prev != nil {
+		view.OrderingChg = customerChangeOf(growth.OrderingCustomers, prev.OrderingCustomers)
+		view.NewChg = customerChangeOf(growth.NewCustomers, prev.NewCustomers)
+		view.ReturningChg = customerChangeOf(growth.ReturningCustomers, prev.ReturningCustomers)
+	}
+	if trend == nil {
+		return
+	}
+	view.TrendGrain = trend.Grain
+	for _, p := range trend.Points {
+		if p == nil {
+			continue
+		}
+		view.TrendPoints = append(view.TrendPoints, &userdto.CustomerTrendPoint{
+			Label:                  p.Label,
+			OrderingCustomers:      p.OrderingCustomers,
+			NewCustomers:           p.NewCustomers,
+			ReturningCustomers:     p.ReturningCustomers,
+			PrevOrderingCustomers:  p.PrevOrderingCustomers,
+			PrevNewCustomers:       p.PrevNewCustomers,
+			PrevReturningCustomers: p.PrevReturningCustomers,
+		})
+	}
 }
 
 func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) {
-	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[userdto.CustomerRangePageQuery](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
 		return
 	}
-	rng := customerOverviewRangeOf(query.Range, query.From, query.To, time.Now())
+	rng, selected := h.customerOverviewScope(c, query)
+	growth, prev, trend, rfm, errMsg := h.customerOverviewFacts(c, selected, rng)
+	pageview.RenderPage(c, CustomerOverviewPageTemplate,
+		customerOverviewPageData(customerLabelText(c, customerOverviewTitleLabel), rng, growth, prev, trend, rfm, errMsg))
+}
 
+// customerOverviewScope 取区间与选中工程。
+func (h *CustomerHandle) customerOverviewScope(c *web.Ctx, query *userdto.CustomerRangePageQuery) (
+	userdto.CustomerOverviewRangeResp, string) {
+	rng := customerOverviewRangeOf(query.Range, query.From, query.To, time.Now())
 	var projects []projectcontract.ProjectResp
 	if h.projects != nil {
-		if list, perr := h.projects.List(ctx); perr == nil {
+		if list, perr := h.projects.List(c.Request().Context()); perr == nil {
 			projects = list
 		}
 	}
-	selected := projectcontract.PickSelected(query.Project, projects)
+	return rng, projectcontract.PickSelected(query.Project, projects)
+}
 
-	var growth *orderdto.CustomerGrowthResp
-	var errMsg facing.Msg
-	switch {
-	case h.growth == nil:
-		errMsg = customerUnavailableLabel.msg()
-	case selected == "":
-
-		errMsg = facing.Msg{}
-	default:
-		res, err := h.growth.CustomerGrowthByRange(ctx, &orderdto.CustomerGrowthReq{
-			ProjectID: selected,
-			From:      rng.From,
-			To:        rng.To,
-		})
-		if err != nil {
-			errMsg = customerErrMsg(c, err)
-		} else {
-			growth = res
+// customerOverviewFacts 取当期的客户增长、上期对比、趋势与 RFM 事实。
+func (h *CustomerHandle) customerOverviewFacts(c *web.Ctx, selected string,
+	rng userdto.CustomerOverviewRangeResp) (
+	growth, prev *orderdto.CustomerGrowthResp, trend *orderdto.CustomerGrowthTrendResp,
+	rfm *orderdto.CustomerRfmResp, errMsg facing.Msg) {
+	ctx := c.Request().Context()
+	if h.growth == nil {
+		return nil, nil, nil, nil, customerUnavailableLabel.msg()
+	}
+	if selected == "" {
+		return nil, nil, nil, nil, facing.Msg{}
+	}
+	res, err := h.growth.CustomerGrowthByRange(ctx, &orderdto.CustomerGrowthReq{
+		ProjectID: selected, From: rng.From, To: rng.To,
+	})
+	if err != nil {
+		return nil, nil, nil, nil, customerErrMsg(c, err)
+	}
+	growth = res
+	// 环比：等长且紧邻的上一周期。
+	if pFrom, pTo, ok := customerPrevRange(rng); ok {
+		if p, perr := h.growth.CustomerGrowthByRange(ctx, &orderdto.CustomerGrowthReq{
+			ProjectID: selected, From: pFrom, To: pTo,
+		}); perr == nil {
+			prev = p
 		}
 	}
+	if t, terr := h.growth.CustomerGrowthTrendByRange(ctx, &orderdto.CustomerGrowthTrendReq{
+		ProjectID: selected, From: rng.From, To: rng.To,
+	}); terr == nil {
+		trend = t
+	}
+	if h.rfm != nil {
+		if r, rerr := h.rfm.CustomerRfmByRange(ctx, &orderdto.CustomerRfmReq{
+			ProjectID: selected, From: rng.From, To: rng.To, Limit: 1,
+		}); rerr == nil {
+			rfm = r
+		}
+	}
+	return growth, prev, trend, rfm, facing.Msg{}
+}
 
-	pageview.RenderPage(c, CustomerOverviewPageTemplate, customerOverviewPageData(customerLabelText(c, customerOverviewTitleLabel), rng, growth, errMsg))
+// customerPrevRange 返回与当前区间等长、紧邻的上一周期（YYYY-MM-DD，含两端）。
+func customerPrevRange(rng userdto.CustomerOverviewRangeResp) (from, to string, ok bool) {
+	fromDay, okFrom := customerOverviewParseDay(rng.From)
+	toDay, okTo := customerOverviewParseDay(rng.To)
+	if !okFrom || !okTo || toDay.Before(fromDay) {
+		return "", "", false
+	}
+	days := int(toDay.Sub(fromDay)/(24*time.Hour)) + 1
+	prevTo := fromDay.AddDate(0, 0, -1)
+	prevFrom := prevTo.AddDate(0, 0, -(days - 1))
+	return prevFrom.Format(utils.LayoutDay), prevTo.Format(utils.LayoutDay), true
+}
+
+// customerRfmScoreSeries 把 R / F / M 三维度各分值的客户数排成折线序列（分值 1 → 5 升序）。
+func customerRfmScoreSeries(res *orderdto.CustomerRfmResp) []*userdto.RfmScoreRowResp {
+	rows := customerRfmScoreRows(res)
+	out := make([]*userdto.RfmScoreRowResp, 0, len(rows))
+	for i := len(rows) - 1; i >= 0; i-- {
+		out = append(out, rows[i])
+	}
+	return out
 }

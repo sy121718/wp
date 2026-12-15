@@ -5,7 +5,7 @@
 {{import "../partials/list_shell.html"}}
 {{block body()}}
 {{rows := .Rows}}
-<div class="stack customers-page">
+<div class="stack fill-page customers-page">
     {* 时间筛选条走后台统一组件（admin/partials/date_filter.html），与客户概览 / RFM 同一份实现。
        原来那排 .range-bar 胶囊（服务端拼 URL）已删除。回显行走组件的 hint —— 本页原本没有回显，
        而群组表是按自然月分列的，看不出实际用了哪个窗口。 *}
