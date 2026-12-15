@@ -49,13 +49,13 @@
 | **Wave 1** | `W1-01` | 主题 `<style>` 闭合存储型 XSS 封堵与 `200msms` 修复 | S (0.5d) | 无 | A | ✅ 已完成 (754cc8c50) |
 | **Wave 1** | `W1-02` | 预览剥离自定义脚本、脚本独立权限与 `JsonSafe` 修复 | S (0.5d) | 无 | A | ✅ 已完成 (e12dff9bc) |
 | **Wave 1** | `W1-03` | 访客静态面私密页 `public` 缓存泄漏与内部 JSON 暴露封堵 | S (0.5d) | 无 | A | ✅ 已完成 (d03afd654) |
-| **Wave 1** | `W1-04` | `Presentation` 补 `guard.json`、先账本后切链与废除 `Publisher.pages` | M (1.5d) | 无 | A | 待执行 |
+| **Wave 1** | `W1-04` | `Presentation` 补 `guard.json`、先账本后切链与废除 `Publisher.pages` | M (1.5d) | 无 | A | ✅ 已完成 (dc8b7643c) |
 | **Wave 1** | `W1-05` | 组件 DOM/崩溃/安全止血（`container` / `collectionloop` / `mobileToolbar` / `globalref` / `button`） | M (1.5d) | 无 | A | 待执行 |
 | **Wave 1** | `W1-06` | 画布卡顿风暴切断（`geometryField`）、`navPanel` 丢修改与参考线丢失修复 | M (1d) | 无 | A | 待执行 |
 | **Wave 1** | `W1-07` | 后台与全局安全止血（批量改价越权 / mock 支付 / `dev-login` / 限流 / 可信代理 / MCP / SSRF） | M (1.5d) | 无 | A | 待执行 |
 | **Wave 2** | `W2-01` | 访客页「HTML+CSS 内联 + 运行时 JS 内容寻址外链 `defer`」与 `/static` 缓存修复 | M (2d) | `W1-03`,`W1-04` | B | ✅ 已完成 (d03afd654) |
 | **Wave 2** | `W2-02` | 访客页 CWV / SEO / A11y / `@global` CSS 合并修复 | M (2d) | `W1-05` | B | 待执行 |
-| **Wave 2** | `W2-03` | 产物定时 GC、全局块精准失效、多语 `stale`、异步 Sitemap/Feed 与 `NodeCache` 前移 | M–L (2.5d) | `W1-04` | B | 待执行 |
+| **Wave 2** | `W2-03` | 产物定时 GC、全局块精准失效、多语 `stale`、异步 Sitemap/Feed 与 `NodeCache` 前移 | M–L (2.5d) | `W1-04` | B | ✅ 已完成 (dc8b7643c) |
 | **Wave 2** | `W2-04` | 数据库索引、`ListDrafts` 下推、页面 SQL 分页、访客未命中索引与打点批量写 | M (2d) | 无 | B | 待执行 |
 | **Wave 3** | `W3-01` | 81 组件契约统一 `Atom[P]`、Palette 元数据驱动、脚手架重写与轮播/灯箱合并 | L (3.5d) | `W1-05`,`W2-02` | C | 待执行 |
 | **Wave 3** | `W3-02` | 全局块升级真组件（Variants / 类型化 Props / Slots）与 `collectionLoop` 自由卡片 | L (4d) | `W3-01` | D | 待执行 |
