@@ -162,12 +162,12 @@ func TestProductNameFactsSkipBigColumns(t *testing.T) {
 	if err != nil {
 		t.Fatalf("查询失败：%v", err)
 	}
-	for _, banned := range []string{"description", "metadata", "images", "status", "sort"} {
+	for _, banned := range []string{"description", "metadata", "images", "default_price", "related_ids", "sort"} {
 		if strings.Contains(captured, banned) {
 			t.Fatalf("名称投影不该读 %q：%s", banned, captured)
 		}
 	}
-	if len(rows) != 1 || rows[0].Name != "投影商品" || rows[0].ProjectID != projectID {
+	if len(rows) != 1 || rows[0].Name != "投影商品" || rows[0].ProjectID != projectID || rows[0].Status != "published" {
 		t.Fatalf("名称事实读错：%+v", rows)
 	}
 }
