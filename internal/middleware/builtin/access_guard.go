@@ -101,7 +101,12 @@ func activeEntryDir(entry string) (dir string, ok bool) {
 
 func isInternalArtifactRequest(clean string) bool {
 	base := filepath.Base(filepath.FromSlash(clean))
-	return base == publish.GuardMetaFileName || base == publish.GuardPageFileName
+	switch base {
+	case publish.GuardMetaFileName, publish.GuardPageFileName, "manifest.json", "redirect.json":
+		return true
+	default:
+		return false
+	}
 }
 
 func AccessGuardMiddleware(prefix string) web.Middleware {
@@ -124,11 +129,17 @@ func AccessGuardMiddleware(prefix string) web.Middleware {
 		clean = stripContentEncodingSuffix(clean)
 		if isInternalArtifactRequest(clean) {
 			c.SetHeader("Cache-Control", "private, no-store")
-			c.AbortWithStatus(accessWrongPasswordStatus)
+			c.AbortWithStatus(http.StatusNotFound)
 			return
 		}
 		target := requestTarget(c, prefix)
 		entry, dir := target.entry, target.dir
+		if target.blocked {
+			// 产物目录内非公开白名单文件：不暴露是否存在，统一 404 且禁止缓存。
+			c.SetHeader("Cache-Control", "private, no-store")
+			c.AbortWithStatus(http.StatusNotFound)
+			return
+		}
 		if dir == "" {
 			c.Next()
 			return
@@ -145,6 +156,9 @@ func AccessGuardMiddleware(prefix string) web.Middleware {
 			return
 		}
 		if GuardAllows(c, guard, entry) {
+			// 受保护页面即使放行也不得进入 CDN / 共享缓存，避免私密内容泄漏给未登录访客。
+			c.SetHeader("Cache-Control", "private, no-store")
+			c.SetHeader("Vary", "Cookie")
 			c.Next()
 			return
 		}

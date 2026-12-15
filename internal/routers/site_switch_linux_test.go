@@ -53,13 +53,13 @@ func TestSiteRequestPinsArtifact(t *testing.T) {
 					if first.Code != 404 {
 						t.Fatalf("旧请求穿透到新入口：%d", first.Code)
 					}
-				} else if first.Code != 200 || first.Body.String() != "old" || first.Header().Get("ETag") != `"old"` {
+				} else if first.Code != 200 || first.Body.String() != "old" || first.Header().Get("ETag") != `W/"old"` {
 					t.Fatalf("旧响应不一致：%d %s %v", first.Code, first.Body, first.Header())
 				}
 				live := web.New(nil)
 				setupStaticFace(live)
 				last := get(live)
-				if last.Code != 200 || last.Body.String() != "new" || last.Header().Get("ETag") != `"new"` {
+				if last.Code != 200 || last.Body.String() != "new" || last.Header().Get("ETag") != `W/"new"` {
 					t.Fatalf("新请求未读取新版：%d %s %v", last.Code, last.Body, last.Header())
 				}
 			})
@@ -122,7 +122,7 @@ func TestSiteSwitchGuardAndGzip(t *testing.T) {
 			}
 			live := web.New(nil)
 			setupStaticFace(live)
-			if w := get(live, "HEAD", "/en/a/", "", ""); w.Code != 200 || w.Body.Len() != 0 || w.Header().Get("ETag") != `"public"` {
+			if w := get(live, "HEAD", "/en/a/", "", ""); w.Code != 200 || w.Body.Len() != 0 || w.Header().Get("ETag") != `W/"public"` {
 				t.Fatalf("HEAD 错误：%+v", w)
 			}
 			if w := get(live, "GET", "/en/a/", "Range", "bytes=0-2"); w.Code != 206 || w.Body.String() != "art" {
@@ -134,7 +134,7 @@ func TestSiteSwitchGuardAndGzip(t *testing.T) {
 				}
 			}
 			w := get(r, "GET", "/en/a/", "Accept-Encoding", "gzip")
-			if w.Code != 200 || w.Header().Get("ETag") != `"public"` || w.Header().Get("Content-Encoding") != "gzip" || !bytes.Equal(w.Body.Bytes(), compressed) {
+			if w.Code != 200 || w.Header().Get("ETag") != `W/"public-gz"` || w.Header().Get("Content-Encoding") != "gzip" || !bytes.Equal(w.Body.Bytes(), compressed) {
 				t.Fatalf("旧请求权限、ETag 或压缩正文跨版本：%+v", w)
 			}
 			w = get(live, "GET", "/en/a/", "Accept-Encoding", "gzip")

@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"go_wp/pkg/web"
@@ -62,8 +63,8 @@ func TestSiteCacheSetsETagAndCacheControl(t *testing.T) {
 	prepareActiveEntry(t, "about", "abc123")
 	rec := runSiteCache(t, "/about", nil)
 
-	if got := rec.Header().Get("ETag"); got != `"abc123"` {
-		t.Errorf("ETag 应直接取产物目录名，得到 %q", got)
+	if got := rec.Header().Get("ETag"); got != `W/"abc123"` {
+		t.Errorf("ETag 应为弱 ETag（取产物目录名），得到 %q", got)
 	}
 	if got := rec.Header().Get("Cache-Control"); got != siteCacheControl {
 		t.Errorf("Cache-Control = %q，期望 %q", got, siteCacheControl)
@@ -73,7 +74,7 @@ func TestSiteCacheSetsETagAndCacheControl(t *testing.T) {
 // TestSiteCacheAllows304 钉住条件请求：同一 ETag 回来时不重发正文。
 func TestSiteCacheAllows304(t *testing.T) {
 	prepareActiveEntry(t, "about", "abc123")
-	rec := runSiteCache(t, "/about", map[string]string{"If-None-Match": `"abc123"`})
+	rec := runSiteCache(t, "/about", map[string]string{"If-None-Match": `W/"abc123"`})
 	if rec.Code != http.StatusNotModified {
 		t.Fatalf("同 ETag 应回 304，实际 %d", rec.Code)
 	}
@@ -104,7 +105,34 @@ func TestSiteCacheSkipsUnknownPath(t *testing.T) {
 	if got := rec.Header().Get("ETag"); got != "" {
 		t.Errorf("未命中产物不应发 ETag，得到 %q", got)
 	}
-	if got := rec.Header().Get("Cache-Control"); got != siteCacheControl {
-		t.Errorf("未命中产物的 Cache-Control = %q", got)
+	if got := rec.Header().Get("Cache-Control"); strings.Contains(got, "public") {
+		t.Errorf("未命中产物不应写 public 缓存，得到 %q", got)
+	}
+}
+
+func TestSiteCacheWeakETagSeparatesGzipVariant(t *testing.T) {
+	prepareActiveEntry(t, "about", "abc123")
+	gzPath := filepath.Join(os.Getenv("GO_WP_ARTIFACT_ROOT"), "artifacts", "abc123", "index.html.gz")
+	if err := os.WriteFile(gzPath, []byte("gz"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	plain := runSiteCache(t, "/about", nil)
+	if got := plain.Header().Get("ETag"); got != `W/"abc123"` {
+		t.Errorf("未接受 gzip 时应为弱 ETag W/\"abc123\"，得到 %q", got)
+	}
+	gz := runSiteCache(t, "/about", map[string]string{"Accept-Encoding": "gzip"})
+	if got := gz.Header().Get("ETag"); got != `W/"abc123-gz"` {
+		t.Errorf("gzip 协商时应区分 -gz 后缀，得到 %q", got)
+	}
+}
+
+func TestSiteCacheSkipsInternalMetadata(t *testing.T) {
+	prepareActiveEntry(t, "about", "abc123")
+	rec := runSiteCache(t, "/about/manifest.json", nil)
+	if got := rec.Header().Get("ETag"); got != "" {
+		t.Errorf("内部元数据不应发 ETag，得到 %q", got)
+	}
+	if got := rec.Header().Get("Cache-Control"); strings.Contains(got, "public") {
+		t.Errorf("内部元数据不应写 public 缓存，得到 %q", got)
 	}
 }

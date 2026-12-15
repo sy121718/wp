@@ -147,14 +147,93 @@ func TestAccessGuardHidesGuardMeta(t *testing.T) {
 		"about": {Access: passwordGuard(t, "s3cret")},
 	})
 	r := newGuardTestRouter()
-	for _, path := range []string{"/about/guard.json", "/about/guard.html"} {
+	for _, path := range []string{"/about/guard.json", "/about/guard.html", "/about/manifest.json", "/about/redirect.json"} {
 		rec := guardGet(r, path)
-		if rec.Code != http.StatusForbidden {
-			t.Errorf("%s 期望 403，实际 %d，体=%q", path, rec.Code, rec.Body.String())
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("%s 期望 404，实际 %d，体=%q", path, rec.Code, rec.Body.String())
+		}
+		if cc := rec.Header().Get("Cache-Control"); cc != "private, no-store" {
+			t.Errorf("%s 期望 Cache-Control=private, no-store，实际 %q", path, cc)
 		}
 		if strings.Contains(rec.Body.String(), "$2a$") || strings.Contains(rec.Body.String(), "$2b$") {
 			t.Fatalf("%s 泄漏了 bcrypt 哈希", path)
 		}
+	}
+}
+
+func TestAccessGuardBlocksNonWhitelistArtifactFiles(t *testing.T) {
+	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
+	if err := auth.Init(auth.Config{}); err != nil {
+		t.Fatalf("初始化会话密钥失败: %v", err)
+	}
+	newGuardTestSite(t, map[string]guardTestEntry{
+		"about": {HTML: "<html><body>PUBLIC-ABOUT</body></html>"},
+	})
+	artifact := filepath.Join(publish.DefaultArtifactRoot(), "artifacts")
+	entries, err := os.ReadDir(artifact)
+	if err != nil || len(entries) == 0 {
+		t.Fatalf("读取产物目录失败: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(artifact, entries[0].Name(), "internal.json"), []byte(`{"secret":true}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := newGuardTestRouter()
+	for _, path := range []string{"/about/internal.json", "/about/index.html.gz"} {
+		rec := guardGet(r, path)
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("%s 期望 404，实际 %d，体=%q", path, rec.Code, rec.Body.String())
+		}
+		if cc := rec.Header().Get("Cache-Control"); cc != "private, no-store" {
+			t.Errorf("%s 期望 Cache-Control=private, no-store，实际 %q", path, cc)
+		}
+	}
+	if rec := guardGet(r, "/about"); rec.Code != http.StatusOK {
+		t.Fatalf("/about 应正常放行，实际 %d", rec.Code)
+	}
+}
+
+func TestAccessGuardAllowedProtectedSetsPrivateNoStore(t *testing.T) {
+	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
+	if err := auth.Init(auth.Config{}); err != nil {
+		t.Fatalf("初始化会话密钥失败: %v", err)
+	}
+	newGuardTestSite(t, map[string]guardTestEntry{
+		"about":  {HTML: "<html><body>SECRET-ABOUT</body></html>", Access: passwordGuard(t, "s3cret")},
+		"member": {HTML: "<html><body>MEMBERS-ONLY</body></html>", Access: &builder.AccessGuardSettings{Type: builder.AccessMembers}},
+	})
+	r := newGuardTestRouter()
+	_, cookies := guardUnlock(r, "/about", "s3cret")
+	var cookie *http.Cookie
+	for _, ck := range cookies {
+		if ck.Name == accessCookieName {
+			cookie = ck
+		}
+	}
+	if cookie == nil {
+		t.Fatal("未下发解锁 cookie")
+	}
+	rec := guardGet(r, "/about", cookie)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("解锁后期望 200，实际 %d", rec.Code)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "private, no-store" {
+		t.Errorf("密码页放行后 Cache-Control = %q，期望 private, no-store", cc)
+	}
+	if vary := rec.Header().Get("Vary"); !strings.Contains(vary, "Cookie") {
+		t.Errorf("密码页放行后 Vary = %q，期望包含 Cookie", vary)
+	}
+
+	SetAccessGuardLoginProbe(func(*web.Ctx) bool { return true })
+	defer SetAccessGuardLoginProbe(nil)
+	rec = guardGet(r, "/member")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("会员已登录期望 200，实际 %d", rec.Code)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "private, no-store" {
+		t.Errorf("会员页放行后 Cache-Control = %q，期望 private, no-store", cc)
+	}
+	if vary := rec.Header().Get("Vary"); !strings.Contains(vary, "Cookie") {
+		t.Errorf("会员页放行后 Vary = %q，期望包含 Cookie", vary)
 	}
 }
 

@@ -13,6 +13,8 @@ import (
 type siteTarget struct {
 	entry, dir, file string
 	index            bool
+	// blocked 表示请求落在产物目录内、但不属于对外公开白名单（如 manifest.json / redirect.json / guard.*）。
+	blocked bool
 }
 
 const siteTargetKey = "site.publication.target"
@@ -54,6 +56,10 @@ func resolveTarget(clean string) siteTarget {
 		}
 		rest := strings.TrimPrefix(strings.TrimPrefix(clean, entry), "/")
 		index := rest == ""
+		// 白名单：产物目录下只对外公开 index.html（预压缩伴生文件由协商层内部读取）。
+		if !index && rest != "index.html" {
+			return siteTarget{entry: entry, dir: dir, blocked: true}
+		}
 		if index {
 			rest = "index.html"
 		}

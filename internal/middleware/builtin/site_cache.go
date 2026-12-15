@@ -1,6 +1,7 @@
 package builtin
 
 import (
+	"os"
 	"path/filepath"
 
 	"go_wp/pkg/publish"
@@ -23,10 +24,11 @@ const (
 	siteCacheCtxWritten = "site.cache.written"
 )
 
-// SiteCacheMiddleware 给未受保护的站点页面加短缓存与 ETag。
+// SiteCacheMiddleware 给未受保护的站点页面加短缓存与弱 ETag。
 //
-// ETag 直接由产物目录名（内容哈希）派生：同一份产物永远得到同一个 ETag，
-// 无需再读一次文件；访问面与发布面因此天然一致。
+// 只有命中合法公开产物（index.html 存在）时才下发 public 缓存与 ETag；
+// 未命中路径（404）与产物目录内被白名单拦截的请求一律不写 public 缓存。
+// ETag 直接由产物目录名（内容哈希）派生，带 gzip 预压缩伴生文件时追加 "-gz" 后缀。
 func SiteCacheMiddleware() web.Middleware {
 	return func(c *web.Ctx) {
 		if c.Request().Method != "GET" && c.Request().Method != "HEAD" {
@@ -46,9 +48,20 @@ func SiteCacheMiddleware() web.Middleware {
 				target = resolveTarget(clean)
 			}
 		}
-		if target.dir != "" && (target.index || filepath.Base(target.file) == "index.html") {
-			c.SetHeader("ETag", `"`+filepath.Base(target.dir)+`"`)
+		if target.dir == "" || target.file == "" || target.blocked {
+			c.Next()
+			return
 		}
+
+		etag := filepath.Base(target.dir)
+		if c.Request().Method == "GET" &&
+			c.Request().Header.Get("Range") == "" &&
+			acceptsGzip(c.Request().Header.Get("Accept-Encoding")) {
+			if info, err := os.Stat(target.file + publish.PrecompressedSuffix); err == nil && !info.IsDir() {
+				etag += "-gz"
+			}
+		}
+		c.SetHeader("ETag", `W/"`+etag+`"`)
 		c.SetHeader("Cache-Control", siteCacheControl)
 		c.Next()
 	}
