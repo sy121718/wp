@@ -222,6 +222,7 @@ export interface BaseStyle {
 }
 
 export interface ThemeSettings {
+    schemaVersion: number;
     colors?: ThemeColors;
     typography?: ThemeTypography;
     button?: ThemeButton;
@@ -298,12 +299,16 @@ export interface ThemeColors {
     background?: string;
     surface?: string;
     border?: string;
+    dark?: ThemeColors;
+    colorSchemeMode?: string;
 }
 
 export interface ThemeTypography {
     heading?: ThemeHeadingStyle;
     body?: ThemeBodyStyle;
     link?: ThemeLinkStyle;
+    scale?: string;
+    customFonts?: Array<ThemeCustomFont>;
 }
 
 export interface ThemeButton {
@@ -380,6 +385,13 @@ export interface ThemeLinkStyle {
     color?: string;
     hoverColor?: string;
     underline?: string;
+}
+
+export interface ThemeCustomFont {
+    family?: string;
+    url?: string;
+    weight?: string;
+    style?: string;
 }
 
 export interface ThemeMobileToolbarItem {
