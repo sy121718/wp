@@ -98,6 +98,14 @@ func (h *Handle) articleListPage(c *web.Ctx, q *contentdto.ArticleListQuery) *co
 	projects := articleProjectOptions(ctx, h)
 	projectID := articleProjectOrDefault(q.ProjectID, projects)
 
+	// 未显式指定每页条数时，使用「文章设置」里的默认值（读设置失败回落 20）。
+	if q.Limit < 1 {
+		q.Limit = articleListPageSize
+		if st, serr := h.svc.GetContentSettings(ctx, projectID); serr == nil && st != nil && st.ArticlePageSize >= 1 {
+			q.Limit = st.ArticlePageSize
+		}
+	}
+
 	// 发布态是发布侧事实：一次取全工程已发布文章，既供行内状态，也供 Tab 计数与筛选裁剪。
 	published := articlePublishedPathsOf(ctx, h, projectID)
 	publishedIDs := sortedPathIDs(published)

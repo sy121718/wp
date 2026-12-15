@@ -275,12 +275,76 @@
       "remark": "internal/module/content/enums/content_enums.go: MsgCollectionsSuccess 此前无 zh-CN / en-US 词条"
     },
     {
+      "key": "aSetIntroDesc",
+      "value": "文章详情页与列表页共用云模板绑定；切换即生效并写设置审计，未绑定时使用系统默认模板。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings"
+    },
+    {
+      "key": "aSetIntroTitle",
+      "value": "文章模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings"
+    },
+    {
+      "key": "aSetListDesc",
+      "value": "文章后台列表的默认展示口径；保存即生效并写设置审计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "aSetListHint",
+      "value": "文章列表未显式指定每页条数时使用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "aSetListTitle",
+      "value": "文章列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "aSetPageSize",
+      "value": "每页条数（1–100）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings-tab"
+    },
+    {
       "key": "aSetSub",
       "value": "文章详情与文章列表使用哪套云模板；设为默认后对新文章生效，已发布文章按需重新发布。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/article_settings.html"
+    },
+    {
+      "key": "aSetTabList",
+      "value": "文章列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "aSetTabTpl",
+      "value": "模板绑定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings-tab"
     },
     {
       "key": "aSetTitle",

@@ -3,7 +3,10 @@ package contenthttp
 import (
 	"context"
 	"net/http"
+	"strconv"
+	"strings"
 
+	"go_wp/internal/middleware/builtin"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -56,6 +59,29 @@ func (h *Handle) ArticleSettingsTemplateBind(c *web.Ctx) {
 	pageview.Success(c)
 }
 
+// ArticleSettingsSave 保存文章设置（文章列表默认每页条数）。
+func (h *Handle) ArticleSettingsSave(c *web.Ctx) {
+	form, err := binding.ParseForm[contentdto.ContentSettingsFormReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, articleSettingsErrScene,
+			contentenums.Err(contentenums.ErrInvalidParam))
+		return
+	}
+	size, aerr := strconv.Atoi(strings.TrimSpace(form.ArticlePageSize))
+	if aerr != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, articleSettingsErrScene,
+			contentenums.Err(contentenums.ErrInvalidParam))
+		return
+	}
+	if serr := h.svc.SaveContentSettings(c.Request().Context(), strings.TrimSpace(form.ProjectID),
+		&contentdto.ContentSettingsResp{ArticlePageSize: size},
+		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); serr != nil {
+		pageview.FailScene(c, articleSettingsErrScene, serr)
+		return
+	}
+	pageview.Success(c)
+}
+
 // articleSettingsPageData 组装文章设置页事实：工程选择 + 按角色分组的云模板。
 func (h *Handle) articleSettingsPageData(ctx context.Context, rawProject string) (*contentdto.ArticleSettingsPageResp, error) {
 	projects := articleProjectOptions(ctx, h)
@@ -64,6 +90,11 @@ func (h *Handle) articleSettingsPageData(ctx context.Context, rawProject string)
 		Projects:        projects,
 		SelectedProject: selected,
 		Binding:         &contentdto.ArticleTemplateBindingResp{},
+	}
+	if h.svc != nil {
+		if settings, serr := h.svc.GetContentSettings(ctx, selected); serr == nil {
+			out.Settings = settings
+		}
 	}
 	if h.tpl == nil {
 		return out, nil

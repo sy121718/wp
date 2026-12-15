@@ -80,6 +80,11 @@ type articleSearchContentStub struct {
 }
 
 // CountPage 供发布态 Tab 角标使用；桩只知道总数，未发布按 0 计。
+// GetContentSettings 未配置文章设置时按默认 20 条/页。
+func (s *articleSearchContentStub) GetContentSettings(_ context.Context, _ string) (*contentdto.ContentSettingsResp, error) {
+	return &contentdto.ContentSettingsResp{ArticlePageSize: articleListPageSize}, nil
+}
+
 func (s *articleSearchContentStub) CountPage(_ context.Context, req *contentdto.ListPageReq) (int64, error) {
 	if req != nil && req.Status == contentdto.ArticleStatusPublished {
 		return 0, nil
@@ -511,6 +516,10 @@ type articleStatusFilterStub struct {
 	countCalls  int
 	categories  []*contentdto.ContentResp
 	lastListReq *contentdto.ListPageReq
+}
+
+func (s *articleStatusFilterStub) GetContentSettings(_ context.Context, _ string) (*contentdto.ContentSettingsResp, error) {
+	return &contentdto.ContentSettingsResp{ArticlePageSize: articleListPageSize}, nil
 }
 
 func (s *articleStatusFilterStub) ListAllArticleCategories(_ context.Context, _ string) ([]*contentdto.ContentResp, error) {

@@ -1179,6 +1179,22 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetAlertDesc",
+      "value": "Base parameters for reorder points and suggested replenishment; saved changes take effect and are audited.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "invSetAlertHint",
+      "value": "When off, no new stock alerts or replenishment suggestions are generated.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetAlertOn",
       "value": "Enable stock alerts",
       "scope": "admin_ui",
@@ -1195,12 +1211,28 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetCycleHint",
+      "value": "Days between two replenishments; used to compute the suggested order quantity.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetDefault",
       "value": "Make default warehouse",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invSetFbHint",
+      "value": "Reorder threshold used when there is no outbound history; 0 disables the fallback.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
     },
     {
       "key": "invSetLead",
@@ -1211,12 +1243,36 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetLeadHint",
+      "value": "Average days from purchase order to receipt; used in the reorder point calculation.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "invSetMinHint",
+      "value": "When outbound history is shorter than this, the fallback threshold is used.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetOver",
       "value": "Overstock window (days)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetOverHint",
+      "value": "Stock with no outbound in this many days and still on hand is flagged as overstock.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
     },
     {
       "key": "invSetRetV",
@@ -1235,6 +1291,14 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetSafeHint",
+      "value": "Extra buffer days on top of the lead time to absorb demand swings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetSafety",
       "value": "Default safety days",
       "scope": "admin_ui",
@@ -1251,12 +1315,52 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetStatDesc",
+      "value": "How average daily outbound and available stock are computed; saved changes take effect and are audited.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetSub",
       "value": "Dynamic alert parameters and voucher requirements; saved changes take effect and are audited.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetTabAlarm",
+      "value": "Alert parameters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "invSetTabPrev",
+      "value": "Preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "invSetTabStat",
+      "value": "Statistics basis",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "invSetTabVouch",
+      "value": "Vouchers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
     },
     {
       "key": "invSetTitle",
@@ -1267,6 +1371,14 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetTrHint",
+      "value": "When on, in-transit quantity from placed purchase orders counts as available.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetTrV",
       "value": "Require voucher for transfer",
       "scope": "admin_ui",
@@ -1275,12 +1387,28 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetVouchDesc",
+      "value": "Which stock actions require an uploaded voucher before they can be submitted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetVoucher",
       "value": "Voucher requirements",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetWinHint",
+      "value": "Number of past days used to compute average daily outbound.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
     },
     {
       "key": "invSrcRefHint",

@@ -1115,6 +1115,14 @@
       "remark": "stage-c"
     },
     {
+      "key": "poSetCurHint",
+      "value": "Currency prefilled when creating a purchase order; leave empty to follow the site base currency.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
+    },
+    {
       "key": "poSetCurPh",
       "value": "Empty = site base currency",
       "scope": "admin_ui",
@@ -1129,6 +1137,22 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c"
+    },
+    {
+      "key": "poSetDueHint",
+      "value": "Days before the due date to start reminding; 0 disables reminders.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "poSetGenDesc",
+      "value": "Default currency, payment terms, PO number prefix and voucher requirements for new purchase orders.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
     },
     {
       "key": "poSetGeneral",
@@ -1155,6 +1179,22 @@
       "remark": "stage-c"
     },
     {
+      "key": "poSetPrefixHint",
+      "value": "Prefix for new purchase order numbers, up to 8 characters.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "poSetRecDesc",
+      "value": "Tolerance for the three-way match (ordered / received / billed) and the due-date reminder cadence.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
+    },
+    {
       "key": "poSetSub",
       "value": "Default currency, payment terms, three-way match tolerance and voucher requirements; changes are audited.",
       "scope": "admin_ui",
@@ -1169,6 +1209,14 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c"
+    },
+    {
+      "key": "poSetTermHint",
+      "value": "Default payment term in days for new purchase orders; used to compute the due date.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
     },
     {
       "key": "poSetTitle",
@@ -1193,6 +1241,14 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c"
+    },
+    {
+      "key": "poSetVouchHint",
+      "value": "When on, a voucher must be uploaded before a purchase receipt can be submitted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
     },
     {
       "key": "poSetVoucher",

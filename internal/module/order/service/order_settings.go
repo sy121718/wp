@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -53,6 +54,9 @@ func (s *Service) SaveOrderSettings(ctx context.Context, projectID string, in *o
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if in.AutoFinishDays < 1 || in.AutoFinishDays > 365 {
+		return orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	if utf8.RuneCountInString(strings.TrimSpace(in.OrderNoPrefix)) > 8 {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	now := time.Now().UTC()

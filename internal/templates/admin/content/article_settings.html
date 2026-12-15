@@ -1,14 +1,23 @@
-{* admin/content/article_settings.html — 文章设置：文章类云模板的前端绑定。 *}
+{* admin/content/article_settings.html — 文章设置：模板绑定 / 文章列表默认值。
+   顶部页签分组（WooCommerce 式）：每组一个主题面板 + 字段说明 + 底部保存；
+   模板绑定走公共片段（自带写表单），文章列表设置走 /admin/articles/settings/save。 *}
 {{extends "../layout.html"}}
 {{import "../partials/template_binding.html"}}
+{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("aSetTitle", "文章设置") }}{{end}}
 {{block topbarTitle()}}{{ t("aSetTitle", "文章设置") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{b := .Binding}}
 {{selectedProject := .SelectedProject}}
-<div class="stack">
+<div class="stack settings-page">
+    {{yield tabsOpen(id="article-settings-tabs")}}
+    {{yield tabListOpen()}}
+    {{yield tabButton(panel="art-s-tpl", label=t("aSetTabTpl", "模板绑定"), active=true)}}
+    {{yield tabButton(panel="art-s-list", label=t("aSetTabList", "文章列表"))}}
+    {{yield tabListClose()}}
 
+    {{yield tabPanelOpen(panel="art-s-tpl", active=true)}}
     {{detailLabel := t("aSetTplDetail", "默认文章详情模板")}}
     {{archiveLabel := t("aSetTplArchive", "默认文章列表模板")}}
     {{yield templateBinding(detailLabel=detailLabel, archiveLabel=archiveLabel,
@@ -17,5 +26,32 @@
         bindURL=route("admin.content.settingsSave"),
         dispatchURL=route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "article"),
         projectID=selectedProject)}}
+    {{yield tabPanelClose()}}
+
+    {{yield tabPanelOpen(panel="art-s-list")}}
+    <form data-write method="post" action="/admin/articles/settings/save"
+          hx-post="/admin/articles/settings/save" hx-target="find [data-write-result]"
+          hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <div data-write-result></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        <section class="card card-body">
+            <h2 class="card-title">{{ t("aSetListTitle", "文章列表") }}</h2>
+            <p class="page-sub">{{ t("aSetListDesc", "文章后台列表的默认展示口径；保存即生效并写设置审计。") }}</p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label" for="art-page-size">{{ t("aSetPageSize", "每页条数（1–100）") }}</label>
+                    <input class="form-input" id="art-page-size" type="number" name="articlePageSize" min="1" max="100" required value="{{if .Settings}}{{.Settings.ArticlePageSize}}{{else}}20{{end}}">
+                    <p class="hint">{{ t("aSetListHint", "文章列表未显式指定每页条数时使用。") }}</p>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            </div>
+        </section>
+    </form>
+    {{yield tabPanelClose()}}
+    {{yield tabsClose()}}
 </div>
 {{end}}

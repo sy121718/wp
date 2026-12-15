@@ -1,12 +1,14 @@
-{* admin/purchase/purchase_settings.html — 采购设置：默认币种/账期/容差/提醒/单号规则/凭证要求。 *}
+{* admin/purchase/purchase_settings.html — 采购设置：采购默认值 / 三单对照与提醒。
+   顶部页签分组（WooCommerce 式）+ 字段说明 + 底部保存；保存写设置审计。 *}
 {{extends "../layout.html"}}
+{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("poSetTitle", "采购设置") }}{{end}}
 {{block topbarTitle()}}{{ t("poSetTitle", "采购设置") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
-<div class="stack">
+<div class="stack settings-page">
     <form data-write method="post" action="/admin/inventory/purchases/settings/save"
           hx-post="/admin/inventory/purchases/settings/save" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
@@ -14,28 +16,48 @@
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
+
+        {{yield tabsOpen(id="purchase-settings-tabs")}}
+        {{yield tabListOpen()}}
+        {{yield tabButton(panel="ps-general", label=t("poSetGeneral", "采购默认值"), active=true)}}
+        {{yield tabButton(panel="ps-match", label=t("poSetMatch", "三单对照与提醒"))}}
+        {{yield tabListClose()}}
+
+        {{yield tabPanelOpen(panel="ps-general", active=true)}}
         <section class="card card-body">
             <h2 class="card-title">{{ t("poSetGeneral", "采购默认值") }}</h2>
+            <p class="page-sub">{{ t("poSetGenDesc", "新建采购单时的默认币种、账期、单号与凭证要求。") }}</p>
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label" for="ps-cur">{{ t("poSetCur", "默认币种") }}</label>
                     <input class="form-input" id="ps-cur" type="text" name="defaultCurrency" value="{{st.DefaultCurrency}}" maxlength="8" placeholder="{{ t("poSetCurPh", "空 = 站点主币种") }}">
+                    <p class="hint">{{ t("poSetCurHint", "新建采购单时预填的币种；留空则跟随站点主币种。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="ps-term">{{ t("poSetTerm", "默认账期（天）") }}</label>
                     <input class="form-input" id="ps-term" type="number" name="defaultTermDays" value="{{st.DefaultTermDays}}" min="0">
+                    <p class="hint">{{ t("poSetTermHint", "新建采购单的默认付款账期天数，用于计算到期日。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="ps-prefix">{{ t("poSetPrefix", "采购单号前缀") }}</label>
                     <input class="form-input" id="ps-prefix" type="text" name="codePrefix" value="{{st.CodePrefix}}" maxlength="8">
+                    <p class="hint">{{ t("poSetPrefixHint", "新建采购单的单号前缀，最多 8 个字符。") }}</p>
                 </div>
                 <div class="form-field form-field--wide">
                     <label class="checkbox"><input type="checkbox" name="requireReceiptVoucher" value="1" {{if st.RequireReceiptVoucher}}checked{{end}}> {{ t("poSetVoucher", "收货必须上传凭证") }}</label>
+                    <p class="hint">{{ t("poSetVouchHint", "开启后，采购收货时必须上传凭证才能提交。") }}</p>
                 </div>
             </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            </div>
         </section>
+        {{yield tabPanelClose()}}
+
+        {{yield tabPanelOpen(panel="ps-match")}}
         <section class="card card-body">
             <h2 class="card-title">{{ t("poSetMatch", "三单对照与提醒") }}</h2>
+            <p class="page-sub">{{ t("poSetRecDesc", "订购 / 到货 / 账单三单对照的容差与到期提醒节奏。") }}</p>
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label" for="ps-tol">{{ t("poSetTol", "容差（%）") }}</label>
@@ -45,12 +67,15 @@
                 <div class="form-field">
                     <label class="form-label" for="ps-due">{{ t("poSetDue", "到期提前提醒（天）") }}</label>
                     <input class="form-input" id="ps-due" type="number" name="dueAlertDays" value="{{st.DueAlertDays}}" min="0">
+                    <p class="hint">{{ t("poSetDueHint", "采购单到期前多少天开始提醒；0 表示不提醒。") }}</p>
                 </div>
             </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            </div>
         </section>
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
-        </div>
+        {{yield tabPanelClose()}}
+        {{yield tabsClose()}}
     </form>
 </div>
 {{end}}

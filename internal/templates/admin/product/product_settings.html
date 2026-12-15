@@ -1,14 +1,16 @@
-{* admin/product/product_settings.html — 商品设置：前端模板绑定（含实时预览）/ 商品行为开关 / 前台目录。
-   设置按工程保存；多站点时页顶切换工程，单站点静默透传。 *}
+{* admin/product/product_settings.html — 商品设置：模板绑定（独立写表单）/ 商品行为 / 前台目录。
+   设置按工程保存；多站点时页顶切换工程，单站点静默透传。
+   顶部页签分组（WooCommerce 式）：每组一个主题面板 + 字段说明 + 底部保存。 *}
 {{extends "../layout.html"}}
 {{import "../partials/template_binding.html"}}
+{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("pSetTitle", "商品设置") }}{{end}}
 {{block topbarTitle()}}{{ t("pSetTitle", "商品设置") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
-<div class="stack">
+<div class="stack settings-page">
     {{if len(.Projects) > 1}}
     <form class="page-context" method="get" action="{{ route("admin.product.settings") }}">
         <label class="sr-only" for="set-project">{{ t("uiFieldProj", "站点工程") }}</label>
@@ -40,12 +42,20 @@
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
 
+        {{yield tabsOpen(id="product-settings-tabs")}}
+        {{yield tabListOpen()}}
+        {{yield tabButton(panel="p-set-beh", label=t("pSetTabBeh", "商品行为"), active=true)}}
+        {{yield tabButton(panel="p-set-cat", label=t("pSetTabCat", "前台目录"))}}
+        {{yield tabListClose()}}
+
+        {{yield tabPanelOpen(panel="p-set-beh", active=true)}}
         <section class="card card-body">
             <h2 class="card-title">{{ t("pSetBehavior", "商品行为") }}</h2>
             <p class="page-sub">{{ t("setBehHint", "商品行为开关；保存即生效并写设置审计。") }}</p>
             <div class="form-grid">
                 <div class="form-field form-field--wide">
                     <label class="checkbox"><input type="checkbox" name="warnBelowCost" value="1" {{if st.WarnBelowCost}}checked{{end}}> {{ t("pSetWarnCost", "售价低于 SKU 构成成本合计时提示（仅提示不拦截）") }}</label>
+                    <p class="hint">{{ t("pSetWarnHint", "开启后，检查商品售价时若低于 SKU 构成成本合计会给出提示，但不拦截保存。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="set-bundle-layout">{{ t("pSetBdlLayout", "套装默认样式") }}</label>
@@ -75,12 +85,18 @@
                 </div>
                 <div class="form-field form-field--wide">
                     <label class="checkbox"><input type="checkbox" name="catalogMode" value="1" {{if st.CatalogMode}}checked{{end}}> {{ t("pSetCatalogMode", "目录模式：前台隐藏加购与价格，整站降级为纯展示目录") }}</label>
+                    <p class="hint">{{ t("pSetModeHint", "开启后前台商品详情与列表隐藏价格和加购入口，整站变为纯展示目录。") }}</p>
                 </div>
             </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            </div>
         </section>
+        {{yield tabPanelClose()}}
 
+        {{yield tabPanelOpen(panel="p-set-cat")}}
         <section class="card card-body">
-            <h2 class="card-title">{{ t("setCatTitle", "前台目录") }}</h2>
+            <h2 class="card-title">{{ t("pSetTabCat", "前台目录") }}</h2>
             <p class="page-sub">{{ t("pSetCatalogSub", "前台商品列表的展示与分页口径；保存即生效并写设置审计。") }}</p>
             <div class="form-grid">
                 <div class="form-field">
@@ -93,6 +109,8 @@
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
             </div>
         </section>
+        {{yield tabPanelClose()}}
+        {{yield tabsClose()}}
     </form>
 </div>
 {{end}}

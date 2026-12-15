@@ -1115,6 +1115,14 @@
       "remark": "stage-c"
     },
     {
+      "key": "poSetCurHint",
+      "value": "新建采购单时预填的币种；留空则跟随站点主币种。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
+    },
+    {
       "key": "poSetCurPh",
       "value": "空 = 站点主币种",
       "scope": "admin_ui",
@@ -1129,6 +1137,22 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c"
+    },
+    {
+      "key": "poSetDueHint",
+      "value": "采购单到期前多少天开始提醒；0 表示不提醒。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "poSetGenDesc",
+      "value": "新建采购单时的默认币种、账期、单号与凭证要求。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
     },
     {
       "key": "poSetGeneral",
@@ -1155,6 +1179,22 @@
       "remark": "stage-c"
     },
     {
+      "key": "poSetPrefixHint",
+      "value": "新建采购单的单号前缀，最多 8 个字符。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "poSetRecDesc",
+      "value": "订购 / 到货 / 账单三单对照的容差与到期提醒节奏。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
+    },
+    {
       "key": "poSetSub",
       "value": "默认币种、账期、三单对照容差与凭证要求；保存写设置审计。",
       "scope": "admin_ui",
@@ -1169,6 +1209,14 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c"
+    },
+    {
+      "key": "poSetTermHint",
+      "value": "新建采购单的默认付款账期天数，用于计算到期日。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
     },
     {
       "key": "poSetTitle",
@@ -1193,6 +1241,14 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c"
+    },
+    {
+      "key": "poSetVouchHint",
+      "value": "开启后，采购收货时必须上传凭证才能提交。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "settings-tab"
     },
     {
       "key": "poSetVoucher",

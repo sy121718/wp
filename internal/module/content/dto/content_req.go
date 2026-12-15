@@ -32,9 +32,7 @@ func (q *ArticleListQuery) Normalize() {
 	if q.Page < 1 {
 		q.Page = 1
 	}
-	if q.Limit < 1 {
-		q.Limit = 20
-	}
+	// Limit 留 0 表示请求未显式指定，由列表页按「文章设置」的默认每页条数补齐。
 	if q.Limit > 100 {
 		q.Limit = 100
 	}
@@ -93,9 +91,7 @@ func (q *ArticleTranslationsQuery) Normalize() {
 	if q.Page < 1 {
 		q.Page = 1
 	}
-	if q.Limit < 1 {
-		q.Limit = 20
-	}
+	// Limit 留 0 表示请求未显式指定，由列表页按「文章设置」的默认每页条数补齐。
 	if q.Limit > 100 {
 		q.Limit = 100
 	}

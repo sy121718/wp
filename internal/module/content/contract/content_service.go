@@ -227,6 +227,10 @@ type ContentService interface {
 	ResolverFor(ctx context.Context, entityType, entityID string) (r source.ContentResolver, err error)
 
 	RegisterEntityTypes(reg source.EntitySourceRegistry) error
+
+	// GetContentSettings / SaveContentSettings 文章设置（列表默认每页条数）。
+	GetContentSettings(ctx context.Context, projectID string) (*contentdto.ContentSettingsResp, error)
+	SaveContentSettings(ctx context.Context, projectID string, in *contentdto.ContentSettingsResp, operatorID, operatorName string) error
 }
 
 type DependencyInvalidator interface {

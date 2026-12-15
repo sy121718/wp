@@ -228,6 +228,10 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		mw.CasbinMiddlewareForPath("/api/content/update"),
 		articlePages.ArticleSettingsTemplateBind).Name("admin.content.settingsSave")
 
+	pages.Fragment().POST("/articles/settings/save",
+		mw.CasbinMiddlewareForPath("/api/content/update"),
+		articlePages.ArticleSettingsSave).Name("admin.content.settingsGeneralSave")
+
 	pages.POST("/articles/score",
 		mw.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticleScorePanel).Name("admin.content.score")

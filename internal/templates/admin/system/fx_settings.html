@@ -63,10 +63,12 @@
             <div class="form-grid">
                 <div class="form-field">
                     <label class="checkbox"><input type="checkbox" name="autoSyncEnabled" value="1" {{if st.AutoSyncEnabled}}checked{{end}}> {{ t("fxAutoSync", "启用每日自动同步") }}</label>
+                    <p class="hint">{{ t("fxAutoHint", "每天定时拉取一次汇率并写入汇率历史；关闭后只能手工录入。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="fx-provider">{{ t("fxProvider", "汇率提供方") }}</label>
                     <input class="form-input" id="fx-provider" type="text" name="provider" value="{{st.Provider}}" autocomplete="off" maxlength="32">
+                    <p class="hint">{{ t("fxProvHint", "自动同步使用的汇率来源；当前内置 ecb（欧洲央行）。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="fx-dev">{{ t("fxDeviation", "偏离阈值（%）") }}</label>
@@ -76,9 +78,11 @@
                 <div class="form-field">
                     <label class="form-label" for="fx-stale">{{ t("fxStaleDays", "过期告警天数") }}</label>
                     <input class="form-input" id="fx-stale" type="number" name="staleAlertDays" value="{{st.StaleAlertDays}}" min="0" step="1">
+                    <p class="hint">{{ t("fxStaleHint", "最新汇率生效超过该天数视为过期并提示；0 表示不提示。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="checkbox"><input type="checkbox" name="blockOnStale" value="1" {{if st.BlockOnStale}}checked{{end}}> {{ t("fxBlockStale", "过期时阻断使用") }}</label>
+                    <p class="hint">{{ t("fxBlockHint", "开启后，汇率过期时下单/结算直接拒绝，而不是按过期汇率计算。") }}</p>
                 </div>
             </div>
             <div class="form-actions">

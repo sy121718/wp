@@ -1179,6 +1179,22 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetAlertDesc",
+      "value": "补货点与建议补货量的基础参数；保存即生效并写设置审计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "invSetAlertHint",
+      "value": "关闭后不再生成新的库存预警与建议补货。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetAlertOn",
       "value": "启用库存预警",
       "scope": "admin_ui",
@@ -1195,12 +1211,28 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetCycleHint",
+      "value": "两次补货之间的间隔天数，用于换算建议补货量。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetDefault",
       "value": "设为默认仓",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/inventory.html"
+    },
+    {
+      "key": "invSetFbHint",
+      "value": "没有出库历史时使用的补货阈值；0 表示不兜底。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
     },
     {
       "key": "invSetLead",
@@ -1211,12 +1243,36 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetLeadHint",
+      "value": "采购从下单到入库的平均天数，参与补货点计算。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "invSetMinHint",
+      "value": "出库历史不足该天数时改用无历史兜底阈值。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetOver",
       "value": "积压判定天数",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetOverHint",
+      "value": "近该天数内零出库且有待售库存即判定为积压。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
     },
     {
       "key": "invSetRetV",
@@ -1235,6 +1291,14 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetSafeHint",
+      "value": "在提前期之外额外保留的缓冲天数，防止需求波动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetSafety",
       "value": "默认安全天数",
       "scope": "admin_ui",
@@ -1251,12 +1315,52 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetStatDesc",
+      "value": "日均出库量与可用量的算法口径；保存即生效并写设置审计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetSub",
       "value": "动态预警参数与凭证要求；保存即生效并写设置审计。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetTabAlarm",
+      "value": "预警参数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "invSetTabPrev",
+      "value": "试算预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "invSetTabStat",
+      "value": "统计口径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "invSetTabVouch",
+      "value": "凭证要求",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
     },
     {
       "key": "invSetTitle",
@@ -1267,6 +1371,14 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetTrHint",
+      "value": "开启后，已下采购单但未入库的在途量计入可用量。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetTrV",
       "value": "调拨必须上传凭证",
       "scope": "admin_ui",
@@ -1275,12 +1387,28 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "invSetVouchDesc",
+      "value": "哪些库存动作必须附上凭证才能提交。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
+    },
+    {
       "key": "invSetVoucher",
       "value": "凭证要求",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-b pages"
+    },
+    {
+      "key": "invSetWinHint",
+      "value": "用过去多少天的出库量计算日均出库速度。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "settings-tab"
     },
     {
       "key": "invSrcRefHint",

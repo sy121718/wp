@@ -7,6 +7,19 @@ type ArticleSettingsPageResp struct {
 	Projects        []OptionResp
 	SelectedProject string
 	Binding         *ArticleTemplateBindingResp
+	Settings        *ContentSettingsResp
+}
+
+// ContentSettingsResp 是文章设置页的读写对象（目前只有文章列表默认每页条数）。
+type ContentSettingsResp struct {
+	// ArticlePageSize 是文章后台列表默认每页条数（1–100）。
+	ArticlePageSize int
+}
+
+// ContentSettingsFormReq 是文章设置（内容默认值）表单。
+type ContentSettingsFormReq struct {
+	ProjectID       string `form:"projectId"`
+	ArticlePageSize string `form:"articlePageSize"`
 }
 
 // ArticleTemplateBindingResp 按模板角色拆分文章类云模板，并标出各角色当前默认项。

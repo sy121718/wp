@@ -275,12 +275,76 @@
       "remark": "internal/module/content/enums/content_enums.go: MsgCollectionsSuccess had no i18n entry in any language"
     },
     {
+      "key": "aSetIntroDesc",
+      "value": "Article detail and list pages use cloud template bindings; switching takes effect immediately and is audited. When unbound, the system default template is used.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings"
+    },
+    {
+      "key": "aSetIntroTitle",
+      "value": "Article templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings"
+    },
+    {
+      "key": "aSetListDesc",
+      "value": "Default listing behaviour for the article admin list; saved changes take effect and are audited.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "aSetListHint",
+      "value": "Used when the article list request does not specify a page size.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "aSetListTitle",
+      "value": "Article list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "aSetPageSize",
+      "value": "Items per page (1–100)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings-tab"
+    },
+    {
       "key": "aSetSub",
       "value": "Choose which cloud template the article detail and archive use; a new default applies to new articles, and published articles can be republished when needed.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/article_settings.html"
+    },
+    {
+      "key": "aSetTabList",
+      "value": "Article list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "aSetTabTpl",
+      "value": "Template binding",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "settings-tab"
     },
     {
       "key": "aSetTitle",
