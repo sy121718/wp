@@ -97,35 +97,58 @@ func New(db *gorm.DB) *Model { return &Model{db: db} }
 // ListDocuments 返回当前工程的文档与 current 版本分块数。
 func (m *Model) ListDocuments(ctx context.Context, projectID string, limit int) ([]DocumentRow, error) {
 	var docs []Document
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+	if err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Where("project_id = ? AND deleted_at IS NULL", projectID).
 			Order("update_time DESC, id DESC").Limit(limit).Find(&docs).Error
-	})
-	if err != nil {
+	}); err != nil {
 		return nil, err
+	}
+	if len(docs) == 0 {
+		return []DocumentRow{}, nil
+	}
+	docIDs := make([]string, 0, len(docs))
+	for i := range docs {
+		docIDs = append(docIDs, docs[i].ID)
+	}
+	var versions []Version
+	if err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Where("project_id = ? AND document_id IN ? AND is_current", projectID, docIDs).
+			Find(&versions).Error
+	}); err != nil {
+		return nil, err
+	}
+	versionByDoc := make(map[string]Version, len(versions))
+	versionIDs := make([]string, 0, len(versions))
+	for i := range versions {
+		versionByDoc[versions[i].DocumentID] = versions[i]
+		versionIDs = append(versionIDs, versions[i].ID)
+	}
+	chunkByVersion := make(map[string]int64, len(versionIDs))
+	if len(versionIDs) > 0 {
+		type chunkRow struct {
+			DocumentVersionID string `gorm:"column:document_version_id"`
+			N                 int64  `gorm:"column:n"`
+		}
+		var counts []chunkRow
+		if err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+			return tx.Model(&Chunk{}).
+				Select("document_version_id, COUNT(*) AS n").
+				Where("project_id = ? AND document_version_id IN ?", projectID, versionIDs).
+				Group("document_version_id").Scan(&counts).Error
+		}); err != nil {
+			return nil, err
+		}
+		for _, c := range counts {
+			chunkByVersion[c.DocumentVersionID] = c.N
+		}
 	}
 	rows := make([]DocumentRow, 0, len(docs))
 	for i := range docs {
-		var version Version
-		verr := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-			return tx.Where("project_id = ? AND document_id = ? AND is_current", projectID, docs[i].ID).First(&version).Error
-		})
-		if verr != nil && !errors.Is(verr, gorm.ErrRecordNotFound) {
-			return nil, verr
-		}
-		var chunkCount int64
-		if version.ID != "" {
-			if cerr := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-				return tx.Model(&Chunk{}).Where("project_id = ? AND document_version_id = ?", projectID, version.ID).
-					Count(&chunkCount).Error
-			}); cerr != nil {
-				return nil, cerr
-			}
-		}
+		version := versionByDoc[docs[i].ID]
 		rows = append(rows, DocumentRow{
 			ID: docs[i].ID, DocKey: docs[i].DocKey, Title: docs[i].Title, DocType: docs[i].DocType,
-			SourceURI: docs[i].SourceURI, VersionNo: version.VersionNo, ChunkCount: int(chunkCount),
-			UpdateTime: docs[i].UpdateTime,
+			SourceURI: docs[i].SourceURI, VersionNo: version.VersionNo,
+			ChunkCount: int(chunkByVersion[version.ID]), UpdateTime: docs[i].UpdateTime,
 		})
 	}
 	return rows, nil

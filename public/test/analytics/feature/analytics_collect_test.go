@@ -92,6 +92,9 @@ type viewRow struct {
 
 func (f *analyticsFixture) rows(t *testing.T) []viewRow {
 	t.Helper()
+	if flusher, ok := f.svc.(interface{ Flush(context.Context) error }); ok {
+		_ = flusher.Flush(context.Background())
+	}
 	var out []viewRow
 	if err := f.db.Table("page_views").Where("project_id = ?", f.projectID).
 		Order("id ASC").Find(&out).Error; err != nil {

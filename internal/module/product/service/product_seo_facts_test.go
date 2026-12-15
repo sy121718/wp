@@ -27,6 +27,10 @@ func (s seoPagesStub) ListDrafts(context.Context) ([]pagedto.PageDraftResp, erro
 	return s.rows, s.err
 }
 
+func (s seoPagesStub) ListDraftsByProject(context.Context, string) ([]pagedto.PageDraftResp, error) {
+	return s.rows, s.err
+}
+
 func seoIndexStub(t *testing.T) *seoReadStub {
 	return &seoReadStub{t: t,
 		list: func(context.Context, *productdto.ListReq) ([]*productdto.ProductResp, error) { return nil, nil },

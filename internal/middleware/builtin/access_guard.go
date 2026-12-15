@@ -416,9 +416,35 @@ func stripContentEncodingSuffix(clean string) string {
 	return clean
 }
 
+type activeEntryCache struct {
+	root    string
+	at      time.Time
+	entries []os.DirEntry
+}
+
+var activeEntryIndex struct {
+	sync.Mutex
+	cache activeEntryCache
+}
+
+func cachedActiveEntries(root string) ([]os.DirEntry, error) {
+	activeEntryIndex.Lock()
+	defer activeEntryIndex.Unlock()
+	now := time.Now()
+	if activeEntryIndex.cache.root == root && now.Sub(activeEntryIndex.cache.at) < 750*time.Millisecond {
+		return activeEntryIndex.cache.entries, nil
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return nil, err
+	}
+	activeEntryIndex.cache = activeEntryCache{root: root, at: now, entries: entries}
+	return entries, nil
+}
+
 func resolveEntryFolded(root, clean string) (string, bool) {
 	defer func() {}()
-	entries, err := os.ReadDir(root)
+	entries, err := cachedActiveEntries(root)
 	if err != nil {
 		return "", false
 	}

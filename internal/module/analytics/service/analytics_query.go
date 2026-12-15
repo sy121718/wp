@@ -36,6 +36,7 @@ const granularityHour = "hour"
 const hourLayout = "2006-01-02T15:00"
 
 func (s *Service) Summary(ctx context.Context, req *analyticsdto.SummaryReq) (res *analyticsdto.SummaryResp, err error) {
+	_ = s.Flush(ctx)
 	if req == nil {
 		return nil, ErrInvalidParam
 	}

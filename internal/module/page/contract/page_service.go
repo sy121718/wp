@@ -158,6 +158,9 @@ type PageService interface {
 	ProjectOfPage(ctx context.Context, pageID string) (projectID string, err error)
 
 	ListDrafts(ctx context.Context) (res []pagedto.PageDraftResp, err error)
+
+	// ListDraftsByProject 只读指定工程的草稿文档，替代跨全工程拉取后内存过滤。
+	ListDraftsByProject(ctx context.Context, projectID string) (res []pagedto.PageDraftResp, err error)
 	SaveDraft(ctx context.Context, req *pagedto.SaveDraftReq) (res *pagedto.PageResp, err error)
 	ListRevisions(ctx context.Context, req *pagedto.RevisionReq) (res []pagedto.RevisionResp, err error)
 

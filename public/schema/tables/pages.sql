@@ -48,6 +48,10 @@ CREATE INDEX idx_pages_blockref ON public.pages USING gin (jsonb_path_query_arra
 
 CREATE INDEX idx_pages_source_article ON public.pages USING btree (project_id, source_article_id) WHERE ((source_article_id IS NOT NULL) AND (deleted_at IS NULL));
 
+CREATE INDEX idx_pages_project_updated ON public.pages USING btree (project_id, update_time DESC, id DESC) WHERE (deleted_at IS NULL);
+
+CREATE INDEX idx_pages_project_stale ON public.pages USING btree (project_id) WHERE ((stale = true) AND (deleted_at IS NULL));
+
 CREATE INDEX idx_pages_theme_alive ON public.pages USING btree (theme_id, update_time DESC) WHERE (deleted_at IS NULL);
 
 -- @phase fk

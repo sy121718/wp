@@ -15,6 +15,7 @@ const maxPathViewBatch = 200
 
 // PathViews 按路径集合交 PV/UV；时间窗口口径与 Summary 相同（默认最近 30 天）。
 func (s *Service) PathViews(ctx context.Context, req *analyticsdto.PathViewsReq) (*analyticsdto.PathViewsResp, error) {
+	_ = s.Flush(ctx)
 	if req == nil {
 		return nil, ErrInvalidParam
 	}

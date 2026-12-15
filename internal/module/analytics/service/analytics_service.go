@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"strings"
+	"sync"
 	"time"
 
 	"gorm.io/gorm"
@@ -31,6 +32,14 @@ type Service struct {
 	now func() time.Time
 
 	projects projectcontract.ProjectLister
+
+	collectMu    sync.Mutex
+	collectBuf   []*analyticsmodel.PageViewEntity
+	collectTimer *time.Timer
+
+	activeMu      sync.Mutex
+	activeIDs     map[string]bool
+	activeExpires time.Time
 }
 
 func (s *Service) setProjects(projects projectcontract.ProjectLister) {

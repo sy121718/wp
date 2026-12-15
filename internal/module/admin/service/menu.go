@@ -3,7 +3,10 @@ package adminservice
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"slices"
+	"sort"
 	"strings"
 	"time"
 
@@ -703,39 +706,59 @@ func (s *Service) CountByPermissionCodes(ctx context.Context, codes []string) (c
 }
 
 func (s *Service) AuthorizedButtonCodes(ctx context.Context, codes []string) ([]string, error) {
-	all, err := s.listEnabledMenusCached(ctx)
-	if err != nil {
-		return nil, err
+	load := func(loadCtx context.Context) ([]string, error) {
+		all, err := s.listEnabledMenusCached(loadCtx)
+		if err != nil {
+			return nil, err
+		}
+		codeSet := make(map[string]struct{}, len(codes))
+		for _, c := range codes {
+			codeSet[c] = struct{}{}
+		}
+		out := make([]string, 0, 64)
+		for _, m := range all {
+			if m.Type != adminmodel.MenuTypeButton || m.Status != adminmodel.MenuStatusEnabled {
+				continue
+			}
+			key := ""
+			if m.TitleKey != nil {
+				key = strings.TrimSpace(*m.TitleKey)
+			}
+			if key == "" {
+				continue
+			}
+			if len(matchedMenuCodes(m.PermissionCodes, codeSet)) > 0 {
+				out = append(out, key)
+			}
+		}
+		return out, nil
 	}
-	codeSet := make(map[string]struct{}, len(codes))
-	for _, c := range codes {
-		codeSet[c] = struct{}{}
+	if s.buttonCache == nil {
+		return load(ctx)
 	}
-	out := make([]string, 0, 64)
-	for _, m := range all {
-		if m.Type != adminmodel.MenuTypeButton || m.Status != adminmodel.MenuStatusEnabled {
-			continue
-		}
-		key := ""
-		if m.TitleKey != nil {
-			key = strings.TrimSpace(*m.TitleKey)
-		}
-		if key == "" {
-			continue
-		}
-		if len(matchedMenuCodes(m.PermissionCodes, codeSet)) > 0 {
-			out = append(out, key)
-		}
-	}
-	return out, nil
+	return s.buttonCache.Remember(ctx, "btn:"+codesCacheKey(codes), load)
 }
 
 func (s *Service) BuildAuthorizedTree(ctx context.Context, codes []string) ([]admindto.MenuTreeNode, error) {
-	all, err := s.listEnabledMenusCached(ctx)
-	if err != nil {
-		return nil, err
+	load := func(loadCtx context.Context) ([]admindto.MenuTreeNode, error) {
+		all, err := s.listEnabledMenusCached(loadCtx)
+		if err != nil {
+			return nil, err
+		}
+		return buildAuthorizedTree(all, codes), nil
 	}
-	return buildAuthorizedTree(all, codes), nil
+	if s.treeCache == nil {
+		return load(ctx)
+	}
+	return s.treeCache.Remember(ctx, "tree:"+codesCacheKey(codes), load)
+}
+
+// codesCacheKey 把权限码集合排序后折成稳定缓存键：同权限集命中同一棵授权树。
+func codesCacheKey(codes []string) string {
+	sorted := append([]string(nil), codes...)
+	sort.Strings(sorted)
+	h := sha256.Sum256([]byte(strings.Join(sorted, "\x00")))
+	return hex.EncodeToString(h[:8])
 }
 
 func buildAuthorizedTree(all []adminmodel.MenuEntity, codes []string) []admindto.MenuTreeNode {
@@ -846,10 +869,18 @@ func cacheEnabledMenus(
 	})
 }
 
-// invalidateMenuCache 让启用菜单缓存失效（写路径事务提交后调用）。
+// invalidateMenuCache 让启用菜单、角色启停与授权树缓存一并失效（写路径事务提交后调用）。
 func (s *Service) invalidateMenuCache() {
-	if s.menuCache == nil {
-		return
+	if s.menuCache != nil {
+		s.menuCache.Delete(menuCacheKey)
 	}
-	s.menuCache.Delete(menuCacheKey)
+	if s.roleCache != nil {
+		s.roleCache.Clear()
+	}
+	if s.treeCache != nil {
+		s.treeCache.Clear()
+	}
+	if s.buttonCache != nil {
+		s.buttonCache.Clear()
+	}
 }

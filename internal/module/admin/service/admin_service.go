@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	admincontract "go_wp/internal/module/admin/contract"
+	admindto "go_wp/internal/module/admin/dto"
 	adminmodel "go_wp/internal/module/admin/model"
 	"go_wp/pkg/cache"
 	"go_wp/pkg/datarule"
@@ -39,6 +40,10 @@ type Service struct {
 	// menuCache 缓存启用菜单：TTL 到期后仍有 stale 宽限期，DB 抖动时先返旧菜单。
 	// 单实例挂载（不使用包级全局变量），裸 struct 构造的单元测试里为 nil 时走直连。
 	menuCache *cache.LocalCache[string, []adminmodel.MenuEntity]
+
+	roleCache   *cache.LocalCache[string, []adminmodel.RoleEntity]
+	treeCache   *cache.LocalCache[string, []admindto.MenuTreeNode]
+	buttonCache *cache.LocalCache[string, []string]
 }
 
 // menuCacheKey 是启用菜单快照的缓存键。
@@ -56,6 +61,22 @@ func NewService(db *gorm.DB) *Service {
 		ruleSnapshot: &dataruleSnapshotStore{},
 	}
 	s.menuCache = newMenuCache()
+	s.roleCache = cache.NewLocalCache(cache.LocalOptions[string, []adminmodel.RoleEntity]{
+		Capacity: 2, Shards: 1, TTL: menuCacheTTL, Stale: menuCacheTTL,
+		RevalidateErrorPolicy: cache.KeepOnError,
+		CopyOnRead:            func(in []adminmodel.RoleEntity) []adminmodel.RoleEntity { return slices.Clone(in) },
+		CopyOnWrite:           func(in []adminmodel.RoleEntity) []adminmodel.RoleEntity { return slices.Clone(in) },
+	})
+	s.treeCache = cache.NewLocalCache(cache.LocalOptions[string, []admindto.MenuTreeNode]{
+		Capacity: 64, Shards: 1, TTL: menuCacheTTL, Stale: menuCacheTTL,
+		RevalidateErrorPolicy: cache.KeepOnError,
+	})
+	s.buttonCache = cache.NewLocalCache(cache.LocalOptions[string, []string]{
+		Capacity: 64, Shards: 1, TTL: menuCacheTTL, Stale: menuCacheTTL,
+		RevalidateErrorPolicy: cache.KeepOnError,
+		CopyOnRead:            func(in []string) []string { return slices.Clone(in) },
+		CopyOnWrite:           func(in []string) []string { return slices.Clone(in) },
+	})
 	return s
 }
 

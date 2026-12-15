@@ -47,6 +47,7 @@ func (s *Service) RoleDetail(ctx context.Context, req *admindto.RoleDetailReq) (
 }
 
 func (s *Service) RoleCreate(ctx context.Context, req *admindto.RoleCreateReq) error {
+	defer func() { s.invalidateMenuCache() }()
 	if pureNumericPattern.MatchString(req.RoleCode) {
 		return adminenums.Err(adminenums.ErrRoleCodeNumeric)
 	}
@@ -104,6 +105,7 @@ func (s *Service) RoleCreate(ctx context.Context, req *admindto.RoleCreateReq) e
 }
 
 func (s *Service) RoleUpdate(ctx context.Context, req *admindto.RoleUpdateReq) error {
+	defer func() { s.invalidateMenuCache() }()
 	reloadPolicy := false
 	err := s.rm.Transaction(ctx, func(tx *gorm.DB) error {
 		entity, err := s.rm.LockByIDTx(ctx, tx, req.ID)
@@ -162,15 +164,13 @@ func (s *Service) GetRoleCodesByUserID(ctx context.Context, userID uint64) ([]st
 		return codes, err
 	}
 
-	roles, err := s.rm.ListByCodes(ctx, codes)
+	roles, err := s.listEnabledRolesCached(ctx)
 	if err != nil {
 		return nil, err
 	}
 	enabled := make(map[string]struct{}, len(roles))
 	for _, role := range roles {
-		if role.Status == adminmodel.RoleStatusEnabled {
-			enabled[role.RoleCode] = struct{}{}
-		}
+		enabled[role.RoleCode] = struct{}{}
 	}
 
 	activeCodes := make([]string, 0, len(enabled))
@@ -712,4 +712,21 @@ func (s *Service) ListByPathMethod(ctx context.Context, path, method string) ([]
 
 func (s *Service) ExistsEnabledCode(ctx context.Context, code string) (bool, error) {
 	return s.pm.ExistsEnabledCode(ctx, code)
+}
+
+// listEnabledRolesCached 把启用角色快照并入统一缓存（角色启停变化时随菜单缓存一起失效）。
+func (s *Service) listEnabledRolesCached(ctx context.Context) ([]adminmodel.RoleEntity, error) {
+	if s.roleCache == nil {
+		return s.rm.ListEnabledBasicAll(ctx)
+	}
+	return s.roleCache.Remember(ctx, "enabled", func(loadCtx context.Context) ([]adminmodel.RoleEntity, error) {
+		rows, err := s.rm.ListEnabledBasicAll(loadCtx)
+		if err != nil {
+			return nil, err
+		}
+		if rows == nil {
+			return []adminmodel.RoleEntity{}, nil
+		}
+		return rows, nil
+	})
 }

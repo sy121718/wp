@@ -33,6 +33,10 @@ type DraftPageLister interface {
 	ListDrafts(ctx context.Context) ([]pagecontract.PageDraftResp, error)
 }
 
+type DraftPageByProjectLister interface {
+	ListDraftsByProject(ctx context.Context, projectID string) ([]pagecontract.PageDraftResp, error)
+}
+
 type SeoTitleExtraSources struct {
 	Pages              DraftPageLister
 	ContentsConfigured bool
@@ -226,7 +230,13 @@ func SeoTitleIndex(ctx context.Context, r ProductReadPort, extra SeoTitleExtraSo
 	if extra.Pages == nil {
 		coverage.Omitted = append(coverage.Omitted, SeoTitleOmission{Source: "page", Reason: "not_configured"})
 	} else {
-		drafts, err := extra.Pages.ListDrafts(ctx)
+		var drafts []pagecontract.PageDraftResp
+		var err error
+		if byProject, ok := extra.Pages.(DraftPageByProjectLister); ok {
+			drafts, err = byProject.ListDraftsByProject(ctx, projectID)
+		} else {
+			drafts, err = extra.Pages.ListDrafts(ctx)
+		}
 		if err != nil {
 			return nil, coverage, err
 		}

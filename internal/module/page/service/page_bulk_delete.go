@@ -118,12 +118,10 @@ func (s *Service) BulkDelete(ctx context.Context, req *pagedto.BulkDeleteReq) (e
 			if serr := s.model.ScopeTx(tx, projectID); serr != nil {
 				return serr
 			}
-			for _, id := range byProject[projectID] {
-				if derr := s.model.SoftDeleteTx(ctx, tx, projectID, id, now); derr != nil {
-					return derr
-				}
-				deletedIDs = append(deletedIDs, id)
+			if derr := s.model.SoftDeleteBatchTx(ctx, tx, projectID, byProject[projectID], now); derr != nil {
+				return derr
 			}
+			deletedIDs = append(deletedIDs, byProject[projectID]...)
 		}
 		for _, intent := range intents {
 			if merr := s.markDeactivationCommitted(ctx, tx, intent); merr != nil {

@@ -8,7 +8,6 @@ import (
 
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsmodel "go_wp/internal/module/analytics/model"
-	"go_wp/pkg/logger"
 
 	"github.com/google/uuid"
 )
@@ -30,9 +29,10 @@ func (s *Service) Collect(ctx context.Context, req *analyticsdto.CollectReq) (er
 
 		return nil
 	}
-	if ierr := s.m.Insert(ctx, e); ierr != nil {
-		logger.Scene("analytics").With("project", e.ProjectID).Error(ierr, "页面浏览写入失败（已静默降级，不影响访客）")
+	if !s.isActiveProject(ctx, e.ProjectID) {
+		return nil
 	}
+	s.enqueueView(e)
 	return nil
 }
 

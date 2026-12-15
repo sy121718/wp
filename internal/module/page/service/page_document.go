@@ -537,20 +537,55 @@ func (s *Service) List(ctx context.Context, req *pagedto.ListReq) (res []pagedto
 	return res, nil
 }
 
-// ListPaged 在 service 层完成页面管理列表的关键词/状态过滤与分页裁剪。
+// ListPaged 在数据库层完成页面管理列表的分页查询；带语言/动作目标筛选时回退到
+// 既有内存路径（需要把每页发布状态一起计算），普通列表避免一次拉回全工程页面。
 func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*pagination.Result[pagedto.PageResp], error) {
-	all, err := s.List(ctx, req)
+	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
+		return nil, ErrInvalidParam
+	}
+	if strings.TrimSpace(req.Lang) != "" || strings.TrimSpace(req.LangState) != "" || req.ActionTargetsOnly {
+		all, err := s.List(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		filtered := filterPageResps(all, req.Keyword, mergePageStatuses(req.Status, req.Statuses))
+		pg, lim := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
+		paged, clamped := pagination.Slice(filtered, pg, lim)
+		return &pagination.Result[pagedto.PageResp]{
+			Items: paged, Total: int64(len(filtered)), Page: clamped, Limit: lim,
+		}, nil
+	}
+	if err := s.requireProject(ctx, req.ProjectID); err != nil {
+		return nil, err
+	}
+	statuses := mergePageStatuses(req.Status, req.Statuses)
+	pg, lim := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
+	offset := (pg - 1) * lim
+	rows, total, err := s.model.ListPaged(ctx, req.ProjectID, req.ThemeID, req.Keyword, statuses, offset, lim)
 	if err != nil {
 		return nil, err
 	}
-	filtered := filterPageResps(all, req.Keyword, mergePageStatuses(req.Status, req.Statuses))
-	pg, lim := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
-	paged, clamped := pagination.Slice(filtered, pg, lim)
+	maxPage := int((total + int64(lim) - 1) / int64(lim))
+	if maxPage < 1 {
+		maxPage = 1
+	}
+	clamped := pg
+	if clamped > maxPage {
+		clamped = maxPage
+		if clamped != pg {
+			offset = (clamped - 1) * lim
+			rows, total, err = s.model.ListPaged(ctx, req.ProjectID, req.ThemeID, req.Keyword, statuses, offset, lim)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	items := make([]pagedto.PageResp, 0, len(rows))
+	for i := range rows {
+		items = append(items, *pageResp(&rows[i]))
+	}
 	return &pagination.Result[pagedto.PageResp]{
-		Items: paged,
-		Total: int64(len(filtered)),
-		Page:  clamped,
-		Limit: lim,
+		Items: items, Total: total, Page: clamped, Limit: lim,
 	}, nil
 }
 
@@ -648,21 +683,14 @@ func (s *Service) ListPageTitles(ctx context.Context, projectID string) (res []p
 	return res, nil
 }
 
-func (s *Service) ListDrafts(ctx context.Context) (res []pagedto.PageDraftResp, err error) {
-	projectIDs, err := s.fanoutProjectIDs(ctx)
+func (s *Service) ListDraftsByProject(ctx context.Context, projectID string) (res []pagedto.PageDraftResp, err error) {
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" {
+		return nil, ErrInvalidParam
+	}
+	entities, err := s.model.ListDraftDocuments(ctx, projectID)
 	if err != nil {
 		return nil, err
-	}
-	var entities []pagemodel.PageEntity
-	for _, projectID := range projectIDs {
-		if ctx.Err() != nil {
-			break
-		}
-		part, lerr := s.model.ListDraftDocuments(ctx, projectID)
-		if lerr != nil {
-			return nil, lerr
-		}
-		entities = append(entities, part...)
 	}
 	res = make([]pagedto.PageDraftResp, 0, len(entities))
 	for i := range entities {
@@ -671,6 +699,25 @@ func (s *Service) ListDrafts(ctx context.Context) (res []pagedto.PageDraftResp, 
 			DraftPath: entities[i].DraftPath, DraftDocument: entities[i].DraftDocument,
 			UpdatedAt: utils.NewJSONTime(entities[i].UpdatedAt),
 		})
+	}
+	return res, nil
+}
+
+func (s *Service) ListDrafts(ctx context.Context) (res []pagedto.PageDraftResp, err error) {
+	projectIDs, err := s.fanoutProjectIDs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	res = make([]pagedto.PageDraftResp, 0, 64)
+	for _, projectID := range projectIDs {
+		if ctx.Err() != nil {
+			break
+		}
+		part, lerr := s.ListDraftsByProject(ctx, projectID)
+		if lerr != nil {
+			return nil, lerr
+		}
+		res = append(res, part...)
 	}
 	return res, nil
 }

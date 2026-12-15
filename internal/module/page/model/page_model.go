@@ -78,6 +78,57 @@ func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) err
 	return m.db.WithContext(ctx).Transaction(fn)
 }
 
+// ListPaged 在数据库层完成页面列表的关键词/状态过滤、COUNT 与 LIMIT/OFFSET 分页。
+func (m *Model) ListPaged(ctx context.Context, projectID, themeID, keyword string, statuses []string, offset, limit int) (list []PageEntity, total int64, err error) {
+	if strings.TrimSpace(projectID) == "" {
+		return nil, 0, ErrProjectRequired
+	}
+	if limit <= 0 {
+		limit = 20
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.WithContext(ctx).Model(&PageEntity{}).Omit("draft_document").
+			Where("deleted_at IS NULL AND project_id = ?", projectID)
+		if themeID != "" {
+			q = q.Where("theme_id = ? OR theme_id IS NULL", themeID)
+		}
+		if kw := strings.ToLower(strings.TrimSpace(keyword)); kw != "" {
+			like := "%" + kw + "%"
+			q = q.Where("(lower(draft_path) LIKE ? OR lower(COALESCE(active_path, '')) LIKE ? OR lower(kind) LIKE ?)", like, like, like)
+		}
+		if len(statuses) > 0 {
+			conds := make([]string, 0, len(statuses))
+			args := make([]any, 0, len(statuses))
+			for _, st := range statuses {
+				switch st {
+				case "published":
+					conds = append(conds, "active_artifact_id IS NOT NULL")
+				case "stale":
+					conds = append(conds, "stale = true")
+				case "staged":
+					conds = append(conds, "active_artifact_id IS NULL AND staged_artifact_id IS NOT NULL")
+				case "draft":
+					conds = append(conds, "active_artifact_id IS NULL AND staged_artifact_id IS NULL")
+				default:
+					conds = append(conds, "true")
+					_ = args
+				}
+			}
+			if len(conds) > 0 {
+				q = q.Where("(" + strings.Join(conds, " OR ") + ")")
+			}
+		}
+		if cerr := q.Count(&total).Error; cerr != nil {
+			return cerr
+		}
+		return q.Order("update_time DESC, id DESC").Offset(offset).Limit(limit).Find(&list).Error
+	})
+	return list, total, err
+}
+
 func (m *Model) ListAll(ctx context.Context, projectID, themeID string) (list []PageEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.Model(&PageEntity{}).Omit("draft_document").Where("deleted_at IS NULL AND project_id = ?", projectID)

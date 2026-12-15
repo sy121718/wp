@@ -97,15 +97,12 @@ func (s *Service) ListTemplateImpactRefs(ctx context.Context, projectID string,
 		return nil, 0, nil
 	}
 
-	drafts, err := s.ListDrafts(ctx)
+	drafts, err := s.ListDraftsByProject(ctx, projectID)
 	if err != nil {
 		return nil, 0, err
 	}
 	for i := range drafts {
 		d := &drafts[i]
-		if strings.TrimSpace(d.ProjectID) != projectID {
-			continue
-		}
 		title, slotsByTemplate, perr := parsePageDraftStructureBindings(d.DraftDocument)
 		if perr != nil {
 			unparsable++

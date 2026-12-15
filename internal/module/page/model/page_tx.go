@@ -243,6 +243,22 @@ func (m *Model) SoftDeleteTx(ctx context.Context, tx *gorm.DB, projectID, pageID
 	return m.softDeleteTx(ctx, tx, projectID, pageID, at)
 }
 
+// SoftDeleteBatchTx 用单条 WHERE id IN 批量软删页面，避免批量删除逐行往返。
+func (m *Model) SoftDeleteBatchTx(ctx context.Context, tx *gorm.DB, projectID string, pageIDs []string, at time.Time) error {
+	if tx == nil {
+		return ErrProjectRequired
+	}
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return err
+	}
+	if len(pageIDs) == 0 {
+		return nil
+	}
+	return tx.WithContext(ctx).Model(&PageEntity{}).
+		Where("project_id = ? AND id IN ? AND deleted_at IS NULL", projectID, pageIDs).
+		Updates(map[string]any{"deleted_at": at.UTC(), "update_time": at.UTC()}).Error
+}
+
 func (m *Model) MarkStaleByDependencyTx(ctx context.Context, tx *gorm.DB, projectID, kind, key string, at time.Time) (ids []string, err error) {
 	if kind == "" || key == "" {
 		return nil, nil

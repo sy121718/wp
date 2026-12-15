@@ -36,6 +36,17 @@ func (m *Model) DB(ctx context.Context) *gorm.DB {
 	return m.db.WithContext(ctx).Model(&PageViewEntity{})
 }
 
+// InsertBatch 在同一工程事务内批量写入页面浏览（一次往返，由服务层缓冲后调用）。
+func (m *Model) InsertBatch(ctx context.Context, rows []*PageViewEntity) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	projectID := rows[0].ProjectID
+	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&PageViewEntity{}).CreateInBatches(rows, 200).Error
+	})
+}
+
 func (m *Model) Insert(ctx context.Context, e *PageViewEntity) (err error) {
 	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
 		return tx.Model(&PageViewEntity{}).Create(e).Error

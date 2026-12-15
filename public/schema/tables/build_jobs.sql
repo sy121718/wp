@@ -42,6 +42,8 @@ CREATE UNIQUE INDEX uq_build_jobs_pending ON public.build_jobs USING btree (sour
 
 CREATE UNIQUE INDEX uq_build_jobs_running_source ON public.build_jobs USING btree (source_type, source_id) WHERE (status = 'running'::text);
 
+CREATE INDEX idx_build_jobs_project_status ON public.build_jobs USING btree (project_id, status, create_time) WHERE (project_id IS NOT NULL);
+
 -- @phase constr
 ALTER TABLE ONLY public.build_jobs
     ADD CONSTRAINT build_jobs_pkey PRIMARY KEY (id);

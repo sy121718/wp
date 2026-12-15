@@ -5,6 +5,7 @@ import (
 	"errors"
 	publish "go_wp/pkg/publish"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -91,6 +92,14 @@ type Service struct {
 
 	// l10n 是构建期译文快照读口；装配期注入，只读 approved 值。
 	l10n l10ncontract.SnapshotReader
+
+	// pageProjectCache 缓存 pageID → projectID（短 TTL），避免每次按 ID 定位都遍历全部工程。
+	pageProjectCache sync.Map
+}
+
+type pageProjectCacheEntry struct {
+	projectID string
+	expiresAt time.Time
 }
 
 // NewService 接数据库句柄与本模块需要的跨模块契约：Model 在构造函数内部组合，
@@ -142,8 +151,8 @@ type PageLinkDeps struct {
 	L10n l10ncontract.SnapshotReader
 
 	// 以下端口由组合根在依赖就位后经同一个 Link 接入。
-	SourceTranslator  l10n.SourceTranslator
-	PathLocker        publish.PublicationPathLocker
+	SourceTranslator l10n.SourceTranslator
+	PathLocker       publish.PublicationPathLocker
 	// ClearPathLocker 显式清空路径锁（只给 fail-closed 用例）；nil 字段仍不覆盖已接端口。
 	ClearPathLocker   bool
 	ActionReferences  source.ActionTargetReferenceReader
@@ -267,6 +276,18 @@ func (s *Service) fanoutProjectIDs(ctx context.Context) ([]string, error) {
 }
 
 func (s *Service) locatePageInProjects(ctx context.Context, id string) (*pagemodel.PageEntity, error) {
+	if cached, ok := s.pageProjectCache.Load(id); ok {
+		if entry, ok := cached.(pageProjectCacheEntry); ok && entry.projectID != "" && time.Now().Before(entry.expiresAt) {
+			page, gerr := s.model.GetByID(ctx, id, entry.projectID)
+			if gerr == nil {
+				return page, nil
+			}
+			if !errors.Is(gerr, gorm.ErrRecordNotFound) {
+				return nil, gerr
+			}
+			s.pageProjectCache.Delete(id)
+		}
+	}
 	ids, err := s.fanoutProjectIDs(ctx)
 	if err != nil {
 		return nil, err
@@ -278,6 +299,7 @@ func (s *Service) locatePageInProjects(ctx context.Context, id string) (*pagemod
 		}
 		page, gerr := s.model.GetByID(ctx, id, projectID)
 		if gerr == nil {
+			s.pageProjectCache.Store(id, pageProjectCacheEntry{projectID: projectID, expiresAt: time.Now().Add(30 * time.Second)})
 			return page, nil
 		}
 		lastErr = gerr
