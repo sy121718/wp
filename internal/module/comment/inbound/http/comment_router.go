@@ -1,6 +1,8 @@
 package commenthttp
 
 import (
+	"time"
+
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentmcp "go_wp/internal/module/comment/inbound/mcp"
 	commentservice "go_wp/internal/module/comment/service"
@@ -47,6 +49,9 @@ type CommentDeps struct {
 
 	// EntityLookup 把评论对象关键词解析成实体 id；组合根用内容 / 商品的只读检索接。
 	EntityLookup commentcontract.EntityLookup
+
+	// Pepper 是评论来源 IP 哈希盐（app.secret，与站点表单/analytics 同口径）。
+	Pepper string
 }
 
 // CommentModule 是 comment 模块的装配结果。
@@ -57,6 +62,7 @@ type CommentModule struct {
 	projects         projectcontract.ProjectReader
 	publicMiddleware []web.Middleware
 	lookup           commentcontract.EntityLookup
+	pepper           string
 }
 
 // NewCommentModule 构造 comment 服务。
@@ -66,6 +72,7 @@ func NewCommentModule(d CommentDeps) *CommentModule {
 		platform: d.Platform, projects: d.Projects,
 		publicMiddleware: d.PublicMiddleware,
 		lookup:           d.EntityLookup,
+		pepper:           d.Pepper,
 	}
 }
 
@@ -78,10 +85,11 @@ func (m *CommentModule) Setup() {
 	setupCommentRoutes(p.API, p.AdminPages, m.Service, m.projects, m.lookup)
 	if p.Router != nil {
 		handle := NewHandle(m.Service, m.projects, m.lookup)
+		handle.pepper = m.pepper
 		pubRead := p.Router.Group("/api/site/comments")
 		pubRead.GET("", handle.PublicList)
 		pubWrite := p.Router.Group("/api/site/comments", m.publicMiddleware...)
-		pubWrite.POST("", handle.PublicSubmit)
+		pubWrite.POST("", mw.RequestRateLimitMiddleware(10, time.Minute), handle.PublicSubmit)
 	}
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {

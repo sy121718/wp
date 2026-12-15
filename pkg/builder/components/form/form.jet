@@ -6,6 +6,7 @@
 <form class="{{ .Classes }}" method="post" action="/api/site/form/submit" data-write="custom" data-write-session="visitor" data-site-read="/api/site/user/session" data-site-view="visitorSession" hx-post="/api/site/form/submit" hx-target="closest form" hx-swap="outerHTML">
     <input type="hidden" name="page_path" value="{{ .V.PagePath }}">
     <input type="hidden" name="project" value="{{ .V.ProjectID }}">
+    <input class="sky-form-hp" type="text" name="_hp" tabindex="-1" autocomplete="off" aria-hidden="true">
     {{ formID := .V.FormID }}
     {{ if .V.FormContract }}
         {{ contract := .V.FormContract() }}

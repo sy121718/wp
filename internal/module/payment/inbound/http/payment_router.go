@@ -1,7 +1,7 @@
 package paymenthttp
 
 import (
-	"time"
+	"go_wp/config"
 	ordercontract "go_wp/internal/module/order/contract"
 	"go_wp/internal/module/payment/outbound/drivers"
 	"go_wp/internal/module/payment/service"
@@ -9,6 +9,7 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
+	"time"
 )
 
 // PaymentDeps 定义支付模块的装配依赖。
@@ -27,7 +28,11 @@ type PaymentModule struct {
 
 // NewPaymentModule 构造按工程隔离的支付服务。
 func NewPaymentModule(d PaymentDeps) *PaymentModule {
-	return &PaymentModule{Service: paymentservice.NewService(d.Platform.DB, d.Orders, drivers.All(), d.CipherSecret), Deps: d}
+	mode := ""
+	if snap, err := config.Current(); err == nil && snap != nil {
+		mode = snap.Server.Mode
+	}
+	return &PaymentModule{Service: paymentservice.NewService(d.Platform.DB, d.Orders, drivers.AllForMode(mode), d.CipherSecret), Deps: d}
 }
 
 // Setup 挂载公开支付入口与后台运营页面。

@@ -1,7 +1,7 @@
 # 服务配置
 server:
   port: 8080
-  mode: debug  # debug, release, test
+  mode: release  # debug, release, test（默认 release；本地开发请显式改为 debug）
   app_name: go_wp
   read_header_timeout: 3s
   read_timeout: 15s
@@ -28,6 +28,9 @@ server:
   # debug 模式带三处放宽（一键登录、CORS 反射任意 Origin、信任所有代理），
   # 落到公网可达的地址上就是一条完整入侵路径，故默认收紧。
   debug_allow_public: false
+  # 可信反向代理 CIDR 列表（如 ["127.0.0.1/32", "10.0.0.0/8"]）。
+  # 只有直连 RemoteAddr 命中这里才采信 X-Forwarded-For；为空时一律使用直连地址。
+  trusted_proxies: []
 
 # 数据库配置
 database:

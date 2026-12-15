@@ -12,6 +12,7 @@ import (
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
 	"net/http"
+	"time"
 )
 
 // AIDeps 是 ai 模块构造与挂载所需的依赖。
@@ -23,6 +24,7 @@ type AIDeps struct {
 	Settings      sysconfigcontract.Service
 	PermDirectory admincontract.AuthzContextService
 	Admins        admincontract.AdminBasicReader
+	AdminStates   admincontract.AdminStatusReader
 	// PermIndex 是按权限码反查入口的不可变索引，由组合根构造后传入。
 	PermIndex *mw.PermIndex
 }
@@ -49,7 +51,7 @@ func NewAIModule(d AIDeps) *AIModule {
 	sessions := aiservice.NewSessionService(db, ai,
 		NewToolProvider(d.Tools, RouteAuthorizer(perms)), calls, toolCalls, toolCalls)
 	sessions.Link(aiservice.SessionLinkDeps{Admins: d.Admins})
-	tokens := aiservice.NewAccessTokenService(db, NewScopeValidator(d.PermDirectory, perms))
+	tokens := aiservice.NewAccessTokenService(db, NewScopeValidator(d.PermDirectory, perms), d.AdminStates)
 	recorder := aiservice.NewToolCallRecorder(toolCalls)
 	return &AIModule{
 		Service: ai, Sessions: sessions, Tokens: tokens, Recorder: recorder,
@@ -95,7 +97,7 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 
 	if p.Router != nil && tools != nil {
 		endpoint := NewMcpEndpoint(tokenSvc, tools, recorder, authorize, cfg)
-		p.Router.POST("/mcp", endpoint.Handle)
+		p.Router.POST("/mcp", mw.RequestRateLimitMiddleware(60, time.Minute), endpoint.Handle)
 	}
 
 	g := p.API.Group("/ai")

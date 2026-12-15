@@ -231,3 +231,22 @@ func TestSweepCursorDrainsShard(t *testing.T) {
 		t.Fatalf("清理 %d 个桶的批量轮次: got=%d want=%d", expired, calls, want)
 	}
 }
+
+// 分片桶集合必须有硬上限：大量随机键不能把内存无限撑大。
+func TestBucketCountIsBoundedPerShard(t *testing.T) {
+	kl := NewKeyLimiter(10, time.Minute, time.Minute)
+	for i := 0; i < 100000; i++ {
+		kl.Allow(fmt.Sprintf("random-key-%d", i))
+	}
+	total := 0
+	for i := range kl.shards {
+		n := len(kl.shards[i].buckets)
+		if n > maxBucketsPerShard {
+			t.Fatalf("分片 %d 桶数超过硬上限: %d > %d", i, n, maxBucketsPerShard)
+		}
+		total += n
+	}
+	if total > shardCount*maxBucketsPerShard {
+		t.Fatalf("总桶数超过硬上限: %d", total)
+	}
+}

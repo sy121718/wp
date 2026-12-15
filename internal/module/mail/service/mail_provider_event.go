@@ -15,6 +15,7 @@ import (
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/httpclient"
 	"go_wp/pkg/mailer/provider"
 	"go_wp/pkg/queue"
 )
@@ -279,9 +280,13 @@ func (s *Service) confirmSNSSubscription(ctx context.Context, subscribeURL strin
 	}
 	client := s.webhookClient
 	if client == nil {
-		client = &http.Client{Timeout: 3 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		}}
+		client = &http.Client{
+			Timeout:   3 * time.Second,
+			Transport: httpclient.NewSafeTransport(false, 3*time.Second),
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		}
 	}
 	req, rerr := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if rerr != nil {

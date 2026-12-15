@@ -21,6 +21,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/queue"
 	"go_wp/pkg/storage/upload"
+	"net/netip"
 )
 
 // Config 是启动时一次性解析完成的不可变强类型配置快照。
@@ -104,6 +105,7 @@ type rawConfigFile struct {
 		CORSAllowedOrigins []string `yaml:"cors_allowed_origins"`
 		MaxConnections     int      `yaml:"max_connections"`
 		SiteHTTPS          *bool    `yaml:"site_https"`
+		TrustedProxies     []string `yaml:"trusted_proxies"`
 	} `yaml:"server"`
 
 	App      AppConfig       `yaml:"app"`
@@ -607,6 +609,17 @@ func parseServerFromRaw(raw *rawConfigFile, problems *[]error) ServerConfig {
 		out.RateLimitLimit = def.RateLimitLimit
 	}
 
+	for _, raw := range s.TrustedProxies {
+		cidr := strings.TrimSpace(raw)
+		if cidr == "" {
+			continue
+		}
+		if _, err := netip.ParsePrefix(cidr); err != nil {
+			*problems = append(*problems, fmt.Errorf("解析 server.trusted_proxies 失败: %q 不是合法的 CIDR（如 10.0.0.0/8、127.0.0.1/32）", raw))
+			continue
+		}
+		out.TrustedProxies = append(out.TrustedProxies, cidr)
+	}
 	if s.MaxConnections < 0 {
 		*problems = append(*problems, fmt.Errorf("解析 server.max_connections 失败: 不能为负数"))
 	}

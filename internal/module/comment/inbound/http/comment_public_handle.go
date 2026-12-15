@@ -37,7 +37,7 @@ func (h *Handle) PublicSubmit(c *web.Ctx) {
 		pageview.FailStatus(c, 400, "comment", facing.New(commentenums.ErrInvalidParam))
 		return
 	}
-	res, err := h.svc.Submit(c.Request().Context(), buildPublicSubmitReq(c, req))
+	res, err := h.svc.Submit(c.Request().Context(), buildPublicSubmitReq(c, req, h.pepper))
 	if err != nil {
 		pageview.FailScene(c, "comment", err)
 		return
@@ -45,7 +45,7 @@ func (h *Handle) PublicSubmit(c *web.Ctx) {
 	response.Success(c, res)
 }
 
-func buildPublicSubmitReq(c *web.Ctx, req *commentdto.PublicSubmitReq) *commentdto.SubmitReq {
+func buildPublicSubmitReq(c *web.Ctx, req *commentdto.PublicSubmitReq, pepper string) *commentdto.SubmitReq {
 	var visitorID uint64
 	if raw, exists := c.Get(usercontract.VisitorContextKey); exists {
 		if id, ok := raw.(uint64); ok && id != 0 {
@@ -59,15 +59,15 @@ func buildPublicSubmitReq(c *web.Ctx, req *commentdto.PublicSubmitReq) *commentd
 		UserID:     visitorID,
 		ParentID:   req.ParentID,
 		Body:       req.Body,
-		IPHash:     hashClientIP(c.ClientIP()),
+		IPHash:     hashClientIP(pepper, c.ClientIP()),
 	}
 }
 
-func hashClientIP(ip string) string {
+func hashClientIP(pepper, ip string) string {
 	ip = strings.TrimSpace(ip)
 	if ip == "" {
 		return ""
 	}
-	sum := sha256.Sum256([]byte(ip))
-	return hex.EncodeToString(sum[:])
+	sum := sha256.Sum256([]byte(pepper + "\x00" + ip))
+	return hex.EncodeToString(sum[:16])
 }

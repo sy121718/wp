@@ -315,18 +315,93 @@ func (c *Ctx) Block(tpl, block string, data ...any) Result {
 	return viewResult{template: tpl, blocks: []string{block}, assigned: c.Assigned(), data: firstViewDataArg(data)}
 }
 
-// ClientIP 返回客户端地址（信任代理头的判定仍归中间件，这里只做解析）。
+// ClientIP 返回客户端地址。
+//
+// 只有直连 RemoteAddr 命中 server.trusted_proxies 中的可信 CIDR 时才采信
+// X-Forwarded-For：从右向左跳过可信代理跳，取第一个不可信地址；否则一律返回直连地址。
+// 解析失败或链中含非法地址时 fail closed 回退直连地址，避免被伪造头牵着走。
 func (c *Ctx) ClientIP() string {
 	if c.req == nil {
 		return ""
 	}
-	if addr, err := netip.ParseAddrPort(c.req.RemoteAddr); err == nil {
-		return addr.Addr().String()
+	remote, ok := parsePeerIP(c.req.RemoteAddr)
+	if !ok {
+		return c.req.RemoteAddr
 	}
-	if i := strings.LastIndex(c.req.RemoteAddr, ":"); i > 0 {
-		return strings.Trim(c.req.RemoteAddr[:i], "[]")
+	var trusted []netip.Prefix
+	if c.hooks != nil {
+		trusted = c.hooks.trustedProxies
 	}
-	return c.req.RemoteAddr
+	if len(trusted) == 0 || !ipInPrefixes(remote, trusted) {
+		return remote.String()
+	}
+	var hops []string
+	for _, header := range c.req.Header.Values("X-Forwarded-For") {
+		for _, part := range strings.Split(header, ",") {
+			if p := strings.TrimSpace(part); p != "" {
+				hops = append(hops, p)
+			}
+		}
+	}
+	if len(hops) == 0 {
+		return remote.String()
+	}
+	for i := len(hops) - 1; i >= 0; i-- {
+		ip, valid := parseForwardedIP(hops[i])
+		if !valid {
+			return remote.String()
+		}
+		if ipInPrefixes(ip, trusted) {
+			continue
+		}
+		return ip.String()
+	}
+	if ip, valid := parseForwardedIP(hops[0]); valid {
+		return ip.String()
+	}
+	return remote.String()
+}
+
+// parsePeerIP 解析直连对端地址（net/http 的 RemoteAddr 通常是 ip:port，也可能是裸 IP）。
+func parsePeerIP(remoteAddr string) (netip.Addr, bool) {
+	raw := strings.TrimSpace(remoteAddr)
+	if raw == "" {
+		return netip.Addr{}, false
+	}
+	if addr, err := netip.ParseAddrPort(raw); err == nil {
+		return addr.Addr().Unmap(), true
+	}
+	if addr, err := netip.ParseAddr(strings.Trim(raw, "[]")); err == nil {
+		return addr.Unmap(), true
+	}
+	return netip.Addr{}, false
+}
+
+// parseForwardedIP 解析 X-Forwarded-For 的单个跳（支持 IPv4、IPv6、ip:port、[v6]:port）。
+func parseForwardedIP(hop string) (netip.Addr, bool) {
+	raw := strings.Trim(strings.TrimSpace(hop), `"`)
+	if raw == "" || strings.EqualFold(raw, "unknown") || strings.Contains(raw, "_") {
+		return netip.Addr{}, false
+	}
+	if addr, err := netip.ParseAddrPort(raw); err == nil {
+		return addr.Addr().Unmap(), true
+	}
+	if addr, err := netip.ParseAddr(strings.Trim(raw, "[]")); err == nil {
+		return addr.Unmap(), true
+	}
+	return netip.Addr{}, false
+}
+
+func ipInPrefixes(ip netip.Addr, prefixes []netip.Prefix) bool {
+	if !ip.IsValid() {
+		return false
+	}
+	for _, prefix := range prefixes {
+		if prefix.Contains(ip) {
+			return true
+		}
+	}
+	return false
 }
 
 // Form 绑定表单请求体（只读 body，urlencoded 与 multipart 都接受）。

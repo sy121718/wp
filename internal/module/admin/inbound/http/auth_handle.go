@@ -3,6 +3,7 @@ package adminhttp
 import (
 	"net"
 	"net/http"
+	"os"
 	"strings"
 
 	"go_wp/config"
@@ -126,17 +127,16 @@ func (h *Handle) AdminProfile(c *web.Ctx) {
 	response.Success(c, res)
 }
 
-// DevLogin 是本机一键登录入口：只接受回环地址，是否挂载由装配层按 debug 模式决定。
+// DevLogin 是本机一键登录入口：只接受回环直连地址。
+// 必须 debug 模式且显式设置 GOWP_ENABLE_DEV_LOGIN=1 才开放；任何反代转发头一律拒绝。
 func (h *Handle) DevLogin(c *web.Ctx) {
 	req, err := binding.ParseQuery[admindto.DevLoginReq](c)
 	if err != nil {
 		view.FailParam(c, "admin")
 		return
 	}
-	if !isLoopbackRemote(c.Request().RemoteAddr) {
-		logger.Scene("admin").With("remote", c.Request().RemoteAddr).Warn("拒绝非本机的一键登录请求")
-
-		c.String(http.StatusForbidden, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginLoopbackOnly, Fallback: "开发登录仅限本机访问"}))
+	if ok, deny := devLoginGuard(c); !ok {
+		c.String(http.StatusForbidden, response.MsgText(c, deny))
 		return
 	}
 
@@ -228,7 +228,41 @@ func AdminLoginPage(c *web.Ctx) {
 	})
 }
 
+// AdminDevLoginEnabled 报告本机一键登录入口是否开放：
+// 必须同时满足 server.mode=debug 与显式环境变量 GOWP_ENABLE_DEV_LOGIN=1。
+// devLoginGuard 统一判定开发登录请求是否放行，并给出拒绝时使用的词条事实。
+func devLoginGuard(c *web.Ctx) (bool, facing.Msg) {
+	req := c.Request()
+	if !AdminDevLoginEnabled() {
+		logger.Scene("admin").With("remote", req.RemoteAddr).Warn("拒绝未启用的开发登录请求")
+		return false, facing.Msg{Key: adminenums.DevLoginDisabled, Fallback: "开发登录未启用"}
+	}
+	if hasProxyForwardingHeaders(req.Header) {
+		logger.Scene("admin").With("remote", req.RemoteAddr).Warn("拒绝携带反向代理转发头的开发登录请求")
+		return false, facing.Msg{Key: adminenums.DevLoginDisabled, Fallback: "开发登录未启用"}
+	}
+	if !isLoopbackRemote(req.RemoteAddr) {
+		logger.Scene("admin").With("remote", req.RemoteAddr).Warn("拒绝非本机的一键登录请求")
+		return false, facing.Msg{Key: adminenums.DevLoginLoopbackOnly, Fallback: "开发登录仅限本机访问"}
+	}
+	return true, facing.Msg{}
+}
+
 func AdminDevLoginEnabled() bool {
 	snap, err := config.Current()
-	return err == nil && snap != nil && strings.EqualFold(snap.Server.Mode, "debug")
+	if err != nil || snap == nil || !strings.EqualFold(snap.Server.Mode, "debug") {
+		return false
+	}
+	return strings.TrimSpace(os.Getenv("GOWP_ENABLE_DEV_LOGIN")) == "1"
+}
+
+// hasProxyForwardingHeaders 判断请求是否经过反向代理/被注入转发头：
+// 即使直连地址是回环，经反代转发的请求也可能来自公网，必须拒绝一键登录。
+func hasProxyForwardingHeaders(h http.Header) bool {
+	for _, name := range []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Forwarded-Port", "X-Real-IP"} {
+		if strings.TrimSpace(h.Get(name)) != "" {
+			return true
+		}
+	}
+	return false
 }

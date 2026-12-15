@@ -36,6 +36,7 @@ function loadText() {
         set: () => {},
         commit: () => {},
         iconInto: () => {},
+        unbindBoundProp: () => false,
         unitInput: () => el('input'),
     });
     vm.runInContext(source, context, { filename: TEXT_JS });
@@ -84,7 +85,7 @@ function ctxWith(picker) {
     // 渲染由各自的测试负责，给空实现即可。
     const ctx = {
         node: { id: 'n1' },
-        self: { snapshot() {}, renderTree() {}, refreshCanvas() {}, renderUI() {} },
+        self: { snapshot() {}, renderTree() {}, refreshCanvas() {}, renderUI() {}, patchCanvas() {}, syncInspector() {} },
         panel: el('div'),
     };
     if (picker) ctx.self.openMediaPicker = picker;

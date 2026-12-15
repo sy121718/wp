@@ -219,8 +219,10 @@ func (e *McpEndpoint) callTool(c *web.Ctx, req aidto.RPCRequest, id *aiservice.T
 	}
 
 	start := time.Now()
-	res, err := e.registry.Invoke(c.Request().Context(), tool.Name(), params.Arguments)
-	e.record(c.Request().Context(), id, tool, params.Arguments, res.Text, err, time.Since(start))
+	// 工具与审计都继承令牌所属管理员身份，审计记录不能丢掉操作人。
+	callCtx := mcp.WithUserID(c.Request().Context(), id.UserID)
+	res, err := e.registry.Invoke(callCtx, tool.Name(), params.Arguments)
+	e.record(callCtx, id, tool, params.Arguments, res.Text, err, time.Since(start))
 
 	if err != nil {
 		var argsErr *mcp.ArgsError

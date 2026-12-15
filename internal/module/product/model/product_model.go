@@ -726,6 +726,17 @@ func (m *Model) GetVariantScoped(ctx context.Context, id, projectID string) (e *
 	return e, err
 }
 
+// GetVariantScopedQuery 在当前连接/事务上按工程读取变体（JOIN 本模块 products 表确认归属）。
+// 用于已在事务内或已由外层包好工程作用域的调用点；跨工程一律查不到。
+func (m *Model) GetVariantScopedQuery(ctx context.Context, id, projectID string) (e *VariantEntity, err error) {
+	e = &VariantEntity{}
+	err = m.db.WithContext(ctx).Model(&VariantEntity{}).
+		Joins("JOIN products AS p ON p.id = product_variants.product_id").
+		Where("product_variants.id = ? AND p.project_id = ?", id, projectID).
+		First(e).Error
+	return e, err
+}
+
 func (m *Model) GetVariantScopedTx(ctx context.Context, tx *gorm.DB, id, projectID string) (e *VariantEntity, err error) {
 	e = &VariantEntity{}
 	if serr := rls.ScopeTx(tx, projectID); serr != nil {
@@ -959,14 +970,14 @@ func (m *Model) ListVariantsByProductIDs(ctx context.Context, projectID string, 
 }
 
 // UpdateVariantPriceTx 在事务内设置变体价格（可选划线价，ClearCompare 清空划线价）。
-func (m *Model) UpdateVariantPriceTx(ctx context.Context, tx *gorm.DB, variantID string, price float64, compare *float64, clearCompare bool) error {
+func (m *Model) UpdateVariantPriceTx(ctx context.Context, tx *gorm.DB, productID, variantID string, price float64, compare *float64, clearCompare bool) error {
 	updates := map[string]any{"price": price, "update_time": time.Now().UTC()}
 	if clearCompare {
 		updates["compare_price"] = nil
 	} else if compare != nil {
 		updates["compare_price"] = compare
 	}
-	res := tx.WithContext(ctx).Model(&VariantEntity{}).Where("id = ?", variantID).Updates(updates)
+	res := tx.WithContext(ctx).Model(&VariantEntity{}).Where("id = ? AND product_id = ?", variantID, productID).Updates(updates)
 	if res.Error != nil {
 		return res.Error
 	}

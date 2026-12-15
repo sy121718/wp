@@ -17,6 +17,7 @@ type SiteFormSubmitForm struct {
 	Project  string `form:"project"`
 	Page     string `form:"page_path"`
 	Contract string `form:"_form"`
+	Honeypot string `form:"_hp" binding:"max=200"`
 }
 
 // SiteFormInboxQuery 选择工程、页面、产物语言、表单与处理状态。

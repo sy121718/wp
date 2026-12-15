@@ -30,6 +30,7 @@ func (a *assembly) installInsight(w *moduleWiring) {
 			userhttp.VisitorCSRFMiddleware(),
 		},
 		Projects: w.projects.Service,
+		Pepper:   w.secret,
 	})
 	analyticsMod := analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsDeps{
 		Platform: w.platform, Pepper: w.secret,
@@ -46,6 +47,7 @@ func (a *assembly) installInsight(w *moduleWiring) {
 		PermIndex:     buildPermIndexFromPolicy(),
 		PermDirectory: w.admin.Service,
 		Admins:        w.admin.Service,
+		AdminStates:   w.admin.Service,
 	})
 	// l10n 是基础层，不能 import ai；由组合根把 AI 侧实现的槽位翻译端口接上。
 	w.l10n.SetTranslator(l10ntranslator.New(w.ai.Service))

@@ -24,6 +24,10 @@ const (
 
 	// sweepBatch 是单次 Allow 在分片锁内最多检查的桶数，构成持锁工作量的硬上界。
 	sweepBatch = 64
+
+	// maxBucketsPerShard 是单分片桶集合的硬上限（32 分片合计 ≤ 32768 个键），
+	// 防止随机路径/伪造键把内存无限撑大；满时先驱逐过期桶，仍满则淘汰最旧桶。
+	maxBucketsPerShard = 1024
 )
 
 // KeyLimiter 是基于 golang.org/x/time/rate 的分片令牌桶限流器。
@@ -88,6 +92,14 @@ func (kl *KeyLimiter) Allow(key string) (allowed bool, remaining int) {
 
 	b := s.buckets[key]
 	if b == nil {
+		// 分片达到硬上限时先做一轮至多 sweepBatch 个桶的过期清理，仍满再淘汰最旧桶；
+		// 正在续扫（swept>0）时不额外驱逐，保证单次 Allow 的删除工作量有界。
+		if len(s.buckets) >= maxBucketsPerShard && s.swept == 0 {
+			kl.evictExpiredLocked(s, now, sweepBatch)
+			for len(s.buckets) >= maxBucketsPerShard && len(s.order) > 0 {
+				kl.evictOldestLocked(s)
+			}
+		}
 		b = &rateBucket{limiter: rate.NewLimiter(kl.ratePerSec, kl.burst)}
 		s.buckets[key] = b
 		s.order = append(s.order, key)
@@ -136,6 +148,45 @@ func (kl *KeyLimiter) sweep(s *rateShard, now time.Time) {
 		s.cursor = 0
 		s.swept = 0
 		s.lastSweep = now
+	}
+}
+
+// evictExpiredLocked 在分片满时清理过期桶，最多删除 budget 个，保证单次 Allow 有界。
+func (kl *KeyLimiter) evictExpiredLocked(s *rateShard, now time.Time, budget int) {
+	cutoff := now.Add(-kl.ttl)
+	removed := 0
+	for i := len(s.order) - 1; i >= 0 && removed < budget; i-- {
+		k := s.order[i]
+		b := s.buckets[k]
+		if b != nil && !b.lastSeen.Before(cutoff) {
+			continue
+		}
+		delete(s.buckets, k)
+		last := len(s.order) - 1
+		s.order[i] = s.order[last]
+		s.order[last] = ""
+		s.order = s.order[:last]
+		if s.cursor >= len(s.order) {
+			s.cursor = 0
+		}
+		removed++
+	}
+}
+
+// evictOldestLocked 淘汰游标位置的一个桶，把桶集合压回硬上限内。
+func (kl *KeyLimiter) evictOldestLocked(s *rateShard) {
+	idx := s.cursor
+	if idx < 0 || idx >= len(s.order) {
+		idx = 0
+	}
+	k := s.order[idx]
+	delete(s.buckets, k)
+	last := len(s.order) - 1
+	s.order[idx] = s.order[last]
+	s.order[last] = ""
+	s.order = s.order[:last]
+	if s.cursor >= len(s.order) {
+		s.cursor = 0
 	}
 }
 

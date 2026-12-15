@@ -14,6 +14,7 @@ package web
 
 import (
 	"net/http"
+	"net/netip"
 	"path"
 	"strings"
 )
@@ -90,6 +91,8 @@ type routerHooks struct {
 	successHandler SuccessHandler
 	viewPreparer   ViewPreparer
 	jsonResponder  JSONResponder
+	// trustedProxies 是显式配置的可信反代 CIDR 集合；为空表示不信任任何代理头。
+	trustedProxies []netip.Prefix
 }
 
 type Router struct {
@@ -678,11 +681,30 @@ func (r *Router) Any(path string, args ...any) {
 	}
 }
 
-// SetTrustedProxies 声明是否信任反向代理头（X-Forwarded-For）来推导客户端 IP。
+// SetTrustedProxies 配置可信反向代理 CIDR 列表（server.trusted_proxies）。
 //
-// 缺省不信任：伪造请求头就能改 ClientIP 会导致限流与审计被绕过，
-// 因此只有部署方明确知道自己在代理后面时才打开。
-func (r *Router) SetTrustedProxies(trust bool) { r.trustProxies = trust }
+// 缺省不信任任何代理头：伪造 X-Forwarded-For 就能改 ClientIP 会导致限流与审计被绕过。
+// 只有直连 RemoteAddr 命中这些 CIDR 时才采信 X-Forwarded-For。非法 CIDR 返回错误。
+func (r *Router) SetTrustedProxies(cidrs []string) error {
+	parsed := make([]netip.Prefix, 0, len(cidrs))
+	for _, raw := range cidrs {
+		cidr := strings.TrimSpace(raw)
+		if cidr == "" {
+			continue
+		}
+		prefix, err := netip.ParsePrefix(cidr)
+		if err != nil {
+			return err
+		}
+		parsed = append(parsed, prefix.Masked())
+	}
+	if r.hooks == nil {
+		r.hooks = &routerHooks{}
+	}
+	r.hooks.trustedProxies = parsed
+	r.trustProxies = len(parsed) > 0
+	return nil
+}
 
 // Renderer 返回当前渲染器（测试里直接调 View 用）。
 func (r *Router) Renderer() Renderer { return r.currentRenderer() }

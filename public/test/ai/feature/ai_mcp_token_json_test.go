@@ -32,7 +32,7 @@ func newTokenPanelEnv(t *testing.T) (*aihttp.TokenHandle, *aiservice.AccessToken
 	db := support.NewMigratedPGTestDB(t)
 	applyProductionSchema(t, db)
 
-	tokens := aiservice.NewAccessTokenService(db, func(_ context.Context, p string) bool { return p != "" })
+	tokens := aiservice.NewAccessTokenService(db, func(_ context.Context, p string) bool { return p != "" }, alwaysActiveAdmins{})
 	// handler 从 web.Ctx 上取当前用户；测试直接把它固定成同一个账号。
 	// 配置端口只服务 /token/toggle（对外接入点开关），这条路径用不到，留 nil。
 	th := aihttp.NewTokenHandle(tokens, nil)

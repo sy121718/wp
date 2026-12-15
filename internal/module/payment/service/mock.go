@@ -22,7 +22,7 @@ import (
 func (s *Service) mockSigningKey(c model.Channel) string {
 	base := strings.TrimSpace(s.secret)
 	if base == "" {
-		base = "gowp-mock-local"
+		return ""
 	}
 	return mockdriver.Sign(base, []byte("mock-channel:"+c.ProjectID+":"+c.ID))
 }
@@ -39,6 +39,9 @@ func (s *Service) loadMockTx(ctx context.Context, project, code, ref string) (mo
 		return channel, row, paymentenums.Err(paymentenums.Invalid)
 	}
 	if _, err := uuid.Parse(ref); err != nil {
+		return channel, row, paymentenums.Err(paymentenums.Missing)
+	}
+	if releaseRuntime() || strings.TrimSpace(s.secret) == "" {
 		return channel, row, paymentenums.Err(paymentenums.Missing)
 	}
 	err := s.store.Transaction(ctx, project, func(tx *gorm.DB) error {

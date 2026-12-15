@@ -276,6 +276,8 @@ func (s *CaptchaService) Verify(id, code string, clear bool) bool {
 	}
 
 	if captcha.Code != code {
+		// 校验失败即销毁：同一 captcha ID 不允许被反复猜测。
+		s.store.Delete(id)
 		return false
 	}
 

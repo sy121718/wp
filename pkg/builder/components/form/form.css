@@ -491,3 +491,16 @@
   filter: brightness(0.95);
   @endif
 }
+
+/* 蜜罐字段：对访客视觉隐藏、不进 Tab 序列；机器人自动填充后被服务端静默丢弃。 */
+& .sky-form-hp {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

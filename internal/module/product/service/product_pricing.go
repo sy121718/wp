@@ -476,7 +476,7 @@ func pricingFilterJSON(f productmodel.PricingFilter) json.RawMessage {
 func resolvePricingTargets(ctx context.Context, m *productmodel.Model, pr *pricingRequest) (targets []*pricingTarget, err error) {
 	switch pr.scope {
 	case productenums.PricingScopeSKU:
-		v, gerr := m.GetVariant(ctx, pr.targetID)
+		v, gerr := m.GetVariantScopedQuery(ctx, pr.targetID, pr.projectID)
 		if gerr != nil {
 			if errors.Is(gerr, gorm.ErrRecordNotFound) {
 				return nil, productenums.Err(productenums.ErrPricingTargetNotFound)

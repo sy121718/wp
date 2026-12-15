@@ -24,6 +24,9 @@ type Handle struct {
 
 	// lookup 把「评论对象关键词」解析成实体 id；未装配时筛选只按 id 精确匹配。
 	lookup commentcontract.EntityLookup
+
+	// pepper 是访客来源 IP 哈希盐（app.secret）。
+	pepper string
 }
 
 func NewHandle(svc commentcontract.CommentService, projects commentProjectLister,

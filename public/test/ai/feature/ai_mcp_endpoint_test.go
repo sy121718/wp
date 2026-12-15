@@ -44,7 +44,7 @@ func newMCPEngineCfg(t *testing.T, scopes []string, accountAllowed func(string) 
 
 	applyProductionSchema(t, db)
 
-	tokens := aiservice.NewAccessTokenService(db, func(_ context.Context, p string) bool { return p != "" })
+	tokens := aiservice.NewAccessTokenService(db, func(_ context.Context, p string) bool { return p != "" }, alwaysActiveAdmins{})
 	created, err := tokens.Create(context.Background(), &aidto.TokenCreateReq{
 		Name: "外部集成", Scopes: scopes, UserID: 7,
 	})
@@ -334,3 +334,7 @@ func closedByDefault(t *testing.T, e *web.Router, token string) bool {
 	}
 	return true
 }
+
+type alwaysActiveAdmins struct{}
+
+func (alwaysActiveAdmins) AdminActive(context.Context, uint64) (bool, error) { return true, nil }

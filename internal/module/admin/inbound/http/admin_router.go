@@ -167,7 +167,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 
 	setupAdminPages(p.AdminPages, h)
 	p.Router.Group("").Page().GET("/admin/login", AdminLoginPage)
-	if devMode {
+	if AdminDevLoginEnabled() {
 		p.Router.GET("/admin/dev-login", h.DevLogin)
 	}
 }

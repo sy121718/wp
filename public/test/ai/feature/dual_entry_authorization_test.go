@@ -60,7 +60,7 @@ func newDualEntryMCPEngine(t *testing.T, db *gorm.DB, bindings *mw.PermIndex) (*
 	t.Helper()
 	applyProductionSchema(t, db)
 
-	tokens := aiservice.NewAccessTokenService(db, func(context.Context, string) bool { return true })
+	tokens := aiservice.NewAccessTokenService(db, func(context.Context, string) bool { return true }, alwaysActiveAdmins{})
 	created, err := tokens.Create(context.Background(), &aidto.TokenCreateReq{
 		Name: "外部集成", Scopes: []string{"order:list"}, UserID: 9,
 	})

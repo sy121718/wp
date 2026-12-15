@@ -37,6 +37,7 @@ type ServerConfig struct {
 	MaxConnections     int
 	SiteHTTPS          *bool
 	DebugAllowPublic   bool
+	TrustedProxies     []string
 }
 
 // envBindableKeys 返回全部可被 GOWP_* 环境变量覆盖的键名（大写下划线形式，不含 GOWP_ 前缀）。

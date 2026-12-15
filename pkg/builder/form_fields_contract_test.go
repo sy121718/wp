@@ -78,9 +78,9 @@ func TestPublishedFormFieldNames(t *testing.T) {
 				}
 			}
 			switch name {
-			case "project", "page_path", "_form":
+			case "project", "page_path", "_form", "_hp":
 				if _, duplicate := head[name]; duplicate {
-					t.Fatalf("绑定头 %q 重复", name)
+					t.Fatalf("协议字段 %q 重复", name)
 				}
 				head[name] = a["value"]
 			default:

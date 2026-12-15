@@ -343,6 +343,36 @@ func isPoolLifetimeZeroOrUnset(raw string) bool {
 	return d <= 0
 }
 
+// validateReleaseSecrets 在生产模式启动前校验关键密钥：
+// 弱/空 app.secret 会让支付通道密钥加密与站点哈希 pepper 失去保护，必须 fail-fast。
+// repeatedSecretPattern 识别「短片段循环重复」拼出的伪随机密钥（如 0123456789abcdef 重复两遍）。
+func repeatedSecretPattern(secret string) bool {
+	n := len(secret)
+	for period := 1; period <= n/2; period++ {
+		if n%period == 0 && strings.Repeat(secret[:period], n/period) == secret {
+			return true
+		}
+	}
+	return false
+}
+
+func validateReleaseSecrets(snap *config.Config) error {
+	if snap == nil || !strings.EqualFold(strings.TrimSpace(snap.Server.Mode), "release") {
+		return nil
+	}
+	secret := strings.TrimSpace(snap.App.Secret)
+	lower := strings.ToLower(secret)
+	weak := map[string]bool{
+		"": true, "change-me": true, "changeme": true, "secret": true, "app-secret": true,
+		"gowp-mock-local": true, "your-secret-key": true, "your-secret-key-change-this": true,
+		"gosky-dev-session-secret-change-me-in-production": true,
+	}
+	if len(secret) < 32 || weak[lower] || strings.Contains(lower, "change-me") || strings.Contains(lower, "example") || repeatedSecretPattern(secret) {
+		return fmt.Errorf("生产环境（server.mode=release）app.secret 未配置、过短（<32 字符）或使用了弱默认值，拒绝启动：请配置高强度随机密钥")
+	}
+	return nil
+}
+
 func loadAndPrepareRuntime(configPath string) (config.ServerConfig, error) {
 	if err := config.Init(configPath); err != nil {
 		return config.ServerConfig{}, fmt.Errorf("配置加载失败: %w", err)
@@ -350,6 +380,9 @@ func loadAndPrepareRuntime(configPath string) (config.ServerConfig, error) {
 
 	snap, err := config.Current()
 	if err != nil {
+		return config.ServerConfig{}, err
+	}
+	if err := validateReleaseSecrets(snap); err != nil {
 		return config.ServerConfig{}, err
 	}
 
@@ -397,9 +430,15 @@ func buildHTTPRouterWithOptions(
 	if sched != nil {
 		opts.ScheduleStatus = sched.Status
 	}
-	// 代理信任是显式配置：非开发模式只取直连 RemoteAddr，
-	// 开发模式才允许用 X-Forwarded-For（该头可伪造，仅本地调试）。
-	router.SetTrustedProxies(!mw.DevMode())
+	// 代理信任是显式配置：只有 server.trusted_proxies 里的 CIDR 才采信 X-Forwarded-For，
+	// 未配置时一律用直连 RemoteAddr（该头可被客户端伪造，不能按 debug/release 一刀切）。
+	trustedProxies := []string(nil)
+	if snap, serr := config.Current(); serr == nil && snap != nil {
+		trustedProxies = snap.Server.TrustedProxies
+	}
+	if err := router.SetTrustedProxies(trustedProxies); err != nil {
+		return nil, nil, fmt.Errorf("解析 server.trusted_proxies 失败: %w", err)
+	}
 
 	middleware.Setup(router)
 
@@ -529,7 +568,7 @@ func listenAddr(cfg config.ServerConfig) string {
 	if cfg.DebugAllowPublic {
 		logger.Scene("init").With("port", cfg.Port).Warn(
 			"debug/test 模式且 server.debug_allow_public=true：绑定全部网络接口。" +
-				"该模式下存在一键登录、CORS 反射任意 Origin、信任所有代理三处放宽，" +
+				"该模式下存在一键登录（仍需 GOWP_ENABLE_DEV_LOGIN=1）、CORS 反射任意 Origin 两处放宽，" +
 				"仅限隔离的开发网络使用；生产环境必须 server.mode=release")
 		return fmt.Sprintf(":%d", cfg.Port)
 	}

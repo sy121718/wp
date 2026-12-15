@@ -46,7 +46,7 @@ func TestMcpToggleKeepsOtherKeysAndRejectsStaleVersion(t *testing.T) {
 	}
 
 	cfg := sysconfigservice.NewService(db, nil)
-	tokens := aiservice.NewAccessTokenService(db, nil)
+	tokens := aiservice.NewAccessTokenService(db, nil, nil)
 
 	if tokens.McpEnabled(ctx, cfg) {
 		t.Fatal("默认应为关闭（548 迁移里是 false）")

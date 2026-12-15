@@ -13,6 +13,10 @@ import (
 	"go_wp/pkg/crypto"
 )
 
+type tokenTestAdmins struct{}
+
+func (tokenTestAdmins) AdminActive(context.Context, uint64) (bool, error) { return true, nil }
+
 func tokenTestScopeOK(_ context.Context, p string) bool {
 	return p == "order:list" || p == "ai:chat"
 }
@@ -21,7 +25,7 @@ func newTokenService(t *testing.T) (*aiservice.AccessTokenService, *aimodel.Acce
 	t.Helper()
 	_, db := newChatTestService(t)
 	m := aimodel.NewAccessTokenModel(db)
-	svc := aiservice.NewAccessTokenService(db, tokenTestScopeOK)
+	svc := aiservice.NewAccessTokenService(db, tokenTestScopeOK, tokenTestAdmins{})
 	return svc, m
 }
 
@@ -112,7 +116,7 @@ func TestTokenCreateScopesDedupKeepsOrder(t *testing.T) {
 
 func TestTokenCreateUnsetValidatorFailsClosed(t *testing.T) {
 	_, db := newChatTestService(t)
-	svc := aiservice.NewAccessTokenService(db, nil)
+	svc := aiservice.NewAccessTokenService(db, nil, tokenTestAdmins{})
 
 	_, err := svc.Create(context.Background(), &aidto.TokenCreateReq{
 		Name: "x", Scopes: []string{"order:list"}, UserID: testUserID,
@@ -284,5 +288,28 @@ func TestTokenListScope(t *testing.T) {
 	if _, err := svc.List(context.Background(), &aidto.TokenListReq{Limit: 10}); err == nil ||
 		err.Error() != aienums.ErrUserRequired {
 		t.Fatalf("缺账号且不带 all 应报 %q，实际 %v", aienums.ErrUserRequired, err)
+	}
+}
+
+type tokenInactiveAdmins struct{}
+
+func (tokenInactiveAdmins) AdminActive(context.Context, uint64) (bool, error) { return false, nil }
+
+func TestTokenVerifyRejectsInactiveAdmin(t *testing.T) {
+	_, db := newChatTestService(t)
+	activeSvc := aiservice.NewAccessTokenService(db, tokenTestScopeOK, tokenTestAdmins{})
+	created, err := activeSvc.Create(context.Background(), &aidto.TokenCreateReq{
+		Name: "禁用管理员", Scopes: []string{"order:list"}, UserID: testUserID,
+	})
+	if err != nil {
+		t.Fatalf("签发令牌失败：%v", err)
+	}
+	inactiveSvc := aiservice.NewAccessTokenService(db, tokenTestScopeOK, tokenInactiveAdmins{})
+	if _, err := inactiveSvc.Verify(context.Background(), created.Token); err == nil || err.Error() != aienums.ErrTokenInvalid {
+		t.Fatalf("管理员被禁用/删除后令牌必须失效，实际 %v", err)
+	}
+	noChecker := aiservice.NewAccessTokenService(db, tokenTestScopeOK, nil)
+	if _, err := noChecker.Verify(context.Background(), created.Token); err == nil || err.Error() != aienums.ErrTokenInvalid {
+		t.Fatalf("未注入管理员状态端口时必须 fail closed，实际 %v", err)
 	}
 }

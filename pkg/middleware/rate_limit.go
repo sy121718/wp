@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -41,12 +40,17 @@ func rateLimitMiddleware(limit int, window time.Duration, byOperation bool) web.
 		}
 
 		req := c.Request()
-		ip := remoteIPOnly(req.RemoteAddr)
+		ip := c.ClientIP()
+		path := c.FullPath()
+		if path == "" {
+			// 未命中任何路由（404/405 兜底）：共享一个占位键，避免随机路径打爆桶表。
+			path = "__noroute__"
+		}
 		var key string
 		if byOperation {
 			key = ip + "|" + req.Method
 		} else {
-			key = ip + "|" + req.URL.Path
+			key = ip + "|" + path
 		}
 
 		allowed, remaining := kl.Allow(key)
@@ -63,15 +67,6 @@ func rateLimitMiddleware(limit int, window time.Duration, byOperation bool) web.
 
 		c.Next()
 	}
-}
-
-// remoteIPOnly 仅从 RemoteAddr 剥离端口，不信任可伪造的 X-Forwarded-For 头。
-func remoteIPOnly(remoteAddr string) string {
-	host, _, err := net.SplitHostPort(remoteAddr)
-	if err == nil && host != "" {
-		return host
-	}
-	return remoteAddr
 }
 
 func isStaticAssetRequest(c *web.Ctx) bool {

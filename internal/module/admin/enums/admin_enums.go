@@ -119,6 +119,7 @@ const (
 	ShellLoginTitle = "loginTitle"
 
 	DevLoginLoopbackOnly  = "devLoopbackOnly"
+	DevLoginDisabled      = "devDisabled"
 	DevLoginFailed        = "devFailed"
 	DevLoginSessionFailed = "devSessionFail"
 	DevLoginCSRFFailed    = "devCsrfFailed"

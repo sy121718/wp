@@ -413,11 +413,15 @@ func (s *Service) BulkUpdateVariantPrices(ctx context.Context, req *productdto.B
 			if vid == "" {
 				continue
 			}
-			before, gerr := s.m.GetVariant(ctx, vid)
+			before, gerr := s.m.GetVariantScopedTx(ctx, tx, vid, pid)
 			if gerr != nil {
 				return gerr
 			}
-			if uerr := s.m.UpdateVariantPriceTx(ctx, tx, vid, req.Price, req.ComparePrice, req.ClearCompare); uerr != nil {
+			if before == nil || before.ProductID != req.ProductID {
+				// 目标变体不属于请求声明的商品/工程：整事务拒绝，不静默跳过。
+				return productenums.Err(productenums.ErrNotFound)
+			}
+			if uerr := s.m.UpdateVariantPriceTx(ctx, tx, req.ProductID, vid, req.Price, req.ComparePrice, req.ClearCompare); uerr != nil {
 				return uerr
 			}
 			// 手工批量设价同样进调价台账：价格变了就要有留痕，不能只有规则调价才记账。

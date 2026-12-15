@@ -7,6 +7,7 @@ import (
 	"fmt"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/httpclient"
 	"go_wp/pkg/httpclient/ssrf"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
@@ -517,7 +518,8 @@ func (s *Service) postWebhook(ctx context.Context, node AutomationNode) (int, er
 	client := s.webhookClient
 	if client == nil {
 		client = &http.Client{
-			Timeout: 10 * time.Second,
+			Timeout:   10 * time.Second,
+			Transport: httpclient.NewSafeTransport(false, 10*time.Second),
 
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		}

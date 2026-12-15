@@ -1179,6 +1179,14 @@
       "remark": "admin dev login: csrf rotate failed"
     },
     {
+      "key": "devDisabled",
+      "value": "Dev login is disabled",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "admin dev login: disabled or proxied"
+    },
+    {
       "key": "devFailed",
       "value": "Dev login failed; see the server log for details",
       "scope": "response",

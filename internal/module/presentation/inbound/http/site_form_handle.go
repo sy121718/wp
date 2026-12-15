@@ -32,17 +32,20 @@ func NewSiteFormHandle(svc presentationcontract.PresentationService, pepper stri
 // Submit 绑定协议头和正文，字段声明由当前发布产物给出。
 func (h *SiteFormHandle) Submit(c *web.Ctx) {
 	c.SetHeader("Cache-Control", "no-store")
-	req, err := h.parseSubmit(c)
+	req, honeypot, err := h.parseSubmit(c)
 	if err != nil {
 		pageview.FailParam(c, "presentation")
 		return
 	}
-	if err := h.svc.SubmitSiteForm(c.Request().Context(), req, func(guard *publish.GuardMeta, entry string) bool {
-		return builtin.GuardAllows(c, guard, entry)
-	}); err != nil {
-		pageview.FailScene(c, "presentation", err)
-		return
+	if !honeypot {
+		if serr := h.svc.SubmitSiteForm(c.Request().Context(), req, func(guard *publish.GuardMeta, entry string) bool {
+			return builtin.GuardAllows(c, guard, entry)
+		}); serr != nil {
+			pageview.FailScene(c, "presentation", serr)
+			return
+		}
 	}
+	// 蜜罐命中同样返回成功片段，但不落库、不通知、不暴露拦截事实。
 	pageview.RenderFragment(c, SiteFormSubmittedTemplate, nil)
 }
 
@@ -111,20 +114,30 @@ func (h *Handle) FormInboxBulkDelete(c *web.Ctx) {
 }
 
 // parseSubmit 保留表单编码的动态正文，只剥离协议键，不混入查询串。
-func (h *SiteFormHandle) parseSubmit(c *web.Ctx) (*presentationdto.SiteFormSubmitReq, error) {
+func (h *SiteFormHandle) parseSubmit(c *web.Ctx) (*presentationdto.SiteFormSubmitReq, bool, error) {
 	head, err := binding.ParseForm[presentationdto.SiteFormSubmitForm](c)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	values := c.Request().PostForm
 	if c.Request().MultipartForm != nil {
 		values = c.Request().MultipartForm.Value
 	}
+	fields, err := collectSiteFormFields(values)
+	if err != nil {
+		return nil, false, err
+	}
+	return &presentationdto.SiteFormSubmitReq{ProjectID: head.Project, PagePath: head.Page,
+		Contract: head.Contract, IPHash: h.hashIP(c.ClientIP()), Fields: fields}, strings.TrimSpace(head.Honeypot) != "", nil
+}
+
+// collectSiteFormFields 只剥离协议键，其余动态字段原值交 service 按发布契约过滤。
+func collectSiteFormFields(values map[string][]string) (map[string]string, error) {
 	fields := make(map[string]string)
 	for name, v := range values {
 		switch name {
-		case "project", "page_path", "_form":
-			if len(v) != 1 {
+		case "project", "page_path", "_form", "_hp":
+			if name != "_hp" && len(v) != 1 {
 				return nil, errors.New("表单定位字段重复")
 			}
 		default:
@@ -133,8 +146,7 @@ func (h *SiteFormHandle) parseSubmit(c *web.Ctx) (*presentationdto.SiteFormSubmi
 			}
 		}
 	}
-	return &presentationdto.SiteFormSubmitReq{ProjectID: head.Project, PagePath: head.Page,
-		Contract: head.Contract, IPHash: h.hashIP(c.ClientIP()), Fields: fields}, nil
+	return fields, nil
 }
 
 // hashIP 与 analytics/comments 同口径：pepper + sha256，取前 16 字节 hex。

@@ -25,6 +25,21 @@ import (
 	"go_wp/pkg/utils"
 )
 
+// AdminActive 判断管理员账号是否仍存在且处于启用状态（禁用/封禁/已删除一律视为不可用）。
+func (s *Service) AdminActive(ctx context.Context, id uint64) (bool, error) {
+	if id == 0 {
+		return false, nil
+	}
+	row, err := s.am.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return false, nil
+		}
+		return false, err
+	}
+	return row.Status == adminmodel.AdminStatusActive, nil
+}
+
 // AdminsByIDs 按主键批量读取管理员轻量投影，优先返回非空姓名，其次回落登录账号名。
 func (s *Service) AdminsByIDs(ctx context.Context, ids []uint64) (map[uint64]admindto.AdminBasic, error) {
 	if len(ids) == 0 {

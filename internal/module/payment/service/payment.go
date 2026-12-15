@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"go_wp/config"
 	"go_wp/internal/module/order/contract"
 	"go_wp/internal/module/payment/dto"
 	"go_wp/internal/module/payment/enums"
@@ -20,6 +21,14 @@ import (
 )
 
 // Service 执行支付通道配置与资金状态迁移。
+func releaseRuntime() bool {
+	snap, err := config.Current()
+	if err != nil || snap == nil {
+		return false
+	}
+	return strings.EqualFold(strings.TrimSpace(snap.Server.Mode), "release")
+}
+
 type Service struct {
 	store    *model.Store
 	ledger   ordercontract.PaymentLedger
@@ -44,6 +53,9 @@ func (s *Service) runtime(c model.Channel) (outbound.ChannelRuntimeConfig, error
 		}
 	}
 	if c.Driver == "mock" {
+		if releaseRuntime() || strings.TrimSpace(s.secret) == "" {
+			return cfg, paymentenums.Err(paymentenums.Unavailable)
+		}
 		cfg.Secrets[mockdriver.SigningKeyName] = s.mockSigningKey(c)
 	}
 	return cfg, nil
@@ -73,6 +85,9 @@ func (s *Service) SaveChannel(ctx context.Context, in *paymentdto.ChannelWriteRe
 	}
 	if _, err := uuid.Parse(in.ProjectID); err != nil || strings.ContainsFunc(in.Code, func(r rune) bool { return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '_') }) {
 		return paymentenums.Err(paymentenums.Invalid)
+	}
+	if strings.EqualFold(in.Driver, "mock") && releaseRuntime() {
+		return paymentenums.Err(paymentenums.Unavailable)
 	}
 	g := s.gateways[in.Driver]
 	if g == nil {

@@ -15,6 +15,11 @@ type AdminBasicReader interface {
 	AdminsByIDs(ctx context.Context, ids []uint64) (map[uint64]AdminBasic, error)
 }
 
+// AdminStatusReader 为鉴权入口（如 MCP 外部令牌）提供管理员账号是否仍可用的只读判定。
+type AdminStatusReader interface {
+	AdminActive(ctx context.Context, id uint64) (bool, error)
+}
+
 type AdminService interface {
 	AdminList(ctx context.Context, req *admindto.AdminListReq) (*admindto.AdminListResp, error)
 	AdminLogin(ctx context.Context, req *admindto.AdminLoginReq, clientIP string) (*admindto.AdminLoginResp, error)
