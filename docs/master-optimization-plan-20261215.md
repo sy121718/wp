@@ -44,29 +44,29 @@
 
 ## 三、任务总览与并行依赖矩阵
 
-| 批次 | 任务卡 | 主题 | 工作量 | 前置依赖 | 可并行组 |
-|---|---|---|---|---|---|
-| **Wave 1** | `W1-01` | 主题 `<style>` 闭合存储型 XSS 封堵与 `200msms` 修复 | S (0.5d) | 无 | A |
-| **Wave 1** | `W1-02` | 预览剥离自定义脚本、脚本独立权限与 `JsonSafe` 修复 | S (0.5d) | 无 | A |
-| **Wave 1** | `W1-03` | 访客静态面私密页 `public` 缓存泄漏与内部 JSON 暴露封堵 | S (0.5d) | 无 | A |
-| **Wave 1** | `W1-04` | `Presentation` 补 `guard.json`、先账本后切链与废除 `Publisher.pages` | M (1.5d) | 无 | A |
-| **Wave 1** | `W1-05` | 组件 DOM/崩溃/安全止血（`container` / `collectionloop` / `mobileToolbar` / `globalref` / `button`） | M (1.5d) | 无 | A |
-| **Wave 1** | `W1-06` | 画布卡顿风暴切断（`geometryField`）、`navPanel` 丢修改与参考线丢失修复 | M (1d) | 无 | A |
-| **Wave 1** | `W1-07` | 后台与全局安全止血（批量改价越权 / mock 支付 / `dev-login` / 限流 / 可信代理 / MCP / SSRF） | M (1.5d) | 无 | A |
-| **Wave 2** | `W2-01` | 访客页「HTML+CSS 内联 + 运行时 JS 内容寻址外链 `defer`」与 `/static` 缓存修复 | M (2d) | `W1-03`,`W1-04` | B |
-| **Wave 2** | `W2-02` | 访客页 CWV / SEO / A11y / `@global` CSS 合并修复 | M (2d) | `W1-05` | B |
-| **Wave 2** | `W2-03` | 产物定时 GC、全局块精准失效、多语 `stale`、异步 Sitemap/Feed 与 `NodeCache` 前移 | M–L (2.5d) | `W1-04` | B |
-| **Wave 2** | `W2-04` | 数据库索引、`ListDrafts` 下推、页面 SQL 分页、访客未命中索引与打点批量写 | M (2d) | 无 | B |
-| **Wave 3** | `W3-01` | 81 组件契约统一 `Atom[P]`、Palette 元数据驱动、脚手架重写与轮播/灯箱合并 | L (3.5d) | `W1-05`,`W2-02` | C |
-| **Wave 3** | `W3-02` | 全局块升级真组件（Variants / 类型化 Props / Slots）与 `collectionLoop` 自由卡片 | L (4d) | `W3-01` | D |
-| **Wave 3** | `W3-03` | 画布单节点编译、增量撤销栈、全实体乐观锁与离开未保存守卫 | M–L (3d) | `W1-06` | C |
-| **Wave 3** | `W3-04` | 画布多选对齐、`rAF` 手势、视口拉宽缩放、`inspector.go` 迁回 Jet 与 TS 取词 | L (3.5d) | `W3-03` | D |
-| **Wave 4** | `W4-01` | 主题派生色阶链、站点 `space/fs` 令牌输出、WCAG 对比度校验与去除逐页写快照 N+1 | M (2d) | `W1-01`,`W3-01` | E |
-| **Wave 4** | `W4-02` | 站点原生暗色模式（`colors.dark` + 切换器）与自托管流体排版字体 | M–L (2.5d) | `W4-01` | F |
-| **Wave 4** | `W4-03` | 8+ 精品主题预设、完整恢复默认、JSON 导入导出与主题面板去 Go 化 | M (2d) | `W4-01` | F |
-| **Wave 5** | `W5-01` | 后台 `Ctrl/⌘+K` 命令面板、导航 A11y、常驻脚本合并与 `form_shell`/`table_shell` 收敛 | M (2.5d) | 无 | G |
-| **Wave 5** | `W5-02` | 分层违规新门禁（`*PageResp`）、MCP 复用 DTO、上帝 Service 拆分与薄弱模块补测 | L (4d) | 无 | G |
-| **Wave 5** | `W5-03` | 后台模板人体工学治理与「代码迁就测试」历史债清退（废 `Open/Close`、清 `isset`、补 `ByIDs`） | M–L (3d) | `W5-01` | G |
+| 批次 | 任务卡 | 主题 | 工作量 | 前置依赖 | 可并行组 | 状态 |
+|---|---|---|---|---|---|---|
+| **Wave 1** | `W1-01` | 主题 `<style>` 闭合存储型 XSS 封堵与 `200msms` 修复 | S (0.5d) | 无 | A | ✅ 已完成 (754cc8c50) |
+| **Wave 1** | `W1-02` | 预览剥离自定义脚本、脚本独立权限与 `JsonSafe` 修复 | S (0.5d) | 无 | A | 待执行 |
+| **Wave 1** | `W1-03` | 访客静态面私密页 `public` 缓存泄漏与内部 JSON 暴露封堵 | S (0.5d) | 无 | A | 待执行 |
+| **Wave 1** | `W1-04` | `Presentation` 补 `guard.json`、先账本后切链与废除 `Publisher.pages` | M (1.5d) | 无 | A | 待执行 |
+| **Wave 1** | `W1-05` | 组件 DOM/崩溃/安全止血（`container` / `collectionloop` / `mobileToolbar` / `globalref` / `button`） | M (1.5d) | 无 | A | 待执行 |
+| **Wave 1** | `W1-06` | 画布卡顿风暴切断（`geometryField`）、`navPanel` 丢修改与参考线丢失修复 | M (1d) | 无 | A | 待执行 |
+| **Wave 1** | `W1-07` | 后台与全局安全止血（批量改价越权 / mock 支付 / `dev-login` / 限流 / 可信代理 / MCP / SSRF） | M (1.5d) | 无 | A | 待执行 |
+| **Wave 2** | `W2-01` | 访客页「HTML+CSS 内联 + 运行时 JS 内容寻址外链 `defer`」与 `/static` 缓存修复 | M (2d) | `W1-03`,`W1-04` | B | 待执行 |
+| **Wave 2** | `W2-02` | 访客页 CWV / SEO / A11y / `@global` CSS 合并修复 | M (2d) | `W1-05` | B | 待执行 |
+| **Wave 2** | `W2-03` | 产物定时 GC、全局块精准失效、多语 `stale`、异步 Sitemap/Feed 与 `NodeCache` 前移 | M–L (2.5d) | `W1-04` | B | 待执行 |
+| **Wave 2** | `W2-04` | 数据库索引、`ListDrafts` 下推、页面 SQL 分页、访客未命中索引与打点批量写 | M (2d) | 无 | B | 待执行 |
+| **Wave 3** | `W3-01` | 81 组件契约统一 `Atom[P]`、Palette 元数据驱动、脚手架重写与轮播/灯箱合并 | L (3.5d) | `W1-05`,`W2-02` | C | 待执行 |
+| **Wave 3** | `W3-02` | 全局块升级真组件（Variants / 类型化 Props / Slots）与 `collectionLoop` 自由卡片 | L (4d) | `W3-01` | D | 待执行 |
+| **Wave 3** | `W3-03` | 画布单节点编译、增量撤销栈、全实体乐观锁与离开未保存守卫 | M–L (3d) | `W1-06` | C | 待执行 |
+| **Wave 3** | `W3-04` | 画布多选对齐、`rAF` 手势、视口拉宽缩放、`inspector.go` 迁回 Jet 与 TS 取词 | L (3.5d) | `W3-03` | D | 待执行 |
+| **Wave 4** | `W4-01` | 主题派生色阶链、站点 `space/fs` 令牌输出、WCAG 对比度校验与去除逐页写快照 N+1 | M (2d) | `W1-01`,`W3-01` | E | 待执行 |
+| **Wave 4** | `W4-02` | 站点原生暗色模式（`colors.dark` + 切换器）与自托管流体排版字体 | M–L (2.5d) | `W4-01` | F | 待执行 |
+| **Wave 4** | `W4-03` | 8+ 精品主题预设、完整恢复默认、JSON 导入导出与主题面板去 Go 化 | M (2d) | `W4-01` | F | 待执行 |
+| **Wave 5** | `W5-01` | 后台 `Ctrl/⌘+K` 命令面板、导航 A11y、常驻脚本合并与 `form_shell`/`table_shell` 收敛 | M (2.5d) | 无 | G | 待执行 |
+| **Wave 5** | `W5-02` | 分层违规新门禁（`*PageResp`）、MCP 复用 DTO、上帝 Service 拆分与薄弱模块补测 | L (4d) | 无 | G | 待执行 |
+| **Wave 5** | `W5-03` | 后台模板人体工学治理与「代码迁就测试」历史债清退（废 `Open/Close`、清 `isset`、补 `ByIDs`） | M–L (3d) | `W5-01` | G | 待执行 |
 
 ---
 
