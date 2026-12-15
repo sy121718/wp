@@ -1614,6 +1614,30 @@
       "remark": "admin.theme_settings.label.pageBackground"
     },
     {
+      "key": "thmPrMinimal",
+      "value": "极简",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrReset",
+      "value": "恢复默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrVivid",
+      "value": "活力",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
       "key": "thmPrimaryColor",
       "value": "主色",
       "scope": "admin_ui",
@@ -1924,6 +1948,14 @@
       "httpCode": 200,
       "category": "project",
       "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbThemePreset",
+      "value": "套用主题预设",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
     }
   ]
 }

@@ -1646,6 +1646,30 @@
       "remark": "admin.theme_settings.label.pageBackground"
     },
     {
+      "key": "thmPrMinimal",
+      "value": "Minimal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrReset",
+      "value": "Reset to default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrVivid",
+      "value": "Vivid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
       "key": "thmPrimaryColor",
       "value": "Primary color",
       "scope": "admin_ui",
@@ -1956,6 +1980,14 @@
       "httpCode": 200,
       "category": "project",
       "remark": "internal/templates/fragments/settings_panel.html"
+    },
+    {
+      "key": "wbThemePreset",
+      "value": "Apply theme preset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
     }
   ]
 }

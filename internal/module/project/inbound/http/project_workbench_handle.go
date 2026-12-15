@@ -133,7 +133,7 @@ func globalPanelViewOf(req projectdto.GlobalPanelReq) *projectdto.GlobalPanelVie
 	if len(req.Settings) > 0 {
 		_ = json.Unmarshal(req.Settings, &settings)
 	}
-	view := &projectdto.GlobalPanelView{ThemeID: themeID, Groups: buildThemeGroups(settings)}
+	view := &projectdto.GlobalPanelView{ThemeID: themeID, Groups: buildThemeGroups(settings), Presets: themePresetOptions(), PresetsJSON: themePresetsJSON()}
 	view.HeaderTemplateID = propString(settings, "headerTemplateId")
 	view.FooterTemplateID = propString(settings, "footerTemplateId")
 	if slots, ok := settings["slotTemplates"].(map[string]any); ok {

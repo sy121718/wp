@@ -131,6 +131,9 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		adminPages.Fragment().POST("/themes/settings/save", mw.CasbinMiddlewareForPath("/api/theme/update"),
 			themes.SaveThemeSettings).Name("admin.project.themesSettingsSave")
 
+		adminPages.Fragment().POST("/themes/preset", mw.CasbinMiddlewareForPath("/api/theme/update"),
+			themes.ApplyThemePreset).Name("admin.project.themesPreset")
+
 		adminPages.Page().GET("/theme", themes.ThemeRedirect).Name("admin.project.theme")
 
 		settings := &siteSettingsAdminHandle{projects: svc, pages: pages, dict: dict}

@@ -21,4 +21,10 @@ type GlobalPanelView struct {
 	HeaderTemplateID string
 	FooterTemplateID string
 	SlotTemplates    map[string]string
+
+	// Presets 是「套用主题预设」的可选项（一键把一组令牌写进主题设置）。
+	Presets []PanelOptionResp
+
+	// PresetsJSON 是预设值表（{preset: {path: value}}）的 JSON，供编辑器 JS 套用。
+	PresetsJSON string
 }

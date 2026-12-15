@@ -24,3 +24,9 @@ type GlobalPanelReq struct {
 	ThemeID  string          `json:"themeId"`
 	Settings json.RawMessage `json:"settings"`
 }
+
+// ThemePresetFormReq 是「套用主题预设」的表单。
+type ThemePresetFormReq struct {
+	ID     string `form:"id"`
+	Preset string `form:"preset"`
+}
