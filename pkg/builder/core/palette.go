@@ -4,7 +4,17 @@ import (
 	"fmt"
 )
 
-const PaletteCategoryBasic = "basic"
+const (
+	PaletteCategoryBasic      = "basic"
+	PaletteCategoryLayout     = "layout"
+	PaletteCategoryTypography = "typography"
+	PaletteCategoryMedia      = "media"
+	PaletteCategoryNavigation = "navigation"
+	PaletteCategoryForm       = "form"
+	PaletteCategoryCommerce   = "commerce"
+	PaletteCategoryContent    = "content"
+	PaletteCategoryMarketing  = "marketing"
+)
 
 type PaletteMeta struct {
 	Type string `json:"type"`
@@ -14,6 +24,10 @@ type PaletteMeta struct {
 	Hint string `json:"hint"`
 
 	Category string `json:"category"`
+
+	// Icon 与 Keywords 由组件自声明，后端统一导出给编辑器组件库（中英搜索关键词）。
+	Icon     string   `json:"icon,omitempty"`
+	Keywords []string `json:"keywords,omitempty"`
 
 	DefaultProps map[string]any `json:"defaultProps,omitempty"`
 
@@ -36,9 +50,11 @@ func ValidatePaletteMeta(typeName string, spec any, meta PaletteMeta) (err error
 		return fmt.Errorf("组件库显示名（DisplayName）不能为空")
 	}
 	switch meta.Category {
-	case PaletteCategoryBasic:
+	case PaletteCategoryBasic, PaletteCategoryLayout, PaletteCategoryTypography, PaletteCategoryMedia,
+		PaletteCategoryNavigation, PaletteCategoryForm, PaletteCategoryCommerce, PaletteCategoryContent,
+		PaletteCategoryMarketing:
 	default:
-		return fmt.Errorf("组件库分组 %q 未知（当前仅支持 %q）", meta.Category, PaletteCategoryBasic)
+		return fmt.Errorf("组件库分组 %q 未知", meta.Category)
 	}
 	if meta.Type != "" && meta.Type != typeName {
 		return fmt.Errorf("组件库元数据的 Type %q 与注册类型 %q 不一致", meta.Type, typeName)

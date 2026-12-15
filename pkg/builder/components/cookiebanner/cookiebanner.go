@@ -68,7 +68,7 @@ type Props struct {
 
 	Persist bool `json:"persist,omitempty" ct:"bool,default=true,sec=content,label=记住选择"`
 
-	StorageKey string `json:"storageKey,omitempty" ct:"text,maxlen=60,sec=content,label=持久化键名" l10n:"text"`
+	StorageKey string `json:"storageKey,omitempty" ct:"text,maxlen=60,sec=content,label=持久化键名" l10n:"-"`
 
 	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=浮层底色" l10n:"-"`
 

@@ -164,6 +164,8 @@ export interface PaletteMeta {
     displayName: string;
     hint: string;
     category: string;
+    icon?: string;
+    keywords?: Array<string>;
     defaultProps?: Record<string, unknown>;
     requiredEntityTypes?: Array<string>;
 }
