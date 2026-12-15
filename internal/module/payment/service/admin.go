@@ -28,6 +28,8 @@ type AdminData struct {
 	Detail *AdminDetail
 	Total          int64
 	Previous, Next int
+	// Start / End 是本页记录的序号区间（1 起）；Total 为 0 时两者都是 0。
+	Start, End int64
 }
 
 // AdminDetail 是单条流水的只读详情：两种记录共用一份形状，
@@ -100,6 +102,10 @@ func (s *Service) Admin(ctx context.Context, q *paymentdto.AdminQuery, projects 
 	}
 	if int64(q.Page)*25 < out.Total {
 		out.Next = q.Page + 1
+	}
+	if out.Total > 0 {
+		out.Start = int64(q.Page-1)*25 + 1
+		out.End = min(out.Total, int64(q.Page)*25)
 	}
 	return out, err
 }

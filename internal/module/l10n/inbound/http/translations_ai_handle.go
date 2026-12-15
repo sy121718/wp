@@ -36,9 +36,10 @@ func (h *Handle) TranslationsAI(c *web.Ctx) {
 // runAI 把动作分派到同一份 l10n 服务，控制器只做协议适配。
 func (h *Handle) runAI(c *web.Ctx, req l10ndto.AIReq) (l10ndto.OpResult, error) {
 	ctx := c.Request().Context()
+	syncParam := strings.Join(mergeL10nSyncValues(req.Sync, req.Syncs), ",")
 	switch strings.TrimSpace(req.Action) {
 	case "approve":
-		n, err := h.svc.ApproveBatch(ctx, req.ProjectID, req.EntityType, req.Lang, req.Sync, req.Draft, 0)
+		n, err := h.svc.ApproveBatch(ctx, req.ProjectID, req.EntityType, req.Lang, syncParam, req.Draft, 0)
 		return l10ndto.OpResult{Count: n, Message: "l10nOpApproved"}, err
 	case "cancel":
 		n, err := h.svc.CancelEntity(ctx, req.ProjectID, req.EntityType, req.EntityID)
@@ -51,8 +52,9 @@ func (h *Handle) runAI(c *web.Ctx, req l10ndto.AIReq) (l10ndto.OpResult, error) 
 // enqueueAI 单条或按筛选批量派发。
 func (h *Handle) enqueueAI(c *web.Ctx, req l10ndto.AIReq) (l10ndto.OpResult, error) {
 	ctx := c.Request().Context()
+	syncParam := strings.Join(mergeL10nSyncValues(req.Sync, req.Syncs), ",")
 	if strings.TrimSpace(req.EntityID) == "" {
-		n, err := h.svc.EnqueueBatch(ctx, req.ProjectID, req.EntityType, req.Lang, req.Sync, req.Draft, 0)
+		n, err := h.svc.EnqueueBatch(ctx, req.ProjectID, req.EntityType, req.Lang, syncParam, req.Draft, 0)
 		return l10ndto.OpResult{Count: n, Message: "l10nOpQueued"}, err
 	}
 	opts := l10nservice.EnqueueOptions{

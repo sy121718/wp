@@ -155,6 +155,22 @@
       "remark": "system"
     },
     {
+      "key": "payApiFail",
+      "value": "调用失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment/webhooks.html"
+    },
+    {
+      "key": "payApiOk",
+      "value": "调用成功",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment/webhooks.html"
+    },
+    {
       "key": "payBadSignature",
       "value": "支付验签失败",
       "scope": "admin_ui",
@@ -265,6 +281,38 @@
       "httpCode": 0,
       "category": "admin.payment",
       "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payDirApi",
+      "value": "主动调用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payDirReport",
+      "value": "外部上报",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payDirReturn",
+      "value": "支付回跳",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payDirWebhook",
+      "value": "回调",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
     },
     {
       "key": "payDirection",
@@ -393,6 +441,22 @@
       "httpCode": 0,
       "category": "admin.payment",
       "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payKindCharge",
+      "value": "支付",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payKindRefund",
+      "value": "退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
     },
     {
       "key": "payLatency",
@@ -603,6 +667,22 @@
       "remark": "system"
     },
     {
+      "key": "payReturnFail",
+      "value": "回跳失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment/webhooks.html"
+    },
+    {
+      "key": "payReturnOk",
+      "value": "回跳已处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment/webhooks.html"
+    },
+    {
       "key": "paySave",
       "value": "保存",
       "scope": "admin_ui",
@@ -633,6 +713,38 @@
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payStCancel",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payStFail",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payStOk",
+      "value": "成功",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payStPending",
+      "value": "处理中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
     },
     {
       "key": "payStatus",

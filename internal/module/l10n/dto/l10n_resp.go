@@ -56,6 +56,7 @@ type ListPageView struct {
 	Lang       string
 	Keyword    string
 	Sync       string
+	Syncs      []string
 	Draft      string
 
 	Projects   []ProjectOption

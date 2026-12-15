@@ -3,6 +3,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
    交给控制器就是把 Msg* 裸 key 上屏（换语言也不会变）。 *}
@@ -16,13 +17,13 @@
    可选键一律 isset 包裹：直接渲染模板的单测不带它，缺失键会让整页在此中断。 *}
 {* 首列勾选与批量删除：权限点复用单条删除的 /api/datarule/delete（页面侧不新增权限点）。 *}
 {{canDelete := isset(.Buttons["datarule.delete"])}}
+{{fd := ""}}{{if isset(.["FilterDomain"])}}{{fd = .["FilterDomain"]}}{{end}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
     {{yield listFilterOpen()}}
-    <form class="filter-fields" method="get" action="/admin/datarules">
-        <input type="text" name="domain" value="{{.["FilterDomain"]}}" placeholder="{{ t("rulePhDomain", "数据域") }}" aria-label="{{ t("rulePhDomain", "数据域") }}" class="form-input filter-search">
-        <button type="submit" class="btn">{{ t("ruleActFilter", "筛选") }}</button>
-        <a class="btn btn-ghost" href="{{ route("admin.system.datarules") }}">{{ t("ruleActionReset", "重置") }}</a>
+    <form class="filter-fields" method="get" action="/admin/datarules" data-auto-filter>
+        {{yield searchField(id="rule-filter-domain", name="domain", value=fd, placeholder=t("rulePhDomain", "数据域"), ariaLabel=t("rulePhDomain", "数据域"))}}
+        {{yield filterReset(href=route("admin.system.datarules"), active=(fd != ""))}}
     </form>
     {{yield listFilterClose()}}
 
@@ -49,13 +50,13 @@
         <div class="table-wrap table-scroll" tabindex="0" role="region">
             <table class="data-table">
                 <thead>
-                <tr>{{if canDelete}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("ruleColName", "规则名称") }}</th><th>{{ t("ruleColDomain", "数据域") }}</th><th>{{ t("ruleColStatus", "状态") }}</th><th>{{ t("ruleColRemark", "备注") }}</th><th>{{ t("ruleUpdatedAt", "更新时间") }}</th><th class="col-actions">{{ t("ruleColActions", "操作") }}</th></tr>
+                <tr>{{if canDelete}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("ruleColName", "规则名称") }}</th><th>{{ t("ruleColDomain", "数据域") }}</th><th>{{ t("ruleColStatus", "状态") }}</th><th>{{ t("ruleColAssigned", "已分配") }}</th><th>{{ t("ruleColRemark", "备注") }}</th><th>{{ t("ruleUpdatedAt", "更新时间") }}</th><th class="col-actions">{{ t("ruleColActions", "操作") }}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
-                {* 空态整行：colspan = 6 个业务列（规则名称 / 数据域 / 状态 / 备注 / 更新时间 / 操作）
+                {* 空态整行：colspan = 7 个业务列（规则名称 / 数据域 / 状态 / 已分配 / 备注 / 更新时间 / 操作）
                    + 有删除权限时多出来的勾选框列。 *}
-                <tr><td colspan="{{if canDelete}}7{{else}}6{{end}}" class="cell-wrap">
+                <tr><td colspan="{{if canDelete}}8{{else}}7{{end}}" class="cell-wrap">
                     {{yield emptyStateOpen()}}
                         <p class="empty-title">{{ t("ruleEmptyTitle", "还没有数据规则") }}</p>
                         {{if isset(.Buttons["datarule.create"])}}
@@ -76,6 +77,7 @@
                         hx-sync="this:drop">{{r.RuleName}}</button>{{else}}{{r.RuleName}}{{end}}</td>
                 <td class="text-mute">{{r.Domain}}</td>
                 <td>{{if r.Status == 1}}{{badge("success", t("ruleStatusOn", "启用"))}}{{else}}{{badge("mute", t("ruleStatusOff", "禁用"))}}{{end}}</td>
+                <td>{{r.Assigned}}</td>
                 <td>{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="text-mute">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>
                 <td class="col-actions">

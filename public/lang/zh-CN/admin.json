@@ -2978,6 +2978,14 @@
       "remark": "admin/admin"
     },
     {
+      "key": "navCustActivity",
+      "value": "活跃流失",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "sys_menus title_key: 客户 → 活跃流失"
+    },
+    {
       "key": "navCustCohort",
       "value": "群组留存",
       "scope": "admin_ui",
@@ -3046,12 +3054,6 @@
     {
       "key": "navInvSources",
       "value": "货源管理",
-      "scope": "admin_ui",
-      "remark": "admin/admin"
-    },
-    {
-      "key": "navInvSum",
-      "value": "库存概览",
       "scope": "admin_ui",
       "remark": "admin/admin"
     },
@@ -3386,6 +3388,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pAttrFilterOn",
+      "value": "已按属性筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品列表：从概览页带参进入的属性筛选提示"
     },
     {
       "key": "pAttrsTitle",
@@ -4276,6 +4286,14 @@
       "remark": "admin/permissions.html"
     },
     {
+      "key": "permColMenuRefs",
+      "value": "菜单引用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin ui"
+    },
+    {
       "key": "permColMethod",
       "value": "方法",
       "scope": "admin_ui",
@@ -4298,6 +4316,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColRoleRefs",
+      "value": "角色授权",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin ui"
     },
     {
       "key": "permColStatus",
@@ -5215,6 +5241,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleColAssigned",
+      "value": "已分配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin ui"
     },
     {
       "key": "ruleColDomain",

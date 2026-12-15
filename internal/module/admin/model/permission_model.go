@@ -285,3 +285,26 @@ func (m *PermissionModel) ListEnabledForOptions(ctx context.Context, module stri
 	err := query.Order("module ASC, id ASC").Find(&list).Error
 	return list, err
 }
+
+// MenuRefCounts 统计每个权限码被多少个菜单 / 按钮引用（sys_menu_permission）。
+func (m *PermissionModel) MenuRefCounts(ctx context.Context, codes []string) (map[string]int, error) {
+	out := make(map[string]int, len(codes))
+	if len(codes) == 0 {
+		return out, nil
+	}
+	type row struct {
+		PermissionCode string
+		N              int
+	}
+	var rows []row
+	if err := m.DB(ctx).Table(tableNameSysMenuPermission).
+		Select("permission_code, COUNT(*) AS n").
+		Where("permission_code IN ?", codes).
+		Group("permission_code").Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.PermissionCode] = r.N
+	}
+	return out, nil
+}

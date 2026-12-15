@@ -2994,6 +2994,14 @@
       "remark": "admin/admin"
     },
     {
+      "key": "navCustActivity",
+      "value": "Activity & churn",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "sys_menus title_key: 客户 → 活跃流失"
+    },
+    {
       "key": "navCustCohort",
       "value": "Cohort Retention",
       "scope": "admin_ui",
@@ -3062,12 +3070,6 @@
     {
       "key": "navInvSources",
       "value": "Suppliers",
-      "scope": "admin_ui",
-      "remark": "admin/admin"
-    },
-    {
-      "key": "navInvSum",
-      "value": "Stock Overview",
       "scope": "admin_ui",
       "remark": "admin/admin"
     },
@@ -3402,6 +3404,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "pAttrFilterOn",
+      "value": "Filtered by attribute",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "Product list: attribute filter carried over from the overview page"
     },
     {
       "key": "pAttrsTitle",
@@ -4292,6 +4302,14 @@
       "remark": "admin/permissions.html"
     },
     {
+      "key": "permColMenuRefs",
+      "value": "Menus",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin ui"
+    },
+    {
       "key": "permColMethod",
       "value": "Method",
       "scope": "admin_ui",
@@ -4314,6 +4332,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/permissions.html"
+    },
+    {
+      "key": "permColRoleRefs",
+      "value": "Grants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin ui"
     },
     {
       "key": "permColStatus",
@@ -5231,6 +5257,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/datarules.html"
+    },
+    {
+      "key": "ruleColAssigned",
+      "value": "Assigned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin ui"
     },
     {
       "key": "ruleColDomain",

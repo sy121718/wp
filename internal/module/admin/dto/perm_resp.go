@@ -14,6 +14,10 @@ type PermItem struct {
 	Status         int             `json:"status"`
 	Remark         string          `json:"remark"`
 	CreateTime     *utils.JSONTime `json:"create_time"`
+
+	// 页面反查列：该权限码被多少菜单引用、被多少主体（角色 / 直授用户）授权。JSON 出口不暴露。
+	MenuRefs int `json:"-"`
+	RoleRefs int `json:"-"`
 }
 
 type PermListResp struct {

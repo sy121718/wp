@@ -1,6 +1,7 @@
 {* admin/l10n/translations.html — 统一翻译中心：按实体列出槽位完成度。 *}
 {* 筛选卡 + 列表卡；完成度计数全部由后端算，模板只做显示与筛选表单。 *}
 {{extends "../layout.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("l10nTitle", "多语言内容") }}{{end}}
 {{block topbarTitle()}}{{ t("l10nTitle", "多语言内容") }}{{end}}
@@ -12,9 +13,10 @@
 {{pid := .ProjectID}}
 {{etype := .EntityType}}
 {{lang := .Lang}}
+{{hasSync := (isset(.Syncs) && len(.Syncs) > 0) || .Sync != ""}}
 <div class="stack">
     {{yield listFilterOpen()}}
-    <form method="get" action="/admin/translations" class="filter-fields">
+    <form method="get" action="/admin/translations" class="filter-fields" data-auto-filter>
         <select name="projectId" class="form-select" aria-label="{{ t("l10nLblProject", "工程") }}">
             {{range _, p := projects}}
             <option value="{{p.ID}}"{{if p.ID == pid}} selected{{end}}>{{p.Name}}</option>
@@ -30,19 +32,18 @@
             <option value="{{l}}"{{if l == lang}} selected{{end}}>{{l}}</option>
             {{end}}
         </select>
-        <input type="text" class="form-input filter-search" name="q" value="{{.Keyword}}" placeholder="{{ t("l10nPhSearch", "按名称或路径搜索") }}" autocomplete="off">
-        <select name="sync" class="form-select" aria-label="{{ t("l10nLblSync", "同步度") }}">
-            <option value="">{{ t("l10nOptAll", "全部") }}</option>
-            <option value="missing"{{if .Sync == "missing"}} selected{{end}}>{{ t("l10nOptMissing", "缺译") }}</option>
-            <option value="stale"{{if .Sync == "stale"}} selected{{end}}>{{ t("l10nOptStale", "原文已改") }}</option>
-            <option value="synced"{{if .Sync == "synced"}} selected{{end}}>{{ t("l10nOptSynced", "已同步") }}</option>
-        </select>
-        <select name="draft" class="form-select" aria-label="{{ t("l10nLblDraft", "草稿") }}">
-            <option value="">{{ t("l10nOptAll", "全部") }}</option>
-            <option value="draft_ready"{{if .Draft == "draft_ready"}} selected{{end}}>{{ t("l10nOptDraftRd", "待审草稿") }}</option>
-            <option value="draft_stale"{{if .Draft == "draft_stale"}} selected{{end}}>{{ t("l10nOptDraftSt", "草稿过期") }}</option>
-        </select>
-        <button type="submit" class="btn">{{ t("uiFilterSubmit", "筛选") }}</button>
+        {{yield searchField(id="l10n-q", name="q", value=.Keyword, placeholder=t("l10nPhSearch", "按名称或路径搜索"), ariaLabel=t("l10nPhSearch", "按名称或路径搜索"))}}
+        {{yield multiFilterOpen(id="l10n-sync", label=t("l10nLblSync", "同步度"), placeholder=t("l10nOptAll", "全部"))}}
+            {{yield multiFilterOpt(name="sync", value="missing", label=t("l10nOptMissing", "缺译"), checked=((isset(.Syncs) && has(.Syncs, "missing")) || .Sync == "missing"))}}
+            {{yield multiFilterOpt(name="sync", value="stale", label=t("l10nOptStale", "原文已改"), checked=((isset(.Syncs) && has(.Syncs, "stale")) || .Sync == "stale"))}}
+            {{yield multiFilterOpt(name="sync", value="synced", label=t("l10nOptSynced", "已同步"), checked=((isset(.Syncs) && has(.Syncs, "synced")) || .Sync == "synced"))}}
+        {{yield multiFilterClose()}}
+        {{yield segmentedOpen(label=t("l10nLblDraft", "草稿"))}}
+            {{yield segmentedOpt(name="draft", value="", label=t("l10nOptAll", "全部"), checked=(.Draft == ""))}}
+            {{yield segmentedOpt(name="draft", value="draft_ready", label=t("l10nOptDraftRd", "待审草稿"), checked=(.Draft == "draft_ready"))}}
+            {{yield segmentedOpt(name="draft", value="draft_stale", label=t("l10nOptDraftSt", "草稿过期"), checked=(.Draft == "draft_stale"))}}
+        {{yield segmentedClose()}}
+        {{yield filterReset(href=route("admin.l10n.translations", "projectId", pid, "type", etype, "lang", lang), active=(.Keyword != "" || hasSync || .Draft != ""))}}
     </form>
     {{yield listFilterClose()}}
 
@@ -69,7 +70,13 @@
                 <input type="hidden" name="projectId" value="{{pid}}">
                 <input type="hidden" name="entityType" value="{{etype}}">
                 <input type="hidden" name="lang" value="{{lang}}">
-                <input type="hidden" name="sync" value="{{.Sync}}">
+                {{if isset(.Syncs) && len(.Syncs) > 0}}
+                    {{range _, sv := .Syncs}}
+                    <input type="hidden" name="sync" value="{{sv}}">
+                    {{end}}
+                {{else}}
+                    <input type="hidden" name="sync" value="{{.Sync}}">
+                {{end}}
                 <input type="hidden" name="draft" value="{{.Draft}}">
                 <input type="hidden" name="mode" value="batch">
                 <button type="submit" class="btn" name="action" value="enqueue">{{ t("l10nAIBatch", "批量 AI 预译") }}</button>

@@ -10,12 +10,13 @@ type AIProgressReq struct {
 
 // ListReq 是翻译中心列表查询（只读查询串）。
 type ListReq struct {
-	ProjectID  string `form:"projectId" validate:"required" listquery:"project_id"`
-	EntityType string `form:"type" listquery:"type"`
-	Lang       string `form:"lang" listquery:"lang"`
-	Keyword    string `form:"q" listquery:"q"`
-	Sync       string `form:"sync" listquery:"sync"`
-	Draft      string `form:"draft" listquery:"draft"`
+	ProjectID  string   `form:"projectId" validate:"required" listquery:"project_id"`
+	EntityType string   `form:"type" listquery:"type"`
+	Lang       string   `form:"lang" listquery:"lang"`
+	Keyword    string   `form:"q" listquery:"q"`
+	Sync       string   `form:"-"`
+	Syncs      []string `form:"sync" listquery:"sync"`
+	Draft      string   `form:"draft" listquery:"draft"`
 	// Format 只用于导出（csv 或 json）；EntityID 定位单个实体。
 	Format   string `form:"format" listquery:"format"`
 	EntityID string `form:"entityId" listquery:"entity_id"`
@@ -91,15 +92,16 @@ func (r *BatchSaveReq) Normalize() {
 
 // AIReq 是 AI 预译动作请求：action=enqueue 派发（有 slotPath 即单条）、approve 批量审核、cancel 取消。
 type AIReq struct {
-	ProjectID  string `form:"projectId" validate:"required"`
-	EntityType string `form:"entityType" validate:"required"`
-	EntityID   string `form:"entityId"`
-	SlotPath   string `form:"slotPath"`
-	Lang       string `form:"lang"`
-	Sync       string `form:"sync"`
-	Draft      string `form:"draft"`
-	Mode       string `form:"mode"`
-	Action     string `form:"action"`
+	ProjectID  string   `form:"projectId" validate:"required"`
+	EntityType string   `form:"entityType" validate:"required"`
+	EntityID   string   `form:"entityId"`
+	SlotPath   string   `form:"slotPath"`
+	Lang       string   `form:"lang"`
+	Sync       string   `form:"-"`
+	Syncs      []string `form:"sync"`
+	Draft      string   `form:"draft"`
+	Mode       string   `form:"mode"`
+	Action     string   `form:"action"`
 }
 
 // SettingsReq 是工程级 AI 预译设置保存。

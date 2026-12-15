@@ -337,9 +337,10 @@ func (h *Handle) saveImportedSlots(c *web.Ctx, req l10ndto.ImportReq, pairs []im
 
 func (h *Handle) listData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.ListPageView, error) {
 	ctx := c.Request().Context()
+	syncs := mergeL10nSyncValues(req.Sync, req.Syncs)
 	out := l10ndto.ListPageView{
 		ProjectID: req.ProjectID, EntityType: req.EntityType, Lang: req.Lang,
-		Keyword: req.Keyword, Sync: req.Sync, Draft: req.Draft,
+		Keyword: req.Keyword, Sync: strings.Join(syncs, ","), Syncs: syncs, Draft: req.Draft,
 		ReqPath: c.Request().URL.Path,
 	}
 	projects, err := h.projectOptions(ctx)
@@ -598,4 +599,27 @@ func derefString(v *string) string {
 		return ""
 	}
 	return *v
+}
+
+func mergeL10nSyncValues(single string, many []string) []string {
+	seen := make(map[string]struct{}, len(many)+1)
+	out := make([]string, 0, len(many)+1)
+	appendCSV := func(raw string) {
+		for _, part := range strings.Split(raw, ",") {
+			v := strings.TrimSpace(part)
+			if v == "" {
+				continue
+			}
+			if _, ok := seen[v]; ok {
+				continue
+			}
+			seen[v] = struct{}{}
+			out = append(out, v)
+		}
+	}
+	appendCSV(single)
+	for _, v := range many {
+		appendCSV(v)
+	}
+	return out
 }

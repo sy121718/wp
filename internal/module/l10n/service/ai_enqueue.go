@@ -221,24 +221,14 @@ func (s *Service) EnqueueBatch(ctx context.Context, projectID, entityType, lang,
 
 // filterSlotsForAI 按翻译中心的同步度/草稿两维筛选可派发槽位。
 func filterSlotsForAI(rows []SlotView, syncState, draftState string) []SlotView {
+	syncFilters := normalizeSyncFilters(syncState, nil)
 	out := make([]SlotView, 0, len(rows))
 	for _, row := range rows {
 		if row.Kind == l10n.KindMedia || strings.TrimSpace(row.Source) == "" {
 			continue
 		}
-		switch syncState {
-		case "missing":
-			if !row.Missing {
-				continue
-			}
-		case "stale":
-			if !row.Stale {
-				continue
-			}
-		case "synced":
-			if !row.Synced {
-				continue
-			}
+		if len(syncFilters) > 0 && !matchSlotSyncAny(row, syncFilters) {
+			continue
 		}
 		switch draftState {
 		case "ready":
@@ -253,6 +243,28 @@ func filterSlotsForAI(rows []SlotView, syncState, draftState string) []SlotView 
 		out = append(out, row)
 	}
 	return out
+}
+
+func matchSlotSyncAny(row SlotView, syncFilters []string) bool {
+	for _, want := range syncFilters {
+		switch want {
+		case "missing":
+			if row.Missing {
+				return true
+			}
+		case "stale":
+			if row.Stale {
+				return true
+			}
+		case "synced":
+			if row.Synced {
+				return true
+			}
+		default:
+			return true
+		}
+	}
+	return false
 }
 
 // CancelEntity 取消实体下所有排队与执行中的 AI 作业。

@@ -6,6 +6,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("lngTitle", "文案词条") }}{{end}}
 {{block topbarTitle()}}{{ t("lngTitle", "文案词条") }}{{end}}
@@ -20,12 +21,10 @@
 {{if isset(.ScopeFilter)}}{{scopeFilter = .ScopeFilter}}{{end}}
 {{canManage := false}}
 {{if isset(.Buttons["i18n.manage"])}}{{canManage = true}}{{end}}
-{{hasFilter := false}}
-{{if .Keyword != ""}}{{hasFilter = true}}{{end}}
-{{if catFilter != ""}}{{hasFilter = true}}{{end}}
-{{if scopeFilter != ""}}{{hasFilter = true}}{{end}}
-{{if missingLang != ""}}{{hasFilter = true}}{{end}}
-{{if onlyCustomized}}{{hasFilter = true}}{{end}}
+{{hasCat := (isset(.CatFilters) && len(.CatFilters) > 0) || catFilter != ""}}
+{{hasScope := (isset(.ScopeFilters) && len(.ScopeFilters) > 0) || scopeFilter != ""}}
+{{hasMissing := (isset(.MissingLangs) && len(.MissingLangs) > 0) || missingLang != ""}}
+{{hasFilter := .Keyword != "" || hasCat || hasScope || hasMissing || onlyCustomized}}
 {* 列数 = key / 作用域 / 分类 / 更新时间 + 每语言一列。 *}
 {{colCount := len(langs) + 4}}
 {* 编辑页按 (key, lang) 精确进入：列表里用首列语言作为默认入口。 *}
@@ -33,30 +32,26 @@
 {{if len(langs) > 0}}{{firstLang = langs[0]}}{{end}}
 <div class="stack">
     {{yield listFilterOpen()}}
-    <form method="get" action="/admin/i18n" class="filter-fields">
-                <input type="text" class="form-input filter-search" name="keyword" value="{{.Keyword}}" placeholder="{{ t("lngPhKeyword", "key 或内容关键词") }}" autocomplete="off" aria-label="{{ t("lngPhKeyword", "key 或内容关键词") }}">
-                <select name="category" class="form-select" aria-label="{{ t("lngLblCategory", "分类") }}">
-                    <option value="">{{ t("lngOptAllCats", "全部分类") }}</option>
-                    {{range _, cat := cats}}
-                    <option value="{{cat}}"{{if cat == catFilter}} selected{{end}}>{{cat}}</option>
-                    {{end}}
-                </select>
-                <select name="scope" class="form-select" aria-label="{{ t("lngLblScope", "作用域") }}">
-                    <option value="">{{ t("lngOptAllScopes", "全部作用域") }}</option>
-                    {{if isset(.Scopes)}}{{range _, s := .Scopes}}
-                    <option value="{{s}}"{{if s == scopeFilter}} selected{{end}}>{{s}}</option>
-                    {{end}}{{end}}
-                </select>
-                <select name="missing" class="form-select" aria-label="{{ t("lngLblMissing", "缺译语言") }}">
-                    <option value="">{{ t("lngOptNoMissing", "不限缺译") }}</option>
-                    {{range _, l := langs}}
-                    <option value="{{l}}"{{if l == missingLang}} selected{{end}}>{{l}}</option>
-                    {{end}}
-                </select>
-                <label class="form-check"><input type="checkbox" name="customized" value="1"{{if onlyCustomized}} checked{{end}}> {{ t("lngOnlyEdited", "仅看已改") }}</label>
-                <button type="submit" class="btn">{{ t("lngActionFilter", "筛选") }}</button>
-                {{if hasFilter}}<a class="btn btn-ghost" href="/admin/i18n">{{ t("uiActionReset", "重置") }}</a>{{end}}
-            </form>
+    <form method="get" action="/admin/i18n" class="filter-fields" data-auto-filter>
+        {{yield searchField(id="i18n-keyword", name="keyword", value=.Keyword, placeholder=t("lngPhKeyword", "key 或内容关键词"), ariaLabel=t("lngPhKeyword", "key 或内容关键词"))}}
+        {{yield multiFilterOpen(id="i18n-cat", label=t("lngLblCategory", "分类"), placeholder=t("lngOptAllCats", "全部分类"))}}
+            {{range _, cat := cats}}
+            {{yield multiFilterOpt(name="category", value=cat, label=cat, checked=((isset(.CatFilters) && has(.CatFilters, cat)) || cat == catFilter))}}
+            {{end}}
+        {{yield multiFilterClose()}}
+        {{yield multiFilterOpen(id="i18n-scope", label=t("lngLblScope", "作用域"), placeholder=t("lngOptAllScopes", "全部作用域"))}}
+            {{if isset(.Scopes)}}{{range _, s := .Scopes}}
+            {{yield multiFilterOpt(name="scope", value=s, label=s, checked=((isset(.ScopeFilters) && has(.ScopeFilters, s)) || s == scopeFilter))}}
+            {{end}}{{end}}
+        {{yield multiFilterClose()}}
+        {{yield multiFilterOpen(id="i18n-missing", label=t("lngLblMissing", "缺译语言"), placeholder=t("lngOptNoMissing", "不限缺译"))}}
+            {{range _, l := langs}}
+            {{yield multiFilterOpt(name="missing", value=l, label=l, checked=((isset(.MissingLangs) && has(.MissingLangs, l)) || l == missingLang))}}
+            {{end}}
+        {{yield multiFilterClose()}}
+        <label class="form-check"><input type="checkbox" name="customized" value="1"{{if onlyCustomized}} checked{{end}}> {{ t("lngOnlyEdited", "仅看已改") }}</label>
+        {{yield filterReset(href="/admin/i18n", active=hasFilter)}}
+    </form>
     {{yield listFilterClose()}}
 
     {{yield listCardOpen()}}

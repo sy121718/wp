@@ -3,6 +3,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
    交给控制器就是把 Msg* 裸 key 上屏（换语言也不会变）。 *}
@@ -16,14 +17,14 @@
    可选键一律 isset 包裹：直接渲染模板的单测不带它，缺失键会让整页在此中断。 *}
 {* 首列勾选与批量删除：权限点复用单条删除的 /api/role/delete（页面侧不新增权限点）。 *}
 {{canDelete := isset(.Buttons["role.delete"])}}
+{{fk := ""}}{{if isset(.["FilterKeyword"])}}{{fk = .["FilterKeyword"]}}{{end}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
     {* 新建 / 编辑各自是独立页面：列表只保留读与行内删除，不在这里展开实体表单。 *}
     {{yield listFilterOpen()}}
-    <form class="filter-fields" method="get" action="/admin/roles">
-        <input type="text" name="keyword" value="{{.["FilterKeyword"]}}" placeholder="{{ t("rolePhKeyword", "关键词：编码 / 名称 / 备注") }}" aria-label="{{ t("rolePhKeyword", "关键词：编码 / 名称 / 备注") }}" class="form-input filter-search">
-        <button type="submit" class="btn">{{ t("roleActFilter", "筛选") }}</button>
-        <a class="btn btn-ghost" href="{{ route("admin.system.roles") }}">{{ t("roleActionReset", "重置") }}</a>
+    <form class="filter-fields" method="get" action="/admin/roles" data-auto-filter>
+        {{yield searchField(id="role-filter-keyword", name="keyword", value=fk, placeholder=t("rolePhKeyword", "关键词：编码 / 名称 / 备注"), ariaLabel=t("rolePhKeyword", "关键词：编码 / 名称 / 备注"))}}
+        {{yield filterReset(href=route("admin.system.roles"), active=(fk != ""))}}
     </form>
     {{yield listFilterClose()}}
 

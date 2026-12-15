@@ -12,6 +12,9 @@ type RuleItem struct {
 	Remark     string          `json:"remark"`
 	CreateTime *utils.JSONTime `json:"create_time"`
 	UpdateTime *utils.JSONTime `json:"update_time"`
+
+	// 页面反查列：该规则已被分配给多少对象（角色 / 用户）。JSON 出口不暴露。
+	Assigned int `json:"-"`
 }
 
 type RuleListResp struct {

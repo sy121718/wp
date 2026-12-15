@@ -1,9 +1,10 @@
 package i18ndto
 
 import (
-	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	"net/url"
 	"strings"
 
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/web/reqparams"
@@ -23,9 +24,12 @@ type I18nListView struct {
 	Langs          []string
 	Keyword        string
 	CatFilter      string
+	CatFilters     []string
 	ScopeFilter    string
+	ScopeFilters   []string
 	OnlyCustomized bool
 	MissingLang    string
+	MissingLangs   []string
 	Categories     []string
 	Scopes         []string
 	LangOptions    []sysconfigcontract.DictOption
@@ -36,21 +40,33 @@ type I18nListView struct {
 //
 // 分页 Base 带上全部筛选条件：翻页时不能丢掉 scope / 仅看已改 / 缺译语言。
 func BuildListView(req *I18nListReq, facts i18n.KeyPageFacts, langs []string, langOptions []sysconfigcontract.DictOption) *I18nListView {
-	base := reqparams.FilterBaseURL("/admin/i18n", map[string]string{
-		"keyword":    strings.TrimSpace(req.Keyword),
-		"category":   strings.TrimSpace(req.Category),
-		"scope":      strings.TrimSpace(req.Scope),
-		"customized": req.Customized,
-		"missing":    strings.TrimSpace(req.MissingLang),
-	})
+	cats := mergeI18nFilterVals(req.Category, req.Categories)
+	scopes := mergeI18nFilterVals(req.Scope, req.Scopes)
+	missing := mergeI18nFilterVals(req.MissingLang, req.MissingLangs)
+	vals := url.Values{}
+	vals.Set("keyword", strings.TrimSpace(req.Keyword))
+	for _, cat := range cats {
+		vals.Add("category", cat)
+	}
+	for _, sc := range scopes {
+		vals.Add("scope", sc)
+	}
+	vals.Set("customized", req.Customized)
+	for _, ml := range missing {
+		vals.Add("missing", ml)
+	}
+	base := reqparams.FilterBaseURLValues("/admin/i18n", vals)
 	return &I18nListView{
 		Rows:           facts.Result.Items,
 		Langs:          langs,
 		Keyword:        strings.TrimSpace(req.Keyword),
-		CatFilter:      strings.TrimSpace(req.Category),
-		ScopeFilter:    strings.TrimSpace(req.Scope),
+		CatFilter:      firstI18nVal(cats),
+		CatFilters:     cats,
+		ScopeFilter:    firstI18nVal(scopes),
+		ScopeFilters:   scopes,
 		OnlyCustomized: req.OnlyCustomized(),
-		MissingLang:    strings.TrimSpace(req.MissingLang),
+		MissingLang:    firstI18nVal(missing),
+		MissingLangs:   missing,
 		Categories:     facts.Categories,
 		Scopes:         facts.Scopes,
 		LangOptions:    langOptions,

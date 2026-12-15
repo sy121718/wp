@@ -521,6 +521,21 @@ func (s *Service) PermList(ctx context.Context, req *admindto.PermListReq) (res 
 		})
 	}
 
+	// 反查列：本页权限码一次性取菜单引用数与主体授权数（批量，不逐行查）。
+	if len(list) > 0 {
+		codes := make([]string, 0, len(list))
+		for i := range list {
+			codes = append(codes, list[i].PermissionCode)
+		}
+		if menuRefs, rerr := s.pm.MenuRefCounts(ctx, codes); rerr == nil {
+			roleRefs, _ := casbin.PermissionRoleCount(ctx, codes)
+			for i := range list {
+				list[i].MenuRefs = menuRefs[list[i].PermissionCode]
+				list[i].RoleRefs = roleRefs[list[i].PermissionCode]
+			}
+		}
+	}
+
 	return &admindto.PermListResp{Total: total, List: list}, nil
 }
 

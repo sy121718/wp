@@ -4,6 +4,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
    交给控制器就是把 Msg* 裸 key 上屏（换语言也不会变）。 *}
@@ -16,12 +17,12 @@
    可选键一律 isset 包裹：直接渲染模板的单测不带它，缺失键会让整页在此中断。 *}
 {* 首列勾选与批量删除：权限点复用单条删除的 /api/menu/delete（页面侧不新增权限点）。 *}
 {{canDelete := isset(.Buttons["menu.delete"])}}
+{{fKeyword := ""}}{{if isset(.FilterKeyword)}}{{fKeyword = .FilterKeyword}}{{end}}
 <div class="stack">
     {{yield listFilterOpen()}}
-    <form class="filter-fields" method="get" action="/admin/menus">
-        <input type="text" name="keyword" value="{{if isset(.FilterKeyword)}}{{.FilterKeyword}}{{end}}" placeholder="{{ t("menuFilterHint", "筛选：标题 / 路径 / 备注 / 权限点…") }}" aria-label="{{ t("menuFilterHint", "筛选：标题 / 路径 / 备注 / 权限点…") }}" class="form-input filter-search">
-        <button type="submit" class="btn">{{t("admActionFilter", "筛选")}}</button>
-        <a class="btn btn-ghost" href="{{ route("admin.system.menus") }}">{{t("uiActionReset", "重置")}}</a>
+    <form class="filter-fields" method="get" action="/admin/menus" data-auto-filter>
+        {{yield searchField(id="menu-filter-keyword", name="keyword", value=fKeyword, placeholder=t("menuFilterHint", "筛选：标题 / 路径 / 备注 / 权限点…"), ariaLabel=t("menuFilterHint", "筛选：标题 / 路径 / 备注 / 权限点…"))}}
+        {{yield filterReset(href=route("admin.system.menus"), active=(fKeyword != ""))}}
         {* 展开 / 折叠全部：列表默认只显示顶级（子行折叠），一次看全树的唯一入口就是这里。
            有数据时才渲染 —— 空表上这两个按钮点了什么都不会发生。
            type=button：它们在 GET 筛选表单里，不能顺手把表单提交掉。 *}

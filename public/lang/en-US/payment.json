@@ -155,6 +155,22 @@
       "remark": "system"
     },
     {
+      "key": "payApiFail",
+      "value": "API failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment/webhooks.html"
+    },
+    {
+      "key": "payApiOk",
+      "value": "API OK",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment/webhooks.html"
+    },
+    {
       "key": "payBadSignature",
       "value": "Invalid payment signature",
       "scope": "admin_ui",
@@ -265,6 +281,38 @@
       "httpCode": 0,
       "category": "admin.payment",
       "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payDirApi",
+      "value": "Outbound API",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payDirReport",
+      "value": "External report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payDirReturn",
+      "value": "Return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payDirWebhook",
+      "value": "Webhook",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
     },
     {
       "key": "payDirection",
@@ -393,6 +441,22 @@
       "httpCode": 0,
       "category": "admin.payment",
       "remark": "admin/payment/{transactions,webhooks}.html"
+    },
+    {
+      "key": "payKindCharge",
+      "value": "Charge",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payKindRefund",
+      "value": "Refund",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
     },
     {
       "key": "payLatency",
@@ -603,6 +667,22 @@
       "remark": "system"
     },
     {
+      "key": "payReturnFail",
+      "value": "Return failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment/webhooks.html"
+    },
+    {
+      "key": "payReturnOk",
+      "value": "Return handled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment/webhooks.html"
+    },
+    {
       "key": "paySave",
       "value": "Save",
       "scope": "admin_ui",
@@ -633,6 +713,38 @@
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payStCancel",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payStFail",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payStOk",
+      "value": "Succeeded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
+      "key": "payStPending",
+      "value": "Pending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
     },
     {
       "key": "payStatus",

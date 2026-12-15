@@ -219,6 +219,18 @@ func (s *Service) RuleList(ctx context.Context, req *admindto.RuleListReq) (res 
 		})
 	}
 
+	// 反查列：本页规则的分配数一次性批量取。
+	if len(list) > 0 && s.dram != nil {
+		ids := make([]uint64, 0, len(list))
+		for i := range list {
+			ids = append(ids, list[i].ID)
+		}
+		if counts, cerr := s.dram.CountByRuleIDs(ctx, ids); cerr == nil {
+			for i := range list {
+				list[i].Assigned = counts[list[i].ID]
+			}
+		}
+	}
 	return &admindto.RuleListResp{Total: total, List: list}, nil
 }
 

@@ -56,13 +56,13 @@ func (s *Service) ListEntities(ctx context.Context, in l10ndto.ListReq) (paginat
 		return out, ErrUnknownEntityType
 	}
 	page, limit := normalizePage(in.Page, in.Limit)
-	syncFilter := strings.TrimSpace(in.Sync)
+	syncFilters := normalizeSyncFilters(in.Sync, in.Syncs)
 	draftFilter := strings.TrimSpace(in.Draft)
 
 	// 完成度依赖逐实体槽位，筛选在内存里做：先按页放大一档再过滤会让分页失真，
 	// 所以这里要求「带筛选时按实体全量扫一页候选」——上限由目录实现自己裁定。
 	query := l10ncontract.EntityQuery{Page: page, Limit: limit, Keyword: in.Keyword}
-	if syncFilter != "" || draftFilter != "" {
+	if len(syncFilters) > 0 || draftFilter != "" {
 		query.Page = 1
 		query.Limit = limit * 5
 	}
@@ -74,8 +74,8 @@ func (s *Service) ListEntities(ctx context.Context, in l10ndto.ListReq) (paginat
 	if err != nil {
 		return out, err
 	}
-	if syncFilter != "" || draftFilter != "" {
-		items = filterCompletion(items, syncFilter, draftFilter)
+	if len(syncFilters) > 0 || draftFilter != "" {
+		items = filterCompletion(items, syncFilters, draftFilter)
 		out.Items = items
 		out.Total = int64(len(items))
 		out.Page = 1
@@ -336,10 +336,10 @@ func slotView(slot l10n.SourceSlot, row l10n.Row) SlotView {
 	return view
 }
 
-func filterCompletion(items []l10ndto.EntityRowView, syncFilter, draftFilter string) []l10ndto.EntityRowView {
+func filterCompletion(items []l10ndto.EntityRowView, syncFilters []string, draftFilter string) []l10ndto.EntityRowView {
 	out := make([]l10ndto.EntityRowView, 0, len(items))
 	for _, item := range items {
-		if syncFilter != "" && !matchSync(item, syncFilter) {
+		if len(syncFilters) > 0 && !matchAnySync(item, syncFilters) {
 			continue
 		}
 		if draftFilter == "draft_ready" && item.DraftReady == 0 {
@@ -349,6 +349,38 @@ func filterCompletion(items []l10ndto.EntityRowView, syncFilter, draftFilter str
 			continue
 		}
 		out = append(out, item)
+	}
+	return out
+}
+
+func matchAnySync(item l10ndto.EntityRowView, wants []string) bool {
+	for _, want := range wants {
+		if matchSync(item, want) {
+			return true
+		}
+	}
+	return false
+}
+
+func normalizeSyncFilters(single string, many []string) []string {
+	seen := make(map[string]struct{}, len(many)+1)
+	out := make([]string, 0, len(many)+1)
+	appendCSV := func(raw string) {
+		for _, part := range strings.Split(raw, ",") {
+			v := strings.TrimSpace(part)
+			if v == "" {
+				continue
+			}
+			if _, ok := seen[v]; ok {
+				continue
+			}
+			seen[v] = struct{}{}
+			out = append(out, v)
+		}
+	}
+	appendCSV(single)
+	for _, v := range many {
+		appendCSV(v)
 	}
 	return out
 }
