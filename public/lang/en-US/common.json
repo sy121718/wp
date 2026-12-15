@@ -2419,6 +2419,14 @@
       "remark": "internal/templates/components/slider.jet"
     },
     {
+      "key": "skipContent",
+      "value": "Skip to main content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
       "key": "srchdegraded",
       "value": "Search is unavailable. Please try again later.",
       "scope": "admin_ui",

@@ -85,6 +85,7 @@
          data-msg-error="{{ t("hxError", "请求失败，请重试") }}"
          data-msg-network="{{ t("hxNetwork", "网络异常，请求未送达") }}"
          data-msg-timeout="{{ t("hxTimeout", "请求超时，请重试") }}"><span></span></div>
+    <a class="skip-link" href="#adminMainContent">{{ t("skipContent", "跳到主要内容") }}</a>
     <div class="admin-layout">
         {* ===== 侧栏 ===== *}
         {* ===== 侧边栏：一级图标栏 + 二级递归树（数据驱动 + 权限过滤） ===== *}
@@ -119,7 +120,7 @@
                     <label class="sr-only" for="lang-select">{{ t("navLangLabel", "语言") }}</label>
                     <select class="form-select form-select--sm" id="lang-select" name="lang"
                             title="{{ t("navLangLabel", "语言") }}"
-                            onchange="this.form.submit()">
+                            data-auto-submit>
                         {{range _, l := .["langs"]}}
                         <option value="{{l.Code}}"{{if l.Active}} selected{{end}}>{{l.Label}}</option>
                         {{end}}

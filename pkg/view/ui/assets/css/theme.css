@@ -3673,3 +3673,7 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 .stack.fill-page > .tabs:last-child > .tab-panel > :last-child .compare-chart { flex: 1 1 auto; min-height: 0; }
 .stack.fill-page > .tabs:last-child > .tab-panel .compare-chart-stage { flex: 1 1 auto; min-height: 0; }
 .stack.fill-page > .tabs:last-child > .tab-panel .compare-chart-svg { height: 100%; }
+
+/* 后台跳到主要内容链接：默认移出视口，聚焦时可见。 */
+.skip-link{position:absolute;left:-9999px;top:0;z-index:9999;padding:10px 16px;background:var(--sky-c-surface,#fff);color:var(--sky-c-text,#111);border:1px solid var(--sky-c-border,#d1d5db);border-radius:6px}
+.skip-link:focus{left:16px;top:16px}

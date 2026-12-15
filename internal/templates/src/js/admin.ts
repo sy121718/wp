@@ -1871,3 +1871,11 @@
     syncAllDiscountRows(document);
 })();
 
+
+// 声明式自动提交：data-auto-submit 的控件在 change 时提交所属表单（替代内联 onchange）。
+document.addEventListener('change', function (event: Event) {
+  const target = event.target as HTMLElement | null;
+  if (!target || !target.matches || !target.matches('[data-auto-submit]')) return;
+  const form = target.closest('form') as HTMLFormElement | null;
+  if (form) form.requestSubmit ? form.requestSubmit() : form.submit();
+});

@@ -2515,6 +2515,14 @@
       "remark": "internal/templates/components/slider.jet"
     },
     {
+      "key": "skipContent",
+      "value": "跳到主要内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
       "key": "srchdegraded",
       "value": "搜索功能暂未接入，请稍后再试",
       "scope": "admin_ui",
