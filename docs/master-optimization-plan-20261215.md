@@ -47,7 +47,7 @@
 | 批次 | 任务卡 | 主题 | 工作量 | 前置依赖 | 可并行组 | 状态 |
 |---|---|---|---|---|---|---|
 | **Wave 1** | `W1-01` | 主题 `<style>` 闭合存储型 XSS 封堵与 `200msms` 修复 | S (0.5d) | 无 | A | ✅ 已完成 (754cc8c50) |
-| **Wave 1** | `W1-02` | 预览剥离自定义脚本、脚本独立权限与 `JsonSafe` 修复 | S (0.5d) | 无 | A | 待执行 |
+| **Wave 1** | `W1-02` | 预览剥离自定义脚本、脚本独立权限与 `JsonSafe` 修复 | S (0.5d) | 无 | A | ✅ 已完成 (e12dff9bc) |
 | **Wave 1** | `W1-03` | 访客静态面私密页 `public` 缓存泄漏与内部 JSON 暴露封堵 | S (0.5d) | 无 | A | 待执行 |
 | **Wave 1** | `W1-04` | `Presentation` 补 `guard.json`、先账本后切链与废除 `Publisher.pages` | M (1.5d) | 无 | A | 待执行 |
 | **Wave 1** | `W1-05` | 组件 DOM/崩溃/安全止血（`container` / `collectionloop` / `mobileToolbar` / `globalref` / `button`） | M (1.5d) | 无 | A | 待执行 |
