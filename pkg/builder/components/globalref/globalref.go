@@ -69,8 +69,13 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
 		return err
 	}
-	if len(node.Children) > 0 {
-		return fmt.Errorf("节点 %s: 全局块引用为叶子节点，不允许子节点", node.ID)
+	for _, child := range node.Children {
+		if child == nil {
+			continue
+		}
+		if err := core.ValidateNode(child, ids); err != nil {
+			return err
+		}
 	}
 	p, derr := decodeProps(node)
 	if derr != nil {

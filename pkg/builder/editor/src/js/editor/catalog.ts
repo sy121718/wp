@@ -41,12 +41,20 @@ function deepClone<T>(v: T): T {
 
 /** paletteGroupOrder 分组顺序与标题（人工：编辑体验决策）。 */
 export const paletteGroupOrder = [
-    { key: 'basic', title: '基础组件' }
+    { key: 'basic', title: '基础组件' },
+    { key: 'layout', title: '布局容器' },
+    { key: 'typography', title: '排版媒体' },
+    { key: 'media', title: '媒体' },
+    { key: 'navigation', title: '导航交互' },
+    { key: 'form', title: '表单转化' },
+    { key: 'commerce', title: '电商交易' },
+    { key: 'content', title: '内容列表' },
+    { key: 'marketing', title: '营销挂件' }
 ];
 
 /** paletteTypeOrder 组内显示顺序（人工）；未列出的按类型名字典序追加。 */
 export const paletteTypeOrder = [
-    'core.container', 'core.heading', 'core.text', 'core.button', 'core.image',
+    'core.container', 'core.slot', 'core.heading', 'core.text', 'core.button', 'core.image',
     'core.gallery', 'core.arcgallery', 'core.compareimage', 'core.divider', 'core.shapedivider', 'core.spacer', 'core.slider',
     'core.list', 'core.infobox', 'core.social_buttons', 'core.video', 'core.nav',
     'core.languages', 'core.tabs', 'core.accordion', 'core.marquee', 'core.counter',

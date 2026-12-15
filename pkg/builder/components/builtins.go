@@ -53,6 +53,7 @@ import (
 	_ "go_wp/pkg/builder/components/shapedivider"
 	_ "go_wp/pkg/builder/components/sidebarcollapse"
 	_ "go_wp/pkg/builder/components/slider"
+	_ "go_wp/pkg/builder/components/slot"
 	_ "go_wp/pkg/builder/components/socialbuttons"
 	_ "go_wp/pkg/builder/components/spacer"
 	_ "go_wp/pkg/builder/components/statcard"

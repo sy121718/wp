@@ -7,6 +7,7 @@ import (
 
 	json "go_wp/pkg/jsonx"
 
+	"go_wp/pkg/builder/components/slot"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/l10n"
 )
@@ -135,7 +136,52 @@ func BuildView(node *core.Node, block core.BlockResolver) (View, []*core.Node, e
 		return mapped
 	})
 	applyOverrides(out, ids, props.Overrides)
+	out = injectSlots(out, node.Children)
 	return View{}, out, nil
+}
+
+// injectSlots 把引用实例的子节点树注入全局块内的 core.slot 占位：
+// 未命名的子节点进入 default 插槽，Name 命中的子节点进入同名具名插槽。
+func injectSlots(roots []*core.Node, children []*core.Node) []*core.Node {
+	if len(children) == 0 {
+		return roots
+	}
+	var walk func(nodes []*core.Node) []*core.Node
+	walk = func(nodes []*core.Node) []*core.Node {
+		out := make([]*core.Node, 0, len(nodes))
+		for _, n := range nodes {
+			if n == nil {
+				continue
+			}
+			name, isSlot, err := slot.NameOf(n)
+			if err == nil && isSlot {
+				var chosen []*core.Node
+				for _, child := range children {
+					if child == nil {
+						continue
+					}
+					childName := strings.TrimSpace(child.Name)
+					if name == "default" {
+						if childName == "" {
+							chosen = append(chosen, child)
+						}
+					} else if childName == name {
+						chosen = append(chosen, child)
+					}
+				}
+				if len(chosen) > 0 {
+					out = append(out, chosen...)
+					continue
+				}
+			}
+			if len(n.Children) > 0 {
+				n.Children = walk(n.Children)
+			}
+			out = append(out, n)
+		}
+		return out
+	}
+	return walk(roots)
 }
 
 // applyOverrides 把实例覆盖写进克隆树：键是块内**原始**节点 ID，经 ids 映射定位副本；
