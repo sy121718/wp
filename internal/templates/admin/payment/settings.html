@@ -49,6 +49,9 @@
                 {{if ch.Enabled}}{{badge("success", t("payEnabled", "已启用"))}}{{else}}{{badge("mute", t("payDisabled", "未启用"))}}{{end}}
             </header>
             <p class="payment-channel-code"><code>{{ch.Code}}</code> · {{if ch.Mode == "live"}}{{t("payModeLive", "生产")}}{{else}}{{t("payModeSandbox", "沙箱")}}{{end}}</p>
+            {{if ch.Driver == "mock" && ch.Enabled}}
+            <p class="hint">{{badge("warning", t("mockpay", "模拟支付"))}} {{t("payMockWarn", "模拟支付已开启，仅用于测试完整链路，正式上线前请关闭。")}}</p>
+            {{end}}
             <dl class="payment-channel-facts">
                 <div><dt>{{t("payCurrencies", "支持币种")}}</dt><dd>{{if len(ch.Currencies) > 0}}{{joinNonEmpty(ch.Currencies, ", ")}}{{else}}{{t("payCurrAll", "全部（币种未限制）")}}{{end}}</dd></div>
                 <div><dt>{{t("payBps", "费率（万分比）")}}</dt><dd>{{ch.FeeRateBPS}}</dd></div>

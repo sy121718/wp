@@ -14,7 +14,7 @@ func ValidateAction(driver string, action PaymentAction) error {
 	case paymentdto.ActionNone:
 		return nil
 	case paymentdto.ActionRedirect:
-		if isHTTPSDestination(action.RedirectURL) {
+		if isHTTPSDestination(action.RedirectURL) || (driver == "mock" && isMockCashierPath(action.RedirectURL)) {
 			return nil
 		}
 	case paymentdto.ActionFormPost:
@@ -35,6 +35,17 @@ func isHTTPSDestination(raw string) bool {
 	}
 	u, err := url.Parse(raw)
 	return err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil && u.Opaque == ""
+}
+
+func isMockCashierPath(raw string) bool {
+	if !strings.HasPrefix(raw, "/api/site/payments/mock/") || strings.HasPrefix(raw, "//") {
+		return false
+	}
+	if strings.ContainsRune(raw, '\\') || strings.ContainsFunc(raw, unicode.IsSpace) || strings.ContainsFunc(raw, unicode.IsControl) {
+		return false
+	}
+	u, err := url.Parse(raw)
+	return err == nil && u.Scheme == "" && u.Host == "" && u.User == nil && u.Opaque == "" && u.Fragment == ""
 }
 
 func isWintopayScript(raw string) bool {

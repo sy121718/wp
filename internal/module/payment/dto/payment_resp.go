@@ -44,3 +44,18 @@ type RefundResp struct {
 
 // ReturnReceipt 是不含联系人数据的支付回执。
 type ReturnReceipt struct{ OrderNo, Status string }
+
+// MockCashierResp 是站内模拟收银台页面的只读展示事实。
+type MockCashierResp struct {
+	ProjectID      string
+	ChannelCode    string
+	ChannelTitle   string
+	Ref            string
+	OrderNo        string
+	Currency       string
+	AmountMinor    int64
+	Status         string
+	Instructions   string
+	AlreadySettled bool
+	ConfirmSig     string
+}

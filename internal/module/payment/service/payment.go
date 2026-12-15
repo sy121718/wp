@@ -14,6 +14,7 @@ import (
 	"go_wp/internal/module/payment/enums"
 	"go_wp/internal/module/payment/model"
 	"go_wp/internal/module/payment/outbound"
+	mockdriver "go_wp/internal/module/payment/outbound/drivers/mock"
 	"go_wp/pkg/crypto"
 	json "go_wp/pkg/jsonx"
 )
@@ -33,14 +34,19 @@ func NewService(db *gorm.DB, ledger ordercontract.PaymentLedger, gateways map[st
 
 func (s *Service) runtime(c model.Channel) (outbound.ChannelRuntimeConfig, error) {
 	cfg := outbound.ChannelRuntimeConfig{ProjectID: c.ProjectID, ChannelID: c.ID, Code: c.Code, Mode: c.Mode, Public: c.PublicConfig, Secrets: map[string]string{}}
-	if c.EncryptedSecrets == "" {
-		return cfg, nil
+	if c.EncryptedSecrets != "" {
+		plain, err := crypto.Decrypt(c.EncryptedSecrets, s.secret)
+		if err != nil {
+			return cfg, err
+		}
+		if err := json.Unmarshal([]byte(plain), &cfg.Secrets); err != nil {
+			return cfg, err
+		}
 	}
-	plain, err := crypto.Decrypt(c.EncryptedSecrets, s.secret)
-	if err != nil {
-		return cfg, err
+	if c.Driver == "mock" {
+		cfg.Secrets[mockdriver.SigningKeyName] = s.mockSigningKey(c)
 	}
-	return cfg, json.Unmarshal([]byte(plain), &cfg.Secrets)
+	return cfg, nil
 }
 
 // SaveChannel 校验通道配置，与审计记录原子提交。
@@ -124,7 +130,7 @@ func (s *Service) SaveChannel(ctx context.Context, in *paymentdto.ChannelWriteRe
 		if row.ID == "" {
 			row.ID, row.CreateTime = uuid.NewString(), now
 		}
-		if row.Mode == "" {
+		if row.Mode == "" || in.Driver == "mock" {
 			row.Mode = "sandbox"
 		}
 		if row.SupportedCurrencies == nil {
@@ -168,6 +174,11 @@ func (s *Service) ListAvailableChannels(ctx context.Context, q *paymentdto.Avail
 			continue
 		}
 		ch := paymentdto.AvailableChannel{Code: c.Code, Driver: c.Driver, Title: c.Title, Description: c.Description, IconURL: c.IconURL, ActionMode: g.Spec().ActionMode}
+		if c.Driver == "mock" {
+			if flow, _ := c.PublicConfig["flow"].(string); flow == "instant" {
+				ch.ActionMode = paymentdto.ActionNone
+			}
+		}
 		if iframe, ok := g.(outbound.IframeGateway); ok && ch.ActionMode == "iframe_sdk" {
 			cfg, err := s.runtime(c)
 			if err != nil {

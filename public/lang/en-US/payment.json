@@ -139,6 +139,46 @@
       "remark": "system"
     },
     {
+      "key": "mockflow",
+      "value": "Simulation flow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "mockflowhelp",
+      "value": "cashier=open simulated checkout page; instant=mark paid immediately on checkout.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "mockpay",
+      "value": "Simulated payment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "mockrefhelp",
+      "value": "Simulated original refund outcome (succeeded or failed).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "mockrefund",
+      "value": "Refund outcome",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
       "key": "payAddDriver",
       "value": "Available payment methods",
       "scope": "admin_ui",
@@ -513,6 +553,70 @@
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payMockCancel",
+      "value": "Cancel payment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.payment",
+      "remark": "fragments/site_payment_mock.html"
+    },
+    {
+      "key": "payMockDone",
+      "value": "This payment has already completed. You may return to your order.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.payment",
+      "remark": "fragments/site_payment_mock.html"
+    },
+    {
+      "key": "payMockLiveOff",
+      "value": "Simulated payment only runs in sandbox mode and is locked to sandbox.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
+    },
+    {
+      "key": "payMockNotice",
+      "value": "This is a simulated checkout for testing. No real charge will occur.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.payment",
+      "remark": "fragments/site_payment_mock.html"
+    },
+    {
+      "key": "payMockPayFail",
+      "value": "Simulate failure",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.payment",
+      "remark": "fragments/site_payment_mock.html"
+    },
+    {
+      "key": "payMockPayOk",
+      "value": "Simulate payment success",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.payment",
+      "remark": "fragments/site_payment_mock.html"
+    },
+    {
+      "key": "payMockTitle",
+      "value": "Simulated payment checkout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.payment",
+      "remark": "fragments/site_payment_mock.html"
+    },
+    {
+      "key": "payMockWarn",
+      "value": "Simulated payment is enabled for end-to-end testing only. Disable before going live.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
     },
     {
       "key": "payMode",

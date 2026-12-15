@@ -40,6 +40,7 @@
                 <option value="sandbox" {{if ch.Mode != "live"}}selected{{end}}>{{t("payModeSandbox", "沙箱")}}</option>
                 <option value="live" {{if ch.Mode == "live"}}selected{{end}}>{{t("payModeLive", "生产")}}</option>
             </select>
+            {{if ch.Driver == "mock"}}<p class="hint">{{t("payMockLiveOff", "模拟支付仅支持沙箱模式，已自动锁定为沙箱。")}}</p>{{end}}
         </div>
         <div class="form-field">
             <span class="form-label">{{t("payEnabled", "已启用")}}</span>

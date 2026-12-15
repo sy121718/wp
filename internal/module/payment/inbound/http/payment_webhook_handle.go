@@ -80,3 +80,33 @@ func (h *paymentHandle) Return(c *web.Ctx) {
 	}
 	view.RenderBare(c, "fragments/site_payment_return.html", result)
 }
+
+func (h *paymentHandle) MockCashier(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
+	query, err := binding.ParseQuery[paymentdto.ReturnQuery](c)
+	if err != nil {
+		view.FailParam(c, "payment")
+		return
+	}
+	result, err := h.service.MockCashier(c.Request().Context(), c.Param("projectId"), c.Param("channelCode"), query.Ref)
+	if err != nil {
+		view.FailScene(c, "payment", err)
+		return
+	}
+	view.RenderBare(c, "fragments/site_payment_mock.html", result)
+}
+
+func (h *paymentHandle) MockComplete(c *web.Ctx) {
+	c.SetHeader("Cache-Control", "no-store")
+	form, err := binding.ParseForm[paymentdto.MockCompleteReq](c)
+	if err != nil {
+		view.FailParam(c, "payment")
+		return
+	}
+	result, err := h.service.CompleteMockPayment(c.Request().Context(), form)
+	if err != nil {
+		view.FailScene(c, "payment", err)
+		return
+	}
+	view.RenderBare(c, "fragments/site_payment_return.html", result)
+}

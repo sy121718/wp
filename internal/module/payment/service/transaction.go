@@ -137,6 +137,13 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 	}); err != nil {
 		return nil, err
 	}
+	if channel.Driver == "mock" {
+		if flow, _ := channel.PublicConfig["flow"].(string); flow == "instant" {
+			if _, err := s.completeMockInternal(ctx, row.ProjectID, row.ChannelCode, row.ID, "paid", "", true); err != nil {
+				return nil, err
+			}
+		}
+	}
 	return &out.Action, nil
 }
 

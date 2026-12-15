@@ -39,6 +39,8 @@ func (m *PaymentModule) Setup() {
 	g.GET("/checkout/payment-methods", limit, h.Methods)
 	g.POST("/payments/webhook/:projectId/:channelCode", limit, h.Webhook)
 	g.Group("").Page().GET("/payments/return/:projectId/:channelCode", limit, h.Return)
+	g.Group("").Page().GET("/payments/mock/:projectId/:channelCode", limit, h.MockCashier)
+	g.Group("").Page().POST("/payments/mock/complete", limit, h.MockComplete)
 	g.POST("/payments/external/report", limit, h.Report)
 	if p.AdminPages != nil {
 		setupAdmin(p.AdminPages, h)

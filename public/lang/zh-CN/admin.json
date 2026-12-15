@@ -1839,6 +1839,14 @@
       "remark": "internal/templates/admin/system/fx_settings.html"
     },
     {
+      "key": "fxAutoHint",
+      "value": "每天定时拉取一次汇率并写入汇率历史；关闭后只能手工录入。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "settings-hint"
+    },
+    {
       "key": "fxAutoSync",
       "value": "启用每日自动同步",
       "scope": "admin_ui",
@@ -1861,6 +1869,14 @@
       "httpCode": 200,
       "category": "fx",
       "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxBlockHint",
+      "value": "开启后，汇率过期时下单/结算直接拒绝，而不是按过期汇率计算。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "settings-hint"
     },
     {
       "key": "fxBlockStale",
@@ -2023,6 +2039,14 @@
       "remark": "internal/templates/admin/system/fx_settings.html"
     },
     {
+      "key": "fxProvHint",
+      "value": "自动同步使用的汇率来源；当前内置 ecb（欧洲央行）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "settings-hint"
+    },
+    {
       "key": "fxProvider",
       "value": "汇率提供方",
       "scope": "admin_ui",
@@ -2101,6 +2125,14 @@
       "httpCode": 200,
       "category": "fx",
       "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStaleHint",
+      "value": "最新汇率生效超过该天数视为过期并提示；0 表示不提示。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "settings-hint"
     },
     {
       "key": "fxSub",
@@ -6523,6 +6555,22 @@
       "remark": "seo score check benchmark"
     },
     {
+      "key": "sysCountryHint",
+      "value": "访客地址未填写国家时使用，也是运费与税费判断的默认国家。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "sysCurrencyHint",
+      "value": "商品未指定币种时的展示与结算币种。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
       "key": "sysDefCountry",
       "value": "默认国家",
       "scope": "admin_ui",
@@ -6563,6 +6611,22 @@
       "remark": "字段：语言 URL 方案"
     },
     {
+      "key": "sysLocaleDesc",
+      "value": "全站默认语言与多语言 URL 方案；工程站点设置可单独覆盖。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "sysLocaleHint",
+      "value": "访客未指定语言时使用的语言，也是词条缺译时的回退语言。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
       "key": "sysLocaleSec",
       "value": "语言",
       "scope": "admin_ui",
@@ -6595,12 +6659,44 @@
       "remark": "保存按钮"
     },
     {
+      "key": "sysTabLocale",
+      "value": "语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "sysTabTrade",
+      "value": "交易默认值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
       "key": "sysTitle",
       "value": "系统设置",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "系统设置页标题"
+    },
+    {
+      "key": "sysTradeDesc",
+      "value": "新工程未单独设置时使用的默认国家与默认货币。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "sysUrlModeHint",
+      "value": "default_plain 默认语言无前缀；all_prefix 所有语言带前缀；off 关闭多语言前缀。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
     },
     {
       "key": "sysWriteNoJs",

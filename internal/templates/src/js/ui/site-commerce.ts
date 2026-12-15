@@ -208,6 +208,10 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         const type = receipt.getAttribute('data-payment-action');
         const target = receipt.getAttribute('data-payment-url');
         if (!target || (type !== 'redirect' && type !== 'form_post')) return false;
+        if (type === 'redirect' && target.startsWith('/api/site/payments/mock/') && !target.startsWith('//')) {
+            global.location.assign(target);
+            return true;
+        }
         const dest = new URL(target);
         if (dest.protocol !== 'https:' || dest.username || dest.password) return false;
         if (type === 'redirect') { global.location.assign(dest.href); return true; }

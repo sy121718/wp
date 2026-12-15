@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{t("payMockTitle", "模拟支付收银台")}}</title>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f6f7f9; color: #111827; line-height: 1.5; }
+  main { max-width: 520px; margin: 48px auto; padding: 24px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; }
+  h1 { margin: 0 0 12px; font-size: 20px; }
+  [data-mock-notice] { padding: 10px 12px; background: #fef3c7; color: #92400e; border-radius: 8px; font-size: 13px; margin: 0 0 16px; }
+  dl { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; margin: 0 0 20px; font-size: 14px; }
+  dt { color: #6b7280; margin: 0; }
+  dd { margin: 0; font-weight: 600; word-break: break-word; }
+  [data-mock-actions] { display: flex; flex-wrap: wrap; gap: 10px; }
+  [data-mock-actions] form { margin: 0; }
+  button { padding: 9px 16px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; color: #111827; font-size: 14px; font-weight: 500; cursor: pointer; }
+  button[data-outcome="paid"] { background: #16a34a; border-color: #16a34a; color: #fff; }
+  button[data-outcome="failed"] { border-color: #dc2626; color: #dc2626; }
+</style>
+</head>
+<body>
+<main>
+  <h1>{{t("payMockTitle", "模拟支付收银台")}}</h1>
+  <p data-mock-notice>{{t("payMockNotice", "当前为测试模拟收银台，不会产生真实扣款。")}}</p>
+  <dl>
+    <dt>{{t("payChannel", "通道")}}</dt>
+    <dd>{{if .ChannelTitle}}{{.ChannelTitle}}{{else}}{{.ChannelCode}}{{end}}</dd>
+    <dt>{{t("payOrder", "订单号")}}</dt>
+    <dd>{{.OrderNo}}</dd>
+    <dt>{{t("payAmount", "金额")}}</dt>
+    <dd>{{money(.AmountMinor, currencyPrefix(.Currency))}} ({{.Currency}})</dd>
+    <dt>{{t("payStatus", "状态")}}</dt>
+    <dd>{{.Status}}</dd>
+    {{if .Instructions}}
+    <dt>{{t("payInstructions", "付款说明")}}</dt>
+    <dd>{{.Instructions}}</dd>
+    {{end}}
+  </dl>
+  {{if .AlreadySettled}}
+  <p>{{t("payMockDone", "该笔支付已完成，可返回订单查看详情。")}}</p>
+  {{else}}
+  <div data-mock-actions>
+    <form method="post" action="/api/site/payments/mock/complete">
+      <input type="hidden" name="projectId" value="{{.ProjectID}}">
+      <input type="hidden" name="channelCode" value="{{.ChannelCode}}">
+      <input type="hidden" name="ref" value="{{.Ref}}">
+      <input type="hidden" name="confirmSig" value="{{.ConfirmSig}}">
+      <input type="hidden" name="outcome" value="paid">
+      <button type="submit" data-outcome="paid">{{t("payMockPayOk", "模拟支付成功")}}</button>
+    </form>
+    <form method="post" action="/api/site/payments/mock/complete">
+      <input type="hidden" name="projectId" value="{{.ProjectID}}">
+      <input type="hidden" name="channelCode" value="{{.ChannelCode}}">
+      <input type="hidden" name="ref" value="{{.Ref}}">
+      <input type="hidden" name="confirmSig" value="{{.ConfirmSig}}">
+      <input type="hidden" name="outcome" value="failed">
+      <button type="submit" data-outcome="failed">{{t("payMockPayFail", "模拟支付失败")}}</button>
+    </form>
+    <form method="post" action="/api/site/payments/mock/complete">
+      <input type="hidden" name="projectId" value="{{.ProjectID}}">
+      <input type="hidden" name="channelCode" value="{{.ChannelCode}}">
+      <input type="hidden" name="ref" value="{{.Ref}}">
+      <input type="hidden" name="confirmSig" value="{{.ConfirmSig}}">
+      <input type="hidden" name="outcome" value="cancelled">
+      <button type="submit" data-outcome="cancelled">{{t("payMockCancel", "取消支付")}}</button>
+    </form>
+  </div>
+  {{end}}
+</main>
+</body>
+</html>

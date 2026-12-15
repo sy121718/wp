@@ -69,3 +69,12 @@ type RefundReq struct {
 	OrderNo, RefundNo, Currency, Reason string
 	AmountMinor                         int64
 }
+
+// MockCompleteReq 绑定站内模拟收银台的提交参数。
+type MockCompleteReq struct {
+	ProjectID   string `form:"projectId" binding:"required,uuid"`
+	ChannelCode string `form:"channelCode" binding:"required,max=40"`
+	Ref         string `form:"ref" binding:"required,uuid"`
+	Outcome     string `form:"outcome" binding:"required,oneof=paid failed cancelled"`
+	ConfirmSig  string `form:"confirmSig" binding:"required,max=128"`
+}

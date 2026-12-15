@@ -31,7 +31,7 @@ CREATE POLICY project_isolation ON public.payment_channels
 ALTER TABLE public.payment_channels
     ADD CONSTRAINT payment_channels_pkey PRIMARY KEY (id),
     ADD CONSTRAINT uq_payment_channels_project_id UNIQUE (project_id, id),
-    ADD CONSTRAINT ck_payment_channels_driver CHECK (driver IN ('bacs', 'cod', 'wintopay_card', 'wintopay_redirect', 'stripe', 'paypal', 'external_app')),
+    ADD CONSTRAINT ck_payment_channels_driver CHECK (driver IN ('bacs', 'cod', 'mock', 'wintopay_card', 'wintopay_redirect', 'stripe', 'paypal', 'external_app')),
     ADD CONSTRAINT ck_payment_channels_mode CHECK (mode IN ('live', 'sandbox')),
     ADD CONSTRAINT ck_payment_channels_bounds CHECK (min_amount >= 0 AND max_amount >= 0 AND (max_amount = 0 OR max_amount >= min_amount)),
     ADD CONSTRAINT ck_payment_channels_fee CHECK (fee_rate_bps BETWEEN 0 AND 10000 AND fee_fixed_cents >= 0);

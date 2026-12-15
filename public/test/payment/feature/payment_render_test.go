@@ -25,6 +25,17 @@ func TestPaymentPagesRender(t *testing.T) {
 		Channels: []paymentservice.ChannelView{{Code: "cod", Title: "Cash on delivery", Mode: "live", Enabled: true}},
 		Selected: paymentservice.ChannelView{Code: "ext_checkout", Driver: "external_app", Fields: []paymentservice.ChannelField{{ConfigField: outbound.ConfigField{Key: "shared_secret", LabelKey: "sharedsecret", Secret: true}, Value: "********"}}},
 	}
+	mockData := &paymentdto.MockCashierResp{
+		ProjectID:    "project-1",
+		ChannelCode:  "mock",
+		ChannelTitle: "模拟支付",
+		Ref:          "tx-ref-1",
+		OrderNo:      "ORD-MOCK-1",
+		Currency:     "USD",
+		AmountMinor:  2599,
+		Status:       "requires_action",
+		ConfirmSig:   "sig-placeholder",
+	}
 	// 断言落在模板现状上：设置页是「工程筛选 + 渠道卡片网格」，配置表单是 `.form-grid` 抽屉
 	// （internal/templates/admin/payment/settings.html:22/41、drawers/channel_config_form.html:19/80-82）。
 	for _, tc := range []struct {
@@ -46,6 +57,7 @@ func TestPaymentPagesRender(t *testing.T) {
 			`id="pay-ch-field-shared_secret" name="fieldValue"`,
 		}, true, data},
 		{"fragments/site_payment_return.html", []string{"ORDER-42"}, true, &paymentdto.ReturnReceipt{OrderNo: "ORDER-42", Status: "pending"}},
+		{"fragments/site_payment_mock.html", []string{"ORD-MOCK-1", "/api/site/payments/mock/complete", `name="projectId" value="project-1"`, `name="channelCode" value="mock"`, `name="confirmSig" value="sig-placeholder"`}, true, mockData},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()

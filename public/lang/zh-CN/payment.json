@@ -139,6 +139,46 @@
       "remark": "system"
     },
     {
+      "key": "mockflow",
+      "value": "模拟流程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "mockflowhelp",
+      "value": "cashier=打开站内模拟收银台手动选成功/失败；instant=结账立即记账成功。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "mockpay",
+      "value": "模拟支付",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "mockrefhelp",
+      "value": "模拟后台原路退款的返回结果（succeeded=成功，failed=失败）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
+      "key": "mockrefund",
+      "value": "原路退款结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "system"
+    },
+    {
       "key": "payAddDriver",
       "value": "可接入的支付方式",
       "scope": "admin_ui",
@@ -513,6 +553,70 @@
       "httpCode": 200,
       "category": "payment",
       "remark": "system"
+    },
+    {
+      "key": "payMockCancel",
+      "value": "取消支付",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.payment",
+      "remark": "fragments/site_payment_mock.html"
+    },
+    {
+      "key": "payMockDone",
+      "value": "该笔支付已完成，可返回订单查看详情。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.payment",
+      "remark": "fragments/site_payment_mock.html"
+    },
+    {
+      "key": "payMockLiveOff",
+      "value": "模拟支付仅支持沙箱模式，已自动锁定为沙箱。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/drawers/channel_config_form.html"
+    },
+    {
+      "key": "payMockNotice",
+      "value": "当前为测试模拟收银台，不会产生真实扣款。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.payment",
+      "remark": "fragments/site_payment_mock.html"
+    },
+    {
+      "key": "payMockPayFail",
+      "value": "模拟支付失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.payment",
+      "remark": "fragments/site_payment_mock.html"
+    },
+    {
+      "key": "payMockPayOk",
+      "value": "模拟支付成功",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.payment",
+      "remark": "fragments/site_payment_mock.html"
+    },
+    {
+      "key": "payMockTitle",
+      "value": "模拟支付收银台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.payment",
+      "remark": "fragments/site_payment_mock.html"
+    },
+    {
+      "key": "payMockWarn",
+      "value": "模拟支付已开启，仅用于测试完整链路，正式上线前请关闭。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
     },
     {
       "key": "payMode",

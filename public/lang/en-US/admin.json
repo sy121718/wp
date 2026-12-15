@@ -1855,6 +1855,14 @@
       "remark": "internal/templates/admin/system/fx_settings.html"
     },
     {
+      "key": "fxAutoHint",
+      "value": "Fetches rates once a day into the rate history; when off, rates can only be entered manually.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "settings-hint"
+    },
+    {
       "key": "fxAutoSync",
       "value": "Enable daily auto-sync",
       "scope": "admin_ui",
@@ -1877,6 +1885,14 @@
       "httpCode": 200,
       "category": "fx",
       "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxBlockHint",
+      "value": "When on, checkout is rejected when the rate is stale instead of computing with the stale rate.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "settings-hint"
     },
     {
       "key": "fxBlockStale",
@@ -2039,6 +2055,14 @@
       "remark": "internal/templates/admin/system/fx_settings.html"
     },
     {
+      "key": "fxProvHint",
+      "value": "Rate source used by automatic sync; currently built-in: ecb (European Central Bank).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "settings-hint"
+    },
+    {
       "key": "fxProvider",
       "value": "Rate provider",
       "scope": "admin_ui",
@@ -2117,6 +2141,14 @@
       "httpCode": 200,
       "category": "fx",
       "remark": "internal/templates/admin/system/fx_settings.html"
+    },
+    {
+      "key": "fxStaleHint",
+      "value": "A rate in effect longer than this many days is treated as stale and flagged; 0 disables the warning.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "fx",
+      "remark": "settings-hint"
     },
     {
       "key": "fxSub",
@@ -6539,6 +6571,22 @@
       "remark": "seo score check benchmark"
     },
     {
+      "key": "sysCountryHint",
+      "value": "Used when a visitor address has no country, and as the default for shipping and tax rules.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "sysCurrencyHint",
+      "value": "Display and checkout currency when a product has no explicit currency.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
       "key": "sysDefCountry",
       "value": "Default country",
       "scope": "admin_ui",
@@ -6579,6 +6627,22 @@
       "remark": "field: language URL scheme"
     },
     {
+      "key": "sysLocaleDesc",
+      "value": "Site-wide default language and multilingual URL scheme; each project can override them in site settings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "sysLocaleHint",
+      "value": "Language used when a visitor has not chosen one, and the fallback for missing translations.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
       "key": "sysLocaleSec",
       "value": "Language",
       "scope": "admin_ui",
@@ -6611,12 +6675,44 @@
       "remark": "save button"
     },
     {
+      "key": "sysTabLocale",
+      "value": "Language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "sysTabTrade",
+      "value": "Trade defaults",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
       "key": "sysTitle",
       "value": "System settings",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "system settings page title"
+    },
+    {
+      "key": "sysTradeDesc",
+      "value": "Default country and currency used when a project has no per-project setting.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "sysUrlModeHint",
+      "value": "default_plain: no prefix for the default language; all_prefix: every language has a prefix; off: no language prefix.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "settings-tab"
     },
     {
       "key": "sysWriteNoJs",

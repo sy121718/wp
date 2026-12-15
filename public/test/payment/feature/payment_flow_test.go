@@ -15,6 +15,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -31,6 +32,9 @@ import (
 	paymentservice "go_wp/internal/module/payment/service"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
+	jet "go_wp/pkg/view/engine"
+	"go_wp/pkg/view/engine/loaders/multi"
+	viewjet "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 	"gorm.io/gorm"
 )
@@ -233,3 +237,139 @@ func TestOriginalRefundWaitsForConfirmationAndSettlesOnce(t *testing.T) {
 type fixedProjectIDs []string
 
 func (ids fixedProjectIDs) ListProjectIDs(context.Context) ([]string, error) { return ids, nil }
+
+func TestPaymentMockCashierInstantAndRefundFlow(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	const project = "29bb3118-3f8d-490b-93a2-1eb93409741f"
+	support.SeedProjectRow(t, db, project, "模拟支付全链路")
+
+	ledger := orderservice.NewService(orderservice.ServiceDeps{DB: db, Projects: fixedProjectIDs{project}})
+	s := paymentservice.NewService(db, ledger, drivers.All(), "cipher-test-key")
+	ledger.LinkRefund(s)
+
+	// 1. 后台启用 mock 通道（即使误传 mode=live，也必须强制锁定为 sandbox）。
+	req := &paymentdto.ChannelWriteReq{
+		ProjectID:     project,
+		Code:          "mock",
+		Driver:        "mock",
+		Title:         "模拟支付",
+		Mode:          "live",
+		Enabled:       true,
+		FeeRateBPS:    250,
+		FeeFixedCents: 20,
+		Values:        map[string]string{"flow": "cashier", "refund_outcome": "succeeded"},
+	}
+	if err := s.SaveChannel(t.Context(), req); err != nil {
+		t.Fatal(err)
+	}
+	channels, err := model.NewStore(db).Channels(t.Context(), project)
+	if err != nil || len(channels) != 1 || channels[0].Mode != "sandbox" {
+		t.Fatalf("模拟支付应锁定为 sandbox 模式，实际: %+v err=%v", channels, err)
+	}
+
+	// 2. Cashier 模式：发起支付返回站内模拟收银台跳转路径。
+	if err := db.Exec("INSERT INTO orders (id, project_id, order_no, currency, total) VALUES (201, ?, 'MOCK-201', 'USD', 2000)", project).Error; err != nil {
+		t.Fatal(err)
+	}
+	action, err := s.Initiate(t.Context(), &paymentdto.InitiateReq{
+		ProjectID: project, ChannelCode: "mock", OrderID: 201, OrderNo: "MOCK-201", Currency: "USD", AmountMinor: 2000,
+	})
+	if err != nil || action == nil || action.Type != paymentdto.ActionRedirect || !strings.HasPrefix(action.RedirectURL, "/api/site/payments/mock/") {
+		t.Fatalf("cashier 模式发起结果不符合预期: %+v err=%v", action, err)
+	}
+	parsedURL, err := url.Parse(action.RedirectURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := parsedURL.Query().Get("ref")
+	cashier, err := s.MockCashier(t.Context(), project, "mock", ref)
+	if err != nil || cashier.OrderNo != "MOCK-201" || cashier.ConfirmSig == "" || cashier.AlreadySettled {
+		t.Fatalf("读取模拟收银台失败: %+v err=%v", cashier, err)
+	}
+
+	// 3. 挂载 HTTP 路由验证模拟收银台页面渲染、防伪造签名与完整落账链路。
+	loader := multi.NewLoader(
+		jet.NewOSFileSystemLoader("../../../../pkg/view/ui/templates"),
+		jet.NewOSFileSystemLoader("../../../../internal/templates"),
+	)
+	set := viewjet.NewJetSetFromLoader(loader, false, []string{"", ".html", ".jet"})
+	engine := web.New(nil)
+	engine.SetRenderer(viewjet.NewJetHTMLRenderWithSet(set))
+	engine.Use(func(c *web.Ctx) { viewjet.AttachScope(c); c.Next() })
+	module := paymenthttp.PaymentModule{Service: s, Deps: paymenthttp.PaymentDeps{Platform: &platform.Platform{Router: engine}}}
+	module.Setup()
+
+	getReq := httptest.NewRequest(http.MethodGet, action.RedirectURL, nil)
+	getRec := httptest.NewRecorder()
+	engine.ServeHTTP(getRec, getReq)
+	if getRec.Code != http.StatusOK || !strings.Contains(getRec.Body.String(), "MOCK-201") || !strings.Contains(getRec.Body.String(), cashier.ConfirmSig) {
+		t.Fatalf("GET 模拟收银台异常: %d %s", getRec.Code, getRec.Body.String())
+	}
+
+	postForm := func(values url.Values) *httptest.ResponseRecorder {
+		values.Set("projectId", project)
+		values.Set("channelCode", "mock")
+		r := httptest.NewRequest(http.MethodPost, "/api/site/payments/mock/complete", strings.NewReader(values.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, r)
+		return rec
+	}
+
+	badRec := postForm(url.Values{"ref": {ref}, "outcome": {"paid"}, "confirmSig": {"tampered"}})
+	if badRec.Code != http.StatusUnauthorized {
+		t.Fatalf("伪造 confirmSig 应返回 401，实际 %d", badRec.Code)
+	}
+
+	okRec := postForm(url.Values{"ref": {ref}, "outcome": {"paid"}, "confirmSig": {cashier.ConfirmSig}})
+	if okRec.Code != http.StatusOK || !strings.Contains(okRec.Body.String(), "MOCK-201") || !strings.Contains(okRec.Body.String(), "succeeded") {
+		t.Fatalf("模拟支付成功提交异常: %d %s", okRec.Code, okRec.Body.String())
+	}
+
+	var orderStatus string
+	if err := db.Table("orders").Where("id = ?", 201).Pluck("status", &orderStatus).Error; err != nil || orderStatus != "paid" {
+		t.Fatalf("订单应变为 paid，实际 %s err=%v", orderStatus, err)
+	}
+	var fees []int64
+	if err := db.Table("order_fees").Where("order_id = ? AND kind = ?", 201, "payment_fee").Pluck("amount", &fees).Error; err != nil || len(fees) != 1 || fees[0] != 70 {
+		t.Fatalf("支付手续费应为 70，实际 %v err=%v", fees, err)
+	}
+
+	// 4. 模拟原路退款（succeeded）。
+	if err := ledger.RefundOrder(t.Context(), &orderdto.RefundOrderReq{OrderID: 201, Original: true, Reason: "mock-refund"}); err != nil {
+		t.Fatalf("模拟原路退款失败: %v", err)
+	}
+	if err := db.Table("orders").Where("id = ?", 201).Pluck("status", &orderStatus).Error; err != nil || orderStatus != "refunded" {
+		t.Fatalf("原路退款后订单应为 refunded，实际 %s err=%v", orderStatus, err)
+	}
+
+	// 5. 切换为 instant 模式 + refund_outcome=failed：下单即支付入账，退款按失败处理。
+	req.Values = map[string]string{"flow": "instant", "refund_outcome": "failed"}
+	if err := s.SaveChannel(t.Context(), req); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("INSERT INTO orders (id, project_id, order_no, currency, total) VALUES (202, ?, 'MOCK-202', 'USD', 1500)", project).Error; err != nil {
+		t.Fatal(err)
+	}
+	instAction, err := s.Initiate(t.Context(), &paymentdto.InitiateReq{
+		ProjectID: project, ChannelCode: "mock", OrderID: 202, OrderNo: "MOCK-202", Currency: "USD", AmountMinor: 1500,
+	})
+	if err != nil || instAction == nil || instAction.Type != paymentdto.ActionNone {
+		t.Fatalf("instant 模式发起应返回 ActionNone: %+v err=%v", instAction, err)
+	}
+	if err := db.Table("orders").Where("id = ?", 202).Pluck("status", &orderStatus).Error; err != nil || orderStatus != "paid" {
+		t.Fatalf("instant 模式订单应直接落账为 paid，实际 %s err=%v", orderStatus, err)
+	}
+	if err := ledger.RefundOrder(t.Context(), &orderdto.RefundOrderReq{OrderID: 202, Original: true, Reason: "mock-refund-fail"}); err == nil {
+		t.Fatal("refund_outcome=failed 时原路退款应返回错误")
+	}
+
+	// 6. 关闭模拟支付通道后，模拟收银台立刻不可访问。
+	req.Enabled = false
+	if err := s.SaveChannel(t.Context(), req); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.MockCashier(t.Context(), project, "mock", ref); err == nil {
+		t.Fatal("关闭模拟支付后应拒绝访问模拟收银台")
+	}
+}
