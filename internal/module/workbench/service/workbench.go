@@ -418,3 +418,14 @@ func NavigationKindLabel(kind string, tr Translate) string {
 	}
 	return kind
 }
+
+// CompileNodePreview 编译单个目标节点片段（HTML + 该节点增量样式），供画布局部替换。
+func (s *Service) CompileNodePreview(ctx context.Context, nodeJSON []byte, projectID, currentPath, lang string) (html, css string, err error) {
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		return "", "", err
+	}
+	return builder.CompileNodeFragment(nodeJSON,
+		builder.WithComponentSet(set), builder.WithProjectID(projectID),
+		builder.WithCurrentPath(currentPath), builder.WithLanguage(lang))
+}

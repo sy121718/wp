@@ -2,8 +2,6 @@ package workbenchhttp
 
 import (
 	"context"
-	"net/http"
-	mw "go_wp/pkg/middleware"
 	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	contentcontract "go_wp/internal/module/content/contract"
@@ -14,8 +12,10 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder/core"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
+	"net/http"
 )
 
 // Handle 持有工作台各业务域的依赖：页面、项目、预览与呈现实例端口共同服务编辑器页面。
@@ -75,6 +75,8 @@ func setupWorkbenchRoutes(g *web.Router, h *Handle) {
 	// 只读诊断清单：读的是编辑器当前文档，守卫与保存同权；不写库、不建第二套文档格式。
 	g.Group("").Fragment().POST("/workbench/diagnostics", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
 		h.Diagnostics)
+
+	g.POST("/workbench/preview/node", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.NodePreview)
 
 	g.POST("/workbench/seo-score", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.SEOScore)
 
