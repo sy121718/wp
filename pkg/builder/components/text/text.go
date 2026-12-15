@@ -172,12 +172,12 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, textCSS, vars); err != nil {
 
-		panic(fmt.Sprintf("text 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("text", err)
 	}
 
 	if isRichText(p) {
 		if err := core.ApplyComponentCSSTmpl(b, sel, textRichCSS, nil); err != nil {
-			panic(fmt.Sprintf("text 富文本样式解析失败: %v", err))
+			core.ReportCSSCompileFailure("text", err)
 		}
 	}
 }

@@ -130,7 +130,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"trigger_color": orDefault(p.TriggerColor, "var(--sky-c-primary, #2563eb)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, bottomsheetCSS, vars); err != nil {
-		panic(fmt.Sprintf("bottomsheet 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("bottomsheet", err)
 	}
 }
 

@@ -506,7 +506,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"btn_justify":      btnJustify,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, formCSS, vars); err != nil {
-		panic(fmt.Sprintf("form 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("form", err)
 	}
 }
 

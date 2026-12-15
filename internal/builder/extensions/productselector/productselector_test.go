@@ -262,3 +262,16 @@ func TestBuildViewSwatchColorAndImage(t *testing.T) {
 		t.Fatalf("图样色板未绑定对应变体首图: %+v", viewImg.SwatchGroups)
 	}
 }
+
+func TestSafeSwatchColorUsesCoreCSSWhitelist(t *testing.T) {
+	for _, bad := range []string{"url(https://evil)", "URL(x)", "red;}", "expression(alert(1))"} {
+		if safeSwatchColor(bad) {
+			t.Errorf("safeSwatchColor(%q) 应为 false", bad)
+		}
+	}
+	for _, ok := range []string{"#ff0000", "rgb(255, 0, 0)", "var(--sky-c-primary)"} {
+		if !safeSwatchColor(ok) {
+			t.Errorf("safeSwatchColor(%q) 应为 true", ok)
+		}
+	}
+}

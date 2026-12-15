@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"go_wp/pkg/logger"
 	"strings"
 )
 
@@ -578,6 +579,7 @@ func (p *cssSourceParser) expandVars(s string) (out string, empty bool, err erro
 	}
 	var sb strings.Builder
 	rest := s
+	consumed := 0
 	for {
 		i := strings.Index(rest, "{{")
 		if i < 0 {
@@ -602,12 +604,24 @@ func (p *cssSourceParser) expandVars(s string) (out string, empty bool, err erro
 		if !ok {
 			return "", false, fmt.Errorf("样式源引用了未提供的变量 %q（声明：%q）", name, s)
 		}
+		// 单值变量（出现在声明值、选择器等语句片段中）禁含分号；
+		// 独占一条语句的多声明变量（如 {{decls}}）由后续声明白名单逐条校验。
+		abs := consumed + i
+		segStart := 0
+		if k := strings.LastIndexAny(s[:abs], ";{}"); k >= 0 {
+			segStart = k + 1
+		}
+		if strings.Contains(val, ";") && strings.TrimSpace(s[segStart:abs]) != "" {
+			return "", false, fmt.Errorf("样式变量 %q 含非法分号（单值变量不得注入多条声明）", name)
+		}
 		p.used[name] = true
 		if strings.TrimSpace(val) == "" {
 			empty = true
 		}
 		sb.WriteString(val)
-		rest = rest[i+j+2:]
+		advance := i + j + 2
+		rest = rest[advance:]
+		consumed += advance
 	}
 	return sb.String(), empty, nil
 }
@@ -867,4 +881,10 @@ func cutTokens(s string, n int) (tokens []string, rest string, err error) {
 		rest = strings.TrimSpace(rest[i+1:])
 	}
 	return tokens, rest, nil
+}
+
+// ReportCSSCompileFailure 记录组件样式模板解析失败并降级跳过该组件样式（不 panic）：
+// 非法输入在 ValidateSpec 已拦截，渲染期遇到遗留脏数据时不能让整页崩溃。
+func ReportCSSCompileFailure(component string, err error) {
+	logger.Scene("build").With("component", component).Error(err, "组件样式模板解析失败，已跳过该组件样式")
 }

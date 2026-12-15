@@ -133,7 +133,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, shapedividerCSS, vars); err != nil {
 
-		panic(fmt.Sprintf("shapedivider 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("shapedivider", err)
 	}
 }
 

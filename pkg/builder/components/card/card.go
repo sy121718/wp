@@ -191,7 +191,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"btn_text":     orDefault(p.ButtonTextColor, "var(--sky-c-on-primary, #fff)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, cardCSS, vars); err != nil {
-		panic(fmt.Sprintf("card 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("card", err)
 	}
 }
 

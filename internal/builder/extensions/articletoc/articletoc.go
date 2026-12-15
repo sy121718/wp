@@ -110,7 +110,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"sticky":      core.BoolVar(p != nil && p.Sticky),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, tocCSS, vars); err != nil {
-		panic(fmt.Sprintf("articletoc 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("articletoc", err)
 	}
 }
 

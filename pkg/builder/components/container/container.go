@@ -607,7 +607,7 @@ var containerCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	if err := core.ApplyComponentCSSTmplLists(b, sel, containerCSS, cssVars(p), cssLists(p)); err != nil {
-		panic(fmt.Sprintf("container 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("container", err)
 	}
 }
 

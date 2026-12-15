@@ -164,7 +164,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"cols":        fmt.Sprintf("%d", effectiveColumns(p)),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, tabsCSS, vars); err != nil {
-		panic(fmt.Sprintf("producttabs 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("producttabs", err)
 	}
 }
 
@@ -178,9 +178,9 @@ func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("product_tabs", tabsTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initProductTabs"},
-		Feats:  []string{"data-product-tabs-showcase"},
-		Source: enhanceJS,
+		Fns:           []string{"initProductTabs"},
+		Feats:         []string{"data-product-tabs-showcase"},
+		Source:        enhanceJS,
 		DeferViewport: true,
 	})
 }

@@ -172,7 +172,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"grayscale":   core.BoolVar(p != nil && p.Grayscale),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, brandsCSS, vars); err != nil {
-		panic(fmt.Sprintf("productbrands 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("productbrands", err)
 	}
 }
 

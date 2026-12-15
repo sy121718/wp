@@ -119,6 +119,13 @@ type Props struct {
 }
 
 func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
+	if err = c.ValidateSelf(node, ids); err != nil {
+		return err
+	}
+	return core.ValidateChildren(node, ids)
+}
+
+func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err error) {
 	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
 		return err
 	}
@@ -171,7 +178,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"cols_mobile": "1",
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, collectionloopCSS, vars); err != nil {
-		panic(fmt.Sprintf("collectionloop 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("collectionloop", err)
 	}
 }
 

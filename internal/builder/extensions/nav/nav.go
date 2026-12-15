@@ -258,7 +258,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"ctaBg":             ctaBg,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, navCSS, vars); err != nil {
-		panic(fmt.Sprintf("nav 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("nav", err)
 	}
 	for _, dev := range []struct {
 		bp string

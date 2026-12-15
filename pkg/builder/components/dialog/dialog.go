@@ -180,7 +180,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"panel_width":   width,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, "."+core.NodeClass(id), dialogCSS, vars); err != nil {
-		panic(fmt.Sprintf("dialog 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("dialog", err)
 	}
 }
 

@@ -123,10 +123,10 @@
     .sky-mobile-bar.sky-mobile-bar--mobile {
       display: flex;
     }
-    body.sky-has-mobile-bar:not(.sky-has-mobile-bar--autohide) {
+    body.sky-has-mobile-bar {
       padding-block-end: calc(64px + env(safe-area-inset-bottom, 0px));
     }
-    html:has(body.sky-has-mobile-bar:not(.sky-has-mobile-bar--autohide)) {
+    html:has(body.sky-has-mobile-bar) {
       scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
     }
   }
@@ -134,10 +134,10 @@
     .sky-mobile-bar.sky-mobile-bar--tablet {
       display: flex;
     }
-    body.sky-has-mobile-bar--tablet:not(.sky-has-mobile-bar--autohide) {
+    body.sky-has-mobile-bar--tablet {
       padding-block-end: calc(64px + env(safe-area-inset-bottom, 0px));
     }
-    html:has(body.sky-has-mobile-bar--tablet:not(.sky-has-mobile-bar--autohide)) {
+    html:has(body.sky-has-mobile-bar--tablet) {
       scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
     }
   }

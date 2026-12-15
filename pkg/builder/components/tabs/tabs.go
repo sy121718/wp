@@ -179,7 +179,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	lists := map[string][]map[string]string{"tabs": tabs}
 	if err := core.ApplyComponentCSSTmplLists(b, sel, tabsCSS, vars, lists); err != nil {
-		panic(fmt.Sprintf("tabs 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("tabs", err)
 	}
 }
 

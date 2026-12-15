@@ -308,7 +308,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	lists := map[string][]map[string]string{"brands": brands}
 	if err := core.ApplyComponentCSSTmplLists(b, sel, socialCSS, vars, lists); err != nil {
-		panic(fmt.Sprintf("socialButtons 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("socialButtons", err)
 	}
 }
 

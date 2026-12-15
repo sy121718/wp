@@ -20,9 +20,9 @@ func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("video", videoTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initVideoFacades", "initVideoLightboxes", "initVideoAmbientToggles"},
-		Feats:  []string{"data-video-embed", "data-video-lightbox", "data-video-ambient-toggle"},
-		Source: enhanceJS,
+		Fns:           []string{"initVideoFacades", "initVideoLightboxes", "initVideoAmbientToggles"},
+		Feats:         []string{"data-video-embed", "data-video-lightbox", "data-video-ambient-toggle"},
+		Source:        enhanceJS,
 		DeferViewport: true,
 	})
 }
@@ -395,7 +395,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, videoCSS, vars); err != nil {
 
-		panic(fmt.Sprintf("video 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("video", err)
 	}
 }
 

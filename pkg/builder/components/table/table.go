@@ -377,7 +377,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"border_spec":       spec,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, tableCSS, vars); err != nil {
-		panic(fmt.Sprintf("table 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("table", err)
 	}
 }
 

@@ -345,6 +345,8 @@ func compileMobileToolbar(cfg *compileConfig, ctx *core.RenderContext, features 
 	}
 	if hasCart && projectID != "" && features != nil {
 		features.UseAttr("data-site-cart")
+		// 购物车角标同时消费 data-site-read，同页没有其他读组件时也必须注入 site-data.js。
+		features.UseAttr("data-site-read")
 	}
 
 	var sb strings.Builder

@@ -46,7 +46,7 @@ func compileCSS(id string, _ *Props, b *core.CSSBuckets) {
 	}
 	sel := "." + core.NodeClass(id)
 	if err := core.ApplyComponentCSSTmpl(b, sel, entityExtraSlotCSS, nil); err != nil {
-		panic(fmt.Sprintf("entityextraslot 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("entityextraslot", err)
 	}
 }
 

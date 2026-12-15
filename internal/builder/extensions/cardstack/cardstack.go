@@ -235,30 +235,30 @@ func init() {
 	core.RegisterTemplate("cardstack", cardstackTemplate)
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initCardStackHover"},
-		Feats:  []string{"data-cardstack-hover"},
-		Source: enhanceHoverJS,
+		Fns:           []string{"initCardStackHover"},
+		Feats:         []string{"data-cardstack-hover"},
+		Source:        enhanceHoverJS,
 		DeferViewport: true,
 	})
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initCardStacks"},
-		Feats:  []string{"data-cardstack-drag"},
-		Source: enhanceDragJS,
+		Fns:           []string{"initCardStacks"},
+		Feats:         []string{"data-cardstack-drag"},
+		Source:        enhanceDragJS,
 		DeferViewport: true,
 	})
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initCardDecks"},
-		Feats:  []string{"data-cardstack-deck"},
-		Source: enhanceDeckJS,
+		Fns:           []string{"initCardDecks"},
+		Feats:         []string{"data-cardstack-deck"},
+		Source:        enhanceDeckJS,
 		DeferViewport: true,
 	})
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initSlideStacks"},
-		Feats:  []string{"data-cardstack-slide"},
-		Source: enhanceSlideJS,
+		Fns:           []string{"initSlideStacks"},
+		Feats:         []string{"data-cardstack-slide"},
+		Source:        enhanceSlideJS,
 		DeferViewport: true,
 	})
 }
@@ -575,7 +575,7 @@ func CompileCSS(node *core.Node, p *Props, cardN int, b *core.CSSBuckets) {
 	}
 
 	if err := core.ApplyComponentCSSTmplLists(b, sel, cardstackCSS, vars, lists); err != nil {
-		panic(fmt.Sprintf("cardstack 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("cardstack", err)
 	}
 }
 

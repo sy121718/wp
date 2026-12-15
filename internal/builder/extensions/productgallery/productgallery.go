@@ -165,7 +165,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"thumbLeft":   core.BoolVar(effectiveThumbPos(p) == ThumbLeft),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, galleryCSS, vars); err != nil {
-		panic(fmt.Sprintf("productgallery 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("productgallery", err)
 	}
 }
 
@@ -179,9 +179,9 @@ func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("product_gallery", galleryTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initProductGalleries"},
-		Feats:  []string{"data-product-gallery"},
-		Source: enhanceJS,
+		Fns:           []string{"initProductGalleries"},
+		Feats:         []string{"data-product-gallery"},
+		Source:        enhanceJS,
 		DeferViewport: true,
 	})
 }

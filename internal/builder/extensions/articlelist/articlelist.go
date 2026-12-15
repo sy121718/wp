@@ -264,8 +264,14 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if derr != nil {
 		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
+	if err = core.ValidateAdvanced(&p.Advanced, node.ID, ids); err != nil {
+		return err
+	}
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
+	}
+	if len(node.Children) > 0 {
+		return fmt.Errorf("节点 %s: 文章列表是叶子组件，不能包含子节点", node.ID)
 	}
 
 	switch effectiveDataMode(&p) {
@@ -702,7 +708,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"dotBar":         "",
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, articlelistCSS, vars); err != nil {
-		panic(fmt.Sprintf("articlelist 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("articlelist", err)
 	}
 }
 

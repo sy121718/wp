@@ -148,8 +148,8 @@ type Props struct {
 	Variant    string `json:"variant,omitempty" ct:"select,solid=实心填充,outline=线框描边,soft=浅底柔和,ghost=透明幽灵,default=solid,sec=style,label=按钮形态" l10n:"-"`
 	Palette    string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
 
-	Normal State `json:"normal,omitempty"`
-	Hover  State `json:"hover,omitempty"`
+	Normal State `json:"normal,omitempty" ct:"group"`
+	Hover  State `json:"hover,omitempty" ct:"group"`
 
 	HoverLift string `json:"hoverLift,omitempty" ct:"dimension,maxlen=20,sec=transform,label=悬停上浮" l10n:"-"`
 
@@ -488,7 +488,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, buttonCSS, vars); err != nil {
 
-		panic(fmt.Sprintf("button 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("button", err)
 	}
 }
 

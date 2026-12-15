@@ -61,6 +61,9 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	}
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(&p)
+	if !ctx.PrimaryCopy() && view.ModalID != "" {
+		view.ModalID = ctx.DOMID(view.ModalID)
+	}
 	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{

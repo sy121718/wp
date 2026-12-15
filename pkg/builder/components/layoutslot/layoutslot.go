@@ -106,7 +106,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		view.HeaderStyle = buildHeaderStyle(p.Header)
 		if ctx != nil && ctx.CSS != nil {
 			if cerr := core.ApplyComponentCSSTmpl(ctx.CSS, ".sky-header-shell", layoutslotCSS, nil); cerr != nil {
-				panic(fmt.Sprintf("layoutslot 样式解析失败: %v", cerr))
+				core.ReportCSSCompileFailure("layoutslot", cerr)
 			}
 		}
 	}

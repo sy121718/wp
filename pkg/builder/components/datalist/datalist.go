@@ -17,10 +17,10 @@ const (
 	LayoutGrid       = "grid"
 	LayoutStacked    = "stacked"
 
-	maxItems     = 60
-	maxLabelLen  = 80
-	maxValueLen  = 240
-	maxNoteLen   = 160
+	maxItems    = 60
+	maxLabelLen = 80
+	maxValueLen = 240
+	maxNoteLen  = 160
 )
 
 type Item struct {
@@ -144,7 +144,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"striped":          core.BoolVar(p.Striped),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, datalistCSS, vars); err != nil {
-		panic(fmt.Sprintf("datalist 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("datalist", err)
 	}
 }
 

@@ -39,9 +39,9 @@ func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("timeline", timelineTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initTimelines"},
-		Feats:  []string{"data-timeline"},
-		Source: enhanceJS,
+		Fns:           []string{"initTimelines"},
+		Feats:         []string{"data-timeline"},
+		Source:        enhanceJS,
 		DeferViewport: true,
 	})
 }
@@ -266,7 +266,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"card_muted":    cardMuted,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, timelineCSS, vars); err != nil {
-		panic(fmt.Sprintf("timeline 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("timeline", err)
 	}
 }
 

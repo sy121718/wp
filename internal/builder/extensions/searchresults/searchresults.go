@@ -2,7 +2,6 @@ package searchresults
 
 import (
 	_ "embed"
-	"fmt"
 	"strings"
 
 	"go_wp/pkg/builder/core"
@@ -117,7 +116,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"modal":       modal,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, searchResultsCSS, vars); err != nil {
-		panic(fmt.Sprintf("searchResults 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("searchResults", err)
 	}
 }
 

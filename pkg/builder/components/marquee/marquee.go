@@ -159,7 +159,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"itemHeight":    itemH,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, marqueeCSS, vars); err != nil {
-		panic(fmt.Sprintf("marquee 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("marquee", err)
 	}
 }
 

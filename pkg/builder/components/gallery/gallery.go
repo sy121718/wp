@@ -316,7 +316,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"captionHover": core.BoolVar(p.CaptionMode == CaptionHover),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, galleryCSS, vars); err != nil {
-		panic(fmt.Sprintf("gallery 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("gallery", err)
 	}
 }
 
@@ -357,16 +357,16 @@ func init() {
 	core.RegisterTemplate("gallery", galleryTemplate)
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initCarousels"},
-		Feats:  []string{"data-carousel"},
-		Source: enhanceCarouselJS,
+		Fns:           []string{"initCarousels"},
+		Feats:         []string{"data-carousel"},
+		Source:        enhanceCarouselJS,
 		DeferViewport: true,
 	})
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initLightboxes"},
-		Feats:  []string{"data-lightbox"},
-		Source: enhanceLightboxJS,
+		Fns:           []string{"initLightboxes"},
+		Feats:         []string{"data-lightbox"},
+		Source:        enhanceLightboxJS,
 		DeferViewport: true,
 	})
 }

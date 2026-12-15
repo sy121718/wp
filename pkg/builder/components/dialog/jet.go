@@ -90,6 +90,9 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	}
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(&p)
+	if !ctx.PrimaryCopy() && view.ModalID != "" {
+		view.ModalID = ctx.DOMID(view.ModalID)
+	}
 	if view.AutoTrigger && view.PopupKey == "" {
 		view.PopupKey = node.ID
 	}

@@ -138,7 +138,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"text":   orDefault(p.TextColor, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, treemenuCSS, vars); err != nil {
-		panic(fmt.Sprintf("treemenu 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("treemenu", err)
 	}
 }
 

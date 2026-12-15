@@ -156,7 +156,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"sub_color":      orDefault(p.SubtitleColor, "var(--sky-c-text-mute, #6b7280)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, "."+core.NodeClass(id), brandlogoCSS, vars); err != nil {
-		panic(fmt.Sprintf("brandlogo 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("brandlogo", err)
 	}
 }
 

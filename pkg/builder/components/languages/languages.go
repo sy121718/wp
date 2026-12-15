@@ -97,7 +97,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, languagesCSS, vars); err != nil {
 
-		panic(fmt.Sprintf("languages 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("languages", err)
 	}
 }
 

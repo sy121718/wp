@@ -214,7 +214,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"card_bg":     orDefault(p.CardBg, "var(--sky-c-surface, #fff)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, multicardCSS, vars); err != nil {
-		panic(fmt.Sprintf("multicard 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("multicard", err)
 	}
 }
 

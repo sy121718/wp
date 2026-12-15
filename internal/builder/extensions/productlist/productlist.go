@@ -830,7 +830,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"hoverSecond":  core.BoolVar(p.HoverSecondImage),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, productListCSS, vars); err != nil {
-		panic(fmt.Sprintf("productlist 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("productlist", err)
 	}
 }
 

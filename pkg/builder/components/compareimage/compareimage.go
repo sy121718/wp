@@ -168,7 +168,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"has_labels": core.BoolVar(hasLabels),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, compareimageCSS, vars); err != nil {
-		panic(fmt.Sprintf("compareimage 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("compareimage", err)
 	}
 }
 

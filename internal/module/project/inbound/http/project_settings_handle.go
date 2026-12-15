@@ -326,7 +326,7 @@ func (h *siteSettingsAdminHandle) SaveSiteScripts(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
 		return
 	}
-	res := h.applySiteScripts(c.Request().Context(), form)
+	res := h.applySiteScripts(c, form)
 	if res.fail != nil {
 		pageview.FailStatus(c, res.status, projectErrScene, res.fail)
 		return
@@ -341,7 +341,8 @@ type siteScriptsSaveResult struct {
 	fail   error
 }
 
-func (h *siteSettingsAdminHandle) applySiteScripts(ctx context.Context, form *projectdto.SiteScriptsForm) siteScriptsSaveResult {
+func (h *siteSettingsAdminHandle) applySiteScripts(c *web.Ctx, form *projectdto.SiteScriptsForm) siteScriptsSaveResult {
+	ctx := c.Request().Context()
 	projectID := strings.TrimSpace(form.ProjectID)
 	if projectID == "" {
 		return siteScriptsSaveResult{msg: projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程")}
@@ -372,14 +373,14 @@ func (h *siteSettingsAdminHandle) applySiteScripts(ctx context.Context, form *pr
 	settingsJSON, serr := mergeSiteScripts(project.Settings, headScripts, bodyScripts)
 	if serr != nil {
 		logger.Scene("settings").With("project", projectID).Error(serr, "合并站点脚本设置失败")
-		return siteScriptsSaveResult{msg: facing.Msg{Key: projectenums.ErrProjectInternal, Fallback: projectenums.ErrProjectInternal}}
+		return siteScriptsSaveResult{msg: projectErrMsg(c, "settings", projectenums.ErrProjectInternal, serr)}
 	}
 	settingsChanged := siteSettingsDiffer(project.Settings, settingsJSON)
 	if _, uerr := h.projects.Update(ctx, &projectcontract.UpdateReq{
 		ID: projectID, Name: project.Name, Settings: settingsJSON,
 	}); uerr != nil {
 		logger.Scene("settings").With("project", projectID).Error(uerr, "保存站点脚本设置失败")
-		return siteScriptsSaveResult{msg: facing.Msg{Key: projectenums.ErrProjectInternal, Fallback: projectenums.ErrProjectInternal}}
+		return siteScriptsSaveResult{msg: projectErrMsg(c, "settings", projectenums.ErrProjectInternal, uerr)}
 	}
 	h.markPagesStaleForSiteSettingsChange(ctx, projectID, settingsChanged)
 	return siteScriptsSaveResult{ok: true, msg: siteSettingsSavedMsg}

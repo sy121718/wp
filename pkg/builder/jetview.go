@@ -31,6 +31,9 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 	if node == nil {
 		return nil, errors.New("节点为空")
 	}
+	if berr := ctx.NodeBudget.Take(); berr != nil {
+		return nil, berr
+	}
 	// variantLinked 标记本节点是否绑定商品规格字段：这类节点因空值隐藏后要能被访客撤销。
 	var variantLinked bool
 	// 引用展开和直接调用同样补齐默认值，但不写回原始文档。

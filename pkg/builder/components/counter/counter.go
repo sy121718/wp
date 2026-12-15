@@ -21,9 +21,9 @@ func init() {
 	core.RegisterTemplate("counter", counterTemplate)
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initCounters"},
-		Feats:  []string{"data-counter"},
-		Source: enhanceJS,
+		Fns:           []string{"initCounters"},
+		Feats:         []string{"data-counter"},
+		Source:        enhanceJS,
 		DeferViewport: true,
 	})
 }
@@ -216,7 +216,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"hasSublabel": core.BoolVar(strings.TrimSpace(p.Sublabel) != ""),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, counterCSS, vars); err != nil {
-		panic(fmt.Sprintf("counter 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("counter", err)
 	}
 }
 

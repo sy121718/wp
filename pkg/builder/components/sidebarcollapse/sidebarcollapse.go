@@ -140,7 +140,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"active": orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, sidebarcollapseCSS, vars); err != nil {
-		panic(fmt.Sprintf("sidebarcollapse 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("sidebarcollapse", err)
 	}
 }
 

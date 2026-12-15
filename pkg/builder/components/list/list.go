@@ -185,7 +185,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, listCSS, vars); err != nil {
 
-		panic(fmt.Sprintf("list 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("list", err)
 	}
 }
 

@@ -270,7 +270,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, imageCSS, vars); err != nil {
 
-		panic(fmt.Sprintf("image 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("image", err)
 	}
 }
 
@@ -313,9 +313,9 @@ func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("image", imageTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initImageLightboxes"},
-		Feats:  []string{"data-sky-lightbox-open"},
-		Source: enhanceJS,
+		Fns:           []string{"initImageLightboxes"},
+		Feats:         []string{"data-sky-lightbox-open"},
+		Source:        enhanceJS,
 		DeferViewport: true,
 	})
 }

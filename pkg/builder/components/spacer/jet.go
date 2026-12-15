@@ -2,7 +2,6 @@ package spacer
 
 import (
 	_ "embed"
-	"fmt"
 
 	"go_wp/pkg/builder/core"
 )
@@ -22,7 +21,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"canvasHitMobile": core.BoolVar(baseEmpty && h.Effective(2) != ""),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, spacerCSS, vars); err != nil {
-		panic(fmt.Sprintf("spacer 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("spacer", err)
 	}
 }
 

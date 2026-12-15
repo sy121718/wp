@@ -127,7 +127,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"chip_text":    orDefault(p.ChipText, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, filterchipsCSS, vars); err != nil {
-		panic(fmt.Sprintf("filterchips 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("filterchips", err)
 	}
 }
 

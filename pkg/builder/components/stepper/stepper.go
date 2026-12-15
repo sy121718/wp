@@ -193,7 +193,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"line_color":   colorOr(p.LineColor, "var(--sky-c-border, #e5e7eb)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, stepperCSS, vars); err != nil {
-		panic(fmt.Sprintf("stepper 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("stepper", err)
 	}
 }
 

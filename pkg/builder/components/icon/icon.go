@@ -119,7 +119,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"is_link":    core.BoolVar(strings.TrimSpace(p.Link) != ""),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, iconCSS, vars); err != nil {
-		panic(fmt.Sprintf("icon 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("icon", err)
 	}
 }
 

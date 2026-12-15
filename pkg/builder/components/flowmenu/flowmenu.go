@@ -214,7 +214,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"hoverOnly":   core.BoolVar(p.HoverScrollOnly),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, flowmenuCSS, vars); err != nil {
-		panic(fmt.Sprintf("flowmenu 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("flowmenu", err)
 	}
 }
 

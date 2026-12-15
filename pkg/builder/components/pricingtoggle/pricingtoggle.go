@@ -269,7 +269,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"featured_text": orDefault(p.FeaturedText, "var(--sky-c-surface, #f8fafc)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, pricingtoggleCSS, vars); err != nil {
-		panic(fmt.Sprintf("pricingtoggle 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("pricingtoggle", err)
 	}
 }
 

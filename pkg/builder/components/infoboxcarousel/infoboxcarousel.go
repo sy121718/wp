@@ -424,7 +424,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"dotBar":         core.BoolVar(dotStyleOf(p.DotStyle) == DotShapeBar),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, infoboxCarouselCSS, vars); err != nil {
-		panic(fmt.Sprintf("infoboxcarousel 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("infoboxcarousel", err)
 	}
 }
 

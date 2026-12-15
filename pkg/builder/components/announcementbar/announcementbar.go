@@ -147,7 +147,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"dismissible": core.BoolVar(p.Dismissible),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, "."+core.NodeClass(id), announcementbarCSS, vars); err != nil {
-		panic(fmt.Sprintf("announcementbar 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("announcementbar", err)
 	}
 }
 

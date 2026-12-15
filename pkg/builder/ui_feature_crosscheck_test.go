@@ -342,5 +342,15 @@ func crosscheckScenarios() []crosscheckScenario {
 			nodes: []*core.Node{probeNode("atc-1", "core.addToCart", `{}`)},
 			opts:  []CompileOption{WithProjectID("proj-crosscheck"), WithContentResolver(variantFixtureResolver{}), WithArchiveEntity("product", "current-product")},
 		},
+		{
+			name: "移动底栏-购物车",
+			nodes: []*core.Node{probeNode("mb-h1", "core.heading", `{"text":"首页"}`)},
+			opts: []CompileOption{WithProjectID("proj-crosscheck"), WithThemeSettings(func() *ThemeSettings {
+				th := DefaultThemeSettings()
+				th.MobileToolbar.Enabled = "mobile"
+				th.MobileToolbar.Items = "home,shop,cart,account"
+				return th
+			}())},
+		},
 	}
 }

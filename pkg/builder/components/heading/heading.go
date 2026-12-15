@@ -353,7 +353,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 
 	if err := core.ApplyComponentCSSTmpl(b, sel, headingCSS, vars); err != nil {
 
-		panic(fmt.Sprintf("heading 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("heading", err)
 	}
 }
 

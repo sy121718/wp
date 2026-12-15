@@ -239,7 +239,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"action_text": orDefault(p.ActionText, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, fabmenuCSS, vars); err != nil {
-		panic(fmt.Sprintf("fabmenu 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("fabmenu", err)
 	}
 }
 

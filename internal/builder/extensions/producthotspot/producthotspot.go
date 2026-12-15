@@ -2,7 +2,6 @@ package producthotspot
 
 import (
 	_ "embed"
-	"fmt"
 	"strings"
 
 	"go_wp/pkg/builder/core"
@@ -123,7 +122,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"ratio":    effectiveAspect(p),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, hotspotCSS, vars); err != nil {
-		panic(fmt.Sprintf("producthotspot 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("producthotspot", err)
 	}
 }
 
@@ -137,9 +136,9 @@ func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("product_hotspot", hotspotTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initProductHotspots"},
-		Feats:  []string{"data-product-hotspot"},
-		Source: enhanceJS,
+		Fns:           []string{"initProductHotspots"},
+		Feats:         []string{"data-product-hotspot"},
+		Source:        enhanceJS,
 		DeferViewport: true,
 	})
 }

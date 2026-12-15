@@ -165,7 +165,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"variantPlain":   core.BoolVar(variant == VariantPlain),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, statcardCSS, vars); err != nil {
-		panic(fmt.Sprintf("statcard 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("statcard", err)
 	}
 }
 

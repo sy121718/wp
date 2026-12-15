@@ -62,3 +62,19 @@ func TestCompileCSSLeftLayoutAndMobileFallback(t *testing.T) {
 		}
 	}
 }
+
+func TestProductGalleryTemplateWrapsDataPgURLsWithSafeURL(t *testing.T) {
+	for _, want := range []string{
+		`data-pg-wall-open="{{ safeURL((img.URL)) }}"`,
+		`data-pg-src="{{ safeURL((img.URL)) }}"`,
+	} {
+		if !strings.Contains(galleryTemplate, want) {
+			t.Fatalf("图集模板缺少 safeURL 包裹的属性 %q", want)
+		}
+	}
+	for _, raw := range []string{`data-pg-wall-open="{{ img.URL }}"`, `data-pg-src="{{ img.URL }}"`} {
+		if strings.Contains(galleryTemplate, raw) {
+			t.Fatalf("图集模板仍有未过滤的数据属性 %q", raw)
+		}
+	}
+}

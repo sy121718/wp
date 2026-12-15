@@ -210,7 +210,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"stickyBottom": core.BoolVar(p.StickyBottom),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, dockmenuCSS, vars); err != nil {
-		panic(fmt.Sprintf("dockmenu 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("dockmenu", err)
 	}
 }
 

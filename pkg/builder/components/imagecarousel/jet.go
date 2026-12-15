@@ -2,7 +2,6 @@ package imagecarousel
 
 import (
 	_ "embed"
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -98,7 +97,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"autoplayDur":    autoplayDur,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, imagecarouselCSS, vars); err != nil {
-		panic(fmt.Sprintf("imagecarousel 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("imagecarousel", err)
 	}
 }
 

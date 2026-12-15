@@ -119,7 +119,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"radius":      radius,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, postNavCSS, vars); err != nil {
-		panic(fmt.Sprintf("postnav 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("postnav", err)
 	}
 }
 

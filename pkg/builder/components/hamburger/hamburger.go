@@ -143,7 +143,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"panel_w":   orDefault(p.PanelWidth, "200px"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, hamburgerCSS, vars); err != nil {
-		panic(fmt.Sprintf("hamburger 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("hamburger", err)
 	}
 }
 

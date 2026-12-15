@@ -142,7 +142,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"fullWidth": core.BoolVar(fullWidth),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, addToCartCSS, vars); err != nil {
-		panic(fmt.Sprintf("addToCart 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("addToCart", err)
 	}
 }
 

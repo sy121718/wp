@@ -392,6 +392,9 @@ func validatePageNodes(p *Page, incompleteIDs map[string]bool) error {
 	if err := validateSettings(&p.Settings); err != nil {
 		return &PageSettingsError{Err: err}
 	}
+	if total := core.CountNodes(p.Root); total > core.MaxDocumentNodes {
+		return fmt.Errorf("页面节点数 %d 超过上限 %d", total, core.MaxDocumentNodes)
+	}
 	for i, n := range p.Root {
 		if d := nodeDepth(n); d > MaxNodeDepth {
 			return &NodeDepthError{Index: i, Depth: d, Max: MaxNodeDepth}
@@ -583,6 +586,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		AssetProbe:       newAssetProbeMemo(cfg.assetProbe),
 		Features:         features,
 		CanvasSlotFrames: cfg.canvasSlotFrames,
+		NodeBudget:       core.NewNodeBudget(),
 	}
 	if cfg.mode == CompileModePublish {
 		ctx.Forms = cfg.forms

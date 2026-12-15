@@ -91,7 +91,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"has_meta":     core.BoolVar(hasExtraMeta),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, quoteCSS, vars); err != nil {
-		panic(fmt.Sprintf("quote 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("quote", err)
 	}
 }
 

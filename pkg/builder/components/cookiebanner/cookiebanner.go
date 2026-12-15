@@ -162,7 +162,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"reject_text": orDefault(p.RejectTextColor, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, "."+core.NodeClass(id), cookiebannerCSS, vars); err != nil {
-		panic(fmt.Sprintf("cookiebanner 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("cookiebanner", err)
 	}
 }
 

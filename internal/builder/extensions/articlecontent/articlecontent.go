@@ -97,7 +97,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"dropCap":     core.BoolVar(dropCap),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, contentCSS, vars); err != nil {
-		panic(fmt.Sprintf("articlecontent 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("articlecontent", err)
 	}
 }
 

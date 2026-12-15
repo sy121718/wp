@@ -156,3 +156,13 @@ func TestVideoAmbientToggle(t *testing.T) {
 		}
 	}
 }
+
+func TestVideoPosterWrappedSafeURL(t *testing.T) {
+	html := renderVideoTemplate(t, BuildView(&Props{URL: "https://example.test/v.mp4", Poster: "javascript:alert(1)"}))
+	if strings.Contains(html, "javascript:") {
+		t.Fatalf("poster 未经过 safeURL 过滤: %s", html)
+	}
+	if !strings.Contains(html, `poster="#"`) {
+		t.Fatalf("危险 poster 应回落为 #: %s", html)
+	}
+}

@@ -165,7 +165,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"swatchRadius": swatchRadius,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, productselectorCSS, vars); err != nil {
-		panic(fmt.Sprintf("productselector 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("productselector", err)
 	}
 }
 
@@ -198,10 +198,10 @@ func parseColorMap(raw string) map[string]string {
 }
 
 func safeSwatchColor(v string) bool {
-	if v == "" || len(v) > 64 || strings.ContainsAny(v, ";{}<>\"'\\\n\r") {
+	if v == "" || len(v) > 64 || strings.Contains(strings.ToLower(v), "url(") {
 		return false
 	}
-	return strings.HasPrefix(v, "#") || strings.HasPrefix(v, "rgb(") || strings.HasPrefix(v, "rgba(") || strings.HasPrefix(v, "hsl(") || strings.HasPrefix(v, "var(")
+	return core.IsSafeCSSValue(v)
 }
 
 func init() {

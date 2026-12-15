@@ -37,6 +37,9 @@ type RenderContext struct {
 
 	BlockStack []string
 
+	// NodeBudget 是本次编译跨分支累计的展开节点预算；所有派生上下文共享同一计数器。
+	NodeBudget *NodeBudget
+
 	Collection CollectionResolver
 
 	Product ProductDataSource
@@ -221,7 +224,52 @@ type BlockResolver interface {
 }
 
 // MaxBlockExpandDepth 是动作解析与渲染共用的块引用深度上限。
-const MaxBlockExpandDepth = 32
+const MaxBlockExpandDepth = 6
+
+// MaxDocumentNodes 是单份文档允许的最大节点数（防止超大文档把编译与画布拖垮）。
+const MaxDocumentNodes = 1500
+
+// MaxExpandedNodes 是一次渲染/动作解析跨分支累计展开的节点总数上限（防无环 DAG 指数级放大）。
+const MaxExpandedNodes = 3000
+
+// NodeBudget 记录一次编译跨分支累计展开的节点数，派生上下文共享同一个计数器。
+type NodeBudget struct {
+	used int
+}
+
+// NewNodeBudget 返回一份新的编译节点预算。
+func NewNodeBudget() *NodeBudget { return &NodeBudget{} }
+
+// Take 登记一个即将渲染/展开的节点；超出 MaxExpandedNodes 时返回错误。
+func (b *NodeBudget) Take() error {
+	if b == nil {
+		return nil
+	}
+	b.used++
+	if b.used > MaxExpandedNodes {
+		return fmt.Errorf("展开后的节点数超过上限 %d（全局块引用存在组合爆炸风险）", MaxExpandedNodes)
+	}
+	return nil
+}
+
+// CountNodes 统计一棵节点树（含全部子节点）的节点总数。
+func CountNodes(nodes []*Node) int {
+	total := 0
+	var walk func(n *Node)
+	walk = func(n *Node) {
+		if n == nil {
+			return
+		}
+		total++
+		for _, c := range n.Children {
+			walk(c)
+		}
+	}
+	for _, n := range nodes {
+		walk(n)
+	}
+	return total
+}
 
 const (
 	RefReasonResolverMissing = "ref_resolver_missing"
@@ -525,8 +573,8 @@ type ProductDataSource interface {
 // 它来自工程设置，由商品模块实现，presentation 在已注入的商品数据源上探测；
 // 探测不到时为零值（目录模式关、无新品标），与旧行为一致。
 type CommerceSettings struct {
-	CatalogMode   bool
-	NewBadgeDays  int
+	CatalogMode  bool
+	NewBadgeDays int
 }
 
 // CommerceSettingsProvider 由能提供商品展示口径的数据源实现（可选能力）。

@@ -366,7 +366,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"arrows":     core.BoolVar(p.ShowArrows),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, arcgalleryCSS, vars); err != nil {
-		panic(fmt.Sprintf("arcgallery 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("arcgallery", err)
 	}
 }
 
@@ -376,9 +376,9 @@ func init() {
 
 	// 自有脚本：Feats 只认 data-arcgallery，页面上不会与其他组件的增强互相命中。
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initArcGalleries"},
-		Feats:  []string{"data-arcgallery"},
-		Source: enhanceJS,
+		Fns:           []string{"initArcGalleries"},
+		Feats:         []string{"data-arcgallery"},
+		Source:        enhanceJS,
 		DeferViewport: true,
 	})
 }

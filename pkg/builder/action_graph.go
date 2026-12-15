@@ -122,6 +122,9 @@ func (g *actionGraph) collect(nodes []*core.Node, resolver core.BlockResolver, s
 		}
 		g.nodes[node.ID] = node
 		g.ordered = append(g.ordered, node)
+		if len(g.ordered) > core.MaxExpandedNodes {
+			return fmt.Errorf("节点 %s: 展开后的节点数超过上限 %d（全局块引用存在组合爆炸风险）", node.ID, core.MaxExpandedNodes)
+		}
 		if node.Type == globalref.Type || node.Type == layoutslot.Type {
 			id, err := globalref.BlockIDOf(node)
 			if err != nil {

@@ -122,7 +122,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"has_expired": core.BoolVar(strings.TrimSpace(p.ExpiredText) != ""),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, countdownCSS, vars); err != nil {
-		panic(fmt.Sprintf("countdown 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("countdown", err)
 	}
 }
 
@@ -130,9 +130,9 @@ func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("countdown", countdownTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initCountdowns"},
-		Feats:  []string{"data-countdown"},
-		Source: enhanceJS,
+		Fns:           []string{"initCountdowns"},
+		Feats:         []string{"data-countdown"},
+		Source:        enhanceJS,
 		DeferViewport: true,
 	})
 }

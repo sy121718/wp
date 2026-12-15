@@ -174,7 +174,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"cols":        fmt.Sprintf("%d", effectiveColumns(p)),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, catCSS, vars); err != nil {
-		panic(fmt.Sprintf("productcategories 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("productcategories", err)
 	}
 }
 

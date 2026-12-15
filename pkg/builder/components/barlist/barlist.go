@@ -181,7 +181,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"items": itemRules,
 	}
 	if err := core.ApplyComponentCSSTmplLists(b, sel, barlistCSS, vars, lists); err != nil {
-		panic(fmt.Sprintf("barlist 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("barlist", err)
 	}
 }
 

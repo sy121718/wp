@@ -110,7 +110,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	vars[variant] = "1"
 	if err := core.ApplyComponentCSSTmpl(b, sel, badgeCSS, vars); err != nil {
 
-		panic(fmt.Sprintf("badge 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("badge", err)
 	}
 }
 

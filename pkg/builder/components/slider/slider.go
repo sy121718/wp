@@ -18,9 +18,9 @@ func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("slider", sliderTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initSliders"},
-		Feats:  []string{"data-slider"},
-		Source: enhanceJS,
+		Fns:           []string{"initSliders"},
+		Feats:         []string{"data-slider"},
+		Source:        enhanceJS,
 		DeferViewport: true,
 	})
 }
@@ -305,7 +305,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"dotProgress":    core.BoolVar(dotStyleOf(p.DotStyle) == DotShapeProgress),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, sliderCSS, vars); err != nil {
-		panic(fmt.Sprintf("slider 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("slider", err)
 	}
 }
 

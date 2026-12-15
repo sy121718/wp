@@ -522,6 +522,103 @@ func ValidateSpec(props any, nodeID string) (err error) {
 			return err
 		}
 	}
+	return validateSliceElements(v, nodeID, 0)
+}
+
+// validateSliceSecurityControls 只校验切片元素的安全类 tag（URL/媒体/颜色/CSS 声明），
+// 文案长度等业务约束仍归各组件自己的校验文案。
+func validateSliceSecurityControls(props any, nodeID string) error {
+	controls, err := ParseControls(props)
+	if err != nil {
+		return fmt.Errorf("节点 %s: %w", nodeID, err)
+	}
+	v := reflect.ValueOf(props)
+	for v.Kind() == reflect.Ptr {
+		if v.IsNil() {
+			return nil
+		}
+		v = v.Elem()
+	}
+	for _, c := range controls {
+		switch c.Kind {
+		case ControlURL, ControlMedia, ControlColor, ControlSafe, ControlCSSDecls:
+		default:
+			continue
+		}
+		fv, reachable := fieldByPath(v, c.goName)
+		if !reachable {
+			continue
+		}
+		if verr := validateControlValue(c, fv, nodeID); verr != nil {
+			return verr
+		}
+	}
+	return nil
+}
+
+// validateSliceElements 对结构体里的切片元素递归执行字段 tag 校验。
+// 顶层控件表只遍历 Props 自身字段；AlignedRepeater 的 items[] 运行时元素
+// （url / color / media 等 ct tag）必须逐元素校验，不能绕过保存与发布门禁。
+func validateSliceElements(v reflect.Value, nodeID string, depth int) error {
+	if depth > 4 {
+		return nil
+	}
+	for v.Kind() == reflect.Ptr {
+		if v.IsNil() {
+			return nil
+		}
+		v = v.Elem()
+	}
+	if v.Kind() != reflect.Struct {
+		return nil
+	}
+	t := v.Type()
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if !f.IsExported() {
+			continue
+		}
+		fv := v.Field(i)
+		for fv.Kind() == reflect.Ptr {
+			if fv.IsNil() {
+				break
+			}
+			fv = fv.Elem()
+		}
+		if fv.Kind() != reflect.Slice && fv.Kind() != reflect.Array {
+			continue
+		}
+		elemType := fv.Type().Elem()
+		for elemType.Kind() == reflect.Ptr {
+			elemType = elemType.Elem()
+		}
+		if elemType.Kind() != reflect.Struct {
+			continue
+		}
+		for j := 0; j < fv.Len(); j++ {
+			elem := fv.Index(j)
+			var target any
+			switch {
+			case elem.Kind() == reflect.Ptr:
+				if elem.IsNil() {
+					continue
+				}
+				target = elem.Interface()
+			case elem.CanAddr():
+				target = elem.Addr().Interface()
+			default:
+				cp := reflect.New(elem.Type())
+				cp.Elem().Set(elem)
+				target = cp.Interface()
+			}
+			if err := validateSliceSecurityControls(target, nodeID); err != nil {
+				return fmt.Errorf("%s[%d]: %w", jsonFieldName(f), j, err)
+			}
+			if err := validateSliceElements(elem, nodeID, depth+1); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 
@@ -554,9 +651,11 @@ func validateControlValue(c Control, fv reflect.Value, nodeID string) (err error
 				return msg("值 %q 不在选项内（有效值: %s）", s, strings.Join(values, "/"))
 			}
 		case ControlMedia:
-
-			if strings.ContainsAny(s, " \t\"'<>`;") {
+			if s != strings.TrimSpace(s) || strings.ContainsAny(s, " \t\r\n\"'<>`;") {
 				return msg("媒体值非法: %q", s)
+			}
+			if !IsSafeMediaURL(s) {
+				return msg("媒体值含危险协议: %q", s)
 			}
 		case "boxspacing":
 
@@ -633,13 +732,41 @@ func IsSafeURL(s string) bool {
 	if !urlSafeRe.MatchString(s) {
 		return false
 	}
+	lower := strings.ToLower(strings.TrimSpace(s))
+	if strings.HasPrefix(lower, "javascript:") || strings.HasPrefix(lower, "data:") || strings.HasPrefix(lower, "vbscript:") {
+		return false
+	}
+	if strings.HasPrefix(s, "//") {
+		return false
+	}
 	if strings.HasPrefix(s, "#") || strings.HasPrefix(s, "/") {
 		return true
 	}
-	return strings.HasPrefix(s, "http://") ||
-		strings.HasPrefix(s, "https://") ||
-		strings.HasPrefix(s, "mailto:") ||
-		strings.HasPrefix(s, "tel:")
+	return strings.HasPrefix(lower, "http://") ||
+		strings.HasPrefix(lower, "https://") ||
+		strings.HasPrefix(lower, "mailto:") ||
+		strings.HasPrefix(lower, "tel:")
+}
+
+var mediaUnsafeRe = regexp.MustCompile(`(?i)(?:\b(?:javascript|vbscript|livescript|data|blob|file|filesystem)\s*:|expression\s*\(|-moz-binding|\bbehavior\s*:)`)
+
+// IsSafeMediaURL 校验媒体地址（ct:"media" 字段与渲染期兜底共用）：
+// 拒绝协议相对外链 //、脚本类协议与空白/引号/分号等危险字符。
+func IsSafeMediaURL(s string) bool {
+	if s == "" || s != strings.TrimSpace(s) || strings.ContainsAny(s, " \t\r\n\"'<>`;") {
+		return false
+	}
+	if strings.HasPrefix(s, "//") || strings.HasPrefix(s, "\\") {
+		return false
+	}
+	if mediaUnsafeRe.MatchString(s) {
+		return false
+	}
+	if i := strings.IndexAny(s, ":/?#"); i >= 0 && s[i] == ':' {
+		lower := strings.ToLower(s)
+		return strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://")
+	}
+	return true
 }
 
 var sectionOrder = map[string]int{"content": 0, "style": 1, "border": 2, "hover": 3, "motion": 4, "advanced": 5, "logic": 6}

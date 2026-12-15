@@ -126,7 +126,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"radius":      radius,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, commentsCSS, vars); err != nil {
-		panic(fmt.Sprintf("entitycomments 组件样式解析失败: %v", err))
+		core.ReportCSSCompileFailure("entitycomments", err)
 	}
 }
 
@@ -140,9 +140,9 @@ func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("entity_comments", commentsTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initEntityComments"},
-		Feats:  []string{"data-entity-comments"},
-		Source: enhanceJS,
+		Fns:           []string{"initEntityComments"},
+		Feats:         []string{"data-entity-comments"},
+		Source:        enhanceJS,
 		DeferViewport: true,
 	})
 }
