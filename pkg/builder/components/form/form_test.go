@@ -296,7 +296,7 @@ func TestFormTemplateRender(t *testing.T) {
 		`<form class="sky-c-f1" method="post" action="/api/site/form/submit" data-write="custom" data-write-session="visitor" data-site-read="/api/site/user/session" data-site-view="visitorSession" hx-post="/api/site/form/submit" hx-target="closest form" hx-swap="outerHTML">`,
 		`<input type="hidden" name="page_path" value="/contact">`,
 		`<input type="hidden" name="project" value="pj-1">`,
-		`<div class="sky-form-field sky-form-heading" role="heading">联系信息</div>`,
+		`<div class="sky-form-field sky-form-heading" role="heading" aria-level="3">联系信息</div>`,
 
 		`<label for="sky-form-f1-name">姓名 &amp; &lt;称呼&gt;</label>`,
 		`<input id="sky-form-f1-name" type="text" name="name" placeholder="请输入姓名" maxlength="50" required>`,
@@ -307,6 +307,7 @@ func TestFormTemplateRender(t *testing.T) {
 		`<option value="bj">北京</option>`,
 		`<option value="sh">上海 &amp; 广州</option>`,
 
+		`<span class="sky-form-group-label">尺寸</span>`,
 		`<span class="sky-form-radios" role="radiogroup" aria-label="尺寸">`,
 		`<input type="radio" name="size" value="s" checked required>`,
 		`<input type="radio" name="size" value="l" required>`,
@@ -318,7 +319,7 @@ func TestFormTemplateRender(t *testing.T) {
 		`<input id="sky-form-f1-qty" type="number" name="qty" value="3" min="1" max="9">`,
 
 		`<p data-write-status role="status" aria-live="polite" hidden></p>`,
-		`<button type="submit" class="sky-form-submit" data-requires-js hidden disabled>提交表单</button>`,
+		`<button type="submit" class="sky-form-submit" data-requires-js disabled>提交表单</button>`,
 		`</form>`,
 	}
 	for _, want := range wants {

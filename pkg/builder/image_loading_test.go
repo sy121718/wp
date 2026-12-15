@@ -91,7 +91,7 @@ func TestImageSrcsetFromAssetProbe(t *testing.T) {
 	if !strings.Contains(c.HTML, want) {
 		t.Errorf("缺少 srcset 候选 %q\n%s", want, c.HTML)
 	}
-	if !strings.Contains(c.HTML, `sizes="(max-width: 640px) 100vw, 50vw"`) {
+	if !strings.Contains(c.HTML, `sizes="100vw"`) {
 		t.Errorf("缺少 sizes\n%s", c.HTML)
 	}
 }
@@ -172,5 +172,33 @@ func TestGalleryCarouselFirstEager(t *testing.T) {
 	}
 	if !strings.Contains(c2.HTML, `src="https://media.example.test/storage/a.jpg" loading="lazy"`) {
 		t.Errorf("关闭首图优先加载后应回落懒加载\n%s", c2.HTML)
+	}
+}
+
+func TestImageDimsAndFirstHeroPriority(t *testing.T) {
+	set, _ := templates.NewEmbeddedComponentSet()
+	probe := func(url string) []core.AssetVariant {
+		return []core.AssetVariant{{
+			URL: "https://media.example.test/storage/a_medium-1-ab12cd34.jpg", Width: 640, Height: 360,
+			OriginalWidth: 1200, OriginalHeight: 675,
+		}}
+	}
+	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"i1","type":"core.image","props":{"src":"https://media.example.test/storage/a.jpg","alt":"首图"}},{"id":"i2","type":"core.image","props":{"src":"https://media.example.test/storage/a.jpg","alt":"次图"}}]}`
+	page, err := ParsePage([]byte(doc))
+	if err != nil {
+		t.Fatalf("ParsePage: %v", err)
+	}
+	c, err := Compile(page, WithComponentSet(set), WithThemeSettings(&ThemeSettings{Images: ThemeImages{LazyLoad: "on"}}), WithAssetProbe(probe))
+	if err != nil {
+		t.Fatalf("Compile: %v", err)
+	}
+	if n := strings.Count(c.HTML, `width="1200" height="675"`); n != 2 {
+		t.Errorf("两张图都应输出原始宽高，实际 %d 次：%s", n, c.HTML)
+	}
+	if !strings.Contains(c.HTML, `loading="eager" fetchpriority="high" decoding="async" alt="首图"`) {
+		t.Errorf("首个首屏大图应自动 eager + high：%s", c.HTML)
+	}
+	if !strings.Contains(c.HTML, `loading="lazy" decoding="async" alt="次图"`) {
+		t.Errorf("后续图片应保持懒加载：%s", c.HTML)
 	}
 }

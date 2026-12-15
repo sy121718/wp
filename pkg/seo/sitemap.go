@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type SitemapAlternate struct {
@@ -336,11 +337,20 @@ func writeFileAtomic(path string, data []byte) error {
 }
 
 func EntryForPath(baseURL, path string) SitemapEntry {
+	return EntryForPathAt(baseURL, path, time.Time{})
+}
+
+// EntryForPathAt 生成带真实发布/更新时间 lastmod 的 sitemap 条目。
+func EntryForPathAt(baseURL, path string, updated time.Time) SitemapEntry {
 	freq, prio := "weekly", "0.7"
 	if path == "/" || path == "" {
 		freq, prio = "daily", "1.0"
 	}
-	return SitemapEntry{Loc: JoinURL(baseURL, path), ChangeFreq: freq, Priority: prio}
+	lastmod := ""
+	if !updated.IsZero() {
+		lastmod = updated.UTC().Format(time.RFC3339)
+	}
+	return SitemapEntry{Loc: JoinURL(baseURL, path), LastMod: lastmod, ChangeFreq: freq, Priority: prio}
 }
 
 func EntriesFromPaths(baseURL string, paths []string) []SitemapEntry {

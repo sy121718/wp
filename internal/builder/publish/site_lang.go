@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"go_wp/pkg/publish"
+	"net/url"
 	"os"
 	"strings"
 
@@ -153,6 +154,12 @@ func LocalizeMenuURLWithRoutes(rule publish.LangURLRule, langs []string, lang, r
 // 命中意味着本次构建读到了那个实体的路径事实：调用方据此登记
 // l10n:<type>:<id> 依赖，被引用实体改 slug 时引用方才会自动失效。
 func LookupLocalizedMenuURL(rule publish.LangURLRule, langs []string, lang, raw string, routes *publish.RouteMapSnapshot) (string, publish.RouteEntry, bool) {
+	return LookupLocalizedMenuURLWithBase(rule, langs, lang, raw, routes, "")
+}
+
+// LookupLocalizedMenuURLWithBase 与 LookupLocalizedMenuURL 相同，但用注入的工程站点基准 URL
+// 绝对化菜单链接（未注入时回退进程级 WP_SITE_BASE_URL）。
+func LookupLocalizedMenuURLWithBase(rule publish.LangURLRule, langs []string, lang, raw string, routes *publish.RouteMapSnapshot, base string) (string, publish.RouteEntry, bool) {
 	u := strings.TrimSpace(raw)
 	if u == "" || !strings.HasPrefix(u, "/") || strings.HasPrefix(u, "//") {
 		return raw, publish.RouteEntry{}, false
@@ -160,14 +167,18 @@ func LookupLocalizedMenuURL(rule publish.LangURLRule, langs []string, lang, raw 
 	if routes != nil {
 		if entry, ok := routes.ByPath(seo.CanonicalPublicPath(u)); ok {
 			if p, hit := routes.Path(entry.EntityType, entry.EntityID, lang); hit && strings.TrimSpace(p) != "" {
-				return AbsoluteSiteURL(seo.CanonicalPublicPath(p)), entry, true
+				return absoluteSiteURLWithBase(base, seo.CanonicalPublicPath(p)), entry, true
 			}
 		}
 	}
-	return LocalizeMenuURLWith(rule, langs, lang, raw), publish.RouteEntry{}, false
+	return LocalizeMenuURLWithBase(rule, langs, lang, raw, base), publish.RouteEntry{}, false
 }
 
 func LocalizeMenuURLWith(rule publish.LangURLRule, langs []string, lang, raw string) string {
+	return LocalizeMenuURLWithBase(rule, langs, lang, raw, "")
+}
+
+func LocalizeMenuURLWithBase(rule publish.LangURLRule, langs []string, lang, raw, base string) string {
 	u := strings.TrimSpace(raw)
 	if u == "" || !strings.HasPrefix(u, "/") || strings.HasPrefix(u, "//") {
 		return raw
@@ -180,11 +191,39 @@ func LocalizeMenuURLWith(rule publish.LangURLRule, langs []string, lang, raw str
 	if err != nil {
 		return raw
 	}
-	return AbsoluteSiteURL(seo.CanonicalPublicPath(p))
+	return absoluteSiteURLWithBase(base, seo.CanonicalPublicPath(p))
 }
 
 func AbsoluteSiteURL(pathOrURL string) string {
 	return seo.AbsoluteSiteURL(pathOrURL)
+}
+
+// NormalizeSiteBaseURL 把工程站点域名归一为绝对基准 URL（缺 scheme 补 https://，去尾部斜杠）。
+func NormalizeSiteBaseURL(raw string) string {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		return ""
+	}
+	if !strings.Contains(v, "://") {
+		v = "https://" + v
+	}
+	u, err := url.Parse(v)
+	if err != nil || u.Scheme == "" || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return ""
+	}
+	return strings.TrimRight(u.Scheme+"://"+u.Host+u.Path, "/")
+}
+
+// absoluteSiteURLWithBase 按注入的站点基准 URL 把站内路径绝对化；base 为空回退进程级配置。
+func absoluteSiteURLWithBase(base, pathOrURL string) string {
+	if strings.TrimSpace(base) == "" {
+		return seo.AbsoluteSiteURL(pathOrURL)
+	}
+	v := strings.TrimSpace(pathOrURL)
+	if v == "" || !strings.HasPrefix(v, "/") || strings.HasPrefix(v, "//") {
+		return pathOrURL
+	}
+	return seo.JoinURL(strings.TrimRight(strings.TrimSpace(base), "/"), v)
 }
 
 func SiteRouteEntries(ctx context.Context, project projectcontract.ProjectReader, projectID, logical string) ([]SiteRouteEntry, error) {
@@ -268,6 +307,9 @@ type LocaleViewInput struct {
 
 	SiteLangURLMode string
 
+	// BaseURL 是工程站点域名基准；为空时回退进程级 WP_SITE_BASE_URL。
+	BaseURL string
+
 	LangFallback LangFallback
 
 	// Routes 是本批冻结的「实体 + 语种 → 规范路径」，语言链接与 hreflang 只读它。
@@ -318,7 +360,10 @@ func LocaleView(in LocaleViewInput) (alts []builder.Alternate, links []core.Loca
 			return nil, nil
 		}
 	}
-	base := strings.TrimSpace(os.Getenv("WP_SITE_BASE_URL"))
+	base := strings.TrimRight(strings.TrimSpace(in.BaseURL), "/")
+	if base == "" {
+		base = strings.TrimSpace(os.Getenv("WP_SITE_BASE_URL"))
+	}
 	alts = make([]builder.Alternate, 0, len(entries))
 	links = make([]core.LocaleLink, 0, len(entries))
 	for _, e := range entries {

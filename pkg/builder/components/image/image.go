@@ -267,6 +267,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"transition":      transition,
 		"hover_scale":     hoverScale,
 		"hover_filter":    hoverFilter,
+		"has_lightbox":    core.BoolVar(p.ClickAction == "lightbox"),
+		"has_figure":      core.BoolVar(strings.TrimSpace(p.Caption) != ""),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, imageCSS, vars); err != nil {
 

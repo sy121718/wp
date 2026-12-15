@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"hash/fnv"
+	"sort"
 	"strings"
 )
 
@@ -53,14 +54,15 @@ func ShareScopeRuleLists(css, html string) (string, string, map[string][]string)
 		antichain[suffix] = !descendantSuffix(suffix) || isAntichain(parents, ids)
 	}
 
+	// 同一节点组完全共用的同一条规则（后缀与声明一致、成员集合相同）聚合为单个
+	// sky-s-* 共享类；成员按排序后的集合定键，选择器书写顺序不同也复用同一个类。
 	type family struct {
 		suffix string
 		ids    []string
 	}
 	families := map[string]*family{}
-	var order []string
 	spanFamily := make([]string, len(spans))
-
+	order := make([]string, 0, len(spans))
 	for i, sp := range spans {
 		sel := strings.TrimSpace(css[sp.selStart:sp.selEnd])
 		parts := splitSelectorTopLevel(sel)
@@ -68,21 +70,18 @@ func ShareScopeRuleLists(css, html string) (string, string, map[string][]string)
 			continue
 		}
 		suffix, ids, ok := singleScopeSuffix(parts)
-		if !ok {
+		if !ok || !antichain[suffix] {
 			continue
 		}
-		if !antichain[suffix] {
-			continue
-		}
-		key := suffix + "\x00" + sp.body + "\x00" + strings.Join(ids, ",")
+		sorted := append([]string(nil), ids...)
+		sort.Strings(sorted)
+		key := suffix + "\x00" + sp.body + "\x00" + strings.Join(sorted, ",")
 		spanFamily[i] = key
-		f, seen := families[key]
-		if !seen {
-			f = &family{suffix: suffix}
-			families[key] = f
+		if _, seen := families[key]; !seen {
+			families[key] = &family{suffix: suffix}
 			order = append(order, key)
 		}
-		f.ids = appendUnique(f.ids, ids...)
+		families[key].ids = appendUnique(families[key].ids, sorted...)
 	}
 
 	names := map[string]string{}

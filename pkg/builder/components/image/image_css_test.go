@@ -139,7 +139,7 @@ func TestImageCSSHoverPair(t *testing.T) {
 
 func TestImageCSSLightboxIsGlobal(t *testing.T) {
 	var b core.CSSBuckets
-	compileCSS("t", &Props{}, &b)
+	compileCSS("t", &Props{ClickAction: "lightbox", Caption: "图注"}, &b)
 	out := b.String()
 	for _, want := range []string{
 		".sky-lightbox {\n  display: none;",
@@ -156,9 +156,15 @@ func TestImageCSSLightboxIsGlobal(t *testing.T) {
 		t.Errorf("灯箱规则被错误地作用域化了:\n%s", out)
 	}
 
-	compileCSS("t2", &Props{}, &b)
+	compileCSS("t2", &Props{ClickAction: "lightbox", Caption: "图注"}, &b)
 	if n := strings.Count(b.String(), ".sky-lightbox {\n  display: none;"); n != 1 {
 		t.Errorf("灯箱浮层应只产出一份，实际 %d 份", n)
+	}
+
+	var plain core.CSSBuckets
+	compileCSS("p", &Props{}, &plain)
+	if out := plain.String(); strings.Contains(out, ".sky-lightbox") || strings.Contains(out, "figure {") {
+		t.Errorf("无灯箱/题注时不应输出灯箱与 figure 样式\n%s", out)
 	}
 }
 

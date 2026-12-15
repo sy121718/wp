@@ -192,7 +192,7 @@ func TestCompileComponentTextUserValueWins(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile: %v", err)
 	}
-	if !strings.Contains(res.HTML, `class="sky-form-submit" data-requires-js hidden disabled>发送询价<`) {
+	if !strings.Contains(res.HTML, `class="sky-form-submit" data-requires-js disabled>发送询价<`) {
 		t.Fatalf("用户填写的提交文案应原样输出\nHTML=%s", res.HTML)
 	}
 	// 界面固定文案（noscript 提示）按请求语言取词是预期行为：断言只限按钮文本，

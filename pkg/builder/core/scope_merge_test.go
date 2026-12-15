@@ -174,15 +174,19 @@ func TestMergeScopeSiblingsBlocksSharedScope(t *testing.T) {
 	}
 }
 
-func TestMergeScopeSiblingsBlocksGlobalIntervening(t *testing.T) {
-	// 全局规则的作用域未知，可能命中同一元素，因此也不跨过。
+func TestMergeScopeSiblingsMergesAcrossGlobalIntervening(t *testing.T) {
+	// @global 规则不共享节点作用域，不能阻断同族作用域规则的合并；全局规则仍在原位输出。
 	in := []string{
 		".sky-c-a .x {\n  color: red;\n}",
 		".unrelated {\n  color: blue;\n}",
 		".sky-c-b .x {\n  color: red;\n}",
 	}
-	if got := mergeScopeSiblings(in); len(got) != 3 {
-		t.Fatalf("跨过全局规则时不能合并，got %d 条：%v", len(got), got)
+	got := mergeScopeSiblings(in)
+	if len(got) != 2 {
+		t.Fatalf("应跨过全局规则合并为 2 条，got %d 条：%v", len(got), got)
+	}
+	if got[0] != ".sky-c-a .x, .sky-c-b .x {\n  color: red;\n}" || got[1] != ".unrelated {\n  color: blue;\n}" {
+		t.Fatalf("合并结果或全局规则位置不符：%v", got)
 	}
 }
 

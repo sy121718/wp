@@ -16,6 +16,9 @@ const (
 	VariantTypeMedium = "medium"
 
 	VariantTypeFull = "full"
+
+	// VariantTypeWebp 是除 JPEG 尺寸档外的 WebP 变体（保留原图尺寸的现代格式）。
+	VariantTypeWebp = "webp"
 )
 
 const (
@@ -27,7 +30,7 @@ const (
 
 func VariantTypes() []string {
 
-	return []string{VariantTypeThumb, VariantTypeSmall, VariantTypeMedium, VariantTypeFull}
+	return []string{VariantTypeThumb, VariantTypeSmall, VariantTypeMedium, VariantTypeFull, VariantTypeWebp}
 }
 
 type MediaVariantEntity struct {

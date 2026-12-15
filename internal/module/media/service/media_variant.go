@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/disintegration/imaging"
+	"github.com/gen2brain/webp"
 	_ "golang.org/x/image/webp"
 	"gorm.io/gorm"
 
@@ -51,14 +52,21 @@ func variantEligible(fileType string, fileName string) bool {
 	return true
 }
 
+func variantExt(variantType string) string {
+	if variantType == mediamodel.VariantTypeWebp {
+		return ".webp"
+	}
+	return ".jpg"
+}
+
 func variantObjectKey(sourceKey string, variantType string) string {
 	dir, stem := splitVariantSourceKey(sourceKey)
-	return joinVariantKey(dir, stem+"_"+variantType+".jpg")
+	return joinVariantKey(dir, stem+"_"+variantType+variantExt(variantType))
 }
 
 func variantObjectKeyFingerprinted(sourceKey string, variantType string, generation int, hash8 string) string {
 	dir, stem := splitVariantSourceKey(sourceKey)
-	return joinVariantKey(dir, fmt.Sprintf("%s_%s-%d-%s.jpg", stem, variantType, generation, hash8))
+	return joinVariantKey(dir, fmt.Sprintf("%s_%s-%d-%s%s", stem, variantType, generation, hash8, variantExt(variantType)))
 }
 
 func splitVariantSourceKey(sourceKey string) (dir string, stem string) {
@@ -150,6 +158,7 @@ type variantProduceResult struct {
 	Width  int
 	Height int
 	Size   int64
+	Mime   string
 }
 
 func produceVariant(src image.Image, variantType string, sourceKey string, generation int) (variantProduceResult, error) {
@@ -157,7 +166,7 @@ func produceVariant(src image.Image, variantType string, sourceKey string, gener
 	if err != nil {
 		return variantProduceResult{}, err
 	}
-	data, err := encodeJPEGBytes(img)
+	data, mime, err := encodeVariantBytes(img, variantType)
 	if err != nil {
 		return variantProduceResult{}, err
 	}
@@ -174,7 +183,24 @@ func produceVariant(src image.Image, variantType string, sourceKey string, gener
 		Width:  img.Bounds().Dx(),
 		Height: img.Bounds().Dy(),
 		Size:   int64(len(data)),
+		Mime:   mime,
 	}, nil
+}
+
+// encodeVariantBytes 按变体类型选择输出格式：WebP 变体走纯 Go libwebp(WASM) 编码，其余输出 JPEG。
+func encodeVariantBytes(img image.Image, variantType string) ([]byte, string, error) {
+	if variantType == mediamodel.VariantTypeWebp {
+		var buf bytes.Buffer
+		if err := webp.Encode(&buf, img, webp.Options{Quality: variantJPEGQuality, Method: 4}); err != nil {
+			return nil, "", fmt.Errorf("webp 编码失败: %w", err)
+		}
+		return buf.Bytes(), "image/webp", nil
+	}
+	data, err := encodeJPEGBytes(img)
+	if err != nil {
+		return nil, "", err
+	}
+	return data, "image/jpeg", nil
 }
 
 func contentFingerprint(data []byte) string {
@@ -328,12 +354,16 @@ func (s *Service) GenerateVariants(ctx context.Context, attachmentID uint64) (re
 			rec.Status = mediamodel.VariantStatusFailed
 		} else {
 
+			mime := produced.Mime
+			if mime == "" {
+				mime = "image/jpeg"
+			}
 			_ = s.vm.MarkReady(ctx, rec.ID, mediamodel.VariantReady{
 				FilePath:  produced.Key,
 				Width:     produced.Width,
 				Height:    produced.Height,
 				FileSize:  produced.Size,
-				MimeType:  "image/jpeg",
+				MimeType:  mime,
 				UpdatedAt: time.Now(),
 			})
 			rec.Status = mediamodel.VariantStatusReady
@@ -391,30 +421,57 @@ func (s *Service) ProbeImageVariants(ctx context.Context, url string) []mediato.
 		return nil
 	}
 
+	// 原图尺寸取 full 变体记录（与源图同尺寸）；缺 full 记录时退回源文件探测。
+	origW, origH := 0, 0
+	for _, v := range list {
+		if v.VariantType == mediamodel.VariantTypeFull && v.Status == mediamodel.VariantStatusReady {
+			if v.Width != nil {
+				origW = *v.Width
+			}
+			if v.Height != nil {
+				origH = *v.Height
+			}
+		}
+	}
+	if origW <= 0 || origH <= 0 {
+		if abs, perr := localObjectPath(att.FilePath); perr == nil {
+			if f, oerr := os.Open(abs); oerr == nil {
+				origW, origH, _ = probeImage(f)
+				_ = f.Close()
+			}
+		}
+	}
+
 	refs := make([]mediato.VariantRef, 0, len(list))
 	seen := make(map[int]bool, len(list))
 	for _, v := range list {
 		if v.Status != mediamodel.VariantStatusReady || strings.TrimSpace(v.FilePath) == "" {
 			continue
 		}
-		var w int
+		var w, h int
 		switch v.VariantType {
 		case mediamodel.VariantTypeThumb:
-			w = thumbVariantEdge
+			w, h = thumbVariantEdge, thumbVariantEdge
 		case mediamodel.VariantTypeSmall:
-			w = smallVariantEdge
+			w, h = smallVariantEdge, smallVariantEdge
 		case mediamodel.VariantTypeMedium:
-			w = mediumVariantEdge
+			w, h = mediumVariantEdge, mediumVariantEdge
 		default:
 			continue
+		}
+		if v.Width != nil && *v.Width > 0 {
+			w = *v.Width
+		}
+		if v.Height != nil && *v.Height > 0 {
+			h = *v.Height
 		}
 		if seen[w] {
 			continue
 		}
 		seen[w] = true
 		refs = append(refs, mediato.VariantRef{
-			URL:   upload.StorageURL(filepath.ToSlash(v.FilePath)),
-			Width: w,
+			URL: upload.StorageURL(filepath.ToSlash(v.FilePath)), Width: w, Height: h,
+			OriginalWidth: origW, OriginalHeight: origH,
 		})
 	}
 	slices.SortFunc(refs, func(a, b mediato.VariantRef) int { return cmp.Compare(a.Width, b.Width) })
@@ -542,7 +599,7 @@ func buildVariantImage(src image.Image, variantType string) (image.Image, error)
 		return imaging.Fit(src, smallVariantEdge, smallVariantEdge, imaging.Lanczos), nil
 	case mediamodel.VariantTypeMedium:
 		return imaging.Fit(src, mediumVariantEdge, mediumVariantEdge, imaging.Lanczos), nil
-	case mediamodel.VariantTypeFull:
+	case mediamodel.VariantTypeFull, mediamodel.VariantTypeWebp:
 		return src, nil
 	default:
 		return nil, errUnknownVariantType

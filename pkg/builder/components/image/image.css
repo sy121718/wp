@@ -63,6 +63,7 @@
 
 /* 灯箱浮层：**全局**选择器 —— 同一页面多个图片共用一份浮层，重复登记由 CSSBuckets 去重。
    零 JS 用 :target 显隐（点开链接加 #id，浏览器原生切换 :target）。 */
+@if has_lightbox
 @global .sky-lightbox {
   display: none;
   position: fixed;
@@ -98,10 +99,14 @@
   line-height: 1;
   text-decoration: none;
 }
+@endif
 
 /* 公共几何根包含链接、题注与图片；媒体继承根的填充和比例。 */
 & { display: block; }
-& > figure { margin: 0; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 & .sky-image-media { display: block; width: 100%; height: 100%; min-height: 0; object-fit: var(--sky-image-fit,cover); object-position: var(--sky-image-position,50% 50%); aspect-ratio: inherit; border-radius: inherit; }
-& > a, & > figure > a { display: block; min-height: 0; height: 100%; }
+& > a { display: block; min-height: 0; height: 100%; }
+@if has_figure
+& > figure { margin: 0; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+& > figure > a { display: block; min-height: 0; height: 100%; }
 & > figure > figcaption { grid-row: 2; }
+@endif

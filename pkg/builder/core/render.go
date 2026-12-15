@@ -40,6 +40,9 @@ type RenderContext struct {
 	// NodeBudget 是本次编译跨分支累计的展开节点预算；所有派生上下文共享同一计数器。
 	NodeBudget *NodeBudget
 
+	// HeroImageClaimed 标记本页首个首屏大图是否已经提名（跨子树共享）；nil 表示不启用自动提名。
+	HeroImageClaimed *bool
+
 	Collection CollectionResolver
 
 	Product ProductDataSource
@@ -584,8 +587,11 @@ type CommerceSettingsProvider interface {
 
 // AssetVariant 是资产探测的中立结果：展示只需要 URL 与宽度。
 type AssetVariant struct {
-	URL   string
-	Width int
+	URL            string
+	Width          int
+	Height         int
+	OriginalWidth  int
+	OriginalHeight int
 }
 
 // NodeRenderError 是模板执行失败时携带节点身份的渲染错误。

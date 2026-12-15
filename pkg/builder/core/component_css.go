@@ -288,7 +288,7 @@ func (p *cssSourceParser) run() error {
 			if bp == "" {
 				bp = BreakpointDesktop
 			}
-			p.buckets.Add(bp, global, decls)
+			p.buckets.AddGlobal(bp, global, decls)
 			i = next
 			continue
 		}

@@ -8,9 +8,12 @@
 <style>
 :root{--sky-c-primary:#3366ff;--sky-c-bg:#ffffff}
 .sky-c-hero{display:grid;max-width:1200px}
+.sky-skip-link{position:absolute;left:-9999px;top:0;z-index:2147483647;padding:10px 16px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;font:14px/1.4 system-ui,sans-serif;text-decoration:none}
+.sky-skip-link:focus{left:16px;top:16px}
 </style>
 </head>
 <body class="sky-page sky-boxed custom-theme">
+<a class="sky-skip-link" href="#main-content">跳到主要内容</a>
 <section class="sky-c-hero sky-section"><h1 class="sky-heading">Hello &amp; World</h1></section>
 </body>
 </html>

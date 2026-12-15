@@ -208,6 +208,30 @@ func (b *CSSBuckets) addToLayer(lb *layerBuckets, prefix, breakpoint, selector s
 	}
 }
 
+// AddGlobal 登记无作用域（@global）规则：用独立去重键按断点保留第一份，
+// 但仍在原位置输出，保证与同组件其他规则的层叠先后不变。
+func (b *CSSBuckets) AddGlobal(breakpoint, selector string, decls []string) {
+	if b.discardCSS() {
+		return
+	}
+	filtered := filterNonEmpty(decls)
+	if len(filtered) == 0 {
+		return
+	}
+	rule := selector + " {\n" + indentDecl(filtered) + "}"
+	if b.seenRule("global\x00"+breakpoint, rule) {
+		return
+	}
+	switch breakpoint {
+	case BreakpointTablet:
+		b.base.tablet = append(b.base.tablet, rule)
+	case BreakpointMobile:
+		b.base.mobile = append(b.base.mobile, rule)
+	default:
+		b.base.desktop = append(b.base.desktop, rule)
+	}
+}
+
 func filterNonEmpty(decls []string) []string {
 	filtered := make([]string, 0, len(decls))
 	for _, d := range decls {

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"go_wp/pkg/builder/core"
+	json "go_wp/pkg/jsonx"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -92,13 +93,31 @@ type PageLayout struct {
 
 	MaxWidth string `json:"maxWidth,omitempty"`
 
-	MainLandmark bool `json:"mainLandmark,omitempty"`
+	MainLandmark bool `json:"mainLandmark"`
 
 	SafePadding struct {
 		Desktop string `json:"desktop,omitempty"`
 		Tablet  string `json:"tablet,omitempty"`
 		Mobile  string `json:"mobile,omitempty"`
 	} `json:"safePadding,omitempty"`
+}
+
+// UnmarshalJSON 让未显式写 mainLandmark 的页面默认开启 <main> 主地标（显式 false 仍可关闭）。
+func (l *PageLayout) UnmarshalJSON(data []byte) error {
+	type plain PageLayout
+	raw := struct {
+		*plain
+		MainLandmark *bool `json:"mainLandmark"`
+	}{plain: (*plain)(l)}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	if raw.MainLandmark == nil {
+		l.MainLandmark = true
+	} else {
+		l.MainLandmark = *raw.MainLandmark
+	}
+	return nil
 }
 
 type BaseStyle struct {

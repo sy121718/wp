@@ -483,6 +483,14 @@
       "remark": "internal/builder/seo_head.go"
     },
     {
+      "key": "crumbLabel",
+      "value": "Breadcrumb navigation",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "builder",
+      "remark": "pkg/builder/components/breadcrumb/jet.go"
+    },
+    {
       "key": "dialogclose",
       "value": "Close",
       "scope": "site_ui",
@@ -633,6 +641,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/components/fabmenu/fabmenu.jet"
+    },
+    {
+      "key": "formScriptHint",
+      "value": "Please enable JavaScript to submit.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "builder",
+      "remark": "pkg/builder/components/form/jet.go"
     },
     {
       "key": "grpbilling",
@@ -1659,12 +1675,28 @@
       "remark": "internal/builder/components/product/{i18n.go,product.jet}"
     },
     {
+      "key": "skipLink",
+      "value": "Skip to main content",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "builder",
+      "remark": "pkg/builder/document.jet"
+    },
+    {
       "key": "skipsession",
       "value": "Skip section",
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/components/timeline/timeline.jet"
+    },
+    {
+      "key": "slideLabel",
+      "value": "Slide %d",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "builder",
+      "remark": "pkg/builder/components/gallery/jet.go"
     },
     {
       "key": "stackCardZoom",

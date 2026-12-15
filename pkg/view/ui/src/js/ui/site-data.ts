@@ -120,7 +120,30 @@
     }
     function mount(el: Element) {
         var target = el as SiteDataElement;
-        if (target._siteMounted || !views[el.getAttribute('data-site-view') as string]) return;
+        var viewName = el.getAttribute('data-site-view') as string;
+        if (target._siteMounted || !views[viewName]) return;
+        // 折叠态购物车：首屏只读摘要计数（cartCount），展开抽屉时再拉明细（cart）。
+        if (viewName === 'cart') {
+            const details = el.closest ? el.closest('details') as HTMLDetailsElement | null : null;
+            if (details && !details.open) {
+                const panel = details;
+                if (panel.getAttribute('data-cart-deferred-bound') === '1') return;
+                panel.setAttribute('data-cart-deferred-bound', '1');
+                panel.addEventListener('toggle', function () {
+                    if (!panel.open || panel.getAttribute('data-cart-deferred-bound') !== '1') return;
+                    panel.setAttribute('data-cart-deferred-bound', '0');
+                    target._siteMounted = false;
+                    mount(el);
+                });
+                return;
+            }
+        }
+        // 首屏商品卡已由服务端静态渲染：初始化不重复发 XHR 重拉第一页（筛选/翻页仍走 refresh）。
+        if (viewName === 'catalog' && !global.location.search &&
+            el.querySelector('.sky-product-list-items [data-catalog-id]')) {
+            target._siteMounted = true;
+            return;
+        }
         target._siteMounted = true;
         refresh(el);
         var seconds = Number(el.getAttribute('data-site-poll'));

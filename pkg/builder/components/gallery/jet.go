@@ -52,7 +52,7 @@ const (
 
 	TextKeyNext = "siteGalleryNext"
 
-	TextKeySlideLabel = "site.component.gallery.slide_label"
+	TextKeySlideLabel = "slideLabel"
 )
 
 type DotItem struct {

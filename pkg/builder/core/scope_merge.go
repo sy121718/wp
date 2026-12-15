@@ -154,7 +154,12 @@ func mergeSafe(emitted []cascadeEmit, outPos int, scopes map[string]struct{}) bo
 		if e.pos <= outPos {
 			continue
 		}
-		if len(e.scopes) == 0 || scopesOverlap(e.scopes, scopes) {
+		// 无作用域规则（@global）不共享节点作用域，不再阻断作用域规则合并；
+		// 它们仍在原位置输出，仅允许同族作用域规则绕过其位置合并到首次出现处。
+		if len(e.scopes) == 0 {
+			continue
+		}
+		if scopesOverlap(e.scopes, scopes) {
 			return false
 		}
 	}

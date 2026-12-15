@@ -128,6 +128,15 @@ func TestMediaVariantGenerateSuccess(t *testing.T) {
 			t.Fatalf("%s 文件应存在: %v", vt, rerr)
 		}
 
+		if vt == mediamodel.VariantTypeWebp {
+			if len(data) < 12 || string(data[0:4]) != "RIFF" || string(data[8:12]) != "WEBP" {
+				t.Fatalf("%s 应为 WebP 文件（RIFF/WEBP 头）", vt)
+			}
+			if rec.MimeType == nil || *rec.MimeType != "image/webp" {
+				t.Fatalf("%s MIME 应为 image/webp", vt)
+			}
+			continue
+		}
 		if len(data) < 3 || data[0] != 0xFF || data[1] != 0xD8 {
 			t.Fatalf("%s 应为 JPEG 文件（SOI 头 FFD8）", vt)
 		}

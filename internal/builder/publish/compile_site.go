@@ -83,6 +83,7 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 	if cp := p.CurrentPath; cp != "" {
 		opts = append(opts, builder.WithCurrentPath(cp))
 	}
+	siteBaseURL := ""
 	if ports.Project != nil && strings.TrimSpace(p.ProjectID) != "" {
 		if proj, derr := ports.Project.Detail(p.Ctx, &projectcontract.DetailReq{ID: p.ProjectID}); derr == nil && proj != nil {
 			siteName := strings.TrimSpace(proj.Name)
@@ -96,6 +97,12 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 			}
 			if siteName != "" {
 				opts = append(opts, builder.WithSiteName(siteName))
+			}
+			if siteCfg := projectcontract.ParseSiteSettings(proj.Settings); strings.TrimSpace(siteCfg.Domain) != "" {
+				if base := NormalizeSiteBaseURL(siteCfg.Domain); base != "" {
+					siteBaseURL = base
+					opts = append(opts, builder.WithSiteBaseURL(base))
+				}
 			}
 		}
 	}
@@ -113,7 +120,7 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 			Svc: ports.Navigation, Project: ports.Project, Ctx: p.Ctx,
 			ProjectID: p.ProjectID, Lang: p.Lang,
 
-			Rule: &rule, SiteLangs: inputs.SiteLangs,
+			Rule: &rule, SiteLangs: inputs.SiteLangs, BaseURL: siteBaseURL,
 			Routes: routesOfPlan(p), Translator: ports.Translator,
 			// 菜单链接命中冻结路由时登记被引用实体：被引用页改 slug 后本页自动待重建。
 			OnRouteHit: func(entry publish.RouteEntry) {
@@ -155,8 +162,9 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 			LangFallback:    policy,
 
 			// 语言链接与 hreflang 只认本批冻结的路由，避免本地化 slug 被前缀替换猜错。
-			Routes: routesOfPlan(p),
-			Entity: p.L10nEntity,
+			Routes:  routesOfPlan(p),
+			Entity:  p.L10nEntity,
+			BaseURL: siteBaseURL,
 		})
 		if len(alts) > 1 {
 			opts = append(opts, builder.WithAlternates(alts))
@@ -173,7 +181,7 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 				return logical
 			}
 
-			return AbsoluteSiteURL(seo.CanonicalPublicPath(localized))
+			return absoluteSiteURLWithBase(siteBaseURL, seo.CanonicalPublicPath(localized))
 		}))
 	}
 	if ports.MediaProbe != nil {
@@ -182,7 +190,10 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 			refs := probe(p.Ctx, url)
 			out := make([]core.AssetVariant, 0, len(refs))
 			for _, r := range refs {
-				out = append(out, core.AssetVariant{URL: r.URL, Width: r.Width})
+				out = append(out, core.AssetVariant{
+					URL: r.URL, Width: r.Width, Height: r.Height,
+					OriginalWidth: r.OriginalWidth, OriginalHeight: r.OriginalHeight,
+				})
 			}
 			return out
 		}))

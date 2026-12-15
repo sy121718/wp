@@ -25,6 +25,10 @@ type CardView struct {
 
 	HasImage       bool
 	ImageURL       string
+	ImageSrcset    string
+	ImageSizes     string
+	ImageWidth     int
+	ImageHeight    int
 	SecondImageURL string
 	HasSecondImage bool
 	ImageAlt       string
@@ -403,7 +407,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		}
 	}
 	for _, item := range items {
-		view.Cards = append(view.Cards, cardViewOf(p, item, ctx.ResolveSiteLink))
+		view.Cards = append(view.Cards, cardViewOf(p, item, ctx.ResolveSiteLink, ctx.AssetProbe))
 	}
 
 	view.DataQuery = lc.instanceQuery
@@ -508,7 +512,7 @@ func buildStaticView(node *core.Node, p *Props, ctx *core.RenderContext) (View, 
 	}
 	view.Empty = len(items) == 0 && view.Page <= 1
 	for _, item := range items {
-		view.Cards = append(view.Cards, cardViewOf(p, item, siteLink))
+		view.Cards = append(view.Cards, cardViewOf(p, item, siteLink, assetProbe(ctx)))
 	}
 	view.LinkPrefix = productkit.LocalizePrefix(p.LinkPrefix, siteLink)
 	if ctx != nil {
@@ -544,7 +548,50 @@ func staticPageNumbers(current, total int) []ControlOption {
 	return out
 }
 
-func cardViewOf(p *Props, item map[string]any, siteLink func(string) string) CardView {
+func assetProbe(ctx *core.RenderContext) func(string) []core.AssetVariant {
+	if ctx == nil {
+		return nil
+	}
+	return ctx.AssetProbe
+}
+
+// productImageProbe 把媒体变体探测结果转成商品卡片的 srcset 与原始宽高。
+func productImageProbe(probe func(string) []core.AssetVariant, url string) (srcset, sizes string, width, height int) {
+	if probe == nil || url == "" {
+		return "", "", 0, 0
+	}
+	refs := probe(url)
+	if len(refs) == 0 {
+		return "", "", 0, 0
+	}
+	parts := make([]string, 0, len(refs))
+	for _, ref := range refs {
+		if ref.OriginalWidth > 0 && ref.OriginalHeight > 0 && width == 0 {
+			width, height = ref.OriginalWidth, ref.OriginalHeight
+		}
+		if ref.Width > 0 && ref.Width > width {
+			if width == 0 || ref.OriginalWidth == 0 {
+				width, height = ref.Width, ref.Height
+			}
+		} else if width == 0 && ref.Width > 0 {
+			width, height = ref.Width, ref.Height
+		}
+		if ref.URL == "" || ref.Width <= 0 {
+			continue
+		}
+		parts = append(parts, fmt.Sprintf("%s %dw", ref.URL, ref.Width))
+	}
+	if len(parts) == 0 {
+		return "", "", 0, 0
+	}
+	return strings.Join(parts, ", "), "(max-width: 640px) 100vw, 50vw", width, height
+}
+
+func cardViewOf(p *Props, item map[string]any, siteLink func(string) string, probes ...func(string) []core.AssetVariant) CardView {
+	var probe func(string) []core.AssetVariant
+	if len(probes) > 0 {
+		probe = probes[0]
+	}
 	view := CardView{ID: itemField(item, "id"), TitleTag: effectiveTitleTag(p)}
 	var rawImageAlt, rawTitle string
 
@@ -592,6 +639,7 @@ func cardViewOf(p *Props, item map[string]any, siteLink func(string) string) Car
 		if view.ImageAlt == "" {
 			view.ImageAlt = rawTitle
 		}
+		view.ImageSrcset, view.ImageSizes, view.ImageWidth, view.ImageHeight = productImageProbe(probe, view.ImageURL)
 	}
 
 	if p != nil && p.ShowBrand {

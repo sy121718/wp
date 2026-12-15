@@ -281,3 +281,26 @@ func TestOptionFilterProps(t *testing.T) {
 		t.Fatalf("非法形状的属性值应被拒绝")
 	}
 }
+
+func TestCardViewProbeProvidesDimsAndSrcset(t *testing.T) {
+	p := decodePropsOf(t, withFields(map[string]any{"imageField": "item.images", "titleField": "item.name"}))
+	probe := func(raw string) []core.AssetVariant {
+		if raw != "/storage/shirt.jpg" {
+			return nil
+		}
+		return []core.AssetVariant{
+			{URL: "/storage/shirt_thumb.jpg", Width: 320, Height: 180, OriginalWidth: 1200, OriginalHeight: 675},
+			{URL: "/storage/shirt_medium.jpg", Width: 1280, Height: 720, OriginalWidth: 1200, OriginalHeight: 675},
+		}
+	}
+	card := cardViewOf(&p, map[string]any{"name": "衬衫", "images": []any{"/storage/shirt.jpg"}}, nil, probe)
+	if card.ImageWidth != 1200 || card.ImageHeight != 675 {
+		t.Fatalf("应带原始宽高，实际 %dx%d", card.ImageWidth, card.ImageHeight)
+	}
+	if !strings.Contains(card.ImageSrcset, "/storage/shirt_thumb.jpg 320w") || !strings.Contains(card.ImageSrcset, "/storage/shirt_medium.jpg 1280w") {
+		t.Fatalf("srcset 未包含媒体变体：%q", card.ImageSrcset)
+	}
+	if card.ImageSizes == "" {
+		t.Fatal("srcset 应同时给出 sizes")
+	}
+}

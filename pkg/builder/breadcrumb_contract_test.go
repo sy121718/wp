@@ -162,12 +162,9 @@ func TestBreadcrumbVisibleDomMatchesHeadJSONLD(t *testing.T) {
 		t.Fatalf("可见项与 JSON-LD 不同源：head=%v visible=%v", headNames, got)
 	}
 
-	if fileNames := headBreadcrumbNames(t, compiled.SEOHead); strings.Join(fileNames, "|") != strings.Join(got, "|") {
-		t.Fatalf("产物 head 的 JSON-LD 与可见项不同源：head=%v visible=%v", fileNames, got)
-	}
-
-	if hrefs := visibleCrumbHrefs(t, compiled.HTML); strings.Join(hrefs, "|") != strings.Join(headBreadcrumbItems(t, compiled.SEOHead), "|") {
-		t.Fatalf("可见项链接与 JSON-LD item 不同源：ld=%v visible=%v", headBreadcrumbItems(t, compiled.SEOHead), hrefs)
+	// 页面已渲染面包屑组件时，head 不再重复拼 URL 面包屑（避免与可见组件重复）。
+	if strings.Contains(compiled.SEOHead, `"breadcrumb"`) {
+		t.Fatalf("页面自带 breadcrumb 组件时不应重复输出 JSON-LD 面包屑：%s", compiled.SEOHead)
 	}
 }
 

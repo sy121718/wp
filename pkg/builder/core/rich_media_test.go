@@ -26,12 +26,13 @@ func TestRichMediaRequiresReliableSource(t *testing.T) {
 func TestRichMediaExternalAndSanitizerBoundary(t *testing.T) {
 	src := `<p><img src='https://external.test/storage/a.jpg?x=1&amp;y=2' alt='外链'></p>`
 	got, err := NormalizeRichMediaURLs(src)
-	if err != nil || got != src {
-		t.Fatalf("外链与无需改写的内容必须保真: %s %v", got, err)
+	if err != nil || !strings.Contains(got, `src="https://external.test/storage/a.jpg?x=1&amp;y=2"`) ||
+		!strings.Contains(got, `alt="外链"`) || !strings.Contains(got, `loading="lazy"`) || !strings.Contains(got, `decoding="async"`) {
+		t.Fatalf("外链需保真并补懒加载属性: %s %v", got, err)
 	}
 	got, err = NormalizeRichMediaURLs(`<img src="//cdn.example.test/a.jpg">`)
-	if err != nil || got != `<img src="https://cdn.example.test/a.jpg">` {
-		t.Fatalf("协议相对外链需完整HTTPS: %s %v", got, err)
+	if err != nil || !strings.Contains(got, `<img src="https://cdn.example.test/a.jpg" loading="lazy" decoding="async">`) {
+		t.Fatalf("协议相对外链需完整HTTPS并补懒加载属性: %s %v", got, err)
 	}
 	if again, err := NormalizeRichMediaURLs(got); err != nil || again != got {
 		t.Fatalf("媒体归一必须幂等: %s %v", again, err)

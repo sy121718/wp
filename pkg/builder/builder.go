@@ -48,6 +48,19 @@ func ParsePage(data []byte) (p *Page, err error) {
 	return p, nil
 }
 
+// pageHasBreadcrumb 判断页面文档是否自带面包屑组件（有则 JSON-LD 不重复拼 URL 面包屑）。
+func pageHasBreadcrumb(nodes []*core.Node) bool {
+	for _, n := range nodes {
+		if n == nil {
+			continue
+		}
+		if n.Type == "core.breadcrumb" || pageHasBreadcrumb(n.Children) {
+			return true
+		}
+	}
+	return false
+}
+
 type CompiledPage struct {
 	PreviewReadOnly bool
 	PreviewState    source.PreviewState
@@ -145,7 +158,8 @@ type compileConfig struct {
 
 	searchConsoleVerification string
 
-	siteName string
+	siteName    string
+	siteBaseURL string
 
 	headScripts    string
 	bodyScripts    string
@@ -269,6 +283,11 @@ func WithCurrentPath(path string) CompileOption {
 
 func WithSiteName(name string) CompileOption {
 	return func(c *compileConfig) { c.siteName = name }
+}
+
+// WithSiteBaseURL 注入工程站点域名对应的基准 URL（canonical/hreflang/og:image 的绝对化基址）。
+func WithSiteBaseURL(baseURL string) CompileOption {
+	return func(c *compileConfig) { c.siteBaseURL = baseURL }
 }
 
 func WithThemeSettings(t *ThemeSettings) CompileOption {
@@ -587,6 +606,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		Features:         features,
 		CanvasSlotFrames: cfg.canvasSlotFrames,
 		NodeBudget:       core.NewNodeBudget(),
+		HeroImageClaimed: new(bool),
 	}
 	if cfg.mode == CompileModePublish {
 		ctx.Forms = cfg.forms
@@ -728,7 +748,9 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	// og:image 走同一份冻结快照：本地化值优先，缺译回退主语言原文。
 	seo := work.Settings.SEO
 	seo.OGImage = l10nValue(cfg, lang, SEOOGImageSlot, seo.OGImage)
-	seoHead := BuildSEOHeadWithSite(seo, seoPageURL, seoTitle, seoDescription, breadcrumbHome, cfg.alternates, cfg.siteName, lang)
+	seoHead := BuildSEOHeadWithOptions(seo, seoPageURL, seoTitle, seoDescription, breadcrumbHome, cfg.alternates, SEOHeadOptions{
+		SiteName: cfg.siteName, Lang: lang, BaseURL: cfg.siteBaseURL, HasBreadcrumb: pageHasBreadcrumb(work.Root),
+	})
 
 	css := b.LayeredCSS()
 
@@ -882,6 +904,7 @@ func renderDocumentWith(c *CompiledPage, runtimeURL string) (string, error) {
 		Lang:              lang,
 		Dir:               DirAttr(lang),
 		Title:             c.Title,
+		SkipLink:          i18n.Translate("skipLink", "跳到主要内容", lang),
 		MetaDescription:   c.MetaDescription,
 		SEOHead:           c.SEOHead,
 		GA4Head:           ga4Head,
@@ -926,6 +949,7 @@ type documentView struct {
 	Lang              string
 	Dir               string
 	Title             string
+	SkipLink          string
 	MetaDescription   string
 	SEOHead           string
 	GA4Head           string

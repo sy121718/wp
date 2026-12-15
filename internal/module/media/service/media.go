@@ -663,6 +663,7 @@ func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHe
 const (
 	zipDirOriginal = "original"
 	zipDirFull     = "full"
+	zipDirWebp     = "webp"
 	zipDirThumb    = "thumb"
 	zipDirSmall    = "small"
 	zipDirMedium   = "medium"
@@ -694,6 +695,8 @@ func variantTypeToZipDir(vt string) string {
 		return zipDirMedium
 	case mediamodel.VariantTypeFull:
 		return zipDirFull
+	case mediamodel.VariantTypeWebp:
+		return zipDirWebp
 	default:
 		return ""
 	}
@@ -709,6 +712,8 @@ func zipDirVariantType(dir string) string {
 		return mediamodel.VariantTypeMedium
 	case zipDirFull:
 		return mediamodel.VariantTypeFull
+	case zipDirWebp:
+		return mediamodel.VariantTypeWebp
 	default:
 		return ""
 	}

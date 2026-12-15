@@ -37,8 +37,17 @@ func NormalizeRichMediaURLs(src string) (string, error) {
 		}
 		index++
 		changed := false
+		hasLoading, hasDecoding := false, false
 		for i := range tok.Attr {
 			attr := &tok.Attr[i]
+			if attr.Key == "loading" {
+				hasLoading = true
+				continue
+			}
+			if attr.Key == "decoding" {
+				hasDecoding = true
+				continue
+			}
 			if attr.Key != "src" {
 				continue
 			}
@@ -69,6 +78,14 @@ func NormalizeRichMediaURLs(src string) (string, error) {
 			if attr.Val != resolved {
 				attr.Val, changed = resolved, true
 			}
+		}
+		if !hasLoading {
+			tok.Attr = append(tok.Attr, xhtml.Attribute{Key: "loading", Val: "lazy"})
+			changed = true
+		}
+		if !hasDecoding {
+			tok.Attr = append(tok.Attr, xhtml.Attribute{Key: "decoding", Val: "async"})
+			changed = true
 		}
 		if changed {
 			out.WriteString(tok.String())

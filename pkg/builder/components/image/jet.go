@@ -45,6 +45,10 @@ type View struct {
 	FetchHigh bool
 	FetchLow  bool
 
+	// Width/Height 是原图固有尺寸（来自 AssetProbe）：输出 <img width height> 消除 CLS。
+	Width  int
+	Height int
+
 	IsLightbox bool
 
 	CloseIcon  string
@@ -114,9 +118,9 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 		Caption:   p.Caption,
 	}
 
-	if srcset, sizes := srcsetOf(probe, src); srcset != "" {
-		v.Srcset = srcset
-		v.Sizes = sizes
+	sizes := sizesFor(p)
+	if info := probeOf(probe, src, sizes); info.Srcset != "" {
+		v.Srcset, v.Sizes, v.Width, v.Height = info.Srcset, info.Sizes, info.Width, info.Height
 	}
 
 	// 三端图：只登记已设置的那几端。每端的尺寸变体各自探测，
@@ -126,16 +130,22 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 		v.HasPicture = true
 		v.TabletSrc, v.TabletSrcset = tablet, tablet
 		v.MobileSrc, v.MobileSrcset = mobile, mobile
-		if srcset, sizes := srcsetOf(probe, tablet); srcset != "" {
-			v.TabletSrcset = srcset
+		if info := probeOf(probe, tablet, sizes); info.Srcset != "" {
+			v.TabletSrcset = info.Srcset
 			if v.Sizes == "" {
-				v.Sizes = sizes
+				v.Sizes = info.Sizes
+			}
+			if v.Width == 0 && info.Width > 0 {
+				v.Width, v.Height = info.Width, info.Height
 			}
 		}
-		if srcset, sizes := srcsetOf(probe, mobile); srcset != "" {
-			v.MobileSrcset = srcset
+		if info := probeOf(probe, mobile, sizes); info.Srcset != "" {
+			v.MobileSrcset = info.Srcset
 			if v.Sizes == "" {
-				v.Sizes = sizes
+				v.Sizes = info.Sizes
+			}
+			if v.Width == 0 && info.Width > 0 {
+				v.Width, v.Height = info.Width, info.Height
 			}
 		}
 	} else {
@@ -161,8 +171,45 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 	return v, nil
 }
 
-// imageSizes 是变体 srcset 的 sizes 启发式：与图片组件既有输出保持一致。
-const imageSizes = "(max-width: 640px) 100vw, 50vw"
+// imageSizes 是未配置响应式宽度时的缺省 sizes（容器满宽）。
+const imageSizes = "100vw"
+
+// sizesFor 按组件三端宽度语义生成 sizes：百分比换算为 vw，px/rem 原样保留。
+func sizesFor(p *Props) string {
+	if p == nil {
+		return imageSizes
+	}
+	desktop := strings.TrimSpace(p.Advanced.Width.Desktop)
+	tablet := strings.TrimSpace(p.Advanced.Width.Tablet)
+	mobile := strings.TrimSpace(p.Advanced.Width.Mobile)
+	if tablet == "" {
+		tablet = desktop
+	}
+	if mobile == "" {
+		mobile = tablet
+	}
+	toSize := func(raw string) string {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			return "100vw"
+		}
+		if strings.HasSuffix(v, "%") {
+			if v == "100%" {
+				return "100vw"
+			}
+			return strings.TrimSuffix(v, "%") + "vw"
+		}
+		if core.IsSafeCSSValue(v) {
+			return v
+		}
+		return "100vw"
+	}
+	m, t, d := toSize(mobile), toSize(tablet), toSize(desktop)
+	if m == t && t == d {
+		return d
+	}
+	return fmt.Sprintf("(max-width: 767px) %s, (max-width: 1024px) %s, %s", m, t, d)
+}
 
 // safeSrc 归一媒体地址并拒绝危险协议：手填值不能进 src。
 func safeSrc(raw string) string {
@@ -177,23 +224,43 @@ func safeSrc(raw string) string {
 	return u
 }
 
-// srcsetOf 探测单个 URL 的尺寸变体；没有变体时返回空，调用方用裸 URL 兜底。
-func srcsetOf(probe func(string) []core.AssetVariant, u string) (string, string) {
+type probeInfo struct {
+	Srcset string
+	Sizes  string
+	Width  int
+	Height int
+}
+
+// probeOf 探测单个 URL 的尺寸变体与原始宽高；没有变体时返回零值，调用方用裸 URL 兜底。
+func probeOf(probe func(string) []core.AssetVariant, u string, sizes string) probeInfo {
 	if probe == nil || u == "" {
-		return "", ""
+		return probeInfo{}
 	}
 	refs := probe(u)
 	parts := make([]string, 0, len(refs))
+	info := probeInfo{Sizes: sizes}
 	for _, ref := range refs {
+		if ref.OriginalWidth > 0 && ref.OriginalHeight > 0 && info.Width == 0 {
+			info.Width, info.Height = ref.OriginalWidth, ref.OriginalHeight
+		}
+		if ref.Width > info.Width {
+			// 无原始尺寸时用最大候选的宽高兜底（比例一致，可消除 CLS）。
+			if info.Width == 0 || ref.OriginalWidth == 0 {
+				info.Width, info.Height = ref.Width, ref.Height
+			}
+		} else if info.Width == 0 && ref.Width > 0 {
+			info.Width, info.Height = ref.Width, ref.Height
+		}
 		if ref.URL == "" || ref.Width <= 0 {
 			continue
 		}
 		parts = append(parts, fmt.Sprintf("%s %dw", ref.URL, ref.Width))
 	}
 	if len(parts) == 0 {
-		return "", ""
+		return probeInfo{}
 	}
-	return strings.Join(parts, ", "), imageSizes
+	info.Srcset = strings.Join(parts, ", ")
+	return info
 }
 
 func resolveImageAlt(p *Props, content core.ContentResolver) string {
@@ -228,6 +295,14 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	view, err := BuildView(&p, classStr, ctx.Content, ctx.ImageDefaults, ctx.AssetProbe, ctx.ResolveSiteLink)
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+	// 页面首个足够大的首屏图自动 eager + fetchpriority=high（作者显式配置优先）。
+	if ctx != nil && ctx.HeroImageClaimed != nil && !*ctx.HeroImageClaimed && view.Width >= 600 &&
+		strings.TrimSpace(p.Loading) == "" && strings.TrimSpace(p.FetchPriority) == "" {
+		view.IsEager = true
+		view.FetchHigh = true
+		view.Skeleton = false
+		*ctx.HeroImageClaimed = true
 	}
 
 	core.DeclareViewFeatures(&view, ctx)

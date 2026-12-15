@@ -27,6 +27,9 @@ type NavigationAdapter struct {
 	Rule      *publish.LangURLRule
 	SiteLangs []string
 
+	// BaseURL 是工程站点域名基准 URL；为空时回退进程级 WP_SITE_BASE_URL。
+	BaseURL string
+
 	// Routes 是本批冻结的路由表；命中即用目标语种的本地化路径。
 	Routes *publish.RouteMapSnapshot
 
@@ -119,7 +122,7 @@ func (a *NavigationAdapter) translateLabels(items []core.NavigationItem, project
 
 func (a *NavigationAdapter) localizeURL(projectID, raw string) string {
 	if a.Rule != nil {
-		localized, entry, hit := LookupLocalizedMenuURL(*a.Rule, a.SiteLangs, a.Lang, raw, a.Routes)
+		localized, entry, hit := LookupLocalizedMenuURLWithBase(*a.Rule, a.SiteLangs, a.Lang, raw, a.Routes, a.BaseURL)
 		if hit && a.OnRouteHit != nil {
 			a.OnRouteHit(entry)
 		}

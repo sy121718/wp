@@ -15,7 +15,7 @@
     {{ end }}
     {{ range _, f := .V.Fields }}
         {{ if f.Type == "heading" }}
-            <div class="sky-form-field sky-form-heading" role="heading">{{ f.Label }}</div>
+            <div class="sky-form-field sky-form-heading" role="heading" aria-level="3">{{ f.Label }}</div>
         {{ else }}
             <div class="sky-form-field{{ if .V.LabelFloating && f.IsFloatingCapable() }} sky-form-floating{{ end }}{{ f.WidthClass() }}"{{ if f.ShowIfField }} data-show-if-field="{{ f.ShowIfField }}" data-show-if-value="{{ f.ShowIfValue }}"{{ end }}>
                 {{ if f.Type == "hidden" }}
@@ -31,6 +31,7 @@
                             {{ range _, opt := f.Options }}<label class="sky-form-pill-opt"><input type="radio" name="{{ f.Name }}" value="{{ opt.Value }}"{{ if opt.Value == f.Value }} checked{{ end }}{{ if f.Required }} required{{ end }}><span>{{ opt.Label }}</span></label>{{ end }}
                         </span>
                     {{ else }}
+                        {{ if !.V.LabelHidden }}<span class="sky-form-group-label">{{ f.Label }}</span>{{ end }}
                         <span class="sky-form-radios" role="radiogroup" aria-label="{{ f.Label }}">
                             {{ range _, opt := f.Options }}<label class="sky-form-check"><input type="radio" name="{{ f.Name }}" value="{{ opt.Value }}"{{ if opt.Value == f.Value }} checked{{ end }}{{ if f.Required }} required{{ end }}> {{ opt.Label }}</label>{{ end }}
                         </span>
@@ -71,5 +72,5 @@
     {{ end }}
     <p data-write-status role="status" aria-live="polite" hidden></p>
     <noscript>{{ .V.ScriptHint }}</noscript>
-    <button type="submit" class="sky-form-submit" data-requires-js hidden disabled>{{ .V.SubmitLabel }}</button>
+    <button type="submit" class="sky-form-submit" data-requires-js disabled>{{ .V.SubmitLabel }}</button>
 </form>

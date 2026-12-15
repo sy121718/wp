@@ -14,11 +14,14 @@
 {{ end }}<style>
 {{ if .ThemeVarsCSS }}{{ .ThemeVarsCSS | unsafe }}
 {{ end }}{{ .CSS | unsafe }}
+.sky-skip-link{position:absolute;left:-9999px;top:0;z-index:2147483647;padding:10px 16px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;font:14px/1.4 system-ui,sans-serif;text-decoration:none}
+.sky-skip-link:focus{left:16px;top:16px}
 {{ if .PreviewReadOnly }}.sky-preview-notice{position:fixed;inset:auto 16px 16px;z-index:2147483647;width:fit-content;max-width:calc(100% - 32px);margin:auto;padding:10px 16px;border:1px solid #d4d4d4;border-radius:10px;background:#fff;color:#171717;font:12px/1.5 system-ui,sans-serif;box-shadow:0 4px 20px #0001;pointer-events:none}
 {{ end }}</style>
 {{ if .NodeStyles }}{{ range _, ns := .NodeStyles }}<style data-node-style="{{ ns.ID | unsafe }}">{{ ns.CSS | unsafe }}</style>
 {{ end }}{{ end }}</head>
 <body{{ if .BodyClass }} class="{{ .BodyClass | unsafe }}"{{ end }}>
+<a class="sky-skip-link" href="#main-content">{{ .SkipLink }}</a>
 {{ .HTML | unsafe }}
 {{ if .PreviewReadOnly }}<aside class="sky-preview-notice" role="status">{{ .PreviewNotice }}</aside>
 {{ end }}{{ if .PreviewReadOnly }}{{ if .EnhanceScript }}<script>{{ .EnhanceScript | unsafe }}</script>

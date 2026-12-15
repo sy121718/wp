@@ -62,28 +62,43 @@ func ogLocale(lang string) string {
 	return strings.ReplaceAll(l, "-", "_")
 }
 
+// SEOHeadOptions 是渲染 SEO head 需要的站点级上下文（由发布管线从工程配置注入）。
+type SEOHeadOptions struct {
+	SiteName      string
+	Lang          string
+	BaseURL       string
+	HasBreadcrumb bool
+}
+
 func BuildSEOHeadWithSite(seo SEO, pageURL, title, description, breadcrumbHome string, alternates []Alternate, siteName, lang string) string {
+	return BuildSEOHeadWithOptions(seo, pageURL, title, description, breadcrumbHome, alternates, SEOHeadOptions{SiteName: siteName, Lang: lang})
+}
+
+// BuildSEOHeadWithOptions 按工程站点域名（BaseURL）生成绝对 canonical/hreflang/og:image；
+// BaseURL 为空时回退进程级 WP_SITE_BASE_URL。
+func BuildSEOHeadWithOptions(seo SEO, pageURL, title, description, breadcrumbHome string, alternates []Alternate, opts SEOHeadOptions) string {
 	if title == "" {
 		title = seo.Title
 	}
 	if description == "" {
 		description = seo.Description
 	}
+	base := resolveSEOBase(opts.BaseURL)
 	var sb strings.Builder
 	esc := html.EscapeString
 
-	canonical := absoluteURL(canonicalPublicPath(strings.TrimSpace(seo.Canonical)))
+	canonical := absoluteURLWithBase(canonicalPublicPath(strings.TrimSpace(seo.Canonical)), base)
 	if canonical == "" {
-		canonical = absoluteURL(canonicalPublicPath(strings.TrimSpace(pageURL)))
+		canonical = absoluteURLWithBase(canonicalPublicPath(strings.TrimSpace(pageURL)), base)
 	}
 	if canonical != "" {
 		fmt.Fprintf(&sb, "<link rel=\"canonical\" href=\"%s\">\n", esc(canonical))
 	}
-	pubURL := absoluteURL(canonicalPublicPath(strings.TrimSpace(pageURL)))
+	pubURL := absoluteURLWithBase(canonicalPublicPath(strings.TrimSpace(pageURL)), base)
 	if pubURL == "" {
 		pubURL = canonical
 	}
-	ogImage := absoluteURL(strings.TrimSpace(seo.OGImage))
+	ogImage := absoluteURLWithBase(strings.TrimSpace(seo.OGImage), base)
 	if rb := robotsContent(seo.RobotsIndex, seo.RobotsFollow); rb != "" {
 		fmt.Fprintf(&sb, "<meta name=\"robots\" content=\"%s\">\n", esc(rb))
 	}
@@ -98,10 +113,10 @@ func BuildSEOHeadWithSite(seo SEO, pageURL, title, description, breadcrumbHome s
 	if pubURL != "" {
 		fmt.Fprintf(&sb, "<meta property=\"og:url\" content=\"%s\">\n", esc(pubURL))
 	}
-	if sn := strings.TrimSpace(siteName); sn != "" {
+	if sn := strings.TrimSpace(opts.SiteName); sn != "" {
 		fmt.Fprintf(&sb, "<meta property=\"og:site_name\" content=\"%s\">\n", esc(sn))
 	}
-	if loc := ogLocale(lang); loc != "" {
+	if loc := ogLocale(opts.Lang); loc != "" {
 		fmt.Fprintf(&sb, "<meta property=\"og:locale\" content=\"%s\">\n", esc(loc))
 	}
 	fmt.Fprintf(&sb, "<meta property=\"og:type\" content=\"%s\">\n", ogType(seo.SchemaType))
@@ -112,16 +127,23 @@ func BuildSEOHeadWithSite(seo SEO, pageURL, title, description, breadcrumbHome s
 	} else {
 		fmt.Fprint(&sb, "<meta name=\"twitter:card\" content=\"summary\">\n")
 	}
-	if ld := buildJSONLD(canonical, title, description, ogImage, seo.SchemaType, seo.ProductOffer, breadcrumbHome); ld != "" {
+	if ld := buildJSONLD(canonical, title, description, ogImage, seo.SchemaType, seo.ProductOffer, breadcrumbHome, opts.SiteName, opts.HasBreadcrumb, base); ld != "" {
 		sb.WriteString(ld)
 		sb.WriteString("\n")
 	}
-	sb.WriteString(alternateLinks(normalizeAlternates(alternates)))
+	sb.WriteString(alternateLinks(normalizeAlternatesWithBase(alternates, base)))
 	return strings.TrimRight(sb.String(), "\n")
 }
 
-func siteBasePath() string {
-	base := strings.TrimSpace(os.Getenv(siteBaseURLEnv))
+func resolveSEOBase(base string) string {
+	if v := strings.TrimRight(strings.TrimSpace(base), "/"); v != "" {
+		return v
+	}
+	return strings.TrimRight(strings.TrimSpace(os.Getenv(siteBaseURLEnv)), "/")
+}
+
+func siteBasePathWithBase(base string) string {
+	base = resolveSEOBase(base)
 	if base == "" {
 		return ""
 	}
@@ -132,7 +154,7 @@ func siteBasePath() string {
 	return strings.TrimRight(u.Path, "/")
 }
 
-func absoluteURL(raw string) string {
+func absoluteURLWithBase(raw, base string) string {
 	u := strings.TrimSpace(raw)
 	if u == "" {
 		return ""
@@ -141,7 +163,7 @@ func absoluteURL(raw string) string {
 	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") || strings.HasPrefix(u, "//") {
 		return u
 	}
-	base := strings.TrimSpace(os.Getenv(siteBaseURLEnv))
+	base = resolveSEOBase(base)
 	if base == "" {
 		return u
 	}
@@ -173,13 +195,13 @@ func canonicalPublicPath(path string) string {
 	return path
 }
 
-func normalizeAlternates(alternates []Alternate) []Alternate {
+func normalizeAlternatesWithBase(alternates []Alternate, base string) []Alternate {
 	if len(alternates) == 0 {
 		return nil
 	}
 	out := make([]Alternate, 0, len(alternates))
 	for _, a := range alternates {
-		a.Href = canonicalPublicPath(a.Href)
+		a.Href = absoluteURLWithBase(canonicalPublicPath(a.Href), base)
 		out = append(out, a)
 	}
 	return out
@@ -227,8 +249,9 @@ const siteBaseURLEnv = "WP_SITE_BASE_URL"
 
 const siteSearchQueryParam = "q"
 
-func siteRoot(canonical string) string {
-	if base := strings.TrimSpace(os.Getenv(siteBaseURLEnv)); base != "" {
+func siteRoot(canonical, base string) string {
+	base = resolveSEOBase(base)
+	if base != "" {
 		if u, err := url.Parse(base); err == nil && u.Scheme != "" && u.Host != "" {
 			return strings.TrimRight(u.Scheme+"://"+u.Host+u.Path, "/")
 		}
@@ -240,7 +263,7 @@ func siteRoot(canonical string) string {
 	return u.Scheme + "://" + u.Host
 }
 
-func isHomeCanonical(canonical string) bool {
+func isHomeCanonical(canonical, base string) bool {
 	c := strings.TrimSpace(canonical)
 	if c == "" {
 		return false
@@ -252,7 +275,8 @@ func isHomeCanonical(canonical string) bool {
 	if err != nil || u.Opaque != "" {
 		return false
 	}
-	if base := strings.TrimSpace(os.Getenv(siteBaseURLEnv)); base != "" {
+	base = resolveSEOBase(base)
+	if base != "" {
 		if bu, berr := url.Parse(base); berr == nil {
 			prefix := strings.TrimRight(bu.Path, "/")
 			if prefix != "" {
@@ -266,11 +290,11 @@ func isHomeCanonical(canonical string) bool {
 	return u.Path == "" || u.Path == "/"
 }
 
-func homeSiteRoot(canonical, name string) string {
-	if strings.TrimSpace(name) == "" || !isHomeCanonical(canonical) {
+func homeSiteRoot(canonical, name, base string) string {
+	if strings.TrimSpace(name) == "" || !isHomeCanonical(canonical, base) {
 		return ""
 	}
-	root := siteRoot(canonical)
+	root := siteRoot(canonical, base)
 	if root == "" {
 		return ""
 	}
@@ -311,7 +335,7 @@ var schemaTypeMap = map[string]string{
 	"website": "WebSite", "article": "Article", "product": "Product", "itemlist": "ItemList",
 }
 
-func buildJSONLD(url, title, description, image, schemaType string, offer *ProductOfferLD, breadcrumbHome string) string {
+func buildJSONLD(url, title, description, image, schemaType string, offer *ProductOfferLD, breadcrumbHome, siteName string, hasBreadcrumb bool, base string) string {
 	if title == "" && description == "" {
 		return ""
 	}
@@ -325,7 +349,10 @@ func buildJSONLD(url, title, description, image, schemaType string, offer *Produ
 	}
 	if title != "" {
 		doc["name"] = title
-		doc["headline"] = title
+		// Product 不使用 headline（Product 结构化数据无此属性）。
+		if typeName != "Product" {
+			doc["headline"] = title
+		}
 	}
 	if description != "" {
 		doc["description"] = description
@@ -358,23 +385,29 @@ func buildJSONLD(url, title, description, image, schemaType string, offer *Produ
 			}
 		}
 	}
-	if crumbs := breadcrumbList(url, breadcrumbHome); len(crumbs) > 1 {
-		doc["breadcrumb"] = map[string]any{
-			"@type":           "BreadcrumbList",
-			"itemListElement": crumbs,
+	if !hasBreadcrumb {
+		if crumbs := breadcrumbList(url, breadcrumbHome, base); len(crumbs) > 1 {
+			doc["breadcrumb"] = map[string]any{
+				"@type":           "BreadcrumbList",
+				"itemListElement": crumbs,
+			}
 		}
 	}
 
-	if home := homeSiteRoot(url, title); home != "" {
+	orgName := strings.TrimSpace(siteName)
+	if orgName == "" {
+		orgName = title
+	}
+	if home := homeSiteRoot(url, orgName, base); home != "" {
 		graph := make([]any, 0, 3)
-		graph = append(graph, organizationNode(home, title, image))
+		graph = append(graph, organizationNode(home, orgName, image))
 		if typeName == "WebSite" {
 
-			for k, v := range websiteNode(home, title) {
+			for k, v := range websiteNode(home, orgName) {
 				doc[k] = v
 			}
 		} else {
-			graph = append(graph, websiteNode(home, title))
+			graph = append(graph, websiteNode(home, orgName))
 		}
 		graph = append(graph, doc)
 		doc = map[string]any{"@context": schemaOrgContext, "@graph": graph}
@@ -386,7 +419,7 @@ func buildJSONLD(url, title, description, image, schemaType string, offer *Produ
 	return "<script type=\"application/ld+json\">" + string(b) + "</script>"
 }
 
-func breadcrumbList(rawURL, homeName string) []map[string]any {
+func breadcrumbList(rawURL, homeName, baseURL string) []map[string]any {
 	homeName = strings.TrimSpace(homeName)
 	if homeName == "" {
 		homeName = "Home"
@@ -400,17 +433,18 @@ func breadcrumbList(rawURL, homeName string) []map[string]any {
 		return nil
 	}
 
-	base := ""
+	hostBase := ""
 	if u.Host != "" {
-		base = "//" + u.Host
+		hostBase = "//" + u.Host
 		if u.Scheme != "" {
-			base = u.Scheme + ":" + base
+			hostBase = u.Scheme + ":" + hostBase
 		}
 	}
 
 	escapedPath := u.EscapedPath()
-	if base := strings.TrimSpace(os.Getenv(siteBaseURLEnv)); base != "" {
-		if bu, berr := url.Parse(base); berr == nil {
+	baseURL = resolveSEOBase(baseURL)
+	if baseURL != "" {
+		if bu, berr := url.Parse(baseURL); berr == nil {
 			prefix := strings.TrimRight(bu.EscapedPath(), "/")
 			if prefix != "" && strings.HasPrefix(escapedPath, prefix) {
 				escapedPath = strings.TrimPrefix(escapedPath, prefix)
@@ -419,9 +453,10 @@ func breadcrumbList(rawURL, homeName string) []map[string]any {
 	}
 	parts := strings.Split(strings.TrimPrefix(escapedPath, "/"), "/")
 
-	out := []map[string]any{{"@type": "ListItem", "position": 1, "name": homeName, "item": base + siteBasePath() + "/"}}
+	prefixPath := siteBasePathWithBase(baseURL)
+	out := []map[string]any{{"@type": "ListItem", "position": 1, "name": homeName, "item": hostBase + prefixPath + "/"}}
 
-	cur := base + siteBasePath()
+	cur := hostBase + prefixPath
 	for _, p := range parts {
 		cur += "/" + p
 		if p == "" {

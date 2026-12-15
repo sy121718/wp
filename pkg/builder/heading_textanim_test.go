@@ -35,7 +35,7 @@ func compileHeadingTextAnimDoc(t *testing.T) *CompiledPage {
 
 func TestCompileHeadingTextAnimHTML(t *testing.T) {
 	res := compileHeadingTextAnimDoc(t)
-	want := `<span class="sky-h-seg">标</span><span class="sky-h-seg">题</span><span class="sky-h-seg">动</span><span class="sky-h-seg">画</span>`
+	want := `<span class="sky-h-seg" aria-hidden="true">标</span><span class="sky-h-seg" aria-hidden="true">题</span><span class="sky-h-seg" aria-hidden="true">动</span><span class="sky-h-seg" aria-hidden="true">画</span>`
 	if !strings.Contains(res.HTML, want) {
 		t.Fatalf("产物缺少逐字分段 %s，HTML：%s", want, res.HTML)
 	}
@@ -47,6 +47,9 @@ func TestCompileHeadingTextAnimHTML(t *testing.T) {
 	}
 	if !strings.Contains(res.HTML, "普通标题") {
 		t.Errorf("未开启动画的标题未输出原文，HTML：%s", res.HTML)
+	}
+	if !strings.Contains(res.HTML, `aria-label="标题动画"`) {
+		t.Errorf("逐字动画外层应保留无障碍标签，HTML：%s", res.HTML)
 	}
 }
 

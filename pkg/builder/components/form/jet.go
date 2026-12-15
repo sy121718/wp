@@ -43,7 +43,7 @@ type View struct {
 
 const TextKeySubmit = "siteFormSubmit"
 
-const TextKeyScriptHint = "site.component.form.scriptHint"
+const TextKeyScriptHint = "formScriptHint"
 
 const TextKeyStepDecrease = "numstepdecrease"
 

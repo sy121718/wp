@@ -3,6 +3,7 @@ package pubservice
 import (
 	"context"
 	"strings"
+	"time"
 
 	pubmodel "go_wp/internal/module/publication/model"
 	"go_wp/pkg/i18n"
@@ -85,12 +86,22 @@ func (s *Service) groupSitemapEntries(ctx context.Context, projectID, baseURL st
 // 同实体不同语种互为 alternate，不靠逻辑路径前缀猜测对应关系。
 func sitemapEntriesWithRoutes(baseURL string, routes []pubmodel.RouteEntity, langs []string, defaultLang, siteLangMode string) []seo.SitemapEntry {
 	paths := routePaths(routes)
+	updatedAt := make(map[string]time.Time, len(routes))
+	for _, r := range routes {
+		if strings.TrimSpace(r.Path) != "" {
+			updatedAt[r.Path] = r.UpdatedAt
+		}
+	}
+	entries := make([]seo.SitemapEntry, 0, len(paths))
+	for _, p := range paths {
+		entries = append(entries, seo.EntryForPathAt(baseURL, p, updatedAt[p]))
+	}
 	if !i18n.SiteLangURLsSeparated(i18n.SiteLangURLMode(siteLangMode)) || len(langs) < 2 {
-		return seo.EntriesFromPaths(baseURL, paths)
+		return entries
 	}
 	rule, ok := siteLangRule(langs, defaultLang, siteLangMode)
 	if !ok {
-		return seo.EntriesFromPaths(baseURL, paths)
+		return entries
 	}
 	ownerOf := make(map[string]string, len(routes))
 	for _, r := range routes {
@@ -118,9 +129,9 @@ func sitemapEntriesWithRoutes(baseURL string, routes []pubmodel.RouteEntity, lan
 			group[owner][lang] = r.Path
 		}
 	}
-	out := make([]seo.SitemapEntry, 0, len(paths))
-	for _, p := range paths {
-		entry := seo.EntryForPath(baseURL, p)
+	out := make([]seo.SitemapEntry, 0, len(entries))
+	for _, entry := range entries {
+		p := strings.TrimPrefix(entry.Loc, strings.TrimRight(baseURL, "/"))
 		if owner, ok := ownerOf[p]; ok {
 			if g := group[owner]; len(g) > 1 {
 				for _, l := range langs {

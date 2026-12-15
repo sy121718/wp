@@ -27,7 +27,7 @@ const variantBackfillDefaultLimit = 2000
 var (
 	mediaOriginalRe = regexp.MustCompile(`^(\d+)\.[A-Za-z0-9]{1,10}$`)
 
-	mediaVariantRe = regexp.MustCompile(`^(\d+)_(?:thumb|small|medium|full|webp)(?:-\d+-[0-9a-f]{8})?\.jpg$`)
+	mediaVariantRe = regexp.MustCompile(`^(\d+)_(?:thumb|small|medium|full|webp)(?:-\d+-[0-9a-f]{8})?\.(?:jpg|webp)$`)
 
 	mediaBareIDRe = regexp.MustCompile(`^(\d+)$`)
 )

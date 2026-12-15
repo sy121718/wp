@@ -33,8 +33,11 @@ type AttachmentResp struct {
 }
 
 type VariantRef struct {
-	URL   string `json:"url"`
-	Width int    `json:"width"`
+	URL            string `json:"url"`
+	Width          int    `json:"width"`
+	Height         int    `json:"height,omitempty"`
+	OriginalWidth  int    `json:"originalWidth,omitempty"`
+	OriginalHeight int    `json:"originalHeight,omitempty"`
 }
 
 type VariantResp struct {
