@@ -133,13 +133,13 @@
                 {{end}}
                 {{range _, v := p.Variants}}
                 <tr>
-                    <td><code>{{v.SKUCode}}</code></td>
-                    <td><span data-product-spec="{{v.ID}}"></span></td>
-                    <td>{{amount(v.Price)}}{{if v.BelowCost}} {{badge("warning", t("pBelowCostBadge", "低于成本"))}}{{end}}</td>
-                    <td>{{amountDash(v.ComparePrice)}}</td>
-                    <td>{{amountDash(v.CostPrice)}}</td>
-                    <td>{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
-                    <td>{{v.StockTotal}}</td>
+                    <td data-label="SKU"><code>{{v.SKUCode}}</code></td>
+                    <td data-label="{{ t("pSpec", "规格") }}"><span data-product-spec="{{v.ID}}"></span></td>
+                    <td data-label="{{ t("pPrice", "价格") }}">{{amount(v.Price)}}{{if v.BelowCost}} {{badge("warning", t("pBelowCostBadge", "低于成本"))}}{{end}}</td>
+                    <td data-label="{{ t("pComparePrice", "对比价") }}">{{amountDash(v.ComparePrice)}}</td>
+                    <td data-label="{{ t("pCostPrice", "成本价") }}">{{amountDash(v.CostPrice)}}</td>
+                    <td data-label="{{ t("pOn", "启用") }}">{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
+                    <td data-label="{{ t("pStock", "库存") }}">{{v.StockTotal}}</td>
                     <td class="col-actions">
                         <a class="btn btn-sm" href="{{ route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode) }}">{{ t("pVarStockLink", "各仓库存") }}</a>
                     </td>
@@ -168,9 +168,9 @@
                 {{end}}
                 {{range _, r := p.Rating.Items}}
                 <tr>
-                    <td><span data-product-rating="{{r.Score}}">{{amount(r.Score)}}</span></td>
-                    <td>{{r.Source}}</td>
-                    <td>{{if isset(r.CreatedAt)}}{{formatTime(r.CreatedAt)}}{{end}}</td>
+                    <td data-label="{{ t("pRating", "评分") }}"><span data-product-rating="{{r.Score}}">{{amount(r.Score)}}</span></td>
+                    <td data-label="{{ t("pRatingsSrc", "来源") }}">{{r.Source}}</td>
+                    <td data-label="{{ t("pRatingsTime", "时间") }}">{{if isset(r.CreatedAt)}}{{formatTime(r.CreatedAt)}}{{end}}</td>
                 </tr>
                 {{end}}
                 </tbody>
@@ -202,12 +202,12 @@
                 {{end}}
                 {{if isset(.PriceAdjustments)}}{{range _, a := .PriceAdjustments}}
                 <tr>
-                    <td>{{formatTime(a.CreatedAt)}}</td>
-                    <td>{{rt := a.RuleType}}{{if rt == "cost_multiple"}}{{ t("prRuleMultiple", "成本倍数") }}{{else if rt == "cost_markup"}}{{ t("prRuleMarkup", "成本加价") }}{{else if rt == "target_margin"}}{{ t("prRuleMargin", "目标毛利") }}{{else if rt == "fixed_price"}}{{ t("prRuleFixed", "统一售价") }}{{else}}{{t("prRuleUnknown", "未知定价规则：{type}", map("type", rt))}}{{end}}</td>
-                    <td><code>{{a.SKUCode}}</code></td>
-                    <td>{{amount(a.OldPrice)}} → {{amount(a.NewPrice)}}</td>
-                    <td>{{if a.Diff > 0}}<span class="text-ok">+{{amount(a.Diff)}}</span>{{else}}{{amount(a.Diff)}}{{end}}</td>
-                    <td>{{if a.Note != ""}}{{a.Note}}{{else}}<span class="text-mute">—</span>{{end}}</td>
+                    <td data-label="{{ t("prColTime", "时间") }}">{{formatTime(a.CreatedAt)}}</td>
+                    <td data-label="{{ t("prColRule", "规则") }}">{{rt := a.RuleType}}{{if rt == "cost_multiple"}}{{ t("prRuleMultiple", "成本倍数") }}{{else if rt == "cost_markup"}}{{ t("prRuleMarkup", "成本加价") }}{{else if rt == "target_margin"}}{{ t("prRuleMargin", "目标毛利") }}{{else if rt == "fixed_price"}}{{ t("prRuleFixed", "统一售价") }}{{else}}{{t("prRuleUnknown", "未知定价规则：{type}", map("type", rt))}}{{end}}</td>
+                    <td data-label="SKU"><code>{{a.SKUCode}}</code></td>
+                    <td data-label="{{ t("pPrice", "价格") }}">{{amount(a.OldPrice)}} → {{amount(a.NewPrice)}}</td>
+                    <td data-label="{{ t("pdColDiff", "差额") }}">{{if a.Diff > 0}}<span class="text-ok">+{{amount(a.Diff)}}</span>{{else}}{{amount(a.Diff)}}{{end}}</td>
+                    <td data-label="{{ t("prColNote", "备注") }}">{{if a.Note != ""}}{{a.Note}}{{else}}<span class="text-mute">—</span>{{end}}</td>
                 </tr>
                 {{end}}{{end}}
                 </tbody>

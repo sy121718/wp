@@ -91,8 +91,8 @@
       {{range _, cp := .Campaigns}}
       <tr>
         <td class="col-check"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
-        <td><a class="row-title-link" href="{{ route("admin.mail.campaign", "id", cp.ID) }}">{{cp.Name}}</a></td>
-        <td>
+        <td data-label="{{ t("mlCampsColName", "名称") }}"><a class="row-title-link" href="{{ route("admin.mail.campaign", "id", cp.ID) }}">{{cp.Name}}</a></td>
+        <td data-label="{{ t("mlCampsColSt", "状态") }}">
           {{if cp.Status == "draft"}}{{badge("mute", t("mlCampStDraft", "草稿"))}}
           {{else if cp.Status == "scheduled"}}{{badge("mute", t("mailCampSch", "已定时"))}}
           {{else if cp.Status == "sending"}}{{badge("mute", t("mlCampStSending", "发送中"))}}
@@ -101,9 +101,9 @@
           {{else if cp.Status == "canceled"}}{{badge("mute", t("mlCampStCancel", "已取消"))}}
           {{else}}{{badge("mute", cp.Status)}}{{end}}
         </td>
-        <td>{{if cp.SegmentID == 0}}{{t("mlCampsAllSub", "全部已订阅")}}{{else if cp.SegmentName != ""}}{{cp.SegmentName}}{{else}}#{{cp.SegmentID}}{{end}}</td>
-        <td class="text-sm">{{t("mlMktProgSent", "成功 ")}}{{cp.SentCount}}{{t("mlMktProgFailed", " / 失败 ")}}{{cp.FailedCount}}{{t("mlMktProgTarget", " / 目标 ")}}{{cp.TotalCount}}</td>
-        <td class="text-sm">{{if cp.Status == "scheduled"}}<span class="text-mute">{{t("mailCampSchDone", "已排期")}}</span>{{else if cp.Status == "draft"}}
+        <td data-label="{{ t("mailCampSegCol", "目标分群") }}">{{if cp.SegmentID == 0}}{{t("mlCampsAllSub", "全部已订阅")}}{{else if cp.SegmentName != ""}}{{cp.SegmentName}}{{else}}#{{cp.SegmentID}}{{end}}</td>
+        <td class="text-sm" data-label="{{ t("mlCampsColProg", "进度") }}">{{t("mlMktProgSent", "成功 ")}}{{cp.SentCount}}{{t("mlMktProgFailed", " / 失败 ")}}{{cp.FailedCount}}{{t("mlMktProgTarget", " / 目标 ")}}{{cp.TotalCount}}</td>
+        <td class="text-sm" data-label="{{t("mailCampAt", "定时发送（留空立即发送）")}}">{{if cp.Status == "scheduled"}}<span class="text-mute">{{t("mailCampSchDone", "已排期")}}</span>{{else if cp.Status == "draft"}}
           <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                   data-drawer-title="{{ t("mlCampPlanTtl", "启动活动：") }}{{cp.Name}}"
                   hx-get="{{ route("admin.mail.campaignPlanForm", "id", cp.ID) }}" hx-target="#admin-drawer-body"

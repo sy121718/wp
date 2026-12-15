@@ -45,12 +45,12 @@
         <tbody>
         {{range _, l := form.Lines}}
         <tr>
-            <td>{{l.ProductName}}{{if l.VariantLabel != ""}} <span class="move-meta">{{l.VariantLabel}}</span>{{end}}</td>
-            <td><code>{{l.SKU}}</code></td>
-            <td>{{l.Quantity}}</td>
-            <td>{{l.Shipped}}</td>
-            <td>{{l.Remaining}}</td>
-            <td>
+            <td data-label="{{t("shipColProduct", "商品")}}">{{l.ProductName}}{{if l.VariantLabel != ""}} <span class="move-meta">{{l.VariantLabel}}</span>{{end}}</td>
+            <td data-label="SKU"><code>{{l.SKU}}</code></td>
+            <td data-label="{{t("shipColQuantity", "订单数量")}}">{{l.Quantity}}</td>
+            <td data-label="{{t("shipColShipped", "已发")}}">{{l.Shipped}}</td>
+            <td data-label="{{t("shipColRemain", "剩余")}}">{{l.Remaining}}</td>
+            <td data-label="{{t("shipNowQty", "本次")}}">
                 <input type="hidden" name="lines[][orderItemId]" value="{{l.OrderItemID}}">
                 {* max = Remaining（service 算好的剩余）：超量会在服务端被
                    ErrShipQuantityExceeded 打回，前端这道只是当场提示。 *}
@@ -58,7 +58,7 @@
                        inputmode="numeric" step="1" min="0" max="{{l.Remaining}}"
                        placeholder="0" aria-label="{{t("shipNowQty", "本次")}}">
             </td>
-            <td>
+            <td data-label="{{t("shipColWh", "发货仓")}}">
                 <input type="hidden" name="lines[][warehouseId]" value="{{l.WarehouseID}}">
                 {{if l.WarehouseName != ""}}{{l.WarehouseName}}{{else}}{{t("shipMissingWh", "（下单时没定仓，需指定）")}}{{end}}
             </td>

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/pkg/pagination"
 	jet "go_wp/pkg/view/engine"
 )
 
@@ -422,8 +423,8 @@ func TestSlotMigratedPagesParse(t *testing.T) {
 	}
 }
 
-// 卡底翻页按钮区是「页内现算再交给插槽」的样板：数字必须按整型格式化，
-// 且没有翻页时不得多出一个空 <footer>。
+// 支付流水页分页统一走 {{pagerBar(.Pagination, ...)}}：翻页链接携带筛选条件，
+// 无数据时不渲染分页条与多余空 <footer>。
 func TestTransactionsFooterSlotCarriesPagerButtons(t *testing.T) {
 	set := newAdminTitleSet(t)
 	data := adminTitleData(TranslateFunc("zh-CN"), "zh-CN")
@@ -434,17 +435,17 @@ func TestTransactionsFooterSlotCarriesPagerButtons(t *testing.T) {
 		"AmountMinor": int64(1999), "Currency": "CNY", "CreateTime": "2026-01-02 03:04:05",
 	}}
 	data["Query"] = map[string]any{"ProjectID": "p1", "OrderNo": "", "Code": "", "Status": ""}
-	data["Previous"], data["Next"] = 2, 4
+	data["Pagination"] = pagination.Page{Total: 120, Page: 3, Limit: 25}
 
 	out, err := render(t, set, "admin/payment/transactions", data)
 	if err != nil {
 		t.Fatalf("支付流水页渲染失败：%v", err)
 	}
-	assertContainsAll(t, "transactions footer 插槽", out, []string{
-		`<footer class="action-row"><button class="btn" type="submit" form="payment-filters" name="page" value="2">`,
-		`name="page" value="4">`,
-		`上一页`,
-		`下一页`,
+	assertContainsAll(t, "transactions 分页条", out, []string{
+		`<nav class="pagination"`,
+		`page=2`,
+		`page=4`,
+		`共 120 条`,
 	})
 	if strings.Contains(out, "%!") {
 		t.Errorf("页码格式化出错（出现 %%! 占位）：%s", out)
@@ -452,15 +453,15 @@ func TestTransactionsFooterSlotCarriesPagerButtons(t *testing.T) {
 
 	first := adminTitleData(TranslateFunc("zh-CN"), "zh-CN")
 	first["Projects"] = data["Projects"]
-	first["Transactions"] = data["Transactions"]
+	first["Transactions"] = []map[string]any{}
 	first["Query"] = data["Query"]
-	first["Previous"], first["Next"] = 0, 0
+	first["Pagination"] = pagination.Page{Total: 0, Page: 1, Limit: 25}
 	out, err = render(t, set, "admin/payment/transactions", first)
 	if err != nil {
-		t.Fatalf("单页结果渲染失败：%v", err)
+		t.Fatalf("空结果渲染失败：%v", err)
 	}
-	if strings.Contains(out, `<footer class="action-row">`) {
-		t.Errorf("无翻页时不该输出空卡底：%s", out)
+	if strings.Contains(out, `<footer class="action-row">`) || strings.Contains(out, `<nav class="pagination"`) {
+		t.Errorf("无数据时不该输出分页条或空卡底：%s", out)
 	}
 }
 

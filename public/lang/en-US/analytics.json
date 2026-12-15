@@ -243,6 +243,22 @@
       "remark": "internal/templates/admin/traffic/keywords.html"
     },
     {
+      "key": "kwDevDesk",
+      "value": "Desktop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwDevMobile",
+      "value": "Mobile",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
       "key": "kwDevice",
       "value": "Device",
       "scope": "admin_ui",

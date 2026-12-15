@@ -2,6 +2,7 @@
    列表页标准骨架（评审规则 admin-ui-logic §7）：页头一行（标题 + ? 悬浮说明 + 工程选择），
    正文零说明文字，主区是标准表格卡；空状态、失败提示用统一形态。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("seoTitle", "SEO 控制台") }}{{end}}
 {{block topbarTitle()}}{{ t("seoTitle", "SEO 控制台") }}{{end}}
 {{block body()}}
@@ -58,10 +59,9 @@
     </section>
 
     {* ===== 热门路径：有数据才成表，没数据就是一个空状态 ===== *}
-    <section class="card list-card">
-        <div class="card-header">
-            <h2 class="card-title">{{ t("seoPathsTitle", "热门路径") }}</h2>
-        </div>
+    {{yield listCardOpen(title=t("seoPathsTitle", "热门路径"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         {* 热门路径读不出来时整个页面走 JSON 早退（真实状态码），页面不会出现在半残状态，
            所以这里没有「读取失败」提示条，也没有 AnalyticsError 这个失败态字段。 *}
         {{if .HasPaths}}
@@ -70,7 +70,7 @@
                 <thead><tr><th>{{ t("seoPathsColPath", "路径") }}</th><th>{{ t("seoPathsViews", "浏览") }}</th><th>{{ t("seoPathVisitors", "访客") }}</th></tr></thead>
                 <tbody>
                 {{range _, item := paths}}
-                <tr><td><code>{{item.Path}}</code></td><td><span class="hbar-cell">{{if isset(item.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(item.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{item.Views}}</span></span></td><td>{{item.Visitors}}</td></tr>
+                <tr><td data-label="{{ t("seoPathsColPath", "路径") }}"><code>{{item.Path}}</code></td><td data-label="{{ t("seoPathsViews", "浏览") }}"><span class="hbar-cell">{{if isset(item.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(item.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{item.Views}}</span></span></td><td data-label="{{ t("seoPathVisitors", "访客") }}">{{item.Visitors}}</td></tr>
                 {{end}}
                 </tbody>
             </table>
@@ -84,7 +84,7 @@
         {{pathsEmptyLabel := t("trfGoOverview", "去流量总览")}}
         {{include "../partials/empty_state.html" map("title", pathsEmptyTitle, "actionHref", "/admin/traffic" + (selectedProject != "" ? "?project=" + selectedProject : ""), "actionLabel", pathsEmptyLabel)}}
         {{end}}
-    </section>
+    {{yield listCardClose()}}
 
     {{if selectedProject}}
     <section class="card card-body" hx-get="/admin/traffic/index/crawl/evidence?project={{selectedProject}}"

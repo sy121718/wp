@@ -1,10 +1,12 @@
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("aiReviewTitle", "审核")}}{{end}}
 {{block topbarTitle()}}{{t("aiReviewTitle", "审核")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{sel := .Selected}}
 <div class="stack">
+    {{if len(.Projects) > 1}}
     <header class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/ai/review">
@@ -18,25 +20,27 @@
             </form>
         </div>
     </header>
+    {{end}}
 
     {{if sel}}
-    <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("aiApprovals", "写动作审批")}}</span></div>
+    {{yield listCardOpen(title=t("aiApprovals", "写动作审批"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiApprovals", "写动作审批")}}">
             <table class="data-table">
                 <thead><tr>
                     <th>{{t("aiOperation", "操作")}}</th>
                     <th>{{t("aiReviewTarget", "对象")}}</th>
                     <th>{{t("aiReviewExpires", "有效期")}}</th>
-                    <th>{{t("aiTaskAction", "处理")}}</th>
+                    <th class="col-actions">{{t("aiTaskAction", "处理")}}</th>
                 </tr></thead>
                 <tbody>
                     {{range _, approval := .Approvals}}
                     <tr>
-                        <td><code>{{approval.Operation}}</code></td>
-                        <td>{{approval.Target}}</td>
-                        <td>{{approval.ExpiresAt}}</td>
-                        <td>
+                        <td data-label="{{t("aiOperation", "操作")}}"><code>{{approval.Operation}}</code></td>
+                        <td data-label="{{t("aiReviewTarget", "对象")}}">{{approval.Target}}</td>
+                        <td data-label="{{t("aiReviewExpires", "有效期")}}">{{approval.ExpiresAt}}</td>
+                        <td class="col-actions">
                             {{if approval.CanDecide}}
                             <form data-write hx-post="/admin/ai/review/approval" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-stack">
@@ -60,10 +64,11 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
 
-    <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("aiVerdicts", "复核结论")}}</span></div>
+    {{yield listCardOpen(title=t("aiVerdicts", "复核结论"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiVerdicts", "复核结论")}}">
             <table class="data-table">
                 <thead><tr>
@@ -76,11 +81,11 @@
                 <tbody>
                     {{range _, verdict := .Verdicts}}
                     <tr>
-                        <td><a href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", verdict.JobID) }}"><code>{{verdict.JobID}}</code></a></td>
-                        <td>{{if verdict.Decision == "pass"}}{{badge("success", t("aiVerdictPass", "通过"))}}{{else if verdict.Decision == "revise"}}{{badge("warning", t("aiVerdictRevise", "返工"))}}{{else}}{{badge("danger", t("aiVerdictReject", "拒绝"))}}{{end}}</td>
-                        <td>{{verdict.Writer}} / {{verdict.Reviewer}}</td>
-                        <td>{{if verdict.Note}}{{verdict.Note}}{{else}}—{{end}}</td>
-                        <td>{{verdict.CreatedAt}}</td>
+                        <td data-label="{{t("aiReviewJob", "任务")}}"><a href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", verdict.JobID) }}"><code>{{verdict.JobID}}</code></a></td>
+                        <td data-label="{{t("aiReviewVerdict", "结论")}}">{{if verdict.Decision == "pass"}}{{badge("success", t("aiVerdictPass", "通过"))}}{{else if verdict.Decision == "revise"}}{{badge("warning", t("aiVerdictRevise", "返工"))}}{{else}}{{badge("danger", t("aiVerdictReject", "拒绝"))}}{{end}}</td>
+                        <td data-label="{{t("aiReviewActors", "writer / reviewer")}}">{{verdict.Writer}} / {{verdict.Reviewer}}</td>
+                        <td data-label="{{t("aiReviewNote", "审批说明")}}">{{if verdict.Note}}{{verdict.Note}}{{else}}—{{end}}</td>
+                        <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{verdict.CreatedAt}}</td>
                     </tr>
                     {{else}}
                     <tr><td colspan="5">{{include "../partials/empty_state.html" map("title", t("aiVerdictsNone", "还没有复核结论"))}}</td></tr>
@@ -88,29 +93,30 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
 
-    <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("aiReportTasks", "报告任务")}}</span></div>
+    {{yield listCardOpen(title=t("aiReportTasks", "报告任务"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiReportTasks", "报告任务")}}">
             <table class="data-table">
                 <thead><tr>
                     <th>{{t("aiTasksColTitle", "任务")}}</th>
                     <th>{{t("aiTaskEvidence", "证据")}}</th>
                     <th>{{t("aiTaskCreatedAt", "创建")}}</th>
-                    <th>{{t("aiTaskAction", "处理")}}</th>
+                    <th class="col-actions">{{t("aiTaskAction", "处理")}}</th>
                 </tr></thead>
                 <tbody>
                     {{range _, task := .Tasks}}
                     <tr>
-                        <td>
+                        <td data-label="{{t("aiTasksColTitle", "任务")}}">
                             {{task.Title}}
                             {{if task.Query}}<div class="form-hint">{{task.Query}}</div>{{end}}
                             {{if task.URL}}<div class="form-hint"><code>{{task.URL}}</code></div>{{end}}
                         </td>
-                        <td>{{task.Evidence}}</td>
-                        <td>{{task.CreatedAt}}</td>
-                        <td>
+                        <td data-label="{{t("aiTaskEvidence", "证据")}}">{{task.Evidence}}</td>
+                        <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{task.CreatedAt}}</td>
+                        <td class="col-actions">
                             <form data-write hx-post="/admin/ai/review/verdict" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-stack">
                                 <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -132,7 +138,7 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

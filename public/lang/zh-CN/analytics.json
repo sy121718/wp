@@ -235,6 +235,22 @@
       "remark": "internal/templates/admin/traffic/keywords.html"
     },
     {
+      "key": "kwDevDesk",
+      "value": "桌面端",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwDevMobile",
+      "value": "移动端",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
       "key": "kwDevice",
       "value": "设备",
       "scope": "admin_ui",

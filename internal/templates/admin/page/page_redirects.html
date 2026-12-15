@@ -126,8 +126,8 @@
                     <td class="col-check">
                         <input type="checkbox" name="paths" value="{{it.SourcePath}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
-                    <td><code>{{it.SourcePath}}</code></td>
-                    <td>
+                    <td data-label="{{t("redirColSource", "源路径")}}"><code>{{it.SourcePath}}</code></td>
+                    <td data-label="{{t("redirColTarget", "目标路径")}}">
                         {{if it.TargetPath != ""}}
                         {{targetHref := ""}}{{if isExternal}}{{targetHref = it.TargetPath}}{{else}}{{targetHref = sprintf("/site%s", (it.TargetPath))}}{{end}}
                         <a href="{{ safeURL((targetHref)) }}" target="_blank" rel="noopener"><code>{{it.TargetPath}}</code></a>
@@ -138,7 +138,7 @@
                         <span class="text-mute text-sm">{{t("redirTargetNone", "访问面上没有重定向产物")}}</span>
                         {{end}}
                     </td>
-                    <td>
+                    <td data-label="{{t("redirColStatus", "状态")}}">
                         {{if !isEnabled}}
                         {{badge("mute", t("redirStateOff", "停用"))}}
                         {{else if it.Loop}}
@@ -149,7 +149,7 @@
                         {{badge("warning", t("redirInactive", "未生效"))}}
                         {{end}}
                     </td>
-                    <td>
+                    <td data-label="{{t("redirColOwner", "归属")}}">
                         {{if it.OwnerKind == "page"}}
                         {{t("redirOwnerPage", "页面")}} <code>{{it.OwnerTitle}}</code>
                         {{else if it.OwnerKind == "presentation"}}
@@ -158,7 +158,7 @@
                         <span class="text-mute text-sm">—</span>
                         {{end}}
                     </td>
-                    <td class="text-mute text-sm">{{it.UpdatedAt}}</td>
+                    <td class="text-mute text-sm" data-label="{{t("redirColUpdated", "更新时间")}}">{{it.UpdatedAt}}</td>
                     <td class="col-actions">
                         <button type="button" class="btn btn-sm" data-drawer-open
                                 hx-get="/admin/page-redirects/form?project={{selectedProject}}&amp;path={{it.SourcePath}}"

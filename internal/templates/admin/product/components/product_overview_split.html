@@ -42,10 +42,10 @@
                     <tbody>
                     {{range _, p := .TopProducts}}
                     <tr>
-                        <td class="col-num">{{p.Rank}}</td>
-                        <td class="cell-wrap"><a class="row-title-link" href="{{ route("admin.product.detail", "project", selectedProject, "product", p.Sub) }}">{{p.Label}}</a></td>
-                        <td class="col-num">{{p.ValueText}}</td>
-                        <td><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(p.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
+                        <td class="col-num" data-label="#">{{p.Rank}}</td>
+                        <td class="cell-wrap" data-label="{{ t("poOvProduct", "商品") }}"><a class="row-title-link" href="{{ route("admin.product.detail", "project", selectedProject, "product", p.Sub) }}">{{p.Label}}</a></td>
+                        <td class="col-num" data-label="{{ t("poOvUnits", "销量") }}">{{p.ValueText}}</td>
+                        <td data-label="{{ t("poShare", "占比") }}"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(p.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
                         <td><a class="hint" href="{{ queryURL(route("admin.order.index", "project", selectedProject), "productId", p.Sub, "from", .From, "to", .To) }}">{{ t("poOrdersLink", "订单 →") }}</a></td>
                     </tr>
                     {{end}}
@@ -90,7 +90,7 @@
                     {{range _, r := g.Rows}}
                     <tr>
                         {* 行可点：带各自的维度 id 进商品列表筛选（属性用 attrKey + attrValue）。 *}
-                        <td>
+                        <td data-label="{{ t("poDimValue", "值") }}">
                             {{if dimKey == "attr"}}
                             <a class="row-title-link" href="{{ queryURL(route("admin.product.index", "project", selectedProject), "attrKey", g.Key, "attrValue", r.Key) }}">{{r.Label}}</a>
                             {{else if r.ID != ""}}
@@ -105,8 +105,8 @@
                             <span class="row-title-link">{{r.Label}}</span>
                             {{end}}
                         </td>
-                        <td class="col-num">{{r.Units}}</td>
-                        <td><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
+                        <td class="col-num" data-label="{{ t("poOvUnits", "销量") }}">{{r.Units}}</td>
+                        <td data-label="{{ t("poShare", "占比") }}"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
                     </tr>
                     {{end}}
                     </tbody>

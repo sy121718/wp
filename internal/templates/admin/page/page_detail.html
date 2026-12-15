@@ -70,12 +70,12 @@
                 {{else}}
                 {{range _, r := .LangStates}}
                 <tr>
-                    <td class="text-mono">{{r.Lang}}</td>
-                    <td>
+                    <td class="text-mono" data-label="{{t("pgLangsColLang", "语言")}}">{{r.Lang}}</td>
+                    <td data-label="{{t("pgLangsStatus", "状态")}}">
                         {{langTone := "mute"}}{{if r.Excluded}}{{langTone = "warn"}}{{else if r.Published}}{{langTone = "ok"}}{{end}}
                         {{badge(langTone, t(r.StatusKey, r.StatusFallback))}}
                     </td>
-                    <td class="text-sm">{{if r.NoteKey != "" || r.NoteFallback != ""}}{{t(r.NoteKey, r.NoteFallback)}}{{else}}—{{end}}</td>
+                    <td class="text-sm" data-label="{{t("pgLangsColNote", "说明")}}">{{if r.NoteKey != "" || r.NoteFallback != ""}}{{t(r.NoteKey, r.NoteFallback)}}{{else}}—{{end}}</td>
                 </tr>
                 {{end}}
                 {{end}}
@@ -97,8 +97,8 @@
                 {{else}}
                 {{range _, pub := .Publications}}
                 <tr>
-                    <td class="text-mono">{{pub.Lang}}</td>
-                    <td>{{if pub.ActivePath != ""}}<a class="text-mono" href="{{ safeURL((pub.ActivePath)) }}" target="_blank" rel="noopener">{{pub.ActivePath}}</a>{{else}}—{{end}}</td>
+                    <td class="text-mono" data-label="{{t("pgLangsColLang", "语言")}}">{{pub.Lang}}</td>
+                    <td data-label="{{t("pgListColPath", "路径")}}">{{if pub.ActivePath != ""}}<a class="text-mono" href="{{ safeURL((pub.ActivePath)) }}" target="_blank" rel="noopener">{{pub.ActivePath}}</a>{{else}}—{{end}}</td>
                 </tr>
                 {{end}}
                 {{end}}

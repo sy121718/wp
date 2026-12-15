@@ -5,6 +5,7 @@
      · 三张表都是标准表格 + .table-scroll（撑满视口的滚动列表），空数据用 .empty-state。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("mlCampHeading", "活动报表") }}{{end}}
 {{block topbarTitle()}}{{if .R && .R.Campaign.Name != ""}}{{.R.Campaign.Name}}{{else}}{{ t("mlCampHeading", "活动报表") }}{{end}}{{end}}
 {{block body()}}
@@ -38,25 +39,24 @@
       <table class="data-table">
       <thead><tr><th>{{ t("mlCampColMetric", "指标") }}</th><th>{{ t("mlCampColValue", "数值") }}</th><th>{{ t("mlCampColRate", "比率") }}</th></tr></thead>
       <tbody>
-        <tr><td>{{ t("mlCampMetTarget", "目标人数") }}</td><td>{{r.Target}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("mlCampMetSent", "已送达") }}</td><td>{{r.Sent}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("mlCampMetFailed", "失败") }}</td><td>{{r.Failed}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("mlCampMetOpened", "打开人数") }}</td><td>{{r.Opened}}</td><td>{{r.OpenRate}}%<span class="text-mute">（{{ t("mlCampEstShort", "估算") }}）</span></td></tr>
-        <tr><td>{{ t("mlCampMetClick", "点击人数") }}</td><td>{{r.Clicked}}</td><td>{{r.ClickRate}}%</td></tr>
-        <tr><td>{{ t("mlCampMetUnsub", "退订") }}</td><td>{{r.Unsubscribed}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("mlCampComplaint", "投诉") }}</td><td>{{r.Complained}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("mlCampBounced", "退信") }}</td><td>{{r.Bounced}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("mlCampOpenEvts", "打开次数") }}</td><td>{{r.OpenEvents}}</td><td><span class="text-mute">—</span></td></tr>
-        <tr><td>{{ t("mlCampClickEvts", "点击次数") }}</td><td>{{r.ClickEvents}}</td><td><span class="text-mute">—</span></td></tr>
+        <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampMetTarget", "目标人数") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.Target}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
+        <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampMetSent", "已送达") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.Sent}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
+        <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampMetFailed", "失败") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.Failed}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
+        <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampMetOpened", "打开人数") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.Opened}}</td><td data-label="{{ t("mlCampColRate", "比率") }}">{{r.OpenRate}}%<span class="text-mute">（{{ t("mlCampEstShort", "估算") }}）</span></td></tr>
+        <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampMetClick", "点击人数") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.Clicked}}</td><td data-label="{{ t("mlCampColRate", "比率") }}">{{r.ClickRate}}%</td></tr>
+        <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampMetUnsub", "退订") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.Unsubscribed}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
+        <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampComplaint", "投诉") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.Complained}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
+        <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampBounced", "退信") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.Bounced}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
+        <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampOpenEvts", "打开次数") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.OpenEvents}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
+        <tr><td data-label="{{ t("mlCampColMetric", "指标") }}">{{ t("mlCampClickEvts", "点击次数") }}</td><td data-label="{{ t("mlCampColValue", "数值") }}">{{r.ClickEvents}}</td><td data-label="{{ t("mlCampColRate", "比率") }}"><span class="text-mute">—</span></td></tr>
       </tbody>
       </table>
     </div>
   </section>
 
-  <section class="card list-card">
-    <div class="card-header">
-      <span class="card-title">{{ t("mlCampLinksHead", "链接点击排行") }}</span>
-    </div>
+  {{yield listCardOpen(title=t("mlCampLinksHead", "链接点击排行"))}}
+    {{yield listCardTools()}}
+  {{yield listCardHeadClose()}}
     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampLinksHead", "链接点击排行") }}">
       <table class="data-table">
       <thead><tr><th>{{ t("mlCampColLink", "链接") }}</th><th>{{ t("mlCampColCts", "点击人数") }}</th><th>{{ t("mlCampAllClicks", "点击次数") }}</th></tr></thead>
@@ -77,18 +77,17 @@
       </td></tr>
       {{else}}
       {{range _, l := r.Links}}
-      <tr><td style="word-break:break-all">{{l.URL}}</td><td>{{l.Contacts}}</td><td>{{l.Total}}</td></tr>
+      <tr><td style="word-break:break-all" data-label="{{ t("mlCampColLink", "链接") }}">{{l.URL}}</td><td data-label="{{ t("mlCampColCts", "点击人数") }}">{{l.Contacts}}</td><td data-label="{{ t("mlCampAllClicks", "点击次数") }}">{{l.Total}}</td></tr>
       {{end}}
       {{end}}
       </tbody>
       </table>
     </div>
-  </section>
+  {{yield listCardClose()}}
 
-  <section class="card list-card">
-    <div class="card-header">
-      <span class="card-title">{{ t("mlCampRcptsHead", "收件人明细") }}{{ t("mlRcptNumLead", "（共 ") }}{{r.Total}}{{ t("mlRcptNumTail", " 条）") }}</span>
-    </div>
+  {{yield listCardOpen(title=sprintf("%s%s%s%s", t("mlCampRcptsHead", "收件人明细"), t("mlRcptNumLead", "（共 "), r.Total, t("mlRcptNumTail", " 条）")))}}
+    {{yield listCardTools()}}
+  {{yield listCardHeadClose()}}
     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampRcptsHead", "收件人明细") }}">
       <table class="data-table">
       <thead><tr><th>{{ t("mlCampColEmail", "邮箱") }}</th><th>{{ t("mlCampColName", "姓名") }}</th><th>{{ t("mlCampColStatus", "状态") }}</th><th>{{ t("mlCampColSentAt", "发送时间") }}</th><th>{{ t("mlCampColOpened", "打开") }}</th><th>{{ t("mlCampColClick", "点击") }}</th><th>{{ t("mlCampColError", "错误") }}</th></tr></thead>
@@ -108,13 +107,13 @@
       {{else}}
       {{range _, p := r.Recipients}}
       <tr>
-        <td>{{p.Email}}</td>
-        <td>{{if p.Name == ""}}<span class="text-mute">—</span>{{else}}{{p.Name}}{{end}}</td>
-        <td>{{badge(p.StatusTone, p.Status)}}</td>
-        <td class="text-mute text-sm">{{if p.SentAt == ""}}—{{else}}{{p.SentAt}}{{end}}</td>
-        <td>{{p.Opened}}</td>
-        <td>{{p.Clicked}}</td>
-        <td class="text-sm">{{if p.ErrorKind == ""}}<span class="text-mute">—</span>{{else}}{{p.ErrorKind}}{{end}}</td>
+        <td data-label="{{ t("mlCampColEmail", "邮箱") }}">{{p.Email}}</td>
+        <td data-label="{{ t("mlCampColName", "姓名") }}">{{if p.Name == ""}}<span class="text-mute">—</span>{{else}}{{p.Name}}{{end}}</td>
+        <td data-label="{{ t("mlCampColStatus", "状态") }}">{{badge(p.StatusTone, p.Status)}}</td>
+        <td class="text-mute text-sm" data-label="{{ t("mlCampColSentAt", "发送时间") }}">{{if p.SentAt == ""}}—{{else}}{{p.SentAt}}{{end}}</td>
+        <td data-label="{{ t("mlCampColOpened", "打开") }}">{{p.Opened}}</td>
+        <td data-label="{{ t("mlCampColClick", "点击") }}">{{p.Clicked}}</td>
+        <td class="text-sm" data-label="{{ t("mlCampColError", "错误") }}">{{if p.ErrorKind == ""}}<span class="text-mute">—</span>{{else}}{{p.ErrorKind}}{{end}}</td>
       </tr>
       {{end}}
       {{end}}
@@ -125,6 +124,6 @@
        超过 50 条之后第 2 页永远打不开（比「无分页」更差：页面看起来像有分页）。
        改用既有分页组件（handler 注入顶层事实键 "Pagination"，片段自己渲染信息行与链接）。 *}
     {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-  </section>
+  {{yield listCardClose()}}
 </div>
 {{end}}

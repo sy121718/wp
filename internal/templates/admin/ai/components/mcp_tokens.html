@@ -9,9 +9,8 @@
 {* 已撤销行是否存在由这一份模板自己数：调用方只需给 Tokens，少传一个键就整块渲染失败。 *}
 {{hasRevoked := false}}
 {{range _, tok := .Tokens}}{{if tok.Status == 0}}{{hasRevoked = true}}{{end}}{{end}}
-<section id="mcp-token-panel" class="card"{{if isset(.oob)}}{{if .oob}} hx-swap-oob="outerHTML"{{end}}{{end}}>
-    <div class="card-header">
-        <h2 class="card-title">{{t("aiTokSection", "访问令牌")}}</h2>
+<div id="mcp-token-panel"{{if isset(.oob)}}{{if .oob}} hx-swap-oob="outerHTML"{{end}}{{end}}>
+    <div class="card-body">
         {{if hasRevoked}}
         <div class="card-actions">
             {* 隐藏只影响当前视图（加 ?hideRevoked=1 重取），清理是真的删行 ——
@@ -32,9 +31,6 @@
             </form>
         </div>
         {{end}}
-    </div>
-
-    <div class="card-body">
         {{if hasRevoked}}<p class="form-hint">{{t("aiTokPanelHint", "撤销的令牌仍会列出来供审计；不想看时可以隐藏，确认无用后一次清掉。")}}</p>{{end}}
         <p class="form-hint" id="mcp-token-empty"{{if .Tokens}} hidden{{end}}>{{t("aiTokEmpty", "还没有令牌。")}}</p>
 
@@ -57,4 +53,4 @@
             </table>
         </div>
     </div>
-</section>
+</div>

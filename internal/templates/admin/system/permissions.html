@@ -75,16 +75,16 @@
                 {{range _, p := .Rows}}
                 <tr data-filter-text="{{p.PermissionCode}} {{p.PermissionName}} {{p.Module}} {{p.APIPath}} {{p.APIMethod}} {{if p.Remark}}{{p.Remark}}{{end}}">
                 {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
-                <td class="text-mute">{{p.PermissionCode}}</td>
-                <td>{{if isset(.Buttons["permission.update"])}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("permEditTitle", "编辑权限点：") }}{{p.PermissionName}}"
+                <td class="text-mute" data-label="{{ t("permColCode", "编码") }}">{{p.PermissionCode}}</td>
+                <td data-label="{{ t("permColName", "名称") }}">{{if isset(.Buttons["permission.update"])}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("permEditTitle", "编辑权限点：") }}{{p.PermissionName}}"
                         hx-get="{{ route("admin.system.permissionsEdit", "id", p.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                         hx-sync="this:drop">{{p.PermissionName}}</button>{{else}}{{p.PermissionName}}{{end}}</td>
-                <td>{{p.Module}}</td>
-                <td class="text-mute">{{p.APIPath}}</td>
-                <td>{{badge("mute", p.APIMethod)}}</td>
-                <td>{{p.MenuRefs}}</td>
-                <td>{{p.RoleRefs}}</td>
-                <td>{{if p.Status == 1}}{{badge("success", t("permStatusOn", "启用"))}}{{else}}{{badge("mute", t("permStatusOff", "禁用"))}}{{end}}</td>
+                <td data-label="{{ t("permColModule", "模块") }}">{{p.Module}}</td>
+                <td class="text-mute" data-label="{{ t("permColApiPath", "API 路径") }}">{{p.APIPath}}</td>
+                <td data-label="{{ t("permColMethod", "方法") }}">{{badge("mute", p.APIMethod)}}</td>
+                <td data-label="{{ t("permColMenuRefs", "菜单引用") }}">{{p.MenuRefs}}</td>
+                <td data-label="{{ t("permColRoleRefs", "角色授权") }}">{{p.RoleRefs}}</td>
+                <td data-label="{{ t("permColStatus", "状态") }}">{{if p.Status == 1}}{{badge("success", t("permStatusOn", "启用"))}}{{else}}{{badge("mute", t("permStatusOff", "禁用"))}}{{end}}</td>
                 <td class="col-actions">
                     {{if isset(.Buttons["permission.update"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("permEditTitle", "编辑权限点：") }}{{p.PermissionName}}"
                             hx-get="{{ route("admin.system.permissionsEdit", "id", p.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"

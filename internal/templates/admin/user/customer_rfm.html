@@ -68,11 +68,11 @@
                 <tbody>
                 {{range _, r := .ScoreRows}}
                 <tr>
-                    <td class="col-num">{{ r.Score }}</td>
-                    <td class="col-num">{{ r.Recency }}</td>
-                    <td class="col-num">{{ r.Frequency }}</td>
-                    <td class="col-num">{{ r.Monetary }}</td>
-                    <td class="col-num">{{ r.MonetaryMinLab }}</td>
+                    <td class="col-num" data-label="{{ t("custRfmScore", "分值") }}">{{ r.Score }}</td>
+                    <td class="col-num" data-label="{{ t("custRfmLastOrd", "最近下单") }}">{{ r.Recency }}</td>
+                    <td class="col-num" data-label="{{ t("custRfmColFreq", "区间单数") }}">{{ r.Frequency }}</td>
+                    <td class="col-num" data-label="{{ t("custRfmMon", "消费金额") }}">{{ r.Monetary }}</td>
+                    <td class="col-num" data-label="{{ t("custRfmMFloor", "M 档门槛") }}">{{ r.MonetaryMinLab }}</td>
                 </tr>
                 {{end}}
                 </tbody>
@@ -102,22 +102,22 @@
                 <tbody>
                     {{range _, r := rows}}
                     <tr>
-                        <td>
+                        <td data-label="{{ t("custRfmColCust", "客户") }}">
                             <a href="{{ route("admin.user.customersDetail", "id", r.UserID) }}">{{if r.Name != ""}}{{r.Name}}{{else}}{{ t("custRfmUnnamed", "客户 #") }}{{r.UserID}}{{end}}</a>
                             {{if r.Email != ""}}<div class="text-mute text-sm">{{r.Email}}</div>{{end}}
                         </td>
-                        <td>{{r.LastOrderAt}}</td>
-                        <td>{{r.RecencyDays}}{{ t("custRfmDaysAgo", " 天前") }}</td>
-                        <td class="col-num">{{r.Frequency}}</td>
-                        <td class="col-num">{{r.MonetaryLabel}}</td>
-                        <td class="col-num">{{r.RScore}} / {{r.FScore}} / {{r.MScore}}</td>
-                        <td class="col-num"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.ScorePct, 1) }}" height="8" rx="4"/></svg><span>{{r.TotalScore}}</span></span></td>
+                        <td data-label="{{ t("custRfmLastOrd", "最近下单") }}">{{r.LastOrderAt}}</td>
+                        <td data-label="{{ t("custRfmRecency", "距今") }}">{{r.RecencyDays}}{{ t("custRfmDaysAgo", " 天前") }}</td>
+                        <td class="col-num" data-label="{{ t("custRfmColFreq", "区间单数") }}">{{r.Frequency}}</td>
+                        <td class="col-num" data-label="{{ t("custRfmMonetary", "区间消费") }}">{{r.MonetaryLabel}}</td>
+                        <td class="col-num" data-label="{{ t("custRfmScores", "R / F / M") }}">{{r.RScore}} / {{r.FScore}} / {{r.MScore}}</td>
+                        <td class="col-num" data-label="{{ t("custRfmColTotal", "总分") }}"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.ScorePct, 1) }}" height="8" rx="4"/></svg><span>{{r.TotalScore}}</span></span></td>
                         {* 分段展示名在模板里选（服务端只给分段键）：认不出的取值**原样显示**，
                            不渲染成空白 —— 口径变了而模板没跟上时，一个陌生的英文词
                            比一个空单元格更容易被发现。 *}
                         {{segment := r.Segment}}
                         {{if segment == "vip"}}{{segment = t("custRfmSegVip", "高价值")}}{{else if segment == "potential"}}{{segment = t("custRfmPossible", "潜力")}}{{else if segment == "low_value"}}{{segment = t("custRfmLowValue", "一般")}}{{end}}
-                        <td>{{segment}}</td>
+                        <td data-label="{{ t("custRfmColSeg", "分段") }}">{{segment}}</td>
                     </tr>
                     {{end}}
                     {{if .HasErr}}

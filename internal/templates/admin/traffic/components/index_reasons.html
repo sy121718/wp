@@ -12,9 +12,9 @@
         <tbody>
             {{range _, r := .Rows}}
             <tr>
-                <td>{{r.Reason}}</td>
-                <td>{{r.Count}}</td>
-                <td>{{percent(r.Share, 1)}}</td>
+                <td data-label="{{t("trfIdxReason", "原因")}}">{{r.Reason}}</td>
+                <td data-label="{{t("trfIdxCount", "数量")}}">{{r.Count}}</td>
+                <td data-label="{{t("trfIdxShare", "占比")}}">{{percent(r.Share, 1)}}</td>
                 <td>
                     <form hx-get="/admin/traffic/index/urls" hx-target="#index-urls" hx-swap="innerHTML">
                         <input type="hidden" name="project" value="{{pid}}">

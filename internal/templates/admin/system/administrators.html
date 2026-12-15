@@ -63,14 +63,14 @@
                 {{range _, a := .Rows}}
                 <tr data-filter-text="{{a.ID}} {{a.Username}} {{if a.Name}}{{a.Name}}{{end}} {{if a.Email}}{{a.Email}}{{end}} {{if a.Phone}}{{a.Phone}}{{end}}">
                 {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
-                <td class="text-mute">{{a.ID}}</td>
-                <td>{{if isset(.Buttons["admin.edit"])}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("admEditTitle", "编辑管理员：") }}{{a.Username}}"
+                <td class="text-mute" data-label="ID">{{a.ID}}</td>
+                <td data-label="{{ t("admColUsername", "用户名") }}">{{if isset(.Buttons["admin.edit"])}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("admEditTitle", "编辑管理员：") }}{{a.Username}}"
                         hx-get="{{ route("admin.system.administratorsEdit", "id", a.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                         hx-sync="this:drop">{{a.Username}}</button>{{else}}{{a.Username}}{{end}}</td>
-                <td>{{if a.Name}}{{a.Name}}{{end}}</td>
-                <td>{{if a.Email}}{{a.Email}}{{end}}</td>
-                <td>{{if a.Phone}}{{a.Phone}}{{end}}</td>
-                <td>
+                <td data-label="{{ t("admColName", "姓名") }}">{{if a.Name}}{{a.Name}}{{end}}</td>
+                <td data-label="{{ t("admColEmail", "邮箱") }}">{{if a.Email}}{{a.Email}}{{end}}</td>
+                <td data-label="{{ t("admColPhone", "手机号") }}">{{if a.Phone}}{{a.Phone}}{{end}}</td>
+                <td data-label="{{ t("admColStatus", "状态") }}">
                     {{if a.Status == 1}}{{badge("success", t("admStatusOn", "启用"))}}
                     {{else if a.Status == 2}}{{badge("danger", t("admStatusOff", "禁用"))}}
                     {{else if a.Status == 3}}{{badge("danger", t("admStatusBanned", "封禁"))}}

@@ -101,16 +101,16 @@
                             <td class="col-check">
                                 <input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                             </td>
-                            <td><strong>{{a.Name}}</strong></td>
-                            <td>{{if a.Key != ""}}<code>{{a.Key}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
-                            <td>
+                            <td data-label="{{ t("attrName", "属性组") }}"><strong>{{a.Name}}</strong></td>
+                            <td data-label="{{ t("attrKeyCol", "标识") }}">{{if a.Key != ""}}<code>{{a.Key}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
+                            <td data-label="{{ t("attrVar", "变体") }}">
                                 {{if a.IsVariation}}
                                 {{badge("info", t("attrIsVar", "参与变体"))}}
                                 {{else}}
                                 {{badge("mute", t("attrNoVar", "不参与变体"))}}
                                 {{end}}
                             </td>
-                            <td>{{a.ValueCount}}</td>
+                            <td data-label="{{ t("attrValuesCol", "属性值") }}">{{a.ValueCount}}</td>
                             <td class="col-actions">
                                 {{if canUpdate}}
                                 <a class="btn btn-sm" href="{{ route("admin.product.attributesEdit", "project", selectedProject, "id", a.ID) }}">{{ t("uiActEdit", "编辑") }}</a>

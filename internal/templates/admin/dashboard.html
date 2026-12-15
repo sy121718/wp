@@ -281,13 +281,13 @@
                             {{else}}
                             {{range _, it := .Overview.Top}}
                             <tr>
-                                <td class="text-mute">{{it.Rank}}</td>
-                                <td>
+                                <td class="text-mute" data-label="{{ t("dashTopColRank", "名次") }}">{{it.Rank}}</td>
+                                <td data-label="{{ t("dashTopColProd", "商品") }}">
                                     <div>{{it.ProductName}}</div>
                                     <div class="text-mute text-sm text-mono">{{it.SKU}}</div>
                                 </td>
-                                <td class="col-num">{{it.Quantity}}</td>
-                                <td class="col-num">{{it.AmountLabel}}</td>
+                                <td class="col-num" data-label="{{ t("dashTopQuantity", "销量") }}">{{it.Quantity}}</td>
+                                <td class="col-num" data-label="{{ t("dashTopAmount", "销售额") }}">{{it.AmountLabel}}</td>
                             </tr>
                             {{end}}
                             {{end}}
@@ -313,12 +313,12 @@
                             {{else}}
                             {{range _, it := .Overview.TopPages}}
                             <tr>
-                                <td class="text-mute">{{it.Rank}}</td>
-                                <td class="cell-path">
+                                <td class="text-mute" data-label="{{ t("dashTopColRank", "名次") }}">{{it.Rank}}</td>
+                                <td class="cell-path" data-label="{{ t("dashPgsColPath", "路径") }}">
                                     <div class="text-mono">{{it.Path}}</div>
                                     {{if it.KindKey}}{{kindLabel := t(it.KindKey, it.Kind)}}{{badge("mute", kindLabel)}}{{end}}
                                 </td>
-                                <td class="col-num">{{it.Views}}</td>
+                                <td class="col-num" data-label="{{ t("dashPgsColViews", "浏览量") }}">{{it.Views}}</td>
                             </tr>
                             {{end}}
                             {{end}}

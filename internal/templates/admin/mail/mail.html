@@ -83,12 +83,12 @@
       {{range _, a := .Accounts}}
       <tr>
         <td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
-        <td>{{if canSaveAccount}}<a class="row-title-link" href="{{ route("admin.mail.accountsEdit", "id", a.ID) }}">{{a.Name}}</a>{{else}}{{a.Name}}{{end}}{{if a.IsDefault}} {{badge("mute", t("mlAccDefBadge", "默认"))}}{{end}}</td>
-        <td>{{a.Purpose}}</td>
-        <td>{{a.FromEmail}}</td>
-        <td class="text-mute text-sm">{{a.Host}}:{{a.Port}} ({{a.Encryption}})</td>
-        <td>{{if a.HasPassword}}{{t("mlAccPwdSet", "已配置")}}{{else}}{{badge("warning", t("mlAccPwdUnset", "未配置"))}}{{end}}</td>
-        <td>
+        <td data-label="{{ t("mlAccColName", "名称") }}">{{if canSaveAccount}}<a class="row-title-link" href="{{ route("admin.mail.accountsEdit", "id", a.ID) }}">{{a.Name}}</a>{{else}}{{a.Name}}{{end}}{{if a.IsDefault}} {{badge("mute", t("mlAccDefBadge", "默认"))}}{{end}}</td>
+        <td data-label="{{ t("mlAccColPurpose", "用途") }}">{{a.Purpose}}</td>
+        <td data-label="{{ t("mlAccColFrom", "发件人") }}">{{a.FromEmail}}</td>
+        <td class="text-mute text-sm" data-label="{{ t("mlAccColHost", "服务器") }}">{{a.Host}}:{{a.Port}} ({{a.Encryption}})</td>
+        <td data-label="{{ t("mlAccColPwd", "密码") }}">{{if a.HasPassword}}{{t("mlAccPwdSet", "已配置")}}{{else}}{{badge("warning", t("mlAccPwdUnset", "未配置"))}}{{end}}</td>
+        <td data-label="{{ t("mlAccLastCheck", "上次检测") }}">
           {{if a.LastCheckError != ""}}{{badge("warning", a.LastCheckError)}}
           {{else if a.LastCheckAt != ""}}<span class="text-mute text-sm">{{a.LastCheckAt}}</span>{{else}}<span class="text-mute">—</span>{{end}}
         </td>

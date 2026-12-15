@@ -12,22 +12,22 @@
    Tools（toolRow），以及共享渲染基础设施注入的 t 与 csrf_token。 *}
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
+{{import "../partials/list_shell.html"}}
 
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("aiMcpTitle", "MCP 与外部访问") }}{{end}}{{end}}
 {{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("aiMcpTitle", "MCP 与外部访问") }}{{end}}{{end}}
 {{block body()}}
 
 <div class="stack">
-    <header class="page-head">
-        <div class="page-actions">
-            {{if !isset(.MineOnly) || !.MineOnly}}
-            <button type="button" class="btn" data-drawer-open="#tpl-mcp-endpoint"
-                    data-drawer-title="{{t("mcpAccessSet", "接入设置")}}">{{t("mcpAccessSet", "接入设置")}}</button>
-            {{end}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-mcp-token-create"
-                    data-drawer-title="{{t("aiTokNewSection", "生成新令牌")}}">＋ {{t("aiTokNewSubmit", "生成令牌")}}</button>
-        </div>
-    </header>
+    {{yield listCardOpen(title=t("aiTokSection", "访问令牌"))}}
+        {{if !isset(.MineOnly) || !.MineOnly}}
+        <button type="button" class="btn btn-sm" data-drawer-open="#tpl-mcp-endpoint"
+                data-drawer-title="{{t("mcpAccessSet", "接入设置")}}">{{t("mcpAccessSet", "接入设置")}}</button>
+        {{end}}
+        <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-mcp-token-create"
+                data-drawer-title="{{t("aiTokNewSection", "生成新令牌")}}">＋ {{t("aiTokNewSubmit", "生成令牌")}}</button>
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
     {* 令牌行只有 mcp_tokens.html 一处渲染；生成与撤销的写回也复用同一份 Jet。 *}
     {* 面板自己判断「有没有已撤销行」：它同时被生成/清理/隐藏三处复用，
@@ -35,6 +35,7 @@
     {{include "components/mcp_tokens.html" map(
         "Tokens", .Tokens, "csrf_token", .["csrf_token"], "oob", false,
         "MineOnly", .MineOnly)}}
+    {{yield listCardClose()}}
 </div>
 
 {{if !isset(.MineOnly) || !.MineOnly}}
@@ -78,9 +79,9 @@
                         <tbody>
                         {{range .Tools}}
                             <tr>
-                                <td><code>{{.Name}}</code></td>
-                                <td>{{.Description}}</td>
-                                <td><code>{{.Permission}}</code></td>
+                                <td data-label="{{t("aiMcpToolColNm", "工具")}}"><code>{{.Name}}</code></td>
+                                <td data-label="{{t("aiMcpToolDesc", "说明")}}">{{.Description}}</td>
+                                <td data-label="{{t("aiMcpToolPerm", "所需权限")}}"><code>{{.Permission}}</code></td>
                             </tr>
                         {{end}}
                         </tbody>

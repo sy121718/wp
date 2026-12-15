@@ -189,11 +189,11 @@
                 <tbody>
                 {{range _, b := .Bills}}
                 <tr>
-                    <td><code>{{ b.BillNo }}</code></td>
-                    <td>{{ b.Currency }} {{ b.Amount }} ({{ b.BaseAmount }})</td>
-                    <td>{{ b.BookedAt }}</td>
-                    <td>{{if b.DueAt}}{{ b.DueAt }}{{else}}—{{end}}</td>
-                    <td class="cell-wrap">{{if b.Remark}}{{ b.Remark }}{{else}}—{{end}}</td>
+                    <td data-label="{{ t("billNo", "账单号") }}"><code>{{ b.BillNo }}</code></td>
+                    <td data-label="{{ t("billAmount", "金额") }}">{{ b.Currency }} {{ b.Amount }} ({{ b.BaseAmount }})</td>
+                    <td data-label="{{ t("poBookedAt", "记账日") }}">{{ b.BookedAt }}</td>
+                    <td data-label="{{ t("poDueAt", "到期日") }}">{{if b.DueAt}}{{ b.DueAt }}{{else}}—{{end}}</td>
+                    <td class="cell-wrap" data-label="{{ t("purPhRemark", "备注") }}">{{if b.Remark}}{{ b.Remark }}{{else}}—{{end}}</td>
                 </tr>
                 {{end}}
                 </tbody>
@@ -213,11 +213,11 @@
                 <tbody>
                 {{range _, p := .Payments}}
                 <tr>
-                    <td><code>{{ p.PaymentNo }}</code></td>
-                    <td>{{ p.Method }}</td>
-                    <td>{{ p.Currency }} {{ p.Amount }} ({{ p.BaseAmount }})</td>
-                    <td>{{ p.PaidAt }}</td>
-                    <td class="cell-wrap">{{if p.Remark}}{{ p.Remark }}{{else}}—{{end}}</td>
+                    <td data-label="{{ t("poPayNo", "付款单号") }}"><code>{{ p.PaymentNo }}</code></td>
+                    <td data-label="{{ t("payMethod", "支付方式") }}">{{ p.Method }}</td>
+                    <td data-label="{{ t("billAmount", "金额") }}">{{ p.Currency }} {{ p.Amount }} ({{ p.BaseAmount }})</td>
+                    <td data-label="{{ t("poPaidAt", "付款日") }}">{{ p.PaidAt }}</td>
+                    <td class="cell-wrap" data-label="{{ t("purPhRemark", "备注") }}">{{if p.Remark}}{{ p.Remark }}{{else}}—{{end}}</td>
                 </tr>
                 {{end}}
                 </tbody>

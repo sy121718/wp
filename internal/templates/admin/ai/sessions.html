@@ -5,27 +5,23 @@
    数据：Rows / Total / Pagination / Filter / FilterOptions / CanViewSessions；
    MineOnly 版本供 /admin/my/ai-sessions 复用，创建人筛选由服务端固定。
 
-   列表只读，写动作的结论由提示页渲染；控件为原生 form / select / button。 *}
+   列表只读，写动作的结论由提示页渲染。 *}
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
-{{import "../partials/filter_controls.html"}}
-{{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("aiSessionTitle", "AI 会话")}}{{end}}{{end}}
+{{block topbarTitle()}}{{if .MineOnly ?? false}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("aiSessionTitle", "AI 会话")}}{{end}}{{end}}
 {{block body()}}
 
 {{canViewSessions := .CanViewSessions}}
 {{f := .Filter}}
-{{detailPath := "/admin/ai/sessions/detail"}}
-{{if isset(.MineOnly) && .MineOnly}}{{detailPath = "/admin/my/ai-sessions/detail"}}{{end}}
+{{mineOnly := .MineOnly ?? false}}
+{{detailPath := mineOnly ? "/admin/my/ai-sessions/detail" : "/admin/ai/sessions/detail"}}
 <div class="stack">
         {{if canViewSessions}}
         <div class="stack">
-            {{yield listFilterOpen()}}
-            <form method="get" action="{{ safeURL((isset(.SessionsAction) ? (.SessionsAction) : "/admin/ai/sessions")) }}" class="filter-fields" data-auto-filter>
-                    {* 区间走后台统一的时间筛选条（admin/partials/date_filter.html）。
-                       formAction 传空串、showActions="0"，提交与重置统一落在筛选末尾。 *}
+            <x-list-filter>
+            <form method="get" :action='(.SessionsAction ?? "") != "" ? .SessionsAction : "/admin/ai/sessions"' class="filter-fields" data-auto-filter>
+                    {* 区间走后台统一的时间筛选条（admin/partials/date_filter.html）。 *}
                     <div class="filter-field">
                         {{include "../partials/date_filter.html" map(
-
                             "idPrefix", "ai-sess",
                             "formAction", "",
                             "fromName", "from", "toName", "to",
@@ -35,55 +31,38 @@
                             "hint", "",
                             "showActions", "0")}}
                     </div>
-                    {{yield searchField(id="ai-sess-keyword", name="keyword", value=f.Keyword, placeholder=t("aiSessSearchPh", "搜索标题或会话标识"), ariaLabel=t("aiSessSearchPh", "搜索标题或会话标识"))}}
-                    {{yield segmentedOpen(label=t("aiSessColStatus", "状态"), ariaLabel=t("aiSessColStatus", "状态"))}}
-                        {{yield segmentedOpt(name="status", value="-1", label=t("aiSessStatusAll", "全部状态"), checked=f.Status == -1)}}
-                        {{yield segmentedOpt(name="status", value="1", label=t("aiSessStActive", "进行中"), checked=f.Status == 1)}}
-                        {{yield segmentedOpt(name="status", value="0", label=t("aiSessStArch", "已归档"), checked=f.Status == 0)}}
-                    {{yield segmentedClose()}}
-                    {{yield multiFilterOpen(id="ai-sess-provider", label=t("aiSessColProv", "供应商"), placeholder=t("aiSessAllProv", "全部供应商"))}}
-                        {{range _, p := .FilterOptions.Providers}}
-                        {{yield multiFilterOpt(name="provider", value=p, label=p, checked=(isset(f.ProviderKeys) && has(f.ProviderKeys, p)))}}
-                        {{end}}
-                    {{yield multiFilterClose()}}
-                    {{yield multiFilterOpen(id="ai-sess-model", label=t("aiSessColModel", "模型"), placeholder=t("aiSessAllModel", "全部模型"))}}
-                        {{range _, m := .FilterOptions.Models}}
-                        {{yield multiFilterOpt(name="model", value=m, label=m, checked=(isset(f.ModelIDs) && has(f.ModelIDs, m)))}}
-                        {{end}}
-                    {{yield multiFilterClose()}}
-                    {* 创建人只显示 id：AI 模块的契约面没有「按 id 批量取管理员名」的能力，
-                       为此跨模块查 admin 表会破坏表隔离（见 internal/module/CLAUDE.md）。
-                       「我的会话」已由服务端固定创建人，不再给这个筛选。 *}
-                    {{if !isset(.MineOnly) || !.MineOnly}}
-                    {{yield multiFilterOpen(id="ai-sess-user", label=t("aiSessUser", "创建人"), placeholder=t("aiSessAllUser", "全部创建人"))}}
-                        {{range _, uid := .FilterOptions.Creators}}
-                        {{yield multiFilterOpt(name="user", value=sprintf("%v", uid), label=sprintf("#%v", uid), checked=(isset(f.CreateBys) && has(f.CreateBys, uid)))}}
-                        {{end}}
-                    {{yield multiFilterClose()}}
-                    {{end}}
-                    {{hasFilter := f.From != "" || f.To != "" || f.Keyword != "" || f.Status != -1 || (isset(f.ProviderKeys) && len(f.ProviderKeys) > 0) || (isset(f.ModelIDs) && len(f.ModelIDs) > 0) || ((!isset(.MineOnly) || !.MineOnly) && isset(f.CreateBys) && len(f.CreateBys) > 0)}}
-                    {{yield filterReset(href=(isset(.SessionsAction) ? (.SessionsAction) : "/admin/ai/sessions"), active=hasFilter)}}
+                    <x-search name="keyword" :value="f.Keyword" t:placeholder="aiSessSearchPh|搜索标题或会话标识" />
+                    <x-segmented name="status" :value="f.Status" t:label="aiSessColStatus|状态">
+                        <option value="-1" t="aiSessStatusAll">全部状态</option>
+                        <option value="1"  t="aiSessStActive">进行中</option>
+                        <option value="0"  t="aiSessStArch">已归档</option>
+                    </x-segmented>
+                    <x-multiselect name="provider" :options=".FilterOptions.Providers" :value="f.ProviderKeys"
+                                   t:label="aiSessColProv|供应商" t:placeholder="aiSessAllProv|全部供应商" />
+                    <x-multiselect name="model" :options=".FilterOptions.Models" :value="f.ModelIDs"
+                                   t:label="aiSessColModel|模型" t:placeholder="aiSessAllModel|全部模型" />
+                    <x-multiselect x-if="!mineOnly" name="user" :options=".FilterOptions.Creators" :value="f.CreateBys"
+                                   t:label="aiSessUser|创建人" t:placeholder="aiSessAllUser|全部创建人" />
+                    <x-filter-reset :href='(.SessionsAction ?? "") != "" ? .SessionsAction : "/admin/ai/sessions"' :active="f.IsFiltered(mineOnly)" />
             </form>
-            {{yield listFilterClose()}}
+            </x-list-filter>
 
-            {{yield listCardOpen()}}
-                <span class="badge">{{t("aiSessListTotal", "共")}} {{.Total}}</span>
-                {{if !isset(.MineOnly) || !.MineOnly}}
-                <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/ai/overview", "from", f.From, "to", f.To) }}">{{t("aiOverviewLink", "用量概览")}}</a>
-                {{end}}
-                {{yield listCardTools()}}
-            {{yield listCardHeadClose()}}
-                <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiSessListTitle", "会话列表")}}">
+            <x-list-card>
+                <x-slot:actions>
+                    <span class="badge">{{t("aiSessListTotal", "共")}} {{.Total}}</span>
+                    <a x-if="!mineOnly" class="btn btn-sm btn-ghost" :href='queryURL("/admin/ai/overview", "from", f.From, "to", f.To)' t="aiOverviewLink">用量概览</a>
+                </x-slot:actions>
+                <div class="table-wrap table-scroll" tabindex="0" role="region" t:aria-label="aiSessListTitle|会话列表">
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th>{{t("aiSessColTitle", "标题")}}</th>
-                            <th>{{t("aiSessColProv", "供应商")}}</th>
-                            <th>{{t("aiSessColModel", "模型")}}</th>
-                            <th>{{t("aiSessColStatus", "状态")}}</th>
-                            <th>{{t("aiSessColEvents", "事件数")}}</th>
-                            <th>{{t("aiSessColTokens", "上下文 token")}}</th>
-                            <th>{{t("aiSessUpdated", "最后更新")}}</th>
+                            <th t="aiSessColTitle">标题</th>
+                            <th t="aiSessColProv">供应商</th>
+                            <th t="aiSessColModel">模型</th>
+                            <th t="aiSessColStatus">状态</th>
+                            <th t="aiSessColEvents">事件数</th>
+                            <th t="aiSessColTokens">上下文 token</th>
+                            <th t="aiSessUpdated">最后更新</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -99,19 +78,19 @@
                         {{detailHref := queryURL(detailPath, "id", r.ID, "status", f.Status, "from", f.From, "to", f.To, "keyword", f.Keyword)}}
                         {{range _, p := f.ProviderKeys}}{{detailHref = queryURL(detailHref, "provider", p)}}{{end}}
                         {{range _, m := f.ModelIDs}}{{detailHref = queryURL(detailHref, "model", m)}}{{end}}
-                        {{if !isset(.MineOnly) || !.MineOnly}}{{range _, uid := f.CreateBys}}{{detailHref = queryURL(detailHref, "user", uid)}}{{end}}{{end}}
+                        {{if !mineOnly}}{{range _, uid := f.CreateBys}}{{detailHref = queryURL(detailHref, "user", uid)}}{{end}}{{end}}
                         <tr>
-                            <td class="cell-wrap"><a class="row-title-link" href="{{ safeURL((detailHref)) }}">{{r.Title}}</a><br>{{badge("mute", r.SessionKey)}}</td>
-                            <td>{{if r.ProviderKey}}{{r.ProviderKey}}{{else}}—{{end}}</td>
-                            <td>{{if r.ModelID}}{{r.ModelID}}{{else}}—{{end}}</td>
-                            <td>{{if r.Status == 1}}{{badge("success", t("aiSessStActive", "进行中"))}}{{else}}{{badge("mute", t("aiSessStArch", "已归档"))}}{{end}}</td>
-                            <td>{{r.EventCount}}</td>
+                            <td class="cell-wrap" data-label="{{t("aiSessColTitle", "标题")}}"><a class="row-title-link" :href="detailHref">{{r.Title}}</a><br>{{badge("mute", r.SessionKey)}}</td>
+                            <td data-label="{{t("aiSessColProv", "供应商")}}">{{if r.ProviderKey}}{{r.ProviderKey}}{{else}}—{{end}}</td>
+                            <td data-label="{{t("aiSessColModel", "模型")}}">{{if r.ModelID}}{{r.ModelID}}{{else}}—{{end}}</td>
+                            <td data-label="{{t("aiSessColStatus", "状态")}}">{{if r.Status == 1}}{{badge("success", t("aiSessStActive", "进行中"))}}{{else}}{{badge("mute", t("aiSessStArch", "已归档"))}}{{end}}</td>
+                            <td data-label="{{t("aiSessColEvents", "事件数")}}">{{r.EventCount}}</td>
                             {* token 单元格是这一页的信息入口：总量本身没多少信息量，
                                「哪家供应商 / 哪个模型消耗的」才是要回答的问题。
                                悬浮卡由 ui/hovercard.js 渲染到 fixed 图层（不能放在 .table-scroll 里
                                用绝对定位，会被容器裁掉）；触屏点一下同样能开。
                                没有拆分数据时退回纯文本 —— 一个点了没反应的按钮比没有按钮更糟。 *}
-                            <td>
+                            <td data-label="{{t("aiSessColTokens", "上下文 token")}}">
                                 {{if len(row.Usage) == 0}}
                                 <span>{{r.ContextTokens}}</span>
                                 {{else}}
@@ -131,10 +110,10 @@
                                             <tbody>
                                                 {{range _, u := row.Usage}}
                                                 <tr>
-                                                    <td>{{if u.Unrecorded}}{{badge("mute", t("aiUsageNotSaved", "未记录"))}}{{else}}{{u.ProviderKey}}{{end}}</td>
-                                                    <td>{{if u.Unrecorded}}—{{else if u.ModelID}}{{u.ModelID}}{{else}}—{{end}}</td>
-                                                    <td>{{u.Events}}</td>
-                                                    <td>{{tokens(u.Tokens)}}</td>
+                                                    <td data-label="{{t("aiSessColProv", "供应商")}}">{{if u.Unrecorded}}{{badge("mute", t("aiUsageNotSaved", "未记录"))}}{{else}}{{u.ProviderKey}}{{end}}</td>
+                                                    <td data-label="{{t("aiSessColModel", "模型")}}">{{if u.Unrecorded}}—{{else if u.ModelID}}{{u.ModelID}}{{else}}—{{end}}</td>
+                                                    <td data-label="{{t("aiSessColEvents", "事件数")}}">{{u.Events}}</td>
+                                                    <td data-label="{{t("aiSessColTokens", "上下文 token")}}">{{tokens(u.Tokens)}}</td>
                                                 </tr>
                                                 {{end}}
                                             </tbody>
@@ -160,14 +139,14 @@
                                             <tbody>
                                                 {{range _, c := row.Calls.Rows}}
                                                 <tr>
-                                                    <td>{{dateTime(c.At)}}</td>
-                                                    <td>{{if c.ModelID}}{{c.ModelID}}{{else}}—{{end}}</td>
-                                                    <td>{{latency(c.LatencyMs)}}</td>
-                                                    <td>{{tokens(c.Tokens)}}</td>
+                                                    <td data-label="{{t("aiCallsColTime", "时间")}}">{{dateTime(c.At)}}</td>
+                                                    <td data-label="{{t("aiSessColModel", "模型")}}">{{if c.ModelID}}{{c.ModelID}}{{else}}—{{end}}</td>
+                                                    <td data-label="{{t("aiCallsColLat", "耗时")}}">{{latency(c.LatencyMs)}}</td>
+                                                    <td data-label="{{t("aiCallsTokens", "Token")}}">{{tokens(c.Tokens)}}</td>
                                                     {* 失败那一格按错误 key 取词（缺词落「调用失败」兜底），
                                                        排查时要知道是「供应商不存在」还是「上游非 2xx」——
                                                        service 只交 key，文案在这里取。 *}
-                                                    <td>{{if c.OK}}{{badge("success", t("aiCallsOk", "成功"))}}{{else}}{{badge("warning", t(c.ErrorKey, "调用失败"))}}{{end}}</td>
+                                                    <td data-label="{{t("aiCallsColSt", "状态")}}">{{if c.OK}}{{badge("success", t("aiCallsOk", "成功"))}}{{else}}{{badge("warning", t(c.ErrorKey, "调用失败"))}}{{end}}</td>
                                                 </tr>
                                                 {{end}}
                                             </tbody>
@@ -177,14 +156,14 @@
                                 </span>
                                 {{end}}
                             </td>
-                            <td>{{r.UpdateTime}}</td>
+                            <td data-label="{{t("aiSessUpdated", "最后更新")}}">{{r.UpdateTime}}</td>
                         </tr>
                         {{end}}
                         {{end}}
                     </tbody>
                 </table>
                 </div>
-            {{yield listCardClose()}}
+            </x-list-card>
 
             {* 分页按钮窗口与每页链接归模板的共享能力（partials/pagination.html + pkg/pagination），
                后端只交 Pagination 事实（Total / Page / Limit）。 *}

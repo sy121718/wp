@@ -29,7 +29,7 @@
         </tr></thead>
         <tbody>
             {{range _, r := .URLs}}
-            <tr><td><code>{{r.URL}}</code></td><td>{{if r.Lastmod}}{{r.Lastmod}}{{else}}—{{end}}</td></tr>
+            <tr><td data-label="URL"><code>{{r.URL}}</code></td><td data-label="{{t("trfSitemapDate", "最后修改")}}">{{if r.Lastmod}}{{r.Lastmod}}{{else}}—{{end}}</td></tr>
             {{else}}
             <tr><td colspan="2">{{include "../../partials/empty_state.html" map("title", t("trfSitemapEmpty", "Sitemap 为空"))}}</td></tr>
             {{end}}

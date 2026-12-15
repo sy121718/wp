@@ -94,8 +94,8 @@
                     {{range i, row := rows}}
                     <tr>
                         <td class="col-check">{{if canManage}}<a class="row-title-link" href="{{ queryURL("/admin/i18n/edit", "key", row.Key, "lang", firstLang) }}"><code>{{row.Key}}</code></a>{{else}}<code>{{row.Key}}</code>{{end}}{{if row.Customized}} {{badge("warning", t("lngEditedTag", "已改"))}}{{end}}</td>
-                        <td><code>{{row.Scope}}</code></td>
-                        <td>{{row.Category}}</td>
+                        <td data-label="{{ t("lngLblScope", "作用域") }}"><code>{{row.Scope}}</code></td>
+                        <td data-label="{{ t("lngLblCategory", "分类") }}">{{row.Category}}</td>
                         {{range j, cell := row.Cells}}
                         <td class="cell-wrap">
                             <div class="cell-head">
@@ -117,7 +117,7 @@
                             {{end}}{{end}}
                         </td>
                         {{end}}
-                        <td>{{row.UpdateTime}}</td>
+                        <td data-label="{{ t("lngLblUpdatedAt", "更新时间") }}">{{row.UpdateTime}}</td>
                     </tr>
                     {{end}}
                     {{end}}

@@ -122,7 +122,31 @@
                 });
             });
 
-            if (openBtn) openBtn.addEventListener('click', function () { host.classList.add('is-drawer-open'); });
-            if (closeBtn) closeBtn.addEventListener('click', function () { host.classList.remove('is-drawer-open'); });
+            var drawer = host.querySelector<HTMLElement>('[data-ce-panel]');
+            var setDrawerOpen = function (open: boolean) {
+                host.classList.toggle('is-drawer-open', open);
+                if (openBtn) openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+            if (openBtn) {
+                openBtn.setAttribute('aria-expanded', host.classList.contains('is-drawer-open') ? 'true' : 'false');
+                openBtn.addEventListener('click', function () {
+                    setDrawerOpen(!host.classList.contains('is-drawer-open'));
+                });
+            }
+            if (closeBtn) closeBtn.addEventListener('click', function () { setDrawerOpen(false); });
+            document.addEventListener('keydown', function (e: KeyboardEvent) {
+                if (e.key === 'Escape' && host.classList.contains('is-drawer-open')) {
+                    setDrawerOpen(false);
+                    if (openBtn) openBtn.focus();
+                }
+            });
+            document.addEventListener('click', function (e: MouseEvent) {
+                if (!host.classList.contains('is-drawer-open')) return;
+                var target = e.target as Node | null;
+                if (!target) return;
+                if (drawer && drawer.contains(target)) return;
+                if (openBtn && openBtn.contains(target)) return;
+                setDrawerOpen(false);
+            });
         });
     }

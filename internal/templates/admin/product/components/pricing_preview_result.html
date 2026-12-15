@@ -17,9 +17,9 @@
             {{end}}
             {{range _, line := preview.Lines}}
             <tr>
-                <td>{{line.ProductName}}</td><td><code>{{line.SKUCode}}</code></td>
-                <td>{{amountDash(line.CostPrice)}}</td><td>{{amount(line.OldPrice)}}</td><td><strong>{{amount(line.NewPrice)}}</strong></td><td>{{if line.Diff > 0}}+{{end}}{{amount(line.Diff)}}</td>
-                <td><span class="badge {{if line.Status == "changed"}}badge-ok{{else}}badge-mute{{end}}">{{if line.Status == "changed"}}{{t("prLineChange", "改价")}}{{else}}{{t("prLineSame", "不变")}}{{end}}</span> <span class="hint">{{line.Reason}}</span></td>
+                <td data-label="{{t("prProd", "商品")}}">{{line.ProductName}}</td><td data-label="SKU"><code>{{line.SKUCode}}</code></td>
+                <td data-label="{{t("prCostPrice", "成本价")}}">{{amountDash(line.CostPrice)}}</td><td data-label="{{t("prOldPrice", "原价")}}">{{amount(line.OldPrice)}}</td><td data-label="{{t("prNewPrice", "新价")}}"><strong>{{amount(line.NewPrice)}}</strong></td><td data-label="{{t("prDiff", "差值")}}">{{if line.Diff > 0}}+{{end}}{{amount(line.Diff)}}</td>
+                <td data-label="{{t("prResult", "结果")}}"><span class="badge {{if line.Status == "changed"}}badge-ok{{else}}badge-mute{{end}}">{{if line.Status == "changed"}}{{t("prLineChange", "改价")}}{{else}}{{t("prLineSame", "不变")}}{{end}}</span> <span class="hint">{{line.Reason}}</span></td>
             </tr>
             {{end}}
             </tbody>

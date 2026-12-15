@@ -48,11 +48,11 @@
                     <tbody>
                     {{range _, it := a.Items}}
                     <tr>
-                        <td>{{it.ProductName}}</td>
-                        <td><code>{{it.SKUCode}}</code></td>
-                        <td>{{amount(it.OldPrice)}}</td>
-                        <td><strong>{{amount(it.NewPrice)}}</strong></td>
-                        <td>{{if it.Diff > 0}}+{{end}}{{amount(it.Diff)}}</td>
+                        <td data-label="{{ t("prProd", "商品") }}">{{it.ProductName}}</td>
+                        <td data-label="SKU"><code>{{it.SKUCode}}</code></td>
+                        <td data-label="{{ t("prOldPrice", "原价") }}">{{amount(it.OldPrice)}}</td>
+                        <td data-label="{{ t("prNewPrice", "新价") }}"><strong>{{amount(it.NewPrice)}}</strong></td>
+                        <td data-label="{{ t("prDiff", "差值") }}">{{if it.Diff > 0}}+{{end}}{{amount(it.Diff)}}</td>
                     </tr>
                     {{end}}
                     </tbody>

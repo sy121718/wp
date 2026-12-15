@@ -256,15 +256,15 @@
                     {{end}}
                     {{range _, v := p.Variants}}
                     <tr data-variant-row data-variant-id="{{v.ID}}" data-option-values="{{if len(v.OptionValues) > 0}}{{"" + v.OptionValues}}{{else}}{}{{end}}">
-                        <td><input type="text" class="form-input" data-variant-sku value="{{v.SKUCode}}" aria-label="{{ t("pVarSkuLabel", "SKU 编码（可编辑）") }}"></td>
-                        <td><span data-product-spec="{{v.ID}}"></span></td>
-                        <td>{{amount(v.Price)}}</td>
-                        <td>{{amountDash(v.ComparePrice)}}</td>
-                        <td>
+                        <td data-label="SKU"><input type="text" class="form-input" data-variant-sku value="{{v.SKUCode}}" aria-label="{{ t("pVarSkuLabel", "SKU 编码（可编辑）") }}"></td>
+                        <td data-label="{{ t("pSpec", "规格") }}"><span data-product-spec="{{v.ID}}"></span></td>
+                        <td data-label="{{ t("pPrice", "价格") }}">{{amount(v.Price)}}</td>
+                        <td data-label="{{ t("pComparePrice", "对比价") }}">{{amountDash(v.ComparePrice)}}</td>
+                        <td data-label="{{ t("pSkuBasis", "SKU 构成") }}">
                             {{if len(v.SKULines) == 0}}<span class="text-mute">{{ t("pNoSkuWarn", "未配置 SKU") }}</span>{{else}}{{range i, l := v.SKULines}}{{if i > 0}}、{{end}}{{l.SKUCode}}×{{l.Qty}}{{end}}{{end}}
                         </td>
-                        <td>{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
-                        <td>{{v.Available}}</td>
+                        <td data-label="{{ t("pOn", "启用") }}">{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
+                        <td data-label="{{ t("pStock", "库存") }}">{{v.Available}}</td>
                         <td class="col-actions">
                             <a class="btn btn-sm" href="{{ route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode) }}">{{ t("pVarStockLink", "各仓库存") }}</a>
                             <button type="button" class="btn btn-sm btn-danger" data-variant-remove>{{ t("pVarRemove", "移除") }}</button>
@@ -445,8 +445,8 @@
                         {{range _, v := p.Variants}}
                         <tr>
                             <td class="col-check"><input type="checkbox" name="variantIds" value="{{v.ID}}" aria-label="{{ t("uiBulkSelectRow", "选择该行") }}"></td>
-                            <td><code>{{ v.SKUCode }}</code></td>
-                            <td>{{ amount(v.Price) }}</td>
+                            <td data-label="{{ t("skuColCode", "SKU 编码") }}"><code>{{ v.SKUCode }}</code></td>
+                            <td data-label="{{ t("pPrice", "价格") }}">{{ amount(v.Price) }}</td>
                         </tr>
                         {{end}}
                         </tbody>

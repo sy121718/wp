@@ -90,10 +90,10 @@
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
-                    <td><div class="tree-cell" style="--tree-depth:{{r.Depth}}">{{if canUpdate}}<a class="row-title-link" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>{{else}}{{if r.Depth > 0}}↳ {{end}}{{r.Title}}{{end}}</div></td>
-                    <td><code>{{r.Path}}</code></td>
-                    <td>{{targetLabel}}</td>
-                    <td>
+                    <td data-label="{{t("navColItem", "菜单项")}}"><div class="tree-cell" style="--tree-depth:{{r.Depth}}">{{if canUpdate}}<a class="row-title-link" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>{{else}}{{if r.Depth > 0}}↳ {{end}}{{r.Title}}{{end}}</div></td>
+                    <td data-label="{{t("navColLink", "链接")}}"><code>{{r.Path}}</code></td>
+                    <td data-label="{{t("navColTarget", "打开方式")}}">{{targetLabel}}</td>
+                    <td data-label="{{t("navColSort", "排序")}}">
                         <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-up-{{r.ID}}" class="btn btn-sm btn-icon" {{if r.First}}disabled{{end}} title="{{t("navTitleUp", "上移")}}" aria-label="{{t("navTitleUp", "上移")}}">↑</button></span>
                         <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-down-{{r.ID}}" class="btn btn-sm btn-icon" {{if r.Last}}disabled{{end}} title="{{t("navTitleDown", "下移")}}" aria-label="{{t("navTitleDown", "下移")}}">↓</button></span>
                     </td>

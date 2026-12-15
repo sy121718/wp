@@ -50,18 +50,18 @@
                 <tbody>
                     {{range _, node := .Nodes}}
                     <tr>
-                        <td><code>{{node.Key}}</code>{{if node.DependsOn}}<div class="form-hint">← {{node.DependsOn}}</div>{{end}}</td>
-                        <td>{{if node.Title}}{{node.Title}}{{else}}{{node.Role}}{{end}}</td>
-                        <td>{{if node.State == "pending"}}{{badge("mute", t("aiNodeWait", "待领取"))}}
+                        <td data-label="{{t("aiJobNodeKey", "节点")}}"><code>{{node.Key}}</code>{{if node.DependsOn}}<div class="form-hint">← {{node.DependsOn}}</div>{{end}}</td>
+                        <td data-label="{{t("aiJobNodeRole", "角色")}}">{{if node.Title}}{{node.Title}}{{else}}{{node.Role}}{{end}}</td>
+                        <td data-label="{{t("aiTaskStatus", "状态")}}">{{if node.State == "pending"}}{{badge("mute", t("aiNodeWait", "待领取"))}}
                         {{else if node.State == "running"}}{{badge("info", t("aiJobRunning", "运行中"))}}
                         {{else if node.State == "succeeded"}}{{badge("success", t("aiJobSucceeded", "已完成"))}}
                         {{else if node.State == "failed"}}{{badge("danger", t("aiJobFailed", "失败"))}}
                         {{else}}{{badge("mute", t("aiJobCancelled", "已取消"))}}{{end}}</td>
-                        <td>{{node.Attempts}}</td>
-                        <td><code>{{node.Result}}</code></td>
-                        <td><code>{{node.Evidence}}</code></td>
-                        <td>{{if node.Error}}{{node.Error}}{{else}}—{{end}}</td>
-                        <td>{{node.StartedAt}}{{if node.FinishedAt}}<div class="form-hint">{{node.FinishedAt}}</div>{{end}}</td>
+                        <td data-label="{{t("aiNodeTries", "尝试")}}">{{node.Attempts}}</td>
+                        <td data-label="{{t("aiJobNodeResult", "结果")}}"><code>{{node.Result}}</code></td>
+                        <td data-label="{{t("aiNodeProof", "证据")}}"><code>{{node.Evidence}}</code></td>
+                        <td data-label="{{t("aiJobNodeError", "失败原因")}}">{{if node.Error}}{{node.Error}}{{else}}—{{end}}</td>
+                        <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{node.StartedAt}}{{if node.FinishedAt}}<div class="form-hint">{{node.FinishedAt}}</div>{{end}}</td>
                     </tr>
                     {{else}}
                     <tr><td colspan="8">{{include "../partials/empty_state.html" map("title", t("aiJobNoNodes", "没有节点"))}}</td></tr>
@@ -87,13 +87,13 @@
                 <tbody>
                     {{range _, call := .ToolCalls}}
                     <tr>
-                        <td><code>{{call.Operation}}</code></td>
-                        <td>{{call.Target}}</td>
-                        <td>{{if call.Status == "started"}}{{badge("info", t("aiToolStarted", "已发起"))}}{{else if call.Status == "succeeded"}}{{badge("success", t("aiToolSucceeded", "成功"))}}{{else if call.Status == "failed"}}{{badge("danger", t("aiToolFailed", "失败"))}}{{else if call.Status == "unknown"}}{{badge("warning", t("aiToolUnknown", "结果未知"))}}{{else}}{{call.Status}}{{end}}</td>
-                        <td>{{call.Attempt}}</td>
-                        <td><code>{{call.Readback}}</code></td>
-                        <td>{{if call.Error}}{{call.Error}}{{else}}—{{end}}</td>
-                        <td>{{call.CreatedAt}}</td>
+                        <td data-label="{{t("aiToolOp", "操作")}}"><code>{{call.Operation}}</code></td>
+                        <td data-label="{{t("aiReviewTarget", "对象")}}">{{call.Target}}</td>
+                        <td data-label="{{t("aiTaskStatus", "状态")}}">{{if call.Status == "started"}}{{badge("info", t("aiToolStarted", "已发起"))}}{{else if call.Status == "succeeded"}}{{badge("success", t("aiToolSucceeded", "成功"))}}{{else if call.Status == "failed"}}{{badge("danger", t("aiToolFailed", "失败"))}}{{else if call.Status == "unknown"}}{{badge("warning", t("aiToolUnknown", "结果未知"))}}{{else}}{{call.Status}}{{end}}</td>
+                        <td data-label="{{t("aiNodeTries", "尝试")}}">{{call.Attempt}}</td>
+                        <td data-label="{{t("aiToolRead", "读回")}}"><code>{{call.Readback}}</code></td>
+                        <td data-label="{{t("aiJobNodeError", "失败原因")}}">{{if call.Error}}{{call.Error}}{{else}}—{{end}}</td>
+                        <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{call.CreatedAt}}</td>
                     </tr>
                     {{else}}
                     <tr><td colspan="7">{{include "../partials/empty_state.html" map("title", t("aiToolNone", "没有工具调用"))}}</td></tr>
@@ -115,7 +115,7 @@
                 </tr></thead>
                 <tbody>
                     {{range _, event := .Events}}
-                    <tr><td>{{event.Seq}}</td><td><code>{{event.Kind}}</code></td><td><code>{{event.Payload}}</code></td><td>{{event.CreatedAt}}</td></tr>
+                    <tr><td data-label="{{t("aiJobEventSeq", "序号")}}">{{event.Seq}}</td><td data-label="{{t("aiJobEventKind", "事件")}}"><code>{{event.Kind}}</code></td><td data-label="{{t("aiEventData", "数据")}}"><code>{{event.Payload}}</code></td><td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{event.CreatedAt}}</td></tr>
                     {{else}}
                     <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("aiJobNoEvents", "没有事件"))}}</td></tr>
                     {{end}}
@@ -137,7 +137,7 @@
                 </tr></thead>
                 <tbody>
                     {{range _, approval := .Approvals}}
-                    <tr><td><code>{{approval.Operation}}</code></td><td>{{approval.Target}}</td><td>{{if approval.Status == "pending"}}{{badge("warning", t("aiAprPending", "待审批"))}}{{else if approval.Status == "approved"}}{{badge("success", t("aiAprApproved", "已通过"))}}{{else if approval.Status == "rejected"}}{{badge("danger", t("aiAprRejected", "已驳回"))}}{{else}}{{approval.Status}}{{end}}</td><td>{{approval.ExpiresAt}}</td><td>{{if approval.Note}}{{approval.Note}}{{else}}—{{end}}</td></tr>
+                    <tr><td data-label="{{t("aiOperation", "操作")}}"><code>{{approval.Operation}}</code></td><td data-label="{{t("aiReviewTarget", "对象")}}">{{approval.Target}}</td><td data-label="{{t("aiTaskStatus", "状态")}}">{{if approval.Status == "pending"}}{{badge("warning", t("aiAprPending", "待审批"))}}{{else if approval.Status == "approved"}}{{badge("success", t("aiAprApproved", "已通过"))}}{{else if approval.Status == "rejected"}}{{badge("danger", t("aiAprRejected", "已驳回"))}}{{else}}{{approval.Status}}{{end}}</td><td data-label="{{t("aiReviewExpires", "有效期")}}">{{approval.ExpiresAt}}</td><td data-label="{{t("aiReviewNote", "审批说明")}}">{{if approval.Note}}{{approval.Note}}{{else}}—{{end}}</td></tr>
                     {{else}}
                     <tr><td colspan="5">{{include "../partials/empty_state.html" map("title", t("aiApprovalNone", "没有审批"))}}</td></tr>
                     {{end}}
@@ -158,7 +158,7 @@
                 </tr></thead>
                 <tbody>
                     {{range _, verdict := .Verdicts}}
-                    <tr><td>{{if verdict.Decision == "pass"}}{{badge("success", t("aiVerdictPass", "通过"))}}{{else if verdict.Decision == "revise"}}{{badge("warning", t("aiVerdictRevise", "返工"))}}{{else}}{{badge("danger", t("aiVerdictReject", "拒绝"))}}{{end}}</td><td>{{verdict.Writer}} / {{verdict.Reviewer}}</td><td>{{if verdict.Note}}{{verdict.Note}}{{else}}—{{end}}</td><td>{{verdict.CreatedAt}}</td></tr>
+                    <tr><td data-label="{{t("aiReviewVerdict", "结论")}}">{{if verdict.Decision == "pass"}}{{badge("success", t("aiVerdictPass", "通过"))}}{{else if verdict.Decision == "revise"}}{{badge("warning", t("aiVerdictRevise", "返工"))}}{{else}}{{badge("danger", t("aiVerdictReject", "拒绝"))}}{{end}}</td><td data-label="{{t("aiReviewActors", "writer / reviewer")}}">{{verdict.Writer}} / {{verdict.Reviewer}}</td><td data-label="{{t("aiReviewNote", "审批说明")}}">{{if verdict.Note}}{{verdict.Note}}{{else}}—{{end}}</td><td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{verdict.CreatedAt}}</td></tr>
                     {{else}}
                     <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("aiVerdictsNone", "还没有复核结论"))}}</td></tr>
                     {{end}}

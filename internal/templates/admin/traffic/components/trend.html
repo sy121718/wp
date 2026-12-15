@@ -57,16 +57,16 @@
             {{else}}
             {{range _, p := .Points}}
             <tr>
-                <td>{{p.Day}}</td>
-                <td>{{if p.HasSite}}{{p.SiteViews}}{{else}}—{{end}}</td>
-                <td>{{if p.HasSite}}{{p.SiteVisitors}}{{else}}—{{end}}</td>
+                <td data-label="{{t("trfDay", "日期")}}">{{p.Day}}</td>
+                <td data-label="{{t("trfSitePV", "总浏览数")}}">{{if p.HasSite}}{{p.SiteViews}}{{else}}—{{end}}</td>
+                <td data-label="{{t("trfSiteUV", "独立访客")}}">{{if p.HasSite}}{{p.SiteVisitors}}{{else}}—{{end}}</td>
                 {{if showGSC}}
-                <td>{{if p.GSCReady}}{{fixed(p.GSCClicks, 0)}}{{else}}—{{end}}</td>
-                <td>{{if p.GSCReady}}{{fixed(p.GSCImpressions, 0)}}{{else}}—{{end}}</td>
+                <td data-label="GSC {{t("trfClicks", "点击")}}">{{if p.GSCReady}}{{fixed(p.GSCClicks, 0)}}{{else}}—{{end}}</td>
+                <td data-label="GSC {{t("trfImpr", "曝光")}}">{{if p.GSCReady}}{{fixed(p.GSCImpressions, 0)}}{{else}}—{{end}}</td>
                 {{end}}
                 {{if showGA4}}
-                <td>{{if p.GA4Ready}}{{fixed(p.GA4Sessions, 0)}}{{else}}—{{end}}</td>
-                <td>{{if p.GA4Ready}}{{fixed(p.GA4Users, 0)}}{{else}}—{{end}}</td>
+                <td data-label="GA4 {{t("trfSessions", "会话")}}">{{if p.GA4Ready}}{{fixed(p.GA4Sessions, 0)}}{{else}}—{{end}}</td>
+                <td data-label="GA4 {{t("trfUsers", "日均用户")}}">{{if p.GA4Ready}}{{fixed(p.GA4Users, 0)}}{{else}}—{{end}}</td>
                 {{end}}
             </tr>
             {{end}}

@@ -123,7 +123,7 @@
                             </td></tr>
                             {{else}}
                             {{range _, p := paths}}
-                            <tr><td><code>{{p.Path}}</code></td><td>{{p.Views}}</td><td>{{p.Visitors}}</td></tr>
+                            <tr><td data-label="{{t("trfColPath", "页面路径")}}"><code>{{p.Path}}</code></td><td data-label="{{t("trfSitePV", "总浏览数")}}">{{p.Views}}</td><td data-label="{{t("trfSiteUV", "独立访客")}}">{{p.Visitors}}</td></tr>
                             {{end}}
                             {{end}}
                         </tbody>
@@ -146,7 +146,7 @@
                             <tr><td colspan="2" class="cell-wrap">{{include "../partials/empty_state.html" map("title", rankEmptyTitle)}}</td></tr>
                         {{else}}
                             {{range _, trail := .Trails}}
-                            <tr><td>{{dateTimeSecond(trail.LastView)}}</td><td class="cell-wrap">{{range i, path := trail.Paths}}{{if i > 0}}&nbsp; {{end}}<code>{{i + 1}}. {{path}}</code>{{end}}</td></tr>
+                            <tr><td data-label="{{t("trfTrailLast", "最后浏览时间")}}">{{dateTimeSecond(trail.LastView)}}</td><td class="cell-wrap" data-label="{{t("trfTrailPages", "浏览顺序（最近 8 页）")}}">{{range i, path := trail.Paths}}{{if i > 0}}&nbsp; {{end}}<code>{{i + 1}}. {{path}}</code>{{end}}</td></tr>
                             {{end}}
                         {{end}}
                         </tbody>
@@ -168,7 +168,7 @@
                             </td></tr>
                             {{else}}
                             {{range _, r := referrers}}
-                            <tr><td>{{if r.Value == ""}}<span class="muted">{{t("trfRefNone", "直接访问 / 无来源")}}</span>{{else}}<code>{{r.Value}}</code>{{end}}</td><td>{{r.Views}}</td><td>{{r.Visitors}}</td></tr>
+                            <tr><td data-label="{{t("trfTabRef", "来源域")}}">{{if r.Value == ""}}<span class="muted">{{t("trfRefNone", "直接访问 / 无来源")}}</span>{{else}}<code>{{r.Value}}</code>{{end}}</td><td data-label="{{t("trfSitePV", "总浏览数")}}">{{r.Views}}</td><td data-label="{{t("trfSiteUV", "独立访客")}}">{{r.Visitors}}</td></tr>
                             {{end}}
                             {{end}}
                         </tbody>
@@ -191,7 +191,7 @@
                             </td></tr>
                             {{else}}
                             {{range _, r := uaClasses}}
-                            <tr><td><code>{{r.Value}}</code></td><td>{{r.Views}}</td><td>{{r.Visitors}}</td></tr>
+                            <tr><td data-label="{{t("trfTabUA", "设备分类")}}"><code>{{r.Value}}</code></td><td data-label="{{t("trfSitePV", "总浏览数")}}">{{r.Views}}</td><td data-label="{{t("trfSiteUV", "独立访客")}}">{{r.Visitors}}</td></tr>
                             {{end}}
                             {{end}}
                         </tbody>
@@ -214,7 +214,7 @@
                             </td></tr>
                             {{else}}
                             {{range _, r := langs}}
-                            <tr><td>{{if r.Value == ""}}<span class="muted">{{t("trfLangNone", "未上报")}}</span>{{else}}<code>{{r.Value}}</code>{{end}}</td><td>{{r.Views}}</td><td>{{r.Visitors}}</td></tr>
+                            <tr><td data-label="{{t("trfTabLang", "语言")}}">{{if r.Value == ""}}<span class="muted">{{t("trfLangNone", "未上报")}}</span>{{else}}<code>{{r.Value}}</code>{{end}}</td><td data-label="{{t("trfSitePV", "总浏览数")}}">{{r.Views}}</td><td data-label="{{t("trfSiteUV", "独立访客")}}">{{r.Visitors}}</td></tr>
                             {{end}}
                             {{end}}
                         </tbody>
@@ -241,11 +241,11 @@
                             {{else}}
                             {{range _, q := topQueries}}
                             <tr>
-                                <td>{{q.Key}}</td>
-                                <td>{{fixed(q.Clicks, 0)}}</td>
-                                <td>{{fixed(q.Impressions, 0)}}</td>
-                                <td>{{percent(q.CTR * 100, 1)}}</td>
-                                <td>{{fixed(q.Position, 1)}}</td>
+                                <td data-label="{{t("trfColQuery", "搜索词")}}">{{q.Key}}</td>
+                                <td data-label="{{t("trfClicks", "点击")}}">{{fixed(q.Clicks, 0)}}</td>
+                                <td data-label="{{t("trfImpr", "曝光")}}">{{fixed(q.Impressions, 0)}}</td>
+                                <td data-label="{{t("trfCtr", "点击率")}}">{{percent(q.CTR * 100, 1)}}</td>
+                                <td data-label="{{t("trfPos", "平均排名")}}">{{fixed(q.Position, 1)}}</td>
                             </tr>
                             {{end}}
                             {{end}}

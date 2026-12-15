@@ -1,5 +1,6 @@
 {{extends "../layout.html"}}
 {{import "../partials/alert_shell.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("rptReports", "报告与机会")}}{{end}}
 {{block topbarTitle()}}{{t("rptReports", "报告与机会")}}{{end}}
 {{block body()}}
@@ -36,8 +37,9 @@
         {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="/admin/system/google">` + t("trfGoGoogle", "去连接 Google") + `</a>`)}}
     {{yield alertClose()}}
     {{end}}
-    <section class="card card-body">
-        <h2>{{t("rptRun", "运行报告")}}</h2>
+    <details class="card section-fold">
+        <summary class="card-header"><span class="card-title">{{t("rptRun", "运行报告")}}</span></summary>
+        <div class="card-body">
         <form id="report-run-form" data-write hx-post="/admin/traffic/reports/run"
               hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
@@ -49,7 +51,7 @@
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label req" for="report-id">{{t("rptReport", "报告")}}</label>
-                    <select class="form-input" id="report-id" name="report">
+                    <select class="form-select" id="report-id" name="report">
                         {{range _, r := .Reports}}
                         <option value="{{r.ID}}">{{t(r.TitleKey, r.TitleFallback)}}</option>
                         {{end}}
@@ -70,10 +72,12 @@
             </div>
             {{include "../partials/form_actions.html" map("form", "report-run-form", "saveLabel", t("rptRunAction", "运行"), "allowed", true)}}
         </form>
-    </section>
+        </div>
+    </details>
 
-    <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("rptRecent", "最近运行")}}</span></div>
+    {{yield listCardOpen(title=t("rptRecent", "最近运行"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("rptRecent", "最近运行")}}">
             <table class="data-table">
                 <thead><tr>
@@ -82,17 +86,17 @@
                     <th>{{t("trfCrawlStatus", "状态")}}</th>
                     <th>{{t("trfCrawlStarted", "开始")}}</th>
                     <th>{{t("rptColFinished", "完成")}}</th>
-                    <th></th>
+                    <th class="col-actions">{{t("uiColActions", "操作")}}</th>
                 </tr></thead>
                 <tbody>
                     {{range _, r := .Runs}}
                     <tr>
-                        <td>{{r.ID}}</td>
-                        <td>{{t(r.TitleKey, r.TitleFallback)}}</td>
-                        <td>{{taskBadge(r.Status)}}</td>
-                        <td>{{r.StartedAt}}</td>
-                        <td>{{if r.FinishedAt}}{{r.FinishedAt}}{{else}}—{{end}}</td>
-                        <td class="action-row">
+                        <td data-label="#">{{r.ID}}</td>
+                        <td data-label="{{t("rptReport", "报告")}}">{{t(r.TitleKey, r.TitleFallback)}}</td>
+                        <td data-label="{{t("trfCrawlStatus", "状态")}}">{{taskBadge(r.Status)}}</td>
+                        <td data-label="{{t("trfCrawlStarted", "开始")}}">{{r.StartedAt}}</td>
+                        <td data-label="{{t("rptColFinished", "完成")}}">{{if r.FinishedAt}}{{r.FinishedAt}}{{else}}—{{end}}</td>
+                        <td class="col-actions">
                             <a class="btn btn-ghost" href="{{ route("admin.seo.trafficReports", "project", sel) }}"
                                hx-get="/admin/traffic/report-runs?project={{sel}}&run={{r.ID}}"
                                hx-target="#report-run" hx-swap="innerHTML">{{t("trfCrawlView", "查看")}}</a>
@@ -116,7 +120,7 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
 
     <div id="report-run" class="stack" aria-live="polite">
         {{include "../partials/empty_state.html" map("title", t("rptNoReport", "还没有选择报告"))}}

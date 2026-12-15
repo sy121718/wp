@@ -30,13 +30,23 @@ export function initPromoteTemplate(meta: EditorMeta, request: RequestFn): void 
     var noNameText = button.getAttribute('data-promote-noname') || '';
     // 默认实体类型来自画布元数据（宿主打开的是哪个实体），自由页为空时用下拉首项。
     var defaultEntity = String(meta.entityType || '').trim();
+    var closeTimer: number | null = null;
+
+    function clearCloseTimer(): void {
+        if (closeTimer !== null) {
+            window.clearTimeout(closeTimer);
+            closeTimer = null;
+        }
+    }
 
     function say(text: string): void {
         if (msg) msg.textContent = text;
     }
 
     function close(): void {
+        clearCloseTimer();
         panel!.hidden = true;
+        button!.setAttribute('aria-expanded', 'false');
         send!.disabled = false;
     }
 
@@ -45,8 +55,11 @@ export function initPromoteTemplate(meta: EditorMeta, request: RequestFn): void 
         return canvas && canvas.doc ? canvas.doc : null;
     }
 
+    button.setAttribute('aria-expanded', 'false');
     button.addEventListener('click', function () {
+        clearCloseTimer();
         panel!.hidden = false;
+        button!.setAttribute('aria-expanded', 'true');
         say('');
         if (defaultEntity) {
             for (var i = 0; i < entitySelect!.options.length; i++) {
@@ -63,7 +76,15 @@ export function initPromoteTemplate(meta: EditorMeta, request: RequestFn): void 
 
     if (cancel) cancel.addEventListener('click', close);
 
+    document.addEventListener('keydown', function (e: KeyboardEvent) {
+        if (e.key === 'Escape' && !panel!.hidden) {
+            close();
+            button!.focus();
+        }
+    });
+
     send.addEventListener('click', function () {
+        clearCloseTimer();
         var doc = currentDoc();
         if (!doc) {
             say(emptyText);
@@ -88,7 +109,7 @@ export function initPromoteTemplate(meta: EditorMeta, request: RequestFn): void 
             say(doneText);
             send!.disabled = false;
             nameInput!.value = '';
-            window.setTimeout(close, 1600);
+            closeTimer = window.setTimeout(close, 1600);
         }).catch(function (error: Error) {
             say(error && error.message ? error.message : '');
             send!.disabled = false;

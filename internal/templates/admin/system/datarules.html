@@ -72,14 +72,14 @@
                 {{range _, r := .Rows}}
                 <tr data-filter-text="{{r.RuleName}} {{r.Domain}} {{r.Remark}}">
                 {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
-                <td>{{if isset(.Buttons["datarule.update"])}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{r.ID}}"
+                <td data-label="{{ t("ruleColName", "规则名称") }}">{{if isset(.Buttons["datarule.update"])}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{r.ID}}"
                         hx-get="{{ route("admin.system.datarulesEdit", "id", r.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                         hx-sync="this:drop">{{r.RuleName}}</button>{{else}}{{r.RuleName}}{{end}}</td>
-                <td class="text-mute">{{r.Domain}}</td>
-                <td>{{if r.Status == 1}}{{badge("success", t("ruleStatusOn", "启用"))}}{{else}}{{badge("mute", t("ruleStatusOff", "禁用"))}}{{end}}</td>
-                <td>{{r.Assigned}}</td>
-                <td>{{if r.Remark}}{{r.Remark}}{{end}}</td>
-                <td class="text-mute">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>
+                <td class="text-mute" data-label="{{ t("ruleColDomain", "数据域") }}">{{r.Domain}}</td>
+                <td data-label="{{ t("ruleColStatus", "状态") }}">{{if r.Status == 1}}{{badge("success", t("ruleStatusOn", "启用"))}}{{else}}{{badge("mute", t("ruleStatusOff", "禁用"))}}{{end}}</td>
+                <td data-label="{{ t("ruleColAssigned", "已分配") }}">{{r.Assigned}}</td>
+                <td data-label="{{ t("ruleColRemark", "备注") }}">{{if r.Remark}}{{r.Remark}}{{end}}</td>
+                <td class="text-mute" data-label="{{ t("ruleUpdatedAt", "更新时间") }}">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>
                 <td class="col-actions">
                     {{if isset(.Buttons["datarule.update"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{r.ID}}"
                             hx-get="{{ route("admin.system.datarulesEdit", "id", r.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"

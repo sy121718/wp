@@ -1,5 +1,6 @@
 {{extends "../layout.html"}}
 {{import "../partials/alert_shell.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("kwTitle", "关键词与机会")}}{{end}}
 {{block topbarTitle()}}{{t("kwTitle", "关键词与机会")}}{{end}}
 {{block body()}}
@@ -23,8 +24,9 @@
     {{end}}
 
     {{if sel}}
-    <section class="card card-body">
-        <h2>{{t("kwPull", "直接拉取")}}</h2>
+    <details class="card section-fold">
+        <summary class="card-header"><span class="card-title">{{t("kwPull", "直接拉取")}}</span></summary>
+        <div class="card-body">
         <form id="kw-run-form" data-write hx-post="/admin/traffic/keywords/run"
               hx-target="find [data-research-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
@@ -63,7 +65,7 @@
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label req" for="kw-action">{{t("kwAction", "动作")}}</label>
-                    <select class="form-input" id="kw-action" name="action">
+                    <select class="form-select" id="kw-action" name="action">
                         {{range _, a := .Actions}}
                         <option value="{{a.ID}}">{{t(a.TitleKey, a.TitleFallback)}}</option>
                         {{end}}
@@ -79,9 +81,9 @@
                 </div>
                 <div class="form-field" data-show-if-field="action" data-show-if-value="{{deviceIDs}}"{{if deviceHidden != ""}} hidden{{end}}>
                     <label class="form-label" for="kw-device">{{t("kwDevice", "设备")}}</label>
-                    <select class="form-input" id="kw-device" name="device">
-                        <option value="desktop">desktop</option>
-                        <option value="mobile">mobile</option>
+                    <select class="form-select" id="kw-device" name="device">
+                        <option value="desktop">{{t("kwDevDesk", "桌面端")}}</option>
+                        <option value="mobile">{{t("kwDevMobile", "移动端")}}</option>
                     </select>
                 </div>
                 <div class="form-field">
@@ -104,10 +106,12 @@
                 {{include "../partials/empty_state.html" map("title", t("kwNoResult", "还没有拉取结果"))}}
             </div>
         </form>
-    </section>
+        </div>
+    </details>
 
-    <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("kwRecent", "最近拉取")}}</span></div>
+    {{yield listCardOpen(title=t("kwRecent", "最近拉取"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kwRecent", "最近拉取")}}">
             <table class="data-table">
                 <thead><tr>
@@ -120,11 +124,11 @@
                 <tbody>
                     {{range _, r := .Runs}}
                     <tr>
-                        <td>{{r.ID}}</td>
-                        <td>{{t(r.TitleKey, r.TitleFallback)}}</td>
-                        <td>{{taskBadge(r.Status)}}</td>
-                        <td>{{if r.CostKnown}}{{r.Cost}} {{r.Currency}}{{else}}—{{end}}</td>
-                        <td>{{r.StartedAt}}</td>
+                        <td data-label="#">{{r.ID}}</td>
+                        <td data-label="{{t("kwColAction", "动作")}}">{{t(r.TitleKey, r.TitleFallback)}}</td>
+                        <td data-label="{{t("kwStatus", "状态")}}">{{taskBadge(r.Status)}}</td>
+                        <td data-label="{{t("kwCost", "费用")}}">{{if r.CostKnown}}{{r.Cost}} {{r.Currency}}{{else}}—{{end}}</td>
+                        <td data-label="{{t("kwColStarted", "开始")}}">{{r.StartedAt}}</td>
                     </tr>
                     {{else}}
                     <tr><td colspan="5">{{include "../partials/empty_state.html" map("title", t("kwNoRuns", "还没有拉取记录"))}}</td></tr>
@@ -132,7 +136,7 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

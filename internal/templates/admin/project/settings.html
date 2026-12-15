@@ -108,7 +108,7 @@
                 token 大小写敏感（base64url），保存时按字符集校验，非法值直接被拒绝。 *}
             <div class="form-field form-field--wide">
                 <div class="field-label-row"><label for="set-sitemap-mode">{{ t("cfgSitemapMode", "Sitemap 方案") }}</label></div>
-                <select class="form-input" id="set-sitemap-mode" name="sitemapMode">
+                <select class="form-select" id="set-sitemap-mode" name="sitemapMode">
                     <option value="default"{{if isset(.SitemapMode)}}{{if .SitemapMode == "default"}} selected{{end}}{{else}} selected{{end}}>{{ t("cfgSitemapDef", "默认：单个 sitemap.xml，超过 1 万条自动分片") }}</option>
                     <option value="split"{{if isset(.SitemapMode)}}{{if .SitemapMode == "split"}} selected{{end}}{{end}}>{{ t("cfgSitemapSplit", "按内容拆分：页面 / 文章 / 商品，sitemap.xml 作为索引") }}</option>
                 </select>
@@ -188,8 +188,8 @@
                         <tbody>
                         {{range _, p := .URLPatterns}}
                         <tr>
-                            <td>{{if p.Kind == "article"}}{{ t("urlKindArticle", "文章详情页") }}{{else if p.Kind == "article_category"}}{{ t("urlKindArtCat", "文章分类页") }}{{else if p.Kind == "product"}}{{ t("urlKindProduct", "商品详情页") }}{{else if p.Kind == "product_category"}}{{ t("urlKindCategory", "商品分类页") }}{{else if p.Kind == "product_brand"}}{{ t("urlKindBrand", "品牌页") }}{{else}}{{ t("urlKindTag", "标签页") }}{{end}}</td>
-                            <td>
+                            <td data-label="{{ t("cfgColKind", "类型") }}">{{if p.Kind == "article"}}{{ t("urlKindArticle", "文章详情页") }}{{else if p.Kind == "article_category"}}{{ t("urlKindArtCat", "文章分类页") }}{{else if p.Kind == "product"}}{{ t("urlKindProduct", "商品详情页") }}{{else if p.Kind == "product_category"}}{{ t("urlKindCategory", "商品分类页") }}{{else if p.Kind == "product_brand"}}{{ t("urlKindBrand", "品牌页") }}{{else}}{{ t("urlKindTag", "标签页") }}{{end}}</td>
+                            <td data-label="{{ t("cfgColPattern", "路径模式") }}">
                                 {* 控件名必须是字面量：门禁与契约按精确 name 对账，动态拼键会退化成「未检查」。 *}
                                 {{if p.Kind == "article"}}<input type="text" class="form-input" name="urlPattern_article" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">
                                 {{else if p.Kind == "article_category"}}<input type="text" class="form-input" name="urlPattern_article_category" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">
@@ -198,7 +198,7 @@
                                 {{else if p.Kind == "product_brand"}}<input type="text" class="form-input" name="urlPattern_product_brand" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">
                                 {{else}}<input type="text" class="form-input" name="urlPattern_product_tag" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">{{end}}
                             </td>
-                            <td class="text-mono text-mute">{{p.Default}}</td>
+                            <td class="text-mono text-mute" data-label="{{ t("cfgColDefault", "默认") }}">{{p.Default}}</td>
                         </tr>
                         {{end}}
                         </tbody>
@@ -247,7 +247,7 @@
             {{if isset(.LangURLMode)}}
             <div class="locale-add">
                 <label class="field-label-row" for="lang-url-mode">{{ t("cfgLangModeLbl", "多语言访问路径方案") }}</label>
-                <select id="lang-url-mode" name="langURLMode" class="form-input">
+                <select id="lang-url-mode" name="langURLMode" class="form-select">
                     <option value="default_plain"{{if .LangURLMode == "default_plain"}} selected{{end}}>{{ t("cfgLangDefPlain", "default_plain — 默认语言无前缀（/about），其余语言加短码（/en/about）") }}</option>
                     <option value="all_prefix"{{if .LangURLMode == "all_prefix"}} selected{{end}}>{{ t("cfgLangAllPre", "all_prefix — 所有语言一律加短码前缀（/zh/about）") }}</option>
                     <option value="off"{{if .LangURLMode == "off"}} selected{{end}}>{{ t("cfgLangModeOff", "off — 单语言：各语言共用同一路径") }}</option>

@@ -51,17 +51,17 @@
                 {{range _, row := .Orders}}
                     {{label := .StatusLabels[row.Status]}}
                     <tr>
-                        <td>{{if .CanBulkFinish && row.Status == "shipped" && !row.AftersaleActive}}<input type="checkbox" name="ids" value="{{row.ID}}" data-check-item aria-label="{{row.OrderNo}}">{{end}}</td>
-                        <td><a href="{{ safeURL(sprintf("/admin/orders/detail?from=pending&project=%s&orderId=%s", (project), (row.ID))) }}">{{row.OrderNo}}</a></td>
-                        <td>{{dateTime(row.CreateTime)}}</td><td>{{joinNonEmpty(" / ", row.CustomerName, row.ReceiverName)}}</td>
-                        <td>{{range _, item := row.Items}}<div>{{item.ProductName}} × {{item.Quantity}}</div>{{end}}</td>
-                        <td>{{money(row.Total, currencyPrefix(row.Currency))}}</td>
-                        <td>{{t(label.Key, label.Fallback)}}
+                        <td data-label="{{t("owSelectAll", "全选")}}">{{if .CanBulkFinish && row.Status == "shipped" && !row.AftersaleActive}}<input type="checkbox" name="ids" value="{{row.ID}}" data-check-item aria-label="{{row.OrderNo}}">{{end}}</td>
+                        <td data-label="{{t("owOrderNo", "订单号")}}"><a href="{{ safeURL(sprintf("/admin/orders/detail?from=pending&project=%s&orderId=%s", (project), (row.ID))) }}">{{row.OrderNo}}</a></td>
+                        <td data-label="{{t("owPlacedAt", "下单时间")}}">{{dateTime(row.CreateTime)}}</td><td data-label="{{t("owCustomer", "客户 / 收件人")}}">{{joinNonEmpty(" / ", row.CustomerName, row.ReceiverName)}}</td>
+                        <td data-label="{{t("owProducts", "商品")}}">{{range _, item := row.Items}}<div>{{item.ProductName}} × {{item.Quantity}}</div>{{end}}</td>
+                        <td data-label="{{t("owPaid", "实付金额")}}">{{money(row.Total, currencyPrefix(row.Currency))}}</td>
+                        <td data-label="{{t("owStatus", "状态")}}">{{t(label.Key, label.Fallback)}}
                             {{if row.Packages > 0}}<div>{{t("owPackageStatus", "包裹进度")}} {{row.ShippedPackages}} / {{row.Packages}}</div>{{end}}
                             {{if row.Overdue && !row.AftersaleActive}}{{badge(t("owOverdue", "超期可完结"), "warning")}}{{end}}
                             {{if row.AftersaleActive}}{{badge(t("owAsActive", "售后中"), "warning")}}{{end}}
                         </td>
-                        <td class="row-actions">
+                        <td class="row-actions" data-label="{{t("owActions", "当前操作")}}">
                             {{if row.Status == "pending" && .CanPay}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/quick-action", "action", "pay", "project", project, "id", row.ID, "label", t("owConfirmPay", "确认付款"))}}{{end}}
                             {{if (row.Status == "pending" || row.Status == "paid") && .CanCancel}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/quick-action", "action", "cancel", "project", project, "id", row.ID, "label", t("owCancelOrder", "取消订单"))}}{{end}}
                             {{if row.Status == "paid" && .CanDispatch}}{{include "components/order_drawer_button.html" map("url", "/admin/orders/dispatch-form", "action", "", "project", project, "id", row.ID, "label", t("owDispatch", "分包推仓"))}}{{end}}

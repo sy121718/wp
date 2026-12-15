@@ -21,10 +21,11 @@ export function initInstanceActions(meta: EditorMeta, request: RequestFn): void 
 
     if (freezeBtn) {
         freezeBtn.addEventListener('click', function () {
-            var endpoint = freezeBtn!.getAttribute('data-freeze-endpoint') || '';
+            var endpoint = freezeBtn!.dataset.freezeEndpoint || '';
             var wb = wbHost();
             if (!endpoint || !wb.doc) return;
-            if (!window.confirm('要把当前页面的所有动态字段绑定全部固化为静态快照吗？固化后不再跟随商品/文章数据变化。')) return;
+            var ask = freezeBtn!.dataset.confirm || '要把当前页面的所有动态字段绑定全部固化为静态快照吗？固化后不再跟随商品/文章数据变化。';
+            if (!window.confirm(ask)) return;
             menu!.open = false;
             freezeBtn!.disabled = true;
             request(endpoint, {
@@ -34,20 +35,21 @@ export function initInstanceActions(meta: EditorMeta, request: RequestFn): void 
                 confirmDetach: true,
                 freezeBindings: true,
             }).then(function () {
-                if (typeof wb.setNotice === 'function') wb.setNotice('已固化所有动态绑定，正在刷新画布…');
+                if (typeof wb.setNotice === 'function') wb.setNotice(freezeBtn!.dataset.doneMsg || '已固化所有动态绑定，正在刷新画布…');
                 window.location.reload();
             }).catch(function (err: Error) {
                 freezeBtn!.disabled = false;
-                if (typeof wb.setNotice === 'function') wb.setNotice(err && err.message ? err.message : '固化失败，请重试。');
+                if (typeof wb.setNotice === 'function') wb.setNotice(err && err.message ? err.message : (freezeBtn!.dataset.failMsg || '固化失败，请重试。'));
             });
         });
     }
 
     if (reapplyBtn) {
         reapplyBtn.addEventListener('click', function () {
-            var endpoint = reapplyBtn!.getAttribute('data-reapply-endpoint') || '';
+            var endpoint = reapplyBtn!.dataset.reapplyEndpoint || '';
             if (!endpoint) return;
-            if (!window.confirm('确定恢复跟随云模板吗？当前独立文档里的手动布局改动会被云模板覆盖。')) return;
+            var ask = reapplyBtn!.dataset.confirm || '确定恢复跟随云模板吗？当前独立文档里的手动布局改动会被云模板覆盖。';
+            if (!window.confirm(ask)) return;
             menu!.open = false;
             reapplyBtn!.disabled = true;
             request(endpoint, {
@@ -55,12 +57,12 @@ export function initInstanceActions(meta: EditorMeta, request: RequestFn): void 
                 projectId: String(meta.projectId || ''),
             }).then(function () {
                 var wb = wbHost();
-                if (typeof wb.setNotice === 'function') wb.setNotice('已恢复跟随云模板，正在刷新画布…');
+                if (typeof wb.setNotice === 'function') wb.setNotice(reapplyBtn!.dataset.doneMsg || '已恢复跟随云模板，正在刷新画布…');
                 window.location.reload();
             }).catch(function (err: Error) {
                 reapplyBtn!.disabled = false;
                 var wb = wbHost();
-                if (typeof wb.setNotice === 'function') wb.setNotice(err && err.message ? err.message : '恢复失败，请重试。');
+                if (typeof wb.setNotice === 'function') wb.setNotice(err && err.message ? err.message : (reapplyBtn!.dataset.failMsg || '恢复失败，请重试。'));
             });
         });
     }

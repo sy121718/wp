@@ -73,13 +73,13 @@
                 {{range _, r := .Rows}}
                 <tr data-filter-text="{{r.RoleCode}} {{r.RoleName}} {{r.Remark}}">
                 {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
-                <td class="text-mute">{{r.RoleCode}}{{if r.IsSystem == 1}} {{badge("mute", t("roleBadgeSystem", "系统"))}}{{end}}</td>
-                <td>{{if isset(.Buttons["role.update"])}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("roleEditTitle", "编辑角色：") }}{{r.RoleName}}"
+                <td class="text-mute" data-label="{{ t("roleColCode", "编码") }}">{{r.RoleCode}}{{if r.IsSystem == 1}} {{badge("mute", t("roleBadgeSystem", "系统"))}}{{end}}</td>
+                <td data-label="{{ t("roleColName", "名称") }}">{{if isset(.Buttons["role.update"])}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("roleEditTitle", "编辑角色：") }}{{r.RoleName}}"
                         hx-get="{{ route("admin.system.rolesEdit", "id", r.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                         hx-sync="this:drop">{{r.RoleName}}</button>{{else}}{{r.RoleName}}{{end}}</td>
-                <td>{{if r.Status == 1}}{{badge("success", t("roleStatusOn", "启用"))}}{{else}}{{badge("mute", t("roleStatusOff", "禁用"))}}{{end}}</td>
-                <td>{{r.SortOrder}}</td>
-                <td class="col-fill">{{if r.Remark}}{{r.Remark}}{{end}}</td>
+                <td data-label="{{ t("roleColStatus", "状态") }}">{{if r.Status == 1}}{{badge("success", t("roleStatusOn", "启用"))}}{{else}}{{badge("mute", t("roleStatusOff", "禁用"))}}{{end}}</td>
+                <td data-label="{{ t("roleColSort", "排序") }}">{{r.SortOrder}}</td>
+                <td class="col-fill" data-label="{{ t("roleColRemark", "备注") }}">{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="col-actions">
                     {* 权限分配按需读取 Jet 树片段，不为每行预渲染整棵权限树。 *}
                     {{if isset(.Buttons["role.menu_list"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/roles/permissions/drawer?role_id={{r.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("rolePermTitle", "权限分配：")}}{{r.RoleName}}">{{t("roleActionPerms", "权限分配")}}</button>{{end}}

@@ -2940,6 +2940,12 @@
       "remark": "admin/admin"
     },
     {
+      "key": "navArtSet",
+      "value": "Article Settings",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
       "key": "navArticles",
       "value": "Articles",
       "scope": "admin_ui",
@@ -3302,6 +3308,12 @@
     {
       "key": "navSysCfg",
       "value": "System Settings",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSysDiag",
+      "value": "Diagnostics",
       "scope": "admin_ui",
       "remark": "admin/admin"
     },

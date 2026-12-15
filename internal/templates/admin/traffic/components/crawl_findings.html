@@ -10,10 +10,10 @@
         <tbody>
             {{range _, f := .Findings}}
             <tr>
-                <td>{{severityBadge(f.Severity)}}</td>
-                <td>{{t(f.RuleID, "规则命中")}}</td>
-                <td><code>{{f.URL}}</code></td>
-                <td>{{f.Detail}}</td>
+                <td data-label="{{t("trfSev", "严重度")}}">{{severityBadge(f.Severity)}}</td>
+                <td data-label="{{t("trfCrawlRule", "规则")}}">{{t(f.RuleID, "规则命中")}}</td>
+                <td data-label="URL"><code>{{f.URL}}</code></td>
+                <td data-label="{{t("trfCrawlDetail", "证据")}}">{{f.Detail}}</td>
             </tr>
             {{end}}
         </tbody>

@@ -1,10 +1,12 @@
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("skTitle", "Skills")}}{{end}}
 {{block topbarTitle()}}{{t("skTitle", "Skills")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{sel := .Selected}}
 <div class="stack">
+    {{if len(.Projects) > 1}}
     <header class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/ai/skills">
@@ -18,10 +20,12 @@
             </form>
         </div>
     </header>
+    {{end}}
 
     {{if sel}}
-    <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("skCatalog", "技能目录")}}</span></div>
+    {{yield listCardOpen(title=t("skCatalog", "技能目录"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("skCatalog", "技能目录")}}">
             <table class="data-table">
                 <thead><tr>
@@ -29,16 +33,16 @@
                     <th>{{t("skColDesc", "说明")}}</th>
                     <th>{{t("skColVersion", "版本")}}</th>
                     <th>{{t("skColStatus", "启用")}}</th>
-                    <th></th>
+                    <th class="col-actions">{{t("uiColActions", "操作")}}</th>
                 </tr></thead>
                 <tbody>
                     {{range _, s := .Skills}}
                     <tr>
-                        <td>{{s.Name}}</td>
-                        <td>{{s.Description}}</td>
-                        <td>{{s.Version}}</td>
-                        <td>{{if s.Enabled}}{{badge("success", t("skEnabled", "已启用"))}}{{else}}{{badge("mute", t("skDisabled", "未启用"))}}{{end}}</td>
-                        <td>
+                        <td data-label="{{t("skColName", "技能")}}">{{s.Name}}</td>
+                        <td data-label="{{t("skColDesc", "说明")}}">{{s.Description}}</td>
+                        <td data-label="{{t("skColVersion", "版本")}}">{{s.Version}}</td>
+                        <td data-label="{{t("skColStatus", "启用")}}">{{if s.Enabled}}{{badge("success", t("skEnabled", "已启用"))}}{{else}}{{badge("mute", t("skDisabled", "未启用"))}}{{end}}</td>
+                        <td class="col-actions">
                             <form data-write hx-post="/admin/ai/skills/toggle" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
                                 <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -56,40 +60,43 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
 
-    <section class="card card-body">
-        <h2>{{t("skRun", "运行技能")}}</h2>
-        <form data-write hx-post="/admin/ai/skills/run" hx-target="find [data-skill-result]"
-              hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="project" value="{{sel}}">
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label req" for="skill-run-key">{{t("skColName", "技能")}}</label>
-                    <select class="form-input" id="skill-run-key" name="skill">
-                        {{range _, s := .Skills}}
-                        <option value="{{s.Key}}"{{if !s.Enabled}} disabled{{end}}>{{s.Name}}</option>
-                        {{end}}
-                    </select>
+    <details class="card section-fold">
+        <summary class="card-header"><span class="card-title">{{t("skRun", "运行技能")}}</span></summary>
+        <div class="card-body">
+            <form data-write hx-post="/admin/ai/skills/run" hx-target="find [data-skill-result]"
+                  hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="project" value="{{sel}}">
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label class="form-label req" for="skill-run-key">{{t("skColName", "技能")}}</label>
+                        <select class="form-select" id="skill-run-key" name="skill">
+                            {{range _, s := .Skills}}
+                            <option value="{{s.Key}}"{{if !s.Enabled}} disabled{{end}}>{{s.Name}}</option>
+                            {{end}}
+                        </select>
+                    </div>
+                    <div class="form-field form-field--wide">
+                        <label class="form-label" for="skill-run-params">{{t("skParams", "参数")}}</label>
+                        <textarea class="form-textarea" id="skill-run-params" name="params" rows="4" placeholder="{{t("skParamsPh", "参数 JSON")}}"></textarea>
+                    </div>
                 </div>
-                <div class="form-field form-field--wide">
-                    <label class="form-label" for="skill-run-params">{{t("skParams", "参数")}}</label>
-                    <textarea class="form-textarea" id="skill-run-params" name="params" rows="4" placeholder="{{t("skParamsPh", "参数 JSON")}}"></textarea>
+                <div class="action-row">
+                    <button type="submit" class="btn btn-primary">{{t("skRunAction", "运行")}}</button>
                 </div>
-            </div>
-            <div class="action-row">
-                <button type="submit" class="btn btn-primary">{{t("skRunAction", "运行")}}</button>
-            </div>
-            <div class="stack" data-skill-result aria-live="polite">
-                {{include "../partials/empty_state.html" map("title", t("skNoResult", "还没有运行结果"))}}
-            </div>
-        </form>
-    </section>
+                <div class="stack" data-skill-result aria-live="polite">
+                    {{include "../partials/empty_state.html" map("title", t("skNoResult", "还没有运行结果"))}}
+                </div>
+            </form>
+        </div>
+    </details>
 
-    <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("skRecent", "最近运行")}}</span></div>
+    {{yield listCardOpen(title=t("skRecent", "最近运行"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("skRecent", "最近运行")}}">
             <table class="data-table">
                 <thead><tr>
@@ -101,14 +108,14 @@
                 <tbody>
                     {{range _, run := .Runs}}
                     <tr>
-                        <td>{{run.SkillKey}}</td>
-                        <td>
+                        <td data-label="{{t("skColName", "技能")}}">{{run.SkillKey}}</td>
+                        <td data-label="{{t("skColStatus", "状态")}}">
                             {{if run.Status == "completed"}}{{badge("success", t("trfDone", "已完成"))}}
                             {{else if run.Status == "running"}}{{badge("info", t("trfRunning", "运行中"))}}
                             {{else}}{{badge("danger", t("trfFailed", "失败"))}}{{end}}
                         </td>
-                        <td>{{run.StartedAt}}</td>
-                        <td>{{run.Error}}</td>
+                        <td data-label="{{t("skColStarted", "开始")}}">{{run.StartedAt}}</td>
+                        <td data-label="{{t("skColError", "错误")}}">{{run.Error}}</td>
                     </tr>
                     {{else}}
                     <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("skNoRuns", "还没有运行记录"))}}</td></tr>
@@ -116,7 +123,7 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

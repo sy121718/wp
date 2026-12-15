@@ -1,10 +1,12 @@
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("aiTasksTitle", "任务")}}{{end}}
 {{block topbarTitle()}}{{t("aiTasksTitle", "任务")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{sel := .Selected}}
 <div class="stack">
+    {{if len(.Projects) > 1}}
     <header class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/ai/tasks">
@@ -18,6 +20,7 @@
             </form>
         </div>
     </header>
+    {{end}}
 
     {{if sel}}
     <p class="form-hint">
@@ -25,29 +28,32 @@
         · <a href="{{ route("admin.seo.aiReview", "project", sel) }}">{{t("aiReviewTitle", "审核")}}</a>
     </p>
 
-    <section class="card card-body">
-        <h2>{{t("aiJobCreate", "新建任务")}}</h2>
-        <form id="ai-job-create" data-write hx-post="/admin/ai/tasks/create"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-              data-write-reload class="form-stack">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="project" value="{{sel}}">
-            <div data-write-result aria-live="polite"></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-field">
-                <label class="form-label req" for="ai-job-goal">{{t("aiJobGoal", "任务目标")}}</label>
-                <textarea class="form-textarea" id="ai-job-goal" name="goal" maxlength="4000" rows="3"
-                          placeholder="{{t("aiJobGoalPh", "例如：汇总退款政策中与七天期限相关的条款")}}" required></textarea>
-            </div>
-            <div class="action-row">
-                <button type="submit" class="btn btn-primary">{{t("aiJobAdd", "创建")}}</button>
-            </div>
-        </form>
-    </section>
+    <details class="card section-fold">
+        <summary class="card-header"><span class="card-title">＋ {{t("aiJobCreate", "新建任务")}}</span></summary>
+        <div class="card-body">
+            <form id="ai-job-create" data-write hx-post="/admin/ai/tasks/create"
+                  hx-target="find [data-write-result]" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+                  data-write-reload class="form-stack">
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="project" value="{{sel}}">
+                <div data-write-result aria-live="polite"></div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <div class="form-field">
+                    <label class="form-label req" for="ai-job-goal">{{t("aiJobGoal", "任务目标")}}</label>
+                    <textarea class="form-textarea" id="ai-job-goal" name="goal" maxlength="4000" rows="3"
+                              placeholder="{{t("aiJobGoalPh", "例如：汇总退款政策中与七天期限相关的条款")}}" required></textarea>
+                </div>
+                <div class="action-row">
+                    <button type="submit" class="btn btn-primary">{{t("aiJobAdd", "创建")}}</button>
+                </div>
+            </form>
+        </div>
+    </details>
 
-    <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("aiJobsTitle", "任务工作流")}}</span></div>
+    {{yield listCardOpen(title=t("aiJobsTitle", "任务工作流"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiJobsTitle", "任务工作流")}}">
             <table class="data-table">
                 <thead><tr>
@@ -57,18 +63,18 @@
                     <th>{{t("aiJobCost", "费用")}}</th>
                     <th>{{t("aiJobWaiting", "等待原因")}}</th>
                     <th>{{t("aiTaskCreatedAt", "创建")}}</th>
-                    <th>{{t("aiJobActions", "操作")}}</th>
+                    <th class="col-actions">{{t("aiJobActions", "操作")}}</th>
                 </tr></thead>
                 <tbody>
                     {{range _, job := .Jobs}}
                     <tr>
-                        <td><a href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", job.ID) }}">{{job.Goal}}</a><div class="form-hint">{{job.SkillKey}}</div></td>
-                        <td>{{aiJobBadge(job.State)}}</td>
-                        <td>{{job.Succeeded}}/{{job.Total}}{{if job.Running}} · {{t("aiJobRunCnt", "运行")}} {{job.Running}}{{end}}{{if job.Failed}} · {{t("aiJobFailCnt", "失败")}} {{job.Failed}}{{end}}</td>
-                        <td>{{job.CostAmount}} {{job.Currency}}</td>
-                        <td>{{if job.WaitingReason}}{{job.WaitingReason}}{{else}}—{{end}}</td>
-                        <td>{{job.CreatedAt}}</td>
-                        <td class="action-row">
+                        <td data-label="{{t("aiJobGoal", "任务目标")}}"><a href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", job.ID) }}">{{job.Goal}}</a><div class="form-hint">{{job.SkillKey}}</div></td>
+                        <td data-label="{{t("aiTaskStatus", "状态")}}">{{aiJobBadge(job.State)}}</td>
+                        <td data-label="{{t("aiJobProgress", "进度")}}">{{job.Succeeded}}/{{job.Total}}{{if job.Running}} · {{t("aiJobRunCnt", "运行")}} {{job.Running}}{{end}}{{if job.Failed}} · {{t("aiJobFailCnt", "失败")}} {{job.Failed}}{{end}}</td>
+                        <td data-label="{{t("aiJobCost", "费用")}}">{{job.CostAmount}} {{job.Currency}}</td>
+                        <td data-label="{{t("aiJobWaiting", "等待原因")}}">{{if job.WaitingReason}}{{job.WaitingReason}}{{else}}—{{end}}</td>
+                        <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{job.CreatedAt}}</td>
+                        <td class="col-actions">
                             <form data-write hx-post="/admin/ai/tasks/control" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="action-row">
                                 <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -100,7 +106,7 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
 
     <section class="card card-body">
         <h2>{{t("aiBudgetTitle", "预算")}}</h2>
@@ -136,7 +142,7 @@
                 </tr></thead>
                 <tbody>
                     {{range _, b := .Budgets}}
-                    <tr><td>{{b.Currency}}</td><td>{{b.Limit}}</td><td>{{b.Reserved}}</td><td>{{b.Spent}}</td></tr>
+                    <tr><td data-label="{{t("aiBudgetCur", "币种")}}">{{b.Currency}}</td><td data-label="{{t("aiBudgetLimit", "上限")}}">{{b.Limit}}</td><td data-label="{{t("aiBudgetHold", "预留")}}">{{b.Reserved}}</td><td data-label="{{t("aiBudgetSpent", "已花费")}}">{{b.Spent}}</td></tr>
                     {{else}}
                     <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("aiBudgetEmpty", "还没有预算"))}}</td></tr>
                     {{end}}
@@ -145,8 +151,9 @@
         </div>
     </section>
 
-    <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("aiReportTasks", "报告任务")}}</span></div>
+    {{yield listCardOpen(title=t("aiReportTasks", "报告任务"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiReportTasks", "报告任务")}}">
             <table class="data-table">
                 <thead><tr>
@@ -157,25 +164,25 @@
                     <th>{{t("aiTaskNote", "审批说明")}}</th>
                     <th>{{t("aiTasksColURL", "URL")}}</th>
                     <th>{{t("aiTaskCreatedAt", "创建")}}</th>
-                    <th></th>
+                    <th class="col-actions">{{t("uiColActions", "操作")}}</th>
                 </tr></thead>
                 <tbody>
                     {{range _, task := .Tasks}}
                     <tr>
-                        <td>{{task.Title}}</td>
-                        <td>{{task.ReportID}}</td>
-                        <td>{{severityBadge(task.Severity)}}</td>
-                        <td>
+                        <td data-label="{{t("aiTasksColTitle", "任务")}}">{{task.Title}}</td>
+                        <td data-label="{{t("aiTaskReport", "报告")}}">{{task.ReportID}}</td>
+                        <td data-label="{{t("aiTaskSeverity", "严重度")}}">{{severityBadge(task.Severity)}}</td>
+                        <td data-label="{{t("aiTaskStatus", "状态")}}">
                             {{if task.Status == "pending_approval"}}{{badge("warning", t("aiTaskPending", "待审核"))}}
                             {{else if task.Status == "approved"}}{{badge("success", t("aiTaskApproved", "已通过"))}}
                             {{else if task.Status == "rejected"}}{{badge("danger", t("aiTaskRejected", "已打回"))}}
                             {{else if task.Status == "done"}}{{badge("mute", t("aiTaskDone", "已完成"))}}
                             {{else}}{{badge("mute", t("aiTaskCancelled", "已取消"))}}{{end}}
                         </td>
-                        <td>{{if task.ApprovalNote}}{{task.ApprovalNote}}{{else}}—{{end}}</td>
-                        <td>{{if task.URL}}<code>{{task.URL}}</code>{{else}}—{{end}}</td>
-                        <td>{{task.CreatedAt}}</td>
-                        <td class="action-row">
+                        <td data-label="{{t("aiTaskNote", "审批说明")}}">{{if task.ApprovalNote}}{{task.ApprovalNote}}{{else}}—{{end}}</td>
+                        <td data-label="{{t("aiTasksColURL", "URL")}}">{{if task.URL}}<code>{{task.URL}}</code>{{else}}—{{end}}</td>
+                        <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{task.CreatedAt}}</td>
+                        <td class="col-actions">
                             {{if task.CanComplete}}
                             <form data-write hx-post="/admin/ai/tasks/done" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
@@ -194,7 +201,7 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

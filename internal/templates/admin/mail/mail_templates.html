@@ -89,11 +89,11 @@
       {{range _, tp := .Templates}}
       <tr>
         <td class="col-check">{{if tp.IsSystem}}<span class="text-mute" title="{{ t("mlTplSysLocked", "系统预置模板不可删除") }}">—</span>{{else}}<input type="checkbox" name="ids" value="{{tp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">{{end}}</td>
-        <td><code>{{tp.TemplateKey}}</code>{{if tp.IsSystem}} {{badge("info", t("mlTplSysBadge", "系统内置"))}}{{end}}</td>
-        <td>{{if tp.Locale == ""}}{{t("mlTplLocaleCom", "通用")}}{{else}}{{tp.Locale}}{{end}}</td>
-        <td>{{if canSaveTemplate}}<a class="row-title-link" href="{{ route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale) }}">{{tp.Name}}</a>{{else}}{{tp.Name}}{{end}}</td>
-        <td>{{tp.Subject}}</td>
-        <td>{{if len(tp.Variables) == 0}}<span class="text-mute">—</span>{{else}}<span class="text-mute" title="{{range _, v := tp.Variables}}{{v}} {{end}}">{{ t("mlTplVarCount", "{n} 个变量", map("n", len(tp.Variables))) }}{{end}}</td>
+        <td data-label="{{ t("mlTplColKey", "标识") }}"><code>{{tp.TemplateKey}}</code>{{if tp.IsSystem}} {{badge("info", t("mlTplSysBadge", "系统内置"))}}{{end}}</td>
+        <td data-label="{{ t("mlTplColLocale", "语言") }}">{{if tp.Locale == ""}}{{t("mlTplLocaleCom", "通用")}}{{else}}{{tp.Locale}}{{end}}</td>
+        <td data-label="{{ t("mlTplColName", "名称") }}">{{if canSaveTemplate}}<a class="row-title-link" href="{{ route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale) }}">{{tp.Name}}</a>{{else}}{{tp.Name}}{{end}}</td>
+        <td data-label="{{ t("mlTplColSubject", "主题") }}">{{tp.Subject}}</td>
+        <td data-label="{{ t("mlTplVariables", "变量") }}">{{if len(tp.Variables) == 0}}<span class="text-mute">—</span>{{else}}<span class="text-mute" title="{{range _, v := tp.Variables}}{{v}} {{end}}">{{ t("mlTplVarCount", "{n} 个变量", map("n", len(tp.Variables))) }}{{end}}</td>
         <td class="col-actions">
           {{if canSaveTemplate}}
           <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale) }}">{{t("mlAccActionEdit", "编辑")}}</a>

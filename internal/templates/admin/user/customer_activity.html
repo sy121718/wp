@@ -63,10 +63,10 @@
                     <tbody>
                     {{range _, r := .LifeRows}}
                     <tr>
-                        <td>{{ t(r.LabelKey, r.Key) }}</td>
-                        <td class="col-num">{{ r.Active }}</td>
-                        <td class="col-num">{{ r.Monthly }}</td>
-                        <td class="col-num">{{ r.NonMonthly }}</td>
+                        <td data-label="{{ t("custActTier", "分层") }}">{{ t(r.LabelKey, r.Key) }}</td>
+                        <td class="col-num" data-label="{{ t("custActActive", "活跃客户") }}">{{ r.Active }}</td>
+                        <td class="col-num" data-label="{{ t("custActMth", "月度") }}">{{ r.Monthly }}</td>
+                        <td class="col-num" data-label="{{ t("custActNmShort", "非月度") }}">{{ r.NonMonthly }}</td>
                     </tr>
                     {{end}}
                     </tbody>
@@ -89,9 +89,9 @@
                     <tbody>
                     {{range _, r := .Churn}}
                     <tr>
-                        <td>{{ t(r.LabelKey, r.Key) }}</td>
-                        <td class="col-num">{{ r.Customers }}</td>
-                        <td><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
+                        <td data-label="{{ t("custChurnDays", "流失时长") }}">{{ t(r.LabelKey, r.Key) }}</td>
+                        <td class="col-num" data-label="{{ t("custRfmColCust", "客户数") }}">{{ r.Customers }}</td>
+                        <td data-label="{{ t("custOvShare", "占比") }}"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
                     </tr>
                     {{end}}
                     </tbody>
@@ -114,9 +114,9 @@
                 <tbody>
                 {{range _, r := .OrderDist}}
                 <tr>
-                    <td class="col-num">{{ r.OrderCount }}</td>
-                    <td class="col-num">{{ r.Customers }}</td>
-                    <td><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
+                    <td class="col-num" data-label="{{ t("custActOrdCnt", "订单数") }}">{{ r.OrderCount }}</td>
+                    <td class="col-num" data-label="{{ t("custRfmColCust", "客户数") }}">{{ r.Customers }}</td>
+                    <td data-label="{{ t("custOvShare", "占比") }}"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
                 </tr>
                 {{end}}
                 </tbody>

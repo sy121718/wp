@@ -108,10 +108,10 @@
                     {{end}}
                     {{range _, r := rows}}
                     <tr>
-                        <td class="cell-wrap"><strong>{{r.Title}}</strong></td>
-                        <td class="cell-wrap">{{r.Path}}</td>
-                        <td>{{r.Slots}}</td>
-                        <td>
+                        <td class="cell-wrap" data-label="{{ t("l10nColEntity", "实体") }}"><strong>{{r.Title}}</strong></td>
+                        <td class="cell-wrap" data-label="{{ t("l10nColPath", "路径") }}">{{r.Path}}</td>
+                        <td data-label="{{ t("l10nColSlots", "槽位") }}">{{r.Slots}}</td>
+                        <td data-label="{{ t("l10nColState", "完成度") }}">
                             {{if r.Missing > 0}}{{badge("warning", t("l10nOptMissing", "缺译"))}} {{r.Missing}}{{end}}
                             {{if r.Stale > 0}}{{badge("danger", t("l10nOptStale", "原文已改"))}} {{r.Stale}}{{end}}
                             {{if r.Synced > 0}}{{badge("success", t("l10nOptSynced", "已同步"))}} {{r.Synced}}{{end}}

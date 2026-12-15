@@ -1,4 +1,5 @@
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("kbTitle", "知识库")}}{{end}}
 {{block topbarTitle()}}{{t("kbTitle", "知识库")}}{{end}}
 {{block body()}}
@@ -7,6 +8,7 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
+            {{if len(.Projects) > 1}}
             <form class="page-context" method="get" action="/admin/knowledge">
                 <label class="sr-only" for="kb-project">{{t("trfProject", "工程")}}</label>
                 <select class="form-select" id="kb-project" name="project" onchange="this.form.submit()">
@@ -15,6 +17,7 @@
                     {{end}}
                 </select>
             </form>
+            {{end}}
             {{if sel}}
             <button type="button" class="btn btn-primary" data-drawer-open="#tpl-kb-import" data-drawer-title="{{t("kbImport", "导入文档")}}">{{t("kbImport", "导入文档")}}</button>
             {{end}}
@@ -23,8 +26,9 @@
 
     {{if sel}}
     {{include "components/nav.html" map("active", "docs", "project", sel)}}
-    <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("kbDocuments", "文档库")}}</span></div>
+    {{yield listCardOpen(title=t("kbDocuments", "文档库"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kbDocuments", "文档库")}}">
             <table class="data-table">
                 <thead><tr>
@@ -34,18 +38,18 @@
                     <th>{{t("kbVersion", "版本")}}</th>
                     <th>{{t("kbChunks", "分块")}}</th>
                     <th>{{t("kbUpdated", "更新")}}</th>
-                    <th></th>
+                    <th class="col-actions">{{t("uiColActions", "操作")}}</th>
                 </tr></thead>
                 <tbody>
                     {{range _, d := .Documents}}
                     <tr>
-                        <td>{{d.Title}}</td>
-                        <td><code>{{d.DocKey}}</code></td>
-                        <td>{{d.DocType}}</td>
-                        <td>{{d.VersionNo}}</td>
-                        <td>{{d.ChunkCount}}</td>
-                        <td>{{d.UpdatedAt}}</td>
-                        <td>
+                        <td data-label="{{t("kbDocTitle", "标题")}}">{{d.Title}}</td>
+                        <td data-label="{{t("kbDocKey", "文档键")}}"><code>{{d.DocKey}}</code></td>
+                        <td data-label="{{t("kbDocType", "类型")}}">{{d.DocType}}</td>
+                        <td data-label="{{t("kbVersion", "版本")}}">{{d.VersionNo}}</td>
+                        <td data-label="{{t("kbChunks", "分块")}}">{{d.ChunkCount}}</td>
+                        <td data-label="{{t("kbUpdated", "更新")}}">{{d.UpdatedAt}}</td>
+                        <td class="col-actions">
                             <form data-write hx-post="/admin/knowledge/documents/delete"
                                   hx-target="find [data-write-result]" hx-swap="innerHTML"
                                   hx-sync="this:drop" hx-confirm="{{t("kbDeleteConfirm", "删除后检索立即不可见，确认删除？")}}"
@@ -64,7 +68,7 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
 
     <template id="tpl-kb-import">
         <form data-write hx-post="/admin/knowledge/documents/save"

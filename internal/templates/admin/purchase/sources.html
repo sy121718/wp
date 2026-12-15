@@ -193,9 +193,9 @@
             <tbody>
             {{range _, g := summary.Groups}}
             <tr>
-                <td>{{if g.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if g.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{g.Type}}{{end}} <span class="source-meta">{{g.Type}}</span></td>
-                <td>{{if g.RelatedParty}}{{ t("srcHasRelation", "关联方") }}{{else}}{{ t("srcNoRelation", "非关联方") }}{{end}}</td>
-                <td>{{g.Count}}</td>
+                <td data-label="{{ t("srcStatsColType", "类型") }}">{{if g.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if g.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{g.Type}}{{end}} <span class="source-meta">{{g.Type}}</span></td>
+                <td data-label="{{ t("srcStatsRelated", "关联方") }}">{{if g.RelatedParty}}{{ t("srcHasRelation", "关联方") }}{{else}}{{ t("srcNoRelation", "非关联方") }}{{end}}</td>
+                <td data-label="{{ t("srcStatsColNum", "数量") }}">{{g.Count}}</td>
             </tr>
             {{end}}
             </tbody>

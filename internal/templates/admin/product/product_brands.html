@@ -95,7 +95,7 @@
                             <td class="col-check">
                                 <input type="checkbox" name="ids" value="{{b.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                             </td>
-                            <td>
+                            <td data-label="{{ t("brandNameCol", "品牌") }}">
                                 <div class="list-row-media">
                                     {{yield tableThumb(src=b.Logo, alt=b.Name, size="sm")}}
                                     <div class="list-row-media-body">
@@ -103,9 +103,9 @@
                                     </div>
                                 </div>
                             </td>
-                            <td>{{if b.Slug != ""}}<code>{{b.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
-                            <td>{{b.Sort}}</td>
-                            <td class="text-mute text-sm">{{if isset(b.UpdatedAt)}}{{formatTime(b.UpdatedAt)}}{{end}}</td>
+                            <td data-label="{{ t("brandSlugCol", "URL 段") }}">{{if b.Slug != ""}}<code>{{b.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
+                            <td data-label="{{ t("brandSortCol", "排序") }}">{{b.Sort}}</td>
+                            <td class="text-mute text-sm" data-label="{{ t("brandEdit", "更新时间") }}">{{if isset(b.UpdatedAt)}}{{formatTime(b.UpdatedAt)}}{{end}}</td>
                             <td class="col-actions">
                                 {{if canUpdate}}
                                 <a class="btn btn-sm" href="{{ route("admin.product.brandsEdit", "project", selectedProject, "id", b.ID) }}">{{ t("uiActEdit", "编辑") }}</a>

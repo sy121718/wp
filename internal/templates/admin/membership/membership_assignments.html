@@ -90,7 +90,7 @@
             {{end}}
             {{range _, r := .Rows}}
             <tr>
-                <td>
+                <td data-label="{{ t("mbrAsnColUser", "访客账号") }}">
                     {{if r.CustomerName || r.CustomerEmail}}
                     <span>{{if r.CustomerName}}{{r.CustomerName}}{{else}}{{r.CustomerEmail}}{{end}}</span>
                     {{if r.CustomerName && r.CustomerEmail}}<br><span class="form-hint">{{r.CustomerEmail}}</span>{{end}}
@@ -99,9 +99,9 @@
                     <span>#{{r.UserID}}</span>
                     {{end}}
                 </td>
-                <td>{{r.TierName}}</td>
-                <td>{{if r.Source == sourceManual}}{{ t("mbrAsnSrcManual", "手工指定") }}{{else}}{{ t("mbrAsnSrcAuto", "自动重算") }}{{end}}</td>
-                <td>{{dateTime(r.AssignedAt)}}</td>
+                <td data-label="{{ t("mbrAsnColTier", "等级") }}">{{r.TierName}}</td>
+                <td data-label="{{ t("mbrAsnColSource", "来源") }}">{{if r.Source == sourceManual}}{{ t("mbrAsnSrcManual", "手工指定") }}{{else}}{{ t("mbrAsnSrcAuto", "自动重算") }}{{end}}</td>
+                <td data-label="{{ t("mbrAsnColAsnAt", "生效时间") }}">{{dateTime(r.AssignedAt)}}</td>
                 <td class="col-actions">
                     {{if r.Source == sourceManual}}
                     {{if isset(.Buttons["membership.assign_unlock"])}}

@@ -7,21 +7,35 @@
 <div class="stack">
 {{yield listFilterOpen()}}
 <form method="get" action="/admin/payments/transactions" class="filter-fields" id="payment-filters" data-auto-filter>
+    {{if len(.Projects) > 1}}
     <div class="filter-field">
         <label for="payment-tx-project">{{t("payProject", "工程")}}</label>
         <select class="form-select" id="payment-tx-project" name="project">{{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == .Query.ProjectID}}selected{{end}}>{{p.Name}}</option>{{end}}</select>
     </div>
+    {{else}}
+    <input type="hidden" name="project" value="{{.Query.ProjectID}}">
+    {{end}}
     {{yield searchField(id="payment-tx-order", name="order", value=.Query.OrderNo, label=t("payOrder", "订单号"))}}
     {{yield searchField(id="payment-tx-code", name="code", value=.Query.Code, label=t("payChannel", "通道"))}}
-    {{yield searchField(id="payment-tx-status", name="status", value=.Query.Status, label=t("payStatus", "状态"))}}
+    <div class="filter-field">
+        <label for="payment-tx-status">{{t("payStatus", "状态")}}</label>
+        <select class="form-select" id="payment-tx-status" name="status">
+            <option value="">{{t("formStAll", "全部状态")}}</option>
+            <option value="pending"{{if .Query.Status == "pending"}} selected{{end}}>{{t("payStPending", "处理中")}}</option>
+            <option value="requires_action"{{if .Query.Status == "requires_action"}} selected{{end}}>{{t("payStAction", "待操作")}}</option>
+            <option value="succeeded"{{if .Query.Status == "succeeded"}} selected{{end}}>{{t("payStOk", "成功")}}</option>
+            <option value="failed"{{if .Query.Status == "failed"}} selected{{end}}>{{t("payStFail", "失败")}}</option>
+            <option value="cancelled"{{if .Query.Status == "cancelled"}} selected{{end}}>{{t("payStCancel", "已取消")}}</option>
+        </select>
+    </div>
     {{yield filterReset(href=queryURL("/admin/payments/transactions", "project", .Query.ProjectID), active=(.Query.OrderNo != "" || .Query.Code != "" || .Query.Status != ""))}}
 </form>
 {{yield listFilterClose()}}
 
-{{yield listCardOpen()}}
+{{yield listCardOpen(title=t("payTx", "支付流水"))}}
 {{yield listCardTools()}}
 {{yield listCardHeadClose()}}
-<div class="table-wrap">
+<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("payTx", "支付流水")}}">
     <table class="data-table">
         <thead><tr>
             <th>{{t("payTime", "时间")}}</th>
@@ -38,12 +52,12 @@
             {{end}}
             {{range _, row := .Transactions}}
             <tr>
-                <td>{{formatTime(row.CreateTime)}}</td>
-                <td><code>{{row.OrderNo}}</code></td>
-                <td>{{row.ChannelCode}} <span class="hint">{{row.Driver}}</span></td>
-                <td>{{if row.Kind == "charge"}}{{t("payKindCharge", "支付")}}{{else if row.Kind == "refund"}}{{t("payKindRefund", "退款")}}{{else}}{{row.Kind}}{{end}}</td>
-                <td>{{if row.Status == "succeeded"}}{{badge("success", t("payStOk", "成功"))}}{{else if row.Status == "pending"}}{{badge("info", t("payStPending", "处理中"))}}{{else if row.Status == "failed"}}{{badge("danger", t("payStFail", "失败"))}}{{else if row.Status == "cancelled"}}{{badge("mute", t("payStCancel", "已取消"))}}{{else}}{{row.Status}}{{end}}{{if row.ErrorCode}} <span class="hint">{{row.ErrorCode}}</span>{{end}}</td>
-                <td>{{money(row.AmountMinor, row.Currency)}}</td>
+                <td data-label="{{t("payTime", "时间")}}">{{formatTime(row.CreateTime)}}</td>
+                <td data-label="{{t("payOrder", "订单号")}}"><code>{{row.OrderNo}}</code></td>
+                <td data-label="{{t("payChannel", "通道")}}">{{row.ChannelCode}} <span class="hint">{{row.Driver}}</span></td>
+                <td data-label="{{t("payKind", "类型")}}">{{if row.Kind == "charge"}}{{t("payKindCharge", "支付")}}{{else if row.Kind == "refund"}}{{t("payKindRefund", "退款")}}{{else}}{{row.Kind}}{{end}}</td>
+                <td data-label="{{t("payStatus", "状态")}}">{{if row.Status == "succeeded"}}{{badge("success", t("payStOk", "成功"))}}{{else if row.Status == "pending"}}{{badge("info", t("payStPending", "处理中"))}}{{else if row.Status == "requires_action"}}{{badge("warning", t("payStAction", "待操作"))}}{{else if row.Status == "failed"}}{{badge("danger", t("payStFail", "失败"))}}{{else if row.Status == "cancelled"}}{{badge("mute", t("payStCancel", "已取消"))}}{{else}}{{row.Status}}{{end}}{{if row.ErrorCode}} <span class="hint">{{row.ErrorCode}}</span>{{end}}</td>
+                <td data-label="{{t("payAmount", "金额")}}">{{money(row.AmountMinor, row.Currency)}}</td>
                 <td class="col-actions">
                     <button class="btn btn-sm btn-ghost" type="button" data-drawer-open data-drawer-size="wide"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
@@ -55,13 +69,7 @@
         </tbody>
     </table>
 </div>
-{{prevBtn := ""}}{{nextBtn := ""}}
-{{if .Previous}}{{prevBtn = sprintf(`<button class="btn" type="submit" form="payment-filters" name="page" value="%s">%s</button>`, (.Previous), html(t("payPrev", "上一页")))}}{{end}}
-{{if .Next}}{{nextBtn = sprintf(`<button class="btn" type="submit" form="payment-filters" name="page" value="%s">%s</button>`, (.Next), html(t("payNext", "下一页")))}}{{end}}
-{* footer 插槽：卡底翻页按钮区。两个按钮都由本页现算再一次性交给 slotRaw，
-   没算出按钮就不写入插槽 —— 单页结果不会多出一个空 <footer>。 *}
-{{infoSlot := ""}}{{if .Total > 0}}{{infoSlot = sprintf(`<div class="pagination-info">%s</div>`, html(sprintf(t("pagerPageInfo", "共 %s 条，第 %s-%s 条"), .Total, .Start, .End)))}}{{end}}
-{{if prevBtn != "" || nextBtn != ""}}{{slotRaw("footer", sprintf(`%s%s%s`, infoSlot, prevBtn, nextBtn))}}{{else if .Total > 0}}{{slotRaw("footer", infoSlot)}}{{end}}
+{{pagerBar(.Pagination, queryURL("/admin/payments/transactions", "project", .Query.ProjectID, "order", .Query.OrderNo, "code", .Query.Code, "status", .Query.Status))}}
 {{yield listCardClose()}}
 </div>
 {{end}}

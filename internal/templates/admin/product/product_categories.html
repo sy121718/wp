@@ -96,11 +96,11 @@
                             <td class="col-check">
                                 <input type="checkbox" name="ids" value="{{row.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                             </td>
-                            <td class="tree-cell" style="--tree-depth:{{rowDepth}}">{{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}{{if rowDepth == 0}}<strong>{{row.Name}}</strong>{{else}}{{row.Name}}{{end}}
+                            <td class="tree-cell" style="--tree-depth:{{rowDepth}}" data-label="{{ t("catNameCol", "分类") }}">{{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}{{if rowDepth == 0}}<strong>{{row.Name}}</strong>{{else}}{{row.Name}}{{end}}
                             {{parentPresent := row.ParentID == ""}}{{range _, candidate := .Categories}}{{if candidate.ID == row.ParentID}}{{parentPresent = true}}{{end}}{{end}}{{if !parentPresent}}{{badge("warning", t("catParentScope", "（不属于本工程）"))}}{{end}}
                             {{if .Query.Keyword != ""}}{{if row.Matched}}{{badge("info", t("catFindMatched", "匹配"))}}{{else}}<span class="text-mute">{{t("catFindAncestor", "上级路径")}}</span>{{end}}{{end}}</td>
-                            <td>{{if row.Slug != ""}}<code>{{row.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
-                            <td>{{row.Sort}}</td>
+                            <td data-label="{{ t("catSlugCol", "URL 段") }}">{{if row.Slug != ""}}<code>{{row.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
+                            <td data-label="{{ t("catSortCol", "排序") }}">{{row.Sort}}</td>
                             <td class="col-actions">
                                 {{if canUpdate}}
                                 <a class="btn btn-sm" href="{{ route("admin.product.categoriesEdit", "project", selectedProject, "id", row.ID) }}">{{ t("uiActEdit", "编辑") }}</a>

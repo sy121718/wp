@@ -4,6 +4,7 @@
 {{block body()}}
 {{sel := .Selected}}
 <div class="stack">
+    {{if len(.Projects) > 1}}
     <header class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/knowledge/retrieval">
@@ -16,6 +17,7 @@
             </form>
         </div>
     </header>
+    {{end}}
 
     {{if sel}}
     {{include "components/nav.html" map("active", "retrieval", "project", sel)}}

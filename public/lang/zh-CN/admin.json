@@ -2924,6 +2924,12 @@
       "remark": "admin/admin"
     },
     {
+      "key": "navArtSet",
+      "value": "文章设置",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
       "key": "navArticles",
       "value": "文章",
       "scope": "admin_ui",
@@ -3286,6 +3292,12 @@
     {
       "key": "navSysCfg",
       "value": "系统设置",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "navSysDiag",
+      "value": "运行诊断",
       "scope": "admin_ui",
       "remark": "admin/admin"
     },

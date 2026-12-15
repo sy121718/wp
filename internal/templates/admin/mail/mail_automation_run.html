@@ -5,6 +5,7 @@
      · 空数据用 .empty-state；状态用徽章并保留文字。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("mlRunUIHeading", "实例排障") }}{{end}}
 {{block topbarTitle()}}{{ t("mlRunUIHeading", "实例排障") }}{{end}}
 {{block body()}}
@@ -49,10 +50,9 @@
     </div>
   </section>
 
-  <section class="card list-card">
-    <div class="card-header">
-      <span class="card-title">{{ t("mlRunTimeHead", "节点时间线") }}</span>
-    </div>
+  {{yield listCardOpen(title=t("mlRunTimeHead", "节点时间线"))}}
+    {{yield listCardTools()}}
+  {{yield listCardHeadClose()}}
     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlRunTimeHead", "节点时间线") }}">
       <table class="data-table">
       <thead><tr><th>{{ t("mlRunUIColTime", "时间") }}</th><th>{{ t("mlRunUIColNode", "节点") }}</th><th>{{ t("mlRunUIColType", "类型") }}</th><th>{{ t("mlRunUIResult", "结果") }}</th><th>{{ t("mlRunUIDetail", "详情") }}</th></tr></thead>
@@ -74,21 +74,21 @@
       {{else}}
       {{range _, l := .D.Timeline}}
       <tr>
-        <td class="text-mute text-sm">{{l.CreateTime}}</td>
-        <td>{{l.NodeKey}}</td>
-        <td class="text-sm">{{l.NodeType}}</td>
-        <td>
+        <td class="text-mute text-sm" data-label="{{ t("mlRunUIColTime", "时间") }}">{{l.CreateTime}}</td>
+        <td data-label="{{ t("mlRunUIColNode", "节点") }}">{{l.NodeKey}}</td>
+        <td class="text-sm" data-label="{{ t("mlRunUIColType", "类型") }}">{{l.NodeType}}</td>
+        <td data-label="{{ t("mlRunUIResult", "结果") }}">
           {{if l.Status == "failed"}}{{badge("warning", l.Status)}}
           {{else if l.Status == "ok"}}{{badge("success", l.Status)}}
           {{else}}{{badge("mute", l.Status)}}{{end}}
         </td>
-        <td class="text-sm">{{if l.Detail == ""}}<span class="text-mute">—</span>{{else}}{{l.Detail}}{{end}}</td>
+        <td class="text-sm" data-label="{{ t("mlRunUIDetail", "详情") }}">{{if l.Detail == ""}}<span class="text-mute">—</span>{{else}}{{l.Detail}}{{end}}</td>
       </tr>
       {{end}}
       {{end}}
       </tbody>
       </table>
     </div>
-  </section>
+  {{yield listCardClose()}}
 </div>
 {{end}}

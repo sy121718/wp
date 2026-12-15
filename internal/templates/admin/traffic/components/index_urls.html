@@ -11,10 +11,10 @@
         <tbody>
             {{range _, r := .Rows}}
             <tr>
-                <td><code>{{r.URL}}</code></td>
-                <td>{{if r.State == "indexed"}}{{t("trfIdxIndexed", "已收录")}}{{else}}{{t("trfIdxExcluded", "未收录")}}{{end}}</td>
-                <td>{{r.Reason}}</td>
-                <td>{{if r.LastCrawled}}{{r.LastCrawled}}{{else}}—{{end}}</td>
+                <td data-label="URL"><code>{{r.URL}}</code></td>
+                <td data-label="{{t("trfIdxState", "状态")}}">{{if r.State == "indexed"}}{{t("trfIdxIndexed", "已收录")}}{{else}}{{t("trfIdxExcluded", "未收录")}}{{end}}</td>
+                <td data-label="{{t("trfIdxReason", "原因")}}">{{r.Reason}}</td>
+                <td data-label="{{t("trfIdxLastCrawl", "最近抓取")}}">{{if r.LastCrawled}}{{r.LastCrawled}}{{else}}—{{end}}</td>
             </tr>
             {{else}}
             <tr><td colspan="4">{{include "../../partials/empty_state.html" map("title", t("trfIdxNoURLs", "没有导入 URL 证据"))}}</td></tr>

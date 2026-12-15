@@ -12,11 +12,11 @@
         <tbody>
             {{range _, h := .Hits}}
             <tr>
-                <td>{{h.Title}}<br><code>{{h.DocKey}}</code></td>
-                <td>{{h.VersionNo}}</td>
-                <td>{{h.ChunkNo}}</td>
-                <td>{{h.StartOffset}}–{{h.EndOffset}}</td>
-                <td>{{h.Snippet}}</td>
+                <td data-label="{{t("kbDocTitle", "标题")}}">{{h.Title}}<br><code>{{h.DocKey}}</code></td>
+                <td data-label="{{t("kbVersion", "版本")}}">{{h.VersionNo}}</td>
+                <td data-label="{{t("kbChunk", "分块")}}">{{h.ChunkNo}}</td>
+                <td data-label="{{t("kbOffsets", "原文位置")}}">{{h.StartOffset}}–{{h.EndOffset}}</td>
+                <td data-label="{{t("kbSnippet", "命中片段")}}">{{h.Snippet}}</td>
             </tr>
             {{end}}
         </tbody>

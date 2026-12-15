@@ -1,10 +1,12 @@
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("kbVector", "向量空间")}}{{end}}
 {{block topbarTitle()}}{{t("kbVector", "向量空间")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{sel := .Selected}}
 <div class="stack">
+    {{if len(.Projects) > 1}}
     <header class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/knowledge/vectors">
@@ -17,46 +19,53 @@
             </form>
         </div>
     </header>
+    {{end}}
 
     {{if sel}}
     {{include "components/nav.html" map("active", "vectors", "project", sel)}}
-    <section class="card card-body">
-        <h2>{{t("kbVector", "向量空间")}}</h2>
+    {{if .VectorAvailable && .Providers}}
+    <details class="card section-fold">
+        <summary class="card-header"><span class="card-title">＋ {{t("kbSave", "保存")}} · {{t("kbVector", "向量空间")}}</span></summary>
+        <div class="card-body">
+            <form id="kb-space-form" data-write hx-post="/admin/knowledge/spaces/save"
+                  hx-target="find [data-write-result]" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+                  data-write-reload class="form-stack">
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="project" value="{{sel}}">
+                <div data-write-result aria-live="polite"></div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label class="form-label req" for="kb-space-key">{{t("kbSpaceKey", "空间键")}}</label>
+                        <input class="form-input" id="kb-space-key" name="space_key" maxlength="80" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label req" for="kb-space-name">{{t("kbSpaceName", "名称")}}</label>
+                        <input class="form-input" id="kb-space-name" name="name" maxlength="200" required>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label req" for="kb-provider">{{t("kbProvider", "供应商")}}</label>
+                        <select class="form-select" id="kb-provider" name="provider_id">
+                            {{range _, p := .Providers}}
+                            <option value="{{p.ID}}">{{p.Name}}</option>
+                            {{end}}
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label class="form-label req" for="kb-model">{{t("kbModel", "Embedding 模型")}}</label>
+                        <input class="form-input" id="kb-model" name="model" maxlength="200" required placeholder="text-embedding-3-small">
+                    </div>
+                </div>
+                {{include "../partials/form_actions.html" map("form", "kb-space-form", "saveLabel", t("kbSave", "保存"), "allowed", true)}}
+            </form>
+        </div>
+    </details>
+    {{end}}
+    {{yield listCardOpen(title=t("kbVector", "向量空间"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         {{if .VectorAvailable}}
-        {{if .Providers}}
-        <form id="kb-space-form" data-write hx-post="/admin/knowledge/spaces/save"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-              data-write-reload class="form-stack">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="project" value="{{sel}}">
-            <div data-write-result aria-live="polite"></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label req" for="kb-space-key">{{t("kbSpaceKey", "空间键")}}</label>
-                    <input class="form-input" id="kb-space-key" name="space_key" maxlength="80" required>
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="kb-space-name">{{t("kbSpaceName", "名称")}}</label>
-                    <input class="form-input" id="kb-space-name" name="name" maxlength="200" required>
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="kb-provider">{{t("kbProvider", "供应商")}}</label>
-                    <select class="form-input" id="kb-provider" name="provider_id">
-                        {{range _, p := .Providers}}
-                        <option value="{{p.ID}}">{{p.Name}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="kb-model">{{t("kbModel", "Embedding 模型")}}</label>
-                    <input class="form-input" id="kb-model" name="model" maxlength="200" required placeholder="text-embedding-3-small">
-                </div>
-            </div>
-            {{include "../partials/form_actions.html" map("form", "kb-space-form", "saveLabel", t("kbSave", "保存"), "allowed", true)}}
-        </form>
-        {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kbVector", "向量空间")}}">
             <table class="data-table">
                 <thead><tr>
@@ -64,16 +73,16 @@
                     <th>{{t("kbModel", "Embedding 模型")}}</th>
                     <th>{{t("kbEmbeddings", "向量数")}}</th>
                     <th>{{t("kbSpaceStatus", "状态")}}</th>
-                    <th></th>
+                    <th class="col-actions">{{t("uiColActions", "操作")}}</th>
                 </tr></thead>
                 <tbody>
                     {{range _, sp := .Spaces}}
                     <tr>
-                        <td>{{sp.Name}}<br><code>{{sp.SpaceKey}}</code></td>
-                        <td>{{sp.ProviderKey}} / {{sp.Model}}<br>{{sp.Dimensions}}</td>
-                        <td>{{sp.Embeddings}}</td>
-                        <td>{{if sp.Status == "active"}}{{badge("success", t("trfDone", "已完成"))}}{{else if sp.Status == "building"}}{{badge("info", t("trfRunning", "运行中"))}}{{else}}{{badge("mute", t("trfFailed", "未启用"))}}{{end}}{{if sp.LastError}}<div class="form-hint">{{sp.LastError}}</div>{{end}}</td>
-                        <td>
+                        <td data-label="{{t("kbSpaceName", "名称")}}">{{sp.Name}}<br><code>{{sp.SpaceKey}}</code></td>
+                        <td data-label="{{t("kbModel", "Embedding 模型")}}">{{sp.ProviderKey}} / {{sp.Model}}<br>{{sp.Dimensions}}</td>
+                        <td data-label="{{t("kbEmbeddings", "向量数")}}">{{sp.Embeddings}}</td>
+                        <td data-label="{{t("kbSpaceStatus", "状态")}}">{{if sp.Status == "active"}}{{badge("success", t("trfDone", "已完成"))}}{{else if sp.Status == "building"}}{{badge("info", t("trfRunning", "运行中"))}}{{else}}{{badge("mute", t("trfFailed", "未启用"))}}{{end}}{{if sp.LastError}}<div class="form-hint">{{sp.LastError}}</div>{{end}}</td>
+                        <td class="col-actions">
                             {{if sp.CanBuild}}
                             <form data-write hx-post="/admin/knowledge/spaces/build"
                                   hx-target="find [data-write-result]" hx-swap="innerHTML"
@@ -96,7 +105,7 @@
         {{else}}
         {{include "../partials/empty_state.html" map("title", t("kbNoVector", "pgvector 未启用"))}}
         {{end}}
-    </section>
+    {{yield listCardClose()}}
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

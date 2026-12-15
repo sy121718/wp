@@ -7,6 +7,7 @@
    文案走 t(key, 中文兜底)：range 内取词先用块顶变量 tr，避免依赖 range 的上下文行为。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("themeHeading", "主题管理") }}{{end}}
 {{block topbarTitle()}}{{ t("themeHeading", "主题管理") }}{{end}}
 {{block body()}}
@@ -69,7 +70,9 @@
     <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
     {{end}}{{end}}
 
-    <section class="card list-card">
+    {{yield listCardOpen(title=t("themeHeading", "主题管理"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("themeTableAria", "主题列表") }}">
             <table class="data-table">
                 <thead>
@@ -97,14 +100,14 @@
                 {{else}}
                 {{range _, theme := .Themes}}
                 <tr>
-                    <td><strong>{{theme.Name}}</strong></td>
-                    <td>
+                    <td data-label="{{ t("themeColName", "名称") }}"><strong>{{theme.Name}}</strong></td>
+                    <td data-label="{{ t("themeColStatus", "状态") }}">
                         {{if theme.IsActive}}
                         {{badge("success", t("themeActive", "激活中"))}}
                         {{else}}{{badge("mute", t("themeInactive", "未激活"))}}{{end}}
                     </td>
-                    <td class="text-mute text-sm">{{theme.CreatedAt}}</td>
-                    <td class="text-mute text-sm">{{theme.UpdatedAt}}</td>
+                    <td class="text-mute text-sm" data-label="{{ t("themeCreatedAt", "创建时间") }}">{{theme.CreatedAt}}</td>
+                    <td class="text-mute text-sm" data-label="{{ t("themeUpdatedAt", "更新时间") }}">{{theme.UpdatedAt}}</td>
                     <td class="col-actions">
                         <a class="btn btn-sm" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}">{{t("themeActionCfg", "设置") }}</a>
                         {{if !theme.IsActive}}
@@ -118,7 +121,7 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
 
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
     {{range _, theme := .Themes}}

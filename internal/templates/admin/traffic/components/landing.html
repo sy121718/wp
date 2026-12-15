@@ -16,11 +16,11 @@
             {{else}}
             {{range _, r := .Rows}}
             <tr>
-                <td>{{r.Key}}</td>
-                <td>{{fixed(r.Sessions, 0)}}</td>
-                <td>{{fixed(r.Users, 0)}}</td>
-                <td>{{fixed(r.Engaged, 0)}}</td>
-                <td>{{fixed(r.KeyEvents, 0)}}</td>
+                <td data-label="{{t("trfColPath", "页面路径")}}">{{r.Key}}</td>
+                <td data-label="{{t("trfSessions", "会话")}}">{{fixed(r.Sessions, 0)}}</td>
+                <td data-label="{{t("trfUsers", "日均用户")}}">{{fixed(r.Users, 0)}}</td>
+                <td data-label="{{t("trfEngaged", "互动会话")}}">{{fixed(r.Engaged, 0)}}</td>
+                <td data-label="{{t("trfKeyEvents", "关键事件")}}">{{fixed(r.KeyEvents, 0)}}</td>
             </tr>
             {{end}}
             {{end}}

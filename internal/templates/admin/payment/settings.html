@@ -15,6 +15,7 @@
 {{block body()}}
 {{selectedProject := .Query.ProjectID}}
 <div class="stack" data-list-custom-view>
+    {{if len(.Projects) > 1}}
     {{yield listFilterOpen()}}
     <form method="get" action="/admin/payments/settings" class="filter-fields" data-auto-filter>
         <div class="filter-field">
@@ -28,6 +29,7 @@
         </div></noscript>
     </form>
     {{yield listFilterClose()}}
+    {{end}}
 
     {{if selectedProject}}
     {{yield listCardOpen(title=t("paySet", "支付设置"))}}

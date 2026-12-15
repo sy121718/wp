@@ -61,11 +61,11 @@
             {{end}}
             {{range _, r := .Tiers}}
             <tr>
-                <td>{{r.Name}}{{if r.Remark != ""}}<br><span class="form-hint">{{r.Remark}}</span>{{end}}</td>
-                <td>{{money(r.ThresholdAmount, "")}}</td>
-                <td>{{r.SortOrder}}</td>
-                <td>{{if r.IsDefault}}{{ t("tierDefBadge", "默认等级") }}{{else}}—{{end}}</td>
-                <td>
+                <td data-label="{{ t("tierColName", "等级") }}">{{r.Name}}{{if r.Remark != ""}}<br><span class="form-hint">{{r.Remark}}</span>{{end}}</td>
+                <td data-label="{{ t("tierColLimit", "门槛（元）") }}">{{money(r.ThresholdAmount, "")}}</td>
+                <td data-label="{{ t("tierColSort", "高低") }}">{{r.SortOrder}}</td>
+                <td data-label="{{ t("tierColDefault", "默认") }}">{{if r.IsDefault}}{{ t("tierDefBadge", "默认等级") }}{{else}}—{{end}}</td>
+                <td data-label="{{ t("tierEntitleCol", "权益") }}">
                     {{if !r.HasEntitlement}}{{ t("mbrEntNone", "未配置权益") }}{{end}}
                     {{if r.FreeShipping}}{{ t("mbrEntShipFree", "免运费") }} {{end}}
                     {{if r.HasDiscount}}{{ t("mbrEntPctOff", "折扣") }} {{percent(r.DiscountPercent, 0)}}{{end}}

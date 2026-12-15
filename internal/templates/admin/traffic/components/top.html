@@ -18,11 +18,11 @@
             {{else}}
             {{range _, r := .Rows}}
             <tr>
-                <td>{{r.Key}}</td>
-                <td>{{fixed(r.Clicks, 0)}}</td>
-                <td>{{fixed(r.Impressions, 0)}}</td>
-                <td>{{percent(r.CTR * 100, 1)}}</td>
-                <td>{{fixed(r.Position, 1)}}</td>
+                <td data-label="{{t("trfHdrQuery", "查询")}}">{{r.Key}}</td>
+                <td data-label="{{t("trfClicks", "点击")}}">{{fixed(r.Clicks, 0)}}</td>
+                <td data-label="{{t("trfImpr", "曝光")}}">{{fixed(r.Impressions, 0)}}</td>
+                <td data-label="{{t("trfCtr", "点击率")}}">{{percent(r.CTR * 100, 1)}}</td>
+                <td data-label="{{t("trfPos", "平均排名")}}">{{fixed(r.Position, 1)}}</td>
             </tr>
             {{end}}
             {{end}}

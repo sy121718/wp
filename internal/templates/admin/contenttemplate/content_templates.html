@@ -133,19 +133,19 @@
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{tpl.ID}}" form="ct-bulk-form" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
-                    <td style="max-width:min(100%,280px);word-break:break-all">
+                    <td style="max-width:min(100%,280px);word-break:break-all" data-label="{{t("tplColName", "名称")}}">
                         {{if tpl.EditURL != ""}}<a class="row-title-link" href="{{ safeURL((tpl.EditURL)) }}">{{tpl.Name}}</a>{{else}}{{tpl.Name}}{{end}}
                         {{if tpl.IsDefault}}{{badge("success", t("tplActiveBadge", "当前生效"))}}{{end}}
                     </td>
-                    <td>
+                    <td data-label="{{t("tplColType", "类型")}}">
                         {{if tpl.IsStructure}}{{badge("info", t(tpl.Type.Key, tpl.Type.Fallback))}}{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
                         <span class="text-mute text-sm">{{t("tplRoleLabel", "角色")}}：{{t(tpl.Role.Key, tpl.Role.Fallback)}}</span>
                         {{if isset(tpl.HasConditions) && tpl.HasConditions}}
                         <div class="text-sm">{{badge("mute", sprintf("%v %v · P%v", t("tplCondBadge", "条件"), tpl.ConditionsSummary, tpl.Priority))}}</div>
                         {{end}}
                     </td>
-                    <td>v{{tpl.DraftVersion}}</td>
-                    <td>
+                    <td data-label="{{t("tplColRevision", "版本")}}">v{{tpl.DraftVersion}}</td>
+                    <td data-label="{{t("tplColStatus", "状态")}}">
                         {{if tpl.IsDefault}}
                         {{badge("success", t("tplActiveBadge", "当前生效"))}}
                         {{else}}
@@ -157,7 +157,7 @@
                         <p class="ct-activate-result form-hint" data-write-status role="status" aria-live="polite" hidden></p>
                         {{end}}
                     </td>
-                    <td>
+                    <td data-label="{{t("tplColRefs", "引用")}}">
                         {{if .ImpactAvailable}}
                             {{if tpl.RefCount > 0}}
                             <details>
@@ -178,7 +178,7 @@
                         <span class="text-mute text-sm">{{t("tplRefUnknown", "引用未知")}}</span>
                         {{end}}
                     </td>
-                    <td class="text-mute text-sm">{{tpl.UpdatedAt}}</td>
+                    <td class="text-mute text-sm" data-label="{{t("tplColUpdatedAt", "更新时间")}}">{{tpl.UpdatedAt}}</td>
                     <td class="col-actions">
                         {{if tpl.EditURL != ""}}
                         <a class="btn btn-sm" href="{{ safeURL((tpl.EditURL)) }}">{{t("tplVisualOpen", "可视化编辑")}}</a>

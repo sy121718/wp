@@ -13,14 +13,14 @@
             <tbody>
             {{range _, issue := result.Issues}}
             <tr>
-                <td>
+                <td data-label="{{t("seoColLevel", "级别")}}">
                     {{if issue.Level == "error"}}{{badge("danger", t("seoLevelErr", "严重"))}}
                     {{else if issue.Level == "warning"}}{{badge("warning", t("seoLevelWarn", "警告"))}}
                     {{else if issue.Level == "info"}}{{badge("info", t("seoLevelInfo", "提示"))}}
                     {{else}}{{badge("mute", t("seoLevelNone", "未标注级别"))}}{{end}}
                 </td>
-                <td><code>{{issue.Path}}</code></td>
-                <td>
+                <td data-label="{{t("seoColPath", "路径")}}"><code>{{issue.Path}}</code></td>
+                <td data-label="{{t("seoColIssue", "问题")}}">
                     <span>{{if issue.Item == "title_missing"}}{{t("seoMissTitle", "页面没有标题")}}{{else if issue.Item == "title_duplicate"}}{{t("seoDupTitle", "多个页面使用了同一个标题")}}{{else if issue.Item == "description_missing"}}{{t("seoMissDesc", "页面没有 meta description")}}{{else if issue.Item == "canonical_missing"}}{{t("seoMissCanon", "页面没有 canonical")}}{{else if issue.Item == "image_alt_missing"}}{{t("seoMissAlt", "图片缺少替代文本")}}{{else if issue.Item == "internal_link_broken"}}{{t("seoBadLink", "站内链接指向不存在的路径")}}{{else if issue.Item == "hreflang_incomplete"}}{{t("seoHreflang", "hreflang 只有一条，缺少互指")}}{{else}}{{t("seoIssueUnknown", "未识别的检查项：")}}<code>{{issue.Item}}</code>{{end}}</span>
                     {{if issue.Params.Title}}<div>{{t("seoDetailTitle", "标题：")}}<code>{{issue.Params.Title}}</code></div>{{end}}
                     {{if issue.Params.Src}}<div>{{t("seoDetailSrc", "图片：")}}<code>{{issue.Params.Src}}</code></div>{{end}}

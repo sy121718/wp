@@ -74,8 +74,8 @@
                 {{else}}
                 {{range _, it := tr.Items}}
                 <tr>
-                    <td><code>{{it.SKUCode}}</code> {{it.ProductName}}{{if it.VariantLabel != ""}} <span class="move-meta">{{it.VariantLabel}}</span>{{end}}</td>
-                    <td>{{it.Quantity}}</td>
+                    <td data-label="SKU"><code>{{it.SKUCode}}</code> {{it.ProductName}}{{if it.VariantLabel != ""}} <span class="move-meta">{{it.VariantLabel}}</span>{{end}}</td>
+                    <td data-label="{{t("invTrColSumQty", "总数量")}}">{{it.Quantity}}</td>
                 </tr>
                 {{end}}
                 {{end}}

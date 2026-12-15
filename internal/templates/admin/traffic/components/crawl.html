@@ -13,17 +13,17 @@
                 <th>URL</th>
                 <th>{{t("trfCrawlPages", "页面")}}</th>
                 <th>{{t("trfCrawlFind", "规则命中")}}</th>
-                <th></th>
+                <th class="col-actions">{{t("uiColActions", "操作")}}</th>
             </tr></thead>
             <tbody>
                 {{range _, r := .Runs}}
                 <tr>
-                    <td>{{r.StartedAt}}</td>
-                    <td>{{taskBadge(r.Status)}}</td>
-                    <td><code>{{r.StartURL}}</code></td>
-                    <td>{{r.PagesFetched}}</td>
-                    <td>{{r.FindingsCount}}</td>
-                    <td class="action-row">
+                    <td data-label="{{t("trfCrawlStarted", "开始")}}">{{r.StartedAt}}</td>
+                    <td data-label="{{t("trfCrawlStatus", "状态")}}">{{taskBadge(r.Status)}}</td>
+                    <td data-label="URL"><code>{{r.StartURL}}</code></td>
+                    <td data-label="{{t("trfCrawlPages", "页面")}}">{{r.PagesFetched}}</td>
+                    <td data-label="{{t("trfCrawlFind", "规则命中")}}">{{r.FindingsCount}}</td>
+                    <td class="col-actions">
                         <a class="btn btn-ghost" href="{{ route("admin.seo.trafficIndexing", "project", pid, "run", r.ID) }}"
                            hx-get="/admin/traffic/index/crawl?project={{pid}}&run={{r.ID}}"
                            hx-target="#crawl-panel" hx-swap="outerHTML">{{t("trfCrawlView", "查看")}}</a>

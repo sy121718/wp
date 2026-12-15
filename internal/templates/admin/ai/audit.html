@@ -75,20 +75,20 @@
                 {{else}}
                 {{range _, row := .Rows}}
                 <tr>
-                    <td class="text-mute text-sm">{{formatTime(row.CreateTime)}}</td>
-                    <td><code>{{row.ToolName}}</code></td>
-                    <td class="text-mute">{{row.SessionID}}</td>
-                    <td>
+                    <td class="text-mute text-sm" data-label="{{t("auditColTime", "时间")}}">{{formatTime(row.CreateTime)}}</td>
+                    <td data-label="{{t("auditColTool", "工具")}}"><code>{{row.ToolName}}</code></td>
+                    <td class="text-mute" data-label="{{t("auditColSession", "会话")}}">{{row.SessionID}}</td>
+                    <td data-label="{{t("auditColStatus", "状态")}}">
                         {{if row.Status == "ok"}}{{badge("success", t("statusOk", "成功"))}}
                         {{else if row.Status == "args_error"}}{{badge("warning", t("statusArgsErr", "参数错误"))}}
                         {{else if row.Status == "forbidden"}}{{badge("danger", t("statusForbidden", "无权限"))}}
                         {{else}}{{badge("mute", t("statusFailed", "失败"))}}{{end}}
                     </td>
-                    <td class="text-mute">{{row.LatencyMs}} ms</td>
-                    <td class="text-mute">{{row.ResultLen}}</td>
-                    <td>{{if row.Truncated}}{{badge("warning", t("auditYes", "已剪枝"))}}{{else}}{{badge("mute", t("auditNo", "未剪枝"))}}{{end}}</td>
-                    <td class="cell-wrap text-sm"><code>{{row.ArgumentsSummary}}</code></td>
-                    <td class="cell-wrap text-sm"><code>{{row.ResultSummary}}</code></td>
+                    <td class="text-mute" data-label="{{t("auditColLatency", "耗时")}}">{{row.LatencyMs}} ms</td>
+                    <td class="text-mute" data-label="{{t("auditColLen", "结果字符数")}}">{{row.ResultLen}}</td>
+                    <td data-label="{{t("auditColPruned", "模型结果已剪枝")}}">{{if row.Truncated}}{{badge("warning", t("auditYes", "已剪枝"))}}{{else}}{{badge("mute", t("auditNo", "未剪枝"))}}{{end}}</td>
+                    <td class="cell-wrap text-sm" data-label="{{t("auditColArgs", "参数摘要")}}"><code>{{row.ArgumentsSummary}}</code></td>
+                    <td class="cell-wrap text-sm" data-label="{{t("auditColResult", "结果摘要")}}"><code>{{row.ResultSummary}}</code></td>
                 </tr>
                 {{end}}
                 {{end}}

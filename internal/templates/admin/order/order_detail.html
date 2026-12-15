@@ -149,10 +149,10 @@
             <tbody>
             {{range _, p := a.Trail}}
             <tr>
-                <td>{{p.At}}</td>
-                <td>{{if p.Title}}{{p.Title}}{{else}}—{{end}}</td>
-                <td class="text-mono">{{p.URL}}</td>
-                <td>{{p.Seconds}}</td>
+                <td data-label="{{t("ordAttrTime", "时间")}}">{{p.At}}</td>
+                <td data-label="{{t("ordAttrPage", "页面")}}">{{if p.Title}}{{p.Title}}{{else}}—{{end}}</td>
+                <td class="text-mono" data-label="{{t("ordAttrURL", "地址")}}">{{p.URL}}</td>
+                <td data-label="{{t("ordAttrSec", "停留（秒）")}}">{{p.Seconds}}</td>
             </tr>
             {{end}}
             </tbody>

@@ -827,6 +827,14 @@
       "remark": "system"
     },
     {
+      "key": "payStAction",
+      "value": "Requires Action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
       "key": "payStCancel",
       "value": "Cancelled",
       "scope": "admin_ui",

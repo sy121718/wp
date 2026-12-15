@@ -119,17 +119,17 @@
       {{range _, c := .Contacts}}
       <tr>
         <td class="col-check"><input type="checkbox" name="ids" value="{{c.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
-        <td>{{c.Email}}</td>
-        <td>{{if c.Name == ""}}<span class="text-mute">—</span>{{else}}{{c.Name}}{{end}}</td>
-        <td>
+        <td data-label="{{ t("mlMktCtColEmail", "邮箱") }}">{{c.Email}}</td>
+        <td data-label="{{ t("mlMktCtColName", "姓名") }}">{{if c.Name == ""}}<span class="text-mute">—</span>{{else}}{{c.Name}}{{end}}</td>
+        <td data-label="{{ t("mlMktCtColSt", "状态") }}">
           {{if c.Status == "subscribed"}}{{badge("success", t("mlMktStatusSub", "已订阅"))}}
           {{else if c.Status == "pending"}}{{badge("mute", t("mlMktStatusPend", "待确认"))}}
           {{else if c.Status == "unsubscribed"}}{{badge("mute", t("mlMktStUnsub", "已退订"))}}
           {{else}}{{badge("warning", c.Status)}}{{end}}
         </td>
-        <td>{{if len(c.Tags) == 0}}<span class="text-mute">—</span>{{else}}{{range _, tg := c.Tags}}{{badge("mute", tg)}} {{end}}{{end}}</td>
-        <td class="text-mute text-sm">{{if c.Source == ""}}—{{else}}{{c.Source}}{{end}}</td>
-        <td class="text-sm">{{if c.ConsentSource == ""}}<span class="text-mute">—</span>{{else}}{{c.ConsentSource}}{{end}}</td>
+        <td data-label="{{ t("mlMktCtColTags", "标签") }}">{{if len(c.Tags) == 0}}<span class="text-mute">—</span>{{else}}{{range _, tg := c.Tags}}{{badge("mute", tg)}} {{end}}{{end}}</td>
+        <td class="text-mute text-sm" data-label="{{ t("mlMktCtColSrc", "来源") }}">{{if c.Source == ""}}—{{else}}{{c.Source}}{{end}}</td>
+        <td class="text-sm" data-label="{{ t("mlMktCtConsSrc", "同意来源") }}">{{if c.ConsentSource == ""}}<span class="text-mute">—</span>{{else}}{{c.ConsentSource}}{{end}}</td>
         <td class="col-actions">
           {{if canSaveContact}}
           <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contactsEdit", "id", c.ID) }}">{{t("mlCtFormEdit", "编辑")}}</a>

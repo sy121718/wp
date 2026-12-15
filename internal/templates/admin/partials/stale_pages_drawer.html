@@ -37,11 +37,11 @@
             <tbody>
             {{range _, p := .Rows}}
             <tr>
-                <td><code>{{p.Path}}</code></td>
-                {{if multi}}<td class="text-mute">{{p.ProjectName}}</td>{{end}}
+                <td data-label="{{t("pgListColPath", "路径")}}"><code>{{p.Path}}</code></td>
+                {{if multi}}<td class="text-mute" data-label="{{t("dashColProject", "所属工程")}}">{{p.ProjectName}}</td>{{end}}
                 {* 「已发布但有更新」与「从未上线」是两件事：后者的处置不是重建，而是先发布 ——
                    合并成一句会让运营按「重建」处理一个根本还没上线的页面。 *}
-                <td>{{if p.Published}}{{badge("warning", t("pgListStale", "有更新未发布"))}}{{else}}{{badge("mute", t("pgImpactUnpub", "未上线"))}}{{end}}
+                <td data-label="{{t("pgListColStatus", "状态")}}">{{if p.Published}}{{badge("warning", t("pgListStale", "有更新未发布"))}}{{else}}{{badge("mute", t("pgImpactUnpub", "未上线"))}}{{end}}
                     {* 失败痕迹：有痕迹说明这页**不是还没轮到重建，而是重建失败过** ——
                        两者的处置相反（等 vs 查日志），只给 stale 徽标时读的人只能猜。
                        文字交的是**事实**（阶段 key + 已格式化时刻），整句在这里按

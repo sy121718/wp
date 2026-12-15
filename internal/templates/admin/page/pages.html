@@ -152,9 +152,9 @@
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
-                    <td class="text-mono"><a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}">{{p.DraftPath}}</a></td>
-                    <td>{{if p.Kind == "home"}}{{t("pgKindHome", "首页")}}{{else if p.Kind == "page"}}{{t("pgKindPage", "页面")}}{{else if p.Kind == "article"}}{{t("pgKindArticle", "文章页")}}{{else if p.Kind == "tag"}}{{t("pgKindTag", "标签页")}}{{else if p.Kind == "archive"}}{{t("pgKindArchive", "归档页")}}{{else if p.Kind == "search"}}{{t("pgKindSearch", "搜索页")}}{{else if p.Kind == "notFound"}}{{t("pgKindNotFound", "404 页")}}{{else}}{{p.Kind}}{{end}}</td>
-                    <td>
+                    <td class="text-mono" data-label="{{t("pgListColPath", "路径")}}"><a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}">{{p.DraftPath}}</a></td>
+                    <td data-label="{{t("pgListColKind", "类型")}}">{{if p.Kind == "home"}}{{t("pgKindHome", "首页")}}{{else if p.Kind == "page"}}{{t("pgKindPage", "页面")}}{{else if p.Kind == "article"}}{{t("pgKindArticle", "文章页")}}{{else if p.Kind == "tag"}}{{t("pgKindTag", "标签页")}}{{else if p.Kind == "archive"}}{{t("pgKindArchive", "归档页")}}{{else if p.Kind == "search"}}{{t("pgKindSearch", "搜索页")}}{{else if p.Kind == "notFound"}}{{t("pgKindNotFound", "404 页")}}{{else}}{{p.Kind}}{{end}}</td>
+                    <td data-label="{{t("pgListColStatus", "状态")}}">
                         {{if p.Active}}
                         {{badge("success", t("pgListStatusPub", "已发布"))}}
                         {{if p.Stale}}{{badge("warning", t("pgListStale", "有更新未发布"))}}{{end}}
@@ -165,8 +165,8 @@
                         {{badge(langBadge, selectedLang + " · " + t(p.LangStatusKey, p.LangStatusFb))}}
                         {{end}}
                     </td>
-                    <td>v{{p.Version}}</td>
-                    <td class="text-mute text-sm">{{dateTime(p.UpdatedAt)}}</td>
+                    <td data-label="{{t("pgListColVer", "草稿版本")}}">v{{p.Version}}</td>
+                    <td class="text-mute text-sm" data-label="{{t("pgListUpdatedAt", "更新时间")}}">{{dateTime(p.UpdatedAt)}}</td>
                     <td class="col-actions">
                         <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}">{{t("pgListActEdit", "编辑")}}</a>
                         {{openPath := ""}}{{if p.Active && p.ActivePath != ""}}{{openPath = p.ActivePath}}{{end}}

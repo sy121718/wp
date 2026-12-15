@@ -112,17 +112,17 @@
                     {{if isset(.Buttons["comment.review"])}}
                     <td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
                     {{end}}
-                    <td class="cell-wrap">
+                    <td class="cell-wrap" data-label="{{ t("cmtColBody", "内容") }}">
                         {{if r.IsReply}}<span class="badge">{{ t("cmtReplyBadge", "回复") }}</span>{{end}}
                         <div class="cell-body">{{r.Body}}</div>
                     </td>
-                    <td class="cell-wrap">
+                    <td class="cell-wrap" data-label="{{ t("cmtColEntity", "评论对象") }}">
                         <div>{{if r.EntityKey}}{{t(r.EntityKey, r.EntityLabel)}}{{else}}{{r.EntityLabel}}{{end}}</div>
                         <div class="form-hint">{{r.EntityID}}</div>
                     </td>
-                    <td>#{{r.UserID}}</td>
-                    <td><span class="badge {{r.StatusClass}}">{{if r.StatusKey}}{{t(r.StatusKey, r.StatusFallb)}}{{else}}{{r.StatusFallb}}{{end}}</span></td>
-                    <td>{{r.CreateTime}}</td>
+                    <td data-label="{{ t("cmtColAuthor", "评论人") }}">#{{r.UserID}}</td>
+                    <td data-label="{{ t("cmtColStatus", "状态") }}"><span class="badge {{r.StatusClass}}">{{if r.StatusKey}}{{t(r.StatusKey, r.StatusFallb)}}{{else}}{{r.StatusFallb}}{{end}}</span></td>
+                    <td data-label="{{ t("cmtColTime", "提交时间") }}">{{r.CreateTime}}</td>
                     <td class="col-actions">
                         {{if isset(.Buttons["comment.review"])}}
                         {{if r.Status != "approved"}}<button type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:approved" data-requires-js hidden>{{t("cmtApprove", "通过")}}</button>{{end}}

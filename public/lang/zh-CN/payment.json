@@ -827,6 +827,14 @@
       "remark": "system"
     },
     {
+      "key": "payStAction",
+      "value": "待操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "admin/payment"
+    },
+    {
       "key": "payStCancel",
       "value": "已取消",
       "scope": "admin_ui",

@@ -22,9 +22,9 @@
             {{end}}
             {{range _, r := rating.Items}}
             <tr>
-                <td><span data-product-rating="{{r.Score}}">{{amount(r.Score)}}</span></td>
-                <td>{{r.Source}}</td>
-                <td>{{formatTime(r.CreatedAt)}}</td>
+                <td data-label="{{t("pRating", "评分")}}"><span data-product-rating="{{r.Score}}">{{amount(r.Score)}}</span></td>
+                <td data-label="{{t("pRatingsSrc", "来源")}}">{{r.Source}}</td>
+                <td data-label="{{t("pRatingsTime", "时间")}}">{{formatTime(r.CreatedAt)}}</td>
                 {{if canDelete}}
                 <td class="col-actions">
                     <form data-write hx-post="/api/product/rating/delete" hx-target="#product-ratings-{{rating.ProductID}}" hx-swap="outerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"

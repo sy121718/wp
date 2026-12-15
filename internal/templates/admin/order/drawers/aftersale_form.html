@@ -32,8 +32,8 @@
         <thead><tr><th>{{t("owProducts", "商品")}}</th><th>{{t("owReturnQty", "退货数量")}}</th><th>{{t("owReshipQty", "换发 / 补寄数量")}}</th></tr></thead>
         <tbody>{{range _, item := o.Items}}
             <tr><th scope="row">{{item.ProductName}} × {{item.Quantity}}</th>
-                <td><input type="hidden" name="returnItemIds" value="{{item.ID}}"><input class="form-input" type="number" name="returnQuantities" value="0" min="0" max="{{item.Quantity}}" aria-label="{{t("owReturnQty", "退货数量")}} {{item.ProductName}}"></td>
-                <td><input type="hidden" name="reshipItemIds" value="{{item.ID}}"><input class="form-input" type="number" name="reshipQuantities" value="0" min="0" max="{{item.Quantity}}" aria-label="{{t("owReshipQty", "换发 / 补寄数量")}} {{item.ProductName}}"></td></tr>
+                <td data-label="{{t("owReturnQty", "退货数量")}}"><input type="hidden" name="returnItemIds" value="{{item.ID}}"><input class="form-input" type="number" name="returnQuantities" value="0" min="0" max="{{item.Quantity}}" aria-label="{{t("owReturnQty", "退货数量")}} {{item.ProductName}}"></td>
+                <td data-label="{{t("owReshipQty", "换发 / 补寄数量")}}"><input type="hidden" name="reshipItemIds" value="{{item.ID}}"><input class="form-input" type="number" name="reshipQuantities" value="0" min="0" max="{{item.Quantity}}" aria-label="{{t("owReshipQty", "换发 / 补寄数量")}} {{item.ProductName}}"></td></tr>
         {{end}}</tbody>
     </table></div>
     {{end}}
