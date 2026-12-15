@@ -1630,6 +1630,46 @@
       "remark": "admin.theme_settings.label.pageBackground"
     },
     {
+      "key": "thmPrA11y",
+      "value": "高对比无障碍",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrBeauty",
+      "value": "柔和美妆粉",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrDark",
+      "value": "深邃暗夜",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrEcommerce",
+      "value": "活力电商橙",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrLuxury",
+      "value": "奢品黑金",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
       "key": "thmPrMinimal",
       "value": "极简",
       "scope": "admin_ui",
@@ -1638,8 +1678,24 @@
       "remark": "theme-preset"
     },
     {
+      "key": "thmPrOrganic",
+      "value": "自然有机绿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
       "key": "thmPrReset",
       "value": "恢复默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrTech",
+      "value": "科技蓝紫",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",

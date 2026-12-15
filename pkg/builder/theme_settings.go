@@ -10,6 +10,9 @@ import (
 )
 
 type ThemeSettings struct {
+	// SchemaVersion 是主题设置 JSON 顶层版本号（导出/导入时校验）。
+	SchemaVersion int `json:"schemaVersion,omitempty"`
+
 	Colors ThemeColors `json:"colors,omitempty"`
 
 	Typography ThemeTypography `json:"typography,omitempty"`

@@ -1662,6 +1662,46 @@
       "remark": "admin.theme_settings.label.pageBackground"
     },
     {
+      "key": "thmPrA11y",
+      "value": "High Contrast Accessibility",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrBeauty",
+      "value": "Beauty Pink",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrDark",
+      "value": "Midnight Dark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrEcommerce",
+      "value": "Vibrant Commerce",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrLuxury",
+      "value": "Luxury Gold",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
       "key": "thmPrMinimal",
       "value": "Minimal",
       "scope": "admin_ui",
@@ -1670,8 +1710,24 @@
       "remark": "theme-preset"
     },
     {
+      "key": "thmPrOrganic",
+      "value": "Organic Green",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
       "key": "thmPrReset",
       "value": "Reset to default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "theme-preset"
+    },
+    {
+      "key": "thmPrTech",
+      "value": "Tech Indigo",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
