@@ -11,6 +11,7 @@ import (
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventorymodel "go_wp/internal/module/inventory/model"
+	projectcontract "go_wp/internal/module/project/contract"
 )
 
 // AlertLevel 是三级预警等级。
@@ -198,10 +199,21 @@ func (s *Service) RebuildDailyOut(ctx context.Context, projectID string, day tim
 }
 
 // RebuildAllDailyOut 对所有工程重建某日汇总（夜间任务入口）。
+// inventory_stocks 开启了 RLS，优先从 project 模块枚举工程再切域；若注入桩未实现 ProjectIDs 再回退。
 func (s *Service) RebuildAllDailyOut(ctx context.Context, day time.Time) error {
-	projects, err := s.m.ListDistinctProjectIDs(ctx)
-	if err != nil {
-		return err
+	var projects []string
+	if lister, ok := s.project.(projectcontract.ProjectIDs); ok {
+		pids, err := lister.ListProjectIDs(ctx)
+		if err != nil {
+			return err
+		}
+		projects = pids
+	} else {
+		pids, err := s.m.ListDistinctProjectIDs(ctx)
+		if err != nil {
+			return err
+		}
+		projects = pids
 	}
 	var first error
 	for _, pid := range projects {

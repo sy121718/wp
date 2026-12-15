@@ -1,16 +1,14 @@
-package projecthttp
+package projectservice
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
-	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
-	pageview "go_wp/pkg/view"
-	"go_wp/pkg/web"
 )
 
 type themePresetDef struct {
@@ -20,7 +18,7 @@ type themePresetDef struct {
 	Values   map[string]string
 }
 
-// 主题预设：一组设计令牌的快捷初值（只改主题层的值；页面覆盖与组件显式设置仍按 组件 &gt; 页面 &gt; 主题 生效）。
+// 主题预设：一组设计令牌的快捷初值（只改主题层的值；页面覆盖与组件显式设置仍按 组件 > 页面 > 主题 生效）。
 // 值为空表示删除该键（恢复主题默认）。
 var themePresetDefs = []themePresetDef{
 	{Key: "minimal", LabelKey: "thmPrMinimal", Fallback: "极简", Values: map[string]string{
@@ -49,12 +47,31 @@ var themePresetDefs = []themePresetDef{
 	}},
 }
 
-func themePresetOptions() []projectdto.PanelOptionResp {
+// ThemePresetOptions 返回工作台全局面板可选的主题预设列表。
+func ThemePresetOptions() []projectdto.PanelOptionResp {
 	out := make([]projectdto.PanelOptionResp, 0, len(themePresetDefs))
 	for _, p := range themePresetDefs {
 		out = append(out, projectdto.PanelOptionResp{Value: p.Key, LabelKey: p.LabelKey, LabelFallback: p.Fallback})
 	}
 	return out
+}
+
+// ThemePresetsJSON 交预设表（[{key,label,values}]）的 JSON，供编辑器前端套用。
+func ThemePresetsJSON() string {
+	type item struct {
+		Key    string            `json:"key"`
+		Label  string            `json:"label"`
+		Values map[string]string `json:"values"`
+	}
+	out := make([]item, 0, len(themePresetDefs))
+	for _, p := range themePresetDefs {
+		out = append(out, item{Key: p.Key, Label: p.Fallback, Values: p.Values})
+	}
+	raw, err := json.Marshal(out)
+	if err != nil {
+		return "[]"
+	}
+	return string(raw)
 }
 
 func findThemePreset(key string) *themePresetDef {
@@ -92,25 +109,16 @@ func setThemePath(root map[string]any, path, value string) {
 	}
 }
 
-// ApplyThemePreset 套用主题预设：把预设值合入当前主题设置并保存，然后重渲全局面板。
-func (h *themeAdminHandle) ApplyThemePreset(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.ThemePresetFormReq](c)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
-		return
-	}
-	id := strings.TrimSpace(form.ID)
-	preset := findThemePreset(form.Preset)
+// ApplyThemePreset 将指定预设合入当前主题设置并持久化，返回更新后的主题。
+func (s *Service) ApplyThemePreset(ctx context.Context, themeID, presetKey string) (*projectdto.ThemeResp, error) {
+	id := strings.TrimSpace(themeID)
+	preset := findThemePreset(presetKey)
 	if id == "" || preset == nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "project",
-			facing.WithStatus(facing.New(projectenums.MsgThemeSettingsInvalid), http.StatusBadRequest))
-		return
+		return nil, facing.WithStatus(facing.New(projectenums.MsgThemeSettingsInvalid), http.StatusBadRequest)
 	}
-	ctx := c.Request().Context()
-	theme, terr := h.projects.GetTheme(ctx, id)
-	if terr != nil || theme == nil {
-		pageview.FailScene(c, "project", projectenums.Err(projectenums.ErrThemeNotFound))
-		return
+	theme, err := s.GetTheme(ctx, id)
+	if err != nil || theme == nil {
+		return nil, ErrThemeNotFound
 	}
 	settings := map[string]any{}
 	if len(theme.Settings) > 0 {
@@ -119,32 +127,9 @@ func (h *themeAdminHandle) ApplyThemePreset(c *web.Ctx) {
 	for path, value := range preset.Values {
 		setThemePath(settings, path, value)
 	}
-	raw, merr := json.Marshal(settings)
-	if merr != nil {
-		pageview.FailScene(c, "project", merr)
-		return
-	}
-	if _, uerr := h.projects.UpdateTheme(ctx, &projectdto.ThemeUpdateReq{ID: theme.ID, Name: theme.Name, Settings: raw}); uerr != nil {
-		pageview.FailScene(c, "project", uerr)
-		return
-	}
-	pageview.RenderBare(c, GlobalPanelFragmentTemplate, globalPanelViewOf(projectdto.GlobalPanelReq{ThemeID: theme.ID, Settings: raw}))
-}
-
-// themePresetsJSON 交预设表（[{key,label,values}]）的 JSON，供编辑器 JS 套用。
-func themePresetsJSON() string {
-	type item struct {
-		Key    string            `json:"key"`
-		Label  string            `json:"label"`
-		Values map[string]string `json:"values"`
-	}
-	out := make([]item, 0, len(themePresetDefs))
-	for _, p := range themePresetDefs {
-		out = append(out, item{Key: p.Key, Label: p.Fallback, Values: p.Values})
-	}
-	raw, err := json.Marshal(out)
+	raw, err := json.Marshal(settings)
 	if err != nil {
-		return "[]"
+		return nil, err
 	}
-	return string(raw)
+	return s.UpdateTheme(ctx, &projectdto.ThemeUpdateReq{ID: theme.ID, Name: theme.Name, Settings: raw})
 }

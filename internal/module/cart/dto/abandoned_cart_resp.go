@@ -1,6 +1,10 @@
 package cartdto
 
-import "go_wp/pkg/utils"
+import (
+	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
+)
 
 // CartSettingsResp 是购物车/弃购设置。
 type CartSettingsResp struct {
@@ -74,4 +78,19 @@ type CartSettingsFormReq struct {
 type CartRecoveryCouponReq struct {
 	ProjectID  string `form:"projectId"`
 	SnapshotID string `form:"snapshotId"`
+}
+
+// AbandonedCartsPageResp 是后台「弃购购物车」列表页的完整渲染数据。
+type AbandonedCartsPageResp struct {
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+	Rows            []*AbandonedCartRow
+	Total           int64
+	Page            int
+	Limit           int
+	Pagination      pagination.Page
+	Status          string
+	Settings        *CartSettingsResp
+	TemplateOptions []*RecoveryTemplateOption
+	Stats           map[string]int64
 }

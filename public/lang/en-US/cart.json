@@ -235,6 +235,22 @@
       "remark": ""
     },
     {
+      "key": "cartdiscount",
+      "value": "Discount",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "site_cart"
+    },
+    {
+      "key": "cartfreeship",
+      "value": "Free shipping applied",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "site_cart"
+    },
+    {
       "key": "crtAdvAbandoned",
       "value": "Abandoned",
       "scope": "admin_ui",
@@ -261,6 +277,14 @@
     {
       "key": "crtAdvCompleted",
       "value": "Ordered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvEmail",
+      "value": "Email",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "cart",
@@ -349,6 +373,14 @@
     {
       "key": "crtAdvVisitor",
       "value": "Visitor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtNoEmail",
+      "value": "No email",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "cart",

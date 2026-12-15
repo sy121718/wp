@@ -1710,6 +1710,14 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "trfCrawlCnlAsk",
+      "value": "中止此次站点抓取任务？已抓取的数据将保留，其余链接不再继续。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/components/crawl.html"
+    },
+    {
       "key": "trfCrawlDepth",
       "value": "链接深度",
       "scope": "admin_ui",
@@ -2433,6 +2441,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfRptCancelAsk",
+      "value": "中止正在运行的流量报告生成任务？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
     },
     {
       "key": "trfRunning",

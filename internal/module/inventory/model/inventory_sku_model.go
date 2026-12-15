@@ -465,6 +465,9 @@ func (m *Model) SKUAvgDailyOut(ctx context.Context, projectID string, since time
 // RebuildDailyOutTx 幂等重建某日 SKU 出库汇总：先删当日，再按流水聚合。
 // 用 AT TIME ZONE 'UTC' 取日期桶，避免 ::date 受会话时区影响。
 func (m *Model) RebuildDailyOutTx(ctx context.Context, tx *gorm.DB, projectID string, day time.Time) error {
+	if serr := rls.ScopeTx(tx, projectID); serr != nil {
+		return serr
+	}
 	dayStr := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC).Format("2006-01-02")
 	if derr := tx.WithContext(ctx).Exec(
 		`DELETE FROM inventory_sku_daily_out WHERE project_id = ? AND out_day = ?::date`,

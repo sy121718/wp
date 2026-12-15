@@ -43,3 +43,11 @@ type SummaryReq struct {
 
 	Granularity string `form:"granularity" json:"granularity"`
 }
+
+// PathViewsReq 是按路径集合查浏览量（PV/UV）的请求。
+type PathViewsReq struct {
+	ProjectID string
+	Paths     []string
+	From      string
+	To        string
+}

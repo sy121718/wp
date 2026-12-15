@@ -17,7 +17,9 @@ CREATE TABLE public.mail_segments (
     member_count integer DEFAULT 0 NOT NULL,
     counted_at timestamp with time zone,
     create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    update_time timestamp with time zone
+    update_time timestamp with time zone,
+    last_scanned_contact_id bigint DEFAULT 0 NOT NULL,
+    watermark_update_time timestamp with time zone
 );
 
 ALTER SEQUENCE public.mail_segments_id_seq OWNED BY public.mail_segments.id;

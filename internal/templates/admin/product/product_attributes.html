@@ -137,6 +137,7 @@
               data-msg-failed="{{ t("uiInternalErr", "系统内部错误，请稍后重试") }}"
               hx-confirm="{{ t("attrDelConfirm", "删除该属性组及其全部属性值？被商品引用时会拒绝删除。") }}">
             <input type="hidden" name="id" value="{{a.ID}}">
+            <div data-write-result></div>
         </form>
         {{end}}
         {{end}}

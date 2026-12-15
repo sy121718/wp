@@ -609,6 +609,14 @@ func (m *MailModel) UpdateCampaignFields(ctx context.Context, id uint64, fields 
 	return m.tx(ctx).Model(&MailCampaignEntity{}).Where("id = ?", id).Updates(fields).Error
 }
 
+// ClaimCampaignSending 原子抢占群发启动权：仅草稿/失败态允许进入发送中，防止并发双击双发。
+func (m *MailModel) ClaimCampaignSending(ctx context.Context, id uint64, fields map[string]any) (claimed bool, err error) {
+	res := m.tx(ctx).Model(&MailCampaignEntity{}).
+		Where("id = ? AND status IN (?, ?)", id, CampaignStatusDraft, CampaignStatusFailed).
+		Updates(fields)
+	return res.RowsAffected == 1, res.Error
+}
+
 func (m *MailModel) IncrCampaignCountsTx(ctx context.Context, tx *gorm.DB, id uint64, sent, failed int) (err error) {
 	if sent == 0 && failed == 0 {
 		return nil

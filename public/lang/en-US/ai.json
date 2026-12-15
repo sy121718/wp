@@ -1019,6 +1019,14 @@
       "remark": "internal/templates/admin/ai/tasks.html"
     },
     {
+      "key": "aiJobCancelAsk",
+      "value": "Cancel this AI task? Remaining steps will be aborted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
       "key": "aiJobCancelled",
       "value": "Cancelled",
       "scope": "admin_ui",

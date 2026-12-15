@@ -25,6 +25,8 @@ import (
 
 var _ projectcontract.ProjectService = (*Service)(nil)
 
+var _ projectcontract.ModuleSettingsPort = (*Service)(nil)
+
 type Service struct {
 	model *projectmodel.Model
 
@@ -143,11 +145,13 @@ func (s *Service) Update(ctx context.Context, req *projectdto.UpdateReq) (res *p
 	if err != nil {
 		return nil, err
 	}
-	if _, err = s.model.GetByID(ctx, req.ID); errors.Is(err, gorm.ErrRecordNotFound) {
+	existing, err := s.model.GetByID(ctx, req.ID)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, ErrProjectNotFound
 	} else if err != nil {
 		return nil, err
 	}
+	settings = preserveModulesSettings(existing.Settings, settings)
 	if err = s.model.Update(ctx, req.ID, name, settings, time.Now().UTC()); err != nil {
 		return nil, err
 	}
@@ -156,6 +160,78 @@ func (s *Service) Update(ctx context.Context, req *projectdto.UpdateReq) (res *p
 		return nil, err
 	}
 	return toResp(e), nil
+}
+
+// preserveModulesSettings 在整份站点设置保存时保留未传入的 settings.modules 命名空间。
+func preserveModulesSettings(oldRaw, newRaw json.RawMessage) json.RawMessage {
+	if len(oldRaw) == 0 {
+		return newRaw
+	}
+	var oldObj, newObj map[string]any
+	if json.Unmarshal(oldRaw, &oldObj) != nil || oldObj == nil {
+		return newRaw
+	}
+	oldModules, ok := oldObj["modules"]
+	if !ok || oldModules == nil {
+		return newRaw
+	}
+	if json.Unmarshal(newRaw, &newObj) != nil || newObj == nil {
+		return newRaw
+	}
+	if _, exists := newObj["modules"]; exists {
+		return newRaw
+	}
+	newObj["modules"] = oldModules
+	merged, err := json.Marshal(newObj)
+	if err != nil {
+		return newRaw
+	}
+	return merged
+}
+
+func isValidModuleNamespace(ns string) bool {
+	if ns == "" || len(ns) > 32 {
+		return false
+	}
+	for i := 0; i < len(ns); i++ {
+		c := ns[i]
+		if !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_') {
+			return false
+		}
+	}
+	return true
+}
+
+// GetModuleSettings 读取指定工程下某模块的 JSON 配置对象（projects.settings.modules.<namespace>）。
+func (s *Service) GetModuleSettings(ctx context.Context, projectID, namespace string) (json.RawMessage, error) {
+	pid := strings.TrimSpace(projectID)
+	ns := strings.TrimSpace(namespace)
+	if pid == "" || !isValidModuleNamespace(ns) {
+		return nil, ErrInvalidParam
+	}
+	raw, err := s.model.GetModuleSettings(ctx, pid, ns)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrProjectNotFound
+	}
+	return raw, err
+}
+
+// SaveModuleSettings 原子保存指定工程下某模块的 JSON 配置对象。
+func (s *Service) SaveModuleSettings(ctx context.Context, projectID, namespace string, data json.RawMessage) error {
+	pid := strings.TrimSpace(projectID)
+	ns := strings.TrimSpace(namespace)
+	if pid == "" || !isValidModuleNamespace(ns) {
+		return ErrInvalidParam
+	}
+	normalized, err := normalizeSettings(data)
+	if err != nil {
+		return err
+	}
+	err = s.model.SaveModuleSettings(ctx, pid, ns, normalized, time.Now().UTC())
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return ErrProjectNotFound
+	}
+	return err
 }
 
 func (s *Service) Exists(ctx context.Context, id string) (exists bool, err error) {

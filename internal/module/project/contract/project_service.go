@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	projectdto "go_wp/internal/module/project/dto"
+	json "go_wp/pkg/jsonx"
 )
 
 type (
@@ -63,6 +64,12 @@ type ProjectCreator interface {
 	Create(ctx context.Context, req *projectdto.CreateReq) (res *projectdto.ProjectResp, err error)
 }
 
+// ModuleSettingsPort 是工程级模块设置读写端口（底层存于 projects.settings.modules.<namespace>）。
+type ModuleSettingsPort interface {
+	GetModuleSettings(ctx context.Context, projectID, namespace string) (json.RawMessage, error)
+	SaveModuleSettings(ctx context.Context, projectID, namespace string, data json.RawMessage) error
+}
+
 // PickSelected 从工程列表中选出当前生效的工程 ID：
 // raw 非空（去空白后）返回 trimmed raw；否则若列表非空返回首个工程 ID；否则返回空串。
 func PickSelected(raw string, projects []ProjectResp) string {
@@ -96,6 +103,8 @@ type ProjectService interface {
 	CreateTheme(ctx context.Context, req *projectdto.ThemeCreateReq) (res *projectdto.ThemeResp, err error)
 
 	UpdateTheme(ctx context.Context, req *projectdto.ThemeUpdateReq) (res *projectdto.ThemeResp, err error)
+
+	ApplyThemePreset(ctx context.Context, themeID, presetKey string) (res *projectdto.ThemeResp, err error)
 
 	ActivateTheme(ctx context.Context, req *projectdto.ThemeActivateReq) (err error)
 

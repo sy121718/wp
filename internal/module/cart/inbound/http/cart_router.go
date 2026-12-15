@@ -42,6 +42,7 @@ type CartDeps struct {
 	Product          productcontract.VariantSnapshotPort
 	Membership       membershipcontract.Reader
 	ShippingPolicy   projectcontract.ShippingPolicyReader
+	ModuleSettings   projectcontract.ModuleSettingsPort
 	Projects         projectcontract.ProjectLister
 	Mail             mailcontract.MailService
 	PublicMiddleware []web.Middleware
@@ -56,14 +57,16 @@ type CartModule struct {
 // NewCartModule 构造购物车模块并注入支付端口。
 func NewCartModule(d CartDeps) *CartModule {
 	cookieSecret := ResolveCookieSecret()
+	svc := cartservice.NewService(
+		d.Orders, d.Product,
+		d.Payments, cookieSecret,
+		d.Membership, d.ShippingPolicy,
+		d.Platform.DB, d.Mail,
+	)
+	svc.LinkModuleSettings(d.ModuleSettings)
 	return &CartModule{
-		Service: cartservice.NewService(
-			d.Orders, d.Product,
-			d.Payments, cookieSecret,
-			d.Membership, d.ShippingPolicy,
-			d.Platform.DB, d.Mail,
-		),
-		Deps: d,
+		Service: svc,
+		Deps:    d,
 	}
 }
 

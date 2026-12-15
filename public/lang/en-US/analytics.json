@@ -1726,6 +1726,14 @@
       "remark": "internal/templates/admin/traffic/indexing.html"
     },
     {
+      "key": "trfCrawlCnlAsk",
+      "value": "Cancel this site crawl? Fetched pages will be kept and remaining URLs skipped.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/components/crawl.html"
+    },
+    {
       "key": "trfCrawlDepth",
       "value": "Link depth",
       "scope": "admin_ui",
@@ -2449,6 +2457,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/overview.html"
+    },
+    {
+      "key": "trfRptCancelAsk",
+      "value": "Cancel this running traffic report task?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/reports.html"
     },
     {
       "key": "trfRunning",

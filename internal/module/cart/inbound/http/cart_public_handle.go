@@ -10,9 +10,8 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
-	"go_wp/pkg/web/sitehttps"
-
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/sitehttps"
 )
 
 type CartPublicHandle struct{ svc cartcontract.CartService }
@@ -27,7 +26,7 @@ func (h *CartPublicHandle) View(c *web.Ctx) {
 		pageview.FailParam(c, "cart")
 		return
 	}
-	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
+	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
 	data, err := h.svc.View(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "cart", err)
@@ -35,66 +34,52 @@ func (h *CartPublicHandle) View(c *web.Ctx) {
 	}
 	response.Success(c, data)
 }
+
 func (h *CartPublicHandle) Add(c *web.Ctx) {
 	req, err := binding.ParseForm[cartdto.CartAddReq](c)
 	if err != nil {
 		pageview.FailParam(c, "cart")
 		return
 	}
-	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
-	req.VisitorKey = requestCookie(c, "gw_vis")
+	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
 	data, err := h.svc.Add(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "cart", err)
 		return
 	}
-	writeCartCookie(c, data.Cookie)
-	if pageview.IsFragment(c) {
-		pageview.RenderFragment(c, "fragments/site_cart_changed.html", &cartdto.CartChangedResp{Receipt: "add"})
-		return
-	}
-	response.Success(c, data)
+	respondCartMutation(c, "add", data)
 }
+
 func (h *CartPublicHandle) SetQuantity(c *web.Ctx) {
 	req, err := binding.ParseForm[cartdto.CartSetQuantityReq](c)
 	if err != nil {
 		pageview.FailParam(c, "cart")
 		return
 	}
-	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
-	req.VisitorKey = requestCookie(c, "gw_vis")
+	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
 	data, err := h.svc.SetQuantity(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "cart", err)
 		return
 	}
-	writeCartCookie(c, data.Cookie)
-	if pageview.IsFragment(c) {
-		pageview.RenderFragment(c, "fragments/site_cart_changed.html", &cartdto.CartChangedResp{Receipt: "quantity"})
-		return
-	}
-	response.Success(c, data)
+	respondCartMutation(c, "quantity", data)
 }
+
 func (h *CartPublicHandle) Clear(c *web.Ctx) {
 	req, err := binding.ParseForm[cartdto.CartViewReq](c)
 	if err != nil {
 		pageview.FailParam(c, "cart")
 		return
 	}
-	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
-	req.VisitorKey = requestCookie(c, "gw_vis")
+	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
 	data, err := h.svc.Clear(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "cart", err)
 		return
 	}
-	writeCartCookie(c, data.Cookie)
-	if pageview.IsFragment(c) {
-		pageview.RenderFragment(c, "fragments/site_cart_changed.html", &cartdto.CartChangedResp{Receipt: "clear"})
-		return
-	}
-	response.Success(c, data)
+	respondCartMutation(c, "clear", data)
 }
+
 func (h *CartPublicHandle) Checkout(c *web.Ctx) {
 	req, err := binding.ParseForm[cartdto.CartCheckoutReq](c)
 	if err != nil {
@@ -110,6 +95,25 @@ func (h *CartPublicHandle) Checkout(c *web.Ctx) {
 	writeCartCookie(c, data.Cookie)
 	if pageview.IsFragment(c) {
 		pageview.RenderFragment(c, "fragments/site_cart_checkout.html", data)
+		return
+	}
+	response.Success(c, data)
+}
+
+func fillCartVisitor(c *web.Ctx, cookie, visitor *string, userID **uint64) {
+	*cookie = requestCookie(c, cartcontract.CartCookieName)
+	*visitor = requestCookie(c, "gw_vis")
+	if raw, exists := c.Get(usercontract.VisitorContextKey); exists {
+		if id, ok := raw.(uint64); ok && id != 0 {
+			*userID = &id
+		}
+	}
+}
+
+func respondCartMutation(c *web.Ctx, receipt string, data *cartdto.CartSnapshot) {
+	writeCartCookie(c, data.Cookie)
+	if pageview.IsFragment(c) {
+		pageview.RenderFragment(c, "fragments/site_cart_changed.html", &cartdto.CartChangedResp{Receipt: receipt})
 		return
 	}
 	response.Success(c, data)

@@ -12,6 +12,9 @@ export interface CartSnapshot {
     itemCount: number;
     total: number;
     currency: string;
+    ruleDiscount: number;
+    freeShipping: boolean;
+    payableTotal: number;
     empty: boolean;
 }
 
@@ -174,6 +177,8 @@ export interface ProductResp {
     availableTotal: number;
     customAttributes: unknown;
     bundleConfig: unknown;
+    pageViews?: number;
+    visitors?: number;
     defaultPrice: number | null;
     defaultImage: string;
     metadata: unknown;

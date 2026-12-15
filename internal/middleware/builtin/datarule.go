@@ -19,8 +19,8 @@ func DataRuleContextMiddleware() web.Middleware {
 			c.Next()
 			return
 		}
-		userID := uint64(userIDVal.(int64))
-		if userID == 0 {
+		userID, ok := parseContextUserID(userIDVal)
+		if !ok || userID == 0 {
 			c.Next()
 			return
 		}
@@ -47,5 +47,24 @@ func DataRuleContextMiddleware() web.Middleware {
 		c.SetRequest(c.Request().WithContext(ctx))
 
 		c.Next()
+	}
+}
+
+func parseContextUserID(v any) (uint64, bool) {
+	switch id := v.(type) {
+	case int64:
+		if id <= 0 {
+			return 0, false
+		}
+		return uint64(id), true
+	case uint64:
+		return id, id > 0
+	case int:
+		if id <= 0 {
+			return 0, false
+		}
+		return uint64(id), true
+	default:
+		return 0, false
 	}
 }

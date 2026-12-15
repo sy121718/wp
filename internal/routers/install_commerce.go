@@ -130,6 +130,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Product:        products,
 		Membership:     members,
 		ShippingPolicy: projects,
+		ModuleSettings: projects,
 		Projects:       projects,
 		Mail:           w.mail.Service,
 		PublicMiddleware: []web.Middleware{

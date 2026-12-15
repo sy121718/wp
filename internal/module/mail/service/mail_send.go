@@ -277,7 +277,7 @@ func enqueueMailSendAt(p MailSendPayload, at time.Time) error {
 
 // DeliverSync 执行一次同步发送并落日志；临时错误返回 *temporarySendError 交给上层决定重试。
 func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint64) (DeliveredOutcome, error) {
-	sender, _, err := s.senderFor(ctx, in.AccountID)
+	sender, acc, err := s.senderFor(ctx, in.AccountID)
 	if err != nil {
 		outcome := DeliveredOutcome{Kind: string(mailer.KindConfiguration), Message: err.Error()}
 		_ = s.m.Transaction(ctx, func(tx *gorm.DB) error {
@@ -295,13 +295,17 @@ func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint6
 		})
 		return outcome, nil
 	}
-	res, sendErr := sender.Send(ctx, &mailer.Message{
+	msg := &mailer.Message{
 		To:      []mailer.Address{{Email: in.To}},
 		Subject: in.Subject,
 		HTML:    in.HTML,
 		Text:    in.Text,
 		Headers: in.Headers,
-	})
+	}
+	if acc != nil && acc.ReplyTo != nil && strings.TrimSpace(*acc.ReplyTo) != "" {
+		msg.ReplyTo = &mailer.Address{Email: strings.TrimSpace(*acc.ReplyTo)}
+	}
+	res, sendErr := sender.Send(ctx, msg)
 	now := time.Now()
 	if sendErr == nil {
 		msgID := ""

@@ -1,6 +1,7 @@
 {* admin/l10n/components/ai_settings.html — 工程级 AI 预译开关与限额。 *}
-<form id="l10n-ai-settings" class="filter-fields" hx-post="/api/translations/settings" hx-target="#l10n-ai-settings" hx-swap="outerHTML" hx-sync="this:drop">
+<form id="l10n-ai-settings" data-write class="filter-fields" hx-post="/api/translations/settings" hx-target="#l10n-ai-settings" hx-swap="outerHTML" hx-sync="this:drop">
     {{csrfField()}}
+    <p class="form-hint" data-write-status role="status" hidden></p>
     <input type="hidden" name="projectId" value="{{.ProjectID}}">
     <input type="hidden" name="expectedVersion" value="{{.Version}}">
     <label class="form-check">

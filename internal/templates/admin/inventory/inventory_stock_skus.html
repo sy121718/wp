@@ -208,6 +208,7 @@
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">
             <input type="hidden" name="status" value="{{if r.Status == "disabled"}}active{{else}}disabled{{end}}">
+            <div data-write-result></div>
         </form>
         {{end}}
         {{end}}

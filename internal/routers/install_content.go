@@ -35,7 +35,7 @@ func (a *assembly) installContentCore(w *moduleWiring) {
 	})
 	contentMod, err := contenthttp.NewContentModule(contenthttp.ContentDeps{
 		Platform: w.platform, Invalidator: a.fanout,
-		Projects: w.projects.Service,
+		Projects: w.projects.Service, ModuleSettings: w.projects.Service,
 	})
 	if err != nil {
 		panic(err)

@@ -235,6 +235,22 @@
       "remark": ""
     },
     {
+      "key": "cartdiscount",
+      "value": "活动优惠",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "site_cart"
+    },
+    {
+      "key": "cartfreeship",
+      "value": "已享免运费",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "site_cart"
+    },
+    {
       "key": "crtAdvAbandoned",
       "value": "已弃购",
       "scope": "admin_ui",
@@ -261,6 +277,14 @@
     {
       "key": "crtAdvCompleted",
       "value": "已下单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvEmail",
+      "value": "邮箱",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "cart",
@@ -349,6 +373,14 @@
     {
       "key": "crtAdvVisitor",
       "value": "访客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtNoEmail",
+      "value": "未留邮箱",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "cart",

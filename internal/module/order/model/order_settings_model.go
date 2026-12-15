@@ -9,21 +9,23 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
 )
 
 // SettingsEntity 是 order_settings 的一行。
 type SettingsEntity struct {
-	ID                  string    `gorm:"column:id;primaryKey"`
-	ProjectID           string    `gorm:"column:project_id;not null"`
-	UnpaidCancelMinutes int       `gorm:"column:unpaid_cancel_minutes;not null"`
-	PendingRemindDays   int       `gorm:"column:pending_remind_days;not null"`
-	ReturnWindowDays    int       `gorm:"column:return_window_days;not null"`
-	OrderNoPrefix       string    `gorm:"column:order_no_prefix;not null"`
-	AutoFinishEnabled   bool      `gorm:"column:auto_finish_enabled"`
-	AutoFinishDays      int       `gorm:"column:auto_finish_days"`
-	CreateTime          time.Time `gorm:"column:create_time;not null"`
-	UpdateTime          time.Time `gorm:"column:update_time;not null"`
+	ID                  string          `gorm:"column:id;primaryKey"`
+	ProjectID           string          `gorm:"column:project_id;not null"`
+	UnpaidCancelMinutes int             `gorm:"column:unpaid_cancel_minutes;not null"`
+	PendingRemindDays   int             `gorm:"column:pending_remind_days;not null"`
+	ReturnWindowDays    int             `gorm:"column:return_window_days;not null"`
+	OrderNoPrefix       string          `gorm:"column:order_no_prefix;not null"`
+	AutoFinishEnabled   bool            `gorm:"column:auto_finish_enabled"`
+	AutoFinishDays      int             `gorm:"column:auto_finish_days"`
+	NotifyTemplates     json.RawMessage `gorm:"column:notify_templates;not null"`
+	CreateTime          time.Time       `gorm:"column:create_time;not null"`
+	UpdateTime          time.Time       `gorm:"column:update_time;not null"`
 }
 
 func (SettingsEntity) TableName() string { return "order_settings" }
@@ -45,15 +47,37 @@ func (m *OrderModel) LockSettingsForReadTx(ctx context.Context, tx *gorm.DB, pro
 	return &row, err
 }
 
-// UpsertSettingsTx 保存订单设置。
+// UpsertSettingsTx 保存订单基础设置（不覆盖 notify_templates）。
 func (m *OrderModel) UpsertSettingsTx(ctx context.Context, tx *gorm.DB, e *SettingsEntity) error {
 	if err := rls.ScopeTx(tx, e.ProjectID); err != nil {
 		return err
+	}
+	if len(e.NotifyTemplates) == 0 {
+		e.NotifyTemplates = json.RawMessage("{}")
 	}
 	return tx.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "project_id"}},
 		DoUpdates: clause.AssignmentColumns([]string{"unpaid_cancel_minutes", "pending_remind_days",
 			"return_window_days", "order_no_prefix", "auto_finish_enabled", "auto_finish_days", "update_time"}),
+	}).Create(e).Error
+}
+
+// UpsertNotifyTemplatesTx 保存订单通知模板映射（行不存在时按默认订单设置建行，不覆盖基础设置列）。
+func (m *OrderModel) UpsertNotifyTemplatesTx(ctx context.Context, tx *gorm.DB, projectID string, raw json.RawMessage, at time.Time) error {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return err
+	}
+	if len(raw) == 0 {
+		raw = json.RawMessage("{}")
+	}
+	e := &SettingsEntity{
+		ID: uuid.NewString(), ProjectID: projectID,
+		UnpaidCancelMinutes: 30, PendingRemindDays: 3, ReturnWindowDays: 7, AutoFinishDays: 14,
+		NotifyTemplates: raw, CreateTime: at, UpdateTime: at,
+	}
+	return tx.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "project_id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"notify_templates", "update_time"}),
 	}).Create(e).Error
 }
 

@@ -70,7 +70,7 @@ func (s *Service) freezeOrderTx(ctx context.Context, tx *gorm.DB, e *ordermodel.
 	}
 	refundTotal := fees["refund"]
 	feeTotal := fees["payment_fee"] + fees["return_shipping"] + fees["other"]
-	profit := convertCents(e.Total+e.CustomerShippingFee, s.orderBaseRate(e)) - refundTotal - costTotal - shipCost - feeTotal
+	profit := orderBaseRevenue(e, s.orderBaseRate(e)) - refundTotal - costTotal - shipCost - feeTotal
 	fields := map[string]any{
 		"status":       ordermodel.OrderStatusCompleted,
 		"completed_at": now, "update_time": now,
@@ -186,7 +186,7 @@ func (s *Service) EstimateProfit(ctx context.Context, projectID string, orderID 
 		return 0, orderenums.Err(orderenums.ErrOrderNotFound)
 	}
 	cost := s.estimateOutboundCost(ctx, pid, e)
-	profit := e.Total + e.CustomerShippingFee - cost
+	profit := e.Total - cost
 	return profit, nil
 }
 
@@ -213,7 +213,7 @@ func (s *Service) estimateOutboundCost(ctx context.Context, projectID string, e 
 	for _, c := range costs {
 		total += c
 	}
-	return int64(total * 100)
+	return int64(math.Round(total * 100))
 }
 
 // CreatePostAdjustment 完结后调整单：晚到退款/费用按独立日期记账，不改原订单利润字段。
@@ -243,7 +243,7 @@ func (s *Service) CreatePostAdjustment(ctx context.Context, req *orderdto.PostAd
 		if day == "" {
 			day = now.Format("2006-01-02")
 		}
-		amount := int64(req.Amount * 100)
+		amount := int64(math.Round(req.Amount * 100))
 		return s.orders.InsertPostAdjustmentTx(ctx, tx, &ordermodel.PostAdjustmentEntity{
 			ID: uuid.NewString(), ProjectID: pid, OrderID: e.ID, Kind: strings.TrimSpace(req.Kind),
 			Currency: orFallback(req.Currency, e.Currency),
@@ -312,8 +312,24 @@ func (s *Service) computeOrderProfitTx(ctx context.Context, tx *gorm.DB, project
 	shipCost = e.ShipCostTotal
 	feeTotal = e.FeeTotal
 	refundTotal = e.RefundTotal
-	profit = convertCents(e.Total+e.CustomerShippingFee, rate) - refundTotal - costTotal - shipCost - feeTotal
+	profit = orderBaseRevenue(e, rate) - refundTotal - costTotal - shipCost - feeTotal
 	return
+}
+
+// orderBaseRevenue 取主币种实收基数：下单时 Total/BaseTotal 已含初始运费 ShippingTotal；
+// 更正框架单独调整 customer_shipping_fee 时按其与 ShippingTotal 的差额重算，正常订单绝不双算运费。
+func orderBaseRevenue(e *ordermodel.OrderEntity, rate *big.Rat) int64 {
+	if e == nil {
+		return 0
+	}
+	base := e.BaseTotal
+	if base == 0 && e.Total != 0 {
+		base = convertCents(e.Total, rate)
+	}
+	if delta := e.CustomerShippingFee - e.ShippingTotal; delta != 0 {
+		base += convertCents(delta, rate)
+	}
+	return base
 }
 
 // parseUint64 解析十进制无符号整数。

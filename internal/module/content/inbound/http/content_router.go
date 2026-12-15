@@ -25,8 +25,9 @@ const contentSearchRateLimit = 90
 
 // ContentDeps 是 content 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type ContentDeps struct {
-	Projects projectcontract.ProjectReader
-	Platform *platform.Platform
+	Projects       projectcontract.ProjectReader
+	ModuleSettings projectcontract.ModuleSettingsPort
+	Platform       *platform.Platform
 
 	Invalidator       contentcontract.DependencyInvalidator
 	Translator        l10n.SourceTranslator
@@ -72,7 +73,7 @@ func (m *ContentModule) SetEditReader(r l10ncontract.EditReader) {
 // NewContentModule 构造 content 服务与两份构建期注册表。
 func NewContentModule(d ContentDeps) (*ContentModule, error) {
 	svc := contentservice.NewService(d.Platform.DB, d.Invalidator, d.Translator)
-	svc.Link(contentservice.ContentLinkDeps{PublishedLocator: d.PublishedLocator, Projects: d.Projects})
+	svc.Link(contentservice.ContentLinkDeps{PublishedLocator: d.PublishedLocator, Projects: d.Projects, ModuleSettings: d.ModuleSettings})
 	collections, err := contentservice.NewCollectionRegistry(svc)
 	if err != nil {
 		return nil, err

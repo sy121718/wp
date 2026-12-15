@@ -349,44 +349,39 @@ export const appPanelMethods = {
                 });
                 this.bindThemePresets(body);
             },
-            // 主题预设：读服务端注入的 JSON 预设表，在面板顶部插入「套用」按钮；
-            // 点击只把字段值填成预设值（不自动保存），用户点保存后走原主题保存端点。
+            // 主题预设：按钮与多语言标签已由 Jet 渲染在 fragments/global_panel.html；
+            // 这里读取 #wb-theme-presets 数值映射，点击后回填表单并实时刷新画布预览。
             bindThemePresets(body: HTMLElement) {
                 var script = body.querySelector('#wb-theme-presets');
                 var form = body.querySelector('form#wb-global-save');
                 if (!(script instanceof HTMLScriptElement) || !(form instanceof HTMLFormElement)) return;
-                if (form.querySelector('[data-wb-theme-preset-bar]')) return;
-                var defs: Array<{ key: string; label: string; values: Record<string, string> }> = [];
+                var defs: Array<{ key: string; label?: string; values: Record<string, string> }> = [];
                 try {
                     var parsed = JSON.parse(script.textContent || '[]');
                     if (Array.isArray(parsed)) defs = parsed;
                 } catch (e) { return; }
-                if (!defs.length) return;
+                var byKey: Record<string, Record<string, string>> = {};
+                defs.forEach(function (d) { if (d && d.key) byKey[d.key] = d.values || {}; });
                 var self = this;
-                var bar = document.createElement('div');
-                bar.className = 'wb-field';
-                bar.setAttribute('data-wb-theme-preset-bar', '1');
-                var label = document.createElement('label');
-                label.textContent = '套用主题预设';
-                bar.appendChild(label);
-                var row = document.createElement('div');
-                row.className = 'action-row';
-                defs.forEach(function (def) {
-                    var btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'wb-btn';
-                    btn.textContent = def.label || def.key;
+                form.querySelectorAll<HTMLButtonElement>('[data-wb-theme-preset]').forEach(function (btn) {
+                    if (btn.dataset.wbPresetBound === '1') return;
+                    btn.dataset.wbPresetBound = '1';
                     btn.addEventListener('click', function () {
-                        var values = def.values || {};
+                        var key = btn.getAttribute('data-wb-theme-preset') || '';
+                        var values = byKey[key];
+                        if (!values) return;
+                        var t = clone(recordOf(meta.themeSettings) || {});
                         Object.keys(values).forEach(function (path) {
                             applyThemePresetValue(form as HTMLFormElement, path, values[path]);
+                            self.setThemePath(t, path, values[path]);
                         });
-                        self.setNotice('已套用预设「' + (def.label || def.key) + '」，保存后应用到该主题页面');
+                        meta.themeSettings = t;
+                        self.doc.settings = self.doc.settings || {};
+                        self.doc.settings.theme = clone(t);
+                        self.refreshCanvas();
+                        self.setNotice('已套用预设「' + (btn.textContent || key) + '」，点击保存生效');
                     });
-                    row.appendChild(btn);
                 });
-                bar.appendChild(row);
-                form.insertBefore(bar, form.firstChild);
             },
             // 保存成功：把刚提交的字段合回本地主题状态并刷新画布。
             // 服务端的成功回执只说明「这一跳成功」，本地状态仍要按本次提交值更新。
@@ -471,7 +466,10 @@ function applyThemePresetValue(form: HTMLFormElement, path: string, value: strin
             var hidden = el.querySelector('input[type=hidden][name="' + name + '"]');
             if (hidden instanceof HTMLInputElement) hidden.value = value;
             var text = el.querySelector('.wb-color-text');
-            if (text instanceof HTMLInputElement) text.value = value;
+            if (text instanceof HTMLInputElement) {
+                text.value = value;
+                text.dispatchEvent(new Event('input', { bubbles: true }));
+            }
         }
     });
 }

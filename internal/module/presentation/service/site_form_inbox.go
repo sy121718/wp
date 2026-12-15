@@ -303,7 +303,7 @@ func (s *Service) FormInboxExport(ctx context.Context, req *presentationdto.Site
 			return nil, err
 		}
 		rows = append(rows, inbox.Rows...)
-		if len(inbox.Rows) < pageSize {
+		if len(inbox.Rows) == 0 || len(inbox.Rows) < pageSize || int64(len(rows)) >= inbox.Pagination.Total {
 			break
 		}
 	}
@@ -311,6 +311,19 @@ func (s *Service) FormInboxExport(ctx context.Context, req *presentationdto.Site
 		rows = rows[:formInboxExportMaxRows]
 	}
 	return formInboxCSV(rows), nil
+}
+
+// safeCSVCell 阻止 CSV 公式注入：访客可控文本以公式引导符开头时前置单引号。
+func safeCSVCell(v string) string {
+	if v == "" {
+		return ""
+	}
+	switch v[0] {
+	case '=', '+', '-', '@', '\t', '\r':
+		return "'" + v
+	default:
+		return v
+	}
 }
 
 // formInboxCSV 把收件列表写进 CSV：列 = 固定头 + 全部出现过的字段名并集（字典序）。
@@ -329,12 +342,22 @@ func formInboxCSV(rows []presentationcontract.SiteFormReceipt) []byte {
 
 	var buf bytes.Buffer
 	writer := csv.NewWriter(&buf)
-	_ = writer.Write(append([]string{"收件时间", "来源页面", "表单实例", "状态"}, fields...))
+	headers := make([]string, 0, 4+len(fields))
+	headers = append(headers, "收件时间", "来源页面", "表单实例", "状态")
+	for _, name := range fields {
+		headers = append(headers, safeCSVCell(name))
+	}
+	_ = writer.Write(headers)
 	for _, row := range rows {
 		line := make([]string, 0, 4+len(fields))
-		line = append(line, row.CreatedAt.Local().Format("2006-01-02 15:04:05"), row.PagePath, row.Instance, row.Status)
+		line = append(line,
+			row.CreatedAt.Local().Format("2006-01-02 15:04:05"),
+			safeCSVCell(row.PagePath),
+			safeCSVCell(row.Instance),
+			safeCSVCell(row.Status),
+		)
 		for _, name := range fields {
-			line = append(line, row.Fields[name])
+			line = append(line, safeCSVCell(row.Fields[name]))
 		}
 		_ = writer.Write(line)
 	}

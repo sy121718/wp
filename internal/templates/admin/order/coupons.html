@@ -102,13 +102,13 @@
                 </select>
                 {* 批量启停与批量删除的端点不同：各自一个表单承载字段，按钮用 hx-include
                    把勾选行所在的列表表单一起带上。 *}
-                <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
+                <button type="button" class="btn btn-sm btn-primary" data-requires-js hidden data-write
                         form="cp-bulk-toggle-form"
                         hx-post="/api/order/coupon/update" hx-include="#cp-list-form, #cp-bulk-toggle-form"
                         hx-target="#cp-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                         hx-confirm="{{t("cpnBulkFlipAsk", "把选中的优惠码改成上面选的状态？")}}">{{t("cpnBulkToggle", "批量启停")}}</button>
-                <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
+                <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write
                         form="cp-bulk-delete-form"
                         hx-post="/api/order/coupon/delete" hx-include="#cp-list-form, #cp-bulk-delete-form"
                         hx-target="#cp-bulk-result" hx-swap="innerHTML"
@@ -116,13 +116,6 @@
                         hx-confirm="{{t("cpnBulkDelAsk", "删除选中的优惠码？有核销记录的会被拒绝（请改用停用），其余照常删除。")}}">{{t("cpnBulkDelete", "批量删除")}}</button>
             {{yield bulkBarClose()}}
             {{end}}
-            {* 批量动作的字段承载表单：隐藏，靠 form 属性被按钮驱动、靠 hx-include 带上勾选行。 *}
-            <form id="cp-bulk-toggle-form" hidden>
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
-            </form>
-            <form id="cp-bulk-delete-form" hidden>
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
-            </form>
             <div id="cp-bulk-result" role="status"></div>
             <noscript><p class="form-hint">{{t("cpnWriteNoJs", "本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
             <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("cpnListHeading", "优惠码")}}">
@@ -202,6 +195,12 @@
         </table>
         </div>
         </form>
+        <form id="cp-bulk-toggle-form" hidden>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+        </form>
+        <form id="cp-bulk-delete-form" hidden>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+        </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     {{yield listCardClose()}}
 
@@ -230,12 +229,14 @@
         <input type="hidden" name="endsAt" value="{{dateTimeLocal(cp.EndsAt)}}">
         <input type="hidden" name="remark" value="{{cp.Remark}}">
         <input type="hidden" name="status" value="{{if cp.Status == 1}}0{{else}}1{{end}}">
+        <div data-write-result></div>
     </form>
     <form id="coupon-del-{{cp.ID}}" class="hidden-form" data-write
           hx-post="/api/order/coupon/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
           hx-confirm="{{t("cpnDelConfirm", "删除该优惠码？有核销记录的券会被拒绝，请改用停用。")}}">
         <input type="hidden" name="id" value="{{cp.ID}}">
+        <div data-write-result></div>
     </form>
     {{end}}
     </div>

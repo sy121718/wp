@@ -91,13 +91,16 @@
 
             if (listURL && listEl) {
                 fetch(listURL, { credentials: 'same-origin' })
-                    .then(function (r) { return r.json(); })
+                    .then(function (r) {
+                        if (!r.ok) throw new Error('fetch');
+                        return r.json();
+                    })
                     .then(function (payload) {
                         var items = payload && payload.data && payload.data.items ? payload.data.items : [];
                         renderList(items);
                     })
                     .catch(function () {
-                        renderList([]);
+                        if (statusEl) statusEl.textContent = host.dataset.ecError || '';
                     });
             }
 
@@ -108,13 +111,24 @@
                 });
             }
 
+            function syncCSRF(token: string) {
+                if (!token) return;
+                csrfToken = token;
+                var win = window as unknown as { WPSiteSession?: { csrfToken?: string } };
+                if (win.WPSiteSession) win.WPSiteSession.csrfToken = token;
+            }
+
             function ensureCSRF(): Promise<string> {
                 if (csrfToken) return Promise.resolve(csrfToken);
+                var win = window as unknown as { WPSiteSession?: { csrfToken?: string } };
+                if (win.WPSiteSession && win.WPSiteSession.csrfToken) {
+                    csrfToken = win.WPSiteSession.csrfToken;
+                    return Promise.resolve(csrfToken);
+                }
                 if (!sessionURL) return Promise.resolve('');
                 return fetch(sessionURL, { credentials: 'same-origin' })
                     .then(function (r) {
-                        var t = r.headers.get('X-CSRF-Token') || '';
-                        if (t) csrfToken = t;
+                        syncCSRF(r.headers.get('X-CSRF-Token') || '');
                         return csrfToken;
                     })
                     .catch(function () { return ''; });
@@ -142,7 +156,9 @@
                             })
                         });
                     }).then(function (res) {
-                        return res.json().then(function (data) { return { status: res.status, data: data }; });
+                        syncCSRF(res.headers.get('X-CSRF-Token') || '');
+                        if (res.status === 403) csrfToken = '';
+                        return res.json().catch(function () { return null; }).then(function (data) { return { status: res.status, data: data }; });
                     }).then(function (res) {
                         if (res.status === 401) {
                             if (statusEl) {

@@ -427,8 +427,15 @@ func (s *Service) ensureGuestAccountOn(ctx context.Context, tx *gorm.DB, in *use
 	if ip := strings.TrimSpace(in.RegisterIP); ip != "" {
 		e.RegisterIP = &ip
 	}
+	if tx != nil {
+		if spErr := tx.SavePoint("sp_guest_user").Error; spErr != nil {
+			return nil, spErr
+		}
+	}
 	if err = s.createUser(ctx, tx, e); err != nil {
-
+		if tx != nil {
+			_ = tx.RollbackTo("sp_guest_user").Error
+		}
 		if again, aerr := s.findUserByEmail(ctx, tx, email); aerr == nil && again != nil && again.ID != 0 {
 			return &usercontract.GuestAccountResult{
 				UserID: again.ID, Username: again.Username, Created: false,
@@ -633,6 +640,9 @@ func (s *Service) ActivateEmail(ctx context.Context, req *userdto.ActivateEmailR
 	key := strings.ToUpper(strings.TrimSpace(req.Key))
 	e, err := s.m.GetByActivationKey(ctx, crypto.Sha256(key))
 	if err != nil {
+		return nil, userenums.Err(userenums.ErrActivationInvalid)
+	}
+	if e.Status != usermodel.UserStatusPending {
 		return nil, userenums.Err(userenums.ErrActivationInvalid)
 	}
 	if e.ActivationExpiresAt != nil && time.Now().After(*e.ActivationExpiresAt) {

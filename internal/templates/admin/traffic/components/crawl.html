@@ -30,7 +30,8 @@
                         {{if r.Status == "queued" || r.Status == "running"}}
                         <form data-write hx-post="/admin/traffic/index/crawl/cancel"
                               hx-target="find [data-write-result]" hx-swap="innerHTML"
-                              hx-sync="this:drop" data-write-reload>
+                              hx-sync="this:drop" data-write-reload
+                              hx-confirm="{{t("trfCrawlCnlAsk", "中止此次站点抓取任务？已抓取的数据将保留，其余链接不再继续。")}}">
                             <input type="hidden" name="csrf_token" value="{{csrf}}">
                             <input type="hidden" name="project" value="{{pid}}">
                             <input type="hidden" name="run_id" value="{{r.ID}}">

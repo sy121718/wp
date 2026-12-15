@@ -13,7 +13,6 @@ func TestDeleteOrderPutsChildrenBeforeParents(t *testing.T) {
 	edges := []fkEdge{
 		{ChildTable: "content_templates", ChildColumn: "project_id", ParentTable: "projects", ParentColumn: "id"},
 		{ChildTable: "content_template_versions", ChildColumn: "template_id", ParentTable: "content_templates", ParentColumn: "id"},
-		{ChildTable: "content_template_component_pins", ChildColumn: "template_id", ParentTable: "content_templates", ParentColumn: "id"},
 		{ChildTable: "document_snapshots", ChildColumn: "source_template_version_id", ParentTable: "content_template_versions", ParentColumn: "id"},
 	}
 
@@ -29,7 +28,6 @@ func TestDeleteOrderPutsChildrenBeforeParents(t *testing.T) {
 	first := deleteOrder(edges)
 	for _, pair := range [][2]string{
 		{"content_template_versions", "content_templates"},
-		{"content_template_component_pins", "content_templates"},
 		{"document_snapshots", "content_template_versions"},
 		{"content_templates", "projects"},
 	} {
@@ -46,7 +44,7 @@ func TestDeleteOrderPutsChildrenBeforeParents(t *testing.T) {
 	}
 
 	// 同一张图换个输入顺序，结果必须一模一样（信息 schema 的行序不保证）。
-	shuffled := []fkEdge{edges[3], edges[1], edges[0], edges[2]}
+	shuffled := []fkEdge{edges[2], edges[1], edges[0]}
 	second := deleteOrder(shuffled)
 	if len(second) != len(first) {
 		t.Fatalf("同一张图给出不同长度的顺序：%v vs %v", first, second)

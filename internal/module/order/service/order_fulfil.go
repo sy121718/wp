@@ -3,6 +3,7 @@ package orderservice
 import (
 	"context"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -134,7 +135,8 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 	if s.inventory == nil {
 		return nil
 	}
-	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+	var transitionedTo string
+	err := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		e, lerr := s.orders.LockByIDTx(ctx, tx, projectID, orderID)
 		if lerr != nil || e == nil {
 			return orderenums.Err(orderenums.ErrOrderNotFound)
@@ -201,11 +203,22 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 		if uerr := s.orders.UpdateFieldsTx(ctx, tx, projectID, e.ID, fields); uerr != nil {
 			return uerr
 		}
-		return s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{
+		if cerr := s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{
 			OrderID: e.ID, FromStatus: e.Status, ToStatus: next,
 			OperatorType: ordermodel.OperatorTypeSystem, CreateTime: time.Now(),
-		})
+		}); cerr != nil {
+			return cerr
+		}
+		transitionedTo = next
+		return nil
 	})
+	if err != nil {
+		return err
+	}
+	if transitionedTo == ordermodel.OrderStatusShipped || transitionedTo == orderStatusPartialShipped {
+		s.notifyOrderStatusMail(ctx, projectID, orderID, transitionedTo)
+	}
+	return nil
 }
 
 // OutboundShipped 是仓库发包回执（inventorycontract.OutboundShippedListener）：
@@ -245,6 +258,10 @@ func (s *Service) Reship(ctx context.Context, req *orderdto.ReshipReq) error {
 		}
 		if e.FrozenAt != nil {
 			return orderenums.Err(orderenums.ErrOrderFrozen)
+		}
+		switch e.Status {
+		case ordermodel.OrderStatusPending, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded, ordermodel.OrderStatusFailed:
+			return orderenums.Err(orderenums.ErrStatusTransition)
 		}
 		items, ierr := s.items.ListByOrderIDTx(ctx, tx, e.ID)
 		if ierr != nil {
@@ -334,8 +351,15 @@ func (s *Service) RefundNoReturn(ctx context.Context, req *orderdto.RefundNoRetu
 		if e.FrozenAt != nil {
 			return orderenums.Err(orderenums.ErrOrderFrozen)
 		}
+		switch e.Status {
+		case ordermodel.OrderStatusPending, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded, ordermodel.OrderStatusFailed:
+			return orderenums.Err(orderenums.ErrStatusTransition)
+		}
 		currency := orFallback(e.Currency, "CNY")
-		amount := int64(req.Amount * 100)
+		amount := int64(math.Round(req.Amount * 100))
+		if amount <= 0 || amount > e.Total {
+			return orderenums.Err(orderenums.ErrInvalidParam)
+		}
 		if ferr := s.orders.InsertFeeTx(ctx, tx, &ordermodel.FeeEntity{
 			ID: uuid.NewString(), ProjectID: pid, OrderID: e.ID, Kind: "refund",
 			Currency: currency, Amount: amount, BaseAmount: convertCents(amount, s.orderBaseRate(e)),
@@ -375,6 +399,11 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceIte
 		if e.FrozenAt != nil {
 			return orderenums.Err(orderenums.ErrOrderFrozen)
 		}
+		switch e.Status {
+		case ordermodel.OrderStatusPaid, orderStatusReadyToShip, orderStatusPartialShipped, orderStatusReshipping:
+		default:
+			return orderenums.Err(orderenums.ErrStatusTransition)
+		}
 		items, ierr := s.items.ListByOrderIDTx(ctx, tx, e.ID)
 		if ierr != nil {
 			return ierr
@@ -389,42 +418,56 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceIte
 		if old == nil {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
-		// 释放旧预占（按旧 SKU 构成）。
-		oldLines := make([]inventorycontract.SKULine, 0)
+		// 释放旧预占（按旧 SKU 构成，必须带 VariantID）。
+		oldReserveLines := make([]inventorycontract.ReserveStockLine, 0)
 		for _, l := range ordermodel.DecodeSKULines(old.SKULines) {
-			oldLines = append(oldLines, inventorycontract.SKULine{SKUCode: l.SKUCode, Quantity: l.Qty * req.Quantity})
-		}
-		if s.inventory != nil && len(oldLines) > 0 {
-			_ = s.inventory.ReleaseStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
-				ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
-				Remark: "换品释放旧预占", Lines: skuLinesToReserveLines(oldLines),
+			oldReserveLines = append(oldReserveLines, inventorycontract.ReserveStockLine{
+				ProductID: old.ProductID, VariantID: old.VariantID,
+				SKUCode: l.SKUCode, Quantity: l.Qty * req.Quantity,
 			})
 		}
-		// 预占新品（按新 SKU 构成）。
+		if s.inventory != nil && len(oldReserveLines) > 0 {
+			if rerr := s.inventory.ReleaseStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
+				ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
+				Remark: "换品释放旧预占", Lines: oldReserveLines,
+			}); rerr != nil {
+				return rerr
+			}
+		}
+		// 预占新品（按新 SKU + 新变体，必须带 NewVariantID）。
 		newCode := strings.ToUpper(strings.TrimSpace(req.NewSKUCode))
+		newVariantID := strings.TrimSpace(req.NewVariantID)
+		newProductID := strings.TrimSpace(req.NewProductID)
 		if s.inventory != nil && newCode != "" {
-			_ = s.inventory.ReserveStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
+			if rerr := s.inventory.ReserveStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
 				ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
-				Remark: "换品预占新品", Lines: skuLinesToReserveLines([]inventorycontract.SKULine{
-					{SKUCode: newCode, Quantity: req.Quantity},
-				}),
-			})
+				Remark: "换品预占新品", Lines: []inventorycontract.ReserveStockLine{{
+					ProductID: newProductID, VariantID: newVariantID,
+					SKUCode: newCode, Quantity: req.Quantity,
+				}},
+			}); rerr != nil {
+				return rerr
+			}
 		}
 		// 保留原购记录（追加，不可改删）。
 		if rerr := s.orders.InsertItemReplacementTx(ctx, tx, &ordermodel.ItemReplacementEntity{
 			ID: uuid.NewString(), ProjectID: pid, OrderID: e.ID, OrderItemID: uint64Ptr(old.ID),
 			OldProductID: stringPtr(old.ProductID), OldVariantID: stringPtr(old.VariantID), OldSKUCode: old.SKU,
-			NewProductID: req.NewProductID, NewVariantID: req.NewVariantID, NewSKUCode: newCode,
+			NewProductID: newProductID, NewVariantID: newVariantID, NewSKUCode: newCode,
 			Quantity: req.Quantity, Reason: req.Reason,
 			VoucherAttachmentIDs: attachmentJSON(req.AttachmentIDs),
 			OperatorID:           operatorIDText(req.OperatorID), OperatorName: req.OperatorName, CreateTime: now,
 		}); rerr != nil {
 			return rerr
 		}
-		// 同步当前展示名（冻结快照内的产品名换为新 SKU）。
-		return s.items.UpdateFieldsTx(ctx, tx, old.ID, map[string]any{
-			"sku": newCode, "variant_id": req.NewVariantID, "product_id": req.NewProductID,
-		})
+		// 同步当前展示与分包使用的 SKU 构成（原购历史留在 item_replacements 不可删）。
+		updateFields := map[string]any{
+			"sku": newCode, "variant_id": newVariantID, "product_id": newProductID,
+		}
+		if newCode != "" {
+			updateFields["sku_lines"] = ordermodel.EncodeSKULines([]ordermodel.SKULine{{SKUCode: newCode, Qty: 1}})
+		}
+		return s.items.UpdateFieldsTx(ctx, tx, old.ID, updateFields)
 	})
 }
 
@@ -457,15 +500,6 @@ func attachmentJSON(ids []int64) json.RawMessage {
 		return b
 	}
 	return json.RawMessage("[]")
-}
-
-// skuLinesToReserveLines 把库存契约的 SKU 行转为预占请求行。
-func skuLinesToReserveLines(lines []inventorycontract.SKULine) []inventorycontract.ReserveStockLine {
-	out := make([]inventorycontract.ReserveStockLine, 0, len(lines))
-	for _, l := range lines {
-		out = append(out, inventorycontract.ReserveStockLine{SKUCode: l.SKUCode, Quantity: l.Quantity})
-	}
-	return out
 }
 
 // skuLinesToOutbound 把订单行冻结的 SKU 构成（sku_code × qty）按行数量展开成出库明细。

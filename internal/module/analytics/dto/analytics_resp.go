@@ -68,3 +68,10 @@ type SummaryResp struct {
 	PathNextAfterViews int64  `json:"pathNextAfterViews"`
 	PathNextAfter      string `json:"pathNextAfter"`
 }
+
+// PathViewsResp 是按路径的浏览量结果（键为 path）。
+type PathViewsResp struct {
+	From  string
+	To    string
+	Paths map[string]PathCount
+}

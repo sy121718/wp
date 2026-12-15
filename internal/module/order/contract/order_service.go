@@ -5,6 +5,7 @@ import (
 
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
+	projectcontract "go_wp/internal/module/project/contract"
 )
 
 type OrderService interface {
@@ -91,7 +92,10 @@ type OrderService interface {
 	CustomerOrderHistory(ctx context.Context, projectID string, head *orderdto.OrderResp) (*orderdto.CustomerOrderHistoryResp, error)
 	// GetOrderNotifySettings / SaveOrderNotifySettings / OrderNotifyTemplateOptions 订单通知模板配置。
 	ListDiscountRules(ctx context.Context, projectID string) ([]*orderdto.DiscountRuleResp, error)
+	BuildDiscountRulesPage(ctx context.Context, projects []projectcontract.ProjectResp, q *orderdto.DiscountPageQuery) (*orderdto.DiscountRulesPageResp, error)
+	BuildDiscountRuleDrawer(ctx context.Context, projectID, editID string) (*orderdto.DiscountRuleDrawerResp, error)
 	SaveDiscountRule(ctx context.Context, in *orderdto.DiscountRuleResp) error
+	SaveDiscountRuleFromForm(ctx context.Context, form *orderdto.DiscountRuleFormReq) error
 	DeleteDiscountRule(ctx context.Context, projectID, id string) error
 	OrderDiscountDetails(ctx context.Context, projectID string, orderID uint64) ([]*orderdto.OrderDiscountDetailResp, error)
 	QuoteDiscountRules(ctx context.Context, req *orderdto.DiscountQuoteReq) (*orderdto.DiscountQuoteResp, error)

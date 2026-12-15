@@ -667,6 +667,14 @@
       "remark": "admin/payment/settings.html"
     },
     {
+      "key": "payNilProject",
+      "value": "还没有站点工程，请先前往页面管理创建",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
       "key": "payNoLimit",
       "value": "不限",
       "scope": "admin_ui",

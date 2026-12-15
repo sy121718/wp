@@ -4,20 +4,20 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
-	"gorm.io/gorm"
-
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
+	cartmodel "go_wp/internal/module/cart/model"
 	mailcontract "go_wp/internal/module/mail/contract"
 	ordercontract "go_wp/internal/module/order/contract"
-	cartmodel "go_wp/internal/module/cart/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
+	"go_wp/pkg/seo"
 	"go_wp/pkg/utils"
 )
 
@@ -27,43 +27,61 @@ const (
 	maxAbandonAfterMinutes     = 10080
 	defaultAbandonedPageSize   = 20
 	maxAbandonedPageSize       = 100
+	cartSettingsNamespace      = "cart"
 )
 
-// GetCartSettings 读购物车/弃购设置；无行或读取失败时回落默认值（开启追踪、60 分钟判定）。
+type cartModuleSettingsPayload struct {
+	TrackingEnabled          bool   `json:"tracking_enabled"`
+	AbandonAfterMinutes      int    `json:"abandon_after_minutes"`
+	RecoveryEnabled          bool   `json:"recovery_enabled"`
+	RecoveryCouponEnabled    bool   `json:"recovery_coupon_enabled"`
+	RecoveryCouponType       string `json:"recovery_coupon_type"`
+	RecoveryCouponAmount     int    `json:"recovery_coupon_amount"`
+	RecoveryCouponExpireDays int    `json:"recovery_coupon_expire_days"`
+	RecoveryEmailEnabled     bool   `json:"recovery_email_enabled"`
+	RecoveryEmailTemplateKey string `json:"recovery_email_template_key"`
+}
+
+// GetCartSettings 从 projects.settings.modules.cart 读购物车/弃购设置；未配置或无端口时回落默认值（开启追踪、60 分钟判定）。
 func (s *Service) GetCartSettings(ctx context.Context, projectID string) (*cartdto.CartSettingsResp, error) {
 	out := &cartdto.CartSettingsResp{
 		TrackingEnabled: true, AbandonAfterMinutes: defaultAbandonAfterMinutes,
 		RecoveryCouponType: "fixed", RecoveryCouponExpireDays: 7,
 		RecoveryEmailTemplateKey: "cart_abandoned",
 	}
-	if s == nil || s.snapshots == nil || projectID == "" {
+	projectID = strings.TrimSpace(projectID)
+	if s == nil || s.moduleSettings == nil || projectID == "" {
 		return out, nil
 	}
-	row, err := s.snapshots.GetSettings(ctx, projectID)
-	if err == nil && row != nil {
-		out.TrackingEnabled = row.TrackingEnabled
-		if row.AbandonAfterMinutes >= minAbandonAfterMinutes && row.AbandonAfterMinutes <= maxAbandonAfterMinutes {
-			out.AbandonAfterMinutes = row.AbandonAfterMinutes
-		}
-		out.RecoveryEnabled = row.RecoveryEnabled
-		out.RecoveryCouponEnabled = row.RecoveryCouponEnabled
-		if row.RecoveryCouponType == "percent" {
-			out.RecoveryCouponType = "percent"
-		}
-		if row.RecoveryCouponAmount > 0 {
-			out.RecoveryCouponAmount = row.RecoveryCouponAmount
-		}
-		if row.RecoveryCouponExpireDays >= 1 && row.RecoveryCouponExpireDays <= 365 {
-			out.RecoveryCouponExpireDays = row.RecoveryCouponExpireDays
-		}
-		out.RecoveryEmailEnabled = row.RecoveryEmailEnabled
-		if k := strings.TrimSpace(row.RecoveryEmailTemplateKey); k != "" {
-			out.RecoveryEmailTemplateKey = k
-		}
-		return out, nil
-	}
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+	raw, err := s.moduleSettings.GetModuleSettings(ctx, projectID, cartSettingsNamespace)
+	if err != nil {
 		return nil, err
+	}
+	if len(raw) == 0 {
+		return out, nil
+	}
+	var row cartModuleSettingsPayload
+	if err := json.Unmarshal(raw, &row); err != nil {
+		return out, nil
+	}
+	out.TrackingEnabled = row.TrackingEnabled
+	if row.AbandonAfterMinutes >= minAbandonAfterMinutes && row.AbandonAfterMinutes <= maxAbandonAfterMinutes {
+		out.AbandonAfterMinutes = row.AbandonAfterMinutes
+	}
+	out.RecoveryEnabled = row.RecoveryEnabled
+	out.RecoveryCouponEnabled = row.RecoveryCouponEnabled
+	if row.RecoveryCouponType == "percent" {
+		out.RecoveryCouponType = "percent"
+	}
+	if row.RecoveryCouponAmount > 0 {
+		out.RecoveryCouponAmount = row.RecoveryCouponAmount
+	}
+	if row.RecoveryCouponExpireDays >= 1 && row.RecoveryCouponExpireDays <= 365 {
+		out.RecoveryCouponExpireDays = row.RecoveryCouponExpireDays
+	}
+	out.RecoveryEmailEnabled = row.RecoveryEmailEnabled
+	if k := strings.TrimSpace(row.RecoveryEmailTemplateKey); k != "" {
+		out.RecoveryEmailTemplateKey = k
 	}
 	return out, nil
 }
@@ -126,9 +144,9 @@ func (s *Service) ListAbandonedCarts(ctx context.Context, projectID, status stri
 	return out, nil
 }
 
-// SaveCartSettings 保存购物车/弃购设置并写设置审计。
+// SaveCartSettings 保存购物车/弃购设置到 projects.settings.modules.cart 并写设置审计。
 func (s *Service) SaveCartSettings(ctx context.Context, projectID string, in *cartdto.CartSettingsResp, operatorID, operatorName string) error {
-	if s == nil || s.snapshots == nil {
+	if s == nil || s.moduleSettings == nil {
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
 	if in == nil || in.AbandonAfterMinutes < minAbandonAfterMinutes || in.AbandonAfterMinutes > maxAbandonAfterMinutes {
@@ -152,16 +170,31 @@ func (s *Service) SaveCartSettings(ctx context.Context, projectID string, in *ca
 	if projectID == "" {
 		return cartenums.Err(cartenums.ErrProjectRequired)
 	}
-	now := time.Now().UTC()
-	return s.snapshots.SaveSettings(ctx, &cartmodel.SettingsEntity{
-		ID: uuid.NewString(), ProjectID: projectID,
-		TrackingEnabled: in.TrackingEnabled, AbandonAfterMinutes: in.AbandonAfterMinutes,
-		RecoveryEnabled: in.RecoveryEnabled, RecoveryCouponEnabled: in.RecoveryCouponEnabled,
-		RecoveryCouponType: in.RecoveryCouponType, RecoveryCouponAmount: in.RecoveryCouponAmount,
-		RecoveryCouponExpireDays: in.RecoveryCouponExpireDays, RecoveryEmailEnabled: in.RecoveryEmailEnabled,
+	couponType := in.RecoveryCouponType
+	if couponType == "" {
+		couponType = "fixed"
+	}
+	raw, err := json.Marshal(cartModuleSettingsPayload{
+		TrackingEnabled:          in.TrackingEnabled,
+		AbandonAfterMinutes:      in.AbandonAfterMinutes,
+		RecoveryEnabled:          in.RecoveryEnabled,
+		RecoveryCouponEnabled:    in.RecoveryCouponEnabled,
+		RecoveryCouponType:       couponType,
+		RecoveryCouponAmount:     in.RecoveryCouponAmount,
+		RecoveryCouponExpireDays: in.RecoveryCouponExpireDays,
+		RecoveryEmailEnabled:     in.RecoveryEmailEnabled,
 		RecoveryEmailTemplateKey: in.RecoveryEmailTemplateKey,
-		CreateTime: now, UpdateTime: now,
-	}, operatorID, operatorName)
+	})
+	if err != nil {
+		return err
+	}
+	if err := s.moduleSettings.SaveModuleSettings(ctx, projectID, cartSettingsNamespace, raw); err != nil {
+		return err
+	}
+	if s.snapshots != nil {
+		return s.snapshots.InsertCartSettingAudit(ctx, projectID, operatorID, operatorName, time.Now().UTC())
+	}
+	return nil
 }
 
 var _ = cartmodel.SnapshotEntity{}
@@ -196,8 +229,8 @@ func (s *Service) CreateRecoveryCoupon(ctx context.Context, projectID, snapshotI
 	req := &ordercontract.CouponSaveReq{
 		ProjectID: projectID, Code: recoveryCouponCode(snap.VisitorKey), Name: "弃购召回券",
 		DiscountType: st.RecoveryCouponType, DiscountValue: int64(st.RecoveryCouponAmount),
-		PerUserLimit: 1, StartsAt: now.Format(time.RFC3339),
-		EndsAt:  now.AddDate(0, 0, st.RecoveryCouponExpireDays).Format(time.RFC3339),
+		PerUserLimit: 1, StartsAt: now.Format("2006-01-02 15:04:05"),
+		EndsAt:  now.AddDate(0, 0, st.RecoveryCouponExpireDays).Format("2006-01-02 15:04:05"),
 		Status:  1, Remark: "弃购挽回自动生成",
 		OperatorID: operatorID, OperatorName: operatorName,
 	}
@@ -275,11 +308,15 @@ func (s *Service) SendRecoveryEmail(ctx context.Context, projectID, snapshotID s
 	if tplKey == "" {
 		tplKey = "cart_abandoned"
 	}
+	cartURL := "/cart"
+	if base := seo.SiteBaseURL(); base != "" {
+		cartURL = base + cartURL
+	}
 	if _, merr := s.mail.SendTemplate(ctx, &mailcontract.SendTemplateReq{
 		TemplateKey: tplKey, To: to, Purpose: "marketing",
 		Vars: map[string]any{
 			"name": "", "site_name": strings.TrimSpace(siteName), "item_summary": strings.Join(parts, "、"),
-			"cart_url": "/cart", "coupon_code": snap.RecoveryCouponCode,
+			"cart_url": cartURL, "coupon_code": snap.RecoveryCouponCode,
 		},
 		OperatorID: operatorID,
 	}); merr != nil {
@@ -287,6 +324,78 @@ func (s *Service) SendRecoveryEmail(ctx context.Context, projectID, snapshotID s
 	}
 	_ = s.snapshots.MarkRecoveryEmail(ctx, projectID, snapshotID, time.Now().UTC())
 	return nil
+}
+
+// AbandonedCartsPageData 组装后台「弃购购物车」页面数据（列表 + 单次三态计数 + 设置 + 邮件模板）。
+func (s *Service) AbandonedCartsPageData(ctx context.Context, projects []projectcontract.ProjectResp, q *cartdto.AbandonedCartsQuery) (*cartdto.AbandonedCartsPageResp, error) {
+	status, page, rawProject := "", 1, ""
+	if q != nil {
+		status, page, rawProject = q.Status, q.Page, q.Project
+	}
+	selected := projectcontract.PickSelected(rawProject, projects)
+	res, err := s.ListAbandonedCarts(ctx, selected, status, page, defaultAbandonedPageSize)
+	if err != nil {
+		return nil, err
+	}
+	settings, serr := s.GetCartSettings(ctx, selected)
+	if serr != nil {
+		settings = &cartdto.CartSettingsResp{TrackingEnabled: true, AbandonAfterMinutes: defaultAbandonAfterMinutes}
+	}
+	stats := map[string]int64{"active": 0, "abandoned": 0, "completed": 0}
+	if s != nil && s.snapshots != nil && selected != "" {
+		cutoff := time.Now().UTC().Add(-time.Duration(settings.AbandonAfterMinutes) * time.Minute)
+		if counts, cerr := s.snapshots.CountSnapshotsByStatus(ctx, selected, cutoff); cerr == nil && counts != nil {
+			stats = counts
+		}
+	}
+	return &cartdto.AbandonedCartsPageResp{
+		Projects: projects, SelectedProject: selected,
+		Rows: res.Rows, Total: res.Total, Page: res.Page, Limit: res.Limit,
+		Pagination: pagination.Page{Total: res.Total, Page: res.Page, Limit: res.Limit},
+		Status:     res.Status,
+		Settings:   settings, TemplateOptions: s.RecoveryTemplateOptions(ctx), Stats: stats,
+	}, nil
+}
+
+// SaveCartSettingsFromForm 解析后台表单并保存购物车/弃购设置。
+func (s *Service) SaveCartSettingsFromForm(ctx context.Context, form *cartdto.CartSettingsFormReq, operatorID, operatorName string) error {
+	if form == nil {
+		return cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	size, err := strconv.Atoi(strings.TrimSpace(form.AbandonAfterMinutes))
+	if err != nil {
+		return cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	amount, _ := strconv.Atoi(strings.TrimSpace(form.RecoveryCouponAmount))
+	days, _ := strconv.Atoi(strings.TrimSpace(form.RecoveryCouponExpireDays))
+	return s.SaveCartSettings(ctx, strings.TrimSpace(form.ProjectID), &cartdto.CartSettingsResp{
+		TrackingEnabled: form.TrackingEnabled == "1", AbandonAfterMinutes: size,
+		RecoveryEnabled: form.RecoveryEnabled == "1", RecoveryCouponEnabled: form.RecoveryCouponEnabled == "1",
+		RecoveryCouponType: strings.TrimSpace(form.RecoveryCouponType),
+		RecoveryCouponAmount: amount, RecoveryCouponExpireDays: days,
+		RecoveryEmailEnabled:     form.RecoveryEmailEnabled == "1",
+		RecoveryEmailTemplateKey: strings.TrimSpace(form.RecoveryEmailTemplateKey),
+	}, operatorID, operatorName)
+}
+
+// SendRecoveryEmailFromForm 解析表单与站点名，发送弃购挽回邮件。
+func (s *Service) SendRecoveryEmailFromForm(ctx context.Context, form *cartdto.CartRecoveryCouponReq, operatorID uint64, projects []projectcontract.ProjectResp) error {
+	if form == nil {
+		return cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	projectID := strings.TrimSpace(form.ProjectID)
+	siteName := ""
+	for _, p := range projects {
+		if p.ID == projectID {
+			if ss := projectcontract.ParseSiteSettings(p.Settings).SiteName; ss != "" {
+				siteName = ss
+			} else {
+				siteName = p.Name
+			}
+			break
+		}
+	}
+	return s.SendRecoveryEmail(ctx, projectID, strings.TrimSpace(form.SnapshotID), operatorID, siteName)
 }
 
 // RecoveryTemplateOptions 交「可选作召回邮件的模板」清单（来自 mail 模板库，按 key 去重）。

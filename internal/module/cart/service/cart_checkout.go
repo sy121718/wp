@@ -121,6 +121,7 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 		res.Paid = true
 		res.Cookie = s.emptyCookie()
 		res.Status = paid.Status
+		s.markCartCompleted(ctx, projectID, req.Tracking.Visitor)
 		return res, nil
 	}
 

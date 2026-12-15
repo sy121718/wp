@@ -16,7 +16,7 @@ type SnapshotEntity struct {
 	ID           string    `gorm:"column:id;primaryKey"`
 	ProjectID    string    `gorm:"column:project_id;not null"`
 	VisitorKey   string    `gorm:"column:visitor_key;not null"`
-	Items        []byte    `gorm:"column:items;type:jsonb;not null"`
+	Items        []byte    `gorm:"column:items;not null"`
 	LineCount    int       `gorm:"column:line_count;not null"`
 	ItemCount    int       `gorm:"column:item_count;not null"`
 	Total        int64     `gorm:"column:total;not null"`
@@ -34,7 +34,7 @@ type SnapshotEntity struct {
 
 func (SnapshotEntity) TableName() string { return "cart_snapshots" }
 
-// Model 是购物车模块的数据访问入口（弃购快照与设置）。
+// Model 是购物车模块的数据访问入口（弃购快照与设置审计）。
 type Model struct{ db *gorm.DB }
 
 func NewModel(db *gorm.DB) *Model { return &Model{db: db} }
@@ -56,34 +56,6 @@ func (m *Model) MarkStatus(ctx context.Context, projectID, visitorKey, status st
 			Where("project_id = ? AND visitor_key = ?", projectID, visitorKey).
 			Updates(map[string]any{"status": status, "update_time": at, "last_active_at": at}).Error
 	})
-}
-
-// SettingsEntity 是 cart_settings 的一行（每工程一行）。
-type SettingsEntity struct {
-	ID                  string    `gorm:"column:id;primaryKey"`
-	ProjectID           string    `gorm:"column:project_id;not null"`
-	TrackingEnabled     bool      `gorm:"column:tracking_enabled;not null"`
-	AbandonAfterMinutes int       `gorm:"column:abandon_after_minutes;not null"`
-	RecoveryEnabled            bool   `gorm:"column:recovery_enabled;not null"`
-	RecoveryCouponEnabled      bool   `gorm:"column:recovery_coupon_enabled;not null"`
-	RecoveryCouponType         string `gorm:"column:recovery_coupon_type;not null"`
-	RecoveryCouponAmount       int    `gorm:"column:recovery_coupon_amount;not null"`
-	RecoveryCouponExpireDays   int    `gorm:"column:recovery_coupon_expire_days;not null"`
-	RecoveryEmailEnabled       bool   `gorm:"column:recovery_email_enabled;not null"`
-	RecoveryEmailTemplateKey   string `gorm:"column:recovery_email_template_key;not null"`
-	CreateTime          time.Time `gorm:"column:create_time;not null"`
-	UpdateTime          time.Time `gorm:"column:update_time;not null"`
-}
-
-func (SettingsEntity) TableName() string { return "cart_settings" }
-
-// GetSettings 读购物车/弃购设置；无行返回 gorm.ErrRecordNotFound。
-func (m *Model) GetSettings(ctx context.Context, projectID string) (*SettingsEntity, error) {
-	e := &SettingsEntity{}
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&SettingsEntity{}).Where("project_id = ?", projectID).First(e).Error
-	})
-	return e, err
 }
 
 // ListSnapshots 按展示状态筛选快照并分页；cutoff 之前仍为 active 的即「已弃购」。
@@ -108,6 +80,29 @@ func (m *Model) ListSnapshots(ctx context.Context, projectID, status string, cut
 	return rows, total, err
 }
 
+// CountSnapshotsByStatus 用单次聚合 SQL 返回 active / abandoned / completed 三态快照总数。
+func (m *Model) CountSnapshotsByStatus(ctx context.Context, projectID string, cutoff time.Time) (map[string]int64, error) {
+	out := map[string]int64{"active": 0, "abandoned": 0, "completed": 0}
+	var row struct {
+		Active    int64 `gorm:"column:active"`
+		Abandoned int64 `gorm:"column:abandoned"`
+		Completed int64 `gorm:"column:completed"`
+	}
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("cart_snapshots").
+			Select(`COUNT(*) FILTER (WHERE status = 'active' AND last_active_at >= ?) AS active,
+				COUNT(*) FILTER (WHERE status = 'active' AND last_active_at < ?) AS abandoned,
+				COUNT(*) FILTER (WHERE status = 'completed') AS completed`, cutoff, cutoff).
+			Where("project_id = ? AND status <> 'cleared'", projectID).
+			Scan(&row).Error
+	})
+	if err != nil {
+		return out, err
+	}
+	out["active"], out["abandoned"], out["completed"] = row.Active, row.Abandoned, row.Completed
+	return out, nil
+}
+
 // SettingAuditEntity 是 setting_audit_logs 的一行（购物车模块）。
 type SettingAuditEntity struct {
 	ID           string    `gorm:"column:id;primaryKey"`
@@ -123,20 +118,12 @@ type SettingAuditEntity struct {
 
 func (SettingAuditEntity) TableName() string { return "setting_audit_logs" }
 
-// SaveSettings 保存购物车/弃购设置并写设置审计（同一事务）。
-func (m *Model) SaveSettings(ctx context.Context, e *SettingsEntity, operatorID, operatorName string) error {
-	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
-		if err := tx.WithContext(ctx).Clauses(clause.OnConflict{
-			Columns:   []clause.Column{{Name: "project_id"}},
-			DoUpdates: clause.AssignmentColumns([]string{"tracking_enabled", "abandon_after_minutes", "recovery_enabled",
-				"recovery_coupon_enabled", "recovery_coupon_type", "recovery_coupon_amount", "recovery_coupon_expire_days",
-				"recovery_email_enabled", "recovery_email_template_key", "update_time"}),
-		}).Create(e).Error; err != nil {
-			return err
-		}
+// InsertCartSettingAudit 写一条购物车/弃购设置审计。
+func (m *Model) InsertCartSettingAudit(ctx context.Context, projectID, operatorID, operatorName string, at time.Time) error {
+	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Create(&SettingAuditEntity{
-			ID: uuid.NewString(), ProjectID: &e.ProjectID, Module: "cart", SettingKey: "cart_settings",
-			NewValue: "saved", OperatorID: operatorID, OperatorName: operatorName, CreateTime: e.UpdateTime,
+			ID: uuid.NewString(), ProjectID: &projectID, Module: "cart", SettingKey: "cart_settings",
+			NewValue: "saved", OperatorID: operatorID, OperatorName: operatorName, CreateTime: at,
 		}).Error
 	})
 }

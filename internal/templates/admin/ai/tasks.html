@@ -78,8 +78,19 @@
                                 {{if job.CanStart}}<button type="submit" name="action" value="start" class="btn btn-primary btn-sm">{{t("aiJobStart", "开始")}}</button>{{end}}
                                 {{if job.CanPause}}<button type="submit" name="action" value="pause" class="btn btn-ghost btn-sm">{{t("aiJobPause", "暂停")}}</button>{{end}}
                                 {{if job.CanResume}}<button type="submit" name="action" value="resume" class="btn btn-primary btn-sm">{{t("aiJobResume", "恢复")}}</button>{{end}}
-                                {{if job.CanCancel}}<button type="submit" name="action" value="cancel" class="btn btn-ghost btn-sm">{{t("aiJobCancel", "取消")}}</button>{{end}}
                             </form>
+                            {{if job.CanCancel}}
+                            <form data-write hx-post="/admin/ai/tasks/control" hx-target="find [data-write-result]"
+                                  hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline"
+                                  hx-confirm="{{t("aiJobCancelAsk", "取消该 AI 任务？尚未执行的步骤将被中止。")}}">
+                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                <input type="hidden" name="project" value="{{sel}}">
+                                <input type="hidden" name="job_id" value="{{job.ID}}">
+                                <input type="hidden" name="action" value="cancel">
+                                <div data-write-result hidden></div>
+                                <button type="submit" class="btn btn-ghost btn-sm">{{t("aiJobCancel", "取消")}}</button>
+                            </form>
+                            {{end}}
                             <a class="btn btn-ghost btn-sm" href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", job.ID) }}">{{t("aiJobDetail", "详情")}}</a>
                         </td>
                     </tr>

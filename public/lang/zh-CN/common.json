@@ -939,6 +939,14 @@
       "remark": ""
     },
     {
+      "key": "artCatResetAsk",
+      "value": "恢复为模板默认模式？当前文章分类的自定义归档落地页将不再使用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "article category archive reset confirm"
+    },
+    {
       "key": "attrBulkNoneSel",
       "value": "没有勾选任何属性组，列表未改动。",
       "scope": "admin_ui",
@@ -2649,6 +2657,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "taxonomy quick edit card title"
+    },
+    {
+      "key": "taxResetAsk",
+      "value": "恢复为模板默认模式？当前分类的自定义可视化落地页将不再使用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy landing reset confirm"
     },
     {
       "key": "taxResetTpl",

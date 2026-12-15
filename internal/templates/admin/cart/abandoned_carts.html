@@ -1,149 +1,168 @@
-{* admin/cart/abandoned_carts.html — 后台「弃购购物车」列表：购物车快照 + 状态筛选。 *}
+{* admin/cart/abandoned_carts.html — 后台「弃购购物车」列表：筛选条 / 列表卡 / 抽屉配置 / 标准分页。 *}
 {{extends "../layout.html"}}
+{{import "../partials/badge_shell.html"}}
+{{import "../partials/drawer_shell.html"}}
+{{import "../partials/empty_state_shell.html"}}
+{{import "../partials/filter_controls.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("crtAdvTitle", "弃购购物车") }}{{end}}
 {{block topbarTitle()}}{{ t("crtAdvTitle", "弃购购物车") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
-{{csrf := .["csrf_token"]}}
+{{st := .Settings}}
 <div class="stack">
-    <form class="filter-bar" method="get" action="/admin/cart/abandoned">
-        {{if len(.Projects) > 0}}
-        <label class="sr-only" for="cart-adv-project">{{ t("crtAdvProject", "站点工程") }}</label>
-        <select class="form-select" id="cart-adv-project" name="project" onchange="this.form.submit()">
-            {{range _, p := .Projects}}
-            <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-            {{end}}
-        </select>
-        {{end}}
-        <label class="sr-only" for="cart-adv-status">{{ t("crtAdvStatus", "状态") }}</label>
-        <select class="form-select" id="cart-adv-status" name="status" onchange="this.form.submit()">
-            <option value="">{{ t("crtAdvAll", "全部") }}</option>
-            <option value="abandoned"{{if .Status == "abandoned"}} selected{{end}}>{{ t("crtAdvAbandoned", "已弃购") }}</option>
-            <option value="active"{{if .Status == "active"}} selected{{end}}>{{ t("crtAdvActive", "进行中") }}</option>
-            <option value="completed"{{if .Status == "completed"}} selected{{end}}>{{ t("crtAdvCompleted", "已下单") }}</option>
-        </select>
-        <button type="submit" class="btn btn-sm">{{ t("crtAdvFilter", "筛选") }}</button>
-    </form>
-
-    {{st := .Settings}}
-    <form data-write method="post" action="/admin/cart/abandoned/settings/save"
-          hx-post="/admin/cart/abandoned/settings/save" hx-target="find [data-write-result]"
-          hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
-          class="card card-body">
-        {{csrfField()}}
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
-        <div data-write-result></div>
-        <p class="form-hint" data-write-status role="status" hidden></p>
-        <h2 class="card-title">{{ t("crtSetTitle", "弃购设置") }}</h2>
-        <div class="form-grid">
-            <div class="form-field form-field--wide">
-                <label class="checkbox"><input type="checkbox" name="trackingEnabled" value="1" {{if st.TrackingEnabled}}checked{{end}}> {{ t("crtSetTrack", "启用购物车快照追踪（用于统计弃购）") }}</label>
-                <p class="hint">{{ t("crtSetTrackHint", "关闭后不再写入新的购物车快照；已有快照保留。") }}</p>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="crt-adv-min">{{ t("crtSetMinutes", "判定弃购时长（分钟）") }}</label>
-                <input class="form-input" id="crt-adv-min" type="number" name="abandonAfterMinutes" min="5" max="10080" value="{{st.AbandonAfterMinutes}}" required>
-                <p class="hint">{{ t("crtSetMinHint", "购物车最后活跃超过该分钟数仍未下单即视为弃购（5–10080）。") }}</p>
-            </div>
-            <div class="form-field form-field--wide">
-                <label class="checkbox"><input type="checkbox" name="recoveryEnabled" value="1" {{if st.RecoveryEnabled}}checked{{end}}> {{ t("crtSetRecOn", "允许对弃购购物车发起挽回") }}</label>
-            </div>
-            <div class="form-field form-field--wide">
-                <label class="checkbox"><input type="checkbox" name="recoveryCouponEnabled" value="1" {{if st.RecoveryCouponEnabled}}checked{{end}}> {{ t("crtSetRecCoupon", "允许生成召回优惠券") }}</label>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="crt-rec-type">{{ t("crtSetRecType", "召回券类型") }}</label>
-                <select class="form-select" id="crt-rec-type" name="recoveryCouponType">
-                    <option value="fixed"{{if st.RecoveryCouponType != "percent"}} selected{{end}}>{{ t("crtSetRecFixed", "固定金额减免（分）") }}</option>
-                    <option value="percent"{{if st.RecoveryCouponType == "percent"}} selected{{end}}>{{ t("crtSetRecPct", "按百分比折扣") }}</option>
-                </select>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="crt-rec-amount">{{ t("crtSetRecAmount", "券面额") }}</label>
-                <input class="form-input" id="crt-rec-amount" type="number" name="recoveryCouponAmount" min="0" value="{{st.RecoveryCouponAmount}}">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="crt-rec-days">{{ t("crtSetRecDays", "有效期（天）") }}</label>
-                <input class="form-input" id="crt-rec-days" type="number" name="recoveryCouponExpireDays" min="1" max="365" value="{{st.RecoveryCouponExpireDays}}" required>
-            </div>
-            <div class="form-field form-field--wide">
-                <label class="checkbox"><input type="checkbox" name="recoveryEmailEnabled" value="1" {{if st.RecoveryEmailEnabled}}checked{{end}}> {{ t("crtSetRecEmail", "允许发挽回邮件") }}</label>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="crt-rec-tpl">{{ t("crtSetRecTpl", "挽回邮件模板") }}</label>
-                <select class="form-select" id="crt-rec-tpl" name="recoveryEmailTemplateKey">
-                    {{range _, o := .TemplateOptions}}
-                    <option value="{{o.Key}}"{{if o.Key == st.RecoveryEmailTemplateKey}} selected{{end}}>{{o.Name}}（{{o.Key}}）</option>
-                    {{end}}
-                </select>
-                <p class="hint">{{ t("crtSetTplHint", "发挽回邮件时自动套用这里选中的邮件模板，可用变量见邮件模板说明。") }}</p>
-            </div>
+    {{yield listFilterOpen()}}
+    <form class="filter-fields" method="get" action="/admin/cart/abandoned" data-auto-filter>
+        {{if len(.Projects) > 1}}
+        <div class="filter-field">
+            <label for="cart-adv-project">{{ t("crtAdvProject", "站点工程") }}</label>
+            <select class="form-select" id="cart-adv-project" name="project">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
         </div>
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
-        </div>
-    </form>
-
-    <section class="card card-body">
-        <h2 class="card-title">{{ t("crtAdvTitle", "弃购购物车") }}</h2>
-        <p class="page-sub">{{ t("crtStatActive", "进行中") }} {{ .Stats["active"] }} · {{ t("crtStatAband", "已弃购") }} {{ .Stats["abandoned"] }} · {{ t("crtStatDone", "已下单") }} {{ .Stats["completed"] }}</p>
-        {{if len(.Rows) == 0}}
-        <p class="hint">{{ t("crtAdvEmpty", "还没有购物车快照。") }}</p>
         {{else}}
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead>
-                <tr>
-                    <th>{{ t("crtAdvVisitor", "访客") }}</th>
-                    <th>{{ t("crtAdvStatus", "状态") }}</th>
-                    <th>{{ t("crtAdvItems", "商品") }}</th>
-                    <th>{{ t("crtAdvTotal", "金额") }}</th>
-                    <th>{{ t("crtAdvLast", "最后活跃") }}</th>
-                    <th>{{ t("crtRcvCol", "挽回") }}</th>
-                </tr>
-                </thead>
-                <tbody>
-                {{range _, r := .Rows}}
-                <tr>
-                    <td data-label="{{ t("crtAdvVisitor", "访客") }}"><code>{{r.VisitorKey}}</code></td>
-                    <td data-label="{{ t("crtAdvStatus", "状态") }}">{{if r.Status == "abandoned"}}{{badge("warning", t("crtAdvAbandoned", "已弃购"))}}{{else if r.Status == "completed"}}{{badge("success", t("crtAdvCompleted", "已下单"))}}{{else}}{{badge("mute", t("crtAdvActive", "进行中"))}}{{end}}</td>
-                    <td data-label="{{ t("crtAdvItems", "商品") }}">{{r.LineCount}} {{ t("crtAdvKinds", "种") }} · {{r.ItemCount}} {{ t("crtAdvPieces", "件") }}</td>
-                    <td data-label="{{ t("crtAdvTotal", "金额") }}">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
-                    <td data-label="{{ t("crtAdvLast", "最后活跃") }}">{{dateTime(r.LastActiveAt)}}</td>
-                    <td data-label="{{ t("crtRcvCol", "挽回") }}">
-                        {{if r.RecoveryCouponCode}}<code>{{r.RecoveryCouponCode}}</code>{{else if st.RecoveryEnabled && st.RecoveryCouponEnabled}}
+        <input type="hidden" name="project" value="{{selectedProject}}">
+        {{end}}
+        <div class="filter-field">
+            <label for="cart-adv-status">{{ t("crtAdvStatus", "状态") }}</label>
+            <select class="form-select" id="cart-adv-status" name="status">
+                <option value="">{{ t("crtAdvAll", "全部") }}</option>
+                <option value="abandoned"{{if .Status == "abandoned"}} selected{{end}}>{{ t("crtAdvAbandoned", "已弃购") }}</option>
+                <option value="active"{{if .Status == "active"}} selected{{end}}>{{ t("crtAdvActive", "进行中") }}</option>
+                <option value="completed"{{if .Status == "completed"}} selected{{end}}>{{ t("crtAdvCompleted", "已下单") }}</option>
+            </select>
+        </div>
+        {{yield filterReset(href=sprintf("/admin/cart/abandoned?project=%s", selectedProject), active=(.Status != ""))}}
+    </form>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen()}}
+        <span class="hint">{{ t("crtStatActive", "进行中") }} {{ .Stats["active"] }} · {{ t("crtStatAband", "已弃购") }} {{ .Stats["abandoned"] }} · {{ t("crtStatDone", "已下单") }} {{ .Stats["completed"] }}</span>
+        <button type="button" class="btn btn-sm btn-ghost"
+                data-drawer-open="#tpl-cart-settings" data-drawer-size="wide"
+                data-drawer-title="{{ t("crtSetTitle", "弃购设置") }}">{{ t("crtSetTitle", "弃购设置") }}</button>
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
+
+    <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>{{ t("crtAdvVisitor", "访客") }}</th>
+                <th>{{ t("crtAdvEmail", "邮箱") }}</th>
+                <th>{{ t("crtAdvStatus", "状态") }}</th>
+                <th>{{ t("crtAdvItems", "商品") }}</th>
+                <th>{{ t("crtAdvTotal", "金额") }}</th>
+                <th>{{ t("crtAdvLast", "最后活跃") }}</th>
+                <th class="col-actions">{{ t("crtRcvCol", "挽回") }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            {{if len(.Rows) > 0}}
+            {{range _, r := .Rows}}
+            {{recoverable := (r.Status == "abandoned" || r.Status == "active")}}
+            <tr>
+                <td data-label="{{ t("crtAdvVisitor", "访客") }}"><code>{{r.VisitorKey}}</code></td>
+                <td data-label="{{ t("crtAdvEmail", "邮箱") }}">{{if r.Email}}{{r.Email}}{{else}}—{{end}}</td>
+                <td data-label="{{ t("crtAdvStatus", "状态") }}">{{if r.Status == "abandoned"}}{{badge("warning", t("crtAdvAbandoned", "已弃购"))}}{{else if r.Status == "completed"}}{{badge("success", t("crtAdvCompleted", "已下单"))}}{{else}}{{badge("mute", t("crtAdvActive", "进行中"))}}{{end}}</td>
+                <td data-label="{{ t("crtAdvItems", "商品") }}">{{r.LineCount}} {{ t("crtAdvKinds", "种") }} · {{r.ItemCount}} {{ t("crtAdvPieces", "件") }}</td>
+                <td data-label="{{ t("crtAdvTotal", "金额") }}">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
+                <td data-label="{{ t("crtAdvLast", "最后活跃") }}">{{dateTime(r.LastActiveAt)}}</td>
+                <td data-label="{{ t("crtRcvCol", "挽回") }}" class="col-actions">
+                    <div class="action-row">
+                        {{if r.RecoveryCouponCode}}<code>{{r.RecoveryCouponCode}}</code>{{else if recoverable && st.RecoveryEnabled && st.RecoveryCouponEnabled}}
                         <form data-write method="post" action="/admin/cart/abandoned/coupon"
                               hx-post="/admin/cart/abandoned/coupon" hx-target="find [data-write-result]"
                               hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-                            <input type="hidden" name="csrf_token" value="{{csrf}}">
+                            {{csrfField()}}
                             <input type="hidden" name="projectId" value="{{selectedProject}}">
                             <input type="hidden" name="snapshotId" value="{{r.ID}}">
                             <button class="btn btn-sm" type="submit">{{ t("crtRcvCoupon", "生成召回券") }}</button>
                             <div data-write-result role="status"></div>
+                            <p class="form-hint" data-write-status role="status" hidden></p>
                         </form>
-                        {{else}}—{{end}}
-                        {{if st.RecoveryEnabled && st.RecoveryEmailEnabled && r.Status == "active"}}
+                        {{end}}
+                        {{if recoverable && st.RecoveryEnabled && st.RecoveryEmailEnabled}}
                         {{if r.RecoveryEmailSentAt}}
                         <span class="hint">{{ t("crtRcvSent", "已发邮件") }} {{dateTime(r.RecoveryEmailSentAt)}}</span>
-                        {{else}}
+                        {{else if r.Email}}
                         <form data-write method="post" action="/admin/cart/abandoned/email"
                               hx-post="/admin/cart/abandoned/email" hx-target="find [data-write-result]"
                               hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-                            <input type="hidden" name="csrf_token" value="{{csrf}}">
+                            {{csrfField()}}
                             <input type="hidden" name="projectId" value="{{selectedProject}}">
                             <input type="hidden" name="snapshotId" value="{{r.ID}}">
                             <button class="btn btn-sm" type="submit">{{ t("crtRcvEmail", "发挽回邮件") }}</button>
                             <div data-write-result role="status"></div>
+                            <p class="form-hint" data-write-status role="status" hidden></p>
                         </form>
+                        {{else}}
+                        <span class="hint">{{ t("crtNoEmail", "未留邮箱") }}</span>
                         {{end}}
-                        {{end}}
-                    </td>
-                </tr>
-                {{end}}
-                </tbody>
-            </table>
-        </div>
-        {{end}}
-    </section>
+                        {{else if !r.RecoveryCouponCode}}—{{end}}
+                    </div>
+                </td>
+            </tr>
+            {{end}}
+            {{else}}
+            <tr><td colspan="7">{{emptyState(t("crtAdvEmpty", "还没有购物车快照。"))}}</td></tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{pagerBar(.Pagination, "/admin/cart/abandoned")}}
+    {{yield listCardClose()}}
 </div>
+
+<template id="tpl-cart-settings">
+    {{yield drawerOpen(id="cart-settings-form", action="/admin/cart/abandoned/settings/save")}}
+    <input type="hidden" name="projectId" value="{{selectedProject}}">
+    <div class="form-grid">
+        <div class="form-field form-field--wide">
+            <label class="checkbox"><input type="checkbox" name="trackingEnabled" value="1" {{if st.TrackingEnabled}}checked{{end}}> {{ t("crtSetTrack", "启用购物车快照追踪（用于统计弃购）") }}</label>
+            <p class="hint">{{ t("crtSetTrackHint", "关闭后不再写入新的购物车快照；已有快照保留。") }}</p>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="crt-adv-min">{{ t("crtSetMinutes", "判定弃购时长（分钟）") }}</label>
+            <input class="form-input" id="crt-adv-min" type="number" name="abandonAfterMinutes" min="5" max="10080" value="{{st.AbandonAfterMinutes}}" required>
+            <p class="hint">{{ t("crtSetMinHint", "购物车最后活跃超过该分钟数仍未下单即视为弃购（5–10080）。") }}</p>
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="checkbox"><input type="checkbox" name="recoveryEnabled" value="1" {{if st.RecoveryEnabled}}checked{{end}}> {{ t("crtSetRecOn", "允许对弃购购物车发起挽回") }}</label>
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="checkbox"><input type="checkbox" name="recoveryCouponEnabled" value="1" {{if st.RecoveryCouponEnabled}}checked{{end}}> {{ t("crtSetRecCoupon", "允许生成召回优惠券") }}</label>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="crt-rec-type">{{ t("crtSetRecType", "召回券类型") }}</label>
+            <select class="form-select" id="crt-rec-type" name="recoveryCouponType">
+                <option value="fixed"{{if st.RecoveryCouponType != "percent"}} selected{{end}}>{{ t("crtSetRecFixed", "固定金额减免（分）") }}</option>
+                <option value="percent"{{if st.RecoveryCouponType == "percent"}} selected{{end}}>{{ t("crtSetRecPct", "按百分比折扣") }}</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="crt-rec-amount">{{ t("crtSetRecAmount", "券面额") }}</label>
+            <input class="form-input" id="crt-rec-amount" type="number" name="recoveryCouponAmount" min="0" value="{{st.RecoveryCouponAmount}}">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="crt-rec-days">{{ t("crtSetRecDays", "有效期（天）") }}</label>
+            <input class="form-input" id="crt-rec-days" type="number" name="recoveryCouponExpireDays" min="1" max="365" value="{{st.RecoveryCouponExpireDays}}" required>
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="checkbox"><input type="checkbox" name="recoveryEmailEnabled" value="1" {{if st.RecoveryEmailEnabled}}checked{{end}}> {{ t("crtSetRecEmail", "允许发挽回邮件") }}</label>
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label" for="crt-rec-tpl">{{ t("crtSetRecTpl", "挽回邮件模板") }}</label>
+            <select class="form-select" id="crt-rec-tpl" name="recoveryEmailTemplateKey">
+                {{range _, o := .TemplateOptions}}
+                <option value="{{o.Key}}"{{if o.Key == st.RecoveryEmailTemplateKey}} selected{{end}}>{{o.Name}}（{{o.Key}}）</option>
+                {{end}}
+            </select>
+            <p class="hint">{{ t("crtSetTplHint", "发挽回邮件时自动套用这里选中的邮件模板，可用变量见邮件模板说明。") }}</p>
+        </div>
+    </div>
+    {{yield drawerClose(saveLabel=t("commonSave", "保存"), cancelLabel=t("uiActionCancel", "取消"))}}
+</template>
 {{end}}

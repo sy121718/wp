@@ -78,6 +78,7 @@ CREATE TABLE public.orders (
     frozen_at timestamp with time zone,
     return_window_days_snapshot integer DEFAULT 0 NOT NULL,
     payment_fee_rate_snapshot numeric(8,4) DEFAULT 0 NOT NULL,
+    discount_details jsonb DEFAULT '[]'::jsonb NOT NULL,
     CONSTRAINT orders_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'shipped'::character varying, 'ready_to_ship'::character varying, 'partial_shipped'::character varying, 'reshipping'::character varying, 'completed'::character varying, 'cancelled'::character varying, 'refunded'::character varying, 'failed'::character varying])::text[])))
 );
 

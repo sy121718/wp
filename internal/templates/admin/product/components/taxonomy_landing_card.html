@@ -64,7 +64,8 @@
         {{end}}
         {{if l.HasCustomLanding}}
         <form data-write hx-post="/admin/product-taxonomy/reset" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline">
+              hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline"
+              hx-confirm="{{ t("taxResetAsk", "恢复为模板默认模式？当前分类的自定义可视化落地页将不再使用。") }}">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{pid}}">
             <input type="hidden" name="kind" value="{{l.Kind}}">

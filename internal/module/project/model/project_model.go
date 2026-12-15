@@ -72,6 +72,57 @@ func (m *Model) Update(ctx context.Context, id, name string, settings json.RawMe
 	}).Error
 }
 
+// GetModuleSettings 读取 projects.settings->'modules'->namespace；工程不存在返回 gorm.ErrRecordNotFound，命名空间未设返回 nil, nil。
+func (m *Model) GetModuleSettings(ctx context.Context, projectID, namespace string) (json.RawMessage, error) {
+	var row struct {
+		Raw string `gorm:"column:raw"`
+	}
+	res := database.DB(ctx, m.db).
+		Table(tableNameProjects).
+		Select("COALESCE((settings->'modules'->?)::text, '') AS raw", namespace).
+		Where("id = ?", projectID).
+		Limit(1).
+		Scan(&row)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return nil, gorm.ErrRecordNotFound
+	}
+	if row.Raw == "" || row.Raw == "null" {
+		return nil, nil
+	}
+	return json.RawMessage(row.Raw), nil
+}
+
+// SaveModuleSettings 原子写入 projects.settings->'modules'->namespace（不覆盖其它键与兄弟命名空间）。
+func (m *Model) SaveModuleSettings(ctx context.Context, projectID, namespace string, raw json.RawMessage, updatedAt time.Time) error {
+	expr := gorm.Expr(
+		`jsonb_set(
+			jsonb_set(
+				CASE WHEN jsonb_typeof(settings) IS DISTINCT FROM 'object' THEN '{}'::jsonb ELSE settings END,
+				'{modules}',
+				CASE WHEN jsonb_typeof(settings->'modules') IS DISTINCT FROM 'object' THEN '{}'::jsonb ELSE settings->'modules' END,
+				true
+			),
+			ARRAY['modules', ?],
+			CAST(? AS jsonb),
+			true
+		)`,
+		namespace, string(raw),
+	)
+	res := database.DB(ctx, m.db).Model(&ProjectEntity{}).
+		Where("id = ?", projectID).
+		Updates(map[string]any{"settings": expr, "update_time": updatedAt})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
 func (m *Model) ListRetentionPolicies(ctx context.Context) (list []ProjectEntity, err error) {
 	err = m.DB(ctx).
 		Where("analytics_retention_days > 0").

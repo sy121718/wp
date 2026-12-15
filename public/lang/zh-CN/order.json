@@ -1515,6 +1515,30 @@
       "remark": "discount-rules"
     },
     {
+      "key": "discAddAct",
+      "value": "添加动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "discAddCond",
+      "value": "添加条件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "discAllOrd",
+      "value": "全场通用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
       "key": "discCond",
       "value": "条件",
       "scope": "admin_ui",
@@ -1537,6 +1561,14 @@
       "httpCode": 200,
       "category": "order",
       "remark": "discount-rules"
+    },
+    {
+      "key": "discDelAsk",
+      "value": "确定删除这条折扣规则？删除后立即失效，不影响历史订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
     },
     {
       "key": "discEdit",
@@ -1619,6 +1651,14 @@
       "remark": "discount-rules"
     },
     {
+      "key": "discPrioHint",
+      "value": "数字越小越先匹配（默认 100）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
       "key": "discPriority",
       "value": "优先级",
       "scope": "admin_ui",
@@ -1633,6 +1673,38 @@
       "httpCode": 200,
       "category": "order",
       "remark": "discount-rules"
+    },
+    {
+      "key": "discScopeTip",
+      "value": "按优先级升序评估（数字越小越优先）；与优惠码、会员折扣各自独立扣减。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "discStackMode",
+      "value": "叠加",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "discStackNo",
+      "value": "独占",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "discStackYes",
+      "value": "可叠加",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
     },
     {
       "key": "discStackable",
@@ -1667,12 +1739,364 @@
       "remark": "discount-rules"
     },
     {
+      "key": "discStopTag",
+      "value": "终止后续",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
       "key": "discTitle",
       "value": "折扣规则",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
       "remark": "discount-rules"
+    },
+    {
+      "key": "discWindow",
+      "value": "生效时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drActBogo",
+      "value": "买赠 / 第N件折",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drActCheap",
+      "value": "最低价商品折扣（%）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drActFixed",
+      "value": "固定立减（元）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drActFreeShip",
+      "value": "免运费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drActPct",
+      "value": "百分比减免（%）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drActPrice",
+      "value": "一口价（元）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondCat",
+      "value": "指定分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondCntry",
+      "value": "收货国家/地区",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondDate",
+      "value": "日期区间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondFirst",
+      "value": "首单专享",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondItems",
+      "value": "商品总件数满",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondLogin",
+      "value": "是否登录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondOrders",
+      "value": "历史最少订单数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondPay",
+      "value": "支付方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondProd",
+      "value": "指定商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondProv",
+      "value": "收货省/州",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondRole",
+      "value": "会员角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondSKU",
+      "value": "指定 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondSpent",
+      "value": "历史消费满（元）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondSub",
+      "value": "订单金额满（元）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondTime",
+      "value": "每日时段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondWeek",
+      "value": "星期几生效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhActVal",
+      "value": "折扣% / 金额（元）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhBogo",
+      "value": "填写右侧买量、赠量及折扣%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhBool",
+      "value": "填 1（仅限是）或 0",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhBuy",
+      "value": "买几件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhCntry",
+      "value": "2 位国家码，如 CN / US",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhDate",
+      "value": "如 2026-12-01,2026-12-31",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhDefault",
+      "value": "选择条件类型后按提示填写",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhGet",
+      "value": "赠几件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhGetPct",
+      "value": "赠品折扣%（100=免单）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhIDs",
+      "value": "多个 ID 用逗号分隔",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhInt",
+      "value": "整数，如 3",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhNone",
+      "value": "无需填写数值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhPay",
+      "value": "如 stripe / wechat / mock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhPct",
+      "value": "1–100（填 10 即减 10%）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhProv",
+      "value": "省份名或代码，多个逗号分隔",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhRoles",
+      "value": "角色编码，多个逗号分隔",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhSKUs",
+      "value": "SKU 编码，多个逗号分隔",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhTime",
+      "value": "如 09:00,18:00",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhWeek",
+      "value": "1–7，多个逗号分隔（如 6,7）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhYuan",
+      "value": "金额（元），如 99 或 9.9",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
     },
     {
       "key": "odAdjNew",

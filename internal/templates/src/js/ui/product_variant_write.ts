@@ -120,7 +120,10 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
         var trigger = target.closest<HTMLElement>('[data-generate-selected], [data-generate-all]');
         if (!trigger) { return; }
         const box = trigger.closest<HTMLElement>('[data-variant-generate]');
-        if (!box) { return; }
+        if (!box || box.dataset.genBusy === '1') { return; }
+        box.dataset.genBusy = '1';
+        var genBtns = box.querySelectorAll<HTMLButtonElement>('[data-generate-selected], [data-generate-all]');
+        genBtns.forEach(function (b) { b.disabled = true; });
         var fd = new FormData();
         fd.append('projectId', box.getAttribute('data-project') || '');
         fd.append('productId', box.getAttribute('data-product') || '');
@@ -154,6 +157,9 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
             }
         }).catch(function () {
             setGenerateStatus(box.getAttribute('data-msg-failed') || '');
+        }).finally(function () {
+            delete box.dataset.genBusy;
+            genBtns.forEach(function (b) { b.disabled = false; });
         });
     });
 

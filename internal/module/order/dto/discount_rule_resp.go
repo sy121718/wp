@@ -1,5 +1,7 @@
 package orderdto
 
+import projectcontract "go_wp/internal/module/project/contract"
+
 // DiscountRuleConditionReq 是规则的一条条件（kind + values）。
 type DiscountRuleConditionReq struct {
 	Kind   string   `json:"kind"`
@@ -30,25 +32,47 @@ type DiscountRuleResp struct {
 	Actions     []DiscountRuleActionReq
 }
 
-// DiscountRuleFormReq 是规则保存表单：条件/动作用按行平行数组提交。
-type DiscountRuleFormReq struct {
-	ID          string `form:"id"`
-	ProjectID   string `form:"projectId"`
-	Name        string `form:"name"`
-	Status      string `form:"status"`
-	Priority    string `form:"priority"`
-	Stackable   string `form:"stackable"`
-	StopFurther string `form:"stopFurther"`
-	StartsAt    string `form:"startsAt"`
-	EndsAt      string `form:"endsAt"`
+// DiscountOptionResp 描述折扣条件或动作的界面选项元数据（值与词条 key 事实）。
+type DiscountOptionResp struct {
+	Value           string
+	LabelKey        string
+	LabelFallback   string
+	PlaceholderKey  string
+	PlaceholderText string
+}
 
-	CondKind   []string `form:"condKind"`
-	CondValues []string `form:"condValues"`
-	ActKind    []string `form:"actKind"`
-	ActValue   []string `form:"actValue"`
-	ActBuy     []string `form:"actBuy"`
-	ActGet     []string `form:"actGet"`
-	ActGetPct  []string `form:"actGetPct"`
+// DiscountCondRowResp 是折扣规则编辑表单中的一行条件回显。
+type DiscountCondRowResp struct {
+	Kind   string
+	Values string
+}
+
+// DiscountActRowResp 是折扣规则编辑表单中的一行动作回显。
+type DiscountActRowResp struct {
+	Kind   string
+	Value  string
+	BuyQty string
+	GetQty string
+	GetPct string
+}
+
+// DiscountRulesPageResp 是折扣规则管理页的完整渲染数据。
+type DiscountRulesPageResp struct {
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+	Rules           []*DiscountRuleResp
+	CondLabels      map[string]DiscountOptionResp
+	ActLabels       map[string]DiscountOptionResp
+}
+
+// DiscountRuleDrawerResp 是新建/编辑折扣规则抽屉片段的渲染数据。
+type DiscountRuleDrawerResp struct {
+	ProjectID   string
+	Editing     *DiscountRuleResp
+	CondRows    []DiscountCondRowResp
+	ActRows     []DiscountActRowResp
+	CondOptions []DiscountOptionResp
+	ActOptions  []DiscountOptionResp
 }
 
 // DiscountQuoteReq 是购物车/试算时评估折扣规则的最小上下文。

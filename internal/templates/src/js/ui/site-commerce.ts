@@ -89,7 +89,11 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             const el = global.document.createElement('script');
             el.src = url;
             el.onload = () => resolve();
-            el.onerror = () => reject(new Error('Card SDK unavailable'));
+            el.onerror = () => {
+                cardScripts.delete(url);
+                el.remove();
+                reject(new Error('Card SDK unavailable'));
+            };
             global.document.head.append(el);
         });
         cardScripts.set(url, load);
@@ -121,7 +125,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         wrapper.append(select);
         fieldset.prepend(wrapper);
         const card = global.document.createElement('div');
-        fieldset.prepend(card);
+        wrapper.after(card);
         const country = form.querySelector<HTMLSelectElement>('[name="country"]');
         let version = 0;
         let inflight: AbortController | null = null;
@@ -130,6 +134,13 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             if (status) {
                 status.textContent = msg;
                 status.hidden = false;
+            }
+        }
+        function clearCheckoutError(): void {
+            const status = form!.querySelector<HTMLElement>('[data-write-status]');
+            if (status) {
+                status.textContent = '';
+                status.hidden = true;
             }
         }
         async function renderCard(): Promise<void> {
@@ -157,6 +168,15 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             const {data: channels} = await response.json() as {data: CheckoutChannel[]};
             if (current !== version || !Array.isArray(channels)) return;
             checkoutChannels.set(form!, channels);
+            if (channels.length === 0) {
+                select.replaceChildren();
+                select.disabled = true;
+                card.replaceChildren();
+                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '当前暂无可用支付方式。' : 'No payment methods available.');
+                return;
+            }
+            select.disabled = false;
+            clearCheckoutError();
             select.replaceChildren(...channels.map((channel) => new Option(channel.title, channel.code)));
             await renderCard();
         }
@@ -191,7 +211,11 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
                 return;
             }
             void sdk.confirmPay().then((result) => {
-                if (!result.token || channel.code !== select.value) return;
+                if (channel.code !== select.value) return;
+                if (!result.token) {
+                    showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付授权未完成，请核对银行卡信息后重试。' : 'Payment authorization did not complete. Please verify your card details.');
+                    return;
+                }
                 setCheckoutField(form, 'paymentToken', result.token);
                 const shield = (global as unknown as {cartaDiCreditoPayShield?: {getSessionId(): string}}).cartaDiCreditoPayShield;
                 setCheckoutField(form, 'paymentSession', shield?.getSessionId() || '');
@@ -275,7 +299,12 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         old.forEach(function (row) { row.remove(); });
         visible(root, '[data-cart-empty]', !!data.empty);
         visible(root, '[data-cart-total-wrap], [data-cart-clear], [data-cart-checkout]', !data.empty);
-        text(root, '[data-cart-total]', money(data.total, data.currency));
+        var discount = !data.empty && (data.ruleDiscount || 0) > 0 ? data.ruleDiscount : 0;
+        visible(root, '[data-cart-discount-wrap]', discount > 0);
+        text(root, '[data-cart-discount]', discount > 0 ? '-' + money(discount, data.currency) : '');
+        visible(root, '[data-cart-freeship]', !data.empty && !!data.freeShipping);
+        var payable = discount > 0 ? (typeof data.payableTotal === 'number' ? data.payableTotal : Math.max(0, data.total - discount)) : data.total;
+        text(root, '[data-cart-total]', money(payable, data.currency));
         enableWrites(root);
         text(root, '[data-site-status]', '');
     });
@@ -331,14 +360,14 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
     // 预览基座是可选能力：只有确实提供了 registerPreview 才挂预览。
     if (typeof global.WPSiteData!.registerPreview === 'function') {
         function previewSnapshot(state: string): CartSnapshot {
-            if (state === 'empty') return { items: [], lineCount: 0, total: 0, itemCount: 0, currency: 'CNY', empty: true };
+            if (state === 'empty') return { items: [], lineCount: 0, total: 0, ruleDiscount: 0, freeShipping: false, payableTotal: 0, itemCount: 0, currency: 'CNY', empty: true };
             return {
                 items: [{
                     variantId: 'preview-item', productId: 'preview-product', sku: '', productName: '预览商品 · 亚麻手提包', variantLabel: '自然色 · 标准款',
                     unitPrice: 4900, lineTotal: 9800, quantity: 2, available: state === 'out-of-stock' ? 0 : null,
                     maxQuantity: state === 'out-of-stock' ? 0 : 99, missing: false
                 }],
-                lineCount: 1, total: 9800, itemCount: 2, currency: 'CNY', empty: false
+                lineCount: 1, total: 9800, ruleDiscount: 0, freeShipping: false, payableTotal: 9800, itemCount: 2, currency: 'CNY', empty: false
             };
         }
         var cartPreviewStates = ['default', 'loading', 'empty', 'service-error', 'validation-error', 'submitting', 'out-of-stock'];
@@ -350,7 +379,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
                 'validation-error': '预览：请填写有效数量。', submitting: '正在更新购物车…'
             };
             if (status[state]) text(root, '[data-site-status]', status[state]);
-            if (state === 'loading') visible(root, '[data-cart-items], [data-cart-total-wrap], [data-cart-clear], [data-cart-checkout]', false);
+            if (state === 'loading') visible(root, '[data-cart-items], [data-cart-discount-wrap], [data-cart-freeship], [data-cart-total-wrap], [data-cart-clear], [data-cart-checkout]', false);
         }, cartPreviewStates);
         global.WPSiteData!.registerPreview('cartCount', function (root: Element, state: string) { views.cartCount(root, previewSnapshot(state)); }, ['default', 'empty']);
         global.WPSiteData!.registerPreview('cartState', function (root: Element, state: string) {

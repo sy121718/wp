@@ -5771,6 +5771,14 @@
       "remark": "internal/templates/admin/system/dataforseo.html"
     },
     {
+      "key": "seoDiscAsk",
+      "value": "断开 Google 授权连接？断开后需要重新授权才能同步数据。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
       "key": "seoDisconnect",
       "value": "断开连接",
       "scope": "admin_ui",

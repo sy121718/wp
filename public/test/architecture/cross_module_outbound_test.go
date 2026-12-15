@@ -23,6 +23,7 @@ var allowedOutboundFiles = map[string]string{
 	"internal/module/payment/outbound/action.go":                           "外部支付动作抽象",
 	"internal/module/payment/outbound/currency.go":                         "外部支付币种换算协议",
 	"internal/module/payment/outbound/drivers/externalapp/externalapp.go":  "外部支付应用驱动",
+	"internal/module/payment/outbound/drivers/mock/mock.go":                "内置模拟支付驱动",
 	"internal/module/payment/outbound/drivers/offline/offline.go":          "线下支付驱动",
 	"internal/module/payment/outbound/drivers/paypal/paypal.go":            "PayPal 外部网关驱动",
 	"internal/module/payment/outbound/drivers/registry.go":                 "支付驱动注册表",

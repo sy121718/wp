@@ -143,15 +143,11 @@ func (m *Model) StructureBindingRefsTx(ctx context.Context, tx *gorm.DB, project
 	return rows, err
 }
 
-// DeleteTemplateTx 删除单个模板的 pins、版本与实体行，并核对实体行的受影响行数。
+// DeleteTemplateTx 删除单个模板的版本与实体行，并核对实体行的受影响行数。
 //
 // 调用方已在同一事务内锁住该行并完成引用复核；实体行没删到就是并发缺陷，必须回滚。
 func (m *Model) DeleteTemplateTx(ctx context.Context, tx *gorm.DB, projectID, id string) error {
 	if err := rls.ScopeTx(tx, projectID); err != nil {
-		return err
-	}
-	if err := tx.WithContext(ctx).Table(tableNameContentTemplatePins).
-		Where("template_id = ?", id).Delete(nil).Error; err != nil {
 		return err
 	}
 	if err := tx.WithContext(ctx).Where("template_id = ?", id).Delete(&VersionEntity{}).Error; err != nil {

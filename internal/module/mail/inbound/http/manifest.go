@@ -21,7 +21,6 @@ func Manifest() modulekit.Manifest {
 			"mail_lists",
 			"mail_logs",
 			"mail_provider_events",
-			"mail_segment_watermarks",
 			"mail_segments",
 			"mail_suppressions",
 			"mail_template_versions",

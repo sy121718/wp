@@ -183,6 +183,7 @@
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="logId" value="{{ l.ID }}">
             <input type="hidden" name="approve" value="1">
+            <div data-write-result></div>
         </form>
         <form data-write id="fx-ignore-{{ l.ID }}" method="post" action="/admin/system/fx/pending" class="hidden-form"
               hx-post="/admin/system/fx/pending" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
@@ -190,6 +191,7 @@
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="logId" value="{{ l.ID }}">
             <input type="hidden" name="approve" value="0">
+            <div data-write-result></div>
         </form>
         {{end}}
         {{end}}

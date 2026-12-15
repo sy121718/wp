@@ -101,7 +101,8 @@ type OrderEntity struct {
 	IPAddress          string     `gorm:"column:ip_address"`
 	UserAgent          string     `gorm:"column:user_agent"`
 
-	Attribution json.RawMessage `gorm:"column:attribution;type:jsonb;not null"`
+	Attribution     json.RawMessage `gorm:"column:attribution;type:jsonb;not null"`
+	DiscountDetails json.RawMessage `gorm:"column:discount_details;not null"`
 
 	AdminNote    string    `gorm:"column:admin_note"`
 	RequestID    string    `gorm:"column:request_id"`
@@ -155,7 +156,20 @@ func (m *OrderModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error
 	return m.db.WithContext(ctx).Transaction(fn)
 }
 
+func ensureOrderJSONDefaults(e *OrderEntity) {
+	if e == nil {
+		return
+	}
+	if len(e.Attribution) == 0 {
+		e.Attribution = json.RawMessage("{}")
+	}
+	if len(e.DiscountDetails) == 0 {
+		e.DiscountDetails = json.RawMessage("[]")
+	}
+}
+
 func (m *OrderModel) Create(ctx context.Context, e *OrderEntity) (err error) {
+	ensureOrderJSONDefaults(e)
 	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
 		return tx.Model(&OrderEntity{}).Create(e).Error
 	})
@@ -165,6 +179,7 @@ func (m *OrderModel) CreateTx(ctx context.Context, tx *gorm.DB, e *OrderEntity) 
 	if err = rls.ScopeTx(tx, e.ProjectID); err != nil {
 		return err
 	}
+	ensureOrderJSONDefaults(e)
 	return tx.WithContext(ctx).Model(&OrderEntity{}).Create(e).Error
 }
 

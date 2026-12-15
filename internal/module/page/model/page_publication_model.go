@@ -190,21 +190,27 @@ func (m *Model) ListCurrentArtifactIDs(ctx context.Context) (ids []string, err e
 	return dedupeStrings(artifactIDsOf(pubs, stagings)), nil
 }
 
-func (m *Model) ListProtectedArtifactIDs(ctx context.Context) (ids []string, err error) {
-
-	var active, staged, pubs, stagings []artifactIDRow
-	if err = m.db.WithContext(ctx).Model(&PageEntity{}).
-		Select("active_artifact_id::text AS id").
-		Where("deleted_at IS NULL AND active_artifact_id IS NOT NULL").
-		Find(&active).Error; err != nil {
-		return nil, err
+func (m *Model) ListProtectedArtifactIDs(ctx context.Context, projectIDs []string) (ids []string, err error) {
+	var allRows [][]artifactIDRow
+	for _, pid := range projectIDs {
+		var active, staged []artifactIDRow
+		if rerr := rls.InProjectScope(ctx, m.db, pid, func(tx *gorm.DB) error {
+			if aerr := tx.WithContext(ctx).Model(&PageEntity{}).
+				Select("active_artifact_id::text AS id").
+				Where("deleted_at IS NULL AND active_artifact_id IS NOT NULL").
+				Find(&active).Error; aerr != nil {
+				return aerr
+			}
+			return tx.WithContext(ctx).Model(&PageEntity{}).
+				Select("staged_artifact_id::text AS id").
+				Where("deleted_at IS NULL AND staged_artifact_id IS NOT NULL").
+				Find(&staged).Error
+		}); rerr != nil {
+			return nil, rerr
+		}
+		allRows = append(allRows, active, staged)
 	}
-	if err = m.db.WithContext(ctx).Model(&PageEntity{}).
-		Select("staged_artifact_id::text AS id").
-		Where("deleted_at IS NULL AND staged_artifact_id IS NOT NULL").
-		Find(&staged).Error; err != nil {
-		return nil, err
-	}
+	var pubs, stagings []artifactIDRow
 	if err = m.db.WithContext(ctx).Table(tableNamePagePublications).
 		Select("artifact_id::text AS id").
 		Where("artifact_id IS NOT NULL").
@@ -216,7 +222,8 @@ func (m *Model) ListProtectedArtifactIDs(ctx context.Context) (ids []string, err
 		Find(&stagings).Error; err != nil {
 		return nil, err
 	}
-	return dedupeStrings(artifactIDsOf(active, staged, pubs, stagings)), nil
+	allRows = append(allRows, pubs, stagings)
+	return dedupeStrings(artifactIDsOf(allRows...)), nil
 }
 
 type artifactIDRow struct {

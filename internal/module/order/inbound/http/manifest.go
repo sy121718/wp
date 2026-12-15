@@ -10,6 +10,7 @@ func Manifest() modulekit.Manifest {
 		Tables: []string{
 			"coupon_redemptions",
 			"coupons",
+			"discount_rules",
 			"order_carriers",
 			"order_items",
 			"order_return_items",

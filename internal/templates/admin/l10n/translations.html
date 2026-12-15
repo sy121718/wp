@@ -65,8 +65,9 @@
         <header class="card-header"><h2 class="card-title">{{ t("l10nAISettings", "AI 预译") }}</h2></header>
         <div class="card-body">
             {{include "components/ai_settings.html" .Setting}}
-            <form class="filter-fields" hx-post="/api/translations/ai" hx-target="#l10n-op-result" hx-swap="innerHTML" hx-sync="this:drop">
+            <form data-write class="filter-fields" hx-post="/api/translations/ai" hx-target="#l10n-op-result" hx-swap="innerHTML" hx-sync="this:drop">
                 {{csrfField()}}
+                <p class="form-hint" data-write-status role="status" hidden></p>
                 <input type="hidden" name="projectId" value="{{pid}}">
                 <input type="hidden" name="entityType" value="{{etype}}">
                 <input type="hidden" name="lang" value="{{lang}}">

@@ -692,6 +692,17 @@ func orderCurrency() string {
 }
 
 func (s *Service) persistOrderTx(ctx context.Context, tx *gorm.DB, d *orderDraft) error {
+	if len(d.rulesApplied) > 0 {
+		rows := make([]*ordermodel.OrderDiscountDetailEntity, 0, len(d.rulesApplied))
+		for _, a := range d.rulesApplied {
+			rows = append(rows, &ordermodel.OrderDiscountDetailEntity{
+				RuleID: a.RuleID, RuleName: a.RuleName, Kind: a.Kind, Amount: a.Amount,
+			})
+		}
+		if raw, err := json.Marshal(rows); err == nil {
+			d.head.DiscountDetails = raw
+		}
+	}
 	if cerr := s.orders.CreateTx(ctx, tx, d.head); cerr != nil {
 		return cerr
 	}
@@ -714,18 +725,6 @@ func (s *Service) persistOrderTx(ctx context.Context, tx *gorm.DB, d *orderDraft
 	}
 	if rerr := s.redeemCouponTx(ctx, tx, d.appliedCoupon, d.head.ID, d.head.OrderNo, d.head.DiscountTotal, d.head.UserID, d.now); rerr != nil {
 		return rerr
-	}
-	if len(d.rulesApplied) > 0 {
-		rows := make([]*ordermodel.OrderDiscountDetailEntity, 0, len(d.rulesApplied))
-		for _, a := range d.rulesApplied {
-			rows = append(rows, &ordermodel.OrderDiscountDetailEntity{
-				ID: uuid.NewString(), ProjectID: d.projectID, OrderID: d.head.ID,
-				RuleID: a.RuleID, RuleName: a.RuleName, Kind: a.Kind, Amount: a.Amount, CreateTime: d.now,
-			})
-		}
-		if derr := s.orders.CreateDiscountDetailsTx(ctx, tx, rows); derr != nil {
-			return derr
-		}
 	}
 
 	return s.reserveStockTx(ctx, tx, d)
@@ -945,7 +944,9 @@ func (s *Service) payOrderTx(ctx context.Context, tx *gorm.DB, projectID string,
 	}
 
 	switch e.Status {
-	case ordermodel.OrderStatusPaid, ordermodel.OrderStatusShipped, ordermodel.OrderStatusCompleted:
+	case ordermodel.OrderStatusPaid, ordermodel.OrderStatusReadyToShip,
+		ordermodel.OrderStatusPartialShipped, ordermodel.OrderStatusReshipping,
+		ordermodel.OrderStatusShipped, ordermodel.OrderStatusCompleted:
 		res.ID, res.OrderNo, res.Status = e.ID, e.OrderNo, e.Status
 		res.TransactionID = e.TransactionID
 		res.AlreadyPaid = true
@@ -1046,19 +1047,20 @@ func (s *Service) ApplyPaymentTx(ctx context.Context, tx *gorm.DB, in *ordercont
 	if err := s.payOrderTx(ctx, tx, in.ProjectID, req, &res, &event, in); err != nil {
 		return nil, err
 	}
-	out := &ordercontract.PaymentSettlementResult{OrderID: res.ID, OrderNo: res.OrderNo, Status: res.Status, TransactionID: res.TransactionID, AlreadySettled: res.AlreadyPaid, NeedsManualReview: res.NeedsManualReview}
+	out := &ordercontract.PaymentSettlementResult{ProjectID: in.ProjectID, OrderID: res.ID, OrderNo: res.OrderNo, Status: res.Status, TransactionID: res.TransactionID, AlreadySettled: res.AlreadyPaid, NeedsManualReview: res.NeedsManualReview}
 	if event != nil {
 		out.Currency, out.Total, out.Subtotal, out.DiscountTotal, out.ShippingTotal, out.TaxTotal, out.PaymentMethod, out.PaidAt = event.Currency, event.Total, event.Subtotal, event.DiscountTotal, event.ShippingTotal, event.TaxTotal, event.PaymentMethod, event.PaidAt
 	}
 	return out, nil
 }
 
-// DispatchOrderPaid 仅在首次落账提交成功后发布订单事件。
+// DispatchOrderPaid 仅在首次落账提交成功后发布订单事件与付款通知邮件。
 func (s *Service) DispatchOrderPaid(ctx context.Context, res *ordercontract.PaymentSettlementResult) {
 	if res == nil || res.AlreadySettled || res.NeedsManualReview {
 		return
 	}
 	s.dispatchEvent(ctx, webhookcontract.EventOrderPaid, &orderdto.OrderPaidEvent{OrderID: res.OrderID, OrderNo: res.OrderNo, Status: res.Status, Currency: res.Currency, Total: res.Total, Subtotal: res.Subtotal, DiscountTotal: res.DiscountTotal, ShippingTotal: res.ShippingTotal, TaxTotal: res.TaxTotal, PaymentMethod: res.PaymentMethod, TransactionID: res.TransactionID, PaidAt: res.PaidAt})
+	s.notifyOrderStatusMail(ctx, res.ProjectID, res.OrderID, ordermodel.OrderStatusPaid)
 }
 
 var allowedTransitions = map[string]map[string]bool{
@@ -1371,7 +1373,7 @@ func (s *Service) refundOrderTx(ctx context.Context, tx *gorm.DB, projectID stri
 		return errors.New(transitionError(e.Status, ordermodel.OrderStatusRefunded))
 	}
 
-	unshipped := e.Status == ordermodel.OrderStatusPaid
+	unshipped := e.Status == ordermodel.OrderStatusPaid || e.Status == ordermodel.OrderStatusReadyToShip
 	fields := map[string]any{
 		"status":              ordermodel.OrderStatusRefunded,
 		"original_refund_ref": "",
@@ -1431,9 +1433,11 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 	// 已退货（received）的件数不再释放：其预占在退货收货时已释放/回库。
 	received := map[uint64]int{}
 	if s.returns != nil {
-		if got, rerr := s.returns.SumReceivedQuantityByOrderItemsTx(ctx, tx, e.ProjectID, e.ID, itemIDs); rerr == nil {
-			received = got
+		got, rerr := s.returns.SumReceivedQuantityByOrderItemsTx(ctx, tx, e.ProjectID, e.ID, itemIDs)
+		if rerr != nil {
+			return rerr
 		}
+		received = got
 	}
 	if s.inventory == nil {
 		return nil

@@ -45,14 +45,40 @@
 
             var wallItems = [].slice.call(host.querySelectorAll<HTMLElement>('[data-pg-wall-open]')) as HTMLElement[];
             if (dialog && wallItems.length) {
+                var openWallItem = function (card: HTMLElement) {
+                    if (lbImg && card.dataset.pgWallOpen) {
+                        lbImg.src = card.dataset.pgWallOpen;
+                        if (card.dataset.pgAlt) lbImg.alt = card.dataset.pgAlt;
+                    }
+                    if (typeof dialog!.showModal === 'function') dialog!.showModal();
+                };
                 wallItems.forEach(function (card) {
-                    card.addEventListener('click', function () {
-                        if (lbImg && card.dataset.pgWallOpen) {
-                            lbImg.src = card.dataset.pgWallOpen;
-                            if (card.dataset.pgAlt) lbImg.alt = card.dataset.pgAlt;
+                    card.addEventListener('click', function () { openWallItem(card); });
+                    card.addEventListener('keydown', function (e: KeyboardEvent) {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openWallItem(card);
                         }
+                    });
+                });
+            }
+
+            // 灯箱关闭绑定放在 mainImg 判空之前，避免图墙模式下灯箱无法关闭。
+            if (dialog) {
+                var openBtn = host.querySelector<HTMLElement>('[data-pg-open]');
+                var closeBtn = host.querySelector<HTMLElement>('[data-pg-close]');
+                if (openBtn) {
+                    openBtn.addEventListener('click', function () {
                         if (typeof dialog!.showModal === 'function') dialog!.showModal();
                     });
+                }
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', function () {
+                        dialog!.close();
+                    });
+                }
+                dialog.addEventListener('click', function (e: MouseEvent) {
+                    if (e.target === dialog) dialog!.close();
                 });
             }
 
@@ -70,24 +96,6 @@
                 stage.addEventListener('mouseleave', function () {
                     stage!.classList.remove('is-zoomed');
                     mainImg!.style.transformOrigin = '50% 50%';
-                });
-            }
-
-            if (dialog) {
-                var openBtn = host.querySelector<HTMLElement>('[data-pg-open]');
-                var closeBtn = host.querySelector<HTMLElement>('[data-pg-close]');
-                if (openBtn) {
-                    openBtn.addEventListener('click', function () {
-                        if (typeof dialog!.showModal === 'function') dialog!.showModal();
-                    });
-                }
-                if (closeBtn) {
-                    closeBtn.addEventListener('click', function () {
-                        dialog!.close();
-                    });
-                }
-                dialog.addEventListener('click', function (e: MouseEvent) {
-                    if (e.target === dialog) dialog!.close();
                 });
             }
 

@@ -99,7 +99,8 @@
                             {{if r.Running}}
                             <form data-write hx-post="/admin/traffic/report-runs/cancel"
                                   hx-target="find [data-write-result]" hx-swap="innerHTML"
-                                  hx-sync="this:drop" data-write-reload>
+                                  hx-sync="this:drop" data-write-reload
+                                  hx-confirm="{{t("trfRptCancelAsk", "中止正在运行的流量报告生成任务？")}}">
                                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="run_id" value="{{r.ID}}">

@@ -1,0 +1,109 @@
+{* admin/order/drawers/discount_rule_form.html — 新建/编辑折扣规则抽屉表单（动态增删条件与动作行）。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{e := .Editing}}
+{{condOpts := .CondOptions}}
+{{actOpts := .ActOptions}}
+{{yield drawerOpen(id="discount-rule-form", action="/admin/discounts/save")}}
+<div class="stack" data-dr-editor>
+    <input type="hidden" name="projectId" value="{{.ProjectID}}">
+    <input type="hidden" name="id" value="{{if e}}{{e.ID}}{{end}}">
+    <div class="form-grid">
+        <div class="form-field form-field--wide">
+            <label class="form-label req" for="disc-name">{{ t("discName", "名称") }}</label>
+            <input class="form-input" id="disc-name" type="text" name="name" value="{{if e}}{{e.Name}}{{end}}" maxlength="120" required>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="disc-priority">{{ t("discPriority", "优先级") }}</label>
+            <input class="form-input" id="disc-priority" type="number" name="priority" min="1" max="100000" value="{{if e}}{{e.Priority}}{{else}}100{{end}}">
+            <p class="hint">{{ t("discPrioHint", "数字越小越先匹配（默认 100）。") }}</p>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="disc-status">{{ t("discStatus", "状态") }}</label>
+            <select class="form-select" id="disc-status" name="status">
+                <option value="1" {{if !e || e.Status == 1}}selected{{end}}>{{ t("discOn", "启用") }}</option>
+                <option value="0" {{if e && e.Status == 0}}selected{{end}}>{{ t("discOff", "停用") }}</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="disc-start">{{ t("discStart", "开始时间") }}</label>
+            <input class="form-input" id="disc-start" type="datetime-local" name="startsAt" value="{{if e}}{{e.StartsAt}}{{end}}">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="disc-end">{{ t("discEnd", "结束时间") }}</label>
+            <input class="form-input" id="disc-end" type="datetime-local" name="endsAt" value="{{if e}}{{e.EndsAt}}{{end}}">
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="checkbox"><input type="checkbox" name="stackable" value="1" {{if !e || e.Stackable}}checked{{end}}> {{ t("discStackable", "允许与后续规则叠加") }}</label>
+            <label class="checkbox"><input type="checkbox" name="stopFurther" value="1" {{if e && e.StopFurther}}checked{{end}}> {{ t("discStop", "命中后停止评估后续规则") }}</label>
+        </div>
+    </div>
+
+    <section class="form-field form-field--wide">
+        <div class="action-row">
+            <label class="form-label">{{ t("discCond", "条件（全部满足生效，留空=全场）") }}</label>
+            <button type="button" class="btn btn-sm btn-ghost" data-dr-add="cond">＋ {{ t("discAddCond", "添加条件") }}</button>
+        </div>
+        <div class="stack" data-dr-list="cond">
+            {{range _, c := .CondRows}}
+            <div class="form-row" data-dr-row="cond">
+                <select class="form-select" name="condKind" data-dr-kind="cond">
+                    <option value="">{{ t("discNone", "（不用）") }}</option>
+                    {{range _, o := condOpts}}<option value="{{o.Value}}" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}" {{if o.Value == c.Kind}}selected{{end}}>{{ t(o.LabelKey, o.LabelFallback) }}</option>{{end}}
+                </select>
+                <input class="form-input" type="text" name="condValues" data-dr-val value="{{c.Values}}" placeholder="{{ t("drPhDefault", "选择条件类型后按提示填写") }}">
+                <button type="button" class="btn btn-sm btn-ghost" data-dr-remove>{{ t("discDel", "删除") }}</button>
+            </div>
+            {{end}}
+        </div>
+        <div hidden data-dr-tpl="cond" aria-hidden="true">
+            <div class="form-row" data-dr-row="cond">
+                <select class="form-select" name="condKind" data-dr-kind="cond" disabled>
+                    <option value="">{{ t("discNone", "（不用）") }}</option>
+                    {{range _, o := condOpts}}<option value="{{o.Value}}" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}">{{ t(o.LabelKey, o.LabelFallback) }}</option>{{end}}
+                </select>
+                <input class="form-input" type="text" name="condValues" data-dr-val value="" placeholder="{{ t("drPhDefault", "选择条件类型后按提示填写") }}" disabled>
+                <button type="button" class="btn btn-sm btn-ghost" data-dr-remove>{{ t("discDel", "删除") }}</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="form-field form-field--wide">
+        <div class="action-row">
+            <label class="form-label">{{ t("discAct", "优惠动作") }}</label>
+            <button type="button" class="btn btn-sm btn-ghost" data-dr-add="act">＋ {{ t("discAddAct", "添加动作") }}</button>
+        </div>
+        <div class="stack" data-dr-list="act">
+            {{range _, a := .ActRows}}
+            <div class="form-row" data-dr-row="act">
+                <select class="form-select" name="actKind" data-dr-kind="act">
+                    <option value="">{{ t("discNone", "（不用）") }}</option>
+                    {{range _, o := actOpts}}<option value="{{o.Value}}" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}" {{if o.Value == a.Kind}}selected{{end}}>{{ t(o.LabelKey, o.LabelFallback) }}</option>{{end}}
+                </select>
+                <input class="form-input" type="text" name="actValue" data-dr-val value="{{a.Value}}" placeholder="{{ t("drPhActVal", "折扣% / 金额（元）") }}">
+                <span class="action-row" data-dr-bogo hidden>
+                    <input class="form-input" type="number" name="actBuy" min="1" value="{{a.BuyQty}}" placeholder="{{ t("drPhBuy", "买几件") }}">
+                    <input class="form-input" type="number" name="actGet" min="1" value="{{a.GetQty}}" placeholder="{{ t("drPhGet", "赠几件") }}">
+                    <input class="form-input" type="number" name="actGetPct" min="1" max="100" value="{{a.GetPct}}" placeholder="{{ t("drPhGetPct", "赠品折扣%（100=免单）") }}">
+                </span>
+                <button type="button" class="btn btn-sm btn-ghost" data-dr-remove>{{ t("discDel", "删除") }}</button>
+            </div>
+            {{end}}
+        </div>
+        <div hidden data-dr-tpl="act" aria-hidden="true">
+            <div class="form-row" data-dr-row="act">
+                <select class="form-select" name="actKind" data-dr-kind="act" disabled>
+                    <option value="">{{ t("discNone", "（不用）") }}</option>
+                    {{range _, o := actOpts}}<option value="{{o.Value}}" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}">{{ t(o.LabelKey, o.LabelFallback) }}</option>{{end}}
+                </select>
+                <input class="form-input" type="text" name="actValue" data-dr-val value="" placeholder="{{ t("drPhActVal", "折扣% / 金额（元）") }}" disabled>
+                <span class="action-row" data-dr-bogo hidden>
+                    <input class="form-input" type="number" name="actBuy" min="1" value="" placeholder="{{ t("drPhBuy", "买几件") }}" disabled>
+                    <input class="form-input" type="number" name="actGet" min="1" value="" placeholder="{{ t("drPhGet", "赠几件") }}" disabled>
+                    <input class="form-input" type="number" name="actGetPct" min="1" max="100" value="" placeholder="{{ t("drPhGetPct", "赠品折扣%（100=免单）") }}" disabled>
+                </span>
+                <button type="button" class="btn btn-sm btn-ghost" data-dr-remove>{{ t("discDel", "删除") }}</button>
+            </div>
+        </div>
+    </section>
+</div>
+{{yield drawerClose(saveLabel=t("commonSave", "保存"), cancelLabel=t("uiActionCancel", "取消"))}}

@@ -843,6 +843,14 @@
       "remark": ""
     },
     {
+      "key": "artCatResetAsk",
+      "value": "Reset to template mode? The custom archive page for this category will no longer be used.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "article category archive reset confirm"
+    },
+    {
       "key": "attrBulkNoneSel",
       "value": "No attribute groups selected; the list is unchanged.",
       "scope": "admin_ui",
@@ -2553,6 +2561,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "taxonomy quick edit card title"
+    },
+    {
+      "key": "taxResetAsk",
+      "value": "Reset to template mode? The custom landing page for this taxonomy will no longer be used.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "taxonomy landing reset confirm"
     },
     {
       "key": "taxResetTpl",

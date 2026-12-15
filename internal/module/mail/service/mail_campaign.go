@@ -234,20 +234,24 @@ func (s *Service) StartCampaign(ctx context.Context, req *maildto.StartCampaignR
 	if total == 0 {
 		return nil, mailenums.Err(mailenums.ErrCampaignNoRecipient)
 	}
-	// 启动时快照受众：把当前符合条件的联系人固化进 mail_campaign_recipients，
-	// 发送期间分群变化不影响本次（也保证报表口径与启动时一致）。
-	if err := s.snapshotAudience(ctx, c.ID, cond); err != nil {
-		return nil, err
-	}
 	now := time.Now()
-	if err = s.m.UpdateCampaignFields(ctx, c.ID, map[string]any{
+	claimed, err := s.m.ClaimCampaignSending(ctx, c.ID, map[string]any{
 		"status":       mailmodel.CampaignStatusSending,
 		"started_at":   now,
 		"total_count":  total,
 		"sent_count":   0,
 		"failed_count": 0,
 		"update_time":  now,
-	}); err != nil {
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !claimed {
+		return nil, mailenums.Err(mailenums.ErrCampaignNotDraft)
+	}
+	// 抢占发送锁后再快照受众，避免并发启动产生两份重复受众与重复投递任务。
+	if err := s.snapshotAudience(ctx, c.ID, cond); err != nil {
+		_ = s.m.UpdateCampaignFields(ctx, c.ID, map[string]any{"status": mailmodel.CampaignStatusDraft, "update_time": now})
 		return nil, err
 	}
 	startPhase := campaignPhaseFull

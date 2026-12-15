@@ -29,18 +29,26 @@ function env() {
 }
 function cartRoot() {
  const rows=[],host={querySelectorAll:()=>rows.slice(),appendChild(r){rows.push(r);r.remove=()=>rows.splice(rows.indexOf(r),1);}},parts=new Map();
- for(const s of ['[data-cart-empty]','[data-cart-total-wrap], [data-cart-clear], [data-cart-checkout]','[data-cart-total]','[data-site-status]'])parts.set(s,node());
+ for(const s of ['[data-cart-empty]','[data-cart-discount-wrap]','[data-cart-discount]','[data-cart-freeship]','[data-cart-total-wrap], [data-cart-clear], [data-cart-checkout]','[data-cart-total]','[data-site-status]'])parts.set(s,node());
  parts.set('[data-cart-items]',host);parts.set('template[data-cart-row]',{content:{firstElementChild:{cloneNode:()=>row()}}});
  const root=node({'data-label-off-shelf':'已下架','data-label-out':'缺货','data-label-low':'仅剩 %d 件','data-label-in':'充足','data-label-unknown':'结算时确认'});
  root.querySelector=s=>parts.get(s)||null;root.querySelectorAll=s=>parts.has(s)?[parts.get(s)]:[];
  return {root,rows,parts};
 }
 function item(extra={}){return {variantId:'v1',productId:'p1',sku:'SKU',productName:'茶 <春>',variantLabel:'红色',unitPrice:1234,lineTotal:2468,quantity:2,available:null,maxQuantity:99,missing:false,...extra};}
-function snapshot(items=[], total=0) {return {items,total,currency:'CNY',lineCount:items.length,itemCount:items.reduce((n,row)=>row.missing?n:n+row.quantity,0),empty:items.length===0};}
+function snapshot(items=[], total=0, extra={}) {return {items,total,currency:'CNY',lineCount:items.length,itemCount:items.reduce((n,row)=>row.missing?n:n+row.quantity,0),empty:items.length===0,...extra};}
 test('快照只展示服务端金额库存；每行两份独立表单仅在新行插入时认领',()=>{
  const e=env(),c=cartRoot();
  e.views.cart(c.root,snapshot([item()],987));
  assert.equal(c.parts.get('[data-cart-total]').textContent,'CNY 9.87');
+ assert.equal(c.parts.get('[data-cart-discount-wrap]').hidden,true);
+ assert.equal(c.parts.get('[data-cart-freeship]').hidden,true);
+ e.views.cart(c.root,snapshot([item()],2468,{ruleDiscount:500,payableTotal:1968,freeShipping:true}));
+ assert.equal(c.parts.get('[data-cart-discount-wrap]').hidden,false);
+ assert.equal(c.parts.get('[data-cart-discount]').textContent,'-CNY 5.00');
+ assert.equal(c.parts.get('[data-cart-freeship]').hidden,false);
+ assert.equal(c.parts.get('[data-cart-total]').textContent,'CNY 19.68');
+ e.views.cart(c.root,snapshot([item()],987));
  assert.equal(c.rows[0].parts.get('[data-cart-line]').textContent,'CNY 24.68');
  assert.equal(c.rows[0].parts.get('[data-cart-name]').textContent,'茶 <春>');
  assert.equal(c.rows[0].parts.get('[data-cart-stock]').textContent,'结算时确认');

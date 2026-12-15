@@ -20,6 +20,16 @@
       data-msg-failed="{{t("wbCfgSaveFailed", "主题设置未保存，请检查输入值。")}}">
     {* 主题 id 由片段给出：它只来自服务端事实，客户端不拼。 *}
     <input type="hidden" name="id" value="{{.ThemeID}}">
+    {{if len(.Presets) > 0}}
+    <div class="wb-field" data-wb-theme-preset-bar="1">
+        <label>{{t("wbThemePreset", "套用主题预设")}}</label>
+        <div class="action-row">
+            {{range _, p := .Presets}}
+            <button type="button" class="wb-btn" data-wb-theme-preset="{{p.Value}}">{{t(p.LabelKey, p.LabelFallback)}}</button>
+            {{end}}
+        </div>
+    </div>
+    {{end}}
     <script type="application/json" id="wb-theme-presets">{{ .PresetsJSON | unsafe }}</script>
     <p class="form-hint" data-write-status role="status" hidden></p>
     {* 本面板不渲染的结构模板绑定原样带回：保存是整份主题设置，

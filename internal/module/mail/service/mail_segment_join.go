@@ -38,11 +38,7 @@ func (s *Service) ScanSegmentJoins(ctx context.Context, limit int) (fired int, e
 			break
 		}
 		rawMap := map[string]any(seg.ConditionJSON)
-		watermark, werr := s.m.SegmentWatermark(ctx, seg.ID)
-		if werr != nil {
-			return fired, werr
-		}
-		contacts, cerr := s.m.ListContactsAfterID(ctx, watermark, limit)
+		contacts, cerr := s.m.ListContactsAfterID(ctx, seg.LastScannedContactID, limit)
 		if cerr != nil {
 			return fired, cerr
 		}

@@ -5787,6 +5787,14 @@
       "remark": "internal/templates/admin/system/dataforseo.html"
     },
     {
+      "key": "seoDiscAsk",
+      "value": "Disconnect Google authorization? You will need to reconnect to sync data.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/google.html"
+    },
+    {
       "key": "seoDisconnect",
       "value": "Disconnect",
       "scope": "admin_ui",

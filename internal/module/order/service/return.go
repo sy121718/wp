@@ -940,8 +940,11 @@ func (s *Service) admitReceive(ctx context.Context, projectID string, returnID u
 			}
 
 			for _, it := range items {
-				if uerr := s.returns.UpdateItemReceivedTx(ctx, tx, it.ID, it.Quantity,
-					it.UnitPrice*int64(it.Quantity)); uerr != nil {
+				refundAmt := it.RefundAmount
+				if refundAmt <= 0 {
+					refundAmt = it.UnitPrice * int64(it.Quantity)
+				}
+				if uerr := s.returns.UpdateItemReceivedTx(ctx, tx, it.ID, it.Quantity, refundAmt); uerr != nil {
 					return uerr
 				}
 			}

@@ -6,7 +6,10 @@ import "go_wp/pkg/modulekit"
 // 共享表（page_routes / setting_audit_logs 等）不在此声明。
 func Manifest() modulekit.Manifest {
 	return modulekit.Manifest{
-		Name:       "cart",
+		Name: "cart",
+		Tables: []string{
+			"cart_snapshots",
+		},
 		I18nShards: []string{"cart"},
 	}
 }

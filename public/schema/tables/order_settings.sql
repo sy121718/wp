@@ -12,6 +12,7 @@ CREATE TABLE public.order_settings (
     auto_finish_days integer DEFAULT 14 NOT NULL,
     create_time timestamp with time zone DEFAULT now() NOT NULL,
     update_time timestamp with time zone DEFAULT now() NOT NULL,
+    notify_templates jsonb DEFAULT '{}'::jsonb NOT NULL,
     CONSTRAINT order_settings_unpaid_check CHECK ((unpaid_cancel_minutes > 0)),
     CONSTRAINT order_settings_remind_check CHECK ((pending_remind_days >= 0)),
     CONSTRAINT order_settings_window_check CHECK ((return_window_days >= 0)),

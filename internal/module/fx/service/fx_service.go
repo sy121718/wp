@@ -514,10 +514,30 @@ func ptrFloat(f float64) *string {
 }
 
 // SyncAllProjects 对所有工程的 settings 各跑一轮当日同步（后台任务入口）。
+// fx_settings 开启了 FORCE RLS，必须按工程列表逐个切 rls.InProjectScope 读取配置。
 func (s *Service) SyncAllProjects(ctx context.Context, day time.Time) error {
-	rows, err := s.m.ListAllSettings(ctx)
-	if err != nil {
-		return err
+	var rows []*fxmodel.SettingsEntity
+	if lister, ok := s.project.(projectcontract.ProjectIDs); ok {
+		pids, err := lister.ListProjectIDs(ctx)
+		if err != nil {
+			return err
+		}
+		for _, pid := range pids {
+			st, gerr := s.m.GetSettings(ctx, pid)
+			if gerr != nil {
+				if errors.Is(gerr, gorm.ErrRecordNotFound) {
+					continue
+				}
+				return gerr
+			}
+			rows = append(rows, st)
+		}
+	} else {
+		var err error
+		rows, err = s.m.ListAllSettings(ctx)
+		if err != nil {
+			return err
+		}
 	}
 	// 没有任何工程的 settings 时，按「站点主币种对 USD」补跑一轮，保证默认也有数据。
 	if len(rows) == 0 {

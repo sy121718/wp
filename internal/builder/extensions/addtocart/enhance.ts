@@ -15,7 +15,9 @@
                 if (btn.hasAttribute('data-atc-dec')) {
                     cur = Math.max(1, cur - 1);
                 } else {
+                    var maxQty = parseInt(input!.max || '', 10);
                     cur = cur + 1;
+                    if (isFinite(maxQty) && maxQty > 0) cur = Math.min(maxQty, cur);
                 }
                 input!.value = String(cur);
                 input!.dispatchEvent(new Event('change', { bubbles: true }));

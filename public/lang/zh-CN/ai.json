@@ -1019,6 +1019,14 @@
       "remark": "internal/templates/admin/ai/tasks.html"
     },
     {
+      "key": "aiJobCancelAsk",
+      "value": "取消该 AI 任务？尚未执行的步骤将被中止。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
       "key": "aiJobCancelled",
       "value": "已取消",
       "scope": "admin_ui",

@@ -165,11 +165,11 @@ func (s *Service) ListCoupons(ctx context.Context, req *orderdto.CouponListReq) 
 		Offset:    offset,
 		Limit:     limit,
 	}
-	enabled, disabled, expired, exhausted := ordermodel.CouponStatusEnabled, ordermodel.CouponStatusDisabled, true, true
+	enabled, disabled, notExpired, expired, exhausted := ordermodel.CouponStatusEnabled, ordermodel.CouponStatusDisabled, false, true, true
 	switch strings.ToLower(strings.TrimSpace(req.Status)) {
 	case "":
 	case "enabled":
-		f.Status, f.Expired = &enabled, &expired
+		f.Status, f.Expired = &enabled, &notExpired
 	case "disabled":
 		f.Status = &disabled
 	case "expired":
@@ -480,6 +480,9 @@ func (s *Service) redeemCouponTx(ctx context.Context, tx *gorm.DB, e *ordermodel
 		return orderenums.Err(orderenums.ErrCouponNotFound)
 	}
 	e = locked
+	if reason := couponRuleCheck(e, e.MinSubtotal, now); reason != "" {
+		return orderenums.Err(reason)
+	}
 	if e.PerUserLimit > 0 && userID != nil {
 		used, cerr := s.coupons.CountRedemptionsTx(ctx, tx, e.ProjectID, e.ID, userID)
 		if cerr != nil {

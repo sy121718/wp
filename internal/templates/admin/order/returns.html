@@ -94,14 +94,13 @@
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             {{if len(returns) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
-                <input type="text" class="form-input" name="remark" form="ret-bulk-approve-form" autocomplete="off" placeholder="{{t("retPhBulkRemark", "备注（同意时可选；批量拒绝时作为拒绝理由，必填）")}}">
-                <input type="text" class="form-input" name="remark" form="ret-bulk-reject-form" autocomplete="off" placeholder="{{t("retBulkDenyPh", "批量拒绝理由（必填）")}}" hidden>
-                <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
+                <input type="text" class="form-input" name="remark" autocomplete="off" placeholder="{{t("retPhBulkRemark", "备注（同意时可选；批量拒绝时作为拒绝理由，必填）")}}">
+                <button type="button" class="btn btn-sm btn-primary" data-requires-js hidden data-write
                         form="ret-bulk-approve-form"
                         hx-post="/api/order/return/approve" hx-include="#ret-list-form, #ret-bulk-approve-form"
                         hx-target="#ret-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">{{t("retBulkApprove", "批量同意")}}</button>
-                <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
+                <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write
                         form="ret-bulk-reject-form"
                         hx-post="/api/order/return/reject" hx-include="#ret-list-form, #ret-bulk-reject-form"
                         hx-target="#ret-bulk-result" hx-swap="innerHTML"
@@ -109,13 +108,6 @@
                         hx-confirm="{{t("retBulkDenyAsk", "拒绝选中的退货申请？客户会看到拒绝结果，拒绝理由请先填在备注框里。")}}">{{t("retBulkReject", "批量拒绝")}}</button>
             {{yield bulkBarClose()}}
             {{end}}
-            {* 批量动作的字段承载表单：隐藏，靠 form 属性被按钮驱动、靠 hx-include 带上勾选行。 *}
-            <form id="ret-bulk-approve-form" hidden>
-                <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
-            </form>
-            <form id="ret-bulk-reject-form" hidden>
-                <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
-            </form>
             <div id="ret-bulk-result" role="status"></div>
             <noscript><p class="form-hint">{{t("retWriteNoJs", "本页的审核、收货与两个批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
             <div class="table-wrap table-scroll" tabindex="0">
@@ -167,6 +159,12 @@
             </tbody>
         </table>
         </div>
+        </form>
+        <form id="ret-bulk-approve-form" hidden>
+            <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+        </form>
+        <form id="ret-bulk-reject-form" hidden>
+            <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     {{yield listCardClose()}}

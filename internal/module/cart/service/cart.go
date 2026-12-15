@@ -36,7 +36,7 @@ func (s *Service) View(ctx context.Context, req *cartdto.CartViewReq) (res *cart
 	}
 	p, _ := s.codec.decode(req.Cookie)
 
-	return s.snapshotOf(ctx, projectID, p, "")
+	return s.snapshotOf(ctx, projectID, p, "", req.UserID)
 }
 
 func (s *Service) Add(ctx context.Context, req *cartdto.CartAddReq) (res *cartdto.CartSnapshot, err error) {
@@ -69,7 +69,7 @@ func (s *Service) Add(ctx context.Context, req *cartdto.CartAddReq) (res *cartdt
 	if err = s.checkAvailability(ctx, projectID, variantID, next); err != nil {
 		return nil, err
 	}
-	return s.applyChange(ctx, projectID, p.withLine(variantID, next), req.VisitorKey)
+	return s.applyChange(ctx, projectID, p.withLine(variantID, next), req.VisitorKey, req.UserID)
 }
 
 func (s *Service) SetQuantity(ctx context.Context, req *cartdto.CartSetQuantityReq) (res *cartdto.CartSnapshot, err error) {
@@ -87,10 +87,10 @@ func (s *Service) SetQuantity(ctx context.Context, req *cartdto.CartSetQuantityR
 	p, _ := s.codec.decode(req.Cookie)
 	if p.lineOf(variantID) == 0 && quantity == 0 {
 
-		return s.snapshotOf(ctx, projectID, p, "")
+		return s.snapshotOf(ctx, projectID, p, "", req.UserID)
 	}
 	if quantity == 0 {
-		return s.applyChange(ctx, projectID, p.withLine(variantID, 0), req.VisitorKey)
+		return s.applyChange(ctx, projectID, p.withLine(variantID, 0), req.VisitorKey, req.UserID)
 	}
 	if _, err = s.fetchVariant(ctx, projectID, variantID); err != nil {
 		return nil, err
@@ -98,7 +98,7 @@ func (s *Service) SetQuantity(ctx context.Context, req *cartdto.CartSetQuantityR
 	if err = s.checkAvailability(ctx, projectID, variantID, quantity); err != nil {
 		return nil, err
 	}
-	return s.applyChange(ctx, projectID, p.withLine(variantID, quantity), req.VisitorKey)
+	return s.applyChange(ctx, projectID, p.withLine(variantID, quantity), req.VisitorKey, req.UserID)
 }
 
 func (s *Service) Clear(ctx context.Context, req *cartdto.CartViewReq) (res *cartdto.CartSnapshot, err error) {
@@ -109,10 +109,10 @@ func (s *Service) Clear(ctx context.Context, req *cartdto.CartViewReq) (res *car
 	if projectID == "" {
 		return nil, cartenums.Err(cartenums.ErrProjectRequired)
 	}
-	return s.applyChange(ctx, projectID, cartPayload{V: cartCookieVersion}, req.VisitorKey)
+	return s.applyChange(ctx, projectID, cartPayload{V: cartCookieVersion}, req.VisitorKey, req.UserID)
 }
 
-func (s *Service) applyChange(ctx context.Context, projectID string, p cartPayload, visitor string) (res *cartdto.CartSnapshot, err error) {
+func (s *Service) applyChange(ctx context.Context, projectID string, p cartPayload, visitor string, userID *uint64) (res *cartdto.CartSnapshot, err error) {
 
 	if probe, perr := s.codec.encode(p); perr != nil {
 		return nil, perr
@@ -123,7 +123,7 @@ func (s *Service) applyChange(ctx context.Context, projectID string, p cartPaylo
 	if err != nil {
 		return nil, err
 	}
-	snap, serr := s.snapshotOf(ctx, projectID, p, cookie)
+	snap, serr := s.snapshotOf(ctx, projectID, p, cookie, userID)
 	if serr == nil {
 		s.recordCartSnapshot(ctx, projectID, visitor, snap)
 	}
@@ -180,7 +180,7 @@ func (s *Service) checkAvailability(ctx context.Context, projectID, variantID st
 	return nil
 }
 
-func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayload, cookie string) (res *cartdto.CartSnapshot, err error) {
+func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayload, cookie string, userID *uint64) (res *cartdto.CartSnapshot, err error) {
 	lines := p.cartLines()
 	res = &cartdto.CartSnapshot{
 		Items:    make([]*cartdto.CartItem, 0, len(lines)),
@@ -252,12 +252,12 @@ func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayloa
 	}
 	res.LineCount = len(res.Items)
 	res.Empty = res.LineCount == 0
-	s.fillRuleDiscount(ctx, projectID, p, res)
+	s.fillRuleDiscount(ctx, projectID, userID, p, res)
 	return res, nil
 }
 
 // fillRuleDiscount 用订单模块的同一评估器试算购物车可享的折扣规则（失败静默，不影响购物车）。
-func (s *Service) fillRuleDiscount(ctx context.Context, projectID string, p cartPayload, res *cartdto.CartSnapshot) {
+func (s *Service) fillRuleDiscount(ctx context.Context, projectID string, userID *uint64, p cartPayload, res *cartdto.CartSnapshot) {
 	if s == nil || s.orders == nil || res == nil || len(res.Items) == 0 {
 		return
 	}
@@ -266,7 +266,7 @@ func (s *Service) fillRuleDiscount(ctx context.Context, projectID string, p cart
 	for _, l := range lines {
 		items = append(items, ordercontract.OrderItemReq{VariantID: l.VariantID, Quantity: l.Quantity})
 	}
-	quote, err := s.orders.QuoteDiscountRules(ctx, &ordercontract.DiscountQuoteReq{ProjectID: projectID, Items: items})
+	quote, err := s.orders.QuoteDiscountRules(ctx, &ordercontract.DiscountQuoteReq{ProjectID: projectID, UserID: userID, Items: items})
 	if err != nil || quote == nil {
 		return
 	}

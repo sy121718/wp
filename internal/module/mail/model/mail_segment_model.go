@@ -10,14 +10,16 @@ import (
 
 // MailSegmentEntity 是联系人分群：只存条件树，不存结果。
 type MailSegmentEntity struct {
-	ID            uint64     `gorm:"column:id;primaryKey"`
-	Name          string     `gorm:"column:name"`
-	ConditionJSON JSONMap    `gorm:"column:condition_json;type:jsonb"`
-	Status        string     `gorm:"column:status"`
-	MemberCount   int        `gorm:"column:member_count"`
-	CountedAt     *time.Time `gorm:"column:counted_at"`
-	CreateTime    *time.Time `gorm:"column:create_time;autoCreateTime"`
-	UpdateTime    *time.Time `gorm:"column:update_time"`
+	ID                   uint64     `gorm:"column:id;primaryKey"`
+	Name                 string     `gorm:"column:name"`
+	ConditionJSON        JSONMap    `gorm:"column:condition_json;type:jsonb"`
+	Status               string     `gorm:"column:status"`
+	MemberCount          int        `gorm:"column:member_count"`
+	CountedAt            *time.Time `gorm:"column:counted_at"`
+	LastScannedContactID uint64     `gorm:"column:last_scanned_contact_id;not null"`
+	WatermarkUpdateTime  *time.Time `gorm:"column:watermark_update_time"`
+	CreateTime           *time.Time `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime           *time.Time `gorm:"column:update_time"`
 }
 
 func (MailSegmentEntity) TableName() string { return "mail_segments" }
@@ -172,31 +174,21 @@ func (m *MailModel) ListContactsAfterID(ctx context.Context, afterID uint64, lim
 // SegmentWatermark 读取分群扫描水位；不存在返回 0。
 func (m *MailModel) SegmentWatermark(ctx context.Context, segmentID uint64) (uint64, error) {
 	var rows []uint64
-	err := m.tx(ctx).Table("mail_segment_watermarks").
-		Where("segment_id = ?", segmentID).Pluck("last_contact_id", &rows).Error
+	err := m.tx(ctx).Model(&MailSegmentEntity{}).
+		Where("id = ?", segmentID).Pluck("last_scanned_contact_id", &rows).Error
 	if err != nil || len(rows) == 0 {
 		return 0, err
 	}
 	return rows[0], nil
 }
 
-// SetSegmentWatermark 推进分群扫描水位（插入或更新，走 GORM 的 OnConflict 链式）。
+// SetSegmentWatermark 推进分群扫描水位。
 func (m *MailModel) SetSegmentWatermark(ctx context.Context, segmentID, lastContactID uint64, at time.Time) error {
-	row := &mailSegmentWatermarkEntity{SegmentID: segmentID, LastContactID: lastContactID, UpdateTime: &at}
-	return m.tx(ctx).Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "segment_id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"last_contact_id", "update_time"}),
-	}).Create(row).Error
+	return m.tx(ctx).Model(&MailSegmentEntity{}).Where("id = ?", segmentID).Updates(map[string]any{
+		"last_scanned_contact_id": lastContactID,
+		"watermark_update_time":   at,
+	}).Error
 }
-
-// mailSegmentWatermarkEntity 是 mail_segment_watermarks 的一行。
-type mailSegmentWatermarkEntity struct {
-	SegmentID     uint64     `gorm:"column:segment_id;primaryKey"`
-	LastContactID uint64     `gorm:"column:last_contact_id"`
-	UpdateTime    *time.Time `gorm:"column:update_time"`
-}
-
-func (mailSegmentWatermarkEntity) TableName() string { return "mail_segment_watermarks" }
 
 // SetSegmentCount 记录分群预览人数。
 func (m *MailModel) SetSegmentCount(ctx context.Context, id uint64, count int, at time.Time) error {

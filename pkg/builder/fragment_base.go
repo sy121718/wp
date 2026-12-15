@@ -104,6 +104,13 @@ func cartFragmentBaseCSS() string {
 		"margin: 0", "flex-basis: 100%", "font-size: 0.8rem",
 		"color: var(--sky-c-text-muted, #6b7280)",
 	})
+	b.Add(core.BreakpointDesktop, ".sky-cart-discount", []string{
+		"display: flex", "justify-content: space-between", "gap: 12px",
+		"margin: 0", "font-size: 0.9rem", "color: var(--sky-c-primary, #2563eb)",
+	})
+	b.Add(core.BreakpointDesktop, ".sky-cart-freeship", []string{
+		"margin: 0", "font-size: 0.85rem", "color: var(--sky-c-text-muted, #6b7280)",
+	})
 	b.Add(core.BreakpointDesktop, ".sky-cart-total", []string{
 		"display: flex", "justify-content: space-between", "gap: 12px",
 		"margin: 0", "padding-top: 10px",

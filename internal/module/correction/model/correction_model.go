@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // VersionEntity 是 doc_corrections 的一行（追加式）。
@@ -53,10 +54,13 @@ func (m *Model) ListVersions(ctx context.Context, docType, docID string) ([]*Ver
 	return out, err
 }
 
-// LoadRow 读可冻结单据的一行（含冻结列）；table / idColumn / frozenColumn 来自可信注册。
-func (m *Model) LoadRowTx(ctx context.Context, tx *gorm.DB, table, idColumn, frozenColumn, docID string) (map[string]any, bool, error) {
+// LoadRowTx 读可冻结单据的一行（含冻结列）；forUpdate 为真时加 FOR UPDATE 行锁，table / idColumn / frozenColumn 来自可信注册。
+func (m *Model) LoadRowTx(ctx context.Context, tx *gorm.DB, table, idColumn, frozenColumn, docID string, forUpdate bool) (map[string]any, bool, error) {
 	var row map[string]any
 	q := tx.WithContext(ctx).Table(table).Where(idColumn+" = ?", docID).Limit(1)
+	if forUpdate {
+		q = q.Clauses(clause.Locking{Strength: "UPDATE"})
+	}
 	res := q.Find(&row)
 	if res.Error != nil {
 		return nil, false, res.Error

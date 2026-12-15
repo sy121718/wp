@@ -35,6 +35,16 @@ func NewTokenHandle(svc *aiservice.AccessTokenService, cfg sysconfigcontract.Ser
 	return &TokenHandle{svc: svc, config: cfg}
 }
 
+// isSuperAdmin 仅超管拥有全站令牌查看、签发默认全站回显与全站清理权限。
+func (h *TokenHandle) isSuperAdmin(c *web.Ctx) bool {
+	uid := builtin.CurrentUserID(c)
+	if uid == 0 {
+		return false
+	}
+	session, err := auth.GetUserSession(c.Request().Context(), uid)
+	return err == nil && session != nil && session.IsAdmin == 1
+}
+
 // List 返回当前登录人可读的令牌列表。
 func (h *TokenHandle) List(c *web.Ctx) {
 	if h.svc == nil {
@@ -47,6 +57,9 @@ func (h *TokenHandle) List(c *web.Ctx) {
 		return
 	}
 	req.UserID = userID(c)
+	if !h.isSuperAdmin(c) {
+		req.All = false
+	}
 	rows, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
 		aiErrExit(c, err)
@@ -79,6 +92,9 @@ func (h *TokenHandle) Create(c *web.Ctx) {
 // createFragmentData 签发令牌并把片段要用的键一次性备齐（handler 只留绑定与出口）。
 func (h *TokenHandle) createFragmentData(c *web.Ctx, body *aidto.TokenCreateReq) (map[string]any, error) {
 	mineOnly := body.Mine
+	if !h.isSuperAdmin(c) {
+		mineOnly = true
+	}
 	res, rows, err := h.createWithRows(c, body, mineOnly)
 	if err != nil {
 		return nil, err
@@ -114,7 +130,7 @@ func (h *TokenHandle) createWithRows(c *web.Ctx, body *aidto.TokenCreateReq, min
 // 但撤销权仍按「本人 / 超管」收口，避免把查看页变成越权入口。
 func (h *TokenHandle) Revoke(c *web.Ctx) {
 	ownerID := int64(userID(c))
-	if session, err := auth.GetUserSession(c.Request().Context(), builtin.CurrentUserID(c)); err == nil && session != nil && session.IsAdmin == 1 {
+	if h.isSuperAdmin(c) {
 		ownerID = 0
 	}
 	h.revokeWithOwner(c, ownerID)
@@ -166,7 +182,7 @@ func (h *TokenHandle) PurgeRevoked(c *web.Ctx) {
 func (h *TokenHandle) purgeFragmentData(c *web.Ctx, body *aidto.TokenPurgeReq) (map[string]any, error) {
 	body.UserID = int64(userID(c))
 	// 只有超管能清全站：普通管理员进来时 All 一律按 false 处理。
-	if body.All && builtin.CurrentUserID(c) == 0 {
+	if body.All && !h.isSuperAdmin(c) {
 		body.All = false
 	}
 	if _, err := h.svc.PurgeRevoked(c.Request().Context(), body); err != nil {

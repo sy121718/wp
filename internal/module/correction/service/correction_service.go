@@ -16,6 +16,7 @@ import (
 	correctionmodel "go_wp/internal/module/correction/model"
 	"go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/rls"
 )
 
 // Service 实现更正框架；注册表在进程内按 doc_type 保存可冻结单据规格。
@@ -78,7 +79,7 @@ func (s *Service) IsFrozen(ctx context.Context, docType, docID string) (bool, er
 		lerr   error
 	)
 	lerr = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		_, f, err := s.m.LoadRowTx(ctx, tx, spec.Table, spec.IDColumn, spec.FrozenColumn, docID)
+		_, f, err := s.m.LoadRowTx(ctx, tx, spec.Table, spec.IDColumn, spec.FrozenColumn, docID, false)
 		frozen = f
 		return err
 	})
@@ -115,12 +116,23 @@ func (s *Service) Correct(ctx context.Context, req *correctioncontract.CorrectRe
 	}
 
 	var out *correctioncontract.Version
+	pid := strings.TrimSpace(req.ProjectID)
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		before, frozen, lerr := s.m.LoadRowTx(ctx, tx, spec.Table, spec.IDColumn, spec.FrozenColumn, req.DocID)
+		if pid != "" {
+			if serr := rls.ScopeTx(tx, pid); serr != nil {
+				return serr
+			}
+		}
+		before, frozen, lerr := s.m.LoadRowTx(ctx, tx, spec.Table, spec.IDColumn, spec.FrozenColumn, req.DocID, true)
 		if errors.Is(lerr, gorm.ErrRecordNotFound) {
 			return correctionenums.Err(correctionenums.ErrDocNotFound)
 		} else if lerr != nil {
 			return lerr
+		}
+		if pid != "" {
+			if rawProj, hasProj := before["project_id"]; hasProj && ofString(rawProj) != pid {
+				return correctionenums.Err(correctionenums.ErrDocNotFound)
+			}
 		}
 		if !frozen {
 			// 只有已冻结单据才需要（也才允许）走更正；未冻结请走常规编辑。

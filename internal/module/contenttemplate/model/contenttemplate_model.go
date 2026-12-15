@@ -19,8 +19,6 @@ import (
 const (
 	tableNameContentTemplates        = "content_templates"
 	tableNameContentTemplateVersions = "content_template_versions"
-
-	tableNameContentTemplatePins = "content_template_component_pins"
 )
 
 const (

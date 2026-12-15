@@ -23,12 +23,21 @@ func (s *Service) fillProductPageViews(ctx context.Context, projectID string, it
 	if err != nil {
 		return
 	}
-	// 一个商品可能有多条实例路径（多语言）；浏览量按所有路径求和，访客数取各路径最大值。
+	wantIDs := make(map[string]struct{}, len(items))
+	for _, it := range items {
+		if it != nil && it.ID != "" {
+			wantIDs[it.ID] = struct{}{}
+		}
+	}
+	// 一个商品可能有多条实例路径（多语言）；仅汇总当前页商品路径，避免超出 PathViews 200 条上限被截断归零。
 	pathsByProduct := make(map[string][]string, len(items))
 	paths := make([]string, 0, len(items))
 	seen := make(map[string]bool, len(items))
 	for _, in := range instances {
 		if in == nil || in.EntityID == "" || in.URLPath == "" || seen[in.URLPath] {
+			continue
+		}
+		if _, ok := wantIDs[in.EntityID]; !ok {
 			continue
 		}
 		seen[in.URLPath] = true

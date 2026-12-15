@@ -103,8 +103,8 @@
         <div class="card-header">
             <h2>{{ t("odDiscTitle", "折扣明细") }}</h2>
         </div>
-        <div class="table-wrap">
-            <table class="table">
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table">
                 <thead>
                     <tr>
                         <th>{{ t("odDiscRule", "规则") }}</th>
@@ -115,9 +115,9 @@
                 <tbody>
                     {{range _, dd := .DiscountDetails}}
                     <tr>
-                        <td>{{dd.RuleName}}</td>
-                        <td>{{dd.Kind}}</td>
-                        <td>{{money(dd.Amount, cur)}}</td>
+                        <td data-label="{{ t("odDiscRule", "规则") }}">{{dd.RuleName}}</td>
+                        <td data-label="{{ t("odDiscKind", "类型") }}">{{if dd.Kind == "percent"}}{{t("drActPct", "百分比减免（%）")}}{{else if dd.Kind == "fixed"}}{{t("drActFixed", "固定立减（元）")}}{{else if dd.Kind == "free_shipping"}}{{t("drActFreeShip", "免运费")}}{{else if dd.Kind == "bogo"}}{{t("drActBogo", "买赠 / 第N件折")}}{{else if dd.Kind == "cheapest"}}{{t("drActCheap", "最低价商品折扣（%）")}}{{else if dd.Kind == "set_price"}}{{t("drActPrice", "一口价（元）")}}{{else}}{{dd.Kind}}{{end}}</td>
+                        <td data-label="{{ t("odDiscAmount", "金额") }}">{{money(dd.Amount, cur)}}</td>
                     </tr>
                     {{end}}
                 </tbody>

@@ -144,14 +144,6 @@
             {{end}}
             {* 批量结果区（两个动作共用）：全成功 / 部分成功 / 全跳过的摘要 + **逐条原因**写在这儿。
                刻意不自动刷新 —— 自动刷新会让「谁失败、为什么」一闪而过看不完；刷新入口由基座追加。 *}
-            {* 两个批量动作各有一个表单承载自己的字段；按钮用 hx-include 把勾选行所在的
-               列表表单一起带上（勾选框在表格里，不在批量表单里）。结果区只有一个，两个动作共用。 *}
-            <form id="ord-bulk-status-form" hidden>
-                <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
-            </form>
-            <form id="ord-bulk-cancel-form" hidden>
-                <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
-            </form>
             <div id="ord-bulk-result" role="status"></div>
             <noscript><p class="form-hint">{{t("ordWriteNoJs", "本页的流转、取消、退款、备注与两个批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
             <div class="table-wrap table-scroll" tabindex="0">
@@ -220,6 +212,12 @@
             </tbody>
         </table>
         </div>
+        </form>
+        <form id="ord-bulk-status-form" hidden>
+            <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+        </form>
+        <form id="ord-bulk-cancel-form" hidden>
+            <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     {{yield listCardClose()}}

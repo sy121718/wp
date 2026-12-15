@@ -13,6 +13,8 @@ CREATE TABLE public.discount_rules (
     ends_at timestamp with time zone,
     create_time timestamp with time zone DEFAULT now() NOT NULL,
     update_time timestamp with time zone DEFAULT now() NOT NULL,
+    conditions jsonb DEFAULT '[]'::jsonb NOT NULL,
+    actions jsonb DEFAULT '[]'::jsonb NOT NULL,
     CONSTRAINT discount_rules_status_check CHECK ((status = ANY (ARRAY[0, 1]))),
     CONSTRAINT discount_rules_window_check CHECK (((starts_at IS NULL) OR (ends_at IS NULL) OR (ends_at > starts_at)))
 );

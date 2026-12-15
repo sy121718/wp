@@ -323,7 +323,15 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 		res.ObjectsFailed = objRes.Failed
 	}()
 
-	protected, err := s.model.ListProtectedArtifactIDs(ctx)
+	var projectIDs []string
+	if s.project != nil {
+		pids, perr := s.project.ListProjectIDs(ctx)
+		if perr != nil {
+			return nil, perr
+		}
+		projectIDs = pids
+	}
+	protected, err := s.model.ListProtectedArtifactIDs(ctx, projectIDs)
 	if err != nil {
 		return nil, err
 	}

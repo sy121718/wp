@@ -17,6 +17,7 @@ type PaymentSettlement struct {
 
 // PaymentSettlementResult 记录提交后需要分发的订单状态。
 type PaymentSettlementResult struct {
+	ProjectID                                               string
 	OrderID                                                 uint64
 	OrderNo, Status, Currency, TransactionID, PaymentMethod string
 	Total, Subtotal, DiscountTotal, ShippingTotal, TaxTotal int64

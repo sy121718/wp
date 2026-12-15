@@ -6,13 +6,24 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	json "go_wp/pkg/jsonx"
 )
+
+type orderNotifyTemplatesPayload struct {
+	PendingTemplate    string `json:"pending_template"`
+	PaidTemplate       string `json:"paid_template"`
+	ProcessingTemplate string `json:"processing_template"`
+	ShippedTemplate    string `json:"shipped_template"`
+	CompletedTemplate  string `json:"completed_template"`
+	CancelledTemplate  string `json:"cancelled_template"`
+	RefundedTemplate   string `json:"refunded_template"`
+	NoteTemplate       string `json:"note_template"`
+}
 
 // defaultOrderNotifySettings 是无设置行时的默认「状态 → 模板」映射。
 func defaultOrderNotifySettings() *orderdto.OrderNotifySettingsResp {
@@ -32,27 +43,35 @@ func cleanNotifyTemplate(raw string) string {
 	return v
 }
 
-// GetOrderNotifySettings 读订单通知设置；无行给默认映射。
+// GetOrderNotifySettings 读订单通知设置；无行或未配置通知模板时给默认映射。
 func (s *Service) GetOrderNotifySettings(ctx context.Context, projectID string) (*orderdto.OrderNotifySettingsResp, error) {
 	out := defaultOrderNotifySettings()
 	if s == nil || s.orders == nil || strings.TrimSpace(projectID) == "" {
 		return out, nil
 	}
-	row, err := s.orders.GetNotifySettings(ctx, projectID)
+	row, err := s.orders.GetSettings(ctx, projectID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return out, nil
 		}
 		return nil, err
 	}
-	out.PendingTemplate = row.PendingTpl
-	out.PaidTemplate = row.PaidTpl
-	out.ProcessingTemplate = row.ProcessingTpl
-	out.ShippedTemplate = row.ShippedTpl
-	out.CompletedTemplate = row.CompletedTpl
-	out.CancelledTemplate = row.CancelledTpl
-	out.RefundedTemplate = row.RefundedTpl
-	out.NoteTemplate = row.NoteTpl
+	var rawMap map[string]any
+	if len(row.NotifyTemplates) == 0 || json.Unmarshal(row.NotifyTemplates, &rawMap) != nil || len(rawMap) == 0 {
+		return out, nil
+	}
+	var p orderNotifyTemplatesPayload
+	if err := json.Unmarshal(row.NotifyTemplates, &p); err != nil {
+		return out, nil
+	}
+	out.PendingTemplate = p.PendingTemplate
+	out.PaidTemplate = p.PaidTemplate
+	out.ProcessingTemplate = p.ProcessingTemplate
+	out.ShippedTemplate = p.ShippedTemplate
+	out.CompletedTemplate = p.CompletedTemplate
+	out.CancelledTemplate = p.CancelledTemplate
+	out.RefundedTemplate = p.RefundedTemplate
+	out.NoteTemplate = p.NoteTemplate
 	return out, nil
 }
 
@@ -66,17 +85,23 @@ func (s *Service) SaveOrderNotifySettings(ctx context.Context, projectID string,
 	if projectID == "" {
 		return orderenums.Err(orderenums.ErrProjectRequired)
 	}
-	now := time.Now().UTC()
-	row := &ordermodel.NotifySettingsEntity{
-		ID: uuid.NewString(), ProjectID: projectID,
-		PendingTpl: cleanNotifyTemplate(in.PendingTemplate), PaidTpl: cleanNotifyTemplate(in.PaidTemplate),
-		ProcessingTpl: cleanNotifyTemplate(in.ProcessingTemplate), ShippedTpl: cleanNotifyTemplate(in.ShippedTemplate),
-		CompletedTpl: cleanNotifyTemplate(in.CompletedTemplate), CancelledTpl: cleanNotifyTemplate(in.CancelledTemplate),
-		RefundedTpl: cleanNotifyTemplate(in.RefundedTemplate), NoteTpl: cleanNotifyTemplate(in.NoteTemplate),
-		CreateTime: now, UpdateTime: now,
+	payload := orderNotifyTemplatesPayload{
+		PendingTemplate:    cleanNotifyTemplate(in.PendingTemplate),
+		PaidTemplate:       cleanNotifyTemplate(in.PaidTemplate),
+		ProcessingTemplate: cleanNotifyTemplate(in.ProcessingTemplate),
+		ShippedTemplate:    cleanNotifyTemplate(in.ShippedTemplate),
+		CompletedTemplate:  cleanNotifyTemplate(in.CompletedTemplate),
+		CancelledTemplate:  cleanNotifyTemplate(in.CancelledTemplate),
+		RefundedTemplate:   cleanNotifyTemplate(in.RefundedTemplate),
+		NoteTemplate:       cleanNotifyTemplate(in.NoteTemplate),
 	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	now := time.Now().UTC()
 	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
-		if err := s.orders.UpsertNotifySettingsTx(ctx, tx, row); err != nil {
+		if err := s.orders.UpsertNotifyTemplatesTx(ctx, tx, projectID, raw, now); err != nil {
 			return err
 		}
 		return s.orders.InsertOrderSettingAuditTx(ctx, tx, projectID, "order_notify", operatorID, operatorName, now)

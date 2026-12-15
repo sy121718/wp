@@ -667,6 +667,14 @@
       "remark": "admin/payment/settings.html"
     },
     {
+      "key": "payNilProject",
+      "value": "No site project yet. Create one in Pages first.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin.payment",
+      "remark": "admin/payment/settings.html"
+    },
+    {
       "key": "payNoLimit",
       "value": "No limit",
       "scope": "admin_ui",

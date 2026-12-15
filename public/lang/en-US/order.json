@@ -1515,6 +1515,30 @@
       "remark": "discount-rules"
     },
     {
+      "key": "discAddAct",
+      "value": "Add action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "discAddCond",
+      "value": "Add condition",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "discAllOrd",
+      "value": "All orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
       "key": "discCond",
       "value": "Conditions",
       "scope": "admin_ui",
@@ -1537,6 +1561,14 @@
       "httpCode": 200,
       "category": "order",
       "remark": "discount-rules"
+    },
+    {
+      "key": "discDelAsk",
+      "value": "Delete this discount rule? It takes effect immediately without affecting existing orders.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
     },
     {
       "key": "discEdit",
@@ -1619,6 +1651,14 @@
       "remark": "discount-rules"
     },
     {
+      "key": "discPrioHint",
+      "value": "Lower numbers match earlier (default 100).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
       "key": "discPriority",
       "value": "Priority",
       "scope": "admin_ui",
@@ -1633,6 +1673,38 @@
       "httpCode": 200,
       "category": "order",
       "remark": "discount-rules"
+    },
+    {
+      "key": "discScopeTip",
+      "value": "Evaluated in ascending priority; stacked independently from coupons and membership discounts.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "discStackMode",
+      "value": "Stacking",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "discStackNo",
+      "value": "Exclusive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "discStackYes",
+      "value": "Stackable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
     },
     {
       "key": "discStackable",
@@ -1667,12 +1739,364 @@
       "remark": "discount-rules"
     },
     {
+      "key": "discStopTag",
+      "value": "Stop further",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
       "key": "discTitle",
       "value": "Discount rules",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
       "remark": "discount-rules"
+    },
+    {
+      "key": "discWindow",
+      "value": "Active window",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drActBogo",
+      "value": "Buy X get Y",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drActCheap",
+      "value": "Cheapest item (%)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drActFixed",
+      "value": "Fixed amount (CNY)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drActFreeShip",
+      "value": "Free shipping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drActPct",
+      "value": "Percentage off (%)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drActPrice",
+      "value": "Set price (CNY)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondCat",
+      "value": "Categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondCntry",
+      "value": "Shipping country",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondDate",
+      "value": "Date range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondFirst",
+      "value": "First order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondItems",
+      "value": "Min items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondLogin",
+      "value": "Logged in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondOrders",
+      "value": "Min orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondPay",
+      "value": "Payment method",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondProd",
+      "value": "Products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondProv",
+      "value": "Shipping province",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondRole",
+      "value": "User roles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondSKU",
+      "value": "SKUs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondSpent",
+      "value": "Min total spent (CNY)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondSub",
+      "value": "Min subtotal (CNY)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondTime",
+      "value": "Time range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drCondWeek",
+      "value": "Weekdays",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhActVal",
+      "value": "Percent / Amount (CNY)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhBogo",
+      "value": "Fill buy qty, get qty, and get %",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhBool",
+      "value": "1 for yes, 0 for no",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhBuy",
+      "value": "Buy qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhCntry",
+      "value": "2-letter code, e.g. CN, US",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhDate",
+      "value": "e.g. 2026-12-01,2026-12-31",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhDefault",
+      "value": "Select condition type then fill value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhGet",
+      "value": "Get qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhGetPct",
+      "value": "Get discount % (100=free)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhIDs",
+      "value": "Comma-separated IDs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhInt",
+      "value": "Integer, e.g. 3",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhNone",
+      "value": "No value needed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhPay",
+      "value": "e.g. stripe, wechat, mock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhPct",
+      "value": "1-100 (10 means 10% off)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhProv",
+      "value": "Province/state codes, comma-separated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhRoles",
+      "value": "Role codes, comma-separated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhSKUs",
+      "value": "SKUs, comma-separated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhTime",
+      "value": "e.g. 09:00,18:00",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhWeek",
+      "value": "1-7, comma-separated (e.g. 6,7)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
+    },
+    {
+      "key": "drPhYuan",
+      "value": "Amount in CNY, e.g. 99 or 9.9",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "discounts"
     },
     {
       "key": "odAdjNew",

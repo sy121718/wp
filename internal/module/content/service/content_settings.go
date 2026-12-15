@@ -2,56 +2,64 @@ package contentservice
 
 import (
 	"context"
-	"errors"
+	"strings"
 	"time"
-
-	"github.com/google/uuid"
-	"gorm.io/gorm"
 
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
-	contentmodel "go_wp/internal/module/content/model"
+	json "go_wp/pkg/jsonx"
 )
 
 const (
-	defaultArticlePageSize = 20
-	maxArticlePageSize     = 100
+	defaultArticlePageSize   = 20
+	maxArticlePageSize       = 100
+	contentSettingsNamespace = "content"
 )
 
-// GetContentSettings 读文章设置；无行或无工程时给默认值（20/页）。
+type contentModuleSettingsPayload struct {
+	ArticlePageSize int `json:"article_page_size"`
+}
+
+// GetContentSettings 从 projects.settings.modules.content 读文章设置；未配置或无工程时给默认值（20/页）。
 func (s *Service) GetContentSettings(ctx context.Context, projectID string) (*contentdto.ContentSettingsResp, error) {
-	if projectID == "" {
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" || s == nil || s.moduleSettings == nil {
 		return &contentdto.ContentSettingsResp{ArticlePageSize: defaultArticlePageSize}, nil
 	}
-	row, err := s.m.GetSettings(ctx, projectID)
+	raw, err := s.moduleSettings.GetModuleSettings(ctx, projectID, contentSettingsNamespace)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return &contentdto.ContentSettingsResp{ArticlePageSize: defaultArticlePageSize}, nil
-		}
 		return nil, err
 	}
-	size := row.ArticlePageSize
+	if len(raw) == 0 {
+		return &contentdto.ContentSettingsResp{ArticlePageSize: defaultArticlePageSize}, nil
+	}
+	var p contentModuleSettingsPayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return &contentdto.ContentSettingsResp{ArticlePageSize: defaultArticlePageSize}, nil
+	}
+	size := p.ArticlePageSize
 	if size < 1 || size > maxArticlePageSize {
 		size = defaultArticlePageSize
 	}
 	return &contentdto.ContentSettingsResp{ArticlePageSize: size}, nil
 }
 
-// SaveContentSettings 保存文章设置并写设置审计。
+// SaveContentSettings 保存文章设置到 projects.settings.modules.content 并写设置审计。
 func (s *Service) SaveContentSettings(ctx context.Context, projectID string, in *contentdto.ContentSettingsResp,
 	operatorID, operatorName string) error {
-	if in == nil || in.ArticlePageSize < 1 || in.ArticlePageSize > maxArticlePageSize {
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" || s == nil || s.moduleSettings == nil || in == nil || in.ArticlePageSize < 1 || in.ArticlePageSize > maxArticlePageSize {
 		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
-	now := time.Now().UTC()
-	row := &contentmodel.SettingsEntity{
-		ID: uuid.NewString(), ProjectID: projectID, ArticlePageSize: in.ArticlePageSize,
-		CreateTime: now, UpdateTime: now,
+	raw, err := json.Marshal(contentModuleSettingsPayload{ArticlePageSize: in.ArticlePageSize})
+	if err != nil {
+		return err
 	}
-	return s.m.Transaction(ctx, projectID, func(tx *gorm.DB) error {
-		if err := s.m.UpsertSettingsTx(ctx, tx, row); err != nil {
-			return err
-		}
-		return s.m.InsertContentSettingAuditTx(ctx, tx, projectID, "article_page_size", operatorID, operatorName, now)
-	})
+	if err := s.moduleSettings.SaveModuleSettings(ctx, projectID, contentSettingsNamespace, raw); err != nil {
+		return err
+	}
+	if s.m != nil {
+		return s.m.InsertContentSettingAudit(ctx, projectID, "article_page_size", operatorID, operatorName, time.Now().UTC())
+	}
+	return nil
 }

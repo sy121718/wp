@@ -22,6 +22,7 @@ type Service struct {
 	membership membershipcontract.Reader
 
 	shippingPolicy projectcontract.ShippingPolicyReader
+	moduleSettings projectcontract.ModuleSettingsPort
 
 	codec cookieCodec
 
@@ -48,11 +49,21 @@ func NewService(
 		shippingPolicy: shippingPolicy,
 		codec:          cookieCodec{secret: []byte(secret)},
 	}
+	if ms, ok := shippingPolicy.(projectcontract.ModuleSettingsPort); ok && ms != nil {
+		svc.moduleSettings = ms
+	}
 	if db != nil {
 		svc.snapshots = cartmodel.NewModel(db)
 	}
 	svc.mail = mail
 	return svc
+}
+
+// LinkModuleSettings 注入工程级模块设置读写口（projects.settings.modules.cart）。
+func (s *Service) LinkModuleSettings(port projectcontract.ModuleSettingsPort) {
+	if s != nil && port != nil {
+		s.moduleSettings = port
+	}
 }
 
 var _ cartcontract.CartService = (*Service)(nil)

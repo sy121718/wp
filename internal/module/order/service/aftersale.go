@@ -79,7 +79,11 @@ func (s *Service) createAftersaleTx(ctx context.Context, tx *gorm.DB, order *ord
 	} else if order.FrozenAt != nil || !aftersaleOrderEligible(order.Status) {
 		return 0, orderenums.Err(orderenums.ErrStatusTransition)
 	}
-	if req.RefundAmount > order.Total+order.CustomerShippingFee {
+	maxRefund := order.Total
+	if delta := order.CustomerShippingFee - order.ShippingTotal; delta > 0 {
+		maxRefund += delta
+	}
+	if req.RefundAmount > maxRefund {
 		return 0, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	now := time.Now().UTC()

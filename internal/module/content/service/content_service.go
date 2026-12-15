@@ -43,6 +43,7 @@ type Service struct {
 	// 两者都由组合根晚接，缺任一只影响链接精度，不影响内容读写。
 	publishedLocator presentationcontract.PublishedEntityLocator
 	projects         projectcontract.ProjectReader
+	moduleSettings   projectcontract.ModuleSettingsPort
 }
 
 func (s *Service) notifyContentChanged(ctx context.Context, e *contentmodel.Entity) {
@@ -72,6 +73,8 @@ type ContentLinkDeps struct {
 	PublishedLocator presentationcontract.PublishedEntityLocator
 	// Projects 是工程读口：实体未发布时按站点 URL 模式回退生成详情路径。
 	Projects projectcontract.ProjectReader
+	// ModuleSettings 是工程级模块设置读写口（文章分页条数等存于 projects.settings.modules.content）。
+	ModuleSettings projectcontract.ModuleSettingsPort
 	// SourceTranslator 是内容译文读口（sys_localization 已审译文）。
 	SourceTranslator l10n.SourceTranslator
 }
@@ -89,6 +92,14 @@ func (s *Service) Link(d ContentLinkDeps) {
 	}
 	if d.Projects != nil {
 		s.projects = d.Projects
+		if s.moduleSettings == nil {
+			if ms, ok := d.Projects.(projectcontract.ModuleSettingsPort); ok {
+				s.moduleSettings = ms
+			}
+		}
+	}
+	if d.ModuleSettings != nil {
+		s.moduleSettings = d.ModuleSettings
 	}
 	if d.SourceTranslator != nil {
 		s.translator = d.SourceTranslator

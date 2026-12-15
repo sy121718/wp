@@ -236,7 +236,7 @@ func (h *Handle) enabledWarehouses(ctx context.Context, projectID string) []*inv
 		if w == nil || strings.TrimSpace(w.ID) == "" {
 			continue
 		}
-		if w.Status != "" && w.Status != "enabled" {
+		if w.Status != "" && w.Status != "active" {
 			continue
 		}
 		out = append(out, w)
