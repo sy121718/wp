@@ -58,7 +58,7 @@ var sizeTokenPresets = map[string]SizeTokens{
 	},
 	"md": {
 		Padding:  "var(--sky-space-5, 10px) var(--sky-space-7, 20px)",
-		FontSize: "var(--sky-fs-lg, 1rem)",
+		FontSize: "var(--sky-fs-lg, 1.125rem)",
 		Radius:   "var(--sky-radius-lg, 8px)",
 		Gap:      "var(--sky-space-4, 8px)",
 	},

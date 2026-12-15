@@ -325,7 +325,35 @@ func themeVars(t *ThemeSettings) []string {
 	if sec, ok := surfaceShade(c.Text, c.Surface, 75); ok {
 		add("c-text-secondary", sec)
 	}
+	if deep, ok := surfaceShade(c.Primary, "#000000", 84); ok {
+		add("c-primary-deep", deep)
+	}
+	if weak, ok := surfaceShade(c.Primary, c.Background, 14); ok {
+		add("c-primary-weak", weak)
+	}
+	if target := onColorFor(c.Primary); target != "" {
+		add("c-on-primary", target)
+	}
+	if muted, ok := surfaceShade(c.Text, c.Background, 68); ok {
+		add("c-text-muted", muted)
+	}
+	if strong, ok := surfaceShade(c.Border, c.Text, 78); ok {
+		add("c-border-strong", strong)
+	}
+	if soft, ok := surfaceShade(c.Background, c.Text, 96); ok {
+		add("c-bg-soft", soft)
+	}
 	add("c-border", c.Border)
+	for _, tok := range []struct{ name, val string }{
+		{"space-1", "4px"}, {"space-2", "8px"}, {"space-3", "12px"}, {"space-4", "16px"},
+		{"space-5", "20px"}, {"space-6", "24px"}, {"space-7", "32px"}, {"space-8", "40px"},
+		{"space-9", "48px"}, {"space-10", "64px"},
+		{"fs-xs", "12px"}, {"fs-sm", "14px"}, {"fs-md", "16px"}, {"fs-lg", "18px"},
+		{"fs-xl", "20px"}, {"fs-2xl", "24px"}, {"fs-3xl", "30px"},
+		{"radius-pill", "9999px"},
+	} {
+		add(tok.name, tok.val)
+	}
 
 	h := t.Typography.Heading
 	add("heading-color", h.Color)
