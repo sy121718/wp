@@ -4,6 +4,7 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{t("redirTitle", "重定向管理")}}{{end}}
 {{block topbarTitle()}}{{t("redirTitle", "重定向管理")}}{{end}}
 {{block body()}}
@@ -27,7 +28,7 @@
 
     {{if selectedProject != ""}}
     {{yield listFilterOpen()}}
-        <form class="filter-fields" method="get" action="/admin/page-redirects">
+        <form class="filter-fields" method="get" action="/admin/page-redirects" data-auto-filter>
             {{if len(projects) > 1}}
             <div class="filter-field">
                 <label for="project-select">{{t("redirLblProject", "站点")}}</label>
@@ -40,30 +41,19 @@
             {{else}}
             <input type="hidden" name="project" value="{{selectedProject}}">
             {{end}}
-            <div class="filter-field">
-                <label for="redir-keyword">{{t("redirFltKw", "关键词")}}</label>
-                <input type="search" class="form-input" id="redir-keyword" name="keyword" value="{{filterKW}}" placeholder="{{t("redirFltKwPh", "源路径 / 目标路径")}}">
-            </div>
-            <div class="filter-field">
-                <label for="redir-status">{{t("redirCodeLbl", "状态码")}}</label>
-                <select class="form-select" id="redir-status" name="status">
-                    <option value="">{{t("redirFltAll", "全部")}}</option>
-                    <option value="301"{{if filterStatus == "301"}} selected{{end}}>301</option>
-                    <option value="302"{{if filterStatus == "302"}} selected{{end}}>302</option>
-                </select>
-            </div>
-            <div class="filter-field">
-                <label for="redir-enabled">{{t("redirEnabledLbl", "状态")}}</label>
-                <select class="form-select" id="redir-enabled" name="enabled">
-                    <option value="">{{t("redirFltAll", "全部")}}</option>
-                    <option value="enabled"{{if filterEnabled == "enabled"}} selected{{end}}>{{t("redirStateOn", "启用")}}</option>
-                    <option value="disabled"{{if filterEnabled == "disabled"}} selected{{end}}>{{t("redirStateOff", "停用")}}</option>
-                </select>
-            </div>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-sm">{{t("pgListFltSubmit", "筛选")}}</button>
-                <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.redirects", "project", selectedProject) }}">{{t("pgListFltReset", "重置")}}</a>
-            </div>
+            {{yield searchField(id="redir-keyword", name="keyword", value=filterKW, label=t("redirFltKw", "关键词"), placeholder=t("redirFltKwPh", "源路径 / 目标路径"), ariaLabel=t("redirFltKw", "关键词"))}}
+            {{yield segmentedOpen(label=t("redirCodeLbl", "状态码"), ariaLabel=t("redirCodeLbl", "状态码"))}}
+                {{yield segmentedOpt(name="status", value="", label=t("redirFltAll", "全部"), checked=filterStatus == "")}}
+                {{yield segmentedOpt(name="status", value="301", label="301", checked=filterStatus == "301")}}
+                {{yield segmentedOpt(name="status", value="302", label="302", checked=filterStatus == "302")}}
+            {{yield segmentedClose()}}
+            {{yield segmentedOpen(label=t("redirEnabledLbl", "状态"), ariaLabel=t("redirEnabledLbl", "状态"))}}
+                {{yield segmentedOpt(name="enabled", value="", label=t("redirFltAll", "全部"), checked=filterEnabled == "")}}
+                {{yield segmentedOpt(name="enabled", value="enabled", label=t("redirStateOn", "启用"), checked=filterEnabled == "enabled")}}
+                {{yield segmentedOpt(name="enabled", value="disabled", label=t("redirStateOff", "停用"), checked=filterEnabled == "disabled")}}
+            {{yield segmentedClose()}}
+            {{hasFilter := filterKW != "" || filterStatus != "" || filterEnabled != ""}}
+            {{yield filterReset(href=route("admin.page.redirects", "project", selectedProject), active=hasFilter)}}
         </form>
     {{yield listFilterClose()}}
 

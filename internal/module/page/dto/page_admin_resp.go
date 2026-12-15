@@ -47,9 +47,10 @@ type PagesPageResp struct {
 
 	FilteredLang bool
 
-	FilterKeyword string
-	FilterStatus  string
-	Pagination    pagination.Page
+	FilterKeyword  string
+	FilterStatus   string
+	FilterStatuses []string
+	Pagination     pagination.Page
 
 	StaleOverview *StaleOverviewResp
 }

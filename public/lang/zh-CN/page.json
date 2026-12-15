@@ -923,6 +923,62 @@
       "remark": "admin/page/pages.html: 全站待重建清单「未上线」标记"
     },
     {
+      "key": "pgKindArchive",
+      "value": "归档页",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "pgKindArticle",
+      "value": "文章页",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "pgKindHome",
+      "value": "首页",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "pgKindNotFound",
+      "value": "404 页",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "pgKindPage",
+      "value": "页面",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "pgKindSearch",
+      "value": "搜索页",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "pgKindTag",
+      "value": "标签页",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
       "key": "pgLangsActExcl",
       "value": "排除",
       "scope": "admin_ui",

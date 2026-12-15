@@ -34,21 +34,23 @@ type ListReq struct {
 
 	ActionTargetsOnly bool `form:"actionTargetsOnly" json:"actionTargetsOnly"`
 
-	Keyword string `form:"keyword" json:"keyword"`
-	Status  string `form:"status" json:"status"`
-	Page    int    `form:"page" json:"page"`
-	Limit   int    `form:"limit" json:"limit"`
+	Keyword  string   `form:"keyword" json:"keyword"`
+	Status   string   `form:"-" json:"status"`
+	Statuses []string `form:"status" json:"statuses"`
+	Page     int      `form:"page" json:"page"`
+	Limit    int      `form:"limit" json:"limit"`
 }
 
 type PageListQueryReq struct {
-	Project   string `form:"project"`
-	ProjectID string `form:"projectId"`
-	Lang      string `form:"lang"`
-	State     string `form:"state"`
-	Keyword   string `form:"keyword"`
-	Status    string `form:"status"`
-	Page      string `form:"page"`
-	Limit     string `form:"limit"`
+	Project   string   `form:"project"`
+	ProjectID string   `form:"projectId"`
+	Lang      string   `form:"lang"`
+	State     string   `form:"state"`
+	Keyword   string   `form:"keyword"`
+	Status    string   `form:"-" `
+	Statuses  []string `form:"status"`
+	Page      string   `form:"page"`
+	Limit     string   `form:"limit"`
 }
 
 // PagesStaleQueryReq 是全站待重建清单页的筛选与分页查询参数。

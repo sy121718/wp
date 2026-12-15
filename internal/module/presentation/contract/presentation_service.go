@@ -68,6 +68,8 @@ type PresentationService interface {
 	SubmitSiteForm(ctx context.Context, req *presentationdto.SiteFormSubmitReq, allows func(*publish.GuardMeta, string) bool) error
 
 	FormInbox(ctx context.Context, req *presentationdto.SiteFormInboxQuery) (*SiteFormInbox, error)
+	// FormInboxExport 取当前筛选下的全部收件（上限 5000 行）并组装 CSV 字节，供导出下载。
+	FormInboxExport(ctx context.Context, req *presentationdto.SiteFormInboxQuery) ([]byte, error)
 
 	UpdateFormSubmissionStatus(ctx context.Context, req *presentationdto.SiteFormInboxStatusFormReq) error
 

@@ -1,6 +1,7 @@
 {* admin/page/pages_stale.html — 全站待重建清单整页：列表页只留入口徽章，清单在这里，支持筛选与重建。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("pgImpactHeading", "全站待重建")}}{{end}}
 {{block topbarTitle()}}{{t("pgImpactHeading", "全站待重建")}}{{end}}
@@ -20,7 +21,7 @@
 
     {{if isset(.Projects) && len(.Projects) > 0}}
     {{yield listFilterOpen()}}
-        <form class="filter-fields" method="get" action="/admin/pages/stale">
+        <form class="filter-fields" method="get" action="/admin/pages/stale" data-auto-filter>
             {{if len(.Projects) > 1}}
             <div class="filter-field">
                 <label for="stale-project-filter">{{t("pgListFilterPrj", "站点工程")}}</label>
@@ -34,14 +35,8 @@
             {{else}}
             <input type="hidden" name="project" value="{{selectedProj}}">
             {{end}}
-            <div class="filter-field">
-                <label for="stale-keyword-filter">{{t("pgFilterKwLbl", "路径关键字")}}</label>
-                <input type="search" class="form-input" id="stale-keyword-filter" name="keyword" value="{{filterKW}}" placeholder="{{t("pgStaleKwPh", "路径 / 工程")}}">
-            </div>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-sm">{{t("pgListFltSubmit", "筛选")}}</button>
-                <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.stale") }}">{{t("pgListFltReset", "重置")}}</a>
-            </div>
+            {{yield searchField(id="stale-keyword-filter", name="keyword", value=filterKW, placeholder=t("pgStaleKwPh", "路径 / 工程"), label=t("pgFilterKwLbl", "路径关键字"))}}
+            {{yield filterReset(href=route("admin.page.stale"), active=(selectedProj != "" || filterKW != ""))}}
         </form>
     {{yield listFilterClose()}}
     {{end}}

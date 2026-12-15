@@ -1,9 +1,12 @@
 package presentationservice
 
 import (
+	"bytes"
 	"context"
+	"encoding/csv"
 	"fmt"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -279,4 +282,63 @@ func (s *Service) writeFormSubmissions(ctx context.Context, projectID string, id
 		}
 		return nil
 	})
+}
+
+// formInboxExportMaxRows 是导出上限：超过的收件请先缩小筛选（状态 / 表单 / 页面）。
+const formInboxExportMaxRows = 5000
+
+// FormInboxExport 按当前筛选逐页取全部收件（上限 formInboxExportMaxRows），组装成 CSV 字节。
+// 列 = 收件时间 / 来源页面 / 表单实例 / 状态 + 各收件字段名并集（字典序）；带 UTF-8 BOM。
+func (s *Service) FormInboxExport(ctx context.Context, req *presentationdto.SiteFormInboxQuery) ([]byte, error) {
+	if req == nil {
+		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	const pageSize = 100
+	rows := make([]presentationcontract.SiteFormReceipt, 0, pageSize)
+	for page := 1; len(rows) < formInboxExportMaxRows; page++ {
+		scoped := *req
+		scoped.Page, scoped.Limit = page, pageSize
+		inbox, err := s.FormInbox(ctx, &scoped)
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, inbox.Rows...)
+		if len(inbox.Rows) < pageSize {
+			break
+		}
+	}
+	if len(rows) > formInboxExportMaxRows {
+		rows = rows[:formInboxExportMaxRows]
+	}
+	return formInboxCSV(rows), nil
+}
+
+// formInboxCSV 把收件列表写进 CSV：列 = 固定头 + 全部出现过的字段名并集（字典序）。
+func formInboxCSV(rows []presentationcontract.SiteFormReceipt) []byte {
+	seen := make(map[string]struct{}, 8)
+	for _, row := range rows {
+		for name := range row.Fields {
+			seen[name] = struct{}{}
+		}
+	}
+	fields := make([]string, 0, len(seen))
+	for name := range seen {
+		fields = append(fields, name)
+	}
+	sort.Strings(fields)
+
+	var buf bytes.Buffer
+	writer := csv.NewWriter(&buf)
+	_ = writer.Write(append([]string{"收件时间", "来源页面", "表单实例", "状态"}, fields...))
+	for _, row := range rows {
+		line := make([]string, 0, 4+len(fields))
+		line = append(line, row.CreatedAt.Local().Format("2006-01-02 15:04:05"), row.PagePath, row.Instance, row.Status)
+		for _, name := range fields {
+			line = append(line, row.Fields[name])
+		}
+		_ = writer.Write(line)
+	}
+	writer.Flush()
+	// 前置 BOM 让 Excel 按 UTF-8 打开，否则中文列名会变乱码。
+	return append([]byte("\ufeff"), buf.Bytes()...)
 }

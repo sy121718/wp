@@ -128,6 +128,7 @@ func (m *PresentationModule) Setup() {
 		p.AdminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInbox)
 		p.AdminPages.Fragment().POST("/pages/form-inbox/status", mw.CasbinMiddlewareForPathAs("/admin/pages/form-inbox", http.MethodGet), builtin.DataRuleContextMiddleware(), formHandle.FormInboxUpdateStatus)
 		p.AdminPages.Fragment().POST("/pages/form-inbox/bulk-status", mw.CasbinMiddlewareForPathAs("/admin/pages/form-inbox", http.MethodGet), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkStatus)
+		p.AdminPages.GET("/pages/form-inbox/export", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxExport)
 		p.AdminPages.Fragment().POST("/pages/form-inbox/bulk-delete", mw.CasbinMiddlewareForPathAs("/admin/pages/form-inbox", http.MethodGet), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkDelete)
 	}
 	// 站点表单提交（core.form 收件）：访客面，独立于后台 /api/presentation 组。

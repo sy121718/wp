@@ -1,4 +1,5 @@
 {{extends "../layout.html"}}
+{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{t("trfSearch", "搜索表现")}}{{end}}
 {{block topbarTitle()}}{{t("trfSearch", "搜索表现")}}{{end}}
 {{block body()}}
@@ -7,7 +8,7 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <form class="page-context" method="get" action="/admin/traffic/search">
+            <form class="page-context" method="get" action="/admin/traffic/search" data-auto-filter>
                 {{if len(.Projects) > 1}}
                 <label class="sr-only" for="search-project">{{t("trfProject", "工程")}}</label>
                 <select class="form-select" id="search-project" name="project">
@@ -18,13 +19,12 @@
                 {{else}}
                 <input type="hidden" name="project" value="{{sel}}">
                 {{end}}
-                <label class="sr-only" for="search-days">{{t("trfDays", "天数")}}</label>
-                <select class="form-select" id="search-days" name="days">
-                    <option value="7"{{if days == 7}} selected{{end}}>{{t("trfDays7", "近 7 天")}}</option>
-                    <option value="28"{{if days == 28}} selected{{end}}>{{t("trfDays28", "近 28 天")}}</option>
-                    <option value="90"{{if days == 90}} selected{{end}}>{{t("trfDays90", "近 90 天")}}</option>
-                </select>
-                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+                {{yield segmentedOpen(ariaLabel=t("trfDays", "天数"))}}
+                    {{yield segmentedOpt(name="days", value="7", label=t("trfDays7", "近 7 天"), checked=days == 7)}}
+                    {{yield segmentedOpt(name="days", value="28", label=t("trfDays28", "近 28 天"), checked=days == 28)}}
+                    {{yield segmentedOpt(name="days", value="90", label=t("trfDays90", "近 90 天"), checked=days == 90)}}
+                {{yield segmentedClose()}}
+                <noscript><button type="submit" class="btn">{{t("trfApply", "查看")}}</button></noscript>
             </form>
         </div>
     </header>

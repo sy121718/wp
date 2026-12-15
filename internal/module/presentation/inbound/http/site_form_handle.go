@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"net/http"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -144,4 +145,20 @@ func (h *SiteFormHandle) hashIP(ip string) string {
 	}
 	sum := sha256.Sum256([]byte(h.pepper + "\x00" + ip))
 	return hex.EncodeToString(sum[:16])
+}
+
+// FormInboxExport 把当前筛选下的表单收件导出为 CSV（列与组装在 service，控制器只做出口）。
+func (h *Handle) FormInboxExport(c *web.Ctx) {
+	req, err := binding.ParseQuery[presentationdto.SiteFormInboxQuery](c)
+	if err != nil {
+		pageview.FailParam(c, "presentation")
+		return
+	}
+	data, err := h.svc.FormInboxExport(c.Request().Context(), req)
+	if err != nil {
+		pageview.FailScene(c, "presentation", err)
+		return
+	}
+	c.SetHeader("Content-Disposition", "attachment; filename=form-inbox.csv")
+	c.Bytes(http.StatusOK, "text/csv; charset=utf-8", data)
 }

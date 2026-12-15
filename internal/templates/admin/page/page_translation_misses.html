@@ -13,7 +13,7 @@
 
     {{if len(.Projects) > 0}}
     {{yield listFilterOpen()}}
-        <form class="filter-fields" method="get" action="/admin/page-translation-misses">
+        <form class="filter-fields" method="get" action="/admin/page-translation-misses" data-auto-filter>
             <div class="filter-field">
                 <label for="miss-project">{{t("pgMissFilterPrj", "站点工程")}}</label>
                 <select class="form-select" id="miss-project" name="project">
@@ -22,9 +22,9 @@
                     {{end}}
                 </select>
             </div>
-            <div class="filter-actions">
+            <noscript><div class="filter-actions">
                 <button type="submit" class="btn btn-sm btn-primary">{{t("pgMissFltSubmit", "查询")}}</button>
-            </div>
+            </div></noscript>
         </form>
     {{yield listFilterClose()}}
     {{end}}

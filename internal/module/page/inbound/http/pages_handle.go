@@ -445,48 +445,56 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 	filter, projectID, filteredProject, themeID := h.pageListScope(c, projects)
 	pg, limit := pagination.ParsePageParams(filter.Page, filter.Limit)
 
+	statuses := mergePageQueryStrings(filter.Status, filter.Statuses)
+	statusSingle := singlePageQueryString(statuses)
 	pages, paging, err := h.listPagesPaged(ctx, &pagecontract.ListReq{
 		ProjectID: projectID, ThemeID: themeID,
 		Lang: filter.Lang, LangState: filter.State,
-		Keyword: filter.Keyword, Status: filter.Status,
+		Keyword: filter.Keyword, Status: statusSingle, Statuses: statuses,
 		Page: pg, Limit: limit,
 	})
 	if err != nil {
 		return nil, err
 	}
-	rows := h.pageRowsOf(pages)
-
 	langOptions, langStates, selectedLang := pageListLangFilter(h.enabledLangsOf(ctx, projectID), filter.Lang, filter.State)
-
 	receiptPending, receiptOldest, receiptLast := h.receiptBacklog(ctx)
-
-	stale := h.staleOverview(ctx)
 	return &pagedto.PagesPageResp{
-		Title: pageenums.MsgPagesTitle, Projects: projects, Pages: rows,
-
-		SelectedProject: projectID,
-		FilteredProject: filteredProject,
-
-		LangOptions:      langOptions,
-		LangStateOptions: langStates,
-		SelectedLang:     selectedLang,
-		FilteredLang:     selectedLang != "",
-
-		FilterKeyword: strings.TrimSpace(filter.Keyword),
-		FilterStatus:  strings.TrimSpace(filter.Status),
-		Pagination:    paging,
-
-		Blueprints: h.blueprintOptions(ctx),
-
-		ReceiptPending:      receiptPending,
-		ReceiptOldest:       receiptOldest,
-		ReceiptLastConverge: receiptLast,
-		ReceiptAlert:        receiptPending > 0,
-
-		ReceiptKnown: true,
-
-		StaleOverview: stale,
+		Title: pageenums.MsgPagesTitle, Projects: projects, Pages: h.pageRowsOf(pages),
+		SelectedProject: projectID, FilteredProject: filteredProject,
+		LangOptions: langOptions, LangStateOptions: langStates, SelectedLang: selectedLang, FilteredLang: selectedLang != "",
+		FilterKeyword: strings.TrimSpace(filter.Keyword), FilterStatus: statusSingle, FilterStatuses: statuses,
+		Pagination: paging, Blueprints: h.blueprintOptions(ctx),
+		ReceiptPending: receiptPending, ReceiptOldest: receiptOldest, ReceiptLastConverge: receiptLast,
+		ReceiptAlert: receiptPending > 0, ReceiptKnown: true, StaleOverview: h.staleOverview(ctx),
 	}, nil
+}
+
+func singlePageQueryString(vals []string) string {
+	if len(vals) == 1 {
+		return vals[0]
+	}
+	return ""
+}
+
+func mergePageQueryStrings(single string, list []string) []string {
+	var out []string
+	seen := make(map[string]struct{}, len(list)+1)
+	if v := strings.TrimSpace(single); v != "" {
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	for _, raw := range list {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
 }
 
 // emptyPagesData 是首次进入、尚无工程时的确定空态（含全站待重建空态）。

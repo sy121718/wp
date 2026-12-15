@@ -543,7 +543,7 @@ func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*paginat
 	if err != nil {
 		return nil, err
 	}
-	filtered := filterPageResps(all, req.Keyword, req.Status)
+	filtered := filterPageResps(all, req.Keyword, mergePageStatuses(req.Status, req.Statuses))
 	pg, lim := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
 	paged, clamped := pagination.Slice(filtered, pg, lim)
 	return &pagination.Result[pagedto.PageResp]{
@@ -554,10 +554,45 @@ func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*paginat
 	}, nil
 }
 
-func filterPageResps(rows []pagedto.PageResp, keyword, status string) []pagedto.PageResp {
+func mergePageStatuses(single string, list []string) []string {
+	var out []string
+	seen := make(map[string]struct{}, len(list)+1)
+	if v := strings.ToLower(strings.TrimSpace(single)); v != "" {
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	for _, raw := range list {
+		v := strings.ToLower(strings.TrimSpace(raw))
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
+}
+
+func pageMatchesStatus(r pagedto.PageResp, st string) bool {
+	switch st {
+	case "published":
+		return r.ActiveArtifactID != nil
+	case "stale":
+		return r.Stale
+	case "staged":
+		return r.ActiveArtifactID == nil && r.StagedArtifactID != nil
+	case "draft":
+		return r.ActiveArtifactID == nil && r.StagedArtifactID == nil
+	default:
+		return true
+	}
+}
+
+func filterPageResps(rows []pagedto.PageResp, keyword string, statuses []string) []pagedto.PageResp {
 	kw := strings.ToLower(strings.TrimSpace(keyword))
-	st := strings.ToLower(strings.TrimSpace(status))
-	if kw == "" && st == "" {
+	if kw == "" && len(statuses) == 0 {
 		return rows
 	}
 	out := make([]pagedto.PageResp, 0, len(rows))
@@ -574,21 +609,15 @@ func filterPageResps(rows []pagedto.PageResp, keyword, status string) []pagedto.
 				continue
 			}
 		}
-		switch st {
-		case "published":
-			if r.ActiveArtifactID == nil {
-				continue
+		if len(statuses) > 0 {
+			matched := false
+			for _, st := range statuses {
+				if pageMatchesStatus(r, st) {
+					matched = true
+					break
+				}
 			}
-		case "stale":
-			if !r.Stale {
-				continue
-			}
-		case "staged":
-			if r.ActiveArtifactID != nil || r.StagedArtifactID == nil {
-				continue
-			}
-		case "draft":
-			if r.ActiveArtifactID != nil || r.StagedArtifactID != nil {
+			if !matched {
 				continue
 			}
 		}

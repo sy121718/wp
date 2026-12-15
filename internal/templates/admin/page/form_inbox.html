@@ -3,6 +3,7 @@
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
+{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{t("formInbox", "表单收件")}}{{end}}
 {{block topbarTitle()}}{{t("formInbox", "表单收件")}}{{end}}
 {{block body()}}
@@ -15,7 +16,7 @@
     <div data-write-status role="alert" hidden></div>
     {{if hasProjects || hasForms || box.PageID != ""}}
     {{yield listFilterOpen()}}
-    <form class="filter-fields" action="/admin/pages/form-inbox" method="get">
+    <form class="filter-fields" action="/admin/pages/form-inbox" method="get" data-auto-filter>
         {{if box.PageID != ""}}
             <input type="hidden" name="pageId" value="{{box.PageID}}">
             <input type="hidden" name="locale" value="{{box.Locale}}">
@@ -39,29 +40,21 @@
             <input type="hidden" name="project" value="{{box.ProjectID}}">
             {{end}}
         {{end}}
-        <div class="filter-field">
-            <label for="inbox-status">{{t("formInboxSt", "状态")}}</label>
-            <select id="inbox-status" class="form-select" name="status">
-                <option value="">{{t("formStAll", "全部状态")}}</option>
-                <option value="unread"{{if curStatus == "unread"}} selected{{end}}>{{t("formStUnread", "未读")}}</option>
-                <option value="read"{{if curStatus == "read"}} selected{{end}}>{{t("formStRead", "已读")}}</option>
-                <option value="handled"{{if curStatus == "handled"}} selected{{end}}>{{t("formStHandled", "已处理")}}</option>
-            </select>
-        </div>
-        <div class="filter-actions">
-            <button class="btn btn-sm" type="submit">{{t("pgListFltSubmit", "筛选")}}</button>
-            {{if box.PageID != ""}}
-            <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", (box.PageID), (box.Locale))) }}">{{t("pgListFltReset", "重置")}}</a>
-            {{else}}
-            <a class="btn btn-sm btn-ghost" href="/admin/pages/form-inbox">{{t("pgListFltReset", "重置")}}</a>
-            {{end}}
-        </div>
+        {{yield segmentedOpen(label=t("formInboxSt", "状态"), ariaLabel=t("formInboxSt", "状态"))}}
+            {{yield segmentedOpt(name="status", value="", label=t("formStAll", "全部状态"), checked=curStatus == "")}}
+            {{yield segmentedOpt(name="status", value="unread", label=t("formStUnread", "未读"), checked=curStatus == "unread")}}
+            {{yield segmentedOpt(name="status", value="read", label=t("formStRead", "已读"), checked=curStatus == "read")}}
+            {{yield segmentedOpt(name="status", value="handled", label=t("formStHandled", "已处理"), checked=curStatus == "handled")}}
+        {{yield segmentedClose()}}
+        {{resetHref := "/admin/pages/form-inbox"}}{{if box.PageID != ""}}{{resetHref = sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", (box.PageID), (box.Locale))}}{{end}}
+        {{yield filterReset(href=resetHref, active=curStatus != "")}}
     </form>
     {{yield listFilterClose()}}
     {{end}}
 
     {{yield listCardOpen()}}
         <span class="text-mute text-sm">{{box.ProjectName}}{{if box.PageID != ""}} · <code>{{box.Path}}</code> · {{box.Locale}}{{end}}</span>
+        <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus) }}">{{t("formExportCsv", "导出 CSV")}}</a>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}">{{t("pgListListHead", "页面列表")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}

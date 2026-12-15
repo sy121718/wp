@@ -238,7 +238,6 @@ func TestContentListFilterI18nKeysSeeded(t *testing.T) {
 		"artsFilterHint",
 		"artsFilterEmpty",
 		"pgListFilterPrj",
-		"pgListFltSubmit",
 		"pgListFltReset",
 		"pgListNilPrjTtl",
 		"blkFltKeyword",
