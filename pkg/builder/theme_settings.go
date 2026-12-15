@@ -180,6 +180,11 @@ type ThemeColors struct {
 	Background string `json:"background,omitempty"`
 	Surface    string `json:"surface,omitempty"`
 	Border     string `json:"border,omitempty"`
+
+	// Dark 是可选的显式暗色色板；未填但开启 auto/toggle 时按亮色板自动派生初值。
+	Dark *ThemeColors `json:"dark,omitempty"`
+
+	ColorSchemeMode string `json:"colorSchemeMode,omitempty"`
 }
 
 type ThemeTypography struct {
@@ -188,6 +193,19 @@ type ThemeTypography struct {
 	Body ThemeBodyStyle `json:"body,omitempty"`
 
 	Link ThemeLinkStyle `json:"link,omitempty"`
+
+	// Scale 是可选排版比例尺（如 1.2 / 1.25），驱动 --sky-fs-* 流体字号。
+	Scale string `json:"scale,omitempty"`
+
+	// CustomFonts 登记自托管 .woff2 字体（family + url），编译期输出 @font-face。
+	CustomFonts []ThemeCustomFont `json:"customFonts,omitempty"`
+}
+
+type ThemeCustomFont struct {
+	Family string `json:"family,omitempty"`
+	URL    string `json:"url,omitempty"`
+	Weight string `json:"weight,omitempty"`
+	Style  string `json:"style,omitempty"`
 }
 
 type ThemeHeadingStyle struct {
@@ -537,6 +555,37 @@ func ThemeVarsCSS(t *ThemeSettings) string {
 	}
 	out := ":root{\n  " + strings.Join(vars, ";\n  ") + ";\n}"
 
+	mode := strings.ToLower(strings.TrimSpace(t.Colors.ColorSchemeMode))
+	if mode == "" {
+		mode = "light"
+	}
+	if mode == "auto" || mode == "toggle" || mode == "dark" {
+		dv := darkVarsCSS(t.Colors, t.Colors.Dark)
+		if len(dv) > 0 {
+			body := ":root{\n  " + strings.Join(dv, ";\n  ") + ";\n}"
+			if mode == "auto" {
+				out += "\n@media (prefers-color-scheme: dark){\n" + body + "\n}"
+			}
+			if mode == "toggle" || mode == "auto" {
+				out += "\n:root[data-theme=\"dark\"]{\n  " + strings.Join(dv, ";\n  ") + ";\n}"
+			} else if mode == "dark" {
+				out += "\n" + body
+			}
+		}
+	}
+	if fonts := customFontsCSS(t.Typography.CustomFonts); fonts != "" {
+		out += "\n" + fonts
+	}
+	if scale := strings.TrimSpace(t.Typography.Scale); scale != "" {
+		if v, err := strconv.ParseFloat(scale, 64); err == nil && v >= 1.05 && v <= 1.6 {
+			base := 16.0
+			for i, name := range []string{"fs-md", "fs-lg", "fs-xl", "fs-2xl", "fs-3xl"} {
+				size := base * powFloat(v, float64(i))
+				out += fmt.Sprintf("\n:root{--sky-%s: clamp(%.2fpx, %.2fvw + %.2fpx, %.2fpx)}", name, size*0.85, 1.2, size*0.5, size*1.35)
+			}
+		}
+	}
+
 	var elemRules []string
 	if strings.TrimSpace(t.Typography.Heading.FontFamily) != "" {
 		elemRules = append(elemRules, "h1,h2,h3,h4,h5,h6{font-family:var(--sky-heading-font,inherit)}")
@@ -617,18 +666,52 @@ func ValidateThemeSettings(t *ThemeSettings) (err error) {
 	h := t.Typography.Heading
 	for k, v := range map[string]string{
 		"标题颜色": h.Color, "标题字重": h.FontWeight, "标题字号": h.FontSize,
-		"标题间距": h.Spacing, "标题字体": h.FontFamily,
+		"标题间距": h.Spacing,
 	} {
 		if err := check(k, v); err != nil {
 			return err
 		}
 	}
+	if h.FontFamily != "" && !safeFontFamily(h.FontFamily) {
+		return fmt.Errorf("主题设置 标题字体 值非法: %q", h.FontFamily)
+	}
 	b := t.Typography.Body
 	for k, v := range map[string]string{
-		"正文颜色": b.Color, "正文字号": b.FontSize, "正文行高": b.LineHeight, "正文字体": b.FontFamily,
+		"正文颜色": b.Color, "正文字号": b.FontSize, "正文行高": b.LineHeight,
 	} {
 		if err := check(k, v); err != nil {
 			return err
+		}
+	}
+	if b.FontFamily != "" && !safeFontFamily(b.FontFamily) {
+		return fmt.Errorf("主题设置 正文字体 值非法: %q", b.FontFamily)
+	}
+	if mode := strings.ToLower(strings.TrimSpace(t.Colors.ColorSchemeMode)); mode != "" &&
+		mode != "light" && mode != "dark" && mode != "auto" && mode != "toggle" {
+		return fmt.Errorf("主题设置 色彩模式 值非法: %q", t.Colors.ColorSchemeMode)
+	}
+	if t.Colors.Dark != nil {
+		for k, v := range map[string]string{
+			"暗色主色": t.Colors.Dark.Primary, "暗色正文色": t.Colors.Dark.Text,
+			"暗色标题色": t.Colors.Dark.Heading, "暗色背景色": t.Colors.Dark.Background,
+			"暗色面板色": t.Colors.Dark.Surface, "暗色边框色": t.Colors.Dark.Border,
+		} {
+			if err := check(k, v); err != nil {
+				return err
+			}
+		}
+	}
+	for _, f := range t.Typography.CustomFonts {
+		if strings.TrimSpace(f.Family) == "" || !safeFontFamily(f.Family) || !core.IsSafeURL(f.URL) {
+			return fmt.Errorf("主题设置 自定义字体 值非法: %+v", f)
+		}
+		if !strings.HasSuffix(strings.ToLower(strings.TrimSpace(f.URL)), ".woff2") {
+			return fmt.Errorf("主题设置 自定义字体只支持自托管 .woff2: %q", f.URL)
+		}
+	}
+	if scale := strings.TrimSpace(t.Typography.Scale); scale != "" {
+		if v, err := strconv.ParseFloat(scale, 64); err != nil || v < 1.05 || v > 1.6 {
+			return fmt.Errorf("主题设置 排版比例尺 值非法: %q", scale)
 		}
 	}
 	l := t.Typography.Link
@@ -692,4 +775,101 @@ func ParseThemeSettings(data json.RawMessage) (t *ThemeSettings, err error) {
 
 func isSafeCSS(v string) bool {
 	return core.IsSafeCSSValue(v)
+}
+
+// safeFontFamily 放行含引号的多字体族声明，同时仍拒绝分号/花括号/协议等注入字符。
+func safeFontFamily(v string) bool {
+	v = strings.TrimSpace(v)
+	if v == "" || len(v) > 300 {
+		return false
+	}
+	lower := strings.ToLower(v)
+	if strings.Contains(lower, "url(") || strings.ContainsAny(v, ";{}<>\\\n\r") {
+		return false
+	}
+	for _, r := range v {
+		ok := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') ||
+			r == ' ' || r == ',' || r == '-' || r == '_' || r == '"' || r == '\'' || r == '.'
+		if !ok {
+			return false
+		}
+	}
+	return true
+}
+
+// deriveDarkPalette 在未显式提供暗色板时，按明度反转生成一组可用暗色初值。
+func deriveDarkPalette(c ThemeColors) ThemeColors {
+	d := ThemeColors{
+		Primary: c.Primary, Secondary: c.Secondary, Accent: c.Accent,
+		Success: c.Success, Warning: c.Warning, Danger: c.Danger,
+		Text: "#e5e7eb", Heading: "#f8fafc", Background: "#0b1120",
+		Surface: "#111827", Border: "#334155",
+	}
+	if r, g, b, ok := parseHexColor(c.Primary); ok && r+g+b > 600 {
+		d.Primary = fmt.Sprintf("#%02x%02x%02x", int(float64(r)*0.72), int(float64(g)*0.72), int(float64(b)*0.8))
+	}
+	return d
+}
+
+func darkVarsCSS(base ThemeColors, dark *ThemeColors) []string {
+	d := base
+	if dark != nil {
+		d = *dark
+	} else {
+		d = deriveDarkPalette(base)
+	}
+	var out []string
+	add := func(name, val string) {
+		if val != "" && isSafeCSS(val) {
+			out = append(out, fmt.Sprintf("--sky-%s: %s", name, val))
+		}
+	}
+	add("c-bg", d.Background)
+	add("c-surface", d.Surface)
+	add("c-text", d.Text)
+	add("c-heading", d.Heading)
+	add("c-border", d.Border)
+	add("c-primary", d.Primary)
+	if on := onColorFor(d.Primary); on != "" {
+		add("c-on-primary", on)
+	}
+	return out
+}
+
+// customFontsCSS 输出去重后的 @font-face（强制 font-display: swap）。
+func customFontsCSS(fonts []ThemeCustomFont) string {
+	seen := map[string]bool{}
+	var blocks []string
+	for _, f := range fonts {
+		family, url := strings.TrimSpace(f.Family), strings.TrimSpace(f.URL)
+		if family == "" || url == "" || !safeFontFamily(family) || !core.IsSafeURL(url) {
+			continue
+		}
+		key := family + "|" + url
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		weight := strings.TrimSpace(f.Weight)
+		if weight == "" {
+			weight = "400"
+		}
+		style := strings.TrimSpace(f.Style)
+		if style == "" {
+			style = "normal"
+		}
+		if !core.IsSafeCSSValue(weight) || !core.IsSafeCSSValue(style) {
+			continue
+		}
+		blocks = append(blocks, fmt.Sprintf("@font-face{font-family:%q;src:url(%q) format(\"woff2\");font-weight:%s;font-style:%s;font-display:swap}", family, url, weight, style))
+	}
+	return strings.Join(blocks, "\n")
+}
+
+func powFloat(base, exp float64) float64 {
+	result := 1.0
+	for i := 0; i < int(exp); i++ {
+		result *= base
+	}
+	return result
 }
