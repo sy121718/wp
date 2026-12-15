@@ -30,11 +30,8 @@ type ProductInventoryPort interface {
 	ProductInventoryTotals(ctx context.Context, projectID string) (ProductInventoryTotals, error)
 }
 
-// ProductTagRef 是概览「标签维度」一行需要的标签事实（ID 供跳商品列表带 tagId 筛选）。
-type ProductTagRef struct {
-	ID   string
-	Name string
-}
+// ProductTagRef 是概览「标签维度」一行需要的标签事实（ID 供跳商品列表带 tagId 筛选）；契约=dto 类型别名。
+type ProductTagRef = productdto.ProductTagRefResp
 
 // ProductTagRefsPort 按商品 ID 回读标签（概览页标签维度用；一个商品可命中多个标签）。
 type ProductTagRefsPort interface {

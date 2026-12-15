@@ -12,3 +12,9 @@ type EntityTemplateCatalogResp struct {
 	Items     []EntityTemplateOptionResp
 	DefaultID string
 }
+
+// ProductTagRefResp 是概览「标签维度」一行需要的标签事实（ID 供跳商品列表带 tagId 筛选）。
+type ProductTagRefResp struct {
+	ID   string
+	Name string
+}

@@ -2,10 +2,10 @@ package feature
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 
 	productdto "go_wp/internal/module/product/dto"
+	json "go_wp/pkg/jsonx"
 )
 
 // 商品列表按变体选项筛（attrKey + attrValue）：只有带该选项值的商品命中。
