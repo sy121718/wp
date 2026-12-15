@@ -39,6 +39,12 @@ func TestEditorRecoveryNode(t *testing.T) {
 	runEditorRecoveryNode(t, time.Minute, "geometry-journal.test.cjs", "geometry-inspector.test.cjs")
 }
 
+// W1-06：几何字段收窄与导航面板副本编辑。文本属性不再触发隐藏 iframe 测量，
+// navPanel 改副本后提交必须标 dirty 并进入撤销栈。
+func TestGeometryFieldAndNavPanelNode(t *testing.T) {
+	runEditorRecoveryNode(t, time.Minute, "geometry-field.test.cjs", "nav-panel.test.cjs")
+}
+
 // 画布节点级热更新（revision 防乱序 + 节点样式生命周期）需要真实 Chromium：
 // DOMParser 与 postMessage 的 targetOrigin 都是浏览器行为，桩不出来。
 func TestCanvasNodePatchRealBrowser(t *testing.T) {

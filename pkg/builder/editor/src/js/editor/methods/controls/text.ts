@@ -1,6 +1,6 @@
 // editor/methods/controls/text.js — 富文本/排版/图标/类名控件（从 methods/inspector.js 提取）。
 
-import { commit, get, set } from './base.js';
+import { commit, get, set, unbindBoundProp } from './base.js';
 import type { ControlContext } from './base.ts';
 import { currentDevice } from './responsive.js';
 import { effectiveWithSource } from '../../geometry.js';
@@ -49,9 +49,14 @@ function syncRichValue(ctx: ControlContext, path: string, input: HTMLInputElemen
     var html = window.SkyRichEditor?.documentHTML ? window.SkyRichEditor.documentHTML(input.value || '') : input.value || '';
     var prev = get(ctx, path) == null ? '' : String(get(ctx, path));
     if (html === prev) return;
+    var liveNode = ctx.self.findNode ? ctx.self.findNode(ctx.node.id) : ctx.node;
+    var unbound = unbindBoundProp(liveNode || ctx.node, path);
     ctx.self.snapshot();
     set(ctx, path, html);
-    ctx.self.renderTree(); ctx.self.refreshCanvas(); ctx.self.renderUI();
+    ctx.self.renderTree(); ctx.self.renderUI();
+    var nid = ctx.node && ctx.node.id ? ctx.node.id : '';
+    if (nid) { ctx.self.patchCanvas(nid); } else { ctx.self.refreshCanvas(); }
+    if (unbound && ctx.self.syncInspector) { ctx.self.syncInspector(); }
 }
 
 // 富文本插入附件：媒体单一入口（用户下达的架构决定）。
@@ -252,10 +257,16 @@ export function richTextField(ctx: ControlContext, label: string, path: string):
         editorValue = input.value;
         initialized = true;
     });
+    var richTimer: number | null = null;
     editor.addEventListener('trix-change', function () {
         if (!initialized || input.value === editorValue) return;
         editorValue = input.value;
-        syncRichValue(ctx, path, input);
+        // 300ms 防抖：连续键入合并为一次历史快照与局部重绘。
+        if (richTimer !== null) window.clearTimeout(richTimer);
+        richTimer = window.setTimeout(function () {
+            richTimer = null;
+            syncRichValue(ctx, path, input);
+        }, 300);
     });
     wrap.appendChild(editor);
 

@@ -185,24 +185,24 @@ func themeOverrideOf(doc json.RawMessage) json.RawMessage {
 }
 
 func mergeSettingsKey(doc json.RawMessage, key string, value json.RawMessage) (json.RawMessage, error) {
-	var page struct {
-		Settings map[string]json.RawMessage `json:"settings"`
-		Root     json.RawMessage            `json:"root"`
+	// 保留文档全部顶层键（含 editor 画布参考线等元数据），只改 settings[key]。
+	out := map[string]json.RawMessage{}
+	if len(doc) > 0 {
+		if err := json.Unmarshal(doc, &out); err != nil {
+			return nil, fmt.Errorf("页面文档解析失败: %w", err)
+		}
 	}
-	if err := json.Unmarshal(doc, &page); err != nil {
-		return nil, fmt.Errorf("页面文档解析失败: %w", err)
+	settings := map[string]json.RawMessage{}
+	if raw, ok := out["settings"]; ok && len(raw) > 0 && string(raw) != "null" {
+		if err := json.Unmarshal(raw, &settings); err != nil {
+			return nil, fmt.Errorf("页面 settings 解析失败: %w", err)
+		}
 	}
-	if page.Settings == nil {
-		page.Settings = map[string]json.RawMessage{}
-	}
-	page.Settings[key] = value
-	settingsBytes, err := json.Marshal(page.Settings)
+	settings[key] = value
+	settingsBytes, err := json.Marshal(settings)
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]json.RawMessage{
-		"settings": settingsBytes,
-		"root":     page.Root,
-	}
+	out["settings"] = settingsBytes
 	return json.Marshal(out)
 }

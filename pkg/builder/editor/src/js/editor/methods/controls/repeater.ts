@@ -764,7 +764,8 @@ export function marqueePanel(ctx: ControlContext): void {
 export function navPanel(ctx: ControlContext): void {
   heading(ctx, "菜单项");
   if (!Array.isArray(get(ctx, "props.items"))) set(ctx, "props.items", []);
-  var items = get(ctx, "props.items") as NavItem[];
+  // 在副本上编辑，提交时 before/next 才有差异（直接改原数组会被 difference 判为未变化）。
+  var items = clone(get(ctx, "props.items")) as NavItem[];
   function save() {
     commit(ctx, "props.items", items);
   }

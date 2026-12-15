@@ -239,13 +239,13 @@ export function commitGeometryEdit(
   );
   return Promise.resolve();
 }
+// 只有真实影响盒模型/布局的字段才触发隐藏 iframe 的多断点几何测量；
+// 普通文案、颜色、链接、业务属性直接走局部 patchCanvas。
+const geometryFieldPattern =
+  /^props\.(?:advanced\.(?:width|height|minWidth|minHeight|maxWidth|maxHeight|aspectRatio|position|offsetX|offsetY|offsetXDir|offsetYDir|margin|padding|display|grid|flex|alignSelf|colSpan|rowSpan|order|flexGrow|zIndex|opacity|hideOn)(?:\.|$)|layout\.|(?:rowGap|columnGap|gap|columns|rows)$)/;
+
 export function geometryField(path: string): boolean {
-  return (
-    path.startsWith("props.") ||
-    path === "name" ||
-    path === "hidden" ||
-    path === "locked"
-  );
+  return path === "hidden" || geometryFieldPattern.test(path);
 }
 export async function flushGeometryEdits(
   self: EditorInstance,

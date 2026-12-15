@@ -95,3 +95,40 @@ func TestMergeStructureWithOverrideSemantics(t *testing.T) {
 		t.Fatalf("弹窗设为 none 时应从 SlotTemplates 移除，实际 %+v", got.SlotTemplates)
 	}
 }
+
+func TestMergeActiveThemeIntoDocumentPreservesEditorMetadata(t *testing.T) {
+	doc := json.RawMessage(`{"editor":{"guides":{"desktop":[{"id":"g1","axis":"y","position":120},{"id":"g2","axis":"x","position":64}]}},"settings":{"layout":{"mode":"full"}},"root":[]}`)
+	out, err := MergeActiveThemeIntoDocument(context.Background(), nil, "p1", doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(out, &obj); err != nil {
+		t.Fatal(err)
+	}
+	raw, ok := obj["editor"]
+	if !ok {
+		t.Fatalf("合并主题后顶层 editor 字段丢失: %s", out)
+	}
+	var editor struct {
+		Guides map[string][]struct {
+			ID       string  `json:"id"`
+			Position float64 `json:"position"`
+			Axis     string  `json:"axis"`
+		} `json:"guides"`
+	}
+	if err := json.Unmarshal(raw, &editor); err != nil {
+		t.Fatal(err)
+	}
+	guides := editor.Guides["desktop"]
+	if len(guides) != 2 || guides[0].Position != 120 || guides[0].Axis != "y" || guides[1].Axis != "x" {
+		t.Fatalf("画布参考线元数据被改写: %+v", editor)
+	}
+	var settings map[string]json.RawMessage
+	if err := json.Unmarshal(obj["settings"], &settings); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := settings["theme"]; !ok {
+		t.Fatalf("settings.theme 未写入: %s", obj["settings"])
+	}
+}

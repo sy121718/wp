@@ -371,6 +371,7 @@ export const appPanelMethods = {
                         var values = byKey[key];
                         if (!values) return;
                         var t = clone(recordOf(meta.themeSettings) || {});
+                        self.snapshot();
                         Object.keys(values).forEach(function (path) {
                             applyThemePresetValue(form as HTMLFormElement, path, values[path]);
                             self.setThemePath(t, path, values[path]);
@@ -378,6 +379,7 @@ export const appPanelMethods = {
                         meta.themeSettings = t;
                         self.doc.settings = self.doc.settings || {};
                         self.doc.settings.theme = clone(t);
+                        self.saveState = 'dirty';
                         self.refreshCanvas();
                         self.setNotice('已套用预设「' + (btn.textContent || key) + '」，点击保存生效');
                     });

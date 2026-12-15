@@ -373,7 +373,18 @@ export function field(
         if (same) { return; }
         commit(ctx, path, value, after);
     };
-    input.addEventListener('change', function () { commitNumber(clampValue()); });
+    var numberTimer: number | null = null;
+    var flushNumber = function (): void {
+        if (numberTimer !== null) { window.clearTimeout(numberTimer); numberTimer = null; }
+        commitNumber(clampValue());
+    };
+    input.addEventListener('input', function () {
+        if (kind !== 'number') { return; }
+        // 300ms 防抖：连续键入只在停顿后落盘一次，避免中间值进历史栈与整页重编译。
+        if (numberTimer !== null) { window.clearTimeout(numberTimer); }
+        numberTimer = window.setTimeout(function () { numberTimer = null; commitNumber(clampValue()); }, 300);
+    });
+    input.addEventListener('change', flushNumber);
     // 数值字段可选并联滑块（ct:"slider" 声明的字段）：拖动即时回填数字框，
     // 120ms 防抖合并提交，松手立即提交 —— 避免每一帧都进 undo 栈与整树重渲染。
     if (kind === 'number' && extra && extra.range && extra.min !== undefined && extra.max !== undefined) {
