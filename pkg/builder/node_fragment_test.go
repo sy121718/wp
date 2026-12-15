@@ -4,10 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	json "go_wp/pkg/jsonx"
-	"testing"
-
 	"go_wp/internal/templates"
+	json "go_wp/pkg/jsonx"
 )
 
 func TestCompileNodeFragmentReturnsHTMLAndNodeStyle(t *testing.T) {

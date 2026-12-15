@@ -69,6 +69,15 @@ function normalizeMedia(value: unknown): string {
     return '';
 }
 
+// 画布脏态离开守卫：未保存时阻止浏览器直接关闭/刷新页面。
+window.addEventListener('beforeunload', function (event: BeforeUnloadEvent) {
+    var wb = (window as unknown as { __wb?: { saveState?: string } }).__wb;
+    if (wb && wb.saveState === 'dirty') {
+        event.preventDefault();
+        event.returnValue = '';
+    }
+});
+
 configureHost(createEditorHost({
     meta: meta, request: request, csrfHeaders: csrfHeaders, csrfToken: csrfToken,
     normalizeMedia: normalizeMedia,
