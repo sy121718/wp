@@ -43,11 +43,12 @@
    关键约束：
    · cols 只传业务列数（不含勾选列），tableEmptyOpen / tableEmptyRow 会在 selectable=true 时自动 colspan+1；
    · tableRowCheck 固定产出 name="ids"（供 write-fields 静态门禁对账），无外加 disabled/动态 form 属性；
-   · 若勾选框位于所属表单外部，使用 tableRowCheckFor(value=r.ID, form="bulk-form-id", selectable=...)。 *}
+   · 若勾选框位于所属表单外部，使用 tableRowCheckFor(value=r.ID, form="bulk-form-id", selectable=...)；
+   · pinCheck=true / pinActions=true 控制左右固定列的默认状态（仅禁用时输出 data-pin-check="false" / data-pin-actions="false"），用户仍可在列表「字段显示」面板勾选覆盖。 *}
 
 {* tableOpen：滚动容器 + <table> + <thead><tr> + 可选全选列。 *}
-{{block tableOpen(cls="data-table data-table-wide", wrapCls="table-wrap table-scroll", selectable=false, key="", ariaLabel="")}}<div class="{{wrapCls}}" tabindex="0"{{if ariaLabel != ""}} role="region" aria-label="{{ariaLabel}}"{{end}}>
-    <table class="{{cls}}"{{if selectable}} data-selectable{{end}}{{if key != ""}} data-list-key="{{key}}"{{end}}>
+{{block tableOpen(cls="data-table data-table-wide", wrapCls="table-wrap table-scroll", selectable=false, key="", ariaLabel="", pinCheck=true, pinActions=true)}}<div class="{{wrapCls}}" tabindex="0"{{if ariaLabel != ""}} role="region" aria-label="{{ariaLabel}}"{{end}}>
+    <table class="{{cls}}"{{if selectable}} data-selectable{{end}}{{if key != ""}} data-list-key="{{key}}"{{end}}{{if !pinCheck}} data-pin-check="false"{{end}}{{if !pinActions}} data-pin-actions="false"{{end}}>
         <thead>
             <tr>{{if selectable}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}{{end}}
 
@@ -73,3 +74,7 @@
 {{block tableClose()}}</tbody>
     </table>
 </div>{{end}}
+
+{* tableThumb：列表通用缩略图 + 悬浮自适应大图预览（无图时渲染等尺寸占位框，保持列对齐）。
+   size 支持 "sm"（28px，如品牌 Logo）与 "md"（默认 36px，如商品主图；卡片态自动放大为 44px）。 *}
+{{block tableThumb(src, alt="", size="md")}}{{thumbCls := "list-thumb--md"}}{{if size == "sm"}}{{thumbCls = "list-thumb--sm"}}{{end}}{{if src != ""}}<span class="list-thumb-host" data-wb-hover="preview" data-wb-hover-placement="auto-x"><button type="button" class="wb-hover-trigger list-thumb {{thumbCls}}" aria-label="{{if alt != ""}}{{alt}}{{else}}{{ t("pRowView", "查看") }}{{end}}"><img src="{{ safeURL(src) }}" alt="{{alt}}" loading="lazy" decoding="async"></button><template class="wb-hover-panel"><div class="list-thumb-preview"><img src="{{ safeURL(src) }}" alt="{{alt}}" decoding="async">{{if alt != ""}}<div class="list-thumb-caption">{{alt}}</div>{{end}}</div></template></span>{{else}}<span class="list-thumb {{thumbCls}} list-thumb--empty" aria-hidden="true">{{ icon("image") }}</span>{{end}}{{end}}

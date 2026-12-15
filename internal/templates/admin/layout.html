@@ -66,7 +66,19 @@
       data-list-view-list="{{ t("uiViewList", "列表") }}"
       data-list-view-cards="{{ t("uiViewCards", "卡片") }}"
       data-list-view-toggle-label="{{ t("uiViewToggle", "切换视图") }}"
-      data-list-view-loading="{{ t("uiViewLoading", "加载中") }}">
+      data-list-view-loading="{{ t("uiViewLoading", "加载中") }}"
+      data-list-pin-group="{{ t("uiColPinGroup", "固定列") }}"
+      data-list-pin-check="{{ t("uiColPinCheck", "悬浮左侧多选") }}"
+      data-list-pin-actions="{{ t("uiColPinActions", "悬浮右侧操作") }}"
+      data-list-col-group="{{ t("uiColVisGroup", "显示列") }}"
+      data-list-filter-label="{{ t("uiFilterOpen", "筛选") }}"
+      data-list-close-label="{{ t("navActClose", "关闭") }}"
+      data-list-columns-label="{{ t("uiViewColumns", "字段显示") }}"
+      data-list-refresh-label="{{ t("uiViewRefresh", "刷新") }}"
+      data-wbs-search="{{ t("uiSelectSearch", "搜索选项…") }}"
+      data-wbs-empty="{{ t("uiSelectEmpty", "没有匹配项") }}"
+      data-wbs-none="{{ t("uiSelectNone", "未选择") }}"
+      data-wbs-remove="{{ t("uiSelectRemove", "移除") }}">
     {* 全局 HTMX 进度条（审计 UI-011）。data-msg-* 是失败提示的三段文案，由公共控件
        ui/htmx-progress.js 读取；属性缺失时 JS 回退中文原文，与侧栏 data-label-* 同一手法。 *}
     <div class="hx-progress" data-hx-progress hidden aria-hidden="true"

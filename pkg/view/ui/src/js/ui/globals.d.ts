@@ -88,7 +88,7 @@ interface WBSelectApi {
     create(
         choices: Array<[string | number, string]>,
         current: string | number | null | undefined,
-        opts?: { label?: string; key?: string; searchable?: boolean; onChange?: (value: string) => void }
+        opts?: { label?: string; key?: string; searchable?: boolean | 'auto' | 'always' | 'none'; searchThreshold?: number; onChange?: (value: string) => void }
     ): WBSelectInstance;
     closeAll(): void;
     openKeys(scope: ParentNode): Array<string | undefined>;

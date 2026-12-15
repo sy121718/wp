@@ -147,12 +147,35 @@
     --shadow-lg:          0 4px 8px rgba(0,0,0,0.5), 0 16px 32px rgba(0,0,0,0.3);
 }
 [data-theme="dark"] .btn-primary,
-[data-theme="dark"] .wb-btn-primary {
+[data-theme="dark"] .wb-btn-primary,
+[data-theme="dark"] .wb-search--inside .wb-search-btn {
     color: var(--sky-c-bg, #101318);
 }
-[data-theme="dark"] .data-table td.col-actions,
-[data-theme="dark"] .data-table thead th.col-actions {
-    box-shadow: inset 1px 0 0 var(--sky-c-border, #232830), -8px 0 16px -8px rgba(0, 0, 0, .35);
+[data-theme="dark"] .data-table:not(.is-unpin-actions) td.col-actions::after,
+[data-theme="dark"] .data-table:not(.is-unpin-actions) thead th.col-actions::after {
+    background: linear-gradient(
+        to left,
+        rgba(0, 0, 0, .44) 0%,
+        rgba(0, 0, 0, .20) 32%,
+        rgba(0, 0, 0, .05) 68%,
+        transparent 100%
+    );
+}
+[data-theme="dark"] .data-table.is-pin-check td.col-check::after,
+[data-theme="dark"] .data-table.is-pin-check thead th.col-check::after {
+    background: linear-gradient(
+        to right,
+        rgba(0, 0, 0, .44) 0%,
+        rgba(0, 0, 0, .20) 32%,
+        rgba(0, 0, 0, .05) 68%,
+        transparent 100%
+    );
+}
+[data-theme="dark"] .wb-seg-item:has(input:checked) {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
+html[data-theme="dark"].admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions {
+    background: rgba(255, 255, 255, .025);
 }
 
 /* ===== 不变量（两主题共用） ===== */
@@ -462,6 +485,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (max-width: 720px) {
     .source-page-table thead { display: none; }
     .source-page-table, .source-page-table tbody, .source-page-table tr, .source-page-table td { display: block; width: auto; }
+    .source-page-table td.col-actions { width: auto; min-width: 0; }
     .source-page-table tr {
         border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 10px;
         padding: 8px 10px; margin-bottom: 8px;
@@ -491,6 +515,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (max-width: 720px) {
     .purchase-page-table thead { display: none; }
     .purchase-page-table, .purchase-page-table tbody, .purchase-page-table tr, .purchase-page-table td { display: block; width: auto; }
+    .purchase-page-table td.col-actions { width: auto; min-width: 0; }
     .purchase-page-table tr {
         border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 10px;
         padding: 8px 10px; margin-bottom: 8px;
@@ -529,6 +554,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (max-width: 720px) {
     .masterdata-page-table thead { display: none; }
     .masterdata-page-table, .masterdata-page-table tbody, .masterdata-page-table tr, .masterdata-page-table td { display: block; width: auto; }
+    .masterdata-page-table td.col-actions { width: auto; min-width: 0; }
     .masterdata-page-table tr {
         border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 10px;
         padding: 8px 10px; margin-bottom: 8px;
@@ -617,6 +643,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .list-toolbar .toolbar-spacer { flex: 1; }
 .hidden-form { display: none; }
+.stack > [data-write-host]:not(:has(> :not([hidden]):not(.hidden-form))) { display: none; }
 
 /* ==========================================================================
    侧边栏：一级图标栏（.rail）+ 二级递归树（.subnav）
@@ -969,6 +996,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     body.nav-open .nav-scrim { display: block; }
 
     .admin-content { padding: var(--sp-lg) var(--sp-md); }
+    .admin-layout:has(> .ai-fab) .admin-content { padding-bottom: var(--sp-lg); }
     .page-head--sticky { top: calc(-1 * var(--sp-lg)); margin: calc(-1 * var(--sp-lg)) calc(-1 * var(--sp-md)) 0; padding: 10px var(--sp-md); }
 }
 
@@ -976,6 +1004,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
    表格的窄屏表现已由 .table-wrap（ui.css）的横向滚动与页面级 720px 堆叠承担，这里不重复。 */
 @media (max-width: 639px) {
     .admin-content { padding: var(--sp-md) 10px; }
+    .admin-layout:has(> .ai-fab) .admin-content { padding-bottom: var(--sp-md); }
     .page-head--sticky { top: calc(-1 * var(--sp-md)); margin: calc(-1 * var(--sp-md)) -10px 0; padding: 10px; }
 }
 
@@ -1267,6 +1296,8 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .card.stat-card { overflow: visible; }
 /* 标签 + ? 按钮同排：说明按钮跟着标题走，不单独占一格。 */
 .card.stat-card .stat-label { display: flex; align-items: center; gap: var(--ui-sp-xs); }
+.card.stat-card .stat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ui-sp-sm); }
+.card.stat-card .stat-head .hint { white-space: nowrap; }
 
 /* 三格 KPI（仪表盘）：auto-fit 在中等宽度下会排成 2+1 —— 最后一张孤零零占一整行，
    看起来像「多出来的一张」而不是「第二行的第一张」。
@@ -1288,6 +1319,10 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     line-height: 1.2; letter-spacing: -0.02em; color: var(--sky-c-text, #1a1d21);
 }
 .stat-note { margin-top: 2px; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
+/* KPI 卡的环比（与上一周期比较）：↑ 绿 / ↓ 红，字号小一号跟在数值后面。 */
+.stat-delta { margin-left: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+.stat-delta.is-up { color: var(--sky-c-success, #3f6b4f); }
+.stat-delta.is-down { color: var(--sky-c-danger, #b34a4a); }
 
 /* ── 11.1 概览页的并排块与趋势图 ──────────────────────────────────────
    两个并排块在窄屏落成上下两屏（minmax 的下界给足，不靠媒体查询）；
@@ -1341,16 +1376,23 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .stacked-dot--warn { background: var(--sky-c-warning, #8a6d3b); }
 .stacked-dot--danger { background: var(--sky-c-danger, #b34a4a); }
 .stacked-dot--mute { background: var(--sky-c-border-strong, #d1d5db); }
-.rank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--ui-sp-md); align-items: start; }
-.rank-grid > * { min-width: 0; }
-.rank-grid .table-wrap { overflow-x: auto; }
-.rank-grid .data-table { width: 100%; table-layout: fixed; }
-.rank-grid .data-table thead th:last-child,
-.rank-grid .data-table tbody td:last-child { width: 136px; text-align: right; white-space: nowrap; }
-.rank-grid .data-table thead th:first-child,
-.rank-grid .data-table tbody td:first-child { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
-.rank-grid .hbar-cell { min-width: 0; justify-content: flex-end; gap: 6px; }
-.rank-grid .hbar-svg { width: 52px; }
+.overview-split-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ui-sp-lg);
+    align-items: stretch;
+}
+.overview-split-grid > .card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-sp-sm);
+}
+.overview-split-grid > .card > .card-title { margin-bottom: 0; }
+.overview-split-grid .table-wrap { flex: 1 1 auto; }
+@media (max-width: 960px) {
+    .overview-split-grid { grid-template-columns: 1fr; }
+}
 .cohort-heat-1 { background: color-mix(in srgb, var(--sky-c-primary, #3d444f) 8%, transparent); }
 .cohort-heat-2 { background: color-mix(in srgb, var(--sky-c-primary, #3d444f) 16%, transparent); }
 .cohort-heat-3 { background: color-mix(in srgb, var(--sky-c-primary, #3d444f) 26%, transparent); }
@@ -1573,6 +1615,17 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     border-radius: var(--ui-r-lg);
     box-shadow: var(--ui-shadow-md);
 }
+.list-columns-group {
+    padding: 4px 8px 2px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--sky-c-text-mute, #6b7280);
+}
+.list-columns-sep {
+    height: 1px;
+    margin: 6px 4px;
+    background: var(--sky-c-border, #e5e7eb);
+}
 .list-columns-item {
     display: flex; align-items: center; gap: 8px;
     padding: 6px 8px; border-radius: var(--ui-r-sm);
@@ -1618,6 +1671,8 @@ button.list-filter-toggle { display: none; }
 .mobile-filter-body .filter-field .form-select,
 .mobile-filter-body .filter-field .form-input,
 .mobile-filter-body .filter-field .wbs,
+.mobile-filter-body .filter-field .wb-search,
+.mobile-filter-body .filter-field .wbms--filter,
 .mobile-filter-body .filter-field .form-input.filter-search { width: 100%; }
 body.mobile-filter-open { overflow: hidden; }
 
@@ -1634,7 +1689,9 @@ body.mobile-filter-open { overflow: hidden; }
    挂属性，彻底消除「先闪灰底列表再跳白底卡片」的二次闪烁。 */
 
 html.admin-list-view-cards .list-card .table-wrap:has(> :is(table.data-table, table[data-list-view-table])) {
+    max-height: none;
     overflow: visible;
+    overscroll-behavior: auto;
     background: transparent;
     border: 0;
     border-radius: 0;
@@ -1645,15 +1702,14 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) thead { display: none; }
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 340px));
-    justify-content: start;
-    gap: var(--ui-sp-md);
-    padding: var(--ui-sp-md) var(--ui-sp-lg);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: 12px;
+    padding: var(--ui-sp-md) var(--ui-sp-lg) var(--ui-sp-lg);
 }
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody tr {
     position: relative;
-    display: flex; flex-direction: column;
-    min-width: 0; padding: var(--ui-sp-md);
+    display: flex; flex-direction: column; gap: 2px;
+    min-width: 0; padding: 12px 14px;
     background: var(--sky-c-surface, #fff);
     border: 1px solid var(--sky-c-border, #e5e7eb);
     border-radius: var(--ui-r-lg);
@@ -1667,45 +1723,139 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
     }
 }
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td {
-    display: block;
-    width: auto; padding: 4px 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    width: auto; padding: 3px 0;
     background: transparent;
     border: 0;
     white-space: normal;
     text-align: start;
-    line-height: 1.5;
+    font-size: 13px;
+    line-height: 1.45;
     overflow-wrap: anywhere;
 }
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td::before {
     content: attr(data-label);
-    display: block;
-    margin-bottom: 2px;
-    font-size: 12px; line-height: 1.5;
+    flex: 0 0 auto;
+    margin: 0;
+    margin-inline-end: auto;
+    padding-inline-end: 8px;
+    font-size: 12px; line-height: 1.45;
     color: var(--sky-c-text-mute, #6b7280);
+    white-space: nowrap;
 }
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td[data-label=""]::before { content: none; }
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td details.stock-cell[open] {
+    flex: 1 0 100%;
+    margin-top: 2px;
+}
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td > .badge { justify-self: start; }
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td[data-list-view-title] {
     display: block;
-    padding: 0 24px var(--ui-sp-sm) 0;
-    font-size: 15px; font-weight: 600; line-height: 1.4;
+    padding: 0 28px 10px 0;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+    font-size: 14px; font-weight: 600; line-height: 1.35;
+}
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td[data-list-view-title] .list-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--ui-r-md);
 }
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td[data-list-view-title]::before { content: none; }
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-check {
-    position: absolute; top: var(--ui-sp-md); right: var(--ui-sp-md);
-    display: block; width: auto; padding: 0;
+    position: absolute; top: 12px; right: 12px; left: auto; z-index: auto;
+    display: block; width: auto; min-width: 0; padding: 0;
+    background: transparent; box-shadow: none;
+}
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]).is-pin-check tbody tr:not(.is-selected):hover td.col-check,
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]).is-pin-check tbody tr.is-selected td.col-check {
+    background: transparent;
+    box-shadow: none;
 }
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-check::before { content: none; }
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td:has(+ td.col-actions) {
+    padding-bottom: 8px;
+}
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions {
     position: static;
-    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-sp-xs);
-    width: auto; margin-top: var(--ui-sp-sm); padding-top: var(--ui-sp-sm);
-    background: transparent;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px;
+    width: auto; min-width: 0;
+    margin: auto -14px -12px;
+    padding: 8px 14px;
+    background: var(--sky-c-bg-soft, #f4f5f6);
     border-top: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: 0 0 calc(var(--ui-r-lg) - 1px) calc(var(--ui-r-lg) - 1px);
     box-shadow: none;
     text-align: start;
 }
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions > * {
+    margin: 0;
+}
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions > form:not(.hidden-form) {
+    display: inline-flex; align-items: center;
+}
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions > :is(.btn, form > .btn),
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions > details > summary {
+    min-height: 32px;
+    box-sizing: border-box;
+}
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions > details {
+    position: relative;
+    margin-inline-start: auto;
+}
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions > details[open] > summary {
+    background: var(--sky-c-bg-hover, #ececec);
+    color: var(--sky-c-text, #1a1d21);
+}
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions > details[open] > .action-row {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 6px);
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    min-width: 148px;
+    padding: 6px;
+    background: var(--sky-c-surface, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-md);
+    box-shadow: var(--ui-shadow-md);
+}
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions > details[open] > .action-row > :is(.btn, form) {
+    width: 100%;
+    margin: 0;
+}
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions > details[open] > .action-row .btn {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 10px;
+    border-color: transparent;
+    border-radius: var(--ui-r-sm);
+    background: transparent;
+    box-sizing: border-box;
+}
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions > details[open] > .action-row .btn.btn-danger {
+    color: var(--sky-c-danger, #b34a4a);
+}
+@media (hover: hover) {
+    html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions > details[open] > .action-row .btn:hover {
+        background: var(--sky-c-bg-hover, #ececec);
+    }
+    html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions > details[open] > .action-row .btn.btn-danger:hover {
+        background: var(--sky-c-danger-bg, #f7eded);
+    }
+}
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions::before { content: none; }
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-check::after,
+html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody td.col-actions::after {
+    content: none;
+}
 /* 空态行（colspan）整行占满，不套卡片外观。 */
 html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view-table]) tbody tr:has(> td[colspan]) {
     display: block; grid-column: 1 / -1;
@@ -1744,6 +1894,7 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
     .filter-field,
     .filter-fields > .date-filter { flex: 1 1 100%; }
     .filter-field .form-select, .filter-field .form-input, .filter-field .wbs,
+    .filter-field .wb-search, .filter-field .wbms--filter,
     .filter-field .form-input.filter-search { width: 100%; }
 }
 
@@ -2246,6 +2397,65 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
 @media (hover: hover) {
     .chart-trend-legend-link:hover .chart-trend-legend-label { text-decoration: underline; }
 }
+
+/* 商品表现对比折线图（ui/compare-chart.js 自绘；商品概览已改用服务端横向条，组件保留备用） */
+.compare-chart { margin-top: var(--ui-sp-md); display: flex; flex-direction: column; gap: var(--ui-sp-sm); }
+.compare-chart-stage { position: relative; width: 100%; min-width: 0; }
+.compare-chart-svg { display: block; width: 100%; height: 260px; overflow: visible; }
+.compare-chart-grid { stroke: var(--sky-c-border, #e5e7eb); stroke-width: 1; stroke-dasharray: 3 3; }
+.compare-chart-axis { stroke: var(--sky-c-border-strong, #d1d5db); stroke-width: 1; }
+.compare-chart-label { font-size: 11px; fill: var(--sky-c-text-mute, #6b7280); }
+.compare-chart-label--left,
+.compare-chart-label--right,
+.compare-chart-label--x { font-variant-numeric: tabular-nums; }
+.compare-chart-guide { stroke: var(--sky-c-border-strong, #d1d5db); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
+.compare-chart-line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.compare-chart-line--sales { stroke: var(--chart-c1); }
+.compare-chart-line--profit { stroke: var(--chart-c3); }
+.compare-chart-line--units { stroke: var(--chart-c2); }
+.compare-chart-line--prev { stroke: var(--sky-c-border-strong, #d1d5db); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .85; }
+.compare-chart-dot { stroke: var(--sky-c-surface, #fff); stroke-width: 2; pointer-events: none; transition: r var(--ui-tr-fast); }
+.compare-chart-dot.is-active { r: 6; }
+.compare-chart-dot--sales { fill: var(--chart-c1); }
+.compare-chart-dot--profit { fill: var(--chart-c3); }
+.compare-chart-dot--units { fill: var(--chart-c2); }
+.compare-chart-hit { fill: transparent; cursor: crosshair; }
+.compare-chart-tooltip {
+    position: absolute; z-index: 20; pointer-events: none;
+    min-width: 170px; max-width: 260px;
+    padding: 8px 10px;
+    background: var(--sky-c-surface, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-md);
+    box-shadow: var(--ui-shadow-md);
+    font-size: 12px; line-height: 1.5;
+    color: var(--sky-c-text, #1a1d21);
+}
+.compare-chart-tooltip-title {
+    margin-bottom: 4px; padding-bottom: 4px;
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.compare-chart-tooltip-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.compare-chart-tooltip-key { display: inline-flex; align-items: center; gap: 6px; color: var(--sky-c-text-secondary, #4b5563); }
+.compare-chart-tooltip-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.compare-chart-tooltip-dot--sales { background: var(--chart-c1); }
+.compare-chart-tooltip-dot--profit { background: var(--chart-c3); }
+.compare-chart-tooltip-dot--units { background: var(--chart-c2); }
+.compare-chart-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-sp-sm); }
+.compare-chart-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-sp-sm); }
+.compare-chart-legend-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 999px;
+    background: transparent; font-size: 12px; color: var(--sky-c-text-secondary, #4b5563); cursor: pointer;
+}
+.compare-chart-legend-btn.is-muted { opacity: .45; }
+.compare-chart-swatch { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.compare-chart-swatch--sales { background: var(--chart-c1); }
+.compare-chart-swatch--profit { background: var(--chart-c3); }
+.compare-chart-swatch--units { background: var(--chart-c2); }
+.compare-chart-swatch--dash { background: none; height: 0; border-top: 2px dashed var(--chart-c2); }
 /* 行内悬浮明细卡（templates/static/js/ui/hovercard.js）。
    卡片挂在 body 下的 fixed 图层里，**不能**用 absolute：列表包在 .table-scroll
    （overflow: auto）里，绝对定位的浮层会被容器裁掉。z-index 取 55 —— 压过 .help-pop(50)，
@@ -2277,6 +2487,57 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
 /* 卡里的明细表比列表页的紧一档：它是浮层，不是页面主体。 */
 .wb-hover-card .data-table { font-size: 13px; }
 .wb-hover-card .data-table th, .wb-hover-card .data-table td { padding: 4px 6px; }
+
+/* 列表通用缩略图 + 悬浮四向自适应大图预览（partials/table_shell.html 的 tableThumb） */
+.list-row-media { display: flex; align-items: center; gap: 10px; min-width: 0; text-align: start; }
+.list-row-media-body { min-width: 0; flex: 1 1 auto; }
+.list-thumb-host { display: inline-flex; flex: 0 0 auto; }
+.list-thumb {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    padding: 0; overflow: hidden;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-sm);
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    color: var(--sky-c-text-faint, #9ca3af);
+}
+.list-thumb--md { width: 36px; height: 36px; }
+.list-thumb--sm { width: 28px; height: 28px; }
+.list-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.list-thumb--empty svg { width: 16px; height: 16px; }
+.wb-hover-trigger.list-thumb { border: 1px solid var(--sky-c-border, #e5e7eb); }
+@media (hover: hover) {
+    .wb-hover-trigger.list-thumb:hover { border-color: var(--sky-c-primary, #3d444f); }
+}
+[data-open] > .wb-hover-trigger.list-thumb { border-color: var(--sky-c-primary, #3d444f); }
+.wb-hover-card:has(.list-thumb-preview) {
+    padding: 8px;
+    max-width: min(88vw, 300px);
+    max-height: min(76vh, 360px);
+    overflow: hidden;
+}
+.list-thumb-preview { display: flex; flex-direction: column; align-items: center; }
+.list-thumb-preview img {
+    display: block;
+    min-width: 120px;
+    max-width: 100%;
+    max-height: min(60vh, 260px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: var(--ui-r-sm);
+    background: var(--sky-c-bg-soft, #f4f5f6);
+}
+.list-thumb-caption {
+    width: 100%;
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--sky-c-text-secondary, #4b5563);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+}
 
 /* AI 候选模型弹窗（templates/admin/ai/provider_picker.html）。
    候选可能有几百条（openrouter 386 / vercel-ai-gateway 246），列表靠 .wb-modal-body 自身滚动；
@@ -2314,10 +2575,53 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
     z-index: 60;
 }
 
-/* 为悬浮按钮预留末尾滚动空间，最后一行操作也能滚出遮挡区。 */
+/* 悬浮球的末尾留白只在「内容区真的需要滚动」时才预留（html.admin-content-scrolls 由
+   admin.js 按 scrollHeight > clientHeight 打上）—— 目的是让最后一行能滚出遮挡区。
+   一屏装得下的页面不预留：之前一律 80px，短页面（概览类）底部凭空多出一大块空白。 */
 .admin-layout:has(> .ai-fab) .admin-content {
+    padding-bottom: var(--sp-xl);
+}
+html.admin-content-scrolls .admin-layout:has(> .ai-fab) .admin-content {
     padding-bottom: calc(48px + var(--sp-lg) * 2);
 }
+@media (min-width: 721px) {
+    html.admin-list-fit-viewport .admin-layout:has(> .ai-fab) .admin-content,
+    html.admin-list-fit-viewport .admin-content {
+        padding-bottom: var(--sp-lg);
+    }
+}
+
+/* ===== 列表页铺满内容区剩余高度（html.admin-list-fit-viewport） =====
+   admin.ts 的 syncListViewportHeight 在「桌面列表视图且页面只有一个可见 .list-card」时
+   给 <html> 打该类，并给滚动区算好 --list-max-h（上限 = 到视口底）。
+   此前只封了上限、卡片本身不伸展：短列表（例如只有 5 行）的列表卡停在半空，
+   下方跟着一大块空白。这里把剩余高度沿 内容区 → .stack → .list-card → 批量表单 →
+   表格滚动区 逐层下放：卡片铺到视口底、分页贴底，长列表仍在表格内部滚动
+   （thead 吸顶），整页不滚动。fill-page / dash-page 已有自己的铺满规则，不叠加。 */
+html.admin-list-fit-viewport .admin-content:has(> .stack:not(.fill-page):not(.dash-page)) { display: flex; flex-direction: column; }
+html.admin-list-fit-viewport .admin-content > .stack:not(.fill-page):not(.dash-page) { flex: 1 1 auto; min-height: 0; }
+html.admin-list-fit-viewport .admin-content > .stack:not(.fill-page):not(.dash-page) > :not(.list-card) { flex: 0 0 auto; }
+html.admin-list-fit-viewport .admin-content > .stack:not(.fill-page):not(.dash-page) > .list-card { flex: 1 1 auto; min-height: 0; }
+/* 表格常被批量勾选 form 包着（articles 等），form 也要成为撑满的列向 flex，
+   否则 flex:1 只落在 form 上、里面的滚动区仍按内容收缩。hidden-form 是行内删除等
+   空表单，不能参与布局。 */
+html.admin-list-fit-viewport .list-card > form:not(.hidden-form):has(.table-wrap) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+html.admin-list-fit-viewport .list-card .table-wrap,
+html.admin-list-fit-viewport .list-card .table-scroll { flex: 1 1 auto; min-height: 0; }
+/* 没有 .table-scroll 的表格区原本 overflow-y: hidden（维持圆角裁切）；撑满后窗口变矮
+   会裁掉表格内容，这里放开纵向滚动，与 .table-scroll 同形。 */
+html.admin-list-fit-viewport .list-card .table-wrap { overflow-y: auto; }
+
+/* ===== 其它后台页面同样铺满内容区剩余高度 =====
+   只有列表页（admin-list-fit-viewport）与概览类页面（fill-page）铺了满；系统设置、
+   渠道设置、告警等无列表卡的短页面仍停在半空、下方留一大块空白。这里把同一判据推广到
+   其余页面：根 .stack 撑满可视高度，最后一块吃掉剩余高度。
+   用 flex:1 0 auto（只增长、不压缩）：内容超过一屏时最后一块保持自然高度、照常整页滚动，
+   不会被压扁；只有短于视口时才拉伸。dashboard（dash-page）与 fill-page 已有自己的规则。 */
+.admin-content:has(> .stack:not(.dash-page):not(.fill-page)) { display: flex; flex-direction: column; }
+html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.fill-page) { flex: 1 0 auto; }
+html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.fill-page) > :not(:last-child) { flex: 0 0 auto; }
+html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.fill-page) > :last-child { flex: 1 0 auto; min-height: 0; }
 
 .ai-fab-btn {
     width: 48px;
@@ -3013,6 +3317,76 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
 }
 .wbms-option-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 
+/* 筛选栏多选下拉紧凑修饰：仅显示首项 chip + 其余计数，避免把筛选行撑高。 */
+.filter-bar .wbms--filter { width: min(100%, 200px); }
+.wbms--filter .wbms-trigger { min-height: 36px; padding: 4px 10px; }
+.wbms--filter .wbms-chips { flex-wrap: nowrap; overflow: hidden; }
+.wbms--filter .wbms-chip { min-width: 0; }
+.wbms-count {
+    flex: none; padding: 1px 6px; border-radius: 999px;
+    font-size: 11px; font-weight: 600;
+    background: var(--sky-c-primary-bg, #eceef1); color: var(--sky-c-primary, #3d444f);
+}
+
+/* 行内紧凑分段控件（filter_controls.html 的 segmented*）：2–3 项互斥筛选直接平铺。 */
+.wb-seg {
+    display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-sm, 6px);
+    min-height: 36px; box-sizing: border-box;
+}
+.wb-seg-item {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    padding: 4px 10px; border-radius: calc(var(--ui-r-sm, 6px) - 2px);
+    font-size: 13px; line-height: 1.4; color: var(--sky-c-text-secondary, #4b5563);
+    cursor: pointer; white-space: nowrap; -webkit-user-select: none; user-select: none;
+    transition: background var(--ui-tr-fast), color var(--ui-tr-fast), box-shadow var(--ui-tr-fast);
+}
+@media (hover: hover) {
+    .wb-seg-item:hover { color: var(--sky-c-text, #1a1d21); }
+}
+.wb-seg-item:has(input:checked) {
+    background: var(--sky-c-surface, #ffffff); color: var(--sky-c-text, #1a1d21);
+    font-weight: 500; box-shadow: 0 1px 2px rgba(16, 20, 26, .08);
+}
+.wb-seg-item:has(input:focus-visible) {
+    outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 1px;
+}
+
+/* 独立搜索框组件（filter_controls.html 的 searchField + ui/auto_filter.js）。 */
+.wb-search { position: relative; display: inline-flex; align-items: center; width: min(100%, 240px); min-width: 0; }
+.wb-search--outside { width: auto; gap: var(--ui-sp-xs, 4px); }
+.wb-search--outside .wb-search-input { width: min(100%, 220px); }
+.wb-search-icon {
+    position: absolute; inset-inline-start: 10px;
+    display: inline-flex; align-items: center;
+    color: var(--sky-c-text-faint, #9ca3af); pointer-events: none;
+}
+.wb-search-icon svg { width: 14px; height: 14px; display: block; }
+/* 特异性高于 .filter-field .form-input (0,2,0)，保证输入框在容器内铺满且留出图标与清除键内边距。 */
+.filter-field .wb-search .wb-search-input,
+.wb-search .wb-search-input { width: 100%; padding-inline-start: 30px; padding-inline-end: 28px; }
+.wb-search .wb-search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.wb-search--inside .wb-search-input,
+.filter-field .wb-search--inside .wb-search-input { padding-inline-end: 74px; }
+.wb-search-clear {
+    position: absolute; inset-inline-end: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
+    background: transparent; color: var(--sky-c-text-mute, #5f6670);
+    cursor: pointer; font-size: 14px; line-height: 1;
+}
+.wb-search-clear[hidden] { display: none; }
+.wb-search--inside .wb-search-clear { inset-inline-end: 50px; }
+.wb-search--inside .wb-search-btn {
+    position: absolute; inset-inline-end: 4px; height: 28px; padding: 0 10px;
+    border: 0; border-radius: calc(var(--ui-r-sm, 6px) - 2px);
+    background: var(--sky-c-primary, #3d444f); color: var(--sky-c-surface, #ffffff);
+    font-size: 12px; cursor: pointer;
+}
+.wb-search--outside .wb-search-btn { flex: none; }
+
 /* ── 12. 内联语义提示条（alert_shell.html）─────────────────────────────── */
 .ui-alert {
     display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
@@ -3266,3 +3640,36 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
 }
 .template-bind-radio-text { min-width: 0; overflow-wrap: anywhere; }
 .template-bind-thumb { width: 100%; }
+
+/* ===== 概览类页面铺满可视高度（.fill-page） =====
+   概览页（客户 / 订单 / 商品 / 库存 / 采购）常常短于一屏：内容区被拉满到视口高度，
+   内容却停在半空，下面剩一大块空白。根容器带 .fill-page 时：内容区改列向 flex，
+   根 .stack 撑满可视高度，最后一块可伸展的块（标签页 / 最后一张卡）吃掉剩余高度；
+   内容比一屏高时照常滚动（flex-shrink 恒为 0，不会被压扁）。 */
+.admin-content:has(> .stack.fill-page) { display: flex; flex-direction: column; }
+.stack.fill-page { flex: 1 0 auto; }
+.stack.fill-page > .tabs:last-child,
+.stack.fill-page > .list-card:last-of-type,
+.stack.fill-page > .grid-split:last-of-type,
+.stack.fill-page > .overview-split-grid:last-of-type,
+.stack.fill-page > section.card:last-of-type { flex: 1 0 auto; min-height: 0; }
+.stack.fill-page > .tabs:last-child { display: flex; flex-direction: column; }
+.stack.fill-page > .tabs:last-child > .tab-panel { flex: 1 0 auto; min-height: 0; display: flex; flex-direction: column; }
+.stack.fill-page > .tabs:last-child > .tab-panel[hidden] { display: none; }
+.stack.fill-page > .tabs:last-child > .tab-panel > :last-child { flex: 1 0 auto; min-height: 0; }
+.stack.fill-page > .tabs:last-child > .tab-panel > .stack > :last-child { flex: 1 0 auto; min-height: 0; }
+/* 被拉长的卡片里，表格滚动区 / 折线图跟着长高（否则卡片下方留一段白）。 */
+.stack.fill-page > .tabs:last-child > .tab-panel > :last-child:is(section.card, .list-card, .stack),
+.stack.fill-page > .tabs:last-child > .tab-panel > .stack > :last-child:is(section.card, .list-card, .stack),
+.stack.fill-page > .list-card:last-of-type,
+.stack.fill-page > section.card:last-of-type { display: flex; flex-direction: column; }
+.stack.fill-page > .tabs:last-child > .tab-panel > .stack > :last-child > .table-scroll,
+.stack.fill-page > .tabs:last-child > .tab-panel > .stack > :last-child > .table-wrap,
+.stack.fill-page > .tabs:last-child > .tab-panel > :last-child > .table-scroll,
+.stack.fill-page > .list-card:last-of-type > .table-scroll,
+.stack.fill-page > section.card:last-of-type > .table-wrap,
+.stack.fill-page > section.card:last-of-type > .table-scroll { flex: 1 1 auto; min-height: 0; }
+.stack.fill-page > .tabs:last-child > .tab-panel > .stack > :last-child .compare-chart,
+.stack.fill-page > .tabs:last-child > .tab-panel > :last-child .compare-chart { flex: 1 1 auto; min-height: 0; }
+.stack.fill-page > .tabs:last-child > .tab-panel .compare-chart-stage { flex: 1 1 auto; min-height: 0; }
+.stack.fill-page > .tabs:last-child > .tab-panel .compare-chart-svg { height: 100%; }

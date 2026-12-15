@@ -2,6 +2,7 @@ package view
 
 import (
 	"net/http"
+	"net/url"
 
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
@@ -391,6 +392,17 @@ func AttachPaginationView(viewResult any, path string, filters map[string]string
 	}
 	if path != "" {
 		p.Base = reqparams.FilterBaseURL(path, filters)
+	}
+	return AttachPage(viewResult, p)
+}
+
+// AttachPaginationViewValues 支持将多值 url.Values 筛选参数拼进分页基址并写回视图对象。
+func AttachPaginationViewValues(viewResult any, path string, filters url.Values, p pagination.Page) bool {
+	if viewResult == nil {
+		return false
+	}
+	if path != "" {
+		p.Base = reqparams.FilterBaseURLValues(path, filters)
 	}
 	return AttachPage(viewResult, p)
 }

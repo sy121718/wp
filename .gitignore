@@ -318,9 +318,13 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/ai-trend.js
 /pkg/view/ui/assets/js/ui/analytics-view.js
 /pkg/view/ui/assets/js/ui/attachment_pick.js
+/pkg/view/ui/assets/js/ui/auto_filter.js
+/pkg/view/ui/assets/js/ui/auto_filter.js.gz
 /pkg/view/ui/assets/js/ui/busy.js
 /pkg/view/ui/assets/js/ui/check_count.js
 /pkg/view/ui/assets/js/ui/colorfield.js
+/pkg/view/ui/assets/js/ui/compare-chart.js
+/pkg/view/ui/assets/js/ui/compare-chart.js.gz
 /pkg/view/ui/assets/js/ui/confirm.js
 /pkg/view/ui/assets/js/ui/confirm.js.gz
 /pkg/view/ui/assets/js/ui/copy.js
@@ -334,6 +338,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/drawer.js.gz
 /pkg/view/ui/assets/js/ui/dropdown.js
 /pkg/view/ui/assets/js/ui/hovercard.js
+/pkg/view/ui/assets/js/ui/hovercard.js.gz
 /pkg/view/ui/assets/js/ui/htmx-progress.js
 /pkg/view/ui/assets/js/ui/htmx.min.js.gz
 /pkg/view/ui/assets/js/ui/iconfield.js

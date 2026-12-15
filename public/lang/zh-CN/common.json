@@ -1459,6 +1459,14 @@
       "remark": "提交的字段及值"
     },
     {
+      "key": "formExportCsv",
+      "value": "导出 CSV",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin ui"
+    },
+    {
       "key": "formInbox",
       "value": "表单收件",
       "scope": "admin_ui",
@@ -3235,6 +3243,38 @@
       "remark": "157 user/order fragments"
     },
     {
+      "key": "uiColPinActions",
+      "value": "悬浮右侧操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColPinCheck",
+      "value": "悬浮左侧多选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColPinGroup",
+      "value": "固定列",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiColVisGroup",
+      "value": "显示列",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
       "key": "uiDelConfirm",
       "value": "确定要删除吗？",
       "scope": "admin_ui",
@@ -3265,6 +3305,14 @@
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "uiFilterOpen",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
     },
     {
       "key": "uiFilterSep",
@@ -3345,6 +3393,38 @@
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "uiSelectEmpty",
+      "value": "没有匹配项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiSelectNone",
+      "value": "未选择",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiSelectRemove",
+      "value": "移除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiSelectSearch",
+      "value": "搜索选项…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/layout.html"
     },
     {
       "key": "uiViewColumns",

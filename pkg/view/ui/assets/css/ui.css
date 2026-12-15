@@ -17,8 +17,10 @@
    这里用 DOM 自绘菜单替代：行为跨平台一致，也能在无头环境验证。
    原生 select 仍在 DOM 里（视觉隐藏），表单提交、name/value、label[for] 全部照旧。 */
 .wbs { position: relative; display: block; width: 100%; min-width: 0; }
-.wbs-native {
-    position: absolute; width: 1px; height: 1px; margin: 0; padding: 0;
+.wbs-native,
+select.wbs-native.wbs-native {
+    position: absolute; width: 1px; height: 1px; min-width: 0; min-height: 0;
+    margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%);
     opacity: 0; pointer-events: none; border: 0;
 }
 /* 自绘下拉的可见触发器（`<button>`）：**外观来自下面 forms 段的共享外观组**
@@ -1001,6 +1003,9 @@ body.drawer-open { overflow: hidden; }
        theme.css:1069 的 `position: sticky` 覆盖 —— 单元格在两种视口下都不可能稳定做
        包含块，而窄屏正是出问题的视口。所以包含块只能落在这个裁剪盒本身。 */
     position: relative;
+    /* 让内部表格的容器查询单位（cqi）以滚动区可视宽度为基准，而不是被横向滚动撑宽后的 <table> 总宽。 */
+    container-type: inline-size;
+    container-name: table-wrap;
 }
 /* 键盘用户 Tab 进容器后用方向键横向滚动（overflow 容器可聚焦）。 */
 .table-wrap:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 2px; }
@@ -1060,17 +1065,57 @@ button.row-title-link {
    表头同样吸顶，所以表头的操作列要压在普通表头之上（z-index 更高）。
    必须给不透明背景，否则横向滚动时下面的单元格会从它背后透出来。
 
-   width: 20% 是固定的列占比：多按钮操作列不再横向排成一整条把表格撑宽，
-   20% 以内的按钮按自然顺序换行（white-space: normal），单个 .btn 自己保持
-   nowrap（见 .btn 规则），所以按钮内的汉字不会被拆成竖排。列内若直接放
-   <form>（行内动作表单），也用 inline-block 参与同一行换行，避免每个表单
-   独占一行把行高撑高。
+   操作列按内容自适应，上限为可视区 15%（不足 15% 贴合按钮总宽，超出 15% 封顶换行）：
+   · 基础宽度设为 1%，只有 1 个可见按钮或空表时列宽贴合内容本身；
+   · 在 .table-wrap 建立 inline-size 容器，当表内存在 ≥2 个可见操作项时，通过
+     min(var(--col-actions-fit, 15cqi), 15cqi) 自动在「单行按钮实际所需宽度」与「可视区
+     15%」之间取较小值（--col-actions-fit 由 admin.js 量出各行单行所需最大宽度注入，
+     窗口缩放时 CSS 原生重算，无需 ResizeObserver）；
+   · 用 :where() 保持 (0,2,0) 特异性，不压过 theme.css 中卡片视图与 720px 堆叠表的复位。
+   15% 以内的按钮按自然顺序换行（white-space: normal），单个 .btn 自己保持 nowrap（见 .btn 规则），
+   所以按钮内的汉字不会被拆成竖排。列内若直接放 <form>（行内动作表单），也用 inline-block
+   参与同一行换行，避免每个表单独占一行把行高撑高。
 
    注意不要把 td.col-actions 设成 display:flex：表格是 border-collapse: collapse，
    单元格一旦变成 flex 容器，行高与边框渲染都会失真；换行交给文本流完成即可。 */
-.data-table .col-actions { text-align: center; white-space: normal; width: 20%; }
+.data-table .col-actions { text-align: center; white-space: normal; width: 1%; }
+@supports (width: 1cqi) and selector(:has(*)) {
+    .data-table:where(:has(tbody td.col-actions > :not(.hidden-form):not([hidden]) ~ :not(.hidden-form):not([hidden]))) .col-actions {
+        width: min(var(--col-actions-fit, 15cqi), 15cqi);
+        min-width: min(var(--col-actions-fit, 15cqi), 15cqi);
+    }
+}
 .data-table .col-actions form:not(.hidden-form) { display: inline-block; margin: 0; }
 .data-table .col-actions > * { vertical-align: middle; margin-block: 2px; }
+.data-table .col-actions details {
+    display: inline-block;
+    vertical-align: middle;
+}
+.data-table .col-actions details > summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: var(--ui-sp-xs) var(--ui-sp-sm);
+    font-size: 13px;
+    line-height: 18px;
+    border: 1px solid transparent;
+    border-radius: var(--ui-r-pill);
+    color: var(--sky-c-text-secondary, #4b5563);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background var(--ui-tr-fast), color var(--ui-tr-fast);
+}
+@media (hover: hover) {
+.data-table .col-actions details > summary:hover {
+    background: var(--sky-c-bg-hover, #ececec);
+    color: var(--sky-c-text, #1a1d21);
+}
+}
+.data-table .col-actions details > summary:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f);
+    outline-offset: 2px;
+}
 
 /* .col-fill —— 显式声明「这一列吸收表格的富余宽度」。
  *
@@ -1098,28 +1143,144 @@ button.row-title-link {
  * 默认不加：列多的表格靠 .table-scroll 横向滚动，本来就该按内容宽排布，
  * 加一个吃满的列反而会把某列撑开、把别的列挤进滚动区。 */
 .data-table .col-fill { width: 100%; text-align: start; }
-/* sticky 列的边界：只靠一条 inset 1px 线时，浅底表格上几乎看不出这一列是「浮」在
-   正文之上的（滚动时更像一次渲染错位）。改成「实线 + 向外柔和投影」两件套，
-   投影往左投（负 x 偏移），让滚动中被遮住的单元格有落下去的感觉。 */
-.data-table td.col-actions {
+/* 固定列（左右悬浮）与现代滚动感知投影：
+   · 右侧操作列默认固定在视口右缘，表格添加 .is-unpin-actions 时取消固定；
+   · 左侧多选列默认开启（或由表格/用户勾选控制），表格带 .is-pin-check 时固定在视口左缘；
+   · 使用横向柔和多层渐变 ::after 伪元素（不占布局空间、pointer-events: none）表现内容被
+     收进固定列底下的层次感；仅当该方向仍有可滚动隐藏内容时才显现，滚到尽头或无需滚动时
+     平滑淡出。优先使用原生 @container scroll-state(scrollable: inline-start / inline-end)，
+     不支持 scroll-state 的浏览器由列表脚本维护 .table-wrap.is-scroll-left / .is-scroll-right。 */
+.data-table:not(.is-unpin-actions) td.col-actions {
     position: sticky; right: 0; z-index: 1;
     background: var(--sky-c-surface, #fff);
-    box-shadow: inset 1px 0 0 var(--sky-c-border, #e5e7eb),
-                -8px 0 16px -8px rgba(16, 20, 26, .08);
+    box-shadow: inset 1px 0 0 var(--sky-c-border, #e5e7eb);
 }
-.data-table thead th.col-actions {
+.data-table:not(.is-unpin-actions) thead th.col-actions {
     position: sticky; right: 0; z-index: 3;
     /* 空表时旁边若有 .col-fill 吃满宽度，操作列表头会被压成「操 / 作」两行。 */
     white-space: nowrap;
     background: var(--sky-c-bg-soft, #f4f5f6);
     box-shadow: inset 1px 0 0 var(--sky-c-border, #e5e7eb),
-                -8px 0 16px -8px rgba(16, 20, 26, .08);
+                inset 0 -1px 0 var(--sky-c-border, #e5e7eb);
 }
+.data-table:not(.is-unpin-actions) td.col-actions::after,
+.data-table:not(.is-unpin-actions) thead th.col-actions::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: -1px;
+    right: 100%;
+    width: 24px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 180ms ease;
+    background: linear-gradient(
+        to left,
+        rgba(15, 23, 42, .14) 0%,
+        rgba(15, 23, 42, .06) 32%,
+        rgba(15, 23, 42, .015) 68%,
+        transparent 100%
+    );
+}
+.data-table:not(.is-unpin-actions) tbody tr:last-child td.col-actions::after {
+    bottom: 0;
+}
+
+.data-table.is-pin-check td.col-check {
+    position: sticky; left: 0; z-index: 1;
+    background: var(--sky-c-surface, #fff);
+}
+.data-table.is-pin-check thead th.col-check {
+    position: sticky; left: 0; z-index: 3;
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    box-shadow: inset 0 -1px 0 var(--sky-c-border, #e5e7eb);
+}
+.data-table.is-pin-check td.col-check::after,
+.data-table.is-pin-check thead th.col-check::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: -1px;
+    left: 100%;
+    width: 24px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 180ms ease;
+    background: linear-gradient(
+        to right,
+        rgba(15, 23, 42, .14) 0%,
+        rgba(15, 23, 42, .06) 32%,
+        rgba(15, 23, 42, .015) 68%,
+        transparent 100%
+    );
+}
+.data-table.is-pin-check tbody tr:last-child td.col-check::after {
+    bottom: 0;
+}
+
+@supports (container-type: scroll-state) {
+    .table-wrap {
+        container-type: inline-size scroll-state;
+        container-name: table-wrap;
+    }
+    @container table-wrap scroll-state(scrollable: inline-start) {
+        .data-table.is-pin-check td.col-check {
+            box-shadow: inset -1px 0 0 var(--sky-c-border, #e5e7eb);
+        }
+        .data-table.is-pin-check thead th.col-check {
+            box-shadow: inset -1px 0 0 var(--sky-c-border, #e5e7eb),
+                        inset 0 -1px 0 var(--sky-c-border, #e5e7eb);
+        }
+        .data-table.is-pin-check td.col-check::after,
+        .data-table.is-pin-check thead th.col-check::after {
+            opacity: 1;
+        }
+    }
+    @container table-wrap scroll-state(scrollable: inline-end) {
+        .data-table:not(.is-unpin-actions) td.col-actions::after,
+        .data-table:not(.is-unpin-actions) thead th.col-actions::after {
+            opacity: 1;
+        }
+    }
+}
+
+.table-wrap.is-scroll-left .data-table.is-pin-check td.col-check {
+    box-shadow: inset -1px 0 0 var(--sky-c-border, #e5e7eb);
+}
+.table-wrap.is-scroll-left .data-table.is-pin-check thead th.col-check {
+    box-shadow: inset -1px 0 0 var(--sky-c-border, #e5e7eb),
+                inset 0 -1px 0 var(--sky-c-border, #e5e7eb);
+}
+.table-wrap.is-scroll-left .data-table.is-pin-check td.col-check::after,
+.table-wrap.is-scroll-left .data-table.is-pin-check thead th.col-check::after {
+    opacity: 1;
+}
+.table-wrap.is-scroll-right .data-table:not(.is-unpin-actions) td.col-actions::after,
+.table-wrap.is-scroll-right .data-table:not(.is-unpin-actions) thead th.col-actions::after {
+    opacity: 1;
+}
+
 @media (max-width: 720px) {
-    .data-table td.col-actions,
-    .data-table thead th.col-actions {
+    .data-table:not(.is-unpin-actions) td.col-actions,
+    .data-table:not(.is-unpin-actions) thead th.col-actions,
+    .data-table.is-pin-check td.col-check,
+    .data-table.is-pin-check thead th.col-check {
         position: static;
         box-shadow: none;
+    }
+    .data-table:not(.is-unpin-actions) td.col-actions::after,
+    .data-table:not(.is-unpin-actions) thead th.col-actions::after,
+    .data-table.is-pin-check td.col-check::after,
+    .data-table.is-pin-check thead th.col-check::after {
+        content: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .data-table:not(.is-unpin-actions) td.col-actions::after,
+    .data-table:not(.is-unpin-actions) thead th.col-actions::after,
+    .data-table.is-pin-check td.col-check::after,
+    .data-table.is-pin-check thead th.col-check::after {
+        transition: none;
     }
 }
 /* 行悬停时 sticky 列必须自己也变色：它有独立的不透明背景，不会跟随 tr:hover，
@@ -1130,9 +1291,11 @@ button.row-title-link {
    而不是「谁写在后面」的结果 —— 同权重靠顺序取胜时，任何一次重排都会静默回归
    （本文件里已经发生过一次这类事故，见下面的下拉箭头注释）。 */
 @media (hover: hover) {
-.data-table tbody tr:not(.is-selected):hover td.col-actions { background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04)); }
+.data-table tbody tr:not(.is-selected):hover td.col-actions { background: var(--sky-c-bg-hover, #ececec); }
+.data-table.is-pin-check tbody tr:not(.is-selected):hover td.col-check { background: var(--sky-c-bg-hover, #ececec); }
 }
-.data-table tbody tr.is-selected td.col-actions { background: var(--sky-c-bg-active, #eceff2); }
+.data-table tbody tr.is-selected td.col-actions { background: var(--sky-c-bg-active, #e4e4e4); }
+.data-table.is-pin-check tbody tr.is-selected td.col-check { background: var(--sky-c-bg-active, #e4e4e4); }
 
 /* ==========================================================================
    表单

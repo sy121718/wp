@@ -3,7 +3,7 @@
    数据：.NavItems（原始授权菜单树，真源是 sys_menus 表）与 .NavCurrentPath（当前路径）；
    激活、展开、首链接由公共模板函数 navActive / navOpen / navFirstURL 计算，
    后端只交原始菜单、身份、权限与请求事实。.SidebarPinned 来自 cookie；初始态始终展开。
-   一级项两种形态：有 Nodes 即目录（点击展开二级栏），无 Nodes 有 Path 即直接链接（点击导航）。
+   一级项两种形态：有 Nodes 即目录（点击直接落到该分组第一个可导航的二级菜单；点当前所在分组 = 收起/展开侧栏），无 Nodes 有 Path 即直接链接（点击导航）。
    交互在 static/js/admin.js：固定切换、三角展开子级（点菜单不再预先收起侧栏，收起态不跨页）。
    Jet 语法注意：无 eq 函数（比较用中缀）；map 用 ["key"] 索引访问（缺 key 返回 nil 不报错）；
    range 遇 nil 会报 "not rangeable"，故用 {{if}} 先判空。 *}

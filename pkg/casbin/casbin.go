@@ -1,6 +1,7 @@
 package casbin
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"sync"
@@ -458,4 +459,47 @@ func GetUserDirectPermissions(userID string) ([][3]string, error) {
 		result = append(result, [3]string{rule[1], rule[2], rule[3]})
 	}
 	return result, nil
+}
+
+// PermissionRoleCount 统计每个权限码被多少个主体（角色 / 直授用户）在策略里引用。
+// codes 为空时统计全部；返回 map[权限码]主体数，没被任何主体引用的码不出现在结果里。
+func PermissionRoleCount(ctx context.Context, codes []string) (map[string]int, error) {
+	e := GetEnforcer()
+	if e == nil {
+		return nil, fmt.Errorf("casbin 未初始化")
+	}
+	rules, err := e.GetPolicy()
+	if err != nil {
+		return nil, fmt.Errorf("查询权限策略失败: %w", err)
+	}
+	want := make(map[string]struct{}, len(codes))
+	for _, c := range codes {
+		if c != "" {
+			want[c] = struct{}{}
+		}
+	}
+	subjects := make(map[string]map[string]struct{}, len(codes))
+	for _, rule := range rules {
+		if len(rule) < 4 {
+			continue
+		}
+		code := rule[3]
+		if code == "" {
+			continue
+		}
+		if len(want) > 0 {
+			if _, ok := want[code]; !ok {
+				continue
+			}
+		}
+		if subjects[code] == nil {
+			subjects[code] = make(map[string]struct{}, 2)
+		}
+		subjects[code][rule[0]] = struct{}{}
+	}
+	out := make(map[string]int, len(subjects))
+	for code, set := range subjects {
+		out[code] = len(set)
+	}
+	return out, nil
 }

@@ -586,6 +586,10 @@
             }
         }
 
+        function emitCommit(): void {
+            root.dispatchEvent(new CustomEvent('wb:daterange:commit', { bubbles: true }));
+        }
+
         function choose(p: CalDate | null): void {
             if (!state.start || state.end) {
                 state.start = p;
@@ -603,6 +607,7 @@
             if (state.start && state.end) {
                 close();
                 trigger.focus();
+                emitCommit();
                 return;
             }
             paint();
@@ -666,6 +671,7 @@
                 sync();
                 close();
                 trigger.focus();
+                emitCommit();
             });
         }
 
@@ -708,6 +714,7 @@
                 sync();
                 render();
                 trigger.focus();
+                emitCommit();
             });
         }
 

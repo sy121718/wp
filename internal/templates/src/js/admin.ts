@@ -94,24 +94,28 @@
             setCookie('sidebar_pinned', pinned ? '1' : '0');
         }
 
-        // 一级图标：切换分组 + 展开；点当前分组则收起/展开切换
+        // 一级图标：点某个分组 = 直接落到该分组第一个可点的二级菜单（没有可导航项才退回原地切换分组）。
+        // 例外：点的是「当前所在分组」且桌面端 → 保持「点一下收起 / 再点展开」的侧栏手势，不跳转
+        // （人已经在这一组里，再跳只在组内换页，反而丢上下文）。窄屏整栏在抽屉里，没有可收起的目标。
         var activeGroup = document.querySelector<HTMLElement>('.subnav-group.is-active');
         var currentKey = activeGroup ? activeGroup.dataset.group : null;
         railEl.addEventListener('click', function (e) {
             var btn = (e.target as Element).closest<HTMLElement>('.rail-btn[data-group]');
             if (!btn) return;
-            // 当前页未渲染二级栏（如仪表盘这类直接链接页）→ 跳该组第一个页面，
-            // 目标页会正常渲染二级栏（服务端按 HasSubnav 决定）。
-            if (!document.querySelector('.subnav')) {
-                var first = btn.getAttribute('data-first-url');
-                if (first) location.href = first;
+            var key = btn.getAttribute('data-group');
+            var first = btn.getAttribute('data-first-url');
+            if (key !== null && key === currentKey && document.querySelector('.subnav')) {
+                if (mobileNav.matches) return;
+                setCollapsed(!document.body.classList.contains('sidebar-collapsed'));
                 return;
             }
-            var key = btn.getAttribute('data-group');
-            var collapsed = document.body.classList.contains('sidebar-collapsed');
-            // 「再点当前分组 = 收起二级栏」只对桌面成立：窄屏整栏都在抽屉里，没有可收起的目标，
-            // 走这条分支会让窄屏点当前分组变成「什么都没发生」。
-            if (!mobileNav.matches && key === currentKey && !collapsed) { setCollapsed(true); return; }
+            // 其他分组（以及当前页没有二级栏时的任意分组）：直接导航，
+            // 目标页服务端会按当前路径渲染该组的二级栏（HasSubnav）。
+            if (first) {
+                location.href = first;
+                return;
+            }
+            // 该分组下没有可导航路径（例如只有目录）→ 退化为原地切换分组。
             currentKey = key;
             Array.prototype.forEach.call(railEl.querySelectorAll<HTMLElement>('.rail-btn'), function (b: HTMLElement) {
                 b.classList.toggle('is-active', b === btn);
@@ -773,12 +777,25 @@
     var listClass = 'admin-list-view-list';
     var storageKey = 'admin_list_view';
     var columnsKey = 'admin_list_columns';
+    var pinsKey = 'admin_list_pins';
     var mobileQuery = window.matchMedia('(max-width: 720px)');
+    var supportsScrollState = typeof window !== 'undefined' &&
+        typeof (window as unknown as { CSS?: { supports?: (p: string, v: string) => boolean } }).CSS !== 'undefined' &&
+        typeof (window as unknown as { CSS: { supports?: (p: string, v: string) => boolean } }).CSS.supports === 'function' &&
+        (window as unknown as { CSS: { supports: (p: string, v: string) => boolean } }).CSS.supports('container-type', 'scroll-state');
     var labels = {
         list: document.body.getAttribute('data-list-view-list') || '列表',
         cards: document.body.getAttribute('data-list-view-cards') || '卡片',
         toggle: document.body.getAttribute('data-list-view-toggle-label') || '切换视图',
-        loading: document.body.getAttribute('data-list-view-loading') || '加载中'
+        loading: document.body.getAttribute('data-list-view-loading') || '加载中',
+        pinGroup: document.body.getAttribute('data-list-pin-group') || '固定列',
+        pinCheck: document.body.getAttribute('data-list-pin-check') || '悬浮左侧多选',
+        pinActions: document.body.getAttribute('data-list-pin-actions') || '悬浮右侧操作',
+        colGroup: document.body.getAttribute('data-list-col-group') || '显示列',
+        filter: document.body.getAttribute('data-list-filter-label') || '筛选',
+        close: document.body.getAttribute('data-list-close-label') || '关闭',
+        columns: document.body.getAttribute('data-list-columns-label') || '字段显示',
+        refresh: document.body.getAttribute('data-list-refresh-label') || '刷新'
     };
     var states: ListViewState[] = [];
     // 后台外壳固定为视口高度，卡片续载必须监听并测量实际滚动的内容区。
@@ -821,6 +838,8 @@
         syncToggles();
         states.forEach(updateInfiniteState);
         if (next === 'cards') { scheduleScrollCheck(); }
+        else { fitAllActionColumns(); syncAllWraps(); }
+        scheduleViewportFit();
     }
 
     function tableRows(table: HTMLTableElement): HTMLTableRowElement[] {
@@ -921,17 +940,161 @@
         return out;
     }
 
+    interface PinPrefs {
+        check: boolean;
+        actions: boolean;
+    }
+
+    function hasPinCheckCol(table: HTMLTableElement): boolean {
+        return typeof table.querySelector === 'function' && !!table.querySelector('thead th.col-check');
+    }
+
+    function hasPinActionsCol(table: HTMLTableElement): boolean {
+        return typeof table.querySelector === 'function' && !!table.querySelector('thead th.col-actions');
+    }
+
+    function defaultPinPrefs(table: HTMLTableElement): PinPrefs {
+        return {
+            check: typeof table.getAttribute !== 'function' || table.getAttribute('data-pin-check') !== 'false',
+            actions: typeof table.getAttribute !== 'function' || table.getAttribute('data-pin-actions') !== 'false'
+        };
+    }
+
+    function storedPins(table: HTMLTableElement): PinPrefs {
+        var defs = defaultPinPrefs(table);
+        try {
+            var saved = localStorage.getItem(pinsKey + ':' + tableKey(table));
+            if (!saved) { return defs; }
+            var parsed = JSON.parse(saved) as { check?: unknown; actions?: unknown } | null;
+            if (!parsed || typeof parsed !== 'object') { return defs; }
+            return {
+                check: typeof parsed.check === 'boolean' ? parsed.check : defs.check,
+                actions: typeof parsed.actions === 'boolean' ? parsed.actions : defs.actions
+            };
+        } catch (e) {
+            return defs;
+        }
+    }
+
+    function savePins(table: HTMLTableElement, pins: PinPrefs) {
+        try { localStorage.setItem(pinsKey + ':' + tableKey(table), JSON.stringify(pins)); } catch (e) { /* 忽略 */ }
+    }
+
+    function applyPins(table: HTMLTableElement) {
+        if (!table.classList) { return; }
+        var pins = storedPins(table);
+        table.classList.toggle('is-pin-check', hasPinCheckCol(table) && pins.check);
+        table.classList.toggle('is-unpin-actions', hasPinActionsCol(table) && !pins.actions);
+    }
+
+    function wrapOf(target: HTMLElement | null): HTMLElement | null {
+        if (!target) { return null; }
+        if (target.classList && target.classList.contains('table-wrap')) { return target; }
+        if (typeof target.closest === 'function') { return target.closest<HTMLElement>('.table-wrap'); }
+        return null;
+    }
+
+    function syncWrapScroll(target: HTMLElement | null) {
+        if (supportsScrollState) { return; }
+        var wrap = wrapOf(target);
+        if (!wrap || !wrap.classList || typeof wrap.scrollLeft !== 'number') { return; }
+        var maxScroll = (wrap.scrollWidth || 0) - (wrap.clientWidth || 0);
+        wrap.classList.toggle('is-scroll-left', maxScroll > 1 && wrap.scrollLeft > 1);
+        wrap.classList.toggle('is-scroll-right', maxScroll > 1 && wrap.scrollLeft < maxScroll - 1);
+    }
+
+    function syncAllWraps() {
+        if (supportsScrollState || typeof document.querySelectorAll !== 'function') { return; }
+        Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.table-wrap'), function (wrap: HTMLElement) {
+            syncWrapScroll(wrap);
+        });
+    }
+
+    function bindTableWrap(table: HTMLTableElement) {
+        if (supportsScrollState) { return; }
+        var wrap = wrapOf(table);
+        if (!wrap) { return; }
+        syncWrapScroll(wrap);
+        if (typeof wrap.hasAttribute === 'function' && wrap.hasAttribute('data-scroll-hint-bound')) { return; }
+        if (typeof wrap.setAttribute === 'function') { wrap.setAttribute('data-scroll-hint-bound', '1'); }
+        if (typeof wrap.addEventListener === 'function') {
+            var rafPending = false;
+            wrap.addEventListener('scroll', function () {
+                if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+                    if (rafPending) { return; }
+                    rafPending = true;
+                    window.requestAnimationFrame(function () {
+                        rafPending = false;
+                        syncWrapScroll(wrap);
+                    });
+                } else {
+                    syncWrapScroll(wrap);
+                }
+            }, { passive: true });
+        }
+        if (typeof ResizeObserver === 'function') {
+            var ro = new ResizeObserver(function () { syncWrapScroll(wrap); });
+            ro.observe(wrap);
+            ro.observe(table);
+        }
+    }
+
     function columnPanel(table: HTMLTableElement, anchor: HTMLElement) {
         var existing = document.querySelector<HTMLElement>('[data-list-columns-panel]');
         if (existing) { existing.remove(); }
         var heads = headerCells(table);
         var hidden = storedColumns(table);
+        var pins = storedPins(table);
+        var canPinCheck = hasPinCheckCol(table);
+        var canPinActions = hasPinActionsCol(table);
+        var cols = hideableColumns(table);
         var panel = document.createElement('div');
         panel.className = 'list-columns-pop';
         panel.setAttribute('data-list-columns-panel', '');
         panel.setAttribute('role', 'dialog');
         panel.setAttribute('aria-label', labels.toggle);
-        hideableColumns(table).forEach(function (index) {
+
+        function addPinOption(kind: 'check' | 'actions', labelText: string, checked: boolean) {
+            var label = document.createElement('label');
+            label.className = 'list-columns-item';
+            var box = document.createElement('input');
+            box.type = 'checkbox';
+            box.checked = checked;
+            box.setAttribute('data-col-pin', kind);
+            box.addEventListener('change', function () {
+                var next = storedPins(table);
+                next[kind] = box.checked;
+                savePins(table, next);
+                applyPins(table);
+                if (kind === 'actions') { fitActionColumn(table); }
+                syncWrapScroll(table);
+            });
+            var text = document.createElement('span');
+            text.textContent = labelText;
+            label.appendChild(box);
+            label.appendChild(text);
+            panel.appendChild(label);
+        }
+
+        if (canPinCheck || canPinActions) {
+            var pinGroup = document.createElement('div');
+            pinGroup.className = 'list-columns-group';
+            pinGroup.textContent = labels.pinGroup;
+            panel.appendChild(pinGroup);
+            if (canPinCheck) { addPinOption('check', labels.pinCheck, pins.check); }
+            if (canPinActions) { addPinOption('actions', labels.pinActions, pins.actions); }
+            if (cols.length > 0) {
+                var sep = document.createElement('div');
+                sep.className = 'list-columns-sep';
+                panel.appendChild(sep);
+                var colGroup = document.createElement('div');
+                colGroup.className = 'list-columns-group';
+                colGroup.textContent = labels.colGroup;
+                panel.appendChild(colGroup);
+            }
+        }
+
+        cols.forEach(function (index) {
             var label = document.createElement('label');
             label.className = 'list-columns-item';
             var box = document.createElement('input');
@@ -943,6 +1106,7 @@
                 next.sort(function (a, b) { return a - b; });
                 saveColumns(table, next);
                 applyHidden(table, next);
+                syncWrapScroll(table);
             });
             var text = document.createElement('span');
             text.textContent = (heads[index] && heads[index].textContent || '').trim();
@@ -1152,8 +1316,8 @@
         cols.type = 'button';
         cols.className = 'list-tool-btn';
         cols.setAttribute('data-list-columns-toggle', '');
-        cols.setAttribute('aria-label', '字段显示');
-        cols.setAttribute('title', '字段显示');
+        cols.setAttribute('aria-label', labels.columns);
+        cols.setAttribute('title', labels.columns);
         cols.textContent = '▤';
         tools.appendChild(cols);
 
@@ -1161,8 +1325,8 @@
         refresh.type = 'button';
         refresh.className = 'list-tool-btn';
         refresh.setAttribute('data-list-refresh', '');
-        refresh.setAttribute('aria-label', '刷新');
-        refresh.setAttribute('title', '刷新');
+        refresh.setAttribute('aria-label', labels.refresh);
+        refresh.setAttribute('title', labels.refresh);
         refresh.textContent = '↻';
         tools.appendChild(refresh);
         return tools;
@@ -1176,6 +1340,8 @@
         table.setAttribute('data-list-view-table', '');
         decorateRows(table);
         applyHidden(table, storedColumns(table));
+        applyPins(table);
+        bindTableWrap(table);
 
         if (!hasTools(card)) {
             // 选择器列表不按书写顺序优先：`.card-header` 会先匹配到 header 本身，
@@ -1206,17 +1372,28 @@
         updateInfiniteState(st);
     }
 
+    function closeActionDetails(keep: Element | null) {
+        if (typeof document.querySelectorAll !== 'function') { return; }
+        Array.prototype.forEach.call(document.querySelectorAll('td.col-actions > details[open]'), function (d: Element) {
+            if (keep && d === keep) { return; }
+            if (typeof d.removeAttribute === 'function') { d.removeAttribute('open'); }
+        });
+    }
+
     document.addEventListener('click', function (e) {
         var target = e.target as Element | null;
         if (!target) { return; }
+        var inDetails = typeof target.closest === 'function' ? target.closest('td.col-actions > details') : null;
+        closeActionDetails(inDetails);
+        if (typeof target.closest !== 'function') { return; }
         var toggle = target.closest('[data-list-view-toggle]');
-        if (toggle) {
+        if (toggle && toggle !== document.body) {
             e.preventDefault();
             setMode(isCardMode() ? 'list' : 'cards', true);
             return;
         }
         var columns = target.closest('[data-list-columns-toggle]');
-        if (columns) {
+        if (columns && columns !== document.body) {
             e.preventDefault();
             var card = columns.closest('.list-card');
             var table = card && card.querySelector('table.data-table') as HTMLTableElement | null;
@@ -1224,10 +1401,14 @@
             return;
         }
         var refresh = target.closest('[data-list-refresh]');
-        if (refresh) {
+        if (refresh && refresh !== document.body && refresh !== document.documentElement) {
             e.preventDefault();
             location.reload();
         }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { closeActionDetails(null); }
     });
 
     if (typeof mobileQuery.addEventListener === 'function') {
@@ -1250,7 +1431,7 @@
         document.body.classList.add('mobile-filter-ready');
 
         var submit = filterCard.querySelector('.filter-actions button, button[type="submit"]') as HTMLElement | null;
-        var label = (submit && submit.textContent || '').trim() || '筛选';
+        var label = (submit && submit.textContent || '').trim() || labels.filter;
 
         var btn = document.createElement('button');
         btn.type = 'button';
@@ -1278,7 +1459,7 @@
         close.type = 'button';
         close.className = 'btn btn-sm btn-ghost';
         close.setAttribute('data-mobile-filter-close', '');
-        close.textContent = '关闭';
+        close.textContent = labels.close;
         head.appendChild(title);
         head.appendChild(close);
         var body = document.createElement('div');
@@ -1318,17 +1499,239 @@
         });
     }
 
+    /* 测量表格操作列单行排列所需的最大自然宽度，写入 --col-actions-fit，
+       供 ui.css 的 min(var(--col-actions-fit, 15cqi), 15cqi) 实现「不足 15% 贴合按钮，超出 15% 封顶换行」。 */
+    function fitActionColumn(table: HTMLTableElement) {
+        var firstCell = table.querySelector<HTMLElement>('tbody td.col-actions');
+        if (!firstCell) {
+            table.style.removeProperty('--col-actions-fit');
+            return;
+        }
+        var firstStyle = window.getComputedStyle(firstCell);
+        if (firstStyle.display !== 'table-cell' || firstCell.offsetParent === null) { return; }
+
+        var maxNeed = 0;
+        var th = table.querySelector<HTMLElement>('thead th.col-actions');
+        if (th && typeof document.createRange === 'function') {
+            var thcs = window.getComputedStyle(th);
+            var range = document.createRange();
+            range.selectNodeContents(th);
+            var thNeed = range.getBoundingClientRect().width +
+                (parseFloat(thcs.paddingLeft) || 0) + (parseFloat(thcs.paddingRight) || 0) +
+                (parseFloat(thcs.borderLeftWidth) || 0) + (parseFloat(thcs.borderRightWidth) || 0) + 2;
+            if (thNeed > maxNeed) { maxNeed = Math.ceil(thNeed); }
+        }
+
+        var cells = table.querySelectorAll<HTMLElement>('tbody td.col-actions');
+        for (var i = 0; i < cells.length; i++) {
+            var td = cells[i];
+            if (td.offsetParent === null) { continue; }
+            var tdcs = window.getComputedStyle(td);
+            var pad = (parseFloat(tdcs.paddingLeft) || 0) + (parseFloat(tdcs.paddingRight) || 0) +
+                (parseFloat(tdcs.borderLeftWidth) || 0) + (parseFloat(tdcs.borderRightWidth) || 0);
+            var sum = 0;
+            var count = 0;
+            for (var j = 0; j < td.children.length; j++) {
+                var ch = td.children[j] as HTMLElement;
+                if (ch.hidden || ch.classList.contains('hidden-form')) { continue; }
+                var ccs = window.getComputedStyle(ch);
+                if (ccs.display === 'none') { continue; }
+                var cw = ch.getBoundingClientRect().width +
+                    (parseFloat(ccs.marginLeft) || 0) + (parseFloat(ccs.marginRight) || 0);
+                if (cw > 0) {
+                    sum += cw;
+                    count++;
+                }
+            }
+            if (count > 0) {
+                var tdNeed = Math.ceil(sum + Math.max(0, count - 1) * 5 + pad + 2);
+                if (tdNeed > maxNeed) { maxNeed = tdNeed; }
+            }
+        }
+        if (maxNeed > 0) {
+            table.style.setProperty('--col-actions-fit', maxNeed + 'px');
+        }
+    }
+
+    function fitAllActionColumns() {
+        if (isCardMode()) { return; }
+        if (typeof document.querySelectorAll !== 'function' || typeof window.getComputedStyle !== 'function') { return; }
+        var tables = document.querySelectorAll<HTMLTableElement>('table.data-table');
+        for (var i = 0; i < tables.length; i++) {
+            fitActionColumn(tables[i]);
+        }
+    }
+
+    var FIT_VIEWPORT_CLASS = 'admin-list-fit-viewport';
+    var fitRaf = 0;
+    var fitRO: ResizeObserver | null = null;
+    var fitObserved = new WeakSet<Element>();
+
+    function visibleListCards(): HTMLElement[] {
+        if (typeof document.querySelectorAll !== 'function') { return []; }
+        var all = document.querySelectorAll<HTMLElement>('.list-card');
+        var visible: HTMLElement[] = [];
+        for (var i = 0; i < all.length; i++) {
+            var card = all[i];
+            if (card.hasAttribute && card.hasAttribute('hidden')) { continue; }
+            visible.push(card);
+        }
+        return visible;
+    }
+
+    function setViewportFitClass(on: boolean) {
+        if (!root.classList) { return; }
+        if (typeof root.classList.toggle === 'function') {
+            root.classList.toggle(FIT_VIEWPORT_CLASS, on);
+        } else if (on && typeof root.classList.add === 'function') {
+            root.classList.add(FIT_VIEWPORT_CLASS);
+        } else if (!on && typeof root.classList.remove === 'function') {
+            root.classList.remove(FIT_VIEWPORT_CLASS);
+        }
+    }
+
+    function clearViewportFit() {
+        setViewportFitClass(false);
+        if (typeof document.querySelectorAll !== 'function') { return; }
+        var wraps = document.querySelectorAll<HTMLElement>('.list-card .table-wrap, .list-card .table-scroll');
+        for (var i = 0; i < wraps.length; i++) {
+            if (wraps[i].style && typeof wraps[i].style.removeProperty === 'function') {
+                wraps[i].style.removeProperty('--list-max-h');
+            }
+        }
+    }
+
+    function syncListViewportHeight() {
+        if (isCardMode() || mobileQuery.matches) {
+            clearViewportFit();
+            return;
+        }
+        var cards = visibleListCards();
+        if (cards.length !== 1) {
+            clearViewportFit();
+            return;
+        }
+        var card = cards[0];
+        var wrap = card.querySelector('.table-wrap, .table-scroll') as HTMLElement | null;
+        if (!wrap || typeof wrap.getBoundingClientRect !== 'function') {
+            clearViewportFit();
+            return;
+        }
+        setViewportFitClass(true);
+        var viewportBottom = (scrollRoot && typeof scrollRoot.getBoundingClientRect === 'function')
+            ? scrollRoot.getBoundingClientRect().bottom
+            : (typeof window.innerHeight === 'number' ? window.innerHeight : 0);
+        if (!viewportBottom) {
+            clearViewportFit();
+            return;
+        }
+        var wrapRect = wrap.getBoundingClientRect();
+        var belowHeight = 2;
+        var pager = card.querySelector('nav.pagination') as HTMLElement | null;
+        if (pager && !pager.hidden && typeof pager.getBoundingClientRect === 'function') {
+            belowHeight += pager.getBoundingClientRect().height;
+        }
+        var bottomGap = 20;
+        var avail = Math.floor(viewportBottom - wrapRect.top - belowHeight - bottomGap);
+        if (wrap.style && typeof wrap.style.setProperty === 'function') {
+            wrap.style.setProperty('--list-max-h', Math.max(240, avail) + 'px');
+        }
+    }
+
+    // 内容区是否真的需要滚动（scrollHeight > clientHeight）：theme.css 只在带上
+    // html.admin-content-scrolls 时才给 AI 悬浮球预留底部转出余量。短页面（概览类）
+    // 不再被那 80px 撑出空白；内容变高后由 ResizeObserver 补上。
+    function syncContentScrollFlag() {
+        if (!scrollRoot || !root.classList) { return; }
+        var scrolls = scrollRoot.scrollHeight > scrollRoot.clientHeight + 1;
+        if (typeof root.classList.toggle === 'function') {
+            root.classList.toggle('admin-content-scrolls', scrolls);
+        }
+    }
+
+    var scrollFlagRO: ResizeObserver | null = null;
+    var scrollFlagObserved = new WeakSet<Element>();
+
+    function observeContentHeight() {
+        if (typeof ResizeObserver !== 'function' || !scrollRoot) { return; }
+        if (!scrollFlagRO) {
+            scrollFlagRO = new ResizeObserver(function () { scheduleViewportFit(); });
+        }
+        var kids = scrollRoot.children;
+        for (var i = 0; i < kids.length; i++) {
+            if (!scrollFlagObserved.has(kids[i])) {
+                scrollFlagObserved.add(kids[i]);
+                scrollFlagRO.observe(kids[i]);
+            }
+        }
+    }
+
+    function scheduleViewportFit() {
+        if (typeof window.requestAnimationFrame !== 'function') {
+            syncListViewportHeight();
+            syncContentScrollFlag();
+            return;
+        }
+        if (fitRaf) { return; }
+        fitRaf = window.requestAnimationFrame(function () {
+            fitRaf = 0;
+            syncListViewportHeight();
+            syncContentScrollFlag();
+        });
+    }
+
+    function observeViewportFit() {
+        if (typeof ResizeObserver !== 'function') { return; }
+        if (!fitRO) {
+            fitRO = new ResizeObserver(function () { scheduleViewportFit(); });
+        }
+        var targets = document.querySelectorAll('.filter-card, .list-card > .list-card-head, .list-card .bulk-bar, .list-card nav.pagination');
+        for (var i = 0; i < targets.length; i++) {
+            if (!fitObserved.has(targets[i])) {
+                fitObserved.add(targets[i]);
+                fitRO.observe(targets[i]);
+            }
+        }
+    }
+
     function initAll() {
         Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.filter-card'), setupMobileFilter);
         Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.list-card'), initCard);
+        Array.prototype.forEach.call(document.querySelectorAll<HTMLTableElement>('table.data-table'), function (table: HTMLTableElement) {
+            applyPins(table);
+            bindTableWrap(table);
+        });
         syncToggles();
         if (isCardMode()) { states.forEach(updateInfiniteState); }
+        else { fitAllActionColumns(); syncAllWraps(); }
+        observeViewportFit();
+        observeContentHeight();
+        syncListViewportHeight();
+        syncContentScrollFlag();
     }
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initAll);
     } else {
         initAll();
+    }
+    if (typeof window.addEventListener === 'function') {
+        window.addEventListener('resize', scheduleViewportFit, { passive: true });
+    }
+    if (typeof document.addEventListener === 'function') {
+        document.addEventListener('change', function (e) {
+            var t = e.target as Element | null;
+            if (t && t.closest && t.closest('[data-check-all], [data-check-item]')) {
+                scheduleViewportFit();
+            }
+        });
+    }
+    if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+        document.fonts.ready.then(function () {
+            fitAllActionColumns();
+            syncListViewportHeight();
+            syncContentScrollFlag();
+        });
     }
     document.addEventListener('htmx:after:swap', initAll);
     document.addEventListener('wb:rescan', initAll);

@@ -42,6 +42,7 @@
     var layer: HTMLElement | null = null;
     var current: HoverState | null = null;
     var hideTimer = 0;
+    var lastTouchAt = 0;
 
     var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     var HOVER_LAYER_ID = 'wb-hovercard';
@@ -59,22 +60,50 @@
         return typeof (el as HTMLElement & { showPopover?: () => void }).showPopover === 'function';
     }
 
-    function place(trigger: Element, panel: HTMLElement) {
+    function place(trigger: Element, panel: HTMLElement, placement?: string) {
         var t = trigger.getBoundingClientRect();
         var p = panel.getBoundingClientRect();
-        var left = t.left;
-        if (left + p.width > global.innerWidth - EDGE) {
-            left = global.innerWidth - EDGE - p.width;
+        var vw = global.innerWidth;
+        var vh = global.innerHeight;
+        if (placement === 'auto-x') {
+            var rightSpace = vw - EDGE - (t.right + GAP);
+            var leftSpace = (t.left - GAP) - EDGE;
+            if (rightSpace >= p.width || (leftSpace >= p.width && rightSpace >= leftSpace)) {
+                var horizLeft = rightSpace >= p.width ? (t.right + GAP) : (t.left - GAP - p.width);
+                var horizSide = rightSpace >= p.width ? 'right' : 'left';
+                var horizTop = t.top + t.height / 2 - p.height / 2;
+                var maxTop = Math.max(EDGE, vh - EDGE - p.height);
+                if (horizTop > maxTop) { horizTop = maxTop; }
+                if (horizTop < EDGE) { horizTop = EDGE; }
+                panel.style.left = Math.round(horizLeft) + 'px';
+                panel.style.top = Math.round(horizTop) + 'px';
+                panel.setAttribute('data-side', horizSide);
+                return;
+            }
+            if (leftSpace >= p.width) {
+                var altTop = t.top + t.height / 2 - p.height / 2;
+                var altMaxTop = Math.max(EDGE, vh - EDGE - p.height);
+                if (altTop > altMaxTop) { altTop = altMaxTop; }
+                if (altTop < EDGE) { altTop = EDGE; }
+                panel.style.left = Math.round(t.left - GAP - p.width) + 'px';
+                panel.style.top = Math.round(altTop) + 'px';
+                panel.setAttribute('data-side', 'left');
+                return;
+            }
+        }
+        var left = placement === 'auto-x' ? (t.left + t.width / 2 - p.width / 2) : t.left;
+        if (left + p.width > vw - EDGE) {
+            left = vw - EDGE - p.width;
         }
         if (left < EDGE) { left = EDGE; }
         var top = t.bottom + GAP;
         var side = 'bottom';
         // 下方放不下就翻到上方；上方也放不下（触发器贴着视口边缘）时贴住视口下沿 ——
         // 宁可压住触发元素，也不能让卡片跑出视口（跑出去等于点了没反应）。
-        if (top + p.height > global.innerHeight - EDGE) {
+        if (top + p.height > vh - EDGE) {
             top = t.top - GAP - p.height;
             side = 'top';
-            if (top < EDGE) { top = Math.max(EDGE, global.innerHeight - EDGE - p.height); }
+            if (top < EDGE) { top = Math.max(EDGE, vh - EDGE - p.height); }
         }
         panel.style.left = Math.round(left) + 'px';
         panel.style.top = Math.round(top) + 'px';
@@ -99,6 +128,7 @@
         var trigger = host.querySelector(TRIGGER);
         var tpl = host.querySelector<HTMLTemplateElement>(PANEL);
         if (!trigger || !tpl) { return; }
+        var placement = host.getAttribute('data-wb-hover-placement') || '';
         close();
         var panel = document.createElement('div');
         panel.className = 'wb-hover-card';
@@ -113,7 +143,17 @@
             try { (panel as HTMLElement & { showPopover: () => void }).showPopover(); } catch (_) {}
         }
         // 先插入（并进 Top-Layer）再量尺寸：面板必须在文档里才量得到真实宽高（决定要不要翻转）。
-        place(trigger, panel);
+        place(trigger, panel, placement);
+        var imgs = panel.querySelectorAll<HTMLImageElement>('img');
+        for (var i = 0; i < imgs.length; i++) {
+            if (!imgs[i].complete) {
+                imgs[i].addEventListener('load', function () {
+                    if (current && current.panel === panel) {
+                        place(trigger!, panel, placement);
+                    }
+                }, { once: true });
+            }
+        }
         current = { host: host, panel: panel, trigger: trigger };
         host.setAttribute('data-open', '');
         host.setAttribute('data-state', 'open');
@@ -150,7 +190,17 @@
         return !!(current && node && current.panel.contains(node as Node));
     }
 
+    document.addEventListener('pointerdown', function (e) {
+        var pt = (e as PointerEvent).pointerType;
+        if (pt && pt !== 'mouse') { lastTouchAt = Date.now(); }
+    }, true);
+
+    function recentTouch(): boolean {
+        return Date.now() - lastTouchAt < 700;
+    }
+
     document.addEventListener('mouseover', function (e) {
+        if (recentTouch()) { return; }
         var target = elementOf(e.target);
         var host = hostOf(target);
         if (host) {
@@ -163,6 +213,7 @@
     });
 
     document.addEventListener('focusin', function (e) {
+        if (recentTouch()) { return; }
         var target = elementOf(e.target);
         var host = hostOf(target);
         if (host) { open(host); return; }

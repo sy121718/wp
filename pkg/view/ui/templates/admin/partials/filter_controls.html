@@ -1,0 +1,64 @@
+{* admin/partials/filter_controls.html — 后台筛选栏通用部件（独立搜索框 / 行内分段 / 筛选单选与多选下拉 / 重置）。
+
+   配合 form[data-auto-filter]（ui/auto_filter.js）使用：
+     · searchField：带框内搜索图标与清除 × 的独立搜索框；btnMode 可选 "none"（默认，回车与 800ms 防抖自动搜）
+       / "inside"（框内右侧嵌查询键）/ "outside"（框外紧跟查询键）；
+     · segmentedOpen / segmentedOpt / segmentedClose：2–4 项互斥短筛选的行内分段控件，点击即筛；
+     · selectFilterOpen / selectFilterOpt / selectFilterClose：单选下拉（支持 searchable="auto|always|none" 与 threshold="4"）；
+     · multiFilterOpen / multiFilterOpt / multiFilterClose：多选下拉（.wbms--filter），默认 >=4 项出搜索，
+       支持停顿 800ms 局部刷新或点空白关闭立即合并提交；
+     · filterReset：有筛选条件时才显现的重置链接，无 JS 环境降级保留查询按钮。 *}
+
+{{block searchField(id="", name="keyword", value="", placeholder="", ariaLabel="", label="", btnMode="none", debounce="800")}}<div class="filter-field">
+    {{if label != ""}}<label{{if id != ""}} for="{{id}}"{{end}}>{{label}}</label>{{end}}
+    <div class="wb-search{{if btnMode == "inside"}} wb-search--inside{{else if btnMode == "outside"}} wb-search--outside{{end}}" data-wb-search data-debounce="{{debounce}}">
+        <span class="wb-search-icon" aria-hidden="true">{{ icon("search") }}</span>
+        <input type="search" class="form-input wb-search-input"{{if id != ""}} id="{{id}}"{{end}} name="{{name}}" value="{{value}}"{{if placeholder != ""}} placeholder="{{placeholder}}"{{end}}{{if ariaLabel != ""}} aria-label="{{ariaLabel}}"{{end}} autocomplete="off">
+        <button type="button" class="wb-search-clear" data-wb-search-clear aria-label="{{ t("uiFilterClear", "清除") }}"{{if value == ""}} hidden{{end}}>×</button>
+        {{if btnMode == "inside"}}<button type="submit" class="wb-search-btn">{{ t("uiFilterSubmit", "查询") }}</button>{{else if btnMode == "outside"}}<button type="submit" class="btn btn-sm btn-primary wb-search-btn">{{ t("uiFilterSubmit", "查询") }}</button>{{end}}
+    </div>
+</div>{{end}}
+
+{{block segmentedOpen(label="", ariaLabel="")}}<div class="filter-field">
+    {{if label != ""}}<span class="filter-axis-label">{{label}}</span>{{end}}
+    <div class="wb-seg" role="radiogroup"{{if ariaLabel != ""}} aria-label="{{ariaLabel}}"{{else if label != ""}} aria-label="{{label}}"{{end}}>{{end}}
+
+{{block segmentedOpt(name, value, label, checked=false)}}<label class="wb-seg-item"><input type="radio" class="sr-only" name="{{name}}" value="{{value}}"{{if checked}} checked{{end}}><span>{{label}}</span></label>{{end}}
+
+{{block segmentedClose()}}</div>
+</div>{{end}}
+
+{{block selectFilterOpen(id, name, label="", ariaLabel="", searchable="auto", threshold="4")}}<div class="filter-field">
+    {{if label != ""}}<label for="{{id}}">{{label}}</label>{{end}}
+    <select class="form-select" id="{{id}}" name="{{name}}" data-wb-search="{{searchable}}" data-wb-search-threshold="{{threshold}}"{{if ariaLabel != ""}} aria-label="{{ariaLabel}}"{{end}}>{{end}}
+
+{{block selectFilterOpt(value, label, selected=false, disabled=false)}}<option value="{{value}}"{{if selected}} selected{{end}}{{if disabled}} disabled{{end}}>{{label}}</option>{{end}}
+
+{{block selectFilterClose()}}</select>
+</div>{{end}}
+
+{{block multiFilterOpen(id, label="", placeholder="", searchPlaceholder="", searchable="auto", threshold="4", debounce="800")}}<div class="filter-field">
+    {{if label != ""}}<label for="{{id}}">{{label}}</label>{{end}}
+    <div class="wbms wbms--filter" data-ui-multiselect data-placeholder="{{placeholder}}" data-wb-search="{{searchable}}" data-wb-search-threshold="{{threshold}}" data-debounce="{{debounce}}">
+        <button type="button" id="{{id}}" class="wbms-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="wbms-chips" data-wbms-chips></span>
+            <span class="wbs-caret" aria-hidden="true"></span>
+        </button>
+        <div class="wbms-panel" data-wbms-panel hidden>
+            <div class="wbs-search-wrap">
+                <input type="search" class="form-input wbs-search" data-wbms-search placeholder="{{if searchPlaceholder != ""}}{{searchPlaceholder}}{{else}}{{placeholder}}{{end}}" autocomplete="off">
+            </div>
+            <div class="wbms-list" role="listbox" aria-multiselectable="true">{{end}}
+
+{{block multiFilterOpt(name, value, label, checked=false)}}<label class="wbms-option" data-wbms-option><input type="checkbox" name="{{name}}" value="{{value}}"{{if checked}} checked{{end}}><span class="wbms-option-label">{{label}}</span></label>{{end}}
+
+{{block multiFilterClose()}}<div class="wbs-empty" data-wbms-empty hidden>{{ t("uiFltEmptyHint", "没有匹配项") }}</div>
+            </div>
+        </div>
+    </div>
+</div>{{end}}
+
+{{block filterReset(href, active=false)}}<div class="filter-actions">
+    <noscript><button type="submit" class="btn btn-sm btn-primary">{{ t("uiFilterSubmit", "查询") }}</button></noscript>
+    <a class="btn btn-sm btn-ghost" data-filter-reset href="{{ safeURL((href)) }}"{{if !active}} hidden{{end}}>{{ t("uiFilterReset", "重置") }}</a>
+</div>{{end}}

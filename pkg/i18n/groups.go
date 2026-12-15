@@ -35,13 +35,16 @@ type KeyRow struct {
 //   - Customized 为真时只看运营改过译文的 key；
 //   - MissingLang 非空时只看该语言缺译的 key。
 type KeyFilter struct {
-	Keyword     string
-	Scope       string
-	Category    string
-	Customized  bool
-	MissingLang string
-	Page        int
-	Limit       int
+	Keyword      string
+	Scope        string
+	Scopes       []string
+	Category     string
+	Categories   []string
+	Customized   bool
+	MissingLang  string
+	MissingLangs []string
+	Page         int
+	Limit        int
 }
 
 // KeyPageResult 是 key 级分页结果（Total 是 key 数，不是行数）。
@@ -124,31 +127,73 @@ func ListKeyPageFacts(ctx context.Context, f KeyFilter, langs []string) (KeyPage
 // keyFilterSQL 组装 key 级筛选（作用在行上，随后按 item_key 分组）。
 func keyFilterSQL(f KeyFilter) (string, []any) {
 	conds := make([]string, 0, 5)
-	args := make([]any, 0, 5)
+	args := make([]any, 0, 8)
 	if kw := strings.TrimSpace(f.Keyword); kw != "" {
 		like := "%" + escapeLike(kw) + "%"
 		conds = append(conds, "(item_key LIKE ? OR item_value LIKE ?)")
 		args = append(args, like, like)
 	}
-	if sc := strings.TrimSpace(f.Scope); sc != "" {
+	if scopes := mergeKeyFilterVals(f.Scope, f.Scopes); len(scopes) == 1 {
 		conds = append(conds, "scope = ?")
-		args = append(args, sc)
+		args = append(args, scopes[0])
+	} else if len(scopes) > 1 {
+		conds = append(conds, "scope IN ("+sqlPlaceholders(len(scopes))+")")
+		for _, s := range scopes {
+			args = append(args, s)
+		}
 	}
-	if cat := strings.TrimSpace(f.Category); cat != "" {
+	if cats := mergeKeyFilterVals(f.Category, f.Categories); len(cats) == 1 {
 		conds = append(conds, "category = ?")
-		args = append(args, cat)
+		args = append(args, cats[0])
+	} else if len(cats) > 1 {
+		conds = append(conds, "category IN ("+sqlPlaceholders(len(cats))+")")
+		for _, c := range cats {
+			args = append(args, c)
+		}
 	}
 	if f.Customized {
 		conds = append(conds, "customized = true")
 	}
-	if ml := strings.TrimSpace(f.MissingLang); ml != "" {
+	if missingLangs := mergeKeyFilterVals(f.MissingLang, f.MissingLangs); len(missingLangs) == 1 {
 		conds = append(conds, "NOT EXISTS (SELECT 1 FROM sys_i18n m WHERE m.item_key = sys_i18n.item_key AND m.lang = ?)")
-		args = append(args, ml)
+		args = append(args, missingLangs[0])
+	} else if len(missingLangs) > 1 {
+		parts := make([]string, 0, len(missingLangs))
+		for _, ml := range missingLangs {
+			parts = append(parts, "NOT EXISTS (SELECT 1 FROM sys_i18n m WHERE m.item_key = sys_i18n.item_key AND m.lang = ?)")
+			args = append(args, ml)
+		}
+		conds = append(conds, "("+strings.Join(parts, " OR ")+")")
 	}
 	if len(conds) == 0 {
 		return "", args
 	}
 	return "WHERE " + strings.Join(conds, " AND "), args
+}
+
+func mergeKeyFilterVals(single string, many []string) []string {
+	seen := make(map[string]struct{}, len(many)+1)
+	out := make([]string, 0, len(many)+1)
+	appendVal := func(v string) {
+		v = strings.TrimSpace(v)
+		if v == "" {
+			return
+		}
+		if _, ok := seen[v]; ok {
+			return
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	appendVal(single)
+	for _, v := range many {
+		appendVal(v)
+	}
+	return out
+}
+
+func sqlPlaceholders(n int) string {
+	return strings.TrimSuffix(strings.Repeat("?,", n), ",")
 }
 
 // fillKeyCells 取本页 key 的全部语言行，按 langs 顺序组装对照单元。

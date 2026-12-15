@@ -80,13 +80,14 @@
 
 | 块 | 参数（默认值） | 说明 |
 |---|---|---|
-| `tableOpen` | `cls="data-table data-table-wide"`, `wrapCls="table-wrap table-scroll"`, `selectable=false`, `key=""`, `ariaLabel=""` | 输出滚动容器、`<table ...>`、`<thead><tr>`；`selectable=true` 时自动加上 `data-selectable` 与首列全选框 `<th class="col-check"><input type="checkbox" data-check-all></th>` |
+| `tableOpen` | `cls="data-table data-table-wide"`, `wrapCls="table-wrap table-scroll"`, `selectable=false`, `key=""`, `ariaLabel=""`, `pinCheck=true`, `pinActions=true` | 输出滚动容器、`<table ...>`、`<thead><tr>`；`selectable=true` 时自动加上 `data-selectable` 与首列全选框 `<th class="col-check"><input type="checkbox" data-check-all></th>`；`pinCheck`/`pinActions` 控制左右固定列默认开关（用户可在「字段显示」面板勾选覆盖） |
 | `tableHeadClose` | — | 闭合 `</tr></thead>` 并进入 `<tbody>` |
 | `tableRowCheck` | `value`, `selectable=false` | `selectable=true` 时输出 `<td class="col-check"><input type="checkbox" name="ids" value="{{value}}" data-check-item></td>` |
 | `tableRowCheckFor` | `value`, `form`, `selectable=true` | 勾选框位于表单外部时，显式绑定 `form="<form-id>"` |
 | `tableEmptyOpen` / `tableEmptyClose` | `cols`, `selectable=false` | 自定义空态单元格外壳，`cols` 只传**业务列数**，开启 `selectable` 时自动 `colspan+1` |
 | `tableEmptyRow` | `cols`, `title`, `selectable=false` | 单行标准空态快捷块（内置 `empty_state.html`，`cols` 只传业务列数） |
 | `tableClose` | — | 闭合 `</tbody></table></div>` |
+| `tableThumb` | `src`, `alt=""`, `size="md"` | 列表通用缩略图 + 悬浮四向自适应大图预览（`size="sm"` 为 28px、`size="md"` 为 36px，卡片态自动放大为 44px；无图时输出等宽占位图标）；配合 `.list-row-media` 与标题左对齐混排 |
 
 ```jet
 {{import "../partials/table_shell.html"}}
@@ -101,7 +102,7 @@
 {{range _, sg := .Segments}}
 <tr>
     {{yield tableRowCheck(value=sg.ID, selectable=canSegDelete)}}
-    <td>{{sg.Name}}</td>
+    <td><div class="list-row-media">{{yield tableThumb(src=sg.Thumb, alt=sg.Name)}}<div class="list-row-media-body">{{sg.Name}}</div></div></td>
     <td>{{sg.MemberCount}}</td>
     <td class="col-actions">…</td>
 </tr>
@@ -497,3 +498,15 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 - **通用基础组件**：`core.heading` / `core.text` / `core.image` / `core.container` / `core.button` / `core.divider` / `core.collectionLoop` / `core.statcard` / `core.datalist` / `core.barlist` 等，默认模板只用这一层拼结构。
 - **原子交互件**（不做字段碎片化拆解）：`core.productSelector` / `core.addToCart` / `core.productSpecs` / `core.cartIcon` / `core.cartSection` / `core.checkoutForm` / `core.orderList` / `core.userForms` / `core.searchResults` / `core.entityComments` / `core.articleToc` / `core.nav` / `core.entityExtraSlot`。
 - 已下线：`core.product`、`core.productSummary`、`core.productTabsSection`、`core.articleHeader`、`core.authorBox`、`core.productCard`（复用函数留在 `internal/builder/productkit`）。
+
+## 10. 基础选择与自动筛选组件（`select_field.html` / `filter_controls.html`）
+
+统一封装单选下拉、多选下拉、独立搜索框、行内分段与筛选重置：
+
+- **基础选择部件**：[select_field.html](pkg/view/ui/templates/admin/partials/select_field.html) 提供通用的 `selectOpen / selectOpt / selectClose`（单选 `.wbs`）与 `multiSelectOpen / multiSelectOpt / multiSelectClose`（多选 `.wbms`），支持通过参数控制是否显示选项搜索框：
+  - `searchable="auto" | "always" | "none"`（对应 `data-wb-search`），默认 `"auto"`；
+  - `threshold="4"`（对应 `data-wb-search-threshold`），选项数量达到阈值时自动显示搜索框（默认 4 项即出搜索，少于 4 项保持简洁）。
+- **筛选栏专用部件与 800ms 防抖**：[filter_controls.html](pkg/view/ui/templates/admin/partials/filter_controls.html) 提供 `searchField`、`segmentedOpen/Opt/Close`、`selectFilterOpen/Opt/Close`、`multiFilterOpen/Opt/Close`、`filterReset`：
+  - 配合 `<form data-auto-filter>` 使用时，行内分段与单选点击即刷新；
+  - 多选下拉支持「**停顿 800ms 局部刷新 + 点空白关闭立即合并提交**」（`debounce="800"`）：勾选期间弹层不闪关、多次勾选/连续点 `×` 合并为 1 次局部刷新并用 `AbortController` 中止在途旧请求，关闭弹层时若已通过局部防抖同步则不重复发请求。
+

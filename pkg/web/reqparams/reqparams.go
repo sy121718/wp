@@ -51,6 +51,22 @@ func FilterBaseURL(path string, filters map[string]string) string {
 	return path + "?" + q.Encode()
 }
 
+// FilterBaseURLValues 支持把多值筛选参数拼成保留全部选中值的分页基址，自动跳过空值。
+func FilterBaseURLValues(path string, filters url.Values) string {
+	q := url.Values{}
+	for k, vals := range filters {
+		for _, v := range vals {
+			if strings.TrimSpace(v) != "" {
+				q.Add(k, v)
+			}
+		}
+	}
+	if len(q) == 0 {
+		return path
+	}
+	return path + "?" + q.Encode()
+}
+
 func PageParams(c *web.Ctx) (page, limit int) {
 	page, _ = strconv.Atoi(c.QueryValue("page"))
 	limit, _ = strconv.Atoi(c.QueryValue("limit"))

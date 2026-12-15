@@ -19,10 +19,37 @@
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
     var OPEN_CLASS = 'is-open';
-    var SEARCH_THRESHOLD = 8;
+    var SEARCH_THRESHOLD = 4;
     var openRoot: HTMLElement | null = null;
     var instances = new WeakMap<HTMLSelectElement, WBSelectInstance>();
     var nextId = 0;
+
+    function uiText(el: Element | null, attr: string, fallback: string): string {
+        var v = el && typeof el.getAttribute === 'function' ? el.getAttribute(attr) : null;
+        if (v) { return v; }
+        if (typeof document !== 'undefined' && document.body && typeof document.body.getAttribute === 'function') {
+            v = document.body.getAttribute(attr);
+            if (v) { return v; }
+        }
+        return fallback;
+    }
+
+    function readControlAttr(el: HTMLElement, attr: string, dataKey: string): string {
+        var fromData = el.dataset ? el.dataset[dataKey] : undefined;
+        if (fromData !== undefined && fromData !== '') { return String(fromData); }
+        var fromAttr = el.getAttribute ? el.getAttribute(attr) : null;
+        return fromAttr || '';
+    }
+
+    function resolveSearchable(el: HTMLElement, optionCount: number): boolean {
+        var mode = readControlAttr(el, 'data-wb-search', 'wbSearch').trim().toLowerCase();
+        if (mode === '1' || mode === 'always' || mode === 'true') { return true; }
+        if (mode === '0' || mode === 'none' || mode === 'false') { return false; }
+        var rawTh = readControlAttr(el, 'data-wb-search-threshold', 'wbSearchThreshold').trim();
+        var th = rawTh ? Number(rawTh) : SEARCH_THRESHOLD;
+        if (isNaN(th) || th < 1) { th = SEARCH_THRESHOLD; }
+        return optionCount >= th;
+    }
 
     // elementOf 事件目标收窄：只有 Element 才有 closest / contains。
     function elementOf(target: EventTarget | null): Element | null {
@@ -128,22 +155,22 @@
         var searchWrap = document.createElement('li');
         searchWrap.className = 'wbs-search-wrap';
         searchWrap.setAttribute('role', 'presentation');
+        var searchPlaceholder = uiText(sel, 'data-wbs-search', '搜索选项…');
         var searchInput = document.createElement('input');
         searchInput.type = 'search';
         searchInput.className = 'wbs-search';
-        searchInput.placeholder = '搜索选项…';
-        searchInput.setAttribute('aria-label', '搜索选项');
+        searchInput.placeholder = searchPlaceholder;
+        searchInput.setAttribute('aria-label', searchPlaceholder);
         searchInput.autocomplete = 'off';
         searchWrap.appendChild(searchInput);
         var emptyLi = document.createElement('li');
         emptyLi.className = 'wbs-empty';
         emptyLi.setAttribute('role', 'presentation');
         emptyLi.hidden = true;
-        emptyLi.textContent = '没有匹配项';
+        emptyLi.textContent = uiText(sel, 'data-wbs-empty', '没有匹配项');
 
         function isSearchable(): boolean {
-            return sel.dataset.wbSearch === '1' ||
-                (sel.dataset.wbSearch !== '0' && sel.options.length >= SEARCH_THRESHOLD);
+            return resolveSearchable(sel, sel.options.length);
         }
         function baseHidden(i: number): boolean {
             var opt = sel.options[i];
@@ -399,8 +426,12 @@
             var sel = document.createElement('select');
             if (o.label) { sel.setAttribute('aria-label', o.label); }
             if (o.key) { sel.dataset.uiKey = String(o.key); }
-            if (o.searchable === true) { sel.dataset.wbSearch = '1'; }
-            else if (o.searchable === false) { sel.dataset.wbSearch = '0'; }
+            if (o.searchable === true || o.searchable === 'always') { sel.dataset.wbSearch = '1'; }
+            else if (o.searchable === false || o.searchable === 'none') { sel.dataset.wbSearch = '0'; }
+            else if (o.searchable === 'auto') { sel.dataset.wbSearch = 'auto'; }
+            if (typeof o.searchThreshold === 'number' && !isNaN(o.searchThreshold) && o.searchThreshold > 0) {
+                sel.dataset.wbSearchThreshold = String(o.searchThreshold);
+            }
             choices.forEach(function (choice) {
                 var opt = document.createElement('option');
                 opt.value = String(choice[0]);
@@ -453,7 +484,24 @@
 
         var options = Array.prototype.slice.call(root.querySelectorAll<HTMLElement>('[data-wbms-option]')) as HTMLElement[];
         var boxes = Array.prototype.slice.call(root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) as HTMLInputElement[];
-        var placeholder = root.getAttribute('data-placeholder') || '未选择';
+        var searchWrap = searchEl ? searchEl.closest<HTMLElement>('.wbs-search-wrap') : null;
+        var placeholder = root.getAttribute('data-placeholder') || uiText(root, 'data-wbs-none', '未选择');
+        var removeLabelPrefix = uiText(root, 'data-wbs-remove', '移除');
+        var isFilterMode = root.classList.contains('wbms--filter');
+
+        function syncSearchVisibility() {
+            if (!searchWrap) { return; }
+            searchWrap.hidden = !resolveSearchable(root, options.length);
+        }
+
+        function snapshot(): string {
+            var vals: string[] = [];
+            boxes.forEach(function (box) {
+                if (box.checked) { vals.push(box.value); }
+            });
+            vals.sort();
+            return vals.join('\x00');
+        }
 
         // 若刚刚经历了 HTMX 局部替换（例如就地新建分类后刷新列表），合并保留用户已勾选项。
         var host = root.parentElement;
@@ -464,6 +512,22 @@
                 if (keep.indexOf(box.value) >= 0) { box.checked = true; }
             });
         }
+        var committedSnap = snapshot();
+
+        function emitCommit(reason: 'close' | 'remove') {
+            root.dispatchEvent(new CustomEvent('wb:multiselect:commit', { bubbles: true, detail: { reason: reason } }));
+        }
+
+        function emitChange(reason: 'toggle' | 'remove') {
+            root.dispatchEvent(new CustomEvent('wb:multiselect:change', {
+                bubbles: true,
+                detail: {
+                    open: root.classList.contains(OPEN_CLASS),
+                    changed: snapshot() !== committedSnap,
+                    reason: reason
+                }
+            }));
+        }
 
         function sync() {
             chipsEl!.innerHTML = '';
@@ -471,6 +535,7 @@
             boxes.forEach(function (box) {
                 if (!box.checked) { return; }
                 count++;
+                if (isFilterMode && count > 1) { return; }
                 var row = box.closest('[data-wbms-option]');
                 var labelText = (row?.querySelector('.wbms-option-label')?.textContent || box.value || '').trim();
                 var chip = document.createElement('span');
@@ -482,13 +547,19 @@
                 rm.className = 'wbms-chip-remove';
                 rm.setAttribute('role', 'button');
                 rm.setAttribute('tabindex', '0');
-                rm.setAttribute('aria-label', '移除 ' + labelText);
+                rm.setAttribute('aria-label', removeLabelPrefix + ' ' + labelText);
                 rm.textContent = '×';
                 rm.dataset.wbmsValue = box.value;
                 chip.appendChild(txt);
                 chip.appendChild(rm);
                 chipsEl!.appendChild(chip);
             });
+            if (isFilterMode && count > 1) {
+                var badge = document.createElement('span');
+                badge.className = 'wbms-count';
+                badge.textContent = '+' + (count - 1);
+                chipsEl!.appendChild(badge);
+            }
             if (count === 0) {
                 var ph = document.createElement('span');
                 ph.className = 'wbms-placeholder';
@@ -513,6 +584,7 @@
         function open() {
             closeAll(null);
             closeMultiAll(root);
+            syncSearchVisibility();
             if (WBUI.popover) {
                 WBUI.popover.open(trigger!, panel!, { matchWidth: true });
             } else {
@@ -529,10 +601,13 @@
                     onDismiss: function () { close(); }
                 });
             }
-            if (searchEl) {
+            if (searchEl && (!searchWrap || !searchWrap.hidden)) {
                 searchEl.value = '';
                 applyFilter();
                 searchEl.focus();
+            } else {
+                if (searchEl) { searchEl.value = ''; }
+                applyFilter();
             }
         }
 
@@ -548,6 +623,19 @@
             root.setAttribute('data-state', 'closed');
             trigger!.setAttribute('aria-expanded', 'false');
             if (openMultiRoot === root) { openMultiRoot = null; }
+            var nextSnap = snapshot();
+            if (nextSnap !== committedSnap) {
+                committedSnap = nextSnap;
+                emitCommit('close');
+            }
+        }
+
+        function removeValue(val: string) {
+            boxes.forEach(function (box) {
+                if (box.value === val) { box.checked = false; }
+            });
+            sync();
+            emitChange('remove');
         }
 
         function onTriggerClick(e: Event) {
@@ -556,18 +644,18 @@
             if (rm) {
                 e.preventDefault();
                 e.stopPropagation();
-                var val = rm.dataset.wbmsValue || '';
-                boxes.forEach(function (box) {
-                    if (box.value === val) { box.checked = false; }
-                });
-                sync();
+                removeValue(rm.dataset.wbmsValue || '');
                 return;
             }
             if (root.classList.contains(OPEN_CLASS)) { close(); }
             else { open(); }
         }
 
-        function onBoxChange() { sync(); }
+        function onBoxChange() {
+            sync();
+            emitChange('toggle');
+        }
+        function onSynced() { committedSnap = snapshot(); }
         function onSearchInput() { applyFilter(); }
         function onTriggerKeydown(e: KeyboardEvent) {
             if (e.key !== 'Enter' && e.key !== ' ') { return; }
@@ -576,19 +664,17 @@
             if (!rm) { return; }
             e.preventDefault();
             e.stopPropagation();
-            var val = rm.dataset.wbmsValue || '';
-            boxes.forEach(function (box) {
-                if (box.value === val) { box.checked = false; }
-            });
-            sync();
+            removeValue(rm.dataset.wbmsValue || '');
         }
 
         trigger.addEventListener('click', onTriggerClick);
         trigger.addEventListener('keydown', onTriggerKeydown);
         boxes.forEach(function (box) { box.addEventListener('change', onBoxChange); });
+        root.addEventListener('wb:multiselect:synced', onSynced);
         if (searchEl) { searchEl.addEventListener('input', onSearchInput); }
 
         sync();
+        syncSearchVisibility();
         applyFilter();
         multiInstances.set(root, {
             close: close,
@@ -598,6 +684,7 @@
                 trigger!.removeEventListener('click', onTriggerClick);
                 trigger!.removeEventListener('keydown', onTriggerKeydown);
                 boxes.forEach(function (box) { box.removeEventListener('change', onBoxChange); });
+                root.removeEventListener('wb:multiselect:synced', onSynced);
                 if (searchEl) { searchEl.removeEventListener('input', onSearchInput); }
                 multiInstances.delete(root);
             }

@@ -313,9 +313,21 @@ assert.equal(searchDD.value, 'article.seoTitle', '搜索后按 Enter 应选中�
 assert.equal(searchDD.root.classList.contains('is-open'), false, 'Enter 选中后应关闭下拉');
 assert.equal(sInput.value, '', '关闭后应清空搜索词');
 
-const autoLong = m.create([['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['7','7'],['8','8']], '1');
+const autoLong = m.create([['1','1'],['2','2'],['3','3'],['4','4']], '1');
 scope.appendChild(autoLong.root);
-assert.ok(autoLong.root.querySelector('.wbs-search'), '>=8 项自动开启搜索');
+assert.ok(autoLong.root.querySelector('.wbs-search'), '>=4 项默认自动开启搜索');
+
+const forceOff = m.create([['1','1'],['2','2'],['3','3'],['4','4'],['5','5']], '1', { searchable: false });
+scope.appendChild(forceOff.root);
+assert.equal(forceOff.root.querySelector('.wbs-search'), null, 'searchable:false 在 >=4 项时应强制隐藏搜索');
+
+const customThSmall = m.create([['1','1'],['2','2'],['3','3'],['4','4']], '1', { searchThreshold: 6 });
+scope.appendChild(customThSmall.root);
+assert.equal(customThSmall.root.querySelector('.wbs-search'), null, 'searchThreshold:6 时 4 项不应出现搜索');
+
+const customThHit = m.create([['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6']], '1', { searchThreshold: 6 });
+scope.appendChild(customThHit.root);
+assert.ok(customThHit.root.querySelector('.wbs-search'), 'searchThreshold:6 时 6 项应自动出现搜索');
 
 console.log(JSON.stringify({
   opened: opened,

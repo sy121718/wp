@@ -1,0 +1,310 @@
+/* ui/auto_filter.js — 筛选栏「选中即筛选」与独立搜索框防抖增强。
+ *
+ * 职责：
+ *   - 接管 form[data-auto-filter]：下拉、分段单选、日期区间选满/快捷/清除、多选关弹层或点 ×
+ *     时自动提交筛选；提交前剔除空参数和未选日期的 preset=custom，保持 URL 干净；
+ *   - 接管 [data-wb-search]：同步框内清除按钮 × 显隐、处理中文输入法组字期间不误触发的防抖
+ *     局部刷新（保留聚焦中的输入框）、回车或点清除/查询按钮立即提交。
+ */
+(function (global: WBUIGlobalHost) {
+    'use strict';
+
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
+    global.WBUI = WBUI;
+    WBUI.controls = WBUI.controls || [];
+
+    var DEFAULT_DEBOUNCE_MS = 800;
+    var pendingControllers = new WeakMap<HTMLFormElement, AbortController>();
+    var lastCommittedUrls = new WeakMap<HTMLFormElement, string>();
+
+    function emptyPresetNames(form: HTMLFormElement): Set<string> {
+        var skip = new Set<string>();
+        var ranges = form.querySelectorAll<HTMLElement>('[data-wb-daterange]');
+        for (var i = 0; i < ranges.length; i++) {
+            var r = ranges[i];
+            var dates = r.querySelectorAll<HTMLInputElement>('input[type="date"]');
+            var preset = r.querySelector<HTMLInputElement>('[data-wb-preset-value]');
+            if (!preset || !preset.name) { continue; }
+            var hasDate = false;
+            for (var j = 0; j < dates.length; j++) {
+                if (dates[j].value && dates[j].value.trim() !== '') {
+                    hasDate = true;
+                    break;
+                }
+            }
+            if (!hasDate) { skip.add(preset.name); }
+        }
+        return skip;
+    }
+
+    function buildFilterURL(form: HTMLFormElement, submitter?: HTMLElement | null): string {
+        var action = form.getAttribute('action') || (global.location ? global.location.pathname : '');
+        var params = new URLSearchParams();
+        var skipPresets = emptyPresetNames(form);
+        var fd = new FormData(form);
+        fd.forEach(function (val, key) {
+            if (typeof val !== 'string') { return; }
+            var trimmed = val.trim();
+            if (trimmed === '') { return; }
+            if (skipPresets.has(key)) { return; }
+            params.append(key, trimmed);
+        });
+        if (submitter && 'name' in submitter && 'value' in submitter) {
+            var sName = ((submitter as HTMLButtonElement | HTMLInputElement).name || '').trim();
+            if (sName !== '') {
+                params.delete(sName);
+                var sVal = ((submitter as HTMLButtonElement | HTMLInputElement).value || '').trim();
+                if (sVal !== '') { params.append(sName, sVal); }
+            }
+        }
+        var qs = params.toString();
+        var sep = action.indexOf('?') >= 0 ? '&' : '?';
+        return qs ? (action + sep + qs) : action;
+    }
+
+    function navigate(form: HTMLFormElement, submitter?: HTMLElement | null): void {
+        var url = buildFilterURL(form, submitter);
+        if (global.location) { global.location.assign(url); }
+    }
+
+    function liveRefresh(form: HTMLFormElement): void {
+        var url = buildFilterURL(form);
+        if (typeof fetch !== 'function' || typeof DOMParser !== 'function') {
+            navigate(form);
+            return;
+        }
+        var prev = pendingControllers.get(form);
+        if (prev) { prev.abort(); }
+        var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        if (ctrl) { pendingControllers.set(form, ctrl); }
+
+        fetch(url, {
+            headers: { 'X-Requested-With': 'fetch' },
+            signal: ctrl ? ctrl.signal : undefined
+        }).then(function (resp) {
+            if (!resp.ok) { throw new Error('HTTP ' + resp.status); }
+            return resp.text();
+        }).then(function (html) {
+            var doc = new DOMParser().parseFromString(html, 'text/html');
+            var curMain = document.getElementById('adminMainContent');
+            var nextMain = doc.getElementById('adminMainContent');
+            var curStack = curMain ? curMain.querySelector<HTMLElement>('.stack') : null;
+            var nextStack = nextMain ? nextMain.querySelector<HTMLElement>('.stack') : null;
+            var curFilterCard = curStack ? curStack.querySelector<HTMLElement>('.filter-card') : null;
+            var nextFilterCard = nextStack ? nextStack.querySelector<HTMLElement>('.filter-card') : null;
+            if (!curStack || !nextStack || !curFilterCard || !nextFilterCard) {
+                navigate(form);
+                return;
+            }
+
+            // 保留当前 .filter-card 以维持搜索框聚焦与中文输入状态，替换其前后所有兄弟节点。
+            var curChildren = Array.prototype.slice.call(curStack.children) as Element[];
+            curChildren.forEach(function (el) {
+                if (el !== curFilterCard) { el.remove(); }
+            });
+            var after = false;
+            var nextChildren = Array.prototype.slice.call(nextStack.children) as Element[];
+            nextChildren.forEach(function (el) {
+                if (el === nextFilterCard) {
+                    after = true;
+                    return;
+                }
+                var imported = document.importNode(el, true);
+                if (after) {
+                    curStack!.appendChild(imported);
+                } else {
+                    curStack!.insertBefore(imported, curFilterCard);
+                }
+            });
+
+            var curReset = curFilterCard.querySelector<HTMLElement>('[data-filter-reset]');
+            var nextReset = nextFilterCard.querySelector<HTMLElement>('[data-filter-reset]');
+            if (curReset && nextReset) {
+                curReset.hidden = nextReset.hidden;
+                var href = nextReset.getAttribute('href');
+                if (href !== null) { curReset.setAttribute('href', href); }
+            }
+
+            if (global.history && typeof global.history.replaceState === 'function') {
+                global.history.replaceState(null, '', url);
+            }
+            document.dispatchEvent(new CustomEvent('wb:rescan'));
+        }).catch(function (err: unknown) {
+            if (err && (err as { name?: string }).name === 'AbortError') { return; }
+            navigate(form);
+        });
+    }
+
+    function setupSearch(wrap: HTMLElement): void {
+        if (!WBUI.markOnce(wrap, 'SearchField')) { return; }
+        var input = wrap.querySelector<HTMLInputElement>('input[type="search"], input[type="text"]');
+        var clearBtn = wrap.querySelector<HTMLButtonElement>('[data-wb-search-clear]');
+        var form = wrap.closest('form') as HTMLFormElement | null;
+        if (!input) { return; }
+
+        var rawDebounce = wrap.getAttribute('data-debounce');
+        var debounceMs = rawDebounce === null ? DEFAULT_DEBOUNCE_MS : Number(rawDebounce);
+        if (isNaN(debounceMs)) { debounceMs = DEFAULT_DEBOUNCE_MS; }
+
+        var timer: number | undefined;
+        var composing = false;
+        var lastCommitted = input.value.trim();
+
+        function syncClear() {
+            if (clearBtn) { clearBtn.hidden = input!.value === ''; }
+        }
+
+        function clearTimer() {
+            if (timer !== undefined) {
+                global.clearTimeout(timer);
+                timer = undefined;
+            }
+        }
+
+        function commitNow(useLive: boolean) {
+            clearTimer();
+            var next = input!.value.trim();
+            lastCommitted = next;
+            if (!form) { return; }
+            if (useLive) {
+                lastCommittedUrls.set(form, buildFilterURL(form));
+                liveRefresh(form);
+            } else {
+                navigate(form);
+            }
+        }
+
+        function scheduleDebounce() {
+            clearTimer();
+            if (!form || debounceMs <= 0 || composing) { return; }
+            timer = global.setTimeout(function () {
+                timer = undefined;
+                if (composing) { return; }
+                var next = input!.value.trim();
+                if (next === lastCommitted) { return; }
+                lastCommitted = next;
+                lastCommittedUrls.set(form!, buildFilterURL(form!));
+                liveRefresh(form!);
+            }, debounceMs);
+        }
+
+        input.addEventListener('compositionstart', function () {
+            composing = true;
+            clearTimer();
+        });
+        input.addEventListener('compositionend', function () {
+            composing = false;
+            syncClear();
+            scheduleDebounce();
+        });
+        input.addEventListener('input', function () {
+            syncClear();
+            scheduleDebounce();
+        });
+        input.addEventListener('keydown', function (e: KeyboardEvent) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                commitNow(false);
+            }
+        });
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                input!.value = '';
+                syncClear();
+                input!.focus();
+                commitNow(true);
+            });
+        }
+
+        syncClear();
+    }
+
+    function syncMultiselectSnapshots(form: HTMLFormElement): void {
+        var roots = form.querySelectorAll<HTMLElement>('[data-ui-multiselect]');
+        for (var i = 0; i < roots.length; i++) {
+            roots[i].dispatchEvent(new CustomEvent('wb:multiselect:synced'));
+        }
+    }
+
+    function setupAutoFilter(form: HTMLFormElement): void {
+        if (!WBUI.markOnce(form, 'AutoFilter')) { return; }
+        lastCommittedUrls.set(form, buildFilterURL(form));
+
+        var msTimer: number | undefined;
+        function clearMsTimer() {
+            if (msTimer !== undefined) {
+                global.clearTimeout(msTimer);
+                msTimer = undefined;
+            }
+        }
+
+        function commitMultiselectNow(useLive: boolean) {
+            clearMsTimer();
+            var nextUrl = buildFilterURL(form);
+            if (nextUrl === lastCommittedUrls.get(form)) {
+                syncMultiselectSnapshots(form);
+                return;
+            }
+            lastCommittedUrls.set(form, nextUrl);
+            syncMultiselectSnapshots(form);
+            if (useLive) { liveRefresh(form); }
+            else { navigate(form); }
+        }
+
+        form.addEventListener('change', function (e) {
+            var target = e.target as Element | null;
+            if (!target) { return; }
+            if (target.closest('[data-ui-multiselect]') ||
+                target.closest('[data-wb-daterange]') ||
+                target.closest('[data-wb-search]') ||
+                target.closest('[data-customer-pick]')) {
+                return;
+            }
+            clearMsTimer();
+            navigate(form);
+        });
+
+        form.addEventListener('wb:multiselect:change', function (e) {
+            clearMsTimer();
+            var target = e.target as Element | null;
+            var msRoot = target && target.closest ? target.closest<HTMLElement>('[data-ui-multiselect]') : null;
+            var raw = msRoot ? msRoot.getAttribute('data-debounce') : null;
+            var ms = raw === null ? DEFAULT_DEBOUNCE_MS : Number(raw);
+            if (isNaN(ms)) { ms = DEFAULT_DEBOUNCE_MS; }
+            if (ms <= 0) { return; }
+            msTimer = global.setTimeout(function () {
+                msTimer = undefined;
+                commitMultiselectNow(true);
+            }, ms);
+        });
+
+        form.addEventListener('wb:multiselect:commit', function () {
+            commitMultiselectNow(false);
+        });
+        form.addEventListener('wb:daterange:commit', function () {
+            clearMsTimer();
+            navigate(form);
+        });
+        form.addEventListener('wb:customer-picked', function () {
+            clearMsTimer();
+            navigate(form);
+        });
+        form.addEventListener('submit', function (e: SubmitEvent) {
+            e.preventDefault();
+            clearMsTimer();
+            navigate(form, e.submitter as HTMLElement | null);
+        });
+    }
+
+    function eachInScope<T extends Element>(scope: ParentNode, sel: string, fn: (el: T) => void) {
+        if (scope instanceof Element && scope.matches(sel)) { fn(scope as unknown as T); }
+        WBUI.each(WBUI.$$<HTMLElement>(sel, scope) as unknown as ArrayLike<T>, fn);
+    }
+
+    WBUI.register(function (scope) {
+        eachInScope<HTMLFormElement>(scope, 'form[data-auto-filter]', setupAutoFilter);
+        eachInScope<HTMLElement>(scope, '[data-wb-search]', setupSearch);
+    });
+})(window as WBUIGlobalHost);

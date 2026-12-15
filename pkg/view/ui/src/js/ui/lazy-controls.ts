@@ -56,6 +56,8 @@ WBUI.lazy({
     WBUI.lazy({ url: '/static/js/ui/perm-tree.js', selector: '[data-perm-tree], [data-perm-node]' });
     WBUI.lazy({ url: '/static/js/ui/perm-picker.js', selector: '[data-perm-picker]' });
     WBUI.lazy({ url: '/static/js/ui/ai-trend.js', selector: '[data-trend-svg]' });
+    // 商品概览的销售趋势折线图（时间序列模式由 data-compare-order="time" 声明）。
+    WBUI.lazy({ url: '/static/js/ui/compare-chart.js', selector: '[data-compare-chart]' });
     WBUI.lazy({ url: '/static/js/ui/ai-models.js', selector: '[data-ai-models-host], [data-write-builder="ai-provider-models"]' });
     WBUI.lazy({ url: '/static/js/ui/product-attribute-values.js', selector: '[data-attribute-value-list], [data-write-builder="product-attribute-values"], [data-write-builder="product-attribute-group"]' });
     WBUI.lazy({ url: '/static/js/ui/product-edit.js', selector: '[data-write-builder="product-edit"], [data-write-builder="product-category"], [data-write-builder="product-tag"], [data-write-builder="product-bulk-pricing"]' });

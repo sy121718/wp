@@ -1,0 +1,38 @@
+{* admin/partials/select_field.html — 统一基础选择组件（单选 / 多选 / 可配置搜索）。
+
+   参数约定：
+     · 单选：selectOpen / selectOpt / selectClose（由 ui/select.js 接管 .wbs）；
+     · 多选：multiSelectOpen / multiSelectOpt / multiSelectClose（由 ui/select.js 接管 .wbms）；
+     · searchable："auto"（默认，选项数 >= threshold 时显示搜索框） / "always" / "none"；
+     · threshold：自动出搜索框的选项数量阈值，默认 "4"；
+     · debounce：配合 form[data-auto-filter] 使用的多选停顿触发延迟（ms），默认 "800"，关闭弹层时立即合并提交。 *}
+
+{{block selectOpen(id, name, label="", ariaLabel="", searchable="auto", threshold="4", wrapClass="filter-field", selectClass="form-select")}}<div class="{{wrapClass}}">
+    {{if label != ""}}<label{{if id != ""}} for="{{id}}"{{end}}>{{label}}</label>{{end}}
+    <select class="{{selectClass}}"{{if id != ""}} id="{{id}}"{{end}} name="{{name}}" data-wb-search="{{searchable}}" data-wb-search-threshold="{{threshold}}"{{if ariaLabel != ""}} aria-label="{{ariaLabel}}"{{end}}>{{end}}
+
+{{block selectOpt(value, label, selected=false, disabled=false)}}<option value="{{value}}"{{if selected}} selected{{end}}{{if disabled}} disabled{{end}}>{{label}}</option>{{end}}
+
+{{block selectClose()}}</select>
+</div>{{end}}
+
+{{block multiSelectOpen(id, label="", placeholder="", searchPlaceholder="", searchable="auto", threshold="4", debounce="800", wrapClass="filter-field", variant="filter")}}<div class="{{wrapClass}}">
+    {{if label != ""}}<label for="{{id}}">{{label}}</label>{{end}}
+    <div class="wbms{{if variant == "filter"}} wbms--filter{{end}}" data-ui-multiselect data-placeholder="{{placeholder}}" data-wb-search="{{searchable}}" data-wb-search-threshold="{{threshold}}" data-debounce="{{debounce}}">
+        <button type="button" id="{{id}}" class="wbms-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="wbms-chips" data-wbms-chips></span>
+            <span class="wbs-caret" aria-hidden="true"></span>
+        </button>
+        <div class="wbms-panel" data-wbms-panel hidden>
+            <div class="wbs-search-wrap">
+                <input type="search" class="form-input wbs-search" data-wbms-search placeholder="{{if searchPlaceholder != ""}}{{searchPlaceholder}}{{else}}{{placeholder}}{{end}}" autocomplete="off">
+            </div>
+            <div class="wbms-list" role="listbox" aria-multiselectable="true">{{end}}
+
+{{block multiSelectOpt(name, value, label, checked=false)}}<label class="wbms-option" data-wbms-option><input type="checkbox" name="{{name}}" value="{{value}}"{{if checked}} checked{{end}}><span class="wbms-option-label">{{label}}</span></label>{{end}}
+
+{{block multiSelectClose()}}<div class="wbs-empty" data-wbms-empty hidden>{{ t("uiFltEmptyHint", "没有匹配项") }}</div>
+            </div>
+        </div>
+    </div>
+</div>{{end}}
