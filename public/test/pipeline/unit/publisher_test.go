@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"go_wp/internal/builder/publish"
@@ -37,309 +38,157 @@ func activeHTML(t *testing.T, pub *publish.LocalPublicationStore, path string) s
 	return string(data)
 }
 
-func TestPublisherLifecycle(t *testing.T) {
-	p, _, pub, _ := newPublisherEnv(t)
-
-	v, err := p.SaveDraft("page-1", 0, "/about", []byte(docV1))
-	if err != nil || v != 1 {
-		t.Fatalf("保存草稿失败: v=%d err=%v", v, err)
-	}
-	hash, err := p.Build(context.Background(), "page-1", 1)
+func TestPublisherCompileAndActivate(t *testing.T) {
+	p, store, pub, _ := newPublisherEnv(t)
+	a, err := p.CompileAndActivate(context.Background(), publish.BuildInput{
+		PageID: "page-1", Lang: "zh-CN", Path: "/about", DocJSON: []byte(docV1),
+	})
 	if err != nil {
-		t.Fatalf("构建失败: %v", err)
+		t.Fatalf("编译激活失败: %v", err)
 	}
-	st, _ := p.Status("page-1")
-	if st.Status != publish.StateReady || st.StagedHash != hash {
-		t.Errorf("构建后应为 ready 且有暂存产物: %+v", st)
+	if a.Hash == "" || a.Manifest.Lang != "zh-CN" || a.CanonicalPath != "/about" {
+		t.Fatalf("产物事实不完整: %+v", a)
 	}
-
-	published, err := p.Publish("page-1")
-	if err != nil {
-		t.Fatalf("发布失败: %v", err)
-	}
-	if published != hash {
-		t.Errorf("发布返回的哈希应为暂存产物哈希")
-	}
-	st, _ = p.Status("page-1")
-	if st.Status != publish.StatePublished || st.ActiveHash != hash {
-		t.Errorf("发布后应为 published: %+v", st)
+	if _, err := store.GetArtifact(publish.ArtifactLocator(a.Hash)); err != nil {
+		t.Fatalf("产物未落盘: %v", err)
 	}
 	if html := activeHTML(t, pub, "/about"); !strings.Contains(html, "<!DOCTYPE html>") {
 		t.Errorf("激活路径入口应为完整文档:\n%s", html)
-	}
-	if len(st.Histories) != 1 || st.Histories[0].Status != publish.StatePublished {
-		t.Errorf("历史应记录一个 published 版本: %+v", st.Histories)
 	}
 }
 
 func TestPublisherDeterminism(t *testing.T) {
 	p, _, _, _ := newPublisherEnv(t)
-
-	if _, err := p.SaveDraft("page-1", 0, "/about", []byte(docV1)); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
-	}
-	h1, err := p.Build(context.Background(), "page-1", 1)
+	in := publish.BuildInput{PageID: "page-1", Lang: "zh-CN", Path: "/about", DocJSON: []byte(docV1)}
+	h1, err := p.CompileArtifact(context.Background(), in)
 	if err != nil {
 		t.Fatalf("首次构建失败: %v", err)
 	}
-	if _, err = p.Publish("page-1"); err != nil {
-		t.Fatalf("首次发布失败: %v", err)
-	}
-
-	if _, err = p.SaveDraft("page-1", 1, "/about", []byte(docV1)); err != nil {
-		t.Fatalf("再次保存草稿失败: %v", err)
-	}
-	h2, err := p.Build(context.Background(), "page-1", 2)
+	h2, err := p.CompileArtifact(context.Background(), in)
 	if err != nil {
 		t.Fatalf("再次构建失败: %v", err)
 	}
-	if h1 != h2 {
-		t.Errorf("确定性构建失效: %s vs %s", h1, h2)
+	if h1.Hash != h2.Hash {
+		t.Errorf("确定性构建失效: %s vs %s", h1.Hash, h2.Hash)
 	}
-	if _, err = p.Publish("page-1"); err != nil {
-		t.Fatalf("二次发布失败: %v", err)
-	}
-	st, _ := p.Status("page-1")
-	if st.Histories[0].Status != publish.StateSuperseded {
-		t.Errorf("旧版本应转为 Superseded: %+v", st.Histories)
-	}
-	if st.Histories[1].Status != publish.StatePublished {
-		t.Errorf("新版本应为 Published: %+v", st.Histories)
+	if string(h1.Entries["index.html"]) != string(h2.Entries["index.html"]) {
+		t.Error("同输入两次构建 index.html 字节不一致")
 	}
 }
 
-func TestPublisherVersionConflict(t *testing.T) {
+func TestPublisherCompileFailureDoesNotWriteArtifact(t *testing.T) {
+	p, _, _, root := newPublisherEnv(t, publish.WithCompile(func(context.Context, publish.BuildInput) ([]byte, error) {
+		return nil, errors.New("编译炸了")
+	}))
+	if _, err := p.CompileArtifact(context.Background(), publish.BuildInput{
+		PageID: "page-1", Lang: "zh-CN", Path: "/about", DocJSON: []byte(docV1),
+	}); err == nil {
+		t.Fatal("编译失败必须返回错误")
+	}
+	if entries, err := os.ReadDir(filepath.Join(root, "artifacts")); err == nil && len(entries) > 0 {
+		t.Fatalf("编译失败时不应落盘产物，实际有 %d 个：%v", len(entries), entries)
+	}
+}
+
+func TestPublisherCompileRequiresInjectedCompileFn(t *testing.T) {
+	root := t.TempDir()
+	p := publish.NewPublisher(&publish.LocalStore{Root: root}, &publish.LocalPublicationStore{ActiveRoot: filepath.Join(root, "active")}, nil)
+	if _, err := p.CompileArtifact(context.Background(), publish.BuildInput{
+		PageID: "page-1", Lang: "zh-CN", Path: "/about", DocJSON: []byte(docV1),
+	}); err == nil {
+		t.Fatal("未注入编译函数必须显式失败")
+	}
+}
+
+func TestPublisherVerifyArtifactAtPath(t *testing.T) {
 	p, _, _, _ := newPublisherEnv(t)
-
-	if _, err := p.SaveDraft("page-1", 0, "/about", []byte(docV1)); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
-	}
-	if _, err := p.SaveDraft("page-1", 1, "/about", []byte(docV2)); err != nil {
-		t.Fatalf("二次保存失败: %v", err)
-	}
-	if _, err := p.SaveDraft("page-1", 1, "/about", []byte(docV1)); !errors.Is(err, publish.ErrVersionConflict) {
-		t.Errorf("旧版本写入应被拒绝: %v", err)
-	}
-	if _, err := p.Build(context.Background(), "page-1", 1); !errors.Is(err, publish.ErrVersionConflict) {
-		t.Errorf("基于旧版本的构建应被拒绝: %v", err)
-	}
-
-	if _, err := p.Publish("page-1"); !errors.Is(err, publish.ErrNoStagedArtifact) {
-		t.Errorf("无暂存产物不允许发布: %v", err)
-	}
-}
-
-func TestPublisherBuildFailure(t *testing.T) {
-	boom := errors.New("编译器故障")
-	p, _, pub, _ := newPublisherEnv(t,
-		publish.WithCompile(func(context.Context, publish.BuildInput) ([]byte, error) { return nil, boom }))
-
-	if _, err := p.SaveDraft("page-1", 0, "/about", []byte(docV1)); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
-	}
-	if _, err := p.Build(context.Background(), "page-1", 1); !errors.Is(err, boom) {
-		t.Fatalf("构建应失败: %v", err)
-	}
-	st, _ := p.Status("page-1")
-	if st.Status != publish.StateFailed || st.FailedReason == "" {
-		t.Errorf("构建失败后应为 failed: %+v", st)
-	}
-	if _, err := p.Publish("page-1"); !errors.Is(err, publish.ErrNoStagedArtifact) {
-		t.Errorf("构建失败后不允许发布: %v", err)
-	}
-	if insp, err := pub.Inspect("/about"); err != nil || insp.Kind != publish.PublicationNone {
-		t.Errorf("构建失败不应激活任何 URL: %+v %v", insp, err)
-	}
-}
-
-func TestPublisherRollback(t *testing.T) {
-	p, _, pub, _ := newPublisherEnv(t)
-
-	if _, err := p.SaveDraft("page-1", 0, "/about", []byte(docV1)); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
-	}
-	h1, _ := p.Build(context.Background(), "page-1", 1)
-	if _, err := p.Publish("page-1"); err != nil {
-		t.Fatalf("首次发布失败: %v", err)
-	}
-
-	if _, err := p.SaveDraft("page-1", 1, "/about", []byte(docV2)); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
-	}
-	if _, err := p.Build(context.Background(), "page-1", 2); err != nil {
-		t.Fatalf("二次构建失败: %v", err)
-	}
-	if _, err := p.Publish("page-1"); err != nil {
-		t.Fatalf("二次发布失败: %v", err)
-	}
-	if html := activeHTML(t, pub, "/about"); !strings.Contains(html, "你好") {
-		t.Errorf("二次发布后激活的应为 V2:\n%s", html)
-	}
-
-	if err := p.Rollback("page-1", h1); err != nil {
-		t.Fatalf("回滚失败: %v", err)
-	}
-	st, _ := p.Status("page-1")
-	if st.ActiveHash != h1 || st.Status != publish.StatePublished {
-		t.Errorf("回滚后应为 V1 活跃: %+v", st)
-	}
-	if html := activeHTML(t, pub, "/about"); strings.Contains(html, "你好") {
-		t.Errorf("回滚后不应再输出 V2 内容:\n%s", html)
-	}
-	found := map[string]string{}
-	for _, h := range st.Histories {
-		found[h.Hash] = h.Status
-	}
-	if found[h1] != publish.StatePublished {
-		t.Errorf("回滚目标版本应为 Published: %+v", st.Histories)
-	}
-}
-
-func TestPublisherRollbackPathMismatch(t *testing.T) {
-	p, _, _, _ := newPublisherEnv(t)
-
-	if _, err := p.SaveDraft("page-1", 0, "/about", []byte(docV1)); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
-	}
-	h1, _ := p.Build(context.Background(), "page-1", 1)
-	if _, err := p.Publish("page-1"); err != nil {
-		t.Fatalf("首次发布失败: %v", err)
-	}
-	if _, err := p.UpdateURL(context.Background(), "page-1", "/about-us", false); err != nil {
-		t.Fatalf("URL 修改失败: %v", err)
-	}
-	if err := p.Rollback("page-1", h1); !errors.Is(err, publish.ErrRollbackPathMismatch) {
-		t.Errorf("路径不一致的回滚应被拒绝: %v", err)
-	}
-}
-
-func TestPublisherUpdateURLWithRedirect(t *testing.T) {
-	p, _, pub, _ := newPublisherEnv(t)
-
-	if _, err := p.SaveDraft("page-1", 0, "/about", []byte(docV1)); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
-	}
-	if _, err := p.Build(context.Background(), "page-1", 1); err != nil {
-		t.Fatalf("构建失败: %v", err)
-	}
-	if _, err := p.Publish("page-1"); err != nil {
-		t.Fatalf("首次发布失败: %v", err)
-	}
-
-	oldPath, err := p.UpdateURL(context.Background(), "page-1", "/about-us", true)
+	a, err := p.CompileArtifact(context.Background(), publish.BuildInput{
+		PageID: "page-1", Lang: "zh-CN", Path: "/about", DocJSON: []byte(docV1),
+	})
 	if err != nil {
-		t.Fatalf("URL 修改失败: %v", err)
+		t.Fatal(err)
 	}
-	if oldPath != "/about" {
-		t.Errorf("应返回旧路径: %s", oldPath)
+	if err := p.VerifyArtifactAtPath("/about", a.Hash); err != nil {
+		t.Fatalf("路径一致时应通过: %v", err)
 	}
-	st, _ := p.Status("page-1")
-	if st.Path != "/about-us" || st.Status != publish.StatePublished {
-		t.Errorf("URL 修改后状态错误: %+v", st)
+	if err := p.VerifyArtifactAtPath("/legacy", a.Hash); err == nil {
+		t.Fatal("路径不一致必须拒绝激活")
 	}
-
-	insp, err := pub.Inspect("/about-us")
-	if err != nil || insp.Kind != publish.PublicationPage {
-		t.Errorf("新 URL 应为激活页面: %+v %v", insp, err)
-	}
-	insp, err = pub.Inspect("/about")
-	if err != nil || insp.Kind != publish.PublicationRedirect ||
-		insp.Redirect.TargetPath != "/about-us" || insp.Redirect.StatusCode != 301 {
-		t.Errorf("旧 URL 应为 301 重定向: %+v %v", insp, err)
+	if err := p.VerifyArtifactAtPath("/about", "missing-hash"); err == nil {
+		t.Fatal("不存在的产物必须拒绝")
 	}
 }
 
-func TestPublisherUpdateURLNoRedirect(t *testing.T) {
+func TestPublisherConcurrentCompileAndActivateDifferentLangs(t *testing.T) {
 	p, _, pub, _ := newPublisherEnv(t)
-
-	if _, err := p.SaveDraft("page-1", 0, "/about", []byte(docV1)); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
+	inputs := []publish.BuildInput{
+		{PageID: "page-1", Lang: "zh-CN", Path: "/zh-CN/about", DocJSON: []byte(docV1)},
+		{PageID: "page-1", Lang: "en-US", Path: "/en-US/about", DocJSON: []byte(docV2)},
 	}
-	if _, err := p.Build(context.Background(), "page-1", 1); err != nil {
-		t.Fatalf("构建失败: %v", err)
+	arts := make([]*publish.Artifact, len(inputs))
+	errs := make([]error, len(inputs))
+	var wg sync.WaitGroup
+	for i := range inputs {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			arts[i], errs[i] = p.CompileAndActivate(context.Background(), inputs[i])
+		}(i)
 	}
-	if _, err := p.Publish("page-1"); err != nil {
-		t.Fatalf("发布失败: %v", err)
-	}
-	if _, err := p.UpdateURL(context.Background(), "page-1", "/about-us", false); err != nil {
-		t.Fatalf("URL 修改失败: %v", err)
-	}
-	insp, err := pub.Inspect("/about")
-	if err != nil || insp.Kind != publish.PublicationNone {
-		t.Errorf("旧 URL 应已取消激活: %+v %v", insp, err)
-	}
-	insp, err = pub.Inspect("/about-us")
-	if err != nil || insp.Kind != publish.PublicationPage {
-		t.Errorf("新 URL 应为激活页面: %+v %v", insp, err)
-	}
-}
-
-func TestPublisherUpdateURLGuards(t *testing.T) {
-	p, _, _, _ := newPublisherEnv(t)
-	if _, err := p.SaveDraft("page-1", 0, "/about", []byte(docV1)); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
-	}
-	if _, err := p.Build(context.Background(), "page-1", 1); err != nil {
-		t.Fatalf("构建失败: %v", err)
-	}
-	if _, err := p.Publish("page-1"); err != nil {
-		t.Fatalf("发布失败: %v", err)
-	}
-
-	if _, err := p.UpdateURL(context.Background(), "page-1", "/about", true); err == nil {
-		t.Error("相同路径应被拒绝")
-	}
-
-	if _, err := p.UpdateURL(context.Background(), "page-1", "no-slash", true); err == nil {
-		t.Error("非法路径应被拒绝")
-	}
-
-	if _, err := p.UpdateURL(context.Background(), "missing", "/x", true); !errors.Is(err, publish.ErrPageNotFound) {
-		t.Errorf("不存在页面应报错: %v", err)
-	}
-}
-
-func TestPublisherUpdateURLBuildFailure(t *testing.T) {
-	compile := func(ctx context.Context, in publish.BuildInput) ([]byte, error) {
-		if strings.Contains(string(in.DocJSON), "boom") {
-			return nil, errors.New("boom")
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Fatalf("并发构建 %d 失败: %v", i, err)
 		}
-		return pipeline.DefaultCompile(ctx, in)
 	}
-	p, _, pub, _ := newPublisherEnv(t, publish.WithCompile(compile))
-
-	if _, err := p.SaveDraft("page-1", 0, "/about", []byte(docV1)); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
+	if arts[0].Hash == arts[1].Hash {
+		t.Fatal("不同语言的产物 hash 不应相同")
 	}
-	if _, err := p.Build(context.Background(), "page-1", 1); err != nil {
-		t.Fatalf("构建失败: %v", err)
-	}
-	if _, err := p.Publish("page-1"); err != nil {
-		t.Fatalf("发布失败: %v", err)
-	}
-
-	if _, err := p.SaveDraft("page-1", 1, "/about", []byte(docV2+"boom")); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
-	}
-	if _, err := p.UpdateURL(context.Background(), "page-1", "/about-us", true); err == nil {
-		t.Fatal("构建失败时 URL 修改应报错")
-	}
-	insp, _ := pub.Inspect("/about")
-	if insp.Kind != publish.PublicationPage {
-		t.Errorf("旧 URL 应保持激活: %+v", insp)
+	for i, in := range inputs {
+		if got := activeHTML(t, pub, in.Path); !strings.Contains(got, "<!DOCTYPE html>") {
+			t.Errorf("%s 激活内容不完整", in.Path)
+		}
+		if arts[i].Manifest.Lang != in.Lang {
+			t.Errorf("%s 产物语言串扰: %q", in.Path, arts[i].Manifest.Lang)
+		}
 	}
 }
 
-func TestPublisherSaveDraftSnapshot(t *testing.T) {
-	p, _, _, _ := newPublisherEnv(t)
-	doc := []byte(docV1)
-	if _, err := p.SaveDraft("page-1", 0, "/about", doc); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
+func TestPublisherPackageGeneratesGuardFiles(t *testing.T) {
+	guard := func([]byte, string) (map[string][]byte, *publish.ManifestAccess, error) {
+		return map[string][]byte{
+			publish.GuardMetaFileName: []byte(`{"version":1,"type":"password"}`),
+			publish.GuardPageFileName: []byte("<html>guard</html>"),
+		}, &publish.ManifestAccess{Type: "password"}, nil
 	}
-
-	copy(doc, `{"broken`)
-	if _, err := p.Build(context.Background(), "page-1", 1); err != nil {
-		t.Fatalf("快照应隔离调用方修改: %v", err)
+	root := t.TempDir()
+	store := &publish.LocalStore{Root: root}
+	input := publish.PackageInput{
+		HTML:         []byte("<!DOCTYPE html><html><body>guarded</body></html>"),
+		Manifest:     &publish.Manifest{ManifestSchemaVersion: publish.ManifestSchemaVersion, PageDocumentSchemaVersion: 1, SourceID: "p1", SourceType: publish.SourceTypePresentation, CanonicalPath: "/p/about"},
+		GuardDocJSON: []byte(`{"settings":{"access":{"type":"password"}}}`),
+		GuardLang:    "zh-CN",
+	}
+	a, loc, err := publish.PackageArtifact(store, guard, input)
+	if err != nil {
+		t.Fatalf("统一封包失败: %v", err)
+	}
+	if len(a.Entries[publish.GuardMetaFileName]) == 0 || len(a.Entries[publish.GuardPageFileName]) == 0 {
+		t.Fatalf("产物缺少 guard.json / guard.html: %v", a.Entries)
+	}
+	if a.Manifest.Access == nil || a.Manifest.Access.Type != "password" {
+		t.Fatalf("manifest 未记录 access: %+v", a.Manifest.Access)
+	}
+	if len(a.Entries["manifest.json"]) == 0 || len(a.Entries["index.html"]) == 0 {
+		t.Fatal("产物缺少 index.html 或 manifest.json")
+	}
+	if loc.Key == "" {
+		t.Fatal("封包未返回落盘定位")
+	}
+	if _, _, err := publish.PackageArtifact(store, nil, publish.PackageInput{
+		HTML: input.HTML, Manifest: &publish.Manifest{ManifestSchemaVersion: publish.ManifestSchemaVersion}, GuardDocJSON: []byte("{}"),
+	}); err == nil {
+		t.Fatal("缺少守卫解析函数且有页面文档时必须显式失败")
 	}
 }
 

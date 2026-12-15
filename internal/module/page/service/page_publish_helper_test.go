@@ -3,81 +3,52 @@ package pageservice
 import (
 	"errors"
 	"fmt"
-	publish "go_wp/pkg/publish"
 	"testing"
+
+	json "go_wp/pkg/jsonx"
+	publish "go_wp/pkg/publish"
 )
 
-func TestPageHasPublishedState(t *testing.T) {
-	cases := []struct {
-		name string
-		rec  *publish.PageRecord
-		want bool
-	}{
-		{"nil 记录", nil, false},
-		{"空记录", &publish.PageRecord{}, false},
-		{"有激活指针", &publish.PageRecord{ActiveHash: "h1"}, true},
-		{"无指针但有已发布历史", &publish.PageRecord{
-			Histories: []*publish.HistoryEntry{{Status: publish.StatePublished, Hash: "h2"}},
-		}, true},
-		{"只有草稿历史", &publish.PageRecord{
-			Histories: []*publish.HistoryEntry{{Status: publish.StateSuperseded, Hash: "h3"}},
-		}, false},
-		{"指针为空串 + 草稿历史", &publish.PageRecord{
-			ActiveHash: "",
-			Histories:  []*publish.HistoryEntry{{Status: publish.StateSuperseded}},
-		}, false},
-	}
-	for _, c := range cases {
-		if got := pageHasPublishedState(c.rec); got != c.want {
-			t.Errorf("%s: 期望 %v，实际 %v", c.name, c.want, got)
-		}
-	}
-}
-
-func TestActiveHashOf(t *testing.T) {
-	if got := activeHashOf(nil); got != "" {
-		t.Errorf("nil 记录应返回空串，实际 %q", got)
-	}
-	if got := activeHashOf(&publish.PageRecord{
-		ActiveHash: "",
-		Histories:  []*publish.HistoryEntry{{Status: publish.StatePublished, Hash: "h-old"}},
-	}); got != "" {
-		t.Errorf("指针为空时应返回空串（历史里的 hash 不代表线上内容），实际 %q", got)
-	}
-	if got := activeHashOf(&publish.PageRecord{ActiveHash: "h-live"}); got != "h-live" {
-		t.Errorf("应返回激活 hash，实际 %q", got)
-	}
-}
-
-func TestMapPublishError(t *testing.T) {
+func TestMapPublishErrorPassesThrough(t *testing.T) {
 	cases := []struct {
 		name string
 		in   error
-		want error
 	}{
-		{"版本冲突", publish.ErrVersionConflict, ErrDraftVersionConflict},
-		{"无暂存产物", publish.ErrNoStagedArtifact, ErrNoStagedArtifact},
-		{"回滚路径不符", publish.ErrRollbackPathMismatch, ErrRebuildRequired},
-		{"页面不存在", publish.ErrPageNotFound, ErrPageNotFound},
+		{"页面不存在", ErrPageNotFound},
+		{"无暂存产物", ErrNoStagedArtifact},
+		{"未知错误", errors.New("磁盘写满了")},
 	}
 	for _, c := range cases {
-		if got := mapPublishError(c.in); !errors.Is(got, c.want) {
-			t.Errorf("%s: 期望 %v，实际 %v", c.name, c.want, got)
+		if got := mapPublishError(c.in); !errors.Is(got, c.in) {
+			t.Errorf("%s: 期望原样透出 %v，实际 %v", c.name, c.in, got)
 		}
-
 		wrapped := fmt.Errorf("构建失败: %w", c.in)
-		if got := mapPublishError(wrapped); !errors.Is(got, c.want) {
-			t.Errorf("%s（包裹）: 期望 %v，实际 %v", c.name, c.want, got)
+		if got := mapPublishError(wrapped); !errors.Is(got, c.in) {
+			t.Errorf("%s（包裹）: 期望保留原始错误 %v，实际 %v", c.name, c.in, got)
 		}
-	}
-}
-
-func TestMapPublishErrorPassesUnknownThrough(t *testing.T) {
-	inner := errors.New("磁盘写满了")
-	if got := mapPublishError(inner); !errors.Is(got, inner) {
-		t.Fatalf("未知错误应原样透出（吞掉会丢掉唯一的排查线索），实际 %v", got)
 	}
 	if got := mapPublishError(nil); got != nil {
 		t.Fatalf("nil 应返回 nil，实际 %v", got)
+	}
+}
+
+func TestPublicationPlanFromManifest(t *testing.T) {
+	if got := publicationPlanFromManifest(nil); got != nil {
+		t.Fatalf("空 manifest 应返回 nil，实际 %+v", got)
+	}
+	raw, err := json.Marshal(publish.Manifest{
+		SiteLangs:       []string{"zh-CN", "en-US"},
+		SiteDefaultLang: "zh-CN",
+		References:      &publish.ReferenceSnapshot{ProjectID: "p1", Blocks: map[string]publish.FrozenBlock{}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := publicationPlanFromManifest(raw)
+	if plan == nil {
+		t.Fatal("有站点语言与引用时应还原发布计划")
+	}
+	if plan.DefaultLang != "zh-CN" || len(plan.SiteLangs) != 2 || plan.References == nil || plan.References.ProjectID != "p1" {
+		t.Fatalf("还原的发布计划不完整: %+v", plan)
 	}
 }

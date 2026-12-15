@@ -211,11 +211,9 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 	}
 	manifest.Dependencies = append(deps, slotDeps...)
 	manifest.Diagnostics = diagnosticsOf(diags.Items())
-	artifact, err := publish.NewArtifact(html, manifest)
-	if err != nil {
-		return built, err
-	}
-	loc, err := s.store.PutArtifact(artifact)
+	artifact, loc, err := publish.PackageArtifact(s.store, pipeline.PageGuardFunc, publish.PackageInput{
+		HTML: html, Manifest: manifest, GuardDocJSON: docBytes, GuardLang: lang,
+	})
 	if err != nil {
 		return built, err
 	}
@@ -359,7 +357,8 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 
 	slotRes, slotErr := pipeline.BuildStructureSlots(ctx, pipeline.StructureSlotInput{
 		Port: structurePort, ProjectID: projectID, Structure: page.Settings.Structure,
-		Inner: blockAdapter, Mode: mode, Diagnostics: diags,
+		HeaderOverride: page.Settings.StructureOverride,
+		Inner:          blockAdapter, Mode: mode, Diagnostics: diags,
 	})
 	if slotErr != nil {
 

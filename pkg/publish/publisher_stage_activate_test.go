@@ -1,12 +1,15 @@
 package publish
 
 import (
+	"context"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 )
 
 type fakeStore struct {
+	mu     sync.Mutex
 	arts   map[string]*Artifact
 	getErr error
 }
@@ -14,11 +17,15 @@ type fakeStore struct {
 func newFakeStore() *fakeStore { return &fakeStore{arts: map[string]*Artifact{}} }
 
 func (s *fakeStore) PutArtifact(a *Artifact) (Locator, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.arts[a.Hash] = a
 	return ArtifactLocator(a.Hash), nil
 }
 
 func (s *fakeStore) GetArtifact(loc Locator) (*Artifact, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.getErr != nil {
 		return nil, s.getErr
 	}
@@ -46,6 +53,7 @@ func (s *fakeStore) GetRedirect(Locator) (*RedirectArtifact, error) {
 func (s *fakeStore) DeleteRedirect(Locator, string) error { return nil }
 
 type fakePub struct {
+	mu          sync.Mutex
 	active      map[string]string
 	activate    int
 	deactive    int
@@ -55,6 +63,8 @@ type fakePub struct {
 func newFakePub() *fakePub { return &fakePub{active: map[string]string{}} }
 
 func (p *fakePub) Activate(path string, loc Locator) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	if p.activateErr != nil {
 		return p.activateErr
 	}
@@ -64,12 +74,16 @@ func (p *fakePub) Activate(path string, loc Locator) error {
 }
 
 func (p *fakePub) Deactivate(path string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	p.deactive++
 	delete(p.active, path)
 	return nil
 }
 
 func (p *fakePub) Inspect(path string) (*PublicationState, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	h, ok := p.active[path]
 	if !ok {
 		return &PublicationState{Kind: PublicationNone}, nil
@@ -78,118 +92,139 @@ func (p *fakePub) Inspect(path string) (*PublicationState, error) {
 	return &PublicationState{Kind: PublicationPage, Locator: &loc}, nil
 }
 
-func stagedPublisher(path, stagedHash string) (*Publisher, *fakeStore, *fakePub) {
+func newTestPublisher(compile CompileFn, guard PageGuardFunc) (*Publisher, *fakeStore, *fakePub) {
 	store := newFakeStore()
 	pub := newFakePub()
-	if stagedHash != "" {
-		store.arts[stagedHash] = &Artifact{Hash: stagedHash, CanonicalPath: path}
-	}
-	p := NewPublisher(store, pub, func([]byte, string) (map[string][]byte, *ManifestAccess, error) { return nil, nil, nil })
-	p.pages["p1"] = &PageRecord{
-		ID: "p1", Path: path, Version: 1, Status: StateReady,
-		DocumentJSON: []byte(`{"root":[]}`), StagedHash: stagedHash,
-	}
-	return p, store, pub
+	return NewPublisher(store, pub, guard, WithCompile(compile)), store, pub
 }
 
-func TestStageArtifactIsReadOnly(t *testing.T) {
-	p, _, pub := stagedPublisher("/about", "h-new")
-
-	hash, err := p.StageArtifact("p1")
+func TestCompileArtifactPackagesGuardFiles(t *testing.T) {
+	guard := func(doc []byte, lang string) (map[string][]byte, *ManifestAccess, error) {
+		if lang != "zh-CN" {
+			t.Errorf("守卫解析语言应为 zh-CN，实际 %q", lang)
+		}
+		return map[string][]byte{
+			GuardMetaFileName: []byte(`{"version":1,"type":"password"}`),
+			GuardPageFileName: []byte("<html>guard</html>"),
+		}, &ManifestAccess{Type: "password"}, nil
+	}
+	p, store, _ := newTestPublisher(func(_ context.Context, in BuildInput) ([]byte, error) {
+		return []byte("<!DOCTYPE html><html><body>" + in.Lang + "</body></html>"), nil
+	}, guard)
+	a, err := p.CompileArtifact(context.Background(), BuildInput{
+		PageID: "p1", Lang: "zh-CN", Path: "/about", DocJSON: []byte(`{"settings":{"access":{"type":"password"}}}`),
+	})
 	if err != nil {
-		t.Fatalf("StageArtifact 不应失败：%v", err)
+		t.Fatalf("编译封包失败: %v", err)
 	}
-	if hash != "h-new" {
-		t.Fatalf("应回读暂存产物哈希 h-new，实际 %q", hash)
+	if _, ok := store.arts[a.Hash]; !ok {
+		t.Fatal("产物未落盘")
 	}
-	if pub.activate != 0 {
-		t.Fatalf("StageArtifact 不得切换访问面（调用方还没做数据库判定），实际切换 %d 次", pub.activate)
+	if len(a.Entries["index.html"]) == 0 || len(a.Entries["manifest.json"]) == 0 {
+		t.Fatalf("产物缺少 index.html / manifest.json: %v", a.Entries)
 	}
-	if rec := p.pages["p1"]; rec.ActiveHash != "" || rec.Status != StateReady {
-		t.Fatalf("StageArtifact 不得改记录状态：active=%q status=%q", rec.ActiveHash, rec.Status)
+	if len(a.Entries[GuardMetaFileName]) == 0 || len(a.Entries[GuardPageFileName]) == 0 {
+		t.Fatalf("产物缺少守卫文件: %v", a.Entries)
 	}
-}
-
-func TestStageArtifactRejectsPathMismatch(t *testing.T) {
-	p, store, _ := stagedPublisher("/about", "h-old")
-	store.arts["h-old"].CanonicalPath = "/legacy"
-
-	if _, err := p.StageArtifact("p1"); err == nil {
-		t.Fatal("路径不一致必须拒绝激活")
+	if a.Manifest.Access == nil || a.Manifest.Access.Type != "password" {
+		t.Fatalf("manifest 未记录 access: %+v", a.Manifest.Access)
+	}
+	if a.CanonicalPath != "/about" || a.Manifest.Lang != "zh-CN" {
+		t.Fatalf("manifest 路径或语言不符: path=%q lang=%q", a.CanonicalPath, a.Manifest.Lang)
 	}
 }
 
-func TestStageArtifactWithoutStaged(t *testing.T) {
-	p, _, _ := stagedPublisher("/about", "")
-
-	_, err := p.StageArtifact("p1")
-	if !errors.Is(err, ErrNoStagedArtifact) {
-		t.Fatalf("期望 ErrNoStagedArtf，实际 %v", err)
+func TestPackageArtifactRequiresGuardFnOnlyWhenDocPresent(t *testing.T) {
+	store := newFakeStore()
+	newManifest := func() *Manifest {
+		return &Manifest{ManifestSchemaVersion: ManifestSchemaVersion, PageDocumentSchemaVersion: 1, CanonicalPath: "/plain", SourceID: "p1", SourceType: SourceTypePage}
+	}
+	if _, _, err := PackageArtifact(store, nil, PackageInput{HTML: []byte("<!DOCTYPE html><html></html>"), Manifest: newManifest()}); err != nil {
+		t.Fatalf("无页面文档时不应要求守卫解析: %v", err)
+	}
+	if _, _, err := PackageArtifact(store, nil, PackageInput{HTML: []byte("<!DOCTYPE html><html></html>"), Manifest: newManifest(), GuardDocJSON: []byte(`{}`)}); err == nil {
+		t.Fatal("有页面文档但未注入守卫解析必须显式失败")
 	}
 }
 
-func TestActivateStagedArtifactSwitchesAndMarksPublished(t *testing.T) {
-	p, _, pub := stagedPublisher("/about", "h-new")
-
-	if err := p.ActivateStagedArtifact("p1"); err != nil {
-		t.Fatalf("激活不应失败：%v", err)
+func TestCompileAndActivateSwitchesPath(t *testing.T) {
+	p, _, pub := newTestPublisher(func(context.Context, BuildInput) ([]byte, error) {
+		return []byte("<!DOCTYPE html><html><body>live</body></html>"), nil
+	}, func([]byte, string) (map[string][]byte, *ManifestAccess, error) { return nil, nil, nil })
+	a, err := p.CompileAndActivate(context.Background(), BuildInput{PageID: "p1", Lang: "zh-CN", Path: "/about", DocJSON: []byte(`{}`)})
+	if err != nil {
+		t.Fatalf("编译激活失败: %v", err)
 	}
-	if pub.active["/about"] != "artifacts/h-new" {
-		t.Fatalf("访问面应指向新产物，实际 %q", pub.active["/about"])
-	}
-	rec := p.pages["p1"]
-	if rec.ActiveHash != "h-new" || rec.Status != StatePublished {
-		t.Fatalf("激活后应为 published/h-new，实际 %q/%q", rec.Status, rec.ActiveHash)
+	if pub.activate != 1 || pub.active["/about"] != ArtifactLocator(a.Hash).Key {
+		t.Fatalf("激活未指向新产物: %+v", pub)
 	}
 }
 
-func TestActivateStagedArtifactFailureLeavesFaceIntact(t *testing.T) {
-	p, _, pub := stagedPublisher("/about", "h-new")
-	pub.activateErr = errors.New("rename 失败")
-
-	if err := p.ActivateStagedArtifact("p1"); err == nil {
+func TestCompileAndActivateFailureLeavesFaceIntact(t *testing.T) {
+	p, _, pub := newTestPublisher(func(context.Context, BuildInput) ([]byte, error) {
+		return []byte("<!DOCTYPE html><html><body>live</body></html>"), nil
+	}, func([]byte, string) (map[string][]byte, *ManifestAccess, error) { return nil, nil, nil })
+	pub.activateErr = errors.New("磁盘满了")
+	if _, err := p.CompileAndActivate(context.Background(), BuildInput{PageID: "p1", Lang: "zh-CN", Path: "/about", DocJSON: []byte(`{}`)}); err == nil {
 		t.Fatal("激活失败必须返回错误")
 	}
-	if _, ok := pub.active["/about"]; ok {
-		t.Fatal("激活失败时访问面必须保持原样")
-	}
-	if rec := p.pages["p1"]; rec.ActiveHash != "" {
-		t.Fatalf("激活失败时记录不得指向该产物，实际 %q", rec.ActiveHash)
+	if pub.active["/about"] != "" {
+		t.Fatalf("激活失败后线上路径不应被改写: %+v", pub.active)
 	}
 }
 
-func TestPublishKeepsTwoStepSemantics(t *testing.T) {
-	p, _, pub := stagedPublisher("/about", "h-new")
-
-	hash, err := p.Publish("p1")
-	if err != nil {
-		t.Fatalf("Publish 不应失败：%v", err)
+func TestVerifyArtifactAtPathChecksCanonicalPath(t *testing.T) {
+	store := newFakeStore()
+	store.arts["h1"] = &Artifact{Hash: "h1", CanonicalPath: "/about"}
+	p := NewPublisher(store, newFakePub(), nil)
+	if err := p.VerifyArtifactAtPath("/about", "h1"); err != nil {
+		t.Fatalf("路径一致应通过: %v", err)
 	}
-	if hash != "h-new" || pub.activate != 1 {
-		t.Fatalf("Publish 应校验并切换一次：hash=%q activate=%d", hash, pub.activate)
+	if err := p.VerifyArtifactAtPath("/legacy", "h1"); err == nil {
+		t.Fatal("路径不一致必须拒绝")
 	}
-}
-
-func TestPublishStopsBeforeActivateOnStageFailure(t *testing.T) {
-	p, store, pub := stagedPublisher("/about", "h-new")
-	store.getErr = errors.New("产物读取失败")
-
-	if _, err := p.Publish("p1"); err == nil {
-		t.Fatal("校验失败必须返回错误")
-	}
-	if pub.activate != 0 {
-		t.Fatalf("校验失败不得切换访问面，实际切换 %d 次", pub.activate)
+	if err := p.VerifyArtifactAtPath("/about", "missing"); err == nil {
+		t.Fatal("产物不存在必须拒绝")
 	}
 }
 
-func TestActivateIsNotGatedByLeaseOrJob(t *testing.T) {
-	p, _, pub := stagedPublisher("/about", "h-new")
-	for i := 0; i < 2; i++ {
-		if err := p.ActivateStagedArtifact("p1"); err != nil {
-			t.Fatalf("第 %d 次激活不应失败：%v", i+1, err)
+func TestConcurrentCompileSamePageIDDifferentLangsNoCrossTalk(t *testing.T) {
+	store := newFakeStore()
+	pub := newFakePub()
+	p := NewPublisher(store, pub, func([]byte, string) (map[string][]byte, *ManifestAccess, error) { return nil, nil, nil },
+		WithCompile(func(_ context.Context, in BuildInput) ([]byte, error) {
+			return []byte("<!DOCTYPE html><html><body>" + in.Lang + ":" + in.Path + "</body></html>"), nil
+		}))
+	inputs := []BuildInput{
+		{PageID: "same-page", Lang: "zh-CN", Path: "/zh-CN/about", DocJSON: []byte(`{"lang":"zh"}`)},
+		{PageID: "same-page", Lang: "en-US", Path: "/en-US/about", DocJSON: []byte(`{"lang":"en"}`)},
+	}
+	results := make([]*Artifact, len(inputs))
+	errs := make([]error, len(inputs))
+	done := make(chan struct{})
+	for i := range inputs {
+		go func(i int) {
+			defer func() { done <- struct{}{} }()
+			results[i], errs[i] = p.CompileAndActivate(context.Background(), inputs[i])
+		}(i)
+	}
+	<-done
+	<-done
+	for i, err := range errs {
+		if err != nil {
+			t.Fatalf("并发构建 %d 失败: %v", i, err)
 		}
 	}
-	if pub.activate != 2 {
-		t.Fatalf("内核只按「切换成功」计数，不按任务身份去重，实际 %d 次", pub.activate)
+	if results[0].Hash == results[1].Hash {
+		t.Fatal("双语种产物 hash 不应相同")
+	}
+	for i, in := range inputs {
+		loc := ArtifactLocator(results[i].Hash)
+		if pub.active[in.Path] != loc.Key {
+			t.Errorf("%s 激活指向错误: %q", in.Path, pub.active[in.Path])
+		}
+		if !strings.Contains(string(results[i].Entries["index.html"]), in.Lang+":"+in.Path) {
+			t.Errorf("%s 产物内容串扰: %s", in.Path, results[i].Entries["index.html"])
+		}
 	}
 }

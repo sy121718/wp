@@ -371,9 +371,6 @@ func (s *Service) commitPublish(ctx context.Context, inst *presentationmodel.Ins
 
 		for i := range results {
 			b := &results[i]
-			if aerr := s.activate(inst, b.accessPath, b.built); aerr != nil {
-				return aerr
-			}
 			if rerr := s.registerRouteTx(ctx, tx, inst, b.accessPath, b.artifactID); rerr != nil {
 				return fmt.Errorf("登记 %s 的路由占用失败: %w", b.accessPath, rerr)
 			}
@@ -397,6 +394,18 @@ func (s *Service) commitPublish(ctx context.Context, inst *presentationmodel.Ins
 			s.NotifyPendingReceipt()
 		}
 		return "", timing, txErr
+	}
+
+	// 先账本后切链：数据库事务已提交（路由、语言账本、回执均为待收敛事实），
+	// 之后才切换磁盘软链；中途异常时回执保持 pending，由收敛例程补齐访问面。
+	for i := range results {
+		b := &results[i]
+		if aerr := s.activate(inst, b.accessPath, b.built); aerr != nil {
+			logger.Scene("build").With("instanceId", inst.ID).With("url", b.accessPath).
+				Error(aerr, "多语言发布账本已提交，访问面切换失败（回执保留待收敛）")
+			s.NotifyPendingReceipt()
+			return "", timing, fmt.Errorf("发布账本已提交但访问面切换失败（%s）: %w", b.accessPath, aerr)
+		}
 	}
 
 	for _, rid := range receipts {

@@ -216,18 +216,15 @@ func TestPublisherBuildFailsWhenPublishLangTableUnreadable(t *testing.T) {
 		return []byte("<!DOCTYPE html><html></html>"), nil
 	}))
 
-	if _, err := p.SaveDraftInput("page-1", 0, publish.Draft{Path: "/about", Lang: "zh-CN", DocJSON: []byte(docV1)}); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
-	}
-	hash, err := p.Build(context.Background(), "page-1", 1)
+	built, err := p.CompileArtifact(context.Background(), publish.BuildInput{PageID: "page-1", Path: "/about", Lang: "zh-CN", DocJSON: []byte(docV1)})
 	if err == nil {
-		t.Fatalf("语言表不可读时构建必须失败，实际产出产物 %s", hash)
+		t.Fatalf("语言表不可读时构建必须失败，实际产出产物 %s", built.Hash)
 	}
 	if !errors.Is(err, pipeline.ErrLangTableUnavailable) {
 		t.Fatalf("失败原因应可识别为语言表不可用，实际 %v", err)
 	}
-	if hash != "" {
-		t.Fatalf("失败时不应返回产物哈希，实际 %s", hash)
+	if built != nil {
+		t.Fatalf("失败时不应返回产物，实际 %+v", built)
 	}
 
 	if entries, rerr := os.ReadDir(filepath.Join(root, "artifacts")); rerr == nil && len(entries) > 0 {

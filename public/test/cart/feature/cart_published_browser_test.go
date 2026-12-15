@@ -199,18 +199,11 @@ func publishCartBrowserPage(t *testing.T, f *cartFixture, product, other string,
 		return compile(ctx, in.DocJSON, builder.CompileModePublish)
 	}))
 	const pageID = "2274deca-fcf7-49d3-b380-623fbdf624f0"
-	v, err := publisher.SaveDraftInput(pageID, 0, publish.Draft{Path: path, Lang: "zh-CN", DocJSON: doc})
-	if err != nil {
-		t.Fatal(err)
-	}
-	staged, err := publisher.Build(t.Context(), pageID, v)
-	if err != nil {
-		t.Fatal(err)
-	}
-	live, err := publisher.Publish(pageID)
-	if err != nil || staged != live || live == "" {
+	built, err := publisher.CompileAndActivate(t.Context(), publish.BuildInput{PageID: pageID, Lang: "zh-CN", Path: path, DocJSON: doc})
+	if err != nil || built == nil || built.Hash == "" {
 		t.Fatalf("构建与激活产物不符：%v", err)
 	}
+	live := built.Hash
 	artifact, _, err := active.ActiveArtifact(store, path)
 	if err != nil || artifact == nil || artifact.Hash != live {
 		t.Fatalf("无法读回激活产物：%v", err)

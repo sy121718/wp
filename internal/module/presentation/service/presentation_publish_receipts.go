@@ -513,13 +513,27 @@ func (s *Service) recoverOneReceipt(ctx context.Context, item pubcontract.Pendin
 	}
 
 	actualHash := s.activeArtifactHash(item.Path)
-	if actualHash == "" || actualHash != expectedHash {
-
-		logger.Scene("publication").With("instanceId", inst.ID).With("url", item.Path).
-			With("actual", actualHash).With("expected", expectedHash).
-			Warn("未结案的多语言发布回执判定为「未生效」，标记回滚")
-		s.abortPublishReceipt(ctx, item.ID, "访问面未指向本次产物")
-		return false, nil
+	if actualHash != expectedHash {
+		ledgerCommitted, lerr := s.receiptLedgerCommitted(ctx, inst.ID, item.Lang, item.ID, expectedHash)
+		if lerr != nil {
+			return false, lerr
+		}
+		if !ledgerCommitted {
+			logger.Scene("publication").With("instanceId", inst.ID).With("url", item.Path).
+				With("actual", actualHash).With("expected", expectedHash).
+				Warn("未结案的多语言发布回执判定为「未生效」，标记回滚")
+			s.abortPublishReceipt(ctx, item.ID, "访问面未指向本次产物")
+			return false, nil
+		}
+		// 先账本后切链：数据库账本已提交但磁盘软链未切换（或切换中途失败），由收敛补齐访问面。
+		if aerr := s.activate(inst, item.Path, builtArtifact{Hash: expectedHash, Loc: publish.ArtifactLocator(expectedHash)}); aerr != nil {
+			logger.Scene("publication").With("instanceId", inst.ID).With("url", item.Path).
+				Error(aerr, "未结案回执补切换访问面失败，保留 pending 继续收敛")
+			return false, aerr
+		}
+		if s.activeArtifactHash(item.Path) != expectedHash {
+			return false, fmt.Errorf("访问面未指向回执 %s 的产物", item.ID)
+		}
 	}
 
 	var converged bool
@@ -564,6 +578,25 @@ func (s *Service) recoverOneReceipt(ctx context.Context, item pubcontract.Pendin
 			Info("多语言发布在失败/崩溃前已切换访问面，已补齐路由登记与语言账本")
 	}
 	return true, nil
+}
+
+// receiptLedgerCommitted 判断该回执是否已在数据库语言账本中落定（先账本后切链的判定）。
+func (s *Service) receiptLedgerCommitted(ctx context.Context, instID, lang, receiptID, expectedHash string) (bool, error) {
+	if s == nil || s.m == nil {
+		return false, nil
+	}
+	pub, err := s.m.GetPublication(ctx, instID, strings.TrimSpace(lang))
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if pub == nil {
+		return false, nil
+	}
+	return strings.TrimSpace(derefString(pub.ReceiptID)) == strings.TrimSpace(receiptID) &&
+		strings.TrimSpace(pub.ArtifactHash) == strings.TrimSpace(expectedHash), nil
 }
 
 func (s *Service) replayOldPathReceipt(ctx context.Context, item pubcontract.PendingReceiptResp) (bool, error) {

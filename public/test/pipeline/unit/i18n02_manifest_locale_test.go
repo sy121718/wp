@@ -22,14 +22,11 @@ func buildWithUsage(t *testing.T, lang, path string, fn func(*publish.CompileUsa
 		}
 		return []byte("<!DOCTYPE html><html></html>"), nil
 	}))
-	if _, err := p.SaveDraftInput("page-1", 0, publish.Draft{Path: path, Lang: lang, DocJSON: []byte(docV1)}); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
-	}
-	hash, err := p.Build(context.Background(), "page-1", 1)
+	built, err := p.CompileArtifact(context.Background(), publish.BuildInput{PageID: "page-1", Path: path, Lang: lang, DocJSON: []byte(docV1)})
 	if err != nil {
 		t.Fatalf("构建失败: %v", err)
 	}
-	a, err := store.GetArtifact(publish.ArtifactLocator(hash))
+	a, err := store.GetArtifact(publish.ArtifactLocator(built.Hash))
 	if err != nil {
 		t.Fatalf("读取产物失败: %v", err)
 	}

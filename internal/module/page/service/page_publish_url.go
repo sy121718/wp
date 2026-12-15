@@ -72,6 +72,9 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 	if publishedPath == "" {
 		publishedPath = oldRoutePath
 	}
+	if kernelNewPath == publishedPath {
+		return nil, ErrInvalidParam
+	}
 
 	if publishedPath != "" {
 
@@ -99,16 +102,9 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 		return nil, err
 	}
 
-	if err = s.restoreKernelForUpdate(ctx, page, publishedPath, &plan); err != nil {
-		return nil, err
-	}
-	stBefore, _ := s.publisher.Status(page.ID)
+	hasPublished := page.ActiveArtifactID != nil && strings.TrimSpace(*page.ActiveArtifactID) != ""
 
-	if !pageHasPublishedState(stBefore) {
-		if _, err = s.publisher.UpdateURL(ctx, page.ID, kernelNewPath, req.WithRedirect); err != nil {
-			logger.Scene("page").With("pageId", page.ID).Error(err, "URL 修改失败")
-			return nil, mapPublishError(err)
-		}
+	if !hasPublished {
 		now := time.Now().UTC()
 		if err = s.model.TransactionScoped(ctx, page.ProjectID, func(tx *gorm.DB) error {
 			if merr := s.model.MoveDraftPathTx(ctx, tx, page.ProjectID, page.ID, newPath, now); merr != nil {
@@ -122,17 +118,21 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 			logger.Scene("page").With("pageId", page.ID).Error(err, "纯草稿路径迁移失败")
 			return nil, err
 		}
-		st, _ := s.publisher.Status(page.ID)
-		status := publish.StateDraft
-		if st != nil && st.Status != "" {
-			status = st.Status
-		}
 		logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).With("newPath", newPath).
 			Info("纯草稿 URL 修改完成（仅迁移路径与保留路由）")
 		return &pagedto.PublishResp{
-			PageID: page.ID, Status: status, DraftPath: newPath,
+			PageID: page.ID, Status: publish.StateDraft, DraftPath: newPath,
 			PublishedAt: now.Format(time.RFC3339),
 		}, nil
+	}
+
+	srcDoc := page.DraftDocument
+	if page.ActiveArtifactID != nil && strings.TrimSpace(*page.ActiveArtifactID) != "" {
+		art, derr := s.artifacts.DetailByID(ctx, &artifactcontract.DetailByIDReq{ID: *page.ActiveArtifactID})
+		if derr != nil {
+			return nil, fmt.Errorf("页面活动产物缺失（artifact_id=%s），无法修改 URL: %w", *page.ActiveArtifactID, derr)
+		}
+		srcDoc = page.DraftDocumentFor(art.SourceDocument)
 	}
 
 	receiptID, rerr := s.beginPublishReceipt(ctx, publishReceiptInput{
@@ -155,30 +155,49 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 		return nil, ErrPublishLedgerUnavailable
 	}
 
-	var st *publish.PageRecord
+	var newHash string
 	var artifactRowID string
 	var deps []publish.Dependency
 	var updated bool
 	var txErr error
 	lockErr := s.withPaths([]string{kernelNewPath, publishedPath}, func() error {
-
-		if _, uerr := s.publisher.UpdateURLInLock(ctx, page.ID, kernelNewPath, req.WithRedirect); uerr != nil {
-
+		compiled, cerr := s.compilePageArtifact(ctx, page, kernelNewPath, "", srcDoc, &plan)
+		if cerr != nil {
 			s.abortPublishReceipt(ctx, receiptID, "访问面切换失败")
-			logger.Scene("page").With("pageId", page.ID).Error(uerr, "URL 修改失败")
-			return uerr
+			logger.Scene("page").With("pageId", page.ID).Error(cerr, "URL 修改失败")
+			return cerr
 		}
-		st, _ = s.publisher.Status(page.ID)
+		newHash = compiled.Hash
+		loc := publish.ArtifactLocator(newHash)
+		if aerr := s.publication.Activate(kernelNewPath, loc); aerr != nil {
+			s.abortPublishReceipt(ctx, receiptID, "访问面切换失败")
+			logger.Scene("page").With("pageId", page.ID).Error(aerr, "URL 修改失败")
+			return fmt.Errorf("激活失败（线上版本保持不变）: %w", aerr)
+		}
+
+		if publishedPath != "" && publishedPath != kernelNewPath {
+			if req.WithRedirect {
+				if ra, rerr := publish.NewRedirectArtifact(kernelNewPath, 301); rerr != nil {
+					logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).Error(rerr, "旧 URL 301 产物构造失败（新 URL 已生效）")
+				} else if rl, perr := s.store.PutRedirect(ra); perr != nil {
+					logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).Error(perr, "旧 URL 301 产物落盘失败（新 URL 已生效）")
+				} else if aerr := s.publication.Activate(publishedPath, rl); aerr != nil {
+					logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).Error(aerr, "旧 URL 301 激活失败（新 URL 已生效）")
+				}
+			} else if derr := s.publication.Deactivate(publishedPath); derr != nil {
+				logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).Error(derr, "旧 URL 取消激活失败（新 URL 已生效）")
+			}
+		}
 
 		var aerr error
-		artifactRowID, deps, aerr = s.ensureArtifactRow(ctx, page, activeHashOf(st), st.DocumentJSON, lang)
+		artifactRowID, deps, aerr = s.ensureArtifactRow(ctx, page, newHash, srcDoc, lang)
 		if aerr != nil {
 
 			s.keepPublishReceiptPending(receiptID, "产物归档失败")
-			logger.Scene("page").With("pageId", page.ID).With("hash", activeHashOf(st)).Error(aerr, "URL 修改后产物归档失败")
+			logger.Scene("page").With("pageId", page.ID).With("hash", newHash).Error(aerr, "URL 修改后产物归档失败")
 			return fmt.Errorf("产物归档失败: %w", aerr)
 		}
-		updated, txErr = s.updateURLCommitUnderLock(ctx, page, lang, st, kernelNewPath, newPath, oldPath,
+		updated, txErr = s.updateURLCommitUnderLock(ctx, page, lang, newHash, compiled.CanonicalPath, kernelNewPath, newPath, oldPath,
 			publishedPath, req.WithRedirect, routeLangs, plan, persistPlan, receiptID, receiptSeq, artifactRowID, deps)
 		return nil
 	})
@@ -213,13 +232,9 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 			s.NotifyPendingReceipt()
 		}
 	}
-	status := publish.StatePublished
-	if st != nil && st.Status != "" {
-		status = st.Status
-	}
 	logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).With("newPath", newPath).Info("URL 修改完成")
 	return &pagedto.PublishResp{
-		PageID: page.ID, Status: status, ActiveHash: activeHashOf(st),
+		PageID: page.ID, Status: publish.StatePublished, ActiveHash: newHash,
 		OldPath: publishedPath, DraftPath: newPath,
 		PublishedAt: time.Now().UTC().Format(time.RFC3339),
 	}, nil
@@ -239,7 +254,7 @@ func (s *Service) publishedPathOf(ctx context.Context, page *pagemodel.PageEntit
 	return "", nil
 }
 
-func (s *Service) updateURLCommitUnderLock(ctx context.Context, page *pagemodel.PageEntity, lang string, st *publish.PageRecord, kernelNewPath, newPath, oldPath, publishedPath string, withRedirect bool, routeLangs []string, plan publish.PublicationPlan, persistPlan bool, receiptID string, receiptSeq int64, artifactRowID string, deps []publish.Dependency) (updated bool, txErr error) {
+func (s *Service) updateURLCommitUnderLock(ctx context.Context, page *pagemodel.PageEntity, lang, activeHash, activeCanonicalPath, kernelNewPath, newPath, oldPath, publishedPath string, withRedirect bool, routeLangs []string, plan publish.PublicationPlan, persistPlan bool, receiptID string, receiptSeq int64, artifactRowID string, deps []publish.Dependency) (updated bool, txErr error) {
 
 	activationPlan := (*publish.PublicationPlan)(nil)
 	if persistPlan {
@@ -252,13 +267,13 @@ func (s *Service) updateURLCommitUnderLock(ctx context.Context, page *pagemodel.
 			return lerr
 		}
 
-		withdrawArt, withdrawHash, ok := s.updateURLArtifactAt(kernelNewPath)
-		if !ok || withdrawHash != activeHashOf(st) {
+		_, withdrawHash, ok := s.updateURLArtifactAt(kernelNewPath)
+		if !ok || withdrawHash != activeHash {
 			return errUpdateURLWithdrawn
 		}
 
 		if publishedPath != "" && publishedPath != kernelNewPath && s.activeArtifactHashAt(publishedPath) != "" &&
-			s.activeKindAt(publishedPath) != publish.PublicationRedirect && publishedPath != withdrawArt.CanonicalPath {
+			s.activeKindAt(publishedPath) != publish.PublicationRedirect && publishedPath != activeCanonicalPath {
 			return errUpdateURLWithdrawn
 		}
 		if snap.InputVersion != page.InputVersion {
@@ -272,7 +287,7 @@ func (s *Service) updateURLCommitUnderLock(ctx context.Context, page *pagemodel.
 		}
 
 		if aerr := s.applyUpdateURL(ctx, tx, updateURLApplyInput{
-			Page: page, ArtifactRowID: artifactRowID, ArtifactHash: activeHashOf(st), Lang: lang,
+			Page: page, ArtifactRowID: artifactRowID, ArtifactHash: activeHash, Lang: lang,
 			KernelNewPath: kernelNewPath, NewLogicalPath: newPath,
 			OldLogicalPath: oldPath, OldKernelPath: publishedPath,
 			WithRedirect: withRedirect, Deps: deps, RouteLangs: routeLangs,

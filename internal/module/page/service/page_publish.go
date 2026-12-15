@@ -59,14 +59,12 @@ func (s *Service) Build(ctx context.Context, req *pagedto.BuildReq) (res *pagedt
 	}
 	logger.Scene("build").With("pageId", page.ID).With("lang", lang).With("path", path).
 		With("planHash", plan.Hash()).Info("开始构建")
-	if err = s.syncKernel(path, lang, page.DraftDocument, page.ID, &plan); err != nil {
-		return nil, err
-	}
-	hash, err := s.publisher.Build(ctx, page.ID, s.kernelVersion(page.ID))
+	artifact, err := s.compilePageArtifact(ctx, page, path, lang, page.DraftDocument, &plan)
 	if err != nil {
 		logger.Scene("build").With("pageId", page.ID).Error(err, "构建失败")
 		return nil, mapPublishError(err)
 	}
+	hash := artifact.Hash
 
 	artifactID, deps, err := s.ensureArtifactRow(ctx, page, hash, page.DraftDocument, lang)
 	if err != nil {
@@ -219,25 +217,23 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 		return nil, err
 	}
 
-	if err = s.syncKernel(path, lang, page.DraftDocument, page.ID, &plan); err != nil {
-		return nil, err
+	compiled, compileErr := s.compilePageArtifact(ctx, page, path, lang, page.DraftDocument, &plan)
+	if compileErr != nil {
+		logger.Scene("build").With("pageId", page.ID).Error(compileErr, "发布前复构建失败")
+		return nil, mapPublishError(compileErr)
 	}
-	version := s.kernelVersionOrOne(page.ID)
-	built, buildErr := s.publisher.Build(ctx, page.ID, version)
-	if buildErr != nil {
-		logger.Scene("build").With("pageId", page.ID).Error(buildErr, "发布前复构建失败")
-		return nil, mapPublishError(buildErr)
-	}
+	built := compiled.Hash
 	if built != stagedArt.ArtifactHash {
 
 		staging, gerr := s.model.GetStaging(ctx, page.ID, lang)
 		if gerr != nil || staging == nil || staging.DraftVersion != page.DraftVersion {
 			return nil, ErrRebuildRequired
 		}
-		refreshed, ferr := s.publisher.Build(ctx, page.ID, version)
+		recompiled, ferr := s.compilePageArtifact(ctx, page, path, lang, page.DraftDocument, &plan)
 		if ferr != nil {
 			return nil, mapPublishError(ferr)
 		}
+		refreshed := recompiled.Hash
 		if refreshed != built {
 
 			return nil, ErrRebuildRequired
@@ -303,11 +299,10 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 			return ErrInputMoved
 		}
 
-		stagedHash, serr := s.publisher.StageArtifact(page.ID)
-		if serr != nil {
+		if serr := s.publisher.VerifyArtifactAtPath(path, stagedArt.ArtifactHash); serr != nil {
 			return serr
 		}
-		if stagedHash != stagedArt.ArtifactHash {
+		if stagedArt.ArtifactHash != built {
 
 			return ErrRebuildRequired
 		}
@@ -316,11 +311,14 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 			return ferr
 		}
 
-		if aerr := s.publisher.ActivateStagedArtifact(page.ID); aerr != nil {
-			return aerr
+		if aerr := s.withPath(path, func() error {
+			return s.publication.Activate(path, publish.ArtifactLocator(stagedArt.ArtifactHash))
+		}); aerr != nil {
+			logger.Scene("build").With("pageId", page.ID).Error(aerr, "激活失败（线上保持不变）")
+			return fmt.Errorf("激活失败（线上版本保持不变）: %w", aerr)
 		}
 		activated = true
-		hash = stagedHash
+		hash = stagedArt.ArtifactHash
 
 		if merr := s.model.MarkPublishedLangTx(ctx, tx, page.ProjectID, pagemodel.PublicationRecord{
 			PageID: page.ID, Lang: lang, ActivePath: path,
@@ -515,17 +513,13 @@ func (s *Service) refreshPeerLocaleLink(ctx context.Context, page *pagemodel.Pag
 			Error(perr, "互指刷新跳过：语言访问路径解析失败")
 		return false
 	}
-	if kerr := s.syncKernel(path, peerLang, page.DraftDocument, page.ID, peerPlan); kerr != nil {
-		logger.Scene("publication").With("pageId", page.ID).With("lang", peerLang).
-			Error(kerr, "互指刷新跳过：内核记录同步失败")
-		return false
-	}
-	candidate, berr := s.publisher.Build(ctx, page.ID, s.kernelVersion(page.ID))
+	peerArtifact, berr := s.compilePageArtifact(ctx, page, path, peerLang, page.DraftDocument, peerPlan)
 	if berr != nil {
 		logger.Scene("publication").With("pageId", page.ID).With("lang", peerLang).
 			Error(berr, "互指刷新跳过：按冻结计划重编译失败")
 		return false
 	}
+	candidate := peerArtifact.Hash
 	if candidate == activeHash {
 
 		return false
@@ -564,10 +558,6 @@ func (s *Service) Rollback(ctx context.Context, req *pagedto.RollbackReq) (res *
 	if perr != nil {
 		return nil, perr
 	}
-	if err = s.restoreKernelForHistory(page, targetArt); err != nil {
-		return nil, err
-	}
-
 	fromArtifactID := s.publishedArtifactIDOf(ctx, page, lang)
 	receiptID, rerr := s.beginPublishReceipt(ctx, publishReceiptInput{
 		Action:    pubcontract.ReceiptActionRollback,
@@ -595,8 +585,14 @@ func (s *Service) Rollback(ctx context.Context, req *pagedto.RollbackReq) (res *
 		if ferr := s.publishWindowFaultHit(); ferr != nil {
 			return ferr
 		}
-		if rerr := s.publisher.Rollback(page.ID, req.TargetHash); rerr != nil {
-			return rerr
+		if verr := s.publisher.ArtifactExists(targetArt.ArtifactHash); verr != nil {
+			return verr
+		}
+		if aerr := s.withPath(targetArt.CanonicalPath, func() error {
+			return s.publication.Activate(targetArt.CanonicalPath, publish.ArtifactLocator(targetArt.ArtifactHash))
+		}); aerr != nil {
+			logger.Scene("build").With("pageId", page.ID).Error(aerr, "回滚失败")
+			return fmt.Errorf("回滚激活失败（线上版本保持不变）: %w", aerr)
 		}
 		rolledBack = true
 
@@ -649,14 +645,9 @@ func (s *Service) Rollback(ctx context.Context, req *pagedto.RollbackReq) (res *
 			s.NotifyPendingReceipt()
 		}
 	}
-	st, _ := s.publisher.Status(page.ID)
-	respStatus := publish.StatePublished
-	if st != nil && st.Status != "" {
-		respStatus = st.Status
-	}
 	logger.Scene("page").With("pageId", page.ID).With("targetHash", req.TargetHash).Info("回滚完成")
 	return &pagedto.PublishResp{
-		PageID: page.ID, Status: respStatus, ActiveHash: req.TargetHash,
+		PageID: page.ID, Status: publish.StatePublished, ActiveHash: req.TargetHash,
 		DraftPath: page.DraftPath, PublishedAt: now.Format(time.RFC3339),
 	}, nil
 }
@@ -732,88 +723,18 @@ func (s *Service) ensureArtifactRow(ctx context.Context, page *pagemodel.PageEnt
 	return recorded.ID, art.Manifest.Dependencies, nil
 }
 
-func activeHashOf(rec *publish.PageRecord) string {
-	if rec == nil {
-		return ""
+func (s *Service) compilePageArtifact(ctx context.Context, page *pagemodel.PageEntity, path, lang string,
+	doc json.RawMessage, plan *publish.PublicationPlan) (*publish.Artifact, error) {
+	in := publish.BuildInput{
+		PageID: page.ID, Lang: lang, Path: path, DocJSON: doc, Plan: plan,
+		Usage: &publish.CompileUsage{}, Diagnostics: publish.NewDiagnosticSink(),
 	}
-	return rec.ActiveHash
+	return s.publisher.CompileArtifact(ctx, in)
 }
 
 func mapPublishError(err error) error {
-	switch {
-	case errors.Is(err, publish.ErrVersionConflict):
-		return ErrDraftVersionConflict
-	case errors.Is(err, publish.ErrNoStagedArtifact):
-		return ErrNoStagedArtifact
-	case errors.Is(err, publish.ErrRollbackPathMismatch):
-		return ErrRebuildRequired
-	case errors.Is(err, publish.ErrPageNotFound):
-		return ErrPageNotFound
-	default:
-		return err
-	}
-}
-
-func (s *Service) syncKernel(path, lang string, doc json.RawMessage, pageID string, plan *publish.PublicationPlan) error {
-	draft := publish.Draft{Path: path, Lang: lang, DocJSON: doc, Plan: plan}
-	st, err := s.publisher.Status(pageID)
-	if errors.Is(err, publish.ErrPageNotFound) {
-		_, err = s.publisher.SaveDraftInput(pageID, 0, draft)
-		return err
-	}
-	if err != nil {
-		return err
-	}
-	if st.Path != path || st.Lang != lang {
-
-		s.publisher.LoadRecord(&publish.PageRecord{ID: pageID})
-		_, err = s.publisher.SaveDraftInput(pageID, 0, draft)
-		return err
-	}
-	_, err = s.publisher.SaveDraftInput(pageID, st.Version, draft)
 	return err
 }
-
-func (s *Service) restoreKernelForHistory(page *pagemodel.PageEntity, target *artifactcontract.ArtifactResp) error {
-	doc := page.DraftDocumentFor(target.SourceDocument)
-	rec := &publish.PageRecord{
-		ID: page.ID, Path: target.CanonicalPath, Version: 1, Status: publish.StatePublished,
-		DocumentJSON: doc, Plan: publicationPlanFromManifest(target.Manifest),
-		Histories: []*publish.HistoryEntry{{
-			Hash: target.ArtifactHash, Path: target.CanonicalPath,
-			Status: publish.StateSuperseded, Order: 1,
-		}},
-	}
-	s.publisher.LoadRecord(rec)
-	return nil
-}
-
-func (s *Service) restoreKernelForUpdate(ctx context.Context, page *pagemodel.PageEntity, publishedPath string, plan *publish.PublicationPlan) error {
-	doc := page.DraftDocument
-	activeHash := ""
-	histories := []*publish.HistoryEntry{}
-	if page.ActiveArtifactID != nil && *page.ActiveArtifactID != "" {
-		art, err := s.artifacts.DetailByID(ctx, &artifactcontract.DetailByIDReq{ID: *page.ActiveArtifactID})
-		if err != nil {
-
-			return fmt.Errorf("页面活动产物缺失（artifact_id=%s），无法修改 URL: %w", *page.ActiveArtifactID, err)
-		}
-		activeHash = art.ArtifactHash
-		histories = append(histories, &publish.HistoryEntry{
-			Hash: art.ArtifactHash, Path: art.CanonicalPath,
-			Status: publish.StatePublished, Order: 1,
-		})
-		doc = page.DraftDocumentFor(art.SourceDocument)
-	}
-	rec := &publish.PageRecord{
-		ID: page.ID, Path: publishedPath, Version: 1, Status: publish.StatePublished,
-		DocumentJSON: doc, ActiveHash: activeHash, Histories: histories,
-		Plan: plan,
-	}
-	s.publisher.LoadRecord(rec)
-	return nil
-}
-
 func publicationPlanFromManifest(raw []byte) *publish.PublicationPlan {
 	if len(raw) == 0 {
 		return nil
@@ -829,30 +750,6 @@ func publicationPlanFromManifest(raw []byte) *publish.PublicationPlan {
 	n := plan.Normalize()
 	return &n
 }
-
-func (s *Service) kernelVersion(pageID string) int {
-	if st, err := s.publisher.Status(pageID); err == nil && st.Version > 0 {
-		return st.Version
-	}
-	return 1
-}
-
-func pageHasPublishedState(rec *publish.PageRecord) bool {
-	if rec == nil {
-		return false
-	}
-	if rec.ActiveHash != "" {
-		return true
-	}
-	for _, h := range rec.Histories {
-		if h.Status == publish.StatePublished {
-			return true
-		}
-	}
-	return false
-}
-
-func (s *Service) kernelVersionOrOne(pageID string) int { return s.kernelVersion(pageID) }
 
 func (s *Service) frozenPublicationPlan(ctx context.Context, page *pagemodel.PageEntity, lang string) (*publish.PublicationPlan, bool) {
 	if s.model == nil || page == nil || strings.TrimSpace(lang) == "" {

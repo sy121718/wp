@@ -10,37 +10,24 @@ import (
 func buildWithLang(t *testing.T, p *publish.Publisher, store *publish.LocalStore, lang, path string) (string, *publish.Artifact) {
 	t.Helper()
 	ctx := context.Background()
-	if _, err := p.SaveDraftInput("page-1", 0, publish.Draft{Path: path, Lang: lang, DocJSON: []byte(docV2)}); err != nil {
-		t.Fatalf("保存草稿失败: %v", err)
-	}
-	hash, err := p.Build(ctx, "page-1", 1)
+	a, err := p.CompileArtifact(ctx, publish.BuildInput{PageID: "page-1", Lang: lang, Path: path, DocJSON: []byte(docV2)})
 	if err != nil {
 		t.Fatalf("构建失败: %v", err)
 	}
-	a, err := store.GetArtifact(publish.ArtifactLocator(hash))
+	got, err := store.GetArtifact(publish.ArtifactLocator(a.Hash))
 	if err != nil {
 		t.Fatalf("读取产物失败: %v", err)
 	}
-	return hash, a
+	return a.Hash, got
 }
 
 func TestPublisherLangDimension(t *testing.T) {
 	p, store, _, _ := newPublisherEnv(t)
 	zhHash, zhArt := buildWithLang(t, p, store, "zh-CN", "/zh-CN/about")
 
-	if _, err := p.SaveDraftInput("page-1", 1, publish.Draft{Path: "/en-US/about", Lang: "en-US", DocJSON: []byte(docV2)}); err != nil {
-		t.Fatalf("保存 en-US 草稿失败: %v", err)
-	}
-	enHash, err := p.Build(context.Background(), "page-1", 2)
-	if err != nil {
-		t.Fatalf("构建 en-US 失败: %v", err)
-	}
+	enHash, enArt := buildWithLang(t, p, store, "en-US", "/en-US/about")
 	if zhHash == enHash {
 		t.Fatal("不同语言产物 hash 不应相同（lang 必须进 Manifest）")
-	}
-	enArt, err := store.GetArtifact(publish.ArtifactLocator(enHash))
-	if err != nil {
-		t.Fatalf("读取 en-US 产物失败: %v", err)
 	}
 
 	if zhArt.Manifest.Lang != "zh-CN" || zhArt.CanonicalPath != "/zh-CN/about" {
@@ -59,16 +46,9 @@ func TestPublisherDeterminismSameLang(t *testing.T) {
 	p, store, _, _ := newPublisherEnv(t)
 	firstHash, firstArt := buildWithLang(t, p, store, "zh-CN", "/zh-CN/about")
 
-	secondHash, err := p.Build(context.Background(), "page-1", 1)
-	if err != nil {
-		t.Fatalf("重复构建失败: %v", err)
-	}
+	secondHash, secondArt := buildWithLang(t, p, store, "zh-CN", "/zh-CN/about")
 	if firstHash != secondHash {
 		t.Fatalf("同输入两次构建 hash 不一致: %s vs %s", firstHash, secondHash)
-	}
-	secondArt, err := store.GetArtifact(publish.ArtifactLocator(secondHash))
-	if err != nil {
-		t.Fatalf("读取第二次产物失败: %v", err)
 	}
 	if string(firstArt.Entries["index.html"]) != string(secondArt.Entries["index.html"]) {
 		t.Fatal("同输入两次构建 index.html 字节不一致")
@@ -83,16 +63,13 @@ func TestPublisherI18nDependency(t *testing.T) {
 		func(context.Context, publish.BuildInput) []publish.Dependency {
 			return []publish.Dependency{publish.I18NDependency("i18n-rev-7")}
 		}))
-	hash, err := p.Build(context.Background(), func() string {
-		if _, e := p.SaveDraftInput("page-1", 0, publish.Draft{Path: "/zh-CN/about", Lang: "zh-CN", DocJSON: []byte(docV2)}); e != nil {
-			t.Fatalf("保存草稿失败: %v", e)
-		}
-		return "page-1"
-	}(), 1)
+	built, err := p.CompileArtifact(context.Background(), publish.BuildInput{
+		PageID: "page-1", Lang: "zh-CN", Path: "/zh-CN/about", DocJSON: []byte(docV2),
+	})
 	if err != nil {
 		t.Fatalf("构建失败: %v", err)
 	}
-	a, err := store.GetArtifact(publish.ArtifactLocator(hash))
+	a, err := store.GetArtifact(publish.ArtifactLocator(built.Hash))
 	if err != nil {
 		t.Fatalf("读取产物失败: %v", err)
 	}

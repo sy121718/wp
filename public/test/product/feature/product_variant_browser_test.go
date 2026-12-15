@@ -122,16 +122,7 @@ func publishVariantBrowserPage(t *testing.T, f *detailFixture, productID string,
 		return compile(ctx, in.DocJSON, builder.CompileModePublish)
 	}))
 	const pageID = "5b0d0c60-9c0a-4f1e-9a5e-41d0a7f0b001"
-	v, err := publisher.SaveDraftInput(pageID, 0, publish.Draft{Path: path, Lang: "zh-CN", DocJSON: []byte(variantBrowserDoc)})
-	if err != nil {
-		t.Fatalf("保存草稿失败：%v", err)
-	}
-	staged, err := publisher.Build(t.Context(), pageID, v)
-	if err != nil {
-		t.Fatalf("构建产物失败：%v", err)
-	}
-	live, err := publisher.Publish(pageID)
-	if err != nil || staged != live || live == "" {
+	if built, err := publisher.CompileAndActivate(t.Context(), publish.BuildInput{PageID: pageID, Lang: "zh-CN", Path: path, DocJSON: []byte(variantBrowserDoc)}); err != nil || built == nil || built.Hash == "" {
 		t.Fatalf("激活产物失败：%v", err)
 	}
 	engine.GET(path, func(c *web.Ctx) { c.File(filepath.Join(active.ActiveRoot, "detail", "index.html")) })
