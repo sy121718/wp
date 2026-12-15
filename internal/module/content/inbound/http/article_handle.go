@@ -102,11 +102,16 @@ func (h *Handle) articleListPage(c *web.Ctx, q *contentdto.ArticleListQuery) *co
 	published := articlePublishedPathsOf(ctx, h, projectID)
 	publishedIDs := sortedPathIDs(published)
 
+	catID := ""
+	if len(q.CategoryIDs) > 0 {
+		catID = q.CategoryIDs[0]
+	}
 	req := &contentdto.ListPageReq{
 		ProjectID:    projectID,
 		EntityType:   articleEntityType,
 		Keyword:      q.Keyword,
-		CategoryID:   q.CategoryID,
+		CategoryID:   catID,
+		CategoryIDs:  q.CategoryIDs,
 		Status:       q.Status,
 		PublishedIDs: publishedIDs,
 		DateFrom:     q.DateFrom,
@@ -123,18 +128,18 @@ func (h *Handle) articleListPage(c *web.Ctx, q *contentdto.ArticleListQuery) *co
 	return data
 }
 
-// fillArticleListFacts 把筛选回显、Tab 计数、分页基址与失效提示写进页面数据。
+// fillArticleListFacts 把筛选回显、分页基址与失效提示写进页面数据。
 func (h *Handle) fillArticleListFacts(ctx context.Context, data *contentdto.ArticleListPageResp,
 	q *contentdto.ArticleListQuery, req *contentdto.ListPageReq, total int64, page, limit int) {
 	projectID := req.ProjectID
 	data.Keyword = q.Keyword
 	data.CategoryID = req.CategoryID
+	data.CategoryIDs = req.CategoryIDs
 	data.DateFrom = req.DateFrom
 	data.DateTo = req.DateTo
 	data.Status = req.Status
 	data.Limit = limit
 	data.ProjectID = projectID
-	data.StatusTabs = h.articleStatusTabs(ctx, req, q, total)
 	data.ClearFilterURL = reqparams.FilterBaseURL("/admin/articles", map[string]string{
 		"limit": strconv.Itoa(limit), "projectId": projectID,
 	})
@@ -142,11 +147,16 @@ func (h *Handle) fillArticleListFacts(ctx context.Context, data *contentdto.Arti
 	// 写端点的字段契约按 METHOD+PATH 对账，动态 action 等于没有契约。
 	filter := url.Values{"limit": {strconv.Itoa(limit)}}
 	for key, value := range map[string]string{
-		"keyword": q.Keyword, "projectId": projectID, "categoryId": req.CategoryID,
+		"keyword": q.Keyword, "projectId": projectID,
 		"status": req.Status, "dateFrom": req.DateFrom, "dateTo": req.DateTo,
 	} {
 		if value != "" {
 			filter.Set(key, value)
+		}
+	}
+	for _, cid := range req.CategoryIDs {
+		if cid != "" {
+			filter.Add("categoryId", cid)
 		}
 	}
 	data.FilterQuery = filter.Encode()
@@ -181,56 +191,6 @@ func (h *Handle) articleListRows(c *web.Ctx, req *contentdto.ListPageReq, pageEr
 		return nil, 0, page, limit, out
 	}
 	return res.Items, res.Total, res.Page, res.Limit, out
-}
-
-// articleStatusTabs 算出「全部 / 已发布 / 未发布」三个 Tab 的条数。
-// 已发布按同一套筛选条件直接统计；未发布用总数相减，避免再造一份反向条件。
-func (h *Handle) articleStatusTabs(ctx context.Context, req *contentdto.ListPageReq,
-	q *contentdto.ArticleListQuery, total int64) []contentdto.ArticleStatusTabResp {
-	all := total
-	if q.Status != "" {
-		// 「全部」必须是不带状态条件的总数：直接把仍带 Status 的 req 传下去，
-		// 算出来的其实是当前状态条数，三个 Tab 会一起塌成同一个数字。
-		allReq := *req
-		allReq.Status = ""
-		if n, err := h.svc.CountPage(ctx, &allReq); err == nil {
-			all = n
-		}
-	}
-	publishedReq := *req
-	publishedReq.Status = contentdto.ArticleStatusPublished
-	var publishedCount int64
-	if n, err := h.svc.CountPage(ctx, &publishedReq); err == nil {
-		publishedCount = n
-	}
-	unpublished := all - publishedCount
-	if unpublished < 0 {
-		unpublished = 0
-	}
-	tabs := []contentdto.ArticleStatusTabResp{
-		{Value: "", LabelKey: "artTabAll", LabelFallback: "全部", Count: all},
-		{Value: contentdto.ArticleStatusPublished, LabelKey: "artTabPub", LabelFallback: "已发布", Count: publishedCount},
-		{Value: contentdto.ArticleStatusUnpublished, LabelKey: "artTabUnpub", LabelFallback: "未发布", Count: unpublished},
-	}
-	for i := range tabs {
-		tabs[i].Active = tabs[i].Value == q.Status
-		tabs[i].Query = articleListQueryString(q, tabs[i].Value, req.Limit)
-	}
-	return tabs
-}
-
-// articleListQueryString 组切 Tab 用的查询串：空值不入串，limit 恒带。
-func articleListQueryString(q *contentdto.ArticleListQuery, status string, limit int) string {
-	values := url.Values{"limit": {strconv.Itoa(limit)}}
-	for key, value := range map[string]string{
-		"keyword": q.Keyword, "projectId": q.ProjectID, "categoryId": q.CategoryID,
-		"status": status, "dateFrom": q.DateFrom, "dateTo": q.DateTo,
-	} {
-		if value != "" {
-			values.Set(key, value)
-		}
-	}
-	return values.Encode()
 }
 
 func (h *Handle) ArticleEditPage(c *web.Ctx) {

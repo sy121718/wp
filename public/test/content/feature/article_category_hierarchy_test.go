@@ -114,3 +114,86 @@ func TestArticleCategoryHierarchyGuards(t *testing.T) {
 		t.Fatalf("叶子分类应可删除: %v", err)
 	}
 }
+
+func TestArticleCategoryInUseDeleteGuards(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	if db == nil {
+		return
+	}
+	svc := contentservice.NewService(db, nil, nil)
+	projectID := seedContentProject(t, db)
+	ctx := core.WithBuildProjectID(context.Background(), projectID)
+
+	createCat := func(slug, title string) *contentdto.ContentResp {
+		t.Helper()
+		res, err := svc.Create(ctx, &contentdto.CreateReq{
+			ProjectID:  projectID,
+			EntityType: "article_category",
+			Slug:       slug,
+			Data:       map[string]any{"title": title, "sortOrder": 0},
+		})
+		if err != nil {
+			t.Fatalf("创建分类失败(%s): %v", title, err)
+		}
+		return res
+	}
+
+	catUsed := createCat("cat-used", "已用分类")
+	catFree := createCat("cat-free", "空闲分类")
+
+	art, err := svc.Create(ctx, &contentdto.CreateReq{
+		ProjectID:  projectID,
+		EntityType: "article",
+		Slug:       "art-with-cat",
+		Data:       map[string]any{"title": "绑定分类文章", "categoryIds": []string{catUsed.ID}},
+	})
+	if err != nil {
+		t.Fatalf("创建文章失败: %v", err)
+	}
+
+	counts, err := svc.ArticleCategoryCounts(ctx, projectID)
+	if err != nil {
+		t.Fatalf("统计分类文章数失败: %v", err)
+	}
+	if counts[catUsed.ID] != 1 || counts[catFree.ID] != 0 {
+		t.Fatalf("分类计数不对：used=%d free=%d", counts[catUsed.ID], counts[catFree.ID])
+	}
+
+	if err := svc.Delete(ctx, &contentdto.DeleteReq{ProjectID: projectID, ID: catUsed.ID}); !errors.Is(err, contentenums.Err(contentenums.ErrCatInUse)) {
+		t.Fatalf("有文章引用时单删必须报 ErrCatInUse，实际 %v", err)
+	}
+
+	err = svc.BulkDeleteArticleCategories(ctx, projectID, []string{catFree.ID, catUsed.ID})
+	if !errors.Is(err, contentenums.Err(contentenums.ErrCatInUse)) {
+		t.Fatalf("有文章引用时批量删除主错误应为 ErrCatInUse，实际 %v", err)
+	}
+	var blocked facing.BlockedError
+	if !errors.As(err, &blocked) || len(blocked.BlockedItems()) != 1 || blocked.BlockedItems()[0].ID != catUsed.ID || blocked.BlockedItems()[0].ReasonKey != contentenums.ErrCatInUse {
+		t.Fatalf("批量删除拒绝明细应精确定位被引用分类：%v", err)
+	}
+	if _, gerr := svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: catFree.ID}); gerr != nil {
+		t.Fatalf("整批拒绝后空闲分类不应被误删：%v", gerr)
+	}
+
+	// 清空文章分类引用后计数归零且可正常删除。
+	if _, uerr := svc.Update(ctx, &contentdto.UpdateReq{
+		ProjectID: projectID,
+		ID:        art.ID,
+		Data:      map[string]any{"title": "绑定分类文章", "categoryIds": []string{}},
+	}); uerr != nil {
+		t.Fatalf("清空文章分类失败: %v", uerr)
+	}
+	counts, err = svc.ArticleCategoryCounts(ctx, projectID)
+	if err != nil {
+		t.Fatalf("复查分类计数失败: %v", err)
+	}
+	if counts[catUsed.ID] != 0 {
+		t.Fatalf("移除引用后计数应归零，实际 %d", counts[catUsed.ID])
+	}
+	if err := svc.Delete(ctx, &contentdto.DeleteReq{ProjectID: projectID, ID: catUsed.ID}); err != nil {
+		t.Fatalf("移除引用后单删应成功: %v", err)
+	}
+	if err := svc.BulkDeleteArticleCategories(ctx, projectID, []string{catFree.ID}); err != nil {
+		t.Fatalf("空闲分类批量删除应成功: %v", err)
+	}
+}

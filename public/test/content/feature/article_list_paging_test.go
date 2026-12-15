@@ -106,9 +106,8 @@ func TestArticlesListPagingUsesSourceCountAndClampsPage(t *testing.T) {
 	if !strings.Contains(first, "共 45 条，第 1-20 条") {
 		t.Fatalf("分页信息应取契约 Count 的真源总数（共 45 条）：%s", paginationText(first))
 	}
-
-	if !strings.Contains(first, "全部文章（45）") {
-		t.Fatalf("列表工具栏应显示真源总数 45，而不是当页行数：%s", first[:min(len(first), 400)])
+	if !strings.Contains(first, "已发布") || !strings.Contains(first, "未发布") {
+		t.Fatalf("筛选栏应包含发布状态分段选项：%s", first[:min(len(first), 400)])
 	}
 	if !strings.Contains(first, "文章 0000") || strings.Contains(first, "文章 0044") {
 		t.Fatalf("第 1 页应是最近更新的 20 篇（文章 0000-0019）")
@@ -157,7 +156,7 @@ func TestArticlesListPagingSinglePageHasNoPager(t *testing.T) {
 	if strings.Contains(body, `class="pagination"`) {
 		t.Fatalf("单页列表不应渲染分页条：%s", paginationText(body))
 	}
-	if !strings.Contains(body, "全部文章（5）") {
-		t.Fatalf("单页时列表工具栏仍应显示总数 5")
+	if !strings.Contains(body, "article-filter") {
+		t.Fatalf("单页时筛选栏仍应正常渲染")
 	}
 }

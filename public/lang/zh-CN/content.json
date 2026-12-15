@@ -59,6 +59,14 @@
       "remark": "admin.article.category.err.cycle"
     },
     {
+      "key": "ErrCatInUse",
+      "value": "该分类下还有文章，请先移走或调整相关文章的分类。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "admin.article.category.err.inUse"
+    },
+    {
       "key": "ErrCatParent",
       "value": "上级分类不存在或不属于当前工程。",
       "scope": "response",

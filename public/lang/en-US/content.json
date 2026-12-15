@@ -59,6 +59,14 @@
       "remark": "admin.article.category.err.cycle"
     },
     {
+      "key": "ErrCatInUse",
+      "value": "This category is still used by articles; move or update them first.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "admin.article.category.err.inUse"
+    },
+    {
       "key": "ErrCatParent",
       "value": "The parent category does not exist in this project.",
       "scope": "response",

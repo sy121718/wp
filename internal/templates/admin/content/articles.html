@@ -7,6 +7,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("artsHeading", "文章") }}{{end}}
@@ -20,12 +21,15 @@
 {{projects := .Projects}}
 {{limit := 20}}{{if isset(.Limit)}}{{limit = .Limit}}{{end}}
 {{catID := ""}}{{if isset(.CategoryID)}}{{catID = .CategoryID}}{{end}}
+{{catIDs := .["CategoryIDs"]}}
+{{hasCats := (catID != "")}}
+{{if isset(.CategoryIDs)}}{{if len(.CategoryIDs) > 0}}{{hasCats = true}}{{end}}{{end}}
 {{dateFrom := ""}}{{if isset(.DateFrom)}}{{dateFrom = .DateFrom}}{{end}}
 {{dateTo := ""}}{{if isset(.DateTo)}}{{dateTo = .DateTo}}{{end}}
 {{status := ""}}{{if isset(.Status)}}{{status = .Status}}{{end}}
-{{statusTabs := .["StatusTabs"]}}
 {{catOptions := .["CategoryOptions"]}}
 {{clearFilterURL := route("admin.content.index")}}{{if isset(.ClearFilterURL)}}{{clearFilterURL = .ClearFilterURL}}{{end}}
+{{hasActiveFilter := (keyword != "" || hasCats || status != "" || dateFrom != "" || dateTo != "")}}
 {{canCreate := isset(.Buttons["content.create"])}}
 {{canUpdate := isset(.Buttons["content.update"])}}
 {{canDelete := isset(.Buttons["content.delete"])}}
@@ -59,24 +63,10 @@
     {{end}}
     {{end}}
 
-    {* 发布态 Tab：三个计数来自服务端同一份筛选事实；切换只改 status，其余筛选随链接带走。 *}
-    {{if isset(.StatusTabs) && len(statusTabs) > 0}}
-    <section class="card card-body">
-        <div class="filter-actions" role="group" aria-label="{{ t("artsTabAria", "发布状态筛选") }}">
-            {{range _, tab := statusTabs}}
-            <a class="btn btn-sm {{if tab.Active}}btn-primary{{end}}"
-               {{if tab.Active}}aria-current="page"{{end}}
-               href="{{ safeURL(sprintf("/admin/articles?%s", tab.Query)) }}">{{ t(tab.LabelKey, tab.LabelFallback) }}（{{ tab.Count }}）</a>
-            {{end}}
-        </div>
-    </section>
-    {{end}}
-
-    {* 关键词由服务端先筛选再分页；清除只移除关键词，保留每页条数。 *}
+    {* 关键词由服务端先筛选再分页；清除只移除筛选，保留每页条数与工程上下文。 *}
     {{yield listFilterOpen()}}
-    <form class="filter-fields" method="get" action="/admin/articles">
+    <form class="filter-fields" method="get" action="/admin/articles" data-auto-filter>
         <input type="hidden" name="limit" value="{{limit}}">
-        <input type="hidden" name="status" value="{{status}}">
         {{if len(projects) > 1}}
         <div class="filter-field">
             <label for="article-filter-project">{{ t("artsProject", "工程") }}</label>
@@ -89,34 +79,33 @@
         {{else}}
         <input type="hidden" name="projectId" value="{{projectID}}">
         {{end}}
+        {{yield searchField(id="article-filter-keyword", name="keyword", value=keyword, placeholder=t("artsFilterHint", "文章标题 / 路径"), label=t("artsFilterLabel", "关键词"))}}
+        {{yield multiFilterOpen(id="article-filter-category", label=t("artsColCategory", "分类"), placeholder=t("artsCatAll", "全部分类"))}}
+            {{if isset(.CategoryOptions)}}
+            {{range _, c := catOptions}}
+            {{isCatSel := has(catIDs, c.ID) || (catID != "" && c.ID == catID)}}
+            {{yield multiFilterOpt(name="categoryId", value=c.ID, label=c.Title, checked=isCatSel)}}
+            {{end}}
+            {{end}}
+        {{yield multiFilterClose()}}
+        {{yield segmentedOpen(label=t("artsColState", "状态"), ariaLabel=t("artsColState", "状态"))}}
+            {{yield segmentedOpt(name="status", value="", label=t("artTabAll", "全部"), checked=(status == ""))}}
+            {{yield segmentedOpt(name="status", value="published", label=t("artTabPub", "已发布"), checked=(status == "published"))}}
+            {{yield segmentedOpt(name="status", value="unpublished", label=t("artTabUnpub", "未发布"), checked=(status == "unpublished"))}}
+        {{yield segmentedClose()}}
         <div class="filter-field">
-            <label for="article-filter-keyword">{{ t("artsFilterLabel", "关键词") }}</label>
-            <input type="search" class="form-input filter-search" id="article-filter-keyword" name="keyword" value="{{keyword}}"
-                   placeholder="{{ t("artsFilterHint", "文章标题 / 路径") }}" autocomplete="off">
+            <span class="filter-axis-label">{{ t("artsUpdatedAt", "更新时间") }}</span>
+            {{include "../partials/date_filter.html" map(
+                "idPrefix", "article-filter",
+                "formAction", "",
+                "fromName", "dateFrom", "toName", "dateTo",
+                "from", dateFrom, "to", dateTo,
+                "presetName", "preset",
+                "resetHref", "",
+                "hint", "",
+                "showActions", "0")}}
         </div>
-        <div class="filter-field">
-            <label for="article-filter-category">{{ t("artsColCategory", "分类") }}</label>
-            <select class="form-select" id="article-filter-category" name="categoryId">
-                <option value="">{{ t("artsCatAll", "全部分类") }}</option>
-                {{if isset(.CategoryOptions)}}
-                {{range _, c := catOptions}}
-                <option value="{{c.ID}}" {{if c.ID == catID}}selected{{end}}>{{c.Title}}</option>
-                {{end}}
-                {{end}}
-            </select>
-        </div>
-        <div class="filter-field">
-            <label for="article-filter-from">{{ t("artsFilterFrom", "起始日期") }}</label>
-            <input type="date" class="form-input" id="article-filter-from" name="dateFrom" value="{{dateFrom}}">
-        </div>
-        <div class="filter-field">
-            <label for="article-filter-to">{{ t("artsFilterTo", "截止日期") }}</label>
-            <input type="date" class="form-input" id="article-filter-to" name="dateTo" value="{{dateTo}}">
-        </div>
-        <div class="filter-actions">
-            <button type="submit" class="btn btn-primary">{{t("uiFilterSubmit", "筛选")}}</button>
-            <a class="btn" href="{{ safeURL((clearFilterURL)) }}">{{t("uiActionReset", "重置")}}</a>
-        </div>
+        {{yield filterReset(href=clearFilterURL, active=hasActiveFilter)}}
     </form>
     {{yield listFilterClose()}}
 

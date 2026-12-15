@@ -25,10 +25,11 @@ const (
 
 	ErrCollectionUnsupported = "ErrCollUnsup"
 
-	// 文章分类的层级约束：上级必须已存在、不能指回自身或后代，含子分类的分类不能直接删除。
+	// 文章分类的层级约束：上级必须已存在、不能指回自身或后代，含子分类或仍被文章引用的分类不能直接删除。
 	ErrCatParent = "ErrCatParent"
 	ErrCatCycle  = "ErrCatCycle"
 	ErrCatChild  = "ErrCatChild"
+	ErrCatInUse  = "ErrCatInUse"
 )
 
 func Err(key string) error { return facing.New(key) }

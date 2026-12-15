@@ -111,6 +111,127 @@ func (m *Model) ListDistinctCategories(ctx context.Context, projectID string) ([
 	return cats, err
 }
 
+// CountArticlesByCategoryID 按分类 ID 聚合当前工程下的文章数（以 categoryIds 为真源，仅在为空时兜底遗留单值 categoryId）。
+func (m *Model) CountArticlesByCategoryID(ctx context.Context, projectID string) (map[string]int, error) {
+	out := make(map[string]int)
+	if strings.TrimSpace(projectID) == "" {
+		return out, nil
+	}
+	type countRow struct {
+		CID string `gorm:"column:cid"`
+		Cnt int    `gorm:"column:cnt"`
+	}
+	err := m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		var arrayRows []countRow
+		if err := tx.WithContext(ctx).
+			Table("contents, LATERAL jsonb_array_elements_text(contents.data -> 'categoryIds') AS elem").
+			Select("btrim(elem) AS cid, COUNT(DISTINCT contents.id) AS cnt").
+			Where("contents.project_id = ? AND contents.entity_type = ? AND jsonb_typeof(contents.data -> 'categoryIds') = 'array' AND jsonb_array_length(contents.data -> 'categoryIds') > 0 AND btrim(elem) <> ''", projectID, "article").
+			Group("btrim(elem)").
+			Scan(&arrayRows).Error; err != nil {
+			return err
+		}
+		var legacyRows []countRow
+		if err := tx.WithContext(ctx).Model(&Entity{}).
+			Select("btrim(data ->> 'categoryId') AS cid, COUNT(*) AS cnt").
+			Where("project_id = ? AND entity_type = ? AND (jsonb_typeof(data -> 'categoryIds') IS DISTINCT FROM 'array' OR jsonb_array_length(data -> 'categoryIds') = 0) AND btrim(COALESCE(data ->> 'categoryId', '')) <> ''", projectID, "article").
+			Group("btrim(data ->> 'categoryId')").
+			Scan(&legacyRows).Error; err != nil {
+			return err
+		}
+		for _, r := range arrayRows {
+			if r.CID != "" && r.Cnt > 0 {
+				out[r.CID] += r.Cnt
+			}
+		}
+		for _, r := range legacyRows {
+			if r.CID != "" && r.Cnt > 0 {
+				out[r.CID] += r.Cnt
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CountArticleCategoryRefsTx 在调用方工程作用域事务内一次性统计候选分类 ID 各自被引用的文章数。
+func (m *Model) CountArticleCategoryRefsTx(ctx context.Context, tx *gorm.DB, projectID string, catIDs []string) (map[string]int64, error) {
+	out := make(map[string]int64)
+	ids := dedupNonEmptyStrings(catIDs)
+	if len(ids) == 0 || strings.TrimSpace(projectID) == "" {
+		return out, nil
+	}
+	clauses := make([]string, 0, len(ids))
+	args := make([]any, 0, len(ids)*2)
+	for _, cid := range ids {
+		clauses = append(clauses, "((jsonb_typeof(data -> 'categoryIds') = 'array' AND (data -> 'categoryIds') @> jsonb_build_array(?::text)) OR ((jsonb_typeof(data -> 'categoryIds') IS DISTINCT FROM 'array' OR jsonb_array_length(data -> 'categoryIds') = 0) AND (data ->> 'categoryId') = ?::text))")
+		args = append(args, cid, cid)
+	}
+	type refRow struct {
+		CategoryIDs json.RawMessage `gorm:"column:category_ids"`
+		CategoryID  string          `gorm:"column:category_id"`
+	}
+	var rows []refRow
+	if err := tx.WithContext(ctx).Model(&Entity{}).
+		Select("data -> 'categoryIds' AS category_ids, COALESCE(data ->> 'categoryId', '') AS category_id").
+		Where("project_id = ? AND entity_type = ?", projectID, "article").
+		Where("("+strings.Join(clauses, " OR ")+")", args...).
+		Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	target := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		target[id] = struct{}{}
+	}
+	for _, r := range rows {
+		var rowIDs []string
+		if len(r.CategoryIDs) > 0 && string(r.CategoryIDs) != "null" {
+			_ = json.Unmarshal(r.CategoryIDs, &rowIDs)
+		}
+		seenRow := make(map[string]struct{}, len(rowIDs)+1)
+		if len(rowIDs) > 0 {
+			for _, id := range rowIDs {
+				id = strings.TrimSpace(id)
+				if _, want := target[id]; !want {
+					continue
+				}
+				if _, dup := seenRow[id]; dup {
+					continue
+				}
+				seenRow[id] = struct{}{}
+				out[id]++
+			}
+			continue
+		}
+		if id := strings.TrimSpace(r.CategoryID); id != "" {
+			if _, want := target[id]; want {
+				out[id]++
+			}
+		}
+	}
+	return out, nil
+}
+
+func dedupNonEmptyStrings(raw []string) []string {
+	seen := make(map[string]struct{}, len(raw))
+	out := make([]string, 0, len(raw))
+	for _, item := range raw {
+		v := strings.TrimSpace(item)
+		if v == "" {
+			continue
+		}
+		if _, dup := seen[v]; dup {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
+}
+
 // ArticleListFilter 是文章（及同构内容类型）列表的筛选事实。
 //
 // 发布时间 / 分类都属于「内容以外的判定依据」：分类来自 data 内的 id 数组，
@@ -118,8 +239,9 @@ func (m *Model) ListDistinctCategories(ctx context.Context, projectID string) ([
 type ArticleListFilter struct {
 	Keyword string
 
-	// CategoryID 非空时按 data 的 categoryId / categoryIds 任一命中筛选。
-	CategoryID string
+	// CategoryID / CategoryIDs 非空时按 data 的 categoryId / categoryIds 任一命中筛选。
+	CategoryID  string
+	CategoryIDs []string
 
 	// Status 是 published / unpublished；PublishedIDs 是当前工程已发布的实体 id。
 	// 值非法或为空即不筛。
@@ -140,10 +262,18 @@ func contentListQuery(tx *gorm.DB, projectID, entityType string, f ArticleListFi
 		pattern := "%" + database.EscapeLikePattern(f.Keyword) + "%"
 		q = q.Where("(title ILIKE ? ESCAPE '\\' OR slug ILIKE ? ESCAPE '\\')", pattern, pattern)
 	}
-	if f.CategoryID != "" {
-		q = q.Where(
-			"((data ->> 'categoryId') = ?::text OR (jsonb_typeof(data -> 'categoryId') = 'array' AND (data -> 'categoryId') @> jsonb_build_array(?::text)) OR (jsonb_typeof(data -> 'categoryIds') = 'array' AND (data -> 'categoryIds') @> jsonb_build_array(?::text)))",
-			f.CategoryID, f.CategoryID, f.CategoryID)
+	catIDs := f.CategoryIDs
+	if len(catIDs) == 0 && f.CategoryID != "" {
+		catIDs = []string{f.CategoryID}
+	}
+	if len(catIDs) > 0 {
+		clauses := make([]string, 0, len(catIDs))
+		args := make([]any, 0, len(catIDs)*3)
+		for _, cid := range catIDs {
+			clauses = append(clauses, "((data ->> 'categoryId') = ?::text OR (jsonb_typeof(data -> 'categoryId') = 'array' AND (data -> 'categoryId') @> jsonb_build_array(?::text)) OR (jsonb_typeof(data -> 'categoryIds') = 'array' AND (data -> 'categoryIds') @> jsonb_build_array(?::text)))")
+			args = append(args, cid, cid, cid)
+		}
+		q = q.Where("("+strings.Join(clauses, " OR ")+")", args...)
 	}
 	if !f.CreatedFrom.IsZero() {
 		q = q.Where("create_time >= ?", f.CreatedFrom)

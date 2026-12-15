@@ -7,8 +7,8 @@ type ArticleListQuery struct {
 	ProjectID string `form:"projectId"`
 	Keyword   string `form:"keyword"`
 
-	// CategoryID 按文章的分类 id 筛选：contents.data 的 categoryId / categoryIds 任一命中即算。
-	CategoryID string `form:"categoryId"`
+	// CategoryIDs 按文章的分类 id 多选筛选：contents.data 的 categoryId / categoryIds 任一命中即算。
+	CategoryIDs []string `form:"categoryId"`
 
 	// Status 是发布态筛选：published / draft；空值即不筛。
 	Status string `form:"status"`
@@ -25,7 +25,7 @@ type ArticleListQuery struct {
 func (q *ArticleListQuery) Normalize() {
 	q.ProjectID = strings.TrimSpace(q.ProjectID)
 	q.Keyword = strings.TrimSpace(q.Keyword)
-	q.CategoryID = strings.TrimSpace(q.CategoryID)
+	q.CategoryIDs = uniqueTrimmedIDs(q.CategoryIDs)
 	q.Status = NormalizeArticleStatus(q.Status)
 	q.DateFrom = strings.TrimSpace(q.DateFrom)
 	q.DateTo = strings.TrimSpace(q.DateTo)
@@ -136,8 +136,9 @@ type ListPageReq struct {
 	EntityType string
 	Keyword    string
 
-	// CategoryID 按分类 id 匹配（data 的 categoryId / categoryIds 任一命中）。
-	CategoryID string
+	// CategoryID / CategoryIDs 按分类 id 匹配（data 的 categoryId / categoryIds 任一命中）。
+	CategoryID  string
+	CategoryIDs []string
 	// Status 是发布态筛选（published / draft），PublishedIDs 是判定依据。
 	Status string
 	// PublishedIDs 是「在当前工程已有生效公开路径」的实体 id 集合；

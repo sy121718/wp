@@ -2,6 +2,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("artCatHeading", "文章分类") }}{{end}}
@@ -26,7 +27,7 @@
     {{end}}
 
     {{yield listFilterOpen()}}
-    <form class="filter-fields" method="get" action="/admin/article-categories">
+    <form class="filter-fields" method="get" action="/admin/article-categories" data-auto-filter>
         {{if len(projects) > 1}}
         <div class="filter-field">
             <label for="artcat-filter-project">{{ t("artsProject", "工程") }}</label>
@@ -39,14 +40,8 @@
         {{else}}
         <input type="hidden" name="projectId" value="{{projectID}}">
         {{end}}
-        <div class="filter-field">
-            <label for="artcat-filter-keyword">{{ t("uiFieldKw", "关键词") }}</label>
-            <input class="form-input" id="artcat-filter-keyword" type="text" name="keyword" value="{{keyword}}" placeholder="{{ t("artCatColName", "分类名称") }}">
-        </div>
-        <div class="filter-actions">
-            <button type="submit" class="btn btn-primary">{{ t("uiFilterSubmit", "筛选") }}</button>
-            <a class="btn" href="{{ safeURL((clearFilterURL)) }}">{{ t("uiActionReset", "重置") }}</a>
-        </div>
+        {{yield searchField(id="artcat-filter-keyword", name="keyword", value=keyword, placeholder=t("artCatColName", "分类名称"), label=t("uiFieldKw", "关键词"))}}
+        {{yield filterReset(href=clearFilterURL, active=(keyword != ""))}}
     </form>
     {{yield listFilterClose()}}
 

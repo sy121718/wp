@@ -432,52 +432,97 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	}
 }
 
-// TestArticlesPageStatusTabsCountAllRegardlessOfFilter：状态 Tab 的「全部」必须是不带状态条件的总数。
-// 把仍带 Status 的请求直接传给 CountPage，算出来的是当前状态条数，三个 Tab 会一起塌成同一个数字。
-func TestArticlesPageStatusTabsCountAllRegardlessOfFilter(t *testing.T) {
+// TestArticlesPageStatusFilterInForm：验证筛选栏升级后的行内分段状态、分类多选、独立搜索框、自动筛选标记与多分类 query 透传。
+func TestArticlesPageStatusFilterInForm(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	// 总共 7 篇，其中已发布 3 篇；按 published 过滤时「全部」必须仍是 7。
-	contents := &articleStatusTabStub{all: 7, published: 3}
+	contents := &articleStatusFilterStub{
+		published: 45,
+		categories: []*contentdto.ContentResp{
+			{ID: "cat-1", Data: map[string]any{"title": "产品指南"}},
+			{ID: "cat-2", Data: map[string]any{"title": "故障排查"}},
+		},
+	}
 	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&Handle{svc: contents}).ArticlesPage)
 
 	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles?status=published", nil))
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles?projectId=11111111-1111-4111-8111-111111111111&status=published&categoryId=cat-1&categoryId=cat-2&dateFrom=2026-12-01&dateTo=2026-12-14", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("列表响应状态 %d: %s", rec.Code, rec.Body.String())
 	}
-	if contents.allReq.Status != "" {
-		t.Fatalf("「全部」的计数请求不能带状态条件，实际 status=%q", contents.allReq.Status)
+	if contents.countCalls != 0 {
+		t.Fatalf("移除独立状态标签后不应额外调用 CountPage，实际调用 %d 次", contents.countCalls)
+	}
+	if contents.lastListReq == nil || len(contents.lastListReq.CategoryIDs) != 2 ||
+		contents.lastListReq.CategoryIDs[0] != "cat-1" || contents.lastListReq.CategoryIDs[1] != "cat-2" {
+		t.Fatalf("多选分类参数未正确透传到 ListPage：%#v", contents.lastListReq)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"全部（7）", "已发布（3）", "未发布（4）"} {
+	for _, gone := range []string{`aria-label="发布状态筛选"`, `aria-current="page"`} {
+		if strings.Contains(body, gone) {
+			t.Errorf("列表页不应出现 %q", gone)
+		}
+	}
+	if !strings.Contains(body, `<noscript><button type="submit"`) {
+		t.Errorf("列表页应保留 <noscript> 降级查询按钮")
+	}
+	bodyNoNoscript := body
+	for {
+		start := strings.Index(bodyNoNoscript, "<noscript>")
+		if start < 0 {
+			break
+		}
+		end := strings.Index(bodyNoNoscript[start:], "</noscript>")
+		if end < 0 {
+			break
+		}
+		bodyNoNoscript = bodyNoNoscript[:start] + bodyNoNoscript[start+end+len("</noscript>"):]
+	}
+	if strings.Contains(bodyNoNoscript, ">查询</button>") {
+		t.Errorf("列表页在 <noscript> 外不应出现独立查询按钮")
+	}
+	for _, want := range []string{
+		`data-auto-filter`,
+		`data-wb-search`,
+		`id="article-filter-category"`,
+		`name="categoryId" value="cat-1" checked`,
+		`name="categoryId" value="cat-2" checked`,
+		`class="wb-seg"`,
+		`name="status" value="published" checked`,
+		`data-wb-daterange`,
+		`data-preset="today"`,
+		`data-preset="week"`,
+		`name="dateFrom"`,
+		`value="2026-12-01"`,
+		`name="dateTo"`,
+		`value="2026-12-14"`,
+		`categoryId=cat-1&amp;categoryId=cat-2`,
+	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("状态 Tab 缺少 %q", want)
+			t.Errorf("组合筛选表单缺少 %q", want)
 		}
 	}
 }
 
-type articleStatusTabStub struct {
+type articleStatusFilterStub struct {
 	contentcontract.ContentService
-	all       int64
-	published int64
-	allReq    contentdto.ListPageReq
+	published   int64
+	countCalls  int
+	categories  []*contentdto.ContentResp
+	lastListReq *contentdto.ListPageReq
 }
 
-func (s *articleStatusTabStub) CountPage(_ context.Context, req *contentdto.ListPageReq) (int64, error) {
-	if req != nil && req.Status == contentdto.ArticleStatusPublished {
-		return s.published, nil
-	}
-	if req != nil {
-		s.allReq = *req
-	}
-	return s.all, nil
+func (s *articleStatusFilterStub) ListAllArticleCategories(_ context.Context, _ string) ([]*contentdto.ContentResp, error) {
+	return s.categories, nil
 }
 
-func (s *articleStatusTabStub) ListPage(_ context.Context, req *contentdto.ListPageReq) (*contentdto.ListPageResp, error) {
-	if req != nil && req.Status == contentdto.ArticleStatusPublished {
-		return &contentdto.ListPageResp{Items: []*contentdto.ContentResp{}, Total: s.published, Page: 1, Limit: articleListPageSize}, nil
-	}
-	return &contentdto.ListPageResp{Items: []*contentdto.ContentResp{}, Total: s.all, Page: 1, Limit: articleListPageSize}, nil
+func (s *articleStatusFilterStub) CountPage(_ context.Context, _ *contentdto.ListPageReq) (int64, error) {
+	s.countCalls++
+	return s.published, nil
+}
+
+func (s *articleStatusFilterStub) ListPage(_ context.Context, req *contentdto.ListPageReq) (*contentdto.ListPageResp, error) {
+	s.lastListReq = req
+	return &contentdto.ListPageResp{Items: []*contentdto.ContentResp{}, Total: s.published, Page: 1, Limit: articleListPageSize}, nil
 }

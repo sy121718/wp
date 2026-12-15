@@ -334,9 +334,29 @@ func (s *Service) CountPage(ctx context.Context, req *contentdto.ListPageReq) (i
 // 日期区间在服务层解析并按自然日展开：To 含当日，所以右端取次日零点做开区间，
 // 免得「选到 10-31」漏掉 10-31 下午写入的文章。
 func articleListFilterOf(req *contentdto.ListPageReq, keyword string) (contentmodel.ArticleListFilter, error) {
+	catID := strings.TrimSpace(req.CategoryID)
+	catIDs := make([]string, 0, len(req.CategoryIDs)+1)
+	seen := make(map[string]struct{}, len(req.CategoryIDs)+1)
+	for _, cid := range req.CategoryIDs {
+		cid = strings.TrimSpace(cid)
+		if cid == "" {
+			continue
+		}
+		if _, ok := seen[cid]; ok {
+			continue
+		}
+		seen[cid] = struct{}{}
+		catIDs = append(catIDs, cid)
+	}
+	if catID != "" {
+		if _, ok := seen[catID]; !ok {
+			catIDs = append(catIDs, catID)
+		}
+	}
 	filter := contentmodel.ArticleListFilter{
 		Keyword:      keyword,
-		CategoryID:   strings.TrimSpace(req.CategoryID),
+		CategoryID:   catID,
+		CategoryIDs:  catIDs,
 		Status:       contentdto.NormalizeArticleStatus(req.Status),
 		PublishedIDs: req.PublishedIDs,
 	}
@@ -401,13 +421,13 @@ func (s *Service) Delete(ctx context.Context, req *contentdto.DeleteReq) (err er
 		return err
 	}
 	if e.EntityType == contentcontract.EntityTypeArticleCategory {
-		// 含子分类的分类不能直接删：子分类会变成悬空的 parentId，层级从此无法还原。
-		if cerr := s.ensureNoChildCategories(ctx, req.ProjectID, req.ID); cerr != nil {
-			return cerr
+		if err = s.deleteArticleCategory(ctx, req.ProjectID, req.ID); err != nil {
+			return err
 		}
-	}
-	if err = s.m.Delete(ctx, req.ProjectID, req.ID); err != nil {
-		return err
+	} else {
+		if err = s.m.Delete(ctx, req.ProjectID, req.ID); err != nil {
+			return err
+		}
 	}
 
 	s.notifyContentChanged(ctx, e)
@@ -492,47 +512,12 @@ func (s *Service) ArticleCategoryTreeOrder(ctx context.Context, projectID, keywo
 	return out, nil
 }
 
-// ArticleCategoryCounts 统计每个分类下的文章数。
-//
-// 文章侧历过三种写法（categoryIds 数组 / categoryId 单值 / category 名称），
-// 三种都要算进去；按名称计数时 key 加 "name:" 前缀，避免与分类 id 撞车。
+// ArticleCategoryCounts 统计每个分类下的文章数（以 categoryIds ID 列表为唯一真源）。
 func (s *Service) ArticleCategoryCounts(ctx context.Context, projectID string) (map[string]int, error) {
-	rows, err := s.m.ListAllByType(ctx, projectID, contentcontract.EntityTypeArticle)
-	if err != nil {
-		return nil, err
+	if uuid.Validate(projectID) != nil {
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
-	counts := make(map[string]int, len(rows))
-	for _, r := range rows {
-		data := map[string]any{}
-		if len(r.Data) > 0 {
-			_ = json.Unmarshal(r.Data, &data)
-		}
-		ids, _ := data["categoryIds"].([]any)
-		seen := make(map[string]struct{}, len(ids))
-		for _, raw := range ids {
-			id, _ := raw.(string)
-			id = strings.TrimSpace(id)
-			if id == "" {
-				continue
-			}
-			if _, dup := seen[id]; dup {
-				continue
-			}
-			seen[id] = struct{}{}
-			counts[id]++
-		}
-		if len(seen) > 0 {
-			continue
-		}
-		if id, _ := data["categoryId"].(string); strings.TrimSpace(id) != "" {
-			counts[strings.TrimSpace(id)]++
-			continue
-		}
-		if name, _ := data["category"].(string); strings.TrimSpace(name) != "" {
-			counts["name:"+strings.TrimSpace(name)]++
-		}
-	}
-	return counts, nil
+	return s.m.CountArticlesByCategoryID(ctx, projectID)
 }
 
 // ArticleCategoryParentOptions 交「上级分类」下拉的候选：按树序输出并排除自身与全部后代。
@@ -655,18 +640,35 @@ func (s *Service) validateCategoryParent(ctx context.Context, projectID, selfID,
 	return nil
 }
 
-// ensureNoChildCategories 拦住「还有子分类」的删除。
-func (s *Service) ensureNoChildCategories(ctx context.Context, projectID, id string) error {
-	rows, err := s.m.ListAllByType(ctx, projectID, contentcontract.EntityTypeArticleCategory)
-	if err != nil {
-		return err
-	}
-	for _, r := range rows {
-		if r.ID != id && categoryParentOfEntity(r) == id {
-			return contentenums.Err(contentenums.ErrCatChild)
+// deleteArticleCategory 在同一工程作用域事务里锁表检验无子分类且无文章引用后删除分类。
+func (s *Service) deleteArticleCategory(ctx context.Context, projectID, id string) error {
+	return s.m.Transaction(ctx, projectID, func(tx *gorm.DB) error {
+		rows, err := s.m.LockArticleCategoriesTx(ctx, tx, projectID, contentcontract.EntityTypeArticleCategory)
+		if err != nil {
+			return err
 		}
-	}
-	return nil
+		found := false
+		for _, r := range rows {
+			if r.ID == id {
+				found = true
+				continue
+			}
+			if categoryParentOfEntity(r) == id {
+				return contentenums.Err(contentenums.ErrCatChild)
+			}
+		}
+		if !found {
+			return contentenums.Err(contentenums.ErrNotFound)
+		}
+		refs, err := s.m.CountArticleCategoryRefsTx(ctx, tx, projectID, []string{id})
+		if err != nil {
+			return err
+		}
+		if refs[id] > 0 {
+			return contentenums.Err(contentenums.ErrCatInUse)
+		}
+		return s.m.DeleteTx(ctx, tx, projectID, id)
+	})
 }
 
 var normalizableMediaFields = map[string]map[string]bool{"article": {"featuredImage": true},
@@ -981,15 +983,25 @@ func (s *Service) BulkDeleteArticleCategories(ctx context.Context, projectID str
 				cur = parentOf[cur]
 			}
 		}
+		refs, err := s.m.CountArticleCategoryRefsTx(ctx, tx, projectID, ids)
+		if err != nil {
+			return err
+		}
 		type itemDepth struct {
 			entity *contentmodel.Entity
 			depth  int
 		}
 		toDelete := make([]itemDepth, 0, len(ids))
 		var refused []facing.BlockedItem
+		hasChildErr := false
 		for _, id := range ids {
 			if blocked[id] {
+				hasChildErr = true
 				refused = append(refused, facing.BlockedItem{ID: id, Name: byID[id].Slug, ReasonKey: contentenums.ErrCatChild})
+				continue
+			}
+			if refs[id] > 0 {
+				refused = append(refused, facing.BlockedItem{ID: id, Name: byID[id].Slug, ReasonKey: contentenums.ErrCatInUse})
 				continue
 			}
 			depth := 0
@@ -1000,7 +1012,11 @@ func (s *Service) BulkDeleteArticleCategories(ctx context.Context, projectID str
 			toDelete = append(toDelete, itemDepth{entity: byID[id], depth: depth})
 		}
 		if len(refused) != 0 {
-			return facing.WithBlockedItems(contentenums.Err(contentenums.ErrCatChild), refused)
+			errKey := contentenums.ErrCatInUse
+			if hasChildErr {
+				errKey = contentenums.ErrCatChild
+			}
+			return facing.WithBlockedItems(contentenums.Err(errKey), refused)
 		}
 		sort.SliceStable(toDelete, func(i, j int) bool {
 			return toDelete[i].depth > toDelete[j].depth

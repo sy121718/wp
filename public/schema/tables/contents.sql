@@ -31,6 +31,8 @@ ALTER TABLE ONLY public.contents
     ADD CONSTRAINT contents_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
 
 -- @phase idx
+CREATE INDEX idx_contents_category_ids ON public.contents USING gin (((data -> 'categoryIds'::text)) jsonb_path_ops) WHERE (entity_type = 'article'::text);
+
 CREATE INDEX idx_contents_title_trgm ON public.contents USING gin (title ext_shared.gin_trgm_ops);
 
 CREATE INDEX idx_contents_project_type_updated ON public.contents USING btree (project_id, entity_type, update_time DESC, id DESC);
