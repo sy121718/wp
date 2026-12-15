@@ -174,6 +174,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		Content:               w.content.Service,
 		Assignables:           w.assignables,
 		FX:                    w.fx.Service,
+		PathViews:             w.analytics.Service,
 	})
 	w.products.RegisterSources(w.content.Entities, w.content.Collections)
 	w.templates.Link(contenttemplatehttp.ContentTemplateDeps{

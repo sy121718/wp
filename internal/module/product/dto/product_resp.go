@@ -41,6 +41,10 @@ type ProductResp struct {
 	CustomAttributes  json.RawMessage `json:"customAttributes"`
 	BundleConfig      json.RawMessage `json:"bundleConfig"`
 
+	// PageViews / Visitors 是最近 30 天该商品详情页的浏览量（PV）与独立访客数（UV）。
+	PageViews int64 `json:"pageViews,omitempty"`
+	Visitors  int64 `json:"visitors,omitempty"`
+
 	DefaultPrice *float64        `json:"defaultPrice"`
 	DefaultImage string          `json:"defaultImage"`
 	Metadata     json.RawMessage `json:"metadata"`

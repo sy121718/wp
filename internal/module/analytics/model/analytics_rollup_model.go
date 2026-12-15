@@ -224,6 +224,20 @@ func (m *Model) RollupPathTotal(ctx context.Context, projectID string, from, to 
 	return total, err
 }
 
+// RollupPathViews 按指定路径集合统计 PV/UV（按天预聚合表口径）。
+func (m *Model) RollupPathViews(ctx context.Context, projectID string, from, to time.Time, paths []string) (rows []PathRow, err error) {
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Table(tableNameDailyStats).
+			Select("path, SUM(views) AS views, SUM(visitors) AS visitors").
+			Where("project_id = ? AND scope = ? AND day >= ?::date AND day < ?::date AND path IN ?", projectID, ScopePath, from, to, paths).
+			Group("path").Scan(&rows).Error
+	})
+	return rows, err
+}
+
 func (m *Model) RollupByPath(ctx context.Context, projectID string, from, to time.Time, offset, limit int) (rows []PathRow, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Table(tableNameDailyStats).

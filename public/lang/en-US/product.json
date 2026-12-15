@@ -2931,6 +2931,14 @@
       "remark": "stage-d"
     },
     {
+      "key": "pSetModeHint",
+      "value": "When on, product pages and listings hide prices and add-to-cart; the whole storefront becomes a catalog.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "settings-tab"
+    },
+    {
       "key": "pSetNewBadge",
       "value": "New badge days (0 = off)",
       "scope": "admin_ui",
@@ -2969,6 +2977,22 @@
       "httpCode": 200,
       "category": "product",
       "remark": "stage-d"
+    },
+    {
+      "key": "pSetTabBeh",
+      "value": "Product behaviour",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "pSetTabCat",
+      "value": "Storefront catalog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "settings-tab"
     },
     {
       "key": "pSetTitle",
@@ -3049,6 +3073,14 @@
       "httpCode": 200,
       "category": "product",
       "remark": "stage-d"
+    },
+    {
+      "key": "pSetWarnHint",
+      "value": "When on, saving a product whose price is below the SKU cost total shows a warning without blocking the save.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "settings-tab"
     },
     {
       "key": "pSkipDuplicate",
@@ -3905,6 +3937,22 @@
       "httpCode": 200,
       "category": "product",
       "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pViewsCol",
+      "value": "Views (30d)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-list-views"
+    },
+    {
+      "key": "pVisitorsSuffix",
+      "value": "visitors",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "product-list-views"
     },
     {
       "key": "pWh",

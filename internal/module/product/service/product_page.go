@@ -324,6 +324,7 @@ func (s *Service) fillProductListFacts(ctx context.Context, projectID string, it
 	if err := s.fillProductSkuFacts(ctx, projectID, ids, items); err != nil {
 		return err
 	}
+	s.fillProductPageViews(ctx, projectID, items)
 	return nil
 }
 

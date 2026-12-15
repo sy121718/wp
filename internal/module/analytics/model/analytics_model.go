@@ -129,6 +129,20 @@ func (m *Model) CountByPath(ctx context.Context, projectID string, from, to time
 	return rows, err
 }
 
+// CountPathViews 按指定路径集合统计 PV/UV（明细表口径）。
+func (m *Model) CountPathViews(ctx context.Context, projectID string, from, to time.Time, paths []string) (rows []PathRow, err error) {
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&PageViewEntity{}).
+			Select("path, "+colViews+", "+colVisitors).
+			Where("project_id = ? AND viewed_at >= ? AND viewed_at < ? AND path IN ?", projectID, from, to, paths).
+			Group("path").Scan(&rows).Error
+	})
+	return rows, err
+}
+
 // RecentViews 只取时间窗口内最近一段明细，避免总览请求扫描全部会话历史。
 func (m *Model) RecentViews(ctx context.Context, projectID string, from, to time.Time, limit int) (rows []PageViewEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {

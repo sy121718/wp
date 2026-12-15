@@ -57,8 +57,8 @@ func TestProductP2ListStatusAndMetrics(t *testing.T) {
 	if productP2Text(cells[2]) != "已上架" || len(peAll(cells[2], func(n *html.Node) bool { return peClass(n, "badge") })) != 1 {
 		t.Fatalf("商品状态须显示本地化徽章，实际 %q", productP2Text(cells[2]))
 	}
-	if productP2Text(cells[len(cells)-3]) != "4.5" || productP2Text(cells[len(cells)-2]) != "12" {
-		t.Fatalf("评分平均值与条数须分列，实际 %q / %q", productP2Text(cells[len(cells)-3]), productP2Text(cells[len(cells)-2]))
+	if productP2Text(cells[len(cells)-4]) != "4.5" || productP2Text(cells[len(cells)-3]) != "12" {
+		t.Fatalf("评分平均值与条数须分列，实际 %q / %q", productP2Text(cells[len(cells)-4]), productP2Text(cells[len(cells)-3]))
 	}
 	row.Rating.HasRating = false
 	row.Rating.RatingCount = 0
@@ -67,7 +67,7 @@ func TestProductP2ListStatusAndMetrics(t *testing.T) {
 		"WarehouseOptions": []map[string]any{}, "Products": []*productdto.ProductResp{row},
 	}))
 	_, _, cells = productP2Table(t, root)
-	if productP2Text(cells[len(cells)-3]) != "—" || productP2Text(cells[len(cells)-2]) != "0" {
+	if productP2Text(cells[len(cells)-4]) != "—" || productP2Text(cells[len(cells)-3]) != "0" {
 		t.Fatal("无评分与零分须区分，条数仍显示 0")
 	}
 	root = productP2Render(t, "products", productCatalogData(map[string]any{
@@ -75,8 +75,8 @@ func TestProductP2ListStatusAndMetrics(t *testing.T) {
 		"WarehouseOptions": []map[string]any{}, "Products": []*productdto.ProductResp{},
 	}))
 	_, headers, cells = productP2Table(t, root)
-	if peAttr(cells[0], "colspan") != "13" || len(headers) != 13 {
-		t.Fatalf("空态必须对齐 13 列，表头 %d、colspan %s", len(headers), peAttr(cells[0], "colspan"))
+	if peAttr(cells[0], "colspan") != "14" || len(headers) != 14 {
+		t.Fatalf("空态必须对齐 14 列，表头 %d、colspan %s", len(headers), peAttr(cells[0], "colspan"))
 	}
 }
 

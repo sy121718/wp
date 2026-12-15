@@ -3,6 +3,8 @@ package producthttp
 import (
 	"net/http"
 	"time"
+
+	analyticscontract "go_wp/internal/module/analytics/contract"
 	commentcontract "go_wp/internal/module/comment/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -388,6 +390,7 @@ type ProductDeps struct {
 	Content               contentcontract.ContentService
 	Assignables           assignment.Directory
 	FX                    fxcontract.Service
+	PathViews             analyticscontract.PathViewReader
 }
 
 // ProductPagePort 是 product 模块所需的最小页面端口（SEO 重复标题扫描 + i18n 失效标记）。
@@ -482,6 +485,7 @@ func (m *ProductModule) Link(d ProductDeps) {
 		FX:                    d.FX,
 		Translator:            d.Translator,
 		Enqueuer:              d.L10nEnqueuer,
+		PathViews:             d.PathViews,
 	})
 }
 

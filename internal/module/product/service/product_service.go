@@ -6,6 +6,7 @@ import (
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	fxcontract "go_wp/internal/module/fx/contract"
+	analyticscontract "go_wp/internal/module/analytics/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
@@ -46,6 +47,9 @@ type Service struct {
 
 	// settingsTemplates 是设置页「前端模板绑定」读写的模板服务端口（晚接）。
 	settingsTemplates contenttemplatecontract.ContentTemplateService
+
+	// pathViews 是按访问路径查 PV/UV 的分析读口（晚接）；未接线时列表浏览量保持 0。
+	pathViews analyticscontract.PathViewReader
 }
 
 // ProductLinkDeps 是商品模块的晚接依赖：库存、订单、模板、实例与翻译端口。
@@ -60,6 +64,7 @@ type ProductLinkDeps struct {
 	FX                    fxcontract.Service
 	Translator            l10n.SourceTranslator
 	Enqueuer              l10ncontract.PreTranslateEnqueuer
+	PathViews             analyticscontract.PathViewReader
 }
 
 // Link 接齐商品的晚接端口；组合根可以分批调用，nil 字段不会覆盖已接好的端口。
@@ -96,6 +101,9 @@ func (s *Service) Link(d ProductLinkDeps) {
 	}
 	if d.Enqueuer != nil {
 		s.enqueuer = d.Enqueuer
+	}
+	if d.PathViews != nil {
+		s.pathViews = d.PathViews
 	}
 }
 

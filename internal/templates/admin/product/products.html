@@ -139,12 +139,13 @@
                     <th>{{ t("pTagsTitle", "标签") }}</th>
                     <th>{{ t("pRating", "评分") }}</th>
                     <th>{{ t("pRatingHeader", "评分数") }}</th>
+                    <th>{{ t("pViewsCol", "浏览（30 天）") }}</th>
                     <th class="col-actions">{{ t("pActions", "操作") }}</th>
                 </tr>
                 </thead>
                 <tbody>
                 {{if len(.Result.Items) == 0}}
-                <tr><td colspan="13" class="cell-wrap">
+                <tr><td colspan="14" class="cell-wrap">
                     {{yield emptyStateOpen()}}
                         {{if hasActiveFilter}}
                         <p class="empty-title">{{ t("pNoMatchesTitle", "没有符合条件的商品") }}</p>
@@ -217,6 +218,7 @@
                     <td>{{if len(p.TagIDs) > 3}}{{t("pListTagCount", "{n} 个", map("n", len(p.TagIDs)))}}{{else}}{{tagCount := 0}}{{range _, tag := .Tags}}{{range _, id := p.TagIDs}}{{if tag.ID == id}}{{if tagCount > 0}}、{{end}}{{tag.Name}}{{tagCount = tagCount + 1}}{{end}}{{end}}{{end}}{{if tagCount == 0}}—{{end}}{{end}}</td>
                     <td>{{if p.Rating.HasRating}}<span data-product-rating="{{p.Rating.Rating}}">{{amount(p.Rating.Rating)}}</span>{{else}}—{{end}}</td>
                     <td>{{p.Rating.RatingCount}}</td>
+                    <td>{{p.PageViews}}{{if p.Visitors}}<span class="hint"> · {{p.Visitors}} {{ t("pVisitorsSuffix", "人") }}</span>{{end}}</td>
 
                     <td class="col-actions">
                         <a class="btn btn-sm" href="{{ route("admin.product.detail", "project", selectedProject, "product", p.ID) }}">{{ t("pRowView", "查看") }}</a>
