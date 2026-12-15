@@ -326,18 +326,32 @@ func (h *siteSettingsAdminHandle) SaveSiteScripts(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
 		return
 	}
-	projectID := strings.TrimSpace(form.ProjectID)
-	if projectID == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"))
+	res := h.applySiteScripts(c.Request().Context(), form)
+	if res.fail != nil {
+		pageview.FailStatus(c, res.status, projectErrScene, res.fail)
 		return
 	}
-	project, err := h.projects.Detail(c.Request().Context(), &projectcontract.DetailReq{ID: projectID})
+	projectJump(c, res.ok, res.msg)
+}
+
+type siteScriptsSaveResult struct {
+	ok     bool
+	msg    facing.Msg
+	status int
+	fail   error
+}
+
+func (h *siteSettingsAdminHandle) applySiteScripts(ctx context.Context, form *projectdto.SiteScriptsForm) siteScriptsSaveResult {
+	projectID := strings.TrimSpace(form.ProjectID)
+	if projectID == "" {
+		return siteScriptsSaveResult{msg: projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程")}
+	}
+	project, err := h.projects.Detail(ctx, &projectcontract.DetailReq{ID: projectID})
 	if err != nil || project == nil {
 		if err != nil {
 			logger.Scene("settings").With("project", projectID).Error(err, "读取站点工程失败")
 		}
-		projectJump(c, false, projectMsgOf(projectenums.ErrProjectNotFound, "站点工程不存在"))
-		return
+		return siteScriptsSaveResult{msg: projectMsgOf(projectenums.ErrProjectNotFound, "站点工程不存在")}
 	}
 
 	rawHead := strings.TrimSpace(form.HeadScripts)
@@ -345,32 +359,30 @@ func (h *siteSettingsAdminHandle) SaveSiteScripts(c *web.Ctx) {
 	headScripts, headOK := builder.NormalizeHeadScripts(rawHead)
 	bodyScripts, bodyOK := builder.NormalizeBodyScripts(rawBody)
 	if rawHead != "" && !headOK {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
-			facing.NewMessage(projectenums.SiteSettingsHeadScriptsInvalid,
-				"自定义 Head 代码不合法：不能包含 DOCTYPE / html / head / body 这类结构性标签，且不超过 16 KiB"))
-		return
+		return siteScriptsSaveResult{status: http.StatusBadRequest,
+			fail: facing.NewMessage(projectenums.SiteSettingsHeadScriptsInvalid,
+				"自定义 Head 代码不合法：不能包含 DOCTYPE / html / head / body 这类结构性标签，且不超过 16 KiB")}
 	}
 	if rawBody != "" && !bodyOK {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
-			facing.NewMessage(projectenums.SiteSettingsBodyScriptsInvalid,
-				"自定义 Body 代码不合法：不能包含 DOCTYPE / html / head / body 这类结构性标签，且不超过 16 KiB"))
-		return
+		return siteScriptsSaveResult{status: http.StatusBadRequest,
+			fail: facing.NewMessage(projectenums.SiteSettingsBodyScriptsInvalid,
+				"自定义 Body 代码不合法：不能包含 DOCTYPE / html / head / body 这类结构性标签，且不超过 16 KiB")}
 	}
 
 	settingsJSON, serr := mergeSiteScripts(project.Settings, headScripts, bodyScripts)
 	if serr != nil {
-		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, serr))
-		return
+		logger.Scene("settings").With("project", projectID).Error(serr, "合并站点脚本设置失败")
+		return siteScriptsSaveResult{msg: facing.Msg{Key: projectenums.ErrProjectInternal, Fallback: projectenums.ErrProjectInternal}}
 	}
 	settingsChanged := siteSettingsDiffer(project.Settings, settingsJSON)
-	if _, uerr := h.projects.Update(c.Request().Context(), &projectcontract.UpdateReq{
+	if _, uerr := h.projects.Update(ctx, &projectcontract.UpdateReq{
 		ID: projectID, Name: project.Name, Settings: settingsJSON,
 	}); uerr != nil {
-		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, uerr))
-		return
+		logger.Scene("settings").With("project", projectID).Error(uerr, "保存站点脚本设置失败")
+		return siteScriptsSaveResult{msg: facing.Msg{Key: projectenums.ErrProjectInternal, Fallback: projectenums.ErrProjectInternal}}
 	}
-	h.markPagesStaleForSiteSettingsChange(c.Request().Context(), projectID, settingsChanged)
-	projectJump(c, true, siteSettingsSavedMsg)
+	h.markPagesStaleForSiteSettingsChange(ctx, projectID, settingsChanged)
+	return siteScriptsSaveResult{ok: true, msg: siteSettingsSavedMsg}
 }
 
 func siteSettingsDiffer(before, after json.RawMessage) bool {

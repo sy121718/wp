@@ -331,7 +331,6 @@ export interface ThemeMotion {
     transitionDuration?: string;
     easing?: string;
     defaultEntrance?: string;
-    reducedMotion: boolean;
     viewTransitions: boolean;
     viewTransitionStyle?: string;
     scrollRevealDefault: boolean;
