@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	fxcontract "go_wp/internal/module/fx/contract"
+	mailcontract "go_wp/internal/module/mail/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderenums "go_wp/internal/module/order/enums"
@@ -53,6 +54,12 @@ type Service struct {
 
 	// corrections 是冻结单据的版本化更正框架（完结订单只走白名单更正）。
 	corrections correctioncontract.Service
+
+	// mail 是订单状态通知邮件端口（未接入时只跳过通知，不影响订单流程）。
+	mail mailcontract.MailService
+
+	// users 是用户角色读取端口（折扣规则 user_roles 条件用）。
+	users usercontract.UserRoleReader
 }
 
 // OrderLinkDeps 是订单域的晚接依赖。
@@ -61,6 +68,8 @@ type OrderLinkDeps struct {
 	Inventory inventorycontract.InventoryService
 	// Corrections 是冻结单据的版本化更正框架。
 	Corrections correctioncontract.Service
+	// Users 是用户角色读取端口（可选）。
+	Users usercontract.UserRoleReader
 }
 
 // Link 接齐订单域的晚接端口；nil 字段不覆盖已接好的端口。
@@ -73,6 +82,9 @@ func (s *Service) Link(d OrderLinkDeps) {
 	}
 	if d.Corrections != nil {
 		s.corrections = d.Corrections
+	}
+	if d.Users != nil {
+		s.users = d.Users
 	}
 }
 
@@ -89,6 +101,7 @@ type ServiceDeps struct {
 	// FX 是汇率只读契约（基础层 fx）；由启动层注入。
 	FX         fxcontract.Service
 	Membership membershipcontract.Reader
+	Mail       mailcontract.MailService
 }
 
 // NewService 交出订单服务：库表在内部组合，跨模块端口与平台能力全部是构造实参。
@@ -106,6 +119,7 @@ func NewService(d ServiceDeps) *Service {
 		product: d.Product, inventory: d.Inventory, guest: d.Guest,
 		webhooks: d.Webhooks, projects: d.Projects,
 		dict: d.Dict, membership: d.Membership, fx: d.FX,
+		mail: d.Mail,
 	}
 }
 

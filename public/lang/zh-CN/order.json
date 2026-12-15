@@ -1499,12 +1499,220 @@
       "remark": "优惠码页 noscript 提示（新建/编辑/列表三个片段的 <noscript>）"
     },
     {
+      "key": "discAct",
+      "value": "动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discActHint",
+      "value": "kind 可用 percent / fixed / free_shipping / bogo / cheapest / set_price。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discCond",
+      "value": "条件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discCondHint",
+      "value": "values 为逗号分隔的字符串（如商品 id、分类 id、SKU、角色码；first_order 填 1；min_subtotal 填分）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discDel",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discEditTitle",
+      "value": "编辑规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discEmpty",
+      "value": "还没有折扣规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discEnd",
+      "value": "结束时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discList",
+      "value": "规则列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discName",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discNew",
+      "value": "新建规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discNone",
+      "value": "（不用）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discOff",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discPriority",
+      "value": "优先级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discProject",
+      "value": "站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discStackable",
+      "value": "可叠加",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discStart",
+      "value": "开始时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discStop",
+      "value": "命中后停止后续规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discTitle",
+      "value": "折扣规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
       "key": "odAdjNew",
       "value": "记调整单",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
       "remark": "stage-e"
+    },
+    {
+      "key": "odDiscAmount",
+      "value": "金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-details"
+    },
+    {
+      "key": "odDiscKind",
+      "value": "类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-details"
+    },
+    {
+      "key": "odDiscRule",
+      "value": "规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-details"
+    },
+    {
+      "key": "odDiscTitle",
+      "value": "折扣明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-details"
     },
     {
       "key": "odReplaceHint",
@@ -1859,6 +2067,94 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeNotifyCancel",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyDesc",
+      "value": "每个订单状态选一封邮件模板；留空表示该状态不发邮件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyDone",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyNone",
+      "value": "不发邮件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyNote",
+      "value": "客户留言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyPaid",
+      "value": "已付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyPending",
+      "value": "待处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyProc",
+      "value": "处理中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyRefund",
+      "value": "已退款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyShipped",
+      "value": "已发货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyTitle",
+      "value": "订单通知模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
       "key": "oeOvByPay",
       "value": "支付方式拆解",
       "scope": "admin_ui",
@@ -2179,6 +2475,14 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeSetAfterDesc",
+      "value": "退货窗口与发货后的自动完结规则；只影响之后发生的订单事件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
       "key": "oeSetCarriers",
       "value": "承运商管理",
       "scope": "admin_ui",
@@ -2203,12 +2507,28 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeSetNoDesc",
+      "value": "订单号生成规则；修改只影响此后创建的新订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
       "key": "oeSetPrefix",
       "value": "订单号前缀",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
       "remark": "stage-e"
+    },
+    {
+      "key": "oeSetPrefixHint",
+      "value": "新订单号的前缀，最多 8 个字符；留空时沿用系统默认值。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
     },
     {
       "key": "oeSetRemind",
@@ -2219,6 +2539,14 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeSetRemindHint",
+      "value": "待处理订单超过该天数后计入工作台提醒；0 表示不提醒。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
       "key": "oeSetReturn",
       "value": "退货窗口（天）",
       "scope": "admin_ui",
@@ -2227,12 +2555,44 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeSetReturnHint",
+      "value": "订单完结后多少天内允许发起退货；0 表示不限制退货窗口。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
       "key": "oeSetSub",
       "value": "支付与售后时长、订单号规则；保存即生效并写设置审计。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
       "remark": "stage-e"
+    },
+    {
+      "key": "oeSetTabAfter",
+      "value": "售后与完结",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "oeSetTabNo",
+      "value": "订单编号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "oeSetTabTrade",
+      "value": "交易与超时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
     },
     {
       "key": "oeSetTiming",
@@ -2251,12 +2611,28 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeSetTradeDesc",
+      "value": "未支付订单的自动取消，以及待完结订单的提醒节奏。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
       "key": "oeSetUnpaid",
       "value": "未支付自动取消（分钟）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
       "remark": "stage-e"
+    },
+    {
+      "key": "oeSetUnpaidHint",
+      "value": "下单后超过该分钟数仍未支付，订单自动取消并释放占用库存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
     },
     {
       "key": "oeSlowEmpty",
@@ -2393,6 +2769,110 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordAttrDev",
+      "value": "设备",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrEmpty",
+      "value": "没有记录到页面轨迹。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrLand",
+      "value": "落地页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrPage",
+      "value": "页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrPages",
+      "value": "页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrRef",
+      "value": "来源页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrSec",
+      "value": "停留（秒）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrSess",
+      "value": "会话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrSrc",
+      "value": "UTM 来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrSub",
+      "value": "下单前在同一浏览器会话中经过的页面与来源。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrTime",
+      "value": "时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrTitle",
+      "value": "访客轨迹",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrURL",
+      "value": "地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
     },
     {
       "key": "ordBillingAddr",
@@ -2683,12 +3163,60 @@
       "remark": "B6/B7 订单与退货页新增列与提示"
     },
     {
+      "key": "ordCustByEmail",
+      "value": "按下单邮箱关联",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-customer-history"
+    },
+    {
+      "key": "ordCustByUser",
+      "value": "按登录客户关联",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-customer-history"
+    },
+    {
+      "key": "ordCustCount",
+      "value": "该客户共",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-customer-history"
+    },
+    {
+      "key": "ordCustEmpty",
+      "value": "没有找到该客户的其他订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-customer-history"
+    },
+    {
+      "key": "ordCustHist",
+      "value": "客户历史订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-customer-history"
+    },
+    {
       "key": "ordCustNamePh",
       "value": "电话单 / 线下单建议填上，列表的「客户」列才认得出人",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/order/order_new.html: 客户姓名输入框占位符"
+    },
+    {
+      "key": "ordCustUnit",
+      "value": "单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-customer-history"
     },
     {
       "key": "ordDtlAdminNote",

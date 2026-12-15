@@ -86,6 +86,12 @@ type OrderDetailPageResp struct {
 	// Blocks 是阶段 E 的业务区块（金额拆解 / 利润 / 包裹 / 费用 / 售后 / 更正）。
 	Blocks *OrderEBlockViews
 
+	// DiscountDetails 是下单时命中的折扣规则明细。
+	DiscountDetails []*OrderDiscountDetailResp
+
+	// CustomerHistory 是该客户在本工程内的历史订单摘要（按登录用户或下单邮箱关联）。
+	CustomerHistory *CustomerOrderHistoryResp
+
 	LoadErr string
 }
 
@@ -352,4 +358,11 @@ type SalesTodoResp struct {
 	AlertCount  int
 	PendingShip int
 	Total       int
+}
+
+// OrderDiscountDetailResp 是订单上一条折扣规则命中明细（只读展示）。
+type OrderDiscountDetailResp struct {
+	RuleName string
+	Kind     string
+	Amount   int64
 }

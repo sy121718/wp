@@ -126,6 +126,7 @@ type OrderFilter struct {
 	ProjectID     string
 	Status        string
 	UserID        *uint64
+	CustomerEmail string
 	Keyword       string
 	PaymentMethod string
 
@@ -289,6 +290,9 @@ func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, list *[]*OrderEntity
 	}
 	if f.UserID != nil {
 		q = q.Where("user_id = ?", *f.UserID)
+	}
+	if em := strings.TrimSpace(f.CustomerEmail); em != "" {
+		q = q.Where("LOWER(customer_email) = LOWER(?)", em)
 	}
 	if f.PaymentMethod != "" {
 		q = q.Where("payment_method = ?", f.PaymentMethod)

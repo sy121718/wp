@@ -87,6 +87,17 @@ type OrderService interface {
 	// GetOrderSettings / SaveOrderSettings 订单设置。
 	GetOrderSettings(ctx context.Context, projectID string) (*orderdto.OrderSettingsReq, error)
 	SaveOrderSettings(ctx context.Context, projectID string, in *orderdto.OrderSettingsReq, operatorID, operatorName string) error
+	// CustomerOrderHistory 交该订单所属客户在本工程内的历史订单摘要。
+	CustomerOrderHistory(ctx context.Context, projectID string, head *orderdto.OrderResp) (*orderdto.CustomerOrderHistoryResp, error)
+	// GetOrderNotifySettings / SaveOrderNotifySettings / OrderNotifyTemplateOptions 订单通知模板配置。
+	ListDiscountRules(ctx context.Context, projectID string) ([]*orderdto.DiscountRuleResp, error)
+	SaveDiscountRule(ctx context.Context, in *orderdto.DiscountRuleResp) error
+	DeleteDiscountRule(ctx context.Context, projectID, id string) error
+	OrderDiscountDetails(ctx context.Context, projectID string, orderID uint64) ([]*orderdto.OrderDiscountDetailResp, error)
+	QuoteDiscountRules(ctx context.Context, req *orderdto.DiscountQuoteReq) (*orderdto.DiscountQuoteResp, error)
+	GetOrderNotifySettings(ctx context.Context, projectID string) (*orderdto.OrderNotifySettingsResp, error)
+	SaveOrderNotifySettings(ctx context.Context, projectID string, in *orderdto.OrderNotifySettingsResp, operatorID, operatorName string) error
+	OrderNotifyTemplateOptions(ctx context.Context) []*orderdto.OrderNotifyTemplateOption
 }
 
 type VisitorOrderPort interface {
@@ -238,6 +249,9 @@ type (
 
 	CustomerOrderSummaryReq  = orderdto.CustomerOrderSummaryReq
 	CustomerOrderSummaryResp = orderdto.CustomerOrderSummaryResp
+
+	CouponSaveReq = orderdto.CouponSaveReq
+	CouponResp    = orderdto.CouponResp
 )
 
 const ErrOrderNotFound = orderenums.ErrOrderNotFound
@@ -245,3 +259,7 @@ const ErrOrderNotFound = orderenums.ErrOrderNotFound
 func OrderStatusLabel(status string) (key, fallback string) {
 	return orderenums.OrderStatusLabel(status)
 }
+
+// DiscountQuoteReq / DiscountQuoteResp 是折扣规则试算的跨模块别名。
+type DiscountQuoteReq = orderdto.DiscountQuoteReq
+type DiscountQuoteResp = orderdto.DiscountQuoteResp

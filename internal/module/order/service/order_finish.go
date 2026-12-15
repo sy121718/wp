@@ -27,7 +27,7 @@ func (s *Service) FinishOrder(ctx context.Context, req *orderdto.FinishOrderReq)
 		return err
 	}
 	now := time.Now()
-	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+	if terr := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		e, lerr := s.orders.LockByIDTx(ctx, tx, pid, req.OrderID)
 		if lerr != nil || e == nil {
 			return orderenums.Err(orderenums.ErrOrderNotFound)
@@ -50,7 +50,11 @@ func (s *Service) FinishOrder(ctx context.Context, req *orderdto.FinishOrderReq)
 			return err
 		}
 		return s.freezeOrderTx(ctx, tx, e, req, operatorType, logRemark, now)
-	})
+	}); terr != nil {
+		return terr
+	}
+	s.notifyOrderStatusMail(ctx, pid, req.OrderID, ordermodel.OrderStatusCompleted)
+	return nil
 }
 
 func (s *Service) freezeOrderTx(ctx context.Context, tx *gorm.DB, e *ordermodel.OrderEntity,

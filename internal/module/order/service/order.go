@@ -220,14 +220,22 @@ func (s *Service) orderByRequestID(ctx context.Context, projectID, requestID str
 	}, nil
 }
 
+const orderNoDefaultPrefix = "GWP"
+
 func (s *Service) newOrderNo(ctx context.Context, projectID string) (no string, err error) {
 	const attempts = 5
+	prefix := orderNoDefaultPrefix
+	if settings, serr := s.GetOrderSettings(ctx, projectID); serr == nil && settings != nil {
+		if p := strings.TrimSpace(settings.OrderNoPrefix); p != "" {
+			prefix = p
+		}
+	}
 	buf := make([]byte, 4)
 	for i := 0; i < attempts; i++ {
 		if _, rerr := rand.Read(buf); rerr != nil {
 			return "", rerr
 		}
-		no = fmt.Sprintf("GWP%s%08X", time.Now().Format("20060102"), uint32(buf[0])<<24|uint32(buf[1])<<16|uint32(buf[2])<<8|uint32(buf[3]))
+		no = fmt.Sprintf("%s%s%08X", prefix, time.Now().Format("20060102"), uint32(buf[0])<<24|uint32(buf[1])<<16|uint32(buf[2])<<8|uint32(buf[3]))
 		existing, gerr := s.orders.GetByNo(ctx, projectID, no)
 		if gerr != nil {
 			return "", gerr
@@ -278,6 +286,8 @@ type orderDraft struct {
 
 	subtotal       int64
 	couponDiscount int64
+	rulesDiscount  int64
+	rulesApplied   []AppliedDiscount
 	shippingTotal  int64
 }
 
@@ -321,6 +331,22 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 	}
 
 	userID := s.resolveDraftUserID(ctx, req)
+
+	rulesApplied, rerr := s.evaluateDiscountRules(ctx, projectID, req, items, subtotal, userID, now)
+	if rerr != nil {
+		return nil, rerr
+	}
+	var rulesDiscount int64
+	var freeShipping bool
+	for _, a := range rulesApplied {
+		rulesDiscount += a.Amount
+		if a.FreeShipping {
+			freeShipping = true
+		}
+	}
+	if freeShipping {
+		shipping = 0
+	}
 
 	orderNo, err := s.newOrderNo(ctx, projectID)
 	if err != nil {
@@ -386,6 +412,8 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 		appliedCoupon:  appliedCoupon,
 		subtotal:       subtotal,
 		couponDiscount: discount,
+		rulesDiscount:  rulesDiscount,
+		rulesApplied:   rulesApplied,
 		shippingTotal:  shipping,
 		now:            now,
 	}
@@ -399,14 +427,21 @@ func (s *Service) applyLineMoney(ctx context.Context, d *orderDraft, userID *uin
 		return
 	}
 	membership := s.resolveMembershipDiscount(ctx, d.projectID, userID, d.subtotal, d.couponDiscount)
-	allocateLineDiscounts(d.items, d.subtotal, d.couponDiscount+membership)
+	rulesDiscount := d.rulesDiscount
+	if total := d.couponDiscount + membership + rulesDiscount; total > d.subtotal {
+		rulesDiscount -= total - d.subtotal
+		if rulesDiscount < 0 {
+			rulesDiscount = 0
+		}
+	}
+	allocateLineDiscounts(d.items, d.subtotal, d.couponDiscount+membership+rulesDiscount)
 	d.head.MembershipDiscountTotal = membership
 	d.head.DiscountTotal = d.couponDiscount
-	d.head.Total = d.subtotal - d.couponDiscount - membership + d.shippingTotal
+	d.head.Total = d.subtotal - d.couponDiscount - membership - rulesDiscount + d.shippingTotal
 	// 阶段 E：冻结汇率同时写主币种金额快照（下单时锁定，之后汇率变动不影响）。
 	rate := s.orderBaseRate(d.head)
 	d.head.CustomerShippingFee = d.shippingTotal
-	d.head.DiscountAmount = d.couponDiscount + membership
+	d.head.DiscountAmount = d.couponDiscount + membership + rulesDiscount
 	d.head.BaseTotal = convertCents(d.head.Total, rate)
 	d.head.BaseCustomerShippingFee = convertCents(d.shippingTotal, rate)
 }
@@ -680,6 +715,18 @@ func (s *Service) persistOrderTx(ctx context.Context, tx *gorm.DB, d *orderDraft
 	if rerr := s.redeemCouponTx(ctx, tx, d.appliedCoupon, d.head.ID, d.head.OrderNo, d.head.DiscountTotal, d.head.UserID, d.now); rerr != nil {
 		return rerr
 	}
+	if len(d.rulesApplied) > 0 {
+		rows := make([]*ordermodel.OrderDiscountDetailEntity, 0, len(d.rulesApplied))
+		for _, a := range d.rulesApplied {
+			rows = append(rows, &ordermodel.OrderDiscountDetailEntity{
+				ID: uuid.NewString(), ProjectID: d.projectID, OrderID: d.head.ID,
+				RuleID: a.RuleID, RuleName: a.RuleName, Kind: a.Kind, Amount: a.Amount, CreateTime: d.now,
+			})
+		}
+		if derr := s.orders.CreateDiscountDetailsTx(ctx, tx, rows); derr != nil {
+			return derr
+		}
+	}
 
 	return s.reserveStockTx(ctx, tx, d)
 }
@@ -866,6 +913,9 @@ func (s *Service) PayOrder(ctx context.Context, req *orderdto.PayOrderReq) (res 
 	}
 	if event != nil {
 		s.dispatchEvent(ctx, webhookcontract.EventOrderPaid, event)
+	}
+	if res != nil && !res.AlreadyPaid {
+		s.notifyOrderStatusMail(ctx, projectID, req.OrderID, ordermodel.OrderStatusPaid)
 	}
 	return res, nil
 }
@@ -1090,9 +1140,13 @@ func (s *Service) ChangeStatus(ctx context.Context, req *orderdto.ChangeStatusRe
 		return perr
 	}
 	now := time.Now()
-	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+	if terr := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		return s.changeStatusTx(ctx, tx, projectID, req, now)
-	})
+	}); terr != nil {
+		return terr
+	}
+	s.notifyOrderStatusMail(ctx, projectID, req.OrderID, to)
+	return nil
 }
 
 func (s *Service) changeStatusTx(ctx context.Context, tx *gorm.DB, projectID string,
@@ -1190,6 +1244,7 @@ func (s *Service) CancelOrder(ctx context.Context, req *orderdto.CancelOrderReq)
 	if err != nil {
 		return nil, err
 	}
+	s.notifyOrderStatusMail(ctx, scopeProjectID, req.OrderID, ordermodel.OrderStatusCancelled)
 	return &orderdto.CancelOrderResp{}, nil
 }
 
@@ -1278,14 +1333,22 @@ func (s *Service) RefundOrder(ctx context.Context, req *orderdto.RefundOrderReq)
 		return perr
 	}
 	if req.Original {
-		return s.refundThroughPayment(ctx, projectID, req)
+		if oerr := s.refundThroughPayment(ctx, projectID, req); oerr != nil {
+			return oerr
+		}
+		s.notifyOrderStatusMail(ctx, projectID, req.OrderID, ordermodel.OrderStatusRefunded)
+		return nil
 	}
-	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+	if terr := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		if serr := rls.ScopeTx(tx, projectID); serr != nil {
 			return serr
 		}
 		return s.refundOrderTx(ctx, tx, projectID, req, true)
-	})
+	}); terr != nil {
+		return terr
+	}
+	s.notifyOrderStatusMail(ctx, projectID, req.OrderID, ordermodel.OrderStatusRefunded)
+	return nil
 }
 
 func (s *Service) refundOrderTx(ctx context.Context, tx *gorm.DB, projectID string,
@@ -1466,6 +1529,11 @@ func (s *Service) UpdateOrderNote(ctx context.Context, req *orderdto.UpdateOrder
 	}
 	if updated == nil {
 		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
+	}
+	if note != "" {
+		if st, serr := s.GetOrderNotifySettings(ctx, head.ProjectID); serr == nil {
+			s.sendOrderMail(ctx, head.ProjectID, head.ID, st.NoteTemplate, map[string]any{"note": note})
+		}
 	}
 	return toOrderResp(updated), nil
 }

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	fxcontract "go_wp/internal/module/fx/contract"
+	mailcontract "go_wp/internal/module/mail/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	ordermcp "go_wp/internal/module/order/inbound/mcp"
@@ -194,6 +195,9 @@ type OrderDeps struct {
 	// FX 是汇率只读契约（基础层）；order 不再自持汇率表。
 	FX fxcontract.Service
 
+	// Mail 是订单状态通知（确认/处理中/发货/完成/取消）的发送端口。
+	Mail mailcontract.MailService
+
 	// Corrections 是冻结单据版本化更正框架（完结订单只走白名单更正）。
 	Corrections correctioncontract.Service
 }
@@ -221,8 +225,13 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 		Dict:       d.Dict,
 		Membership: d.Membership,
 		FX:         d.FX,
+		Mail:       d.Mail,
 	})
-	svc.Link(orderservice.OrderLinkDeps{Corrections: d.Corrections})
+	var roleReader usercontract.UserRoleReader
+	if rr, ok := d.Guest.(usercontract.UserRoleReader); ok {
+		roleReader = rr
+	}
+	svc.Link(orderservice.OrderLinkDeps{Corrections: d.Corrections, Users: roleReader})
 	d.LinkMembership(svc)
 	return &OrderModule{Service: svc, Deps: d, tasks: ordertasks.Tasks(svc)}
 }
@@ -289,6 +298,10 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.Page().GET("/orders/overview", mw.PageAuthz("/admin/orders/overview"), ePages.OrderOverviewPage).Name("admin.order.overview")
 	pages.Page().GET("/orders/settings", mw.PageAuthz("/admin/orders/settings"), ePages.OrderSettingsPage).Name("admin.order.settings")
 	pages.Fragment().POST("/orders/settings/save", mw.CasbinMiddlewareForPath("/api/order/update"), ePages.OrderSettingsSave).Name("admin.order.settingsSave")
+	pages.Fragment().POST("/orders/settings/notify/save", mw.CasbinMiddlewareForPath("/admin/orders/settings/notify/save"), ePages.OrderNotifySettingsSave).Name("admin.order.settingsNotifySave")
+	pages.Page().GET("/discounts", mw.PageAuthz("/admin/discounts"), ePages.DiscountRulesPage).Name("admin.order.discounts")
+	pages.Fragment().POST("/discounts/save", mw.CasbinMiddlewareForPath("/admin/discounts/save"), ePages.DiscountRuleSave).Name("admin.order.discountsSave")
+	pages.Fragment().POST("/discounts/delete", mw.CasbinMiddlewareForPath("/admin/discounts/delete"), ePages.DiscountRuleDelete).Name("admin.order.discountsDelete")
 	pages.Page().GET("/products/overview", mw.PageAuthz("/admin/products/overview"), ePages.ProductOverviewPage).Name("admin.order.productsOverview")
 	pages.Fragment().GET("/products/overview/split", mw.PageAuthz("/admin/products/overview"), ePages.ProductOverviewSplit).Name("admin.order.productsOverviewSplit")
 

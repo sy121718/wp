@@ -59,6 +59,7 @@ func (s *Service) ShipOrder(ctx context.Context, req *orderdto.ShipOrderReq) (re
 	if terr != nil {
 		return nil, terr
 	}
+	s.notifyOrderStatusMail(ctx, projectID, req.OrderID, ordermodel.OrderStatusShipped)
 	return s.shipmentResp(ctx, shipment), nil
 }
 

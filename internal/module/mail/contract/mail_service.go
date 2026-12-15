@@ -199,3 +199,6 @@ type TrackingService interface {
 	RecordTrackEvent(ctx context.Context, p maildto.TrackPayload, eventType, ip, ua string)
 	UnsubscribeByToken(ctx context.Context, token, ip, ua string) (string, error)
 }
+
+// SendTemplateReq 是单封模板邮件发送的请求（透传 maildto）。
+type SendTemplateReq = maildto.SendTemplateReq

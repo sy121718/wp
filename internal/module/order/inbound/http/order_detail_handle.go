@@ -58,9 +58,15 @@ func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuer
 		return nil, facing.WithStatus(facing.New("owActionDenied"), http.StatusForbidden)
 	}
 	view.Order = det
+	if hist, herr := h.svc.CustomerOrderHistory(c.Request().Context(), projectID, det.Head); herr == nil {
+		view.CustomerHistory = hist
+	}
 	profitAllowed := routeAllowed(c, "/admin/orders/profit", http.MethodGet)
 	if !profitAllowed {
 		clearDetailFinance(det)
+	}
+	if dd, derr := h.svc.OrderDiscountDetails(c.Request().Context(), projectID, orderID); derr == nil {
+		view.DiscountDetails = dd
 	}
 	view.Blocks, loadErr = h.svc.OrderDetailBlocks(c.Request().Context(), projectID, orderID, profitAllowed)
 	if loadErr != nil {

@@ -2,8 +2,12 @@ package orderhttp
 
 import (
 	"context"
+	"net/http"
+	"strconv"
 	"strings"
 	"time"
+
+	"go_wp/internal/middleware/builtin"
 
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -26,6 +30,12 @@ const (
 type orderEPageService interface {
 	OrderSettingsPageData(ctx context.Context, projectID string) (*orderdto.OrderSettingsPageResp, error)
 	SaveOrderSettingsPage(ctx context.Context, form *orderdto.OrderSettingsFormReq, operatorID, operatorName string) error
+	ListDiscountRules(ctx context.Context, projectID string) ([]*orderdto.DiscountRuleResp, error)
+	SaveDiscountRule(ctx context.Context, in *orderdto.DiscountRuleResp) error
+	DeleteDiscountRule(ctx context.Context, projectID, id string) error
+	GetOrderNotifySettings(ctx context.Context, projectID string) (*orderdto.OrderNotifySettingsResp, error)
+	SaveOrderNotifySettings(ctx context.Context, projectID string, in *orderdto.OrderNotifySettingsResp, operatorID, operatorName string) error
+	OrderNotifyTemplateOptions(ctx context.Context) []*orderdto.OrderNotifyTemplateOption
 	OrderOverview(ctx context.Context, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
 	ProductOverview(ctx context.Context, projectID, from, to, dim string, newOnly bool) (*orderdto.ProductOverviewPageResp, error)
 }
@@ -114,6 +124,10 @@ func (h *Handle) settingsData(ctx context.Context, project string) (*orderdto.Or
 		return nil, serr
 	}
 	view.Title, view.Projects = orderenums.OrderSettingsTitle, list
+	if ns, nerr := h.svc.GetOrderNotifySettings(ctx, selected); nerr == nil {
+		view.NotifySettings = ns
+	}
+	view.TemplateOptions = h.svc.OrderNotifyTemplateOptions(ctx)
 	return view, nil
 }
 
@@ -193,4 +207,25 @@ func (h *Handle) productOverviewData(ctx context.Context, q *orderdto.OverviewQu
 	}
 	view.Title, view.Projects = orderenums.ProductOverviewTitle, list
 	return view, nil
+}
+
+// OrderNotifySettingsSave 保存「订单通知模板」设置（每个状态选一个邮件模板，空 = 不发）。
+func (h *Handle) OrderNotifySettingsSave(c *web.Ctx) {
+	form, err := binding.ParseForm[orderdto.OrderNotifySettingsFormReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene, orderenums.Err(orderenums.ErrInvalidParam))
+		return
+	}
+	in := &orderdto.OrderNotifySettingsResp{
+		PendingTemplate: form.PendingTemplate, PaidTemplate: form.PaidTemplate,
+		ProcessingTemplate: form.ProcessingTemplate, ShippedTemplate: form.ShippedTemplate,
+		CompletedTemplate: form.CompletedTemplate, CancelledTemplate: form.CancelledTemplate,
+		RefundedTemplate: form.RefundedTemplate, NoteTemplate: form.NoteTemplate,
+	}
+	if serr := h.svc.SaveOrderNotifySettings(c.Request().Context(), strings.TrimSpace(form.ProjectID), in,
+		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); serr != nil {
+		pageview.FailScene(c, orderErrScene, serr)
+		return
+	}
+	pageview.Success(c)
 }

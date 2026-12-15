@@ -1499,12 +1499,220 @@
       "remark": "优惠码页 noscript 提示（新建/编辑/列表三个片段的 <noscript>）"
     },
     {
+      "key": "discAct",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discActHint",
+      "value": "kind: percent / fixed / free_shipping / bogo / cheapest / set_price.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discCond",
+      "value": "Conditions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discCondHint",
+      "value": "values are comma-separated (product/category ids, SKU, role codes; first_order=1; min_subtotal in cents).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discDel",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discEditTitle",
+      "value": "Edit rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discEmpty",
+      "value": "No discount rules yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discEnd",
+      "value": "Ends at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discList",
+      "value": "Rules",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discNew",
+      "value": "New rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discNone",
+      "value": "(none)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discPriority",
+      "value": "Priority",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discProject",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discStackable",
+      "value": "Stackable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discStart",
+      "value": "Starts at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discStop",
+      "value": "Stop after match",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
+      "key": "discTitle",
+      "value": "Discount rules",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-rules"
+    },
+    {
       "key": "odAdjNew",
       "value": "Record adjustment",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
       "remark": "stage-e"
+    },
+    {
+      "key": "odDiscAmount",
+      "value": "Amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-details"
+    },
+    {
+      "key": "odDiscKind",
+      "value": "Kind",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-details"
+    },
+    {
+      "key": "odDiscRule",
+      "value": "Rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-details"
+    },
+    {
+      "key": "odDiscTitle",
+      "value": "Discount details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "discount-details"
     },
     {
       "key": "odReplaceHint",
@@ -1859,6 +2067,94 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeNotifyCancel",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyDesc",
+      "value": "Pick one email template per order status; leave empty to send nothing for that status.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyDone",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyNone",
+      "value": "No email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyNote",
+      "value": "Customer note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyPaid",
+      "value": "Paid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyPending",
+      "value": "Pending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyProc",
+      "value": "Processing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyRefund",
+      "value": "Refunded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyShipped",
+      "value": "Shipped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
+      "key": "oeNotifyTitle",
+      "value": "Order email templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-notify-settings"
+    },
+    {
       "key": "oeOvByPay",
       "value": "By payment method",
       "scope": "admin_ui",
@@ -2179,6 +2475,14 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeSetAfterDesc",
+      "value": "Return window and auto-completion rules; applies to events on orders created afterwards.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
       "key": "oeSetCarriers",
       "value": "Carriers",
       "scope": "admin_ui",
@@ -2203,12 +2507,28 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeSetNoDesc",
+      "value": "Order number rules; changes apply only to orders created after saving.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
       "key": "oeSetPrefix",
       "value": "Order no. prefix",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
       "remark": "stage-e"
+    },
+    {
+      "key": "oeSetPrefixHint",
+      "value": "Prefix for new order numbers (up to 8 characters); leave empty to keep the system default.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
     },
     {
       "key": "oeSetRemind",
@@ -2219,6 +2539,14 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeSetRemindHint",
+      "value": "Pending orders older than this many days appear in workbench reminders; 0 disables reminders.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
       "key": "oeSetReturn",
       "value": "Return window (days)",
       "scope": "admin_ui",
@@ -2227,12 +2555,44 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeSetReturnHint",
+      "value": "Days after completion during which a return can be requested; 0 disables the window limit.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
       "key": "oeSetSub",
       "value": "Payment/after-sales timings and order-number rules; saving takes effect immediately and writes an audit log.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
       "remark": "stage-e"
+    },
+    {
+      "key": "oeSetTabAfter",
+      "value": "After-sales & completion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "oeSetTabNo",
+      "value": "Order numbers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
+      "key": "oeSetTabTrade",
+      "value": "Trade & timeouts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
     },
     {
       "key": "oeSetTiming",
@@ -2251,12 +2611,28 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeSetTradeDesc",
+      "value": "Auto-cancel for unpaid orders and the reminder cadence for pending orders.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
+    },
+    {
       "key": "oeSetUnpaid",
       "value": "Unpaid auto-cancel (minutes)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
       "remark": "stage-e"
+    },
+    {
+      "key": "oeSetUnpaidHint",
+      "value": "Orders still unpaid after this many minutes are cancelled and held stock is released.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "settings-tab"
     },
     {
       "key": "oeSlowEmpty",
@@ -2393,6 +2769,110 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordAttrDev",
+      "value": "Device",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrEmpty",
+      "value": "No page trail was recorded.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrLand",
+      "value": "Landing page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrPage",
+      "value": "Page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrPages",
+      "value": "pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrRef",
+      "value": "Referrer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrSec",
+      "value": "Dwell (s)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrSess",
+      "value": "Session",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrSrc",
+      "value": "UTM source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrSub",
+      "value": "Pages and source seen in the same browser session before the order.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrTime",
+      "value": "Time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrTitle",
+      "value": "Visitor journey",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordAttrURL",
+      "value": "URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-attribution"
     },
     {
       "key": "ordBillingAddr",
@@ -2683,12 +3163,60 @@
       "remark": "B6/B7 订单与退货页新增列与提示"
     },
     {
+      "key": "ordCustByEmail",
+      "value": "Linked by checkout email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-customer-history"
+    },
+    {
+      "key": "ordCustByUser",
+      "value": "Linked by signed-in customer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-customer-history"
+    },
+    {
+      "key": "ordCustCount",
+      "value": "This customer has",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-customer-history"
+    },
+    {
+      "key": "ordCustEmpty",
+      "value": "No other orders found for this customer.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-customer-history"
+    },
+    {
+      "key": "ordCustHist",
+      "value": "Customer order history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-customer-history"
+    },
+    {
       "key": "ordCustNamePh",
       "value": "recommended for phone/offline orders; the \"Customer\" column needs it to tell people apart",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/order/order_new.html: 客户姓名输入框占位符"
+    },
+    {
+      "key": "ordCustUnit",
+      "value": "orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "order-detail-customer-history"
     },
     {
       "key": "ordDtlAdminNote",

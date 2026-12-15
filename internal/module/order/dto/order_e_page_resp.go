@@ -169,6 +169,10 @@ type OrderSettingsPageResp struct {
 
 	Settings *OrderSettingsReq
 
+	// NotifySettings / TemplateOptions 是「订单通知模板」页签的数据。
+	NotifySettings  *OrderNotifySettingsResp
+	TemplateOptions []*OrderNotifyTemplateOption
+
 	// 入口收口：承运商 / 支付方式 / 优惠码。
 	CarrierHref string
 	CouponHref  string
