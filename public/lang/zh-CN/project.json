@@ -363,6 +363,22 @@
       "remark": "admin/project/settings.html: 多语言路径方案选项（off）"
     },
     {
+      "key": "cfgSaveScripts",
+      "value": "保存脚本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgScriptsSec",
+      "value": "自定义脚本（高级）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
       "key": "cfgSectionShip",
       "value": "运费",
       "scope": "admin_ui",

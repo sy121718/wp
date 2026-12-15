@@ -451,4 +451,8 @@ INSERT INTO public.sys_menus VALUES
 	(328, 'content:list', '文章设置', 5, 2, '/admin/articles/settings', '', '', 'settings', 1, 0, 0, 1, 3, '文章模块设置与模板绑定', 0, '2026-12-15 00:00:00+00', 0, '2026-12-15 00:00:00+00', NULL, 'navArtSet')
 ON CONFLICT DO NOTHING;
 
+INSERT INTO public.sys_menus VALUES
+	(329, 'project:script_update', '修改站点脚本', 110, 3, '', '', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-12-15 00:00:00+00', 0, '2026-12-15 00:00:00+00', NULL, 'project.script_update') ON CONFLICT DO NOTHING;
+
+
 SELECT pg_catalog.setval('public.sys_menus_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menus), true);

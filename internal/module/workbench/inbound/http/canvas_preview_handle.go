@@ -18,6 +18,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -249,9 +250,9 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {
 		Langs:  langs, DefaultLang: defaultLang, CurrentLang: currentLang,
 		IsBlock:    false,
 		IsTemplate: true,
-		Document:   string(documentJSON),
-		Meta:       string(metaJSON),
-		Schemas:    string(schemasJSON),
+		Document:   utils.JsonSafe(string(documentJSON)),
+		Meta:       utils.JsonSafe(string(metaJSON)),
+		Schemas:    utils.JsonSafe(string(schemasJSON)),
 		PreviewQS: "instance=" + inst.ID + "&entityType=" + inst.EntityType +
 			"&entityId=" + inst.EntityID + "&editor=1&projectId=" + inst.ProjectID,
 		JSVer:       workbenchservice.StaticJSVersion(),

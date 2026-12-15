@@ -13,6 +13,7 @@
 
 <div class="stack">
     {{canCreateProject := false}}{{if isset(.Buttons)}}{{if isset(.Buttons["project.create"])}}{{canCreateProject = true}}{{end}}{{end}}
+    {{canEditScripts := false}}{{if isset(.CanEditScripts)}}{{if .CanEditScripts}}{{canEditScripts = true}}{{end}}{{end}}
     {{if len(.Projects) == 0}}
     <section class="card card-body">
         {{yield emptyStateOpen()}}
@@ -118,29 +119,6 @@
                                     </div>
                 <input type="text" class="form-input" id="set-gsc" name="searchConsoleVerification" value="{{.SearchConsoleVerification}}" maxlength="128" pattern="[A-Za-z0-9_-]{8,128}" placeholder="{{ t("cfgPhGscToken", "Search Console 给的 content 值（约 43 位）") }}">
             </div>
-            {* 自定义代码注入（PIPE-8）：管理员配置的第三方统计与营销片段，构建期原样注入
-                </head> 之前与 </body> 之前（各独占一行，不进任何属性或 JSON 上下文）。
-                这两项**没有**字符集白名单 —— 第三方片段（GA4 / Pixel / Clarity / Hotjar /
-                客服浮窗）无法穷举形状，白名单必漏、转义则让脚本失效。安全责任在信任边界：
-                只有能改站点配置的人（本页保存走 Session + CSRF + /api/project/update）能写，
-                公开面没有写入路径。保存时只卡「不超长（16 KiB）+ 不含结构性标签
-                （<!DOCTYPE>/<html>/<head>/<body>）」。留空 = 产物里一个字节都不多。 *}
-            <div class="form-field form-field--wide">
-                <div class="field-label-row"><label for="set-head-scripts">{{ t("cfgHeadScripts", "自定义 Head 代码（高级）") }}</label>
-                                    </div>
-                <textarea class="form-textarea" id="set-head-scripts" name="headScripts" rows="5" maxlength="16384" spellcheck="false" placeholder="{{ t("cfgHeadCodeHint", "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/tag.js&#34; async&gt;&lt;/script&gt;") }}">{{if isset(.HeadScripts)}}{{.HeadScripts}}{{end}}</textarea>
-                {{if isset(.HeadScriptsError)}}{{if .HeadScriptsError}}
-                <p class="badge badge-warning" role="alert">{{ t(.HeadScriptsError, "自定义 Head 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB") }}</p>
-                {{end}}{{end}}
-            </div>
-            <div class="form-field form-field--wide">
-                <div class="field-label-row"><label for="set-body-scripts">{{ t("cfgBodyScripts", "自定义 Body 代码（高级）") }}</label>
-                                    </div>
-                <textarea class="form-textarea" id="set-body-scripts" name="bodyScripts" rows="5" maxlength="16384" spellcheck="false" placeholder="{{ t("cfgBodyCodeHint", "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/chat.js&#34; async&gt;&lt;/script&gt;") }}">{{if isset(.BodyScripts)}}{{.BodyScripts}}{{end}}</textarea>
-                {{if isset(.BodyScriptsError)}}{{if .BodyScriptsError}}
-                <p class="badge badge-warning" role="alert">{{ t(.BodyScriptsError, "自定义 Body 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB") }}</p>
-                {{end}}{{end}}
-            </div>
         </div>
 
         {* 运费（站点级基础运费 + 满额免运费门槛）。库内单位是**分**，这一页进出的都是**元** ——
@@ -212,6 +190,44 @@
             <button type="submit" class="btn btn-primary">{{ t("cfgActionSave", "保存设置") }}</button>
         </div>
     </form>
+
+    {* 自定义代码注入（PIPE-8）：管理员配置的第三方统计与营销片段，构建期原样注入
+        </head> 之前与 </body> 之前（各独占一行，不进任何属性或 JSON 上下文）。
+        这两项**没有**字符集白名单 —— 第三方片段（GA4 / Pixel / Clarity / Hotjar /
+        客服浮窗）无法穷举形状，白名单必漏、转义则让脚本失效。安全责任在信任边界：
+        写入使用独立高权限码 project:script_update（普通项目更新权限不可写），
+        公开面没有写入路径。保存时只卡「不超长（16 KiB）+ 不含结构性标签
+        （<!DOCTYPE>/<html>/<head>/<body>）」。留空 = 产物里一个字节都不多。 *}
+    {{if canEditScripts}}
+    {{hsErr := .HeadScriptsError ?? ""}}
+    {{bsErr := .BodyScriptsError ?? ""}}
+    <form data-write method="post" hx-post="/admin/settings/scripts/save?project={{.Selected}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="card card-body">
+        <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+        <input type="hidden" name="projectId" value="{{.Selected}}">
+        <div data-write-status role="alert" hidden></div>
+        <div data-write-result hidden></div>
+        <h2>{{ t("cfgScriptsSec", "自定义脚本（高级）") }}</h2>
+        <div class="form-grid">
+            <div class="form-field form-field--wide">
+                <div class="field-label-row"><label for="set-head-scripts">{{ t("cfgHeadScripts", "自定义 Head 代码（高级）") }}</label></div>
+                <textarea class="form-textarea" id="set-head-scripts" name="headScripts" rows="5" maxlength="16384" spellcheck="false" placeholder="{{ t("cfgHeadCodeHint", "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/tag.js&#34; async&gt;&lt;/script&gt;") }}">{{.HeadScripts ?? ""}}</textarea>
+                {{if hsErr}}
+                <p class="badge badge-warning" role="alert">{{ t(hsErr, "自定义 Head 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB") }}</p>
+                {{end}}
+            </div>
+            <div class="form-field form-field--wide">
+                <div class="field-label-row"><label for="set-body-scripts">{{ t("cfgBodyScripts", "自定义 Body 代码（高级）") }}</label></div>
+                <textarea class="form-textarea" id="set-body-scripts" name="bodyScripts" rows="5" maxlength="16384" spellcheck="false" placeholder="{{ t("cfgBodyCodeHint", "留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/chat.js&#34; async&gt;&lt;/script&gt;") }}">{{.BodyScripts ?? ""}}</textarea>
+                {{if bsErr}}
+                <p class="badge badge-warning" role="alert">{{ t(bsErr, "自定义 Body 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB") }}</p>
+                {{end}}
+            </div>
+        </div>
+        <div class="action-row">
+            <button type="submit" class="btn btn-primary">{{ t("cfgSaveScripts", "保存脚本") }}</button>
+        </div>
+    </form>
+    {{end}}
 
     {* 语言分组（多语言 P3）：站点语言清单真源 project_locales，经 project 契约读写。
         行片段走 HTMX 服务端渲染（增/删一行即时回显），整表提交落库。

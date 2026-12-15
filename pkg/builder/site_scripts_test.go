@@ -262,6 +262,7 @@ func TestSiteScriptsEndToEndRender(t *testing.T) {
 		WithHeadScripts(siteScriptHeadSample),
 		WithBodyScripts(siteScriptBodySample),
 		WithLanguage("zh-CN"),
+		WithCompileMode(CompileModePublish),
 	)
 	if err != nil {
 		t.Fatalf("Compile: %v", err)

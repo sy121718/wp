@@ -36,6 +36,10 @@ const (
 	siteLocalesSavedFallback = "语言清单已保存。"
 )
 
+// siteScriptsPermCode 是站点自定义脚本写入的独立高权限码；
+// 它不在普通项目更新权限内，避免普通运营写入的脚本在超管预览时执行。
+const siteScriptsPermCode = "project:script_update"
+
 func buildURLPatternRows(configured map[string]string) []projectdto.URLPatternRowResp {
 	rows := make([]projectdto.URLPatternRowResp, 0, len(projectcontract.KnownURLKinds))
 	for _, kind := range projectcontract.KnownURLKinds {
@@ -77,6 +81,7 @@ func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) {
 
 func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *web.Ctx, selected string) *projectdto.SiteSettingsPageResp {
 	data := &projectdto.SiteSettingsPageResp{}
+	data.CanEditScripts = pageview.PageFacts(c).PermSet[siteScriptsPermCode]
 	projects, err := h.projects.List(c.Request().Context())
 	if err != nil {
 
@@ -259,23 +264,6 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 		searchConsoleToken = token
 	}
 
-	rawHead := strings.TrimSpace(form.HeadScripts)
-	rawBody := strings.TrimSpace(form.BodyScripts)
-	headScripts, headOK := builder.NormalizeHeadScripts(rawHead)
-	bodyScripts, bodyOK := builder.NormalizeBodyScripts(rawBody)
-	if rawHead != "" && !headOK {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
-			facing.NewMessage(projectenums.SiteSettingsHeadScriptsInvalid,
-				"自定义 Head 代码不合法：不能包含 DOCTYPE / html / head / body 这类结构性标签，且不超过 16 KiB"))
-		return
-	}
-	if rawBody != "" && !bodyOK {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
-			facing.NewMessage(projectenums.SiteSettingsBodyScriptsInvalid,
-				"自定义 Body 代码不合法：不能包含 DOCTYPE / html / head / body 这类结构性标签，且不超过 16 KiB"))
-		return
-	}
-
 	baseCents, baseErr := projectdto.ParseYuanToCents(form.ShippingBaseFee)
 	if baseErr != nil {
 		projectJump(c, false, projectMsgOf(projectenums.ErrShippingBaseFeeInvalid, "基础运费金额不合法（负数 / 非数字 / 超上限）"))
@@ -307,8 +295,6 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 		SearchConsoleVerification: searchConsoleToken,
 		IndexNowKey:               strings.TrimSpace(form.IndexNowKey),
 
-		HeadScripts:  headScripts,
-		BodyScripts:  bodyScripts,
 		NotFoundHTML: notFoundHTML,
 		SitemapMode:  sitemapModeOfForm(form.SitemapMode),
 		URLPatterns:  patterns,
@@ -329,6 +315,60 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 		return
 	}
 
+	h.markPagesStaleForSiteSettingsChange(c.Request().Context(), projectID, settingsChanged)
+	projectJump(c, true, siteSettingsSavedMsg)
+}
+
+// SaveSiteScripts 保存站点自定义 Head / Body 脚本（独立高权限写端点）。
+func (h *siteSettingsAdminHandle) SaveSiteScripts(c *web.Ctx) {
+	form, err := binding.ParseForm[projectdto.SiteScriptsForm](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
+		return
+	}
+	projectID := strings.TrimSpace(form.ProjectID)
+	if projectID == "" {
+		projectJump(c, false, projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程"))
+		return
+	}
+	project, err := h.projects.Detail(c.Request().Context(), &projectcontract.DetailReq{ID: projectID})
+	if err != nil || project == nil {
+		if err != nil {
+			logger.Scene("settings").With("project", projectID).Error(err, "读取站点工程失败")
+		}
+		projectJump(c, false, projectMsgOf(projectenums.ErrProjectNotFound, "站点工程不存在"))
+		return
+	}
+
+	rawHead := strings.TrimSpace(form.HeadScripts)
+	rawBody := strings.TrimSpace(form.BodyScripts)
+	headScripts, headOK := builder.NormalizeHeadScripts(rawHead)
+	bodyScripts, bodyOK := builder.NormalizeBodyScripts(rawBody)
+	if rawHead != "" && !headOK {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
+			facing.NewMessage(projectenums.SiteSettingsHeadScriptsInvalid,
+				"自定义 Head 代码不合法：不能包含 DOCTYPE / html / head / body 这类结构性标签，且不超过 16 KiB"))
+		return
+	}
+	if rawBody != "" && !bodyOK {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
+			facing.NewMessage(projectenums.SiteSettingsBodyScriptsInvalid,
+				"自定义 Body 代码不合法：不能包含 DOCTYPE / html / head / body 这类结构性标签，且不超过 16 KiB"))
+		return
+	}
+
+	settingsJSON, serr := mergeSiteScripts(project.Settings, headScripts, bodyScripts)
+	if serr != nil {
+		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, serr))
+		return
+	}
+	settingsChanged := siteSettingsDiffer(project.Settings, settingsJSON)
+	if _, uerr := h.projects.Update(c.Request().Context(), &projectcontract.UpdateReq{
+		ID: projectID, Name: project.Name, Settings: settingsJSON,
+	}); uerr != nil {
+		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, uerr))
+		return
+	}
 	h.markPagesStaleForSiteSettingsChange(c.Request().Context(), projectID, settingsChanged)
 	projectJump(c, true, siteSettingsSavedMsg)
 }
@@ -434,16 +474,40 @@ func mergeSiteSettings(raw json.RawMessage, fields projectcontract.SiteSettings)
 		return nil, err
 	}
 
-	if err := setString("headScripts", fields.HeadScripts); err != nil {
-		return nil, err
-	}
-	if err := setString("bodyScripts", fields.BodyScripts); err != nil {
-		return nil, err
-	}
 	if err := setString("notFoundHtml", fields.NotFoundHTML); err != nil {
 		return nil, err
 	}
 	if err := setString("sitemapMode", fields.SitemapMode); err != nil {
+		return nil, err
+	}
+	return json.Marshal(obj)
+}
+
+// mergeSiteScripts 只更新站点自定义脚本两个键，其他设置原样保留；
+// 空值删除对应键（清空 = 停止注入）。
+func mergeSiteScripts(raw json.RawMessage, headScripts, bodyScripts string) (json.RawMessage, error) {
+	obj := map[string]json.RawMessage{}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &obj); err != nil {
+			return nil, err
+		}
+	}
+	setString := func(key, value string) error {
+		if value == "" {
+			delete(obj, key)
+			return nil
+		}
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return err
+		}
+		obj[key] = encoded
+		return nil
+	}
+	if err := setString("headScripts", headScripts); err != nil {
+		return nil, err
+	}
+	if err := setString("bodyScripts", bodyScripts); err != nil {
 		return nil, err
 	}
 	return json.Marshal(obj)

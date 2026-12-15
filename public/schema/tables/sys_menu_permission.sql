@@ -354,4 +354,9 @@ INSERT INTO public.sys_menu_permission VALUES
 	(294, 319, 'user:customer_create', '2026-12-09 00:00:00+00', '2026-12-09 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
+INSERT INTO public.sys_menu_permission VALUES
+	(295, 329, 'project:script_update', '2026-12-15 00:00:00+00', '2026-12-15 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
+
 SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menu_permission), true);

@@ -569,4 +569,9 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8438, 'p', '1', '/api/customer/create', 'POST', 'user:customer_create', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
+INSERT INTO public.sys_casbin_rule VALUES
+	(8439, 'p', '1', '/admin/settings/scripts/save', 'POST', 'project:script_update', NULL, NULL)
+ON CONFLICT DO NOTHING;
+
+
 SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);

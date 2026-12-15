@@ -818,9 +818,14 @@ func RenderDocument(c *CompiledPage) (string, error) {
 	}
 	tracking := c.TrackConfig + c.TrackSource
 	ga4Head := c.GA4Head
+	headScripts := c.HeadScripts
+	bodyScripts := c.BodyScripts
 	if c.PreviewReadOnly {
+		// 后台预览与画布同源渲染，站点级自定义脚本必须彻底剥离，避免低权限运营写入的脚本在超管预览时执行。
 		tracking = ""
 		ga4Head = ""
+		headScripts = ""
+		bodyScripts = ""
 	}
 	fullCSS := c.CSS
 	if uiCSS != "" {
@@ -848,8 +853,8 @@ func RenderDocument(c *CompiledPage) (string, error) {
 		GA4Head:           ga4Head,
 		SearchConsoleHead: c.SearchConsoleHead,
 
-		HeadScripts:  c.HeadScripts,
-		BodyScripts:  c.BodyScripts,
+		HeadScripts:  headScripts,
+		BodyScripts:  bodyScripts,
 		BodyClass:    strings.Join(c.BodyClasses, " "),
 		HTML:         c.HTML,
 		CSS:          fullCSS,

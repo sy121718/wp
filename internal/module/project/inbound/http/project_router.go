@@ -140,6 +140,9 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 
 		adminPages.Fragment().POST("/settings/save", mw.CasbinMiddlewareForPath("/api/project/update"), settings.SaveSiteSettings).Name("admin.project.settingsSave")
 
+		// 站点脚本会在访客页执行：写权限独立为高权限码，不能随普通项目更新权限下放。
+		adminPages.Fragment().POST("/settings/scripts/save", mw.CasbinMiddlewareForPath("/admin/settings/scripts/save"), settings.SaveSiteScripts).Name("admin.project.settingsScriptsSave")
+
 		adminPages.Fragment().POST("/settings/locales/rows", mw.CasbinMiddlewareForPath("/api/project/update"),
 			settings.LocaleRowsFragment).Name("admin.project.settingsLocalesRows")
 

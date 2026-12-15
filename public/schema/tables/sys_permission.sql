@@ -585,4 +585,9 @@ INSERT INTO public.sys_permission VALUES
 	(758, 'user:customer_create', '新建客户', 'user', '/api/customer/create', 'POST', 1, NULL, 0, '2026-12-09 00:00:00+00', 0, '2026-12-09 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
+INSERT INTO public.sys_permission VALUES
+	(759, 'project:script_update', '修改站点脚本', 'project', '/admin/settings/scripts/save', 'POST', 1, '站点自定义脚本会在访客页执行，独立于普通项目更新权限', 0, '2026-12-15 00:00:00+00', 0, '2026-12-15 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
+
 SELECT pg_catalog.setval('public.sys_permission_id_seq', (SELECT MAX(id) FROM public.sys_permission), true);

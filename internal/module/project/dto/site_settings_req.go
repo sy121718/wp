@@ -20,9 +20,6 @@ type SiteSettingsForm struct {
 	NotFoundHTML              string `form:"notFoundHtml"`
 	SitemapMode               string `form:"sitemapMode"`
 
-	HeadScripts string `form:"headScripts"`
-	BodyScripts string `form:"bodyScripts"`
-
 	ShippingBaseFee       string `form:"shippingBaseFee"`
 	ShippingFreeThreshold string `form:"shippingFreeThreshold"`
 
@@ -35,6 +32,14 @@ type SiteSettingsForm struct {
 	URLPatternCategory        string `form:"urlPattern_product_category"`
 	URLPatternBrand           string `form:"urlPattern_product_brand"`
 	URLPatternTag             string `form:"urlPattern_product_tag"`
+}
+
+// SiteScriptsForm 是站点自定义脚本（Head / Body）的独立写表单。
+// 脚本会在访客页执行，其写权限独立于普通项目更新权限，由专用高权限码守卫。
+type SiteScriptsForm struct {
+	ProjectID   string `form:"projectId"`
+	HeadScripts string `form:"headScripts"`
+	BodyScripts string `form:"bodyScripts"`
 }
 
 // URLPatterns 把静态字段还原成「种类 → 路径模式」，键名与 projectcontract.KnownURLKinds 一致。

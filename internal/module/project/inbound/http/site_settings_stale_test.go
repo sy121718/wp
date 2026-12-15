@@ -35,22 +35,15 @@ func TestMarkPagesStaleForSiteSettingsChange(t *testing.T) {
 func TestMergeSiteSettingsDetectsBuildVisibleChange(t *testing.T) {
 	raw := []byte(`{"headScripts":"<script>a</script>","siteName":"旧名"}`)
 
-	same, err := mergeSiteSettings(raw, projectcontract.SiteSettings{
-		HeadScripts: "<script>a</script>",
-		SiteName:    "旧名",
-	})
+	same, err := mergeSiteSettings(raw, projectcontract.SiteSettings{SiteName: "旧名"})
 	if err != nil {
 		t.Fatalf("合并失败: %v", err)
 	}
-
 	if siteSettingsDiffer(raw, same) {
 		t.Fatalf("同一份输入应判定为未变化：\n前 %s\n后 %s", raw, same)
 	}
 
-	changed, err := mergeSiteSettings(raw, projectcontract.SiteSettings{
-		HeadScripts: "<script>b</script>",
-		SiteName:    "旧名",
-	})
+	changed, err := mergeSiteScripts(raw, "<script>b</script>", "")
 	if err != nil {
 		t.Fatalf("合并失败: %v", err)
 	}

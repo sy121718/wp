@@ -65,6 +65,7 @@ func siteSettingsScriptsData() map[string]any {
 		"LocaleSaved":               false,
 		"LangURLOffWarning":         false,
 		"LangURLMode":               "off",
+		"CanEditScripts":            true,
 	}
 }
 
@@ -140,16 +141,11 @@ func TestSiteSettingsTemplateRendersWithoutSiteScriptsKeys(t *testing.T) {
 	}
 }
 
-func TestMergeSiteSettingsSiteScripts(t *testing.T) {
+func TestMergeSiteScripts(t *testing.T) {
 	raw := json.RawMessage(`{"siteName":"旧站名","indexNowKey":"keep-me","unknownKey":"别家模块写的"}`)
-	got, err := mergeSiteSettings(raw, projectcontract.SiteSettings{
-		SiteName:    "旧站名",
-		IndexNowKey: "keep-me",
-		HeadScripts: siteSettingsScriptsSample,
-		BodyScripts: "",
-	})
+	got, err := mergeSiteScripts(raw, siteSettingsScriptsSample, "")
 	if err != nil {
-		t.Fatalf("mergeSiteSettings: %v", err)
+		t.Fatalf("mergeSiteScripts: %v", err)
 	}
 	var obj map[string]json.RawMessage
 	if err := json.Unmarshal(got, &obj); err != nil {
@@ -170,5 +166,36 @@ func TestMergeSiteSettingsSiteScripts(t *testing.T) {
 	}
 	if _, ok := obj["indexNowKey"]; !ok {
 		t.Errorf("本页管的其它键被误删")
+	}
+}
+
+func TestMergeSiteSettingsLeavesSiteScriptsUntouched(t *testing.T) {
+	raw := json.RawMessage(`{"headScripts":"<script>h</script>","bodyScripts":"<script>b</script>","siteName":"旧站名"}`)
+	got, err := mergeSiteSettings(raw, projectcontract.SiteSettings{SiteName: "新站名"})
+	if err != nil {
+		t.Fatalf("mergeSiteSettings: %v", err)
+	}
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(got, &obj); err != nil {
+		t.Fatalf("合并结果不是 JSON 对象: %v", err)
+	}
+	var head, body string
+	if err := json.Unmarshal(obj["headScripts"], &head); err != nil || head != "<script>h</script>" {
+		t.Errorf("主设置保存不应改动 headScripts: %s (%v)", obj["headScripts"], err)
+	}
+	if err := json.Unmarshal(obj["bodyScripts"], &body); err != nil || body != "<script>b</script>" {
+		t.Errorf("主设置保存不应改动 bodyScripts: %s (%v)", obj["bodyScripts"], err)
+	}
+}
+
+func TestSiteSettingsTemplateHidesScriptsFormWithoutPermission(t *testing.T) {
+	data := siteSettingsScriptsData()
+	data["CanEditScripts"] = false
+	out := renderSiteSettings(t, data)
+	if strings.Contains(out, `name="headScripts"`) || strings.Contains(out, `name="bodyScripts"`) {
+		t.Fatalf("无 project:script_update 权限时不应渲染脚本写表单")
+	}
+	if !strings.Contains(out, "</html>") {
+		t.Fatalf("隐藏脚本表单后页面应完整渲染")
 	}
 }
