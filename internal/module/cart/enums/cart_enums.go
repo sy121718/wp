@@ -55,6 +55,12 @@ const (
 
 const ErrInternal = "ErrCartInternal"
 
+// ErrRecoveryOff 表示弃购挽回（或召回券）未开启。
+const ErrRecoveryOff = "ErrRecoveryOff"
+
+// ErrRecoveryCool 表示同一快照在冷却期内重复发挽回邮件。
+const ErrRecoveryCool = "ErrRecoveryCool"
+
 var UserFacingMessages = []string{
 	MsgCartUpdated, MsgCartCleared,
 	ErrInvalidParam, ErrProjectRequired, ErrVariantRequired,
@@ -62,6 +68,8 @@ var UserFacingMessages = []string{
 	ErrVariantNotFound, ErrOutOfStock,
 	ErrEmailRequired, ErrEmailInvalid, ErrNameRequired, ErrPhoneRequired, ErrAddressRequired,
 	ErrPaymentFailed,
+	ErrRecoveryOff,
+	ErrRecoveryCool,
 	ErrInternal,
 }
 

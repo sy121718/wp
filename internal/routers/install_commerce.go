@@ -69,6 +69,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Guest:          users,
 		Webhooks:       w.webhooks.Service,
 		FX:             w.fx.Service,
+		Mail:           w.mail.Service,
 		Corrections:    w.corrections.Service,
 		Membership:     members,
 		LinkMembership: w.membership.LinkPurchaseSource(),
@@ -129,6 +130,8 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Product:        products,
 		Membership:     members,
 		ShippingPolicy: projects,
+		Projects:       projects,
+		Mail:           w.mail.Service,
 		PublicMiddleware: []web.Middleware{
 			userhttp.VisitorIdentityMiddleware(users),
 			userhttp.VisitorCSRFMiddleware(),

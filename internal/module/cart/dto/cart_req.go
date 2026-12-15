@@ -16,22 +16,25 @@ type TrackCookies struct {
 }
 
 type CartAddReq struct {
-	ProjectID string `json:"projectId" form:"projectId" binding:"required,uuid"`
-	VariantID string `json:"variantId" form:"variantId" binding:"required,uuid"`
-	Quantity  int    `json:"quantity" form:"quantity"`
-	Cookie    string `json:"-" form:"-"`
+	ProjectID  string `json:"projectId" form:"projectId" binding:"required,uuid"`
+	VariantID  string `json:"variantId" form:"variantId" binding:"required,uuid"`
+	Quantity   int    `json:"quantity" form:"quantity"`
+	Cookie     string `json:"-" form:"-"`
+	VisitorKey string `json:"-" form:"-"`
 }
 
 type CartSetQuantityReq struct {
-	ProjectID string `json:"projectId" form:"projectId" binding:"required,uuid"`
-	VariantID string `json:"variantId" form:"variantId" binding:"required,uuid"`
-	Quantity  *int   `json:"quantity" form:"quantity" binding:"required"`
-	Cookie    string `json:"-" form:"-"`
+	ProjectID  string `json:"projectId" form:"projectId" binding:"required,uuid"`
+	VariantID  string `json:"variantId" form:"variantId" binding:"required,uuid"`
+	Quantity   *int   `json:"quantity" form:"quantity" binding:"required"`
+	Cookie     string `json:"-" form:"-"`
+	VisitorKey string `json:"-" form:"-"`
 }
 
 type CartViewReq struct {
-	ProjectID string `json:"projectId" form:"projectId" binding:"required,uuid"`
-	Cookie    string `json:"-" form:"-"`
+	ProjectID  string `json:"projectId" form:"projectId" binding:"required,uuid"`
+	Cookie     string `json:"-" form:"-"`
+	VisitorKey string `json:"-" form:"-"`
 }
 
 type CartCheckoutReq struct {

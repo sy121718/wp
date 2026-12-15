@@ -155,6 +155,22 @@
       "remark": ""
     },
     {
+      "key": "ErrRecoveryCool",
+      "value": "该访客 24 小时内已发过挽回邮件，请稍后再试",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "ErrRecoveryOff",
+      "value": "弃购挽回未开启：请在弃购设置里打开挽回与召回券",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
       "key": "MsgCartCbDone",
       "value": "回调已入账",
       "scope": "response",
@@ -217,6 +233,302 @@
       "httpCode": 200,
       "category": "cart",
       "remark": ""
+    },
+    {
+      "key": "crtAdvAbandoned",
+      "value": "已弃购",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvActive",
+      "value": "进行中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvCompleted",
+      "value": "已下单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvEmpty",
+      "value": "还没有购物车快照。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvFilter",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvItems",
+      "value": "商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvKinds",
+      "value": "种",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvLast",
+      "value": "最后活跃",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvPieces",
+      "value": "件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvProject",
+      "value": "站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvTitle",
+      "value": "弃购购物车",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvTotal",
+      "value": "金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvVisitor",
+      "value": "访客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtRcvCol",
+      "value": "挽回",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtRcvCoupon",
+      "value": "生成召回券",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtRcvEmail",
+      "value": "发挽回邮件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-email"
+    },
+    {
+      "key": "crtRcvSent",
+      "value": "已发邮件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-email"
+    },
+    {
+      "key": "crtSetMinHint",
+      "value": "购物车最后活跃超过该分钟数仍未下单即视为弃购（5–10080）。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-settings"
+    },
+    {
+      "key": "crtSetMinutes",
+      "value": "判定弃购时长（分钟）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-settings"
+    },
+    {
+      "key": "crtSetRecAmount",
+      "value": "券面额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecCoupon",
+      "value": "允许生成召回优惠券",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecDays",
+      "value": "有效期（天）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecEmail",
+      "value": "允许发挽回邮件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecFixed",
+      "value": "固定金额减免（分）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecOn",
+      "value": "允许对弃购购物车发起挽回",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecPct",
+      "value": "按百分比折扣",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecTpl",
+      "value": "挽回邮件模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecType",
+      "value": "召回券类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetTitle",
+      "value": "弃购设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-settings"
+    },
+    {
+      "key": "crtSetTplHint",
+      "value": "发挽回邮件时自动套用这里选中的邮件模板，可用变量见邮件模板说明。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetTrack",
+      "value": "启用购物车快照追踪（用于统计弃购）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-settings"
+    },
+    {
+      "key": "crtSetTrackHint",
+      "value": "关闭后不再写入新的购物车快照；已有快照保留。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-settings"
+    },
+    {
+      "key": "crtStatAband",
+      "value": "已弃购",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-stats"
+    },
+    {
+      "key": "crtStatActive",
+      "value": "进行中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-stats"
+    },
+    {
+      "key": "crtStatDone",
+      "value": "已下单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-stats"
     }
   ]
 }

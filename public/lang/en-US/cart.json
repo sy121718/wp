@@ -155,6 +155,22 @@
       "remark": ""
     },
     {
+      "key": "ErrRecoveryCool",
+      "value": "A recovery email was already sent to this visitor within 24 hours",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "ErrRecoveryOff",
+      "value": "Abandonment recovery is off: enable recovery and recovery coupons in the settings",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
       "key": "MsgCartCbDone",
       "value": "Callback applied",
       "scope": "response",
@@ -217,6 +233,302 @@
       "httpCode": 200,
       "category": "cart",
       "remark": ""
+    },
+    {
+      "key": "crtAdvAbandoned",
+      "value": "Abandoned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvActive",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvCompleted",
+      "value": "Ordered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvEmpty",
+      "value": "No cart snapshots yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvFilter",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvItems",
+      "value": "Items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvKinds",
+      "value": "kinds",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvLast",
+      "value": "Last active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvPieces",
+      "value": "items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvProject",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvTitle",
+      "value": "Abandoned carts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvTotal",
+      "value": "Amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtAdvVisitor",
+      "value": "Visitor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtRcvCol",
+      "value": "Recovery",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtRcvCoupon",
+      "value": "Create recovery coupon",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtRcvEmail",
+      "value": "Send recovery email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-email"
+    },
+    {
+      "key": "crtRcvSent",
+      "value": "Email sent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-email"
+    },
+    {
+      "key": "crtSetMinHint",
+      "value": "A cart with no order after this many minutes since last activity counts as abandoned (5–10080).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-settings"
+    },
+    {
+      "key": "crtSetMinutes",
+      "value": "Abandon after (minutes)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-settings"
+    },
+    {
+      "key": "crtSetRecAmount",
+      "value": "Coupon amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecCoupon",
+      "value": "Allow creating recovery coupons",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecDays",
+      "value": "Valid for (days)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecEmail",
+      "value": "Allow recovery emails",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecFixed",
+      "value": "Fixed amount off (cents)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecOn",
+      "value": "Allow recovery actions on abandoned carts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecPct",
+      "value": "Percentage off",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecTpl",
+      "value": "Recovery email template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetRecType",
+      "value": "Recovery coupon type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetTitle",
+      "value": "Abandonment settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-settings"
+    },
+    {
+      "key": "crtSetTplHint",
+      "value": "Recovery emails automatically use the template selected here; see the template editor for available variables.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery"
+    },
+    {
+      "key": "crtSetTrack",
+      "value": "Track cart snapshots (used for abandonment stats)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-settings"
+    },
+    {
+      "key": "crtSetTrackHint",
+      "value": "When off, no new cart snapshots are written; existing snapshots are kept.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-settings"
+    },
+    {
+      "key": "crtStatAband",
+      "value": "Abandoned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-stats"
+    },
+    {
+      "key": "crtStatActive",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-stats"
+    },
+    {
+      "key": "crtStatDone",
+      "value": "Ordered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-stats"
     }
   ]
 }

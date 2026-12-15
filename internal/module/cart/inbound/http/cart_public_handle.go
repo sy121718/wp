@@ -42,6 +42,7 @@ func (h *CartPublicHandle) Add(c *web.Ctx) {
 		return
 	}
 	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
+	req.VisitorKey = requestCookie(c, "gw_vis")
 	data, err := h.svc.Add(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "cart", err)
@@ -61,6 +62,7 @@ func (h *CartPublicHandle) SetQuantity(c *web.Ctx) {
 		return
 	}
 	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
+	req.VisitorKey = requestCookie(c, "gw_vis")
 	data, err := h.svc.SetQuantity(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "cart", err)
@@ -80,6 +82,7 @@ func (h *CartPublicHandle) Clear(c *web.Ctx) {
 		return
 	}
 	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
+	req.VisitorKey = requestCookie(c, "gw_vis")
 	data, err := h.svc.Clear(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailScene(c, "cart", err)

@@ -7,6 +7,7 @@ import (
 	"go_wp/config"
 	cartservice "go_wp/internal/module/cart/service"
 	membershipcontract "go_wp/internal/module/membership/contract"
+	mailcontract "go_wp/internal/module/mail/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	paymentcontract "go_wp/internal/module/payment/contract"
 	productcontract "go_wp/internal/module/product/contract"
@@ -41,6 +42,8 @@ type CartDeps struct {
 	Product          productcontract.VariantSnapshotPort
 	Membership       membershipcontract.Reader
 	ShippingPolicy   projectcontract.ShippingPolicyReader
+	Projects         projectcontract.ProjectLister
+	Mail             mailcontract.MailService
 	PublicMiddleware []web.Middleware
 }
 
@@ -58,6 +61,7 @@ func NewCartModule(d CartDeps) *CartModule {
 			d.Orders, d.Product,
 			d.Payments, cookieSecret,
 			d.Membership, d.ShippingPolicy,
+			d.Platform.DB, d.Mail,
 		),
 		Deps: d,
 	}
@@ -75,6 +79,14 @@ func (m *CartModule) Setup() {
 	g.Group("").Fragment().GET("", mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)
 	ui := g.Group("/ui").Fragment()
 	data := g.JSON()
+	// 后台「弃购购物车」列表页。
+	if p.AdminPages != nil {
+		ah := &CartAdminHandle{svc: m.Service, projects: m.Deps.Projects}
+		p.AdminPages.GET("/cart/abandoned", mw.PageAuthz("/admin/cart/abandoned"), ah.AbandonedCartsPage).Name("admin.cart.abandoned")
+		p.AdminPages.Fragment().POST("/cart/abandoned/settings/save", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/settings/save"), ah.CartSettingsSave).Name("admin.cart.abandonedSettingsSave")
+		p.AdminPages.Fragment().POST("/cart/abandoned/coupon", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/coupon"), ah.RecoveryCoupon).Name("admin.cart.abandonedCoupon")
+		p.AdminPages.Fragment().POST("/cart/abandoned/email", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/email"), ah.RecoveryEmail).Name("admin.cart.abandonedEmail")
+	}
 	// 同一操作的两种响应共用原有每 IP 限额，不因增加界面路径而另开桶。
 	post := func(path string, handler any) {
 		limit := mw.OperationRateLimitMiddleware(requestsPerMinute, time.Minute)

@@ -391,6 +391,8 @@ ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_menus VALUES
 	(293, 'order:overview', '订单概览', 96, 2, '/admin/orders/overview', '', '', 'chart-line', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeOvTitle'),
 	(294, 'order:settings_view', '订单设置', 96, 2, '/admin/orders/settings', '', '', 'settings', 1, 0, 0, 1, 5, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'oeSetTitle'),
+	(325, 'order:abandoned_view', '弃购购物车', 96, 2, '/admin/cart/abandoned', '', '', 'shopping-cart', 1, 0, 0, 1, 6, NULL, 0, '2026-12-05 00:00:00+00', 0, '2026-12-05 00:00:00+00', NULL, 'crtAdvTitle'),
+	(326, 'order:discount_list', '折扣规则', 96, 2, '/admin/discounts', '', '', 'tag', 1, 0, 0, 1, 7, NULL, 0, '2026-12-06 00:00:00+00', 0, '2026-12-06 00:00:00+00', NULL, 'discTitle'),
 	(295, 'product:overview', '商品概览', 95, 2, '/admin/products/overview', '', '', 'chart-bar', 1, 0, 0, 1, 0, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'prdOvTitle'),
 	(296, 'inventory:outbound_list', '待出库', 2, 2, '/admin/inventory/outbound', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'odOutTitle'),
 	(297, 'inventory:return_inbound_list', '退货入库', 2, 2, '/admin/inventory/return-inbound', '', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00', NULL, 'odRetTitle')

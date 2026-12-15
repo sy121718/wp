@@ -29,6 +29,7 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 	if !strings.Contains(email, "@") || len(email) < 3 {
 		return nil, cartenums.Err(cartenums.ErrEmailInvalid)
 	}
+	s.rememberCartEmail(ctx, projectID, req.Tracking.Visitor, email)
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
 		return nil, cartenums.Err(cartenums.ErrNameRequired)
@@ -160,6 +161,7 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 		res.Status, res.Paid = current.Status, current.PaidAt != nil
 	}
 	res.Action, res.Cookie = action, s.emptyCookie()
+	s.markCartCompleted(ctx, projectID, req.Tracking.Visitor)
 	return res, nil
 }
 
