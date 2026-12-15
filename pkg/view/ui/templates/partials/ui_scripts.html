@@ -2,64 +2,64 @@
    顺序为 htmx → 助手 → 控件 → 扫描入口。访问面仍由 builder 按能力裁剪。
    htmx 排在最前：wp-htmx.js 将换页事件接入统一控件扫描，后台局部刷新
    都建立在它之上（原先从 CDN 引，CDN 不可达时下拉/抽屉/按钮会静默退化成整页刷新）。 *}
-<script src="/static/js/ui/htmx.min.js"></script>
-<script src="/static/js/ui/site-actions.js"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/htmx.min.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/site-actions.js?v=%s", (.["jsVer"]))) }}"></script>
 {* 控件层与 HTMX 之间唯一的协议层（T54-B 合并 write-base + htmx-bridge）：
    普通表单由 HTMX 原生编码，本文件接 CSRF、HTML 校验、错误区与成功动作；
    控件广播 wb:rescan，本文件转成 htmx.process；交换后广播 wb:content-ready。
    没有 htmx 时桥部分整体早退，控件因此不依赖传输层。
    复杂编辑器按明确声明提供 JSON 请求对象，不加载通用 JSON→DOM 解释器。 *}
-<script src="/static/js/ui/wp-htmx.js"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/wp-htmx.js?v=%s", (.["jsVer"]))) }}"></script>
 {* 放行 [data-requires-js] 的写按钮：排在控件基座之前 —— 首屏那批按钮要尽早可见，
    不必等 index.js 的控件扫描跑完。 *}
-<script src="/static/js/ui/requires_js.js"></script>
-<script src="/static/js/ui/_util.js"></script>
-<script src="/static/js/ui/primitives.js"></script>
-<script src="/static/js/ui/icons-loader.js"></script>
-<script src="/static/js/ui/select.js"></script>
-<script src="/static/js/ui/daterange.js"></script>
-<script src="/static/js/ui/auto_filter.js"></script>
-<script src="/static/js/ui/drawer.js"></script>
-<script src="/static/js/ui/iconfield.js"></script>
-<script src="/static/js/ui/colorfield.js"></script>
-<script src="/static/js/ui/busy.js"></script>
-<script src="/static/js/ui/confirm.js"></script>
-<script src="/static/js/ui/modal.js"></script>
-<script src="/static/js/ui/toast.js"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/requires_js.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/_util.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/primitives.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/icons-loader.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/select.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/daterange.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/auto_filter.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/drawer.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/iconfield.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/colorfield.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/busy.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/confirm.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/modal.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/toast.js?v=%s", (.["jsVer"]))) }}"></script>
 {* 表单字段条件显示（core.form 的 data-show-if-*）：未命中字段挂 disabled 不参与提交。 *}
-<script src="/static/js/ui/showif.js"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/showif.js?v=%s", (.["jsVer"]))) }}"></script>
 {* HTMX 全局进度与请求生命周期反馈：后台与工作台共用同一条 [data-hx-progress]。
    排在 busy / toast 之后 —— 它复用 WBUI.busy 的忙碌态收尾与 WBUI.toast 的失败提示；
    被 write-base 认领的请求只计数、不碰其 aria-busy。 *}
-<script src="/static/js/ui/htmx-progress.js"></script>
-<script src="/static/js/ui/themetoggle.js"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/htmx-progress.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/themetoggle.js?v=%s", (.["jsVer"]))) }}"></script>
 {* 重型按需控件（ai-fab / daterange / mediafield / datarule-editor / perm-tree 等）：
    经 WBUI.lazy 按交互点击或 DOM 出现动态 import，不再在每个后台页面首屏同步加载。 *}
-<script src="/static/js/ui/lazy-controls.js"></script>
-<script src="/static/js/ui/product-category-tree.js"></script>
-<script src="/static/js/ui/product-tag-hits.js"></script>
-<script src="/static/js/ui/product-preview.js"></script>
-<script src="/static/js/ui/product-display.js"></script>
-<script src="/static/js/ui/tree-table.js"></script>
-<script src="/static/js/ui/preview-thumb.js"></script>
-<script src="/static/js/ui/preview-zoom.js"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/lazy-controls.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/product-category-tree.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/product-tag-hits.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/product-preview.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/product-display.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/tree-table.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/preview-thumb.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/preview-zoom.js?v=%s", (.["jsVer"]))) }}"></script>
 {* 声明式微控件：一对属性、零内联 JS。都排在 index.js 之前，靠控件扫描认领。 *}
-<script src="/static/js/ui/toggle_target.js"></script>
-<script src="/static/js/ui/check_count.js"></script>
-<script src="/static/js/ui/copy.js"></script>
-<script src="/static/js/ui/dirty_guard.js"></script>
-<script src="/static/js/ui/sse_zone.js"></script>
-<script src="/static/js/ui/tabs.js"></script>
-<script src="/static/js/ui/dropdown.js"></script>
-<script src="/static/js/ui/hovercard.js"></script>
-<script src="/static/js/ui/site-data.js"></script>
-<script src="/static/js/ui/site-catalog.js"></script>
-<script src="/static/js/ui/site-product.js"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/toggle_target.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/check_count.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/copy.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/dirty_guard.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/sse_zone.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/tabs.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/dropdown.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/hovercard.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/site-data.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/site-catalog.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/site-product.js?v=%s", (.["jsVer"]))) }}"></script>
 {* 通用组件的商品规格联动：监听 productSelector 派发的 sky:variant-change，原地替换
    绑定价格/划线价/SKU/主图的任意通用组件内容。只在页面出现 data-sky-variant-field 时按需注入。 *}
-<script src="/static/js/ui/site-variant.js"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/site-variant.js?v=%s", (.["jsVer"]))) }}"></script>
 {* 访问统计的分页 view 同步：切标签是纯前端动作，这脚本把当前 view 写回两张 GET
    表单的隐藏域（[data-view-input]）。排在 index.js 之前 ——
    它自己扫文档、不依赖控件注册表。 *}
-<script src="/static/js/ui/analytics-view.js"></script>
-<script src="/static/js/ui/index.js"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/analytics-view.js?v=%s", (.["jsVer"]))) }}"></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/index.js?v=%s", (.["jsVer"]))) }}"></script>

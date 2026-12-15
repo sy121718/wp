@@ -182,6 +182,9 @@ const (
 func renderGitignoreBlock(files []generated) string {
 	rels := make([]string, 0, len(files))
 	for _, f := range files {
+		if f.rel == staticEmbedManifestRel {
+			continue
+		}
 		rels = append(rels, "/"+filepath.ToSlash(f.rel))
 	}
 	sort.Strings(rels)
@@ -304,7 +307,49 @@ func buildAll(root string) ([]generated, error) {
 	if err != nil {
 		return nil, err
 	}
+	manifest, err := renderStaticEmbedManifest(root, fresh)
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, generated{rel: staticEmbedManifestRel, data: manifest})
 	return append(out, precompressed...), nil
+}
+
+const staticEmbedManifestRel = "internal/templates/static_embed_manifest.go"
+
+// renderStaticEmbedManifest 生成 internal/templates 静态资产的显式嵌入清单：
+// 排除 *.test.cjs 与 *.map，避免测试文件与 sourcemap 进入生产二进制。
+func renderStaticEmbedManifest(root string, fresh map[string][]byte) ([]byte, error) {
+	files, err := staticFiles(root, fresh)
+	if err != nil {
+		return nil, err
+	}
+	paths := make([]string, 0, len(files))
+	for _, f := range files {
+		if !strings.HasPrefix(f.repoRel, "internal/templates/static/") {
+			continue
+		}
+		if strings.HasSuffix(f.repoRel, ".test.cjs") || strings.HasSuffix(f.repoRel, ".map") ||
+			strings.HasSuffix(f.repoRel, ".gz") || strings.HasSuffix(f.repoRel, ".br") ||
+			strings.HasSuffix(f.repoRel, "_test.go") {
+			continue
+		}
+		paths = append(paths, strings.TrimPrefix(f.repoRel, "internal/templates/"))
+	}
+	sort.Strings(paths)
+	var b strings.Builder
+	b.WriteString("// 由 go run ./cmd/assetbuild 生成；请勿手改。\n")
+	b.WriteString("// 显式清单排除 *.test.cjs 与 *.map 进入生产二进制。\n")
+	b.WriteString("package templates\n\nimport \"embed\"\n\n")
+	for i := 0; i < len(paths); i += 8 {
+		end := i + 8
+		if end > len(paths) {
+			end = len(paths)
+		}
+		b.WriteString("//go:embed " + strings.Join(paths[i:end], " ") + "\n")
+	}
+	b.WriteString("var staticAssetsFS embed.FS\n")
+	return []byte(b.String()), nil
 }
 
 // buildTranspiledTS 把 tsTrees 里的每个 .ts 逐文件转译成同名 .js。
@@ -350,6 +395,10 @@ func buildTranspiledTS(root string) ([]generated, map[string][]byte, error) {
 			if rerr != nil {
 				return fmt.Errorf("读取 %s: %w", p, rerr)
 			}
+			// 经典全局脚本（enhance.ts 的 runSiteEnhancements 被生成代码按名调用）与
+			// 内联增强脚本（按 block.Fns 原名拼进 runSiteEnhancements）不能改标识符名。
+			preserveGlobals := strings.HasPrefix(tree.Key, "inline/") ||
+				(tree.Key == "js" && filepath.ToSlash(rel) == "enhance.ts")
 			res := api.Transform(string(raw), api.TransformOptions{
 				Loader:            api.LoaderTS,
 				Format:            api.FormatESModule,
@@ -357,10 +406,9 @@ func buildTranspiledTS(root string) ([]generated, map[string][]byte, error) {
 				Charset:           api.CharsetUTF8,
 				Sourcemap:         api.SourceMapNone,
 				Sourcefile:        filepath.ToSlash(filepath.Join(tree.Key, rel)),
-				MinifyWhitespace: true,
-				MinifySyntax:     true,
-				// 单文件转译不启用 MinifyIdentifiers：控件 vm 测试按导出/局部原名取符号，
-				// 且保留符号名有助于浏览器报错堆栈排查；editor-app bundle 仍启用全套压缩。
+				MinifyWhitespace:  true,
+				MinifySyntax:      true,
+				MinifyIdentifiers: !preserveGlobals,
 				// 浏览器直接加载这份产物：不允许注释/调试信息混进来。
 				LegalComments: api.LegalCommentsNone,
 			})

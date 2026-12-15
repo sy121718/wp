@@ -3,6 +3,31 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
+function stripModuleSyntax(src) {
+    const exported = [];
+    const body = src
+        .replace(/\bimport\s*\{([\s\S]*?)\}\s*from\s*["'][^"']+["']\s*;?/g, function (_, bindings) {
+            return bindings.split(',').map(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                return m ? 'var ' + m[2] + ' = typeof ' + m[1] + ' !== "undefined" ? ' + m[1] + ' : undefined;' : '';
+            }).join('');
+        })
+        .replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, function (_, list) {
+            list.split(',').forEach(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                if (m) exported.push([m[2], m[1]]);
+                else if (part.trim()) exported.push([part.trim(), part.trim()]);
+            });
+            return '';
+        })
+        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
+    const assign = exported.map(function (pair) {
+        return 'globalThis[' + JSON.stringify(pair[0]) + ']=' + pair[1] + ';';
+    }).join('');
+    return '(function(){\n' + body + '\n' + assign + '\n})();';
+}
+
+
 let geometryInspector, geometryJournal, geometryEpoch;
 const originalDocument = global.document;
 const originalDOMParser = global.DOMParser;
@@ -41,13 +66,10 @@ test.after(() => {
 
 function numberEditor(props = {}) {
     const node = { id: 'list-1', type: 'core.productList', props };
-    const panel = { contains: el => el.connected !== false };
+    const panel = { contains: el => el.connected !== false, addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; } };
     // 产物由 esbuild 生成：import 整句剥掉（引号已是双引号），导出是文末
     // `export { … };` 块；剥掉块后剩 `const inspectorMethods` —— vm 顶层 const
     // 不挂 context，改成 var。只换加载方式，断言不动。
-    const stripImports = source => source
-        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
-        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '');
     class HTMLInputElement {}
     const context = vm.createContext({
         console, WeakSet, Number, HTMLInputElement,
@@ -55,10 +77,8 @@ function numberEditor(props = {}) {
         commitGeometryEdit: geometryInspector.commitGeometryEdit,
         document: { getElementById: () => panel }
     });
-    vm.runInContext(stripImports(fs.readFileSync(__dirname + '/methods/controls/base.js', 'utf8'))
-        .replace(/\bexport\s+function\s/g, 'function '), context);
-    vm.runInContext(stripImports(fs.readFileSync(__dirname + '/methods/inspector.js', 'utf8'))
-        .replace(/\bconst\s+inspectorMethods\s*=/g, 'var inspectorMethods ='), context);
+    vm.runInContext(stripModuleSyntax(fs.readFileSync(__dirname + '/methods/controls/base.js', 'utf8')), context);
+    vm.runInContext(stripModuleSyntax(fs.readFileSync(__dirname + '/methods/inspector.js', 'utf8')), context);
     const wb = {
         selectedId: node.id, doc: { root: [node] }, history: [], undoStack: [], redoStack: [],
         saveState: 'saved', device: 'desktop',
@@ -83,7 +103,8 @@ function numberEditor(props = {}) {
             type: 'number', value, validity: { badInput: false },
             getAttribute(key) { return key === 'data-wb-path' ? path : key === 'data-wb-kind' ? 'number' : null; },
             hasAttribute(key) { return this.getAttribute(key) !== null; },
-            closest() { return this; }
+            closest() { return this; },
+            querySelector() { return null; },
         });
     }
     return { wb, panel, node, field };

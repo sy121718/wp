@@ -21,7 +21,9 @@
 <body{{ if .BodyClass }} class="{{ .BodyClass | unsafe }}"{{ end }}>
 {{ .HTML | unsafe }}
 {{ if .PreviewReadOnly }}<aside class="sky-preview-notice" role="status">{{ .PreviewNotice }}</aside>
-{{ end }}{{ if .EnhanceScript }}<script>{{ .EnhanceScript | unsafe }}</script>
+{{ end }}{{ if .PreviewReadOnly }}{{ if .EnhanceScript }}<script>{{ .EnhanceScript | unsafe }}</script>
+{{ end }}{{ else if .RuntimeScriptURL }}<script defer src="{{ .RuntimeScriptURL }}"></script>
+{{ else if .EnhanceScript }}<script>{{ .EnhanceScript | unsafe }}</script>
 {{ end }}{{ if .BodyScripts }}{{ .BodyScripts | unsafe }}
 {{ end }}</body>
 </html>

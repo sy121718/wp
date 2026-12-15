@@ -137,7 +137,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/editor-app/host.js
 /internal/templates/static/js/editor-app/host.js.gz
 /internal/templates/static/js/editor-app/index.js
-/internal/templates/static/js/editor-app/index.js.gz
 /internal/templates/static/js/editor-app/instance-actions.js
 /internal/templates/static/js/editor-app/methods/app-panels.js
 /internal/templates/static/js/editor-app/methods/app-panels.js.gz
@@ -161,7 +160,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/rich-editor/accordion.js
 /internal/templates/static/js/rich-editor/attachment.js
 /internal/templates/static/js/rich-editor/block-level.js
-/internal/templates/static/js/rich-editor/block-level.js.gz
 /internal/templates/static/js/rich-editor/dialog.js
 /internal/templates/static/js/rich-editor/horizontal-rule.js
 /internal/templates/static/js/rich-editor/image.js
@@ -185,9 +183,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/inventory_stock_import.js
 /internal/templates/static/js/ui/inventory_transfer.js
 /internal/templates/static/js/ui/product-edit.js
-/internal/templates/static/js/ui/product-edit.js.gz
 /internal/templates/static/js/ui/product_variant_write.js
-/internal/templates/static/js/ui/product_variant_write.js.gz
 /internal/templates/static/js/ui/site-commerce.js
 /internal/templates/static/js/ui/site-commerce.js.gz
 /internal/templates/static/js/ui/site-orders.js
@@ -245,7 +241,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/js/editor/geometry-transaction.js
 /pkg/builder/editor/assets/js/editor/geometry-visibility.js
 /pkg/builder/editor/assets/js/editor/geometry.js
-/pkg/builder/editor/assets/js/editor/geometry.js.gz
 /pkg/builder/editor/assets/js/editor/index.js
 /pkg/builder/editor/assets/js/editor/instance.js
 /pkg/builder/editor/assets/js/editor/media-url.js
@@ -267,7 +262,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/js/editor/methods/controls/imagecarousel.js
 /pkg/builder/editor/assets/js/editor/methods/controls/imagecarousel.js.gz
 /pkg/builder/editor/assets/js/editor/methods/controls/infoboxcarousel.js
-/pkg/builder/editor/assets/js/editor/methods/controls/infoboxcarousel.js.gz
 /pkg/builder/editor/assets/js/editor/methods/controls/media-field.js
 /pkg/builder/editor/assets/js/editor/methods/controls/media.js
 /pkg/builder/editor/assets/js/editor/methods/controls/media.js.gz
@@ -327,7 +321,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/compare-chart.js
 /pkg/view/ui/assets/js/ui/compare-chart.js.gz
 /pkg/view/ui/assets/js/ui/confirm.js
-/pkg/view/ui/assets/js/ui/confirm.js.gz
 /pkg/view/ui/assets/js/ui/copy.js
 /pkg/view/ui/assets/js/ui/customer_pick.js
 /pkg/view/ui/assets/js/ui/datarule-editor.js
@@ -339,7 +332,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/drawer.js.gz
 /pkg/view/ui/assets/js/ui/dropdown.js
 /pkg/view/ui/assets/js/ui/hovercard.js
-/pkg/view/ui/assets/js/ui/hovercard.js.gz
 /pkg/view/ui/assets/js/ui/htmx-progress.js
 /pkg/view/ui/assets/js/ui/htmx.min.js.gz
 /pkg/view/ui/assets/js/ui/iconfield.js
@@ -358,15 +350,12 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/perm-tree.js.gz
 /pkg/view/ui/assets/js/ui/preview-thumb.js
 /pkg/view/ui/assets/js/ui/preview-zoom.js
-/pkg/view/ui/assets/js/ui/preview-zoom.js.gz
 /pkg/view/ui/assets/js/ui/primitives.js
 /pkg/view/ui/assets/js/ui/primitives.js.gz
 /pkg/view/ui/assets/js/ui/product-attribute-values.js
 /pkg/view/ui/assets/js/ui/product-category-tree.js
-/pkg/view/ui/assets/js/ui/product-category-tree.js.gz
 /pkg/view/ui/assets/js/ui/product-display.js
 /pkg/view/ui/assets/js/ui/product-preview.js
-/pkg/view/ui/assets/js/ui/product-preview.js.gz
 /pkg/view/ui/assets/js/ui/product-tag-hits.js
 /pkg/view/ui/assets/js/ui/purchase_lines.js
 /pkg/view/ui/assets/js/ui/requires_js.js

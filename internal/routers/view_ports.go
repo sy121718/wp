@@ -4,6 +4,7 @@ import (
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
 	admincontract "go_wp/internal/module/admin/contract"
+	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	jetpkg "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -18,6 +19,7 @@ func wireViewPorts(router *web.Router, debug bool) {
 	// 模板 route() 的反查端口：只拿 Router.URL 这个只读函数值，不把路由表交给模板层。
 	jetpkg.SetRoutePort(router.URL, debug)
 	pageview.SetAdminPort(pageview.AdminPort{
+		AssetVersion: templates.StaticJSVersion,
 		CSRFToken: func(c *web.Ctx) string {
 			tok, err := builtin.EnsureCSRFToken(c)
 			if err != nil {

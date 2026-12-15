@@ -3,6 +3,31 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
+function stripModuleSyntax(src) {
+    const exported = [];
+    const body = src
+        .replace(/\bimport\s*\{([\s\S]*?)\}\s*from\s*["'][^"']+["']\s*;?/g, function (_, bindings) {
+            return bindings.split(',').map(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                return m ? 'var ' + m[2] + ' = typeof ' + m[1] + ' !== "undefined" ? ' + m[1] + ' : undefined;' : '';
+            }).join('');
+        })
+        .replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, function (_, list) {
+            list.split(',').forEach(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                if (m) exported.push([m[2], m[1]]);
+                else if (part.trim()) exported.push([part.trim(), part.trim()]);
+            });
+            return '';
+        })
+        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
+    const assign = exported.map(function (pair) {
+        return 'globalThis[' + JSON.stringify(pair[0]) + ']=' + pair[1] + ';';
+    }).join('');
+    return '(function(){\n' + body + '\n' + assign + '\n})();';
+}
+
+
 class Element {
     constructor(tag) { this.tagName = tag.toUpperCase(); this.children = []; this.events = {}; this.attributes = {}; this.isConnected = true; this.value = ''; this.textContent = ''; this.classList = { toggle() {} }; }
     append(...items) { this.children.push(...items); }
@@ -23,9 +48,7 @@ function setup(fetch, props = { productSource: 'specific' }, type = 'core.produc
     const ctx = { panel, node, self: { findNode: () => node, syncInspector() { state.syncs++; } } };
     // 产物由 esbuild 生成：导出是文末的 `export { productBindingPanel };` 块；
     // 顶层 function 声明在 vm 里会挂到 context 上。只换加载方式，断言不动。
-    const script = fs.readFileSync(__dirname + '/methods/controls/product.js', 'utf8')
-        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
-        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '');
+    const script = stripModuleSyntax(fs.readFileSync(__dirname + '/methods/controls/product.js', 'utf8'));
     const sandbox = vm.createContext({ document: { createElement: tag => new Element(tag) }, URLSearchParams, setTimeout, clearTimeout, fetch,
         meta: { projectId: 'project', lang: 'zh-CN' }, get, set, commit(c, path, value, after) { state.snapshots++; set(c, path, value); if (after) after(); } });
     vm.runInContext(script, sandbox); sandbox.productBindingPanel(ctx);
@@ -48,7 +71,7 @@ test('切换规格展示器来源一次历史清理旧引用',async()=>{
 });
 
 test('加购旧接线明确转换，保留文案数量和样式，不保留其它商品或动作',()=>{
- const code=fs.readFileSync(__dirname+'/methods/controls/addtocart.js','utf8').replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g,'').replace(/export\s*\{[\s\S]*?\}\s*;?/g,'');
+ const code=stripModuleSyntax(fs.readFileSync(__dirname+'/methods/controls/addtocart.js','utf8'));
  const sandbox=vm.createContext({Object});vm.runInContext(code,sandbox);
  const a={props:{label:'放入购物袋',showQuantity:true,color:'#111',advanced:{customClass:'x'},productSource:'specific',productId:'another',variantId:'fixed',currency:'¥',variantMode:'perVariant'},actions:{success:{kind:'external',url:'https://invalid.test'}}};
  assert.equal(sandbox.hasRetiredCartWiring(a),true);sandbox.clearRetiredCartWiring(a);

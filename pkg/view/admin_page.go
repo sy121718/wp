@@ -61,12 +61,22 @@ type AdminPort struct {
 	CSRFToken func(c *web.Ctx) string
 	// NavTree 返回本次请求已授权的菜单原始树。
 	NavTree func(c *web.Ctx) []AdminNavNode
+	// AssetVersion 返回静态资产构建版本号（模板拼接 ?v= 查询串）。
+	AssetVersion func() string
 }
 
 var adminPort AdminPort
 
 // SetAdminPort 在路由装配处登记页面的请求事实来源。只允许装配一次。
 func SetAdminPort(p AdminPort) { adminPort = p }
+
+// AssetVersion 返回静态资产构建版本号；未装配端口时返回空串。
+func AssetVersion() string {
+	if adminPort.AssetVersion == nil {
+		return ""
+	}
+	return adminPort.AssetVersion()
+}
 
 // CSRF 返回本请求的 CSRF token；未装配端口时返回空串（模板输出空值，不报错）。
 func CSRF(c *web.Ctx) string {
@@ -116,6 +126,11 @@ func PreparePage(c *web.Ctx, data map[string]any) map[string]any {
 	}
 	data = InjectScope(c, data)
 	data["csrf_token"] = CSRF(c)
+	if v, ok := data["jsVer"]; !ok || v == "" || v == nil {
+		if ver := AssetVersion(); ver != "" {
+			data["jsVer"] = ver
+		}
+	}
 
 	set := map[string]bool{}
 	if v, ok := c.Get(PermSetKey); ok {

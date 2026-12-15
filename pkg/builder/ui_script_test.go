@@ -364,7 +364,7 @@ func TestUIAssetExportsShareEmbeddedSources(t *testing.T) {
 				t.Fatalf("构建出口不得登记依赖已退役 JSON UI 接口的脚本：%s (%s)", name, retired)
 			}
 		}
-		count := strings.Count(string(entry), `/static/js/ui/`+name+`"`)
+		count := strings.Count(string(entry), `/static/js/ui/`+name+`?v=`)
 		switch name {
 		case "site-user.js", "site-commerce.js", "site-orders.js", "site-preview.js":
 			if count != 0 {

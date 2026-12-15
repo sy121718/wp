@@ -809,7 +809,37 @@ func nodeStyleViews(styles map[string]string) []nodeStyleView {
 	return out
 }
 
+// RuntimeScript 返回该产物将输出的运行时脚本正文（与 RenderDocument 内联内容一致）。
+func (c *CompiledPage) RuntimeScript() (string, error) {
+	if c == nil {
+		return "", nil
+	}
+	scan := c.featureScan()
+	_, uiScript, err := uiAssetsForScan(scan, c.UIStyle, c.UISources, c.PreviewReadOnly)
+	if err != nil {
+		return "", fmt.Errorf("组装文档控件资源失败: %w", err)
+	}
+	tracking := c.TrackConfig + c.TrackSource
+	if c.PreviewReadOnly {
+		tracking = ""
+	}
+	return tracking + enhanceScriptFor(scan.attrs, c.EnhanceSource) + c.MobileToolbarScript + uiScript, nil
+}
+
 func RenderDocument(c *CompiledPage) (string, error) {
+	return renderDocumentWith(c, "")
+}
+
+// RenderDocumentWithRuntime 渲染发布产物：运行时脚本外链为 defer 脚本（不再内联正文）。
+// PreviewReadOnly 仍保持内联，画布/后台预览不受外链影响。
+func RenderDocumentWithRuntime(c *CompiledPage, runtimeURL string) (string, error) {
+	if c == nil || c.PreviewReadOnly {
+		runtimeURL = ""
+	}
+	return renderDocumentWith(c, runtimeURL)
+}
+
+func renderDocumentWith(c *CompiledPage, runtimeURL string) (string, error) {
 	scan := c.featureScan()
 	uiCSS, uiScript, err := uiAssetsForScan(scan, c.UIStyle, c.UISources, c.PreviewReadOnly)
 	if err != nil {
@@ -864,8 +894,9 @@ func RenderDocument(c *CompiledPage) (string, error) {
 		CSS:          fullCSS,
 		ThemeVarsCSS: c.ThemeVarsCSS,
 
-		EnhanceScript: tracking + enhanceScriptFor(scan.attrs, c.EnhanceSource) + c.MobileToolbarScript + uiScript,
-		NodeStyles:    nodeStyleViews(c.NodeStyles),
+		EnhanceScript:    tracking + enhanceScriptFor(scan.attrs, c.EnhanceSource) + c.MobileToolbarScript + uiScript,
+		RuntimeScriptURL: runtimeURL,
+		NodeStyles:       nodeStyleViews(c.NodeStyles),
 	}
 	var sb strings.Builder
 	if err := documentTemplate().Execute(&sb, nil, v); err != nil {
@@ -906,6 +937,7 @@ type documentView struct {
 	CSS               string
 	ThemeVarsCSS      string
 	EnhanceScript     string
+	RuntimeScriptURL  string
 	NodeStyles        []nodeStyleView
 }
 

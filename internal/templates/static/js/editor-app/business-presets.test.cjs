@@ -3,6 +3,31 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
+function stripModuleSyntax(src) {
+    const exported = [];
+    const body = src
+        .replace(/\bimport\s*\{([\s\S]*?)\}\s*from\s*["'][^"']+["']\s*;?/g, function (_, bindings) {
+            return bindings.split(',').map(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                return m ? 'var ' + m[2] + ' = typeof ' + m[1] + ' !== "undefined" ? ' + m[1] + ' : undefined;' : '';
+            }).join('');
+        })
+        .replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, function (_, list) {
+            list.split(',').forEach(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                if (m) exported.push([m[2], m[1]]);
+                else if (part.trim()) exported.push([part.trim(), part.trim()]);
+            });
+            return '';
+        })
+        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
+    const assign = exported.map(function (pair) {
+        return 'globalThis[' + JSON.stringify(pair[0]) + ']=' + pair[1] + ';';
+    }).join('');
+    return '(function(){\n' + body + '\n' + assign + '\n})();';
+}
+
+
 function setup(blocks = []) {
     let document;
     class Element {
@@ -51,7 +76,7 @@ function setup(blocks = []) {
     document.addEventListener('wb:rescan', () => state.rescans++);
     // 产物由 esbuild 生成：导出是文末的 `export { … };` 块（顶层 function 声明
     // 在 vm 里会挂到 context 上）；只剥导出语句，断言一律不动。
-    vm.runInContext(fs.readFileSync(__dirname+'/business-presets.js','utf8').replace(/export\s*\{[\s\S]*?\}\s*;?/g,''),sandbox);
+    vm.runInContext(stripModuleSyntax(fs.readFileSync(__dirname+'/business-presets.js','utf8')),sandbox);
     function open() { sandbox.openBusinessPreset(self,preset,meta); return document.getElementById('wb-business-preset-dialog'); }
     return {document,opener,state,self,meta,preset,window,open,all,sandbox,requests};
 }
@@ -141,7 +166,7 @@ test('组件库读取真实宿主的业务预设，起始模板仍可拖放', as
     const host = createEditorHost({meta:e.meta, openBusinessPreset:(wb,preset)=>e.sandbox.openBusinessPreset(wb,preset,e.meta)});
     const starter = {id:'starter',label:'起始模板',document:[]};
     Object.assign(e.sandbox,{meta:e.meta,getHost:()=>host,paletteUnavailableReason:()=>'',starterPresets:[starter],libraryCategories:[{key:'other',title:'其他'},{key:'presets',title:'预设'}],paletteItems:[{type:'core.text',label:'文本',hint:'p'}],categoryOf:()=> 'other',elementAppearance:()=>['text','p']});
-    const source=fs.readFileSync(__dirname + '/../../../../../pkg/builder/editor/assets/js/editor/methods/canvas.js','utf8').replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g,'').replace(/export\s*\{[\s\S]*?\}\s*;?/g,'').replace(/\bconst\s+canvasMethods\s*=/g,'var canvasMethods =');
+    const source=stripModuleSyntax(fs.readFileSync(__dirname + '/../../../../../pkg/builder/editor/assets/js/editor/methods/canvas.js','utf8'));
     vm.runInContext(source,e.sandbox);
     const self={...e.self,...e.sandbox.canvasMethods,libraryCategory:'all',libraryFilter:'',paletteOpen:{}};
     self.renderPaletteComponents();

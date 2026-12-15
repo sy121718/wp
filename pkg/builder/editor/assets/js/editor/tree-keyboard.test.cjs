@@ -3,14 +3,35 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
+function stripModuleSyntax(src) {
+    const exported = [];
+    const body = src
+        .replace(/\bimport\s*\{([\s\S]*?)\}\s*from\s*["'][^"']+["']\s*;?/g, function (_, bindings) {
+            return bindings.split(',').map(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                return m ? 'var ' + m[2] + ' = typeof ' + m[1] + ' !== "undefined" ? ' + m[1] + ' : undefined;' : '';
+            }).join('');
+        })
+        .replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, function (_, list) {
+            list.split(',').forEach(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                if (m) exported.push([m[2], m[1]]);
+                else if (part.trim()) exported.push([part.trim(), part.trim()]);
+            });
+            return '';
+        })
+        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
+    const assign = exported.map(function (pair) {
+        return 'globalThis[' + JSON.stringify(pair[0]) + ']=' + pair[1] + ';';
+    }).join('');
+    return '(function(){\n' + body + '\n' + assign + '\n})();';
+}
+
+
 function treeEvents() {
     // 产物导出是文末 `export { treeMethods };` 块，剥掉后剩 `const treeMethods` ——
     // vm 顶层 const 不挂 context，改成 var 取回。只换加载方式，断言不动。
-    const source = fs.readFileSync(__dirname + '/methods/tree.js', 'utf8')
-        // 产物由 esbuild 生成：import 语句用双引号，所以按整句（不匹配引号种类）剥。
-        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
-        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
-        .replace(/\bconst\s+treeMethods\s*=/g, 'var treeMethods =');
+    const source = stripModuleSyntax(fs.readFileSync(__dirname + '/methods/tree.js', 'utf8'));
     const context = vm.createContext({});
     vm.runInContext(source, context);
     const listeners = new Map();

@@ -2,7 +2,32 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync(__dirname + '/media-url.js', 'utf8').replace(/export /g, '');
+
+function stripModuleSyntax(src) {
+    const exported = [];
+    const body = src
+        .replace(/\bimport\s*\{([\s\S]*?)\}\s*from\s*["'][^"']+["']\s*;?/g, function (_, bindings) {
+            return bindings.split(',').map(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                return m ? 'var ' + m[2] + ' = typeof ' + m[1] + ' !== "undefined" ? ' + m[1] + ' : undefined;' : '';
+            }).join('');
+        })
+        .replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, function (_, list) {
+            list.split(',').forEach(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                if (m) exported.push([m[2], m[1]]);
+                else if (part.trim()) exported.push([part.trim(), part.trim()]);
+            });
+            return '';
+        })
+        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
+    const assign = exported.map(function (pair) {
+        return 'globalThis[' + JSON.stringify(pair[0]) + ']=' + pair[1] + ';';
+    }).join('');
+    return '(function(){\n' + body + '\n' + assign + '\n})();';
+}
+
+const source = stripModuleSyntax(fs.readFileSync(__dirname + '/media-url.js', 'utf8'));
 const context = vm.createContext({ URL }); vm.runInContext(source, context);
 const normalize = context.normalizeMediaURL;
 const base = 'https://media.example.test/shop/storage';

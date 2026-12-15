@@ -418,7 +418,7 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 	if err != nil {
 		return nil, err
 	}
-	doc, err := builder.RenderDocument(compiled)
+	doc, err := pipeline.RenderCompiledDocument(compiled, mode)
 	if err != nil {
 		return nil, err
 	}

@@ -9,10 +9,27 @@ const editorRoot = __dirname + '/../../../../../pkg/builder/editor/assets/js/edi
 // 产物由 esbuild 生成：导出是 `export { a, b };` 块，不再是 `export function/const`。
 // vm 里没有模块边界，剥掉 import 与全部导出语句即可；只换加载方式，断言一律不动。
 function stripModuleSyntax(src) {
-    return src
-        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*["'][^"']+["']\s*;?/g, '')
-        .replace(/\bexport\s*\{[\s\S]*?\}\s*;?/g, '')
+    const exported = [];
+    const body = src
+        .replace(/\bimport\s*\{([\s\S]*?)\}\s*from\s*["'][^"']+["']\s*;?/g, function (_, bindings) {
+            return bindings.split(',').map(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                return m ? 'var ' + m[2] + ' = typeof ' + m[1] + ' !== "undefined" ? ' + m[1] + ' : undefined;' : '';
+            }).join('');
+        })
+        .replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, function (_, list) {
+            list.split(',').forEach(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                if (m) exported.push([m[2], m[1]]);
+                else if (part.trim()) exported.push([part.trim(), part.trim()]);
+            });
+            return '';
+        })
         .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
+    const assign = exported.map(function (pair) {
+        return 'globalThis[' + JSON.stringify(pair[0]) + ']=' + pair[1] + ';';
+    }).join('');
+    return '(function(){\n' + body + '\n' + assign + '\n})();';
 }
 const source = name => stripModuleSyntax(
     fs.readFileSync(editorRoot + '/' + name + '.js', 'utf8'));

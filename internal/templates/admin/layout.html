@@ -42,9 +42,9 @@
             document.documentElement.classList.add(mode === 'cards' ? 'admin-list-view-cards' : 'admin-list-view-list');
         })();
     </script>
-    <link rel="stylesheet" href="/static/css/theme.min.css">
+    <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/theme.min.css?v=%s", (.["jsVer"]))) }}">
 {* 原始控件基座样式（下拉/输入等）：与 theme.css 分开，前台产物也引同一份。 *}
-<link rel="stylesheet" href="/static/css/ui.min.css">
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/ui.min.css?v=%s", (.["jsVer"]))) }}">
 {* 页面按需内联的动效关键帧：页面 handler 用 core.KeyframeCSS([]string{"sky-fade-in-up"}) 声明，
    未声明时为缺 key（链式索引安全）→ 不输出任何字节。后台不常驻加载那 63 条营销动效。 *}
 {{if .["KeyframesCSS"]}}<style>{{ .["KeyframesCSS"] | unsafe }}</style>{{end}}
@@ -187,7 +187,7 @@
         {{include "../partials/ai_fab.html"}}
 
         {{include "../partials/ui_scripts.html"}}
-<script src="/static/js/admin.js"></script>
+<script src="{{ safeURL(sprintf("/static/js/admin.js?v=%s", (.["jsVer"]))) }}"></script>
     </div>
 </body>
 </html>

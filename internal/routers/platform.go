@@ -73,9 +73,10 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 		panic("静态资产源装配失败: " + err.Error())
 	}
 	router.Group("/static",
+		// 缓存与条件请求必须先于预压缩：预压缩命中会直接写出并 Abort，放在后面永远执行不到。
+		mw.StaticCacheMiddleware(staticAssets),
 		mw.PrecompressedStaticMiddleware(staticAssets),
 		mw.StaticGzipMiddleware(),
-		mw.StaticCacheMiddleware(),
 	).StaticFS("/", staticFS)
 
 	storage := router.Group("/storage",

@@ -1,8 +1,12 @@
 package builtin
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"go_wp/pkg/publish"
 	"go_wp/pkg/web"
@@ -48,6 +52,10 @@ func SiteCacheMiddleware() web.Middleware {
 				target = resolveTarget(clean)
 			}
 		}
+		if target.asset {
+			serveSharedAssetCache(c, target)
+			return
+		}
 		if target.dir == "" || target.file == "" || target.blocked {
 			c.Next()
 			return
@@ -65,4 +73,45 @@ func SiteCacheMiddleware() web.Middleware {
 		c.SetHeader("Cache-Control", siteCacheControl)
 		c.Next()
 	}
+}
+
+// serveSharedAssetCache 给 /_assets/** 内容寻址资产下发一年 immutable 缓存与字节摘要 ETag，
+// 并在 If-None-Match 命中时短路 304（放在预压缩中间件之前，304 同样省掉压缩响应）。
+func serveSharedAssetCache(c *web.Ctx, target siteTarget) {
+	data, err := os.ReadFile(target.file)
+	if err != nil {
+		c.Next()
+		return
+	}
+	suffix := ""
+	if c.Request().Method == http.MethodGet && acceptsGzip(c.Request().Header.Get("Accept-Encoding")) {
+		if info, serr := os.Stat(target.file + publish.PrecompressedSuffix); serr == nil && !info.IsDir() {
+			suffix = "-gz"
+		}
+	}
+	sum := sha256.Sum256(data)
+	etag := `"` + hex.EncodeToString(sum[:16]) + suffix + `"`
+	h := c.Writer().Header()
+	h.Set("ETag", etag)
+	h.Set("Cache-Control", "public, max-age=31536000, immutable")
+	addVaryAcceptEncoding(h)
+	if inm := c.Request().Header.Get("If-None-Match"); inm != "" && etagListContains(inm, etag) {
+		c.AbortWithStatus(http.StatusNotModified)
+		return
+	}
+	c.Next()
+}
+
+func etagListContains(header, etag string) bool {
+	for _, part := range strings.Split(header, ",") {
+		candidate := strings.TrimSpace(part)
+		if candidate == "*" {
+			return true
+		}
+		candidate = strings.TrimPrefix(candidate, "W/")
+		if candidate == etag {
+			return true
+		}
+	}
+	return false
 }

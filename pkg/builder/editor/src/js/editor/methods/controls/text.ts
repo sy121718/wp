@@ -123,7 +123,7 @@ function openAttachmentPicker(ctx: ControlContext, editor: HTMLElement, input: H
     return true;
 }
 
-function bindRichAttachmentPicker(editor: HTMLElement, wrap: HTMLElement, ctx: ControlContext, path: string, input: HTMLInputElement): void {
+export function bindRichAttachmentPicker(editor: HTMLElement, wrap: HTMLElement, ctx: ControlContext, path: string, input: HTMLInputElement): void {
     // 拖入/粘贴文件：摘掉 pending 附件后改走媒体库。
     editor.addEventListener('trix-attachment-add', function (event) {
         var trixEvent = event as TrixAttachmentEvent;

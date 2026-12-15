@@ -12,6 +12,31 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
+function stripModuleSyntax(src) {
+    const exported = [];
+    const body = src
+        .replace(/\bimport\s*\{([\s\S]*?)\}\s*from\s*["'][^"']+["']\s*;?/g, function (_, bindings) {
+            return bindings.split(',').map(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                return m ? 'var ' + m[2] + ' = typeof ' + m[1] + ' !== "undefined" ? ' + m[1] + ' : undefined;' : '';
+            }).join('');
+        })
+        .replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, function (_, list) {
+            list.split(',').forEach(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                if (m) exported.push([m[2], m[1]]);
+                else if (part.trim()) exported.push([part.trim(), part.trim()]);
+            });
+            return '';
+        })
+        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
+    const assign = exported.map(function (pair) {
+        return 'globalThis[' + JSON.stringify(pair[0]) + ']=' + pair[1] + ';';
+    }).join('');
+    return '(function(){\n' + body + '\n' + assign + '\n})();';
+}
+
+
 // 极简 DOM：只实现 app-panels 用到的 part。
 class Element {
     constructor(tag) {
@@ -66,12 +91,7 @@ function setup() {
     const self = { doc: { settings: {}, root: [] }, select: id => selected.push(id) };
     // Element 也要注入：来源用 `instanceof Element` 收窄事件目标，vm 里没有 DOM 全局。
     const sandbox = vm.createContext({ document, window: {}, CustomEvent, Element, console });
-    const source = fs.readFileSync(__dirname + '/methods/app-panels.js', 'utf8')
-        // 去掉 import：把依赖桩直接注入沙箱。产物导出是文末 `export { appPanelMethods };`
-        // 块，剥掉后剩 `const appPanelMethods` —— vm 顶层 const 不挂 context，改成 var。
-        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*["'][^"']+["']\s*;?/g, '')
-        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
-        .replace(/^const\s+appPanelMethods\s*=/gm, 'var appPanelMethods =');
+    const source = stripModuleSyntax(fs.readFileSync(__dirname + '/methods/app-panels.js', 'utf8'));
     sandbox.meta = {};
     sandbox.clone = v => v;
     sandbox.wbColorPicker = () => new Element('div');

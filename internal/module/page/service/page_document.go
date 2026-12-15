@@ -956,7 +956,7 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 		return nil, fmt.Errorf("%w: %w", errCompileFailed, err)
 	}
 
-	doc, err := builder.RenderDocument(compiled)
+	doc, err := pipeline.RenderCompiledDocument(compiled, mode)
 	if err != nil {
 		return nil, err
 	}

@@ -14,13 +14,13 @@ const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui'
 const SRC = fs.readFileSync(path.join(UI_SRC, 'showif.js'), 'utf8');
 
 test('期望值支持逗号分隔的多值', () => {
-  // 产物是压缩成一行，按语义片段断言而不是整段代码形状。
-  assert.ok(SRC.includes('expected.indexOf(",")<0'), '产物里应保留「不含逗号走严格相等」的分支');
-  assert.ok(SRC.includes('expected.split(",")'), '多值应按逗号切分');
-  assert.ok(SRC.includes('==want[i].trim()'), '切分后的每一项要去空白再比较');
+  // 产物经过标识符压缩，按语义片段（正则）断言而不是依赖局部变量名。
+  assert.match(SRC, /\.indexOf\(","\)<0\)return [A-Za-z_$][\w$]*===[A-Za-z_$][\w$]*/, '应保留「不含逗号走严格相等」的分支');
+  assert.match(SRC, /\w+\.split\(","\)/, '多值应按逗号切分');
+  assert.match(SRC, /[A-Za-z_$][\w$]*\[[A-Za-z_$][\w$]*\]\.trim\(\)\)return!0/, '切分后的每一项要去空白再比较');
 });
 
 test('单值仍是严格相等，不做空即全部的放宽', () => {
-  assert.ok(SRC.includes('return actual===expected'), '单值分支必须保留严格相等');
-  assert.ok(!SRC.includes('expected===""||'), '不该出现「期望为空即全部通过」的特殊放宽');
+  assert.ok(!SRC.includes('===""||'), '不该出现「期望为空即全部通过」的特殊放宽');
+  assert.ok(!SRC.includes('.length===0&&'), '空值不应走「全部通过」分支');
 });

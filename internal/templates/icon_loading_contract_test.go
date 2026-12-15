@@ -31,7 +31,7 @@ func TestIconConsumersUseSharedLoader(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读取 iconfield.js: %v", err)
 	}
-	if !strings.Contains(iconfield, "WBUI.ensureIcons") {
+	if !strings.Contains(iconfield, "ensureIcons") {
 		t.Fatal("iconfield 必须复用 WBUI.ensureIcons")
 	}
 	if strings.Contains(iconfield, "s.src = '/static/js/icons.js'") {

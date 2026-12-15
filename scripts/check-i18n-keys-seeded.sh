@@ -100,7 +100,13 @@ for scan_root in scan_roots:
         # 它们不该有、也不该被迫有 sys_i18n 词条。
         if os.sep + 'testdata' + os.sep in path:
             continue
-        src = source_without_comments(open(path, encoding='utf-8').read())
+        raw = open(path, encoding='utf-8').read()
+        # assetbuild 生成的压缩产物（首行带受管标记）不参与文本取词扫描：
+        # 压缩后的局部变量名可能恰好是 t/tr/tf/tn，造成「动态拼接取词」误报；
+        # 真正的取词 key 在未压缩的模板/Go 源码里逐字检查。
+        if raw.startswith('// 由 go run ./cmd/assetbuild') or raw.startswith('/* 由 go run ./cmd/assetbuild'):
+            continue
+        src = source_without_comments(raw)
         relative = os.path.relpath(path, repo_root)
         calls = CALL
         if path.endswith(('.html', '.jet')):

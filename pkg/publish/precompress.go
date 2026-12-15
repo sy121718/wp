@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"fmt"
+	"github.com/andybalholm/brotli"
 	"mime"
 	"path/filepath"
 	"strings"
@@ -91,3 +92,16 @@ func AssetContentType(path string) string {
 
 // GzipOSUnknown 是确定性 gzip 使用的 OS 字节（255）。
 const GzipOSUnknown = gzipOSUnknown
+
+// BrotliDeterministic 用最高压缩级别生成确定性 br 字节流（供 CDN/反代直接下发）。
+func BrotliDeterministic(data []byte) ([]byte, error) {
+	var buf bytes.Buffer
+	w := brotli.NewWriterLevel(&buf, brotli.BestCompression)
+	if _, err := w.Write(data); err != nil {
+		return nil, fmt.Errorf("brotli 压缩写入失败: %w", err)
+	}
+	if err := w.Close(); err != nil {
+		return nil, fmt.Errorf("brotli 压缩收尾失败: %w", err)
+	}
+	return buf.Bytes(), nil
+}

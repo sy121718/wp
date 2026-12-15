@@ -1,4 +1,28 @@
 const test = require("node:test");
+
+function stripModuleSyntax(src) {
+    const exported = [];
+    const body = src
+        .replace(/\bimport\s*\{([\s\S]*?)\}\s*from\s*["'][^"']+["']\s*;?/g, function (_, bindings) {
+            return bindings.split(',').map(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                return m ? 'var ' + m[2] + ' = typeof ' + m[1] + ' !== "undefined" ? ' + m[1] + ' : undefined;' : '';
+            }).join('');
+        })
+        .replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, function (_, list) {
+            list.split(',').forEach(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                if (m) exported.push([m[2], m[1]]);
+                else if (part.trim()) exported.push([part.trim(), part.trim()]);
+            });
+            return '';
+        })
+        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
+    const assign = exported.map(function (pair) {
+        return 'globalThis[' + JSON.stringify(pair[0]) + ']=' + pair[1] + ';';
+    }).join('');
+    return '(function(){\n' + body + '\n' + assign + '\n})();';
+}
 const assert = require("node:assert/strict");
 
 // 应用宿主适配器：保存/发布/预览/冲突确认的实际载荷与拒绝语义。
@@ -41,13 +65,11 @@ function loadHost(meta, options = {}) {
       (sourceMode ? "/../../../src/js/editor-app/host.ts" : "/host.js"),
     "utf8",
   );
-  const mod = (
+  const mod = stripModuleSyntax(
     sourceMode
       ? require("node:module").stripTypeScriptTypes(raw, { mode: "strip" })
       : raw
-  )
-    .replace(/^export function createEditorHost/m, "function createEditorHost")
-    .replace(/export\s*\{[\s\S]*?\}\s*;?/g, "");
+  );
   const sandbox = {
     module: { exports: {} },
     exports: {},
@@ -214,13 +236,7 @@ function loadToolApi(getHost, flushGeometryEdits = async () => true) {
     __dirname,
     "../../../../../pkg/builder/editor/assets/js/editor/methods/api.js",
   );
-  const src = fs
-    .readFileSync(file, "utf8")
-    .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, "")
-    // 产物导出形态是 `export { apiMethods };` 块（不是 `export const`）；
-    // 剥掉后剩下 `const apiMethods`，vm 的顶层 const 不挂到 context，改成 var 取回。
-    .replace(/export\s*\{[\s\S]*?\}\s*;?/g, "")
-    .replace(/\bconst\s+apiMethods\s*=/g, "var apiMethods =");
+  const src = stripModuleSyntax(fs.readFileSync(file, "utf8"));
   const ctx = vm.createContext({
     getHost,
     flushGeometryEdits,

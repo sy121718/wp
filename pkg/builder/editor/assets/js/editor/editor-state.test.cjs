@@ -3,13 +3,35 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
+function stripModuleSyntax(src) {
+    const exported = [];
+    const body = src
+        .replace(/\bimport\s*\{([\s\S]*?)\}\s*from\s*["'][^"']+["']\s*;?/g, function (_, bindings) {
+            return bindings.split(',').map(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                return m ? 'var ' + m[2] + ' = typeof ' + m[1] + ' !== "undefined" ? ' + m[1] + ' : undefined;' : '';
+            }).join('');
+        })
+        .replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, function (_, list) {
+            list.split(',').forEach(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                if (m) exported.push([m[2], m[1]]);
+                else if (part.trim()) exported.push([part.trim(), part.trim()]);
+            });
+            return '';
+        })
+        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
+    const assign = exported.map(function (pair) {
+        return 'globalThis[' + JSON.stringify(pair[0]) + ']=' + pair[1] + ';';
+    }).join('');
+    return '(function(){\n' + body + '\n' + assign + '\n})();';
+}
+
+
 // 加载工具内核（core 的依赖目录需要桩）；只验通用状态语义，不触应用端点。
 function loadCore() {
     // 产物由 esbuild 生成：import 与文末 `export { … };` 块要整体剥掉才能进 vm。
-    const source = fs.readFileSync(__dirname + '/core.js', 'utf8')
-        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
-        .replace(/\bexport\s*\{[\s\S]*?\}\s*;?/g, '')
-        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '$1 ');
+    const source = stripModuleSyntax(fs.readFileSync(__dirname + '/core.js', 'utf8'));
     const document = { getElementById() { return null; }, querySelector() { return null; } };
     const ctx = vm.createContext({ document, console, JSON, URL, URLSearchParams, window: {}, sessionStorage: { getItem() { return null; } } });
     vm.runInContext(source, ctx, { filename: 'core.js' });
@@ -17,10 +39,7 @@ function loadCore() {
 }
 
 function loadApi(core, dependencies = {}) {
-    const source = fs.readFileSync(__dirname + '/methods/api.js', 'utf8')
-        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
-        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
-        .replace(/\bconst\s+apiMethods\s*=/g, 'var apiMethods =');
+    const source = stripModuleSyntax(fs.readFileSync(__dirname + '/methods/api.js', 'utf8'));
     // fetch 桩只在工具误用全局取端点时被命中；宿主已提供 save 时不应走到。
     let fetchCalls = 0;
     const ctx = vm.createContext({ getHost: core.getHost, console, JSON, setTimeout, clearTimeout,

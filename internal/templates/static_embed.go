@@ -1,7 +1,6 @@
 package templates
 
 import (
-	"embed"
 	"fmt"
 	"io/fs"
 	"path"
@@ -10,9 +9,6 @@ import (
 	"go_wp/pkg/builder/editor"
 	uipkg "go_wp/pkg/view/ui"
 )
-
-//go:embed all:static
-var staticAssetsFS embed.FS
 
 var (
 	staticCompositeOnce sync.Once

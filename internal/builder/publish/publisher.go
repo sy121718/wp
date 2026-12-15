@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"context"
+	"fmt"
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
@@ -31,11 +32,34 @@ func DefaultCompile(ctx context.Context, in publish.BuildInput) ([]byte, error) 
 	if err != nil {
 		return nil, err
 	}
-	doc, err := builder.RenderDocument(compiled)
+	doc, err := RenderCompiledDocument(compiled, builder.CompileModePublish)
 	if err != nil {
 		return nil, err
 	}
 	return []byte(doc), nil
+}
+
+// RenderCompiledDocument 按编译模式渲染最终文档：
+// 发布模式把运行时脚本外链为 /_assets/js/runtime-<hash>.js（defer），
+// 预览/画布保持内联脚本不变。
+func RenderCompiledDocument(compiled *builder.CompiledPage, mode builder.CompileMode) (string, error) {
+	if compiled == nil {
+		return "", fmt.Errorf("编译产物为空")
+	}
+	if mode == builder.CompileModePublish && !compiled.PreviewReadOnly {
+		script, err := compiled.RuntimeScript()
+		if err != nil {
+			return "", err
+		}
+		if script != "" {
+			url, aerr := publish.EnsureRuntimeAsset(script)
+			if aerr != nil {
+				return "", aerr
+			}
+			return builder.RenderDocumentWithRuntime(compiled, url)
+		}
+	}
+	return builder.RenderDocument(compiled)
 }
 
 // PageGuardFunc 是应用侧的页面守卫解析实现（页面文档 → 守卫文件 + 访问级别）。

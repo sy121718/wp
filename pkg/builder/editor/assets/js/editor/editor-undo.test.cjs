@@ -3,6 +3,31 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
+function stripModuleSyntax(src) {
+    const exported = [];
+    const body = src
+        .replace(/\bimport\s*\{([\s\S]*?)\}\s*from\s*["'][^"']+["']\s*;?/g, function (_, bindings) {
+            return bindings.split(',').map(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                return m ? 'var ' + m[2] + ' = typeof ' + m[1] + ' !== "undefined" ? ' + m[1] + ' : undefined;' : '';
+            }).join('');
+        })
+        .replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, function (_, list) {
+            list.split(',').forEach(function (part) {
+                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
+                if (m) exported.push([m[2], m[1]]);
+                else if (part.trim()) exported.push([part.trim(), part.trim()]);
+            });
+            return '';
+        })
+        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
+    const assign = exported.map(function (pair) {
+        return 'globalThis[' + JSON.stringify(pair[0]) + ']=' + pair[1] + ';';
+    }).join('');
+    return '(function(){\n' + body + '\n' + assign + '\n})();';
+}
+
+
 let geometryJournal, geometryEpoch;
 test.before(async () => {
     geometryJournal = await import('./geometry-journal.js');
@@ -17,10 +42,7 @@ test.before(async () => {
 function loadState() {
     // 产物导出是文末 `export { stateMethods };` 块，剥掉后剩 `const stateMethods` ——
     // vm 顶层 const 不挂 context，改成 var 取回。只换加载方式，断言不动。
-    const source = fs.readFileSync(__dirname + '/methods/state.js', 'utf8')
-        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
-        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
-        .replace(/\bconst\s+stateMethods\s*=/g, 'var stateMethods =');
+    const source = stripModuleSyntax(fs.readFileSync(__dirname + '/methods/state.js', 'utf8'));
     const document = { getElementById() { return null; }, querySelector() { return null; } };
     const ctx = vm.createContext({
         document, console, JSON, setTimeout, clearTimeout,
@@ -30,9 +52,7 @@ function loadState() {
         localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} }
     });
     // 画布未挂载，仍执行真实取消逻辑和 epoch 失效，而非跳过几何依赖。
-    const canvas = fs.readFileSync(__dirname + '/geometry-canvas.js', 'utf8')
-        .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
-        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '');
+    const canvas = stripModuleSyntax(fs.readFileSync(__dirname + '/geometry-canvas.js', 'utf8'));
     vm.runInContext(canvas, ctx, { filename: 'geometry-canvas.js' });
     vm.runInContext(source, ctx, { filename: 'methods/state.js' });
     return ctx.stateMethods;

@@ -15,6 +15,8 @@ type siteTarget struct {
 	index            bool
 	// blocked 表示请求落在产物目录内、但不属于对外公开白名单（如 manifest.json / redirect.json / guard.*）。
 	blocked bool
+	// asset 表示命中 /_assets/ 共享内容寻址资产池（与 active 换代无关，长缓存不可变）。
+	asset bool
 }
 
 const siteTargetKey = "site.publication.target"
@@ -69,6 +71,18 @@ func resolveTarget(clean string) siteTarget {
 			file = ""
 		}
 		return siteTarget{entry: entry, dir: dir, file: file, index: index}
+	}
+	// /_assets/** 是内容寻址共享资产池（运行时脚本等），独立于 active 换代与产物目录白名单；
+	// 预压缩伴生文件 .gz/.br 不直接对外暴露。
+	if strings.HasPrefix(clean, "_assets/") {
+		if strings.HasSuffix(clean, publish.PrecompressedSuffix) || strings.HasSuffix(clean, ".br") {
+			return siteTarget{}
+		}
+		file := filepath.Join(publish.SharedAssetRoot(), filepath.FromSlash(clean))
+		if info, err := os.Stat(file); err == nil && info.Mode().IsRegular() {
+			return siteTarget{file: file, asset: true}
+		}
+		return siteTarget{}
 	}
 	// 只有根文件能直接提供；嵌套路径不能在换代后绕过入口的访问判定。
 	if strings.Contains(clean, "/") {
