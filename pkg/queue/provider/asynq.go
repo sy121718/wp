@@ -14,16 +14,12 @@ import (
 )
 
 type asynqProvider struct {
-	client        *asynq.Client
-	server        *asynq.Server
-	serveMux      *asynq.ServeMux
-	registrations []handlerRegistration
-	mu            sync.RWMutex
-}
-
-type handlerRegistration struct {
-	taskType string
-	handler  Handler
+	client   *asynq.Client
+	server   *asynq.Server
+	serveMux *asynq.ServeMux
+	handlers map[string]Handler
+	muxBound map[string]bool
+	mu       sync.RWMutex
 }
 
 const (
@@ -120,6 +116,7 @@ func (p *asynqProvider) Init(in Config) error {
 
 	p.client = asynq.NewClient(redisOpt)
 	p.serveMux = asynq.NewServeMux()
+	p.muxBound = make(map[string]bool, len(p.handlers))
 	p.server = asynq.NewServer(
 		redisOpt,
 		asynq.Config{
@@ -128,19 +125,32 @@ func (p *asynqProvider) Init(in Config) error {
 		},
 	)
 
-	registered := append([]handlerRegistration{}, p.registrations...)
+	taskTypes := make([]string, 0, len(p.handlers))
+	for taskType := range p.handlers {
+		taskTypes = append(taskTypes, taskType)
+		p.muxBound[taskType] = true
+	}
 	mux := p.serveMux
 	p.mu.Unlock()
 
-	for _, item := range registered {
-		taskType := item.taskType
-		handler := item.handler
-		mux.HandleFunc(taskType, func(ctx context.Context, task *asynq.Task) error {
-			return handler(ctx, task.Payload())
+	for _, taskType := range taskTypes {
+		t := taskType
+		mux.HandleFunc(t, func(ctx context.Context, task *asynq.Task) error {
+			return p.dispatchTask(ctx, t, task.Payload())
 		})
 	}
 
 	return nil
+}
+
+func (p *asynqProvider) dispatchTask(ctx context.Context, taskType string, payload []byte) error {
+	p.mu.RLock()
+	h := p.handlers[taskType]
+	p.mu.RUnlock()
+	if h == nil {
+		return fmt.Errorf("未找到任务处理器: %s", taskType)
+	}
+	return h(ctx, payload)
 }
 
 func (p *asynqProvider) Start() error {
@@ -181,6 +191,8 @@ func (p *asynqProvider) Shutdown() error {
 	p.client = nil
 	p.server = nil
 	p.serveMux = nil
+	p.handlers = nil
+	p.muxBound = nil
 	return nil
 }
 
@@ -234,16 +246,24 @@ func (p *asynqProvider) EnqueueAt(taskType string, at time.Time, payload any, op
 
 func (p *asynqProvider) Register(taskType string, handler Handler) {
 	p.mu.Lock()
-	defer p.mu.Unlock()
+	if p.handlers == nil {
+		p.handlers = make(map[string]Handler)
+	}
+	p.handlers[taskType] = handler
 
-	p.registrations = append(p.registrations, handlerRegistration{
-		taskType: taskType,
-		handler:  handler,
-	})
+	var mux *asynq.ServeMux
+	if p.serveMux != nil && !p.muxBound[taskType] {
+		if p.muxBound == nil {
+			p.muxBound = make(map[string]bool)
+		}
+		p.muxBound[taskType] = true
+		mux = p.serveMux
+	}
+	p.mu.Unlock()
 
-	if p.serveMux != nil {
-		p.serveMux.HandleFunc(taskType, func(ctx context.Context, task *asynq.Task) error {
-			return handler(ctx, task.Payload())
+	if mux != nil {
+		mux.HandleFunc(taskType, func(ctx context.Context, task *asynq.Task) error {
+			return p.dispatchTask(ctx, taskType, task.Payload())
 		})
 	}
 }

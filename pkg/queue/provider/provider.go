@@ -25,13 +25,14 @@ type PostgresTuneConfig struct {
 
 // Config 声明任务队列组件的强类型配置。
 type Config struct {
-	Enabled     bool               `yaml:"enabled"`
-	Provider    string             `yaml:"provider"`
-	RunWorker   bool               `yaml:"run_worker"`
-	Concurrency int                `yaml:"concurrency"`
-	Queues      map[string]int     `yaml:"queues"`
-	Redis       RedisConfig        `yaml:"redis"`
-	Postgres    PostgresTuneConfig `yaml:"postgres"`
+	Enabled          bool               `yaml:"enabled"`
+	Provider         string             `yaml:"provider"`
+	RunWorker        bool               `yaml:"run_worker"`
+	DeferWorkerStart bool               `yaml:"-"`
+	Concurrency      int                `yaml:"concurrency"`
+	Queues           map[string]int     `yaml:"queues"`
+	Redis            RedisConfig        `yaml:"redis"`
+	Postgres         PostgresTuneConfig `yaml:"postgres"`
 }
 
 type Handler func(context.Context, []byte) error

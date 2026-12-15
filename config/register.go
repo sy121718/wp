@@ -138,6 +138,7 @@ var runtimeComponents = []runtimeComponent{
 			if suppressWorkers.Load() {
 				qCfg.RunWorker = false
 			}
+			qCfg.DeferWorkerStart = true
 			return queue.Init(qCfg)
 		},
 		Ready: queue.Ready,

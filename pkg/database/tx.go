@@ -36,6 +36,9 @@ func WithTx[R any](ctx context.Context, db *gorm.DB, fn func(tx *gorm.DB) (R, er
 	if fn == nil {
 		return zero, ErrTxFuncNil
 	}
+	if activeTx, _, inTx := ActiveTx(ctx); inTx && activeTx != nil {
+		return fn(activeTx.WithContext(ctx))
+	}
 
 	txCtx, hook, isOuter := task.EnterTxScope(ctx)
 

@@ -13,8 +13,8 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/queue"
 	"go_wp/pkg/schedule"
-	"go_wp/pkg/task"
 	"go_wp/pkg/utils"
 	"go_wp/public/schema"
 	"log"
@@ -83,15 +83,6 @@ func run(configPath string, migrateOnly bool) error {
 
 	inflight := newInflightTracker()
 
-	// 轻异步排空器：请求收尾的非关键异步工作（通知、审计、触发重建）在事务提交后
-	// 才启动，并在停机时于关组件之前排空。不设包级全局实例，只在本进程构造一次。
-	bgRunner := task.NewRunner(task.RunnerOptions{
-		DefaultTimeout: 30 * time.Second,
-		OnError: func(err error) {
-			logger.Scene("task").With("err", err.Error()).Error(nil, "后台轻异步任务失败")
-		},
-	})
-
 	fr, stopFR := startFlightRecorder()
 	sched := buildInfraSchedulerFromRuntime()
 
@@ -112,7 +103,6 @@ func run(configPath string, migrateOnly bool) error {
 		cancelRequests:     func() { cancelRequests(errServerShutdown) },
 		inflight:           inflight.Count,
 		waitInflight:       inflight.Wait,
-		waitAfterHTTP:      bgRunner.Wait,
 		stopFlightRecorder: stopFR,
 	}
 	defer shutdown.run()
@@ -134,6 +124,10 @@ func run(configPath string, migrateOnly bool) error {
 	}
 
 	assembly.StartBackground()
+	if err := queue.StartConfiguredWorker(); err != nil {
+		shutdown.run()
+		return fmt.Errorf("启动队列工作器失败: %w", err)
+	}
 	startInfraScheduler(bgCtx, sched)
 	logger.Scene("init").With("addr", ln.Addr().String()).Info("服务启动")
 

@@ -182,9 +182,10 @@ func buildProvider(cfg Config) (queueprovider.Provider, error) {
 }
 
 var (
-	stateMu         sync.RWMutex
-	defaultProvider queueprovider.Provider = queueprovider.NewAsynqProvider()
-	registrations                          = map[string]Handler{}
+	stateMu             sync.RWMutex
+	defaultProvider     queueprovider.Provider = queueprovider.NewAsynqProvider()
+	registrations                              = map[string]Handler{}
+	deferredWorkerStart bool
 )
 
 func Init(cfg Config) error {
@@ -203,12 +204,30 @@ func Init(cfg Config) error {
 	if err := provider.Init(cfg); err != nil {
 		return err
 	}
-	if cfg.RunWorker {
+	stateMu.Lock()
+	deferredWorkerStart = cfg.RunWorker && cfg.DeferWorkerStart
+	stateMu.Unlock()
+	if cfg.RunWorker && !cfg.DeferWorkerStart {
 		if err := provider.Start(); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// StartConfiguredWorker 在所有模块队列处理器注册就绪后启动由 Init 延迟的工作协程（幂等）。
+func StartConfiguredWorker() error {
+	stateMu.Lock()
+	shouldStart := deferredWorkerStart
+	p := defaultProvider
+	if shouldStart {
+		deferredWorkerStart = false
+	}
+	stateMu.Unlock()
+	if !shouldStart {
+		return nil
+	}
+	return p.Start()
 }
 
 func Register(taskType string, handler Handler) {
