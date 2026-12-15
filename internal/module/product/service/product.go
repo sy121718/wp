@@ -24,12 +24,7 @@ import (
 )
 
 func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if code := strings.TrimSpace(v); code != "" {
-			return code
-		}
-	}
-	return ""
+	return utils.FirstNonEmpty(values...)
 }
 
 func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *productdto.ProductResp, err error) {

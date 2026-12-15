@@ -11,6 +11,7 @@ import (
 	"go_wp/pkg/logger"
 	publish "go_wp/pkg/publish"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"strconv"
 	"strings"
@@ -71,12 +72,7 @@ func oldPathList(plan []oldPathIntent) []string {
 }
 
 func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if strings.TrimSpace(v) != "" {
-			return strings.TrimSpace(v)
-		}
-	}
-	return ""
+	return utils.FirstNonEmpty(values...)
 }
 
 func (s *Service) disposeOldPathsTx(ctx context.Context, tx *gorm.DB,

@@ -769,10 +769,5 @@ func displayName(e *usermodel.UserEntity) string {
 }
 
 func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if s := strings.TrimSpace(v); s != "" {
-			return s
-		}
-	}
-	return ""
+	return utils.FirstNonEmpty(values...)
 }

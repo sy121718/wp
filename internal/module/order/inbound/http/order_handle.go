@@ -1,13 +1,13 @@
 package orderhttp
 
 import (
+	"go_wp/pkg/utils"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
-	mw "go_wp/pkg/middleware"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
@@ -20,6 +20,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -364,10 +365,10 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 		MineOnly: mineOnly,
 		BasePath: orderBasePath(mineOnly),
 
-		FilterKeyword: filter.Keyword,
-		FilterPayment: filter.PaymentMethod,
-		FilterFrom:    filter.From,
-		FilterTo:      filter.To,
+		FilterKeyword:   filter.Keyword,
+		FilterPayment:   filter.PaymentMethod,
+		FilterFrom:      filter.From,
+		FilterTo:        filter.To,
 		FilterProductID: filter.ProductID,
 
 		LoadErr: data.LoadErr,
@@ -639,12 +640,7 @@ func orderFacingText(raw string) string {
 }
 
 func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if strings.TrimSpace(v) != "" {
-			return v
-		}
-	}
-	return ""
+	return utils.FirstNonEmpty(values...)
 }
 
 // ---------------------------------------------------------------- 写出口
