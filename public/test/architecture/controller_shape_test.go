@@ -28,7 +28,6 @@ var pendingControllerMethods = map[string]bool{
 	"internal/module/ai/inbound/http/ai_router.go:setupAIRoutes":                               true,
 	"internal/module/content/inbound/http/content_router.go:registerContentPages":              true,
 	"internal/module/masterdata/inbound/http/masterdata_handle.go:MasterDataChangesPage":       true,
-	"internal/module/membership/inbound/http/membership_handle.go:MembershipAssignmentsPage":   true,
 	"internal/module/order/inbound/http/order_create_handle.go:render":                         true,
 	"internal/module/order/inbound/http/return_handle.go:ReturnsPage":                          true,
 	"internal/module/page/inbound/http/page_router.go:setupPageRoutes":                         true,

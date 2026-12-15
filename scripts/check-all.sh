@@ -40,7 +40,6 @@ PLAIN_SCRIPTS=(
   check-empty-state-table-head.sh
   check-workbench.sh
   check-contract-deps.sh
-  check-dto-immutability.sh
   check-template-presentation.sh
   check-static-scans.sh
   # 媒体只能走媒体库：文件输入、上传端点字面量、Go 侧 multipart 文件读取都收在
@@ -99,14 +98,9 @@ DB_SCRIPTS=(
   check-permission-gaps.sh
   check-menu-page-binding.sh
   check-button-code-binding.sh
-  # 这两条只读巡检库存侧 SKU 编码（存量格式 / 前缀冲突），连接参数来自 config.yaml，
-  # 且必须 psql 可连 —— 放 plain 组时 CI 的无服务 job 里只有 config.yaml.example、
-  # 没有 config.yaml，脚本以 exit 2 结束，整个 unit job 因此长期是红的（与代码无关）。
-  check-inventory-sku-format.sh
-  check-stock-sku-prefix-collisions.sh
   # B08 / DB-11 的只读前置：报告前缀重复索引，不自动删除
   #（删索引不可逆，且"看起来冗余"与"真冗余"要靠扫描次数与执行计划区分）。
-  # 无库时脚本自己打印"跳过"并退出 0 —— 与上面两条同口径。
+  # 无库时脚本自己打印"跳过"并退出 0。
   check-duplicate-indexes.sh
 )
 

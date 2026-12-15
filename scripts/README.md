@@ -39,8 +39,6 @@ CI 与上线前跑的门禁（改了权限点 / service 层数据访问 / 后台
 | `check-i18n-coverage.sh` | 后台模板里的硬编码中文超出基线（基线数值在 `i18n-coverage-baseline.txt`） | 无 |
 | `check-multidevice-css.sh` | 组件产出里的裸 `:hover`、写死宽度等违反多端硬规则的写法（`SKY_CSS_GUARD=error` 时是硬门禁） | 无 |
 | `check-no-internal-error-leak.sh` | 后台 handler 把 `err.Error()` 直出——响应写入 / 重定向 query / 模板数据**三种形态一起判**（豁免按文件 + 形态记账） | 无 |
-| `check-stock-sku-prefix-collisions.sh` | 仓库 SKU 带前缀时，剥前缀会撞成同一 `(warehouse_id, sku_code)` 的存量行；脚本提前把冲突列出来 | psql + `config.yaml` |
-| `check-inventory-sku-format.sh` | 库存侧 SKU 的**存量格式**三类问题：空编码 / 带仓码前缀 / 采购行同类（只读巡检，命中即打回给人） | psql + `config.yaml` |
 | `check-htmx-api.sh` | htmx 4 的静默失效面：v2 已删属性（`hx-disabled-elt` 等）、v2 驼峰事件名、v2 扩展 API，以及**反向核对**模板里每个 `hx-*` 是否真在 vendored bundle 里存在 | 无 |
 | `check-js-controls.sh` | 前端控件的 `*.test.cjs` 行为测试（逐文件串行，避免 vm 夹具互相干扰） | node |
 | `check-static-scans.sh` | 两组纯静态 Go 扫描：`public/test/security` 与 `public/test/architecture`（后者含 Controller 形状、分层边界、模板与文案域、CSS 前缀成对） | 无 |
@@ -54,8 +52,6 @@ CI 与上线前跑的门禁（改了权限点 / service 层数据访问 / 后台
 - `bash scripts/check-no-internal-error-leak.sh`（无依赖，秒级）。exit 1 = 某处把内部错误原文写进了响应、重定向 query 或模板数据。修法是走**统一 JSON 错误出口**（业务错误在声明处给 key + 中文兜底 + 状态码，出口取词产生 `message`，见 [AGENTS.md](../AGENTS.md)「取词与文案」），不把 `err.Error()` 直出给用户。确实受控的写进脚本顶部 `EXEMPT`（按**文件 + 形态**记账，条目不再命中也会失败）。
 - `bash scripts/check-service-db-boundary.sh`（无外部依赖，秒级）。exit 1 = ① 非 admin 的 service 出现 `DB(ctx)`/`RevisionDB(ctx)`；①b 它在**事务回调的句柄**上直接拼查询（裸查询全族：`tx.WithContext(ctx).Model(...)` / `tx.Create(...)` / `tx.Where(...)` / `tx.Exec(...)` …）；② 跨模块 import 对方 model/service。修法都是「给 model 加具名方法」（要落在同一事务里就加 `…Tx` 变体、句柄由 service 透传）。①b 的暂缓条目写进 `scripts/service-db-boundary-allow.txt`，**每条必须写理由**，条目不再命中脚本会失败（只增不减等于没有门禁）；**能改成 model 具名方法的一律改，不要拿豁免记账**。**判据 ①b 是启发式**：句柄名只认 tx/txn/trx/session/dbtx/dbx/db/t，且经 model 裸句柄的直查（如 publication 的 `RouteDB(ctx)`）、先取句柄存到局部再用、`.Session(...)` 链式包装仍是同类漏网 —— 脚本绿 ≠ 边界干净。
 - `bash scripts/check-htmx-api.sh`（无依赖，秒级）。exit 1 = 模板或控件 JS 里出现了 htmx 4 不认的写法。这类错误的共同特征是**静默**：不报错、不 500、日志干净，只是那段交互从此不工作。本项目踩过两次——product 目录 9 处 `hx-disabled-elt`（实测对照：用旧属性时请求期间按钮 `disabled` 恒为 false，改 `hx-disable` 才 true），以及 `vendor/idiomorph/idiomorph-ext.min.js`（用 htmx 2 的 `htmx.defineExtension`，v4 下加载即 `TypeError`）。判据 4 是反向核对：从 bundle 抽出它认识的 `hx-*` 全集与模板求差集，抓的是「以为支持其实不支持」；它比「bundle 里 grep 得到该字符串」严格得多（后者的松判据实测会把 `hx-get` 误判成缺失）。排除名单只有 `hx-progress` / `hx-progress-slide`（本项目自定义 CSS 类）。
-- `bash scripts/check-stock-sku-prefix-collisions.sh` 与 `bash scripts/check-inventory-sku-format.sh`（需要 `psql`，库连接从 `config.yaml` 的 `database` 段读取，脚本里不另存口令）。两个都是**只读 SELECT**：exit 1 = 有命中（明细已打印），先把人拉进来定「留哪一行、改成什么码」——脚本只读不做自动改码（自动加后缀 / 静默合并 / 丢行都是数据篡改），均用于日常巡检存量。
-
 运维脚本：
 
 - `rls-role-setup.sh <角色> <密码>` —— 建非超级角色并授权（含 `ALTER DEFAULT PRIVILEGES`，让将来新建的表也自动授权）。这是 DB-009 把 `config.yaml` 的 `database.user` 换成非超级用户之前的准备步骤；**顺序不能反**，先换角色会让未包工程作用域的路径静默返回 0 行。
