@@ -1,6 +1,7 @@
 package userservice
 
 import (
+	"context"
 	"gorm.io/gorm"
 
 	usercontract "go_wp/internal/module/user/contract"
@@ -38,3 +39,11 @@ func NewService(
 var _ usercontract.UserService = (*Service)(nil)
 
 var _ usercontract.CustomerAdminPort = (*Service)(nil)
+
+// UserRoles 批量读用户角色标签（供折扣规则 user_roles 条件使用）。
+func (s *Service) UserRoles(ctx context.Context, userIDs []uint64) (map[uint64][]string, error) {
+	if s == nil || s.m == nil {
+		return map[uint64][]string{}, nil
+	}
+	return s.m.ListRolesByIDs(ctx, userIDs)
+}

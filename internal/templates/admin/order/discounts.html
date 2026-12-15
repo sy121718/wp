@@ -1,0 +1,144 @@
+{* admin/order/discounts.html — 折扣规则：列表 + 新建/编辑（条件组 AND + 动作）。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("discTitle", "折扣规则") }}{{end}}
+{{block topbarTitle()}}{{ t("discTitle", "折扣规则") }}{{end}}
+{{block body()}}
+{{selectedProject := .SelectedProject}}
+{{e := .Editing}}
+<div class="stack settings-page">
+    <header class="page-head">
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/orders/settings?project=%s", selectedProject)) }}">{{ t("oeSetTitle", "订单设置") }}</a>
+        </div>
+    </header>
+    {{if len(.Projects) > 1}}
+    <form class="page-context" method="get" action="/admin/discounts">
+        <label class="sr-only" for="disc-project">{{ t("discProject", "站点工程") }}</label>
+        <select class="form-select" id="disc-project" name="project" onchange="this.form.submit()">
+            {{range _, p := .Projects}}
+            <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+            {{end}}
+        </select>
+    </form>
+    {{end}}
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("discList", "规则列表") }}</h2>
+        {{if len(.Rules) == 0}}
+        <p class="page-sub">{{ t("discEmpty", "还没有折扣规则") }}</p>
+        {{else}}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>{{ t("discName", "名称") }}</th>
+                        <th>{{ t("discPriority", "优先级") }}</th>
+                        <th>{{ t("discStatus", "状态") }}</th>
+                        <th>{{ t("discCond", "条件") }}</th>
+                        <th>{{ t("discAct", "动作") }}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range _, r := .Rules}}
+                    <tr>
+                        <td>{{r.Name}}</td>
+                        <td>{{r.Priority}}</td>
+                        <td>{{if r.Status == 1}}{{ t("discOn", "启用") }}{{else}}{{ t("discOff", "停用") }}{{end}}</td>
+                        <td>{{len(r.Conditions)}}</td>
+                        <td>{{len(r.Actions)}}</td>
+                        <td>
+                            <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/discounts?project=%s&edit=%s", selectedProject, r.ID)) }}">{{ t("discEdit", "编辑") }}</a>
+                            <form data-write method="post" action="/admin/discounts/delete"
+                                  hx-post="/admin/discounts/delete" hx-target="find [data-write-result]"
+                                  hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                                {{csrfField()}}
+                                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                                <input type="hidden" name="id" value="{{r.ID}}">
+                                <button class="btn btn-sm btn-danger" type="submit">{{ t("discDel", "删除") }}</button>
+                                <div data-write-result role="status"></div>
+                            </form>
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{end}}
+    </section>
+
+    <section class="card card-body">
+        <h2 class="card-title">{{if e}}{{ t("discEditTitle", "编辑规则") }}{{else}}{{ t("discNew", "新建规则") }}{{end}}</h2>
+        <form data-write method="post" action="/admin/discounts/save"
+              hx-post="/admin/discounts/save" hx-target="find [data-write-result]"
+              hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+            {{csrfField()}}
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="id" value="{{if e}}{{e.ID}}{{end}}">
+            <div data-write-result role="status"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label" for="disc-name">{{ t("discName", "名称") }}</label>
+                    <input class="form-input" id="disc-name" type="text" name="name" value="{{if e}}{{e.Name}}{{end}}" maxlength="120" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="disc-priority">{{ t("discPriority", "优先级") }}</label>
+                    <input class="form-input" id="disc-priority" type="number" name="priority" min="1" max="100000" value="{{if e}}{{e.Priority}}{{else}}100{{end}}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="disc-status">{{ t("discStatus", "状态") }}</label>
+                    <select class="form-select" id="disc-status" name="status">
+                        <option value="1" {{if !e || e.Status == 1}}selected{{end}}>{{ t("discOn", "启用") }}</option>
+                        <option value="0" {{if e && e.Status == 0}}selected{{end}}>{{ t("discOff", "停用") }}</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="disc-start">{{ t("discStart", "开始时间") }}</label>
+                    <input class="form-input" id="disc-start" type="text" name="startsAt" placeholder="2026-01-01 00:00" value="{{if e}}{{e.StartsAt}}{{end}}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="disc-end">{{ t("discEnd", "结束时间") }}</label>
+                    <input class="form-input" id="disc-end" type="text" name="endsAt" placeholder="2026-12-31 23:59" value="{{if e}}{{e.EndsAt}}{{end}}">
+                </div>
+                <div class="form-field">
+                    <label class="checkbox"><input type="checkbox" name="stackable" value="1" {{if !e || e.Stackable}}checked{{end}}> {{ t("discStackable", "可叠加") }}</label>
+                    <label class="checkbox"><input type="checkbox" name="stopFurther" value="1" {{if e && e.StopFurther}}checked{{end}}> {{ t("discStop", "命中后停止后续规则") }}</label>
+                </div>
+                <div class="form-field form-field--wide">
+                    <label class="form-label">{{ t("discCond", "条件") }}</label>
+                    {{range _, c := .CondRows}}
+                    <div class="form-row">
+                        <select class="form-select" name="condKind">
+                            <option value="">{{ t("discNone", "（不用）") }}</option>
+                            {{range _, k := .CondKinds}}<option value="{{k}}" {{if k == c.Kind}}selected{{end}}>{{k}}</option>{{end}}
+                        </select>
+                        <input class="form-input" type="text" name="condValues" value="{{c.Values}}" placeholder="values，逗号分隔">
+                    </div>
+                    {{end}}
+                    <p class="hint">{{ t("discCondHint", "values 为逗号分隔的字符串（如商品 id、分类 id、SKU、角色码；first_order 填 1；min_subtotal 填分）。") }}</p>
+                </div>
+                <div class="form-field form-field--wide">
+                    <label class="form-label">{{ t("discAct", "动作") }}</label>
+                    {{range _, a := .ActRows}}
+                    <div class="form-row">
+                        <select class="form-select" name="actKind">
+                            <option value="">{{ t("discNone", "（不用）") }}</option>
+                            {{range _, k := .ActKinds}}<option value="{{k}}" {{if k == a.Kind}}selected{{end}}>{{k}}</option>{{end}}
+                        </select>
+                        <input class="form-input" type="text" name="actValue" value="{{a.Value}}" placeholder="value（percent 1-100 / fixed 分）">
+                        <input class="form-input" type="text" name="actBuy" value="{{a.BuyQty}}" placeholder="bogo 买量">
+                        <input class="form-input" type="text" name="actGet" value="{{a.GetQty}}" placeholder="bogo 赠量">
+                        <input class="form-input" type="text" name="actGetPct" value="{{a.GetPct}}" placeholder="bogo 赠品折扣%">
+                    </div>
+                    {{end}}
+                    <p class="hint">{{ t("discActHint", "kind 可用 percent / fixed / free_shipping / bogo / cheapest / set_price。") }}</p>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">{{ t("commonSave", "保存") }}</button>
+            </div>
+        </form>
+    </section>
+</div>
+{{end}}

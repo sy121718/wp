@@ -1,0 +1,395 @@
+package orderservice
+
+import (
+	"strconv"
+	"strings"
+	"time"
+
+	json "go_wp/pkg/jsonx"
+	ordermodel "go_wp/internal/module/order/model"
+)
+
+// DiscountContext 是评估折扣规则所需的购物车与客户事实（由调用方一次性预取）。
+type DiscountContext struct {
+	ProjectID       string
+	Now             time.Time
+	UserID          uint64
+	LoggedIn        bool
+	UserRoles       []string
+	OrderCount      int
+	TotalSpent      int64
+	Subtotal        int64
+	PaymentMethod   string
+	ShippingCountry string
+	ShippingProvince string
+	ShippingCity    string
+	ShippingZip     string
+	Items           []DiscountItem
+}
+
+// DiscountItem 是参与评估的一行商品。
+type DiscountItem struct {
+	ProductID   string
+	VariantID   string
+	SKU         string
+	CategoryIDs []string
+	Quantity    int
+	UnitPrice   int64
+	LineTotal   int64
+}
+
+// AppliedDiscount 是评估出的一条折扣结果。
+type AppliedDiscount struct {
+	RuleID        string
+	RuleName      string
+	Kind          string
+	Amount        int64
+	FreeShipping  bool
+	ItemDiscounts map[int]int64
+}
+
+func discountValues(raw json.RawMessage) []string {
+	if len(raw) == 0 {
+		return nil
+	}
+	var out []string
+	if err := json.Unmarshal(raw, &out); err != nil {
+		var single string
+		if json.Unmarshal(raw, &single) == nil && single != "" {
+			return []string{single}
+		}
+		return nil
+	}
+	return out
+}
+
+func containsAny(have, want []string) bool {
+	for _, w := range want {
+		for _, h := range have {
+			if strings.EqualFold(strings.TrimSpace(h), strings.TrimSpace(w)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func valueInt(v []string) int64 {
+	if len(v) == 0 {
+		return 0
+	}
+	n, _ := strconv.ParseInt(strings.TrimSpace(v[0]), 10, 64)
+	return n
+}
+
+func valueBool(v []string) bool {
+	if len(v) == 0 {
+		return false
+	}
+	s := strings.ToLower(strings.TrimSpace(v[0]))
+	return s == "1" || s == "true" || s == "on" || s == "yes"
+}
+
+func (c *DiscountContext) totalQty() int {
+	n := 0
+	for _, it := range c.Items {
+		n += it.Quantity
+	}
+	return n
+}
+
+// matchDiscountCondition 判断单条条件是否成立；未知 kind 一律不成立。
+func matchDiscountCondition(c *DiscountContext, cond *ordermodel.DiscountConditionEntity) bool {
+	vals := discountValues(cond.Values)
+	switch cond.Kind {
+	case "products":
+		for _, it := range c.Items {
+			if containsAny([]string{it.ProductID}, vals) {
+				return true
+			}
+		}
+		return false
+	case "categories":
+		for _, it := range c.Items {
+			if containsAny(it.CategoryIDs, vals) {
+				return true
+			}
+		}
+		return false
+	case "skus":
+		for _, it := range c.Items {
+			if containsAny([]string{it.SKU}, vals) {
+				return true
+			}
+		}
+		return false
+	case "user_roles":
+		return containsAny(c.UserRoles, vals)
+	case "logged_in":
+		return valueBool(vals) == c.LoggedIn
+	case "first_order":
+		return valueBool(vals) == (c.OrderCount == 0)
+	case "min_orders":
+		return int64(c.OrderCount) >= valueInt(vals)
+	case "min_spent":
+		return c.TotalSpent >= valueInt(vals)
+	case "min_subtotal":
+		return c.Subtotal >= valueInt(vals)
+	case "min_items":
+		return int64(c.totalQty()) >= valueInt(vals)
+	case "payment_method":
+		return containsAny([]string{c.PaymentMethod}, vals)
+	case "shipping_country":
+		return containsAny([]string{c.ShippingCountry}, vals)
+	case "shipping_province":
+		return containsAny([]string{c.ShippingProvince}, vals)
+	case "weekday":
+		want := int64(c.Now.Weekday())
+		if want == 0 {
+			want = 7
+		}
+		for _, v := range vals {
+			if n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64); err == nil && n == want {
+				return true
+			}
+		}
+		return false
+	case "date_range":
+		if len(vals) < 2 {
+			return false
+		}
+		from, e1 := time.Parse("2006-01-02", strings.TrimSpace(vals[0]))
+		to, e2 := time.Parse("2006-01-02", strings.TrimSpace(vals[1]))
+		if e1 != nil || e2 != nil {
+			return false
+		}
+		to = to.Add(24*time.Hour - time.Nanosecond)
+		return !c.Now.Before(from) && !c.Now.After(to)
+	case "time_range":
+		if len(vals) < 2 {
+			return false
+		}
+		cur := c.Now.Format("15:04")
+		return cur >= strings.TrimSpace(vals[0]) && cur <= strings.TrimSpace(vals[1])
+	}
+	return false
+}
+
+func matchDiscountConditions(c *DiscountContext, conds []*ordermodel.DiscountConditionEntity) bool {
+	for _, cond := range conds {
+		if cond == nil {
+			return false
+		}
+		if !matchDiscountCondition(c, cond) {
+			return false
+		}
+	}
+	return true
+}
+
+// ruleItemFilter 从规则条件里找出「商品范围」条件（products/categories/skus），无则 nil（整单范围）。
+func ruleItemFilter(conds []*ordermodel.DiscountConditionEntity) (products, categories, skus []string, scoped bool) {
+	for _, cond := range conds {
+		if cond == nil {
+			continue
+		}
+		switch cond.Kind {
+		case "products":
+			products = append(products, discountValues(cond.Values)...)
+			scoped = true
+		case "categories":
+			categories = append(categories, discountValues(cond.Values)...)
+			scoped = true
+		case "skus":
+			skus = append(skus, discountValues(cond.Values)...)
+			scoped = true
+		}
+	}
+	return
+}
+
+func itemMatchesFilter(it DiscountItem, products, categories, skus []string) bool {
+	if len(products) > 0 && containsAny([]string{it.ProductID}, products) {
+		return true
+	}
+	if len(categories) > 0 && containsAny(it.CategoryIDs, categories) {
+		return true
+	}
+	if len(skus) > 0 && containsAny([]string{it.SKU}, skus) {
+		return true
+	}
+	return false
+}
+
+func paramInt(raw json.RawMessage, key string) int64 {
+	if len(raw) == 0 {
+		return 0
+	}
+	var m map[string]any
+	if json.Unmarshal(raw, &m) != nil {
+		return 0
+	}
+	switch v := m[key].(type) {
+	case float64:
+		return int64(v)
+	case string:
+		n, _ := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
+		return n
+	}
+	return 0
+}
+
+// EvaluateDiscountRules 评估规则集：按 priority 升序（rules 已排序），
+// 命中条件后按动作算折扣；非 stackable 命中后停止继续评估。
+func EvaluateDiscountRules(rules []*ordermodel.DiscountRuleEntity, c *DiscountContext) []AppliedDiscount {
+	if c == nil {
+		return nil
+	}
+	out := []AppliedDiscount{}
+	for _, r := range rules {
+		if r == nil || r.Status != 1 {
+			continue
+		}
+		if r.StartsAt != nil && c.Now.Before(*r.StartsAt) {
+			continue
+		}
+		if r.EndsAt != nil && c.Now.After(*r.EndsAt) {
+			continue
+		}
+		if !matchDiscountConditions(c, r.Conditions) {
+			continue
+		}
+		products, categories, skus, scoped := ruleItemFilter(r.Conditions)
+		items := make([]int, 0, len(c.Items))
+		for i, it := range c.Items {
+			if !scoped || itemMatchesFilter(it, products, categories, skus) {
+				items = append(items, i)
+			}
+		}
+		if len(items) == 0 {
+			continue
+		}
+		applied := false
+		for _, a := range r.Actions {
+			if a == nil {
+				continue
+			}
+			ad := AppliedDiscount{RuleID: r.ID, RuleName: r.Name, Kind: a.Kind, ItemDiscounts: map[int]int64{}}
+			switch a.Kind {
+			case "percent":
+				if a.Value < 1 || a.Value > 100 {
+					continue
+				}
+				for _, i := range items {
+					d := c.Items[i].LineTotal * a.Value / 100
+					if d > 0 {
+						ad.ItemDiscounts[i] += d
+						ad.Amount += d
+					}
+				}
+			case "fixed":
+				if a.Value <= 0 {
+					continue
+				}
+				var total int64
+				for _, i := range items {
+					total += c.Items[i].LineTotal
+				}
+				amt := a.Value
+				if amt > total {
+					amt = total
+				}
+				// 按行金额比例摊分固定额，余数落到最后一行。
+				var left int64
+				for k, i := range items {
+					var share int64
+					if k == len(items)-1 {
+						share = amt - left
+					} else if total > 0 {
+						share = amt * c.Items[i].LineTotal / total
+					}
+					left += share
+					ad.ItemDiscounts[i] += share
+				}
+				ad.Amount = amt
+			case "free_shipping":
+				key := a.Params
+				_ = key
+				ad.FreeShipping = true
+			case "bogo":
+				// 买 X 件后，赠（或打折）Y 件；buy_qty/get_qty/get_percent（默认 100=免费）。
+				buy := paramInt(a.Params, "buy_qty")
+				get := paramInt(a.Params, "get_qty")
+				pct := paramInt(a.Params, "get_percent")
+				if buy <= 0 || get <= 0 {
+					continue
+				}
+				if pct <= 0 {
+					pct = 100
+				}
+				var qty int
+				var minIdx = -1
+				var minUnit int64
+				for _, i := range items {
+					qty += c.Items[i].Quantity
+					if minIdx < 0 || c.Items[i].UnitPrice < minUnit {
+						minIdx, minUnit = i, c.Items[i].UnitPrice
+					}
+				}
+				if qty < int(buy+get) || minIdx < 0 {
+					continue
+				}
+				free := qty / int(buy+get) * int(get)
+				if free > qty {
+					free = qty
+				}
+				// 用命中行里最便宜的单价的定额近似赠品金额。
+				d := int64(free) * minUnit * pct / 100
+				ad.Amount = d
+				ad.ItemDiscounts[minIdx] = d
+			case "cheapest":
+				pct := a.Value
+				if pct < 1 || pct > 100 {
+					continue
+				}
+				minIdx := -1
+				var minLine int64
+				for _, i := range items {
+					if minIdx < 0 || c.Items[i].LineTotal < minLine {
+						minIdx, minLine = i, c.Items[i].LineTotal
+					}
+				}
+				if minIdx >= 0 {
+					d := minLine * pct / 100
+					ad.Amount = d
+					ad.ItemDiscounts[minIdx] = d
+				}
+			case "set_price":
+				price := a.Value
+				if price < 0 {
+					continue
+				}
+				for _, i := range items {
+					if c.Items[i].UnitPrice > price {
+						d := (c.Items[i].UnitPrice - price) * int64(c.Items[i].Quantity)
+						ad.ItemDiscounts[i] += d
+						ad.Amount += d
+					}
+				}
+			default:
+				continue
+			}
+			if ad.Amount > 0 || ad.FreeShipping {
+				out = append(out, ad)
+				applied = true
+			}
+		}
+		if applied && !r.Stackable {
+			break
+		}
+		if applied && r.StopFurther {
+			break
+		}
+	}
+	return out
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -147,4 +148,41 @@ func normalizeUserUintIDs(ids []uint64) []uint64 {
 
 func isUserNotFound(err error) bool {
 	return errors.Is(err, gorm.ErrRecordNotFound)
+}
+
+// ListRolesByIDs 批量读用户角色标签（users.metadata.roles）。
+func (m *UserModel) ListRolesByIDs(ctx context.Context, ids []uint64) (map[uint64][]string, error) {
+	out := map[uint64][]string{}
+	rows, err := m.ListBasicByIDs(ctx, ids)
+	if err != nil {
+		return out, err
+	}
+	for _, r := range rows {
+		if r == nil || r.Metadata == nil {
+			continue
+		}
+		raw, ok := r.Metadata["roles"]
+		if !ok {
+			continue
+		}
+		var roles []string
+		switch v := raw.(type) {
+		case []any:
+			for _, it := range v {
+				if s, ok := it.(string); ok && s != "" {
+					roles = append(roles, s)
+				}
+			}
+		case string:
+			for _, p := range strings.Split(v, ",") {
+				if s := strings.TrimSpace(p); s != "" {
+					roles = append(roles, s)
+				}
+			}
+		}
+		if len(roles) > 0 {
+			out[r.ID] = roles
+		}
+	}
+	return out, nil
 }
