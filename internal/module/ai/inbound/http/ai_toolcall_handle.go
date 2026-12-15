@@ -1,6 +1,8 @@
 package aihttp
 
 import (
+	"strings"
+
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
@@ -38,11 +40,17 @@ func (h *ToolCallAuditHandle) List(c *web.Ctx) {
 
 // toolCallQueryOf 把绑定结构转成服务层筛选事实；身份不在其中。
 func toolCallQueryOf(req *aidto.ToolCallListReq) aidto.ToolCallQuery {
+	statuses := uniqueSessionStrings(req.Status, req.Statuses)
+	single := ""
+	if len(statuses) == 1 {
+		single = statuses[0]
+	}
 	return aidto.ToolCallQuery{
-		Tool:    req.Tool,
-		Status:  req.Status,
-		Session: req.Session,
-		From:    req.From,
-		To:      req.To,
+		Tool:     strings.TrimSpace(req.Tool),
+		Status:   single,
+		Statuses: statuses,
+		Session:  req.Session,
+		From:     strings.TrimSpace(req.From),
+		To:       strings.TrimSpace(req.To),
 	}
 }

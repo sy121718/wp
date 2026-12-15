@@ -306,7 +306,7 @@ func (s *Service) ListAutomationRuns(ctx context.Context, req *maildto.Automatio
 	if size <= 0 || size > 200 {
 		size = 20
 	}
-	rows, total, err := s.m.ListRunRows(ctx, req.AutomationID, req.Status, (page-1)*size, size)
+	rows, total, err := s.m.ListRunRowsMulti(ctx, req.AutomationID, mergeMailFilterStrings(req.Status, req.Statuses), (page-1)*size, size)
 	if err != nil {
 		return nil, err
 	}

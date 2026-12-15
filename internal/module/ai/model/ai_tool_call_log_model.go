@@ -59,6 +59,7 @@ type ToolCallLogFilter struct {
 	UserID    int64
 	Tool      string
 	Status    string
+	Statuses  []string
 	SessionID int64
 	From      time.Time
 	To        time.Time
@@ -70,8 +71,10 @@ func (f ToolCallLogFilter) apply(q *gorm.DB) *gorm.DB {
 	if f.Tool != "" {
 		q = q.Where("tool_name = ?", f.Tool)
 	}
-	if f.Status != "" {
-		q = q.Where("status = ?", f.Status)
+	if statuses := mergeNonEmptyStrings(f.Status, f.Statuses); len(statuses) == 1 {
+		q = q.Where("status = ?", statuses[0])
+	} else if len(statuses) > 1 {
+		q = q.Where("status IN ?", statuses)
 	}
 	if f.SessionID > 0 {
 		q = q.Where("session_id = ?", f.SessionID)

@@ -69,11 +69,15 @@ func toolCallFilterOf(userID int64, q aidto.ToolCallQuery) (aimodel.ToolCallLogF
 		f.Tool = tool
 	}
 
-	if st := strings.TrimSpace(q.Status); st != "" {
+	statuses := uniqueTrimmed(q.Status, q.Statuses)
+	for _, st := range statuses {
 		if !aienums.IsValidToolCallStatus(aienums.ToolCallStatus(st)) {
 			return aimodel.ToolCallLogFilter{}, aienums.Err(aienums.ErrInvalidParam)
 		}
-		f.Status = st
+	}
+	f.Statuses = statuses
+	if len(statuses) == 1 {
+		f.Status = statuses[0]
 	}
 
 	if q.Session < 0 {

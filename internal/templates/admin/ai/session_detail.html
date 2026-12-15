@@ -5,9 +5,11 @@
 {{block body()}}
 {{f := .Filter}}
 {{listPath := .MineOnly ? "/admin/my/ai-sessions" : "/admin/ai/sessions"}}
-{{backHref := queryURL(listPath, "from", f.From, "to", f.To, "keyword", f.Keyword, "provider", f.ProviderKey, "model", f.ModelID)}}
+{{backHref := queryURL(listPath, "from", f.From, "to", f.To, "keyword", f.Keyword)}}
 {{if f.Status >= 0}}{{backHref = queryURL(backHref, "status", f.Status)}}{{end}}
-{{if f.CreateBy > 0 && !.MineOnly}}{{backHref = queryURL(backHref, "user", f.CreateBy)}}{{end}}
+{{range _, p := f.ProviderKeys}}{{backHref = queryURL(backHref, "provider", p)}}{{end}}
+{{range _, m := f.ModelIDs}}{{backHref = queryURL(backHref, "model", m)}}{{end}}
+{{if !.MineOnly}}{{range _, uid := f.CreateBys}}{{backHref = queryURL(backHref, "user", uid)}}{{end}}{{end}}
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
@@ -44,7 +46,7 @@
                 {{range _, e := .Events}}
                 <article class="event-item">
                     <header class="event-head">
-                        <span class="badge{{if e.Kind == "user"}} badge-info{{else if e.Kind == "assistant"}} badge-ok{{else if e.Kind == "tool"}} badge-warn{{end}}">{{e.Kind}}</span>
+                        <span class="badge{{if e.Kind == "user"}} badge-info{{else if e.Kind == "assistant"}} badge-ok{{else if e.Kind == "tool"}} badge-warn{{end}}">{{if e.Kind == "user"}}{{t("aiKindUser", "用户")}}{{else if e.Kind == "assistant"}}{{t("aiKindAssistant", "助手")}}{{else if e.Kind == "tool"}}{{t("aiKindTool", "工具")}}{{else if e.Kind == "compact_start"}}{{t("aiKindCmpStart", "开始压缩")}}{{else if e.Kind == "compact_summary"}}{{t("aiKindSummary", "压缩摘要")}}{{else if e.Kind == "compact_end"}}{{t("aiKindCmpEnd", "压缩结束")}}{{else if e.Kind == "note"}}{{t("aiKindNote", "备注")}}{{else}}{{e.Kind}}{{end}}</span>
                         <span class="form-hint">#{{e.Seq}}</span>
                         {{if e.Tool != ""}}<span class="form-hint">{{e.Tool}}{{if e.Phase != ""}} · {{e.Phase}}{{end}}</span>{{end}}
                         <span class="event-time">{{dateTime(e.At)}}</span>

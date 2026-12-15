@@ -86,6 +86,7 @@ type MembershipAssignmentsPageResp struct {
 	TierOptions     []TierOption
 	SourceOptions   []ValueOption
 	FilterTier      int64
+	FilterTiers     []int64
 	FilterSource    string
 	FilterUser      uint64
 	Rows            []MembershipAssignRow

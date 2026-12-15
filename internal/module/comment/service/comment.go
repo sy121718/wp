@@ -99,15 +99,20 @@ func (s *Service) AdminList(ctx context.Context, req *commentdto.AdminListReq) (
 		return nil, err
 	}
 	q := commentmodel.ReviewQuery{ProjectID: strings.TrimSpace(req.ProjectID)}
-	if status := strings.TrimSpace(req.Status); status != "" {
-		if !commentenums.IsValidStatus(status) {
+	for _, st := range mergeCommentFilterValues(req.Status, req.Statuses) {
+		if !commentenums.IsValidStatus(st) {
 			return nil, errParam(commentenums.ErrInvalidParam)
 		}
-		q.Statuses = []string{status}
+		q.Statuses = append(q.Statuses, st)
 	}
-	q.EntityType = strings.TrimSpace(req.EntityType)
-	if q.EntityType != "" && !s.IsRegisteredEntityType(q.EntityType) {
-		return nil, errParam(commentenums.ErrEntityTypeUnknown)
+	for _, et := range mergeCommentFilterValues(req.EntityType, req.EntityTypes) {
+		if !s.IsRegisteredEntityType(et) {
+			return nil, errParam(commentenums.ErrEntityTypeUnknown)
+		}
+		q.EntityTypes = append(q.EntityTypes, et)
+	}
+	if len(q.EntityTypes) == 1 {
+		q.EntityType = q.EntityTypes[0]
 	}
 	q.EntityIDs, err = normalizeEntityFilter(req.EntityID, req.EntityIDs)
 	if err != nil {
@@ -407,6 +412,27 @@ func normalizeEntityFilter(entityID string, entityIDs []string) ([]string, error
 		out = append(out, id)
 	}
 	return out, nil
+}
+
+func mergeCommentFilterValues(single string, many []string) []string {
+	seen := make(map[string]struct{}, len(many)+1)
+	out := make([]string, 0, len(many)+1)
+	appendVal := func(v string) {
+		v = strings.TrimSpace(v)
+		if v == "" {
+			return
+		}
+		if _, ok := seen[v]; ok {
+			return
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	appendVal(single)
+	for _, v := range many {
+		appendVal(v)
+	}
+	return out
 }
 
 const (

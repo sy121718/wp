@@ -12,6 +12,7 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myCampaigns", "我的邮件活动") }}{{else}}{{ t("mlCampsHeading", "群发活动") }}{{end}}{{end}}
 {{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myCampaigns", "我的邮件活动") }}{{else}}{{ t("mlCampsHeading", "群发活动") }}{{end}}{{end}}
 {{block body()}}
@@ -33,30 +34,18 @@
   {{end}}
 
   {{yield listFilterOpen()}}
-    <form method="get" action="{{ safeURL(.BasePath) }}" class="filter-grid">
-      <div class="form-field">
-        <label class="form-label" for="camp-kw">{{ t("mlCampsKw", "关键词") }}</label>
-        <input class="form-input" id="camp-kw" type="search" name="keyword" value="{{if isset(.Keyword)}}{{.Keyword}}{{end}}"
-               placeholder="{{ t("mlCampsKwPh", "活动名称 / 邮件主题") }}">
-      </div>
-      <div class="form-field">
-        <label class="form-label" for="camp-status">{{ t("mlCampsColSt", "状态") }}</label>
-        <select class="form-select" id="camp-status" name="status">
-          <option value="">{{ t("mlFilterAll", "全部") }}</option>
-          {{status := ""}}{{if isset(.Status)}}{{status = .Status}}{{end}}
-          <option value="draft"{{if status == "draft"}} selected{{end}}>{{ t("mlCampStDraft", "草稿") }}</option>
-          <option value="scheduled"{{if status == "scheduled"}} selected{{end}}>{{ t("mailCampSch", "已定时") }}</option>
-          <option value="sending"{{if status == "sending"}} selected{{end}}>{{ t("mlCampStSending", "发送中") }}</option>
-          <option value="sent"{{if status == "sent"}} selected{{end}}>{{ t("mlCampStSent", "已完成") }}</option>
-          <option value="failed"{{if status == "failed"}} selected{{end}}>{{ t("mlCampStFailed", "失败") }}</option>
-        </select>
-      </div>
-      <div class="form-actions">
-        <button type="submit" class="btn btn-primary">{{ t("mlFilterApply", "筛选") }}</button>
-        {{if (isset(.Keyword) && .Keyword != "") || (isset(.Status) && .Status != "")}}
-        <a class="btn btn-ghost" href="{{ safeURL(.BasePath) }}">{{ t("mlFilterClear", "清空") }}</a>
-        {{end}}
-      </div>
+    <form method="get" action="{{ safeURL(.BasePath) }}" class="filter-fields" data-auto-filter>
+      {{kw := ""}}{{if isset(.Keyword)}}{{kw = .Keyword}}{{end}}
+      {{yield searchField(id="camp-kw", name="keyword", value=kw, label=t("mlCampsKw", "关键词"), placeholder=t("mlCampsKwPh", "活动名称 / 邮件主题"), ariaLabel=t("mlCampsKw", "关键词"))}}
+      {{yield multiFilterOpen(id="camp-status", label=t("mlCampsColSt", "状态"), placeholder=t("mlFilterAll", "全部"))}}
+        {{yield multiFilterOpt(name="status", value="draft", label=t("mlCampStDraft", "草稿"), checked=(isset(.Statuses) && has(.Statuses, "draft")))}}
+        {{yield multiFilterOpt(name="status", value="scheduled", label=t("mailCampSch", "已定时"), checked=(isset(.Statuses) && has(.Statuses, "scheduled")))}}
+        {{yield multiFilterOpt(name="status", value="sending", label=t("mlCampStSending", "发送中"), checked=(isset(.Statuses) && has(.Statuses, "sending")))}}
+        {{yield multiFilterOpt(name="status", value="sent", label=t("mlCampStSent", "已完成"), checked=(isset(.Statuses) && has(.Statuses, "sent")))}}
+        {{yield multiFilterOpt(name="status", value="failed", label=t("mlCampStFailed", "失败"), checked=(isset(.Statuses) && has(.Statuses, "failed")))}}
+      {{yield multiFilterClose()}}
+      {{hasFilter := kw != "" || (isset(.Statuses) && len(.Statuses) > 0)}}
+      {{yield filterReset(href=.BasePath, active=hasFilter)}}
     </form>
   {{yield listFilterClose()}}
 
@@ -104,10 +93,12 @@
         <td class="col-check"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
         <td><a class="row-title-link" href="{{ route("admin.mail.campaign", "id", cp.ID) }}">{{cp.Name}}</a></td>
         <td>
-          {{if cp.Status == "scheduled"}}{{badge("mute", t("mailCampSch", "已定时"))}}
+          {{if cp.Status == "draft"}}{{badge("mute", t("mlCampStDraft", "草稿"))}}
+          {{else if cp.Status == "scheduled"}}{{badge("mute", t("mailCampSch", "已定时"))}}
           {{else if cp.Status == "sending"}}{{badge("mute", t("mlCampStSending", "发送中"))}}
           {{else if cp.Status == "sent"}}{{badge("success", t("mlCampStSent", "已完成"))}}
           {{else if cp.Status == "failed"}}{{badge("warning", t("mlCampStFailed", "失败"))}}
+          {{else if cp.Status == "canceled"}}{{badge("mute", t("mlCampStCancel", "已取消"))}}
           {{else}}{{badge("mute", cp.Status)}}{{end}}
         </td>
         <td>{{if cp.SegmentID == 0}}{{t("mlCampsAllSub", "全部已订阅")}}{{else if cp.SegmentName != ""}}{{cp.SegmentName}}{{else}}#{{cp.SegmentID}}{{end}}</td>

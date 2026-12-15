@@ -45,13 +45,16 @@ type SessionListReq struct {
 	Page int `form:"page"`
 	Size int `form:"size"`
 
-	Keyword  string `form:"keyword"`
-	Status   *int   `form:"status"`
-	Provider string `form:"provider"`
-	Model    string `form:"model"`
-	User     int64  `form:"user"`
-	From     string `form:"from"`
-	To       string `form:"to"`
+	Keyword   string   `form:"keyword"`
+	Status    *int     `form:"status"`
+	Provider  string   `form:"-"`
+	Providers []string `form:"provider"`
+	Model     string   `form:"-"`
+	Models    []string `form:"model"`
+	User      int64    `form:"-"`
+	Users     []int64  `form:"user"`
+	From      string   `form:"from"`
+	To        string   `form:"to"`
 
 	Tab string `form:"tab"`
 	// ID 是会话详情区块的会话 id；空串表示不带详情区块。

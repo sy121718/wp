@@ -196,11 +196,33 @@ func (MailCampaignEventEntity) TableName() string { return "mail_campaign_events
 type ContactFilter struct {
 	Keyword string
 
-	Status string
+	Status   string
+	Statuses []string
 
 	Tags   []string
 	Offset int
 	Limit  int
+}
+
+func mergeNonEmptyStrings(single string, list []string) []string {
+	var out []string
+	seen := make(map[string]struct{}, len(list)+1)
+	if v := strings.TrimSpace(single); v != "" {
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	for _, raw := range list {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
 }
 
 func arrayLiteral(values []string) string {
@@ -412,8 +434,10 @@ func (m *MailModel) ListContacts(ctx context.Context, f ContactFilter) (list []*
 		like := "%" + kw + "%"
 		q = q.Where("email ILIKE ? OR name ILIKE ?", like, like)
 	}
-	if s := strings.TrimSpace(f.Status); s != "" {
-		q = q.Where("status = ?", s)
+	if statuses := mergeNonEmptyStrings(f.Status, f.Statuses); len(statuses) == 1 {
+		q = q.Where("status = ?", statuses[0])
+	} else if len(statuses) > 1 {
+		q = q.Where("status IN ?", statuses)
 	}
 	if len(f.Tags) > 0 {
 		q = q.Where("tags @> ?::text[]", arrayLiteral(f.Tags))
@@ -544,13 +568,14 @@ func (m *MailModel) DeleteCampaignsByIDsTx(ctx context.Context, tx *gorm.DB, ids
 
 // CampaignListFilter 是活动列表的筛选事实（状态精确、关键词模糊匹配名称/主题）。
 type CampaignListFilter struct {
-	Status  string
-	Keyword string
-	IDs     []uint64
+	Status   string
+	Statuses []string
+	Keyword  string
+	IDs      []uint64
 }
 
 func (m *MailModel) ListCampaigns(ctx context.Context, filter CampaignListFilter, offset, limit int) (list []*MailCampaignEntity, total int64, err error) {
-	ids, status := filter.IDs, filter.Status
+	ids := filter.IDs
 	q := m.tx(ctx).Model(&MailCampaignEntity{})
 	if ids != nil {
 		if len(ids) == 0 {
@@ -558,8 +583,10 @@ func (m *MailModel) ListCampaigns(ctx context.Context, filter CampaignListFilter
 		}
 		q = q.Where("id IN ?", ids)
 	}
-	if s := strings.TrimSpace(status); s != "" {
-		q = q.Where("status = ?", s)
+	if statuses := mergeNonEmptyStrings(filter.Status, filter.Statuses); len(statuses) == 1 {
+		q = q.Where("status = ?", statuses[0])
+	} else if len(statuses) > 1 {
+		q = q.Where("status IN ?", statuses)
 	}
 	if k := strings.TrimSpace(filter.Keyword); k != "" {
 		like := "%" + k + "%"

@@ -51,7 +51,7 @@
                     {{range _, node := .Nodes}}
                     <tr>
                         <td><code>{{node.Key}}</code>{{if node.DependsOn}}<div class="form-hint">← {{node.DependsOn}}</div>{{end}}</td>
-                        <td>{{node.Role}}</td>
+                        <td>{{if node.Title}}{{node.Title}}{{else}}{{node.Role}}{{end}}</td>
                         <td>{{if node.State == "pending"}}{{badge("mute", t("aiNodeWait", "待领取"))}}
                         {{else if node.State == "running"}}{{badge("info", t("aiJobRunning", "运行中"))}}
                         {{else if node.State == "succeeded"}}{{badge("success", t("aiJobSucceeded", "已完成"))}}
@@ -89,7 +89,7 @@
                     <tr>
                         <td><code>{{call.Operation}}</code></td>
                         <td>{{call.Target}}</td>
-                        <td>{{call.Status}}</td>
+                        <td>{{if call.Status == "started"}}{{badge("info", t("aiToolStarted", "已发起"))}}{{else if call.Status == "succeeded"}}{{badge("success", t("aiToolSucceeded", "成功"))}}{{else if call.Status == "failed"}}{{badge("danger", t("aiToolFailed", "失败"))}}{{else if call.Status == "unknown"}}{{badge("warning", t("aiToolUnknown", "结果未知"))}}{{else}}{{call.Status}}{{end}}</td>
                         <td>{{call.Attempt}}</td>
                         <td><code>{{call.Readback}}</code></td>
                         <td>{{if call.Error}}{{call.Error}}{{else}}—{{end}}</td>
@@ -137,7 +137,7 @@
                 </tr></thead>
                 <tbody>
                     {{range _, approval := .Approvals}}
-                    <tr><td><code>{{approval.Operation}}</code></td><td>{{approval.Target}}</td><td>{{approval.Status}}</td><td>{{approval.ExpiresAt}}</td><td>{{if approval.Note}}{{approval.Note}}{{else}}—{{end}}</td></tr>
+                    <tr><td><code>{{approval.Operation}}</code></td><td>{{approval.Target}}</td><td>{{if approval.Status == "pending"}}{{badge("warning", t("aiAprPending", "待审批"))}}{{else if approval.Status == "approved"}}{{badge("success", t("aiAprApproved", "已通过"))}}{{else if approval.Status == "rejected"}}{{badge("danger", t("aiAprRejected", "已驳回"))}}{{else}}{{approval.Status}}{{end}}</td><td>{{approval.ExpiresAt}}</td><td>{{if approval.Note}}{{approval.Note}}{{else}}—{{end}}</td></tr>
                     {{else}}
                     <tr><td colspan="5">{{include "../partials/empty_state.html" map("title", t("aiApprovalNone", "没有审批"))}}</td></tr>
                     {{end}}
@@ -158,7 +158,7 @@
                 </tr></thead>
                 <tbody>
                     {{range _, verdict := .Verdicts}}
-                    <tr><td>{{verdict.Decision}}</td><td>{{verdict.Writer}} / {{verdict.Reviewer}}</td><td>{{if verdict.Note}}{{verdict.Note}}{{else}}—{{end}}</td><td>{{verdict.CreatedAt}}</td></tr>
+                    <tr><td>{{if verdict.Decision == "pass"}}{{badge("success", t("aiVerdictPass", "通过"))}}{{else if verdict.Decision == "revise"}}{{badge("warning", t("aiVerdictRevise", "返工"))}}{{else}}{{badge("danger", t("aiVerdictReject", "拒绝"))}}{{end}}</td><td>{{verdict.Writer}} / {{verdict.Reviewer}}</td><td>{{if verdict.Note}}{{verdict.Note}}{{else}}—{{end}}</td><td>{{verdict.CreatedAt}}</td></tr>
                     {{else}}
                     <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("aiVerdictsNone", "还没有复核结论"))}}</td></tr>
                     {{end}}

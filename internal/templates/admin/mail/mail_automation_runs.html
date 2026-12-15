@@ -12,6 +12,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{ t("mlAutoRunsHead", "运行实例（排障）") }}{{end}}
 {{block topbarTitle()}}{{ t("mlAutoRunsHead", "运行实例（排障）") }}{{end}}
 {{block body()}}
@@ -28,26 +29,20 @@
   {{end}}
 
   {{yield listFilterOpen()}}
-    <form class="filter-fields" method="get" action="/admin/mail/automation/runs">
+    <form class="filter-fields" method="get" action="/admin/mail/automation/runs" data-auto-filter>
         <div class="filter-field">
           <label for="au-filter-id">{{ t("mlAutoById", "流程 id") }}</label>
           <input class="form-input" id="au-filter-id" type="text" name="automationId" value="{{.FilterID}}" size="6" inputmode="numeric">
         </div>
-        <div class="filter-field">
-          <label for="au-filter-status">{{ t("mlAutoByStatus", "状态") }}</label>
-          <select class="form-select" id="au-filter-status" name="runStatus">
-            <option value="">{{ t("mlAutoFilterAll", "全部") }}</option>
-            <option value="running"{{if .FilterRun == "running"}} selected{{end}}>{{ t("mlAutoNumRun", "运行中") }}</option>
-            <option value="waiting"{{if .FilterRun == "waiting"}} selected{{end}}>{{ t("mlAutoNumWait", "等待中") }}</option>
-            <option value="completed"{{if .FilterRun == "completed"}} selected{{end}}>{{ t("mlAutoNumDone", "已完成") }}</option>
-            <option value="failed"{{if .FilterRun == "failed"}} selected{{end}}>{{ t("mlAutoNumFailed", "失败") }}</option>
-            <option value="stopped"{{if .FilterRun == "stopped"}} selected{{end}}>{{ t("mlAutoNumStop", "已停止") }}</option>
-          </select>
-        </div>
-        <div class="filter-actions">
-          <button type="submit" class="btn btn-sm btn-primary">{{ t("mlAutoFilter", "查询") }}</button>
-          <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automationRuns") }}">{{ t("uiActionReset", "重置") }}</a>
-        </div>
+        {{yield multiFilterOpen(id="au-filter-status", label=t("mlAutoByStatus", "状态"), placeholder=t("mlAutoFilterAll", "全部"))}}
+          {{yield multiFilterOpt(name="runStatus", value="running", label=t("mlAutoNumRun", "运行中"), checked=(isset(.FilterRuns) && has(.FilterRuns, "running")))}}
+          {{yield multiFilterOpt(name="runStatus", value="waiting", label=t("mlAutoNumWait", "等待中"), checked=(isset(.FilterRuns) && has(.FilterRuns, "waiting")))}}
+          {{yield multiFilterOpt(name="runStatus", value="completed", label=t("mlAutoNumDone", "已完成"), checked=(isset(.FilterRuns) && has(.FilterRuns, "completed")))}}
+          {{yield multiFilterOpt(name="runStatus", value="failed", label=t("mlAutoNumFailed", "失败"), checked=(isset(.FilterRuns) && has(.FilterRuns, "failed")))}}
+          {{yield multiFilterOpt(name="runStatus", value="stopped", label=t("mlAutoNumStop", "已停止"), checked=(isset(.FilterRuns) && has(.FilterRuns, "stopped")))}}
+        {{yield multiFilterClose()}}
+        {{hasFilter := .FilterID != "" || (isset(.FilterRuns) && len(.FilterRuns) > 0)}}
+        {{yield filterReset(href=route("admin.mail.automationRuns"), active=hasFilter)}}
     </form>
   {{yield listFilterClose()}}
 
@@ -82,7 +77,7 @@
       <tr><td colspan="7" class="cell-wrap">
     {{yield emptyStateOpen()}}
       <p class="empty-title">{{ t("mlAutoRunsEmpty", "还没有实例") }}</p>
-      {{if .FilterID != "" || .FilterRun != ""}}
+      {{if .FilterID != "" || (isset(.FilterRuns) && len(.FilterRuns) > 0)}}
       <div class="empty-actions">
         <a class="btn btn-ghost" href="{{ route("admin.mail.automationRuns") }}">{{ t("uiActionReset", "重置") }}</a>
       </div>

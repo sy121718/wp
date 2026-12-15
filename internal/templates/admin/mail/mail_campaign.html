@@ -14,7 +14,7 @@
 <div class="stack">
   <header class="page-head">
     <div class="page-head-nav">
-      <span class="page-sub">{{ t("mlCampStLabel", "状态：") }}{{c.Status}} · {{ t("mlCampSubjLabel", "主题：") }}{{c.Subject}}</span>
+      <span class="page-sub">{{ t("mlCampStLabel", "状态：") }}{{if c.Status == "draft"}}{{t("mlCampStDraft", "草稿")}}{{else if c.Status == "scheduled"}}{{t("mailCampSch", "已定时")}}{{else if c.Status == "sending"}}{{t("mlCampStSending", "发送中")}}{{else if c.Status == "sent"}}{{t("mlCampStSent", "已完成")}}{{else if c.Status == "failed"}}{{t("mlCampStFailed", "失败")}}{{else if c.Status == "canceled"}}{{t("mlCampStCancel", "已取消")}}{{else}}{{c.Status}}{{end}} · {{ t("mlCampSubjLabel", "主题：") }}{{c.Subject}}</span>
     </div>
     <div class="page-actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">← {{ t("mlCampBack", "返回群发活动") }}</a>

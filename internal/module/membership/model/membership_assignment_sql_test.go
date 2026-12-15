@@ -74,11 +74,11 @@ func TestUnlockManualSQLScopesToManual(t *testing.T) {
 func TestListAndCountShareFilters(t *testing.T) {
 	db := dryRunDB(t)
 	listSQL := db.ToSQL(func(tx *gorm.DB) *gorm.DB {
-		return listAssignmentsStmt(context.Background(), tx, "p-1", 7, SourceManual, 1024, 2, 20).Find(&[]*AssignmentEntity{})
+		return listAssignmentsStmt(context.Background(), tx, "p-1", []int64{7}, SourceManual, 1024, 2, 20).Find(&[]*AssignmentEntity{})
 	})
 	countSQL := db.ToSQL(func(tx *gorm.DB) *gorm.DB {
 		var n int64
-		return countAssignmentsStmt(context.Background(), tx, "p-1", 7, SourceManual, 1024).Count(&n)
+		return countAssignmentsStmt(context.Background(), tx, "p-1", []int64{7}, SourceManual, 1024).Count(&n)
 	})
 	for name, sql := range map[string]string{"list": listSQL, "count": countSQL} {
 		norm := strings.Join(strings.Fields(sql), " ")

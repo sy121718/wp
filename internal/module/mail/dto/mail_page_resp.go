@@ -54,10 +54,11 @@ type AutomationListPageResp struct {
 
 // AutomationRunsPageResp 是自动化运行列表页的渲染数据。
 type AutomationRunsPageResp struct {
-	Title     string
-	Page      int
-	FilterID  string
-	FilterRun string
+	Title      string
+	Page       int
+	FilterID   string
+	FilterRun  string
+	FilterRuns []string
 
 	RunsQuery string
 	Err       facing.Msg
@@ -119,9 +120,10 @@ type CampaignsPageResp struct {
 
 	Pagination pagination.Page
 
-	// 筛选回填事实：Keyword 模糊词、Status 选中的状态。
-	Keyword string
-	Status  string
+	// 筛选回填事实：Keyword 模糊词、Status/Statuses 选中的状态。
+	Keyword  string
+	Status   string
+	Statuses []string
 
 	// MineOnly 为真时按「分配给我」取词；BasePath 是筛选/重置的规范路径。
 	MineOnly bool
@@ -155,6 +157,7 @@ type ContactsPageResp struct {
 
 	Keyword    string
 	Status     string
+	Statuses   []string
 	Tags       string
 	TagOptions []any
 

@@ -73,7 +73,7 @@ func (s *Service) ListEntities(ctx context.Context, req *masterdatadto.ListEntit
 	if req == nil {
 		req = &masterdatadto.ListEntityReq{}
 	}
-	args, err := s.resolveQuery(ctx, req.ProjectID, req.EntityType, req.EntityID, req.Field, req.Action,
+	args, err := s.resolveQuery(ctx, req.ProjectID, req.EntityType, req.EntityTypes, req.EntityID, req.Field, req.Action, req.Actions,
 		req.Keyword, req.OperatorID, req.Since, req.Until, req.Page, req.Size)
 	if err != nil {
 		return nil, err
@@ -93,7 +93,7 @@ func (s *Service) CountEntities(ctx context.Context, req *masterdatadto.ListEnti
 	if req == nil {
 		req = &masterdatadto.ListEntityReq{}
 	}
-	args, err := s.resolveQuery(ctx, req.ProjectID, req.EntityType, req.EntityID, req.Field, req.Action,
+	args, err := s.resolveQuery(ctx, req.ProjectID, req.EntityType, req.EntityTypes, req.EntityID, req.Field, req.Action, req.Actions,
 		req.Keyword, req.OperatorID, req.Since, req.Until, req.Page, req.Size)
 	if err != nil {
 		return 0, err
@@ -105,7 +105,7 @@ func (s *Service) ListEntitiesPage(ctx context.Context, req *masterdatadto.ListE
 	if req == nil {
 		req = &masterdatadto.ListEntityReq{}
 	}
-	args, err := s.resolveQuery(ctx, req.ProjectID, req.EntityType, req.EntityID, req.Field, req.Action,
+	args, err := s.resolveQuery(ctx, req.ProjectID, req.EntityType, req.EntityTypes, req.EntityID, req.Field, req.Action, req.Actions,
 		req.Keyword, req.OperatorID, req.Since, req.Until, req.Page, req.Size)
 	if err != nil {
 		return nil, err
@@ -151,7 +151,7 @@ func (s *Service) EntityTimeline(ctx context.Context, req *masterdatadto.EntityT
 	if entityID == "" {
 		return nil, masterdataenums.Err(masterdataenums.ErrEntityIDRequired)
 	}
-	args, err := s.resolveQuery(ctx, req.ProjectID, entityType, entityID, "", "", "", "", "", "",
+	args, err := s.resolveQuery(ctx, req.ProjectID, entityType, nil, entityID, "", "", nil, "", "", "", "",
 		req.Page, req.Size)
 	if err != nil {
 		return nil, err
@@ -188,7 +188,7 @@ func (s *Service) queryArgsOf(ctx context.Context, req *masterdatadto.ListChange
 	if req == nil {
 		req = &masterdatadto.ListChangeReq{}
 	}
-	return s.resolveQuery(ctx, req.ProjectID, req.EntityType, req.EntityID, req.Field, req.Action,
+	return s.resolveQuery(ctx, req.ProjectID, req.EntityType, req.EntityTypes, req.EntityID, req.Field, req.Action, req.Actions,
 		req.Keyword, req.OperatorID, req.Since, req.Until, req.Page, req.Size)
 }
 

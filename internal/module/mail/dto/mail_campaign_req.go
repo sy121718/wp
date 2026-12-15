@@ -25,6 +25,7 @@ type MailCampaignAssignFormReq struct {
 
 type CampaignListReq struct {
 	Status   string
+	Statuses []string
 	// Keyword 是列表筛选关键词（名称 / 主题模糊匹配）。
 	Keyword  string
 	Page     int

@@ -158,7 +158,8 @@ type ReviewQuery struct {
 
 	Statuses []string
 
-	EntityType string
+	EntityType  string
+	EntityTypes []string
 
 	// EntityIDs 是「按对象关键词解析出来的候选 id」；非空时只保留这些对象的评论。
 	EntityIDs []string
@@ -177,7 +178,9 @@ func (m *Model) ListForReview(ctx context.Context, q ReviewQuery) (list []*Entit
 			if len(q.Statuses) > 0 {
 				db = db.Where("status IN ?", q.Statuses)
 			}
-			if q.EntityType != "" {
+			if len(q.EntityTypes) > 0 {
+				db = db.Where("entity_type IN ?", q.EntityTypes)
+			} else if q.EntityType != "" {
 				db = db.Where("entity_type = ?", q.EntityType)
 			}
 			if len(q.EntityIDs) > 0 {

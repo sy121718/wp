@@ -98,14 +98,14 @@ func unlockManualStmt(ctx context.Context, tx *gorm.DB, projectID string, userID
 		Updates(map[string]any{"source": SourceAuto, "update_time": time.Now()})
 }
 
-func (m *Model) ListAssignmentsTx(ctx context.Context, tx *gorm.DB, projectID string, tierID int64, source string, userID uint64, page, size int) (list []*AssignmentEntity, err error) {
-	err = listAssignmentsStmt(ctx, tx, projectID, tierID, source, userID, page, size).Find(&list).Error
+func (m *Model) ListAssignmentsTx(ctx context.Context, tx *gorm.DB, projectID string, tierIDs []int64, source string, userID uint64, page, size int) (list []*AssignmentEntity, err error) {
+	err = listAssignmentsStmt(ctx, tx, projectID, tierIDs, source, userID, page, size).Find(&list).Error
 	return list, err
 }
 
-func listAssignmentsStmt(ctx context.Context, tx *gorm.DB, projectID string, tierID int64, source string, userID uint64, page, size int) *gorm.DB {
+func listAssignmentsStmt(ctx context.Context, tx *gorm.DB, projectID string, tierIDs []int64, source string, userID uint64, page, size int) *gorm.DB {
 	q := tx.WithContext(ctx).Model(&AssignmentEntity{}).Where("project_id = ?", projectID)
-	q = applyAssignmentFilters(q, tierID, source, userID)
+	q = applyAssignmentFilters(q, tierIDs, source, userID)
 	if size > 0 {
 		offset := (page - 1) * size
 		if offset < 0 {
@@ -116,19 +116,21 @@ func listAssignmentsStmt(ctx context.Context, tx *gorm.DB, projectID string, tie
 	return q.Order("tier_id DESC, user_id ASC")
 }
 
-func (m *Model) CountAssignmentsTx(ctx context.Context, tx *gorm.DB, projectID string, tierID int64, source string, userID uint64) (total int64, err error) {
-	err = countAssignmentsStmt(ctx, tx, projectID, tierID, source, userID).Count(&total).Error
+func (m *Model) CountAssignmentsTx(ctx context.Context, tx *gorm.DB, projectID string, tierIDs []int64, source string, userID uint64) (total int64, err error) {
+	err = countAssignmentsStmt(ctx, tx, projectID, tierIDs, source, userID).Count(&total).Error
 	return total, err
 }
 
-func countAssignmentsStmt(ctx context.Context, tx *gorm.DB, projectID string, tierID int64, source string, userID uint64) *gorm.DB {
+func countAssignmentsStmt(ctx context.Context, tx *gorm.DB, projectID string, tierIDs []int64, source string, userID uint64) *gorm.DB {
 	q := tx.WithContext(ctx).Model(&AssignmentEntity{}).Where("project_id = ?", projectID)
-	return applyAssignmentFilters(q, tierID, source, userID)
+	return applyAssignmentFilters(q, tierIDs, source, userID)
 }
 
-func applyAssignmentFilters(q *gorm.DB, tierID int64, source string, userID uint64) *gorm.DB {
-	if tierID > 0 {
-		q = q.Where("tier_id = ?", tierID)
+func applyAssignmentFilters(q *gorm.DB, tierIDs []int64, source string, userID uint64) *gorm.DB {
+	if len(tierIDs) == 1 {
+		q = q.Where("tier_id = ?", tierIDs[0])
+	} else if len(tierIDs) > 1 {
+		q = q.Where("tier_id IN ?", tierIDs)
 	}
 	if source != "" {
 		q = q.Where("source = ?", source)
@@ -139,19 +141,19 @@ func applyAssignmentFilters(q *gorm.DB, tierID int64, source string, userID uint
 	return q
 }
 
-func (m *Model) ListAssignments(ctx context.Context, projectID string, tierID int64, source string, userID uint64, page, size int) (list []*AssignmentEntity, err error) {
+func (m *Model) ListAssignments(ctx context.Context, projectID string, tierIDs []int64, source string, userID uint64, page, size int) (list []*AssignmentEntity, err error) {
 	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
 		var ierr error
-		list, ierr = m.ListAssignmentsTx(ctx, tx, projectID, tierID, source, userID, page, size)
+		list, ierr = m.ListAssignmentsTx(ctx, tx, projectID, tierIDs, source, userID, page, size)
 		return ierr
 	})
 	return list, err
 }
 
-func (m *Model) CountAssignments(ctx context.Context, projectID string, tierID int64, source string, userID uint64) (total int64, err error) {
+func (m *Model) CountAssignments(ctx context.Context, projectID string, tierIDs []int64, source string, userID uint64) (total int64, err error) {
 	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
 		var ierr error
-		total, ierr = m.CountAssignmentsTx(ctx, tx, projectID, tierID, source, userID)
+		total, ierr = m.CountAssignmentsTx(ctx, tx, projectID, tierIDs, source, userID)
 		return ierr
 	})
 	return total, err

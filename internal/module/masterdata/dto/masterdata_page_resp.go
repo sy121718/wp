@@ -69,11 +69,13 @@ type MasterDataChangesPageResp struct {
 	EntityTypes []LabelOptionResp
 	Actions     []LabelOptionResp
 
-	FilterEntityType string
-	FilterEntityID   string
-	FilterField      string
-	FilterAction     string
-	FilterKeyword    string
+	FilterEntityType  string
+	FilterEntityTypes []string
+	FilterEntityID    string
+	FilterField       string
+	FilterAction      string
+	FilterActions     []string
+	FilterKeyword     string
 	FilterOperatorID string
 	FilterSince      string
 	FilterUntil      string

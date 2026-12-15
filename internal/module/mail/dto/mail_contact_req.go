@@ -15,6 +15,7 @@ type ImportContactsReq struct {
 type ContactFilterReq struct {
 	Keyword  string
 	Status   string
+	Statuses []string
 	Tags     []string
 	Page     int
 	PageSize int

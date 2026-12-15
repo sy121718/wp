@@ -3,16 +3,18 @@ package maildto
 // PageQuery 是后台邮件页通用分页查询：键名与页面链接一致。
 type PageQuery struct {
 	Page string `form:"page"`
-	// Keyword / Status 是列表页的可选筛选（活动页用；其它页忽略未用字段）。
-	Keyword string `form:"keyword"`
-	Status  string `form:"status"`
+	// Keyword / Status / Statuses 是列表页的可选筛选（活动页用；其它页忽略未用字段）。
+	Keyword  string   `form:"keyword"`
+	Status   string   `form:"-"`
+	Statuses []string `form:"status"`
 }
 
 // AutomationRunQuery 是排障列表的查询：分页 + 活动 + 状态。
 type AutomationRunQuery struct {
-	Page         string `form:"page"`
-	AutomationID string `form:"automationId"`
-	RunStatus    string `form:"runStatus"`
+	Page         string   `form:"page"`
+	AutomationID string   `form:"automationId"`
+	RunStatus    string   `form:"-"`
+	RunStatuses  []string `form:"runStatus"`
 }
 
 // CampaignReportQuery 是活动报表查询。
@@ -23,10 +25,11 @@ type CampaignReportQuery struct {
 
 // ContactListQuery 是联系人列表的筛选。
 type ContactListQuery struct {
-	Page    string `form:"page"`
-	Keyword string `form:"keyword"`
-	Status  string `form:"status"`
-	Tags    string `form:"tags"`
+	Page     string   `form:"page"`
+	Keyword  string   `form:"keyword"`
+	Status   string   `form:"-"`
+	Statuses []string `form:"status"`
+	Tags     string   `form:"tags"`
 }
 
 // MailTemplateQuery 是模板列表与模板文案查询。

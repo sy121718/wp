@@ -216,25 +216,8 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) {
 	}
 
 	ctx := c.Request().Context()
-
-	loadErrText := ""
-
-	projects, loadErr := h.listProjects(ctx)
-	loadFailed := loadErr != nil
-	if loadFailed {
-		projects = nil
-		loadErrText = membershipText(c, loadErr)
-	}
-
-	selected := ""
-	if !loadFailed {
-		selected = h.pickProject(query.Project, projects)
-	}
-
-	filterTier := formInt64(query.TierID, 0)
-	filterSource := strings.TrimSpace(query.Source)
-	filterUser := uint64(formInt64(query.UserID, 0))
-	page, limit := pagination.ParsePageParamsWith(query.Page, query.Limit, assignmentsPageSize, assignmentsMaxPageSize)
+	filterTiers, filterTier, filterSource, filterUser, page, limit := parseAssignmentPageQuery(query)
+	projects, selected, loadErrText, loadFailed := h.loadAssignmentsProjects(ctx, c, query.Project)
 
 	rows := []membershipdto.MembershipAssignRow{}
 	tierOptions := []membershipdto.TierOption{}
@@ -242,29 +225,8 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) {
 	var pg pagination.Page
 
 	if !loadFailed && selected != "" {
-
-		tiers, terr := h.svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: selected})
-		if terr != nil {
-			if loadErrText == "" {
-				loadErrText = membershipText(c, terr)
-			}
-		} else {
-			tierOptions = membershipTierOptions(tiers, filterTier)
-		}
-
-		res, lerr := h.svc.ListAssignmentsPage(ctx, &membershipdto.ListAssignmentsReq{
-			ProjectID: selected, TierID: filterTier, Source: filterSource, UserID: filterUser,
-			Page: page, Size: limit,
-		})
-		if lerr != nil {
-			if loadErrText == "" {
-				loadErrText = membershipText(c, lerr)
-			}
-		} else {
-			total, page, limit = res.Total, res.Page, res.Size
-			rows = h.assignRows(ctx, res.Items)
-			pg = membershipAssignPagination(total, page, limit, selected, filterTier, filterSource, filterUser)
-		}
+		tierOptions, loadErrText = h.loadAssignTierOptions(ctx, c, selected, filterTiers, loadErrText)
+		rows, total, page, limit, pg, loadErrText = h.loadAssignRowsPage(ctx, c, selected, filterTier, filterTiers, filterSource, filterUser, page, limit, loadErrText)
 	}
 
 	pageview.RenderPage(c, MembershipAssignmentsPageTemplate, &membershipdto.MembershipAssignmentsPageResp{
@@ -274,23 +236,63 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) {
 		TierOptions:     tierOptions,
 		SourceOptions:   membershipSourceOptions(filterSource),
 		FilterTier:      filterTier,
+		FilterTiers:     filterTiers,
 		FilterSource:    filterSource,
 		SourceManual:    membershipenums.SourceManual,
 		FilterUser:      filterUser,
 		Rows:            rows,
 		Total:           total,
-		ListQuery: membershipListQuery(map[string]string{
-			"project": selected,
-			"tierId":  itoa64(filterTier),
-			"source":  filterSource,
-			"userId":  itoaU64(filterUser),
-			"page":    strconv.Itoa(page),
-		}),
+		ListQuery:       membershipAssignQueryValues(selected, filterTiers, filterSource, filterUser, page).Encode(),
 		LoadErr:         loadErrText,
 		LoadFailed:      loadFailed,
 		RecalcAvailable: h.recalcAvailable(),
 		Pagination:      pg,
 	})
+}
+
+func parseAssignmentPageQuery(query *membershipdto.AssignmentsPageQuery) ([]int64, int64, string, uint64, int, int) {
+	filterTiers := parseFilterTierIDs(query.TierID, query.TierIDs)
+	var filterTier int64
+	if len(filterTiers) == 1 {
+		filterTier = filterTiers[0]
+	}
+	page, limit := pagination.ParsePageParamsWith(query.Page, query.Limit, assignmentsPageSize, assignmentsMaxPageSize)
+	return filterTiers, filterTier, strings.TrimSpace(query.Source), uint64(formInt64(query.UserID, 0)), page, limit
+}
+
+func (h *Handle) loadAssignmentsProjects(ctx context.Context, c *web.Ctx, requested string) ([]projectcontract.ProjectResp, string, string, bool) {
+	projects, loadErr := h.listProjects(ctx)
+	if loadErr != nil {
+		return nil, "", membershipText(c, loadErr), true
+	}
+	return projects, h.pickProject(requested, projects), "", false
+}
+
+func (h *Handle) loadAssignTierOptions(ctx context.Context, c *web.Ctx, selected string, filterTiers []int64, loadErrText string) ([]membershipdto.TierOption, string) {
+	tiers, terr := h.svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: selected})
+	if terr != nil {
+		if loadErrText == "" {
+			loadErrText = membershipText(c, terr)
+		}
+		return []membershipdto.TierOption{}, loadErrText
+	}
+	return membershipTierOptions(tiers, filterTiers), loadErrText
+}
+
+func (h *Handle) loadAssignRowsPage(ctx context.Context, c *web.Ctx, selected string, filterTier int64, filterTiers []int64, filterSource string, filterUser uint64, page, limit int, loadErrText string) ([]membershipdto.MembershipAssignRow, int64, int, int, pagination.Page, string) {
+	res, lerr := h.svc.ListAssignmentsPage(ctx, &membershipdto.ListAssignmentsReq{
+		ProjectID: selected, TierID: filterTier, TierIDs: filterTiers, Source: filterSource, UserID: filterUser,
+		Page: page, Size: limit,
+	})
+	if lerr != nil {
+		if loadErrText == "" {
+			loadErrText = membershipText(c, lerr)
+		}
+		return []membershipdto.MembershipAssignRow{}, 0, page, limit, pagination.Page{}, loadErrText
+	}
+	rows := h.assignRows(ctx, res.Items)
+	pg := membershipAssignPagination(res.Total, res.Page, res.Size, selected, filterTiers, filterSource, filterUser)
+	return rows, res.Total, res.Page, res.Size, pg, loadErrText
 }
 
 func membershipTierRowOf(tier *membershipdto.TierResp) membershipdto.MembershipTierRow {
@@ -335,16 +337,54 @@ func (h *Handle) assignRows(ctx context.Context, items []*membershipdto.Assignme
 }
 
 // membershipAssignPagination 装配分页条：Base 里带上当前筛选，翻页不丢条件。
-func membershipAssignPagination(total int64, page, limit int, projectID string, tierID int64,
+func membershipAssignPagination(total int64, page, limit int, projectID string, tierIDs []int64,
 	source string, userID uint64) pagination.Page {
 	p := pagination.Page{Total: total, Page: page, Limit: limit}
-	p.Base = reqparams.FilterBaseURL(membershipAssignmentsPath, map[string]string{
-		"project": projectID,
-		"tierId":  itoa64(tierID),
-		"source":  source,
-		"userId":  itoaU64(userID),
-	})
+	p.Base = reqparams.FilterBaseURLValues(membershipAssignmentsPath, membershipAssignQueryValues(projectID, tierIDs, source, userID, 0))
 	return p
+}
+
+func membershipAssignQueryValues(projectID string, tierIDs []int64, source string, userID uint64, page int) url.Values {
+	q := url.Values{}
+	if strings.TrimSpace(projectID) != "" {
+		q.Set("project", strings.TrimSpace(projectID))
+	}
+	for _, tid := range tierIDs {
+		if tid > 0 {
+			q.Add("tierId", strconv.FormatInt(tid, 10))
+		}
+	}
+	if strings.TrimSpace(source) != "" {
+		q.Set("source", strings.TrimSpace(source))
+	}
+	if userID > 0 {
+		q.Set("userId", strconv.FormatUint(userID, 10))
+	}
+	if page > 0 {
+		q.Set("page", strconv.Itoa(page))
+	}
+	return q
+}
+
+func parseFilterTierIDs(single string, list []string) []int64 {
+	var out []int64
+	seen := make(map[int64]struct{}, len(list)+1)
+	add := func(raw string) {
+		v := formInt64(raw, 0)
+		if v <= 0 {
+			return
+		}
+		if _, ok := seen[v]; ok {
+			return
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	add(single)
+	for _, raw := range list {
+		add(raw)
+	}
+	return out
 }
 
 // membershipCustomerLabel 取一个可读的客户名：姓名 → 昵称 → 用户名依次回落。
@@ -377,10 +417,16 @@ func membershipSourceOptions(selected string) []membershipdto.ValueOption {
 	return out
 }
 
-func membershipTierOptions(tiers []*membershipdto.TierResp, selected int64) []membershipdto.TierOption {
+func membershipTierOptions(tiers []*membershipdto.TierResp, selected []int64) []membershipdto.TierOption {
+	selectedSet := make(map[int64]bool, len(selected))
+	for _, id := range selected {
+		if id > 0 {
+			selectedSet[id] = true
+		}
+	}
 	out := make([]membershipdto.TierOption, 0, len(tiers))
 	for _, tier := range tiers {
-		out = append(out, membershipdto.TierOption{Value: tier.ID, Label: tier.Name, Selected: tier.ID == selected})
+		out = append(out, membershipdto.TierOption{Value: tier.ID, Label: tier.Name, Selected: selectedSet[tier.ID]})
 	}
 	return out
 }
@@ -678,7 +724,7 @@ func (h *Handle) ListAssignments(c *web.Ctx) {
 		return
 	}
 	total, cerr := h.svc.CountAssignments(c.Request().Context(), &membershipdto.CountAssignmentsReq{
-		ProjectID: req.ProjectID, TierID: req.TierID, Source: req.Source, UserID: req.UserID,
+		ProjectID: req.ProjectID, TierID: req.TierID, TierIDs: req.TierIDs, Source: req.Source, UserID: req.UserID,
 	})
 	if cerr != nil {
 		membershipFail(c, cerr)

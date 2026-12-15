@@ -41,16 +41,41 @@ type queryArgs struct {
 	size   int
 }
 
-func (s *Service) resolveQuery(ctx context.Context, projectID, entityType, entityID, field, action,
-	keyword, operatorID, since, until string, page, size int) (args queryArgs, err error) {
-	entityType = strings.TrimSpace(entityType)
-	entityID = strings.TrimSpace(entityID)
-	action = strings.TrimSpace(action)
-	if entityType != "" && !masterdataenums.IsValidEntityType(entityType) {
-		return args, masterdataenums.Err(masterdataenums.ErrEntityTypeInvalid)
+func mergeMasterDataStrings(single string, list []string) []string {
+	var out []string
+	seen := make(map[string]struct{}, len(list)+1)
+	if v := strings.TrimSpace(single); v != "" {
+		seen[v] = struct{}{}
+		out = append(out, v)
 	}
-	if action != "" && !masterdataenums.IsValidAction(action) {
-		return args, masterdataenums.Err(masterdataenums.ErrActionInvalid)
+	for _, raw := range list {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
+}
+
+func (s *Service) resolveQuery(ctx context.Context, projectID, entityType string, entityTypes []string, entityID, field, action string, actions []string,
+	keyword, operatorID, since, until string, page, size int) (args queryArgs, err error) {
+	types := mergeMasterDataStrings(entityType, entityTypes)
+	entityID = strings.TrimSpace(entityID)
+	actList := mergeMasterDataStrings(action, actions)
+	for _, et := range types {
+		if !masterdataenums.IsValidEntityType(et) {
+			return args, masterdataenums.Err(masterdataenums.ErrEntityTypeInvalid)
+		}
+	}
+	for _, a := range actList {
+		if !masterdataenums.IsValidAction(a) {
+			return args, masterdataenums.Err(masterdataenums.ErrActionInvalid)
+		}
 	}
 	if entityID != "" {
 		if _, perr := uuid.Parse(entityID); perr != nil {
@@ -72,10 +97,17 @@ func (s *Service) resolveQuery(ctx context.Context, projectID, entityType, entit
 	if err != nil {
 		return args, err
 	}
+	var singleType, singleAction string
+	if len(types) == 1 {
+		singleType = types[0]
+	}
+	if len(actList) == 1 {
+		singleAction = actList[0]
+	}
 	args = queryArgs{
 		filter: masterdatamodel.ChangeFilter{
-			ProjectID: resolvedProject, EntityType: entityType, EntityID: entityID,
-			Field: strings.TrimSpace(field), Action: action,
+			ProjectID: resolvedProject, EntityType: singleType, EntityTypes: types, EntityID: entityID,
+			Field: strings.TrimSpace(field), Action: singleAction, Actions: actList,
 			Keyword: strings.TrimSpace(keyword), OperatorID: strings.TrimSpace(operatorID),
 			Since: sinceTime, Until: untilTime,
 		},

@@ -105,7 +105,12 @@ func (s *Service) ListCampaigns(ctx context.Context, req *maildto.CampaignListRe
 	if size <= 0 || size > 200 {
 		size = 20
 	}
-	filter := mailmodel.CampaignListFilter{Status: req.Status, Keyword: req.Keyword, IDs: req.IDs}
+	filter := mailmodel.CampaignListFilter{
+		Status:   req.Status,
+		Statuses: mergeMailFilterStrings(req.Status, req.Statuses),
+		Keyword:  req.Keyword,
+		IDs:      req.IDs,
+	}
 	list, total, err := s.m.ListCampaigns(ctx, filter, pagination.PageOffset(page, size), size)
 	if err != nil {
 		return nil, err

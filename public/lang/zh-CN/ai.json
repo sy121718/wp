@@ -515,6 +515,30 @@
       "remark": "internal/templates/admin/ai/review.html"
     },
     {
+      "key": "aiAprApproved",
+      "value": "已通过",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiAprPending",
+      "value": "待审批",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiAprRejected",
+      "value": "已驳回",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
       "key": "aiBlocksEmpty",
       "value": "暂无数据",
       "scope": "admin_ui",
@@ -1257,6 +1281,62 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiKindAssistant",
+      "value": "助手",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiKindCmpEnd",
+      "value": "压缩结束",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiKindCmpStart",
+      "value": "开始压缩",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiKindNote",
+      "value": "备注",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiKindSummary",
+      "value": "压缩摘要",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiKindTool",
+      "value": "工具",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiKindUser",
+      "value": "用户",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
     },
     {
       "key": "aiMaxOutTokens",
@@ -2474,6 +2554,14 @@
       "remark": "admin/ai/sessions.html: 累计 token 口径"
     },
     {
+      "key": "aiToolFailed",
+      "value": "失败",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
       "key": "aiToolNone",
       "value": "没有工具调用",
       "scope": "admin_ui",
@@ -2496,6 +2584,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiToolStarted",
+      "value": "已发起",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiToolSucceeded",
+      "value": "成功",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiToolUnknown",
+      "value": "结果未知",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
     },
     {
       "key": "aiTrendEmpty",

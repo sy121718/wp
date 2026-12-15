@@ -275,13 +275,19 @@ type RunRow struct {
 }
 
 func (m *MailModel) ListRunRows(ctx context.Context, automationID uint64, status string, offset, limit int) (list []RunRow, total int64, err error) {
+	return m.ListRunRowsMulti(ctx, automationID, mergeNonEmptyStrings(status, nil), offset, limit)
+}
 
+func (m *MailModel) ListRunRowsMulti(ctx context.Context, automationID uint64, statuses []string, offset, limit int) (list []RunRow, total int64, err error) {
+	clean := mergeNonEmptyStrings("", statuses)
 	applyFilter := func(q *gorm.DB) *gorm.DB {
 		if automationID > 0 {
 			q = q.Where("r.automation_id = ?", automationID)
 		}
-		if s := strings.TrimSpace(status); s != "" {
-			q = q.Where("r.status = ?", s)
+		if len(clean) == 1 {
+			q = q.Where("r.status = ?", clean[0])
+		} else if len(clean) > 1 {
+			q = q.Where("r.status IN ?", clean)
 		}
 		return q
 	}

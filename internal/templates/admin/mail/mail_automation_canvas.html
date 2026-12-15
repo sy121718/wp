@@ -27,7 +27,7 @@
           <option value="once" {{if .FrequencyOnce}}selected{{end}}>{{ t("mlFreqOnce", "每人只跑一次") }}</option>
         </select>
       </label>
-      <span class="auto-badge" id="autoVersionBadge">{{if .IsNew}}{{ t("mlCanvasNewTag", "新流程") }}{{else}}v{{.A.Version}} · {{.A.Status}}{{end}}</span>
+      <span class="auto-badge" id="autoVersionBadge">{{if .IsNew}}{{ t("mlCanvasNewTag", "新流程") }}{{else}}v{{.A.Version}} · {{if .A.Status == "draft"}}{{t("mlAutoStDraft", "草稿")}}{{else if .A.Status == "active"}}{{t("mlAutoStActive", "启用中")}}{{else if .A.Status == "paused"}}{{t("mlAutoStPaused", "已暂停")}}{{else}}{{.A.Status}}{{end}}{{end}}</span>
     </div>
 
     <div class="auto-bar-right">

@@ -83,13 +83,16 @@ type SendMessageResult struct {
 }
 
 type SessionQuery struct {
-	Keyword     string
-	Status      int
-	ProviderKey string
-	ModelID     string
-	CreateBy    int64
-	From        string
-	To          string
+	Keyword      string
+	Status       int
+	ProviderKey  string
+	ProviderKeys []string
+	ModelID      string
+	ModelIDs     []string
+	CreateBy     int64
+	CreateBys    []int64
+	From         string
+	To           string
 }
 
 type SessionUsage struct {

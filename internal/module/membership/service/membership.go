@@ -89,13 +89,34 @@ func (s *Service) UnlockManual(ctx context.Context, req *membershipdto.UnlockMan
 	return nil
 }
 
+func mergeTierIDs(single int64, list []int64) []int64 {
+	var out []int64
+	seen := make(map[int64]struct{}, len(list)+1)
+	if single > 0 {
+		seen[single] = struct{}{}
+		out = append(out, single)
+	}
+	for _, v := range list {
+		if v <= 0 {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
+}
+
 func (s *Service) ListAssignments(ctx context.Context, req *membershipdto.ListAssignmentsReq) (list []*membershipdto.AssignmentResp, err error) {
 	if err = requireProject(req.ProjectID); err != nil {
 		return nil, err
 	}
 	page, size := normalizePage(req.Page, req.Size)
+	tierIDs := mergeTierIDs(req.TierID, req.TierIDs)
 	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
-		rows, lerr := s.model.ListAssignmentsTx(ctx, tx, req.ProjectID, req.TierID, req.Source, req.UserID, page, size)
+		rows, lerr := s.model.ListAssignmentsTx(ctx, tx, req.ProjectID, tierIDs, req.Source, req.UserID, page, size)
 		if lerr != nil {
 			return lerr
 		}
@@ -119,9 +140,10 @@ func (s *Service) ListAssignmentsPage(ctx context.Context, req *membershipdto.Li
 		return nil, err
 	}
 	page, size := normalizePage(req.Page, req.Size)
+	tierIDs := mergeTierIDs(req.TierID, req.TierIDs)
 	res = &membershipdto.AssignmentPageResp{Items: []*membershipdto.AssignmentResp{}, Page: 1, Size: size}
 	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
-		total, cerr := s.model.CountAssignmentsTx(ctx, tx, req.ProjectID, req.TierID, req.Source, req.UserID)
+		total, cerr := s.model.CountAssignmentsTx(ctx, tx, req.ProjectID, tierIDs, req.Source, req.UserID)
 		if cerr != nil {
 			return cerr
 		}
@@ -130,7 +152,7 @@ func (s *Service) ListAssignmentsPage(ctx context.Context, req *membershipdto.Li
 			return nil
 		}
 		res.Page = pagination.ClampPage(page, size, total)
-		rows, lerr := s.model.ListAssignmentsTx(ctx, tx, req.ProjectID, req.TierID, req.Source, req.UserID, res.Page, size)
+		rows, lerr := s.model.ListAssignmentsTx(ctx, tx, req.ProjectID, tierIDs, req.Source, req.UserID, res.Page, size)
 		if lerr != nil {
 			return lerr
 		}
@@ -154,9 +176,10 @@ func (s *Service) CountAssignments(ctx context.Context, req *membershipdto.Count
 	if err = requireProject(req.ProjectID); err != nil {
 		return 0, err
 	}
+	tierIDs := mergeTierIDs(req.TierID, req.TierIDs)
 	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
 		var cerr error
-		total, cerr = s.model.CountAssignmentsTx(ctx, tx, req.ProjectID, req.TierID, req.Source, req.UserID)
+		total, cerr = s.model.CountAssignmentsTx(ctx, tx, req.ProjectID, tierIDs, req.Source, req.UserID)
 		return cerr
 	})
 	return total, err

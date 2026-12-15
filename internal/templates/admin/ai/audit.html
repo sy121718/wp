@@ -4,44 +4,44 @@
    「交给模型的结果被剪枝」，与摘要是否截断无关，所以两件事分开标注。 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiAudit", "我的工具调用") }}{{else}}{{ t("auditTitle", "工具调用审计") }}{{end}}{{end}}
 {{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiAudit", "我的工具调用") }}{{else}}{{ t("auditTitle", "工具调用审计") }}{{end}}{{end}}
 {{block body()}}
 
 {{f := .Filter}}
+{{baseHref := isset(.BasePath) ? (.BasePath) : "/admin/ai/audit"}}
 {{listTitle := t("auditTitle", "工具调用审计")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myAiAudit", "我的工具调用")}}{{end}}
 <div class="stack">
     {{yield listFilterOpen()}}
-            <form class="filter-fields" method="get" action="{{ safeURL((isset(.BasePath) ? (.BasePath) : "/admin/ai/audit")) }}">
+            <form class="filter-fields" method="get" action="{{ safeURL((baseHref)) }}" data-auto-filter>
+                {* 区间走后台统一组件；formAction 传空串、showActions="0"，提交与重置统一落在筛选末尾。 *}
                 <div class="filter-field">
-                    <input type="text" class="form-input filter-search" name="tool" value="{{f.Tool}}"
-                           maxlength="64" placeholder="{{t("auditFilterPh", "工具名")}}"
-                           aria-label="{{t("auditFilterTool", "工具")}}">
+                    {{include "../partials/date_filter.html" map(
+
+                        "idPrefix", "ai-audit",
+                        "formAction", "",
+                        "fromName", "from", "toName", "to",
+                        "from", f.From, "to", f.To,
+                        "presetName", "preset",
+                        "resetHref", "",
+                        "hint", "",
+                        "showActions", "0")}}
                 </div>
-                <div class="filter-field">
-                    <select class="form-select" name="status" aria-label="{{t("auditStatus", "状态")}}">
-                        <option value="">{{t("auditAllStatus", "全部状态")}}</option>
-                        <option value="ok"{{if f.Status == "ok"}} selected{{end}}>{{t("statusOk", "成功")}}</option>
-                        <option value="args_error"{{if f.Status == "args_error"}} selected{{end}}>{{t("statusArgsErr", "参数错误")}}</option>
-                        <option value="forbidden"{{if f.Status == "forbidden"}} selected{{end}}>{{t("statusForbidden", "无权限")}}</option>
-                        <option value="failed"{{if f.Status == "failed"}} selected{{end}}>{{t("statusFailed", "失败")}}</option>
-                    </select>
-                </div>
+                {{yield searchField(id="ai-audit-tool", name="tool", value=f.Tool, placeholder=t("auditFilterPh", "工具名"), ariaLabel=t("auditFilterTool", "工具"))}}
+                {{yield multiFilterOpen(id="ai-audit-status", label=t("auditStatus", "状态"), placeholder=t("auditAllStatus", "全部状态"))}}
+                    {{yield multiFilterOpt(name="status", value="ok", label=t("statusOk", "成功"), checked=(isset(f.Statuses) && has(f.Statuses, "ok")))}}
+                    {{yield multiFilterOpt(name="status", value="args_error", label=t("statusArgsErr", "参数错误"), checked=(isset(f.Statuses) && has(f.Statuses, "args_error")))}}
+                    {{yield multiFilterOpt(name="status", value="forbidden", label=t("statusForbidden", "无权限"), checked=(isset(f.Statuses) && has(f.Statuses, "forbidden")))}}
+                    {{yield multiFilterOpt(name="status", value="failed", label=t("statusFailed", "失败"), checked=(isset(f.Statuses) && has(f.Statuses, "failed")))}}
+                {{yield multiFilterClose()}}
                 <div class="filter-field">
                     <input type="number" class="form-input" name="session" min="1" step="1"
                            value="{{if f.Session > 0}}{{f.Session}}{{end}}"
                            placeholder="{{t("auditSession", "会话 ID")}}" aria-label="{{t("auditSession", "会话 ID")}}">
                 </div>
-                {* 区间走后台统一组件；formAction 传空串，外层 form 已把工具/状态/会话包在同一份查询里。 *}
-                {{include "../partials/date_filter.html" map(
-
-                    "idPrefix", "ai-audit",
-                    "formAction", "",
-                    "fromName", "from", "toName", "to",
-                    "from", f.From, "to", f.To,
-                    "presetName", "preset",
-                    "resetHref", isset(.BasePath) ? .BasePath : "/admin/ai/audit",
-                    "hint", "")}}
+                {{hasFilter := f.From != "" || f.To != "" || f.Tool != "" || (isset(f.Statuses) && len(f.Statuses) > 0) || f.Session > 0}}
+                {{yield filterReset(href=baseHref, active=hasFilter)}}
             </form>
     {{yield listFilterClose()}}
 

@@ -2,6 +2,7 @@ package masterdatahttp
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -103,38 +104,94 @@ func (h *Handle) EntityTimeline(c *web.Ctx) {
 	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, res)
 }
 
+func mergeMasterDataQueryStrings(single string, list []string) []string {
+	var out []string
+	seen := make(map[string]struct{}, len(list)+1)
+	if v := strings.TrimSpace(single); v != "" {
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	for _, raw := range list {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
+}
+
 func masterDataFilterOf(query *masterdatadto.ChangesPageQuery) masterdatadto.ChangesFilter {
+	types := mergeMasterDataQueryStrings(query.EntityType, query.EntityTypes)
+	actions := mergeMasterDataQueryStrings(query.Action, query.Actions)
+	var singleType, singleAction string
+	if len(types) == 1 {
+		singleType = types[0]
+	}
+	if len(actions) == 1 {
+		singleAction = actions[0]
+	}
 	return masterdatadto.ChangesFilter{
-		EntityType: strings.TrimSpace(query.EntityType),
-		EntityID:   strings.TrimSpace(query.EntityID),
-		Field:      strings.TrimSpace(query.Field),
-		Action:     strings.TrimSpace(query.Action),
-		Keyword:    strings.TrimSpace(query.Keyword),
-		OperatorID: strings.TrimSpace(query.OperatorID),
-		Since:      strings.TrimSpace(query.Since),
-		Until:      strings.TrimSpace(query.Until),
+		EntityType:  singleType,
+		EntityTypes: types,
+		EntityID:    strings.TrimSpace(query.EntityID),
+		Field:       strings.TrimSpace(query.Field),
+		Action:      singleAction,
+		Actions:     actions,
+		Keyword:     strings.TrimSpace(query.Keyword),
+		OperatorID:  strings.TrimSpace(query.OperatorID),
+		Since:       strings.TrimSpace(query.Since),
+		Until:       strings.TrimSpace(query.Until),
 	}
 }
 
 // masterDataFilterSpecific 判断筛选是否已锁定到单个实体。
 func masterDataFilterSpecific(f masterdatadto.ChangesFilter) bool {
-	return f.EntityType != "" && f.EntityID != ""
+	return len(f.EntityTypes) == 1 && f.EntityID != ""
 }
 
 // masterDataFilterValues 把筛选摊成页面链接的查询参数。
-func masterDataFilterValues(f masterdatadto.ChangesFilter, projectID string) map[string]string {
-	return map[string]string{
-		"project": projectID, "entityType": f.EntityType, "entityId": f.EntityID,
-		"field": f.Field, "action": f.Action, "keyword": f.Keyword,
-		"operatorId": f.OperatorID, "since": f.Since, "until": f.Until,
+func masterDataFilterValues(f masterdatadto.ChangesFilter, projectID string) url.Values {
+	q := url.Values{}
+	if strings.TrimSpace(projectID) != "" {
+		q.Set("project", strings.TrimSpace(projectID))
 	}
+	for _, et := range f.EntityTypes {
+		q.Add("entityType", et)
+	}
+	if f.EntityID != "" {
+		q.Set("entityId", f.EntityID)
+	}
+	if f.Field != "" {
+		q.Set("field", f.Field)
+	}
+	for _, a := range f.Actions {
+		q.Add("action", a)
+	}
+	if f.Keyword != "" {
+		q.Set("keyword", f.Keyword)
+	}
+	if f.OperatorID != "" {
+		q.Set("operatorId", f.OperatorID)
+	}
+	if f.Since != "" {
+		q.Set("since", f.Since)
+	}
+	if f.Until != "" {
+		q.Set("until", f.Until)
+	}
+	return q
 }
 
 // masterDataEntityValues 在整体筛选上覆盖实体维度。
-func masterDataEntityValues(f masterdatadto.ChangesFilter, projectID, entityType, entityID string) map[string]string {
+func masterDataEntityValues(f masterdatadto.ChangesFilter, projectID, entityType, entityID string) url.Values {
 	vals := masterDataFilterValues(f, projectID)
-	vals["entityType"] = entityType
-	vals["entityId"] = entityID
+	vals.Set("entityType", entityType)
+	vals.Set("entityId", entityID)
 	return vals
 }
 
@@ -166,8 +223,8 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) {
 
 	if !loadFailed {
 		listReq := &masterdatadto.ListChangeReq{
-			ProjectID: selected, EntityType: filter.EntityType, EntityID: filter.EntityID,
-			Field: filter.Field, Action: filter.Action, Keyword: filter.Keyword,
+			ProjectID: selected, EntityType: filter.EntityType, EntityTypes: filter.EntityTypes, EntityID: filter.EntityID,
+			Field: filter.Field, Action: filter.Action, Actions: filter.Actions, Keyword: filter.Keyword,
 			OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
 			Page: page, Size: limit,
 		}
@@ -210,8 +267,8 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) {
 		}
 
 		entityReq := &masterdatadto.ListEntityReq{
-			ProjectID: selected, EntityType: filter.EntityType, EntityID: filter.EntityID,
-			Field: filter.Field, Action: filter.Action, Keyword: filter.Keyword,
+			ProjectID: selected, EntityType: filter.EntityType, EntityTypes: filter.EntityTypes, EntityID: filter.EntityID,
+			Field: filter.Field, Action: filter.Action, Actions: filter.Actions, Keyword: filter.Keyword,
 			OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
 			Page: 1, Size: masterDataEntityPageSize,
 		}
@@ -231,7 +288,7 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) {
 		viewMode = masterDataViewRecords
 	}
 
-	base := reqparams.FilterBaseURL("/admin/masterdata/changes", masterDataFilterValues(filter, selected))
+	base := reqparams.FilterBaseURLValues("/admin/masterdata/changes", masterDataFilterValues(filter, selected))
 
 	// 页面标题与筛选选项由模板取词，后端不再预取。
 	view := &masterdatadto.MasterDataChangesPageResp{
@@ -240,18 +297,20 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) {
 		EntityTypes:     masterDataEntityTypeOptions(),
 		Actions:         masterDataActionOptions(),
 
-		FilterEntityType: filter.EntityType,
-		FilterEntityID:   filter.EntityID,
-		FilterField:      filter.Field,
-		FilterAction:     filter.Action,
-		FilterKeyword:    filter.Keyword,
-		FilterOperatorID: filter.OperatorID,
-		FilterSince:      filter.Since,
-		FilterUntil:      filter.Until,
-		FilterSpecific:   masterDataFilterSpecific(filter),
-		ViewMode:         viewMode,
-		RecordsViewURL:   base,
-		EntitiesViewURL:  base + "&view=" + masterDataViewEntities,
+		FilterEntityType:  filter.EntityType,
+		FilterEntityTypes: filter.EntityTypes,
+		FilterEntityID:    filter.EntityID,
+		FilterField:       filter.Field,
+		FilterAction:      filter.Action,
+		FilterActions:     filter.Actions,
+		FilterKeyword:     filter.Keyword,
+		FilterOperatorID:  filter.OperatorID,
+		FilterSince:       filter.Since,
+		FilterUntil:       filter.Until,
+		FilterSpecific:    masterDataFilterSpecific(filter),
+		ViewMode:          viewMode,
+		RecordsViewURL:    base,
+		EntitiesViewURL:   pagination.QueryURL(base, "view", masterDataViewEntities),
 		Current:          current,
 		Rows:             rows,
 		Total:            total,
@@ -343,7 +402,7 @@ func entityRow(item *masterdatadto.EntityHistoryResp, filter masterdatadto.Chang
 		LastFieldFallback:  fieldPair.Fallback,
 		LastOperatorID:     masterDataValueLabel(item.LastOperatorID),
 		LastAt:             masterDataTimeLabel(item.LastAt),
-		URL: reqparams.FilterBaseURL("/admin/masterdata/changes",
+		URL: reqparams.FilterBaseURLValues("/admin/masterdata/changes",
 			masterDataEntityValues(filter, projectID, item.EntityType, item.EntityID)),
 	}
 }

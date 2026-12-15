@@ -236,7 +236,7 @@ func assignmentsPageFixture(over map[string]any) map[string]any {
 			{"Value": membershipmodel.SourceAuto, "Selected": false},
 			{"Value": membershipmodel.SourceManual, "Selected": false},
 		},
-		"FilterTier": int64(0), "FilterSource": "", "FilterUser": uint64(0),
+		"FilterTier": int64(0), "FilterTiers": []int64{}, "FilterSource": "", "FilterUser": uint64(0),
 		"Rows": []membershipdto.MembershipAssignRow{
 			{ID: 9, UserID: 1024, TierID: 2, TierName: "白银会员",
 				Source: membershipmodel.SourceManual, AssignedAt: membershipAssignTestTime()},
@@ -350,7 +350,7 @@ func TestMembershipSourceOptionsCarryAllValue(t *testing.T) {
 
 func TestMembershipTierOptionsHaveNoAllOption(t *testing.T) {
 	tiers := []*membershipdto.TierResp{{ID: 1, Name: "普通会员"}, {ID: 2, Name: "白银会员"}}
-	opts := membershipTierOptions(tiers, 2)
+	opts := membershipTierOptions(tiers, []int64{2})
 	if len(opts) != 2 {
 		t.Fatalf("等级选项应只有真实等级，实际 %+v", opts)
 	}
@@ -414,24 +414,28 @@ func TestMembershipErrStatusMapsBusinessKeys(t *testing.T) {
 func TestMembershipAssignmentsSourceFilterAndUnlock(t *testing.T) {
 	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(nil))
 
-	// 只看来源下拉本身：行上的来源列也会出现「手工指定」，那是另一处。
+	// 只看来源分段控件本身：行上的来源列也会出现「手工指定」，那是另一处。
 	start := strings.Index(body, `name="source"`)
 	if start < 0 {
-		t.Fatal("来源下拉缺失")
+		t.Fatal("来源筛选缺失")
 	}
-	selectEnd := strings.Index(body[start:], "</select>")
-	if selectEnd < 0 {
-		t.Fatal("来源下拉没有闭合")
+	segStart := strings.LastIndex(body[:start], `class="wb-seg"`)
+	if segStart < 0 {
+		t.Fatal("来源应使用行内分段控件 .wb-seg")
 	}
-	options := body[start : start+selectEnd]
+	segEnd := strings.Index(body[segStart:], "</div>")
+	if segEnd < 0 {
+		t.Fatal("来源分段控件没有闭合")
+	}
+	options := body[segStart : segStart+segEnd]
 	if strings.Count(options, "自动重算") != 1 {
-		t.Errorf("来源下拉应只有一个「自动重算」，实际 %d 个", strings.Count(options, "自动重算"))
+		t.Errorf("来源分段控件应只有一个「自动重算」，实际 %d 个", strings.Count(options, "自动重算"))
 	}
 	if strings.Count(options, "手工指定") != 1 {
-		t.Errorf("来源下拉应只有一个「手工指定」，实际 %d 个", strings.Count(options, "手工指定"))
+		t.Errorf("来源分段控件应只有一个「手工指定」，实际 %d 个", strings.Count(options, "手工指定"))
 	}
 	if !strings.Contains(options, "全部") {
-		t.Error("来源下拉缺「全部」选项")
+		t.Error("来源分段控件缺「全部」选项")
 	}
 	if !strings.Contains(body, "解除锁定") {
 		t.Error("手工指定的归属行必须能解除锁定（模板拿不到 SourceManual 时这个按钮会整片消失）")

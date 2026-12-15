@@ -31,13 +31,15 @@ type commentsPageData struct {
 	StatusOptions   []commentdto.CommentOptionResp
 	EntityOptions   []commentdto.CommentOptionResp
 
-	FilterStatus string
-
-	FilterEntity       string
-	FilterEntityID     string
-	FilterEntityKw     string
-	FilterKeyword      string
-	FilterValues       commentdto.CommentFilterValues
+	FilterStatus      string
+	FilterStatuses    []string
+	FilterEntity      string
+	FilterEntityTypes []string
+	FilterEntityID    string
+	FilterEntityKw    string
+	FilterKeyword     string
+	HasFilter         bool
+	FilterValues      commentdto.CommentFilterValues
 
 	Total int64
 	Page  int
@@ -63,16 +65,7 @@ func (h *Handle) CommentsPage(c *web.Ctx) {
 		pageview.FailParam(c, "comment")
 		return
 	}
-	// 页面标题由模板 block 取词，后端不再预取。
-	data := &commentsPageData{
-		StatusOptions: commentStatusOptions(""),
-		FilterStatus:  strings.TrimSpace(req.Status),
-		FilterEntity:  strings.TrimSpace(req.EntityType),
-		FilterEntityID: strings.TrimSpace(req.EntityID),
-		FilterEntityKw: strings.TrimSpace(req.EntityKeyword),
-		FilterKeyword: strings.TrimSpace(req.Keyword),
-		Page:          req.Page,
-	}
+	data := newCommentsPageData(req)
 
 	projects, loadErr := h.listProjects(ctx)
 	if loadErr != nil {
@@ -91,41 +84,73 @@ func (h *Handle) CommentsPage(c *web.Ctx) {
 		return
 	}
 
-	data.FilterValues = commentdto.CommentFilterValues{
-		Project:       data.SelectedProject,
-		Status:        data.FilterStatus,
-		EntityType:    data.FilterEntity,
-		EntityID:      data.FilterEntityID,
-		EntityKeyword: data.FilterEntityKw,
-		Keyword:       data.FilterKeyword,
-	}
+	data.FilterValues = buildCommentFilterValues(data)
 	h.fillCommentPageOptions(data)
 	h.fillCommentPageRows(c, data)
 	h.render(c, data)
 }
 
+func newCommentsPageData(req *commentdto.CommentsPageQueryReq) *commentsPageData {
+	statuses := mergeCommentStrings(req.Status, req.Statuses)
+	entityTypes := mergeCommentStrings(req.EntityType, req.EntityTypes)
+	entityID := strings.TrimSpace(req.EntityID)
+	entityKw := strings.TrimSpace(req.EntityKeyword)
+	keyword := strings.TrimSpace(req.Keyword)
+	return &commentsPageData{
+		StatusOptions:     commentStatusOptions(nil),
+		FilterStatus:      firstCommentString(statuses),
+		FilterStatuses:    statuses,
+		FilterEntity:      firstCommentString(entityTypes),
+		FilterEntityTypes: entityTypes,
+		FilterEntityID:    entityID,
+		FilterEntityKw:    entityKw,
+		FilterKeyword:     keyword,
+		HasFilter:         len(statuses) > 0 || len(entityTypes) > 0 || entityID != "" || entityKw != "" || keyword != "",
+		Page:              req.Page,
+	}
+}
+
+func buildCommentFilterValues(d *commentsPageData) commentdto.CommentFilterValues {
+	return commentdto.CommentFilterValues{
+		Project:       d.SelectedProject,
+		Status:        d.FilterStatus,
+		Statuses:      d.FilterStatuses,
+		EntityType:    d.FilterEntity,
+		EntityTypes:   d.FilterEntityTypes,
+		EntityID:      d.FilterEntityID,
+		EntityKeyword: d.FilterEntityKw,
+		Keyword:       d.FilterKeyword,
+	}
+}
+
 // fillCommentPageOptions 交枚举选项事实；文案仍由模板取词。
 func (h *Handle) fillCommentPageOptions(d *commentsPageData) {
-	d.StatusOptions = commentStatusOptions(d.FilterStatus)
-	d.EntityOptions = commentEntityOptions(h.svc, d.FilterEntity)
+	d.StatusOptions = commentStatusOptions(d.FilterStatuses)
+	d.EntityOptions = commentEntityOptions(h.svc, d.FilterEntityTypes)
 }
 
 // fillCommentPageRows 取本页评论行；失败只记 LoadErr 与空行，由页面降级渲染。
 func (h *Handle) fillCommentPageRows(c *web.Ctx, d *commentsPageData) {
 	ctx := c.Request().Context()
 	req := &commentdto.AdminListReq{
-		ProjectID:  d.SelectedProject,
-		Status:     d.FilterStatus,
-		EntityType: d.FilterEntity,
-		EntityID:   d.FilterEntityID,
-		Keyword:    d.FilterKeyword,
-		Page:       d.Page,
-		PageSize:   commentsPageSize,
+		ProjectID:   d.SelectedProject,
+		Status:      d.FilterStatus,
+		Statuses:    d.FilterStatuses,
+		EntityType:  d.FilterEntity,
+		EntityTypes: d.FilterEntityTypes,
+		EntityID:    d.FilterEntityID,
+		Keyword:     d.FilterKeyword,
+		Page:        d.Page,
+		PageSize:    commentsPageSize,
 	}
 	// 手输的对象关键词先由业务模块的只读检索解析成 id 集合；解析不出就是「没有匹配的评论」，
 	// 而不是退化成不过滤 —— 那会让筛选看起来生效却返回全量。
 	if req.EntityID == "" && d.FilterEntityKw != "" {
-		req.EntityIDs = h.matchEntityIDs(ctx, d.SelectedProject, d.FilterEntity, d.FilterEntityKw)
+		lookupType := ""
+		if len(d.FilterEntityTypes) == 1 {
+			lookupType = d.FilterEntityTypes[0]
+		}
+		req.EntityIDs = h.matchEntityIDs(ctx, d.SelectedProject, lookupType, d.FilterEntityKw)
 		if len(req.EntityIDs) == 0 {
 			d.Rows = []commentRow{}
 			d.Total = 0
@@ -258,42 +283,46 @@ func pickCommentProject(requested string, projects []projectdto.ProjectResp) str
 	return ""
 }
 
-func commentStatusOptions(selected string) []commentdto.CommentOptionResp {
+func commentStatusOptions(selected []string) []commentdto.CommentOptionResp {
+	selectedSet := commentSelectedSet(selected)
 	out := make([]commentdto.CommentOptionResp, 0, len(commentenums.Statuses())+1)
 	out = append(out, commentdto.CommentOptionResp{
 		Value:      "",
 		LabelKey:   commentenums.LabelKeyFilterAll,
 		LabelFallb: commentenums.LabelFilterAll,
-		Selected:   selected == "",
+		Selected:   len(selectedSet) == 0,
 	})
 	for _, status := range commentenums.Statuses() {
 		pair := commentenums.StatusLabel(status)
+		_, ok := selectedSet[status]
 		out = append(out, commentdto.CommentOptionResp{
 			Value:      status,
 			LabelKey:   pair.Key,
 			LabelFallb: pair.Fallback,
-			Selected:   status == selected,
+			Selected:   ok,
 		})
 	}
 	return out
 }
 
-func commentEntityOptions(svc commentcontract.CommentService, selected string) []commentdto.CommentOptionResp {
+func commentEntityOptions(svc commentcontract.CommentService, selected []string) []commentdto.CommentOptionResp {
+	selectedSet := commentSelectedSet(selected)
 	out := []commentdto.CommentOptionResp{{
 		Value:      "",
 		LabelKey:   commentenums.LabelKeyFilterAll,
 		LabelFallb: commentenums.LabelFilterAll,
-		Selected:   selected == "",
+		Selected:   len(selectedSet) == 0,
 	}}
 	if svc == nil {
 		return out
 	}
 	for _, et := range svc.EntityTypeLabels(nil) {
+		_, ok := selectedSet[et.Type]
 		out = append(out, commentdto.CommentOptionResp{
 			Value:      et.Type,
 			LabelKey:   et.Key,
 			LabelFallb: et.Label,
-			Selected:   et.Type == selected,
+			Selected:   ok,
 		})
 	}
 	return out
@@ -327,11 +356,11 @@ func firstNonEmpty(values ...string) string {
 func paginationFacts(total int64, page int, f commentdto.CommentFilterValues) pagination.Page {
 	q := url.Values{}
 	q.Set("project", f.Project)
-	if f.Status != "" {
-		q.Set("status", f.Status)
+	for _, s := range mergeCommentStrings(f.Status, f.Statuses) {
+		q.Add("status", s)
 	}
-	if f.EntityType != "" {
-		q.Set("entityType", f.EntityType)
+	for _, et := range mergeCommentStrings(f.EntityType, f.EntityTypes) {
+		q.Add("entityType", et)
 	}
 	if f.EntityID != "" {
 		q.Set("entityId", f.EntityID)
@@ -346,4 +375,42 @@ func paginationFacts(total int64, page int, f commentdto.CommentFilterValues) pa
 		Total: total, Page: page, Limit: commentsPageSize,
 		Base: commentsPath + "?" + q.Encode(),
 	}
+}
+
+func mergeCommentStrings(single string, many []string) []string {
+	seen := make(map[string]struct{}, len(many)+1)
+	out := make([]string, 0, len(many)+1)
+	appendVal := func(v string) {
+		v = strings.TrimSpace(v)
+		if v == "" {
+			return
+		}
+		if _, ok := seen[v]; ok {
+			return
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	appendVal(single)
+	for _, v := range many {
+		appendVal(v)
+	}
+	return out
+}
+
+func firstCommentString(vals []string) string {
+	if len(vals) > 0 {
+		return vals[0]
+	}
+	return ""
+}
+
+func commentSelectedSet(vals []string) map[string]struct{} {
+	out := make(map[string]struct{}, len(vals))
+	for _, v := range vals {
+		if trimmed := strings.TrimSpace(v); trimmed != "" {
+			out[trimmed] = struct{}{}
+		}
+	}
+	return out
 }

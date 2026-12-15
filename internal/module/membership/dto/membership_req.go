@@ -19,12 +19,13 @@ type TiersPageQuery struct {
 
 // AssignmentsPageQuery 是会员归属页的查询串。
 type AssignmentsPageQuery struct {
-	Project string `form:"project"`
-	TierID  string `form:"tierId"`
-	Source  string `form:"source"`
-	UserID  string `form:"userId"`
-	Page    string `form:"page"`
-	Limit   string `form:"limit"`
+	Project string   `form:"project"`
+	TierID  string   `form:"-"`
+	TierIDs []string `form:"tierId"`
+	Source  string   `form:"source"`
+	UserID  string   `form:"userId"`
+	Page    string   `form:"page"`
+	Limit   string   `form:"limit"`
 }
 
 type GetTierReq struct {
@@ -87,7 +88,8 @@ type ResolveReq struct {
 type ListAssignmentsReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
 
-	TierID int64 `json:"tierId" form:"tierId"`
+	TierID  int64   `json:"tierId" form:"-"`
+	TierIDs []int64 `json:"tierIds" form:"tierId"`
 
 	Source string `json:"source" form:"source"`
 
@@ -97,10 +99,11 @@ type ListAssignmentsReq struct {
 }
 
 type CountAssignmentsReq struct {
-	ProjectID string `json:"projectId" form:"projectId"`
-	TierID    int64  `json:"tierId" form:"tierId"`
-	Source    string `json:"source" form:"source"`
-	UserID    uint64 `json:"userId" form:"userId"`
+	ProjectID string  `json:"projectId" form:"projectId"`
+	TierID    int64   `json:"tierId" form:"-"`
+	TierIDs   []int64 `json:"tierIds" form:"tierId"`
+	Source    string  `json:"source" form:"source"`
+	UserID    uint64  `json:"userId" form:"userId"`
 }
 
 type AssignManualReq struct {

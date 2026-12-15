@@ -15,6 +15,7 @@
 {{extends "../layout.html"}}
 
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("cmtMenu", "评论审核") }}{{end}}
 {{block topbarTitle()}}{{ t("cmtMenu", "评论审核") }}{{end}}
@@ -28,29 +29,25 @@
 
     {* ===== 筛选 ===== *}
     {{yield listFilterOpen()}}
-    <form method="get" action="/admin/comments" class="filter-fields">
+    <form method="get" action="/admin/comments" class="filter-fields" data-auto-filter>
         <input type="hidden" name="project" value="{{selectedProject}}">
-        <div class="filter-field">
-            <label for="cm-f-status">{{ t("cmtFilterStatus", "状态") }}</label>
-            <select class="form-select" id="cm-f-status" name="status">
-                {{range _, o := .StatusOptions}}
-                <option value="{{o.Value}}" {{if o.Selected}}selected{{end}}>{{if o.LabelKey}}{{t(o.LabelKey, o.LabelFallb)}}{{else}}{{o.LabelFallb}}{{end}}</option>
-                {{end}}
-            </select>
-        </div>
-        <div class="filter-field">
-            <label for="cm-f-entity">{{ t("cmtEntityType", "实体类型") }}</label>
-            <select class="form-select" id="cm-f-entity" name="entityType">
-                {{range _, o := .EntityOptions}}
-                <option value="{{o.Value}}" {{if o.Selected}}selected{{end}}>{{if o.LabelKey}}{{t(o.LabelKey, o.LabelFallb)}}{{else}}{{o.LabelFallb}}{{end}}</option>
-                {{end}}
-            </select>
-        </div>
-        <div class="filter-field">
-            <label for="cm-f-keyword">{{ t("cmtFilterKeyw", "关键词") }}</label>
-            <input type="text" class="form-input" id="cm-f-keyword" name="keyword" value="{{.FilterKeyword}}"
-                   placeholder="{{ t("cmtFilterKeyw", "关键词") }}">
-        </div>
+        {{yield multiFilterOpen(id="cm-f-status", label=t("cmtFilterStatus", "状态"), placeholder=t("cmtFilterAll", "全部"))}}
+            {{range _, o := .StatusOptions}}
+            {{if o.Value != ""}}
+            {{optLbl := o.LabelFallb}}{{if o.LabelKey}}{{optLbl = t(o.LabelKey, o.LabelFallb)}}{{end}}
+            {{yield multiFilterOpt(name="status", value=o.Value, label=optLbl, checked=o.Selected)}}
+            {{end}}
+            {{end}}
+        {{yield multiFilterClose()}}
+        {{yield multiFilterOpen(id="cm-f-entity", label=t("cmtEntityType", "实体类型"), placeholder=t("cmtFilterAll", "全部"))}}
+            {{range _, o := .EntityOptions}}
+            {{if o.Value != ""}}
+            {{optLbl := o.LabelFallb}}{{if o.LabelKey}}{{optLbl = t(o.LabelKey, o.LabelFallb)}}{{end}}
+            {{yield multiFilterOpt(name="entityType", value=o.Value, label=optLbl, checked=o.Selected)}}
+            {{end}}
+            {{end}}
+        {{yield multiFilterClose()}}
+        {{yield searchField(id="cm-f-keyword", name="keyword", value=.FilterKeyword, placeholder=t("cmtFilterKeyw", "关键词"), label=t("cmtFilterKeyw", "关键词"))}}
         {{if .FilterEntityID != ""}}
         {* 从文章页深链进来时锁定单个对象：芯片给出当前筛选对象与一键清除。 *}
         <input type="hidden" name="entityId" value="{{.FilterEntityID}}">
@@ -59,10 +56,8 @@
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.comment.comments", "project", selectedProject) }}">{{ t("cmtChipClear", "清除对象筛选") }}</a>
         </div>
         {{end}}
-        <div class="filter-actions">
-            <button type="submit" class="btn">{{ t("cmtFilterSearch", "筛选") }}</button>
-            <a class="btn btn-ghost" href="{{ route("admin.comment.comments", "project", selectedProject) }}">{{ t("cmtFilterReset", "重置") }}</a>
-        </div>
+        {{hasFilter := (isset(.HasFilter) && .HasFilter) || .FilterKeyword != "" || .FilterEntityID != "" || .FilterStatus != "" || .FilterEntity != ""}}
+        {{yield filterReset(href=route("admin.comment.comments", "project", selectedProject), active=hasFilter)}}
     </form>
     {{yield listFilterClose()}}
 

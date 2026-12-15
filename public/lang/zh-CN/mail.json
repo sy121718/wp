@@ -2577,6 +2577,14 @@
       "remark": ""
     },
     {
+      "key": "mlCampStCancel",
+      "value": "已取消",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlCampStDraft",
       "value": "草稿",
       "scope": "admin_ui",

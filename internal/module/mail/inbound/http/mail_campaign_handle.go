@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web/reqparams"
 )
 
 const (
@@ -64,18 +65,38 @@ func (h *Handle) campaignFormView(c *web.Ctx) (*maildto.MailCampaignFormPageResp
 }
 
 // mailCampaignFilterBase 让翻页保住当前筛选（关键词与状态都进 URL）。
-func mailCampaignFilterBase(base, keyword, status string) string {
-	params := make([]string, 0, 2)
+func mailCampaignFilterBase(base, keyword string, statuses []string) string {
+	q := url.Values{}
 	if kw := strings.TrimSpace(keyword); kw != "" {
-		params = append(params, "keyword="+url.QueryEscape(kw))
+		q.Set("keyword", kw)
 	}
-	if st := strings.TrimSpace(status); st != "" {
-		params = append(params, "status="+url.QueryEscape(st))
+	for _, st := range statuses {
+		if v := strings.TrimSpace(st); v != "" {
+			q.Add("status", v)
+		}
 	}
-	if len(params) == 0 {
-		return base
+	return reqparams.FilterBaseURLValues(base, q)
+}
+
+func mergeMailQueryStrings(single string, list []string) []string {
+	var out []string
+	seen := make(map[string]struct{}, len(list)+1)
+	if v := strings.TrimSpace(single); v != "" {
+		seen[v] = struct{}{}
+		out = append(out, v)
 	}
-	return base + "?" + strings.Join(params, "&")
+	for _, raw := range list {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
 }
 
 // MyMailCampaignsPage 渲染分配给我的邮件活动。
@@ -101,9 +122,14 @@ func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) {
 			return
 		}
 	}
+	statuses := mergeMailQueryStrings(cq.Status, cq.Statuses)
+	statusSingle := ""
+	if len(statuses) == 1 {
+		statusSingle = statuses[0]
+	}
 	campaigns, err := h.svc.ListCampaigns(ctx, &maildto.CampaignListReq{
 		Page: page, PageSize: mailCampaignsPageSize, IDs: ids,
-		Keyword: cq.Keyword, Status: cq.Status,
+		Keyword: cq.Keyword, Status: statusSingle, Statuses: statuses,
 	})
 	if err != nil {
 		pageview.RenderPage(c, CampaignsPageTemplate, mailCampaignsErrData(c, err))
@@ -125,11 +151,12 @@ func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) {
 
 		ListQuery: mailPageQuery(page),
 		Keyword:   cq.Keyword,
-		Status:    cq.Status,
+		Status:    statusSingle,
+		Statuses:  statuses,
 	}
 	view.Pagination = pagination.Page{
 		Total: campaigns.Total, Page: page, Limit: mailCampaignsPageSize,
-		Base: mailCampaignFilterBase(mailCampaignListPath(mineOnly), cq.Keyword, cq.Status),
+		Base: mailCampaignFilterBase(mailCampaignListPath(mineOnly), cq.Keyword, statuses),
 	}
 	pageview.RenderPage(c, CampaignsPageTemplate, view)
 }

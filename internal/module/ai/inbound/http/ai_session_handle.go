@@ -3,6 +3,7 @@ package aihttp
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -20,6 +21,7 @@ import (
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/reqparams"
 )
 
 // SessionsPageTemplate 是 AI 会话页的整页模板。
@@ -158,6 +160,7 @@ func (h *Handle) renderSessionDetailPage(c *web.Ctx, ownerID int64, mineOnly boo
 	_, filter := sessionPageQueryOf(req)
 	if mineOnly {
 		filter.CreateBy = ownerID
+		filter.CreateBys = []int64{ownerID}
 	}
 	detailView := &aidto.SessionListPageResp{}
 	if err := h.attachSessionDetail(c, ctx, detailView, id, ownerID); err != nil {
@@ -184,6 +187,7 @@ func (h *Handle) renderSessionsPage(c *web.Ctx, forcedTab string,
 	page, filter := sessionPageQueryOf(req)
 	if mineOnly {
 		filter.CreateBy = ownerID
+		filter.CreateBys = []int64{ownerID}
 	}
 	rows, total, err := h.sessionPort.ListSessionsFiltered(ctx, filter, page, sessionPageSize)
 	if err != nil {
@@ -238,15 +242,73 @@ func sessionPageQueryOf(req *aidto.SessionListReq) (int, aidto.SessionQuery) {
 	if page < 1 {
 		page = 1
 	}
-	return page, aidto.SessionQuery{
-		Keyword:     strings.TrimSpace(req.Keyword),
-		Status:      sessionStatusOf(req.Status),
-		ProviderKey: strings.TrimSpace(req.Provider),
-		ModelID:     strings.TrimSpace(req.Model),
-		CreateBy:    req.User,
-		From:        strings.TrimSpace(req.From),
-		To:          strings.TrimSpace(req.To),
+	providers := uniqueSessionStrings(req.Provider, req.Providers)
+	models := uniqueSessionStrings(req.Model, req.Models)
+	creators := uniqueSessionCreators(req.User, req.Users)
+	var pSingle, mSingle string
+	var cSingle int64
+	if len(providers) == 1 {
+		pSingle = providers[0]
 	}
+	if len(models) == 1 {
+		mSingle = models[0]
+	}
+	if len(creators) == 1 {
+		cSingle = creators[0]
+	}
+	return page, aidto.SessionQuery{
+		Keyword:      strings.TrimSpace(req.Keyword),
+		Status:       sessionStatusOf(req.Status),
+		ProviderKey:  pSingle,
+		ProviderKeys: providers,
+		ModelID:      mSingle,
+		ModelIDs:     models,
+		CreateBy:     cSingle,
+		CreateBys:    creators,
+		From:         strings.TrimSpace(req.From),
+		To:           strings.TrimSpace(req.To),
+	}
+}
+
+func uniqueSessionStrings(single string, list []string) []string {
+	var out []string
+	seen := make(map[string]struct{}, len(list)+1)
+	if v := strings.TrimSpace(single); v != "" {
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	for _, raw := range list {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
+}
+
+func uniqueSessionCreators(single int64, list []int64) []int64 {
+	var out []int64
+	seen := make(map[int64]struct{}, len(list)+1)
+	if single > 0 {
+		seen[single] = struct{}{}
+		out = append(out, single)
+	}
+	for _, v := range list {
+		if v <= 0 {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
 }
 
 // sessionDetailIDOf 解析会话详情区块的 id：空串表示不展示详情，非正数按参数错。
@@ -322,7 +384,35 @@ func (h *Handle) attachSessionsBlocks(c *web.Ctx, ctx context.Context,
 		return err
 	}
 	// 只交分页事实：按钮窗口与链接由模板的共享分页能力算。
-	v.Pagination = pagination.Page{Total: total, Page: page, Limit: sessionPageSize}
+	pg := pagination.Page{Total: total, Page: page, Limit: sessionPageSize}
+	if v.SessionsAction != "" {
+		q := url.Values{}
+		if filter.From != "" {
+			q.Set("from", filter.From)
+		}
+		if filter.To != "" {
+			q.Set("to", filter.To)
+		}
+		if filter.Keyword != "" {
+			q.Set("keyword", filter.Keyword)
+		}
+		if filter.Status >= 0 {
+			q.Set("status", strconv.Itoa(filter.Status))
+		}
+		for _, p := range filter.ProviderKeys {
+			q.Add("provider", p)
+		}
+		for _, m := range filter.ModelIDs {
+			q.Add("model", m)
+		}
+		if !v.MineOnly {
+			for _, uid := range filter.CreateBys {
+				q.Add("user", strconv.FormatInt(uid, 10))
+			}
+		}
+		pg.Base = reqparams.FilterBaseURLValues(v.SessionsAction, q)
+	}
+	v.Pagination = pg
 	return nil
 }
 

@@ -35,11 +35,12 @@ func (s *Service) ListContacts(ctx context.Context, req *maildto.ContactFilterRe
 		size = 20
 	}
 	filter := mailmodel.ContactFilter{
-		Keyword: req.Keyword,
-		Status:  req.Status,
-		Tags:    req.Tags,
-		Offset:  pagination.PageOffset(page, size),
-		Limit:   size,
+		Keyword:  req.Keyword,
+		Status:   req.Status,
+		Statuses: mergeMailFilterStrings(req.Status, req.Statuses),
+		Tags:     req.Tags,
+		Offset:   pagination.PageOffset(page, size),
+		Limit:    size,
 	}
 	list, total, err := s.m.ListContacts(ctx, filter)
 	if err != nil {
@@ -61,6 +62,27 @@ func (s *Service) ListContacts(ctx context.Context, req *maildto.ContactFilterRe
 }
 
 // UpdateContactStatus 与批量改状态共用同一条规则：事务内按 id 加锁、缺行 404、写库错误原样上抛。
+func mergeMailFilterStrings(single string, list []string) []string {
+	var out []string
+	seen := make(map[string]struct{}, len(list)+1)
+	if v := strings.TrimSpace(single); v != "" {
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	for _, raw := range list {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
+}
+
 func (s *Service) UpdateContactStatus(ctx context.Context, req *maildto.UpdateContactStatusReq) (err error) {
 	if req == nil || req.ID == 0 || !contactStatusValid(req.Status) {
 		return mailenums.Err(mailenums.ErrInvalidParam)

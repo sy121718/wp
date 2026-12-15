@@ -4,6 +4,7 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{ t("mlMktCtHeading", "联系人") }}{{end}}
 {{block topbarTitle()}}{{ t("mlMktCtHeading", "联系人") }}{{end}}
 {{block body()}}
@@ -22,33 +23,26 @@
   {{end}}
 
   {{yield listFilterOpen()}}
-    <form class="filter-fields" method="get" action="/admin/mail/contacts">
-        <div class="filter-field">
-          <label for="mk-keyword">{{ t("mlMktFilterKeyw", "关键词") }}</label>
-          <input class="form-input filter-search" id="mk-keyword" type="text" name="keyword" value="{{if isset(.Keyword)}}{{.Keyword}}{{end}}" placeholder="{{ t("mlMktPhKeyword", "邮箱或姓名") }}">
-        </div>
-        <div class="filter-field">
-          <label for="mk-status">{{ t("mlMktFilterSt", "状态") }}</label>
-          <select class="form-select" id="mk-status" name="status">
-            <option value="">{{ t("mlMktStatusAll", "全部状态") }}</option>
-            <option value="pending"{{if .Status == "pending"}} selected{{end}}>{{ t("mlMktStatusPend", "待确认") }}</option>
-            <option value="subscribed"{{if .Status == "subscribed"}} selected{{end}}>{{ t("mlMktStatusSub", "已订阅") }}</option>
-            <option value="unsubscribed"{{if .Status == "unsubscribed"}} selected{{end}}>{{ t("mlMktStUnsub", "已退订") }}</option>
-            <option value="bounced"{{if .Status == "bounced"}} selected{{end}}>{{ t("mlMktStBounced", "硬退信") }}</option>
-            <option value="complained"{{if .Status == "complained"}} selected{{end}}>{{ t("mlMktComplained", "投诉") }}</option>
-          </select>
-        </div>
+    <form class="filter-fields" method="get" action="/admin/mail/contacts" data-auto-filter>
+        {{kw := ""}}{{if isset(.Keyword)}}{{kw = .Keyword}}{{end}}
+        {{tg := ""}}{{if isset(.Tags)}}{{tg = .Tags}}{{end}}
+        {{yield searchField(id="mk-keyword", name="keyword", value=kw, label=t("mlMktFilterKeyw", "关键词"), placeholder=t("mlMktPhKeyword", "邮箱或姓名"), ariaLabel=t("mlMktFilterKeyw", "关键词"))}}
+        {{yield multiFilterOpen(id="mk-status", label=t("mlMktFilterSt", "状态"), placeholder=t("mlMktStatusAll", "全部状态"))}}
+          {{yield multiFilterOpt(name="status", value="pending", label=t("mlMktStatusPend", "待确认"), checked=(isset(.Statuses) && has(.Statuses, "pending")))}}
+          {{yield multiFilterOpt(name="status", value="subscribed", label=t("mlMktStatusSub", "已订阅"), checked=(isset(.Statuses) && has(.Statuses, "subscribed")))}}
+          {{yield multiFilterOpt(name="status", value="unsubscribed", label=t("mlMktStUnsub", "已退订"), checked=(isset(.Statuses) && has(.Statuses, "unsubscribed")))}}
+          {{yield multiFilterOpt(name="status", value="bounced", label=t("mlMktStBounced", "硬退信"), checked=(isset(.Statuses) && has(.Statuses, "bounced")))}}
+          {{yield multiFilterOpt(name="status", value="complained", label=t("mlMktComplained", "投诉"), checked=(isset(.Statuses) && has(.Statuses, "complained")))}}
+        {{yield multiFilterClose()}}
         <div class="filter-field">
           <label for="mk-tags">{{ t("mlMktFilterTags", "标签") }}</label>
-          <input class="form-input filter-search" id="mk-tags" type="text" name="tags" value="{{if isset(.Tags)}}{{.Tags}}{{end}}" list="mk-tag-options" placeholder="{{ t("mlMktPhTags", "例如 vip（多个用逗号分隔）") }}">
+          <input class="form-input filter-search" id="mk-tags" type="text" name="tags" value="{{tg}}" list="mk-tag-options" placeholder="{{ t("mlMktPhTags", "例如 vip（多个用逗号分隔）") }}">
           {{if isset(.TagOptions)}}
-          <datalist id="mk-tag-options">{{range _, tg := tagOptions}}<option value="{{tg}}"></option>{{end}}</datalist>
+          <datalist id="mk-tag-options">{{range _, tgOpt := tagOptions}}<option value="{{tgOpt}}"></option>{{end}}</datalist>
           {{end}}
         </div>
-        <div class="filter-actions">
-          <button type="submit" class="btn btn-sm btn-primary">{{ t("mlMktFilter", "查询") }}</button>
-          <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contacts") }}">{{ t("uiActionReset", "重置") }}</a>
-        </div>
+        {{hasFilter := kw != "" || (isset(.Statuses) && len(.Statuses) > 0) || tg != ""}}
+        {{yield filterReset(href=route("admin.mail.contacts"), active=hasFilter)}}
     </form>
   {{yield listFilterClose()}}
 

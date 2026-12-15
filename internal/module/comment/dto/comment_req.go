@@ -45,9 +45,11 @@ type PublicSubmitReq struct {
 type AdminListReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
 
-	Status string `json:"status" form:"status"`
+	Status   string   `json:"status" form:"-"`
+	Statuses []string `json:"statuses" form:"status"`
 
-	EntityType string `json:"entityType" form:"entityType"`
+	EntityType  string   `json:"entityType" form:"-"`
+	EntityTypes []string `json:"entityTypes" form:"entityType"`
 
 	// EntityID 精确定位一条实体（文章 / 商品的 id）；文章列表的「评论」入口按它深链进来。
 	EntityID string `json:"entityId" form:"entityId"`
@@ -56,16 +58,18 @@ type AdminListReq struct {
 	// model 只做包含匹配，不再自己解释标题。
 	EntityIDs []string `json:"-" form:"-"`
 
-	Keyword string `json:"keyword" form:"keyword"`
-	Page    int    `json:"page" form:"page"`
-	PageSize int   `json:"pageSize" form:"pageSize"`
+	Keyword  string `json:"keyword" form:"keyword"`
+	Page     int    `json:"page" form:"page"`
+	PageSize int    `json:"pageSize" form:"pageSize"`
 }
 
 // CommentsPageQueryReq 是评论管理页的查询串。
 type CommentsPageQueryReq struct {
-	ProjectID  string `form:"project"`
-	Status     string `form:"status"`
-	EntityType string `form:"entityType"`
+	ProjectID   string   `form:"project"`
+	Status      string   `form:"-"`
+	Statuses    []string `form:"status"`
+	EntityType  string   `form:"-"`
+	EntityTypes []string `form:"entityType"`
 
 	// EntityID 是评论对象 id（深链入口传它）；EntityKeyword 是用户手输的对象标题 / id 片段。
 	EntityID      string `form:"entityId"`

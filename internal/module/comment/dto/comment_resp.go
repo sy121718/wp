@@ -43,10 +43,12 @@ type CommentOptionResp struct {
 
 // CommentFilterValues 是当前列表的筛选范围，用于生成分页事实。
 type CommentFilterValues struct {
-	Project    string
-	Status     string
-	EntityType string
-	EntityID   string
+	Project     string
+	Status      string
+	Statuses    []string
+	EntityType  string
+	EntityTypes []string
+	EntityID    string
 
 	// EntityKeyword 是用户手输的对象关键词：回填输入框，并随分页链接一起带走。
 	EntityKeyword string

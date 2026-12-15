@@ -9,22 +9,24 @@ import (
 //
 // 没有 UserID 字段：身份只来自认证上下文，请求不能指定「看谁的流水」。
 type ToolCallQuery struct {
-	Tool    string
-	Status  string
-	Session int64
-	From    string
-	To      string
+	Tool     string
+	Status   string
+	Statuses []string
+	Session  int64
+	From     string
+	To       string
 }
 
 // ToolCallListReq 是列表接口与审计页共用的查询串绑定结构。
 type ToolCallListReq struct {
-	Page    int    `form:"page"`
-	Size    int    `form:"size"`
-	Tool    string `form:"tool"`
-	Status  string `form:"status"`
-	Session int64  `form:"session"`
-	From    string `form:"from"`
-	To      string `form:"to"`
+	Page     int      `form:"page"`
+	Size     int      `form:"size"`
+	Tool     string   `form:"tool"`
+	Status   string   `form:"-"`
+	Statuses []string `form:"status"`
+	Session  int64    `form:"session"`
+	From     string   `form:"from"`
+	To       string   `form:"to"`
 }
 
 // ToolCallRow 是一行工具调用流水的事实。

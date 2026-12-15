@@ -1,6 +1,7 @@
 package aihttp
 
 import (
+	"net/url"
 	"strconv"
 
 	aidto "go_wp/internal/module/ai/dto"
@@ -69,14 +70,23 @@ func (h *Handle) auditViewOf(c *web.Ctx, req *aidto.ToolCallListReq,
 		PageSize:  size,
 	}
 	// 分页链接保留当前筛选：换页不该悄悄换掉用户设定的条件。
-	query := map[string]string{
-		"tool":    filter.Tool,
-		"status":  filter.Status,
-		"session": toolCallSessionText(filter.Session),
-		"from":    filter.From,
-		"to":      filter.To,
+	query := url.Values{}
+	if filter.Tool != "" {
+		query.Set("tool", filter.Tool)
 	}
-	if !pageview.AttachPaginationView(view, basePath, query, pagination.Page{Total: total, Page: page, Limit: size}) {
+	for _, st := range filter.Statuses {
+		query.Add("status", st)
+	}
+	if sess := toolCallSessionText(filter.Session); sess != "" {
+		query.Set("session", sess)
+	}
+	if filter.From != "" {
+		query.Set("from", filter.From)
+	}
+	if filter.To != "" {
+		query.Set("to", filter.To)
+	}
+	if !pageview.AttachPaginationViewValues(view, basePath, query, pagination.Page{Total: total, Page: page, Limit: size}) {
 		// 视图缺 Pagination 字段属装配错误：按归口 500，不把字段名交给前端。
 		return nil, aienums.Err(aienums.ErrInternal)
 	}

@@ -15,7 +15,7 @@
 
     <section class="card filter-card">
         <div class="filter-bar">
-            <form method="get" action="/admin/ai/overview" class="filter-fields">
+            <form method="get" action="/admin/ai/overview" class="filter-fields" data-auto-filter>
                 {{include "../partials/date_filter.html" map(
                     "idPrefix", "ai-overview",
                     "formAction", "",

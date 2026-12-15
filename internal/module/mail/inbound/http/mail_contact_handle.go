@@ -45,12 +45,18 @@ func (h *Handle) MailContactsPage(c *web.Ctx) {
 		return
 	}
 	page := mailPageNumber(lq.Page)
-	keyword, status, tags := lq.Keyword, lq.Status, lq.Tags
+	keyword, tags := lq.Keyword, lq.Tags
+	statuses := mergeMailQueryStrings(lq.Status, lq.Statuses)
+	statusSingle := ""
+	if len(statuses) == 1 {
+		statusSingle = statuses[0]
+	}
 	tagList := splitTagInput(tags)
 
 	contacts, err := h.svc.ListContacts(ctx, &maildto.ContactFilterReq{
 		Keyword:  keyword,
-		Status:   status,
+		Status:   statusSingle,
+		Statuses: statuses,
 		Tags:     tagList,
 		Page:     page,
 		PageSize: mailContactsPageSize,
@@ -71,14 +77,15 @@ func (h *Handle) MailContactsPage(c *web.Ctx) {
 		ContactTotal: contacts.Total,
 		Page:         page,
 		Keyword:      keyword,
-		Status:       status,
+		Status:       statusSingle,
+		Statuses:     statuses,
 		Tags:         tags,
 		TagOptions:   utils.AnySlice(tagOptions),
 
-		ListQuery: mailContactsListQuery(keyword, status, tags, page),
+		ListQuery: mailContactsListQuery(keyword, statuses, tags, page),
 	}
 
-	view.Pagination = mailContactsPagination(contacts.Total, page, keyword, status, tags)
+	view.Pagination = mailContactsPagination(contacts.Total, page, keyword, statuses, tags)
 	pageview.RenderPage(c, ContactsPageTemplate, view)
 }
 
@@ -126,21 +133,35 @@ func (h *Handle) contactTagOptions(c *web.Ctx) []string {
 	return tags
 }
 
-func mailContactsPagination(total int64, page int, keyword, status, tags string) pagination.Page {
+func mailContactsPagination(total int64, page int, keyword string, statuses []string, tags string) pagination.Page {
+	q := mailContactsQueryValues(keyword, statuses, tags, 0)
 	return pagination.Page{
 		Total: total, Page: page, Limit: mailContactsPageSize,
-		Base: reqparams.FilterBaseURL(mailContactsPath, map[string]string{
-			"keyword": keyword, "status": status, "tags": tags,
-		}),
+		Base: reqparams.FilterBaseURLValues(mailContactsPath, q),
 	}
 }
 
-func mailContactsListQuery(keyword, status, tags string, page int) string {
-	params := map[string]string{"keyword": keyword, "status": status, "tags": tags}
-	if page > 1 {
-		params["page"] = strconv.Itoa(page)
+func mailContactsListQuery(keyword string, statuses []string, tags string, page int) string {
+	return mailContactsQueryValues(keyword, statuses, tags, page).Encode()
+}
+
+func mailContactsQueryValues(keyword string, statuses []string, tags string, page int) url.Values {
+	q := url.Values{}
+	if kw := strings.TrimSpace(keyword); kw != "" {
+		q.Set("keyword", kw)
 	}
-	return mailListQuery(params)
+	for _, st := range statuses {
+		if v := strings.TrimSpace(st); v != "" {
+			q.Add("status", v)
+		}
+	}
+	if tg := strings.TrimSpace(tags); tg != "" {
+		q.Set("tags", tg)
+	}
+	if page > 1 {
+		q.Set("page", strconv.Itoa(page))
+	}
+	return q
 }
 
 func mailContactsErrData(c *web.Ctx, err error) *maildto.ContactsPageResp {

@@ -11,6 +11,7 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/list_shell.html"}}
+{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{ t("mlTplHeading", "邮件模板") }}{{end}}
 {{block topbarTitle()}}{{ t("mlTplHeading", "邮件模板") }}{{end}}
 {{block body()}}
@@ -30,13 +31,9 @@
   {{end}}
 
   {{yield listFilterOpen()}}
-    <form method="get" action="{{ route("admin.mail.templates") }}" class="filter-grid">
-      <div class="form-field">
-        <label class="form-label" for="tpl-kw">{{ t("mlTplFilterKw", "关键词") }}</label>
-        <input class="form-input" id="tpl-kw" type="search" name="keyword" value="{{.Keyword}}"
-               placeholder="{{ t("mlTplKwPh", "标识 / 名称 / 主题") }}">
-      </div>
-      <div class="form-field">
+    <form method="get" action="{{ route("admin.mail.templates") }}" class="filter-fields" data-auto-filter>
+      {{yield searchField(id="tpl-kw", name="keyword", value=.Keyword, label=t("mlTplFilterKw", "关键词"), placeholder=t("mlTplKwPh", "标识 / 名称 / 主题"), ariaLabel=t("mlTplFilterKw", "关键词"))}}
+      <div class="filter-field">
         <label class="form-label" for="tpl-locale">{{ t("mlTplColLocale", "语言") }}</label>
         <select class="form-select" id="tpl-locale" name="locale">
           <option value="">{{ t("mlFilterAll", "全部") }}</option>
@@ -45,12 +42,8 @@
           {{end}}
         </select>
       </div>
-      <div class="form-actions">
-        <button type="submit" class="btn btn-primary">{{ t("mlFilterApply", "筛选") }}</button>
-        {{if .Keyword != "" || .Locale != ""}}
-        <a class="btn btn-ghost" href="{{ route("admin.mail.templates") }}">{{ t("mlFilterClear", "清空") }}</a>
-        {{end}}
-      </div>
+      {{hasFilter := .Keyword != "" || .Locale != ""}}
+      {{yield filterReset(href=route("admin.mail.templates"), active=hasFilter)}}
     </form>
   {{yield listFilterClose()}}
 

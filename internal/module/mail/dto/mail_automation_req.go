@@ -48,6 +48,7 @@ type AutomationRunReq struct {
 type AutomationRunListReq struct {
 	AutomationID uint64
 	Status       string
+	Statuses     []string
 	Page         int
 	PageSize     int
 }

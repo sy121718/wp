@@ -1,6 +1,7 @@
 package mailhttp
 
 import (
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -165,20 +166,24 @@ func (h *Handle) MailAutomationRunsPage(c *web.Ctx) {
 		return
 	}
 	page := mailPageNumber(rq.Page)
-	automationID, runStatus := rq.AutomationID, rq.RunStatus
+	automationID := rq.AutomationID
+	runStatuses := mergeMailQueryStrings(rq.RunStatus, rq.RunStatuses)
+	runStatusSingle := singleMailQueryString(runStatuses)
 
 	runs, err := h.svc.ListAutomationRuns(ctx, &maildto.AutomationRunListReq{
 		AutomationID: reqparams.ParseUint(automationID),
-		Status:       runStatus,
+		Status:       runStatusSingle,
+		Statuses:     runStatuses,
 		Page:         page,
 		PageSize:     mailAutomationRunsPageSize,
 	})
 	view := &maildto.AutomationRunsPageResp{
-		Page:      page,
-		FilterID:  automationID,
-		FilterRun: runStatus,
+		Page:       page,
+		FilterID:   automationID,
+		FilterRun:  runStatusSingle,
+		FilterRuns: runStatuses,
 
-		RunsQuery: mailAutomationRunsListQuery(automationID, runStatus, page),
+		RunsQuery: mailAutomationRunsListQuery(automationID, runStatuses, page),
 
 		Runs: []any{},
 	}
@@ -189,6 +194,18 @@ func (h *Handle) MailAutomationRunsPage(c *web.Ctx) {
 	}
 
 	mailRunTexts(tr, runs.Items)
+	fillAutomationRunsPageView(view, runs, automationID, runStatuses, page)
+	pageview.RenderPage(c, AutomationRunsPageTemplate, view)
+}
+
+func singleMailQueryString(vals []string) string {
+	if len(vals) == 1 {
+		return vals[0]
+	}
+	return ""
+}
+
+func fillAutomationRunsPageView(view *maildto.AutomationRunsPageResp, runs *maildto.AutomationRunListResp, automationID string, runStatuses []string, page int) {
 	view.Runs = utils.AnySlice(runs.Items)
 	view.RunTotal = runs.Total
 	view.CountRunning = runs.Counts["running"]
@@ -196,24 +213,30 @@ func (h *Handle) MailAutomationRunsPage(c *web.Ctx) {
 	view.CountCompleted = runs.Counts["completed"]
 	view.CountFailed = runs.Counts["failed"]
 	view.CountStopped = runs.Counts["stopped"]
-
-	base := reqparams.FilterBaseURL(mailAutomationRunsPath, map[string]string{
-		"automationId": automationID,
-		"runStatus":    runStatus,
-	})
-
+	base := reqparams.FilterBaseURLValues(mailAutomationRunsPath, mailAutomationRunsQueryValues(automationID, runStatuses, 0))
 	view.Pagination = pagination.Page{
 		Total: runs.Total, Page: page, Limit: mailAutomationRunsPageSize, Base: base,
 	}
-	pageview.RenderPage(c, AutomationRunsPageTemplate, view)
 }
 
-func mailAutomationRunsListQuery(automationID, runStatus string, page int) string {
-	params := map[string]string{"automationId": automationID, "runStatus": runStatus}
-	if page > 1 {
-		params["page"] = strconv.Itoa(page)
+func mailAutomationRunsListQuery(automationID string, runStatuses []string, page int) string {
+	return mailAutomationRunsQueryValues(automationID, runStatuses, page).Encode()
+}
+
+func mailAutomationRunsQueryValues(automationID string, runStatuses []string, page int) url.Values {
+	q := url.Values{}
+	if aid := strings.TrimSpace(automationID); aid != "" {
+		q.Set("automationId", aid)
 	}
-	return mailListQuery(params)
+	for _, st := range runStatuses {
+		if v := strings.TrimSpace(st); v != "" {
+			q.Add("runStatus", v)
+		}
+	}
+	if page > 1 {
+		q.Set("page", strconv.Itoa(page))
+	}
+	return q
 }
 
 // MailAutomationCanvas 渲染流程画布页。

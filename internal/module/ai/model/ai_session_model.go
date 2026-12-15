@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -307,13 +308,57 @@ func (m *SessionModel) ListEventsDesc(ctx context.Context, sessionID int64, offs
 }
 
 type SessionQuery struct {
-	Keyword     string
-	Status      int
-	ProviderKey string
-	ModelID     string
-	CreateBy    int64
-	From        *time.Time
-	To          *time.Time
+	Keyword      string
+	Status       int
+	ProviderKey  string
+	ProviderKeys []string
+	ModelID      string
+	ModelIDs     []string
+	CreateBy     int64
+	CreateBys    []int64
+	From         *time.Time
+	To           *time.Time
+}
+
+func mergeNonEmptyStrings(single string, list []string) []string {
+	var out []string
+	seen := make(map[string]struct{}, len(list)+1)
+	if v := strings.TrimSpace(single); v != "" {
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	for _, raw := range list {
+		v := strings.TrimSpace(raw)
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
+}
+
+func mergePositiveInt64(single int64, list []int64) []int64 {
+	var out []int64
+	seen := make(map[int64]struct{}, len(list)+1)
+	if single > 0 {
+		seen[single] = struct{}{}
+		out = append(out, single)
+	}
+	for _, v := range list {
+		if v <= 0 {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
 }
 
 func applySessionQuery(q *gorm.DB, f SessionQuery) *gorm.DB {
@@ -324,14 +369,20 @@ func applySessionQuery(q *gorm.DB, f SessionQuery) *gorm.DB {
 	if f.Status >= 0 {
 		q = q.Where("status = ?", f.Status)
 	}
-	if f.ProviderKey != "" {
-		q = q.Where("provider_key = ?", f.ProviderKey)
+	if providers := mergeNonEmptyStrings(f.ProviderKey, f.ProviderKeys); len(providers) == 1 {
+		q = q.Where("provider_key = ?", providers[0])
+	} else if len(providers) > 1 {
+		q = q.Where("provider_key IN ?", providers)
 	}
-	if f.ModelID != "" {
-		q = q.Where("model_id = ?", f.ModelID)
+	if models := mergeNonEmptyStrings(f.ModelID, f.ModelIDs); len(models) == 1 {
+		q = q.Where("model_id = ?", models[0])
+	} else if len(models) > 1 {
+		q = q.Where("model_id IN ?", models)
 	}
-	if f.CreateBy > 0 {
-		q = q.Where("create_by = ?", f.CreateBy)
+	if creators := mergePositiveInt64(f.CreateBy, f.CreateBys); len(creators) == 1 {
+		q = q.Where("create_by = ?", creators[0])
+	} else if len(creators) > 1 {
+		q = q.Where("create_by IN ?", creators)
 	}
 	if f.From != nil {
 		q = q.Where("create_time >= ?", *f.From)
