@@ -41,6 +41,157 @@ func newSlotFunc(raw bool) Func {
 	})
 }
 
+// newSlotOpenFunc 开启块级具名插槽捕获（供 `<x-slot:name>...</x-slot:name>` 编译展开调用）：
+// 压入独立缓冲替换底层 Writer，插槽内部字面 HTML 原样保留、动态表达式仍自动走 escapee 转义。
+func newSlotOpenFunc() Func {
+	return Func(func(a Arguments) reflect.Value {
+		a.RequireNumOfArguments("slotOpen", 1, 1)
+		name := strings.TrimSpace(valueString(a.Get(0)))
+		ex := a.runtime.ensureExtra()
+		ex.slotStack = append(ex.slotStack, slotCaptureFrame{
+			name: name,
+			prev: a.runtime.escapeeWriter.Writer,
+		})
+		a.runtime.escapeeWriter.Writer = &ex.slotStack[len(ex.slotStack)-1].buf
+		return reflect.ValueOf("")
+	})
+}
+
+// newSlotCloseFunc 结束最近一层块级具名插槽捕获，将捕获到的受控 HTML 存入 pendingSlots。
+func newSlotCloseFunc() Func {
+	return Func(func(a Arguments) reflect.Value {
+		a.RequireNumOfArguments("slotClose", 0, 0)
+		ex := a.runtime.extra
+		if ex == nil || len(ex.slotStack) == 0 {
+			a.Panicf("slotClose(): unmatched slot capture frame")
+		}
+		topIdx := len(ex.slotStack) - 1
+		frame := ex.slotStack[topIdx]
+		content := frame.buf.String()
+		ex.slotStack = ex.slotStack[:topIdx]
+		if topIdx > 0 {
+			// 若外层仍在捕获另一个插槽，恢复到外层帧的当前切片地址（防止 append 扩容导致旧指针失效）。
+			a.runtime.escapeeWriter.Writer = &ex.slotStack[topIdx-1].buf
+		} else {
+			a.runtime.escapeeWriter.Writer = frame.prev
+		}
+		if frame.name != "" {
+			if ex.pendingSlots == nil {
+				ex.pendingSlots = make(map[string]string, 4)
+			}
+			ex.pendingSlots[frame.name] = content
+		}
+		return reflect.ValueOf("")
+	})
+}
+
+// FilterOptionView 是 `<x-select>` / `<x-multiselect>` / `<x-segmented>` 归一化后的选项事实。
+type FilterOptionView struct {
+	Value   string
+	Label   string
+	Checked bool
+}
+
+// newOptMatchFunc 判断单值或切片 current 是否命中 candidate（自动对齐数字与字符串字面量，如 -1 与 "-1"）。
+func newOptMatchFunc() Func {
+	return Func(func(a Arguments) reflect.Value {
+		a.RequireNumOfArguments("optMatch", 2, 2)
+		if !a.IsSet(0) || !a.IsSet(1) {
+			return valueBoolFALSE
+		}
+		cand := valueString(a.Get(1))
+		cur := indirectValue(a.Get(0))
+		if !cur.IsValid() {
+			return valueBoolFALSE
+		}
+		switch cur.Kind() {
+		case reflect.Slice, reflect.Array:
+			for i := 0; i < cur.Len(); i++ {
+				if valueString(cur.Index(i)) == cand {
+					return valueBoolTRUE
+				}
+			}
+			return valueBoolFALSE
+		default:
+			if valueString(cur) == cand {
+				return valueBoolTRUE
+			}
+			return valueBoolFALSE
+		}
+	})
+}
+
+// newFilterOptsFunc 将 `[]string`、`[]int64`/`[]uint64` 或任意含 ID/Value + Name/Label 字段的结构体切片
+// 归一化为 `[]FilterOptionView`，并对照 selected（单值或切片）标记 Checked。
+func newFilterOptsFunc() Func {
+	return Func(func(a Arguments) reflect.Value {
+		a.RequireNumOfArguments("filterOpts", 1, 2)
+		if !a.IsSet(0) {
+			return reflect.ValueOf([]FilterOptionView(nil))
+		}
+		optsVal := indirectValue(a.Get(0))
+		if !optsVal.IsValid() || (optsVal.Kind() != reflect.Slice && optsVal.Kind() != reflect.Array) {
+			return reflect.ValueOf([]FilterOptionView(nil))
+		}
+		selectedSet := make(map[string]struct{})
+		if a.NumOfArguments() > 1 && a.IsSet(1) {
+			sel := indirectValue(a.Get(1))
+			if sel.IsValid() {
+				switch sel.Kind() {
+				case reflect.Slice, reflect.Array:
+					for i := 0; i < sel.Len(); i++ {
+						selectedSet[valueString(sel.Index(i))] = struct{}{}
+					}
+				default:
+					selectedSet[valueString(sel)] = struct{}{}
+				}
+			}
+		}
+
+		n := optsVal.Len()
+		out := make([]FilterOptionView, 0, n)
+		for i := 0; i < n; i++ {
+			item := indirectValue(optsVal.Index(i))
+			if !item.IsValid() {
+				continue
+			}
+			var val, label string
+			if item.Kind() == reflect.Struct {
+				val = firstStructFieldString(item, "Value", "ID", "Key", "Code")
+				label = firstStructFieldString(item, "Label", "Name", "DisplayName", "Nickname", "Title", "Username")
+				if label == "" {
+					if val != "" {
+						label = "#" + val
+					}
+				}
+			} else {
+				val = valueString(item)
+				label = val
+			}
+			_, checked := selectedSet[val]
+			out = append(out, FilterOptionView{
+				Value:   val,
+				Label:   label,
+				Checked: checked,
+			})
+		}
+		return reflect.ValueOf(out)
+	})
+}
+
+func firstStructFieldString(v reflect.Value, names ...string) string {
+	for _, name := range names {
+		f := v.FieldByName(name)
+		if f.IsValid() {
+			s := strings.TrimSpace(valueString(f))
+			if s != "" {
+				return s
+			}
+		}
+	}
+	return ""
+}
+
 // newYieldSlotFunc 在 block 内部输出指定具名插槽内容；支持可选第二参数作为默认兜底文本。
 func newYieldSlotFunc() Func {
 	return Func(func(a Arguments) reflect.Value {

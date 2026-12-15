@@ -212,7 +212,16 @@ func (s *Set) parse(name, text string, cacheAfterParsing bool) (t *Template, err
 	}
 	defer t.recover(&err)
 
-	lexer := lex(name, text, false)
+	expanded := text
+	if s.leftDelim == "" && s.rightDelim == "" {
+		var sugarErr error
+		expanded, sugarErr = ExpandSugar(name, text)
+		if sugarErr != nil {
+			return nil, sugarErr
+		}
+	}
+
+	lexer := lex(name, expanded, false)
 	lexer.setDelimiters(s.leftDelim, s.rightDelim)
 	lexer.setCommentDelimiters(s.leftComment, s.rightComment)
 	lexer.run()

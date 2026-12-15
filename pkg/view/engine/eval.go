@@ -89,6 +89,13 @@ func (w *escapeeWriter) WriteString(s string) error {
 	return nil
 }
 
+// slotCaptureFrame 保存块级 `<x-slot:...>` 捕获期间暂存的底层 Writer 与缓冲。
+type slotCaptureFrame struct {
+	name string
+	prev io.Writer
+	buf  bytes.Buffer
+}
+
 // runtimeExtra 聚合极少使用的冷字段（once/push/stack/具名插槽），按需分配；
 // 让 Runtime 主体保持紧凑，95% 不含这些特性的模板渲染路径零开销。
 type runtimeExtra struct {
@@ -96,6 +103,7 @@ type runtimeExtra struct {
 	stacks       map[string][]string
 	pendingSlots map[string]string
 	activeSlots  map[string]string
+	slotStack    []slotCaptureFrame
 }
 
 // Runtime this type holds the state of the execution of an template
@@ -796,8 +804,7 @@ func (st *Runtime) evalPrimaryExpressionGroup(node Expression) reflect.Value {
 	case NodeCoalesceExpr:
 		node := node.(*CoalesceNode)
 		for _, operand := range node.Operands {
-			value := st.evalPrimaryExpressionGroup(operand)
-			if notNil(value) {
+			if value, ok := st.evalCoalesceOperand(operand); ok {
 				return value
 			}
 		}
@@ -880,6 +887,92 @@ func notNil(v reflect.Value) bool {
 		return !v.IsNil()
 	default:
 		return true
+	}
+}
+
+// isMissingMapKey 判断 base 是否为非 nil 的 map 且给定的键在 map 中不存在。
+func isMissingMapKey(base, key reflect.Value, keyStr string) bool {
+	v, isNil := indirect(base)
+	if isNil || !v.IsValid() || v.Kind() != reflect.Map {
+		return false
+	}
+	var kv reflect.Value
+	if keyStr != "" {
+		kv = reflect.ValueOf(keyStr)
+	} else {
+		kv = indirectInterface(key)
+	}
+	if !kv.IsValid() {
+		return true
+	}
+	mapKeyType := v.Type().Key()
+	if kv.Type().AssignableTo(mapKeyType) {
+		return !v.MapIndex(kv).IsValid()
+	}
+	if kv.Type().ConvertibleTo(mapKeyType) {
+		return !v.MapIndex(kv.Convert(mapKeyType)).IsValid()
+	}
+	return false
+}
+
+// evalCoalesceOperand 为 `a ?? b` 求值单个操作数：
+//   - 未定义变量、nil 指针/接口链、map 缺键均视为空值（返回 false，继续向右回落）；
+//   - 强类型 struct 访问不存在的字段、非空切片越界、函数调用错误仍正常报错，不掩盖拼写错误；
+//   - 空字符串 ""、数字 0、布尔 false 均为有效非空值（保持 `??` 的 nullish 语义）。
+func (st *Runtime) evalCoalesceOperand(operand Expression) (reflect.Value, bool) {
+	switch n := operand.(type) {
+	case *IdentifierNode:
+		val, err := st.resolve(n.Ident)
+		if err != nil || !notNil(val) {
+			return reflect.Value{}, false
+		}
+		return val, true
+	case *FieldNode:
+		cur := st.context
+		for _, ident := range n.Ident {
+			if !notNil(cur) || isMissingMapKey(cur, reflect.Value{}, ident) {
+				return reflect.Value{}, false
+			}
+			next, err := resolveIndex(cur, reflect.Value{}, ident)
+			if err != nil {
+				n.error(err)
+			}
+			cur = next
+		}
+		return cur, notNil(cur)
+	case *ChainNode:
+		cur, ok := st.evalCoalesceOperand(n.Node)
+		if !ok {
+			return reflect.Value{}, false
+		}
+		for _, ident := range n.Field {
+			if !notNil(cur) || isMissingMapKey(cur, reflect.Value{}, ident) {
+				return reflect.Value{}, false
+			}
+			next, err := resolveIndex(cur, reflect.Value{}, ident)
+			if err != nil {
+				n.error(err)
+			}
+			cur = next
+		}
+		return cur, notNil(cur)
+	case *IndexExprNode:
+		base, ok := st.evalCoalesceOperand(n.Base)
+		if !ok || !notNil(base) {
+			return reflect.Value{}, false
+		}
+		idx := st.evalPrimaryExpressionGroup(n.Index)
+		if isMissingMapKey(base, idx, "") {
+			return reflect.Value{}, false
+		}
+		resolved, err := resolveIndex(base, idx, "")
+		if err != nil {
+			n.error(err)
+		}
+		return resolved, notNil(resolved)
+	default:
+		val := st.evalPrimaryExpressionGroup(operand)
+		return val, notNil(val)
 	}
 }
 

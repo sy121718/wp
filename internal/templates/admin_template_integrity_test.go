@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	jetengine "go_wp/pkg/view/engine"
 )
 
 const (
@@ -87,10 +89,15 @@ func templateProblems(src string) []string {
 			jetCommentOpen, openC, jetCommentClose, closeC))
 	}
 	stripped := stripJetComments(src)
+	expanded, sugarErr := jetengine.ExpandSugar("", stripped)
+	if sugarErr != nil {
+		problems = append(problems, fmt.Sprintf("模板标签语法糖解析错误：%v", sugarErr))
+		return problems
+	}
 
 	var opens, ends int
 	var varTCall, bareT, rangeVarT bool
-	for _, tag := range scanTemplateTags(stripped) {
+	for _, tag := range scanTemplateTags(expanded) {
 		switch {
 		case tag == "end":
 			ends++

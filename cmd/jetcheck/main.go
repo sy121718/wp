@@ -65,7 +65,11 @@ func main() {
 				fmt.Fprintln(os.Stderr, "jetcheck:", err)
 				os.Exit(2)
 			}
-			for _, issue := range checkURLAttributes(file, stripJetComments(string(content))) {
+			code := stripJetComments(string(content))
+			if expanded, serr := jet.ExpandSugar(file, code); serr == nil {
+				code = expanded
+			}
+			for _, issue := range checkURLAttributes(file, code) {
 				fmt.Println(issue)
 				count++
 			}
@@ -169,8 +173,11 @@ func run(dir string, roots []string, shared []string, exts []string, allowed map
 		if _, parseErr := set.Parse(rel, string(content)); parseErr != nil {
 			issues = append(issues, formatParseError(rel, parseErr))
 		}
-		// 注释里的用法示例不算引用与调用：剥离时保留行号。
+		// 注释里的用法示例不算引用与调用：剥离时保留行号；同时展开编译期标签与属性语法糖。
 		code := stripJetComments(string(content))
+		if expanded, serr := jet.ExpandSugar(rel, code); serr == nil {
+			code = expanded
+		}
 		issues = append(issues, checkURLAttributes(rel, code)...)
 		issues = append(issues, checkReferences(rel, code, roots)...)
 		issues = append(issues, checkShortTags(rel, code, funcs, allowed)...)
@@ -294,8 +301,8 @@ var builtinFuncs = map[string]struct{}{
 	"dump": {}, "exec": {},
 	// 引擎内置：这 7 个来自 pkg/view/engine/default.go 的 defaultVariables 注册
 	// （多具名插槽、条件 class、尾项判断），不是 pkg/view/jet 里 AddGlobal 挂的。
-	"slot": {}, "slotRaw": {}, "yieldSlot": {}, "hasSlot": {}, "includeFirst": {},
-	"classList": {}, "isLast": {},
+	"slot": {}, "slotRaw": {}, "slotOpen": {}, "slotClose": {}, "yieldSlot": {}, "hasSlot": {}, "includeFirst": {},
+	"classList": {}, "isLast": {}, "filterOpts": {}, "optMatch": {},
 	// 请求级注入：取词函数不来自 AddGlobal，而是渲染作用域注入。
 	"t": {}, "tf": {}, "tn": {},
 	// 模板关键字：{{ if (...) }} / {{ range (...) }} 这类写法不是函数调用。

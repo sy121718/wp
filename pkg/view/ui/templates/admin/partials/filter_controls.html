@@ -9,11 +9,11 @@
        支持停顿 800ms 局部刷新或点空白关闭立即合并提交；
      · filterReset：有筛选条件时才显现的重置链接，无 JS 环境降级保留查询按钮。 *}
 
-{{block searchField(id="", name="keyword", value="", placeholder="", ariaLabel="", label="", btnMode="none", debounce="800")}}<div class="filter-field">
-    {{if label != ""}}<label{{if id != ""}} for="{{id}}"{{end}}>{{label}}</label>{{end}}
+{{block searchField(id="", name="keyword", value="", placeholder="", ariaLabel="", label="", btnMode="none", debounce="800")}}{{sid := id}}{{if sid == "" && label != ""}}{{sid = "flt-" + name}}{{end}}{{aria := ariaLabel}}{{if aria == "" && label == ""}}{{aria = placeholder}}{{end}}<div class="filter-field">
+    {{if label != ""}}<label{{if sid != ""}} for="{{sid}}"{{end}}>{{label}}</label>{{end}}
     <div class="wb-search{{if btnMode == "inside"}} wb-search--inside{{else if btnMode == "outside"}} wb-search--outside{{end}}" data-wb-search data-debounce="{{debounce}}">
         <span class="wb-search-icon" aria-hidden="true">{{ icon("search") }}</span>
-        <input type="search" class="form-input wb-search-input"{{if id != ""}} id="{{id}}"{{end}} name="{{name}}" value="{{value}}"{{if placeholder != ""}} placeholder="{{placeholder}}"{{end}}{{if ariaLabel != ""}} aria-label="{{ariaLabel}}"{{end}} autocomplete="off">
+        <input type="search" class="form-input wb-search-input"{{if sid != ""}} id="{{sid}}"{{end}} name="{{name}}" value="{{value}}"{{if placeholder != ""}} placeholder="{{placeholder}}"{{end}}{{if aria != ""}} aria-label="{{aria}}"{{end}} autocomplete="off">
         <button type="button" class="wb-search-clear" data-wb-search-clear aria-label="{{ t("uiFilterClear", "清除") }}"{{if value == ""}} hidden{{end}}>×</button>
         {{if btnMode == "inside"}}<button type="submit" class="wb-search-btn">{{ t("uiFilterSubmit", "查询") }}</button>{{else if btnMode == "outside"}}<button type="submit" class="btn btn-sm btn-primary wb-search-btn">{{ t("uiFilterSubmit", "查询") }}</button>{{end}}
     </div>

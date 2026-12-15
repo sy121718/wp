@@ -125,6 +125,19 @@ for scan_root in scan_roots:
             used.setdefault(key, relative)
             if not FLAT.fullmatch(key):
                 invalid.append(relative + ': 非法扁平 key ' + repr(key))
+        if path.endswith(('.html', '.jet')):
+            for m in re.finditer(r'(?:^|\s)t="([^"\n]+)"|(?:^|\s)t=\'([^\'\n]+)\'', src):
+                key = (m.group(1) or m.group(2) or '').strip()
+                if key:
+                    used.setdefault(key, relative)
+                    if not FLAT.fullmatch(key):
+                        invalid.append(relative + ': 非法扁平 key ' + repr(key))
+            for m in re.finditer(r'(?:^|\s)t:[A-Za-z][A-Za-z0-9_-]*=(?:"([^"|\n]+)\||\'([^\'|\n]+)\|)', src):
+                key = (m.group(1) or m.group(2) or '').strip()
+                if key:
+                    used.setdefault(key, relative)
+                    if not FLAT.fullmatch(key):
+                        invalid.append(relative + ': 非法扁平 key ' + repr(key))
         # 权限码不是界面词条：AGENTS.md 明确权限码、按钮权限标识不适用短 key 规则，
         # 也不进 sys_i18n。permission_codes.go 里的 ProductTranslationsSave 这类名字
         # 只是和文本常量同前缀，按文本词条扫它会永远缺基础语言。

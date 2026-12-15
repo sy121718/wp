@@ -84,6 +84,8 @@ t_call = re.compile(
 t_call_dynamic = re.compile(r'\bt\(\s*\.?[A-Za-z_][A-Za-z0-9_.]*\s*,\s*"')
 # 兜底形态：不带兜底文案的取词调用（t("key") / .["t"]("key")）。
 t_call_bare = re.compile(r'(?:^|[^\w.])t\s*\(')
+# 编译期标签取词语法糖：<th t="key">标题</th> 或 t:placeholder="key|兜底"
+t_attr = re.compile(r'(?:^|\s)t(?::[A-Za-z][A-Za-z0-9_-]*)?\s*=\s*["\']' + flat_key + r'(?:\||["\'])')
 rows = []
 # **admin/ 必须递归**：admin/ 已按后端模块分子目录（admin/<模块>/x.html，根下只剩 layout / login /
 # dashboard 三个壳页面）。写成 `admin/*.html` 会静默缩水成「只查 3 个文件」—— 门禁照样绿，
@@ -104,7 +106,7 @@ for path in paths:
     for i, line in enumerate(src.split('\n'), 1):
         if not cjk.search(line):
             continue
-        if t_call.search(line) or t_call_bare.search(line) or t_call_dynamic.search(line):
+        if t_call.search(line) or t_call_bare.search(line) or t_call_dynamic.search(line) or t_attr.search(line):
             continue
         if lang_self_name.search(line):
             continue

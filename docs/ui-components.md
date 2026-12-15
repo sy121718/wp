@@ -3,11 +3,27 @@
 本手册是后台页面（`internal/templates/admin/**`）的**唯一标准写法字典**。新模块一律按本手册写；存量页面按业务迭代分批迁移。
 规则来源是 [AGENTS.md](../AGENTS.md) 与 [internal/templates/CLAUDE.md](../internal/templates/CLAUDE.md)，本手册只给可复制的最小用法。
 
-黄金样板：`internal/templates/admin/inventory/inventory_reason_{new,edit,reasons}.html`（列表 + 表单）与 `inventory_warehouse_edit.html`（抽屉）。
+黄金样板：`internal/templates/admin/ai/sessions.html`（新 `<x-...>` 声明式标签语法 + 筛选栏 + 列表卡插槽）、`internal/templates/admin/inventory/drawers/inventory_reason_{new,edit}.html`（抽屉表单）。
 
 > 所有片段实体属主在 `pkg/view/ui/templates/admin/partials/`，业务目录不保留副本。
-> 取词只有两个出口：模板里的请求级 `t(key, 兜底)`，与 JSON 出口的 `pkg/response`。
+> 取词只有两个出口：模板里的请求级 `t(key, 兜底)`（或编译期语法糖 `t="key"` / `t:attr="key|兜底"`），与 JSON 出口的 `pkg/response`。
 > **Go 不写界面**：标签、属性、URL、HTMX 目标归 Jet；Controller 只选模板、交业务事实。
+
+---
+
+## 零、声明式 `<x-...>` 标签与属性语法糖（推荐标准写法）
+
+`pkg/view/engine` 已在编译期内置 1:1 保行号的类 Blade/Vue 标签语法糖（零运行时损耗，`cmd/jetcheck` 与词条门禁原生支持）。**新写或迁移后台模板一律优先使用以下语法，不再手写顶层 `{{import "../partials/..."}}`、`xxxOpen/xxxClose`、`slotRaw(sprintf(...))` 或冗余 `isset(...)`：**
+
+| 语法 | 编译期行为与示例 |
+|---|---|
+| `<x-list-filter>...</x-list-filter>` | 自动引入 `list_shell.html` 并展开为筛选卡外壳 |
+| `<x-list-card>` + `<x-slot:actions>...</x-slot:actions>` | 自动展开 `listCardOpen/Tools/HeadClose/Close`；支持 `actions` / `toolbar` / `footer` 块级 HTML 插槽（插槽内动态变量自动 HTML 转义，无需 `sprintf`） |
+| `<x-card>` / `<x-drawer>` / `<x-form>` / `<x-field>` / `<x-table>` / `<x-modal>` / `<x-bulk-bar>` / `<x-bulk-btn>` | 自动引入对应 partial 并配平开闭标签（`<x-form>` 与 `<x-drawer>` 自动内嵌 CSRF 与默认「取消/保存」词条，漏闭合编译期直接报行号） |
+| `<x-search>` / `<x-segmented>` / `<x-multiselect>` / `<x-select>` / `<x-filter-reset>` | 筛选控件单标签声明：`<x-multiselect name="provider" :options=".FilterOptions.Providers" :value="f.ProviderKeys" t:label="aiSessColProv\|供应商" t:placeholder="aiSessAllProv\|全部供应商" />`（兼容 `[]string` 与 `{ID, Name}` 结构体切片，自动派生 `id` 与 `aria-label`） |
+| `:attr="expr"` | 动态属性绑定：`:href` / `:src` / `:action` / `:formaction` 自动包裹 `safeURL((expr))`；`:checked` / `:selected` / `:disabled` / `:hidden` / `:required` 按布尔真假输出属性；其余输出 `attr="{{ expr }}"` |
+| `t="key"` 与 `t:attr="key\|中文兜底"` | `<th t="aiSessColTitle">标题</th>` → `<th>{{ t("aiSessColTitle", "标题") }}</th>`；`t:placeholder="k\|兜底"` → `placeholder="{{ t("k", "兜底") }}"` |
+| `x-if="cond"` 与缺键安全 `??` | `<a x-if="!mineOnly" :href="...">` 自动外包 `{{if (!mineOnly)}}...{{end}}`；`.SessionsAction ?? "/admin/ai/sessions"` 对 `nil` 与 `map` 缺键安全回落 |
 
 ---
 

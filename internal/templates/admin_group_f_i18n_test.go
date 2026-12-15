@@ -42,11 +42,15 @@ func groupFTemplateKeys(t *testing.T) map[string]string {
 	t.Helper()
 	keys := make(map[string]string)
 	for _, name := range groupFTemplates {
-		src, err := os.ReadFile(filepath.FromSlash(name))
+		raw, err := os.ReadFile(filepath.FromSlash(name))
 		if err != nil {
 			t.Fatalf("读取模板 %s 失败: %v", name, err)
 		}
-		for _, m := range groupFCallRe.FindAllStringSubmatch(string(src), -1) {
+		src := string(raw)
+		if expanded, serr := jet.ExpandSugar(name, src); serr == nil {
+			src = expanded
+		}
+		for _, m := range groupFCallRe.FindAllStringSubmatch(src, -1) {
 			key, fallback := m[1], m[2]
 			if prev, ok := keys[key]; ok && prev != fallback {
 				t.Errorf("同一 key 出现两种兜底文案：%s = %q / %q", key, prev, fallback)

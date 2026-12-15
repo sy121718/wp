@@ -13,13 +13,17 @@ description: 写 go_wp 后台页面与局部界面时使用：list_shell/form_sh
 
 ## 先读
 
-- [docs/ui-components.md](../../../docs/ui-components.md)：唯一部件字典（参数表 + 复制即用示例）。
+- [docs/ui-components.md](../../../docs/ui-components.md)：唯一部件字典（参数表 + 复制即用示例，含 `<x-...>` 声明式标签语法糖）。
 - [internal/templates/CLAUDE.md](../../../internal/templates/CLAUDE.md)：模板侧契约。
-- 黄金样板：`internal/templates/admin/inventory/inventory_reason_{new,edit,reasons}.html`、`inventory_warehouse_edit.html`。
+- 黄金样板：`internal/templates/admin/ai/sessions.html`（`<x-list-filter>` / `<x-list-card>` / `<x-slot:actions>` / `<x-search>` / `<x-segmented>` / `<x-multiselect>` / `t="key"` / `:href` 声明式样板）、`internal/templates/admin/inventory/drawers/inventory_reason_{new,edit}.html`。
 
 ## 操作清单
 
 1. 整页：`{{extends "../layout.html"}}`，覆盖 `pageTitle` / `topbarTitle` / `head` / `body`。
+2. 优先使用引擎内置编译期标签语法糖（无需手写 `{{import}}` 与 `*Open/*Close`）：
+   - 壳组件：`<x-list-filter>`、`<x-list-card>`（配 `<x-slot:actions>` / `<x-slot:toolbar>` / `<x-slot:footer>`）、`<x-card>`、`<x-table>`（配 `<x-slot:head>`）、`<x-bulk-bar>` + `<x-bulk-btn>`、`<x-form>`、`<x-drawer>`、`<x-field>`、`<x-modal>`；
+   - 筛选组件：`<x-search>`、`<x-segmented>`（内嵌 `<option value="..." t="...">` 自动比对 `:value`）、`<x-multiselect :options="..." :value="...">`、`<x-select>`、`<x-filter-reset>`；
+   - 属性糖：`:href`/`:action`（自动包裹 `safeURL`）、`:disabled`/`:hidden`（布尔条件输出）、`t="key">中文兜底<`、`t:placeholder="key|中文兜底"`、`x-if="cond"`、缺键安全 `??`。
 2. 列表：`import "../partials/list_shell.html"` → `listFilterOpen/Close`、`listCardOpen()`（单列表页不传 `title`，仅多卡/分区页传分段子标题）、`listCardTools`、`listCardHeadClose`、`listCardClose`；列表表格复用 `import "../partials/table_shell.html"`（`tableOpen(..., selectable=...)` / `tableHeadClose` / `tableRowCheck` / `tableEmptyRow` / `tableClose`），多选通过 `selectable` 开关按需启用，`cols` 只传业务列数。
 3. 表单：`form_shell.html` + `form_field.html`（词条 key 为 1–15 字符扁平 ASCII，不写点分路径）
    ```jet
