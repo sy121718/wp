@@ -3,6 +3,8 @@ package aiservice
 import (
 	"cmp"
 	"context"
+	"fmt"
+	admincontract "go_wp/internal/module/admin/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
@@ -72,10 +74,38 @@ func (s *SessionService) SessionFilterOptions(ctx context.Context) (aidto.Sessio
 		return aidto.SessionFilterOptions{}, err
 	}
 
+	creators := make([]aidto.SessionCreatorOption, 0, len(facets.Creators))
+	if len(facets.Creators) > 0 {
+		var nameMap map[uint64]admincontract.AdminBasic
+		if s.admins != nil {
+			uids := make([]uint64, 0, len(facets.Creators))
+			for _, id := range facets.Creators {
+				if id > 0 {
+					uids = append(uids, uint64(id))
+				}
+			}
+			if len(uids) > 0 {
+				nameMap, _ = s.admins.AdminsByIDs(ctx, uids)
+			}
+		}
+		for _, id := range facets.Creators {
+			label := fmt.Sprintf("#%d", id)
+			if id > 0 {
+				if info, ok := nameMap[uint64(id)]; ok && strings.TrimSpace(info.DisplayName) != "" {
+					label = info.DisplayName
+				}
+			}
+			creators = append(creators, aidto.SessionCreatorOption{
+				ID:   id,
+				Name: label,
+			})
+		}
+	}
+
 	return aidto.SessionFilterOptions{
 		Providers: append([]string{}, facets.Providers...),
 		Models:    append([]string{}, facets.Models...),
-		Creators:  append([]int64{}, facets.Creators...),
+		Creators:  creators,
 	}, nil
 }
 

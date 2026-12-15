@@ -76,7 +76,11 @@ func (s *aiSessionsRenderStub) SessionTrend(context.Context, aidto.SessionQuery,
 
 func (s *aiSessionsRenderStub) SessionFilterOptions(context.Context) (aidto.SessionFilterOptions, error) {
 	s.optionsCalls++
-	return aidto.SessionFilterOptions{Providers: []string{}, Models: []string{}, Creators: []int64{}}, nil
+	return aidto.SessionFilterOptions{
+		Providers: []string{},
+		Models:    []string{},
+		Creators:  []aidto.SessionCreatorOption{},
+	}, nil
 }
 
 func (s *aiSessionsRenderStub) GetSession(context.Context, int64, int64) (*aidto.SessionDetail, error) {

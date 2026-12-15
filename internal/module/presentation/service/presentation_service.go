@@ -80,6 +80,8 @@ type Service struct {
 
 	// l10n 是构建期译文快照与冻结路由读口；装配期注入，只读 approved 值。
 	l10n l10ncontract.SnapshotReader
+
+	formSubmitNotifier func(ctx context.Context, to, subject, text string) error
 }
 
 func (s *Service) withPaths(paths []string, fn func() error) error {
@@ -144,6 +146,8 @@ type PresentationLinkDeps struct {
 	ClearPathLocker   bool
 	ActionReferences  source.ActionTargetReferenceReader
 	ActionInvalidator source.ActionTargetInvalidator
+
+	FormSubmitNotifier func(ctx context.Context, to, subject, text string) error
 }
 
 // Link 接齐 presentation 的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -182,6 +186,9 @@ func (s *Service) Link(d PresentationLinkDeps) {
 	}
 	if d.ActionReferences != nil {
 		s.actionTargetReferences = d.ActionReferences
+	}
+	if d.FormSubmitNotifier != nil {
+		s.formSubmitNotifier = d.FormSubmitNotifier
 	}
 	if d.ActionInvalidator != nil {
 		s.actionTargetInvalidator = d.ActionInvalidator

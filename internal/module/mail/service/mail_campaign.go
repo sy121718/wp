@@ -590,6 +590,7 @@ const TaskMailSend = "mail:send"
 type MailSendPayload struct {
 	LogID     uint64            `json:"log_id"`
 	AccountID uint64            `json:"account_id"`
+	Purpose   string            `json:"purpose,omitempty"`
 	To        string            `json:"to"`
 	Subject   string            `json:"subject"`
 	HTML      string            `json:"html"`
@@ -681,8 +682,8 @@ func (s *Service) handleMailSend(ctx context.Context, raw []byte) error {
 		if logRow.ContactID != nil {
 			in.ContactID = *logRow.ContactID
 		}
-		// 活动日志在队列路径上按营销口径做限速与风控：取不到令牌不算失败，延迟重投。
-		if campaignID > 0 {
+		// 活动日志或显式标记为营销用途的队列发送均按营销口径做限速与风控：取不到令牌不算失败，延迟重投。
+		if campaignID > 0 || p.Purpose == string(SendPurposeMarketing) {
 			in.Purpose = SendPurposeMarketing
 			wait, rerr := svc.acquireMarketingSlot(ctx, in, p.LogID)
 			if rerr != nil && !errors.Is(rerr, errRiskBlocked) {
@@ -692,7 +693,9 @@ func (s *Service) handleMailSend(ctx context.Context, raw []byte) error {
 				return enqueueMailSendAt(p, time.Now().Add(wait))
 			}
 			if errors.Is(rerr, errRiskBlocked) {
-				_ = svc.m.IncrCampaignCountsTx(ctx, nil, campaignID, 0, 1)
+				if campaignID > 0 {
+					_ = svc.m.IncrCampaignCountsTx(ctx, nil, campaignID, 0, 1)
+				}
 				return nil
 			}
 		}

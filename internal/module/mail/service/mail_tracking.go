@@ -276,10 +276,30 @@ func (s *Service) UnsubscribeByToken(ctx context.Context, token, ip, ua string) 
 			return "", errors.New("联系人不存在")
 		}
 	}
-	if contact == nil {
-		return "", errors.New("退订链接缺少联系人信息")
-	}
 	now := time.Now()
+	if contact == nil {
+		var recipient string
+		if p.LogID > 0 {
+			if logRow, lerr := s.m.GetLog(ctx, p.LogID); lerr == nil && logRow != nil {
+				recipient = strings.TrimSpace(logRow.ToEmail)
+			}
+		}
+		if recipient == "" {
+			return "", errors.New("退订链接缺少联系人信息")
+		}
+		if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			if aerr := s.m.AddSuppressionTx(ctx, tx, &mailmodel.MailSuppressionEntity{
+				Email: recipient, Reason: mailmodel.SuppressionReasonUnsubscribe, Source: strPtr("email"),
+			}); aerr != nil {
+				return aerr
+			}
+			return s.m.UpdateContactStatusByEmailTx(ctx, tx, recipient, mailmodel.ContactStatusUnsubscribed, now)
+		}); uerr != nil {
+			return "", uerr
+		}
+		s.RecordTrackEvent(ctx, p, mailmodel.EventTypeUnsubscribe, ip, ua)
+		return recipient, nil
+	}
 
 	if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if uerr := s.m.UpdateContactFieldsTx(ctx, tx, contact.ID, map[string]any{

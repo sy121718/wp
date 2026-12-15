@@ -50,7 +50,7 @@ func (s *Service) StartCrawl(ctx context.Context, projectID, rawURL string, maxP
 	if err := s.m.CreateCrawlRun(ctx, projectID, run); err != nil {
 		return 0, err
 	}
-	runCtx, cancel := context.WithCancel(context.Background())
+	runCtx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	s.crawlMu.Lock()
 	s.crawlCancels[run.ID] = cancel
 	s.crawlMu.Unlock()
@@ -62,8 +62,12 @@ func (s *Service) executeCrawl(ctx context.Context, projectID string, run *seomo
 	startURL string, maxPages, maxDepth int) {
 	defer func() {
 		s.crawlMu.Lock()
+		cancel := s.crawlCancels[run.ID]
 		delete(s.crawlCancels, run.ID)
 		s.crawlMu.Unlock()
+		if cancel != nil {
+			cancel()
+		}
 	}()
 	defer func() {
 		if recovered := recover(); recovered != nil {

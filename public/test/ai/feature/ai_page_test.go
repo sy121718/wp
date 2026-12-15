@@ -198,7 +198,13 @@ func sessionPageData() map[string]any {
 
 	data["CanViewModels"] = true
 	data["CanViewSessions"] = true
-	data["FilterOptions"] = aidto.SessionFilterOptions{Providers: []string{}, Models: []string{}, Creators: []int64{}}
+	data["MineOnly"] = false
+	data["SessionsAction"] = "/admin/ai/sessions"
+	data["FilterOptions"] = aidto.SessionFilterOptions{
+		Providers: []string{"openai"},
+		Models:    []string{"gpt-4o"},
+		Creators:  []aidto.SessionCreatorOption{{ID: 7, Name: "林工"}},
+	}
 	data["ProviderCards"] = []map[string]any{}
 	data["Providers"] = []aidto.Provider{}
 	data["Presets"] = aiservice.BuiltinPresets()
@@ -462,6 +468,7 @@ func TestAISessionsPageRenders(t *testing.T) {
 		`name="provider"`,
 		`name="model"`,
 		`name="user"`,
+		"林工",
 		`name="from"`,
 		`name="to"`,
 

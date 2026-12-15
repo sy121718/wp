@@ -498,7 +498,7 @@ func (s *Service) ResumeRunningJobs(ctx context.Context) {
 func (s *Service) launchJob(projectID, jobID string) {
 	key := projectID + "/" + jobID
 	token := uuid.NewString()
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	s.jobMu.Lock()
 	if _, running := s.jobRuns[key]; running {
 		s.jobMu.Unlock()

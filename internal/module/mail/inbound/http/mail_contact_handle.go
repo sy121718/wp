@@ -257,10 +257,15 @@ func (h *Handle) MailMarketingRedirect(c *web.Ctx) {
 	}
 	query := url.Values{}
 	for key, value := range map[string]string{
-		"keyword": lq.Keyword, "status": lq.Status, "page": lq.Page,
+		"keyword": lq.Keyword, "page": lq.Page,
 	} {
 		if v := strings.TrimSpace(value); v != "" {
 			query.Set(key, v)
+		}
+	}
+	for _, s := range lq.Statuses {
+		if v := strings.TrimSpace(s); v != "" {
+			query.Add("status", v)
 		}
 	}
 	target := mailContactsPath

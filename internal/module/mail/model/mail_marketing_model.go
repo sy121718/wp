@@ -252,12 +252,16 @@ func (m *MailModel) GetContact(ctx context.Context, id uint64) (e *MailContactEn
 }
 
 func (m *MailModel) GetContactByEmail(ctx context.Context, email string) (e *MailContactEntity, err error) {
+	return m.GetContactByEmailTx(ctx, nil, email)
+}
+
+func (m *MailModel) GetContactByEmailTx(ctx context.Context, tx *gorm.DB, email string) (e *MailContactEntity, err error) {
 	addr := strings.TrimSpace(email)
 	if addr == "" {
 		return nil, gorm.ErrRecordNotFound
 	}
 	e = &MailContactEntity{}
-	err = m.tx(ctx).Where("lower(email) = lower(?)", addr).First(e).Error
+	err = m.txOr(ctx, tx).Where("lower(email) = lower(?)", addr).First(e).Error
 	return e, err
 }
 

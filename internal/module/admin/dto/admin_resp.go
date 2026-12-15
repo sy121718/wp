@@ -107,3 +107,10 @@ type AdminMenuListResp struct {
 type AdminMenuSaveResp struct {
 	UserID uint64 `json:"user_id"`
 }
+
+// AdminBasic 是供跨模块只读回填操作人/创建人展示名的轻量投影事实。
+type AdminBasic struct {
+	ID          uint64 `json:"id"`
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name"`
+}

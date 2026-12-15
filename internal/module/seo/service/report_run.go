@@ -95,7 +95,7 @@ func (s *Service) StartReport(ctx context.Context, req *seodto.ReportRunReq) (in
 	if err := s.m.CreateReportRun(ctx, projectID, run); err != nil {
 		return 0, err
 	}
-	runCtx, cancel := context.WithCancel(context.Background())
+	runCtx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	s.reportMu.Lock()
 	s.reportCancels[run.ID] = cancel
 	s.reportMu.Unlock()
@@ -107,8 +107,12 @@ func (s *Service) executeReport(ctx context.Context, projectID string, run *seom
 	card seodto.ReportCard, params reportParams) {
 	defer func() {
 		s.reportMu.Lock()
+		cancel := s.reportCancels[run.ID]
 		delete(s.reportCancels, run.ID)
 		s.reportMu.Unlock()
+		if cancel != nil {
+			cancel()
+		}
 	}()
 	defer func() {
 		if recovered := recover(); recovered != nil {

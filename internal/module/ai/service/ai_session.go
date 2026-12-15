@@ -2,6 +2,7 @@ package aiservice
 
 import (
 	"context"
+	admincontract "go_wp/internal/module/admin/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
@@ -56,6 +57,24 @@ type SessionService struct {
 
 	// toolLog 是审计页的只读端口；与写入器共用同一个 ToolCallLogModel 实例。
 	toolLog ToolCallLogReader
+
+	// admins 是基础层管理员只读窄契约，用于批量解析会话创建人姓名。
+	admins admincontract.AdminBasicReader
+}
+
+// SessionLinkDeps 汇总会话服务的可选跨模块只读依赖（由模块装配入口一次性接线）。
+type SessionLinkDeps struct {
+	Admins admincontract.AdminBasicReader
+}
+
+// Link 注入会话服务所需的跨模块只读依赖。
+func (s *SessionService) Link(d SessionLinkDeps) {
+	if s == nil {
+		return
+	}
+	if d.Admins != nil {
+		s.admins = d.Admins
+	}
 }
 
 // NewSessionService 构造会话服务：对话端口、工具提供者、两类流水端口都是构造型依赖。
@@ -114,6 +133,12 @@ func (s *SessionService) EnsureSession(ctx context.Context, key, providerKey, mo
 	}
 	if err := s.model.CreateSession(ctx, e); err != nil {
 		if again, findErr := s.model.FindSessionByKey(ctx, key); findErr == nil && again != nil {
+			if again.CreateBy != userID {
+				return nil, ErrSessionNotFound
+			}
+			if berr := checkSessionBinding(again, providerKey, modelID); berr != nil {
+				return nil, berr
+			}
 			return again, nil
 		}
 		return nil, err

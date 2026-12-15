@@ -215,7 +215,7 @@ func TestTrafficDualSourceFragmentsRender(t *testing.T) {
 			{Day: "2026-11-30", HasSite: true, SiteViews: 19, SiteVisitors: 11, GSCReady: false, GA4Ready: false},
 		},
 	})
-	if !strings.Contains(trendBody, "2026-11-30") || !strings.Contains(trendBody, "<td>—</td>") {
+	if !strings.Contains(trendBody, "2026-11-30") || !strings.Contains(trendBody, ">—</td>") {
 		t.Fatalf("滞后期未出数的外部源列应显示 — 而非 0：%s", trendBody)
 	}
 

@@ -2,6 +2,7 @@ package presentationservice
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -11,9 +12,11 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/publish"
 )
 
@@ -33,7 +36,8 @@ func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteF
 	if err != nil || req.ProjectID == "" || len(req.Contract) != 64 {
 		return presentationenums.SiteFormStale()
 	}
-	return s.withPath(path, func() error {
+	var formInstance string
+	if err := s.withPath(path, func() error {
 		art, guard, err := s.publication.ActiveArtifact(s.store, path)
 		if err != nil {
 			return err
@@ -71,8 +75,40 @@ func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteF
 		if err == nil && !written {
 			return presentationenums.SiteFormRateLimited()
 		}
+		if err == nil {
+			formInstance = decl.Instance
+		}
 		return err
-	})
+	}); err != nil {
+		return err
+	}
+	s.notifySiteFormContact(ctx, req.ProjectID, path, formInstance, req.Fields)
+	return nil
+}
+
+func (s *Service) notifySiteFormContact(ctx context.Context, projectID, pagePath, instance string, fields map[string]string) {
+	if s.formSubmitNotifier == nil || s.project == nil {
+		return
+	}
+	proj, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: projectID})
+	if err != nil || proj == nil {
+		return
+	}
+	to := strings.TrimSpace(projectcontract.ParseSiteSettings(proj.Settings).ContactEmail)
+	if to == "" {
+		return
+	}
+	var lines []string
+	for k, v := range fields {
+		if strings.TrimSpace(v) != "" {
+			lines = append(lines, fmt.Sprintf("%s: %s", k, strings.TrimSpace(v)))
+		}
+	}
+	slices.Sort(lines)
+	body := fmt.Sprintf("站点：%s\n页面：%s\n表单：%s\n\n%s", proj.Name, pagePath, instance, strings.Join(lines, "\n"))
+	if nerr := s.formSubmitNotifier(ctx, to, fmt.Sprintf("[%s] 新表单提交：%s", proj.Name, instance), body); nerr != nil {
+		logger.Scene("presentation").With("project_id", projectID).Warn("表单通知邮件发送失败: " + nerr.Error())
+	}
 }
 
 // formSubmissionSource 读写共用已经核对过的发布事实，不采信客户端归属。

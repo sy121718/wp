@@ -384,3 +384,16 @@ func (m *AdminModel) ListBasicAll(ctx context.Context) ([]AdminBasicRow, error) 
 		Scan(&rows).Error
 	return rows, err
 }
+
+// ByIDsBasic 按主键集合一次性读取管理员轻量基础列（供跨模块创建人/操作人姓名回填使用）。
+func (m *AdminModel) ByIDsBasic(ctx context.Context, ids []uint64) ([]AdminBasicRow, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var rows []AdminBasicRow
+	err := m.DB(ctx).
+		Select("id", "username", "name").
+		Where("id IN ?", ids).
+		Scan(&rows).Error
+	return rows, err
+}

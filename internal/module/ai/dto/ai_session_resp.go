@@ -95,6 +95,20 @@ type SessionQuery struct {
 	To           string
 }
 
+// IsFiltered 报告当前查询是否携带了非默认过滤条件；mineOnly 为真时忽略服务端固定的创建人条件。
+func (q SessionQuery) IsFiltered(mineOnly bool) bool {
+	if q.From != "" || q.To != "" || q.Keyword != "" || q.Status != -1 ||
+		len(q.ProviderKeys) > 0 || len(q.ModelIDs) > 0 {
+		return true
+	}
+	return !mineOnly && len(q.CreateBys) > 0
+}
+
+// HasFilter 是普通列表视图（非 MineOnly）下的快捷过滤判定。
+func (q SessionQuery) HasFilter() bool {
+	return q.IsFiltered(false)
+}
+
 type SessionUsage struct {
 	Sessions  int64 `json:"sessions"`
 	Events    int64 `json:"events"`
@@ -138,10 +152,16 @@ type SessionTrend struct {
 	Series []TrendSeries `json:"series"`
 }
 
+// SessionCreatorOption 是会话列表「创建人」筛选项事实（主键 + 管理员展示名）。
+type SessionCreatorOption struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
 type SessionFilterOptions struct {
-	Providers []string `json:"providers"`
-	Models    []string `json:"models"`
-	Creators  []int64  `json:"creators"`
+	Providers []string               `json:"providers"`
+	Models    []string               `json:"models"`
+	Creators  []SessionCreatorOption `json:"creators"`
 }
 
 type SessionTokenUsage struct {

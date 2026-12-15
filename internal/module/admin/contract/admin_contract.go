@@ -8,6 +8,12 @@ import (
 
 // 装配层只认契约：菜单树形状由契约重导出，routers 不需要 import admin/dto。
 type MenuTreeNode = admindto.MenuTreeNode
+type AdminBasic = admindto.AdminBasic
+
+// AdminBasicReader 为上层模块提供按主键批量读取管理员展示名的只读窄契约。
+type AdminBasicReader interface {
+	AdminsByIDs(ctx context.Context, ids []uint64) (map[uint64]AdminBasic, error)
+}
 
 type AdminService interface {
 	AdminList(ctx context.Context, req *admindto.AdminListReq) (*admindto.AdminListResp, error)

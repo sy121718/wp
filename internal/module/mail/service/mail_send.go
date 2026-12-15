@@ -254,11 +254,47 @@ func (s *Service) isSuppressed(ctx context.Context, email string, purpose SendPu
 	return blocked[strings.ToLower(strings.TrimSpace(email))], nil
 }
 
+// SendSystemNotice 直接向管理员或系统联系人投递事务型短通知（无需预先在库建模板）。
+func (s *Service) SendSystemNotice(ctx context.Context, to, subject, text string) error {
+	to = strings.TrimSpace(to)
+	subject = strings.TrimSpace(subject)
+	if s == nil || to == "" || subject == "" {
+		return nil
+	}
+	if suppressed, err := s.isSuppressed(ctx, to, SendPurposeTransactional); err != nil {
+		return err
+	} else if suppressed {
+		return nil
+	}
+	acc, err := s.defaultAccountFor(ctx, SendPurposeTransactional)
+	if err != nil {
+		return err
+	}
+	if acc == nil {
+		return mailenums.Err(mailenums.ErrAccountNotFound)
+	}
+	sender, accRow, err := s.senderFor(ctx, acc.ID)
+	if err != nil {
+		return err
+	}
+	msg := &mailer.Message{
+		To:      []mailer.Address{{Email: to}},
+		Subject: subject,
+		Text:    text,
+	}
+	if accRow != nil && accRow.ReplyTo != nil && strings.TrimSpace(*accRow.ReplyTo) != "" {
+		msg.ReplyTo = &mailer.Address{Email: strings.TrimSpace(*accRow.ReplyTo)}
+	}
+	_, sendErr := sender.Send(ctx, msg)
+	return sendErr
+}
+
 // EnqueueOutbound 把已渲染的邮件投递到异步队列。
 func (s *Service) enqueueOutbound(in OutboundInput, logID uint64) error {
 	return enqueueMailSend(MailSendPayload{
 		LogID:     logID,
 		AccountID: in.AccountID,
+		Purpose:   string(in.Purpose),
 		To:        in.To,
 		Subject:   in.Subject,
 		HTML:      in.HTML,

@@ -25,6 +25,30 @@ import (
 	"go_wp/pkg/utils"
 )
 
+// AdminsByIDs 按主键批量读取管理员轻量投影，优先返回非空姓名，其次回落登录账号名。
+func (s *Service) AdminsByIDs(ctx context.Context, ids []uint64) (map[uint64]admindto.AdminBasic, error) {
+	if len(ids) == 0 {
+		return map[uint64]admindto.AdminBasic{}, nil
+	}
+	rows, err := s.am.ByIDsBasic(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[uint64]admindto.AdminBasic, len(rows))
+	for _, r := range rows {
+		display := strings.TrimSpace(r.Username)
+		if r.Name != nil && strings.TrimSpace(*r.Name) != "" {
+			display = strings.TrimSpace(*r.Name)
+		}
+		out[r.ID] = admindto.AdminBasic{
+			ID:          r.ID,
+			Username:    r.Username,
+			DisplayName: display,
+		}
+	}
+	return out, nil
+}
+
 func (s *Service) AdminList(ctx context.Context, req *admindto.AdminListReq) (res *admindto.AdminListResp, err error) {
 	// 排序白名单是业务判断：不合法的字段/方向必须给出业务错误，不能悄悄退回默认排序。
 	sortField, sortOrder, err := normalizeAdminSort(req.SortField, req.SortOrder)

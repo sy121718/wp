@@ -123,12 +123,19 @@ func (s *Service) RunOnce(ctx context.Context) (RunStats, error) {
 		mu.Lock()
 		stats.Claimed += len(jobs)
 		mu.Unlock()
+		projCap := setting.MaxConcurrency
+		if projCap <= 0 || projCap > s.maxConcurrency {
+			projCap = s.maxConcurrency
+		}
+		projSem := make(chan struct{}, projCap)
 		for _, job := range jobs {
 			wg.Add(1)
+			projSem <- struct{}{}
 			sem <- struct{}{}
 			go func(p string, j l10nmodel.Job) {
 				defer wg.Done()
 				defer func() { <-sem }()
+				defer func() { <-projSem }()
 				status, eerr := s.executeJob(ctx, p, j)
 				mu.Lock()
 				switch status {

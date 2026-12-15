@@ -201,9 +201,14 @@ func (s *Service) applyComplaintTx(ctx context.Context, tx *gorm.DB, p ProviderE
 		return uerr
 	}
 	// 停止该联系人正在运行的自动化流程（投诉即退出）。
-	contact, _ := s.m.GetContactByEmail(ctx, p.Email)
+	contact, cerr := s.m.GetContactByEmailTx(ctx, tx, p.Email)
+	if cerr != nil && !errors.Is(cerr, gorm.ErrRecordNotFound) {
+		return cerr
+	}
 	if contact != nil {
-		_ = s.m.StopRunsOfContactTx(ctx, tx, contact.ID, now)
+		if serr := s.m.StopRunsOfContactTx(ctx, tx, contact.ID, now); serr != nil {
+			return serr
+		}
 	}
 	return nil
 }

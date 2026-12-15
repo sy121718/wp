@@ -22,6 +22,7 @@ type AIDeps struct {
 	Tools         *mcp.Registry
 	Settings      sysconfigcontract.Service
 	PermDirectory admincontract.AuthzContextService
+	Admins        admincontract.AdminBasicReader
 	// PermIndex 是按权限码反查入口的不可变索引，由组合根构造后传入。
 	PermIndex *mw.PermIndex
 }
@@ -47,6 +48,7 @@ func NewAIModule(d AIDeps) *AIModule {
 	toolCalls := aiservice.NewToolCallLogPort(db)
 	sessions := aiservice.NewSessionService(db, ai,
 		NewToolProvider(d.Tools, RouteAuthorizer(perms)), calls, toolCalls, toolCalls)
+	sessions.Link(aiservice.SessionLinkDeps{Admins: d.Admins})
 	tokens := aiservice.NewAccessTokenService(db, NewScopeValidator(d.PermDirectory, perms))
 	recorder := aiservice.NewToolCallRecorder(toolCalls)
 	return &AIModule{
