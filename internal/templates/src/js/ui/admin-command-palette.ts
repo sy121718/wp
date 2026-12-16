@@ -19,11 +19,14 @@ interface PaletteEntry {
     'use strict';
     var RECENT_KEY = 'admin_command_recent';
     var RECENT_MAX = 8;
-    var dialog = document.getElementById('admin-command-palette') as HTMLDialogElement | null;
-    var input = document.getElementById('admin-command-input') as HTMLInputElement | null;
-    var list = document.getElementById('admin-command-list');
+    const dialog = document.getElementById('admin-command-palette') as HTMLDialogElement | null;
+    const input = document.getElementById('admin-command-input') as HTMLInputElement | null;
+    const list = document.getElementById('admin-command-list');
     var empty = document.getElementById('admin-command-empty');
     if (!dialog || !input || !list) return;
+    const dlg: HTMLDialogElement = dialog;
+    const inp: HTMLInputElement = input;
+    const lst: Element = list;
 
     var entries: PaletteEntry[] = [];
     function flatten(items: CommandItem[], group: string): void {
@@ -72,7 +75,7 @@ interface PaletteEntry {
     var filtered: PaletteEntry[] = [];
     var active = 0;
     function render(): void {
-        var query = input.value.trim();
+        var query = inp.value.trim();
         var recent = readRecent();
         var pool = entries.slice();
         if (!query) {
@@ -96,7 +99,7 @@ interface PaletteEntry {
         }
         filtered = pool.slice(0, 40);
         active = Math.min(active, Math.max(0, filtered.length - 1));
-        list!.innerHTML = '';
+        lst.innerHTML = '';
         filtered.forEach(function (e, idx) {
             var btn = document.createElement('button');
             btn.type = 'button';
@@ -112,44 +115,44 @@ interface PaletteEntry {
             meta.textContent = (e.group ? e.group + ' · ' : '') + e.path;
             btn.appendChild(title); btn.appendChild(meta);
             btn.addEventListener('click', function () { go(e.path); });
-            list!.appendChild(btn);
+            lst.appendChild(btn);
         });
         if (empty) empty.hidden = filtered.length !== 0;
     }
     function go(path: string): void {
         saveRecent(path);
-        if (dialog && dialog.open) dialog.close();
+        if (dlg && dlg.open) dlg.close();
         location.href = path;
     }
     function move(delta: number): void {
         if (!filtered.length) return;
         active = (active + delta + filtered.length) % filtered.length;
         render();
-        var current = list!.querySelector('.admin-command-item.is-active') as HTMLElement | null;
+        var current = lst.querySelector('.admin-command-item.is-active') as HTMLElement | null;
         if (current && current.scrollIntoView) current.scrollIntoView({ block: 'nearest' });
     }
     function openPalette(): void {
-        if (typeof dialog.showModal === 'function') {
-            if (!dialog.open) dialog.showModal();
+        if (typeof dlg.showModal === 'function') {
+            if (!dlg.open) dlg.showModal();
         } else {
-            dialog.setAttribute('open', '');
+            dlg.setAttribute('open', '');
         }
-        input.value = '';
+        inp.value = '';
         active = 0;
         render();
-        input.focus();
+        inp.focus();
     }
     function closePalette(): void {
-        if (typeof dialog.close === 'function') { if (dialog.open) dialog.close(); }
-        else dialog.removeAttribute('open');
+        if (typeof dlg.close === 'function') { if (dlg.open) dlg.close(); }
+        else dlg.removeAttribute('open');
     }
     document.addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
             e.preventDefault();
-            if (dialog.open) closePalette(); else openPalette();
+            if (dlg.open) closePalette(); else openPalette();
             return;
         }
-        if (!dialog.open) return;
+        if (!dlg.open) return;
         if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
         else if (e.key === 'Enter') {
@@ -157,8 +160,8 @@ interface PaletteEntry {
             if (filtered[active]) go(filtered[active].path);
         } else if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
     });
-    input.addEventListener('input', function () { active = 0; render(); });
-    dialog.addEventListener('click', function (e) {
-        if (e.target === dialog) closePalette();
+    inp.addEventListener('input', function () { active = 0; render(); });
+    dlg.addEventListener('click', function (e) {
+        if (e.target === dlg) closePalette();
     });
 })();

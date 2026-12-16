@@ -103,3 +103,13 @@ type MailTemplateKeyQuery struct {
 type MailTickQuery struct {
 	Limit int `form:"limit"`
 }
+
+const (
+	AccountPurposeMarketing     = "marketing"
+	AccountPurposeTransactional = "transactional"
+	ContactStatusPending        = "pending"
+	ContactStatusSubscribed     = "subscribed"
+	ContactStatusUnsubscribed   = "unsubscribed"
+	ContactStatusBounced        = "bounced"
+	ContactSourceImport         = "import"
+)
