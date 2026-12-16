@@ -247,7 +247,7 @@ go build ./...
 go test ./internal/module/<mod>/... ./public/test/<mod>/...
 go test ./public/test/architecture -run 'TestContractStructsAliasDTO|TestModule'
 bash scripts/check-permission-gaps.sh
-bash scripts/check-contract-deps.sh
+go test ./public/test/architecture -run TestContractPackagesDoNotReachForbiddenBuilderPackages
 ```
 
 ## `pkg/task` 速查（结构化并发与提交后异步）

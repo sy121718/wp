@@ -14,14 +14,14 @@ import (
 
 // service 层数据访问边界（审计 CQ-025）——按**类型**识别的 AST 扫描。
 //
-// 它与 scripts/check-service-db-boundary.sh 是同一判据的两层：
+// 它与 public/test/architecture/service_db_boundary_gate_test.go 是同一判据的两层：
 //   - 本测试按类型识别：参数 / 局部变量 / `…DB(ctx)` 返回值链上是 *gorm.DB 就算句柄，
 //     句柄上调用 gorm 链式全族（Where/Create/Model/…）即违规。名字白名单（脚本的
 //     29 个句柄出口清单）不再需要维护 —— model 新增任何返回 *gorm.DB 的出口
 //     （无论叫 getFromDB 还是 Session 包装）都会被“返回值链”分支认出。
-//   - 脚本判据 ①b 的动态句柄收集（跨行、正则启发式）与本测试的 AST 赋值收集互补；
+//   - Go 边界门禁判据 ①b（service_db_boundary_gate_test.go）的动态句柄收集与本测试的 AST 赋值收集互补；
 //     脚本判据 ②（service 跨模块 import model/service）与 module_boundary_test 重叠，
-//     仍由脚本扫。
+//     仍由边界门禁测试扫。
 //
 // 归一历史：admin/arch/service_db_boundary_test.go 是本判据的前身（只扫 admin 一个模块），
 // 收口为全仓架构测试后原文件删除。脚本的 29 名 HANDLES 清单与判据 ① 的名字识别

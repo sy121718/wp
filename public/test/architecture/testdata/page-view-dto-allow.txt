@@ -1,5 +1,8 @@
 # page-view-dto-allow — 页面视图出口台账（**双向精确匹配**）。
 #
+# 门禁：public/test/architecture/page_view_dto_gate_test.go（原
+# scripts/check-page-view-dto.sh + scripts/page-view-scan.py 已迁入 Go 架构测试）。
+#
 # 目标形态（product / masterdata 已走完）：
 #   路由    adminui.PageSlot(<模板名>)
 #   handler pageview.Render(c, view)

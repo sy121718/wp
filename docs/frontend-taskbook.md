@@ -146,7 +146,7 @@ go test ./pkg/builder/components/layoutslot/ -v
 ```bash
 go test ./pkg/builder/ -run 'TestRenderIsolation|TestComponentRegistryComplete|TestComponentAssetsConsistent' -v
 go test ./internal/templates/ -run 'TestComponentWrapper|TestJetRenderFailureDoesNotCommitPartialSuccess' -v
-bash scripts/check-no-internal-error-leak.sh
+go test ./public/test/architecture -run TestInternalErrorLeakGate
 ```
 
 - 实际运行根级坏 heading、container 内坏 heading、cardstack 普通与集合分支、引用块和菜单面板内坏节点；预览占位保留节点身份，兄弟内容完整，不留下失败节点的半截输出。
@@ -191,7 +191,7 @@ bash scripts/check-no-internal-error-leak.sh
 go test ./pkg/view/ -run 'TestFailureProtocol|TestDataRouteCannotBecomeHTML|TestFailureWriter' -v
 go test ./pkg/response/ -run 'TestErrorAuto|TestBadRequestForPage' -v
 go test ./public/test/architecture/ -run TestHandlersUseUnifiedFailureExit -v
-bash scripts/check-no-internal-error-leak.sh
+go test ./public/test/architecture -run TestInternalErrorLeakGate
 ```
 
 以上验证共享机制。**实际路由接线另行验收**：在受影响模块的包内路由测试或对应 feature 中测试生产注册链，记录明确测试名与命令；需要真实 PG 时按用例限定，不放入纯扫描的 architecture 包。

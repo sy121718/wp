@@ -24,7 +24,7 @@
 ## 本目录真实局部约定
 - 文件名只有两种：`<mod>_router.go`、`<domain>_handle.go`；类型 `<Module>Handle` / `<Module><Domain>PageHandle`。
 - 本模块内部按根规则的单向分层依赖（`inbound/http → service → model`，只往下不往回，model 不 import service）；**跨模块**只经对方的 `contract`，不 import 别人的 model/service，也不直接读别人的表。
-- service 不持有 `*gorm.DB`、不调 model 的 `DB(ctx)`/`RevisionDB(ctx)`（`scripts/check-service-db-boundary.sh`）；事务句柄从 model 下传。
+- service 不持有 `*gorm.DB`、不调 model 的 `DB(ctx)`/`RevisionDB(ctx)`（`public/test/architecture/service_db_boundary_gate_test.go`）；事务句柄从 model 下传。
 - 开放 API v1 入口挂在 `internal/module/<mod>/inbound/http` 的 `*_v1_handle.go`（由模块路由器挂到 `p.OpenAPI`）。
 - 控制器不 import 已清退的 `internal/adminui`；页面渲染与取词经 `pkg/view` / `pkg/view/jet`，业务语义仍归 service。
 - 模块内 unit 只测纯逻辑与装配；接口链路走 `public/test/<mod>/feature`（真实 PG）。

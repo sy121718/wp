@@ -122,6 +122,6 @@ go test ./internal/module/<mod>/inbound/http -run <Case>
 go run ./cmd/write-contracts -check
 bash scripts/check-write-attributes.sh
 bash scripts/check-htmx-api.sh
-bash scripts/check-no-internal-error-leak.sh
+go test ./public/test/architecture -run TestInternalErrorLeakGate
 go test ./public/test/architecture -run 'TestLegacyWriteSurfaceGone|TestControllerPageHandleMerged|TestControllerNoInterfaceURL'
 ```

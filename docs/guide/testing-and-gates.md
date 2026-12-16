@@ -48,7 +48,7 @@ go test ./public/test/<mod>/feature
 | model 列型 | `-run TestModelGormTags` | model tag 写了 `type:` → 类型只存在于 schema |
 | 模板逻辑 | `-run 'TestTemplatesDoNotComputeMoney|TestTemplatesDoNotAccumulate'` | 模板里求和/金额计算 → 归 service |
 | 模板指针 | `-run TestNoDanglingDocsPointers` | 引用了不存在的 `docs/*.md` → 建文件或删指针 |
-| 契约方向 | `bash scripts/check-contract-deps.sh` | contract 反向 import builder/core → 用窄接口 |
+| 契约方向 | `go test ./public/test/architecture -run TestContractPackagesDoNotReachForbiddenBuilderPackages` | contract 反向 import builder/core → 用窄接口 |
 | 契约复制 | `-run TestContractStructsAliasDTO` | contract 结构体与 dto 同形 → `type X = <mod>dto.Y` |
 | 空态表头 | `bash scripts/check-empty-state-table-head.sh` | 空态吃掉 `<thead>` → 空态整行进 `tbody`（`colspan`） |
 | 权限缺口 | `bash scripts/check-permission-gaps.sh` | 路由有、策略缺（403）或权限目录指向已删端点 → 补/删 SQL 行 |
@@ -63,8 +63,8 @@ go test ./public/test/<mod>/feature
 # 后端模块
 go build ./...
 go test ./internal/module/<mod>/... ./public/test/<mod>/feature -run <Case>
-bash scripts/check-service-db-boundary.sh
-bash scripts/check-no-internal-error-leak.sh
+go test ./public/test/architecture -run TestServiceDBBoundaryGate
+go test ./public/test/architecture -run TestInternalErrorLeakGate
 
 # 后台页面
 go test ./internal/templates/... ./public/test/viewtest/...

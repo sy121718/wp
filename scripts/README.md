@@ -35,13 +35,11 @@ CI 与上线前跑的门禁（改了权限点 / service 层数据访问 / 后台
 | 脚本 | 拦什么 | 依赖 |
 |---|---|---|
 | `check-permission-gaps.sh` | 运行时路由与数据库策略不同步：有路由无策略（**含超管全员 403**）、有权限码无端点（勾了没用） | 本地数据库 |
-| `check-service-db-boundary.sh` | 非 admin 的 service 直查数据库（**含事务回调句柄上的裸查询全族**：`.Model(` / `.Where(` / `.Create(` / `.Exec(` …）、跨模块引用 model/service | 脚本内置豁免清单 `service-db-boundary-allow.txt` |
 | `check-i18n-coverage.sh` | 后台模板里的硬编码中文超出基线（基线数值在 `i18n-coverage-baseline.txt`） | 无 |
 | `check-multidevice-css.sh` | 组件产出里的裸 `:hover`、写死宽度等违反多端硬规则的写法（`SKY_CSS_GUARD=error` 时是硬门禁） | 无 |
-| `check-no-internal-error-leak.sh` | 后台 handler 把 `err.Error()` 直出——响应写入 / 重定向 query / 模板数据**三种形态一起判**（豁免按文件 + 形态记账） | 无 |
 | `check-htmx-api.sh` | htmx 4 的静默失效面：v2 已删属性（`hx-disabled-elt` 等）、v2 驼峰事件名、v2 扩展 API，以及**反向核对**模板里每个 `hx-*` 是否真在 vendored bundle 里存在 | 无 |
 | `check-js-controls.sh` | 前端控件的 `*.test.cjs` 行为测试（逐文件串行，避免 vm 夹具互相干扰） | node |
-| `check-static-scans.sh` | 两组纯静态 Go 扫描：`public/test/security` 与 `public/test/architecture`（后者含 Controller 形状、分层边界、模板与文案域、CSS 前缀成对） | 无 |
+| `check-static-scans.sh` | 两组纯静态 Go 扫描：`public/test/security` 与 `public/test/architecture`（后者含 Controller 形状、分层边界、模板与文案域、CSS 前缀成对，以及已从 scripts 迁入的内部错误泄漏/service DB 边界/契约依赖/控制器词条字面量/路由注册落点/媒体单一入口/页面视图 DTO 台账门禁） | 无 |
 | `check-ts-typecheck.sh` | 第一方浏览器代码的 TypeScript 严格检查（零诊断）。类型在构建期被擦除，写错不会在运行时报错，只能判源码形态。缺 go 直接失败，不 SKIP | 无（`go tool tsgo`，锁在 `go.mod`） |
 | `icon-catalog.sh` | 图标数据漂移：Go 侧 `svg/*.svg` 与 `catalog.go` 是唯一真源，前端 `generated-*.ts` 由 `go run ./cmd/icon-catalog` 生成；改了 Go 却没重新生成会导致「界面里搜不到这个图标」而不报错 | 无 |
 | `check-assets-fresh.sh` | 构建期资产产物与源文件不一致（编辑器 bundle、Trix/theme/ui 的 min 版本、`.ts` 转译产物） | 无（首次需能取 Go 模块） |
@@ -49,8 +47,8 @@ CI 与上线前跑的门禁（改了权限点 / service 层数据访问 / 后台
 
 每个门禁怎么跑、失败意味着什么：
 
-- `bash scripts/check-no-internal-error-leak.sh`（无依赖，秒级）。exit 1 = 某处把内部错误原文写进了响应、重定向 query 或模板数据。修法是走**统一 JSON 错误出口**（业务错误在声明处给 key + 中文兜底 + 状态码，出口取词产生 `message`，见 [AGENTS.md](../AGENTS.md)「取词与文案」），不把 `err.Error()` 直出给用户。确实受控的写进脚本顶部 `EXEMPT`（按**文件 + 形态**记账，条目不再命中也会失败）。
-- `bash scripts/check-service-db-boundary.sh`（无外部依赖，秒级）。exit 1 = ① 非 admin 的 service 出现 `DB(ctx)`/`RevisionDB(ctx)`；①b 它在**事务回调的句柄**上直接拼查询（裸查询全族：`tx.WithContext(ctx).Model(...)` / `tx.Create(...)` / `tx.Where(...)` / `tx.Exec(...)` …）；② 跨模块 import 对方 model/service。修法都是「给 model 加具名方法」（要落在同一事务里就加 `…Tx` 变体、句柄由 service 透传）。①b 的暂缓条目写进 `scripts/service-db-boundary-allow.txt`，**每条必须写理由**，条目不再命中脚本会失败（只增不减等于没有门禁）；**能改成 model 具名方法的一律改，不要拿豁免记账**。**判据 ①b 是启发式**：句柄名只认 tx/txn/trx/session/dbtx/dbx/db/t，且经 model 裸句柄的直查（如 publication 的 `RouteDB(ctx)`）、先取句柄存到局部再用、`.Session(...)` 链式包装仍是同类漏网 —— 脚本绿 ≠ 边界干净。
+- `go test ./public/test/architecture -run TestInternalErrorLeakGate`（无依赖，秒级）。失败 = 某处把内部错误原文写进了响应、重定向 query 或模板数据（门禁见 `public/test/architecture/internal_error_leak_gate_test.go`）。修法是走**统一 JSON 错误出口**（业务错误在声明处给 key + 中文兜底 + 状态码，出口取词产生 `message`，见 [AGENTS.md](../AGENTS.md)「取词与文案」），不把 `err.Error()` 直出给用户。确实受控的写进测试内豁免表（按**文件 + 形态**记账，条目不再命中也会失败）。
+- `go test ./public/test/architecture -run TestServiceDBBoundaryGate`（无外部依赖，秒级）。失败 = ① 非 admin 的 service 出现 `DB(ctx)`/`RevisionDB(ctx)`；①b 它在**事务回调的句柄**上直接拼查询（裸查询全族：`tx.WithContext(ctx).Model(...)` / `tx.Create(...)` / `tx.Where(...)` / `tx.Exec(...)` …）；② 跨模块 import 对方 model/service（门禁见 `public/test/architecture/service_db_boundary_gate_test.go`）。修法都是「给 model 加具名方法」（要落在同一事务里就加 `…Tx` 变体、句柄由 service 透传）。①b 的暂缓条目写进 `public/test/architecture/testdata/service-db-boundary-allow.txt`，**每条必须写理由**，条目不再命中会失败（只增不减等于没有门禁）；**能改成 model 具名方法的一律改，不要拿豁免记账**。**判据 ①b 是启发式**：句柄名只认 tx/txn/trx/session/dbtx/dbx/db/t，且经 model 裸句柄的直查（如 publication 的 `RouteDB(ctx)`）、先取句柄存到局部再用、`.Session(...)` 链式包装仍是同类漏网 —— 门禁绿 ≠ 边界干净。
 - `bash scripts/check-htmx-api.sh`（无依赖，秒级）。exit 1 = 模板或控件 JS 里出现了 htmx 4 不认的写法。这类错误的共同特征是**静默**：不报错、不 500、日志干净，只是那段交互从此不工作。本项目踩过两次——product 目录 9 处 `hx-disabled-elt`（实测对照：用旧属性时请求期间按钮 `disabled` 恒为 false，改 `hx-disable` 才 true），以及 `vendor/idiomorph/idiomorph-ext.min.js`（用 htmx 2 的 `htmx.defineExtension`，v4 下加载即 `TypeError`）。判据 4 是反向核对：从 bundle 抽出它认识的 `hx-*` 全集与模板求差集，抓的是「以为支持其实不支持」；它比「bundle 里 grep 得到该字符串」严格得多（后者的松判据实测会把 `hx-get` 误判成缺失）。排除名单只有 `hx-progress` / `hx-progress-slide`（本项目自定义 CSS 类）。
 运维脚本：
 

@@ -177,7 +177,7 @@
    - `bash scripts/check-write-fields.sh`
    - `bash scripts/check-write-attributes.sh`
    - `bash scripts/check-template-presentation.sh`
-   - `bash scripts/check-service-db-boundary.sh`
+   - `go test ./public/test/architecture -run TestServiceDBBoundaryGate`
 7. **提交规范**：
    - 仅在全量验证通过后，按职责拆分为清晰的本地提交（例如：1. 各域只读概览契约与既有四概览缺口修复；2. 经营总览服务、路由、模板与权限/词条；3. 五概览零漂移真库终验测试）；
    - 严禁 `git add -A`，逐文件暂存，确保不带入任何并行会话改动。

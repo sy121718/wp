@@ -1,6 +1,6 @@
-# 路由注册落点的豁免清单（scripts/check-route-registration-placement.sh 的输入）
+# 路由注册落点的豁免清单（public/test/architecture/route_registration_placement_gate_test.go 的输入）
 #
-# 格式：<go 相对路径> TAB <理由>
+# 格式：<go 相对路径> TAB <理由>（路径相对仓库根，使用斜杠）
 # 规则：只登记**确实不能**把注册搬进 router 文件的文件；条目一旦不再命中，门禁就会失败
 # （清单只增不减等于没有门禁）。
 #

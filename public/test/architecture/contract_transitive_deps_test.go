@@ -12,7 +12,7 @@ import (
 // builder/core，它是经 content/dto 把 core 拖进来的 —— 后者曾在 DTO 里调用
 // core.SanitizeRichHTML 做正文清洗。直接 import 检查对此完全失明。
 //
-// scripts/check-contract-deps.sh 是同一判据的脚本版（可在 CI 单独跑）；
+// public/test/architecture/contract_deps_gate_test.go 是同一判据的全量 Go 门禁测试；
 // 这里用 go list -deps 给它一条仓库内可执行的回归，防止「清洗函数又搬回 DTO」。
 func TestContractPackagesDoNotReachBuilderCore(t *testing.T) {
 	root := repoRoot(t)

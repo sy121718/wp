@@ -32,7 +32,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS reason_codes_project_code_uq
 - 模块词条分片放 `public/schema/tables/sys_i18n/<mod>.sql`；key 是扁平短标识（≤15 字符），种子必须 zh-CN + en-US 成对。
 - 改结构直接改表文件；**不新增逐版本迁移链**。空库一次事务建完并写 `sys_baseline` 水位，摘要不符拒绝重放。
 - 时间列：新表 `create_time`/`update_time`；业务时刻 `*_at`；统一 `timestamptz` + `time.Time`；软删除 `deleted_at`。
-- 门禁：`raw_sql_boundary_test.go`（裸 SQL 只减不增）、`model_gorm_tag_test.go`（model 不声明列型）、`scripts/check-service-db-boundary.sh`。
+- 门禁：`raw_sql_boundary_test.go`（裸 SQL 只减不增）、`model_gorm_tag_test.go`（model 不声明列型）、`public/test/architecture/service_db_boundary_gate_test.go`。
 
 ## Model 只做本表访问
 
@@ -117,7 +117,7 @@ type ReasonPageResp struct {
 go test ./internal/module/<mod>/... 
 go test ./public/test/<mod>/feature -run <Case>   # 真实 PG，按用例下探
 go test ./public/test/architecture -run 'TestModelGormTags|TestRawSQL|TestTxBoundary'
-bash scripts/check-service-db-boundary.sh
+go test ./public/test/architecture -run TestServiceDBBoundaryGate
 bash scripts/check-i18n-keys-seeded.sh
 ```
 

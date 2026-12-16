@@ -19,7 +19,7 @@ import type { Device } from '../../instance.ts';
 // 选择只走媒体库（/api/media/upload + openMediaPicker），本文件不持有文件输入、也不发
 // 上传请求。Trix 自带的 attachFiles 与拖入/粘贴生成 pending attachment，这里在捕获
 // 阶段改道媒体库，选中的地址以 <a href> 落进正文（正文白名单认识 a[href]）。
-// 门禁：scripts/check-media-single-source.sh。
+// 门禁：public/test/architecture/media_single_source_gate_test.go。
 var richTextFieldSeq = 0;
 
 /** Trix 的 pending 附件（只需我们用到的五个成员）。 */
@@ -64,7 +64,7 @@ function syncRichValue(ctx: ControlContext, path: string, input: HTMLInputElemen
 //
 // 所有媒体的入库与选择只走媒体库（internal/module/media 的 /api/media/upload 与前端
 // openMediaPicker）；组件面板、检查器、富文本工具栏都不得持有文件输入，也不得各写一套
-// 上传接线 —— 统一鉴权/校验/审计。门禁：scripts/check-media-single-source.sh。
+// 上传接线 —— 统一鉴权/校验/审计。门禁：public/test/architecture/media_single_source_gate_test.go。
 //
 // Trix 有两条把文件变成 pending attachment 的入口（工具条 attachFiles 按钮、拖入或粘贴
 // 文件），它们原本要求我们自己发 XHR 并把 url/href 回填给 attachment；现在两条都改道：

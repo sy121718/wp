@@ -60,7 +60,7 @@
 - **文件输入只允许三处**：媒体库面板（`workbench/layout.html` 的 `#wb-media-upload-input`）、媒体库页（`admin/media/media_upload.html`），以及 AI 悬浮层的聊天附件（`partials/ai_fab.html`、`admin/dashboard.html`、`pkg/view/ui/src/js/ui/ai-fab.ts`）。
 - **第三处是有意的设计边界，不是遗漏**：**聊天附件 ≠ 媒体资源**。悬浮层的图片在前端读成 data URI、随提问直接发给模型，用完即弃，不产生可复用的媒体 id 或存储地址；让它进媒体库会把「聊天里的一次性截图」变成需要分类、审计、去重的站内资源，边界反而糊掉（用户 2026-11-27 明确）。反面判据同样成立：**任何需要被页面/组件/内容复用的图片，必须先进媒体库再引用** —— 那里没有例外。
 - 迁移 CLI（`scripts/wp-import/`）直接灌媒体库端点，属运维工具，不是界面入口。
-- `scripts/check-media-single-source.sh` 判：`type="file"`、`/api/media/upload` 字面量、Go 侧 `.FormFile(` 与 `multipart.FileHeader` 只允许出现在白名单（逐条写理由，且反向核对白名单真能匹配到文件），另有一条反向护栏：富文本 `controls/text.ts` 不得再出现 `FormData` / `XMLHttpRequest`。白名单里 AI 悬浮层的三个条目按上面的设计边界保留，理由写的就是「聊天附件不入库」，不是「暂缓整改」。
+- `public/test/architecture/media_single_source_gate_test.go` 判：`type="file"`、`/api/media/upload` 字面量、Go 侧 `.FormFile(` 与 `multipart.FileHeader` 只允许出现在白名单（逐条写理由，且反向核对白名单真能匹配到文件），另有一条反向护栏：富文本 `controls/text.ts` 不得再出现 `FormData` / `XMLHttpRequest`。白名单里 AI 悬浮层的三个条目按上面的设计边界保留，理由写的就是「聊天附件不入库」，不是「暂缓整改」。
 
 ## htmx 属性（vendored 4.0.0，以 bundle 为准）
 - **提交期间禁用写 `hx-disable="findAll button:not(:disabled)"`**，只匹配本来可用的按钮；v4 收尾会直接设 disabled=false，不保留原禁用态。旧 `hx-disabled-elt` 在 v4 中不存在且不报错；用真实浏览器验证禁用与 finally 恢复，不能仅看属性字符串。`hx-sync` 默认 queue first，防重复应显式 drop；不存在 `hx-timeout`，超时由真实 request/config 能力控制。

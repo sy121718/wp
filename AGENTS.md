@@ -154,7 +154,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 4. **Binding 不是 Query DSL**：Document 只存白名单 FieldBinding/CollectionSource/MediaBinding。
 5. **确定性构建**：同一输入产生相同 Artifact 字节。
 6. **冻结边界不可越权**：模块、组件、协议各有负责与禁止范围（[internal/module/CLAUDE.md](internal/module/CLAUDE.md)、[internal/templates/CLAUDE.md](internal/templates/CLAUDE.md)）。
-7. **构建期数据源依赖方向**：共享形状在 `pkg/builder/source`；契约包不得反向 import `builder/core`（`scripts/check-contract-deps.sh` 判传递闭包）。
+7. **构建期数据源依赖方向**：共享形状在 `pkg/builder/source`；契约包不得反向 import `builder/core`（`public/test/architecture/contract_deps_gate_test.go` 判传递闭包）。
 8. **模块自装配 + 显式组合根**：模块在 `inbound/http/<mod>_router.go` 暴露 `New<Mod>Module` 与 `Setup`；构造函数组合本模块 Model，跨模块依赖用明确契约参数传入。真环/晚接端口收成一个 `Link(Deps)`，后构造模块的 Config 必填回接函数。模块 `Setup` 只接平台句柄与必要的页面读口，路由、任务与副作用由模块自己挂载。应用组合根只按顺序调用模块入口、分发共享实例、接真环并统一启停任务；不查找服务、不注册全局工厂。不得恢复反射容器、包级自动装配、进程级全局单例或统一业务服务参数袋。`pkg/platform` 只承载平台句柄；模块 `Deps` 直接声明 `Platform *platform.Platform` 与所需的只读契约（如工程读口 `Projects projectcontract.ProjectReader`），业务服务一律在模块自己的 `Deps` 里逐个声明。
 9. **引擎不认识业务**：模块分层单向为「基础层（`project` / `i18n` / `media` / `sysconfig` / `admin`） ← 站点引擎（`block` / `contenttemplate` ← `page` / `presentation` / `navigation` / `publication`） ← 通用能力（`comment` / `masterdata`） ← 业务模块（`product` / `content` / `inventory` / `order` / `user` / `cart` / `membership` / `purchase` 等）」。站点引擎与通用能力的 `service` 层不得 `import` 具体业务模块的包；引擎需要业务数据源、引用反查、影响面查询或实体类型时，由下层定义只读端口或登记口，由上层/业务模块在组合根（`internal/routers`）主动登记。
 
@@ -227,8 +227,8 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 **判据先于实现**：新边界先落一条判据让现状变红，再逐条修到绿；台账类判据双向登记（新增与清理未同步都判失败）。判据要指向修复方向，不能只报「违规」。门禁绿不等于没问题——启发式与台账式判据结论前要回读语义。
 
-- `public/test/architecture/`：`controller_shape_test.go`、`controller_objects_test.go`、`controller_orchestration_test.go`、`text_domain_test.go`、`html_boundary_test.go`、`template_logic_test.go`、`module_boundary_test.go`、`router_boundary_test.go`、`raw_sql_boundary_test.go`、`json_import_boundary_test.go`、`model_gorm_tag_test.go`、`dto_shape_test.go`、`docs_pointer_test.go`、`write_surface_legacy_test.go`（旧写入口防回潮）。
-- `scripts/`：`check-all.sh`、`check-no-internal-error-leak.sh`、`check-service-db-boundary.sh`、`check-contract-deps.sh`、`check-controller-i18n-literals.sh`、`check-permission-gaps.sh`、`check-i18n-*`、`check-empty-state-table-head.sh`、`check-shell-migration.sh`、`check-write-attributes.sh`、`check-htmx-api.sh`。
+- `public/test/architecture/`：`controller_shape_test.go`、`internal_error_leak_gate_test.go`、`service_db_boundary_gate_test.go`、`contract_deps_gate_test.go`、`controller_i18n_literals_gate_test.go`、`route_registration_placement_gate_test.go`、`media_single_source_gate_test.go`、`page_view_dto_gate_test.go`、`controller_objects_test.go`、`controller_orchestration_test.go`、`text_domain_test.go`、`html_boundary_test.go`、`template_logic_test.go`、`module_boundary_test.go`、`router_boundary_test.go`、`raw_sql_boundary_test.go`、`json_import_boundary_test.go`、`model_gorm_tag_test.go`、`dto_shape_test.go`、`docs_pointer_test.go`、`write_surface_legacy_test.go`（旧写入口防回潮）。
+- `scripts/`：`check-all.sh`、`check-permission-gaps.sh`、`check-i18n-*`、`check-empty-state-table-head.sh`、`check-shell-migration.sh`、`check-write-attributes.sh`、`check-htmx-api.sh`（纯静态 Go 扫描已统一迁入 `public/test/architecture/`，由 `check-static-scans.sh` 统一执行）。
 
 ## 指针
 

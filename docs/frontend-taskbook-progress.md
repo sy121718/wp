@@ -43,7 +43,7 @@
 | `go test ./pkg/builder/components/layoutslot/ -v` | 通过 |
 | `go test ./pkg/builder/ -run 'TestRenderIsolation\|TestComponentRegistryComplete\|TestComponentAssetsConsistent' -v` | 通过 |
 | `go test ./internal/templates/ -run 'TestComponentWrapper\|TestJetRenderFailureDoesNotCommitPartialSuccess' -v` | 通过（开发 + 嵌入 Set） |
-| `bash scripts/check-no-internal-error-leak.sh` | 通过 |
+| `go test ./public/test/architecture -run TestInternalErrorLeakGate` | 通过 |
 | `go build ./...` | 通过 |
 | `go test ./pkg/builder/ ./pkg/builder/core/ ./pkg/builder/components/... ./internal/builder/extensions/... ./internal/builder/publish/ ./internal/templates/` | 通过 |
 
@@ -75,7 +75,7 @@
 | `go test ./pkg/response/ -run 'TestErrorAuto\|TestBadRequestForPage' -v` | 通过 |
 | `go test ./internal/module/... ./internal/routers/... ./pkg/view/... ./pkg/response/...` | 通过 |
 | 静态候选扫描（module inbound/http + routers） | 剩余 0 |
-| `bash scripts/check-no-internal-error-leak.sh` | 通过 |
+| `go test ./public/test/architecture -run TestInternalErrorLeakGate` | 通过 |
 | `go build ./...` | 通过 |
 
 #### 遗留问题

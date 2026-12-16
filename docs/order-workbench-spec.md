@@ -169,7 +169,7 @@
 
 ## 四、架构与门禁硬要求
 
-1. 所有新增/修改 Handler 严格满足 **≤ 6 语句、方法 ≤ 60 行**，结构体一律进 `dto/`，**零 `gin.H`**（通过 `check-page-view-dto.sh` 及全部 `public/test/architecture`）。
+1. 所有新增/修改 Handler 严格满足 **≤ 6 语句、方法 ≤ 60 行**，结构体一律进 `dto/`，**零 `gin.H`**（通过 `TestPageViewDTOGate` 及全部 `public/test/architecture`）。
 2. 所有新建/修改写表单必带 `{{csrfField(.["csrf_token"])}}`，走 `pkg/binding` + `write-base.js`；批量完结与订单设置保存等写契约同步更新 `write-contracts.json`。
 3. 新增 UI 词条一律 **1–15 位扁平 ASCII 字母数字**，中英成对写入 [order.sql](../public/schema/tables/sys_i18n/order.sql) 并更新序列水位。
 4. 同步补全 [manifest.go](../internal/module/order/inbound/http/manifest.go) 表清单。
@@ -188,4 +188,4 @@
    - 开启 `auto_finish_enabled = true, auto_finish_days = 7` 后执行自动完结扫描 → 断言「已发满 8 天无售后」订单自动完结冻结（日志 `OperatorType = system`），而「已发满 8 天但有进行中售后」「已发仅 3 天未到期」「另一工程开关关闭」三类订单均保持未完结原样。
 5. **阶段 2 完结前售后闭环**：待处理单发起 `return_refund`（`pre_complete`）→ **后台提交即生效、免审核自动建仓库退货入库单** → 仓库良品回库 → 确认退款完成 → 原单完结准确扣减退款与良品回库原成本。
 6. **阶段 2 完结后售后闭环（零漂移）**：已冻结订单通过售后页模糊查单发起 `refund_only`（补差价）与 `gift`（赠送）→ 原单保持冻结、`profit_amount` 纹丝不动；`refund_only` 提交即完成并自动记账，`gift` 免审核自动建仓库出库单、发包实扣库存并自动写 `order_post_adjustments(after_sale_cost)`；老板视图准确扣除当期完结后售后调整得出真实净利。
-7. **阶段 3 日/周/月聚合 & 客单价 & 商品排行**：跨月造多笔完结单，断言 `day`/`week`/`month` 三粒度总额与单数之和一致、AOV 与毛利率精确、商品排行仅含冻结快照且套装按本体统计；所有我方测试与静态门禁（含 `check-page-view-dto.sh`、`check-write-fields.sh`、`check-permission-gaps.sh`、`check-menu-page-binding.sh`、`check-i18n-keys-seeded.sh`）全绿。
+7. **阶段 3 日/周/月聚合 & 客单价 & 商品排行**：跨月造多笔完结单，断言 `day`/`week`/`month` 三粒度总额与单数之和一致、AOV 与毛利率精确、商品排行仅含冻结快照且套装按本体统计；所有我方测试与静态门禁（含 `TestPageViewDTOGate`、`check-write-fields.sh`、`check-permission-gaps.sh`、`check-menu-page-binding.sh`、`check-i18n-keys-seeded.sh`）全绿。

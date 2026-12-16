@@ -299,4 +299,4 @@ type Gateway interface {
    - 配置费率 `fee_rate_bps=340, fee_fixed_cents=30` 后回调成功，断言 `order_fees` 自动生成精确 `payment_fee`。
 8. **全量测试与架构门禁**：
    - `go test ./internal/module/payment/... ./internal/module/cart/... ./public/test/payment/feature ./public/test/cart/feature ./public/test/order/feature` 全绿；
-   - `TestModelDoesNotImportDTO`、`TestModelFileNaming`、`TestControllerBusinessStructsLiveInDTO`、`TestControllerHandlersStayOrchestrationOnly`、`TestControllerMethodSize`、`check-page-view-dto.sh`、`check-write-fields.sh`、`check-permission-gaps.sh`、`check-menu-page-binding.sh`、`check-service-db-boundary.sh`、`check-i18n-keys-seeded.sh`（本线零违规）全绿。
+   - `TestModelDoesNotImportDTO`、`TestModelFileNaming`、`TestControllerBusinessStructsLiveInDTO`、`TestControllerHandlersStayOrchestrationOnly`、`TestControllerMethodSize`、`TestPageViewDTOGate`、`check-write-fields.sh`、`check-permission-gaps.sh`、`check-menu-page-binding.sh`、`TestServiceDBBoundaryGate`、`check-i18n-keys-seeded.sh`（本线零违规）全绿。
