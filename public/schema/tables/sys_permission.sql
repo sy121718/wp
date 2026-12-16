@@ -532,10 +532,10 @@ INSERT INTO public.sys_permission VALUES
 	(725, 'order:overview', '订单概览页', 'order', '/admin/orders/overview', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
 	(726, 'order:settings_view', '订单设置页', 'order', '/admin/orders/settings', 'GET', 1, NULL, 0, '2026-12-03 00:00:00+00', 0, '2026-12-03 00:00:00+00'),
 	(759, 'order:abandoned_view', '弃购购物车页', 'order', '/admin/cart/abandoned', 'GET', 1, NULL, 0, '2026-12-05 00:00:00+00', 0, '2026-12-05 00:00:00+00'),
-	(760, 'order:abandoned_save', '保存弃购设置', 'order', '/admin/cart/abandoned/settings/save', 'POST', 1, NULL, 0, '2026-12-05 00:00:00+00', 0, '2026-12-05 00:00:00+00'),
-	(761, 'order:abandoned_coupon', '生成召回优惠券', 'order', '/admin/cart/abandoned/coupon', 'POST', 1, NULL, 0, '2026-12-05 00:00:00+00', 0, '2026-12-05 00:00:00+00'),
-	(762, 'order:abandoned_email', '发挽回邮件', 'order', '/admin/cart/abandoned/email', 'POST', 1, NULL, 0, '2026-12-05 00:00:00+00', 0, '2026-12-05 00:00:00+00'),
-	(763, 'order:notify_save', '保存订单通知模板', 'order', '/admin/orders/settings/notify/save', 'POST', 1, NULL, 0, '2026-12-05 00:00:00+00', 0, '2026-12-05 00:00:00+00'),
+	(767, 'order:abandoned_save', '保存弃购设置', 'order', '/admin/cart/abandoned/settings/save', 'POST', 1, NULL, 0, '2026-12-05 00:00:00+00', 0, '2026-12-05 00:00:00+00'),
+	(768, 'order:abandoned_coupon', '生成召回优惠券', 'order', '/admin/cart/abandoned/coupon', 'POST', 1, NULL, 0, '2026-12-05 00:00:00+00', 0, '2026-12-05 00:00:00+00'),
+	(769, 'order:abandoned_email', '发挽回邮件', 'order', '/admin/cart/abandoned/email', 'POST', 1, NULL, 0, '2026-12-05 00:00:00+00', 0, '2026-12-05 00:00:00+00'),
+	(770, 'order:notify_save', '保存订单通知模板', 'order', '/admin/orders/settings/notify/save', 'POST', 1, NULL, 0, '2026-12-05 00:00:00+00', 0, '2026-12-05 00:00:00+00'),
 	(764, 'order:discount_list', '折扣规则列表', 'order', '/admin/discounts', 'GET', 1, NULL, 0, '2026-12-06 00:00:00+00', 0, '2026-12-06 00:00:00+00'),
 	(765, 'order:discount_save', '保存折扣规则', 'order', '/admin/discounts/save', 'POST', 1, NULL, 0, '2026-12-06 00:00:00+00', 0, '2026-12-06 00:00:00+00'),
 	(766, 'order:discount_delete', '删除折扣规则', 'order', '/admin/discounts/delete', 'POST', 1, NULL, 0, '2026-12-06 00:00:00+00', 0, '2026-12-06 00:00:00+00'),
@@ -587,6 +587,12 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_permission VALUES
 	(759, 'project:script_update', '修改站点脚本', 'project', '/admin/settings/scripts/save', 'POST', 1, '站点自定义脚本会在访客页执行，独立于普通项目更新权限', 0, '2026-12-15 00:00:00+00', 0, '2026-12-15 00:00:00+00')
+ON CONFLICT DO NOTHING;
+INSERT INTO public.sys_permission VALUES
+	(767, 'project:theme_preset', '套用主题预设', 'project', '/api/theme/preset', 'POST', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
+	(768, 'project:theme_export', '导出主题设置', 'project', '/api/theme/export', 'GET', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
+	(769, 'project:theme_import', '导入主题设置', 'project', '/api/theme/import', 'POST', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
+	(770, 'project:theme_copy', '复制主题设置', 'project', '/api/theme/copy', 'POST', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
 

@@ -501,7 +501,7 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8398, 'p', '1', '/api/inventory/return-inbound/receive', 'POST', 'inventory:return_receive', NULL, NULL),
 	(8399, 'p', '1', '/admin/orders/overview', 'GET', 'order:overview', NULL, NULL),
 	(8400, 'p', '1', '/admin/orders/settings', 'GET', 'order:settings_view', NULL, NULL),
-	(8443, 'p', '1', '/admin/cart/abandoned', 'GET', 'order:abandoned_view', NULL, NULL),
+	(8454, 'p', '1', '/admin/cart/abandoned', 'GET', 'order:abandoned_view', NULL, NULL),
 	(8444, 'p', '1', '/admin/cart/abandoned/settings/save', 'POST', 'order:abandoned_save', NULL, NULL),
 	(8445, 'p', '1', '/admin/cart/abandoned/coupon', 'POST', 'order:abandoned_coupon', NULL, NULL),
 	(8446, 'p', '1', '/admin/cart/abandoned/email', 'POST', 'order:abandoned_email', NULL, NULL),
@@ -571,6 +571,12 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_casbin_rule VALUES
 	(8439, 'p', '1', '/admin/settings/scripts/save', 'POST', 'project:script_update', NULL, NULL)
+ON CONFLICT DO NOTHING;
+INSERT INTO public.sys_casbin_rule VALUES
+	(8451, 'p', '1', '/api/theme/preset', 'POST', 'project:theme_preset', NULL, NULL),
+	(8452, 'p', '1', '/api/theme/export', 'GET', 'project:theme_export', NULL, NULL),
+	(8453, 'p', '1', '/api/theme/import', 'POST', 'project:theme_import', NULL, NULL),
+	(8454, 'p', '1', '/api/theme/copy', 'POST', 'project:theme_copy', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
 
