@@ -3,7 +3,6 @@ package purchasehttp
 import (
 	"net/http"
 
-	"go_wp/pkg/web"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	mediacontract "go_wp/internal/module/media/contract"
@@ -19,6 +18,7 @@ import (
 	"go_wp/pkg/platform"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 type Handle struct {

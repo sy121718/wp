@@ -5,11 +5,11 @@ import (
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
-	mw "go_wp/pkg/middleware"
 	correctioncontract "go_wp/internal/module/correction/contract"
 	correctiondto "go_wp/internal/module/correction/dto"
 	correctionservice "go_wp/internal/module/correction/service"
 	"go_wp/pkg/binding"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"

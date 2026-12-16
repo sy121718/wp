@@ -61,6 +61,8 @@ type route struct {
 	declared bool
 	// scene 是路由组或路由声明的场景名，供底座 ErrorHandler 归类日志与失败出口。
 	scene string
+	// apiMeta 是可选 Open API v1 元数据（由链式 .OpenAPI(...) 声明）。
+	apiMeta *APIMeta
 	// middleware 是注册时刻的中间件链副本：同一路由表被多个分组共享，
 	// 链必须跟着路由走，不能在 ServeHTTP 里取当前 Router 的全局链。
 	middleware []Middleware
@@ -109,6 +111,8 @@ type Router struct {
 	hooks           *routerHooks
 	// names 是命名路由索引，与 routes 一样共享：子组命名的路由父组同样能反查。
 	names *routeNames
+	// apiRoutes 是 Open API v1 元数据索引，与 routes 一样共享。
+	apiRoutes *apiRegistry
 	// default404 / default405 是注册期随 Use() 同步预编译的默认兜底链，ServeHTTP 期间纯只读零分配。
 	default404 Handler
 	default405 Handler
@@ -118,12 +122,13 @@ type Router struct {
 func New(renderer Renderer) *Router {
 	table := make([]*route, 0, 32)
 	r := &Router{
-		routes:   &table,
-		index:    newRouteIndex(),
-		renderer: renderer,
-		fallback: &fallbacks{},
-		hooks:    &routerHooks{renderer: renderer},
-		names:    &routeNames{index: make(map[string]*route, 32)},
+		routes:    &table,
+		index:     newRouteIndex(),
+		renderer:  renderer,
+		fallback:  &fallbacks{},
+		hooks:     &routerHooks{renderer: renderer},
+		names:     &routeNames{index: make(map[string]*route, 32)},
+		apiRoutes: newAPIRegistry(),
 	}
 	r.rebuildDefaultFallbacks()
 	return r
@@ -166,7 +171,8 @@ func (r *Router) Group(prefix string, mw ...Middleware) *Router {
 		trustProxies:    r.trustProxies,
 		fallback:        r.fallback, // 兜底与路由表同源：子组声明即全表生效
 		hooks:           r.hooks,
-		names:           r.names, // 命名索引同源：子组命名的路由父组也能反查
+		names:           r.names,     // 命名索引同源：子组命名的路由父组也能反查
+		apiRoutes:       r.apiRoutes, // Open API 元数据同源：子组声明的路由父组可见
 	}
 	sub.rebuildDefaultFallbacks()
 	return sub
@@ -481,6 +487,9 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 	*r.routes = append(*r.routes, rt)
 	if r.index != nil {
 		r.index.add(rt)
+	}
+	if r.apiRoutes != nil && rt.apiMeta != nil {
+		r.apiRoutes.add(APIRoute{Method: rt.method, Pattern: rt.pattern, Meta: *rt.apiMeta, Handler: name})
 	}
 	return rt
 }
@@ -800,6 +809,9 @@ func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, r
 		c.Params = pc.paramBuf
 	}
 	c.pattern = rt.pattern
+	if rt.apiMeta != nil {
+		c.Set(apiMetaCtxKey, *rt.apiMeta)
+	}
 	c.mwNames = rt.mwNames
 	c.handlers = rt.compiledChain
 	c.index = -1

@@ -1,17 +1,14 @@
 package mailhttp
 
 import (
-	"fmt"
 	"net/http"
 	"time"
 
 	mailcontract "go_wp/internal/module/mail/contract"
-	mailmcp "go_wp/internal/module/mail/inbound/mcp"
 	mailtasks "go_wp/internal/module/mail/inbound/tasks"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/lifecycle"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
@@ -79,58 +76,6 @@ func setupMailRoutes(g *web.Router, svc *mailservice.Service) {
 	mail.JSON().POST("/automation/tick", handle.AutomationTick)
 }
 
-// MCPTools 把五组邮件 AI 工具合成一份清单，由应用启动层注册进 MCP 注册表。
-func MCPTools(svc mailcontract.MailService) ([]mcp.Tool, error) {
-	if svc == nil {
-		return nil, nil
-	}
-	var out []mcp.Tool
-
-	queryTools, err := mailmcp.QueryTools(svc)
-	if err != nil {
-		return nil, fmt.Errorf("营销工具装配失败：%w", err)
-	}
-	out = append(out, queryTools...)
-
-	contactWriter, ok := svc.(mailcontract.ContactWriter)
-	if !ok {
-		return nil, fmt.Errorf("营销模块未实现写工具所需的 ContactWriter")
-	}
-	contactWriteTools, err := mailmcp.ContactWriteTools(contactWriter)
-	if err != nil {
-		return nil, fmt.Errorf("联系人写工具装配失败：%w", err)
-	}
-	out = append(out, contactWriteTools...)
-
-	setupTools, err := mailmcp.MailSetupTools(svc)
-	if err != nil {
-		return nil, fmt.Errorf("发信配置工具装配失败：%w", err)
-	}
-	out = append(out, setupTools...)
-
-	campaignWriter, ok := svc.(mailcontract.CampaignWriter)
-	if !ok {
-		return nil, fmt.Errorf("营销模块未实现写工具所需的 CampaignWriter")
-	}
-	campaignWriteTools, err := mailmcp.CampaignWriteTools(campaignWriter)
-	if err != nil {
-		return nil, fmt.Errorf("群发活动写工具装配失败：%w", err)
-	}
-	out = append(out, campaignWriteTools...)
-
-	templateWriter, ok := svc.(mailmcp.TemplateWriter)
-	if !ok {
-		return nil, fmt.Errorf("营销模块未实现模板写工具所需的方法")
-	}
-	templateTools, err := mailmcp.TemplateTools(templateWriter, svc)
-	if err != nil {
-		return nil, fmt.Errorf("邮件模板工具装配失败：%w", err)
-	}
-	out = append(out, templateTools...)
-
-	return out, nil
-}
-
 // MailDeps 是 mail 模块构造与挂载所需的依赖。
 type MailDeps struct {
 	Platform    *platform.Platform
@@ -171,11 +116,6 @@ func (m *MailModule) Setup() {
 	setupMailWebhookRoutes(p.Router, m.Service)
 	setupMailPreferenceRoutes(p.Router, m.Service)
 	setupMailPagesWithDeps(p.AdminPages, m.Service, m.assignables, assignment.NewStore(p.DB))
-	if p.Tools != nil {
-		if err := m.RegisterTools(p.Tools); err != nil {
-			panic("mail 工具注册失败: " + err.Error())
-		}
-	}
 }
 
 // setupMailTrackingRoutes 挂邮件追踪路由；它只由 Setup 调用。
@@ -334,15 +274,6 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	pages.Fragment().POST("/mail/automation/delete", mw.CasbinMiddlewareForPath("/api/mail/automation/delete"), mailPage.MailAutomationDelete).Name("admin.mail.automationDelete")
 	pages.Fragment().POST("/mail/automations/bulk-delete", mw.CasbinMiddlewareForPath("/api/mail/automation/delete"), mailPage.MailAutomationsBulkDelete).Name("admin.mail.automationsBulkDelete")
 	pages.Fragment().POST("/mail/automation/tick", mw.CasbinMiddlewareForPath("/api/mail/automation/tick"), mailPage.MailAutomationTick).Name("admin.mail.automationTick")
-}
-
-// RegisterTools 把 mail 的 MCP 工具注册到应用工具表。
-func (m *MailModule) RegisterTools(reg *mcp.Registry) error {
-	tools, err := MCPTools(m.Service)
-	if err != nil {
-		return err
-	}
-	return reg.RegisterAll(tools...)
 }
 
 // RegisterTaskHandlers 登记邮件相关队列处理器。

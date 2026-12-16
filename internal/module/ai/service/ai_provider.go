@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 
@@ -13,7 +14,6 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
-	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/crypto"
 	"go_wp/pkg/utils"
 )
@@ -241,6 +241,7 @@ const (
 // 查询失败必须按拒绝处理，不能静默放行未知码。
 type ScopeValidator func(ctx context.Context, perm string) bool
 
+// TokenIdentity 是令牌校验通过后的事实：权限判定与审计都沿这些字段走。
 type TokenIdentity struct {
 	TokenID int64
 	UserID  int64
@@ -249,18 +250,67 @@ type TokenIdentity struct {
 	Prefix string
 
 	Scopes []string
+
+	// Kind 是令牌种类（pat / acting_as）；acting_as 只用于会话级代调。
+	Kind string
+	// ProjectID 是令牌绑定的工程范围；空表示不限定到单一工程。
+	ProjectID string
+	// SessionID 是 acting_as 令牌关联的会话。
+	SessionID int64
 }
 
+// HasScope 判断令牌是否声明了某权限点。通配 "*" 放行到 Casbin 层再判定。
 func (t *TokenIdentity) HasScope(perm string) bool {
 	if t == nil || perm == "" {
 		return false
 	}
-	for _, s := range t.Scopes {
-		if s == perm {
+	for _, sc := range t.Scopes {
+		if sc == perm || sc == "*" {
 			return true
 		}
 	}
 	return false
+}
+
+// ActingAsTTL 是会话级代调令牌的有效期。
+const ActingAsTTL = 15 * time.Minute
+
+// IssueActingAs 签发一枚会话级短期代调令牌（kind=acting_as）。
+// 口令只回明文一次；库里只存哈希。工程绑定与过期时间一并写入。
+func (s *AccessTokenService) IssueActingAs(ctx context.Context, userID int64, projectID string, sessionID int64) (string, *TokenIdentity, error) {
+	if userID <= 0 {
+		return "", nil, aienums.Err(aienums.ErrUserRequired)
+	}
+	plain, prefix, hash, err := generateToken()
+	if err != nil {
+		return "", nil, err
+	}
+	expires := time.Now().Add(ActingAsTTL)
+	e := &aimodel.AIAccessTokenEntity{
+		Name:        "acting_as:" + strconv.FormatInt(sessionID, 10),
+		UserID:      userID,
+		TokenPrefix: prefix,
+		TokenHash:   hash,
+		Scopes:      aimodel.StringList{"*"},
+		Status:      int16(aienums.TokenStatusActive),
+		Kind:        "acting_as",
+		ProjectID:   strings.TrimSpace(projectID),
+		SessionID:   sessionID,
+		ExpiresAt:   &expires,
+	}
+	if err := s.tokens.Insert(ctx, e); err != nil {
+		return "", nil, err
+	}
+	return plain, &TokenIdentity{
+		TokenID:   e.ID,
+		UserID:    e.UserID,
+		Name:      e.Name,
+		Prefix:    e.TokenPrefix,
+		Scopes:    []string(e.Scopes),
+		Kind:      e.Kind,
+		ProjectID: e.ProjectID,
+		SessionID: e.SessionID,
+	}, nil
 }
 
 type AccessTokenService struct {
@@ -314,58 +364,13 @@ func (s *AccessTokenService) Create(ctx context.Context, req *aidto.TokenCreateR
 		TokenHash:   hash,
 		Scopes:      aimodel.StringList(scopes),
 		Status:      int16(aienums.TokenStatusActive),
+		Kind:        "pat",
 		ExpiresAt:   expiresAt,
 	}
 	if err := s.tokens.Insert(ctx, e); err != nil {
 		return nil, err
 	}
 	return &aidto.TokenCreateResp{Token: plain, Item: tokenItemOf(e)}, nil
-}
-
-// SetMcpEnabled 改写「对外接入点开关」这一项配置。
-//
-// 为什么在 service 而不是页面 handler：它是一次读-改-写（读整组 → 覆盖一个键 → 带版本号写回），
-// 属于业务写入而不是「页面拼装」。页面只该绑定 + 调一次 + 出口。
-//
-// 读整组再写回是 config 组接口的形状（SetGroup 收整份 Data），所以这里必须先把其它键原样带上，
-// 否则会把同一组里的其它配置抹掉。
-func (s *AccessTokenService) SetMcpEnabled(ctx context.Context, cfg sysconfigcontract.Service, enabled bool, updateBy int64) error {
-	if cfg == nil {
-		return aienums.Err(aienums.ErrInternal)
-	}
-	g, err := cfg.GetGroup(ctx, sysconfigcontract.GroupAI)
-	if err != nil {
-		return err
-	}
-	if g == nil {
-		return aienums.Err(aienums.ErrInternal)
-	}
-	data := make(map[string]any, len(g.Data)+1)
-	for k, v := range g.Data {
-		data[k] = v
-	}
-	data[sysconfigcontract.KeyMCPEnabled] = enabled
-	_, err = cfg.SetGroup(ctx, &sysconfigcontract.SetGroupReq{
-		GroupKey: sysconfigcontract.GroupAI,
-		Data:     data,
-		Version:  g.Version,
-		UpdateBy: updateBy,
-	})
-	return err
-}
-
-// McpEnabled 读当前开关；读不到一律按「关闭」处理（fail closed）——
-// 这是本站数据对外的出口，读不到配置时宁可对外不可用。
-func (s *AccessTokenService) McpEnabled(ctx context.Context, cfg sysconfigcontract.Service) bool {
-	if cfg == nil {
-		return false
-	}
-	g, err := cfg.GetGroup(ctx, sysconfigcontract.GroupAI)
-	if err != nil || g == nil {
-		return false
-	}
-	on, _ := g.Data[sysconfigcontract.KeyMCPEnabled].(bool)
-	return on
 }
 
 func (s *AccessTokenService) List(ctx context.Context, req *aidto.TokenListReq) ([]aidto.TokenItem, error) {
@@ -484,11 +489,14 @@ func (s *AccessTokenService) Verify(ctx context.Context, plain string) (*TokenId
 	}
 	_ = s.tokens.TouchUsed(ctx, row.ID)
 	return &TokenIdentity{
-		TokenID: row.ID,
-		UserID:  row.UserID,
-		Name:    row.Name,
-		Prefix:  row.TokenPrefix,
-		Scopes:  []string(row.Scopes),
+		TokenID:   row.ID,
+		UserID:    row.UserID,
+		Name:      row.Name,
+		Prefix:    row.TokenPrefix,
+		Scopes:    []string(row.Scopes),
+		Kind:      row.Kind,
+		ProjectID: row.ProjectID,
+		SessionID: row.SessionID,
 	}, nil
 }
 
@@ -544,6 +552,9 @@ func tokenItemOf(e *aimodel.AIAccessTokenEntity) aidto.TokenItem {
 		TokenPrefix:  e.TokenPrefix,
 		Scopes:       []string(e.Scopes),
 		Status:       e.Status,
+		Kind:         e.Kind,
+		ProjectID:    e.ProjectID,
+		SessionID:    e.SessionID,
 		ExpiresAt:    utils.NewJSONTimePtr(e.ExpiresAt),
 		LastUsedTime: utils.NewJSONTimePtr(e.LastUsedTime),
 		RevokedTime:  utils.NewJSONTimePtr(e.RevokedTime),

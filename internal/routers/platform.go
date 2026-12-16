@@ -153,12 +153,13 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 }
 
 var crossOriginBypassPatterns = []string{
+	// Open API v1 纯走 Bearer 令牌，不依赖 Cookie，不受跨站 Fetch Metadata 限制。
+	"/api/v1/",
 	"/api/site/payments/webhook/",
 	"/api/site/payments/external/report",
 	"/webhooks/mail/",
 	"/_t/u/",
 	"/analytics/collect",
-	"/mcp",
 }
 
 func buildCrossOriginProtectionMiddleware() web.Middleware {

@@ -291,10 +291,9 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 	},
 
 	"badge-": {
-		site: "admin/ai/mcp.html `badge-{{if .McpEnabled}}ok{{else}}mute{{end}}`（模板按开关事实选档）；" +
-			"admin/ai/components/provider_card.html `badge-{{if eq p.Status 1}}ok{{else}}warn{{end}}`（按启用状态事实选档）；" +
+		site: "admin/ai/components/provider_card.html `badge-{{if eq p.Status 1}}ok{{else}}warn{{end}}`（按启用状态事实选档）；" +
 			"admin/ai/sessions.html `badge-{{if eq e.Kind \"user\"}}info{{else if eq e.Kind \"assistant\"}}ok{{else if eq e.Kind \"tool\"}}warn{{end}}`（按事件种类事实选档，" +
-			"原先 Go 侧的 mcpSwitchTone / providerStatusTone / sessionEventTone 已删 —— 颜色分支归模板）；" +
+			"原先 Go 侧的 providerStatusTone / sessionEventTone 已删 —— 颜色分支归模板）；" +
 			"admin/purchase/drawers/purchase_receipt.html:44 `badge-{{l.OutstandingTone}}`；" +
 			"admin/mail/mail_campaign.html:126 `badge-{{p.StatusTone}}`；" +
 			"admin/order/orders.html:41 `classList(sprintf(\"badge badge-%s\", enumTone(\"orderStatus\", sv)), ...)`、admin/order/returns.html:44 `badge-{{enumTone(\"returnStatus\", ...)}}`" +

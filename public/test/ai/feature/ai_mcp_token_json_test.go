@@ -32,10 +32,9 @@ func newTokenPanelEnv(t *testing.T) (*aihttp.TokenHandle, *aiservice.AccessToken
 	db := support.NewMigratedPGTestDB(t)
 	applyProductionSchema(t, db)
 
-	tokens := aiservice.NewAccessTokenService(db, func(_ context.Context, p string) bool { return p != "" }, alwaysActiveAdmins{})
+	tokens := aiservice.NewAccessTokenService(db, func(_ context.Context, p string) bool { return p != "" }, stubActiveAdmins{})
 	// handler 从 web.Ctx 上取当前用户；测试直接把它固定成同一个账号。
-	// 配置端口只服务 /token/toggle（对外接入点开关），这条路径用不到，留 nil。
-	th := aihttp.NewTokenHandle(tokens, nil)
+	th := aihttp.NewTokenHandle(tokens)
 	return th, tokens, db
 }
 
@@ -200,3 +199,8 @@ func TestMcpTokenRevokeRejectsMissingID(t *testing.T) {
 		t.Fatalf("缺 id 应为 400，实际 %d：%s", rec.Code, rec.Body.String())
 	}
 }
+
+// stubActiveAdmins 是令牌归属账号状态桩：测试账号始终视为启用。
+type stubActiveAdmins struct{}
+
+func (stubActiveAdmins) AdminActive(context.Context, uint64) (bool, error) { return true, nil }

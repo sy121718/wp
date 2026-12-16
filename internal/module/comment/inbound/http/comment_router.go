@@ -4,10 +4,8 @@ import (
 	"time"
 
 	commentcontract "go_wp/internal/module/comment/contract"
-	commentmcp "go_wp/internal/module/comment/inbound/mcp"
 	commentservice "go_wp/internal/module/comment/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
@@ -91,14 +89,4 @@ func (m *CommentModule) Setup() {
 		pubWrite := p.Router.Group("/api/site/comments", m.publicMiddleware...)
 		pubWrite.POST("", mw.RequestRateLimitMiddleware(10, time.Minute), handle.PublicSubmit)
 	}
-	if p.Tools != nil {
-		if err := m.RegisterTools(p.Tools); err != nil {
-			panic("comment 工具注册失败: " + err.Error())
-		}
-	}
-}
-
-// RegisterTools 把 comment 的 MCP 工具注册到应用工具表。
-func (m *CommentModule) RegisterTools(reg *mcp.Registry) error {
-	return commentmcp.RegisterCommentTools(reg, m.Service)
 }

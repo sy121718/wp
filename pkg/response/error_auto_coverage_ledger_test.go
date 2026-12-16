@@ -9,9 +9,8 @@ import (
 )
 
 var stateAssertionGapBaseline = map[string]bool{
-	"blueprint":    true,
-	"build":        true,
-	"presentation": true,
+	"blueprint": true,
+	"build":     true,
 }
 
 var statusAssertionMarkers = []string{

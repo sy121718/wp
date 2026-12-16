@@ -1,21 +1,20 @@
-{* admin/ai/mcp.html — 「MCP 与外部访问」页。
+{* admin/ai/mcp.html — 「开放 API 令牌」页。
 
    结构：页头动作（接入设置 / 生成令牌）→ 访问令牌列表。
-   接入地址、开关与可用工具收进「接入设置」抽屉；生成令牌表单收进「生成令牌」抽屉。
+   接入地址收进「接入设置」抽屉；生成令牌表单收进「生成令牌」抽屉。
    令牌区块的标记只有一份，在 ai/mcp_tokens.html，本页 {{include}} 它。
 
    三个写动作（开关 / 生成 / 撤销）都走 /api/ai/token/*，回 Jet HTML 片段：
    开关换回抽屉内的状态与按钮，生成回一次性明文并把新行 OOB 插进页面列表，
    撤销把那行换成已撤销事实。
 
-   上下文需要：Endpoint / McpEnabled / ScopeOptions（Code + Label）/
-   Tools（toolRow），以及共享渲染基础设施注入的 t 与 csrf_token。 *}
+   上下文需要：Endpoint / ScopeOptions（Code + Label），以及共享渲染基础设施注入的 t 与 csrf_token。 *}
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/list_shell.html"}}
 
-{{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("aiMcpTitle", "MCP 与外部访问") }}{{end}}{{end}}
-{{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("aiMcpTitle", "MCP 与外部访问") }}{{end}}{{end}}
+{{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("aiMcpTitle", "开放 API 令牌") }}{{end}}{{end}}
+{{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("aiMcpTitle", "开放 API 令牌") }}{{end}}{{end}}
 {{block body()}}
 
 <div class="stack">
@@ -39,58 +38,12 @@
 </div>
 
 {{if !isset(.MineOnly) || !.MineOnly}}
-{* ===== 接入设置抽屉：地址、开关、可用工具 ===== *}
+{* ===== 接入设置抽屉：Open API v1 接入地址 ===== *}
 <template id="tpl-mcp-endpoint">
     <div class="stack">
         <div class="form-group">
             <span class="form-label">{{t("aiMcpEndpTitle", "接入地址")}}</span>
             <p><code>{{.Endpoint}}</code></p>
-        </div>
-
-        {* 开关：默认关闭。它是本站数据对外的出口，必须由人显式打开 ——
-           关闭时端点对任何请求都回 404（不是 403：探测者不该知道这里有个可以打开的东西）。
-           开关有**两类**文案，渲染期各写一份：
-             · 徽标（状态）：已开启 / 已关闭
-             · 按钮（动作）：关闭接入 / 开启接入 —— 动作名不是状态名，混用会把按钮写成
-               「已开启」，用户看不出点它会做什么。 *}
-        <div class="action-row" id="mcp-switch">
-            {{yield badgeOpen(tone=(.McpEnabled) ? "ok" : "mute")}}{{if .McpEnabled}}{{t("aiMcpSwOn", "已开启")}}{{else}}{{t("aiMcpSwOff", "已关闭")}}{{end}}{{yield badgeClose()}}
-            <form class="inline-form" data-write
-                  hx-post="/api/ai/token/toggle" hx-target="#mcp-switch" hx-swap="outerHTML" hx-sync="this:drop">
-                <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
-                <input type="hidden" name="enabled" value="{{if .McpEnabled}}0{{else}}1{{end}}">
-                <button type="submit" data-requires-js hidden disabled class="btn btn-sm{{if .McpEnabled}} btn-danger{{else}} btn-primary{{end}}"{{if not .McpEnabled}} hx-confirm="{{t("aiMcpSwConfirm", "确认开启对外接入？开启后，持有令牌的外部客户端可以读取本站业务数据。")}}"{{end}}>
-                    {{if .McpEnabled}}{{t("aiMcpSwDisable", "关闭接入")}}{{else}}{{t("aiMcpSwEnable", "开启接入")}}{{end}}
-                </button>
-            </form>
-        </div>
-
-        <div class="form-group">
-            {{if .Tools}}
-            <details class="scope-picker">
-                <summary>{{t("aiMcpToolSec", "可用工具")}}（{{len(.Tools)}}）</summary>
-                <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiMcpToolSec", "可用工具")}}">
-                    <table class="data-table">
-                        <thead><tr>
-                            <th>{{t("aiMcpToolColNm", "工具")}}</th>
-                            <th>{{t("aiMcpToolDesc", "说明")}}</th>
-                            <th>{{t("aiMcpToolPerm", "所需权限")}}</th>
-                        </tr></thead>
-                        <tbody>
-                        {{range .Tools}}
-                            <tr>
-                                <td data-label="{{t("aiMcpToolColNm", "工具")}}"><code>{{.Name}}</code></td>
-                                <td data-label="{{t("aiMcpToolDesc", "说明")}}">{{.Description}}</td>
-                                <td data-label="{{t("aiMcpToolPerm", "所需权限")}}"><code>{{.Permission}}</code></td>
-                            </tr>
-                        {{end}}
-                        </tbody>
-                    </table>
-                </div>
-            </details>
-            {{else}}
-            <p class="form-hint">{{t("aiMcpToolEmpty", "没有注册任何工具。")}}</p>
-            {{end}}
         </div>
     </div>
 </template>

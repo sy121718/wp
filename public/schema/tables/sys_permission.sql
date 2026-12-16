@@ -349,7 +349,6 @@ INSERT INTO public.sys_permission VALUES
 	(311, 'ai:token_list', '外部访问令牌查看', 'ai', '/api/ai/token/list', 'GET', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(312, 'ai:token_revoke', '外部访问令牌撤销', 'ai', '/api/ai/token/revoke', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08') ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_permission VALUES
-	(313, 'ai:token_toggle', '对外接入点开关', 'ai', '/api/ai/token/toggle', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(333, 'comment:list', '评论审核列表', 'comment', '/api/comment/list', 'GET', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(334, 'comment:review', '评论批量审核', 'comment', '/api/comment/review', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(382, 'inventory:stock_alert', '库存预警', 'inventory', '/api/inventory/stock/alert', 'GET', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
@@ -592,7 +591,8 @@ INSERT INTO public.sys_permission VALUES
 	(767, 'project:theme_preset', '套用主题预设', 'project', '/api/theme/preset', 'POST', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
 	(768, 'project:theme_export', '导出主题设置', 'project', '/api/theme/export', 'GET', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
 	(769, 'project:theme_import', '导入主题设置', 'project', '/api/theme/import', 'POST', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
-	(770, 'project:theme_copy', '复制主题设置', 'project', '/api/theme/copy', 'POST', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00')
+	(770, 'project:theme_copy', '复制主题设置', 'project', '/api/theme/copy', 'POST', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
+	(771, 'openapi:read', '开放 API 发现', 'openapi', '/api/v1/capabilities.json', 'GET', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
 

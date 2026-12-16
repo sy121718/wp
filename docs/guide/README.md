@@ -62,7 +62,7 @@ bash scripts/check-i18n-keys-seeded.sh
 
 ```text
 internal/module/<mod>/   模块（contract/dto/enums/model/service/inbound[/outbound]）
-internal/routers/        组合根：显式 New/Link/Setup、路由与 MCP 注册
+internal/routers/        组合根：显式 New/Link/Setup、路由注册
 pkg/web/                 请求底座与 Result 出口（Ctx.View/Fragment/Block、OK/Success/Err）
 pkg/view/                视图装配（InstallOnRouter）与 Jet 失败出口
 pkg/view/ui/             公共后台模板、控件与资产（唯一 UI 实现）

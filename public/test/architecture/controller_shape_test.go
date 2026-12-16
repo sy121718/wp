@@ -25,7 +25,6 @@ var pendingControllerQuery = map[string]bool{}
 var pendingControllerMethods = map[string]bool{
 	"internal/module/admin/inbound/http/admin_router.go:SetupRoutes":                           true,
 	"internal/module/admin/inbound/http/admin_router.go:setupAdminPages":                       true,
-	"internal/module/ai/inbound/http/ai_router.go:setupAIRoutes":                               true,
 	"internal/module/content/inbound/http/content_router.go:registerContentPages":              true,
 	"internal/module/masterdata/inbound/http/masterdata_handle.go:MasterDataChangesPage":       true,
 	"internal/module/order/inbound/http/order_create_handle.go:render":                         true,

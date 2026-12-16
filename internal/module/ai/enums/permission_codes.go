@@ -28,7 +28,6 @@ const (
 	AITokenCreate              = "ai:token_create"
 	AITokenList                = "ai:token_list"
 	AITokenRevoke              = "ai:token_revoke"
-	AITokenToggle              = "ai:token_toggle"
 
 	// AIToolCallList 是工具调用审计页与只读列表接口的权限点。
 	// 审计流水里有参数摘要与结果摘要，属于运营可见面，单独成点，不借 token_list。

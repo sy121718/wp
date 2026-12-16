@@ -13,7 +13,6 @@ internal/module/<mod>/
   service/       业务规则、校验、事务边界、聚合与查询（交业务事实）
   inbound/http/  <mod>_router.go 路由 + <domain>_handle.go 处理器
   inbound/tasks/ 后台循环：模块返回任务描述，启停归组合根
-  inbound/mcp/   AI 工具（读 mcp.New、写 mcp.NewWrite）
   outbound/      仅外部系统适配器
 ```
 
@@ -92,7 +91,7 @@ func (m *InventoryModule) Tasks() []lifecycle.BackgroundTask {
 
 - `New<Mod>Module` 只构造本模块 service 与句柄；**不**查找服务、不注册全局工厂。
 - `Link(Deps)` 接「后构造模块」或真实环；`Config` 的必填回接函数由组合根显式赋值。
-- `Setup()` 是唯一挂载出口：路由、MCP、后台任务、副作用都由模块自己完成。
+- `Setup()` 是唯一挂载出口：路由、后台任务、副作用都由模块自己完成。
 - 组合根 `internal/routers` 按顺序调用 `New*Module`、`Link` 与 `Setup()`：
 
 ```go

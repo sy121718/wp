@@ -9,7 +9,7 @@ import (
 )
 
 func TestTokenHandleIsSuperAdminRejectsNonZeroWithoutAdminSession(t *testing.T) {
-	h := NewTokenHandle(nil, nil)
+	h := NewTokenHandle(nil)
 
 	// 未登录：uid=0 必为 false。
 	anonReq := httptest.NewRequest(http.MethodPost, "/api/ai/token/purge-revoked", nil)

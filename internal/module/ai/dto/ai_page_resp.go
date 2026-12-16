@@ -2,18 +2,16 @@ package aidto
 
 import "go_wp/pkg/utils"
 
-// McpPageResp 是 MCP 页的整页数据。
+// McpPageResp 是开放 API 令牌页的整页数据。
 //
 // 这里没有 Title / Lead：页面标题与导语是界面文案，归模板用全局 t 取词
 // （布局的 <title> 兜底会直接渲染 .title，塞进来就是把裸 key 端上屏）。
 type McpPageResp struct {
 	Endpoint     string
 	Tokens       []any
-	Tools        []any
 	ScopeOptions []any
 	// ScopeGroups 与 ScopeOptions 同源，只是按模块前缀分好组，供复选清单分组显示。
 	ScopeGroups []any
-	McpEnabled   bool
 
 	// MineOnly 为真时只显示当前登录人的令牌，且不提供全站接入开关与工具清单。
 	MineOnly bool
@@ -23,13 +21,6 @@ type McpPageResp struct {
 	HideRevoked bool
 	// PanelURL 是面板自身地址：隐藏开关按它重取整块面板。
 	PanelURL string
-}
-
-// ToolRow 是 MCP 接入页工具清单里的一行。
-type ToolRow struct {
-	Name        string
-	Description string
-	Permission  string
 }
 
 // ScopeOption 是 MCP 接入页的权限点选项。

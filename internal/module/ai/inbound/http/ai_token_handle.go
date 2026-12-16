@@ -1,15 +1,12 @@
 package aihttp
 
 import (
-	"strings"
-
 	"go_wp/internal/middleware/builtin"
 	"go_wp/pkg/web"
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
-	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
@@ -19,20 +16,18 @@ import (
 const (
 	aiTokenCreatedTemplate = "admin/ai/components/mcp_token_created.html"
 	aiTokenRowTemplate     = "admin/ai/components/mcp_token_row.html"
-	aiMcpSwitchTemplate    = "admin/ai/components/mcp_switch_result.html"
 	// aiTokenPanelTemplate 是整块令牌面板：清理已撤销后按同一个片段换回，行数与提示自然同步。
 	aiTokenPanelTemplate = "admin/ai/components/mcp_tokens.html"
 )
 
-// TokenHandle 是访问令牌与对外接入点开关的读写入口。
+// TokenHandle 是访问令牌的读写入口。
 type TokenHandle struct {
-	svc    *aiservice.AccessTokenService
-	config sysconfigcontract.Service
+	svc *aiservice.AccessTokenService
 }
 
-// NewTokenHandle 构造令牌句柄：配置端口是构造型依赖（对外接入点开关存在 AI 配置组里）。
-func NewTokenHandle(svc *aiservice.AccessTokenService, cfg sysconfigcontract.Service) *TokenHandle {
-	return &TokenHandle{svc: svc, config: cfg}
+// NewTokenHandle 构造令牌句柄。
+func NewTokenHandle(svc *aiservice.AccessTokenService) *TokenHandle {
+	return &TokenHandle{svc: svc}
 }
 
 // isSuperAdmin 仅超管拥有全站令牌查看、签发默认全站回显与全站清理权限。
@@ -215,40 +210,9 @@ func hasRevokedToken(rows []aidto.TokenItem) bool {
 // panelPath 是面板自身地址：本人视图回自己的页，全站视图回接入页。
 func panelPath(c *web.Ctx, all bool) string {
 	if all {
-		return "/admin/ai/mcp"
+		return "/admin/ai/tokens"
 	}
 	return "/admin/my/ai-tokens"
-}
-
-// SetMcpEnabled 开关对外接入点，并把开关后的状态回成片段。
-func (h *TokenHandle) SetMcpEnabled(c *web.Ctx) {
-	if h.svc == nil || h.config == nil {
-		aiErrExit(c, aienums.Err(aienums.ErrInternal))
-		return
-	}
-	c.SetHeader("Cache-Control", "no-store")
-	body, err := binding.ParseForm[aidto.McpToggleReq](c)
-	if err != nil {
-		aiWriteBadInput(c)
-		return
-	}
-	enabled := strings.TrimSpace(body.Enabled) == "1"
-	if err := h.svc.SetMcpEnabled(c.Request().Context(), h.config, enabled, userID(c)); err != nil {
-		aiErrExit(c, err)
-		return
-	}
-	pageview.RenderFragment(c, aiMcpSwitchTemplate, map[string]any{
-		"Key":     mcpSwitchKey(enabled),
-		"Enabled": enabled,
-	})
-}
-
-// mcpSwitchKey 按开关后的状态选结果词条。
-func mcpSwitchKey(enabled bool) string {
-	if enabled {
-		return aienums.McpSwitchOnDone
-	}
-	return aienums.McpSwitchOffDone
 }
 
 func tokenRows(items []aidto.TokenItem) []aidto.TokenRow {

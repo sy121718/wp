@@ -13,7 +13,6 @@ import (
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
-	"go_wp/pkg/mcp"
 	"go_wp/public/test/support"
 )
 
@@ -347,50 +346,5 @@ func TestSessionIsolatedByOwner(t *testing.T) {
 	}
 	if count != 1 {
 		t.Fatalf("同一把 key 应只有 1 条会话，实际 %d", count)
-	}
-}
-
-func TestToolIdempotencyIsolatedByActor(t *testing.T) {
-	_, db := newAISessionService(t)
-	store := aiservice.NewToolIdempotencyStore(db)
-
-	const (
-		alice int64 = 2001
-		bob   int64 = 2002
-		tool        = "inventory.adjust"
-		key         = "retry-1"
-	)
-	ctxFor := func(uid int64) context.Context { return mcp.WithUserID(context.Background(), uid) }
-
-	if err := store.Save(ctxFor(alice), tool, key, mcp.Result{Text: "ALICE-RESULT"}); err != nil {
-		t.Fatalf("Alice 落幂等记录失败: %v", err)
-	}
-
-	if res, ok, err := store.Lookup(ctxFor(bob), tool, key); err != nil {
-		t.Fatalf("Bob 查幂等记录出错: %v", err)
-	} else if ok {
-		t.Fatalf("Bob 命中了 Alice 的幂等记录（result=%q）—— 跨用户回放，且他的写不会真的执行", res.Text)
-	}
-
-	if res, ok, err := store.Lookup(ctxFor(alice), tool, key); err != nil {
-		t.Fatalf("Alice 查幂等记录出错: %v", err)
-	} else if !ok || res.Text != "ALICE-RESULT" {
-		t.Fatalf("Alice 应命中自己的记录，实际 ok=%v result=%q", ok, res.Text)
-	}
-
-	if err := store.Save(ctxFor(bob), tool, key, mcp.Result{Text: "BOB-RESULT"}); err != nil {
-		t.Fatalf("Bob 用同一 key 落记录失败（唯一约束未按主体分作用域）: %v", err)
-	}
-	if res, ok, _ := store.Lookup(ctxFor(bob), tool, key); !ok || res.Text != "BOB-RESULT" {
-		t.Fatalf("Bob 应读到自己那条，实际 ok=%v result=%q", ok, res.Text)
-	}
-
-	var count int64
-	if err := db.Table("ai_tool_idempotency").
-		Where("tool_name = ? AND idem_key = ?", tool, key).Count(&count).Error; err != nil {
-		t.Fatalf("统计幂等记录失败: %v", err)
-	}
-	if count != 2 {
-		t.Fatalf("同一 (tool,key) 在两个 actor 下应有 2 条记录，实际 %d", count)
 	}
 }

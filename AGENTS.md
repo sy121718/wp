@@ -20,7 +20,7 @@ Model      internal/module/<mod>/model    本模块表访问
 - `internal/templates/**` 里现有的 Go（Jet 引擎适配 `jet_adapter.go`、嵌入 `*_embed.go`；Jet 引擎与模板函数在 `pkg/view/jet/` 的 `jet_render.go`、`funcs.go`）属**共享渲染基础设施**，不是业务后端代码，也不是可以在模板目录里写业务逻辑的许可。
 - 前端开发体验对标 Laravel Blade 的易用性（模板继承 / 布局 / 组件复用 / 全局取词 / 表单与统一交互能力）。这只是**体验目标**，不引入 Laravel 依赖、不照搬其全部功能、不在本仓再加一层包装链。
 - 依赖方向单向：`cmd → routers → module/* → pkg/*`；`pkg` 不 import `internal`；`contract` 不被越级穿透。
-- **启动层显式构造与接线**：`internal/routers` 负责平台基础、服务构造顺序、跨模块契约端口、HTTP/MCP 注册及生命周期。Service 构造函数接收数据库与实际契约依赖，在模块内部组合 Model；路由函数只接成品服务及实际挂载参数。组合根可以依赖 service/outbound，不直接依赖业务 model/dto。
+- **启动层显式构造与接线**：`internal/routers` 负责平台基础、服务构造顺序、跨模块契约端口、HTTP 注册及生命周期。Service 构造函数接收数据库与实际契约依赖，在模块内部组合 Model；路由函数只接成品服务及实际挂载参数。组合根可以依赖 service/outbound，不直接依赖业务 model/dto。
 
 ## 语言
 
@@ -53,7 +53,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 |---|---|
 | 后台页面与局部界面请求 | 控制器指定真实 Jet 模板 + 业务 data，返回 HTML；完整页面与局部更新复用同一份区域结构 |
 | 界面请求失败 | 真实状态码 + Jet 错误模板；局部失败只进入发起宿主声明的错误区，保留输入 |
-| 数据消费者（外部 API、MCP、编辑器结构化数据） | JSON `{code, message, data}` + 真实状态码 |
+| 数据消费者（外部 API、编辑器结构化数据） | JSON `{code, message, data}` + 真实状态码 |
 | 独立文档与字节流（编译预览、下载、图片、SSE、采集 204） | 各自明确协议；已写 body 后用 `response.ErrHandled` 表示已处理 |
 
 - 浏览器链接/表单 → Controller 原生绑定与基础校验 → Service → Controller 选模板并传业务事实 → HTMX 更新 Jet 声明的区域。
@@ -78,7 +78,6 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | contract | 接口 + 不可变 DTO（优先用 Go 类型别名 `type Xxx = dto.Xxx` 直透，减少结构体拷贝；跨模块读口优先提供轻量 `Basic` 投影的 `ByIDs`/`BySKUs`/`ListAllBasic` 批量方法） | import 别人的 service/model、反向依赖 builder/core、**在跨模块 contract 接口上引入泛型参数** |
 | enums | 枚举、**业务错误声明**（key + 状态码；文案归词库，声明里不抄中文） | 取词、拼句；**不要求登记按钮/标题等界面 key** |
 | inbound/http | `pkg/web` / `pkg/binding` 原生绑定 DTO → 调 service → 页面渲染、局部片段或 JSON 出口（同一模块统一主 Handle，不按“页面 vs JSON”拆成 `*Handle` / `*PageHandle`） | 第二段业务逻辑、拼 map/串/前端 URL、取词、编译归一；直接 import `model`/`gorm`/`pkg/casbin`；私造 `run*Write`/`bind*Form`/`toAnySlice` 薄包装 |
-| inbound/mcp | 工具定义与参数校验 | 重抄 dto 字段表、直连 model |
 | outbound | 外部系统适配与真环断环适配 | 业务规则；非真环/单向依赖时为传字段强造二传手适配包 |
 
 - **界面 key 与业务模块无关**：模板直接写 UI key + 中文兜底，用全局 `t` / `tf`。**不在模块 enums 里登记按钮/标题这类界面 key**，也不从 handler/service 传翻译函数、不提前取词。
@@ -90,7 +89,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 | 包 | 只准 | 一律禁止 |
 |---|---|---|
-| routers | 平台装配、显式服务构造、跨模块契约接线、HTTP/MCP 注册与生命周期 | 业务逻辑、SQL、直接 import 业务 dto/model |
+| routers | 平台装配、显式服务构造、跨模块契约接线、HTTP 注册与生命周期 | 业务逻辑、SQL、直接 import 业务 dto/model |
 | view（`pkg/view`） | 视图结果、成功/失败出口、页面/局部渲染与公共上下文注入、Jet 失败出口 | 业务语义、数据派生、Go 拼界面 HTML |
 | text | 按请求语言注入 `t`/`tf`/`tn` 与语言上下文（**共享渲染基础设施**）、`FactOf` 判定 | 业务语义、读模型、替业务拼成品句 |
 | builder/** | 构建期编译与组件；`builder/publish` 是应用侧发布适配层（把应用编译、守卫解析、主题合并、站点语言与路由快照注入 `pkg/publish`） | 控制面 DB 写、访客请求处理；发布内核实现与反向 import build/artifact |
@@ -156,7 +155,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 5. **确定性构建**：同一输入产生相同 Artifact 字节。
 6. **冻结边界不可越权**：模块、组件、协议各有负责与禁止范围（[internal/module/CLAUDE.md](internal/module/CLAUDE.md)、[internal/templates/CLAUDE.md](internal/templates/CLAUDE.md)）。
 7. **构建期数据源依赖方向**：共享形状在 `pkg/builder/source`；契约包不得反向 import `builder/core`（`scripts/check-contract-deps.sh` 判传递闭包）。
-8. **模块自装配 + 显式组合根**：模块在 `inbound/http/<mod>_router.go` 暴露 `New<Mod>Module` 与 `Setup`；构造函数组合本模块 Model，跨模块依赖用明确契约参数传入。真环/晚接端口收成一个 `Link(Deps)`，后构造模块的 Config 必填回接函数。模块 `Setup` 只接平台句柄与必要的页面读口，路由、MCP、任务与副作用由模块自己挂载。应用组合根只按顺序调用模块入口、分发共享实例、接真环并统一启停任务；不查找服务、不注册全局工厂。不得恢复反射容器、包级自动装配、进程级全局单例或统一业务服务参数袋。`pkg/platform` 只承载平台句柄；模块 `Deps` 直接声明 `Platform *platform.Platform` 与所需的只读契约（如工程读口 `Projects projectcontract.ProjectReader`），业务服务一律在模块自己的 `Deps` 里逐个声明。
+8. **模块自装配 + 显式组合根**：模块在 `inbound/http/<mod>_router.go` 暴露 `New<Mod>Module` 与 `Setup`；构造函数组合本模块 Model，跨模块依赖用明确契约参数传入。真环/晚接端口收成一个 `Link(Deps)`，后构造模块的 Config 必填回接函数。模块 `Setup` 只接平台句柄与必要的页面读口，路由、任务与副作用由模块自己挂载。应用组合根只按顺序调用模块入口、分发共享实例、接真环并统一启停任务；不查找服务、不注册全局工厂。不得恢复反射容器、包级自动装配、进程级全局单例或统一业务服务参数袋。`pkg/platform` 只承载平台句柄；模块 `Deps` 直接声明 `Platform *platform.Platform` 与所需的只读契约（如工程读口 `Projects projectcontract.ProjectReader`），业务服务一律在模块自己的 `Deps` 里逐个声明。
 9. **引擎不认识业务**：模块分层单向为「基础层（`project` / `i18n` / `media` / `sysconfig` / `admin`） ← 站点引擎（`block` / `contenttemplate` ← `page` / `presentation` / `navigation` / `publication`） ← 通用能力（`comment` / `masterdata`） ← 业务模块（`product` / `content` / `inventory` / `order` / `user` / `cart` / `membership` / `purchase` 等）」。站点引擎与通用能力的 `service` 层不得 `import` 具体业务模块的包；引擎需要业务数据源、引用反查、影响面查询或实体类型时，由下层定义只读端口或登记口，由上层/业务模块在组合根（`internal/routers`）主动登记。
 
 > 控制面的后台页面与局部界面由 Jet 实时渲染；访客完整页面仍静态，只有明确业务区域使用固定模板，不执行任意页面文档。
@@ -176,7 +175,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 - 主键：对外实体 uuid（应用层生成）；纯内部流水与字典 bigint identity；只增分区流水用 UUIDv7。
 - 鉴权只读数据库：`pkg/casbin` 的 p 策略用 (路径, 方法) enforce，`sys_permission` 是权限码目录（后台授权界面读它）。**代码里不写权限码**——路由注册只声明 handler 与中间件，`*web.Router` 不带权限参数（协议由 `.Scene()/.Page()/.Fragment()/.JSON()` 链式声明），也没有 Declare* / 启动期核对链。
   - 新入口的权限由数据库数据决定：人工（或 AI 开发时自己）在 `sys_permission` + `sys_casbin_rule` 各补一行；漏了就是该入口对所有角色 403（含超管），由 `check-permission-gaps.sh` 拦住。
-  - MCP/外部入口用密钥鉴权，不参与权限码；`/api/site/**` 是访客面，走访客会话、CSRF 与限流。
+  - Open API v1 入口用 Bearer 令牌鉴权，按令牌 scope ∩ 账号权限判定；`/api/site/**` 是访客面，走访客会话、CSRF 与限流。
 - RLS 顺序：先包 `pkg/rls.InProjectScope` → 再把连接角色换成非超级 → 最后 `require_rls_role=true`。
 - 聚合口径：同一屏上的两个数字若回答同一批行，筛选条件抽成共享常量；多序列共用横轴时聚合粒度必须一致且由调用方统一传；桶键读回来必须还是同一时刻（`AT TIME ZONE 'UTC'` 写两遍，`::date` 不用）。
 

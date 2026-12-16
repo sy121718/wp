@@ -459,22 +459,6 @@
       "remark": "enums/ai_msg.go: MsgStatusChanged"
     },
     {
-      "key": "MsgMcpBadToken",
-      "value": "访问令牌无效",
-      "scope": "response",
-      "httpCode": 401,
-      "category": "ai",
-      "remark": "inbound/http/ai_handle.go: MCP JSON-RPC error（与 ai.err.tokenInvalid 同文案，界面域 key）"
-    },
-    {
-      "key": "MsgMcpRunFail",
-      "value": "工具执行失败",
-      "scope": "response",
-      "httpCode": 500,
-      "category": "ai",
-      "remark": "inbound/http/ai_handle.go: MCP JSON-RPC content text（与 ai.err.toolRunFailed 同文案，界面域 key）"
-    },
-    {
       "key": "aiActionDisable",
       "value": "停用",
       "scope": "admin_ui",
@@ -1363,108 +1347,12 @@
       "remark": "admin/ai/mcp.html: 接入地址小节"
     },
     {
-      "key": "aiMcpSwConfirm",
-      "value": "确认开启对外接入？开启后，持有令牌的外部客户端可以读取本站业务数据。",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/mcp.html: 开启前的二次确认（不可逆后果要说清）"
-    },
-    {
-      "key": "aiMcpSwDisable",
-      "value": "关闭接入",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/mcp.html: 按钮：关闭"
-    },
-    {
-      "key": "aiMcpSwEnable",
-      "value": "开启接入",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/mcp.html: 按钮：开启"
-    },
-    {
-      "key": "aiMcpSwOff",
-      "value": "已关闭",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/mcp.html: 开关状态徽标：关"
-    },
-    {
-      "key": "aiMcpSwOffDone",
-      "value": "已关闭对外接入点（最晚 5 秒后对任何请求回 404）",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/mcp.html: 关闭后的回执"
-    },
-    {
-      "key": "aiMcpSwOn",
-      "value": "已开启",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/mcp.html: 开关状态徽标：开"
-    },
-    {
-      "key": "aiMcpSwOnDone",
-      "value": "已开启对外接入点（最迟 5 秒后生效）",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/mcp.html: 开启后的回执"
-    },
-    {
       "key": "aiMcpTitle",
-      "value": "MCP 与外部访问",
+      "value": "开放 API 令牌",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/mcp.html: 页面标题"
-    },
-    {
-      "key": "aiMcpToolColNm",
-      "value": "工具",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/mcp.html: 工具表头"
-    },
-    {
-      "key": "aiMcpToolDesc",
-      "value": "说明",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/mcp.html: 工具说明表头"
-    },
-    {
-      "key": "aiMcpToolEmpty",
-      "value": "当前没有注册工具（装配期未注册任何模块的工具）。",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/mcp.html: 工具空态"
-    },
-    {
-      "key": "aiMcpToolPerm",
-      "value": "所需权限点",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/mcp.html: 工具权限表头"
-    },
-    {
-      "key": "aiMcpToolSec",
-      "value": "可用工具",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/mcp.html: 工具小节标题"
     },
     {
       "key": "aiModelsAddRow",

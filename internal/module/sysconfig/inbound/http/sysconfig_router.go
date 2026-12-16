@@ -1,12 +1,12 @@
 package sysconfighttp
 
 import (
-	"net/http"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/i18n"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"net/http"
 )
 
 // RegisterI18nValueLoader 把系统配置接成 i18n 的运行期读数来源；服务构造后由启动层调用一次。

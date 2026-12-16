@@ -14,6 +14,8 @@ func Manifest() modulekit.Manifest {
 			"ai_provider",
 			"ai_session",
 			"ai_tool_call_log",
+			"api_idempotency",
+			"ai_pending_action",
 		},
 		I18nShards: []string{"ai"},
 	}

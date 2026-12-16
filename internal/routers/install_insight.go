@@ -43,8 +43,7 @@ func (a *assembly) installInsight(w *moduleWiring) {
 	})
 	w.seo = seoMod
 	w.ai = aihttp.NewAIModule(aihttp.AIDeps{
-		Platform: w.platform, Secret: w.secret, Tools: a.toolReg, Settings: settings,
-		PermIndex:     buildPermIndexFromPolicy(),
+		Platform: w.platform, Secret: w.secret, Settings: settings,
 		PermDirectory: w.admin.Service,
 		Admins:        w.admin.Service,
 		AdminStates:   w.admin.Service,

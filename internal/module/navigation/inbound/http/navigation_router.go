@@ -9,30 +9,14 @@ import (
 	buildcontract "go_wp/internal/module/build/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
-	navigationmcp "go_wp/internal/module/navigation/inbound/mcp"
 	navigationservice "go_wp/internal/module/navigation/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/web"
 )
-
-// RegisterNavigationTools 注册导航工具（读 + 写）。
-func RegisterNavigationTools(tools *mcp.Registry, svc navigationcontract.NavigationService) {
-	if tools == nil || svc == nil {
-		return
-	}
-	navTools, err := navigationmcp.Tools(svc, svc)
-	if err != nil {
-		panic("导航工具装配失败：" + err.Error())
-	}
-	if err := tools.RegisterAll(navTools...); err != nil {
-		panic("导航工具注册失败：" + err.Error())
-	}
-}
 
 // NavigationDeps 是 navigation 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type NavigationDeps struct {
@@ -96,9 +80,6 @@ func (m *NavigationModule) Setup() {
 	p := m.platform
 	setupNavigationAPI(p.API, m.Service)
 	setupNavigationPages(p.AdminPages, m.Service, m.projects, m.blocks, m.l10n)
-	if p.Tools != nil {
-		m.RegisterTools(p.Tools)
-	}
 }
 
 // setupNavigationAPI 挂导航 API 端点；它只由 Setup 调用。
@@ -152,9 +133,4 @@ func setupNavigationPages(adminPages *web.Router, navigations navigationcontract
 	adminPages.Fragment().POST("/navigations/update",
 		mw.CasbinMiddlewareForPath("/api/navigation/update"), pageHandle.NavigationUpdate).Name("admin.navigation.navigationsUpdate")
 
-}
-
-// RegisterTools 把 navigation 的 MCP 工具注册到应用工具表。
-func (m *NavigationModule) RegisterTools(reg *mcp.Registry) {
-	RegisterNavigationTools(reg, m.Service)
 }

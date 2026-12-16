@@ -1,7 +1,6 @@
 package fxhttp
 
 import (
-	"net/http"
 	fxcontract "go_wp/internal/module/fx/contract"
 	fxtasks "go_wp/internal/module/fx/inbound/tasks"
 	fxservice "go_wp/internal/module/fx/service"
@@ -11,6 +10,7 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/modulekit"
 	"go_wp/pkg/platform"
+	"net/http"
 )
 
 // FxDeps 是 fx 模块装配依赖。

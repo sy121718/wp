@@ -135,7 +135,7 @@ var allowedPkgDirs = map[string]struct{}{
 	"mailer": {}, "pagination": {}, "queue": {},
 	"response": {}, "rls": {},
 	"utils": {}, "validate": {},
-	"view": {}, "middleware": {}, "seo": {}, "uispec": {}, "builder": {}, "lifecycle": {}, "mcp": {}, "publish": {}, "richtext": {},
+	"view": {}, "middleware": {}, "seo": {}, "uispec": {}, "builder": {}, "lifecycle": {}, "publish": {}, "richtext": {},
 	"wiring": {}, "platform": {}, "clock": {},
 	"assignment": {}, "staticasset": {},
 	"modulekit":  {}, // T38 模块脚手架

@@ -3,13 +3,13 @@ package buildhttp
 import (
 	"context"
 	"errors"
-	mw "go_wp/pkg/middleware"
 	buildcontract "go_wp/internal/module/build/contract"
 	buildtasks "go_wp/internal/module/build/inbound/tasks"
 	buildservice "go_wp/internal/module/build/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/lifecycle"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 )
 

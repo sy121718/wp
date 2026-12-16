@@ -671,6 +671,25 @@ func (s *Service) PermUpdate(ctx context.Context, req *admindto.PermUpdateReq) (
 	return &admindto.PermUpdateResp{ID: req.ID}, nil
 }
 
+// ListEnabledPermissions 列出全部已启用权限点（供令牌 scope 候选与 OpenAPI 展示）。本题
+func (s *Service) ListEnabledPermissions(ctx context.Context) ([]admindto.PermBrief, error) {
+	entities, err := s.pm.ListEnabledForOptions(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	out := make([]admindto.PermBrief, 0, len(entities))
+	for _, e := range entities {
+		out = append(out, admindto.PermBrief{
+			PermissionCode: e.PermissionCode,
+			PermissionName: e.PermissionName,
+			APIPath:        e.APIPath,
+			APIMethod:      e.APIMethod,
+			Status:         e.Status,
+		})
+	}
+	return out, nil
+}
+
 func (s *Service) ListByCodes(ctx context.Context, codes []string) ([]admindto.PermBrief, error) {
 	entities, err := s.pm.ListByCodes(ctx, codes)
 	if err != nil {

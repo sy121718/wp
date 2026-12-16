@@ -58,15 +58,6 @@ const (
 // 这里只留要走 JSON 出口 message 的消息 key。
 const (
 	McpTokenRevokeDone = "aiTokRevokeDone"
-	McpSwitchOnDone    = "aiMcpSwOnDone"
-	McpSwitchOffDone   = "aiMcpSwOffDone"
-
-	// MCP（JSON-RPC）的 error / content 字段是**给客户端看的文案**，不是错误事实：
-	// 它是界面域的字符串，key 必须落在界面域，不能拿 ai.err.* 去当 message。
-	// 词库里这两条已存在（543_ai_token_i18n.sql / 539_ai_session_tools_i18n.sql），
-	// 这里只是给同一批文案一个界面域的 key。
-	MsgMcpTokenInvalid  = "MsgMcpBadToken"
-	MsgMcpToolRunFailed = "MsgMcpRunFail"
 )
 
 const (

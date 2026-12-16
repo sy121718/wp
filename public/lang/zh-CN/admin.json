@@ -2877,7 +2877,7 @@
     },
     {
       "key": "navAiMcp",
-      "value": "MCP 与外部访问",
+      "value": "开放 API 令牌",
       "scope": "admin_ui",
       "remark": "admin/admin"
     },

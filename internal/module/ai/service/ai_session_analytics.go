@@ -9,7 +9,6 @@ import (
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/mcp"
 	"gorm.io/gorm"
 	"slices"
 	"strconv"
@@ -461,32 +460,4 @@ func ToolErrorKeyOf(status aienums.ToolCallStatus) string {
 		return aienums.ErrToolRunFailed
 	}
 	return ""
-}
-
-type ToolIdempotencyStore struct {
-	m *aimodel.ToolIdempotencyModel
-}
-
-// NewToolIdempotencyStore 构造写工具的幂等存储（表归本模块，全仓只有这一份）。
-func NewToolIdempotencyStore(db *gorm.DB) *ToolIdempotencyStore {
-	return &ToolIdempotencyStore{m: aimodel.NewToolIdempotencyModel(db)}
-}
-
-func (s *ToolIdempotencyStore) Lookup(ctx context.Context, tool, key string) (mcp.Result, bool, error) {
-	if s == nil || s.m == nil {
-
-		return mcp.Result{}, false, nil
-	}
-	row, ok, err := s.m.Lookup(ctx, tool, mcp.UserIDFrom(ctx), key)
-	if err != nil || !ok {
-		return mcp.Result{}, false, err
-	}
-	return mcp.Result{Text: row.ResultText}, true, nil
-}
-
-func (s *ToolIdempotencyStore) Save(ctx context.Context, tool, key string, res mcp.Result) error {
-	if s == nil || s.m == nil {
-		return nil
-	}
-	return s.m.Save(ctx, tool, mcp.UserIDFrom(ctx), key, res.Text)
 }

@@ -6,7 +6,6 @@ package platform
 
 import (
 	"go_wp/pkg/feature"
-	"go_wp/pkg/mcp"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/readyz"
@@ -23,12 +22,15 @@ type Platform struct {
 	API     *web.Router
 	BaseAPI *web.Router
 
+	// OpenAPI 是已挂 OpenAPI 鉴权（Bearer 令牌）+ Casbin + 幂等中间件的 /api/v1 组；
+	// OpenAPIRoot 是只挂 OpenAPI 鉴权的 /api/v1 根组（发现端点用）。
+	OpenAPI     *web.Router
+	OpenAPIRoot *web.Router
+
 	AdminPages     *web.Router
 	WorkbenchPages *web.Router
 	Backlog        *readyz.Registry
 	Fanout         *publish.Fanout
-	Tools          *mcp.Registry
-	Idem           mcp.IdempotencyStore
 }
 
 // NewRouteGroup 在基础 API 上建一个模块自管鉴权的路由组。

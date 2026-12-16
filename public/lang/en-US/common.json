@@ -195,6 +195,14 @@
       "remark": "internal/module/presentation/enums"
     },
     {
+      "key": "ErrIdemClash",
+      "value": "Idempotency-Key was already used with a different request payload",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "common",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
       "key": "ErrInstDocGone",
       "value": "This instance has no editable document yet: it has never been published and has no override document of its own. Open its detail page, click Reapply preset to create the initial document, then come back to the workbench.",
       "scope": "response",
@@ -264,6 +272,14 @@
       "scope": "response",
       "httpCode": 404,
       "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrOapiDom",
+      "value": "Open API domain not found or not accessible",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "common",
       "remark": "pkg/enums/errors.go"
     },
     {

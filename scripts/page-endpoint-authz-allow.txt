@@ -15,7 +15,6 @@
 # ---- 公开面 ----
 internal/routers/routes.go accessUnlockPath	站点守卫解锁页：未登录访客唯一的自救入口，带 IP 限流（10 次/分钟）压 bcrypt 爆破成本
 internal/module/analytics/inbound/http/analytics_router.go /analytics/collect	访客采集端点：控制面/访问面分离的明文例外
-internal/module/ai/inbound/http/ai_router.go /mcp	公开面（外部接入点）：调用方不是后台用户，而是持有对外访问令牌（PAT）的 MCP 客户端 —— 鉴权是「Bearer 令牌校验 + 令牌 scope ∩ 账号 Casbin 权限」两关（见 ai_mcp_endpoint.go），没有会话可挂。挂上 CasbinMiddlewareForPath 反而会把这唯一合法的调用方挡在外面
 cmd/builder/main.go /builder/generate	测试构建工具进程：cmd/builder 是独立于主服务的开发/测试辅助进程，不参与主路由装配
 
 # ---- 自助面（登录即授权） ----

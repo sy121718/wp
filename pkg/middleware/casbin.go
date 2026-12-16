@@ -55,7 +55,12 @@ func CasbinDecide(c *web.Ctx, obj, act string) (status int, key string) {
 		return http.StatusUnauthorized, enums.ErrUserInfoMissing
 	}
 	if obj == "" {
-		obj = c.Request().URL.Path
+		// 优先用命中的路由模式（`/api/v1/products/{id}`）：策略行按模式登记，
+		// 路径参数由路由器在注册模式上绑定；非路由上下文（单测直调）回退原始路径。
+		obj = c.FullPath()
+		if obj == "" {
+			obj = c.Request().URL.Path
+		}
 	}
 	if act == "" {
 		act = c.Request().Method

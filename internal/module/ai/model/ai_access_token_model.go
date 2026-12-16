@@ -65,6 +65,15 @@ type AIAccessTokenEntity struct {
 
 	Status int16 `gorm:"column:status"`
 
+	// Kind 令牌种类：pat（外部长期令牌）｜ acting_as（AI 助手会话级短期代调令牌）。
+	Kind string `gorm:"column:kind"`
+
+	// ProjectID 可选绑定工程范围；空表示按用户实时权限跨已授权工程。
+	ProjectID string `gorm:"column:project_id"`
+
+	// SessionID 是 kind=acting_as 时关联的 ai_session.id；pat 令牌恒为 0。
+	SessionID int64 `gorm:"column:session_id"`
+
 	ExpiresAt    *time.Time `gorm:"column:expires_at"`
 	LastUsedTime *time.Time `gorm:"column:last_used_time"`
 	RevokedTime  *time.Time `gorm:"column:revoked_time"`
@@ -110,7 +119,7 @@ func (m *AccessTokenModel) List(ctx context.Context, userID int64, limit int) (r
 	if limit <= 0 {
 		limit = 50
 	}
-	q := m.tokens(ctx)
+	q := m.tokens(ctx).Where("kind <> ?", "acting_as")
 	if userID > 0 {
 		q = q.Where("user_id = ?", userID)
 	}

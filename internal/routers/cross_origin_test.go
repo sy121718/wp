@@ -34,8 +34,8 @@ func TestCrossOriginProtectionMiddlewareOnRouter(t *testing.T) {
 	router.POST("/analytics/collect", func(c *web.Ctx) {
 		c.WriteHeader(http.StatusNoContent)
 	})
-	router.JSON().POST("/mcp", func(c *web.Ctx) {
-		c.JSON(http.StatusOK, map[string]any{"code": 200, "message": "mcp-ok"})
+	router.POST("/api/v1/products", func(c *web.Ctx) {
+		c.JSON(http.StatusOK, map[string]any{"code": 200, "message": "openapi-ok"})
 	})
 
 	t.Run("跨站 POST 拦截 JSON 路由并返回 403 信封", func(t *testing.T) {
@@ -70,7 +70,7 @@ func TestCrossOriginProtectionMiddlewareOnRouter(t *testing.T) {
 		}{
 			{"/api/site/payments/webhook/proj-1/stripe", http.StatusOK},
 			{"/analytics/collect", http.StatusNoContent},
-			{"/mcp", http.StatusOK},
+			{"/api/v1/products", http.StatusOK},
 		}
 		for _, tc := range cases {
 			req := httptest.NewRequest(http.MethodPost, "http://example.com"+tc.path, strings.NewReader("{}"))

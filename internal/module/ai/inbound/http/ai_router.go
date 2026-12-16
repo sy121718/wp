@@ -4,15 +4,12 @@ import (
 	"go_wp/internal/middleware/adminctx"
 	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
-	aimcp "go_wp/internal/module/ai/inbound/mcp"
 	aiservice "go_wp/internal/module/ai/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
 	"net/http"
-	"time"
 )
 
 // AIDeps 是 ai 模块构造与挂载所需的依赖。
@@ -20,13 +17,10 @@ type AIDeps struct {
 	Platform *platform.Platform
 
 	Secret        string
-	Tools         *mcp.Registry
 	Settings      sysconfigcontract.Service
 	PermDirectory admincontract.AuthzContextService
 	Admins        admincontract.AdminBasicReader
 	AdminStates   admincontract.AdminStatusReader
-	// PermIndex 是按权限码反查入口的不可变索引，由组合根构造后传入。
-	PermIndex *mw.PermIndex
 }
 
 // AIModule 是 ai 模块的装配结果；工具幂等存储供其他模块共享。
@@ -35,10 +29,11 @@ type AIModule struct {
 	Sessions *aiservice.SessionService
 	Tokens   *aiservice.AccessTokenService
 	Recorder *aiservice.ToolCallRecorder
-	Idem     *aiservice.ToolIdempotencyStore
 
-	perms *mw.PermIndex
-	deps  AIDeps
+	// OpenAPIIdem 是 /api/v1 写请求的幂等台账（表 api_idempotency 归本模块）。
+	OpenAPIIdem *aiservice.OpenAPIIdempotencyStore
+
+	deps AIDeps
 }
 
 // NewAIModule 构造 AI 服务、会话、令牌、调用记录与幂等存储。
@@ -46,18 +41,15 @@ func NewAIModule(d AIDeps) *AIModule {
 	db := d.Platform.DB
 	calls := aiservice.NewCallLogPort(db)
 	ai := aiservice.NewService(db, d.Secret, calls)
-	perms := d.PermIndex
 	toolCalls := aiservice.NewToolCallLogPort(db)
-	sessions := aiservice.NewSessionService(db, ai,
-		NewToolProvider(d.Tools, RouteAuthorizer(perms)), calls, toolCalls, toolCalls)
+	sessions := aiservice.NewSessionService(db, ai, nil, calls, toolCalls, toolCalls)
 	sessions.Link(aiservice.SessionLinkDeps{Admins: d.Admins})
-	tokens := aiservice.NewAccessTokenService(db, NewScopeValidator(d.PermDirectory, perms), d.AdminStates)
+	tokens := aiservice.NewAccessTokenService(db, NewScopeValidator(d.PermDirectory), d.AdminStates)
 	recorder := aiservice.NewToolCallRecorder(toolCalls)
 	return &AIModule{
 		Service: ai, Sessions: sessions, Tokens: tokens, Recorder: recorder,
-		Idem:  aiservice.NewToolIdempotencyStore(db),
-		perms: perms,
-		deps:  d,
+		OpenAPIIdem: aiservice.NewOpenAPIIdempotencyStore(db),
+		deps:        d,
 	}
 }
 
@@ -67,38 +59,21 @@ func (m *AIModule) Setup() {
 		return
 	}
 	setupAIRoutes(m.deps.Platform, m.Service, m.Sessions, m.Tokens,
-		m.deps.Tools, m.deps.Settings, m.deps.PermDirectory, m.perms, m.Recorder)
-	if m.deps.Tools != nil {
-		if err := m.RegisterTools(); err != nil {
-			panic("ai 工具注册失败: " + err.Error())
-		}
-	}
+		m.deps.Settings, m.deps.PermDirectory, m.Recorder)
 }
 
-// setupAIRoutes 只建 Handle 并注册路由：服务、工具注册表、配置与权限索引都由启动层传入。
-//
-// 授权闭包（RouteAuthorizer）在这里构造 —— 它是 http 适配物，不是装配：
-// 站内 Runner 与外部 MCP 端点必须共用同一个判定，缺注入即拒绝。
+// setupAIRoutes 只建 Handle 并注册路由：服务、令牌与权限目录都由启动层传入。
 func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *aiservice.SessionService,
-	tokenSvc *aiservice.AccessTokenService, tools *mcp.Registry, cfg sysconfigcontract.Service,
-	dir admincontract.AuthzContextService, perms *mw.PermIndex, recorder *aiservice.ToolCallRecorder) {
+	tokenSvc *aiservice.AccessTokenService, cfg sysconfigcontract.Service,
+	dir admincontract.AuthzContextService, recorder *aiservice.ToolCallRecorder) {
 	if p == nil || p.API == nil {
 		return
 	}
 	handle := NewHandle(svc)
 
-	// 两个执行入口共用同一个授权闭包：都按「数据库策略投影出的权限索引 + Casbin 主体/对象/方法」
-	// 判断，缺一即拒绝。
-	authorize := RouteAuthorizer(perms)
-
 	sessionHandle := NewSessionHandle(sessionSvc)
 
-	tokenHandle := NewTokenHandle(tokenSvc, cfg)
-
-	if p.Router != nil && tools != nil {
-		endpoint := NewMcpEndpoint(tokenSvc, tools, recorder, authorize, cfg)
-		p.Router.POST("/mcp", mw.RequestRateLimitMiddleware(60, time.Minute), endpoint.Handle)
-	}
+	tokenHandle := NewTokenHandle(tokenSvc)
 
 	g := p.API.Group("/ai")
 	var frag *web.Router
@@ -141,29 +116,26 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	// 清理已撤销令牌复用 revoke 的策略：能撤销就能收拾自己撤销出来的行，不需要新权限码。
 	frag.POST("/token/purge-revoked", tokenHandle.PurgeRevoked)
 
-	// 对外接入点开关有自己的权限点：它不改令牌，改的是「本站数据要不要对外开口」。
-	frag.POST("/token/toggle", tokenHandle.SetMcpEnabled)
-
 	// 工具调用审计：只读出口。/admin/ai/audit 页面与这条 JSON 共用同一个查询。
 	auditHandle := NewToolCallAuditHandle(sessionSvc)
 	g.GET("/toolcall/list", auditHandle.List)
 
-	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, tools, cfg, dir)
+	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, cfg, dir)
 }
 
 // setupAIPages 挂载 AI 的后台页面与页面级字节流端点。
 func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	sessionSvc *aiservice.SessionService, tokenSvc *aiservice.AccessTokenService,
-	toolRegistry *mcp.Registry, aiConfig sysconfigcontract.Service, dir admincontract.AuthzContextService) {
+	aiConfig sysconfigcontract.Service, dir admincontract.AuthzContextService) {
 	if adminPages == nil {
 		return
 	}
 	h := NewHandle(svc, AIPagePorts{
 		Sessions: sessionSvc, SessionPort: sessionSvc, Providers: svc,
-		Tokens: tokenSvc, Registry: toolRegistry, Config: aiConfig, PermDir: dir,
+		Tokens: tokenSvc, Config: aiConfig, PermDir: dir,
 	})
 
-	adminPages.GET("/ai/mcp", mw.PageAuthz("/api/ai/token/list"), h.McpPage).Name("admin.ai.aiMcp")
+	adminPages.GET("/ai/tokens", mw.PageAuthz("/api/ai/token/list"), h.TokensPage).Name("admin.ai.aiTokens")
 
 	// 老地址：532 迁移把「AI 模型」菜单并进了 /admin/ai/sessions?tab=models，
 	// 这条留着只为旧书签不 404，渲染的是同一个页面（不发 302）。
@@ -184,7 +156,7 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	adminPages.Group("").Page().GET("/my/ai-audit", mw.PageAuthz("/admin/my/ai-audit"), h.MyAuditPage).Name("admin.ai.myAiAudit")
 
 	// 我的访问令牌：只列自己的令牌；撤销登记走 /api/ai/token/revoke，按本人/超管收口。
-	adminPages.GET("/my/ai-tokens", mw.PageAuthz("/admin/my/ai-tokens"), h.MyMcpPage).Name("admin.ai.myAiTokens")
+	adminPages.GET("/my/ai-tokens", mw.PageAuthz("/admin/my/ai-tokens"), h.MyTokensPage).Name("admin.ai.myAiTokens")
 
 	// 工具调用审计是独立页：它读的是当前登录人的流水，与会话列表的聚合口径不同。
 	// `.Page()` 是协议声明：这条路由回整页 HTML，失败也必须是 HTML 错误页。
@@ -195,12 +167,4 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	adminPages.POST("/ai/ask/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.NoWriteTimeout, h.FabAskStream).Name("admin.ai.aiAskStream")
 
 	adminPages.GET("/ai/fab/history", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), h.FabHistory).Name("admin.ai.aiFabHistory")
-}
-
-// RegisterTools 注册 AI 自身的 MCP 工具。
-func (m *AIModule) RegisterTools() error {
-	return aimcp.Register(m.deps.Tools, func(name string) bool {
-		_, ok := m.deps.Tools.Lookup(name)
-		return ok
-	})
 }

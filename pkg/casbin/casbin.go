@@ -3,6 +3,7 @@ package casbin
 import (
 	"context"
 	"fmt"
+	casbinlibutil "github.com/casbin/casbin/v3/util"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -47,6 +48,45 @@ m = (r.sub == p.sub || (g(r.sub, p.sub) && g2(p.sub, "active"))) && r.obj == p.o
 
 func GetEnforcer() *casbinlib.SyncedEnforcer {
 	return enforcerPtr.Load()
+}
+
+// CodesForRoute 返回匹配该 (路径, 方法) 的全部策略权限码。
+//
+// 路径可以是实参路径（含 /api/v1/products/123），p.obj 可以是路由模板
+// （/api/v1/products/{id}）；匹配口径与 Enforce 的 keyMatch4 一致。
+func CodesForRoute(path, method string) []string {
+	e := GetEnforcer()
+	if e == nil {
+		return nil
+	}
+	policies, err := e.GetPolicy()
+	if err != nil {
+		return nil
+	}
+	act := strings.ToUpper(strings.TrimSpace(method))
+	seen := map[string]struct{}{}
+	out := make([]string, 0, 4)
+	for _, rule := range policies {
+		if len(rule) < 4 {
+			continue
+		}
+		if !strings.EqualFold(rule[2], act) {
+			continue
+		}
+		if !casbinlibutil.KeyMatch4(path, rule[1]) {
+			continue
+		}
+		code := strings.TrimSpace(rule[3])
+		if code == "" {
+			continue
+		}
+		if _, dup := seen[code]; dup {
+			continue
+		}
+		seen[code] = struct{}{}
+		out = append(out, code)
+	}
+	return out
 }
 
 func GetCodeByURL(url, method string) (string, bool) {

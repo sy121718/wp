@@ -12,8 +12,11 @@ type TokenItem struct {
 
 	TokenPrefix string `json:"tokenPrefix"`
 
-	Scopes []string `json:"scopes"`
-	Status int16    `json:"status"`
+	Scopes    []string `json:"scopes"`
+	Status    int16    `json:"status"`
+	Kind      string   `json:"kind"`
+	ProjectID string   `json:"projectId"`
+	SessionID int64    `json:"sessionId"`
 
 	ExpiresAt    *utils.JSONTime `json:"expiresAt,omitempty"`
 	LastUsedTime *utils.JSONTime `json:"lastUsedTime,omitempty"`

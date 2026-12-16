@@ -85,7 +85,7 @@ if [ ! -s "$tmp_routes" ]; then
     exit 1
 fi
 
-# 受保护面：/api 下除访客前缀。页面组（/admin、/workbench）走菜单权限，/mcp 走密钥，
+# 受保护面：/api 下除访客前缀。页面组（/admin、/workbench）走菜单权限，
 # 静态与探针不是权限入口，都不在这里。
 grep -E '^[A-Z]+ /api/' "$tmp_routes" \
     | grep -Ev "^[A-Z]+ ${VISITOR_PREFIX#^}" \

@@ -145,7 +145,7 @@ INSERT INTO public.sys_menus VALUES
 	(123, 'mail:contact_list', '联系人', 122, 2, '/admin/mail/contacts', '', '', 'users', 1, 0, 0, 1, 1, '联系人名单：筛选 / 改状态 / 导入', 0, '2026-11-15 20:36:56.003241+08', 0, '2026-11-15 20:36:56.003241+08', NULL, 'navContacts'),
 	(124, 'mail:template_list', '邮件模板', 122, 2, '/admin/mail/templates', '', '', 'mail', 1, 0, 0, 1, 3, '邮件模板：标识 / 语言 / 主题 / 变量', 0, '2026-11-15 20:36:56.003241+08', 0, '2026-11-15 20:36:56.003241+08', NULL, 'navMailTpls'),
 	(120, NULL, '大模型', 94, 1, '', '', '', 'sparkles', 1, 0, 0, 1, 9, NULL, 0, '2026-11-15 20:36:55.996319+08', 0, '2026-11-15 20:36:56.033054+08', NULL, 'navAiRoot'),
-	(128, 'ai:token_list', 'MCP 与外部访问', 120, 2, '/admin/ai/mcp', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:56.048414+08', 0, '2026-11-15 20:36:56.048414+08', NULL, 'navAiMcp'),
+	(128, 'ai:token_list', '开放 API 令牌', 120, 2, '/admin/ai/tokens', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:56.048414+08', 0, '2026-11-15 20:36:56.048414+08', NULL, 'navAiMcp'),
 	(130, 'user:customer_list', '客户列表', 129, 2, '/admin/customers', '', '', 'users', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:56.077078+08', 0, '2026-11-15 20:36:56.077078+08', NULL, 'navCustList'),
 	(131, 'user:customer_list', '客户概览', 129, 2, '/admin/customers/overview', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:56.077078+08', 0, '2026-11-15 20:36:56.077078+08', NULL, 'navCustOv'),
 	(132, 'user:customer_list', 'RFM 分析', 129, 2, '/admin/customers/rfm', '', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:56.082292+08', 0, '2026-11-15 20:36:56.082292+08', NULL, 'navCustRfm'),
@@ -253,8 +253,7 @@ INSERT INTO public.sys_menus VALUES
 	(196, 'product:publish_attempts', '发布历史', 195, 3, '', '', '', '', 1, 0, 0, 1, 80, NULL, 0, '2026-11-15 20:36:56.299034+08', 0, '2026-11-15 20:36:56.299034+08', NULL, 'product.publish_attempts'),
 	(197, 'ai:provider_models_append', 'ai:provider_models_append', 240, 3, '', '', '', '', 1, 0, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.356724+08', 0, '2026-11-15 20:36:56.356724+08', NULL, 'ai.provider_models_append'),
 	(198, 'ai:provider_models_candidates', 'ai:provider_models_candidates', 240, 3, '', '', '', '', 1, 0, 0, 1, 12, NULL, 0, '2026-11-15 20:36:56.356724+08', 0, '2026-11-15 20:36:56.356724+08', NULL, 'ai.provider_models_candidates'),
-	(199, 'ai:session_send', 'ai:session_send', 240, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-15 20:36:56.356724+08', 0, '2026-11-15 20:36:56.356724+08', NULL, 'ai.session_send'),
-	(200, 'ai:token_toggle', 'ai:token_toggle', 128, 3, '', '', '', '', 1, 0, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.356724+08', 0, '2026-11-15 20:36:56.356724+08', NULL, 'ai.token_toggle') ON CONFLICT DO NOTHING;
+	(199, 'ai:session_send', 'ai:session_send', 240, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-15 20:36:56.356724+08', 0, '2026-11-15 20:36:56.356724+08', NULL, 'ai.session_send') ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_menus VALUES
 	(201, 'product:seo_score', '商品 SEO 评分', 36, 3, '', '', '', '', 1, 0, 0, 1, 60, NULL, 0, '2026-11-15 20:36:56.662101+08', 0, '2026-11-15 20:36:56.662101+08', NULL, 'product.seo_score'),
 	(202, 'product:brand_seo_score', '品牌 SEO 评分', 43, 3, '', '', '', '', 1, 0, 0, 1, 61, NULL, 0, '2026-11-15 20:36:56.662101+08', 0, '2026-11-15 20:36:56.662101+08', NULL, 'product.brand_seo_score'),

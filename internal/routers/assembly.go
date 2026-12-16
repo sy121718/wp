@@ -6,7 +6,6 @@ import (
 
 	"go_wp/pkg/feature"
 	"go_wp/pkg/lifecycle"
-	"go_wp/pkg/mcp"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/readyz"
@@ -16,7 +15,6 @@ import (
 // assembly 只持有平台实例与本次启动的生命周期，不承载服务查找。
 type assembly struct {
 	router         *web.Router
-	toolReg        *mcp.Registry
 	db             *gorm.DB
 	dbReady        bool
 	features       *feature.Manager
@@ -42,7 +40,6 @@ func runAssembly(a *assembly, ready func() error, startTasks bool) error {
 	if err := a.installModules(); err != nil {
 		return err
 	}
-	a.toolReg.Freeze()
 	if err := a.fanout.RequireSources(publish.SourceTypePage, publish.SourceTypePresentation); err != nil {
 		return err
 	}
@@ -73,7 +70,6 @@ func newAssemblyWithOptions(ctx context.Context, router *web.Router, opts Runtim
 	bgCtx, bgCancel := context.WithCancel(ctx)
 	return &assembly{
 		router:      router,
-		toolReg:     mcp.NewRegistry(),
 		bgCtx:       bgCtx,
 		bgCancel:    bgCancel,
 		backlog:     readyz.NewRegistry(),

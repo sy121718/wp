@@ -12,11 +12,9 @@ import (
 	usercontract "go_wp/internal/module/user/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
-	usermcp "go_wp/internal/module/user/inbound/mcp"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
@@ -264,11 +262,6 @@ func (m *UserModule) Setup() error {
 	SetVisitorLoginProbe(m.Service)
 	setupCustomerPages(p.AdminPages, m.Service, m.Deps.Orders, m.Deps.Projects, m.Deps.Membership,
 		m.Deps.Growth, m.Deps.Segments, m.Deps.Rfm, m.Deps.Cohort, m.Deps.Activity, m.Deps.MembershipAdmin, m.Deps.MembershipTiers)
-	if p.Tools != nil {
-		if err := m.RegisterTools(p.Tools); err != nil {
-			return err
-		}
-	}
 	return nil
 }
 
@@ -326,11 +319,6 @@ func setupCustomerPages(pages *web.Router,
 	pages.Group("").Fragment().GET("/customers/new",
 		mw.PageAuthz("/api/customer/list"),
 		h.CustomerNewDrawer).Name("admin.user.customersNew")
-}
-
-// RegisterTools 把 user 的 MCP 工具注册到应用工具表。
-func (m *UserModule) RegisterTools(reg *mcp.Registry) error {
-	return usermcp.RegisterCustomerTools(reg, m.Service)
 }
 
 // VisitorCSRFMiddleware 签发或校验访客令牌；会话与个人响应（含失败）均不可缓存。

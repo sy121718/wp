@@ -83,6 +83,8 @@ type AuthzContextService interface {
 
 	ListByCodes(ctx context.Context, codes []string) ([]admindto.PermBrief, error)
 
+	ListEnabledPermissions(ctx context.Context) ([]admindto.PermBrief, error)
+
 	ExistsEnabledCode(ctx context.Context, code string) (bool, error)
 
 	// ListByPathMethod 返回 api_path/api_method 命中的目录项（含被停用的）。

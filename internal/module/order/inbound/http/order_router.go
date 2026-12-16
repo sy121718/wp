@@ -11,7 +11,6 @@ import (
 	mailcontract "go_wp/internal/module/mail/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
-	ordermcp "go_wp/internal/module/order/inbound/mcp"
 	ordertasks "go_wp/internal/module/order/inbound/tasks"
 	orderservice "go_wp/internal/module/order/service"
 	productcontract "go_wp/internal/module/product/contract"
@@ -22,7 +21,6 @@ import (
 	webhookcontract "go_wp/internal/module/webhook/contract"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/lifecycle"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
@@ -82,57 +80,6 @@ func setupOrderRoutes(api *web.Router, svc ordercontract.OrderService) {
 	rgp.Fragment().POST("/approve", h.ApproveReturn)
 	rgp.Fragment().POST("/reject", h.RejectReturn)
 	rgp.Fragment().POST("/receive", h.ReceiveReturn)
-}
-
-// RegisterOrderTools 注册订单工具：查询 / 概览 / 写 / 状态 / 优惠券 / 退货 / 数据源。
-// 写工具的幂等存储由应用启动层交出。
-func RegisterOrderTools(tools *mcp.Registry, idem mcp.IdempotencyStore, svc ordercontract.OrderService) {
-	if tools == nil || svc == nil {
-		return
-	}
-	if orderTools, err := ordermcp.Tools(svc); err != nil {
-		panic("订单模块工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(orderTools...); err != nil {
-		panic("订单工具注册失败：" + err.Error())
-	}
-
-	if overviewTools, err := ordermcp.OverviewTools(svc); err != nil {
-		panic("订单概览工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(overviewTools...); err != nil {
-		panic("订单概览工具注册失败：" + err.Error())
-	}
-
-	orderWriter, ok := svc.(ordercontract.OrderWriter)
-	if !ok {
-		panic("订单模块未实现写工具所需的 CreateAdminOrder，装配缺陷")
-	}
-	if orderWriteTools, err := ordermcp.WriteTools(orderWriter, idem); err != nil {
-		panic("订单写工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(orderWriteTools...); err != nil {
-		panic("订单写工具注册失败：" + err.Error())
-	}
-
-	if orderStatusTools, err := ordermcp.StatusWriteTools(svc); err != nil {
-		panic("订单状态工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(orderStatusTools...); err != nil {
-		panic("订单状态工具注册失败：" + err.Error())
-	}
-
-	if couponTools, err := ordermcp.CouponTools(svc, svc, idem); err != nil {
-		panic("优惠券工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(couponTools...); err != nil {
-		panic("优惠券工具注册失败：" + err.Error())
-	}
-	if returnTools, err := ordermcp.ReturnTools(svc, svc, idem); err != nil {
-		panic("退货工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(returnTools...); err != nil {
-		panic("退货工具注册失败：" + err.Error())
-	}
-	if queryTools, err := ordermcp.QueryTools(svc); err != nil {
-		panic("订单查询工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(queryTools...); err != nil {
-		panic("订单查询工具注册失败：" + err.Error())
-	}
 }
 
 // setupOrderPublicRoutes 挂订单访客面入口，只由 Setup 调用。
@@ -247,9 +194,6 @@ func (m *OrderModule) Setup() {
 		m.Deps.Inventory, m.Deps.Dict, m.Deps.Assignables, assignment.NewStore(p.DB), m.Deps.StockAlerts)
 	setupOrderPublicRoutes(p.Router, m.Service, m.Deps.PublicMiddleware...)
 	RegisterOrderCorrections(m.Deps.Corrections, m.Service)
-	if p.Tools != nil {
-		m.RegisterTools(p.Tools, p.Idem)
-	}
 }
 
 // setupOrderPages 挂订单后台页面组；它只由 Setup 调用。
@@ -376,11 +320,6 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.Fragment().GET("/coupons/form",
 		mw.PageAuthzAs("/api/order/coupon/update", http.MethodPost),
 		couponPages.CouponEditDrawer).Name("admin.order.couponEdit")
-}
-
-// RegisterTools 把 order 的 MCP 工具注册到应用工具表。
-func (m *OrderModule) RegisterTools(tools *mcp.Registry, idem mcp.IdempotencyStore) {
-	RegisterOrderTools(tools, idem, m.Service)
 }
 
 // Tasks 交出 order 的后台循环。

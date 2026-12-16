@@ -6,10 +6,8 @@ import (
 
 	"go_wp/internal/builder/extensions/presets"
 	blockcontract "go_wp/internal/module/block/contract"
-	blockmcp "go_wp/internal/module/block/inbound/mcp"
 	blockservice "go_wp/internal/module/block/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
@@ -60,27 +58,6 @@ func setupBlockPages(adminPages *web.Router, blocks blockcontract.BlockService,
 		h.BlocksStaleDrawer).Name("admin.block.blocksStaleDrawer")
 
 	adminPages.Fragment().POST("/blocks/save-content", mw.CasbinMiddlewareForPath("/api/block/update"), h.SaveBlockContent).Name("admin.block.blocksSaveContent")
-}
-
-// RegisterBlockTools 注册全局块工具（读 + 写）。
-func RegisterBlockTools(tools *mcp.Registry, idem mcp.IdempotencyStore, svc blockcontract.BlockService) {
-	if tools == nil || idem == nil || svc == nil {
-		return
-	}
-	queryTools, err := blockmcp.QueryTools(svc)
-	if err != nil {
-		panic("全局块工具装配失败：" + err.Error())
-	}
-	if err := tools.RegisterAll(queryTools...); err != nil {
-		panic("全局块工具注册失败：" + err.Error())
-	}
-	writeTools, err := blockmcp.WriteTools(svc, svc, idem)
-	if err != nil {
-		panic("全局块写工具装配失败：" + err.Error())
-	}
-	if err := tools.RegisterAll(writeTools...); err != nil {
-		panic("全局块写工具注册失败：" + err.Error())
-	}
 }
 
 // BusinessPresetResolver 交出构建期受控预设解析器：区块服务只认 blockcontract.PresetResolver。
@@ -139,12 +116,4 @@ func (m *BlockModule) Setup() {
 	p := m.platform
 	setupBlockRoutes(p.API, m.Service)
 	setupBlockPages(p.AdminPages, m.Service, m.projects, m.pages)
-	if p.Tools != nil {
-		m.RegisterTools(p.Tools, p.Idem)
-	}
-}
-
-// RegisterTools 把 block 的 MCP 工具注册到应用工具表。
-func (m *BlockModule) RegisterTools(tools *mcp.Registry, idem mcp.IdempotencyStore) {
-	RegisterBlockTools(tools, idem, m.Service)
 }

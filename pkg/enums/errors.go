@@ -24,6 +24,8 @@ const (
 	ErrUserInfoMissing     = "ErrUserInfoMiss"
 	ErrAuthzNotReady       = "ErrAuthzUnready"
 	ErrAuthzFailed         = "ErrAuthzFailed"
+	ErrIdemKeyConflict     = "ErrIdemClash"
+	ErrOpenAPIDomain       = "ErrOapiDom"
 )
 
 const (

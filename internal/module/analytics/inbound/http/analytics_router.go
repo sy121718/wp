@@ -1,18 +1,16 @@
 package analyticshttp
 
 import (
-	"net/http"
-	"time"
 	analyticscontract "go_wp/internal/module/analytics/contract"
-	analyticsmcp "go_wp/internal/module/analytics/inbound/mcp"
 	analyticstasks "go_wp/internal/module/analytics/inbound/tasks"
 	analyticsservice "go_wp/internal/module/analytics/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
+	"net/http"
+	"time"
 )
 
 const (
@@ -53,11 +51,6 @@ func (m *AnalyticsModule) Setup() {
 	}
 	p := m.platform
 	setupAnalyticsRoutes(p.Router, p.API, p.AdminPages, m.Service, m.projects)
-	if p.Tools != nil {
-		if err := m.RegisterTools(p.Tools); err != nil {
-			panic("analytics 工具注册失败: " + err.Error())
-		}
-	}
 }
 
 // setupAnalyticsRoutes 只建 Handle 并注册路由：服务由模块入口构造后传入。
@@ -90,11 +83,6 @@ func setupAnalyticsPages(pages *web.Router, analytics analyticscontract.Analytic
 	pages.GET("/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
 		seoPages.SEOPage).Name("admin.analytics.seo")
-}
-
-// RegisterTools 把 analytics 的 MCP 工具注册到应用工具表。
-func (m *AnalyticsModule) RegisterTools(reg *mcp.Registry) error {
-	return analyticsmcp.RegisterTrafficTools(reg, m.Service)
 }
 
 // Tasks 交出 analytics 的后台循环。

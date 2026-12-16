@@ -195,6 +195,14 @@
       "remark": "internal/module/presentation/enums"
     },
     {
+      "key": "ErrIdemClash",
+      "value": "幂等键已被相同参数的不同请求内容使用，请更换幂等键",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "common",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
       "key": "ErrInstDocGone",
       "value": "这个实例还没有可编辑的文档：它既没有发布过快照，也没有自己的覆盖文档。请先到它的详情页点「重新套用预设」生成初始文档，再回到工作台编辑。",
       "scope": "response",
@@ -264,6 +272,14 @@
       "scope": "response",
       "httpCode": 404,
       "category": "error",
+      "remark": "pkg/enums/errors.go"
+    },
+    {
+      "key": "ErrOapiDom",
+      "value": "开放 API 领域不存在或当前凭证无权访问",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "common",
       "remark": "pkg/enums/errors.go"
     },
     {

@@ -50,10 +50,6 @@ const (
 )
 
 const (
-	KeyMCPEnabled = "mcp_enabled"
-)
-
-const (
 	KeyDefaultLang = "default_lang"
 
 	KeySiteLangURLMode = "site_lang_url_mode"

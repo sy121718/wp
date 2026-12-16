@@ -1,19 +1,17 @@
 package inventoryhttp
 
 import (
-	"net/http"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
+	"net/http"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	inventorymcp "go_wp/internal/module/inventory/inbound/mcp"
 	inventorytasks "go_wp/internal/module/inventory/inbound/tasks"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	mediacontract "go_wp/internal/module/media/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/modulekit"
 )
@@ -67,40 +65,6 @@ func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryServic
 	tg.Fragment().POST("/cancel", transferPages.CancelTransfer)
 }
 
-// RegisterInventoryTools 注册库存工具：查询 / 变动原因 / 写工具。
-// 写工具的幂等存储由应用启动层交出。
-func RegisterInventoryTools(tools *mcp.Registry, idem mcp.IdempotencyStore,
-	svc inventorycontract.InventoryService) {
-	if tools == nil || svc == nil {
-		return
-	}
-	if stockTools, err := inventorymcp.Tools(svc); err != nil {
-		panic("库存工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(stockTools...); err != nil {
-		panic("库存工具注册失败：" + err.Error())
-	}
-
-	stockWriter, ok := svc.(inventorycontract.StockWriter)
-	if !ok {
-		panic("库存模块未实现写工具所需的 ChangeStock，装配缺陷")
-	}
-	if stockWriteTools, err := inventorymcp.WriteTools(stockWriter, svc, idem); err != nil {
-		panic("库存写工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(stockWriteTools...); err != nil {
-		panic("库存写工具注册失败：" + err.Error())
-	}
-
-	reasonWriter, ok := svc.(inventorycontract.ReasonWriter)
-	if !ok {
-		panic("库存模块未实现写工具所需的变动原因能力，装配缺陷")
-	}
-	if reasonTools, err := inventorymcp.ReasonTools(reasonWriter); err != nil {
-		panic("变动原因工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(reasonTools...); err != nil {
-		panic("变动原因工具注册失败：" + err.Error())
-	}
-}
-
 // InventoryDeps 是 inventory 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type InventoryDeps struct {
 	Platform *platform.Platform
@@ -148,9 +112,6 @@ func (m *InventoryModule) Setup() {
 	p := m.platform
 	setupInventoryRoutes(p.API, m.Service, m.projects)
 	setupInventoryPages(p.AdminPages, m.Service, m.projects, m.products)
-	if p.Tools != nil {
-		m.RegisterTools(p.Tools, p.Idem)
-	}
 }
 
 // setupInventoryPages 挂库存后台页面；它只由 Setup 调用。
@@ -269,11 +230,6 @@ func (m *InventoryModule) Tasks() []lifecycle.BackgroundTask {
 		return nil
 	}
 	return inventorytasks.Tasks(m.Service)
-}
-
-// RegisterTools 把 inventory 的 MCP 工具注册到应用工具表。
-func (m *InventoryModule) RegisterTools(tools *mcp.Registry, idem mcp.IdempotencyStore) {
-	RegisterInventoryTools(tools, idem, m.Service)
 }
 
 // Manifest 是模块的自包含声明（T38）：拥有的表与词条分片文件名。

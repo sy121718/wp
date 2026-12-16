@@ -70,7 +70,7 @@ func (r *ReasonFormReq) Validate() error {
 | 模板区块 | `c.Block(Tpl, "blockName", data)` |
 | HTML 写成功 | `web.Success()` / `web.SuccessMessage(key, fallback, args...)` |
 | HTML 写失败 | `return nil, err`（装配期注入 `FailScene`） |
-| 数据消费者（API/MCP） | `web.OK(data)` / `response.Success*`，`{code,message,data}` + 真实状态码 |
+| 数据消费者（外部 API / AI） | `web.OK(data)` / `response.Success*`，`{code,message,data}` + 真实状态码 |
 | 独立文档/字节流 | `web.WriteStream(fn)` / `web.Bytes(contentType, body)`；已写 body 用 `response.ErrHandled` |
 
 - 成功导航只由发起模板声明（`data-write-next` / `data-write-reload` / `data-write-close`）；后端不发 302 / `HX-Redirect` / `HX-Location` / `HX-Refresh`。取消链接与写动作端点由模板的 `route("<路由名>", …)` 生成，Go 不拼界面 URL。

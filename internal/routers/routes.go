@@ -64,13 +64,17 @@ func (a *assembly) installModules() error {
 	a.installPublishing(w)
 	a.installInsight(w)
 
-	w.platform.Idem = w.ai.Idem
+	// /api/v1 网关组在任何模块 Setup 之前建好：业务模块 Setup 把开放 API 端点挂到 p.OpenAPI。
+	a.installOpenAPIGateway(w)
+
 	if err := a.linkModules(w); err != nil {
 		return err
 	}
 	if err := a.setupModules(w); err != nil {
 		return err
 	}
+	// 发现端点依赖全部 /api/v1 路由的 .OpenAPI 元数据，必须在 Setup 之后挂。
+	a.installOpenAPIDiscovery(w)
 	a.registerTasks(w)
 	return nil
 }

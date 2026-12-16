@@ -25,6 +25,9 @@ func (contextKeyAuthzStub) ListByCodes(context.Context, []string) ([]admindto.Pe
 func (contextKeyAuthzStub) ExistsEnabledCode(context.Context, string) (bool, error) {
 	return false, nil
 }
+func (contextKeyAuthzStub) ListEnabledPermissions(context.Context) ([]admindto.PermBrief, error) {
+	return nil, nil
+}
 func (contextKeyAuthzStub) ListByPathMethod(context.Context, string, string) ([]admindto.PermBrief, error) {
 	return nil, nil
 }

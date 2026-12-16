@@ -7,7 +7,6 @@ import (
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	blockcontract "go_wp/internal/module/block/contract"
 	mediacontract "go_wp/internal/module/media/contract"
-	pagemcp "go_wp/internal/module/page/inbound/mcp"
 	pagetasks "go_wp/internal/module/page/inbound/tasks"
 	pageservice "go_wp/internal/module/page/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -16,7 +15,6 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
@@ -139,22 +137,6 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 	}
 }
 
-// MCPTools 交出页面模块的只读与写工具清单：注册动作归启动层（工具注册表由它持有）。
-func MCPTools(svc *pageservice.Service) (tools []mcp.Tool, err error) {
-	if svc == nil {
-		return nil, nil
-	}
-	readTools, err := pagemcp.Tools(svc)
-	if err != nil {
-		return nil, err
-	}
-	writeTools, err := pagemcp.WriteTools(svc)
-	if err != nil {
-		return nil, err
-	}
-	return append(readTools, writeTools...), nil
-}
-
 // RegisterPageBacklog 把页面的待收敛回执观测交给 /readyz；没有实现就只留一条告警。
 func RegisterPageBacklog(svc *pageservice.Service, backlog *readyz.Registry) {
 	if svc == nil || backlog == nil {
@@ -239,20 +221,6 @@ func (m *PageModule) Setup() {
 	setupPageRoutes(p.API, p.AdminPages, p.WorkbenchPages, m.Service, m.projects, m.projectCreator, m.blocks)
 	RegisterPageBacklog(m.Service, p.Backlog)
 	RegisterPageFanout(m.Service, p.Fanout)
-	if p.Tools != nil {
-		if err := m.RegisterTools(p.Tools); err != nil {
-			panic("page 工具注册失败: " + err.Error())
-		}
-	}
-}
-
-// RegisterTools 把 page 的 MCP 工具注册到应用工具表。
-func (m *PageModule) RegisterTools(reg *mcp.Registry) error {
-	tools, err := MCPTools(m.Service)
-	if err != nil {
-		return err
-	}
-	return reg.RegisterAll(tools...)
 }
 
 // Tasks 交出 page 的后台循环，启动与停止仍由应用启动层负责。

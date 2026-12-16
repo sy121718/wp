@@ -323,7 +323,6 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(303, 'p', '1', '/api/ai/token/revoke', 'POST', 'ai:token_revoke', NULL, NULL),
 	(8439, 'p', '1', '/api/ai/token/purge-revoked', 'POST', 'ai:token_revoke', NULL, NULL) ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_casbin_rule VALUES
-	(304, 'p', '1', '/api/ai/token/toggle', 'POST', 'ai:token_toggle', NULL, NULL),
 	(305, 'p', '1', '/api/comment/list', 'GET', 'comment:list', NULL, NULL),
 	(306, 'p', '1', '/api/comment/review', 'POST', 'comment:review', NULL, NULL),
 	(307, 'p', '1', '/api/inventory/stock/alert', 'GET', 'inventory:stock_alert', NULL, NULL),
@@ -571,6 +570,10 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_casbin_rule VALUES
 	(8439, 'p', '1', '/admin/settings/scripts/save', 'POST', 'project:script_update', NULL, NULL)
+ON CONFLICT DO NOTHING;
+INSERT INTO public.sys_casbin_rule VALUES
+	(8455, 'p', '1', '/api/v1/capabilities.json', 'GET', 'openapi:read', NULL, NULL),
+	(8456, 'p', '1', '/api/v1/openapi/{file...}', 'GET', 'openapi:read', NULL, NULL)
 ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_casbin_rule VALUES
 	(8451, 'p', '1', '/api/theme/preset', 'POST', 'project:theme_preset', NULL, NULL),

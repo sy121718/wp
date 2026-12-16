@@ -126,6 +126,5 @@ func basePlatformOpenAPIEndpoints() []openapi.Endpoint {
 		{Method: "POST", Path: "/api/site/payments/webhook/{projectId}/{channelCode}", Summary: "第三方支付异步回调"},
 		{Method: "POST", Path: "/api/site/payments/external/report", Summary: "外部支付状态上报"},
 		{Method: "POST", Path: "/analytics/collect", Summary: "访客行为采集信标", Status: 204},
-		{Method: "POST", Path: "/mcp", Summary: "MCP JSON-RPC 工具入口"},
 	}
 }

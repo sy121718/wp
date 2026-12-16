@@ -2,13 +2,11 @@ package membershiphttp
 
 import (
 	membershipcontract "go_wp/internal/module/membership/contract"
-	membershipmcp "go_wp/internal/module/membership/inbound/mcp"
 	membershiptasks "go_wp/internal/module/membership/inbound/tasks"
 	membershipservice "go_wp/internal/module/membership/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/lifecycle"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
@@ -117,16 +115,6 @@ func (m *MembershipModule) Setup() {
 	}
 	p := m.platform
 	setupMembershipRoutes(p.API, p.AdminPages, m.Service, m.projects, m.customers)
-	if p.Tools != nil {
-		if err := m.RegisterTools(p.Tools); err != nil {
-			panic("membership 工具注册失败: " + err.Error())
-		}
-	}
-}
-
-// RegisterTools 把 membership 的 MCP 工具注册到应用工具表。
-func (m *MembershipModule) RegisterTools(reg *mcp.Registry) error {
-	return membershipmcp.RegisterMembershipTools(reg, m.Service)
 }
 
 // Tasks 交出 membership 的后台循环，启动与停止仍由应用启动层负责。

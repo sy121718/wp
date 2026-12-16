@@ -15,7 +15,6 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productenums "go_wp/internal/module/product/enums"
-	productmcp "go_wp/internal/module/product/inbound/mcp"
 	producttasks "go_wp/internal/module/product/inbound/tasks"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -23,7 +22,6 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/lifecycle"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
@@ -300,79 +298,6 @@ func RegisterProductSources(entities core.EntitySourceRegistry, collections core
 	}
 }
 
-// RegisterProductTools 注册商品查询 / 写 / 变体写 / 分类维度 / 属性工具。
-// 写工具的幂等存储由应用启动层交出。
-func RegisterProductTools(tools *mcp.Registry, idem mcp.IdempotencyStore,
-	svc productcontract.ProductService) {
-	registerCatalogTools(tools, idem, svc)
-	registerTaxonomyTools(tools, svc)
-}
-
-func registerCatalogTools(tools *mcp.Registry, store mcp.IdempotencyStore,
-	svc productcontract.ProductService) {
-	if tools == nil || svc == nil {
-		return
-	}
-	productWriter, ok := svc.(productmcp.ProductWriter)
-	if !ok {
-		panic("商品模块未实现写工具所需的三个方法（Create / Update / Delete），装配缺陷")
-	}
-	productReader, ok := svc.(productmcp.ProductReader)
-	if !ok {
-		panic("商品模块未实现 product_get 所需的 Get，装配缺陷")
-	}
-	if productTools, err := productmcp.Tools(productReader, productWriter, store); err != nil {
-		panic("商品模块工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(productTools...); err != nil {
-		panic("商品工具注册失败：" + err.Error())
-	}
-
-	variantWriter, ok := svc.(productmcp.VariantWriter)
-	if !ok {
-		panic("商品模块未实现变体写工具所需的三个方法，装配缺陷")
-	}
-	if variantTools, err := productmcp.VariantWriteTools(variantWriter); err != nil {
-		panic("商品变体写工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(variantTools...); err != nil {
-		panic("商品变体写工具注册失败：" + err.Error())
-	}
-}
-
-// registerTaxonomyTools 注册分类维度（清单 + 写）与属性写工具。
-func registerTaxonomyTools(tools *mcp.Registry, svc productcontract.ProductService) {
-	if tools == nil || svc == nil {
-		return
-	}
-	taxonomyWriter, ok := svc.(productmcp.TaxonomyWriter)
-	if !ok {
-		panic("商品模块未实现分类维度写工具所需的九个方法，装配缺陷")
-	}
-	taxonomyReader, ok := svc.(productmcp.TaxonomyReader)
-	if !ok {
-		panic("商品模块未实现分类维度清单工具所需的三个方法，装配缺陷")
-	}
-	if taxonomyTools, err := productmcp.TaxonomyTools(taxonomyReader); err != nil {
-		panic("分类维度清单工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(taxonomyTools...); err != nil {
-		panic("分类维度清单工具注册失败：" + err.Error())
-	}
-	if taxonomyWriteTools, err := productmcp.TaxonomyWriteTools(taxonomyWriter); err != nil {
-		panic("分类维度写工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(taxonomyWriteTools...); err != nil {
-		panic("分类维度写工具注册失败：" + err.Error())
-	}
-
-	attributeWriter, ok := svc.(productmcp.AttributeWriter)
-	if !ok {
-		panic("商品模块未实现属性写工具所需的四个方法，装配缺陷")
-	}
-	if attributeTools, err := productmcp.AttributeTools(attributeWriter); err != nil {
-		panic("属性工具装配失败：" + err.Error())
-	} else if err := tools.RegisterAll(attributeTools...); err != nil {
-		panic("属性工具注册失败：" + err.Error())
-	}
-}
-
 // ProductDeps 是 product 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type ProductDeps struct {
 	Platform     *platform.Platform
@@ -510,19 +435,11 @@ func (m *ProductModule) Setup() {
 		Projects:    m.projects,
 	})
 	setupProductRoutes(p.API, p.Router, p.AdminPages, handle, m.Service)
-	if p.Tools != nil {
-		m.RegisterTools(p.Tools, p.Idem)
-	}
 }
 
 // RegisterSources 登记商品的实体源与集合源。
 func (m *ProductModule) RegisterSources(entities core.EntitySourceRegistry, collections core.CollectionRegistry) {
 	RegisterProductSources(entities, collections, m.Service)
-}
-
-// RegisterTools 把 product 的 MCP 工具注册到应用工具表。
-func (m *ProductModule) RegisterTools(tools *mcp.Registry, idem mcp.IdempotencyStore) {
-	RegisterProductTools(tools, idem, m.Service)
 }
 
 // Tasks 交出 product 的后台循环；组合根排在其它任务之后启动。

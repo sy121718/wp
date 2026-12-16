@@ -8,7 +8,6 @@ import (
 	aiservice "go_wp/internal/module/ai/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/mcp"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -29,9 +28,8 @@ type Handle struct {
 	sessionPort sessionServicePort
 	providers   providerLister
 	tokens      *aiservice.AccessTokenService
-	registry    *mcp.Registry
-	config sysconfigcontract.Service
-	dir    admincontract.AuthzContextService
+	config      sysconfigcontract.Service
+	dir         admincontract.AuthzContextService
 }
 
 // AIPagePorts 是 AI 后台页面所需的端口；只在装配页面路由时传。
@@ -40,7 +38,6 @@ type AIPagePorts struct {
 	SessionPort sessionServicePort
 	Providers   providerLister
 	Tokens      *aiservice.AccessTokenService
-	Registry    *mcp.Registry
 	Config      sysconfigcontract.Service
 	PermDir     admincontract.AuthzContextService
 }
@@ -52,7 +49,7 @@ func NewHandle(svc aicontract.AIService, pages ...AIPagePorts) *Handle {
 	if len(pages) > 0 {
 		d := pages[0]
 		h.sessions, h.sessionPort, h.providers = d.Sessions, d.SessionPort, d.Providers
-		h.tokens, h.registry, h.config, h.dir = d.Tokens, d.Registry, d.Config, d.PermDir
+		h.tokens, h.config, h.dir = d.Tokens, d.Config, d.PermDir
 	}
 	return h
 }

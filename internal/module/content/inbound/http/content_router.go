@@ -1,13 +1,10 @@
 package contenthttp
 
 import (
-	"net/http"
-	"time"
 	blockcontract "go_wp/internal/module/block/contract"
 	commentcontract "go_wp/internal/module/comment/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentenums "go_wp/internal/module/content/enums"
-	contentmcp "go_wp/internal/module/content/inbound/mcp"
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
@@ -15,10 +12,11 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/l10n"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
+	"net/http"
+	"time"
 )
 
 const contentSearchRateLimit = 90
@@ -134,11 +132,6 @@ func (m *ContentModule) Setup() {
 		m.instances, m.l10n, m.publishedEntities)
 	setupContentPublicRoutes(p.Router,
 		contentservice.NewPublicSearchService(m.Service, m.searchEntities, m.publishedEntities))
-	if p.Tools != nil {
-		if err := m.RegisterTools(p.Tools, p.Idem); err != nil {
-			panic("content 工具注册失败: " + err.Error())
-		}
-	}
 }
 
 // registerContentAPI 挂内容 API；它只由 Setup 调用。
@@ -276,11 +269,6 @@ func setupContentPublicRoutes(engine *web.Router, reader contentcontract.PublicS
 	engine.Page().GET("/api/site/search",
 		mw.RequestRateLimitMiddleware(contentSearchRateLimit, time.Minute),
 		NewContentPublicHandle(reader).Search)
-}
-
-// RegisterTools 把 content 的 MCP 工具注册到应用工具表。
-func (m *ContentModule) RegisterTools(reg *mcp.Registry, idem mcp.IdempotencyStore) error {
-	return contentmcp.RegisterContentTools(reg, m.Service, idem)
 }
 
 // CommentEntityType 声明内容模块可挂载评论的实体类型，由组合根登记给 comment 模块（AGENTS.md 不变量 9）。

@@ -5,7 +5,6 @@ import (
 
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
-	mw "go_wp/pkg/middleware"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
@@ -54,6 +53,7 @@ import (
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/captcha"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 )
 
@@ -114,7 +114,7 @@ func (a *assembly) newBasePlatform() *platform.Platform {
 	return &platform.Platform{
 		DB: a.db, Router: a.router, Features: a.features,
 		API: a.authorizedAPI, BaseAPI: a.api,
-		Backlog: a.backlog, Fanout: a.fanout, Tools: a.toolReg,
+		Backlog: a.backlog, Fanout: a.fanout,
 	}
 }
 

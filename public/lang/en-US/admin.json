@@ -2893,7 +2893,7 @@
     },
     {
       "key": "navAiMcp",
-      "value": "MCP & Tokens",
+      "value": "Open API Tokens",
       "scope": "admin_ui",
       "remark": "admin/admin"
     },

@@ -80,7 +80,7 @@ func TestNavigationsPageRowPresentationComesFromTemplate(t *testing.T) {
 		{"row-unknown", "历史项", "/legacy", "当前窗口"},
 	} {
 		row := rowHTML(t, body, tc.rowID)
-		if !strings.Contains(row, "<td>"+tc.wantLabel+"</td>") {
+		if !strings.Contains(row, `data-label="打开方式">`+tc.wantLabel+"</td>") {
 			t.Errorf("行 %s 的打开方式列不是「%s」：%s", tc.rowID, tc.wantLabel, row)
 		}
 
