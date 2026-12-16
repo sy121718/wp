@@ -328,8 +328,9 @@ export const nodesMethods = {
                 });
                 if (this.selectedId && this.findNode(this.selectedId)) {
                     if (!seen.has(this.selectedId)) {
-                        seen.add(this.selectedId);
-                        valid.unshift(this.selectedId);
+                        // 旧调用方只写 selectedId：单选优先，丢弃陈旧的 selectedIds。
+                        valid = [this.selectedId];
+                        seen = new Set([this.selectedId]);
                     }
                 } else if (this.selectedId && !this.findNode(this.selectedId)) {
                     this.selectedId = valid[0] || '';
