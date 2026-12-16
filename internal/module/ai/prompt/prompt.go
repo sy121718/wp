@@ -29,7 +29,7 @@ func ManualCatalog() string {
 	}
 	sort.Strings(names)
 	var b strings.Builder
-	b.WriteString("可用手册（需要其中某个领域的口径细节时，用 guide 工具按名字取全文）：\n")
+	b.WriteString("可用手册（需要其中某个领域的口径细节时，用 get_domain_guide 工具按名字取全文）：\n")
 	for _, n := range names {
 		b.WriteString("- ")
 		b.WriteString(n)
