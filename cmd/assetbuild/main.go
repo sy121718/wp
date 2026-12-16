@@ -40,6 +40,8 @@ var staticRoots = []string{
 
 const (
 	editorBundleRel = "internal/templates/static/js/editor-app/bundle.min.js"
+	adminUIBundleRel = "internal/templates/static/js/ui/admin-ui.bundle.min.js"
+	adminUIEntryRel  = "internal/templates/src/js/admin-ui-bundle.ts"
 	trixScriptRel   = "internal/templates/static/vendor/trix/trix.umd.js"
 	trixScriptOut   = "internal/templates/static/vendor/trix/trix.umd.min.js"
 	themeCSSRel     = "pkg/view/ui/assets/css/theme.css"
@@ -261,6 +263,12 @@ func buildAll(root string) ([]generated, error) {
 		return nil, err
 	}
 	out = append(out, generated{rel: editorBundleRel, data: append([]byte(markerJS), bundle...)})
+
+	adminUI, err := buildInlineBundle(root, adminUIEntryRel, "")
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, generated{rel: adminUIBundleRel, data: append([]byte(markerJS), adminUI...)})
 
 	iconsJS, err := buildInlineBundle(root, iconsEntryRel, "")
 	if err != nil {

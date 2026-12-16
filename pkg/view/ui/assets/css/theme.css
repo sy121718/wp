@@ -3677,3 +3677,16 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 /* 后台跳到主要内容链接：默认移出视口，聚焦时可见。 */
 .skip-link{position:absolute;left:-9999px;top:0;z-index:9999;padding:10px 16px;background:var(--sky-c-surface,#fff);color:var(--sky-c-text,#111);border:1px solid var(--sky-c-border,#d1d5db);border-radius:6px}
 .skip-link:focus{left:16px;top:16px}
+
+/* 后台命令面板（Ctrl/⌘+K） */
+.admin-command-dialog { border: 0; padding: 0; border-radius: 12px; width: min(640px, 92vw); max-height: 76vh; background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #111827); box-shadow: 0 24px 64px rgba(0,0,0,.28); }
+.admin-command-dialog::backdrop { background: rgba(15,23,42,.42); }
+.admin-command-shell { display: flex; flex-direction: column; max-height: 76vh; }
+.admin-command-input { border: 0; border-bottom: 1px solid var(--sky-c-border, #e5e7eb); padding: 14px 16px; font-size: 15px; background: transparent; color: inherit; outline: none; }
+.admin-command-list { overflow: auto; padding: 6px; }
+.admin-command-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; border: 0; background: transparent; color: inherit; text-align: left; padding: 9px 10px; border-radius: 8px; cursor: pointer; }
+.admin-command-item.is-active, .admin-command-item:hover { background: var(--sky-c-bg-hover, #f1f5f9); }
+.admin-command-item-title { font-weight: 600; font-size: 14px; }
+.admin-command-item-meta { font-size: 12px; color: var(--sky-c-text-mute, #64748b); }
+.admin-command-empty { padding: 16px; text-align: center; color: var(--sky-c-text-mute, #64748b); margin: 0; }
+.admin-command-foot { border-top: 1px solid var(--sky-c-border, #e5e7eb); padding: 8px 12px; font-size: 12px; color: var(--sky-c-text-mute, #64748b); }

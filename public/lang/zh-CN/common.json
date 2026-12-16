@@ -1107,6 +1107,38 @@
       "remark": "runtimefragment/cart.go"
     },
     {
+      "key": "cmdEmpty",
+      "value": "没有匹配的页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W5 command palette"
+    },
+    {
+      "key": "cmdHint",
+      "value": "↑↓ 选择 · Enter 打开 · Esc 关闭",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W5 command palette"
+    },
+    {
+      "key": "cmdPlaceholder",
+      "value": "搜索页面、菜单或路径…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W5 command palette"
+    },
+    {
+      "key": "cmdTitle",
+      "value": "命令面板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W5 command palette"
+    },
+    {
       "key": "cmtauthor",
       "value": "访客",
       "scope": "admin_ui",
@@ -1729,6 +1761,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "navMain",
+      "value": "主导航",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W5 command palette"
+    },
+    {
+      "key": "navSub",
+      "value": "二级导航",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W5 command palette"
     },
     {
       "key": "ordCanceled",

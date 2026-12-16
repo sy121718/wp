@@ -1011,6 +1011,38 @@
       "remark": "runtimefragment/cart.go"
     },
     {
+      "key": "cmdEmpty",
+      "value": "No matching page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W5 command palette"
+    },
+    {
+      "key": "cmdHint",
+      "value": "↑↓ select · Enter open · Esc close",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W5 command palette"
+    },
+    {
+      "key": "cmdPlaceholder",
+      "value": "Search pages, menus or paths…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W5 command palette"
+    },
+    {
+      "key": "cmdTitle",
+      "value": "Command palette",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W5 command palette"
+    },
+    {
       "key": "cmtauthor",
       "value": "Guest",
       "scope": "admin_ui",
@@ -1633,6 +1665,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "navMain",
+      "value": "Main navigation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W5 command palette"
+    },
+    {
+      "key": "navSub",
+      "value": "Sub navigation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W5 command palette"
     },
     {
       "key": "ordCanceled",

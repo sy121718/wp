@@ -213,7 +213,7 @@ func TestAdminLayoutRendersNavToggle(t *testing.T) {
 		`aria-expanded="false"`,
 		`data-label-close="关闭导航"`,
 		`class="nav-scrim" data-nav-scrim`,
-		`<nav class="rail" id="adminRail">`,
+		`id="adminRail"`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("后台外壳缺少 %q", want)

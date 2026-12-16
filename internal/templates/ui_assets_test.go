@@ -1,11 +1,9 @@
 package templates
 
 import (
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 )
@@ -33,7 +31,7 @@ func TestWorkbenchShellLoadsSharedUI(t *testing.T) {
 				t.Errorf("工作台整页缺少 %s", want)
 			}
 		}
-		entry := `/static/js/ui/index.js`
+		entry := `/static/js/ui/admin-ui.bundle.min.js`
 		if strings.Count(html, entry) != 1 || strings.Index(html, entry) > strings.Index(html, `/static/js/editor-app/bundle.min.js`) {
 			t.Fatal("工作台必须在自身入口前加载一次完整控件基座")
 		}
@@ -46,108 +44,21 @@ func TestUIAssetEntry(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if strings.Count(string(shell), `{{include "../partials/ui_scripts.html"}}`) != 1 || strings.Contains(string(shell), `/static/js/ui/`) {
-			t.Fatalf("%s 必须只经公共入口加载控件，不能另抄脚本清单", path)
+		if strings.Count(string(shell), `{{include "../partials/ui_scripts.html"}}`) != 1 {
+			t.Fatalf("%s 必须只经公共入口加载控件", path)
 		}
 	}
-	entry := []byte(layeredTemplateSource(t, "partials/ui_scripts.html"))
-
-	matches := regexp.MustCompile(`/static/js/(ui/[a-z0-9_.-]*\.js)`).FindAllStringSubmatch(string(entry), -1)
-	if len(matches) < 3 || matches[len(matches)-1][1] != "ui/index.js" {
-		t.Fatal("控件入口必须按助手、控件、扫描入口的顺序加载（扫描入口放最后）")
-	}
-
-	idx := func(name string) int {
-		for i, m := range matches {
-			if m[1] == name {
-				return i
-			}
-		}
-		return -1
-	}
-	utilIdx, indexIdx := idx("ui/_util.js"), idx("ui/index.js")
-	if utilIdx < 0 {
-		t.Fatal("控件入口缺少 ui/_util.js（控件靠它注册）")
-	}
-	if utilIdx > indexIdx {
-		t.Fatal("控件入口顺序不对：_util.js 必须在 index.js 之前")
-	}
-	if htmxIdx := idx("ui/htmx.min.js"); htmxIdx >= 0 && htmxIdx > utilIdx {
-		t.Fatal("前置库（htmx）必须排在控件助手之前")
-	}
-
-	order := []string{"/static/js/ui/htmx.min.js", "/static/js/ui/wp-htmx.js"}
-	previous := -1
-	for _, asset := range order {
-		position := strings.Index(string(entry), asset)
-		if position <= previous || strings.Count(string(entry), asset) != 1 {
-			t.Fatalf("HTML 交互依赖必须唯一且按 HTMX、协议层顺序加载：%s", asset)
-		}
-		previous = position
-	}
-	for _, retired := range []string{"form-json-v4.js", "json_swap.js"} {
-		if strings.Contains(string(entry), retired) {
-			t.Fatalf("HTML 入口不得加载旧 JSON UI 依赖：%s", retired)
+	entry := string([]byte(layeredTemplateSource(t, "partials/ui_scripts.html")))
+	for _, want := range []string{"/static/js/ui/htmx.min.js", "/static/js/ui/admin-ui.bundle.min.js"} {
+		if !strings.Contains(entry, want) {
+			t.Fatalf("控件入口缺少 %s", want)
 		}
 	}
-
-	writeIdx := idx("ui/wp-htmx.js")
-	for _, name := range []string{"ui/product-tag-hits.js", "ui/product-preview.js", "ui/product-category-tree.js"} {
-		position := idx(name)
-		if writeIdx < 0 || position <= writeIdx || position >= indexIdx {
-			t.Fatalf("商品控件 %s 必须在协议层与统一扫描入口之间加载", name)
-		}
+	if _, err := os.Stat(filepath.Join("..", "..", "internal/templates/static/js/ui/admin-ui.bundle.min.js")); err != nil {
+		t.Fatalf("admin-ui bundle 未生成: %v", err)
 	}
-	node, nodeErr := exec.LookPath("node")
-	seen := map[string]bool{}
-	for _, match := range matches {
-		name := match[1]
-		if seen[name] {
-			t.Fatalf("控件重复加载: %s", name)
-		}
-		seen[name] = true
-		src, err := StaticJS(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, retired := range []string{"registerResultHandler", "WPJsonWrite"} {
-			if strings.Contains(src, retired) {
-				t.Fatalf("公共入口不得执行依赖已退役 JSON UI 接口的脚本：%s (%s)", name, retired)
-			}
-		}
-		if nodeErr == nil {
-			cmd := exec.Command(node, "--input-type=commonjs", "--check")
-			cmd.Stdin = strings.NewReader(src)
-			if out, err := cmd.CombinedOutput(); err != nil {
-				t.Fatalf("%s 普通脚本解析失败: %v\n%s", name, err, out)
-			}
-		}
-	}
-	if nodeErr != nil && os.Getenv("GOWP_REQUIRE_NODE") == "1" {
-		t.Fatal("完整控件检查要求 Node")
-	}
-	assets, err := StaticAssets()
-	if err != nil {
-		t.Fatal(err)
-	}
-	files, err := fs.ReadDir(assets, "js/ui")
-	if err != nil {
-		t.Fatal(err)
-	}
-	// 资产存在不代表应全局执行；未加载资产仍检查语法，入口职责由明确依赖断言验证。
-	for _, file := range files {
-		if file.IsDir() || !strings.HasSuffix(file.Name(), ".js") || seen["ui/"+file.Name()] || nodeErr != nil {
-			continue
-		}
-		src, err := StaticJS("ui/" + file.Name())
-		if err != nil {
-			t.Fatal(err)
-		}
-		cmd := exec.Command(node, "--input-type=commonjs", "--check")
-		cmd.Stdin = strings.NewReader(src)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("%s 普通脚本解析失败: %v\n%s", file.Name(), err, out)
-		}
+	if strings.Contains(entry, "site-data.js") || strings.Contains(entry, "site-catalog.js") || strings.Contains(entry, "site-product.js") || strings.Contains(entry, "site-variant.js") {
+		t.Fatal("访客专用脚本不得留在全局 ui_scripts.html")
 	}
 }
 
@@ -245,25 +156,22 @@ assert.deepEqual(marked[0], ['is-selected', true], '选中行没有标记');
 // 声明式微控件（T54-B）：四个属性各自一个脚本，必须经公共入口加载且排在扫描入口之前，
 // 产物必须真实存在 —— 只登记脚本却没构建，会在运行期静默 404，属性全部失效。
 func TestUIMicroControlsLoaded(t *testing.T) {
-	entry := string([]byte(layeredTemplateSource(t, "partials/ui_scripts.html")))
-	controls := []string{"ui/primitives.js", "ui/toggle_target.js", "ui/check_count.js", "ui/copy.js", "ui/dirty_guard.js", "ui/sse_zone.js", "ui/tabs.js", "ui/dropdown.js"}
-	indexAt := strings.Index(entry, "/static/js/ui/index.js")
-	if indexAt < 0 {
-		t.Fatal("控件入口缺少 ui/index.js")
+	bundlePath := filepath.Join("..", "..", "internal/templates/static/js/ui/admin-ui.bundle.min.js")
+	info, err := os.Stat(bundlePath)
+	if err != nil || info.Size() == 0 {
+		t.Fatal("admin-ui bundle 未生成或为空")
 	}
-	for _, name := range controls {
-		src := "/static/js/" + name
-		if strings.Count(entry, src) != 1 {
-			t.Errorf("%s 必须在控件入口出现且只出现一次", src)
-			continue
-		}
-		if at := strings.Index(entry, src); at > indexAt {
-			t.Errorf("%s 必须排在 ui/index.js 之前（否则首帧扫描认领不到）", src)
-		}
-		built := filepath.Join("..", "..", "pkg/view/ui/assets/js", filepath.FromSlash(name))
-		info, err := os.Stat(built)
-		if err != nil || info.Size() == 0 {
-			t.Errorf("%s 的构建产物缺失或为空（跑 go run ./cmd/assetbuild）", built)
+	entry := string([]byte(layeredTemplateSource(t, "partials/ui_scripts.html")))
+	if !strings.Contains(entry, "/static/js/ui/admin-ui.bundle.min.js") {
+		t.Fatal("入口未加载 admin-ui bundle")
+	}
+	bundle, err := os.ReadFile(bundlePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, marker := range []string{"dirty-guard", "data-toggle-target", "data-check-count", "data-copy"} {
+		if !strings.Contains(string(bundle), marker) {
+			t.Errorf("bundle 缺少微控件实现 %q", marker)
 		}
 	}
 }

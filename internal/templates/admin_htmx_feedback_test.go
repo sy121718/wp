@@ -119,14 +119,15 @@ func TestHtmxRuntimeDispatchesEventNamesWeListenFor(t *testing.T) {
 
 // 公共入口必须加载该控件，且排在 busy / toast 之后（它复用两者）、index.js 之前。
 func TestHtmxProgressLoadedFromSharedEntry(t *testing.T) {
-	entry := layeredTemplateSource(t, "partials/ui_scripts.html")
-	pos := func(name string) int { return strings.Index(entry, "/static/js/ui/"+name) }
-	for _, name := range []string{"busy.js", "toast.js"} {
-		if pos("htmx-progress.js") < pos(name) {
-			t.Errorf("htmx-progress.js 必须排在 %s 之后（它复用该控件的收尾/提示）", name)
-		}
+	entry := string([]byte(layeredTemplateSource(t, "partials/ui_scripts.html")))
+	if !strings.Contains(entry, "/static/js/ui/admin-ui.bundle.min.js") {
+		t.Fatal("公共入口必须加载合并后的 admin-ui.bundle.min.js")
 	}
-	if pos("htmx-progress.js") > pos("index.js") || pos("index.js") < 0 {
-		t.Error("htmx-progress.js 必须排在统一扫描入口 index.js 之前")
+	bundle, err := AssetFile("js/ui/admin-ui.bundle.min.js")
+	if err != nil {
+		t.Fatalf("读取 admin-ui bundle 失败: %v", err)
+	}
+	if !strings.Contains(string(bundle), "htmx:finally:request") {
+		t.Fatal("admin-ui bundle 缺少 htmx-progress 生命周期逻辑")
 	}
 }

@@ -16,13 +16,11 @@ func TestIconLibraryLoadsOnDemand(t *testing.T) {
 		t.Fatal("工作台壳不得无条件加载图标重文件")
 	}
 	entry := string(layeredTemplateSource(t, "partials/ui_scripts.html"))
-	loader := strings.Index(entry, "/static/js/ui/icons-loader.js")
-	iconfield := strings.Index(entry, "/static/js/ui/iconfield.js")
-	if loader < 0 {
-		t.Fatal("公共控件入口缺少 ui/icons-loader.js")
+	if !strings.Contains(entry, "/static/js/ui/admin-ui.bundle.min.js") {
+		t.Fatal("公共控件入口缺少 admin-ui.bundle.min.js")
 	}
-	if iconfield < 0 || loader > iconfield {
-		t.Fatal("图标加载入口必须早于 iconfield.js")
+	if _, err := StaticJS("ui/icons-loader.js"); err != nil {
+		t.Fatalf("图标加载器产物缺失: %v", err)
 	}
 }
 

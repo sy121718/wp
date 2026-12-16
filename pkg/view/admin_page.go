@@ -3,8 +3,11 @@ package view
 import (
 	"net/http"
 	"net/url"
+	"strings"
 
 	"go_wp/pkg/facing"
+	"go_wp/pkg/i18n"
+	"go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
@@ -149,7 +152,9 @@ func PreparePage(c *web.Ctx, data map[string]any) map[string]any {
 	data["Buttons"] = buttons
 
 	// 导航事实的类型属于引擎适配层：根包只把投影结果原样交给模板。
-	data["NavItems"] = ScopeNavItems(adminNavTree(c))
+	tree := adminNavTree(c)
+	data["NavItems"] = ScopeNavItems(tree)
+	data["NavItemsJSON"] = adminCommandJSON(tree)
 	if c.Request() != nil && c.Request().URL != nil {
 		data["NavCurrentPath"] = c.Request().URL.Path
 	} else {
@@ -448,4 +453,44 @@ func NewSuccessWriter() SuccessWriter {
 // WriteSuccess 兼容既有的直写调用点，统一走同一提示组件。
 func WriteSuccess(c *web.Ctx) {
 	SuccessWith(c, SuccessFact{})
+}
+
+type adminCommandItem struct {
+	ID       uint64             `json:"id"`
+	Title    string             `json:"title"`
+	Zh       string             `json:"zh"`
+	En       string             `json:"en"`
+	Path     string             `json:"path"`
+	Group    string             `json:"group,omitempty"`
+	Children []adminCommandItem `json:"children,omitempty"`
+}
+
+func adminCommandJSON(nodes []AdminNavNode) string {
+	var convert func([]AdminNavNode, string) []adminCommandItem
+	convert = func(items []AdminNavNode, group string) []adminCommandItem {
+		out := make([]adminCommandItem, 0, len(items))
+		for _, n := range items {
+			zh := n.Title
+			en := n.Title
+			if n.TitleKey != "" {
+				zh = i18n.Translate(n.TitleKey, n.Title, "zh-CN")
+				en = i18n.Translate(n.TitleKey, n.Title, "en-US")
+			}
+			if n.Path != "" {
+				out = append(out, adminCommandItem{ID: n.ID, Title: zh, Zh: zh, En: en, Path: n.Path, Group: group})
+				continue
+			}
+			if len(n.Children) > 0 {
+				children := convert(n.Children, zh)
+				out = append(out, adminCommandItem{ID: n.ID, Title: zh, Zh: zh, En: en, Group: group, Children: children})
+			}
+		}
+		return out
+	}
+	raw, err := jsonx.Marshal(convert(nodes, ""))
+	if err != nil {
+		return "[]"
+	}
+	// 防止菜单标题里出现 </script> 提前闭合数据岛。
+	return strings.ReplaceAll(strings.ReplaceAll(string(raw), "<", "\\u003c"), ">", "\\u003e")
 }
